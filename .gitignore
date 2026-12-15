@@ -1,0 +1,9 @@
+target/
+node_modules/
+dist/
+.env
+.env.*
+*.log
+.soroban/
+.stellar/
+test_snapshots/
