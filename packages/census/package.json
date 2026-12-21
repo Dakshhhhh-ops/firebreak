@@ -1,0 +1,22 @@
+{
+  "name": "@firebreak/census",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Read-only mainnet census of Blend v2 pool admins and DeFindex vault emergency managers",
+  "license": "MIT",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "census": "node src/cli.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "^17.5.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.0",
+    "vitest": "^4.0.0"
+  }
+}

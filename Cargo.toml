@@ -1,7 +1,6 @@
 [workspace]
 resolver = "2"
 members = ["contracts/*", "contracts/fixtures/*", "crates/*"]
-exclude = ["contracts/fixtures"]
 
 [workspace.package]
 version = "0.1.0"
@@ -21,3 +20,6 @@ debug-assertions = false
 panic = "abort"
 codegen-units = 1
 lto = true
+
+[profile.dev]
+debug = 0

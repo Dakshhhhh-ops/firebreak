@@ -1,0 +1,18 @@
+[package]
+name = "firebreak-registry"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+firebreak-core = { path = "../firebreak-core" }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+firebreak-guardian = { path = "../firebreak-guardian" }

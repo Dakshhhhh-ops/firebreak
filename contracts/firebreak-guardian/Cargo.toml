@@ -1,0 +1,19 @@
+[package]
+name = "firebreak-guardian"
+description = "Firebreak guardian: typed Blend v2 admin proxy and DeFindex EmergencyManager with a bounded emergency lane"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+firebreak-core = { path = "../firebreak-core" }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+proptest = "1"

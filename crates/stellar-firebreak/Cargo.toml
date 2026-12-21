@@ -1,0 +1,18 @@
+[package]
+name = "stellar-firebreak"
+description = "stellar-firebreak CLI: status, census, check, trip --dry-run"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "stellar-firebreak"
+path = "src/main.rs"
+
+[dependencies]
+firebreak-rs = { path = "../firebreak-rs" }
+watcher = { path = "../watcher" }
+anyhow = "1"
+serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
+clap = { version = "4", features = ["derive", "env"] }
