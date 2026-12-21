@@ -15,18 +15,28 @@ fn main() {
     let mut jobs = Vec::new();
     for (name, start) in [("first_bad_round", FIRST_BAD), ("accepted_round", ACCEPTED)] {
         let mut delays: Vec<u64> = (0..=600).step_by(10).collect();
-        delays.extend(borrows.iter().flat_map(|b| [b.0 - start - 1, b.0 - start]).filter(|d| *d <= 600));
+        delays.extend(
+            borrows
+                .iter()
+                .flat_map(|b| [b.0 - start - 1, b.0 - start])
+                .filter(|d| *d <= 600),
+        );
         delays.sort_unstable();
         delays.dedup();
         jobs.extend(delays.into_iter().map(|d| (name, start, d)));
     }
-    let threads = std::thread::available_parallelism().map_or(4, |n| n.get()).min(8);
+    let threads = std::thread::available_parallelism()
+        .map_or(4, |n| n.get())
+        .min(8);
     let runs: Vec<Value> = std::thread::scope(|s| {
         let handles: Vec<_> = jobs
             .chunks(jobs.len().div_ceil(threads))
             .map(|c| s.spawn(|| c.iter().map(|j| one(j, &borrows)).collect::<Vec<_>>()))
             .collect();
-        handles.into_iter().flat_map(|h| h.join().unwrap()).collect()
+        handles
+            .into_iter()
+            .flat_map(|h| h.join().unwrap())
+            .collect()
     });
 
     let windows = |start: u64| borrows.iter().map(|b| b.0 - start).collect::<Vec<_>>();
@@ -56,6 +66,11 @@ fn steps(r: &Run) -> Vec<Value> {
 fn one((name, start, delay): &(&str, u64, u64), borrows: &[(u64, f64)]) -> Value {
     let r = run(Some(start + delay));
     let blocked: Vec<bool> = attack_borrows(&r).iter().map(|s| !s.ok).collect();
-    let stopped: f64 = borrows.iter().zip(&blocked).filter(|(_, b)| **b).map(|(x, _)| x.1).fold(0.0, |a, b| a + b);
+    let stopped: f64 = borrows
+        .iter()
+        .zip(&blocked)
+        .filter(|(_, b)| **b)
+        .map(|(x, _)| x.1)
+        .fold(0.0, |a, b| a + b);
     json!({ "start": name, "delay_s": delay, "froze": r.frozen_at.is_some(), "borrows_blocked": blocked, "blocked_usd": stopped })
 }

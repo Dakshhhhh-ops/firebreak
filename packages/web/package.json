@@ -13,6 +13,7 @@
     "preview": "vite preview",
     "pretest": "npm run data",
     "test": "vitest run",
+    "test:wallet": "node scripts/wallet-test.mjs",
     "screenshots": "node scripts/screenshots.mjs"
   },
   "dependencies": {

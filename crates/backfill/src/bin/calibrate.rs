@@ -24,7 +24,9 @@ fn main() {
         }
     }
     let count = |pool: bool| freezes.iter().filter(|f| f["pool_asset"] == pool).count();
-    let present: Vec<usize> = (0..ASSETS).filter(|&a| rows.iter().any(|r| r.prices[a].is_some())).collect();
+    let present: Vec<usize> = (0..ASSETS)
+        .filter(|&a| rows.iter().any(|r| r.prices[a].is_some()))
+        .collect();
     let out = json!({
         "policy": {
             "records": records, "min_history": policy.cfg.min_history, "max_dev_bps": max_dev,

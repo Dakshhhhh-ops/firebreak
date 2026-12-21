@@ -9,31 +9,46 @@ use serde_json::{json, Value};
 use std::io::Read;
 
 /// Rounds that were bad prints by the hand check in eval/README.md: USTRY, USDGLO, EURC, AQUA.
-const BAD_PRINTS: [(usize, u32); 4] = [(13, 61340315), (11, 61341193), (9, 61342162), (1, 62636193)];
+const BAD_PRINTS: [(usize, u32); 4] =
+    [(13, 61340315), (11, 61341193), (9, 61342162), (1, 62636193)];
 const DAY: u64 = 86_400;
 const MAX_AGE: u64 = 2 * RESOLUTION;
 
 /// The two USTRY prices RedStone wrote to its Stellar adapter around the incident (24 h heartbeat then),
 /// from transactions 6433659d5c22... (ledger 61330746) and ledger 61345677. 14 decimals.
-const REDSTONE_USTRY: [(u64, i128); 2] = [(1_771_664_115, 105_786_100_000_000), (1_771_750_517, 105_795_300_000_000)];
+const REDSTONE_USTRY: [(u64, i128); 2] = [
+    (1_771_664_115, 105_786_100_000_000),
+    (1_771_750_517, 105_795_300_000_000),
+];
 
 /// (ledger close, round) of one column of data/reference-cex.csv.gz.
 fn cex(column: usize) -> Vec<(u64, RefPrice)> {
     let mut text = String::new();
-    GzDecoder::new(std::fs::File::open(data("reference-cex.csv.gz")).unwrap()).read_to_string(&mut text).unwrap();
+    GzDecoder::new(std::fs::File::open(data("reference-cex.csv.gz")).unwrap())
+        .read_to_string(&mut text)
+        .unwrap();
     text.lines()
         .filter_map(|l| {
             let f: Vec<_> = l.split(',').collect();
             let ts: u64 = f[0].parse().unwrap();
             let price = f[column].parse().ok()?;
-            Some((ts + f[1].parse::<u64>().unwrap(), RefPrice { price, ts, max_age: MAX_AGE }))
+            Some((
+                ts + f[1].parse::<u64>().unwrap(),
+                RefPrice {
+                    price,
+                    ts,
+                    max_age: MAX_AGE,
+                },
+            ))
         })
         .collect()
 }
 
 /// The newest reference round already on-chain at `now`.
 fn latest(rounds: &[(u64, RefPrice)], now: u64) -> Option<RefPrice> {
-    rounds[..rounds.partition_point(|r| r.0 <= now)].last().map(|r| r.1)
+    rounds[..rounds.partition_point(|r| r.0 <= now)]
+        .last()
+        .map(|r| r.1)
 }
 
 fn main() {
@@ -64,8 +79,14 @@ fn main() {
         let s = series(&rows, a);
         let r = reference(a);
         let judge = |p: &Policy, r: &dyn Fn(u64) -> Option<RefPrice>| -> Value {
-            let f: Vec<_> = walk_with(&s, p, r).into_iter().filter(|f| f.ts >= split).collect();
-            let bad = f.iter().filter(|f| BAD_PRINTS.contains(&(a, f.ledger))).count();
+            let f: Vec<_> = walk_with(&s, p, r)
+                .into_iter()
+                .filter(|f| f.ts >= split)
+                .collect();
+            let bad = f
+                .iter()
+                .filter(|f| BAD_PRINTS.contains(&(a, f.ledger)))
+                .count();
             let list: Vec<_> = f
                 .iter()
                 .map(|f| json!({ "ledger": f.ledger, "ts": f.ts, "reason": format!("{:?}", f.verdict.reason),
@@ -76,7 +97,10 @@ fn main() {
             json!({ "freezes": f.len(), "bad_prints_caught": bad, "other_freezes": f.len() - bad, "list": list })
         };
         let live: Vec<_> = s.iter().filter(|t| t.round.ts >= split).collect();
-        let fresh = live.iter().filter(|t| r(t.close).is_some_and(|x| x.ts + MAX_AGE >= t.close)).count();
+        let fresh = live
+            .iter()
+            .filter(|t| r(t.close).is_some_and(|x| x.ts + MAX_AGE >= t.close))
+            .count();
         holdout.push(json!({
             "asset": names[a],
             "reference": if fresh > 0 { "Reflector external feed" } else { "none in this data" },
@@ -89,14 +113,28 @@ fn main() {
     }
 
     // The incident with the USTRY price RedStone already had on-chain. Only these two days were fetched.
-    let ustry: Vec<_> = REDSTONE_USTRY.map(|(ts, price)| (ts, RefPrice { price, ts, max_age: 90_000 })).into();
+    let ustry: Vec<_> = REDSTONE_USTRY
+        .map(|(ts, price)| {
+            (
+                ts,
+                RefPrice {
+                    price,
+                    ts,
+                    max_age: 90_000,
+                },
+            )
+        })
+        .into();
     let window = REDSTONE_USTRY[0].0..REDSTONE_USTRY[1].0 + DAY;
-    let with_redstone: Vec<_> = walk_with(&series(&rows, 13), &required, &|now| latest(&ustry, now))
-        .iter()
-        .filter(|f| window.contains(&f.ts))
-        .map(|f| json!({ "ledger": f.ledger, "ts": f.ts, "reason": format!("{:?}", f.verdict.reason),
-            "ref_dev_bps": f.verdict.ref_dev_bps, "outcome": f.outcome, "open_secs": f.open_secs }))
-        .collect();
+    let with_redstone: Vec<_> =
+        walk_with(&series(&rows, 13), &required, &|now| latest(&ustry, now))
+            .iter()
+            .filter(|f| window.contains(&f.ts))
+            .map(|f| {
+                json!({ "ledger": f.ledger, "ts": f.ts, "reason": format!("{:?}", f.verdict.reason),
+            "ref_dev_bps": f.verdict.ref_dev_bps, "outcome": f.outcome, "open_secs": f.open_secs })
+            })
+            .collect();
 
     // Same shapes, sizes and starts as the first matrix. XLM and EURC only: recorded reference.
     let mut matrix = Vec::new();
@@ -108,9 +146,15 @@ fn main() {
                 let s = series(&rows, a);
                 for k in 0..40 {
                     let start = 100 + k * (s.len() - 1000) / 40;
-                    let settings = [(&frozen, none), (&frozen, reference(a)), (&required, reference(a))];
+                    let settings = [
+                        (&frozen, none),
+                        (&frozen, reference(a)),
+                        (&required, reference(a)),
+                    ];
                     let o = settings.map(|(p, r)| attacks::run(&s, start, &shape, p, r));
-                    let [Some(x), Some(y), Some(z)] = o else { continue };
+                    let [Some(x), Some(y), Some(z)] = o else {
+                        continue;
+                    };
                     n += 1;
                     for (g, o) in got.iter_mut().zip([x, y, z]) {
                         g[match (o.trip, o.harmful) {
@@ -122,8 +166,10 @@ fn main() {
                 }
             }
             let cell = |g: [u32; 3]| json!({ "on_time": g[0], "late": g[1], "missed": g[2] });
-            matrix.push(json!({ "shape": name, "multiple": m, "runs": n, "no_reference": cell(got[0]),
-                "reference_added": cell(got[1]), "require_ref": cell(got[2]) }));
+            matrix.push(
+                json!({ "shape": name, "multiple": m, "runs": n, "no_reference": cell(got[0]),
+                "reference_added": cell(got[1]), "require_ref": cell(got[2]) }),
+            );
         }
     }
     let out = json!({

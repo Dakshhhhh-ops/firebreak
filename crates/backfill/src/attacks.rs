@@ -39,7 +39,12 @@ pub fn shapes(m: f64) -> Vec<(&'static str, Shape)> {
         ("single spike", hold(m, 1)),
         ("double print", hold(m, 2)),
         ("long poison, 4 h", hold(m, 48)),
-        ("oscillation, every other round", (0..12).map(|i| Some(if i % 2 == 0 { m } else { 1.0 })).collect()),
+        (
+            "oscillation, every other round",
+            (0..12)
+                .map(|i| Some(if i % 2 == 0 { m } else { 1.0 }))
+                .collect(),
+        ),
         ("ramp over 30 min", ramp(6)),
         ("ramp over 4 h", ramp(48)),
         ("ramp over 24 h", ramp(288)),
@@ -70,9 +75,17 @@ pub fn run(
     reference: &dyn Fn(u64) -> Option<RefPrice>,
 ) -> Option<Outcome> {
     let keep = p.cfg.records as usize + 1;
-    let mut real: Vec<Round> = ticks[start - 2 * keep..start].iter().map(|t| t.round).rev().collect();
+    let mut real: Vec<Round> = ticks[start - 2 * keep..start]
+        .iter()
+        .map(|t| t.round)
+        .rev()
+        .collect();
     let mut fed = real.clone();
-    let mut out = Outcome { trip: None, harmful: None, accepted: None };
+    let mut out = Outcome {
+        trip: None,
+        harmful: None,
+        accepted: None,
+    };
     for (i, f) in shape.iter().enumerate() {
         let t = &ticks[start + i];
         real.insert(0, t.round);
@@ -81,7 +94,13 @@ pub fn run(
             return None;
         }
         if let Some(f) = f {
-            fed.insert(0, Round { price: (t.round.price as f64 * f) as i128, ts: t.round.ts });
+            fed.insert(
+                0,
+                Round {
+                    price: (t.round.price as f64 * f) as i128,
+                    ts: t.round.ts,
+                },
+            );
         }
         let off = f.is_some_and(|f| f.max(1.0 / f) >= HARMFUL);
         if off {

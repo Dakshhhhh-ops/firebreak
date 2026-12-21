@@ -36,7 +36,12 @@ pub fn load(path: &Path) -> Vec<Row> {
                 };
                 last[i] = prices[i].or(last[i]);
             }
-            Row { ledger, close: ts + lag, ts, prices }
+            Row {
+                ledger,
+                close: ts + lag,
+                ts,
+                prices,
+            }
         })
         .collect()
 }
@@ -53,7 +58,11 @@ pub fn series(rows: &[Row], asset: usize) -> Vec<Tick> {
     rows.iter()
         .filter_map(|r| {
             let price = r.prices[asset]?;
-            Some(Tick { ledger: r.ledger, close: r.close, round: Round { price, ts: r.ts } })
+            Some(Tick {
+                ledger: r.ledger,
+                close: r.close,
+                round: Round { price, ts: r.ts },
+            })
         })
         .collect()
 }
@@ -84,7 +93,11 @@ pub fn walk(ticks: &[Tick], p: &Policy) -> Vec<Freeze> {
 }
 
 /// The same with one reference: `reference(now)` is what a contract would read at that moment.
-pub fn walk_with(ticks: &[Tick], p: &Policy, reference: &dyn Fn(u64) -> Option<RefPrice>) -> Vec<Freeze> {
+pub fn walk_with(
+    ticks: &[Tick],
+    p: &Policy,
+    reference: &dyn Fn(u64) -> Option<RefPrice>,
+) -> Vec<Freeze> {
     let mut out: Vec<Freeze> = Vec::new();
     let mut open: Option<Freeze> = None;
     let mut window = Vec::with_capacity(20);
@@ -97,7 +110,14 @@ pub fn walk_with(ticks: &[Tick], p: &Policy, reference: &dyn Fn(u64) -> Option<R
             f.open_secs = t.close.saturating_sub(f.ts);
             let held = t.ledger.saturating_sub(f.ledger);
             if held >= p.min_hold_ledgers
-                && recovered(t.close, &window, refs.as_slice(), f.verdict.baseline, &p.rec, &p.cfg)
+                && recovered(
+                    t.close,
+                    &window,
+                    refs.as_slice(),
+                    f.verdict.baseline,
+                    &p.rec,
+                    &p.cfg,
+                )
             {
                 f.outcome = "recovered";
             } else if held >= p.dao_after_ledgers {
@@ -109,7 +129,13 @@ pub fn walk_with(ticks: &[Tick], p: &Policy, reference: &dyn Fn(u64) -> Option<R
         }
         let v = decide(t.close, &window, refs.as_slice(), &p.cfg);
         if v.tripped {
-            open = Some(Freeze { ledger: t.ledger, ts: t.close, verdict: v, open_secs: 0, outcome: "open" });
+            open = Some(Freeze {
+                ledger: t.ledger,
+                ts: t.close,
+                verdict: v,
+                open_secs: 0,
+                outcome: "open",
+            });
         }
     }
     out.extend(open);
@@ -117,7 +143,9 @@ pub fn walk_with(ticks: &[Tick], p: &Policy, reference: &dyn Fn(u64) -> Option<R
 }
 
 pub fn data(file: &str) -> std::path::PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("data").join(file)
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("data")
+        .join(file)
 }
 
 /// CODE of each feed asset, with the start of the issuer where two assets share a code, or the
@@ -131,7 +159,9 @@ pub fn names() -> Vec<String> {
         .zip(&codes)
         .map(|(a, c)| match a["name"].as_str() {
             Some("native") => "XLM".into(),
-            Some(n) if codes.iter().filter(|x| *x == c).count() > 1 => n[..n.find(':').unwrap() + 5].into(),
+            Some(n) if codes.iter().filter(|x| *x == c).count() > 1 => {
+                n[..n.find(':').unwrap() + 5].into()
+            }
             Some(n) => code(n),
             None => a["contract"].as_str().unwrap().into(),
         })
@@ -158,7 +188,9 @@ pub fn frozen_policy() -> Policy {
             band_bps: n("band_bps") as u32,
         },
         min_hold_ledgers: n("min_hold_ledgers") as u32,
-        dao_after_ledgers: v["calibration"]["unresolved_after_ledgers"].as_u64().unwrap() as u32,
+        dao_after_ledgers: v["calibration"]["unresolved_after_ledgers"]
+            .as_u64()
+            .unwrap() as u32,
     }
 }
 
@@ -185,7 +217,10 @@ pub mod calibration {
                 ref_max_dev_bps: max_dev_bps,
                 require_ref: false,
             },
-            rec: RecoveryCfg { normal_rounds: 6, band_bps: max_dev_bps },
+            rec: RecoveryCfg {
+                normal_rounds: 6,
+                band_bps: max_dev_bps,
+            },
             min_hold_ledgers: 360,
             dao_after_ledgers: 120_960,
         }
@@ -214,7 +249,10 @@ pub mod calibration {
 
     /// The rule written in thresholds.json: smallest deviation within budget, then longest window.
     pub fn choose(grid: &[[usize; 4]], budget: usize) -> (u32, u32) {
-        let best = grid.iter().filter(|g| g[2] <= budget).min_by_key(|g| (g[1], usize::MAX - g[0]));
+        let best = grid
+            .iter()
+            .filter(|g| g[2] <= budget)
+            .min_by_key(|g| (g[1], usize::MAX - g[0]));
         let g = best.expect("no grid point is within the freeze budget");
         (g[0] as u32, g[1] as u32)
     }
@@ -229,7 +267,11 @@ mod test {
             .zip(prices)
             .map(|(i, &price)| {
                 let ts = 300 * (i as u64 + 1);
-                Tick { ledger: i * 60, close: ts + 25, round: Round { price, ts } }
+                Tick {
+                    ledger: i * 60,
+                    close: ts + 25,
+                    round: Round { price, ts },
+                }
             })
             .collect()
     }
@@ -239,7 +281,10 @@ mod test {
         let mut p = vec![10_000; 40];
         p[20] = 100_000;
         let f = walk(&ticks(&p), &policy(12, 500));
-        assert_eq!((f.len(), f[0].ledger, f[0].outcome), (1, 20 * 60, "recovered"));
+        assert_eq!(
+            (f.len(), f[0].ledger, f[0].outcome),
+            (1, 20 * 60, "recovered")
+        );
         // Six normal rounds after the spike, which is also the minimum hold.
         assert_eq!(f[0].open_secs, 6 * 300);
     }
@@ -247,11 +292,17 @@ mod test {
     #[test]
     fn committed_thresholds_are_what_the_rule_gives() {
         let (f, c) = (frozen_policy(), policy(19, 750));
-        assert_eq!((f.cfg, f.rec, f.min_hold_ledgers), (c.cfg, c.rec, c.min_hold_ledgers));
+        assert_eq!(
+            (f.cfg, f.rec, f.min_hold_ledgers),
+            (c.cfg, c.rec, c.min_hold_ledgers)
+        );
         let rows = load(&data("calibration.csv.gz"));
         let days = (rows[rows.len() - 1].ts - rows[0].ts) as f64 / 86400.0;
         let freezes = |records, x| -> usize {
-            POOL_ASSETS.iter().map(|&a| walk(&series(&rows, a), &policy(records, x)).len()).sum()
+            POOL_ASSETS
+                .iter()
+                .map(|&a| walk(&series(&rows, a), &policy(records, x)).len())
+                .sum()
         };
         // The full grid takes minutes in a debug build; these points around the choice settle it.
         assert!(freezes(19, 750) <= budget(days));
@@ -265,7 +316,14 @@ mod test {
         let mut required = policy(12, 500);
         required.cfg.require_ref = true;
         let freezes = |price, age| {
-            walk_with(&ticks(&p), &required, &|now| Some(RefPrice { price, ts: now.saturating_sub(age), max_age: 600 })).len()
+            walk_with(&ticks(&p), &required, &|now| {
+                Some(RefPrice {
+                    price,
+                    ts: now.saturating_sub(age),
+                    max_age: 600,
+                })
+            })
+            .len()
         };
         assert_eq!(freezes(10_000, 0), 1);
         assert_eq!(freezes(10_000, 601), 0);
@@ -282,7 +340,13 @@ mod test {
 
     #[test]
     fn rule_takes_the_smallest_deviation_then_the_longest_window() {
-        let grid = [[6, 100, 9, 0], [6, 200, 2, 0], [12, 200, 3, 0], [19, 200, 4, 0], [19, 300, 0, 0]];
+        let grid = [
+            [6, 100, 9, 0],
+            [6, 200, 2, 0],
+            [12, 200, 3, 0],
+            [19, 200, 4, 0],
+            [19, 300, 0, 0],
+        ];
         assert_eq!(choose(&grid, 3), (12, 200));
     }
 }

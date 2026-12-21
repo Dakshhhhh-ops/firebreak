@@ -79,7 +79,10 @@ fn main() {
         let f: Vec<_> = walk(&s, &p).into_iter().filter(|f| f.ts >= split).collect();
         let reverted = f.iter().filter(|f| label(f) == "reverted").count();
         let frozen: u64 = f.iter().map(|f| f.open_secs).sum();
-        let changed = s.windows(2).filter(|w| w[0].round.price != w[1].round.price).count();
+        let changed = s
+            .windows(2)
+            .filter(|w| w[0].round.price != w[1].round.price)
+            .count();
         let hours = frozen as f64 / 3600.0;
         let b = round_by_round(&s, &rows, split, &p);
         let blind = 100.0 * b.blind as f64 / b.judged as f64;
@@ -116,11 +119,23 @@ fn main() {
     }
     let total = |pool: bool| -> Value {
         let g: Vec<_> = assets.iter().filter(|a| a["pool_asset"] == pool).collect();
-        let of = |l: &str| freezes.iter().filter(|f| f["pool_asset"] == pool && f["label"] == l).count();
-        let sum = |k: &str| g.iter().map(|a| a["blend_rule"][k].as_u64().unwrap()).sum::<u64>();
+        let of = |l: &str| {
+            freezes
+                .iter()
+                .filter(|f| f["pool_asset"] == pool && f["label"] == l)
+                .count()
+        };
+        let sum = |k: &str| {
+            g.iter()
+                .map(|a| a["blend_rule"][k].as_u64().unwrap())
+                .sum::<u64>()
+        };
         let months: f64 = g.iter().map(|a| a["asset_months"].as_f64().unwrap()).sum();
         let n = freezes.iter().filter(|f| f["pool_asset"] == pool).count();
-        let known = freezes.iter().filter(|f| f["pool_asset"] == pool && f["known_incident"] == true).count();
+        let known = freezes
+            .iter()
+            .filter(|f| f["pool_asset"] == pool && f["known_incident"] == true)
+            .count();
         json!({ "assets": g.len(), "asset_months": round(months), "freezes": n, "freezes_without_known_incident": n - known,
             "freezes_per_asset_month_without_known_incident": round((n - known) as f64 / months),
             "reverted": of("reverted"), "moved": of("moved"), "open": of("open at the end of the data"),
@@ -132,12 +147,15 @@ fn main() {
     let mut matrix = Vec::new();
     for m in [1.25, 2.0, 100.0] {
         for (name, shape) in attacks::shapes(m) {
-            let (mut n, mut before, mut same, mut late, mut missed, mut blend_let, mut both_let) = (0, 0, 0, 0, 0, 0, 0);
+            let (mut n, mut before, mut same, mut late, mut missed, mut blend_let, mut both_let) =
+                (0, 0, 0, 0, 0, 0, 0);
             for a in POOL_ASSETS {
                 let s: Vec<_> = series(&rows, a);
                 for k in 0..40 {
                     let start = 100 + k * (s.len() - 1000) / 40;
-                    let Some(o) = attacks::run(&s, start, &shape, &p, &|_| None) else { continue };
+                    let Some(o) = attacks::run(&s, start, &shape, &p, &|_| None) else {
+                        continue;
+                    };
                     n += 1;
                     match (o.trip, o.harmful) {
                         (None, _) => missed += 1,

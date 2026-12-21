@@ -62,8 +62,10 @@ struct Recorded {
 }
 
 fn requests() -> Vec<Recorded> {
-    let v: Vec<Value> =
-        serde_json::from_str(include_str!("../../../fixtures/yieldblox-2026-02/requests.json")).unwrap();
+    let v: Vec<Value> = serde_json::from_str(include_str!(
+        "../../../fixtures/yieldblox-2026-02/requests.json"
+    ))
+    .unwrap();
     v.iter()
         .map(|r| Recorded {
             ts: r["ts"].as_u64().unwrap(),
@@ -77,23 +79,50 @@ fn requests() -> Vec<Recorded> {
 }
 
 #[allow(clippy::too_many_arguments)] // one row of on-chain settings
-fn reserve(index: u32, c: u32, l: u32, max_util: u32, util: u32, r_base: u32, r_one: u32, r_two: u32, cap: i128) -> pool::ReserveConfig {
+fn reserve(
+    index: u32,
+    c: u32,
+    l: u32,
+    max_util: u32,
+    util: u32,
+    r_base: u32,
+    r_one: u32,
+    r_two: u32,
+    cap: i128,
+) -> pool::ReserveConfig {
     pool::ReserveConfig {
-        index, c_factor: c, l_factor: l, max_util, util, r_base, r_one, r_two,
-        decimals: 7, enabled: true, r_three: 50_000_000, reactivity: 20, supply_cap: cap,
+        index,
+        c_factor: c,
+        l_factor: l,
+        max_util,
+        util,
+        r_base,
+        r_one,
+        r_two,
+        decimals: 7,
+        enabled: true,
+        r_three: 50_000_000,
+        reactivity: 20,
+        supply_cap: cap,
     }
 }
 
 /// `trigger_at`: the second a stranger's `trigger` lands. `None` = a pool without Firebreak.
 pub fn run(trigger_at: Option<u64>) -> Run {
     let mut rounds = load(&data("calibration.csv.gz"));
-    rounds.extend(load(&data("holdout.csv.gz")).into_iter().take_while(|r| r.close <= TO));
+    rounds.extend(
+        load(&data("holdout.csv.gz"))
+            .into_iter()
+            .take_while(|r| r.close <= TO),
+    );
     rounds.retain(|r| r.close >= FROM && r.close <= TO);
     run_on(&rounds, trigger_at)
 }
 
 fn env() -> Env {
-    let e = Env::new_with_config(EnvTestConfig { capture_snapshot_at_drop: false });
+    let e = Env::new_with_config(EnvTestConfig {
+        capture_snapshot_at_drop: false,
+    });
     e.mock_all_auths();
     e.cost_estimate().budget().reset_unlimited();
     e.ledger().with_mut(|l| {
@@ -115,7 +144,10 @@ pub fn run_on(rounds: &[firebreak_backfill::Row], trigger_at: Option<u64>) -> Ru
     at(rounds[0].close, rounds[0].ledger);
 
     let admin = Address::generate(&e);
-    let token = || e.register_stellar_asset_contract_v2(admin.clone()).address();
+    let token = || {
+        e.register_stellar_asset_contract_v2(admin.clone())
+            .address()
+    };
     let (xlm, usdc, ustry, blnd) = (token(), token(), token(), token());
     let feed = deploy_feed(&e, 14);
     let publish = |r: &firebreak_backfill::Row| {
@@ -126,7 +158,10 @@ pub fn run_on(rounds: &[firebreak_backfill::Row], trigger_at: Option<u64>) -> Ru
             }
         }
     };
-    let warm = rounds.iter().take_while(|r| r.close < requests()[0].ts).count();
+    let warm = rounds
+        .iter()
+        .take_while(|r| r.close < requests()[0].ts)
+        .count();
     rounds[..warm].iter().for_each(publish);
 
     let base = adapter::Asset::Stellar(usdc.clone());
@@ -143,9 +178,48 @@ pub fn run_on(rounds: &[firebreak_backfill::Row], trigger_at: Option<u64>) -> Ru
     p.update_pool(&1_000_000, &6, &50_000_000);
     let (lender, attacker) = (Address::generate(&e), Address::generate(&e));
     for (asset, cfg) in [
-        (&xlm, reserve(0, 7_500_000, 7_500_000, 7_000_000, 5_000_000, 100_000, 400_000, 3_000_000, 10_000_000_000_000_000)),
-        (&usdc, reserve(1, 9_500_000, 9_500_000, 9_500_000, 8_000_000, 300_000, 400_000, 1_200_000, 2_000_000_000_000_000)),
-        (&ustry, reserve(2, 9_000_000, 9_000_000, 8_000_000, 5_000_000, 100_000, 200_000, 1_000_000, 2_500_000_000_000)),
+        (
+            &xlm,
+            reserve(
+                0,
+                7_500_000,
+                7_500_000,
+                7_000_000,
+                5_000_000,
+                100_000,
+                400_000,
+                3_000_000,
+                10_000_000_000_000_000,
+            ),
+        ),
+        (
+            &usdc,
+            reserve(
+                1,
+                9_500_000,
+                9_500_000,
+                9_500_000,
+                8_000_000,
+                300_000,
+                400_000,
+                1_200_000,
+                2_000_000_000_000_000,
+            ),
+        ),
+        (
+            &ustry,
+            reserve(
+                2,
+                9_000_000,
+                9_000_000,
+                8_000_000,
+                5_000_000,
+                100_000,
+                200_000,
+                1_000_000,
+                2_500_000_000_000,
+            ),
+        ),
     ] {
         p.queue_set_reserve(asset, &cfg);
         p.set_reserve(asset);
@@ -156,7 +230,11 @@ pub fn run_on(rounds: &[firebreak_backfill::Row], trigger_at: Option<u64>) -> Ru
     p.set_status(&3);
     assert_eq!(p.update_status(), 1);
     let submit = |user: &Address, kind: u32, asset: &Address, amount: i128| {
-        let r = Request { address: asset.clone(), amount, request_type: kind };
+        let r = Request {
+            address: asset.clone(),
+            amount,
+            request_type: kind,
+        };
         matches!(p.try_submit(user, user, user, &vec![&e, r]), Ok(Ok(_)))
     };
     assert!(submit(&lender, SUPPLY_COLLATERAL, &xlm, 100_000_000 * UNIT));
@@ -166,45 +244,64 @@ pub fn run_on(rounds: &[firebreak_backfill::Row], trigger_at: Option<u64>) -> Ru
     let engine = trigger_at.map(|_| {
         let dao = Address::generate(&e);
         let g = GuardianClient::new(&e, &e.register(Guardian, (dao.clone(), None::<Address>)));
-        let engine = PolicyEngineClient::new(&e, &e.register(PolicyEngine, (dao, g.address.clone())));
+        let engine =
+            PolicyEngineClient::new(&e, &e.register(PolicyEngine, (dao, g.address.clone())));
         g.set_policy_engine(&Some(engine.address.clone()));
         p.propose_admin(&g.address);
         g.accept_pool_admin(&p.address);
         g.set_target(&p.address, &true);
         let f = frozen_policy();
-        engine.set_policy(&p.address, &ustry, &Policy {
-            feed: feed.address.clone(),
-            feed_asset: Asset::Stellar(ustry.clone()),
-            records: f.cfg.records,
-            min_history: f.cfg.min_history,
-            max_dev_bps: f.cfg.max_dev_bps,
-            max_age: f.cfg.max_age,
-            refs: SVec::new(&e),
-            ref_max_dev_bps: f.cfg.ref_max_dev_bps,
-            require_ref: f.cfg.require_ref,
-            level: 2,
-            min_hold_ledgers: f.min_hold_ledgers,
-            normal_rounds: f.rec.normal_rounds,
-            band_bps: f.rec.band_bps,
-        });
+        engine.set_policy(
+            &p.address,
+            &ustry,
+            &Policy {
+                feed: feed.address.clone(),
+                feed_asset: Asset::Stellar(ustry.clone()),
+                records: f.cfg.records,
+                min_history: f.cfg.min_history,
+                max_dev_bps: f.cfg.max_dev_bps,
+                max_age: f.cfg.max_age,
+                refs: SVec::new(&e),
+                ref_max_dev_bps: f.cfg.ref_max_dev_bps,
+                require_ref: f.cfg.require_ref,
+                level: 2,
+                min_hold_ledgers: f.min_hold_ledgers,
+                normal_rounds: f.rec.normal_rounds,
+                band_bps: f.rec.band_bps,
+            },
+        );
         engine.set_mode(&p.address, &ustry, &Mode::Active);
         engine
     });
 
-    enum Ev<'a> { Round(&'a firebreak_backfill::Row), Request(Recorded), Trigger }
-    let mut events: Vec<(u64, u8, Ev)> = rounds[warm..].iter().map(|r| (r.close, 0, Ev::Round(r))).collect();
+    enum Ev<'a> {
+        Round(&'a firebreak_backfill::Row),
+        Request(Recorded),
+        Trigger,
+    }
+    let mut events: Vec<(u64, u8, Ev)> = rounds[warm..]
+        .iter()
+        .map(|r| (r.close, 0, Ev::Round(r)))
+        .collect();
     events.extend(requests().into_iter().map(|r| (r.ts, 1, Ev::Request(r))));
     events.extend(trigger_at.map(|t| (t, 2, Ev::Trigger)));
     events.sort_by_key(|e| (e.0, e.1));
 
-    let mut out = Run { steps: Vec::new(), frozen_at: None };
+    let mut out = Run {
+        steps: Vec::new(),
+        frozen_at: None,
+    };
     let mut ledger = rounds[warm].ledger;
     for (ts, _, ev) in events {
         let (kind, detail, ok) = match ev {
             Ev::Round(r) => {
                 ledger = r.ledger;
                 publish(r);
-                let price = |a: &Address| oracle.lastprice(&adapter::Asset::Stellar(a.clone())).map(|p| p.price as f64 / 1e7);
+                let price = |a: &Address| {
+                    oracle
+                        .lastprice(&adapter::Asset::Stellar(a.clone()))
+                        .map(|p| p.price as f64 / 1e7)
+                };
                 let recovered = out.frozen_at.is_some() && p.get_config().status == 2 && {
                     let engine = engine.as_ref().unwrap();
                     engine.try_recover(&p.address, &ustry).is_ok()
@@ -219,14 +316,30 @@ pub fn run_on(rounds: &[firebreak_backfill::Row], trigger_at: Option<u64>) -> Ru
             Ev::Request(r) => {
                 ledger = r.ledger;
                 at(ts, ledger);
-                let asset = match r.asset.as_str() { "XLM" => &xlm, "USDC" => &usdc, _ => &ustry };
-                let ok = submit(&attacker, r.kind, asset, r.amount);
-                let price = if r.asset == "USDC" { Some(1.0) } else {
-                    oracle.lastprice(&adapter::Asset::Stellar(asset.clone())).map(|p| p.price as f64 / 1e7)
+                let asset = match r.asset.as_str() {
+                    "XLM" => &xlm,
+                    "USDC" => &usdc,
+                    _ => &ustry,
                 };
-                let kind = match r.kind { BORROW => "borrow", REPAY => "repay", _ => "supply_collateral" };
+                let ok = submit(&attacker, r.kind, asset, r.amount);
+                let price = if r.asset == "USDC" {
+                    Some(1.0)
+                } else {
+                    oracle
+                        .lastprice(&adapter::Asset::Stellar(asset.clone()))
+                        .map(|p| p.price as f64 / 1e7)
+                };
+                let kind = match r.kind {
+                    BORROW => "borrow",
+                    REPAY => "repay",
+                    _ => "supply_collateral",
+                };
                 let amount = r.amount as f64 / UNIT as f64;
-                (kind, json!({ "asset": r.asset, "amount": amount, "usd": price.map(|p| p * amount), "tx": r.tx }), ok)
+                (
+                    kind,
+                    json!({ "asset": r.asset, "amount": amount, "usd": price.map(|p| p * amount), "tx": r.tx }),
+                    ok,
+                )
             }
             Ev::Trigger => {
                 at(ts, ledger);
@@ -236,20 +349,32 @@ pub fn run_on(rounds: &[firebreak_backfill::Row], trigger_at: Option<u64>) -> Ru
                     out.frozen_at = Some(ts);
                 }
                 let detail = match r {
-                    Ok(Ok(i)) => json!({ "price": i.price as f64 / 1e14, "baseline": i.baseline as f64 / 1e14, "dev_bps": i.dev_bps }),
+                    Ok(Ok(i)) => {
+                        json!({ "price": i.price as f64 / 1e14, "baseline": i.baseline as f64 / 1e14, "dev_bps": i.dev_bps })
+                    }
                     _ => json!({ "refused": "not tripped" }),
                 };
                 ("trigger", detail, ok)
             }
         };
-        out.steps.push(Step { ts, ledger, kind, detail, ok, status: p.get_config().status });
+        out.steps.push(Step {
+            ts,
+            ledger,
+            kind,
+            detail,
+            ok,
+            status: p.get_config().status,
+        });
     }
     out
 }
 
 /// The three borrows of 22 Feb.
 pub fn attack_borrows(r: &Run) -> Vec<&Step> {
-    r.steps.iter().filter(|s| s.kind == "borrow" && s.ts > FIRST_BAD).collect()
+    r.steps
+        .iter()
+        .filter(|s| s.kind == "borrow" && s.ts > FIRST_BAD)
+        .collect()
 }
 
 #[cfg(test)]
@@ -257,7 +382,10 @@ mod test {
     use super::*;
 
     fn allowed(trigger_at: Option<u64>) -> Vec<bool> {
-        attack_borrows(&run(trigger_at)).iter().map(|s| s.ok).collect()
+        attack_borrows(&run(trigger_at))
+            .iter()
+            .map(|s| s.ok)
+            .collect()
     }
 
     #[test]
@@ -267,7 +395,12 @@ mod test {
             assert!(s.ok, "{} at {}", s.kind, s.ledger);
         }
         // The adapter refuses the first bad round and accepts the second.
-        let at = |ledger| r.steps.iter().find(|s| s.ledger == ledger && s.kind == "round").unwrap();
+        let at = |ledger| {
+            r.steps
+                .iter()
+                .find(|s| s.ledger == ledger && s.kind == "round")
+                .unwrap()
+        };
         assert!(at(61_340_315).detail["ustry_pool"].is_null());
         assert!(at(61_340_367).detail["ustry_pool"].as_f64().unwrap() > 106.0);
     }
@@ -294,15 +427,25 @@ mod test {
     #[test]
     fn the_port_of_blends_rule_matches_the_adapter_wasm() {
         let e = env();
-        let (admin, asset, other) = (Address::generate(&e), Address::generate(&e), Address::generate(&e));
+        let (admin, asset, other) = (
+            Address::generate(&e),
+            Address::generate(&e),
+            Address::generate(&e),
+        );
         let feed = deploy_feed(&e, 14);
         let base = adapter::Asset::Stellar(Address::generate(&e));
-        let oracle = adapter::Client::new(&e, &e.register(adapter::WASM, (admin, base, 7u32, 900u64)));
+        let oracle =
+            adapter::Client::new(&e, &e.register(adapter::WASM, (admin, base, 7u32, 900u64)));
         oracle.add_oracle(&feed.address);
         let named = adapter::Asset::Stellar(asset.clone());
         let mut seen: Vec<firebreak_core::Round> = Vec::new();
         let mut n = 100;
-        for (case, silent) in [0, 0, 1, 2, 3, 5, 12, 30].into_iter().cycle().take(48).enumerate() {
+        for (case, silent) in [0, 0, 1, 2, 3, 5, 12, 30]
+            .into_iter()
+            .cycle()
+            .take(48)
+            .enumerate()
+        {
             n += 1 + silent;
             let last = seen.first().map_or(1_000_000, |r| r.price);
             let price = last * [100, 100, 111, 91, 109, 89, 10_000][case % 7] / 100;
@@ -323,7 +466,11 @@ mod test {
                 }
                 let port = firebreak_backfill::blend::accepted(ts + 25, &seen);
                 let wasm = oracle.lastprice(&named);
-                assert_eq!(port.map(|r| r.ts).ok(), wasm.map(|p| p.timestamp), "case {case}, silent {silent}, age {age}");
+                assert_eq!(
+                    port.map(|r| r.ts).ok(),
+                    wasm.map(|p| p.timestamp),
+                    "case {case}, silent {silent}, age {age}"
+                );
             }
             n += 4;
         }
