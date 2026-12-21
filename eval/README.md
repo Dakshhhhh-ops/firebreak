@@ -6,16 +6,18 @@ The question: was the rule built to fit the attack it is shown on? Partly. The m
 |---|---|
 | `thresholds.json` | The frozen numbers, the rule that picked them and the known bias. Committed in f97b9de before anything below was run, unchanged since. |
 | `results.json` | Every freeze with its price, every asset, the attack matrix. |
+| `results-with-reference.json` | A second experiment, made after seeing the holdout. See the last section. |
 | `replay-yieldblox.json` | The incident on Blend's own WASM, for each response time. |
 | `live-shadow.jsonl` | The bot's live log. |
 
 ```sh
 cargo run --release -p firebreak-backfill --bin calibrate    # thresholds.json
 cargo run --release -p firebreak-backfill --bin evaluate     # results.json, 7 s
+cargo run --release -p firebreak-backfill --bin evaluate_reference   # results-with-reference.json
 cargo run --release -p firebreak-replay-lab                  # replay-yieldblox.json, about 70 s
 ```
 
-All three run offline. Every decision comes from `firebreak_core::decide` and `recovered`, the functions the contract calls.
+All four run offline. Every decision comes from `firebreak_core::decide` and `recovered`, the functions the contract calls.
 
 ## Data
 
@@ -28,7 +30,7 @@ Every round of Reflector's Stellar-DEX feed that Horizon still holds, for every 
 
 - The feed repeats the last price when nothing trades, so neighbouring rounds are not independent samples.
 - Many thin assets have long stretches with no price. The feed dropped 19 assets on 7 Sep. Those stretches show as "blind" below.
-- Reflector's other feeds were not fetched. No reference price was available, so `require_ref` is not evaluated.
+- This first run used no reference price, so `require_ref` is not part of it. The second experiment at the end adds one.
 
 ## Holdout
 
@@ -66,7 +68,7 @@ What this does not show: we found no cause, no attacker and no loss. AQUA's coll
 This is a finding, not a footnote: on thin assets the rule with these numbers is not usable. 26 of 44 assets fail, 7 are borderline and 11 pass.
 
 - **fit**: at most one freeze a quarter, and all of them cleared on their own within a day.
-- **needs a reference**: up to three a quarter, or one that needed the DAO. Consider `require_ref`. We have not measured how much it helps.
+- **needs a reference**: up to three a quarter, or one that needed the DAO. Consider `require_ref`. We measured it for XLM only, in the second experiment at the end.
 - **not fit**: more than that, or the rule could not judge more than 5% of the rounds because the feed had no recent price.
 
 This table was made after seeing the holdout and describes it. It does not predict the future. `*` = YieldBlox reserve.
@@ -181,3 +183,65 @@ This is not a replay of the full historical ledger state. We found no free sourc
 - `starts.<name>`: `ts`, `ledger`, `seconds_to_each_borrow`
 - `without_firebreak`, `with_firebreak_at_0_s`: steps with `ts`, `ledger`, `kind` (`round`, `supply_collateral`, `borrow`, `trigger`), `ok`, `pool_status` after the step, `detail`. In a `round`, `ustry_pool: null` means the adapter refused the price.
 - `response_times`: one entry per `start` and `delay_s` (every 10 s to 600, plus the exact edges) with `froze`, `borrows_blocked` for the three borrows, `blocked_usd`. Between two entries, use the one below.
+
+## Second experiment: with a reference price
+
+**Made after seeing the holdout, so it is not blind.** We added it because four of the five false alarms were XLM. The frozen numbers and `decide()` are the same and nothing above changed. Three settings were run: no reference, a reference added, and a reference required (`require_ref`: no trip unless a fresh reference also disagrees).
+
+The reference is Reflector's external feed (exchange prices), as it was recorded on-chain: 87,057 rounds from 19 Feb to 21 Dec 2026. It covers XLM and EURC and was fresh for 99.2% of their rounds. The same operators run both feeds, so it is independent in its price sources and not in who signs.
+
+| Reserve | Reference in this data | Freezes before | Freezes with `require_ref` | False alarms removed | Bad prints then missed |
+|---|---|---|---|---|---|
+| XLM | Reflector external | 4 | 0 | 4 of 4 | none occurred |
+| EURC | Reflector external | 1 | 1 | none occurred | 0 of 1 |
+| USTRY | none | 1 | 0 | none occurred | **1 of 1, the $10.87M incident** |
+| USDGLO | none | 1 | 0 | none occurred | **1 of 1** |
+| AQUA | none | 2 | 0 | 1 of 1 | **1 of 1, the 94x print** |
+| CETES | none | 0 | 0 | none occurred | none occurred |
+
+- Switched on for all six reserves, `require_ref` removes all five false alarms and misses three of the four bad prints. **Without a reference it means no protection.** AQUA's false alarm goes away only because AQUA can no longer trip at all.
+- Adding a reference without requiring it changed no freeze in ten months. It neither removed a false alarm nor added one.
+- At the four XLM false alarms the reference was 0.1% to 1.8% from the feed's price. The last XLM price RedStone had written on-chain was within 4% each time.
+
+### USTRY on 22 Feb, with the price RedStone had on-chain
+
+RedStone's adapter `CA526Y2NQWGWVVQ7RFFPGAZMU66PSYJ3UC2MTVAV4ZU7OM5BOPHDXUSG` held USTRY at 1.057861, written on 21 Feb 08:55:15 (transaction `6433659d5c22e5156afffbc507ea540a96765bb23df2454a0bb34090fdce2b87`), and did not follow the 106.74 print. With that price, `require_ref` trips on the first bad round, **but only if the policy accepts a reference up to 25 hours old**. The price was 15.3 hours old at that moment. With a 13-hour limit it is stale and the incident is missed. That adapter does not have the interface Firebreak reads, so this is a what-if and not something that could have run then. We looked at these two days only.
+
+### Generated attacks, XLM and EURC
+
+The same shapes, sizes and starting points, 80 runs a cell (77 to 79 in five of them). Share caught no later than the first harmful round, for 1.25x / 2x / 100x. The attacker is assumed unable to move the reference.
+
+| Shape | No reference | Reference added | `require_ref` |
+|---|---|---|---|
+| ramp over 4 h | 4 / 100 / 100% | 100 / 100 / 100% | 100 / 100 / 100% |
+| ramp over 24 h | 1 / 1 / 100% | 100 / 100 / 100% | 100 / 100 / 100% |
+| staircase, 7% every 55 min | 38 / 38 / 38% | 100 / 100 / 100% | 100 / 100 / 100% |
+| silent 20 min, then jump | 100 / 100 / 100% | 100 / 100 / 100% | 99 / 99 / 99% |
+| silent 100 min, then jump | 0 / 0 / 0% | 0 / 0 / 0% | 0 / 0 / 0% |
+| the other seven shapes | 100 / 100 / 100% | 100 / 100 / 100% | 100 / 100 / 100% |
+
+The slow moves and the 7% steps are now caught. Silence and then a jump is still missed every time, because the rule stops for lack of history before it looks at the reference. The 99% is one run where the reference was stale, so the trip came late.
+
+### Which references a contract can read on mainnet
+
+Read on 21 Dec 2026 by simulated calls from an account with no permissions. None asked for authorisation or a payment.
+
+| Source | Covers | Notes |
+|---|---|---|
+| Reflector external `CAFJZQWSED6YAWZU3GWRTOCNPPCGBN32L7QV43XX5LZLFTK6JLN34DLN` | XLM, EURC | Every 5 minutes. Works with Firebreak |
+| RedStone `CBMGLKUQZVSAIL5CPDDAWSUY7MAKXISHMOZEVLMBUWBMFGHRJSR4WYRF` | XLM, EURC, USTRY, CETES | Works with Firebreak. Only XLM is refreshed every 10 minutes. The others can be 12 hours old, so the age limit must be about 13 hours |
+| Band `CCQXWMZVM3KRTXTUPTN53YHL272QGKF32L7XEDNZ2S6OSUFK3NFBGG5M` | XLM | Different interface, not supported |
+| None found | **USDGLO, AQUA** | `require_ref` would switch protection off |
+
+Chainlink is also live on Stellar. We did not read it. We could not establish whether RedStone's USTRY and CETES prices come from the fund's value or from a market. We found no statement of fees for RedStone or Band.
+
+### Recommended setting
+
+| Reserve | Reference | `require_ref` |
+|---|---|---|
+| XLM | Reflector external | **true** |
+| EURC | Reflector external | false. It had no false alarm to remove, and requiring it gives up protection whenever the reference is late (0.8% of rounds) |
+| USTRY, CETES | RedStone, 13-hour limit, in shadow mode first | false. A stale reference would switch protection off |
+| USDGLO, AQUA | none exists | false. Expect a false alarm on AQUA when the market moves fast |
+
+The recommendation comes from the same ten months it is judged on. XLM's four false alarms are a small sample, and no bad XLM print occurred, so the holdout can't show what `require_ref` costs there. The USTRY and CETES row is a judgement: we have not run RedStone's prices over the holdout. Both references are in USD while the DEX feed is in USDC, so a USDC depeg beyond 7.5% would trip every asset that has a reference.

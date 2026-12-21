@@ -1,7 +1,7 @@
 //! Generated attacks. Each shape multiplies a real price series by a factor per round.
 //! None of them was used to choose the thresholds.
 use crate::{blend, Policy, Tick};
-use firebreak_core::{decide, Round};
+use firebreak_core::{decide, RefPrice, Round};
 
 /// An asset overpriced by this much is worth borrowing against and abandoning at Blend's
 /// c_factor 0.90 and l_factor 0.95: 1 / (0.90 * 0.95).
@@ -60,9 +60,15 @@ pub struct Outcome {
     pub accepted: Option<usize>,
 }
 
-/// Applies `shape` to `ticks` from index `start`. `None` if the rule trips on the untouched
+/// Applies `shape` to `ticks` from index `start`; `reference(now)` stays out of the attacker's reach. `None` if the rule trips on the untouched
 /// series in that stretch, so natural freezes can't count as catches.
-pub fn run(ticks: &[Tick], start: usize, shape: &Shape, p: &Policy) -> Option<Outcome> {
+pub fn run(
+    ticks: &[Tick],
+    start: usize,
+    shape: &Shape,
+    p: &Policy,
+    reference: &dyn Fn(u64) -> Option<RefPrice>,
+) -> Option<Outcome> {
     let keep = p.cfg.records as usize + 1;
     let mut real: Vec<Round> = ticks[start - 2 * keep..start].iter().map(|t| t.round).rev().collect();
     let mut fed = real.clone();
@@ -70,7 +76,8 @@ pub fn run(ticks: &[Tick], start: usize, shape: &Shape, p: &Policy) -> Option<Ou
     for (i, f) in shape.iter().enumerate() {
         let t = &ticks[start + i];
         real.insert(0, t.round);
-        if decide(t.close, &real[..keep], &[], &p.cfg).tripped {
+        let refs = reference(t.close);
+        if decide(t.close, &real[..keep], refs.as_slice(), &p.cfg).tripped {
             return None;
         }
         if let Some(f) = f {
@@ -83,7 +90,7 @@ pub fn run(ticks: &[Tick], start: usize, shape: &Shape, p: &Policy) -> Option<Ou
         if off && blend::accepted(t.close, &fed).is_ok_and(|r| r.ts == t.round.ts) {
             out.accepted.get_or_insert(i);
         }
-        if decide(t.close, &fed[..keep], &[], &p.cfg).tripped {
+        if decide(t.close, &fed[..keep], refs.as_slice(), &p.cfg).tripped {
             out.trip.get_or_insert(i);
         }
     }

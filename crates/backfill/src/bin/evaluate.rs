@@ -137,7 +137,7 @@ fn main() {
                 let s: Vec<_> = series(&rows, a);
                 for k in 0..40 {
                     let start = 100 + k * (s.len() - 1000) / 40;
-                    let Some(o) = attacks::run(&s, start, &shape, &p) else { continue };
+                    let Some(o) = attacks::run(&s, start, &shape, &p, &|_| None) else { continue };
                     n += 1;
                     match (o.trip, o.harmful) {
                         (None, _) => missed += 1,

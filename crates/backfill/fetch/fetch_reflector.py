@@ -1,4 +1,4 @@
-"""Fetch every set_price on Reflector's Stellar-DEX feed from Horizon, all assets.
+"""Fetch every set_price on a Reflector feed from Horizon, all assets. Stellar-DEX feed by default.
 
 Source: https://horizon.stellar.org/accounts/<UPDATER>/transactions (envelope_xdr).
 One JSONL file per 50,000-ledger chunk: [ledger, close_iso, round_ts, {index: raw price}].
@@ -6,7 +6,7 @@ A price of 0, or an unset mask bit, means the feed stored nothing for that asset
 round; both are written as "absent". Resumable: finished chunks are skipped.
 
     pip install stellar-sdk
-    python fetch_reflector.py <raw_dir> <first_ledger> <last_ledger>
+    python fetch_reflector.py <raw_dir> <first_ledger> <last_ledger> [updater feed]
 
 Horizon keeps about one year of history, so the earliest rounds disappear over time.
 """
@@ -91,6 +91,8 @@ def chunk(raw_dir, start, end):
 if __name__ == "__main__":
     assert unpack({"mask": b"\x05" + b"\0" * 31, "prices": [7, 9]}) == {0: 7, 2: 9}
     raw_dir, first, last = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
+    if len(sys.argv) > 4:
+        UPDATER, FEED = sys.argv[4:6]
     os.makedirs(raw_dir, exist_ok=True)
     with ThreadPoolExecutor(6) as pool:
         list(pool.map(lambda s: chunk(raw_dir, s, min(s + STEP, last)), range(first, last, STEP)))

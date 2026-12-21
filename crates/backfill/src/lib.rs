@@ -1,6 +1,6 @@
 //! Recorded rounds of Reflector's Stellar-DEX feed, and a walk over them that opens and closes
 //! incidents with `firebreak_core::decide` and `recovered`. There is no second copy of the rule here.
-use firebreak_core::{decide, recovered, DecideCfg, RecoveryCfg, Round, Verdict};
+use firebreak_core::{decide, recovered, DecideCfg, RecoveryCfg, RefPrice, Round, Verdict};
 use flate2::read::GzDecoder;
 use std::{fs::File, io::Read, path::Path};
 
@@ -80,6 +80,11 @@ pub struct Freeze {
 
 /// Judges every round as soon as its ledger closes and returns the incidents.
 pub fn walk(ticks: &[Tick], p: &Policy) -> Vec<Freeze> {
+    walk_with(ticks, p, &|_| None)
+}
+
+/// The same with one reference: `reference(now)` is what a contract would read at that moment.
+pub fn walk_with(ticks: &[Tick], p: &Policy, reference: &dyn Fn(u64) -> Option<RefPrice>) -> Vec<Freeze> {
     let mut out: Vec<Freeze> = Vec::new();
     let mut open: Option<Freeze> = None;
     let mut window = Vec::with_capacity(20);
@@ -87,11 +92,12 @@ pub fn walk(ticks: &[Tick], p: &Policy) -> Vec<Freeze> {
         window.clear();
         let from = i.saturating_sub((p.cfg.records as usize).max(p.rec.normal_rounds as usize));
         window.extend(ticks[from..=i].iter().rev().map(|t| t.round));
+        let refs = reference(t.close);
         if let Some(f) = &mut open {
             f.open_secs = t.close.saturating_sub(f.ts);
             let held = t.ledger.saturating_sub(f.ledger);
             if held >= p.min_hold_ledgers
-                && recovered(t.close, &window, &[], f.verdict.baseline, &p.rec, &p.cfg)
+                && recovered(t.close, &window, refs.as_slice(), f.verdict.baseline, &p.rec, &p.cfg)
             {
                 f.outcome = "recovered";
             } else if held >= p.dao_after_ledgers {
@@ -101,7 +107,7 @@ pub fn walk(ticks: &[Tick], p: &Policy) -> Vec<Freeze> {
             }
             out.extend(open.take());
         }
-        let v = decide(t.close, &window, &[], &p.cfg);
+        let v = decide(t.close, &window, refs.as_slice(), &p.cfg);
         if v.tripped {
             open = Some(Freeze { ledger: t.ledger, ts: t.close, verdict: v, open_secs: 0, outcome: "open" });
         }
@@ -250,6 +256,20 @@ mod test {
         // The full grid takes minutes in a debug build; these points around the choice settle it.
         assert!(freezes(19, 750) <= budget(days));
         assert!(RECORDS.iter().all(|&n| freezes(n, 500) > budget(days)));
+    }
+
+    #[test]
+    fn a_required_reference_must_be_fresh_and_disagree() {
+        let mut p = vec![10_000; 40];
+        p[20] = 100_000;
+        let mut required = policy(12, 500);
+        required.cfg.require_ref = true;
+        let freezes = |price, age| {
+            walk_with(&ticks(&p), &required, &|now| Some(RefPrice { price, ts: now.saturating_sub(age), max_age: 600 })).len()
+        };
+        assert_eq!(freezes(10_000, 0), 1);
+        assert_eq!(freezes(10_000, 601), 0);
+        assert_eq!(walk(&ticks(&p), &required).len(), 0);
     }
 
     #[test]

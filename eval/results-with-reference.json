@@ -1,0 +1,1157 @@
+{
+  "attacks": {
+    "assets": [
+      "XLM",
+      "EURC"
+    ],
+    "matrix": [
+      {
+        "multiple": 1.25,
+        "no_reference": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "reference_added": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "require_ref": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "runs": 80,
+        "shape": "single spike"
+      },
+      {
+        "multiple": 1.25,
+        "no_reference": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "reference_added": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "require_ref": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "runs": 80,
+        "shape": "double print"
+      },
+      {
+        "multiple": 1.25,
+        "no_reference": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "reference_added": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "require_ref": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "runs": 80,
+        "shape": "long poison, 4 h"
+      },
+      {
+        "multiple": 1.25,
+        "no_reference": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "reference_added": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "require_ref": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "runs": 80,
+        "shape": "oscillation, every other round"
+      },
+      {
+        "multiple": 1.25,
+        "no_reference": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "reference_added": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "require_ref": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "runs": 80,
+        "shape": "ramp over 30 min"
+      },
+      {
+        "multiple": 1.25,
+        "no_reference": {
+          "late": 1,
+          "missed": 76,
+          "on_time": 3
+        },
+        "reference_added": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "require_ref": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "runs": 80,
+        "shape": "ramp over 4 h"
+      },
+      {
+        "multiple": 1.25,
+        "no_reference": {
+          "late": 0,
+          "missed": 78,
+          "on_time": 1
+        },
+        "reference_added": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 79
+        },
+        "require_ref": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 79
+        },
+        "runs": 79,
+        "shape": "ramp over 24 h"
+      },
+      {
+        "multiple": 1.25,
+        "no_reference": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "reference_added": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "require_ref": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "runs": 80,
+        "shape": "staircase, 5% every 15 min"
+      },
+      {
+        "multiple": 1.25,
+        "no_reference": {
+          "late": 5,
+          "missed": 45,
+          "on_time": 30
+        },
+        "reference_added": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "require_ref": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "runs": 80,
+        "shape": "staircase, 7% every 55 min"
+      },
+      {
+        "multiple": 1.25,
+        "no_reference": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "reference_added": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "require_ref": {
+          "late": 1,
+          "missed": 0,
+          "on_time": 79
+        },
+        "runs": 80,
+        "shape": "silent 20 min, then jump"
+      },
+      {
+        "multiple": 1.25,
+        "no_reference": {
+          "late": 0,
+          "missed": 80,
+          "on_time": 0
+        },
+        "reference_added": {
+          "late": 0,
+          "missed": 80,
+          "on_time": 0
+        },
+        "require_ref": {
+          "late": 0,
+          "missed": 80,
+          "on_time": 0
+        },
+        "runs": 80,
+        "shape": "silent 100 min, then jump"
+      },
+      {
+        "multiple": 1.25,
+        "no_reference": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "reference_added": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "require_ref": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "runs": 80,
+        "shape": "low spike, two rounds"
+      },
+      {
+        "multiple": 2.0,
+        "no_reference": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "reference_added": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "require_ref": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "runs": 80,
+        "shape": "single spike"
+      },
+      {
+        "multiple": 2.0,
+        "no_reference": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "reference_added": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "require_ref": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "runs": 80,
+        "shape": "double print"
+      },
+      {
+        "multiple": 2.0,
+        "no_reference": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "reference_added": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "require_ref": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "runs": 80,
+        "shape": "long poison, 4 h"
+      },
+      {
+        "multiple": 2.0,
+        "no_reference": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "reference_added": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "require_ref": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "runs": 80,
+        "shape": "oscillation, every other round"
+      },
+      {
+        "multiple": 2.0,
+        "no_reference": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "reference_added": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "require_ref": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "runs": 80,
+        "shape": "ramp over 30 min"
+      },
+      {
+        "multiple": 2.0,
+        "no_reference": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "reference_added": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "require_ref": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "runs": 80,
+        "shape": "ramp over 4 h"
+      },
+      {
+        "multiple": 2.0,
+        "no_reference": {
+          "late": 1,
+          "missed": 77,
+          "on_time": 1
+        },
+        "reference_added": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 79
+        },
+        "require_ref": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 79
+        },
+        "runs": 79,
+        "shape": "ramp over 24 h"
+      },
+      {
+        "multiple": 2.0,
+        "no_reference": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "reference_added": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "require_ref": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "runs": 80,
+        "shape": "staircase, 5% every 15 min"
+      },
+      {
+        "multiple": 2.0,
+        "no_reference": {
+          "late": 23,
+          "missed": 27,
+          "on_time": 30
+        },
+        "reference_added": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "require_ref": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "runs": 80,
+        "shape": "staircase, 7% every 55 min"
+      },
+      {
+        "multiple": 2.0,
+        "no_reference": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "reference_added": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "require_ref": {
+          "late": 1,
+          "missed": 0,
+          "on_time": 79
+        },
+        "runs": 80,
+        "shape": "silent 20 min, then jump"
+      },
+      {
+        "multiple": 2.0,
+        "no_reference": {
+          "late": 0,
+          "missed": 80,
+          "on_time": 0
+        },
+        "reference_added": {
+          "late": 0,
+          "missed": 80,
+          "on_time": 0
+        },
+        "require_ref": {
+          "late": 0,
+          "missed": 80,
+          "on_time": 0
+        },
+        "runs": 80,
+        "shape": "silent 100 min, then jump"
+      },
+      {
+        "multiple": 2.0,
+        "no_reference": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "reference_added": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "require_ref": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "runs": 80,
+        "shape": "low spike, two rounds"
+      },
+      {
+        "multiple": 100.0,
+        "no_reference": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "reference_added": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "require_ref": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "runs": 80,
+        "shape": "single spike"
+      },
+      {
+        "multiple": 100.0,
+        "no_reference": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "reference_added": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "require_ref": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "runs": 80,
+        "shape": "double print"
+      },
+      {
+        "multiple": 100.0,
+        "no_reference": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "reference_added": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "require_ref": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "runs": 80,
+        "shape": "long poison, 4 h"
+      },
+      {
+        "multiple": 100.0,
+        "no_reference": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "reference_added": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "require_ref": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "runs": 80,
+        "shape": "oscillation, every other round"
+      },
+      {
+        "multiple": 100.0,
+        "no_reference": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "reference_added": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "require_ref": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "runs": 80,
+        "shape": "ramp over 30 min"
+      },
+      {
+        "multiple": 100.0,
+        "no_reference": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "reference_added": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "require_ref": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "runs": 80,
+        "shape": "ramp over 4 h"
+      },
+      {
+        "multiple": 100.0,
+        "no_reference": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 79
+        },
+        "reference_added": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 79
+        },
+        "require_ref": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 79
+        },
+        "runs": 79,
+        "shape": "ramp over 24 h"
+      },
+      {
+        "multiple": 100.0,
+        "no_reference": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 79
+        },
+        "reference_added": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 79
+        },
+        "require_ref": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 79
+        },
+        "runs": 79,
+        "shape": "staircase, 5% every 15 min"
+      },
+      {
+        "multiple": 100.0,
+        "no_reference": {
+          "late": 32,
+          "missed": 16,
+          "on_time": 29
+        },
+        "reference_added": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 77
+        },
+        "require_ref": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 77
+        },
+        "runs": 77,
+        "shape": "staircase, 7% every 55 min"
+      },
+      {
+        "multiple": 100.0,
+        "no_reference": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "reference_added": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "require_ref": {
+          "late": 1,
+          "missed": 0,
+          "on_time": 79
+        },
+        "runs": 80,
+        "shape": "silent 20 min, then jump"
+      },
+      {
+        "multiple": 100.0,
+        "no_reference": {
+          "late": 0,
+          "missed": 80,
+          "on_time": 0
+        },
+        "reference_added": {
+          "late": 0,
+          "missed": 80,
+          "on_time": 0
+        },
+        "require_ref": {
+          "late": 0,
+          "missed": 80,
+          "on_time": 0
+        },
+        "runs": 80,
+        "shape": "silent 100 min, then jump"
+      },
+      {
+        "multiple": 100.0,
+        "no_reference": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "reference_added": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "require_ref": {
+          "late": 0,
+          "missed": 0,
+          "on_time": 80
+        },
+        "runs": 80,
+        "shape": "low spike, two rounds"
+      }
+    ]
+  },
+  "holdout": [
+    {
+      "asset": "AQUA",
+      "bad_prints_in_holdout": 1,
+      "no_reference": {
+        "bad_prints_caught": 1,
+        "freezes": 2,
+        "list": [
+          {
+            "dev_bps": 927413,
+            "known_bad_print": true,
+            "ledger": 62636193,
+            "median": 0.00031530706348,
+            "open_secs": 2098,
+            "outcome": "recovered",
+            "price": 0.02955731601676,
+            "reason": "Deviation",
+            "ref_dev_bps": 0,
+            "refs_used": 0,
+            "ts": 1779175827
+          },
+          {
+            "dev_bps": 770,
+            "known_bad_print": false,
+            "ledger": 65827938,
+            "median": 0.00018373438026,
+            "open_secs": 2395,
+            "outcome": "recovered",
+            "price": 0.00016958097519,
+            "reason": "Deviation",
+            "ref_dev_bps": 0,
+            "refs_used": 0,
+            "ts": 1796425826
+          }
+        ],
+        "other_freezes": 1
+      },
+      "reference": "none in this data",
+      "reference_added": {
+        "bad_prints_caught": 1,
+        "freezes": 2,
+        "list": [
+          {
+            "dev_bps": 927413,
+            "known_bad_print": true,
+            "ledger": 62636193,
+            "median": 0.00031530706348,
+            "open_secs": 2098,
+            "outcome": "recovered",
+            "price": 0.02955731601676,
+            "reason": "Deviation",
+            "ref_dev_bps": 0,
+            "refs_used": 0,
+            "ts": 1779175827
+          },
+          {
+            "dev_bps": 770,
+            "known_bad_print": false,
+            "ledger": 65827938,
+            "median": 0.00018373438026,
+            "open_secs": 2395,
+            "outcome": "recovered",
+            "price": 0.00016958097519,
+            "reason": "Deviation",
+            "ref_dev_bps": 0,
+            "refs_used": 0,
+            "ts": 1796425826
+          }
+        ],
+        "other_freezes": 1
+      },
+      "require_ref": {
+        "bad_prints_caught": 0,
+        "freezes": 0,
+        "list": [],
+        "other_freezes": 0
+      },
+      "rounds_with_a_fresh_reference_pct": 0.0
+    },
+    {
+      "asset": "XLM",
+      "bad_prints_in_holdout": 0,
+      "no_reference": {
+        "bad_prints_caught": 0,
+        "freezes": 4,
+        "list": [
+          {
+            "dev_bps": 753,
+            "known_bad_print": false,
+            "ledger": 62774719,
+            "median": 0.1827423957752,
+            "open_secs": 6902,
+            "outcome": "recovered",
+            "price": 0.19651776553022,
+            "reason": "Deviation",
+            "ref_dev_bps": 0,
+            "refs_used": 0,
+            "ts": 1779975029
+          },
+          {
+            "dev_bps": 752,
+            "known_bad_print": false,
+            "ledger": 62793456,
+            "median": 0.21842549686805,
+            "open_secs": 97199,
+            "outcome": "recovered",
+            "price": 0.23485685178264,
+            "reason": "Deviation",
+            "ref_dev_bps": 0,
+            "refs_used": 0,
+            "ts": 1780084229
+          },
+          {
+            "dev_bps": 776,
+            "known_bad_print": false,
+            "ledger": 64662810,
+            "median": 0.21295003525505,
+            "open_secs": 2095,
+            "outcome": "recovered",
+            "price": 0.22948079661126,
+            "reason": "Deviation",
+            "ref_dev_bps": 0,
+            "refs_used": 0,
+            "ts": 1790599831
+          },
+          {
+            "dev_bps": 826,
+            "known_bad_print": false,
+            "ledger": 65827938,
+            "median": 0.10975460578137,
+            "open_secs": 2395,
+            "outcome": "recovered",
+            "price": 0.10068034114609,
+            "reason": "Deviation",
+            "ref_dev_bps": 0,
+            "refs_used": 0,
+            "ts": 1796425826
+          }
+        ],
+        "other_freezes": 4
+      },
+      "reference": "Reflector external feed",
+      "reference_added": {
+        "bad_prints_caught": 0,
+        "freezes": 4,
+        "list": [
+          {
+            "dev_bps": 753,
+            "known_bad_print": false,
+            "ledger": 62774719,
+            "median": 0.1827423957752,
+            "open_secs": 6902,
+            "outcome": "recovered",
+            "price": 0.19651776553022,
+            "reason": "Deviation",
+            "ref_dev_bps": 8,
+            "refs_used": 1,
+            "ts": 1779975029
+          },
+          {
+            "dev_bps": 752,
+            "known_bad_print": false,
+            "ledger": 62793456,
+            "median": 0.21842549686805,
+            "open_secs": 97199,
+            "outcome": "recovered",
+            "price": 0.23485685178264,
+            "reason": "Deviation",
+            "ref_dev_bps": 19,
+            "refs_used": 1,
+            "ts": 1780084229
+          },
+          {
+            "dev_bps": 776,
+            "known_bad_print": false,
+            "ledger": 64662810,
+            "median": 0.21295003525505,
+            "open_secs": 2095,
+            "outcome": "recovered",
+            "price": 0.22948079661126,
+            "reason": "Deviation",
+            "ref_dev_bps": 59,
+            "refs_used": 1,
+            "ts": 1790599831
+          },
+          {
+            "dev_bps": 826,
+            "known_bad_print": false,
+            "ledger": 65827938,
+            "median": 0.10975460578137,
+            "open_secs": 2395,
+            "outcome": "recovered",
+            "price": 0.10068034114609,
+            "reason": "Deviation",
+            "ref_dev_bps": 177,
+            "refs_used": 1,
+            "ts": 1796425826
+          }
+        ],
+        "other_freezes": 4
+      },
+      "require_ref": {
+        "bad_prints_caught": 0,
+        "freezes": 0,
+        "list": [],
+        "other_freezes": 0
+      },
+      "rounds_with_a_fresh_reference_pct": 99.24
+    },
+    {
+      "asset": "EURC:GDHU",
+      "bad_prints_in_holdout": 1,
+      "no_reference": {
+        "bad_prints_caught": 1,
+        "freezes": 1,
+        "list": [
+          {
+            "dev_bps": 1214,
+            "known_bad_print": true,
+            "ledger": 61342162,
+            "median": 1.17192962369168,
+            "open_secs": 2147,
+            "outcome": "recovered",
+            "price": 1.31421325572094,
+            "reason": "Deviation",
+            "ref_dev_bps": 0,
+            "refs_used": 0,
+            "ts": 1771730121
+          }
+        ],
+        "other_freezes": 0
+      },
+      "reference": "Reflector external feed",
+      "reference_added": {
+        "bad_prints_caught": 1,
+        "freezes": 1,
+        "list": [
+          {
+            "dev_bps": 1214,
+            "known_bad_print": true,
+            "ledger": 61342162,
+            "median": 1.17192962369168,
+            "open_secs": 2147,
+            "outcome": "recovered",
+            "price": 1.31421325572094,
+            "reason": "Deviation",
+            "ref_dev_bps": 1156,
+            "refs_used": 1,
+            "ts": 1771730121
+          }
+        ],
+        "other_freezes": 0
+      },
+      "require_ref": {
+        "bad_prints_caught": 1,
+        "freezes": 1,
+        "list": [
+          {
+            "dev_bps": 1214,
+            "known_bad_print": true,
+            "ledger": 61342162,
+            "median": 1.17192962369168,
+            "open_secs": 2147,
+            "outcome": "recovered",
+            "price": 1.31421325572094,
+            "reason": "Deviation",
+            "ref_dev_bps": 1156,
+            "refs_used": 1,
+            "ts": 1771730121
+          }
+        ],
+        "other_freezes": 0
+      },
+      "rounds_with_a_fresh_reference_pct": 99.24
+    },
+    {
+      "asset": "USDGLO",
+      "bad_prints_in_holdout": 1,
+      "no_reference": {
+        "bad_prints_caught": 1,
+        "freezes": 1,
+        "list": [
+          {
+            "dev_bps": 1048,
+            "known_bad_print": true,
+            "ledger": 61341193,
+            "median": 0.99499999634592,
+            "open_secs": 2398,
+            "outcome": "recovered",
+            "price": 0.89069558292624,
+            "reason": "Deviation",
+            "ref_dev_bps": 0,
+            "refs_used": 0,
+            "ts": 1771724427
+          }
+        ],
+        "other_freezes": 0
+      },
+      "reference": "none in this data",
+      "reference_added": {
+        "bad_prints_caught": 1,
+        "freezes": 1,
+        "list": [
+          {
+            "dev_bps": 1048,
+            "known_bad_print": true,
+            "ledger": 61341193,
+            "median": 0.99499999634592,
+            "open_secs": 2398,
+            "outcome": "recovered",
+            "price": 0.89069558292624,
+            "reason": "Deviation",
+            "ref_dev_bps": 0,
+            "refs_used": 0,
+            "ts": 1771724427
+          }
+        ],
+        "other_freezes": 0
+      },
+      "require_ref": {
+        "bad_prints_caught": 0,
+        "freezes": 0,
+        "list": [],
+        "other_freezes": 0
+      },
+      "rounds_with_a_fresh_reference_pct": 0.0
+    },
+    {
+      "asset": "CETES",
+      "bad_prints_in_holdout": 0,
+      "no_reference": {
+        "bad_prints_caught": 0,
+        "freezes": 0,
+        "list": [],
+        "other_freezes": 0
+      },
+      "reference": "none in this data",
+      "reference_added": {
+        "bad_prints_caught": 0,
+        "freezes": 0,
+        "list": [],
+        "other_freezes": 0
+      },
+      "require_ref": {
+        "bad_prints_caught": 0,
+        "freezes": 0,
+        "list": [],
+        "other_freezes": 0
+      },
+      "rounds_with_a_fresh_reference_pct": 0.0
+    },
+    {
+      "asset": "USTRY",
+      "bad_prints_in_holdout": 1,
+      "no_reference": {
+        "bad_prints_caught": 1,
+        "freezes": 1,
+        "list": [
+          {
+            "dev_bps": 999405,
+            "known_bad_print": true,
+            "ledger": 61340315,
+            "median": 1.0574267012665,
+            "open_secs": 2149,
+            "outcome": "recovered",
+            "price": 106.73728301028136,
+            "reason": "Deviation",
+            "ref_dev_bps": 0,
+            "refs_used": 0,
+            "ts": 1771719322
+          }
+        ],
+        "other_freezes": 0
+      },
+      "reference": "none in this data",
+      "reference_added": {
+        "bad_prints_caught": 1,
+        "freezes": 1,
+        "list": [
+          {
+            "dev_bps": 999405,
+            "known_bad_print": true,
+            "ledger": 61340315,
+            "median": 1.0574267012665,
+            "open_secs": 2149,
+            "outcome": "recovered",
+            "price": 106.73728301028136,
+            "reason": "Deviation",
+            "ref_dev_bps": 0,
+            "refs_used": 0,
+            "ts": 1771719322
+          }
+        ],
+        "other_freezes": 0
+      },
+      "require_ref": {
+        "bad_prints_caught": 0,
+        "freezes": 0,
+        "list": [],
+        "other_freezes": 0
+      },
+      "rounds_with_a_fresh_reference_pct": 0.0
+    }
+  ],
+  "label": "SECOND EXPERIMENT, designed after seeing the holdout results. Not blind. The numbers in thresholds.json are unchanged; only a reference is added, and require_ref switched on in one setting.",
+  "reference": {
+    "caveat": "Same operators as the Stellar-DEX feed, different price sources. Quoted in USD, while the DEX feed is quoted in USDC.",
+    "file": "crates/backfill/data/reference-cex.csv.gz",
+    "max_age": 600,
+    "source": "Reflector external feed CAFJZQWSED6YAWZU3GWRTOCNPPCGBN32L7QV43XX5LZLFTK6JLN34DLN, recorded rounds"
+  },
+  "ustry_incident_with_redstone": {
+    "freezes": [
+      {
+        "ledger": 61340315,
+        "open_secs": 2149,
+        "outcome": "recovered",
+        "reason": "Deviation",
+        "ref_dev_bps": 998991,
+        "ts": 1771719322
+      }
+    ],
+    "from_ts": 1771664115,
+    "setting": "require_ref, RedStone max_age 25 h",
+    "source": "RedStone multi-feed adapter CA526Y2NQWGWVVQ7RFFPGAZMU66PSYJ3UC2MTVAV4ZU7OM5BOPHDXUSG. It is not SEP-40, so the policy contract could not have read it on 22 Feb without a small adapter.",
+    "to_ts": 1771836917
+  }
+}
