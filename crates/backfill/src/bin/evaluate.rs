@@ -2,6 +2,9 @@
 //! Prints eval/results.json.
 //!
 //!     cargo run --release -p firebreak-backfill --bin evaluate > eval/results.json
+// One asset index walks several parallel columns.
+#![allow(clippy::needless_range_loop)]
+
 use firebreak_backfill::{attacks, blend, calibration::POOL_ASSETS, *};
 use firebreak_core::Reason;
 use serde_json::{json, Value};

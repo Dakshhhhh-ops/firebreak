@@ -6,7 +6,6 @@ members = ["contracts/*", "contracts/fixtures/*", "crates/*"]
 version = "0.1.0"
 edition = "2021"
 license = "MIT"
-repository = "https://github.com/Dakshhhhh-ops/firebreak"
 
 [workspace.dependencies]
 soroban-sdk = "30.0.0"

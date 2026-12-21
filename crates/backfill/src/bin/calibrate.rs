@@ -2,6 +2,9 @@
 //! Opens no other data file.
 //!
 //!     cargo run --release -p firebreak-backfill --bin calibrate > eval/thresholds.json
+// One asset index walks several parallel columns.
+#![allow(clippy::needless_range_loop)]
+
 use firebreak_backfill::{calibration::*, *};
 use serde_json::json;
 
