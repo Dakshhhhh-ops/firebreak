@@ -1,12 +1,14 @@
 import { useState } from "react";
 import resultsJson from "../generated/results.json";
+import referenceJson from "../generated/reference.json";
 import shadowJson from "../generated/shadow.json";
 import thresholdsJson from "../generated/thresholds.json";
-import type { FreezeRow, Group, Results, Shadow, Thresholds } from "../lib/data";
+import type { FreezeRow, Group, Reference, Results, Shadow, Thresholds } from "../lib/data";
 import { count, date, dateTime, duration, int, pct, price, short } from "../lib/format";
 import { Key, Missing, Section, Split, Table } from "../ui";
 
 const results = resultsJson as unknown as Results | null;
+const reference = referenceJson as unknown as Reference | null;
 const shadow = shadowJson as unknown as Shadow | null;
 const thresholds = thresholdsJson as unknown as Thresholds | null;
 
@@ -21,6 +23,7 @@ export const Evidence = () => (
       {thresholds && <p className="bias"><strong>What this can't rule out.</strong> From the thresholds file, written before the test: {thresholds.known_bias}</p>}
     </header>
     {results ? <><FalseAlarms r={results} /><Attacks r={results} /></> : <Missing file="eval/results.json">The evaluation has not been run.</Missing>}
+    {reference && <SecondPrice r={reference} />}
     <ShadowLog />
   </>
 );
@@ -126,6 +129,28 @@ function Attacks({ r }: { r: Results }) {
         On the pool's own assets since {date(r.holdout.first_ts)}, that check refused {count(r.pool_assets.blend_rounds_refused_for_deviation, "price jump")} and
         accepted {count(r.pool_assets.blend_accepted_abnormal_prices, "price")} our rule calls abnormal. "Abnormal" is our own yardstick here, so this shows where the two disagree. It doesn't prove which one is right.
       </p>
+    </Section>
+  );
+}
+
+function SecondPrice({ r }: { r: Reference }) {
+  const { matrix, assets } = r.attacks;
+  const runs = matrix.reduce((n, m) => n + m.runs, 0);
+  const inTime = (k: "no_reference" | "reference_added") => `${((100 * matrix.reduce((n, m) => n + m[k].on_time, 0)) / runs).toFixed(1)}%`;
+  const still = [...new Set(matrix.filter((m) => m.reference_added.on_time < m.runs / 2).map((m) => PLAIN[m.shape] ?? m.shape))];
+  const blind = r.holdout.filter((h) => !h.rounds_with_a_fresh_reference_pct);
+  const lost = blind.reduce((n, h) => n + h.no_reference.bad_prints_caught - h.require_ref.bad_prints_caught, 0);
+  const attack = r.ustry_incident_with_redstone.freezes[0];
+  return (
+    <Section id="second-price" title="Later experiment: a second price" note={<><p>We designed this after seeing the results above, so it is not a blind test like they are. The thresholds didn't change.</p><p>From <code>eval/results-with-reference.json</code></p></>}>
+      <p>Here the rule can also read an independent price for the same asset. In our data only {assets.join(" and ")} have one. On those two, attacks stopped in time rose from {inTime("no_reference")} to {inTime("reference_added")} of {int(runs)} runs.{still.length > 0 && <> It still fails on: {still.join("; ").toLowerCase()}.</>}</p>
+      <p>The rule can also be told to act only when the second price disagrees with the feed. That changes the stops on real prices:</p>
+      <Table stack label="Stops with and without a second price">
+        <thead><tr><th>Asset</th><th>Second price</th><th>Stops before</th><th>Stops when it must disagree</th><th>Bad prices caught, before and after</th></tr></thead>
+        <tbody>{r.holdout.map((h) => <tr key={h.asset}><td className="lead">{h.asset}</td><td data-l="Second price">{h.rounds_with_a_fresh_reference_pct ? `${h.rounds_with_a_fresh_reference_pct.toFixed(1)}% of the time` : "None"}</td><td data-l="Stops before">{h.no_reference.freezes}</td><td data-l="When it must disagree">{h.require_ref.freezes}</td><td data-l="Bad prices caught">{h.bad_prints_in_holdout ? `${h.no_reference.bad_prints_caught}, then ${h.require_ref.bad_prints_caught} of ${h.bad_prints_in_holdout}` : "There were none"}</td></tr>)}</tbody>
+      </Table>
+      {lost > 0 && <p><strong>Without a second price, that setting switches the rule off.</strong> It would have missed {count(lost, "bad price")} the rule caught before, on {blind.filter((h) => h.bad_prints_in_holdout).map((h) => h.asset).join(", ")}.</p>}
+      {attack && <p>The February attack had a second price available: RedStone had already written one for USTRY on Stellar. With it, the rule still stops the pool at {dateTime(attack.ts)} UTC. RedStone's contract uses a different interface, so Firebreak would have needed a small adapter to read it.</p>}
     </Section>
   );
 }

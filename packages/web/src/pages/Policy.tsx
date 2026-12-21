@@ -17,7 +17,7 @@ export function Policy() {
     <>
       <header className="page-head">
         <h1>See what a policy would have done before you give it any power</h1>
-        <p className="lede">Pick an asset from the YieldBlox pool and set the rule. The page runs it over every price the Reflector feed published since November 2025, with the contract's own rule code, compiled for the browser.</p>
+        <p className="lede">Pick an asset from the YieldBlox pool and set the rule. The page runs it over every price we recorded from the Reflector feed, with the contract's own rule code, compiled for the browser.</p>
       </header>
       {history && thresholds ? <Builder h={history} th={thresholds} /> : <Missing file={history ? "eval/thresholds.json" : "crates/backfill/data"}>The price history or the thresholds are missing.</Missing>}
     </>
@@ -137,7 +137,7 @@ function Outcome({ d, freezes, split, level, busy }: { d: Loaded; freezes: Freez
               <thead><tr><th>Date (UTC)</th><th>Price</th><th>Normal</th><th>Apart</th><th>Lasted</th><th>Ended</th></tr></thead>
               <tbody>{shown.map((r) => (
                 <tr key={r.from}><td className="lead">{dateTime(r.start)}</td><td data-l="Price">{price(r.price)}</td><td data-l="Normal">{price(r.median)}</td><td data-l="Apart">{pct(r.dev_bps)}</td><td data-l="Lasted" className="nowrap">{duration(r.secs)}</td>
-                  <td data-l="Ended">{r === caught ? "The February attack" : r.outcome === "recovered" ? "Price recovered" : r.outcome === "dao" ? "Left to the owners after 7 days" : "Still open"}</td></tr>
+                  <td data-l="Ended">{r === caught ? "The February attack" : r.outcome === "recovered" ? "Price recovered" : r.outcome === "dao" ? "Left to the owners" : "Still open"}</td></tr>
               ))}</tbody>
             </Table>
             {rows.length > 10 && <button onClick={() => setAll(!all)}>{all ? "Show the newest 10" : `Show all ${int(rows.length)}`}</button>}

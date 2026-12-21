@@ -1,10 +1,12 @@
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import deploymentJson from "../generated/deployment.json";
-import { addr, connect, Refused, send, simulate, stellarAsset, u32 } from "../lib/chain";
+import { addr, connect, Refused, send, simulate, u32 } from "../lib/chain";
 import thresholdsJson from "../generated/thresholds.json";
 import type { Deployment, Thresholds } from "../lib/data";
 import { clock, count, dateTime, duration, int, pct, price, short } from "../lib/format";
+import { readState, SHOWN, type State } from "../lib/pool";
 import { ContractLink, Missing, Section, Table, Tx } from "../ui";
+import { Sandbox } from "./Sandbox";
 
 const deployment = deploymentJson as unknown as Deployment | null;
 const tested = (thresholdsJson as unknown as Thresholds | null)?.policy;
@@ -16,37 +18,9 @@ const STATUS: Record<number, [string, string]> = {
 const REASON = ["The price is normal", "The price is too far from its recent median", "Independent prices disagree with the feed", "The newest price is too old to count as evidence", "There is too little price history to judge", "The feed has no price", "The feed returned bad data"];
 const OUTCOME = ["Open", "Closed: prices recovered", "Closed by the owners", "Replaced by an Active incident"];
 
-interface PolicyOnChain { feed: string; feed_asset: [string, string]; records: number; min_history: number; max_dev_bps: number; max_age: bigint; refs: unknown[]; require_ref: boolean; level: number; min_hold_ledgers: number; normal_rounds: number; band_bps: number }
-interface Verdict { tripped: boolean; reason: number; current: bigint; median: bigint; dev_bps: number }
-interface Incident { id: number; mode: number; price: bigint; baseline: bigint; dev_bps: number; opened_ledger: number; opened_ts: bigint; closed_ledger: number; outcome: number; prev_status: number; new_status: number }
-interface State { ledger: number; status: number; mode: number | null; policy: PolicyOnChain | null; verdict: Verdict | null; lastTs: number | null; decimals: number; open: Incident | null; incidents: Incident[]; count: number }
-
-const SHOWN = 5;
-
-async function readState(pool: string, engine: string, asset: string): Promise<State> {
-  const key = [addr(pool), addr(asset)];
-  const [cfg, mode, policy, n, open] = await Promise.all([
-    simulate<{ status: number }>(pool, "get_config"),
-    simulate<number | null>(engine, "mode", key),
-    simulate<PolicyOnChain | null>(engine, "policy", key),
-    simulate<number>(engine, "incident_count"),
-    simulate<Incident | null>(engine, "open_incident", key),
-  ]);
-  const p = policy.value ?? null;
-  const ids = Array.from({ length: Math.min(n.value, SHOWN) }, (_, i) => n.value - i);
-  const [verdict, feed, incidents] = await Promise.all([
-    p && simulate<Verdict>(engine, "check", key).then((r) => r.value),
-    p && Promise.all([simulate<{ timestamp: bigint } | null>(p.feed, "lastprice", [stellarAsset(asset)]), simulate<number>(p.feed, "decimals")]),
-    Promise.all(ids.map((id) => simulate<Incident>(engine, "incident", [u32(id)]).then((r) => r.value))),
-  ]);
-  return {
-    ledger: cfg.ledger, status: cfg.value.status, mode: mode.value ?? null, policy: p, verdict, open: open.value ?? null, incidents, count: n.value,
-    lastTs: feed?.[0].value ? Number(feed[0].value.timestamp) : null, decimals: feed?.[1].value ?? 14,
-  };
-}
-
 export function Live() {
   const d = deployment, c = d?.contracts;
+  const [wallet, setWallet] = useState<string | null>(null);
   return (
     <>
       <header className="page-head">
@@ -57,8 +31,9 @@ export function Live() {
         </p>
       </header>
       {d && c?.pool && c.policy_engine && c.guardian && c.token_ustry
-        ? <Pool d={d} pool={c.pool.id} engine={c.policy_engine.id} asset={c.token_ustry.id} />
+        ? <Pool d={d} pool={c.pool.id} engine={c.policy_engine.id} asset={c.token_ustry.id} wallet={wallet} setWallet={setWallet} />
         : <Missing file="deployments/testnet.json">The testnet contracts are not listed.</Missing>}
+      {d?.sandbox && <Sandbox box={d.sandbox} wallet={wallet} setWallet={setWallet} />}
       <Recorded d={d} />
       {c && <Section id="contracts" title="Contracts" note={<p>From <code>deployments/testnet.json</code></p>}>
         <Table label="Deployed contracts"><thead><tr><th>Contract</th><th>Address</th><th>What it is</th></tr></thead>
@@ -70,10 +45,9 @@ export function Live() {
 
 type Result = { kind: "refused"; error: Refused } | { kind: "sent"; hash: string; fn: string } | { kind: "ready"; fn: string } | { kind: "failed"; message: string };
 
-function Pool({ d, pool, engine, asset }: { d: Deployment; pool: string; engine: string; asset: string }) {
+function Pool({ d, pool, engine, asset, wallet, setWallet }: { d: Deployment; pool: string; engine: string; asset: string; wallet: string | null; setWallet: (w: string | null) => void }) {
   const [state, setState] = useState<State | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [wallet, setWallet] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [result, setResult] = useState<Result | null>(null);
 

@@ -45,7 +45,7 @@ export function App() {
         <Suspense fallback={<p className="loading">Loading…</p>}><Page /></Suspense>
       </main>
       <footer>
-        <p>Firebreak is unaudited and runs only on Stellar's test network. Every number on this site is read from a file in the repository or from the chain.</p>
+        <p>Firebreak is unaudited and runs only on Stellar's test network. Every measured figure on this site is read from a file in the repository or from the chain.</p>
         <p><a href="https://github.com/Dakshhhhh-ops/firebreak">Source code</a></p>
       </footer>
     </>

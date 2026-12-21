@@ -36,11 +36,26 @@ const thresholds = json("eval/thresholds.json");
 
 write("replay", json("eval/replay-yieldblox.json"));
 write("results", json("eval/results.json"));
+write("reference", json("eval/results-with-reference.json"));
 write("deployment", json("deployments/testnet.json"));
 write("census", latest ? { file: snapshots + latest, ...json(snapshots + latest) } : null);
 write("thresholds", thresholds && { calibration: thresholds.calibration, known_bias: thresholds.known_bias, policy: thresholds.policy, rule: thresholds.rule });
 write("shadow", reduceShadow());
 write("history", packHistory());
+write("incident", incident());
+
+/** The facts of 22 February that the replay file doesn't hold: the purchase that moved the price, and when borrowing stopped. */
+function incident() {
+  const recorded = text("fixtures/recorded-ledgers/yieldblox-2026-02-22.jsonl");
+  // Only the spec records the ledger that closed the pool: "| 01:35:38 | 61341144 | Pool goes on ice ...".
+  const ice = text("docs/SPEC.md")?.match(/\| (\d\d:\d\d:\d\d) \| \d+ \| Pool goes on ice/);
+  if (!recorded || !ice) return null;
+  const trades = recorded.trim().split("\n").map((l) => JSON.parse(l)).filter((r) => r.kind === "trade" && r.base === "USTRY");
+  const i = trades.reduce((best, t, k) => (t.price > trades[best].price ? k : best), 0);
+  const t = trades[i];
+  const day = new Date(t.ts * 1000).toISOString().slice(0, 10);
+  return { ts: t.ts, cost_usdc: t.counter_amount, price: t.price, price_before: trades[i - 1].price, stopped_ts: Date.parse(`${day}T${ice[1]}Z`) / 1000 };
+}
 
 /** eval/live-shadow.jsonl is several MB and grows: keep only counts and trips. Line types are described in crates/watcher/src/shadow.rs. */
 function reduceShadow() {

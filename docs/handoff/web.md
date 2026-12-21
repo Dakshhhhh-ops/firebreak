@@ -31,3 +31,11 @@ The Policy page runs `firebreak-core` itself, compiled to `packages/web/rule/rul
 - Testnet runs 20% and 12 records, while the tested thresholds are 7.5% and 19. The Live page says so. Using the tested values would be better.
 - The Live page finds steps by name for the response time: `Bad price...` and `Trigger in Shadow...`. Keep those beginnings.
 - When the test feed is older than the policy's `max_age`, the contract refuses because the price is stale. Publishing a normal price now and then during judging would show the clearer reason, "the price is normal".
+
+## "Run the attack yourself"
+
+The section on the Live page shows once `deployments/testnet.json` has a `sandbox` entry. It reads `sandbox.contracts` (`pool`, `policy_engine`, `feed`, `token_xlm`, `token_usd`) and `sandbox.attack` (`collateral`, `borrow`), and calls `stage(bad)` on the feed, as written by `scripts/deploy.ts`. The policy has to be Active. The waiting time is read from the policy.
+
+## Wallet test
+
+`npm run test:wallet` signs real testnet transactions with a throwaway key made in memory. A stand-in for the Rabet extension answers the wallet list, so everything except the extension itself is the code visitors run. It deploys its own feed and policy engine and leaves the shared pools alone, except that it runs the whole visitor attack when the `sandbox` entry exists.

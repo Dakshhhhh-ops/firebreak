@@ -232,3 +232,11 @@ details dt { font-weight: 700; margin-top: 0.5rem; }
 @media (forced-colors: active) {
   .split span, .swatch, .seg, .dot, .dot-row i, .strip span { forced-color-adjust: none; }
 }
+
+/* The visitor's own attack */
+.try { list-style: none; counter-reset: s; display: grid; }
+.try li { counter-increment: s; display: grid; gap: 0.4rem; padding: 1rem 0 1rem 2.5rem; border-top: 1px solid var(--line); position: relative; max-width: none; }
+.try li::before { content: counter(s); position: absolute; left: 0; top: 1rem; font-weight: 700; }
+.try .done::before { color: var(--held); content: "✓" / "Done"; }
+.try .good { color: var(--held); }
+.try .bad { color: var(--lost-ink); }

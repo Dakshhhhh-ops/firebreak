@@ -14,6 +14,8 @@ export interface Step {
   detail: { asset?: string; amount?: number; usd?: number | null; tx?: string; ustry_feed?: number | null; ustry_pool?: number | null };
 }
 
+export interface Incident { ts: number; cost_usdc: number; price: number; price_before: number; stopped_ts: number }
+
 export interface PolicyCfg {
   records: number;
   min_history: number;
@@ -84,8 +86,20 @@ export interface Tx { hash: string; ledger: number; closed_at: string; ok: boole
 export interface Deployment {
   accounts: Record<string, string>;
   contracts: Record<string, { id: string; wasm_sha256: string | null; note?: string }>;
+  /** Shape asked for in docs/handoff/chain-tools.md. */
+  sandbox?: Sandbox;
   scenario?: { started_at: string; steps: { step: string; expected: string; observed: string; pool_status: string; tx: Tx }[] };
 }
+
+/** eval/results-with-reference.json, the second experiment. */
+type Setting = "no_reference" | "reference_added" | "require_ref";
+export interface Reference {
+  holdout: ({ asset: string; rounds_with_a_fresh_reference_pct: number; bad_prints_in_holdout: number } & Record<Setting, { freezes: number; bad_prints_caught: number; other_freezes: number }>)[];
+  ustry_incident_with_redstone: { freezes: { ts: number; ref_dev_bps: number }[] };
+  attacks: { assets: string[]; matrix: ({ shape: string; multiple: number; runs: number } & Record<Setting, { on_time: number; late: number; missed: number }>)[] };
+}
+
+export interface Sandbox { contracts: Record<"pool" | "guardian" | "policy_engine" | "feed" | "token_usd" | "token_xlm", { id: string }>; attack: { collateral: string; borrow: string } }
 
 export interface Census {
   file: string;

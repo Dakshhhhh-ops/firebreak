@@ -1,13 +1,15 @@
 import { useState } from "react";
 import censusJson from "../generated/census.json";
 import deploymentJson from "../generated/deployment.json";
+import incidentJson from "../generated/incident.json";
 import replayJson from "../generated/replay.json";
-import type { Census, Deployment, Replay } from "../lib/data";
+import type { Census, Deployment, Incident, Replay } from "../lib/data";
 import { clock, count, date, duration, int, price, usd, usdShort } from "../lib/format";
 import { type Borrow, borrowsOf, outcome, segments, type Start } from "../lib/replay";
 import { ContractLink, Key, Missing, Section, Split, Tx } from "../ui";
 
 const replay = replayJson as unknown as Replay | null;
+const incident = incidentJson as Incident | null;
 const census = censusJson as unknown as Census | null;
 const deployment = deploymentJson as unknown as Deployment | null;
 
@@ -17,8 +19,10 @@ export function Home() {
       <header className="page-head home">
         <h1>One bad price cost a lending pool {replay ? usdShort(replay.borrowed_usd_without_firebreak) : "millions"}. How fast would a stop have had to be?</h1>
         <p className="lede">
-          On 22 February 2026 someone spent about 5 USDC to push the price of USTRY, a rarely traded token, from 1.06 to 106.74. YieldBlox, a lending
-          pool on Stellar, believed it and lent against the tokens as if each were worth a hundred times more.
+          {incident
+            ? `On ${date(incident.ts)} someone spent ${incident.cost_usdc.toFixed(2)} USDC to push the price of USTRY, a rarely traded token, from ${incident.price_before.toFixed(2)} to ${incident.price.toFixed(2)}. `
+            : "In February 2026 one small trade pushed up the price of USTRY, a rarely traded token. "}
+          YieldBlox, a lending pool on Stellar, believed it and lent against the tokens at that price.
         </p>
         <p className="lede">
           Firebreak lets a pool's owners write down in advance what counts as an emergency. After that, anyone can ask for the stop. The contract checks
@@ -70,7 +74,7 @@ function Simulator({ replay }: { replay: Replay }) {
 
       <div className="verdict">
         <p className="delay"><output htmlFor="delay">{delay} s</output><span>after {since}, someone triggers the stop</span></p>
-        <p className="money"><strong>{usd(o.blockedUsd)}</strong><span>{blocked === 0 ? "blocked. All three borrows go through" : `not lent out. ${blocked} of ${borrows.length} borrows blocked`}</span></p>
+        <p className="money"><strong>{usd(o.blockedUsd)}</strong><span>{blocked === 0 ? "blocked. Every borrow goes through" : `not lent out. ${blocked} of ${borrows.length} borrows blocked`}</span></p>
       </div>
 
       <div className="timeline">
@@ -161,7 +165,7 @@ function Speed() {
     <Section id="speed" title="How fast is realistic?" note="Nothing guarantees that a trigger lands before a borrow in the same ledger. Stellar closes a ledger about every five seconds.">
       <dl className="facts">
         {testnet !== null && <><dt>{duration(testnet)}</dt><dd>Our recorded testnet run, from the bad price to an outsider's trigger. It was a script that knew the price was coming, so read it as the best case.</dd></>}
-        <dt>1 hour 15 minutes</dt><dd>What happened in February, from the accepted price until borrowing stopped. A built-in rule about the pool's insurance fund stopped it. The pool's owners had not acted.</dd>
+        {incident && replay && <><dt>{duration(incident.stopped_ts - replay.starts.accepted_round.ts)}</dt><dd>What happened in February, from the accepted price until borrowing stopped. A built-in rule about the pool's insurance fund stopped it. The pool's owners had not acted.</dd></>}
         {gov?.governor && <><dt>{duration(gov.governor.approx_hours * 3600)}</dt><dd>The pool owners' own route: a vote and its waiting periods add up to {int(gov.governor.emergency_delay_ledgers)} ledgers.</dd></>}
       </dl>
     </Section>

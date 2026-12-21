@@ -1,7 +1,9 @@
 // Testnet access. Contract IDs always come from deployments/testnet.json.
-import { Account, Address, BASE_FEE, Contract, Keypair, Networks, rpc, scValToNative, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
+import { Account, Address, Contract, Keypair, nativeToScVal, Networks, rpc, scValToNative, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
 
 const RPC = import.meta.env.VITE_TESTNET_RPC ?? "https://soroban-testnet.stellar.org";
+/** Stroops offered to get into the next ledger. Enough for testnet. */
+const FEE = "10000";
 const server = new rpc.Server(RPC);
 
 export const addr = (id: string) => new Address(id).toScVal();
@@ -17,6 +19,9 @@ const ERRORS: Record<number, [string, string]> = {
   7: ["NotRecovered", "The price has not been back to normal for long enough."],
   8: ["GuardianRejected", "The guardian or the pool refused the change."],
   9: ["GuardianNotReady", "The guardian is not set up for this pool."],
+  // Blend's own.
+  1205: ["InvalidHf", "Blend refused the loan: the collateral is worth too little."],
+  1206: ["InvalidPoolStatus", "Blend refused the loan: new borrowing is stopped."],
 };
 export class Refused extends Error {
   constructor(readonly code: number) {
@@ -32,7 +37,7 @@ function explain(detail: string): Error {
 }
 
 function build(source: Account, contract: string, fn: string, args: xdr.ScVal[]) {
-  return new TransactionBuilder(source, { fee: BASE_FEE, networkPassphrase: Networks.TESTNET })
+  return new TransactionBuilder(source, { fee: FEE, networkPassphrase: Networks.TESTNET })
     .addOperation(new Contract(contract).call(fn, ...args)).setTimeout(120).build();
 }
 
@@ -58,23 +63,58 @@ const wallet = () =>
 
 export const connect = async () => (await (await wallet()).authModal()).address;
 
-/** Signs with the connected wallet, sends, waits for the ledger. */
-export async function send(address: string, contract: string, fn: string, args: xdr.ScVal[], onStage: (s: string) => void): Promise<string> {
+export type Sim = rpc.Api.SimulateTransactionSuccessResponse;
+
+/** Runs the call as `address` without sending it, and keeps the result so it can be sent later. */
+export async function dryRun(address: string, contract: string, fn: string, args: xdr.ScVal[]): Promise<Sim> {
+  const sim = await server.simulateTransaction(build(new Account(address, "0"), contract, fn, args));
+  if (rpc.Api.isSimulationError(sim)) throw explain(sim.error);
+  return sim;
+}
+
+export const exists = (address: string) => server.getAccount(address).then(() => true, () => false);
+
+/** Creates the account on testnet and gives it free test XLM. Returns the transaction hash. */
+export async function fund(address: string): Promise<string> {
+  const r = await fetch(`https://friendbot.stellar.org/?addr=${encodeURIComponent(address)}`);
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok || !body.hash) throw new Error("Friendbot, the testnet faucet, didn't answer. Try again in a minute.");
+  return body.hash;
+}
+
+/**
+ * Signs with the connected wallet, sends, and waits for the ledger.
+ * With `sim`, an earlier dry run is reused, so a call the contract now refuses still reaches the network and fails there.
+ */
+export async function submit(address: string, contract: string, fn: string, args: xdr.ScVal[], onStage: (s: string) => void, sim?: Sim) {
   const account = await server.getAccount(address).catch(() => {
     throw new Error("This account doesn't exist on testnet yet. Fund it with Friendbot (lab.stellar.org) and try again.");
   });
-  const ready = await server.prepareTransaction(build(account, contract, fn, args)).catch((e) => {
-    throw explain(String(e.message ?? e));
-  });
+  const tx = build(account, contract, fn, args);
+  const ready = rpc.assembleTransaction(tx, sim ?? (await dryRun(address, contract, fn, args))).build();
   onStage("Waiting for your wallet to sign");
   const { signedTxXdr } = await (await wallet()).signTransaction(ready.toXDR(), { networkPassphrase: Networks.TESTNET, address });
   const sent = await server.sendTransaction(TransactionBuilder.fromXDR(signedTxXdr, Networks.TESTNET));
   if (sent.status === "ERROR" || sent.status === "TRY_AGAIN_LATER") throw new Error(`The network did not take the transaction (${sent.status}). Try again.`);
   onStage("Sent. Waiting for the next ledger");
   const r = await server.pollTransaction(sent.hash, { attempts: 40 });
-  if (r.status !== "SUCCESS") throw new Error(`Transaction ${sent.hash} ended as ${r.status}.`);
-  return sent.hash;
+  if (r.status === "NOT_FOUND") throw new Error(`Transaction ${sent.hash} has not shown up in a ledger yet.`);
+  // The contract error a failed call reported, e.g. 1206.
+  const code = r.status === "FAILED" ? JSON.stringify(r.diagnosticEventsXdr?.map((e) => e.toJson()) ?? "").match(/"contract":(\d+)/)?.[1] : undefined;
+  return { hash: sent.hash, ok: r.status === "SUCCESS", code: code ? Number(code) : null };
 }
+
+export async function send(address: string, contract: string, fn: string, args: xdr.ScVal[], onStage: (s: string) => void): Promise<string> {
+  const r = await submit(address, contract, fn, args, onStage);
+  if (!r.ok) throw new Error(`Transaction ${r.hash} failed on the network${r.code ? ` with error ${r.code}` : ""}.`);
+  return r.hash;
+}
+
+const REQUEST: Record<string, ["symbol", "address" | "i128" | "u32"]> = { address: ["symbol", "address"], amount: ["symbol", "i128"], request_type: ["symbol", "u32"] };
+/** Arguments of Blend's `submit` for one user acting for themselves. Request types: 2 supply collateral, 4 borrow. */
+export const blendRequests = (user: string, requests: { address: string; amount: bigint; request_type: number }[]) => [
+  addr(user), addr(user), addr(user), xdr.ScVal.scvVec(requests.map((r) => nativeToScVal(r, { type: REQUEST }))),
+];
 
 /** SEP-40's `Asset::Stellar(address)`. */
 export const stellarAsset = (id: string) => xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("Stellar"), addr(id)]);
