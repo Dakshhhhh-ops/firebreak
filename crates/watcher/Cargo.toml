@@ -1,22 +1,20 @@
 [package]
-name = "watcher"
-description = "Firebreak watcher/keeper: ingest, signals, two-class trip rule, executor, alerts, SQLite store, mock replay"
+name = "firebreak-watcher"
+description = "The Firebreak bot: live shadow recorder, permissionless trigger bot, offline replay. Holds no authority"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-
-[[bin]]
-name = "firebreak-watcher"
-path = "src/main.rs"
+publish = false
 
 [dependencies]
-firebreak-rs = { path = "../firebreak-rs" }
+firebreak-core = { path = "../../contracts/firebreak-core" }
 anyhow = "1"
+clap = { version = "4", features = ["derive", "env"] }
+ed25519-dalek = "2"
+hex = "0.4"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-tokio = { version = "1", features = ["rt-multi-thread", "macros", "time"] }
-rusqlite = { version = "0.32", features = ["bundled"] }
-reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
-clap = { version = "4", features = ["derive", "env"] }
 sha2 = "0.10"
-hex = "0.4"
+stellar-strkey = "0.0.13"
+stellar-xdr = { version = "30", features = ["std", "base64"] }
+ureq = { version = "3", features = ["json"] }
