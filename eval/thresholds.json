@@ -1,0 +1,1498 @@
+{
+  "calibration": {
+    "assets_with_prices": 37,
+    "days": 100.9,
+    "file": "crates/backfill/data/calibration.csv.gz",
+    "first_ts": 1762914600,
+    "freeze_budget_all_pool_assets": 6,
+    "freezes_other_assets": 100,
+    "freezes_pool_assets": 4,
+    "last_ts": 1771631400,
+    "pool_assets": [
+      "AQUA",
+      "XLM",
+      "EURC:GDHU",
+      "USDGLO",
+      "CETES",
+      "USTRY"
+    ],
+    "rounds": 29022,
+    "unresolved_after_ledgers": 120960
+  },
+  "freezes": [
+    {
+      "asset": "BTCLN",
+      "dev_bps": 828,
+      "ledger": 60599690,
+      "median": "90245679320",
+      "open_secs": 2098,
+      "outcome": "recovered",
+      "pool_asset": false,
+      "price": "82770645411",
+      "ts": 1767455725
+    },
+    {
+      "asset": "BTCLN",
+      "dev_bps": 1339,
+      "ledger": 60732265,
+      "median": "91126859916",
+      "open_secs": 8401,
+      "outcome": "recovered",
+      "pool_asset": false,
+      "price": "103337144288",
+      "ts": 1768209322
+    },
+    {
+      "asset": "FIDR",
+      "dev_bps": 1363,
+      "ledger": 59965744,
+      "median": "430769329367",
+      "open_secs": 203398,
+      "outcome": "recovered",
+      "pool_asset": false,
+      "price": "372017215849",
+      "ts": 1763815526
+    },
+    {
+      "asset": "FIDR",
+      "dev_bps": 891,
+      "ledger": 60018867,
+      "median": "394582817832",
+      "open_secs": 411898,
+      "outcome": "recovered",
+      "pool_asset": false,
+      "price": "429757589229",
+      "ts": 1764119127
+    },
+    {
+      "asset": "FIDR",
+      "dev_bps": 1073,
+      "ledger": 60115075,
+      "median": "396420211080",
+      "open_secs": 695700,
+      "outcome": "recovered",
+      "pool_asset": false,
+      "price": "353866756067",
+      "ts": 1764668423
+    },
+    {
+      "asset": "FIDR",
+      "dev_bps": 754,
+      "ledger": 60235606,
+      "median": "358235470748",
+      "open_secs": 4198,
+      "outcome": "recovered",
+      "pool_asset": false,
+      "price": "385270734689",
+      "ts": 1765364427
+    },
+    {
+      "asset": "FIDR",
+      "dev_bps": 6410,
+      "ledger": 60423892,
+      "median": "346108863896",
+      "open_secs": 693900,
+      "outcome": "dao",
+      "pool_asset": false,
+      "price": "124241248122",
+      "ts": 1766448023
+    },
+    {
+      "asset": "FIDR",
+      "dev_bps": 1681,
+      "ledger": 60561075,
+      "median": "177016945955",
+      "open_secs": 278401,
+      "outcome": "recovered",
+      "pool_asset": false,
+      "price": "206777483285",
+      "ts": 1767234925
+    },
+    {
+      "asset": "FIDR",
+      "dev_bps": 2468,
+      "ledger": 60616254,
+      "median": "194863094061",
+      "open_secs": 686701,
+      "outcome": "dao",
+      "pool_asset": false,
+      "price": "242971671305",
+      "ts": 1767550524
+    },
+    {
+      "asset": "FIDR",
+      "dev_bps": 1095,
+      "ledger": 60758045,
+      "median": "253559310956",
+      "open_secs": 150002,
+      "outcome": "recovered",
+      "pool_asset": false,
+      "price": "281326300182",
+      "ts": 1768354524
+    },
+    {
+      "asset": "FIDR",
+      "dev_bps": 1553,
+      "ledger": 60854847,
+      "median": "252017951518",
+      "open_secs": 392999,
+      "outcome": "recovered",
+      "pool_asset": false,
+      "price": "212878443258",
+      "ts": 1768898727
+    },
+    {
+      "asset": "FIDR",
+      "dev_bps": 1673,
+      "ledger": 60994934,
+      "median": "233168626091",
+      "open_secs": 243901,
+      "outcome": "recovered",
+      "pool_asset": false,
+      "price": "272181523415",
+      "ts": 1769717121
+    },
+    {
+      "asset": "FIDR",
+      "dev_bps": 2512,
+      "ledger": 61043520,
+      "median": "252592676896",
+      "open_secs": 228300,
+      "outcome": "recovered",
+      "pool_asset": false,
+      "price": "316064963777",
+      "ts": 1769999426
+    },
+    {
+      "asset": "SSLX",
+      "dev_bps": 964,
+      "ledger": 59939794,
+      "median": "47577110097",
+      "open_secs": 29702,
+      "outcome": "recovered",
+      "pool_asset": false,
+      "price": "52165846279",
+      "ts": 1763666722
+    },
+    {
+      "asset": "SSLX",
+      "dev_bps": 842,
+      "ledger": 60019232,
+      "median": "50683743252",
+      "open_secs": 133496,
+      "outcome": "recovered",
+      "pool_asset": false,
+      "price": "54952273191",
+      "ts": 1764121225
+    },
+    {
+      "asset": "SSLX",
+      "dev_bps": 836,
+      "ledger": 60145404,
+      "median": "55600000000",
+      "open_secs": 2099,
+      "outcome": "recovered",
+      "pool_asset": false,
+      "price": "50950835445",
+      "ts": 1764841826
+    },
+    {
+      "asset": "SSLX",
+      "dev_bps": 1199,
+      "ledger": 60184315,
+      "median": "60533333333",
+      "open_secs": 697797,
+      "outcome": "dao",
+      "pool_asset": false,
+      "price": "67791324248",
+      "ts": 1765067429
+    },
+    {
+      "asset": "SSLX",
+      "dev_bps": 1031,
+      "ledger": 60383569,
+      "median": "129066666666",
+      "open_secs": 43203,
+      "outcome": "recovered",
+      "pool_asset": false,
+      "price": "115759874364",
+      "ts": 1766217923
+    },
+    {
+      "asset": "SSLX",
+      "dev_bps": 823,
+      "ledger": 60468841,
+      "median": "137545729882",
+      "open_secs": 2998,
+      "outcome": "recovered",
+      "pool_asset": false,
+      "price": "126213537491",
+      "ts": 1766705126
+    },
+    {
+      "asset": "SSLX",
+      "dev_bps": 969,
+      "ledger": 60549804,
+      "median": "130866666666",
+      "open_secs": 32999,
+      "outcome": "recovered",
+      "pool_asset": false,
+      "price": "118174140057",
+      "ts": 1767170127
+    },
+    {
+      "asset": "SSLX",
+      "dev_bps": 2099,
+      "ledger": 60586337,
+      "median": "124743809523",
+      "open_secs": 2105,
+      "outcome": "recovered",
+      "pool_asset": false,
+      "price": "98552010928",
+      "ts": 1767379222
+    },
+    {
+      "asset": "SSLX",
+      "dev_bps": 872,
+      "ledger": 60636015,
+      "median": "139239603933",
+      "open_secs": 14702,
+      "outcome": "recovered",
+      "pool_asset": false,
+      "price": "127093731753",
+      "ts": 1767663622
+    },
+    {
+      "asset": "SSLX",
+      "dev_bps": 801,
+      "ledger": 60719516,
+      "median": "114439859618",
+      "open_secs": 2101,
+      "outcome": "recovered",
+      "pool_asset": false,
+      "price": "105263157894",
+      "ts": 1768137621
+    },
+    {
+      "asset": "SSLX",
+      "dev_bps": 760,
+      "ledger": 60766688,
+      "median": "122087685260",
+      "open_secs": 3000,
+      "outcome": "recovered",
+      "pool_asset": false,
+      "price": "112803174603",
+      "ts": 1768403422
+    },
+    {
+      "asset": "SSLX",
+      "dev_bps": 1672,
+      "ledger": 60769856,
+      "median": "120081866281",
+      "open_secs": 3302,
+      "outcome": "recovered",
+      "pool_asset": false,
+      "price": "100000000000",
+      "ts": 1768421421
+    },
+    {
+      "asset": "SSLX",
+      "dev_bps": 915,
+      "ledger": 60778284,
+      "median": "114496527292",
+      "open_secs": 9303,
+      "outcome": "recovered",
+      "pool_asset": false,
+      "price": "124975286149",
+      "ts": 1768468823
+    },
+    {
+      "asset": "SSLX",
+      "dev_bps": 2137,
+      "ledger": 60857161,
+      "median": "100000000000",
+      "open_secs": 707403,
+      "outcome": "dao",
+      "pool_asset": false,
+      "price": "78620927393",
+      "ts": 1768911923
+    },
+    {
+      "asset": "SSLX",
+      "dev_bps": 34288,
+      "ledger": 61006396,
+      "median": "50601091859",
+      "open_secs": 2100,
+      "outcome": "recovered",
+      "pool_asset": false,
+      "price": "224106024629",
+      "ts": 1769783724
+    },
+    {
+      "asset": "EURC:GAQR",
+      "dev_bps": 755,
+      "ledger": 61262398,
+      "median": "80933076903066",
+      "open_secs": 38098,
+      "outcome": "recovered",
+      "pool_asset": false,
+      "price": "87047112506443",
+      "ts": 1771267523
+    },
+    {
+      "asset": "EURC:GAQR",
+      "dev_bps": 3761,
+      "ledger": 61278091,
+      "median": "83681110949541",
+      "open_secs": 2399,
+      "outcome": "recovered",
+      "pool_asset": false,
+      "price": "52207409879915",
+      "ts": 1771359326
+    },
+    {
+      "asset": "EURC:GAQR",
+      "dev_bps": 851,
+      "ledger": 61318825,
+      "median": "81844896672637",
+      "open_secs": 3600,
+      "outcome": "recovered",
+      "pool_asset": false,
+      "price": "88814776295525",
+      "ts": 1771596023
+    },
+    {
+      "asset": "XRP",
+      "dev_bps": 895,
+      "ledger": 59952090,
+      "median": "193133347613868",
+      "open_secs": 2105,
+      "outcome": "recovered",
+      "pool_asset": false,
+      "price": "175834456057460",
+      "ts": 1763737222
+    },
+    {
+      "asset": "USDGLO",
+      "dev_bps": 9969,
+      "ledger": 60741297,
+      "median": "100692610012241",
+      "open_secs": 2101,
+      "outcome": "recovered",
+      "pool_asset": true,
+      "price": "201076475606621",
+      "ts": 1768260324
+    },
+    {
+      "asset": "CETES",
+      "dev_bps": 3123,
+      "ledger": 60011166,
+      "median": "6132185762677",
+      "open_secs": 3001,
+      "outcome": "recovered",
+      "pool_asset": true,
+      "price": "4216581015838",
+      "ts": 1764075026
+    },
+    {
+      "asset": "CETES",
+      "dev_bps": 845,
+      "ledger": 60587953,
+      "median": "6167137532549",
+      "open_secs": 2107,
+      "outcome": "recovered",
+      "pool_asset": true,
+      "price": "5645727289424",
+      "ts": 1767388522
+    },
+    {
+      "asset": "CETES",
+      "dev_bps": 2779,
+      "ledger": 60966685,
+      "median": "6665796676955",
+      "open_secs": 2404,
+      "outcome": "recovered",
+      "pool_asset": true,
+      "price": "4813176592514",
+      "ts": 1769552421
+    },
+    {
+      "asset": "KALE",
+      "dev_bps": 950,
+      "ledger": 60299255,
+      "median": "10028497179",
+      "open_secs": 696302,
+      "outcome": "dao",
+      "pool_asset": false,
+      "price": "10981653681",
+      "ts": 1765730723
+    },
+    {
+      "asset": "KALE",
+      "dev_bps": 987,
+      "ledger": 60425040,
+      "median": "41244456005",
+      "open_secs": 663600,
+      "outcome": "recovered",
+      "pool_asset": false,
+      "price": "45316237735",
+      "ts": 1766454625
+    },
+    {
+      "asset": "KALE",
+      "dev_bps": 856,
+      "ledger": 60558925,
+      "median": "41135168500",
+      "open_secs": 150902,
+      "outcome": "recovered",
+      "pool_asset": false,
+      "price": "37611588630",
+      "ts": 1767222623
+    },
+    {
+      "asset": "KALE",
+      "dev_bps": 1095,
+      "ledger": 60607008,
+      "median": "38033150134",
+      "open_secs": 2100,
+      "outcome": "recovered",
+      "pool_asset": false,
+      "price": "33867788949",
+      "ts": 1767497424
+    },
+    {
+      "asset": "KALE",
+      "dev_bps": 804,
+      "ledger": 60706926,
+      "median": "33646665400",
+      "open_secs": 679795,
+      "outcome": "dao",
+      "pool_asset": false,
+      "price": "36352010224",
+      "ts": 1768066527
+    },
+    {
+      "asset": "KALE",
+      "dev_bps": 1100,
+      "ledger": 60828467,
+      "median": "87187317397",
+      "open_secs": 701099,
+      "outcome": "dao",
+      "pool_asset": false,
+      "price": "77588150000",
+      "ts": 1768749328
+    },
+    {
+      "asset": "KALE",
+      "dev_bps": 1094,
+      "ledger": 61046292,
+      "median": "35973614020",
+      "open_secs": 126599,
+      "outcome": "recovered",
+      "pool_asset": false,
+      "price": "32034915818",
+      "ts": 1770015325
+    },
+    {
+      "asset": "KALE",
+      "dev_bps": 2531,
+      "ledger": 61102228,
+      "median": "31811796906",
+      "open_secs": 697798,
+      "outcome": "dao",
+      "pool_asset": false,
+      "price": "23758410880",
+      "ts": 1770340824
+    },
+    {
+      "asset": "TESOURO",
+      "dev_bps": 756,
+      "ledger": 61029961,
+      "median": "20499717044226",
+      "open_secs": 696900,
+      "outcome": "dao",
+      "pool_asset": false,
+      "price": "22050000633174",
+      "ts": 1769921123
+    },
+    {
+      "asset": "TESOURO",
+      "dev_bps": 4529,
+      "ledger": 61202144,
+      "median": "22100644076923",
+      "open_secs": 175203,
+      "outcome": "recovered",
+      "pool_asset": false,
+      "price": "12089998163236",
+      "ts": 1770915922
+    },
+    {
+      "asset": "GYEN",
+      "dev_bps": 1174,
+      "ledger": 60225091,
+      "median": "667930371310",
+      "open_secs": 45302,
+      "outcome": "recovered",
+      "pool_asset": false,
+      "price": "746391493516",
+      "ts": 1765303822
+    },
+    {
+      "asset": "GYEN",
+      "dev_bps": 838,
+      "ledger": 60394636,
+      "median": "648974804427",
+      "open_secs": 82500,
+      "outcome": "recovered",
+      "pool_asset": false,
+      "price": "594569572967",
+      "ts": 1766281226
+    },
+    {
+      "asset": "GYEN",
+      "dev_bps": 802,
+      "ledger": 61024132,
+      "median": "535529274247",
+      "open_secs": 378000,
+      "outcome": "recovered",
+      "pool_asset": false,
+      "price": "578513317852",
+      "ts": 1769887223
+    },
+    {
+      "asset": "aeUSDC",
+      "dev_bps": 4783,
+      "ledger": 59903168,
+      "median": "99312019425333",
+      "open_secs": 168903,
+      "outcome": "recovered",
+      "pool_asset": false,
+      "price": "51802042497940",
+      "ts": 1763457924
+    },
+    {
+      "asset": "aeUSDC",
+      "dev_bps": 1476,
+      "ledger": 60000417,
+      "median": "101059510214439",
+      "open_secs": 18600,
+      "outcome": "recovered",
+      "pool_asset": false,
+      "price": "86139216024383",
+      "ts": 1764013824
+    },
+    {
+      "asset": "aeUSDC",
+      "dev_bps": 1177,
+      "ledger": 60649100,
+      "median": "100607604860838",
+      "open_secs": 43201,
+      "outcome": "recovered",
+      "pool_asset": false,
+      "price": "112451604734281",
+      "ts": 1767738322
+    },
+    {
+      "asset": "aeUSDC",
+      "dev_bps": 960,
+      "ledger": 60786943,
+      "median": "102511887194622",
+      "open_secs": 688800,
+      "outcome": "dao",
+      "pool_asset": false,
+      "price": "92663255276691",
+      "ts": 1768517426
+    },
+    {
+      "asset": "aeUSDC",
+      "dev_bps": 791,
+      "ledger": 60964031,
+      "median": "123551171393341",
+      "open_secs": 4203,
+      "outcome": "recovered",
+      "pool_asset": false,
+      "price": "133330775023461",
+      "ts": 1769536523
+    },
+    {
+      "asset": "aeUSDC",
+      "dev_bps": 754,
+      "ledger": 60965429,
+      "median": "123936961046684",
+      "open_secs": 2399,
+      "outcome": "recovered",
+      "pool_asset": false,
+      "price": "133291041718849",
+      "ts": 1769544924
+    },
+    {
+      "asset": "apUSDC",
+      "dev_bps": 2776,
+      "ledger": 59903168,
+      "median": "99401709401709",
+      "open_secs": 2100,
+      "outcome": "recovered",
+      "pool_asset": false,
+      "price": "71801078881294",
+      "ts": 1763457924
+    },
+    {
+      "asset": "apUSDC",
+      "dev_bps": 1353,
+      "ledger": 61038984,
+      "median": "100000000000000",
+      "open_secs": 8399,
+      "outcome": "recovered",
+      "pool_asset": false,
+      "price": "86465996369683",
+      "ts": 1769973325
+    },
+    {
+      "asset": "PEN",
+      "dev_bps": 982,
+      "ledger": 60135826,
+      "median": "25556164548123",
+      "open_secs": 699300,
+      "outcome": "dao",
+      "pool_asset": false,
+      "price": "28067934745338",
+      "ts": 1764787223
+    },
+    {
+      "asset": "PEN",
+      "dev_bps": 903,
+      "ledger": 60316270,
+      "median": "27183794321309",
+      "open_secs": 696300,
+      "outcome": "dao",
+      "pool_asset": false,
+      "price": "29638773032881",
+      "ts": 1765828524
+    },
+    {
+      "asset": "PEN",
+      "dev_bps": 4028,
+      "ledger": 60628303,
+      "median": "29773184036749",
+      "open_secs": 24899,
+      "outcome": "recovered",
+      "pool_asset": false,
+      "price": "17779999845042",
+      "ts": 1767619524
+    },
+    {
+      "asset": "PEN",
+      "dev_bps": 1199,
+      "ledger": 61024234,
+      "median": "25000000000000",
+      "open_secs": 425703,
+      "outcome": "recovered",
+      "pool_asset": false,
+      "price": "27999513125689",
+      "ts": 1769887822
+    },
+    {
+      "asset": "KES",
+      "dev_bps": 1514,
+      "ledger": 60562229,
+      "median": "127876065920",
+      "open_secs": 49502,
+      "outcome": "recovered",
+      "pool_asset": false,
+      "price": "108505719307",
+      "ts": 1767241525
+    },
+    {
+      "asset": "KES",
+      "dev_bps": 4265,
+      "ledger": 60917591,
+      "median": "127885408291",
+      "open_secs": 707697,
+      "outcome": "dao",
+      "pool_asset": false,
+      "price": "73341423254",
+      "ts": 1769263224
+    },
+    {
+      "asset": "acCELO",
+      "dev_bps": 6665,
+      "ledger": 61101666,
+      "median": "29990435198469",
+      "open_secs": 698102,
+      "outcome": "dao",
+      "pool_asset": false,
+      "price": "9999995268634",
+      "ts": 1770337522
+    },
+    {
+      "asset": "aeETH",
+      "dev_bps": 1497,
+      "ledger": 59937872,
+      "median": "455500000000000000",
+      "open_secs": 693295,
+      "outcome": "dao",
+      "pool_asset": false,
+      "price": "387305882352941176",
+      "ts": 1763655627
+    },
+    {
+      "asset": "aeETH",
+      "dev_bps": 810,
+      "ledger": 60094139,
+      "median": "369997400000000000",
+      "open_secs": 696301,
+      "outcome": "dao",
+      "pool_asset": false,
+      "price": "399977108433734939",
+      "ts": 1764549624
+    },
+    {
+      "asset": "aeETH",
+      "dev_bps": 1249,
+      "ledger": 60359430,
+      "median": "399977108433734939",
+      "open_secs": 692995,
+      "outcome": "dao",
+      "pool_asset": false,
+      "price": "350000000000000000",
+      "ts": 1766078428
+    },
+    {
+      "asset": "aeETH",
+      "dev_bps": 4287,
+      "ledger": 60605544,
+      "median": "350093126760563380",
+      "open_secs": 64502,
+      "outcome": "recovered",
+      "pool_asset": false,
+      "price": "200000000000000000",
+      "ts": 1767489025
+    },
+    {
+      "asset": "aeETH",
+      "dev_bps": 779,
+      "ledger": 60617302,
+      "median": "361498095238095238",
+      "open_secs": 686700,
+      "outcome": "dao",
+      "pool_asset": false,
+      "price": "333313001513017164",
+      "ts": 1767556523
+    },
+    {
+      "asset": "aeETH",
+      "dev_bps": 1000,
+      "ledger": 61085446,
+      "median": "277807640949554896",
+      "open_secs": 698097,
+      "outcome": "dao",
+      "pool_asset": false,
+      "price": "250000005566456532",
+      "ts": 1770243024
+    },
+    {
+      "asset": "apMATIC",
+      "dev_bps": 756,
+      "ledger": 60290512,
+      "median": "16228339518863",
+      "open_secs": 15902,
+      "outcome": "recovered",
+      "pool_asset": false,
+      "price": "15000000000000",
+      "ts": 1765680023
+    },
+    {
+      "asset": "apMATIC",
+      "dev_bps": 753,
+      "ledger": 60708466,
+      "median": "14493123944924",
+      "open_secs": 679498,
+      "outcome": "dao",
+      "pool_asset": false,
+      "price": "15585410405986",
+      "ts": 1768075227
+    },
+    {
+      "asset": "asSOL",
+      "dev_bps": 939,
+      "ledger": 60000313,
+      "median": "13355474452554744",
+      "open_secs": 8699,
+      "outcome": "recovered",
+      "pool_asset": false,
+      "price": "12100174915781290",
+      "ts": 1764013223
+    },
+    {
+      "asset": "asSOL",
+      "dev_bps": 2927,
+      "ledger": 60187938,
+      "median": "12107189542483660",
+      "open_secs": 2104,
+      "outcome": "recovered",
+      "pool_asset": false,
+      "price": "15651086969992142",
+      "ts": 1765088424
+    },
+    {
+      "asset": "asSOL",
+      "dev_bps": 2030,
+      "ledger": 60302137,
+      "median": "12854983202687569",
+      "open_secs": 696304,
+      "outcome": "dao",
+      "pool_asset": false,
+      "price": "10244278948666054",
+      "ts": 1765747224
+    },
+    {
+      "asset": "asSOL",
+      "dev_bps": 7617,
+      "ledger": 60429023,
+      "median": "10981673728813559",
+      "open_secs": 2102,
+      "outcome": "recovered",
+      "pool_asset": false,
+      "price": "19346579066161606",
+      "ts": 1766477424
+    },
+    {
+      "asset": "asSOL",
+      "dev_bps": 1077,
+      "ledger": 60497288,
+      "median": "11954389721627408",
+      "open_secs": 241200,
+      "outcome": "recovered",
+      "pool_asset": false,
+      "price": "13242226148409893",
+      "ts": 1766868027
+    },
+    {
+      "asset": "asSOL",
+      "dev_bps": 961,
+      "ledger": 60596075,
+      "median": "12826438848920863",
+      "open_secs": 688795,
+      "outcome": "dao",
+      "pool_asset": false,
+      "price": "14060255970317308",
+      "ts": 1767435028
+    },
+    {
+      "asset": "asSOL",
+      "dev_bps": 830,
+      "ledger": 60836025,
+      "median": "13236574074074074",
+      "open_secs": 7803,
+      "outcome": "recovered",
+      "pool_asset": false,
+      "price": "12137518771433857",
+      "ts": 1768791924
+    },
+    {
+      "asset": "asSOL",
+      "dev_bps": 820,
+      "ledger": 60867502,
+      "median": "12020957065904527",
+      "open_secs": 8398,
+      "outcome": "recovered",
+      "pool_asset": false,
+      "price": "13007443630560216",
+      "ts": 1768971325
+    },
+    {
+      "asset": "asSOL",
+      "dev_bps": 1035,
+      "ledger": 60947122,
+      "median": "11395754038278810",
+      "open_secs": 303001,
+      "outcome": "recovered",
+      "pool_asset": false,
+      "price": "12575755743651753",
+      "ts": 1769436323
+    },
+    {
+      "asset": "asSOL",
+      "dev_bps": 4725,
+      "ledger": 61097410,
+      "median": "9237340153452685",
+      "open_secs": 63597,
+      "outcome": "recovered",
+      "pool_asset": false,
+      "price": "4872150487810152",
+      "ts": 1770312327
+    },
+    {
+      "asset": "asSOL",
+      "dev_bps": 1565,
+      "ledger": 61127789,
+      "median": "8556643700787401",
+      "open_secs": 11403,
+      "outcome": "recovered",
+      "pool_asset": false,
+      "price": "7216934203563238",
+      "ts": 1770486022
+    },
+    {
+      "asset": "asSOL",
+      "dev_bps": 1415,
+      "ledger": 61229543,
+      "median": "9136730360934182",
+      "open_secs": 2102,
+      "outcome": "recovered",
+      "pool_asset": false,
+      "price": "7843835846527208",
+      "ts": 1771075224
+    },
+    {
+      "asset": "asSOL",
+      "dev_bps": 1217,
+      "ledger": 61322169,
+      "median": "8649197860962566",
+      "open_secs": 9899,
+      "outcome": "recovered",
+      "pool_asset": false,
+      "price": "7595742145705670",
+      "ts": 1771615525
+    },
+    {
+      "asset": "TZS",
+      "dev_bps": 1252,
+      "ledger": 60562229,
+      "median": "4691439217",
+      "open_secs": 2099,
+      "outcome": "recovered",
+      "pool_asset": false,
+      "price": "4103685517",
+      "ts": 1767241525
+    },
+    {
+      "asset": "TZS",
+      "dev_bps": 1115,
+      "ledger": 60910333,
+      "median": "4776086544",
+      "open_secs": 2395,
+      "outcome": "recovered",
+      "pool_asset": false,
+      "price": "4243226928",
+      "ts": 1769220327
+    },
+    {
+      "asset": "TZS",
+      "dev_bps": 759,
+      "ledger": 60917591,
+      "median": "4731577207",
+      "open_secs": 3900,
+      "outcome": "recovered",
+      "pool_asset": false,
+      "price": "4372086870",
+      "ts": 1769263224
+    },
+    {
+      "asset": "CLPX",
+      "dev_bps": 954,
+      "ledger": 60699422,
+      "median": "103112448633",
+      "open_secs": 2103,
+      "outcome": "recovered",
+      "pool_asset": false,
+      "price": "112949943524",
+      "ts": 1768024223
+    },
+    {
+      "asset": "CLPX",
+      "dev_bps": 806,
+      "ledger": 60757406,
+      "median": "111146393472",
+      "open_secs": 2098,
+      "outcome": "recovered",
+      "pool_asset": false,
+      "price": "102178292878",
+      "ts": 1768350923
+    },
+    {
+      "asset": "CLPX",
+      "dev_bps": 781,
+      "ledger": 60788324,
+      "median": "106848078372",
+      "open_secs": 4798,
+      "outcome": "recovered",
+      "pool_asset": false,
+      "price": "115196674618",
+      "ts": 1768525224
+    },
+    {
+      "asset": "CLPX",
+      "dev_bps": 751,
+      "ledger": 60817038,
+      "median": "110084661044",
+      "open_secs": 3003,
+      "outcome": "recovered",
+      "pool_asset": false,
+      "price": "101809723175",
+      "ts": 1768685422
+    },
+    {
+      "asset": "CLPX",
+      "dev_bps": 1040,
+      "ledger": 60853263,
+      "median": "104353880882",
+      "open_secs": 11402,
+      "outcome": "recovered",
+      "pool_asset": false,
+      "price": "115209884788",
+      "ts": 1768889725
+    },
+    {
+      "asset": "CLPX",
+      "dev_bps": 43447,
+      "ledger": 61118454,
+      "median": "114622773661",
+      "open_secs": 2701,
+      "outcome": "recovered",
+      "pool_asset": false,
+      "price": "612629303400",
+      "ts": 1770433822
+    },
+    {
+      "asset": "CLPX",
+      "dev_bps": 1962,
+      "ledger": 61130519,
+      "median": "122042652351",
+      "open_secs": 702600,
+      "outcome": "dao",
+      "pool_asset": false,
+      "price": "145989293588",
+      "ts": 1770501326
+    },
+    {
+      "asset": "IDRT",
+      "dev_bps": 787,
+      "ledger": 59852689,
+      "median": "5310810807",
+      "open_secs": 238799,
+      "outcome": "recovered",
+      "pool_asset": false,
+      "price": "5729071627",
+      "ts": 1763169625
+    },
+    {
+      "asset": "XCHF",
+      "dev_bps": 905,
+      "ledger": 60591192,
+      "median": "97843677277482",
+      "open_secs": 2100,
+      "outcome": "recovered",
+      "pool_asset": false,
+      "price": "88979219206764",
+      "ts": 1767407123
+    },
+    {
+      "asset": "XCHF",
+      "dev_bps": 1001,
+      "ledger": 60634970,
+      "median": "105383500955340",
+      "open_secs": 2096,
+      "outcome": "recovered",
+      "pool_asset": false,
+      "price": "94827077291789",
+      "ts": 1767657627
+    },
+    {
+      "asset": "XCHF",
+      "dev_bps": 816,
+      "ledger": 60763572,
+      "median": "103081881783650",
+      "open_secs": 6302,
+      "outcome": "recovered",
+      "pool_asset": false,
+      "price": "94666329125940",
+      "ts": 1768385722
+    },
+    {
+      "asset": "CBBEPK2EKUTFPHU3T5MYEOME25P2RTIRSNPR6VSOMU3SZ3HXIMORBNZU",
+      "dev_bps": 3692,
+      "ledger": 60022073,
+      "median": "31622438025813",
+      "open_secs": 690903,
+      "outcome": "dao",
+      "pool_asset": false,
+      "price": "43298187023859",
+      "ts": 1764137423
+    },
+    {
+      "asset": "CBBEPK2EKUTFPHU3T5MYEOME25P2RTIRSNPR6VSOMU3SZ3HXIMORBNZU",
+      "dev_bps": 6038,
+      "ledger": 60285020,
+      "median": "43304552416043",
+      "open_secs": 698097,
+      "outcome": "dao",
+      "pool_asset": false,
+      "price": "17153335267906",
+      "ts": 1765648226
+    },
+    {
+      "asset": "CBBEPK2EKUTFPHU3T5MYEOME25P2RTIRSNPR6VSOMU3SZ3HXIMORBNZU",
+      "dev_bps": 878,
+      "ledger": 60903830,
+      "median": "19710597059506",
+      "open_secs": 49499,
+      "outcome": "recovered",
+      "pool_asset": false,
+      "price": "21441914318795",
+      "ts": 1769181626
+    },
+    {
+      "asset": "CBBEPK2EKUTFPHU3T5MYEOME25P2RTIRSNPR6VSOMU3SZ3HXIMORBNZU",
+      "dev_bps": 896,
+      "ledger": 60912212,
+      "median": "21756225425950",
+      "open_secs": 494698,
+      "outcome": "recovered",
+      "pool_asset": false,
+      "price": "19805515460001",
+      "ts": 1769231426
+    },
+    {
+      "asset": "CBBEPK2EKUTFPHU3T5MYEOME25P2RTIRSNPR6VSOMU3SZ3HXIMORBNZU",
+      "dev_bps": 1527,
+      "ledger": 61035896,
+      "median": "21267010793054",
+      "open_secs": 696900,
+      "outcome": "dao",
+      "pool_asset": false,
+      "price": "18018727043749",
+      "ts": 1769955323
+    }
+  ],
+  "grid": [
+    [
+      6,
+      100,
+      301,
+      1156
+    ],
+    [
+      6,
+      150,
+      148,
+      600
+    ],
+    [
+      6,
+      200,
+      79,
+      394
+    ],
+    [
+      6,
+      300,
+      18,
+      251
+    ],
+    [
+      6,
+      500,
+      8,
+      139
+    ],
+    [
+      6,
+      750,
+      4,
+      94
+    ],
+    [
+      6,
+      1000,
+      3,
+      65
+    ],
+    [
+      6,
+      1500,
+      3,
+      43
+    ],
+    [
+      6,
+      2000,
+      3,
+      28
+    ],
+    [
+      6,
+      3000,
+      2,
+      16
+    ],
+    [
+      9,
+      100,
+      275,
+      1240
+    ],
+    [
+      9,
+      150,
+      161,
+      663
+    ],
+    [
+      9,
+      200,
+      92,
+      452
+    ],
+    [
+      9,
+      300,
+      20,
+      258
+    ],
+    [
+      9,
+      500,
+      8,
+      144
+    ],
+    [
+      9,
+      750,
+      4,
+      97
+    ],
+    [
+      9,
+      1000,
+      3,
+      67
+    ],
+    [
+      9,
+      1500,
+      3,
+      44
+    ],
+    [
+      9,
+      2000,
+      3,
+      28
+    ],
+    [
+      9,
+      3000,
+      2,
+      16
+    ],
+    [
+      12,
+      100,
+      250,
+      1264
+    ],
+    [
+      12,
+      150,
+      150,
+      752
+    ],
+    [
+      12,
+      200,
+      89,
+      463
+    ],
+    [
+      12,
+      300,
+      25,
+      276
+    ],
+    [
+      12,
+      500,
+      9,
+      145
+    ],
+    [
+      12,
+      750,
+      4,
+      97
+    ],
+    [
+      12,
+      1000,
+      3,
+      69
+    ],
+    [
+      12,
+      1500,
+      3,
+      45
+    ],
+    [
+      12,
+      2000,
+      3,
+      30
+    ],
+    [
+      12,
+      3000,
+      2,
+      16
+    ],
+    [
+      15,
+      100,
+      272,
+      1257
+    ],
+    [
+      15,
+      150,
+      161,
+      798
+    ],
+    [
+      15,
+      200,
+      96,
+      509
+    ],
+    [
+      15,
+      300,
+      31,
+      291
+    ],
+    [
+      15,
+      500,
+      9,
+      149
+    ],
+    [
+      15,
+      750,
+      4,
+      98
+    ],
+    [
+      15,
+      1000,
+      3,
+      70
+    ],
+    [
+      15,
+      1500,
+      3,
+      47
+    ],
+    [
+      15,
+      2000,
+      3,
+      31
+    ],
+    [
+      15,
+      3000,
+      2,
+      17
+    ],
+    [
+      19,
+      100,
+      271,
+      1290
+    ],
+    [
+      19,
+      150,
+      189,
+      805
+    ],
+    [
+      19,
+      200,
+      102,
+      540
+    ],
+    [
+      19,
+      300,
+      37,
+      315
+    ],
+    [
+      19,
+      500,
+      10,
+      151
+    ],
+    [
+      19,
+      750,
+      4,
+      100
+    ],
+    [
+      19,
+      1000,
+      3,
+      72
+    ],
+    [
+      19,
+      1500,
+      3,
+      48
+    ],
+    [
+      19,
+      2000,
+      3,
+      31
+    ],
+    [
+      19,
+      3000,
+      2,
+      17
+    ]
+  ],
+  "grid_columns": "[records, max_dev_bps, freezes on pool assets, freezes on other assets]",
+  "known_bias": "The median rule itself was designed after the February incident was public, and an informal look at the incident with 12 records came before this file. The freeze budget and the grid were settled while looking at calibration results. Nothing here was checked against a later round.",
+  "policy": {
+    "band_bps": 750,
+    "max_age": 600,
+    "max_dev_bps": 750,
+    "min_history": 9,
+    "min_hold_ledgers": 360,
+    "normal_rounds": 6,
+    "records": 19,
+    "ref_max_dev_bps": 750,
+    "require_ref": false,
+    "resolution": 300
+  },
+  "rule": [
+    "Data: only calibration.csv.gz, the rounds before 21 Feb 2026 00:00 UTC. The program that wrote this file opens nothing else.",
+    "Every trip counts as a false freeze, even an obvious bad print, because no attack is known in this period.",
+    "For each records value, take the smallest max_dev_bps on the grid that keeps the YieldBlox pool's reserves within one freeze per asset per quarter, summed over the assets.",
+    "Among the records values that reach the smallest such max_dev_bps, take the largest: a longer window needs more poisoned rounds before its median moves."
+  ],
+  "set_by_reasoning_not_by_data": {
+    "band_bps": "same as max_dev_bps",
+    "max_age": "one missed round is allowed; 99.9% of calibration rounds were replaced within 330 s",
+    "min_history": "half the window",
+    "min_hold_ledgers": "at least normal_rounds rounds at 5 s a ledger",
+    "normal_rounds": "30 minutes of normal prices",
+    "ref_max_dev_bps": "same as max_dev_bps; this evaluation has no reference feed"
+  }
+}

@@ -1,0 +1,12 @@
+[package]
+name = "firebreak-backfill"
+description = "Recorded Reflector history and the threshold evaluation. Every decision is firebreak-core's"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+firebreak-core = { path = "../../contracts/firebreak-core" }
+flate2 = "1"
+serde_json = "1"

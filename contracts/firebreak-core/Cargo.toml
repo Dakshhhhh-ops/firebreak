@@ -1,6 +1,6 @@
 [package]
 name = "firebreak-core"
-description = "Shared lane rules, vote tally and types for Firebreak contracts"
+description = "Env-free rules shared by the contracts, the bot, the backtest and the replay"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -10,9 +10,12 @@ publish = false
 crate-type = ["rlib"]
 doctest = false
 
+[features]
+# Derives the Soroban contract types on `Verdict` and `Reason`. Off-chain users leave it off.
+contract = ["dep:soroban-sdk"]
+
 [dependencies]
-soroban-sdk = { workspace = true }
+soroban-sdk = { workspace = true, optional = true }
 
 [dev-dependencies]
-soroban-sdk = { workspace = true, features = ["testutils"] }
 proptest = "1"
