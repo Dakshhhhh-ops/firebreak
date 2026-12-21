@@ -1,57 +1,38 @@
-// Text from docs/SPEC.md §10.1–10.2: the three documented gaps of the anyone-can-trip check, and the admin-proxy trade-off.
-const GAPS = [
-  {
-    name: "Slow manipulation",
-    what: "The price drifts over many records.",
-    why: "The median of the last N records moves along with the price, so no single record looks like a deviation.",
-    limit: "Keeper-lane signals: borrow velocity and collateral jump. The minimum detectable move per window is stated for the chosen N and X.",
-  },
-  {
-    name: "Poisoned source",
-    what: "The feed itself is corrupted from the start.",
-    why: "The check compares the feed only with its own history.",
-    limit: "An optional independent SEP-40 reference (RedStone). Where no second source exists, the risk page labels the pool “single-source: permissionless trip blind to source compromise”.",
-  },
-  {
-    name: "Griefing during a real crash",
-    what: "Anyone freezes a pool while prices are genuinely falling.",
-    why: "A real crash looks like a deviation.",
-    limit: "Level 2 stops only new borrows: withdraw, repay and liquidation auctions continue. A permissionless trip expires after T ledgers unless the keeper quorum or the DAO confirms it, plus a per-pool cooldown. The false-freeze rate is measured on the Horizon backfill and published.",
-  },
+import { Section } from "../ui";
+
+// Plain-word versions of docs/SPEC.md sections 4 and 3.4, and of the limits in docs/handoff/contracts.md.
+const LIMITS: [string, string][] = [
+  ["It reacts. It doesn't prevent.", "Somebody has to send the trigger, and it has to land before the borrow. If both arrive in the same ledger, the borrow may go first."],
+  ["Someone can cause a false stop cheaply.", "On a market with little trading, one small trade can move the price. The bad trade in February cost about 5 USDC, and the same trick can stop a healthy pool. Users then can't open new loans until prices recover; withdrawing and repaying still work. Asking for a second, independent price before stopping makes this harder, where such a price exists."],
+  ["Slow manipulation gets through.", "The rule compares a price with recent prices. If someone moves it a little at a time over hours, the recent prices move too and nothing looks unusual."],
+  ["A feed that has been wrong for long enough looks normal.", "Once more than half of the recent prices are bad, the bad price is the normal one. Only an independent second price catches this."],
+  ["Liquidations continue.", "When a loan's collateral looks too small, others can buy it at a discount. The default stop leaves that running, at the pool's own price. If someone pushes a price down, Firebreak can't stop borrowers from being liquidated. Blend has no setting that does."],
+  ["A real crash also trips it.", "A price that drops and stays down looks like a bad price at first. The pool stays stopped until the price returns to its old level or the owners reopen it."],
+  ["Fresh prices aren't always new trades.", "A feed repeats the last price when nobody trades. After a bad trade in a quiet market, the bad price stays until someone trades again."],
+  ["Some pools can't use it.", "If a pool's admin key is gone for good, nobody can hand the pool to Firebreak."],
+  ["Nobody has audited it.", "On a Blend pool, Firebreak's guardian contract becomes the admin. A bug in it would be a bug in the pool's admin. Shadow mode needs no authority at all, so start there."],
 ];
 
-export function Limits() {
-  return (
-    <>
-      <header className="page-head">
-        <p className="kicker">06 · Limits</p>
-        <h1>What the price check cannot see</h1>
-        <p className="lede">The anyone-can-trip check is verifiable, not complete. These gaps are built into the method; more engineering time does not remove them.</p>
-      </header>
-      <ol className="gaps">
-        {GAPS.map((g, i) => (
-          <li key={g.name} className="gap">
-            <p className="gap-no mono">GAP {i + 1}</p>
-            <h2>{g.name}</h2>
-            <p className="gap-what">{g.what}</p>
-            <h3>Why the method misses it</h3>
-            <p>{g.why}</p>
-            <h3>What limits the damage</h3>
-            <p>{g.limit}</p>
-          </li>
-        ))}
-      </ol>
-      <section className="panel">
-        <header className="panel-head"><h2>Design decision: holding the Blend admin</h2></header>
-        <div className="panel-body">
-          <p>
-            Blend v2 has no separate emergency role, so on a Blend pool the guardian becomes the admin. It is a closed, typed proxy: one wrapper for
-            each of the pool's 6 admin functions, each requiring the DAO's auth; no generic passthrough; a DAO-only <code>return_admin</code> exit;
-            no upgrade function. The watcher lane can only set status 2 (anyone, with on-chain evidence) or 4 (keeper quorum), never lower.
-          </p>
-          <p className="crit-text">Residual risk: a bug in the guardian is a bug in a pool admin. DeFindex vaults avoid this, because Firebreak takes only the EmergencyManager role there.</p>
-        </div>
-      </section>
-    </>
-  );
-}
+const CANT: [string, string][] = [
+  ["Move or hold funds", "It has no function that transfers tokens."],
+  ["Change loan rules", "Collateral settings change only with the owners' authorisation."],
+  ["Hand the pool to someone else", "Only the owners can return or move the admin role."],
+  ["Lock in deposits", "At the default level, withdrawing and repaying keep working. The stricter level the owners can choose also stops new deposits."],
+  ["Overrule the owners", "They can reopen the pool, change the policy or remove Firebreak whenever they like."],
+  ["Be upgraded", "None of the contracts has an upgrade function. The code you read is the code that runs."],
+];
+
+export const Limits = () => (
+  <>
+    <header className="page-head">
+      <h1>What Firebreak doesn't protect you from</h1>
+      <p className="lede">Read this before giving it any authority. These limits come from how the method works, and more engineering time won't remove most of them.</p>
+    </header>
+    <Section id="limits" title="Limits" note={<p>How often each one shows up in tests is on the <a href="#/evidence">evidence page</a>.</p>}>
+      <dl className="limits">{LIMITS.map(([t, d]) => <div key={t}><dt>{t}</dt><dd>{d}</dd></div>)}</dl>
+    </Section>
+    <Section id="cant" title="What it can't do, even if every caller is hostile" note={<p>Tests check these against the real Blend contract: <code>cargo test -p firebreak-guardian -p firebreak-policy</code></p>}>
+      <dl className="limits">{CANT.map(([t, d]) => <div key={t}><dt>{t}</dt><dd>{d}</dd></div>)}</dl>
+    </Section>
+  </>
+);

@@ -1,0 +1,150 @@
+import { useState } from "react";
+import resultsJson from "../generated/results.json";
+import shadowJson from "../generated/shadow.json";
+import thresholdsJson from "../generated/thresholds.json";
+import type { FreezeRow, Group, Results, Shadow, Thresholds } from "../lib/data";
+import { count, date, dateTime, duration, int, pct, price, short } from "../lib/format";
+import { Key, Missing, Section, Split, Table } from "../ui";
+
+const results = resultsJson as unknown as Results | null;
+const shadow = shadowJson as unknown as Shadow | null;
+const thresholds = thresholdsJson as unknown as Thresholds | null;
+
+export const Evidence = () => (
+  <>
+    <header className="page-head">
+      <h1>Where the rule works, and where it fails</h1>
+      <p className="lede">
+        It is easy to build a detector for an attack you have already read about. So we fixed the thresholds using only prices from before {results ? date(results.holdout.first_ts) : "the attack"},
+        then ran them on everything that came after.
+      </p>
+      {thresholds && <p className="bias"><strong>What this can't rule out.</strong> From the thresholds file, written before the test: {thresholds.known_bias}</p>}
+    </header>
+    {results ? <><FalseAlarms r={results} /><Attacks r={results} /></> : <Missing file="eval/results.json">The evaluation has not been run.</Missing>}
+    <ShadowLog />
+  </>
+);
+
+const monthsPer = (g: Group) => (g.asset_months / g.freezes_without_known_incident).toFixed(1);
+
+function FalseAlarms({ r }: { r: Results }) {
+  const good = r.pool_assets, bad = r.other_assets;
+  const unfit = r.assets.filter((a) => a.suitability === "not fit").length;
+  const known = r.freezes.filter((f) => f.known_incident).length;
+  const pool = r.assets.filter((a) => a.pool_asset);
+  const { first_ts, last_ts } = r.holdout;
+  const x = (ts: number) => (100 * (ts - first_ts)) / (last_ts - first_ts);
+  const tone = (f: FreezeRow) => (f.known_incident ? "held" : f.label === "reverted" ? "lost" : "late");
+  return (
+    <Section id="alarms" title="False alarms on unseen prices" note={<><p>{int(r.holdout.rounds)} price updates, {date(first_ts)} to {date(last_ts)}.</p><p>We count every stop as false unless an attack is known, even when the price was plainly wrong.</p></>}>
+      <div className="pair">
+        <div><p className="big">{good.freezes_without_known_incident}</p><p>false alarms on {good.assets} of the YieldBlox pool's assets. That is one per asset about every {monthsPer(good)} months. The February attack was caught too.</p></div>
+        <div><p className="big">{bad.freezes_without_known_incident}</p><p>false alarms on the {bad.assets} other assets of the same feed. That is one per asset about every {monthsPer(bad)} months, too many to use. {unfit} of all {r.assets.length} assets are not fit for this rule.</p></div>
+      </div>
+      <h3>Every stop on the pool's assets</h3>
+      <Key items={[["held", `Known attack (${known})`], ["lost", "Price came back within a day"], ["late", "Price stayed away longer"]]} />
+      <div className="dots">
+        {pool.map((a) => (
+          <div key={a.asset} className="dot-row"><span>{a.asset}</span><div>{r.freezes.filter((f) => f.asset === a.asset).map((f) => (
+            <i key={f.ledger} className={`fill-${tone(f)}`} style={{ left: `${x(f.ts)}%` }} title={`${dateTime(f.ts)}: ${price(f.price)} against ${price(f.median)}, ${pct(f.dev_bps)} apart`} />
+          ))}</div></div>
+        ))}
+        <div className="dot-row axis"><span /><div><b>{date(first_ts)}</b><b>{date(last_ts)}</b></div></div>
+      </div>
+      <FreezeTable rows={r.freezes.filter((f) => f.pool_asset)} />
+      <details>
+        <summary>All {bad.freezes} stops on the other assets</summary>
+        <FreezeTable rows={r.freezes.filter((f) => !f.pool_asset)} />
+      </details>
+      <details>
+        <summary>Which assets the rule suits</summary>
+        <p>An asset is fit when the rule stops it at most once a quarter and every stop was brief. "Second price needed" means the rule should only act when an independent price agrees that something is wrong.</p>
+        <Table label="Suitability by asset">
+          <thead><tr><th>Asset</th><th>Verdict</th><th>Stops</th><th>Hours stopped</th><th>Time it couldn't judge</th></tr></thead>
+          <tbody>{r.assets.map((a) => <tr key={a.asset}><td>{assetName(a.asset)}{a.pool_asset && <small> (pool)</small>}</td><td>{{ fit: "Fit", "not fit": "Not fit", "only with require_ref": "Second price needed" }[a.suitability] ?? a.suitability}</td><td>{a.freezes}</td><td>{int(a.frozen_hours)}</td><td>{a.blind_pct.toFixed(1)}%</td></tr>)}</tbody>
+        </Table>
+      </details>
+    </Section>
+  );
+}
+const assetName = (a: string) => (a.length > 20 ? short(a) : a);
+
+const FreezeTable = ({ rows }: { rows: FreezeRow[] }) => (
+  <Table stack label="Stops">
+    <thead><tr><th>Asset</th><th>Date (UTC)</th><th>Price</th><th>Normal</th><th>Apart</th><th>Lasted</th><th>Blend's own check</th></tr></thead>
+    <tbody>{[...rows].sort((a, b) => a.ts - b.ts).map((f) => (
+      <tr key={f.asset + f.ledger}><td className="lead">{assetName(f.asset)}{f.known_incident && <small> (the attack)</small>}</td><td data-l="Date (UTC)" className="nowrap">{dateTime(f.ts)}</td><td data-l="Price">{price(f.price)}</td><td data-l="Normal">{price(f.median)}</td><td data-l="Apart">{pct(f.dev_bps)}</td><td data-l="Lasted" className="nowrap">{duration(f.open_secs)}</td><td data-l="Blend's own check">{f.blend_rule_on_this_round === "accepted" ? "Let it through" : "Refused it"}</td></tr>
+    ))}</tbody>
+  </Table>
+);
+
+const PLAIN: Record<string, string> = {
+  "single spike": "One bad price",
+  "double print": "The same bad price twice, as in February",
+  "long poison, 4 h": "A bad price held for 4 hours",
+  "oscillation, every other round": "Bad and good prices in turn",
+  "ramp over 30 min": "Pushed up over 30 minutes",
+  "ramp over 4 h": "Pushed up over 4 hours",
+  "ramp over 24 h": "Pushed up over a day",
+  "staircase, 5% every 15 min": "Steps of 5% every 15 minutes",
+  "staircase, 7% every 55 min": "Steps of 7% every 55 minutes",
+  "silent 20 min, then jump": "20 minutes of silence, then a jump",
+  "silent 100 min, then jump": "100 minutes of silence, then a jump",
+  "low spike, two rounds": "Two bad prices far too low",
+};
+
+function Attacks({ r }: { r: Results }) {
+  const sizes = [...new Set(r.attacks.matrix.map((m) => m.multiple))];
+  const [size, setSize] = useState(sizes[0]);
+  const rows = r.attacks.matrix.filter((m) => m.multiple === size);
+  const share = (n: number, of: number) => `${n > 0 && n / of < 0.01 ? "<1" : n < of && n / of > 0.99 ? ">99" : Math.round((100 * n) / of)}%`;
+  const failed = rows.filter((m) => m.missed + m.tripped_later > m.runs / 2).length;
+  return (
+    <Section id="attacks" title="Attacks it was not tuned on" note={<><p>{rows.length} made-up attack shapes, each laid over real prices at up to {Math.max(...rows.map((m) => m.runs))} different moments.</p><p>A price counts as harmful once it is {Math.round((r.attacks.harmful_multiple - 1) * 100)}% off, because borrowing against it and walking away then pays.</p></>}>
+      <fieldset className="choice inline"><legend>Price pushed to</legend>
+        {sizes.map((m) => <label key={m}><input type="radio" name="size" checked={m === size} onChange={() => setSize(m)} />{m}× normal</label>)}
+      </fieldset>
+      <p aria-live="polite">{failed === 0 ? "At this size it stops most runs of every shape in time." : `At this size it fails on ${failed} of ${rows.length} shapes: most runs are missed or caught too late.`}</p>
+      <Key items={[["held", "Stopped in time"], ["late", "Stopped too late"], ["lost", "Missed"]]} />
+      <Table stack label="Attack results">
+        <thead><tr><th>Attack</th><th className="bar-col">Firebreak's rule</th><th>In time</th><th>Harmful price reaches the pool: Blend's check alone</th><th>Blend's check plus Firebreak</th></tr></thead>
+        <tbody>{rows.map((m) => {
+          const inTime = m.tripped_before_harmful + m.tripped_in_first_harmful_round;
+          return (
+            <tr key={m.shape}><td className="lead">{PLAIN[m.shape] ?? m.shape}</td>
+              <td className="bar-col"><Split label={m.shape} parts={[{ name: "Stopped in time", value: inTime, tone: "held" }, { name: "Stopped too late", value: m.tripped_later, tone: "late" }, { name: "Missed", value: m.missed, tone: "lost" }]} /></td>
+              <td data-l="Stopped in time">{share(inTime, m.runs)}</td><td data-l="Gets past Blend's check">{share(m.blend_rule_let_through, m.runs)}</td><td data-l="Gets past both">{share(m.blend_rule_plus_firebreak_let_through, m.runs)}</td></tr>
+          );
+        })}</tbody>
+      </Table>
+      <h3>Compared with the check Blend pools already have</h3>
+      <p>
+        YieldBlox's price adapter compares each price with the one just before it. That stops a single bad price, so Firebreak adds nothing there. It
+        fails when the bad price repeats, because the second one matches the first. That is how the February attack got through.
+      </p>
+      <p>
+        On the pool's own assets since {date(r.holdout.first_ts)}, that check refused {count(r.pool_assets.blend_rounds_refused_for_deviation, "price jump")} and
+        accepted {count(r.pool_assets.blend_accepted_abnormal_prices, "price")} our rule calls abnormal. "Abnormal" is our own yardstick here, so this shows where the two disagree. It doesn't prove which one is right.
+      </p>
+    </Section>
+  );
+}
+
+function ShadowLog() {
+  return (
+    <Section id="shadow" title="Watching mainnet now" note={<p>From <code>eval/live-shadow.jsonl</code>, as it was when this site was built.</p>}>
+      {!shadow ? <Missing file="eval/live-shadow.jsonl">The live log has not been started.</Missing> : (
+        <>
+          <p>A recorder runs the fixed rule on every new price from Reflector's mainnet feed. These prices did not exist when the thresholds were chosen. It only reads: no pool is connected.</p>
+          <dl className="facts">
+            <dt>{int(shadow.judged_live)}</dt><dd>price updates judged as they arrived{shadow.first_live_ts && `, since ${dateTime(shadow.first_live_ts)} UTC`}. That makes {int(shadow.judgements)} single checks.</dd>
+            <dt>{int(shadow.trips.length)}</dt><dd>{shadow.trips.length === 1 ? "stop" : "stops"} it would have asked for.</dd>
+            <dt>{int(shadow.missing_rounds)}</dt><dd>{shadow.missing_rounds === 1 ? "update" : "updates"} missing from the log since {date(shadow.first_ts)}.</dd>
+          </dl>
+          {shadow.judged_live < 288 && <p><strong>Too little to conclude anything.</strong> This is about {duration(shadow.judged_live * 300)} of watching. The {int(shadow.backfilled)} older updates in the log were fetched afterwards, so we don't count them.</p>}
+          {shadow.trips.length > 0 && <Table label="Stops in the live log"><thead><tr><th>Asset</th><th>Date (UTC)</th><th>Ledger</th><th>Apart</th></tr></thead><tbody>{shadow.trips.map((t) => <tr key={t.asset + t.ts}><td className="mono">{short(t.asset)}</td><td>{dateTime(t.ts)}</td><td>{int(t.ledger)}</td><td>{t.dev_bps === undefined ? "" : pct(t.dev_bps)}</td></tr>)}</tbody></Table>}
+        </>
+      )}
+    </Section>
+  );
+}

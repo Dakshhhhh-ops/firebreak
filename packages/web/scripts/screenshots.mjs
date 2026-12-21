@@ -1,24 +1,31 @@
-// Screenshot every page for a visual check. Start `npm run dev` first; pass another base URL as argv[2] if needed.
+// Screenshots of every page at desktop and phone width. Run `npm run build && npm run preview` first; another address can be passed as the first argument.
 import { chromium } from "playwright";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, rmSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-const base = process.argv[2] ?? "http://localhost:5173";
-const pages = ["census", "replay", "arena", "risk", "adopt", "limits"];
+const base = process.argv[2] ?? "http://localhost:4173";
 const out = fileURLToPath(new URL("../screenshots/", import.meta.url));
-mkdirSync(out, { recursive: true });
+rmSync(out, { recursive: true, force: true });
+mkdirSync(out);
 
 const browser = await chromium.launch();
-for (const [tag, viewport] of [["desktop", { width: 1440, height: 1000 }], ["mobile", { width: 390, height: 844 }]]) {
+for (const [tag, viewport] of [["desktop", { width: 1280, height: 900 }], ["phone", { width: 390, height: 844 }]]) {
   const page = await browser.newPage({ viewport });
-  for (const p of pages) {
-    if (tag === "mobile" && !["census", "replay"].includes(p)) continue;
-    await page.goto(`${base}/#/${p}`, { waitUntil: "load" });
-    await page.waitForSelector("main h1", { timeout: 60000 });
-    await page.waitForTimeout(600);
-    const file = `${out}${p}-${tag}.png`;
-    await page.screenshot({ path: file, fullPage: true });
-    console.log(file);
+  page.on("console", (m) => m.type() === "error" && console.error(`${tag}: ${m.text()}`));
+  page.on("pageerror", (e) => console.error(`${tag}: ${e.message}`));
+  for (const p of ["replay", "live", "policy", "evidence", "limits"]) {
+    await page.goto(`${base}/#/${p}`);
+    await page.waitForSelector("main h1");
+    if (p === "live") {
+      await page.waitForSelector(".status", { timeout: 30_000 }).catch(() => console.error("testnet not reachable"));
+      await page.click("button.primary");
+      await page.waitForSelector(".answer-box", { timeout: 30_000 });
+    }
+    if (p === "policy") await page.waitForSelector(".plot");
+    await page.evaluate(() => document.fonts.ready);
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    if (wide > 0) console.error(`${p} ${tag}: page is ${wide}px too wide`);
+    await page.screenshot({ path: `${out}${p}-${tag}.jpg`, fullPage: true, type: "jpeg", quality: 60 });
   }
   await page.close();
 }

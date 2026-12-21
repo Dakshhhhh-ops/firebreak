@@ -1,0 +1,127 @@
+// Copies the repo's data files into src/generated and public/history, reduced to what the pages need.
+// Runs before dev, test and build. A missing file becomes null, and the page then says so.
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { gunzipSync, gzipSync } from "node:zlib";
+import { fileURLToPath } from "node:url";
+
+const root = fileURLToPath(new URL("../../../", import.meta.url));
+const out = fileURLToPath(new URL("../src/generated/", import.meta.url));
+const history = fileURLToPath(new URL("../public/history/", import.meta.url));
+for (const d of [out, history]) {
+  rmSync(d, { recursive: true, force: true });
+  mkdirSync(d, { recursive: true });
+}
+
+const text = (p) => (existsSync(root + p) ? readFileSync(root + p, "utf8") : null);
+function json(p) {
+  const t = text(p);
+  if (t === null) return null;
+  try {
+    return JSON.parse(t);
+  } catch (e) {
+    // Another process may be writing the file right now.
+    console.warn(`${p} is not complete JSON, treated as missing: ${e.message}`);
+    return null;
+  }
+}
+function write(name, value) {
+  writeFileSync(`${out}${name}.json`, JSON.stringify(value));
+  console.log(`${name}: ${value === null ? "missing" : "ok"}`);
+}
+
+const snapshots = "packages/census/snapshots/";
+const latest = existsSync(root + snapshots) ? readdirSync(root + snapshots).filter((f) => f.endsWith(".json")).sort().pop() : undefined;
+const thresholds = json("eval/thresholds.json");
+
+write("replay", json("eval/replay-yieldblox.json"));
+write("results", json("eval/results.json"));
+write("deployment", json("deployments/testnet.json"));
+write("census", latest ? { file: snapshots + latest, ...json(snapshots + latest) } : null);
+write("thresholds", thresholds && { calibration: thresholds.calibration, known_bias: thresholds.known_bias, policy: thresholds.policy, rule: thresholds.rule });
+write("shadow", reduceShadow());
+write("history", packHistory());
+
+/** eval/live-shadow.jsonl is several MB and grows: keep only counts and trips. Line types are described in crates/watcher/src/shadow.rs. */
+function reduceShadow() {
+  const log = text("eval/live-shadow.jsonl");
+  if (log === null) return null;
+  const sha = createHash("sha256").update((text("eval/thresholds.json") ?? "").replace(/\r\n/g, "\n")).digest("hex");
+  const s = {
+    first_ts: null, last_ts: null, first_live_ts: null, rounds: 0, backfilled: 0, live: 0, judged_live: 0, judgements: 0, could_not_judge: 0,
+    other_thresholds: 0, missing_rounds: 0, trips: [],
+  };
+  // Without the final newline the last line is half written.
+  for (const line of log.slice(0, log.lastIndexOf("\n")).split("\n")) {
+    const r = JSON.parse(line);
+    if (r.type === "gap") s.missing_rounds += r.missing_rounds;
+    if (r.type !== "round") continue;
+    s.rounds++;
+    s.first_ts = Math.min(s.first_ts ?? r.ts, r.ts);
+    s.last_ts = Math.max(s.last_ts ?? r.ts, r.ts);
+    if (r.backfilled) { s.backfilled++; continue; }
+    s.live++;
+    if (!r.verdict) continue;
+    // Only verdicts made live under the committed thresholds count.
+    if (r.verdict.thresholds_sha256 !== sha) { s.other_thresholds++; continue; }
+    s.judged_live++;
+    s.first_live_ts ??= r.ts;
+    s.judgements += r.verdict.judged;
+    for (const [asset, v] of Object.entries(r.verdict.not_ok)) {
+      if (v.tripped) s.trips.push({ asset, ts: r.ts, ledger: r.ledger, ...v });
+      else s.could_not_judge++;
+    }
+  }
+  return s;
+}
+
+/** One file per asset: gzipped columns of n ticks. Decoded in src/lib/rule.ts. */
+function packHistory() {
+  const dir = "crates/backfill/data/";
+  const files = ["calibration.csv.gz", "holdout.csv.gz"].map((f) => dir + f);
+  if (!thresholds || !files.every((f) => existsSync(root + f))) return null;
+  // Same names as crates/backfill `names()`: the code, plus the start of the issuer if two assets share it.
+  const list = json(dir + "assets.json");
+  const code = (a) => a.name?.split(":")[0];
+  const name = (a) =>
+    a.name === "native" ? "XLM"
+    : !a.name ? a.contract
+    : list.filter((b) => code(b) === code(a)).length > 1 ? a.name.slice(0, a.name.indexOf(":") + 5)
+    : code(a);
+  // The pool's own assets, plus the thinnest market on the feed so the page also shows where the rule does badly.
+  const pool = thresholds.calibration.pool_assets;
+  const wanted = list.map((a, i) => ({ i, name: name(a), pool: pool.includes(name(a)) })).filter((a) => a.pool || a.name === "SSLX");
+  const cols = wanted.map(() => []);
+  let split = null;
+  for (const f of files) {
+    const last = [];
+    const lines = gunzipSync(readFileSync(root + f)).toString().trim().split("\n");
+    split = Number(lines[0].split(",")[2]);
+    for (const line of lines) {
+      const c = line.split(",");
+      wanted.forEach((a, k) => {
+        const cell = c[3 + a.i];
+        if (!cell) return;
+        if (cell !== "=") last[k] = BigInt(cell);
+        cols[k].push([last[k], Number(c[2]), Number(c[1]), Number(c[0])]);
+      });
+    }
+  }
+  return {
+    split_ts: split, files,
+    assets: wanted.map((a, k) => {
+      const t = cols[k], n = t.length;
+      const price = new BigInt64Array(n), ts = new Uint32Array(n), lag = new Uint32Array(n), ledger = new Uint32Array(n);
+      t.forEach((r, i) => {
+        price[i] = r[0];
+        ts[i] = r[1] - (i ? t[i - 1][1] : 0);
+        lag[i] = r[2];
+        ledger[i] = r[3] - (i ? t[i - 1][3] : 0);
+      });
+      const file = `${a.name.replace(/\W/g, "-")}.bin`;
+      const packed = gzipSync(Buffer.concat([price, ts, lag, ledger].map((x) => Buffer.from(x.buffer))), { level: 9 });
+      writeFileSync(history + file, packed);
+      return { name: a.name, pool: a.pool, file, rounds: n, bytes: packed.length };
+    }),
+  };
+}

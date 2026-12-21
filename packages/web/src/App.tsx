@@ -1,85 +1,53 @@
-import { useEffect, useState } from "react";
-import { Census } from "./pages/Census";
-import { Replay } from "./pages/Replay";
-import { Arena } from "./pages/Arena";
-import { Risk } from "./pages/Risk";
-import { Adopt } from "./pages/Adopt";
-import { Limits } from "./pages/Limits";
-import { loadCensus } from "./data/census";
-import { loadReplay } from "./data/replay";
-import { testnet } from "./data/deployments";
+import { type ComponentType, lazy, Suspense, useEffect, useRef, useState } from "react";
+import { Home } from "./pages/Home";
 
-const census = loadCensus();
-const replay = loadReplay();
-
-const NAV = [
-  { path: "census", label: "Census", hint: "emergency latency, live pools" },
-  { path: "replay", label: "Replay", hint: "YieldBlox, 22 Feb 2026" },
-  { path: "arena", label: "Arena", hint: "pull the brake on testnet" },
-  { path: "risk", label: "Risk pages", hint: "user transparency" },
-  { path: "adopt", label: "Adopt", hint: "one tx / one vote" },
-  { path: "limits", label: "Limits", hint: "what the check misses" },
-];
-
-function useRoute() {
-  const read = () => window.location.hash.replace(/^#\/?/, "") || "census";
-  const [route, setRoute] = useState(read);
-  useEffect(() => {
-    const on = () => {
-      setRoute(read());
-      document.getElementById("main")?.focus();
-    };
-    window.addEventListener("hashchange", on);
-    return () => window.removeEventListener("hashchange", on);
-  }, []);
-  return route;
-}
+const pages: Record<string, { name: string; title: string; Page: ComponentType }> = {
+  replay: { name: "Replay", title: "The February attack, replayed", Page: Home },
+  live: { name: "Live", title: "Live testnet pool", Page: lazy(() => import("./pages/Live").then((m) => ({ default: m.Live }))) },
+  policy: { name: "Policy", title: "Try a policy", Page: lazy(() => import("./pages/Policy").then((m) => ({ default: m.Policy }))) },
+  evidence: { name: "Evidence", title: "Evidence", Page: lazy(() => import("./pages/Evidence").then((m) => ({ default: m.Evidence }))) },
+  limits: { name: "Limits", title: "Limits", Page: lazy(() => import("./pages/Limits").then((m) => ({ default: m.Limits }))) },
+};
+const current = () => {
+  const key = location.hash.replace(/^#\/?/, "");
+  return key in pages ? key : "replay";
+};
 
 export function App() {
-  const route = useRoute();
-  const [page, arg] = route.split("/");
-
+  const [key, setKey] = useState(current);
+  const main = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const go = () => {
+      setKey(current());
+      scrollTo(0, 0);
+      main.current?.focus({ preventScroll: true });
+    };
+    addEventListener("hashchange", go);
+    return () => removeEventListener("hashchange", go);
+  }, []);
+  const { title, Page } = pages[key];
+  useEffect(() => {
+    document.title = `${title} · Firebreak`;
+  }, [title]);
   return (
-    <div className="shell">
-      <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById("main")?.focus(); }}>
-        Skip to content
-      </a>
-      <aside className="rail">
-        <a className="brand" href="#/census" aria-label="Firebreak home">
-          <span className="brand-mark" aria-hidden="true"><i /><i /><i /></span>
-          <span className="brand-word">Firebreak</span>
+    <>
+      <button className="skip" onClick={() => main.current?.focus()}>Skip to content</button>
+      <header className="top">
+        <a className="brand" href="#/replay">
+          <svg viewBox="0 0 28 20" aria-hidden="true"><path d="M0 0h11v20H0zM17 0h11v20H17z" /></svg>
+          Firebreak
         </a>
-        <p className="brand-sub">Emergency lane for governed Stellar pools &amp; vaults</p>
-        <nav aria-label="Sections">
-          <ol className="nav">
-            {NAV.map((n, i) => (
-              <li key={n.path}>
-                <a href={`#/${n.path}`} aria-current={page === n.path ? "page" : undefined}>
-                  <span className="nav-no">{String(i + 1).padStart(2, "0")}</span>
-                  <span className="nav-label">{n.label}</span>
-                  <span className="nav-hint">{n.hint}</span>
-                </a>
-              </li>
-            ))}
-          </ol>
+        <nav aria-label="Pages">
+          {Object.entries(pages).map(([k, p]) => <a key={k} href={`#/${k}`} aria-current={k === key ? "page" : undefined}>{p.name}</a>)}
         </nav>
-        <dl className="feeds" aria-label="Data feeds">
-          <div><dt>Census</dt><dd className={census.snapshot.origin === "census" ? "ok" : "warn"}>{census.snapshot.origin === "census" ? "snapshot" : "spec sample"}</dd></div>
-          <div><dt>Replay</dt><dd className={replay.report ? "ok" : "warn"}>{replay.report ? "report loaded" : "not run"}</dd></div>
-          <div><dt>Testnet</dt><dd className={testnet ? "ok" : "warn"}>{testnet ? "deployed" : "not deployed"}</dd></div>
-        </dl>
-      </aside>
-      <main id="main" tabIndex={-1}>
-        {page === "census" && <Census data={census} />}
-        {page === "replay" && <Replay data={replay} />}
-        {page === "arena" && <Arena />}
-        {page === "risk" && <Risk data={census} poolId={arg ? decodeURIComponent(arg) : null} />}
-        {page === "adopt" && <Adopt />}
-        {page === "limits" && <Limits />}
-        {!NAV.some((n) => n.path === page) && (
-          <p className="lede">No such page. <a href="#/census">Back to the census</a>.</p>
-        )}
+      </header>
+      <main ref={main} tabIndex={-1}>
+        <Suspense fallback={<p className="loading">Loading…</p>}><Page /></Suspense>
       </main>
-    </div>
+      <footer>
+        <p>Firebreak is unaudited and runs only on Stellar's test network. Every number on this site is read from a file in the repository or from the chain.</p>
+        <p><a href="https://github.com/Dakshhhhh-ops/firebreak">Source code</a></p>
+      </footer>
+    </>
   );
 }
