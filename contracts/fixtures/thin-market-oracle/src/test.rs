@@ -20,15 +20,31 @@ fn setup() -> (Env, ThinMarketOracleClient<'static>, Asset) {
 fn vwap_of_thin_print_is_the_print() {
     let (e, c, a) = setup();
     // one tiny trade sets the whole period's price: the Feb-2026 failure mode
-    let p = c.push_trades(&a, &300, &vec![&e, Trade { price: 100, base_volume: 1 }]);
+    let p = c.push_trades(
+        &a,
+        &300,
+        &vec![
+            &e,
+            Trade {
+                price: 100,
+                base_volume: 1,
+            },
+        ],
+    );
     assert_eq!(p, 100);
     let p = c.push_trades(
         &a,
         &600,
         &vec![
             &e,
-            Trade { price: 10, base_volume: 3 },
-            Trade { price: 20, base_volume: 1 },
+            Trade {
+                price: 10,
+                base_volume: 3,
+            },
+            Trade {
+                price: 20,
+                base_volume: 1,
+            },
         ],
     );
     assert_eq!(p, 12); // (30 + 20) / 4 = 12 (rounded toward zero)

@@ -1,335 +1,205 @@
-//! Firebreak guardian.
+//! Firebreak guardian: the admin of one or more Blend v2 pools.
 //!
-//! Holds the Blend v2 pool admin role (as a closed, typed proxy) and/or the
-//! DeFindex vault EmergencyManager role, and adds a bounded emergency lane.
+//! * **DAO lane.** One typed wrapper for each Blend v2 admin function. Each
+//!   needs the DAO's auth and passes its arguments through unchanged. There is
+//!   no generic call and no upgrade function. `return_admin` is the way out.
+//! * **Policy lane.** The configured engine may set status 2 or 4, and may
+//!   undo a freeze it made. It can never lower severity otherwise.
 //!
-//! * **DAO lane.** One typed wrapper per Blend v2 admin function
-//!   (`propose_admin`, `update_pool`, `queue_set_reserve`, `cancel_set_reserve`,
-//!   `set_status`, `set_emissions_config`). Each requires `dao.require_auth()`
-//!   and passes its arguments through unchanged. There is no generic
-//!   exec/invoke and no upgrade function. `return_admin` is the exit hatch.
-//! * **Keeper lane.** A k-of-n keeper quorum may set status 2 or 4 (never 3,
-//!   never lower severity), pause a DeFindex strategy or rescue it.
-//! * **Policy lane.** Only the configured policy-oracle contract, as the direct
-//!   invoker, may set status 2. The trip expires after `policy_expiry_ledgers`
-//!   unless confirmed by the keeper quorum or the DAO; a per-pool cooldown
-//!   limits re-trips.
+//! Any DAO action that touches a pool's status, admin or registration takes the
+//! freeze over from the policy lane, which can then no longer lift it.
 #![no_std]
 
-use firebreak_core::{
-    check_level, check_quorum_set, cooldown_elapsed, lane_allows, tally_vote, ConfigChanged,
-    DaoCall, Error, Freeze, Outcome, PolicyTrip, StrategyAction, Tally, TargetKind,
-    TripConfirmed, TripExpired, Vote, LEVEL_ON_ICE, LEVEL_UNSTABLE,
+use firebreak_core::{lane_allows, severity, LEVEL_FROZEN, LEVEL_ON_ICE, LEVEL_UNSTABLE};
+use soroban_sdk::{
+    contract, contracterror, contractevent, contractimpl, contracttype, Address, Env, Symbol, Vec,
 };
-use soroban_sdk::{contract, contractimpl, contracttype, symbol_short, Address, Env, Symbol, Vec};
 
-/// Client and types generated from the deployed Blend v2 pool WASM
-/// (mainnet hash a41fc53d..., see vendor/README.md).
+/// Client and types from the deployed Blend v2 pool WASM (see vendor/README.md).
+#[allow(clippy::too_many_arguments)] // generated
 pub mod pool {
     soroban_sdk::contractimport!(file = "../../vendor/blend-v2/pool.wasm");
 }
-/// Client generated from the deployed DeFindex vault WASM (hash ae3409a4...).
-pub mod vault {
-    soroban_sdk::contractimport!(file = "../../vendor/defindex/vault.wasm");
-}
 
 const DAY: u32 = 17_280;
-const BUMP_THRESHOLD: u32 = 29 * DAY;
-const BUMP_TO: u32 = 30 * DAY;
-/// Upper bound for every ledger-count parameter (keeps temporary TTLs legal).
-const MAX_PARAM: u32 = 30 * DAY;
+const TTL_MIN: u32 = 29 * DAY;
+const TTL_BUMP: u32 = 30 * DAY;
 
-#[contracttype]
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct Params {
-    /// Keeper votes for one action count only within this many ledgers.
-    pub vote_window_ledgers: u32,
-    /// An unconfirmed policy trip can be expired after this many ledgers.
-    pub policy_expiry_ledgers: u32,
-    /// Minimum ledgers between two policy trips on one pool. Must exceed the expiry.
-    pub policy_cooldown_ledgers: u32,
+#[contracterror]
+#[derive(Copy, Clone, Debug, Eq, PartialEq)]
+#[repr(u32)]
+pub enum Error {
+    /// The DAO has not opened the policy lane for this pool.
+    UnknownTarget = 1,
+    /// A freeze level other than 2 or 4.
+    LevelNotAllowed = 2,
+    /// Level 3 was requested. Anyone can undo it with `update_status()`.
+    UnstableLevel = 3,
+    /// No policy engine is configured.
+    PolicyLaneDisabled = 4,
+    /// The pool did not report the status that was just set.
+    StatusReadbackMismatch = 5,
+    /// The pool refused the status change.
+    PoolRejected = 6,
 }
 
+/// A freeze the policy lane made and may still undo.
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub struct Trip {
-    pub tripped_ledger: u32,
-    pub expires_ledger: u32,
-    /// Pool status just before the trip; used to restore on expiry.
+pub struct Hold {
+    /// Only this engine may lift it.
+    pub engine: Address,
+    /// Pool status before the freeze.
     pub prev_status: u32,
-    pub confirmed: bool,
-}
-
-#[contracttype]
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub enum VoteKey {
-    /// (pool, epoch, level)
-    Freeze(Address, u32, u32),
-    /// (pool, epoch)
-    Confirm(Address, u32),
-    /// (vault, strategy)
-    Pause(Address, Address),
-    /// (vault, strategy)
-    Rescue(Address, Address),
+    /// Status the lane set.
+    pub set_status: u32,
 }
 
 #[contracttype]
 enum Key {
     Dao,
-    Keepers,
-    Quorum,
-    Oracle,
-    Params,
+    Engine,
     Target(Address),
-    Epoch(Address),
-    Trip(Address),
-    LastTrip(Address),
-    Votes(VoteKey),
+    Hold(Address),
 }
 
-#[contract]
-pub struct Guardian;
+/// The DAO called a wrapper. `func` is the wrapper's name.
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct DaoCall {
+    #[topic]
+    pub pool: Address,
+    #[topic]
+    pub func: Symbol,
+}
 
-// ---------------------------------------------------------------- helpers
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct EngineSet {
+    pub engine: Option<Address>,
+}
+
+/// The policy lane raised a pool's status.
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Freeze {
+    #[topic]
+    pub pool: Address,
+    pub from_status: u32,
+    pub to_status: u32,
+}
+
+/// The policy lane undid its own freeze.
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Restore {
+    #[topic]
+    pub pool: Address,
+    pub from_status: u32,
+    pub to_status: u32,
+}
 
 fn bump_instance(e: &Env) {
-    e.storage().instance().extend_ttl(BUMP_THRESHOLD, BUMP_TO);
+    e.storage().instance().extend_ttl(TTL_MIN, TTL_BUMP);
 }
 
-fn pget<V: soroban_sdk::TryFromVal<Env, soroban_sdk::Val>>(e: &Env, k: &Key) -> Option<V> {
-    let v = e.storage().persistent().get(k);
-    if v.is_some() {
-        e.storage().persistent().extend_ttl(k, BUMP_THRESHOLD, BUMP_TO);
-    }
-    v
-}
-
-fn pset<V: soroban_sdk::IntoVal<Env, soroban_sdk::Val>>(e: &Env, k: &Key, v: &V) {
-    e.storage().persistent().set(k, v);
-    e.storage().persistent().extend_ttl(k, BUMP_THRESHOLD, BUMP_TO);
-}
-
-fn dao(e: &Env) -> Address {
-    e.storage().instance().get(&Key::Dao).unwrap()
-}
-
-fn require_dao(e: &Env) -> Address {
+fn require_dao(e: &Env) {
     bump_instance(e);
-    let d = dao(e);
-    d.require_auth();
-    d
+    Guardian::dao(e.clone()).require_auth();
 }
 
-fn params(e: &Env) -> Params {
-    e.storage().instance().get(&Key::Params).unwrap()
-}
-
-fn check_params(p: &Params) -> Result<(), Error> {
-    let ok = p.vote_window_ledgers > 0
-        && p.policy_expiry_ledgers > 0
-        && p.policy_cooldown_ledgers > p.policy_expiry_ledgers
-        && p.vote_window_ledgers <= MAX_PARAM
-        && p.policy_cooldown_ledgers <= MAX_PARAM;
-    if ok {
-        Ok(())
-    } else {
-        Err(Error::InvalidConfig)
-    }
-}
-
-fn require_target(e: &Env, t: &Address, kind: TargetKind) -> Result<(), Error> {
-    match pget::<TargetKind>(e, &Key::Target(t.clone())) {
-        None => Err(Error::UnknownTarget),
-        Some(k) if k != kind => Err(Error::WrongTargetKind),
-        Some(_) => Ok(()),
-    }
-}
-
-fn require_keeper(e: &Env, keeper: &Address) -> Result<(), Error> {
+/// An engine contract satisfies this only by being the direct invoker.
+fn require_engine(e: &Env) -> Result<Address, Error> {
     bump_instance(e);
-    keeper.require_auth();
-    let keepers: Vec<Address> = e.storage().instance().get(&Key::Keepers).unwrap();
-    if keepers.contains(keeper) {
-        Ok(())
-    } else {
-        Err(Error::NotKeeper)
-    }
+    let engine = Guardian::policy_engine(e.clone()).ok_or(Error::PolicyLaneDisabled)?;
+    engine.require_auth();
+    Ok(engine)
 }
 
-fn epoch(e: &Env, pool: &Address) -> u32 {
-    pget(e, &Key::Epoch(pool.clone())).unwrap_or(0)
+fn drop_hold(e: &Env, pool: &Address) {
+    e.storage().persistent().remove(&Key::Hold(pool.clone()));
 }
 
-/// Records `keeper`'s vote; returns `Executed`-ready tally when quorum is met
-/// (the tally is then removed) or the vote count otherwise.
-fn vote(e: &Env, key: VoteKey, target: &Address, action: Symbol, keeper: &Address) -> Result<Option<u32>, Error> {
-    let k = Key::Votes(key);
-    let existing: Option<Tally> = e.storage().temporary().get(&k);
-    let p = params(e);
-    let t = tally_vote(e, existing, keeper, e.ledger().sequence(), p.vote_window_ledgers)?;
-    let n = t.voters.len();
-    Vote {
-        target: target.clone(),
-        action,
-        keeper: keeper.clone(),
-        votes: n,
-    }
-    .publish(e);
-    let quorum: u32 = e.storage().instance().get(&Key::Quorum).unwrap();
-    if n >= quorum {
-        e.storage().temporary().remove(&k);
-        Ok(None)
-    } else {
-        e.storage().temporary().set(&k, &t);
-        e.storage()
-            .temporary()
-            .extend_ttl(&k, p.vote_window_ledgers, p.vote_window_ledgers);
-        Ok(Some(n))
-    }
+fn dao_call(e: &Env, pool: Address, func: &str) {
+    let func = Symbol::new(e, func);
+    DaoCall { pool, func }.publish(e);
 }
 
-fn pool_status(e: &Env, pool: &Address) -> u32 {
-    pool::Client::new(e, pool).get_config().status
+fn status(c: &pool::Client) -> u32 {
+    c.get_config().status
 }
 
-/// Sets `level` on the pool and asserts the read-back equals it (and is 2 or 4).
-fn set_and_verify(e: &Env, pool: &Address, level: u32) -> Result<(), Error> {
-    let c = pool::Client::new(e, pool);
-    match c.try_set_status(&level) {
-        Ok(Ok(())) => {}
-        _ => return Err(Error::PoolRejected),
-    }
-    let after = c.get_config().status;
-    if after != level || check_level(after).is_err() {
+/// Sets a status and checks that the pool reports it.
+fn set_and_verify(c: &pool::Client, level: u32) -> Result<(), Error> {
+    let Ok(Ok(())) = c.try_set_status(&level) else {
+        return Err(Error::PoolRejected);
+    };
+    if status(c) != level {
         return Err(Error::StatusReadbackMismatch);
     }
     Ok(())
 }
 
-fn lane_freeze(e: &Env, pool: &Address, level: u32, lane: Symbol) -> Result<u32, Error> {
-    let from = pool_status(e, pool);
-    if !lane_allows(from, level) {
-        return Err(Error::NotEscalation);
-    }
-    set_and_verify(e, pool, level)?;
-    Freeze {
-        target: pool.clone(),
-        lane,
-        from_status: from,
-        to_status: level,
-    }
-    .publish(e);
-    Ok(from)
-}
-
-fn dao_call(e: &Env, target: &Address, func: &str) {
-    DaoCall {
-        target: target.clone(),
-        func: Symbol::new(e, func),
-    }
-    .publish(e);
-}
-
-// ---------------------------------------------------------------- contract
+#[contract]
+pub struct Guardian;
 
 #[contractimpl]
 impl Guardian {
-    /// `policy_oracle` = the only contract allowed to call `policy_freeze`
-    /// (None disables the policy lane).
-    pub fn __constructor(
-        e: Env,
-        dao: Address,
-        keepers: Vec<Address>,
-        quorum: u32,
-        policy_oracle: Option<Address>,
-        params: Params,
-    ) -> Result<(), Error> {
-        check_quorum_set(&keepers, quorum)?;
-        check_params(&params)?;
-        let s = e.storage().instance();
-        s.set(&Key::Dao, &dao);
-        s.set(&Key::Keepers, &keepers);
-        s.set(&Key::Quorum, &quorum);
-        s.set(&Key::Oracle, &policy_oracle);
-        s.set(&Key::Params, &params);
+    /// Deploy with `policy_engine = None`, then deploy the engine with this
+    /// contract's address, then call `set_policy_engine`.
+    pub fn __constructor(e: Env, dao: Address, policy_engine: Option<Address>) {
+        e.storage().instance().set(&Key::Dao, &dao);
+        e.storage().instance().set(&Key::Engine, &policy_engine);
         bump_instance(&e);
-        Ok(())
     }
 
-    // ---------------- DAO lane: configuration
+    // ---- DAO lane: setup and exit
 
-    /// Register a pool or vault this guardian may act on.
-    pub fn set_target(e: Env, target: Address, kind: TargetKind) {
+    /// Opens or closes the policy lane for `pool`. Closing it leaves the pool's
+    /// status as it is and hands any freeze to the DAO.
+    pub fn set_target(e: Env, pool: Address, enabled: bool) {
         require_dao(&e);
-        pset(&e, &Key::Target(target.clone()), &kind);
-        dao_call(&e, &target, "set_target");
-    }
-
-    pub fn remove_target(e: Env, target: Address) {
-        require_dao(&e);
-        e.storage().persistent().remove(&Key::Target(target.clone()));
-        dao_call(&e, &target, "remove_target");
-    }
-
-    pub fn set_keepers(e: Env, keepers: Vec<Address>, quorum: u32) -> Result<(), Error> {
-        require_dao(&e);
-        check_quorum_set(&keepers, quorum)?;
-        e.storage().instance().set(&Key::Keepers, &keepers);
-        e.storage().instance().set(&Key::Quorum, &quorum);
-        ConfigChanged {
-            what: symbol_short!("keepers"),
+        let k = Key::Target(pool.clone());
+        if enabled {
+            e.storage().persistent().set(&k, &true);
+            e.storage().persistent().extend_ttl(&k, TTL_MIN, TTL_BUMP);
+        } else {
+            e.storage().persistent().remove(&k);
+            drop_hold(&e, &pool);
         }
-        .publish(&e);
-        Ok(())
+        dao_call(&e, pool, "set_target");
     }
 
-    pub fn set_policy_oracle(e: Env, policy_oracle: Option<Address>) {
+    /// `None` turns the policy lane off. A freeze made by the old engine can
+    /// then only be lifted by the DAO.
+    pub fn set_policy_engine(e: Env, engine: Option<Address>) {
         require_dao(&e);
-        e.storage().instance().set(&Key::Oracle, &policy_oracle);
-        ConfigChanged {
-            what: symbol_short!("oracle"),
-        }
-        .publish(&e);
+        e.storage().instance().set(&Key::Engine, &engine);
+        EngineSet { engine }.publish(&e);
     }
 
-    pub fn set_params(e: Env, params: Params) -> Result<(), Error> {
-        require_dao(&e);
-        check_params(&params)?;
-        e.storage().instance().set(&Key::Params, &params);
-        ConfigChanged {
-            what: symbol_short!("params"),
-        }
-        .publish(&e);
-        Ok(())
-    }
-
-    /// Complete the admin hand-off after the DAO called `pool.propose_admin(guardian)`.
+    /// Second half of the hand-over, after the old admin proposed this contract.
     pub fn accept_pool_admin(e: Env, pool: Address) {
         require_dao(&e);
         pool::Client::new(&e, &pool).accept_admin();
-        dao_call(&e, &pool, "accept_admin");
+        drop_hold(&e, &pool);
+        dao_call(&e, pool, "accept_pool_admin");
     }
 
-    /// Exit hatch: propose `to` as the pool admin; `to` then calls `accept_admin`.
-    /// No keeper or oracle can block it.
+    /// Way out: proposes `to` as the pool's admin. `to` finishes with the
+    /// pool's own `accept_admin`. The policy lane works until then.
     pub fn return_admin(e: Env, pool: Address, to: Address) {
         require_dao(&e);
         pool::Client::new(&e, &pool).propose_admin(&to);
-        dao_call(&e, &pool, "return_admin");
+        dao_call(&e, pool, "return_admin");
     }
 
-    /// Confirm a policy trip so it no longer expires.
-    pub fn dao_confirm(e: Env, pool: Address) -> Result<(), Error> {
-        let d = require_dao(&e);
-        mark_confirmed(&e, &pool, d)
-    }
-
-    // ---------------- DAO lane: the six Blend v2 admin functions (typed, pass-through)
+    // ---- DAO lane: the six Blend v2 admin functions
 
     pub fn propose_admin(e: Env, pool: Address, new_admin: Address) {
         require_dao(&e);
         pool::Client::new(&e, &pool).propose_admin(&new_admin);
-        dao_call(&e, &pool, "propose_admin");
+        dao_call(&e, pool, "propose_admin");
     }
 
     pub fn update_pool(
@@ -340,30 +210,33 @@ impl Guardian {
         min_collateral: i128,
     ) {
         require_dao(&e);
-        pool::Client::new(&e, &pool).update_pool(&backstop_take_rate, &max_positions, &min_collateral);
-        dao_call(&e, &pool, "update_pool");
+        pool::Client::new(&e, &pool).update_pool(
+            &backstop_take_rate,
+            &max_positions,
+            &min_collateral,
+        );
+        dao_call(&e, pool, "update_pool");
     }
 
     pub fn queue_set_reserve(e: Env, pool: Address, asset: Address, metadata: pool::ReserveConfig) {
         require_dao(&e);
         pool::Client::new(&e, &pool).queue_set_reserve(&asset, &metadata);
-        dao_call(&e, &pool, "queue_set_reserve");
+        dao_call(&e, pool, "queue_set_reserve");
     }
 
     pub fn cancel_set_reserve(e: Env, pool: Address, asset: Address) {
         require_dao(&e);
         pool::Client::new(&e, &pool).cancel_set_reserve(&asset);
-        dao_call(&e, &pool, "cancel_set_reserve");
+        dao_call(&e, pool, "cancel_set_reserve");
     }
 
-    /// The DAO may set any status (this is how a freeze is lifted). It clears
-    /// any policy trip and bumps the pool's epoch, which voids pending keeper votes.
+    /// Any status Blend accepts from an admin. The policy lane can no longer
+    /// lift the result, even if it equals the status the lane had set.
     pub fn set_status(e: Env, pool: Address, pool_status: u32) {
         require_dao(&e);
         pool::Client::new(&e, &pool).set_status(&pool_status);
-        e.storage().persistent().remove(&Key::Trip(pool.clone()));
-        pset(&e, &Key::Epoch(pool.clone()), &(epoch(&e, &pool) + 1));
-        dao_call(&e, &pool, "set_status");
+        drop_hold(&e, &pool);
+        dao_call(&e, pool, "set_status");
     }
 
     pub fn set_emissions_config(
@@ -373,221 +246,134 @@ impl Guardian {
     ) {
         require_dao(&e);
         pool::Client::new(&e, &pool).set_emissions_config(&res_emission_metadata);
-        dao_call(&e, &pool, "set_emissions_config");
+        dao_call(&e, pool, "set_emissions_config");
     }
 
-    // ---------------- keeper lane
+    // ---- policy lane
 
-    /// Vote to set `level` (2 or 4) on a registered Blend pool. Executes when the
-    /// quorum is reached inside the vote window. 3 returns `UnstableLevel`.
-    pub fn emergency_freeze(e: Env, keeper: Address, pool: Address, level: u32) -> Result<Outcome, Error> {
-        require_keeper(&e, &keeper)?;
-        check_level(level)?;
-        require_target(&e, &pool, TargetKind::BlendPool)?;
-        if !lane_allows(pool_status(&e, &pool), level) {
-            return Err(Error::NotEscalation);
+    /// Raises `pool` to `level` (2 or 4) and returns its status before and
+    /// after. Does nothing if the pool is already at least that strict. There
+    /// is no cooldown: one would let a cheap false freeze buy a trip-free window.
+    pub fn policy_freeze(e: Env, pool: Address, level: u32) -> Result<(u32, u32), Error> {
+        let engine = require_engine(&e)?;
+        match level {
+            LEVEL_ON_ICE | LEVEL_FROZEN => {}
+            LEVEL_UNSTABLE => return Err(Error::UnstableLevel),
+            _ => return Err(Error::LevelNotAllowed),
         }
-        let key = VoteKey::Freeze(pool.clone(), epoch(&e, &pool), level);
-        if let Some(n) = vote(&e, key, &pool, symbol_short!("freeze"), &keeper)? {
-            return Ok(Outcome::Voted(n));
+        let target = Key::Target(pool.clone());
+        let s = e.storage().persistent();
+        if !s.has(&target) {
+            return Err(Error::UnknownTarget);
         }
-        lane_freeze(&e, &pool, level, symbol_short!("keeper"))?;
-        // A keeper-set status is not subject to policy expiry.
-        e.storage().persistent().remove(&Key::Trip(pool.clone()));
-        Ok(Outcome::Executed)
-    }
+        s.extend_ttl(&target, TTL_MIN, TTL_BUMP);
 
-    /// Vote to confirm the active policy trip on `pool`.
-    pub fn confirm_trip(e: Env, keeper: Address, pool: Address) -> Result<Outcome, Error> {
-        require_keeper(&e, &keeper)?;
-        let trip: Trip = pget(&e, &Key::Trip(pool.clone())).ok_or(Error::NoActiveTrip)?;
-        if trip.confirmed {
-            return Err(Error::TripConfirmed);
-        }
-        let key = VoteKey::Confirm(pool.clone(), epoch(&e, &pool));
-        if let Some(n) = vote(&e, key, &pool, symbol_short!("confirm"), &keeper)? {
-            return Ok(Outcome::Voted(n));
-        }
-        mark_confirmed(&e, &pool, e.current_contract_address())?;
-        Ok(Outcome::Executed)
-    }
-
-    /// Vote to pause `strategy` on a registered DeFindex vault (guardian = EmergencyManager).
-    /// There is deliberately no unpause here: the vault Manager unpauses.
-    pub fn emergency_pause_strategy(
-        e: Env,
-        keeper: Address,
-        vault: Address,
-        strategy: Address,
-    ) -> Result<Outcome, Error> {
-        require_keeper(&e, &keeper)?;
-        require_target(&e, &vault, TargetKind::DefindexVault)?;
-        let key = VoteKey::Pause(vault.clone(), strategy.clone());
-        if let Some(n) = vote(&e, key, &vault, symbol_short!("pause"), &keeper)? {
-            return Ok(Outcome::Voted(n));
-        }
-        let c = vault::Client::new(&e, &vault);
-        match c.try_pause_strategy(&strategy, &e.current_contract_address()) {
-            Ok(Ok(())) => {}
-            _ => return Err(Error::VaultRejected),
-        }
-        StrategyAction {
-            vault,
-            action: symbol_short!("pause"),
-            strategy,
-        }
-        .publish(&e);
-        Ok(Outcome::Executed)
-    }
-
-    /// Vote to `rescue` `strategy`: the vault unwinds it (funds return to the
-    /// vault, not to the guardian) and pauses it. Can fail if the underlying
-    /// Blend pool is at 100% utilization.
-    pub fn emergency_rescue(
-        e: Env,
-        keeper: Address,
-        vault: Address,
-        strategy: Address,
-    ) -> Result<Outcome, Error> {
-        require_keeper(&e, &keeper)?;
-        require_target(&e, &vault, TargetKind::DefindexVault)?;
-        let key = VoteKey::Rescue(vault.clone(), strategy.clone());
-        if let Some(n) = vote(&e, key, &vault, symbol_short!("rescue"), &keeper)? {
-            return Ok(Outcome::Voted(n));
-        }
-        let c = vault::Client::new(&e, &vault);
-        match c.try_rescue(&strategy, &e.current_contract_address()) {
-            Ok(Ok(())) => {}
-            _ => return Err(Error::VaultRejected),
-        }
-        StrategyAction {
-            vault,
-            action: symbol_short!("rescue"),
-            strategy,
-        }
-        .publish(&e);
-        Ok(Outcome::Executed)
-    }
-
-    // ---------------- policy lane
-
-    /// Set status 2 on `pool`. Only the configured policy-oracle contract may
-    /// call this (it must be the direct invoker). Returns the expiry ledger.
-    pub fn policy_freeze(e: Env, pool: Address) -> Result<u32, Error> {
-        bump_instance(&e);
-        let oracle: Address = e
-            .storage()
-            .instance()
-            .get::<_, Option<Address>>(&Key::Oracle)
-            .unwrap()
-            .ok_or(Error::PolicyLaneDisabled)?;
-        oracle.require_auth();
-        require_target(&e, &pool, TargetKind::BlendPool)?;
-        let now = e.ledger().sequence();
-        let p = params(&e);
-        if !cooldown_elapsed(pget(&e, &Key::LastTrip(pool.clone())), now, p.policy_cooldown_ledgers) {
-            return Err(Error::Cooldown);
-        }
-        let prev = lane_freeze(&e, &pool, LEVEL_ON_ICE, symbol_short!("policy"))?;
-        let expires = now + p.policy_expiry_ledgers;
-        pset(
-            &e,
-            &Key::Trip(pool.clone()),
-            &Trip {
-                tripped_ledger: now,
-                expires_ledger: expires,
-                prev_status: prev,
-                confirmed: false,
-            },
-        );
-        pset(&e, &Key::LastTrip(pool.clone()), &now);
-        PolicyTrip {
-            pool,
-            expires_ledger: expires,
-        }
-        .publish(&e);
-        Ok(expires)
-    }
-
-    /// Anyone may lift an unconfirmed policy trip once it has expired. The
-    /// pool is returned to its pre-trip state: admin-active (0) if it was 0
-    /// and the pool accepts it, otherwise permissionless on-ice (3) followed by
-    /// `update_status()`, which lets Blend's backstop rules pick 1, 3 or 5.
-    /// If the status is no longer 2 (the DAO or keepers changed it), the record
-    /// is dropped and the pool is not touched. Returns the status after.
-    pub fn expire_trip(e: Env, pool: Address) -> Result<u32, Error> {
-        bump_instance(&e);
-        let k = Key::Trip(pool.clone());
-        let trip: Trip = pget(&e, &k).ok_or(Error::NoActiveTrip)?;
-        if trip.confirmed {
-            return Err(Error::TripConfirmed);
-        }
-        if e.ledger().sequence() < trip.expires_ledger {
-            return Err(Error::TripNotExpired);
-        }
-        e.storage().persistent().remove(&k);
         let c = pool::Client::new(&e, &pool);
-        let mut after = c.get_config().status;
-        if after == LEVEL_ON_ICE {
-            let restored_active = trip.prev_status == 0 && matches!(c.try_set_status(&0), Ok(Ok(())));
-            if !restored_active {
-                match c.try_set_status(&LEVEL_UNSTABLE) {
-                    Ok(Ok(())) => {}
-                    _ => return Err(Error::PoolRejected),
-                }
-                c.update_status();
-            }
-            after = c.get_config().status;
+        let from_status = status(&c);
+        if !lane_allows(from_status, level) {
+            return Ok((from_status, from_status));
         }
-        TripExpired {
+        if set_and_verify(&c, level).is_err() {
+            // Blend refuses status 2 while 75% of the backstop is queued to
+            // leave. Its own rules then freeze the pool harder, so apply them.
+            // From an admin status that can take two steps.
+            c.update_status();
+            let to_status = c.update_status();
+            if severity(to_status) <= severity(level) {
+                return Err(Error::PoolRejected);
+            }
+            return Ok((from_status, to_status));
+        }
+
+        let k = Key::Hold(pool.clone());
+        let prev_status = match s.get::<_, Hold>(&k) {
+            Some(h) if h.engine == engine && h.set_status == from_status => h.prev_status,
+            _ => from_status,
+        };
+        let hold = Hold {
+            engine,
+            prev_status,
+            set_status: level,
+        };
+        s.set(&k, &hold);
+        s.extend_ttl(&k, TTL_MIN, TTL_BUMP);
+        Freeze {
             pool,
-            status_after: after,
+            from_status,
+            to_status: level,
         }
         .publish(&e);
-        Ok(after)
+        Ok((from_status, level))
     }
 
-    // ---------------- views
+    /// Undoes the calling engine's own freeze and returns the pool's status.
+    /// Leaves the pool alone if there is no such freeze or the status has
+    /// changed since. An active pool goes back through Blend's backstop rules,
+    /// which may keep it on ice.
+    pub fn policy_restore(e: Env, pool: Address) -> Result<u32, Error> {
+        let engine = require_engine(&e)?;
+        let c = pool::Client::new(&e, &pool);
+        let from_status = status(&c);
+        let hold = match Self::hold(e.clone(), pool.clone()) {
+            Some(h) if h.engine == engine => h,
+            _ => return Ok(from_status),
+        };
+        drop_hold(&e, &pool);
+        if hold.set_status != from_status {
+            return Ok(from_status);
+        }
+        if hold.prev_status == LEVEL_ON_ICE {
+            // 2 -> 4 -> 2: the first freeze was not ours to lift.
+            set_and_verify(&c, LEVEL_ON_ICE)?;
+        } else if hold.prev_status != 0 || set_and_verify(&c, 0).is_err() {
+            set_and_verify(&c, LEVEL_UNSTABLE)?;
+            c.update_status();
+        }
+        let to_status = status(&c);
+        Restore {
+            pool,
+            from_status,
+            to_status,
+        }
+        .publish(&e);
+        Ok(to_status)
+    }
 
-    pub fn get_target(e: Env, target: Address) -> Option<TargetKind> {
-        pget(&e, &Key::Target(target))
+    /// Gives up the engine's right to undo its freeze. The status stays.
+    pub fn policy_release(e: Env, pool: Address) -> Result<(), Error> {
+        let engine = require_engine(&e)?;
+        if Self::hold(e.clone(), pool.clone()).is_some_and(|h| h.engine == engine) {
+            drop_hold(&e, &pool);
+        }
+        Ok(())
     }
-    pub fn get_dao(e: Env) -> Address {
-        dao(&e)
+
+    // ---- views
+
+    pub fn dao(e: Env) -> Address {
+        e.storage().instance().get(&Key::Dao).unwrap()
     }
-    pub fn get_keepers(e: Env) -> (Vec<Address>, u32) {
-        let s = e.storage().instance();
-        (s.get(&Key::Keepers).unwrap(), s.get(&Key::Quorum).unwrap())
+
+    pub fn policy_engine(e: Env) -> Option<Address> {
+        e.storage().instance().get(&Key::Engine).unwrap()
     }
-    pub fn get_policy_oracle(e: Env) -> Option<Address> {
-        e.storage().instance().get(&Key::Oracle).unwrap()
+
+    pub fn is_target(e: Env, pool: Address) -> bool {
+        e.storage().persistent().has(&Key::Target(pool))
     }
-    pub fn get_params(e: Env) -> Params {
-        params(&e)
+
+    pub fn hold(e: Env, pool: Address) -> Option<Hold> {
+        e.storage().persistent().get(&Key::Hold(pool))
     }
-    pub fn get_trip(e: Env, pool: Address) -> Option<Trip> {
-        pget(&e, &Key::Trip(pool))
-    }
-    pub fn get_epoch(e: Env, pool: Address) -> u32 {
-        epoch(&e, &pool)
-    }
-    pub fn get_votes(e: Env, key: VoteKey) -> Option<Tally> {
-        e.storage().temporary().get(&Key::Votes(key))
+
+    /// Whether a freeze by `engine` would work now: it is the configured
+    /// engine, the lane is open for `pool`, and this contract is the pool's admin.
+    pub fn is_ready(e: Env, pool: Address, engine: Address) -> bool {
+        Self::policy_engine(e.clone()) == Some(engine)
+            && Self::is_target(e.clone(), pool.clone())
+            && pool::Client::new(&e, &pool).get_admin() == e.current_contract_address()
     }
 }
 
-fn mark_confirmed(e: &Env, pool: &Address, by: Address) -> Result<(), Error> {
-    let k = Key::Trip(pool.clone());
-    let mut trip: Trip = pget(e, &k).ok_or(Error::NoActiveTrip)?;
-    if trip.confirmed {
-        return Err(Error::TripConfirmed);
-    }
-    trip.confirmed = true;
-    pset(e, &k, &trip);
-    TripConfirmed {
-        pool: pool.clone(),
-        by,
-    }
-    .publish(e);
-    Ok(())
-}
+#[cfg(test)]
+mod test;

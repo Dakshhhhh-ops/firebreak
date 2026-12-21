@@ -1,6 +1,6 @@
 [package]
 name = "firebreak-guardian"
-description = "Firebreak guardian: typed Blend v2 admin proxy and DeFindex EmergencyManager with a bounded emergency lane"
+description = "Holds a Blend v2 pool's admin role: typed DAO wrappers plus one bounded policy lane"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -16,4 +16,5 @@ firebreak-core = { path = "../firebreak-core" }
 
 [dev-dependencies]
 soroban-sdk = { workspace = true, features = ["testutils"] }
+firebreak-fixtures = { path = "../fixtures" }
 proptest = "1"

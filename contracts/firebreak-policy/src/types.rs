@@ -1,0 +1,189 @@
+//! Public types, errors and events of the policy engine.
+
+use firebreak_core::Reason;
+use soroban_sdk::{contracterror, contractevent, contracttype, Address, BytesN, Symbol, Vec};
+
+/// How a SEP-40 feed names an asset.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum Asset {
+    Stellar(Address),
+    Other(Symbol),
+}
+
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum RefSource {
+    /// A SEP-40 contract and its name for the asset.
+    Sep40(Address, Asset),
+    /// A Chainlink data feeds proxy and the feed's id.
+    Chainlink(Address, BytesN<32>),
+}
+
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct RefCfg {
+    pub source: RefSource,
+    /// Seconds after which this reference is ignored.
+    pub max_age: u64,
+}
+
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Policy {
+    /// The raw SEP-40 feed, not the pool's adapter: an adapter may hide the bad price.
+    pub feed: Address,
+    /// The feed's name for the asset.
+    pub feed_asset: Asset,
+    /// N: prior rounds the median uses, 1..=19.
+    pub records: u32,
+    /// Prior rounds needed before anything can trip, 1..=records.
+    pub min_history: u32,
+    /// Trips above this distance from the median. A price can't fall by more
+    /// than 10,000 bps, so a higher value only catches spikes.
+    pub max_dev_bps: u32,
+    /// Seconds after which the feed's newest round is stale.
+    pub max_age: u64,
+    /// At most 4 independent references.
+    pub refs: Vec<RefCfg>,
+    pub ref_max_dev_bps: u32,
+    /// Trip only if a fresh reference disagrees with the feed.
+    pub require_ref: bool,
+    /// Status to set in Active mode: 2 or 4.
+    pub level: u32,
+    /// Ledgers an incident stays open at least.
+    pub min_hold_ledgers: u32,
+    /// K: newest rounds that must be back near the baseline, 1..=20.
+    pub normal_rounds: u32,
+    /// How near. At most `max_dev_bps`.
+    pub band_bps: u32,
+}
+
+#[contracttype]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[repr(u32)]
+pub enum Mode {
+    /// Records what it would have done.
+    Shadow = 0,
+    /// Freezes the pool.
+    Active = 1,
+}
+
+#[contracttype]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[repr(u32)]
+pub enum Outcome {
+    Open = 0,
+    /// Closed by `recover` on evidence.
+    Recovered = 1,
+    /// Closed by the DAO.
+    Resolved = 2,
+    /// A Shadow incident replaced by an Active one.
+    Superseded = 3,
+}
+
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Incident {
+    pub id: u32,
+    pub pool: Address,
+    pub asset: Address,
+    pub mode: Mode,
+    pub reason: Reason,
+    pub price: i128,
+    /// The normal price at the trip, in feed decimals. Recovery is measured from it.
+    pub baseline: i128,
+    pub dev_bps: u32,
+    /// Fresh references used.
+    pub refs: u32,
+    pub opened_ledger: u32,
+    pub opened_ts: u64,
+    pub prev_status: u32,
+    /// The status after the trip. In Shadow mode, the status it would have been.
+    pub new_status: u32,
+    /// 0 while open.
+    pub closed_ledger: u32,
+    pub outcome: Outcome,
+}
+
+#[contracterror]
+#[derive(Copy, Clone, Debug, Eq, PartialEq)]
+#[repr(u32)]
+pub enum Error {
+    NoPolicy = 1,
+    InvalidPolicy = 2,
+    /// The evidence doesn't hold. Nothing was stored.
+    NotTripped = 3,
+    /// An incident is open and the pool is already as strict as the policy asks.
+    AlreadyOpen = 4,
+    NoOpenIncident = 5,
+    HoldNotElapsed = 6,
+    NotRecovered = 7,
+    /// The guardian or the pool refused. Nothing was stored.
+    GuardianRejected = 8,
+    /// The guardian does not list this engine and pool, or is not the pool's admin.
+    GuardianNotReady = 9,
+}
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct PolicySet {
+    #[topic]
+    pub pool: Address,
+    #[topic]
+    pub asset: Address,
+    pub policy: Policy,
+}
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct PolicyRemoved {
+    #[topic]
+    pub pool: Address,
+    #[topic]
+    pub asset: Address,
+}
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ModeSet {
+    #[topic]
+    pub pool: Address,
+    #[topic]
+    pub asset: Address,
+    pub mode: Mode,
+}
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct IncidentOpened {
+    #[topic]
+    pub pool: Address,
+    #[topic]
+    pub asset: Address,
+    pub incident: Incident,
+}
+
+/// The pool had left the frozen status while the incident was open, and the
+/// evidence still held.
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct IncidentRefrozen {
+    #[topic]
+    pub pool: Address,
+    #[topic]
+    pub asset: Address,
+    pub id: u32,
+    pub from_status: u32,
+    pub to_status: u32,
+}
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct IncidentClosed {
+    #[topic]
+    pub pool: Address,
+    #[topic]
+    pub asset: Address,
+    pub incident: Incident,
+}

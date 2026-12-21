@@ -1,5 +1,6 @@
 [package]
-name = "firebreak-policy-oracle"
+name = "firebreak-policy"
+description = "Policy engine: reads the price evidence on-chain, records incidents and freezes through the guardian"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -11,9 +12,11 @@ doctest = false
 
 [dependencies]
 soroban-sdk = { workspace = true }
+firebreak-core = { path = "../firebreak-core", features = ["contract"] }
 
 [dev-dependencies]
 soroban-sdk = { workspace = true, features = ["testutils"] }
+firebreak-guardian = { path = "../firebreak-guardian" }
+firebreak-fixtures = { path = "../fixtures" }
 thin-market-oracle = { path = "../fixtures/thin-market-oracle" }
-mock-sep40-reference = { path = "../fixtures/mock-sep40-reference" }
 proptest = "1"

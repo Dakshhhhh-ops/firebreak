@@ -11,6 +11,7 @@ FIREBREAK_WASM_DIR=<absolute folder with the built WASMs> cargo test -p firebrea
 ```
 
 - soroban-sdk 30 refuses to build a contract WASM with plain `cargo build`. It needs stellar-cli 30 or newer.
+- The WASM hash depends on the folder the repo is built in. The same source gave the hashes in `deployments/wasm` when built from this checkout, and different ones from a copy elsewhere. So `make verify` should compare the chain with the committed files, not with a judge's rebuild.
 - The last command runs the policy tests on the built WASMs instead of native code. It is worth a CI step.
 
 ## firebreak-core
@@ -58,6 +59,12 @@ For the bot:
 - Keep triggering while an incident is open. If the pool has left the frozen status and the evidence still holds, `trigger` freezes it again under the same incident id.
 - In Shadow mode, `new_status` is the status the pool would have had.
 
+## Default policy
+
+`records` 19, `min_history` 9, `max_dev_bps` 750, `max_age` 600, `ref_max_dev_bps` 750, `require_ref` false, `level` 2, `min_hold_ledgers` 360, `normal_rounds` 6, `band_bps` 750. The policy tests use exactly this.
+
+Mainnet Reflector (`CALI2BYU2JE6WVRUFYTS6MSBNEHGJ35P4AVCZYF3B6QOE3QKOB2PLE6M`, read on 21 Dec 2026) answers `prices` for 20 records and returns nothing for 21, so 19 prior rounds plus the current one fit. It returned 21 rounds when asked for 20; the engine uses the newest 20.
+
 ## Wiring order
 
 1. Deploy the guardian with `(dao, None)`.
@@ -86,6 +93,7 @@ Shadow only: do steps 2 and 7. The guardian argument can then be any address.
 - If an engine is replaced or the pool's admin moves while an incident is open, `recover` fails with `GuardianRejected`. The DAO uses `resolve`.
 - A pool frozen at 4 for one asset stays at 4 until its last incident closes, even if the others ask for 2.
 - If nobody triggers until the median itself is poisoned, the return to the true price trips with the poisoned median as baseline. The pool then stays frozen until the DAO acts. A reference avoids this.
+- **Fresh timestamps don't prove fresh trades.** The feed repeats the last price while an asset doesn't trade. `max_age` only catches a feed that stopped. One trade can fill the whole median window, and after a bad print one trade near the baseline, repeated for `normal_rounds` rounds, is enough to recover. Until someone trades, the bad price repeats and the pool stays frozen.
 - A feed or reference that panics or returns junk counts as no evidence. One that burns the whole instruction budget would still make `trigger` fail. The DAO picks these contracts.
 - The Chainlink source assumes `latest_round(data_id, decimals)` with a timestamp in seconds. It is tested only against a stand-in.
 - The tests use the real pool WASM with a stand-in backstop that reports chosen numbers.

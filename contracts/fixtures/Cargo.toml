@@ -1,0 +1,15 @@
+[package]
+name = "firebreak-fixtures"
+description = "Native test harness: the real Blend v2 pool WASM with price feeds, tokens and a settable backstop"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+path = "lib.rs"
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+thin-market-oracle = { path = "thin-market-oracle" }

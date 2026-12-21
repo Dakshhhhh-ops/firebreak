@@ -112,7 +112,9 @@ impl ThinMarketOracle {
     }
 
     pub fn price(e: Env, asset: Asset, timestamp: u64) -> Option<PriceData> {
-        history(&e, &asset).iter().find(|p| p.timestamp == timestamp)
+        history(&e, &asset)
+            .iter()
+            .find(|p| p.timestamp == timestamp)
     }
 
     /// Newest first, like Reflector. `None` above 20 records or with no data.
