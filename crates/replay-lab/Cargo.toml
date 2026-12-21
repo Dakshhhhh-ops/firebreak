@@ -1,0 +1,17 @@
+[package]
+name = "firebreak-replay-lab"
+description = "The February 2026 YieldBlox borrows, replayed on Blend's deployed WASM with and without Firebreak"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+firebreak-backfill = { path = "../backfill" }
+firebreak-core = { path = "../../contracts/firebreak-core" }
+firebreak-fixtures = { path = "../../contracts/fixtures" }
+firebreak-guardian = { path = "../../contracts/firebreak-guardian" }
+firebreak-policy = { path = "../../contracts/firebreak-policy" }
+thin-market-oracle = { path = "../../contracts/fixtures/thin-market-oracle" }
+serde_json = "1"
+soroban-sdk = { workspace = true, features = ["testutils"] }

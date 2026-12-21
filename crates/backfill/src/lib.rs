@@ -132,6 +132,33 @@ pub fn names() -> Vec<String> {
         .collect()
 }
 
+/// The policy committed in eval/thresholds.json.
+pub fn frozen_policy() -> Policy {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../eval/thresholds.json");
+    let v: serde_json::Value = serde_json::from_reader(File::open(path).unwrap()).unwrap();
+    let n = |k: &str| v["policy"][k].as_u64().unwrap();
+    Policy {
+        cfg: DecideCfg {
+            records: n("records") as u32,
+            min_history: n("min_history") as u32,
+            max_dev_bps: n("max_dev_bps") as u32,
+            max_age: n("max_age"),
+            resolution: n("resolution"),
+            ref_max_dev_bps: n("ref_max_dev_bps") as u32,
+            require_ref: v["policy"]["require_ref"].as_bool().unwrap(),
+        },
+        rec: RecoveryCfg {
+            normal_rounds: n("normal_rounds") as u32,
+            band_bps: n("band_bps") as u32,
+        },
+        min_hold_ledgers: n("min_hold_ledgers") as u32,
+        dao_after_ledgers: v["calibration"]["unresolved_after_ledgers"].as_u64().unwrap() as u32,
+    }
+}
+
+pub mod attacks;
+pub mod blend;
+
 pub mod calibration {
     use super::*;
 
@@ -209,6 +236,20 @@ mod test {
         assert_eq!((f.len(), f[0].ledger, f[0].outcome), (1, 20 * 60, "recovered"));
         // Six normal rounds after the spike, which is also the minimum hold.
         assert_eq!(f[0].open_secs, 6 * 300);
+    }
+
+    #[test]
+    fn committed_thresholds_are_what_the_rule_gives() {
+        let (f, c) = (frozen_policy(), policy(19, 750));
+        assert_eq!((f.cfg, f.rec, f.min_hold_ledgers), (c.cfg, c.rec, c.min_hold_ledgers));
+        let rows = load(&data("calibration.csv.gz"));
+        let days = (rows[rows.len() - 1].ts - rows[0].ts) as f64 / 86400.0;
+        let freezes = |records, x| -> usize {
+            POOL_ASSETS.iter().map(|&a| walk(&series(&rows, a), &policy(records, x)).len()).sum()
+        };
+        // The full grid takes minutes in a debug build; these points around the choice settle it.
+        assert!(freezes(19, 750) <= budget(days));
+        assert!(RECORDS.iter().all(|&n| freezes(n, 500) > budget(days)));
     }
 
     #[test]

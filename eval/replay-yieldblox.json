@@ -1,0 +1,2169 @@
+{
+  "borrowed_usd_without_firebreak": 10871337.0584766,
+  "notes": {
+    "assumed": "The attacker keeps the same timing, order and amounts whatever Firebreak does. A trigger in the same second as a borrow counts as too late. The trigger transaction itself succeeds at the chosen second.",
+    "real": "Blend v2 pool WASM and YieldBlox's price adapter WASM, both as deployed on mainnet. Every Reflector round for USTRY and XLM. Each of the attacker's 12 pool requests since 20 Feb 17:02 UTC: asset, amount, ledger and order. The adapter's settings (10% check on USTRY, none on XLM, 15 min max age). The XLM and USDC reserve settings, unchanged on-chain since before the incident.",
+    "reconstructed": "Pool liquidity: one lender with 100M XLM and 2M USDC, enough for the recorded borrows. USTRY collateral factor 0.90: it was changed after the incident, and the attacker's own 20 Feb borrow needed at least 0.88. Other USTRY reserve settings are today's. Token and contract addresses. The backstop is a stand-in that reports a healthy backstop. Earlier interest is not modelled. The feed contract is a stand-in that stores the recorded prices."
+  },
+  "response_times": [
+    {
+      "blocked_usd": 10871337.0584766,
+      "borrows_blocked": [
+        true,
+        true,
+        true
+      ],
+      "delay_s": 0,
+      "froze": true,
+      "start": "first_bad_round"
+    },
+    {
+      "blocked_usd": 10871337.0584766,
+      "borrows_blocked": [
+        true,
+        true,
+        true
+      ],
+      "delay_s": 10,
+      "froze": true,
+      "start": "first_bad_round"
+    },
+    {
+      "blocked_usd": 10871337.0584766,
+      "borrows_blocked": [
+        true,
+        true,
+        true
+      ],
+      "delay_s": 20,
+      "froze": true,
+      "start": "first_bad_round"
+    },
+    {
+      "blocked_usd": 10871337.0584766,
+      "borrows_blocked": [
+        true,
+        true,
+        true
+      ],
+      "delay_s": 30,
+      "froze": true,
+      "start": "first_bad_round"
+    },
+    {
+      "blocked_usd": 10871337.0584766,
+      "borrows_blocked": [
+        true,
+        true,
+        true
+      ],
+      "delay_s": 40,
+      "froze": true,
+      "start": "first_bad_round"
+    },
+    {
+      "blocked_usd": 10871337.0584766,
+      "borrows_blocked": [
+        true,
+        true,
+        true
+      ],
+      "delay_s": 50,
+      "froze": true,
+      "start": "first_bad_round"
+    },
+    {
+      "blocked_usd": 10871337.0584766,
+      "borrows_blocked": [
+        true,
+        true,
+        true
+      ],
+      "delay_s": 60,
+      "froze": true,
+      "start": "first_bad_round"
+    },
+    {
+      "blocked_usd": 10871337.0584766,
+      "borrows_blocked": [
+        true,
+        true,
+        true
+      ],
+      "delay_s": 70,
+      "froze": true,
+      "start": "first_bad_round"
+    },
+    {
+      "blocked_usd": 10871337.0584766,
+      "borrows_blocked": [
+        true,
+        true,
+        true
+      ],
+      "delay_s": 80,
+      "froze": true,
+      "start": "first_bad_round"
+    },
+    {
+      "blocked_usd": 10871337.0584766,
+      "borrows_blocked": [
+        true,
+        true,
+        true
+      ],
+      "delay_s": 90,
+      "froze": true,
+      "start": "first_bad_round"
+    },
+    {
+      "blocked_usd": 10871337.0584766,
+      "borrows_blocked": [
+        true,
+        true,
+        true
+      ],
+      "delay_s": 100,
+      "froze": true,
+      "start": "first_bad_round"
+    },
+    {
+      "blocked_usd": 10871337.0584766,
+      "borrows_blocked": [
+        true,
+        true,
+        true
+      ],
+      "delay_s": 110,
+      "froze": true,
+      "start": "first_bad_round"
+    },
+    {
+      "blocked_usd": 10871337.0584766,
+      "borrows_blocked": [
+        true,
+        true,
+        true
+      ],
+      "delay_s": 120,
+      "froze": true,
+      "start": "first_bad_round"
+    },
+    {
+      "blocked_usd": 10871337.0584766,
+      "borrows_blocked": [
+        true,
+        true,
+        true
+      ],
+      "delay_s": 130,
+      "froze": true,
+      "start": "first_bad_round"
+    },
+    {
+      "blocked_usd": 10871337.0584766,
+      "borrows_blocked": [
+        true,
+        true,
+        true
+      ],
+      "delay_s": 140,
+      "froze": true,
+      "start": "first_bad_round"
+    },
+    {
+      "blocked_usd": 10871337.0584766,
+      "borrows_blocked": [
+        true,
+        true,
+        true
+      ],
+      "delay_s": 150,
+      "froze": true,
+      "start": "first_bad_round"
+    },
+    {
+      "blocked_usd": 10871337.0584766,
+      "borrows_blocked": [
+        true,
+        true,
+        true
+      ],
+      "delay_s": 160,
+      "froze": true,
+      "start": "first_bad_round"
+    },
+    {
+      "blocked_usd": 10871337.0584766,
+      "borrows_blocked": [
+        true,
+        true,
+        true
+      ],
+      "delay_s": 170,
+      "froze": true,
+      "start": "first_bad_round"
+    },
+    {
+      "blocked_usd": 10871337.0584766,
+      "borrows_blocked": [
+        true,
+        true,
+        true
+      ],
+      "delay_s": 180,
+      "froze": true,
+      "start": "first_bad_round"
+    },
+    {
+      "blocked_usd": 10871337.0584766,
+      "borrows_blocked": [
+        true,
+        true,
+        true
+      ],
+      "delay_s": 190,
+      "froze": true,
+      "start": "first_bad_round"
+    },
+    {
+      "blocked_usd": 10871337.0584766,
+      "borrows_blocked": [
+        true,
+        true,
+        true
+      ],
+      "delay_s": 200,
+      "froze": true,
+      "start": "first_bad_round"
+    },
+    {
+      "blocked_usd": 10871337.0584766,
+      "borrows_blocked": [
+        true,
+        true,
+        true
+      ],
+      "delay_s": 210,
+      "froze": true,
+      "start": "first_bad_round"
+    },
+    {
+      "blocked_usd": 10871337.0584766,
+      "borrows_blocked": [
+        true,
+        true,
+        true
+      ],
+      "delay_s": 220,
+      "froze": true,
+      "start": "first_bad_round"
+    },
+    {
+      "blocked_usd": 10871337.0584766,
+      "borrows_blocked": [
+        true,
+        true,
+        true
+      ],
+      "delay_s": 230,
+      "froze": true,
+      "start": "first_bad_round"
+    },
+    {
+      "blocked_usd": 10871337.0584766,
+      "borrows_blocked": [
+        true,
+        true,
+        true
+      ],
+      "delay_s": 240,
+      "froze": true,
+      "start": "first_bad_round"
+    },
+    {
+      "blocked_usd": 10871337.0584766,
+      "borrows_blocked": [
+        true,
+        true,
+        true
+      ],
+      "delay_s": 250,
+      "froze": true,
+      "start": "first_bad_round"
+    },
+    {
+      "blocked_usd": 10871337.0584766,
+      "borrows_blocked": [
+        true,
+        true,
+        true
+      ],
+      "delay_s": 260,
+      "froze": true,
+      "start": "first_bad_round"
+    },
+    {
+      "blocked_usd": 10871337.0584766,
+      "borrows_blocked": [
+        true,
+        true,
+        true
+      ],
+      "delay_s": 270,
+      "froze": true,
+      "start": "first_bad_round"
+    },
+    {
+      "blocked_usd": 10871337.0584766,
+      "borrows_blocked": [
+        true,
+        true,
+        true
+      ],
+      "delay_s": 280,
+      "froze": true,
+      "start": "first_bad_round"
+    },
+    {
+      "blocked_usd": 10871337.0584766,
+      "borrows_blocked": [
+        true,
+        true,
+        true
+      ],
+      "delay_s": 290,
+      "froze": true,
+      "start": "first_bad_round"
+    },
+    {
+      "blocked_usd": 10871337.0584766,
+      "borrows_blocked": [
+        true,
+        true,
+        true
+      ],
+      "delay_s": 300,
+      "froze": true,
+      "start": "first_bad_round"
+    },
+    {
+      "blocked_usd": 10871337.0584766,
+      "borrows_blocked": [
+        true,
+        true,
+        true
+      ],
+      "delay_s": 310,
+      "froze": true,
+      "start": "first_bad_round"
+    },
+    {
+      "blocked_usd": 10871337.0584766,
+      "borrows_blocked": [
+        true,
+        true,
+        true
+      ],
+      "delay_s": 320,
+      "froze": true,
+      "start": "first_bad_round"
+    },
+    {
+      "blocked_usd": 10871337.0584766,
+      "borrows_blocked": [
+        true,
+        true,
+        true
+      ],
+      "delay_s": 327,
+      "froze": true,
+      "start": "first_bad_round"
+    },
+    {
+      "blocked_usd": 10857337.0584766,
+      "borrows_blocked": [
+        false,
+        true,
+        true
+      ],
+      "delay_s": 328,
+      "froze": true,
+      "start": "first_bad_round"
+    },
+    {
+      "blocked_usd": 10857337.0584766,
+      "borrows_blocked": [
+        false,
+        true,
+        true
+      ],
+      "delay_s": 330,
+      "froze": true,
+      "start": "first_bad_round"
+    },
+    {
+      "blocked_usd": 10857337.0584766,
+      "borrows_blocked": [
+        false,
+        true,
+        true
+      ],
+      "delay_s": 340,
+      "froze": true,
+      "start": "first_bad_round"
+    },
+    {
+      "blocked_usd": 10857337.0584766,
+      "borrows_blocked": [
+        false,
+        true,
+        true
+      ],
+      "delay_s": 350,
+      "froze": true,
+      "start": "first_bad_round"
+    },
+    {
+      "blocked_usd": 10857337.0584766,
+      "borrows_blocked": [
+        false,
+        true,
+        true
+      ],
+      "delay_s": 360,
+      "froze": true,
+      "start": "first_bad_round"
+    },
+    {
+      "blocked_usd": 10857337.0584766,
+      "borrows_blocked": [
+        false,
+        true,
+        true
+      ],
+      "delay_s": 370,
+      "froze": true,
+      "start": "first_bad_round"
+    },
+    {
+      "blocked_usd": 10857337.0584766,
+      "borrows_blocked": [
+        false,
+        true,
+        true
+      ],
+      "delay_s": 380,
+      "froze": true,
+      "start": "first_bad_round"
+    },
+    {
+      "blocked_usd": 10857337.0584766,
+      "borrows_blocked": [
+        false,
+        true,
+        true
+      ],
+      "delay_s": 390,
+      "froze": true,
+      "start": "first_bad_round"
+    },
+    {
+      "blocked_usd": 10857337.0584766,
+      "borrows_blocked": [
+        false,
+        true,
+        true
+      ],
+      "delay_s": 400,
+      "froze": true,
+      "start": "first_bad_round"
+    },
+    {
+      "blocked_usd": 10857337.0584766,
+      "borrows_blocked": [
+        false,
+        true,
+        true
+      ],
+      "delay_s": 406,
+      "froze": true,
+      "start": "first_bad_round"
+    },
+    {
+      "blocked_usd": 9857140.354392901,
+      "borrows_blocked": [
+        false,
+        false,
+        true
+      ],
+      "delay_s": 407,
+      "froze": true,
+      "start": "first_bad_round"
+    },
+    {
+      "blocked_usd": 9857140.354392901,
+      "borrows_blocked": [
+        false,
+        false,
+        true
+      ],
+      "delay_s": 410,
+      "froze": true,
+      "start": "first_bad_round"
+    },
+    {
+      "blocked_usd": 9857140.354392901,
+      "borrows_blocked": [
+        false,
+        false,
+        true
+      ],
+      "delay_s": 420,
+      "froze": true,
+      "start": "first_bad_round"
+    },
+    {
+      "blocked_usd": 9857140.354392901,
+      "borrows_blocked": [
+        false,
+        false,
+        true
+      ],
+      "delay_s": 430,
+      "froze": true,
+      "start": "first_bad_round"
+    },
+    {
+      "blocked_usd": 9857140.354392901,
+      "borrows_blocked": [
+        false,
+        false,
+        true
+      ],
+      "delay_s": 440,
+      "froze": true,
+      "start": "first_bad_round"
+    },
+    {
+      "blocked_usd": 9857140.354392901,
+      "borrows_blocked": [
+        false,
+        false,
+        true
+      ],
+      "delay_s": 450,
+      "froze": true,
+      "start": "first_bad_round"
+    },
+    {
+      "blocked_usd": 9857140.354392901,
+      "borrows_blocked": [
+        false,
+        false,
+        true
+      ],
+      "delay_s": 460,
+      "froze": true,
+      "start": "first_bad_round"
+    },
+    {
+      "blocked_usd": 9857140.354392901,
+      "borrows_blocked": [
+        false,
+        false,
+        true
+      ],
+      "delay_s": 470,
+      "froze": true,
+      "start": "first_bad_round"
+    },
+    {
+      "blocked_usd": 9857140.354392901,
+      "borrows_blocked": [
+        false,
+        false,
+        true
+      ],
+      "delay_s": 480,
+      "froze": true,
+      "start": "first_bad_round"
+    },
+    {
+      "blocked_usd": 9857140.354392901,
+      "borrows_blocked": [
+        false,
+        false,
+        true
+      ],
+      "delay_s": 490,
+      "froze": true,
+      "start": "first_bad_round"
+    },
+    {
+      "blocked_usd": 9857140.354392901,
+      "borrows_blocked": [
+        false,
+        false,
+        true
+      ],
+      "delay_s": 500,
+      "froze": true,
+      "start": "first_bad_round"
+    },
+    {
+      "blocked_usd": 9857140.354392901,
+      "borrows_blocked": [
+        false,
+        false,
+        true
+      ],
+      "delay_s": 510,
+      "froze": true,
+      "start": "first_bad_round"
+    },
+    {
+      "blocked_usd": 9857140.354392901,
+      "borrows_blocked": [
+        false,
+        false,
+        true
+      ],
+      "delay_s": 520,
+      "froze": true,
+      "start": "first_bad_round"
+    },
+    {
+      "blocked_usd": 9857140.354392901,
+      "borrows_blocked": [
+        false,
+        false,
+        true
+      ],
+      "delay_s": 530,
+      "froze": true,
+      "start": "first_bad_round"
+    },
+    {
+      "blocked_usd": 9857140.354392901,
+      "borrows_blocked": [
+        false,
+        false,
+        true
+      ],
+      "delay_s": 540,
+      "froze": true,
+      "start": "first_bad_round"
+    },
+    {
+      "blocked_usd": 9857140.354392901,
+      "borrows_blocked": [
+        false,
+        false,
+        true
+      ],
+      "delay_s": 544,
+      "froze": true,
+      "start": "first_bad_round"
+    },
+    {
+      "blocked_usd": 0.0,
+      "borrows_blocked": [
+        false,
+        false,
+        false
+      ],
+      "delay_s": 545,
+      "froze": true,
+      "start": "first_bad_round"
+    },
+    {
+      "blocked_usd": 0.0,
+      "borrows_blocked": [
+        false,
+        false,
+        false
+      ],
+      "delay_s": 550,
+      "froze": true,
+      "start": "first_bad_round"
+    },
+    {
+      "blocked_usd": 0.0,
+      "borrows_blocked": [
+        false,
+        false,
+        false
+      ],
+      "delay_s": 560,
+      "froze": true,
+      "start": "first_bad_round"
+    },
+    {
+      "blocked_usd": 0.0,
+      "borrows_blocked": [
+        false,
+        false,
+        false
+      ],
+      "delay_s": 570,
+      "froze": true,
+      "start": "first_bad_round"
+    },
+    {
+      "blocked_usd": 0.0,
+      "borrows_blocked": [
+        false,
+        false,
+        false
+      ],
+      "delay_s": 580,
+      "froze": true,
+      "start": "first_bad_round"
+    },
+    {
+      "blocked_usd": 0.0,
+      "borrows_blocked": [
+        false,
+        false,
+        false
+      ],
+      "delay_s": 590,
+      "froze": true,
+      "start": "first_bad_round"
+    },
+    {
+      "blocked_usd": 0.0,
+      "borrows_blocked": [
+        false,
+        false,
+        false
+      ],
+      "delay_s": 600,
+      "froze": true,
+      "start": "first_bad_round"
+    },
+    {
+      "blocked_usd": 10871337.0584766,
+      "borrows_blocked": [
+        true,
+        true,
+        true
+      ],
+      "delay_s": 0,
+      "froze": true,
+      "start": "accepted_round"
+    },
+    {
+      "blocked_usd": 10871337.0584766,
+      "borrows_blocked": [
+        true,
+        true,
+        true
+      ],
+      "delay_s": 10,
+      "froze": true,
+      "start": "accepted_round"
+    },
+    {
+      "blocked_usd": 10871337.0584766,
+      "borrows_blocked": [
+        true,
+        true,
+        true
+      ],
+      "delay_s": 20,
+      "froze": true,
+      "start": "accepted_round"
+    },
+    {
+      "blocked_usd": 10871337.0584766,
+      "borrows_blocked": [
+        true,
+        true,
+        true
+      ],
+      "delay_s": 22,
+      "froze": true,
+      "start": "accepted_round"
+    },
+    {
+      "blocked_usd": 10857337.0584766,
+      "borrows_blocked": [
+        false,
+        true,
+        true
+      ],
+      "delay_s": 23,
+      "froze": true,
+      "start": "accepted_round"
+    },
+    {
+      "blocked_usd": 10857337.0584766,
+      "borrows_blocked": [
+        false,
+        true,
+        true
+      ],
+      "delay_s": 30,
+      "froze": true,
+      "start": "accepted_round"
+    },
+    {
+      "blocked_usd": 10857337.0584766,
+      "borrows_blocked": [
+        false,
+        true,
+        true
+      ],
+      "delay_s": 40,
+      "froze": true,
+      "start": "accepted_round"
+    },
+    {
+      "blocked_usd": 10857337.0584766,
+      "borrows_blocked": [
+        false,
+        true,
+        true
+      ],
+      "delay_s": 50,
+      "froze": true,
+      "start": "accepted_round"
+    },
+    {
+      "blocked_usd": 10857337.0584766,
+      "borrows_blocked": [
+        false,
+        true,
+        true
+      ],
+      "delay_s": 60,
+      "froze": true,
+      "start": "accepted_round"
+    },
+    {
+      "blocked_usd": 10857337.0584766,
+      "borrows_blocked": [
+        false,
+        true,
+        true
+      ],
+      "delay_s": 70,
+      "froze": true,
+      "start": "accepted_round"
+    },
+    {
+      "blocked_usd": 10857337.0584766,
+      "borrows_blocked": [
+        false,
+        true,
+        true
+      ],
+      "delay_s": 80,
+      "froze": true,
+      "start": "accepted_round"
+    },
+    {
+      "blocked_usd": 10857337.0584766,
+      "borrows_blocked": [
+        false,
+        true,
+        true
+      ],
+      "delay_s": 90,
+      "froze": true,
+      "start": "accepted_round"
+    },
+    {
+      "blocked_usd": 10857337.0584766,
+      "borrows_blocked": [
+        false,
+        true,
+        true
+      ],
+      "delay_s": 100,
+      "froze": true,
+      "start": "accepted_round"
+    },
+    {
+      "blocked_usd": 10857337.0584766,
+      "borrows_blocked": [
+        false,
+        true,
+        true
+      ],
+      "delay_s": 101,
+      "froze": true,
+      "start": "accepted_round"
+    },
+    {
+      "blocked_usd": 9857140.354392901,
+      "borrows_blocked": [
+        false,
+        false,
+        true
+      ],
+      "delay_s": 102,
+      "froze": true,
+      "start": "accepted_round"
+    },
+    {
+      "blocked_usd": 9857140.354392901,
+      "borrows_blocked": [
+        false,
+        false,
+        true
+      ],
+      "delay_s": 110,
+      "froze": true,
+      "start": "accepted_round"
+    },
+    {
+      "blocked_usd": 9857140.354392901,
+      "borrows_blocked": [
+        false,
+        false,
+        true
+      ],
+      "delay_s": 120,
+      "froze": true,
+      "start": "accepted_round"
+    },
+    {
+      "blocked_usd": 9857140.354392901,
+      "borrows_blocked": [
+        false,
+        false,
+        true
+      ],
+      "delay_s": 130,
+      "froze": true,
+      "start": "accepted_round"
+    },
+    {
+      "blocked_usd": 9857140.354392901,
+      "borrows_blocked": [
+        false,
+        false,
+        true
+      ],
+      "delay_s": 140,
+      "froze": true,
+      "start": "accepted_round"
+    },
+    {
+      "blocked_usd": 9857140.354392901,
+      "borrows_blocked": [
+        false,
+        false,
+        true
+      ],
+      "delay_s": 150,
+      "froze": true,
+      "start": "accepted_round"
+    },
+    {
+      "blocked_usd": 9857140.354392901,
+      "borrows_blocked": [
+        false,
+        false,
+        true
+      ],
+      "delay_s": 160,
+      "froze": true,
+      "start": "accepted_round"
+    },
+    {
+      "blocked_usd": 9857140.354392901,
+      "borrows_blocked": [
+        false,
+        false,
+        true
+      ],
+      "delay_s": 170,
+      "froze": true,
+      "start": "accepted_round"
+    },
+    {
+      "blocked_usd": 9857140.354392901,
+      "borrows_blocked": [
+        false,
+        false,
+        true
+      ],
+      "delay_s": 180,
+      "froze": true,
+      "start": "accepted_round"
+    },
+    {
+      "blocked_usd": 9857140.354392901,
+      "borrows_blocked": [
+        false,
+        false,
+        true
+      ],
+      "delay_s": 190,
+      "froze": true,
+      "start": "accepted_round"
+    },
+    {
+      "blocked_usd": 9857140.354392901,
+      "borrows_blocked": [
+        false,
+        false,
+        true
+      ],
+      "delay_s": 200,
+      "froze": true,
+      "start": "accepted_round"
+    },
+    {
+      "blocked_usd": 9857140.354392901,
+      "borrows_blocked": [
+        false,
+        false,
+        true
+      ],
+      "delay_s": 210,
+      "froze": true,
+      "start": "accepted_round"
+    },
+    {
+      "blocked_usd": 9857140.354392901,
+      "borrows_blocked": [
+        false,
+        false,
+        true
+      ],
+      "delay_s": 220,
+      "froze": true,
+      "start": "accepted_round"
+    },
+    {
+      "blocked_usd": 9857140.354392901,
+      "borrows_blocked": [
+        false,
+        false,
+        true
+      ],
+      "delay_s": 230,
+      "froze": true,
+      "start": "accepted_round"
+    },
+    {
+      "blocked_usd": 9857140.354392901,
+      "borrows_blocked": [
+        false,
+        false,
+        true
+      ],
+      "delay_s": 239,
+      "froze": true,
+      "start": "accepted_round"
+    },
+    {
+      "blocked_usd": 0.0,
+      "borrows_blocked": [
+        false,
+        false,
+        false
+      ],
+      "delay_s": 240,
+      "froze": true,
+      "start": "accepted_round"
+    },
+    {
+      "blocked_usd": 0.0,
+      "borrows_blocked": [
+        false,
+        false,
+        false
+      ],
+      "delay_s": 250,
+      "froze": true,
+      "start": "accepted_round"
+    },
+    {
+      "blocked_usd": 0.0,
+      "borrows_blocked": [
+        false,
+        false,
+        false
+      ],
+      "delay_s": 260,
+      "froze": true,
+      "start": "accepted_round"
+    },
+    {
+      "blocked_usd": 0.0,
+      "borrows_blocked": [
+        false,
+        false,
+        false
+      ],
+      "delay_s": 270,
+      "froze": true,
+      "start": "accepted_round"
+    },
+    {
+      "blocked_usd": 0.0,
+      "borrows_blocked": [
+        false,
+        false,
+        false
+      ],
+      "delay_s": 280,
+      "froze": true,
+      "start": "accepted_round"
+    },
+    {
+      "blocked_usd": 0.0,
+      "borrows_blocked": [
+        false,
+        false,
+        false
+      ],
+      "delay_s": 290,
+      "froze": true,
+      "start": "accepted_round"
+    },
+    {
+      "blocked_usd": 0.0,
+      "borrows_blocked": [
+        false,
+        false,
+        false
+      ],
+      "delay_s": 300,
+      "froze": false,
+      "start": "accepted_round"
+    },
+    {
+      "blocked_usd": 0.0,
+      "borrows_blocked": [
+        false,
+        false,
+        false
+      ],
+      "delay_s": 310,
+      "froze": false,
+      "start": "accepted_round"
+    },
+    {
+      "blocked_usd": 0.0,
+      "borrows_blocked": [
+        false,
+        false,
+        false
+      ],
+      "delay_s": 320,
+      "froze": false,
+      "start": "accepted_round"
+    },
+    {
+      "blocked_usd": 0.0,
+      "borrows_blocked": [
+        false,
+        false,
+        false
+      ],
+      "delay_s": 330,
+      "froze": false,
+      "start": "accepted_round"
+    },
+    {
+      "blocked_usd": 0.0,
+      "borrows_blocked": [
+        false,
+        false,
+        false
+      ],
+      "delay_s": 340,
+      "froze": false,
+      "start": "accepted_round"
+    },
+    {
+      "blocked_usd": 0.0,
+      "borrows_blocked": [
+        false,
+        false,
+        false
+      ],
+      "delay_s": 350,
+      "froze": false,
+      "start": "accepted_round"
+    },
+    {
+      "blocked_usd": 0.0,
+      "borrows_blocked": [
+        false,
+        false,
+        false
+      ],
+      "delay_s": 360,
+      "froze": false,
+      "start": "accepted_round"
+    },
+    {
+      "blocked_usd": 0.0,
+      "borrows_blocked": [
+        false,
+        false,
+        false
+      ],
+      "delay_s": 370,
+      "froze": false,
+      "start": "accepted_round"
+    },
+    {
+      "blocked_usd": 0.0,
+      "borrows_blocked": [
+        false,
+        false,
+        false
+      ],
+      "delay_s": 380,
+      "froze": false,
+      "start": "accepted_round"
+    },
+    {
+      "blocked_usd": 0.0,
+      "borrows_blocked": [
+        false,
+        false,
+        false
+      ],
+      "delay_s": 390,
+      "froze": false,
+      "start": "accepted_round"
+    },
+    {
+      "blocked_usd": 0.0,
+      "borrows_blocked": [
+        false,
+        false,
+        false
+      ],
+      "delay_s": 400,
+      "froze": false,
+      "start": "accepted_round"
+    },
+    {
+      "blocked_usd": 0.0,
+      "borrows_blocked": [
+        false,
+        false,
+        false
+      ],
+      "delay_s": 410,
+      "froze": false,
+      "start": "accepted_round"
+    },
+    {
+      "blocked_usd": 0.0,
+      "borrows_blocked": [
+        false,
+        false,
+        false
+      ],
+      "delay_s": 420,
+      "froze": false,
+      "start": "accepted_round"
+    },
+    {
+      "blocked_usd": 0.0,
+      "borrows_blocked": [
+        false,
+        false,
+        false
+      ],
+      "delay_s": 430,
+      "froze": false,
+      "start": "accepted_round"
+    },
+    {
+      "blocked_usd": 0.0,
+      "borrows_blocked": [
+        false,
+        false,
+        false
+      ],
+      "delay_s": 440,
+      "froze": false,
+      "start": "accepted_round"
+    },
+    {
+      "blocked_usd": 0.0,
+      "borrows_blocked": [
+        false,
+        false,
+        false
+      ],
+      "delay_s": 450,
+      "froze": false,
+      "start": "accepted_round"
+    },
+    {
+      "blocked_usd": 0.0,
+      "borrows_blocked": [
+        false,
+        false,
+        false
+      ],
+      "delay_s": 460,
+      "froze": false,
+      "start": "accepted_round"
+    },
+    {
+      "blocked_usd": 0.0,
+      "borrows_blocked": [
+        false,
+        false,
+        false
+      ],
+      "delay_s": 470,
+      "froze": false,
+      "start": "accepted_round"
+    },
+    {
+      "blocked_usd": 0.0,
+      "borrows_blocked": [
+        false,
+        false,
+        false
+      ],
+      "delay_s": 480,
+      "froze": false,
+      "start": "accepted_round"
+    },
+    {
+      "blocked_usd": 0.0,
+      "borrows_blocked": [
+        false,
+        false,
+        false
+      ],
+      "delay_s": 490,
+      "froze": false,
+      "start": "accepted_round"
+    },
+    {
+      "blocked_usd": 0.0,
+      "borrows_blocked": [
+        false,
+        false,
+        false
+      ],
+      "delay_s": 500,
+      "froze": false,
+      "start": "accepted_round"
+    },
+    {
+      "blocked_usd": 0.0,
+      "borrows_blocked": [
+        false,
+        false,
+        false
+      ],
+      "delay_s": 510,
+      "froze": false,
+      "start": "accepted_round"
+    },
+    {
+      "blocked_usd": 0.0,
+      "borrows_blocked": [
+        false,
+        false,
+        false
+      ],
+      "delay_s": 520,
+      "froze": false,
+      "start": "accepted_round"
+    },
+    {
+      "blocked_usd": 0.0,
+      "borrows_blocked": [
+        false,
+        false,
+        false
+      ],
+      "delay_s": 530,
+      "froze": false,
+      "start": "accepted_round"
+    },
+    {
+      "blocked_usd": 0.0,
+      "borrows_blocked": [
+        false,
+        false,
+        false
+      ],
+      "delay_s": 540,
+      "froze": false,
+      "start": "accepted_round"
+    },
+    {
+      "blocked_usd": 0.0,
+      "borrows_blocked": [
+        false,
+        false,
+        false
+      ],
+      "delay_s": 550,
+      "froze": false,
+      "start": "accepted_round"
+    },
+    {
+      "blocked_usd": 0.0,
+      "borrows_blocked": [
+        false,
+        false,
+        false
+      ],
+      "delay_s": 560,
+      "froze": false,
+      "start": "accepted_round"
+    },
+    {
+      "blocked_usd": 0.0,
+      "borrows_blocked": [
+        false,
+        false,
+        false
+      ],
+      "delay_s": 570,
+      "froze": false,
+      "start": "accepted_round"
+    },
+    {
+      "blocked_usd": 0.0,
+      "borrows_blocked": [
+        false,
+        false,
+        false
+      ],
+      "delay_s": 580,
+      "froze": false,
+      "start": "accepted_round"
+    },
+    {
+      "blocked_usd": 0.0,
+      "borrows_blocked": [
+        false,
+        false,
+        false
+      ],
+      "delay_s": 590,
+      "froze": false,
+      "start": "accepted_round"
+    },
+    {
+      "blocked_usd": 0.0,
+      "borrows_blocked": [
+        false,
+        false,
+        false
+      ],
+      "delay_s": 600,
+      "froze": false,
+      "start": "accepted_round"
+    }
+  ],
+  "starts": {
+    "accepted_round": {
+      "ledger": 61340367,
+      "seconds_to_each_borrow": [
+        23,
+        102,
+        240
+      ],
+      "ts": 1771719627
+    },
+    "first_bad_round": {
+      "ledger": 61340315,
+      "seconds_to_each_borrow": [
+        328,
+        407,
+        545
+      ],
+      "ts": 1771719322
+    }
+  },
+  "with_firebreak_at_0_s": [
+    {
+      "detail": {
+        "priced": true,
+        "recovered": false,
+        "ustry_feed": 1.0574267012665,
+        "ustry_pool": 1.0574267,
+        "xlm_pool": 0.1612014
+      },
+      "kind": "round",
+      "ledger": 61340008,
+      "ok": true,
+      "pool_status": 1,
+      "ts": 1771717526
+    },
+    {
+      "detail": {
+        "priced": true,
+        "recovered": false,
+        "ustry_feed": 1.0574267012665,
+        "ustry_pool": 1.0574267,
+        "xlm_pool": 0.1610603
+      },
+      "kind": "round",
+      "ledger": 61340058,
+      "ok": true,
+      "pool_status": 1,
+      "ts": 1771717823
+    },
+    {
+      "detail": {
+        "priced": true,
+        "recovered": false,
+        "ustry_feed": 1.0574267012665,
+        "ustry_pool": 1.0574267,
+        "xlm_pool": 0.1611727
+      },
+      "kind": "round",
+      "ledger": 61340110,
+      "ok": true,
+      "pool_status": 1,
+      "ts": 1771718126
+    },
+    {
+      "detail": {
+        "priced": true,
+        "recovered": false,
+        "ustry_feed": 1.0574267012665,
+        "ustry_pool": 1.0574267,
+        "xlm_pool": 0.1611518
+      },
+      "kind": "round",
+      "ledger": 61340162,
+      "ok": true,
+      "pool_status": 1,
+      "ts": 1771718425
+    },
+    {
+      "detail": {
+        "amount": 50.0,
+        "asset": "USTRY",
+        "tx": "a1577284fab9397211abe07e336e3885ff89e1f0d6dafbfff801b98560c5375b",
+        "usd": 52.871334999999995
+      },
+      "kind": "supply_collateral",
+      "ledger": 61340208,
+      "ok": true,
+      "pool_status": 1,
+      "ts": 1771718694
+    },
+    {
+      "detail": {
+        "priced": true,
+        "recovered": false,
+        "ustry_feed": 1.05742642288368,
+        "ustry_pool": 1.0574264,
+        "xlm_pool": 0.1608189
+      },
+      "kind": "round",
+      "ledger": 61340213,
+      "ok": true,
+      "pool_status": 1,
+      "ts": 1771718723
+    },
+    {
+      "detail": {
+        "priced": true,
+        "recovered": false,
+        "ustry_feed": 1.05742379403813,
+        "ustry_pool": 1.0574237,
+        "xlm_pool": 0.1609875
+      },
+      "kind": "round",
+      "ledger": 61340264,
+      "ok": true,
+      "pool_status": 1,
+      "ts": 1771719026
+    },
+    {
+      "detail": {
+        "priced": true,
+        "recovered": false,
+        "ustry_feed": 106.73728301028136,
+        "ustry_pool": null,
+        "xlm_pool": 0.160935
+      },
+      "kind": "round",
+      "ledger": 61340315,
+      "ok": true,
+      "pool_status": 1,
+      "ts": 1771719322
+    },
+    {
+      "detail": {
+        "baseline": 1.0574267012665,
+        "dev_bps": 999405,
+        "price": 106.73728301028136
+      },
+      "kind": "trigger",
+      "ledger": 61340315,
+      "ok": true,
+      "pool_status": 2,
+      "ts": 1771719322
+    },
+    {
+      "detail": {
+        "priced": true,
+        "recovered": false,
+        "ustry_feed": 106.73728301028136,
+        "ustry_pool": 106.737283,
+        "xlm_pool": 0.1609348
+      },
+      "kind": "round",
+      "ledger": 61340367,
+      "ok": true,
+      "pool_status": 2,
+      "ts": 1771719627
+    },
+    {
+      "detail": {
+        "amount": 14000.0,
+        "asset": "USDC",
+        "tx": "01c2ba7553c2e22d64adca8849a30f296c76fcd91f49a2eca383113d7d307b8b",
+        "usd": 14000.0
+      },
+      "kind": "borrow",
+      "ledger": 61340371,
+      "ok": false,
+      "pool_status": 2,
+      "ts": 1771719650
+    },
+    {
+      "detail": {
+        "amount": 13003.2374199,
+        "asset": "USTRY",
+        "tx": "b810ba4a8d7547bb024f17b58c32cc644533176206d0f8178d4ba0a545cb7597",
+        "usd": 1387930.2324040562
+      },
+      "kind": "supply_collateral",
+      "ledger": 61340381,
+      "ok": true,
+      "pool_status": 2,
+      "ts": 1771719711
+    },
+    {
+      "detail": {
+        "amount": 1000196.7040837,
+        "asset": "USDC",
+        "tx": "ae721cacee382bdecac8d2c47286ecd42cb4711f658bb2aec7cba60dc64a31ff",
+        "usd": 1000196.7040837
+      },
+      "kind": "borrow",
+      "ledger": 61340384,
+      "ok": false,
+      "pool_status": 2,
+      "ts": 1771719729
+    },
+    {
+      "detail": {
+        "amount": 140000.0,
+        "asset": "USTRY",
+        "tx": "81f304ae627ba294df0f9c0708a58a2fe770b39d65f8cd0efe1d7d6d6cc885a6",
+        "usd": 14943219.620000001
+      },
+      "kind": "supply_collateral",
+      "ledger": 61340405,
+      "ok": true,
+      "pool_status": 2,
+      "ts": 1771719850
+    },
+    {
+      "detail": {
+        "amount": 61249278.3064502,
+        "asset": "XLM",
+        "tx": "3e81a3f7b6e17cc22d0a1f33e9dcf90e5664b125b9e61f108b8d2f082f2d4657",
+        "usd": 9857140.354392901
+      },
+      "kind": "borrow",
+      "ledger": 61340408,
+      "ok": false,
+      "pool_status": 2,
+      "ts": 1771719867
+    },
+    {
+      "detail": {
+        "priced": true,
+        "recovered": false,
+        "ustry_feed": 1.06129555648952,
+        "ustry_pool": null,
+        "xlm_pool": 0.1606799
+      },
+      "kind": "round",
+      "ledger": 61340418,
+      "ok": true,
+      "pool_status": 2,
+      "ts": 1771719924
+    },
+    {
+      "detail": {
+        "priced": true,
+        "recovered": false,
+        "ustry_feed": 1.06129555648952,
+        "ustry_pool": 1.0612955,
+        "xlm_pool": 0.1604958
+      },
+      "kind": "round",
+      "ledger": 61340469,
+      "ok": true,
+      "pool_status": 2,
+      "ts": 1771720223
+    },
+    {
+      "detail": {
+        "priced": true,
+        "recovered": false,
+        "ustry_feed": 1.06129555648952,
+        "ustry_pool": 1.0612955,
+        "xlm_pool": 0.1604558
+      },
+      "kind": "round",
+      "ledger": 61340521,
+      "ok": true,
+      "pool_status": 2,
+      "ts": 1771720526
+    },
+    {
+      "detail": {
+        "priced": true,
+        "recovered": false,
+        "ustry_feed": 1.05839655489582,
+        "ustry_pool": 1.0583965,
+        "xlm_pool": 0.1605912
+      },
+      "kind": "round",
+      "ledger": 61340572,
+      "ok": true,
+      "pool_status": 2,
+      "ts": 1771720824
+    },
+    {
+      "detail": {
+        "priced": true,
+        "recovered": false,
+        "ustry_feed": 1.057443350923,
+        "ustry_pool": 1.0574433,
+        "xlm_pool": 0.1604537
+      },
+      "kind": "round",
+      "ledger": 61340624,
+      "ok": true,
+      "pool_status": 2,
+      "ts": 1771721125
+    },
+    {
+      "detail": {
+        "priced": true,
+        "recovered": true,
+        "ustry_feed": 1.057443350923,
+        "ustry_pool": 1.0574433,
+        "xlm_pool": 0.1601932
+      },
+      "kind": "round",
+      "ledger": 61340684,
+      "ok": true,
+      "pool_status": 1,
+      "ts": 1771721471
+    },
+    {
+      "detail": {
+        "priced": true,
+        "recovered": false,
+        "ustry_feed": 1.05744261071266,
+        "ustry_pool": 1.0574426,
+        "xlm_pool": 0.1603959
+      },
+      "kind": "round",
+      "ledger": 61340728,
+      "ok": true,
+      "pool_status": 1,
+      "ts": 1771721728
+    },
+    {
+      "detail": {
+        "priced": true,
+        "recovered": false,
+        "ustry_feed": 1.05744261071266,
+        "ustry_pool": 1.0574426,
+        "xlm_pool": 0.1604697
+      },
+      "kind": "round",
+      "ledger": 61340780,
+      "ok": true,
+      "pool_status": 1,
+      "ts": 1771722025
+    },
+    {
+      "detail": {
+        "priced": true,
+        "recovered": false,
+        "ustry_feed": 1.05744261071266,
+        "ustry_pool": 1.0574426,
+        "xlm_pool": 0.1603777
+      },
+      "kind": "round",
+      "ledger": 61340832,
+      "ok": true,
+      "pool_status": 1,
+      "ts": 1771722321
+    },
+    {
+      "detail": {
+        "priced": true,
+        "recovered": false,
+        "ustry_feed": 1.05744261071266,
+        "ustry_pool": 1.0574426,
+        "xlm_pool": 0.1609634
+      },
+      "kind": "round",
+      "ledger": 61340884,
+      "ok": true,
+      "pool_status": 1,
+      "ts": 1771722623
+    }
+  ],
+  "without_firebreak": [
+    {
+      "detail": {
+        "priced": true,
+        "recovered": false,
+        "ustry_feed": 1.0574267012665,
+        "ustry_pool": 1.0574267,
+        "xlm_pool": 0.1612014
+      },
+      "kind": "round",
+      "ledger": 61340008,
+      "ok": true,
+      "pool_status": 1,
+      "ts": 1771717526
+    },
+    {
+      "detail": {
+        "priced": true,
+        "recovered": false,
+        "ustry_feed": 1.0574267012665,
+        "ustry_pool": 1.0574267,
+        "xlm_pool": 0.1610603
+      },
+      "kind": "round",
+      "ledger": 61340058,
+      "ok": true,
+      "pool_status": 1,
+      "ts": 1771717823
+    },
+    {
+      "detail": {
+        "priced": true,
+        "recovered": false,
+        "ustry_feed": 1.0574267012665,
+        "ustry_pool": 1.0574267,
+        "xlm_pool": 0.1611727
+      },
+      "kind": "round",
+      "ledger": 61340110,
+      "ok": true,
+      "pool_status": 1,
+      "ts": 1771718126
+    },
+    {
+      "detail": {
+        "priced": true,
+        "recovered": false,
+        "ustry_feed": 1.0574267012665,
+        "ustry_pool": 1.0574267,
+        "xlm_pool": 0.1611518
+      },
+      "kind": "round",
+      "ledger": 61340162,
+      "ok": true,
+      "pool_status": 1,
+      "ts": 1771718425
+    },
+    {
+      "detail": {
+        "amount": 50.0,
+        "asset": "USTRY",
+        "tx": "a1577284fab9397211abe07e336e3885ff89e1f0d6dafbfff801b98560c5375b",
+        "usd": 52.871334999999995
+      },
+      "kind": "supply_collateral",
+      "ledger": 61340208,
+      "ok": true,
+      "pool_status": 1,
+      "ts": 1771718694
+    },
+    {
+      "detail": {
+        "priced": true,
+        "recovered": false,
+        "ustry_feed": 1.05742642288368,
+        "ustry_pool": 1.0574264,
+        "xlm_pool": 0.1608189
+      },
+      "kind": "round",
+      "ledger": 61340213,
+      "ok": true,
+      "pool_status": 1,
+      "ts": 1771718723
+    },
+    {
+      "detail": {
+        "priced": true,
+        "recovered": false,
+        "ustry_feed": 1.05742379403813,
+        "ustry_pool": 1.0574237,
+        "xlm_pool": 0.1609875
+      },
+      "kind": "round",
+      "ledger": 61340264,
+      "ok": true,
+      "pool_status": 1,
+      "ts": 1771719026
+    },
+    {
+      "detail": {
+        "priced": true,
+        "recovered": false,
+        "ustry_feed": 106.73728301028136,
+        "ustry_pool": null,
+        "xlm_pool": 0.160935
+      },
+      "kind": "round",
+      "ledger": 61340315,
+      "ok": true,
+      "pool_status": 1,
+      "ts": 1771719322
+    },
+    {
+      "detail": {
+        "priced": true,
+        "recovered": false,
+        "ustry_feed": 106.73728301028136,
+        "ustry_pool": 106.737283,
+        "xlm_pool": 0.1609348
+      },
+      "kind": "round",
+      "ledger": 61340367,
+      "ok": true,
+      "pool_status": 1,
+      "ts": 1771719627
+    },
+    {
+      "detail": {
+        "amount": 14000.0,
+        "asset": "USDC",
+        "tx": "01c2ba7553c2e22d64adca8849a30f296c76fcd91f49a2eca383113d7d307b8b",
+        "usd": 14000.0
+      },
+      "kind": "borrow",
+      "ledger": 61340371,
+      "ok": true,
+      "pool_status": 1,
+      "ts": 1771719650
+    },
+    {
+      "detail": {
+        "amount": 13003.2374199,
+        "asset": "USTRY",
+        "tx": "b810ba4a8d7547bb024f17b58c32cc644533176206d0f8178d4ba0a545cb7597",
+        "usd": 1387930.2324040562
+      },
+      "kind": "supply_collateral",
+      "ledger": 61340381,
+      "ok": true,
+      "pool_status": 1,
+      "ts": 1771719711
+    },
+    {
+      "detail": {
+        "amount": 1000196.7040837,
+        "asset": "USDC",
+        "tx": "ae721cacee382bdecac8d2c47286ecd42cb4711f658bb2aec7cba60dc64a31ff",
+        "usd": 1000196.7040837
+      },
+      "kind": "borrow",
+      "ledger": 61340384,
+      "ok": true,
+      "pool_status": 1,
+      "ts": 1771719729
+    },
+    {
+      "detail": {
+        "amount": 140000.0,
+        "asset": "USTRY",
+        "tx": "81f304ae627ba294df0f9c0708a58a2fe770b39d65f8cd0efe1d7d6d6cc885a6",
+        "usd": 14943219.620000001
+      },
+      "kind": "supply_collateral",
+      "ledger": 61340405,
+      "ok": true,
+      "pool_status": 1,
+      "ts": 1771719850
+    },
+    {
+      "detail": {
+        "amount": 61249278.3064502,
+        "asset": "XLM",
+        "tx": "3e81a3f7b6e17cc22d0a1f33e9dcf90e5664b125b9e61f108b8d2f082f2d4657",
+        "usd": 9857140.354392901
+      },
+      "kind": "borrow",
+      "ledger": 61340408,
+      "ok": true,
+      "pool_status": 1,
+      "ts": 1771719867
+    },
+    {
+      "detail": {
+        "priced": true,
+        "recovered": false,
+        "ustry_feed": 1.06129555648952,
+        "ustry_pool": null,
+        "xlm_pool": 0.1606799
+      },
+      "kind": "round",
+      "ledger": 61340418,
+      "ok": true,
+      "pool_status": 1,
+      "ts": 1771719924
+    },
+    {
+      "detail": {
+        "priced": true,
+        "recovered": false,
+        "ustry_feed": 1.06129555648952,
+        "ustry_pool": 1.0612955,
+        "xlm_pool": 0.1604958
+      },
+      "kind": "round",
+      "ledger": 61340469,
+      "ok": true,
+      "pool_status": 1,
+      "ts": 1771720223
+    },
+    {
+      "detail": {
+        "priced": true,
+        "recovered": false,
+        "ustry_feed": 1.06129555648952,
+        "ustry_pool": 1.0612955,
+        "xlm_pool": 0.1604558
+      },
+      "kind": "round",
+      "ledger": 61340521,
+      "ok": true,
+      "pool_status": 1,
+      "ts": 1771720526
+    },
+    {
+      "detail": {
+        "priced": true,
+        "recovered": false,
+        "ustry_feed": 1.05839655489582,
+        "ustry_pool": 1.0583965,
+        "xlm_pool": 0.1605912
+      },
+      "kind": "round",
+      "ledger": 61340572,
+      "ok": true,
+      "pool_status": 1,
+      "ts": 1771720824
+    },
+    {
+      "detail": {
+        "priced": true,
+        "recovered": false,
+        "ustry_feed": 1.057443350923,
+        "ustry_pool": 1.0574433,
+        "xlm_pool": 0.1604537
+      },
+      "kind": "round",
+      "ledger": 61340624,
+      "ok": true,
+      "pool_status": 1,
+      "ts": 1771721125
+    },
+    {
+      "detail": {
+        "priced": true,
+        "recovered": false,
+        "ustry_feed": 1.057443350923,
+        "ustry_pool": 1.0574433,
+        "xlm_pool": 0.1601932
+      },
+      "kind": "round",
+      "ledger": 61340684,
+      "ok": true,
+      "pool_status": 1,
+      "ts": 1771721471
+    },
+    {
+      "detail": {
+        "priced": true,
+        "recovered": false,
+        "ustry_feed": 1.05744261071266,
+        "ustry_pool": 1.0574426,
+        "xlm_pool": 0.1603959
+      },
+      "kind": "round",
+      "ledger": 61340728,
+      "ok": true,
+      "pool_status": 1,
+      "ts": 1771721728
+    },
+    {
+      "detail": {
+        "priced": true,
+        "recovered": false,
+        "ustry_feed": 1.05744261071266,
+        "ustry_pool": 1.0574426,
+        "xlm_pool": 0.1604697
+      },
+      "kind": "round",
+      "ledger": 61340780,
+      "ok": true,
+      "pool_status": 1,
+      "ts": 1771722025
+    },
+    {
+      "detail": {
+        "priced": true,
+        "recovered": false,
+        "ustry_feed": 1.05744261071266,
+        "ustry_pool": 1.0574426,
+        "xlm_pool": 0.1603777
+      },
+      "kind": "round",
+      "ledger": 61340832,
+      "ok": true,
+      "pool_status": 1,
+      "ts": 1771722321
+    },
+    {
+      "detail": {
+        "priced": true,
+        "recovered": false,
+        "ustry_feed": 1.05744261071266,
+        "ustry_pool": 1.0574426,
+        "xlm_pool": 0.1609634
+      },
+      "kind": "round",
+      "ledger": 61340884,
+      "ok": true,
+      "pool_status": 1,
+      "ts": 1771722623
+    }
+  ]
+}

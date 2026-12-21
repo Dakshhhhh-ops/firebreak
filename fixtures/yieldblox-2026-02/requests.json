@@ -1,0 +1,110 @@
+[
+ {
+  "ledger": 61320701,
+  "ts": 1771606952,
+  "kind": "supply_collateral",
+  "request_type": 2,
+  "asset": "USTRY",
+  "amount": "21015322",
+  "tx": "4eb18f4e4f4c55de278dc2817d222078ad2555e300ee7e4aecd2e0079ea58cfb"
+ },
+ {
+  "ledger": 61320740,
+  "ts": 1771607181,
+  "kind": "supply_collateral",
+  "request_type": 2,
+  "asset": "USTRY",
+  "amount": "84000000",
+  "tx": "0fe6a406317634eab364e4a5bda19602e1d81ee0d7a8f43039b7a78a659f4136"
+ },
+ {
+  "ledger": 61320745,
+  "ts": 1771607210,
+  "kind": "borrow",
+  "request_type": 4,
+  "asset": "USDC",
+  "amount": "93157266",
+  "tx": "4abe181e0b9e59e7e2bb2bb1ec2993768a684aedc5e89396732871243b592608"
+ },
+ {
+  "ledger": 61320769,
+  "ts": 1771607350,
+  "kind": "repay",
+  "request_type": 5,
+  "asset": "USDC",
+  "amount": "93623123",
+  "tx": "06c7c4d1b44ec49c72d8e8867c796081e2b48783128323a972a086f24927a5ad"
+ },
+ {
+  "ledger": 61320837,
+  "ts": 1771607756,
+  "kind": "supply_collateral",
+  "request_type": 2,
+  "asset": "USTRY",
+  "amount": "506000000",
+  "tx": "0af815aef974a5a2d99d6886e410ec27056da05fdddbeceeed38fa04aa68b24d"
+ },
+ {
+  "ledger": 61321570,
+  "ts": 1771612027,
+  "kind": "supply_collateral",
+  "request_type": 2,
+  "asset": "USTRY",
+  "amount": "500000000",
+  "tx": "f215b6fcabf801525e997b90d36ca695a49f3bce8fc68f6ca9dc88a93d3b603c"
+ },
+ {
+  "ledger": 61340208,
+  "ts": 1771718694,
+  "kind": "supply_collateral",
+  "request_type": 2,
+  "asset": "USTRY",
+  "amount": "500000000",
+  "tx": "a1577284fab9397211abe07e336e3885ff89e1f0d6dafbfff801b98560c5375b"
+ },
+ {
+  "ledger": 61340371,
+  "ts": 1771719650,
+  "kind": "borrow",
+  "request_type": 4,
+  "asset": "USDC",
+  "amount": "140000000000",
+  "tx": "01c2ba7553c2e22d64adca8849a30f296c76fcd91f49a2eca383113d7d307b8b"
+ },
+ {
+  "ledger": 61340381,
+  "ts": 1771719711,
+  "kind": "supply_collateral",
+  "request_type": 2,
+  "asset": "USTRY",
+  "amount": "130032374199",
+  "tx": "b810ba4a8d7547bb024f17b58c32cc644533176206d0f8178d4ba0a545cb7597"
+ },
+ {
+  "ledger": 61340384,
+  "ts": 1771719729,
+  "kind": "borrow",
+  "request_type": 4,
+  "asset": "USDC",
+  "amount": "10001967040837",
+  "tx": "ae721cacee382bdecac8d2c47286ecd42cb4711f658bb2aec7cba60dc64a31ff"
+ },
+ {
+  "ledger": 61340405,
+  "ts": 1771719850,
+  "kind": "supply_collateral",
+  "request_type": 2,
+  "asset": "USTRY",
+  "amount": "1400000000000",
+  "tx": "81f304ae627ba294df0f9c0708a58a2fe770b39d65f8cd0efe1d7d6d6cc885a6"
+ },
+ {
+  "ledger": 61340408,
+  "ts": 1771719867,
+  "kind": "borrow",
+  "request_type": 4,
+  "asset": "XLM",
+  "amount": "612492783064502",
+  "tx": "3e81a3f7b6e17cc22d0a1f33e9dcf90e5664b125b9e61f108b8d2f082f2d4657"
+ }
+]
