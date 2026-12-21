@@ -4,6 +4,7 @@ extern crate std;
 
 use super::*;
 use crate::pool;
+use firebreak_core::severity;
 use firebreak_fixtures::*;
 use proptest::prelude::*;
 use soroban_sdk::{testutils::Address as _, vec};
@@ -29,7 +30,9 @@ fn setup() -> T {
 impl T {
     fn freeze(&self, level: u32) -> Result<(u32, u32), Error> {
         match self.g.try_policy_freeze(&self.w.pool.address, &level) {
-            Ok(r) => Ok(r.unwrap()),
+            Ok(r) => r
+                .map(|(from, to, _)| (from, to))
+                .map_err(|_| unreachable!()),
             Err(err) => Err(err.unwrap()),
         }
     }
@@ -286,6 +289,35 @@ fn the_dao_takes_a_freeze_over() {
 }
 
 #[test]
+fn an_engine_that_returns_cannot_lift_its_old_freeze() {
+    let t = setup();
+    let pool = &t.w.pool.address;
+    t.freeze(2).unwrap();
+    t.g.set_policy_engine(&None);
+    t.g.set_policy_engine(&Some(t.engine.clone()));
+    assert_eq!((t.g.hold(pool), t.g.hold_id(pool)), (None, 0));
+    assert_eq!(t.restore(), 2);
+    // A later freeze is a new hold and can be lifted.
+    t.dao_sets(0);
+    assert_eq!(t.g.policy_freeze(pool, &2), (0, 2, 2));
+    assert_eq!(t.restore(), 0);
+}
+
+#[test]
+fn hold_ids_are_never_reused() {
+    let t = setup();
+    let pool = &t.w.pool.address;
+    assert_eq!(t.g.policy_freeze(pool, &2), (1, 2, 1));
+    // Raising the same freeze keeps its hold.
+    assert_eq!(t.g.policy_freeze(pool, &4), (2, 4, 1));
+    t.restore();
+    assert_eq!(t.g.policy_freeze(pool, &2), (1, 2, 2));
+    // A freeze the DAO made itself is nobody's hold.
+    t.dao_sets(2);
+    assert_eq!(t.g.policy_freeze(pool, &2), (2, 2, 0));
+}
+
+#[test]
 fn repeated_freezes_are_never_blocked() {
     let t = setup();
     for _ in 0..5 {
@@ -294,8 +326,8 @@ fn repeated_freezes_are_never_blocked() {
     }
 }
 
-/// Blend refuses status 2 while 75% of the backstop is queued to leave. The
-/// lane then applies Blend's own rules instead of leaving the pool open.
+/// Blend refuses status 2 while 75% of the backstop is queued to leave. Its own
+/// answer is 5, which the same depositors can lift by unqueueing.
 #[test]
 fn a_draining_backstop_cannot_block_a_freeze() {
     for start in [0, 1, 3] {
@@ -304,11 +336,40 @@ fn a_draining_backstop_cannot_block_a_freeze() {
             t.dao_sets(start);
         }
         t.w.backstop.set_queued(&80);
-        assert_eq!(t.freeze(2), Ok((start, 5)));
+        assert_eq!(t.freeze(2), Ok((start, 4)));
+        t.w.backstop.set_queued(&0);
+        assert!(t.w.pool.try_update_status().is_err());
         assert!(t.w.submit(&t.w.borrower, BORROW, &t.w.usdc, 1).is_none());
-        // Blend made this freeze, so Firebreak doesn't lift it.
-        assert_eq!(t.restore(), 5);
+        assert_eq!(t.restore(), if start == 0 { 0 } else { 1 });
     }
+}
+
+/// Backstop depositors can lift level 2 once. The next freeze sticks.
+#[test]
+fn a_freeze_the_backstop_lifted_comes_back_at_level_4() {
+    let t = setup();
+    let lift = || {
+        t.w.backstop.set_queued(&75);
+        assert_eq!(t.w.pool.update_status(), 5);
+    };
+    // Blend froze the pool by itself.
+    lift();
+    assert_eq!(t.freeze(2), Ok((5, 4)));
+    t.w.backstop.set_queued(&0);
+    assert_eq!(t.restore(), 1);
+
+    t.freeze(2).unwrap();
+    lift();
+    assert_eq!(t.freeze(2), Ok((5, 4))); // caught halfway
+    t.w.backstop.set_queued(&0);
+    assert_eq!(t.restore(), 1);
+
+    t.freeze(2).unwrap();
+    lift();
+    t.w.backstop.set_queued(&0);
+    assert_eq!(t.w.pool.update_status(), 1);
+    assert_eq!(t.freeze(2), Ok((1, 4)));
+    assert_eq!(t.restore(), 1);
 }
 
 #[test]
@@ -318,7 +379,7 @@ fn a_pool_in_setup_is_left_alone() {
     let (feed, backstop) = (&w.feed.address, &w.backstop.address);
     let blank = deploy_pool(&w.e, &t.g.address, feed, backstop, &w.usdc);
     t.g.set_target(&blank, &true);
-    assert_eq!(t.g.policy_freeze(&blank, &4), (6, 6));
+    assert_eq!(t.g.policy_freeze(&blank, &4), (6, 6, 0));
     assert_eq!(t.g.policy_restore(&blank), 6);
 }
 
@@ -375,6 +436,7 @@ proptest! {
                          ops in prop::collection::vec(op(), 1..12)) {
         let t = setup();
         t.dao_sets(start);
+        let mut blend_took_over = false;
         for op in ops {
             let before = t.w.status();
             match op {
@@ -391,7 +453,8 @@ proptest! {
                 prop_assert_eq!(t.w.status(), 4);
             }
             if start == 2 {
-                prop_assert!(severity(t.w.status()) >= severity(2) || before == 5 || before == 3);
+                blend_took_over |= t.w.status() == 5;
+                prop_assert!(severity(t.w.status()) >= severity(2) || blend_took_over);
             }
         }
     }

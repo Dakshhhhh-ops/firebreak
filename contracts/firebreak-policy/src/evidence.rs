@@ -4,6 +4,10 @@
 //! would trap on a struct with unexpected fields, and one broken reference
 //! could then block every trip.
 //!
+//! A failed read counts as no evidence, but it is also remembered: a stranger
+//! can make reads fail by calling from deep inside a call stack, and must not
+//! gain a recovery that way.
+//!
 //! A fresh timestamp does not prove a fresh trade: when an asset doesn't trade,
 //! Reflector repeats the last price in every new round.
 
@@ -18,6 +22,8 @@ const MAX_ROUNDS: usize = MAX_RECORDS as usize + 1;
 
 pub struct Evidence {
     pub cfg: DecideCfg,
+    /// Every read went through and had the expected type.
+    pub complete: bool,
     rounds: [Round; MAX_ROUNDS],
     rounds_len: usize,
     refs: [RefPrice; MAX_REFS as usize],
@@ -81,17 +87,18 @@ fn read_ref(e: &Env, source: &RefSource, decimals: u32) -> Option<Round> {
 /// A feed or reference that fails or returns junk leaves its part empty, which
 /// `decide` treats as no evidence.
 pub fn read(e: &Env, p: &Policy) -> Evidence {
-    let resolution = call::<u32>(e, &p.feed, "resolution", vec![e]).unwrap_or(0);
+    let resolution = call::<u32>(e, &p.feed, "resolution", vec![e]);
     let mut ev = Evidence {
         cfg: DecideCfg {
             records: p.records,
             min_history: p.min_history,
             max_dev_bps: p.max_dev_bps,
             max_age: p.max_age,
-            resolution: resolution as u64,
+            resolution: resolution.unwrap_or(0) as u64,
             ref_max_dev_bps: p.ref_max_dev_bps,
             require_ref: p.require_ref,
         },
+        complete: resolution.is_some(),
         rounds: [Round { price: 0, ts: 0 }; MAX_ROUNDS],
         rounds_len: 0,
         refs: [RefPrice {
@@ -104,30 +111,34 @@ pub fn read(e: &Env, p: &Policy) -> Evidence {
 
     let want = p.normal_rounds.max(p.records + 1);
     let args = vec![e, p.feed_asset.into_val(e), want.into_val(e)];
-    if let Some(records) = call::<Vec<Val>>(e, &p.feed, "prices", args) {
-        for record in records.iter().take(MAX_ROUNDS) {
-            let Some(round) = price_data(e, record) else {
-                break;
-            };
-            ev.rounds[ev.rounds_len] = round;
-            ev.rounds_len += 1;
-        }
+    // A feed with no price for the asset answers with nothing. That is an answer.
+    let records = call::<Option<Vec<Val>>>(e, &p.feed, "prices", args);
+    ev.complete &= records.is_some();
+    for record in records.flatten().into_iter().flatten().take(MAX_ROUNDS) {
+        let Some(round) = price_data(e, record) else {
+            ev.complete = false;
+            break;
+        };
+        ev.rounds[ev.rounds_len] = round;
+        ev.rounds_len += 1;
     }
 
     if p.refs.is_empty() {
         return ev;
     }
-    if let Some(decimals) = call(e, &p.feed, "decimals", vec![e]) {
-        for r in p.refs.iter().take(MAX_REFS as usize) {
-            if let Some(Round { price, ts }) = read_ref(e, &r.source, decimals) {
-                ev.refs[ev.refs_len] = RefPrice {
-                    price,
-                    ts,
-                    max_age: r.max_age,
-                };
-                ev.refs_len += 1;
-            }
-        }
+    let decimals = call(e, &p.feed, "decimals", vec![e]);
+    for r in p.refs.iter().take(MAX_REFS as usize) {
+        let price = decimals.and_then(|d| read_ref(e, &r.source, d));
+        let Some(Round { price, ts }) = price else {
+            ev.complete = false;
+            continue;
+        };
+        ev.refs[ev.refs_len] = RefPrice {
+            price,
+            ts,
+            max_age: r.max_age,
+        };
+        ev.refs_len += 1;
     }
     ev
 }

@@ -6,11 +6,12 @@
 //! * **Policy lane.** The configured engine may set status 2 or 4, and may
 //!   undo a freeze it made. It can never lower severity otherwise.
 //!
-//! Any DAO action that touches a pool's status, admin or registration takes the
-//! freeze over from the policy lane, which can then no longer lift it.
+//! A freeze made by the policy lane is a numbered [`Hold`]. Any DAO action on a
+//! pool's status, admin or registration, and any change of engine, ends the
+//! hold for good. The lane can then no longer lift that freeze.
 #![no_std]
 
-use firebreak_core::{lane_allows, severity, LEVEL_FROZEN, LEVEL_ON_ICE, LEVEL_UNSTABLE};
+use firebreak_core::{lane_allows, LEVEL_FROZEN, LEVEL_ON_ICE, LEVEL_UNSTABLE};
 use soroban_sdk::{
     contract, contracterror, contractevent, contractimpl, contracttype, Address, Env, Symbol, Vec,
 };
@@ -24,6 +25,8 @@ pub mod pool {
 const DAY: u32 = 17_280;
 const TTL_MIN: u32 = 29 * DAY;
 const TTL_BUMP: u32 = 30 * DAY;
+/// Blend's own frozen status. Unlike 4, the backstop can lift it.
+const BACKSTOP_FROZEN: u32 = 5;
 
 #[contracterror]
 #[derive(Copy, Clone, Debug, Eq, PartialEq)]
@@ -47,9 +50,9 @@ pub enum Error {
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Hold {
-    /// Only this engine may lift it.
-    pub engine: Address,
-    /// Pool status before the freeze.
+    /// Counts up across all pools. Never reused.
+    pub id: u32,
+    /// Pool status before the first freeze under this hold.
     pub prev_status: u32,
     /// Status the lane set.
     pub set_status: u32,
@@ -59,6 +62,10 @@ pub struct Hold {
 enum Key {
     Dao,
     Engine,
+    /// Id of the newest hold.
+    LastHold,
+    /// Holds up to this id ended when the engine changed.
+    EndedHolds,
     Target(Address),
     Hold(Address),
 }
@@ -120,6 +127,10 @@ fn drop_hold(e: &Env, pool: &Address) {
     e.storage().persistent().remove(&Key::Hold(pool.clone()));
 }
 
+fn last_hold(e: &Env) -> u32 {
+    e.storage().instance().get(&Key::LastHold).unwrap_or(0)
+}
+
 fn dao_call(e: &Env, pool: Address, func: &str) {
     let func = Symbol::new(e, func);
     DaoCall { pool, func }.publish(e);
@@ -170,11 +181,13 @@ impl Guardian {
         dao_call(&e, pool, "set_target");
     }
 
-    /// `None` turns the policy lane off. A freeze made by the old engine can
-    /// then only be lifted by the DAO.
+    /// `None` turns the policy lane off. Every freeze made so far can then only
+    /// be lifted by the DAO, even if the same engine is set again.
     pub fn set_policy_engine(e: Env, engine: Option<Address>) {
         require_dao(&e);
         e.storage().instance().set(&Key::Engine, &engine);
+        let ended = last_hold(&e);
+        e.storage().instance().set(&Key::EndedHolds, &ended);
         EngineSet { engine }.publish(&e);
     }
 
@@ -251,11 +264,17 @@ impl Guardian {
 
     // ---- policy lane
 
-    /// Raises `pool` to `level` (2 or 4) and returns its status before and
-    /// after. Does nothing if the pool is already at least that strict. There
-    /// is no cooldown: one would let a cheap false freeze buy a trip-free window.
-    pub fn policy_freeze(e: Env, pool: Address, level: u32) -> Result<(u32, u32), Error> {
-        let engine = require_engine(&e)?;
+    /// Raises `pool` to `level` (2 or 4). Returns the status before, the status
+    /// after, and the hold behind the freeze. Hold 0 means the pool was already
+    /// this strict without the lane, so there is nothing for it to lift later.
+    ///
+    /// There is no cooldown: one would let a cheap false freeze buy a trip-free
+    /// window. The lane goes to 4 instead of 2 when 2 would not stick:
+    /// * Blend refuses 2 while 75% of the backstop is queued to leave.
+    /// * The pool is at 5, or has left the status this hold set. Backstop
+    ///   depositors can do both by queueing and unqueueing.
+    pub fn policy_freeze(e: Env, pool: Address, level: u32) -> Result<(u32, u32, u32), Error> {
+        require_engine(&e)?;
         match level {
             LEVEL_ON_ICE | LEVEL_FROZEN => {}
             LEVEL_UNSTABLE => return Err(Error::UnstableLevel),
@@ -270,31 +289,32 @@ impl Guardian {
 
         let c = pool::Client::new(&e, &pool);
         let from_status = status(&c);
+        let hold = Self::hold(e.clone(), pool.clone());
+        let evaded = hold.as_ref().is_some_and(|h| h.set_status != from_status);
+        let mut level = if evaded || from_status == BACKSTOP_FROZEN {
+            LEVEL_FROZEN
+        } else {
+            level
+        };
         if !lane_allows(from_status, level) {
-            return Ok((from_status, from_status));
+            return Ok((from_status, from_status, hold.map_or(0, |h| h.id)));
         }
         if set_and_verify(&c, level).is_err() {
-            // Blend refuses status 2 while 75% of the backstop is queued to
-            // leave. Its own rules then freeze the pool harder, so apply them.
-            // From an admin status that can take two steps.
-            c.update_status();
-            let to_status = c.update_status();
-            if severity(to_status) <= severity(level) {
-                return Err(Error::PoolRejected);
-            }
-            return Ok((from_status, to_status));
+            // Blend reads the backstop before it sets any status. So a caller who
+            // starves the call stack fails here too, and can't pick the harder level.
+            level = LEVEL_FROZEN;
+            set_and_verify(&c, level)?;
         }
 
-        let k = Key::Hold(pool.clone());
-        let prev_status = match s.get::<_, Hold>(&k) {
-            Some(h) if h.engine == engine && h.set_status == from_status => h.prev_status,
-            _ => from_status,
-        };
         let hold = Hold {
-            engine,
-            prev_status,
+            id: hold.as_ref().map_or(last_hold(&e) + 1, |h| h.id),
+            prev_status: hold.map_or(from_status, |h| h.prev_status),
             set_status: level,
         };
+        e.storage()
+            .instance()
+            .set(&Key::LastHold, &hold.id.max(last_hold(&e)));
+        let k = Key::Hold(pool.clone());
         s.set(&k, &hold);
         s.extend_ttl(&k, TTL_MIN, TTL_BUMP);
         Freeze {
@@ -303,20 +323,19 @@ impl Guardian {
             to_status: level,
         }
         .publish(&e);
-        Ok((from_status, level))
+        Ok((from_status, level, hold.id))
     }
 
-    /// Undoes the calling engine's own freeze and returns the pool's status.
-    /// Leaves the pool alone if there is no such freeze or the status has
-    /// changed since. An active pool goes back through Blend's backstop rules,
-    /// which may keep it on ice.
+    /// Undoes the lane's own freeze and returns the pool's status. Leaves the
+    /// pool alone if there is no hold or the status has changed since. A pool
+    /// that was active goes back through Blend's backstop rules, which may keep
+    /// it on ice.
     pub fn policy_restore(e: Env, pool: Address) -> Result<u32, Error> {
-        let engine = require_engine(&e)?;
+        require_engine(&e)?;
         let c = pool::Client::new(&e, &pool);
         let from_status = status(&c);
-        let hold = match Self::hold(e.clone(), pool.clone()) {
-            Some(h) if h.engine == engine => h,
-            _ => return Ok(from_status),
+        let Some(hold) = Self::hold(e.clone(), pool.clone()) else {
+            return Ok(from_status);
         };
         drop_hold(&e, &pool);
         if hold.set_status != from_status {
@@ -339,12 +358,10 @@ impl Guardian {
         Ok(to_status)
     }
 
-    /// Gives up the engine's right to undo its freeze. The status stays.
+    /// Ends the lane's hold and leaves the freeze to the DAO. The status stays.
     pub fn policy_release(e: Env, pool: Address) -> Result<(), Error> {
-        let engine = require_engine(&e)?;
-        if Self::hold(e.clone(), pool.clone()).is_some_and(|h| h.engine == engine) {
-            drop_hold(&e, &pool);
-        }
+        require_engine(&e)?;
+        drop_hold(&e, &pool);
         Ok(())
     }
 
@@ -362,8 +379,16 @@ impl Guardian {
         e.storage().persistent().has(&Key::Target(pool))
     }
 
+    /// The freeze the lane may still lift.
     pub fn hold(e: Env, pool: Address) -> Option<Hold> {
-        e.storage().persistent().get(&Key::Hold(pool))
+        let ended: u32 = e.storage().instance().get(&Key::EndedHolds).unwrap_or(0);
+        let hold: Hold = e.storage().persistent().get(&Key::Hold(pool))?;
+        (hold.id > ended).then_some(hold)
+    }
+
+    /// Id of that hold, 0 if there is none.
+    pub fn hold_id(e: Env, pool: Address) -> u32 {
+        Self::hold(e, pool).map_or(0, |h| h.id)
     }
 
     /// Whether a freeze by `engine` would work now: it is the configured

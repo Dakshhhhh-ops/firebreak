@@ -45,6 +45,15 @@ pub struct Trade {
     pub base_volume: i128,
 }
 
+/// What `stage` writes for one asset.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct StagePrice {
+    pub asset: Asset,
+    pub normal: i128,
+    pub bad: i128,
+}
+
 #[contracterror]
 #[derive(Copy, Clone, Debug, Eq, PartialEq)]
 #[repr(u32)]
@@ -53,6 +62,8 @@ pub enum Error {
     InvalidTimestamp = 2,
     NoTrades = 3,
     Overflow = 4,
+    /// The admin never called `allow_staging` on this feed.
+    StagingOff = 5,
 }
 
 #[contracttype]
@@ -64,6 +75,7 @@ enum Key {
     LastTs,
     Assets,
     Hist(Asset),
+    Stage,
 }
 
 #[contract]
@@ -165,6 +177,38 @@ impl ThinMarketOracle {
         Self::push(&e, asset, price, timestamp);
         price
     }
+
+    /// Opens `stage` to everyone, for a demo pool. Only these prices can be staged.
+    pub fn allow_staging(e: Env, prices: Vec<StagePrice>) {
+        Self::admin(&e).require_auth();
+        if prices.iter().any(|p| p.normal <= 0 || p.bad <= 0) {
+            panic_with_error!(&e, Error::InvalidPrice);
+        }
+        e.storage().instance().set(&Key::Stage, &prices);
+    }
+
+    /// Anyone, if the admin allowed it. Rewrites every staged asset's history as 20
+    /// normal rounds ending now, the newest one bad if `bad`. It replaces whatever was
+    /// there, so one call repairs any state an earlier caller left.
+    pub fn stage(e: Env, bad: bool) {
+        let s = e.storage().instance();
+        let Some(prices) = s.get::<_, Vec<StagePrice>>(&Key::Stage) else {
+            panic_with_error!(&e, Error::StagingOff);
+        };
+        let now = e.ledger().timestamp();
+        let resolution = Self::resolution(e.clone()) as u64;
+        for p in prices.iter() {
+            let mut h = Vec::new(&e);
+            for i in 0..PRICE_RECORDS_LIMIT {
+                h.push_back(PriceData {
+                    price: if bad && i == 0 { p.bad } else { p.normal },
+                    timestamp: now - i as u64 * resolution,
+                });
+            }
+            Self::save(&e, p.asset, &h);
+        }
+        s.set(&Key::LastTs, &now);
+    }
 }
 
 impl ThinMarketOracle {
@@ -187,15 +231,20 @@ impl ThinMarketOracle {
             h.pop_back();
         }
         let s = e.storage().instance();
+        if timestamp > s.get(&Key::LastTs).unwrap_or(0u64) {
+            s.set(&Key::LastTs, &timestamp);
+        }
+        Self::save(e, asset, &h);
+    }
+
+    fn save(e: &Env, asset: Asset, h: &Vec<PriceData>) {
+        let s = e.storage().instance();
         let mut assets: Vec<Asset> = s.get(&Key::Assets).unwrap();
         if !assets.contains(&asset) {
             assets.push_back(asset.clone());
             s.set(&Key::Assets, &assets);
         }
-        if timestamp > s.get(&Key::LastTs).unwrap_or(0u64) {
-            s.set(&Key::LastTs, &timestamp);
-        }
-        e.storage().persistent().set(&Key::Hist(asset), &h);
+        e.storage().persistent().set(&Key::Hist(asset), h);
     }
 }
 

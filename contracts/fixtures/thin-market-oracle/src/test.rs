@@ -1,7 +1,10 @@
 extern crate std;
 
 use super::*;
-use soroban_sdk::{testutils::Address as _, vec, Env};
+use soroban_sdk::{
+    testutils::{Address as _, Ledger as _},
+    vec, Env,
+};
 
 fn setup() -> (Env, ThinMarketOracleClient<'static>, Asset) {
     let e = Env::default();
@@ -71,4 +74,50 @@ fn rejects_non_increasing_timestamp() {
     let (_e, c, a) = setup();
     c.set_price(&a, &1, &600);
     c.set_price(&a, &1, &600);
+}
+
+fn round(price: i128, timestamp: u64) -> PriceData {
+    PriceData { price, timestamp }
+}
+
+#[test]
+fn anyone_can_stage_and_repair() {
+    let (e, c, a) = setup();
+    c.allow_staging(&vec![
+        &e,
+        StagePrice {
+            asset: a.clone(),
+            normal: 100,
+            bad: 10_000,
+        },
+    ]);
+    e.set_auths(&[]); // from here on nobody signs anything
+
+    e.ledger().set_timestamp(100_000);
+    c.stage(&true);
+    let p = c.prices(&a, &20).unwrap();
+    assert_eq!(p.len(), 20);
+    assert_eq!(p.get(0).unwrap(), round(10_000, 100_000));
+    assert_eq!(p.get(1).unwrap(), round(100, 99_700));
+    assert_eq!(p.get(19).unwrap(), round(100, 94_300));
+
+    // twice in one ledger, and back to normal: nothing of the bad round is left
+    c.stage(&true);
+    c.stage(&false);
+    assert!(c.prices(&a, &20).unwrap().iter().all(|r| r.price == 100));
+    assert_eq!(c.last_timestamp(), 100_000);
+}
+
+#[test]
+fn staging_is_off_unless_the_admin_allows_it() {
+    let (e, c, a) = setup();
+    e.ledger().set_timestamp(100_000);
+    assert_eq!(c.try_stage(&true), Err(Ok(Error::StagingOff.into())));
+    e.set_auths(&[]);
+    let p = StagePrice {
+        asset: a,
+        normal: 1,
+        bad: 2,
+    };
+    assert!(c.try_allow_staging(&vec![&e, p]).is_err());
 }

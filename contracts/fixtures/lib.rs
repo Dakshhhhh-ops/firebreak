@@ -6,7 +6,7 @@
 
 use soroban_sdk::{
     contract, contractimpl, contracttype, symbol_short,
-    testutils::{Address as _, Ledger},
+    testutils::{Address as _, EnvTestConfig, Ledger},
     token::{StellarAssetClient, TokenClient},
     vec, Address, Env, String, Symbol,
 };
@@ -104,7 +104,10 @@ impl Default for World {
 
 impl World {
     pub fn new() -> Self {
-        let e = Env::default();
+        // A snapshot file per test adds up to tens of megabytes.
+        let e = Env::new_with_config(EnvTestConfig {
+            capture_snapshot_at_drop: false,
+        });
         e.mock_all_auths();
         e.cost_estimate().budget().reset_unlimited();
         e.ledger().with_mut(|l| {
@@ -221,11 +224,21 @@ pub fn deploy_pool(
     id
 }
 
+/// A built contract from `FIREBREAK_WASM_DIR`. `None` means: use the native code.
+pub fn wasm(name: &str) -> Option<Vec<u8>> {
+    let dir = std::env::var("FIREBREAK_WASM_DIR").ok()?;
+    Some(std::fs::read(format!("{dir}/{name}.wasm")).unwrap())
+}
+
 /// A feed that names assets by token address, priced in USD.
 pub fn deploy_feed(e: &Env, decimals: u32) -> ThinMarketOracleClient<'static> {
     let base = Asset::Other(Symbol::new(e, "USD"));
     let args = (Address::generate(e), base, decimals, ROUND_SECS as u32);
-    ThinMarketOracleClient::new(e, &e.register(ThinMarketOracle, args))
+    let id = match wasm("thin_market_oracle") {
+        Some(code) => e.register(code.as_slice(), args),
+        None => e.register(ThinMarketOracle, args),
+    };
+    ThinMarketOracleClient::new(e, &id)
 }
 
 pub fn request(kind: u32, asset: &Address, tokens: i128) -> Request {

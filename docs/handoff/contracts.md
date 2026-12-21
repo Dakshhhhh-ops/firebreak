@@ -6,12 +6,14 @@
 
 ```sh
 cargo test -p firebreak-core -p firebreak-guardian -p firebreak-policy -p thin-market-oracle
-stellar contract build --package firebreak-guardian   # same for firebreak-policy, thin-market-oracle
+# from the repo root, same for firebreak-policy and thin-market-oracle
+stellar contract build --locked --package firebreak-guardian --out-dir <folder>
 FIREBREAK_WASM_DIR=<absolute folder with the built WASMs> cargo test -p firebreak-policy
 ```
 
 - soroban-sdk 30 refuses to build a contract WASM with plain `cargo build`. It needs stellar-cli 30 or newer.
-- The WASM hash depends on the folder the repo is built in. The same source gave the hashes in `deployments/wasm` when built from this checkout, and different ones from a copy elsewhere. So `make verify` should compare the chain with the committed files, not with a judge's rebuild.
+- **The build is reproducible.** An earlier version of this file said the hash depends on the folder. That was wrong: my copy had its own `Cargo.lock` with soroban-sdk 30.0.0, while the repo pins 30.1.0. Rebuilds in five other folders with `--locked` gave the committed hashes. So a judge can rebuild and compare, with the same Rust version (1.100.1) and stellar-cli (30.0.1).
+- Compare the file in `--out-dir`, or the "Wasm Hash" line the command prints. After an `--out-dir` build, the file in `target/wasm32v1-none/release` is the version before optimisation, with another hash.
 - The last command runs the policy tests on the built WASMs instead of native code. It is worth a CI step.
 
 ## firebreak-core
@@ -31,8 +33,10 @@ Constructor: `(dao: Address, policy_engine: Option<Address>)`
 |---|---|
 | DAO, Blend's six | `propose_admin(pool, new_admin)`, `update_pool(pool, backstop_take_rate, max_positions, min_collateral)`, `queue_set_reserve(pool, asset, metadata)`, `cancel_set_reserve(pool, asset)`, `set_status(pool, pool_status)`, `set_emissions_config(pool, res_emission_metadata)` |
 | DAO, setup and exit | `accept_pool_admin(pool)`, `return_admin(pool, to)`, `set_target(pool, enabled)`, `set_policy_engine(engine: Option<Address>)` |
-| Engine only | `policy_freeze(pool, level) -> (status before, status after)`, `policy_restore(pool) -> status`, `policy_release(pool)` |
-| Views | `dao`, `policy_engine`, `is_target(pool)`, `hold(pool) -> Option<Hold>`, `is_ready(pool, engine) -> bool` |
+| Engine only | `policy_freeze(pool, level) -> (status before, status after, hold id)`, `policy_restore(pool) -> status`, `policy_release(pool)` |
+| Views | `dao`, `policy_engine`, `is_target(pool)`, `hold(pool) -> Option<Hold>`, `hold_id(pool) -> u32`, `is_ready(pool, engine) -> bool` |
+
+A `Hold {id, prev_status, set_status}` is a freeze the engine may still lift. Hold id 0 means there is none: the pool was already that strict because of the DAO or Blend.
 
 Errors: UnknownTarget 1, LevelNotAllowed 2, UnstableLevel 3, PolicyLaneDisabled 4, StatusReadbackMismatch 5, PoolRejected 6.
 
@@ -46,17 +50,18 @@ Constructor: `(dao: Address, guardian: Address)`
 |---|---|
 | DAO | `set_policy(pool, asset, policy)`, `set_mode(pool, asset, mode)`, `remove_policy(pool, asset)`, `resolve(pool, asset) -> Incident` |
 | Anyone | `check(pool, asset) -> Verdict`, `trigger(pool, asset) -> Incident`, `recover(pool, asset) -> Incident` |
-| Views | `dao`, `guardian`, `policy(pool, asset)`, `mode(pool, asset)`, `incident(id)`, `open_incident(pool, asset)`, `incident_count` |
+| Views | `dao`, `guardian`, `policy(pool, asset)`, `mode(pool, asset)`, `incident(id)`, `open_incident(pool, asset)`, `incident_count`, `assets(pool)` |
 
-Types are in `contracts/firebreak-policy/src/types.rs`. Mode: Shadow 0, Active 1. Outcome: Open 0, Recovered 1, Resolved 2, Superseded 3. Incident ids run from 1 to `incident_count`.
+Types are in `contracts/firebreak-policy/src/types.rs`. Mode: Shadow 0, Active 1. Outcome: Open 0, Recovered 1, Resolved 2, Superseded 3. Incident ids run from 1 to `incident_count`. `Incident.hold` is the guardian's hold behind the freeze (0 in Shadow). `Incident.dao_only` means `recover` will never close it.
 
-Errors: NoPolicy 1, InvalidPolicy 2, NotTripped 3, AlreadyOpen 4, NoOpenIncident 5, HoldNotElapsed 6, NotRecovered 7, GuardianRejected 8, GuardianNotReady 9.
+Errors: NoPolicy 1, InvalidPolicy 2, NotTripped 3, AlreadyOpen 4, NoOpenIncident 5, HoldNotElapsed 6, NotRecovered 7, GuardianRejected 8, GuardianNotReady 9, TooManyPolicies 10, AlreadyFrozen 11, EvidenceUnusable 12, DaoOnly 13, OtherAssetTripping 14.
 
 Events, all with topics `[name, pool, asset]`: `policy_set {policy}`, `policy_removed`, `mode_set {mode}`, `incident_opened {incident}`, `incident_refrozen {id, from_status, to_status}`, `incident_closed {incident}`.
 
 For the bot:
-- Simulate `trigger` and send it only if the simulation succeeds. `NotTripped` and `AlreadyOpen` mean there is nothing to do.
-- Keep triggering while an incident is open. If the pool has left the frozen status and the evidence still holds, `trigger` freezes it again under the same incident id.
+- Simulate `trigger` and send it only if the simulation succeeds. `NotTripped`, `AlreadyOpen` and `AlreadyFrozen` mean there is nothing to do.
+- **Keep simulating `trigger` while an Active incident is open, whatever `check` says.** If someone other than the DAO got the pool out of the freeze, it freezes the pool again under the same incident id. This is what closes the gap in level 2 described below.
+- `DaoOnly` from `recover` is final: tell the DAO. So is `EvidenceUnusable` if the feed or reference stays dead.
 - In Shadow mode, `new_status` is the status the pool would have had.
 
 ## Default policy
@@ -74,25 +79,42 @@ Mainnet Reflector (`CALI2BYU2JE6WVRUFYTS6MSBNEHGJ35P4AVCZYF3B6QOE3QKOB2PLE6M`, r
 5. DAO: `guardian.accept_pool_admin(pool)`
 6. DAO: `guardian.set_target(pool, true)`
 7. DAO: `engine.set_policy(pool, asset, policy)`. It starts in Shadow.
-8. DAO: `engine.set_mode(pool, asset, Active)`. It fails with `GuardianNotReady` unless steps 3 to 6 are done.
+8. DAO: `engine.set_mode(pool, asset, Active)`. It fails with `GuardianNotReady` unless steps 3 to 6 are done, and with `EvidenceUnusable` unless the feed has enough fresh rounds and every reference gives a fresh price. So publish the feed history first.
 
 Shadow only: do steps 2 and 7. The guardian argument can then be any address.
 
 ## Where the code goes further than the spec
 
 - **Recovery also needs `decide` to say Ok.** Otherwise an incident could close while the window is still poisoned, and the next caller could open one with a poisoned baseline. With `require_ref`, a reference must also be fresh.
-- **An open incident keeps the policy it opened under.** Changing or removing a policy can't loosen or block its recovery. Replacing a policy always drops it to Shadow, so promote it again.
-- **`resolve` on a pool's last Active incident hands the freeze to the DAO** (`policy_release`). Otherwise a cheap false trip on another asset could later lift it. The same happens on the DAO's `set_status`, `set_target(false)`, a new engine, or a new hand-over. Afterwards only the DAO can lift the freeze.
-- **If Blend refuses level 2, the guardian applies Blend's own `update_status`.** Blend refuses it while 75% of the backstop is queued to leave, and its rules then set 5. Firebreak doesn't lift that.
+- **A DAO decision ends the claim.** After the DAO's `set_status`, `set_target(false)`, a change of engine or a new hand-over, an open incident can neither freeze nor restore. The next `recover` closes it as Resolved without touching the pool, or the next trip replaces it (Superseded) with a new baseline. Setting the same engine again doesn't bring the claim back.
+- **`resolve`, `set_policy`, `remove_policy` and `set_mode(Shadow)` close an open Active incident and leave the freeze to the DAO**, even if other incidents on the pool are open. The pool stays frozen until the DAO calls `guardian.set_status`. `set_policy` still drops the policy to Shadow, so promote it again.
+- **While the DAO has the pool on ice, a level 2 trip stores nothing** and returns `AlreadyFrozen`. A level 4 policy may still raise it from 2 to 4, and recovery goes back to 2.
+- **An open Active incident keeps its pool frozen until it closes.** `trigger` freezes the pool again even if the feed's median has come to believe the bad price.
+- **Recovery is DAO-only when the baseline came from fewer than two agreeing references.** This only happens if every fresh reference disagreed with the feed's median at the trip.
+- **`recover` reopens a pool only if no other Active policy on it trips right now**, reported or not, and all their feeds and references answer. Otherwise it returns `OtherAssetTripping` or `EvidenceUnusable`.
+- **A pool takes at most 8 policies.** With 8, each with its own feed and four references, `recover` took 56.9M instructions, 25.7 MB of memory and 118 ledger entries on the built WASMs. `trigger` took 10.7M. Mainnet allowed 400M instructions and 400 entries on 21 Dec 2026. The test feed keeps its rounds in fewer entries than Reflector, whose `prices(20)` read 21. That would put 8 policies near 280 entries, which is an estimate, not a measurement.
+- **Level 2 falls back to 4, not to Blend's own 5.** That happens when 75% of the backstop is queued, when the pool is at 5, or when it has left the status Firebreak set.
+- **A failed call is never good news.** A stranger can make our calls to other contracts fail by calling from about 95 levels deep in a call stack. So a feed or reference that doesn't answer blocks recovery, and an unreachable guardian makes the call fail.
 - **A pool in setup (6) is never touched.** Restoring it would open a pool the DAO never opened.
 - `band_bps` can't exceed `max_dev_bps`, and a reference can't be the feed itself.
 
+## Level 2 or level 4
+
+Level 2 (on ice) stops borrowing. Level 4 (frozen) also stops supplying, including adding collateral. Withdraw and repay work at both.
+
+**Level 2 does not hold against whoever controls 75% of the pool's backstop deposits.** They can queue a withdrawal, call `update_status` (2 to 5), unqueue, call it again (5 to 1) and borrow, all in one transaction. Firebreak can't prevent that first time. The next `trigger` freezes at 4, which no depositor can lift, but a borrow made in between has happened.
+
+Choose level 4 when one party, or a few who might act together, could reach 75% of the backstop. The cost is that borrowers can't add collateral during a freeze, though they can still repay. Choose level 2 when the backstop is spread widely.
+
 ## Limits
 
-- Restoring sets status 0, or 3 followed by `update_status` in the same call. It only undoes the engine's own freeze.
-- If an engine is replaced or the pool's admin moves while an incident is open, `recover` fails with `GuardianRejected`. The DAO uses `resolve`.
+- Restoring sets status 0, or 3 followed by `update_status` in the same call. It only undoes the engine's own freeze. Blend refuses both while 75% of the backstop is queued, so `recover` then fails with `GuardianRejected` until the queue drains or the DAO acts.
+- If the pool's admin moves away while an incident is open, `recover` also fails with `GuardianRejected`.
 - A pool frozen at 4 for one asset stays at 4 until its last incident closes, even if the others ask for 2.
-- If nobody triggers until the median itself is poisoned, the return to the true price trips with the poisoned median as baseline. The pool then stays frozen until the DAO acts. A reference avoids this.
+- **Two small steps can lock an honest pool.** Without references: the price goes from 1.00 to 1.07 and stays for 11 rounds, so the median follows. It goes to 1.1449 and stays for 11 more. Neither step trips. Then one honest trade at 1.00 is 12.65% off and trips with 1.1449 as the baseline. The price at 1.00 never comes back into that band, so the pool stays frozen until the DAO acts. The same happens if nobody triggers until the median itself is poisoned. Two references that agree avoid it, because the baseline is then their median. A fix inside the engine would mean trusting some other price as normal, and nothing on-chain says which.
+- **One bad fresh reference blocks recovery**, even if three others agree with the feed, for as long as it keeps publishing. The DAO can resolve the incident or replace the policy.
+- A reference that is dead (not only stale) blocks recovery, also of the pool's other assets. Stale ones are ignored, as at the trip.
+- A stranger who triggers from deep in a call stack can make a reference that calls another contract look silent at the trip. The baseline is then the feed's median. Recovery still needs every fresh reference to agree with the price.
 - **Fresh timestamps don't prove fresh trades.** The feed repeats the last price while an asset doesn't trade. `max_age` only catches a feed that stopped. One trade can fill the whole median window, and after a bad print one trade near the baseline, repeated for `normal_rounds` rounds, is enough to recover. Until someone trades, the bad price repeats and the pool stays frozen.
 - A feed or reference that panics or returns junk counts as no evidence. One that burns the whole instruction budget would still make `trigger` fail. The DAO picks these contracts.
 - The Chainlink source assumes `latest_round(data_id, decimals)` with a timestamp in seconds. It is tested only against a stand-in.

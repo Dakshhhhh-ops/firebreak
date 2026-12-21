@@ -5,6 +5,11 @@
 //! In Shadow mode that is all it does. In Active mode it also freezes the pool
 //! through the guardian. Anyone may call `recover` once the evidence is normal.
 //!
+//! Two rules decide every doubtful case:
+//! * No stranger may reopen a pool while the evidence that closed it stands.
+//!   Where a safe recovery can't be shown, only the DAO may reopen it.
+//! * A DAO decision ends Firebreak's claim on the pool.
+//!
 //! The rules are `firebreak_core::decide` and `recovered`. This contract only
 //! reads, stores and calls the guardian. It has no upgrade function.
 #![no_std]
@@ -15,11 +20,14 @@ mod types;
 pub use firebreak_core::{Reason, Verdict};
 pub use types::*;
 
+use evidence::Evidence;
 use firebreak_core::{
-    decide, lane_allows, recovered, RecoveryCfg, LEVEL_FROZEN, LEVEL_ON_ICE, MAX_RECORDS, MAX_REFS,
+    decide, lane_allows, math::deviation_bps, recovered, RecoveryCfg, LEVEL_FROZEN, LEVEL_ON_ICE,
+    MAX_RECORDS, MAX_REFS,
 };
 use soroban_sdk::{
     contract, contractclient, contractimpl, contracttype, Address, Env, IntoVal, TryFromVal, Val,
+    Vec,
 };
 
 #[allow(clippy::too_many_arguments)] // generated
@@ -30,13 +38,16 @@ mod pool {
 const DAY: u32 = 17_280;
 const TTL_MIN: u32 = 29 * DAY;
 const TTL_BUMP: u32 = 30 * DAY;
+/// Most policies on one pool. The last recovery reads the evidence of all of them.
+pub const MAX_POLICIES: u32 = 8;
 
 /// The part of the guardian this contract calls.
 #[contractclient(name = "GuardianClient")]
 pub trait Guardian {
-    fn policy_freeze(e: Env, pool: Address, level: u32) -> (u32, u32);
+    fn policy_freeze(e: Env, pool: Address, level: u32) -> (u32, u32, u32);
     fn policy_restore(e: Env, pool: Address) -> u32;
     fn policy_release(e: Env, pool: Address);
+    fn hold_id(e: Env, pool: Address) -> u32;
     fn is_ready(e: Env, pool: Address, engine: Address) -> bool;
 }
 
@@ -48,18 +59,11 @@ enum Key {
     Count,
     Policy(Address, Address),
     Mode(Address, Address),
+    /// Id of the open incident.
     Open(Address, Address),
     Incident(u32),
-    /// Open Active incidents on a pool.
-    ActiveOpen(Address),
-}
-
-/// An open incident keeps the policy it opened under. A later policy change
-/// can then neither block its recovery nor loosen it.
-#[contracttype]
-struct Open {
-    id: u32,
-    policy: Policy,
+    /// Assets with a policy on a pool.
+    Assets(Address),
 }
 
 fn load<V: TryFromVal<Env, Val>>(e: &Env, k: &Key) -> Option<V> {
@@ -102,19 +106,15 @@ fn valid(p: &Policy) -> bool {
         && (1..=p.max_dev_bps).contains(&p.band_bps)
 }
 
-fn verdict(e: &Env, p: &Policy) -> Verdict {
-    let ev = evidence::read(e, p);
+fn judge(e: &Env, ev: &Evidence) -> Verdict {
     decide(e.ledger().timestamp(), ev.rounds(), ev.refs(), &ev.cfg)
 }
 
-fn load_open(e: &Env, pool: &Address, asset: &Address) -> Option<(Open, Incident)> {
-    let open: Open = load(e, &Key::Open(pool.clone(), asset.clone()))?;
-    let incident = load(e, &Key::Incident(open.id))?;
-    Some((open, incident))
+fn assets(e: &Env, pool: &Address) -> Vec<Address> {
+    load(e, &Key::Assets(pool.clone())).unwrap_or_else(|| Vec::new(e))
 }
 
-/// Closes an incident. Returns true if it was the pool's last open Active one.
-fn close(e: &Env, incident: &mut Incident, outcome: Outcome) -> bool {
+fn close(e: &Env, incident: &mut Incident, outcome: Outcome) {
     incident.closed_ledger = e.ledger().sequence();
     incident.outcome = outcome;
     save(e, &Key::Incident(incident.id), incident);
@@ -122,22 +122,28 @@ fn close(e: &Env, incident: &mut Incident, outcome: Outcome) -> bool {
     let open = Key::Open(pool.clone(), asset.clone());
     e.storage().persistent().remove(&open);
     IncidentClosed {
-        pool: pool.clone(),
+        pool,
         asset,
         incident: incident.clone(),
     }
     .publish(e);
-    if incident.mode == Mode::Shadow {
-        return false;
+}
+
+/// Closes an incident for the DAO. An Active one hands the pool's freeze to the
+/// DAO, also when other incidents share it: nobody else may lift it any more.
+fn close_for_dao(e: &Env, incident: &mut Incident) {
+    close(e, incident, Outcome::Resolved);
+    // No hold is left if the guardian dropped this engine, and it would refuse the call.
+    if incident.mode == Mode::Active && guardian(e).hold_id(&incident.pool) != 0 {
+        guardian(e).policy_release(&incident.pool);
     }
-    let k = Key::ActiveOpen(pool);
-    let left = load::<u32>(e, &k).unwrap_or(1) - 1;
-    if left == 0 {
-        e.storage().persistent().remove(&k);
-    } else {
-        save(e, &k, &left);
-    }
-    left == 0
+}
+
+/// Whether the DAO has left the freeze behind this incident alone. Panics if the
+/// guardian can't be reached: a stranger can cause that by calling from deep
+/// inside a call stack, and it must not pass for a DAO decision.
+fn holds(e: &Env, incident: &Incident) -> bool {
+    incident.hold != 0 && guardian(e).hold_id(&incident.pool) == incident.hold
 }
 
 #[contract]
@@ -155,11 +161,22 @@ impl PolicyEngine {
     // ---- DAO
 
     /// Writes a policy. It always starts in Shadow, also when it replaces an
-    /// Active one. An open incident keeps the policy it opened under.
+    /// Active one. An open incident is closed as if by `resolve`.
     pub fn set_policy(e: Env, pool: Address, asset: Address, policy: Policy) -> Result<(), Error> {
         require_dao(&e);
         if !valid(&policy) {
             return Err(Error::InvalidPolicy);
+        }
+        let mut assets = assets(&e, &pool);
+        if !assets.contains(&asset) {
+            if assets.len() == MAX_POLICIES {
+                return Err(Error::TooManyPolicies);
+            }
+            assets.push_back(asset.clone());
+            save(&e, &Key::Assets(pool.clone()), &assets);
+        }
+        if let Some(mut i) = Self::open_incident(e.clone(), pool.clone(), asset.clone()) {
+            close_for_dao(&e, &mut i);
         }
         save(&e, &Key::Policy(pool.clone(), asset.clone()), &policy);
         save(&e, &Key::Mode(pool.clone(), asset.clone()), &Mode::Shadow);
@@ -172,26 +189,46 @@ impl PolicyEngine {
         Ok(())
     }
 
-    /// Promotion to Active fails unless a freeze would work right now.
+    /// Going Active fails unless a freeze would work right now and the feed and
+    /// every reference give a usable price. Going back to Shadow closes an open
+    /// Active incident as if by `resolve`.
     pub fn set_mode(e: Env, pool: Address, asset: Address, mode: Mode) -> Result<(), Error> {
         require_dao(&e);
-        if Self::policy(e.clone(), pool.clone(), asset.clone()).is_none() {
-            return Err(Error::NoPolicy);
-        }
-        if mode == Mode::Active {
-            let ready = guardian(&e).try_is_ready(&pool, &e.current_contract_address());
-            if !matches!(ready, Ok(Ok(true))) {
-                return Err(Error::GuardianNotReady);
+        let policy = Self::policy(e.clone(), pool.clone(), asset.clone()).ok_or(Error::NoPolicy)?;
+        match mode {
+            Mode::Active => {
+                let ready = guardian(&e).try_is_ready(&pool, &e.current_contract_address());
+                if !matches!(ready, Ok(Ok(true))) {
+                    return Err(Error::GuardianNotReady);
+                }
+                let ev = evidence::read(&e, &policy);
+                let v = judge(&e, &ev);
+                let judged = v.tripped || v.reason == Reason::Ok;
+                if !ev.complete || !judged || v.refs_used != policy.refs.len() {
+                    return Err(Error::EvidenceUnusable);
+                }
             }
+            Mode::Shadow => match Self::open_incident(e.clone(), pool.clone(), asset.clone()) {
+                Some(mut i) if i.mode == Mode::Active => close_for_dao(&e, &mut i),
+                _ => {}
+            },
         }
         save(&e, &Key::Mode(pool.clone(), asset.clone()), &mode);
         ModeSet { pool, asset, mode }.publish(&e);
         Ok(())
     }
 
-    /// An open incident stays open and can still recover.
+    /// Closes an open incident as if by `resolve`.
     pub fn remove_policy(e: Env, pool: Address, asset: Address) {
         require_dao(&e);
+        if let Some(mut i) = Self::open_incident(e.clone(), pool.clone(), asset.clone()) {
+            close_for_dao(&e, &mut i);
+        }
+        let mut assets = assets(&e, &pool);
+        if let Some(i) = assets.first_index_of(&asset) {
+            assets.remove(i);
+            save(&e, &Key::Assets(pool.clone()), &assets);
+        }
         let s = e.storage().persistent();
         s.remove(&Key::Policy(pool.clone(), asset.clone()));
         s.remove(&Key::Mode(pool.clone(), asset.clone()));
@@ -199,16 +236,13 @@ impl PolicyEngine {
     }
 
     /// Closes an incident by hand. The pool's status stays; the DAO changes it
-    /// through the guardian. If this was the pool's last Active incident, the
-    /// freeze becomes the DAO's and no later recovery can lift it.
+    /// through the guardian. If the incident was Active, the freeze is the DAO's
+    /// from now on, even while other incidents are open on the pool.
     pub fn resolve(e: Env, pool: Address, asset: Address) -> Result<Incident, Error> {
         require_dao(&e);
-        let (_, mut incident) = load_open(&e, &pool, &asset).ok_or(Error::NoOpenIncident)?;
-        if close(&e, &mut incident, Outcome::Resolved) {
-            // Fails if the guardian dropped this engine, which also ends the
-            // engine's right to lift the freeze.
-            let _ = guardian(&e).try_policy_release(&pool);
-        }
+        let mut incident =
+            Self::open_incident(e.clone(), pool, asset).ok_or(Error::NoOpenIncident)?;
+        close_for_dao(&e, &mut incident);
         Ok(incident)
     }
 
@@ -217,60 +251,74 @@ impl PolicyEngine {
     /// What `trigger` would see now.
     pub fn check(e: Env, pool: Address, asset: Address) -> Result<Verdict, Error> {
         let p = Self::policy(e.clone(), pool, asset).ok_or(Error::NoPolicy)?;
-        Ok(verdict(&e, &p))
+        Ok(judge(&e, &evidence::read(&e, &p)))
     }
 
     /// Opens an incident if the policy trips, and in Active mode freezes the
-    /// pool. If an Active incident is already open but the pool is no longer
-    /// frozen, it freezes again under the same incident and baseline.
+    /// pool.
+    ///
+    /// While an Active incident is open, its freeze is due whatever the price
+    /// does: if anyone but the DAO got the pool out of it, this freezes it again
+    /// under the same incident and baseline. If the DAO moved the pool, the old
+    /// incident counts for nothing and the evidence is judged afresh.
     pub fn trigger(e: Env, pool: Address, asset: Address) -> Result<Incident, Error> {
         bump_instance(&e);
         let policy = Self::policy(e.clone(), pool.clone(), asset.clone()).ok_or(Error::NoPolicy)?;
         let mode = Self::mode(e.clone(), pool.clone(), asset.clone()).ok_or(Error::NoPolicy)?;
-        let v = verdict(&e, &policy);
+        let open = Self::open_incident(e.clone(), pool.clone(), asset.clone());
+        let freeze = || match guardian(&e).try_policy_freeze(&pool, &policy.level) {
+            Ok(Ok(change)) => Ok(change),
+            _ => Err(Error::GuardianRejected),
+        };
+
+        if let Some(i) = open.as_ref().filter(|i| holds(&e, i)) {
+            let (from_status, to_status, _) = freeze()?;
+            if from_status == to_status {
+                return Err(Error::AlreadyOpen);
+            }
+            IncidentRefrozen {
+                pool: pool.clone(),
+                asset,
+                id: i.id,
+                from_status,
+                to_status,
+            }
+            .publish(&e);
+            return Ok(i.clone());
+        }
+
+        let ev = evidence::read(&e, &policy);
+        let v = judge(&e, &ev);
         if !v.tripped {
             return Err(Error::NotTripped);
         }
-        let open = Self::open_incident(e.clone(), pool.clone(), asset.clone());
         if mode == Mode::Shadow && open.is_some() {
             return Err(Error::AlreadyOpen);
         }
-
-        let (prev_status, new_status) = match mode {
+        let (prev_status, new_status, hold) = match mode {
             Mode::Shadow => {
                 let status = pool::Client::new(&e, &pool).get_config().status;
                 if lane_allows(status, policy.level) {
-                    (status, policy.level)
+                    (status, policy.level, 0)
                 } else {
-                    (status, status)
+                    (status, status, 0)
                 }
             }
-            Mode::Active => match guardian(&e).try_policy_freeze(&pool, &policy.level) {
-                Ok(Ok(change)) => change,
-                _ => return Err(Error::GuardianRejected),
-            },
+            Mode::Active => freeze()?,
         };
-
-        match open {
-            Some(active) if active.mode == Mode::Active => {
-                if prev_status == new_status {
-                    return Err(Error::AlreadyOpen);
-                }
-                IncidentRefrozen {
-                    pool,
-                    asset,
-                    id: active.id,
-                    from_status: prev_status,
-                    to_status: new_status,
-                }
-                .publish(&e);
-                return Ok(active);
-            }
-            Some(mut shadow) => {
-                close(&e, &mut shadow, Outcome::Superseded);
-            }
-            None => {}
+        if mode == Mode::Active && hold == 0 {
+            return Err(Error::AlreadyFrozen);
         }
+        if let Some(mut old) = open {
+            close(&e, &mut old, Outcome::Superseded);
+        }
+
+        // `decide` takes the baseline from the references when they all contradict
+        // the median. One reference, or two that differ, is too little to reopen on.
+        let agrees =
+            |price| deviation_bps(price, v.baseline).is_some_and(|d| d <= policy.ref_max_dev_bps);
+        let dao_only = v.baseline != v.median
+            && (v.refs_used < 2 || !ev.refs().iter().all(|r| agrees(r.price)));
 
         let id = Self::incident_count(e.clone()) + 1;
         e.storage().instance().set(&Key::Count, &id);
@@ -284,6 +332,8 @@ impl PolicyEngine {
             baseline: v.baseline,
             dev_bps: v.dev_bps,
             refs: v.refs_used,
+            dao_only,
+            hold,
             opened_ledger: e.ledger().sequence(),
             opened_ts: e.ledger().timestamp(),
             prev_status,
@@ -292,14 +342,9 @@ impl PolicyEngine {
             outcome: Outcome::Open,
         };
         save(&e, &Key::Incident(id), &incident);
-        let open_key = Key::Open(pool.clone(), asset.clone());
-        save(&e, &open_key, &Open { id, policy });
-        if mode == Mode::Active {
-            let k = Key::ActiveOpen(pool.clone());
-            save(&e, &k, &(load::<u32>(&e, &k).unwrap_or(0) + 1));
-        }
+        save(&e, &Key::Open(pool.clone(), asset.clone()), &id);
         IncidentOpened {
-            pool,
+            pool: pool.clone(),
             asset,
             incident: incident.clone(),
         }
@@ -307,17 +352,32 @@ impl PolicyEngine {
         Ok(incident)
     }
 
-    /// Closes the open incident if the evidence is normal again, judged by the
-    /// policy and baseline stored at the trip. Closing the pool's last Active
-    /// incident also undoes the freeze.
+    /// Closes the open incident if the evidence is normal again, measured from
+    /// the baseline stored at the trip. Closing the last incident behind a
+    /// freeze also undoes the freeze, unless another Active policy on the pool
+    /// trips or can't be read.
+    ///
+    /// If the DAO has moved the pool since the trip, this only tidies up: the
+    /// incident closes as resolved and the pool is left alone.
     pub fn recover(e: Env, pool: Address, asset: Address) -> Result<Incident, Error> {
         bump_instance(&e);
-        let (open, mut incident) = load_open(&e, &pool, &asset).ok_or(Error::NoOpenIncident)?;
-        let p = open.policy;
+        let mut incident = Self::open_incident(e.clone(), pool.clone(), asset.clone())
+            .ok_or(Error::NoOpenIncident)?;
+        if incident.mode == Mode::Active && !holds(&e, &incident) {
+            close(&e, &mut incident, Outcome::Resolved);
+            return Ok(incident);
+        }
+        let p = Self::policy(e.clone(), pool.clone(), asset.clone()).ok_or(Error::NoPolicy)?;
+        if incident.dao_only {
+            return Err(Error::DaoOnly);
+        }
         if e.ledger().sequence() < incident.opened_ledger.saturating_add(p.min_hold_ledgers) {
             return Err(Error::HoldNotElapsed);
         }
         let ev = evidence::read(&e, &p);
+        if !ev.complete {
+            return Err(Error::EvidenceUnusable);
+        }
         let rec = RecoveryCfg {
             normal_rounds: p.normal_rounds,
             band_bps: p.band_bps,
@@ -326,10 +386,9 @@ impl PolicyEngine {
         if !recovered(now, ev.rounds(), ev.refs(), baseline, &rec, &ev.cfg) {
             return Err(Error::NotRecovered);
         }
-        if close(&e, &mut incident, Outcome::Recovered)
-            && !matches!(guardian(&e).try_policy_restore(&pool), Ok(Ok(_)))
-        {
-            return Err(Error::GuardianRejected);
+        close(&e, &mut incident, Outcome::Recovered);
+        if incident.mode == Mode::Active {
+            Self::reopen(&e, &incident)?;
         }
         Ok(incident)
     }
@@ -357,12 +416,51 @@ impl PolicyEngine {
     }
 
     pub fn open_incident(e: Env, pool: Address, asset: Address) -> Option<Incident> {
-        load_open(&e, &pool, &asset).map(|(_, i)| i)
+        let id = load(&e, &Key::Open(pool, asset))?;
+        load(&e, &Key::Incident(id))
+    }
+
+    /// Assets with a policy on `pool`, at most 8.
+    pub fn assets(e: Env, pool: Address) -> Vec<Address> {
+        assets(&e, &pool)
     }
 
     /// Ids run from 1 to this.
     pub fn incident_count(e: Env) -> u32 {
         e.storage().instance().get(&Key::Count).unwrap_or(0)
+    }
+}
+
+impl PolicyEngine {
+    /// Undoes the freeze behind a closed incident if nothing else needs it.
+    fn reopen(e: &Env, closed: &Incident) -> Result<(), Error> {
+        let pool = &closed.pool;
+        let assets = assets(e, pool);
+        let shares_freeze = |asset| {
+            Self::open_incident(e.clone(), pool.clone(), asset)
+                .is_some_and(|i| i.hold == closed.hold)
+        };
+        if assets.iter().any(shares_freeze) {
+            return Ok(());
+        }
+        for asset in assets.iter().filter(|a| *a != closed.asset) {
+            let (pool, asset) = (pool.clone(), asset.clone());
+            if Self::mode(e.clone(), pool.clone(), asset.clone()) != Some(Mode::Active) {
+                continue;
+            }
+            let p = Self::policy(e.clone(), pool, asset).ok_or(Error::NoPolicy)?;
+            let ev = evidence::read(e, &p);
+            if !ev.complete {
+                return Err(Error::EvidenceUnusable);
+            }
+            if judge(e, &ev).tripped {
+                return Err(Error::OtherAssetTripping);
+            }
+        }
+        match guardian(e).try_policy_restore(pool) {
+            Ok(Ok(_)) => Ok(()),
+            _ => Err(Error::GuardianRejected),
+        }
     }
 }
 

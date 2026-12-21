@@ -76,9 +76,9 @@ pub enum Outcome {
     Open = 0,
     /// Closed by `recover` on evidence.
     Recovered = 1,
-    /// Closed by the DAO.
+    /// Closed by a DAO decision.
     Resolved = 2,
-    /// A Shadow incident replaced by an Active one.
+    /// Replaced by a newer incident on the same asset.
     Superseded = 3,
 }
 
@@ -96,6 +96,12 @@ pub struct Incident {
     pub dev_bps: u32,
     /// Fresh references used.
     pub refs: u32,
+    /// The baseline rests on fewer than two references that agree, so only the
+    /// DAO may close this incident.
+    pub dao_only: bool,
+    /// The guardian's hold behind the freeze, 0 in Shadow mode. Once the
+    /// guardian has moved on, this incident can neither freeze nor restore.
+    pub hold: u32,
     pub opened_ledger: u32,
     pub opened_ts: u64,
     pub prev_status: u32,
@@ -123,6 +129,15 @@ pub enum Error {
     GuardianRejected = 8,
     /// The guardian does not list this engine and pool, or is not the pool's admin.
     GuardianNotReady = 9,
+    TooManyPolicies = 10,
+    /// The pool is already this strict without Firebreak. Nothing was stored.
+    AlreadyFrozen = 11,
+    /// A feed or reference failed to answer, or gave no usable price.
+    EvidenceUnusable = 12,
+    /// Only the DAO may close this incident.
+    DaoOnly = 13,
+    /// Another Active policy on this pool trips right now.
+    OtherAssetTripping = 14,
 }
 
 #[contractevent]
@@ -164,8 +179,8 @@ pub struct IncidentOpened {
     pub incident: Incident,
 }
 
-/// The pool had left the frozen status while the incident was open, and the
-/// evidence still held.
+/// Someone other than the DAO got the pool out of the freeze while the incident
+/// was open, and `trigger` froze it again, whatever the price was.
 #[contractevent]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct IncidentRefrozen {

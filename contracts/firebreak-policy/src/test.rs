@@ -6,7 +6,7 @@ extern crate std;
 
 use super::*;
 use firebreak_fixtures::{
-    deploy_feed, World, BORROW, ONE, REPAY, ROUND_LEDGERS, WITHDRAW_COLLATERAL,
+    deploy_feed, wasm, World, BORROW, ONE, REPAY, ROUND_LEDGERS, WITHDRAW_COLLATERAL,
 };
 use firebreak_guardian::{Guardian as GuardianContract, GuardianClient as GuardianAdmin};
 use proptest::prelude::*;
@@ -15,6 +15,7 @@ use soroban_sdk::{
     testutils::{Address as _, Ledger},
     vec, BytesN, Map, Symbol, Vec, I256,
 };
+use thin_market_oracle::ThinMarketOracleClient;
 
 const BAD: i128 = ONE * 100;
 /// Good rounds the default policy asks for before it recovers.
@@ -26,11 +27,6 @@ struct T {
     g: GuardianAdmin<'static>,
     pool: Address,
     dao: Address,
-}
-
-fn wasm(name: &str) -> Option<std::vec::Vec<u8>> {
-    let dir = std::env::var("FIREBREAK_WASM_DIR").ok()?;
-    Some(std::fs::read(std::format!("{dir}/{name}.wasm")).unwrap())
 }
 
 fn deploy_engine(e: &Env, dao: &Address, guardian: &Address) -> PolicyEngineClient<'static> {
@@ -135,6 +131,32 @@ impl T {
         }
         p.require_ref = require_ref;
         self.p.set_policy(&self.pool, &self.w.ustry, &p);
+    }
+
+    /// Same, with `n` honest feeds as references. Returns them.
+    fn with_refs(&self, n: usize) -> std::vec::Vec<ThinMarketOracleClient<'static>> {
+        let feeds: std::vec::Vec<_> = (0..n).map(|_| deploy_feed(&self.w.e, 14)).collect();
+        for feed in &feeds {
+            self.set_ref(feed, ONE);
+        }
+        let refs: std::vec::Vec<_> = feeds.iter().map(|f| self.sep40(&f.address)).collect();
+        self.set_refs(&refs, false);
+        feeds
+    }
+
+    fn set_ref(&self, feed: &ThinMarketOracleClient, price: i128) {
+        let now = self.w.e.ledger().timestamp();
+        let name = thin_market_oracle::Asset::Stellar(self.w.ustry.clone());
+        feed.set_price(&name, &price, &now);
+    }
+
+    fn activate(&self, asset: &Address) {
+        self.p.set_mode(&self.pool, asset, &Mode::Active);
+    }
+
+    fn try_activate(&self, asset: &Address) -> Result<(), Error> {
+        let r = self.p.try_set_mode(&self.pool, asset, &Mode::Active);
+        r.map(|v| v.unwrap()).map_err(|err| err.unwrap())
     }
 
     fn sep40(&self, contract: &Address) -> RefSource {
@@ -306,9 +328,8 @@ fn a_false_trip_cannot_lift_a_freeze_the_dao_kept() {
     t.trigger(&t.w.ustry).unwrap();
     t.p.resolve(&t.pool, &t.w.ustry);
     t.w.round(ONE / 2, BAD);
-    t.trigger(&t.w.xlm).unwrap();
-    t.rounds(K, ONE / 2);
-    t.recover(&t.w.xlm).unwrap();
+    assert_eq!(t.trigger(&t.w.xlm), Err(Error::AlreadyFrozen));
+    assert_eq!(t.p.open_incident(&t.pool, &t.w.xlm), None);
     assert_eq!(t.w.status(), 2);
 }
 
@@ -345,56 +366,299 @@ fn a_shadow_incident_never_blocks_an_active_trip() {
     assert_eq!(old.outcome, Outcome::Superseded);
 }
 
+/// The old baseline must not outlive the DAO's decision. Otherwise an attacker
+/// could print the price from before a real crash and have the pool reopen on it.
 #[test]
-fn a_reopened_pool_can_be_frozen_again_under_the_same_incident() {
+fn a_dao_status_change_ends_the_incident() {
+    let t = active();
+    let ustry = &t.w.ustry;
+    t.rounds(1, ONE / 2); // a real crash
+    let old = t.trigger(ustry).unwrap();
+    t.rounds(30, ONE / 2);
+    t.g.set_status(&t.pool, &0); // the DAO accepts the new price
+    assert_eq!(t.trigger(ustry), Err(Error::NotTripped));
+
+    t.rounds(1, ONE); // the attacker prints twice the price
+    let new = t.trigger(ustry).unwrap();
+    assert_eq!((new.id, new.baseline), (old.id + 1, ONE / 2));
+    let old = t.p.incident(&old.id).unwrap();
+    assert_eq!(old.outcome, Outcome::Superseded);
+    t.rounds(25, ONE);
+    assert_eq!(t.recover(ustry), Err(Error::NotRecovered));
+    assert_eq!(t.w.status(), 2);
+}
+
+#[test]
+fn an_incident_the_dao_ended_only_tidies_up() {
+    for status in [0, 2, 4] {
+        let t = active();
+        t.rounds(1, BAD);
+        t.trigger(&t.w.ustry).unwrap();
+        t.g.set_status(&t.pool, &status);
+        // The price is still bad, and nothing waits for it any more.
+        let i = t.recover(&t.w.ustry).unwrap();
+        assert_eq!(i.outcome, Outcome::Resolved);
+        assert_eq!(t.w.status(), status);
+    }
+}
+
+/// While the DAO has the pool on ice, nobody can open an incident to use later.
+#[test]
+fn nothing_can_be_planted_while_the_dao_has_the_pool_on_ice() {
+    let t = active();
+    t.g.set_status(&t.pool, &2);
+    t.rounds(1, ONE / 2);
+    assert_eq!(t.trigger(&t.w.ustry), Err(Error::AlreadyFrozen));
+    assert_eq!(t.p.incident_count(), 0);
+    t.rounds(30, ONE / 2);
+    t.g.set_status(&t.pool, &0);
+    t.rounds(1, ONE);
+    assert_eq!(t.trigger(&t.w.ustry).unwrap().baseline, ONE / 2);
+}
+
+/// A level 4 policy may still tighten the DAO's own level 2, and gives back that.
+#[test]
+fn a_stricter_policy_returns_to_the_level_the_dao_chose() {
+    let t = setup();
+    let mut p = t.policy(&t.w.ustry);
+    p.level = 4;
+    t.p.set_policy(&t.pool, &t.w.ustry, &p);
+    t.activate(&t.w.ustry);
+    t.g.set_status(&t.pool, &2);
+    t.rounds(1, BAD);
+    let i = t.trigger(&t.w.ustry).unwrap();
+    assert_eq!((i.prev_status, i.new_status), (2, 4));
+    t.rounds(K, ONE);
+    t.recover(&t.w.ustry).unwrap();
+    assert_eq!(t.w.status(), 2);
+}
+
+#[test]
+fn resolving_one_of_two_incidents_ends_the_claim_of_both() {
+    let t = active();
+    t.w.round(BAD, BAD);
+    t.trigger(&t.w.ustry).unwrap();
+    t.trigger(&t.w.xlm).unwrap(); // a cheap false trip next to a real one
+    t.p.resolve(&t.pool, &t.w.ustry);
+    t.rounds(12, BAD);
+    let i = t.recover(&t.w.xlm).unwrap();
+    assert_eq!(i.outcome, Outcome::Resolved);
+    assert_eq!(t.w.status(), 2);
+}
+
+#[test]
+fn a_policy_change_hands_the_freeze_to_the_dao() {
+    let changes: [&dyn Fn(&T); 3] = [
+        &|t| t.p.set_policy(&t.pool, &t.w.ustry, &t.policy(&t.w.ustry)),
+        &|t| t.p.set_mode(&t.pool, &t.w.ustry, &Mode::Shadow),
+        &|t| t.p.remove_policy(&t.pool, &t.w.ustry),
+    ];
+    for change in changes {
+        let t = active();
+        t.rounds(1, BAD);
+        t.trigger(&t.w.ustry).unwrap();
+        change(&t);
+        assert_eq!(t.p.incident(&1).unwrap().outcome, Outcome::Resolved);
+        t.rounds(K, ONE);
+        assert_eq!(t.recover(&t.w.ustry), Err(Error::NoOpenIncident));
+        assert_eq!((t.w.status(), t.g.hold(&t.pool)), (2, None));
+    }
+}
+
+#[test]
+fn a_pool_that_left_and_came_back_owes_nothing_to_the_old_incident() {
     let t = active();
     t.rounds(1, BAD);
-    let first = t.trigger(&t.w.ustry).unwrap();
-    t.g.set_status(&t.pool, &0);
-    t.rounds(1, BAD);
-    assert_eq!(t.trigger(&t.w.ustry), Ok(first));
-    assert_eq!((t.w.status(), t.p.incident_count()), (2, 1));
-    // It goes back to what the DAO chose, not to the state before the incident.
+    t.trigger(&t.w.ustry).unwrap();
+    t.g.return_admin(&t.pool, &t.w.admin);
+    t.w.pool.accept_admin();
     t.rounds(K, ONE);
+    assert_eq!(t.recover(&t.w.ustry), Err(Error::GuardianRejected));
+    t.w.pool.set_status(&0);
+    t.w.pool.propose_admin(&t.g.address);
+    t.g.accept_pool_admin(&t.pool);
     t.recover(&t.w.ustry).unwrap();
     assert_eq!(t.w.status(), 0);
 }
 
+// ---- strangers against an open incident
+
+/// Depositors who hold 75% of the backstop can lift level 2 by queueing and
+/// unqueueing. The next trigger freezes at 4, which they can't lift, even if the
+/// feed's own median has come to believe the bad price.
 #[test]
-fn recovery_keeps_a_status_the_dao_set() {
+fn backstop_holders_cannot_keep_a_frozen_pool_open() {
     let t = active();
+    let ustry = &t.w.ustry;
+    let lift = || {
+        t.w.backstop.set_queued(&80);
+        let _ = t.w.pool.try_update_status();
+        t.w.backstop.set_queued(&0);
+        let _ = t.w.pool.try_update_status();
+    };
     t.rounds(1, BAD);
-    t.trigger(&t.w.ustry).unwrap();
-    t.g.set_status(&t.pool, &4);
-    t.rounds(K, ONE);
-    t.recover(&t.w.ustry).unwrap();
+    let first = t.trigger(ustry).unwrap();
+    t.rounds(12, BAD);
+    assert_eq!(t.check().reason, Reason::Ok);
+    lift();
+    assert_eq!(t.w.status(), 1); // the limit of level 2, until the next trigger
+    assert_eq!(t.trigger(ustry), Ok(first));
+    assert_eq!((t.w.status(), t.p.incident_count()), (4, 1));
+    lift();
     assert_eq!(t.w.status(), 4);
+    assert!(!t.can_borrow());
+    assert_eq!(t.recover(ustry), Err(Error::NotRecovered));
+
+    t.rounds(20, ONE);
+    t.recover(ustry).unwrap();
+    assert_eq!(t.w.status(), 1);
 }
 
 #[test]
-fn an_incident_keeps_the_policy_it_opened_under() {
+fn a_queued_backstop_cannot_weaken_a_new_freeze() {
     let t = active();
-    let ustry = &t.w.ustry;
+    t.w.backstop.set_queued(&80);
     t.rounds(1, BAD);
-    t.trigger(ustry).unwrap();
-    // Replacing the policy drops to Shadow. It neither loosens the open
-    // incident's recovery nor lets a Shadow trigger disturb it.
-    let mut loose = t.policy(ustry);
-    loose.max_dev_bps = 2_000_000;
-    loose.band_bps = 2_000_000;
-    loose.normal_rounds = 1;
-    t.p.set_policy(&t.pool, ustry, &loose);
-    assert_eq!(t.p.mode(&t.pool, ustry), Some(Mode::Shadow));
-    t.rounds(6, BAD);
-    assert_eq!(t.recover(ustry), Err(Error::NotRecovered));
-    t.p.set_policy(&t.pool, ustry, &t.policy(ustry));
-    assert_eq!(t.trigger(ustry), Err(Error::AlreadyOpen));
+    assert_eq!(t.trigger(&t.w.ustry).unwrap().new_status, 4);
+    t.w.backstop.set_queued(&0);
+    assert!(t.w.pool.try_update_status().is_err());
+    assert!(!t.can_borrow());
+}
 
-    t.p.remove_policy(&t.pool, ustry);
-    assert_eq!(t.trigger(ustry), Err(Error::NoPolicy));
+/// Blend won't reopen a pool while 75% of its backstop is leaving.
+#[test]
+fn recovery_waits_until_the_backstop_queue_drains() {
+    let t = active();
+    t.w.backstop.set_queued(&80);
+    t.rounds(1, BAD);
+    t.trigger(&t.w.ustry).unwrap();
     t.rounds(K, ONE);
-    t.recover(ustry).unwrap();
+    assert_eq!(t.recover(&t.w.ustry), Err(Error::GuardianRejected));
+    assert!(t.p.open_incident(&t.pool, &t.w.ustry).is_some());
+    t.w.backstop.set_queued(&0);
+    t.recover(&t.w.ustry).unwrap();
     assert_eq!(t.w.status(), 1);
+}
+
+#[test]
+fn a_pool_stays_frozen_while_another_asset_trips_unreported() {
+    let t = active();
+    t.w.round(ONE, BAD);
+    t.trigger(&t.w.xlm).unwrap();
+    t.rounds(K - 1, ONE);
+    t.rounds(1, BAD); // nobody has triggered USTRY
+    assert_eq!(t.recover(&t.w.xlm), Err(Error::OtherAssetTripping));
+    assert_eq!(t.w.status(), 2);
+    // A Shadow policy has no say.
+    t.p.set_mode(&t.pool, &t.w.ustry, &Mode::Shadow);
+    t.recover(&t.w.xlm).unwrap();
+    assert_eq!(t.w.status(), 1);
+}
+
+mod hop {
+    use soroban_sdk::{contract, contractimpl, symbol_short, Address, Env, Symbol, Val, Vec};
+
+    /// Passes calls on to the next contract: one more level on the call stack.
+    #[contract]
+    pub struct Hop;
+
+    #[contractimpl]
+    impl Hop {
+        pub fn next(e: Env, to: Address) {
+            e.storage().instance().set(&symbol_short!("next"), &to);
+        }
+        pub fn lastprice(e: Env, asset: Val) -> Val {
+            let args = Vec::from_array(&e, [asset]);
+            e.invoke_contract(&to(&e), &symbol_short!("lastprice"), args)
+        }
+        pub fn decimals(e: Env) -> Val {
+            e.invoke_contract(&to(&e), &symbol_short!("decimals"), Vec::new(&e))
+        }
+        /// Calls `func` on `target` from `depth` levels further down.
+        pub fn dive(e: Env, depth: u32, target: Address, func: Symbol, args: Vec<Val>) {
+            if depth == 0 {
+                e.invoke_contract::<Val>(&target, &func, args);
+            } else {
+                HopClient::new(&e, &to(&e)).dive(&(depth - 1), &target, &func, &args);
+            }
+        }
+    }
+
+    fn to(e: &Env) -> Address {
+        e.storage().instance().get(&symbol_short!("next")).unwrap()
+    }
+}
+use hop::{Hop, HopClient};
+
+/// The host allows 100 nested calls. Tries `func` from every depth close to that,
+/// deepest first, until one succeeds. Returns whether any did.
+fn try_near_the_depth_limit(t: &T, func: &str, asset: &Address) -> bool {
+    let e = &t.w.e;
+    let top = (0..100).fold(t.dao.clone(), |next, _| {
+        let hop = HopClient::new(e, &e.register(Hop, ()));
+        hop.next(&next);
+        hop.address
+    });
+    let args = vec![e, t.pool.to_val(), asset.to_val()];
+    let func = Symbol::new(e, func);
+    e.set_auths(&[]);
+    // One frame for the first hop and one for the engine itself.
+    let reached = (90..99).rev().any(|depth| {
+        let r = HopClient::new(e, &top).try_dive(&depth, &t.p.address, &func, &args);
+        r.is_ok()
+    });
+    e.mock_all_auths();
+    reached
+}
+
+/// A hundred nested native calls need more stack than a test thread has.
+fn with_a_big_stack(test: fn()) {
+    let thread = std::thread::Builder::new().stack_size(256 << 20);
+    thread.spawn(test).unwrap().join().unwrap();
+}
+
+/// A caller deep in a call stack can make our own calls fail one by one. That
+/// must neither close an incident nor pick a harder freeze.
+#[test]
+fn a_starved_call_stack_gains_nothing() {
+    with_a_big_stack(|| {
+        let t = active();
+        t.rounds(1, BAD);
+        assert!(try_near_the_depth_limit(&t, "trigger", &t.w.ustry));
+        assert_eq!(t.w.status(), 2);
+        assert!(!try_near_the_depth_limit(&t, "recover", &t.w.ustry));
+        assert!(t.p.open_incident(&t.pool, &t.w.ustry).is_some());
+    });
+}
+
+/// Same, against a reference that needs more of the stack than the pool does.
+#[test]
+fn a_starved_reference_does_not_count_as_silent() {
+    with_a_big_stack(|| {
+        let t = active();
+        let honest = t.with_refs(2);
+        let deep: std::vec::Vec<_> = honest
+            .iter()
+            .map(|feed| {
+                (0..4).fold(feed.address.clone(), |next, _| {
+                    let hop = HopClient::new(&t.w.e, &t.w.e.register(Hop, ()));
+                    hop.next(&next);
+                    hop.address
+                })
+            })
+            .collect();
+        t.set_refs(&[t.sep40(&deep[0]), t.sep40(&deep[1])], false);
+        t.activate(&t.w.ustry);
+        t.w.round(BAD, BAD);
+        t.trigger(&t.w.ustry).unwrap();
+        t.trigger(&t.w.xlm).unwrap();
+        t.rounds(K, ONE);
+        for feed in &honest {
+            t.set_ref(feed, ONE / 2); // both still disagree with the feed
+        }
+        assert_eq!(t.recover(&t.w.ustry), Err(Error::NotRecovered));
+        assert!(!try_near_the_depth_limit(&t, "recover", &t.w.ustry));
+    });
 }
 
 // ---- wiring
@@ -436,10 +700,63 @@ fn a_dropped_engine_stores_nothing_and_can_still_be_resolved() {
     t.w.round(BAD, BAD);
     assert_eq!(t.trigger(&t.w.xlm), Err(Error::GuardianRejected));
     assert_eq!(t.p.incident_count(), 1);
+    assert_eq!(t.p.resolve(&t.pool, &t.w.ustry).outcome, Outcome::Resolved);
+    assert_eq!(t.w.status(), 2);
+}
+
+#[test]
+fn an_engine_that_was_switched_off_lost_its_claim() {
+    let t = active();
+    t.rounds(1, BAD);
+    t.trigger(&t.w.ustry).unwrap();
+    t.g.set_policy_engine(&None);
+    t.g.set_policy_engine(&Some(t.p.address.clone()));
     t.rounds(K, ONE);
-    assert_eq!(t.recover(&t.w.ustry), Err(Error::GuardianRejected));
-    assert!(t.p.open_incident(&t.pool, &t.w.ustry).is_some());
-    t.p.resolve(&t.pool, &t.w.ustry);
+    let i = t.recover(&t.w.ustry).unwrap();
+    assert_eq!(i.outcome, Outcome::Resolved);
+    assert_eq!(t.w.status(), 2);
+}
+
+/// A policy that could never trip must not look like protection.
+#[test]
+fn a_policy_without_usable_evidence_cannot_go_active() {
+    let t = setup();
+    let ustry = &t.w.ustry;
+    let refused = Err(Error::EvidenceUnusable);
+    let mut p = t.policy(ustry);
+    p.feed_asset = Asset::Other(symbol_short!("USTYR"));
+    t.p.set_policy(&t.pool, ustry, &p);
+    assert_eq!(t.try_activate(ustry), refused);
+    // One reference of two is dead, then stale, then fine.
+    let feed = &t.with_refs(1)[0];
+    let refs = [t.sep40(&feed.address), t.sep40(&t.dao)];
+    t.set_refs(&refs, false);
+    assert_eq!(t.try_activate(ustry), refused);
+    t.set_refs(&refs[..1], false);
+    t.rounds(13, ONE);
+    assert_eq!(t.try_activate(ustry), refused);
+    t.set_ref(feed, ONE);
+    assert_eq!(t.try_activate(ustry), Ok(()));
+    // The feed itself is stale.
+    t.w.e.ledger().with_mut(|l| l.timestamp += 3_000);
+    assert_eq!(t.try_activate(&t.w.xlm), refused);
+    assert_eq!(t.p.mode(&t.pool, &t.w.xlm), Some(Mode::Shadow));
+}
+
+#[test]
+fn a_pool_takes_a_limited_number_of_policies() {
+    let t = setup();
+    let p = t.policy(&t.w.ustry);
+    for _ in 2..MAX_POLICIES {
+        t.p.set_policy(&t.pool, &Address::generate(&t.w.e), &p);
+    }
+    let one_more = Address::generate(&t.w.e);
+    let add = || t.p.try_set_policy(&t.pool, &one_more, &p);
+    assert_eq!(add(), Err(Ok(Error::TooManyPolicies)));
+    t.p.set_policy(&t.pool, &t.w.ustry, &p); // replacing one is fine
+    t.p.remove_policy(&t.pool, &t.w.xlm);
+    assert_eq!(add(), Ok(Ok(())));
+    assert_eq!(t.p.assets(&t.pool).len(), MAX_POLICIES);
 }
 
 #[test]
@@ -582,14 +899,37 @@ fn a_junk_reference_cannot_block_a_trip() {
         &[t.sep40(&junk.address), t.chainlink(&junk.address), nothing],
         false,
     );
-    t.p.set_mode(&t.pool, &t.w.ustry, &Mode::Active);
     t.rounds(1, BAD);
     assert_eq!((t.check().tripped, t.check().refs_used), (true, 0)); // panics
     for v in junk_answers(e) {
         junk.answer(&v);
         assert_eq!((t.check().tripped, t.check().refs_used), (true, 0));
     }
+}
+
+/// A reference that dies later can't stop a freeze, but it does stop recovery:
+/// silence is not agreement.
+#[test]
+fn a_dead_reference_leaves_recovery_to_the_dao() {
+    let t = setup();
+    let feed = &t.with_refs(1)[0];
+    let hop = HopClient::new(&t.w.e, &t.w.e.register(Hop, ()));
+    hop.next(&feed.address);
+    t.set_refs(&[t.sep40(&hop.address)], false);
+    t.activate(&t.w.ustry);
+    hop.next(&t.dao); // nothing there
+    t.rounds(1, BAD);
     t.trigger(&t.w.ustry).unwrap();
+    t.rounds(K, ONE);
+    assert_eq!(t.recover(&t.w.ustry), Err(Error::EvidenceUnusable));
+    // It also holds up another asset's recovery once this one is resolved.
+    t.p.resolve(&t.pool, &t.w.ustry);
+    t.g.set_status(&t.pool, &0);
+    t.activate(&t.w.xlm);
+    t.w.round(ONE, BAD);
+    t.trigger(&t.w.xlm).unwrap();
+    t.rounds(K, ONE);
+    assert_eq!(t.recover(&t.w.xlm), Err(Error::EvidenceUnusable));
     assert_eq!(t.w.status(), 2);
 }
 
@@ -619,24 +959,103 @@ fn references_are_rescaled_to_the_feed() {
     assert_eq!((v.refs_used, v.ref_dev_bps, v.tripped), (2, 990_000, true));
 }
 
-/// A feed that has been wrong from the start agrees with itself. The reference
-/// catches it, and recovery is measured from the reference, not from the feed.
+/// A feed that has been wrong from the start agrees with itself. Two references
+/// catch it, and recovery is measured from them, not from the feed.
 #[test]
 fn a_poisoned_feed_cannot_become_the_baseline() {
     let t = setup();
-    let e = &t.w.e;
     t.rounds(20, BAD);
-    let honest = deploy_feed(e, 14);
-    let name = thin_market_oracle::Asset::Stellar(t.w.ustry.clone());
-    honest.set_price(&name, &ONE, &e.ledger().timestamp());
-    t.set_refs(&[t.sep40(&honest.address)], false);
-    t.p.set_mode(&t.pool, &t.w.ustry, &Mode::Active);
+    let refs = t.with_refs(2);
+    t.activate(&t.w.ustry);
     let i = t.trigger(&t.w.ustry).unwrap();
     assert_eq!((i.reason, i.baseline), (Reason::RefDivergence, ONE));
-    // The reference goes silent. The feed alone looks calm, at the bad price.
+    assert!(!i.dao_only);
+    // The references go stale. The feed alone looks calm, at the bad price.
     t.rounds(13, BAD);
     assert_eq!((t.check().reason, t.check().refs_used), (Reason::Ok, 0));
     assert_eq!(t.recover(&t.w.ustry), Err(Error::NotRecovered));
+    // At the price the references gave, it reopens without the DAO.
+    t.rounds(20, ONE);
+    for feed in &refs {
+        t.set_ref(feed, ONE);
+    }
+    t.recover(&t.w.ustry).unwrap();
+    assert_eq!(t.w.status(), 1);
+}
+
+/// Otherwise whoever moves one reference picks the price the pool reopens at.
+#[test]
+fn a_baseline_from_too_few_references_leaves_recovery_to_the_dao() {
+    // One reference, and two that contradict each other.
+    for prices in [&[BAD][..], &[BAD, BAD * 2]] {
+        let t = setup();
+        let refs = t.with_refs(prices.len());
+        t.activate(&t.w.ustry);
+        let set = |prices: &[i128]| {
+            for (feed, price) in refs.iter().zip(prices) {
+                t.set_ref(feed, *price);
+            }
+        };
+        t.rounds(1, ONE);
+        set(prices); // only the references move
+        let i = t.trigger(&t.w.ustry).unwrap();
+        assert!(i.dao_only);
+        // Then the feed follows them to the bad price.
+        t.rounds(20, i.baseline);
+        set(&[i.baseline; 2]);
+        assert_eq!(t.recover(&t.w.ustry), Err(Error::DaoOnly));
+        assert_eq!(t.w.status(), 2);
+        t.p.resolve(&t.pool, &t.w.ustry);
+    }
+}
+
+// ---- known limits, kept on purpose
+
+/// Two steps of 7%, each too small to trip, drag the median away from the true
+/// price. The honest price then trips, and never comes back into the band.
+#[test]
+fn limit_two_small_steps_can_leave_recovery_to_the_dao() {
+    for refs in [0, 2] {
+        let t = setup();
+        let refs = t.with_refs(refs);
+        t.activate(&t.w.ustry);
+        let honest_refs = || refs.iter().for_each(|feed| t.set_ref(feed, ONE));
+        t.rounds(11, ONE * 107 / 100);
+        honest_refs();
+        assert_eq!(t.trigger(&t.w.ustry), Err(Error::NotTripped));
+        t.rounds(11, ONE * 11_449 / 10_000);
+        honest_refs();
+        if refs.is_empty() {
+            assert_eq!(t.trigger(&t.w.ustry), Err(Error::NotTripped));
+            t.rounds(1, ONE); // one honest trade
+        }
+        let i = t.trigger(&t.w.ustry).unwrap();
+        t.rounds(30, ONE);
+        honest_refs();
+        if refs.is_empty() {
+            assert_eq!(i.baseline, ONE * 11_449 / 10_000);
+            assert_eq!(t.recover(&t.w.ustry), Err(Error::NotRecovered));
+        } else {
+            // Two references catch the second step and hold the true price.
+            assert_eq!(i.baseline, ONE);
+            t.recover(&t.w.ustry).unwrap();
+        }
+    }
+}
+
+#[test]
+fn limit_one_bad_fresh_reference_blocks_recovery() {
+    let t = setup();
+    let refs = t.with_refs(4);
+    t.activate(&t.w.ustry);
+    t.rounds(1, BAD);
+    t.trigger(&t.w.ustry).unwrap();
+    t.rounds(K, ONE);
+    t.set_ref(&refs[3], BAD);
+    assert_eq!(t.recover(&t.w.ustry), Err(Error::NotRecovered));
+    t.rounds(1, ONE);
+    t.set_ref(&refs[3], ONE);
+    t.recover(&t.w.ustry).unwrap();
 }
 
 // ---- storage and cost
@@ -658,17 +1077,60 @@ fn an_incident_survives_its_ttl() {
     assert_eq!(t.w.status(), 1);
 }
 
-/// The network allows 100M instructions per transaction. The number only means
-/// something with `FIREBREAK_WASM_DIR` set; native contract code is not metered.
+/// Mainnet allows 400M instructions and 400 ledger entries per transaction (read
+/// on 21 Dec 2026). The numbers only mean something with `FIREBREAK_WASM_DIR` set;
+/// native contract code is not metered.
 #[test]
-fn trigger_fits_in_a_transaction() {
-    let t = active();
-    t.rounds(1, BAD);
-    t.w.e.cost_estimate().budget().reset_default();
-    t.trigger(&t.w.ustry).unwrap();
-    let cpu = t.w.e.cost_estimate().budget().cpu_instruction_cost();
-    std::println!("trigger: {cpu} instructions");
-    assert!(cpu < 50_000_000, "{cpu}");
+fn the_costliest_calls_fit_in_a_transaction() {
+    let t = setup();
+    let e = &t.w.e;
+    t.p.remove_policy(&t.pool, &t.w.xlm);
+    t.p.remove_policy(&t.pool, &t.w.ustry);
+    // As many policies as fit, each with its own feed and four references.
+    let assets: std::vec::Vec<_> = (0..MAX_POLICIES).map(|_| Address::generate(e)).collect();
+    let feeds: std::vec::Vec<_> = (0..MAX_POLICIES * 5).map(|_| deploy_feed(e, 14)).collect();
+    let round = |price: i128| {
+        t.rounds(1, ONE);
+        for (i, feed) in feeds.iter().enumerate() {
+            let price = if i == 0 { price } else { ONE };
+            t.set_ref(feed, price);
+        }
+    };
+    for _ in 0..20 {
+        round(ONE);
+    }
+    for (asset, group) in assets.iter().zip(feeds.chunks(5)) {
+        let mut p = t.policy(&t.w.ustry);
+        p.feed = group[0].address.clone();
+        for feed in &group[1..] {
+            p.refs.push_back(RefCfg {
+                source: t.sep40(&feed.address),
+                max_age: 3_600,
+            });
+        }
+        t.p.set_policy(&t.pool, asset, &p);
+        t.activate(asset);
+    }
+    let measure = |name: &str, call: &dyn Fn()| {
+        e.cost_estimate().budget().reset_unlimited();
+        call();
+        let r = e.cost_estimate().resources();
+        let entries = r.disk_read_entries + r.memory_read_entries + r.write_entries;
+        std::println!(
+            "{name}: {} instructions, {} bytes of memory, {entries} entries, {} written",
+            r.instructions,
+            r.mem_bytes,
+            r.write_entries
+        );
+        assert!(r.instructions < 200_000_000 && entries < 400);
+    };
+    round(BAD);
+    measure("trigger", &|| drop(t.trigger(&assets[0]).unwrap()));
+    for _ in 0..K {
+        round(ONE);
+    }
+    measure("recover", &|| drop(t.recover(&assets[0]).unwrap()));
+    assert_eq!(t.w.status(), 1);
 }
 
 proptest! {
@@ -691,7 +1153,8 @@ proptest! {
                     let _ = t.recover(asset);
                 }
                 let tripped = t.p.check(&t.pool, asset).tripped;
-                prop_assert_eq!(tripped, t.trigger(asset) != Err(Error::NotTripped));
+                let due = tripped || t.p.open_incident(&t.pool, asset).is_some();
+                prop_assert_eq!(due, t.trigger(asset) != Err(Error::NotTripped));
                 if tripped {
                     prop_assert_eq!(t.w.status(), 2);
                 }
