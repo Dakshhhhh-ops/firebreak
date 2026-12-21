@@ -2,7 +2,7 @@
   "name": "@firebreak/sdk",
   "version": "0.1.0",
   "type": "module",
-  "description": "TypeScript clients for the Firebreak guardian, registry and policy-oracle contracts",
+  "description": "Testnet contract calls by name, evidence checks and governor calldata for Firebreak",
   "license": "MIT",
   "engines": { "node": ">=22.18" },
   "exports": { ".": "./src/index.ts" },

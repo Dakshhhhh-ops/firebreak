@@ -1,0 +1,47 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { expect, it } from 'vitest';
+import { Keypair, Operation, TransactionBuilder, contract, scValToNative, xdr } from '@stellar/stellar-sdk';
+import { Account } from '@stellar/stellar-sdk';
+import { Chain, PASSPHRASE, envelopeMatches, onChainError } from '../src/chain.ts';
+import { handOverSteps } from '../src/proposal.ts';
+
+const root = join(import.meta.dirname, '..', '..', '..');
+const wasm = (p: string) => readFileSync(join(root, p));
+const POOL = 'CCCCIQSDILITHMM7PBSLVDT5MISSY7R26MNZXCX4H7J5JQ5FPIYOGYFS';
+const GUARDIAN = 'CANSYFVMIP7JVYEZQ463Y2I2VLEVNLDJJ4QNZTDBGLOOGKURPTW4A6FQ';
+const opts = {
+  governorWasm: wasm('vendor/soroban-governor/governor.wasm'), poolWasm: wasm('vendor/blend-v2/pool.wasm'),
+  guardianWasm: wasm('deployments/wasm/firebreak_guardian.wasm'), pool: POOL, guardian: GUARDIAN,
+};
+
+it('hand-over calldata decodes to the two calls, in the governor\'s own shape', () => {
+  const [propose, accept] = handOverSteps(opts).map((s) => scValToNative(xdr.ScVal.fromXDR(s.action_xdr, 'base64')));
+  expect(propose).toEqual(['Calldata', { contract_id: POOL, function: 'propose_admin', args: [GUARDIAN], auths: [] }]);
+  expect(accept).toEqual(['Calldata', { contract_id: GUARDIAN, function: 'accept_pool_admin', args: [POOL], auths: [] }]);
+  // and the governor's spec accepts them as `propose` arguments
+  const spec = contract.Spec.fromWasm(opts.governorWasm);
+  expect(spec.funcs().some((f) => f.name.toString() === 'propose')).toBe(true);
+  expect(() => handOverSteps({ ...opts, guardian: Keypair.random().publicKey() })).toThrow(/contract IDs/);
+});
+
+it('an envelope matches only its own hash', () => {
+  const tx = new TransactionBuilder(new Account(Keypair.random().publicKey(), '1'), { fee: '100', networkPassphrase: PASSPHRASE })
+    .addOperation(Operation.bumpSequence({ bumpTo: '5' })).setTimeout(0).build();
+  const hash = Buffer.from(tx.hash()).toString('hex');
+  expect(envelopeMatches(tx.toXDR(), hash)).toBe(true);
+  expect(envelopeMatches(tx.toXDR(), hash.replace(/^./, (c) => (c === '0' ? '1' : '0')))).toBe(false);
+});
+
+it('reports the error a recorded transaction failed with', () => {
+  const { scenario } = JSON.parse(readFileSync(join(root, 'deployments', 'testnet.json'), 'utf8'));
+  const codes = scenario.steps.filter((s: { tx: { ok: boolean } }) => !s.tx.ok).map((s: { tx: { hash: string } }) =>
+    onChainError(JSON.parse(readFileSync(join(root, 'deployments', 'evidence', `${s.tx.hash}.json`), 'utf8')).diagnosticEventsXdr));
+  expect(codes).toEqual(['contract #3', 'contract #1206', expect.stringMatching(/^auth /)]);
+});
+
+it('refuses to write to anything but testnet', async () => {
+  const chain = new Chain('https://example.invalid', 'Public Global Stellar Network ; September 2015');
+  chain.server.getNetwork = async () => ({ passphrase: 'Public Global Stellar Network ; September 2015', protocolVersion: '30' });
+  await expect(chain.assertTestnet()).rejects.toThrow(/refusing/);
+});

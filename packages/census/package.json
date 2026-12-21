@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Read-only mainnet census of Blend v2 pool admins and DeFindex vault emergency managers",
+  "description": "Read-only mainnet census of Blend v2 pool admins",
   "license": "MIT",
   "engines": { "node": ">=22.18" },
   "scripts": {

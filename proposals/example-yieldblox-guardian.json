@@ -1,0 +1,25 @@
+{
+  "example": true,
+  "warning": "EXAMPLE ONLY. Never submitted. No Firebreak guardian exists on mainnet, so the guardian below is the testnet one and stands in for a future address.",
+  "network": "mainnet",
+  "pool": "CCCCIQSDILITHMM7PBSLVDT5MISSY7R26MNZXCX4H7J5JQ5FPIYOGYFS",
+  "governor": "CANSYFVMIP7JVYEZQ463Y2I2VLEVNLDJJ4QNZTDBGLOOGKURPTW4A6FQ",
+  "governor_wasm_sha256": "e0c931985f9bbb4f813a4e9093fd4f999d4caa3a9a4edcd06fa55d918e3bf6f1",
+  "guardian": "CBNZI2W74PYCWKZPZWIVMJYEBJN75KHSBHMFTSEIATIFXS6LIJAROA3N",
+  "guardian_is_testnet_stand_in": true,
+  "how_to_read": "Each step is one governor vote: propose(creator, title, description, action). action_xdr is the base64 ScVal of `action`.",
+  "steps": [
+    {
+      "title": "Propose the Firebreak guardian as pool admin",
+      "description": "Step 1 of 2. Changes nothing until the guardian accepts.",
+      "calls": "CCCCIQSDILITHMM7PBSLVDT5MISSY7R26MNZXCX4H7J5JQ5FPIYOGYFS.propose_admin(CBNZI2W74PYCWKZPZWIVMJYEBJN75KHSBHMFTSEIATIFXS6LIJAROA3N)",
+      "action_xdr": "AAAAEAAAAAEAAAACAAAADwAAAAhDYWxsZGF0YQAAABEAAAABAAAABAAAAA8AAAAEYXJncwAAABAAAAABAAAAAQAAABIAAAABW5Rq3+PwKysvzZFWJwQKW/6o8gnYWciIBNBby8tCQRcAAAAPAAAABWF1dGhzAAAAAAAAEAAAAAEAAAAAAAAADwAAAAtjb250cmFjdF9pZAAAAAASAAAAAYQkQkNC0TOxn3hkuo59YiUsfjrzG5uK/D/T1MOlejDjAAAADwAAAAhmdW5jdGlvbgAAAA8AAAANcHJvcG9zZV9hZG1pbgAAAA=="
+    },
+    {
+      "title": "Accept the pool into the Firebreak guardian",
+      "description": "Step 2 of 2. The guardian becomes the pool admin. The DAO keeps every admin function through it, and return_admin is the way out.",
+      "calls": "CBNZI2W74PYCWKZPZWIVMJYEBJN75KHSBHMFTSEIATIFXS6LIJAROA3N.accept_pool_admin(CCCCIQSDILITHMM7PBSLVDT5MISSY7R26MNZXCX4H7J5JQ5FPIYOGYFS)",
+      "action_xdr": "AAAAEAAAAAEAAAACAAAADwAAAAhDYWxsZGF0YQAAABEAAAABAAAABAAAAA8AAAAEYXJncwAAABAAAAABAAAAAQAAABIAAAABhCRCQ0LRM7GfeGS6jn1iJSx+OvMbm4r8P9PUw6V6MOMAAAAPAAAABWF1dGhzAAAAAAAAEAAAAAEAAAAAAAAADwAAAAtjb250cmFjdF9pZAAAAAASAAAAAVuUat/j8CsrL82RVicEClv+qPIJ2FnIiATQW8vLQkEXAAAADwAAAAhmdW5jdGlvbgAAAA8AAAARYWNjZXB0X3Bvb2xfYWRtaW4AAAA="
+    }
+  ]
+}

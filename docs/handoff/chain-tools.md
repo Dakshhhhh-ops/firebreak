@@ -14,7 +14,7 @@ IDs change on every `deploy-testnet.sh --fresh`. Read them from the file.
 
 - **web**: read `contracts.pool`, `contracts.policy_engine` and `contracts.guardian`. `data/deployments.ts` still looks for `guarded_pool`, `policy_oracle` and a DeFindex vault. There is no second, unguarded pool on testnet. The census no longer has a `defindex` field.
 - **contracts**: a DAO that votes through soroban-governor needs a separate vote for each guardian and engine call after the hand-over. Opening the policy lane inside `accept_pool_admin` would save a vote. If you change either contract, tell chain-tools: testnet has to be redeployed (`--fresh`).
-- **integrator**: `make verify` is `scripts/verify.sh`. Say in the README that the pool is the mainnet Blend WASM in our own Blend deployment on testnet, that prices come from a test feed we write ourselves, and that the DAO there is a plain account.
+- **integrator**: keep `vendor/soroban-governor/governor.wasm`; the proposal generator and its test read it. `make verify` is `scripts/verify.sh`. Say in the README that the pool is the mainnet Blend WASM in our own Blend deployment on testnet, that prices come from a test feed we write ourselves, and that the DAO there is a plain account.
 
 ## Facts to quote
 

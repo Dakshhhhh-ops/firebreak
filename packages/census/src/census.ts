@@ -1,10 +1,9 @@
-import { readdirSync, readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { Chain, addr, u32 } from './chain.ts';
+import { Chain, addr } from './chain.ts';
 import type { Transport } from './transport.ts';
 
 export const BLEND_UTILS_URL = 'https://raw.githubusercontent.com/blend-capital/blend-utils/main/mainnet.contracts.json';
-export const DEFINDEX_URL = 'https://raw.githubusercontent.com/paltalabs/defindex/main/public/mainnet.contracts.json';
 export const KNOWN_V2_POOLS: Record<string, string> = {
   YieldBloxV2: 'CCCCIQSDILITHMM7PBSLVDT5MISSY7R26MNZXCX4H7J5JQ5FPIYOGYFS',
   FixedV2: 'CAJJZSGMMM3PD7N33TAPHGBUGTB43OC73HVIK2L2G6BNGGGYOSSYBXBD',
@@ -40,40 +39,27 @@ export interface PoolRow {
   firebreak: Coverage;
   errors: string[];
 }
-export interface VaultRow {
-  index: number; id: string; name: string | null;
-  manager: string | null; emergency_manager: string | null;
-  firebreak: Coverage; errors: string[];
-}
 export interface CensusResult {
   generated_at: string; network: 'mainnet'; rpc: string; horizon: string; latest_ledger: number;
   sources: string[];
   backstop_v2: string; reward_zone: string[] | null;
   guardians_known: string[];
   pools: PoolRow[];
-  defindex: { factory: string; total_vaults: number | null; vaults: VaultRow[] };
   notes: string[];
 }
 
-// Every string under a key containing "guardian" in deployments/*.json counts as a Firebreak guardian.
+// Every string under a key containing "guardian" in deployments/mainnet.json counts as a Firebreak guardian.
+// testnet.json is not read: a testnet guardian covers nothing on mainnet.
 export function loadGuardians(dir: string): string[] {
-  if (!existsSync(dir)) return [];
+  const file = join(dir, 'mainnet.json');
+  if (!existsSync(file)) return [];
   const out = new Set<string>();
   const walk = (v: unknown, k = '') => {
     if (typeof v === 'string' && /guardian/i.test(k) && /^[CG][A-Z2-7]{55}$/.test(v)) out.add(v);
     else if (v && typeof v === 'object') for (const [kk, vv] of Object.entries(v)) walk(vv, /guardian/i.test(k) ? k : kk);
   };
-  for (const f of readdirSync(dir).filter((f) => f.endsWith('.json'))) walk(JSON.parse(readFileSync(join(dir, f), 'utf8')));
+  walk(JSON.parse(readFileSync(file, 'utf8')));
   return [...out].sort();
-}
-
-async function mapLimit<T, R>(items: T[], n: number, f: (x: T) => Promise<R>): Promise<R[]> {
-  const out: R[] = new Array(items.length);
-  let i = 0;
-  await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => {
-    while (i < items.length) { const j = i++; out[j] = await f(items[j]); }
-  }));
-  return out;
 }
 
 export async function governorInfo(c: Chain, id: string): Promise<GovernorInfo | null> {
@@ -126,24 +112,10 @@ export async function poolRow(c: Chain, name: string, id: string, backstop: stri
   return row;
 }
 
-export async function vaultRow(c: Chain, factory: string, index: number, guardians: string[]): Promise<VaultRow> {
-  const row: VaultRow = { index, id: '', name: null, manager: null, emergency_manager: null, firebreak: 'unknown', errors: [] };
-  const v = await c.call(factory, 'get_vault_by_index', u32(index));
-  if (!v.ok) { row.errors.push(`get_vault_by_index: ${v.error}`); return row; }
-  row.id = String(v.value);
-  const [name, m, em] = await Promise.all([c.call(row.id, 'name'), c.call(row.id, 'get_manager'), c.call(row.id, 'get_emergency_manager')]);
-  if (name.ok) row.name = String(name.value);
-  if (m.ok) row.manager = String(m.value); else row.errors.push(`get_manager: ${m.error}`);
-  if (em.ok) row.emergency_manager = String(em.value); else row.errors.push(`get_emergency_manager: ${em.error}`);
-  if (row.emergency_manager) row.firebreak = guardians.includes(row.emergency_manager) ? 'covered' : 'not-covered';
-  return row;
-}
-
-export async function runCensus(t: Transport, opts: { deploymentsDir: string; now?: Date; maxVaults?: number }): Promise<CensusResult> {
+export async function runCensus(t: Transport, opts: { deploymentsDir: string; now?: Date }): Promise<CensusResult> {
   const c = new Chain(t);
   const guardians = loadGuardians(opts.deploymentsDir);
   const blend = (await t.getJson(BLEND_UTILS_URL)) as { status: number; body: { ids: Record<string, string> } };
-  const defx = (await t.getJson(DEFINDEX_URL)) as { status: number; body: { ids: Record<string, string> } };
   const ids = blend.body.ids;
   const backstop = ids.backstopV2;
   const notes: string[] = [];
@@ -160,20 +132,13 @@ export async function runCensus(t: Transport, opts: { deploymentsDir: string; no
   const poolRows: PoolRow[] = [];
   for (const [id, name] of pools) poolRows.push(await poolRow(c, name, id, backstop, guardians));
 
-  const factory = defx.body.ids.defindex_factory;
-  const total = await c.call(factory, 'total_vaults');
-  const totalVaults = total.ok ? Number(total.value) : null;
-  const n = Math.min(totalVaults ?? 0, opts.maxVaults ?? Infinity);
-  if (totalVaults !== null && n < totalVaults) notes.push(`DeFindex: only the first ${n} of ${totalVaults} vaults were read (--max-vaults).`);
-  notes.push('DeFindex vaults: enumerated from the factory in paltalabs/defindex public/mainnet.contracts.json (total_vaults + get_vault_by_index).');
-  const vaults = await mapLimit([...Array(n).keys()], 3, (i) => vaultRow(c, factory, i, guardians));
   notes.push(`Approx hours assume ~${SECONDS_PER_LEDGER}s per ledger.`);
-  if (!guardians.length) notes.push('No Firebreak guardian listed in deployments/*.json, so nothing on mainnet can be "covered".');
+  if (!guardians.length) notes.push('No Firebreak guardian listed in deployments/mainnet.json, so nothing on mainnet can be "covered".');
 
   return {
     generated_at: (opts.now ?? new Date()).toISOString(), network: 'mainnet', rpc: c.rpcUrl, horizon: c.horizonUrl,
-    latest_ledger: c.latestLedger, sources: [BLEND_UTILS_URL, DEFINDEX_URL],
+    latest_ledger: c.latestLedger, sources: [BLEND_UTILS_URL],
     backstop_v2: backstop, reward_zone: rewardZone, guardians_known: guardians,
-    pools: poolRows, defindex: { factory, total_vaults: totalVaults, vaults }, notes,
+    pools: poolRows, notes,
   };
 }

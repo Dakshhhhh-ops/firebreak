@@ -56,7 +56,6 @@ export interface HorizonAccount {
 }
 
 export const addr = (a: string) => nativeToScVal(a, { type: 'address' });
-export const u32 = (n: number) => nativeToScVal(n, { type: 'u32' });
 
 function firstLine(s: string) {
   // host errors are long diagnostic dumps; the first line names the failure

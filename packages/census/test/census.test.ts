@@ -40,7 +40,7 @@ describe('census replay', () => {
 
   it('marks a pool covered when its admin is a guardian listed in deployments', async () => {
     const dir = emptyDir();
-    writeFileSync(join(dir, 'x.json'), JSON.stringify({ contracts: { guardian: { id: 'CANSYFVMIP7JVYEZQ463Y2I2VLEVNLDJJ4QNZTDBGLOOGKURPTW4A6FQ' } } }));
+    writeFileSync(join(dir, 'mainnet.json'), JSON.stringify({ contracts: { guardian: { id: 'CANSYFVMIP7JVYEZQ463Y2I2VLEVNLDJJ4QNZTDBGLOOGKURPTW4A6FQ' } } }));
     const r = await run(dir);
     expect(r.pools.find((x) => x.id === YB)!.firebreak).toBe('covered');
     expect(diff(SNAPSHOT, r)).toContain('pool YieldBloxV2: firebreak not-covered -> covered');
@@ -55,9 +55,10 @@ describe('census replay', () => {
 });
 
 describe('loadGuardians', () => {
-  it('collects only addresses under guardian keys', () => {
+  it('collects only mainnet addresses under guardian keys', () => {
     const dir = emptyDir();
-    writeFileSync(join(dir, 'testnet.json'), JSON.stringify({
+    writeFileSync(join(dir, 'testnet.json'), JSON.stringify({ contracts: { guardian: YB } }));
+    writeFileSync(join(dir, 'mainnet.json'), JSON.stringify({
       contracts: { guardian: 'CANSYFVMIP7JVYEZQ463Y2I2VLEVNLDJJ4QNZTDBGLOOGKURPTW4A6FQ', registry: YB },
       txs: { guardian_deploy: 'not-an-address' },
     }));

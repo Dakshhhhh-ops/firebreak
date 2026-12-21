@@ -9,7 +9,9 @@
     "erasableSyntaxOnly": true,
     "verbatimModuleSyntax": true,
     "skipLibCheck": true,
-    "types": ["node"]
+    "types": ["node"],
+    "typeRoots": ["./node_modules/@types"]
   },
-  "include": ["src", "test"]
+  "include": ["src", "test", "../../scripts"],
+  "comment": "scripts/ has no node_modules, so it is checked from here"
 }

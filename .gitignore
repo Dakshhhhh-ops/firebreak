@@ -8,3 +8,4 @@ dist/
 .stellar/
 test_snapshots/
 packages/census/out/
+__pycache__/

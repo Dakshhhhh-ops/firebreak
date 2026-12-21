@@ -1,4 +1,4 @@
-// npm run census -- [--out <dir>] [--diff <snapshot.json>] [--max-vaults N] [--record <fixture.json>] [--replay <fixture.json>]
+// npm run census -- [--out <dir>] [--diff <snapshot.json>] [--record <fixture.json>] [--replay <fixture.json>]
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -12,7 +12,6 @@ const { values: a } = parseArgs({
   options: {
     out: { type: 'string', default: join(here, '..', 'out') },
     diff: { type: 'string' },
-    'max-vaults': { type: 'string' },
     record: { type: 'string' },
     replay: { type: 'string' },
     deployments: { type: 'string', default: join(here, '..', '..', '..', 'deployments') },
@@ -20,7 +19,7 @@ const { values: a } = parseArgs({
 });
 
 const t = a.replay ? replayTransport(a.replay) : liveTransport(a.record);
-const r = await runCensus(t, { deploymentsDir: a.deployments!, maxVaults: a['max-vaults'] ? Number(a['max-vaults']) : undefined });
+const r = await runCensus(t, { deploymentsDir: a.deployments! });
 t.save?.();
 
 const stamp = new Date(r.generated_at).toLocaleDateString('en-CA'); // local YYYY-MM-DD

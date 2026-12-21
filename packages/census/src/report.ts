@@ -1,4 +1,4 @@
-import type { CensusResult, PoolRow, VaultRow } from './census.ts';
+import type { CensusResult, PoolRow } from './census.ts';
 
 const short = (a: string | null) => (a && a.length > 12 ? `${a.slice(0, 8)}…${a.slice(-4)}` : a ?? '-');
 
@@ -24,14 +24,11 @@ const poolCols = (p: PoolRow) => [
   p.backstop_q4w_pct === null ? '-' : `${p.backstop_q4w_pct.toFixed(2)}%`, p.oracle ?? '-', p.firebreak,
 ];
 const POOL_HEAD = ['Pool', 'ID', 'Admin', 'Admin type', 'Emergency delay', 'Status', 'q4w', 'Oracle', 'Firebreak'];
-const vaultCols = (v: VaultRow) => [String(v.index), v.id, v.name ?? '-', v.manager ?? '-', v.emergency_manager ?? '-', v.firebreak];
-const VAULT_HEAD = ['#', 'Vault', 'Name', 'Manager', 'Emergency manager', 'Firebreak'];
 
 export function markdown(r: CensusResult): string {
   const row = (c: string[]) => `| ${c.map((x) => x.replace(/\|/g, '\\|')).join(' | ')} |`;
   const table = (head: string[], rows: string[][]) =>
     [row(head), row(head.map(() => '---')), ...rows.map(row)].join('\n');
-  const covered = r.defindex.vaults.filter((v) => v.firebreak === 'covered').length;
   return [
     `# Firebreak mainnet census (${r.generated_at}, ledger ${r.latest_ledger})`,
     '',
@@ -41,10 +38,6 @@ export function markdown(r: CensusResult): string {
     '',
     table(POOL_HEAD, r.pools.map(poolCols)),
     '',
-    `## DeFindex vaults (${r.defindex.vaults.length} read of ${r.defindex.total_vaults ?? '?'}; ${covered} covered by Firebreak)`,
-    '',
-    table(VAULT_HEAD, r.defindex.vaults.map(vaultCols)),
-    '',
     '## Notes',
     '',
     ...r.notes.map((n) => `- ${n}`),
@@ -52,22 +45,17 @@ export function markdown(r: CensusResult): string {
   ].join('\n');
 }
 
-export function terminal(r: CensusResult, maxVaultRows = 15): string {
+export function terminal(r: CensusResult): string {
   const fmt = (head: string[], rows: string[][]) => {
     const w = head.map((h, i) => Math.max(h.length, ...rows.map((x) => x[i].length)));
     const line = (c: string[]) => c.map((x, i) => x.padEnd(w[i])).join('  ');
     return [line(head), w.map((n) => '-'.repeat(n)).join('  '), ...rows.map(line)].join('\n');
   };
   const pools = r.pools.map((p) => poolCols(p).map((x, i) => ([1, 2, 7].includes(i) ? short(x) : x)));
-  const vaults = r.defindex.vaults.slice(0, maxVaultRows).map((v) => vaultCols(v).map((x, i) => ([1, 3, 4].includes(i) ? short(x) : x)));
-  const more = r.defindex.vaults.length > maxVaultRows ? `\n… ${r.defindex.vaults.length - maxVaultRows} more vaults in the JSON/markdown output` : '';
   return [
     `Firebreak census  mainnet ledger ${r.latest_ledger}  ${r.generated_at}`,
     '',
     fmt(POOL_HEAD, pools),
-    '',
-    `DeFindex vaults: ${r.defindex.vaults.length} read of ${r.defindex.total_vaults ?? '?'}`,
-    fmt(VAULT_HEAD, vaults) + more,
   ].join('\n');
 }
 
@@ -88,13 +76,5 @@ export function diff(old: CensusResult, cur: CensusResult): string[] {
     if (oq !== cq) out.push(`pool ${c.name}: q4w ${oq?.toFixed(2)}% -> ${cq?.toFixed(2)}%`);
   }
   for (const [id, o] of op) if (!cp.has(id)) out.push(`pool ${o.name} ${id}: gone`);
-  if (old.defindex.total_vaults !== cur.defindex.total_vaults)
-    out.push(`defindex total_vaults ${old.defindex.total_vaults} -> ${cur.defindex.total_vaults}`);
-  const ov = byId(old.defindex.vaults.filter((v) => v.id)), cv = byId(cur.defindex.vaults.filter((v) => v.id));
-  for (const [id, c] of cv) {
-    const o = ov.get(id);
-    if (!o) continue; // new vaults are covered by the total_vaults line
-    for (const k of ['manager', 'emergency_manager', 'firebreak'] as const) if (o[k] !== c[k]) out.push(`vault ${id}: ${k} ${o[k]} -> ${c[k]}`);
-  }
   return out;
 }
