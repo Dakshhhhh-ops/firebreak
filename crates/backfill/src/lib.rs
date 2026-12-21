@@ -1,6 +1,8 @@
 //! Recorded rounds of Reflector's Stellar-DEX feed, and a walk over them that opens and closes
 //! incidents with `firebreak_core::decide` and `recovered`. There is no second copy of the rule here.
-use firebreak_core::{decide, recovered, DecideCfg, RecoveryCfg, RefPrice, Round, Verdict};
+use firebreak_core::{
+    decide, math::deviation_bps, recovered, DecideCfg, RecoveryCfg, RefPrice, Round, Verdict,
+};
 use flate2::read::GzDecoder;
 use std::{fs::File, io::Read, path::Path};
 
@@ -81,10 +83,17 @@ pub struct Freeze {
     pub ledger: u32,
     pub ts: u64,
     pub verdict: Verdict,
-    /// Seconds the incident stayed open, up to the last recorded round.
+    /// Seconds the incident stayed open, up to the last recorded round. 0 for "dao_only": unknown.
     pub open_secs: u64,
-    /// "recovered", "dao" or "open" (the data ended first).
+    /// "recovered", "dao", "open" (the data ended first) or "dao_only" (see [`dao_only`]).
     pub outcome: &'static str,
+}
+
+/// Whether only the DAO may close an incident opened on this evidence. The contract works this
+/// out inside `trigger` (firebreak-policy/src/lib.rs), so this has to follow it by hand.
+pub fn dao_only(v: &Verdict, refs: &[RefPrice], cfg: &DecideCfg) -> bool {
+    let agrees = |price| deviation_bps(price, v.baseline).is_some_and(|d| d <= cfg.ref_max_dev_bps);
+    v.baseline != v.median && (v.refs_used < 2 || !refs.iter().all(|r| agrees(r.price)))
 }
 
 /// Judges every round as soon as its ledger closes and returns the incidents.
@@ -93,6 +102,9 @@ pub fn walk(ticks: &[Tick], p: &Policy) -> Vec<Freeze> {
 }
 
 /// The same with one reference: `reference(now)` is what a contract would read at that moment.
+///
+/// A `dao_only` incident blocks new ones for `dao_after_ledgers`, like any that never recovers.
+/// When the DAO would really act is unknown, so no length is given for it.
 pub fn walk_with(
     ticks: &[Tick],
     p: &Policy,
@@ -107,9 +119,13 @@ pub fn walk_with(
         window.extend(ticks[from..=i].iter().rev().map(|t| t.round));
         let refs = reference(t.close);
         if let Some(f) = &mut open {
-            f.open_secs = t.close.saturating_sub(f.ts);
             let held = t.ledger.saturating_sub(f.ledger);
-            if held >= p.min_hold_ledgers
+            let needs_dao = f.outcome == "dao_only";
+            if !needs_dao {
+                f.open_secs = t.close.saturating_sub(f.ts);
+            }
+            if !needs_dao
+                && held >= p.min_hold_ledgers
                 && recovered(
                     t.close,
                     &window,
@@ -121,7 +137,9 @@ pub fn walk_with(
             {
                 f.outcome = "recovered";
             } else if held >= p.dao_after_ledgers {
-                f.outcome = "dao";
+                if !needs_dao {
+                    f.outcome = "dao";
+                }
             } else {
                 continue;
             }
@@ -134,12 +152,30 @@ pub fn walk_with(
                 ts: t.close,
                 verdict: v,
                 open_secs: 0,
-                outcome: "open",
+                outcome: if dao_only(&v, refs.as_slice(), &p.cfg) {
+                    "dao_only"
+                } else {
+                    "open"
+                },
             });
         }
     }
     out.extend(open);
     out
+}
+
+/// Whether the price that trips at round `i` is an older level coming back after the price sat
+/// elsewhere, long enough for the median to follow it. Returns how many rounds it sat there.
+/// The baseline is then the level in between, and the returned price can't recover to it.
+pub fn old_level_returned(ticks: &[Tick], i: usize, v: &Verdict) -> Option<usize> {
+    let nearer_current =
+        |t: &Tick| t.round.price.abs_diff(v.current) < t.round.price.abs_diff(v.median);
+    let held = ticks[..i]
+        .iter()
+        .rev()
+        .take_while(|t| !nearer_current(t))
+        .count();
+    (held > 0 && held < i).then_some(held)
 }
 
 pub fn data(file: &str) -> std::path::PathBuf {
@@ -328,6 +364,61 @@ mod test {
         assert_eq!(freezes(10_000, 0), 1);
         assert_eq!(freezes(10_000, 601), 0);
         assert_eq!(walk(&ticks(&p), &required).len(), 0);
+    }
+
+    #[test]
+    fn a_baseline_from_the_references_needs_two_that_agree() {
+        let cfg = policy(12, 500).cfg;
+        let at = |price, ts| RefPrice {
+            price,
+            ts,
+            max_age: 600,
+        };
+        let rounds: Vec<_> = (0..13)
+            .map(|i| Round {
+                price: 20_000,
+                ts: 9_000 - 300 * i,
+            })
+            .collect();
+        let needs_dao = |refs: &[RefPrice]| {
+            let v = decide(9_000, &rounds, refs, &cfg);
+            assert!(v.tripped);
+            dao_only(&v, refs, &cfg)
+        };
+        assert!(needs_dao(&[at(10_000, 9_000)]));
+        assert!(!needs_dao(&[at(10_000, 9_000), at(10_100, 9_000)]));
+        assert!(needs_dao(&[at(10_000, 9_000), at(12_000, 9_000)]));
+        // A stale reference that differs is not used, but it still counts against the baseline.
+        assert!(needs_dao(&[
+            at(10_000, 9_000),
+            at(10_100, 9_000),
+            at(12_000, 1_000)
+        ]));
+
+        // Same spike as above. The reference sides with the median, so evidence reopens the pool.
+        let mut p = vec![10_000; 40];
+        p[20] = 100_000;
+        let one = |price| walk_with(&ticks(&p), &policy(12, 500), &|now| Some(at(price, now)));
+        assert_eq!(one(10_000)[0].outcome, "recovered");
+        // It contradicts the median: normal prices no longer close the incident.
+        let f = one(20_000);
+        assert_eq!((f.len(), f[0].outcome, f[0].open_secs), (1, "dao_only", 0));
+    }
+
+    #[test]
+    fn an_old_level_that_returns_waits_for_the_dao() {
+        // 7.2% down does not trip, but coming back is 7.8% up from the shifted median.
+        let mut p = vec![10_000; 60];
+        p[20..31].fill(9_280);
+        let (t, p) = (ticks(&p), policy(19, 750));
+        let f = walk(&t, &p);
+        assert_eq!((f.len(), f[0].ledger, f[0].outcome), (1, 31 * 60, "open"));
+        assert_eq!(old_level_returned(&t, 31, &f[0].verdict), Some(11));
+
+        let mut spike = vec![10_000; 40];
+        spike[20] = 100_000;
+        let t = ticks(&spike);
+        assert_eq!(old_level_returned(&t, 20, &walk(&t, &p)[0].verdict), None);
     }
 
     #[test]

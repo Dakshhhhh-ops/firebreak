@@ -1,6 +1,6 @@
 //! Generated attacks. Each shape multiplies a real price series by a factor per round.
 //! None of them was used to choose the thresholds.
-use crate::{blend, Policy, Tick};
+use crate::{blend, dao_only, Policy, Tick};
 use firebreak_core::{decide, RefPrice, Round};
 
 /// An asset overpriced by this much is worth borrowing against and abandoning at Blend's
@@ -59,6 +59,10 @@ pub fn shapes(m: f64) -> Vec<(&'static str, Shape)> {
 pub struct Outcome {
     /// First attack round at which `decide` trips.
     pub trip: Option<usize>,
+    /// The incident opened by that trip can only be closed by the DAO.
+    pub dao_only: bool,
+    /// The same for a trigger sent on some round of the attack, not only the first that trips.
+    pub dao_only_if_late: bool,
     /// First attack round whose price is off by `HARMFUL` or more.
     pub harmful: Option<usize>,
     /// First attack round at which Blend's adapter hands the pool a harmful price.
@@ -83,6 +87,8 @@ pub fn run(
     let mut fed = real.clone();
     let mut out = Outcome {
         trip: None,
+        dao_only: false,
+        dao_only_if_late: false,
         harmful: None,
         accepted: None,
     };
@@ -109,8 +115,14 @@ pub fn run(
         if off && blend::accepted(t.close, &fed).is_ok_and(|r| r.ts == t.round.ts) {
             out.accepted.get_or_insert(i);
         }
-        if decide(t.close, &fed[..keep], refs.as_slice(), &p.cfg).tripped {
-            out.trip.get_or_insert(i);
+        let v = decide(t.close, &fed[..keep], refs.as_slice(), &p.cfg);
+        if v.tripped {
+            let needs_dao = dao_only(&v, refs.as_slice(), &p.cfg);
+            if out.trip.is_none() {
+                out.trip = Some(i);
+                out.dao_only = needs_dao;
+            }
+            out.dao_only_if_late |= needs_dao;
         }
     }
     Some(out)

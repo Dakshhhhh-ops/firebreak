@@ -186,9 +186,13 @@ This is not a replay of the full historical ledger state. We found no free sourc
 
 ## Second experiment: with a reference price
 
-**Made after seeing the holdout, so it is not blind.** We added it because four of the five false alarms were XLM. The frozen numbers and `decide()` are the same and nothing above changed. Three settings were run: no reference, a reference added, and a reference required (`require_ref`: no trip unless a fresh reference also disagrees).
+**Made after seeing the holdout, so it is not blind.** We added it because four of the five false alarms were XLM. `thresholds.json`, `decide()` and everything above are unchanged. One number differs here: `ref_max_dev_bps`, which only matters when a policy has a reference, is **690 instead of the frozen 750**. Three settings were run: no reference, a reference added, and a reference required (`require_ref`: no trip unless a fresh reference also disagrees).
+
+**Why 690.** A security review found that with references the limit has to be a little smaller than the recovery band. Otherwise one step down could lock an honest pool. The contract now refuses policies that break this (`refs_fit_band`). At a band of 750 that rules out 750, and 690 is the recommended value. We did not tune it on these results, but it was chosen after the results at 750 had been seen. Both runs are in the file: 690 at the top level, 750 under `at_ref_max_dev_bps_750`.
 
 The reference is Reflector's external feed (exchange prices), as it was recorded on-chain: 87,057 rounds from 19 Feb to 21 Dec 2026. It covers XLM and EURC and was fresh for 99.2% of their rounds. The same operators run both feeds, so it is independent in its price sources and not in who signs.
+
+This table is the same at 690 and at 750.
 
 | Reserve | Reference in this data | Freezes before | Freezes with `require_ref` | False alarms removed | Bad prints then missed |
 |---|---|---|---|---|---|
@@ -200,8 +204,43 @@ The reference is Reflector's external feed (exchange prices), as it was recorded
 | CETES | none | 0 | 0 | none occurred | none occurred |
 
 - Switched on for all six reserves, `require_ref` removes all five false alarms and misses three of the four bad prints. **Without a reference it means no protection.** AQUA's false alarm goes away only because AQUA can no longer trip at all.
-- Adding a reference without requiring it changed no freeze in ten months. It neither removed a false alarm nor added one.
+- Adding a reference without requiring it removed no false alarm and caught the same bad prints. It made the XLM false alarms worse: see the next part.
 - At the four XLM false alarms the reference was 0.1% to 1.8% from the feed's price. The last XLM price RedStone had written on-chain was within 4% each time.
+
+### The cost of one reference: some freezes wait for the DAO
+
+If the reference contradicts the median when the incident opens, the contract can't tell which one is right. With a single reference it then refuses every `recover`, and **only the DAO can reopen the pool**. Two references that agree avoid this. The results file marks such a freeze `dao_only` and gives no length for it, because how long a DAO takes is unknown. To carry on, the run opens no new incident on that asset for about 7 days, the same assumption as in the first run.
+
+With the reference added but not required:
+
+| | at 690 | at 750 |
+|---|---|---|
+| Four XLM false alarms, triggered on the first round that trips | **3 of 4 need the DAO** (28 May, 29 May, 4 Dec) | 0 of 4 |
+| The same, triggered on some later round | the same 3 | 2 of 4 (29 May, 4 Dec) |
+| Other reserves | 0 | 0 |
+| Generated attacks, first round | 4 of 2,873 runs | 10 of 2,873 |
+| Generated attacks, some later round | 1,417 of 2,873 runs | 1,394 of 2,873 |
+
+With `require_ref`, no freeze in the ten months needed the DAO at either value. The attack counts are 4 and 11 on the first round and the same as above on a later one.
+
+- **The stricter value makes this cost much bigger.** In the three XLM cases the reference agreed with the feed that the price had really moved. The pool would still have stayed frozen until the DAO acted. At 750 all four reopened by themselves.
+- The file lists 3 XLM freezes at 690 and not 4, because the assumed 7-day wait after 28 May covers the one on 29 May. That is not an improvement.
+- Anyone may trigger, on any round that trips, so a stranger can pick a late round on purpose. In the attacks this covers every long poison, 5% or 7% staircase and slow ramp, and most 30-minute ramps.
+- One wrong reference is enough. If the only reference is off by more than the limit while the feed is right, the rule trips and only the DAO can reopen the pool. That did not happen in this data.
+- Without a reference no freeze is of this kind.
+
+### Freezes that measure from the wrong level, without a reference
+
+A price can step down by just under the limit, stay there for about 11 rounds, and come back. The median has moved to the lower level by then, so the return trips the rule with the lower level as its baseline. If the price stays where it always was, only the DAO can end that freeze. We counted freezes where an older level came back within the median's 19 rounds:
+
+| | Freezes | After a step down | of those, did not recover |
+|---|---|---|---|
+| Pool reserves, calibration | 4 | **0** | 0 |
+| Pool reserves, holdout | 9 | **0** | 0 |
+| Other assets, calibration | 100 | 2 | 0 |
+| Other assets, holdout | 201 | 8 | 0 |
+
+So it did not happen on a pool reserve in 13 months, and nowhere did a step down end with the DAO. The mirror case, a step up that comes back down, occurred 3 times on other assets in the holdout. One of them (SSLX, 23 Mar) did not recover within the week. Zero in this data does not mean an attacker can't cause it.
 
 ### USTRY on 22 Feb, with the price RedStone had on-chain
 
@@ -220,7 +259,7 @@ The same shapes, sizes and starting points, 80 runs a cell (77 to 79 in five of 
 | silent 100 min, then jump | 0 / 0 / 0% | 0 / 0 / 0% | 0 / 0 / 0% |
 | the other seven shapes | 100 / 100 / 100% | 100 / 100 / 100% | 100 / 100 / 100% |
 
-The slow moves and the 7% steps are now caught. Silence and then a jump is still missed every time, because the rule stops for lack of history before it looks at the reference. The 99% is one run where the reference was stale, so the trip came late.
+These shares are the same at 690 and at 750. The slow moves and the 7% steps are now caught. Silence and then a jump is still missed every time, because the rule stops for lack of history before it looks at the reference. The 99% is one run where the reference was stale, so the trip came late.
 
 ### Which references a contract can read on mainnet
 
@@ -239,9 +278,11 @@ Chainlink is also live on Stellar. We did not read it. We could not establish wh
 
 | Reserve | Reference | `require_ref` |
 |---|---|---|
-| XLM | Reflector external | **true** |
-| EURC | Reflector external | false. It had no false alarm to remove, and requiring it gives up protection whenever the reference is late (0.8% of rounds) |
-| USTRY, CETES | RedStone, 13-hour limit, in shadow mode first | false. A stale reference would switch protection off |
+| XLM | Reflector external | **true**. Added without being required, it would have left the pool waiting for the DAO in 3 of the 4 false alarms. A real disagreement can still leave the pool waiting |
+| EURC | Reflector external, if the DAO can act quickly. Otherwise none | false. It had no false alarm to remove, and requiring it gives up protection whenever the reference is late (0.8% of rounds) |
+| USTRY, CETES | RedStone, 13-hour limit, in shadow mode first | false. A stale reference would switch protection off. A lasting gap of more than 6.9% between RedStone and the market would freeze the pool until the DAO acts |
 | USDGLO, AQUA | none exists | false. Expect a false alarm on AQUA when the market moves fast |
 
-The recommendation comes from the same ten months it is judged on. XLM's four false alarms are a small sample, and no bad XLM print occurred, so the holdout can't show what `require_ref` costs there. The USTRY and CETES row is a judgement: we have not run RedStone's prices over the holdout. Both references are in USD while the DEX feed is in USDC, so a USDC depeg beyond 7.5% would trip every asset that has a reference.
+**Adding one reference is a trade.** It catches the slow attacks, and in return some freezes wait for the DAO. A pool whose DAO needs days to act should use two references that agree, or none. For XLM, EURC, USTRY and CETES we found at most two that Firebreak can read: Reflector external and RedStone for XLM and EURC, RedStone alone for USTRY and CETES. Chainlink could be a further one, but we did not read it. We have not run the rule with two.
+
+The recommendation comes from the same ten months it is judged on. XLM's four false alarms are a small sample, and no bad XLM print occurred, so the holdout can't show what `require_ref` costs there. The USTRY and CETES row is a judgement: we have not run RedStone's prices over the holdout. Both references are in USD while the DEX feed is in USDC, so a USDC depeg beyond 6.9% would trip every asset that has a reference.

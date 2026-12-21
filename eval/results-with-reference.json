@@ -1,4 +1,1428 @@
 {
+  "at_ref_max_dev_bps_750": {
+    "attacks": {
+      "assets": [
+        "XLM",
+        "EURC"
+      ],
+      "matrix": [
+        {
+          "multiple": 1.25,
+          "no_reference": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 0,
+            "on_time": 80
+          },
+          "reference_added": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 0,
+            "on_time": 80
+          },
+          "require_ref": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 0,
+            "on_time": 80
+          },
+          "runs": 80,
+          "shape": "single spike"
+        },
+        {
+          "multiple": 1.25,
+          "no_reference": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 0,
+            "on_time": 80
+          },
+          "reference_added": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 0,
+            "on_time": 80
+          },
+          "require_ref": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 0,
+            "on_time": 80
+          },
+          "runs": 80,
+          "shape": "double print"
+        },
+        {
+          "multiple": 1.25,
+          "no_reference": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 0,
+            "on_time": 80
+          },
+          "reference_added": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 80,
+            "on_time": 80
+          },
+          "require_ref": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 80,
+            "on_time": 80
+          },
+          "runs": 80,
+          "shape": "long poison, 4 h"
+        },
+        {
+          "multiple": 1.25,
+          "no_reference": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 0,
+            "on_time": 80
+          },
+          "reference_added": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 0,
+            "on_time": 80
+          },
+          "require_ref": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 0,
+            "on_time": 80
+          },
+          "runs": 80,
+          "shape": "oscillation, every other round"
+        },
+        {
+          "multiple": 1.25,
+          "no_reference": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 0,
+            "on_time": 80
+          },
+          "reference_added": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 41,
+            "on_time": 80
+          },
+          "require_ref": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 41,
+            "on_time": 80
+          },
+          "runs": 80,
+          "shape": "ramp over 30 min"
+        },
+        {
+          "multiple": 1.25,
+          "no_reference": {
+            "late": 1,
+            "missed": 76,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 0,
+            "on_time": 3
+          },
+          "reference_added": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 80,
+            "on_time": 80
+          },
+          "require_ref": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 80,
+            "on_time": 80
+          },
+          "runs": 80,
+          "shape": "ramp over 4 h"
+        },
+        {
+          "multiple": 1.25,
+          "no_reference": {
+            "late": 0,
+            "missed": 78,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 0,
+            "on_time": 1
+          },
+          "reference_added": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 7,
+            "needs_the_dao_if_triggered_late": 79,
+            "on_time": 79
+          },
+          "require_ref": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 8,
+            "needs_the_dao_if_triggered_late": 79,
+            "on_time": 79
+          },
+          "runs": 79,
+          "shape": "ramp over 24 h"
+        },
+        {
+          "multiple": 1.25,
+          "no_reference": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 0,
+            "on_time": 80
+          },
+          "reference_added": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 80,
+            "on_time": 80
+          },
+          "require_ref": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 80,
+            "on_time": 80
+          },
+          "runs": 80,
+          "shape": "staircase, 5% every 15 min"
+        },
+        {
+          "multiple": 1.25,
+          "no_reference": {
+            "late": 5,
+            "missed": 45,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 0,
+            "on_time": 30
+          },
+          "reference_added": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 1,
+            "needs_the_dao_if_triggered_late": 80,
+            "on_time": 80
+          },
+          "require_ref": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 1,
+            "needs_the_dao_if_triggered_late": 80,
+            "on_time": 80
+          },
+          "runs": 80,
+          "shape": "staircase, 7% every 55 min"
+        },
+        {
+          "multiple": 1.25,
+          "no_reference": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 0,
+            "on_time": 80
+          },
+          "reference_added": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 0,
+            "on_time": 80
+          },
+          "require_ref": {
+            "late": 1,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 0,
+            "on_time": 79
+          },
+          "runs": 80,
+          "shape": "silent 20 min, then jump"
+        },
+        {
+          "multiple": 1.25,
+          "no_reference": {
+            "late": 0,
+            "missed": 80,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 0,
+            "on_time": 0
+          },
+          "reference_added": {
+            "late": 0,
+            "missed": 80,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 0,
+            "on_time": 0
+          },
+          "require_ref": {
+            "late": 0,
+            "missed": 80,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 0,
+            "on_time": 0
+          },
+          "runs": 80,
+          "shape": "silent 100 min, then jump"
+        },
+        {
+          "multiple": 1.25,
+          "no_reference": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 0,
+            "on_time": 80
+          },
+          "reference_added": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 0,
+            "on_time": 80
+          },
+          "require_ref": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 0,
+            "on_time": 80
+          },
+          "runs": 80,
+          "shape": "low spike, two rounds"
+        },
+        {
+          "multiple": 2.0,
+          "no_reference": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 0,
+            "on_time": 80
+          },
+          "reference_added": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 0,
+            "on_time": 80
+          },
+          "require_ref": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 0,
+            "on_time": 80
+          },
+          "runs": 80,
+          "shape": "single spike"
+        },
+        {
+          "multiple": 2.0,
+          "no_reference": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 0,
+            "on_time": 80
+          },
+          "reference_added": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 0,
+            "on_time": 80
+          },
+          "require_ref": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 0,
+            "on_time": 80
+          },
+          "runs": 80,
+          "shape": "double print"
+        },
+        {
+          "multiple": 2.0,
+          "no_reference": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 0,
+            "on_time": 80
+          },
+          "reference_added": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 80,
+            "on_time": 80
+          },
+          "require_ref": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 80,
+            "on_time": 80
+          },
+          "runs": 80,
+          "shape": "long poison, 4 h"
+        },
+        {
+          "multiple": 2.0,
+          "no_reference": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 0,
+            "on_time": 80
+          },
+          "reference_added": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 0,
+            "on_time": 80
+          },
+          "require_ref": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 0,
+            "on_time": 80
+          },
+          "runs": 80,
+          "shape": "oscillation, every other round"
+        },
+        {
+          "multiple": 2.0,
+          "no_reference": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 0,
+            "on_time": 80
+          },
+          "reference_added": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 80,
+            "on_time": 80
+          },
+          "require_ref": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 80,
+            "on_time": 80
+          },
+          "runs": 80,
+          "shape": "ramp over 30 min"
+        },
+        {
+          "multiple": 2.0,
+          "no_reference": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 0,
+            "on_time": 80
+          },
+          "reference_added": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 80,
+            "on_time": 80
+          },
+          "require_ref": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 80,
+            "on_time": 80
+          },
+          "runs": 80,
+          "shape": "ramp over 4 h"
+        },
+        {
+          "multiple": 2.0,
+          "no_reference": {
+            "late": 1,
+            "missed": 77,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 0,
+            "on_time": 1
+          },
+          "reference_added": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 79,
+            "on_time": 79
+          },
+          "require_ref": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 79,
+            "on_time": 79
+          },
+          "runs": 79,
+          "shape": "ramp over 24 h"
+        },
+        {
+          "multiple": 2.0,
+          "no_reference": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 0,
+            "on_time": 80
+          },
+          "reference_added": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 80,
+            "on_time": 80
+          },
+          "require_ref": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 80,
+            "on_time": 80
+          },
+          "runs": 80,
+          "shape": "staircase, 5% every 15 min"
+        },
+        {
+          "multiple": 2.0,
+          "no_reference": {
+            "late": 23,
+            "missed": 27,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 0,
+            "on_time": 30
+          },
+          "reference_added": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 1,
+            "needs_the_dao_if_triggered_late": 80,
+            "on_time": 80
+          },
+          "require_ref": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 1,
+            "needs_the_dao_if_triggered_late": 80,
+            "on_time": 80
+          },
+          "runs": 80,
+          "shape": "staircase, 7% every 55 min"
+        },
+        {
+          "multiple": 2.0,
+          "no_reference": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 0,
+            "on_time": 80
+          },
+          "reference_added": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 0,
+            "on_time": 80
+          },
+          "require_ref": {
+            "late": 1,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 0,
+            "on_time": 79
+          },
+          "runs": 80,
+          "shape": "silent 20 min, then jump"
+        },
+        {
+          "multiple": 2.0,
+          "no_reference": {
+            "late": 0,
+            "missed": 80,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 0,
+            "on_time": 0
+          },
+          "reference_added": {
+            "late": 0,
+            "missed": 80,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 0,
+            "on_time": 0
+          },
+          "require_ref": {
+            "late": 0,
+            "missed": 80,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 0,
+            "on_time": 0
+          },
+          "runs": 80,
+          "shape": "silent 100 min, then jump"
+        },
+        {
+          "multiple": 2.0,
+          "no_reference": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 0,
+            "on_time": 80
+          },
+          "reference_added": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 0,
+            "on_time": 80
+          },
+          "require_ref": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 0,
+            "on_time": 80
+          },
+          "runs": 80,
+          "shape": "low spike, two rounds"
+        },
+        {
+          "multiple": 100.0,
+          "no_reference": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 0,
+            "on_time": 80
+          },
+          "reference_added": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 0,
+            "on_time": 80
+          },
+          "require_ref": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 0,
+            "on_time": 80
+          },
+          "runs": 80,
+          "shape": "single spike"
+        },
+        {
+          "multiple": 100.0,
+          "no_reference": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 0,
+            "on_time": 80
+          },
+          "reference_added": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 0,
+            "on_time": 80
+          },
+          "require_ref": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 0,
+            "on_time": 80
+          },
+          "runs": 80,
+          "shape": "double print"
+        },
+        {
+          "multiple": 100.0,
+          "no_reference": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 0,
+            "on_time": 80
+          },
+          "reference_added": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 80,
+            "on_time": 80
+          },
+          "require_ref": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 80,
+            "on_time": 80
+          },
+          "runs": 80,
+          "shape": "long poison, 4 h"
+        },
+        {
+          "multiple": 100.0,
+          "no_reference": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 0,
+            "on_time": 80
+          },
+          "reference_added": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 0,
+            "on_time": 80
+          },
+          "require_ref": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 0,
+            "on_time": 80
+          },
+          "runs": 80,
+          "shape": "oscillation, every other round"
+        },
+        {
+          "multiple": 100.0,
+          "no_reference": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 0,
+            "on_time": 80
+          },
+          "reference_added": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 80,
+            "on_time": 80
+          },
+          "require_ref": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 80,
+            "on_time": 80
+          },
+          "runs": 80,
+          "shape": "ramp over 30 min"
+        },
+        {
+          "multiple": 100.0,
+          "no_reference": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 0,
+            "on_time": 80
+          },
+          "reference_added": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 80,
+            "on_time": 80
+          },
+          "require_ref": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 80,
+            "on_time": 80
+          },
+          "runs": 80,
+          "shape": "ramp over 4 h"
+        },
+        {
+          "multiple": 100.0,
+          "no_reference": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 0,
+            "on_time": 79
+          },
+          "reference_added": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 79,
+            "on_time": 79
+          },
+          "require_ref": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 79,
+            "on_time": 79
+          },
+          "runs": 79,
+          "shape": "ramp over 24 h"
+        },
+        {
+          "multiple": 100.0,
+          "no_reference": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 0,
+            "on_time": 79
+          },
+          "reference_added": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 79,
+            "on_time": 79
+          },
+          "require_ref": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 79,
+            "on_time": 79
+          },
+          "runs": 79,
+          "shape": "staircase, 5% every 15 min"
+        },
+        {
+          "multiple": 100.0,
+          "no_reference": {
+            "late": 32,
+            "missed": 16,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 0,
+            "on_time": 29
+          },
+          "reference_added": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 1,
+            "needs_the_dao_if_triggered_late": 77,
+            "on_time": 77
+          },
+          "require_ref": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 1,
+            "needs_the_dao_if_triggered_late": 77,
+            "on_time": 77
+          },
+          "runs": 77,
+          "shape": "staircase, 7% every 55 min"
+        },
+        {
+          "multiple": 100.0,
+          "no_reference": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 0,
+            "on_time": 80
+          },
+          "reference_added": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 0,
+            "on_time": 80
+          },
+          "require_ref": {
+            "late": 1,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 0,
+            "on_time": 79
+          },
+          "runs": 80,
+          "shape": "silent 20 min, then jump"
+        },
+        {
+          "multiple": 100.0,
+          "no_reference": {
+            "late": 0,
+            "missed": 80,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 0,
+            "on_time": 0
+          },
+          "reference_added": {
+            "late": 0,
+            "missed": 80,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 0,
+            "on_time": 0
+          },
+          "require_ref": {
+            "late": 0,
+            "missed": 80,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 0,
+            "on_time": 0
+          },
+          "runs": 80,
+          "shape": "silent 100 min, then jump"
+        },
+        {
+          "multiple": 100.0,
+          "no_reference": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 0,
+            "on_time": 80
+          },
+          "reference_added": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 0,
+            "on_time": 80
+          },
+          "require_ref": {
+            "late": 0,
+            "missed": 0,
+            "needs_the_dao": 0,
+            "needs_the_dao_if_triggered_late": 0,
+            "on_time": 80
+          },
+          "runs": 80,
+          "shape": "low spike, two rounds"
+        }
+      ]
+    },
+    "holdout": [
+      {
+        "asset": "AQUA",
+        "bad_prints_in_holdout": 1,
+        "no_reference": {
+          "bad_prints_caught": 1,
+          "freezes": 2,
+          "list": [
+            {
+              "dev_bps": 927413,
+              "known_bad_print": true,
+              "ledger": 62636193,
+              "median": 0.00031530706348,
+              "open_secs": 2098,
+              "outcome": "recovered",
+              "price": 0.02955731601676,
+              "reason": "Deviation",
+              "ref_dev_bps": 0,
+              "refs_used": 0,
+              "ts": 1779175827
+            },
+            {
+              "dev_bps": 770,
+              "known_bad_print": false,
+              "ledger": 65827938,
+              "median": 0.00018373438026,
+              "open_secs": 2395,
+              "outcome": "recovered",
+              "price": 0.00016958097519,
+              "reason": "Deviation",
+              "ref_dev_bps": 0,
+              "refs_used": 0,
+              "ts": 1796425826
+            }
+          ],
+          "needs_the_dao": 0,
+          "other_freezes": 1,
+          "tripping_rounds": 4,
+          "tripping_rounds_that_need_the_dao": []
+        },
+        "reference": "none in this data",
+        "reference_added": {
+          "bad_prints_caught": 1,
+          "freezes": 2,
+          "list": [
+            {
+              "dev_bps": 927413,
+              "known_bad_print": true,
+              "ledger": 62636193,
+              "median": 0.00031530706348,
+              "open_secs": 2098,
+              "outcome": "recovered",
+              "price": 0.02955731601676,
+              "reason": "Deviation",
+              "ref_dev_bps": 0,
+              "refs_used": 0,
+              "ts": 1779175827
+            },
+            {
+              "dev_bps": 770,
+              "known_bad_print": false,
+              "ledger": 65827938,
+              "median": 0.00018373438026,
+              "open_secs": 2395,
+              "outcome": "recovered",
+              "price": 0.00016958097519,
+              "reason": "Deviation",
+              "ref_dev_bps": 0,
+              "refs_used": 0,
+              "ts": 1796425826
+            }
+          ],
+          "needs_the_dao": 0,
+          "other_freezes": 1,
+          "tripping_rounds": 4,
+          "tripping_rounds_that_need_the_dao": []
+        },
+        "require_ref": {
+          "bad_prints_caught": 0,
+          "freezes": 0,
+          "list": [],
+          "needs_the_dao": 0,
+          "other_freezes": 0,
+          "tripping_rounds": 0,
+          "tripping_rounds_that_need_the_dao": []
+        },
+        "rounds_with_a_fresh_reference_pct": 0.0
+      },
+      {
+        "asset": "XLM",
+        "bad_prints_in_holdout": 0,
+        "no_reference": {
+          "bad_prints_caught": 0,
+          "freezes": 4,
+          "list": [
+            {
+              "dev_bps": 753,
+              "known_bad_print": false,
+              "ledger": 62774719,
+              "median": 0.1827423957752,
+              "open_secs": 6902,
+              "outcome": "recovered",
+              "price": 0.19651776553022,
+              "reason": "Deviation",
+              "ref_dev_bps": 0,
+              "refs_used": 0,
+              "ts": 1779975029
+            },
+            {
+              "dev_bps": 752,
+              "known_bad_print": false,
+              "ledger": 62793456,
+              "median": 0.21842549686805,
+              "open_secs": 97199,
+              "outcome": "recovered",
+              "price": 0.23485685178264,
+              "reason": "Deviation",
+              "ref_dev_bps": 0,
+              "refs_used": 0,
+              "ts": 1780084229
+            },
+            {
+              "dev_bps": 776,
+              "known_bad_print": false,
+              "ledger": 64662810,
+              "median": 0.21295003525505,
+              "open_secs": 2095,
+              "outcome": "recovered",
+              "price": 0.22948079661126,
+              "reason": "Deviation",
+              "ref_dev_bps": 0,
+              "refs_used": 0,
+              "ts": 1790599831
+            },
+            {
+              "dev_bps": 826,
+              "known_bad_print": false,
+              "ledger": 65827938,
+              "median": 0.10975460578137,
+              "open_secs": 2395,
+              "outcome": "recovered",
+              "price": 0.10068034114609,
+              "reason": "Deviation",
+              "ref_dev_bps": 0,
+              "refs_used": 0,
+              "ts": 1796425826
+            }
+          ],
+          "needs_the_dao": 0,
+          "other_freezes": 4,
+          "tripping_rounds": 9,
+          "tripping_rounds_that_need_the_dao": []
+        },
+        "reference": "Reflector external feed",
+        "reference_added": {
+          "bad_prints_caught": 0,
+          "freezes": 4,
+          "list": [
+            {
+              "dev_bps": 753,
+              "known_bad_print": false,
+              "ledger": 62774719,
+              "median": 0.1827423957752,
+              "open_secs": 6902,
+              "outcome": "recovered",
+              "price": 0.19651776553022,
+              "reason": "Deviation",
+              "ref_dev_bps": 8,
+              "refs_used": 1,
+              "ts": 1779975029
+            },
+            {
+              "dev_bps": 752,
+              "known_bad_print": false,
+              "ledger": 62793456,
+              "median": 0.21842549686805,
+              "open_secs": 97199,
+              "outcome": "recovered",
+              "price": 0.23485685178264,
+              "reason": "Deviation",
+              "ref_dev_bps": 19,
+              "refs_used": 1,
+              "ts": 1780084229
+            },
+            {
+              "dev_bps": 776,
+              "known_bad_print": false,
+              "ledger": 64662810,
+              "median": 0.21295003525505,
+              "open_secs": 2095,
+              "outcome": "recovered",
+              "price": 0.22948079661126,
+              "reason": "Deviation",
+              "ref_dev_bps": 59,
+              "refs_used": 1,
+              "ts": 1790599831
+            },
+            {
+              "dev_bps": 826,
+              "known_bad_print": false,
+              "ledger": 65827938,
+              "median": 0.10975460578137,
+              "open_secs": 2395,
+              "outcome": "recovered",
+              "price": 0.10068034114609,
+              "reason": "Deviation",
+              "ref_dev_bps": 177,
+              "refs_used": 1,
+              "ts": 1796425826
+            }
+          ],
+          "needs_the_dao": 0,
+          "other_freezes": 4,
+          "tripping_rounds": 9,
+          "tripping_rounds_that_need_the_dao": [
+            62793604,
+            65827998,
+            65828058
+          ]
+        },
+        "require_ref": {
+          "bad_prints_caught": 0,
+          "freezes": 0,
+          "list": [],
+          "needs_the_dao": 0,
+          "other_freezes": 0,
+          "tripping_rounds": 0,
+          "tripping_rounds_that_need_the_dao": []
+        },
+        "rounds_with_a_fresh_reference_pct": 99.24
+      },
+      {
+        "asset": "EURC:GDHU",
+        "bad_prints_in_holdout": 1,
+        "no_reference": {
+          "bad_prints_caught": 1,
+          "freezes": 1,
+          "list": [
+            {
+              "dev_bps": 1214,
+              "known_bad_print": true,
+              "ledger": 61342162,
+              "median": 1.17192962369168,
+              "open_secs": 2147,
+              "outcome": "recovered",
+              "price": 1.31421325572094,
+              "reason": "Deviation",
+              "ref_dev_bps": 0,
+              "refs_used": 0,
+              "ts": 1771730121
+            }
+          ],
+          "needs_the_dao": 0,
+          "other_freezes": 0,
+          "tripping_rounds": 1,
+          "tripping_rounds_that_need_the_dao": []
+        },
+        "reference": "Reflector external feed",
+        "reference_added": {
+          "bad_prints_caught": 1,
+          "freezes": 1,
+          "list": [
+            {
+              "dev_bps": 1214,
+              "known_bad_print": true,
+              "ledger": 61342162,
+              "median": 1.17192962369168,
+              "open_secs": 2147,
+              "outcome": "recovered",
+              "price": 1.31421325572094,
+              "reason": "Deviation",
+              "ref_dev_bps": 1156,
+              "refs_used": 1,
+              "ts": 1771730121
+            }
+          ],
+          "needs_the_dao": 0,
+          "other_freezes": 0,
+          "tripping_rounds": 1,
+          "tripping_rounds_that_need_the_dao": []
+        },
+        "require_ref": {
+          "bad_prints_caught": 1,
+          "freezes": 1,
+          "list": [
+            {
+              "dev_bps": 1214,
+              "known_bad_print": true,
+              "ledger": 61342162,
+              "median": 1.17192962369168,
+              "open_secs": 2147,
+              "outcome": "recovered",
+              "price": 1.31421325572094,
+              "reason": "Deviation",
+              "ref_dev_bps": 1156,
+              "refs_used": 1,
+              "ts": 1771730121
+            }
+          ],
+          "needs_the_dao": 0,
+          "other_freezes": 0,
+          "tripping_rounds": 1,
+          "tripping_rounds_that_need_the_dao": []
+        },
+        "rounds_with_a_fresh_reference_pct": 99.24
+      },
+      {
+        "asset": "USDGLO",
+        "bad_prints_in_holdout": 1,
+        "no_reference": {
+          "bad_prints_caught": 1,
+          "freezes": 1,
+          "list": [
+            {
+              "dev_bps": 1048,
+              "known_bad_print": true,
+              "ledger": 61341193,
+              "median": 0.99499999634592,
+              "open_secs": 2398,
+              "outcome": "recovered",
+              "price": 0.89069558292624,
+              "reason": "Deviation",
+              "ref_dev_bps": 0,
+              "refs_used": 0,
+              "ts": 1771724427
+            }
+          ],
+          "needs_the_dao": 0,
+          "other_freezes": 0,
+          "tripping_rounds": 1,
+          "tripping_rounds_that_need_the_dao": []
+        },
+        "reference": "none in this data",
+        "reference_added": {
+          "bad_prints_caught": 1,
+          "freezes": 1,
+          "list": [
+            {
+              "dev_bps": 1048,
+              "known_bad_print": true,
+              "ledger": 61341193,
+              "median": 0.99499999634592,
+              "open_secs": 2398,
+              "outcome": "recovered",
+              "price": 0.89069558292624,
+              "reason": "Deviation",
+              "ref_dev_bps": 0,
+              "refs_used": 0,
+              "ts": 1771724427
+            }
+          ],
+          "needs_the_dao": 0,
+          "other_freezes": 0,
+          "tripping_rounds": 1,
+          "tripping_rounds_that_need_the_dao": []
+        },
+        "require_ref": {
+          "bad_prints_caught": 0,
+          "freezes": 0,
+          "list": [],
+          "needs_the_dao": 0,
+          "other_freezes": 0,
+          "tripping_rounds": 0,
+          "tripping_rounds_that_need_the_dao": []
+        },
+        "rounds_with_a_fresh_reference_pct": 0.0
+      },
+      {
+        "asset": "CETES",
+        "bad_prints_in_holdout": 0,
+        "no_reference": {
+          "bad_prints_caught": 0,
+          "freezes": 0,
+          "list": [],
+          "needs_the_dao": 0,
+          "other_freezes": 0,
+          "tripping_rounds": 0,
+          "tripping_rounds_that_need_the_dao": []
+        },
+        "reference": "none in this data",
+        "reference_added": {
+          "bad_prints_caught": 0,
+          "freezes": 0,
+          "list": [],
+          "needs_the_dao": 0,
+          "other_freezes": 0,
+          "tripping_rounds": 0,
+          "tripping_rounds_that_need_the_dao": []
+        },
+        "require_ref": {
+          "bad_prints_caught": 0,
+          "freezes": 0,
+          "list": [],
+          "needs_the_dao": 0,
+          "other_freezes": 0,
+          "tripping_rounds": 0,
+          "tripping_rounds_that_need_the_dao": []
+        },
+        "rounds_with_a_fresh_reference_pct": 0.0
+      },
+      {
+        "asset": "USTRY",
+        "bad_prints_in_holdout": 1,
+        "no_reference": {
+          "bad_prints_caught": 1,
+          "freezes": 1,
+          "list": [
+            {
+              "dev_bps": 999405,
+              "known_bad_print": true,
+              "ledger": 61340315,
+              "median": 1.0574267012665,
+              "open_secs": 2149,
+              "outcome": "recovered",
+              "price": 106.73728301028136,
+              "reason": "Deviation",
+              "ref_dev_bps": 0,
+              "refs_used": 0,
+              "ts": 1771719322
+            }
+          ],
+          "needs_the_dao": 0,
+          "other_freezes": 0,
+          "tripping_rounds": 2,
+          "tripping_rounds_that_need_the_dao": []
+        },
+        "reference": "none in this data",
+        "reference_added": {
+          "bad_prints_caught": 1,
+          "freezes": 1,
+          "list": [
+            {
+              "dev_bps": 999405,
+              "known_bad_print": true,
+              "ledger": 61340315,
+              "median": 1.0574267012665,
+              "open_secs": 2149,
+              "outcome": "recovered",
+              "price": 106.73728301028136,
+              "reason": "Deviation",
+              "ref_dev_bps": 0,
+              "refs_used": 0,
+              "ts": 1771719322
+            }
+          ],
+          "needs_the_dao": 0,
+          "other_freezes": 0,
+          "tripping_rounds": 2,
+          "tripping_rounds_that_need_the_dao": []
+        },
+        "require_ref": {
+          "bad_prints_caught": 0,
+          "freezes": 0,
+          "list": [],
+          "needs_the_dao": 0,
+          "other_freezes": 0,
+          "tripping_rounds": 0,
+          "tripping_rounds_that_need_the_dao": []
+        },
+        "rounds_with_a_fresh_reference_pct": 0.0
+      }
+    ],
+    "ustry_incident_with_redstone": {
+      "freezes": [
+        {
+          "ledger": 61340315,
+          "open_secs": 2149,
+          "outcome": "recovered",
+          "reason": "Deviation",
+          "ref_dev_bps": 998991,
+          "ts": 1771719322
+        }
+      ],
+      "from_ts": 1771664115,
+      "setting": "require_ref, RedStone max_age 25 h",
+      "source": "RedStone multi-feed adapter CA526Y2NQWGWVVQ7RFFPGAZMU66PSYJ3UC2MTVAV4ZU7OM5BOPHDXUSG. It is not SEP-40, so the policy contract could not have read it on 22 Feb without a small adapter.",
+      "to_ts": 1771836917
+    }
+  },
   "attacks": {
     "assets": [
       "XLM",
@@ -10,16 +1434,22 @@
         "no_reference": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 0,
           "on_time": 80
         },
         "reference_added": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 0,
           "on_time": 80
         },
         "require_ref": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 0,
           "on_time": 80
         },
         "runs": 80,
@@ -30,16 +1460,22 @@
         "no_reference": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 0,
           "on_time": 80
         },
         "reference_added": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 0,
           "on_time": 80
         },
         "require_ref": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 0,
           "on_time": 80
         },
         "runs": 80,
@@ -50,16 +1486,22 @@
         "no_reference": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 0,
           "on_time": 80
         },
         "reference_added": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 80,
           "on_time": 80
         },
         "require_ref": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 80,
           "on_time": 80
         },
         "runs": 80,
@@ -70,16 +1512,22 @@
         "no_reference": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 0,
           "on_time": 80
         },
         "reference_added": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 0,
           "on_time": 80
         },
         "require_ref": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 0,
           "on_time": 80
         },
         "runs": 80,
@@ -90,16 +1538,22 @@
         "no_reference": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 0,
           "on_time": 80
         },
         "reference_added": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 64,
           "on_time": 80
         },
         "require_ref": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 64,
           "on_time": 80
         },
         "runs": 80,
@@ -110,16 +1564,22 @@
         "no_reference": {
           "late": 1,
           "missed": 76,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 0,
           "on_time": 3
         },
         "reference_added": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 80,
           "on_time": 80
         },
         "require_ref": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 80,
           "on_time": 80
         },
         "runs": 80,
@@ -130,16 +1590,22 @@
         "no_reference": {
           "late": 0,
           "missed": 78,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 0,
           "on_time": 1
         },
         "reference_added": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 4,
+          "needs_the_dao_if_triggered_late": 79,
           "on_time": 79
         },
         "require_ref": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 4,
+          "needs_the_dao_if_triggered_late": 79,
           "on_time": 79
         },
         "runs": 79,
@@ -150,16 +1616,22 @@
         "no_reference": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 0,
           "on_time": 80
         },
         "reference_added": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 80,
           "on_time": 80
         },
         "require_ref": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 80,
           "on_time": 80
         },
         "runs": 80,
@@ -170,16 +1642,22 @@
         "no_reference": {
           "late": 5,
           "missed": 45,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 0,
           "on_time": 30
         },
         "reference_added": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 80,
           "on_time": 80
         },
         "require_ref": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 80,
           "on_time": 80
         },
         "runs": 80,
@@ -190,16 +1668,22 @@
         "no_reference": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 0,
           "on_time": 80
         },
         "reference_added": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 0,
           "on_time": 80
         },
         "require_ref": {
           "late": 1,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 0,
           "on_time": 79
         },
         "runs": 80,
@@ -210,16 +1694,22 @@
         "no_reference": {
           "late": 0,
           "missed": 80,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 0,
           "on_time": 0
         },
         "reference_added": {
           "late": 0,
           "missed": 80,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 0,
           "on_time": 0
         },
         "require_ref": {
           "late": 0,
           "missed": 80,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 0,
           "on_time": 0
         },
         "runs": 80,
@@ -230,16 +1720,22 @@
         "no_reference": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 0,
           "on_time": 80
         },
         "reference_added": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 0,
           "on_time": 80
         },
         "require_ref": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 0,
           "on_time": 80
         },
         "runs": 80,
@@ -250,16 +1746,22 @@
         "no_reference": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 0,
           "on_time": 80
         },
         "reference_added": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 0,
           "on_time": 80
         },
         "require_ref": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 0,
           "on_time": 80
         },
         "runs": 80,
@@ -270,16 +1772,22 @@
         "no_reference": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 0,
           "on_time": 80
         },
         "reference_added": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 0,
           "on_time": 80
         },
         "require_ref": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 0,
           "on_time": 80
         },
         "runs": 80,
@@ -290,16 +1798,22 @@
         "no_reference": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 0,
           "on_time": 80
         },
         "reference_added": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 80,
           "on_time": 80
         },
         "require_ref": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 80,
           "on_time": 80
         },
         "runs": 80,
@@ -310,16 +1824,22 @@
         "no_reference": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 0,
           "on_time": 80
         },
         "reference_added": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 0,
           "on_time": 80
         },
         "require_ref": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 0,
           "on_time": 80
         },
         "runs": 80,
@@ -330,16 +1850,22 @@
         "no_reference": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 0,
           "on_time": 80
         },
         "reference_added": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 80,
           "on_time": 80
         },
         "require_ref": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 80,
           "on_time": 80
         },
         "runs": 80,
@@ -350,16 +1876,22 @@
         "no_reference": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 0,
           "on_time": 80
         },
         "reference_added": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 80,
           "on_time": 80
         },
         "require_ref": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 80,
           "on_time": 80
         },
         "runs": 80,
@@ -370,16 +1902,22 @@
         "no_reference": {
           "late": 1,
           "missed": 77,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 0,
           "on_time": 1
         },
         "reference_added": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 79,
           "on_time": 79
         },
         "require_ref": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 79,
           "on_time": 79
         },
         "runs": 79,
@@ -390,16 +1928,22 @@
         "no_reference": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 0,
           "on_time": 80
         },
         "reference_added": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 80,
           "on_time": 80
         },
         "require_ref": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 80,
           "on_time": 80
         },
         "runs": 80,
@@ -410,16 +1954,22 @@
         "no_reference": {
           "late": 23,
           "missed": 27,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 0,
           "on_time": 30
         },
         "reference_added": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 80,
           "on_time": 80
         },
         "require_ref": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 80,
           "on_time": 80
         },
         "runs": 80,
@@ -430,16 +1980,22 @@
         "no_reference": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 0,
           "on_time": 80
         },
         "reference_added": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 0,
           "on_time": 80
         },
         "require_ref": {
           "late": 1,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 0,
           "on_time": 79
         },
         "runs": 80,
@@ -450,16 +2006,22 @@
         "no_reference": {
           "late": 0,
           "missed": 80,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 0,
           "on_time": 0
         },
         "reference_added": {
           "late": 0,
           "missed": 80,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 0,
           "on_time": 0
         },
         "require_ref": {
           "late": 0,
           "missed": 80,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 0,
           "on_time": 0
         },
         "runs": 80,
@@ -470,16 +2032,22 @@
         "no_reference": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 0,
           "on_time": 80
         },
         "reference_added": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 0,
           "on_time": 80
         },
         "require_ref": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 0,
           "on_time": 80
         },
         "runs": 80,
@@ -490,16 +2058,22 @@
         "no_reference": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 0,
           "on_time": 80
         },
         "reference_added": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 0,
           "on_time": 80
         },
         "require_ref": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 0,
           "on_time": 80
         },
         "runs": 80,
@@ -510,16 +2084,22 @@
         "no_reference": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 0,
           "on_time": 80
         },
         "reference_added": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 0,
           "on_time": 80
         },
         "require_ref": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 0,
           "on_time": 80
         },
         "runs": 80,
@@ -530,16 +2110,22 @@
         "no_reference": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 0,
           "on_time": 80
         },
         "reference_added": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 80,
           "on_time": 80
         },
         "require_ref": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 80,
           "on_time": 80
         },
         "runs": 80,
@@ -550,16 +2136,22 @@
         "no_reference": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 0,
           "on_time": 80
         },
         "reference_added": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 0,
           "on_time": 80
         },
         "require_ref": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 0,
           "on_time": 80
         },
         "runs": 80,
@@ -570,16 +2162,22 @@
         "no_reference": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 0,
           "on_time": 80
         },
         "reference_added": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 80,
           "on_time": 80
         },
         "require_ref": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 80,
           "on_time": 80
         },
         "runs": 80,
@@ -590,16 +2188,22 @@
         "no_reference": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 0,
           "on_time": 80
         },
         "reference_added": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 80,
           "on_time": 80
         },
         "require_ref": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 80,
           "on_time": 80
         },
         "runs": 80,
@@ -610,16 +2214,22 @@
         "no_reference": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 0,
           "on_time": 79
         },
         "reference_added": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 79,
           "on_time": 79
         },
         "require_ref": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 79,
           "on_time": 79
         },
         "runs": 79,
@@ -630,16 +2240,22 @@
         "no_reference": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 0,
           "on_time": 79
         },
         "reference_added": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 79,
           "on_time": 79
         },
         "require_ref": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 79,
           "on_time": 79
         },
         "runs": 79,
@@ -650,16 +2266,22 @@
         "no_reference": {
           "late": 32,
           "missed": 16,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 0,
           "on_time": 29
         },
         "reference_added": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 77,
           "on_time": 77
         },
         "require_ref": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 77,
           "on_time": 77
         },
         "runs": 77,
@@ -670,16 +2292,22 @@
         "no_reference": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 0,
           "on_time": 80
         },
         "reference_added": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 0,
           "on_time": 80
         },
         "require_ref": {
           "late": 1,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 0,
           "on_time": 79
         },
         "runs": 80,
@@ -690,16 +2318,22 @@
         "no_reference": {
           "late": 0,
           "missed": 80,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 0,
           "on_time": 0
         },
         "reference_added": {
           "late": 0,
           "missed": 80,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 0,
           "on_time": 0
         },
         "require_ref": {
           "late": 0,
           "missed": 80,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 0,
           "on_time": 0
         },
         "runs": 80,
@@ -710,16 +2344,22 @@
         "no_reference": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 0,
           "on_time": 80
         },
         "reference_added": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 0,
           "on_time": 80
         },
         "require_ref": {
           "late": 0,
           "missed": 0,
+          "needs_the_dao": 0,
+          "needs_the_dao_if_triggered_late": 0,
           "on_time": 80
         },
         "runs": 80,
@@ -762,7 +2402,10 @@
             "ts": 1796425826
           }
         ],
-        "other_freezes": 1
+        "needs_the_dao": 0,
+        "other_freezes": 1,
+        "tripping_rounds": 4,
+        "tripping_rounds_that_need_the_dao": []
       },
       "reference": "none in this data",
       "reference_added": {
@@ -796,13 +2439,19 @@
             "ts": 1796425826
           }
         ],
-        "other_freezes": 1
+        "needs_the_dao": 0,
+        "other_freezes": 1,
+        "tripping_rounds": 4,
+        "tripping_rounds_that_need_the_dao": []
       },
       "require_ref": {
         "bad_prints_caught": 0,
         "freezes": 0,
         "list": [],
-        "other_freezes": 0
+        "needs_the_dao": 0,
+        "other_freezes": 0,
+        "tripping_rounds": 0,
+        "tripping_rounds_that_need_the_dao": []
       },
       "rounds_with_a_fresh_reference_pct": 0.0
     },
@@ -866,38 +2515,28 @@
             "ts": 1796425826
           }
         ],
-        "other_freezes": 4
+        "needs_the_dao": 0,
+        "other_freezes": 4,
+        "tripping_rounds": 9,
+        "tripping_rounds_that_need_the_dao": []
       },
       "reference": "Reflector external feed",
       "reference_added": {
         "bad_prints_caught": 0,
-        "freezes": 4,
+        "freezes": 3,
         "list": [
           {
             "dev_bps": 753,
             "known_bad_print": false,
             "ledger": 62774719,
             "median": 0.1827423957752,
-            "open_secs": 6902,
-            "outcome": "recovered",
+            "open_secs": null,
+            "outcome": "dao_only",
             "price": 0.19651776553022,
             "reason": "Deviation",
             "ref_dev_bps": 8,
             "refs_used": 1,
             "ts": 1779975029
-          },
-          {
-            "dev_bps": 752,
-            "known_bad_print": false,
-            "ledger": 62793456,
-            "median": 0.21842549686805,
-            "open_secs": 97199,
-            "outcome": "recovered",
-            "price": 0.23485685178264,
-            "reason": "Deviation",
-            "ref_dev_bps": 19,
-            "refs_used": 1,
-            "ts": 1780084229
           },
           {
             "dev_bps": 776,
@@ -917,8 +2556,8 @@
             "known_bad_print": false,
             "ledger": 65827938,
             "median": 0.10975460578137,
-            "open_secs": 2395,
-            "outcome": "recovered",
+            "open_secs": null,
+            "outcome": "dao_only",
             "price": 0.10068034114609,
             "reason": "Deviation",
             "ref_dev_bps": 177,
@@ -926,13 +2565,26 @@
             "ts": 1796425826
           }
         ],
-        "other_freezes": 4
+        "needs_the_dao": 2,
+        "other_freezes": 3,
+        "tripping_rounds": 9,
+        "tripping_rounds_that_need_the_dao": [
+          62774719,
+          62793456,
+          62793604,
+          65827938,
+          65827998,
+          65828058
+        ]
       },
       "require_ref": {
         "bad_prints_caught": 0,
         "freezes": 0,
         "list": [],
-        "other_freezes": 0
+        "needs_the_dao": 0,
+        "other_freezes": 0,
+        "tripping_rounds": 0,
+        "tripping_rounds_that_need_the_dao": []
       },
       "rounds_with_a_fresh_reference_pct": 99.24
     },
@@ -957,7 +2609,10 @@
             "ts": 1771730121
           }
         ],
-        "other_freezes": 0
+        "needs_the_dao": 0,
+        "other_freezes": 0,
+        "tripping_rounds": 1,
+        "tripping_rounds_that_need_the_dao": []
       },
       "reference": "Reflector external feed",
       "reference_added": {
@@ -978,7 +2633,10 @@
             "ts": 1771730121
           }
         ],
-        "other_freezes": 0
+        "needs_the_dao": 0,
+        "other_freezes": 0,
+        "tripping_rounds": 1,
+        "tripping_rounds_that_need_the_dao": []
       },
       "require_ref": {
         "bad_prints_caught": 1,
@@ -998,7 +2656,10 @@
             "ts": 1771730121
           }
         ],
-        "other_freezes": 0
+        "needs_the_dao": 0,
+        "other_freezes": 0,
+        "tripping_rounds": 1,
+        "tripping_rounds_that_need_the_dao": []
       },
       "rounds_with_a_fresh_reference_pct": 99.24
     },
@@ -1023,7 +2684,10 @@
             "ts": 1771724427
           }
         ],
-        "other_freezes": 0
+        "needs_the_dao": 0,
+        "other_freezes": 0,
+        "tripping_rounds": 1,
+        "tripping_rounds_that_need_the_dao": []
       },
       "reference": "none in this data",
       "reference_added": {
@@ -1044,13 +2708,19 @@
             "ts": 1771724427
           }
         ],
-        "other_freezes": 0
+        "needs_the_dao": 0,
+        "other_freezes": 0,
+        "tripping_rounds": 1,
+        "tripping_rounds_that_need_the_dao": []
       },
       "require_ref": {
         "bad_prints_caught": 0,
         "freezes": 0,
         "list": [],
-        "other_freezes": 0
+        "needs_the_dao": 0,
+        "other_freezes": 0,
+        "tripping_rounds": 0,
+        "tripping_rounds_that_need_the_dao": []
       },
       "rounds_with_a_fresh_reference_pct": 0.0
     },
@@ -1061,20 +2731,29 @@
         "bad_prints_caught": 0,
         "freezes": 0,
         "list": [],
-        "other_freezes": 0
+        "needs_the_dao": 0,
+        "other_freezes": 0,
+        "tripping_rounds": 0,
+        "tripping_rounds_that_need_the_dao": []
       },
       "reference": "none in this data",
       "reference_added": {
         "bad_prints_caught": 0,
         "freezes": 0,
         "list": [],
-        "other_freezes": 0
+        "needs_the_dao": 0,
+        "other_freezes": 0,
+        "tripping_rounds": 0,
+        "tripping_rounds_that_need_the_dao": []
       },
       "require_ref": {
         "bad_prints_caught": 0,
         "freezes": 0,
         "list": [],
-        "other_freezes": 0
+        "needs_the_dao": 0,
+        "other_freezes": 0,
+        "tripping_rounds": 0,
+        "tripping_rounds_that_need_the_dao": []
       },
       "rounds_with_a_fresh_reference_pct": 0.0
     },
@@ -1099,7 +2778,10 @@
             "ts": 1771719322
           }
         ],
-        "other_freezes": 0
+        "needs_the_dao": 0,
+        "other_freezes": 0,
+        "tripping_rounds": 2,
+        "tripping_rounds_that_need_the_dao": []
       },
       "reference": "none in this data",
       "reference_added": {
@@ -1120,18 +2802,204 @@
             "ts": 1771719322
           }
         ],
-        "other_freezes": 0
+        "needs_the_dao": 0,
+        "other_freezes": 0,
+        "tripping_rounds": 2,
+        "tripping_rounds_that_need_the_dao": []
       },
       "require_ref": {
         "bad_prints_caught": 0,
         "freezes": 0,
         "list": [],
-        "other_freezes": 0
+        "needs_the_dao": 0,
+        "other_freezes": 0,
+        "tripping_rounds": 0,
+        "tripping_rounds_that_need_the_dao": []
       },
       "rounds_with_a_fresh_reference_pct": 0.0
     }
   ],
-  "label": "SECOND EXPERIMENT, designed after seeing the holdout results. Not blind. The numbers in thresholds.json are unchanged; only a reference is added, and require_ref switched on in one setting.",
+  "label": "SECOND EXPERIMENT, designed after seeing the holdout results. Not blind. The numbers in thresholds.json are unchanged. A reference is added, require_ref is switched on in one setting, and ref_max_dev_bps is 690 instead of 750.",
+  "needs_the_dao": "Outcome dao_only: the reference contradicted the median at the trip, so the contract's recover() always fails and only the DAO reopens. How long that takes is unknown, so open_secs is null. The walk opens no new incident on the asset for the 120,960 ledgers (about 7 days) that thresholds.json assumes before the DAO acts.",
+  "no_reference_freezes_on_a_shifted_baseline": {
+    "calibration": {
+      "list": [
+        {
+          "asset": "FIDR",
+          "baseline": 0.00253559310956,
+          "dev_bps": 1095,
+          "ledger": 60758045,
+          "outcome": "recovered",
+          "pool_asset": false,
+          "price": 0.00281326300182,
+          "rounds_held": 19,
+          "ts": 1768354524
+        },
+        {
+          "asset": "aeUSDC",
+          "baseline": 1.23936961046684,
+          "dev_bps": 754,
+          "ledger": 60965429,
+          "outcome": "recovered",
+          "pool_asset": false,
+          "price": 1.33291041718849,
+          "rounds_held": 19,
+          "ts": 1769544924
+        }
+      ],
+      "other_assets": {
+        "after_a_step_down": 2,
+        "after_a_step_down_and_not_recovered": 0,
+        "freezes": 100,
+        "older_level_returned": 2
+      },
+      "pool_assets": {
+        "after_a_step_down": 0,
+        "after_a_step_down_and_not_recovered": 0,
+        "freezes": 4,
+        "older_level_returned": 0
+      }
+    },
+    "holdout": {
+      "list": [
+        {
+          "asset": "SSLX",
+          "baseline": 0.00057918385163,
+          "dev_bps": 866,
+          "ledger": 61433591,
+          "outcome": "recovered",
+          "pool_asset": false,
+          "price": 0.00052897523938,
+          "rounds_held": 17,
+          "ts": 1772259625
+        },
+        {
+          "asset": "SSLX",
+          "baseline": 0.00055488543807,
+          "dev_bps": 867,
+          "ledger": 61581476,
+          "outcome": "recovered",
+          "pool_asset": false,
+          "price": 0.00060304666724,
+          "rounds_held": 12,
+          "ts": 1773110422
+        },
+        {
+          "asset": "SSLX",
+          "baseline": 0.00060605594511,
+          "dev_bps": 1092,
+          "ledger": 61777225,
+          "outcome": "dao",
+          "pool_asset": false,
+          "price": 0.0005398328392,
+          "rounds_held": 19,
+          "ts": 1774232427
+        },
+        {
+          "asset": "SSLX",
+          "baseline": 0.00050610211587,
+          "dev_bps": 996,
+          "ledger": 62377791,
+          "outcome": "recovered",
+          "pool_asset": false,
+          "price": 0.00055652411428,
+          "rounds_held": 13,
+          "ts": 1777683627
+        },
+        {
+          "asset": "SSLX",
+          "baseline": 0.00055127255594,
+          "dev_bps": 874,
+          "ledger": 62390980,
+          "outcome": "recovered",
+          "pool_asset": false,
+          "price": 0.00059949381194,
+          "rounds_held": 6,
+          "ts": 1777759826
+        },
+        {
+          "asset": "SSLX",
+          "baseline": 0.00054846826951,
+          "dev_bps": 1519,
+          "ledger": 62391452,
+          "outcome": "recovered",
+          "pool_asset": false,
+          "price": 0.00063182540571,
+          "rounds_held": 8,
+          "ts": 1777762551
+        },
+        {
+          "asset": "SSLX",
+          "baseline": 0.0000630314219,
+          "dev_bps": 869,
+          "ledger": 65240789,
+          "outcome": "recovered",
+          "pool_asset": false,
+          "price": 0.00005755227568,
+          "rounds_held": 8,
+          "ts": 1793489729
+        },
+        {
+          "asset": "EURC:GAQR",
+          "baseline": 0.86683527664262,
+          "dev_bps": 1326,
+          "ledger": 62659541,
+          "outcome": "recovered",
+          "pool_asset": false,
+          "price": 0.98185153204799,
+          "rounds_held": 1,
+          "ts": 1779310529
+        },
+        {
+          "asset": "EURC:GAQR",
+          "baseline": 0.86686021413215,
+          "dev_bps": 1324,
+          "ledger": 62660010,
+          "outcome": "recovered",
+          "pool_asset": false,
+          "price": 0.98169803735333,
+          "rounds_held": 6,
+          "ts": 1779313227
+        },
+        {
+          "asset": "EURC:GAQR",
+          "baseline": 0.87096066818014,
+          "dev_bps": 1299,
+          "ledger": 62667310,
+          "outcome": "recovered",
+          "pool_asset": false,
+          "price": 0.98414452723771,
+          "rounds_held": 8,
+          "ts": 1779355223
+        },
+        {
+          "asset": "EURC:GAQR",
+          "baseline": 0.87946761759047,
+          "dev_bps": 1008,
+          "ledger": 62680263,
+          "outcome": "recovered",
+          "pool_asset": false,
+          "price": 0.96814382293215,
+          "rounds_held": 8,
+          "ts": 1779429927
+        }
+      ],
+      "other_assets": {
+        "after_a_step_down": 8,
+        "after_a_step_down_and_not_recovered": 0,
+        "freezes": 201,
+        "older_level_returned": 11
+      },
+      "pool_assets": {
+        "after_a_step_down": 0,
+        "after_a_step_down_and_not_recovered": 0,
+        "freezes": 9,
+        "older_level_returned": 0
+      }
+    }
+  },
+  "ref_max_dev_bps": 690,
+  "ref_max_dev_bps_note": "With references the contract requires ref_max_dev_bps to be a little smaller than the recovery band (refs_fit_band in firebreak-policy). At band 750 that rules out 750, and 690 is the recommended value. It was changed after a security review and not tuned on these results, but it was chosen after the results at 750 had been seen. Everything at the top level uses 690; the same run at 750 is under at_ref_max_dev_bps_750.",
   "reference": {
     "caveat": "Same operators as the Stellar-DEX feed, different price sources. Quoted in USD, while the DEX feed is quoted in USDC.",
     "file": "crates/backfill/data/reference-cex.csv.gz",
