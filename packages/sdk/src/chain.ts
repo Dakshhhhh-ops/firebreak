@@ -100,6 +100,11 @@ export class Chain {
       if (r.status === 'TRY_AGAIN_LATER' && i < 10) { await sleep(2000); continue; }
       throw new Error(`send ${hash}: ${r.status} ${JSON.stringify(r.errorResult ?? '')}`);
     }
+    return this.lookup(hash);
+  }
+
+  /** Waits for a transaction to be included and returns it, whoever sent it. */
+  async lookup(hash: string): Promise<Sent> {
     for (let i = 0; i < 90; i++) {
       const raw = await this.server._getTransaction(hash);
       if (raw.status !== 'NOT_FOUND') {
@@ -109,7 +114,7 @@ export class Chain {
       }
       await sleep(1000);
     }
-    throw new Error(`send ${hash}: not seen on the ledger after 90 s`);
+    throw new Error(`${hash}: not seen on the ledger after 90 s`);
   }
 
   async send(signer: Keypair, op: xdr.Operation, label: string): Promise<Sent> {

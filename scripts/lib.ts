@@ -1,12 +1,13 @@
 // Shared by deploy.ts, scenario.ts and verify.ts: the record file, evidence files, and throwaway testnet keys.
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { Chain, Keypair, TESTNET_HORIZON, onChainError, type Sent } from '../packages/sdk/src/index.ts';
+import { Chain, Keypair, TESTNET_HORIZON, onChainError, stellarAsset, type Sent } from '../packages/sdk/src/index.ts';
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-export const DEPLOYMENTS = join(ROOT, 'deployments');
+// FIREBREAK_DEPLOYMENTS and FIREBREAK_KEYS point a trial run somewhere else.
+export const DEPLOYMENTS = process.env.FIREBREAK_DEPLOYMENTS ? resolve(process.env.FIREBREAK_DEPLOYMENTS) : join(ROOT, 'deployments');
 export const RECORD = join(DEPLOYMENTS, 'testnet.json');
 export const EVIDENCE = join(DEPLOYMENTS, 'evidence');
 const KEYS = process.env.FIREBREAK_KEYS ?? join(homedir(), '.config', 'firebreak', 'testnet-keys.json');
@@ -20,19 +21,37 @@ export interface Record_ {
   accounts: Record<string, string>;
   contracts: Record<string, ContractEntry>;
   transactions: Record<string, TxEntry>;
-  scenario?: { started_at: string; finished_at?: string; steps: ScenarioStep[]; setup: TxEntry[] };
+  sandbox?: Sandbox;
+  scenario?: { started_at: string; finished_at?: string; steps: ScenarioStep[]; setup: TxEntry[]; bot?: BotSample[] };
 }
+export interface Sandbox {
+  contracts: Record<string, ContractEntry>;
+  /** Amounts in stroops for the dashboard's walkthrough. */
+  attack: { collateral: string; borrow: string; small_borrow: string };
+  policy: Record<string, unknown>;
+  walkthrough?: ScenarioStep[];
+}
+/** One run of the real bot: it was only polling, and did not know when the price would come. */
+export interface BotSample { price: TxEntry; trigger: TxEntry; response_seconds: number; bot_reported_seconds: number | null }
 export interface ScenarioStep { step: string; expected: string; observed: string; pool_status: string; tx: TxEntry }
 
-export const ROLES = ['deployer', 'dao', 'supplier', 'borrower', 'anyone'] as const;
+export const ROLES = ['deployer', 'dao', 'supplier', 'borrower', 'anyone', 'bot', 'visitor'] as const;
 export type Role = (typeof ROLES)[number];
+
+/** The rule tested in eval/, read from its file so the two can't drift apart. */
+const tested = JSON.parse(readFileSync(join(ROOT, 'eval', 'thresholds.json'), 'utf8')).policy;
+export const policyFor = (feed: string, asset: string, min_hold_ledgers: number = tested.min_hold_ledgers) => ({
+  feed, feed_asset: stellarAsset(asset), records: tested.records, min_history: tested.min_history, max_dev_bps: tested.max_dev_bps,
+  max_age: BigInt(tested.max_age), refs: [], ref_max_dev_bps: tested.ref_max_dev_bps, require_ref: tested.require_ref, level: 2,
+  min_hold_ledgers, normal_rounds: tested.normal_rounds, band_bps: tested.band_bps,
+});
 
 export function loadRecord(): Record_ | null {
   return existsSync(RECORD) ? JSON.parse(readFileSync(RECORD, 'utf8')) : null;
 }
 export function saveRecord(r: Record_): void {
   mkdirSync(DEPLOYMENTS, { recursive: true });
-  writeFileSync(RECORD + '.tmp', JSON.stringify(r, null, 2) + '\n');
+  writeFileSync(RECORD + '.tmp', JSON.stringify(r, (_, v) => (typeof v === 'bigint' ? v.toString() : v), 2) + '\n');
   renameSync(RECORD + '.tmp', RECORD);
 }
 

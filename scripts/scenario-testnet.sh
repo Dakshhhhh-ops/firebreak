@@ -1,5 +1,12 @@
 #!/usr/bin/env bash
 # Plays the incident on testnet with real transactions and records every hash. Can be run again.
+#   scenario-testnet.sh           everything below in order, about 45 minutes, 30 of them the real recovery
+#   scenario-testnet.sh bot       response time of the real bot, 5 runs (FIREBREAK_BOT=<path to firebreak-watcher>, or it is built)
+#   scenario-testnet.sh story     main pool: Shadow, Active, freeze, refused borrow, exits. Leaves the pool frozen
+#   scenario-testnet.sh recover   finishes the story. Safe to interrupt and start again
+#   scenario-testnet.sh sandbox   the visitor's walkthrough. Independent of the main pool
+#   scenario-testnet.sh price     publishes one normal price on the main feed
+# sandbox can run while recover waits. Run the other phases one after the other.
 # From nothing: scripts/deploy-testnet.sh --fresh && scripts/scenario-testnet.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."
