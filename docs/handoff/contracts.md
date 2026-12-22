@@ -68,6 +68,8 @@ For the bot:
 
 `records` 19, `min_history` 9, `max_dev_bps` 750, `max_age` 600, `ref_max_dev_bps` 750, `require_ref` false, `level` 2, `min_hold_ledgers` 360, `normal_rounds` 6, `band_bps` 750. The policy tests use exactly this.
 
+**With references, `ref_max_dev_bps` must be lower: at most 697 at a band of 750.** `set_policy` refuses more. The median becomes the baseline if it is within that limit of a reference, so it can sit that far below the true price. From there the true price is further away in percent, and it must still be inside the band. The exact rule is `(ref_max_dev_bps + 1) * (10001 + band_bps) <= (band_bps + 1) * 10000`; the extra 1s are there because deviations are rounded down. Steps up need no extra room. The rule assumes that the feed's honest price equals the reference's. If they normally differ by 1%, use about 600.
+
 Mainnet Reflector (`CALI2BYU2JE6WVRUFYTS6MSBNEHGJ35P4AVCZYF3B6QOE3QKOB2PLE6M`, read on 21 Dec 2026) answers `prices` for 20 records and returns nothing for 21, so 19 prior rounds plus the current one fit. It returned 21 rounds when asked for 20; the engine uses the newest 20.
 
 ## Wiring order
@@ -87,31 +89,37 @@ Shadow only: do steps 2 and 7. The guardian argument can then be any address.
 
 - **Recovery also needs `decide` to say Ok.** Otherwise an incident could close while the window is still poisoned, and the next caller could open one with a poisoned baseline. With `require_ref`, a reference must also be fresh.
 - **A DAO decision ends the claim.** After the DAO's `set_status`, `set_target(false)`, a change of engine or a new hand-over, an open incident can neither freeze nor restore. The next `recover` closes it as Resolved without touching the pool, or the next trip replaces it (Superseded) with a new baseline. Setting the same engine again doesn't bring the claim back.
-- **`resolve`, `set_policy`, `remove_policy` and `set_mode(Shadow)` close an open Active incident and leave the freeze to the DAO**, even if other incidents on the pool are open. The pool stays frozen until the DAO calls `guardian.set_status`. `set_policy` still drops the policy to Shadow, so promote it again.
+- **`resolve`, `set_policy`, `remove_policy` and `set_mode(Shadow)` close an open Active incident and leave the freeze to the DAO**, even if other incidents share it. If the DAO had already lifted that freeze and another asset has caused a new one since, the new one is left alone. The pool stays frozen until the DAO calls `guardian.set_status`. `set_policy` still drops the policy to Shadow, so promote it again.
 - **While the DAO has the pool on ice, a level 2 trip stores nothing** and returns `AlreadyFrozen`. A level 4 policy may still raise it from 2 to 4, and recovery goes back to 2.
 - **An open Active incident keeps its pool frozen until it closes.** `trigger` freezes the pool again even if the feed's median has come to believe the bad price.
 - **Recovery is DAO-only when the baseline came from fewer than two agreeing references.** This only happens if every fresh reference disagreed with the feed's median at the trip.
-- **`recover` reopens a pool only if no other Active policy on it trips right now**, reported or not, and all their feeds and references answer. Otherwise it returns `OtherAssetTripping` or `EvidenceUnusable`.
+- **`recover` reopens a pool only if no other Active policy on it trips right now**, reported or not, and each of them can be judged: its feed and references answer, the verdict is Ok, and with `require_ref` at least one reference is fresh. A neighbour with a stale feed or too little history holds the pool shut until it is back or the DAO acts. Otherwise it returns `OtherAssetTripping` or `EvidenceUnusable`.
 - **A pool takes at most 8 policies.** With 8, each with its own feed and four references, `recover` took 56.9M instructions, 25.7 MB of memory and 118 ledger entries on the built WASMs. `trigger` took 10.7M. Mainnet allowed 400M instructions and 400 entries on 21 Dec 2026. The test feed keeps its rounds in fewer entries than Reflector, whose `prices(20)` read 21. That would put 8 policies near 280 entries, which is an estimate, not a measurement.
 - **Level 2 falls back to 4, not to Blend's own 5.** That happens when 75% of the backstop is queued, when the pool is at 5, or when it has left the status Firebreak set.
 - **A failed call is never good news.** A stranger can make our calls to other contracts fail by calling from about 95 levels deep in a call stack. So a feed or reference that doesn't answer blocks recovery, and an unreachable guardian makes the call fail.
 - **A pool in setup (6) is never touched.** Restoring it would open a pool the DAO never opened.
-- `band_bps` can't exceed `max_dev_bps`, and a reference can't be the feed itself.
+- `band_bps` can't exceed `max_dev_bps`, and a reference can't be the feed itself. Two references can't be the same SEP-40 contract (whatever asset they name) or the same Chainlink contract and id, because one party would then count as two that agree.
 
 ## Level 2 or level 4
 
 Level 2 (on ice) stops borrowing. Level 4 (frozen) also stops supplying, including adding collateral. Withdraw and repay work at both.
 
-**Level 2 does not hold against whoever controls 75% of the pool's backstop deposits.** They can queue a withdrawal, call `update_status` (2 to 5), unqueue, call it again (5 to 1) and borrow, all in one transaction. Firebreak can't prevent that first time. The next `trigger` freezes at 4, which no depositor can lift, but a borrow made in between has happened.
+**Level 2 does not hold against backstop depositors who can bring the withdrawal queue to 75%.** They can queue, call `update_status` (2 to 5), unqueue, call it again (5 to 1) and borrow, all in one transaction. What others have already queued counts towards the 75%: with 29% queued, an attacker's 46% was enough in our test.
 
-Choose level 4 when one party, or a few who might act together, could reach 75% of the backstop. The cost is that borrowers can't add collateral during a freeze, though they can still repay. Choose level 2 when the backstop is spread widely.
+This works once per incident. The pool then stays open until someone calls `trigger`, which freezes it at 4, and no depositor can lift that. A borrow made in between has happened.
+
+**After `resolve`, nothing refreezes the pool.** A level 2 freeze that the DAO has taken over can be lifted by depositors in the same way, and `trigger` only acts if the evidence trips again. If the DAO wants the freeze to last, it should call `guardian.set_status(pool, 4)` first and `resolve` after. The same goes for `set_policy`, `remove_policy` and `set_mode(Shadow)` during an incident.
+
+Choose level 4 when one party, or a few who might act together, could bring the queue to 75%. The cost is that borrowers can't add collateral during a freeze, though they can still repay. Choose level 2 when the backstop is spread widely.
 
 ## Limits
 
 - Restoring sets status 0, or 3 followed by `update_status` in the same call. It only undoes the engine's own freeze. Blend refuses both while 75% of the backstop is queued, so `recover` then fails with `GuardianRejected` until the queue drains or the DAO acts.
 - If the pool's admin moves away while an incident is open, `recover` also fails with `GuardianRejected`.
 - A pool frozen at 4 for one asset stays at 4 until its last incident closes, even if the others ask for 2.
-- **Two small steps can lock an honest pool.** Without references: the price goes from 1.00 to 1.07 and stays for 11 rounds, so the median follows. It goes to 1.1449 and stays for 11 more. Neither step trips. Then one honest trade at 1.00 is 12.65% off and trips with 1.1449 as the baseline. The price at 1.00 never comes back into that band, so the pool stays frozen until the DAO acts. The same happens if nobody triggers until the median itself is poisoned. Two references that agree avoid it, because the baseline is then their median. A fix inside the engine would mean trusting some other price as normal, and nothing on-chain says which.
+- **Without references, one small step down can freeze an honest pool until the DAO acts.** The price drops by 7% and stays there for about 11 rounds (55 minutes), so the median follows. Nothing trips. When the honest price returns, it is just over 7.5% above the median and trips, with the low price as the baseline. It never comes back into that band. Anyone can do this on purpose, and on a thin market it is cheap. Two small steps up have the same effect, and so does a bad price that nobody reports until the median believes it. Nothing on-chain says which price was the true one, so the engine can't fix this by itself. Agreeing references do.
+- **Use three or more references.** If only one is fresh at the trip, and it disagrees with the feed, recovery is left to the DAO. So a single blip in a lone reference, or in one of two while the other is stale, freezes an honest pool until the DAO acts.
+- **One bad print every sixth round keeps a frozen pool frozen** for as long as it continues, because recovery needs 6 good rounds in a row.
 - **One bad fresh reference blocks recovery**, even if three others agree with the feed, for as long as it keeps publishing. The DAO can resolve the incident or replace the policy.
 - A reference that is dead (not only stale) blocks recovery, also of the pool's other assets. Stale ones are ignored, as at the trip.
 - A stranger who triggers from deep in a call stack can make a reference that calls another contract look silent at the trip. The baseline is then the feed's median. Recovery still needs every fresh reference to agree with the price.

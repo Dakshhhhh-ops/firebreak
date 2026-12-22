@@ -12,7 +12,7 @@ use firebreak_guardian::{Guardian as GuardianContract, GuardianClient as Guardia
 use proptest::prelude::*;
 use soroban_sdk::{
     symbol_short,
-    testutils::{Address as _, Ledger},
+    testutils::{Address as _, Ledger, MockAuth, MockAuthInvoke},
     vec, BytesN, Map, Symbol, Vec, I256,
 };
 use thin_market_oracle::ThinMarketOracleClient;
@@ -120,7 +120,8 @@ impl T {
         w.submit(&w.borrower, BORROW, &w.usdc, 1).is_some()
     }
 
-    /// Replaces the USTRY policy with one that uses these references for an hour each.
+    /// Replaces the USTRY policy with one that uses these references for an hour
+    /// each, at the widest limit the band allows.
     fn set_refs(&self, sources: &[RefSource], require_ref: bool) {
         let mut p = self.policy(&self.w.ustry);
         for source in sources {
@@ -130,6 +131,7 @@ impl T {
             });
         }
         p.require_ref = require_ref;
+        p.ref_max_dev_bps = 697;
         self.p.set_policy(&self.pool, &self.w.ustry, &p);
     }
 
@@ -446,6 +448,100 @@ fn resolving_one_of_two_incidents_ends_the_claim_of_both() {
     assert_eq!(t.w.status(), 2);
 }
 
+/// The DAO lifted USTRY's freeze, and XLM tripped later. Tidying up USTRY says
+/// nothing about XLM.
+#[test]
+fn closing_a_dead_incident_leaves_other_freezes_alone() {
+    let changes: [&dyn Fn(&T); 4] = [
+        &|t| drop(t.p.resolve(&t.pool, &t.w.ustry)),
+        &|t| t.p.set_policy(&t.pool, &t.w.ustry, &t.policy(&t.w.ustry)),
+        &|t| t.p.set_mode(&t.pool, &t.w.ustry, &Mode::Shadow),
+        &|t| t.p.remove_policy(&t.pool, &t.w.ustry),
+    ];
+    for change in changes {
+        let t = active();
+        t.rounds(1, BAD);
+        t.trigger(&t.w.ustry).unwrap();
+        t.g.set_status(&t.pool, &0);
+        t.w.round(ONE, BAD);
+        let live = t.trigger(&t.w.xlm).unwrap();
+        change(&t);
+        assert_eq!(t.p.incident(&1).unwrap().outcome, Outcome::Resolved);
+        assert_eq!(t.g.hold_id(&t.pool), live.hold);
+        t.rounds(K, ONE);
+        let closed = t.recover(&t.w.xlm).unwrap();
+        assert_eq!(closed.outcome, Outcome::Recovered);
+        assert_eq!(t.w.status(), 0);
+    }
+}
+
+/// A function's name, its arguments, and a call that says whether it succeeded.
+type DaoCall<'a> = (
+    &'a str,
+    Vec<Val>,
+    &'a dyn Fn(&T, &PolicyEngineClient) -> bool,
+);
+
+/// The guardian refuses calls from an engine it no longer lists, also while the
+/// new engine holds a freeze of its own.
+#[test]
+fn a_replaced_engine_can_still_be_tidied_up() {
+    let t = active();
+    let e = &t.w.e;
+    let (pool, asset) = (&t.pool, &t.w.ustry);
+    let policy = t.policy(asset);
+    let changes: [DaoCall; 4] = [
+        ("resolve", (pool, asset).into_val(e), &|t, p| {
+            p.try_resolve(&t.pool, &t.w.ustry).is_ok()
+        }),
+        ("set_policy", (pool, asset, &policy).into_val(e), &|t, p| {
+            let policy = t.policy(&t.w.ustry);
+            p.try_set_policy(&t.pool, &t.w.ustry, &policy).is_ok()
+        }),
+        (
+            "set_mode",
+            (pool, asset, Mode::Shadow).into_val(e),
+            &|t, p| {
+                let shadow = Mode::Shadow;
+                p.try_set_mode(&t.pool, &t.w.ustry, &shadow).is_ok()
+            },
+        ),
+        ("remove_policy", (pool, asset).into_val(e), &|t, p| {
+            p.try_remove_policy(&t.pool, &t.w.ustry).is_ok()
+        }),
+    ];
+    let mut old = t.p.address.clone();
+    for (name, args, call) in changes {
+        let engine = PolicyEngineClient::new(e, &old);
+        t.rounds(25, ONE);
+        t.rounds(1, BAD);
+        engine.trigger(pool, asset);
+        let new = deploy_engine(e, &t.dao, &t.g.address);
+        t.g.set_policy_engine(&Some(new.address.clone()));
+        t.g.set_status(pool, &0);
+        new.set_policy(pool, asset, &policy);
+        new.set_mode(pool, asset, &Mode::Active);
+        let live = new.trigger(pool, asset);
+        // Real auth: only the DAO signs, and only this one call.
+        let dao = MockAuth {
+            address: &t.dao,
+            invoke: &MockAuthInvoke {
+                contract: &old,
+                fn_name: name,
+                args,
+                sub_invokes: &[],
+            },
+        };
+        assert!(call(&t, &engine.mock_auths(&[dao])), "{name}");
+        e.mock_all_auths();
+        assert_eq!(engine.open_incident(pool, asset), None);
+        assert_eq!(t.g.hold_id(pool), live.hold);
+        t.g.set_status(pool, &0);
+        new.resolve(pool, asset);
+        old = new.address;
+    }
+}
+
 #[test]
 fn a_policy_change_hands_the_freeze_to_the_dao() {
     let changes: [&dyn Fn(&T); 3] = [
@@ -553,6 +649,59 @@ fn a_pool_stays_frozen_while_another_asset_trips_unreported() {
     t.p.set_mode(&t.pool, &t.w.ustry, &Mode::Shadow);
     t.recover(&t.w.xlm).unwrap();
     assert_eq!(t.w.status(), 1);
+}
+
+/// A bad price nobody reported must not be forgotten because its feed went quiet.
+#[test]
+fn a_pool_stays_frozen_while_another_asset_cannot_be_judged() {
+    let t = active();
+    t.w.round(BAD, ONE);
+    t.trigger(&t.w.ustry).unwrap();
+    t.w.round(ONE, BAD);
+    let check = || t.p.check(&t.pool, &t.w.xlm);
+    assert!(check().tripped);
+    let ustry_only = |n| {
+        for _ in 0..n {
+            t.w.e.ledger().with_mut(|l| {
+                l.timestamp += 300;
+                l.sequence_number += ROUND_LEDGERS;
+            });
+            t.set_ref(&t.w.feed, ONE);
+        }
+    };
+    ustry_only(K);
+    assert_eq!(check().reason, Reason::Stale);
+    assert_eq!(t.recover(&t.w.ustry), Err(Error::EvidenceUnusable));
+    // The feed is back, with too little history after the gap.
+    ustry_only(20);
+    t.rounds(1, ONE);
+    assert_eq!(check().reason, Reason::ShortHistory);
+    assert_eq!(t.recover(&t.w.ustry), Err(Error::EvidenceUnusable));
+    assert_eq!(t.w.status(), 2);
+    t.rounds(9, ONE);
+    t.recover(&t.w.ustry).unwrap();
+    assert_eq!(t.w.status(), 1);
+}
+
+/// With `require_ref`, a neighbour whose references are all stale says Ok at any
+/// price. That is silence too.
+#[test]
+fn a_neighbour_that_needs_a_reference_must_have_a_fresh_one() {
+    let t = active();
+    let reference = &t.with_refs(1)[0];
+    t.set_refs(&[t.sep40(&reference.address)], true);
+    t.activate(&t.w.ustry);
+    t.rounds(13, ONE); // the reference is over an hour old
+    t.w.round(BAD, BAD);
+    assert_eq!(t.check().reason, Reason::Ok);
+    t.trigger(&t.w.xlm).unwrap();
+    for _ in 0..K {
+        t.w.round(BAD, ONE);
+    }
+    assert_eq!(t.recover(&t.w.xlm), Err(Error::EvidenceUnusable));
+    t.rounds(20, ONE);
+    t.set_ref(reference, ONE);
+    t.recover(&t.w.xlm).unwrap();
 }
 
 mod hop {
@@ -785,9 +934,15 @@ fn invalid_policies_are_refused() {
     let other = Address::generate(e);
     let mut five = Vec::new(e);
     for _ in 0..5 {
-        five.push_back(reference(&other, 60));
+        five.push_back(reference(&Address::generate(e), 60));
     }
-    let edits: [&dyn Fn(&mut Policy); 16] = [
+    let chainlink = |id| RefCfg {
+        source: RefSource::Chainlink(other.clone(), BytesN::from_array(e, &[id; 32])),
+        max_age: 60,
+    };
+    let mut other_name = reference(&other, 60);
+    other_name.source = RefSource::Sep40(other.clone(), Asset::Other(symbol_short!("X")));
+    let edits: [&dyn Fn(&mut Policy); 19] = [
         &|p| p.records = 0,
         &|p| p.records = 20,
         &|p| p.min_history = 0,
@@ -804,13 +959,49 @@ fn invalid_policies_are_refused() {
         &|p| p.refs = five.clone(),
         &|p| p.refs = vec![e, reference(&other, 0)],
         &|p| p.refs = vec![e, reference(&t.w.feed.address, 60)], // not independent
+        &|p| p.refs = vec![e, reference(&other, 60), other_name.clone()], // one contract
+        &|p| p.refs = vec![e, chainlink(1), chainlink(2), chainlink(1)],
+        &|p| {
+            p.refs = vec![e, reference(&other, 60)];
+            p.ref_max_dev_bps = 698;
+        },
     ];
     for (i, edit) in edits.iter().enumerate() {
         let mut p = t.policy(&t.w.ustry);
+        p.ref_max_dev_bps = 697; // so that a bad reference is the only reason
         edit(&mut p);
         let r = t.p.try_set_policy(&t.pool, &t.w.ustry, &p);
         assert_eq!(r, Err(Ok(Error::InvalidPolicy)), "edit {i}");
     }
+    // One Chainlink contract serves many feeds.
+    let mut p = t.policy(&t.w.ustry);
+    p.refs = vec![e, reference(&other, 60), chainlink(1), chainlink(2)];
+    p.ref_max_dev_bps = 697;
+    t.p.set_policy(&t.pool, &t.w.ustry, &p);
+}
+
+/// A median that just agrees with a reference must have the reference's price
+/// inside its band, for every limit `valid` accepts. Checked at the exact edge.
+#[test]
+fn an_agreeing_median_never_puts_the_true_price_outside_the_band() {
+    let t = setup();
+    let mut p = t.policy(&t.w.ustry);
+    for band in 1..=5_000 {
+        p.band_bps = band;
+        let widest = (0..=band).rev().find(|r| {
+            p.ref_max_dev_bps = *r;
+            refs_fit_band(&p)
+        });
+        let r = widest.unwrap() as i128;
+        // The lowest and the highest median still within `r` of 1.00.
+        let step = (r + 1) * ONE / 10_000 - 1;
+        for median in [ONE - step, ONE + step] {
+            assert_eq!(deviation_bps(median, ONE), Some(r as u32));
+            assert!(deviation_bps(ONE, median) <= Some(band), "band {band}");
+        }
+    }
+    (p.band_bps, p.ref_max_dev_bps) = (u32::MAX, u32::MAX);
+    assert!(!refs_fit_band(&p)); // no overflow
 }
 
 // ---- feeds and references
@@ -1011,35 +1202,48 @@ fn a_baseline_from_too_few_references_leaves_recovery_to_the_dao() {
 
 // ---- known limits, kept on purpose
 
-/// Two steps of 7%, each too small to trip, drag the median away from the true
-/// price. The honest price then trips, and never comes back into the band.
+/// One step of 7% is too small to trip, but held for 11 rounds it moves the
+/// median. The honest price then trips and never comes back into the band.
 #[test]
-fn limit_two_small_steps_can_leave_recovery_to_the_dao() {
-    for refs in [0, 2] {
+fn limit_one_step_down_without_references_leaves_recovery_to_the_dao() {
+    let t = active();
+    t.rounds(11, ONE * 93 / 100);
+    assert_eq!(t.trigger(&t.w.ustry), Err(Error::NotTripped));
+    t.rounds(1, ONE); // one honest trade
+    let i = t.trigger(&t.w.ustry).unwrap();
+    assert_eq!(i.baseline, ONE * 93 / 100);
+    t.rounds(40, ONE);
+    assert_eq!(t.recover(&t.w.ustry), Err(Error::NotRecovered));
+    assert_eq!(t.w.status(), 2);
+}
+
+/// With two honest references the same step ends in a normal recovery.
+#[test]
+fn two_references_undo_a_step_that_would_lock_the_pool() {
+    // 7% trips against the references at once, so the baseline is the true price.
+    // 6.98% is just small enough not to. It becomes the baseline of the next trip.
+    let (caught, missed) = (ONE * 93 / 100, ONE * 930_201 / 1_000_000);
+    for (low, baseline) in [(caught, ONE), (missed, missed)] {
         let t = setup();
-        let refs = t.with_refs(refs);
+        let refs = t.with_refs(2);
         t.activate(&t.w.ustry);
-        let honest_refs = || refs.iter().for_each(|feed| t.set_ref(feed, ONE));
-        t.rounds(11, ONE * 107 / 100);
-        honest_refs();
-        assert_eq!(t.trigger(&t.w.ustry), Err(Error::NotTripped));
-        t.rounds(11, ONE * 11_449 / 10_000);
-        honest_refs();
-        if refs.is_empty() {
-            assert_eq!(t.trigger(&t.w.ustry), Err(Error::NotTripped));
-            t.rounds(1, ONE); // one honest trade
+        let round = |price| {
+            t.rounds(1, price);
+            refs.iter().for_each(|feed| t.set_ref(feed, ONE));
+            let _ = t.trigger(&t.w.ustry);
+        };
+        for _ in 0..11 {
+            round(low);
         }
-        let i = t.trigger(&t.w.ustry).unwrap();
-        t.rounds(30, ONE);
-        honest_refs();
-        if refs.is_empty() {
-            assert_eq!(i.baseline, ONE * 11_449 / 10_000);
-            assert_eq!(t.recover(&t.w.ustry), Err(Error::NotRecovered));
-        } else {
-            // Two references catch the second step and hold the true price.
-            assert_eq!(i.baseline, ONE);
-            t.recover(&t.w.ustry).unwrap();
+        assert_eq!(t.w.status(), if low == caught { 2 } else { 1 });
+        round(BAD);
+        let i = t.p.open_incident(&t.pool, &t.w.ustry).unwrap();
+        assert_eq!((i.baseline, i.dao_only), (baseline, false));
+        for _ in 0..20 {
+            round(ONE);
         }
+        t.recover(&t.w.ustry).unwrap();
+        assert_eq!(t.w.status(), 1);
     }
 }
 
@@ -1102,6 +1306,7 @@ fn the_costliest_calls_fit_in_a_transaction() {
     for (asset, group) in assets.iter().zip(feeds.chunks(5)) {
         let mut p = t.policy(&t.w.ustry);
         p.feed = group[0].address.clone();
+        p.ref_max_dev_bps = 697;
         for feed in &group[1..] {
             p.refs.push_back(RefCfg {
                 source: t.sep40(&feed.address),

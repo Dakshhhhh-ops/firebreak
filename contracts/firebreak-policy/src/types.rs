@@ -44,8 +44,11 @@ pub struct Policy {
     pub max_dev_bps: u32,
     /// Seconds after which the feed's newest round is stale.
     pub max_age: u64,
-    /// At most 4 independent references.
+    /// At most 4 independent references, each a different source. Use three or
+    /// more. Without any, one held step down of about 7% can freeze an honest
+    /// pool until the DAO acts. With one, a single blip in it can.
     pub refs: Vec<RefCfg>,
+    /// With references, 697 at most for a band of 750.
     pub ref_max_dev_bps: u32,
     /// Trip only if a fresh reference disagrees with the feed.
     pub require_ref: bool,

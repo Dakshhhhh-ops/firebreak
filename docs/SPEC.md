@@ -19,46 +19,55 @@ A DAO writes a policy for its Blend v2 pool: the evidence that counts, the one p
 Source: https://stellarindex.io/incidents/2026-02-22-yieldblox-pool-oracle-exploit/ and the transactions in `fixtures/yieldblox-2026-02`.
 
 - The adapter compares with **one** previous round, so a rejected price becomes the next baseline.
-- On the recorded feed, a 12-round median flags ledger 61340315. That is 328 s before borrow 1, 407 s before borrow 2 and 545 s before borrow 3.
+- On the recorded feed, the frozen rule (19 rounds, 7.5%, `eval/thresholds.json`) flags ledger 61340315. That is 328 s before borrow 1, 407 s before borrow 2 and 545 s before borrow 3.
 - From the accepted price, the windows are 23 s, 102 s and 240 s. Always say which start point a number uses.
 - The pool admin is a governor whose settings, read on 16 Dec 2026, add up to 120,960 ledgers (about 7 days). This is separate from Blend's own 7-day queue for reserve changes. Blend's `set_status` has no delay; the delay is the governor's.
 
 ## 2. Scope
 
-**In:** Blend v2, policy engine, Shadow and Active modes, evidence-based recovery, on-chain incident records, replay with a response-time slider, evaluation on unseen data, live mainnet shadow run, permissionless trigger bot, dashboard, testnet deployment.
+**In:** Blend v2, policy engine, Shadow and Active modes, evidence-based recovery, on-chain incident records, replay with a response-time slider, evaluation on a holdout after the calibration window (the incident is inside it and is not unseen data), live mainnet shadow run, permissionless trigger bot, dashboard, testnet deployment.
 
 **Out:** keeper quorum, multisig account variant, registry, MCP server, AI narrator, tokens, insurance, cross-chain. DeFindex is future work: the vault role exists, but one integration done fully comes first.
 
 ## 3. Contracts (soroban-sdk 30, no upgrade function in any of them)
 
 ### 3.1 `firebreak-core` (no_std library)
-Status severity and `lane_allows`, plus the **pure decision function** `decide(rounds, refs, cfg) -> Verdict`. It takes no `Env`. The contract, the bot, the backtest and the replay all call this one function, so results can't drift apart.
+Status severity and `lane_allows`, plus the **pure decision functions** `decide(now, rounds, refs, cfg) -> Verdict` and `recovered(now, rounds, refs, baseline, rcfg, cfg) -> bool`. They take no `Env`. The contract, the bot, the backtest and the replay all call these functions, so results can't drift apart.
+
+**Unchanged since the freeze.** `decide`, `recovered` and `eval/thresholds.json` are as committed in `f97b9de`, before the holdout was run. The security fixes below are all in the guardian and the engine, not in this crate.
 
 ### 3.2 `firebreak-guardian` (the pool's admin)
 - **DAO lane:** one typed wrapper for each of the six Blend admin functions, `accept_pool_admin`, `return_admin` (exit), `set_target`, `set_policy_engine`. Every one requires the DAO's auth. There is no generic call.
 - **Policy lane:** `policy_freeze(pool, level)` and `policy_restore(pool)`. Only the configured engine, as direct invoker, may call them.
   - Freeze: level 2 or 4, never 3 (anyone can undo 3 through `update_status`), never lowers severity, status read back after setting.
-  - Restore: only for a freeze this lane made, only if the status is still the one it set. It returns the pool to its previous state under Blend's own backstop rules.
-- Remove the keeper lane, DeFindex lane, `policy_expiry_ledgers` and `policy_cooldown_ledgers` completely.
+  - **Level 2 falls back to 4, not to Blend's own 5**, when 75% of the backstop is queued, when the pool is at 5, or when it has left the status Firebreak set. Depositors can't lift 4.
+  - Restore: only for a freeze this lane made (a `Hold`), only if the status is still the one it set. It returns the pool to its previous state under Blend's own backstop rules.
+  - A pool in setup (status 6) is never touched.
+- There is no keeper lane, DeFindex lane, policy expiry or policy cooldown.
 
 **Why there is no cooldown.** With a cooldown, an attacker forces a cheap false freeze, lets it lapse, and attacks while trips are blocked. A trip must be possible whenever the evidence holds. A regression test covers this.
 
 ### 3.3 `firebreak-policy` (the engine; renamed from `firebreak-policy-oracle`)
 Policy per (pool, asset), set by the DAO:
 - **Evidence:** the raw feed (not the pool's adapter), `records` N, `min_history`, `max_dev_bps`, `max_age`, optional independent references with `ref_max_dev_bps`, and `require_ref` (deviation alone is not enough; a fresh reference must also disagree).
+- **Reference rules, checked by `set_policy`:** a reference can't be the feed itself. Two references can't be the same SEP-40 contract (whatever asset they name) or the same Chainlink contract and id, because one party would then count as two that agree. `band_bps` can't exceed `max_dev_bps`. With references, `(ref_max_dev_bps + 1) * (10001 + band_bps) <= (band_bps + 1) * 10000`, so at most 697 at a band of 750. Otherwise one step down could lock a pool even with honest references.
+- **At most 8 policies per pool**, so the costliest `recover` fits in one transaction (`TooManyPolicies`).
 - **Action:** level 2 (default) or 4.
-- **Mode:** `Shadow` or `Active`. A new policy always starts in Shadow; only the DAO promotes it.
+- **Mode:** `Shadow` or `Active`. A new policy always starts in Shadow; only the DAO promotes it. `set_mode(Active)` fails unless the guardian wiring is done (`GuardianNotReady`) and the feed has enough fresh rounds and every reference gives a fresh price (`EvidenceUnusable`).
 - **Recovery:** `min_hold_ledgers`, `normal_rounds` K, `band_bps`.
 
 Functions:
 - `check(pool, asset)`: read-only verdict.
-- `trigger(pool, asset)`: anyone. Re-checks. Shadow: records the incident and never touches the pool. Active: freezes and records. Not tripped: error, nothing stored.
-- `recover(pool, asset)`: anyone. Closes the incident only if the minimum hold has passed **and** the last K rounds are all fresh and within `band_bps` of the **baseline stored at the trip**, and any fresh reference agrees. The stored baseline means an attacker can't drag it. A price that settles at a new level (a real crash) does not recover by itself; the DAO decides.
-- `resolve(pool, asset)`: DAO closes an incident by hand. It never changes pool status; the DAO uses the guardian for that.
+- `trigger(pool, asset)`: anyone. Re-checks. Shadow: records the incident and never touches the pool. Active: freezes and records. Not tripped: error, nothing stored. While an Active incident is open, `trigger` freezes the pool again under the same incident if someone other than the DAO lifted it.
+- `recover(pool, asset)`: anyone. Closes the incident only if the minimum hold has passed **and** the last K rounds are all fresh and within `band_bps` of the **baseline stored at the trip**, `decide` says Ok, and any fresh reference agrees. The stored baseline means an attacker can't drag it. A price that settles at a new level (a real crash) does not recover by itself; the DAO decides.
+- **Recovery waits for neighbours.** `recover` reopens the pool only if no other Active policy on it trips right now, reported or not, and each of them can be judged (feed and references answer, verdict Ok, and with `require_ref` a fresh reference). Otherwise `OtherAssetTripping` or `EvidenceUnusable`.
+- **`dao_only`.** When the baseline came from fewer than two agreeing references (every fresh reference disagreed with the feed's median at the trip), `recover` never closes the incident (`DaoOnly`). The DAO decides.
+- `resolve(pool, asset)`: DAO closes an incident by hand and leaves the freeze to the DAO, which uses the guardian to change status. `set_policy`, `remove_policy` and `set_mode(Shadow)` do the same to an open Active incident.
+- **A DAO decision ends the hold.** After the DAO's `set_status`, `set_target(false)`, a change of engine or a new hand-over, an open incident can neither freeze nor restore. The next `recover` closes it as Resolved without touching the pool, or the next trip replaces it (Superseded). Setting the same engine again doesn't bring the claim back. Closing such a dead incident never releases a freeze that another asset caused since.
 - With several open incidents on one pool, the pool is restored only when the last one closes.
 - A Shadow incident must never block a later Active trip.
 
-`Incident { id, pool, asset, mode, reason, price, baseline, dev_bps, refs, opened_ledger, opened_ts, prev_status, new_status, closed_ledger, outcome }`, readable by id and emitted as events.
+`Incident { id, pool, asset, mode, reason, price, baseline, dev_bps, refs, opened_ledger, opened_ts, prev_status, new_status, closed_ledger, outcome, hold, dao_only }`, readable by id and emitted as events. Outcome: Open, Recovered, Resolved, Superseded. The exact types are in `contracts/firebreak-policy/src/types.rs`; `docs/handoff/contracts.md` lists functions, errors and events.
 
 ### 3.4 What Firebreak can't do, even if every caller is hostile
 Move funds, change collateral factors, change the admin, set status 0/1/3 directly, block the DAO, or stop withdrawals and repayments (level 2). Tests prove each line against the real Blend WASM.
@@ -71,6 +80,8 @@ Move funds, change collateral factors, change the admin, set status 0/1/3 direct
 5. **Liquidations continue** at level 2 with the pool's own price. Firebreak can't stop liquidations against a manipulated *low* price. Blend has no status that does.
 6. **Locked admins can't adopt it.** The census lists them.
 7. **Unaudited.** Shadow mode needs no authority; use that first.
+8. **Level 2 can be lifted once per incident** by backstop depositors who can bring the withdrawal queue to 75%. The next `trigger` freezes at 4. A borrow made in between has happened.
+9. More limits, with numbers, are in `docs/handoff/contracts.md` and `SECURITY.md`.
 
 ## 5. Evaluation (answers "you built it knowing the attack")
 - **Calibrate** thresholds only on rounds before 21 Feb 2026 00:00 UTC. Write them to `eval/thresholds.json` and commit that before running anything else.

@@ -90,7 +90,30 @@ fn guardian(e: &Env) -> GuardianClient<'_> {
     GuardianClient::new(e, &PolicyEngine::guardian(e.clone()))
 }
 
+/// Whether two sources are really one. Two agreeing references must be two
+/// parties, so a SEP-40 contract counts once, whatever asset it is asked for.
+fn same_source(a: &RefSource, b: &RefSource) -> bool {
+    match (a, b) {
+        (RefSource::Sep40(a, _), RefSource::Sep40(b, _)) => a == b,
+        _ => a == b,
+    }
+}
+
+/// The median becomes the baseline if it is within `r` = `ref_max_dev_bps` of a
+/// reference, so it can sit that far below the true price. Seen from there, the
+/// true price is r / (1 - r) away, and that must still be inside the band.
+/// Otherwise one step down would lock an honest pool. Both sides carry one bps
+/// more than configured because `deviation_bps` rounds down.
+fn refs_fit_band(p: &Policy) -> bool {
+    let (r, band) = (p.ref_max_dev_bps as u128, p.band_bps as u128);
+    (r + 1) * (10_001 + band) <= (band + 1) * 10_000
+}
+
 fn valid(p: &Policy) -> bool {
+    let repeated = |i: u32, r: &RefCfg| {
+        let mut earlier = p.refs.iter().take(i as usize);
+        earlier.any(|o| same_source(&o.source, &r.source))
+    };
     let independent = |r: &RefCfg| !matches!(&r.source, RefSource::Sep40(a, _) if *a == p.feed);
     (1..=MAX_RECORDS).contains(&p.records)
         && (1..=p.records).contains(&p.min_history)
@@ -98,7 +121,9 @@ fn valid(p: &Policy) -> bool {
         && p.max_age > 0
         && p.refs.len() <= MAX_REFS
         && p.refs.iter().all(|r| r.max_age > 0 && independent(&r))
+        && !(0..).zip(p.refs.iter()).any(|(i, r)| repeated(i, &r))
         && p.ref_max_dev_bps > 0
+        && (p.refs.is_empty() || refs_fit_band(p))
         && !(p.require_ref && p.refs.is_empty())
         && (p.level == LEVEL_ON_ICE || p.level == LEVEL_FROZEN)
         && p.min_hold_ledgers > 0
@@ -129,12 +154,15 @@ fn close(e: &Env, incident: &mut Incident, outcome: Outcome) {
     .publish(e);
 }
 
-/// Closes an incident for the DAO. An Active one hands the pool's freeze to the
-/// DAO, also when other incidents share it: nobody else may lift it any more.
+/// Closes an incident for the DAO. If a freeze still stands behind it, the DAO
+/// takes that over, also when other incidents share it: nobody else may lift it
+/// any more. A later freeze that belongs to other incidents is left alone.
+///
+/// The status stays, but backstop depositors can still lift level 2 and nothing
+/// refreezes it now. For a freeze that lasts, the DAO sets status 4 first.
 fn close_for_dao(e: &Env, incident: &mut Incident) {
     close(e, incident, Outcome::Resolved);
-    // No hold is left if the guardian dropped this engine, and it would refuse the call.
-    if incident.mode == Mode::Active && guardian(e).hold_id(&incident.pool) != 0 {
+    if holds(e, incident) {
         guardian(e).policy_release(&incident.pool);
     }
 }
@@ -355,7 +383,7 @@ impl PolicyEngine {
     /// Closes the open incident if the evidence is normal again, measured from
     /// the baseline stored at the trip. Closing the last incident behind a
     /// freeze also undoes the freeze, unless another Active policy on the pool
-    /// trips or can't be read.
+    /// trips or can't be judged.
     ///
     /// If the DAO has moved the pool since the trip, this only tidies up: the
     /// incident closes as resolved and the pool is left alone.
@@ -453,8 +481,13 @@ impl PolicyEngine {
             if !ev.complete {
                 return Err(Error::EvidenceUnusable);
             }
-            if judge(e, &ev).tripped {
+            let v = judge(e, &ev);
+            if v.tripped {
                 return Err(Error::OtherAssetTripping);
+            }
+            // Silence is not a good price.
+            if v.reason != Reason::Ok || (p.require_ref && v.refs_used == 0) {
+                return Err(Error::EvidenceUnusable);
             }
         }
         match guardian(e).try_policy_restore(pool) {
