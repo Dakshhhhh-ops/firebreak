@@ -2,13 +2,38 @@
 
 **Dashboard:** https://firebreak-stellar.vercel.app (incident replay, live shadow log, evidence, limits, and a testnet pool you can attack yourself)
 
-On 22 Feb 2026 a bad USTRY price let an attacker borrow about $10.87M from the YieldBlox pool on Blend. The pool's price check refused the bad price once, then accepted it when it was published a second time. Changing the pool needed a governor vote with a delay of about 7 days.
+Firebreak is an emergency brake a Blend pool can install from day one. It is for teams and DAOs that run a Blend v2 pool, or are about to open one, and still control its admin: an account key, a multisig or a governor. The DAO decides in advance which price evidence counts and which one protective action is allowed. When the evidence is there, anyone can trigger it.
 
-Firebreak lets a DAO decide in advance what happens in that kind of emergency. The DAO writes a policy for its Blend v2 pool: which price evidence counts, the one protective action allowed, and what recovery needs. After that anyone can call `trigger`. The contract reads the raw Reflector feed itself and decides. Nobody gets a new power to do anything else.
+It is not a way to reopen a frozen pool. Reopening stays with the DAO and Blend's own rules, and Firebreak never lifts a freeze it did not set.
 
-**Where it helps.** Blend's own price check refuses a single bad print as well as Firebreak does. Firebreak adds protection when the bad price is published again (as on 22 Feb), when the price moves in steps or a fast ramp, and when the check is switched off (YieldBlox had it off for XLM and AQUA). In the replay of 22 Feb on Blend's own code, a `trigger` within 327 s of the first bad round blocks all three borrows, $10.87M.
+## Where Blend's pools stand
+
+We read Blend's v2 pools on mainnet on 22 Dec 2026 at ledger 66134335. Six of the pools we found have been opened. On-Ice means no new borrows. Frozen also means no new supply. Withdraw and repay work in both.
+
+| Pool | Status | Share of backstop queued for withdrawal | What Blend would accept from the admin now | Can install Firebreak | Why |
+|---|---|---|---|---|---|
+| FixedV2 | On-Ice (3) | 5.22% | On-Ice, Frozen | No | The admin key is locked. No signer has a weight above 0, so nobody can sign |
+| FixedV2.1 | Active (0) | 5.98% | Active, On-Ice, Frozen | No | The admin is a contract (`zenith-protocols/pool-status-admin`). It can set the status, accept the admin role and change its own owner. It has no way to hand the pool over and can't be upgraded |
+| YieldBloxV2 | On-Ice (3) | 42.40% | On-Ice, Frozen | Yes | Through a governor vote of about 168 h |
+| Orbit | Frozen (4) | 75.21% | Frozen only | Yes | The admin account has enough signer weight |
+| Forex | Frozen (5) | 94.98% | Frozen only | Yes | The admin account has enough signer weight |
+| Etherfuse | Frozen (4) | 53.28% | On-Ice, Frozen | Yes | The admin account has enough signer weight |
+
+Enough signer weight does not show that anyone still holds the keys.
+
+Blend would refuse Active for five of the six. They share the old v2 backstop, whose LP token holds only 11.5 BLND and 0.019 USDC, so none of them meets Blend's backstop minimum. Orbit and Forex are also past the 75% queue limit, above which Blend refuses On-Ice too. Firebreak changes none of this.
+
+What follows from the table:
+
+- Two of the six can never install Firebreak. One of them, FixedV2.1, is the only one of the six where borrowing is on today.
+- For the other four, borrowing is already off. The use is that when borrowing comes back, it comes back with a brake.
+- A new pool can hand its admin to the guardian at setup, before it opens. Blend's rules for Active apply to it as to any other pool.
+
+The census also found five more pools: four that were never opened, and one on ice whose admin is a contract we did not analyse. The list may be incomplete, because Blend's pool factories have no list function. The full read, with every pool ID and admin, is in [packages/census/snapshots/census-2026-12-22.md](packages/census/snapshots/census-2026-12-22.md).
 
 ## The incident, 22 Feb 2026 (UTC)
+
+On 22 Feb 2026 a bad USTRY price let an attacker borrow about $10.87M from the YieldBlox pool on Blend. The pool's price check refused the bad price once, then accepted it when it was published a second time. Changing the pool needed a governor vote with a delay of about 7 days.
 
 | Time | Ledger | Event |
 |---|---|---|
@@ -22,13 +47,17 @@ Firebreak lets a DAO decide in advance what happens in that kind of emergency. T
 
 Sources: [stellarindex.io incident page](https://stellarindex.io/incidents/2026-02-22-yieldblox-pool-oracle-exploit/) and the transactions in `fixtures/yieldblox-2026-02`.
 
+**Where it helps.** Blend's own price check refuses a single bad print as well as Firebreak does. Firebreak adds protection when the bad price is published again (as on 22 Feb), when the price moves in steps or a fast ramp, and when the check is switched off (YieldBlox had it off for XLM and AQUA). In the replay of 22 Feb on Blend's own code, a `trigger` within 327 s of the first bad round blocks all three borrows, $10.87M.
+
 ## How it works
+
+Firebreak lets a DAO decide in advance what happens in that kind of emergency. The DAO writes a policy for its Blend v2 pool: which price evidence counts, the one protective action allowed, and what recovery needs. After that anyone can call `trigger`. The contract reads the raw Reflector feed itself and decides. Nobody gets a new power to do anything else.
 
 1. The DAO hands the pool's admin role to `firebreak-guardian`, which lets only the DAO call Blend's admin functions. The engine may only freeze the pool and lift its own freeze.
 2. The DAO sets a policy per (pool, asset) in `firebreak-policy`. A policy starts in Shadow mode. Only the DAO can switch it to Active.
 3. Anyone calls `trigger`. The contract reads the last rounds of the raw Reflector feed and compares the newest price with the median of the earlier ones (optionally also with independent reference prices).
 4. Shadow mode only records an incident. Active mode puts the pool on ice (Blend status 2): no new borrows, while withdraw and repay keep working. A policy can choose status 4 instead, which also stops new supply.
-5. Anyone can call `recover`. It reopens the pool only after a minimum hold and 6 normal rounds in a row near the price stored at the trip. Otherwise the DAO decides.
+5. Anyone can call `recover`. It reopens the pool only after a minimum hold and 6 normal rounds in a row near the price stored at the trip. Otherwise the DAO decides. It lifts only a freeze Firebreak set, and Blend's backstop rules still apply.
 
 There are no keepers, tokens, timers, cooldowns or upgrade functions. The full rules are in [docs/SPEC.md](docs/SPEC.md) and [docs/handoff/contracts.md](docs/handoff/contracts.md).
 
@@ -37,6 +66,8 @@ There are no keepers, tokens, timers, cooldowns or upgrade functions. The full r
 All numbers come from `eval/`. [eval/README.md](eval/README.md) explains each one.
 
 **The incident is not unseen data.** The median rule was designed after the incident was public. The thresholds (19 rounds, 7.5%) were then chosen only on rounds before 21 Feb 2026 00:00 UTC and committed in `f97b9de` before the holdout was run. They have not changed since. The holdout (21 Feb to 21 Dec 2026, 87,339 rounds) includes the incident.
+
+**Ten months of holdout, the six YieldBlox reserves.** 9 freezes: the known incident, 3 other bad prints (one was AQUA published 94 times too high on 19 May) and 5 false alarms, 4 of them on XLM. New borrowing would have been off for 33 asset-hours in ten months, 27 of them from one XLM freeze.
 
 **Replay of 22 Feb on Blend's own WASM.** Two identical pools, one with Firebreak. The seconds are how long whoever calls `trigger` takes.
 
@@ -49,15 +80,25 @@ All numbers come from `eval/`. [eval/README.md](eval/README.md) explains each on
 
 This is a reconstruction. Real: the pool and adapter WASM as deployed, every recorded USTRY and XLM round, the attacker's 12 pool requests with amounts and order. Reconstructed: pool liquidity, the USTRY collateral factor (0.90), the backstop and the feed contract. Assumed: the attacker keeps the same timing and order, and the trigger lands at the chosen second. It is not a replay of the full ledger state.
 
-**Ten months of holdout, the six YieldBlox reserves.** 9 freezes: the known incident, 3 other bad prints (one was AQUA published 94 times too high on 19 May) and 5 false alarms, 4 of them on XLM. New borrowing would have been off for 33 asset-hours in ten months, 27 of them from one XLM freeze.
+**An example for Etherfuse's pool.** Example, not endorsed by Etherfuse, and made after seeing the holdout, so it is not blind. We read that pool's five reserves and its oracle from mainnet, wrote one policy per reserve with the frozen thresholds (a required reference for XLM only), and replayed them on the prices the pool really reads. The result is weak evidence. That pool does not read the Stellar-DEX feed the 22 Feb print was on: it reads Reflector's exchange feed for XLM and USDC and an issuer-run feed for CETES, USTRY and TESOURO, which showed 1.058 for USTRY that night. In ten months on those feeds there was no sudden bad print to catch. Firebreak froze once, a false alarm on TESOURO that lasted 7.33 hours, and it did not react to a TESOURO price that stayed up to 12.2% too high for 20 rounds. Without the required reference, XLM would have had 4 false alarms; with it, none. The numbers and the command are in [eval/etherfuse-example.md](eval/etherfuse-example.md).
 
 **Compared with Blend's own check.** On single bad prints Blend's previous-round check does as well: it refused the first bad round of all four bad prints and had no false alarms. Firebreak does not beat it there. Firebreak helps when the bad price is published again (as on 22 Feb), when the price moves in steps or a ramp, or when the check is not configured (YieldBlox had it off for XLM and AQUA).
 
 **Generated attacks.** 12 shapes, 3 sizes, 40 starting points on each reserve, none used to pick the numbers. Firebreak catches single spikes, double prints, long poisoning, fast ramps and fast staircases in time. It misses slow ramps, 7% steps every 55 minutes (caught in about a fifth of runs) and a jump after 100 minutes of silence. The full matrix, misses included, is in eval/README.md.
 
-**Where the rule does not fit.** With these thresholds and no reference price, 26 of 44 assets fail the fit test, 7 are borderline and 11 pass. Thin markets trip too often.
-
 A second experiment adds a reference price. It was made after seeing the holdout, so it is not blind. See the last section of eval/README.md.
+
+**Where the rule does not fit.** With these thresholds and no reference price, 26 of 44 assets fail the fit test, 7 are borderline and 11 pass. Thin markets trip too often. The 44 do not include oUSD, a reserve of Orbit, or USDx, EURx and GBPx, reserves of Forex.
+
+## How this compares
+
+**Stellar Oracle Shield, by Sun Zu Lab.** It was awarded $120,000 in round 43 of the Stellar Community Fund (SCF #43). [Its public page](https://communityfund.stellar.org/project/stellar-oracle-shield-by-sun-zu-lab-vh0) describes "an independent, real-time oracle quality monitoring and market health assessment platform". [Its submission page](https://communityfund.stellar.org/submissions/recQ4g4OKMNXnHQX4) describes "an oracle risk monitoring and circuit-breaker infrastructure layer" that "protocols can query before accepting oracle-dependent transactions", "returning a status such as healthy, degraded, or unsafe".
+
+Firebreak acts on a Blend pool itself. It uses the admin role Blend already has, inside limits the DAO set in advance, so the pool's code does not change. We found no public code for Oracle Shield and have not tested the two together.
+
+**The Stellar Development Foundation's guidance.** Its [Stellar DeFi Security Standards and Best Practices](https://stellar.org/blog/ecosystem/stellar-defi-security-standards-and-best-practices) asks for "circuit breakers that pause sensitive functions when something looks wrong", and says: "For circuit breakers and emergency pauses: build them, test them, and know who can pull the lever." It also asks for "Clearly scoped emergency powers." and says: "Emergency actions—pausing, freezing, halting—should be narrowly defined and limited to what's needed to stop an incident".
+
+In Firebreak anyone can pull the lever, but only when the on-chain evidence trips the DAO's policy. The engine can then set one status, 2 (On-Ice) or 4 (Frozen), and lift only its own freeze; there is no generic call and no upgrade function.
 
 ## Run it yourself
 
@@ -119,7 +160,8 @@ What it runs on:
 - Not a fix for slow drift, for a feed poisoned for more than half its window without a reference, or for a jump after a long silence.
 - Not a way to stop liquidations at a manipulated low price. Blend has no status that does.
 - Not cheap to keep open on thin markets: one cheap trade can force a false freeze. Withdraw and repay stay open.
-- Not usable by pools whose admin is locked.
+- Not usable by pools whose admin is locked, or whose admin contract can't hand the pool over. Two of the six opened pools can never install it.
+- Not a way to reopen a frozen pool. Firebreak lifts only its own freeze, and Blend decides which statuses it accepts.
 
 Every claim above maps to a file or command in [CLAIMS.md](CLAIMS.md). Review findings and known limits are in [SECURITY.md](SECURITY.md).
 

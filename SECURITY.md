@@ -47,6 +47,7 @@ The full list, with numbers, is under "Limits" and "Level 2 or level 4" in [docs
 - **Slow drift, a feed poisoned for more than half its window without a reference, and a jump after a long silence are missed.**
 - **Liquidations continue** at the pool's own price. Blend has no status that stops them.
 - **Blend refuses to reopen while 75% of the backstop is queued**, so `recover` fails until the queue drains or the DAO acts.
+- **An admin change can leave an incident stuck.** If the pool's admin moves away from the guardian while an incident is open, `recover` fails with `GuardianRejected` until the DAO calls `resolve`. A tested fix is on the `guardian-admin-change` branch: proposing a new admin ends the engine's claim, like any other DAO decision. It is not deployed. On 22 Dec 2026 testnet quoted about 3,868 XLM to upload a contract file it had not seen before, more than one transaction can pay, so `main` stays at the code that runs on testnet.
 - The Chainlink reference source is tested only against a stand-in. The tests use a stand-in backstop.
 
 ## Reporting an issue

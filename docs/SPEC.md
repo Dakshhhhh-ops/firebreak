@@ -4,7 +4,22 @@
 
 A DAO writes a policy for its Blend v2 pool: the evidence that counts, the one protective action allowed, and what recovery needs. Anyone can submit the pool for evaluation. The contract reads the evidence on-chain itself. In Shadow mode it only records what it would have done. In Active mode it stops new borrowing. There are no operators, keepers, tokens or privileged keys.
 
-## 1. Why: YieldBlox, 22 Feb 2026 (UTC)
+## 1. Why
+
+Firebreak is an emergency brake a Blend pool can install from day one. It is for teams and DAOs that run a Blend v2 pool, or are about to open one, and still control its admin: an account key, a multisig or a governor. It is not a way to reopen a frozen pool.
+
+### Where Blend's pools stand
+
+From the mainnet census of 22 Dec 2026, ledger 66134335 (`packages/census/snapshots/census-2026-12-22.md`):
+
+- Six of the pools we found have been opened. Four could install Firebreak: YieldBloxV2 through a governor vote of about 168 h, and Orbit, Forex and Etherfuse through admin accounts with enough signer weight. That does not show anyone still holds the keys.
+- FixedV2 and FixedV2.1 can never install it. The first has a locked admin key. The second has an admin contract with no way to hand the pool over.
+- Blend would refuse Active for five of the six, because the old v2 backstop's LP token holds only 11.5 BLND and 0.019 USDC. For Orbit and Forex, with 75.21% and 94.98% of the backstop queued for withdrawal, it would accept only Frozen.
+- So for the four, the use is that when borrowing comes back, it comes back with a brake. A new pool can hand its admin to the guardian at setup.
+
+The list may be incomplete. The census also found four pools that were never opened and one on ice whose contract admin we did not analyse.
+
+### The incident: YieldBlox, 22 Feb 2026 (UTC)
 
 | Time | Ledger | Event |
 |---|---|---|
@@ -78,10 +93,11 @@ Move funds, change collateral factors, change the admin, set status 0/1/3 direct
 3. **Slow drift** moves the median and is missed.
 4. **A feed poisoned for more than half the window** is missed without a reference.
 5. **Liquidations continue** at level 2 with the pool's own price. Firebreak can't stop liquidations against a manipulated *low* price. Blend has no status that does.
-6. **Locked admins can't adopt it.** The census lists them.
+6. **Locked admins can't adopt it**, and neither can a pool whose admin contract has no way to hand it over. Two of the six opened pools, FixedV2 and FixedV2.1, can never install it. The census lists them.
 7. **Unaudited.** Shadow mode needs no authority; use that first.
 8. **Level 2 can be lifted once per incident** by backstop depositors who can bring the withdrawal queue to 75%. The next `trigger` freezes at 4. A borrow made in between has happened.
-9. More limits, with numbers, are in `docs/handoff/contracts.md` and `SECURITY.md`.
+9. **It does not reopen a frozen pool.** The engine lifts only its own freeze. A pool that was frozen before Firebreak was installed is reopened by the DAO through `set_status`, and only to a status Blend accepts at that moment, or by Blend's own `update_status` when the backstop recovers (statuses 3 and 5).
+10. More limits, with numbers, are in `docs/handoff/contracts.md` and `SECURITY.md`.
 
 ## 5. Evaluation (answers "you built it knowing the attack")
 - **Calibrate** thresholds only on rounds before 21 Feb 2026 00:00 UTC. Write them to `eval/thresholds.json` and commit that before running anything else.
@@ -94,4 +110,6 @@ Move funds, change collateral factors, change the admin, set status 0/1/3 direct
 Two identical pools from the real Blend v2 WASM with the real recorded prices and request amounts, one with Firebreak. A response-time slider (seconds after the first bad round **or** after the accepted one) shows which borrows would have been blocked. Everything runs offline with `cargo test`. State what is real, what is reconstructed and what is assumed (unchanged attacker timing and ordering).
 
 ## 7. Judges' path
+Start with the pool table in the README: who can install Firebreak, who can't, and why. It comes from `packages/census/snapshots/census-2026-12-22.json`. `cd packages/census && npm ci && npm test` tests the census code, and `npm run census -- --out snapshots` reads mainnet again.
+
 `make demo` (offline, no keys), `make test`, `make verify` (checks every testnet ID and hash). Every README claim maps to a command or hash in `CLAIMS.md`.
