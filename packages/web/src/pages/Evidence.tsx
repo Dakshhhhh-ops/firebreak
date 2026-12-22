@@ -1,14 +1,16 @@
 import { useState } from "react";
 import resultsJson from "../generated/results.json";
+import etherfuseJson from "../generated/etherfuse.json";
 import referenceJson from "../generated/reference.json";
 import shadowJson from "../generated/shadow.json";
 import thresholdsJson from "../generated/thresholds.json";
-import type { FreezeRow, Group, Reference, Results, Shadow, Thresholds } from "../lib/data";
+import { type FreezeRow, type Group, HAND_CHECK, handChecked, type PoolExample, type Reference, type Results, type Shadow, type Thresholds } from "../lib/data";
 import { count, date, dateTime, duration, int, pct, price, short } from "../lib/format";
 import { Key, Missing, Section, Split, Table } from "../ui";
 
 const results = resultsJson as unknown as Results | null;
 const reference = referenceJson as unknown as Reference | null;
+const etherfuse = etherfuseJson as unknown as PoolExample | null;
 const shadow = shadowJson as unknown as Shadow | null;
 const thresholds = thresholdsJson as unknown as Thresholds | null;
 
@@ -24,6 +26,7 @@ export const Evidence = () => (
     </header>
     {results ? <><FalseAlarms r={results} /><Attacks r={results} /></> : <Missing file="eval/results.json">The evaluation has not been run.</Missing>}
     {reference && <SecondPrice r={reference} />}
+    {etherfuse && <Example e={etherfuse} />}
     <ShadowLog />
   </>
 );
@@ -39,9 +42,12 @@ function FalseAlarms({ r }: { r: Results }) {
   const x = (ts: number) => (100 * (ts - first_ts)) / (last_ts - first_ts);
   const tone = (f: FreezeRow) => (f.known_incident ? "held" : f.label === "reverted" ? "lost" : "late");
   return (
-    <Section id="alarms" title="False alarms on unseen prices" note={<><p>{int(r.holdout.rounds)} price updates, {date(first_ts)} to {date(last_ts)}.</p><p>We count every stop as false unless an attack is known, even when the price was plainly wrong.</p></>}>
+    <Section id="alarms" title="False alarms on unseen prices" note={<><p>{int(r.holdout.rounds)} price updates, {date(first_ts)} to {date(last_ts)}.</p><p>{handChecked(good) ? "We checked the stops on the pool's assets by hand. The others were not checked, so there every stop counts as false." : "Unless an attack is known, a stop counts as false here, even when the price was plainly wrong."}</p></>}>
       <div className="pair">
-        <div><p className="big">{good.freezes_without_known_incident}</p><p>false alarms on {good.assets} of the YieldBlox pool's assets. That is one per asset about every {monthsPer(good)} months. The February attack was caught too.</p></div>
+        <div>{handChecked(good)
+          ? <><p className="big">{good.freezes}</p><p>stops in ten months on {good.assets} of the YieldBlox pool's assets: {HAND_CHECK}.</p></>
+          : <><p className="big">{good.freezes_without_known_incident}</p><p>stops without a known attack on {good.assets} of the YieldBlox pool's assets.</p></>}
+          <p>Counting all {good.freezes_without_known_incident} stops without a known attack, wrong prices included, that is one per asset about every {monthsPer(good)} months.</p></div>
         <div><p className="big">{bad.freezes_without_known_incident}</p><p>false alarms on the {bad.assets} other assets of the same feed. That is one per asset about every {monthsPer(bad)} months, too many to use. {unfit} of all {r.assets.length} assets are not fit for this rule.</p></div>
       </div>
       <h3>Every stop on the pool's assets</h3>
@@ -172,6 +178,33 @@ function DaoCost({ r }: { r: Reference }) {
       only the pool's owners (the DAO) can reopen it. With the second price added but not required, {waits(r.holdout)} of the {alarms.length} XLM false alarms would have waited for the DAO,
       against {waits(r.at_ref_max_dev_bps_750.holdout)} of {alarms.length} at {pct(750)}. How long a DAO takes is unknown, so these stops have no length.
     </p>
+  );
+}
+
+function Example({ e }: { e: PoolExample }) {
+  const rows = e.feeds_the_pool_reads.flatMap(({ reserve, results: { holdout: h } }) => [
+    { name: h.same_policy_without_the_reference ? `${reserve}, second price required` : reserve, run: h.policy },
+    ...(h.same_policy_without_the_reference ? [{ name: `${reserve}, no second price`, run: h.same_policy_without_the_reference }] : []),
+  ]);
+  const of = (reserve: string) => e.feeds_the_pool_reads.find((f) => f.reserve === reserve)?.results.holdout;
+  const { first_ts, last_ts } = e.feeds_the_pool_reads[0].results.holdout;
+  const tesouro = of("TESOURO")?.policy, xlm = of("XLM"), late = tesouro?.feeds_more_than_max_dev_bps_apart.list[0];
+  return (
+    <Section id="example" title="Example policies for Etherfuse's pool" note={<>
+      {e.label.map((l) => <p key={l}><strong>{l}</strong></p>)}
+      <p>Prices from {date(first_ts)} to {date(last_ts)}. From <code>eval/etherfuse-example.json</code></p>
+    </>}>
+      <p><strong>This is weak evidence.</strong> Etherfuse's pool does not read the price feed that carried the bad USTRY price on 22 February. On the feeds it does read, there was no sudden wrong price in ten months for Firebreak to catch.</p>
+      {tesouro && late && <p>Firebreak would have stopped the pool {tesouro.freezes === 1 ? "once" : `${tesouro.freezes} times`}, for {tesouro.frozen_hours} hours: a false alarm on TESOURO. It also missed something. The TESOURO price stayed up to {pct(late.largest_gap_bps)} too high for {late.rounds} updates, and Firebreak did not react, because a price that stands still looks normal to it.</p>}
+      {xlm?.same_policy_without_the_reference && <p>XLM would have had {count(xlm.same_policy_without_the_reference.false_alarms, "false alarm")} without a second price, and {xlm.policy.false_alarms || "none"} when a second price had to disagree first. No wrong XLM price occurred, so this can't show what that setting would miss.</p>}
+      <Table stack label="Example results by reserve">
+        <thead><tr><th>Reserve</th><th>Stops</th><th>Sudden wrong prices caught</th><th>False alarms</th><th>Hours stopped</th><th>Furthest from recent prices</th></tr></thead>
+        <tbody>{rows.map(({ name, run }) => (
+          <tr key={name}><td className="lead">{name}</td><td data-l="Stops">{run.freezes}</td><td data-l="Sudden wrong prices caught">{run.bad_prints_caught || "None occurred"}</td><td data-l="False alarms">{run.false_alarms}</td><td data-l="Hours stopped">{run.frozen_hours}</td><td data-l="Furthest away">{(run.largest_distance_from_median.bps / 100).toFixed(2)}%</td></tr>
+        ))}</tbody>
+      </Table>
+      <p className="muted">These policies were never put on-chain. The pool is frozen by its own admin, and this example does not say it can reopen. The full write-up is in <code>eval/etherfuse-example.md</code>.</p>
+    </Section>
   );
 }
 

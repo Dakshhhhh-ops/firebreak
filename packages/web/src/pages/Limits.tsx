@@ -7,6 +7,7 @@ const incident = incidentJson as Incident | null;
 // Plain-word versions of docs/SPEC.md sections 4 and 3.4, and of the limits in docs/handoff/contracts.md.
 const LIMITS: [string, string][] = [
   ["It reacts. It doesn't prevent.", "Somebody has to send the trigger, and it has to land before the borrow. If both arrive in the same ledger, the borrow may go first."],
+  ["It does not reopen a frozen pool.", "If the owners or Blend froze a pool, Firebreak leaves it frozen. Reopening it stays the owners' decision, and Blend's own rules can refuse: a pool can't go back to Active while its backstop (its insurance fund) is too small or too much of it is waiting to leave. The only stop Firebreak can lift is one it made itself."],
   ["Someone can cause a false stop cheaply.", `On a market with little trading, one small trade can move the price. ${incident ? `The bad trade in February cost ${incident.cost_usdc.toFixed(2)} USDC, and the same` : "The same"} trick can stop a healthy pool. Users then can't open new loans until prices recover; withdrawing and repaying still work. Asking for a second, independent price before stopping makes this harder, where such a price exists.`],
   ["Slow manipulation gets through.", "The rule compares a price with recent prices. If someone moves it a little at a time over hours, the recent prices move too and nothing looks unusual."],
   ["A feed that has been wrong for long enough looks normal.", "Once more than half of the recent prices are bad, the bad price is the normal one. Only an independent second price catches this."],

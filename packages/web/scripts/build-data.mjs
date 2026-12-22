@@ -37,6 +37,7 @@ const thresholds = json("eval/thresholds.json");
 write("replay", json("eval/replay-yieldblox.json"));
 write("results", json("eval/results.json"));
 write("reference", json("eval/results-with-reference.json"));
+write("etherfuse", json("eval/etherfuse-example.json"));
 write("deployment", json("deployments/testnet.json"));
 write("census", latest ? { file: snapshots + latest, ...json(snapshots + latest) } : null);
 write("thresholds", thresholds && { calibration: thresholds.calibration, known_bias: thresholds.known_bias, policy: thresholds.policy, rule: thresholds.rule });

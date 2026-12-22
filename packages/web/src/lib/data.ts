@@ -73,6 +73,20 @@ export interface AttackRow {
   blend_rule_let_through: number;
   blend_rule_plus_firebreak_let_through: number;
 }
+/** The hand check in eval/README.md ("1 known incident, 3 other bad prints, 5 false alarms") covers exactly these stops. If the evaluation changes, the split no longer holds. */
+export const handChecked = (own: Group) => own.freezes === 9 && own.freezes_without_known_incident === 8;
+export const HAND_CHECK = "the known attack, 3 other wrong prices on the feed, and 5 false alarms (4 of them XLM)";
+
+/** eval/etherfuse-example.json */
+interface ExampleRun {
+  freezes: number; bad_prints_caught: number; false_alarms: number; frozen_hours: number; largest_distance_from_median: { bps: number };
+  feeds_more_than_max_dev_bps_apart: { list: { rounds: number; largest_gap_bps: number }[] };
+}
+export interface PoolExample {
+  label: string[];
+  feeds_the_pool_reads: { reserve: string; results: { holdout: { first_ts: number; last_ts: number; policy: ExampleRun; same_policy_without_the_reference?: ExampleRun } } }[];
+}
+
 export interface Results {
   thresholds: string;
   holdout: { file: string; rounds: number; first_ts: number; last_ts: number };
@@ -107,16 +121,29 @@ export interface Reference {
 
 export interface Sandbox { contracts: Record<"pool" | "guardian" | "policy_engine" | "feed" | "token_usd" | "token_xlm", { id: string }>; attack: { collateral: string; borrow: string } }
 
+/** What each Blend pool status means, and Blend's name for it. */
+export const STATUS: Record<number, [string, string]> = {
+  0: ["Borrowing is open", "Admin Active"], 1: ["Borrowing is open", "Active"], 2: ["New borrowing is stopped", "Admin On Ice"],
+  3: ["New borrowing is stopped", "On Ice"], 4: ["Borrowing and deposits are stopped", "Admin Frozen"], 5: ["Borrowing and deposits are stopped", "Frozen"], 6: ["The pool is being set up", "Setup"],
+};
+
 export interface Census {
   file: string;
   generated_at: string;
   latest_ledger: number;
-  notes: string[];
-  pools: {
-    name: string; id: string; admin: string; admin_type: string; status: number; status_name: string; backstop_q4w_pct: number;
-    account?: { locked: boolean };
-    governor?: { vote_delay: number; vote_period: number; timelock: number; emergency_delay_ledgers: number; approx_hours: number };
-  }[];
+  list_complete: boolean;
+  backstops: { id: string; lp: { blnd: number; usdc: number } }[];
+  pools: CensusPool[];
+}
+export interface CensusPool {
+  name: string; id: string; admin: string; admin_type: string; status: number; status_name: string;
+  backstop: string; backstop_q4w_pct: number; backstop_data: { tokens: number; threshold_met: boolean };
+  can_install: "yes" | "no" | "unclear"; can_install_reason: string;
+  /** What Blend would accept from the pool's admin at the backstop values read. */
+  status_allowed_now: string[];
+  account?: { locked: boolean; can_sign: boolean };
+  contract?: { code: { can_upgrade: boolean; names_propose_admin: boolean } };
+  governor?: { vote_delay: number; vote_period: number; timelock: number; emergency_delay_ledgers: number; approx_hours: number };
 }
 
 export interface Shadow {

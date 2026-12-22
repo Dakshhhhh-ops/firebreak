@@ -2,7 +2,7 @@ import { type ReactNode, useCallback, useEffect, useState } from "react";
 import deploymentJson from "../generated/deployment.json";
 import { addr, connect, Refused, send, simulate, u32 } from "../lib/chain";
 import thresholdsJson from "../generated/thresholds.json";
-import type { Deployment, Thresholds } from "../lib/data";
+import { type Deployment, STATUS, type Thresholds } from "../lib/data";
 import { clock, count, dateTime, duration, int, pct, price, short } from "../lib/format";
 import { readState, SHOWN, type State } from "../lib/pool";
 import { ContractLink, Missing, Section, Table, Tx } from "../ui";
@@ -11,10 +11,6 @@ import { Sandbox } from "./Sandbox";
 const deployment = deploymentJson as unknown as Deployment | null;
 const tested = (thresholdsJson as unknown as Thresholds | null)?.policy;
 
-const STATUS: Record<number, [string, string]> = {
-  0: ["Borrowing is open", "Admin Active"], 1: ["Borrowing is open", "Active"], 2: ["New borrowing is stopped", "Admin On Ice"],
-  3: ["New borrowing is stopped", "On Ice"], 4: ["Borrowing and deposits are stopped", "Admin Frozen"], 5: ["Borrowing and deposits are stopped", "Frozen"], 6: ["The pool is being set up", "Setup"],
-};
 const REASON = ["The price is normal", "The price is too far from its recent median", "Independent prices disagree with the feed", "The newest price is too old to count as evidence", "There is too little price history to judge", "The feed has no price", "The feed returned bad data"];
 const OUTCOME = ["Open", "Closed: prices recovered", "Closed by the owners", "Replaced by an Active incident"];
 

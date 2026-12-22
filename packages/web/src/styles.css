@@ -48,6 +48,8 @@ nav a[aria-current] { border-color: var(--ink); font-weight: 700; }
 footer { border-top: 2px solid var(--ink); margin-top: 4rem; padding: 1.25rem 0 3rem; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 2rem; font-size: 0.875rem; color: var(--muted); }
 .page-head { padding: clamp(1.75rem, 4vw, 3rem) 0 2rem; display: grid; gap: 1rem; }
 .home { grid-template-columns: 1fr 1fr; gap: 1rem 3rem; padding-bottom: 1.5rem; }
+.home h2 { grid-column: 1 / -1; font-size: clamp(1.4rem, 3vw, 2rem); line-height: 1.25; letter-spacing: -0.01em; max-width: 40ch; }
+.incident { border-top: 1px solid var(--line); }
 .home h1 { grid-column: 1 / -1; max-width: 42ch; }
 .home .lede { font-size: 1rem; }
 .lede { font-size: 1.0625rem; max-width: 66ch; }
@@ -141,8 +143,6 @@ input[type="range"]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 2px #fff
 .limits dt { font-size: 1.0625rem; margin-bottom: 0.25rem; }
 .status { font-size: 1.75rem; font-weight: 700; line-height: 1.25; }
 .status small { display: block; font-weight: 400; margin-top: 0.25rem; }
-.pools { display: grid; gap: 1.25rem; }
-.pools article { display: grid; gap: 0.4rem; border-left: 4px solid var(--ink); padding-left: 1.25rem; }
 .table-wrap { overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
 th, td { text-align: left; vertical-align: top; padding: 0.55rem 1rem 0.55rem 0; border-bottom: 1px solid var(--line); }
