@@ -115,7 +115,7 @@ Choose level 4 when one party, or a few who might act together, could bring the 
 ## Limits
 
 - Restoring sets status 0, or 3 followed by `update_status` in the same call. It only undoes the engine's own freeze. Blend refuses both while 75% of the backstop is queued, so `recover` then fails with `GuardianRejected` until the queue drains or the DAO acts.
-- If the DAO proposes a new admin for the pool (`propose_admin` or `return_admin`), the freeze becomes the DAO's, as after any DAO decision: `recover` then closes the incident as Resolved and leaves the pool alone.
+- If the pool's admin moves away while an incident is open, `recover` also fails with `GuardianRejected`.
 - A pool frozen at 4 for one asset stays at 4 until its last incident closes, even if the others ask for 2.
 - **Without references, one small step down can freeze an honest pool until the DAO acts.** The price drops by 7% and stays there for about 11 rounds (55 minutes), so the median follows. Nothing trips. When the honest price returns, it is just over 7.5% above the median and trips, with the low price as the baseline. It never comes back into that band. Anyone can do this on purpose, and on a thin market it is cheap. Two small steps up have the same effect, and so does a bad price that nobody reports until the median believes it. Nothing on-chain says which price was the true one, so the engine can't fix this by itself. Agreeing references do.
 - **Use three or more references.** If only one is fresh at the trip, and it disagrees with the feed, recovery is left to the DAO. So a single blip in a lone reference, or in one of two while the other is stale, freezes an honest pool until the DAO acts.

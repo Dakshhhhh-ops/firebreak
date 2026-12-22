@@ -200,22 +200,18 @@ impl Guardian {
     }
 
     /// Way out: proposes `to` as the pool's admin. `to` finishes with the
-    /// pool's own `accept_admin`. The policy lane can still freeze until then,
-    /// but a freeze it made before this call is the DAO's from now on.
+    /// pool's own `accept_admin`. The policy lane works until then.
     pub fn return_admin(e: Env, pool: Address, to: Address) {
         require_dao(&e);
         pool::Client::new(&e, &pool).propose_admin(&to);
-        drop_hold(&e, &pool);
         dao_call(&e, pool, "return_admin");
     }
 
     // ---- DAO lane: the six Blend v2 admin functions
 
-    /// Like `return_admin`: a freeze the lane made before this is the DAO's.
     pub fn propose_admin(e: Env, pool: Address, new_admin: Address) {
         require_dao(&e);
         pool::Client::new(&e, &pool).propose_admin(&new_admin);
-        drop_hold(&e, &pool);
         dao_call(&e, pool, "propose_admin");
     }
 
