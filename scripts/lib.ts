@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from '
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { Chain, Keypair, TESTNET_HORIZON, onChainError, stellarAsset, type Sent } from '../packages/sdk/src/index.ts';
+import { Chain, Keypair, TESTNET_HORIZON, busy, onChainError, stellarAsset, type Sent } from '../packages/sdk/src/index.ts';
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 // FIREBREAK_DEPLOYMENTS and FIREBREAK_KEYS point a trial run somewhere else.
@@ -84,6 +84,6 @@ export async function fund(chain: Chain, address: string): Promise<void> {
 
 /** Newest ledger's close time, in seconds: what contracts see as "now". */
 export async function chainTime(chain: Chain): Promise<number> {
-  const r = await chain.server.getLatestLedger();
+  const r = await busy(() => chain.server.getLatestLedger());
   return Number(r.closeTime);
 }

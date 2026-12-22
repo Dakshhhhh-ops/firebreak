@@ -146,7 +146,7 @@ export async function busy<T>(call: () => Promise<T>, tries = 8): Promise<T> {
     try {
       return await call();
     } catch (e) {
-      const transient = (e as { code?: number }).code === -32004 || /retry later|ECONNRESET|socket hang up|50[234]/i.test(String((e as Error)?.message ?? e));
+      const transient = (e as { code?: number }).code === -32004 || /retry later|fetch failed|ECONNRESET|ETIMEDOUT|socket hang up|50[234]/i.test(String((e as Error)?.message ?? e));
       if (!transient || i >= tries) throw e;
       await sleep(1000 * 2 ** Math.min(i, 5));
     }
