@@ -6,6 +6,8 @@ On 22 Feb 2026 a bad USTRY price let an attacker borrow about $10.87M from the Y
 
 Firebreak lets a DAO decide in advance what happens in that kind of emergency. The DAO writes a policy for its Blend v2 pool: which price evidence counts, the one protective action allowed, and what recovery needs. After that anyone can call `trigger`. The contract reads the raw Reflector feed itself and decides. Nobody gets a new power to do anything else.
 
+**Where it helps.** Blend's own price check refuses a single bad print as well as Firebreak does. Firebreak adds protection when the bad price is published again (as on 22 Feb), when the price moves in steps or a fast ramp, and when the check is switched off (YieldBlox had it off for XLM and AQUA). In the replay of 22 Feb on Blend's own code, a `trigger` within 327 s of the first bad round blocks all three borrows, $10.87M.
+
 ## The incident, 22 Feb 2026 (UTC)
 
 | Time | Ledger | Event |
@@ -69,6 +71,17 @@ make eval     # offline: recomputes eval/results.json from the committed price h
 make replay   # offline: recomputes eval/replay-yieldblox.json on Blend's own WASM, about 70 s
 ```
 
+Without `make` (for example on Windows), run the same commands directly:
+
+```sh
+cargo run --locked -q -p firebreak-watcher -- replay-feed                     # demo
+cargo test --locked -p firebreak-core -p firebreak-guardian -p firebreak-policy -p thin-market-oracle
+cargo test --locked --release -p firebreak-watcher -p firebreak-backfill -p firebreak-replay-lab
+bash scripts/verify.sh                                                       # verify (Git Bash)
+cargo run --locked --release -p firebreak-backfill --bin evaluate           # eval
+cargo run --locked --release -p firebreak-replay-lab                        # replay
+```
+
 `bash scripts/verify.sh --offline` checks the saved transaction envelopes without the network, for use after a testnet reset.
 
 The contract build is reproducible. With the pinned Rust and stellar-cli, building the deployed commit gives the WASM hashes listed in `deployments/testnet.json` (copies of the deployed WASMs are in `deployments/wasm/`):
@@ -85,7 +98,9 @@ Contract IDs, WASM hashes and every transaction are in [deployments/testnet.json
 
 The recorded scenario on the main pool, every step sent by an outsider unless it says otherwise: `trigger` at a normal price is refused; a bad price is published (106.74 after 1.057); `trigger` in Shadow records an incident and leaves the pool alone; the DAO switches the policy to Active; `trigger` puts the pool on ice (Blend status Admin_On_Ice); a 50,000 tUSDC borrow that simulated fine before the freeze now fails with Blend error 1206 (InvalidPoolStatus); a supplier withdraws and a borrower repays while frozen; an outsider's direct call to the guardian to unfreeze the pool is refused; `recover` reopens the pool after 6 normal rounds and a hold of 360 ledgers (about 30 minutes); a borrow works again. After the redeploy of 22 Dec 2026, `make verify` ran 353 checks against the network with 0 failures.
 
-**The bot.** `firebreak-watcher run` was pointed at the main pool and a bad price was published five times. The bot's `trigger` landed 40 s (8 ledgers) after the bad price in the first run and 5 s (1 ledger) after it in the other four. In the first run the bot's first check was already at a tripped ledger, 7 ledgers after the price, so the 40 s includes the time before it was looking. These are five runs on testnet, not a guarantee. The records are in `scenario.bot`.
+**The bot.** `firebreak-watcher run` was pointed at the main pool and a bad price was published five times. The bot's `trigger` landed 40 s (8 ledgers) after the bad price in the first run and 5 s (1 ledger) after it in the other four. In the first run the bot's first check was already at a tripped ledger, 7 ledgers after the price, so the 40 s includes the time before it was looking. These are five runs on testnet, not a guarantee. The records are in `scenario.bot`. The bot signs testnet transactions only, by design. On mainnet it runs as `firebreak-watcher shadow`, which only reads Reflector's feed and records what it would have done in `eval/live-shadow.jsonl`; it sends nothing.
+
+**Cost.** The heaviest call is a `recover` on a pool with the maximum of 8 Active policies, each with its own feed and four references. Measured on the built WASMs: 57M instructions, 118 ledger entries and 26 MB of memory. Mainnet allows 400M, 400 and 40 MiB per transaction (read on 22 Dec 2026). `trigger` used 11M instructions and 30 entries. The test is `the_costliest_calls_fit_in_a_transaction`, run with `FIREBREAK_WASM_DIR=deployments/wasm`.
 
 **The sandbox: try it yourself.** A second pool, with its own guardian, policy engine and test feed, runs the same Blend pool WASM with the policy already Active. A visitor needs only a testnet wallet funded by friendbot: no trustline and no key of ours. They can write a normal or a bad price history to the test feed, supply 100 XLM as collateral, see that a 5,000 sUSD borrow would go through at the bad price (simulated, not sent), call `trigger` to freeze the pool, watch the same borrow be refused with error 1206, write normal prices again, call `recover` and borrow. A recorded visitor run is in `sandbox.walkthrough`, and the step-by-step calls are in [docs/handoff/chain-tools.md](docs/handoff/chain-tools.md). Two differences from the main pool: the recovery hold is 3 ledgers instead of 360, and the pool and feed are shared, so people using it at the same time see each other's prices and freezes. If you find it frozen or at a bad price, write a normal history and recover.
 

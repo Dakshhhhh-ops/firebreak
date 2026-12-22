@@ -1281,8 +1281,8 @@ fn an_incident_survives_its_ttl() {
     assert_eq!(t.w.status(), 1);
 }
 
-/// Mainnet allows 400M instructions and 400 ledger entries per transaction (read
-/// on 21 Dec 2026). The numbers only mean something with `FIREBREAK_WASM_DIR` set;
+/// Mainnet allows 400M instructions, 400 ledger entries, 200 disk reads and
+/// 40 MiB of memory per transaction (read on 22 Dec 2026). The numbers only mean something with `FIREBREAK_WASM_DIR` set;
 /// native contract code is not metered.
 #[test]
 fn the_costliest_calls_fit_in_a_transaction() {
@@ -1327,7 +1327,9 @@ fn the_costliest_calls_fit_in_a_transaction() {
             r.mem_bytes,
             r.write_entries
         );
+        // Half the instruction limit as margin; the other limits as read on mainnet.
         assert!(r.instructions < 200_000_000 && entries < 400);
+        assert!(r.disk_read_entries < 200 && r.mem_bytes < 41_943_040);
     };
     round(BAD);
     measure("trigger", &|| drop(t.trigger(&assets[0]).unwrap()));
