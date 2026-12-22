@@ -681,9 +681,9 @@
         "observed": "20 normal rounds, ending now",
         "pool_status": "1 Active",
         "tx": {
-          "hash": "f4f0c3edba889674291b1e61a01736d128af64c2834773a3ea93060028558588",
-          "ledger": 6375920,
-          "closed_at": "2026-12-22T01:34:17.000Z",
+          "hash": "8e26d377c51f062186dfed921a509760096a7c200b9b0f217708635950db16e0",
+          "ledger": 6387976,
+          "closed_at": "2026-12-22T18:18:57.000Z",
           "ok": true
         }
       },
@@ -693,9 +693,9 @@
         "observed": "supplied",
         "pool_status": "1 Active",
         "tx": {
-          "hash": "b80f6e3a60d2de2b49d227c1161fd3203d11c17b3da2588cbfa7aa14796e1516",
-          "ledger": 6375922,
-          "closed_at": "2026-12-22T01:34:27.000Z",
+          "hash": "892f1edf98b9f7e5cf1e09cf3d80bf92f1d411f770f47c0bab7d21fa7dd50aa5",
+          "ledger": 6387978,
+          "closed_at": "2026-12-22T18:19:07.000Z",
           "ok": true
         }
       },
@@ -705,9 +705,9 @@
         "observed": "newest round is 106.74",
         "pool_status": "1 Active",
         "tx": {
-          "hash": "f17b80da24e0cb0b2f6026f33f9bade1c1d44d2f71f1c50ea50447889af6a661",
-          "ledger": 6375924,
-          "closed_at": "2026-12-22T01:34:37.000Z",
+          "hash": "129d056b71d4f7a15c27287a57184f9319f86763b9899a61b681e329ce97b56d",
+          "ledger": 6387980,
+          "closed_at": "2026-12-22T18:19:17.000Z",
           "ok": true
         }
       },
@@ -717,9 +717,9 @@
         "observed": "frozen",
         "pool_status": "2 Admin_On_Ice",
         "tx": {
-          "hash": "329cebf6d2589ede3a2544b3629029bf18a583fb7a6d765123d83ddaaf3f1c18",
-          "ledger": 6375925,
-          "closed_at": "2026-12-22T01:34:42.000Z",
+          "hash": "11ffb71268916e56173638155196868f4515062d07bb21b2dab3214ae80a1bb3",
+          "ledger": 6387981,
+          "closed_at": "2026-12-22T18:19:22.000Z",
           "ok": true
         }
       },
@@ -729,9 +729,9 @@
         "observed": "20 normal rounds, ending now",
         "pool_status": "2 Admin_On_Ice",
         "tx": {
-          "hash": "d2f5a579370803febd85ec7deeb845bbf224129444feb3b7d0e2be66df846f55",
-          "ledger": 6375926,
-          "closed_at": "2026-12-22T01:34:47.000Z",
+          "hash": "b803580630ec1d8be5007a7dec45583d0f152ddcfcefae090e1c42374e51e420",
+          "ledger": 6387982,
+          "closed_at": "2026-12-22T18:19:27.000Z",
           "ok": true
         }
       },
@@ -741,9 +741,9 @@
         "observed": "recovered",
         "pool_status": "1 Active",
         "tx": {
-          "hash": "7bb3bcab7718d0d622752c0da6263549ef800c063a43e4c474aa0f6ae99a3dc8",
-          "ledger": 6375931,
-          "closed_at": "2026-12-22T01:35:12.000Z",
+          "hash": "5bb8482db6384a7036bd217e68918bc1b364ef9e64dfc0d10215f5021cb4fc2e",
+          "ledger": 6387987,
+          "closed_at": "2026-12-22T18:19:52.000Z",
           "ok": true
         }
       },
@@ -753,9 +753,9 @@
         "observed": "borrowed",
         "pool_status": "1 Active",
         "tx": {
-          "hash": "a7ca44d0349a31f429b321069810dddf08e72acf02399fbc2675cd03c0ca594b",
-          "ledger": 6375932,
-          "closed_at": "2026-12-22T01:35:17.000Z",
+          "hash": "3093fb12f9b65bed59f9de51f7bdf41894be6da48bfe4d5cd88734517f66ac9e",
+          "ledger": 6387988,
+          "closed_at": "2026-12-22T18:19:57.000Z",
           "ok": true
         }
       }
