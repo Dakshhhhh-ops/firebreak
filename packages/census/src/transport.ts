@@ -39,13 +39,18 @@ export function liveTransport(recordTo?: string): Transport {
       return out;
     },
     async rpc(url, method, params) {
-      const { status, body } = await fetchJson(url, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
-      });
-      if (status !== 200) throw new Error(`RPC ${method} -> HTTP ${status}`);
-      const b = body as { result?: unknown; error?: unknown };
+      let b: { result?: unknown; error?: { code?: number } } = {};
+      for (let attempt = 0; attempt < 8; attempt++) {
+        const { status, body } = await fetchJson(url, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
+        });
+        if (status !== 200) throw new Error(`RPC ${method} -> HTTP ${status}`);
+        b = body as typeof b;
+        if (b.error?.code !== -32004) break; // "preflight queue full; retry later"
+        await new Promise((r) => setTimeout(r, Math.min(30_000, 1000 * 2 ** attempt)));
+      }
       if (b.error) throw new Error(`RPC ${method} error: ${JSON.stringify(b.error)}`);
       rec[key(url, method, params)] = trim(method, b.result);
       return b.result;

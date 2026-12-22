@@ -1,4 +1,4 @@
-import { Account, Contract, Networks, TransactionBuilder, nativeToScVal, scValToNative, xdr } from '@stellar/stellar-sdk';
+import { Account, Contract, contract, Networks, TransactionBuilder, nativeToScVal, scValToNative, xdr } from '@stellar/stellar-sdk';
 import type { Transport } from './transport.ts';
 
 export const MAINNET_RPC = 'https://mainnet.sorobanrpc.com';
@@ -9,6 +9,8 @@ export const MAINNET_HORIZON = 'https://horizon.stellar.org';
 const SIM_SOURCE = 'GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF';
 
 export type SimResult = { ok: true; value: unknown; latestLedger: number } | { ok: false; error: string };
+
+export interface WasmInfo { functions: string[]; can_upgrade: boolean; names_propose_admin: boolean; source_repo: string | null }
 
 export class Chain {
   latestLedger = 0;
@@ -36,6 +38,43 @@ export class Chain {
     if (r.latestLedger) this.latestLedger = Math.max(this.latestLedger, r.latestLedger);
     if (r.error || !r.results?.length) return { ok: false, error: firstLine(r.error ?? 'no result') };
     return { ok: true, value: scValToNative(xdr.ScVal.fromXDR(r.results[0].xdr, 'base64')), latestLedger: r.latestLedger ?? 0 };
+  }
+
+  // Instance storage of a contract (getLedgerEntries), plus its wasm hash. null if the entry is missing.
+  async instance(id: string): Promise<{ wasm: string | null; storage: Record<string, unknown> } | null> {
+    const e = await this.entry(new Contract(id).getFootprint().toXDR('base64'));
+    const inst = e?.contractData?.val?.instance;
+    if (!inst) return null;
+    const storage: Record<string, unknown> = {};
+    for (const m of inst.storage ?? []) storage[String(scValToNative(m.key))] = scValToNative(m.val);
+    const h = inst.executable?.wasmHash?.value;
+    return { wasm: h ? Buffer.from(h).toString('hex') : null, storage };
+  }
+
+  // What an uploaded wasm can do, read from its contract-code entry.
+  async wasmInfo(hash: string): Promise<WasmInfo | null> {
+    const key = Buffer.concat([Buffer.from([0, 0, 0, 7]), Buffer.from(hash, 'hex')]).toString('base64'); // LedgerKey::ContractCode
+    const code = (await this.entry(key))?.contractCode?.code as Uint8Array | undefined;
+    if (!code) return null;
+    const wasm = Buffer.from(code);
+    const mod = new WebAssembly.Module(wasm);
+    const names = new Set(WebAssembly.Module.exports(mod).filter((x) => x.kind === 'function' && x.name !== '_').map((x) => x.name));
+    // A contract may ship no spec; its exports still list every callable function.
+    try { for (const f of contract.Spec.fromWasm(wasm).funcs()) names.add(String(f.name)); } catch { /* exports only */ }
+    const meta = WebAssembly.Module.customSections(mod, 'contractmetav0').map((b) => Buffer.from(b).toString('latin1')).join('');
+    return {
+      functions: [...names].sort(),
+      // Host functions l.6 update_current_contract_wasm and l.j update_current_contract_executable_ref.
+      can_upgrade: WebAssembly.Module.imports(mod).some((x) => x.module === 'l' && ['6', 'j'].includes(x.name)),
+      names_propose_admin: wasm.includes('propose_admin'),
+      source_repo: meta.match(/github:[\w.-]+\/[\w.-]+/)?.[0] ?? null,
+    };
+  }
+
+  private async entry(keyXdr: string): Promise<any | null> {
+    const r = (await this.t.rpc(this.rpcUrl, 'getLedgerEntries', { keys: [keyXdr] })) as { entries?: { xdr: string }[]; latestLedger?: number };
+    if (r.latestLedger) this.latestLedger = Math.max(this.latestLedger, r.latestLedger);
+    return r.entries?.length ? xdr.LedgerEntryData.fromXDR(r.entries[0].xdr, 'base64') : null;
   }
 
   async ledger(): Promise<{ sequence: number }> {
