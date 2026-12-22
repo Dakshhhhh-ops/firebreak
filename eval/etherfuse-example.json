@@ -1,0 +1,1099 @@
+{
+  "command": "cargo run --locked --release -p firebreak-backfill --bin etherfuse_example > eval/etherfuse-example.json",
+  "definitions": {
+    "bad print": "a freeze on a wrong price, by hand check. The ledgers are in BAD_PRINTS in the source",
+    "false alarm": "every other freeze: the price had really moved, by hand check",
+    "feeds_more_than_max_dev_bps_apart": "runs of rounds where the other feed is more than 750 bps away. One of the two is wrong or late, not always this one. The gap is measured from the other feed",
+    "frozen_hours": "leaves out freezes that need the DAO, because their length is unknown",
+    "other_feed": "for the feeds the pool reads: Reflector's Stellar-DEX feed. For the Stellar-DEX feed: the one the pool reads. None for USDC"
+  },
+  "feeds_the_pool_reads": [
+    {
+      "column": 0,
+      "file": "crates/backfill/data/etherfuse-reflector-external.csv.gz",
+      "reserve": "XLM",
+      "results": {
+        "calibration": {
+          "first_ts": 1771534500,
+          "last_ts": 1771631400,
+          "longest_gap_minutes": 90,
+          "policy": {
+            "bad_prints_caught": 0,
+            "blind_pct": 5.88,
+            "false_alarms": 0,
+            "feeds_more_than_max_dev_bps_apart": {
+              "list": [],
+              "runs": 0,
+              "runs_without_a_freeze": 0
+            },
+            "freezes": 0,
+            "frozen_hours": 0.0,
+            "largest_distance_from_median": {
+              "bps": 214,
+              "ts": 1771600200
+            },
+            "list": [],
+            "needs_the_dao": 0,
+            "not_recovered_after_7_days": 0,
+            "rounds": 306,
+            "rounds_without_the_required_reference_pct": 0.33
+          },
+          "same_policy_without_the_reference": {
+            "bad_prints_caught": 0,
+            "blind_pct": 5.88,
+            "false_alarms": 0,
+            "feeds_more_than_max_dev_bps_apart": {
+              "list": [],
+              "runs": 0,
+              "runs_without_a_freeze": 0
+            },
+            "freezes": 0,
+            "frozen_hours": 0.0,
+            "largest_distance_from_median": {
+              "bps": 214,
+              "ts": 1771600200
+            },
+            "list": [],
+            "needs_the_dao": 0,
+            "not_recovered_after_7_days": 0,
+            "rounds": 306,
+            "rounds_without_the_required_reference_pct": null
+          }
+        },
+        "holdout": {
+          "first_ts": 1771631700,
+          "last_ts": 1797866100,
+          "longest_gap_minutes": 45,
+          "policy": {
+            "bad_prints_caught": 0,
+            "blind_pct": 0.0,
+            "false_alarms": 0,
+            "feeds_more_than_max_dev_bps_apart": {
+              "list": [],
+              "runs": 0,
+              "runs_without_a_freeze": 0
+            },
+            "freezes": 0,
+            "frozen_hours": 0.0,
+            "largest_distance_from_median": {
+              "bps": 990,
+              "ts": 1780084800
+            },
+            "list": [],
+            "needs_the_dao": 0,
+            "not_recovered_after_7_days": 0,
+            "rounds": 86751,
+            "rounds_without_the_required_reference_pct": 0.04
+          },
+          "same_policy_without_the_reference": {
+            "bad_prints_caught": 0,
+            "blind_pct": 0.0,
+            "false_alarms": 4,
+            "feeds_more_than_max_dev_bps_apart": {
+              "list": [],
+              "runs": 0,
+              "runs_without_a_freeze": 0
+            },
+            "freezes": 4,
+            "frozen_hours": 29.08,
+            "largest_distance_from_median": {
+              "bps": 990,
+              "ts": 1780084800
+            },
+            "list": [
+              {
+                "dev_bps": 766,
+                "ledger": 62793409,
+                "median": 0.21856825158996,
+                "open_secs": 97502,
+                "other_feed": 0.22864596462252,
+                "outcome": "recovered",
+                "price": 0.23532204958935,
+                "reason": "Deviation",
+                "ts": 1780083943,
+                "verdict": "false alarm"
+              },
+              {
+                "dev_bps": 829,
+                "ledger": 64067399,
+                "median": 0.21547428676268,
+                "open_secs": 2402,
+                "other_feed": 0.20844347104354,
+                "outcome": "recovered",
+                "price": 0.19759804952429,
+                "reason": "Deviation",
+                "ts": 1787375741,
+                "verdict": "false alarm"
+              },
+              {
+                "dev_bps": 788,
+                "ledger": 64662815,
+                "median": 0.21312429065471,
+                "open_secs": 2100,
+                "other_feed": 0.22948079661126,
+                "outcome": "recovered",
+                "price": 0.22992883098743,
+                "reason": "Deviation",
+                "ts": 1790599856,
+                "verdict": "false alarm"
+              },
+              {
+                "dev_bps": 883,
+                "ledger": 65827941,
+                "median": 0.10987311652014,
+                "open_secs": 2701,
+                "other_feed": 0.10068034114609,
+                "outcome": "recovered",
+                "price": 0.10016306993009,
+                "reason": "Deviation",
+                "ts": 1796425841,
+                "verdict": "false alarm"
+              }
+            ],
+            "needs_the_dao": 0,
+            "not_recovered_after_7_days": 0,
+            "rounds": 86751,
+            "rounds_without_the_required_reference_pct": null
+          }
+        }
+      }
+    },
+    {
+      "column": 1,
+      "file": "crates/backfill/data/etherfuse-reflector-external.csv.gz",
+      "reserve": "USDC",
+      "results": {
+        "calibration": {
+          "first_ts": 1771534500,
+          "last_ts": 1771631400,
+          "longest_gap_minutes": 90,
+          "policy": {
+            "bad_prints_caught": 0,
+            "blind_pct": 5.88,
+            "false_alarms": 0,
+            "feeds_more_than_max_dev_bps_apart": {
+              "list": [],
+              "runs": 0,
+              "runs_without_a_freeze": 0
+            },
+            "freezes": 0,
+            "frozen_hours": 0.0,
+            "largest_distance_from_median": {
+              "bps": 1,
+              "ts": 1771542300
+            },
+            "list": [],
+            "needs_the_dao": 0,
+            "not_recovered_after_7_days": 0,
+            "rounds": 306,
+            "rounds_without_the_required_reference_pct": null
+          }
+        },
+        "holdout": {
+          "first_ts": 1771631700,
+          "last_ts": 1797866100,
+          "longest_gap_minutes": 45,
+          "policy": {
+            "bad_prints_caught": 0,
+            "blind_pct": 0.0,
+            "false_alarms": 0,
+            "feeds_more_than_max_dev_bps_apart": {
+              "list": [],
+              "runs": 0,
+              "runs_without_a_freeze": 0
+            },
+            "freezes": 0,
+            "frozen_hours": 0.0,
+            "largest_distance_from_median": {
+              "bps": 11,
+              "ts": 1791777300
+            },
+            "list": [],
+            "needs_the_dao": 0,
+            "not_recovered_after_7_days": 0,
+            "rounds": 86751,
+            "rounds_without_the_required_reference_pct": null
+          }
+        }
+      }
+    },
+    {
+      "column": 1,
+      "file": "crates/backfill/data/etherfuse-issuer-feed.csv.gz",
+      "reserve": "CETES",
+      "results": {
+        "calibration": {
+          "first_ts": 1764017100,
+          "last_ts": 1771617300,
+          "longest_gap_minutes": 25,
+          "policy": {
+            "bad_prints_caught": 0,
+            "blind_pct": 0.04,
+            "false_alarms": 0,
+            "feeds_more_than_max_dev_bps_apart": {
+              "list": [
+                {
+                  "first_ts": 1764075300,
+                  "frozen_during_it": false,
+                  "largest_gap_bps": 4571,
+                  "last_ts": 1764076500,
+                  "other_feed": 0.04216581015838,
+                  "price": 0.06140844998394,
+                  "rounds": 5
+                },
+                {
+                  "first_ts": 1767388800,
+                  "frozen_during_it": false,
+                  "largest_gap_bps": 1260,
+                  "last_ts": 1767388800,
+                  "other_feed": 0.05645727289424,
+                  "price": 0.06357643883917,
+                  "rounds": 1
+                },
+                {
+                  "first_ts": 1769552400,
+                  "frozen_during_it": false,
+                  "largest_gap_bps": 3761,
+                  "last_ts": 1769553000,
+                  "other_feed": 0.04813176592514,
+                  "price": 0.06620844812121,
+                  "rounds": 3
+                }
+              ],
+              "runs": 3,
+              "runs_without_a_freeze": 3
+            },
+            "freezes": 0,
+            "frozen_hours": 0.0,
+            "largest_distance_from_median": {
+              "bps": 44,
+              "ts": 1769771400
+            },
+            "list": [],
+            "needs_the_dao": 0,
+            "not_recovered_after_7_days": 0,
+            "rounds": 25324,
+            "rounds_without_the_required_reference_pct": null
+          }
+        },
+        "holdout": {
+          "first_ts": 1771640700,
+          "last_ts": 1797866100,
+          "longest_gap_minutes": 40,
+          "policy": {
+            "bad_prints_caught": 0,
+            "blind_pct": 0.01,
+            "false_alarms": 0,
+            "feeds_more_than_max_dev_bps_apart": {
+              "list": [],
+              "runs": 0,
+              "runs_without_a_freeze": 0
+            },
+            "freezes": 0,
+            "frozen_hours": 0.0,
+            "largest_distance_from_median": {
+              "bps": 91,
+              "ts": 1795607400
+            },
+            "list": [],
+            "needs_the_dao": 0,
+            "not_recovered_after_7_days": 0,
+            "rounds": 87399,
+            "rounds_without_the_required_reference_pct": null
+          }
+        }
+      }
+    },
+    {
+      "column": 0,
+      "file": "crates/backfill/data/etherfuse-issuer-feed.csv.gz",
+      "reserve": "USTRY",
+      "results": {
+        "calibration": {
+          "first_ts": 1764017100,
+          "last_ts": 1771617300,
+          "longest_gap_minutes": 25,
+          "policy": {
+            "bad_prints_caught": 0,
+            "blind_pct": 0.04,
+            "false_alarms": 0,
+            "feeds_more_than_max_dev_bps_apart": {
+              "list": [],
+              "runs": 0,
+              "runs_without_a_freeze": 0
+            },
+            "freezes": 0,
+            "frozen_hours": 0.0,
+            "largest_distance_from_median": {
+              "bps": 1,
+              "ts": 1769728800
+            },
+            "list": [],
+            "needs_the_dao": 0,
+            "not_recovered_after_7_days": 0,
+            "rounds": 25324,
+            "rounds_without_the_required_reference_pct": null
+          }
+        },
+        "holdout": {
+          "first_ts": 1771640700,
+          "last_ts": 1797866100,
+          "longest_gap_minutes": 40,
+          "policy": {
+            "bad_prints_caught": 0,
+            "blind_pct": 0.01,
+            "false_alarms": 0,
+            "feeds_more_than_max_dev_bps_apart": {
+              "list": [
+                {
+                  "first_ts": 1771719600,
+                  "frozen_during_it": false,
+                  "largest_gap_bps": 9900,
+                  "last_ts": 1771719900,
+                  "other_feed": 106.73728301028136,
+                  "price": 1.05792005798013,
+                  "rounds": 2
+                }
+              ],
+              "runs": 1,
+              "runs_without_a_freeze": 1
+            },
+            "freezes": 0,
+            "frozen_hours": 0.0,
+            "largest_distance_from_median": {
+              "bps": 1,
+              "ts": 1789688100
+            },
+            "list": [],
+            "needs_the_dao": 0,
+            "not_recovered_after_7_days": 0,
+            "rounds": 87399,
+            "rounds_without_the_required_reference_pct": null
+          }
+        }
+      }
+    },
+    {
+      "column": 2,
+      "file": "crates/backfill/data/etherfuse-issuer-feed.csv.gz",
+      "reserve": "TESOURO",
+      "results": {
+        "calibration": {
+          "first_ts": 1764017100,
+          "last_ts": 1771617300,
+          "longest_gap_minutes": 25,
+          "policy": {
+            "bad_prints_caught": 0,
+            "blind_pct": 0.04,
+            "false_alarms": 0,
+            "feeds_more_than_max_dev_bps_apart": {
+              "list": [
+                {
+                  "first_ts": 1769716800,
+                  "frozen_during_it": false,
+                  "largest_gap_bps": 908,
+                  "last_ts": 1769921100,
+                  "other_feed": 0.20498787441829,
+                  "price": 0.22356180776847,
+                  "rounds": 682
+                },
+                {
+                  "first_ts": 1770916200,
+                  "frozen_during_it": false,
+                  "largest_gap_bps": 8609,
+                  "last_ts": 1771088100,
+                  "other_feed": 0.12089998163236,
+                  "price": 0.22493416386984,
+                  "rounds": 574
+                }
+              ],
+              "runs": 2,
+              "runs_without_a_freeze": 2
+            },
+            "freezes": 0,
+            "frozen_hours": 0.0,
+            "largest_distance_from_median": {
+              "bps": 201,
+              "ts": 1765181100
+            },
+            "list": [],
+            "needs_the_dao": 0,
+            "not_recovered_after_7_days": 0,
+            "rounds": 25324,
+            "rounds_without_the_required_reference_pct": null
+          }
+        },
+        "holdout": {
+          "first_ts": 1771640700,
+          "last_ts": 1797866100,
+          "longest_gap_minutes": 40,
+          "policy": {
+            "bad_prints_caught": 0,
+            "blind_pct": 0.01,
+            "false_alarms": 1,
+            "feeds_more_than_max_dev_bps_apart": {
+              "list": [
+                {
+                  "first_ts": 1793021700,
+                  "frozen_during_it": false,
+                  "largest_gap_bps": 1215,
+                  "last_ts": 1793027400,
+                  "other_feed": 0.22845395545797,
+                  "price": 0.2553843380624,
+                  "rounds": 20
+                }
+              ],
+              "runs": 1,
+              "runs_without_a_freeze": 1
+            },
+            "freezes": 1,
+            "frozen_hours": 7.33,
+            "largest_distance_from_median": {
+              "bps": 974,
+              "ts": 1793028000
+            },
+            "list": [
+              {
+                "dev_bps": 974,
+                "ledger": 65148445,
+                "median": 0.25536101552098,
+                "open_secs": 26400,
+                "other_feed": 0.23254163882924,
+                "outcome": "recovered",
+                "price": 0.23047880471584,
+                "reason": "Deviation",
+                "ts": 1793028008,
+                "verdict": "false alarm"
+              }
+            ],
+            "needs_the_dao": 0,
+            "not_recovered_after_7_days": 0,
+            "rounds": 87399,
+            "rounds_without_the_required_reference_pct": null
+          }
+        }
+      }
+    }
+  ],
+  "label": [
+    "Example, not endorsed by Etherfuse",
+    "Made after seeing the holdout, so it is not blind"
+  ],
+  "policies": [
+    {
+      "asset": "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA",
+      "policy": {
+        "band_bps": 750,
+        "feed": "CAFJZQWSED6YAWZU3GWRTOCNPPCGBN32L7QV43XX5LZLFTK6JLN34DLN",
+        "feed_asset": {
+          "Other": "XLM"
+        },
+        "level": 2,
+        "max_age": 600,
+        "max_dev_bps": 750,
+        "min_history": 9,
+        "min_hold_ledgers": 360,
+        "normal_rounds": 6,
+        "records": 19,
+        "ref_max_dev_bps": 690,
+        "refs": [
+          {
+            "max_age": 600,
+            "source": {
+              "Sep40": [
+                "CALI2BYU2JE6WVRUFYTS6MSBNEHGJ35P4AVCZYF3B6QOE3QKOB2PLE6M",
+                {
+                  "Stellar": "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA"
+                }
+              ]
+            }
+          }
+        ],
+        "require_ref": true
+      },
+      "reserve": "XLM"
+    },
+    {
+      "asset": "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+      "policy": {
+        "band_bps": 750,
+        "feed": "CAFJZQWSED6YAWZU3GWRTOCNPPCGBN32L7QV43XX5LZLFTK6JLN34DLN",
+        "feed_asset": {
+          "Other": "USDC"
+        },
+        "level": 2,
+        "max_age": 600,
+        "max_dev_bps": 750,
+        "min_history": 9,
+        "min_hold_ledgers": 360,
+        "normal_rounds": 6,
+        "records": 19,
+        "ref_max_dev_bps": 750,
+        "refs": [],
+        "require_ref": false
+      },
+      "reserve": "USDC"
+    },
+    {
+      "asset": "CAL6ER2TI6CTRAY6BFXWNWA7WTYXUXTQCHUBCIBU5O6KM3HJFG6Z6VXV",
+      "policy": {
+        "band_bps": 750,
+        "feed": "CBWUSO5XZICR4FPKAQ4YDIYNZ2T26QMKUHWOSMPMWTXHFP3SJTAXGNCK",
+        "feed_asset": {
+          "Stellar": "CAL6ER2TI6CTRAY6BFXWNWA7WTYXUXTQCHUBCIBU5O6KM3HJFG6Z6VXV"
+        },
+        "level": 2,
+        "max_age": 600,
+        "max_dev_bps": 750,
+        "min_history": 9,
+        "min_hold_ledgers": 360,
+        "normal_rounds": 6,
+        "records": 19,
+        "ref_max_dev_bps": 750,
+        "refs": [],
+        "require_ref": false
+      },
+      "reserve": "CETES"
+    },
+    {
+      "asset": "CBLV4ATSIWU67CFSQU2NVRKINQIKUZ2ODSZBUJTJ43VJVRSBTZYOPNUR",
+      "policy": {
+        "band_bps": 750,
+        "feed": "CBWUSO5XZICR4FPKAQ4YDIYNZ2T26QMKUHWOSMPMWTXHFP3SJTAXGNCK",
+        "feed_asset": {
+          "Stellar": "CBLV4ATSIWU67CFSQU2NVRKINQIKUZ2ODSZBUJTJ43VJVRSBTZYOPNUR"
+        },
+        "level": 2,
+        "max_age": 600,
+        "max_dev_bps": 750,
+        "min_history": 9,
+        "min_hold_ledgers": 360,
+        "normal_rounds": 6,
+        "records": 19,
+        "ref_max_dev_bps": 750,
+        "refs": [],
+        "require_ref": false
+      },
+      "reserve": "USTRY"
+    },
+    {
+      "asset": "CD6M4R2322BYCY2LNWM74PEBQAQ63SA3DUJLI3L4225U4ZVCLMSCBCIS",
+      "policy": {
+        "band_bps": 750,
+        "feed": "CBWUSO5XZICR4FPKAQ4YDIYNZ2T26QMKUHWOSMPMWTXHFP3SJTAXGNCK",
+        "feed_asset": {
+          "Stellar": "CD6M4R2322BYCY2LNWM74PEBQAQ63SA3DUJLI3L4225U4ZVCLMSCBCIS"
+        },
+        "level": 2,
+        "max_age": 600,
+        "max_dev_bps": 750,
+        "min_history": 9,
+        "min_hold_ledgers": 360,
+        "normal_rounds": 6,
+        "records": 19,
+        "ref_max_dev_bps": 750,
+        "refs": [],
+        "require_ref": false
+      },
+      "reserve": "TESOURO"
+    }
+  ],
+  "pool": {
+    "contract": "CDMAVJPFXPADND3YRL4BSM3AKZWCTFMX27GLLXCML3PD62HEQS5FPVAI",
+    "decimals": "7 for all five tokens, 14 for all feeds",
+    "feeds": {
+      "CETES, USTRY, TESOURO": "CBWUSO5XZICR4FPKAQ4YDIYNZ2T26QMKUHWOSMPMWTXHFP3SJTAXGNCK",
+      "XLM, USDC": "CAFJZQWSED6YAWZU3GWRTOCNPPCGBN32L7QV43XX5LZLFTK6JLN34DLN"
+    },
+    "oracle_adapter": "CAVRP26CWW6IUEXBRA3Q2T2SHBUVBC2DF43M4E23LEZGW5ZEIB62HALS",
+    "read_at_ledger": 66130272,
+    "read_at_ts": 1797942758,
+    "status": 4
+  },
+  "thresholds": "eval/thresholds.json, unchanged. XLM also has require_ref, and ref_max_dev_bps 690 instead of 750.",
+  "what_if_the_pool_read_the_stellar_dex_feed": {
+    "feed": "CALI2BYU2JE6WVRUFYTS6MSBNEHGJ35P4AVCZYF3B6QOE3QKOB2PLE6M",
+    "note": "It does not. Same numbers, with feed and reference swapped for XLM.",
+    "reserves": [
+      {
+        "reserve": "XLM",
+        "results": {
+          "calibration": {
+            "first_ts": 1762914600,
+            "last_ts": 1771631400,
+            "longest_gap_minutes": 90,
+            "policy": {
+              "bad_prints_caught": 0,
+              "blind_pct": 0.06,
+              "false_alarms": 0,
+              "feeds_more_than_max_dev_bps_apart": {
+                "list": [],
+                "runs": 0,
+                "runs_without_a_freeze": 0
+              },
+              "freezes": 0,
+              "frozen_hours": 0.0,
+              "largest_distance_from_median": {
+                "bps": 613,
+                "ts": 1770337500
+              },
+              "list": [],
+              "needs_the_dao": 0,
+              "not_recovered_after_7_days": 0,
+              "rounds": 29022,
+              "rounds_without_the_required_reference_pct": 98.95
+            },
+            "same_policy_without_the_reference": {
+              "bad_prints_caught": 0,
+              "blind_pct": 0.06,
+              "false_alarms": 0,
+              "feeds_more_than_max_dev_bps_apart": {
+                "list": [],
+                "runs": 0,
+                "runs_without_a_freeze": 0
+              },
+              "freezes": 0,
+              "frozen_hours": 0.0,
+              "largest_distance_from_median": {
+                "bps": 613,
+                "ts": 1770337500
+              },
+              "list": [],
+              "needs_the_dao": 0,
+              "not_recovered_after_7_days": 0,
+              "rounds": 29022,
+              "rounds_without_the_required_reference_pct": null
+            }
+          },
+          "holdout": {
+            "first_ts": 1771632000,
+            "last_ts": 1797866100,
+            "longest_gap_minutes": 30,
+            "policy": {
+              "bad_prints_caught": 0,
+              "blind_pct": 0.0,
+              "false_alarms": 0,
+              "feeds_more_than_max_dev_bps_apart": {
+                "list": [],
+                "runs": 0,
+                "runs_without_a_freeze": 0
+              },
+              "freezes": 0,
+              "frozen_hours": 0.0,
+              "largest_distance_from_median": {
+                "bps": 929,
+                "ts": 1796426100
+              },
+              "list": [],
+              "needs_the_dao": 0,
+              "not_recovered_after_7_days": 0,
+              "rounds": 87302,
+              "rounds_without_the_required_reference_pct": 0.76
+            },
+            "same_policy_without_the_reference": {
+              "bad_prints_caught": 0,
+              "blind_pct": 0.0,
+              "false_alarms": 4,
+              "feeds_more_than_max_dev_bps_apart": {
+                "list": [],
+                "runs": 0,
+                "runs_without_a_freeze": 0
+              },
+              "freezes": 4,
+              "frozen_hours": 30.16,
+              "largest_distance_from_median": {
+                "bps": 929,
+                "ts": 1796426100
+              },
+              "list": [
+                {
+                  "dev_bps": 753,
+                  "ledger": 62774719,
+                  "median": 0.1827423957752,
+                  "open_secs": 6902,
+                  "other_feed": 0.19667769207071,
+                  "outcome": "recovered",
+                  "price": 0.19651776553022,
+                  "reason": "Deviation",
+                  "ts": 1779975029,
+                  "verdict": "false alarm"
+                },
+                {
+                  "dev_bps": 752,
+                  "ledger": 62793456,
+                  "median": 0.21842549686805,
+                  "open_secs": 97199,
+                  "other_feed": 0.23532204958935,
+                  "outcome": "recovered",
+                  "price": 0.23485685178264,
+                  "reason": "Deviation",
+                  "ts": 1780084229,
+                  "verdict": "false alarm"
+                },
+                {
+                  "dev_bps": 776,
+                  "ledger": 64662810,
+                  "median": 0.21295003525505,
+                  "open_secs": 2095,
+                  "other_feed": 0.22811801853181,
+                  "outcome": "recovered",
+                  "price": 0.22948079661126,
+                  "reason": "Deviation",
+                  "ts": 1790599831,
+                  "verdict": "false alarm"
+                },
+                {
+                  "dev_bps": 826,
+                  "ledger": 65827938,
+                  "median": 0.10975460578137,
+                  "open_secs": 2395,
+                  "other_feed": 0.10249863456376,
+                  "outcome": "recovered",
+                  "price": 0.10068034114609,
+                  "reason": "Deviation",
+                  "ts": 1796425826,
+                  "verdict": "false alarm"
+                }
+              ],
+              "needs_the_dao": 0,
+              "not_recovered_after_7_days": 0,
+              "rounds": 87302,
+              "rounds_without_the_required_reference_pct": null
+            }
+          }
+        }
+      },
+      {
+        "reserve": "USDC",
+        "results": null,
+        "why": "USDC is the unit of this feed, so it has no price there"
+      },
+      {
+        "reserve": "CETES",
+        "results": {
+          "calibration": {
+            "first_ts": 1762914600,
+            "last_ts": 1771631400,
+            "longest_gap_minutes": 90,
+            "policy": {
+              "bad_prints_caught": 3,
+              "blind_pct": 0.06,
+              "false_alarms": 0,
+              "feeds_more_than_max_dev_bps_apart": {
+                "list": [
+                  {
+                    "first_ts": 1764075000,
+                    "frozen_during_it": true,
+                    "largest_gap_bps": 3137,
+                    "last_ts": 1764076200,
+                    "other_feed": 0.06139066394267,
+                    "price": 0.04216581015838,
+                    "rounds": 5
+                  },
+                  {
+                    "first_ts": 1767388500,
+                    "frozen_during_it": true,
+                    "largest_gap_bps": 1119,
+                    "last_ts": 1767388500,
+                    "other_feed": 0.06357640396099,
+                    "price": 0.05645727289424,
+                    "rounds": 1
+                  },
+                  {
+                    "first_ts": 1769552400,
+                    "frozen_during_it": true,
+                    "largest_gap_bps": 2733,
+                    "last_ts": 1769552700,
+                    "other_feed": 0.06620844812121,
+                    "price": 0.04813176592514,
+                    "rounds": 2
+                  }
+                ],
+                "runs": 3,
+                "runs_without_a_freeze": 0
+              },
+              "freezes": 3,
+              "frozen_hours": 2.09,
+              "largest_distance_from_median": {
+                "bps": 3123,
+                "ts": 1764075000
+              },
+              "list": [
+                {
+                  "dev_bps": 3123,
+                  "ledger": 60011166,
+                  "median": 0.06132185762677,
+                  "open_secs": 3001,
+                  "other_feed": 0.06139066394267,
+                  "outcome": "recovered",
+                  "price": 0.04216581015838,
+                  "reason": "Deviation",
+                  "ts": 1764075026,
+                  "verdict": "bad print"
+                },
+                {
+                  "dev_bps": 845,
+                  "ledger": 60587953,
+                  "median": 0.06167137532549,
+                  "open_secs": 2107,
+                  "other_feed": 0.06357640396099,
+                  "outcome": "recovered",
+                  "price": 0.05645727289424,
+                  "reason": "Deviation",
+                  "ts": 1767388522,
+                  "verdict": "bad print"
+                },
+                {
+                  "dev_bps": 2779,
+                  "ledger": 60966685,
+                  "median": 0.06665796676955,
+                  "open_secs": 2404,
+                  "other_feed": 0.06620844812121,
+                  "outcome": "recovered",
+                  "price": 0.04813176592514,
+                  "reason": "Deviation",
+                  "ts": 1769552421,
+                  "verdict": "bad print"
+                }
+              ],
+              "needs_the_dao": 0,
+              "not_recovered_after_7_days": 0,
+              "rounds": 29022,
+              "rounds_without_the_required_reference_pct": null
+            }
+          },
+          "holdout": {
+            "first_ts": 1771632000,
+            "last_ts": 1797866100,
+            "longest_gap_minutes": 30,
+            "policy": {
+              "bad_prints_caught": 0,
+              "blind_pct": 0.0,
+              "false_alarms": 0,
+              "feeds_more_than_max_dev_bps_apart": {
+                "list": [],
+                "runs": 0,
+                "runs_without_a_freeze": 0
+              },
+              "freezes": 0,
+              "frozen_hours": 0.0,
+              "largest_distance_from_median": {
+                "bps": 158,
+                "ts": 1778565600
+              },
+              "list": [],
+              "needs_the_dao": 0,
+              "not_recovered_after_7_days": 0,
+              "rounds": 87304,
+              "rounds_without_the_required_reference_pct": null
+            }
+          }
+        }
+      },
+      {
+        "reserve": "USTRY",
+        "results": {
+          "calibration": {
+            "first_ts": 1762914600,
+            "last_ts": 1771631400,
+            "longest_gap_minutes": 90,
+            "policy": {
+              "bad_prints_caught": 0,
+              "blind_pct": 0.06,
+              "false_alarms": 0,
+              "feeds_more_than_max_dev_bps_apart": {
+                "list": [],
+                "runs": 0,
+                "runs_without_a_freeze": 0
+              },
+              "freezes": 0,
+              "frozen_hours": 0.0,
+              "largest_distance_from_median": {
+                "bps": 76,
+                "ts": 1766064600
+              },
+              "list": [],
+              "needs_the_dao": 0,
+              "not_recovered_after_7_days": 0,
+              "rounds": 29022,
+              "rounds_without_the_required_reference_pct": null
+            }
+          },
+          "holdout": {
+            "first_ts": 1771632000,
+            "last_ts": 1797866100,
+            "longest_gap_minutes": 35,
+            "policy": {
+              "bad_prints_caught": 1,
+              "blind_pct": 0.0,
+              "false_alarms": 0,
+              "feeds_more_than_max_dev_bps_apart": {
+                "list": [
+                  {
+                    "first_ts": 1771719300,
+                    "frozen_during_it": true,
+                    "largest_gap_bps": 998935,
+                    "last_ts": 1771719600,
+                    "other_feed": 1.05791974128875,
+                    "price": 106.73728301028136,
+                    "rounds": 2
+                  }
+                ],
+                "runs": 1,
+                "runs_without_a_freeze": 0
+              },
+              "freezes": 1,
+              "frozen_hours": 0.6,
+              "largest_distance_from_median": {
+                "bps": 999405,
+                "ts": 1771719600
+              },
+              "list": [
+                {
+                  "dev_bps": 999405,
+                  "ledger": 61340315,
+                  "median": 1.0574267012665,
+                  "open_secs": 2149,
+                  "other_feed": 1.05791974128875,
+                  "outcome": "recovered",
+                  "price": 106.73728301028136,
+                  "reason": "Deviation",
+                  "ts": 1771719322,
+                  "verdict": "bad print"
+                }
+              ],
+              "needs_the_dao": 0,
+              "not_recovered_after_7_days": 0,
+              "rounds": 87283,
+              "rounds_without_the_required_reference_pct": null
+            }
+          }
+        }
+      },
+      {
+        "reserve": "TESOURO",
+        "results": {
+          "calibration": {
+            "first_ts": 1762914600,
+            "last_ts": 1771631400,
+            "longest_gap_minutes": 90,
+            "policy": {
+              "bad_prints_caught": 1,
+              "blind_pct": 0.06,
+              "false_alarms": 1,
+              "feeds_more_than_max_dev_bps_apart": {
+                "list": [
+                  {
+                    "first_ts": 1769716500,
+                    "frozen_during_it": false,
+                    "largest_gap_bps": 833,
+                    "last_ts": 1769920800,
+                    "other_feed": 0.2235033076109,
+                    "price": 0.20498787441829,
+                    "rounds": 682
+                  },
+                  {
+                    "first_ts": 1770915900,
+                    "frozen_during_it": true,
+                    "largest_gap_bps": 4626,
+                    "last_ts": 1771087800,
+                    "other_feed": 0.22493440757996,
+                    "price": 0.12089998163236,
+                    "rounds": 574
+                  }
+                ],
+                "runs": 2,
+                "runs_without_a_freeze": 1
+              },
+              "freezes": 2,
+              "frozen_hours": 242.25,
+              "largest_distance_from_median": {
+                "bps": 8494,
+                "ts": 1771090800
+              },
+              "list": [
+                {
+                  "dev_bps": 756,
+                  "ledger": 61029961,
+                  "median": 0.20499717044226,
+                  "open_secs": 696900,
+                  "other_feed": 0.22235625324267,
+                  "outcome": "dao",
+                  "price": 0.22050000633174,
+                  "reason": "Deviation",
+                  "ts": 1769921123,
+                  "verdict": "false alarm"
+                },
+                {
+                  "dev_bps": 4529,
+                  "ledger": 61202144,
+                  "median": 0.22100644076923,
+                  "open_secs": 175203,
+                  "other_feed": 0.22493440757996,
+                  "outcome": "recovered",
+                  "price": 0.12089998163236,
+                  "reason": "Deviation",
+                  "ts": 1770915922,
+                  "verdict": "bad print"
+                }
+              ],
+              "needs_the_dao": 0,
+              "not_recovered_after_7_days": 1,
+              "rounds": 29022,
+              "rounds_without_the_required_reference_pct": null
+            }
+          },
+          "holdout": {
+            "first_ts": 1771632000,
+            "last_ts": 1797866100,
+            "longest_gap_minutes": 35,
+            "policy": {
+              "bad_prints_caught": 0,
+              "blind_pct": 0.0,
+              "false_alarms": 1,
+              "feeds_more_than_max_dev_bps_apart": {
+                "list": [
+                  {
+                    "first_ts": 1793021400,
+                    "frozen_during_it": true,
+                    "largest_gap_bps": 1083,
+                    "last_ts": 1793027400,
+                    "other_feed": 0.25540077920132,
+                    "price": 0.22845395545797,
+                    "rounds": 21
+                  }
+                ],
+                "runs": 1,
+                "runs_without_a_freeze": 0
+              },
+              "freezes": 1,
+              "frozen_hours": 23.42,
+              "largest_distance_from_median": {
+                "bps": 1083,
+                "ts": 1793021700
+              },
+              "list": [
+                {
+                  "dev_bps": 1054,
+                  "ledger": 65147129,
+                  "median": 0.2553706576179,
+                  "open_secs": 84305,
+                  "other_feed": 0.25540077920132,
+                  "outcome": "recovered",
+                  "price": 0.22845395545797,
+                  "reason": "Deviation",
+                  "ts": 1793021428,
+                  "verdict": "false alarm"
+                }
+              ],
+              "needs_the_dao": 0,
+              "not_recovered_after_7_days": 0,
+              "rounds": 87279,
+              "rounds_without_the_required_reference_pct": null
+            }
+          }
+        }
+      }
+    ]
+  }
+}

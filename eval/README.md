@@ -286,3 +286,7 @@ Chainlink is also live on Stellar. We did not read it. We could not establish wh
 **Adding one reference is a trade.** It catches the slow attacks, and in return some freezes wait for the DAO. A pool whose DAO needs days to act should use two references that agree, or none. For XLM, EURC, USTRY and CETES we found at most two that Firebreak can read: Reflector external and RedStone for XLM and EURC, RedStone alone for USTRY and CETES. Chainlink could be a further one, but we did not read it. We have not run the rule with two.
 
 The recommendation comes from the same ten months it is judged on. XLM's four false alarms are a small sample, and no bad XLM print occurred, so the holdout can't show what `require_ref` costs there. The USTRY and CETES row is a judgement: we have not run RedStone's prices over the holdout. Both references are in USD while the DEX feed is in USDC, so a USDC depeg beyond 6.9% would trip every asset that has a reference.
+
+## Example for one more pool
+
+[etherfuse-example.md](etherfuse-example.md) applies the frozen thresholds to the five reserves of Etherfuse's Blend pool, on the two feeds that pool reads. It is an example that Etherfuse has not endorsed, it was made after seeing the holdout, and its result is weak: one false alarm, one late price missed, and no bad print to catch. `results.json` and `results-with-reference.json` are unchanged by it.
