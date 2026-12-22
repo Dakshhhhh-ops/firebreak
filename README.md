@@ -1,5 +1,7 @@
 # Firebreak
 
+**Dashboard:** https://firebreak-stellar.vercel.app (incident replay, live shadow log, evidence, limits, and a testnet pool you can attack yourself)
+
 On 22 Feb 2026 a bad USTRY price let an attacker borrow about $10.87M from the YieldBlox pool on Blend. The pool's price check refused the bad price once, then accepted it when it was published a second time. Changing the pool needed a governor vote with a delay of about 7 days.
 
 Firebreak lets a DAO decide in advance what happens in that kind of emergency. The DAO writes a policy for its Blend v2 pool: which price evidence counts, the one protective action allowed, and what recovery needs. After that anyone can call `trigger`. The contract reads the raw Reflector feed itself and decides. Nobody gets a new power to do anything else.
@@ -81,7 +83,13 @@ Compare the file in `<dir>` or the "Wasm Hash" line the command prints. The file
 
 Contract IDs, WASM hashes and every transaction are in [deployments/testnet.json](deployments/testnet.json), with what the RPC returned for each in `deployments/evidence/`. IDs change on every fresh deploy, so read them from the file and check them with `make verify`.
 
-The recorded scenario, every step sent by an outsider unless it says otherwise: `trigger` at a normal price is refused; a bad price is published; `trigger` in Shadow records an incident and leaves the pool alone; the DAO switches the policy to Active; `trigger` puts the pool on ice; a borrow that simulated fine before now fails; a supplier withdraws and a borrower repays while frozen; an outsider's direct call to the guardian is refused; `recover` reopens the pool after normal rounds; a borrow works again.
+The recorded scenario on the main pool, every step sent by an outsider unless it says otherwise: `trigger` at a normal price is refused; a bad price is published (106.74 after 1.057); `trigger` in Shadow records an incident and leaves the pool alone; the DAO switches the policy to Active; `trigger` puts the pool on ice (Blend status Admin_On_Ice); a 50,000 tUSDC borrow that simulated fine before the freeze now fails with Blend error 1206 (InvalidPoolStatus); a supplier withdraws and a borrower repays while frozen; an outsider's direct call to the guardian to unfreeze the pool is refused; `recover` reopens the pool after 6 normal rounds and a hold of 360 ledgers (about 30 minutes); a borrow works again. After the redeploy of 22 Dec 2026, `make verify` ran 353 checks against the network with 0 failures.
+
+**The bot.** `firebreak-watcher run` was pointed at the main pool and a bad price was published five times. The bot's `trigger` landed 40 s (8 ledgers) after the bad price in the first run and 5 s (1 ledger) after it in the other four. In the first run the bot's first check was already at a tripped ledger, 7 ledgers after the price, so the 40 s includes the time before it was looking. These are five runs on testnet, not a guarantee. The records are in `scenario.bot`.
+
+**The sandbox: try it yourself.** A second pool, with its own guardian, policy engine and test feed, runs the same Blend pool WASM with the policy already Active. A visitor needs only a testnet wallet funded by friendbot: no trustline and no key of ours. They can write a normal or a bad price history to the test feed, supply 100 XLM as collateral, see that a 5,000 sUSD borrow would go through at the bad price (simulated, not sent), call `trigger` to freeze the pool, watch the same borrow be refused with error 1206, write normal prices again, call `recover` and borrow. A recorded visitor run is in `sandbox.walkthrough`, and the step-by-step calls are in [docs/handoff/chain-tools.md](docs/handoff/chain-tools.md). Two differences from the main pool: the recovery hold is 3 ledgers instead of 360, and the pool and feed are shared, so people using it at the same time see each other's prices and freezes. If you find it frozen or at a bad price, write a normal history and recover.
+
+**Stale prices.** Blend treats a test feed price older than 24 hours as stale, and borrows on the main pool then fail with error 1210. `scripts/scenario-testnet.sh price` publishes a fresh normal price on the main feed. The sandbox does not need this, because visitors write their own prices; 10 minutes after the last write, `trigger` there refuses the price as stale until someone writes again.
 
 What it runs on:
 - Our own deployment of Blend v2 on testnet, using the mainnet Blend pool WASM.

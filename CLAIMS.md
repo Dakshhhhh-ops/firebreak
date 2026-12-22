@@ -54,7 +54,17 @@ Every public claim, where it comes from, and how to check it. "Offline" means no
 | Claim | Source | How to check |
 |---|---|---|
 | Contract IDs, WASM hashes, deploy and setup transactions | `deployments/testnet.json` `contracts`, `transactions` | `make verify` |
-| The scenario: Shadow records, Active freezes, borrow fails, withdraw and repay work, outsider can't unfreeze, recovery by an outsider, borrow works again | `deployments/testnet.json` `scenario.steps` | `make verify` |
+| The scenario: Shadow records, Active freezes (Admin_On_Ice), the 50,000 tUSDC borrow fails with Blend error 1206, withdraw and repay work, outsider can't unfreeze through the guardian, recovery by an outsider after 6 normal rounds and a 360-ledger hold, borrow works again | `deployments/testnet.json` `scenario.steps` (`observed`, `pool_status`, `tx.error`) | `make verify` |
+| The 50,000 tUSDC borrow simulated successfully before the freeze | step name in `scenario.steps`; the simulation itself sends no transaction, so only the failed borrow is on chain | Rerun `scripts/scenario-testnet.sh story` |
+| 353 checks, 0 failed, after the 22 Dec 2026 redeploy | output of `scripts/verify.sh` at the end of that run (last line `353 ok, 0 failed`) | `make verify`; the count changes if records are added |
+| Bot response: 40 s (8 ledgers) in the first of five runs, 5 s (1 ledger) in the other four | `deployments/testnet.json` `scenario.bot[]` (`price`, `trigger`, `response_seconds`, `bot_reported_seconds`); seconds are between ledger close times | `make verify` checks the price and trigger transactions; subtract their `closed_at` |
+| In the first bot run the bot's first check was already tripped, so it reported no time itself | `scenario.bot[0].bot_reported_seconds` is null | Read |
+| Sandbox: a friendbot wallet stages prices, supplies, triggers the freeze, the borrow is refused with 1206, recovery and a borrow work | `deployments/testnet.json` `sandbox.walkthrough`; call table in `docs/handoff/chain-tools.md` | `make verify`; or run the calls yourself with any friendbot wallet |
+| Sandbox: the 5,000 sUSD borrow would go through at the bad price | simulation only, not a transaction; printed by `scripts/scenario-testnet.sh sandbox` | Simulate the borrow yourself after `feed.stage(true)` |
+| Sandbox recovery hold is 3 ledgers, not 360 | `deployments/testnet.json` `sandbox.policy.min_hold_ledgers` | Read the policy on chain |
+| Sandbox state is shared between visitors | one pool and one feed in `sandbox.contracts`; `stage` rewrites the whole history | Read `docs/handoff/chain-tools.md` |
+| Test prices go stale for Blend after 24 h (error 1210); `scripts/scenario-testnet.sh price` refreshes the main feed | `docs/handoff/chain-tools.md` "Facts to quote"; `scripts/scenario-testnet.sh` | Borrow on the main pool a day after the last price write |
+| The bot calls `trigger` on every new ledger, refreezes a pool that left an open incident's freeze, calls `recover` only when `trigger` is refused, and reports DaoOnly once | `crates/watcher/src/bot.rs`; tests `freezes_an_escaped_pool_again_at_a_normal_price`, `says_dao_only_once_and_stops_asking`, `triggers_once_then_recovers_once` | `cargo test -p firebreak-watcher` |
 | What the RPC returned for each transaction | `deployments/evidence/<hash>.json` | `bash scripts/verify.sh --offline` |
 | The pool runs the mainnet Blend v2 pool WASM in our own Blend deployment | `deployments/testnet.json` `contracts.pool.note`, `wasm_sha256` | Compare with the hash of the mainnet pool WASM |
 | The price feed is a test feed we write by hand | `deployments/testnet.json` `contracts.test_feed.note` | Read |

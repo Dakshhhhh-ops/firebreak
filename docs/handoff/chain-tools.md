@@ -14,7 +14,7 @@ IDs change on every `deploy-testnet.sh --fresh`. Read them from the file.
 
 ## The sandbox: a second pool anyone can attack
 
-Same Blend factory, its own guardian, engine and feed, policy already Active. A judge needs only a wallet funded by friendbot: no trustline, no token claim, no key of ours. The whole table was run on a trial deployment with a fresh friendbot wallet. **It is in `testnet.json` from the next `--fresh` deploy.**
+Same Blend factory, its own guardian, engine and feed, policy already Active. A judge needs only a wallet funded by friendbot: no trustline, no token claim, no key of ours. The whole table was run on a trial deployment with a fresh friendbot wallet. Its contract IDs are under `sandbox` in `deployments/testnet.json`.
 
 `deployments/testnet.json` → `sandbox`:
 
