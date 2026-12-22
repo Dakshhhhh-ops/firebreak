@@ -109,8 +109,8 @@ export function Sandbox({ box, wallet, setWallet }: { box: Box; wallet: string |
       }) },
     { id: "normal-again", title: "Bring the price back", button: "Publish normal prices", can: ready && !!open,
       body: "The pool stays stopped until the price is normal again.", go: () => stagePrice("normal-again", false) },
-    { id: "recover", title: "Reopen the pool", button: "Reopen the pool", can: ready && !!open && wait === 0,
-      body: <>Anyone can do this once prices are normal and {hold === undefined ? "the waiting time has" : `${count(hold, "ledger")} (about ${hold * LEDGER_SECONDS} seconds) have`} passed.{wait > 0 && <strong> {count(wait, "ledger")} to go.</strong>}</>,
+    { id: "recover", title: "Reopen the pool", button: "Reopen the pool", can: ready && !!open && !open.dao_only && wait === 0,
+      body: <>Anyone can do this once prices are normal and {hold === undefined ? "the waiting time has" : `${count(hold, "ledger")} (about ${hold * LEDGER_SECONDS} seconds) have`} passed.{open?.dao_only ? <strong> This incident can only be closed by the pool's owners.</strong> : wait > 0 && <strong> {count(wait, "ledger")} to go.</strong>}</>,
       go: () => run("recover", (s) => call(s, engine, "recover", key, "The pool is open again.")) },
   ];
 

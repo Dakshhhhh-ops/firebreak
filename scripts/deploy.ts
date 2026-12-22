@@ -49,7 +49,7 @@ const first = Object.values(rec.contracts).find((c) => c.wasm_sha256);
 if (first && (await chain.wasmHash(first.id)) === null) throw new Error(`${first.id} is gone, so testnet was probably reset; run again with --fresh`);
 
 for (const [n, wasm] of [['guardian', 'guardian'], ['policy_engine', 'policy_engine'], ['test_feed', 'feed']])
-  if (rec.contracts[n] && rec.contracts[n].wasm_sha256 !== WASM[wasm].sha256) throw new Error(`the ${n} WASM changed since it was deployed; run with --fresh`);
+  if (rec.contracts[n] && rec.contracts[n].wasm_sha256 !== WASM[wasm].sha256) throw new Error(`the ${n} WASM changed since it was deployed; add --fresh`);
 
 /** "pool" is the main pool, "sandbox.pool" the sandbox's. */
 const slot = (name: string): [Record<string, ContractEntry>, string] =>
@@ -249,7 +249,7 @@ await step('extend_ttl', async () => {
     ['sandbox.pool', 'submit', { ...submit('visitor', 'sandbox.token_xlm', UNIT, RequestType.SupplyCollateral) }], ['sandbox.feed', 'stage', { bad: false }],
     ['sandbox.pool', 'submit', submit('supplier', 'sandbox.token_usd', UNIT, RequestType.Withdraw)], ['backstop', 'pool_data', { pool: id('sandbox.pool') }],
     ['sandbox.guardian', 'is_ready', { pool: id('sandbox.pool'), engine: id('sandbox.policy_engine') }], ['sandbox.policy_engine', 'check', sandboxTarget],
-    ['sandbox.policy_engine', 'mode', sandboxTarget],
+    ['sandbox.policy_engine', 'mode', sandboxTarget], ['sandbox.policy_engine', 'assets', { pool: id('sandbox.pool') }],
   ];
   const entries = new Map<string, xdr.LedgerKey>();
   for (const [name, fn, args] of reads) {

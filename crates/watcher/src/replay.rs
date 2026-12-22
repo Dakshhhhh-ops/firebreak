@@ -82,10 +82,13 @@ impl Chain for Tape<'_> {
         Ok((newest_first[0].ledger, Ok(verdict_json(&v))))
     }
 
-    fn call(&mut self, _: &Target, function: &str) -> Result<Result<Sent, String>> {
+    fn call(&mut self, t: &Target, function: &str) -> Result<Result<Sent, String>> {
         // Recovery needs several normal rounds, and the recording ends after the first.
         if function == "recover" || self.open {
             return Ok(Err("offline".into()));
+        }
+        if self.check(t)?.1.is_ok_and(|v| v["tripped"] != true) {
+            return Ok(Err("Error(Contract, #3)".into())); // NotTripped
         }
         self.open = true;
         let newest = &self.rounds[self.rounds.len() - 1];

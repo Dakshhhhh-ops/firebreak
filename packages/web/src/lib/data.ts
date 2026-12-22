@@ -44,7 +44,8 @@ export interface FreezeRow {
   price: number;
   median: number;
   dev_bps: number;
-  open_secs: number;
+  /** null when only the DAO can end the freeze. */
+  open_secs: number | null;
   outcome: string;
   label: string;
   blend_rule_on_this_round: string;
@@ -93,8 +94,13 @@ export interface Deployment {
 
 /** eval/results-with-reference.json, the second experiment. */
 type Setting = "no_reference" | "reference_added" | "require_ref";
+type Holdout = ({ asset: string; rounds_with_a_fresh_reference_pct: number; bad_prints_in_holdout: number } & Record<Setting, {
+  freezes: number; bad_prints_caught: number; other_freezes: number; list: { ledger: number; known_bad_print: boolean }[]; tripping_rounds_that_need_the_dao?: number[];
+}>)[];
 export interface Reference {
-  holdout: ({ asset: string; rounds_with_a_fresh_reference_pct: number; bad_prints_in_holdout: number } & Record<Setting, { freezes: number; bad_prints_caught: number; other_freezes: number }>)[];
+  ref_max_dev_bps: number;
+  at_ref_max_dev_bps_750: { holdout: Holdout };
+  holdout: Holdout;
   ustry_incident_with_redstone: { freezes: { ts: number; ref_dev_bps: number }[] };
   attacks: { assets: string[]; matrix: ({ shape: string; multiple: number; runs: number } & Record<Setting, { on_time: number; late: number; missed: number }>)[] };
 }

@@ -4,14 +4,15 @@
 import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import {
-  Chain, POOL_STATUS, RequestType, SorobanDataBuilder, TransactionBuilder, sleep, stellarAsset, xdr, type Args, type Sent,
+  Chain, Mode, Outcome, POLICY_ERROR, POOL_STATUS, RequestType, SorobanDataBuilder, TransactionBuilder, readHoldId, readIncident, readOpenIncident,
+  readAssets, sleep, stellarAsset, xdr, type Args, type Sent,
 } from '../packages/sdk/src/index.ts';
 import { chainTime, fund, keep, loadKeys, loadRecord, policyFor, saveRecord, type BotSample, type Role, type ScenarioStep, type TxEntry } from './lib.ts';
 
 const UNIT = 10_000_000n;
 const NORMAL = 1_057n * 10n ** 11n; // 1.057, the last trade before the February incident
 const BAD = 10_674n * 10n ** 12n; // 106.74, the February print
-const NOT_TRIPPED = 'contract #3'; // firebreak-policy Error::NotTripped
+const NOT_TRIPPED = `contract #${POLICY_ERROR.NotTripped}`;
 const INVALID_POOL_STATUS = 'contract #1206'; // Blend PoolError
 const ROUND_SECONDS = 300n; // the feed's resolution
 
@@ -29,7 +30,7 @@ const policy = policyFor(feed, asset);
 const statusOf = async (p: string) => (await chain.view<{ status: number }>(p, 'get_config')).status;
 const status = () => statusOf(pool);
 const incidents = () => chain.view<number>(engine, 'incident_count');
-const openIncident = () => chain.view<{ id: number; mode: number; opened_ledger: number } | undefined>(engine, 'open_incident', target);
+const openIncident = () => readOpenIncident(chain, engine, target);
 function check(ok: boolean, what: string): asserts ok {
   if (!ok) throw new Error(`unexpected: ${what}`);
 }
@@ -159,8 +160,8 @@ async function story(): Promise<void> {
   await record('Bad price published (106.74 after 1.057)', 'the feed accepts it', 'price stored', await setPrice(BAD));
   {
     const sent = await chain.invoke(keys.anyone, engine, 'trigger', target);
-    const inc = await chain.view<{ id: number; mode: number; prev_status: number }>(engine, 'open_incident', target);
-    check(inc.mode === 0 && (await status()) <= 1, 'Shadow mode touched the pool');
+    const inc = await openIncident();
+    check(inc?.mode === Mode.Shadow && inc.hold === 0 && (await status()) <= 1, 'Shadow mode touched the pool');
     await record('Trigger in Shadow mode, sent by an outsider', 'incident recorded, pool untouched', `Shadow incident ${inc.id} recorded`, sent);
   }
 
@@ -173,8 +174,9 @@ async function story(): Promise<void> {
   const borrow = await chain.prepare(keys.borrower, await chain.callOp(pool, 'submit', loot), 'borrow at the bad price');
   {
     const sent = await chain.invoke(keys.anyone, engine, 'trigger', target);
-    const inc = await chain.view<{ id: number; mode: number }>(engine, 'open_incident', target);
-    check(inc.mode === 1 && (await status()) === 2, 'the pool was not frozen');
+    const inc = await openIncident();
+    check(inc?.mode === Mode.Active && (await status()) === 2, 'the pool was not frozen');
+    check(inc.hold !== 0 && inc.hold === (await readHoldId(chain, guardian, pool)), 'the freeze is not the hold of this incident');
     await record('Trigger in Active mode, sent by an outsider', 'pool goes to Admin_On_Ice', `Active incident ${inc.id} opened`, sent);
   }
   await record('Borrow of 50,000 tUSDC, which simulated successfully before the freeze', 'fails', 'Blend InvalidPoolStatus', await chain.submit(borrow), INVALID_POOL_STATUS);
@@ -199,7 +201,13 @@ async function story(): Promise<void> {
 /** The tested policy wants 6 normal rounds and a hold of 360 ledgers. Rounds are published in real time, one per 300 s. */
 async function recover(): Promise<void> {
   const inc = await openIncident();
-  check(!!inc && inc.mode === 1, 'no Active incident to recover from; run the story phase first');
+  check(inc?.mode === Mode.Active, 'no Active incident to recover from; run the story phase first');
+  // Either would only show after the 30-minute wait.
+  check(!inc.dao_only, 'only the DAO may close this incident');
+  check(inc.hold === (await readHoldId(chain, guardian, pool)), 'the DAO has moved the pool since the freeze; run the story phase again');
+  // A stale or tripping neighbour blocks recovery, and this phase only publishes prices for one asset.
+  const watched = await readAssets(chain, engine, pool);
+  check(watched.length === 1 && watched[0] === asset, `the pool has other policies: ${watched}`);
   // counted from the feed, so an interrupted run picks up where it stopped
   const normalRounds = async () => {
     const rounds = await chain.view<{ price: bigint; timestamp: bigint }[]>(feed, 'prices', { asset: stellarAsset(asset), records: 20 });
@@ -219,8 +227,8 @@ async function recover(): Promise<void> {
     await sleep(10_000);
   }
   const sent = await chain.invoke(keys.anyone, engine, 'recover', target);
-  const closed = await chain.view<{ outcome: number }>(engine, 'incident', { id: inc.id });
-  check(closed.outcome === 1 && (await status()) === 1, 'the pool did not recover');
+  const closed = await readIncident(chain, engine, inc.id);
+  check(closed?.outcome === Outcome.Recovered && (await status()) === 1, 'the pool did not recover');
   await record(`Recovery after ${policy.normal_rounds} normal rounds and a hold of ${policy.min_hold_ledgers} ledgers, sent by an outsider`, 'pool is Active again', `incident ${inc.id} closed as Recovered`, sent);
   await record('Borrow of 10 tUSDC after recovery', 'works', 'borrowed',
     await chain.invoke(keys.borrower, pool, 'submit', submitArgs('borrower', id('token_usdc'), 10n * UNIT, RequestType.Borrow)));
@@ -246,7 +254,7 @@ async function sandbox(): Promise<void> {
   /** Any visitor, whatever the last one left behind. */
   const repair = async () => {
     await log('Visitor stages a normal history', 'works without any key of ours', '20 normal rounds, ending now', await stage(false));
-    const open = await chain.view<{ opened_ledger: number } | undefined>(c('policy_engine'), 'open_incident', t);
+    const open = await readOpenIncident(chain, c('policy_engine'), t);
     if (!open) return;
     while ((await chain.server.getLatestLedger()).sequence <= open.opened_ledger + 3) await sleep(2_000);
     await log('Visitor recovers the pool', 'pool is Active again', 'recovered', await chain.invoke(me, c('policy_engine'), 'recover', t));
@@ -255,7 +263,7 @@ async function sandbox(): Promise<void> {
   await log('Visitor supplies 100 XLM from friendbot as collateral', 'works', 'supplied',
     await chain.invoke(me, t.pool, 'submit', submitArgs('visitor', t.asset, BigInt(box.attack.collateral), RequestType.SupplyCollateral)));
   await refused(t.pool, 'submit', borrow(box.attack.borrow), 1205, 'Borrow of 5,000 sUSD at the normal price');
-  await refused(c('policy_engine'), 'trigger', t, 3, 'Trigger at the normal price');
+  await refused(c('policy_engine'), 'trigger', t, POLICY_ERROR.NotTripped, 'Trigger at the normal price');
   await log('Visitor stages the bad price', 'works without any key of ours', 'newest round is 106.74', await stage(true));
   await chain.simulate(await chain.build(pub('visitor'), await chain.callOp(t.pool, 'submit', borrow(box.attack.borrow))), 'borrow at the bad price');
   console.log('The same borrow at the bad price\n  would go through (simulated, not sent)');

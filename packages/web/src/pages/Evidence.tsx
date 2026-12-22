@@ -76,7 +76,7 @@ const FreezeTable = ({ rows }: { rows: FreezeRow[] }) => (
   <Table stack label="Stops">
     <thead><tr><th>Asset</th><th>Date (UTC)</th><th>Price</th><th>Normal</th><th>Apart</th><th>Lasted</th><th>Blend's own check</th></tr></thead>
     <tbody>{[...rows].sort((a, b) => a.ts - b.ts).map((f) => (
-      <tr key={f.asset + f.ledger}><td className="lead">{assetName(f.asset)}{f.known_incident && <small> (the attack)</small>}</td><td data-l="Date (UTC)" className="nowrap">{dateTime(f.ts)}</td><td data-l="Price">{price(f.price)}</td><td data-l="Normal">{price(f.median)}</td><td data-l="Apart">{pct(f.dev_bps)}</td><td data-l="Lasted" className="nowrap">{duration(f.open_secs)}</td><td data-l="Blend's own check">{f.blend_rule_on_this_round === "accepted" ? "Let it through" : "Refused it"}</td></tr>
+      <tr key={f.asset + f.ledger}><td className="lead">{assetName(f.asset)}{f.known_incident && <small> (the attack)</small>}</td><td data-l="Date (UTC)" className="nowrap">{dateTime(f.ts)}</td><td data-l="Price">{price(f.price)}</td><td data-l="Normal">{price(f.median)}</td><td data-l="Apart">{pct(f.dev_bps)}</td><td data-l="Lasted" className="nowrap">{f.open_secs === null ? "Waits for the DAO" : duration(f.open_secs)}</td><td data-l="Blend's own check">{f.blend_rule_on_this_round === "accepted" ? "Let it through" : "Refused it"}</td></tr>
     ))}</tbody>
   </Table>
 );
@@ -142,8 +142,13 @@ function SecondPrice({ r }: { r: Reference }) {
   const lost = blind.reduce((n, h) => n + h.no_reference.bad_prints_caught - h.require_ref.bad_prints_caught, 0);
   const attack = r.ustry_incident_with_redstone.freezes[0];
   return (
-    <Section id="second-price" title="Later experiment: a second price" note={<><p>We designed this after seeing the results above, so it is not a blind test like they are. The thresholds didn't change.</p><p>From <code>eval/results-with-reference.json</code></p></>}>
+    <Section id="second-price" title="Later experiment: a second price" note={<><p>We designed this after seeing the results above, so it is not a blind test like they are. The thresholds didn't change, with one exception.</p><p>From <code>eval/results-with-reference.json</code></p></>}>
       <p>Here the rule can also read an independent price for the same asset. In our data only {assets.join(" and ")} have one. On those two, attacks stopped in time rose from {inTime("no_reference")} to {inTime("reference_added")} of {int(runs)} runs.{still.length > 0 && <> It still fails on: {still.join("; ").toLowerCase()}.</>}</p>
+      <p>
+        One limit is not the frozen one. How far the second price may be from the feed's normal price is {pct(r.ref_max_dev_bps)} here, not {pct(750)}. A security review found it must be a little below
+        the band a price has to return to, or one step down could keep an honest pool stopped. The contract now refuses {pct(750)} with a band of {pct(750)}. We didn't tune it on these results, but we chose it after seeing the results at {pct(750)}.
+      </p>
+      <DaoCost r={r} />
       <p>The rule can also be told to act only when the second price disagrees with the feed. That changes the stops on real prices:</p>
       <Table stack label="Stops with and without a second price">
         <thead><tr><th>Asset</th><th>Second price</th><th>Stops before</th><th>Stops when it must disagree</th><th>Bad prices caught, before and after</th></tr></thead>
@@ -152,6 +157,21 @@ function SecondPrice({ r }: { r: Reference }) {
       {lost > 0 && <p><strong>Without a second price, that setting switches the rule off.</strong> It would have missed {count(lost, "bad price")} the rule caught before, on {blind.filter((h) => h.bad_prints_in_holdout).map((h) => h.asset).join(", ")}.</p>}
       {attack && <p>The February attack had a second price available: RedStone had already written one for USTRY on Stellar. With it, the rule still stops the pool at {dateTime(attack.ts)} UTC. RedStone's contract uses a different interface, so Firebreak would have needed a small adapter to read it.</p>}
     </Section>
+  );
+}
+
+/** XLM is the only reserve with a reference and false alarms: count those that only the DAO could end. */
+function DaoCost({ r }: { r: Reference }) {
+  const xlm = (h: Reference["holdout"]) => h.find((a) => a.asset === "XLM");
+  const alarms = xlm(r.at_ref_max_dev_bps_750.holdout)?.no_reference.list.filter((f) => !f.known_bad_print).map((f) => f.ledger) ?? [];
+  const waits = (h: Reference["holdout"]) => alarms.filter((l) => xlm(h)?.reference_added.tripping_rounds_that_need_the_dao?.includes(l)).length;
+  if (!alarms.length) return null;
+  return (
+    <p>
+      <strong>The cost: some stops wait for the DAO.</strong> When the only second price disagrees with the feed's normal price at the moment of the stop, the contract can't tell which is right, so
+      only the pool's owners (the DAO) can reopen it. With the second price added but not required, {waits(r.holdout)} of the {alarms.length} XLM false alarms would have waited for the DAO,
+      against {waits(r.at_ref_max_dev_bps_750.holdout)} of {alarms.length} at {pct(750)}. How long a DAO takes is unknown, so these stops have no length.
+    </p>
   );
 }
 

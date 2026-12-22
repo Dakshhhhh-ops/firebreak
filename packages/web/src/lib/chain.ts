@@ -1,4 +1,5 @@
 // Testnet access. Contract IDs always come from deployments/testnet.json.
+import { POLICY_ERROR } from "../../../sdk/src/firebreak";
 import { Account, Address, Contract, Keypair, nativeToScVal, Networks, rpc, scValToNative, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
 
 const RPC = import.meta.env.VITE_TESTNET_RPC ?? "https://soroban-testnet.stellar.org";
@@ -10,25 +11,33 @@ export const addr = (id: string) => new Address(id).toScVal();
 export const u32 = (n: number) => xdr.ScVal.scvU32(n);
 
 /** Firebreak's own error codes, from contracts/firebreak-policy/src/types.rs. */
-const ERRORS: Record<number, [string, string]> = {
-  1: ["NoPolicy", "The DAO has not written a policy for this asset."],
-  3: ["NotTripped", "The evidence for an emergency isn't there."],
-  4: ["AlreadyOpen", "An incident is already open and the pool is already as strict as the policy asks."],
-  5: ["NoOpenIncident", "There is no open incident to close."],
-  6: ["HoldNotElapsed", "The minimum waiting time after the freeze has not passed."],
-  7: ["NotRecovered", "The price has not been back to normal for long enough."],
-  8: ["GuardianRejected", "The guardian or the pool refused the change."],
-  9: ["GuardianNotReady", "The guardian is not set up for this pool."],
-  // Blend's own.
-  1205: ["InvalidHf", "Blend refused the loan: the collateral is worth too little."],
-  1206: ["InvalidPoolStatus", "Blend refused the loan: new borrowing is stopped."],
+/** Plain-English answers for the engine's errors (names in packages/sdk) and two of Blend's. */
+const MESSAGES: Record<number, string> = {
+  1: "The DAO has not written a policy for this asset.",
+  2: "The policy is not valid.",
+  3: "The evidence for an emergency isn't there.",
+  4: "An incident is already open and the pool is already as strict as the policy asks.",
+  5: "There is no open incident to close.",
+  6: "The minimum waiting time after the freeze has not passed.",
+  7: "The price has not been back to normal for long enough.",
+  8: "The guardian or the pool refused the change.",
+  9: "The guardian is not set up for this pool.",
+  10: "This pool already has the most policies allowed.",
+  11: "The pool's owners have already stopped it, so there is nothing to do.",
+  12: "The price feed or a second price can't be read right now, so the contract won't judge.",
+  13: "Only the pool's owners can close this incident: the second price disagreed with the feed when it opened.",
+  14: "Another asset of this pool still looks abnormal or can't be judged, so the pool stays stopped.",
+  1205: "Blend refused the loan: the collateral is worth too little.",
+  1206: "Blend refused the loan: new borrowing is stopped.",
 };
+const BLEND_ERROR: Record<number, string> = { 1205: "InvalidHf", 1206: "InvalidPoolStatus" };
 export class Refused extends Error {
   constructor(readonly code: number) {
-    super(ERRORS[code]?.[1] ?? `The contract returned error ${code}.`);
+    super(MESSAGES[code] ?? `The contract returned error ${code}.`);
   }
   get label() {
-    return `${ERRORS[this.code]?.[0] ?? "Contract error"} (error ${this.code})`;
+    const name = BLEND_ERROR[this.code] ?? Object.entries(POLICY_ERROR).find(([, c]) => c === this.code)?.[0];
+    return `${name ?? "Contract error"} (error ${this.code})`;
   }
 }
 function explain(detail: string): Error {

@@ -1,9 +1,9 @@
 // One pool's live state, read from testnet without a wallet.
+import type { Incident } from "../../../sdk/src/firebreak";
 import { addr, simulate, stellarAsset, u32 } from "./chain";
 
 interface PolicyOnChain { feed: string; feed_asset: [string, string]; records: number; min_history: number; max_dev_bps: number; max_age: bigint; refs: unknown[]; require_ref: boolean; level: number; min_hold_ledgers: number; normal_rounds: number; band_bps: number }
 interface Verdict { tripped: boolean; reason: number; current: bigint; median: bigint; dev_bps: number }
-export interface Incident { id: number; mode: number; price: bigint; baseline: bigint; dev_bps: number; opened_ledger: number; opened_ts: bigint; closed_ledger: number; outcome: number; prev_status: number; new_status: number }
 export interface State { ledger: number; status: number; mode: number | null; policy: PolicyOnChain | null; verdict: Verdict | null; lastTs: number | null; decimals: number; open: Incident | null; incidents: Incident[]; count: number }
 
 /** Incidents fetched, newest first. */

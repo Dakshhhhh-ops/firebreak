@@ -1,0 +1,36 @@
+// Names, types and readers for the policy engine and the guardian. Same as contracts/firebreak-policy/src/types.rs.
+import type { Args, Chain } from './chain.ts';
+
+export const POLICY_ERROR = {
+  NoPolicy: 1, InvalidPolicy: 2, NotTripped: 3, AlreadyOpen: 4, NoOpenIncident: 5, HoldNotElapsed: 6, NotRecovered: 7, GuardianRejected: 8,
+  GuardianNotReady: 9, TooManyPolicies: 10, AlreadyFrozen: 11, EvidenceUnusable: 12, DaoOnly: 13, OtherAssetTripping: 14,
+} as const;
+export const Mode = { Shadow: 0, Active: 1 } as const;
+export const Outcome = { Open: 0, Recovered: 1, Resolved: 2, Superseded: 3 } as const;
+
+export interface Incident {
+  id: number; pool: string; asset: string; mode: number; reason: number;
+  price: bigint; baseline: bigint; dev_bps: number; refs: number;
+  /** `recover` never closes it. */
+  dao_only: boolean;
+  /** The guardian's hold behind the freeze, 0 in Shadow. */
+  hold: number;
+  opened_ledger: number; opened_ts: bigint; prev_status: number; new_status: number; closed_ledger: number; outcome: number;
+}
+/** A freeze the engine may still lift. */
+export interface Hold { id: number; prev_status: number; set_status: number }
+export type Target = Args & { pool: string; asset: string };
+
+/** "DaoOnly (13)" for a policy engine error code. */
+export const policyErrorName = (code: number) => {
+  const name = Object.entries(POLICY_ERROR).find(([, c]) => c === code)?.[0];
+  return name ? `${name} (${code})` : `error ${code}`;
+};
+
+export const readIncident = (c: Chain, engine: string, id: number) => c.view<Incident | undefined>(engine, 'incident', { id });
+export const readOpenIncident = (c: Chain, engine: string, t: Target) => c.view<Incident | undefined>(engine, 'open_incident', t);
+/** Assets with a policy on the pool. */
+export const readAssets = (c: Chain, engine: string, pool: string) => c.view<string[]>(engine, 'assets', { pool });
+export const readHold = (c: Chain, guardian: string, pool: string) => c.view<Hold | undefined>(guardian, 'hold', { pool });
+/** 0 if the engine holds no freeze on the pool. */
+export const readHoldId = (c: Chain, guardian: string, pool: string) => c.view<number>(guardian, 'hold_id', { pool });

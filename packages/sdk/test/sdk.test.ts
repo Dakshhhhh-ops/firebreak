@@ -3,7 +3,8 @@ import { join } from 'node:path';
 import { expect, it } from 'vitest';
 import { Keypair, Operation, TransactionBuilder, contract, scValToNative, xdr } from '@stellar/stellar-sdk';
 import { Account } from '@stellar/stellar-sdk';
-import { Chain, PASSPHRASE, envelopeMatches, onChainError } from '../src/chain.ts';
+import { Chain, PASSPHRASE, busy, envelopeMatches, onChainError } from '../src/chain.ts';
+import { Mode, Outcome, POLICY_ERROR, policyErrorName } from '../src/firebreak.ts';
 import { handOverSteps } from '../src/proposal.ts';
 
 const root = join(import.meta.dirname, '..', '..', '..');
@@ -39,6 +40,23 @@ it('reports the error a recorded transaction failed with', () => {
     onChainError(JSON.parse(readFileSync(join(root, 'deployments', 'evidence', `${s.tx.hash}.json`), 'utf8')).diagnosticEventsXdr));
   expect(codes).toEqual(['contract #3', 'contract #1206', expect.stringMatching(/^auth /)]);
 });
+
+it('uses the names and codes of the contract source', () => {
+  const src = readFileSync(join(root, 'contracts', 'firebreak-policy', 'src', 'types.rs'), 'utf8');
+  const cases = (name: string) => Object.fromEntries(
+    [...src.match(new RegExp(`pub enum ${name} \\{([^}]*)\\}`))![1].matchAll(/^ +(\w+) = (\d+),/gm)].map((m) => [m[1], Number(m[2])]));
+  expect(cases('Error')).toEqual(POLICY_ERROR);
+  expect(cases('Mode')).toEqual(Mode);
+  expect(cases('Outcome')).toEqual(Outcome);
+  expect(policyErrorName(13)).toBe('DaoOnly (13)');
+});
+
+it('retries a busy RPC node, but not a real error', async () => {
+  let calls = 0;
+  const flaky = async () => { if (++calls < 2) throw { code: -32004, message: 'preflight queue full; retry later' }; return 'ok'; };
+  expect(await busy(flaky)).toBe('ok');
+  await expect(busy(async () => { throw new Error('HostError: Error(Contract, #3)'); })).rejects.toThrow(/#3/);
+}, 10_000);
 
 it('refuses to write to anything but testnet', async () => {
   const chain = new Chain('https://example.invalid', 'Public Global Stellar Network ; September 2015');

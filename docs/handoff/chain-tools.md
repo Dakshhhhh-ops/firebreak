@@ -63,5 +63,6 @@ What they can do: change the price while someone else is in the middle of the wa
 ## Facts to quote
 
 - Testnet was not reset on 16 Dec 2026. Its first ledger closed on 17 Dec 2025. On 21 Dec 2026 the [Stellar docs](https://developers.stellar.org/docs/networks) said no more resets are scheduled for 2026, dates for 2027 are not announced, and resets are announced at least two weeks ahead.
+- `deploy-testnet.sh` always builds the contracts (stellar-cli 30.0.1, rustc 1.100.1, `--locked`) and stops if `deployments/wasm` holds other bytes. After a contract change: `--fresh --update-wasm`, then commit the WASMs with the new record.
 - After a reset: `scripts/deploy-testnet.sh --fresh && scripts/scenario-testnet.sh`, about an hour, 30 minutes of it the real recovery. The old hashes are then gone from the network; `scripts/verify.sh --offline` still checks the saved envelopes against them.
 - Test feed prices go stale for Blend after 24 hours, and then borrows fail with error 1210. `scripts/scenario-testnet.sh price` publishes a normal one, which also makes `trigger` answer NotTripped instead of refusing a stale price for the next 10 minutes. The sandbox needs none of this.

@@ -64,12 +64,12 @@ export class Chain {
   }
 
   async build(source: string, op: xdr.Operation, sequence?: string): Promise<Transaction> {
-    const account = sequence === undefined ? await this.server.getAccount(source) : new Account(source, sequence);
+    const account = sequence === undefined ? await busy(() => this.server.getAccount(source)) : new Account(source, sequence);
     return new TransactionBuilder(account, { fee: '10000', networkPassphrase: this.passphrase }).addOperation(op).setTimeout(300).build();
   }
 
   async simulate(tx: Transaction, label: string): Promise<rpc.Api.SimulateTransactionSuccessResponse> {
-    const sim = await this.server.simulateTransaction(tx);
+    const sim = await busy(() => this.server.simulateTransaction(tx));
     if (rpc.Api.isSimulationError(sim)) throw new SimulationError(label, sim.error);
     return sim;
   }
@@ -106,7 +106,7 @@ export class Chain {
   /** Waits for a transaction to be included and returns it, whoever sent it. */
   async lookup(hash: string): Promise<Sent> {
     for (let i = 0; i < 90; i++) {
-      const raw = await this.server._getTransaction(hash);
+      const raw = await busy(() => this.server._getTransaction(hash));
       if (raw.status !== 'NOT_FOUND') {
         const parsed = await this.server.getTransaction(hash);
         const value = parsed.status === 'SUCCESS' && parsed.returnValue ? scValToNative(parsed.returnValue) : undefined;
@@ -139,6 +139,19 @@ export class Chain {
 }
 
 export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Retries what a busy public RPC node refuses for now, e.g. "preflight queue full; retry later" (-32004). */
+export async function busy<T>(call: () => Promise<T>, tries = 8): Promise<T> {
+  for (let i = 1; ; i++) {
+    try {
+      return await call();
+    } catch (e) {
+      const transient = (e as { code?: number }).code === -32004 || /retry later|ECONNRESET|socket hang up|50[234]/i.test(String((e as Error)?.message ?? e));
+      if (!transient || i >= tries) throw e;
+      await sleep(1000 * 2 ** Math.min(i, 5));
+    }
+  }
+}
 
 /** True when the saved envelope really hashes to `hash` on testnet. Needs no network. */
 export function envelopeMatches(envelopeXdr: string, hash: string): boolean {

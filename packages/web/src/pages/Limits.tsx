@@ -14,7 +14,12 @@ const LIMITS: [string, string][] = [
   ["A real crash also trips it.", "A price that drops and stays down looks like a bad price at first. The pool stays stopped until the price returns to its old level or the owners reopen it."],
   ["Fresh prices aren't always new trades.", "A feed repeats the last price when nobody trades. After a bad trade in a quiet market, the bad price stays until someone trades again."],
   ["Some pools can't use it.", "If a pool's admin key is gone for good, nobody can hand the pool to Firebreak."],
-  ["Nobody has audited it.", "On a Blend pool, Firebreak's guardian contract becomes the admin. A bug in it would be a bug in the pool's admin. Shadow mode needs no authority at all, so start there."],
+  ["A small step down can stop an honest pool until the DAO acts.", "Without a second price, someone can push the price down by about 7%, hold it there for about 55 minutes until the recent prices follow, and let it come back. The honest price then looks abnormal and the pool stops, measured from the low price, so it never counts as recovered. Only the owners (the DAO) can reopen it. This can be done on purpose, and cheaply on a market with little trading. In 13 months of data it never happened on one of the pool's assets."],
+  ["Backstop depositors can lift the default stop once.", "Blend reopens a pool when 75% of its backstop (the insurance deposits) is queued to leave and then unqueued. One party can do this alone, and needs less if others have already queued: in our test 46% was enough with 29% queued. It works once per incident. The pool stays open until someone triggers again, which then stops it at the stricter level that depositors can't lift. A loan taken in between has happened."],
+  ["One bad price every sixth update keeps a pool stopped.", "Recovery needs six normal prices in a row, so a bad price slipped in every sixth update keeps the stop going for as long as it continues."],
+  ["After the owners close an incident, the default stop isn't kept.", "Once the owners close it, nothing stops the pool again unless the evidence trips again, and depositors can lift it as above. Owners who want it to last should set the stricter status first and close the incident after."],
+  ["Use three or more second prices.", "With only one, a single disagreement leaves the pool waiting for the owners. One bad second price that keeps publishing also blocks recovery."],
+  ["Nobody has audited it, and it runs on testnet only.", "On a Blend pool, Firebreak's guardian contract becomes the admin. A bug in it would be a bug in the pool's admin. Shadow mode needs no authority at all, so start there."],
 ];
 
 const CANT: [string, string][] = [

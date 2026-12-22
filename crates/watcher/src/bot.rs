@@ -1,4 +1,8 @@
-//! The bot's loop: check, then `trigger` if it trips, else `recover`.
+//! The bot's loop: check, then `trigger`. If the check did not trip and `trigger` is
+//! refused, `recover`.
+//!
+//! `trigger` is tried at a normal price too: while an Active incident is open, it freezes
+//! a pool that someone other than the DAO got out of the freeze, whatever the price is.
 //!
 //! It keeps nothing that matters. The contract decides again on every call, so a
 //! restart, a second bot or a wrong guess here can't cause a wrong freeze.
@@ -8,6 +12,24 @@ use anyhow::{Context, Result};
 use ed25519_dalek::SigningKey;
 use serde_json::{json, Value};
 use std::{str::FromStr, thread::sleep, time::Duration};
+
+/// firebreak-policy errors that mean "nothing to do": NotTripped, AlreadyOpen, AlreadyFrozen.
+const TRIGGER_IDLE: [&str; 3] = [
+    "Error(Contract, #3)",
+    "Error(Contract, #4)",
+    "Error(Contract, #11)",
+];
+/// NoOpenIncident, and those that time or the next prices settle: HoldNotElapsed,
+/// NotRecovered, OtherAssetTripping.
+const RECOVER_IDLE: [&str; 4] = [
+    "Error(Contract, #5)",
+    "Error(Contract, #6)",
+    "Error(Contract, #7)",
+    "Error(Contract, #14)",
+];
+const DAO_ONLY: &str = "Error(Contract, #13)";
+/// `DaoOnly` is final for an incident, so the next look is only for a newer one. About 8 minutes.
+const DAO_ONLY_PAUSE: u32 = 100;
 
 /// What the loop needs from a chain, real or recorded.
 pub trait Chain {
@@ -55,6 +77,8 @@ pub struct Watch {
     last_clean: Option<u32>,
     first_tripped: Option<u32>,
     last_refusal: String,
+    /// No `recover` before this ledger.
+    recover_from: u32,
 }
 
 impl Watch {
@@ -65,6 +89,7 @@ impl Watch {
             last_clean: None,
             first_tripped: None,
             last_refusal: String::new(),
+            recover_from: 0,
         }
     }
 
@@ -76,30 +101,48 @@ impl Watch {
         let (function, verdict, result) = match checked {
             Err(refusal) => ("check", Value::Null, Err(refusal)),
             Ok(v) => {
-                let function = if v["tripped"] == true {
+                let tripped = v["tripped"] == true;
+                if tripped {
                     self.first_tripped.get_or_insert(ledger);
-                    "trigger"
                 } else {
                     self.last_clean = Some(ledger);
                     self.first_tripped = None;
-                    "recover"
-                };
-                (function, v, chain.call(&self.target, function)?)
+                }
+                let triggered = chain.call(&self.target, "trigger")?;
+                let idle = matches!(&triggered, Err(e) if TRIGGER_IDLE.contains(&error_code(e)));
+                if tripped || !idle {
+                    ("trigger", v, triggered)
+                } else if ledger < self.recover_from {
+                    self.last_ledger = ledger;
+                    return Ok(None);
+                } else {
+                    ("recover", v, chain.call(&self.target, "recover")?)
+                }
             }
         };
         // Only now: if the call failed on the way, the next poll must try this ledger again.
         self.last_ledger = ledger;
 
         if let Err(refusal) = &result {
-            // `recover` is refused at every ledger without a finished incident, and `trigger`
-            // at every ledger after the first. Say each thing once.
-            let refusal = format!("{function} {}", error_code(refusal));
-            if function == "recover" || refusal == self.last_refusal {
+            let code = error_code(refusal);
+            if (function == "trigger" && TRIGGER_IDLE.contains(&code))
+                || (function == "recover" && RECOVER_IDLE.contains(&code))
+            {
+                self.last_refusal.clear();
+                return Ok(None);
+            }
+            if function == "recover" && code == DAO_ONLY {
+                self.recover_from = ledger + DAO_ONLY_PAUSE;
+            }
+            // The rest needs a person, and comes back at every ledger. Say each thing once.
+            let refusal = format!("{function} {code}");
+            if refusal == self.last_refusal {
                 return Ok(None);
             }
             self.last_refusal = refusal;
         } else {
             self.last_refusal.clear();
+            self.recover_from = 0;
         }
         Ok(Some(Event {
             function,
@@ -200,14 +243,33 @@ mod tests {
     /// Answers `check` from a script of (ledger, tripped) and records the calls.
     struct Fake {
         script: Vec<(u32, bool)>,
+        tripped: bool,
         open: bool,
         offline: bool,
+        /// Someone got the pool out of the freeze.
+        escaped: bool,
+        dao_only: bool,
         calls: Vec<String>,
+        recovers_tried: u32,
+    }
+
+    fn fake(script: &[(u32, bool)]) -> Fake {
+        Fake {
+            script: script.to_vec(),
+            tripped: false,
+            open: false,
+            offline: false,
+            escaped: false,
+            dao_only: false,
+            calls: vec![],
+            recovers_tried: 0,
+        }
     }
 
     impl Chain for Fake {
         fn check(&mut self, _: &Target) -> Result<(u32, Result<Value, String>)> {
             let (ledger, tripped) = self.script.remove(0);
+            self.tripped = tripped;
             Ok((ledger, Ok(json!({"tripped": tripped}))))
         }
         fn call(&mut self, _: &Target, function: &str) -> Result<Result<Sent, String>> {
@@ -215,10 +277,21 @@ mod tests {
                 self.offline = false;
                 bail!("network down");
             }
-            if self.open == (function == "trigger") {
-                return Ok(Err("HostError: Error(Contract, #5) at 123".into()));
+            self.recovers_tried += (function == "recover") as u32;
+            let refusal = match (function, self.open) {
+                ("trigger", true) if !self.escaped => 4,
+                ("trigger", false) if !self.tripped => 3,
+                ("recover", false) => 5,
+                ("recover", true) if self.dao_only => 13,
+                _ => 0,
+            };
+            if refusal != 0 {
+                return Ok(Err(format!(
+                    "HostError: Error(Contract, #{refusal}) at 123"
+                )));
             }
-            self.open = !self.open;
+            self.escaped = false;
+            self.open = function == "trigger";
             self.calls.push(function.into());
             Ok(Ok(Sent {
                 tx: "t".into(),
@@ -244,30 +317,44 @@ mod tests {
             (5, true),
             (6, true),
         ];
-        let mut chain = Fake {
-            script: [&ledgers[..], &[(7, false), (8, false)]].concat(),
-            open: false,
-            offline: false,
-            calls: vec![],
-        };
+        let mut chain = fake(&[&ledgers[..], &[(7, false), (8, false)]].concat());
         let mut w = watch();
         let events: Vec<Event> = (0..8).filter_map(|_| w.step(&mut chain).unwrap()).collect();
         assert_eq!(chain.calls, ["trigger", "recover"]);
-        // The trigger, one refusal while the incident is open, the recovery.
-        assert_eq!(events.len(), 3);
+        // AlreadyOpen and NoOpenIncident are not worth a line.
+        assert_eq!(events.len(), 2);
         assert_eq!(events[0].evidence, Some((2, 4)));
-        assert!(events[1].result.is_err());
-        assert_eq!(events[2].function, "recover");
+        assert_eq!(events[1].function, "recover");
+    }
+
+    #[test]
+    fn freezes_an_escaped_pool_again_at_a_normal_price() {
+        let mut chain = fake(&[(1, false)]);
+        (chain.open, chain.escaped) = (true, true);
+        let e = watch().step(&mut chain).unwrap().unwrap();
+        assert_eq!((e.function, e.evidence), ("trigger", None));
+        assert_eq!(chain.calls, ["trigger"]);
+    }
+
+    #[test]
+    fn says_dao_only_once_and_stops_asking() {
+        let script: Vec<(u32, bool)> = (1..=DAO_ONLY_PAUSE + 1).map(|l| (l, false)).collect();
+        let mut chain = fake(&script);
+        (chain.open, chain.dao_only) = (true, true);
+        let mut w = watch();
+        let events: Vec<Event> = script
+            .iter()
+            .filter_map(|_| w.step(&mut chain).unwrap())
+            .collect();
+        assert_eq!(events.len(), 1);
+        assert_eq!(error_code(events[0].result.as_ref().unwrap_err()), DAO_ONLY);
+        assert_eq!(chain.recovers_tried, 2);
     }
 
     #[test]
     fn a_network_failure_is_retried_at_the_same_ledger() {
-        let mut chain = Fake {
-            script: vec![(3, true), (3, true)],
-            open: false,
-            offline: true,
-            calls: vec![],
-        };
+        let mut chain = fake(&[(3, true), (3, true)]);
+        chain.offline = true;
         let mut w = watch();
         assert!(w.step(&mut chain).is_err());
         assert!(w.step(&mut chain).unwrap().is_some());

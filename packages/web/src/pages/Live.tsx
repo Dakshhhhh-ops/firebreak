@@ -146,7 +146,7 @@ function Now({ s }: { s: State }) {
           <thead><tr><th>No.</th><th>Opened (UTC)</th><th>Mode</th><th>Price</th><th>Normal price</th><th>Pool</th><th>Outcome</th></tr></thead>
           <tbody>{s.incidents.map((i) => (
             <tr key={i.id}><td className="lead"><span className="phone">Incident </span>{i.id}</td><td data-l="Opened (UTC)">{dateTime(Number(i.opened_ts))}</td><td data-l="Mode">{i.mode === 1 ? "Active" : "Shadow"}</td><td data-l="Price">{usdc(i.price)}</td><td data-l="Normal price">{usdc(i.baseline)}</td>
-              <td data-l="Pool">{i.mode === 1 ? `status ${i.prev_status} to ${i.new_status}` : `untouched, would have been ${i.new_status}`}</td><td data-l="Outcome">{OUTCOME[i.outcome]}</td></tr>
+              <td data-l="Pool">{i.mode === 1 ? `status ${i.prev_status} to ${i.new_status}` : `untouched, would have been ${i.new_status}`}</td><td data-l="Outcome">{i.outcome === 0 && i.dao_only ? "Open: only the owners can close it" : OUTCOME[i.outcome]}</td></tr>
           ))}</tbody>
         </Table>
       )}
