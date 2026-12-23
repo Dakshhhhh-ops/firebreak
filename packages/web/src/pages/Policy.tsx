@@ -123,7 +123,7 @@ function Outcome({ d, freezes, split, level, busy }: { d: Loaded; freezes: Freez
   return (
     <div aria-busy={busy} className={busy ? "busy" : undefined}>
       <History t={t} asset={d.asset} rows={rows} split={split} />
-      <Section id="modes" title="Shadow and Active" note={<p>This assumes somebody triggers at every bad price straight away. {int(before)} of the incidents fall before {date(split)}, the period we used to choose our thresholds.</p>}>
+      <Section id="modes" title="Shadow and Active" note={<p>This assumes somebody triggers at every bad price straight away and the stop lands before any loan. <a href="#/evidence/prepared">A prepared attacker can win that race</a>. {int(before)} of the incidents fall before {date(split)}, the period we used to choose our thresholds.</p>}>
         <Table label="Shadow compared with Active">
           <thead><tr><th scope="col" /><th scope="col">Shadow</th><th scope="col">Active</th></tr></thead>
           <tbody aria-live="polite">

@@ -8,6 +8,7 @@ import { type Census, type CensusPool, type Deployment, type Incident, HAND_CHEC
 import { clock, count, date, duration, int, price, usd, usdShort } from "../lib/format";
 import { isConcentrated, RECORDED, sharesLine } from "../lib/holders";
 import { INSTALL, moneyLine, why } from "../lib/install";
+import { oneOnOne } from "../lib/race";
 import { type Borrow, borrowsOf, outcome, segments, type Start } from "../lib/replay";
 import { ContractLink, Key, Missing, Section, Split, Table, Tx } from "../ui";
 
@@ -108,7 +109,7 @@ function Simulator({ replay }: { replay: Replay }) {
       <div className="note wide">
         <p>
           <strong>This is a reconstruction.</strong> It assumes the attacker keeps the same timing, order and amounts whatever Firebreak does. A real attacker
-          could react. A stop in the same second as a borrow counts as too late. Dollar values use the pool's own prices at the time. Times are UTC.
+          could react, and a prepared one can be as fast as the stop. A stop in the same second as a borrow counts as too late. Dollar values use the pool's own prices at the time. Times are UTC.
         </p>
         <details>
           <summary>What is real and what was rebuilt</summary>
@@ -161,12 +162,13 @@ function Speed() {
   const best = Math.min(...botRuns), worst = Math.max(...botRuns), atBest = botRuns.filter((n) => n === best).length;
   const gov = census?.pools.find((p) => p.governor);
   return (
-    <Section id="speed" title="How fast is realistic?" note="Nothing guarantees that a trigger lands before a borrow in the same ledger. Stellar closes a ledger about every five seconds.">
+    <Section id="speed" title="How fast is realistic?" note="Stellar closes a ledger about every five seconds and shuffles the transactions in it. So nothing guarantees that a trigger lands before a loan in the same ledger.">
       <dl className="facts">
         {botRuns.length > 0 && <><dt>{best === worst ? duration(best) : `${best} to ${duration(worst)}`}</dt><dd>Our bot on testnet, from the bad price to its trigger, in {botRuns.length} recorded runs: {duration(best)} in {atBest} of them{best !== worst && `, and up to ${duration(worst)} in the rest`}.{botRuns[0] === worst && best !== worst && deployment?.scenario?.bot?.[0].bot_reported_seconds == null && " The slowest was the first run, where the bad price was there before the bot started looking."} These are test runs, not a promise.</dd></>}
         {incident && replay && <><dt>{duration(incident.stopped_ts - replay.starts.accepted_round.ts)}</dt><dd>What happened in February, from the accepted price until borrowing stopped. A built-in rule about the pool's insurance fund stopped it. The pool's owners had not acted.</dd></>}
         {gov?.governor && <><dt>{duration(gov.governor.approx_hours * 3600)}</dt><dd>The pool owners' own route: a vote and its waiting periods add up to {int(gov.governor.emergency_delay_ledgers)} ledgers.</dd></>}
       </dl>
+      <p><strong>Fast is not enough against a prepared attacker.</strong> {oneOnOne && `With one trigger against one attack on testnet, ${oneOnOne}. `}A price check inside the pool holds for one round, and Firebreak uses that round to stop borrowing. <a href="#/evidence/prepared">See the race on the evidence page</a>.</p>
     </Section>
   );
 }

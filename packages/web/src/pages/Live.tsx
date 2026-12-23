@@ -185,7 +185,7 @@ function Recorded({ d }: { d: Deployment | null }) {
   if (!steps?.length) return <Section id="recorded" title="Recorded run"><Missing file="deployments/testnet.json">No recorded run is saved.</Missing></Section>;
   const day = dateTime(Date.parse(steps[0].tx.closed_at) / 1000).split(",")[0];
   return (
-    <Section id="recorded" title="The attack, run on testnet" note={<p>Recorded on {day}. Each row is a real transaction you can open. {count(steps.filter((s) => !s.tx.ok).length, "of them was", "of them were")} rejected on purpose.</p>}>
+    <Section id="recorded" title="The attack, run on testnet" note={<p>Recorded on {day}. Each row is a real transaction you can open. {count(steps.filter((s) => !s.tx.ok).length, "of them was", "of them were")} rejected on purpose. The large loan was only sent after the stop, so this was not a race.</p>}>
       <Table stack label="Recorded testnet run">
         <thead><tr><th>Time (UTC)</th><th>Step</th><th>Expected</th><th>What happened</th><th>Pool after</th><th>Transaction</th></tr></thead>
         <tbody>{steps.map((s) => (

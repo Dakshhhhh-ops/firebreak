@@ -19,7 +19,7 @@ export function Twins({ t }: { t: Data }) {
         {max > 0 && <div className="twin-bars">{(["control", "protected"] as Pool[]).map((p) => (
           <div key={p}><span>{POOL[p]}</span><Split label={`${POOL[p]}, money the attacker asked for`} parts={[{ name: "Lent", value: t.summary[p].lent_usd, tone: "lost" }, { name: "Refused", value: t.summary[p].refused_usd, tone: "held" }]} /></div>
         ))}<Key items={[["lost", "Lent to the attacker"], ["held", "Refused"]]} /></div>}
-        <p>Here the brake was pulled before the first loan, so this shows what it does when it is in time.{t.race && <> Whether it is in time is a separate question, <a href="#/live" onClick={(e) => { e.preventDefault(); document.getElementById("race")?.scrollIntoView(); }}>answered below</a>.</>}</p>
+        <p>Here the brake was pulled before the first loan, so this shows what it does when it is in time. <a href="#/evidence/prepared">A prepared attacker can be first</a>.{t.race && <> Our bot raced one on these pools too, <a href="#/live" onClick={(e) => { e.preventDefault(); document.getElementById("race")?.scrollIntoView(); }}>shown below</a>.</>}</p>
         <Steps label="The attack on both pools" steps={t.steps.filter((s) => s.part === "attack")} />
         {honest.length > 0 && <details><summary>An ordinary price move, for comparison</summary><Steps label="The ordinary price move on both pools" steps={honest} /></details>}
         <p className="muted">{t.scale}</p>
@@ -51,7 +51,7 @@ function Race({ rules, rounds }: { rules: string; rounds: RaceRound[] }) {
             <td data-l="Transactions"><div>price <Tx hash={r.price.hash} />, loans <Tx hash={r.borrow.hash} />, brake <Tx hash={r.trigger.hash} /></div></td></tr>
         ))}</tbody>
       </Table>
-      <p className="muted">Seconds count from the ledger with the bad price. Ledgers close about every 5 seconds, so both can land in the same one, and then their order inside it decides.</p>
+      <p className="muted">Seconds count from the ledger with the bad price. Ledgers close about every 5 seconds, so both can land in the same one, and then their order inside it decides. Stellar shuffles that order. <a href="#/evidence/prepared">A larger test is on the evidence page</a>.</p>
     </Section>
   );
 }

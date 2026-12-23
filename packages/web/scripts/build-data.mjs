@@ -5,6 +5,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { gunzipSync, gzipSync } from "node:zlib";
 import { fileURLToPath } from "node:url";
 import { reducePoolLog } from "./pool-log.mjs";
+import { countRace } from "./race-counts.mjs";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 const out = fileURLToPath(new URL("../src/generated/", import.meta.url));
@@ -41,6 +42,7 @@ write("reference", json("eval/results-with-reference.json"));
 write("etherfuse", json("eval/etherfuse-example.json"));
 write("fixed", fixedExample());
 write("poollog", reducePoolLog(text("eval/live-shadow-fixed-v2.1.jsonl") ?? ""));
+write("race", countRace(json("eval/race.json")));
 write("deployment", json("deployments/testnet.json"));
 write("census", latest ? { file: snapshots + latest, ...json(snapshots + latest) } : null);
 write("thresholds", thresholds && { sha256: thresholdsSha(), calibration: thresholds.calibration, known_bias: thresholds.known_bias, policy: thresholds.policy, rule: thresholds.rule });

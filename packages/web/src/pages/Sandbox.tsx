@@ -192,6 +192,7 @@ export function Sandbox({ box, wallet, setWallet }: { box: Box; wallet: string |
     <Section id="attack" title="Run the attack yourself" note={<>
       <p>This is a second pool, made for visitors. Its price feed is a public toy: anyone can set it to a normal or a bad price. The prices are invented, and nothing here is worth anything.</p>
       <p>The recovery time is very short so you can see the whole cycle. A real pool would wait much longer.</p>
+      <p>Here the loan is only sent after the stop. A prepared attacker would not wait, and <a href="#/evidence/prepared">can win that race</a>.</p>
     </>}>
       <p aria-live="polite">
         {!v && !offline && "Reading the visitors' pool from testnet…"}

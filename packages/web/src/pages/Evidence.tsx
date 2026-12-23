@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import resultsJson from "../generated/results.json";
 import etherfuseJson from "../generated/etherfuse.json";
 import referenceJson from "../generated/reference.json";
@@ -8,6 +8,7 @@ import { type FreezeRow, type Group, HAND_CHECK, handChecked, type PoolExample, 
 import { count, date, dateTime, duration, int, pct, price, short } from "../lib/format";
 import { Key, Missing, Section, Split, Table } from "../ui";
 import { fixed, FixedV21 } from "./FixedExample";
+import { Prepared } from "./Prepared";
 
 const results = resultsJson as unknown as Results | null;
 const reference = referenceJson as unknown as Reference | null;
@@ -15,8 +16,10 @@ const etherfuse = etherfuseJson as unknown as PoolExample | null;
 const shadow = shadowJson as unknown as Shadow | null;
 const thresholds = thresholdsJson as unknown as Thresholds | null;
 
-export const Evidence = () => (
-  <>
+export function Evidence({ arg }: { arg: string }) {
+  // "#/evidence/prepared" opens at that section.
+  useEffect(() => { document.getElementById(arg)?.scrollIntoView(); }, [arg]);
+  return <>
     <header className="page-head">
       <h1>Where the rule works, and where it fails</h1>
       <p className="lede">
@@ -26,12 +29,13 @@ export const Evidence = () => (
       {thresholds && <p className="bias"><strong>What this can't rule out.</strong> From the thresholds file, written before the test: {thresholds.known_bias}</p>}
     </header>
     {results ? <><FalseAlarms r={results} /><Attacks r={results} /></> : <Missing file="eval/results.json">The evaluation has not been run.</Missing>}
+    <Prepared />
     {reference && <SecondPrice r={reference} />}
     {etherfuse && <Example e={etherfuse} />}
     {fixed && <FixedV21 e={fixed} />}
     <ShadowLog />
-  </>
-);
+  </>;
+}
 
 const monthsPer = (g: Group) => (g.asset_months / g.freezes_without_known_incident).toFixed(1);
 
@@ -111,20 +115,20 @@ function Attacks({ r }: { r: Results }) {
   const share = (n: number, of: number) => `${n > 0 && n / of < 0.01 ? "<1" : n < of && n / of > 0.99 ? ">99" : Math.round((100 * n) / of)}%`;
   const failed = rows.filter((m) => m.missed + m.tripped_later > m.runs / 2).length;
   return (
-    <Section id="attacks" title="Attacks it was not tuned on" note={<><p>{rows.length} made-up attack shapes, each laid over real prices at up to {Math.max(...rows.map((m) => m.runs))} different moments.</p><p>A price counts as harmful once it is {Math.round((r.attacks.harmful_multiple - 1) * 100)}% off, because borrowing against it and walking away then pays.</p></>}>
+    <Section id="attacks" title="Attacks it was not tuned on" note={<><p>{rows.length} made-up attack shapes, each laid over real prices at up to {Math.max(...rows.map((m) => m.runs))} different moments.</p><p>A price counts as harmful once it is {Math.round((r.attacks.harmful_multiple - 1) * 100)}% off, because borrowing against it and walking away then pays.</p><p>"In time" means the rule reacts no later than the first harmful price. Whether the stop then lands before a loan is <a href="#/evidence/prepared" onClick={(e) => { e.preventDefault(); document.getElementById("prepared")?.scrollIntoView(); }}>a separate race</a>.</p></>}>
       <fieldset className="choice inline"><legend>Price pushed to</legend>
         {sizes.map((m) => <label key={m}><input type="radio" name="size" checked={m === size} onChange={() => setSize(m)} />{m}× normal</label>)}
       </fieldset>
-      <p aria-live="polite">{failed === 0 ? "At this size it stops most runs of every shape in time." : `At this size it fails on ${failed} of ${rows.length} shapes: most runs are missed or caught too late.`}</p>
-      <Key items={[["held", "Stopped in time"], ["late", "Stopped too late"], ["lost", "Missed"]]} />
+      <p aria-live="polite">{failed === 0 ? "At this size the rule reacts in time in most runs of every shape." : `At this size the rule fails on ${failed} of ${rows.length} shapes: most runs are missed or caught too late.`}</p>
+      <Key items={[["held", "Reacted in time"], ["late", "Reacted too late"], ["lost", "Missed"]]} />
       <Table stack label="Attack results">
         <thead><tr><th>Attack</th><th className="bar-col">Firebreak's rule</th><th>In time</th><th>Harmful price reaches the pool: Blend's check alone</th><th>Blend's check plus Firebreak</th></tr></thead>
         <tbody>{rows.map((m) => {
           const inTime = m.tripped_before_harmful + m.tripped_in_first_harmful_round;
           return (
             <tr key={m.shape}><td className="lead">{PLAIN[m.shape] ?? m.shape}</td>
-              <td className="bar-col"><Split label={m.shape} parts={[{ name: "Stopped in time", value: inTime, tone: "held" }, { name: "Stopped too late", value: m.tripped_later, tone: "late" }, { name: "Missed", value: m.missed, tone: "lost" }]} /></td>
-              <td data-l="Stopped in time">{share(inTime, m.runs)}</td><td data-l="Gets past Blend's check">{share(m.blend_rule_let_through, m.runs)}</td><td data-l="Gets past both">{share(m.blend_rule_plus_firebreak_let_through, m.runs)}</td></tr>
+              <td className="bar-col"><Split label={m.shape} parts={[{ name: "Reacted in time", value: inTime, tone: "held" }, { name: "Reacted too late", value: m.tripped_later, tone: "late" }, { name: "Missed", value: m.missed, tone: "lost" }]} /></td>
+              <td data-l="Reacted in time">{share(inTime, m.runs)}</td><td data-l="Gets past Blend's check">{share(m.blend_rule_let_through, m.runs)}</td><td data-l="Gets past both">{share(m.blend_rule_plus_firebreak_let_through, m.runs)}</td></tr>
           );
         })}</tbody>
       </Table>
@@ -151,7 +155,7 @@ function SecondPrice({ r }: { r: Reference }) {
   const attack = r.ustry_incident_with_redstone.freezes[0];
   return (
     <Section id="second-price" title="Later experiment: a second price" note={<><p>We designed this after seeing the results above, so it is not a blind test like they are. The thresholds didn't change, with one exception.</p><p>From <code>eval/results-with-reference.json</code></p></>}>
-      <p>Here the rule can also read an independent price for the same asset. In our data only {assets.join(" and ")} have one. On those two, attacks stopped in time rose from {inTime("no_reference")} to {inTime("reference_added")} of {int(runs)} runs.{still.length > 0 && <> It still fails on: {still.join("; ").toLowerCase()}.</>}</p>
+      <p>Here the rule can also read an independent price for the same asset. In our data only {assets.join(" and ")} have one. On those two, the share of attacks where the rule reacted in time rose from {inTime("no_reference")} to {inTime("reference_added")} of {int(runs)} runs.{still.length > 0 && <> It still fails on: {still.join("; ").toLowerCase()}.</>}</p>
       <p>
         One limit is not the frozen one. How far the second price may be from the feed's normal price is {pct(r.ref_max_dev_bps)} here, not {pct(750)}. A security review found it must be a little below
         the band a price has to return to, or one step down could keep an honest pool stopped. The contract now refuses {pct(750)} with a band of {pct(750)}. We didn't tune it on these results, but we chose it after seeing the results at {pct(750)}.
@@ -163,7 +167,7 @@ function SecondPrice({ r }: { r: Reference }) {
         <tbody>{r.holdout.map((h) => <tr key={h.asset}><td className="lead">{h.asset}</td><td data-l="Second price">{h.rounds_with_a_fresh_reference_pct ? `${h.rounds_with_a_fresh_reference_pct.toFixed(1)}% of the time` : "None"}</td><td data-l="Stops before">{h.no_reference.freezes}</td><td data-l="When it must disagree">{h.require_ref.freezes}</td><td data-l="Bad prices caught">{h.bad_prints_in_holdout ? `${h.no_reference.bad_prints_caught}, then ${h.require_ref.bad_prints_caught} of ${h.bad_prints_in_holdout}` : "There were none"}</td></tr>)}</tbody>
       </Table>
       {lost > 0 && <p><strong>Without a second price, that setting switches the rule off.</strong> It would have missed {count(lost, "bad price")} the rule caught before, on {blind.filter((h) => h.bad_prints_in_holdout).map((h) => h.asset).join(", ")}.</p>}
-      {attack && <p>The February attack had a second price available: RedStone had already written one for USTRY on Stellar. With it, the rule still stops the pool at {dateTime(attack.ts)} UTC. RedStone's contract uses a different interface, so Firebreak would have needed a small adapter to read it.</p>}
+      {attack && <p>The February attack had a second price available: RedStone had already written one for USTRY on Stellar. With it, the rule still reacts at {dateTime(attack.ts)} UTC. RedStone's contract uses a different interface, so Firebreak would have needed a small adapter to read it.</p>}
     </Section>
   );
 }

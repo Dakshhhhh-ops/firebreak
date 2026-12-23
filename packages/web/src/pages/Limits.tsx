@@ -1,12 +1,13 @@
 import incidentJson from "../generated/incident.json";
 import type { Incident } from "../lib/data";
+import { oneOnOne } from "../lib/race";
 import { Section } from "../ui";
 
 const incident = incidentJson as Incident | null;
 
 // Plain-word versions of docs/SPEC.md sections 4 and 3.4, and of the limits in docs/handoff/contracts.md.
 const LIMITS: [string, string][] = [
-  ["It reacts. It doesn't prevent.", "Somebody has to send the trigger, and it has to land before the borrow. If both arrive in the same ledger, the borrow may go first."],
+  ["Alone, it doesn't reliably beat a prepared attacker.", `Somebody has to send the trigger, and it has to land before the loan. If both arrive in the same ledger, Stellar shuffles them and either can be first.${oneOnOne ? ` In our test with one trigger against one attack, ${oneOnOne}.` : ""} Use it together with a price check inside the pool: that check holds for one round, and Firebreak uses that round to stop borrowing. Nothing here helps if the loan lands in the same ledger as the bad price, or before it.`],
   ["It does not reopen a frozen pool.", "If the owners or Blend froze a pool, Firebreak leaves it frozen. Reopening it stays the owners' decision, and Blend's own rules can refuse: a pool can't go back to Active while its backstop (its insurance fund) is too small or too much of it is waiting to leave. The only stop Firebreak can lift is one it made itself."],
   ["Someone can cause a false stop cheaply.", `On a market with little trading, one small trade can move the price. ${incident ? `The bad trade in February cost ${incident.cost_usdc.toFixed(2)} USDC, and the same` : "The same"} trick can stop a healthy pool. Users then can't open new loans until prices recover; withdrawing and repaying still work. Asking for a second, independent price before stopping makes this harder, where such a price exists.`],
   ["Slow manipulation gets through.", "The rule compares a price with recent prices. If someone moves it a little at a time over hours, the recent prices move too and nothing looks unusual."],
