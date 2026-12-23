@@ -2,7 +2,7 @@ import { type ComponentType, lazy, Suspense, useEffect, useRef, useState } from 
 import { Home } from "./pages/Home";
 
 const pages: Record<string, { name: string; title: string; Page: ComponentType<{ arg: string }> }> = {
-  replay: { name: "Overview", title: "An emergency brake for Blend pools", Page: Home },
+  replay: { name: "Overview", title: "Firebreak for Blend pools: an oracle brake", Page: Home },
   check: { name: "Check a pool", title: "Check a pool", Page: lazy(() => import("./pages/Check").then((m) => ({ default: m.Check }))) },
   live: { name: "Live", title: "Live testnet pool", Page: lazy(() => import("./pages/Live").then((m) => ({ default: m.Live }))) },
   policy: { name: "Policy", title: "Try a policy", Page: lazy(() => import("./pages/Policy").then((m) => ({ default: m.Policy }))) },
@@ -36,8 +36,8 @@ export function App() {
   }, []);
   const { title, Page } = pages[key];
   useEffect(() => {
-    document.title = `${title} · Firebreak`;
-  }, [title]);
+    document.title = key === "replay" ? title : `${title} · Firebreak for Blend pools`;
+  }, [key, title]);
   return (
     <>
       <button className="skip" onClick={() => main.current?.focus()}>Skip to content</button>
@@ -54,7 +54,7 @@ export function App() {
         <Suspense fallback={<p className="loading">Loading…</p>}><Page arg={arg} /></Suspense>
       </main>
       <footer>
-        <p>Firebreak is unaudited and runs only on Stellar's test network. The mainnet pools named here don't use it, and their owners have not endorsed it. Every measured figure on this site is read from a file in the repository or from the chain.</p>
+        <p>Firebreak is unaudited and runs only on Stellar's test network. The mainnet pools named here don't use it, and their owners have not endorsed it. It is not the other Stellar project called Firebreak, which protects single loans from issuer clawbacks. Every measured figure on this site is read from a file in the repository or from the chain.</p>
         <p><a href="https://github.com/Dakshhhhh-ops/firebreak">Source code</a></p>
       </footer>
     </>

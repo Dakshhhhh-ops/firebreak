@@ -11,6 +11,7 @@ import fixedJson from "../generated/fixed.json";
 import { reducePoolLog } from "../../scripts/pool-log.mjs";
 import type { Census, FixedExample, Thresholds } from "./data";
 import { exits, installSteps, isPlaceholder, moneyLine, ownerCalls, whoSigns, why } from "./install";
+import { compare } from "./gaps";
 import { policyNumbers, poolPolicies } from "./policies";
 
 const census = censusJson as unknown as Census, { policy } = thresholdsJson as unknown as Thresholds;
@@ -44,7 +45,7 @@ test("FixedV2.1 gets a second price for XLM only, at 690", async () => {
 });
 
 test("reports what the contract would refuse, by asset", () => {
-  const s: PriceSource = { asset: pool("FixedV2").reserves[0].asset, kind: "feed", feed: "F", feed_asset: ["Other", "XLM"], max_dev_pct: 0, rounds: 20, newest_ts: 1 };
+  const s: PriceSource = { asset: pool("FixedV2").reserves[0].asset, kind: "feed", feed: "F", feed_asset: ["Other", "XLM"], max_dev_pct: 0, rounds: 20, newest_ts: 1, price: 1, second: null };
   expect(poolPolicies(pool("FixedV2"), [s], { ...policy, records: 20 }).problems).toEqual(["XLM: records must be 1 to 19"]);
   expect(poolPolicies(pool("FixedV2"), [{ ...s, rounds: 9 }, { ...s, rounds: null }], policy).policies).toEqual([]);
 });
@@ -102,4 +103,14 @@ test("the pool log counts live and later rounds apart, and an absent file gives 
   const log = [JSON.stringify({ type: "watch", config: { pool: "P" } }), round(true, 1, "freeze", "quiet"), round(true, 2, "stay_frozen"), JSON.stringify({ type: "gap", missing_rounds: 3 }), round(false, 9, "quiet"), round(false, 10, "freeze", "freeze"), '{"type":"rou'].join("\n");
   expect(reducePoolLog(log)).toEqual({ pool: "P", first_live_ts: 9, live: 2, live_stops: 2, backfilled: 2, backfilled_stops: 1, missing_rounds: 3 });
   expect(reducePoolLog("")).toBeNull();
+});
+
+test("flags a price the pool refuses, or one far from the feed or the second source", () => {
+  const s = (price: number | null, second: number | null): PriceSource => ({ asset: "A", kind: "feed", feed: "F", feed_asset: null, max_dev_pct: 0, rounds: 20, newest_ts: 1, price, second: { feed: "S", price: second } });
+  expect(compare(1, s(1.01, 0.99))).toEqual({ flag: false, text: "Within 2%" });
+  expect(compare(1, s(1, null))).toEqual({ flag: false, text: "Within 2%, feed only" });
+  expect(compare(1, s(1, 1.25))).toEqual({ flag: true, text: "The pool's price is 20.0% from the second source" });
+  expect(compare(1, s(0.5, 0.5)).text).toBe("The pool's price is 100.0% from the feed and 100.0% from the second source");
+  expect(compare(null, s(1, 1)).flag).toBe(true);
+  expect(compare(1, s(null, null))).toEqual({ flag: false, text: "Nothing to compare with" });
 });

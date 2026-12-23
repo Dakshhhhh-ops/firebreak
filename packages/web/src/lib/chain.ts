@@ -70,6 +70,20 @@ const wallet = () =>
     return StellarWalletsKit;
   })());
 
+/** A key made in this page for a visitor without a wallet. In memory only: never stored, never sent, gone on reload. */
+let throwaway: Keypair | undefined;
+export const isThrowaway = (address: string) => throwaway?.publicKey() === address;
+/** Makes the key, or returns the one already made. Refuses any network but testnet. */
+export async function throwawayKey(): Promise<string> {
+  await assertTestnet(server);
+  return (throwaway ??= Keypair.random()).publicKey();
+}
+/** Signatures here are already bound to testnet by its passphrase. This also stops a wrong RPC address before a key is made or used. */
+export async function assertTestnet(s: { getNetwork: () => Promise<{ passphrase: string }> }) {
+  const { passphrase } = await s.getNetwork();
+  if (passphrase !== Networks.TESTNET) throw new Error("This page is not connected to Stellar's test network, so it won't use a test key.");
+}
+
 export const connect = async () => (await (await wallet()).authModal()).address;
 
 export type Sim = rpc.Api.SimulateTransactionSuccessResponse;
@@ -101,9 +115,16 @@ export async function submit(address: string, contract: string, fn: string, args
   });
   const tx = build(account, contract, fn, args);
   const ready = rpc.assembleTransaction(tx, sim ?? (await dryRun(address, contract, fn, args))).build();
-  onStage("Waiting for your wallet to sign");
-  const { signedTxXdr } = await (await wallet()).signTransaction(ready.toXDR(), { networkPassphrase: Networks.TESTNET, address });
-  const sent = await server.sendTransaction(TransactionBuilder.fromXDR(signedTxXdr, Networks.TESTNET));
+  let signed: Parameters<typeof server.sendTransaction>[0] = ready;
+  if (isThrowaway(address)) {
+    await assertTestnet(server);
+    ready.sign(throwaway!);
+  } else {
+    onStage("Waiting for your wallet to sign");
+    const { signedTxXdr } = await (await wallet()).signTransaction(ready.toXDR(), { networkPassphrase: Networks.TESTNET, address });
+    signed = TransactionBuilder.fromXDR(signedTxXdr, Networks.TESTNET);
+  }
+  const sent = await server.sendTransaction(signed);
   if (sent.status === "ERROR" || sent.status === "TRY_AGAIN_LATER") throw new Error(`The network did not take the transaction (${sent.status}). Try again.`);
   onStage("Sent. Waiting for the next ledger");
   const r = await server.pollTransaction(sent.hash, { attempts: 40 });

@@ -20,6 +20,7 @@ export function Home() {
   return (
     <>
       <header className="page-head home">
+        <p className="kicker">Firebreak for Blend pools: an oracle brake</p>
         <h1>One bad price cost a lending pool {replay ? usdShort(replay.borrowed_usd_without_firebreak) : "millions"}. How fast would a stop have had to be?</h1>
         <p className="lede">
           {incident

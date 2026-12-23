@@ -19,10 +19,10 @@ for (const [tag, viewport] of [["desktop", { width: 1280, height: 900 }], ["phon
     await page.waitForSelector("main h1");
     if (p === "live") {
       await page.waitForSelector(".status", { timeout: 30_000 }).catch(() => console.error("testnet not reachable"));
-      await page.click("button.primary");
+      await page.click("section[aria-labelledby=ask] button.primary");
       await page.waitForSelector(".answer-box", { timeout: 30_000 });
     }
-    if (p === "check") await page.waitForSelector("#file", { timeout: 90_000 });
+    if (p === "check") await page.waitForSelector("#stop", { timeout: 90_000 });
     if (p === "policy") await page.waitForSelector(".plot");
     await page.evaluate(() => document.fonts.ready);
     const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);

@@ -6,6 +6,7 @@ import { loadGuardians, runCensus, type CensusResult } from '../src/census.ts';
 import { Chain } from '../src/chain.ts';
 import { backstopThreshold, canInstall, checkPool, poolMoney, statusAllowed, usablePrice, type AccountInfo, type PoolRow, type Reserve } from '../src/pool.ts';
 import { signersNeeded } from '../src/signers.ts';
+import { ADD_ONLY_ADAPTERS, BLEND_POOL_WASM, jumps, priceLocks } from '../src/lock.ts';
 import { priceSources } from '../src/prices.ts';
 import { diff, markdown, terminal } from '../src/report.ts';
 import { replayTransport } from '../src/transport.ts';
@@ -220,5 +221,40 @@ describe('money in the pools', () => {
     expect(usablePrice({ price: 15n, timestamp: 100n }, 1, 101 + 86_400)).toBeNull();
     expect(usablePrice({ price: 0n, timestamp: 100n }, 1, 100)).toBeNull();
     expect(usablePrice(null, 1, 100)).toBeNull();
+  });
+});
+
+describe('what a wrong price would allow', () => {
+  const r = (asset: string, c_factor: number, l_factor: number, held: number, price: number | null = 1): Reserve => ({ asset, symbol: asset, index: 0, enabled: true, c_factor, l_factor, supplied: held, borrowed: 0, held, backstop_credit: 0, price });
+  const s = (asset: string, max_dev_pct: number | null, kind: 'feed' | 'fixed' = 'feed') => ({ asset, kind, feed: 'F', feed_asset: null, max_dev_pct, rounds: 20, newest_ts: 1, price: 1, second: null });
+  const round = (js: ReturnType<typeof jumps>) => js.map((j) => [j.asset, j.way, Math.round(j.multiple * 1e4) / 1e4, j.borrow, j.one_step]);
+
+  it('gives the numbers of eval/fixed-v2.1-example.md for Fixed v2.1', async () => {
+    const p = SNAPSHOT.pools.find((x) => x.name === 'FixedV2.1')!;
+    const src = await priceSources(new Chain(replayTransport(fixture('prices-2026-12-24.json'))), p.oracle!, p.reserves);
+    const [XLM, USDC, EURC] = p.reserves.map((x) => x.asset);
+    expect(round(jumps(p.reserves, src))).toEqual([
+      [XLM, 'high', 1.4035, USDC, true], [XLM, 'low', 0.7125, XLM, true],
+      [USDC, 'high', 1.108, EURC, true], [USDC, 'low', 0.9025, USDC, true],
+      [EURC, 'high', 1.108, USDC, true], [EURC, 'low', 0.9025, EURC, true],
+    ]);
+  });
+
+  it('compares with the step limit, and says when there is none or it is not known', () => {
+    const two = [r('A', 0.75, 0.75, 10), r('B', 0.95, 0.95, 10)];
+    expect(round(jumps(two, [s('A', 40), s('B', 28)]))).toEqual([['A', 'high', 1.4035, 'B', false], ['A', 'low', 0.7125, 'A', true], ['B', 'high', 1.4035, 'A', false], ['B', 'low', 0.7125, 'B', false]]);
+    expect(jumps(two, [s('A', 0), s('B', null)]).map((j) => j.one_step)).toEqual([true, true, null, null]);
+  });
+
+  it('leaves out what cannot happen: fixed prices, no collateral value, nothing to borrow', () => {
+    expect(jumps([r('A', 0.9, 0.9, 5), r('B', 0.9, 0.9, 5)], [s('A', 0, 'fixed'), s('B', 0, 'fixed')])).toEqual([]);
+    expect(jumps([r('A', 1e-7, 0.9, 5), r('B', 1e-7, 0.9, 5)], [s('A', 0), s('B', 0)])).toEqual([]);
+    expect(round(jumps([r('A', 0, 0.9, 5), r('B', 0.9, 0.9, 0)], [s('A', 0), s('B', 0)]))).toEqual([['A', 'low', 0.81, 'A', true], ['B', 'high', 1.2346, 'A', true]]);
+  });
+
+  it('knows the pool code by its hash', async () => {
+    const at = (pool: string, oracle: string) => priceLocks({ instance: async (id: string) => ({ wasm: id === 'P' ? pool : oracle, storage: {} }) } as unknown as Chain, { id: 'P', oracle: 'O' } as PoolRow);
+    expect(await at(BLEND_POOL_WASM, ADD_ONLY_ADAPTERS[0])).toEqual({ oracle_fixed: true, adapter_add_only: true });
+    expect(await at('00', '00')).toEqual({ oracle_fixed: false, adapter_add_only: false });
   });
 });

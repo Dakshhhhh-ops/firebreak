@@ -48,6 +48,7 @@ nav a[aria-current] { border-color: var(--ink); font-weight: 700; }
 footer { border-top: 2px solid var(--ink); margin-top: 4rem; padding: 1.25rem 0 3rem; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 2rem; font-size: 0.875rem; color: var(--muted); }
 .page-head { padding: clamp(1.75rem, 4vw, 3rem) 0 2rem; display: grid; gap: 1rem; }
 .home { grid-template-columns: 1fr 1fr; gap: 1rem 3rem; padding-bottom: 1.5rem; }
+.kicker { grid-column: 1 / -1; font-weight: 700; color: var(--held); }
 .home h1 { grid-column: 1 / -1; max-width: 42ch; }
 .home .lede { font-size: 1rem; }
 .lede { font-size: 1.0625rem; max-width: 66ch; }
@@ -236,6 +237,10 @@ details dt { font-weight: 700; margin-top: 0.5rem; }
 }
 
 /* The visitor's own attack */
+.auto { background: var(--wash); padding: 1rem 1.25rem; display: grid; gap: 0.75rem; }
+.auto .good { color: var(--held); }
+.auto .bad { color: var(--lost-ink); }
+.links { padding-left: 1.2rem; font-size: 0.9375rem; }
 .try { list-style: none; counter-reset: s; display: grid; }
 .try li { counter-increment: s; display: grid; gap: 0.4rem; padding: 1rem 0 1rem 2.5rem; border-top: 1px solid var(--line); position: relative; max-width: none; }
 .try li::before { content: counter(s); position: absolute; left: 0; top: 1rem; font-weight: 700; }
@@ -254,6 +259,8 @@ details dt { font-weight: 700; margin-top: 0.5rem; }
 .calls dl div { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 0 1rem; }
 .calls dt, .calls dd { overflow-wrap: anywhere; }
 mark { background: #fff1c2; color: inherit; padding: 0 0.2rem; }
+.flag { color: var(--lost-ink); }
+.plain { padding-left: 1.2rem; display: grid; gap: 0.5rem; }
 .pair ul, .pair ol { padding-left: 1.2rem; display: grid; gap: 0.5rem; margin-top: 0.5rem; }
 @media (max-width: 48rem) {
   .calls dl div { grid-template-columns: minmax(0, 1fr); margin-top: 0.35rem; }

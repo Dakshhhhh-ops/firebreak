@@ -2,6 +2,7 @@ import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { Chain, MAINNET_RPC_BACKUP } from "../../../census/src/chain";
 import { checkPool, KNOWN_V2_POOLS, type PoolCheck, type PoolRow } from "../../../census/src/pool";
 import { FEEDS, type PriceSource, priceSources } from "../../../census/src/prices";
+import { jumps, type Locks, priceLocks } from "../../../census/src/lock";
 import { liveTransport } from "../../../census/src/transport";
 import { MAX_POLICIES } from "../../../sdk/src/policy";
 import censusJson from "../generated/census.json";
@@ -12,6 +13,8 @@ import { controlOf, exits, installSteps, isPlaceholder, keepAndGive, moneyLine, 
 import { poolPolicies, readable, reserveName } from "../lib/policies";
 import { AccountLink, ContractLink, Export, Section, Table } from "../ui";
 import { fixed, FixedV21 } from "./FixedExample";
+import { OwnerCalls, PriceNow, StopFacts } from "./PoolFacts";
+import { OWNER_RECORD } from "../lib/owner-record";
 
 const thresholds = thresholdsJson as unknown as Thresholds | null;
 const guardians = (censusJson as unknown as Census | null)?.guardians_known ?? [];
@@ -31,12 +34,14 @@ export function Check({ arg: id }: { arg: string }) {
   const [text, setText] = useState(id);
   const [state, setState] = useState<State>({ kind: "idle" });
   const [prices, setPrices] = useState<Prices>(null);
+  const [locks, setLocks] = useState<Locks | null>(null);
   const [attempt, setAttempt] = useState(0);
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
 
   useEffect(() => {
     setText(id);
     setPrices(null);
+    setLocks(null);
     if (!id) return setState({ kind: "idle" });
     let stale = false;
     setState({ kind: "loading" });
@@ -47,7 +52,10 @@ export function Check({ arg: id }: { arg: string }) {
       setState({ kind: "done", check, ledger: c.latestLedger, at: Date.now() / 1000 });
       if (!check.found || !check.row.oracle) return;
       const p = await priceSources(c, check.row.oracle, check.row.reserves).catch(() => "failed" as const);
-      if (!stale) setPrices(p);
+      if (stale) return;
+      setPrices(p);
+      const l = await priceLocks(c, check.row).catch(() => null);
+      if (!stale) setLocks(l);
     })().catch((e) => !stale && setState({ kind: "error", message: (e as Error).message }));
     return () => { stale = true; };
   }, [id, attempt]);
@@ -79,12 +87,12 @@ export function Check({ arg: id }: { arg: string }) {
         {s.kind === "done" && !s.check.found && <div className="answer-box"><h2>{ABSENT[s.check.why][0]}</h2><p>{ABSENT[s.check.why][1]}</p></div>}
         {s.kind === "error" && <div className="missing"><p><strong>We couldn't read mainnet.</strong> We tried {TRIES} times. This says nothing about the pool.</p><p className="mono">{s.message}</p><button onClick={retry}>Try again</button></div>}
       </div>
-      {s.kind === "done" && s.check.found && <Report row={s.check.row} ledger={s.ledger} at={s.at} prices={prices} retry={retry} />}
+      {s.kind === "done" && s.check.found && <Report row={s.check.row} ledger={s.ledger} at={s.at} prices={prices} locks={locks} retry={retry} />}
     </>
   );
 }
 
-function Report({ row: p, ledger, at, prices, retry }: { row: PoolRow; ledger: number; at: number; prices: Prices; retry: () => void }) {
+function Report({ row: p, ledger, at, prices, locks, retry }: { row: PoolRow; ledger: number; at: number; prices: Prices; locks: Locks | null; retry: () => void }) {
   const list = Array.isArray(prices) ? prices : null;
   const example = fixed?.pool === p.id ? fixed : null;
   const second = Object.fromEntries(example?.reserves.flatMap((r) => (r.second_price ? [[r.asset, r.second_price]] : [])) ?? []);
@@ -94,6 +102,7 @@ function Report({ row: p, ledger, at, prices, retry }: { row: PoolRow; ledger: n
   const [status, blendName] = p.status === null ? [null, null] : STATUS[p.status] ?? [`Unknown status ${p.status}`, ""];
   const on = p.status === null ? null : p.status <= 1;
   const steps = installSteps(p, out?.policies.map((x) => x.asset) ?? []);
+  const byHand = p.id === OWNER_RECORD.pool;
   const sides = keepAndGive(p), leave = exits(p);
   const votes = c?.who.governor;
   return (
@@ -106,7 +115,7 @@ function Report({ row: p, ledger, at, prices, retry }: { row: PoolRow; ledger: n
           <div><dt>Who has to sign</dt><dd>{whoSigns(p)}{c && p.can_install === "yes" && <> <small>{votes ? "Governor" : "Account"} <AccountLink id={c.id} /></small></>}</dd></div>
           {on === false && p.can_install === "yes" && <div><dt>What that means today</dt><dd>Borrowing is already off, so a brake has nothing to stop. Installing it would not reopen the pool. The use is that when borrowing comes back, it comes back with a brake.</dd></div>}
         </dl>
-        {p.can_install === "yes" && <p>"Could" means the signatures on-chain allow it. It doesn't mean the pool's owners know of Firebreak, use it or plan to, or that someone still holds the keys.</p>}
+        {p.can_install === "yes" && <p>"Could" means the signatures on-chain allow it. It doesn't mean the pool's owners know of Firebreak, use it or plan to{!byHand && ", or that someone still holds the keys"}.</p>}
         {p.errors.length > 0 && <div className="missing"><p><strong>Some of the pool couldn't be read.</strong></p><p className="mono">{p.errors.join("; ")}</p><button onClick={retry}>Read it again</button></div>}
       </Section>
 
@@ -137,7 +146,11 @@ function Report({ row: p, ledger, at, prices, retry }: { row: PoolRow; ledger: n
             </tr>
           ))}</tbody>
         </Table>}
+        {list && <PriceNow row={p} prices={list} />}
       </Section>
+
+      {list && locks && <StopFacts row={p} locks={locks} jumps={jumps(p.reserves, list)} />}
+      {byHand && <OwnerCalls />}
 
       <Section id="today" title="What you can do today, without asking anyone" note={<p>Shadow means the rule keeps a record and does nothing else.</p>}>
         <p>You can watch what the brake would have done. This touches nothing: the pool never hears from Firebreak, and nobody has to agree or sign.</p>
