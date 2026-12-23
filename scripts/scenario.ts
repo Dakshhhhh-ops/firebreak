@@ -1,19 +1,23 @@
 // Run through scripts/scenario-testnet.sh, after deploy-testnet.sh. Each step checks its own result and aborts on a surprise.
 // Phases: bot (response time of the real bot), story (main pool, ends frozen), sandbox (a visitor's walkthrough),
-// recover (at least 30 minutes, finishes the story), price (publishes one normal price). No argument: the first four.
+// status-admin (the pool controlled like Fixed v2.1), recover (at least 30 minutes, finishes the story),
+// price (publishes one normal price). No argument: all but price.
 import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import {
-  Chain, Mode, Outcome, POLICY_ERROR, POOL_STATUS, RequestType, SorobanDataBuilder, TransactionBuilder, readHoldId, readIncident, readOpenIncident,
+  Chain, Mode, Outcome, POLICY_ERROR, POOL_STATUS, RequestType, SorobanDataBuilder, TESTNET_BID, TransactionBuilder, readHoldId, readIncident, readOpenIncident,
   readAssets, sleep, stellarAsset, xdr, type Args, type Sent,
 } from '../packages/sdk/src/index.ts';
-import { chainTime, fund, keep, loadKeys, loadRecord, policyFor, saveRecord, type BotSample, type Role, type ScenarioStep, type TxEntry } from './lib.ts';
+import {
+  STATUS_ADMIN_SHA256, chainTime, fund, keep, loadKeys, loadRecord, multisigSend, multisigTx, policyFor, saveRecord, sendForMultisig, type BotSample, type Role, type ScenarioStep, type TxEntry,
+} from './lib.ts';
 
 const UNIT = 10_000_000n;
 const NORMAL = 1_057n * 10n ** 11n; // 1.057, the last trade before the February incident
 const BAD = 10_674n * 10n ** 12n; // 106.74, the February print
 const NOT_TRIPPED = `contract #${POLICY_ERROR.NotTripped}`;
 const INVALID_POOL_STATUS = 'contract #1206'; // Blend PoolError
+const NOT_ENOUGH_SIGNATURES = 'contract #5'; // AuthenticationError of Stellar's built-in account check
 const ROUND_SECONDS = 300n; // the feed's resolution
 
 const chain = new Chain();
@@ -149,7 +153,7 @@ async function story(): Promise<void> {
     }
     const data = new SorobanDataBuilder().setFootprint([...entries.values()], []).setResources(40_000_000, 100_000, 0).setResourceFee('5000000').build();
     const bare = await chain.build(pub('anyone'), await chain.callOp(engine, 'trigger', target));
-    const tx = TransactionBuilder.cloneFrom(bare, { fee: '5010000', sorobanData: data }).build();
+    const tx = TransactionBuilder.cloneFrom(bare, { fee: String(5_000_000 + TESTNET_BID), sorobanData: data }).build();
     tx.sign(keys.anyone);
     const sent = await chain.submit(tx);
     check(!sent.ok && (await incidents()) === before && (await status()) <= 1, 'a trigger at a normal price did something');
@@ -274,6 +278,165 @@ async function sandbox(): Promise<void> {
   check((await statusOf(t.pool)) === 1, 'the sandbox is not Active at the end');
 }
 
+// ---------------------------------------------------------------- status-admin
+/** The pool controlled like Fixed v2.1 on mainnet. Starts and ends without Firebreak in charge, so it can be run again. */
+async function statusAdmin(): Promise<void> {
+  if (!rec.status_admin) throw new Error('this record has no status-admin pool; run scripts/deploy-testnet.sh');
+  const c = (n: string) => rec.status_admin!.contracts[n].id;
+  const [p, sa, reh, g, eng, owner] = [c('pool'), c('status_admin'), c('rehearsal'), c('guardian'), c('policy_engine'), pub('multisig')];
+  const t = { pool: p, asset };
+  const counts: Record<string, number> = {};
+  update(() => { Object.assign(rec.status_admin!, { steps: [], setup: [], checks: [], multisig_transactions: counts }); });
+  const log = (...a: [string, string, string, Sent, string?]) => note(() => rec.status_admin!.steps!, p, ...a);
+  const aside = (sent: Sent, why: string) => update(() => rec.status_admin!.setup!.push(keep(sent, why)));
+  /** One transaction with four signatures, counted under `part`. */
+  const multisig = async (part: string, contractId: string, fn: string, args: Args = {}) => {
+    const sent = await multisigSend(chain, keys, contractId, fn, args);
+    counts[part] = (counts[part] ?? 0) + 1;
+    update(() => { rec.status_admin!.multisig_transactions = counts; });
+    return sent;
+  };
+  const stage = async (bad: boolean) => aside(await chain.invoke(keys.anyone, c('feed'), 'stage', { bad }), bad ? 'price goes to 106.74' : 'price is 1.057 again');
+  const outsider = (fn: string) => chain.invoke(keys.anyone, eng, fn, t);
+  const pay = (role: Role, token: string, amount: bigint, type: number) => chain.invoke(keys[role], p, 'submit', submitArgs(role, token, amount * UNIT, type));
+  const open = () => readOpenIncident(chain, eng, t);
+  const statusIs = async (want: number, what: string) => { const s = await statusOf(p); check(s === want, `${what}: the pool is ${POOL_STATUS[s]}`); };
+  const ownerIs = async (want: string, contractId = sa) => { const o = await chain.view<string>(contractId, 'get_owner'); check(o === want, `${contractId} is owned by ${o}`); };
+  /** Reads, records and insists. */
+  const confirm = async (when: string, reads: [string, () => Promise<unknown>, unknown][]) => {
+    for (const [read, get, want] of reads) {
+      const { sequence } = await chain.server.getLatestLedger();
+      const value = String(await get());
+      const ok = value === String(want);
+      update(() => rec.status_admin!.checks!.push({ when, ledger: sequence, read, value, ok }));
+      console.log(`${when}: ${read} = ${value}`);
+      check(ok, `${read} is ${value}, not ${want}`);
+    }
+  };
+  const code = (name: string) => rec.status_admin!.contracts[name].wasm_sha256;
+  const ready = () => chain.view<boolean>(g, 'is_ready', { pool: p, engine: eng });
+  const deadline = async (ledgers = 1_000) => (await chain.server.getLatestLedger()).sequence + ledgers;
+  const heldEnough = async () => { const i = await open(); while ((await chain.server.getLatestLedger()).sequence <= i!.opened_ledger + 3) await sleep(2_000); };
+
+  // ---- what an interrupted run left
+  for (const contractId of [sa, reh])
+    if ((await chain.view<string>(contractId, 'get_owner')) === g) {
+      aside(await multisigSend(chain, keys, g, 'return_status_admin', { status_admin: contractId, to: owner, live_until_ledger: await deadline() }), 'clean-up after an earlier run');
+      aside(await multisigSend(chain, keys, contractId, 'accept_ownership', {}), 'clean-up after an earlier run');
+    }
+  if (await open()) aside(await multisigSend(chain, keys, eng, 'resolve', t), 'clean-up after an earlier run');
+  await stage(false);
+
+  // ---- 1. as on mainnet today
+  await log('Multisig sets the status to Admin_Active through the status-admin, as on mainnet today', 'works with 4 of 7 signatures', 'status set',
+    await multisig('before', sa, 'set_status', { pool: p, pool_status: 0 }));
+  await statusIs(0, 'start');
+  check(!(await ready()), 'Firebreak is in charge before the hand-over');
+
+  // ---- 2. everything that gives Firebreak no power yet. Same order as docs/handoff/contracts.md
+  await log('Multisig names the policy engine in the guardian', 'works', 'engine set', await multisig('hand_over', g, 'set_policy_engine', { engine: eng }));
+  await log('Multisig tells the guardian to set the status of this pool through the status-admin', 'works', 'route set', await multisig('hand_over', g, 'set_status_admin', { pool: p, status_admin: sa }));
+  await log('Multisig opens the policy lane for the pool', 'works', 'pool registered', await multisig('hand_over', g, 'set_target', { pool: p, enabled: true }));
+  await log('Multisig writes the policy, which starts in Shadow', 'works', 'policy set', await multisig('policy', eng, 'set_policy', { ...t, policy: policyFor(c('feed'), asset, 3) }));
+  await stage(true);
+  {
+    const sent = await outsider('trigger');
+    const inc = await open();
+    check(inc?.mode === Mode.Shadow && inc.hold === 0, 'no Shadow incident');
+    await log('Trigger in Shadow mode before the hand-over, sent by an outsider', 'incident recorded, pool untouched', `Shadow incident ${inc.id} recorded`, sent);
+    await statusIs(0, 'Shadow mode');
+  }
+  await stage(false);
+
+  const daoAndCode: [string, () => Promise<unknown>, unknown][] = [['guardian.dao()', () => chain.view(g, 'dao'), owner], ['guardian code hash', () => chain.wasmHash(g), code('guardian')]];
+  await confirm('before the rehearsal', [
+    ...daoAndCode,
+    ['engine.dao()', () => chain.view(eng, 'dao'), owner], ['engine code hash', () => chain.wasmHash(eng), code('policy_engine')],
+    ['guardian.policy_engine()', () => chain.view(g, 'policy_engine'), eng], ['engine.guardian()', () => chain.view(eng, 'guardian'), g],
+    ['guardian.status_admin(pool)', () => chain.view(g, 'status_admin', { pool: p }), sa], ['pool.get_admin()', () => chain.view(p, 'get_admin'), sa],
+    ['status-admin code hash', () => chain.wasmHash(sa), STATUS_ADMIN_SHA256], ['rehearsal code hash', () => chain.wasmHash(reh), STATUS_ADMIN_SHA256],
+  ]);
+
+  // ---- 3. the rehearsal, with a status-admin that serves no pool
+  await log('Rehearsal: multisig offers a spare status-admin to the guardian', 'works', 'ownership offered', await multisig('rehearsal', reh, 'transfer_ownership', { new_owner: g, live_until_ledger: await deadline() }));
+  await log('Rehearsal: multisig makes the guardian accept it', 'works', 'ownership moved', await multisig('rehearsal', g, 'accept_status_admin', { status_admin: reh }));
+  await ownerIs(g, reh);
+  await log('Rehearsal: multisig makes the guardian offer it back', 'works', 'ownership offered', await multisig('rehearsal', g, 'return_status_admin', { status_admin: reh, to: owner, live_until_ledger: await deadline() }));
+  await log('Rehearsal: multisig accepts it', 'the multisig owns it again', 'ownership moved', await multisig('rehearsal', reh, 'accept_ownership'));
+  await confirm('after the rehearsal', [['rehearsal.get_owner()', () => chain.view(reh, 'get_owner'), owner]]);
+
+  // ---- 4. the real hand-over
+  await confirm('right before the real offer', daoAndCode);
+  const offer = { new_owner: g, live_until_ledger: await deadline(120_960) }; // about a week
+  const answer = await chain.submit(await multisigTx(chain, keys, sa, 'transfer_ownership', offer, 3)).then(() => 'accepted', (e) => String(e.message));
+  check(/tx_bad_auth/.test(answer), `a transaction with three signatures: ${answer}`);
+  update(() => { rec.status_admin!.three_signature_envelope = 'tx_bad_auth, refused before it reached a ledger'; });
+  console.log('Hand-over sent by the multisig with three signatures\n  refused by the network: tx_bad_auth');
+  await log('Hand-over with three of the seven signatures, sent by an outsider', 'fails, four are needed', 'rejected', await sendForMultisig(chain, keys, sa, 'transfer_ownership', offer, 3), NOT_ENOUGH_SIGNATURES);
+  await log('Multisig offers the status-admin to the guardian', 'works', 'ownership offered', await multisig('hand_over', sa, 'transfer_ownership', offer));
+  await ownerIs(owner);
+  await log('Multisig makes the guardian accept it', 'the guardian owns the status-admin', 'ownership moved', await multisig('hand_over', g, 'accept_status_admin', { status_admin: sa }));
+  await confirm('after the hand-over', [
+    ['status_admin.get_owner()', () => chain.view(sa, 'get_owner'), g], ['guardian.is_ready(pool, engine)', ready, true], ['pool.get_admin()', () => chain.view(p, 'get_admin'), sa],
+  ]);
+
+  // ---- 5. Active
+  await log('Multisig promotes the policy to Active', 'works', 'mode is Active', await multisig('policy', eng, 'set_mode', { ...t, mode: Mode.Active }));
+  await stage(true);
+  const loot = submitArgs('borrower', id('token_usdc'), 50_000n * UNIT, RequestType.Borrow);
+  const borrow = await chain.prepare(keys.borrower, await chain.callOp(p, 'submit', loot), 'borrow at the bad price');
+  const freeze = async (step: string) => {
+    const sent = await outsider('trigger');
+    const inc = await open();
+    check(inc?.mode === Mode.Active && inc.hold !== 0 && inc.hold === (await readHoldId(chain, g, p)), 'no Active incident behind a hold');
+    await log(step, 'pool goes to Admin_On_Ice', `Active incident ${inc.id} opened`, sent);
+    await statusIs(2, 'freeze');
+    return inc.id;
+  };
+  await freeze('Trigger in Active mode, sent by an outsider. The guardian sets the status through the status-admin');
+  await log('Borrow of 50,000 tUSDC, which simulated successfully before the freeze', 'fails', 'Blend InvalidPoolStatus', await chain.submit(borrow), INVALID_POOL_STATUS);
+  await log('Supplier withdraws 1,000 tUSDC while frozen', 'works', 'withdrawn', await pay('supplier', id('token_usdc'), 1_000n, RequestType.Withdraw));
+  await log('Borrower repays 1 tUSDC while frozen', 'works', 'repaid', await pay('borrower', id('token_usdc'), 1n, RequestType.Repay));
+  await stage(false);
+  await heldEnough();
+  await log('Recovery, sent by an outsider. SHORTENED: a hold of 3 ledgers, not 360, and normal rounds staged at once', 'pool is Admin_Active again', 'recovered', await outsider('recover'));
+  await statusIs(0, 'recovery');
+  await log('Borrow of 10 tUSDC after recovery', 'works', 'borrowed', await pay('borrower', id('token_usdc'), 10n, RequestType.Borrow));
+
+  // ---- 6. the multisig overrules Firebreak: first without closing the lane, then the safe way
+  await stage(true);
+  await freeze('Second bad price, second freeze by an outsider');
+  await log('Multisig lifts the freeze but leaves the policy lane open, while the price is still bad', 'works, but does not last', 'status set', await multisig('override_lane_open', g, 'set_status', { pool: p, pool_status: 0 }));
+  await statusIs(0, 'override');
+  const last = await freeze('An outsider freezes the pool again, because the evidence still trips');
+  await log('Multisig closes the policy lane first', 'works', 'lane closed', await multisig('override', g, 'set_target', { pool: p, enabled: false }));
+  {
+    const sent = await multisig('override', g, 'set_status', { pool: p, pool_status: 0 });
+    const e = await outsider('trigger').then(() => null, (err) => err);
+    check(e?.code === POLICY_ERROR.GuardianRejected, `a trigger with the lane closed: ${e ? e.message : 'success'}`);
+    await log('Multisig lifts the freeze with the lane closed, while the price is still bad', 'works and lasts', 'status set. A trigger is then refused in simulation: GuardianRejected (8)', sent);
+    await statusIs(0, 'override with the lane closed');
+  }
+  await stage(false);
+  await log('Multisig opens the lane again once the price is normal', 'works', 'pool registered', await multisig('override', g, 'set_target', { pool: p, enabled: true }));
+  check(await ready(), 'the lane did not open again');
+  await log('Recovery call after the override, sent by an outsider', 'only closes the incident', 'incident closed as Resolved, pool untouched', await outsider('recover'));
+  check((await readIncident(chain, eng, last))?.outcome === Outcome.Resolved, 'the incident was not closed as Resolved');
+  await statusIs(0, 'after the override');
+
+  // ---- 7. the way back
+  await log('Multisig switches the policy engine off', 'no new freeze is possible', 'no engine', await multisig('take_back', g, 'set_policy_engine', { engine: undefined }));
+  await log('Multisig makes the guardian offer the status-admin back', 'works', 'ownership offered', await multisig('take_back', g, 'return_status_admin', { status_admin: sa, to: owner, live_until_ledger: await deadline() }));
+  await log('Multisig accepts it', 'the multisig owns the status-admin again', 'ownership moved', await multisig('take_back', sa, 'accept_ownership'));
+  await ownerIs(owner);
+  check(!(await ready()), 'Firebreak is still in charge');
+  await log('Multisig sets the status directly again: on ice', 'works', 'status set', await multisig('after', sa, 'set_status', { pool: p, pool_status: 2 }));
+  await statusIs(2, 'direct control');
+  await log('Multisig sets the status directly again: active', 'works', 'status set', await multisig('after', sa, 'set_status', { pool: p, pool_status: 0 }));
+  await statusIs(0, 'end');
+  console.log('multisig transactions', counts);
+}
+
 // ---------------------------------------------------------------- run
 const phase = process.argv[2] ?? 'all';
 await fund(chain, pub('bot'));
@@ -282,6 +445,7 @@ if (phase === 'price') {
   update(() => { rec.scenario ??= { started_at: new Date().toISOString(), steps: [], setup: [] }; });
   setup(await setPrice(NORMAL), 'normal price, to keep the feed fresh');
 } else if (phase === 'sandbox') await sandbox();
+else if (phase === 'status-admin') await statusAdmin();
 else if (phase === 'recover') await recover();
 else if (phase === 'all' || phase === 'bot' || phase === 'story') {
   const old = rec.scenario;
@@ -291,6 +455,7 @@ else if (phase === 'all' || phase === 'bot' || phase === 'story') {
   if (phase !== 'bot') await story();
   if (phase === 'all') {
     await sandbox();
+    await statusAdmin();
     await recover();
   }
 } else throw new Error(`unknown phase ${phase}`);

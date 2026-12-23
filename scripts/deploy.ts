@@ -3,10 +3,13 @@ import { randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
 import {
-  Asset, Chain, Operation, POOL_STATUS, PASSPHRASE, RequestType, SorobanDataBuilder, TransactionBuilder,
+  Asset, Chain, Operation, POOL_STATUS, PASSPHRASE, RequestType, SorobanDataBuilder, TESTNET_BID, TransactionBuilder,
   contract, deployOp, rpc, scValToNative, sha256, stellarAsset, xdr, type Args,
 } from '../packages/sdk/src/index.ts';
-import { DEPLOYMENTS, EVIDENCE, RECORD, ROLES, ROOT, chainTime, fund, keep, loadKeys, loadRecord, policyFor, saveRecord, type ContractEntry, type Role } from './lib.ts';
+import {
+  DEPLOYMENTS, EVIDENCE, FIXED_V2, RECORD, ROLES, ROOT, SIGNERS, STATUS_ADMIN_SHA256, THRESHOLD, chainTime, fund, keep, loadKeys, loadRecord, multisigSend,
+  policyFor, saveRecord, type ContractEntry, type Role,
+} from './lib.ts';
 
 const UNIT = 10_000_000n; // 7 decimals, all test tokens
 export const PRICE = 10n ** 14n; // the feed uses 14 decimals, like Reflector
@@ -19,6 +22,7 @@ const WASM: Record<string, { path: string; sha256: string }> = {
   backstop: { path: 'vendor/blend-v2/backstop.wasm', sha256: 'c1f4502a757e25c611f5a159bc1ab0eef64085adac6c68123dca66e87faffbc2' },
   pool_factory: { path: 'vendor/blend-v2/pool_factory.wasm', sha256: '31328050548831f63d2b72e37bcfd0bb7371b7907135755dbe09ed434d755ca9' },
   pool: { path: 'vendor/blend-v2/pool.wasm', sha256: 'a41fc53d6753b6c04eb15b021c55052366a4c8e0e21bc72700f461264ec1350e' },
+  status_admin: { path: 'vendor/pool-status-admin/pool_status_admin.wasm', sha256: STATUS_ADMIN_SHA256 },
   token: { path: 'token.wasm', sha256: 'bd9235029d8d9f74041175288d05dee60a2307eda6f895be59c995279848afef' },
 };
 
@@ -33,6 +37,20 @@ await chain.assertTestnet();
 const keys = loadKeys();
 const pub = (r: Role) => keys[r].publicKey();
 
+// Testnet once quoted 3,868 XLM for one upload. Ask for all of them before anything is sent or moved.
+const MAX_UPLOAD_XLM = 100;
+console.log('quoted upload fees');
+let absurd = false;
+for (const [name, { path }] of Object.entries(WASM)) {
+  const op = Operation.uploadContractWasm({ wasm: wasmFile(path) });
+  const { minResourceFee } = await chain.simulate(await chain.build(pub('deployer'), op, '0'), `quote ${name}`);
+  const xlm = Number(minResourceFee) / 1e7;
+  console.log(`  ${name.padEnd(34)} ${xlm.toFixed(2)} XLM`);
+  absurd ||= !(xlm <= MAX_UPLOAD_XLM);
+}
+if (absurd) throw new Error(`an upload costs more than ${MAX_UPLOAD_XLM} XLM, so nothing was sent; try again later`);
+if (process.argv.includes('--quote')) process.exit();
+
 if (process.argv.includes('--fresh') && existsSync(RECORD)) {
   const dir = join(DEPLOYMENTS, 'archive', new Date().toISOString().replace(/[:.]/g, '-'));
   mkdirSync(dir, { recursive: true });
@@ -44,16 +62,18 @@ const rec = loadRecord() ?? {
   network: 'testnet' as const, passphrase: PASSPHRASE, salt: randomBytes(16).toString('hex'),
   accounts: Object.fromEntries(ROLES.map((r) => [r, pub(r)])), contracts: {}, transactions: {},
 };
-for (const r of ROLES) if (rec.accounts[r] !== pub(r)) throw new Error(`the ${r} key is not the one in ${RECORD}; restore the key file or use --fresh`);
+for (const r of ROLES) if ((rec.accounts[r] ??= pub(r)) !== pub(r)) throw new Error(`the ${r} key is not the one in ${RECORD}; restore the key file or use --fresh`);
 const first = Object.values(rec.contracts).find((c) => c.wasm_sha256);
 if (first && (await chain.wasmHash(first.id)) === null) throw new Error(`${first.id} is gone, so testnet was probably reset; run again with --fresh`);
 
 for (const [n, wasm] of [['guardian', 'guardian'], ['policy_engine', 'policy_engine'], ['test_feed', 'feed']])
   if (rec.contracts[n] && rec.contracts[n].wasm_sha256 !== WASM[wasm].sha256) throw new Error(`the ${n} WASM changed since it was deployed; add --fresh`);
 
-/** "pool" is the main pool, "sandbox.pool" the sandbox's. */
-const slot = (name: string): [Record<string, ContractEntry>, string] =>
-  name.startsWith('sandbox.') ? [rec.sandbox!.contracts, name.slice(8)] : [rec.contracts, name];
+/** "pool" is the main pool, "sandbox.pool" the sandbox's, "status_admin.pool" the one behind a multisig. */
+const slot = (name: string): [Record<string, ContractEntry>, string] => {
+  const [where, inner] = name.split('.');
+  return inner ? [rec[where as 'sandbox' | 'status_admin']!.contracts, inner] : [rec.contracts, name];
+};
 const has = (name: string) => slot(name)[1] in slot(name)[0];
 const id = (name: string) => slot(name)[0][slot(name)[1]].id;
 function place(name: string, entry: ContractEntry): void {
@@ -159,7 +179,7 @@ const submit = (role: Role, token: string, amount: bigint, request_type: number)
   ({ from: pub(role), spender: pub(role), to: pub(role), requests: [{ address: id(token), amount, request_type }] });
 
 /** A Blend pool on `feed` with two reserves and a funded backstop, Active, with `dao` as its admin. */
-async function lendingPool(prefix: string, name: string, feed: string, reserves: [string, Partial<typeof reserve>][]): Promise<void> {
+async function lendingPool(prefix: string, name: string, feed: string, reserves: [string, Partial<typeof reserve>][], lp = LP): Promise<void> {
   const pool = `${prefix}pool`;
   if (!has(pool)) {
     const sent = await chain.invoke(keys.dao, id('pool_factory'), 'deploy', {
@@ -169,10 +189,11 @@ async function lendingPool(prefix: string, name: string, feed: string, reserves:
     place(pool, { id: String(sent.value), wasm_sha256: WASM.pool.sha256, tx: sent.hash, note: 'Real Blend v2 pool WASM, deployed by our own copy of the Blend factory' });
   }
   for (const [index, [token, factors]] of reserves.entries()) {
-    await invoke(`queue_reserve_${token}`, 'dao', pool, 'queue_set_reserve', { asset: id(token), metadata: { ...reserve, ...factors, index } });
-    await invoke(`set_reserve_${token}`, 'dao', pool, 'set_reserve', { asset: id(token) });
+    const what = token.startsWith(prefix) ? token : prefix + token;
+    await invoke(`queue_reserve_${what}`, 'dao', pool, 'queue_set_reserve', { asset: id(token), metadata: { ...reserve, ...factors, index } });
+    await invoke(`set_reserve_${what}`, 'dao', pool, 'set_reserve', { asset: id(token) });
   }
-  await invoke(`${prefix}backstop_deposit`, 'deployer', 'backstop', 'deposit', { from: pub('deployer'), pool_address: id(pool), amount: LP });
+  await invoke(`${prefix}backstop_deposit`, 'deployer', 'backstop', 'deposit', { from: pub('deployer'), pool_address: id(pool), amount: lp });
   await invoke(`${prefix}pool_set_on_ice`, 'dao', pool, 'set_status', { pool_status: 3 }, 'leaves Setup');
   await invoke(`${prefix}pool_update_status`, 'dao', pool, 'update_status', {}, 'Blend checks the backstop and sets Active');
 }
@@ -239,18 +260,44 @@ await step('sandbox.set_mode', async () => {
 rec.sandbox.policy = sandboxPolicy;
 saveRecord(rec);
 
-// New entries live only about 7 days on testnet. Keep everything the pool, the feed and Firebreak read alive for 60.
-await step('extend_ttl', async () => {
-  const reads: [string, string, Args][] = [
-    ['pool', 'submit', submit('borrower', 'token_usdc', UNIT, RequestType.Borrow)], ['pool', 'submit', submit('supplier', 'token_usdc', UNIT, RequestType.Withdraw)],
-    ['backstop', 'pool_data', { pool: id('pool') }], ['pool_factory', 'is_pool', { pool_address: id('pool') }], ['emitter', 'get_backstop', {}],
-    ['comet', 'get_total_supply', {}], ['guardian', 'is_ready', { pool: id('pool'), engine: id('policy_engine') }], ['policy_engine', 'dao', {}],
-    ['token_blnd', 'decimals', {}], ['token_ustry', 'decimals', {}],
-    ['sandbox.pool', 'submit', { ...submit('visitor', 'sandbox.token_xlm', UNIT, RequestType.SupplyCollateral) }], ['sandbox.feed', 'stage', { bad: false }],
-    ['sandbox.pool', 'submit', submit('supplier', 'sandbox.token_usd', UNIT, RequestType.Withdraw)], ['backstop', 'pool_data', { pool: id('sandbox.pool') }],
-    ['sandbox.guardian', 'is_ready', { pool: id('sandbox.pool'), engine: id('sandbox.policy_engine') }], ['sandbox.policy_engine', 'check', sandboxTarget],
-    ['sandbox.policy_engine', 'mode', sandboxTarget], ['sandbox.policy_engine', 'assets', { pool: id('sandbox.pool') }],
-  ];
+console.log('pool controlled like Fixed v2.1 on mainnet, before Firebreak');
+rec.status_admin ??= { copies: FIXED_V2, contracts: {}, multisig: { account: pub('multisig'), signers: SIGNERS.map(pub), threshold: THRESHOLD }, policy: {} };
+await step('status_admin.multisig', async () => {
+  const account = await chain.server.getAccount(pub('multisig'));
+  const builder = new TransactionBuilder(account, { fee: String(TESTNET_BID), networkPassphrase: PASSPHRASE }).setTimeout(300);
+  for (const s of SIGNERS) builder.addOperation(Operation.setOptions({ signer: { ed25519PublicKey: pub(s), weight: 1 } }));
+  builder.addOperation(Operation.setOptions({ masterWeight: 0, lowThreshold: THRESHOLD, medThreshold: THRESHOLD, highThreshold: THRESHOLD }));
+  const tx = builder.build();
+  tx.sign(keys.multisig);
+  const sent = await chain.submit(tx);
+  if (!sent.ok) throw new Error(`the multisig was not set up: ${sent.hash}`);
+  return sent;
+}, 'seven signers of weight 1, all thresholds 4, the key of the account itself switched off');
+await deploy('status_admin.feed', 'feed', { admin: pub('deployer'), base: { tag: 'Other', values: ['USD'] }, decimals: 14, resolution: RESOLUTION },
+  'TEST FEED. Anyone can call stage(bad) to write 20 rounds of invented prices. Not an oracle.');
+await invoke('status_admin.allow_staging', 'deployer', 'status_admin.feed', 'allow_staging', {
+  prices: [{ asset: stellarAsset(id('token_ustry')), normal: NORMAL, bad: BAD }, { asset: stellarAsset(id('token_usdc')), normal: PRICE, bad: PRICE }],
+}, 'only these prices can be staged');
+await invoke('status_admin.stage_normal', 'anyone', 'status_admin.feed', 'stage', { bad: false });
+const SMALL_LP = LP / 10n; // only our own accounts borrow here
+await invoke('status_admin.comet_join', 'deployer', 'comet', 'join_pool', { pool_amount_out: SMALL_LP, max_amounts_in: [21n * SMALL_LP, SMALL_LP], user: pub('deployer') });
+await lendingPool('status_admin.', 'Fixed v2.1 style test pool', 'status_admin.feed',
+  [['token_usdc', { c_factor: 9_500_000, l_factor: 9_500_000 }], ['token_ustry', {}]], SMALL_LP);
+await deploy('status_admin.status_admin', 'status_admin', { owner: pub('multisig') }, 'The admin of the pool. Unmodified mainnet WASM of pool-status-admin, owned by the 4-of-7 multisig.');
+await deploy('status_admin.rehearsal', 'status_admin', { owner: pub('multisig') }, 'A second status-admin that serves no pool. The multisig rehearses the hand-over and the way back with it.');
+await invoke('status_admin.propose', 'dao', 'status_admin.pool', 'propose_admin', { new_admin: id('status_admin.status_admin') }, 'the account that set up the pool gives it to the status-admin');
+await step('status_admin.accept', () => multisigSend(chain, keys, id('status_admin.status_admin'), 'accept_admin', { pool: id('status_admin.pool') }), 'signed by 4 of 7');
+await invoke('status_admin.mint_usdc', 'deployer', 'token_usdc', 'mint', { to: pub('supplier'), amount: 100_000n * UNIT });
+await invoke('status_admin.supply_usdc', 'supplier', 'status_admin.pool', 'submit', submit('supplier', 'token_usdc', 100_000n * UNIT, RequestType.Supply));
+await invoke('status_admin.supply_collateral', 'borrower', 'status_admin.pool', 'submit', submit('borrower', 'token_ustry', 1_000n * UNIT, RequestType.SupplyCollateral));
+await invoke('status_admin.first_borrow', 'borrower', 'status_admin.pool', 'submit', submit('borrower', 'token_usdc', 100n * UNIT, RequestType.Borrow), 'proof that the pool lends');
+await deploy('status_admin.guardian', 'guardian', { dao: pub('multisig'), policy_engine: undefined }, 'Its DAO is the multisig. In charge of nothing until the multisig hands over.');
+await deploy('status_admin.policy_engine', 'policy_engine', { dao: pub('multisig'), guardian: id('status_admin.guardian') });
+rec.status_admin.policy = policyFor(id('status_admin.feed'), id('token_ustry'), 3);
+saveRecord(rec);
+
+/** New entries live only about 7 days on testnet. Keeps everything these calls read alive for 60. */
+const keepAlive = (name: string, reads: [string, string, Args][]) => step(name, async () => {
   const entries = new Map<string, xdr.LedgerKey>();
   for (const [name, fn, args] of reads) {
     const role = ROLES.find((r) => pub(r) === args.from) ?? 'borrower';
@@ -261,15 +308,31 @@ await step('extend_ttl', async () => {
   const op = Operation.extendFootprintTtl({ extendTo: 60 * 17_280 });
   const bare = await chain.build(pub('deployer'), op);
   const data = new SorobanDataBuilder().setReadOnly([...entries.values()]).build();
-  const tx = TransactionBuilder.cloneFrom(bare, { fee: '10000', sorobanData: data }).build();
+  const tx = TransactionBuilder.cloneFrom(bare, { fee: String(TESTNET_BID), sorobanData: data }).build();
   const ready = rpc.assembleTransaction(tx, await chain.simulate(tx, 'extend_ttl')).build();
   ready.sign(keys.deployer);
   const sent = await chain.submit(ready);
   if (!sent.ok) throw new Error(`extend_ttl failed: ${sent.hash}`);
   return sent;
 }, 'testnet entries would otherwise expire after about a week');
+await keepAlive('extend_ttl', [
+  ['pool', 'submit', submit('borrower', 'token_usdc', UNIT, RequestType.Borrow)], ['pool', 'submit', submit('supplier', 'token_usdc', UNIT, RequestType.Withdraw)],
+  ['backstop', 'pool_data', { pool: id('pool') }], ['pool_factory', 'is_pool', { pool_address: id('pool') }], ['emitter', 'get_backstop', {}],
+  ['comet', 'get_total_supply', {}], ['guardian', 'is_ready', { pool: id('pool'), engine: id('policy_engine') }], ['policy_engine', 'dao', {}],
+  ['token_blnd', 'decimals', {}], ['token_ustry', 'decimals', {}],
+  ['sandbox.pool', 'submit', { ...submit('visitor', 'sandbox.token_xlm', UNIT, RequestType.SupplyCollateral) }], ['sandbox.feed', 'stage', { bad: false }],
+  ['sandbox.pool', 'submit', submit('supplier', 'sandbox.token_usd', UNIT, RequestType.Withdraw)], ['backstop', 'pool_data', { pool: id('sandbox.pool') }],
+  ['sandbox.guardian', 'is_ready', { pool: id('sandbox.pool'), engine: id('sandbox.policy_engine') }], ['sandbox.policy_engine', 'check', sandboxTarget],
+  ['sandbox.policy_engine', 'mode', sandboxTarget], ['sandbox.policy_engine', 'assets', { pool: id('sandbox.pool') }],
+]);
+await keepAlive('status_admin.extend_ttl', [
+  ['status_admin.pool', 'submit', submit('borrower', 'token_usdc', UNIT, RequestType.Borrow)],
+  ['status_admin.pool', 'submit', submit('supplier', 'token_usdc', UNIT, RequestType.Withdraw)],
+  ['status_admin.feed', 'stage', { bad: false }], ['status_admin.status_admin', 'get_owner', {}], ['status_admin.rehearsal', 'get_owner', {}],
+  ['status_admin.guardian', 'dao', {}], ['status_admin.policy_engine', 'dao', {}],
+]);
 
-for (const p of ['pool', 'sandbox.pool']) {
+for (const p of ['pool', 'sandbox.pool', 'status_admin.pool']) {
   const { status } = await chain.view<{ status: number }>(id(p), 'get_config');
-  console.log(`${p} ${id(p)} is ${POOL_STATUS[status]}; its admin is the guardian ${await chain.view(id(p), 'get_admin')}`);
+  console.log(`${p} ${id(p)} is ${POOL_STATUS[status]}; its admin is ${await chain.view(id(p), 'get_admin')}`);
 }

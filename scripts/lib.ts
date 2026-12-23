@@ -3,7 +3,10 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from '
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { Chain, Keypair, TESTNET_HORIZON, busy, onChainError, stellarAsset, type Sent } from '../packages/sdk/src/index.ts';
+import {
+  Chain, Keypair, Operation, PASSPHRASE, SorobanDataBuilder, TESTNET_BID, TESTNET_HORIZON, TransactionBuilder, authorizeEntry, busy, nativeToScVal, onChainError, rpc, stellarAsset,
+  type Args, type Sent,
+} from '../packages/sdk/src/index.ts';
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 // FIREBREAK_DEPLOYMENTS and FIREBREAK_KEYS point a trial run somewhere else.
@@ -22,6 +25,7 @@ export interface Record_ {
   contracts: Record<string, ContractEntry>;
   transactions: Record<string, TxEntry>;
   sandbox?: Sandbox;
+  status_admin?: StatusAdmin;
   scenario?: { started_at: string; finished_at?: string; steps: ScenarioStep[]; setup: TxEntry[]; bot?: BotSample[] };
 }
 export interface Sandbox {
@@ -31,12 +35,38 @@ export interface Sandbox {
   policy: Record<string, unknown>;
   walkthrough?: ScenarioStep[];
 }
+/** A pool controlled like Fixed v2.1 on mainnet: its admin is a pool-status-admin contract that a 4-of-7 multisig owns. */
+export interface StatusAdmin {
+  copies: typeof FIXED_V2;
+  contracts: Record<string, ContractEntry>;
+  multisig: { account: string; signers: string[]; threshold: number };
+  policy: Record<string, unknown>;
+  /** Transactions the multisig signed, by part of the story. Each needed four signatures. */
+  multisig_transactions?: Record<string, number>;
+  /** What was read before the multisig gave anything away, and again right before the real offer. */
+  checks?: { when: string; ledger: number; read: string; value: string; ok: boolean }[];
+  /** What the network says to a multisig transaction with three signatures. It never reaches a ledger, so there is no hash to look up. */
+  three_signature_envelope?: string;
+  steps?: ScenarioStep[];
+  setup?: TxEntry[];
+}
 /** One run of the real bot: it was only polling, and did not know when the price would come. */
 export interface BotSample { price: TxEntry; trigger: TxEntry; response_seconds: number; bot_reported_seconds: number | null }
 export interface ScenarioStep { step: string; expected: string; observed: string; pool_status: string; tx: TxEntry }
 
-export const ROLES = ['deployer', 'dao', 'supplier', 'borrower', 'anyone', 'bot', 'visitor'] as const;
-export type Role = (typeof ROLES)[number];
+export const ROLES = ['deployer', 'dao', 'supplier', 'borrower', 'anyone', 'bot', 'visitor', 'multisig'] as const;
+/** They only sign for the multisig, so they need no account. */
+export const SIGNERS = ['signer1', 'signer2', 'signer3', 'signer4', 'signer5', 'signer6', 'signer7'] as const;
+export const THRESHOLD = 4;
+export type Role = (typeof ROLES)[number] | (typeof SIGNERS)[number];
+
+/** Blend's Fixed v2.1 on mainnet, the pool that `status_admin` in the record copies. Only read. */
+export const FIXED_V2 = {
+  pool: 'CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO',
+  status_admin: 'CDGQFAOSQXRZEEVAXL4CIWNJZJINYOHYRGFRUCWSNIMW2LBOVLUC3CPK',
+  owner: 'GBCAS7XIGDRZY4BMABJMGGW7J3YTITRRV5BTEMFQE5ZZSSVWHHX2ZSS4',
+};
+export const STATUS_ADMIN_SHA256 = '3dcd913e4583eb1bf5cf5dc0de197c5a77d944057cc7b4d7faf0379c2cb1b348';
 
 /** The rule tested in eval/, read from its file so the two can't drift apart. */
 const tested = JSON.parse(readFileSync(join(ROOT, 'eval', 'thresholds.json'), 'utf8')).policy;
@@ -66,17 +96,18 @@ export function keep(sent: Sent, note?: string): TxEntry {
 
 export function loadKeys(): Record<Role, Keypair> {
   const saved: Partial<Record<Role, string>> = existsSync(KEYS) ? JSON.parse(readFileSync(KEYS, 'utf8')) : {};
-  const missing = ROLES.filter((r) => !saved[r]);
+  const all = [...ROLES, ...SIGNERS];
+  const missing = all.filter((r) => !saved[r]);
   for (const r of missing) saved[r] = Keypair.random().secret();
   if (missing.length) {
     mkdirSync(dirname(KEYS), { recursive: true });
     writeFileSync(KEYS, JSON.stringify(saved, null, 2) + '\n', { mode: 0o600 });
   }
-  return Object.fromEntries(ROLES.map((r) => [r, Keypair.fromSecret(saved[r]!)])) as Record<Role, Keypair>;
+  return Object.fromEntries(all.map((r) => [r, Keypair.fromSecret(saved[r]!)])) as Record<Role, Keypair>;
 }
 
 export async function fund(chain: Chain, address: string): Promise<void> {
-  const r = await fetch(`${TESTNET_HORIZON}/accounts/${address}`);
+  const r = await busy(() => fetch(`${TESTNET_HORIZON}/accounts/${address}`));
   if (r.ok) return;
   if (r.status !== 404) throw new Error(`horizon ${r.status} for ${address}`);
   await chain.server.fundAddress(address);
@@ -86,4 +117,38 @@ export async function fund(chain: Chain, address: string): Promise<void> {
 export async function chainTime(chain: Chain): Promise<number> {
   const r = await busy(() => chain.server.getLatestLedger());
   return Number(r.closeTime);
+}
+
+/** A call by the multisig, signed by its first `count` signers. */
+export async function multisigTx(chain: Chain, keys: Record<Role, Keypair>, id: string, fn: string, args: Args, count = THRESHOLD) {
+  const tx = await chain.build(keys.multisig.publicKey(), await chain.callOp(id, fn, args));
+  const ready = rpc.assembleTransaction(tx, await chain.simulate(tx, fn)).build();
+  for (const s of SIGNERS.slice(0, count)) ready.sign(keys[s]);
+  return ready;
+}
+export async function multisigSend(chain: Chain, keys: Record<Role, Keypair>, id: string, fn: string, args: Args): Promise<Sent> {
+  return chain.deliver(() => multisigTx(chain, keys, id, fn, args), fn);
+}
+
+/** A call by the multisig that an outsider sends, with `count` of the signatures inside it. Too few make it fail on the ledger. */
+export async function sendForMultisig(chain: Chain, keys: Record<Role, Keypair>, contractId: string, fn: string, args: Args, count: number): Promise<Sent> {
+  const bare = await chain.build(keys.anyone.publicKey(), await chain.callOp(contractId, fn, args));
+  const sim = await chain.simulate(bare, fn);
+  const [entry] = sim.result!.auth;
+  const until = (await chain.server.getLatestLedger()).sequence + 100;
+  const signed = await authorizeEntry(entry, async (_, payload) => {
+    // the network wants them ordered by public key
+    const sigs = SIGNERS.slice(0, count).map((s) => ({ public_key: keys[s].rawPublicKey(), signature: keys[s].sign(payload) }));
+    sigs.sort((a, b) => Buffer.compare(a.public_key, b.public_key));
+    const type = { public_key: ['symbol', null], signature: ['symbol', null] };
+    return { signatureScVal: nativeToScVal(sigs, { type: sigs.map(() => type) as never }) };
+  }, until, PASSPHRASE);
+  // Checking signatures costs more than the simulation, which skips it, allowed for.
+  const data = new SorobanDataBuilder(sim.transactionData.build());
+  const r = sim.transactionData.build().resources;
+  data.setResources(Number(r.instructions) + 5_000_000, Number(r.diskReadBytes) + 5_000, Number(r.writeBytes) + 1_000).setResourceFee(String(Number(sim.minResourceFee) + 1_000_000));
+  const op = Operation.invokeContractFunction({ contract: contractId, function: fn, args: (await chain.spec(contractId)).funcArgsToScVals(fn, args), auth: [signed] });
+  const tx = TransactionBuilder.cloneFrom(await chain.build(keys.anyone.publicKey(), op), { fee: String(Number(sim.minResourceFee) + 1_000_000 + TESTNET_BID), sorobanData: data.build() }).build();
+  tx.sign(keys.anyone);
+  return chain.submit(tx);
 }

@@ -7,6 +7,7 @@
 - `transactions.<step>`: `{ hash, ledger, closed_at, ok, error?, note? }`.
 - `scenario.steps[]`: `{ step, expected, observed, pool_status, tx }`. `scenario.setup[]`: supporting transactions.
 - `scenario.bot[]`: runs of the real bot against the main pool, `{ price, trigger, response_seconds, bot_reported_seconds }`. Seconds are between ledger close times, so they come in steps of about 5.
+- `accounts.multisig` and the seven signer keys belong to `status_admin`, described below.
 - `sandbox.walkthrough[]`: a recorded visitor run, same shape as `scenario.steps`.
 - `deployments/evidence/<hash>.json`: what the RPC returned for each one (envelope, result, meta, diagnostic events).
 
@@ -54,6 +55,29 @@ Why strangers can't break it for good (tested on the trial deployment by leaving
 
 What they can do: change the price while someone else is in the middle of the walkthrough. Calling `stage` again fixes that too.
 
+## A pool controlled like Fixed v2.1
+
+Blend's Fixed v2.1 has a `pool-status-admin` contract as its admin, and a 4-of-7 multisig owns that contract. Our copy is under `status_admin` in `deployments/testnet.json`. It is **not in the committed record yet**: it comes with the next `--fresh` deploy, because the guardian changed.
+
+```
+copies:      { pool, status_admin, owner }                                  // the mainnet addresses, only read
+contracts:   { pool, status_admin, rehearsal, guardian, policy_engine, feed } // each { id, wasm_sha256, tx, note? }
+multisig:    { account, signers[7], threshold: 4 }
+multisig_transactions: { before: 1, hand_over: 5, policy: 2, rehearsal: 4, override_lane_open: 1, override: 3, take_back: 3, after: 2 }
+checks[]:    { when, ledger, read, value, ok }                              // dao(), code hashes, routes, owners, is_ready
+three_signature_envelope: "tx_bad_auth, ..."                                // never reaches a ledger, so it has no hash
+steps[], setup[]                                                            // same shape as scenario.steps and scenario.setup
+```
+
+- **From today's setup to an Active policy takes 11 multisig transactions**: 5 for the hand-over, 2 for the policy, 4 for the rehearsal. Without the rehearsal it would be 7. The order is the one in contracts.md. A Soroban transaction carries one contract call, so they can't be combined without another contract.
+- The Shadow record comes before the hand-over, while Firebreak still has no power over the pool.
+- Overruling takes 3: close the lane, set the status, open the lane. The record also shows what happens without closing it: an outsider freezes the pool again.
+- Taking it back takes 3: `guardian.set_policy_engine(None)`, `guardian.return_status_admin`, `status_admin.accept_ownership`.
+- Three signatures are shown to fail in two ways. Sent by the multisig itself, the network refuses the transaction before any ledger. Sent by an outsider with three signatures inside it, it fails on the ledger and has a hash.
+- `scenario-testnet.sh status-admin` can be run again. It ends with the multisig in charge and Firebreak out.
+
+Different from mainnet: test tokens and a test feed anyone can stage, one person holds all seven keys, a plain account created the pool before the status-admin got it, the recovery hold is 3 ledgers, and normal rounds are staged at once.
+
 ## Requests
 
 - **web**: take the response time from `scenario.bot`, not from the gap between two scenario steps: the script that sends those steps knows the price is coming. The recovery step's name now begins `Recovery after 6 normal rounds`. The main pool now runs the tested policy.
@@ -64,5 +88,6 @@ What they can do: change the price while someone else is in the middle of the wa
 
 - Testnet was not reset on 16 Dec 2026. Its first ledger closed on 17 Dec 2025. On 21 Dec 2026 the [Stellar docs](https://developers.stellar.org/docs/networks) said no more resets are scheduled for 2026, dates for 2027 are not announced, and resets are announced at least two weeks ahead.
 - `deploy-testnet.sh` always builds the contracts (stellar-cli 30.0.1, rustc 1.100.1, `--locked`) and stops if `deployments/wasm` holds other bytes. After a contract change: `--fresh --update-wasm`, then commit the WASMs with the new record.
+- Before it sends anything, `deploy-testnet.sh` asks testnet what each WASM upload costs and stops if one is above 100 XLM. On 22 Dec 2026 testnet quoted about 3,868 XLM for a new file. `node scripts/deploy.ts --quote` only asks.
 - After a reset: `scripts/deploy-testnet.sh --fresh && scripts/scenario-testnet.sh`, about an hour, 30 minutes of it the real recovery. The old hashes are then gone from the network; `scripts/verify.sh --offline` still checks the saved envelopes against them.
 - Test feed prices go stale for Blend after 24 hours, and then borrows fail with error 1210. `scripts/scenario-testnet.sh price` publishes a normal one, which also makes `trigger` answer NotTripped instead of refusing a stale price for the next 10 minutes. The sandbox needs none of this.

@@ -5,6 +5,7 @@
 #   scenario-testnet.sh story     main pool: Shadow, Active, freeze, refused borrow, exits. Leaves the pool frozen
 #   scenario-testnet.sh recover   finishes the story. Safe to interrupt and start again
 #   scenario-testnet.sh sandbox   the visitor's walkthrough. Independent of the main pool
+#   scenario-testnet.sh status-admin  a pool controlled like Fixed v2.1: 4-of-7 hand-over, freeze, override, take-back
 #   scenario-testnet.sh price     publishes one normal price on the main feed
 # sandbox can run while recover waits. Run the other phases one after the other.
 # From nothing: scripts/deploy-testnet.sh --fresh && scripts/scenario-testnet.sh

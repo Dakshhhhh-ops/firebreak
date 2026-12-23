@@ -11,7 +11,8 @@ use stellar_xdr::*;
 /// The only network this bot signs for. A transaction it signs is invalid on mainnet.
 const TESTNET_PASSPHRASE: &str = "Test SDF Network ; September 2015";
 /// Most the bot bids to be included ahead of others, in stroops, on top of the resource fee.
-const INCLUSION_FEE: u64 = 10_000;
+/// The bot signs only for testnet, where on 24 Dec 2026 a bid of 10,000 was never included.
+const INCLUSION_FEE: u64 = 1_000_000;
 
 pub struct Rpc {
     urls: Vec<String>,

@@ -9,3 +9,15 @@ dist/
 test_snapshots/
 packages/census/out/
 __pycache__/
+
+# Film: only text sources live in video/. Renders, takes and captures stay outside the repo.
+video/**/*.mp4
+video/**/*.mov
+video/**/*.webm
+video/**/*.wav
+video/**/*.mp3
+video/**/*.png
+video/**/*.jpg
+video/**/out/
+video/**/capture/
+video/**/takes/

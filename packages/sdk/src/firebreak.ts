@@ -5,6 +5,9 @@ export const POLICY_ERROR = {
   NoPolicy: 1, InvalidPolicy: 2, NotTripped: 3, AlreadyOpen: 4, NoOpenIncident: 5, HoldNotElapsed: 6, NotRecovered: 7, GuardianRejected: 8,
   GuardianNotReady: 9, TooManyPolicies: 10, AlreadyFrozen: 11, EvidenceUnusable: 12, DaoOnly: 13, OtherAssetTripping: 14,
 } as const;
+export const GUARDIAN_ERROR = {
+  UnknownTarget: 1, LevelNotAllowed: 2, UnstableLevel: 3, PolicyLaneDisabled: 4, StatusReadbackMismatch: 5, PoolRejected: 6, UnknownStatusAdmin: 7,
+} as const;
 export const Mode = { Shadow: 0, Active: 1 } as const;
 export const Outcome = { Open: 0, Recovered: 1, Resolved: 2, Superseded: 3 } as const;
 

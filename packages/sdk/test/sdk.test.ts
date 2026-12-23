@@ -4,7 +4,7 @@ import { expect, it } from 'vitest';
 import { Keypair, Operation, TransactionBuilder, contract, scValToNative, xdr } from '@stellar/stellar-sdk';
 import { Account } from '@stellar/stellar-sdk';
 import { Chain, PASSPHRASE, busy, envelopeMatches, onChainError } from '../src/chain.ts';
-import { Mode, Outcome, POLICY_ERROR, policyErrorName } from '../src/firebreak.ts';
+import { GUARDIAN_ERROR, Mode, Outcome, POLICY_ERROR, policyErrorName } from '../src/firebreak.ts';
 import { handOverSteps } from '../src/proposal.ts';
 
 const root = join(import.meta.dirname, '..', '..', '..');
@@ -43,9 +43,11 @@ it('reports the error a recorded transaction failed with', () => {
 
 it('uses the names and codes of the contract source', () => {
   const src = readFileSync(join(root, 'contracts', 'firebreak-policy', 'src', 'types.rs'), 'utf8');
-  const cases = (name: string) => Object.fromEntries(
-    [...src.match(new RegExp(`pub enum ${name} \\{([^}]*)\\}`))![1].matchAll(/^ +(\w+) = (\d+),/gm)].map((m) => [m[1], Number(m[2])]));
+  const guardian = readFileSync(join(root, 'contracts', 'firebreak-guardian', 'src', 'lib.rs'), 'utf8');
+  const cases = (name: string, src_ = src) => Object.fromEntries(
+    [...src_.match(new RegExp(`pub enum ${name} \\{([^}]*)\\}`))![1].matchAll(/^ +(\w+) = (\d+),/gm)].map((m) => [m[1], Number(m[2])]));
   expect(cases('Error')).toEqual(POLICY_ERROR);
+  expect(cases('Error', guardian)).toEqual(GUARDIAN_ERROR);
   expect(cases('Mode')).toEqual(Mode);
   expect(cases('Outcome')).toEqual(Outcome);
   expect(policyErrorName(13)).toBe('DaoOnly (13)');
@@ -57,6 +59,32 @@ it('retries a busy RPC node, but not a real error', async () => {
   expect(await busy(flaky)).toBe('ok');
   await expect(busy(async () => { throw new Error('HostError: Error(Contract, #3)'); })).rejects.toThrow(/#3/);
 }, 10_000);
+
+it('sends again when a connection drops, and finds a transaction whose reply was lost', async () => {
+  const chain = new Chain('https://example.invalid');
+  let sends = 0;
+  chain.server.sendTransaction = async () => {
+    if (++sends === 1) throw new TypeError('fetch failed');
+    return { status: 'ERROR', errorResult: { result: 'tx_bad_seq' } } as never;
+  };
+  chain.server._getTransaction = async () => ({ status: 'SUCCESS', ledger: 7 }) as never;
+  chain.server.getTransaction = async () => ({ status: 'SUCCESS' }) as never;
+  const source = Keypair.random().publicKey();
+  const op = Operation.bumpSequence({ bumpTo: '5' });
+  const tx = new TransactionBuilder(new Account(source, '1'), { fee: '100', networkPassphrase: PASSPHRASE }).addOperation(op).setTimeout(0).build();
+  expect(await chain.submit(tx)).toMatchObject({ ok: true, ledger: 7 });
+  expect(sends).toBe(2);
+  // a node that is behind still reports sequence 1, but 2 is used
+  chain.server.getAccount = async () => new Account(source, '1') as never;
+  expect((await chain.build(source, op)).sequence).toBe('3');
+}, 10_000);
+
+it('bids high only on testnet', async () => {
+  const fee = async (passphrase: string) =>
+    (await new Chain('https://example.invalid', passphrase).build(Keypair.random().publicKey(), Operation.bumpSequence({ bumpTo: '5' }), '0')).fee;
+  expect(await fee(PASSPHRASE)).toBe('1000000');
+  expect(await fee('Public Global Stellar Network ; September 2015')).toBe('100');
+});
 
 it('refuses to write to anything but testnet', async () => {
   const chain = new Chain('https://example.invalid', 'Public Global Stellar Network ; September 2015');

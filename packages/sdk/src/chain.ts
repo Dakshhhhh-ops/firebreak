@@ -9,6 +9,9 @@ export const TESTNET_RPC = process.env.TESTNET_RPC ?? 'https://soroban-testnet.s
 export const TESTNET_HORIZON = 'https://horizon-testnet.stellar.org';
 export const PASSPHRASE = Networks.TESTNET;
 
+/** Bid for a place in a ledger, on top of the resource fee: 0.1 test XLM. On 24 Dec 2026 a bid of 0.001 was never included. Never used on mainnet. */
+export const TESTNET_BID = 1_000_000;
+
 export const POOL_STATUS = ['Admin_Active', 'Active', 'Admin_On_Ice', 'On_Ice', 'Admin_Frozen', 'Frozen', 'Setup'] as const;
 export const RequestType = { Supply: 0, Withdraw: 1, SupplyCollateral: 2, WithdrawCollateral: 3, Borrow: 4, Repay: 5 } as const;
 
@@ -33,13 +36,24 @@ export class SimulationError extends Error {
   }
 }
 
+/** The transaction expired without being applied, so building it again can't do anything twice. */
+export class LostTransaction extends Error {}
+
 export class Chain {
   readonly server: rpc.Server;
   readonly passphrase: string;
   private specs = new Map<string, Promise<contract.Spec>>();
+  /** Last sequence number seen on the ledger, by account: a node that is behind still reports the one before. */
+  private used = new Map<string, bigint>();
 
   constructor(rpcUrl = TESTNET_RPC, passphrase: string = PASSPHRASE) {
-    this.server = new rpc.Server(rpcUrl);
+    // Every call to the node is retried here, because one dropped connection must not end a run of an hour.
+    this.server = new Proxy(new rpc.Server(rpcUrl), {
+      get(server, name) {
+        const v = Reflect.get(server, name);
+        return typeof v === 'function' ? (...args: unknown[]) => busy(async () => v.apply(server, args)) : v;
+      },
+    });
     this.passphrase = passphrase;
   }
 
@@ -52,7 +66,8 @@ export class Chain {
   spec(id: string): Promise<contract.Spec> {
     let s = this.specs.get(id);
     if (!s) {
-      s = contract.Client.from({ contractId: id, rpcUrl: this.server.serverURL.toString(), networkPassphrase: this.passphrase }).then((c) => c.spec);
+      const from = { contractId: id, rpcUrl: this.server.serverURL.toString(), networkPassphrase: this.passphrase };
+      s = busy(() => contract.Client.from(from)).then((c) => c.spec);
       this.specs.set(id, s);
     }
     return s;
@@ -64,12 +79,27 @@ export class Chain {
   }
 
   async build(source: string, op: xdr.Operation, sequence?: string): Promise<Transaction> {
-    const account = sequence === undefined ? await busy(() => this.server.getAccount(source)) : new Account(source, sequence);
-    return new TransactionBuilder(account, { fee: '10000', networkPassphrase: this.passphrase }).addOperation(op).setTimeout(300).build();
+    let account = new Account(source, sequence ?? '0');
+    if (sequence === undefined) {
+      // The SDK also says "not found" when the connection dropped, so ask a few times before believing it.
+      for (let i = 1; ; i++) {
+        try {
+          account = await this.server.getAccount(source);
+          break;
+        } catch (e) {
+          if (i === 6 || !/Account not found/.test(String(e))) throw e;
+          await sleep(1000 * i);
+        }
+      }
+      const used = this.used.get(source) ?? 0n;
+      if (used > BigInt(account.sequenceNumber())) account = new Account(source, String(used));
+    }
+    const fee = String(this.passphrase === Networks.TESTNET ? TESTNET_BID : 100);
+    return new TransactionBuilder(account, { fee, networkPassphrase: this.passphrase }).addOperation(op).setTimeout(300).build();
   }
 
   async simulate(tx: Transaction, label: string): Promise<rpc.Api.SimulateTransactionSuccessResponse> {
-    const sim = await busy(() => this.server.simulateTransaction(tx));
+    const sim = await this.server.simulateTransaction(tx);
     if (rpc.Api.isSimulationError(sim)) throw new SimulationError(label, sim.error);
     return sim;
   }
@@ -91,36 +121,69 @@ export class Chain {
     return ready;
   }
 
-  /** Sends and waits for inclusion. A failed transaction is returned with ok=false, not thrown: it has a hash too. */
+  /**
+   * Sends and waits for inclusion. A failed transaction is returned with ok=false, not thrown: it has a hash too.
+   * If it doesn't show up, the same signed transaction is sent again: it can only be applied once.
+   */
   async submit(tx: Transaction): Promise<Sent> {
     const hash = Buffer.from(tx.hash()).toString('hex');
-    for (let i = 0; ; i++) {
-      const r = await this.server.sendTransaction(tx);
-      if (r.status === 'PENDING' || r.status === 'DUPLICATE') break;
-      if (r.status === 'TRY_AGAIN_LATER' && i < 10) { await sleep(2000); continue; }
-      throw new Error(`send ${hash}: ${r.status} ${JSON.stringify(r.errorResult ?? '')}`);
+    const until = Number(tx.timeBounds?.maxTime ?? 0);
+    let answer = '';
+    for (const started = Date.now(); ;) {
+      const expired = until > 0 && Number((await this.server.getLatestLedger()).closeTime) > until;
+      if (!expired) {
+        const r = await this.server.sendTransaction(tx);
+        answer = `${r.status} ${JSON.stringify(r.errorResult ?? '')}`;
+        // bad_seq is also the answer when an earlier try got through and only its reply was lost.
+        if (r.status === 'ERROR' && !/bad_seq|too_late/i.test(answer)) throw new Error(`send ${hash}: ${answer}`);
+      }
+      const sent = await this.find(hash, 20);
+      if (sent) {
+        this.used.set(tx.source, BigInt(tx.sequence));
+        return sent;
+      }
+      if (expired) throw new LostTransaction(`${hash} expired without being applied; the node's last answer was ${answer}`);
+      if (until === 0 && Date.now() - started > 300_000) throw new Error(`${hash}: not seen after 300 s, and it has no time limit; the node's last answer was ${answer}`);
     }
-    return this.lookup(hash);
+  }
+
+  /** Submits what `make` builds, and builds it again only once the last one has expired. */
+  async deliver(make: () => Promise<Transaction>, label: string): Promise<Sent> {
+    for (let i = 1; ; i++) {
+      try {
+        const r = await this.submit(await make());
+        if (!r.ok) throw new Error(`${label}: transaction ${r.hash} failed on-chain`);
+        return r;
+      } catch (e) {
+        if (!(e instanceof LostTransaction) || i === 3) throw e;
+        console.error(`${label}: ${e.message}; building it again`);
+      }
+    }
   }
 
   /** Waits for a transaction to be included and returns it, whoever sent it. */
   async lookup(hash: string): Promise<Sent> {
-    for (let i = 0; i < 90; i++) {
-      const raw = await busy(() => this.server._getTransaction(hash));
-      if (raw.status !== 'NOT_FOUND') {
-        const parsed = await this.server.getTransaction(hash);
-        const value = parsed.status === 'SUCCESS' && parsed.returnValue ? scValToNative(parsed.returnValue) : undefined;
+    const sent = await this.find(hash, 90);
+    if (!sent) throw new Error(`${hash}: not seen on the ledger after 90 s`);
+    return sent;
+  }
+
+  private async find(hash: string, seconds: number): Promise<Sent | null> {
+    for (let i = 0; i < seconds; i++) {
+      const raw = await this.server._getTransaction(hash);
+      const parsed = raw.status === 'NOT_FOUND' ? raw : await this.server.getTransaction(hash);
+      // the second answer can come from a node that is behind the first
+      if (raw.status !== 'NOT_FOUND' && parsed.status !== 'NOT_FOUND') {
+        const value = parsed.status === 'SUCCESS' && 'returnValue' in parsed && parsed.returnValue ? scValToNative(parsed.returnValue as xdr.ScVal) : undefined;
         return { hash, ok: raw.status === 'SUCCESS', ledger: raw.ledger!, value, raw: raw as unknown as RawTx };
       }
       await sleep(1000);
     }
-    throw new Error(`${hash}: not seen on the ledger after 90 s`);
+    return null;
   }
 
   async send(signer: Keypair, op: xdr.Operation, label: string): Promise<Sent> {
-    const r = await this.submit(await this.prepare(signer, op, label));
-    if (!r.ok) throw new Error(`${label}: transaction ${r.hash} failed on-chain`);
-    return r;
+    return this.deliver(() => this.prepare(signer, op, label), label);
   }
 
   async invoke(signer: Keypair, id: string, fn: string, args: Args = {}): Promise<Sent> {
@@ -141,7 +204,7 @@ export class Chain {
 export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Retries what a busy public RPC node refuses for now, e.g. "preflight queue full; retry later" (-32004). */
-export async function busy<T>(call: () => Promise<T>, tries = 8): Promise<T> {
+export async function busy<T>(call: () => Promise<T>, tries = 12): Promise<T> {
   for (let i = 1; ; i++) {
     try {
       return await call();

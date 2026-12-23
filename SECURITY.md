@@ -71,6 +71,7 @@ The full list, with numbers, is under "Limits" and "Level 2 or level 4" in [docs
   - Only the vendored status-admin code is supported.
   - This part is unaudited, like the rest.
   - Nobody at Fixed v2.1, the pool used as the example, has agreed to anything.
+- **The price feed can be upgraded by its operators.** Reflector's mainnet contract has an `update_contract` function (read on 24 Dec 2026). Firebreak trusts the feed's contract to report rounds as it does today. A changed feed could make a policy trip, or stay silent, for reasons no price explains.
 - The Chainlink reference source is tested only against a stand-in. The tests use a stand-in backstop.
 
 ## Reporting an issue
