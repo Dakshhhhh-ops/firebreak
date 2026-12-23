@@ -1,6 +1,6 @@
 # Web handoff
 
-Five pages: Replay (with how it works and who is exposed today), Live, Policy, Evidence, Limits. The DeFindex page is gone.
+Six pages: Overview (`#/replay`: the replay, how it works, the pool table), Check a pool (`#/check`), Live, Policy, Evidence, Limits.
 
 ## Run
 
@@ -8,11 +8,28 @@ Five pages: Replay (with how it works and who is exposed today), Live, Policy, E
 cd packages/web
 npm ci
 npm run dev                         # or: npm run build && npm run preview
-npm test                            # slider money and time, and the rule against eval/results.json
+npm test                            # slider money and time, the rule against eval/results.json, install steps and policy files
 npm run screenshots                 # needs `npm run preview` running
 ```
 
-Everything works offline except the live state and the wallet.
+Everything works offline except the live state, the wallet and Check a pool.
+
+## Check a pool
+
+`#/check` takes the address of a Blend v2 pool, and `#/check/<pool address>` links straight to a result. The page reads the pool from mainnet in the browser. It needs no wallet and sends nothing. It shows:
+
+- whether the pool could install Firebreak, by which route, who has to sign, and whether borrowing is on
+- the money in the pool, and each asset's price source with the pool's own check on it
+- how to watch the pool today, without asking anyone
+- the install steps, how to overrule Firebreak, how to take control back, and what the owners keep and give up
+- a policy file to download, checked with the contract's own limits. Every policy in it starts in Shadow
+
+"Could" means the signatures on-chain allow it. The page says so, and that it doesn't mean the owners know of Firebreak or want it. Keep that sentence.
+
+- **Code:** the page is `src/pages/Check.tsx` and its wording is `src/lib/install.ts`. The logic is shared with the census (`packages/census/src/pool.ts`, `prices.ts`, `signers.ts`) and the SDK (`packages/sdk/src/policy.ts`), so there is no second copy.
+- **The install steps repeat `docs/handoff/contracts.md`.** If the steps change there, change `install.ts` too.
+- **Fixed v2.1** gets an extra section (`src/pages/FixedExample.tsx`) with the study's result and the live watch. Live and backfilled rounds are counted apart, as they were when the site was built.
+- **Mainnet reads** are shared between two public RPC servers. After 5 tries the page says it couldn't read mainnet and offers a retry.
 
 ## Data
 
@@ -25,11 +42,9 @@ The Policy page runs `firebreak-core` itself, compiled to `packages/web/rule/rul
 **Integrator**
 - Vercel: root directory `packages/web`, and leave "Include source files outside of the Root Directory" on. The build reads the rest of the repo.
 - CI: `npm ci && npm test && npm run build` in `packages/web`.
-- Rebuild the site shortly before submission so the live shadow log is current.
+- Rebuild the site shortly before submission so both shadow logs are current.
 
 **Chain-tools**
-- Testnet runs 20% and 12 records, while the tested thresholds are 7.5% and 19. The Live page says so. Using the tested values would be better.
-- The Live page finds steps by name for the response time: `Bad price...` and `Trigger in Shadow...`. Keep those beginnings.
 - When the test feed is older than the policy's `max_age`, the contract refuses because the price is stale. Publishing a normal price now and then during judging would show the clearer reason, "the price is normal".
 
 ## "Run the attack yourself"

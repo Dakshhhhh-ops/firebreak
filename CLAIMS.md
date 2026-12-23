@@ -2,21 +2,44 @@
 
 Every public claim, where it comes from, and how to check it. "Offline" means no network and no keys.
 
+## Fixed v2.1
+
+"Census" means `packages/census/snapshots/census-2026-12-24.json`, and "study" means `eval/fixed-v2.1-example.json` with its text in `eval/fixed-v2.1-example.md`. To recompute the study offline: `cargo run --locked --release -p firebreak-backfill --bin fixed_example`, then compare the output with the file.
+
+| Claim | Source | How to check |
+|---|---|---|
+| It is the largest of the six opened pools: $94,167,672 supplied, $12,501,945 borrowed at ledger 66152366, 23 Dec 2026 19:14 UTC | Census `pools[].money` | Rerun the census, or open the "Check a pool" page. Amounts change |
+| It is the only one of the six with borrowing on | Census `pools[].status`: it is 0, the others are 3, 4 or 5 | Rerun the census |
+| It could install Firebreak with 4 of 7 signatures | Census FixedV2.1 `install_route` (`status-admin-ownership`), `contract.owner`, `contract.owner_control.account` (seven signers of weight 1, medium threshold 4) | Look up the owner `GBCAS7XI...HX2ZSS4` on Horizon |
+| Its admin contract can't hand the pool over, but its owner can change | Census FixedV2.1 `contract.code.functions`: `transfer_ownership` and `accept_ownership` are there, `propose_admin` is not | `stellar contract fetch` the admin contract and list its functions |
+| The guardian can own that contract, set the status through it, freeze, and give the ownership back, also during a freeze | `contracts/firebreak-guardian/src/lib.rs` (`set_status_admin`, `accept_status_admin`, `return_status_admin`); test `a_guardian_can_own_the_status_admin` | `cargo test --locked -p firebreak-guardian` |
+| Those tests run on the mainnet code of the pool and the admin contract | `vendor/README.md` (hashes and how to fetch them); test `the_pinned_hash_is_the_vendored_file`. Signatures are mocked and the backstop is a stand-in | `sha256sum vendor/*/*.wasm`, and the same test command |
+| The rehearsal works, and fails with a guardian that has another DAO | test `a_rehearsal_proves_the_dao_and_the_way_back` | Same test command |
+| What the owners give up | "What the owner can do before and after" and "Limits" in `docs/handoff/contracts.md`; tests `only_the_vendored_status_admin_code_is_accepted`, `handing_ownership_back_ends_the_hold_on_every_pool_behind_it` | Read; same test command |
+| A hostile engine can't touch the ownership or the route | test `a_hostile_engine_cannot_touch_ownership_or_routes` | Same test command |
+| Nobody who runs the pool has agreed to Firebreak or been shown to use it | We have not spoken with them (study text). This says what we know, not what they think | Ask them |
+| We recommend Shadow only for it: no bad price that we could find on its feed in 13 months | Study `reserves[].periods.*.policies.*.recorded_rounds.bad_prints_caught` and text. The search for bad prices is a hand check, partly outside the JSON | Recompute the study |
+| Its own check accepts one XLM step of up to 60% | Study `reserves[0].adapter_max_dev_pct` | "Check a pool" page, or read the settings of the pool's oracle on mainnet |
+| The chosen XLM rule: 0 false alarms in the later 303 days with a required second price, 4 without | Study, XLM `periods.later.policies`: `frozen_750_reference_required` and `frozen_750`, `recorded_rounds.false_alarms`. Made after seeing the data | Recompute the study |
+| For EURC the second price caused a false alarm | Study, EURC `periods.later.policies.frozen_750_reference_required` | Recompute the study |
+| We watch the pool on mainnet without permission: 3 live and 2,015 backfilled rounds at the round of 23 Dec 2026, 19:45 UTC, no would-be freeze in either | `eval/live-shadow-fixed-v2.1.jsonl`; policies in `crates/watcher/policies/fixed-v2.1.json` | `cargo run --locked --release -p firebreak-watcher -- summary` from the repo root. The log grows, so the counts do too |
+| The watch sends nothing and needs no key | `crates/watcher/src/pool.rs`; "Watching a real pool in shadow mode" in `docs/handoff/bot.md` | Read; run `shadow-pool` |
+| The "Check a pool" page reads any Blend v2 pool from mainnet, with no wallet | `packages/web/src/pages/Check.tsx`, `packages/census/src/pool.ts` (`checkPool`) | Open https://firebreak-stellar.vercel.app/#/check |
+
 ## Where Blend's pools stand
 
-Mainnet, 22 Dec 2026, ledger 66134335. "Census" below means `packages/census/snapshots/census-2026-12-22.json`; the `.md` next to it is the same read as tables. To test the census code offline after the install: `cd packages/census && npm ci && npm test`. To read mainnet again: `npm run census -- --out snapshots` in the same folder. A new read gives today's values, which can differ.
+Mainnet census of 24 Dec 2026, read on 23 Dec at 19:14 to 19:15 UTC, ledgers 66152365 to 66152378. The `.md` next to the JSON is the same read as tables. To test the census code offline after the install: `cd packages/census && npm ci && npm test`. To read mainnet again: `npm run census -- --out snapshots` in the same folder. A new read gives today's values, which can differ.
 
 | Claim | Source | How to check |
 |---|---|---|
 | Six opened pools, with status and share of backstop queued: FixedV2 5.22%, FixedV2.1 5.98%, YieldBloxV2 42.40%, Orbit 75.21%, Forex 94.98%, Etherfuse 53.28% | Census `pools[].status`, `status_name`, `backstop_q4w_pct` | Rerun the census |
+| Supplied and borrowed for each of the six; for Forex only XLM is priced | Census `pools[].money` (`supplied_usd`, `borrowed_usd`, `not_priced`) | Rerun the census |
 | What Blend would accept from each admin now; only Frozen for Orbit and Forex | Census `pools[].status_allowed_now` | `npm test`, or rerun the census |
 | Blend's status rules: an admin can set Active only with the backstop minimum met and under 50% queued, On-Ice only under 75%, Frozen always | Blend's [pool/src/pool/status.rs](https://github.com/blend-capital/blend-contracts-v2/blob/main/pool/src/pool/status.rs), `execute_set_pool_status`; applied in `packages/census/src/census.ts` | Read both; `npm test` |
 | On-Ice stops new borrows, Frozen also stops new supply, withdraw and repay work in both | "Level 2 or level 4" in `docs/handoff/contracts.md`; guardian tests `level_2_stops_borrow_and_flash_loan_but_not_withdraw_or_repay`, `level_4_still_lets_users_out` | `make test-contracts` |
 | Blend would refuse Active for five of the six | Census `status_allowed_now` has no Active for them; `backstop_data.threshold_met` is false | Rerun the census |
 | The old v2 backstop's LP token holds 11.5 BLND and 0.019 USDC | Census `backstops[0].lp` (11.5094043 and 0.0186944) | Rerun the census |
-| FixedV2 can never install: no signer weight above 0 | Census `pools[]` FixedV2 `account.signers`, `account.locked`, `can_install` | Look up the admin account on Horizon |
-| FixedV2.1 can never install: its admin contract has no way to hand the pool over and can't be upgraded | Census `pools[]` FixedV2.1 `contract.code` (`functions`, `names_propose_admin`, `can_upgrade`, `source_repo`), `can_install_reason` | Fetch the admin contract's WASM (`stellar contract fetch`) and list its functions |
-| FixedV2.1 is the only one of the six where borrowing is on | Census `status`: it is 0, the others are 3, 4 or 5 | Rerun the census |
+| FixedV2 can't install: no signer weight above 0, so nobody can sign | Census `pools[]` FixedV2 `account.signers`, `account.locked`, `can_install` | Look up the admin account on Horizon |
 | YieldBloxV2 can install through a governor vote of about 168 h | Census `pools[]` YieldBloxV2 `governor` (34,560 + 51,840 + 34,560 = 120,960 ledgers at about 5 s) | Read the governor's settings on mainnet |
 | Orbit, Forex and Etherfuse can install: their admin accounts have enough signer weight. This does not show anyone still holds the keys | Census `account.signers`, `account.thresholds`, `account.can_sign` | Look up the admin accounts on Horizon |
 | Five more pools: four never opened (status 6, Setup), one on ice with a contract admin we did not analyse | Census `pools[]` after the first six; `can_install` is `unclear` for the last one | Rerun the census |
@@ -34,7 +57,7 @@ The quotes were checked against the live pages on 22 Dec 2026.
 | "an oracle risk monitoring and circuit-breaker infrastructure layer"; "protocols can query before accepting oracle-dependent transactions"; "returning a status such as healthy, degraded, or unsafe" | https://communityfund.stellar.org/submissions/recQ4g4OKMNXnHQX4 | Open the page and search for the quotes |
 | We found no public code for Oracle Shield and have not tested the two together | Neither page above links a repository. This is what we found, not proof that none exists | Search for one |
 | "circuit breakers that pause sensitive functions when something looks wrong"; "For circuit breakers and emergency pauses: build them, test them, and know who can pull the lever."; "Clearly scoped emergency powers."; "Emergency actions—pausing, freezing, halting—should be narrowly defined and limited to what's needed to stop an incident" | https://stellar.org/blog/ecosystem/stellar-defi-security-standards-and-best-practices | Open the page and search for the quotes |
-| Firebreak acts through the admin role the pool already has, so the pool's code does not change | `contracts/firebreak-guardian/src/lib.rs` (`accept_pool_admin`); tests run on the unmodified `vendor/blend-v2/pool.wasm` | `make test-contracts` |
+| Firebreak acts through the admin role the pool already has, or the contract that holds it, so the pool's code does not change | `contracts/firebreak-guardian/src/lib.rs` (`accept_pool_admin`, `accept_status_admin`); tests run on the unmodified `vendor/blend-v2/pool.wasm` | `make test-contracts` |
 | The engine can set only status 2 or 4 and has no generic call | `lane_allows` in `contracts/firebreak-core/src/lib.rs`; guardian tests `hostile_engine_cannot_set_any_other_status`, `hostile_engine_cannot_touch_funds_factors_or_admin` | `make test-contracts` |
 
 ## The incident
@@ -59,7 +82,7 @@ The quotes were checked against the live pages on 22 Dec 2026.
 | 33 asset-hours without new borrowing on the reserves, 27 from one XLM freeze | `eval/README.md` Holdout | `make eval`, then sum `open_secs` of the reserve freezes |
 | AQUA published 94 times too high on 19 May 2026 | `eval/README.md` "A second real case", ledger 62636193 | Look up transaction `5abb04bc...0e0f80` on mainnet |
 | 26 of 44 assets fail the fit test, 7 borderline, 11 pass | `eval/README.md` "Which assets the rule fits" | `make eval` |
-| The 44 do not include oUSD (Orbit) or USDx, EURx and GBPx (Forex) | `eval/results.json` `assets`, against `pools[].reserves` in `packages/census/snapshots/census-2026-12-22.json` | Search `eval/results.json` for the four names and for their asset IDs |
+| The 44 do not include oUSD (Orbit) or USDx, EURx and GBPx (Forex) | `eval/results.json` `assets`, against `pools[].reserves` in `packages/census/snapshots/census-2026-12-24.json` | Search `eval/results.json` for the four names and for their asset IDs |
 | Blend's previous-round check refused the first round of all four bad prints and had no false alarms | `eval/results.json`, `eval/README.md` "Compared with Blend's previous-round rule" | `make eval` |
 | Generated attack matrix, misses included | `eval/results.json` `attacks` | `make eval` |
 | Replay response-time table ($10.87M / $10.86M / $9.86M / nothing) | `eval/replay-yieldblox.json` `response_times` | `make replay` |

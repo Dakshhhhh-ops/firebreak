@@ -6,18 +6,26 @@ A DAO writes a policy for its Blend v2 pool: the evidence that counts, the one p
 
 ## 1. Why
 
-Firebreak is an emergency brake a Blend pool can install from day one. It is for teams and DAOs that run a Blend v2 pool, or are about to open one, and still control its admin: an account key, a multisig or a governor. It is not a way to reopen a frozen pool.
+Firebreak is an emergency brake for Blend v2 pools. It is for whoever controls a pool, now or before it opens: an account key, a multisig, a governor, or the owner of a pool-status-admin contract. It is not a way to reopen a frozen pool.
 
 ### Where Blend's pools stand
 
-From the mainnet census of 22 Dec 2026, ledger 66134335 (`packages/census/snapshots/census-2026-12-22.md`):
+From the mainnet census of 24 Dec 2026, read on 23 Dec at 19:14 to 19:15 UTC, ledgers 66152365 to 66152378 (`packages/census/snapshots/census-2026-12-24.md`):
 
-- Six of the pools we found have been opened. Four could install Firebreak: YieldBloxV2 through a governor vote of about 168 h, and Orbit, Forex and Etherfuse through admin accounts with enough signer weight. That does not show anyone still holds the keys.
-- FixedV2 and FixedV2.1 can never install it. The first has a locked admin key. The second has an admin contract with no way to hand the pool over.
-- Blend would refuse Active for five of the six, because the old v2 backstop's LP token holds only 11.5 BLND and 0.019 USDC. For Orbit and Forex, with 75.21% and 94.98% of the backstop queued for withdrawal, it would accept only Frozen.
-- So for the four, the use is that when borrowing comes back, it comes back with a brake. A new pool can hand its admin to the guardian at setup.
+- Six of the pools we found have been opened. Five could install Firebreak: FixedV2.1 through the owner of its admin contract (4 of 7 signatures), YieldBloxV2 through a governor vote of about 168 h, and Orbit, Forex and Etherfuse through admin accounts with enough signer weight. That does not show anyone still holds the keys, or that any owner wants it.
+- FixedV2.1 is the largest of the six and the only one with borrowing on: $94,167,672 supplied and $12,501,945 borrowed. Nobody who runs it has agreed to Firebreak. Our study of it recommends Shadow only (`eval/fixed-v2.1-example.md`).
+- FixedV2 can't install it, because its admin key is locked.
+- Blend would refuse Active for the five other than FixedV2.1, because the old v2 backstop's LP token holds only 11.5 BLND and 0.019 USDC. For Orbit and Forex, with 75.21% and 94.98% of the backstop queued for withdrawal, it would accept only Frozen.
+- So for the four with borrowing off, the use is that when borrowing comes back, it comes back with a brake. A new pool can hand its admin to the guardian at setup.
 
 The list may be incomplete. The census also found four pools that were never opened and one on ice whose contract admin we did not analyse.
+
+### Two ways to install it
+
+1. **The guardian becomes the pool's admin.** For a pool whose admin can hand the role over: an account, a multisig or a governor.
+2. **The guardian becomes the owner of the pool's admin contract.** For a pool whose admin is a pool-status-admin contract, as at FixedV2.1. That contract can set the pool's status and can't hand the pool over, but its owner can change. The old owner becomes the guardian's DAO and can take the ownership back.
+
+The steps, the way back and the limits of the second route are in `docs/handoff/contracts.md`, "A pool whose admin is a status-admin contract". In both, a policy can be watched in Shadow mode first. Shadow needs no authority over the pool.
 
 ### The incident: YieldBlox, 22 Feb 2026 (UTC)
 
@@ -51,8 +59,9 @@ Status severity and `lane_allows`, plus the **pure decision functions** `decide(
 
 **Unchanged since the freeze.** `decide`, `recovered` and `eval/thresholds.json` are as committed in `f97b9de`, before the holdout was run. The security fixes below are all in the guardian and the engine, not in this crate.
 
-### 3.2 `firebreak-guardian` (the pool's admin)
+### 3.2 `firebreak-guardian` (the pool's admin, or the owner of its admin contract)
 - **DAO lane:** one typed wrapper for each of the six Blend admin functions, `accept_pool_admin`, `return_admin` (exit), `set_target`, `set_policy_engine`. Every one requires the DAO's auth. There is no generic call.
+- **DAO lane, ownership route:** `set_status_admin` stores which pool-status-admin contract sets a pool's status, and every status write for that pool then goes through it. `accept_status_admin` takes that contract's ownership, `return_status_admin` offers it to any address, and `status_admin_accept_pool` takes on another pool. Only one exact code hash is accepted (`UnknownStatusAdmin` otherwise). On this route the guardian has the status and nothing else: Blend's other admin functions fail, because the guardian isn't the pool's admin.
 - **Policy lane:** `policy_freeze(pool, level)` and `policy_restore(pool)`. Only the configured engine, as direct invoker, may call them.
   - Freeze: level 2 or 4, never 3 (anyone can undo 3 through `update_status`), never lowers severity, status read back after setting.
   - **Level 2 falls back to 4, not to Blend's own 5**, when 75% of the backstop is queued, when the pool is at 5, or when it has left the status Firebreak set. Depositors can't lift 4.
@@ -93,7 +102,8 @@ Move funds, change collateral factors, change the admin, set status 0/1/3 direct
 3. **Slow drift** moves the median and is missed.
 4. **A feed poisoned for more than half the window** is missed without a reference.
 5. **Liquidations continue** at level 2 with the pool's own price. Firebreak can't stop liquidations against a manipulated *low* price. Blend has no status that does.
-6. **Locked admins can't adopt it**, and neither can a pool whose admin contract has no way to hand it over. Two of the six opened pools, FixedV2 and FixedV2.1, can never install it. The census lists them.
+6. **Locked admins can't adopt it.** FixedV2 is one of the six opened pools and has a locked admin key. A pool whose admin is a contract needs one that can hand the role over, such as a governor, or the exact pool-status-admin code we support.
+   - On the ownership route, the hand-over covers every pool behind that contract, the guardian's DAO can't be changed, the owner can't renounce while the guardian holds the ownership, and an offer to a wrong guardian can't be undone once it is accepted.
 7. **Unaudited.** Shadow mode needs no authority; use that first.
 8. **Level 2 can be lifted once per incident** by backstop depositors who can bring the withdrawal queue to 75%. The next `trigger` freezes at 4. A borrow made in between has happened.
 9. **It does not reopen a frozen pool.** The engine lifts only its own freeze. A pool that was frozen before Firebreak was installed is reopened by the DAO through `set_status`, and only to a status Blend accepts at that moment, or by Blend's own `update_status` when the backstop recovers (statuses 3 and 5).
@@ -105,11 +115,12 @@ Move funds, change collateral factors, change the admin, set status 0/1/3 direct
 - **Attack corpus:** at least 8 generated shapes the rule was not tuned on (single spike, double print, ramp, staircase, oscillation, long poison, low spike, stale-then-jump). Publish the full matrix, misses included.
 - **Baseline:** Blend's oracle-aggregator rule (compare with one previous round) on the same data, side by side.
 - **Live shadow run:** the bot evaluates real mainnet feeds until submission and appends to `eval/live-shadow.jsonl`. This data did not exist when the rule was frozen.
+- **Live watch of one pool:** `firebreak-watcher shadow-pool` does the same for the example policies of FixedV2.1, on the feed that pool reads, and appends to `eval/live-shadow-fixed-v2.1.jsonl`. `firebreak-watcher summary` counts live and backfilled rounds apart.
 
 ## 6. Replay
 Two identical pools from the real Blend v2 WASM with the real recorded prices and request amounts, one with Firebreak. A response-time slider (seconds after the first bad round **or** after the accepted one) shows which borrows would have been blocked. Everything runs offline with `cargo test`. State what is real, what is reconstructed and what is assumed (unchanged attacker timing and ordering).
 
 ## 7. Judges' path
-Start with the pool table in the README: who can install Firebreak, who can't, and why. It comes from `packages/census/snapshots/census-2026-12-22.json`. `cd packages/census && npm ci && npm test` tests the census code, and `npm run census -- --out snapshots` reads mainnet again.
+Start with Fixed v2.1 at the top of the README, then the table of all six opened pools: who can install Firebreak, who can't, and why. It comes from `packages/census/snapshots/census-2026-12-24.json`. The "Check a pool" page of the dashboard reads any Blend v2 pool the same way. `cd packages/census && npm ci && npm test` tests the census code, and `npm run census -- --out snapshots` reads mainnet again.
 
 `make demo` (offline, no keys), `make test`, `make verify` (checks every testnet ID and hash). Every README claim maps to a command or hash in `CLAIMS.md`.
