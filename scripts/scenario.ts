@@ -5,11 +5,11 @@
 import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import {
-  Chain, Mode, Outcome, POLICY_ERROR, POOL_STATUS, RequestType, SorobanDataBuilder, TESTNET_BID, TransactionBuilder, readHoldId, readIncident, readOpenIncident,
+  Chain, GUARDIAN_ERROR, Mode, Outcome, POLICY_ERROR, POOL_STATUS, RequestType, SorobanDataBuilder, TESTNET_BID, TransactionBuilder, readHoldId, readIncident, readOpenIncident,
   readAssets, sleep, stellarAsset, xdr, type Args, type Sent,
 } from '../packages/sdk/src/index.ts';
 import {
-  STATUS_ADMIN_SHA256, chainTime, fund, keep, loadKeys, loadRecord, multisigSend, multisigTx, policyFor, saveRecord, sendForMultisig, type BotSample, type Role, type ScenarioStep, type TxEntry,
+  STATUS_ADMIN_SHA256, chainTime, creationOf, fund, keep, loadKeys, loadRecord, multisigSend, multisigTx, policyFor, presign, saveRecord, sendForMultisig, type BotSample, type Role, type ScenarioStep, type TxEntry,
 } from './lib.ts';
 
 const UNIT = 10_000_000n;
@@ -314,6 +314,12 @@ async function statusAdmin(): Promise<void> {
     }
   };
   const code = (name: string) => rec.status_admin!.contracts[name].wasm_sha256;
+  /** The code a contract started with, from the transaction that created it. Later code could sit on planted storage. */
+  const born = async (name: string) => {
+    const { id: contractId, tx } = rec.status_admin!.contracts[name];
+    const made = creationOf((await chain.lookup(tx!)).raw.envelopeXdr);
+    return made?.id === contractId ? made.wasm : `not created by ${tx}`;
+  };
   const ready = () => chain.view<boolean>(g, 'is_ready', { pool: p, engine: eng });
   const deadline = async (ledgers = 1_000) => (await chain.server.getLatestLedger()).sequence + ledgers;
   const heldEnough = async () => { const i = await open(); while ((await chain.server.getLatestLedger()).sequence <= i!.opened_ledger + 3) await sleep(2_000); };
@@ -337,7 +343,7 @@ async function statusAdmin(): Promise<void> {
   await log('Multisig names the policy engine in the guardian', 'works', 'engine set', await multisig('hand_over', g, 'set_policy_engine', { engine: eng }));
   await log('Multisig tells the guardian to set the status of this pool through the status-admin', 'works', 'route set', await multisig('hand_over', g, 'set_status_admin', { pool: p, status_admin: sa }));
   await log('Multisig opens the policy lane for the pool', 'works', 'pool registered', await multisig('hand_over', g, 'set_target', { pool: p, enabled: true }));
-  await log('Multisig writes the policy, which starts in Shadow', 'works', 'policy set', await multisig('policy', eng, 'set_policy', { ...t, policy: policyFor(c('feed'), asset, 3) }));
+  await log('Multisig writes the policy at level 4, which starts in Shadow', 'works', 'policy set', await multisig('policy', eng, 'set_policy', { ...t, policy: policyFor(c('feed'), asset, 3, 4) }));
   await stage(true);
   {
     const sent = await outsider('trigger');
@@ -348,10 +354,10 @@ async function statusAdmin(): Promise<void> {
   }
   await stage(false);
 
-  const daoAndCode: [string, () => Promise<unknown>, unknown][] = [['guardian.dao()', () => chain.view(g, 'dao'), owner], ['guardian code hash', () => chain.wasmHash(g), code('guardian')]];
+  const daoAndCode: [string, () => Promise<unknown>, unknown][] = [['guardian.dao()', () => chain.view(g, 'dao'), owner], ['guardian code hash', () => chain.wasmHash(g), code('guardian')], ['guardian code at creation', () => born('guardian'), code('guardian')]];
   await confirm('before the rehearsal', [
     ...daoAndCode,
-    ['engine.dao()', () => chain.view(eng, 'dao'), owner], ['engine code hash', () => chain.wasmHash(eng), code('policy_engine')],
+    ['engine.dao()', () => chain.view(eng, 'dao'), owner], ['engine code hash', () => chain.wasmHash(eng), code('policy_engine')], ['engine code at creation', () => born('policy_engine'), code('policy_engine')],
     ['guardian.policy_engine()', () => chain.view(g, 'policy_engine'), eng], ['engine.guardian()', () => chain.view(eng, 'guardian'), g],
     ['guardian.status_admin(pool)', () => chain.view(g, 'status_admin', { pool: p }), sa], ['pool.get_admin()', () => chain.view(p, 'get_admin'), sa],
     ['status-admin code hash', () => chain.wasmHash(sa), STATUS_ADMIN_SHA256], ['rehearsal code hash', () => chain.wasmHash(reh), STATUS_ADMIN_SHA256],
@@ -365,7 +371,23 @@ async function statusAdmin(): Promise<void> {
   await log('Rehearsal: multisig accepts it', 'the multisig owns it again', 'ownership moved', await multisig('rehearsal', reh, 'accept_ownership'));
   await confirm('after the rehearsal', [['rehearsal.get_owner()', () => chain.view(reh, 'get_owner'), owner]]);
 
-  // ---- 4. the real hand-over
+  // ---- 4. a guardian that belongs to somebody else. If the multisig ever offers to a wrong address, this stops it.
+  const foreign = c('foreign_guardian');
+  const take = { status_admin: reh };
+  await log('Multisig offers the spare status-admin to a guardian with another DAO, by mistake', 'works, an offer changes nothing yet', 'ownership offered', await multisig('wrong_guardian', reh, 'transfer_ownership', { new_owner: foreign, live_until_ledger: await deadline() }));
+  const refusal = await chain.build(pub('dao'), await chain.callOp(foreign, 'accept_status_admin', take)).then((tx) => chain.simulate(tx, 'accept')).then(() => null, (e) => e.code);
+  if (refusal === GUARDIAN_ERROR.WrongOwner) {
+    const like = [{ fn: 'dao', args: {} }, { id: reh, fn: 'get_owner', args: {} }];
+    await log('The other DAO tries to accept it with its guardian', 'fails, the owner is not its DAO', 'WrongOwner',
+      await chain.submit(await presign(chain, keys.dao, foreign, 'accept_status_admin', take, like, undefined, true)), `contract #${GUARDIAN_ERROR.WrongOwner}`);
+  } else {
+    check(refusal === null, `the other DAO was refused with ${refusal}`);
+    console.log('This guardian is from before 24 Dec 2026 and would accept it, so that step is left out');
+  }
+  await log('Multisig withdraws the wrong offer', 'works', 'offer withdrawn', await multisig('wrong_guardian', reh, 'transfer_ownership', { new_owner: foreign, live_until_ledger: 0 }));
+  await ownerIs(owner, reh);
+
+  // ---- 5. the real hand-over
   await confirm('right before the real offer', daoAndCode);
   const offer = { new_owner: g, live_until_ledger: await deadline(120_960) }; // about a week
   const answer = await chain.submit(await multisigTx(chain, keys, sa, 'transfer_ownership', offer, 3)).then(() => 'accepted', (e) => String(e.message));
@@ -380,21 +402,23 @@ async function statusAdmin(): Promise<void> {
     ['status_admin.get_owner()', () => chain.view(sa, 'get_owner'), g], ['guardian.is_ready(pool, engine)', ready, true], ['pool.get_admin()', () => chain.view(p, 'get_admin'), sa],
   ]);
 
-  // ---- 5. Active
+  // ---- 6. Active
   await log('Multisig promotes the policy to Active', 'works', 'mode is Active', await multisig('policy', eng, 'set_mode', { ...t, mode: Mode.Active }));
   await stage(true);
   const loot = submitArgs('borrower', id('token_usdc'), 50_000n * UNIT, RequestType.Borrow);
   const borrow = await chain.prepare(keys.borrower, await chain.callOp(p, 'submit', loot), 'borrow at the bad price');
+  const deposit = await chain.prepare(keys.supplier, await chain.callOp(p, 'submit', submitArgs('supplier', id('token_usdc'), 100n * UNIT, RequestType.Supply)), 'supply before the freeze');
   const freeze = async (step: string) => {
     const sent = await outsider('trigger');
     const inc = await open();
     check(inc?.mode === Mode.Active && inc.hold !== 0 && inc.hold === (await readHoldId(chain, g, p)), 'no Active incident behind a hold');
-    await log(step, 'pool goes to Admin_On_Ice', `Active incident ${inc.id} opened`, sent);
-    await statusIs(2, 'freeze');
+    await log(step, 'pool goes to Admin_Frozen', `Active incident ${inc.id} opened`, sent);
+    await statusIs(4, 'freeze');
     return inc.id;
   };
   await freeze('Trigger in Active mode, sent by an outsider. The guardian sets the status through the status-admin');
   await log('Borrow of 50,000 tUSDC, which simulated successfully before the freeze', 'fails', 'Blend InvalidPoolStatus', await chain.submit(borrow), INVALID_POOL_STATUS);
+  await log('New supply of 100 tUSDC, which simulated successfully before the freeze', 'fails: level 4 also stops supplying', 'Blend InvalidPoolStatus', await chain.submit(deposit), INVALID_POOL_STATUS);
   await log('Supplier withdraws 1,000 tUSDC while frozen', 'works', 'withdrawn', await pay('supplier', id('token_usdc'), 1_000n, RequestType.Withdraw));
   await log('Borrower repays 1 tUSDC while frozen', 'works', 'repaid', await pay('borrower', id('token_usdc'), 1n, RequestType.Repay));
   await stage(false);
@@ -403,7 +427,7 @@ async function statusAdmin(): Promise<void> {
   await statusIs(0, 'recovery');
   await log('Borrow of 10 tUSDC after recovery', 'works', 'borrowed', await pay('borrower', id('token_usdc'), 10n, RequestType.Borrow));
 
-  // ---- 6. the multisig overrules Firebreak: first without closing the lane, then the safe way
+  // ---- 7. the multisig overrules Firebreak: first without closing the lane, then the safe way
   await stage(true);
   await freeze('Second bad price, second freeze by an outsider');
   await log('Multisig lifts the freeze but leaves the policy lane open, while the price is still bad', 'works, but does not last', 'status set', await multisig('override_lane_open', g, 'set_status', { pool: p, pool_status: 0 }));
@@ -424,7 +448,7 @@ async function statusAdmin(): Promise<void> {
   check((await readIncident(chain, eng, last))?.outcome === Outcome.Resolved, 'the incident was not closed as Resolved');
   await statusIs(0, 'after the override');
 
-  // ---- 7. the way back
+  // ---- 8. the way back
   await log('Multisig switches the policy engine off', 'no new freeze is possible', 'no engine', await multisig('take_back', g, 'set_policy_engine', { engine: undefined }));
   await log('Multisig makes the guardian offer the status-admin back', 'works', 'ownership offered', await multisig('take_back', g, 'return_status_admin', { status_admin: sa, to: owner, live_until_ledger: await deadline() }));
   await log('Multisig accepts it', 'the multisig owns the status-admin again', 'ownership moved', await multisig('take_back', sa, 'accept_ownership'));

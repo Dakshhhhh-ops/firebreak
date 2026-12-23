@@ -72,7 +72,7 @@ for (const [n, wasm] of [['guardian', 'guardian'], ['policy_engine', 'policy_eng
 /** "pool" is the main pool, "sandbox.pool" the sandbox's, "status_admin.pool" the one behind a multisig. */
 const slot = (name: string): [Record<string, ContractEntry>, string] => {
   const [where, inner] = name.split('.');
-  return inner ? [rec[where as 'sandbox' | 'status_admin']!.contracts, inner] : [rec.contracts, name];
+  return inner ? [rec[where as 'sandbox' | 'status_admin' | 'twins']!.contracts, inner] : [rec.contracts, name];
 };
 const has = (name: string) => slot(name)[1] in slot(name)[0];
 const id = (name: string) => slot(name)[0][slot(name)[1]].id;
@@ -292,8 +292,61 @@ await invoke('status_admin.supply_usdc', 'supplier', 'status_admin.pool', 'submi
 await invoke('status_admin.supply_collateral', 'borrower', 'status_admin.pool', 'submit', submit('borrower', 'token_ustry', 1_000n * UNIT, RequestType.SupplyCollateral));
 await invoke('status_admin.first_borrow', 'borrower', 'status_admin.pool', 'submit', submit('borrower', 'token_usdc', 100n * UNIT, RequestType.Borrow), 'proof that the pool lends');
 await deploy('status_admin.guardian', 'guardian', { dao: pub('multisig'), policy_engine: undefined }, 'Its DAO is the multisig. In charge of nothing until the multisig hands over.');
+await deploy('status_admin.foreign_guardian', 'guardian', { dao: pub('dao'), policy_engine: undefined }, 'Same code, but its DAO is another account. Used once, to show that it is refused as the owner.');
 await deploy('status_admin.policy_engine', 'policy_engine', { dao: pub('multisig'), guardian: id('status_admin.guardian') });
-rec.status_admin.policy = policyFor(id('status_admin.feed'), id('token_ustry'), 3);
+// Level 4: with 75% of the backstop queued for withdrawal, Blend's own rules can lift level 2, but not level 4.
+rec.status_admin.policy = policyFor(id('status_admin.feed'), id('token_ustry'), 3, 4);
+saveRecord(rec);
+
+console.log('twins: two pools on one feed, one of them with Firebreak');
+rec.twins ??= {
+  contracts: {}, policy: {}, scale: '', collateral: String(153_0032374n), // 153,003 USTRY went in as collateral on the day
+  loans: [
+    { symbol: 'sUSDC', token: 'token_usdc', amount: '140000000', usd: 14, february_amount: '14000', february_tx: '01c2ba7553c2e22d64adca8849a30f296c76fcd91f49a2eca383113d7d307b8b' },
+    { symbol: 'sUSDC', token: 'token_usdc', amount: '10001967040', usd: 1_000.196704, february_amount: '1000196.7040837', february_tx: 'ae721cacee382bdecac8d2c47286ecd42cb4711f658bb2aec7cba60dc64a31ff' },
+    { symbol: 'sXLM', token: 'token_xlm', amount: '612492783064', usd: 9_857.140925, february_amount: '61249278.3064502', february_tx: '3e81a3f7b6e17cc22d0a1f33e9dcf90e5664b125b9e61f108b8d2f082f2d4657' },
+  ],
+};
+rec.twins.scale = 'All amounts are 1/1000 of February. Testnet XLM stands in for USTRY as collateral, and it all goes in before the first loan. sUSDC and sXLM are worthless test tokens. The recovery hold is 3 ledgers, not 360. In the story the trigger is sent before the first loan; whether a bot is fast enough is measured separately, in the race.';
+const XLM_FEB = 16_093_480_931_573n; // Reflector's XLM price in the round before the big loan
+if (!has('twins.collateral'))
+  place('twins.collateral', { id: Asset.native().contractId(PASSPHRASE), wasm_sha256: null, tx: null, note: 'Testnet XLM, in the role of USTRY. Friendbot gives every visitor 10,000.' });
+for (const [name, symbol] of [['twins.token_usdc', 'sUSDC'], ['twins.token_xlm', 'sXLM']]) {
+  await deploy(name, 'token', {}, `${symbol}, worth nothing. A contract token, so nobody needs a trustline to borrow it.`);
+  await invoke(`${name}_init`, 'deployer', name, 'initialize', { admin: pub('deployer'), decimal: 7, name: `Firebreak twins ${symbol}`, symbol });
+}
+await deploy('twins.feed', 'feed', { admin: pub('deployer'), base: { tag: 'Other', values: ['USD'] }, decimals: 14, resolution: RESOLUTION },
+  'TEST FEED, read by both pools. Anyone can call stage(bad) to write 20 rounds of invented prices. Not an oracle.');
+await invoke('twins.allow_staging', 'deployer', 'twins.feed', 'allow_staging', {
+  prices: [
+    { asset: stellarAsset(id('twins.collateral')), normal: NORMAL, bad: BAD }, { asset: stellarAsset(id('twins.token_usdc')), normal: PRICE, bad: PRICE },
+    { asset: stellarAsset(id('twins.token_xlm')), normal: XLM_FEB, bad: XLM_FEB },
+  ],
+}, 'only these prices can be staged');
+await invoke('twins.stage_normal', 'anyone', 'twins.feed', 'stage', { bad: false });
+if (!rec.transactions['twins.comet_join']) {
+  const live_until = (await chain.server.getLatestLedger()).sequence + 17_280;
+  for (const t of ['token_blnd', 'token_usdc'])
+    await invoke(`twins.approve_${t}`, 'deployer', t, 'approve', { from: pub('deployer'), spender: id('comet'), amount: allow, live_until_ledger: live_until, expiration_ledger: live_until });
+}
+await invoke('twins.comet_join', 'deployer', 'comet', 'join_pool', { pool_amount_out: 2n * SMALL_LP, max_amounts_in: [42n * SMALL_LP, 2n * SMALL_LP], user: pub('deployer') });
+for (const t of ['twins.token_usdc', 'twins.token_xlm']) await invoke(`${t}_mint`, 'deployer', t, 'mint', { to: pub('supplier'), amount: 2n * POT });
+for (const twin of ['control', 'protected']) {
+  await lendingPool(`twins.${twin}_`, `Twin ${twin}`, 'twins.feed',
+    [['twins.token_usdc', { c_factor: 0, l_factor: 9_500_000 }], ['twins.token_xlm', { c_factor: 0, l_factor: 9_500_000 }], ['twins.collateral', {}]], SMALL_LP);
+  await invoke(`twins.${twin}_supply`, 'supplier', `twins.${twin}_pool`, 'submit', {
+    ...submit('supplier', 'twins.token_usdc', POT, RequestType.Supply),
+    requests: ['twins.token_usdc', 'twins.token_xlm'].map((t) => ({ address: id(t), amount: POT, request_type: RequestType.Supply })),
+  });
+}
+await firebreak('twins.protected_');
+const twin = { pool: id('twins.protected_pool'), asset: id('twins.collateral') };
+rec.twins.policy = policyFor(id('twins.feed'), twin.asset, 3);
+await invoke('twins.set_policy', 'dao', 'twins.protected_policy_engine', 'set_policy', { ...twin, policy: rec.twins.policy }, 'the tested policy, but with a hold of 3 ledgers instead of 360');
+await step('twins.set_mode', async () => {
+  await chain.invoke(keys.anyone, id('twins.feed'), 'stage', { bad: false });
+  return chain.invoke(keys.dao, id('twins.protected_policy_engine'), 'set_mode', { ...twin, mode: 1 });
+});
 saveRecord(rec);
 
 /** New entries live only about 7 days on testnet. Keeps everything these calls read alive for 60. */
@@ -331,8 +384,14 @@ await keepAlive('status_admin.extend_ttl', [
   ['status_admin.feed', 'stage', { bad: false }], ['status_admin.status_admin', 'get_owner', {}], ['status_admin.rehearsal', 'get_owner', {}],
   ['status_admin.guardian', 'dao', {}], ['status_admin.policy_engine', 'dao', {}],
 ]);
+await keepAlive('twins.extend_ttl', [
+  ...['twins.control_pool', 'twins.protected_pool'].map((p): [string, string, Args] => [p, 'submit', submit('supplier', 'twins.token_xlm', UNIT, RequestType.Withdraw)]),
+  ...['twins.control_pool', 'twins.protected_pool'].map((p): [string, string, Args] => [p, 'submit', submit('supplier', 'twins.collateral', UNIT, RequestType.SupplyCollateral)]),
+  ['twins.feed', 'stage', { bad: false }], ['twins.protected_guardian', 'is_ready', { pool: twin.pool, engine: id('twins.protected_policy_engine') }],
+  ['twins.protected_policy_engine', 'check', twin], ['twins.protected_policy_engine', 'mode', twin], ['twins.protected_policy_engine', 'assets', { pool: twin.pool }],
+]);
 
-for (const p of ['pool', 'sandbox.pool', 'status_admin.pool']) {
+for (const p of ['pool', 'sandbox.pool', 'status_admin.pool', 'twins.control_pool', 'twins.protected_pool']) {
   const { status } = await chain.view<{ status: number }>(id(p), 'get_config');
   console.log(`${p} ${id(p)} is ${POOL_STATUS[status]}; its admin is ${await chain.view(id(p), 'get_admin')}`);
 }

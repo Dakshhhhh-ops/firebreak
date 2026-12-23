@@ -1,10 +1,11 @@
 // Shared by deploy.ts, scenario.ts and verify.ts: the record file, evidence files, and throwaway testnet keys.
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  Chain, Keypair, Operation, PASSPHRASE, SorobanDataBuilder, TESTNET_BID, TESTNET_HORIZON, TransactionBuilder, authorizeEntry, busy, nativeToScVal, onChainError, rpc, stellarAsset,
+  Address, Chain, Keypair, Operation, PASSPHRASE, SorobanDataBuilder, TESTNET_BID, TESTNET_HORIZON, TransactionBuilder, authorizeEntry, busy, nativeToScVal, onChainError, rpc, scValToNative, stellarAsset, xdr,
   type Args, type Sent,
 } from '../packages/sdk/src/index.ts';
 
@@ -16,7 +17,11 @@ export const EVIDENCE = join(DEPLOYMENTS, 'evidence');
 const KEYS = process.env.FIREBREAK_KEYS ?? join(homedir(), '.config', 'firebreak', 'testnet-keys.json');
 
 export interface ContractEntry { id: string; wasm_sha256: string | null; tx: string | null; note?: string }
-export interface TxEntry { hash: string; ledger: number; closed_at: string; ok: boolean; error?: string; note?: string }
+export interface TxEntry {
+  hash: string; ledger: number; closed_at: string; ok: boolean; error?: string; note?: string;
+  /** The function it called and the contract, or the kind of operation. */
+  call?: string; on?: string;
+}
 export interface Record_ {
   network: 'testnet';
   passphrase: string;
@@ -26,6 +31,7 @@ export interface Record_ {
   transactions: Record<string, TxEntry>;
   sandbox?: Sandbox;
   status_admin?: StatusAdmin;
+  twins?: Twins;
   scenario?: { started_at: string; finished_at?: string; steps: ScenarioStep[]; setup: TxEntry[]; bot?: BotSample[] };
 }
 export interface Sandbox {
@@ -50,6 +56,28 @@ export interface StatusAdmin {
   steps?: ScenarioStep[];
   setup?: TxEntry[];
 }
+/** Two pools that differ in one thing: one has Firebreak. Both read the same feed. */
+export interface Twins {
+  contracts: Record<string, ContractEntry>;
+  policy: Record<string, unknown>;
+  /** What was made smaller or simpler than in February. */
+  scale: string;
+  loans: { symbol: string; token: string; amount: string; usd: number; february_amount: string; february_tx: string }[];
+  collateral: string;
+  steps?: TwinStep[];
+  setup?: TxEntry[];
+  summary?: Record<TwinPool, { lent_usd: number; refused_usd: number; lent: string[]; refused: string[] }>;
+  race?: { rules: string; rounds: RaceRound[]; firebreak_won: number; attacker_won: number; lent_usd: number };
+}
+export type TwinPool = 'control' | 'protected';
+export interface TwinStep extends ScenarioStep { part: 'attack' | 'honest'; pool: TwinPool | 'both'; loan?: number }
+export interface RaceRound {
+  price: TxEntry; borrow: TxEntry; trigger: TxEntry; winner: 'firebreak' | 'attacker'; lent_usd: number;
+  /** From the close of the ledger with the bad price. */
+  borrow_seconds: number; trigger_seconds: number;
+  /** Place in the ledger. When both landed in the same one, the lower number went first. */
+  borrow_order: number; trigger_order: number;
+}
 /** One run of the real bot: it was only polling, and did not know when the price would come. */
 export interface BotSample { price: TxEntry; trigger: TxEntry; response_seconds: number; bot_reported_seconds: number | null }
 export interface ScenarioStep { step: string; expected: string; observed: string; pool_status: string; tx: TxEntry }
@@ -68,11 +96,13 @@ export const FIXED_V2 = {
 };
 export const STATUS_ADMIN_SHA256 = '3dcd913e4583eb1bf5cf5dc0de197c5a77d944057cc7b4d7faf0379c2cb1b348';
 
+type Transaction = Awaited<ReturnType<Chain['prepare']>>;
+
 /** The rule tested in eval/, read from its file so the two can't drift apart. */
 const tested = JSON.parse(readFileSync(join(ROOT, 'eval', 'thresholds.json'), 'utf8')).policy;
-export const policyFor = (feed: string, asset: string, min_hold_ledgers: number = tested.min_hold_ledgers) => ({
+export const policyFor = (feed: string, asset: string, min_hold_ledgers: number = tested.min_hold_ledgers, level: 2 | 4 = 2) => ({
   feed, feed_asset: stellarAsset(asset), records: tested.records, min_history: tested.min_history, max_dev_bps: tested.max_dev_bps,
-  max_age: BigInt(tested.max_age), refs: [], ref_max_dev_bps: tested.ref_max_dev_bps, require_ref: tested.require_ref, level: 2,
+  max_age: BigInt(tested.max_age), refs: [], ref_max_dev_bps: tested.ref_max_dev_bps, require_ref: tested.require_ref, level,
   min_hold_ledgers, normal_rounds: tested.normal_rounds, band_bps: tested.band_bps,
 });
 
@@ -85,13 +115,34 @@ export function saveRecord(r: Record_): void {
   renameSync(RECORD + '.tmp', RECORD);
 }
 
+/** What a transaction called, read from its signed envelope. */
+export function callOf(envelopeXdr: string): { call: string; on?: string; args?: unknown[] } {
+  const op = (TransactionBuilder.fromXDR(envelopeXdr, PASSPHRASE) as Transaction).operations[0];
+  if (op.type !== 'invokeHostFunction') return { call: op.type };
+  if (op.func.type !== 'hostFunctionTypeInvokeContract') return { call: op.func.type.replace('hostFunctionType', '') };
+  const { contractAddress, functionName, args } = op.func.invokeContract;
+  return { call: functionName.toString(), on: Address.fromScAddress(contractAddress).toString(), args: args.map((a) => scValToNative(a)) };
+}
+
+/** What a creation transaction made: the contract, the code it started with and its constructor arguments. Null for any other transaction. */
+export function creationOf(envelopeXdr: string): { id: string; wasm: string; args: unknown[] } | null {
+  const op = (TransactionBuilder.fromXDR(envelopeXdr, PASSPHRASE) as Transaction).operations[0];
+  if (op.type !== 'invokeHostFunction' || op.func.type !== 'hostFunctionTypeCreateContractV2') return null;
+  const { contractIdPreimage, executable, constructorArgs } = op.func.createContractV2;
+  if (executable.type !== 'contractExecutableWasm') return null;
+  const preimage = xdr.HashIdPreimage.envelopeTypeContractId(new xdr.HashIdPreimageContractId({ networkId: createHash('sha256').update(PASSPHRASE).digest(), contractIdPreimage }));
+  const id = Address.contract(createHash('sha256').update(preimage.toXDR()).digest()).toString();
+  return { id, wasm: Buffer.from(executable.wasmHash.value).toString('hex'), args: constructorArgs.map((a) => scValToNative(a)) };
+}
+
 /** Saves what the RPC returned for a transaction, so the evidence outlives a testnet reset. */
 export function keep(sent: Sent, note?: string): TxEntry {
   mkdirSync(EVIDENCE, { recursive: true });
   const { status, ledger, createdAt, envelopeXdr, resultXdr, resultMetaXdr, diagnosticEventsXdr = [] } = sent.raw;
   const error = sent.ok ? null : onChainError(diagnosticEventsXdr);
+  const { call, on } = callOf(envelopeXdr);
   writeFileSync(join(EVIDENCE, `${sent.hash}.json`), JSON.stringify({ hash: sent.hash, status, ledger, createdAt, envelopeXdr, resultXdr, resultMetaXdr, diagnosticEventsXdr }, null, 2) + '\n');
-  return { hash: sent.hash, ledger, closed_at: new Date(Number(createdAt) * 1000).toISOString(), ok: sent.ok, ...(error && { error }), ...(note && { note }) };
+  return { hash: sent.hash, ledger, closed_at: new Date(Number(createdAt) * 1000).toISOString(), ok: sent.ok, call, ...(on && { on }), ...(error && { error }), ...(note && { note }) };
 }
 
 export function loadKeys(): Record<Role, Keypair> {
@@ -152,3 +203,39 @@ export async function sendForMultisig(chain: Chain, keys: Record<Role, Keypair>,
   tx.sign(keys.anyone);
   return chain.submit(tx);
 }
+
+export interface Allowance { data: xdr.SorobanTransactionData; resourceFee: number }
+/** What calls that work read, write and cost, with room to spare, for a call that would fail in simulation. */
+export async function allowanceLike(chain: Chain, who: string, contractId: string, like: { id?: string; fn: string; args: Args }[]): Promise<Allowance> {
+  const [ro, rw] = [new Map<string, xdr.LedgerKey>(), new Map<string, xdr.LedgerKey>()];
+  let [instructions, read, write, fee] = [0, 0, 0, 0];
+  for (const l of like) {
+    const sim = await chain.simulate(await chain.build(who, await chain.callOp(l.id ?? contractId, l.fn, l.args), '0'), l.fn);
+    const { resources: r } = sim.transactionData.build();
+    for (const k of sim.transactionData.getReadOnly()) ro.set(k.toXDR('base64'), k);
+    for (const k of sim.transactionData.getReadWrite()) rw.set(k.toXDR('base64'), k);
+    [instructions, read, write, fee] = [Math.max(instructions, Number(r.instructions)), Math.max(read, Number(r.diskReadBytes)), Math.max(write, Number(r.writeBytes)), Math.max(fee, Number(sim.minResourceFee))];
+  }
+  for (const k of rw.keys()) ro.delete(k);
+  const resourceFee = fee * 2 + 1_000_000;
+  const data = new SorobanDataBuilder().setFootprint([...ro.values()], [...rw.values()])
+    .setResources(Math.ceil(instructions * 1.5) + 5_000_000, read + 20_000, write + 5_000).setResourceFee(String(resourceFee)).build();
+  return { data, resourceFee };
+}
+/** Signs a call without simulating it. `sequence` is the number before the one it uses. `signs`: the contract asks for the sender's own signature. */
+export async function signWith(chain: Chain, who: Keypair, contractId: string, fn: string, args: Args, { data, resourceFee }: Allowance, sequence?: string, extraFee = 0, signs = fn === 'submit') {
+  // What the sender agrees to names the exact amounts, so it can't be borrowed from another call.
+  const scArgs = (await chain.spec(contractId)).funcArgsToScVals(fn, args);
+  const fnXdr = new xdr.InvokeContractArgs({ contractAddress: new Address(contractId).toScAddress(), functionName: fn, args: scArgs });
+  const auth = signs ? [new xdr.SorobanAuthorizationEntry({
+    credentials: xdr.SorobanCredentials.sorobanCredentialsSourceAccount(),
+    rootInvocation: new xdr.SorobanAuthorizedInvocation({ function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(fnXdr), subInvocations: [] }),
+  })] : [];
+  const op = Operation.invokeContractFunction({ contract: contractId, function: fn, args: scArgs, auth });
+  const tx = TransactionBuilder.cloneFrom(await chain.build(who.publicKey(), op, sequence), { fee: String(resourceFee + TESTNET_BID + extraFee), sorobanData: data }).build();
+  tx.sign(who);
+  return tx;
+}
+/** Signs a call with a footprint borrowed from calls that work, so that a refusal still gets onto the ledger. */
+export const presign = async (chain: Chain, who: Keypair, contractId: string, fn: string, args: Args, like: { id?: string; fn: string; args: Args }[], sequence?: string, signs = fn === 'submit') =>
+  signWith(chain, who, contractId, fn, args, await allowanceLike(chain, who.publicKey(), contractId, like), sequence, 0, signs);
