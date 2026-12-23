@@ -1,7 +1,7 @@
 //! Native test harness around the real Blend v2 pool WASM.
 //!
-//! Real: the pool contract, its accounting, its status rules, the Stellar asset
-//! contracts. Stand-ins: the price feed, the flash loan receiver, and the
+//! Real: the pool contract, its accounting, its status rules, the pool-status-admin
+//! contract, the Stellar asset contracts. Stand-ins: the price feed, the flash loan receiver, and the
 //! backstop, which only reports the numbers a test gives it.
 
 use soroban_sdk::{
@@ -17,6 +17,10 @@ pub mod pool {
     soroban_sdk::contractimport!(file = "../../vendor/blend-v2/pool.wasm");
 }
 pub use pool::Request;
+
+pub mod status_admin {
+    soroban_sdk::contractimport!(file = "../../vendor/pool-status-admin/pool_status_admin.wasm");
+}
 
 /// One token, 7 decimals.
 pub const UNIT: i128 = 10_000_000;
@@ -189,6 +193,12 @@ impl World {
         matches!(r, Ok(Ok(_))).then_some(())
     }
 
+    /// Makes `status_admin` the pool's admin for good, as on mainnet's Fixed v2.1.
+    pub fn move_behind(&self, status_admin: &status_admin::Client) {
+        self.pool.propose_admin(&status_admin.address);
+        status_admin.accept_admin(&self.pool.address);
+    }
+
     pub fn status(&self) -> u32 {
         self.pool.get_config().status
     }
@@ -222,6 +232,10 @@ pub fn deploy_pool(
     let id = e.register(pool::WASM, args);
     e.mock_all_auths();
     id
+}
+
+pub fn deploy_status_admin(e: &Env, owner: &Address) -> status_admin::Client<'static> {
+    status_admin::Client::new(e, &e.register(status_admin::WASM, (owner,)))
 }
 
 /// A built contract from `FIREBREAK_WASM_DIR`. `None` means: use the native code.

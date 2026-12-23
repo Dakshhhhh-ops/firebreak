@@ -6,7 +6,8 @@ extern crate std;
 
 use super::*;
 use firebreak_fixtures::{
-    deploy_feed, wasm, World, BORROW, ONE, REPAY, ROUND_LEDGERS, WITHDRAW_COLLATERAL,
+    deploy_feed, deploy_status_admin, status_admin, wasm, World, BORROW, ONE, REPAY, ROUND_LEDGERS,
+    WITHDRAW_COLLATERAL,
 };
 use firebreak_guardian::{Guardian as GuardianContract, GuardianClient as GuardianAdmin};
 use proptest::prelude::*;
@@ -40,6 +41,25 @@ fn deploy_engine(e: &Env, dao: &Address, guardian: &Address) -> PolicyEngineClie
 
 /// Fully wired, with USTRY and XLM policies in Shadow.
 fn setup() -> T {
+    let t = deployed();
+    t.w.pool.propose_admin(&t.g.address);
+    t.g.accept_pool_admin(&t.pool);
+    t
+}
+
+/// Same, but the pool's admin is a status-admin contract that the guardian owns.
+fn setup_behind() -> (T, status_admin::Client<'static>) {
+    let t = deployed();
+    let sa = deploy_status_admin(&t.w.e, &t.w.admin);
+    t.w.move_behind(&sa);
+    t.g.set_status_admin(&t.pool, &Some(sa.address.clone()));
+    sa.transfer_ownership(&t.g.address, &(t.w.e.ledger().sequence() + 100));
+    t.g.accept_status_admin(&sa.address);
+    (t, sa)
+}
+
+/// Everything but the guardian's power over the pool.
+fn deployed() -> T {
     let w = World::new();
     let dao = Address::generate(&w.e);
     let args = (dao.clone(), None::<Address>);
@@ -51,8 +71,6 @@ fn setup() -> T {
     let p = deploy_engine(&w.e, &dao, &g_id);
     let pool = w.pool.address.clone();
     g.set_policy_engine(&Some(p.address.clone()));
-    w.pool.propose_admin(&g_id);
-    g.accept_pool_admin(&pool);
     g.set_target(&pool, &true);
     let t = T { w, p, g, pool, dao };
     for asset in [&t.w.ustry, &t.w.xlm] {
@@ -63,10 +81,14 @@ fn setup() -> T {
 
 fn active() -> T {
     let t = setup();
-    for asset in [&t.w.ustry, &t.w.xlm] {
-        t.p.set_mode(&t.pool, asset, &Mode::Active);
-    }
+    t.activate_all();
     t
+}
+
+fn active_behind() -> (T, status_admin::Client<'static>) {
+    let (t, sa) = setup_behind();
+    t.activate_all();
+    (t, sa)
 }
 
 impl T {
@@ -154,6 +176,11 @@ impl T {
 
     fn activate(&self, asset: &Address) {
         self.p.set_mode(&self.pool, asset, &Mode::Active);
+    }
+
+    fn activate_all(&self) {
+        self.activate(&self.w.ustry);
+        self.activate(&self.w.xlm);
     }
 
     fn try_activate(&self, asset: &Address) -> Result<(), Error> {
@@ -773,12 +800,14 @@ fn with_a_big_stack(test: fn()) {
 #[test]
 fn a_starved_call_stack_gains_nothing() {
     with_a_big_stack(|| {
-        let t = active();
-        t.rounds(1, BAD);
-        assert!(try_near_the_depth_limit(&t, "trigger", &t.w.ustry));
-        assert_eq!(t.w.status(), 2);
-        assert!(!try_near_the_depth_limit(&t, "recover", &t.w.ustry));
-        assert!(t.p.open_incident(&t.pool, &t.w.ustry).is_some());
+        // A status-admin puts one more call between the guardian and the pool.
+        for t in [active(), active_behind().0] {
+            t.rounds(1, BAD);
+            assert!(try_near_the_depth_limit(&t, "trigger", &t.w.ustry));
+            assert_eq!(t.w.status(), 2);
+            assert!(!try_near_the_depth_limit(&t, "recover", &t.w.ustry));
+            assert!(t.p.open_incident(&t.pool, &t.w.ustry).is_some());
+        }
     });
 }
 
@@ -810,6 +839,84 @@ fn a_starved_reference_does_not_count_as_silent() {
         assert_eq!(t.recover(&t.w.ustry), Err(Error::NotRecovered));
         assert!(!try_near_the_depth_limit(&t, "recover", &t.w.ustry));
     });
+}
+
+// ---- a pool behind a status-admin contract
+
+/// From the hand-over to the way back, on the deployed pool and status-admin.
+#[test]
+fn the_whole_life_of_a_pool_behind_a_status_admin() {
+    let t = deployed();
+    let (w, ustry, owner) = (&t.w, &t.w.ustry, &t.w.admin);
+    let sa = deploy_status_admin(&w.e, owner);
+    w.move_behind(&sa);
+    let until = || w.e.ledger().sequence() + 100;
+
+    // Shadow needs no hand-over.
+    t.rounds(1, BAD);
+    assert_eq!(t.trigger(ustry).unwrap().mode, Mode::Shadow);
+    assert!(t.can_borrow());
+    t.rounds(K, ONE);
+    t.recover(ustry).unwrap();
+
+    t.g.set_status_admin(&t.pool, &Some(sa.address.clone()));
+    assert_eq!(t.try_activate(ustry), Err(Error::GuardianNotReady));
+    sa.transfer_ownership(&t.g.address, &until());
+    assert_eq!(t.try_activate(ustry), Err(Error::GuardianNotReady));
+    t.g.accept_status_admin(&sa.address);
+    assert_eq!(t.try_activate(ustry), Ok(()));
+    assert!(sa.get_owner() == Some(t.g.address.clone()) && t.can_borrow());
+
+    // A stranger freezes and reopens the pool.
+    t.rounds(1, BAD);
+    let i = t.trigger(ustry).unwrap();
+    assert_eq!((i.mode, i.prev_status, i.new_status), (Mode::Active, 1, 2));
+    assert_eq!(w.status(), 2);
+    assert!(!t.can_borrow());
+    w.submit(&w.borrower, REPAY, &w.usdc, 1).unwrap();
+    w.submit(&w.borrower, WITHDRAW_COLLATERAL, ustry, 1)
+        .unwrap();
+    assert_eq!(t.recover(ustry), Err(Error::HoldNotElapsed));
+    t.rounds(K, ONE);
+    t.recover(ustry).unwrap();
+    assert_eq!(w.status(), 1);
+    assert!(t.can_borrow());
+
+    // The DAO overrules a freeze, and the incident only tidies up.
+    t.rounds(1, BAD);
+    t.trigger(ustry).unwrap();
+    t.g.set_status(&t.pool, &0);
+    assert!(t.can_borrow());
+    assert_eq!(t.recover(ustry).unwrap().outcome, Outcome::Resolved);
+    assert_eq!(w.status(), 0);
+
+    // Ownership goes back in the middle of a freeze.
+    t.rounds(K, ONE);
+    t.rounds(1, BAD);
+    t.trigger(ustry).unwrap();
+    t.g.return_status_admin(&sa.address, owner, &until());
+    t.rounds(1, ONE);
+    assert_eq!(t.recover(ustry).unwrap().outcome, Outcome::Resolved);
+    assert_eq!(w.status(), 2); // the freeze is the DAO's
+    sa.accept_ownership();
+    sa.set_status(&t.pool, &0);
+    assert!(t.can_borrow());
+    t.rounds(1, BAD);
+    assert_eq!(t.trigger(ustry), Err(Error::GuardianRejected));
+    assert_eq!(w.status(), 0);
+}
+
+#[test]
+fn a_queued_backstop_behind_a_status_admin_gets_level_4() {
+    let (t, _) = active_behind();
+    t.w.backstop.set_queued(&80);
+    t.rounds(1, BAD);
+    let i = t.trigger(&t.w.ustry).unwrap();
+    assert_eq!((i.new_status, t.w.status()), (4, 4));
+    t.w.backstop.set_queued(&0);
+    t.rounds(K, ONE);
+    t.recover(&t.w.ustry).unwrap();
+    assert_eq!(t.w.status(), 1);
 }
 
 // ---- wiring
@@ -1288,7 +1395,11 @@ fn an_incident_survives_its_ttl() {
 /// native contract code is not metered.
 #[test]
 fn the_costliest_calls_fit_in_a_transaction() {
-    let t = setup();
+    costliest_calls(setup());
+    costliest_calls(setup_behind().0);
+}
+
+fn costliest_calls(t: T) {
     let e = &t.w.e;
     t.p.remove_policy(&t.pool, &t.w.xlm);
     t.p.remove_policy(&t.pool, &t.w.ustry);

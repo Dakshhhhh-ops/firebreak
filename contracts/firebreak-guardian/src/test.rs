@@ -5,26 +5,55 @@ extern crate std;
 use super::*;
 use crate::pool;
 use firebreak_core::severity;
-use firebreak_fixtures::*;
+use firebreak_fixtures::{status_admin, *};
 use proptest::prelude::*;
-use soroban_sdk::{testutils::Address as _, vec};
+use soroban_sdk::{
+    testutils::{Address as _, Ledger, MockAuth, MockAuthInvoke},
+    vec, IntoVal, Val,
+};
 
 struct T {
     w: World,
     g: GuardianClient<'static>,
     dao: Address,
     engine: Address,
+    /// Owned by `w.admin` and offered to the guardian.
+    sa: status_admin::Client<'static>,
 }
 
+/// The guardian is the pool's admin.
 fn setup() -> T {
+    let t = deployed();
+    t.w.pool.propose_admin(&t.g.address);
+    t.g.accept_pool_admin(&t.w.pool.address);
+    t.g.set_target(&t.w.pool.address, &true);
+    t
+}
+
+/// The guardian owns the status-admin that is the pool's admin.
+fn setup_behind() -> T {
+    let t = deployed();
+    t.w.move_behind(&t.sa);
+    t.g.accept_status_admin(&t.sa.address);
+    t.g.set_status_admin(&t.w.pool.address, &Some(t.sa.address.clone()));
+    t.g.set_target(&t.w.pool.address, &true);
+    t
+}
+
+fn deployed() -> T {
     let w = World::new();
     let (dao, engine) = (Address::generate(&w.e), Address::generate(&w.e));
     let args = (dao.clone(), Some(engine.clone()));
     let g = GuardianClient::new(&w.e, &w.e.register(Guardian, args));
-    w.pool.propose_admin(&g.address);
-    g.accept_pool_admin(&w.pool.address);
-    g.set_target(&w.pool.address, &true);
-    T { w, g, dao, engine }
+    let sa = deploy_status_admin(&w.e, &w.admin);
+    sa.transfer_ownership(&g.address, &(w.e.ledger().sequence() + 100_000));
+    T {
+        w,
+        g,
+        dao,
+        engine,
+        sa,
+    }
 }
 
 impl T {
@@ -183,6 +212,12 @@ fn dao_calls() -> std::vec::Vec<(&'static str, Call)> {
         try_propose_admin(t, t.w.pool.address, t.dao);
         try_return_admin(t, t.w.pool.address, t.g.address);
         try_accept_pool_admin(t, t.w.pool.address);
+        try_accept_status_admin(t, t.sa.address);
+        try_propose_admin(t, t.w.pool.address, t.sa.address);
+        try_status_admin_accept_pool(t, t.sa.address, t.w.pool.address);
+        try_set_status_admin(t, t.w.pool.address, Some(t.sa.address.clone()));
+        try_set_status(t, t.w.pool.address, 4);
+        try_return_status_admin(t, t.sa.address, t.dao, t.w.e.ledger().sequence() + 100);
     ]
 }
 
@@ -215,7 +250,7 @@ fn every_dao_wrapper_reaches_the_pool_and_needs_only_the_dao() {
     }
     // The arguments arrived.
     let c = t.w.pool.get_config();
-    assert_eq!((c.bstop_rate, c.max_positions, c.status), (2_000_000, 6, 0));
+    assert_eq!((c.bstop_rate, c.max_positions, c.status), (2_000_000, 6, 4));
 }
 
 #[test]
@@ -227,6 +262,8 @@ fn every_dao_wrapper_rejects_everyone_else() {
     }
     assert_eq!(t.w.status(), 1);
     assert_eq!(t.w.pool.get_admin(), t.g.address);
+    assert_eq!(t.sa.get_owner(), Some(t.w.admin.clone()));
+    assert_eq!(t.g.status_admin(&t.w.pool.address), None);
 }
 
 #[test]
@@ -242,7 +279,11 @@ fn the_policy_lane_rejects_everyone_but_the_engine() {
 
 #[test]
 fn restore_returns_to_the_previous_state() {
-    let t = setup();
+    restores_exactly(setup());
+    restores_exactly(setup_behind());
+}
+
+fn restores_exactly(t: T) {
     for (before, level, after) in [(0, 2, 0), (0, 4, 0), (2, 4, 2)] {
         t.dao_sets(before);
         assert_eq!(t.freeze(level), Ok((before, level)));
@@ -348,7 +389,10 @@ fn repeated_freezes_are_never_blocked() {
 /// answer is 5, which the same depositors can lift by unqueueing.
 #[test]
 fn a_draining_backstop_cannot_block_a_freeze() {
-    for start in [0, 1, 3] {
+    for (start, setup) in [0, 1, 3]
+        .into_iter()
+        .flat_map(|s| [(s, setup as fn() -> T), (s, setup_behind)])
+    {
         let t = setup();
         if start != 1 {
             t.dao_sets(start);
@@ -408,12 +452,12 @@ fn a_freeze_fails_loudly_when_the_guardian_is_not_admin() {
     t.w.pool.accept_admin();
     t.w.e.set_auths(&[]);
     // Engine auth is given; the pool admin's is not.
-    let engine_only = soroban_sdk::testutils::MockAuth {
+    let engine_only = MockAuth {
         address: &t.engine,
-        invoke: &soroban_sdk::testutils::MockAuthInvoke {
+        invoke: &MockAuthInvoke {
             contract: &t.g.address,
             fn_name: "policy_freeze",
-            args: soroban_sdk::IntoVal::into_val(&(&t.w.pool.address, 2u32), &t.w.e),
+            args: (&t.w.pool.address, 2u32).into_val(&t.w.e),
             sub_invokes: &[],
         },
     };
@@ -422,6 +466,278 @@ fn a_freeze_fails_loudly_when_the_guardian_is_not_admin() {
             .try_policy_freeze(&t.w.pool.address, &2);
     assert_eq!(r, Err(Ok(Error::PoolRejected)));
     assert_eq!(t.w.status(), 1);
+}
+
+// ---- a pool behind a status-admin contract
+
+fn signers(t: &T) -> std::vec::Vec<Address> {
+    t.w.e.auths().into_iter().map(|(a, _)| a).collect()
+}
+
+/// The whole idea on the two mainnet WASMs: whoever owns the status-admin rules
+/// the pool's status, and a guardian can be that owner and give it back.
+#[test]
+fn a_guardian_can_own_the_status_admin() {
+    let t = deployed();
+    let (w, pool, sa) = (&t.w, &t.w.pool.address, &t.sa.address);
+    let until = w.e.ledger().sequence() + 100;
+    w.move_behind(&t.sa);
+    t.g.set_target(pool, &true);
+    t.g.set_status_admin(pool, &Some(sa.clone()));
+    assert!(!t.g.is_ready(pool, &t.engine)); // not the owner yet
+    t.sa.transfer_ownership(&t.g.address, &until);
+    assert_eq!(signers(&t), std::slice::from_ref(&w.admin));
+    assert!(!t.g.is_ready(pool, &t.engine));
+    t.g.accept_status_admin(sa);
+    assert_eq!(signers(&t), std::slice::from_ref(&t.dao));
+    assert_eq!(t.sa.get_owner(), Some(t.g.address.clone()));
+    assert!(t.g.is_ready(pool, &t.engine));
+
+    t.dao_sets(4);
+    assert_eq!(signers(&t), std::slice::from_ref(&t.dao));
+    assert_eq!(w.status(), 4);
+    t.dao_sets(0);
+    assert_eq!(t.freeze(2), Ok((0, 2)));
+    assert_eq!(signers(&t), std::slice::from_ref(&t.engine));
+
+    // The way out works in the middle of a freeze, with the lane shut.
+    t.g.set_target(pool, &false);
+    t.g.set_policy_engine(&None);
+    t.g.set_status_admin(pool, &None);
+    t.g.return_status_admin(sa, &w.admin, &until);
+    t.sa.accept_ownership();
+    assert_eq!(signers(&t), std::slice::from_ref(&w.admin));
+    t.sa.set_status(pool, &0);
+    assert_eq!(signers(&t), std::slice::from_ref(&w.admin));
+    assert_eq!(w.status(), 0);
+}
+
+#[test]
+fn an_ownership_offer_expires_and_can_be_repeated_or_withdrawn() {
+    let t = setup_behind();
+    let (g, sa, admin) = (&t.g, &t.sa.address, &t.w.admin);
+    let until = t.w.e.ledger().sequence() + 100;
+    g.return_status_admin(sa, admin, &until);
+    g.return_status_admin(sa, admin, &0);
+    assert!(t.sa.try_accept_ownership().is_err());
+    g.return_status_admin(sa, admin, &until);
+    t.w.e.ledger().set_sequence_number(until + 1);
+    assert!(t.sa.try_accept_ownership().is_err());
+    // An offer nobody took changes nothing.
+    assert!(g.is_ready(&t.w.pool.address, &t.engine));
+    g.return_status_admin(sa, admin, &(until + 100));
+    t.sa.accept_ownership();
+    assert!(!g.is_ready(&t.w.pool.address, &t.engine));
+}
+
+/// Two pools behind one status-admin, a third one that is not.
+#[test]
+fn handing_ownership_back_ends_the_hold_on_every_pool_behind_it() {
+    let t = setup_behind();
+    let w = &t.w;
+    let (a, sa) = (&w.pool.address, &t.sa.address);
+    let another = |admin: &Address| {
+        let id = deploy_pool(&w.e, admin, &w.feed.address, &w.backstop.address, &w.usdc);
+        t.g.set_target(&id, &true);
+        id
+    };
+    let b = &another(&w.admin);
+    pool::Client::new(&w.e, b).propose_admin(sa);
+    t.g.status_admin_accept_pool(sa, b);
+    t.g.set_status_admin(b, &Some(sa.clone()));
+    let direct = &another(&t.g.address);
+    let status = |p| pool::Client::new(&w.e, p).get_config().status;
+    for p in [a, b, direct] {
+        t.g.set_status(p, &0);
+        t.g.policy_freeze(p, &2);
+        assert_ne!(t.g.hold_id(p), 0);
+    }
+
+    let until = w.e.ledger().sequence() + 100;
+    t.g.return_status_admin(sa, &w.admin, &until);
+    for p in [a, b] {
+        assert_eq!(t.g.hold_id(p), 0);
+        assert_eq!((t.g.policy_restore(p), status(p)), (2, 2));
+    }
+    assert_eq!(t.g.policy_restore(direct), 0);
+
+    // Until the offer is taken the lane can still freeze. That hold must not
+    // outlive a time when someone else owned the status-admin.
+    t.dao_sets(0);
+    let (_, _, hold) = t.g.policy_freeze(a, &2);
+    assert_eq!(t.g.hold_id(a), hold);
+    t.sa.accept_ownership();
+    t.sa.set_status(a, &2);
+    t.sa.transfer_ownership(&t.g.address, &until);
+    t.g.accept_status_admin(sa);
+    assert_eq!(t.g.hold_id(a), 0);
+    assert_eq!(t.restore(), 2);
+}
+
+#[test]
+fn changing_the_route_ends_the_hold() {
+    let t = setup_behind();
+    let pool = &t.w.pool.address;
+    for route in [Some(t.sa.address.clone()), None] {
+        t.g.set_status_admin(pool, &Some(t.sa.address.clone()));
+        t.dao_sets(0);
+        t.freeze(2).unwrap();
+        t.g.set_status_admin(pool, &route);
+        assert_eq!(t.g.hold_id(pool), 0);
+        assert_eq!(t.restore(), 2);
+    }
+}
+
+/// Says yes to everything and does nothing.
+#[contract]
+struct FakeStatusAdmin;
+
+#[contractimpl]
+impl FakeStatusAdmin {
+    pub fn __constructor(e: Env, owner: Address) {
+        e.storage().instance().set(&0u32, &owner);
+    }
+    pub fn get_owner(e: Env) -> Option<Address> {
+        e.storage().instance().get(&0u32)
+    }
+    pub fn set_status(_e: Env, _pool: Address, _pool_status: u32) {}
+}
+
+/// One signature for one call of the guardian, and nothing else.
+fn only_signed_by(t: &T, address: &Address, fn_name: &'static str, args: Vec<Val>) {
+    t.w.e.mock_auths(&[MockAuth {
+        address,
+        invoke: &MockAuthInvoke {
+            contract: &t.g.address,
+            fn_name,
+            args,
+            sub_invokes: &[],
+        },
+    }]);
+}
+
+/// Every write to the pool fails and leaves its status alone.
+fn assert_shut(t: &T, freeze_error: Error) {
+    let pool = &t.w.pool.address;
+    let before = t.w.status();
+    assert!(!t.g.is_ready(pool, &t.engine));
+    for level in [2, 4] {
+        let args = || (pool, level).into_val(&t.w.e);
+        only_signed_by(t, &t.engine, "policy_freeze", args());
+        let r = t.g.try_policy_freeze(pool, &level);
+        assert_eq!(r, Err(Ok(freeze_error)));
+        only_signed_by(t, &t.dao, "set_status", args());
+        assert!(t.g.try_set_status(pool, &level).is_err());
+    }
+    t.w.e.mock_all_auths();
+    assert_eq!((t.w.status(), t.g.hold_id(pool)), (before, 0));
+}
+
+#[test]
+fn a_wrong_route_fails_closed() {
+    let t = setup_behind();
+    let (e, pool) = (&t.w.e, &t.w.pool.address);
+    let owner = (t.g.address.clone(),);
+    let other = deploy_status_admin(e, &t.g.address).address; // real, but not the admin
+    let fake = e.register(FakeStatusAdmin, owner);
+    for (route, error) in [
+        (None, Error::PoolRejected), // the pool's admin is the status-admin
+        (Some(other), Error::PoolRejected),
+        (Some(fake), Error::StatusReadbackMismatch),
+        (Some(Address::generate(e)), Error::PoolRejected),
+        (Some(t.g.address.clone()), Error::PoolRejected),
+        (Some(pool.clone()), Error::PoolRejected),
+        (Some(t.w.feed.address.clone()), Error::PoolRejected),
+    ] {
+        t.g.set_status_admin(pool, &route);
+        assert_shut(&t, error);
+    }
+    // The right route heals it.
+    t.g.set_status_admin(pool, &Some(t.sa.address.clone()));
+    assert_eq!(t.freeze(2), Ok((1, 2)));
+}
+
+/// A route is always followed, also when the direct way would have worked.
+#[test]
+fn a_direct_admin_with_a_route_is_not_ready() {
+    let t = setup();
+    t.g.accept_status_admin(&t.sa.address);
+    t.g.set_status_admin(&t.w.pool.address, &Some(t.sa.address.clone()));
+    assert_shut(&t, Error::PoolRejected);
+}
+
+#[test]
+fn a_status_admin_the_guardian_does_not_own_fails_closed() {
+    let t = deployed();
+    let pool = &t.w.pool.address;
+    t.w.move_behind(&t.sa);
+    t.g.set_target(pool, &true);
+    t.g.set_status_admin(pool, &Some(t.sa.address.clone()));
+    assert_shut(&t, Error::PoolRejected);
+    // Nor when it owned one and gave it back.
+    let t = setup_behind();
+    let until = t.w.e.ledger().sequence() + 100;
+    t.g.return_status_admin(&t.sa.address, &t.w.admin, &until);
+    t.sa.accept_ownership();
+    assert_shut(&t, Error::PoolRejected);
+    // Nor when nobody owns it any more.
+    t.sa.renounce_ownership();
+    assert_shut(&t, Error::PoolRejected);
+}
+
+/// Owning a status-admin opens the lane only for the pools the DAO routed.
+#[test]
+fn other_pools_of_a_shared_status_admin_stay_shut() {
+    let t = setup_behind();
+    let w = &t.w;
+    let b = deploy_pool(
+        &w.e,
+        &w.admin,
+        &w.feed.address,
+        &w.backstop.address,
+        &w.usdc,
+    );
+    let b_pool = pool::Client::new(&w.e, &b);
+    b_pool.propose_admin(&t.sa.address);
+    t.g.status_admin_accept_pool(&t.sa.address, &b);
+    assert_eq!(b_pool.get_admin(), t.sa.address);
+    let freeze = || t.g.try_policy_freeze(&b, &4);
+    assert_eq!(freeze(), Err(Ok(Error::UnknownTarget)));
+    t.g.set_target(&b, &true);
+    assert!(!t.g.is_ready(&b, &t.engine));
+    // Routing it is the DAO's choice, and doesn't touch the first pool.
+    t.g.set_status_admin(&b, &Some(t.sa.address.clone()));
+    assert!(t.g.is_ready(&b, &t.engine));
+    t.g.set_status(&b, &0);
+    assert_eq!(freeze(), Ok(Ok((0, 4, 1))));
+    assert_eq!(w.status(), 1);
+}
+
+#[test]
+fn a_hostile_engine_cannot_touch_ownership_or_routes() {
+    let t = setup_behind();
+    let (g, pool, sa) = (&t.g, &t.w.pool.address, &t.sa.address);
+    let until = t.w.e.ledger().sequence() + 100;
+    let try_all = |who: &Address| {
+        let e = &t.w.e;
+        let none = None::<Address>;
+        let sign = |func, args| only_signed_by(&t, who, func, args);
+        sign("set_status_admin", (pool, none.clone()).into_val(e));
+        let routed = g.try_set_status_admin(pool, &none).is_ok();
+        sign("return_status_admin", (sa, who, until).into_val(e));
+        let returned = g.try_return_status_admin(sa, who, &until).is_ok();
+        sign("accept_status_admin", (sa,).into_val(e));
+        let accepted = g.try_accept_status_admin(sa).is_ok();
+        sign("status_admin_accept_pool", (sa, pool).into_val(e));
+        let took_pool = g.try_status_admin_accept_pool(sa, pool).is_ok();
+        [routed, returned, accepted, took_pool]
+    };
+    assert_eq!(try_all(&t.engine), [false; 4]);
+    assert_eq!(try_all(&Address::generate(&t.w.e)), [false; 4]);
+    assert!(g.is_ready(pool, &t.engine));
+    // The same signatures do work for the DAO. Only the ownership has no offer
+    // left to accept; Blend lets a proposed admin accept twice.
+    assert_eq!(try_all(&t.dao), [true, true, false, true]);
 }
 
 #[derive(Clone, Debug)]
@@ -450,9 +766,10 @@ proptest! {
     /// never lowers severity, and the pool never ends up looser than the DAO
     /// left it unless Blend's own rules did that.
     #[test]
-    fn hostile_sequences(start in prop::sample::select(std::vec![0u32, 2, 4]),
+    fn hostile_sequences(behind in any::<bool>(),
+                         start in prop::sample::select(std::vec![0u32, 2, 4]),
                          ops in prop::collection::vec(op(), 1..12)) {
-        let t = setup();
+        let t = if behind { setup_behind() } else { setup() };
         t.dao_sets(start);
         let mut blend_took_over = false;
         for op in ops {

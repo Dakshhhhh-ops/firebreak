@@ -33,14 +33,15 @@ Constructor: `(dao: Address, policy_engine: Option<Address>)`
 |---|---|
 | DAO, Blend's six | `propose_admin(pool, new_admin)`, `update_pool(pool, backstop_take_rate, max_positions, min_collateral)`, `queue_set_reserve(pool, asset, metadata)`, `cancel_set_reserve(pool, asset)`, `set_status(pool, pool_status)`, `set_emissions_config(pool, res_emission_metadata)` |
 | DAO, setup and exit | `accept_pool_admin(pool)`, `return_admin(pool, to)`, `set_target(pool, enabled)`, `set_policy_engine(engine: Option<Address>)` |
+| DAO, status-admin | `set_status_admin(pool, status_admin: Option<Address>)`, `accept_status_admin(status_admin)`, `return_status_admin(status_admin, to, live_until_ledger)`, `status_admin_accept_pool(status_admin, pool)` |
 | Engine only | `policy_freeze(pool, level) -> (status before, status after, hold id)`, `policy_restore(pool) -> status`, `policy_release(pool)` |
-| Views | `dao`, `policy_engine`, `is_target(pool)`, `hold(pool) -> Option<Hold>`, `hold_id(pool) -> u32`, `is_ready(pool, engine) -> bool` |
+| Views | `dao`, `policy_engine`, `is_target(pool)`, `hold(pool) -> Option<Hold>`, `hold_id(pool) -> u32`, `is_ready(pool, engine) -> bool`, `status_admin(pool) -> Option<Address>` |
 
 A `Hold {id, prev_status, set_status}` is a freeze the engine may still lift. Hold id 0 means there is none: the pool was already that strict because of the DAO or Blend.
 
 Errors: UnknownTarget 1, LevelNotAllowed 2, UnstableLevel 3, PolicyLaneDisabled 4, StatusReadbackMismatch 5, PoolRejected 6.
 
-Events (first topic is the name in snake case): `dao_call [pool, func]`, `engine_set {engine}`, `freeze [pool] {from_status, to_status}`, `restore [pool] {from_status, to_status}`.
+Events (first topic is the name in snake case): `dao_call [pool, func]` (for `accept_status_admin` and `return_status_admin`, `pool` is the status-admin), `engine_set {engine}`, `freeze [pool] {from_status, to_status}`, `restore [pool] {from_status, to_status}`.
 
 ## firebreak-policy
 
@@ -85,6 +86,64 @@ Mainnet Reflector (`CALI2BYU2JE6WVRUFYTS6MSBNEHGJ35P4AVCZYF3B6QOE3QKOB2PLE6M`, r
 
 Shadow only: do steps 2 and 7. The guardian argument can then be any address.
 
+## A pool whose admin is a status-admin contract
+
+Some pools have a [pool-status-admin](https://github.com/zenith-protocols/pool-status-admin) contract as their admin. It can only accept a pool's admin role and set a pool's status, both for its owner. The pool's admin can then never change, but the owner can. So the guardian becomes the owner instead of the admin, and the old owner becomes the guardian's DAO.
+
+`set_status_admin` stores a route per pool. Every status write for that pool (`set_status`, `policy_freeze`, `policy_restore`) then goes through the status-admin. Status reads, the check after each write, and Blend's public `update_status` still go to the pool itself. The engine needs no change.
+
+### Hand-over, with Fixed v2.1 as the example
+
+This is what its owners would have to do. **Nobody has agreed to it, and nothing here says they know about or use Firebreak.** Addresses as read from mainnet on 24 Dec 2026:
+
+- `POOL` = `CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO` (status 0)
+- `STATUS_ADMIN` = `CDGQFAOSQXRZEEVAXL4CIWNJZJINYOHYRGFRUCWSNIMW2LBOVLUC3CPK`, the pool's admin
+- `OWNER` = `GBCAS7XIGDRZY4BMABJMGGW7J3YTITRRV5BTEMFQE5ZZSSVWHHX2ZSS4`, its owner
+
+Read all three again before starting. Steps 3 to 6, 8, 9 and 11 need `OWNER`'s signatures. Steps 1 to 8 give Firebreak no power over the pool.
+
+1. Anyone deploys the guardian with `(OWNER, None)`. The DAO address can't be changed later.
+2. Anyone deploys the engine with `(OWNER, guardian)`.
+3. `guardian.set_policy_engine(Some(engine))`
+4. `guardian.set_status_admin(POOL, Some(STATUS_ADMIN))`. If the status-admin serves other pools, do the same for each: after step 9 the DAO needs the route to set their status. The engine still can't touch them without `set_target`.
+5. `guardian.set_target(POOL, true)`
+6. `engine.set_policy(POOL, asset, policy)` for each asset. It starts in Shadow. Watch it for as long as you like.
+7. Check `guardian.dao()`, `guardian.status_admin(POOL)`, `engine.guardian()` and both code hashes.
+8. `STATUS_ADMIN.transfer_ownership(guardian, live_until_ledger)`. For example the current ledger plus 120,960, about a week. Nothing changes until step 9. To withdraw the offer, call it again with ledger 0.
+9. `guardian.accept_status_admin(STATUS_ADMIN)`. From here on only the guardian can set the pool's status.
+10. Read `guardian.is_ready(POOL, engine)`. It must be `true`.
+11. `engine.set_mode(POOL, asset, Active)` for each asset.
+
+### Way back
+
+1. `guardian.return_status_admin(STATUS_ADMIN, OWNER, live_until_ledger)`
+2. `STATUS_ADMIN.accept_ownership()`, signed by `OWNER`
+3. `STATUS_ADMIN.set_status(POOL, status)` if the pool is still frozen
+
+This needs no engine, open lane or route. Step 1 ends the engine's hold on every pool behind the status-admin, so it can't lift those freezes any more. Until step 2 it can still make new ones; call `guardian.set_policy_engine(None)` first to stop that too. If the offer expires, the guardian is still the owner: repeat step 1.
+
+### What the owner can do before and after
+
+| Power | Before | After |
+|---|---|---|
+| Set the status | `STATUS_ADMIN.set_status` | `guardian.set_status`, same signatures. Direct calls fail, so tools must change. |
+| Take on another pool | `STATUS_ADMIN.accept_admin` | `guardian.status_admin_accept_pool` |
+| Hand ownership on | `transfer_ownership` | `guardian.return_status_admin`, to any address |
+| Renounce ownership | `renounce_ownership` | **Not possible while the guardian is the owner.** Take ownership back first. |
+| Be the only one who sets the status | Yes, besides Blend's own backstop rules | **No.** The engine can also set 2 or 4, and lift its own freezes. |
+
+`renounce_ownership` is left out on purpose: nobody could ever set the status of those pools again. `status_admin_accept_pool` exists because the owner has that power today and would lose it. It can't be undone: a status-admin can't pass a pool's admin role on.
+
+The owner gains no power over the pool's reserves, oracle or other settings. The guardian's other Blend wrappers (`update_pool`, `queue_set_reserve`, `propose_admin` and so on) fail for such a pool, because the guardian isn't its admin.
+
+### Limits
+
+- **`set_status_admin` checks nothing.** A wrong route makes `is_ready` false and every status write fail; a contract that only pretends to work is caught by the check on the pool. Policies that are already Active stay Active, and `trigger` then fails with `GuardianRejected`. So read `is_ready` after every change of route or ownership.
+- A route is always followed, even if the guardian is the pool's admin itself. Set it to `None` in that case.
+- Changing a route, even to the same address, leaves a freeze to the DAO.
+- `is_ready` proves who the admin and owner are, not that the status-admin's code is honest. Compare its code hash with `vendor/README.md`. One that burns the whole instruction budget would make `trigger` fail.
+- Ownership covers every pool behind the status-admin, not only the one Firebreak protects.
+
 ## Where the code goes further than the spec
 
 - **Recovery also needs `decide` to say Ok.** Otherwise an incident could close while the window is still poisoned, and the next caller could open one with a poisoned baseline. With `require_ref`, a reference must also be fresh.
@@ -94,7 +153,7 @@ Shadow only: do steps 2 and 7. The guardian argument can then be any address.
 - **An open Active incident keeps its pool frozen until it closes.** `trigger` freezes the pool again even if the feed's median has come to believe the bad price.
 - **Recovery is DAO-only when the baseline came from fewer than two agreeing references.** This only happens if every fresh reference disagreed with the feed's median at the trip.
 - **`recover` reopens a pool only if no other Active policy on it trips right now**, reported or not, and each of them can be judged: its feed and references answer, the verdict is Ok, and with `require_ref` at least one reference is fresh. A neighbour with a stale feed or too little history holds the pool shut until it is back or the DAO acts. Otherwise it returns `OtherAssetTripping` or `EvidenceUnusable`.
-- **A pool takes at most 8 policies.** With 8, each with its own feed and four references, `recover` took 56.9M instructions, 25.7 MB of memory and 118 ledger entries on the built WASMs. `trigger` took 10.7M. Mainnet allowed 400M instructions and 400 entries on 21 Dec 2026. The test feed keeps its rounds in fewer entries than Reflector, whose `prices(20)` read 21. That would put 8 policies near 280 entries, which is an estimate, not a measurement.
+- **A pool takes at most 8 policies.** With 8, each with its own feed and four references, `recover` took 57.0M instructions, 25.7 MB of memory and 119 ledger entries on the built WASMs. `trigger` took 10.8M. Behind a status-admin contract it was 57.5M, 26.1 MB and 122 entries, and 11.2M. Mainnet allowed 400M instructions and 400 entries on 21 Dec 2026. The test feed keeps its rounds in fewer entries than Reflector, whose `prices(20)` read 21. That would put 8 policies near 280 entries, which is an estimate, not a measurement.
 - **Level 2 falls back to 4, not to Blend's own 5.** That happens when 75% of the backstop is queued, when the pool is at 5, or when it has left the status Firebreak set.
 - **A failed call is never good news.** A stranger can make our calls to other contracts fail by calling from about 95 levels deep in a call stack. So a feed or reference that doesn't answer blocks recovery, and an unreachable guardian makes the call fail.
 - **A pool in setup (6) is never touched.** Restoring it would open a pool the DAO never opened.

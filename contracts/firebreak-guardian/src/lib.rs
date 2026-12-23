@@ -9,17 +9,28 @@
 //! A freeze made by the policy lane is a numbered [`Hold`]. Any DAO action on a
 //! pool's status, admin or registration, and any change of engine, ends the
 //! hold for good. The lane can then no longer lift that freeze.
+//!
+//! A pool's admin can also be a "pool-status-admin" contract that this contract
+//! owns. The DAO then sets a route, and every status write for that pool goes
+//! through it. Its `renounce_ownership` has no wrapper: it would leave its
+//! pools without anyone who can set their status.
 #![no_std]
 
 use firebreak_core::{lane_allows, LEVEL_FROZEN, LEVEL_ON_ICE, LEVEL_UNSTABLE};
 use soroban_sdk::{
-    contract, contracterror, contractevent, contractimpl, contracttype, Address, Env, Symbol, Vec,
+    contract, contracterror, contractevent, contractimpl, contracttype, panic_with_error, Address,
+    Env, Symbol, Vec,
 };
 
 /// Client and types from the deployed Blend v2 pool WASM (see vendor/README.md).
 #[allow(clippy::too_many_arguments)] // generated
 pub mod pool {
     soroban_sdk::contractimport!(file = "../../vendor/blend-v2/pool.wasm");
+}
+
+/// Client from the deployed pool-status-admin WASM (see vendor/README.md).
+pub mod status_admin {
+    soroban_sdk::contractimport!(file = "../../vendor/pool-status-admin/pool_status_admin.wasm");
 }
 
 const DAY: u32 = 17_280;
@@ -68,9 +79,15 @@ enum Key {
     EndedHolds,
     Target(Address),
     Hold(Address),
+    /// The status-admin that a pool's status writes go through.
+    StatusAdmin(Address),
+    /// Holds up to this id ended on every pool behind this status-admin, when
+    /// its ownership changed hands.
+    EndedBehind(Address),
 }
 
-/// The DAO called a wrapper. `func` is the wrapper's name.
+/// The DAO called a wrapper. `func` is the wrapper's name. `pool` is the
+/// status-admin for the two wrappers that change who owns one.
 #[contractevent]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct DaoCall {
@@ -140,11 +157,30 @@ fn status(c: &pool::Client) -> u32 {
     c.get_config().status
 }
 
-/// Sets a status and checks that the pool reports it.
-fn set_and_verify(c: &pool::Client, level: u32) -> Result<(), Error> {
-    let Ok(Ok(())) = c.try_set_status(&level) else {
-        return Err(Error::PoolRejected);
+/// The contract that status writes for `pool` go through, if not the pool itself.
+fn route<'a>(e: &Env, pool: &Address) -> Option<status_admin::Client<'a>> {
+    let via = Guardian::status_admin(e.clone(), pool.clone())?;
+    let k = Key::StatusAdmin(pool.clone());
+    e.storage().persistent().extend_ttl(&k, TTL_MIN, TTL_BUMP);
+    Some(status_admin::Client::new(e, &via))
+}
+
+/// Leaves every freeze made so far behind `status_admin` to the DAO.
+fn end_holds_behind(e: &Env, status_admin: &Address) {
+    let k = Key::EndedBehind(status_admin.clone());
+    e.storage().persistent().set(&k, &last_hold(e));
+    e.storage().persistent().extend_ttl(&k, TTL_MIN, TTL_BUMP);
+}
+
+/// Sets a status and checks that the pool itself reports it.
+fn set_and_verify(e: &Env, c: &pool::Client, level: u32) -> Result<(), Error> {
+    let accepted = match route(e, &c.address) {
+        Some(via) => matches!(via.try_set_status(&c.address, &level), Ok(Ok(()))),
+        None => matches!(c.try_set_status(&level), Ok(Ok(()))),
     };
+    if !accepted {
+        return Err(Error::PoolRejected);
+    }
     if status(c) != level {
         return Err(Error::StatusReadbackMismatch);
     }
@@ -209,6 +245,54 @@ impl Guardian {
         dao_call(&e, pool, "return_admin");
     }
 
+    // ---- DAO lane: a pool whose admin is a status-admin contract
+
+    /// Sends every status write for `pool` through `status_admin`, or straight
+    /// to the pool again with `None`. Nothing is checked here: a wrong route
+    /// makes `is_ready` false and every status write fail. Ends the pool's hold.
+    pub fn set_status_admin(e: Env, pool: Address, status_admin: Option<Address>) {
+        require_dao(&e);
+        let k = Key::StatusAdmin(pool.clone());
+        if let Some(status_admin) = status_admin {
+            e.storage().persistent().set(&k, &status_admin);
+            e.storage().persistent().extend_ttl(&k, TTL_MIN, TTL_BUMP);
+        } else {
+            e.storage().persistent().remove(&k);
+        }
+        drop_hold(&e, &pool);
+        dao_call(&e, pool, "set_status_admin");
+    }
+
+    /// Second half of the hand-over, after the old owner called the
+    /// status-admin's `transfer_ownership` with this contract's address.
+    pub fn accept_status_admin(e: Env, status_admin: Address) {
+        require_dao(&e);
+        status_admin::Client::new(&e, &status_admin).accept_ownership();
+        end_holds_behind(&e, &status_admin);
+        dao_call(&e, status_admin, "accept_status_admin");
+    }
+
+    /// Way out: offers the ownership to `to`, who finishes with the
+    /// status-admin's own `accept_ownership` by `live_until_ledger`. 0 withdraws
+    /// an open offer to `to`. As with `return_admin`, the policy lane can freeze
+    /// until then, but the freezes it made before this call, on every pool
+    /// behind the status-admin, are the DAO's from now on.
+    pub fn return_status_admin(e: Env, status_admin: Address, to: Address, live_until_ledger: u32) {
+        require_dao(&e);
+        status_admin::Client::new(&e, &status_admin).transfer_ownership(&to, &live_until_ledger);
+        end_holds_behind(&e, &status_admin);
+        dao_call(&e, status_admin, "return_status_admin");
+    }
+
+    /// Makes the status-admin accept the admin role that `pool`'s admin offered
+    /// it. There is no way back: a status-admin can't propose another admin.
+    pub fn status_admin_accept_pool(e: Env, status_admin: Address, pool: Address) {
+        require_dao(&e);
+        status_admin::Client::new(&e, &status_admin).accept_admin(&pool);
+        drop_hold(&e, &pool);
+        dao_call(&e, pool, "status_admin_accept_pool");
+    }
+
     // ---- DAO lane: the six Blend v2 admin functions
 
     /// Like `return_admin`: a freeze the lane made before this is the DAO's.
@@ -251,7 +335,14 @@ impl Guardian {
     /// lift the result, even if it equals the status the lane had set.
     pub fn set_status(e: Env, pool: Address, pool_status: u32) {
         require_dao(&e);
-        pool::Client::new(&e, &pool).set_status(&pool_status);
+        let c = pool::Client::new(&e, &pool);
+        match route(&e, &pool) {
+            Some(via) => via.set_status(&pool, &pool_status),
+            None => c.set_status(&pool_status),
+        }
+        if status(&c) != pool_status {
+            panic_with_error!(&e, Error::StatusReadbackMismatch);
+        }
         drop_hold(&e, &pool);
         dao_call(&e, pool, "set_status");
     }
@@ -303,11 +394,11 @@ impl Guardian {
         if !lane_allows(from_status, level) {
             return Ok((from_status, from_status, hold.map_or(0, |h| h.id)));
         }
-        if set_and_verify(&c, level).is_err() {
+        if set_and_verify(&e, &c, level).is_err() {
             // Blend reads the backstop before it sets any status. So a caller who
             // starves the call stack fails here too, and can't pick the harder level.
             level = LEVEL_FROZEN;
-            set_and_verify(&c, level)?;
+            set_and_verify(&e, &c, level)?;
         }
 
         let hold = Hold {
@@ -347,9 +438,9 @@ impl Guardian {
         }
         if hold.prev_status == LEVEL_ON_ICE {
             // 2 -> 4 -> 2: the first freeze was not ours to lift.
-            set_and_verify(&c, LEVEL_ON_ICE)?;
-        } else if hold.prev_status != 0 || set_and_verify(&c, 0).is_err() {
-            set_and_verify(&c, LEVEL_UNSTABLE)?;
+            set_and_verify(&e, &c, LEVEL_ON_ICE)?;
+        } else if hold.prev_status != 0 || set_and_verify(&e, &c, 0).is_err() {
+            set_and_verify(&e, &c, LEVEL_UNSTABLE)?;
             c.update_status();
         }
         let to_status = status(&c);
@@ -383,11 +474,20 @@ impl Guardian {
         e.storage().persistent().has(&Key::Target(pool))
     }
 
+    /// The contract that status writes for `pool` go through, if the DAO set one.
+    pub fn status_admin(e: Env, pool: Address) -> Option<Address> {
+        e.storage().persistent().get(&Key::StatusAdmin(pool))
+    }
+
     /// The freeze the lane may still lift.
     pub fn hold(e: Env, pool: Address) -> Option<Hold> {
+        let s = e.storage().persistent();
+        let hold: Hold = s.get(&Key::Hold(pool.clone()))?;
         let ended: u32 = e.storage().instance().get(&Key::EndedHolds).unwrap_or(0);
-        let hold: Hold = e.storage().persistent().get(&Key::Hold(pool))?;
-        (hold.id > ended).then_some(hold)
+        let ended_behind: u32 = Self::status_admin(e.clone(), pool)
+            .and_then(|via| s.get(&Key::EndedBehind(via)))
+            .unwrap_or(0);
+        (hold.id > ended.max(ended_behind)).then_some(hold)
     }
 
     /// Id of that hold, 0 if there is none.
@@ -396,11 +496,23 @@ impl Guardian {
     }
 
     /// Whether a freeze by `engine` would work now: it is the configured
-    /// engine, the lane is open for `pool`, and this contract is the pool's admin.
+    /// engine, the lane is open for `pool`, and this contract is the pool's
+    /// admin, or owns the status-admin that is both the pool's admin and its route.
     pub fn is_ready(e: Env, pool: Address, engine: Address) -> bool {
-        Self::policy_engine(e.clone()) == Some(engine)
-            && Self::is_target(e.clone(), pool.clone())
-            && pool::Client::new(&e, &pool).get_admin() == e.current_contract_address()
+        if Self::policy_engine(e.clone()) != Some(engine)
+            || !Self::is_target(e.clone(), pool.clone())
+        {
+            return false;
+        }
+        let this = e.current_contract_address();
+        let admin = pool::Client::new(&e, &pool).get_admin();
+        match Self::status_admin(e.clone(), pool) {
+            Some(via) => {
+                let owner = status_admin::Client::new(&e, &via).try_get_owner();
+                admin == via && owner == Ok(Ok(Some(this)))
+            }
+            None => admin == this,
+        }
     }
 }
 
