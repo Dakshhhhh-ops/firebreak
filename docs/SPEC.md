@@ -121,6 +121,6 @@ Move funds, change collateral factors, change the admin, set status 0/1/3 direct
 Two identical pools from the real Blend v2 WASM with the real recorded prices and request amounts, one with Firebreak. A response-time slider (seconds after the first bad round **or** after the accepted one) shows which borrows would have been blocked. Everything runs offline with `cargo test`. State what is real, what is reconstructed and what is assumed (unchanged attacker timing and ordering).
 
 ## 7. Judges' path
-Start with Fixed v2.1 at the top of the README, then the table of all six opened pools: who can install Firebreak, who can't, and why. It comes from `packages/census/snapshots/census-2026-12-24.json`. The "Check a pool" page of the dashboard reads any Blend v2 pool the same way. `cd packages/census && npm ci && npm test` tests the census code, and `npm run census -- --out snapshots` reads mainnet again.
+[JUDGE.md](../JUDGE.md) has a three-minute and a ten-minute path. After that, read about Fixed v2.1 in the README, then the table of all six opened pools: who can install Firebreak, who can't, and why. It comes from `packages/census/snapshots/census-2026-12-24.json`. The "Check a pool" page of the dashboard reads any Blend v2 pool the same way. `cd packages/census && npm ci && npm test` tests the census code, and `npm run census -- --out snapshots` reads mainnet again.
 
 `make demo` (offline, no keys), `make test`, `make verify` (checks every testnet ID and hash). Every README claim maps to a command or hash in `CLAIMS.md`.

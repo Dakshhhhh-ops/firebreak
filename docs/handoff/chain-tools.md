@@ -57,7 +57,7 @@ What they can do: change the price while someone else is in the middle of the wa
 
 ## A pool controlled like Fixed v2.1
 
-Blend's Fixed v2.1 has a `pool-status-admin` contract as its admin, and a 4-of-7 multisig owns that contract. Our copy is under `status_admin` in `deployments/testnet.json`. It is **not in the committed record yet**: it comes with the next `--fresh` deploy, because the guardian changed.
+Blend's Fixed v2.1 has a `pool-status-admin` contract as its admin, and a 4-of-7 multisig owns that contract. Our copy is under `status_admin` in `deployments/testnet.json`.
 
 ```
 copies:      { pool, status_admin, owner }                                  // the mainnet addresses, only read

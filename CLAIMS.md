@@ -22,7 +22,7 @@ Every public claim, where it comes from, and how to check it. "Offline" means no
 | Its own check accepts one XLM step of up to 60% | Study `reserves[0].adapter_max_dev_pct` | "Check a pool" page, or read the settings of the pool's oracle on mainnet |
 | The chosen XLM rule: 0 false alarms in the later 303 days with a required second price, 4 without | Study, XLM `periods.later.policies`: `frozen_750_reference_required` and `frozen_750`, `recorded_rounds.false_alarms`. Made after seeing the data | Recompute the study |
 | For EURC the second price caused a false alarm | Study, EURC `periods.later.policies.frozen_750_reference_required` | Recompute the study |
-| We watch the pool on mainnet without permission: 3 live and 2,015 backfilled rounds at the round of 23 Dec 2026, 19:45 UTC, no would-be freeze in either | `eval/live-shadow-fixed-v2.1.jsonl`; policies in `crates/watcher/policies/fixed-v2.1.json` | `cargo run --locked --release -p firebreak-watcher -- summary` from the repo root. The log grows, so the counts do too |
+| We watch the pool on mainnet without permission: 19 live and 2,015 backfilled rounds at the round of 23 Dec 2026, 21:05 UTC, no would-be freeze in either | `eval/live-shadow-fixed-v2.1.jsonl`; policies in `crates/watcher/policies/fixed-v2.1.json` | `cargo run --locked --release -p firebreak-watcher -- summary` from the repo root. The log grows, so the counts do too |
 | The watch sends nothing and needs no key | `crates/watcher/src/pool.rs`; "Watching a real pool in shadow mode" in `docs/handoff/bot.md` | Read; run `shadow-pool` |
 | The "Check a pool" page reads any Blend v2 pool from mainnet, with no wallet | `packages/web/src/pages/Check.tsx`, `packages/census/src/pool.ts` (`checkPool`) | Open https://firebreak-stellar.vercel.app/#/check |
 
@@ -49,10 +49,16 @@ Mainnet census of 24 Dec 2026, read on 23 Dec at 19:14 to 19:15 UTC, ledgers 661
 
 ## How it compares
 
-The quotes were checked against the live pages on 22 Dec 2026.
+The quotes were checked against the live pages on 22 Dec 2026. Price Guard was read on 24 Dec 2026 at commit `c348a4e`. We did not run it.
 
 | Claim | Source | How to check |
 |---|---|---|
+| Price Guard's Pool Breaker works on existing Blend pools, anyone can trip it, and it compares the price the pool uses with a separate guard | Its [README](https://github.com/Plutoski/price-guard/blob/c348a4e/README.md), "A breaker for pools that already exist"; `contracts/pool-breaker/src/lib.rs` | Read |
+| It needs at least two price sources | Same README, "Settings that would defeat the guard are rejected" | Read |
+| It reads three live oracle networks on testnet, and shows the February loans on three pools with links | Same README, status note and replay table | Open the links |
+| It can't be installed at Fixed v2.1 | It has to become the pool's admin (`accept_admin` after `propose_admin`), and Fixed v2.1's admin contract has no `propose_admin` | Read its `accept_admin`; census FixedV2.1 `contract.code.functions` |
+| While it is installed the owner can't change reserves without taking the role back | Same README, "Its limits" | Read |
+| Firebreak's owners keep Blend's other admin functions while it is the pool's admin | guardian test `every_dao_wrapper_reaches_the_pool_and_needs_only_the_dao` | `make test-contracts` |
 | Stellar Oracle Shield by Sun Zu Lab was awarded $120,000 in SCF #43; "an independent, real-time oracle quality monitoring and market health assessment platform" | https://communityfund.stellar.org/project/stellar-oracle-shield-by-sun-zu-lab-vh0 | Open the page and search for the quote |
 | "an oracle risk monitoring and circuit-breaker infrastructure layer"; "protocols can query before accepting oracle-dependent transactions"; "returning a status such as healthy, degraded, or unsafe" | https://communityfund.stellar.org/submissions/recQ4g4OKMNXnHQX4 | Open the page and search for the quotes |
 | We found no public code for Oracle Shield and have not tested the two together | Neither page above links a repository. This is what we found, not proof that none exists | Search for one |
@@ -119,12 +125,12 @@ The quotes were checked against the live pages on 22 Dec 2026.
 | Contract IDs, WASM hashes, deploy and setup transactions | `deployments/testnet.json` `contracts`, `transactions` | `make verify` |
 | The scenario: Shadow records, Active freezes (Admin_On_Ice), the 50,000 tUSDC borrow fails with Blend error 1206, withdraw and repay work, outsider can't unfreeze through the guardian, recovery by an outsider after 6 normal rounds and a 360-ledger hold, borrow works again | `deployments/testnet.json` `scenario.steps` (`observed`, `pool_status`, `tx.error`) | `make verify` |
 | The 50,000 tUSDC borrow simulated successfully before the freeze | step name in `scenario.steps`; the simulation itself sends no transaction, so only the failed borrow is on chain | Rerun `scripts/scenario-testnet.sh story` |
-| 353 checks, 0 failed, after the 22 Dec 2026 redeploy | output of `scripts/verify.sh` at the end of that run (last line `353 ok, 0 failed`) | `make verify`; the count changes if records are added |
+| 512 checks, 0 failed, on 23 Dec 2026 (UTC) | last line of `scripts/verify.sh` in that run, `512 ok, 0 failed` | `make verify`; the count changes if records are added |
 | Bot response: 5 s (1 ledger) in all five runs of 23 Dec 2026 (UTC). In the 22 Dec run the first of five took 40 s, the others 5 s | `deployments/testnet.json` `scenario.bot`; the earlier run under `deployments/archive/` | `bash scripts/verify.sh`, then compare the ledgers of each price and trigger |
 | The Fixed v2.1 route ran on testnet with the mainnet admin contract's code and a real 4-of-7 multisig: three signatures refused, four accepted, a stop, a recovery, an override and control taken back | `deployments/testnet.json` `status_admin`; links in the README's Proof section | `bash scripts/verify.sh`; `node scripts/proof-table.ts --check` |
 | Fixed v2.1's owner multisig set the pool's status through that admin contract on 4 and 10 Nov 2026, four signatures each | Mainnet transactions `64c0d59f…` and `5dd36233…`, linked in the README | Open both on an explorer: operation `set_status`, argument 0, four signatures |
 | A Blend v2 pool's price source can't be changed after creation | Blend's `pool/src/pool/config.rs`: only `execute_initialize` sets `oracle`; `execute_update_pool` doesn't | Read the source at github.com/blend-capital/blend-contracts-v2 |
-| In the first bot run the bot's first check was already tripped, so it reported no time itself | `scenario.bot[0].bot_reported_seconds` is null | Read |
+| In the 40 s run of 22 Dec the bot's first check was already tripped, so it reported no time itself | `deployments/archive/2026-12-23T20-17-29-925Z/testnet.json`, `scenario.bot[0].bot_reported_seconds` is null | Read |
 | Sandbox: a friendbot wallet stages prices, supplies, triggers the freeze, the borrow is refused with 1206, recovery and a borrow work | `deployments/testnet.json` `sandbox.walkthrough`; call table in `docs/handoff/chain-tools.md` | `make verify`; or run the calls yourself with any friendbot wallet |
 | Sandbox: the 5,000 sUSD borrow would go through at the bad price | simulation only, not a transaction; printed by `scripts/scenario-testnet.sh sandbox` | Simulate the borrow yourself after `feed.stage(true)` |
 | Sandbox recovery hold is 3 ledgers, not 360 | `deployments/testnet.json` `sandbox.policy.min_hold_ledgers` | Read the policy on chain |

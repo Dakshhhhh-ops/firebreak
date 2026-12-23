@@ -1,0 +1,117 @@
+# Judge guide
+
+Firebreak lets anyone stop new borrowing on a Blend pool when a price looks wrong, under rules the pool's owners set in advance.
+
+It is testnet only and unaudited. We staged the prices. No pool owner has agreed to use it. The other limits are in the [README](README.md#know-this-first).
+
+## Three minutes
+
+You need a browser. No wallet and no install.
+
+**1. Attack a pool and stop it (about 1 minute).**
+- **Do:** open https://firebreak-stellar.vercel.app/#/live and press "Use a throwaway test key and run every step".
+- **See:** the steps run in order. A fake price makes a 5,000 sUSD loan possible. The page triggers the stop. The same loan is then sent and refused. At the end it says "All steps ran", with a link to each transaction.
+- **Proves:** someone with no special rights can stop a loan, and can reopen the pool once the price is normal.
+- **If it stops halfway:** another visitor may be using the same pool. Press the button again, or go to step 2.
+
+**2. Open two recorded transactions (30 seconds).**
+- **Do:** in the README's [Proof](README.md#proof) tables, open "The same 50,000 tUSDC loan that worked before" and "Three of seven signatures try to hand the pool over".
+- **See:** two failed transactions on a public explorer.
+- **Proves:** the network itself refused both. The page didn't.
+
+**3. Check the real pool (30 seconds).**
+- **Do:** open [Fixed v2.1 on the check page](https://firebreak-stellar.vercel.app/#/check/CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO). It reads mainnet for about ten seconds.
+- **See:** "This pool could install the brake", 4 signatures from 7 keys, and whether borrowing is on now.
+- **Proves:** the largest opened Blend pool in our census could use this without changing its code. It doesn't prove its owners want to.
+
+**4. See the owners set the status by hand (20 seconds).**
+- **Do:** open the pool's mainnet transactions of [4 November](https://stellar.expert/explorer/public/tx/64c0d59f73b0c8fa428692347022037356cd235a6b2cee3a276a7c64009f0bbe) and [10 November 2026](https://stellar.expert/explorer/public/tx/5dd362339f74f52ecbb6415d81a072a7c4c0943127c1a8c77823559ad524bb06).
+- **See:** a `set_status` call with four signatures in each.
+- **Proves:** these owners do use the control that Firebreak automates. Both calls opened borrowing, and the ledger doesn't say why.
+
+**5. Move the slider (30 seconds).**
+- **Do:** open https://firebreak-stellar.vercel.app/#/replay, choose "the first bad price" and drag.
+- **See:** up to 327 s, all three February loans are blocked, $10.87M. From 545 s, none are.
+- **Proves:** how much time there was. This is a reconstruction on Blend's own code, and speed decides the result.
+
+## Ten minutes
+
+You need Git, Node 22.18 or newer, and [rustup](https://rustup.rs). rustup installs the right Rust version by itself. On Windows, Rust also needs Microsoft's C++ build tools.
+
+The commands are the same on Linux, macOS and Windows. On Windows use Git Bash. You don't need `make`.
+
+```sh
+git clone https://github.com/Dakshhhhh-ops/firebreak
+cd firebreak
+```
+
+The first Rust command has to compile, and that takes most of the time. If you are in a hurry, start B in a second terminal while A runs.
+
+**A. Check every testnet record against the network.** Needs only Node.
+
+```sh
+bash scripts/verify.sh
+```
+
+- **See:** one `ok` line per check, then `512 ok, 0 failed`. The number grows when we add records.
+- **Time:** 28 s on our Windows laptop, plus a package install the first time.
+- **Offline:** `bash scripts/verify.sh --offline` checks the saved copies in about 4 s.
+
+**B. Run the contract tests.** They run on Blend's real pool code from mainnet.
+
+```sh
+cargo test --locked -p firebreak-core -p firebreak-guardian -p firebreak-policy -p thin-market-oracle
+```
+
+- **See:** a `test result: ok` line for each of the four packages, with `0 failed`. Together they have more than 100 tests.
+- **Time:** 1 min 45 s from nothing on a GitHub Linux runner. A laptop can take several minutes.
+
+**C. Run the February prices through the bot.** Offline.
+
+```sh
+cargo run --locked -q -p firebreak-watcher -- replay-feed
+```
+
+- **See:** `00:15:22 UTC, ledger 61340315: the bot calls trigger`, then the three real loans 328, 407 and 545 s later.
+- **Time:** 2 s once built.
+
+**D. Read our live watch of Fixed v2.1.** Offline. It reads the log in the repository.
+
+```sh
+cargo run --locked -q -p firebreak-watcher -- summary
+```
+
+- **See:** JSON with `live` and `backfilled` counted apart, and `would_be_freezes` for each asset. At the round of 23 Dec 2026, 21:05 UTC: 19 live, 2,015 backfilled, no would-be freeze.
+- **Time:** under 1 s once built.
+
+**E. Recompute the February replay.** Offline, and optional. It needs a second, optimised build.
+
+```sh
+cargo run --locked --release -p firebreak-replay-lab > /tmp/replay.json
+cmp /tmp/replay.json eval/replay-yieldblox.json && echo same
+```
+
+- **See:** `same`. The file holds the result for every response time.
+- **Time:** about 70 s after the build.
+
+## The four criteria
+
+**Working product**
+- [The test pool you can attack](https://firebreak-stellar.vercel.app/#/live)
+- [Proof: linked transactions](README.md#proof), and the full record in [deployments/testnet.json](deployments/testnet.json)
+- [How the bot behaves](docs/handoff/bot.md)
+
+**Innovation**
+- [The route for a pool whose admin can only set the status](docs/handoff/contracts.md#a-pool-whose-admin-is-a-status-admin-contract)
+- [The rule tested on ten months of prices](eval/README.md), with false alarms and misses counted
+- [How this differs](README.md#how-this-differs) from other tools, and what they do better
+
+**Market fit**
+- [Fixed v2.1: who would sign, what they get and what they give up](README.md#fixed-v21)
+- [Check any Blend pool](https://firebreak-stellar.vercel.app/#/check)
+- [Our study of Fixed v2.1](eval/fixed-v2.1-example.md), which recommends Shadow only
+
+**Code quality**
+- [Guardian tests](contracts/firebreak-guardian/src/test.rs) and [policy tests](contracts/firebreak-policy/src/test.rs), on Blend's real pool code
+- [SECURITY.md](SECURITY.md): what our reviews found, and what is still open
+- [CLAIMS.md](CLAIMS.md): every claim with its file and command
