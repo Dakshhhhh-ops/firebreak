@@ -2,6 +2,8 @@ import { Account, Contract, contract, Networks, TransactionBuilder, nativeToScVa
 import type { Transport } from './transport.ts';
 
 export const MAINNET_RPC = 'https://mainnet.sorobanrpc.com';
+// Used by the web page when the first one limits a visitor's requests.
+export const MAINNET_RPC_BACKUP = 'https://rpc.lightsail.network';
 export const MAINNET_HORIZON = 'https://horizon.stellar.org';
 
 // Fixed source + zero timebounds keep the simulated tx XDR byte-identical between runs,
@@ -48,27 +50,34 @@ export class Chain {
     const storage: Record<string, unknown> = {};
     for (const m of inst.storage ?? []) storage[String(scValToNative(m.key))] = scValToNative(m.val);
     const h = inst.executable?.wasmHash?.value;
-    return { wasm: h ? Buffer.from(h).toString('hex') : null, storage };
+    return { wasm: h ? hex(h) : null, storage };
   }
 
   // What an uploaded wasm can do, read from its contract-code entry.
   async wasmInfo(hash: string): Promise<WasmInfo | null> {
-    const key = Buffer.concat([Buffer.from([0, 0, 0, 7]), Buffer.from(hash, 'hex')]).toString('base64'); // LedgerKey::ContractCode
-    const code = (await this.entry(key))?.contractCode?.code as Uint8Array | undefined;
+    const key = [0, 0, 0, 7, ...hash.match(/../g)!.map((b) => parseInt(b, 16))]; // LedgerKey::ContractCode
+    const code = (await this.entry(btoa(String.fromCharCode(...key))))?.contractCode?.code as Uint8Array | undefined;
     if (!code) return null;
-    const wasm = Buffer.from(code);
-    const mod = new WebAssembly.Module(wasm);
+    const wasm = new Uint8Array(code);
+    const mod = await WebAssembly.compile(wasm);
     const names = new Set(WebAssembly.Module.exports(mod).filter((x) => x.kind === 'function' && x.name !== '_').map((x) => x.name));
     // A contract may ship no spec; its exports still list every callable function.
-    try { for (const f of contract.Spec.fromWasm(wasm).funcs()) names.add(String(f.name)); } catch { /* exports only */ }
-    const meta = WebAssembly.Module.customSections(mod, 'contractmetav0').map((b) => Buffer.from(b).toString('latin1')).join('');
+    try { for (const f of contract.Spec.fromWasm(wasm as Buffer).funcs()) names.add(String(f.name)); } catch { /* exports only */ }
+    const meta = WebAssembly.Module.customSections(mod, 'contractmetav0').map((b) => latin1(b)).join('');
     return {
       functions: [...names].sort(),
       // Host functions l.6 update_current_contract_wasm and l.j update_current_contract_executable_ref.
       can_upgrade: WebAssembly.Module.imports(mod).some((x) => x.module === 'l' && ['6', 'j'].includes(x.name)),
-      names_propose_admin: wasm.includes('propose_admin'),
+      names_propose_admin: latin1(wasm).includes('propose_admin'),
       source_repo: meta.match(/github:[\w.-]+\/[\w.-]+/)?.[0] ?? null,
     };
+  }
+
+  /** One persistent storage entry, or null. */
+  async data(id: string, key: xdr.ScVal): Promise<unknown> {
+    const k = xdr.LedgerKey.contractData(new xdr.LedgerKeyContractData({ contract: new Contract(id).address().toScAddress(), key, durability: xdr.ContractDataDurability.persistent }));
+    const e = await this.entry(k.toXDR('base64'));
+    return e ? scValToNative(e.contractData.val) : null;
   }
 
   private async entry(keyXdr: string): Promise<any | null> {
@@ -94,6 +103,8 @@ export interface HorizonAccount {
   flags: Record<string, boolean>;
 }
 
+const hex = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
+const latin1 = (b: BufferSource) => new TextDecoder('latin1').decode(b);
 export const addr = (a: string) => nativeToScVal(a, { type: 'address' });
 
 function firstLine(s: string) {

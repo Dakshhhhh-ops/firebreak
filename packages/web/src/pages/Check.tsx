@@ -1,0 +1,210 @@
+import { type FormEvent, useCallback, useEffect, useState } from "react";
+import { Chain, MAINNET_RPC_BACKUP } from "../../../census/src/chain";
+import { checkPool, KNOWN_V2_POOLS, type PoolCheck, type PoolRow } from "../../../census/src/pool";
+import { FEEDS, type PriceSource, priceSources } from "../../../census/src/prices";
+import { liveTransport } from "../../../census/src/transport";
+import { MAX_POLICIES } from "../../../sdk/src/policy";
+import censusJson from "../generated/census.json";
+import thresholdsJson from "../generated/thresholds.json";
+import { type Census, STATUS, type Thresholds } from "../lib/data";
+import { count, dateTime, duration, int, pct, usd } from "../lib/format";
+import { controlOf, installSteps, isPlaceholder, keepAndGive, moneyLine, ownerCalls, ROUTE, whoSigns, why } from "../lib/install";
+import { poolPolicies, readable, reserveName } from "../lib/policies";
+import { AccountLink, ContractLink, Export, Section, Table } from "../ui";
+import { fixed, FixedV21 } from "./FixedExample";
+
+const thresholds = thresholdsJson as unknown as Thresholds | null;
+const guardians = (censusJson as unknown as Census | null)?.guardians_known ?? [];
+/** Shared between two public servers, with about 15 seconds of waiting in all, before the page says it can't reach the network. */
+const TRIES = 5;
+
+const ABSENT = {
+  "bad-address": ["That isn't a contract address", "A pool's address starts with C and has 56 letters and digits. Check that you copied all of it."],
+  "no-contract": ["There is no contract at this address", "We looked on Stellar's main network. If your pool is on a test network, this page can't read it."],
+  "not-blend": ["This is not a Blend v2 pool we recognise", "The contract exists, but no Blend v2 pool factory says it made it. Blend v1 pools and other lending contracts are not covered."],
+} as const;
+
+type Prices = PriceSource[] | "failed" | null;
+type State = { kind: "idle" | "loading" } | { kind: "error"; message: string } | { kind: "done"; check: PoolCheck; ledger: number; at: number };
+
+export function Check({ arg: id }: { arg: string }) {
+  const [text, setText] = useState(id);
+  const [state, setState] = useState<State>({ kind: "idle" });
+  const [prices, setPrices] = useState<Prices>(null);
+  const [attempt, setAttempt] = useState(0);
+  const retry = useCallback(() => setAttempt((n) => n + 1), []);
+
+  useEffect(() => {
+    setText(id);
+    setPrices(null);
+    if (!id) return setState({ kind: "idle" });
+    let stale = false;
+    setState({ kind: "loading" });
+    (async () => {
+      const c = new Chain(liveTransport({}, TRIES, MAINNET_RPC_BACKUP));
+      const check = await checkPool(c, id, guardians);
+      if (stale) return;
+      setState({ kind: "done", check, ledger: c.latestLedger, at: Date.now() / 1000 });
+      if (!check.found || !check.row.oracle) return;
+      const p = await priceSources(c, check.row.oracle, check.row.reserves).catch(() => "failed" as const);
+      if (!stale) setPrices(p);
+    })().catch((e) => !stale && setState({ kind: "error", message: (e as Error).message }));
+    return () => { stale = true; };
+  }, [id, attempt]);
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    const next = text.trim();
+    if (next === id) retry();
+    else location.hash = `#/check/${encodeURIComponent(next)}`;
+  };
+  const s = state;
+  return (
+    <>
+      <header className="page-head">
+        <h1>Could your pool install the brake?</h1>
+        <p className="lede">Paste the address of a Blend v2 pool. This page reads it from Stellar's main network and tells you who would have to sign, and what for. It only reads. It needs no wallet and sends nothing.</p>
+        <form className="check" onSubmit={submit}>
+          <label htmlFor="pool">Pool address</label>
+          <input id="pool" className="mono" value={text} onChange={(e) => setText(e.target.value)} placeholder="C…" required autoComplete="off" autoCapitalize="characters" spellCheck={false} />
+          <button className="primary" disabled={s.kind === "loading"}>Check</button>
+        </form>
+        <nav className="picks" aria-label="Blend's opened pools">
+          <span>Or pick one of the six pools that have opened:</span>
+          {Object.entries(KNOWN_V2_POOLS).map(([name, pool]) => <a key={pool} href={`#/check/${pool}`} aria-current={pool === id ? "true" : undefined}>{name}</a>)}
+        </nav>
+      </header>
+      <div role="status">
+        {s.kind === "loading" && <p className="loading">Reading the pool from mainnet. This takes about ten seconds…</p>}
+        {s.kind === "done" && !s.check.found && <div className="answer-box"><h2>{ABSENT[s.check.why][0]}</h2><p>{ABSENT[s.check.why][1]}</p></div>}
+        {s.kind === "error" && <div className="missing"><p><strong>We couldn't read mainnet.</strong> We tried {TRIES} times. This says nothing about the pool.</p><p className="mono">{s.message}</p><button onClick={retry}>Try again</button></div>}
+      </div>
+      {s.kind === "done" && s.check.found && <Report row={s.check.row} ledger={s.ledger} at={s.at} prices={prices} retry={retry} />}
+    </>
+  );
+}
+
+function Report({ row: p, ledger, at, prices, retry }: { row: PoolRow; ledger: number; at: number; prices: Prices; retry: () => void }) {
+  const list = Array.isArray(prices) ? prices : null;
+  const example = fixed?.pool === p.id ? fixed : null;
+  const second = Object.fromEntries(example?.reserves.flatMap((r) => (r.second_price ? [[r.asset, r.second_price]] : [])) ?? []);
+  const out = list && thresholds ? poolPolicies(p, list, thresholds.policy, second) : null;
+  const withSecond = out?.policies.filter((x) => x.policy.refs.length) ?? [];
+  const c = controlOf(p);
+  const [status, blendName] = p.status === null ? [null, null] : STATUS[p.status] ?? [`Unknown status ${p.status}`, ""];
+  const on = p.status === null ? null : p.status <= 1;
+  const steps = installSteps(p, out?.policies.map((x) => x.asset) ?? []);
+  const sides = keepAndGive(p);
+  const votes = c?.who.governor;
+  return (
+    <>
+      <Section id="answer" title={p.name} note={<><p><ContractLink id={p.id} net="public" /></p><p>Read from mainnet at ledger {int(ledger)}.</p></>}>
+        <p className="status">{{ yes: "This pool could install the brake", no: "This pool can't install the brake", unclear: "We can't tell if this pool could install the brake" }[p.can_install]}<small>{why(p)}</small></p>
+        <dl className="rows">
+          <div><dt>Is borrowing on now?</dt><dd>{on === null ? "We couldn't read it." : <><strong>{on ? "Yes" : "No"}.</strong> {status}. <small>Blend calls this {blendName}.</small></>}</dd></div>
+          {p.install_route && <div><dt>Route</dt><dd>{ROUTE[p.install_route]}.</dd></div>}
+          <div><dt>Who has to sign</dt><dd>{whoSigns(p)}{c && p.can_install === "yes" && <> <small>{votes ? "Governor" : "Account"} <AccountLink id={c.id} /></small></>}</dd></div>
+          {on === false && p.can_install === "yes" && <div><dt>What that means today</dt><dd>Borrowing is already off, so a brake has nothing to stop. Installing it would not reopen the pool. The use is that when borrowing comes back, it comes back with a brake.</dd></div>}
+        </dl>
+        {p.can_install === "yes" && <p>"Could" means the signatures on-chain allow it. It doesn't mean the pool's owners know of Firebreak, use it or plan to, or that someone still holds the keys.</p>}
+        {p.errors.length > 0 && <div className="missing"><p><strong>Some of the pool couldn't be read.</strong></p><p className="mono">{p.errors.join("; ")}</p><button onClick={retry}>Read it again</button></div>}
+      </Section>
+
+      <Section id="money" title="How much is in it" note={p.money && <p>Read at ledger {int(p.money.ledger)}, {dateTime(p.money.time)} UTC. Dollar values use the pool's own price source.</p>}>
+        {p.money ? <>
+          <p>{moneyLine(p.money)}</p>
+          <Table stack label="Money in the pool by asset">
+            <thead><tr><th>Asset</th><th>Supplied</th><th>Borrowed</th><th>Holds now</th><th>Supplied, in dollars</th></tr></thead>
+            <tbody>{p.reserves.map((r) => (
+              <tr key={r.asset}><td className="lead">{reserveName(r.symbol)}</td><td data-l="Supplied">{int(r.supplied!)}</td><td data-l="Borrowed">{int(r.borrowed!)}</td><td data-l="Holds now">{int(r.held!)}</td><td data-l="In dollars">{r.price === null ? "Not priced" : usd(r.supplied! * r.price)}</td></tr>
+            ))}</tbody>
+          </Table>
+          <p className="muted">Supplied and borrowed include interest. This is the size of the pool. It is not what an attacker could take, or what a brake would save.</p>
+        </> : <p>We couldn't read all of this pool's balances.</p>}
+      </Section>
+
+      <Section id="prices" title="Where its prices come from" note={<p>The pool asks one contract for prices, <ContractLink id={p.oracle ?? ""} net="public" />. That contract usually passes on a price feed. The brake reads the feed itself.</p>}>
+        {prices === null && <p className="loading">Reading the price sources…</p>}
+        {prices === "failed" && <div className="missing"><p><strong>The price sources didn't load.</strong></p><button onClick={retry}>Try again</button></div>}
+        {list && <Table stack label="Price source of each asset">
+          <thead><tr><th>Asset</th><th>Price source</th><th>The pool's own check</th><th>Could the brake read it?</th></tr></thead>
+          <tbody>{list.map((x) => (
+            <tr key={x.asset}>
+              <td className="lead">{reserveName(p.reserves.find((r) => r.asset === x.asset)?.symbol ?? null)}</td>
+              <td data-l="Price source"><div>{x.kind === "fixed" ? "None. The pool always counts it as exactly 1." : x.kind === "unknown" ? "We can't tell from the pool's price contract." : <>{FEEDS[x.feed!] ?? "A feed we don't know"} <small className="nowrap"><ContractLink id={x.feed!} net="public" /></small></>}</div></td>
+              <td data-l="Pool's own check">{x.kind !== "feed" ? "None" : x.max_dev_pct === null ? "Not known" : x.max_dev_pct === 0 ? "None" : `Refuses a price more than ${x.max_dev_pct}% from the one before`}</td>
+              <td data-l="Could the brake read it?">{canRead(x, at)}</td>
+            </tr>
+          ))}</tbody>
+        </Table>}
+      </Section>
+
+      <Section id="today" title="What you can do today, without asking anyone" note={<p>Shadow means the rule keeps a record and does nothing else.</p>}>
+        <p>You can watch what the brake would have done. This touches nothing: the pool never hears from Firebreak, and nobody has to agree or sign.</p>
+        {list && (list.some(readable)
+          ? <>
+            <p>Run the recorder from the source code on this pool's price {new Set(list.filter(readable).map((x) => x.feed)).size === 1 ? "feed" : "feeds"}. It reads public prices, applies the rule to each new one, and writes the result to a file on your computer.</p>
+            <pre tabIndex={0}>{example ? "cargo run --release -p firebreak-watcher -- shadow-pool \\\n  --out fixed-v2.1.jsonl" : [...new Set(list.filter(readable).map((x) => x.feed!))].map((f, i) => `cargo run --release -p firebreak-watcher -- shadow \\\n  --feed ${f} \\\n  --out shadow-${i + 1}.jsonl`).join("\n\n")}</pre>
+          </>
+          : <p>The recorder can't read any of this pool's price sources yet.</p>)}
+        <p><a href="#/policy">Try the rule on ten months of recorded prices</a> or <a href="#/evidence">see the log we keep ourselves</a>.</p>
+      </Section>
+
+      {example && <FixedV21 e={example} />}
+
+      {p.can_install === "yes" && p.install_route && <>
+        <Section id="steps" title="How it would be installed" note={<>
+          <p>Addresses in full are real. <mark>&lt;Marked&gt;</mark> ones don't exist yet, or are yours to choose.</p>
+          {c && <p>The owners here are {votes ? "the voters of governor" : "the signers of account"} <AccountLink id={c.id} />.</p>}
+        </>}>
+          <div className="missing"><p><strong>Don't do this with real deposits yet.</strong> Firebreak is unaudited and has no contracts on mainnet. This list shows what it would take.{example && " For this pool we recommend stopping at the Shadow step."}</p></div>
+          {out && <>
+            <p>The owners make {ownerCalls(steps, out.policies.length)} in total.{votes && ` Each one is a vote of about ${int(votes.approx_hours)} hours.`}</p>
+            <ol className="try calls">{steps.map((s, i) => (
+              <li key={i}>
+                <h3>{s.who}: <code>{s.call}</code> on the {s.on}</h3>
+                <p>{s.what}</p>
+                <dl>
+                  {s.id && <div><dt>contract</dt><dd>{s.id}</dd></div>}
+                  {s.args.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{isPlaceholder(v) ? <mark>{v}</mark> : v}</dd></div>)}
+                </dl>
+              </li>
+            ))}</ol>
+          </>}
+          {!out && <p className="loading">The list needs the price sources first.</p>}
+        </Section>
+        <Section id="trade" title="What the owners keep, and what they give up">
+          <div className="pair">
+            <div><h3>Keep</h3><ul>{sides.keep.map((x) => <li key={x}>{x}</li>)}</ul></div>
+            <div><h3>Give up</h3><ul>{sides.give.map((x) => <li key={x}>{x}</li>)}</ul></div>
+          </div>
+        </Section>
+      </>}
+
+      {out && thresholds && <Section id="file" title="A policy file for this pool" note={<p>Checked here with the same rules the contract applies when a policy is set.</p>}>
+        {out.policies.length === 0 ? <p>None of this pool's price sources can be read by the brake, so there is nothing to write a policy for.</p> : <>
+          <p>
+            {count(out.policies.length, "policy", "policies")}, one per asset, with our tested numbers: stop when a price is more than {pct(thresholds.policy.max_dev_bps)} from the median of the last {thresholds.policy.records}.
+            {" "}Treat them as a starting point. On rarely traded assets this rule stops too often, and even XLM had false alarms. <a href="#/evidence">See the results</a>.
+          </p>
+          {withSecond.map((x) => <p key={x.asset}>{x.reserve} only trips when a second price, {FEEDS[second[x.asset]] ?? second[x.asset]}, disagrees with the feed by more than {pct(x.policy.ref_max_dev_bps)}.</p>)}
+          <p>{withSecond.length ? "The other assets have" : "The file has"} no second price. You can add up to four per asset, and three or more is better: with none, a small price drop that is held for an hour can stop a healthy pool until the owners act.</p>
+          {p.backstop_q4w_pct !== null && <p>It uses the milder stop, level 2. Pick level 4 if a few people could bring the share of the pool's insurance fund that is waiting to leave to 75%, because they could then lift level 2. It is {p.backstop_q4w_pct.toFixed(1)}% now.</p>}
+          {list!.length > out.policies.length && <p>Left out, because there is no feed the brake can read: {list!.filter((x) => !readable(x)).map((x) => reserveName(p.reserves.find((r) => r.asset === x.asset)?.symbol ?? null)).join(", ")}.</p>}
+          {out.policies.length > MAX_POLICIES && <p><strong>The contract takes at most {MAX_POLICIES} policies per pool.</strong> Remove some before you use this file.</p>}
+          <Export name={`firebreak-policy-${p.name.replace(/\W+/g, "-")}.json`} problems={out.problems} data={{
+            example: example ? `${example.label.join(". ")}. Recommendation: Shadow only.` : "Starting values. Not endorsed by the pool's owners. Every policy starts in Shadow.", network: "mainnet", mode: "Shadow", pool: p.id, read_at_ledger: ledger, policies: out.policies,
+          }} />
+        </>}
+      </Section>}
+    </>
+  );
+}
+
+function canRead(x: PriceSource, now: number): string {
+  if (x.kind === "fixed") return "There is nothing to check";
+  if (x.kind === "unknown") return "We can't tell";
+  if (x.rounds === null) return "No. The feed doesn't answer the standard question for recent prices";
+  if (!readable(x)) return `No. It gave only ${count(x.rounds, "recent price")}`;
+  return `Yes. The newest price was ${duration(Math.max(0, now - x.newest_ts!))} old`;
+}

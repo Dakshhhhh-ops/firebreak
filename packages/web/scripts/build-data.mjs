@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { fileURLToPath } from "node:url";
+import { reducePoolLog } from "./pool-log.mjs";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 const out = fileURLToPath(new URL("../src/generated/", import.meta.url));
@@ -38,6 +39,8 @@ write("replay", json("eval/replay-yieldblox.json"));
 write("results", json("eval/results.json"));
 write("reference", json("eval/results-with-reference.json"));
 write("etherfuse", json("eval/etherfuse-example.json"));
+write("fixed", fixedExample());
+write("poollog", reducePoolLog(text("eval/live-shadow-fixed-v2.1.jsonl") ?? ""));
 write("deployment", json("deployments/testnet.json"));
 write("census", latest ? { file: snapshots + latest, ...json(snapshots + latest) } : null);
 write("thresholds", thresholds && { calibration: thresholds.calibration, known_bias: thresholds.known_bias, policy: thresholds.policy, rule: thresholds.rule });
@@ -56,6 +59,21 @@ function incident() {
   const t = trades[i];
   const day = new Date(t.ts * 1000).toISOString().slice(0, 10);
   return { ts: t.ts, cost_usdc: t.counter_amount, price: t.price, price_before: trades[i - 1].price, stopped_ts: Date.parse(`${day}T${ice[1]}Z`) / 1000 };
+}
+
+/** eval/fixed-v2.1-example.json is 110 KB: keep the labels and, per reserve, what the frozen numbers did with and without a second price on the later data. */
+function fixedExample() {
+  const e = json("eval/fixed-v2.1-example.json");
+  if (!e) return null;
+  const reserves = e.reserves.map((r) => {
+    const { from_ts, to_ts, policies } = r.periods.later;
+    const run = (name) => policies[name] && (({ freezes, false_alarms, needs_the_dao, bad_prints_caught }) => ({ freezes, false_alarms, needs_the_dao, bad_prints_caught }))(policies[name].recorded_rounds);
+    const without = run("frozen_750"), required = run("frozen_750_reference_required") ?? null;
+    // A second price goes into the pool's policy file only if the example chose it on the earlier data and it had no false alarm later.
+    const second_price = r.chosen_on_the_earlier_period.policy === "frozen_750_reference_required" && required.false_alarms === 0 ? r.reference : null;
+    return { reserve: r.reserve, asset: r.asset, max_dev_pct: r.adapter_max_dev_pct, first_ts: r.periods.earlier.from_ts, later_from_ts: from_ts, last_ts: to_ts, without, required, second_price };
+  });
+  return { label: e.label, pool: e.pool.contract, reserves };
 }
 
 /** eval/live-shadow.jsonl is several MB and grows: keep only counts and trips. Line types are described in crates/watcher/src/shadow.rs. */

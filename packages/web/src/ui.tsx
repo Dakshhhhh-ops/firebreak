@@ -5,6 +5,7 @@ const EXPLORER = "https://stellar.expert/explorer/";
 type Net = "testnet" | "public";
 export const Tx = ({ hash, net = "testnet" }: { hash: string; net?: Net }) => <Out href={`${EXPLORER}${net}/tx/${hash}`} label={`Transaction ${hash}`}>{short(hash)}</Out>;
 export const ContractLink = ({ id, net = "testnet" }: { id: string; net?: Net }) => <Out href={`${EXPLORER}${net}/contract/${id}`} label={`Contract ${id}`}>{short(id)}</Out>;
+export const AccountLink = ({ id }: { id: string }) => id.startsWith("C") ? <ContractLink id={id} net="public" /> : <Out href={`${EXPLORER}public/account/${id}`} label={`Account ${id}`}>{short(id)}</Out>;
 const Out = ({ href, label, children }: { href: string; label: string; children: ReactNode }) => (
   <a className="mono" href={href} target="_blank" rel="noreferrer" title={label} aria-label={`${label}, opens the block explorer`}>{children}</a>
 );
@@ -45,3 +46,15 @@ export type Tone = "held" | "late" | "lost";
 export const Key = ({ items }: { items: [Tone, string][] }) => (
   <ul className="key">{items.map(([t, s]) => <li key={s}><span className={`swatch fill-${t}`} />{s}</li>)}</ul>
 );
+
+/** Shows and saves a file, unless the contract would refuse what is in it. */
+export function Export({ name, data, problems }: { name: string; data: unknown; problems: string[] }) {
+  if (problems.length) return <div className="missing"><p><strong>The contract would refuse this policy, so there is no file.</strong></p>{problems.map((x) => <p key={x}>{x}</p>)}</div>;
+  const json = JSON.stringify(data, null, 2);
+  const save = () => {
+    const url = URL.createObjectURL(new Blob([`${json}\n`], { type: "application/json" }));
+    Object.assign(document.createElement("a"), { href: url, download: name }).click();
+    URL.revokeObjectURL(url);
+  };
+  return <><button onClick={save}>Download the policy file</button><details><summary>Show the file</summary><pre tabIndex={0}>{json}</pre></details></>;
+}

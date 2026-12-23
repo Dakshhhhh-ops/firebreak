@@ -1,0 +1,90 @@
+import { readFileSync } from "node:fs";
+import { expect, test } from "vitest";
+import { Chain } from "../../../census/src/chain";
+import { type PriceSource, priceSources } from "../../../census/src/prices";
+import { replayTransport } from "../../../census/src/transport";
+import { policyProblems } from "../../../sdk/src/policy";
+import censusJson from "../generated/census.json";
+import thresholdsJson from "../generated/thresholds.json";
+import fixedJson from "../generated/fixed.json";
+// @ts-expect-error a build script without types
+import { reducePoolLog } from "../../scripts/pool-log.mjs";
+import type { Census, FixedExample, Thresholds } from "./data";
+import { installSteps, isPlaceholder, moneyLine, ownerCalls, whoSigns, why } from "./install";
+import { policyNumbers, poolPolicies } from "./policies";
+
+const census = censusJson as unknown as Census, { policy } = thresholdsJson as unknown as Thresholds;
+const recorded = new Chain(replayTransport(JSON.parse(readFileSync(new URL("../../../census/test/fixtures/prices-2026-12-24.json", import.meta.url), "utf8"))));
+const pool = (name: string) => census.pools.find((p) => p.name === name)!;
+const policies = async (name: string) => poolPolicies(pool(name), await priceSources(recorded, pool(name).oracle!, pool(name).reserves), policy);
+
+test("exports a policy the contract takes for every asset it can read", async () => {
+  const names: Record<string, string> = {};
+  for (const p of census.pools.slice(0, 6)) {
+    const r = await policies(p.name);
+    expect(r.problems).toEqual([]);
+    names[p.name] = r.policies.map((x) => x.reserve).join(" ");
+    for (const { policy: x } of r.policies) {
+      expect(x.ref_max_dev_bps).toBe(690);
+      // A second price added later must not make the contract refuse.
+      expect(policyProblems({ ...x, refs: [{ source: { Sep40: ["OTHER", { Other: "X" }] }, max_age: 600 }], require_ref: true })).toEqual([]);
+    }
+  }
+  expect(names).toEqual({ FixedV2: "XLM USDC EURC", "FixedV2.1": "XLM USDC EURC", YieldBloxV2: "XLM EURC AQUA USTRY CETES", Orbit: "XLM USTRY CETES", Forex: "XLM", Etherfuse: "XLM USDC CETES USTRY TESOURO" });
+});
+
+test("FixedV2.1 gets a second price for XLM only, at 690", async () => {
+  const f = fixedJson as unknown as FixedExample, p = pool("FixedV2.1");
+  expect(f.pool).toBe(p.id);
+  const second = Object.fromEntries(f.reserves.filter((r) => r.second_price).map((r) => [r.asset, r.second_price!]));
+  const { policies: x, problems } = poolPolicies(p, await priceSources(recorded, p.oracle!, p.reserves), policy, second);
+  expect(problems).toEqual([]);
+  expect(x.map(({ reserve, policy: q }) => [reserve, q.refs.length, q.require_ref, q.ref_max_dev_bps])).toEqual([["XLM", 1, true, 690], ["USDC", 0, false, 690], ["EURC", 0, false, 690]]);
+  expect(x[0].policy.refs[0].source).toEqual({ Sep40: ["CALI2BYU2JE6WVRUFYTS6MSBNEHGJ35P4AVCZYF3B6QOE3QKOB2PLE6M", { Stellar: x[0].asset }] });
+});
+
+test("reports what the contract would refuse, by asset", () => {
+  const s: PriceSource = { asset: pool("FixedV2").reserves[0].asset, kind: "feed", feed: "F", feed_asset: ["Other", "XLM"], max_dev_pct: 0, rounds: 20, newest_ts: 1 };
+  expect(poolPolicies(pool("FixedV2"), [s], { ...policy, records: 20 }).problems).toEqual(["XLM: records must be 1 to 19"]);
+  expect(poolPolicies(pool("FixedV2"), [{ ...s, rounds: 9 }, { ...s, rounds: null }], policy).policies).toEqual([]);
+});
+
+test("every distance the policy page offers leaves room for a second price", () => {
+  for (const dev of [100, 150, 200, 300, 500, 750, 1000, 1500, 2000, 3000]) {
+    const p = { feed: "F", feed_asset: { Other: "X" }, ...policyNumbers({ ...policy, max_dev_bps: dev, band_bps: dev }), refs: [{ source: { Sep40: ["R", { Other: "X" }] as [string, { Other: string }] }, max_age: 600 }] };
+    expect([dev, policyProblems(p)]).toEqual([dev, []]);
+  }
+});
+
+test("the steps follow the pool's route and use its real addresses", () => {
+  const steps = (name: string) => installSteps(pool(name), ["A", "B"]);
+  expect(steps("FixedV2")).toEqual([]);
+  expect(steps("Orbit").map((s) => s.call)).toEqual(["deploy", "deploy", "set_policy", "set_policy_engine", "propose_admin", "accept_pool_admin", "set_target", "is_ready", "set_mode"]);
+  const f = steps("FixedV2.1"), admin = "CDGQFAOSQXRZEEVAXL4CIWNJZJINYOHYRGFRUCWSNIMW2LBOVLUC3CPK";
+  expect(f.map((s) => s.call)).toEqual(["deploy", "deploy", "set_policy", "set_policy_engine", "set_status_admin", "set_target", "transfer_ownership", "accept_status_admin", "is_ready", "set_mode"]);
+  expect(f[6]).toMatchObject({ id: admin });
+  expect(f[0].args[0]).toEqual(["dao", "GBCAS7XIGDRZY4BMABJMGGW7J3YTITRRV5BTEMFQE5ZZSSVWHHX2ZSS4"]);
+  expect(f[4].args).toEqual([["pool", pool("FixedV2.1").id], ["status_admin", admin]]);
+  expect(ownerCalls(f, 3)).toBe("11 calls");
+  // Anything that isn't a real address or a plain value is marked.
+  for (const s of f) for (const [k, v] of s.args) expect([k, isPlaceholder(v) || /^[CG][A-Z2-7]{55}$|^(none|true|1 \(Active\))$/.test(v)]).toEqual([k, true]);
+});
+
+test("says who has to sign", () => {
+  expect(whoSigns(pool("FixedV2.1"))).toBe("4 signatures, from the 7 keys that can sign for this account.");
+  expect(whoSigns(pool("FixedV2"))).toMatch(/^Nobody can/);
+  expect(whoSigns(pool("YieldBloxV2"))).toContain("turnout of 5% and 51% in favour");
+  expect(why(pool("FixedV2.1"))).toContain("with 4 of 7 signatures");
+});
+
+test("names assets without a price", () => {
+  expect(moneyLine(pool("Forex").money!)).toContain("USDx, EURx, GBPx");
+  expect(moneyLine(pool("Orbit").money!)).not.toContain("Not counted");
+});
+
+test("the pool log counts live and later rounds apart, and an absent file gives nothing", () => {
+  const round = (backfilled: boolean, closed_at: number, ...would: string[]) => JSON.stringify({ type: "round", backfilled, closed_at, reserves: Object.fromEntries(would.map((w, i) => [i, { would: w }])) });
+  const log = [JSON.stringify({ type: "watch", config: { pool: "P" } }), round(true, 1, "freeze", "quiet"), round(true, 2, "stay_frozen"), JSON.stringify({ type: "gap", missing_rounds: 3 }), round(false, 9, "quiet"), round(false, 10, "freeze", "freeze"), '{"type":"rou'].join("\n");
+  expect(reducePoolLog(log)).toEqual({ pool: "P", first_live_ts: 9, live: 2, live_stops: 2, backfilled: 2, backfilled_stops: 1, missing_rounds: 3 });
+  expect(reducePoolLog("")).toBeNull();
+});

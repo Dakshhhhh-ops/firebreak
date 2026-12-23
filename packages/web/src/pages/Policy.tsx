@@ -6,7 +6,10 @@ import thresholdsJson from "../generated/thresholds.json";
 import type { History, Results, Thresholds } from "../lib/data";
 import { clock, count, date, dateTime, duration, int, pct, price } from "../lib/format";
 import { decode, type Freeze, gunzip, loadRule, type RuleCfg, type Ticks, toUsd } from "../lib/rule";
-import { Missing, Section, Table } from "../ui";
+import { policyProblems } from "../../../sdk/src/policy";
+import { fetchRetry } from "../../../census/src/transport";
+import { policyNumbers } from "../lib/policies";
+import { Export, Missing, Section, Table } from "../ui";
 
 const history = historyJson as unknown as History | null;
 const thresholds = thresholdsJson as unknown as Thresholds | null;
@@ -35,11 +38,12 @@ function Builder({ h, th }: { h: History; th: Thresholds }) {
   const [set, setSet] = useState(committed);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let stale = false;
     const get = async (url: string) => {
-      const r = await fetch(url);
+      const r = await fetchRetry(url, undefined, 4);
       if (!r.ok) throw new Error(`${url} answered ${r.status}`);
       return r.arrayBuffer();
     };
@@ -52,12 +56,13 @@ function Builder({ h, th }: { h: History; th: Thresholds }) {
       if (!stale) setLoaded({ asset, ticks, run });
     })().catch((e) => !stale && setError(e.message));
     return () => { stale = true; };
-  }, [asset, h, th]);
+  }, [asset, h, th, attempt]);
 
   const cfg = {
     records: set.records, min_history: Math.floor(set.records / 2), max_dev_bps: set.dev, max_age: th.policy.max_age, resolution: th.policy.resolution,
     normal_rounds: th.policy.normal_rounds, band_bps: set.dev, min_hold_ledgers: set.hold,
   };
+  const numbers = policyNumbers(cfg, set.level);
   const freezes = useMemo(() => loaded?.run(cfg) ?? [], [loaded, set]);
   const changed = JSON.stringify(set) !== JSON.stringify(committed);
   const withOwn = (list: number[], v: number) => [...new Set([...list, v])].sort((a, b) => a - b);
@@ -91,12 +96,13 @@ function Builder({ h, th }: { h: History; th: Thresholds }) {
         </label>
         <button type="button" disabled={!changed} onClick={() => setSet(committed)}>{changed ? "Back to our thresholds" : "These are our thresholds"}</button>
       </form>
-      {error && <div className="missing"><p><strong>The price history didn't load.</strong> {error}</p></div>}
+      {error && <div className="missing"><p><strong>The price history didn't load.</strong> We tried four times.</p><p className="mono">{error}</p><button onClick={() => setAttempt(attempt + 1)}>Try again</button></div>}
       {!loaded && !error && <p className="loading">Loading price history…</p>}
       {loaded && <Outcome key={loaded.asset} d={loaded} freezes={freezes} split={h.split_ts} level={set.level} busy={loaded.asset !== asset} />}
       <Section id="export" title="Take it with you" note="A new policy always starts in Shadow. Only the owners can switch it to Active, with a separate signed call.">
-        <p>These are the values for the engine's <code>set_policy</code> call. The feed address, the asset and any independent price sources are yours to add.</p>
-        <pre tabIndex={0}>{JSON.stringify({ records: cfg.records, min_history: cfg.min_history, max_dev_bps: cfg.max_dev_bps, max_age: cfg.max_age, ref_max_dev_bps: cfg.max_dev_bps, require_ref: false, level: set.level, min_hold_ledgers: cfg.min_hold_ledgers, normal_rounds: cfg.normal_rounds, band_bps: cfg.band_bps }, null, 2)}</pre>
+        <p>These are the values for the engine's <code>set_policy</code> call. The feed address, the asset and any second prices are yours to add. For a file with the feeds filled in, <a href="#/check">check a pool</a>.</p>
+        <p>If you add a second price, it may differ from the feed's normal price by at most {pct(numbers.ref_max_dev_bps)}. That is just under the limit the contract sets for this rule.</p>
+        <Export name="firebreak-policy-numbers.json" data={numbers} problems={policyProblems({ feed: "", feed_asset: { Other: asset }, ...numbers })} />
       </Section>
     </>
   );

@@ -1,0 +1,1427 @@
+{
+  "generated_at": "2026-12-23T19:15:07.517Z",
+  "network": "mainnet",
+  "rpc": "https://mainnet.sorobanrpc.com",
+  "horizon": "https://horizon.stellar.org",
+  "latest_ledger": 66152378,
+  "sources": [
+    "https://raw.githubusercontent.com/blend-capital/blend-utils/main/mainnet.contracts.json",
+    "https://github.com/Stellar-Index/StellarIndex/blob/main/docs/operations/wasm-audits/blend.md",
+    "https://github.com/blend-capital/blend-contracts-v2/blob/main/pool/src/pool/status.rs"
+  ],
+  "backstop_v2": "CAQQR5SWBXKIGZKPBZDH3KM5GQ5GUTPKB7JAFCINLZBC5WXPJKRG3IM7",
+  "reward_zone": [],
+  "backstops": [
+    {
+      "id": "CAQQR5SWBXKIGZKPBZDH3KM5GQ5GUTPKB7JAFCINLZBC5WXPJKRG3IM7",
+      "pool_factory": "CDSYOAVXFY7SM5S64IZPPPYB4GVGGLMQVFREPSQQEZVIWXX5R23G4QSU",
+      "reward_zone": [],
+      "lp": {
+        "token": "CAS3FL6TLZKDGGSISDBWGGPXT3NRR4DYTZD7YOD3HMYO6LTJUVGRVEAM",
+        "total_supply": 186208326131163370000,
+        "blnd": 11.5094043,
+        "usdc": 0.0186944
+      }
+    },
+    {
+      "id": "CCS4AZ5ORM6VLLPJTJUFRNXWBMHOO3L5WHHRPL2ZMILE35ZDMQFHOQMJ",
+      "pool_factory": "CACUXRNBUFV7BFPKUDLVJFQI6H7EHHNSJPOFJSCWJCYUUYMORM6C63AL",
+      "reward_zone": [
+        "CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO"
+      ],
+      "lp": {
+        "token": "CASYAKK3SHDN6S2E6IUOBVRXT3KKPVQCVQO4GNBDTVE6XZQQMW4UMIHE",
+        "total_supply": 17642.2589583,
+        "blnd": 13080233.3611847,
+        "usdc": 24413.9449461
+      }
+    }
+  ],
+  "factory_deploys_recent": {
+    "from_ledger": 66031405,
+    "to_ledger": 66152364,
+    "pools": []
+  },
+  "list_complete": false,
+  "can_install_note": "can_install says whether those in control could let a Firebreak guardian set the pool's status, and install_route says how. It does not say whether the pool can be reopened, or that its owners know of Firebreak.",
+  "status_allowed_note": "status_allowed_now lists what Blend would accept from the pool admin at the backstop values read here. Whether that admin can sign is a separate question.",
+  "guardians_known": [],
+  "pools": [
+    {
+      "name": "FixedV2",
+      "id": "CAJJZSGMMM3PD7N33TAPHGBUGTB43OC73HVIK2L2G6BNGGGYOSSYBXBD",
+      "onchain_name": "Fixed",
+      "admin": "GAX2VVWVHU5YQY5J3NJBXKHI3FFKZN54BE6GRJCWSIKSBZTQWJJNJMPC",
+      "admin_type": "account",
+      "status": 3,
+      "status_name": "On_Ice",
+      "oracle": "CCVTVW2CVA7JLH4ROQGP3CU4T3EXVCK66AZGSM4MUQPXAI4QHCZPOATS",
+      "backstop": "CAQQR5SWBXKIGZKPBZDH3KM5GQ5GUTPKB7JAFCINLZBC5WXPJKRG3IM7",
+      "factory": "CDSYOAVXFY7SM5S64IZPPPYB4GVGGLMQVFREPSQQEZVIWXX5R23G4QSU",
+      "factory_is_pool": true,
+      "backstop_q4w_pct": 5.22161,
+      "backstop_data": {
+        "tokens": 379768889154.3248,
+        "shares": 34278219482.799618,
+        "blnd": 0,
+        "usdc": 0,
+        "threshold_met": false,
+        "threshold_pct": 0
+      },
+      "reserves": [
+        {
+          "asset": "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA",
+          "symbol": "native",
+          "index": 0,
+          "enabled": true,
+          "c_factor": 0.75,
+          "l_factor": 0.75,
+          "supplied": 605641.8859482,
+          "borrowed": 20683.4735562,
+          "held": 585004.0195466,
+          "backstop_credit": 44.8265408,
+          "price": 0.1145975
+        },
+        {
+          "asset": "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+          "symbol": "USDC",
+          "index": 1,
+          "enabled": true,
+          "c_factor": 0.95,
+          "l_factor": 0.95,
+          "supplied": 9034625.2154563,
+          "borrowed": 20444.9761703,
+          "held": 9222599.4714439,
+          "backstop_credit": 208416.2445471,
+          "price": 0.9998136
+        },
+        {
+          "asset": "CDTKPWPLOURQA2SGTKTUQOWRCBZEORB4BWBOMJ3D3ZTQQSGE5F6JBQLV",
+          "symbol": "EURC",
+          "index": 2,
+          "enabled": true,
+          "c_factor": 0.95,
+          "l_factor": 0.95,
+          "supplied": 68537.6677608,
+          "borrowed": 31432.7571015,
+          "held": 37124.8750025,
+          "backstop_credit": 19.9639118,
+          "price": 1.0674164
+        }
+      ],
+      "money": {
+        "supplied_usd": 9175504.437926715,
+        "borrowed_usd": 56363.28001495605,
+        "held_usd": 9327548.077458035,
+        "not_priced": [],
+        "ledger": 66152365,
+        "time": 1798053240
+      },
+      "firebreak": "admin-locked",
+      "can_install": "no",
+      "install_route": "none",
+      "can_install_reason": "admin key locked: no signer has weight > 0, so nobody can sign and the pool admin can never change",
+      "status_allowed_now": [
+        "On-Ice",
+        "Frozen"
+      ],
+      "errors": [],
+      "account": {
+        "exists": true,
+        "signers": [
+          {
+            "key": "GAX2VVWVHU5YQY5J3NJBXKHI3FFKZN54BE6GRJCWSIKSBZTQWJJNJMPC",
+            "weight": 0
+          }
+        ],
+        "thresholds": {
+          "low": 0,
+          "med": 0,
+          "high": 0
+        },
+        "locked": true,
+        "can_sign": false
+      }
+    },
+    {
+      "name": "FixedV2.1",
+      "id": "CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO",
+      "onchain_name": "Fixed v2.1",
+      "admin": "CDGQFAOSQXRZEEVAXL4CIWNJZJINYOHYRGFRUCWSNIMW2LBOVLUC3CPK",
+      "admin_type": "contract",
+      "status": 0,
+      "status_name": "Admin_Active",
+      "oracle": "CCVTVW2CVA7JLH4ROQGP3CU4T3EXVCK66AZGSM4MUQPXAI4QHCZPOATS",
+      "backstop": "CCS4AZ5ORM6VLLPJTJUFRNXWBMHOO3L5WHHRPL2ZMILE35ZDMQFHOQMJ",
+      "factory": "CACUXRNBUFV7BFPKUDLVJFQI6H7EHHNSJPOFJSCWJCYUUYMORM6C63AL",
+      "factory_is_pool": true,
+      "backstop_q4w_pct": 5.97967,
+      "backstop_data": {
+        "tokens": 17583.4182912,
+        "shares": 16196.1026633,
+        "blnd": 13036608.0133517,
+        "usdc": 24332.5180008,
+        "threshold_met": true,
+        "threshold_pct": 3709.9
+      },
+      "reserves": [
+        {
+          "asset": "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA",
+          "symbol": "native",
+          "index": 0,
+          "enabled": true,
+          "c_factor": 0.75,
+          "l_factor": 0.75,
+          "supplied": 700266684.9761163,
+          "borrowed": 665123.779491,
+          "held": 699601561.4832596,
+          "backstop_credit": 0.0930826,
+          "price": 0.1145975
+        },
+        {
+          "asset": "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+          "symbol": "USDC",
+          "index": 1,
+          "enabled": true,
+          "c_factor": 0.95,
+          "l_factor": 0.95,
+          "supplied": 13870784.7652171,
+          "borrowed": 12385968.755286,
+          "held": 1484971.7099628,
+          "backstop_credit": 155.5777281,
+          "price": 0.9998136
+        },
+        {
+          "asset": "CDTKPWPLOURQA2SGTKTUQOWRCBZEORB4BWBOMJ3D3ZTQQSGE5F6JBQLV",
+          "symbol": "EURC",
+          "index": 2,
+          "enabled": true,
+          "c_factor": 0.95,
+          "l_factor": 0.95,
+          "supplied": 47461.6945224,
+          "borrowed": 39406.4426382,
+          "held": 8055.4834707,
+          "backstop_credit": 0.2314403,
+          "price": 1.0674164
+        }
+      ],
+      "money": {
+        "supplied_usd": 94167672.07359235,
+        "borrowed_usd": 12501944.61616791,
+        "held_usd": 81665883.40848047,
+        "not_priced": [],
+        "ledger": 66152366,
+        "time": 1798053245
+      },
+      "firebreak": "not-covered",
+      "can_install": "yes",
+      "install_route": "status-admin-ownership",
+      "can_install_reason": "admin is a pool-status-admin contract (wasm 3dcd913e). It can't hand the pool over, but its owner sets the pool's status and can pass that ownership to a Firebreak guardian with transfer_ownership. The owner GBCAS7XIGDRZY4BMABJMGGW7J3YTITRRV5BTEMFQE5ZZSSVWHHX2ZSS4 is an account that can sign: GAMEYWUC weight 1, GCPHTH3M weight 1, GCR5PRAE weight 1, GCXXP5JS weight 1, GCZBFC32 weight 1, GDEBZW7A weight 1, GDQF2422 weight 1, GBCAS7XI weight 0; medium threshold 4",
+      "status_allowed_now": [
+        "Active",
+        "On-Ice",
+        "Frozen"
+      ],
+      "errors": [],
+      "contract": {
+        "wasm": "3dcd913e4583eb1bf5cf5dc0de197c5a77d944057cc7b4d7faf0379c2cb1b348",
+        "code": {
+          "functions": [
+            "__constructor",
+            "accept_admin",
+            "accept_ownership",
+            "get_owner",
+            "renounce_ownership",
+            "set_status",
+            "transfer_ownership"
+          ],
+          "can_upgrade": false,
+          "names_propose_admin": false,
+          "source_repo": "github:zenith-protocols/pool-status-admin"
+        },
+        "owner": "GBCAS7XIGDRZY4BMABJMGGW7J3YTITRRV5BTEMFQE5ZZSSVWHHX2ZSS4",
+        "is_status_admin": true,
+        "owner_control": {
+          "admin_type": "account",
+          "account": {
+            "exists": true,
+            "signers": [
+              {
+                "key": "GAMEYWUCSHCK3IOJWA5I5SD7VMWUGR4QZRUL44BYGWCFSGNSMGJRXMEV",
+                "weight": 1
+              },
+              {
+                "key": "GCPHTH3M3NKMUCTQIOEJI5WFWDUA25YITPUUTNBJWETPRE4VQRNAZWJA",
+                "weight": 1
+              },
+              {
+                "key": "GCR5PRAEQELWBS52DHYQMR3PJP5VRGLVIRBWF4VS27YFS5XJEQTCROME",
+                "weight": 1
+              },
+              {
+                "key": "GCXXP5JSZ7V7NG5YFERMQTVHQV3C2PHCWDPTW4CJABIO3BX5RG4K4YWO",
+                "weight": 1
+              },
+              {
+                "key": "GCZBFC32VGVWW5EZUG4TUPRVIQ5WCQMOB4CRWBY5JLJRCN6DSO7KEDSL",
+                "weight": 1
+              },
+              {
+                "key": "GDEBZW7AN35W536HGRQRWNIS476HOCEGJID2HROJ5NWKQAMUDR6UBIXC",
+                "weight": 1
+              },
+              {
+                "key": "GDQF24227KHBERMCJPSL5FZ6JJONH6HIU2NJMG4EDTHRP4QLMXUTIM24",
+                "weight": 1
+              },
+              {
+                "key": "GBCAS7XIGDRZY4BMABJMGGW7J3YTITRRV5BTEMFQE5ZZSSVWHHX2ZSS4",
+                "weight": 0
+              }
+            ],
+            "thresholds": {
+              "low": 4,
+              "med": 4,
+              "high": 4
+            },
+            "locked": false,
+            "can_sign": true
+          }
+        }
+      }
+    },
+    {
+      "name": "YieldBloxV2",
+      "id": "CCCCIQSDILITHMM7PBSLVDT5MISSY7R26MNZXCX4H7J5JQ5FPIYOGYFS",
+      "onchain_name": "YieldBlox",
+      "admin": "CANSYFVMIP7JVYEZQ463Y2I2VLEVNLDJJ4QNZTDBGLOOGKURPTW4A6FQ",
+      "admin_type": "governor",
+      "status": 3,
+      "status_name": "On_Ice",
+      "oracle": "CD74A3C54EKUVEGUC6WNTUPOTHB624WFKXN3IYTFJGX3EHXDXHCYMXXR",
+      "backstop": "CAQQR5SWBXKIGZKPBZDH3KM5GQ5GUTPKB7JAFCINLZBC5WXPJKRG3IM7",
+      "factory": "CDSYOAVXFY7SM5S64IZPPPYB4GVGGLMQVFREPSQQEZVIWXX5R23G4QSU",
+      "factory_is_pool": true,
+      "backstop_q4w_pct": 42.39507,
+      "backstop_data": {
+        "tokens": 78543506.9279567,
+        "shares": 1239584705048.5261,
+        "blnd": 0,
+        "usdc": 0,
+        "threshold_met": false,
+        "threshold_pct": 0
+      },
+      "reserves": [
+        {
+          "asset": "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA",
+          "symbol": "native",
+          "index": 0,
+          "enabled": true,
+          "c_factor": 0.75,
+          "l_factor": 0.75,
+          "supplied": 514568.3321525,
+          "borrowed": 147.5727662,
+          "held": 514423.1355844,
+          "backstop_credit": 2.3760943,
+          "price": 0.1145431
+        },
+        {
+          "asset": "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+          "symbol": "USDC",
+          "index": 1,
+          "enabled": true,
+          "c_factor": 0.95,
+          "l_factor": 0.95,
+          "supplied": 50803.6629369,
+          "borrowed": 33458.673522,
+          "held": 17394.8307883,
+          "backstop_credit": 49.8413186,
+          "price": 1
+        },
+        {
+          "asset": "CDTKPWPLOURQA2SGTKTUQOWRCBZEORB4BWBOMJ3D3ZTQQSGE5F6JBQLV",
+          "symbol": "EURC",
+          "index": 2,
+          "enabled": true,
+          "c_factor": 0,
+          "l_factor": 0.9,
+          "supplied": 879.2540151,
+          "borrowed": 616.5259669,
+          "held": 263.0178046,
+          "backstop_credit": 0.2897539,
+          "price": 1.0660442
+        },
+        {
+          "asset": "CAUIKL3IYGMERDRUN6YSCLWVAKIFG5Q4YJHUKM4S4NJZQIA3BAS6OJPK",
+          "symbol": "AQUA",
+          "index": 3,
+          "enabled": true,
+          "c_factor": 0,
+          "l_factor": 0.5,
+          "supplied": 1506687.7653024,
+          "borrowed": 11602.7613761,
+          "held": 1496340.4568151,
+          "backstop_credit": 1255.4435908,
+          "price": 0.0001878
+        },
+        {
+          "asset": "CB226ZOEYXTBPD3QEGABTJYSKZVBP2PASEISLG3SBMTN5CE4QZUVZ3CE",
+          "symbol": "USDGLO",
+          "index": 4,
+          "enabled": true,
+          "c_factor": 0,
+          "l_factor": 0.9,
+          "supplied": 669.9655746,
+          "borrowed": 0.0094449,
+          "held": 785.7806242,
+          "backstop_credit": 115.8244939,
+          "price": 1
+        },
+        {
+          "asset": "CBLV4ATSIWU67CFSQU2NVRKINQIKUZ2ODSZBUJTJ43VJVRSBTZYOPNUR",
+          "symbol": "USTRY",
+          "index": 5,
+          "enabled": true,
+          "c_factor": 0,
+          "l_factor": 0.9,
+          "supplied": 36.6800479,
+          "borrowed": 0.2770941,
+          "held": 41.7712379,
+          "backstop_credit": 5.3682837,
+          "price": 1.0831011
+        },
+        {
+          "asset": "CAL6ER2TI6CTRAY6BFXWNWA7WTYXUXTQCHUBCIBU5O6KM3HJFG6Z6VXV",
+          "symbol": "CETES",
+          "index": 6,
+          "enabled": true,
+          "c_factor": 0,
+          "l_factor": 0.8,
+          "supplied": 30964.8168058,
+          "borrowed": 496.6899709,
+          "held": 30468.6997925,
+          "backstop_credit": 0.5729573,
+          "price": 0.0603653
+        },
+        {
+          "asset": "CCCRWH6Q3FNP3I2I57BDLM5AFAT7O6OF6GKQOC6SSJNDAVRZ57SPHGU2",
+          "symbol": "PYUSD",
+          "index": 7,
+          "enabled": true,
+          "c_factor": 0.9,
+          "l_factor": 0.9,
+          "supplied": 1304.2771014,
+          "borrowed": 1037.3283095,
+          "held": 269.8138096,
+          "backstop_credit": 2.865007,
+          "price": 1
+        }
+      ],
+      "money": {
+        "supplied_usd": 114847.36580108058,
+        "borrowed_usd": 35202.62060829058,
+        "held_usd": 79819.94190383996,
+        "not_priced": [],
+        "ledger": 66152368,
+        "time": 1798053255
+      },
+      "firebreak": "not-covered",
+      "can_install": "yes",
+      "install_route": "governor-vote",
+      "can_install_reason": "a governor vote of about 168 h (120960 ledgers)",
+      "status_allowed_now": [
+        "On-Ice",
+        "Frozen"
+      ],
+      "errors": [],
+      "governor": {
+        "vote_delay": 34560,
+        "vote_period": 51840,
+        "timelock": 34560,
+        "grace_period": 120960,
+        "emergency_delay_ledgers": 120960,
+        "approx_hours": 168,
+        "council": "GBCAS7XIGDRZY4BMABJMGGW7J3YTITRRV5BTEMFQE5ZZSSVWHHX2ZSS4",
+        "quorum_bps": 500,
+        "vote_threshold_bps": 5100
+      }
+    },
+    {
+      "name": "Orbit",
+      "id": "CAE7QVOMBLZ53CDRGK3UNRRHG5EZ5NQA7HHTFASEMYBWHG6MDFZTYHXC",
+      "onchain_name": "Orbit",
+      "admin": "GDILTRFIVX4CM2S74PHNAMCCLIARBPLVFRXBSV7G4QL6TM6W5LQ26A7C",
+      "admin_type": "account",
+      "status": 4,
+      "status_name": "Admin_Frozen",
+      "oracle": "CAD2MCFUXSNE4NU3G3YQUIWRZYPAUIPN45NHQCEBGJXRGFXU62JQOTUU",
+      "backstop": "CAQQR5SWBXKIGZKPBZDH3KM5GQ5GUTPKB7JAFCINLZBC5WXPJKRG3IM7",
+      "factory": "CDSYOAVXFY7SM5S64IZPPPYB4GVGGLMQVFREPSQQEZVIWXX5R23G4QSU",
+      "factory_is_pool": true,
+      "backstop_q4w_pct": 75.21014,
+      "backstop_data": {
+        "tokens": 200225.5502658,
+        "shares": 200226.717864,
+        "blnd": 0,
+        "usdc": 0,
+        "threshold_met": false,
+        "threshold_pct": 0
+      },
+      "reserves": [
+        {
+          "asset": "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA",
+          "symbol": "native",
+          "index": 0,
+          "enabled": true,
+          "c_factor": 0.75,
+          "l_factor": 0,
+          "supplied": 231.3144997,
+          "borrowed": 0,
+          "held": 231.3144997,
+          "backstop_credit": 0,
+          "price": 0.11454310826289
+        },
+        {
+          "asset": "CBLV4ATSIWU67CFSQU2NVRKINQIKUZ2ODSZBUJTJ43VJVRSBTZYOPNUR",
+          "symbol": "USTRY",
+          "index": 1,
+          "enabled": true,
+          "c_factor": 0.9,
+          "l_factor": 0,
+          "supplied": 35.2388289,
+          "borrowed": 0,
+          "held": 35.2388289,
+          "backstop_credit": 0,
+          "price": 1.08310118881272
+        },
+        {
+          "asset": "CAL6ER2TI6CTRAY6BFXWNWA7WTYXUXTQCHUBCIBU5O6KM3HJFG6Z6VXV",
+          "symbol": "CETES",
+          "index": 2,
+          "enabled": true,
+          "c_factor": 0.85,
+          "l_factor": 0,
+          "supplied": 610.8424579,
+          "borrowed": 0,
+          "held": 610.8424579,
+          "backstop_credit": 0,
+          "price": 0.06036530304152
+        },
+        {
+          "asset": "CBZPEXQLJCGUYTAQRQ4FGCXUV5O4TZER5WSOMCGNDNIIO4EJ4FU5GQNZ",
+          "symbol": "oUSD",
+          "index": 3,
+          "enabled": true,
+          "c_factor": 0,
+          "l_factor": 1,
+          "supplied": 190000.0815352,
+          "borrowed": 188.8231232,
+          "held": 189811.6966287,
+          "backstop_credit": 0.4350119,
+          "price": 1
+        }
+      ],
+      "money": {
+        "supplied_usd": 190101.61792453763,
+        "borrowed_usd": 188.8231232,
+        "held_usd": 189913.23301803763,
+        "not_priced": [],
+        "ledger": 66152369,
+        "time": 1798053260
+      },
+      "firebreak": "not-covered",
+      "can_install": "yes",
+      "install_route": "admin-key",
+      "can_install_reason": "admin is an account that can sign: GAKCWFRZ weight 1, GBZDLDD7 weight 1, GDGQRQZA weight 1, GDILTRFI weight 0; medium threshold 2",
+      "status_allowed_now": [
+        "Frozen"
+      ],
+      "errors": [],
+      "account": {
+        "exists": true,
+        "signers": [
+          {
+            "key": "GAKCWFRZZRPD7DAMV52IMSCG5FOLTUE7OXE6DJUHCZSUXTBHUJYCZZSO",
+            "weight": 1
+          },
+          {
+            "key": "GBZDLDD74BYDEYMJE2KOPZR27O67QLA3EDQV5NLXYKK5Q2BEAMCAUBHL",
+            "weight": 1
+          },
+          {
+            "key": "GDGQRQZAJYESEWYUDVVD5YLF2F5MOLXGC7KG4JFPZYTFKSJD4EIDMKIN",
+            "weight": 1
+          },
+          {
+            "key": "GDILTRFIVX4CM2S74PHNAMCCLIARBPLVFRXBSV7G4QL6TM6W5LQ26A7C",
+            "weight": 0
+          }
+        ],
+        "thresholds": {
+          "low": 1,
+          "med": 2,
+          "high": 2
+        },
+        "locked": false,
+        "can_sign": true
+      }
+    },
+    {
+      "name": "Forex",
+      "id": "CBYOBT7ZCCLQCBUYYIABZLSEGDPEUWXCUXQTZYOG3YBDR7U357D5ZIRF",
+      "onchain_name": "Forex",
+      "admin": "GCCI7K6QU6FVVIXWSLKRPTBKJCFBLEJKPTZMP27A2KL37N4ZL3OCM3GI",
+      "admin_type": "account",
+      "status": 5,
+      "status_name": "Frozen",
+      "oracle": "CDCFT5QDCNRJFRXWTTQJSJPEILIKTH2AYBFBM5HJEXMEVRHT5CEM52D6",
+      "backstop": "CAQQR5SWBXKIGZKPBZDH3KM5GQ5GUTPKB7JAFCINLZBC5WXPJKRG3IM7",
+      "factory": "CDSYOAVXFY7SM5S64IZPPPYB4GVGGLMQVFREPSQQEZVIWXX5R23G4QSU",
+      "factory_is_pool": true,
+      "backstop_q4w_pct": 94.9807,
+      "backstop_data": {
+        "tokens": 1300.7203427,
+        "shares": 1285.0471577,
+        "blnd": 0,
+        "usdc": 0,
+        "threshold_met": false,
+        "threshold_pct": 0
+      },
+      "reserves": [
+        {
+          "asset": "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA",
+          "symbol": "native",
+          "index": 0,
+          "enabled": true,
+          "c_factor": 1e-7,
+          "l_factor": 0.95,
+          "supplied": 2725.0241235,
+          "borrowed": 0,
+          "held": 2850.3281307,
+          "backstop_credit": 125.3034517,
+          "price": 0.1145975
+        },
+        {
+          "asset": "CDIKURWHYS4FFTR5KOQK6MBFZA2K3E26WGBQI6PXBYWZ4XIOPJHDFJKP",
+          "symbol": "USDx",
+          "index": 1,
+          "enabled": true,
+          "c_factor": 1e-7,
+          "l_factor": 0.95,
+          "supplied": 949.0017259,
+          "borrowed": 2897.2709237,
+          "held": 473.053116,
+          "backstop_credit": 5397.5453822,
+          "price": null
+        },
+        {
+          "asset": "CBN3NCJSMOQTC6SPEYK3A44NU4VS3IPKTARJLI3Y77OH27EWBY36TP7U",
+          "symbol": "EURx",
+          "index": 2,
+          "enabled": true,
+          "c_factor": 1e-7,
+          "l_factor": 0.95,
+          "supplied": 25.4108126,
+          "borrowed": 0.0024691,
+          "held": 36.947728,
+          "backstop_credit": 11.539269,
+          "price": null
+        },
+        {
+          "asset": "CBCO65UOWXY2GR66GOCMCN6IU3Y45TXCPBY3FLUNL4AOUMOCKVIVV6JC",
+          "symbol": "GBPx",
+          "index": 3,
+          "enabled": true,
+          "c_factor": 1e-7,
+          "l_factor": 0.95,
+          "supplied": 42.4939393,
+          "borrowed": 0.6604543,
+          "held": 97.2255465,
+          "backstop_credit": 55.3919297,
+          "price": null
+        }
+      ],
+      "money": {
+        "supplied_usd": 312.28095199279124,
+        "borrowed_usd": 0,
+        "held_usd": 326.64047795789327,
+        "not_priced": [
+          "USDx",
+          "EURx",
+          "GBPx"
+        ],
+        "ledger": 66152370,
+        "time": 1798053265
+      },
+      "firebreak": "not-covered",
+      "can_install": "yes",
+      "install_route": "admin-key",
+      "can_install_reason": "admin is an account that can sign: GCCI7K6Q weight 1; medium threshold 0",
+      "status_allowed_now": [
+        "Frozen"
+      ],
+      "errors": [],
+      "account": {
+        "exists": true,
+        "signers": [
+          {
+            "key": "GCCI7K6QU6FVVIXWSLKRPTBKJCFBLEJKPTZMP27A2KL37N4ZL3OCM3GI",
+            "weight": 1
+          }
+        ],
+        "thresholds": {
+          "low": 0,
+          "med": 0,
+          "high": 0
+        },
+        "locked": false,
+        "can_sign": true
+      }
+    },
+    {
+      "name": "Etherfuse",
+      "id": "CDMAVJPFXPADND3YRL4BSM3AKZWCTFMX27GLLXCML3PD62HEQS5FPVAI",
+      "onchain_name": "Etherfuse",
+      "admin": "GDH3FRHOOWXYXEASH43N2VOVFOPJSVJF3EQFSLBLJYFPHOUAF4N4AETH",
+      "admin_type": "account",
+      "status": 4,
+      "status_name": "Admin_Frozen",
+      "oracle": "CAVRP26CWW6IUEXBRA3Q2T2SHBUVBC2DF43M4E23LEZGW5ZEIB62HALS",
+      "backstop": "CAQQR5SWBXKIGZKPBZDH3KM5GQ5GUTPKB7JAFCINLZBC5WXPJKRG3IM7",
+      "factory": "CDSYOAVXFY7SM5S64IZPPPYB4GVGGLMQVFREPSQQEZVIWXX5R23G4QSU",
+      "factory_is_pool": true,
+      "backstop_q4w_pct": 53.28394,
+      "backstop_data": {
+        "tokens": 189527.3166515,
+        "shares": 189527.3166515,
+        "blnd": 0,
+        "usdc": 0,
+        "threshold_met": false,
+        "threshold_pct": 0
+      },
+      "reserves": [
+        {
+          "asset": "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA",
+          "symbol": "native",
+          "index": 0,
+          "enabled": true,
+          "c_factor": 0.75,
+          "l_factor": 0.75,
+          "supplied": 8136.2645458,
+          "borrowed": 3335.4612105,
+          "held": 4803.2931366,
+          "backstop_credit": 2.4898004,
+          "price": 0.11459753688477
+        },
+        {
+          "asset": "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+          "symbol": "USDC",
+          "index": 1,
+          "enabled": true,
+          "c_factor": 0.95,
+          "l_factor": 0.95,
+          "supplied": 5475.0828279,
+          "borrowed": 823.362253,
+          "held": 4797.5022464,
+          "backstop_credit": 145.7816587,
+          "price": 0.99981365894777
+        },
+        {
+          "asset": "CAL6ER2TI6CTRAY6BFXWNWA7WTYXUXTQCHUBCIBU5O6KM3HJFG6Z6VXV",
+          "symbol": "CETES",
+          "index": 2,
+          "enabled": true,
+          "c_factor": 0.8,
+          "l_factor": 0.8,
+          "supplied": 107004.3625559,
+          "borrowed": 23.5232421,
+          "held": 106986.900939,
+          "backstop_credit": 6.061624,
+          "price": 0.06016657095697
+        },
+        {
+          "asset": "CBLV4ATSIWU67CFSQU2NVRKINQIKUZ2ODSZBUJTJ43VJVRSBTZYOPNUR",
+          "symbol": "USTRY",
+          "index": 3,
+          "enabled": true,
+          "c_factor": 0.9,
+          "l_factor": 0.9,
+          "supplied": 506.5635793,
+          "borrowed": 3.1024454,
+          "held": 551.0095491,
+          "backstop_credit": 47.5484127,
+          "price": 1.0845481024974
+        },
+        {
+          "asset": "CD6M4R2322BYCY2LNWM74PEBQAQ63SA3DUJLI3L4225U4ZVCLMSCBCIS",
+          "symbol": "TESOURO",
+          "index": 4,
+          "enabled": true,
+          "c_factor": 0.8,
+          "l_factor": 0.8,
+          "supplied": 2216.5649363,
+          "borrowed": 0,
+          "held": 2412.9126987,
+          "backstop_credit": 196.347753,
+          "price": 0.229233914556
+        }
+      ],
+      "money": {
+        "supplied_usd": 13902.048469960991,
+        "borrowed_usd": 1210.2245299960223,
+        "held_usd": 12934.806588325111,
+        "not_priced": [],
+        "ledger": 66152372,
+        "time": 1798053275
+      },
+      "firebreak": "not-covered",
+      "can_install": "yes",
+      "install_route": "admin-key",
+      "can_install_reason": "admin is an account that can sign: GCUIQVLP weight 1, GDH3FRHO weight 0; medium threshold 0",
+      "status_allowed_now": [
+        "On-Ice",
+        "Frozen"
+      ],
+      "errors": [],
+      "account": {
+        "exists": true,
+        "signers": [
+          {
+            "key": "GCUIQVLPZ6RQPXZUQ5HOUDKHBSHFPCGUD3F63FLBQBYXY5MEZVVBUBSI",
+            "weight": 1
+          },
+          {
+            "key": "GDH3FRHOOWXYXEASH43N2VOVFOPJSVJF3EQFSLBLJYFPHOUAF4N4AETH",
+            "weight": 0
+          }
+        ],
+        "thresholds": {
+          "low": 0,
+          "med": 0,
+          "high": 0
+        },
+        "locked": false,
+        "can_sign": true
+      }
+    },
+    {
+      "name": "YieldBlox (CBNR7)",
+      "id": "CBNR7PYFY775UG7W37B4OJG2OBBUKLFW6VIBHFDKKLR2HECPRMRZMDK3",
+      "onchain_name": "YieldBlox",
+      "admin": "GBCAS7XIGDRZY4BMABJMGGW7J3YTITRRV5BTEMFQE5ZZSSVWHHX2ZSS4",
+      "admin_type": "account",
+      "status": 6,
+      "status_name": "Setup",
+      "oracle": "CDWVDWLUO37EGDQASENM7KQS5CM656I5KPQ2CMUBEXVFBQM5XAUDOMTT",
+      "backstop": "CAQQR5SWBXKIGZKPBZDH3KM5GQ5GUTPKB7JAFCINLZBC5WXPJKRG3IM7",
+      "factory": "CDSYOAVXFY7SM5S64IZPPPYB4GVGGLMQVFREPSQQEZVIWXX5R23G4QSU",
+      "factory_is_pool": true,
+      "backstop_q4w_pct": 100,
+      "backstop_data": {
+        "tokens": 1,
+        "shares": 1,
+        "blnd": 0,
+        "usdc": 0,
+        "threshold_met": false,
+        "threshold_pct": 0
+      },
+      "reserves": [
+        {
+          "asset": "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA",
+          "symbol": "native",
+          "index": 0,
+          "enabled": true,
+          "c_factor": 0.75,
+          "l_factor": 0.75,
+          "supplied": 0,
+          "borrowed": 0,
+          "held": 0,
+          "backstop_credit": 0,
+          "price": 0.1145431
+        },
+        {
+          "asset": "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+          "symbol": "USDC",
+          "index": 1,
+          "enabled": true,
+          "c_factor": 0.95,
+          "l_factor": 0.95,
+          "supplied": 0,
+          "borrowed": 0,
+          "held": 0,
+          "backstop_credit": 0,
+          "price": 1
+        },
+        {
+          "asset": "CDTKPWPLOURQA2SGTKTUQOWRCBZEORB4BWBOMJ3D3ZTQQSGE5F6JBQLV",
+          "symbol": "EURC",
+          "index": 2,
+          "enabled": true,
+          "c_factor": 0.9,
+          "l_factor": 0.9,
+          "supplied": 0,
+          "borrowed": 0,
+          "held": 0,
+          "backstop_credit": 0,
+          "price": 1.0660442
+        },
+        {
+          "asset": "CAUIKL3IYGMERDRUN6YSCLWVAKIFG5Q4YJHUKM4S4NJZQIA3BAS6OJPK",
+          "symbol": "AQUA",
+          "index": 3,
+          "enabled": true,
+          "c_factor": 0,
+          "l_factor": 0.5,
+          "supplied": 0,
+          "borrowed": 0,
+          "held": 0,
+          "backstop_credit": 0,
+          "price": 0.0001878
+        },
+        {
+          "asset": "CB226ZOEYXTBPD3QEGABTJYSKZVBP2PASEISLG3SBMTN5CE4QZUVZ3CE",
+          "symbol": "USDGLO",
+          "index": 4,
+          "enabled": true,
+          "c_factor": 0.9,
+          "l_factor": 0.9,
+          "supplied": 0,
+          "borrowed": 0,
+          "held": 0,
+          "backstop_credit": 0,
+          "price": 1
+        },
+        {
+          "asset": "CBLV4ATSIWU67CFSQU2NVRKINQIKUZ2ODSZBUJTJ43VJVRSBTZYOPNUR",
+          "symbol": "USTRY",
+          "index": 5,
+          "enabled": true,
+          "c_factor": 0.9,
+          "l_factor": 0.9,
+          "supplied": 0,
+          "borrowed": 0,
+          "held": 0,
+          "backstop_credit": 0,
+          "price": 1.0831011
+        },
+        {
+          "asset": "CAL6ER2TI6CTRAY6BFXWNWA7WTYXUXTQCHUBCIBU5O6KM3HJFG6Z6VXV",
+          "symbol": "CETES",
+          "index": 6,
+          "enabled": true,
+          "c_factor": 0.8,
+          "l_factor": 0.8,
+          "supplied": 0,
+          "borrowed": 0,
+          "held": 0,
+          "backstop_credit": 0,
+          "price": 0.0603653
+        }
+      ],
+      "money": {
+        "supplied_usd": 0,
+        "borrowed_usd": 0,
+        "held_usd": 0,
+        "not_priced": [],
+        "ledger": 66152373,
+        "time": 1798053280
+      },
+      "firebreak": "not-covered",
+      "can_install": "yes",
+      "install_route": "admin-key",
+      "can_install_reason": "admin is an account that can sign: GAMEYWUC weight 1, GCPHTH3M weight 1, GCR5PRAE weight 1, GCXXP5JS weight 1, GCZBFC32 weight 1, GDEBZW7A weight 1, GDQF2422 weight 1, GBCAS7XI weight 0; medium threshold 4",
+      "status_allowed_now": [
+        "Frozen"
+      ],
+      "errors": [],
+      "account": {
+        "exists": true,
+        "signers": [
+          {
+            "key": "GAMEYWUCSHCK3IOJWA5I5SD7VMWUGR4QZRUL44BYGWCFSGNSMGJRXMEV",
+            "weight": 1
+          },
+          {
+            "key": "GCPHTH3M3NKMUCTQIOEJI5WFWDUA25YITPUUTNBJWETPRE4VQRNAZWJA",
+            "weight": 1
+          },
+          {
+            "key": "GCR5PRAEQELWBS52DHYQMR3PJP5VRGLVIRBWF4VS27YFS5XJEQTCROME",
+            "weight": 1
+          },
+          {
+            "key": "GCXXP5JSZ7V7NG5YFERMQTVHQV3C2PHCWDPTW4CJABIO3BX5RG4K4YWO",
+            "weight": 1
+          },
+          {
+            "key": "GCZBFC32VGVWW5EZUG4TUPRVIQ5WCQMOB4CRWBY5JLJRCN6DSO7KEDSL",
+            "weight": 1
+          },
+          {
+            "key": "GDEBZW7AN35W536HGRQRWNIS476HOCEGJID2HROJ5NWKQAMUDR6UBIXC",
+            "weight": 1
+          },
+          {
+            "key": "GDQF24227KHBERMCJPSL5FZ6JJONH6HIU2NJMG4EDTHRP4QLMXUTIM24",
+            "weight": 1
+          },
+          {
+            "key": "GBCAS7XIGDRZY4BMABJMGGW7J3YTITRRV5BTEMFQE5ZZSSVWHHX2ZSS4",
+            "weight": 0
+          }
+        ],
+        "thresholds": {
+          "low": 4,
+          "med": 4,
+          "high": 4
+        },
+        "locked": false,
+        "can_sign": true
+      }
+    },
+    {
+      "name": "Orbit (CB4OF)",
+      "id": "CB4OFHAY2TAEYUVPOJS36S657C6NYMSIFUNCCA5AHYT46Y5XUID3O2ED",
+      "onchain_name": "Orbit",
+      "admin": "GBIWJGAOSFC4KUPHXM573TKTWHMI7VW7D4GCHYZYH243Q6HVBV7ORBIT",
+      "admin_type": "account",
+      "status": 6,
+      "status_name": "Setup",
+      "oracle": "CBRSGBE2NV7ACJS7RPMN5LDAFAB2NMDMXCJDJIIZKIWTXCBNZYEMCVE6",
+      "backstop": "CAQQR5SWBXKIGZKPBZDH3KM5GQ5GUTPKB7JAFCINLZBC5WXPJKRG3IM7",
+      "factory": "CDSYOAVXFY7SM5S64IZPPPYB4GVGGLMQVFREPSQQEZVIWXX5R23G4QSU",
+      "factory_is_pool": true,
+      "backstop_q4w_pct": 0,
+      "backstop_data": {
+        "tokens": 0,
+        "shares": 0,
+        "blnd": 0,
+        "usdc": 0,
+        "threshold_met": false,
+        "threshold_pct": 0
+      },
+      "reserves": [
+        {
+          "asset": "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA",
+          "symbol": "native",
+          "index": 0,
+          "enabled": true,
+          "c_factor": 0.75,
+          "l_factor": 0,
+          "supplied": 0,
+          "borrowed": 0,
+          "held": 0,
+          "backstop_credit": 0,
+          "price": 0.11454310826289
+        },
+        {
+          "asset": "CBLV4ATSIWU67CFSQU2NVRKINQIKUZ2ODSZBUJTJ43VJVRSBTZYOPNUR",
+          "symbol": "USTRY",
+          "index": 1,
+          "enabled": true,
+          "c_factor": 0.9,
+          "l_factor": 0,
+          "supplied": 0,
+          "borrowed": 0,
+          "held": 0,
+          "backstop_credit": 0,
+          "price": 1.08310118881272
+        },
+        {
+          "asset": "CAL6ER2TI6CTRAY6BFXWNWA7WTYXUXTQCHUBCIBU5O6KM3HJFG6Z6VXV",
+          "symbol": "CETES",
+          "index": 2,
+          "enabled": true,
+          "c_factor": 0.85,
+          "l_factor": 0,
+          "supplied": 0,
+          "borrowed": 0,
+          "held": 0,
+          "backstop_credit": 0,
+          "price": 0.06036530304152
+        },
+        {
+          "asset": "CBKGPWGKSKZF52CFHMTRR23TBWTPMRDIYZ4O2P5VS65BMHYH4DXMCJZC",
+          "symbol": null,
+          "index": 3,
+          "enabled": true,
+          "c_factor": 0,
+          "l_factor": 1,
+          "supplied": 0,
+          "borrowed": 0,
+          "held": null,
+          "backstop_credit": 0,
+          "price": 1
+        }
+      ],
+      "money": null,
+      "firebreak": "admin-locked",
+      "can_install": "no",
+      "install_route": "none",
+      "can_install_reason": "admin key locked: no signer has weight > 0, so nobody can sign and the pool admin can never change",
+      "status_allowed_now": [
+        "On-Ice",
+        "Frozen"
+      ],
+      "errors": [
+        "balance CBKGPWGKSKZF52CFHMTRR23TBWTPMRDIYZ4O2P5VS65BMHYH4DXMCJZC: HostError: Error(WasmVm, MissingValue)"
+      ],
+      "account": {
+        "exists": true,
+        "signers": [
+          {
+            "key": "GBIWJGAOSFC4KUPHXM573TKTWHMI7VW7D4GCHYZYH243Q6HVBV7ORBIT",
+            "weight": 0
+          }
+        ],
+        "thresholds": {
+          "low": 1,
+          "med": 2,
+          "high": 2
+        },
+        "locked": true,
+        "can_sign": false
+      }
+    },
+    {
+      "name": "Etherfuse (CALRF)",
+      "id": "CALRF5I2OCJCU577R6MZBCY5IIXNMAAG6PNMN7GUKEYIXBJCJN2FJRVI",
+      "onchain_name": "Etherfuse",
+      "admin": "GDH3FRHOOWXYXEASH43N2VOVFOPJSVJF3EQFSLBLJYFPHOUAF4N4AETH",
+      "admin_type": "account",
+      "status": 6,
+      "status_name": "Setup",
+      "oracle": "CCCG2Q67D245Q74D2IJXOLEBJVV4Z26C727G4SSMBSGDJRMQVHJK7XIZ",
+      "backstop": "CAQQR5SWBXKIGZKPBZDH3KM5GQ5GUTPKB7JAFCINLZBC5WXPJKRG3IM7",
+      "factory": "CDSYOAVXFY7SM5S64IZPPPYB4GVGGLMQVFREPSQQEZVIWXX5R23G4QSU",
+      "factory_is_pool": true,
+      "backstop_q4w_pct": 0,
+      "backstop_data": {
+        "tokens": 0,
+        "shares": 0,
+        "blnd": 0,
+        "usdc": 0,
+        "threshold_met": false,
+        "threshold_pct": 0
+      },
+      "reserves": [
+        {
+          "asset": "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA",
+          "symbol": "native",
+          "index": 0,
+          "enabled": true,
+          "c_factor": 0.75,
+          "l_factor": 0.75,
+          "supplied": 0,
+          "borrowed": 0,
+          "held": 0,
+          "backstop_credit": 0,
+          "price": 0.11459753688477
+        },
+        {
+          "asset": "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+          "symbol": "USDC",
+          "index": 1,
+          "enabled": true,
+          "c_factor": 0.95,
+          "l_factor": 0.95,
+          "supplied": 0,
+          "borrowed": 0,
+          "held": 0,
+          "backstop_credit": 0,
+          "price": 0.99981365894777
+        },
+        {
+          "asset": "CAL6ER2TI6CTRAY6BFXWNWA7WTYXUXTQCHUBCIBU5O6KM3HJFG6Z6VXV",
+          "symbol": "CETES",
+          "index": 2,
+          "enabled": true,
+          "c_factor": 0.8,
+          "l_factor": 0.8,
+          "supplied": 0,
+          "borrowed": 0,
+          "held": 0,
+          "backstop_credit": 0,
+          "price": null
+        },
+        {
+          "asset": "CBLV4ATSIWU67CFSQU2NVRKINQIKUZ2ODSZBUJTJ43VJVRSBTZYOPNUR",
+          "symbol": "USTRY",
+          "index": 3,
+          "enabled": true,
+          "c_factor": 0.9,
+          "l_factor": 0.9,
+          "supplied": 0,
+          "borrowed": 0,
+          "held": 0,
+          "backstop_credit": 0,
+          "price": null
+        },
+        {
+          "asset": "CD6M4R2322BYCY2LNWM74PEBQAQ63SA3DUJLI3L4225U4ZVCLMSCBCIS",
+          "symbol": "TESOURO",
+          "index": 4,
+          "enabled": true,
+          "c_factor": 0.8,
+          "l_factor": 0.8,
+          "supplied": 0,
+          "borrowed": 0,
+          "held": 0,
+          "backstop_credit": 0,
+          "price": null
+        }
+      ],
+      "money": {
+        "supplied_usd": 0,
+        "borrowed_usd": 0,
+        "held_usd": 0,
+        "not_priced": [
+          "CETES",
+          "USTRY",
+          "TESOURO"
+        ],
+        "ledger": 66152375,
+        "time": 1798053290
+      },
+      "firebreak": "not-covered",
+      "can_install": "yes",
+      "install_route": "admin-key",
+      "can_install_reason": "admin is an account that can sign: GCUIQVLP weight 1, GDH3FRHO weight 0; medium threshold 0",
+      "status_allowed_now": [
+        "On-Ice",
+        "Frozen"
+      ],
+      "errors": [],
+      "account": {
+        "exists": true,
+        "signers": [
+          {
+            "key": "GCUIQVLPZ6RQPXZUQ5HOUDKHBSHFPCGUD3F63FLBQBYXY5MEZVVBUBSI",
+            "weight": 1
+          },
+          {
+            "key": "GDH3FRHOOWXYXEASH43N2VOVFOPJSVJF3EQFSLBLJYFPHOUAF4N4AETH",
+            "weight": 0
+          }
+        ],
+        "thresholds": {
+          "low": 0,
+          "med": 0,
+          "high": 0
+        },
+        "locked": false,
+        "can_sign": true
+      }
+    },
+    {
+      "name": "Etherfuse (CADR6)",
+      "id": "CADR6Q2UOCDJAGXMAB2E6SRT35STLZ2IGLZUCXJQG7TC2LNKCU5RTQVY",
+      "onchain_name": "Etherfuse",
+      "admin": "GDH3FRHOOWXYXEASH43N2VOVFOPJSVJF3EQFSLBLJYFPHOUAF4N4AETH",
+      "admin_type": "account",
+      "status": 6,
+      "status_name": "Setup",
+      "oracle": "CAVRP26CWW6IUEXBRA3Q2T2SHBUVBC2DF43M4E23LEZGW5ZEIB62HALS",
+      "backstop": "CAQQR5SWBXKIGZKPBZDH3KM5GQ5GUTPKB7JAFCINLZBC5WXPJKRG3IM7",
+      "factory": "CDSYOAVXFY7SM5S64IZPPPYB4GVGGLMQVFREPSQQEZVIWXX5R23G4QSU",
+      "factory_is_pool": true,
+      "backstop_q4w_pct": 0,
+      "backstop_data": {
+        "tokens": 0,
+        "shares": 0,
+        "blnd": 0,
+        "usdc": 0,
+        "threshold_met": false,
+        "threshold_pct": 0
+      },
+      "reserves": [
+        {
+          "asset": "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA",
+          "symbol": "native",
+          "index": 0,
+          "enabled": true,
+          "c_factor": 0.75,
+          "l_factor": 0.75,
+          "supplied": 0,
+          "borrowed": 0,
+          "held": 0,
+          "backstop_credit": 0,
+          "price": 0.11459753688477
+        },
+        {
+          "asset": "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+          "symbol": "USDC",
+          "index": 1,
+          "enabled": true,
+          "c_factor": 0.95,
+          "l_factor": 0.95,
+          "supplied": 0,
+          "borrowed": 0,
+          "held": 0,
+          "backstop_credit": 0,
+          "price": 0.99981365894777
+        },
+        {
+          "asset": "CAL6ER2TI6CTRAY6BFXWNWA7WTYXUXTQCHUBCIBU5O6KM3HJFG6Z6VXV",
+          "symbol": "CETES",
+          "index": 2,
+          "enabled": true,
+          "c_factor": 0.8,
+          "l_factor": 0.8,
+          "supplied": 0,
+          "borrowed": 0,
+          "held": 0,
+          "backstop_credit": 0,
+          "price": 0.06016657095697
+        },
+        {
+          "asset": "CBLV4ATSIWU67CFSQU2NVRKINQIKUZ2ODSZBUJTJ43VJVRSBTZYOPNUR",
+          "symbol": "USTRY",
+          "index": 3,
+          "enabled": true,
+          "c_factor": 0.9,
+          "l_factor": 0.9,
+          "supplied": 0,
+          "borrowed": 0,
+          "held": 0,
+          "backstop_credit": 0,
+          "price": 1.0845481024974
+        },
+        {
+          "asset": "CD6M4R2322BYCY2LNWM74PEBQAQ63SA3DUJLI3L4225U4ZVCLMSCBCIS",
+          "symbol": "TESOURO",
+          "index": 4,
+          "enabled": true,
+          "c_factor": 0.8,
+          "l_factor": 0.8,
+          "supplied": 0,
+          "borrowed": 0,
+          "held": 0,
+          "backstop_credit": 0,
+          "price": 0.229233914556
+        }
+      ],
+      "money": {
+        "supplied_usd": 0,
+        "borrowed_usd": 0,
+        "held_usd": 0,
+        "not_priced": [],
+        "ledger": 66152377,
+        "time": 1798053300
+      },
+      "firebreak": "not-covered",
+      "can_install": "yes",
+      "install_route": "admin-key",
+      "can_install_reason": "admin is an account that can sign: GCUIQVLP weight 1, GDH3FRHO weight 0; medium threshold 0",
+      "status_allowed_now": [
+        "On-Ice",
+        "Frozen"
+      ],
+      "errors": [],
+      "account": {
+        "exists": true,
+        "signers": [
+          {
+            "key": "GCUIQVLPZ6RQPXZUQ5HOUDKHBSHFPCGUD3F63FLBQBYXY5MEZVVBUBSI",
+            "weight": 1
+          },
+          {
+            "key": "GDH3FRHOOWXYXEASH43N2VOVFOPJSVJF3EQFSLBLJYFPHOUAF4N4AETH",
+            "weight": 0
+          }
+        ],
+        "thresholds": {
+          "low": 0,
+          "med": 0,
+          "high": 0
+        },
+        "locked": false,
+        "can_sign": true
+      }
+    },
+    {
+      "name": "Spectra PTs (CDZVH)",
+      "id": "CDZVHCO7LDUJZSME3PJPJXAKT7F6W5IXSOXTJ2QEK3Y2X2CDUREBUMUY",
+      "onchain_name": "Spectra PTs",
+      "admin": "CCUMB5LLVC673KAM7KAAGK7ZTHSAVFOCXVTOWP5TVFVI5ZPOMYKZ2WLS",
+      "admin_type": "contract",
+      "status": 2,
+      "status_name": "Admin_On_Ice",
+      "oracle": "CC4VF5DWLP7BITBPT4VMXP3SZ3FSTVMHG2B73Q4ZACAL7DMNVUX3EGL4",
+      "backstop": "CAQQR5SWBXKIGZKPBZDH3KM5GQ5GUTPKB7JAFCINLZBC5WXPJKRG3IM7",
+      "factory": "CDSYOAVXFY7SM5S64IZPPPYB4GVGGLMQVFREPSQQEZVIWXX5R23G4QSU",
+      "factory_is_pool": true,
+      "backstop_q4w_pct": 0,
+      "backstop_data": {
+        "tokens": 0,
+        "shares": 0,
+        "blnd": 0,
+        "usdc": 0,
+        "threshold_met": false,
+        "threshold_pct": 0
+      },
+      "reserves": [
+        {
+          "asset": "CCXU7Z4FUOG4PV7GMXI5IF4YIN52I3XKDIJCKFYWBELBPJTUG7OSU2Y7",
+          "symbol": "wPT-steakUSDC(USDC)-2026/11/02",
+          "index": 0,
+          "enabled": true,
+          "c_factor": 0.9,
+          "l_factor": 0,
+          "supplied": 10,
+          "borrowed": 0,
+          "held": 10,
+          "backstop_credit": 0,
+          "price": 1
+        }
+      ],
+      "money": {
+        "supplied_usd": 10,
+        "borrowed_usd": 0,
+        "held_usd": 10,
+        "not_priced": [],
+        "ledger": 66152378,
+        "time": 1798053305
+      },
+      "firebreak": "not-covered",
+      "can_install": "unclear",
+      "install_route": "unclear",
+      "can_install_reason": "admin is a contract (wasm ce84b965, declares source github:VoltaHQ/smart-contract-soroban) with functions __constructor, get_config, get_proposal, invoke, propose, revoke_proposal, version, vote. Whether these can call the pool's propose_admin was not checked",
+      "status_allowed_now": [
+        "On-Ice",
+        "Frozen"
+      ],
+      "errors": [],
+      "contract": {
+        "wasm": "ce84b965f3fdbf4ff9ea4c28813a7a30d6dd65c69d0d1bc19834d907a5e0d27b",
+        "code": {
+          "functions": [
+            "__constructor",
+            "get_config",
+            "get_proposal",
+            "invoke",
+            "propose",
+            "revoke_proposal",
+            "version",
+            "vote"
+          ],
+          "can_upgrade": true,
+          "names_propose_admin": false,
+          "source_repo": "github:VoltaHQ/smart-contract-soroban"
+        },
+        "owner": null,
+        "is_status_admin": false
+      }
+    }
+  ],
+  "notes": [
+    "The LP token CAS3FL6TLZKDGGSISDBWGGPXT3NRR4DYTZD7YOD3HMYO6LTJUVGRVEAM behind backstop CAQQR5SWBXKIGZKPBZDH3KM5GQ5GUTPKB7JAFCINLZBC5WXPJKRG3IM7 is nearly empty: a supply of 1.862e+20 tokens holds 11.5094043 BLND and 0.0186944 USDC. So the backstop threshold is not met, and Blend refuses Active, for the 6 pools on it that have left Setup: FixedV2, YieldBloxV2, Orbit, Forex, Etherfuse, Spectra PTs (CDZVH).",
+    "This list may be incomplete. Blend pool factories have no list function, and the public RPC keeps events for only ~7 days, so pool deploys are taken from a third-party list of v2 factory deploy events up to 2026-04-30 plus one later pool (https://github.com/Stellar-Index/StellarIndex/blob/main/docs/operations/wasm-audits/blend.md), our known pools, blend-utils, each backstop's reward_zone and the factory deploy events still in the RPC window. A pool deployed between 2026-04-30 and the RPC window, or by the v2.1 factory at any time before the window, and not in a reward zone would be missed.",
+    "Each pool's backstop is read from its own instance storage (key \"Backstop\"); its factory is that backstop's \"PoolFact\", confirmed with factory.is_pool.",
+    "Blend v2 status rules (https://github.com/blend-capital/blend-contracts-v2/blob/main/pool/src/pool/status.rs): admin set_status(0 Admin_Active) needs the backstop threshold met and q4w < 50%; set_status(2 Admin_On_Ice) or (3 On_Ice) needs q4w < 75%; set_status(4 Admin_Frozen) is always allowed. Permissionless update_status panics on 4 Admin_Frozen and 6 Setup; from 2 it moves to 5 Frozen at q4w >= 75%; from 0 it moves to 3 at q4w >= 50% or threshold unmet; otherwise q4w >= 60% gives 5 Frozen, q4w >= 30% or threshold unmet gives 3 On_Ice, else 1 Active. Threshold: (BLND^4 * USDC) >= 100k^5 in whole tokens.",
+    "Account admins: can_sign means the signer weights add up to the medium threshold, which Soroban require_auth checks for classic accounts. It does not show that anyone still holds those keys.",
+    "Money: supplied is b_supply * b_rate and borrowed is d_supply * d_rate from get_reserve, so both include interest. Held is the pool's own token balance. It is supplied minus borrowed, plus interest set aside for the backstop. Dollar values use the pool's own oracle, whose unit is USD, or USDC where it reads the Stellar exchange (YieldBlox, Orbit). An asset without a usable oracle price is listed as not priced and left out of the sums. These are sizes. They do not say how much could be lost, or would have been protected.",
+    "Approx hours assume ~5s per ledger.",
+    "No Firebreak guardian listed in deployments/mainnet.json, so nothing on mainnet can be \"covered\"."
+  ]
+}

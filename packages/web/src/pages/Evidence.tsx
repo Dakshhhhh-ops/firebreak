@@ -7,6 +7,7 @@ import thresholdsJson from "../generated/thresholds.json";
 import { type FreezeRow, type Group, HAND_CHECK, handChecked, type PoolExample, type Reference, type Results, type Shadow, type Thresholds } from "../lib/data";
 import { count, date, dateTime, duration, int, pct, price, short } from "../lib/format";
 import { Key, Missing, Section, Split, Table } from "../ui";
+import { fixed, FixedV21 } from "./FixedExample";
 
 const results = resultsJson as unknown as Results | null;
 const reference = referenceJson as unknown as Reference | null;
@@ -27,6 +28,7 @@ export const Evidence = () => (
     {results ? <><FalseAlarms r={results} /><Attacks r={results} /></> : <Missing file="eval/results.json">The evaluation has not been run.</Missing>}
     {reference && <SecondPrice r={reference} />}
     {etherfuse && <Example e={etherfuse} />}
+    {fixed && <FixedV21 e={fixed} />}
     <ShadowLog />
   </>
 );

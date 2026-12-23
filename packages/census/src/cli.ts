@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { runCensus, type CensusResult } from './census.ts';
 import { diff, markdown, terminal } from './report.ts';
-import { liveTransport, replayTransport } from './transport.ts';
+import { liveTransport, replayTransport, type Recording } from './transport.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const { values: a } = parseArgs({
@@ -18,9 +18,10 @@ const { values: a } = parseArgs({
   },
 });
 
-const t = a.replay ? replayTransport(a.replay) : liveTransport(a.record);
+const rec: Recording = {};
+const t = a.replay ? replayTransport(JSON.parse(readFileSync(a.replay, 'utf8'))) : liveTransport(rec);
 const r = await runCensus(t, { deploymentsDir: a.deployments! });
-t.save?.();
+if (a.record) writeFileSync(a.record, JSON.stringify(rec, null, 1) + '\n');
 
 const stamp = new Date(r.generated_at).toLocaleDateString('en-CA'); // local YYYY-MM-DD
 mkdirSync(a.out!, { recursive: true });

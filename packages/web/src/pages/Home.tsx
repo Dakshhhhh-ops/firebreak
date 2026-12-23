@@ -6,6 +6,7 @@ import replayJson from "../generated/replay.json";
 import resultsJson from "../generated/results.json";
 import { type Census, type CensusPool, type Deployment, type Incident, HAND_CHECK, handChecked, type Replay, type Results, STATUS } from "../lib/data";
 import { clock, count, date, duration, int, price, usd, usdShort } from "../lib/format";
+import { INSTALL, moneyLine, why } from "../lib/install";
 import { type Borrow, borrowsOf, outcome, segments, type Start } from "../lib/replay";
 import { ContractLink, Key, Missing, Section, Split, Table, Tx } from "../ui";
 
@@ -19,30 +20,17 @@ export function Home() {
   return (
     <>
       <header className="page-head home">
-        <h1>An emergency brake a Blend pool can install from day one</h1>
-        <p className="lede">
-          Blend is a lending protocol on Stellar. Firebreak is for teams and DAOs that run a Blend v2 pool, or are about to open one, and still control
-          its admin: an account key, a multisig (several keys that sign together) or a governor (a contract that acts on votes).
-        </p>
-        <p className="lede">
-          The pool's owners write down in advance what counts as an emergency. After that, anyone can ask for the stop. The contract checks the evidence
-          itself, and then stops new borrowing. It is not a way to reopen a frozen pool: that stays the owners' decision, under Blend's own rules.
-        </p>
-      </header>
-      <Pools />
-      <header className="page-head home incident">
-        <h2>One bad price cost a lending pool {replay ? usdShort(replay.borrowed_usd_without_firebreak) : "millions"}. How fast would a stop have had to be?</h2>
+        <h1>One bad price cost a lending pool {replay ? usdShort(replay.borrowed_usd_without_firebreak) : "millions"}. How fast would a stop have had to be?</h1>
         <p className="lede">
           {incident
             ? `On ${date(incident.ts)} someone spent ${incident.cost_usdc.toFixed(2)} USDC to push the price of USTRY, a rarely traded token, from ${incident.price_before.toFixed(2)} to ${incident.price.toFixed(2)}. `
             : "In February 2026 one small trade pushed up the price of USTRY, a rarely traded token. "}
-          YieldBlox, a Blend pool, believed it and lent against the tokens at that price.
+          YieldBlox, a pool on the lending protocol Blend, believed it and lent against the tokens at that price.
         </p>
-        <p className="lede">Move the slider to see what a stop would have saved. It can't take back a loan that lands before the trigger.</p>
+        <p className="lede">Firebreak is an emergency brake for such pools. When a price looks wrong, anyone can ask its contract to stop new borrowing, and the contract checks the evidence itself. Move the slider to see what a stop would have saved.</p>
       </header>
       {replay ? <Simulator replay={replay} /> : <Missing file="eval/replay-yieldblox.json">The replay of the attack has not been produced yet.</Missing>}
-      <Speed />
-      <Measured />
+      <WhoCanUse />
       <Section id="how" title="How it works">
         <ol className="steps">
           <li><strong>The owners write the policy.</strong> They choose how far a price may jump, and how strict the stop is. It starts in Shadow mode, where it only keeps a record.</li>
@@ -51,6 +39,9 @@ export function Home() {
         </ol>
         <p>The owners here are often a <dfn>DAO</dfn>: a group that decides by voting on-chain. Firebreak gives it no new powers and gives nobody else a key. <a href="#/live">Try it on the live test pool</a> or <a href="#/limits">read what it can't do</a>.</p>
       </Section>
+      <Speed />
+      <Measured />
+      <Pools />
     </>
   );
 }
@@ -203,33 +194,48 @@ function Measured() {
   );
 }
 
-/** Why the admin can or can't hand the pool over, in plain words. The census's own text is in the details below the table. */
-function why(p: CensusPool): string {
-  if (p.account?.locked) return "The admin key is locked. No key can sign for it, so the admin can never change.";
-  if (p.governor) return `By a vote. With its waiting periods that takes about ${int(p.governor.approx_hours)} hours.`;
-  if (p.account?.can_sign) return "With its admin keys, if someone still holds them.";
-  if (p.can_install === "no") return "The admin is a contract with no function to hand the pool over, and it can't be upgraded.";
-  return "The admin is a contract. We didn't check whether it can hand the pool over.";
+/** Pools that have opened. A pool nobody has insured can have left setup without ever lending. */
+const running = census?.pools.filter((p) => p.status !== 6) ?? [];
+const opened = running.filter((p) => p.backstop_data.tokens > 0), empty = running.filter((p) => p.backstop_data.tokens === 0);
+const canInstall = (c: CensusPool["can_install"]) => opened.filter((p) => p.can_install === c).length;
+
+function WhoCanUse() {
+  if (!census) return null;
+  const lending = opened.filter((p) => p.status <= 1);
+  return (
+    <Section id="who" title="Who could use it" note={<><p>Read from Stellar mainnet on {date(Date.parse(census.generated_at) / 1000)}, ledger {int(census.latest_ledger)}. Dollar values use each pool's own price source.</p><p>"Could" means the signatures on-chain allow it. None of these pools uses Firebreak, and their owners have not endorsed it.</p></>}>
+      <p><strong>Of Blend's {opened.length} opened pools, {canInstall("yes")} could install it{canInstall("no") > 0 && ` and ${canInstall("no")} can't`}.</strong> So could a new pool, before it opens.</p>
+      {lending.map((p) => p.money && <p key={p.id}>When we looked, borrowing was on in {lending.length === 1 ? "only one of them" : "this one"}: {p.name}. {moneyLine(p.money, false)} {why(p)}</p>)}
+      <Table stack label="Size of each opened pool and whether it could install Firebreak">
+        <thead><tr><th>Pool</th><th>Supplied</th><th>Borrowed</th><th>Held</th><th>Borrowing</th><th>Install the brake</th></tr></thead>
+        <tbody>{[...opened].sort((a, b) => (b.money?.supplied_usd ?? 0) - (a.money?.supplied_usd ?? 0)).map((p) => (
+          <tr key={p.id}>
+            <td className="lead"><a href={`#/check/${p.id}`}>{p.name}</a></td>
+            {(["supplied_usd", "borrowed_usd", "held_usd"] as const).map((k, i) => <td key={k} data-l={["Supplied", "Borrowed", "Held"][i]}>{p.money ? <div>{usd(p.money[k])}{p.money.not_priced.length > 0 && <small> plus {count(p.money.not_priced.length, "asset")} not priced</small>}</div> : "Not read"}</td>)}
+            <td data-l="Borrowing">{p.status <= 1 ? "On" : "Off"}</td>
+            <td data-l="Install the brake"><strong>{INSTALL[p.can_install]}</strong></td>
+          </tr>
+        ))}</tbody>
+      </Table>
+      <p><a className="button" href="#/check">Check a pool</a></p>
+    </Section>
+  );
 }
-const INSTALL = { yes: "Could", no: "Can't", unclear: "Unclear" };
 
 function Pools() {
   if (!census) return <Section id="pools" title="Blend pools today"><Missing file="packages/census/snapshots">There is no snapshot of mainnet pools.</Missing></Section>;
-  const running = census.pools.filter((p) => p.status !== 6);
-  // A pool nobody has insured can have left setup without ever lending, so it gets a line of its own.
-  const pools = running.filter((p) => p.backstop_data.tokens > 0), empty = running.filter((p) => p.backstop_data.tokens === 0);
+  const pools = opened;
   const setup = census.pools.length - running.length;
-  const by = (c: CensusPool["can_install"]) => pools.filter((p) => p.can_install === c).length;
   const stuck = pools.filter((p) => !p.backstop_data.threshold_met);
   const lp = census.backstops.find((b) => b.id === stuck[0]?.backstop)?.lp;
   const sameBackstop = stuck.every((p) => p.backstop === stuck[0].backstop);
   return (
-    <Section id="pools" title="Which Blend pools could install it" note={<>
+    <Section id="pools" title="Each pool in detail" note={<>
       <p>Read from Stellar mainnet on {date(Date.parse(census.generated_at) / 1000)}, ledger {int(census.latest_ledger)}.</p>
       <p>A pool's <dfn>backstop</dfn> is its insurance fund. Blend limits which status a pool may have by how much of the fund is waiting to be withdrawn.</p>
       <p>On Ice stops new borrowing. Frozen also stops deposits.</p>
     </>}>
-      <p>No mainnet pool uses Firebreak. Of these {pools.length}, {by("yes")} could install it and {by("no")} never can. Installing it would not reopen a pool.</p>
+      <p>Installing the brake would not reopen a pool. Where borrowing is off, the use is that when it comes back, it comes back with a brake.</p>
       <Table stack label="Blend pools on mainnet">
         <thead><tr><th>Pool</th><th>When we looked</th><th>Backstop waiting to leave</th><th>Blend would accept now</th><th>Install Firebreak</th><th>Why</th></tr></thead>
         <tbody>{pools.map((p) => (

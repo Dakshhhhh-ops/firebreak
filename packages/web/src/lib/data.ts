@@ -1,4 +1,6 @@
 // Shapes of the files scripts/build-data.mjs writes. Any of them can be null when the repo doesn't have it yet.
+import type { BackstopInfo, PoolRow } from "../../../census/src/pool";
+
 export interface Replay {
   notes: { real: string; reconstructed: string; assumed: string };
   starts: Record<"first_bad_round" | "accepted_round", { ts: number; ledger: number; seconds_to_each_borrow: number[] }>;
@@ -87,6 +89,16 @@ export interface PoolExample {
   feeds_the_pool_reads: { reserve: string; results: { holdout: { first_ts: number; last_ts: number; policy: ExampleRun; same_policy_without_the_reference?: ExampleRun } } }[];
 }
 
+/** eval/fixed-v2.1-example.json, reduced by scripts/build-data.mjs. */
+interface FixedRun { freezes: number; false_alarms: number; needs_the_dao: number; bad_prints_caught: number }
+export interface FixedExample {
+  label: string[]; pool: string;
+  reserves: { reserve: string; asset: string; max_dev_pct: number; first_ts: number; later_from_ts: number; last_ts: number; without: FixedRun; required: FixedRun | null; second_price: string | null }[];
+}
+
+/** eval/live-shadow-fixed-v2.1.jsonl, reduced by scripts/pool-log.mjs. */
+export interface PoolLog { pool: string | null; first_live_ts: number | null; live: number; live_stops: number; backfilled: number; backfilled_stops: number; missing_rounds: number }
+
 export interface Results {
   thresholds: string;
   holdout: { file: string; rounds: number; first_ts: number; last_ts: number };
@@ -133,18 +145,11 @@ export interface Census {
   latest_ledger: number;
   list_complete: boolean;
   backstops: { id: string; lp: { blnd: number; usdc: number } }[];
+  guardians_known: string[];
   pools: CensusPool[];
 }
-export interface CensusPool {
-  name: string; id: string; admin: string; admin_type: string; status: number; status_name: string;
-  backstop: string; backstop_q4w_pct: number; backstop_data: { tokens: number; threshold_met: boolean };
-  can_install: "yes" | "no" | "unclear"; can_install_reason: string;
-  /** What Blend would accept from the pool's admin at the backstop values read. */
-  status_allowed_now: string[];
-  account?: { locked: boolean; can_sign: boolean };
-  contract?: { code: { can_upgrade: boolean; names_propose_admin: boolean } };
-  governor?: { vote_delay: number; vote_period: number; timelock: number; emergency_delay_ledgers: number; approx_hours: number };
-}
+/** A census row whose pool and backstop could be read. */
+export type CensusPool = PoolRow & { status: number; backstop: string; backstop_q4w_pct: number; backstop_data: BackstopInfo; status_allowed_now: string[] };
 
 export interface Shadow {
   first_ts: number; last_ts: number; first_live_ts: number | null;

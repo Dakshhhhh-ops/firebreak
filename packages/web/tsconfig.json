@@ -7,6 +7,8 @@
     "jsx": "react-jsx",
     "strict": true,
     "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "paths": { "@stellar/stellar-sdk": ["./node_modules/@stellar/stellar-sdk"] },
     "skipLibCheck": true,
     "resolveJsonModule": true,
     "isolatedModules": true,

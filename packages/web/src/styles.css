@@ -48,8 +48,6 @@ nav a[aria-current] { border-color: var(--ink); font-weight: 700; }
 footer { border-top: 2px solid var(--ink); margin-top: 4rem; padding: 1.25rem 0 3rem; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 2rem; font-size: 0.875rem; color: var(--muted); }
 .page-head { padding: clamp(1.75rem, 4vw, 3rem) 0 2rem; display: grid; gap: 1rem; }
 .home { grid-template-columns: 1fr 1fr; gap: 1rem 3rem; padding-bottom: 1.5rem; }
-.home h2 { grid-column: 1 / -1; font-size: clamp(1.4rem, 3vw, 2rem); line-height: 1.25; letter-spacing: -0.01em; max-width: 40ch; }
-.incident { border-top: 1px solid var(--line); }
 .home h1 { grid-column: 1 / -1; max-width: 42ch; }
 .home .lede { font-size: 1rem; }
 .lede { font-size: 1.0625rem; max-width: 66ch; }
@@ -71,6 +69,10 @@ button:disabled { border-color: var(--line); color: var(--muted); background: va
 button.primary { background: var(--ink); color: #fff; font-weight: 700; }
 button.primary:hover:not(:disabled) { background: #263c52; }
 button.primary:disabled { background: var(--muted); }
+a.button, .picks a { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0.4rem 1rem; font-size: 0.9375rem; color: var(--ink); border: 1.5px solid var(--ink); border-radius: 3px; text-decoration: none; }
+a.button { background: var(--ink); color: #fff; font-weight: 700; }
+.picks a:hover { background: var(--wash); }
+.picks a[aria-current] { background: var(--wash); font-weight: 700; }
 button.link { border: 0; padding: 0 0.25rem; background: none; color: var(--held); text-decoration: underline; }
 select { width: 100%; padding: 0.4rem 0.5rem; }
 input[type="radio"] { width: 1.15rem; height: 1.15rem; margin: 0; accent-color: var(--ink); flex: none; }
@@ -240,3 +242,20 @@ details dt { font-weight: 700; margin-top: 0.5rem; }
 .try .done::before { color: var(--held); content: "✓" / "Done"; }
 .try .good { color: var(--held); }
 .try .bad { color: var(--lost-ink); }
+
+/* Check a pool */
+.check { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.25rem 0.75rem; max-width: 52rem; }
+.check label { grid-column: 1 / -1; font-weight: 700; }
+.check input { font-size: 0.9375rem; min-height: 2.75rem; padding: 0.4rem 0.75rem; border: 1.5px solid var(--ink); border-radius: 3px; width: 100%; color: var(--ink); background: #fff; }
+.picks { gap: 0.5rem; align-items: center; }
+.picks span { width: 100%; font-size: 0.875rem; }
+.answer-box h2 { font-size: 1.25rem; }
+.calls dl { font-size: 0.8125rem; font-family: "B612 Mono", Consolas, monospace; }
+.calls dl div { display: grid; grid-template-columns: 10rem minmax(0, 1fr); gap: 0 1rem; }
+.calls dd { overflow-wrap: anywhere; }
+mark { background: #fff1c2; color: inherit; padding: 0 0.2rem; }
+.pair ul { padding-left: 1.2rem; display: grid; gap: 0.5rem; margin-top: 0.5rem; }
+@media (max-width: 48rem) {
+  .calls dl div { grid-template-columns: minmax(0, 1fr); margin-top: 0.35rem; }
+  .calls dt { color: var(--muted); }
+}

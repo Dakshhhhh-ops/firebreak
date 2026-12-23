@@ -13,14 +13,16 @@ for (const [tag, viewport] of [["desktop", { width: 1280, height: 900 }], ["phon
   const page = await browser.newPage({ viewport });
   page.on("console", (m) => m.type() === "error" && console.error(`${tag}: ${m.text()}`));
   page.on("pageerror", (e) => console.error(`${tag}: ${e.message}`));
-  for (const p of ["replay", "live", "policy", "evidence", "limits"]) {
-    await page.goto(`${base}/#/${p}`);
+  for (const p of ["replay", "check", "live", "policy", "evidence", "limits"]) {
+    // FixedV2.1, the only opened pool where borrowing is on.
+    await page.goto(`${base}/#/${p}${p === "check" ? "/CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO" : ""}`);
     await page.waitForSelector("main h1");
     if (p === "live") {
       await page.waitForSelector(".status", { timeout: 30_000 }).catch(() => console.error("testnet not reachable"));
       await page.click("button.primary");
       await page.waitForSelector(".answer-box", { timeout: 30_000 });
     }
+    if (p === "check") await page.waitForSelector("#file", { timeout: 90_000 });
     if (p === "policy") await page.waitForSelector(".plot");
     await page.evaluate(() => document.fonts.ready);
     const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);

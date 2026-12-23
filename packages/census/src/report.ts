@@ -1,4 +1,6 @@
-import type { CensusResult, PoolRow } from './census.ts';
+import type { CensusResult } from './census.ts';
+import type { PoolRow } from './pool.ts';
+import { signersNeeded } from './signers.ts';
 
 const short = (a: string | null) => (a && a.length > 12 ? `${a.slice(0, 8)}…${a.slice(-4)}` : a ?? '-');
 
@@ -7,7 +9,10 @@ function adminDesc(p: PoolRow): string {
   if (p.admin_type === 'account' && p.account)
     return p.account.locked ? 'account (LOCKED: no signer weight > 0)'
       : `account (${p.account.signers.length} signer(s), med threshold ${p.account.thresholds?.med}, ${p.account.can_sign ? 'can sign' : 'cannot sign'})`;
-  if (p.admin_type === 'contract' && p.contract?.owner) return `contract (owner ${p.contract.owner})`;
+  if (p.admin_type === 'contract' && p.contract?.owner) {
+    const n = p.contract.owner_control?.account && signersNeeded(p.contract.owner_control.account);
+    return `contract (owner ${p.contract.owner}${n ? `, ${n.needed} of ${n.signers} signers` : ''})`;
+  }
   return p.admin_type;
 }
 function delayDesc(p: PoolRow): string {
@@ -20,15 +25,17 @@ function delayDesc(p: PoolRow): string {
   return '-';
 }
 
+const usd = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
+const amount = (n: number | null) => n === null ? 'could not be read' : n.toLocaleString('en-US', { maximumFractionDigits: 0 });
 const threshDesc = (p: PoolRow) =>
   p.backstop_data ? `${p.backstop_data.threshold_pct}% (${p.backstop_data.threshold_met ? 'met' : 'NOT met'})` : '-';
 const allowedDesc = (p: PoolRow) => p.status_allowed_now?.join(', ') ?? 'not found';
 const poolCols = (p: PoolRow) => [
   p.name, p.id, p.admin ?? '-', adminDesc(p), delayDesc(p),
   p.status === null ? '-' : `${p.status} ${p.status_name}`, p.backstop ?? '-',
-  p.backstop_q4w_pct === null ? '-' : `${p.backstop_q4w_pct.toFixed(2)}%`, threshDesc(p), p.oracle ?? '-', p.firebreak, p.can_install, allowedDesc(p),
+  p.backstop_q4w_pct === null ? '-' : `${p.backstop_q4w_pct.toFixed(2)}%`, threshDesc(p), p.oracle ?? '-', p.firebreak, p.can_install, p.install_route ?? 'installed', allowedDesc(p),
 ];
-const POOL_HEAD = ['Pool', 'ID', 'Admin', 'Admin type', 'Emergency delay', 'Status', 'Backstop', 'q4w', 'Backstop vs threshold', 'Oracle', 'Firebreak', 'Can install', 'Status allowed now'];
+const POOL_HEAD = ['Pool', 'ID', 'Admin', 'Admin type', 'Emergency delay', 'Status', 'Backstop', 'q4w', 'Backstop vs threshold', 'Oracle', 'Firebreak', 'Can install', 'Route', 'Status allowed now'];
 const SHORTEN = [1, 2, 6, 9];
 
 export function markdown(r: CensusResult): string {
@@ -48,10 +55,20 @@ export function markdown(r: CensusResult): string {
     '',
     '## Can it install Firebreak?',
     '',
-    table(['Pool', 'Status', 'q4w', 'Status allowed now', 'Can install', 'Reason'], r.pools.map((p) => [
+    table(['Pool', 'Status', 'q4w', 'Status allowed now', 'Can install', 'Route', 'Reason'], r.pools.map((p) => [
       p.name, p.status === null ? '-' : `${p.status} ${p.status_name}`,
-      p.backstop_q4w_pct === null ? '-' : `${p.backstop_q4w_pct.toFixed(2)}%`, allowedDesc(p), p.can_install, p.can_install_reason,
+      p.backstop_q4w_pct === null ? '-' : `${p.backstop_q4w_pct.toFixed(2)}%`, allowedDesc(p), p.can_install, p.install_route ?? 'installed', p.can_install_reason,
     ])),
+    '',
+    '## Money in each pool',
+    '',
+    table(['Pool', 'Supplied', 'Borrowed', 'Held', 'Not priced', 'Ledger', 'Time (UTC)'], r.pools.map((p) => [p.name, ...(p.money
+      ? [usd(p.money.supplied_usd), usd(p.money.borrowed_usd), usd(p.money.held_usd), p.money.not_priced.join(', ') || 'none', String(p.money.ledger), new Date(p.money.time * 1000).toISOString().slice(0, 19)]
+      : ['could not be read', '-', '-', '-', '-', '-'])])),
+    '',
+    table(['Pool', 'Asset', 'Supplied', 'Borrowed', 'Held', 'Oracle price'], r.pools.flatMap((p) => p.reserves.map((x) => [
+      p.name, x.symbol ?? x.asset, amount(x.supplied), amount(x.borrowed), amount(x.held), x.price === null ? 'not priced' : String(x.price),
+    ]))),
     '',
     '## Backstops',
     '',
@@ -100,7 +117,7 @@ export function terminal(r: CensusResult): string {
 // Field-level differences between two census runs. Empty array = no change.
 export function diff(old: CensusResult, cur: CensusResult): string[] {
   const out: string[] = [];
-  const poolKeys = ['admin', 'admin_type', 'status', 'oracle', 'backstop', 'firebreak', 'can_install'] as const;
+  const poolKeys = ['admin', 'admin_type', 'status', 'oracle', 'backstop', 'firebreak', 'can_install', 'install_route'] as const;
   const byId = <T extends { id: string }>(xs: T[]) => new Map(xs.map((x) => [x.id, x]));
   const op = byId(old.pools), cp = byId(cur.pools);
   for (const [id, c] of cp) {

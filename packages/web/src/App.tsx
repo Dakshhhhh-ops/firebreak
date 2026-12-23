@@ -1,24 +1,33 @@
 import { type ComponentType, lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Home } from "./pages/Home";
 
-const pages: Record<string, { name: string; title: string; Page: ComponentType }> = {
+const pages: Record<string, { name: string; title: string; Page: ComponentType<{ arg: string }> }> = {
   replay: { name: "Overview", title: "An emergency brake for Blend pools", Page: Home },
+  check: { name: "Check a pool", title: "Check a pool", Page: lazy(() => import("./pages/Check").then((m) => ({ default: m.Check }))) },
   live: { name: "Live", title: "Live testnet pool", Page: lazy(() => import("./pages/Live").then((m) => ({ default: m.Live }))) },
   policy: { name: "Policy", title: "Try a policy", Page: lazy(() => import("./pages/Policy").then((m) => ({ default: m.Policy }))) },
   evidence: { name: "Evidence", title: "Evidence", Page: lazy(() => import("./pages/Evidence").then((m) => ({ default: m.Evidence }))) },
   limits: { name: "Limits", title: "Limits", Page: lazy(() => import("./pages/Limits").then((m) => ({ default: m.Limits }))) },
 };
+const decode = (s: string) => {
+  try { return decodeURIComponent(s); } catch { return s; }
+};
 const current = () => {
-  const key = location.hash.replace(/^#\/?/, "");
-  return key in pages ? key : "replay";
+  // "#/check/CB..." is the check page for that pool.
+  const [key, arg = ""] = location.hash.replace(/^#\/?/, "").split("/");
+  return Object.hasOwn(pages, key) ? { key, arg: decode(arg) } : { key: "replay", arg: "" };
 };
 
 export function App() {
-  const [key, setKey] = useState(current);
+  const [{ key, arg }, setAt] = useState(current);
+  const shown = useRef(key);
   const main = useRef<HTMLElement>(null);
   useEffect(() => {
     const go = () => {
-      setKey(current());
+      const next = current();
+      setAt(next);
+      if (next.key === shown.current) return;
+      shown.current = next.key;
       scrollTo(0, 0);
       main.current?.focus({ preventScroll: true });
     };
@@ -42,10 +51,10 @@ export function App() {
         </nav>
       </header>
       <main ref={main} tabIndex={-1}>
-        <Suspense fallback={<p className="loading">Loading…</p>}><Page /></Suspense>
+        <Suspense fallback={<p className="loading">Loading…</p>}><Page arg={arg} /></Suspense>
       </main>
       <footer>
-        <p>Firebreak is unaudited and runs only on Stellar's test network. Every measured figure on this site is read from a file in the repository or from the chain.</p>
+        <p>Firebreak is unaudited and runs only on Stellar's test network. The mainnet pools named here don't use it, and their owners have not endorsed it. Every measured figure on this site is read from a file in the repository or from the chain.</p>
         <p><a href="https://github.com/Dakshhhhh-ops/firebreak">Source code</a></p>
       </footer>
     </>

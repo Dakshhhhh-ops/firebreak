@@ -2,16 +2,21 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { backstopThreshold, loadGuardians, runCensus, statusAllowed, type CensusResult } from '../src/census.ts';
+import { loadGuardians, runCensus, type CensusResult } from '../src/census.ts';
+import { Chain } from '../src/chain.ts';
+import { backstopThreshold, canInstall, checkPool, poolMoney, statusAllowed, usablePrice, type AccountInfo, type PoolRow, type Reserve } from '../src/pool.ts';
+import { signersNeeded } from '../src/signers.ts';
+import { priceSources } from '../src/prices.ts';
 import { diff, markdown, terminal } from '../src/report.ts';
 import { replayTransport } from '../src/transport.ts';
 
-// Recorded from the live mainnet run that produced snapshots/census-2026-12-22.json. No network here.
-const FIXTURE = join(import.meta.dirname, 'fixtures', 'mainnet-2026-12-22.json');
-const SNAPSHOT = JSON.parse(readFileSync(join(import.meta.dirname, '..', 'snapshots', 'census-2026-12-22.json'), 'utf8')) as CensusResult;
+// Recorded from the live mainnet run that produced snapshots/census-2026-12-24.json. No network here.
+const fixture = (name: string) => JSON.parse(readFileSync(join(import.meta.dirname, 'fixtures', name), 'utf8'));
+const MAINNET = fixture('mainnet-2026-12-24.json');
+const SNAPSHOT = JSON.parse(readFileSync(join(import.meta.dirname, '..', 'snapshots', 'census-2026-12-24.json'), 'utf8')) as CensusResult;
 const emptyDir = () => mkdtempSync(join(tmpdir(), 'fb-deploy-'));
 const run = (deploymentsDir = emptyDir()) =>
-  runCensus(replayTransport(FIXTURE), { deploymentsDir, now: new Date(SNAPSHOT.generated_at) });
+  runCensus(replayTransport(MAINNET), { deploymentsDir, now: new Date(SNAPSHOT.generated_at) });
 
 const YB = 'CCCCIQSDILITHMM7PBSLVDT5MISSY7R26MNZXCX4H7J5JQ5FPIYOGYFS';
 const FIXED = 'CAJJZSGMMM3PD7N33TAPHGBUGTB43OC73HVIK2L2G6BNGGGYOSSYBXBD';
@@ -44,7 +49,7 @@ describe('census replay', () => {
     const rows = (await run()).pools.slice(0, 6);
     expect(rows.map((p) => [p.name, p.id, p.backstop, p.status_name, p.can_install, p.status_allowed_now?.join()])).toEqual([
       ['FixedV2', FIXED, V2, 'On_Ice', 'no', 'On-Ice,Frozen'],
-      ['FixedV2.1', 'CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO', V21, 'Admin_Active', 'no', 'Active,On-Ice,Frozen'],
+      ['FixedV2.1', 'CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO', V21, 'Admin_Active', 'yes', 'Active,On-Ice,Frozen'],
       ['YieldBloxV2', YB, V2, 'On_Ice', 'yes', 'On-Ice,Frozen'],
       ['Orbit', 'CAE7QVOMBLZ53CDRGK3UNRRHG5EZ5NQA7HHTFASEMYBWHG6MDFZTYHXC', V2, 'Admin_Frozen', 'yes', 'Frozen'],
       ['Forex', 'CBYOBT7ZCCLQCBUYYIABZLSEGDPEUWXCUXQTZYOG3YBDR7U357D5ZIRF', V2, 'Frozen', 'yes', 'Frozen'],
@@ -53,16 +58,26 @@ describe('census replay', () => {
     expect(rows.every((p) => p.factory_is_pool && p.reserves.length > 0 && !p.errors.length)).toBe(true);
   });
 
-  it('says no for Fixed v2.1 from its admin contract code, and unclear for a contract with a generic call', async () => {
-    const pools = (await run()).pools;
-    const code = pools.find((p) => p.name === 'FixedV2.1')!.contract!.code!;
-    expect(code).toEqual({
+  it('finds that Fixed v2.1 could install through the owner of its status-admin contract', async () => {
+    const p = (await run()).pools.find((x) => x.name === 'FixedV2.1')!;
+    expect(p.contract!.code).toEqual({
       functions: ['__constructor', 'accept_admin', 'accept_ownership', 'get_owner', 'renounce_ownership', 'set_status', 'transfer_ownership'],
       can_upgrade: false, names_propose_admin: false, source_repo: 'github:zenith-protocols/pool-status-admin',
     });
+    expect(p.contract).toMatchObject({ is_status_admin: true, owner: 'GBCAS7XIGDRZY4BMABJMGGW7J3YTITRRV5BTEMFQE5ZZSSVWHHX2ZSS4' });
+    expect(signersNeeded(p.contract!.owner_control!.account!)).toEqual({ signers: 7, needed: 4 });
+    expect(p.install_route).toBe('status-admin-ownership');
+  });
+
+  it('gives each of the six its route', async () => {
+    expect((await run()).pools.slice(0, 6).map((p) => p.install_route)).toEqual(['none', 'status-admin-ownership', 'governor-vote', 'admin-key', 'admin-key', 'admin-key']);
+  });
+
+  it('says unclear for an admin contract with a generic call', async () => {
+    const pools = (await run()).pools;
     const spectra = pools.find((p) => p.name.startsWith('Spectra'))!;
     expect(spectra.contract!.code!.functions).toContain('invoke');
-    expect(spectra.can_install).toBe('unclear');
+    expect([spectra.can_install, spectra.install_route]).toEqual(['unclear', 'unclear']);
   });
 
   it('says the list may be incomplete and scans the whole RPC event window', async () => {
@@ -114,5 +129,96 @@ describe('loadGuardians', () => {
     }));
     expect(loadGuardians(dir)).toEqual(['CANSYFVMIP7JVYEZQ463Y2I2VLEVNLDJJ4QNZTDBGLOOGKURPTW4A6FQ']);
     expect(loadGuardians(join(dir, 'missing'))).toEqual([]);
+  });
+});
+
+describe('who has to sign', () => {
+  const acc = (med: number, ...weights: number[]): AccountInfo => ({
+    exists: true, signers: weights.map((weight, i) => ({ key: `G${i}`, weight })), thresholds: { low: 0, med, high: med },
+    locked: !weights.some((w) => w > 0), can_sign: weights.some((w) => w > 0) && weights.reduce((a, b) => a + b, 0) >= med,
+  });
+  it('counts keys with weight and the fewest that reach the medium threshold', () => {
+    expect(signersNeeded(acc(4, 1, 1, 1, 1, 1, 1, 1, 0))).toEqual({ signers: 7, needed: 4 });
+    expect(signersNeeded(acc(0, 1, 0))).toEqual({ signers: 1, needed: 1 });
+    expect(signersNeeded(acc(5, 1, 1, 4))).toEqual({ signers: 3, needed: 2 });
+    expect(signersNeeded(acc(5, 1, 1))).toBeNull();
+    expect(signersNeeded(acc(0, 0))).toBeNull();
+  });
+
+  const G = 'CANSYFVMIP7JVYEZQ463Y2I2VLEVNLDJJ4QNZTDBGLOOGKURPTW4A6FQ';
+  const statusAdmin = (contract: object, firebreak = 'not-covered') => canInstall({ admin_type: 'contract', firebreak, contract: { wasm: 'x', code: null, is_status_admin: true, ...contract } } as unknown as PoolRow);
+  it('answers for every kind of status-admin owner', () => {
+    expect(statusAdmin({ owner: null })).toMatchObject({ can_install: 'no', install_route: 'none' });
+    expect(statusAdmin({ owner: G, owner_control: { admin_type: 'account', account: acc(0, 0) } })).toMatchObject({ can_install: 'no', install_route: 'none' });
+    expect(statusAdmin({ owner: G, owner_control: { admin_type: 'account', account: acc(9, 1) } })).toMatchObject({ can_install: 'unclear' });
+    expect(statusAdmin({ owner: G, owner_control: { admin_type: 'contract' } })).toMatchObject({ can_install: 'unclear' });
+    expect(statusAdmin({ owner: G, owner_control: { admin_type: 'governor', governor: {} } })).toMatchObject({ can_install: 'yes', install_route: 'status-admin-ownership' });
+    expect(statusAdmin({ owner: G }, 'covered')).toMatchObject({ can_install: 'yes', install_route: null });
+  });
+
+  it('counts Fixed v2.1 as covered once a listed guardian owns its status admin', async () => {
+    const c = new Chain(replayTransport(MAINNET));
+    const r = await checkPool(c, 'CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO', ['GBCAS7XIGDRZY4BMABJMGGW7J3YTITRRV5BTEMFQE5ZZSSVWHHX2ZSS4']);
+    expect(r.found && r.row).toMatchObject({ firebreak: 'covered', can_install: 'yes', install_route: null });
+  });
+});
+
+describe('checkPool', () => {
+  const c = () => new Chain(replayTransport(MAINNET));
+  it('gives the same row as the census', async () => {
+    for (const p of SNAPSHOT.pools.slice(0, 6)) expect(await checkPool(c(), p.id, [])).toEqual({ found: true, row: p });
+  });
+  it('refuses what is not a Blend v2 pool', async () => {
+    expect(await checkPool(c(), 'hello', [])).toEqual({ found: false, why: 'bad-address' });
+    expect(await checkPool(c(), 'GBCAS7XIGDRZY4BMABJMGGW7J3YTITRRV5BTEMFQE5ZZSSVWHHX2ZSS4', [])).toEqual({ found: false, why: 'bad-address' });
+    // A real contract, but no pool.
+    expect(await checkPool(c(), 'CDGQFAOSQXRZEEVAXL4CIWNJZJINYOHYRGFRUCWSNIMW2LBOVLUC3CPK', [])).toEqual({ found: false, why: 'not-blend' });
+  });
+});
+
+describe('price sources', () => {
+  it('reads the adapters of the six pools', async () => {
+    const c = new Chain(replayTransport(fixture('prices-2026-12-24.json')));
+    const got: Record<string, string[]> = {};
+    for (const p of SNAPSHOT.pools.slice(0, 6)) got[p.name] = (await priceSources(c, p.oracle!, p.reserves)).map((s, i) =>
+      `${p.reserves[i].symbol} ${s.kind === 'feed' ? `${s.feed!.slice(0, 5)} ${s.feed_asset![0]} ${s.max_dev_pct} ${s.rounds}` : s.kind}`);
+    expect(got).toEqual({
+      FixedV2: ['native CAFJZ Other 60 21', 'USDC CAFJZ Other 20 21', 'EURC CAFJZ Other 20 21'],
+      'FixedV2.1': ['native CAFJZ Other 60 21', 'USDC CAFJZ Other 20 21', 'EURC CAFJZ Other 20 21'],
+      YieldBloxV2: ['native CALI2 Stellar 0 21', 'USDC fixed', 'EURC CALI2 Stellar 10 21', 'AQUA CALI2 Stellar 0 21', 'USDGLO fixed', 'USTRY CALI2 Stellar 10 21', 'CETES CALI2 Stellar 10 21', 'PYUSD fixed'],
+      Orbit: ['native CALI2 Stellar 0 21', 'USTRY CALI2 Stellar 0 21', 'CETES CALI2 Stellar 0 21', 'oUSD fixed'],
+      // The Forex pool's own feed does not answer the standard call, so Firebreak could not read it.
+      Forex: ['native CAFJZ Other null 21', 'USDx CB5OT Other null null', 'EURx CB5OT Other null null', 'GBPx CB5OT Other null null'],
+      Etherfuse: ['native CAFJZ Other 10 21', 'USDC CAFJZ Other 5 21', 'CETES CBWUS Stellar 5 20', 'USTRY CBWUS Stellar 5 20', 'TESOURO CBWUS Stellar 5 20'],
+    });
+  });
+});
+
+describe('money in the pools', () => {
+  it('supplied minus borrowed, plus the interest set aside for the backstop, is what the pool holds', async () => {
+    let checked = 0;
+    for (const p of (await run()).pools.slice(0, 6)) for (const r of p.reserves) {
+      // The Forex pool holds about 2,976 USDx less than its books say.
+      if (p.name === 'Forex' && r.symbol === 'USDx') continue;
+      // A few tokens of room: the reads are seconds apart and anyone can send tokens to a pool.
+      expect(Math.abs(r.supplied! - r.borrowed! + r.backstop_credit! - r.held!), `${p.name} ${r.symbol}`).toBeLessThan(5);
+      checked++;
+    }
+    expect(checked).toBeGreaterThan(20);
+  });
+
+  it('names assets without a price instead of counting them as 0', async () => {
+    const forex = (await run()).pools.find((p) => p.name === 'Forex')!;
+    expect(forex.money!.not_priced).toEqual(['USDx', 'EURx', 'GBPx']);
+    const r = (o: Partial<Reserve>): Reserve => ({ asset: 'A', symbol: 'A', index: 0, enabled: true, c_factor: 0, l_factor: 0, supplied: 10, borrowed: 4, held: 6, backstop_credit: 0, price: 2, ...o });
+    expect(poolMoney([r({}), r({ symbol: 'B', price: null })], 7, 8)).toEqual({ supplied_usd: 20, borrowed_usd: 8, held_usd: 12, not_priced: ['B'], ledger: 7, time: 8 });
+    expect(poolMoney([r({}), r({ held: null })], 7, 8)).toBeNull();
+  });
+
+  it('refuses a missing, zero or day-old price', () => {
+    expect(usablePrice({ price: 15n, timestamp: 100n }, 1, 100 + 86_400)).toBe(1.5);
+    expect(usablePrice({ price: 15n, timestamp: 100n }, 1, 101 + 86_400)).toBeNull();
+    expect(usablePrice({ price: 0n, timestamp: 100n }, 1, 100)).toBeNull();
+    expect(usablePrice(null, 1, 100)).toBeNull();
   });
 });
