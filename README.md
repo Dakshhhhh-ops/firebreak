@@ -17,6 +17,35 @@ Built for [Stellar Hacks: Full Orbit](https://dorahacks.io/hackathon/stellar-hac
 Real Stellar testnet transactions, on our own copy of Blend that runs the mainnet pool code. "Refused" means the network recorded the attempt and rejected it.
 
 <!-- proof:start (scripts/proof-table.ts) -->
+**The brake on our main test pool**
+
+| What happens | The network's answer | Transaction |
+|---|---|---|
+| At a normal price nobody can trigger | refused (contract #3) | [79b30b2d](https://stellar.expert/explorer/testnet/tx/79b30b2d680ab6cb1419755f721ed79b522c82f8a0627b8e76c2d99c9c013b2f) |
+| After a bad price an outsider stops new borrowing | accepted | [a281bed5](https://stellar.expert/explorer/testnet/tx/a281bed5e08352448551b761e6bbb15882f3170495bc8b16369c5a65056980a0) |
+| The same 50,000 tUSDC loan that worked before | refused (contract #1206) | [0a45b8c7](https://stellar.expert/explorer/testnet/tx/0a45b8c7667308594bfe6e6faa7d26f228f8033d4012588c3b4eebf0a30f95dc) |
+| A supplier still gets money out | accepted | [b0b88dd8](https://stellar.expert/explorer/testnet/tx/b0b88dd8dc1132cb75ddb8f7493e4c3ad0cd03182fbbb827cdbcd0c82513405e) |
+| An outsider tries to lift the stop | refused (auth invalid_action) | [ec6afcbb](https://stellar.expert/explorer/testnet/tx/ec6afcbb28d3f673ad4a983ea63e3bd6a8379c9947c60adb90c2f1076f15009a) |
+| After 6 normal prices and about 30 minutes an outsider reopens the pool | accepted | [fba3ca04](https://stellar.expert/explorer/testnet/tx/fba3ca042b2c45d0bac9b84c5509ee119823b89a3ddb33167a3e781891a4abbc) |
+
+**The route for Fixed v2.1**, on our own pool with the same admin contract code as mainnet and a real 4-of-7 multisig
+
+| What happens | The network's answer | Transaction |
+|---|---|---|
+| Three of seven signatures try to hand the pool over | refused (contract #5) | [0ba76121](https://stellar.expert/explorer/testnet/tx/0ba761210f8820db1306809b85cad97b5e16534c51e5bdee26680eb33120b937) |
+| Four signatures complete the hand-over | accepted | [26551c02](https://stellar.expert/explorer/testnet/tx/26551c02a1535aeb49b3cbce78e506ecb0e114f18dcee98f940892a93da566b4) |
+| An outsider stops borrowing through the pool's own admin contract | accepted | [b12a2bdd](https://stellar.expert/explorer/testnet/tx/b12a2bdd43dd1c3ffc6c2266a09cf72ad0f5f07f6d15035cea48ffc0b6897de6) |
+| The loan after the stop | refused (contract #1206) | [558d4f8f](https://stellar.expert/explorer/testnet/tx/558d4f8f576e1391296eb4dc2199e14461ffa63d8e5e1a639eb4f3d90c7af67d) |
+| The owners overrule Firebreak | accepted | [3c422321](https://stellar.expert/explorer/testnet/tx/3c42232194ec0e28efa2ba36bdb1c203c50eac2b14e2cbc6bab8de7f658796a9) |
+| The owners take full control back | accepted | [4a81436d](https://stellar.expert/explorer/testnet/tx/4a81436dd1b643e60e53b0d4496cb9402861c53f1bbe5e0a5f8487cb223d3abb) |
+
+| Contract on testnet | Address |
+|---|---|
+| Main pool | [CD6WEWIWMJA27JKMIHT3W3OS3ZVW2OOE5NOK7DU62PZO3SLVSRDNZQKQ](https://stellar.expert/explorer/testnet/contract/CD6WEWIWMJA27JKMIHT3W3OS3ZVW2OOE5NOK7DU62PZO3SLVSRDNZQKQ) |
+| Its guardian | [CD53IXJHCNUA32PXA7TYOY4AOBHBZOPDSKLOXGHSEUBH2PB2CYMDOQ55](https://stellar.expert/explorer/testnet/contract/CD53IXJHCNUA32PXA7TYOY4AOBHBZOPDSKLOXGHSEUBH2PB2CYMDOQ55) |
+| Its policy engine | [CBVXE2TV4SFFZQYIWPAFCT4M3JKUK2HKWAY6ALXRWQHDOMAT2TGXFXRX](https://stellar.expert/explorer/testnet/contract/CBVXE2TV4SFFZQYIWPAFCT4M3JKUK2HKWAY6ALXRWQHDOMAT2TGXFXRX) |
+| Pool behind a status-only admin | [CCUX2UGVYK6MGQ6IBAUETOZKVBG6P27VSECYQZTWK2TGZGJXJW64BVKV](https://stellar.expert/explorer/testnet/contract/CCUX2UGVYK6MGQ6IBAUETOZKVBG6P27VSECYQZTWK2TGZGJXJW64BVKV) |
+| Public sandbox pool | [CAELNJJ6Q3F7CYNHJHAP3KO74ZHVVOXIQFYRIZN2EZWPAHLJOXDJYGU5](https://stellar.expert/explorer/testnet/contract/CAELNJJ6Q3F7CYNHJHAP3KO74ZHVVOXIQFYRIZN2EZWPAHLJOXDJYGU5) |
 <!-- proof:end -->
 
 `bash scripts/verify.sh` checks these and every other recorded transaction, contract and code hash against the network.

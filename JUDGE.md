@@ -53,7 +53,7 @@ The first Rust command has to compile, and that takes most of the time. If you a
 bash scripts/verify.sh
 ```
 
-- **See:** one `ok` line per check, then `512 ok, 0 failed`. The number grows when we add records.
+- **See:** one `ok` line per check, then `524 ok, 0 failed`. The number grows when we add records.
 - **Time:** 28 s on our Windows laptop, plus a package install the first time.
 - **Offline:** `bash scripts/verify.sh --offline` checks the saved copies in about 4 s.
 
