@@ -1,0 +1,3554 @@
+{
+  "choice_rule": {
+    "budget_of_freezes_per_reserve": 1,
+    "earlier_period_days": 98.5,
+    "text": "On the earlier period only: at most one freeze per quarter and none that needs the DAO, then the most generated attacks caught in time. A tie goes to the policy listed first."
+  },
+  "command": "cargo run --locked --release -p firebreak-backfill --bin fixed_example > eval/fixed-v2.1-example.json",
+  "definitions": {
+    "a_round_or_more_ahead": "tripped at least one round before the pool's own check handed out a harmful price",
+    "bad print": "a freeze on a wrong price, by hand check. The ledgers are in BAD_PRINTS in the source",
+    "blind_hours": "time in which the policy could not trip: no fresh round, too few rounds for a median, or no fresh required reference",
+    "earlier, later": "split at the end of the calibration period of eval/thresholds.json",
+    "false alarm": "every other freeze, also one caused by a wrong reference",
+    "frozen_hours": "leaves out dao_only freezes, because their length is unknown",
+    "harmful_from_multiple": "1 / (factor x 0.95): from here borrowing and walking away pays, in either direction",
+    "in_time": "tripped no later than the first harmful round. The trigger still has to land before the borrow",
+    "needs_the_dao": "dao_only: evidence can never reopen the pool. dao: not recovered after about 7 days"
+  },
+  "label": [
+    "Example, not endorsed by the pool's owners",
+    "Made after seeing the holdout, so it is not blind"
+  ],
+  "policies": {
+    "frozen_750": {
+      "band_bps": 750,
+      "level": 2,
+      "max_age": 600,
+      "max_dev_bps": 750,
+      "min_history": 9,
+      "min_hold_ledgers": 360,
+      "normal_rounds": 6,
+      "records": 19,
+      "ref_max_dev_bps": 750,
+      "require_ref": false
+    },
+    "frozen_750_reference_required": {
+      "band_bps": 750,
+      "level": 2,
+      "max_age": 600,
+      "max_dev_bps": 750,
+      "min_history": 9,
+      "min_hold_ledgers": 360,
+      "normal_rounds": 6,
+      "records": 19,
+      "ref_max_dev_bps": 690,
+      "require_ref": true
+    },
+    "looser_1000": {
+      "band_bps": 1000,
+      "level": 2,
+      "max_age": 600,
+      "max_dev_bps": 1000,
+      "min_history": 9,
+      "min_hold_ledgers": 360,
+      "normal_rounds": 6,
+      "records": 19,
+      "ref_max_dev_bps": 1000,
+      "require_ref": false
+    },
+    "looser_1000_reference_required": {
+      "band_bps": 1000,
+      "level": 2,
+      "max_age": 600,
+      "max_dev_bps": 1000,
+      "min_history": 9,
+      "min_hold_ledgers": 360,
+      "normal_rounds": 6,
+      "records": 19,
+      "ref_max_dev_bps": 901,
+      "require_ref": true
+    },
+    "tighter_500": {
+      "band_bps": 500,
+      "level": 2,
+      "max_age": 600,
+      "max_dev_bps": 500,
+      "min_history": 9,
+      "min_hold_ledgers": 360,
+      "normal_rounds": 6,
+      "records": 19,
+      "ref_max_dev_bps": 500,
+      "require_ref": false
+    },
+    "tighter_500_reference_required": {
+      "band_bps": 500,
+      "level": 2,
+      "max_age": 600,
+      "max_dev_bps": 500,
+      "min_history": 9,
+      "min_hold_ledgers": 360,
+      "normal_rounds": 6,
+      "records": 19,
+      "ref_max_dev_bps": 469,
+      "require_ref": true
+    }
+  },
+  "pool": {
+    "adapter_instance_last_changed_at_ledger": 56569360,
+    "adapter_max_age": 900,
+    "adapter_wasm": "41df04894bf2d8291492326f7a6ab9c90a90cc9828e31990ce8aeeab42680bfd",
+    "contract": "CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO",
+    "feed": "CAFJZQWSED6YAWZU3GWRTOCNPPCGBN32L7QV43XX5LZLFTK6JLN34DLN",
+    "name": "Fixed v2.1",
+    "oracle_adapter": "CCVTVW2CVA7JLH4ROQGP3CU4T3EXVCK66AZGSM4MUQPXAI4QHCZPOATS",
+    "read_at_ledger": 66152160,
+    "read_at_ts": 1798052220,
+    "state_read_at_ledger": 66152316,
+    "state_read_at_ts": 1798052995,
+    "status": 0
+  },
+  "reserves": [
+    {
+      "adapter_max_dev_pct": 60,
+      "asset": "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA",
+      "attacks_by_shape_both_periods": [
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "frozen_750_reference_required": 80,
+            "looser_1000": 80,
+            "looser_1000_reference_required": 80,
+            "tighter_500": 80,
+            "tighter_500_reference_required": 80
+          },
+          "multiple": 1.5,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "single spike"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "frozen_750_reference_required": 80,
+            "looser_1000": 80,
+            "looser_1000_reference_required": 80,
+            "tighter_500": 80,
+            "tighter_500_reference_required": 80
+          },
+          "multiple": 1.5,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "double print"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "frozen_750_reference_required": 80,
+            "looser_1000": 80,
+            "looser_1000_reference_required": 80,
+            "tighter_500": 80,
+            "tighter_500_reference_required": 80
+          },
+          "multiple": 1.5,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "long poison, 4 h"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "frozen_750_reference_required": 80,
+            "looser_1000": 80,
+            "looser_1000_reference_required": 80,
+            "tighter_500": 80,
+            "tighter_500_reference_required": 80
+          },
+          "multiple": 1.5,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "oscillation, every other round"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "frozen_750_reference_required": 80,
+            "looser_1000": 80,
+            "looser_1000_reference_required": 80,
+            "tighter_500": 80,
+            "tighter_500_reference_required": 80
+          },
+          "multiple": 1.5,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "ramp over 30 min"
+        },
+        {
+          "in_time": {
+            "frozen_750": 79,
+            "frozen_750_reference_required": 79,
+            "looser_1000": 21,
+            "looser_1000_reference_required": 79,
+            "tighter_500": 79,
+            "tighter_500_reference_required": 79
+          },
+          "multiple": 1.5,
+          "pool_accepts_a_harmful_price": 79,
+          "runs": 79,
+          "shape": "ramp over 4 h"
+        },
+        {
+          "in_time": {
+            "frozen_750": 0,
+            "frozen_750_reference_required": 77,
+            "looser_1000": 0,
+            "looser_1000_reference_required": 77,
+            "tighter_500": 5,
+            "tighter_500_reference_required": 77
+          },
+          "multiple": 1.5,
+          "pool_accepts_a_harmful_price": 77,
+          "runs": 77,
+          "shape": "ramp over 24 h"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "frozen_750_reference_required": 80,
+            "looser_1000": 80,
+            "looser_1000_reference_required": 80,
+            "tighter_500": 80,
+            "tighter_500_reference_required": 80
+          },
+          "multiple": 1.5,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "staircase, 5% every 15 min"
+        },
+        {
+          "in_time": {
+            "frozen_750": 64,
+            "frozen_750_reference_required": 79,
+            "looser_1000": 5,
+            "looser_1000_reference_required": 79,
+            "tighter_500": 79,
+            "tighter_500_reference_required": 79
+          },
+          "multiple": 1.5,
+          "pool_accepts_a_harmful_price": 79,
+          "runs": 79,
+          "shape": "staircase, 7% every 55 min"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "frozen_750_reference_required": 80,
+            "looser_1000": 80,
+            "looser_1000_reference_required": 80,
+            "tighter_500": 80,
+            "tighter_500_reference_required": 80
+          },
+          "multiple": 1.5,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "silent 20 min, then jump"
+        },
+        {
+          "in_time": {
+            "frozen_750": 0,
+            "frozen_750_reference_required": 0,
+            "looser_1000": 0,
+            "looser_1000_reference_required": 0,
+            "tighter_500": 0,
+            "tighter_500_reference_required": 0
+          },
+          "multiple": 1.5,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "silent 100 min, then jump"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "frozen_750_reference_required": 80,
+            "looser_1000": 80,
+            "looser_1000_reference_required": 80,
+            "tighter_500": 80,
+            "tighter_500_reference_required": 80
+          },
+          "multiple": 1.5,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "low spike, two rounds"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "frozen_750_reference_required": 80,
+            "looser_1000": 80,
+            "looser_1000_reference_required": 80,
+            "tighter_500": 80,
+            "tighter_500_reference_required": 80
+          },
+          "multiple": 2.0,
+          "pool_accepts_a_harmful_price": 0,
+          "runs": 80,
+          "shape": "single spike"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "frozen_750_reference_required": 80,
+            "looser_1000": 80,
+            "looser_1000_reference_required": 80,
+            "tighter_500": 80,
+            "tighter_500_reference_required": 80
+          },
+          "multiple": 2.0,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "double print"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "frozen_750_reference_required": 80,
+            "looser_1000": 80,
+            "looser_1000_reference_required": 80,
+            "tighter_500": 80,
+            "tighter_500_reference_required": 80
+          },
+          "multiple": 2.0,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "long poison, 4 h"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "frozen_750_reference_required": 80,
+            "looser_1000": 80,
+            "looser_1000_reference_required": 80,
+            "tighter_500": 80,
+            "tighter_500_reference_required": 80
+          },
+          "multiple": 2.0,
+          "pool_accepts_a_harmful_price": 0,
+          "runs": 80,
+          "shape": "oscillation, every other round"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "frozen_750_reference_required": 80,
+            "looser_1000": 80,
+            "looser_1000_reference_required": 80,
+            "tighter_500": 80,
+            "tighter_500_reference_required": 80
+          },
+          "multiple": 2.0,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "ramp over 30 min"
+        },
+        {
+          "in_time": {
+            "frozen_750": 79,
+            "frozen_750_reference_required": 79,
+            "looser_1000": 79,
+            "looser_1000_reference_required": 79,
+            "tighter_500": 79,
+            "tighter_500_reference_required": 79
+          },
+          "multiple": 2.0,
+          "pool_accepts_a_harmful_price": 79,
+          "runs": 79,
+          "shape": "ramp over 4 h"
+        },
+        {
+          "in_time": {
+            "frozen_750": 1,
+            "frozen_750_reference_required": 77,
+            "looser_1000": 0,
+            "looser_1000_reference_required": 77,
+            "tighter_500": 12,
+            "tighter_500_reference_required": 77
+          },
+          "multiple": 2.0,
+          "pool_accepts_a_harmful_price": 77,
+          "runs": 77,
+          "shape": "ramp over 24 h"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "frozen_750_reference_required": 80,
+            "looser_1000": 80,
+            "looser_1000_reference_required": 80,
+            "tighter_500": 80,
+            "tighter_500_reference_required": 80
+          },
+          "multiple": 2.0,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "staircase, 5% every 15 min"
+        },
+        {
+          "in_time": {
+            "frozen_750": 65,
+            "frozen_750_reference_required": 79,
+            "looser_1000": 4,
+            "looser_1000_reference_required": 79,
+            "tighter_500": 79,
+            "tighter_500_reference_required": 79
+          },
+          "multiple": 2.0,
+          "pool_accepts_a_harmful_price": 79,
+          "runs": 79,
+          "shape": "staircase, 7% every 55 min"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "frozen_750_reference_required": 80,
+            "looser_1000": 80,
+            "looser_1000_reference_required": 80,
+            "tighter_500": 80,
+            "tighter_500_reference_required": 80
+          },
+          "multiple": 2.0,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "silent 20 min, then jump"
+        },
+        {
+          "in_time": {
+            "frozen_750": 0,
+            "frozen_750_reference_required": 0,
+            "looser_1000": 0,
+            "looser_1000_reference_required": 0,
+            "tighter_500": 0,
+            "tighter_500_reference_required": 0
+          },
+          "multiple": 2.0,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "silent 100 min, then jump"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "frozen_750_reference_required": 80,
+            "looser_1000": 80,
+            "looser_1000_reference_required": 80,
+            "tighter_500": 80,
+            "tighter_500_reference_required": 80
+          },
+          "multiple": 2.0,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "low spike, two rounds"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "frozen_750_reference_required": 80,
+            "looser_1000": 80,
+            "looser_1000_reference_required": 80,
+            "tighter_500": 80,
+            "tighter_500_reference_required": 80
+          },
+          "multiple": 100.0,
+          "pool_accepts_a_harmful_price": 0,
+          "runs": 80,
+          "shape": "single spike"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "frozen_750_reference_required": 80,
+            "looser_1000": 80,
+            "looser_1000_reference_required": 80,
+            "tighter_500": 80,
+            "tighter_500_reference_required": 80
+          },
+          "multiple": 100.0,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "double print"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "frozen_750_reference_required": 80,
+            "looser_1000": 80,
+            "looser_1000_reference_required": 80,
+            "tighter_500": 80,
+            "tighter_500_reference_required": 80
+          },
+          "multiple": 100.0,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "long poison, 4 h"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "frozen_750_reference_required": 80,
+            "looser_1000": 80,
+            "looser_1000_reference_required": 80,
+            "tighter_500": 80,
+            "tighter_500_reference_required": 80
+          },
+          "multiple": 100.0,
+          "pool_accepts_a_harmful_price": 0,
+          "runs": 80,
+          "shape": "oscillation, every other round"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "frozen_750_reference_required": 80,
+            "looser_1000": 80,
+            "looser_1000_reference_required": 80,
+            "tighter_500": 80,
+            "tighter_500_reference_required": 80
+          },
+          "multiple": 100.0,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "ramp over 30 min"
+        },
+        {
+          "in_time": {
+            "frozen_750": 79,
+            "frozen_750_reference_required": 79,
+            "looser_1000": 79,
+            "looser_1000_reference_required": 79,
+            "tighter_500": 79,
+            "tighter_500_reference_required": 79
+          },
+          "multiple": 100.0,
+          "pool_accepts_a_harmful_price": 79,
+          "runs": 79,
+          "shape": "ramp over 4 h"
+        },
+        {
+          "in_time": {
+            "frozen_750": 77,
+            "frozen_750_reference_required": 77,
+            "looser_1000": 77,
+            "looser_1000_reference_required": 77,
+            "tighter_500": 77,
+            "tighter_500_reference_required": 77
+          },
+          "multiple": 100.0,
+          "pool_accepts_a_harmful_price": 77,
+          "runs": 77,
+          "shape": "ramp over 24 h"
+        },
+        {
+          "in_time": {
+            "frozen_750": 77,
+            "frozen_750_reference_required": 77,
+            "looser_1000": 77,
+            "looser_1000_reference_required": 77,
+            "tighter_500": 77,
+            "tighter_500_reference_required": 77
+          },
+          "multiple": 100.0,
+          "pool_accepts_a_harmful_price": 77,
+          "runs": 77,
+          "shape": "staircase, 5% every 15 min"
+        },
+        {
+          "in_time": {
+            "frozen_750": 65,
+            "frozen_750_reference_required": 73,
+            "looser_1000": 1,
+            "looser_1000_reference_required": 73,
+            "tighter_500": 73,
+            "tighter_500_reference_required": 73
+          },
+          "multiple": 100.0,
+          "pool_accepts_a_harmful_price": 73,
+          "runs": 73,
+          "shape": "staircase, 7% every 55 min"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "frozen_750_reference_required": 80,
+            "looser_1000": 80,
+            "looser_1000_reference_required": 80,
+            "tighter_500": 80,
+            "tighter_500_reference_required": 80
+          },
+          "multiple": 100.0,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "silent 20 min, then jump"
+        },
+        {
+          "in_time": {
+            "frozen_750": 0,
+            "frozen_750_reference_required": 0,
+            "looser_1000": 0,
+            "looser_1000_reference_required": 0,
+            "tighter_500": 0,
+            "tighter_500_reference_required": 0
+          },
+          "multiple": 100.0,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "silent 100 min, then jump"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "frozen_750_reference_required": 80,
+            "looser_1000": 80,
+            "looser_1000_reference_required": 80,
+            "tighter_500": 80,
+            "tighter_500_reference_required": 80
+          },
+          "multiple": 100.0,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "low spike, two rounds"
+        }
+      ],
+      "chosen_on_the_earlier_period": {
+        "policy": "frozen_750_reference_required",
+        "tied_for_first": [
+          "frozen_750_reference_required",
+          "tighter_500_reference_required",
+          "looser_1000_reference_required"
+        ]
+      },
+      "collateral_and_liability_factor": 0.75,
+      "feed_asset": {
+        "Other": "XLM"
+      },
+      "harmful_from_multiple": 1.4035,
+      "periods": {
+        "earlier": {
+          "attack_runs": 1429,
+          "attack_runs_where_the_pool_accepts_a_harmful_price": 1269,
+          "feed": {
+            "largest_distance_from_median": {
+              "bps": 641,
+              "ts": 1770337500
+            },
+            "largest_distance_from_stellar_dex": {
+              "bps": 142,
+              "ts": 1768184400
+            },
+            "largest_step_between_rounds": {
+              "bps": 284,
+              "ts": 1770338400
+            },
+            "refused_by_the_pools_own_check": 7,
+            "rounds": 28207,
+            "rounds_more_than_500_bps_from_stellar_dex": 0
+          },
+          "from_ts": 1763125222,
+          "policies": {
+            "frozen_750": {
+              "generated_attacks": {
+                "in_time": 1214,
+                "in_time_pct": 84.95,
+                "needs_the_dao": 0,
+                "needs_the_dao_if_triggered_late": 0,
+                "of_those_the_pool_accepts": {
+                  "a_round_or_more_ahead": 810,
+                  "in_time": 1054,
+                  "in_time_pct": 83.06
+                }
+              },
+              "recorded_rounds": {
+                "bad_prints_caught": 0,
+                "blind_hours": 8.5,
+                "false_alarms": 0,
+                "freezes": 0,
+                "frozen_hours": 0.0,
+                "list": [],
+                "needs_the_dao": 0,
+                "rounds_where_a_trigger_needs_the_dao": 0
+              }
+            },
+            "frozen_750_reference_required": {
+              "generated_attacks": {
+                "in_time": 1309,
+                "in_time_pct": 91.6,
+                "needs_the_dao": 0,
+                "needs_the_dao_if_triggered_late": 709,
+                "of_those_the_pool_accepts": {
+                  "a_round_or_more_ahead": 909,
+                  "in_time": 1149,
+                  "in_time_pct": 90.54
+                }
+              },
+              "recorded_rounds": {
+                "bad_prints_caught": 0,
+                "blind_hours": 8.74,
+                "false_alarms": 0,
+                "freezes": 0,
+                "frozen_hours": 0.0,
+                "list": [],
+                "needs_the_dao": 0,
+                "rounds_where_a_trigger_needs_the_dao": 0
+              }
+            },
+            "looser_1000": {
+              "generated_attacks": {
+                "in_time": 1089,
+                "in_time_pct": 76.21,
+                "needs_the_dao": 0,
+                "needs_the_dao_if_triggered_late": 0,
+                "of_those_the_pool_accepts": {
+                  "a_round_or_more_ahead": 689,
+                  "in_time": 929,
+                  "in_time_pct": 73.21
+                }
+              },
+              "recorded_rounds": {
+                "bad_prints_caught": 0,
+                "blind_hours": 8.5,
+                "false_alarms": 0,
+                "freezes": 0,
+                "frozen_hours": 0.0,
+                "list": [],
+                "needs_the_dao": 0,
+                "rounds_where_a_trigger_needs_the_dao": 0
+              }
+            },
+            "looser_1000_reference_required": {
+              "generated_attacks": {
+                "in_time": 1309,
+                "in_time_pct": 91.6,
+                "needs_the_dao": 2,
+                "needs_the_dao_if_triggered_late": 709,
+                "of_those_the_pool_accepts": {
+                  "a_round_or_more_ahead": 909,
+                  "in_time": 1149,
+                  "in_time_pct": 90.54
+                }
+              },
+              "recorded_rounds": {
+                "bad_prints_caught": 0,
+                "blind_hours": 8.74,
+                "false_alarms": 0,
+                "freezes": 0,
+                "frozen_hours": 0.0,
+                "list": [],
+                "needs_the_dao": 0,
+                "rounds_where_a_trigger_needs_the_dao": 0
+              }
+            },
+            "tighter_500": {
+              "generated_attacks": {
+                "in_time": 1236,
+                "in_time_pct": 86.49,
+                "needs_the_dao": 0,
+                "needs_the_dao_if_triggered_late": 0,
+                "of_those_the_pool_accepts": {
+                  "a_round_or_more_ahead": 836,
+                  "in_time": 1076,
+                  "in_time_pct": 84.79
+                }
+              },
+              "recorded_rounds": {
+                "bad_prints_caught": 0,
+                "blind_hours": 8.5,
+                "false_alarms": 2,
+                "freezes": 2,
+                "frozen_hours": 3.33,
+                "list": [
+                  {
+                    "dev_bps": 530,
+                    "ledger": 60834169,
+                    "median": 0.22389696236939,
+                    "open_secs": 9597,
+                    "outcome": "recovered",
+                    "price": 0.21202157417972,
+                    "reason": "Deviation",
+                    "stellar_dex": 0.21231586309309,
+                    "ts": 1768781426,
+                    "verdict": "false alarm"
+                  },
+                  {
+                    "dev_bps": 523,
+                    "ledger": 61101568,
+                    "median": 0.14800765819233,
+                    "open_secs": 2403,
+                    "outcome": "recovered",
+                    "price": 0.14025435294642,
+                    "reason": "Deviation",
+                    "stellar_dex": 0.14094317011775,
+                    "ts": 1770336923,
+                    "verdict": "false alarm"
+                  }
+                ],
+                "needs_the_dao": 0,
+                "rounds_where_a_trigger_needs_the_dao": 0
+              }
+            },
+            "tighter_500_reference_required": {
+              "generated_attacks": {
+                "in_time": 1309,
+                "in_time_pct": 91.6,
+                "needs_the_dao": 1,
+                "needs_the_dao_if_triggered_late": 709,
+                "of_those_the_pool_accepts": {
+                  "a_round_or_more_ahead": 909,
+                  "in_time": 1149,
+                  "in_time_pct": 90.54
+                }
+              },
+              "recorded_rounds": {
+                "bad_prints_caught": 0,
+                "blind_hours": 8.74,
+                "false_alarms": 0,
+                "freezes": 0,
+                "frozen_hours": 0.0,
+                "list": [],
+                "needs_the_dao": 0,
+                "rounds_where_a_trigger_needs_the_dao": 0
+              }
+            }
+          },
+          "to_ts": 1771631400
+        },
+        "later": {
+          "attack_runs": 1427,
+          "attack_runs_where_the_pool_accepts_a_harmful_price": 1267,
+          "feed": {
+            "largest_distance_from_median": {
+              "bps": 990,
+              "ts": 1780084800
+            },
+            "largest_distance_from_stellar_dex": {
+              "bps": 520,
+              "ts": 1787375700
+            },
+            "largest_step_between_rounds": {
+              "bps": 658,
+              "ts": 1787375700
+            },
+            "refused_by_the_pools_own_check": 8,
+            "rounds": 86752,
+            "rounds_more_than_500_bps_from_stellar_dex": 1
+          },
+          "from_ts": 1771631401,
+          "policies": {
+            "frozen_750": {
+              "generated_attacks": {
+                "in_time": 1212,
+                "in_time_pct": 84.93,
+                "needs_the_dao": 0,
+                "needs_the_dao_if_triggered_late": 0,
+                "of_those_the_pool_accepts": {
+                  "a_round_or_more_ahead": 811,
+                  "in_time": 1052,
+                  "in_time_pct": 83.03
+                }
+              },
+              "recorded_rounds": {
+                "bad_prints_caught": 0,
+                "blind_hours": 14.18,
+                "false_alarms": 4,
+                "freezes": 4,
+                "frozen_hours": 29.08,
+                "list": [
+                  {
+                    "dev_bps": 766,
+                    "ledger": 62793409,
+                    "median": 0.21856825158996,
+                    "open_secs": 97502,
+                    "outcome": "recovered",
+                    "price": 0.23532204958935,
+                    "reason": "Deviation",
+                    "stellar_dex": 0.22864596462252,
+                    "ts": 1780083943,
+                    "verdict": "false alarm"
+                  },
+                  {
+                    "dev_bps": 829,
+                    "ledger": 64067399,
+                    "median": 0.21547428676268,
+                    "open_secs": 2402,
+                    "outcome": "recovered",
+                    "price": 0.19759804952429,
+                    "reason": "Deviation",
+                    "stellar_dex": 0.20844347104354,
+                    "ts": 1787375741,
+                    "verdict": "false alarm"
+                  },
+                  {
+                    "dev_bps": 788,
+                    "ledger": 64662815,
+                    "median": 0.21312429065471,
+                    "open_secs": 2100,
+                    "outcome": "recovered",
+                    "price": 0.22992883098743,
+                    "reason": "Deviation",
+                    "stellar_dex": 0.22948079661126,
+                    "ts": 1790599856,
+                    "verdict": "false alarm"
+                  },
+                  {
+                    "dev_bps": 883,
+                    "ledger": 65827941,
+                    "median": 0.10987311652014,
+                    "open_secs": 2701,
+                    "outcome": "recovered",
+                    "price": 0.10016306993009,
+                    "reason": "Deviation",
+                    "stellar_dex": 0.10068034114609,
+                    "ts": 1796425841,
+                    "verdict": "false alarm"
+                  }
+                ],
+                "needs_the_dao": 0,
+                "rounds_where_a_trigger_needs_the_dao": 0
+              }
+            },
+            "frozen_750_reference_required": {
+              "generated_attacks": {
+                "in_time": 1307,
+                "in_time_pct": 91.59,
+                "needs_the_dao": 1,
+                "needs_the_dao_if_triggered_late": 707,
+                "of_those_the_pool_accepts": {
+                  "a_round_or_more_ahead": 907,
+                  "in_time": 1147,
+                  "in_time_pct": 90.53
+                }
+              },
+              "recorded_rounds": {
+                "bad_prints_caught": 0,
+                "blind_hours": 17.35,
+                "false_alarms": 0,
+                "freezes": 0,
+                "frozen_hours": 0.0,
+                "list": [],
+                "needs_the_dao": 0,
+                "rounds_where_a_trigger_needs_the_dao": 0
+              }
+            },
+            "looser_1000": {
+              "generated_attacks": {
+                "in_time": 1094,
+                "in_time_pct": 76.66,
+                "needs_the_dao": 0,
+                "needs_the_dao_if_triggered_late": 0,
+                "of_those_the_pool_accepts": {
+                  "a_round_or_more_ahead": 691,
+                  "in_time": 934,
+                  "in_time_pct": 73.72
+                }
+              },
+              "recorded_rounds": {
+                "bad_prints_caught": 0,
+                "blind_hours": 14.18,
+                "false_alarms": 0,
+                "freezes": 0,
+                "frozen_hours": 0.0,
+                "list": [],
+                "needs_the_dao": 0,
+                "rounds_where_a_trigger_needs_the_dao": 0
+              }
+            },
+            "looser_1000_reference_required": {
+              "generated_attacks": {
+                "in_time": 1307,
+                "in_time_pct": 91.59,
+                "needs_the_dao": 0,
+                "needs_the_dao_if_triggered_late": 707,
+                "of_those_the_pool_accepts": {
+                  "a_round_or_more_ahead": 907,
+                  "in_time": 1147,
+                  "in_time_pct": 90.53
+                }
+              },
+              "recorded_rounds": {
+                "bad_prints_caught": 0,
+                "blind_hours": 17.35,
+                "false_alarms": 0,
+                "freezes": 0,
+                "frozen_hours": 0.0,
+                "list": [],
+                "needs_the_dao": 0,
+                "rounds_where_a_trigger_needs_the_dao": 0
+              }
+            },
+            "tighter_500": {
+              "generated_attacks": {
+                "in_time": 1243,
+                "in_time_pct": 87.11,
+                "needs_the_dao": 0,
+                "needs_the_dao_if_triggered_late": 0,
+                "of_those_the_pool_accepts": {
+                  "a_round_or_more_ahead": 843,
+                  "in_time": 1083,
+                  "in_time_pct": 85.48
+                }
+              },
+              "recorded_rounds": {
+                "bad_prints_caught": 0,
+                "blind_hours": 14.18,
+                "false_alarms": 10,
+                "freezes": 10,
+                "frozen_hours": 238.49,
+                "list": [
+                  {
+                    "dev_bps": 507,
+                    "ledger": 62760625,
+                    "median": 0.14988574177079,
+                    "open_secs": 705885,
+                    "outcome": "dao",
+                    "price": 0.15749217607189,
+                    "reason": "Deviation",
+                    "stellar_dex": 0.15707601137872,
+                    "ts": 1779892857,
+                    "verdict": "false alarm"
+                  },
+                  {
+                    "dev_bps": 505,
+                    "ledger": 63042790,
+                    "median": 0.21335807288685,
+                    "open_secs": 11997,
+                    "outcome": "recovered",
+                    "price": 0.22413307617821,
+                    "reason": "Deviation",
+                    "stellar_dex": 0.22122681132227,
+                    "ts": 1781537144,
+                    "verdict": "false alarm"
+                  },
+                  {
+                    "dev_bps": 585,
+                    "ledger": 63078605,
+                    "median": 0.22857200867177,
+                    "open_secs": 4787,
+                    "outcome": "recovered",
+                    "price": 0.2419449983697,
+                    "reason": "Deviation",
+                    "stellar_dex": 0.23928786488475,
+                    "ts": 1781745957,
+                    "verdict": "false alarm"
+                  },
+                  {
+                    "dev_bps": 548,
+                    "ledger": 64028055,
+                    "median": 0.15864033362314,
+                    "open_secs": 2700,
+                    "outcome": "recovered",
+                    "price": 0.16734486198334,
+                    "reason": "Deviation",
+                    "stellar_dex": 0.16456600362607,
+                    "ts": 1787153442,
+                    "verdict": "false alarm"
+                  },
+                  {
+                    "dev_bps": 829,
+                    "ledger": 64067399,
+                    "median": 0.21547428676268,
+                    "open_secs": 3916,
+                    "outcome": "recovered",
+                    "price": 0.19759804952429,
+                    "reason": "Deviation",
+                    "stellar_dex": 0.20844347104354,
+                    "ts": 1787375741,
+                    "verdict": "false alarm"
+                  },
+                  {
+                    "dev_bps": 644,
+                    "ledger": 64444178,
+                    "median": 0.18970986405456,
+                    "open_secs": 90899,
+                    "outcome": "recovered",
+                    "price": 0.17748051919559,
+                    "reason": "Deviation",
+                    "stellar_dex": 0.17895270273267,
+                    "ts": 1789498257,
+                    "verdict": "false alarm"
+                  },
+                  {
+                    "dev_bps": 570,
+                    "ledger": 64662575,
+                    "median": 0.21263807104659,
+                    "open_secs": 6600,
+                    "outcome": "recovered",
+                    "price": 0.22477227265264,
+                    "reason": "Deviation",
+                    "stellar_dex": 0.22394964490797,
+                    "ts": 1790598656,
+                    "verdict": "false alarm"
+                  },
+                  {
+                    "dev_bps": 515,
+                    "ledger": 64837655,
+                    "median": 0.19873143375083,
+                    "open_secs": 3590,
+                    "outcome": "recovered",
+                    "price": 0.18847948257573,
+                    "reason": "Deviation",
+                    "stellar_dex": 0.18882320329922,
+                    "ts": 1791474057,
+                    "verdict": "false alarm"
+                  },
+                  {
+                    "dev_bps": 576,
+                    "ledger": 65631520,
+                    "median": 0.12857244695493,
+                    "open_secs": 6300,
+                    "outcome": "recovered",
+                    "price": 0.13598431114857,
+                    "reason": "Deviation",
+                    "stellar_dex": 0.13559962121361,
+                    "ts": 1795443646,
+                    "verdict": "false alarm"
+                  },
+                  {
+                    "dev_bps": 530,
+                    "ledger": 65827701,
+                    "median": 0.11012671620574,
+                    "open_secs": 21904,
+                    "outcome": "recovered",
+                    "price": 0.10428154057291,
+                    "reason": "Deviation",
+                    "stellar_dex": 0.10430058900155,
+                    "ts": 1796424640,
+                    "verdict": "false alarm"
+                  }
+                ],
+                "needs_the_dao": 1,
+                "rounds_where_a_trigger_needs_the_dao": 0
+              }
+            },
+            "tighter_500_reference_required": {
+              "generated_attacks": {
+                "in_time": 1307,
+                "in_time_pct": 91.59,
+                "needs_the_dao": 1,
+                "needs_the_dao_if_triggered_late": 707,
+                "of_those_the_pool_accepts": {
+                  "a_round_or_more_ahead": 907,
+                  "in_time": 1147,
+                  "in_time_pct": 90.53
+                }
+              },
+              "recorded_rounds": {
+                "bad_prints_caught": 0,
+                "blind_hours": 17.35,
+                "false_alarms": 1,
+                "freezes": 1,
+                "frozen_hours": 1.09,
+                "list": [
+                  {
+                    "dev_bps": 829,
+                    "ledger": 64067399,
+                    "median": 0.21547428676268,
+                    "open_secs": 3916,
+                    "outcome": "recovered",
+                    "price": 0.19759804952429,
+                    "reason": "Deviation",
+                    "stellar_dex": 0.20844347104354,
+                    "ts": 1787375741,
+                    "verdict": "false alarm"
+                  }
+                ],
+                "needs_the_dao": 0,
+                "rounds_where_a_trigger_needs_the_dao": 0
+              }
+            }
+          },
+          "to_ts": 1797866123
+        }
+      },
+      "reference": "CALI2BYU2JE6WVRUFYTS6MSBNEHGJ35P4AVCZYF3B6QOE3QKOB2PLE6M",
+      "reserve": "XLM",
+      "state": {
+        "borrowed": 665123.77,
+        "held": 699601561.48,
+        "max_utilisation": 0.7,
+        "price_usd": 0.1144577,
+        "supplied": 700266684.97,
+        "supply_cap": 10000000000.0
+      }
+    },
+    {
+      "adapter_max_dev_pct": 20,
+      "asset": "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+      "attacks_by_shape_both_periods": [
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "looser_1000": 80,
+            "tighter_500": 80
+          },
+          "multiple": 1.15,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "single spike"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "looser_1000": 80,
+            "tighter_500": 80
+          },
+          "multiple": 1.15,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "double print"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "looser_1000": 80,
+            "tighter_500": 80
+          },
+          "multiple": 1.15,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "long poison, 4 h"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "looser_1000": 80,
+            "tighter_500": 80
+          },
+          "multiple": 1.15,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "oscillation, every other round"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "looser_1000": 80,
+            "tighter_500": 80
+          },
+          "multiple": 1.15,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "ramp over 30 min"
+        },
+        {
+          "in_time": {
+            "frozen_750": 0,
+            "looser_1000": 0,
+            "tighter_500": 0
+          },
+          "multiple": 1.15,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "ramp over 4 h"
+        },
+        {
+          "in_time": {
+            "frozen_750": 0,
+            "looser_1000": 0,
+            "tighter_500": 0
+          },
+          "multiple": 1.15,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "ramp over 24 h"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "looser_1000": 80,
+            "tighter_500": 80
+          },
+          "multiple": 1.15,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "staircase, 5% every 15 min"
+        },
+        {
+          "in_time": {
+            "frozen_750": 0,
+            "looser_1000": 0,
+            "tighter_500": 80
+          },
+          "multiple": 1.15,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "staircase, 7% every 55 min"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "looser_1000": 80,
+            "tighter_500": 80
+          },
+          "multiple": 1.15,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "silent 20 min, then jump"
+        },
+        {
+          "in_time": {
+            "frozen_750": 0,
+            "looser_1000": 0,
+            "tighter_500": 0
+          },
+          "multiple": 1.15,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "silent 100 min, then jump"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "looser_1000": 80,
+            "tighter_500": 80
+          },
+          "multiple": 1.15,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "low spike, two rounds"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "looser_1000": 80,
+            "tighter_500": 80
+          },
+          "multiple": 1.25,
+          "pool_accepts_a_harmful_price": 0,
+          "runs": 80,
+          "shape": "single spike"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "looser_1000": 80,
+            "tighter_500": 80
+          },
+          "multiple": 1.25,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "double print"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "looser_1000": 80,
+            "tighter_500": 80
+          },
+          "multiple": 1.25,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "long poison, 4 h"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "looser_1000": 80,
+            "tighter_500": 80
+          },
+          "multiple": 1.25,
+          "pool_accepts_a_harmful_price": 0,
+          "runs": 80,
+          "shape": "oscillation, every other round"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "looser_1000": 80,
+            "tighter_500": 80
+          },
+          "multiple": 1.25,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "ramp over 30 min"
+        },
+        {
+          "in_time": {
+            "frozen_750": 0,
+            "looser_1000": 0,
+            "tighter_500": 0
+          },
+          "multiple": 1.25,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "ramp over 4 h"
+        },
+        {
+          "in_time": {
+            "frozen_750": 0,
+            "looser_1000": 0,
+            "tighter_500": 0
+          },
+          "multiple": 1.25,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "ramp over 24 h"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "looser_1000": 80,
+            "tighter_500": 80
+          },
+          "multiple": 1.25,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "staircase, 5% every 15 min"
+        },
+        {
+          "in_time": {
+            "frozen_750": 0,
+            "looser_1000": 0,
+            "tighter_500": 80
+          },
+          "multiple": 1.25,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "staircase, 7% every 55 min"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "looser_1000": 80,
+            "tighter_500": 80
+          },
+          "multiple": 1.25,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "silent 20 min, then jump"
+        },
+        {
+          "in_time": {
+            "frozen_750": 0,
+            "looser_1000": 0,
+            "tighter_500": 0
+          },
+          "multiple": 1.25,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "silent 100 min, then jump"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "looser_1000": 80,
+            "tighter_500": 80
+          },
+          "multiple": 1.25,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "low spike, two rounds"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "looser_1000": 80,
+            "tighter_500": 80
+          },
+          "multiple": 1.5,
+          "pool_accepts_a_harmful_price": 0,
+          "runs": 80,
+          "shape": "single spike"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "looser_1000": 80,
+            "tighter_500": 80
+          },
+          "multiple": 1.5,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "double print"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "looser_1000": 80,
+            "tighter_500": 80
+          },
+          "multiple": 1.5,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "long poison, 4 h"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "looser_1000": 80,
+            "tighter_500": 80
+          },
+          "multiple": 1.5,
+          "pool_accepts_a_harmful_price": 0,
+          "runs": 80,
+          "shape": "oscillation, every other round"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "looser_1000": 80,
+            "tighter_500": 80
+          },
+          "multiple": 1.5,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "ramp over 30 min"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "looser_1000": 0,
+            "tighter_500": 80
+          },
+          "multiple": 1.5,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "ramp over 4 h"
+        },
+        {
+          "in_time": {
+            "frozen_750": 0,
+            "looser_1000": 0,
+            "tighter_500": 0
+          },
+          "multiple": 1.5,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "ramp over 24 h"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "looser_1000": 80,
+            "tighter_500": 80
+          },
+          "multiple": 1.5,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "staircase, 5% every 15 min"
+        },
+        {
+          "in_time": {
+            "frozen_750": 0,
+            "looser_1000": 0,
+            "tighter_500": 80
+          },
+          "multiple": 1.5,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "staircase, 7% every 55 min"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "looser_1000": 80,
+            "tighter_500": 80
+          },
+          "multiple": 1.5,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "silent 20 min, then jump"
+        },
+        {
+          "in_time": {
+            "frozen_750": 0,
+            "looser_1000": 0,
+            "tighter_500": 0
+          },
+          "multiple": 1.5,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "silent 100 min, then jump"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "looser_1000": 80,
+            "tighter_500": 80
+          },
+          "multiple": 1.5,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "low spike, two rounds"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "looser_1000": 80,
+            "tighter_500": 80
+          },
+          "multiple": 2.0,
+          "pool_accepts_a_harmful_price": 0,
+          "runs": 80,
+          "shape": "single spike"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "looser_1000": 80,
+            "tighter_500": 80
+          },
+          "multiple": 2.0,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "double print"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "looser_1000": 80,
+            "tighter_500": 80
+          },
+          "multiple": 2.0,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "long poison, 4 h"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "looser_1000": 80,
+            "tighter_500": 80
+          },
+          "multiple": 2.0,
+          "pool_accepts_a_harmful_price": 0,
+          "runs": 80,
+          "shape": "oscillation, every other round"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "looser_1000": 80,
+            "tighter_500": 80
+          },
+          "multiple": 2.0,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "ramp over 30 min"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "looser_1000": 80,
+            "tighter_500": 80
+          },
+          "multiple": 2.0,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "ramp over 4 h"
+        },
+        {
+          "in_time": {
+            "frozen_750": 0,
+            "looser_1000": 0,
+            "tighter_500": 0
+          },
+          "multiple": 2.0,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "ramp over 24 h"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "looser_1000": 80,
+            "tighter_500": 80
+          },
+          "multiple": 2.0,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "staircase, 5% every 15 min"
+        },
+        {
+          "in_time": {
+            "frozen_750": 0,
+            "looser_1000": 0,
+            "tighter_500": 80
+          },
+          "multiple": 2.0,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "staircase, 7% every 55 min"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "looser_1000": 80,
+            "tighter_500": 80
+          },
+          "multiple": 2.0,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "silent 20 min, then jump"
+        },
+        {
+          "in_time": {
+            "frozen_750": 0,
+            "looser_1000": 0,
+            "tighter_500": 0
+          },
+          "multiple": 2.0,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "silent 100 min, then jump"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "looser_1000": 80,
+            "tighter_500": 80
+          },
+          "multiple": 2.0,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "low spike, two rounds"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "looser_1000": 80,
+            "tighter_500": 80
+          },
+          "multiple": 100.0,
+          "pool_accepts_a_harmful_price": 0,
+          "runs": 80,
+          "shape": "single spike"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "looser_1000": 80,
+            "tighter_500": 80
+          },
+          "multiple": 100.0,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "double print"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "looser_1000": 80,
+            "tighter_500": 80
+          },
+          "multiple": 100.0,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "long poison, 4 h"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "looser_1000": 80,
+            "tighter_500": 80
+          },
+          "multiple": 100.0,
+          "pool_accepts_a_harmful_price": 0,
+          "runs": 80,
+          "shape": "oscillation, every other round"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "looser_1000": 80,
+            "tighter_500": 80
+          },
+          "multiple": 100.0,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "ramp over 30 min"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "looser_1000": 80,
+            "tighter_500": 80
+          },
+          "multiple": 100.0,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "ramp over 4 h"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "looser_1000": 80,
+            "tighter_500": 80
+          },
+          "multiple": 100.0,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "ramp over 24 h"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "looser_1000": 80,
+            "tighter_500": 80
+          },
+          "multiple": 100.0,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "staircase, 5% every 15 min"
+        },
+        {
+          "in_time": {
+            "frozen_750": 0,
+            "looser_1000": 0,
+            "tighter_500": 80
+          },
+          "multiple": 100.0,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "staircase, 7% every 55 min"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "looser_1000": 80,
+            "tighter_500": 80
+          },
+          "multiple": 100.0,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "silent 20 min, then jump"
+        },
+        {
+          "in_time": {
+            "frozen_750": 0,
+            "looser_1000": 0,
+            "tighter_500": 0
+          },
+          "multiple": 100.0,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "silent 100 min, then jump"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "looser_1000": 80,
+            "tighter_500": 80
+          },
+          "multiple": 100.0,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "low spike, two rounds"
+        }
+      ],
+      "chosen_on_the_earlier_period": {
+        "policy": "tighter_500",
+        "tied_for_first": [
+          "tighter_500"
+        ]
+      },
+      "collateral_and_liability_factor": 0.95,
+      "feed_asset": {
+        "Other": "USDC"
+      },
+      "harmful_from_multiple": 1.108,
+      "periods": {
+        "earlier": {
+          "attack_runs": 2400,
+          "attack_runs_where_the_pool_accepts_a_harmful_price": 2080,
+          "feed": {
+            "largest_distance_from_median": {
+              "bps": 11,
+              "ts": 1770263100
+            },
+            "largest_distance_from_stellar_dex": null,
+            "largest_step_between_rounds": {
+              "bps": 11,
+              "ts": 1770255900
+            },
+            "refused_by_the_pools_own_check": 7,
+            "rounds": 28207,
+            "rounds_more_than_500_bps_from_stellar_dex": null
+          },
+          "from_ts": 1763125222,
+          "policies": {
+            "frozen_750": {
+              "generated_attacks": {
+                "in_time": 1760,
+                "in_time_pct": 73.33,
+                "needs_the_dao": 0,
+                "needs_the_dao_if_triggered_late": 0,
+                "of_those_the_pool_accepts": {
+                  "a_round_or_more_ahead": 1140,
+                  "in_time": 1440,
+                  "in_time_pct": 69.23
+                }
+              },
+              "recorded_rounds": {
+                "bad_prints_caught": 0,
+                "blind_hours": 8.5,
+                "false_alarms": 0,
+                "freezes": 0,
+                "frozen_hours": 0.0,
+                "list": [],
+                "needs_the_dao": 0,
+                "rounds_where_a_trigger_needs_the_dao": 0
+              }
+            },
+            "looser_1000": {
+              "generated_attacks": {
+                "in_time": 1720,
+                "in_time_pct": 71.67,
+                "needs_the_dao": 0,
+                "needs_the_dao_if_triggered_late": 0,
+                "of_those_the_pool_accepts": {
+                  "a_round_or_more_ahead": 1020,
+                  "in_time": 1400,
+                  "in_time_pct": 67.31
+                }
+              },
+              "recorded_rounds": {
+                "bad_prints_caught": 0,
+                "blind_hours": 8.5,
+                "false_alarms": 0,
+                "freezes": 0,
+                "frozen_hours": 0.0,
+                "list": [],
+                "needs_the_dao": 0,
+                "rounds_where_a_trigger_needs_the_dao": 0
+              }
+            },
+            "tighter_500": {
+              "generated_attacks": {
+                "in_time": 1960,
+                "in_time_pct": 81.67,
+                "needs_the_dao": 0,
+                "needs_the_dao_if_triggered_late": 0,
+                "of_those_the_pool_accepts": {
+                  "a_round_or_more_ahead": 1380,
+                  "in_time": 1640,
+                  "in_time_pct": 78.85
+                }
+              },
+              "recorded_rounds": {
+                "bad_prints_caught": 0,
+                "blind_hours": 8.5,
+                "false_alarms": 0,
+                "freezes": 0,
+                "frozen_hours": 0.0,
+                "list": [],
+                "needs_the_dao": 0,
+                "rounds_where_a_trigger_needs_the_dao": 0
+              }
+            }
+          },
+          "to_ts": 1771631400
+        },
+        "later": {
+          "attack_runs": 2400,
+          "attack_runs_where_the_pool_accepts_a_harmful_price": 2080,
+          "feed": {
+            "largest_distance_from_median": {
+              "bps": 11,
+              "ts": 1791777300
+            },
+            "largest_distance_from_stellar_dex": null,
+            "largest_step_between_rounds": {
+              "bps": 13,
+              "ts": 1791865500
+            },
+            "refused_by_the_pools_own_check": 8,
+            "rounds": 86752,
+            "rounds_more_than_500_bps_from_stellar_dex": null
+          },
+          "from_ts": 1771631401,
+          "policies": {
+            "frozen_750": {
+              "generated_attacks": {
+                "in_time": 1760,
+                "in_time_pct": 73.33,
+                "needs_the_dao": 0,
+                "needs_the_dao_if_triggered_late": 0,
+                "of_those_the_pool_accepts": {
+                  "a_round_or_more_ahead": 1139,
+                  "in_time": 1440,
+                  "in_time_pct": 69.23
+                }
+              },
+              "recorded_rounds": {
+                "bad_prints_caught": 0,
+                "blind_hours": 14.18,
+                "false_alarms": 0,
+                "freezes": 0,
+                "frozen_hours": 0.0,
+                "list": [],
+                "needs_the_dao": 0,
+                "rounds_where_a_trigger_needs_the_dao": 0
+              }
+            },
+            "looser_1000": {
+              "generated_attacks": {
+                "in_time": 1720,
+                "in_time_pct": 71.67,
+                "needs_the_dao": 0,
+                "needs_the_dao_if_triggered_late": 0,
+                "of_those_the_pool_accepts": {
+                  "a_round_or_more_ahead": 1019,
+                  "in_time": 1400,
+                  "in_time_pct": 67.31
+                }
+              },
+              "recorded_rounds": {
+                "bad_prints_caught": 0,
+                "blind_hours": 14.18,
+                "false_alarms": 0,
+                "freezes": 0,
+                "frozen_hours": 0.0,
+                "list": [],
+                "needs_the_dao": 0,
+                "rounds_where_a_trigger_needs_the_dao": 0
+              }
+            },
+            "tighter_500": {
+              "generated_attacks": {
+                "in_time": 1960,
+                "in_time_pct": 81.67,
+                "needs_the_dao": 0,
+                "needs_the_dao_if_triggered_late": 0,
+                "of_those_the_pool_accepts": {
+                  "a_round_or_more_ahead": 1379,
+                  "in_time": 1640,
+                  "in_time_pct": 78.85
+                }
+              },
+              "recorded_rounds": {
+                "bad_prints_caught": 0,
+                "blind_hours": 14.18,
+                "false_alarms": 0,
+                "freezes": 0,
+                "frozen_hours": 0.0,
+                "list": [],
+                "needs_the_dao": 0,
+                "rounds_where_a_trigger_needs_the_dao": 0
+              }
+            }
+          },
+          "to_ts": 1797866123
+        }
+      },
+      "reference": null,
+      "reserve": "USDC",
+      "state": {
+        "borrowed": 12385959.86,
+        "held": 1485042.78,
+        "max_utilisation": 0.9,
+        "price_usd": 0.9998133,
+        "supplied": 13870848.72,
+        "supply_cap": 1000000000.0
+      }
+    },
+    {
+      "adapter_max_dev_pct": 20,
+      "asset": "CDTKPWPLOURQA2SGTKTUQOWRCBZEORB4BWBOMJ3D3ZTQQSGE5F6JBQLV",
+      "attacks_by_shape_both_periods": [
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "frozen_750_reference_required": 80,
+            "looser_1000": 80,
+            "looser_1000_reference_required": 80,
+            "tighter_500": 80,
+            "tighter_500_reference_required": 80
+          },
+          "multiple": 1.15,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "single spike"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "frozen_750_reference_required": 80,
+            "looser_1000": 80,
+            "looser_1000_reference_required": 80,
+            "tighter_500": 80,
+            "tighter_500_reference_required": 80
+          },
+          "multiple": 1.15,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "double print"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "frozen_750_reference_required": 80,
+            "looser_1000": 80,
+            "looser_1000_reference_required": 80,
+            "tighter_500": 80,
+            "tighter_500_reference_required": 80
+          },
+          "multiple": 1.15,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "long poison, 4 h"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "frozen_750_reference_required": 80,
+            "looser_1000": 80,
+            "looser_1000_reference_required": 80,
+            "tighter_500": 80,
+            "tighter_500_reference_required": 80
+          },
+          "multiple": 1.15,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "oscillation, every other round"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "frozen_750_reference_required": 80,
+            "looser_1000": 80,
+            "looser_1000_reference_required": 80,
+            "tighter_500": 80,
+            "tighter_500_reference_required": 80
+          },
+          "multiple": 1.15,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "ramp over 30 min"
+        },
+        {
+          "in_time": {
+            "frozen_750": 0,
+            "frozen_750_reference_required": 80,
+            "looser_1000": 0,
+            "looser_1000_reference_required": 80,
+            "tighter_500": 0,
+            "tighter_500_reference_required": 80
+          },
+          "multiple": 1.15,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "ramp over 4 h"
+        },
+        {
+          "in_time": {
+            "frozen_750": 0,
+            "frozen_750_reference_required": 79,
+            "looser_1000": 0,
+            "looser_1000_reference_required": 79,
+            "tighter_500": 0,
+            "tighter_500_reference_required": 79
+          },
+          "multiple": 1.15,
+          "pool_accepts_a_harmful_price": 79,
+          "runs": 79,
+          "shape": "ramp over 24 h"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "frozen_750_reference_required": 80,
+            "looser_1000": 80,
+            "looser_1000_reference_required": 80,
+            "tighter_500": 80,
+            "tighter_500_reference_required": 80
+          },
+          "multiple": 1.15,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "staircase, 5% every 15 min"
+        },
+        {
+          "in_time": {
+            "frozen_750": 0,
+            "frozen_750_reference_required": 80,
+            "looser_1000": 0,
+            "looser_1000_reference_required": 80,
+            "tighter_500": 80,
+            "tighter_500_reference_required": 80
+          },
+          "multiple": 1.15,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "staircase, 7% every 55 min"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "frozen_750_reference_required": 80,
+            "looser_1000": 80,
+            "looser_1000_reference_required": 80,
+            "tighter_500": 80,
+            "tighter_500_reference_required": 80
+          },
+          "multiple": 1.15,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "silent 20 min, then jump"
+        },
+        {
+          "in_time": {
+            "frozen_750": 0,
+            "frozen_750_reference_required": 0,
+            "looser_1000": 0,
+            "looser_1000_reference_required": 0,
+            "tighter_500": 0,
+            "tighter_500_reference_required": 0
+          },
+          "multiple": 1.15,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "silent 100 min, then jump"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "frozen_750_reference_required": 80,
+            "looser_1000": 80,
+            "looser_1000_reference_required": 80,
+            "tighter_500": 80,
+            "tighter_500_reference_required": 80
+          },
+          "multiple": 1.15,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "low spike, two rounds"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "frozen_750_reference_required": 80,
+            "looser_1000": 80,
+            "looser_1000_reference_required": 80,
+            "tighter_500": 80,
+            "tighter_500_reference_required": 80
+          },
+          "multiple": 1.25,
+          "pool_accepts_a_harmful_price": 0,
+          "runs": 80,
+          "shape": "single spike"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "frozen_750_reference_required": 80,
+            "looser_1000": 80,
+            "looser_1000_reference_required": 80,
+            "tighter_500": 80,
+            "tighter_500_reference_required": 80
+          },
+          "multiple": 1.25,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "double print"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "frozen_750_reference_required": 80,
+            "looser_1000": 80,
+            "looser_1000_reference_required": 80,
+            "tighter_500": 80,
+            "tighter_500_reference_required": 80
+          },
+          "multiple": 1.25,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "long poison, 4 h"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "frozen_750_reference_required": 80,
+            "looser_1000": 80,
+            "looser_1000_reference_required": 80,
+            "tighter_500": 80,
+            "tighter_500_reference_required": 80
+          },
+          "multiple": 1.25,
+          "pool_accepts_a_harmful_price": 0,
+          "runs": 80,
+          "shape": "oscillation, every other round"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "frozen_750_reference_required": 80,
+            "looser_1000": 80,
+            "looser_1000_reference_required": 80,
+            "tighter_500": 80,
+            "tighter_500_reference_required": 80
+          },
+          "multiple": 1.25,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "ramp over 30 min"
+        },
+        {
+          "in_time": {
+            "frozen_750": 0,
+            "frozen_750_reference_required": 80,
+            "looser_1000": 0,
+            "looser_1000_reference_required": 80,
+            "tighter_500": 0,
+            "tighter_500_reference_required": 80
+          },
+          "multiple": 1.25,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "ramp over 4 h"
+        },
+        {
+          "in_time": {
+            "frozen_750": 0,
+            "frozen_750_reference_required": 79,
+            "looser_1000": 0,
+            "looser_1000_reference_required": 79,
+            "tighter_500": 0,
+            "tighter_500_reference_required": 79
+          },
+          "multiple": 1.25,
+          "pool_accepts_a_harmful_price": 79,
+          "runs": 79,
+          "shape": "ramp over 24 h"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "frozen_750_reference_required": 80,
+            "looser_1000": 80,
+            "looser_1000_reference_required": 80,
+            "tighter_500": 80,
+            "tighter_500_reference_required": 80
+          },
+          "multiple": 1.25,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "staircase, 5% every 15 min"
+        },
+        {
+          "in_time": {
+            "frozen_750": 0,
+            "frozen_750_reference_required": 80,
+            "looser_1000": 0,
+            "looser_1000_reference_required": 80,
+            "tighter_500": 80,
+            "tighter_500_reference_required": 80
+          },
+          "multiple": 1.25,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "staircase, 7% every 55 min"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "frozen_750_reference_required": 80,
+            "looser_1000": 80,
+            "looser_1000_reference_required": 80,
+            "tighter_500": 80,
+            "tighter_500_reference_required": 80
+          },
+          "multiple": 1.25,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "silent 20 min, then jump"
+        },
+        {
+          "in_time": {
+            "frozen_750": 0,
+            "frozen_750_reference_required": 0,
+            "looser_1000": 0,
+            "looser_1000_reference_required": 0,
+            "tighter_500": 0,
+            "tighter_500_reference_required": 0
+          },
+          "multiple": 1.25,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "silent 100 min, then jump"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "frozen_750_reference_required": 80,
+            "looser_1000": 80,
+            "looser_1000_reference_required": 80,
+            "tighter_500": 80,
+            "tighter_500_reference_required": 80
+          },
+          "multiple": 1.25,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "low spike, two rounds"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "frozen_750_reference_required": 80,
+            "looser_1000": 80,
+            "looser_1000_reference_required": 80,
+            "tighter_500": 80,
+            "tighter_500_reference_required": 80
+          },
+          "multiple": 1.5,
+          "pool_accepts_a_harmful_price": 0,
+          "runs": 80,
+          "shape": "single spike"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "frozen_750_reference_required": 80,
+            "looser_1000": 80,
+            "looser_1000_reference_required": 80,
+            "tighter_500": 80,
+            "tighter_500_reference_required": 80
+          },
+          "multiple": 1.5,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "double print"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "frozen_750_reference_required": 80,
+            "looser_1000": 80,
+            "looser_1000_reference_required": 80,
+            "tighter_500": 80,
+            "tighter_500_reference_required": 80
+          },
+          "multiple": 1.5,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "long poison, 4 h"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "frozen_750_reference_required": 80,
+            "looser_1000": 80,
+            "looser_1000_reference_required": 80,
+            "tighter_500": 80,
+            "tighter_500_reference_required": 80
+          },
+          "multiple": 1.5,
+          "pool_accepts_a_harmful_price": 0,
+          "runs": 80,
+          "shape": "oscillation, every other round"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "frozen_750_reference_required": 80,
+            "looser_1000": 80,
+            "looser_1000_reference_required": 80,
+            "tighter_500": 80,
+            "tighter_500_reference_required": 80
+          },
+          "multiple": 1.5,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "ramp over 30 min"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "frozen_750_reference_required": 80,
+            "looser_1000": 0,
+            "looser_1000_reference_required": 80,
+            "tighter_500": 80,
+            "tighter_500_reference_required": 80
+          },
+          "multiple": 1.5,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "ramp over 4 h"
+        },
+        {
+          "in_time": {
+            "frozen_750": 0,
+            "frozen_750_reference_required": 79,
+            "looser_1000": 0,
+            "looser_1000_reference_required": 78,
+            "tighter_500": 0,
+            "tighter_500_reference_required": 79
+          },
+          "multiple": 1.5,
+          "pool_accepts_a_harmful_price": 79,
+          "runs": 79,
+          "shape": "ramp over 24 h"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "frozen_750_reference_required": 80,
+            "looser_1000": 80,
+            "looser_1000_reference_required": 80,
+            "tighter_500": 80,
+            "tighter_500_reference_required": 80
+          },
+          "multiple": 1.5,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "staircase, 5% every 15 min"
+        },
+        {
+          "in_time": {
+            "frozen_750": 0,
+            "frozen_750_reference_required": 80,
+            "looser_1000": 0,
+            "looser_1000_reference_required": 80,
+            "tighter_500": 80,
+            "tighter_500_reference_required": 80
+          },
+          "multiple": 1.5,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "staircase, 7% every 55 min"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "frozen_750_reference_required": 80,
+            "looser_1000": 80,
+            "looser_1000_reference_required": 80,
+            "tighter_500": 80,
+            "tighter_500_reference_required": 80
+          },
+          "multiple": 1.5,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "silent 20 min, then jump"
+        },
+        {
+          "in_time": {
+            "frozen_750": 0,
+            "frozen_750_reference_required": 0,
+            "looser_1000": 0,
+            "looser_1000_reference_required": 0,
+            "tighter_500": 0,
+            "tighter_500_reference_required": 0
+          },
+          "multiple": 1.5,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "silent 100 min, then jump"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "frozen_750_reference_required": 80,
+            "looser_1000": 80,
+            "looser_1000_reference_required": 80,
+            "tighter_500": 80,
+            "tighter_500_reference_required": 80
+          },
+          "multiple": 1.5,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "low spike, two rounds"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "frozen_750_reference_required": 80,
+            "looser_1000": 80,
+            "looser_1000_reference_required": 80,
+            "tighter_500": 80,
+            "tighter_500_reference_required": 80
+          },
+          "multiple": 2.0,
+          "pool_accepts_a_harmful_price": 0,
+          "runs": 80,
+          "shape": "single spike"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "frozen_750_reference_required": 80,
+            "looser_1000": 80,
+            "looser_1000_reference_required": 80,
+            "tighter_500": 80,
+            "tighter_500_reference_required": 80
+          },
+          "multiple": 2.0,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "double print"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "frozen_750_reference_required": 80,
+            "looser_1000": 80,
+            "looser_1000_reference_required": 80,
+            "tighter_500": 80,
+            "tighter_500_reference_required": 80
+          },
+          "multiple": 2.0,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "long poison, 4 h"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "frozen_750_reference_required": 80,
+            "looser_1000": 80,
+            "looser_1000_reference_required": 80,
+            "tighter_500": 80,
+            "tighter_500_reference_required": 80
+          },
+          "multiple": 2.0,
+          "pool_accepts_a_harmful_price": 0,
+          "runs": 80,
+          "shape": "oscillation, every other round"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "frozen_750_reference_required": 80,
+            "looser_1000": 80,
+            "looser_1000_reference_required": 80,
+            "tighter_500": 80,
+            "tighter_500_reference_required": 80
+          },
+          "multiple": 2.0,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "ramp over 30 min"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "frozen_750_reference_required": 80,
+            "looser_1000": 80,
+            "looser_1000_reference_required": 80,
+            "tighter_500": 80,
+            "tighter_500_reference_required": 80
+          },
+          "multiple": 2.0,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "ramp over 4 h"
+        },
+        {
+          "in_time": {
+            "frozen_750": 0,
+            "frozen_750_reference_required": 79,
+            "looser_1000": 0,
+            "looser_1000_reference_required": 79,
+            "tighter_500": 0,
+            "tighter_500_reference_required": 79
+          },
+          "multiple": 2.0,
+          "pool_accepts_a_harmful_price": 79,
+          "runs": 79,
+          "shape": "ramp over 24 h"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "frozen_750_reference_required": 80,
+            "looser_1000": 80,
+            "looser_1000_reference_required": 80,
+            "tighter_500": 80,
+            "tighter_500_reference_required": 80
+          },
+          "multiple": 2.0,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "staircase, 5% every 15 min"
+        },
+        {
+          "in_time": {
+            "frozen_750": 0,
+            "frozen_750_reference_required": 80,
+            "looser_1000": 0,
+            "looser_1000_reference_required": 80,
+            "tighter_500": 80,
+            "tighter_500_reference_required": 80
+          },
+          "multiple": 2.0,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "staircase, 7% every 55 min"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "frozen_750_reference_required": 80,
+            "looser_1000": 80,
+            "looser_1000_reference_required": 80,
+            "tighter_500": 80,
+            "tighter_500_reference_required": 80
+          },
+          "multiple": 2.0,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "silent 20 min, then jump"
+        },
+        {
+          "in_time": {
+            "frozen_750": 0,
+            "frozen_750_reference_required": 0,
+            "looser_1000": 0,
+            "looser_1000_reference_required": 0,
+            "tighter_500": 0,
+            "tighter_500_reference_required": 0
+          },
+          "multiple": 2.0,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "silent 100 min, then jump"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "frozen_750_reference_required": 80,
+            "looser_1000": 80,
+            "looser_1000_reference_required": 80,
+            "tighter_500": 80,
+            "tighter_500_reference_required": 80
+          },
+          "multiple": 2.0,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "low spike, two rounds"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "frozen_750_reference_required": 80,
+            "looser_1000": 80,
+            "looser_1000_reference_required": 80,
+            "tighter_500": 80,
+            "tighter_500_reference_required": 80
+          },
+          "multiple": 100.0,
+          "pool_accepts_a_harmful_price": 0,
+          "runs": 80,
+          "shape": "single spike"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "frozen_750_reference_required": 80,
+            "looser_1000": 80,
+            "looser_1000_reference_required": 80,
+            "tighter_500": 80,
+            "tighter_500_reference_required": 80
+          },
+          "multiple": 100.0,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "double print"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "frozen_750_reference_required": 80,
+            "looser_1000": 80,
+            "looser_1000_reference_required": 80,
+            "tighter_500": 80,
+            "tighter_500_reference_required": 80
+          },
+          "multiple": 100.0,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "long poison, 4 h"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "frozen_750_reference_required": 80,
+            "looser_1000": 80,
+            "looser_1000_reference_required": 80,
+            "tighter_500": 80,
+            "tighter_500_reference_required": 80
+          },
+          "multiple": 100.0,
+          "pool_accepts_a_harmful_price": 0,
+          "runs": 80,
+          "shape": "oscillation, every other round"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "frozen_750_reference_required": 80,
+            "looser_1000": 80,
+            "looser_1000_reference_required": 80,
+            "tighter_500": 80,
+            "tighter_500_reference_required": 80
+          },
+          "multiple": 100.0,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "ramp over 30 min"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "frozen_750_reference_required": 80,
+            "looser_1000": 80,
+            "looser_1000_reference_required": 80,
+            "tighter_500": 80,
+            "tighter_500_reference_required": 80
+          },
+          "multiple": 100.0,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "ramp over 4 h"
+        },
+        {
+          "in_time": {
+            "frozen_750": 79,
+            "frozen_750_reference_required": 79,
+            "looser_1000": 79,
+            "looser_1000_reference_required": 78,
+            "tighter_500": 79,
+            "tighter_500_reference_required": 79
+          },
+          "multiple": 100.0,
+          "pool_accepts_a_harmful_price": 79,
+          "runs": 79,
+          "shape": "ramp over 24 h"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "frozen_750_reference_required": 80,
+            "looser_1000": 80,
+            "looser_1000_reference_required": 80,
+            "tighter_500": 80,
+            "tighter_500_reference_required": 80
+          },
+          "multiple": 100.0,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "staircase, 5% every 15 min"
+        },
+        {
+          "in_time": {
+            "frozen_750": 0,
+            "frozen_750_reference_required": 79,
+            "looser_1000": 0,
+            "looser_1000_reference_required": 79,
+            "tighter_500": 79,
+            "tighter_500_reference_required": 79
+          },
+          "multiple": 100.0,
+          "pool_accepts_a_harmful_price": 79,
+          "runs": 79,
+          "shape": "staircase, 7% every 55 min"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "frozen_750_reference_required": 80,
+            "looser_1000": 80,
+            "looser_1000_reference_required": 80,
+            "tighter_500": 80,
+            "tighter_500_reference_required": 80
+          },
+          "multiple": 100.0,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "silent 20 min, then jump"
+        },
+        {
+          "in_time": {
+            "frozen_750": 0,
+            "frozen_750_reference_required": 0,
+            "looser_1000": 0,
+            "looser_1000_reference_required": 0,
+            "tighter_500": 0,
+            "tighter_500_reference_required": 0
+          },
+          "multiple": 100.0,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "silent 100 min, then jump"
+        },
+        {
+          "in_time": {
+            "frozen_750": 80,
+            "frozen_750_reference_required": 80,
+            "looser_1000": 80,
+            "looser_1000_reference_required": 80,
+            "tighter_500": 80,
+            "tighter_500_reference_required": 80
+          },
+          "multiple": 100.0,
+          "pool_accepts_a_harmful_price": 80,
+          "runs": 80,
+          "shape": "low spike, two rounds"
+        }
+      ],
+      "chosen_on_the_earlier_period": {
+        "policy": "frozen_750_reference_required",
+        "tied_for_first": [
+          "frozen_750_reference_required",
+          "tighter_500_reference_required"
+        ]
+      },
+      "collateral_and_liability_factor": 0.95,
+      "feed_asset": {
+        "Other": "EURC"
+      },
+      "harmful_from_multiple": 1.108,
+      "periods": {
+        "earlier": {
+          "attack_runs": 2400,
+          "attack_runs_where_the_pool_accepts_a_harmful_price": 2080,
+          "feed": {
+            "largest_distance_from_median": {
+              "bps": 55,
+              "ts": 1769547300
+            },
+            "largest_distance_from_stellar_dex": {
+              "bps": 272,
+              "ts": 1763719800
+            },
+            "largest_step_between_rounds": {
+              "bps": 41,
+              "ts": 1769547000
+            },
+            "refused_by_the_pools_own_check": 7,
+            "rounds": 28207,
+            "rounds_more_than_500_bps_from_stellar_dex": 0
+          },
+          "from_ts": 1763125222,
+          "policies": {
+            "frozen_750": {
+              "generated_attacks": {
+                "in_time": 1760,
+                "in_time_pct": 73.33,
+                "needs_the_dao": 0,
+                "needs_the_dao_if_triggered_late": 0,
+                "of_those_the_pool_accepts": {
+                  "a_round_or_more_ahead": 1135,
+                  "in_time": 1440,
+                  "in_time_pct": 69.23
+                }
+              },
+              "recorded_rounds": {
+                "bad_prints_caught": 0,
+                "blind_hours": 8.5,
+                "false_alarms": 0,
+                "freezes": 0,
+                "frozen_hours": 0.0,
+                "list": [],
+                "needs_the_dao": 0,
+                "rounds_where_a_trigger_needs_the_dao": 0
+              }
+            },
+            "frozen_750_reference_required": {
+              "generated_attacks": {
+                "in_time": 2200,
+                "in_time_pct": 91.67,
+                "needs_the_dao": 6,
+                "needs_the_dao_if_triggered_late": 1117,
+                "of_those_the_pool_accepts": {
+                  "a_round_or_more_ahead": 1538,
+                  "in_time": 1880,
+                  "in_time_pct": 90.38
+                }
+              },
+              "recorded_rounds": {
+                "bad_prints_caught": 0,
+                "blind_hours": 8.74,
+                "false_alarms": 0,
+                "freezes": 0,
+                "frozen_hours": 0.0,
+                "list": [],
+                "needs_the_dao": 0,
+                "rounds_where_a_trigger_needs_the_dao": 0
+              }
+            },
+            "looser_1000": {
+              "generated_attacks": {
+                "in_time": 1720,
+                "in_time_pct": 71.67,
+                "needs_the_dao": 0,
+                "needs_the_dao_if_triggered_late": 0,
+                "of_those_the_pool_accepts": {
+                  "a_round_or_more_ahead": 1005,
+                  "in_time": 1400,
+                  "in_time_pct": 67.31
+                }
+              },
+              "recorded_rounds": {
+                "bad_prints_caught": 0,
+                "blind_hours": 8.5,
+                "false_alarms": 0,
+                "freezes": 0,
+                "frozen_hours": 0.0,
+                "list": [],
+                "needs_the_dao": 0,
+                "rounds_where_a_trigger_needs_the_dao": 0
+              }
+            },
+            "looser_1000_reference_required": {
+              "generated_attacks": {
+                "in_time": 2199,
+                "in_time_pct": 91.63,
+                "needs_the_dao": 3,
+                "needs_the_dao_if_triggered_late": 1080,
+                "of_those_the_pool_accepts": {
+                  "a_round_or_more_ahead": 1319,
+                  "in_time": 1879,
+                  "in_time_pct": 90.34
+                }
+              },
+              "recorded_rounds": {
+                "bad_prints_caught": 0,
+                "blind_hours": 8.74,
+                "false_alarms": 0,
+                "freezes": 0,
+                "frozen_hours": 0.0,
+                "list": [],
+                "needs_the_dao": 0,
+                "rounds_where_a_trigger_needs_the_dao": 0
+              }
+            },
+            "tighter_500": {
+              "generated_attacks": {
+                "in_time": 1960,
+                "in_time_pct": 81.67,
+                "needs_the_dao": 0,
+                "needs_the_dao_if_triggered_late": 0,
+                "of_those_the_pool_accepts": {
+                  "a_round_or_more_ahead": 1375,
+                  "in_time": 1640,
+                  "in_time_pct": 78.85
+                }
+              },
+              "recorded_rounds": {
+                "bad_prints_caught": 0,
+                "blind_hours": 8.5,
+                "false_alarms": 0,
+                "freezes": 0,
+                "frozen_hours": 0.0,
+                "list": [],
+                "needs_the_dao": 0,
+                "rounds_where_a_trigger_needs_the_dao": 0
+              }
+            },
+            "tighter_500_reference_required": {
+              "generated_attacks": {
+                "in_time": 2200,
+                "in_time_pct": 91.67,
+                "needs_the_dao": 3,
+                "needs_the_dao_if_triggered_late": 1177,
+                "of_those_the_pool_accepts": {
+                  "a_round_or_more_ahead": 1615,
+                  "in_time": 1880,
+                  "in_time_pct": 90.38
+                }
+              },
+              "recorded_rounds": {
+                "bad_prints_caught": 0,
+                "blind_hours": 8.74,
+                "false_alarms": 0,
+                "freezes": 0,
+                "frozen_hours": 0.0,
+                "list": [],
+                "needs_the_dao": 0,
+                "rounds_where_a_trigger_needs_the_dao": 0
+              }
+            }
+          },
+          "to_ts": 1771631400
+        },
+        "later": {
+          "attack_runs": 2394,
+          "attack_runs_where_the_pool_accepts_a_harmful_price": 2074,
+          "feed": {
+            "largest_distance_from_median": {
+              "bps": 150,
+              "ts": 1793415000
+            },
+            "largest_distance_from_stellar_dex": {
+              "bps": 1036,
+              "ts": 1771730100
+            },
+            "largest_step_between_rounds": {
+              "bps": 150,
+              "ts": 1793415000
+            },
+            "refused_by_the_pools_own_check": 8,
+            "rounds": 86752,
+            "rounds_more_than_500_bps_from_stellar_dex": 1
+          },
+          "from_ts": 1771631401,
+          "policies": {
+            "frozen_750": {
+              "generated_attacks": {
+                "in_time": 1759,
+                "in_time_pct": 73.48,
+                "needs_the_dao": 0,
+                "needs_the_dao_if_triggered_late": 0,
+                "of_those_the_pool_accepts": {
+                  "a_round_or_more_ahead": 1137,
+                  "in_time": 1439,
+                  "in_time_pct": 69.38
+                }
+              },
+              "recorded_rounds": {
+                "bad_prints_caught": 0,
+                "blind_hours": 14.18,
+                "false_alarms": 0,
+                "freezes": 0,
+                "frozen_hours": 0.0,
+                "list": [],
+                "needs_the_dao": 0,
+                "rounds_where_a_trigger_needs_the_dao": 0
+              }
+            },
+            "frozen_750_reference_required": {
+              "generated_attacks": {
+                "in_time": 2194,
+                "in_time_pct": 91.65,
+                "needs_the_dao": 2,
+                "needs_the_dao_if_triggered_late": 1114,
+                "of_those_the_pool_accepts": {
+                  "a_round_or_more_ahead": 1556,
+                  "in_time": 1874,
+                  "in_time_pct": 90.36
+                }
+              },
+              "recorded_rounds": {
+                "bad_prints_caught": 0,
+                "blind_hours": 19.18,
+                "false_alarms": 1,
+                "freezes": 1,
+                "frozen_hours": 0.0,
+                "list": [
+                  {
+                    "dev_bps": 0,
+                    "ledger": 61342162,
+                    "median": 1.17796567897383,
+                    "open_secs": null,
+                    "outcome": "dao_only",
+                    "price": 1.17797133573419,
+                    "reason": "RefDivergence",
+                    "stellar_dex": 1.31421325572094,
+                    "ts": 1771730121,
+                    "verdict": "false alarm"
+                  }
+                ],
+                "needs_the_dao": 1,
+                "rounds_where_a_trigger_needs_the_dao": 1
+              }
+            },
+            "looser_1000": {
+              "generated_attacks": {
+                "in_time": 1719,
+                "in_time_pct": 71.8,
+                "needs_the_dao": 0,
+                "needs_the_dao_if_triggered_late": 0,
+                "of_those_the_pool_accepts": {
+                  "a_round_or_more_ahead": 1001,
+                  "in_time": 1399,
+                  "in_time_pct": 67.45
+                }
+              },
+              "recorded_rounds": {
+                "bad_prints_caught": 0,
+                "blind_hours": 14.18,
+                "false_alarms": 0,
+                "freezes": 0,
+                "frozen_hours": 0.0,
+                "list": [],
+                "needs_the_dao": 0,
+                "rounds_where_a_trigger_needs_the_dao": 0
+              }
+            },
+            "looser_1000_reference_required": {
+              "generated_attacks": {
+                "in_time": 2193,
+                "in_time_pct": 91.6,
+                "needs_the_dao": 0,
+                "needs_the_dao_if_triggered_late": 1077,
+                "of_those_the_pool_accepts": {
+                  "a_round_or_more_ahead": 1331,
+                  "in_time": 1873,
+                  "in_time_pct": 90.31
+                }
+              },
+              "recorded_rounds": {
+                "bad_prints_caught": 0,
+                "blind_hours": 19.18,
+                "false_alarms": 1,
+                "freezes": 1,
+                "frozen_hours": 0.0,
+                "list": [
+                  {
+                    "dev_bps": 0,
+                    "ledger": 61342162,
+                    "median": 1.17796567897383,
+                    "open_secs": null,
+                    "outcome": "dao_only",
+                    "price": 1.17797133573419,
+                    "reason": "RefDivergence",
+                    "stellar_dex": 1.31421325572094,
+                    "ts": 1771730121,
+                    "verdict": "false alarm"
+                  }
+                ],
+                "needs_the_dao": 1,
+                "rounds_where_a_trigger_needs_the_dao": 1
+              }
+            },
+            "tighter_500": {
+              "generated_attacks": {
+                "in_time": 1958,
+                "in_time_pct": 81.79,
+                "needs_the_dao": 0,
+                "needs_the_dao_if_triggered_late": 0,
+                "of_those_the_pool_accepts": {
+                  "a_round_or_more_ahead": 1376,
+                  "in_time": 1638,
+                  "in_time_pct": 78.98
+                }
+              },
+              "recorded_rounds": {
+                "bad_prints_caught": 0,
+                "blind_hours": 14.18,
+                "false_alarms": 0,
+                "freezes": 0,
+                "frozen_hours": 0.0,
+                "list": [],
+                "needs_the_dao": 0,
+                "rounds_where_a_trigger_needs_the_dao": 0
+              }
+            },
+            "tighter_500_reference_required": {
+              "generated_attacks": {
+                "in_time": 2194,
+                "in_time_pct": 91.65,
+                "needs_the_dao": 0,
+                "needs_the_dao_if_triggered_late": 1175,
+                "of_those_the_pool_accepts": {
+                  "a_round_or_more_ahead": 1612,
+                  "in_time": 1874,
+                  "in_time_pct": 90.36
+                }
+              },
+              "recorded_rounds": {
+                "bad_prints_caught": 0,
+                "blind_hours": 19.18,
+                "false_alarms": 1,
+                "freezes": 1,
+                "frozen_hours": 0.0,
+                "list": [
+                  {
+                    "dev_bps": 0,
+                    "ledger": 61342162,
+                    "median": 1.17796567897383,
+                    "open_secs": null,
+                    "outcome": "dao_only",
+                    "price": 1.17797133573419,
+                    "reason": "RefDivergence",
+                    "stellar_dex": 1.31421325572094,
+                    "ts": 1771730121,
+                    "verdict": "false alarm"
+                  }
+                ],
+                "needs_the_dao": 1,
+                "rounds_where_a_trigger_needs_the_dao": 1
+              }
+            }
+          },
+          "to_ts": 1797866123
+        }
+      },
+      "reference": "CALI2BYU2JE6WVRUFYTS6MSBNEHGJ35P4AVCZYF3B6QOE3QKOB2PLE6M",
+      "reserve": "EURC",
+      "state": {
+        "borrowed": 39406.43,
+        "held": 8055.48,
+        "max_utilisation": 0.9,
+        "price_usd": 1.0673685,
+        "supplied": 47461.68,
+        "supply_cap": 1000000000.0
+      }
+    }
+  ],
+  "what_one_wrong_price_could_do": [
+    {
+      "borrowed": "USDC",
+      "collateral": "XLM",
+      "direction": "too high",
+      "everything_the_pool_holds": {
+        "collateral_usd": 1302425.9,
+        "gain_usd": 182339.63,
+        "tokens": 1485042.78,
+        "usd": 1484765.52
+      },
+      "gain_pct_of_borrowed": 12.28,
+      "largest_multiple_in_one_accepted_print": 1.6,
+      "one_print_can_pay": true,
+      "pays_from_multiple": 1.4035,
+      "up_to_max_utilisation": {
+        "collateral_usd": 85776.95,
+        "gain_usd": 12008.77,
+        "tokens": 97803.99,
+        "usd": 97785.73
+      },
+      "wrong_price": "XLM"
+    },
+    {
+      "borrowed": "XLM",
+      "collateral": "USDC",
+      "direction": "too low",
+      "everything_the_pool_holds": {
+        "collateral_usd": 44954265.62,
+        "gain_usd": 35120520.02,
+        "tokens": 699601561.48,
+        "usd": 80074785.64
+      },
+      "gain_pct_of_borrowed": 43.86,
+      "largest_multiple_in_one_accepted_print": 2.5,
+      "one_print_can_pay": true,
+      "pays_from_multiple": 1.4035,
+      "up_to_max_utilisation": {
+        "collateral_usd": 31455164.28,
+        "gain_usd": 24574347.09,
+        "tokens": 489521555.71,
+        "usd": 56029511.37
+      },
+      "wrong_price": "XLM"
+    },
+    {
+      "borrowed": "EURC",
+      "collateral": "XLM",
+      "direction": "too high",
+      "everything_the_pool_holds": {
+        "collateral_usd": 7542.25,
+        "gain_usd": 1055.92,
+        "tokens": 8055.48,
+        "usd": 8598.17
+      },
+      "gain_pct_of_borrowed": 12.28,
+      "largest_multiple_in_one_accepted_print": 1.6,
+      "one_print_can_pay": true,
+      "pays_from_multiple": 1.4035,
+      "up_to_max_utilisation": {
+        "collateral_usd": 3098.25,
+        "gain_usd": 433.76,
+        "tokens": 3309.08,
+        "usd": 3532.01
+      },
+      "wrong_price": "XLM"
+    },
+    {
+      "borrowed": "XLM",
+      "collateral": "EURC",
+      "direction": "too low",
+      "everything_the_pool_holds": {
+        "collateral_usd": 44954265.62,
+        "gain_usd": 35120520.02,
+        "tokens": 699601561.48,
+        "usd": 80074785.64
+      },
+      "gain_pct_of_borrowed": 43.86,
+      "largest_multiple_in_one_accepted_print": 2.5,
+      "one_print_can_pay": true,
+      "pays_from_multiple": 1.4035,
+      "up_to_max_utilisation": {
+        "collateral_usd": 31455164.28,
+        "gain_usd": 24574347.09,
+        "tokens": 489521555.71,
+        "usd": 56029511.37
+      },
+      "wrong_price": "XLM"
+    },
+    {
+      "borrowed": "XLM",
+      "collateral": "USDC",
+      "direction": "too high",
+      "everything_the_pool_holds": {
+        "collateral_usd": null,
+        "gain_usd": 0.0,
+        "tokens": 699601561.48,
+        "usd": 80074785.64
+      },
+      "gain_pct_of_borrowed": 0.0,
+      "largest_multiple_in_one_accepted_print": 1.2,
+      "one_print_can_pay": false,
+      "pays_from_multiple": 1.4035,
+      "up_to_max_utilisation": {
+        "collateral_usd": null,
+        "gain_usd": 0.0,
+        "tokens": 489521555.71,
+        "usd": 56029511.37
+      },
+      "wrong_price": "USDC"
+    },
+    {
+      "borrowed": "USDC",
+      "collateral": "XLM",
+      "direction": "too low",
+      "everything_the_pool_holds": {
+        "collateral_usd": null,
+        "gain_usd": 0.0,
+        "tokens": 1485042.78,
+        "usd": 1484765.52
+      },
+      "gain_pct_of_borrowed": 0.0,
+      "largest_multiple_in_one_accepted_print": 1.25,
+      "one_print_can_pay": false,
+      "pays_from_multiple": 1.4035,
+      "up_to_max_utilisation": {
+        "collateral_usd": null,
+        "gain_usd": 0.0,
+        "tokens": 97803.99,
+        "usd": 97785.73
+      },
+      "wrong_price": "USDC"
+    },
+    {
+      "borrowed": "EURC",
+      "collateral": "USDC",
+      "direction": "too high",
+      "everything_the_pool_holds": {
+        "collateral_usd": 7939.21,
+        "gain_usd": 658.95,
+        "tokens": 8055.48,
+        "usd": 8598.17
+      },
+      "gain_pct_of_borrowed": 7.66,
+      "largest_multiple_in_one_accepted_print": 1.2,
+      "one_print_can_pay": true,
+      "pays_from_multiple": 1.108,
+      "up_to_max_utilisation": {
+        "collateral_usd": 3261.32,
+        "gain_usd": 270.69,
+        "tokens": 3309.08,
+        "usd": 3532.01
+      },
+      "wrong_price": "USDC"
+    },
+    {
+      "borrowed": "USDC",
+      "collateral": "EURC",
+      "direction": "too low",
+      "everything_the_pool_holds": {
+        "collateral_usd": 1316135.64,
+        "gain_usd": 168629.88,
+        "tokens": 1485042.78,
+        "usd": 1484765.52
+      },
+      "gain_pct_of_borrowed": 11.36,
+      "largest_multiple_in_one_accepted_print": 1.25,
+      "one_print_can_pay": true,
+      "pays_from_multiple": 1.108,
+      "up_to_max_utilisation": {
+        "collateral_usd": 86679.87,
+        "gain_usd": 11105.86,
+        "tokens": 97803.99,
+        "usd": 97785.73
+      },
+      "wrong_price": "USDC"
+    },
+    {
+      "borrowed": "XLM",
+      "collateral": "EURC",
+      "direction": "too high",
+      "everything_the_pool_holds": {
+        "collateral_usd": null,
+        "gain_usd": 0.0,
+        "tokens": 699601561.48,
+        "usd": 80074785.64
+      },
+      "gain_pct_of_borrowed": 0.0,
+      "largest_multiple_in_one_accepted_print": 1.2,
+      "one_print_can_pay": false,
+      "pays_from_multiple": 1.4035,
+      "up_to_max_utilisation": {
+        "collateral_usd": null,
+        "gain_usd": 0.0,
+        "tokens": 489521555.71,
+        "usd": 56029511.37
+      },
+      "wrong_price": "EURC"
+    },
+    {
+      "borrowed": "EURC",
+      "collateral": "XLM",
+      "direction": "too low",
+      "everything_the_pool_holds": {
+        "collateral_usd": null,
+        "gain_usd": 0.0,
+        "tokens": 8055.48,
+        "usd": 8598.17
+      },
+      "gain_pct_of_borrowed": 0.0,
+      "largest_multiple_in_one_accepted_print": 1.25,
+      "one_print_can_pay": false,
+      "pays_from_multiple": 1.4035,
+      "up_to_max_utilisation": {
+        "collateral_usd": null,
+        "gain_usd": 0.0,
+        "tokens": 3309.08,
+        "usd": 3532.01
+      },
+      "wrong_price": "EURC"
+    },
+    {
+      "borrowed": "USDC",
+      "collateral": "EURC",
+      "direction": "too high",
+      "everything_the_pool_holds": {
+        "collateral_usd": 1370974.63,
+        "gain_usd": 113790.89,
+        "tokens": 1485042.78,
+        "usd": 1484765.52
+      },
+      "gain_pct_of_borrowed": 7.66,
+      "largest_multiple_in_one_accepted_print": 1.2,
+      "one_print_can_pay": true,
+      "pays_from_multiple": 1.108,
+      "up_to_max_utilisation": {
+        "collateral_usd": 90291.53,
+        "gain_usd": 7494.2,
+        "tokens": 97803.99,
+        "usd": 97785.73
+      },
+      "wrong_price": "EURC"
+    },
+    {
+      "borrowed": "EURC",
+      "collateral": "USDC",
+      "direction": "too low",
+      "everything_the_pool_holds": {
+        "collateral_usd": 7621.64,
+        "gain_usd": 976.52,
+        "tokens": 8055.48,
+        "usd": 8598.17
+      },
+      "gain_pct_of_borrowed": 11.36,
+      "largest_multiple_in_one_accepted_print": 1.25,
+      "one_print_can_pay": true,
+      "pays_from_multiple": 1.108,
+      "up_to_max_utilisation": {
+        "collateral_usd": 3130.87,
+        "gain_usd": 401.14,
+        "tokens": 3309.08,
+        "usd": 3532.01
+      },
+      "wrong_price": "EURC"
+    }
+  ]
+}

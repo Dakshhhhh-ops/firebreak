@@ -290,3 +290,7 @@ The recommendation comes from the same ten months it is judged on. XLM's four fa
 ## Example for one more pool
 
 [etherfuse-example.md](etherfuse-example.md) applies the frozen thresholds to the five reserves of Etherfuse's Blend pool, on the two feeds that pool reads. It is an example that Etherfuse has not endorsed, it was made after seeing the holdout, and its result is weak: one false alarm, one late price missed, and no bad print to catch. `results.json` and `results-with-reference.json` are unchanged by it.
+
+## Example for the live pool
+
+[fixed-v2.1-example.md](fixed-v2.1-example.md) compares policies for Fixed v2.1, the one opened Blend pool with borrowing on, on the feed that pool reads. Its owners have not endorsed it, and it was made after seeing the holdout. It recommends Shadow only: no bad print occurred on that feed, so nothing shows that a live policy would have helped. The published results above are unchanged by it.
