@@ -9,7 +9,7 @@
     "predev": "npm run data",
     "dev": "vite",
     "prebuild": "npm run data",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && node scripts/build-output.mjs",
     "preview": "vite preview",
     "pretest": "npm run data",
     "test": "vitest run",

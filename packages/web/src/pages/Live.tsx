@@ -6,7 +6,9 @@ import { type Deployment, STATUS, type Thresholds } from "../lib/data";
 import { clock, count, dateTime, duration, int, pct, price, short } from "../lib/format";
 import { readState, SHOWN, type State } from "../lib/pool";
 import { ContractLink, Missing, Section, Table, Tx } from "../ui";
+import { asTwins } from "../lib/twins";
 import { Sandbox } from "./Sandbox";
+import { Twins } from "./Twins";
 
 const deployment = deploymentJson as unknown as Deployment | null;
 const tested = (thresholdsJson as unknown as Thresholds | null)?.policy;
@@ -17,25 +19,22 @@ const OUTCOME = ["Open", "Closed: prices recovered", "Closed by the owners", "Re
 export function Live() {
   const d = deployment, c = d?.contracts;
   const [wallet, setWallet] = useState<string | null>(null);
-  // Lead with what works. The main pool's test price is often old, and then nothing on it can trip; the visitors' pool needs no fresh price.
-  // Decided once, from the first read, so the page doesn't move under a visitor.
-  const [fresh, setFresh] = useState<boolean | null>(null);
-  const onRead = useCallback((s: State) => setFresh((f) => f ?? !isStale(s)), []);
-  const main = d && c?.pool && c.policy_engine && c.guardian && c.token_ustry
-    ? <Pool key="main" d={d} pool={c.pool.id} engine={c.policy_engine.id} asset={c.token_ustry.id} wallet={wallet} setWallet={setWallet} onRead={onRead} />
-    : <Missing key="main" file="deployments/testnet.json">The testnet contracts are not listed.</Missing>;
-  const rest = [d?.sandbox && <Sandbox key="sandbox" box={d.sandbox} wallet={wallet} setWallet={setWallet} />, <Recorded key="recorded" d={d} />];
+  const twins = asTwins(d?.twins);
   return (
     <>
       <header className="page-head">
-        <h1>{fresh ? "Ask the contract to stop this pool. It should refuse." : "Attack a test pool, then pull the brake yourself"}</h1>
+        <h1>Attack a test pool, then pull the brake yourself</h1>
         <p className="lede">
-          {fresh ? "This is a lending pool" : "These are lending pools"} on Stellar's test network with Firebreak as admin. {fresh ? "It runs" : "They run"} the same Blend contract code as the real pools. The
-          tokens are worth nothing, the prices are invented, and the owners' vote is replaced by one ordinary account.
+          These are lending pools on Stellar's test network with Firebreak as admin. They run the same Blend contract code as the real pools. The
+          tokens are worth nothing, the prices are invented, and the owners' vote is replaced by one ordinary account. You need no wallet.
         </p>
-        {fresh === false && <p className="lede">Our main test pool, <a href="#/live" onClick={(e) => { e.preventDefault(); document.getElementById("now")?.scrollIntoView(); }}>further down</a>, has an old price at the moment, so nothing can trip there. The visitors' pool and the recorded run don't depend on it.</p>}
       </header>
-      {fresh ? [main, ...rest] : [...rest, main]}
+      {d?.sandbox && <Sandbox box={d.sandbox} wallet={wallet} setWallet={setWallet} />}
+      {twins && <Twins t={twins} />}
+      <Recorded d={d} />
+      {d && c?.pool && c.policy_engine && c.guardian && c.token_ustry
+        ? <Pool d={d} pool={c.pool.id} engine={c.policy_engine.id} asset={c.token_ustry.id} wallet={wallet} setWallet={setWallet} />
+        : <Missing file="deployments/testnet.json">The testnet contracts are not listed.</Missing>}
       {c && <Section id="contracts" title="Contracts" note={<p>From <code>deployments/testnet.json</code></p>}>
         <Table label="Deployed contracts"><thead><tr><th>Contract</th><th>Address</th><th>What it is</th></tr></thead>
           <tbody>{["pool", "guardian", "policy_engine", "test_feed"].filter((k) => c[k]).map((k) => <tr key={k}><td>{k.replace("_", " ")}</td><td><ContractLink id={c[k].id} /></td><td>{c[k].note ?? "Reads the evidence and keeps the policy and the incidents."}</td></tr>)}</tbody></Table>
@@ -46,7 +45,7 @@ export function Live() {
 
 type Result = { kind: "refused"; error: Refused } | { kind: "sent"; hash: string; fn: string } | { kind: "ready"; fn: string } | { kind: "failed"; message: string };
 
-function Pool({ d, pool, engine, asset, wallet, setWallet, onRead }: { d: Deployment; pool: string; engine: string; asset: string; wallet: string | null; setWallet: (w: string | null) => void; onRead: (s: State) => void }) {
+function Pool({ d, pool, engine, asset, wallet, setWallet }: { d: Deployment; pool: string; engine: string; asset: string; wallet: string | null; setWallet: (w: string | null) => void }) {
   const [state, setState] = useState<State | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -54,14 +53,12 @@ function Pool({ d, pool, engine, asset, wallet, setWallet, onRead }: { d: Deploy
 
   const refresh = useCallback(async () => {
     try {
-      const s = await readState(pool, engine, asset);
-      setState(s);
-      onRead(s);
+      setState(await readState(pool, engine, asset));
       setError(null);
     } catch (e) {
       setError((e as Error).message);
     }
-  }, [pool, engine, asset, onRead]);
+  }, [pool, engine, asset]);
   useEffect(() => {
     void refresh();
     const t = setInterval(() => document.visibilityState === "visible" && void refresh(), 20_000);

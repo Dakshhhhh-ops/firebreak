@@ -266,3 +266,17 @@ mark { background: #fff1c2; color: inherit; padding: 0 0.2rem; }
   .calls dl div { grid-template-columns: minmax(0, 1fr); margin-top: 0.35rem; }
   .calls dt { color: var(--muted); }
 }
+
+/* Proof */
+.claims { list-style: none; display: grid; }
+.claims li { display: grid; gap: 0.4rem; padding: 1rem 0; border-top: 1px solid var(--line); max-width: none; }
+.claims li:first-child { border-top: 0; padding-top: 0; }
+.badge { font-weight: 700; padding: 0.05rem 0.5rem; border-radius: 2px; border: 1.5px solid var(--line); white-space: nowrap; }
+.badge.pass { background: var(--held); border-color: var(--held); color: #fff; }
+.badge.fail { background: var(--lost-ink); border-color: var(--lost-ink); color: #fff; }
+.badge.unknown { border-color: var(--late); }
+.links-row { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; font-size: 0.875rem; }
+.links-row a { padding: 0.35rem 0; }
+.twin-bars { display: grid; gap: 0.5rem; }
+.twin-bars > div { display: grid; grid-template-columns: 10rem minmax(0, 1fr); gap: 0.25rem 1rem; align-items: center; font-size: 0.875rem; }
+@media (max-width: 48rem) { .twin-bars > div { grid-template-columns: minmax(0, 1fr); } }

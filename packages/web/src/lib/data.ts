@@ -115,7 +115,18 @@ export interface Deployment {
   contracts: Record<string, { id: string; wasm_sha256: string | null; note?: string }>;
   /** Shape asked for in docs/handoff/chain-tools.md. */
   sandbox?: Sandbox;
+  status_admin?: StatusAdminRun;
+  /** Two pools, one attack. Checked by asTwins in lib/twins.ts before anything is shown. */
+  twins?: unknown;
   scenario?: { bot?: { response_seconds: number; bot_reported_seconds: number | null }[]; started_at: string; steps: { step: string; expected: string; observed: string; pool_status: string; tx: Tx }[] };
+}
+
+/** A pool controlled like FixedV2.1, and what its 4-of-7 owners did with it on testnet. Written by scripts/scenario.ts. */
+export interface StatusAdminRun {
+  copies: { pool: string; status_admin: string; owner: string };
+  contracts: Record<"pool" | "status_admin" | "guardian" | "policy_engine", { id: string; wasm_sha256: string | null }>;
+  multisig: { account: string; signers: string[]; threshold: number };
+  steps: { step: string; tx: Tx }[];
 }
 
 /** eval/results-with-reference.json, the second experiment. */

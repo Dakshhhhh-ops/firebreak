@@ -163,6 +163,17 @@ function Report({ row: p, ledger, at, prices, locks, retry }: { row: PoolRow; le
         <p><a href="#/policy">Try the rule on ten months of recorded prices</a> or <a href="#/evidence">see the log we keep ourselves</a>.</p>
       </Section>
 
+      <Section id="api" title="Use it in your app" note={<p>Free, no key, open to any website. It runs on a free plan, so it can be slow or unavailable.</p>}>
+        <p>One address tells you what our rule says about this pool's prices right now, as JSON. It only warns. It stops nothing, and it doesn't mean the pool uses Firebreak.</p>
+        <pre tabIndex={0}>{`curl "https://firebreak-stellar.vercel.app/api/verdict?pool=${p.id}"`}</pre>
+        <dl className="rows">
+          <div><dt><code>ok</code></dt><dd>Every price could be read and looks normal to the rule. Attacks the rule doesn't catch look normal too.</dd></div>
+          <div><dt><code>would_stop</code></dt><dd>At least one price looks wrong. Our rule would stop new borrowing. It can be a false alarm.</dd></div>
+          <div><dt><code>cannot_judge</code></dt><dd>Something couldn't be read or checked. Treat it as unknown, not as ok. A pool with an asset that has no price feed always gets this, so look at each asset too.</dd></div>
+        </dl>
+        <p className="muted">Answers can be up to a minute old. The <code>time</code> and <code>ledger</code> in each one say when it was read.</p>
+      </Section>
+
       {example && <FixedV21 e={example} />}
 
       {p.can_install === "yes" && p.install_route && <>

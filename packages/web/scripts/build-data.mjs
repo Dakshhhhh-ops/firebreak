@@ -43,7 +43,7 @@ write("fixed", fixedExample());
 write("poollog", reducePoolLog(text("eval/live-shadow-fixed-v2.1.jsonl") ?? ""));
 write("deployment", json("deployments/testnet.json"));
 write("census", latest ? { file: snapshots + latest, ...json(snapshots + latest) } : null);
-write("thresholds", thresholds && { calibration: thresholds.calibration, known_bias: thresholds.known_bias, policy: thresholds.policy, rule: thresholds.rule });
+write("thresholds", thresholds && { sha256: thresholdsSha(), calibration: thresholds.calibration, known_bias: thresholds.known_bias, policy: thresholds.policy, rule: thresholds.rule });
 write("shadow", reduceShadow());
 write("history", packHistory());
 write("incident", incident());
@@ -76,11 +76,16 @@ function fixedExample() {
   return { label: e.label, pool: e.pool.contract, reserves };
 }
 
+/** Names the frozen rule. Line ends are made equal first, as in crates/watcher. */
+function thresholdsSha() {
+  return createHash("sha256").update((text("eval/thresholds.json") ?? "").replace(/\r\n/g, "\n")).digest("hex");
+}
+
 /** eval/live-shadow.jsonl is several MB and grows: keep only counts and trips. Line types are described in crates/watcher/src/shadow.rs. */
 function reduceShadow() {
   const log = text("eval/live-shadow.jsonl");
   if (log === null) return null;
-  const sha = createHash("sha256").update((text("eval/thresholds.json") ?? "").replace(/\r\n/g, "\n")).digest("hex");
+  const sha = thresholdsSha();
   const s = {
     first_ts: null, last_ts: null, first_live_ts: null, rounds: 0, backfilled: 0, live: 0, judged_live: 0, judgements: 0, could_not_judge: 0,
     other_thresholds: 0, missing_rounds: 0, trips: [],

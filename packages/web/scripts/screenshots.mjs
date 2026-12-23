@@ -13,7 +13,7 @@ for (const [tag, viewport] of [["desktop", { width: 1280, height: 900 }], ["phon
   const page = await browser.newPage({ viewport });
   page.on("console", (m) => m.type() === "error" && console.error(`${tag}: ${m.text()}`));
   page.on("pageerror", (e) => console.error(`${tag}: ${e.message}`));
-  for (const p of ["replay", "check", "live", "policy", "evidence", "limits"]) {
+  for (const p of ["replay", "check", "proof", "live", "policy", "evidence", "limits"]) {
     // FixedV2.1, the only opened pool where borrowing is on.
     await page.goto(`${base}/#/${p}${p === "check" ? "/CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO" : ""}`);
     await page.waitForSelector("main h1");
@@ -21,6 +21,10 @@ for (const [tag, viewport] of [["desktop", { width: 1280, height: 900 }], ["phon
       await page.waitForSelector(".status", { timeout: 30_000 }).catch(() => console.error("testnet not reachable"));
       await page.click("section[aria-labelledby=ask] button.primary");
       await page.waitForSelector(".answer-box", { timeout: 30_000 });
+    }
+    if (p === "proof") {
+      await page.click(".page-head button.primary");
+      await page.waitForSelector(".page-head [role=status] strong", { timeout: 150_000 });
     }
     if (p === "check") await page.waitForSelector("#stop", { timeout: 90_000 });
     if (p === "policy") await page.waitForSelector(".plot");
