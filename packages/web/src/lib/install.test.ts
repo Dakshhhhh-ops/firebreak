@@ -10,7 +10,7 @@ import fixedJson from "../generated/fixed.json";
 // @ts-expect-error a build script without types
 import { reducePoolLog } from "../../scripts/pool-log.mjs";
 import type { Census, FixedExample, Thresholds } from "./data";
-import { installSteps, isPlaceholder, moneyLine, ownerCalls, whoSigns, why } from "./install";
+import { exits, installSteps, isPlaceholder, moneyLine, ownerCalls, whoSigns, why } from "./install";
 import { policyNumbers, poolPolicies } from "./policies";
 
 const census = censusJson as unknown as Census, { policy } = thresholdsJson as unknown as Thresholds;
@@ -59,15 +59,30 @@ test("every distance the policy page offers leaves room for a second price", () 
 test("the steps follow the pool's route and use its real addresses", () => {
   const steps = (name: string) => installSteps(pool(name), ["A", "B"]);
   expect(steps("FixedV2")).toEqual([]);
-  expect(steps("Orbit").map((s) => s.call)).toEqual(["deploy", "deploy", "set_policy", "set_policy_engine", "propose_admin", "accept_pool_admin", "set_target", "is_ready", "set_mode"]);
+  expect(steps("Orbit").map((s) => s.call)).toEqual(["deploy", "deploy", "set_policy", "set_policy_engine", "check", "propose_admin", "accept_pool_admin", "set_target", "is_ready", "set_mode"]);
   const f = steps("FixedV2.1"), admin = "CDGQFAOSQXRZEEVAXL4CIWNJZJINYOHYRGFRUCWSNIMW2LBOVLUC3CPK";
-  expect(f.map((s) => s.call)).toEqual(["deploy", "deploy", "set_policy", "set_policy_engine", "set_status_admin", "set_target", "transfer_ownership", "accept_status_admin", "is_ready", "set_mode"]);
-  expect(f[6]).toMatchObject({ id: admin });
+  expect(f.map((s) => s.call)).toEqual(["deploy", "deploy", "set_policy", "set_policy_engine", "set_status_admin", "set_target", "check", "rehearse", "transfer_ownership", "accept_status_admin", "is_ready", "set_mode"]);
+  expect(f[8]).toMatchObject({ id: admin });
   expect(f[0].args[0]).toEqual(["dao", "GBCAS7XIGDRZY4BMABJMGGW7J3YTITRRV5BTEMFQE5ZZSSVWHHX2ZSS4"]);
   expect(f[4].args).toEqual([["pool", pool("FixedV2.1").id], ["status_admin", admin]]);
-  expect(ownerCalls(f, 3)).toBe("11 calls");
+  expect(ownerCalls(f, 3)).toBe("15 calls");
   // Anything that isn't a real address or a plain value is marked.
-  for (const s of f) for (const [k, v] of s.args) expect([k, isPlaceholder(v) || /^[CG][A-Z2-7]{55}$|^(none|true|1 \(Active\))$/.test(v)]).toEqual([k, true]);
+  for (const s of f.filter((x) => !x.title)) for (const [k, v] of s.args) expect([k, isPlaceholder(v) || /^[CG][A-Z2-7]{55}$|^(none|true|1 \(Active\))$/.test(v)]).toEqual([k, true]);
+});
+
+test("the hand-over is checked and rehearsed first, and the way out shuts the engine out first", () => {
+  const f = installSteps(pool("FixedV2.1"), ["A"]), owner = "GBCAS7XIGDRZY4BMABJMGGW7J3YTITRRV5BTEMFQE5ZZSSVWHHX2ZSS4";
+  const check = Object.fromEntries(f.find((s) => s.call === "check")!.args);
+  expect([check["guardian.dao()"], check["engine.dao()"]]).toEqual([owner, owner]);
+  expect(isPlaceholder(check["guardian.policy_engine()"])).toBe(true);
+  expect(check["admin contract's code"]).toBe("3dcd913e4583eb1bf5cf5dc0de197c5a77d944057cc7b4d7faf0379c2cb1b348");
+  expect(f.find((s) => s.call === "transfer_ownership")!.what).toContain("can't be undone");
+  for (const name of ["FixedV2.1", "Orbit"]) {
+    const { overrule, takeBack } = exits(pool(name));
+    expect(overrule[0]).toContain("set_target(pool, false)");
+    expect(overrule[1]).toContain("set_status");
+    expect(takeBack[0]).toContain("set_policy_engine(none)");
+  }
 });
 
 test("says who has to sign", () => {

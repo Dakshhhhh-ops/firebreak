@@ -115,7 +115,7 @@ export interface Deployment {
   contracts: Record<string, { id: string; wasm_sha256: string | null; note?: string }>;
   /** Shape asked for in docs/handoff/chain-tools.md. */
   sandbox?: Sandbox;
-  scenario?: { started_at: string; steps: { step: string; expected: string; observed: string; pool_status: string; tx: Tx }[] };
+  scenario?: { bot?: { response_seconds: number; bot_reported_seconds: number | null }[]; started_at: string; steps: { step: string; expected: string; observed: string; pool_status: string; tx: Tx }[] };
 }
 
 /** eval/results-with-reference.json, the second experiment. */

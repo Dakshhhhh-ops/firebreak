@@ -28,7 +28,7 @@ const CANT: [string, string][] = [
   ["Change loan rules", "Collateral settings change only with the owners' authorisation."],
   ["Hand the pool to someone else", "Only the owners can return or move the admin role."],
   ["Lock in deposits", "At the default level, withdrawing and repaying keep working. The stricter level the owners can choose also stops new deposits."],
-  ["Overrule the owners", "They can reopen the pool, change the policy or remove Firebreak whenever they like."],
+  ["Overrule the owners", "They can change the policy or remove Firebreak whenever they like, and reopen the pool. While the price still looks wrong, anyone can freeze it again right after they reopen it, so they switch Firebreak off for the pool first."],
   ["Be upgraded", "None of the contracts has an upgrade function. The code you read is the code that runs."],
 ];
 

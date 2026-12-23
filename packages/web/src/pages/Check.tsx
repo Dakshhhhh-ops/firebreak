@@ -8,7 +8,7 @@ import censusJson from "../generated/census.json";
 import thresholdsJson from "../generated/thresholds.json";
 import { type Census, STATUS, type Thresholds } from "../lib/data";
 import { count, dateTime, duration, int, pct, usd } from "../lib/format";
-import { controlOf, installSteps, isPlaceholder, keepAndGive, moneyLine, ownerCalls, ROUTE, whoSigns, why } from "../lib/install";
+import { controlOf, exits, installSteps, isPlaceholder, keepAndGive, moneyLine, ownerCalls, ROUTE, whoSigns, why } from "../lib/install";
 import { poolPolicies, readable, reserveName } from "../lib/policies";
 import { AccountLink, ContractLink, Export, Section, Table } from "../ui";
 import { fixed, FixedV21 } from "./FixedExample";
@@ -94,7 +94,7 @@ function Report({ row: p, ledger, at, prices, retry }: { row: PoolRow; ledger: n
   const [status, blendName] = p.status === null ? [null, null] : STATUS[p.status] ?? [`Unknown status ${p.status}`, ""];
   const on = p.status === null ? null : p.status <= 1;
   const steps = installSteps(p, out?.policies.map((x) => x.asset) ?? []);
-  const sides = keepAndGive(p);
+  const sides = keepAndGive(p), leave = exits(p);
   const votes = c?.who.governor;
   return (
     <>
@@ -162,11 +162,11 @@ function Report({ row: p, ledger, at, prices, retry }: { row: PoolRow; ledger: n
             <p>The owners make {ownerCalls(steps, out.policies.length)} in total.{votes && ` Each one is a vote of about ${int(votes.approx_hours)} hours.`}</p>
             <ol className="try calls">{steps.map((s, i) => (
               <li key={i}>
-                <h3>{s.who}: <code>{s.call}</code> on the {s.on}</h3>
+                <h3>{s.title ?? <>{s.who}: <code>{s.call}</code> on the {s.on}</>}</h3>
                 <p>{s.what}</p>
                 <dl>
                   {s.id && <div><dt>contract</dt><dd>{s.id}</dd></div>}
-                  {s.args.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{isPlaceholder(v) ? <mark>{v}</mark> : v}</dd></div>)}
+                  {s.args.map(([k, v]) => <div key={k + v}><dt>{k}</dt><dd>{isPlaceholder(v) ? <mark>{v}</mark> : v}</dd></div>)}
                 </dl>
               </li>
             ))}</ol>
@@ -177,6 +177,8 @@ function Report({ row: p, ledger, at, prices, retry }: { row: PoolRow; ledger: n
           <div className="pair">
             <div><h3>Keep</h3><ul>{sides.keep.map((x) => <li key={x}>{x}</li>)}</ul></div>
             <div><h3>Give up</h3><ul>{sides.give.map((x) => <li key={x}>{x}</li>)}</ul></div>
+            <div><h3>To overrule Firebreak</h3><p>If they only reopen the pool, anyone can freeze it again while the price still looks wrong. So, in this order:</p><ol>{leave.overrule.map((x) => <li key={x}>{x}</li>)}</ol></div>
+            <div><h3>To take control back</h3><ol>{leave.takeBack.map((x) => <li key={x}>{x}</li>)}</ol></div>
           </div>
         </Section>
       </>}

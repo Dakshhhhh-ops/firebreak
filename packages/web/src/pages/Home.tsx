@@ -152,21 +152,16 @@ const BorrowTable = ({ borrows, blocked, t0 }: { borrows: Borrow[]; blocked: boo
   </ol>
 );
 
-/** Seconds between the bad price and the outsider's trigger in the recorded testnet run. */
-function recordedResponse(): number | null {
-  const steps = deployment?.scenario?.steps ?? [];
-  const at = (s: string) => steps.find((x) => x.step.startsWith(s) && x.tx.ok)?.tx.closed_at;
-  const bad = at("Bad price"), trigger = at("Trigger in Shadow");
-  return bad && trigger ? (Date.parse(trigger) - Date.parse(bad)) / 1000 : null;
-}
+/** Seconds from the bad price to the bot's trigger in each recorded testnet run. */
+const botRuns = deployment?.scenario?.bot?.map((b) => b.response_seconds) ?? [];
 
 function Speed() {
-  const testnet = recordedResponse();
+  const best = Math.min(...botRuns), worst = Math.max(...botRuns), atBest = botRuns.filter((n) => n === best).length;
   const gov = census?.pools.find((p) => p.governor);
   return (
     <Section id="speed" title="How fast is realistic?" note="Nothing guarantees that a trigger lands before a borrow in the same ledger. Stellar closes a ledger about every five seconds.">
       <dl className="facts">
-        {testnet !== null && <><dt>{duration(testnet)}</dt><dd>Our recorded testnet run, from the bad price to an outsider's trigger. It was a script that knew the price was coming, so read it as the best case.</dd></>}
+        {botRuns.length > 0 && <><dt>{best === worst ? duration(best) : `${best} to ${duration(worst)}`}</dt><dd>Our bot on testnet, from the bad price to its trigger, in {botRuns.length} recorded runs: {duration(best)} in {atBest} of them{best !== worst && `, and up to ${duration(worst)} in the rest`}.{botRuns[0] === worst && best !== worst && deployment?.scenario?.bot?.[0].bot_reported_seconds == null && " The slowest was the first run, where the bad price was there before the bot started looking."} These are test runs, not a promise.</dd></>}
         {incident && replay && <><dt>{duration(incident.stopped_ts - replay.starts.accepted_round.ts)}</dt><dd>What happened in February, from the accepted price until borrowing stopped. A built-in rule about the pool's insurance fund stopped it. The pool's owners had not acted.</dd></>}
         {gov?.governor && <><dt>{duration(gov.governor.approx_hours * 3600)}</dt><dd>The pool owners' own route: a vote and its waiting periods add up to {int(gov.governor.emergency_delay_ledgers)} ledgers.</dd></>}
       </dl>

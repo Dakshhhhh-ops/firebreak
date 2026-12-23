@@ -251,10 +251,10 @@ details dt { font-weight: 700; margin-top: 0.5rem; }
 .picks span { width: 100%; font-size: 0.875rem; }
 .answer-box h2 { font-size: 1.25rem; }
 .calls dl { font-size: 0.8125rem; font-family: "B612 Mono", Consolas, monospace; }
-.calls dl div { display: grid; grid-template-columns: 10rem minmax(0, 1fr); gap: 0 1rem; }
-.calls dd { overflow-wrap: anywhere; }
+.calls dl div { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 0 1rem; }
+.calls dt, .calls dd { overflow-wrap: anywhere; }
 mark { background: #fff1c2; color: inherit; padding: 0 0.2rem; }
-.pair ul { padding-left: 1.2rem; display: grid; gap: 0.5rem; margin-top: 0.5rem; }
+.pair ul, .pair ol { padding-left: 1.2rem; display: grid; gap: 0.5rem; margin-top: 0.5rem; }
 @media (max-width: 48rem) {
   .calls dl div { grid-template-columns: minmax(0, 1fr); margin-top: 0.35rem; }
   .calls dt { color: var(--muted); }
