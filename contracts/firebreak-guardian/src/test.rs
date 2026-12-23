@@ -304,6 +304,24 @@ fn an_engine_that_returns_cannot_lift_its_old_freeze() {
 }
 
 #[test]
+fn proposing_a_new_admin_hands_the_freeze_to_the_dao() {
+    for propose in [
+        |t: &T, to: &Address| t.g.propose_admin(&t.w.pool.address, to),
+        |t: &T, to: &Address| t.g.return_admin(&t.w.pool.address, to),
+    ] {
+        let t = setup();
+        let pool = &t.w.pool.address;
+        assert_eq!(t.freeze(2), Ok((1, 2)));
+        assert_ne!(t.g.hold_id(pool), 0);
+        propose(&t, &t.dao);
+        assert_eq!(t.g.hold_id(pool), 0);
+        // The lane can no longer lift it; the pool stays on ice.
+        assert_eq!(t.restore(), 2);
+        assert_eq!(t.w.status(), 2);
+    }
+}
+
+#[test]
 fn hold_ids_are_never_reused() {
     let t = setup();
     let pool = &t.w.pool.address;

@@ -569,11 +569,13 @@ fn a_pool_that_left_and_came_back_owes_nothing_to_the_old_incident() {
     t.g.return_admin(&t.pool, &t.w.admin);
     t.w.pool.accept_admin();
     t.rounds(K, ONE);
-    assert_eq!(t.recover(&t.w.ustry), Err(Error::GuardianRejected));
+    // Handing the pool away was a DAO decision: the incident only tidies up.
+    let closed = t.recover(&t.w.ustry).unwrap();
+    assert_eq!((closed.outcome, t.w.status()), (Outcome::Resolved, 2));
     t.w.pool.set_status(&0);
     t.w.pool.propose_admin(&t.g.address);
     t.g.accept_pool_admin(&t.pool);
-    t.recover(&t.w.ustry).unwrap();
+    assert_eq!(t.recover(&t.w.ustry), Err(Error::NoOpenIncident));
     assert_eq!(t.w.status(), 0);
 }
 
