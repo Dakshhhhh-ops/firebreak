@@ -1,5 +1,6 @@
 //! The Firebreak bot. Anyone can run it: it holds no authority over any pool.
 
+mod alerts;
 mod bot;
 mod feed;
 mod pool;
@@ -43,7 +44,19 @@ enum Command {
         interval: u64,
     },
     /// Record what a config's policies would do to one real mainnet pool, on the feed it reads. Read-only.
+    ///
+    /// Sends alerts if FIREBREAK_ALERT_WEBHOOK, FIREBREAK_ALERT_DISCORD, or
+    /// FIREBREAK_ALERT_TELEGRAM_TOKEN and FIREBREAK_ALERT_TELEGRAM_CHAT are set. See docs/ALERTS.md.
     ShadowPool {
+        /// Send one labelled test message to every alert target, then stop. Records nothing.
+        #[arg(long)]
+        test_alert: bool,
+        /// Alert when a price could not be judged, or no round came, for this many minutes.
+        #[arg(long, default_value_t = 30, value_parser = clap::value_parser!(u64).range(10..))]
+        blind_minutes: u64,
+        /// Alert when the pool's own price and the feed differ by more than this, in hundredths of a percent.
+        #[arg(long, default_value_t = 10)]
+        drift_bps: u32,
         /// Catch up and stop. Safe to run as often as you like.
         #[arg(long)]
         once: bool,
@@ -74,8 +87,8 @@ enum Command {
         #[arg(long, default_value = "https://soroban-testnet.stellar.org")]
         rpc: Vec<String>,
         /// Seconds between polls. A ledger closes about every 5 s.
-        #[arg(long, default_value_t = 1)]
-        interval: u64,
+        #[arg(long, default_value_t = 0.25)]
+        interval: f64,
     },
     /// Run the same loop over a recorded feed. No network, no key.
     ReplayFeed {
@@ -105,17 +118,34 @@ fn main() -> Result<()> {
         }
         .run(once, Duration::from_secs(interval)),
         Command::ShadowPool {
+            test_alert,
+            blind_minutes,
+            drift_bps,
             once,
             config,
             out,
             rpc,
             interval,
-        } => pool::PoolShadow {
-            rpc: rpc::Rpc::new(rpc),
-            config,
-            out,
+        } => {
+            let targets = alerts::targets(&|k| std::env::var(k).ok())?;
+            if test_alert {
+                return alerts::test_alert(&targets, pool::Config::load(&config)?.name());
+            }
+            if targets.is_empty() {
+                println!("no alert target is set, so this only records");
+            }
+            pool::PoolShadow {
+                rpc: rpc::Rpc::new(rpc),
+                config,
+                out,
+                targets,
+                rules: pool::Rules {
+                    blind_secs: blind_minutes * 60,
+                    drift_bps,
+                },
+            }
+            .run(once, Duration::from_secs(interval))
         }
-        .run(once, Duration::from_secs(interval)),
         Command::Summary { log } => {
             let s = pool::summary(&log, shadow::unix_now())?;
             println!("{}", serde_json::to_string_pretty(&s)?);
@@ -128,14 +158,16 @@ fn main() -> Result<()> {
             interval,
         } => {
             let seed = std::env::var("FIREBREAK_BOT_SECRET").context(
-                "set FIREBREAK_BOT_SECRET to a funded testnet key; it needs no authority",
+                "set FIREBREAK_BOT_SECRET to a funded testnet key; it needs no authority. \
+                 Several keys, separated by commas, send one trigger each",
             )?;
             bot::Live {
                 rpc: rpc::Rpc::new(rpc),
                 policy,
-                key: rpc::secret_key(&seed)?,
+                volley: rpc::volley::Volley::new(&seed)?,
+                shot: None,
             }
-            .run(targets, Duration::from_secs(interval))
+            .run(targets, Duration::from_secs_f64(interval))
         }
         Command::ReplayFeed {
             recording,

@@ -1,5 +1,7 @@
 //! Stellar RPC over plain JSON, with failover, plus the XDR needed to call a contract.
 
+pub mod volley;
+
 use anyhow::{anyhow, bail, Context, Result};
 use ed25519_dalek::{Signer, SigningKey};
 use serde_json::{json, Value};
@@ -27,7 +29,7 @@ pub struct Simulated {
     raw: Value,
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct Sent {
     pub tx: String,
     pub status: String,
@@ -99,19 +101,28 @@ impl Rpc {
             return Ok(Err(e));
         }
         let (tx, hash) = sign(assemble(tx, &sim.raw)?, key)?;
+        self.submit(&tx, &hash)?;
+        self.wait(&hash).map(Ok)
+    }
+
+    fn submit(&self, tx: &str, hash: &str) -> Result<()> {
         let sent = self.call("sendTransaction", json!({"transaction": tx}))?;
         if !matches!(sent["status"].as_str(), Some("PENDING" | "DUPLICATE")) {
             bail!("the network did not accept {hash}: {sent}");
         }
+        Ok(())
+    }
+
+    fn wait(&self, hash: &str) -> Result<Sent> {
         for _ in 0..60 {
             let r = self.call("getTransaction", json!({"hash": hash}))?;
             if r["status"] != "NOT_FOUND" {
-                return Ok(Ok(Sent {
-                    tx: hash,
+                return Ok(Sent {
+                    tx: hash.into(),
                     status: r["status"].as_str().unwrap_or("UNKNOWN").into(),
                     ledger: r["ledger"].as_u64().context("no ledger")? as u32,
                     closed_at: number(&r["createdAt"]).context("no createdAt")?,
-                }));
+                });
             }
             sleep(Duration::from_secs(1));
         }
@@ -160,6 +171,13 @@ pub fn secret_key(seed: &str) -> Result<SigningKey> {
 
 pub fn address(s: &str) -> Result<ScVal> {
     Ok(ScVal::Address(sc_address(s)?))
+}
+
+/// SEP-40's `Asset::Stellar(contract)`.
+pub fn stellar_asset(contract: &str) -> Result<ScVal> {
+    let tag = ScVal::Symbol(ScSymbol("Stellar".try_into()?));
+    let items: VecM<ScVal> = vec![tag, address(contract)?].try_into()?;
+    Ok(ScVal::Vec(Some(ScVec(items))))
 }
 
 fn sc_address(s: &str) -> Result<ScAddress> {

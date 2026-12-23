@@ -7,9 +7,12 @@
 //! It keeps nothing that matters. The contract decides again on every call, so a
 //! restart, a second bot or a wrong guess here can't cause a wrong freeze.
 
-use crate::rpc::{address, Rpc, Sent};
+use crate::rpc::{
+    address,
+    volley::{Shot, Volley},
+    Rpc, Sent,
+};
 use anyhow::{Context, Result};
-use ed25519_dalek::SigningKey;
 use serde_json::{json, Value};
 use std::{str::FromStr, thread::sleep, time::Duration};
 
@@ -27,6 +30,8 @@ const RECOVER_IDLE: [&str; 4] = [
     "Error(Contract, #7)",
     "Error(Contract, #14)",
 ];
+/// The price can't be judged. From `trigger` only since the contracts of 24 Dec 2026, NotTripped before.
+const EVIDENCE_UNUSABLE: &str = "Error(Contract, #12)";
 const DAO_ONLY: &str = "Error(Contract, #13)";
 /// `DaoOnly` is final for an incident, so the next look is only for a newer one. About 8 minutes.
 const DAO_ONLY_PAUSE: u32 = 100;
@@ -79,6 +84,10 @@ pub struct Watch {
     last_refusal: String,
     /// No `recover` before this ledger.
     recover_from: u32,
+    /// The last ledger at which no trigger was due.
+    last_idle: Option<u32>,
+    /// Already said that the price can't be judged.
+    blind: bool,
 }
 
 impl Watch {
@@ -90,6 +99,8 @@ impl Watch {
             first_tripped: None,
             last_refusal: String::new(),
             recover_from: 0,
+            last_idle: None,
+            blind: false,
         }
     }
 
@@ -109,8 +120,12 @@ impl Watch {
                     self.first_tripped = None;
                 }
                 let triggered = chain.call(&self.target, "trigger")?;
-                let idle = matches!(&triggered, Err(e) if TRIGGER_IDLE.contains(&error_code(e)));
-                if tripped || !idle {
+                let code = triggered.as_ref().err().map(|e| error_code(e));
+                let idle = code.is_some_and(|c| TRIGGER_IDLE.contains(&c));
+                // Say it once, then go on to `recover`: a silent feed must not hold that up.
+                let blind = code == Some(EVIDENCE_UNUSABLE);
+                let known = std::mem::replace(&mut self.blind, blind) && blind;
+                if tripped || !(idle || known) {
                     ("trigger", v, triggered)
                 } else if ledger < self.recover_from {
                     self.last_ledger = ledger;
@@ -166,7 +181,9 @@ fn error_code(e: &str) -> &str {
 pub struct Live {
     pub rpc: Rpc,
     pub policy: String,
-    pub key: SigningKey,
+    pub volley: Volley,
+    /// The volley behind the event that is about to be printed.
+    pub shot: Option<Shot>,
 }
 
 impl Live {
@@ -179,14 +196,64 @@ impl Live {
         let mut watches: Vec<Watch> = targets.into_iter().map(Watch::new).collect();
         loop {
             for w in &mut watches {
+                // First and alone: this is the race. The rest can wait for the answer.
+                match self.volley(w) {
+                    Ok(Some(line)) => {
+                        println!("{line}");
+                        continue;
+                    }
+                    Ok(None) => {}
+                    Err(e) => eprintln!("{} {}: {e:#}; retrying", w.target.pool, w.target.asset),
+                }
                 match w.step(self) {
-                    Ok(Some(e)) => println!("{}", self.line(&w.target, &e)),
+                    Ok(Some(e)) => {
+                        let mut line = self.line(&w.target, &e);
+                        if let Some(shot) = self.shot.take() {
+                            shot.describe(&mut line);
+                        }
+                        println!("{line}");
+                    }
                     Ok(None) => {}
                     Err(e) => eprintln!("{} {}: {e:#}; retrying", w.target.pool, w.target.asset),
                 }
             }
             sleep(interval);
         }
+    }
+
+    /// Triggers from every account if a trigger is due. `None` if not.
+    fn volley(&mut self, w: &mut Watch) -> Result<Option<Value>> {
+        let args = Self::args(&w.target)?;
+        let shot = match self.volley.fire(&self.rpc, &self.policy, "trigger", args)? {
+            Ok(shot) => shot,
+            Err((ledger, _)) => {
+                w.last_idle = Some(ledger);
+                return Ok(None);
+            }
+        };
+        Ok(Some(self.shot_line(&w.target, w.last_idle, &shot)))
+    }
+
+    fn shot_line(&self, t: &Target, last_idle: Option<u32>, shot: &Shot) -> Value {
+        let mut line = json!({
+            "event": "trigger",
+            "pool": t.pool,
+            "asset": t.asset,
+            "checked_ledger": shot.ledger,
+        });
+        shot.describe(&mut line);
+        if let Some(s) = shot.hit() {
+            line["tx"] = json!(s.tx);
+            line["status"] = json!(s.status);
+            line["included_ledger"] = json!(s.ledger);
+            line["included_at"] = json!(s.closed_at);
+            // Counting from the ledger after the last quiet one can only overstate the time.
+            if let Some(Ok(t)) = last_idle.map(|l| self.rpc.ledger_closed_at(l + 1)) {
+                line["round_closed_at"] = json!(t);
+                line["response_seconds"] = json!(s.closed_at.saturating_sub(t));
+            }
+        }
+        line
     }
 
     fn line(&self, t: &Target, e: &Event) -> Value {
@@ -230,8 +297,25 @@ impl Chain for Live {
     }
 
     fn call(&mut self, t: &Target, function: &str) -> Result<Result<Sent, String>> {
-        self.rpc
-            .send(&self.key, &self.policy, function, Self::args(t)?)
+        if function == "trigger" {
+            // `step` can notice the price before the fast check does. It must not send less.
+            let shot = match self
+                .volley
+                .fire(&self.rpc, &self.policy, function, Self::args(t)?)?
+            {
+                Ok(shot) => shot,
+                Err((_, refusal)) => return Ok(Err(refusal)),
+            };
+            let hit = shot.hit().cloned().context("no trigger was included")?;
+            self.shot = Some(shot);
+            return Ok(Ok(hit));
+        }
+        let key = self.volley.first_key();
+        let sent = self.rpc.send(key, &self.policy, function, Self::args(t)?)?;
+        if sent.is_ok() {
+            self.volley.forget_sequences();
+        }
+        Ok(sent)
     }
 }
 
@@ -249,6 +333,8 @@ mod tests {
         /// Someone got the pool out of the freeze.
         escaped: bool,
         dao_only: bool,
+        /// Its feed is silent.
+        silent: bool,
         calls: Vec<String>,
         recovers_tried: u32,
     }
@@ -261,6 +347,7 @@ mod tests {
             offline: false,
             escaped: false,
             dao_only: false,
+            silent: false,
             calls: vec![],
             recovers_tried: 0,
         }
@@ -280,6 +367,7 @@ mod tests {
             self.recovers_tried += (function == "recover") as u32;
             let refusal = match (function, self.open) {
                 ("trigger", true) if !self.escaped => 4,
+                ("trigger", _) if self.silent => 12,
                 ("trigger", false) if !self.tripped => 3,
                 ("recover", false) => 5,
                 ("recover", true) if self.dao_only => 13,
@@ -334,6 +422,27 @@ mod tests {
         let e = watch().step(&mut chain).unwrap().unwrap();
         assert_eq!((e.function, e.evidence), ("trigger", None));
         assert_eq!(chain.calls, ["trigger"]);
+    }
+
+    #[test]
+    fn a_silent_feed_is_reported_once_and_recovery_goes_on() {
+        let script: Vec<(u32, bool)> = (1..=5).map(|l| (l, false)).collect();
+        let mut chain = fake(&script);
+        chain.silent = true;
+        let mut w = watch();
+        let mut steps = |chain: &mut Fake, n: usize| -> Vec<Event> {
+            (0..n).filter_map(|_| w.step(chain).unwrap()).collect()
+        };
+        let events = steps(&mut chain, 3);
+        assert_eq!(events.len(), 1);
+        let said = events[0].result.as_ref().unwrap_err();
+        assert_eq!(error_code(said), EVIDENCE_UNUSABLE);
+        assert_eq!(chain.recovers_tried, 2);
+        // It is news again once the feed has been back in between.
+        chain.silent = false;
+        assert_eq!(steps(&mut chain, 1).len(), 0);
+        chain.silent = true;
+        assert_eq!(steps(&mut chain, 1).len(), 1);
     }
 
     #[test]
