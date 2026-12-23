@@ -17,13 +17,13 @@
 mod evidence;
 mod types;
 
-pub use firebreak_core::{Reason, Verdict};
+pub use firebreak_core::Reason;
 pub use types::*;
 
 use evidence::Evidence;
 use firebreak_core::{
-    decide, lane_allows, math::deviation_bps, recovered, RecoveryCfg, LEVEL_FROZEN, LEVEL_ON_ICE,
-    MAX_RECORDS, MAX_REFS,
+    decide, lane_allows, math::deviation_bps, recovered, RecoveryCfg, Verdict, LEVEL_FROZEN,
+    LEVEL_ON_ICE, MAX_RECORDS, MAX_REFS,
 };
 use soroban_sdk::{
     contract, contractclient, contractimpl, contracttype, Address, Env, IntoVal, TryFromVal, Val,
@@ -135,6 +135,17 @@ fn judge(e: &Env, ev: &Evidence) -> Verdict {
     decide(e.ledger().timestamp(), ev.rounds(), ev.refs(), &ev.cfg)
 }
 
+/// `require_ref` is set and no reference is fresh. `decide` then says Ok at any price.
+fn no_reference(p: &Policy, v: &Verdict) -> bool {
+    p.require_ref && v.refs_used == 0
+}
+
+/// Whether the evidence was enough to call the price normal or not. Silence is
+/// not a good price.
+fn judged(p: &Policy, v: &Verdict) -> bool {
+    v.tripped || (v.reason == Reason::Ok && !no_reference(p, v))
+}
+
 fn assets(e: &Env, pool: &Address) -> Vec<Address> {
     load(e, &Key::Assets(pool.clone())).unwrap_or_else(|| Vec::new(e))
 }
@@ -231,8 +242,7 @@ impl PolicyEngine {
                 }
                 let ev = evidence::read(&e, &policy);
                 let v = judge(&e, &ev);
-                let judged = v.tripped || v.reason == Reason::Ok;
-                if !ev.complete || !judged || v.refs_used != policy.refs.len() {
+                if !ev.complete || !judged(&policy, &v) || v.refs_used != policy.refs.len() {
                     return Err(Error::EvidenceUnusable);
                 }
             }
@@ -276,10 +286,26 @@ impl PolicyEngine {
 
     // ---- anyone
 
-    /// What `trigger` would see now.
-    pub fn check(e: Env, pool: Address, asset: Address) -> Result<Verdict, Error> {
+    /// What `trigger` would see now. Only `reason` 0 means the price is normal.
+    pub fn check(e: Env, pool: Address, asset: Address) -> Result<Check, Error> {
         let p = Self::policy(e.clone(), pool, asset).ok_or(Error::NoPolicy)?;
-        Ok(judge(&e, &evidence::read(&e, &p)))
+        let v = judge(&e, &evidence::read(&e, &p));
+        let unjudged = v.reason == Reason::Ok && no_reference(&p, &v);
+        Ok(Check {
+            tripped: v.tripped,
+            reason: if unjudged {
+                NO_REFERENCE
+            } else {
+                v.reason as u32
+            },
+            current: v.current,
+            median: v.median,
+            baseline: v.baseline,
+            dev_bps: v.dev_bps,
+            history: v.history,
+            refs_used: v.refs_used,
+            ref_dev_bps: v.ref_dev_bps,
+        })
     }
 
     /// Opens an incident if the policy trips, and in Active mode freezes the
@@ -317,6 +343,9 @@ impl PolicyEngine {
 
         let ev = evidence::read(&e, &policy);
         let v = judge(&e, &ev);
+        if !judged(&policy, &v) {
+            return Err(Error::EvidenceUnusable);
+        }
         if !v.tripped {
             return Err(Error::NotTripped);
         }
@@ -368,6 +397,7 @@ impl PolicyEngine {
             new_status,
             closed_ledger: 0,
             outcome: Outcome::Open,
+            evidence_hash: ev.fingerprint(&e, &policy),
         };
         save(&e, &Key::Incident(id), &incident);
         save(&e, &Key::Open(pool.clone(), asset.clone()), &id);
@@ -485,8 +515,7 @@ impl PolicyEngine {
             if v.tripped {
                 return Err(Error::OtherAssetTripping);
             }
-            // Silence is not a good price.
-            if v.reason != Reason::Ok || (p.require_ref && v.refs_used == 0) {
+            if !judged(&p, &v) {
                 return Err(Error::EvidenceUnusable);
             }
         }

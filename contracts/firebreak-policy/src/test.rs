@@ -13,8 +13,8 @@ use firebreak_guardian::{Guardian as GuardianContract, GuardianClient as Guardia
 use proptest::prelude::*;
 use soroban_sdk::{
     symbol_short,
-    testutils::{Address as _, Ledger, MockAuth, MockAuthInvoke},
-    vec, BytesN, Map, Symbol, Vec, I256,
+    testutils::{Address as _, Events as _, Ledger, MockAuth, MockAuthInvoke},
+    vec, Bytes, BytesN, Event as _, Map, Symbol, Vec, I256,
 };
 use thin_market_oracle::ThinMarketOracleClient;
 
@@ -50,7 +50,7 @@ fn setup() -> T {
 /// Same, but the pool's admin is a status-admin contract that the guardian owns.
 fn setup_behind() -> (T, status_admin::Client<'static>) {
     let t = deployed();
-    let sa = deploy_status_admin(&t.w.e, &t.w.admin);
+    let sa = deploy_status_admin(&t.w.e, &t.dao);
     t.w.move_behind(&sa);
     t.g.set_status_admin(&t.pool, &Some(sa.address.clone()));
     sa.transfer_ownership(&t.g.address, &(t.w.e.ledger().sequence() + 100));
@@ -126,7 +126,7 @@ impl T {
         r.map(|v| v.unwrap()).map_err(|err| err.unwrap())
     }
 
-    fn check(&self) -> Verdict {
+    fn check(&self) -> Check {
         self.p.check(&self.pool, &self.w.ustry)
     }
 
@@ -624,7 +624,7 @@ fn backstop_holders_cannot_keep_a_frozen_pool_open() {
     t.rounds(1, BAD);
     let first = t.trigger(ustry).unwrap();
     t.rounds(12, BAD);
-    assert_eq!(t.check().reason, Reason::Ok);
+    assert_eq!(t.check().reason, Reason::Ok as u32);
     lift();
     assert_eq!(t.w.status(), 1); // the limit of level 2, until the next trigger
     assert_eq!(t.trigger(ustry), Ok(first));
@@ -699,12 +699,12 @@ fn a_pool_stays_frozen_while_another_asset_cannot_be_judged() {
         }
     };
     ustry_only(K);
-    assert_eq!(check().reason, Reason::Stale);
+    assert_eq!(check().reason, Reason::Stale as u32);
     assert_eq!(t.recover(&t.w.ustry), Err(Error::EvidenceUnusable));
     // The feed is back, with too little history after the gap.
     ustry_only(20);
     t.rounds(1, ONE);
-    assert_eq!(check().reason, Reason::ShortHistory);
+    assert_eq!(check().reason, Reason::ShortHistory as u32);
     assert_eq!(t.recover(&t.w.ustry), Err(Error::EvidenceUnusable));
     assert_eq!(t.w.status(), 2);
     t.rounds(9, ONE);
@@ -722,7 +722,7 @@ fn a_neighbour_that_needs_a_reference_must_have_a_fresh_one() {
     t.activate(&t.w.ustry);
     t.rounds(13, ONE); // the reference is over an hour old
     t.w.round(BAD, BAD);
-    assert_eq!(t.check().reason, Reason::Ok);
+    assert_eq!(t.check().reason, NO_REFERENCE);
     t.trigger(&t.w.xlm).unwrap();
     for _ in 0..K {
         t.w.round(BAD, ONE);
@@ -847,7 +847,7 @@ fn a_starved_reference_does_not_count_as_silent() {
 #[test]
 fn the_whole_life_of_a_pool_behind_a_status_admin() {
     let t = deployed();
-    let (w, ustry, owner) = (&t.w, &t.w.ustry, &t.w.admin);
+    let (w, ustry, owner) = (&t.w, &t.w.ustry, &t.dao);
     let sa = deploy_status_admin(&w.e, owner);
     w.move_behind(&sa);
     let until = || w.e.ledger().sequence() + 100;
@@ -1177,16 +1177,16 @@ fn a_junk_feed_is_no_evidence() {
     let mut p = t.policy(&t.w.ustry);
     p.feed = junk.address.clone();
     t.p.set_policy(&t.pool, &t.w.ustry, &p);
-    assert_eq!(t.check().reason, Reason::NoPrice); // every call panics
+    assert_eq!(t.check().reason, Reason::NoPrice as u32); // every call panics
     for v in junk_answers(&t.w.e) {
         junk.answer(&v);
-        assert_eq!(t.check().reason, Reason::NoPrice);
-        assert_eq!(t.trigger(&t.w.ustry), Err(Error::NotTripped));
+        assert_eq!(t.check().reason, Reason::NoPrice as u32);
+        assert_eq!(t.trigger(&t.w.ustry), Err(Error::EvidenceUnusable));
     }
     // An address with no contract behind it.
     p.feed = Address::generate(&t.w.e);
     t.p.set_policy(&t.pool, &t.w.ustry, &p);
-    assert_eq!(t.check().reason, Reason::NoPrice);
+    assert_eq!(t.check().reason, Reason::NoPrice as u32);
 }
 
 #[test]
@@ -1253,7 +1253,7 @@ fn references_are_rescaled_to_the_feed() {
     let refs = [t.sep40(&usd7.address), t.chainlink(&chainlink.address)];
     t.set_refs(&refs, true);
     let v = t.check();
-    assert_eq!((v.refs_used, v.ref_dev_bps, v.reason), (2, 0, Reason::Ok));
+    assert_eq!((v.refs_used, v.ref_dev_bps, v.reason), (2, 0, 0));
     t.rounds(1, BAD);
     let v = t.check();
     assert_eq!((v.refs_used, v.ref_dev_bps, v.tripped), (2, 990_000, true));
@@ -1272,7 +1272,7 @@ fn a_poisoned_feed_cannot_become_the_baseline() {
     assert!(!i.dao_only);
     // The references go stale. The feed alone looks calm, at the bad price.
     t.rounds(13, BAD);
-    assert_eq!((t.check().reason, t.check().refs_used), (Reason::Ok, 0));
+    assert_eq!((t.check().reason, t.check().refs_used), (0, 0));
     assert_eq!(t.recover(&t.w.ustry), Err(Error::NotRecovered));
     // At the price the references gave, it reopens without the DAO.
     t.rounds(20, ONE);
@@ -1307,6 +1307,208 @@ fn a_baseline_from_too_few_references_leaves_recovery_to_the_dao() {
         assert_eq!(t.w.status(), 2);
         t.p.resolve(&t.pool, &t.w.ustry);
     }
+}
+
+// ---- "could not judge" is not "normal"
+
+/// A required reference that went silent makes `decide` say Ok at any price.
+#[test]
+fn a_price_without_its_required_reference_is_not_called_normal() {
+    let t = setup();
+    let ustry = &t.w.ustry;
+    let reference = &t.with_refs(1)[0];
+    t.set_refs(&[t.sep40(&reference.address)], true);
+    t.activate(ustry);
+    assert_eq!(t.check().reason, Reason::Ok as u32);
+    assert_eq!(t.trigger(ustry), Err(Error::NotTripped));
+
+    t.rounds(13, ONE); // the reference is over an hour old
+    for price in [ONE, BAD] {
+        t.rounds(1, price);
+        let v = t.check();
+        assert_eq!((v.tripped, v.reason, v.refs_used), (false, NO_REFERENCE, 0));
+        assert_eq!((v.current, v.median), (price, ONE)); // the numbers are still there
+        assert_eq!(t.trigger(ustry), Err(Error::EvidenceUnusable));
+    }
+    t.set_ref(reference, ONE);
+    assert_eq!(t.check().reason, Reason::Deviation as u32);
+    t.trigger(ustry).unwrap();
+}
+
+/// Silence stops neither the freeze that is due nor the tidying up.
+#[test]
+fn silence_does_not_get_in_the_way_of_an_open_incident() {
+    let t = active();
+    t.rounds(1, BAD);
+    let i = t.trigger(&t.w.ustry).unwrap();
+    t.w.e.ledger().with_mut(|l| l.timestamp += 3_000);
+    assert_eq!(t.check().reason, Reason::Stale as u32);
+    assert_eq!(t.trigger(&t.w.ustry), Err(Error::AlreadyOpen));
+    t.w.backstop.set_queued(&80);
+    t.w.pool.update_status();
+    assert_eq!(t.trigger(&t.w.ustry), Ok(i)); // refrozen
+    t.w.backstop.set_queued(&0);
+    t.g.set_status(&t.pool, &0);
+    assert_eq!(t.trigger(&t.w.ustry), Err(Error::EvidenceUnusable));
+    let closed = t.recover(&t.w.ustry).unwrap();
+    assert_eq!(closed.outcome, Outcome::Resolved);
+}
+
+// ---- the evidence hash
+
+/// Position in the policy's list, and the reference.
+type Ref<'a> = (u32, &'a ThinMarketOracleClient<'static>);
+
+/// The layout in docs/handoff/contracts.md, written a second time on purpose. It
+/// only uses what is public: the policy, the feed and the incident.
+fn rebuild(t: &T, i: &Incident, refs: &[Ref]) -> std::vec::Vec<u8> {
+    let p = t.p.policy(&i.pool, &i.asset).unwrap();
+    let name = thin_market_oracle::Asset::Stellar(i.asset.clone());
+    let rounds = t.w.feed.prices(&name, &p.normal_rounds.max(p.records + 1));
+    let mut out = b"FBEVID01".to_vec();
+    let long = |out: &mut std::vec::Vec<u8>, v: u64| out.extend(v.to_be_bytes());
+    let int = |out: &mut std::vec::Vec<u8>, v: u32| out.extend(v.to_be_bytes());
+    long(&mut out, i.opened_ts);
+    for v in [p.records, p.min_history, p.max_dev_bps] {
+        int(&mut out, v);
+    }
+    long(&mut out, p.max_age);
+    long(&mut out, t.w.feed.resolution() as u64);
+    let rest = [p.ref_max_dev_bps, p.require_ref as u32, p.level];
+    for v in rest
+        .into_iter()
+        .chain([p.min_hold_ledgers, p.normal_rounds, p.band_bps])
+    {
+        int(&mut out, v);
+    }
+    int(&mut out, rounds.as_ref().unwrap().len());
+    for r in rounds.unwrap() {
+        out.extend(r.price.to_be_bytes());
+        long(&mut out, r.timestamp);
+    }
+    int(&mut out, refs.len() as u32);
+    for (id, feed) in refs {
+        let r = feed.lastprice(&name).unwrap();
+        int(&mut out, *id);
+        let price = r.price * 10i128.pow(14 - feed.decimals());
+        out.extend(price.to_be_bytes());
+        long(&mut out, r.timestamp);
+        long(&mut out, p.refs.get(*id).unwrap().max_age);
+    }
+    out
+}
+
+fn sha256(e: &Env, bytes: &[u8]) -> BytesN<32> {
+    let bytes = Bytes::from_slice(e, bytes);
+    e.crypto().sha256(&bytes).to_bytes()
+}
+
+fn hex(bytes: &[u8]) -> std::string::String {
+    bytes.iter().map(|b| std::format!("{b:02x}")).collect()
+}
+
+/// The worked example in docs/handoff/contracts.md, byte for byte.
+#[test]
+fn the_worked_example_of_the_evidence_hash() {
+    let t = setup();
+    let (e, ustry) = (&t.w.e, &t.w.ustry);
+    let reference = &t.with_refs(1)[0];
+    let nothing = t.sep40(&Address::generate(e)); // position 0 never answers
+    t.set_refs(&[nothing, t.sep40(&reference.address)], false);
+    let mut p = t.p.policy(&t.pool, ustry).unwrap();
+    (p.records, p.min_history, p.normal_rounds) = (3, 2, 2);
+    t.p.set_policy(&t.pool, ustry, &p);
+    for price in [ONE * 99 / 100, ONE * 101 / 100, ONE, BAD] {
+        t.rounds(1, price);
+    }
+    t.set_ref(reference, ONE);
+    let i = t.trigger(ustry).unwrap();
+    let event = IncidentOpened {
+        pool: t.pool.clone(),
+        asset: ustry.clone(),
+        incident: i.clone(),
+    };
+    let events = e.events().all().filter_by_contract(&t.p.address);
+    assert_eq!(events, [event.to_xdr(e, &t.p.address)]);
+
+    let bytes = rebuild(&t, &i, &[(1, reference)]);
+    assert_eq!(hex(&bytes), EXAMPLE);
+    assert_eq!(hex(&i.evidence_hash.to_array()), EXAMPLE_SHA256);
+    assert_eq!(sha256(e, &bytes), i.evidence_hash);
+}
+
+const EXAMPLE: &str = "\
+    464245564944303100000000699a1ba40000000300000002000002ee000000000000025800000000\
+    0000012c000002b900000000000000020000016800000002000002ee000000040000000000000000\
+    002386f26fc1000000000000699a1b90000000000000000000005af3107a400000000000699a1a64\
+    000000000000000000005bdbe51f500000000000699a1938000000000000000000005a0a3bd53000\
+    00000000699a180c0000000100000001000000000000000000005af3107a400000000000699a1ba4\
+    0000000000000e10";
+const EXAMPLE_SHA256: &str = "38f61197a90b0113649b9a263b2614851cc9ce5dbb43b957cf6560b2ff45bc00";
+
+/// Anyone can rebuild the hash of the largest evidence, see why the brake fired,
+/// and would notice any other input.
+#[test]
+fn the_evidence_hash_can_be_rebuilt_from_public_data() {
+    let t = setup();
+    let (e, ustry) = (&t.w.e, &t.w.ustry);
+    let refs: std::vec::Vec<_> = [14, 7, 14, 3].map(|d| deploy_feed(e, d)).into();
+    let set = |i: usize, price: i128| t.set_ref(&refs[i], price);
+    set(3, 1_000); // stale at the trip, and part of the evidence all the same
+    t.rounds(13, ONE);
+    for n in 1..=7 {
+        t.rounds(1, ONE + n);
+    }
+    let sources: std::vec::Vec<_> = refs.iter().map(|f| t.sep40(&f.address)).collect();
+    t.set_refs(&sources, true);
+    t.rounds(1, BAD);
+    set(0, ONE - 5);
+    set(1, 10_000_001);
+    set(2, ONE + 5);
+    let i = t.trigger(ustry).unwrap();
+    assert_eq!(i.refs, 3);
+    let ids: std::vec::Vec<_> = (0..).zip(&refs).collect();
+    let bytes = rebuild(&t, &i, &ids);
+    assert_eq!(bytes.len(), 700);
+    assert_eq!(sha256(e, &bytes), i.evidence_hash);
+    for at in 0..bytes.len() {
+        let mut other = bytes.clone();
+        other[at] ^= 1;
+        assert_ne!(sha256(e, &other), i.evidence_hash);
+    }
+
+    // The same bytes, read back into `decide`, give the incident's numbers.
+    let int = |at: usize| u32::from_be_bytes(bytes[at..at + 4].try_into().unwrap());
+    let long = |at: usize| u64::from_be_bytes(bytes[at..at + 8].try_into().unwrap());
+    let wide = |at: usize| i128::from_be_bytes(bytes[at..at + 16].try_into().unwrap());
+    let cfg = firebreak_core::DecideCfg {
+        records: int(16),
+        min_history: int(20),
+        max_dev_bps: int(24),
+        max_age: long(28),
+        resolution: long(36),
+        ref_max_dev_bps: int(44),
+        require_ref: int(48) == 1,
+    };
+    let rounds: std::vec::Vec<_> = (0..int(68) as usize)
+        .map(|n| firebreak_core::Round {
+            price: wide(72 + 24 * n),
+            ts: long(88 + 24 * n),
+        })
+        .collect();
+    let at = 72 + 24 * rounds.len();
+    let prices: std::vec::Vec<_> = (0..int(at) as usize)
+        .map(|n| firebreak_core::RefPrice {
+            price: wide(at + 8 + 36 * n),
+            ts: long(at + 24 + 36 * n),
+            max_age: long(at + 32 + 36 * n),
+        })
+        .collect();
+    let v = decide(long(8), &rounds, &prices, &cfg);
+    assert!(v.tripped);
+    assert_eq!((v.reason, v.current), (i.reason, i.price));
+    assert_eq!((v.baseline, v.dev_bps), (i.baseline, i.dev_bps));
+    assert_eq!(v.refs_used, i.refs);
 }
 
 // ---- known limits, kept on purpose
