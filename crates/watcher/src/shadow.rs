@@ -26,6 +26,89 @@ use std::{
 /// Ledgers to stay clear of the RPC's oldest one, which moves while we page.
 const RETENTION_MARGIN: u32 = 50;
 
+/// Opens a JSONL log for appending and returns its lines.
+pub fn open_lines(path: &Path) -> Result<(File, Vec<Value>)> {
+    let mut text = match path.exists() {
+        true => fs::read_to_string(path)?,
+        false => String::new(),
+    };
+    let mut file = OpenOptions::new().create(true).append(true).open(path)?;
+    // A line without its newline was cut off by a crash. Its round is fetched again.
+    let whole = text.rfind('\n').map_or(0, |i| i + 1);
+    if whole < text.len() {
+        eprintln!("dropping a half-written last line");
+        text.truncate(whole);
+        drop(file);
+        OpenOptions::new()
+            .write(true)
+            .open(path)?
+            .set_len(whole as u64)?;
+        file = OpenOptions::new().append(true).open(path)?;
+    }
+    let parse = |(i, line): (usize, &str)| {
+        serde_json::from_str(line).with_context(|| format!("{} line {}", path.display(), i + 1))
+    };
+    let lines = text.lines().enumerate().map(parse).collect::<Result<_>>()?;
+    Ok((file, lines))
+}
+
+pub fn append(file: &mut File, line: &Value) -> Result<()> {
+    // One write, so a crash can only ever cut the last line.
+    file.write_all(format!("{line}\n").as_bytes())?;
+    Ok(file.sync_data()?)
+}
+
+/// A page of events, the ledger it reaches, and whether history had expired. See [`scan`].
+pub type OnPage<'a> = dyn FnMut(&[Value], u64, bool) -> Result<()> + 'a;
+
+/// Pages through the events of `contracts` that come after the ledger `last` and hands over each
+/// page, with the ledger it reaches and whether the RPC no longer had the ledgers right after `last`.
+pub fn scan(rpc: &Rpc, contracts: &[&str], last: Option<u32>, on_page: &mut OnPage) -> Result<()> {
+    let health = rpc.call("getHealth", json!({}))?;
+    let bound = |k: &str| {
+        number(&health[k])
+            .map(|n| n as u32)
+            .context("bad getHealth")
+    };
+    let oldest = bound("oldestLedger")? + RETENTION_MARGIN;
+    let next = last.map(|l| l + 1);
+    let start = next.unwrap_or(oldest).max(oldest);
+    let expired = next.is_some_and(|n| n < oldest);
+    if start > bound("latestLedger")? {
+        return Ok(());
+    }
+
+    let mut page = json!({"startLedger": start, "pagination": {"limit": 1000}});
+    page["filters"] = json!([{"type": "contract", "contractIds": contracts}]);
+    let mut scanned = 0;
+    loop {
+        let r = rpc.call("getEvents", page.clone())?;
+        let cursor = r["cursor"].as_str().context("no cursor")?;
+        // The top 32 bits of a cursor are its ledger.
+        let ledger = cursor
+            .split('-')
+            .next()
+            .context("bad cursor")?
+            .parse::<u64>()?
+            >> 32;
+        let events = r["events"].as_array().context("no events")?;
+        on_page(events, ledger, expired)?;
+        if ledger + 1 >= number(&r["latestLedger"]).context("no latestLedger")? {
+            return Ok(());
+        }
+        ensure!(
+            cursor != page["pagination"]["cursor"],
+            "the RPC is stuck at {cursor}"
+        );
+        ensure!(ledger >= scanned, "the RPC went backwards at {cursor}");
+        scanned = ledger;
+        page["pagination"]["cursor"] = json!(cursor);
+        page.as_object_mut()
+            .context("not an object")?
+            .remove("startLedger");
+    }
+}
+
 pub struct Log {
     file: File,
     feed: Option<Value>,
@@ -38,23 +121,7 @@ pub struct Log {
 
 impl Log {
     pub fn open(path: &Path) -> Result<Self> {
-        let mut text = match path.exists() {
-            true => fs::read_to_string(path)?,
-            false => String::new(),
-        };
-        let mut file = OpenOptions::new().create(true).append(true).open(path)?;
-        // A line without its newline was cut off by a crash. Its round is fetched again.
-        let whole = text.rfind('\n').map_or(0, |i| i + 1);
-        if whole < text.len() {
-            eprintln!("dropping a half-written last line");
-            text.truncate(whole);
-            drop(file);
-            OpenOptions::new()
-                .write(true)
-                .open(path)?
-                .set_len(whole as u64)?;
-            file = OpenOptions::new().append(true).open(path)?;
-        }
+        let (file, lines) = open_lines(path)?;
         let mut log = Log {
             file,
             feed: None,
@@ -62,9 +129,8 @@ impl Log {
             seen: HashSet::new(),
             window: VecDeque::new(),
         };
-        for (i, line) in text.lines().enumerate() {
+        for (i, v) in lines.into_iter().enumerate() {
             let at = || format!("{} line {}", path.display(), i + 1);
-            let v: Value = serde_json::from_str(line).with_context(at)?;
             match v["type"].as_str() {
                 Some("feed") => log.feed = Some(v),
                 Some("round") => log.remember(serde_json::from_value(v).with_context(at)?),
@@ -83,9 +149,7 @@ impl Log {
     }
 
     fn append(&mut self, line: &Value) -> Result<()> {
-        // One write, so a crash can only ever cut the last line.
-        self.file.write_all(format!("{line}\n").as_bytes())?;
-        Ok(self.file.sync_data()?)
+        append(&mut self.file, line)
     }
 
     fn set_feed(&mut self, feed: Value) -> Result<()> {
@@ -164,7 +228,7 @@ impl Log {
 }
 
 /// Fails if another recorder is already writing this log. The lock dies with the process.
-fn lock(log: &Path) -> Result<File> {
+pub fn lock(log: &Path) -> Result<File> {
     let name: String = std::path::absolute(log)?
         .to_string_lossy()
         .to_lowercase()
@@ -222,61 +286,29 @@ impl Shadow {
                 Err(e) => return Err(e),
             }
         }
-        let health = self.rpc.call("getHealth", json!({}))?;
-        let bound = |k: &str| {
-            number(&health[k])
-                .map(|n| n as u32)
-                .context("bad getHealth")
-        };
-        let oldest = bound("oldestLedger")? + RETENTION_MARGIN;
-        let next = log.window.back().map(|r| r.ledger + 1);
-        let start = next.unwrap_or(oldest).max(oldest);
-        let expired = next.is_some_and(|n| n < oldest);
-        if start > bound("latestLedger")? {
-            return Ok(());
-        }
-
-        let mut page = json!({"startLedger": start, "pagination": {"limit": 1000}});
-        page["filters"] = json!([{"type": "contract", "contractIds": [self.feed]}]);
-        let mut scanned = 0;
-        loop {
-            let r = self.rpc.call("getEvents", page.clone())?;
-            let thresholds = Thresholds::load(&self.thresholds).unwrap_or_else(|e| {
-                eprintln!("recording prices only: {e:#}");
-                None
-            });
-            let mut added = 0;
-            for event in r["events"].as_array().context("no events")? {
-                if let Some(round) = parse_update(event)? {
-                    let new = log.record(round, expired, unix_now(), thresholds.as_ref())?;
-                    added += new as u32;
+        let last = log.window.back().map(|r| r.ledger);
+        scan(
+            &self.rpc,
+            &[&self.feed],
+            last,
+            &mut |events, ledger, expired| {
+                let thresholds = Thresholds::load(&self.thresholds).unwrap_or_else(|e| {
+                    eprintln!("recording prices only: {e:#}");
+                    None
+                });
+                let mut added = 0;
+                for event in events {
+                    if let Some(round) = parse_update(event)? {
+                        let new = log.record(round, expired, unix_now(), thresholds.as_ref())?;
+                        added += new as u32;
+                    }
                 }
-            }
-            let cursor = r["cursor"].as_str().context("no cursor")?;
-            // The top 32 bits of a cursor are its ledger.
-            let ledger = cursor
-                .split('-')
-                .next()
-                .context("bad cursor")?
-                .parse::<u64>()?
-                >> 32;
-            if added > 0 {
-                println!("{} rounds added, up to ledger {ledger}", added);
-            }
-            if ledger + 1 >= number(&r["latestLedger"]).context("no latestLedger")? {
-                return Ok(());
-            }
-            ensure!(
-                cursor != page["pagination"]["cursor"],
-                "the RPC is stuck at {cursor}"
-            );
-            ensure!(ledger >= scanned, "the RPC went backwards at {cursor}");
-            scanned = ledger;
-            page["pagination"]["cursor"] = json!(cursor);
-            page.as_object_mut()
-                .context("not an object")?
-                .remove("startLedger");
-        }
+                if added > 0 {
+                    println!("{added} rounds added, up to ledger {ledger}");
+                }
+                Ok(())
+            },
+        )
     }
 
     fn describe(&self) -> Result<Value> {

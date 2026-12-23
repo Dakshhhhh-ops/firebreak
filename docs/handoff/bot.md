@@ -1,6 +1,6 @@
 # Bot handoff
 
-One crate, `crates/watcher`, one binary, `firebreak-watcher`: `shadow`, `run`, `replay-feed`. `firebreak-rs` and `stellar-firebreak` are gone. The rule is `firebreak_core::decide`; there is no second copy.
+One crate, `crates/watcher`, one binary, `firebreak-watcher`: `shadow`, `shadow-pool`, `summary`, `run`, `replay-feed`. `firebreak-rs` and `stellar-firebreak` are gone. The rule is `firebreak_core::decide`; there is no second copy.
 
 ## Requests
 
@@ -19,6 +19,28 @@ One crate, `crates/watcher`, one binary, `firebreak-watcher`: `shadow`, `run`, `
 **Chain-tools**
 - `FIREBREAK_BOT_SECRET=S... firebreak-watcher run --policy C... --watch POOL:ASSET` prints one JSON line per trigger, recovery or new refusal. The key needs testnet XLM for fees and nothing else.
 - `response_seconds` runs from the close of the first ledger that can hold the bad round to the close of the ledger with the trigger.
+
+## Watching a real pool in shadow mode
+
+`shadow-pool` records what the policies in one config file would do to one mainnet pool, on the feed that pool reads. It sends nothing and needs no key and nobody's permission. **Example, not endorsed by the pool's owners.**
+
+```sh
+firebreak-watcher shadow-pool --once   # catch up, then stop
+firebreak-watcher shadow-pool          # keep going, poll every 20 s
+firebreak-watcher summary              # counts, as JSON
+```
+
+Run them from the repo root. The defaults are the config `crates/watcher/policies/fixed-v2.1.json` and the log `eval/live-shadow-fixed-v2.1.jsonl`.
+
+- **Policy:** XLM has the frozen numbers and Reflector's Stellar-DEX feed as a required reference at 690 bps. USDC and EURC have the frozen numbers and no reference. Reasons in `eval/fixed-v2.1-example.md`.
+- **At every start** it reads the pool's oracle and the adapter's settings, and stops if the pool no longer gets these prices from this feed. In the loop it says so and tries again, and records nothing until it fits.
+- **Each round** is judged once, when its ledger closed, with the newest reference on-chain by then. A reference that changes between two rounds is seen at the next one, so a wrong one that lasts less than a round can be missed.
+- **`could_not_judge`** is written with a reason (`why`) for too little history, a stale or missing price, and a stale or missing required reference. It is never counted as quiet.
+- **Gaps** get their own line: `rpc_history_expired` if nobody ran it for more than about 7 days, `feed_published_nothing` otherwise.
+- **Quote only what `summary` prints.** `live` means written within 5 minutes of the ledger closing. Everything else is `backfilled`, also when `--once` runs on a schedule less often than that.
+- **A would-be freeze** ends on the same evidence the contract asks for. One that never recovers is assumed closed by the DAO after 120,960 ledgers (about 7 days), as in `eval/thresholds.json`, and the line says so.
+- Line types are described at the top of `crates/watcher/src/pool.rs`. A round is about 1 kB, so the log grows by about 0.3 MB a day.
+- The older recorder, `shadow`, keeps its own log and format. Both can run at once.
 
 ## How `run` behaves
 

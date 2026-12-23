@@ -2,6 +2,7 @@
 
 mod bot;
 mod feed;
+mod pool;
 mod replay;
 mod rpc;
 mod shadow;
@@ -12,6 +13,7 @@ use std::{path::PathBuf, time::Duration};
 
 /// Reflector's SDEX feed on mainnet.
 const MAINNET_FEED: &str = "CALI2BYU2JE6WVRUFYTS6MSBNEHGJ35P4AVCZYF3B6QOE3QKOB2PLE6M";
+const POOL_LOG: &str = "eval/live-shadow-fixed-v2.1.jsonl";
 const MAINNET_RPC: [&str; 3] = [
     "https://mainnet.sorobanrpc.com",
     "https://rpc.lightsail.network",
@@ -39,6 +41,27 @@ enum Command {
         /// Seconds between polls.
         #[arg(long, default_value_t = 20)]
         interval: u64,
+    },
+    /// Record what a config's policies would do to one real mainnet pool, on the feed it reads. Read-only.
+    ShadowPool {
+        /// Catch up and stop. Safe to run as often as you like.
+        #[arg(long)]
+        once: bool,
+        #[arg(long, default_value = "crates/watcher/policies/fixed-v2.1.json")]
+        config: PathBuf,
+        #[arg(long, default_value = POOL_LOG)]
+        out: PathBuf,
+        /// Tried in order. Repeat for more than one.
+        #[arg(long, default_values = MAINNET_RPC)]
+        rpc: Vec<String>,
+        /// Seconds between polls.
+        #[arg(long, default_value_t = 20)]
+        interval: u64,
+    },
+    /// Count what a `shadow-pool` log holds. Prints JSON.
+    Summary {
+        #[arg(default_value = POOL_LOG)]
+        log: PathBuf,
     },
     /// Watch pools on testnet: call `trigger` when the check trips and `recover` when it can.
     Run {
@@ -81,6 +104,23 @@ fn main() -> Result<()> {
             thresholds,
         }
         .run(once, Duration::from_secs(interval)),
+        Command::ShadowPool {
+            once,
+            config,
+            out,
+            rpc,
+            interval,
+        } => pool::PoolShadow {
+            rpc: rpc::Rpc::new(rpc),
+            config,
+            out,
+        }
+        .run(once, Duration::from_secs(interval)),
+        Command::Summary { log } => {
+            let s = pool::summary(&log, shadow::unix_now())?;
+            println!("{}", serde_json::to_string_pretty(&s)?);
+            Ok(())
+        }
         Command::Run {
             policy,
             targets,

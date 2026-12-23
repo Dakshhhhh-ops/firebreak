@@ -61,6 +61,21 @@ fn parse_utc(s: &str) -> Option<u64> {
     Some(days * 86_400 + h * 3_600 + min * 60 + sec)
 }
 
+/// Unix seconds to "2026-02-22T00:10:21Z".
+pub fn utc(ts: u64) -> String {
+    let (days, s) = (ts / 86_400, ts % 86_400);
+    // Days since 1 March of year 0, in 400-year eras (Hinnant's civil_from_days).
+    let z = days + 719_468;
+    let (era, doe) = (z / 146_097, z % 146_097);
+    let yoe = (doe - doe / 1_460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let (d, m) = (doy - (153 * mp + 2) / 5 + 1, (mp + 2) % 12 + 1);
+    let y = era * 400 + yoe + (m <= 2) as u64;
+    let (h, min, sec) = (s / 3_600, s / 60 % 60, s % 60);
+    format!("{y:04}-{m:02}-{d:02}T{h:02}:{min:02}:{sec:02}Z")
+}
+
 /// The `policy` object of `eval/thresholds.json`. Field names are those of `DecideCfg`; the rest is ignored.
 #[derive(Clone, Deserialize)]
 pub struct Thresholds {
@@ -142,6 +157,9 @@ mod tests {
         assert_eq!(parse_utc("2026-02-22T00:10:21Z"), Some(1_771_719_021));
         assert_eq!(parse_utc("2026-12-31T23:59:59Z"), Some(1_798_761_599));
         assert_eq!(parse_utc("2026-02-22"), None);
+        for ts in (0..2_000_000_000).step_by(86_399 * 7) {
+            assert_eq!(parse_utc(&utc(ts)), Some(ts));
+        }
     }
 
     #[test]

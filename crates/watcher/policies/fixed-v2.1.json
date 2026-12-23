@@ -1,0 +1,33 @@
+{
+  "label": "Example, not endorsed by the pool's owners. Shadow only: nothing is sent on chain.",
+  "source": "eval/fixed-v2.1-example.md",
+  "name": "Fixed v2.1",
+  "pool": "CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO",
+  "oracle": "CCVTVW2CVA7JLH4ROQGP3CU4T3EXVCK66AZGSM4MUQPXAI4QHCZPOATS",
+  "feed": "CAFJZQWSED6YAWZU3GWRTOCNPPCGBN32L7QV43XX5LZLFTK6JLN34DLN",
+  "reference_feed": "CALI2BYU2JE6WVRUFYTS6MSBNEHGJ35P4AVCZYF3B6QOE3QKOB2PLE6M",
+  "assume_dao_closes_after_ledgers": 120960,
+  "reserves": [
+    {
+      "name": "XLM",
+      "token": "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA",
+      "feed_asset": "XLM",
+      "reference": { "asset": "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA", "max_age": 600 },
+      "policy": { "records": 19, "min_history": 9, "max_dev_bps": 750, "max_age": 600, "ref_max_dev_bps": 690, "require_ref": true, "normal_rounds": 6, "band_bps": 750, "min_hold_ledgers": 360 }
+    },
+    {
+      "name": "USDC",
+      "token": "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+      "feed_asset": "USDC",
+      "reference": null,
+      "policy": { "records": 19, "min_history": 9, "max_dev_bps": 750, "max_age": 600, "ref_max_dev_bps": 750, "require_ref": false, "normal_rounds": 6, "band_bps": 750, "min_hold_ledgers": 360 }
+    },
+    {
+      "name": "EURC",
+      "token": "CDTKPWPLOURQA2SGTKTUQOWRCBZEORB4BWBOMJ3D3ZTQQSGE5F6JBQLV",
+      "feed_asset": "EURC",
+      "reference": null,
+      "policy": { "records": 19, "min_history": 9, "max_dev_bps": 750, "max_age": 600, "ref_max_dev_bps": 750, "require_ref": false, "normal_rounds": 6, "band_bps": 750, "min_hold_ledgers": 360 }
+    }
+  ]
+}
