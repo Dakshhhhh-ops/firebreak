@@ -5,6 +5,9 @@ import { count, int, price, short } from "../lib/format";
 import { readState, type State } from "../lib/pool";
 import { Section, Tx } from "../ui";
 import { xdr } from "@stellar/stellar-sdk";
+import type { Incident } from "../../../sdk/src/firebreak";
+import { checkEvidence } from "../lib/evidence";
+import { testnetChain } from "../lib/proof";
 
 /** Decimals of both tokens. */
 const UNIT = 1e7;
@@ -77,7 +80,16 @@ export function Sandbox({ box, wallet, setWallet }: { box: Box; wallet: string |
       return { hash: r.hash, text: `Published. ${e.message} It answered ${e.label}.`, bad };
     }
   };
-  const trigger = (who: string, stage: (s: string) => void) => call(who, stage, engine, "trigger", key, "New borrowing is stopped.");
+  const trigger = async (who: string, stage: (s: string) => void) => {
+    const r = await call(who, stage, engine, "trigger", key, "New borrowing is stopped.");
+    if (r.bad) return r;
+    // Checked right away: the next price someone publishes here replaces the ones behind this freeze.
+    const i = (await simulate<Incident | null>(engine, "open_incident", key).catch(() => null))?.value;
+    if (!i?.evidence_hash) return r;
+    stage("Checking the evidence it stored");
+    const e = (await checkEvidence(testnetChain(), engine, i).catch(() => null))?.result;
+    return e === "match" || e === "differs" ? { ...r, text: `${r.text} The evidence it stored ${e === "match" ? "matches" : "does not match"} the prices on the feed.` } : r;
+  };
   const recover = (who: string, stage: (s: string) => void) => call(who, stage, engine, "recover", key, "The pool is open again.");
   /** Sends the loan Blend would have made before the stop. Being refused with 1206 is the good outcome. */
   const sendLoan = async (who: string, stage: (s: string) => void, sim: Sim): Promise<Outcome> => {

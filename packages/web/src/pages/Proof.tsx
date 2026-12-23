@@ -3,7 +3,7 @@ import censusJson from "../generated/census.json";
 import deploymentJson from "../generated/deployment.json";
 import replayJson from "../generated/replay.json";
 import type { Census, Deployment, Replay } from "../lib/data";
-import { claims, type Finding, liveCtx } from "../lib/proof";
+import { Borrowed, claims, type Finding, liveCtx } from "../lib/proof";
 import { Section } from "../ui";
 
 const all = claims({ deployment: deploymentJson as unknown as Deployment | null, census: censusJson as unknown as Census | null, replay: replayJson as unknown as Replay | null });
@@ -21,7 +21,7 @@ export function Proof() {
     // One after another: the public servers limit how much one visitor may ask at once.
     for (const c of list) {
       set(c.id, "checking");
-      set(c.id, await c.check(ctx).catch((e: Error) => ({ unknown: e.message })));
+      set(c.id, await c.check(ctx).catch((e: Error) => (e instanceof Borrowed ? { pass: false, detail: e.message } : { unknown: e.message })));
     }
     setBusy(false);
   };

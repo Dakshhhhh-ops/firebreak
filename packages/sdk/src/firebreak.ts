@@ -7,6 +7,7 @@ export const POLICY_ERROR = {
 } as const;
 export const GUARDIAN_ERROR = {
   UnknownTarget: 1, LevelNotAllowed: 2, UnstableLevel: 3, PolicyLaneDisabled: 4, StatusReadbackMismatch: 5, PoolRejected: 6, UnknownStatusAdmin: 7,
+  WrongOwner: 8,
 } as const;
 export const Mode = { Shadow: 0, Active: 1 } as const;
 export const Outcome = { Open: 0, Recovered: 1, Resolved: 2, Superseded: 3 } as const;
@@ -19,7 +20,17 @@ export interface Incident {
   /** The guardian's hold behind the freeze, 0 in Shadow. */
   hold: number;
   opened_ledger: number; opened_ts: bigint; prev_status: number; new_status: number; closed_ledger: number; outcome: number;
+  /** See evidenceHash(). Missing on engines from before 24 Dec 2026. */
+  evidence_hash?: Uint8Array;
 }
+/** `reason` of check() when a policy needs a reference and none is fresh. 0 to 6 are the reasons of an incident. */
+export const NO_REFERENCE = 7;
+
+/** What check() answers. Only reason 0 means the price is normal; from 3 on it could not be judged. */
+export interface Check {
+  tripped: boolean; reason: number; current: bigint; median: bigint; baseline: bigint; dev_bps: number; history: number; refs_used: number; ref_dev_bps: number;
+}
+
 /** A freeze the engine may still lift. */
 export interface Hold { id: number; prev_status: number; set_status: number }
 export type Target = Args & { pool: string; asset: string };

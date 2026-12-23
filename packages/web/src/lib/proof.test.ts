@@ -49,6 +49,25 @@ test("numbers and hashes are compared, not repeated", async () => {
   expect(await passes("back", rec, g)).toBe(false);
 });
 
+test("a contract that was not created directly from the published code fails", async () => {
+  const k = data.deployment!.status_admin!.contracts;
+  // The engine's record names the guardian's creation, so it made another contract.
+  const other = copy(data);
+  other.deployment!.status_admin!.contracts.policy_engine.tx = k.guardian.tx;
+  expect(await run("code", rec, other)).toMatchObject({ pass: false, detail: expect.stringContaining("not created directly") });
+  // Right contract and code, but made for another owner.
+  const owner = copy(data);
+  owner.deployment!.accounts.dao = k.guardian.id;
+  expect(await passes("code", rec, owner)).toBe(false);
+  // A call to a contract is not a direct creation.
+  const called = copy(data);
+  called.deployment!.contracts.guardian.tx = step(/^Trigger in Active/);
+  expect(await run("code", rec, called)).toContain("did not create a contract directly");
+  const unnamed = copy(data);
+  unnamed.deployment!.contracts.guardian.tx = null;
+  expect(await passes("code", rec, unnamed)).toBe("unknown");
+});
+
 test("what can't be looked up is unknown, never passed", async () => {
   for (const c of claims(data)) expect([c.id, await passes(c.id, {})]).toEqual([c.id, "unknown"]);
   const gone = copy(rec) as Record<string, any>;

@@ -1,6 +1,6 @@
 // Our main claims, each with a check that runs in the visitor's browser. Transactions come from Horizon, which keeps them; the RPC keeps about a week.
 // A check answers pass or fail. It throws when it could not look, and the page then says "couldn't check", never "passed".
-import { Address, buildAuthorizationEntryPreimage, contract, hash, Keypair, Networks, scValToNative, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
+import { Address, buildAuthorizationEntryPreimage, contract, hash, Keypair, Networks, scValToNative, StrKey, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
 import { Chain, MAINNET_RPC_BACKUP } from "../../../census/src/chain";
 import { BLEND_POOL_WASM } from "../../../census/src/lock";
 import { checkPool, KNOWN_V2_POOLS, type PoolRow } from "../../../census/src/pool";
@@ -18,10 +18,12 @@ export interface Ctx { mainnet: Chain; testnet: Chain }
 export interface Recorded { deployment: Deployment | null; census: Census | null; replay: Replay | null }
 
 const TRIES = 4;
+export const testnetChain = (t: Transport = liveTransport({}, TRIES)) => new Chain(t, "https://soroban-testnet.stellar.org", "https://horizon-testnet.stellar.org", Networks.TESTNET);
 export const liveCtx = (main: Transport = liveTransport({}, TRIES, MAINNET_RPC_BACKUP), test: Transport = liveTransport({}, TRIES)): Ctx => ({
-  mainnet: new Chain(main), testnet: new Chain(test, "https://soroban-testnet.stellar.org", "https://horizon-testnet.stellar.org", Networks.TESTNET),
+  mainnet: new Chain(main), testnet: testnetChain(test),
 });
 
+const toHex = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
 const explorer = (net: "public" | "testnet", kind: "tx" | "contract" | "account", id: string) => `https://stellar.expert/explorer/${net}/${kind}/${id}`;
 const FIXED = KNOWN_V2_POOLS["FixedV2.1"];
 const fail = (detail: string): Finding => ({ pass: false, detail });
@@ -30,12 +32,33 @@ const pass = (detail: string): Finding => ({ pass: true, detail });
 interface HorizonTx { hash: string; successful: boolean; ledger: number; created_at: string; source_account: string; envelope_xdr: string; signatures: string[] }
 export interface Seen { ok: boolean; ledger: number; at: string; source: string; contract: string; fn: string; args: unknown[]; envelopeSigners: (keys: string[]) => string[]; authSigners: (keys: string[]) => string[] }
 
-/** One contract call from Horizon, read out of its signed envelope rather than taken from our own notes. */
-export async function readTx(c: Chain, id: string): Promise<Seen> {
+async function fetchTx(c: Chain, id: string) {
   const { status, body } = (await c.t.getJson(`${c.horizonUrl}/transactions/${id}`)) as { status: number; body: HorizonTx };
   if (status !== 200) throw new Error("The network no longer has this transaction. Test networks are wiped from time to time.");
   const tx = TransactionBuilder.fromXDR(body.envelope_xdr, c.passphrase), digest = tx.hash();
-  if ([...digest].map((b) => b.toString(16).padStart(2, "0")).join("") !== id) throw new Error("The answer is about another transaction.");
+  if (toHex(digest) !== id) throw new Error("The answer is about another transaction.");
+  return { tx, body, digest };
+}
+
+/**
+ * The contract a transaction created, from which code and with which arguments. A contract can show the right hash today and still hold data that
+ * other code put there first. One created directly from the published code can't: see "Planted storage" in docs/handoff/contracts.md.
+ */
+export async function readCreation(c: Chain, id: string): Promise<{ ok: boolean; contract: string; wasm: string | null; args: unknown[] }> {
+  const { tx, body } = await fetchTx(c, id), op = tx.operations[0];
+  const f = tx.operations.length === 1 && op.type === "invokeHostFunction" ? op.func : null;
+  if (f?.type !== "hostFunctionTypeCreateContractV2") throw new Error("This transaction did not create a contract directly.");
+  const made = f.createContractV2;
+  const preimage = xdr.HashIdPreimage.envelopeTypeContractId(new xdr.HashIdPreimageContractId({ networkId: hash(c.passphrase), contractIdPreimage: made.contractIdPreimage }));
+  return {
+    ok: body.successful, contract: StrKey.encodeContract(hash(preimage.toXDR())), args: made.constructorArgs.map(scValToNative),
+    wasm: made.executable.type === "contractExecutableWasm" ? toHex(made.executable.wasmHash.value) : null,
+  };
+}
+
+/** One contract call from Horizon, read out of its signed envelope rather than taken from our own notes. */
+export async function readTx(c: Chain, id: string): Promise<Seen> {
+  const { tx, body, digest } = await fetchTx(c, id);
   const op = tx.operations[0];
   if (op?.type !== "invokeHostFunction" || op.func.type !== "hostFunctionTypeInvokeContract") throw new Error("This transaction is not a contract call.");
   const call = op.func.invokeContract;
@@ -54,15 +77,19 @@ export async function readTx(c: Chain, id: string): Promise<Seen> {
 }
 interface Cred { signatureExpirationLedger: number; signature: xdr.ScVal }
 
-/** The code a contract runs, downloaded and hashed here, with every function and the names of what it takes. */
+/** Runs code that another contract's entry names. That one can be swapped, so a claim about its hash fails. */
+export class Borrowed extends Error {}
+
+/** The code a contract owns, downloaded and hashed here. The hash comes from the contract's own entry, never through a borrowed one. */
 async function codeOf(c: Chain, id: string) {
   const inst = await c.instance(id);
+  if (inst?.borrowed) throw new Borrowed(`${id.slice(0, 5)}… runs code borrowed from another contract.`);
   if (!inst?.wasm) throw new Error(`The network has no contract ${id.slice(0, 5)}… any more.`);
   const key = [0, 0, 0, 7, ...inst.wasm.match(/../g)!.map((b) => parseInt(b, 16))];
   const r = (await c.t.rpc(c.rpcUrl, "getLedgerEntries", { keys: [btoa(String.fromCharCode(...key))] })) as { entries?: { xdr: string }[] };
   const entry = r.entries?.[0] && (xdr.LedgerEntryData.fromXDR(r.entries[0].xdr, "base64") as unknown as { contractCode?: { code: Uint8Array } }).contractCode;
   if (!entry) throw new Error("The network did not return the contract's code.");
-  const bytes = new Uint8Array(entry.code), sha = [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].map((b) => b.toString(16).padStart(2, "0")).join("");
+  const bytes = new Uint8Array(entry.code), sha = toHex(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)));
   return { sha, bytes };
 }
 
@@ -179,21 +206,26 @@ export function claims({ deployment: d, census, replay }: Recorded): Claim[] {
 
   out.push({
     id: "code", net: "testnet", title: "The brake on testnet runs the code in our repository",
-    how: "Downloads the code of both guardians and both policy engines, hashes it here, and compares it with the hashes published in deployments/testnet.json.",
+    how: "For both guardians and both policy engines: downloads the contract's own code, hashes it here and compares it with deployments/testnet.json. Fails if a contract borrows its code. Then checks that each one was created directly from that code, with the right owner, so nobody could hide anything in it first.",
     links: [at("Guardian", k.guardian.id), at("Policy engine", k.policy_engine.id), { label: "Published hashes", href: "https://github.com/Dakshhhhh-ops/firebreak/blob/main/deployments/testnet.json" }],
     check: async (c) => {
-      for (const [name, x] of [["guardian", d.contracts.guardian], ["engine", d.contracts.policy_engine], ["guardian", k.guardian], ["engine", k.policy_engine]] as const) {
+      const dao = d.accounts.dao;
+      for (const [name, x, args] of [["guardian", d.contracts.guardian, [dao, null]], ["engine", d.contracts.policy_engine, [dao, d.contracts.guardian.id]], ["guardian", k.guardian, [multisig.account, null]], ["engine", k.policy_engine, [multisig.account, k.guardian.id]]] as const) {
         const { sha } = await codeOf(c.testnet, x.id);
         if (sha !== x.wasm_sha256) return fail(`The ${name} ${x.id.slice(0, 5)}… runs ${sha.slice(0, 12)}…, not ${String(x.wasm_sha256).slice(0, 12)}….`);
+        if (!x.tx) throw new Error("The record doesn't name the transaction that created it.");
+        const made = await readCreation(c.testnet, x.tx);
+        if (!made.ok || made.contract !== x.id || made.wasm !== sha || String(made.args) !== String(args)) return fail(`The ${name} ${x.id.slice(0, 5)}… was not created directly from this code for the right owner.`);
       }
-      return pass(`All four match: guardian ${String(k.guardian.wasm_sha256).slice(0, 12)}…, engine ${String(k.policy_engine.wasm_sha256).slice(0, 12)}….`);
+      return pass(`All four own this code and were created directly from it: guardian ${String(k.guardian.wasm_sha256).slice(0, 12)}…, engine ${String(k.policy_engine.wasm_sha256).slice(0, 12)}….`);
     },
   }, {
     id: "same", net: "testnet", title: "Our test pool and its admin contract run the same code as FixedV2.1 and its admin contract",
-    how: "Asks both networks which code each contract runs and compares the hashes.",
+    how: "Reads each contract's own entry on both networks and compares the code hashes. Fails if one of them borrows its code.",
     links: [at("Test pool", k.pool.id), at("Test admin contract", k.status_admin.id), at("FixedV2.1", FIXED, "public")],
     check: async (c) => {
       const [a, b, x, y] = await Promise.all([c.testnet.instance(k.pool.id), c.mainnet.instance(s.copies.pool), c.testnet.instance(k.status_admin.id), c.mainnet.instance(s.copies.status_admin)]);
+      if ([a, b, x, y].some((i) => i?.borrowed)) return fail("One of them runs code borrowed from another contract.");
       if (![a, b, x, y].every((i) => i?.wasm)) throw new Error("One of the contracts could not be read.");
       return { pass: a!.wasm === b!.wasm && x!.wasm === y!.wasm, detail: `Pool ${a!.wasm!.slice(0, 12)}… and ${b!.wasm!.slice(0, 12)}…. Admin contract ${x!.wasm!.slice(0, 12)}… and ${y!.wasm!.slice(0, 12)}…. The money, the prices and the owners' keys on testnet are ours.` };
     },

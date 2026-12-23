@@ -10,10 +10,12 @@ import thresholdsJson from "../generated/thresholds.json";
 import { type Census, STATUS, type Thresholds } from "../lib/data";
 import { count, dateTime, duration, int, pct, usd } from "../lib/format";
 import { controlOf, exits, installSteps, isPlaceholder, keepAndGive, moneyLine, ownerCalls, ROUTE, whoSigns, why } from "../lib/install";
-import { poolPolicies, readable, reserveName } from "../lib/policies";
+import { levelFor, poolPolicies, readable, reserveName } from "../lib/policies";
 import { AccountLink, ContractLink, Export, Section, Table } from "../ui";
 import { fixed, FixedV21 } from "./FixedExample";
-import { OwnerCalls, PriceNow, StopFacts } from "./PoolFacts";
+import { isConcentrated, RECORDED, type Shares, sharesLine } from "../lib/holders";
+import { readShares } from "../lib/shares";
+import { Alerts, Level, OwnerCalls, PriceNow, StopFacts } from "./PoolFacts";
 import { OWNER_RECORD } from "../lib/owner-record";
 
 const thresholds = thresholdsJson as unknown as Thresholds | null;
@@ -35,6 +37,7 @@ export function Check({ arg: id }: { arg: string }) {
   const [state, setState] = useState<State>({ kind: "idle" });
   const [prices, setPrices] = useState<Prices>(null);
   const [locks, setLocks] = useState<Locks | null>(null);
+  const [shares, setShares] = useState<Shares>(RECORDED);
   const [attempt, setAttempt] = useState(0);
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
 
@@ -42,6 +45,7 @@ export function Check({ arg: id }: { arg: string }) {
     setText(id);
     setPrices(null);
     setLocks(null);
+    setShares(RECORDED);
     if (!id) return setState({ kind: "idle" });
     let stale = false;
     setState({ kind: "loading" });
@@ -55,7 +59,10 @@ export function Check({ arg: id }: { arg: string }) {
       if (stale) return;
       setPrices(p);
       const l = await priceLocks(c, check.row).catch(() => null);
-      if (!stale) setLocks(l);
+      if (stale) return;
+      setLocks(l);
+      // The recorded shares stay if this fails. They carry their date.
+      if (isConcentrated(id)) await readShares(c, check.row).then((s) => { if (!stale) setShares(s); }, () => {});
     })().catch((e) => !stale && setState({ kind: "error", message: (e as Error).message }));
     return () => { stale = true; };
   }, [id, attempt]);
@@ -87,15 +94,16 @@ export function Check({ arg: id }: { arg: string }) {
         {s.kind === "done" && !s.check.found && <div className="answer-box"><h2>{ABSENT[s.check.why][0]}</h2><p>{ABSENT[s.check.why][1]}</p></div>}
         {s.kind === "error" && <div className="missing"><p><strong>We couldn't read mainnet.</strong> We tried {TRIES} times. This says nothing about the pool.</p><p className="mono">{s.message}</p><button onClick={retry}>Try again</button></div>}
       </div>
-      {s.kind === "done" && s.check.found && <Report row={s.check.row} ledger={s.ledger} at={s.at} prices={prices} locks={locks} retry={retry} />}
+      {s.kind === "done" && s.check.found && <Report row={s.check.row} ledger={s.ledger} at={s.at} prices={prices} locks={locks} shares={shares} retry={retry} />}
     </>
   );
 }
 
-function Report({ row: p, ledger, at, prices, locks, retry }: { row: PoolRow; ledger: number; at: number; prices: Prices; locks: Locks | null; retry: () => void }) {
+function Report({ row: p, ledger, at, prices, locks, shares, retry }: { row: PoolRow; ledger: number; at: number; prices: Prices; locks: Locks | null; shares: Shares; retry: () => void }) {
   const list = Array.isArray(prices) ? prices : null;
   const example = fixed?.pool === p.id ? fixed : null;
   const second = Object.fromEntries(example?.reserves.flatMap((r) => (r.second_price ? [[r.asset, r.second_price]] : [])) ?? []);
+  const level = levelFor(p.id);
   const out = list && thresholds ? poolPolicies(p, list, thresholds.policy, second) : null;
   const withSecond = out?.policies.filter((x) => x.policy.refs.length) ?? [];
   const c = controlOf(p);
@@ -122,6 +130,7 @@ function Report({ row: p, ledger, at, prices, locks, retry }: { row: PoolRow; le
       <Section id="money" title="How much is in it" note={p.money && <p>Read at ledger {int(p.money.ledger)}, {dateTime(p.money.time)} UTC. Dollar values use the pool's own price source.</p>}>
         {p.money ? <>
           <p>{moneyLine(p.money)}</p>
+          {isConcentrated(p.id) && <p><strong>It is mostly one position.</strong> {sharesLine(shares)}</p>}
           <Table stack label="Money in the pool by asset">
             <thead><tr><th>Asset</th><th>Supplied</th><th>Borrowed</th><th>Holds now</th><th>Supplied, in dollars</th></tr></thead>
             <tbody>{p.reserves.map((r) => (
@@ -151,6 +160,7 @@ function Report({ row: p, ledger, at, prices, locks, retry }: { row: PoolRow; le
 
       {list && locks && <StopFacts row={p} locks={locks} jumps={jumps(p.reserves, list)} />}
       {byHand && <OwnerCalls />}
+      {p.can_install !== "no" && <Level level={level} />}
 
       <Section id="today" title="What you can do today, without asking anyone" note={<p>Shadow means the rule keeps a record and does nothing else.</p>}>
         <p>You can watch what the brake would have done. This touches nothing: the pool never hears from Firebreak, and nobody has to agree or sign.</p>
@@ -162,6 +172,8 @@ function Report({ row: p, ledger, at, prices, locks, retry }: { row: PoolRow; le
           : <p>The recorder can't read any of this pool's price sources yet.</p>)}
         <p><a href="#/policy">Try the rule on ten months of recorded prices</a> or <a href="#/evidence">see the log we keep ourselves</a>.</p>
       </Section>
+
+      {example && <Alerts />}
 
       <Section id="api" title="Use it in your app" note={<p>Free, no key, open to any website. It runs on a free plan, so it can be slow or unavailable.</p>}>
         <p>One address tells you what our rule says about this pool's prices right now, as JSON. It only warns. It stops nothing, and it doesn't mean the pool uses Firebreak.</p>
@@ -192,6 +204,7 @@ function Report({ row: p, ledger, at, prices, locks, retry }: { row: PoolRow; le
                   {s.id && <div><dt>contract</dt><dd>{s.id}</dd></div>}
                   {s.args.map(([k, v]) => <div key={k + v}><dt>{k}</dt><dd>{isPlaceholder(v) ? <mark>{v}</mark> : v}</dd></div>)}
                 </dl>
+                {s.command && <pre tabIndex={0}>{s.command}</pre>}
               </li>
             ))}</ol>
           </>}
@@ -215,7 +228,7 @@ function Report({ row: p, ledger, at, prices, locks, retry }: { row: PoolRow; le
           </p>
           {withSecond.map((x) => <p key={x.asset}>{x.reserve} only trips when a second price, {FEEDS[second[x.asset]] ?? second[x.asset]}, disagrees with the feed by more than {pct(x.policy.ref_max_dev_bps)}.</p>)}
           <p>{withSecond.length ? "The other assets have" : "The file has"} no second price. You can add up to four per asset, and three or more is better: with none, a small price drop that is held for an hour can stop a healthy pool until the owners act.</p>
-          {p.backstop_q4w_pct !== null && <p>It uses the milder stop, level 2. Pick level 4 if a few people could bring the share of the pool's insurance fund that is waiting to leave to 75%, because they could then lift level 2. It is {p.backstop_q4w_pct.toFixed(1)}% now.</p>}
+          <p>It asks for level {level}, which stops {level === 4 ? "new borrowing, deposits and collateral" : "new borrowing only"}. {p.can_install !== "no" && <a href={`#/check/${p.id}`} onClick={(e) => { e.preventDefault(); document.getElementById("level")?.scrollIntoView(); }}>What that means</a>}</p>
           {list!.length > out.policies.length && <p>Left out, because there is no feed the brake can read: {list!.filter((x) => !readable(x)).map((x) => reserveName(p.reserves.find((r) => r.asset === x.asset)?.symbol ?? null)).join(", ")}.</p>}
           {out.policies.length > MAX_POLICIES && <p><strong>The contract takes at most {MAX_POLICIES} policies per pool.</strong> Remove some before you use this file.</p>}
           <Export name={`firebreak-policy-${p.name.replace(/\W+/g, "-")}.json`} problems={out.problems} data={{

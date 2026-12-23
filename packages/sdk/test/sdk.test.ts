@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { expect, it } from 'vitest';
 import { Keypair, Operation, TransactionBuilder, contract, scValToNative, xdr } from '@stellar/stellar-sdk';
 import { Account } from '@stellar/stellar-sdk';
-import { Chain, PASSPHRASE, busy, envelopeMatches, onChainError } from '../src/chain.ts';
+import { Chain, PASSPHRASE, busy, envelopeMatches, evidenceHash, onChainError } from '../src/chain.ts';
 import { GUARDIAN_ERROR, Mode, Outcome, POLICY_ERROR, policyErrorName } from '../src/firebreak.ts';
 import { handOverSteps } from '../src/proposal.ts';
 
@@ -47,10 +47,19 @@ it('uses the names and codes of the contract source', () => {
   const cases = (name: string, src_ = src) => Object.fromEntries(
     [...src_.match(new RegExp(`pub enum ${name} \\{([^}]*)\\}`))![1].matchAll(/^ +(\w+) = (\d+),/gm)].map((m) => [m[1], Number(m[2])]));
   expect(cases('Error')).toEqual(POLICY_ERROR);
-  expect(cases('Error', guardian)).toEqual(GUARDIAN_ERROR);
+  expect(GUARDIAN_ERROR).toMatchObject(cases('Error', guardian)); // it also knows the errors of newer guardians
   expect(cases('Mode')).toEqual(Mode);
   expect(cases('Outcome')).toEqual(Outcome);
   expect(policyErrorName(13)).toBe('DaoOnly (13)');
+});
+
+it('hashes evidence like the contract', () => {
+  // the worked example in docs/handoff/contracts.md, which a contract test produces too
+  const [ONE, now] = [10n ** 14n, 1_771_707_300n];
+  const policy = { records: 3, min_history: 2, max_dev_bps: 750, max_age: 600n, ref_max_dev_bps: 697, require_ref: false, level: 2, min_hold_ledgers: 360, normal_rounds: 2, band_bps: 750 };
+  const rounds = [[100n * ONE, 20n], [ONE, 320n], [(ONE * 101n) / 100n, 620n], [(ONE * 99n) / 100n, 920n]].map(([price, ago]) => ({ price, timestamp: now - ago }));
+  expect(evidenceHash({ opened_ts: now, resolution: 300n, policy, rounds, refs: [{ position: 1, price: ONE, timestamp: now, max_age: 3600n }] }))
+    .toBe('38f61197a90b0113649b9a263b2614851cc9ce5dbb43b957cf6560b2ff45bc00');
 });
 
 it('retries a busy RPC node, but not a real error', async () => {

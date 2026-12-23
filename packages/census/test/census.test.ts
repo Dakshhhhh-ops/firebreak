@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { loadGuardians, runCensus, type CensusResult } from '../src/census.ts';
 import { Chain } from '../src/chain.ts';
+import { xdr } from '@stellar/stellar-sdk';
 import { backstopThreshold, canInstall, checkPool, poolMoney, statusAllowed, usablePrice, type AccountInfo, type PoolRow, type Reserve } from '../src/pool.ts';
 import { signersNeeded } from '../src/signers.ts';
 import { ADD_ONLY_ADAPTERS, BLEND_POOL_WASM, jumps, priceLocks } from '../src/lock.ts';
@@ -257,4 +258,15 @@ describe('what a wrong price would allow', () => {
     expect(await at(BLEND_POOL_WASM, ADD_ONLY_ADAPTERS[0])).toEqual({ oracle_fixed: true, adapter_add_only: true });
     expect(await at('00', '00')).toEqual({ oracle_fixed: false, adapter_add_only: false });
   });
+});
+
+it('tells a contract with its own code from one that borrows it', async () => {
+  // A recorded instance entry, then the same one naming another contract's entry instead of a hash.
+  const wasm = '3dcd913e4583eb1bf5cf5dc0de197c5a77d944057cc7b4d7faf0379c2cb1b348';
+  const [, answer] = Object.entries(MAINNET as Record<string, any>).find(([k, v]) => k.includes('getLedgerEntries') && v.entries?.[0] && JSON.stringify(xdr.LedgerEntryData.fromXDR(v.entries[0].xdr, 'base64').toJson()).includes(`{"wasm":"${wasm}"}`))!;
+  const own = JSON.stringify(xdr.LedgerEntryData.fromXDR(answer.entries[0].xdr, 'base64').toJson());
+  const borrowed = own.replace(`{"wasm":"${wasm}"}`, `{"external_ref":{"executable_owner":"${FIXED}","tag":"CODE"}}`);
+  const inst = (json: string) => new Chain({ getJson: async () => null, rpc: async () => ({ entries: [{ xdr: xdr.LedgerEntryData.fromJson(JSON.parse(json)).toXDR('base64') }] }) }).instance(FIXED);
+  expect(await inst(own)).toMatchObject({ wasm, borrowed: false });
+  expect(await inst(borrowed)).toMatchObject({ wasm: null, borrowed: true });
 });

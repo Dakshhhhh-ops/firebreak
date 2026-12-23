@@ -1,5 +1,5 @@
 import { type PriceSource, ROUNDS_NEEDED } from "../../../census/src/prices";
-import type { PoolRow } from "../../../census/src/pool";
+import { KNOWN_V2_POOLS, type PoolRow } from "../../../census/src/pool";
 import { policyProblems, type PolicyJson, recommendedRefDev } from "../../../sdk/src/policy";
 import type { PolicyCfg } from "./data";
 
@@ -15,13 +15,17 @@ export const readable = (s: PriceSource) => s.kind === "feed" && (s.rounds ?? 0)
 
 export const reserveName = (symbol: string | null) => (symbol === "native" ? "XLM" : symbol ?? "Unnamed token");
 
+/** Level 2 stops new borrowing, level 4 also new deposits and collateral. Only the admin can end level 4, while whoever brings the backstop's
+ * withdrawal queue to 75% can end level 2. We recommend 4 for the one pool that is lending. */
+export const levelFor = (pool: string): 2 | 4 => (pool === KNOWN_V2_POOLS["FixedV2.1"] ? 4 : 2);
+
 /** `second` names a feed for assets that should only trip when that feed disagrees.
  * One policy for each asset whose feed the contract can read. Same shape as `policies` in eval/etherfuse-example.json. */
 export function poolPolicies(p: PoolRow, sources: PriceSource[], c: PolicyCfg, second: Record<string, string> = {}) {
   const policies = sources.filter(readable).map((s) => ({
     reserve: reserveName(p.reserves.find((r) => r.asset === s.asset)?.symbol ?? null),
     asset: s.asset,
-    policy: { feed: s.feed!, feed_asset: (s.feed_asset![0] === "Stellar" ? { Stellar: s.feed_asset![1] } : { Other: s.feed_asset![1] }), ...policyNumbers(c),
+    policy: { feed: s.feed!, feed_asset: (s.feed_asset![0] === "Stellar" ? { Stellar: s.feed_asset![1] } : { Other: s.feed_asset![1] }), ...policyNumbers(c, levelFor(p.id)),
       ...(second[s.asset] ? { refs: [{ source: { Sep40: [second[s.asset], { Stellar: s.asset }] }, max_age: c.max_age }], require_ref: true } : {}),
     } as PolicyJson,
   }));

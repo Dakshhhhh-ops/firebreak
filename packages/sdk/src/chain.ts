@@ -4,6 +4,7 @@ import {
   Account, Address, Keypair, Networks, Operation, StrKey, TransactionBuilder, contract, rpc, scValToNative, xdr,
   type Transaction,
 } from '@stellar/stellar-sdk';
+import { evidenceBytes, type EvidenceInput } from './evidence.ts';
 
 export const TESTNET_RPC = process.env.TESTNET_RPC ?? 'https://soroban-testnet.stellar.org';
 export const TESTNET_HORIZON = 'https://horizon-testnet.stellar.org';
@@ -18,6 +19,8 @@ export const RequestType = { Supply: 0, Withdraw: 1, SupplyCollateral: 2, Withdr
 /** SEP-40 `Asset::Stellar(address)` in the shape the spec encoder expects. */
 export const stellarAsset = (id: string) => ({ tag: 'Stellar', values: [id] });
 export const sha256 = (b: Uint8Array) => createHash('sha256').update(b).digest('hex');
+/** What the engine stores as `evidence_hash`, from public numbers. */
+export const evidenceHash = (e: EvidenceInput) => sha256(evidenceBytes(e));
 
 export type Args = Record<string, unknown>;
 export interface RawTx {
@@ -190,14 +193,20 @@ export class Chain {
     return this.send(signer, await this.callOp(id, fn, args), fn);
   }
 
-  /** SHA-256 of the WASM a contract runs, computed from the code on the network. Null if the contract is missing. */
+  /**
+   * Hash of the code a contract is made of, from its own instance entry. Null if the contract is missing.
+   * Throws if it borrows its code from another contract: whoever controls that one could change it.
+   */
   async wasmHash(id: string): Promise<string | null> {
+    let executable;
     try {
-      return sha256(await this.server.getContractWasmByContractId(id));
+      ({ executable } = await this.server.getContractInstance(id));
     } catch (e) {
       if (/not.*found|Could not obtain/i.test(JSON.stringify(e) + String(e))) return null;
       throw e;
     }
+    if (executable.type !== 'contractExecutableWasm') throw new Error(`${id} has no code of its own, but ${executable.type}`);
+    return Buffer.from(executable.wasmHash.value).toString('hex');
   }
 }
 

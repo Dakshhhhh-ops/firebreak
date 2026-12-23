@@ -76,7 +76,7 @@ export function StopFacts({ row: p, locks, jumps }: { row: PoolRow; locks: Locks
 export function OwnerCalls() {
   const { calls, read_on } = OWNER_RECORD;
   return (
-    <Section id="byhand" title="The owners already do this by hand" note={<p>Read on the public ledger on {read_on}.</p>}>
+    <Section id="byhand" title="The owners set this pool's status by hand" note={<p>Read on the public ledger on {read_on}.</p>}>
       <p>The account that owns this pool's admin contract has set the pool's status itself, with 4 of its 7 keys each time. So the keys were in use as late as {dateTime(Date.parse(calls.at(-1)!.at) / 1000).split(",")[0]}.</p>
       <Table stack label="Status changes by the owners">
         <thead><tr><th>Time (UTC)</th><th>Ledger</th><th>Set to</th><th>Signatures</th><th>Transaction</th></tr></thead>
@@ -86,3 +86,22 @@ export function OwnerCalls() {
     </Section>
   );
 }
+
+/** The two stops a policy can ask for, and which one the file uses. */
+export const Level = ({ level }: { level: 2 | 4 }) => (
+  <Section id="level" title="Which stop the policy asks for" note={<p>From Blend's rules, <code>pool/src/pool/status.rs</code>.</p>}>
+    <p>Firebreak can stop a pool at two levels. Level 2 stops new borrowing. Level 4 also stops new deposits and new collateral. Withdrawing and repaying work in both.</p>
+    <p>They differ in who can end them. Whoever brings 75% of the pool's backstop (its insurance fund) into the queue to leave can end level 2. Only the admin can end level 4.</p>
+    <p><strong>The policy file for this pool uses level {level}.</strong> {level === 4
+      ? "Level 4 costs something: during a stop nobody can deposit or add collateral, and a false alarm costs the same. Repaying is then a borrower's only way to avoid being liquidated."
+      : "Level 4 is the stricter choice, and the owners can pick it. During a stop nobody could then deposit or add collateral."}</p>
+  </Section>
+);
+
+export const Alerts = () => (
+  <Section id="alerts" title="Get warned" note={<p>For people who lend in this pool. It needs nobody's permission.</p>}>
+    <p>You can get a message on Discord, on Telegram or at your own webhook when a price this pool uses looks wrong. It is free. You run a small program on your own computer, and it only works while it runs.</p>
+    <p><strong>It only warns you.</strong> It moves no money and stops nothing, and it is not fast enough to outrun an attacker. No message doesn't mean that all is well.</p>
+    <p><a href="https://github.com/Dakshhhhh-ops/firebreak/blob/main/docs/ALERTS.md" target="_blank" rel="noreferrer">Set it up</a></p>
+  </Section>
+);

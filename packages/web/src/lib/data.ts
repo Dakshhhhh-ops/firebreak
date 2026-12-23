@@ -112,7 +112,7 @@ export interface Results {
 export interface Tx { hash: string; ledger: number; closed_at: string; ok: boolean; error?: string }
 export interface Deployment {
   accounts: Record<string, string>;
-  contracts: Record<string, { id: string; wasm_sha256: string | null; note?: string }>;
+  contracts: Record<string, { id: string; wasm_sha256: string | null; tx?: string | null; note?: string }>;
   /** Shape asked for in docs/handoff/chain-tools.md. */
   sandbox?: Sandbox;
   status_admin?: StatusAdminRun;
@@ -124,7 +124,7 @@ export interface Deployment {
 /** A pool controlled like FixedV2.1, and what its 4-of-7 owners did with it on testnet. Written by scripts/scenario.ts. */
 export interface StatusAdminRun {
   copies: { pool: string; status_admin: string; owner: string };
-  contracts: Record<"pool" | "status_admin" | "guardian" | "policy_engine", { id: string; wasm_sha256: string | null }>;
+  contracts: Record<"pool" | "status_admin" | "guardian" | "policy_engine", { id: string; wasm_sha256: string | null; tx?: string | null }>;
   multisig: { account: string; signers: string[]; threshold: number };
   steps: { step: string; tx: Tx }[];
 }

@@ -7,13 +7,17 @@ import { clock, count, dateTime, duration, int, pct, price, short } from "../lib
 import { readState, SHOWN, type State } from "../lib/pool";
 import { ContractLink, Missing, Section, Table, Tx } from "../ui";
 import { asTwins } from "../lib/twins";
+import { Evidence } from "./EvidenceCheck";
 import { Sandbox } from "./Sandbox";
 import { Twins } from "./Twins";
 
 const deployment = deploymentJson as unknown as Deployment | null;
 const tested = (thresholdsJson as unknown as Thresholds | null)?.policy;
 
-const REASON = ["The price is normal", "The price is too far from its recent median", "Independent prices disagree with the feed", "The newest price is too old to count as evidence", "There is too little price history to judge", "The feed has no price", "The feed returned bad data"];
+const REASON = ["The price is normal", "The price is too far from its recent median", "Independent prices disagree with the feed", "The newest price is too old to count as evidence", "There is too little price history to judge", "The feed has no price", "The feed returned bad data", "The policy needs a second price and there is no fresh one, so nothing can trip"];
+/** From this reason on the contract could not judge the price. Newer engines answer trigger with error 12 then, older ones with 3. */
+const UNJUDGED = 3;
+const reason = (n: number) => REASON[n] ?? `The contract gave reason ${n}, which this page doesn't know`;
 const OUTCOME = ["Open", "Closed: prices recovered", "Closed by the owners", "Replaced by an Active incident"];
 
 export function Live() {
@@ -93,7 +97,7 @@ function Pool({ d, pool, engine, asset, wallet, setWallet }: { d: Deployment; po
       <Section id="now" title="The main test pool now" note={s && <p>Read from testnet at ledger {int(s.ledger)}. Refreshes every 20 seconds.{error && " The last refresh failed, so this may be old."}</p>}>
         {!s && !error && <p className="loading">Reading the pool from testnet…</p>}
         {!s && error && <div className="missing"><p><strong>Testnet can't be reached.</strong> The live state needs a connection, so nothing is shown here. The recorded run on this page works offline.</p><p className="mono">{error}</p><button onClick={() => void refresh()}>Try again</button></div>}
-        {s && <Now s={s} />}
+        {s && <Now s={s} engine={engine} />}
       </Section>
 
       <Section id="ask" title="Ask for the stop" note={<p>You don't need a wallet to ask. If the contract would say yes, a testnet wallet is needed to send it.</p>}>
@@ -125,7 +129,7 @@ function Pool({ d, pool, engine, asset, wallet, setWallet }: { d: Deployment; po
 const age = (s: State) => (s.lastTs === null ? null : Math.max(0, Date.now() / 1000 - s.lastTs));
 const isStale = (s: State) => !!s.policy && (age(s) ?? Infinity) > Number(s.policy.max_age);
 
-function Now({ s }: { s: State }) {
+function Now({ s, engine }: { s: State; engine: string }) {
   const usdc = (p: bigint) => `${price(Number(p) / 10 ** s.decimals)}`;
   const old = age(s);
   const v = s.verdict, p = s.policy;
@@ -133,7 +137,7 @@ function Now({ s }: { s: State }) {
     <>
       <p className="status">{STATUS[s.status]?.[0] ?? `Unknown status ${s.status}`}<small>Blend status {s.status}, {STATUS[s.status]?.[1]}</small></p>
       <dl className="rows">
-        <div><dt>The contract's view</dt><dd>{v ? <>{REASON[v.reason]}.{v.reason <= 2 && ` ${usdc(v.current)} against a median of ${usdc(v.median)}, ${pct(v.dev_bps)} apart.`}</> : "No policy is set."}</dd></div>
+        <div><dt>The contract's view</dt><dd>{v ? <>{reason(v.reason)}.{v.reason < UNJUDGED && ` ${usdc(v.current)} against a median of ${usdc(v.median)}, ${pct(v.dev_bps)} apart.`}</> : "No policy is set."}</dd></div>
         {old !== null && <div><dt>Newest test price</dt><dd>{duration(old)} old.{p && isStale(s) && ` The policy ignores prices older than ${duration(Number(p.max_age))}, so nothing can trip until we publish a new one.`}</dd></div>}
         {s.mode !== null && <div><dt>Mode</dt><dd>{s.mode === 1 ? "Active: a trigger stops new borrowing." : "Shadow: a trigger only writes a record."}</dd></div>}
         {p && <div><dt>Policy</dt><dd>
@@ -153,6 +157,7 @@ function Now({ s }: { s: State }) {
           ))}</tbody>
         </Table>
       )}
+      <Evidence engine={engine} incidents={s.incidents} />
       {s.count > SHOWN && <p className="muted">Newest {SHOWN} of {s.count}.</p>}
     </>
   );
@@ -160,8 +165,13 @@ function Now({ s }: { s: State }) {
 
 function Answer({ r, s }: { r: Result; s: State | null }) {
   const box = (tone: string, title: string, body: ReactNode) => <div className={`answer-box ${tone}`}><h3>{title}</h3>{body}</div>;
+  const why = s?.verdict?.reason ?? 0;
+  if (r.kind === "refused" && (r.error.code === 12 || (r.error.code === 3 && why >= UNJUDGED))) return box("late", "Refused: it can't judge the price now", <>
+    <p>The contract read the price feed itself and answered <code>{r.error.label}</code>. {why >= UNJUDGED ? `${reason(why)}.` : r.error.message} It stored nothing and the pool didn't change.</p>
+    <p>That is not the same as a normal price. Until it can judge again, nothing can stop this pool. The visitors' pool above needs no fresh price from us.</p>
+  </>);
   if (r.kind === "refused" && r.error.code === 3) return box("held", "Refused, as it should be", <>
-    <p>The contract read the price feed itself and answered <code>{r.error.label}</code>. {s?.verdict && `${REASON[s.verdict.reason]}.`} It stored nothing and the pool didn't change.</p>
+    <p>The contract read the price feed itself and answered <code>{r.error.label}</code>. {s?.verdict && `${reason(s.verdict.reason)}.`} It stored nothing and the pool didn't change.</p>
     <p>It gives everyone the same answer, including us. Asking doesn't stop the pool. An abnormal price on the feed does.</p>
   </>);
   if (r.kind === "refused") return box("held", "Refused", <p>{r.error.message} The contract answered <code>{r.error.label}</code> and stored nothing.</p>);

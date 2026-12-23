@@ -24,7 +24,7 @@ const MESSAGES: Record<number, string> = {
   9: "The guardian is not set up for this pool.",
   10: "This pool already has the most policies allowed.",
   11: "The pool's owners have already stopped it, so there is nothing to do.",
-  12: "The price feed or a second price can't be read right now, so the contract won't judge.",
+  12: "The contract can't judge the price right now. A feed or a second price didn't answer, is too old, or shows too little.",
   13: "Only the pool's owners can close this incident: the second price disagreed with the feed when it opened.",
   14: "Another asset of this pool still looks abnormal or can't be judged, so the pool stays stopped.",
   1205: "Blend refused the loan: the collateral is worth too little.",
