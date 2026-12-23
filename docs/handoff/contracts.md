@@ -39,7 +39,7 @@ Constructor: `(dao: Address, policy_engine: Option<Address>)`
 
 A `Hold {id, prev_status, set_status}` is a freeze the engine may still lift. Hold id 0 means there is none: the pool was already that strict because of the DAO or Blend.
 
-Errors: UnknownTarget 1, LevelNotAllowed 2, UnstableLevel 3, PolicyLaneDisabled 4, StatusReadbackMismatch 5, PoolRejected 6.
+Errors: UnknownTarget 1, LevelNotAllowed 2, UnstableLevel 3, PolicyLaneDisabled 4, StatusReadbackMismatch 5, PoolRejected 6, UnknownStatusAdmin 7.
 
 Events (first topic is the name in snake case): `dao_call [pool, func]` (for `accept_status_admin` and `return_status_admin`, `pool` is the status-admin), `engine_set {engine}`, `freeze [pool] {from_status, to_status}`, `restore [pool] {from_status, to_status}`.
 
@@ -100,27 +100,53 @@ This is what its owners would have to do. **Nobody has agreed to it, and nothing
 - `STATUS_ADMIN` = `CDGQFAOSQXRZEEVAXL4CIWNJZJINYOHYRGFRUCWSNIMW2LBOVLUC3CPK`, the pool's admin
 - `OWNER` = `GBCAS7XIGDRZY4BMABJMGGW7J3YTITRRV5BTEMFQE5ZZSSVWHHX2ZSS4`, its owner
 
-Read all three again before starting. Steps 3 to 6, 8, 9 and 11 need `OWNER`'s signatures. Steps 1 to 8 give Firebreak no power over the pool.
+Read all three again before starting. Steps 3 to 6, 8 to 10 and 12 need `OWNER`'s signatures. Steps 1 to 9 give Firebreak no power over the pool.
 
 1. Anyone deploys the guardian with `(OWNER, None)`. The DAO address can't be changed later.
 2. Anyone deploys the engine with `(OWNER, guardian)`.
 3. `guardian.set_policy_engine(Some(engine))`
-4. `guardian.set_status_admin(POOL, Some(STATUS_ADMIN))`. If the status-admin serves other pools, do the same for each: after step 9 the DAO needs the route to set their status. The engine still can't touch them without `set_target`.
+4. `guardian.set_status_admin(POOL, Some(STATUS_ADMIN))`. If the status-admin serves other pools, do the same for each: after step 10 the DAO needs the route to set their status. The engine still can't touch them without `set_target`.
 5. `guardian.set_target(POOL, true)`
 6. `engine.set_policy(POOL, asset, policy)` for each asset. It starts in Shadow. Watch it for as long as you like.
-7. Check `guardian.dao()`, `guardian.status_admin(POOL)`, `engine.guardian()` and both code hashes.
-8. `STATUS_ADMIN.transfer_ownership(guardian, live_until_ledger)`. For example the current ledger plus 120,960, about a week. Nothing changes until step 9. To withdraw the offer, call it again with ledger 0.
-9. `guardian.accept_status_admin(STATUS_ADMIN)`. From here on only the guardian can set the pool's status.
-10. Read `guardian.is_ready(POOL, engine)`. It must be `true`.
-11. `engine.set_mode(POOL, asset, Active)` for each asset.
+7. Check all of this:
+   - `guardian.dao()` and `engine.dao()` are `OWNER`
+   - `guardian.policy_engine()` is the engine, and `engine.guardian()` is the guardian
+   - `guardian.status_admin(POOL)` is `STATUS_ADMIN`
+   - the code hashes of the guardian and the engine are the published ones, and `STATUS_ADMIN`'s is `3dcd913e4583eb1bf5cf5dc0de197c5a77d944057cc7b4d7faf0379c2cb1b348`
+8. Rehearse with a throwaway. Nothing is at stake, and it proves that `OWNER` really is this guardian's DAO and that the way back works:
+   1. Anyone deploys `REHEARSAL` from the same code hash as `STATUS_ADMIN`, with `OWNER` as its owner. It serves no pool.
+   2. `REHEARSAL.transfer_ownership(guardian, live_until_ledger)`
+   3. `guardian.accept_status_admin(REHEARSAL)`
+   4. `guardian.return_status_admin(REHEARSAL, OWNER, live_until_ledger)`
+   5. `REHEARSAL.accept_ownership()`
+   6. `REHEARSAL.get_owner()` must be `OWNER`. If any of these steps fails, stop here.
+9. `STATUS_ADMIN.transfer_ownership(guardian, live_until_ledger)`. For example the current ledger plus 120,960, about a week.
+   - **A wrong address here can't be undone once the offer is accepted.** A guardian with the same code but another DAO can accept at once, and then only that DAO rules the pool's status. So right before signing, read `guardian.dao()` and the guardian's code hash again, and copy the exact address you checked and rehearsed with.
+   - Until someone accepts, `OWNER` can withdraw the offer by calling this again with the same address and ledger 0.
+10. `guardian.accept_status_admin(STATUS_ADMIN)`. From here on only the guardian can set the pool's status.
+11. Read `guardian.is_ready(POOL, engine)`. It must be `true`.
+12. `engine.set_mode(POOL, asset, Active)` for each asset.
+
+### Overruling Firebreak
+
+While the evidence still trips, anyone may call `trigger` and freeze the pool again right after the DAO lifts a freeze. So shut the lane first:
+
+1. `guardian.set_target(POOL, false)`, or `guardian.set_policy_engine(None)` for every pool of this guardian
+2. `guardian.set_status(POOL, status)`
+3. When the price is normal again: `guardian.set_target(POOL, true)`, or set the engine again
+
+This holds for any pool, also without a status-admin.
 
 ### Way back
 
-1. `guardian.return_status_admin(STATUS_ADMIN, OWNER, live_until_ledger)`
-2. `STATUS_ADMIN.accept_ownership()`, signed by `OWNER`
-3. `STATUS_ADMIN.set_status(POOL, status)` if the pool is still frozen
+1. `guardian.set_policy_engine(None)`. The engine can then make no new freeze, on any pool of this guardian.
+2. `guardian.return_status_admin(STATUS_ADMIN, OWNER, live_until_ledger)`
+3. `STATUS_ADMIN.accept_ownership()`, signed by `OWNER`
+4. `STATUS_ADMIN.set_status(POOL, status)` if the pool is still frozen
 
-This needs no engine, open lane or route. Step 1 ends the engine's hold on every pool behind the status-admin, so it can't lift those freezes any more. Until step 2 it can still make new ones; call `guardian.set_policy_engine(None)` first to stop that too. If the offer expires, the guardian is still the owner: repeat step 1.
+This needs no engine, open lane or route. Step 2 works without step 1 and also ends the engine's hold on every pool behind the status-admin, but the engine could then still freeze them until step 3. If the offer expires, the guardian is still the owner: repeat step 2.
+
+To watch a hand-over, read the status-admin's own events: `ownership_transfer {old_owner, new_owner, live_until_ledger}` and `ownership_transfer_completed {new_owner}`. The guardian's `dao_call` looks the same for an offer and its withdrawal, and doesn't name the new owner.
 
 ### What the owner can do before and after
 
@@ -134,14 +160,17 @@ This needs no engine, open lane or route. Step 1 ends the engine's hold on every
 
 `renounce_ownership` is left out on purpose: nobody could ever set the status of those pools again. `status_admin_accept_pool` exists because the owner has that power today and would lose it. It can't be undone: a status-admin can't pass a pool's admin role on.
 
+**Don't use it on a pool the guardian administers directly unless you mean it.** The DAO then gives up everything but the status for good: reserves, pool settings, emissions and the choice of another admin.
+
 The owner gains no power over the pool's reserves, oracle or other settings. The guardian's other Blend wrappers (`update_pool`, `queue_set_reserve`, `propose_admin` and so on) fail for such a pool, because the guardian isn't its admin.
 
 ### Limits
 
-- **`set_status_admin` checks nothing.** A wrong route makes `is_ready` false and every status write fail; a contract that only pretends to work is caught by the check on the pool. Policies that are already Active stay Active, and `trigger` then fails with `GuardianRejected`. So read `is_ready` after every change of route or ownership.
+- **Only the vendored status-admin code is supported.** `set_status_admin` and `accept_status_admin` refuse any other code hash with `UnknownStatusAdmin`, because the guardian might not be able to hand another contract's ownership back. A new version of that code needs a new guardian.
+- **`set_status_admin` doesn't check that the route fits the pool.** A wrong one makes `is_ready` false and every status write fail. Policies that are already Active stay Active, and `trigger` then fails with `GuardianRejected`. So read `is_ready` after every change of route or ownership.
 - A route is always followed, even if the guardian is the pool's admin itself. Set it to `None` in that case.
 - Changing a route, even to the same address, leaves a freeze to the DAO.
-- `is_ready` proves who the admin and owner are, not that the status-admin's code is honest. Compare its code hash with `vendor/README.md`. One that burns the whole instruction budget would make `trigger` fail.
+- The guardian's DAO can't be changed. For another DAO, take the ownership back and use a new guardian.
 - Ownership covers every pool behind the status-admin, not only the one Firebreak protects.
 
 ## Where the code goes further than the spec

@@ -588,7 +588,8 @@ fn changing_the_route_ends_the_hold() {
     }
 }
 
-/// Says yes to everything and does nothing.
+/// Says yes to every status and does nothing. Its ownership can be taken, but
+/// the guardian could never return it: `transfer_ownership` has no deadline.
 #[contract]
 struct FakeStatusAdmin;
 
@@ -600,15 +601,33 @@ impl FakeStatusAdmin {
     pub fn get_owner(e: Env) -> Option<Address> {
         e.storage().instance().get(&0u32)
     }
+    pub fn transfer_ownership(e: Env, new_owner: Address) {
+        e.storage().instance().set(&1u32, &new_owner);
+    }
+    pub fn accept_ownership(e: Env) {
+        let new_owner: Address = e.storage().instance().get(&1u32).unwrap();
+        new_owner.require_auth();
+        e.storage().instance().set(&0u32, &new_owner);
+    }
     pub fn set_status(_e: Env, _pool: Address, _pool_status: u32) {}
 }
 
 /// One signature for one call of the guardian, and nothing else.
 fn only_signed_by(t: &T, address: &Address, fn_name: &'static str, args: Vec<Val>) {
-    t.w.e.mock_auths(&[MockAuth {
+    one_signature(&t.w.e, address, &t.g.address, fn_name, args);
+}
+
+fn one_signature(
+    e: &Env,
+    address: &Address,
+    contract: &Address,
+    fn_name: &'static str,
+    args: Vec<Val>,
+) {
+    e.mock_auths(&[MockAuth {
         address,
         invoke: &MockAuthInvoke {
-            contract: &t.g.address,
+            contract,
             fn_name,
             args,
             sub_invokes: &[],
@@ -637,24 +656,99 @@ fn assert_shut(t: &T, freeze_error: Error) {
 fn a_wrong_route_fails_closed() {
     let t = setup_behind();
     let (e, pool) = (&t.w.e, &t.w.pool.address);
-    let owner = (t.g.address.clone(),);
     let other = deploy_status_admin(e, &t.g.address).address; // real, but not the admin
-    let fake = e.register(FakeStatusAdmin, owner);
-    for (route, error) in [
-        (None, Error::PoolRejected), // the pool's admin is the status-admin
-        (Some(other), Error::PoolRejected),
-        (Some(fake), Error::StatusReadbackMismatch),
-        (Some(Address::generate(e)), Error::PoolRejected),
-        (Some(t.g.address.clone()), Error::PoolRejected),
-        (Some(pool.clone()), Error::PoolRejected),
-        (Some(t.w.feed.address.clone()), Error::PoolRejected),
-    ] {
+    for route in [None, Some(other)] {
         t.g.set_status_admin(pool, &route);
-        assert_shut(&t, error);
+        assert_shut(&t, Error::PoolRejected);
     }
+    // The code check keeps a liar out, so this one is written straight to storage.
+    let fake = e.register(FakeStatusAdmin, (t.g.address.clone(),));
+    e.as_contract(&t.g.address, || {
+        let k = Key::StatusAdmin(pool.clone());
+        e.storage().persistent().set(&k, &fake);
+    });
+    assert_shut(&t, Error::StatusReadbackMismatch);
     // The right route heals it.
     t.g.set_status_admin(pool, &Some(t.sa.address.clone()));
     assert_eq!(t.freeze(2), Ok((1, 2)));
+}
+
+#[test]
+fn the_pinned_hash_is_the_vendored_file() {
+    let e = Env::default();
+    let file = soroban_sdk::Bytes::from_slice(&e, status_admin::WASM);
+    assert_eq!(e.crypto().sha256(&file).to_array(), STATUS_ADMIN_HASH);
+}
+
+/// The guardian could take the ownership of another contract and never return it.
+#[test]
+fn only_the_vendored_status_admin_code_is_accepted() {
+    let t = setup_behind();
+    let (e, pool) = (&t.w.e, &t.w.pool.address);
+    let refused = Err(Ok(Error::UnknownStatusAdmin.into()));
+    let fake = e.register(FakeStatusAdmin, (t.dao.clone(),));
+    let c = FakeStatusAdminClient::new(e, &fake);
+    c.transfer_ownership(&t.g.address);
+    assert_eq!(t.g.try_accept_status_admin(&fake), refused);
+    assert_eq!(c.get_owner(), Some(t.dao.clone()));
+
+    t.freeze(2).unwrap();
+    let hold = t.g.hold_id(pool);
+    let nothing = Address::generate(e);
+    for wrong in [&fake, pool, &t.g.address, &t.w.usdc, &nothing] {
+        let r = t.g.try_set_status_admin(pool, &Some(wrong.clone()));
+        assert_eq!(r, refused);
+    }
+    // The working route and its hold are still there, and it can still be cleared.
+    assert_eq!(t.g.status_admin(pool), Some(t.sa.address.clone()));
+    assert_eq!((t.g.hold_id(pool), t.restore()), (hold, 1));
+    t.g.set_status_admin(pool, &None);
+    assert_eq!(t.g.status_admin(pool), None);
+}
+
+/// The rehearsal in docs/handoff/contracts.md: a throwaway status-admin goes to
+/// the guardian and back, each step on the owner's signature alone.
+#[test]
+fn a_rehearsal_proves_the_dao_and_the_way_back() {
+    let t = deployed();
+    let (e, owner) = (&t.w.e, &t.dao);
+    let until = e.ledger().sequence() + 100;
+    let rehearse = |g: &GuardianClient| {
+        let sa = deploy_status_admin(e, owner);
+        let sign = |c: &Address, func, args| one_signature(e, owner, c, func, args);
+        sign(
+            &sa.address,
+            "transfer_ownership",
+            (&g.address, until).into_val(e),
+        );
+        sa.transfer_ownership(&g.address, &until);
+        sign(
+            &g.address,
+            "accept_status_admin",
+            (&sa.address,).into_val(e),
+        );
+        if g.try_accept_status_admin(&sa.address).is_err() {
+            return false;
+        }
+        assert_eq!(sa.get_owner(), Some(g.address.clone()));
+        sign(
+            &g.address,
+            "return_status_admin",
+            (&sa.address, owner, until).into_val(e),
+        );
+        g.return_status_admin(&sa.address, owner, &until);
+        sign(&sa.address, "accept_ownership", ().into_val(e));
+        sa.accept_ownership();
+        sa.get_owner() == Some(owner.clone())
+    };
+    assert!(rehearse(&t.g));
+    // The real status-admin was never part of it.
+    assert_eq!(t.sa.get_owner(), Some(t.w.admin.clone()));
+
+    // A guardian with someone else as its DAO fails before anything is at stake.
+    let args = (Address::generate(e), None::<Address>);
+    let wrong = GuardianClient::new(e, &e.register(Guardian, args));
+    assert!(!rehearse(&wrong));
 }
 
 /// A route is always followed, also when the direct way would have worked.

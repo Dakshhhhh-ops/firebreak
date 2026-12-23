@@ -19,7 +19,7 @@
 use firebreak_core::{lane_allows, LEVEL_FROZEN, LEVEL_ON_ICE, LEVEL_UNSTABLE};
 use soroban_sdk::{
     contract, contracterror, contractevent, contractimpl, contracttype, panic_with_error, Address,
-    Env, Symbol, Vec,
+    Env, Executable, Symbol, Vec,
 };
 
 /// Client and types from the deployed Blend v2 pool WASM (see vendor/README.md).
@@ -32,6 +32,13 @@ pub mod pool {
 pub mod status_admin {
     soroban_sdk::contractimport!(file = "../../vendor/pool-status-admin/pool_status_admin.wasm");
 }
+
+/// Code hash of the only status-admin this contract works with: the vendored one.
+/// It has no upgrade function, so a contract that matches once always does.
+const STATUS_ADMIN_HASH: [u8; 32] = [
+    0x3d, 0xcd, 0x91, 0x3e, 0x45, 0x83, 0xeb, 0x1b, 0xf5, 0xcf, 0x5d, 0xc0, 0xde, 0x19, 0x7c, 0x5a,
+    0x77, 0xd9, 0x44, 0x05, 0x7c, 0xc7, 0xb4, 0xd7, 0xfa, 0xf0, 0x37, 0x9c, 0x2c, 0xb1, 0xb3, 0x48,
+];
 
 const DAY: u32 = 17_280;
 const TTL_MIN: u32 = 29 * DAY;
@@ -55,6 +62,9 @@ pub enum Error {
     StatusReadbackMismatch = 5,
     /// The pool refused the status change.
     PoolRejected = 6,
+    /// Not the vendored status-admin code. Another contract might take this one
+    /// as its owner and have no way to give the ownership back.
+    UnknownStatusAdmin = 7,
 }
 
 /// A freeze the policy lane made and may still undo.
@@ -165,6 +175,13 @@ fn route<'a>(e: &Env, pool: &Address) -> Option<status_admin::Client<'a>> {
     Some(status_admin::Client::new(e, &via))
 }
 
+fn require_known_code(e: &Env, status_admin: &Address) {
+    match status_admin.executable() {
+        Some(Executable::Wasm(hash)) if hash.to_array() == STATUS_ADMIN_HASH => {}
+        _ => panic_with_error!(e, Error::UnknownStatusAdmin),
+    }
+}
+
 /// Leaves every freeze made so far behind `status_admin` to the DAO.
 fn end_holds_behind(e: &Env, status_admin: &Address) {
     let k = Key::EndedBehind(status_admin.clone());
@@ -248,12 +265,14 @@ impl Guardian {
     // ---- DAO lane: a pool whose admin is a status-admin contract
 
     /// Sends every status write for `pool` through `status_admin`, or straight
-    /// to the pool again with `None`. Nothing is checked here: a wrong route
-    /// makes `is_ready` false and every status write fail. Ends the pool's hold.
+    /// to the pool again with `None`. Refuses code other than the vendored
+    /// status-admin, but not one that is the wrong one for this pool: that makes
+    /// `is_ready` false and every status write fail. Ends the pool's hold.
     pub fn set_status_admin(e: Env, pool: Address, status_admin: Option<Address>) {
         require_dao(&e);
         let k = Key::StatusAdmin(pool.clone());
         if let Some(status_admin) = status_admin {
+            require_known_code(&e, &status_admin);
             e.storage().persistent().set(&k, &status_admin);
             e.storage().persistent().extend_ttl(&k, TTL_MIN, TTL_BUMP);
         } else {
@@ -264,9 +283,11 @@ impl Guardian {
     }
 
     /// Second half of the hand-over, after the old owner called the
-    /// status-admin's `transfer_ownership` with this contract's address.
+    /// status-admin's `transfer_ownership` with this contract's address. Refuses
+    /// code other than the vendored status-admin.
     pub fn accept_status_admin(e: Env, status_admin: Address) {
         require_dao(&e);
+        require_known_code(&e, &status_admin);
         status_admin::Client::new(&e, &status_admin).accept_ownership();
         end_holds_behind(&e, &status_admin);
         dao_call(&e, status_admin, "accept_status_admin");
@@ -285,7 +306,8 @@ impl Guardian {
     }
 
     /// Makes the status-admin accept the admin role that `pool`'s admin offered
-    /// it. There is no way back: a status-admin can't propose another admin.
+    /// it. There is no way back: a status-admin can't propose another admin, and
+    /// it can do nothing for the pool but set its status.
     pub fn status_admin_accept_pool(e: Env, status_admin: Address, pool: Address) {
         require_dao(&e);
         status_admin::Client::new(&e, &status_admin).accept_admin(&pool);

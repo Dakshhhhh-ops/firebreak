@@ -30,6 +30,22 @@ The goal was to check the fixes and look again. No way was found for a stranger 
 - With references, a `ref_max_dev_bps` as wide as the recovery band let one step down lock a pool even when every reference was honest. `set_policy` now requires `(ref_max_dev_bps + 1) * (10001 + band_bps) <= (band_bps + 1) * 10000`. At a band of 750 the largest allowed value is 697.
 - `recover` could reopen a pool while a neighbouring policy had a stale feed or too little history. Now every other Active policy on the pool must be judged and say Ok, or the pool stays frozen.
 
+## Review round 3
+
+The goal was to check the route for pools whose admin is a pool-status-admin contract, before it is deployed. It found nothing critical or high, two medium issues, four low ones and one note.
+
+| Finding | Status |
+|---|---|
+| M1. Offering the ownership to a wrong guardian, or to one with the wrong DAO, can't be undone once it is accepted | Not fixable in the guardian: the owner signs this on the status-admin. The hand-over steps now include a rehearsal with a throwaway status-admin, which is tested, and repeat the checks right before the offer is signed |
+| M2. `accept_status_admin` took the ownership of contracts that it could never hand back | Fixed. It and `set_status_admin` refuse any code but the vendored one (`UnknownStatusAdmin`) |
+| L1. The checklist passed with an engine that someone else controls | Fixed in the steps. They now also check the engine's DAO, the guardian's engine and the status-admin's code hash |
+| L2. Anyone may freeze a pool again right after the DAO lifts a freeze, while the evidence still trips | Intended, now documented. The DAO shuts the lane first, then sets the status |
+| L3. The engine can still freeze between the offer and the end of the way back | Fixed in the steps. Turning the engine off now comes first |
+| L4. Moving a pool the guardian administers directly behind a status-admin gives up its reserves, settings and emissions for good | Documented. Blend and the status-admin offer no way back |
+| I1. The guardian's event is the same for an offer and its withdrawal | Documented. Monitors should read the status-admin's own `ownership_transfer` event |
+
+The steps are under "A pool whose admin is a status-admin contract" in [docs/handoff/contracts.md](docs/handoff/contracts.md).
+
 The tests for every fix are in `contracts/firebreak-policy/src/test.rs` and `contracts/firebreak-guardian/src/test.rs`. Run them with `make test-contracts`.
 
 ## Remaining limits
@@ -47,7 +63,14 @@ The full list, with numbers, is under "Limits" and "Level 2 or level 4" in [docs
 - **Slow drift, a feed poisoned for more than half its window without a reference, and a jump after a long silence are missed.**
 - **Liquidations continue** at the pool's own price. Blend has no status that stops them.
 - **Blend refuses to reopen while 75% of the backstop is queued**, so `recover` fails until the queue drains or the DAO acts.
-- **An admin change can leave an incident stuck.** If the pool's admin moves away from the guardian while an incident is open, `recover` fails with `GuardianRejected` until the DAO calls `resolve`. A tested fix is on the `guardian-admin-change` branch: proposing a new admin ends the engine's claim, like any other DAO decision. It is not deployed. On 22 Dec 2026 testnet quoted about 3,868 XLM to upload a contract file it had not seen before, more than one transaction can pay, so `main` stays at the code that runs on testnet.
+- **An admin change could leave an incident stuck.** If the pool's admin moved away from the guardian while an incident was open, `recover` failed with `GuardianRejected` until the DAO called `resolve`. The fix is on `main`: proposing a new admin ends the engine's claim, like any other DAO decision. The code on testnet doesn't have it yet; it ships with the next testnet deploy. A freeze made after the proposal can still end up stuck in this way.
+- **For pools behind a pool-status-admin contract:**
+  - A wrong guardian address in the hand-over is permanent once that guardian accepts.
+  - The guardian's DAO can't be changed.
+  - The hand-over covers every pool behind that status-admin, not only the one to protect.
+  - Only the vendored status-admin code is supported.
+  - This part is unaudited, like the rest.
+  - Nobody at Fixed v2.1, the pool used as the example, has agreed to anything.
 - The Chainlink reference source is tested only against a stand-in. The tests use a stand-in backstop.
 
 ## Reporting an issue
