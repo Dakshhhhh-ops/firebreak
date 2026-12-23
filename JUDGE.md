@@ -14,15 +14,15 @@ You need a browser. No wallet and no install.
 - **Proves:** someone with no special rights can stop a loan, and can reopen the pool once the price is normal.
 - **If it stops halfway:** another visitor may be using the same pool. Press the button again, or go to step 2.
 
-**2. Open two recorded transactions (30 seconds).**
-- **Do:** in the README's [Proof](README.md#proof) tables, open "The same 50,000 tUSDC loan that worked before" and "Three of seven signatures try to hand the pool over".
-- **See:** two failed transactions on a public explorer.
-- **Proves:** the network itself refused both. The page didn't.
+**2. Recheck our claims yourself (30 seconds).**
+- **Do:** open https://firebreak-stellar.vercel.app/#/proof and press "Check all 13 claims now".
+- **See:** "13 passed, 0 failed", with links to each transaction. "Couldn't check" means a public server didn't answer. It is not a pass.
+- **Proves:** the public record says what we say. Your browser asks Stellar's servers directly, not us. The recorded transactions are also in the README's [Proof](README.md#proof) tables.
 
 **3. Check the real pool (30 seconds).**
-- **Do:** open [Fixed v2.1 on the check page](https://firebreak-stellar.vercel.app/#/check/CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO). It reads mainnet for about ten seconds.
+- **Do:** open [Fixed v2.1 on the check page](https://firebreak-stellar.vercel.app/#/check/CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO). It reads mainnet for 10 to 20 seconds.
 - **See:** "This pool could install the brake", 4 signatures from 7 keys, and whether borrowing is on now.
-- **Proves:** the largest opened Blend pool in our census could use this without changing its code. It doesn't prove its owners want to.
+- **Proves:** the largest opened Blend pool in our census could use this without changing its code. It doesn't prove its owners want to. The size is mostly one position: one account holds 99.7% of the XLM and owes 99.6% of the USDC debt.
 
 **4. See the owners set the status by hand (20 seconds).**
 - **Do:** open the pool's mainnet transactions of [4 November](https://stellar.expert/explorer/public/tx/64c0d59f73b0c8fa428692347022037356cd235a6b2cee3a276a7c64009f0bbe) and [10 November 2026](https://stellar.expert/explorer/public/tx/5dd362339f74f52ecbb6415d81a072a7c4c0943127c1a8c77823559ad524bb06).
@@ -32,7 +32,7 @@ You need a browser. No wallet and no install.
 **5. Move the slider (30 seconds).**
 - **Do:** open https://firebreak-stellar.vercel.app/#/replay, choose "the first bad price" and drag.
 - **See:** up to 327 s, all three February loans are blocked, $10.87M. From 545 s, none are.
-- **Proves:** how much time there was. This is a reconstruction on Blend's own code, and speed decides the result.
+- **Proves:** how much time there was. This is a reconstruction on Blend's own code, and speed decides the result. A prepared attacker can be much faster than February's.
 
 ## Ten minutes
 
@@ -98,7 +98,7 @@ cmp /tmp/replay.json eval/replay-yieldblox.json && echo same
 
 **Working product**
 - [The test pool you can attack](https://firebreak-stellar.vercel.app/#/live)
-- [Proof: linked transactions](README.md#proof), and the full record in [deployments/testnet.json](deployments/testnet.json)
+- [13 claims rechecked in your browser](https://firebreak-stellar.vercel.app/#/proof), and [the linked transactions](README.md#proof)
 - [How the bot behaves](docs/handoff/bot.md)
 
 **Innovation**
@@ -108,8 +108,8 @@ cmp /tmp/replay.json eval/replay-yieldblox.json && echo same
 
 **Market fit**
 - [Fixed v2.1: who would sign, what they get and what they give up](README.md#fixed-v21)
-- [Check any Blend pool](https://firebreak-stellar.vercel.app/#/check)
 - [Our study of Fixed v2.1](eval/fixed-v2.1-example.md), which recommends Shadow only
+- Useful without the owners: [alerts](docs/ALERTS.md) and [/api/verdict](https://firebreak-stellar.vercel.app/api/verdict). They warn and stop nothing
 
 **Code quality**
 - [Guardian tests](contracts/firebreak-guardian/src/test.rs) and [policy tests](contracts/firebreak-policy/src/test.rs), on Blend's real pool code

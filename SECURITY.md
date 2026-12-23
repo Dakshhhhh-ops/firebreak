@@ -48,9 +48,24 @@ The goal was to check the route for pools whose admin is a pool-status-admin con
 
 | Question | Result |
 |---|---|
-| Can a status-admin, guardian or engine run code that someone else can swap, while its hash still matches (CAP-85)? | **Yes, and no contract can detect it.** `Address::executable()` returns the resolved hash. The guardian can't refuse it, so the pre-signing checks now read each contract's ledger entry, which does show it. A test pins this behaviour. See "Borrowed code" in the handoff |
+| Can a status-admin, guardian or engine run code that someone else can swap, while its hash still matches (CAP-85)? | **Yes, and no contract can detect it.** `Address::executable()` returns the resolved hash. The guardian can't refuse it, so the pre-signing checks now read each contract's ledger entry, which does show it. A test pins this behaviour. See "Borrowed code and planted storage" in the handoff |
 | Can anyone check later why the brake fired? | Yes. Each incident stores a hash of the exact evidence, with a published layout and test vector. See "Evidence hash" in the handoff |
 | Does "could not judge" look like "normal"? | It did in one case: with `require_ref` and no fresh reference, `check` said Ok at any price. It now says 7, and `trigger` returns `EvidenceUnusable` instead of `NotTripped` whenever the price can't be judged |
+
+## Review round 4
+
+The goal was to check the last changes before the testnet deploy, and to look again at the hand-over. It found nothing that needs a change in the contracts for testnet. The changes are in the documents.
+
+| Finding | Status |
+|---|---|
+| A deployer can ship their own code first, write any storage, and then switch to the published code. The contract passes every check we had documented. An engine prepared like this let a stranger freeze an honest pool. A guardian prepared like this looked ready and could never freeze. In both cases the DAO could recover | Not fixable in the contracts. Fixed in the steps: the DAO deploys both contracts itself, or someone it trusts checks the transactions that created them. The exact commands are in the handoff and were tried on mainnet and testnet |
+| The command for reading a ledger entry failed on a default install | Fixed. It now names the RPC server and the network |
+| The evidence hash names no pool, asset, feed or reference | Intended, now documented. Proving which feed was read also needs the `policy_set` event |
+| `accept_status_admin` can report success and move nothing, if the owner had offered the status-admin to themselves | Documented. The `is_ready` check that follows catches it |
+
+**What was checked:** the guardian and engine WASMs with the hashes `2aa1c26a…` and `52e56b12…`, together with the deployed Blend pool and status-admin WASMs. 21 tests covered the owner check in many orders of offers, acceptances and returns, the evidence hash with extreme and junk prices, "could not judge", and calls from deep in a call stack. The attacks from rounds 1 and 2 were run again: those marked as fixed no longer work, and those listed as limits still do.
+
+**What was not checked:** Blend's own code, the price feeds and the network itself were taken as given. The review tests used a test feed and a stand-in backstop, and nothing was sent to mainnet. A real Chainlink reference has never been tested. Like the earlier rounds, this was our own review and not an audit by an outside firm.
 
 The steps are under "A pool whose admin is a status-admin contract" in [docs/handoff/contracts.md](docs/handoff/contracts.md).
 
@@ -69,7 +84,7 @@ The full list, with numbers, is under "Limits" and "Level 2 or level 4" in [docs
 - **One bad print every sixth round keeps a frozen pool frozen**, because recovery needs 6 normal rounds in a row.
 - **Fresh timestamps don't prove fresh trades.** The feed repeats the last price when nothing trades.
 - **Slow drift, a feed poisoned for more than half its window without a reference, and a jump after a long silence are missed.**
-- **Liquidations continue** at the pool's own price. Blend has no status that stops them.
+- **Liquidations and withdrawals continue** during a freeze, at the pool's own price. Blend has no status that stops them.
 - **Blend refuses to reopen while 75% of the backstop is queued**, so `recover` fails until the queue drains or the DAO acts.
 - **An admin change could leave an incident stuck.** If the pool's admin moved away from the guardian while an incident was open, `recover` failed with `GuardianRejected` until the DAO called `resolve`. The fix is on `main`: proposing a new admin ends the engine's claim, like any other DAO decision. The code on testnet doesn't have it yet; it ships with the next testnet deploy. A freeze made after the proposal can still end up stuck in this way.
 - **For pools behind a pool-status-admin contract:**
@@ -79,9 +94,9 @@ The full list, with numbers, is under "Limits" and "Level 2 or level 4" in [docs
   - Only the vendored status-admin code is supported. The guardian can't tell whether a contract owns that code or borrows it.
   - This part is unaudited, like the rest.
   - Nobody at Fixed v2.1, the pool used as the example, has agreed to anything.
-- **A contract's code hash alone proves nothing.** A guardian, engine or status-admin that borrows its code (CAP-85) shows the right hash until its lender swaps the code. Read the ledger entry before signing.
+- **A contract's code hash alone proves nothing.** A guardian, engine or status-admin that borrows its code (CAP-85) shows the right hash until its lender swaps the code. One that ran other code first can hold planted storage. Deploy the guardian and the engine yourself, or check the transactions that created them, and read the ledger entries before signing.
 - **A pool the guardian administers directly has no `WrongOwner` check.** `accept_pool_admin` takes any pool that is offered, so a pool proposed to a guardian with another DAO goes to that DAO. Check `guardian.dao()` before `propose_admin`.
-- **The evidence hash proves what the contract read, not that it was true.** Rebuilding it needs the feed's rounds from that time.
+- **The evidence hash proves which numbers the contract read, not that they were true.** It doesn't name the feed; the `policy_set` event does. Rebuilding it needs the feed's rounds from that time.
 - **The price feed can be upgraded by its operators.** Reflector's mainnet contract has an `update_contract` function (read on 24 Dec 2026). Firebreak trusts the feed's contract to report rounds as it does today. A changed feed could make a policy trip, or stay silent, for reasons no price explains.
 - The Chainlink reference source is tested only against a stand-in. The tests use a stand-in backstop.
 

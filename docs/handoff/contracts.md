@@ -101,7 +101,7 @@ All integers are big-endian and have a fixed size. `i128` is 16 bytes in two's c
 
 ### Rebuilding it
 
-1. Take the policy from the last `policy_set` event before the trip. It names the feed and the references. The addresses are not in the hash, because the incident and that event already have them.
+1. Take the policy from the last `policy_set` event before the trip. It names the feed and the references. **The hash itself names no pool, asset, feed or reference**: two pools with the same numbers get the same hash. The incident names the pool and the asset. Only the `policy_set` event proves which feed and references were read, so keep that event with the incident.
 2. Take the feed's rounds as `prices(feed_asset, max(normal_rounds, records + 1))` gave them at the ledger of the trip. At most 20 count. A feed may return one more or fewer than asked, so try other values of R if the hash doesn't match.
 3. Take each reference's latest price at that ledger, in the feed's decimals: multiply by a power of ten, or divide and round toward zero. Chainlink prices have 18 decimals.
 4. A stale reference is included, though `decide` ignores it. One that failed to answer is left out. `Incident.refs` counts the fresh ones only.
@@ -158,27 +158,65 @@ SHA-256: `38f61197a90b0113649b9a263b2614851cc9ce5dbb43b957cf6560b2ff45bc00`
 
 Mainnet Reflector (`CALI2BYU2JE6WVRUFYTS6MSBNEHGJ35P4AVCZYF3B6QOE3QKOB2PLE6M`, read on 21 Dec 2026) answers `prices` for 20 records and returns nothing for 21, so 19 prior rounds plus the current one fit. It returned 21 rounds when asked for 20; the engine uses the newest 20.
 
-## Borrowed code
+## Borrowed code and planted storage
 
-**A matching code hash is not enough to trust a contract.** Since protocol 28 ([CAP-85](https://github.com/stellar/stellar-protocol/blob/master/core/cap-0085.md)) a contract can run the code that an entry of another contract names. Whoever controls that other contract can swap the code at any time. The host resolves the reference first, so `Address::executable()` returns the same `Wasm(hash)` as for a contract that owns its code, in every SDK version (we lock soroban-sdk 30.1.0). CAP-85 says this is on purpose.
+**A matching code hash is not enough to trust a contract.** There are two ways around it: the code can be borrowed, or it can be new while the storage is older. Check both for the guardian, the engine and the status-admin before you sign anything.
+
+### Borrowed code
+
+Since protocol 28 ([CAP-85](https://github.com/stellar/stellar-protocol/blob/master/core/cap-0085.md)) a contract can run the code that an entry of another contract names. Whoever controls that other contract can swap the code at any time. The host resolves the reference first, so `Address::executable()` returns the same `Wasm(hash)` as for a contract that owns its code, in every SDK version (we lock soroban-sdk 30.1.0). CAP-85 says this is on purpose.
 
 **So the guardian can't refuse such a contract.** No host function tells the two apart. The test `limit_borrowed_code_looks_like_the_vendored_code_to_a_contract` shows it: the guardian accepts a status-admin with borrowed code, the lender swaps the code, and the ownership is stuck. Checking the hash again before every call would not help either: after a swap the lender controls the pool's status, whether the guardian calls or not.
 
-The contract's ledger entry does show it. **Read it for the guardian, the engine and the status-admin before you sign anything:**
+The contract's ledger entry does show it:
 
 ```sh
-stellar ledger entry fetch contract-data --contract <ID> --instance --output json-formatted --network mainnet
+stellar ledger entry fetch contract-data --contract <ID> --instance --output json-formatted --rpc-url https://mainnet.sorobanrpc.com --network-passphrase "Public Global Stellar Network ; September 2015"
 ```
 
-- `"executable": {"wasm": "<hash>"}` with the published hash is good. Once is enough: none of the three has a function that changes its own code, so it stays that way.
+- `"executable": {"wasm": "<hash>"}` with the published hash means that the contract owns its code. One look is enough for the future: none of the three imports a function that changes its own code, so it stays that way. **It says nothing about the past**, see below.
 - `"executable": {"external_ref": ...}` means borrowed code. Don't use that contract, even if the hash matches today.
 - A tool that prints only a hash can't tell you which of the two it is.
 
-Fixed v2.1's status-admin has its own code (`wasm`, read on 24 Dec 2026).
+### Planted storage
+
+A deployer can first deploy code of their own, write any storage with it, and then switch the contract to the published code. The ledger entry then says `wasm` with the published hash, and every view gives the right answer. Review round 4 did this twice on the built WASMs:
+
+- **An engine with a hidden policy.** It was already Active, on a feed the deployer controls, and `assets(pool)` didn't list it. Once the hand-over was done, a stranger froze an honest pool with it. The DAO could undo that through the guardian.
+- **A guardian that can never freeze.** `is_ready` was true and the rehearsal passed, but every `trigger` failed. The DAO could still take the ownership back.
+
+Other planted entries may do other things. So don't look for them. Do one of these instead:
+
+- **The DAO deploys the guardian and the engine itself**, from the published hash.
+- **Or someone it trusts checks the transaction that created each contract.** It must create the contract directly from the published hash. Then only the published code has ever run there: the address was empty before, and that code can't change itself.
+
+Ask the deployer for the transaction hash. If they can't give one, don't use the contract. Look it up in two steps. This needs no key and also works for old transactions:
+
+```sh
+curl -s https://horizon.stellar.org/transactions/<TX> | python -c "import json,sys; t=json.load(sys.stdin); print('successful:', t['successful'], file=sys.stderr); print(t['envelope_xdr'])" | stellar tx decode --output json-formatted
+stellar contract id wasm --salt <SALT> --source-account <ADDRESS> --rpc-url https://mainnet.sorobanrpc.com --network-passphrase "Public Global Stellar Network ; September 2015"
+```
+
+On testnet use `https://horizon-testnet.stellar.org`, `https://soroban-testnet.stellar.org` and `"Test SDF Network ; September 2015"`. All of this must hold:
+
+1. The first command prints `successful: True`.
+2. The transaction's only operation is `invoke_host_function` with `create_contract_v2`. If it is `invoke_contract`, another contract did the deployment and may have done more. Don't use the result; deploy again.
+3. `executable` is `{"wasm": "<published hash>"}`, not `external_ref`.
+4. `constructor_args` are the expected ones: the DAO and `void` for the guardian, the DAO and the guardian for the engine, the owner for a status-admin.
+5. The second command, with `address` and `salt` from `contract_id_preimage`, prints the contract's ID. This ties the transaction to the contract.
+
+If you don't have the transaction hash, `lastModifiedLedgerSeq` in the ledger entry can help. As long as nothing has changed the entry since, it is the ledger of the creation, and `https://horizon.stellar.org/ledgers/<LEDGER>/operations?limit=200` lists that ledger's operations (page through them).
+
+Both commands were tried on 24 Dec 2026, read-only:
+
+| Contract | Creation transaction | Result |
+|---|---|---|
+| Fixed v2.1's status-admin, mainnet | `cc83e9822af57c62148d2acbe9641d1d06670a031aac20a2c19052383fdf2f6e` | Created directly from `3dcd913e…`, with today's owner. The ID matches. The ledger entry says `wasm`. |
+| Our first guardian, testnet | `54a9197759ed58527ebe73bb6a575e92263bc7b814fdb1ca6a4e785f52a8c4c5` | Created directly from `dd1f021c…`, with the DAO and `void`. The ID matches. |
 
 ## Wiring order
 
-0. Before step 3 and again before step 4, check the code of the guardian and the engine as under "Borrowed code", and that `guardian.dao()` and `engine.dao()` are the DAO.
+0. The DAO does steps 1 and 2 itself, or someone it trusts checks both creation transactions as under "Planted storage". Before step 3 and again before step 4, read both ledger entries as under "Borrowed code", and check that `guardian.dao()` and `engine.dao()` are the DAO.
 1. Deploy the guardian with `(dao, None)`.
 2. Deploy the engine with `(dao, guardian)`. Use the same DAO; nothing on-chain checks that.
 3. DAO: `guardian.set_policy_engine(Some(engine))`
@@ -204,19 +242,20 @@ This is what its owners would have to do. **Nobody has agreed to it, and nothing
 - `STATUS_ADMIN` = `CDGQFAOSQXRZEEVAXL4CIWNJZJINYOHYRGFRUCWSNIMW2LBOVLUC3CPK`, the pool's admin
 - `OWNER` = `GBCAS7XIGDRZY4BMABJMGGW7J3YTITRRV5BTEMFQE5ZZSSVWHHX2ZSS4`, its owner
 
-Read all three again before starting. Steps 3 to 6, 8 to 10 and 12 need `OWNER`'s signatures. Steps 1 to 9 give Firebreak no power over the pool.
+Read all three again before starting. Steps 3 to 6, 8 to 10 and 12 need `OWNER`'s signatures, and steps 1 and 2 too if `OWNER` deploys the contracts itself. Steps 1 to 9 give Firebreak no power over the pool.
 
-1. Anyone deploys the guardian with `(OWNER, None)`. The DAO address can't be changed later.
-2. Anyone deploys the engine with `(OWNER, guardian)`.
+1. `OWNER` deploys the guardian with `(OWNER, None)`. The DAO address can't be changed later.
+2. `OWNER` deploys the engine with `(OWNER, guardian)`. Someone else may do steps 1 and 2, but then step 7 must include both creation transactions: a deployer can hide things in a contract that no other check shows, see "Planted storage".
 3. `guardian.set_policy_engine(Some(engine))`
 4. `guardian.set_status_admin(POOL, Some(STATUS_ADMIN))`. If the status-admin serves other pools, do the same for each: after step 10 the DAO needs the route to set their status. The engine still can't touch them without `set_target`.
 5. `guardian.set_target(POOL, true)`
-6. `engine.set_policy(POOL, asset, policy)` for each asset. It starts in Shadow. Watch it for as long as you like.
+6. `engine.set_policy(POOL, asset, policy)` for each asset. It starts in Shadow. Watch it for as long as you like. **For this pool set `level` to 4**, see "Level 2 or level 4".
 7. Check all of this:
    - `guardian.dao()` and `engine.dao()` are `OWNER`
    - `guardian.policy_engine()` is the engine, and `engine.guardian()` is the guardian
    - `guardian.status_admin(POOL)` is `STATUS_ADMIN`
    - the ledger entries of the guardian and the engine say `wasm` with the published hashes, and `STATUS_ADMIN`'s says `wasm` with `3dcd913e4583eb1bf5cf5dc0de197c5a77d944057cc7b4d7faf0379c2cb1b348`. An `external_ref` is not acceptable, see "Borrowed code"
+   - unless `OWNER` deployed them: the creation transactions of the guardian and the engine pass all five points under "Planted storage"
 8. Rehearse with a throwaway. Nothing is at stake, and it proves that `OWNER` really is this guardian's DAO and that the way back works:
    1. Anyone deploys `REHEARSAL` from the same code hash as `STATUS_ADMIN`, with `OWNER` as its owner. It serves no pool.
    2. `REHEARSAL.transfer_ownership(guardian, live_until_ledger)`
@@ -226,10 +265,10 @@ Read all three again before starting. Steps 3 to 6, 8 to 10 and 12 need `OWNER`'
    6. `REHEARSAL.get_owner()` must be `OWNER`. If any of these steps fails, stop here.
 9. `STATUS_ADMIN.transfer_ownership(guardian, live_until_ledger)`. For example the current ledger plus 120,960, about a week.
    - `OWNER` must be the owner at this moment. The guardian refuses with `WrongOwner` unless the status-admin's current owner is its own DAO, so a genuine guardian with another DAO can't take the ownership.
-   - **A wrong address here can still be final.** An account, or a contract with other code, doesn't make that check and can accept at once. So right before signing, read `guardian.dao()` and the guardian's ledger entry again, and copy the exact address you checked and rehearsed with.
-   - Another genuine guardian with `OWNER` as its DAO is harmless: only `OWNER` can make it accept, and only `OWNER` can open a lane on it. `OWNER` can take the ownership back from it.
+   - **A wrong address here can still be final.** An account, or a contract with other code, doesn't make that check and can accept at once. So right before signing, read `guardian.dao()` and the guardian's ledger entry again, and copy the exact address whose creation you checked and that you rehearsed with. The rehearsal alone doesn't show planted storage.
+   - Another guardian that was created from the published code with `OWNER` as its DAO is harmless: only `OWNER` can make it accept, and only `OWNER` can open a lane on it. `OWNER` can take the ownership back from it.
    - Until someone accepts, `OWNER` can withdraw the offer by calling this again with the same address and ledger 0.
-10. `guardian.accept_status_admin(STATUS_ADMIN)`. From here on only the guardian can set the pool's status.
+10. `guardian.accept_status_admin(STATUS_ADMIN)`. From here on only the guardian can set the pool's status. If `OWNER` had offered the status-admin to itself instead, this reports success and moves nothing; step 11 catches that.
 11. Read `guardian.is_ready(POOL, engine)`. It must be `true`.
 12. `engine.set_mode(POOL, asset, Active)` for each asset.
 
@@ -305,7 +344,9 @@ This works once per incident. The pool then stays open until someone calls `trig
 
 **After `resolve`, nothing refreezes the pool.** A level 2 freeze that the DAO has taken over can be lifted by depositors in the same way, and `trigger` only acts if the evidence trips again. If the DAO wants the freeze to last, it should call `guardian.set_status(pool, 4)` first and `resolve` after. The same goes for `set_policy`, `remove_policy` and `set_mode(Shadow)` during an incident.
 
-Choose level 4 when one party, or a few who might act together, could bring the queue to 75%. The cost is that borrowers can't add collateral during a freeze, though they can still repay. Choose level 2 when the backstop is spread widely.
+Choose level 4 when one party, or a few who might act together, could bring the queue to 75%. The cost is that nobody can supply during a freeze. Borrowers can't add collateral, so repaying is their only way to avoid a liquidation, and liquidations go on. A false freeze costs them the same. Choose level 2 when the backstop is spread widely.
+
+**For Fixed v2.1 we recommend level 4**, the stricter choice, with the cost above.
 
 ## Limits
 

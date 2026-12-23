@@ -6,6 +6,8 @@
 
 **Recommendation: Shadow only, for all three reserves.** In thirteen months the feed this pool reads had no bad print we could find, so nothing here shows that a live policy would have helped. If one policy is watched in shadow mode, watch XLM with the frozen thresholds and the Stellar-DEX feed as a required reference. That one was chosen on the earlier data and also held up on the later data. The choice for EURC did not hold up, and the choice for USDC rests on an artefact.
 
+**If it is ever switched on, we suggest level 4.** This study compared trip rules, not levels, and its JSON lists level 2. Level 4 is the stricter choice: whoever brings 75% of a pool's backstop into the withdrawal queue can lift level 2, and can't lift level 4. The cost is that nobody can add deposits or collateral during a freeze. When a policy trips doesn't depend on its level.
+
 ```sh
 cargo run --locked --release -p firebreak-backfill --bin fixed_example > eval/fixed-v2.1-example.json
 ```
@@ -145,16 +147,16 @@ The worst single print the adapter accepts, for whoever borrows and walks away. 
 
 ### What the brake covers
 
-- **Covered, if the trigger lands first:** new borrowing, in all the directions above. At level 2 nobody can borrow any reserve.
+- **Covered, if the trigger lands first:** new borrowing, in all the directions above. At level 2 or 4 nobody can borrow any reserve.
 - **Not covered: liquidations.** If XLM is too low, or USDC too high, borrowers who are healthy can be liquidated at the wrong price. With 12.39M USDC borrowed in the pool, that is a real part of the risk. No Blend status stops it. A freeze even blocks borrowers from cancelling a liquidation auction.
-- **Not covered:** withdrawing collateral at a wrong price. That stays open at level 2.
+- **Not covered:** withdrawing collateral at a wrong price. That stays open at both levels.
 - **Not covered:** a price that is wrong but still, or that drifts for a day, unless a reference is required.
 
 ## What this does not show
 
 - That this pool needs Firebreak, or that a policy would have saved anything.
 - What a policy with RedStone as reference, or with two references, would do.
-- Anything about the pool's real accounts. We did not look at who could be liquidated or who holds the XLM.
+- Anything about the pool's real accounts. This study did not look at who could be liquidated. The pool's positions on mainnet, read on 23 Dec 2026, show that one account holds 99.7% of the XLM and owes 99.6% of the USDC debt, and one contract lent 93.1% of the USDC.
 - That a trigger would land in time.
 - Whether a freeze was a false alarm is a hand judgement, helped by the Binance comparison.
 - These policies were never put on-chain. A test repeats the contract's limit for the reference. It does not run the contract.

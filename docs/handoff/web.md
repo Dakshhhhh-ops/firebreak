@@ -1,6 +1,6 @@
 # Web handoff
 
-Six pages: Overview (`#/replay`: the replay, how it works, the pool table), Check a pool (`#/check`), Live, Policy, Evidence, Limits.
+Seven pages: Overview (`#/replay`: the replay, how it works, the pool table), Check a pool (`#/check`), Live, Policy, Evidence, Proof (`#/proof`), Limits. And one endpoint, `/api/verdict`.
 
 ## Run
 
@@ -12,7 +12,7 @@ npm test                            # slider money and time, the rule against ev
 npm run screenshots                 # needs `npm run preview` running
 ```
 
-Everything works offline except the live state, the wallet and Check a pool.
+Everything works offline except the live state, the wallet, Check a pool, Proof and the endpoint.
 
 ## Check a pool
 
@@ -30,6 +30,14 @@ Everything works offline except the live state, the wallet and Check a pool.
 - **The install steps repeat `docs/handoff/contracts.md`.** If the steps change there, change `install.ts` too.
 - **Fixed v2.1** gets an extra section (`src/pages/FixedExample.tsx`) with the study's result and the live watch. Live and backfilled rounds are counted apart, as they were when the site was built.
 - **Mainnet reads** are shared between two public RPC servers. After 5 tries the page says it couldn't read mainnet and offers a retry.
+
+## Proof
+
+`#/proof` rechecks 13 claims, 5 on mainnet and 8 on testnet, in the visitor's browser. It asks Stellar's public servers, one claim after another, in about 30 seconds. The claims are in `src/lib/proof.ts` and read the committed record, so a redeploy changes them at the next build. "Couldn't check" means a server didn't answer. It never counts as passed.
+
+## `/api/verdict`
+
+`GET /api/verdict?pool=C...` says `ok`, `would_stop` or `cannot_judge` for each asset of a Blend v2 pool, by the frozen rule. Without `pool` it answers for FixedV2.1. It only reads, needs no key and stops nothing, and every answer says so. Good answers are cached for a minute, failures never. Code: `src/api/verdict.ts`, packed for Vercel by `scripts/build-output.mjs`.
 
 ## Data
 

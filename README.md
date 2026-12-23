@@ -6,11 +6,11 @@ Built for [Stellar Hacks: Full Orbit](https://dorahacks.io/hackathon/stellar-hac
 
 **What this does.** A pool's owners decide in advance what counts as a bad price. When one appears on-chain, anyone can stop new borrowing. The contract checks the price itself. People can still withdraw and repay.
 
-**Which real pool could use it.** Fixed v2.1. Of the six opened Blend pools we found, it is the largest and the only one with borrowing on: $94.17M supplied and $12.50M borrowed on 23 Dec 2026. Four of its owners' seven signatures could install Firebreak. They have not agreed to.
+**Which real pool could use it.** Fixed v2.1. Of the six opened Blend pools we found, it is the largest and the only one with borrowing on: $94.17M supplied and $12.50M borrowed on 23 Dec 2026. Most of that is one position: a single account holds 99.7% of the XLM and owes 99.6% of the USDC debt. Four of its owners' seven signatures could install Firebreak. They have not agreed to.
 
 **Try it.** [Attack a test pool, then stop it](https://firebreak-stellar.vercel.app/#/live). One button, no wallet, about a minute.
 
-**Check it.** Every line below links to a transaction. [Check any Blend pool](https://firebreak-stellar.vercel.app/#/check) reads mainnet and shows who would have to sign.
+**Check it.** [Recheck 13 of our claims](https://firebreak-stellar.vercel.app/#/proof) in your own browser, or open the transactions below. [Check any Blend pool](https://firebreak-stellar.vercel.app/#/check) shows who would have to sign.
 
 ## Proof
 
@@ -56,28 +56,30 @@ Real Stellar testnet transactions, on our own copy of Blend that runs the mainne
 - **We staged the prices** in the proof and on the test pools, and one person holds all seven test keys of the multisig.
 - **Nobody at Fixed v2.1 has agreed to Firebreak** or been shown to use it.
 - **For that pool we recommend Shadow only:** watch and record, never act. Its feed had no bad price that we could find in 13 months, so nothing shows that a live policy would have helped.
-- **It has to be triggered in time.** It can't stop a loan that lands before the trigger.
+- **It can lose the race.** It can't stop a loan that lands before the trigger. In our first trial, a prepared attacker who started together with our bot often landed first, in the same ledger.
 
 The other limits are [further down](#more-limits).
 
 ## Fixed v2.1
 
-**Its owners already set the status by hand.** The same 4-of-7 group set the pool's status on [4 November](https://stellar.expert/explorer/public/tx/64c0d59f73b0c8fa428692347022037356cd235a6b2cee3a276a7c64009f0bbe) and [10 November 2026](https://stellar.expert/explorer/public/tx/5dd362339f74f52ecbb6415d81a072a7c4c0943127c1a8c77823559ad524bb06), with four signatures each time. Both calls opened borrowing. The ledger doesn't say why, or what the status was before.
+**Its owners already set the status by hand.** The same 4-of-7 group set the pool's status on [4 November](https://stellar.expert/explorer/public/tx/64c0d59f73b0c8fa428692347022037356cd235a6b2cee3a276a7c64009f0bbe) and [10 November 2026](https://stellar.expert/explorer/public/tx/5dd362339f74f52ecbb6415d81a072a7c4c0943127c1a8c77823559ad524bb06), with four signatures each time. Both calls opened borrowing. The ledger doesn't say why.
 
-**The status is the brake they have.** A Blend pool's price source can't be changed after the pool is created. This pool's admin is a contract that can only set the status.
+**The status is the brake they have.** A Blend pool's price source can't be changed after the pool is created, and this pool's admin contract can only set the status. The pool's own check accepts one XLM price step of up to 60%.
 
-**The gap.** The pool's own check accepts one XLM price step of up to 60%.
+**If it is ever switched on, we suggest level 4.** Level 2 stops borrowing. Level 4 also stops new deposits. We suggest the stricter one because level 2 can be lifted by whoever brings 75% of a pool's backstop, its insurance fund, into the withdrawal queue. Level 4 can't. The cost is that nobody can add deposits or collateral during a freeze. It should still start in Shadow.
 
 | Step | Who has to agree | What it gives |
 |---|---|---|
 | Watch | Nobody. We already do | A record of what the rule would have done at each new price |
 | Rehearse | Four of seven | The policy on-chain in Shadow mode, and a practice hand-over there and back. Firebreak gets no power over the pool |
-| Switch on | Four of seven | Anyone can stop new borrowing when the evidence trips the owners' policy |
+| Switch on | Four of seven | Anyone can freeze the pool when the evidence trips the owners' policy |
 | Take back | Four of seven | Direct control again, also in the middle of a freeze |
 
-**What the owners give up.** They are no longer the only ones who set the status, and their own status calls go through our guardian contract. The hand-over covers every pool behind that admin contract. Firebreak gets no power over reserves, prices or other settings. [All of it, with the steps](docs/handoff/contracts.md#a-pool-whose-admin-is-a-status-admin-contract).
+**What the owners give up.** They are no longer the only ones who set the status, and their own status calls go through our guardian contract. The hand-over covers every pool behind that admin contract. [All of it, with the steps](docs/handoff/contracts.md#a-pool-whose-admin-is-a-status-admin-contract).
 
-**False alarms.** The XLM rule we chose for this pool also needs a second price to disagree. It had 0 false alarms in the later 303 days, against 4 without the second price. We chose it after seeing the data. [The study](eval/fixed-v2.1-example.md), [our live log](eval/live-shadow-fixed-v2.1.jsonl) and [more detail](docs/DETAILS.md#fixed-v21).
+**False alarms.** The XLM rule we chose also needs a second price to disagree. It had 0 false alarms in the later 303 days, against 4 without. We chose it after seeing the data. [The study](eval/fixed-v2.1-example.md) and [more detail](docs/DETAILS.md#fixed-v21).
+
+**For people who lend there.** [Free alerts](docs/ALERTS.md) go to Discord, Telegram or a webhook, and [/api/verdict](https://firebreak-stellar.vercel.app/api/verdict) answers any program. Both only warn. We have not tested delivery to a real Discord or Telegram yet.
 
 ## How this differs
 
@@ -85,11 +87,11 @@ The other limits are [further down](#more-limits).
 - **What it does better:** it checks the price the pool is really using, so it also catches a broken price adapter. It reads three live oracle networks on testnet. Its replay shows the February loans on three pools side by side, each linked.
 - **What differs:** it becomes the pool's admin, so it can't be installed where the admin is a status-only contract, like Fixed v2.1's. It needs at least two price sources. Firebreak can judge a feed by its own history alone, and take a second price where one exists. The XLM rule we chose for Fixed v2.1 does take one. Firebreak's owners also keep their other Blend powers while it is installed.
 
-**Tools that replace a pool's price source** refuse a bad price before any loan, so there is no race to win. That is stronger than a brake. But a Blend pool's price source is fixed at creation, so they help new pools.
+**Tools that replace a pool's price source** refuse a bad price before any loan, so there is no race to win. That is stronger. But a Blend pool's price source is fixed at creation, so they help new pools.
 
 **Blend's own check** compares each price with the one before. On a single bad price it does as well as Firebreak. Firebreak adds something when the bad price is published twice, as on 22 February, or climbs in steps, or when the check is off.
 
-Oracle Shield and Stellar's own security guidance are covered in [docs/DETAILS.md](docs/DETAILS.md#how-this-compares).
+More comparisons: [docs/DETAILS.md](docs/DETAILS.md#how-this-compares).
 
 ## How it works
 
@@ -114,11 +116,11 @@ There are no keepers, tokens, cooldowns or upgrade functions. Full rules: [docs/
 
 **Ten months of real prices, YieldBlox's six assets.** 9 freezes: the known attack, 3 other bad prices and 5 false alarms. New borrowing would have been off for 33 asset-hours. We fixed the numbers (19 prices, 7.5%) on earlier data before this run, but we knew about the attack when we designed the rule.
 
-**Our bot on testnet** triggered 5 s after the bad price in all five runs of 23 Dec 2026. In the run before, the first of five took 40 s.
+**Our bot on testnet** triggered 5 s after the bad price in all five runs of 23 Dec 2026. In the run before, the first of five took 40 s. No attacker was racing it.
 
 **Where it fails.** It misses slow climbs, most 7% steps every 55 minutes, and a jump after 100 minutes of silence. Without a second price, 26 of 44 assets fail our fit test, because thin markets trip too often.
 
-Everything, misses included: [eval/README.md](eval/README.md). An example for [Etherfuse's pool](eval/etherfuse-example.md) found only weak evidence.
+Everything, misses included: [eval/README.md](eval/README.md).
 
 ## All six opened pools
 
@@ -135,7 +137,7 @@ From our mainnet census of 24 Dec 2026, read on 23 Dec at 19:14 UTC. Dollar valu
 
 - **Where borrowing is off,** a brake has nothing to stop today. The use is that when borrowing comes back, it comes back with a brake.
 - **A new pool** can install it at setup, before it opens.
-- **"Can" is about signatures.** It doesn't show that anyone still holds the keys.
+- **"Can" is about signatures,** not about who still holds the keys.
 
 Backstops, what Blend would accept now, and five more pools: [docs/DETAILS.md](docs/DETAILS.md#all-six-opened-pools).
 
@@ -155,24 +157,11 @@ Expected output and times are in [JUDGE.md](JUDGE.md#ten-minutes). The other com
 
 - It is not better than Blend's own check on a single bad price.
 - It doesn't catch slow drift, or a feed that is wrong for more than half its window without a second price.
-- It doesn't stop liquidations at a wrong low price. Blend has no status that does.
-- On thin markets one cheap trade can force a false freeze. Withdraw and repay stay open.
+- A freeze doesn't stop liquidations at a bad price, or withdrawals.
+- On thin markets one cheap trade can force a false freeze.
 - It can't be installed where the admin key is locked, like FixedV2. A contract admin must be able to hand its role over, or be the exact status-admin code Fixed v2.1 has.
 - It doesn't reopen a frozen pool. Blend decides which statuses it accepts.
 
-Every claim maps to a file or command in [CLAIMS.md](CLAIMS.md). Review findings and the full list of limits are in [SECURITY.md](SECURITY.md).
-
-## Layout
-
-| Folder | What |
-|---|---|
-| `contracts/firebreak-core` | The pure decision rule, shared by contract, bot, evaluation and replay |
-| `contracts/firebreak-guardian` | The pool's admin |
-| `contracts/firebreak-policy` | The policy engine: `trigger`, `recover`, `resolve` |
-| `contracts/fixtures/thin-market-oracle` | The test price feed |
-| `crates/watcher` | The trigger bot (`firebreak-watcher`) |
-| `crates/backfill`, `crates/replay-lab` | Evaluation and replay |
-| `packages/web` | The dashboard |
-| `packages/sdk`, `packages/census`, `scripts/` | Chain tools, mainnet census, deploy and verify |
+Every claim maps to a file or command in [CLAIMS.md](CLAIMS.md). Review findings and the full list of limits are in [SECURITY.md](SECURITY.md). What each folder holds: [docs/DETAILS.md](docs/DETAILS.md#layout).
 
 MIT licence.

@@ -21,6 +21,16 @@ Firebreak gets no power over the pool's reserves, oracle or other settings.
 
 The full study is in [eval/fixed-v2.1-example.md](../eval/fixed-v2.1-example.md).
 
+**Who holds the pool.** On 23 Dec 2026 one account held 99.7% of the XLM and owed 99.6% of the USDC debt. One contract had lent 93.1% of the USDC. We don't know who they are. The [check page](https://firebreak-stellar.vercel.app/#/check/CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO) reads these shares from mainnet.
+
+**Which level.** If a policy is ever switched on there, we suggest level 4, the stricter one. Whoever brings 75% of a pool's backstop into the withdrawal queue can lift level 2. Nobody but the owners and the engine can lift level 4. The cost is that nobody can add deposits or collateral during a freeze. Our testnet run of this route used level 2. More in [contracts.md](handoff/contracts.md#level-2-or-level-4).
+
+**What a freeze doesn't stop.** At both levels, liquidations at a bad price and withdrawals go on.
+
+**For people who lend in the pool.** Neither tool needs the owners, and neither stops anything.
+- [Alerts](ALERTS.md) to Discord, Telegram or a webhook, from a program you run yourself. Delivery to a real Discord or Telegram is not tested yet.
+- `curl "https://firebreak-stellar.vercel.app/api/verdict"` says `ok`, `would_stop` or `cannot_judge` for each asset, now. Add `?pool=C...` for another Blend v2 pool.
+
 **The live watch.** From the repo root:
 
 ```sh
@@ -43,7 +53,7 @@ From our mainnet census of 24 Dec 2026, read at ledgers 66152365 to 66152378 (23
 | Etherfuse | Frozen (4) | $13,902 | $1,210 | 53.28% | On-Ice, Frozen | Yes | The admin account has enough signer weight |
 | Forex | Frozen (5) | $312, XLM only | $0, XLM only | 94.98% | Frozen only | Yes | The admin account has enough signer weight |
 
-Forex's other three assets have no usable price in its own source. Enough signer weight does not show that anyone still holds the keys.
+FixedV2.1's size is mostly one position: one account holds 99.7% of its XLM and owes 99.6% of its USDC debt. Forex's other three assets have no usable price in its own source. Enough signer weight does not show that anyone still holds the keys.
 
 - **For the four that could install it but have borrowing off,** a brake has nothing to stop today. The use is that when borrowing comes back, it comes back with a brake.
 - **Firebreak doesn't reopen a frozen pool.** That stays with the DAO and Blend's own rules, and Firebreak never lifts a freeze it did not set. Blend would refuse Active for all of the six except FixedV2.1. The other five share the old v2 backstop, whose LP token holds only 11.5 BLND and 0.019 USDC, so none of them meets Blend's backstop minimum. Orbit and Forex are also past the 75% queue limit, above which Blend refuses On-Ice too.
@@ -162,3 +172,16 @@ What it runs on:
 - Our own deployment of Blend v2 on testnet, using the mainnet Blend pool WASM.
 - A test price feed we write ourselves, labelled as such. Its prices are invented.
 - The DAO is a plain account, not a governor.
+
+## Layout
+
+| Folder | What |
+|---|---|
+| `contracts/firebreak-core` | The pure decision rule, shared by contract, bot, evaluation and replay |
+| `contracts/firebreak-guardian` | The pool's admin |
+| `contracts/firebreak-policy` | The policy engine: `trigger`, `recover`, `resolve` |
+| `contracts/fixtures/thin-market-oracle` | The test price feed |
+| `crates/watcher` | The trigger bot (`firebreak-watcher`) |
+| `crates/backfill`, `crates/replay-lab` | Evaluation and replay |
+| `packages/web` | The dashboard |
+| `packages/sdk`, `packages/census`, `scripts/` | Chain tools, mainnet census, deploy and verify |

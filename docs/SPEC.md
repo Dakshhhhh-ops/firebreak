@@ -13,7 +13,7 @@ Firebreak is an emergency brake for Blend v2 pools. It is for whoever controls a
 From the mainnet census of 24 Dec 2026, read on 23 Dec at 19:14 to 19:15 UTC, ledgers 66152365 to 66152378 (`packages/census/snapshots/census-2026-12-24.md`):
 
 - Six of the pools we found have been opened. Five could install Firebreak: FixedV2.1 through the owner of its admin contract (4 of 7 signatures), YieldBloxV2 through a governor vote of about 168 h, and Orbit, Forex and Etherfuse through admin accounts with enough signer weight. That does not show anyone still holds the keys, or that any owner wants it.
-- FixedV2.1 is the largest of the six and the only one with borrowing on: $94,167,672 supplied and $12,501,945 borrowed. Nobody who runs it has agreed to Firebreak. Our study of it recommends Shadow only (`eval/fixed-v2.1-example.md`).
+- FixedV2.1 is the largest of the six and the only one with borrowing on: $94,167,672 supplied and $12,501,945 borrowed. Most of that is one position: one account holds 99.7% of the XLM and owes 99.6% of the USDC debt. Nobody who runs it has agreed to Firebreak. Our study of it recommends Shadow only (`eval/fixed-v2.1-example.md`), and level 4 if it is ever switched on (section 3.3).
 - FixedV2 can't install it, because its admin key is locked.
 - Blend would refuse Active for the five other than FixedV2.1, because the old v2 backstop's LP token holds only 11.5 BLND and 0.019 USDC. For Orbit and Forex, with 75.21% and 94.98% of the backstop queued for withdrawal, it would accept only Frozen.
 - So for the four with borrowing off, the use is that when borrowing comes back, it comes back with a brake. A new pool can hand its admin to the guardian at setup.
@@ -76,7 +76,7 @@ Policy per (pool, asset), set by the DAO:
 - **Evidence:** the raw feed (not the pool's adapter), `records` N, `min_history`, `max_dev_bps`, `max_age`, optional independent references with `ref_max_dev_bps`, and `require_ref` (deviation alone is not enough; a fresh reference must also disagree).
 - **Reference rules, checked by `set_policy`:** a reference can't be the feed itself. Two references can't be the same SEP-40 contract (whatever asset they name) or the same Chainlink contract and id, because one party would then count as two that agree. `band_bps` can't exceed `max_dev_bps`. With references, `(ref_max_dev_bps + 1) * (10001 + band_bps) <= (band_bps + 1) * 10000`, so at most 697 at a band of 750. Otherwise one step down could lock a pool even with honest references.
 - **At most 8 policies per pool**, so the costliest `recover` fits in one transaction (`TooManyPolicies`).
-- **Action:** level 2 (default) or 4.
+- **Action:** level 2 (default) or 4. Level 4 also stops new deposits and added collateral. Choose it when a few parties could bring the backstop's withdrawal queue to 75%, because they could then lift level 2. For FixedV2.1 we suggest level 4 as the stricter choice.
 - **Mode:** `Shadow` or `Active`. A new policy always starts in Shadow; only the DAO promotes it. `set_mode(Active)` fails unless the guardian wiring is done (`GuardianNotReady`) and the feed has enough fresh rounds and every reference gives a fresh price (`EvidenceUnusable`).
 - **Recovery:** `min_hold_ledgers`, `normal_rounds` K, `band_bps`.
 
@@ -94,18 +94,18 @@ Functions:
 `Incident { id, pool, asset, mode, reason, price, baseline, dev_bps, refs, opened_ledger, opened_ts, prev_status, new_status, closed_ledger, outcome, hold, dao_only }`, readable by id and emitted as events. Outcome: Open, Recovered, Resolved, Superseded. The exact types are in `contracts/firebreak-policy/src/types.rs`; `docs/handoff/contracts.md` lists functions, errors and events.
 
 ### 3.4 What Firebreak can't do, even if every caller is hostile
-Move funds, change collateral factors, change the admin, set status 0/1/3 directly, block the DAO, or stop withdrawals and repayments (level 2). Tests prove each line against the real Blend WASM.
+Move funds, change collateral factors, change the admin, set status 0/1/3 directly, block the DAO, or stop withdrawals and repayments (at either level). Tests prove each line against the real Blend WASM.
 
 ## 4. Limits, stated openly
-1. **Reactive.** Nothing guarantees a trigger lands before a borrow in the same ledger. We report response time, never "guaranteed prevention".
+1. **Reactive.** Nothing guarantees a trigger lands before a borrow in the same ledger. In our first trial, a prepared attacker who started together with the bot often landed first, in the same ledger. We report response time, never "guaranteed prevention".
 2. **Griefing is cheap on thin markets.** The bad print in February cost about 5 USDC. The same trade can force a false freeze. Cost to users: no new borrows until recovery. Withdraw and repay stay open. `require_ref` raises the attacker's cost when a reference exists.
 3. **Slow drift** moves the median and is missed.
 4. **A feed poisoned for more than half the window** is missed without a reference.
-5. **Liquidations continue** at level 2 with the pool's own price. Firebreak can't stop liquidations against a manipulated *low* price. Blend has no status that does.
+5. **Liquidations and withdrawals continue** at both levels, with the pool's own price. Firebreak can't stop liquidations against a manipulated *low* price. Blend has no status that does.
 6. **Locked admins can't adopt it.** FixedV2 is one of the six opened pools and has a locked admin key. A pool whose admin is a contract needs one that can hand the role over, such as a governor, or the exact pool-status-admin code we support.
    - On the ownership route, the hand-over covers every pool behind that contract, the guardian's DAO can't be changed, the owner can't renounce while the guardian holds the ownership, and an offer to a wrong guardian can't be undone once it is accepted.
 7. **Unaudited.** Shadow mode needs no authority; use that first.
-8. **Level 2 can be lifted once per incident** by backstop depositors who can bring the withdrawal queue to 75%. The next `trigger` freezes at 4. A borrow made in between has happened.
+8. **Level 2 can be lifted once per incident** by backstop depositors who can bring the withdrawal queue to 75%. The next `trigger` freezes at 4. A borrow made in between has happened. Level 4 can't be lifted this way.
 9. **It does not reopen a frozen pool.** The engine lifts only its own freeze. A pool that was frozen before Firebreak was installed is reopened by the DAO through `set_status`, and only to a status Blend accepts at that moment, or by Blend's own `update_status` when the backstop recovers (statuses 3 and 5).
 10. More limits, with numbers, are in `docs/handoff/contracts.md` and `SECURITY.md`.
 
