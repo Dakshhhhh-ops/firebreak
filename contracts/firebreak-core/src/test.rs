@@ -206,6 +206,75 @@ fn recovery_listens_to_every_fresh_reference() {
     assert!(rec(&[reference(1_000)], &strict));
 }
 
+#[test]
+fn a_price_dated_more_than_a_minute_ahead_is_junk() {
+    let mut early = feed(&[100], 100);
+    early[0].ts = NOW + 60;
+    assert_eq!(decide(NOW, &early, &[], &CFG).reason, Reason::Ok);
+    early[0].ts = NOW + 61;
+    assert_eq!(decide(NOW, &early, &[], &CFG).reason, Reason::BadData);
+}
+
+#[test]
+fn exactly_the_required_history_is_enough() {
+    let v = decide(
+        NOW,
+        &rounds(&[9_999, 100, 100, 100, 100, 100, 100]),
+        &[],
+        &CFG,
+    );
+    assert_eq!((v.history, v.tripped), (CFG.min_history, true));
+}
+
+#[test]
+fn a_reference_at_exactly_the_limit_agrees() {
+    let trips = |price| decide(NOW, &feed(&[], price), &[reference(1_000)], &CFG).tripped;
+    assert!(!trips(1_100));
+    assert!(trips(1_101));
+}
+
+/// The median keeps the baseline if any reference backs it, whatever the order.
+#[test]
+fn one_bad_reference_cannot_replace_a_good_baseline() {
+    let bad = feed(&[10_000], 100);
+    for refs in [[100, 5_000], [5_000, 100]] {
+        let v = decide(NOW, &bad, &refs.map(reference), &CFG);
+        assert_eq!((v.tripped, v.baseline), (true, 100));
+    }
+}
+
+#[test]
+fn the_recovery_band_includes_its_edge() {
+    let ok = |newest| {
+        let r = feed(&[newest], 1_000);
+        recovered(NOW, &r, &[], 1_000, &REC, &CFG)
+    };
+    assert!(ok(1_030));
+    assert!(!ok(1_031));
+}
+
+/// Recovery needs K different rounds, and each no older than its place in line.
+#[test]
+fn repeated_or_old_rounds_do_not_count_toward_recovery() {
+    let ok = |r: &[Round]| {
+        assert_eq!(decide(NOW, r, &[], &CFG).reason, Reason::Ok);
+        recovered(NOW, r, &[], 1_000, &REC, &CFG)
+    };
+    let good = feed(&[], 1_000);
+    let mut repeated = good.clone();
+    repeated[1].ts = NOW;
+    repeated[2].ts = NOW;
+    assert!(ok(&good) && !ok(&repeated));
+
+    let late = |secs| {
+        let mut r = good.clone();
+        r[1..].iter_mut().for_each(|r| r.ts -= secs);
+        r
+    };
+    assert!(ok(&late(CFG.max_age)));
+    assert!(!ok(&late(CFG.max_age + 1)));
+}
+
 /// Known limits (SPEC section 4), kept as tests so nobody claims otherwise.
 #[test]
 fn slow_drift_and_a_long_poison_are_missed() {

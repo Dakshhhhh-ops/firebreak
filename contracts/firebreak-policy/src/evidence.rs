@@ -13,12 +13,18 @@
 
 use crate::{Policy, RefSource};
 use firebreak_core::{math::rescale, DecideCfg, RefPrice, Round, MAX_RECORDS, MAX_REFS};
-use soroban_sdk::{vec, Address, Env, Error, IntoVal, Map, Symbol, TryFromVal, Val, Vec, I256};
+use soroban_sdk::{
+    vec, Address, Bytes, BytesN, Env, Error, IntoVal, Map, Symbol, TryFromVal, Val, Vec, I256,
+};
 
 /// Chainlink's proxy rescales to the decimals the caller asks for.
 const CHAINLINK_DECIMALS: u32 = 18;
 /// Reflector returns at most this many records.
 const MAX_ROUNDS: usize = MAX_RECORDS as usize + 1;
+/// First bytes of the hashed evidence. A new layout needs a new number.
+const LAYOUT: &[u8; 8] = b"FBEVID01";
+/// Longest hashed evidence: 72 bytes, 24 for each round, 4, and 36 for each reference.
+const MAX_BYTES: usize = 72 + MAX_ROUNDS * 24 + 4 + MAX_REFS as usize * 36;
 
 pub struct Evidence {
     pub cfg: DecideCfg,
@@ -27,6 +33,8 @@ pub struct Evidence {
     rounds: [Round; MAX_ROUNDS],
     rounds_len: usize,
     refs: [RefPrice; MAX_REFS as usize],
+    /// Position in the policy's list of each reference that answered.
+    ref_ids: [u32; MAX_REFS as usize],
     refs_len: usize,
 }
 
@@ -37,6 +45,44 @@ impl Evidence {
 
     pub fn refs(&self) -> &[RefPrice] {
         &self.refs[..self.refs_len]
+    }
+
+    /// SHA-256 of everything `decide` was given, and the policy's other numbers.
+    /// The layout is public: docs/handoff/contracts.md, "Evidence hash".
+    pub fn fingerprint(&self, e: &Env, p: &Policy) -> BytesN<32> {
+        let mut buf = [0u8; MAX_BYTES];
+        let mut n = 0;
+        let mut put = |bytes: &[u8]| {
+            buf[n..n + bytes.len()].copy_from_slice(bytes);
+            n += bytes.len();
+        };
+        put(LAYOUT);
+        put(&e.ledger().timestamp().to_be_bytes());
+        put(&p.records.to_be_bytes());
+        put(&p.min_history.to_be_bytes());
+        put(&p.max_dev_bps.to_be_bytes());
+        put(&p.max_age.to_be_bytes());
+        put(&self.cfg.resolution.to_be_bytes());
+        put(&p.ref_max_dev_bps.to_be_bytes());
+        put(&(p.require_ref as u32).to_be_bytes());
+        put(&p.level.to_be_bytes());
+        put(&p.min_hold_ledgers.to_be_bytes());
+        put(&p.normal_rounds.to_be_bytes());
+        put(&p.band_bps.to_be_bytes());
+        put(&(self.rounds_len as u32).to_be_bytes());
+        for r in self.rounds() {
+            put(&r.price.to_be_bytes());
+            put(&r.ts.to_be_bytes());
+        }
+        put(&(self.refs_len as u32).to_be_bytes());
+        for (id, r) in self.ref_ids.iter().zip(self.refs()) {
+            put(&id.to_be_bytes());
+            put(&r.price.to_be_bytes());
+            put(&r.ts.to_be_bytes());
+            put(&r.max_age.to_be_bytes());
+        }
+        let bytes = Bytes::from_slice(e, &buf[..n]);
+        e.crypto().sha256(&bytes).to_bytes()
     }
 }
 
@@ -106,6 +152,7 @@ pub fn read(e: &Env, p: &Policy) -> Evidence {
             ts: 0,
             max_age: 0,
         }; MAX_REFS as usize],
+        ref_ids: [0; MAX_REFS as usize],
         refs_len: 0,
     };
 
@@ -127,7 +174,7 @@ pub fn read(e: &Env, p: &Policy) -> Evidence {
         return ev;
     }
     let decimals = call(e, &p.feed, "decimals", vec![e]);
-    for r in p.refs.iter().take(MAX_REFS as usize) {
+    for (id, r) in (0..).zip(p.refs.iter()).take(MAX_REFS as usize) {
         let price = decimals.and_then(|d| read_ref(e, &r.source, d));
         let Some(Round { price, ts }) = price else {
             ev.complete = false;
@@ -138,6 +185,7 @@ pub fn read(e: &Env, p: &Policy) -> Evidence {
             ts,
             max_age: r.max_age,
         };
+        ev.ref_ids[ev.refs_len] = id;
         ev.refs_len += 1;
     }
     ev

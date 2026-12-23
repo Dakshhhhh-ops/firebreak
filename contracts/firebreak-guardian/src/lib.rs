@@ -34,7 +34,12 @@ pub mod status_admin {
 }
 
 /// Code hash of the only status-admin this contract works with: the vendored one.
-/// It has no upgrade function, so a contract that matches once always does.
+/// It has no upgrade function, so a contract deployed with this hash keeps it.
+///
+/// One that borrows its code through an executable reference (CAP-85) matches
+/// too, until the owner of the reference swaps it. The network resolves the
+/// reference before it answers, so no contract can tell the two apart. The
+/// ledger entry can: see "Borrowed code" in docs/handoff/contracts.md.
 const STATUS_ADMIN_HASH: [u8; 32] = [
     0x3d, 0xcd, 0x91, 0x3e, 0x45, 0x83, 0xeb, 0x1b, 0xf5, 0xcf, 0x5d, 0xc0, 0xde, 0x19, 0x7c, 0x5a,
     0x77, 0xd9, 0x44, 0x05, 0x7c, 0xc7, 0xb4, 0xd7, 0xfa, 0xf0, 0x37, 0x9c, 0x2c, 0xb1, 0xb3, 0x48,
@@ -65,6 +70,8 @@ pub enum Error {
     /// Not the vendored status-admin code. Another contract might take this one
     /// as its owner and have no way to give the ownership back.
     UnknownStatusAdmin = 7,
+    /// The status-admin does not belong to this guardian's DAO right now.
+    WrongOwner = 8,
 }
 
 /// A freeze the policy lane made and may still undo.
@@ -282,13 +289,19 @@ impl Guardian {
         dao_call(&e, pool, "set_status_admin");
     }
 
-    /// Second half of the hand-over, after the old owner called the
-    /// status-admin's `transfer_ownership` with this contract's address. Refuses
-    /// code other than the vendored status-admin.
+    /// Second half of the hand-over, after the DAO called the status-admin's
+    /// `transfer_ownership` with this contract's address. Refuses code other than
+    /// the vendored status-admin, and any owner but this contract's own DAO, so
+    /// that nobody loses the ownership to a guardian that others command.
     pub fn accept_status_admin(e: Env, status_admin: Address) {
         require_dao(&e);
         require_known_code(&e, &status_admin);
-        status_admin::Client::new(&e, &status_admin).accept_ownership();
+        let c = status_admin::Client::new(&e, &status_admin);
+        // An open offer leaves the owner as it is until someone accepts.
+        if c.get_owner() != Some(Self::dao(e.clone())) {
+            panic_with_error!(&e, Error::WrongOwner);
+        }
+        c.accept_ownership();
         end_holds_behind(&e, &status_admin);
         dao_call(&e, status_admin, "accept_status_admin");
     }

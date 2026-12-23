@@ -1,5 +1,7 @@
 //! Every test runs against the deployed Blend v2 pool WASM. Auth is mocked, so
 //! calls to the policy lane stand for a hostile engine unless a test says otherwise.
+//!
+//! `FIREBREAK_WASM_DIR=<dir>` runs the same tests on the built guardian WASM.
 extern crate std;
 
 use super::*;
@@ -9,7 +11,9 @@ use firebreak_fixtures::{status_admin, *};
 use proptest::prelude::*;
 use soroban_sdk::{
     testutils::{Address as _, Ledger, MockAuth, MockAuthInvoke},
-    vec, IntoVal, Val,
+    vec,
+    xdr::{self, LedgerEntryData, ScVal},
+    Bytes, BytesN, ContractExecutable, ContractExecutableRef, IntoVal, String, Val,
 };
 
 struct T {
@@ -17,7 +21,7 @@ struct T {
     g: GuardianClient<'static>,
     dao: Address,
     engine: Address,
-    /// Owned by `w.admin` and offered to the guardian.
+    /// Owned by the DAO and offered to the guardian.
     sa: status_admin::Client<'static>,
 }
 
@@ -40,12 +44,20 @@ fn setup_behind() -> T {
     t
 }
 
+fn deploy_guardian(e: &Env, dao: &Address, engine: Option<Address>) -> GuardianClient<'static> {
+    let args = (dao.clone(), engine);
+    let id = match wasm("firebreak_guardian") {
+        Some(code) => e.register(code.as_slice(), args),
+        None => e.register(Guardian, args),
+    };
+    GuardianClient::new(e, &id)
+}
+
 fn deployed() -> T {
     let w = World::new();
     let (dao, engine) = (Address::generate(&w.e), Address::generate(&w.e));
-    let args = (dao.clone(), Some(engine.clone()));
-    let g = GuardianClient::new(&w.e, &w.e.register(Guardian, args));
-    let sa = deploy_status_admin(&w.e, &w.admin);
+    let g = deploy_guardian(&w.e, &dao, Some(engine.clone()));
+    let sa = deploy_status_admin(&w.e, &dao);
     sa.transfer_ownership(&g.address, &(w.e.ledger().sequence() + 100_000));
     T {
         w,
@@ -262,7 +274,7 @@ fn every_dao_wrapper_rejects_everyone_else() {
     }
     assert_eq!(t.w.status(), 1);
     assert_eq!(t.w.pool.get_admin(), t.g.address);
-    assert_eq!(t.sa.get_owner(), Some(t.w.admin.clone()));
+    assert_eq!(t.sa.get_owner(), Some(t.dao.clone()));
     assert_eq!(t.g.status_admin(&t.w.pool.address), None);
 }
 
@@ -486,7 +498,7 @@ fn a_guardian_can_own_the_status_admin() {
     t.g.set_status_admin(pool, &Some(sa.clone()));
     assert!(!t.g.is_ready(pool, &t.engine)); // not the owner yet
     t.sa.transfer_ownership(&t.g.address, &until);
-    assert_eq!(signers(&t), std::slice::from_ref(&w.admin));
+    assert_eq!(signers(&t), std::slice::from_ref(&t.dao));
     assert!(!t.g.is_ready(pool, &t.engine));
     t.g.accept_status_admin(sa);
     assert_eq!(signers(&t), std::slice::from_ref(&t.dao));
@@ -554,7 +566,7 @@ fn handing_ownership_back_ends_the_hold_on_every_pool_behind_it() {
     }
 
     let until = w.e.ledger().sequence() + 100;
-    t.g.return_status_admin(sa, &w.admin, &until);
+    t.g.return_status_admin(sa, &t.dao, &until);
     for p in [a, b] {
         assert_eq!(t.g.hold_id(p), 0);
         assert_eq!((t.g.policy_restore(p), status(p)), (2, 2));
@@ -743,12 +755,146 @@ fn a_rehearsal_proves_the_dao_and_the_way_back() {
     };
     assert!(rehearse(&t.g));
     // The real status-admin was never part of it.
-    assert_eq!(t.sa.get_owner(), Some(t.w.admin.clone()));
+    assert_eq!(t.sa.get_owner(), Some(t.dao.clone()));
 
     // A guardian with someone else as its DAO fails before anything is at stake.
-    let args = (Address::generate(e), None::<Address>);
-    let wrong = GuardianClient::new(e, &e.register(Guardian, args));
+    let wrong = deploy_guardian(e, &Address::generate(e), None);
     assert!(!rehearse(&wrong));
+}
+
+/// Review round 3, M1: the honest code with a hostile DAO took the status-admin
+/// as soon as it was offered.
+#[test]
+fn a_guardian_with_another_dao_cannot_take_an_offered_status_admin() {
+    let t = deployed();
+    let (e, owner, sa) = (&t.w.e, &t.dao, &t.sa);
+    let pool = &t.w.pool.address;
+    t.w.move_behind(sa);
+    let mallory = Address::generate(e);
+    let evil = deploy_guardian(e, &mallory, None);
+    let until = e.ledger().sequence() + 100;
+    let offer = |until: u32| {
+        let args = (&evil.address, until).into_val(e);
+        one_signature(e, owner, &sa.address, "transfer_ownership", args);
+        sa.transfer_ownership(&evil.address, &until);
+    };
+    offer(until);
+    assert_eq!(sa.get_owner(), Some(owner.clone())); // still, while the offer is open
+    let args = (&sa.address,).into_val(e);
+    one_signature(e, &mallory, &evil.address, "accept_status_admin", args);
+    let r = evil.try_accept_status_admin(&sa.address);
+    assert_eq!(r, Err(Ok(Error::WrongOwner.into())));
+
+    // The owner still rules the pool, withdraws the offer and picks the right one.
+    let args = (pool, 4u32).into_val(e);
+    one_signature(e, owner, &sa.address, "set_status", args);
+    sa.set_status(pool, &4);
+    offer(0);
+    e.mock_all_auths();
+    assert!(sa.try_accept_ownership().is_err());
+    sa.transfer_ownership(&t.g.address, &until);
+    t.g.accept_status_admin(&sa.address);
+    assert_eq!(sa.get_owner(), Some(t.g.address.clone()));
+}
+
+/// Only the DAO's own offer counts, whoever owned the status-admin before.
+#[test]
+fn a_hand_over_can_be_repeated_but_only_from_the_dao() {
+    let t = deployed();
+    let (e, g, sa, dao) = (&t.w.e, &t.g, &t.sa, &t.dao);
+    let until = &(e.ledger().sequence() + 100);
+    let accept = |g: &GuardianClient| g.try_accept_status_admin(&sa.address).map(|_| ());
+    let refused = Err(Ok(Error::WrongOwner.into()));
+
+    // The DAO sells it to someone else while the guardian's offer is open.
+    let other = &Address::generate(e);
+    sa.transfer_ownership(other, until);
+    sa.accept_ownership();
+    assert_eq!(accept(g), refused);
+    sa.transfer_ownership(&g.address, until);
+    assert_eq!(accept(g), refused);
+    // Back with the DAO, it works, and works again after the way back.
+    sa.transfer_ownership(dao, until);
+    sa.accept_ownership();
+    for _ in 0..2 {
+        sa.transfer_ownership(&g.address, until);
+        assert_eq!(accept(g), Ok(()));
+        g.return_status_admin(&sa.address, dao, until);
+        sa.accept_ownership();
+        assert_eq!(sa.get_owner(), Some(dao.clone()));
+    }
+    // From one guardian to the next, also with the same DAO, only through the DAO.
+    sa.transfer_ownership(&g.address, until);
+    assert_eq!(accept(g), Ok(()));
+    let next = &deploy_guardian(e, dao, None);
+    g.return_status_admin(&sa.address, &next.address, until);
+    assert_eq!(accept(next), refused);
+    g.return_status_admin(&sa.address, dao, until);
+    sa.accept_ownership();
+    sa.transfer_ownership(&next.address, until);
+    assert_eq!(accept(next), Ok(()));
+    // Nobody owns it.
+    next.return_status_admin(&sa.address, dao, until);
+    sa.accept_ownership();
+    sa.renounce_ownership();
+    assert_eq!(accept(g), refused);
+}
+
+/// The executable in a contract's ledger entry, as any RPC node returns it.
+fn ledger_executable(e: &Env, contract: &Address) -> xdr::ContractExecutable {
+    let entries = e.to_ledger_snapshot().ledger_entries;
+    let found = entries.into_iter().find_map(|(_, (entry, _))| {
+        let LedgerEntryData::ContractData(d) = entry.data else {
+            return None;
+        };
+        match d.val {
+            ScVal::ContractInstance(i) if d.contract == contract.into() => Some(i.executable),
+            _ => None,
+        }
+    });
+    found.unwrap()
+}
+
+/// CAP-85: a contract can run whatever code an entry of another contract names.
+/// The host answers with the hash behind the reference, so the guardian can't
+/// refuse such a status-admin. Only its ledger entry gives it away.
+#[test]
+fn limit_borrowed_code_looks_like_the_vendored_code_to_a_contract() {
+    let t = deployed();
+    let (e, g, dao) = (&t.w.e, &t.g, &t.dao);
+    let (lender, tag) = (&t.w.flash_receiver, String::from_str(e, "admin"));
+    let lend = |code: &[u8]| {
+        let bytes = Bytes::from_slice(e, code);
+        let hash = e.deployer().upload_contract_wasm(bytes);
+        e.as_contract(lender, || e.executable_refs().set(&tag, &hash));
+    };
+    lend(status_admin::WASM);
+    let code = ContractExecutable::ExternalRef(ContractExecutableRef {
+        owner: lender.clone(),
+        tag: tag.clone(),
+    });
+    let salt = BytesN::from_array(e, &[1; 32]);
+    let deployer = e.deployer().with_address(dao.clone(), salt);
+    let borrowed = deployer.deploy_contract(code, (dao,));
+    let own = &t.sa.address;
+
+    assert_eq!(borrowed.executable(), own.executable());
+    let is_plain = |c| {
+        let hash = xdr::Hash(STATUS_ADMIN_HASH);
+        ledger_executable(e, c) == xdr::ContractExecutable::Wasm(hash)
+    };
+    assert_eq!((is_plain(own), is_plain(&borrowed)), (true, false));
+
+    // Accepted, and then the lender swaps the code: the ownership is stuck.
+    let until = e.ledger().sequence() + 100;
+    status_admin::Client::new(e, &borrowed).transfer_ownership(&g.address, &until);
+    g.accept_status_admin(&borrowed);
+    lend(pool::WASM);
+    assert_ne!(borrowed.executable(), own.executable());
+    assert!(g.try_return_status_admin(&borrowed, dao, &until).is_err());
+    // A route through it is refused from now on.
+    let route = g.try_set_status_admin(&t.w.pool.address, &Some(borrowed));
+    assert_eq!(route, Err(Ok(Error::UnknownStatusAdmin.into())));
 }
 
 /// A route is always followed, also when the direct way would have worked.

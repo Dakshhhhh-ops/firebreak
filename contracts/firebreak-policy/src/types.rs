@@ -85,6 +85,26 @@ pub enum Outcome {
     Superseded = 3,
 }
 
+/// `Check::reason` when `require_ref` is set and no reference is fresh.
+pub const NO_REFERENCE: u32 = 7;
+
+/// `firebreak_core::Verdict`, with one more reason.
+#[contracttype]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct Check {
+    pub tripped: bool,
+    /// 0 to 6 as in `Reason`. 7: the policy requires a reference and none is
+    /// fresh, so nothing can trip. Only 0 means the price is normal.
+    pub reason: u32,
+    pub current: i128,
+    pub median: i128,
+    pub baseline: i128,
+    pub dev_bps: u32,
+    pub history: u32,
+    pub refs_used: u32,
+    pub ref_dev_bps: u32,
+}
+
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Incident {
@@ -113,6 +133,9 @@ pub struct Incident {
     /// 0 while open.
     pub closed_ledger: u32,
     pub outcome: Outcome,
+    /// SHA-256 of everything `decide` was given at the trip. The byte layout is
+    /// under "Evidence hash" in docs/handoff/contracts.md.
+    pub evidence_hash: BytesN<32>,
 }
 
 #[contracterror]
@@ -121,7 +144,7 @@ pub struct Incident {
 pub enum Error {
     NoPolicy = 1,
     InvalidPolicy = 2,
-    /// The evidence doesn't hold. Nothing was stored.
+    /// The evidence is good and the price is normal. Nothing was stored.
     NotTripped = 3,
     /// An incident is open and the pool is already as strict as the policy asks.
     AlreadyOpen = 4,
@@ -135,7 +158,8 @@ pub enum Error {
     TooManyPolicies = 10,
     /// The pool is already this strict without Firebreak. Nothing was stored.
     AlreadyFrozen = 11,
-    /// A feed or reference failed to answer, or gave no usable price.
+    /// A feed or reference failed to answer or gave no usable price, so the price
+    /// can't be called normal or not. Nothing was stored.
     EvidenceUnusable = 12,
     /// Only the DAO may close this incident.
     DaoOnly = 13,
