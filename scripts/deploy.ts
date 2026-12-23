@@ -3,7 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
 import {
-  Asset, Chain, Operation, POOL_STATUS, PASSPHRASE, RequestType, SorobanDataBuilder, TESTNET_BID, TransactionBuilder,
+  Asset, Chain, Operation, POOL_STATUS, PASSPHRASE, RequestType, SorobanDataBuilder, TESTNET_BID, TESTNET_HORIZON, TransactionBuilder,
   contract, deployOp, rpc, scValToNative, sha256, stellarAsset, xdr, type Args,
 } from '../packages/sdk/src/index.ts';
 import {
@@ -268,7 +268,9 @@ await step('status_admin.multisig', async () => {
   for (const s of SIGNERS) builder.addOperation(Operation.setOptions({ signer: { ed25519PublicKey: pub(s), weight: 1 } }));
   builder.addOperation(Operation.setOptions({ masterWeight: 0, lowThreshold: THRESHOLD, medThreshold: THRESHOLD, highThreshold: THRESHOLD }));
   const tx = builder.build();
-  tx.sign(keys.multisig);
+  // An earlier deployment with the same keys already switched the account's own key off. Then four signers confirm the same setup.
+  const own = (await (await fetch(`${TESTNET_HORIZON}/accounts/${pub('multisig')}`)).json()).signers.find((s: { key: string }) => s.key === pub('multisig'));
+  tx.sign(...(own.weight ? [keys.multisig] : SIGNERS.slice(0, THRESHOLD).map((s) => keys[s])));
   const sent = await chain.submit(tx);
   if (!sent.ok) throw new Error(`the multisig was not set up: ${sent.hash}`);
   return sent;
