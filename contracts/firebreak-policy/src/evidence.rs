@@ -9,7 +9,7 @@
 //! gain a recovery that way.
 //!
 //! A fresh timestamp does not prove a fresh trade: when an asset doesn't trade,
-//! Reflector repeats the last price in every new round.
+//! Reflector used to repeat the last price, and one small trade can set a round.
 
 use crate::{Policy, RefSource};
 use firebreak_core::{math::rescale, DecideCfg, RefPrice, Round, MAX_RECORDS, MAX_REFS};

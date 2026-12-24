@@ -8,6 +8,8 @@ A DAO writes a policy for its Blend v2 pool: the evidence that counts, the one p
 
 Firebreak is an emergency brake for Blend v2 pools. It is for whoever controls a pool, now or before it opens: an account key, a multisig, a governor, or the owner of a pool-status-admin contract. It is not a way to reopen a frozen pool.
 
+It is meant to work together with a price check inside the pool. The check refuses a big jump for one round, and Firebreak uses that round to stop borrowing. On its own it doesn't reliably beat a prepared attacker (section 4, limit 1).
+
 ### Where Blend's pools stand
 
 From the mainnet census of 24 Dec 2026, read on 23 Dec at 19:14 to 19:15 UTC, ledgers 66152365 to 66152378 (`packages/census/snapshots/census-2026-12-24.md`):
@@ -91,13 +93,13 @@ Functions:
 - With several open incidents on one pool, the pool is restored only when the last one closes.
 - A Shadow incident must never block a later Active trip.
 
-`Incident { id, pool, asset, mode, reason, price, baseline, dev_bps, refs, opened_ledger, opened_ts, prev_status, new_status, closed_ledger, outcome, hold, dao_only }`, readable by id and emitted as events. Outcome: Open, Recovered, Resolved, Superseded. The exact types are in `contracts/firebreak-policy/src/types.rs`; `docs/handoff/contracts.md` lists functions, errors and events.
+`Incident { id, pool, asset, mode, reason, price, baseline, dev_bps, refs, opened_ledger, opened_ts, prev_status, new_status, closed_ledger, outcome, hold, dao_only, evidence_hash }`, readable by id and emitted as events. Outcome: Open, Recovered, Resolved, Superseded. The exact types are in `contracts/firebreak-policy/src/types.rs`; `docs/handoff/contracts.md` lists functions, errors and events.
 
 ### 3.4 What Firebreak can't do, even if every caller is hostile
 Move funds, change collateral factors, change the admin, set status 0/1/3 directly, block the DAO, or stop withdrawals and repayments (at either level). Tests prove each line against the real Blend WASM.
 
 ## 4. Limits, stated openly
-1. **Reactive.** Nothing guarantees a trigger lands before a borrow in the same ledger. In our first trial, a prepared attacker who started together with the bot often landed first, in the same ledger. We report response time, never "guaranteed prevention".
+1. **Reactive.** Nothing guarantees a trigger lands before a borrow in the same ledger. In counted races on testnet, 20 rounds each, a prepared attacker won 10 and 16 with one trigger against one attack, 3 against four triggers, and 13 with four attacks against four triggers (`docs/RACE.md`). We report response time, never "guaranteed prevention".
 2. **Griefing is cheap on thin markets.** The bad print in February cost about 5 USDC. The same trade can force a false freeze. Cost to users: no new borrows until recovery. Withdraw and repay stay open. `require_ref` raises the attacker's cost when a reference exists.
 3. **Slow drift** moves the median and is missed.
 4. **A feed poisoned for more than half the window** is missed without a reference.
@@ -121,6 +123,6 @@ Move funds, change collateral factors, change the admin, set status 0/1/3 direct
 Two identical pools from the real Blend v2 WASM with the real recorded prices and request amounts, one with Firebreak. A response-time slider (seconds after the first bad round **or** after the accepted one) shows which borrows would have been blocked. Everything runs offline with `cargo test`. State what is real, what is reconstructed and what is assumed (unchanged attacker timing and ordering).
 
 ## 7. Judges' path
-[JUDGE.md](../JUDGE.md) has a three-minute and a ten-minute path. After that, read about Fixed v2.1 in the README, then the table of all six opened pools: who can install Firebreak, who can't, and why. It comes from `packages/census/snapshots/census-2026-12-24.json`. The "Check a pool" page of the dashboard reads any Blend v2 pool the same way. `cd packages/census && npm ci && npm test` tests the census code, and `npm run census -- --out snapshots` reads mainnet again.
+[JUDGE.md](../JUDGE.md) has a three-minute and a ten-minute path. After that, read about Fixed v2.1 in the README, then the table of all six opened pools in `docs/DETAILS.md`: who can install Firebreak, who can't, and why. It comes from `packages/census/snapshots/census-2026-12-24.json`. The "Check a pool" page of the dashboard reads any Blend v2 pool the same way. `cd packages/census && npm ci && npm test` tests the census code, and `npm run census -- --out snapshots` reads mainnet again.
 
 `make demo` (offline, no keys), `make test`, `make verify` (checks every testnet ID and hash). Every README claim maps to a command or hash in `CLAIMS.md`.

@@ -28,7 +28,7 @@ Every round of Reflector's Stellar-DEX feed that Horizon still holds, for every 
 | Calibration | 29,022 | 12 Nov 2025 | 20 Feb 2026 | 14 gaps, longest 90 min |
 | Holdout | 87,339 | 21 Feb 2026 | 21 Dec 2026 | 93 gaps, none over 30 min |
 
-- The feed repeats the last price when nothing trades, so neighbouring rounds are not independent samples.
+- Until late February 2026 the feed repeated the last price when nothing traded: 73% to 78% of all prices were the same as in the round before. That fell to 27% to 28% in March and April and to 2% or less since May; such rounds now mostly have no price (`node scripts/feed-repeats.ts`). So neighbouring rounds are not independent samples, above all in the calibration data.
 - Many thin assets have long stretches with no price. The feed dropped 19 assets on 7 Sep. Those stretches show as "blind" below.
 - This first run used no reference price, so `require_ref` is not part of it. The second experiment at the end adds one.
 

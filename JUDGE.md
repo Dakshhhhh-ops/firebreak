@@ -2,6 +2,8 @@
 
 Firebreak lets anyone stop new borrowing on a Blend pool when a price looks wrong, under rules the pool's owners set in advance.
 
+It works together with the pool's own price check. That check refuses a big jump for one round, and Firebreak uses the round to stop borrowing. On its own it often loses to a prepared attacker: 26 of 40 counted races with one trigger against one attack. [All results](README.md#against-a-prepared-attacker).
+
 It is testnet only and unaudited. We staged the prices. No pool owner has agreed to use it. The other limits are in the [README](README.md#know-this-first).
 
 ## Three minutes
@@ -11,7 +13,7 @@ You need a browser. No wallet and no install.
 **1. Attack a pool and stop it (about 1 minute).**
 - **Do:** open https://firebreak-stellar.vercel.app/#/live and press "Use a throwaway test key and run every step".
 - **See:** the steps run in order. A fake price makes a 5,000 sUSD loan possible. The page triggers the stop. The same loan is then sent and refused. At the end it says "All steps ran", with a link to each transaction.
-- **Proves:** someone with no special rights can stop a loan, and can reopen the pool once the price is normal.
+- **Proves:** someone with no special rights can stop borrowing, and can reopen the pool once the price is normal. The page sends the stop before the loan, so it doesn't show who would win a race.
 - **If it stops halfway:** another visitor may be using the same pool. Press the button again, or go to step 2.
 
 **2. Recheck our claims yourself (30 seconds).**
@@ -27,12 +29,12 @@ You need a browser. No wallet and no install.
 **4. See the owners set the status by hand (20 seconds).**
 - **Do:** open the pool's mainnet transactions of [4 November](https://stellar.expert/explorer/public/tx/64c0d59f73b0c8fa428692347022037356cd235a6b2cee3a276a7c64009f0bbe) and [10 November 2026](https://stellar.expert/explorer/public/tx/5dd362339f74f52ecbb6415d81a072a7c4c0943127c1a8c77823559ad524bb06).
 - **See:** a `set_status` call with four signatures in each.
-- **Proves:** these owners do use the control that Firebreak automates. Both calls opened borrowing, and the ledger doesn't say why.
+- **Proves:** these owners do use the control that Firebreak automates. Both calls set the pool to Active, which allows borrowing. The record doesn't show why, or what the status was before.
 
 **5. Move the slider (30 seconds).**
 - **Do:** open https://firebreak-stellar.vercel.app/#/replay, choose "the first bad price" and drag.
 - **See:** up to 327 s, all three February loans are blocked, $10.87M. From 545 s, none are.
-- **Proves:** how much time there was. This is a reconstruction on Blend's own code, and speed decides the result. A prepared attacker can be much faster than February's.
+- **Proves:** how much time there was in February. The pool's own check refused the first bad price, and that bought most of it. This is a reconstruction on Blend's own code. A prepared attacker is much faster, and we [counted those races](README.md#against-a-prepared-attacker) too.
 
 ## Ten minutes
 
@@ -53,7 +55,7 @@ The first Rust command has to compile, and that takes most of the time. If you a
 bash scripts/verify.sh
 ```
 
-- **See:** one `ok` line per check, then `524 ok, 0 failed`. The number grows when we add records.
+- **See:** one `ok` line per check, then `776 ok, 0 failed, 1 recorded but not checked`. That one is a read made during the hand-over that left no transaction to look up. The number grows when we add records.
 - **Time:** 28 s on our Windows laptop, plus a package install the first time.
 - **Offline:** `bash scripts/verify.sh --offline` checks the saved copies in about 4 s.
 
@@ -99,7 +101,7 @@ cmp /tmp/replay.json eval/replay-yieldblox.json && echo same
 **Working product**
 - [The test pool you can attack](https://firebreak-stellar.vercel.app/#/live)
 - [13 claims rechecked in your browser](https://firebreak-stellar.vercel.app/#/proof), and [the linked transactions](README.md#proof)
-- [How the bot behaves](docs/handoff/bot.md)
+- [How the bot behaves](docs/handoff/bot.md), and [how it does against a prepared attacker](docs/RACE.md), losses included
 
 **Innovation**
 - [The route for a pool whose admin can only set the status](docs/handoff/contracts.md#a-pool-whose-admin-is-a-status-admin-contract)

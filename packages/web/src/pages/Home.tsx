@@ -203,7 +203,7 @@ function WhoCanUse() {
   const lending = opened.filter((p) => p.status <= 1);
   return (
     <Section id="who" title="Who could use it" note={<><p>Read from Stellar mainnet on {date(Date.parse(census.generated_at) / 1000)}, ledger {int(census.latest_ledger)}. Dollar values use each pool's own price source.</p><p>"Could" means the signatures on-chain allow it. None of these pools uses Firebreak, and their owners have not endorsed it.</p></>}>
-      <p><strong>Of Blend's {opened.length} opened pools, {canInstall("yes")} could install it{canInstall("no") > 0 && ` and ${canInstall("no")} can't`}.</strong> So could a new pool, before it opens.</p>
+      <p><strong>Of the {opened.length} opened Blend pools we studied, {canInstall("yes")} could install it{canInstall("no") > 0 && ` and ${canInstall("no")} can't`}.</strong> So could a new pool, before it opens.</p>
       {lending.map((p) => p.money && <p key={p.id}>When we looked, borrowing was on in {lending.length === 1 ? "only one of them" : "this one"}: {p.name}. {moneyLine(p.money, false)} {isConcentrated(p.id) && `${sharesLine(RECORDED)} `}{why(p)}</p>)}
       <Table stack label="Size of each opened pool and whether it could install Firebreak">
         <thead><tr><th>Pool</th><th>Supplied</th><th>Borrowed</th><th>Held</th><th>Borrowing</th><th>Install the brake</th></tr></thead>

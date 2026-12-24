@@ -75,18 +75,18 @@ The tests for every fix are in `contracts/firebreak-policy/src/test.rs` and `con
 
 The full list, with numbers, is under "Limits" and "Level 2 or level 4" in [docs/handoff/contracts.md](docs/handoff/contracts.md). In short:
 
-- **It is reactive.** Nothing makes a trigger land before a borrow in the same ledger.
+- **It is reactive, and on its own it doesn't reliably beat a prepared attacker.** Nothing makes a trigger land before a borrow in the same ledger. In counted races on testnet the attacker won 26 of 40 with one trigger against one attack, 3 of 20 against four triggers, and 13 of 20 when it sent four attacks too. Use it together with a price check in the pool: the check refuses a big jump for one round, and Firebreak uses that round. A bad price small enough to pass the check gives no head start. See [docs/RACE.md](docs/RACE.md).
 - **Level 2 can be lifted once per incident** by backstop depositors who can bring the withdrawal queue to 75%. Choose level 4 if a few parties could do that.
 - **After `resolve`, nothing freezes the pool again** unless the evidence trips again. A DAO that wants the freeze to last should set status 4 through the guardian first, then resolve.
 - **False freezes are cheap on thin markets.** One trade can force one. New borrows stop until recovery. Withdraw and repay stay open.
 - **Without references, a small step down and back can freeze an honest pool until the DAO acts.** Use three or more references where they exist.
 - **A single reference that disagrees at the trip leaves recovery to the DAO.** One bad fresh reference also blocks recovery for as long as it keeps publishing.
 - **One bad print every sixth round keeps a frozen pool frozen**, because recovery needs 6 normal rounds in a row.
-- **Fresh timestamps don't prove fresh trades.** The feed repeats the last price when nothing trades.
+- **Fresh timestamps don't prove fresh trades.** Until late February 2026 Reflector repeated the last price when nothing traded. Now it mostly publishes no price for such a round, but one small trade can still set one.
 - **Slow drift, a feed poisoned for more than half its window without a reference, and a jump after a long silence are missed.**
-- **Liquidations and withdrawals continue** during a freeze, at the pool's own price. Blend has no status that stops them.
+- **Liquidations and withdrawals continue** during a freeze, at the pool's own price. Blend has no status that stops them. So someone who already has a loan can take good collateral out while a bad price makes the rest look like enough. A freeze that is in time doesn't prevent that.
 - **Blend refuses to reopen while 75% of the backstop is queued**, so `recover` fails until the queue drains or the DAO acts.
-- **An admin change could leave an incident stuck.** If the pool's admin moved away from the guardian while an incident was open, `recover` failed with `GuardianRejected` until the DAO called `resolve`. The fix is on `main`: proposing a new admin ends the engine's claim, like any other DAO decision. The code on testnet doesn't have it yet; it ships with the next testnet deploy. A freeze made after the proposal can still end up stuck in this way.
+- **An admin change could leave an incident stuck.** If the pool's admin moved away from the guardian while an incident was open, `recover` failed with `GuardianRejected` until the DAO called `resolve`. Fixed, also in the code on testnet: proposing a new admin ends the engine's claim, like any other DAO decision. A freeze made after the proposal can still end up stuck in this way.
 - **For pools behind a pool-status-admin contract:**
   - A wrong address in the hand-over is permanent if an account or a contract with other code accepts there. A genuine guardian with another DAO refuses.
   - The guardian's DAO can't be changed.

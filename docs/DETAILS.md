@@ -16,14 +16,15 @@ Firebreak gets no power over the pool's reserves, oracle or other settings.
 
 **What our study of this pool found.** It was made after seeing the data, so it is not blind.
 - The feed this pool reads had no bad price we could find in 13 months. Nothing shows that a live policy would have helped, which is why we recommend Shadow only.
-- The gap is in the pool's own price check: it accepts one XLM step of up to 60%. A wrong price inside that limit reaches the pool in the same round in which Firebreak can first trip, so it would be a race.
+- The gap is in the pool's own price check: it accepts one XLM step of up to 60%. A wrong price inside that limit reaches the pool in the same round in which Firebreak can first trip, so it would be a race, and a prepared attacker [often wins those](#against-a-prepared-attacker). A bigger step is refused for one round, and Firebreak can use that round.
+- This may be getting easier. Since 22 Dec 2026 [Reflector's own node software](https://github.com/reflector-network/reflector-node/commit/cb138a3) moves a published price by at most 10% per 5-minute round. On the Stellar-DEX feed two prices of that day moved by exactly 10%: [one](https://stellar.expert/explorer/public/tx/d0129015e20c13b17c403439749febc0c4be7182e8a613a2c33a2641ef6e13b6), [two](https://stellar.expert/explorer/public/tx/36d59cee6c4af169327e44a0d7c624d0c769837ff4d9b5cdb2f9e62673f87a6c). On the feed Fixed v2.1 reads we have seen no such step, so we don't know whether the limit is on there. Where it is, our 7.5% limit should trip on the first step, some rounds before the price is harmful. We have not tested that, and Reflector can change it.
 - The XLM rule we chose trips only when a required second price disagrees. It had 0 false alarms in the later 303 days, against 4 without the second price. The same idea failed for EURC, so only XLM uses it.
 
 The full study is in [eval/fixed-v2.1-example.md](../eval/fixed-v2.1-example.md).
 
 **Who holds the pool.** On 23 Dec 2026 one account held 99.7% of the XLM and owed 99.6% of the USDC debt. One contract had lent 93.1% of the USDC. We don't know who they are. The [check page](https://firebreak-stellar.vercel.app/#/check/CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO) reads these shares from mainnet.
 
-**Which level.** If a policy is ever switched on there, we suggest level 4, the stricter one. Whoever brings 75% of a pool's backstop into the withdrawal queue can lift level 2. Nobody but the owners and the engine can lift level 4. The cost is that nobody can add deposits or collateral during a freeze. Our testnet run of this route used level 2. More in [contracts.md](handoff/contracts.md#level-2-or-level-4).
+**Which level.** If a policy is ever switched on there, we suggest level 4, the stricter one. Whoever brings 75% of a pool's backstop into the withdrawal queue can lift level 2. Nobody but the owners and the engine can lift level 4. The cost is that nobody can add deposits or collateral during a freeze. Our testnet run of this route used level 4. More in [contracts.md](handoff/contracts.md#level-2-or-level-4).
 
 **What a freeze doesn't stop.** At both levels, liquidations at a bad price and withdrawals go on.
 
@@ -42,7 +43,7 @@ The log is [eval/live-shadow-fixed-v2.1.jsonl](../eval/live-shadow-fixed-v2.1.js
 
 ## All six opened pools
 
-From our mainnet census of 24 Dec 2026, read at ledgers 66152365 to 66152378 (23 Dec, 19:14 to 19:15 UTC). On-Ice means no new borrows. Frozen also means no new supply. Withdraw and repay work in both. Dollar values use each pool's own price source.
+From our mainnet census of 24 Dec 2026, read at ledgers 66152365 to 66152378 (23 Dec, 19:14 to 19:15 UTC). On-Ice means no new borrows. Frozen also means no new supply. Withdraw and repay work in both. Dollar values use each pool's own price source. A seventh pool, Spectra PTs, has also left Setup. It is on ice, holds $10, and its admin is a contract we didn't analyse, so it is not in the table.
 
 | Pool | Status | Supplied | Borrowed | Share of backstop queued for withdrawal | What Blend would accept from the admin now | Can install Firebreak | Why |
 |---|---|---|---|---|---|---|---|
@@ -77,7 +78,7 @@ On 22 Feb 2026 a bad USTRY price let an attacker borrow about $10.87M from the Y
 
 Sources: [stellarindex.io incident page](https://stellarindex.io/incidents/2026-02-22-yieldblox-pool-oracle-exploit/) and the transactions in `fixtures/yieldblox-2026-02`.
 
-**Where it helps.** Blend's own price check refuses a single bad print as well as Firebreak does. Firebreak adds protection when the bad price is published again (as on 22 Feb), when the price moves in steps or a fast ramp, and when the check is switched off (YieldBlox had it off for XLM and AQUA). In the replay of 22 Feb on Blend's own code, a `trigger` within 327 s of the first bad round blocks all three borrows, $10.87M.
+**Where it helps.** Blend's own price check refuses a single bad print as well as Firebreak does. The two work together when the bad price is published again (as on 22 Feb): the check refuses it for one round, and Firebreak uses that round to stop borrowing. Firebreak can also trip when the price moves in steps or a fast ramp, and when the check is switched off (YieldBlox had it off for XLM and AQUA). Then there may be no head start, and it is a race. In the replay of 22 Feb on Blend's own code, a `trigger` within 327 s of the first bad round blocks all three borrows, $10.87M.
 
 ## Results
 
@@ -98,17 +99,50 @@ All numbers come from `eval/`. [eval/README.md](../eval/README.md) explains each
 
 This is a reconstruction. Real: the pool and adapter WASM as deployed, every recorded USTRY and XLM round, the attacker's 12 pool requests with amounts and order. Reconstructed: pool liquidity, the USTRY collateral factor (0.90), the backstop and the feed contract. Assumed: the attacker keeps the same timing and order, and the trigger lands at the chosen second. It is not a replay of the full ledger state.
 
+### Against a prepared attacker
+
+We counted races on testnet on 23 Dec 2026 (UTC): one bad price, then attacker and bot race for the next ledger, 20 rounds for each setup, on pools with no price check in front.
+
+| Triggers | Attacks | Attacker won | 95% range | Expected by chance |
+|---|---|---|---|---|
+| 1, older bot | 1 | 10 of 20 | 30% to 70% | 50% |
+| 1, new bot | 1 | 16 of 20 | 58% to 92% | 50% |
+| 4, new bot | 1 | 3 of 20 | 5% to 36% | 12.5% |
+| 4, new bot | 4 | 13 of 20 | 43% to 82% | 50% |
+
+All 340 attacks and triggers landed in the first ledger after the price, so only the order inside that ledger decided. The new bot is not better with one trigger. More triggers help, until the attacker sends more too.
+
+What this means for a pool:
+- **Only a price check:** it holds for one round. If the second round is just as wrong, the pool pays.
+- **Only Firebreak:** a slow attacker is stopped. A prepared one often wins.
+- **Both:** the check buys one round, and Firebreak uses it. This needs a jump big enough for the check to refuse.
+- **A price source that refuses the bad price for as long as it lasts:** there is no race. That is stronger than a brake.
+
+February's case has a price check in front, with the same code and the same 10% limit. There Firebreak stopped the loan in 20 of 20 rounds. A second pool with only the check paid in 20 of 20. The trigger landed 45 to 60 s before the second bad round. Our rounds were 60 s apart, February's were 300 s apart.
+
+Rules, costs, and what we didn't test: [RACE.md](RACE.md). Every round: [eval/race.json](../eval/race.json).
+
 **An example for Etherfuse's pool.** Example, not endorsed by Etherfuse, and made after seeing the holdout, so it is not blind. We read that pool's five reserves and its oracle from mainnet, wrote one policy per reserve with the frozen thresholds (a required reference for XLM only), and replayed them on the prices the pool really reads. The result is weak evidence. That pool does not read the Stellar-DEX feed the 22 Feb print was on: it reads Reflector's exchange feed for XLM and USDC and an issuer-run feed for CETES, USTRY and TESOURO, which showed 1.058 for USTRY that night. In ten months on those feeds there was no sudden bad print to catch. Firebreak froze once, a false alarm on TESOURO that lasted 7.33 hours, and it did not react to a TESOURO price that stayed up to 12.2% too high for 20 rounds. Without the required reference, XLM would have had 4 false alarms; with it, none. The numbers and the command are in [eval/etherfuse-example.md](../eval/etherfuse-example.md).
 
-**Compared with Blend's own check.** On single bad prints Blend's previous-round check does as well: it refused the first bad round of all four bad prints and had no false alarms. Firebreak does not beat it there. Firebreak helps when the bad price is published again (as on 22 Feb), when the price moves in steps or a ramp, or when the check is not configured (YieldBlox had it off for XLM and AQUA).
+**Compared with Blend's own check.** On single bad prints Blend's previous-round check does as well: it refused the first bad round of all four bad prints and had no false alarms. Firebreak does not beat it there. Firebreak helps most when the bad price is published again, because the check has then bought it one round.
 
-**Generated attacks.** 12 shapes, 3 sizes, 40 starting points on each reserve, none used to pick the numbers. Firebreak catches single spikes, double prints, long poisoning, fast ramps and fast staircases in time. It misses slow ramps, 7% steps every 55 minutes (caught in about a fifth of runs) and a jump after 100 minutes of silence. The full matrix, misses included, is in eval/README.md.
+**Generated attacks.** 12 shapes, 3 sizes, 40 starting points on each reserve, none used to pick the numbers. Firebreak catches single spikes, double prints, long poisoning, fast ramps and fast staircases in time. "In time" means that the evidence is there no later than the harmful price. In most shapes whoever calls `trigger` still races the attacker. It misses slow ramps, 7% steps every 55 minutes (caught in about a fifth of runs) and a jump after 100 minutes of silence. The full matrix, misses included, is in eval/README.md.
 
 A second experiment adds a reference price. It was made after seeing the holdout, so it is not blind. See the last section of eval/README.md.
 
 **Where the rule does not fit.** With these thresholds and no reference price, 26 of 44 assets fail the fit test, 7 are borderline and 11 pass. Thin markets trip too often. The 44 do not include oUSD, a reserve of Orbit, or USDx, EURx and GBPx, reserves of Forex.
 
 ## How this compares
+
+**[Price Guard](https://github.com/Plutoski/price-guard)** also puts a breaker on existing Blend pools that anyone can trip.
+- **What it does better:** it checks the price the pool is really using, so it also catches a broken price adapter. It reads three live oracle networks on testnet. Its replay shows the February loans on three pools side by side, each linked.
+- **What differs:** it becomes the pool's admin, so it can't be installed where the admin is a status-only contract, like Fixed v2.1's. It needs at least two price sources. Firebreak can judge a feed by its own history alone, and take a second price where one exists. The XLM rule we chose for Fixed v2.1 does take one. Firebreak's owners also keep their other Blend powers while it is installed.
+
+**Tools that replace a pool's price source** refuse a bad price before any loan, so there is no race to win. That is stronger, and it also stops a borrower from taking good collateral out at the bad price, which a freeze can't. But a Blend pool's price source is fixed at creation, so they help new pools.
+
+**[Hatch](https://github.com/HarK-github/hatch)** gets single depositors out of a pool that shows signs of trouble. It needs nothing from the pool's owners. Firebreak stops new loans for everybody in the pool, but only where the owners install it.
+
+**[RWA Guard](https://github.com/Khalid-000-ME/RWA-Guard)** becomes a Blend pool's admin and freezes it when the issuer of an asset freezes it or claws it back. It answers the issuer's powers, not a wrong price.
 
 **Stellar Oracle Shield, by Sun Zu Lab.** It was awarded $120,000 in round 43 of the Stellar Community Fund (SCF #43). [Its public page](https://communityfund.stellar.org/project/stellar-oracle-shield-by-sun-zu-lab-vh0) describes "an independent, real-time oracle quality monitoring and market health assessment platform". [Its submission page](https://communityfund.stellar.org/submissions/recQ4g4OKMNXnHQX4) describes "an oracle risk monitoring and circuit-breaker infrastructure layer" that "protocols can query before accepting oracle-dependent transactions", "returning a status such as healthy, degraded, or unsafe".
 
@@ -156,17 +190,17 @@ Compare the file in `<dir>` or the "Wasm Hash" line the command prints. The file
 
 Contract IDs, WASM hashes and every transaction are in [deployments/testnet.json](../deployments/testnet.json), with what the RPC returned for each in `deployments/evidence/`. IDs change on every fresh deploy, so read them from the file and check them with `make verify`.
 
-The recorded scenario on the main pool, every step sent by an outsider unless it says otherwise: `trigger` at a normal price is refused; a bad price is published (106.74 after 1.057); `trigger` in Shadow records an incident and leaves the pool alone; the DAO switches the policy to Active; `trigger` puts the pool on ice (Blend status Admin_On_Ice); a 50,000 tUSDC borrow that simulated fine before the freeze now fails with Blend error 1206 (InvalidPoolStatus); a supplier withdraws and a borrower repays while frozen; an outsider's direct call to the guardian to unfreeze the pool is refused; `recover` reopens the pool after 6 normal rounds and a hold of 360 ledgers (about 30 minutes); a borrow works again. On 23 Dec 2026 (UTC) `bash scripts/verify.sh` ran 524 checks against the network with 0 failures. The count grows as records are added.
+The recorded scenario on the main pool, every step sent by an outsider unless it says otherwise: `trigger` at a normal price is refused; a bad price is published (106.74 after 1.057); `trigger` in Shadow records an incident and leaves the pool alone; the DAO switches the policy to Active; `trigger` puts the pool on ice (Blend status Admin_On_Ice); a 50,000 tUSDC borrow that simulated fine before the freeze now fails with Blend error 1206 (InvalidPoolStatus); a supplier withdraws and a borrower repays while frozen; an outsider's direct call to the guardian to unfreeze the pool is refused; `recover` reopens the pool after 6 normal rounds and a hold of 360 ledgers (about 30 minutes); a borrow works again. On 24 Dec 2026 (UTC) `bash scripts/verify.sh` ran 776 checks against the network with 0 failures. One recorded read left no transaction, so it can't be checked. The count grows as records are added.
 
 **The ownership route.** The Fixed v2.1 route ran on testnet on 23 Dec 2026 (UTC), on our own pool, with the mainnet admin contract's exact code and a real 4-of-7 multisig: a rehearsal with a spare contract, three signatures refused, the hand-over with four, a stop by an outsider, recovery, the owners overruling Firebreak, and the owners taking control back. One person holds all seven test keys. The recovery there is shortened to a hold of 3 ledgers. Every step is under `status_admin` in the file; the main ones are linked in [Proof](../README.md#proof).
 
-**The bot.** `firebreak-watcher run` was pointed at the main pool and a bad price was published five times. The bot's `trigger` landed 5 s (1 ledger) after the bad price in all five runs of 23 Dec 2026 (UTC). In the run before it, on 22 Dec, the first of five took 40 s: the price was already bad before the bot started looking. These are five runs on testnet, not a guarantee. The records are in `scenario.bot`. The bot signs testnet transactions only, by design. On mainnet it runs as `firebreak-watcher shadow`, which only reads Reflector's feed and records what it would have done in `eval/live-shadow.jsonl`; it sends nothing.
+**The bot.** `firebreak-watcher run` was pointed at the main pool and a bad price was published five times. The bot's `trigger` landed 5 s (1 ledger) after the bad price in all five runs of 23 Dec 2026 (UTC). In the run before it, on 22 Dec, the first of five took 40 s: the price was already bad before the bot started looking. These are five runs on testnet with no attacker racing it, not a guarantee. The bot in these runs was built before three later fixes, for empty accounts, dropped transactions and rent that grows. Those have not been timed on testnet. The records are in `scenario.bot`. The bot signs testnet transactions only, by design. On mainnet it runs as `firebreak-watcher shadow`, which only reads Reflector's feed and records what it would have done in `eval/live-shadow.jsonl`; it sends nothing.
 
 **Cost.** The heaviest call is a `recover` on a pool with the maximum of 8 Active policies, each with its own feed and four references. Measured on the built WASMs: 57M instructions, 118 ledger entries and 26 MB of memory. Mainnet allows 400M, 400 and 40 MiB per transaction (read on 22 Dec 2026). `trigger` used 11M instructions and 30 entries. The test is `the_costliest_calls_fit_in_a_transaction`, run with `FIREBREAK_WASM_DIR=deployments/wasm`.
 
 **The sandbox: try it yourself.** A second pool, with its own guardian, policy engine and test feed, runs the same Blend pool WASM with the policy already Active. A visitor needs only a testnet wallet funded by friendbot: no trustline and no key of ours. They can write a normal or a bad price history to the test feed, supply 100 XLM as collateral, see that a 5,000 sUSD borrow would go through at the bad price (simulated, not sent), call `trigger` to freeze the pool, watch the same borrow be refused with error 1206, write normal prices again, call `recover` and borrow. A recorded visitor run is in `sandbox.walkthrough`, and the step-by-step calls are in [docs/handoff/chain-tools.md](handoff/chain-tools.md). Two differences from the main pool: the recovery hold is 3 ledgers instead of 360, and the pool and feed are shared, so people using it at the same time see each other's prices and freezes. If you find it frozen or at a bad price, write a normal history and recover.
 
-**Stale prices.** Blend treats a test feed price older than 24 hours as stale, and borrows on the main pool then fail with error 1210. `scripts/scenario-testnet.sh price` publishes a fresh normal price on the main feed. The sandbox does not need this, because visitors write their own prices; 10 minutes after the last write, `trigger` there refuses the price as stale until someone writes again.
+**Stale prices.** Blend treats a test feed price older than 24 hours as stale, and borrows on the main pool then fail with error 1210. `bash scripts/scenario-testnet.sh price` publishes a fresh normal price on the main feed. The sandbox does not need this, because visitors write their own prices; 10 minutes after the last write, `trigger` there refuses the price as stale until someone writes again.
 
 What it runs on:
 - Our own deployment of Blend v2 on testnet, using the mainnet Blend pool WASM.

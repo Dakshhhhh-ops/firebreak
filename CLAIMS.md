@@ -8,7 +8,7 @@ Every public claim, where it comes from, and how to check it. "Offline" means no
 
 | Claim | Source | How to check |
 |---|---|---|
-| It is the largest of the six opened pools: $94,167,672 supplied, $12,501,945 borrowed at ledger 66152366, 23 Dec 2026 19:14 UTC | Census `pools[].money` | Rerun the census, or open the "Check a pool" page. Amounts change |
+| It is the largest opened pool we found: $94,167,672 supplied, $12,501,945 borrowed at ledger 66152366, 23 Dec 2026 19:14 UTC | Census `pools[].money` | Rerun the census, or open the "Check a pool" page. Amounts change |
 | It is the only one of the six with borrowing on | Census `pools[].status`: it is 0, the others are 3, 4 or 5 | Rerun the census |
 | It could install Firebreak with 4 of 7 signatures | Census FixedV2.1 `install_route` (`status-admin-ownership`), `contract.owner`, `contract.owner_control.account` (seven signers of weight 1, medium threshold 4) | Look up the owner `GBCAS7XI...HX2ZSS4` on Horizon |
 | Its admin contract can't hand the pool over, but its owner can change | Census FixedV2.1 `contract.code.functions`: `transfer_ownership` and `accept_ownership` are there, `propose_admin` is not | `stellar contract fetch` the admin contract and list its functions |
@@ -60,6 +60,10 @@ The quotes were checked against the live pages on 22 Dec 2026. Price Guard was r
 
 | Claim | Source | How to check |
 |---|---|---|
+| Hatch gets single depositors out of a pool and needs no owner | Its [README](https://github.com/HarK-github/hatch), read on 24 Dec 2026 | Read; we did not run it |
+| RWA Guard freezes a Blend pool when an asset's issuer freezes or claws it back | Its [README](https://github.com/Khalid-000-ME/RWA-Guard), read on 24 Dec 2026 | Read; we did not run it |
+| Since 22 Dec 2026 Reflector's node software limits a published price to a 10% step per 5-minute round | [Commit cb138a3](https://github.com/reflector-network/reflector-node/commit/cb138a3), `docs/how-it-works.md` | Read |
+| Two prices on the Stellar-DEX feed moved by exactly 10% on 22 Dec 2026, at 10:55 and 11:15 UTC. Not seen on the feed Fixed v2.1 reads | [`d0129015`](https://stellar.expert/explorer/public/tx/d0129015e20c13b17c403439749febc0c4be7182e8a613a2c33a2641ef6e13b6), [`36d59cee`](https://stellar.expert/explorer/public/tx/36d59cee6c4af169327e44a0d7c624d0c769837ff4d9b5cdb2f9e62673f87a6c); `eval/live-shadow.jsonl`, asset `CB226ZOE…`, those rounds and the ones before | Compared the prices in the log |
 | Price Guard's Pool Breaker works on existing Blend pools, anyone can trip it, and it compares the price the pool uses with a separate guard | Its [README](https://github.com/Plutoski/price-guard/blob/c348a4e/README.md), "A breaker for pools that already exist"; `contracts/pool-breaker/src/lib.rs` | Read |
 | It needs at least two price sources | Same README, "Settings that would defeat the guard are rejected" | Read |
 | It reads three live oracle networks on testnet, and shows the February loans on three pools with links | Same README, status note and replay table | Open the links |
@@ -108,6 +112,22 @@ The quotes were checked against the live pages on 22 Dec 2026. Price Guard was r
 | In that example, XLM without the required reference: 4 false alarms, 29.08 h; with it: 0 | Same file, `same_policy_without_the_reference` for XLM | Same command |
 | The example missed a TESOURO price that stayed up to 12.2% too high for 20 rounds on 26 Oct 2026 | `eval/etherfuse-example.md`, "The TESOURO false alarm"; the rounds are in `crates/backfill/data/etherfuse-issuer-feed.csv.gz` | Read the rounds of 26 Oct in that file against the Stellar-DEX rounds in `holdout.csv.gz` |
 
+## Against a prepared attacker
+
+Testnet, 23 Dec 2026 (UTC), 20 counted rounds for each setup, on a trial deployment. The full write-up is `docs/RACE.md`.
+
+| Claim | Source | How to check |
+|---|---|---|
+| Older bot, 1 trigger against 1 attack: the attacker won 10 of 20 | `eval/race.json`, rounds with `"pilot": false`, `results.today.winner` | `node scripts/race-report.ts` prints the table; it looks up every race transaction on Horizon, with `--february` also those of February's case |
+| New bot, 1 trigger against 1 attack: the attacker won 16 of 20. With the row above, 26 of 40 | Same, `results.fast1.winner` | Same command |
+| New bot, 4 triggers against 1 attack: the attacker won 3 of 20 | Same, `results.fast4.winner` | Same command |
+| New bot, 4 triggers against 4 attacks: the attacker won 13 of 20 | Same, `results.duel4.winner` | Same command |
+| All 340 attacks and triggers landed in the first ledger after the price | Same, `ledger` of each transaction against `price.ledger` | Same command |
+| 20 rounds for each setup, no void round, four pilot rounds not counted | Same file, `pilot` and `void` | Same command |
+| The rules were written before the first counted round | "Rules" in `docs/RACE.md`. This is our word: no commit from before the rounds proves it | Read |
+| Inside a ledger the order is shuffled, and a higher fee doesn't put anyone first | `docs/RACE.md`, "Why nobody can be sure to be first", with the lines in stellar-core | `node scripts/apply-order.ts testnet <first ledger> <count>` recomputes the order of real ledgers |
+| February's case, with a price check in front: Firebreak stopped the loan in 20 of 20 rounds, and a pool with only the check paid in 20 of 20. The trigger landed 45 to 60 s before the second bad round. Our rounds were 60 s apart, February's 300 s | `eval/race.json` `february`, rounds with `"pilot": false`, `winner` | Same command as the first row |
+
 ## The contracts
 
 | Claim | Source | How to check |
@@ -119,6 +139,7 @@ The quotes were checked against the live pages on 22 Dec 2026. Price Guard was r
 | The DAO is never blocked | guardian tests `the_dao_is_never_blocked`, `exit_hatch_works_while_frozen` | `make test-contracts` |
 | No cooldown, so a false freeze never buys a window without trips | test `a_false_freeze_never_buys_a_trip_free_window` | `make test-contracts` |
 | Recovery is measured from the baseline stored at the trip | tests `recovery_refuses_a_dragged_baseline`, `a_real_crash_waits_for_the_dao` | `make test-contracts` |
+| Each incident stores a hash of the exact prices and settings the contract used, and anyone can rebuild it. It proves what the contract read, not that the feed was right | `evidence_hash`, layout and example under "Evidence hash" in `docs/handoff/contracts.md`; tests `the_worked_example_of_the_evidence_hash`, `the_evidence_hash_can_be_rebuilt_from_public_data` | `make test-contracts` |
 | No upgrade function | `contracts/*/src/lib.rs` | `grep -rn update_current_contract_wasm contracts/` returns nothing |
 | Tests run against the real Blend pool WASM | `vendor/blend-v2/pool.wasm`, imported in `contracts/firebreak-guardian/src/lib.rs`; header of `contracts/firebreak-guardian/src/test.rs` | `make test-contracts` |
 | Review fixes (see SECURITY.md) | `contracts/firebreak-policy/src/test.rs`, `contracts/firebreak-guardian/src/test.rs` | `make test-contracts` |
@@ -131,19 +152,18 @@ The quotes were checked against the live pages on 22 Dec 2026. Price Guard was r
 |---|---|---|
 | Contract IDs, WASM hashes, deploy and setup transactions | `deployments/testnet.json` `contracts`, `transactions` | `make verify` |
 | The scenario: Shadow records, Active freezes (Admin_On_Ice), the 50,000 tUSDC borrow fails with Blend error 1206, withdraw and repay work, outsider can't unfreeze through the guardian, recovery by an outsider after 6 normal rounds and a 360-ledger hold, borrow works again | `deployments/testnet.json` `scenario.steps` (`observed`, `pool_status`, `tx.error`) | `make verify` |
-| The 50,000 tUSDC borrow simulated successfully before the freeze | step name in `scenario.steps`; the simulation itself sends no transaction, so only the failed borrow is on chain | Rerun `scripts/scenario-testnet.sh story` |
-| 524 checks, 0 failed, on 23 Dec 2026 (UTC) | last line of `scripts/verify.sh` in that run, `524 ok, 0 failed` | `make verify`; the count changes if records are added |
-| Bot response: 5 s (1 ledger) in all five runs of 23 Dec 2026 (UTC). In the 22 Dec run the first of five took 40 s, the others 5 s | `deployments/testnet.json` `scenario.bot`; the earlier run under `deployments/archive/` | `bash scripts/verify.sh`, then compare the ledgers of each price and trigger |
+| The 50,000 tUSDC borrow simulated successfully before the freeze | step name in `scenario.steps`; the simulation itself sends no transaction, so only the failed borrow is on chain | Rerun `bash scripts/scenario-testnet.sh story` |
+| 776 checks, 0 failed, 1 recorded but not checked, on 24 Dec 2026 (UTC) | last line of `scripts/verify.sh` in that run. `node scripts/verify-tamper.ts` changes the record in 18 ways and checks that each is caught | `make verify`; the count changes if records are added |
+| Bot response: 5 s (1 ledger) in all five runs of 23 Dec 2026 (UTC). In the 22 Dec run the first of five took 40 s, the others 5 s | `deployments/testnet.json` `scenario.bot`; the earlier runs under `deployments/archive/`. The bot in these runs was built before the fixes of commit 7ff0a7e and the rent fix | `bash scripts/verify.sh`, then compare the ledgers of each price and trigger |
 | The Fixed v2.1 route ran on testnet with the mainnet admin contract's code and a real 4-of-7 multisig: three signatures refused, four accepted, a stop, a recovery, an override and control taken back | `deployments/testnet.json` `status_admin`; links in the README's Proof section | `bash scripts/verify.sh`; `node scripts/proof-table.ts --check` |
 | Fixed v2.1's owner multisig set the pool's status through that admin contract on 4 and 10 Nov 2026, four signatures each | Mainnet transactions `64c0d59f…` and `5dd36233…`, linked in the README | Open both on an explorer: operation `set_status`, argument 0, four signatures |
 | A Blend v2 pool's price source can't be changed after creation | Blend's `pool/src/pool/config.rs`: only `execute_initialize` sets `oracle`; `execute_update_pool` doesn't | Read the source at github.com/blend-capital/blend-contracts-v2 |
 | In the 40 s run of 22 Dec the bot's first check was already tripped, so it reported no time itself | `deployments/archive/2026-12-23T20-17-29-925Z/testnet.json`, `scenario.bot[0].bot_reported_seconds` is null | Read |
 | Sandbox: a friendbot wallet stages prices, supplies, triggers the freeze, the borrow is refused with 1206, recovery and a borrow work | `deployments/testnet.json` `sandbox.walkthrough`; call table in `docs/handoff/chain-tools.md` | `make verify`; or run the calls yourself with any friendbot wallet |
-| Sandbox: the 5,000 sUSD borrow would go through at the bad price | simulation only, not a transaction; printed by `scripts/scenario-testnet.sh sandbox` | Simulate the borrow yourself after `feed.stage(true)` |
+| Sandbox: the 5,000 sUSD borrow would go through at the bad price | simulation only, not a transaction; printed by `bash scripts/scenario-testnet.sh sandbox` | Simulate the borrow yourself after `feed.stage(true)` |
 | Sandbox recovery hold is 3 ledgers, not 360 | `deployments/testnet.json` `sandbox.policy.min_hold_ledgers` | Read the policy on chain |
 | Sandbox state is shared between visitors | one pool and one feed in `sandbox.contracts`; `stage` rewrites the whole history | Read `docs/handoff/chain-tools.md` |
-| Test prices go stale for Blend after 24 h (error 1210); `scripts/scenario-testnet.sh price` refreshes the main feed | `docs/handoff/chain-tools.md` "Facts to quote"; `scripts/scenario-testnet.sh` | Borrow on the main pool a day after the last price write |
-| In our first trial a prepared attacker who started together with our bot often landed first, in the same ledger | `docs/RACE.md`, `docs/handoff/chain-tools.md` "Twins". A trial, not the counted measurement | Not recorded on chain for you to check yet |
+| Test prices go stale for Blend after 24 h (error 1210); `bash scripts/scenario-testnet.sh price` refreshes the main feed | `docs/handoff/chain-tools.md` "Facts to quote"; `scripts/scenario-testnet.sh` | Borrow on the main pool a day after the last price write |
 | The bot calls `trigger` on every new ledger, refreezes a pool that left an open incident's freeze, calls `recover` only when `trigger` is refused, and reports DaoOnly once | `crates/watcher/src/bot.rs`; tests `freezes_an_escaped_pool_again_at_a_normal_price`, `says_dao_only_once_and_stops_asking`, `triggers_once_then_recovers_once` | `cargo test -p firebreak-watcher` |
 | What the RPC returned for each transaction | `deployments/evidence/<hash>.json` | `bash scripts/verify.sh --offline` |
 | The pool runs the mainnet Blend v2 pool WASM in our own Blend deployment | `deployments/testnet.json` `contracts.pool.note`, `wasm_sha256` | Compare with the hash of the mainnet pool WASM |

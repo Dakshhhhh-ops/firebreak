@@ -153,7 +153,7 @@ export function claims({ deployment: d, census, replay }: Recorded): Claim[] {
         said.push(`${dateTime(Date.parse(t.at) / 1000)}: ${t.fn}(${t.args[1]}), ${n} valid signatures`);
         if (!t.ok || t.fn !== "set_status" || t.args[0] !== FIXED || t.args[1] !== 0 || n !== 4) return fail(said.join(". "));
       }
-      return pass(`${said.join(". ")}. Both opened borrowing. Why, and what the status was before, is not in the record.`);
+      return pass(`${said.join(". ")}. Status 0 is Active, which allows borrowing. Why, and what the status was before, is not in the record.`);
     },
   }, {
     id: "oracle", net: "mainnet", title: "A Blend pool's price source can't be changed after it is created",
