@@ -49,7 +49,7 @@ cd firebreak
 
 The first Rust command has to compile, and that takes most of the time. If you are in a hurry, start B in a second terminal while A runs.
 
-**A. Check every testnet record against the network.** Needs only Node.
+**A. Check our testnet deployment against the network.** The races have [their own check](docs/RACE.md). Needs only Node.
 
 ```sh
 bash scripts/verify.sh
@@ -83,7 +83,7 @@ cargo run --locked -q -p firebreak-watcher -- replay-feed
 cargo run --locked -q -p firebreak-watcher -- summary
 ```
 
-- **See:** JSON with `live` and `backfilled` counted apart, and `would_be_freezes` for each asset. At the round of 23 Dec 2026, 21:05 UTC: 19 live, 2,015 backfilled, no would-be freeze.
+- **See:** JSON with `live` and `backfilled` counted apart, and `would_be_freezes` for each asset. At the round of 24 Dec 2026, 01:10 UTC: 68 live, 2,015 backfilled, no would-be freeze. The log grows with each push.
 - **Time:** under 1 s once built.
 
 **E. Recompute the February replay.** Offline, and optional. It needs a second, optimised build.

@@ -19,7 +19,7 @@ If the bad price is small enough to pass the pool's own check, there is no head 
 
 ## Results
 
-Testnet, 23 Dec 2026, from 22:24 UTC. One bad price, then attacker and bot race for the next ledger.
+Testnet, 23 Dec 2026, from 22:26 UTC. One bad price, then attacker and bot race for the next ledger.
 
 | Setup | Triggers | Attacks | Rounds | Attacker won | 95% range | Expected |
 |---|---|---|---|---|---|---|

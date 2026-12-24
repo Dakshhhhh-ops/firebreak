@@ -25,7 +25,7 @@ Stellar testnet transactions, on our own copy of Blend with the mainnet pool cod
 |---|---|---|
 | At a normal price nobody can trigger | refused (contract #3) | [46c95432](https://stellar.expert/explorer/testnet/tx/46c9543246cb7cb69e136a9f59efad8726434ece415323ea5c850cd366316377) |
 | After a bad price an outsider stops new borrowing | accepted | [0e03b418](https://stellar.expert/explorer/testnet/tx/0e03b4184eca856b9cfcbfc428d890bb6808ae658a088c6474b519da9d4ba32b) |
-| The same 50,000 tUSDC loan that worked before | refused (contract #1206) | [28db3de8](https://stellar.expert/explorer/testnet/tx/28db3de833c6a8eed15ba8fe1223c2fed37e002f98ef35c0e4ffcbb103f6426e) |
+| The 50,000 tUSDC loan that a dry run still allowed before the stop | refused (contract #1206) | [28db3de8](https://stellar.expert/explorer/testnet/tx/28db3de833c6a8eed15ba8fe1223c2fed37e002f98ef35c0e4ffcbb103f6426e) |
 | A supplier still gets money out | accepted | [e8b6aeea](https://stellar.expert/explorer/testnet/tx/e8b6aeea677ababa08c480041186127cfbc3c4c3dfe257fda87f54c0fee18606) |
 | An outsider tries to lift the stop | refused (auth invalid_action) | [9cf17d48](https://stellar.expert/explorer/testnet/tx/9cf17d48a4824428fa395a8cc0d4f789df33b84b46d63cfe25878112ec9106fc) |
 | After 6 normal prices and about 30 minutes an outsider reopens the pool | accepted | [4ab04a38](https://stellar.expert/explorer/testnet/tx/4ab04a38cc44d16ba0aa3aba89b1848d6e441e36ceec68efbf39ad2710be8fc8) |
@@ -51,7 +51,7 @@ Stellar testnet transactions, on our own copy of Blend with the mainnet pool cod
 | Public sandbox pool | [CDYWEQKTZHGID3XKSQ43YA6VZ5TWHB76NZDAT5GOSLRPVXGEXH3U4LVR](https://stellar.expert/explorer/testnet/contract/CDYWEQKTZHGID3XKSQ43YA6VZ5TWHB76NZDAT5GOSLRPVXGEXH3U4LVR) |
 <!-- proof:end -->
 
-`bash scripts/verify.sh` checks every recorded transaction, contract and code hash against the network.
+`bash scripts/verify.sh` checks the transactions, contracts and code hashes in [deployments/testnet.json](deployments/testnet.json) against the network. `node scripts/race-report.ts` does it for the races below.
 
 ## Know this first
 
@@ -168,14 +168,14 @@ All results: [eval/README.md](eval/README.md).
 
 ## The other opened pools
 
-Our [mainnet census](docs/DETAILS.md#all-six-opened-pools) of 24 Dec 2026 covers six opened Blend pools. It leaves out a seventh, Spectra PTs, which holds $10 and has an admin contract we didn't analyse. Five of the six could install Firebreak: four by signature and YieldBloxV2 by a vote of about 7 days. We don't know whether the keys are still held. FixedV2 can't: its admin key is locked. In all but Fixed v2.1 borrowing is off, so a brake has nothing to stop today. A new pool can install it before it opens.
+Our [mainnet census](docs/DETAILS.md#all-six-opened-pools) of 23 Dec 2026 (UTC) covers six opened Blend pools. It leaves out a seventh, Spectra PTs, which holds $10 and has an admin contract we didn't analyse. Five of the six could install Firebreak: four by signature and YieldBloxV2 by a vote of about 7 days. We don't know whether the keys are still held. FixedV2 can't: its admin key is locked. In all but Fixed v2.1 borrowing is off, so a brake has nothing to stop today. A new pool can install it before it opens.
 
 ## Run it yourself
 
 Needs rustup and Node 22.18 or newer, on Linux, macOS or Windows (Git Bash).
 
 ```sh
-bash scripts/verify.sh                                        # online: every testnet ID, transaction and code hash
+bash scripts/verify.sh                                        # online: the IDs, transactions and code hashes of our deployment
 cargo run --locked -q -p firebreak-watcher -- replay-feed     # offline: the February prices through the bot
 cargo test --locked -p firebreak-core -p firebreak-guardian -p firebreak-policy -p thin-market-oracle
 ```

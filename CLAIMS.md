@@ -22,7 +22,7 @@ Every public claim, where it comes from, and how to check it. "Offline" means no
 | Its own check accepts one XLM step of up to 60% | Study `reserves[0].adapter_max_dev_pct` | "Check a pool" page, or read the settings of the pool's oracle on mainnet |
 | The chosen XLM rule: 0 false alarms in the later 303 days with a required second price, 4 without | Study, XLM `periods.later.policies`: `frozen_750_reference_required` and `frozen_750`, `recorded_rounds.false_alarms`. Made after seeing the data | Recompute the study |
 | For EURC the second price caused a false alarm | Study, EURC `periods.later.policies.frozen_750_reference_required` | Recompute the study |
-| We watch the pool on mainnet without permission: 19 live and 2,015 backfilled rounds at the round of 23 Dec 2026, 21:05 UTC, no would-be freeze in either | `eval/live-shadow-fixed-v2.1.jsonl`; policies in `crates/watcher/policies/fixed-v2.1.json` | `cargo run --locked --release -p firebreak-watcher -- summary` from the repo root. The log grows, so the counts do too |
+| We watch the pool on mainnet without permission: 68 live and 2,015 backfilled rounds at the round of 24 Dec 2026, 01:10 UTC, no would-be freeze in either | `eval/live-shadow-fixed-v2.1.jsonl`; policies in `crates/watcher/policies/fixed-v2.1.json` | `cargo run --locked --release -p firebreak-watcher -- summary` from the repo root. The log grows, so the counts do too |
 | The watch sends nothing and needs no key | `crates/watcher/src/pool.rs`; "Watching a real pool in shadow mode" in `docs/handoff/bot.md` | Read; run `shadow-pool` |
 | Most of the pool is one position: one account holds 99.7% of the XLM and owes 99.6% of the USDC debt, and one contract lent 93.1% of the USDC, on 23 Dec 2026 | The pool's positions on mainnet; the two addresses are in `packages/web/src/lib/holders.ts` | Open the [check page](https://firebreak-stellar.vercel.app/#/check/CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO), or call `get_positions` for both and `get_reserve` on the pool. Shares change |
 | We suggest level 4 for it if it is ever switched on, because it is the stricter choice: whoever brings the backstop's queue to 75% can lift level 2, and can't lift level 4 | "Level 2 or level 4" in `docs/handoff/contracts.md`; Blend's `pool/src/pool/status.rs`, where `update_status` refuses at status 4 | Read both; guardian test `a_freeze_the_backstop_lifted_comes_back_at_level_4` |
@@ -56,7 +56,7 @@ Mainnet census of 24 Dec 2026, read on 23 Dec at 19:14 to 19:15 UTC, ledgers 661
 
 ## How it compares
 
-The quotes were checked against the live pages on 22 Dec 2026. Price Guard was read on 24 Dec 2026 at commit `c348a4e`. We did not run it.
+The quotes were checked against the live pages on 22 Dec 2026. Price Guard was read on 24 Dec 2026 at commit `c348a4e`. Two later commits, up to `99f2b27`, change its site and docs and no contract. We did not run it.
 
 | Claim | Source | How to check |
 |---|---|---|

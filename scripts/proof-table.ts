@@ -20,7 +20,7 @@ const EXPLORER = 'https://stellar.expert/explorer/testnet';
 const MAIN: [string, string, 'accepted' | 'refused'][] = [
   ['Trigger at a normal price', 'At a normal price nobody can trigger', 'refused'],
   ['Trigger in Active mode', 'After a bad price an outsider stops new borrowing', 'accepted'],
-  ['Borrow of 50,000 tUSDC', 'The same 50,000 tUSDC loan that worked before', 'refused'],
+  ['Borrow of 50,000 tUSDC', 'The 50,000 tUSDC loan that a dry run still allowed before the stop', 'refused'],
   ['Supplier withdraws', 'A supplier still gets money out', 'accepted'],
   ['Outsider calls the guardian', 'An outsider tries to lift the stop', 'refused'],
   ['Recovery after', 'After 6 normal prices and about 30 minutes an outsider reopens the pool', 'accepted'],
