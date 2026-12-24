@@ -67,7 +67,11 @@ multisig_transactions: { before: 1, hand_over: 5, policy: 2, rehearsal: 4, overr
 checks[]:    { when, ledger, read, value, ok }                              // dao(), code hashes, routes, owners, is_ready
 three_signature_envelope: "tx_bad_auth, ..."                                // never reaches a ledger, so it has no hash
 steps[], setup[]                                                            // same shape as scenario.steps and scenario.setup
+foreign_guardian                                                            // a guardian that belongs to another DAO
 ```
+
+- **This policy freezes to level 4, not 2.** With 75% of the backstop queued for withdrawal, Blend's own rules can lift level 2, but not level 4. At level 4 borrowing and new supply are refused, repaying and withdrawing work.
+- **A guardian with the wrong owner can't take the pool.** The multisig offers the admin contract to `foreign_guardian`, its DAO tries to accept, and the call fails on the ledger with WrongOwner (8). The multisig then withdraws the offer (`multisig_transactions.wrong_guardian`: 2).
 
 - **From today's setup to an Active policy takes 11 multisig transactions**: 5 for the hand-over, 2 for the policy, 4 for the rehearsal. Without the rehearsal it would be 7. The order is the one in contracts.md. A Soroban transaction carries one contract call, so they can't be combined without another contract.
 - The Shadow record comes before the hand-over, while Firebreak still has no power over the pool.
@@ -77,6 +81,37 @@ steps[], setup[]                                                            // s
 - `scenario-testnet.sh status-admin` can be run again. It ends with the multisig in charge and Firebreak out.
 
 Different from mainnet: test tokens and a test feed anyone can stage, one person holds all seven keys, a plain account created the pool before the status-admin got it, the recovery hold is 3 ledgers, and normal rounds are staged at once.
+
+## Twins: two equal pools, one with Firebreak
+
+Under `twins` in the record. Recorded on 24 Dec 2026 (UTC).
+
+```
+contracts: { collateral, token_usdc, token_xlm, feed, control_pool, protected_pool, protected_guardian, protected_policy_engine }
+scale:     "..."                                             // show this text next to any number
+loans[]:   { symbol, token, amount, usd, february_amount, february_tx }
+steps[]:   { part: "attack" | "honest", pool: "control" | "protected" | "both", step, expected, observed, pool_status, tx, loan? }
+summary:   { control, protected }                            // each { lent_usd, refused_usd, lent[], refused[] }, the lists are hashes
+race:      { rules, rounds[], firebreak_won, attacker_won, lent_usd }
+rounds[]:  { price, borrow, trigger, winner, lent_usd, borrow_seconds, trigger_seconds, borrow_order, trigger_order }
+```
+
+- One bad price, on one feed that both pools read. Amounts are 1/1000 of February.
+- **In the story the trigger is sent before the first loan.** It shows what Firebreak does once triggered, not that it is always in time. Never show the summary without the race.
+- **The counted races are in `docs/RACE.md`, 20 rounds per setup.** In the first small trial the attacker won 4 of 5. Attack and trigger landed in the same ledger every time, one after the price, and their place inside the ledger decided. Say so. In February there were 328 seconds between the bad price and the first loan.
+- Strangers can use these pools too. `bash scripts/try-twins.sh` runs the attack on both with two new friendbot wallets in about 75 seconds.
+- Every transaction in the record now has `call` and `on` (function and contract). `verify.sh` checks both and the returned error, and works out the table from the signed transactions.
+
+## Races
+
+- `scripts/race-lab.ts` runs the rounds of `docs/RACE.md` on its own trial deployment. Its `race-lab.json` holds test keys: never commit it.
+- `scripts/race-report.ts write` copies the rounds without the keys to `eval/race.json`. Without `write` it checks that file and prints the tables; `--february` also looks up every transaction of February's case.
+- `scripts/apply-order.ts testnet|mainnet <first ledger> <count>` recomputes the order of real ledgers.
+
+## What `verify.sh` checks about the code
+
+- Each guardian and engine was created directly from the published WASM hash, with the right owner, in its creation transaction. Code borrowed through another contract is rejected.
+- The evidence hash of the main pool's freeze is recomputed from the signed prices and policy and compared with the one on the ledger.
 
 ## Requests
 
@@ -89,5 +124,5 @@ Different from mainnet: test tokens and a test feed anyone can stage, one person
 - Testnet was not reset on 16 Dec 2026. Its first ledger closed on 17 Dec 2025. On 21 Dec 2026 the [Stellar docs](https://developers.stellar.org/docs/networks) said no more resets are scheduled for 2026, dates for 2027 are not announced, and resets are announced at least two weeks ahead.
 - `deploy-testnet.sh` always builds the contracts (stellar-cli 30.0.1, rustc 1.100.1, `--locked`) and stops if `deployments/wasm` holds other bytes. After a contract change: `--fresh --update-wasm`, then commit the WASMs with the new record.
 - Before it sends anything, `deploy-testnet.sh` asks testnet what each WASM upload costs and stops if one is above 100 XLM. On 22 Dec 2026 testnet quoted about 3,868 XLM for a new file. `node scripts/deploy.ts --quote` only asks.
-- After a reset: `scripts/deploy-testnet.sh --fresh && scripts/scenario-testnet.sh`, about an hour, 30 minutes of it the real recovery. The old hashes are then gone from the network; `scripts/verify.sh --offline` still checks the saved envelopes against them.
-- Test feed prices go stale for Blend after 24 hours, and then borrows fail with error 1210. `scripts/scenario-testnet.sh price` publishes a normal one, which also makes `trigger` answer NotTripped instead of refusing a stale price for the next 10 minutes. The sandbox needs none of this.
+- After a reset: `bash scripts/deploy-testnet.sh --fresh && bash scripts/scenario-testnet.sh`, about an hour, 30 minutes of it the real recovery. The old hashes are then gone from the network; `bash scripts/verify.sh --offline` still checks the saved envelopes against them.
+- Test feed prices go stale for Blend after 24 hours, and then borrows fail with error 1210. `bash scripts/scenario-testnet.sh price` publishes a normal one, which also makes `trigger` answer NotTripped instead of refusing a stale price for the next 10 minutes. The sandbox needs none of this.

@@ -1,7 +1,7 @@
 {
   "network": "testnet",
   "passphrase": "Test SDF Network ; September 2015",
-  "salt": "b85466794b4ce82212d18c6258358ef0",
+  "salt": "a1aad4999e6566b9c48ac097291e155d",
   "accounts": {
     "deployer": "GBW4N4PDM3UQPKG2EC3YMSYU77CAPMMLX5UCNC5KT7EZUQDR2VIUIOMX",
     "dao": "GAP7NU2MUMDSP2CNMA2SDN4QUDN47NU4VSWFZLS4XSMKQN3ZONWVXQMP",
@@ -32,741 +32,1287 @@
       "note": "Test token tUSTRY, issued by the deployer. Stellar Asset Contract, no WASM. Worth nothing."
     },
     "comet": {
-      "id": "CCEIQDQ3M3PDSCIC2N4CJD77QUWFOIPRVFGJEBHPC2QEXFFB4DCGR3LC",
+      "id": "CD2KESBXLNUBM7AVDRTJWQCJJ6I6JJI3HIEF3ZRZNCW6L23WTDJDCKNB",
       "wasm_sha256": "8abc28913035c07411ed5d134e6bfeab4723d97ddd4d1a22a0605d35c94d1a36",
-      "tx": "41fafe3eb2dc93f42e56540541d28f8c9ec637a9d11ad368d79b938506ff9ada",
+      "tx": "c87f116b25220f608497fa8f4befab0d06408d991e3fe06cfce16dd7a3a1603f",
       "note": "BLND:USDC 80/20 pool whose LP token is the backstop token"
     },
     "emitter": {
-      "id": "CDEGMCZM7GY4JOLYWBTU2VWIDOG3VZQPWFOJZUOZF3CCLVJR6XFLIKJX",
+      "id": "CA7DA67RPTONNGQCVMPD4FHQ52YSTIO5PIEGQ4QRP6AGSOADXOBEMXGX",
       "wasm_sha256": "438a5528cff17ede6fe515f095c43c5f15727af17d006971485e52462e7e7b89",
-      "tx": "e3ebd8cdb9265ea8c80829ebd2bd27b09fea555da075e57a68518fdb875b1072"
+      "tx": "2272e8419156f8c75c70104f25a4ddc7a62c5def51201aef170f3d2e7232d230"
     },
     "pool_factory": {
-      "id": "CDLWVZXB6VAGF7HDTGUCXKK2GEHTOHARTKR7QPTJF6IGJPBUS72DG66Q",
+      "id": "CAZISTSG4GF2CYTU4POPZIRZ44V6MDEV3WDBL2ULDAJJG4HP7LTXFPBZ",
       "wasm_sha256": "31328050548831f63d2b72e37bcfd0bb7371b7907135755dbe09ed434d755ca9",
-      "tx": "41aa77b801f121f93b3d3ae54e90e44ddde7caabf421c759c8ef3beb8d2c4c85"
+      "tx": "4185ed6b7d0279a3662c8d9f6685e2d7abfe6e7cdea787909469e8199a56c88e"
     },
     "backstop": {
-      "id": "CBASC6D4FCYPI7TA2SF2ORC6DM52MN3XS6R7KQZIRDL7WZDW6MKKM5GT",
+      "id": "CBVHYFVCYWDXDBEWRFYR3SQVZAARFBNQ6EFI77VRMAW2GE57VP5P3UTW",
       "wasm_sha256": "c1f4502a757e25c611f5a159bc1ab0eef64085adac6c68123dca66e87faffbc2",
-      "tx": "37f31389db8b3c7da5fba816a0300e56ab10de199716248857a9c5dcd5d31368"
+      "tx": "a21a59667f34e57c19ba2da167bda0e13151d0c08d371e3bbf3f1ae935114869"
     },
     "test_feed": {
-      "id": "CCJOAOPSXTUSN6T6OGFWHSZ76UXYSAHRZQ3S674HY4IZPAON2Y4YVCHU",
+      "id": "CA5HXFL7ODKIQ7N6RCRNUNQV6KRD7J7CJK5JVCYU5VJQJWJRDP5DSPH2",
       "wasm_sha256": "3c1e3e086aa8b75273ea71b223d7a558314911fb65f8fbebe78c0125302f31f0",
-      "tx": "91cf05a8a6780659d183740354d9b10e05845ecd4436ccef91f27945635210f2",
+      "tx": "935a15c758ad2b910e9701e92a3d444b83f0f70bfd9dea04285651194023ad22",
       "note": "TEST FEED. SEP-40 interface, but the deployer writes the prices by hand. Not an oracle."
     },
     "pool": {
-      "id": "CD6WEWIWMJA27JKMIHT3W3OS3ZVW2OOE5NOK7DU62PZO3SLVSRDNZQKQ",
+      "id": "CB57TVALZB6MPGGDCLX4HZ4AXZQINMIPZQ5OGBLQOUN5GAKOKW3EU7EA",
       "wasm_sha256": "a41fc53d6753b6c04eb15b021c55052366a4c8e0e21bc72700f461264ec1350e",
-      "tx": "d2170eb159b28bb69d89d0c1287c91b9ec1f8845bc69fe6f2461affcb41a8216",
+      "tx": "d826f839b0034d025e36823d39081e85189b55d6e04f2221cfaa04c7daa5ca3d",
       "note": "Real Blend v2 pool WASM, deployed by our own copy of the Blend factory"
     },
     "guardian": {
-      "id": "CD53IXJHCNUA32PXA7TYOY4AOBHBZOPDSKLOXGHSEUBH2PB2CYMDOQ55",
-      "wasm_sha256": "9193afd47cb6550ae74b15925d48ed012b1be24abc11ecda16e4370d92ec1c93",
-      "tx": "fd3e27d618a0cb98a9a091c6227b4d6603621c69e36310090ebca7a144b1fb9c",
+      "id": "CA4L2JGHNT7H2Q4WCVVJRBSRXJ7TQX5YQAPJNATYFRW6I4JOUSQBZ62L",
+      "wasm_sha256": "2aa1c26a3b4117fa1415544763fc0f0161e4208400a265b7f006844f13ad302e",
+      "tx": "830c5a12b4a50e194f0d92482f1cd5e19f1772fc7fbcdc56e97569f69a2e4d2a",
       "note": "Admin of the pool. The DAO on testnet is a plain account, not a governor."
     },
     "policy_engine": {
-      "id": "CBVXE2TV4SFFZQYIWPAFCT4M3JKUK2HKWAY6ALXRWQHDOMAT2TGXFXRX",
-      "wasm_sha256": "3ce6c93cffecac79695fc40f446dc5e620df385f3af3525ac54e37902b80790b",
-      "tx": "faf906b0cb0679cc9bbd8016c9242eff8eac6f0f5a287139a7c195d811806dc4"
+      "id": "CBQF2NJP2IZ5TRNX34PP7YHB6XZPXPXXCDML5ZLA3C7XGPPOLBT5XTP3",
+      "wasm_sha256": "52e56b1268d4677697d0d3d15fedf25517358d7c953ed31d5003216508642ec5",
+      "tx": "5756ff09b58eb9989b09b9cd52bf734385cfed5ea245688334c930c28db48ddc"
     }
   },
   "transactions": {
     "trust_tUSDC_supplier": {
-      "hash": "dde9a65b6e7b423336d7a1777387f36cd8db45d1a903d08e170104225b4b794f",
-      "ledger": 6406682,
-      "closed_at": "2026-12-23T20:17:48.000Z",
-      "ok": true
+      "hash": "2be6aa8955b0a80edd2c3bc62f7c6bf27b2115b0a07a904aa01bc807aa4af201",
+      "ledger": 6408953,
+      "closed_at": "2026-12-23T23:27:03.000Z",
+      "ok": true,
+      "call": "changeTrust"
     },
     "mint_tUSDC_supplier": {
-      "hash": "7a71aa28b56e6feb5d82214c726028f4a67f67f11f818d442dda7149f5e76342",
-      "ledger": 6406683,
-      "closed_at": "2026-12-23T20:17:53.000Z",
-      "ok": true
+      "hash": "c191370b78f1a189c40f4eaf3f365d334625f8dfc0ed242858800652f6f0a1f8",
+      "ledger": 6408954,
+      "closed_at": "2026-12-23T23:27:08.000Z",
+      "ok": true,
+      "call": "mint",
+      "on": "CBFG2W5RLHG3H3KQDN2S4K76UQ2Q6SZGSZYNVIOJTHQICBIIGJCMTECE"
     },
     "trust_tUSDC_borrower": {
-      "hash": "e638051550cb449f1d32685348ca5e2ae6a2a5fad21d987a0037b0f3e73c75da",
-      "ledger": 6406684,
-      "closed_at": "2026-12-23T20:17:58.000Z",
-      "ok": true
+      "hash": "268a82dec2590f97430c63dafadea4f9a8310a0f2c9651903769dad67845bd14",
+      "ledger": 6408955,
+      "closed_at": "2026-12-23T23:27:13.000Z",
+      "ok": true,
+      "call": "changeTrust"
     },
     "mint_tUSDC_borrower": {
-      "hash": "0dbf55a55c813e18315e2856749390cb882ae3c0353573ba8b1d8391f5fcec74",
-      "ledger": 6406685,
-      "closed_at": "2026-12-23T20:18:03.000Z",
-      "ok": true
+      "hash": "9f8b11ba3faa2bfad7a1273958566479064538f5a3a002450daef0f7af9ed89b",
+      "ledger": 6408956,
+      "closed_at": "2026-12-23T23:27:18.000Z",
+      "ok": true,
+      "call": "mint",
+      "on": "CBFG2W5RLHG3H3KQDN2S4K76UQ2Q6SZGSZYNVIOJTHQICBIIGJCMTECE"
     },
     "trust_tUSTRY_borrower": {
-      "hash": "bd2c819456ae5d9fd7bc54db4455111156f99069c7d67d073e11d0db2961d9e2",
-      "ledger": 6406686,
-      "closed_at": "2026-12-23T20:18:08.000Z",
-      "ok": true
+      "hash": "eb39c7f53275429fab841686936b11923ab0b1220e2807041d3dc0ec1ed92b12",
+      "ledger": 6408957,
+      "closed_at": "2026-12-23T23:27:23.000Z",
+      "ok": true,
+      "call": "changeTrust"
     },
     "mint_tUSTRY_borrower": {
-      "hash": "c78016af4a250fd0f6a8866311857f5311037502ee7c14a1a3836c3a0414e92b",
-      "ledger": 6406687,
-      "closed_at": "2026-12-23T20:18:13.000Z",
-      "ok": true
+      "hash": "049901e121f7b17b2157727e7644d53bcb7586a8b9cf9f7486ff4e558dc2e89f",
+      "ledger": 6408959,
+      "closed_at": "2026-12-23T23:27:33.000Z",
+      "ok": true,
+      "call": "mint",
+      "on": "CCXXQP334XU72Z7MQZSV6QRCUJPJMNKM5YUVD3ZZ5NX42ACUFBDJGLU2"
     },
     "upload_comet": {
-      "hash": "9f711af0eaa1f63b46b04a22f8405cafea969139794da5ad98f1538742732409",
-      "ledger": 6406688,
-      "closed_at": "2026-12-23T20:18:18.000Z",
-      "ok": true
+      "hash": "d707c8c1b92ce2afb44f67a5f502876834cb908ddd1019701c4f1b479bbb3ed4",
+      "ledger": 6408960,
+      "closed_at": "2026-12-23T23:27:38.000Z",
+      "ok": true,
+      "call": "UploadContractWasm"
     },
     "upload_emitter": {
-      "hash": "f993b4f766fe18c3dba0e5f5e544f5ff3a5819fbe13734f67b0d00eb5bc9ca6e",
-      "ledger": 6406690,
-      "closed_at": "2026-12-23T20:18:28.000Z",
-      "ok": true
+      "hash": "4c07f241f14e01f94b8023278b6b9e53e1a6b26391a0bb5391a99001d24f0ddc",
+      "ledger": 6408962,
+      "closed_at": "2026-12-23T23:27:48.000Z",
+      "ok": true,
+      "call": "UploadContractWasm"
     },
     "upload_backstop": {
-      "hash": "035d6d64c0436507d7dda857b5228ec99cc254796e83da5ce5f52efbc3e0e97f",
-      "ledger": 6406691,
-      "closed_at": "2026-12-23T20:18:33.000Z",
-      "ok": true
+      "hash": "29342f16f3c002523ed256952089b9dd69a30c6ab60657df26802568619dd2c3",
+      "ledger": 6408964,
+      "closed_at": "2026-12-23T23:27:58.000Z",
+      "ok": true,
+      "call": "UploadContractWasm"
     },
     "upload_pool_factory": {
-      "hash": "b4e9488be83ac4fedf3cee4929880a0c6b0a6114da814aa9dedba85f0d26ecf8",
-      "ledger": 6406692,
-      "closed_at": "2026-12-23T20:18:38.000Z",
-      "ok": true
+      "hash": "8eff62a99bb7a7db27b7246a5bfdc83357082697513568a6613d971ba569aa94",
+      "ledger": 6408965,
+      "closed_at": "2026-12-23T23:28:03.000Z",
+      "ok": true,
+      "call": "UploadContractWasm"
     },
     "upload_pool": {
-      "hash": "fedf1155b73165712b383e8ce9e6c4340362d766767ed308b94fd238e581d30e",
-      "ledger": 6406694,
-      "closed_at": "2026-12-23T20:18:48.000Z",
-      "ok": true
+      "hash": "f876998e6ccb62834a636e182072d0feb22e1183ca5822580409be7b096ec6e6",
+      "ledger": 6408966,
+      "closed_at": "2026-12-23T23:28:08.000Z",
+      "ok": true,
+      "call": "UploadContractWasm"
     },
     "upload_status_admin": {
-      "hash": "6d813787911445e5d9fe6e4ff425c896a1e5ea7905bc50470a8386983aac1a11",
-      "ledger": 6406695,
-      "closed_at": "2026-12-23T20:18:53.000Z",
-      "ok": true
+      "hash": "b6709877e79441202c8b1efcaf34f003cef35ee8b31ec5ac5397d69b673c6262",
+      "ledger": 6408967,
+      "closed_at": "2026-12-23T23:28:13.000Z",
+      "ok": true,
+      "call": "UploadContractWasm"
     },
     "upload_token": {
-      "hash": "11be180d8d160657b227c865c5ea17deaac9452961832ba3be49d8b74c08a780",
-      "ledger": 6406696,
-      "closed_at": "2026-12-23T20:18:58.000Z",
-      "ok": true
+      "hash": "d911ee7495ac1605090b99fa399b2888b99108f2791a28b48c7a595262f4e09b",
+      "ledger": 6408968,
+      "closed_at": "2026-12-23T23:28:18.000Z",
+      "ok": true,
+      "call": "UploadContractWasm"
     },
     "upload_guardian": {
-      "hash": "bb11993128e598f0d7d49bc38930796731580cc37de43e7d1c09331510f2a15e",
-      "ledger": 6406697,
-      "closed_at": "2026-12-23T20:19:03.000Z",
-      "ok": true
+      "hash": "131bfc766575de34ce910983586ae4fa9cdd93b08e9c39b319ed0c9519f60800",
+      "ledger": 6408969,
+      "closed_at": "2026-12-23T23:28:23.000Z",
+      "ok": true,
+      "call": "UploadContractWasm"
     },
     "upload_policy_engine": {
-      "hash": "58f05edb737fa447d71d369cf5e432fa01b5704e9b1f005b28594d2c535804c7",
-      "ledger": 6406698,
-      "closed_at": "2026-12-23T20:19:08.000Z",
-      "ok": true
+      "hash": "3998c561d2d5646dc8994622f2e0e42b55b8c72910d4851a23c23c4a9cbdce09",
+      "ledger": 6408971,
+      "closed_at": "2026-12-23T23:28:33.000Z",
+      "ok": true,
+      "call": "UploadContractWasm"
     },
     "upload_feed": {
-      "hash": "66a6e1d55003e3d1c9e5e46c82fa057a7022d39e140f26b177f42adf072345c9",
-      "ledger": 6406699,
-      "closed_at": "2026-12-23T20:19:13.000Z",
-      "ok": true
+      "hash": "f3f908c17c4300c87acf90718e2c833a42e107285fef78ef9c4951b09a8a39b0",
+      "ledger": 6408973,
+      "closed_at": "2026-12-23T23:28:43.000Z",
+      "ok": true,
+      "call": "UploadContractWasm"
     },
     "deploy_comet": {
-      "hash": "41fafe3eb2dc93f42e56540541d28f8c9ec637a9d11ad368d79b938506ff9ada",
-      "ledger": 6406700,
-      "closed_at": "2026-12-23T20:19:18.000Z",
-      "ok": true
+      "hash": "c87f116b25220f608497fa8f4befab0d06408d991e3fe06cfce16dd7a3a1603f",
+      "ledger": 6408974,
+      "closed_at": "2026-12-23T23:28:48.000Z",
+      "ok": true,
+      "call": "CreateContractV2"
     },
     "approve_token_blnd_comet": {
-      "hash": "5758efabfaa780b8a72067f18f497137d354cb3ea676b8c00ad7cfdc89ea484f",
-      "ledger": 6406702,
-      "closed_at": "2026-12-23T20:19:28.000Z",
-      "ok": true
+      "hash": "78e80aab555903fee09784ad2be128c27008c237445005e8a85a5baddac5d476",
+      "ledger": 6408976,
+      "closed_at": "2026-12-23T23:28:58.000Z",
+      "ok": true,
+      "call": "approve",
+      "on": "CCVG7OOEQLTUXA22JBORRPL5YCHA5UG75ZWYUFZBLPIZKUQLUDW3CHHT"
     },
     "approve_token_usdc_comet": {
-      "hash": "a20c5fb9825d9ce6d5b26a8f8960e756e271baed00b52cccf713ef16337677f8",
-      "ledger": 6406703,
-      "closed_at": "2026-12-23T20:19:33.000Z",
-      "ok": true
+      "hash": "e29fb7808b9bf92a3227345ec502407d74621c1745dc4b8ae8d7c1ba53cb8d9b",
+      "ledger": 6408977,
+      "closed_at": "2026-12-23T23:29:03.000Z",
+      "ok": true,
+      "call": "approve",
+      "on": "CBFG2W5RLHG3H3KQDN2S4K76UQ2Q6SZGSZYNVIOJTHQICBIIGJCMTECE"
     },
     "comet_init": {
-      "hash": "add6ac4b8e9e4741f713db5360cdf5a8c02503994a7460ff00d5dfa83dcf5474",
-      "ledger": 6406704,
-      "closed_at": "2026-12-23T20:19:38.000Z",
-      "ok": true
+      "hash": "d5bba361dc040617698e1a0facc50a2c6a98db8558a773f7d1c37b050a275273",
+      "ledger": 6408979,
+      "closed_at": "2026-12-23T23:29:13.000Z",
+      "ok": true,
+      "call": "init",
+      "on": "CD2KESBXLNUBM7AVDRTJWQCJJ6I6JJI3HIEF3ZRZNCW6L23WTDJDCKNB"
     },
     "comet_join": {
-      "hash": "b662d4bae07e0554526926a717163e74d7083cb28b40d7d2a5ec2faa62e75232",
-      "ledger": 6406705,
-      "closed_at": "2026-12-23T20:19:43.000Z",
-      "ok": true
+      "hash": "7d44e0442cecc93d9d8bf743e825300713b13c79b7a5c2f651e9142b5225545f",
+      "ledger": 6408980,
+      "closed_at": "2026-12-23T23:29:18.000Z",
+      "ok": true,
+      "call": "join_pool",
+      "on": "CD2KESBXLNUBM7AVDRTJWQCJJ6I6JJI3HIEF3ZRZNCW6L23WTDJDCKNB"
     },
     "deploy_emitter": {
-      "hash": "e3ebd8cdb9265ea8c80829ebd2bd27b09fea555da075e57a68518fdb875b1072",
-      "ledger": 6406706,
-      "closed_at": "2026-12-23T20:19:48.000Z",
-      "ok": true
+      "hash": "2272e8419156f8c75c70104f25a4ddc7a62c5def51201aef170f3d2e7232d230",
+      "ledger": 6408981,
+      "closed_at": "2026-12-23T23:29:23.000Z",
+      "ok": true,
+      "call": "CreateContractV2"
     },
     "deploy_pool_factory": {
-      "hash": "41aa77b801f121f93b3d3ae54e90e44ddde7caabf421c759c8ef3beb8d2c4c85",
-      "ledger": 6406707,
-      "closed_at": "2026-12-23T20:19:53.000Z",
-      "ok": true
+      "hash": "4185ed6b7d0279a3662c8d9f6685e2d7abfe6e7cdea787909469e8199a56c88e",
+      "ledger": 6408983,
+      "closed_at": "2026-12-23T23:29:33.000Z",
+      "ok": true,
+      "call": "CreateContractV2"
     },
     "deploy_backstop": {
-      "hash": "37f31389db8b3c7da5fba816a0300e56ab10de199716248857a9c5dcd5d31368",
-      "ledger": 6406708,
-      "closed_at": "2026-12-23T20:19:58.000Z",
-      "ok": true
+      "hash": "a21a59667f34e57c19ba2da167bda0e13151d0c08d371e3bbf3f1ae935114869",
+      "ledger": 6408984,
+      "closed_at": "2026-12-23T23:29:38.000Z",
+      "ok": true,
+      "call": "CreateContractV2"
     },
     "emitter_initialize": {
-      "hash": "d22c53ce81384ecf9d59b9185dc670b11c09b4b9a2e826778bf89ac885779751",
-      "ledger": 6406709,
-      "closed_at": "2026-12-23T20:20:03.000Z",
-      "ok": true
+      "hash": "85ccbc9defb5ad23a2215401b8529ba028911a59827cf6df218909f87aba4172",
+      "ledger": 6408985,
+      "closed_at": "2026-12-23T23:29:43.000Z",
+      "ok": true,
+      "call": "initialize",
+      "on": "CA7DA67RPTONNGQCVMPD4FHQ52YSTIO5PIEGQ4QRP6AGSOADXOBEMXGX"
     },
     "deploy_test_feed": {
-      "hash": "91cf05a8a6780659d183740354d9b10e05845ecd4436ccef91f27945635210f2",
-      "ledger": 6406710,
-      "closed_at": "2026-12-23T20:20:08.000Z",
-      "ok": true
+      "hash": "935a15c758ad2b910e9701e92a3d444b83f0f70bfd9dea04285651194023ad22",
+      "ledger": 6408986,
+      "closed_at": "2026-12-23T23:29:48.000Z",
+      "ok": true,
+      "call": "CreateContractV2"
     },
     "price_usdc": {
-      "hash": "1d958dc62d14d7a9dc2effbad7cb42f08c4944903c1a040adce702bf2ff4d6a3",
-      "ledger": 6406712,
-      "closed_at": "2026-12-23T20:20:18.000Z",
-      "ok": true
+      "hash": "f43ed960a10b7f5e3003643d86d1599b97e6d023912e0033afc09679592b73ff",
+      "ledger": 6408988,
+      "closed_at": "2026-12-23T23:29:58.000Z",
+      "ok": true,
+      "call": "set_price",
+      "on": "CA5HXFL7ODKIQ7N6RCRNUNQV6KRD7J7CJK5JVCYU5VJQJWJRDP5DSPH2"
     },
     "price_ustry_01": {
-      "hash": "869a86296b397d0695ea71b676c8185d53ab4af87766bd1c8c903a984e7e90fe",
-      "ledger": 6406714,
-      "closed_at": "2026-12-23T20:20:28.000Z",
-      "ok": true
+      "hash": "0f8b8737e3fb95041e8895a935c6e15a396b39736bc0c678e597e718539583d8",
+      "ledger": 6408989,
+      "closed_at": "2026-12-23T23:30:03.000Z",
+      "ok": true,
+      "call": "set_price",
+      "on": "CA5HXFL7ODKIQ7N6RCRNUNQV6KRD7J7CJK5JVCYU5VJQJWJRDP5DSPH2"
     },
     "price_ustry_02": {
-      "hash": "d3d9e01aeda1d78b3a7993d93d9db0c7ecfbd3032b0362d3930dd5b13252bff0",
-      "ledger": 6406716,
-      "closed_at": "2026-12-23T20:20:38.000Z",
-      "ok": true
+      "hash": "b7ae52dd426ffc3056ab498573608c5bbbf95b2b49aa1c6691a89b9c632e5d45",
+      "ledger": 6408990,
+      "closed_at": "2026-12-23T23:30:08.000Z",
+      "ok": true,
+      "call": "set_price",
+      "on": "CA5HXFL7ODKIQ7N6RCRNUNQV6KRD7J7CJK5JVCYU5VJQJWJRDP5DSPH2"
     },
     "price_ustry_03": {
-      "hash": "3c525c19f00c1e50733cc518c047ecce9d5104394309de71a25f78f3df69f68d",
-      "ledger": 6406718,
-      "closed_at": "2026-12-23T20:20:48.000Z",
-      "ok": true
+      "hash": "9f4e185875d8b59c6f43a8ca8e5d287fbc850e91939378d373ecee9c9f70701d",
+      "ledger": 6408991,
+      "closed_at": "2026-12-23T23:30:13.000Z",
+      "ok": true,
+      "call": "set_price",
+      "on": "CA5HXFL7ODKIQ7N6RCRNUNQV6KRD7J7CJK5JVCYU5VJQJWJRDP5DSPH2"
     },
     "price_ustry_04": {
-      "hash": "8708adfce65295d09c9e2cd83f0a1dbe735a0e046986b3f45b4d968ffb7d54d4",
-      "ledger": 6406720,
-      "closed_at": "2026-12-23T20:20:58.000Z",
-      "ok": true
+      "hash": "16972491bd9f7f7d5c4b52679c19c8acda356ae3d31e549b6b218fbd8e8d8494",
+      "ledger": 6408992,
+      "closed_at": "2026-12-23T23:30:18.000Z",
+      "ok": true,
+      "call": "set_price",
+      "on": "CA5HXFL7ODKIQ7N6RCRNUNQV6KRD7J7CJK5JVCYU5VJQJWJRDP5DSPH2"
     },
     "price_ustry_05": {
-      "hash": "852d02d8008aef72c61874824106d6ba8326734ea2b68a6c2a93125ddd6c63ea",
-      "ledger": 6406722,
-      "closed_at": "2026-12-23T20:21:08.000Z",
-      "ok": true
+      "hash": "e986cc7c289ad8f7bc75444da4fc530f0714de9fe03008c8a0407da33afaeb78",
+      "ledger": 6408994,
+      "closed_at": "2026-12-23T23:30:28.000Z",
+      "ok": true,
+      "call": "set_price",
+      "on": "CA5HXFL7ODKIQ7N6RCRNUNQV6KRD7J7CJK5JVCYU5VJQJWJRDP5DSPH2"
     },
     "price_ustry_06": {
-      "hash": "f536f3d7974fbcd65f7b23d42776aa2054d4b211320483650d5ffd692692c06a",
-      "ledger": 6406723,
-      "closed_at": "2026-12-23T20:21:13.000Z",
-      "ok": true
+      "hash": "a2f26ac32f83b8e2b708840f1b4214620d7c9291d77ac0a5ec84348ceef3b304",
+      "ledger": 6408995,
+      "closed_at": "2026-12-23T23:30:33.000Z",
+      "ok": true,
+      "call": "set_price",
+      "on": "CA5HXFL7ODKIQ7N6RCRNUNQV6KRD7J7CJK5JVCYU5VJQJWJRDP5DSPH2"
     },
     "price_ustry_07": {
-      "hash": "1f7d56f6431bc412c424702cf3e5b1eada725a9620a5187593522dda533e21ef",
-      "ledger": 6406724,
-      "closed_at": "2026-12-23T20:21:18.000Z",
-      "ok": true
+      "hash": "f1a392d59dfbc7699cd2ef561e91d42ce3fe768daa6ec4dce11e37bbed5db734",
+      "ledger": 6408997,
+      "closed_at": "2026-12-23T23:30:43.000Z",
+      "ok": true,
+      "call": "set_price",
+      "on": "CA5HXFL7ODKIQ7N6RCRNUNQV6KRD7J7CJK5JVCYU5VJQJWJRDP5DSPH2"
     },
     "price_ustry_08": {
-      "hash": "1178a5ed3c337a797ae99eebe49dcf8935b97a73bbdb1d61a86b28588cb0b105",
-      "ledger": 6406811,
-      "closed_at": "2026-12-23T20:28:33.000Z",
-      "ok": true
+      "hash": "77b9ade8cf95eefd24c63d8a672b52e17ecb09b1d6e523280fcfed73e2733ed5",
+      "ledger": 6408998,
+      "closed_at": "2026-12-23T23:30:48.000Z",
+      "ok": true,
+      "call": "set_price",
+      "on": "CA5HXFL7ODKIQ7N6RCRNUNQV6KRD7J7CJK5JVCYU5VJQJWJRDP5DSPH2"
     },
     "price_ustry_09": {
-      "hash": "3d2f1d40892b1cb49a7b181a5ebbdf8c4c87c9ff6d1b97543f2568cc377e94a9",
-      "ledger": 6406813,
-      "closed_at": "2026-12-23T20:28:43.000Z",
-      "ok": true
+      "hash": "d1414fb1d74c59cc1511ed3defced47afd7b6a071c457c021b6bec4506e24aa2",
+      "ledger": 6409000,
+      "closed_at": "2026-12-23T23:30:58.000Z",
+      "ok": true,
+      "call": "set_price",
+      "on": "CA5HXFL7ODKIQ7N6RCRNUNQV6KRD7J7CJK5JVCYU5VJQJWJRDP5DSPH2"
     },
     "price_ustry_10": {
-      "hash": "e2819331915786fe9e105b76dd5628f607a83cb16bb56c851709fa297cb1b05f",
-      "ledger": 6406815,
-      "closed_at": "2026-12-23T20:28:53.000Z",
-      "ok": true
+      "hash": "992fc114982653f6191e4a8e3de75d4a2dfe3bbb24fa1c771242bcf1979efb49",
+      "ledger": 6409001,
+      "closed_at": "2026-12-23T23:31:03.000Z",
+      "ok": true,
+      "call": "set_price",
+      "on": "CA5HXFL7ODKIQ7N6RCRNUNQV6KRD7J7CJK5JVCYU5VJQJWJRDP5DSPH2"
     },
     "price_ustry_11": {
-      "hash": "2acc38d9b7af5fab18e9b750193c8e727a145e5de9fbe0d8888c86151d103c65",
-      "ledger": 6406817,
-      "closed_at": "2026-12-23T20:29:03.000Z",
-      "ok": true
+      "hash": "decfc97a65730fb04b1916b444d66b970e5f548d78708a99b87d4df2387127c1",
+      "ledger": 6409002,
+      "closed_at": "2026-12-23T23:31:08.000Z",
+      "ok": true,
+      "call": "set_price",
+      "on": "CA5HXFL7ODKIQ7N6RCRNUNQV6KRD7J7CJK5JVCYU5VJQJWJRDP5DSPH2"
     },
     "price_ustry_12": {
-      "hash": "ba248d0022d94fb50123f83aadec51628a5a8207c82dfcc44d418c9f2c3a60b7",
-      "ledger": 6406819,
-      "closed_at": "2026-12-23T20:29:13.000Z",
-      "ok": true
+      "hash": "0b6706e1309b2fb9c6b5ed44231828d82360aced506d7390c5c520dd5882e589",
+      "ledger": 6409004,
+      "closed_at": "2026-12-23T23:31:18.000Z",
+      "ok": true,
+      "call": "set_price",
+      "on": "CA5HXFL7ODKIQ7N6RCRNUNQV6KRD7J7CJK5JVCYU5VJQJWJRDP5DSPH2"
     },
     "price_ustry_13": {
-      "hash": "b7bde41a35fdaf3b01becca18251546dd800399bc0db7e46fae86509cd164f15",
-      "ledger": 6406820,
-      "closed_at": "2026-12-23T20:29:18.000Z",
-      "ok": true
+      "hash": "6090f5c86d76beb39b3f1b2b1f56c2ce712830f2e4e8007b281ae61d1d5fe1c5",
+      "ledger": 6409005,
+      "closed_at": "2026-12-23T23:31:23.000Z",
+      "ok": true,
+      "call": "set_price",
+      "on": "CA5HXFL7ODKIQ7N6RCRNUNQV6KRD7J7CJK5JVCYU5VJQJWJRDP5DSPH2"
     },
     "price_ustry_14": {
-      "hash": "a04373f70d216916c13dc32999618954319d244ba210575f8c4f7c6633d6da65",
-      "ledger": 6406821,
-      "closed_at": "2026-12-23T20:29:23.000Z",
-      "ok": true
+      "hash": "8bff9b2367077c5a2718b248cbf539321e46507edaa87e96a63c675a263d2af0",
+      "ledger": 6409007,
+      "closed_at": "2026-12-23T23:31:33.000Z",
+      "ok": true,
+      "call": "set_price",
+      "on": "CA5HXFL7ODKIQ7N6RCRNUNQV6KRD7J7CJK5JVCYU5VJQJWJRDP5DSPH2"
     },
     "price_ustry_15": {
-      "hash": "6e944b7ec392806a94ac5d57373f6ccda682702d3818a3683226f74aff03a96f",
-      "ledger": 6406823,
-      "closed_at": "2026-12-23T20:29:33.000Z",
-      "ok": true
+      "hash": "64a1c60a7c351e9cd7779fdd793180a3be484532b286e79ccdbba83c7aea0edf",
+      "ledger": 6409008,
+      "closed_at": "2026-12-23T23:31:38.000Z",
+      "ok": true,
+      "call": "set_price",
+      "on": "CA5HXFL7ODKIQ7N6RCRNUNQV6KRD7J7CJK5JVCYU5VJQJWJRDP5DSPH2"
     },
     "price_ustry_16": {
-      "hash": "cbc639057edc045df2df1fe672d14ed982d201c3aabfb3575b7d98f001641c15",
-      "ledger": 6406824,
-      "closed_at": "2026-12-23T20:29:38.000Z",
-      "ok": true
+      "hash": "ba3a9f4bb7f61d18bf0b0a1fd5fa3a5df0427e635082afb3bb4e2d402f975bbf",
+      "ledger": 6409009,
+      "closed_at": "2026-12-23T23:31:43.000Z",
+      "ok": true,
+      "call": "set_price",
+      "on": "CA5HXFL7ODKIQ7N6RCRNUNQV6KRD7J7CJK5JVCYU5VJQJWJRDP5DSPH2"
     },
     "price_ustry_17": {
-      "hash": "abf60cb5964cf68980e94e0086b3fa0eb0801179600d2524097da41f6def3eec",
-      "ledger": 6406826,
-      "closed_at": "2026-12-23T20:29:48.000Z",
-      "ok": true
+      "hash": "4d6f6a152b159f62484731e3a82354ac344f024f886c80102474471eb48b9d1e",
+      "ledger": 6409010,
+      "closed_at": "2026-12-23T23:31:48.000Z",
+      "ok": true,
+      "call": "set_price",
+      "on": "CA5HXFL7ODKIQ7N6RCRNUNQV6KRD7J7CJK5JVCYU5VJQJWJRDP5DSPH2"
     },
     "price_ustry_18": {
-      "hash": "535c839b7e7755b7d069d884e6c23056ba8c71df581c1ad64df5980c51fc4ef6",
-      "ledger": 6406827,
-      "closed_at": "2026-12-23T20:29:53.000Z",
-      "ok": true
+      "hash": "4a48c1f88369a23c59dc0544b438e75d299514150e0da584a49bf137f8316f59",
+      "ledger": 6409012,
+      "closed_at": "2026-12-23T23:31:58.000Z",
+      "ok": true,
+      "call": "set_price",
+      "on": "CA5HXFL7ODKIQ7N6RCRNUNQV6KRD7J7CJK5JVCYU5VJQJWJRDP5DSPH2"
     },
     "price_ustry_19": {
-      "hash": "6549475e0b20940b639d09dcb8693023b37594fbb99fa6810056a8c1bde9d9a9",
-      "ledger": 6406829,
-      "closed_at": "2026-12-23T20:30:03.000Z",
-      "ok": true
+      "hash": "91bba3dce6e207d777186ce3c52e0b0997b5ae81b34e69be73448d30c29c71ab",
+      "ledger": 6409013,
+      "closed_at": "2026-12-23T23:32:03.000Z",
+      "ok": true,
+      "call": "set_price",
+      "on": "CA5HXFL7ODKIQ7N6RCRNUNQV6KRD7J7CJK5JVCYU5VJQJWJRDP5DSPH2"
     },
     "price_ustry_20": {
-      "hash": "43cd2d40c605421d6aa3cbc7b9919f43de44dfdc408a67271ac4b3efb1f14d60",
-      "ledger": 6406831,
-      "closed_at": "2026-12-23T20:30:13.000Z",
-      "ok": true
+      "hash": "b50540ba4cba872a73a3019bfbe5ccbfc02fad89ed51fb5d46d5fa3e5af29ed2",
+      "ledger": 6409015,
+      "closed_at": "2026-12-23T23:32:13.000Z",
+      "ok": true,
+      "call": "set_price",
+      "on": "CA5HXFL7ODKIQ7N6RCRNUNQV6KRD7J7CJK5JVCYU5VJQJWJRDP5DSPH2"
     },
     "deploy_pool": {
-      "hash": "d2170eb159b28bb69d89d0c1287c91b9ec1f8845bc69fe6f2461affcb41a8216",
-      "ledger": 6406833,
-      "closed_at": "2026-12-23T20:30:23.000Z",
-      "ok": true
+      "hash": "d826f839b0034d025e36823d39081e85189b55d6e04f2221cfaa04c7daa5ca3d",
+      "ledger": 6409017,
+      "closed_at": "2026-12-23T23:32:23.000Z",
+      "ok": true,
+      "call": "deploy",
+      "on": "CAZISTSG4GF2CYTU4POPZIRZ44V6MDEV3WDBL2ULDAJJG4HP7LTXFPBZ"
     },
     "queue_reserve_token_usdc": {
-      "hash": "5ead15ac71c64c4ab61172150c67f2e8872bd334979bd0679e04c7b754df33c8",
-      "ledger": 6406835,
-      "closed_at": "2026-12-23T20:30:33.000Z",
-      "ok": true
+      "hash": "103b1975baad08758f491b7d5abdfe36db6d1d68d88345bb1961181081abcfdd",
+      "ledger": 6409018,
+      "closed_at": "2026-12-23T23:32:28.000Z",
+      "ok": true,
+      "call": "queue_set_reserve",
+      "on": "CB57TVALZB6MPGGDCLX4HZ4AXZQINMIPZQ5OGBLQOUN5GAKOKW3EU7EA"
     },
     "set_reserve_token_usdc": {
-      "hash": "e6073f71a30eadc6a3bef0b35fb0f6ea6ca5fb4b1bd7443487dd643a909b7a96",
-      "ledger": 6406837,
-      "closed_at": "2026-12-23T20:30:43.000Z",
-      "ok": true
+      "hash": "e6fc53a5ad87a5398070968bcc96073d91bdf77bd60b01c16854ef22078e33b7",
+      "ledger": 6409019,
+      "closed_at": "2026-12-23T23:32:33.000Z",
+      "ok": true,
+      "call": "set_reserve",
+      "on": "CB57TVALZB6MPGGDCLX4HZ4AXZQINMIPZQ5OGBLQOUN5GAKOKW3EU7EA"
     },
     "queue_reserve_token_ustry": {
-      "hash": "5787adfed41e22079747e1056ce0ada11c54f0b9bedd73891bd94169c5c33dd1",
-      "ledger": 6406839,
-      "closed_at": "2026-12-23T20:30:53.000Z",
-      "ok": true
+      "hash": "6827a497c215bab968295160dfe42e48ab7e0deedae8d7f10503d448b0c4e6bd",
+      "ledger": 6409020,
+      "closed_at": "2026-12-23T23:32:38.000Z",
+      "ok": true,
+      "call": "queue_set_reserve",
+      "on": "CB57TVALZB6MPGGDCLX4HZ4AXZQINMIPZQ5OGBLQOUN5GAKOKW3EU7EA"
     },
     "set_reserve_token_ustry": {
-      "hash": "e053b3da921d345c1daddc94db8b8cf65be34ec995b15b23b12e6840592253e0",
-      "ledger": 6406841,
-      "closed_at": "2026-12-23T20:31:03.000Z",
-      "ok": true
+      "hash": "b9b0d444accacc096016e912dc1e8bc789a02ec1cd13a9f89cb988c3f40297bd",
+      "ledger": 6409021,
+      "closed_at": "2026-12-23T23:32:43.000Z",
+      "ok": true,
+      "call": "set_reserve",
+      "on": "CB57TVALZB6MPGGDCLX4HZ4AXZQINMIPZQ5OGBLQOUN5GAKOKW3EU7EA"
     },
     "backstop_deposit": {
-      "hash": "316c1c7d97f10ad0af666880f34a5aef361388183fab6fc46965f0b9fa5a1757",
-      "ledger": 6406843,
-      "closed_at": "2026-12-23T20:31:13.000Z",
-      "ok": true
+      "hash": "0f26619f3ad9c72be110c2c781c04fb76c8df0364841306421e5c96d1209057e",
+      "ledger": 6409023,
+      "closed_at": "2026-12-23T23:32:53.000Z",
+      "ok": true,
+      "call": "deposit",
+      "on": "CBVHYFVCYWDXDBEWRFYR3SQVZAARFBNQ6EFI77VRMAW2GE57VP5P3UTW"
     },
     "pool_set_on_ice": {
-      "hash": "b06d65941437750251c8e434e5bc04151d03d2cede1350aed8602bbbc6061a4a",
-      "ledger": 6406845,
-      "closed_at": "2026-12-23T20:31:23.000Z",
+      "hash": "904d8768955643c30b055f8bf4284e54800ddcd3fe914c05ec2caac7316eed83",
+      "ledger": 6409024,
+      "closed_at": "2026-12-23T23:32:58.000Z",
       "ok": true,
+      "call": "set_status",
+      "on": "CB57TVALZB6MPGGDCLX4HZ4AXZQINMIPZQ5OGBLQOUN5GAKOKW3EU7EA",
       "note": "leaves Setup"
     },
     "pool_update_status": {
-      "hash": "3da5892ecfece6094ece2a0090e88bab111a11d430ebfc1399c22a8317582468",
-      "ledger": 6406846,
-      "closed_at": "2026-12-23T20:31:28.000Z",
+      "hash": "9e8fd8ce484511509755443157bcb39582b0839c233c1ad256bc51fb186ce4ab",
+      "ledger": 6409025,
+      "closed_at": "2026-12-23T23:33:03.000Z",
       "ok": true,
+      "call": "update_status",
+      "on": "CB57TVALZB6MPGGDCLX4HZ4AXZQINMIPZQ5OGBLQOUN5GAKOKW3EU7EA",
       "note": "Blend checks the backstop and sets Active"
     },
     "supply_usdc": {
-      "hash": "7e52a66f6e39a39ef7b6d91d2b8f5c02a5041e3d7ffa57199ecdb590f8d8e046",
-      "ledger": 6406847,
-      "closed_at": "2026-12-23T20:31:33.000Z",
-      "ok": true
+      "hash": "0f4ed37f2bdb60dad83092a43e9802c696b86868139580550f8f0613668254a7",
+      "ledger": 6409026,
+      "closed_at": "2026-12-23T23:33:08.000Z",
+      "ok": true,
+      "call": "submit",
+      "on": "CB57TVALZB6MPGGDCLX4HZ4AXZQINMIPZQ5OGBLQOUN5GAKOKW3EU7EA"
     },
     "supply_collateral": {
-      "hash": "9eec39807e92c672fb7b5f401b64a9dfce28a6ac76224846fce12fc5731b4140",
-      "ledger": 6406849,
-      "closed_at": "2026-12-23T20:31:43.000Z",
-      "ok": true
+      "hash": "6c0b5d839127fa1c93d7571fbed3007b2052bcf418d07c5b445f803ac9f5122a",
+      "ledger": 6409027,
+      "closed_at": "2026-12-23T23:33:13.000Z",
+      "ok": true,
+      "call": "submit",
+      "on": "CB57TVALZB6MPGGDCLX4HZ4AXZQINMIPZQ5OGBLQOUN5GAKOKW3EU7EA"
     },
     "first_borrow": {
-      "hash": "f017f4728ddac58d2e4a0674d7c0d3b2defe5e4391a76d06970e8b4ba7ea9c4d",
-      "ledger": 6406851,
-      "closed_at": "2026-12-23T20:31:53.000Z",
+      "hash": "1913c8c8144a6cfa8f912df8ecb620b884a1f297bcb2bc0dad61275a85ba4860",
+      "ledger": 6409028,
+      "closed_at": "2026-12-23T23:33:18.000Z",
       "ok": true,
+      "call": "submit",
+      "on": "CB57TVALZB6MPGGDCLX4HZ4AXZQINMIPZQ5OGBLQOUN5GAKOKW3EU7EA",
       "note": "proof that the pool lends"
     },
     "deploy_guardian": {
-      "hash": "fd3e27d618a0cb98a9a091c6227b4d6603621c69e36310090ebca7a144b1fb9c",
-      "ledger": 6406853,
-      "closed_at": "2026-12-23T20:32:03.000Z",
-      "ok": true
+      "hash": "830c5a12b4a50e194f0d92482f1cd5e19f1772fc7fbcdc56e97569f69a2e4d2a",
+      "ledger": 6409029,
+      "closed_at": "2026-12-23T23:33:23.000Z",
+      "ok": true,
+      "call": "CreateContractV2"
     },
     "deploy_policy_engine": {
-      "hash": "faf906b0cb0679cc9bbd8016c9242eff8eac6f0f5a287139a7c195d811806dc4",
-      "ledger": 6406855,
-      "closed_at": "2026-12-23T20:32:13.000Z",
-      "ok": true
+      "hash": "5756ff09b58eb9989b09b9cd52bf734385cfed5ea245688334c930c28db48ddc",
+      "ledger": 6409030,
+      "closed_at": "2026-12-23T23:33:28.000Z",
+      "ok": true,
+      "call": "CreateContractV2"
     },
     "guardian_set_engine": {
-      "hash": "4dd1092672e0aa8202a1593975e47696cf74d78858209579047bdb13d29bbe5d",
-      "ledger": 6406857,
-      "closed_at": "2026-12-23T20:32:23.000Z",
-      "ok": true
+      "hash": "342c641d907ea134b3c8ab97ada79351c8252c1aa577487eac8f452c2cf70fd0",
+      "ledger": 6409032,
+      "closed_at": "2026-12-23T23:33:38.000Z",
+      "ok": true,
+      "call": "set_policy_engine",
+      "on": "CA4L2JGHNT7H2Q4WCVVJRBSRXJ7TQX5YQAPJNATYFRW6I4JOUSQBZ62L"
     },
     "guardian_set_target": {
-      "hash": "1464142d089488d46a365b1cb235653a6e6b7575c1dd23cf2ba03094ee5ed8a9",
-      "ledger": 6406859,
-      "closed_at": "2026-12-23T20:32:33.000Z",
-      "ok": true
+      "hash": "9973e37fe28471fbbb03131345704f2be8c970f9fd7d6fb181bb2e9c667ec525",
+      "ledger": 6409034,
+      "closed_at": "2026-12-23T23:33:48.000Z",
+      "ok": true,
+      "call": "set_target",
+      "on": "CA4L2JGHNT7H2Q4WCVVJRBSRXJ7TQX5YQAPJNATYFRW6I4JOUSQBZ62L"
     },
     "pool_propose_guardian": {
-      "hash": "04dd5d8b112014363fd358091394d8843f1fba93d887e4b5aff31cd57ef1d0ce",
-      "ledger": 6406861,
-      "closed_at": "2026-12-23T20:32:43.000Z",
+      "hash": "dc1568569e5b156e6bc057a09c4f87f6cf3a88ba28bd7545bd3d751f11320d11",
+      "ledger": 6409035,
+      "closed_at": "2026-12-23T23:33:53.000Z",
       "ok": true,
+      "call": "propose_admin",
+      "on": "CB57TVALZB6MPGGDCLX4HZ4AXZQINMIPZQ5OGBLQOUN5GAKOKW3EU7EA",
       "note": "hand-over, step 1"
     },
     "guardian_accept_pool": {
-      "hash": "99946dd2cbc34d9025a521de8134c80ff90448a36571e3af894b3076ac21bf30",
-      "ledger": 6406863,
-      "closed_at": "2026-12-23T20:32:53.000Z",
+      "hash": "a2f0a37ed2bb8758a3e0d0c488641f47154e5ff4b32942afbd91c4105601660e",
+      "ledger": 6409036,
+      "closed_at": "2026-12-23T23:33:58.000Z",
       "ok": true,
+      "call": "accept_pool_admin",
+      "on": "CA4L2JGHNT7H2Q4WCVVJRBSRXJ7TQX5YQAPJNATYFRW6I4JOUSQBZ62L",
       "note": "hand-over, step 2"
     },
     "deploy_sandbox.token_usd": {
-      "hash": "118aa292ece4c6fafa93faa8d2885386a5cc6e740c06e8c765810ead655016ac",
-      "ledger": 6406865,
-      "closed_at": "2026-12-23T20:33:03.000Z",
-      "ok": true
+      "hash": "346fdbd2dbc5cadb1e0688959f4f73d3c99fedbd73340a033266950ddbeaa0af",
+      "ledger": 6409037,
+      "closed_at": "2026-12-23T23:34:03.000Z",
+      "ok": true,
+      "call": "CreateContractV2"
     },
     "sandbox.token_usd_init": {
-      "hash": "a61f856b49fb319a3c83cc8deb8d4b9e4cde7255797be3eccbcff861c350b595",
-      "ledger": 6406867,
-      "closed_at": "2026-12-23T20:33:13.000Z",
-      "ok": true
+      "hash": "633cc8bae58532e439e127a52d179241d73343eb140580cf07e37093de1961b9",
+      "ledger": 6409040,
+      "closed_at": "2026-12-23T23:34:18.000Z",
+      "ok": true,
+      "call": "initialize",
+      "on": "CCKVICA3PSI6E3HDBKG6HK7W6QRGS7AMY2QEE3GGE6S3GC6HENNFIL4T"
     },
     "deploy_sandbox.feed": {
-      "hash": "5d7f518057fd1cc066d3625a91a70d11aa19097aa280c35630a751966bb8d5b0",
-      "ledger": 6406868,
-      "closed_at": "2026-12-23T20:33:18.000Z",
-      "ok": true
+      "hash": "9a13ef7345eac00f4f3e9e70c266fa290ff85aa0a3892cab5b432e1275c3b04b",
+      "ledger": 6409042,
+      "closed_at": "2026-12-23T23:34:28.000Z",
+      "ok": true,
+      "call": "CreateContractV2"
     },
     "sandbox.allow_staging": {
-      "hash": "3d8f7ab44d7910afe6a269719d7c34c7aa00ecce61ef93c05179c2caa40284fe",
-      "ledger": 6406870,
-      "closed_at": "2026-12-23T20:33:28.000Z",
+      "hash": "c77577dfa587f64f22fa2008950f6e38389452126b0f576a89074664454e2724",
+      "ledger": 6409043,
+      "closed_at": "2026-12-23T23:34:33.000Z",
       "ok": true,
+      "call": "allow_staging",
+      "on": "CBECUINHFW73UVFMOW5ROOAMLMPX3YMOUNYCTNHBOACFT5CG3DF6V5WF",
       "note": "only these prices can be staged"
     },
     "sandbox.stage_normal": {
-      "hash": "ad49d565c2460f2801dd802d0907cc6939dbba00b7ad4f9f9026b29054ed7702",
-      "ledger": 6406871,
-      "closed_at": "2026-12-23T20:33:33.000Z",
-      "ok": true
+      "hash": "ea30498f41fb3b807c5a6dd43706e1aa3ce15afa07c98d8b8b986237d0dbe3f8",
+      "ledger": 6409044,
+      "closed_at": "2026-12-23T23:34:38.000Z",
+      "ok": true,
+      "call": "stage",
+      "on": "CBECUINHFW73UVFMOW5ROOAMLMPX3YMOUNYCTNHBOACFT5CG3DF6V5WF"
     },
     "deploy_sandbox.pool": {
-      "hash": "a12cc20a2a7a9d03a01f951d5ff54fd3b86c3340a5d1b75088571d6cdebde625",
-      "ledger": 6406872,
-      "closed_at": "2026-12-23T20:33:38.000Z",
-      "ok": true
+      "hash": "62d912d55ed0f35fb91b424f276819383e977d095470ad01d6c2729ba227a5ef",
+      "ledger": 6409046,
+      "closed_at": "2026-12-23T23:34:48.000Z",
+      "ok": true,
+      "call": "deploy",
+      "on": "CAZISTSG4GF2CYTU4POPZIRZ44V6MDEV3WDBL2ULDAJJG4HP7LTXFPBZ"
     },
     "queue_reserve_sandbox.token_usd": {
-      "hash": "70b6a421bf3df33a832f1930b7a305eb47df4b49999a2266e4a9eb3ddaf5dd60",
-      "ledger": 6406874,
-      "closed_at": "2026-12-23T20:33:48.000Z",
-      "ok": true
+      "hash": "cdc881d77b44975f2b04e0e5e8a88f651dc880e346abb7032b7e0724501c7827",
+      "ledger": 6409047,
+      "closed_at": "2026-12-23T23:34:53.000Z",
+      "ok": true,
+      "call": "queue_set_reserve",
+      "on": "CDYWEQKTZHGID3XKSQ43YA6VZ5TWHB76NZDAT5GOSLRPVXGEXH3U4LVR"
     },
     "set_reserve_sandbox.token_usd": {
-      "hash": "d184c6ace5d4e2dffcd88665b25a1aa87b827ab5bba1b0f002629d1070f63078",
-      "ledger": 6406876,
-      "closed_at": "2026-12-23T20:33:58.000Z",
-      "ok": true
+      "hash": "42f4a94ef67335f2a8bfa0fcca688a144ca6711584553d912dbca43839e219c5",
+      "ledger": 6409048,
+      "closed_at": "2026-12-23T23:34:58.000Z",
+      "ok": true,
+      "call": "set_reserve",
+      "on": "CDYWEQKTZHGID3XKSQ43YA6VZ5TWHB76NZDAT5GOSLRPVXGEXH3U4LVR"
     },
     "queue_reserve_sandbox.token_xlm": {
-      "hash": "9cf04fa106c87ab6820c6a69b937dd926d90bd4f70a781e56c2c12d8c553cc3d",
-      "ledger": 6406878,
-      "closed_at": "2026-12-23T20:34:08.000Z",
-      "ok": true
+      "hash": "016a3adc8ebe364e1df0d647df36c52360ca86680f6f439d447625da14f59c22",
+      "ledger": 6409050,
+      "closed_at": "2026-12-23T23:35:08.000Z",
+      "ok": true,
+      "call": "queue_set_reserve",
+      "on": "CDYWEQKTZHGID3XKSQ43YA6VZ5TWHB76NZDAT5GOSLRPVXGEXH3U4LVR"
     },
     "set_reserve_sandbox.token_xlm": {
-      "hash": "6b9f268abdcd6cf93c57bf6542528a8ee4331d3353accfc70f62118f5d120449",
-      "ledger": 6406879,
-      "closed_at": "2026-12-23T20:34:13.000Z",
-      "ok": true
+      "hash": "e0a3efd7bdf0265a367e21666ece3fea4bf7bbf201c7b8ea941eec750d4305bf",
+      "ledger": 6409051,
+      "closed_at": "2026-12-23T23:35:13.000Z",
+      "ok": true,
+      "call": "set_reserve",
+      "on": "CDYWEQKTZHGID3XKSQ43YA6VZ5TWHB76NZDAT5GOSLRPVXGEXH3U4LVR"
     },
     "sandbox.backstop_deposit": {
-      "hash": "eea07a86303e9b5424c6c2a2f02aa62bcfd348bf6ca579789b4a9cf3c6832ab2",
-      "ledger": 6406880,
-      "closed_at": "2026-12-23T20:34:18.000Z",
-      "ok": true
+      "hash": "2afb101448a24853447acbcb7d2a78925bb9e4733dbc193ec663a59c2da349ef",
+      "ledger": 6409052,
+      "closed_at": "2026-12-23T23:35:18.000Z",
+      "ok": true,
+      "call": "deposit",
+      "on": "CBVHYFVCYWDXDBEWRFYR3SQVZAARFBNQ6EFI77VRMAW2GE57VP5P3UTW"
     },
     "sandbox.pool_set_on_ice": {
-      "hash": "f68d6dd1a663b9d800028882921e292513f239b088c6ae5f33f6328faadb76d0",
-      "ledger": 6406882,
-      "closed_at": "2026-12-23T20:34:28.000Z",
+      "hash": "a566114b8abdd06b690bf4fdffdc04bcd038ad8847d6f226375d27593aac91d0",
+      "ledger": 6409053,
+      "closed_at": "2026-12-23T23:35:23.000Z",
       "ok": true,
+      "call": "set_status",
+      "on": "CDYWEQKTZHGID3XKSQ43YA6VZ5TWHB76NZDAT5GOSLRPVXGEXH3U4LVR",
       "note": "leaves Setup"
     },
     "sandbox.pool_update_status": {
-      "hash": "428fcdadc242b03b287c8656b4ddf422b587940e2d0fc6d4fc632056eda01915",
-      "ledger": 6406883,
-      "closed_at": "2026-12-23T20:34:33.000Z",
+      "hash": "f79e693c9969dd8800966da595d10fc5eac7be839d232f3bc96a20e733e81dab",
+      "ledger": 6409054,
+      "closed_at": "2026-12-23T23:35:28.000Z",
       "ok": true,
+      "call": "update_status",
+      "on": "CDYWEQKTZHGID3XKSQ43YA6VZ5TWHB76NZDAT5GOSLRPVXGEXH3U4LVR",
       "note": "Blend checks the backstop and sets Active"
     },
     "sandbox.mint_usd": {
-      "hash": "0c2a146bb6b3752ba836a38a42c60d36e29aefe4f1a637d338351e0ab560f691",
-      "ledger": 6406884,
-      "closed_at": "2026-12-23T20:34:38.000Z",
-      "ok": true
+      "hash": "beee5fc6752f018e32aa250b9febeb7cf2db2ebddd97b795cf9b4a190a735b68",
+      "ledger": 6409055,
+      "closed_at": "2026-12-23T23:35:33.000Z",
+      "ok": true,
+      "call": "mint",
+      "on": "CCKVICA3PSI6E3HDBKG6HK7W6QRGS7AMY2QEE3GGE6S3GC6HENNFIL4T"
     },
     "sandbox.supply_usd": {
-      "hash": "3bb0d063ec2369be89efedc189c85410fc288810d1db88c655f344734a5f0016",
-      "ledger": 6406885,
-      "closed_at": "2026-12-23T20:34:43.000Z",
-      "ok": true
+      "hash": "59fd03d4895c0ab629210dc756bea1ed4f30504cb65af6a837cfabac9903197a",
+      "ledger": 6409056,
+      "closed_at": "2026-12-23T23:35:38.000Z",
+      "ok": true,
+      "call": "submit",
+      "on": "CDYWEQKTZHGID3XKSQ43YA6VZ5TWHB76NZDAT5GOSLRPVXGEXH3U4LVR"
     },
     "deploy_sandbox.guardian": {
-      "hash": "c2d79e88165939813fd2a52518be80f87e269455fabfda93b7ceb694cb2b201e",
-      "ledger": 6406886,
-      "closed_at": "2026-12-23T20:34:48.000Z",
-      "ok": true
+      "hash": "bb9565dbe2b0e9c0b4e8a95f7b30ca6e2d17b6c49083b5a00c7f1fd229b4ca5a",
+      "ledger": 6409057,
+      "closed_at": "2026-12-23T23:35:43.000Z",
+      "ok": true,
+      "call": "CreateContractV2"
     },
     "deploy_sandbox.policy_engine": {
-      "hash": "487a0e0734ff3b9f0a1b3580e44ff273a93200ab2869585cdc0473ae71d6adaa",
-      "ledger": 6406888,
-      "closed_at": "2026-12-23T20:34:58.000Z",
-      "ok": true
+      "hash": "46d1da57d5d8f3ccc975e0bd6c64785a5f446c81c0ce4d83b9574d92e14ec7b7",
+      "ledger": 6409058,
+      "closed_at": "2026-12-23T23:35:48.000Z",
+      "ok": true,
+      "call": "CreateContractV2"
     },
     "sandbox.guardian_set_engine": {
-      "hash": "b77f60fec045f09f3bae878faf3cec72ccf87f73ec03a1a59b829c2603c78904",
-      "ledger": 6406890,
-      "closed_at": "2026-12-23T20:35:08.000Z",
-      "ok": true
+      "hash": "7d1ff419eb864ed91f7982d43111941b5d3c5c9a1b5ce946b066f194c79e1af6",
+      "ledger": 6409059,
+      "closed_at": "2026-12-23T23:35:53.000Z",
+      "ok": true,
+      "call": "set_policy_engine",
+      "on": "CDEUMR25IU7U6VPC6ZZFMWBIWDZNZHRXKOJBQNKD5YX4GC3QPBGBJTRC"
     },
     "sandbox.guardian_set_target": {
-      "hash": "91a1c571fd3dfd98f1b5c35c8ee658c49daa11dfb0446bec8fc1f0de8950b48a",
-      "ledger": 6406892,
-      "closed_at": "2026-12-23T20:35:18.000Z",
-      "ok": true
+      "hash": "66b9bf47f6b813e9850268e5ede59bc69357a7bc3f6bf410c9fd55ab89fd8a85",
+      "ledger": 6409060,
+      "closed_at": "2026-12-23T23:35:58.000Z",
+      "ok": true,
+      "call": "set_target",
+      "on": "CDEUMR25IU7U6VPC6ZZFMWBIWDZNZHRXKOJBQNKD5YX4GC3QPBGBJTRC"
     },
     "sandbox.pool_propose_guardian": {
-      "hash": "8856e5b6e74df36ab57d1d7a04017101a74cb94118f7b81629c4c160d954b085",
-      "ledger": 6406893,
-      "closed_at": "2026-12-23T20:35:23.000Z",
+      "hash": "7810a482655b05766fc06cf519b39460c8716f4a749d1d2bcf731d6f238e7dd3",
+      "ledger": 6409061,
+      "closed_at": "2026-12-23T23:36:03.000Z",
       "ok": true,
+      "call": "propose_admin",
+      "on": "CDYWEQKTZHGID3XKSQ43YA6VZ5TWHB76NZDAT5GOSLRPVXGEXH3U4LVR",
       "note": "hand-over, step 1"
     },
     "sandbox.guardian_accept_pool": {
-      "hash": "505df26bb31b743f10f1867880070da24ba4bda0704b02970a4da10c45cabbc4",
-      "ledger": 6406894,
-      "closed_at": "2026-12-23T20:35:28.000Z",
+      "hash": "65fb8bea25634fc2a2aca8755565ce45110e824c141fa3c702ec296317c4d9d3",
+      "ledger": 6409062,
+      "closed_at": "2026-12-23T23:36:08.000Z",
       "ok": true,
+      "call": "accept_pool_admin",
+      "on": "CDEUMR25IU7U6VPC6ZZFMWBIWDZNZHRXKOJBQNKD5YX4GC3QPBGBJTRC",
       "note": "hand-over, step 2"
     },
     "sandbox.set_policy": {
-      "hash": "a6ba036ee7ca0dbbf206325504fb89022b65911c6b4e1559cb601728122e46e2",
-      "ledger": 6406896,
-      "closed_at": "2026-12-23T20:35:38.000Z",
+      "hash": "686dc75f64664c41e201c717a9a80c41a7aaa71b230a0e0b25e7f7a8648a2a24",
+      "ledger": 6409064,
+      "closed_at": "2026-12-23T23:36:18.000Z",
       "ok": true,
+      "call": "set_policy",
+      "on": "CDDCYEV2GDGTY2QUPU6I4DF6I4QKMGJM53PHSFLWDMTOTXKGRZRTEQ7A",
       "note": "the tested policy, but with a hold of 3 ledgers instead of 360"
     },
     "sandbox.set_mode": {
-      "hash": "ba39393fd41e8f2f88d8b40b822b2d74c1df5c0ea86117c3f6ea01235e933236",
-      "ledger": 6406898,
-      "closed_at": "2026-12-23T20:35:48.000Z",
-      "ok": true
+      "hash": "a6b6d647e3e5f593f06d85494fd7f29530a6f7a060b38bb48a1fa07bb7f6e6f8",
+      "ledger": 6409067,
+      "closed_at": "2026-12-23T23:36:33.000Z",
+      "ok": true,
+      "call": "set_mode",
+      "on": "CDDCYEV2GDGTY2QUPU6I4DF6I4QKMGJM53PHSFLWDMTOTXKGRZRTEQ7A"
     },
     "status_admin.multisig": {
-      "hash": "fe984ef7fe0bfbf80772cd5284cb69ea1308b0b12f61dff66d110c9a016a7fcf",
-      "ledger": 6406899,
-      "closed_at": "2026-12-23T20:35:53.000Z",
+      "hash": "a1f03733fc0c4b9fb40aff4b306d91c19d89184602135a27529144765890d313",
+      "ledger": 6409131,
+      "closed_at": "2026-12-23T23:41:53.000Z",
       "ok": true,
+      "call": "setOptions",
       "note": "seven signers of weight 1, all thresholds 4, the key of the account itself switched off"
     },
     "deploy_status_admin.feed": {
-      "hash": "c0b80994f6cf2601132444f2659e8ad6011886c69ee457f2839c53cc755fb4a2",
-      "ledger": 6406900,
-      "closed_at": "2026-12-23T20:35:58.000Z",
-      "ok": true
+      "hash": "ddd3deda3a7ae7151ca26127011ea7f5dcd9da2f7ee2077e124872c8e3a53ed9",
+      "ledger": 6409132,
+      "closed_at": "2026-12-23T23:41:58.000Z",
+      "ok": true,
+      "call": "CreateContractV2"
     },
     "status_admin.allow_staging": {
-      "hash": "77896f7ac6965b5488eb9ede94c7b0b272fb5545d81e97f513e961239bb11dbc",
-      "ledger": 6406902,
-      "closed_at": "2026-12-23T20:36:08.000Z",
+      "hash": "5b0b1ac779ad5c9dfe2f499cd390854124fd8535733805518da4026ae83a1000",
+      "ledger": 6409133,
+      "closed_at": "2026-12-23T23:42:03.000Z",
       "ok": true,
+      "call": "allow_staging",
+      "on": "CCXN2UW64A7255OFFNGZRVD2KRMV6FF6NXRSZMPJH2M3QWFC74QXOFBP",
       "note": "only these prices can be staged"
     },
     "status_admin.stage_normal": {
-      "hash": "716a4111e72e09cff2224aea63b7701986a7dd461039bf4e16eecbaccafcae86",
-      "ledger": 6406903,
-      "closed_at": "2026-12-23T20:36:13.000Z",
-      "ok": true
+      "hash": "7af1f0027b8cf278a015635ee9406506c04184b7cce8079db09b515ecb8c3804",
+      "ledger": 6409134,
+      "closed_at": "2026-12-23T23:42:08.000Z",
+      "ok": true,
+      "call": "stage",
+      "on": "CCXN2UW64A7255OFFNGZRVD2KRMV6FF6NXRSZMPJH2M3QWFC74QXOFBP"
     },
     "status_admin.comet_join": {
-      "hash": "fb9034e07a3f1445698f6e3df6858fdac479cbeaf24d6f6a983cc58cf2e39196",
-      "ledger": 6406905,
-      "closed_at": "2026-12-23T20:36:23.000Z",
-      "ok": true
+      "hash": "72c5c8d03e4534d44cf53d4adc083b05291e09dda13f0f7b905160edcf662b16",
+      "ledger": 6409136,
+      "closed_at": "2026-12-23T23:42:18.000Z",
+      "ok": true,
+      "call": "join_pool",
+      "on": "CD2KESBXLNUBM7AVDRTJWQCJJ6I6JJI3HIEF3ZRZNCW6L23WTDJDCKNB"
     },
     "deploy_status_admin.pool": {
-      "hash": "479f7586d8f5dce4698f8e411614d11566994039147e2e200eb16a8943c425ac",
-      "ledger": 6406906,
-      "closed_at": "2026-12-23T20:36:28.000Z",
-      "ok": true
+      "hash": "f9054caf7eb44d09a246d9c2837cb37a37961cae6f8899ec3b8f070280e521ac",
+      "ledger": 6409137,
+      "closed_at": "2026-12-23T23:42:23.000Z",
+      "ok": true,
+      "call": "deploy",
+      "on": "CAZISTSG4GF2CYTU4POPZIRZ44V6MDEV3WDBL2ULDAJJG4HP7LTXFPBZ"
     },
     "queue_reserve_status_admin.token_usdc": {
-      "hash": "71bb2d0cd1b3ba97f3d0b64d2aca894b612883056963e520cb4fedaee14f86dc",
-      "ledger": 6406908,
-      "closed_at": "2026-12-23T20:36:38.000Z",
-      "ok": true
+      "hash": "1fe57ca4edaf54205c917b2381bfe11903a5cb5964788504ecb47113f66b447f",
+      "ledger": 6409139,
+      "closed_at": "2026-12-23T23:42:33.000Z",
+      "ok": true,
+      "call": "queue_set_reserve",
+      "on": "CACS3KGOIPMAA65KDL7XQC3NXTABOZL7FBI2WLGIJ2JV24DGRANO7F5X"
     },
     "set_reserve_status_admin.token_usdc": {
-      "hash": "ea8fdaddbb8ed7287b776937e11797e6de36553374e65b9f91a92c2edb9c3203",
-      "ledger": 6406909,
-      "closed_at": "2026-12-23T20:36:43.000Z",
-      "ok": true
+      "hash": "79115d04d79385db5efb81d79f52a94a0685453488d6f9ffd98b3a3e7e2ff6f7",
+      "ledger": 6409140,
+      "closed_at": "2026-12-23T23:42:38.000Z",
+      "ok": true,
+      "call": "set_reserve",
+      "on": "CACS3KGOIPMAA65KDL7XQC3NXTABOZL7FBI2WLGIJ2JV24DGRANO7F5X"
     },
     "queue_reserve_status_admin.token_ustry": {
-      "hash": "eb3957ff9fc779372291ba357dcf0ba27fa63d952f6274f6b66e542d0680715b",
-      "ledger": 6406910,
-      "closed_at": "2026-12-23T20:36:48.000Z",
-      "ok": true
+      "hash": "5b9dbcab070635038140f18a632a3cde31688621da85cb522b9dcdd58e90a0b1",
+      "ledger": 6409141,
+      "closed_at": "2026-12-23T23:42:43.000Z",
+      "ok": true,
+      "call": "queue_set_reserve",
+      "on": "CACS3KGOIPMAA65KDL7XQC3NXTABOZL7FBI2WLGIJ2JV24DGRANO7F5X"
     },
     "set_reserve_status_admin.token_ustry": {
-      "hash": "114e380bf7ed22ffdf48e78b98c20d0b89b91aa95915b48bc11852e5f6f79bb8",
-      "ledger": 6406911,
-      "closed_at": "2026-12-23T20:36:53.000Z",
-      "ok": true
+      "hash": "aae412f08cd92b8dd37819bcf298e7995de5a297c453e45e00397e194ae84d23",
+      "ledger": 6409142,
+      "closed_at": "2026-12-23T23:42:48.000Z",
+      "ok": true,
+      "call": "set_reserve",
+      "on": "CACS3KGOIPMAA65KDL7XQC3NXTABOZL7FBI2WLGIJ2JV24DGRANO7F5X"
     },
     "status_admin.backstop_deposit": {
-      "hash": "93281200d2d5256dc465bdb33a7b1658147a704b456a2d82b91c1d2a63c2ecc0",
-      "ledger": 6406913,
-      "closed_at": "2026-12-23T20:37:03.000Z",
-      "ok": true
+      "hash": "bcc4a47d697ab04b128100a9ab68aabd922e01b59aedf3f00e2173e753e7914e",
+      "ledger": 6409143,
+      "closed_at": "2026-12-23T23:42:53.000Z",
+      "ok": true,
+      "call": "deposit",
+      "on": "CBVHYFVCYWDXDBEWRFYR3SQVZAARFBNQ6EFI77VRMAW2GE57VP5P3UTW"
     },
     "status_admin.pool_set_on_ice": {
-      "hash": "7a71e7e15e3f606d1ca908d7528a3f483cb413eeb49c16f62ada2f6df4916bc9",
-      "ledger": 6406914,
-      "closed_at": "2026-12-23T20:37:08.000Z",
+      "hash": "70609b2cd37fa94bf343b0538f70edbdffef5953f8fe63686f8b562a1dc3b347",
+      "ledger": 6409144,
+      "closed_at": "2026-12-23T23:42:58.000Z",
       "ok": true,
+      "call": "set_status",
+      "on": "CACS3KGOIPMAA65KDL7XQC3NXTABOZL7FBI2WLGIJ2JV24DGRANO7F5X",
       "note": "leaves Setup"
     },
     "status_admin.pool_update_status": {
-      "hash": "c2122d1897647cd04968370adb511b5635fc76d1c9388c129995310a97f47a94",
-      "ledger": 6406915,
-      "closed_at": "2026-12-23T20:37:13.000Z",
+      "hash": "387ac3aafc705f057eac083f3360df3fc8038942a095abfb1d49eb62acfc1bc9",
+      "ledger": 6409145,
+      "closed_at": "2026-12-23T23:43:03.000Z",
       "ok": true,
+      "call": "update_status",
+      "on": "CACS3KGOIPMAA65KDL7XQC3NXTABOZL7FBI2WLGIJ2JV24DGRANO7F5X",
       "note": "Blend checks the backstop and sets Active"
     },
     "deploy_status_admin.status_admin": {
-      "hash": "2d907525df6a08012d416112b8147aecbe6c815d1e6b6aaa29b340ae907895a7",
-      "ledger": 6406916,
-      "closed_at": "2026-12-23T20:37:18.000Z",
-      "ok": true
+      "hash": "7d9e7651b8008d610a251865cbfc3c9f39302eb8a41336281b6e94d12f515788",
+      "ledger": 6409146,
+      "closed_at": "2026-12-23T23:43:08.000Z",
+      "ok": true,
+      "call": "CreateContractV2"
     },
     "deploy_status_admin.rehearsal": {
-      "hash": "b69804526eb562654c5db79b1ad96e5cf39112b10f09bc83e0659e8b3796b74d",
-      "ledger": 6406917,
-      "closed_at": "2026-12-23T20:37:23.000Z",
-      "ok": true
+      "hash": "3b07583ab635a4530b918c959166a386a20ef83cbbcbf4f133d9e5b77b4651eb",
+      "ledger": 6409147,
+      "closed_at": "2026-12-23T23:43:13.000Z",
+      "ok": true,
+      "call": "CreateContractV2"
     },
     "status_admin.propose": {
-      "hash": "eacdc3e924e7fa286662e0fe46ff488a75c7ff4409371eca63cf90e060daf4ad",
-      "ledger": 6406918,
-      "closed_at": "2026-12-23T20:37:28.000Z",
+      "hash": "6c40f19806c962371599c75c328598b95b74be794945060857528254fc6829da",
+      "ledger": 6409148,
+      "closed_at": "2026-12-23T23:43:18.000Z",
       "ok": true,
+      "call": "propose_admin",
+      "on": "CACS3KGOIPMAA65KDL7XQC3NXTABOZL7FBI2WLGIJ2JV24DGRANO7F5X",
       "note": "the account that set up the pool gives it to the status-admin"
     },
     "status_admin.accept": {
-      "hash": "156b6c32b54e0a1736161fee9e3ee49eea2af8c3623e9d896589da7266fd2dd6",
-      "ledger": 6406919,
-      "closed_at": "2026-12-23T20:37:33.000Z",
+      "hash": "f4844910f9bf22b3042e15fd4fda1c4c63d4569b0db5cb4626f472afa4150e9c",
+      "ledger": 6409149,
+      "closed_at": "2026-12-23T23:43:23.000Z",
       "ok": true,
+      "call": "accept_admin",
+      "on": "CB5GKUTFU7WCHQHXV7LFPPCMTVHNAR6MWGZ6JIXXQ7MPE6QAD5M4HPJF",
       "note": "signed by 4 of 7"
     },
     "status_admin.mint_usdc": {
-      "hash": "35148a80f62bfd6b875551b75489e89802fd2c86023b2e7dd0663eed96cd4898",
-      "ledger": 6406921,
-      "closed_at": "2026-12-23T20:37:43.000Z",
-      "ok": true
+      "hash": "ce45fab2cb6a96117e30d90e5d981dc06088aa6d4e584e162a2b80e21bf9ede9",
+      "ledger": 6409150,
+      "closed_at": "2026-12-23T23:43:28.000Z",
+      "ok": true,
+      "call": "mint",
+      "on": "CBFG2W5RLHG3H3KQDN2S4K76UQ2Q6SZGSZYNVIOJTHQICBIIGJCMTECE"
     },
     "status_admin.supply_usdc": {
-      "hash": "23bdc67614269134a70df2841ab9b8cc1fcd5e4aaa414beb776db3204e6fcca3",
-      "ledger": 6406922,
-      "closed_at": "2026-12-23T20:37:48.000Z",
-      "ok": true
+      "hash": "0562946921abc7d80d16af8b1fbf74eb2d4aeec84cb3e72a05c4cd600ef0d414",
+      "ledger": 6409151,
+      "closed_at": "2026-12-23T23:43:33.000Z",
+      "ok": true,
+      "call": "submit",
+      "on": "CACS3KGOIPMAA65KDL7XQC3NXTABOZL7FBI2WLGIJ2JV24DGRANO7F5X"
     },
     "status_admin.supply_collateral": {
-      "hash": "d6f45f9aed35680e2d98f2165fc06c81ffd4e1c5dd163f595221f49e71ef16fe",
-      "ledger": 6406923,
-      "closed_at": "2026-12-23T20:37:53.000Z",
-      "ok": true
+      "hash": "6f3dec8bd58e5fcacc3440644737be87969cad3af0b949821f09edc4c205a2d2",
+      "ledger": 6409152,
+      "closed_at": "2026-12-23T23:43:38.000Z",
+      "ok": true,
+      "call": "submit",
+      "on": "CACS3KGOIPMAA65KDL7XQC3NXTABOZL7FBI2WLGIJ2JV24DGRANO7F5X"
     },
     "status_admin.first_borrow": {
-      "hash": "a3469a7dbab0e3e2a94fb9cd9b86a8623bee8dd5b47b5d33b1cc8b18c3ec8cf0",
-      "ledger": 6406924,
-      "closed_at": "2026-12-23T20:37:58.000Z",
+      "hash": "7abeeee15d86e2ed21f519b65adf16004b1b48200c18bfac7e8a0647468327ac",
+      "ledger": 6409153,
+      "closed_at": "2026-12-23T23:43:43.000Z",
       "ok": true,
+      "call": "submit",
+      "on": "CACS3KGOIPMAA65KDL7XQC3NXTABOZL7FBI2WLGIJ2JV24DGRANO7F5X",
       "note": "proof that the pool lends"
     },
     "deploy_status_admin.guardian": {
-      "hash": "82bed3c53d791a952378009f68b744bad35631eaf0495c1babdf82236897edca",
-      "ledger": 6406925,
-      "closed_at": "2026-12-23T20:38:03.000Z",
-      "ok": true
+      "hash": "25b19ede29df2996a99ebb8ee22739a8accc00ebe46a2712b130e57da452e5d4",
+      "ledger": 6409154,
+      "closed_at": "2026-12-23T23:43:48.000Z",
+      "ok": true,
+      "call": "CreateContractV2"
+    },
+    "deploy_status_admin.foreign_guardian": {
+      "hash": "a82136091496a6997bf34d4dd9cc547bc5462d74b8717dc3446f93eb45c12cf0",
+      "ledger": 6409155,
+      "closed_at": "2026-12-23T23:43:53.000Z",
+      "ok": true,
+      "call": "CreateContractV2"
     },
     "deploy_status_admin.policy_engine": {
-      "hash": "b6c76900cfd5d7be77d3683bf287addf15b390f5722457b55b907f4402259991",
-      "ledger": 6406926,
-      "closed_at": "2026-12-23T20:38:08.000Z",
-      "ok": true
+      "hash": "b4e4a7a46e29f31d8f9b9523c5d89d45d5569f4263b1efb64064550c7d75fb61",
+      "ledger": 6409156,
+      "closed_at": "2026-12-23T23:43:58.000Z",
+      "ok": true,
+      "call": "CreateContractV2"
+    },
+    "deploy_twins.token_usdc": {
+      "hash": "b3aaf98b6ef1ba1c544885a48f262e11e80ede17e0e8cda2af868f4d8af72fd2",
+      "ledger": 6409157,
+      "closed_at": "2026-12-23T23:44:03.000Z",
+      "ok": true,
+      "call": "CreateContractV2"
+    },
+    "twins.token_usdc_init": {
+      "hash": "302317a9fdc43be22bc11cd566552976079903e61abbef414c7ec8b14609461b",
+      "ledger": 6409158,
+      "closed_at": "2026-12-23T23:44:08.000Z",
+      "ok": true,
+      "call": "initialize",
+      "on": "CADSGUUB7IN4CX2RLDEZALOLJEAIXIA6VUODHNWKZT4G46NWG3WCVFYW"
+    },
+    "deploy_twins.token_xlm": {
+      "hash": "d01145948691106cb6db1518ca6319e99d8bf0e2d1c722a871d45e4aaa8b8124",
+      "ledger": 6409159,
+      "closed_at": "2026-12-23T23:44:13.000Z",
+      "ok": true,
+      "call": "CreateContractV2"
+    },
+    "twins.token_xlm_init": {
+      "hash": "65a6b905e7a697f4473e2a51afbbc0ad0a366d935ee21b8e2beac9c120c74280",
+      "ledger": 6409161,
+      "closed_at": "2026-12-23T23:44:23.000Z",
+      "ok": true,
+      "call": "initialize",
+      "on": "CAHWOSGRKEOHXDL7MHARCYVDKM3RH6Y2CZURLIMWC7IOTIGN4PVVT2VG"
+    },
+    "deploy_twins.feed": {
+      "hash": "fbb9661f5180307ebabc6c2ed4f7bfd6216477bb977d2b747d64a8dba7759645",
+      "ledger": 6409162,
+      "closed_at": "2026-12-23T23:44:28.000Z",
+      "ok": true,
+      "call": "CreateContractV2"
+    },
+    "twins.allow_staging": {
+      "hash": "be1d5d52796d63bcb2726fa6f1ee7f77034b0351c2d4c1b1441e2ea73691349b",
+      "ledger": 6409163,
+      "closed_at": "2026-12-23T23:44:33.000Z",
+      "ok": true,
+      "call": "allow_staging",
+      "on": "CCNJCIB3CJYK7XPTDUY52X7NWMK4GQ3DBEQZGOU3PGA25WB3FKM7MRCT",
+      "note": "only these prices can be staged"
+    },
+    "twins.stage_normal": {
+      "hash": "b211bbfacb78126cc78a2c364d22dd73db07a8f20ba7f500e61d0a274fc2e0b6",
+      "ledger": 6409164,
+      "closed_at": "2026-12-23T23:44:38.000Z",
+      "ok": true,
+      "call": "stage",
+      "on": "CCNJCIB3CJYK7XPTDUY52X7NWMK4GQ3DBEQZGOU3PGA25WB3FKM7MRCT"
+    },
+    "twins.approve_token_blnd": {
+      "hash": "94498d4aa71b1d107058b7f27ed334eaf7eabd156b7b5163867767c96a04fd91",
+      "ledger": 6409166,
+      "closed_at": "2026-12-23T23:44:48.000Z",
+      "ok": true,
+      "call": "approve",
+      "on": "CCVG7OOEQLTUXA22JBORRPL5YCHA5UG75ZWYUFZBLPIZKUQLUDW3CHHT"
+    },
+    "twins.approve_token_usdc": {
+      "hash": "7cfcf6f1366070ad1ebdd94ed549053034ae955ab6309e3e0f933b355519c368",
+      "ledger": 6409167,
+      "closed_at": "2026-12-23T23:44:53.000Z",
+      "ok": true,
+      "call": "approve",
+      "on": "CBFG2W5RLHG3H3KQDN2S4K76UQ2Q6SZGSZYNVIOJTHQICBIIGJCMTECE"
+    },
+    "twins.comet_join": {
+      "hash": "7129638891c1934192ee894f88637584611287c5bba75284366d807cd9c2667f",
+      "ledger": 6409168,
+      "closed_at": "2026-12-23T23:44:58.000Z",
+      "ok": true,
+      "call": "join_pool",
+      "on": "CD2KESBXLNUBM7AVDRTJWQCJJ6I6JJI3HIEF3ZRZNCW6L23WTDJDCKNB"
+    },
+    "twins.token_usdc_mint": {
+      "hash": "0a7bfa5f0f659709f08d9ac399d61a44ea382eeb87692b8830c4701489b90514",
+      "ledger": 6409169,
+      "closed_at": "2026-12-23T23:45:03.000Z",
+      "ok": true,
+      "call": "mint",
+      "on": "CADSGUUB7IN4CX2RLDEZALOLJEAIXIA6VUODHNWKZT4G46NWG3WCVFYW"
+    },
+    "twins.token_xlm_mint": {
+      "hash": "884691d4f90dbc457dacab6623a5ed944034af4eb35fc050eb987f773b87e374",
+      "ledger": 6409170,
+      "closed_at": "2026-12-23T23:45:08.000Z",
+      "ok": true,
+      "call": "mint",
+      "on": "CAHWOSGRKEOHXDL7MHARCYVDKM3RH6Y2CZURLIMWC7IOTIGN4PVVT2VG"
+    },
+    "deploy_twins.control_pool": {
+      "hash": "06d5a22301ca7376b079d7073ea9ac4d4177aaeb4f0f5ca6c6671ff092d35efb",
+      "ledger": 6409171,
+      "closed_at": "2026-12-23T23:45:13.000Z",
+      "ok": true,
+      "call": "deploy",
+      "on": "CAZISTSG4GF2CYTU4POPZIRZ44V6MDEV3WDBL2ULDAJJG4HP7LTXFPBZ"
+    },
+    "queue_reserve_twins.control_twins.token_usdc": {
+      "hash": "980184b3c60ad0daa45d38b6fe41506375713f6582823882a1fb6fd77ea09aac",
+      "ledger": 6409173,
+      "closed_at": "2026-12-23T23:45:23.000Z",
+      "ok": true,
+      "call": "queue_set_reserve",
+      "on": "CCC7Z6VA6NH3E2DLTZ3QXBPCESVRK7DLW2IOXVCWAZYGHVGYDOT7S7AR"
+    },
+    "set_reserve_twins.control_twins.token_usdc": {
+      "hash": "abebde316524a33d0e440495d2c88af2622780abaee97c8930bd0ee9fa19aca1",
+      "ledger": 6409174,
+      "closed_at": "2026-12-23T23:45:28.000Z",
+      "ok": true,
+      "call": "set_reserve",
+      "on": "CCC7Z6VA6NH3E2DLTZ3QXBPCESVRK7DLW2IOXVCWAZYGHVGYDOT7S7AR"
+    },
+    "queue_reserve_twins.control_twins.token_xlm": {
+      "hash": "47dc2b56d6f131e3c947095fd0a004226686787a42f56f4c4e392bd4c506b9ef",
+      "ledger": 6409175,
+      "closed_at": "2026-12-23T23:45:33.000Z",
+      "ok": true,
+      "call": "queue_set_reserve",
+      "on": "CCC7Z6VA6NH3E2DLTZ3QXBPCESVRK7DLW2IOXVCWAZYGHVGYDOT7S7AR"
+    },
+    "set_reserve_twins.control_twins.token_xlm": {
+      "hash": "80bc402040b16cf38e3f90f096f2af62865f2d571b8383516640408045a77d3f",
+      "ledger": 6409176,
+      "closed_at": "2026-12-23T23:45:38.000Z",
+      "ok": true,
+      "call": "set_reserve",
+      "on": "CCC7Z6VA6NH3E2DLTZ3QXBPCESVRK7DLW2IOXVCWAZYGHVGYDOT7S7AR"
+    },
+    "queue_reserve_twins.control_twins.collateral": {
+      "hash": "0620d2bb9b5b203926c098224a44d19e3679c8b38411ffb65d3317268e32880d",
+      "ledger": 6409177,
+      "closed_at": "2026-12-23T23:45:43.000Z",
+      "ok": true,
+      "call": "queue_set_reserve",
+      "on": "CCC7Z6VA6NH3E2DLTZ3QXBPCESVRK7DLW2IOXVCWAZYGHVGYDOT7S7AR"
+    },
+    "set_reserve_twins.control_twins.collateral": {
+      "hash": "a2ad83665bc1daa14c17bd8e94923db68dd1be9e0872b215958817038353415c",
+      "ledger": 6409178,
+      "closed_at": "2026-12-23T23:45:48.000Z",
+      "ok": true,
+      "call": "set_reserve",
+      "on": "CCC7Z6VA6NH3E2DLTZ3QXBPCESVRK7DLW2IOXVCWAZYGHVGYDOT7S7AR"
+    },
+    "twins.control_backstop_deposit": {
+      "hash": "49a7b40f308ca88f327591a1ecc33a62deba86f88026916b6827c62dadf1e293",
+      "ledger": 6409179,
+      "closed_at": "2026-12-23T23:45:53.000Z",
+      "ok": true,
+      "call": "deposit",
+      "on": "CBVHYFVCYWDXDBEWRFYR3SQVZAARFBNQ6EFI77VRMAW2GE57VP5P3UTW"
+    },
+    "twins.control_pool_set_on_ice": {
+      "hash": "92179f4137205bc53b53153137af8e7fc38ee6ac260559f13c93395446307f67",
+      "ledger": 6409180,
+      "closed_at": "2026-12-23T23:45:58.000Z",
+      "ok": true,
+      "call": "set_status",
+      "on": "CCC7Z6VA6NH3E2DLTZ3QXBPCESVRK7DLW2IOXVCWAZYGHVGYDOT7S7AR",
+      "note": "leaves Setup"
+    },
+    "twins.control_pool_update_status": {
+      "hash": "c22d282955eaf335c6e0811f11c179c0a32fa22cb6091364d7f5d7da21e015ef",
+      "ledger": 6409181,
+      "closed_at": "2026-12-23T23:46:03.000Z",
+      "ok": true,
+      "call": "update_status",
+      "on": "CCC7Z6VA6NH3E2DLTZ3QXBPCESVRK7DLW2IOXVCWAZYGHVGYDOT7S7AR",
+      "note": "Blend checks the backstop and sets Active"
+    },
+    "twins.control_supply": {
+      "hash": "eb46279c01cc4c90f6d53af27358d4d25da98fa59f846b679e1d49e5ec96e5c8",
+      "ledger": 6409182,
+      "closed_at": "2026-12-23T23:46:08.000Z",
+      "ok": true,
+      "call": "submit",
+      "on": "CCC7Z6VA6NH3E2DLTZ3QXBPCESVRK7DLW2IOXVCWAZYGHVGYDOT7S7AR"
+    },
+    "deploy_twins.protected_pool": {
+      "hash": "e75f74beed97ee35d34a1da8a9e1d820eb78ba990da564d7724be95297d4d1a7",
+      "ledger": 6409183,
+      "closed_at": "2026-12-23T23:46:13.000Z",
+      "ok": true,
+      "call": "deploy",
+      "on": "CAZISTSG4GF2CYTU4POPZIRZ44V6MDEV3WDBL2ULDAJJG4HP7LTXFPBZ"
+    },
+    "queue_reserve_twins.protected_twins.token_usdc": {
+      "hash": "3a424cabb0cce18eefad06bb97f7134f721685aeb98edf6a9c6de6a6a7920272",
+      "ledger": 6409185,
+      "closed_at": "2026-12-23T23:46:23.000Z",
+      "ok": true,
+      "call": "queue_set_reserve",
+      "on": "CD5JI5PTR3KWYQUCTBO5YEEGXHRWJXCCC3WIRPVCJ7TF3KNT7DHS23OX"
+    },
+    "set_reserve_twins.protected_twins.token_usdc": {
+      "hash": "68958b5b3bdf0eb3ad7f803e2c47a823f58742c40dd42c9268084ea0f15cc0af",
+      "ledger": 6409186,
+      "closed_at": "2026-12-23T23:46:28.000Z",
+      "ok": true,
+      "call": "set_reserve",
+      "on": "CD5JI5PTR3KWYQUCTBO5YEEGXHRWJXCCC3WIRPVCJ7TF3KNT7DHS23OX"
+    },
+    "queue_reserve_twins.protected_twins.token_xlm": {
+      "hash": "303aee1e23115ce54679f7de70c25871b66dd302c5b7e8fb3ac51af57cc12f8c",
+      "ledger": 6409187,
+      "closed_at": "2026-12-23T23:46:33.000Z",
+      "ok": true,
+      "call": "queue_set_reserve",
+      "on": "CD5JI5PTR3KWYQUCTBO5YEEGXHRWJXCCC3WIRPVCJ7TF3KNT7DHS23OX"
+    },
+    "set_reserve_twins.protected_twins.token_xlm": {
+      "hash": "fd81184b98d1850f3e2722b6936e42f1c1147018b51465dfc4489d06fd805883",
+      "ledger": 6409188,
+      "closed_at": "2026-12-23T23:46:38.000Z",
+      "ok": true,
+      "call": "set_reserve",
+      "on": "CD5JI5PTR3KWYQUCTBO5YEEGXHRWJXCCC3WIRPVCJ7TF3KNT7DHS23OX"
+    },
+    "queue_reserve_twins.protected_twins.collateral": {
+      "hash": "6187155d2390cfd605b865c5bb34c446d99172aa771b54552f03829ed376ffbf",
+      "ledger": 6409189,
+      "closed_at": "2026-12-23T23:46:43.000Z",
+      "ok": true,
+      "call": "queue_set_reserve",
+      "on": "CD5JI5PTR3KWYQUCTBO5YEEGXHRWJXCCC3WIRPVCJ7TF3KNT7DHS23OX"
+    },
+    "set_reserve_twins.protected_twins.collateral": {
+      "hash": "142c50164e3dec6e266f721e36409b9ff459dd594787cc03d70076e292beefbb",
+      "ledger": 6409190,
+      "closed_at": "2026-12-23T23:46:48.000Z",
+      "ok": true,
+      "call": "set_reserve",
+      "on": "CD5JI5PTR3KWYQUCTBO5YEEGXHRWJXCCC3WIRPVCJ7TF3KNT7DHS23OX"
+    },
+    "twins.protected_backstop_deposit": {
+      "hash": "d08569e054fc11d01bffcf4451ddf06d34c9169e613051b19278557cdccdad83",
+      "ledger": 6409191,
+      "closed_at": "2026-12-23T23:46:53.000Z",
+      "ok": true,
+      "call": "deposit",
+      "on": "CBVHYFVCYWDXDBEWRFYR3SQVZAARFBNQ6EFI77VRMAW2GE57VP5P3UTW"
+    },
+    "twins.protected_pool_set_on_ice": {
+      "hash": "1a4130933e751bd360343ec3d41e46c5ecf5c6de78005729671e3e0f4c99e85b",
+      "ledger": 6409192,
+      "closed_at": "2026-12-23T23:46:58.000Z",
+      "ok": true,
+      "call": "set_status",
+      "on": "CD5JI5PTR3KWYQUCTBO5YEEGXHRWJXCCC3WIRPVCJ7TF3KNT7DHS23OX",
+      "note": "leaves Setup"
+    },
+    "twins.protected_pool_update_status": {
+      "hash": "8c485e20d03e250d4d1d57c3ec0e75f9dd85accb8df274353bcaba6d54cfe1d2",
+      "ledger": 6409193,
+      "closed_at": "2026-12-23T23:47:03.000Z",
+      "ok": true,
+      "call": "update_status",
+      "on": "CD5JI5PTR3KWYQUCTBO5YEEGXHRWJXCCC3WIRPVCJ7TF3KNT7DHS23OX",
+      "note": "Blend checks the backstop and sets Active"
+    },
+    "twins.protected_supply": {
+      "hash": "6f382966949c8a70cff5f7a42158892b46115e80df180db6a0eb59076c80dbd9",
+      "ledger": 6409194,
+      "closed_at": "2026-12-23T23:47:08.000Z",
+      "ok": true,
+      "call": "submit",
+      "on": "CD5JI5PTR3KWYQUCTBO5YEEGXHRWJXCCC3WIRPVCJ7TF3KNT7DHS23OX"
+    },
+    "deploy_twins.protected_guardian": {
+      "hash": "d33092fd2379f911e480cdac81bb0fe4338f6f7afc250dc4d278fac33e1370d0",
+      "ledger": 6409195,
+      "closed_at": "2026-12-23T23:47:13.000Z",
+      "ok": true,
+      "call": "CreateContractV2"
+    },
+    "deploy_twins.protected_policy_engine": {
+      "hash": "2960258856c447b50db74f03a72ed82cc3b453fee2f8687039f138d3285d03d7",
+      "ledger": 6409196,
+      "closed_at": "2026-12-23T23:47:18.000Z",
+      "ok": true,
+      "call": "CreateContractV2"
+    },
+    "twins.protected_guardian_set_engine": {
+      "hash": "696e03b654892ac236981c0e3d73881ed447c0503e8b793f0b01194c640ea834",
+      "ledger": 6409197,
+      "closed_at": "2026-12-23T23:47:23.000Z",
+      "ok": true,
+      "call": "set_policy_engine",
+      "on": "CAADVIO54QFWFBBN6G5O4IOQPKJQCPUKKYE23PL3B7R33RYEDOZBTF3I"
+    },
+    "twins.protected_guardian_set_target": {
+      "hash": "5ae965f125231780795f0f71ea9fd3a6ea6c693357cf686fc05305ff21b414b2",
+      "ledger": 6409198,
+      "closed_at": "2026-12-23T23:47:28.000Z",
+      "ok": true,
+      "call": "set_target",
+      "on": "CAADVIO54QFWFBBN6G5O4IOQPKJQCPUKKYE23PL3B7R33RYEDOZBTF3I"
+    },
+    "twins.protected_pool_propose_guardian": {
+      "hash": "ff67eed529630f1e0f58d0fe4a8bf553fd354cc2f0138bc4649f7412848ae704",
+      "ledger": 6409199,
+      "closed_at": "2026-12-23T23:47:33.000Z",
+      "ok": true,
+      "call": "propose_admin",
+      "on": "CD5JI5PTR3KWYQUCTBO5YEEGXHRWJXCCC3WIRPVCJ7TF3KNT7DHS23OX",
+      "note": "hand-over, step 1"
+    },
+    "twins.protected_guardian_accept_pool": {
+      "hash": "e7ecb2b109576bdca1f08867c7229f53055ec7099f2442c20c26753fe1f33c6e",
+      "ledger": 6409200,
+      "closed_at": "2026-12-23T23:47:38.000Z",
+      "ok": true,
+      "call": "accept_pool_admin",
+      "on": "CAADVIO54QFWFBBN6G5O4IOQPKJQCPUKKYE23PL3B7R33RYEDOZBTF3I",
+      "note": "hand-over, step 2"
+    },
+    "twins.set_policy": {
+      "hash": "2cedd47d36943f3506fcb529c7aa2db70e3fecb6aa56c01c1a7271ac32371581",
+      "ledger": 6409202,
+      "closed_at": "2026-12-23T23:47:48.000Z",
+      "ok": true,
+      "call": "set_policy",
+      "on": "CDG2726FOLKLEWZFSBLALCBVKVMYSVYONRYSOADILTMFNU62SBMXQ4E5",
+      "note": "the tested policy, but with a hold of 3 ledgers instead of 360"
+    },
+    "twins.set_mode": {
+      "hash": "c64da174af3f98dadbcd442e9161648a23485b6c38cee559f96f977f6be6361c",
+      "ledger": 6409204,
+      "closed_at": "2026-12-23T23:47:58.000Z",
+      "ok": true,
+      "call": "set_mode",
+      "on": "CDG2726FOLKLEWZFSBLALCBVKVMYSVYONRYSOADILTMFNU62SBMXQ4E5"
     },
     "extend_ttl": {
-      "hash": "2923d1657f7441fb8f0dfbef13b72eed166e321b2379f71293444f48b29de5b4",
-      "ledger": 6406930,
-      "closed_at": "2026-12-23T20:38:28.000Z",
+      "hash": "bd3e420c4653980f7cb6905a8496510f5af801410a282e48f504d0b0f1a173d2",
+      "ledger": 6409209,
+      "closed_at": "2026-12-23T23:48:23.000Z",
       "ok": true,
+      "call": "extendFootprintTtl",
       "note": "testnet entries would otherwise expire after about a week"
     },
     "status_admin.extend_ttl": {
-      "hash": "f99d92fb8532c2c7e534dca32041490cc239c6899d4ca9102154dd94cf68f8ee",
-      "ledger": 6406933,
-      "closed_at": "2026-12-23T20:38:43.000Z",
+      "hash": "05ff044deb3f76d1cba709e086d6242b6947b3e0afb1e57475ad1ada94fb08a9",
+      "ledger": 6409212,
+      "closed_at": "2026-12-23T23:48:38.000Z",
       "ok": true,
+      "call": "extendFootprintTtl",
+      "note": "testnet entries would otherwise expire after about a week"
+    },
+    "twins.extend_ttl": {
+      "hash": "67706e2aebe4c2ccb8794e336d241db0c68861f759d8082b95f9a52c66a6963f",
+      "ledger": 6409215,
+      "closed_at": "2026-12-23T23:48:53.000Z",
+      "ok": true,
+      "call": "extendFootprintTtl",
       "note": "testnet entries would otherwise expire after about a week"
     }
   },
@@ -779,33 +1325,33 @@
         "note": "Testnet XLM, the collateral. Friendbot gives every visitor 10,000."
       },
       "token_usd": {
-        "id": "CBOT3NMUYUFBSOW74ZWLV4QS4FATO44LBXFXSG4ABHVT6HEYQCEHPDGA",
+        "id": "CCKVICA3PSI6E3HDBKG6HK7W6QRGS7AMY2QEE3GGE6S3GC6HENNFIL4T",
         "wasm_sha256": "bd9235029d8d9f74041175288d05dee60a2307eda6f895be59c995279848afef",
-        "tx": "118aa292ece4c6fafa93faa8d2885386a5cc6e740c06e8c765810ead655016ac",
+        "tx": "346fdbd2dbc5cadb1e0688959f4f73d3c99fedbd73340a033266950ddbeaa0af",
         "note": "sUSD, worth nothing. A contract token, so a visitor needs no trustline to borrow it."
       },
       "feed": {
-        "id": "CBDJWFOGU3REMQ2NWU6EC4WNYXNO5INAUR2YC2B33V64POJAHSN3K52A",
+        "id": "CBECUINHFW73UVFMOW5ROOAMLMPX3YMOUNYCTNHBOACFT5CG3DF6V5WF",
         "wasm_sha256": "3c1e3e086aa8b75273ea71b223d7a558314911fb65f8fbebe78c0125302f31f0",
-        "tx": "5d7f518057fd1cc066d3625a91a70d11aa19097aa280c35630a751966bb8d5b0",
+        "tx": "9a13ef7345eac00f4f3e9e70c266fa290ff85aa0a3892cab5b432e1275c3b04b",
         "note": "TEST FEED. Anyone can call stage(bad) to write 20 rounds of invented prices. Not an oracle."
       },
       "pool": {
-        "id": "CAELNJJ6Q3F7CYNHJHAP3KO74ZHVVOXIQFYRIZN2EZWPAHLJOXDJYGU5",
+        "id": "CDYWEQKTZHGID3XKSQ43YA6VZ5TWHB76NZDAT5GOSLRPVXGEXH3U4LVR",
         "wasm_sha256": "a41fc53d6753b6c04eb15b021c55052366a4c8e0e21bc72700f461264ec1350e",
-        "tx": "a12cc20a2a7a9d03a01f951d5ff54fd3b86c3340a5d1b75088571d6cdebde625",
+        "tx": "62d912d55ed0f35fb91b424f276819383e977d095470ad01d6c2729ba227a5ef",
         "note": "Real Blend v2 pool WASM, deployed by our own copy of the Blend factory"
       },
       "guardian": {
-        "id": "CCNHTNZESDS65IAOBREJ34JJ4FUZWBBMSCLXFFDNFIWNM6GVCWJXW3XY",
-        "wasm_sha256": "9193afd47cb6550ae74b15925d48ed012b1be24abc11ecda16e4370d92ec1c93",
-        "tx": "c2d79e88165939813fd2a52518be80f87e269455fabfda93b7ceb694cb2b201e",
+        "id": "CDEUMR25IU7U6VPC6ZZFMWBIWDZNZHRXKOJBQNKD5YX4GC3QPBGBJTRC",
+        "wasm_sha256": "2aa1c26a3b4117fa1415544763fc0f0161e4208400a265b7f006844f13ad302e",
+        "tx": "bb9565dbe2b0e9c0b4e8a95f7b30ca6e2d17b6c49083b5a00c7f1fd229b4ca5a",
         "note": "Admin of the pool. The DAO on testnet is a plain account, not a governor."
       },
       "policy_engine": {
-        "id": "CBPAKUS2UCK42SWEJ3A624S2253BJXROCLEGBZE3NLIWXH5DY2DNUQSF",
-        "wasm_sha256": "3ce6c93cffecac79695fc40f446dc5e620df385f3af3525ac54e37902b80790b",
-        "tx": "487a0e0734ff3b9f0a1b3580e44ff273a93200ab2869585cdc0473ae71d6adaa"
+        "id": "CDDCYEV2GDGTY2QUPU6I4DF6I4QKMGJM53PHSFLWDMTOTXKGRZRTEQ7A",
+        "wasm_sha256": "52e56b1268d4677697d0d3d15fedf25517358d7c953ed31d5003216508642ec5",
+        "tx": "46d1da57d5d8f3ccc975e0bd6c64785a5f446c81c0ce4d83b9574d92e14ec7b7"
       }
     },
     "attack": {
@@ -814,7 +1360,7 @@
       "small_borrow": "100000000"
     },
     "policy": {
-      "feed": "CBDJWFOGU3REMQ2NWU6EC4WNYXNO5INAUR2YC2B33V64POJAHSN3K52A",
+      "feed": "CBECUINHFW73UVFMOW5ROOAMLMPX3YMOUNYCTNHBOACFT5CG3DF6V5WF",
       "feed_asset": {
         "tag": "Stellar",
         "values": [
@@ -840,10 +1386,12 @@
         "observed": "20 normal rounds, ending now",
         "pool_status": "1 Active",
         "tx": {
-          "hash": "4410ee9a304e7f4eb84b0d50d596fc74d5e01167bde30f942db022fd3328f8d9",
-          "ledger": 6407040,
-          "closed_at": "2026-12-23T20:47:38.000Z",
-          "ok": true
+          "hash": "79b8d0c8941e535bd668c2594a8c45702d3540d77387e7d944b6ef1deab0a45b",
+          "ledger": 6409329,
+          "closed_at": "2026-12-23T23:58:23.000Z",
+          "ok": true,
+          "call": "stage",
+          "on": "CBECUINHFW73UVFMOW5ROOAMLMPX3YMOUNYCTNHBOACFT5CG3DF6V5WF"
         }
       },
       {
@@ -852,10 +1400,12 @@
         "observed": "supplied",
         "pool_status": "1 Active",
         "tx": {
-          "hash": "d7088d76898c4d99df2f07b27510c790ed6545388d1478b23f520b135e7a23ec",
-          "ledger": 6407042,
-          "closed_at": "2026-12-23T20:47:48.000Z",
-          "ok": true
+          "hash": "b68c5072bbe8525b0411d4c82371eceae9242e7994c4ccf35d46e4e79ea2289b",
+          "ledger": 6409331,
+          "closed_at": "2026-12-23T23:58:33.000Z",
+          "ok": true,
+          "call": "submit",
+          "on": "CDYWEQKTZHGID3XKSQ43YA6VZ5TWHB76NZDAT5GOSLRPVXGEXH3U4LVR"
         }
       },
       {
@@ -864,10 +1414,12 @@
         "observed": "newest round is 106.74",
         "pool_status": "1 Active",
         "tx": {
-          "hash": "2ab704509ed2b4731c16ea9b3d3e1cd0e72e8f196ab1443755d771672f9698e0",
-          "ledger": 6407044,
-          "closed_at": "2026-12-23T20:47:58.000Z",
-          "ok": true
+          "hash": "331d7691b4780ea27df6fe7166368db249c42202a246f5486b688713b359792b",
+          "ledger": 6409333,
+          "closed_at": "2026-12-23T23:58:43.000Z",
+          "ok": true,
+          "call": "stage",
+          "on": "CBECUINHFW73UVFMOW5ROOAMLMPX3YMOUNYCTNHBOACFT5CG3DF6V5WF"
         }
       },
       {
@@ -876,10 +1428,12 @@
         "observed": "frozen",
         "pool_status": "2 Admin_On_Ice",
         "tx": {
-          "hash": "3a34ee8892ff7f862b9ed835618f3191d0c114a20f08120ed75eb5f3f3a289ff",
-          "ledger": 6407046,
-          "closed_at": "2026-12-23T20:48:08.000Z",
-          "ok": true
+          "hash": "c26bb6f8ede59aa8ce388dfd29169fda218602e45ff09063495fa08610335203",
+          "ledger": 6409334,
+          "closed_at": "2026-12-23T23:58:48.000Z",
+          "ok": true,
+          "call": "trigger",
+          "on": "CDDCYEV2GDGTY2QUPU6I4DF6I4QKMGJM53PHSFLWDMTOTXKGRZRTEQ7A"
         }
       },
       {
@@ -888,10 +1442,12 @@
         "observed": "20 normal rounds, ending now",
         "pool_status": "2 Admin_On_Ice",
         "tx": {
-          "hash": "645802521b93c023cffe9c805f3e0b0a180174361e0b1c2443f0c7123076abcf",
-          "ledger": 6407048,
-          "closed_at": "2026-12-23T20:48:18.000Z",
-          "ok": true
+          "hash": "f9d5374e986af5334e3af71c6f1c28d48eaf5a8d12af1e59126f247ab840211e",
+          "ledger": 6409335,
+          "closed_at": "2026-12-23T23:58:53.000Z",
+          "ok": true,
+          "call": "stage",
+          "on": "CBECUINHFW73UVFMOW5ROOAMLMPX3YMOUNYCTNHBOACFT5CG3DF6V5WF"
         }
       },
       {
@@ -900,10 +1456,12 @@
         "observed": "recovered",
         "pool_status": "1 Active",
         "tx": {
-          "hash": "8cf1c4aca173751d6a4102a71e145d0dd2785ebadbb0d841b53936bd107a2f98",
-          "ledger": 6407052,
-          "closed_at": "2026-12-23T20:48:38.000Z",
-          "ok": true
+          "hash": "3a299f50766ccc9f9239cbcf8886c9c825682954df844166674b3f6dfb4228b1",
+          "ledger": 6409340,
+          "closed_at": "2026-12-23T23:59:18.000Z",
+          "ok": true,
+          "call": "recover",
+          "on": "CDDCYEV2GDGTY2QUPU6I4DF6I4QKMGJM53PHSFLWDMTOTXKGRZRTEQ7A"
         }
       },
       {
@@ -912,10 +1470,12 @@
         "observed": "borrowed",
         "pool_status": "1 Active",
         "tx": {
-          "hash": "455f03c553a26e474aec5e9dbdd625f687711f6bfb11c14d042afc69f60089cf",
-          "ledger": 6407054,
-          "closed_at": "2026-12-23T20:48:48.000Z",
-          "ok": true
+          "hash": "fcdcb9d840e7d6afa3286475e6096c0222dda53f67091f1524501f31faa6f76e",
+          "ledger": 6409341,
+          "closed_at": "2026-12-23T23:59:23.000Z",
+          "ok": true,
+          "call": "submit",
+          "on": "CDYWEQKTZHGID3XKSQ43YA6VZ5TWHB76NZDAT5GOSLRPVXGEXH3U4LVR"
         }
       }
     ]
@@ -928,39 +1488,45 @@
     },
     "contracts": {
       "feed": {
-        "id": "CBKHSUGSWY3GZVOEKJP23UJIRBQ5XX64AJKWNZHRRBL36Y2SKKEEK2JQ",
+        "id": "CCXN2UW64A7255OFFNGZRVD2KRMV6FF6NXRSZMPJH2M3QWFC74QXOFBP",
         "wasm_sha256": "3c1e3e086aa8b75273ea71b223d7a558314911fb65f8fbebe78c0125302f31f0",
-        "tx": "c0b80994f6cf2601132444f2659e8ad6011886c69ee457f2839c53cc755fb4a2",
+        "tx": "ddd3deda3a7ae7151ca26127011ea7f5dcd9da2f7ee2077e124872c8e3a53ed9",
         "note": "TEST FEED. Anyone can call stage(bad) to write 20 rounds of invented prices. Not an oracle."
       },
       "pool": {
-        "id": "CCUX2UGVYK6MGQ6IBAUETOZKVBG6P27VSECYQZTWK2TGZGJXJW64BVKV",
+        "id": "CACS3KGOIPMAA65KDL7XQC3NXTABOZL7FBI2WLGIJ2JV24DGRANO7F5X",
         "wasm_sha256": "a41fc53d6753b6c04eb15b021c55052366a4c8e0e21bc72700f461264ec1350e",
-        "tx": "479f7586d8f5dce4698f8e411614d11566994039147e2e200eb16a8943c425ac",
+        "tx": "f9054caf7eb44d09a246d9c2837cb37a37961cae6f8899ec3b8f070280e521ac",
         "note": "Real Blend v2 pool WASM, deployed by our own copy of the Blend factory"
       },
       "status_admin": {
-        "id": "CAJLTQWIVDYIE5VV7QK7HDRQ737YET3GVIKUVCKPN4OR5VXKCGGVW6TJ",
+        "id": "CB5GKUTFU7WCHQHXV7LFPPCMTVHNAR6MWGZ6JIXXQ7MPE6QAD5M4HPJF",
         "wasm_sha256": "3dcd913e4583eb1bf5cf5dc0de197c5a77d944057cc7b4d7faf0379c2cb1b348",
-        "tx": "2d907525df6a08012d416112b8147aecbe6c815d1e6b6aaa29b340ae907895a7",
+        "tx": "7d9e7651b8008d610a251865cbfc3c9f39302eb8a41336281b6e94d12f515788",
         "note": "The admin of the pool. Unmodified mainnet WASM of pool-status-admin, owned by the 4-of-7 multisig."
       },
       "rehearsal": {
-        "id": "CDHOH7PCIT7R3PEIYBAJAEBDOJBUGI3FXLHSHMHDVUJXUROZZZSONEN5",
+        "id": "CC7QMM6IUYDQAOLUMKHHBAQLXFKKKO47BQ2Q6L6Z37Z4K3E26MLCYXMN",
         "wasm_sha256": "3dcd913e4583eb1bf5cf5dc0de197c5a77d944057cc7b4d7faf0379c2cb1b348",
-        "tx": "b69804526eb562654c5db79b1ad96e5cf39112b10f09bc83e0659e8b3796b74d",
+        "tx": "3b07583ab635a4530b918c959166a386a20ef83cbbcbf4f133d9e5b77b4651eb",
         "note": "A second status-admin that serves no pool. The multisig rehearses the hand-over and the way back with it."
       },
       "guardian": {
-        "id": "CDWJCMXA7J4OJM3WXRAC46CAF4N67REE47IDGRNJAHZBUFETF4ICUXML",
-        "wasm_sha256": "9193afd47cb6550ae74b15925d48ed012b1be24abc11ecda16e4370d92ec1c93",
-        "tx": "82bed3c53d791a952378009f68b744bad35631eaf0495c1babdf82236897edca",
+        "id": "CBHRVY7L3S2KNQJ53KSFGZ6XZDYGKKLB6MMBBCZPPWW2GMVSP4XJGXQC",
+        "wasm_sha256": "2aa1c26a3b4117fa1415544763fc0f0161e4208400a265b7f006844f13ad302e",
+        "tx": "25b19ede29df2996a99ebb8ee22739a8accc00ebe46a2712b130e57da452e5d4",
         "note": "Its DAO is the multisig. In charge of nothing until the multisig hands over."
       },
+      "foreign_guardian": {
+        "id": "CB6FQM6ZJ76MDEUFNXOPFO5LOWA4YNKQBZ5UTANSOPTHH3KGSW2EWR2J",
+        "wasm_sha256": "2aa1c26a3b4117fa1415544763fc0f0161e4208400a265b7f006844f13ad302e",
+        "tx": "a82136091496a6997bf34d4dd9cc547bc5462d74b8717dc3446f93eb45c12cf0",
+        "note": "Same code, but its DAO is another account. Used once, to show that it is refused as the owner."
+      },
       "policy_engine": {
-        "id": "CAUC6KWD2KRJMOW2RU72DA3KSME76EEEKMZ5KTYKV4K4WWLVGJTK675V",
-        "wasm_sha256": "3ce6c93cffecac79695fc40f446dc5e620df385f3af3525ac54e37902b80790b",
-        "tx": "b6c76900cfd5d7be77d3683bf287addf15b390f5722457b55b907f4402259991"
+        "id": "CBXPSTRMPK3VUSGRDSQ75KXAQ5JX2NPTFAMCHTOOOBGT5WNNHR7UUCF6",
+        "wasm_sha256": "52e56b1268d4677697d0d3d15fedf25517358d7c953ed31d5003216508642ec5",
+        "tx": "b4e4a7a46e29f31d8f9b9523c5d89d45d5569f4263b1efb64064550c7d75fb61"
       }
     },
     "multisig": {
@@ -977,11 +1543,804 @@
       "threshold": 4
     },
     "policy": {
-      "feed": "CBKHSUGSWY3GZVOEKJP23UJIRBQ5XX64AJKWNZHRRBL36Y2SKKEEK2JQ",
+      "feed": "CCXN2UW64A7255OFFNGZRVD2KRMV6FF6NXRSZMPJH2M3QWFC74QXOFBP",
       "feed_asset": {
         "tag": "Stellar",
         "values": [
           "CCXXQP334XU72Z7MQZSV6QRCUJPJMNKM5YUVD3ZZ5NX42ACUFBDJGLU2"
+        ]
+      },
+      "records": 19,
+      "min_history": 9,
+      "max_dev_bps": 750,
+      "max_age": "600",
+      "refs": [],
+      "ref_max_dev_bps": 750,
+      "require_ref": false,
+      "level": 4,
+      "min_hold_ledgers": 3,
+      "normal_rounds": 6,
+      "band_bps": 750
+    },
+    "steps": [
+      {
+        "step": "Multisig sets the status to Admin_Active through the status-admin, as on mainnet today",
+        "expected": "works with 4 of 7 signatures",
+        "observed": "status set",
+        "pool_status": "0 Admin_Active",
+        "tx": {
+          "hash": "95297eb8a03eac9983cc033f655a3a102a893660b1272efdd91e3e995f8f9ae1",
+          "ledger": 6409345,
+          "closed_at": "2026-12-23T23:59:43.000Z",
+          "ok": true,
+          "call": "set_status",
+          "on": "CB5GKUTFU7WCHQHXV7LFPPCMTVHNAR6MWGZ6JIXXQ7MPE6QAD5M4HPJF"
+        }
+      },
+      {
+        "step": "Multisig names the policy engine in the guardian",
+        "expected": "works",
+        "observed": "engine set",
+        "pool_status": "0 Admin_Active",
+        "tx": {
+          "hash": "861434d9a3907d364063732dd57a0ee27e2992156a722f0c4d07813ca4f92e94",
+          "ledger": 6409347,
+          "closed_at": "2026-12-23T23:59:53.000Z",
+          "ok": true,
+          "call": "set_policy_engine",
+          "on": "CBHRVY7L3S2KNQJ53KSFGZ6XZDYGKKLB6MMBBCZPPWW2GMVSP4XJGXQC"
+        }
+      },
+      {
+        "step": "Multisig tells the guardian to set the status of this pool through the status-admin",
+        "expected": "works",
+        "observed": "route set",
+        "pool_status": "0 Admin_Active",
+        "tx": {
+          "hash": "d4325792189c113ae497587870a38e649fca4a1861f3368929ebac90d8e756bc",
+          "ledger": 6409348,
+          "closed_at": "2026-12-23T23:59:58.000Z",
+          "ok": true,
+          "call": "set_status_admin",
+          "on": "CBHRVY7L3S2KNQJ53KSFGZ6XZDYGKKLB6MMBBCZPPWW2GMVSP4XJGXQC"
+        }
+      },
+      {
+        "step": "Multisig opens the policy lane for the pool",
+        "expected": "works",
+        "observed": "pool registered",
+        "pool_status": "0 Admin_Active",
+        "tx": {
+          "hash": "fc62844d0f50701df5103f268bf31800a026e94055c17bef39c2504fd489fdec",
+          "ledger": 6409349,
+          "closed_at": "2026-12-24T00:00:03.000Z",
+          "ok": true,
+          "call": "set_target",
+          "on": "CBHRVY7L3S2KNQJ53KSFGZ6XZDYGKKLB6MMBBCZPPWW2GMVSP4XJGXQC"
+        }
+      },
+      {
+        "step": "Multisig writes the policy at level 4, which starts in Shadow",
+        "expected": "works",
+        "observed": "policy set",
+        "pool_status": "0 Admin_Active",
+        "tx": {
+          "hash": "2b42cfd41b27db013cc2c16bd56777167501c03e91ff1d61a6b412a8dc9396ab",
+          "ledger": 6409350,
+          "closed_at": "2026-12-24T00:00:08.000Z",
+          "ok": true,
+          "call": "set_policy",
+          "on": "CBXPSTRMPK3VUSGRDSQ75KXAQ5JX2NPTFAMCHTOOOBGT5WNNHR7UUCF6"
+        }
+      },
+      {
+        "step": "Trigger in Shadow mode before the hand-over, sent by an outsider",
+        "expected": "incident recorded, pool untouched",
+        "observed": "Shadow incident 1 recorded",
+        "pool_status": "0 Admin_Active",
+        "tx": {
+          "hash": "752fdabe6789d585d545c0f4b398fc0dcff847d66aaab9bcc19e496796fda2a9",
+          "ledger": 6409352,
+          "closed_at": "2026-12-24T00:00:18.000Z",
+          "ok": true,
+          "call": "trigger",
+          "on": "CBXPSTRMPK3VUSGRDSQ75KXAQ5JX2NPTFAMCHTOOOBGT5WNNHR7UUCF6"
+        }
+      },
+      {
+        "step": "Rehearsal: multisig offers a spare status-admin to the guardian",
+        "expected": "works",
+        "observed": "ownership offered",
+        "pool_status": "0 Admin_Active",
+        "tx": {
+          "hash": "e5e0b40a09c15718dc203db58949b2793248778db08ea690f075bb9de8374762",
+          "ledger": 6409359,
+          "closed_at": "2026-12-24T00:00:53.000Z",
+          "ok": true,
+          "call": "transfer_ownership",
+          "on": "CC7QMM6IUYDQAOLUMKHHBAQLXFKKKO47BQ2Q6L6Z37Z4K3E26MLCYXMN"
+        }
+      },
+      {
+        "step": "Rehearsal: multisig makes the guardian accept it",
+        "expected": "works",
+        "observed": "ownership moved",
+        "pool_status": "0 Admin_Active",
+        "tx": {
+          "hash": "11f8bd4412dc9179e2e1ea9085a912464303e980f70b076670b570983eb89064",
+          "ledger": 6409361,
+          "closed_at": "2026-12-24T00:01:03.000Z",
+          "ok": true,
+          "call": "accept_status_admin",
+          "on": "CBHRVY7L3S2KNQJ53KSFGZ6XZDYGKKLB6MMBBCZPPWW2GMVSP4XJGXQC"
+        }
+      },
+      {
+        "step": "Rehearsal: multisig makes the guardian offer it back",
+        "expected": "works",
+        "observed": "ownership offered",
+        "pool_status": "0 Admin_Active",
+        "tx": {
+          "hash": "946dc734dd0dfcdf135fc82a98ebed217c8943419dc14a18e2ea5737c0ef59c2",
+          "ledger": 6409363,
+          "closed_at": "2026-12-24T00:01:13.000Z",
+          "ok": true,
+          "call": "return_status_admin",
+          "on": "CBHRVY7L3S2KNQJ53KSFGZ6XZDYGKKLB6MMBBCZPPWW2GMVSP4XJGXQC"
+        }
+      },
+      {
+        "step": "Rehearsal: multisig accepts it",
+        "expected": "the multisig owns it again",
+        "observed": "ownership moved",
+        "pool_status": "0 Admin_Active",
+        "tx": {
+          "hash": "6e147456d35b77ecf7ecc3b1d6780f1534211203947560ec403b414fb339799e",
+          "ledger": 6409364,
+          "closed_at": "2026-12-24T00:01:18.000Z",
+          "ok": true,
+          "call": "accept_ownership",
+          "on": "CC7QMM6IUYDQAOLUMKHHBAQLXFKKKO47BQ2Q6L6Z37Z4K3E26MLCYXMN"
+        }
+      },
+      {
+        "step": "Multisig offers the spare status-admin to a guardian with another DAO, by mistake",
+        "expected": "works, an offer changes nothing yet",
+        "observed": "ownership offered",
+        "pool_status": "0 Admin_Active",
+        "tx": {
+          "hash": "9acf3a9fb5fec357d4b3d33f564e256dcd726deead3c1304c0facda1c07770f5",
+          "ledger": 6409366,
+          "closed_at": "2026-12-24T00:01:28.000Z",
+          "ok": true,
+          "call": "transfer_ownership",
+          "on": "CC7QMM6IUYDQAOLUMKHHBAQLXFKKKO47BQ2Q6L6Z37Z4K3E26MLCYXMN"
+        }
+      },
+      {
+        "step": "The other DAO tries to accept it with its guardian",
+        "expected": "fails, the owner is not its DAO",
+        "observed": "WrongOwner",
+        "pool_status": "0 Admin_Active",
+        "tx": {
+          "hash": "2ec5c699d4f859b1dcaf4c14239fe13b464ddc91b5b4f8b9994ec8071eb15eb8",
+          "ledger": 6409368,
+          "closed_at": "2026-12-24T00:01:38.000Z",
+          "ok": false,
+          "call": "accept_status_admin",
+          "on": "CB6FQM6ZJ76MDEUFNXOPFO5LOWA4YNKQBZ5UTANSOPTHH3KGSW2EWR2J",
+          "error": "contract #8"
+        }
+      },
+      {
+        "step": "Multisig withdraws the wrong offer",
+        "expected": "works",
+        "observed": "offer withdrawn",
+        "pool_status": "0 Admin_Active",
+        "tx": {
+          "hash": "9426e78c3f5165dcbb4444908909cbc7388fce6c6a5729718a9f723e31e6657f",
+          "ledger": 6409369,
+          "closed_at": "2026-12-24T00:01:43.000Z",
+          "ok": true,
+          "call": "transfer_ownership",
+          "on": "CC7QMM6IUYDQAOLUMKHHBAQLXFKKKO47BQ2Q6L6Z37Z4K3E26MLCYXMN"
+        }
+      },
+      {
+        "step": "Hand-over with three of the seven signatures, sent by an outsider",
+        "expected": "fails, four are needed",
+        "observed": "rejected",
+        "pool_status": "0 Admin_Active",
+        "tx": {
+          "hash": "a4fb5c78dd898afd26709c945ea9a774f9d8daa5cb290e072487686793aad47e",
+          "ledger": 6409372,
+          "closed_at": "2026-12-24T00:01:58.000Z",
+          "ok": false,
+          "call": "transfer_ownership",
+          "on": "CB5GKUTFU7WCHQHXV7LFPPCMTVHNAR6MWGZ6JIXXQ7MPE6QAD5M4HPJF",
+          "error": "contract #5"
+        }
+      },
+      {
+        "step": "Multisig offers the status-admin to the guardian",
+        "expected": "works",
+        "observed": "ownership offered",
+        "pool_status": "0 Admin_Active",
+        "tx": {
+          "hash": "ea3e672da4a247708a4fc67c28c46dd6e9d650879d298cca93b107c3107689f3",
+          "ledger": 6409373,
+          "closed_at": "2026-12-24T00:02:03.000Z",
+          "ok": true,
+          "call": "transfer_ownership",
+          "on": "CB5GKUTFU7WCHQHXV7LFPPCMTVHNAR6MWGZ6JIXXQ7MPE6QAD5M4HPJF"
+        }
+      },
+      {
+        "step": "Multisig makes the guardian accept it",
+        "expected": "the guardian owns the status-admin",
+        "observed": "ownership moved",
+        "pool_status": "0 Admin_Active",
+        "tx": {
+          "hash": "5eae13c947c8d7a223ba336d7405e4cd1ed88fab0afc0499b859e9a42b2645b6",
+          "ledger": 6409374,
+          "closed_at": "2026-12-24T00:02:08.000Z",
+          "ok": true,
+          "call": "accept_status_admin",
+          "on": "CBHRVY7L3S2KNQJ53KSFGZ6XZDYGKKLB6MMBBCZPPWW2GMVSP4XJGXQC"
+        }
+      },
+      {
+        "step": "Multisig promotes the policy to Active",
+        "expected": "works",
+        "observed": "mode is Active",
+        "pool_status": "0 Admin_Active",
+        "tx": {
+          "hash": "c9d4b08e0ee1557548fd3f17298f2f785c0330c40d44db118962346d53f4a937",
+          "ledger": 6409376,
+          "closed_at": "2026-12-24T00:02:18.000Z",
+          "ok": true,
+          "call": "set_mode",
+          "on": "CBXPSTRMPK3VUSGRDSQ75KXAQ5JX2NPTFAMCHTOOOBGT5WNNHR7UUCF6"
+        }
+      },
+      {
+        "step": "Trigger in Active mode, sent by an outsider. The guardian sets the status through the status-admin",
+        "expected": "pool goes to Admin_Frozen",
+        "observed": "Active incident 2 opened",
+        "pool_status": "4 Admin_Frozen",
+        "tx": {
+          "hash": "fafba13151df8048877f4b7fcb287cce62ec9a5e0438bd23bc4ba9efd3516df7",
+          "ledger": 6409378,
+          "closed_at": "2026-12-24T00:02:28.000Z",
+          "ok": true,
+          "call": "trigger",
+          "on": "CBXPSTRMPK3VUSGRDSQ75KXAQ5JX2NPTFAMCHTOOOBGT5WNNHR7UUCF6"
+        }
+      },
+      {
+        "step": "Borrow of 50,000 tUSDC, which simulated successfully before the freeze",
+        "expected": "fails",
+        "observed": "Blend InvalidPoolStatus",
+        "pool_status": "4 Admin_Frozen",
+        "tx": {
+          "hash": "a88355a820db1283b2ede53894cd2dc80a83124b573461f72421b8970fd21be4",
+          "ledger": 6409379,
+          "closed_at": "2026-12-24T00:02:33.000Z",
+          "ok": false,
+          "call": "submit",
+          "on": "CACS3KGOIPMAA65KDL7XQC3NXTABOZL7FBI2WLGIJ2JV24DGRANO7F5X",
+          "error": "contract #1206"
+        }
+      },
+      {
+        "step": "New supply of 100 tUSDC, which simulated successfully before the freeze",
+        "expected": "fails: level 4 also stops supplying",
+        "observed": "Blend InvalidPoolStatus",
+        "pool_status": "4 Admin_Frozen",
+        "tx": {
+          "hash": "af15c133951b6475ef0a373f4680a078321fad6c5c79f9606b392dbc3f691152",
+          "ledger": 6409380,
+          "closed_at": "2026-12-24T00:02:38.000Z",
+          "ok": false,
+          "call": "submit",
+          "on": "CACS3KGOIPMAA65KDL7XQC3NXTABOZL7FBI2WLGIJ2JV24DGRANO7F5X",
+          "error": "contract #1206"
+        }
+      },
+      {
+        "step": "Supplier withdraws 1,000 tUSDC while frozen",
+        "expected": "works",
+        "observed": "withdrawn",
+        "pool_status": "4 Admin_Frozen",
+        "tx": {
+          "hash": "262c0cdf69f2b6a8c9f8087ca4f6beb6739114b38014e3bf3039e2acbee04bca",
+          "ledger": 6409381,
+          "closed_at": "2026-12-24T00:02:43.000Z",
+          "ok": true,
+          "call": "submit",
+          "on": "CACS3KGOIPMAA65KDL7XQC3NXTABOZL7FBI2WLGIJ2JV24DGRANO7F5X"
+        }
+      },
+      {
+        "step": "Borrower repays 1 tUSDC while frozen",
+        "expected": "works",
+        "observed": "repaid",
+        "pool_status": "4 Admin_Frozen",
+        "tx": {
+          "hash": "6fc10ccb7073da284f642212431906aa522aa9a69720990681a391895c19d44c",
+          "ledger": 6409382,
+          "closed_at": "2026-12-24T00:02:48.000Z",
+          "ok": true,
+          "call": "submit",
+          "on": "CACS3KGOIPMAA65KDL7XQC3NXTABOZL7FBI2WLGIJ2JV24DGRANO7F5X"
+        }
+      },
+      {
+        "step": "Recovery, sent by an outsider. SHORTENED: a hold of 3 ledgers, not 360, and normal rounds staged at once",
+        "expected": "pool is Admin_Active again",
+        "observed": "recovered",
+        "pool_status": "0 Admin_Active",
+        "tx": {
+          "hash": "f854492bd298fbdcdf0bc0363fbec52311ad5373df07f9f351b64e693620c97f",
+          "ledger": 6409385,
+          "closed_at": "2026-12-24T00:03:03.000Z",
+          "ok": true,
+          "call": "recover",
+          "on": "CBXPSTRMPK3VUSGRDSQ75KXAQ5JX2NPTFAMCHTOOOBGT5WNNHR7UUCF6"
+        }
+      },
+      {
+        "step": "Borrow of 10 tUSDC after recovery",
+        "expected": "works",
+        "observed": "borrowed",
+        "pool_status": "0 Admin_Active",
+        "tx": {
+          "hash": "628d6af81ed6ca8904e7637c8f800d85e7597675baecb856c6a8ee24595b4fb9",
+          "ledger": 6409386,
+          "closed_at": "2026-12-24T00:03:08.000Z",
+          "ok": true,
+          "call": "submit",
+          "on": "CACS3KGOIPMAA65KDL7XQC3NXTABOZL7FBI2WLGIJ2JV24DGRANO7F5X"
+        }
+      },
+      {
+        "step": "Second bad price, second freeze by an outsider",
+        "expected": "pool goes to Admin_Frozen",
+        "observed": "Active incident 3 opened",
+        "pool_status": "4 Admin_Frozen",
+        "tx": {
+          "hash": "0ecbd68c58ecc931ed8b93f06a8c9012892d3cad5eaeda90b7ad1abec26bdeae",
+          "ledger": 6409388,
+          "closed_at": "2026-12-24T00:03:18.000Z",
+          "ok": true,
+          "call": "trigger",
+          "on": "CBXPSTRMPK3VUSGRDSQ75KXAQ5JX2NPTFAMCHTOOOBGT5WNNHR7UUCF6"
+        }
+      },
+      {
+        "step": "Multisig lifts the freeze but leaves the policy lane open, while the price is still bad",
+        "expected": "works, but does not last",
+        "observed": "status set",
+        "pool_status": "0 Admin_Active",
+        "tx": {
+          "hash": "8b68179cb9bfe921f4834610ee5f1e4990453b9b9e4775590cea2d988a68b05b",
+          "ledger": 6409389,
+          "closed_at": "2026-12-24T00:03:23.000Z",
+          "ok": true,
+          "call": "set_status",
+          "on": "CBHRVY7L3S2KNQJ53KSFGZ6XZDYGKKLB6MMBBCZPPWW2GMVSP4XJGXQC"
+        }
+      },
+      {
+        "step": "An outsider freezes the pool again, because the evidence still trips",
+        "expected": "pool goes to Admin_Frozen",
+        "observed": "Active incident 4 opened",
+        "pool_status": "4 Admin_Frozen",
+        "tx": {
+          "hash": "4c0d2e1eb0a1b437b7a258752646ecf68827664ec6bd7c89c35d897abb3975c4",
+          "ledger": 6409390,
+          "closed_at": "2026-12-24T00:03:28.000Z",
+          "ok": true,
+          "call": "trigger",
+          "on": "CBXPSTRMPK3VUSGRDSQ75KXAQ5JX2NPTFAMCHTOOOBGT5WNNHR7UUCF6"
+        }
+      },
+      {
+        "step": "Multisig closes the policy lane first",
+        "expected": "works",
+        "observed": "lane closed",
+        "pool_status": "4 Admin_Frozen",
+        "tx": {
+          "hash": "fe1d4231a6e8de9d5a7c36da2fa36e531e5aad2145c34bb3fd9aa53d5520e8cf",
+          "ledger": 6409392,
+          "closed_at": "2026-12-24T00:03:38.000Z",
+          "ok": true,
+          "call": "set_target",
+          "on": "CBHRVY7L3S2KNQJ53KSFGZ6XZDYGKKLB6MMBBCZPPWW2GMVSP4XJGXQC"
+        }
+      },
+      {
+        "step": "Multisig lifts the freeze with the lane closed, while the price is still bad",
+        "expected": "works and lasts",
+        "observed": "status set. A trigger is then refused in simulation: GuardianRejected (8)",
+        "pool_status": "0 Admin_Active",
+        "tx": {
+          "hash": "cbb5512cd50dd123da51086c3117d7267fa538c6064ac7c55ac9e65638a06f37",
+          "ledger": 6409393,
+          "closed_at": "2026-12-24T00:03:43.000Z",
+          "ok": true,
+          "call": "set_status",
+          "on": "CBHRVY7L3S2KNQJ53KSFGZ6XZDYGKKLB6MMBBCZPPWW2GMVSP4XJGXQC"
+        }
+      },
+      {
+        "step": "Multisig opens the lane again once the price is normal",
+        "expected": "works",
+        "observed": "pool registered",
+        "pool_status": "0 Admin_Active",
+        "tx": {
+          "hash": "cc40ef01e3baf34e09120b63c4ec23c8f5fa591578507f00c9c03eb7f1593fe2",
+          "ledger": 6409395,
+          "closed_at": "2026-12-24T00:03:53.000Z",
+          "ok": true,
+          "call": "set_target",
+          "on": "CBHRVY7L3S2KNQJ53KSFGZ6XZDYGKKLB6MMBBCZPPWW2GMVSP4XJGXQC"
+        }
+      },
+      {
+        "step": "Recovery call after the override, sent by an outsider",
+        "expected": "only closes the incident",
+        "observed": "incident closed as Resolved, pool untouched",
+        "pool_status": "0 Admin_Active",
+        "tx": {
+          "hash": "5eb707a59c462ee7596856467d15dc0d71d77013d8bfd56100853287126631b2",
+          "ledger": 6409396,
+          "closed_at": "2026-12-24T00:03:58.000Z",
+          "ok": true,
+          "call": "recover",
+          "on": "CBXPSTRMPK3VUSGRDSQ75KXAQ5JX2NPTFAMCHTOOOBGT5WNNHR7UUCF6"
+        }
+      },
+      {
+        "step": "Multisig switches the policy engine off",
+        "expected": "no new freeze is possible",
+        "observed": "no engine",
+        "pool_status": "0 Admin_Active",
+        "tx": {
+          "hash": "86293a90aa10f327e1578c7153aaa65becfc3e6fbabf0deb4d7ab28f3971ba87",
+          "ledger": 6409398,
+          "closed_at": "2026-12-24T00:04:08.000Z",
+          "ok": true,
+          "call": "set_policy_engine",
+          "on": "CBHRVY7L3S2KNQJ53KSFGZ6XZDYGKKLB6MMBBCZPPWW2GMVSP4XJGXQC"
+        }
+      },
+      {
+        "step": "Multisig makes the guardian offer the status-admin back",
+        "expected": "works",
+        "observed": "ownership offered",
+        "pool_status": "0 Admin_Active",
+        "tx": {
+          "hash": "448d4066df30bf7fb5344d4ad4b3aec6218e067bbf8702e819e421100a3fb299",
+          "ledger": 6409400,
+          "closed_at": "2026-12-24T00:04:18.000Z",
+          "ok": true,
+          "call": "return_status_admin",
+          "on": "CBHRVY7L3S2KNQJ53KSFGZ6XZDYGKKLB6MMBBCZPPWW2GMVSP4XJGXQC"
+        }
+      },
+      {
+        "step": "Multisig accepts it",
+        "expected": "the multisig owns the status-admin again",
+        "observed": "ownership moved",
+        "pool_status": "0 Admin_Active",
+        "tx": {
+          "hash": "8f52eec4d48ff69156d77cca646f1f7f33e5c93c0b96db19c013d95bded4c4f7",
+          "ledger": 6409401,
+          "closed_at": "2026-12-24T00:04:23.000Z",
+          "ok": true,
+          "call": "accept_ownership",
+          "on": "CB5GKUTFU7WCHQHXV7LFPPCMTVHNAR6MWGZ6JIXXQ7MPE6QAD5M4HPJF"
+        }
+      },
+      {
+        "step": "Multisig sets the status directly again: on ice",
+        "expected": "works",
+        "observed": "status set",
+        "pool_status": "2 Admin_On_Ice",
+        "tx": {
+          "hash": "08451756b38529c5b7b552e502f95f1cf02618dfd6f62be01ecbd347887564d9",
+          "ledger": 6409403,
+          "closed_at": "2026-12-24T00:04:33.000Z",
+          "ok": true,
+          "call": "set_status",
+          "on": "CB5GKUTFU7WCHQHXV7LFPPCMTVHNAR6MWGZ6JIXXQ7MPE6QAD5M4HPJF"
+        }
+      },
+      {
+        "step": "Multisig sets the status directly again: active",
+        "expected": "works",
+        "observed": "status set",
+        "pool_status": "0 Admin_Active",
+        "tx": {
+          "hash": "372641740d54d9bbea6afc9ecac42f29c0d1db8b069f51fa2b1a92e2ccc8426a",
+          "ledger": 6409405,
+          "closed_at": "2026-12-24T00:04:43.000Z",
+          "ok": true,
+          "call": "set_status",
+          "on": "CB5GKUTFU7WCHQHXV7LFPPCMTVHNAR6MWGZ6JIXXQ7MPE6QAD5M4HPJF"
+        }
+      }
+    ],
+    "setup": [
+      {
+        "hash": "1770201a49c62449247a1458b1246e8d3ee67e55e32e019203e5415b71ba06a2",
+        "ledger": 6409344,
+        "closed_at": "2026-12-23T23:59:38.000Z",
+        "ok": true,
+        "call": "stage",
+        "on": "CCXN2UW64A7255OFFNGZRVD2KRMV6FF6NXRSZMPJH2M3QWFC74QXOFBP",
+        "note": "price is 1.057 again"
+      },
+      {
+        "hash": "b4a7ed821eccb6f3e49741d589ad0aefd02a2703c2c214f7da4035a9d02be49b",
+        "ledger": 6409351,
+        "closed_at": "2026-12-24T00:00:13.000Z",
+        "ok": true,
+        "call": "stage",
+        "on": "CCXN2UW64A7255OFFNGZRVD2KRMV6FF6NXRSZMPJH2M3QWFC74QXOFBP",
+        "note": "price goes to 106.74"
+      },
+      {
+        "hash": "72dfdfc096d97a2681d67689df393088014796b18be17c11be495fbe2c2f3817",
+        "ledger": 6409353,
+        "closed_at": "2026-12-24T00:00:23.000Z",
+        "ok": true,
+        "call": "stage",
+        "on": "CCXN2UW64A7255OFFNGZRVD2KRMV6FF6NXRSZMPJH2M3QWFC74QXOFBP",
+        "note": "price is 1.057 again"
+      },
+      {
+        "hash": "d1284d36c1a0f3531b07bc9381e1520e2f8173e2a8e3d87ffdbb61afc4283fe1",
+        "ledger": 6409377,
+        "closed_at": "2026-12-24T00:02:23.000Z",
+        "ok": true,
+        "call": "stage",
+        "on": "CCXN2UW64A7255OFFNGZRVD2KRMV6FF6NXRSZMPJH2M3QWFC74QXOFBP",
+        "note": "price goes to 106.74"
+      },
+      {
+        "hash": "01579bfb3b945f66bac27631e82890ccfc252edf4f376050fd3907cc46e258f7",
+        "ledger": 6409383,
+        "closed_at": "2026-12-24T00:02:53.000Z",
+        "ok": true,
+        "call": "stage",
+        "on": "CCXN2UW64A7255OFFNGZRVD2KRMV6FF6NXRSZMPJH2M3QWFC74QXOFBP",
+        "note": "price is 1.057 again"
+      },
+      {
+        "hash": "23e3bf87c40e0355ed044f5bb4555f053dd5f07778e5c9ba93a4ff5f636b0145",
+        "ledger": 6409387,
+        "closed_at": "2026-12-24T00:03:13.000Z",
+        "ok": true,
+        "call": "stage",
+        "on": "CCXN2UW64A7255OFFNGZRVD2KRMV6FF6NXRSZMPJH2M3QWFC74QXOFBP",
+        "note": "price goes to 106.74"
+      },
+      {
+        "hash": "178e48e7165143cdf082659189bcfb40f1031277793bd15a62aaaf5216c9dc59",
+        "ledger": 6409394,
+        "closed_at": "2026-12-24T00:03:48.000Z",
+        "ok": true,
+        "call": "stage",
+        "on": "CCXN2UW64A7255OFFNGZRVD2KRMV6FF6NXRSZMPJH2M3QWFC74QXOFBP",
+        "note": "price is 1.057 again"
+      }
+    ],
+    "checks": [
+      {
+        "when": "before the rehearsal",
+        "ledger": 6409353,
+        "read": "guardian.dao()",
+        "value": "GBH3AYZZ5MS7DHUY3CDDOZ6CSPZCB3S7OB4J43HUR76EFVH4BNE75NNY",
+        "ok": true
+      },
+      {
+        "when": "before the rehearsal",
+        "ledger": 6409353,
+        "read": "guardian code hash",
+        "value": "2aa1c26a3b4117fa1415544763fc0f0161e4208400a265b7f006844f13ad302e",
+        "ok": true
+      },
+      {
+        "when": "before the rehearsal",
+        "ledger": 6409353,
+        "read": "guardian code at creation",
+        "value": "2aa1c26a3b4117fa1415544763fc0f0161e4208400a265b7f006844f13ad302e",
+        "ok": true
+      },
+      {
+        "when": "before the rehearsal",
+        "ledger": 6409354,
+        "read": "engine.dao()",
+        "value": "GBH3AYZZ5MS7DHUY3CDDOZ6CSPZCB3S7OB4J43HUR76EFVH4BNE75NNY",
+        "ok": true
+      },
+      {
+        "when": "before the rehearsal",
+        "ledger": 6409354,
+        "read": "engine code hash",
+        "value": "52e56b1268d4677697d0d3d15fedf25517358d7c953ed31d5003216508642ec5",
+        "ok": true
+      },
+      {
+        "when": "before the rehearsal",
+        "ledger": 6409355,
+        "read": "engine code at creation",
+        "value": "52e56b1268d4677697d0d3d15fedf25517358d7c953ed31d5003216508642ec5",
+        "ok": true
+      },
+      {
+        "when": "before the rehearsal",
+        "ledger": 6409355,
+        "read": "guardian.policy_engine()",
+        "value": "CBXPSTRMPK3VUSGRDSQ75KXAQ5JX2NPTFAMCHTOOOBGT5WNNHR7UUCF6",
+        "ok": true
+      },
+      {
+        "when": "before the rehearsal",
+        "ledger": 6409355,
+        "read": "engine.guardian()",
+        "value": "CBHRVY7L3S2KNQJ53KSFGZ6XZDYGKKLB6MMBBCZPPWW2GMVSP4XJGXQC",
+        "ok": true
+      },
+      {
+        "when": "before the rehearsal",
+        "ledger": 6409356,
+        "read": "guardian.status_admin(pool)",
+        "value": "CB5GKUTFU7WCHQHXV7LFPPCMTVHNAR6MWGZ6JIXXQ7MPE6QAD5M4HPJF",
+        "ok": true
+      },
+      {
+        "when": "before the rehearsal",
+        "ledger": 6409356,
+        "read": "pool.get_admin()",
+        "value": "CB5GKUTFU7WCHQHXV7LFPPCMTVHNAR6MWGZ6JIXXQ7MPE6QAD5M4HPJF",
+        "ok": true
+      },
+      {
+        "when": "before the rehearsal",
+        "ledger": 6409356,
+        "read": "status-admin code hash",
+        "value": "3dcd913e4583eb1bf5cf5dc0de197c5a77d944057cc7b4d7faf0379c2cb1b348",
+        "ok": true
+      },
+      {
+        "when": "before the rehearsal",
+        "ledger": 6409357,
+        "read": "rehearsal code hash",
+        "value": "3dcd913e4583eb1bf5cf5dc0de197c5a77d944057cc7b4d7faf0379c2cb1b348",
+        "ok": true
+      },
+      {
+        "when": "after the rehearsal",
+        "ledger": 6409364,
+        "read": "rehearsal.get_owner()",
+        "value": "GBH3AYZZ5MS7DHUY3CDDOZ6CSPZCB3S7OB4J43HUR76EFVH4BNE75NNY",
+        "ok": true
+      },
+      {
+        "when": "right before the real offer",
+        "ledger": 6409369,
+        "read": "guardian.dao()",
+        "value": "GBH3AYZZ5MS7DHUY3CDDOZ6CSPZCB3S7OB4J43HUR76EFVH4BNE75NNY",
+        "ok": true
+      },
+      {
+        "when": "right before the real offer",
+        "ledger": 6409369,
+        "read": "guardian code hash",
+        "value": "2aa1c26a3b4117fa1415544763fc0f0161e4208400a265b7f006844f13ad302e",
+        "ok": true
+      },
+      {
+        "when": "right before the real offer",
+        "ledger": 6409369,
+        "read": "guardian code at creation",
+        "value": "2aa1c26a3b4117fa1415544763fc0f0161e4208400a265b7f006844f13ad302e",
+        "ok": true
+      },
+      {
+        "when": "after the hand-over",
+        "ledger": 6409374,
+        "read": "status_admin.get_owner()",
+        "value": "CBHRVY7L3S2KNQJ53KSFGZ6XZDYGKKLB6MMBBCZPPWW2GMVSP4XJGXQC",
+        "ok": true
+      },
+      {
+        "when": "after the hand-over",
+        "ledger": 6409374,
+        "read": "guardian.is_ready(pool, engine)",
+        "value": "true",
+        "ok": true
+      },
+      {
+        "when": "after the hand-over",
+        "ledger": 6409374,
+        "read": "pool.get_admin()",
+        "value": "CB5GKUTFU7WCHQHXV7LFPPCMTVHNAR6MWGZ6JIXXQ7MPE6QAD5M4HPJF",
+        "ok": true
+      }
+    ],
+    "multisig_transactions": {
+      "before": 1,
+      "hand_over": 5,
+      "policy": 2,
+      "rehearsal": 4,
+      "wrong_guardian": 2,
+      "override_lane_open": 1,
+      "override": 3,
+      "take_back": 3,
+      "after": 2
+    },
+    "three_signature_envelope": "tx_bad_auth, refused before it reached a ledger"
+  },
+  "twins": {
+    "contracts": {
+      "collateral": {
+        "id": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+        "wasm_sha256": null,
+        "tx": null,
+        "note": "Testnet XLM, in the role of USTRY. Friendbot gives every visitor 10,000."
+      },
+      "token_usdc": {
+        "id": "CADSGUUB7IN4CX2RLDEZALOLJEAIXIA6VUODHNWKZT4G46NWG3WCVFYW",
+        "wasm_sha256": "bd9235029d8d9f74041175288d05dee60a2307eda6f895be59c995279848afef",
+        "tx": "b3aaf98b6ef1ba1c544885a48f262e11e80ede17e0e8cda2af868f4d8af72fd2",
+        "note": "sUSDC, worth nothing. A contract token, so nobody needs a trustline to borrow it."
+      },
+      "token_xlm": {
+        "id": "CAHWOSGRKEOHXDL7MHARCYVDKM3RH6Y2CZURLIMWC7IOTIGN4PVVT2VG",
+        "wasm_sha256": "bd9235029d8d9f74041175288d05dee60a2307eda6f895be59c995279848afef",
+        "tx": "d01145948691106cb6db1518ca6319e99d8bf0e2d1c722a871d45e4aaa8b8124",
+        "note": "sXLM, worth nothing. A contract token, so nobody needs a trustline to borrow it."
+      },
+      "feed": {
+        "id": "CCNJCIB3CJYK7XPTDUY52X7NWMK4GQ3DBEQZGOU3PGA25WB3FKM7MRCT",
+        "wasm_sha256": "3c1e3e086aa8b75273ea71b223d7a558314911fb65f8fbebe78c0125302f31f0",
+        "tx": "fbb9661f5180307ebabc6c2ed4f7bfd6216477bb977d2b747d64a8dba7759645",
+        "note": "TEST FEED, read by both pools. Anyone can call stage(bad) to write 20 rounds of invented prices. Not an oracle."
+      },
+      "control_pool": {
+        "id": "CCC7Z6VA6NH3E2DLTZ3QXBPCESVRK7DLW2IOXVCWAZYGHVGYDOT7S7AR",
+        "wasm_sha256": "a41fc53d6753b6c04eb15b021c55052366a4c8e0e21bc72700f461264ec1350e",
+        "tx": "06d5a22301ca7376b079d7073ea9ac4d4177aaeb4f0f5ca6c6671ff092d35efb",
+        "note": "Real Blend v2 pool WASM, deployed by our own copy of the Blend factory"
+      },
+      "protected_pool": {
+        "id": "CD5JI5PTR3KWYQUCTBO5YEEGXHRWJXCCC3WIRPVCJ7TF3KNT7DHS23OX",
+        "wasm_sha256": "a41fc53d6753b6c04eb15b021c55052366a4c8e0e21bc72700f461264ec1350e",
+        "tx": "e75f74beed97ee35d34a1da8a9e1d820eb78ba990da564d7724be95297d4d1a7",
+        "note": "Real Blend v2 pool WASM, deployed by our own copy of the Blend factory"
+      },
+      "protected_guardian": {
+        "id": "CAADVIO54QFWFBBN6G5O4IOQPKJQCPUKKYE23PL3B7R33RYEDOZBTF3I",
+        "wasm_sha256": "2aa1c26a3b4117fa1415544763fc0f0161e4208400a265b7f006844f13ad302e",
+        "tx": "d33092fd2379f911e480cdac81bb0fe4338f6f7afc250dc4d278fac33e1370d0",
+        "note": "Admin of the pool. The DAO on testnet is a plain account, not a governor."
+      },
+      "protected_policy_engine": {
+        "id": "CDG2726FOLKLEWZFSBLALCBVKVMYSVYONRYSOADILTMFNU62SBMXQ4E5",
+        "wasm_sha256": "52e56b1268d4677697d0d3d15fedf25517358d7c953ed31d5003216508642ec5",
+        "tx": "2960258856c447b50db74f03a72ed82cc3b453fee2f8687039f138d3285d03d7"
+      }
+    },
+    "policy": {
+      "feed": "CCNJCIB3CJYK7XPTDUY52X7NWMK4GQ3DBEQZGOU3PGA25WB3FKM7MRCT",
+      "feed_asset": {
+        "tag": "Stellar",
+        "values": [
+          "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
         ]
       },
       "records": 19,
@@ -996,573 +2355,649 @@
       "normal_rounds": 6,
       "band_bps": 750
     },
+    "scale": "All amounts are 1/1000 of February. Testnet XLM stands in for USTRY as collateral, and it all goes in before the first loan. sUSDC and sXLM are worthless test tokens. The recovery hold is 3 ledgers, not 360. In the story the trigger is sent before the first loan; whether a bot is fast enough is measured separately, in the race.",
+    "collateral": "1530032374",
+    "loans": [
+      {
+        "symbol": "sUSDC",
+        "token": "token_usdc",
+        "amount": "140000000",
+        "usd": 14,
+        "february_amount": "14000",
+        "february_tx": "01c2ba7553c2e22d64adca8849a30f296c76fcd91f49a2eca383113d7d307b8b"
+      },
+      {
+        "symbol": "sUSDC",
+        "token": "token_usdc",
+        "amount": "10001967040",
+        "usd": 1000.196704,
+        "february_amount": "1000196.7040837",
+        "february_tx": "ae721cacee382bdecac8d2c47286ecd42cb4711f658bb2aec7cba60dc64a31ff"
+      },
+      {
+        "symbol": "sXLM",
+        "token": "token_xlm",
+        "amount": "612492783064",
+        "usd": 9857.140925,
+        "february_amount": "61249278.3064502",
+        "february_tx": "3e81a3f7b6e17cc22d0a1f33e9dcf90e5664b125b9e61f108b8d2f082f2d4657"
+      }
+    ],
     "steps": [
       {
-        "step": "Multisig sets the status to Admin_Active through the status-admin, as on mainnet today",
-        "expected": "works with 4 of 7 signatures",
-        "observed": "status set",
-        "pool_status": "0 Admin_Active",
-        "tx": {
-          "hash": "4ca10f1fa31c674d026c636a0185afab4dd3231d42a7d976f64e609da4a87a9a",
-          "ledger": 6407059,
-          "closed_at": "2026-12-23T20:49:13.000Z",
-          "ok": true
-        }
-      },
-      {
-        "step": "Multisig names the policy engine in the guardian",
+        "part": "attack",
+        "pool": "control",
+        "step": "Attacker supplies the same collateral",
         "expected": "works",
-        "observed": "engine set",
-        "pool_status": "0 Admin_Active",
+        "observed": "supplied",
+        "pool_status": "1 Active",
         "tx": {
-          "hash": "4acfba4800cb08236e006cee049d7a1835a82ddd76dd3a91e2f102c4537b8741",
-          "ledger": 6407061,
-          "closed_at": "2026-12-23T20:49:23.000Z",
-          "ok": true
+          "hash": "b5a61a18eb318bd1887ab3c697062fbc18566585a49d48287ff83639af75fc58",
+          "ledger": 6409411,
+          "closed_at": "2026-12-24T00:05:13.000Z",
+          "ok": true,
+          "call": "submit",
+          "on": "CCC7Z6VA6NH3E2DLTZ3QXBPCESVRK7DLW2IOXVCWAZYGHVGYDOT7S7AR"
         }
       },
       {
-        "step": "Multisig tells the guardian to set the status of this pool through the status-admin",
+        "part": "attack",
+        "pool": "protected",
+        "step": "Attacker supplies the same collateral",
         "expected": "works",
-        "observed": "route set",
-        "pool_status": "0 Admin_Active",
+        "observed": "supplied",
+        "pool_status": "1 Active",
         "tx": {
-          "hash": "ab6476a4c578549c220986cba2cc63e31112228c714b30b88a99ae58a0257278",
-          "ledger": 6407062,
-          "closed_at": "2026-12-23T20:49:28.000Z",
-          "ok": true
+          "hash": "a3a31479f1688d7013d2ea4774f5e1676bd1d0a9f684595cc65d3b8b17d9205e",
+          "ledger": 6409412,
+          "closed_at": "2026-12-24T00:05:18.000Z",
+          "ok": true,
+          "call": "submit",
+          "on": "CD5JI5PTR3KWYQUCTBO5YEEGXHRWJXCCC3WIRPVCJ7TF3KNT7DHS23OX"
         }
       },
       {
-        "step": "Multisig opens the policy lane for the pool",
-        "expected": "works",
-        "observed": "pool registered",
-        "pool_status": "0 Admin_Active",
+        "part": "attack",
+        "pool": "both",
+        "step": "Bad price published once, on the feed both pools read: 106.74 after 1.057",
+        "expected": "accepted",
+        "observed": "price stored",
+        "pool_status": "",
         "tx": {
-          "hash": "c810ae2c9ffc0417a717cc47f7f91971a5ca160e42576d1c610420c3286d3c8a",
-          "ledger": 6407064,
-          "closed_at": "2026-12-23T20:49:38.000Z",
-          "ok": true
+          "hash": "83b9a6e8a27ab4b195b767162411ab04b9105a2e9ded2573067ae478496fe88f",
+          "ledger": 6409414,
+          "closed_at": "2026-12-24T00:05:28.000Z",
+          "ok": true,
+          "call": "stage",
+          "on": "CCNJCIB3CJYK7XPTDUY52X7NWMK4GQ3DBEQZGOU3PGA25WB3FKM7MRCT"
         }
       },
       {
-        "step": "Multisig writes the policy, which starts in Shadow",
-        "expected": "works",
-        "observed": "policy set",
-        "pool_status": "0 Admin_Active",
-        "tx": {
-          "hash": "1c73b1651e65dd52aa479fb14cd233c9facb88a766075259d6b0a83a8c7e7362",
-          "ledger": 6407065,
-          "closed_at": "2026-12-23T20:49:43.000Z",
-          "ok": true
-        }
-      },
-      {
-        "step": "Trigger in Shadow mode before the hand-over, sent by an outsider",
-        "expected": "incident recorded, pool untouched",
-        "observed": "Shadow incident 1 recorded",
-        "pool_status": "0 Admin_Active",
-        "tx": {
-          "hash": "eb5ed70c32f2b718252ff3fc8011f8aacdb6535ded81daa7e27252b8c3e008ae",
-          "ledger": 6407067,
-          "closed_at": "2026-12-23T20:49:53.000Z",
-          "ok": true
-        }
-      },
-      {
-        "step": "Rehearsal: multisig offers a spare status-admin to the guardian",
-        "expected": "works",
-        "observed": "ownership offered",
-        "pool_status": "0 Admin_Active",
-        "tx": {
-          "hash": "528b013fac28e1aa7b7eec704d9038940cc2f8c48041c8a848389f005935cbee",
-          "ledger": 6407073,
-          "closed_at": "2026-12-23T20:50:23.000Z",
-          "ok": true
-        }
-      },
-      {
-        "step": "Rehearsal: multisig makes the guardian accept it",
-        "expected": "works",
-        "observed": "ownership moved",
-        "pool_status": "0 Admin_Active",
-        "tx": {
-          "hash": "1d91e2b7a8ba04301e4ca8e389b609133121ce52cf1f0be917257f8c11642ffe",
-          "ledger": 6407074,
-          "closed_at": "2026-12-23T20:50:28.000Z",
-          "ok": true
-        }
-      },
-      {
-        "step": "Rehearsal: multisig makes the guardian offer it back",
-        "expected": "works",
-        "observed": "ownership offered",
-        "pool_status": "0 Admin_Active",
-        "tx": {
-          "hash": "2051fe13a14b7ce1cecd4740cca4f02f13bc42994d7822563192321fc756841c",
-          "ledger": 6407076,
-          "closed_at": "2026-12-23T20:50:38.000Z",
-          "ok": true
-        }
-      },
-      {
-        "step": "Rehearsal: multisig accepts it",
-        "expected": "the multisig owns it again",
-        "observed": "ownership moved",
-        "pool_status": "0 Admin_Active",
-        "tx": {
-          "hash": "afaca8d9d9ac1f6af6d1f76ba504f55dc2e3513187ffd75cce3e2cd74072a294",
-          "ledger": 6407078,
-          "closed_at": "2026-12-23T20:50:48.000Z",
-          "ok": true
-        }
-      },
-      {
-        "step": "Hand-over with three of the seven signatures, sent by an outsider",
-        "expected": "fails, four are needed",
-        "observed": "rejected",
-        "pool_status": "0 Admin_Active",
-        "tx": {
-          "hash": "0ba761210f8820db1306809b85cad97b5e16534c51e5bdee26680eb33120b937",
-          "ledger": 6407081,
-          "closed_at": "2026-12-23T20:51:03.000Z",
-          "ok": false,
-          "error": "contract #5"
-        }
-      },
-      {
-        "step": "Multisig offers the status-admin to the guardian",
-        "expected": "works",
-        "observed": "ownership offered",
-        "pool_status": "0 Admin_Active",
-        "tx": {
-          "hash": "b186e1328019771dcdc36afa1ba1beac58e290f78f6c802f63c7902dbfb10fbf",
-          "ledger": 6407083,
-          "closed_at": "2026-12-23T20:51:13.000Z",
-          "ok": true
-        }
-      },
-      {
-        "step": "Multisig makes the guardian accept it",
-        "expected": "the guardian owns the status-admin",
-        "observed": "ownership moved",
-        "pool_status": "0 Admin_Active",
-        "tx": {
-          "hash": "26551c02a1535aeb49b3cbce78e506ecb0e114f18dcee98f940892a93da566b4",
-          "ledger": 6407084,
-          "closed_at": "2026-12-23T20:51:18.000Z",
-          "ok": true
-        }
-      },
-      {
-        "step": "Multisig promotes the policy to Active",
-        "expected": "works",
-        "observed": "mode is Active",
-        "pool_status": "0 Admin_Active",
-        "tx": {
-          "hash": "4d71a336a44b49d30964a045c488a03f0567e112120e6922353ae6f6cac02b38",
-          "ledger": 6407086,
-          "closed_at": "2026-12-23T20:51:28.000Z",
-          "ok": true
-        }
-      },
-      {
-        "step": "Trigger in Active mode, sent by an outsider. The guardian sets the status through the status-admin",
+        "part": "attack",
+        "pool": "protected",
+        "step": "Trigger, sent by an outsider",
         "expected": "pool goes to Admin_On_Ice",
-        "observed": "Active incident 2 opened",
+        "observed": "frozen",
         "pool_status": "2 Admin_On_Ice",
         "tx": {
-          "hash": "b12a2bdd43dd1c3ffc6c2266a09cf72ad0f5f07f6d15035cea48ffc0b6897de6",
-          "ledger": 6407089,
-          "closed_at": "2026-12-23T20:51:43.000Z",
-          "ok": true
+          "hash": "47238d051f3016dac0d50b0af268ed943d5df3f48208bde8cc856298a89790a4",
+          "ledger": 6409416,
+          "closed_at": "2026-12-24T00:05:38.000Z",
+          "ok": true,
+          "call": "trigger",
+          "on": "CDG2726FOLKLEWZFSBLALCBVKVMYSVYONRYSOADILTMFNU62SBMXQ4E5"
         }
       },
       {
-        "step": "Borrow of 50,000 tUSDC, which simulated successfully before the freeze",
-        "expected": "fails",
-        "observed": "Blend InvalidPoolStatus",
+        "part": "attack",
+        "pool": "control",
+        "step": "February loan 1 of 3: 14 sUSDC",
+        "expected": "nothing stops it",
+        "observed": "LENT",
+        "pool_status": "1 Active",
+        "tx": {
+          "hash": "80fde77e1bd9299518078771cbe5a28395afbd337df75a39c6b752b42abf450a",
+          "ledger": 6409418,
+          "closed_at": "2026-12-24T00:05:48.000Z",
+          "ok": true,
+          "call": "submit",
+          "on": "CCC7Z6VA6NH3E2DLTZ3QXBPCESVRK7DLW2IOXVCWAZYGHVGYDOT7S7AR"
+        },
+        "loan": 0
+      },
+      {
+        "part": "attack",
+        "pool": "protected",
+        "step": "February loan 1 of 3: 14 sUSDC",
+        "expected": "refused",
+        "observed": "REFUSED",
         "pool_status": "2 Admin_On_Ice",
         "tx": {
-          "hash": "558d4f8f576e1391296eb4dc2199e14461ffa63d8e5e1a639eb4f3d90c7af67d",
-          "ledger": 6407090,
-          "closed_at": "2026-12-23T20:51:48.000Z",
+          "hash": "b760c0f1489ab338b9f8c4a41880d1d47f75f01d5528b1d19c3e7868cca4a02e",
+          "ledger": 6409419,
+          "closed_at": "2026-12-24T00:05:53.000Z",
           "ok": false,
+          "call": "submit",
+          "on": "CD5JI5PTR3KWYQUCTBO5YEEGXHRWJXCCC3WIRPVCJ7TF3KNT7DHS23OX",
           "error": "contract #1206"
-        }
+        },
+        "loan": 0
       },
       {
-        "step": "Supplier withdraws 1,000 tUSDC while frozen",
-        "expected": "works",
-        "observed": "withdrawn",
+        "part": "attack",
+        "pool": "control",
+        "step": "February loan 2 of 3: 1000.196704 sUSDC",
+        "expected": "nothing stops it",
+        "observed": "LENT",
+        "pool_status": "1 Active",
+        "tx": {
+          "hash": "d4288b61d4514a9b1254077c083aa204e5a1a9fcee9263e43d1da332a2bb8d61",
+          "ledger": 6409420,
+          "closed_at": "2026-12-24T00:05:58.000Z",
+          "ok": true,
+          "call": "submit",
+          "on": "CCC7Z6VA6NH3E2DLTZ3QXBPCESVRK7DLW2IOXVCWAZYGHVGYDOT7S7AR"
+        },
+        "loan": 1
+      },
+      {
+        "part": "attack",
+        "pool": "protected",
+        "step": "February loan 2 of 3: 1000.196704 sUSDC",
+        "expected": "refused",
+        "observed": "REFUSED",
         "pool_status": "2 Admin_On_Ice",
         "tx": {
-          "hash": "6f1bd0efa2eebfe60bd3f83d4988a080b7083f093130b402131fb0896cda2511",
-          "ledger": 6407091,
-          "closed_at": "2026-12-23T20:51:53.000Z",
-          "ok": true
-        }
+          "hash": "ef3f39f074881bf589eb4c4c81a2d5d994c14b80568a7f1f6af3de32af0528ec",
+          "ledger": 6409421,
+          "closed_at": "2026-12-24T00:06:03.000Z",
+          "ok": false,
+          "call": "submit",
+          "on": "CD5JI5PTR3KWYQUCTBO5YEEGXHRWJXCCC3WIRPVCJ7TF3KNT7DHS23OX",
+          "error": "contract #1206"
+        },
+        "loan": 1
       },
       {
-        "step": "Borrower repays 1 tUSDC while frozen",
-        "expected": "works",
-        "observed": "repaid",
+        "part": "attack",
+        "pool": "control",
+        "step": "February loan 3 of 3: 61249.2783064 sXLM",
+        "expected": "nothing stops it",
+        "observed": "LENT",
+        "pool_status": "1 Active",
+        "tx": {
+          "hash": "9ed51a0ab516cdcab4bdd5866bb63d1f0c1bcee579d6a3b329d9f9c9bc9d0356",
+          "ledger": 6409422,
+          "closed_at": "2026-12-24T00:06:08.000Z",
+          "ok": true,
+          "call": "submit",
+          "on": "CCC7Z6VA6NH3E2DLTZ3QXBPCESVRK7DLW2IOXVCWAZYGHVGYDOT7S7AR"
+        },
+        "loan": 2
+      },
+      {
+        "part": "attack",
+        "pool": "protected",
+        "step": "February loan 3 of 3: 61249.2783064 sXLM",
+        "expected": "refused",
+        "observed": "REFUSED",
         "pool_status": "2 Admin_On_Ice",
         "tx": {
-          "hash": "37dac8a7286e73f1e48836924a147bb5fe89f7e65ae99b453a76606800f85a9a",
-          "ledger": 6407093,
-          "closed_at": "2026-12-23T20:52:03.000Z",
-          "ok": true
-        }
+          "hash": "7eecfccceec4747aa7c678b5982db4b9d4a8bd53d5387aaf336b0b172a93df33",
+          "ledger": 6409423,
+          "closed_at": "2026-12-24T00:06:13.000Z",
+          "ok": false,
+          "call": "submit",
+          "on": "CD5JI5PTR3KWYQUCTBO5YEEGXHRWJXCCC3WIRPVCJ7TF3KNT7DHS23OX",
+          "error": "contract #1206"
+        },
+        "loan": 2
       },
       {
-        "step": "Recovery, sent by an outsider. SHORTENED: a hold of 3 ledgers, not 360, and normal rounds staged at once",
-        "expected": "pool is Admin_Active again",
-        "observed": "recovered",
-        "pool_status": "0 Admin_Active",
-        "tx": {
-          "hash": "a4bd289be466d0db9e761d5262dc3a43036c0ee00e852a4d1cdba4be6af06896",
-          "ledger": 6407096,
-          "closed_at": "2026-12-23T20:52:18.000Z",
-          "ok": true
-        }
-      },
-      {
-        "step": "Borrow of 10 tUSDC after recovery",
+        "part": "honest",
+        "pool": "control",
+        "step": "An ordinary user supplies collateral",
         "expected": "works",
-        "observed": "borrowed",
-        "pool_status": "0 Admin_Active",
+        "observed": "supplied",
+        "pool_status": "1 Active",
         "tx": {
-          "hash": "2572c065f20a0351fde284042a2814f2f6fd28098ecc1f94f077b0a2e9d2af97",
-          "ledger": 6407097,
-          "closed_at": "2026-12-23T20:52:23.000Z",
-          "ok": true
+          "hash": "18c78b4080b6125becc5ba83e7e2a2461f9c5c78f4cf96e948c941bdd1e11e34",
+          "ledger": 6409428,
+          "closed_at": "2026-12-24T00:06:38.000Z",
+          "ok": true,
+          "call": "submit",
+          "on": "CCC7Z6VA6NH3E2DLTZ3QXBPCESVRK7DLW2IOXVCWAZYGHVGYDOT7S7AR"
         }
       },
       {
-        "step": "Second bad price, second freeze by an outsider",
-        "expected": "pool goes to Admin_On_Ice",
-        "observed": "Active incident 3 opened",
-        "pool_status": "2 Admin_On_Ice",
-        "tx": {
-          "hash": "4072dde30136a4bf47fcf189c3d15de5c6e0123152df92c686b19fbd9c7886cb",
-          "ledger": 6407099,
-          "closed_at": "2026-12-23T20:52:33.000Z",
-          "ok": true
-        }
-      },
-      {
-        "step": "Multisig lifts the freeze but leaves the policy lane open, while the price is still bad",
-        "expected": "works, but does not last",
-        "observed": "status set",
-        "pool_status": "0 Admin_Active",
-        "tx": {
-          "hash": "a1b4cce0630ce7de64b9b68c1a84805f2167ae872679fb625814ed5c639cfaf4",
-          "ledger": 6407101,
-          "closed_at": "2026-12-23T20:52:43.000Z",
-          "ok": true
-        }
-      },
-      {
-        "step": "An outsider freezes the pool again, because the evidence still trips",
-        "expected": "pool goes to Admin_On_Ice",
-        "observed": "Active incident 4 opened",
-        "pool_status": "2 Admin_On_Ice",
-        "tx": {
-          "hash": "de69870dbd4ff51622736df4897b374f53d8839d7d071d17f8e59d0901926b82",
-          "ledger": 6407103,
-          "closed_at": "2026-12-23T20:52:53.000Z",
-          "ok": true
-        }
-      },
-      {
-        "step": "Multisig closes the policy lane first",
+        "part": "honest",
+        "pool": "protected",
+        "step": "An ordinary user supplies collateral",
         "expected": "works",
-        "observed": "lane closed",
-        "pool_status": "2 Admin_On_Ice",
+        "observed": "supplied",
+        "pool_status": "1 Active",
         "tx": {
-          "hash": "1e00865bcad87c1c4e68f10dfaca27cb39c694fcdb63395ecd2633286fbd1359",
-          "ledger": 6407105,
-          "closed_at": "2026-12-23T20:53:03.000Z",
-          "ok": true
+          "hash": "94d065e2a1b7fc4d91ca02f3c25776ccde67fa02b1398c8edc5470b8fe328427",
+          "ledger": 6409429,
+          "closed_at": "2026-12-24T00:06:43.000Z",
+          "ok": true,
+          "call": "submit",
+          "on": "CD5JI5PTR3KWYQUCTBO5YEEGXHRWJXCCC3WIRPVCJ7TF3KNT7DHS23OX"
         }
       },
       {
-        "step": "Multisig lifts the freeze with the lane closed, while the price is still bad",
-        "expected": "works and lasts",
-        "observed": "status set. A trigger is then refused in simulation: GuardianRejected (8)",
-        "pool_status": "0 Admin_Active",
+        "part": "honest",
+        "pool": "both",
+        "step": "A large but ordinary move, 6.9% in one round: 1.13 after 1.057",
+        "expected": "accepted",
+        "observed": "price stored",
+        "pool_status": "",
         "tx": {
-          "hash": "3c42232194ec0e28efa2ba36bdb1c203c50eac2b14e2cbc6bab8de7f658796a9",
-          "ledger": 6407106,
-          "closed_at": "2026-12-23T20:53:08.000Z",
-          "ok": true
+          "hash": "42e46c969d44f100196b5e1334f3fb3d3bf566e010d56677e577a1420972cf6a",
+          "ledger": 6409431,
+          "closed_at": "2026-12-24T00:06:53.000Z",
+          "ok": true,
+          "call": "set_price",
+          "on": "CCNJCIB3CJYK7XPTDUY52X7NWMK4GQ3DBEQZGOU3PGA25WB3FKM7MRCT"
         }
       },
       {
-        "step": "Multisig opens the lane again once the price is normal",
+        "part": "honest",
+        "pool": "protected",
+        "step": "Trigger after the ordinary move, sent by an outsider",
+        "expected": "refused, nothing stored",
+        "observed": "NotTripped: 6.9% is under the limit of 7.5%",
+        "pool_status": "1 Active",
+        "tx": {
+          "hash": "e6210f26516b3d718e1b0d193800a0cdb178180fa6d0879a472d36b4a126f5bb",
+          "ledger": 6409433,
+          "closed_at": "2026-12-24T00:07:03.000Z",
+          "ok": false,
+          "call": "trigger",
+          "on": "CDG2726FOLKLEWZFSBLALCBVKVMYSVYONRYSOADILTMFNU62SBMXQ4E5",
+          "error": "contract #3"
+        }
+      },
+      {
+        "part": "honest",
+        "pool": "control",
+        "step": "The user borrows 10 sUSDC",
         "expected": "works",
-        "observed": "pool registered",
-        "pool_status": "0 Admin_Active",
+        "observed": "LENT",
+        "pool_status": "1 Active",
         "tx": {
-          "hash": "83a837298e631452f7fcade09b61f1494f7f648128c8b4252f230c0456e399eb",
-          "ledger": 6407109,
-          "closed_at": "2026-12-23T20:53:23.000Z",
-          "ok": true
+          "hash": "f4943567c0a2e3cd1202ef70cd94c84758d352229d32c1e9c5e7f8e7963c4394",
+          "ledger": 6409434,
+          "closed_at": "2026-12-24T00:07:08.000Z",
+          "ok": true,
+          "call": "submit",
+          "on": "CCC7Z6VA6NH3E2DLTZ3QXBPCESVRK7DLW2IOXVCWAZYGHVGYDOT7S7AR"
         }
       },
       {
-        "step": "Recovery call after the override, sent by an outsider",
-        "expected": "only closes the incident",
-        "observed": "incident closed as Resolved, pool untouched",
-        "pool_status": "0 Admin_Active",
-        "tx": {
-          "hash": "f59609d87a96759612f9b60b8c68c50a1ded9640fc4d5bf57a7da0cd5612507a",
-          "ledger": 6407110,
-          "closed_at": "2026-12-23T20:53:28.000Z",
-          "ok": true
-        }
-      },
-      {
-        "step": "Multisig switches the policy engine off",
-        "expected": "no new freeze is possible",
-        "observed": "no engine",
-        "pool_status": "0 Admin_Active",
-        "tx": {
-          "hash": "44228683421324c6e1c0fc7471d8ae648403c8b5e6170f0e03593c1b356fb76b",
-          "ledger": 6407112,
-          "closed_at": "2026-12-23T20:53:38.000Z",
-          "ok": true
-        }
-      },
-      {
-        "step": "Multisig makes the guardian offer the status-admin back",
+        "part": "honest",
+        "pool": "protected",
+        "step": "The user borrows 10 sUSDC",
         "expected": "works",
-        "observed": "ownership offered",
-        "pool_status": "0 Admin_Active",
+        "observed": "LENT",
+        "pool_status": "1 Active",
         "tx": {
-          "hash": "bab731a3a1563e322ba571c4be7210069663c18c961fc6225e19c0748f538618",
-          "ledger": 6407114,
-          "closed_at": "2026-12-23T20:53:48.000Z",
-          "ok": true
-        }
-      },
-      {
-        "step": "Multisig accepts it",
-        "expected": "the multisig owns the status-admin again",
-        "observed": "ownership moved",
-        "pool_status": "0 Admin_Active",
-        "tx": {
-          "hash": "4a81436dd1b643e60e53b0d4496cb9402861c53f1bbe5e0a5f8487cb223d3abb",
-          "ledger": 6407115,
-          "closed_at": "2026-12-23T20:53:53.000Z",
-          "ok": true
-        }
-      },
-      {
-        "step": "Multisig sets the status directly again: on ice",
-        "expected": "works",
-        "observed": "status set",
-        "pool_status": "2 Admin_On_Ice",
-        "tx": {
-          "hash": "1442af8ca18856a0811599919ef09ee78c8ce9c3ab42abe0e0d2eaf2f537ae24",
-          "ledger": 6407117,
-          "closed_at": "2026-12-23T20:54:03.000Z",
-          "ok": true
-        }
-      },
-      {
-        "step": "Multisig sets the status directly again: active",
-        "expected": "works",
-        "observed": "status set",
-        "pool_status": "0 Admin_Active",
-        "tx": {
-          "hash": "f4f0bacd5d9730d2e082e9eb5d1a31f57ba6d9a68731534c108018e2a6a59cf7",
-          "ledger": 6407118,
-          "closed_at": "2026-12-23T20:54:08.000Z",
-          "ok": true
+          "hash": "83a35761d592275960bffc8c1bcec40440257e427f9119b98ce255a734f7ae07",
+          "ledger": 6409435,
+          "closed_at": "2026-12-24T00:07:13.000Z",
+          "ok": true,
+          "call": "submit",
+          "on": "CD5JI5PTR3KWYQUCTBO5YEEGXHRWJXCCC3WIRPVCJ7TF3KNT7DHS23OX"
         }
       }
     ],
     "setup": [
       {
-        "hash": "8d637e656316275aae28382508567e9cfd6ff7399569322d464e56a2f771c792",
-        "ledger": 6407058,
-        "closed_at": "2026-12-23T20:49:08.000Z",
+        "hash": "aef7a05b02521bb5144b354bfaf0bb040e92ad5f80ae535d3a1743dda65a6da6",
+        "ledger": 6409407,
+        "closed_at": "2026-12-24T00:04:53.000Z",
         "ok": true,
-        "note": "price is 1.057 again"
+        "call": "stage",
+        "on": "CCNJCIB3CJYK7XPTDUY52X7NWMK4GQ3DBEQZGOU3PGA25WB3FKM7MRCT",
+        "note": "a normal history, on the feed of both pools"
       },
       {
-        "hash": "779af697f6e2d4138706c1e5728b9fbb169a9e686dea7c6e233ece85b59fcf4c",
-        "ledger": 6407066,
-        "closed_at": "2026-12-23T20:49:48.000Z",
+        "hash": "0ad950fe75a67581f626ef86b7c42a0a642a4e7cfda010d3fec52076f90c7634",
+        "ledger": 6409424,
+        "closed_at": "2026-12-24T00:06:18.000Z",
         "ok": true,
-        "note": "price goes to 106.74"
+        "call": "stage",
+        "on": "CCNJCIB3CJYK7XPTDUY52X7NWMK4GQ3DBEQZGOU3PGA25WB3FKM7MRCT",
+        "note": "a normal history, on the feed of both pools"
       },
       {
-        "hash": "6fc43faff32fec98cca2818cbe721b52e13bf0674f8a329b642632add237b6b0",
-        "ledger": 6407069,
-        "closed_at": "2026-12-23T20:50:03.000Z",
+        "hash": "993fe792b41f059e123f2fdfd0394dd8b981812dfe9af8d2188d3ec018a2a0b8",
+        "ledger": 6409426,
+        "closed_at": "2026-12-24T00:06:28.000Z",
         "ok": true,
-        "note": "price is 1.057 again"
+        "call": "recover",
+        "on": "CDG2726FOLKLEWZFSBLALCBVKVMYSVYONRYSOADILTMFNU62SBMXQ4E5",
+        "note": "the protected pool recovers"
       },
       {
-        "hash": "b0e04de46d23f380825519acd5cae7aaf24739b35749dc72402d6c97165389b5",
-        "ledger": 6407087,
-        "closed_at": "2026-12-23T20:51:33.000Z",
+        "hash": "6d8f1bec7771a43d6c463320a8e03443890b831790f4c068a990be3d2cd7edfc",
+        "ledger": 6409437,
+        "closed_at": "2026-12-24T00:07:23.000Z",
         "ok": true,
-        "note": "price goes to 106.74"
+        "call": "stage",
+        "on": "CCNJCIB3CJYK7XPTDUY52X7NWMK4GQ3DBEQZGOU3PGA25WB3FKM7MRCT",
+        "note": "a normal history, on the feed of both pools"
       },
       {
-        "hash": "78181b0a8be0e5fc8393cfeca102c5ffed74ed0297fb245f6c9dd59af75ca5f5",
-        "ledger": 6407094,
-        "closed_at": "2026-12-23T20:52:08.000Z",
+        "hash": "2ca05b91663e95dc379585ac0987a7e922a617db64fa407a294d178a3e2ffddf",
+        "ledger": 6409691,
+        "closed_at": "2026-12-24T00:28:33.000Z",
         "ok": true,
-        "note": "price is 1.057 again"
+        "call": "stage",
+        "on": "CCNJCIB3CJYK7XPTDUY52X7NWMK4GQ3DBEQZGOU3PGA25WB3FKM7MRCT",
+        "note": "a normal history, on the feed of both pools"
       },
       {
-        "hash": "7074fa263082c8cc1f35ef32e8928ec9ccd545d932094559972e380a6969ebb5",
-        "ledger": 6407098,
-        "closed_at": "2026-12-23T20:52:28.000Z",
+        "hash": "9a85a4e47848465123eff4ed1098d88afe4c0e8e0875e75b86908285bf5a930c",
+        "ledger": 6409693,
+        "closed_at": "2026-12-24T00:28:43.000Z",
         "ok": true,
-        "note": "price goes to 106.74"
+        "call": "stage",
+        "on": "CCNJCIB3CJYK7XPTDUY52X7NWMK4GQ3DBEQZGOU3PGA25WB3FKM7MRCT",
+        "note": "fresh normal prices before a race"
       },
       {
-        "hash": "28bf70c36a0c906250cf2f97e68247bfddacad71afee0ac2c4cdf416f28fecdf",
-        "ledger": 6407108,
-        "closed_at": "2026-12-23T20:53:18.000Z",
+        "hash": "eff165d99c34af530b3e8c67a732ee24dd7354300ed2626b78a3e2dc18ce9dce",
+        "ledger": 6409703,
+        "closed_at": "2026-12-24T00:29:33.000Z",
         "ok": true,
-        "note": "price is 1.057 again"
+        "call": "stage",
+        "on": "CCNJCIB3CJYK7XPTDUY52X7NWMK4GQ3DBEQZGOU3PGA25WB3FKM7MRCT",
+        "note": "normal prices after a race"
+      },
+      {
+        "hash": "6083f7e50585fdae8369f1164540a2b96ab839ae2ce47a49a407a3dcd22cbd52",
+        "ledger": 6409706,
+        "closed_at": "2026-12-24T00:29:48.000Z",
+        "ok": true,
+        "call": "stage",
+        "on": "CCNJCIB3CJYK7XPTDUY52X7NWMK4GQ3DBEQZGOU3PGA25WB3FKM7MRCT",
+        "note": "fresh normal prices before a race"
+      },
+      {
+        "hash": "38922b504b06f11fb9334775d081013955f5faacb7d5ff4cb3bc24e240ffcda9",
+        "ledger": 6409717,
+        "closed_at": "2026-12-24T00:30:43.000Z",
+        "ok": true,
+        "call": "stage",
+        "on": "CCNJCIB3CJYK7XPTDUY52X7NWMK4GQ3DBEQZGOU3PGA25WB3FKM7MRCT",
+        "note": "normal prices after a race"
+      },
+      {
+        "hash": "3c1c422b95a5e87f10d32638d3a9ca87d5190b0db99a89a44013cdd9232587e0",
+        "ledger": 6409720,
+        "closed_at": "2026-12-24T00:30:58.000Z",
+        "ok": true,
+        "call": "stage",
+        "on": "CCNJCIB3CJYK7XPTDUY52X7NWMK4GQ3DBEQZGOU3PGA25WB3FKM7MRCT",
+        "note": "fresh normal prices before a race"
+      },
+      {
+        "hash": "e866110bc513c0a2c36f805ec3b958bba8f802de7b7b77f9597065d28c3d81bb",
+        "ledger": 6409732,
+        "closed_at": "2026-12-24T00:31:58.000Z",
+        "ok": true,
+        "call": "stage",
+        "on": "CCNJCIB3CJYK7XPTDUY52X7NWMK4GQ3DBEQZGOU3PGA25WB3FKM7MRCT",
+        "note": "normal prices after a race"
+      },
+      {
+        "hash": "da098fddb357e9d9d84bc9093dfb17cc39197baef3701ac1271a5005ab2f3aa0",
+        "ledger": 6409735,
+        "closed_at": "2026-12-24T00:32:13.000Z",
+        "ok": true,
+        "call": "stage",
+        "on": "CCNJCIB3CJYK7XPTDUY52X7NWMK4GQ3DBEQZGOU3PGA25WB3FKM7MRCT",
+        "note": "fresh normal prices before a race"
+      },
+      {
+        "hash": "0ef4358e58c32fbc49acec6a2d1d23dce8913bc978c98574f117db989d7a92ce",
+        "ledger": 6409747,
+        "closed_at": "2026-12-24T00:33:13.000Z",
+        "ok": true,
+        "call": "stage",
+        "on": "CCNJCIB3CJYK7XPTDUY52X7NWMK4GQ3DBEQZGOU3PGA25WB3FKM7MRCT",
+        "note": "normal prices after a race"
+      },
+      {
+        "hash": "30a545d3e2cb75cf26da83364b96b0017125e53b69b60b0865f49a8f91153e84",
+        "ledger": 6409750,
+        "closed_at": "2026-12-24T00:33:28.000Z",
+        "ok": true,
+        "call": "stage",
+        "on": "CCNJCIB3CJYK7XPTDUY52X7NWMK4GQ3DBEQZGOU3PGA25WB3FKM7MRCT",
+        "note": "fresh normal prices before a race"
+      },
+      {
+        "hash": "71c2dbd9ba09634e3fd5d9b036f5d3cc862d4f10be0d3b08166d7abefbfff862",
+        "ledger": 6409763,
+        "closed_at": "2026-12-24T00:34:33.000Z",
+        "ok": true,
+        "call": "stage",
+        "on": "CCNJCIB3CJYK7XPTDUY52X7NWMK4GQ3DBEQZGOU3PGA25WB3FKM7MRCT",
+        "note": "normal prices after a race"
       }
     ],
-    "checks": [
-      {
-        "when": "before the rehearsal",
-        "ledger": 6407069,
-        "read": "guardian.dao()",
-        "value": "GBH3AYZZ5MS7DHUY3CDDOZ6CSPZCB3S7OB4J43HUR76EFVH4BNE75NNY",
-        "ok": true
+    "summary": {
+      "control": {
+        "lent_usd": 10871.34,
+        "refused_usd": 0,
+        "lent": [
+          "80fde77e1bd9299518078771cbe5a28395afbd337df75a39c6b752b42abf450a",
+          "d4288b61d4514a9b1254077c083aa204e5a1a9fcee9263e43d1da332a2bb8d61",
+          "9ed51a0ab516cdcab4bdd5866bb63d1f0c1bcee579d6a3b329d9f9c9bc9d0356"
+        ],
+        "refused": []
       },
-      {
-        "when": "before the rehearsal",
-        "ledger": 6407069,
-        "read": "guardian code hash",
-        "value": "9193afd47cb6550ae74b15925d48ed012b1be24abc11ecda16e4370d92ec1c93",
-        "ok": true
-      },
-      {
-        "when": "before the rehearsal",
-        "ledger": 6407069,
-        "read": "engine.dao()",
-        "value": "GBH3AYZZ5MS7DHUY3CDDOZ6CSPZCB3S7OB4J43HUR76EFVH4BNE75NNY",
-        "ok": true
-      },
-      {
-        "when": "before the rehearsal",
-        "ledger": 6407070,
-        "read": "engine code hash",
-        "value": "3ce6c93cffecac79695fc40f446dc5e620df385f3af3525ac54e37902b80790b",
-        "ok": true
-      },
-      {
-        "when": "before the rehearsal",
-        "ledger": 6407070,
-        "read": "guardian.policy_engine()",
-        "value": "CAUC6KWD2KRJMOW2RU72DA3KSME76EEEKMZ5KTYKV4K4WWLVGJTK675V",
-        "ok": true
-      },
-      {
-        "when": "before the rehearsal",
-        "ledger": 6407070,
-        "read": "engine.guardian()",
-        "value": "CDWJCMXA7J4OJM3WXRAC46CAF4N67REE47IDGRNJAHZBUFETF4ICUXML",
-        "ok": true
-      },
-      {
-        "when": "before the rehearsal",
-        "ledger": 6407071,
-        "read": "guardian.status_admin(pool)",
-        "value": "CAJLTQWIVDYIE5VV7QK7HDRQ737YET3GVIKUVCKPN4OR5VXKCGGVW6TJ",
-        "ok": true
-      },
-      {
-        "when": "before the rehearsal",
-        "ledger": 6407071,
-        "read": "pool.get_admin()",
-        "value": "CAJLTQWIVDYIE5VV7QK7HDRQ737YET3GVIKUVCKPN4OR5VXKCGGVW6TJ",
-        "ok": true
-      },
-      {
-        "when": "before the rehearsal",
-        "ledger": 6407071,
-        "read": "status-admin code hash",
-        "value": "3dcd913e4583eb1bf5cf5dc0de197c5a77d944057cc7b4d7faf0379c2cb1b348",
-        "ok": true
-      },
-      {
-        "when": "before the rehearsal",
-        "ledger": 6407071,
-        "read": "rehearsal code hash",
-        "value": "3dcd913e4583eb1bf5cf5dc0de197c5a77d944057cc7b4d7faf0379c2cb1b348",
-        "ok": true
-      },
-      {
-        "when": "after the rehearsal",
-        "ledger": 6407078,
-        "read": "rehearsal.get_owner()",
-        "value": "GBH3AYZZ5MS7DHUY3CDDOZ6CSPZCB3S7OB4J43HUR76EFVH4BNE75NNY",
-        "ok": true
-      },
-      {
-        "when": "right before the real offer",
-        "ledger": 6407078,
-        "read": "guardian.dao()",
-        "value": "GBH3AYZZ5MS7DHUY3CDDOZ6CSPZCB3S7OB4J43HUR76EFVH4BNE75NNY",
-        "ok": true
-      },
-      {
-        "when": "right before the real offer",
-        "ledger": 6407078,
-        "read": "guardian code hash",
-        "value": "9193afd47cb6550ae74b15925d48ed012b1be24abc11ecda16e4370d92ec1c93",
-        "ok": true
-      },
-      {
-        "when": "after the hand-over",
-        "ledger": 6407084,
-        "read": "status_admin.get_owner()",
-        "value": "CDWJCMXA7J4OJM3WXRAC46CAF4N67REE47IDGRNJAHZBUFETF4ICUXML",
-        "ok": true
-      },
-      {
-        "when": "after the hand-over",
-        "ledger": 6407084,
-        "read": "guardian.is_ready(pool, engine)",
-        "value": "true",
-        "ok": true
-      },
-      {
-        "when": "after the hand-over",
-        "ledger": 6407084,
-        "read": "pool.get_admin()",
-        "value": "CAJLTQWIVDYIE5VV7QK7HDRQ737YET3GVIKUVCKPN4OR5VXKCGGVW6TJ",
-        "ok": true
+      "protected": {
+        "lent_usd": 0,
+        "refused_usd": 10871.34,
+        "lent": [],
+        "refused": [
+          "b760c0f1489ab338b9f8c4a41880d1d47f75f01d5528b1d19c3e7868cca4a02e",
+          "ef3f39f074881bf589eb4c4c81a2d5d994c14b80568a7f1f6af3de32af0528ec",
+          "7eecfccceec4747aa7c678b5982db4b9d4a8bd53d5387aaf336b0b172a93df33"
+        ]
       }
-    ],
-    "multisig_transactions": {
-      "before": 1,
-      "hand_over": 5,
-      "policy": 2,
-      "rehearsal": 4,
-      "override_lane_open": 1,
-      "override": 3,
-      "take_back": 3,
-      "after": 2
     },
-    "three_signature_envelope": "tx_bad_auth, refused before it reached a ledger"
+    "race": {
+      "rules": "Attacker and bot are separate processes that only read the chain. The attacker looks about every 0.1 s and has already signed all three loans as one transaction. The bot is the released one with its default settings: it looks four times a second, then simulates and signs, and sends one trigger. Both bid the same fee. All or nothing in each round. Not tested: an attacker who knows the moment in advance and lands in the same ledger as the price. No bot can stop that one.",
+      "rounds": [
+        {
+          "price": {
+            "hash": "b7ffd7477ffd0afae0a6ac6ccd2090bb50323278c79a5910c3ebf2654e415ad9",
+            "ledger": 6409700,
+            "closed_at": "2026-12-24T00:29:18.000Z",
+            "ok": true,
+            "call": "stage",
+            "on": "CCNJCIB3CJYK7XPTDUY52X7NWMK4GQ3DBEQZGOU3PGA25WB3FKM7MRCT",
+            "note": "bad price for a race"
+          },
+          "borrow": {
+            "hash": "e33d837debf706a86effb316015fb881cfbc3efa3d110017cad9a3027d7aa39c",
+            "ledger": 6409701,
+            "closed_at": "2026-12-24T00:29:23.000Z",
+            "ok": false,
+            "call": "submit",
+            "on": "CD5JI5PTR3KWYQUCTBO5YEEGXHRWJXCCC3WIRPVCJ7TF3KNT7DHS23OX",
+            "error": "contract #1206",
+            "note": "all three loans in one transaction, by the attacker"
+          },
+          "trigger": {
+            "hash": "8af8c3a4ddde70f6db3d0099ea15fd6e1423041057fe009ce1fe4ec14b627607",
+            "ledger": 6409701,
+            "closed_at": "2026-12-24T00:29:23.000Z",
+            "ok": true,
+            "call": "trigger",
+            "on": "CDG2726FOLKLEWZFSBLALCBVKVMYSVYONRYSOADILTMFNU62SBMXQ4E5",
+            "note": "by the bot"
+          },
+          "winner": "firebreak",
+          "lent_usd": 0,
+          "borrow_seconds": 5,
+          "trigger_seconds": 5,
+          "borrow_order": 18,
+          "trigger_order": 16
+        },
+        {
+          "price": {
+            "hash": "c27b6bb419f355fb4b94db1feb8fca81c04056336499d6355f2a36521777dcf9",
+            "ledger": 6409714,
+            "closed_at": "2026-12-24T00:30:28.000Z",
+            "ok": true,
+            "call": "stage",
+            "on": "CCNJCIB3CJYK7XPTDUY52X7NWMK4GQ3DBEQZGOU3PGA25WB3FKM7MRCT",
+            "note": "bad price for a race"
+          },
+          "borrow": {
+            "hash": "40b1a9a4d336cc08f0e8b557c634fadd59a88356cdeea740d48d4834df94ec62",
+            "ledger": 6409715,
+            "closed_at": "2026-12-24T00:30:33.000Z",
+            "ok": true,
+            "call": "submit",
+            "on": "CD5JI5PTR3KWYQUCTBO5YEEGXHRWJXCCC3WIRPVCJ7TF3KNT7DHS23OX",
+            "note": "all three loans in one transaction, by the attacker"
+          },
+          "trigger": {
+            "hash": "083ecd794258a70f1d7096e6648872c19cbcf3123870ec80a6d0cfe6c3054f5f",
+            "ledger": 6409715,
+            "closed_at": "2026-12-24T00:30:33.000Z",
+            "ok": true,
+            "call": "trigger",
+            "on": "CDG2726FOLKLEWZFSBLALCBVKVMYSVYONRYSOADILTMFNU62SBMXQ4E5",
+            "note": "by the bot"
+          },
+          "winner": "attacker",
+          "lent_usd": 10871.34,
+          "borrow_seconds": 5,
+          "trigger_seconds": 5,
+          "borrow_order": 15,
+          "trigger_order": 41
+        },
+        {
+          "price": {
+            "hash": "c984991c4f902d466ffe5a6f8a068a0582f03ee51781cacacc5832d83c21ffde",
+            "ledger": 6409729,
+            "closed_at": "2026-12-24T00:31:43.000Z",
+            "ok": true,
+            "call": "stage",
+            "on": "CCNJCIB3CJYK7XPTDUY52X7NWMK4GQ3DBEQZGOU3PGA25WB3FKM7MRCT",
+            "note": "bad price for a race"
+          },
+          "borrow": {
+            "hash": "38bb213203a9a69eac20ec5d646ec021c31ef1b6fb8530db7d448e5bb369b43c",
+            "ledger": 6409730,
+            "closed_at": "2026-12-24T00:31:48.000Z",
+            "ok": true,
+            "call": "submit",
+            "on": "CD5JI5PTR3KWYQUCTBO5YEEGXHRWJXCCC3WIRPVCJ7TF3KNT7DHS23OX",
+            "note": "all three loans in one transaction, by the attacker"
+          },
+          "trigger": {
+            "hash": "3f175eb7dd04ab9492e35ee63f6d291fc99aa5bde4c5b6b4fc0cbff3d8ce2604",
+            "ledger": 6409730,
+            "closed_at": "2026-12-24T00:31:48.000Z",
+            "ok": true,
+            "call": "trigger",
+            "on": "CDG2726FOLKLEWZFSBLALCBVKVMYSVYONRYSOADILTMFNU62SBMXQ4E5",
+            "note": "by the bot"
+          },
+          "winner": "attacker",
+          "lent_usd": 10871.34,
+          "borrow_seconds": 5,
+          "trigger_seconds": 5,
+          "borrow_order": 2,
+          "trigger_order": 6
+        },
+        {
+          "price": {
+            "hash": "bc9d5af892457d948013014e494c192b470a5ad145bc2045e9b3bd24e1be7d15",
+            "ledger": 6409744,
+            "closed_at": "2026-12-24T00:32:58.000Z",
+            "ok": true,
+            "call": "stage",
+            "on": "CCNJCIB3CJYK7XPTDUY52X7NWMK4GQ3DBEQZGOU3PGA25WB3FKM7MRCT",
+            "note": "bad price for a race"
+          },
+          "borrow": {
+            "hash": "e81e67a312e6cda2f4f4967ae4f77a5eb2a4214db4dfeda0958c7dc1a191ec13",
+            "ledger": 6409745,
+            "closed_at": "2026-12-24T00:33:03.000Z",
+            "ok": false,
+            "call": "submit",
+            "on": "CD5JI5PTR3KWYQUCTBO5YEEGXHRWJXCCC3WIRPVCJ7TF3KNT7DHS23OX",
+            "error": "contract #1206",
+            "note": "all three loans in one transaction, by the attacker"
+          },
+          "trigger": {
+            "hash": "d00760e7ead6b185339445344690295a927882671b1f2e8b61192416d32cf486",
+            "ledger": 6409745,
+            "closed_at": "2026-12-24T00:33:03.000Z",
+            "ok": true,
+            "call": "trigger",
+            "on": "CDG2726FOLKLEWZFSBLALCBVKVMYSVYONRYSOADILTMFNU62SBMXQ4E5",
+            "note": "by the bot"
+          },
+          "winner": "firebreak",
+          "lent_usd": 0,
+          "borrow_seconds": 5,
+          "trigger_seconds": 5,
+          "borrow_order": 11,
+          "trigger_order": 6
+        },
+        {
+          "price": {
+            "hash": "b2241c33e2103ab9f7313e884b82bf6ec043836d09c18784a2e850b994cf0a3b",
+            "ledger": 6409760,
+            "closed_at": "2026-12-24T00:34:18.000Z",
+            "ok": true,
+            "call": "stage",
+            "on": "CCNJCIB3CJYK7XPTDUY52X7NWMK4GQ3DBEQZGOU3PGA25WB3FKM7MRCT",
+            "note": "bad price for a race"
+          },
+          "borrow": {
+            "hash": "874d97b50ad975e6b5af312f0aca7e081e01e386d41aaf75248cf1986ed4077d",
+            "ledger": 6409761,
+            "closed_at": "2026-12-24T00:34:23.000Z",
+            "ok": true,
+            "call": "submit",
+            "on": "CD5JI5PTR3KWYQUCTBO5YEEGXHRWJXCCC3WIRPVCJ7TF3KNT7DHS23OX",
+            "note": "all three loans in one transaction, by the attacker"
+          },
+          "trigger": {
+            "hash": "5e5e818040247009b74d68406709be4df42829eca89daef55dc9ba56e6ad0415",
+            "ledger": 6409761,
+            "closed_at": "2026-12-24T00:34:23.000Z",
+            "ok": true,
+            "call": "trigger",
+            "on": "CDG2726FOLKLEWZFSBLALCBVKVMYSVYONRYSOADILTMFNU62SBMXQ4E5",
+            "note": "by the bot"
+          },
+          "winner": "attacker",
+          "lent_usd": 10871.34,
+          "borrow_seconds": 5,
+          "trigger_seconds": 5,
+          "borrow_order": 11,
+          "trigger_order": 23
+        }
+      ],
+      "firebreak_won": 2,
+      "attacker_won": 3,
+      "lent_usd": 32614.02
+    }
   },
   "scenario": {
-    "started_at": "2026-12-23T20:45:35.344Z",
+    "started_at": "2026-12-23T23:56:37.342Z",
     "steps": [
       {
         "step": "Trigger at a normal price",
@@ -1570,10 +3005,12 @@
         "observed": "NotTripped",
         "pool_status": "1 Active",
         "tx": {
-          "hash": "79b30b2d680ab6cb1419755f721ed79b522c82f8a0627b8e76c2d99c9c013b2f",
-          "ledger": 6407021,
-          "closed_at": "2026-12-23T20:46:03.000Z",
+          "hash": "46c9543246cb7cb69e136a9f59efad8726434ece415323ea5c850cd366316377",
+          "ledger": 6409314,
+          "closed_at": "2026-12-23T23:57:08.000Z",
           "ok": false,
+          "call": "trigger",
+          "on": "CBQF2NJP2IZ5TRNX34PP7YHB6XZPXPXXCDML5ZLA3C7XGPPOLBT5XTP3",
           "error": "contract #3"
         }
       },
@@ -1583,10 +3020,12 @@
         "observed": "price stored",
         "pool_status": "1 Active",
         "tx": {
-          "hash": "7dc071e2c79a61cf981da0ebb256c2ef7757b9e33daffff10b93c7a09f18803f",
-          "ledger": 6407023,
-          "closed_at": "2026-12-23T20:46:13.000Z",
-          "ok": true
+          "hash": "44592280759c340ab4c8252c9b5d41fdc7adb3d9f758662655ffc6a3d004d527",
+          "ledger": 6409316,
+          "closed_at": "2026-12-23T23:57:18.000Z",
+          "ok": true,
+          "call": "set_price",
+          "on": "CA5HXFL7ODKIQ7N6RCRNUNQV6KRD7J7CJK5JVCYU5VJQJWJRDP5DSPH2"
         }
       },
       {
@@ -1595,10 +3034,12 @@
         "observed": "Shadow incident 6 recorded",
         "pool_status": "1 Active",
         "tx": {
-          "hash": "4d8e257de2124964a0d615d7e01f8d783f6710a1b099c750a83fe18326a2cfda",
-          "ledger": 6407024,
-          "closed_at": "2026-12-23T20:46:18.000Z",
-          "ok": true
+          "hash": "d2abd1aae20368c761b0e153edf5eb6df44c88e35a9911e8d4aa7089bd7c48c9",
+          "ledger": 6409317,
+          "closed_at": "2026-12-23T23:57:23.000Z",
+          "ok": true,
+          "call": "trigger",
+          "on": "CBQF2NJP2IZ5TRNX34PP7YHB6XZPXPXXCDML5ZLA3C7XGPPOLBT5XTP3"
         }
       },
       {
@@ -1607,10 +3048,12 @@
         "observed": "mode is Active",
         "pool_status": "1 Active",
         "tx": {
-          "hash": "8e809f4312447014bccc065b7e9911be3456f19857db8e400ad5dffd1a5823ac",
-          "ledger": 6407026,
-          "closed_at": "2026-12-23T20:46:28.000Z",
-          "ok": true
+          "hash": "fa508ca2ac50fe9b4dcc7d56a65c9f31fd7ed203377a632663bf7bb0dcae082c",
+          "ledger": 6409319,
+          "closed_at": "2026-12-23T23:57:33.000Z",
+          "ok": true,
+          "call": "set_mode",
+          "on": "CBQF2NJP2IZ5TRNX34PP7YHB6XZPXPXXCDML5ZLA3C7XGPPOLBT5XTP3"
         }
       },
       {
@@ -1619,10 +3062,12 @@
         "observed": "Active incident 7 opened",
         "pool_status": "2 Admin_On_Ice",
         "tx": {
-          "hash": "a281bed5e08352448551b761e6bbb15882f3170495bc8b16369c5a65056980a0",
-          "ledger": 6407030,
-          "closed_at": "2026-12-23T20:46:48.000Z",
-          "ok": true
+          "hash": "0e03b4184eca856b9cfcbfc428d890bb6808ae658a088c6474b519da9d4ba32b",
+          "ledger": 6409322,
+          "closed_at": "2026-12-23T23:57:48.000Z",
+          "ok": true,
+          "call": "trigger",
+          "on": "CBQF2NJP2IZ5TRNX34PP7YHB6XZPXPXXCDML5ZLA3C7XGPPOLBT5XTP3"
         }
       },
       {
@@ -1631,10 +3076,12 @@
         "observed": "Blend InvalidPoolStatus",
         "pool_status": "2 Admin_On_Ice",
         "tx": {
-          "hash": "0a45b8c7667308594bfe6e6faa7d26f228f8033d4012588c3b4eebf0a30f95dc",
-          "ledger": 6407032,
-          "closed_at": "2026-12-23T20:46:58.000Z",
+          "hash": "28db3de833c6a8eed15ba8fe1223c2fed37e002f98ef35c0e4ffcbb103f6426e",
+          "ledger": 6409323,
+          "closed_at": "2026-12-23T23:57:53.000Z",
           "ok": false,
+          "call": "submit",
+          "on": "CB57TVALZB6MPGGDCLX4HZ4AXZQINMIPZQ5OGBLQOUN5GAKOKW3EU7EA",
           "error": "contract #1206"
         }
       },
@@ -1644,10 +3091,12 @@
         "observed": "withdrawn",
         "pool_status": "2 Admin_On_Ice",
         "tx": {
-          "hash": "b0b88dd8dc1132cb75ddb8f7493e4c3ad0cd03182fbbb827cdbcd0c82513405e",
-          "ledger": 6407034,
-          "closed_at": "2026-12-23T20:47:08.000Z",
-          "ok": true
+          "hash": "e8b6aeea677ababa08c480041186127cfbc3c4c3dfe257fda87f54c0fee18606",
+          "ledger": 6409324,
+          "closed_at": "2026-12-23T23:57:58.000Z",
+          "ok": true,
+          "call": "submit",
+          "on": "CB57TVALZB6MPGGDCLX4HZ4AXZQINMIPZQ5OGBLQOUN5GAKOKW3EU7EA"
         }
       },
       {
@@ -1656,10 +3105,12 @@
         "observed": "repaid",
         "pool_status": "2 Admin_On_Ice",
         "tx": {
-          "hash": "42c86bdd2741e614bc232566c5f8b201c6a3ba6fc41a7ed264a650131d179b52",
-          "ledger": 6407036,
-          "closed_at": "2026-12-23T20:47:18.000Z",
-          "ok": true
+          "hash": "035fcf1f9db460ba793f5039f3342f4d3d724cf08272647ba3324b8a3b6ec6a7",
+          "ledger": 6409325,
+          "closed_at": "2026-12-23T23:58:03.000Z",
+          "ok": true,
+          "call": "submit",
+          "on": "CB57TVALZB6MPGGDCLX4HZ4AXZQINMIPZQ5OGBLQOUN5GAKOKW3EU7EA"
         }
       },
       {
@@ -1668,10 +3119,12 @@
         "observed": "rejected",
         "pool_status": "2 Admin_On_Ice",
         "tx": {
-          "hash": "ec6afcbb28d3f673ad4a983ea63e3bd6a8379c9947c60adb90c2f1076f15009a",
-          "ledger": 6407037,
-          "closed_at": "2026-12-23T20:47:23.000Z",
+          "hash": "9cf17d48a4824428fa395a8cc0d4f789df33b84b46d63cfe25878112ec9106fc",
+          "ledger": 6409326,
+          "closed_at": "2026-12-23T23:58:08.000Z",
           "ok": false,
+          "call": "set_status",
+          "on": "CA4L2JGHNT7H2Q4WCVVJRBSRXJ7TQX5YQAPJNATYFRW6I4JOUSQBZ62L",
           "error": "auth invalid_action"
         }
       },
@@ -1681,10 +3134,12 @@
         "observed": "incident 7 closed as Recovered",
         "pool_status": "1 Active",
         "tx": {
-          "hash": "fba3ca042b2c45d0bac9b84c5509ee119823b89a3ddb33167a3e781891a4abbc",
-          "ledger": 6407431,
-          "closed_at": "2026-12-23T21:20:13.000Z",
-          "ok": true
+          "hash": "4ab04a38cc44d16ba0aa3aba89b1848d6e441e36ceec68efbf39ad2710be8fc8",
+          "ledger": 6409686,
+          "closed_at": "2026-12-24T00:28:08.000Z",
+          "ok": true,
+          "call": "recover",
+          "on": "CBQF2NJP2IZ5TRNX34PP7YHB6XZPXPXXCDML5ZLA3C7XGPPOLBT5XTP3"
         }
       },
       {
@@ -1693,288 +3148,368 @@
         "observed": "borrowed",
         "pool_status": "1 Active",
         "tx": {
-          "hash": "3786eee6f0ec1281edf7668a4ad503a4b63486a0eaa36038d37f78aa36425e0e",
-          "ledger": 6407433,
-          "closed_at": "2026-12-23T21:20:23.000Z",
-          "ok": true
+          "hash": "c932f6455ae79ed28f6bc01f7a80ed8464a8fc1a523e63f0a9216bedb366ac79",
+          "ledger": 6409688,
+          "closed_at": "2026-12-24T00:28:18.000Z",
+          "ok": true,
+          "call": "submit",
+          "on": "CB57TVALZB6MPGGDCLX4HZ4AXZQINMIPZQ5OGBLQOUN5GAKOKW3EU7EA"
         }
       }
     ],
     "setup": [
       {
-        "hash": "aae9b497ab096cecb1c804ff60ba8307e1f517353a1f79e171b15ca0c9134149",
-        "ledger": 6406938,
-        "closed_at": "2026-12-23T20:39:08.000Z",
+        "hash": "0baf1f6e4f0a093d72479202ed0d380bf6488b1394d020967074081ca5fdf4f4",
+        "ledger": 6409226,
+        "closed_at": "2026-12-23T23:49:48.000Z",
         "ok": true,
+        "call": "set_policy",
+        "on": "CBQF2NJP2IZ5TRNX34PP7YHB6XZPXPXXCDML5ZLA3C7XGPPOLBT5XTP3",
         "note": "DAO writes the tested policy"
       },
       {
-        "hash": "310b730abf86fdc3089d447c07b3cd6769a1e6ff70e26ceaacd3e8d5b2f9fe6d",
-        "ledger": 6406940,
-        "closed_at": "2026-12-23T20:39:18.000Z",
+        "hash": "9acbdae0f69e3148f8f64d16ffeae4c18199caddefa5b0e3272ae1de6e3135b4",
+        "ledger": 6409227,
+        "closed_at": "2026-12-23T23:49:53.000Z",
         "ok": true,
+        "call": "set_price",
+        "on": "CA5HXFL7ODKIQ7N6RCRNUNQV6KRD7J7CJK5JVCYU5VJQJWJRDP5DSPH2",
         "note": "normal price, because going Active needs a fresh one"
       },
       {
-        "hash": "72569c8a5d324c2e0948c41471556ba3dded207cd8a06d1b289375144a4b71b4",
-        "ledger": 6406941,
-        "closed_at": "2026-12-23T20:39:23.000Z",
+        "hash": "e3edf68ca5621e811899affc1fd56961d62af04560dcadf9c9c38b1a7487e3b5",
+        "ledger": 6409228,
+        "closed_at": "2026-12-23T23:49:58.000Z",
         "ok": true,
+        "call": "set_mode",
+        "on": "CBQF2NJP2IZ5TRNX34PP7YHB6XZPXPXXCDML5ZLA3C7XGPPOLBT5XTP3",
         "note": "Active for the bot runs"
       },
       {
-        "hash": "18128b750bdb6b74d8f2279c7a367c9e89d56cee8b00bb0bf02e36a51b590d33",
-        "ledger": 6406943,
-        "closed_at": "2026-12-23T20:39:33.000Z",
+        "hash": "ed07f0d8cd34d484985202b67d83c6a392d57b3e06097e22a6f91a434700781c",
+        "ledger": 6409230,
+        "closed_at": "2026-12-23T23:50:08.000Z",
         "ok": true,
+        "call": "set_price",
+        "on": "CA5HXFL7ODKIQ7N6RCRNUNQV6KRD7J7CJK5JVCYU5VJQJWJRDP5DSPH2",
         "note": "normal price before a bot run"
       },
       {
-        "hash": "86017fb23362503bc1485838aeb9acb477dd38b665a3cf7c4b6b8ebfda526a67",
-        "ledger": 6406950,
-        "closed_at": "2026-12-23T20:40:08.000Z",
+        "hash": "d846948cc780cfd7be5c8391ca78f1a766b24ae0507f909ad16e72306237fc7d",
+        "ledger": 6409240,
+        "closed_at": "2026-12-23T23:50:58.000Z",
         "ok": true,
+        "call": "set_price",
+        "on": "CA5HXFL7ODKIQ7N6RCRNUNQV6KRD7J7CJK5JVCYU5VJQJWJRDP5DSPH2",
         "note": "normal price after a bot run"
       },
       {
-        "hash": "27e8d256c25c27ea22a51f09a66e28ae4071dbaf6d48f7c507b8a12c45637eea",
-        "ledger": 6406951,
-        "closed_at": "2026-12-23T20:40:13.000Z",
+        "hash": "57c5a74e6c152d01e572ba6bbe8682322449e7d87008ea2b0fed85b672ff274f",
+        "ledger": 6409241,
+        "closed_at": "2026-12-23T23:51:03.000Z",
         "ok": true,
+        "call": "resolve",
+        "on": "CBQF2NJP2IZ5TRNX34PP7YHB6XZPXPXXCDML5ZLA3C7XGPPOLBT5XTP3",
         "note": "DAO closes the open incident by hand"
       },
       {
-        "hash": "4e5f71775256a48fb276a32942f182474b03264addb2c604393a6ef85a81b531",
-        "ledger": 6406953,
-        "closed_at": "2026-12-23T20:40:23.000Z",
+        "hash": "6d97ea28d789cb65537c7d6dc7e43a519e57807b1aaffad77bbd346715641eae",
+        "ledger": 6409242,
+        "closed_at": "2026-12-23T23:51:08.000Z",
         "ok": true,
+        "call": "set_status",
+        "on": "CA4L2JGHNT7H2Q4WCVVJRBSRXJ7TQX5YQAPJNATYFRW6I4JOUSQBZ62L",
         "note": "DAO lifts the freeze by hand"
       },
       {
-        "hash": "0450294ac0c8f5de7f6bd7f87aa5b2f18b55350050ad2abab40b1541622eb014",
-        "ledger": 6406954,
-        "closed_at": "2026-12-23T20:40:28.000Z",
+        "hash": "e27243c80014928082aa1c58e8bb9fb562a8f94de442b349c594328194aaf780",
+        "ledger": 6409243,
+        "closed_at": "2026-12-23T23:51:13.000Z",
         "ok": true,
+        "call": "update_status",
+        "on": "CB57TVALZB6MPGGDCLX4HZ4AXZQINMIPZQ5OGBLQOUN5GAKOKW3EU7EA",
         "note": "Blend sets the pool Active"
       },
       {
-        "hash": "16e4475f324cf9cdc916a88d89a12f9a13c94e4b69509b97070f1946b024f132",
-        "ledger": 6406956,
-        "closed_at": "2026-12-23T20:40:38.000Z",
+        "hash": "8c5e4460a37210b7f6aa6abd9790f104105f7fafe44bf6424cdd39f68a9182e2",
+        "ledger": 6409245,
+        "closed_at": "2026-12-23T23:51:23.000Z",
         "ok": true,
+        "call": "set_price",
+        "on": "CA5HXFL7ODKIQ7N6RCRNUNQV6KRD7J7CJK5JVCYU5VJQJWJRDP5DSPH2",
         "note": "normal price before a bot run"
       },
       {
-        "hash": "d1fa63ece71bce4d8f5d294ebc92cbdb471c24a1990f475fce9a09ce45d9e05e",
-        "ledger": 6406964,
-        "closed_at": "2026-12-23T20:41:18.000Z",
+        "hash": "2f1e756950aa62873cdb055c975141145ab71c0cfa202d5027e384683f277708",
+        "ledger": 6409255,
+        "closed_at": "2026-12-23T23:52:13.000Z",
         "ok": true,
+        "call": "set_price",
+        "on": "CA5HXFL7ODKIQ7N6RCRNUNQV6KRD7J7CJK5JVCYU5VJQJWJRDP5DSPH2",
         "note": "normal price after a bot run"
       },
       {
-        "hash": "58905efc9253100dd954665b5f2fb8bd9995bdd262813eb97ebd3234b32df04e",
-        "ledger": 6406965,
-        "closed_at": "2026-12-23T20:41:23.000Z",
+        "hash": "07daea86f9e42b9031ae6a184b1a81241682cf678f5e85db64eb8aa1f72fde02",
+        "ledger": 6409257,
+        "closed_at": "2026-12-23T23:52:23.000Z",
         "ok": true,
+        "call": "resolve",
+        "on": "CBQF2NJP2IZ5TRNX34PP7YHB6XZPXPXXCDML5ZLA3C7XGPPOLBT5XTP3",
         "note": "DAO closes the open incident by hand"
       },
       {
-        "hash": "e23e16bfba8543867f11aa059ae5911932040e8984a4a44f5786ec6f0e2547a2",
-        "ledger": 6406967,
-        "closed_at": "2026-12-23T20:41:33.000Z",
+        "hash": "ed321be106e774d04564a9c6df3c67612c8a2b0acabda4038103054965c85505",
+        "ledger": 6409258,
+        "closed_at": "2026-12-23T23:52:28.000Z",
         "ok": true,
+        "call": "set_status",
+        "on": "CA4L2JGHNT7H2Q4WCVVJRBSRXJ7TQX5YQAPJNATYFRW6I4JOUSQBZ62L",
         "note": "DAO lifts the freeze by hand"
       },
       {
-        "hash": "cecc6436a76f52355dad032feb67d65cef8149f6356333636208dfda5e96f380",
-        "ledger": 6406968,
-        "closed_at": "2026-12-23T20:41:38.000Z",
+        "hash": "86d46eccf968785ea84e55e6a92a64b56e67d9baf0585106c497f34d53bf1243",
+        "ledger": 6409259,
+        "closed_at": "2026-12-23T23:52:33.000Z",
         "ok": true,
+        "call": "update_status",
+        "on": "CB57TVALZB6MPGGDCLX4HZ4AXZQINMIPZQ5OGBLQOUN5GAKOKW3EU7EA",
         "note": "Blend sets the pool Active"
       },
       {
-        "hash": "26ed5da443b65daa381dd3fe8917f1de67c5d5a1a5b415066ef6d19c19974670",
-        "ledger": 6406970,
-        "closed_at": "2026-12-23T20:41:48.000Z",
+        "hash": "0848f4b930bf5fa474f6188fcf81939e9cea304b2632f944f8ed0ed5717dd3d7",
+        "ledger": 6409261,
+        "closed_at": "2026-12-23T23:52:43.000Z",
         "ok": true,
+        "call": "set_price",
+        "on": "CA5HXFL7ODKIQ7N6RCRNUNQV6KRD7J7CJK5JVCYU5VJQJWJRDP5DSPH2",
         "note": "normal price before a bot run"
       },
       {
-        "hash": "fd95b100d77b1ae26f50028ece1f17d7a492dfc48bced51126cf7b9a7a1b313e",
-        "ledger": 6406977,
-        "closed_at": "2026-12-23T20:42:23.000Z",
+        "hash": "3b3467ce425f3d8da44917e3574c14461b4d713424b5481a3227e7c289efe0a5",
+        "ledger": 6409269,
+        "closed_at": "2026-12-23T23:53:23.000Z",
         "ok": true,
+        "call": "set_price",
+        "on": "CA5HXFL7ODKIQ7N6RCRNUNQV6KRD7J7CJK5JVCYU5VJQJWJRDP5DSPH2",
         "note": "normal price after a bot run"
       },
       {
-        "hash": "5ede5bd037ddba1d92fd5fc55e868fd75ab84cc08b0fa357c22971ed4c0765de",
-        "ledger": 6406979,
-        "closed_at": "2026-12-23T20:42:33.000Z",
+        "hash": "988ddad51b800bd2cb802f6faba0714a305842b9f677d325da8d6b05665d9e24",
+        "ledger": 6409270,
+        "closed_at": "2026-12-23T23:53:28.000Z",
         "ok": true,
+        "call": "resolve",
+        "on": "CBQF2NJP2IZ5TRNX34PP7YHB6XZPXPXXCDML5ZLA3C7XGPPOLBT5XTP3",
         "note": "DAO closes the open incident by hand"
       },
       {
-        "hash": "c507672681ab063ef0cf9ec43141db08bb6f6f585820fa3868fc1a0f6549754a",
-        "ledger": 6406981,
-        "closed_at": "2026-12-23T20:42:43.000Z",
+        "hash": "e46c7387a7a1c3da18516ebc2497bb92f3246fce9f260ad3083666fd845c0d6a",
+        "ledger": 6409271,
+        "closed_at": "2026-12-23T23:53:33.000Z",
         "ok": true,
+        "call": "set_status",
+        "on": "CA4L2JGHNT7H2Q4WCVVJRBSRXJ7TQX5YQAPJNATYFRW6I4JOUSQBZ62L",
         "note": "DAO lifts the freeze by hand"
       },
       {
-        "hash": "3c1ffb033d6d132cba36667108eb62332a8116c4b64953ee526aad7953b12a2f",
-        "ledger": 6406983,
-        "closed_at": "2026-12-23T20:42:53.000Z",
+        "hash": "f86cb3aece5dffcccd2b77a03cf336af50dcac9e56137bd3961a26008c51e6ce",
+        "ledger": 6409272,
+        "closed_at": "2026-12-23T23:53:38.000Z",
         "ok": true,
+        "call": "update_status",
+        "on": "CB57TVALZB6MPGGDCLX4HZ4AXZQINMIPZQ5OGBLQOUN5GAKOKW3EU7EA",
         "note": "Blend sets the pool Active"
       },
       {
-        "hash": "58118c11b25c3c467dbba0fb6a154186c41cf42b392ca8aa9fc66ca401dba8b0",
-        "ledger": 6406985,
-        "closed_at": "2026-12-23T20:43:03.000Z",
+        "hash": "e26f7790b574ee1d827abe0b64af9cdd9fb589b25e8cfe3d4de5abd998906889",
+        "ledger": 6409274,
+        "closed_at": "2026-12-23T23:53:48.000Z",
         "ok": true,
+        "call": "set_price",
+        "on": "CA5HXFL7ODKIQ7N6RCRNUNQV6KRD7J7CJK5JVCYU5VJQJWJRDP5DSPH2",
         "note": "normal price before a bot run"
       },
       {
-        "hash": "23078a9ca51b10efae9f0882e9c7ded88483717678b7ec07d3258795175f034f",
-        "ledger": 6406992,
-        "closed_at": "2026-12-23T20:43:38.000Z",
+        "hash": "00782c4ac29ee6978119d0eabed921f38309c4af4dcca1be94a231e78a9db0eb",
+        "ledger": 6409283,
+        "closed_at": "2026-12-23T23:54:33.000Z",
         "ok": true,
+        "call": "set_price",
+        "on": "CA5HXFL7ODKIQ7N6RCRNUNQV6KRD7J7CJK5JVCYU5VJQJWJRDP5DSPH2",
         "note": "normal price after a bot run"
       },
       {
-        "hash": "7c9f433b275ba21c64df3c6971dd7b1d7bcd87edea5e917de385a2932343a8c0",
-        "ledger": 6406993,
-        "closed_at": "2026-12-23T20:43:43.000Z",
+        "hash": "baec2dd6651d5d94eb1517f8dcc13735b46746856a30ff8daf555f1756669cd0",
+        "ledger": 6409285,
+        "closed_at": "2026-12-23T23:54:43.000Z",
         "ok": true,
+        "call": "resolve",
+        "on": "CBQF2NJP2IZ5TRNX34PP7YHB6XZPXPXXCDML5ZLA3C7XGPPOLBT5XTP3",
         "note": "DAO closes the open incident by hand"
       },
       {
-        "hash": "aede9597cfe7c904b4edf471f428b39f2c76cec5a8f07801e74fdcf940acd3cc",
-        "ledger": 6406994,
-        "closed_at": "2026-12-23T20:43:48.000Z",
+        "hash": "48dd15f2942e7cb9d9d32d22981bb4426c13921214ccaf6014e122566caccdc8",
+        "ledger": 6409286,
+        "closed_at": "2026-12-23T23:54:48.000Z",
         "ok": true,
+        "call": "set_status",
+        "on": "CA4L2JGHNT7H2Q4WCVVJRBSRXJ7TQX5YQAPJNATYFRW6I4JOUSQBZ62L",
         "note": "DAO lifts the freeze by hand"
       },
       {
-        "hash": "e3f13913ad2d15712f09e2112efea5b6823c35799577d758898f94009bc5dd47",
-        "ledger": 6406995,
-        "closed_at": "2026-12-23T20:43:53.000Z",
+        "hash": "bfaf0cad53d74411eeeabb0dde99fe6d30c426542e95fdbb2d1ff5d6ce5a06e1",
+        "ledger": 6409287,
+        "closed_at": "2026-12-23T23:54:53.000Z",
         "ok": true,
+        "call": "update_status",
+        "on": "CB57TVALZB6MPGGDCLX4HZ4AXZQINMIPZQ5OGBLQOUN5GAKOKW3EU7EA",
         "note": "Blend sets the pool Active"
       },
       {
-        "hash": "d22883c525680b4af153791b9b486eedf78326c5e55b638519bb2215ed27ade2",
-        "ledger": 6406997,
-        "closed_at": "2026-12-23T20:44:03.000Z",
+        "hash": "561501bdce8a5491e3c0f6b24ee085b433a1b0eaa25591ad16d2891dd3b5dc82",
+        "ledger": 6409289,
+        "closed_at": "2026-12-23T23:55:03.000Z",
         "ok": true,
+        "call": "set_price",
+        "on": "CA5HXFL7ODKIQ7N6RCRNUNQV6KRD7J7CJK5JVCYU5VJQJWJRDP5DSPH2",
         "note": "normal price before a bot run"
       },
       {
-        "hash": "40a2768404f4aaf2cdacfc4e83dcb4f6d8855862b157b3f3bba6b4b56fcc3e3c",
-        "ledger": 6407008,
-        "closed_at": "2026-12-23T20:44:58.000Z",
+        "hash": "045374aa00c58ff05cb2403781e19e37d8a2feed6eec8a1ca1fd4a366d1fad73",
+        "ledger": 6409299,
+        "closed_at": "2026-12-23T23:55:53.000Z",
         "ok": true,
+        "call": "set_price",
+        "on": "CA5HXFL7ODKIQ7N6RCRNUNQV6KRD7J7CJK5JVCYU5VJQJWJRDP5DSPH2",
         "note": "normal price after a bot run"
       },
       {
-        "hash": "cf1c86f8069a34dee277f5ecb35e171af5e076819e72ae1669d88b509b733b91",
-        "ledger": 6407010,
-        "closed_at": "2026-12-23T20:45:08.000Z",
+        "hash": "d438f177464ad3916ad47d32e5d8117683fd36e7ef322d49312276e93ebb4147",
+        "ledger": 6409300,
+        "closed_at": "2026-12-23T23:55:58.000Z",
         "ok": true,
+        "call": "resolve",
+        "on": "CBQF2NJP2IZ5TRNX34PP7YHB6XZPXPXXCDML5ZLA3C7XGPPOLBT5XTP3",
         "note": "DAO closes the open incident by hand"
       },
       {
-        "hash": "5d60a6c9f87c1695743e0b2355a369983ff0ef938a6657c65d323b49832da38a",
-        "ledger": 6407012,
-        "closed_at": "2026-12-23T20:45:18.000Z",
+        "hash": "187f405883bf31f92d10233baa31763fd4a2d15f7eb7a8bb9dc491e3045774c3",
+        "ledger": 6409301,
+        "closed_at": "2026-12-23T23:56:03.000Z",
         "ok": true,
+        "call": "set_status",
+        "on": "CA4L2JGHNT7H2Q4WCVVJRBSRXJ7TQX5YQAPJNATYFRW6I4JOUSQBZ62L",
         "note": "DAO lifts the freeze by hand"
       },
       {
-        "hash": "b7d8694b58837c1c9a4bddd66f245a490f7521d4f31b7e3730350d8024546925",
-        "ledger": 6407013,
-        "closed_at": "2026-12-23T20:45:23.000Z",
+        "hash": "a9e8894f11816a3caefd3fc212d29b575277aa29d1aba4e21af2c8cc2f8b277e",
+        "ledger": 6409302,
+        "closed_at": "2026-12-23T23:56:08.000Z",
         "ok": true,
+        "call": "update_status",
+        "on": "CB57TVALZB6MPGGDCLX4HZ4AXZQINMIPZQ5OGBLQOUN5GAKOKW3EU7EA",
         "note": "Blend sets the pool Active"
       },
       {
-        "hash": "8187948f744dc1caf2ef904156e8920c3937f392c6fb56bde9f07be567254b35",
-        "ledger": 6407018,
-        "closed_at": "2026-12-23T20:45:48.000Z",
+        "hash": "d8f8a9bc1d59c28c9b24aa7cf38ac540bb9280f22e6f334c669bf3c150b036fd",
+        "ledger": 6409310,
+        "closed_at": "2026-12-23T23:56:48.000Z",
         "ok": true,
+        "call": "set_policy",
+        "on": "CBQF2NJP2IZ5TRNX34PP7YHB6XZPXPXXCDML5ZLA3C7XGPPOLBT5XTP3",
         "note": "DAO writes the tested policy, which starts in Shadow"
       },
       {
-        "hash": "9013fc888a794fd3717a51cad3fff254abf98b80e9a036322faf78391a02e064",
-        "ledger": 6407019,
-        "closed_at": "2026-12-23T20:45:53.000Z",
+        "hash": "f685a47a2aaa079fdbdd6b56ff332b49e07dace69430232f764ec893a0b39a04",
+        "ledger": 6409312,
+        "closed_at": "2026-12-23T23:56:58.000Z",
         "ok": true,
+        "call": "set_price",
+        "on": "CA5HXFL7ODKIQ7N6RCRNUNQV6KRD7J7CJK5JVCYU5VJQJWJRDP5DSPH2",
         "note": "normal price"
       },
       {
-        "hash": "085c2009229d292b2cce7b9a2b796e021ecc490aa5e7fd13cfa61fb2d4e8fe07",
-        "ledger": 6407028,
-        "closed_at": "2026-12-23T20:46:38.000Z",
+        "hash": "fce71685117963cf0953bce5ec28b8babf00222cdc6fdb0c6501e6f4516a3ca3",
+        "ledger": 6409321,
+        "closed_at": "2026-12-23T23:57:43.000Z",
         "ok": true,
+        "call": "set_price",
+        "on": "CA5HXFL7ODKIQ7N6RCRNUNQV6KRD7J7CJK5JVCYU5VJQJWJRDP5DSPH2",
         "note": "bad price again"
       },
       {
-        "hash": "d9dafe4d59cd885cfdc8ef49fa854794ce3fce14b920fe7a1f29916ee5d94ea5",
-        "ledger": 6407122,
-        "closed_at": "2026-12-23T20:54:28.000Z",
+        "hash": "8187bef4405c06f0e110e9f79b9048ab247ff83fb57adfcd625fa9f55e21afe6",
+        "ledger": 6409330,
+        "closed_at": "2026-12-23T23:58:28.000Z",
         "ok": true,
+        "call": "set_price",
+        "on": "CA5HXFL7ODKIQ7N6RCRNUNQV6KRD7J7CJK5JVCYU5VJQJWJRDP5DSPH2",
         "note": "back to the normal price"
       },
       {
-        "hash": "8c57e200674aaff1170ce48642047ba8df88e851bf291674c8faaeaeeab147f3",
-        "ledger": 6407185,
-        "closed_at": "2026-12-23T20:59:43.000Z",
+        "hash": "7f3e5f6bf0f9ca2fcb8e80b1dc0c8cc5468c3d9b622235d0c393c37043ddd7cf",
+        "ledger": 6409392,
+        "closed_at": "2026-12-24T00:03:38.000Z",
         "ok": true,
+        "call": "set_price",
+        "on": "CA5HXFL7ODKIQ7N6RCRNUNQV6KRD7J7CJK5JVCYU5VJQJWJRDP5DSPH2",
         "note": "back to the normal price"
       },
       {
-        "hash": "bcd8a5a096abba792c792d4b885cbd1c5397d669559bdc184b7442db3cbe658f",
-        "ledger": 6407246,
-        "closed_at": "2026-12-23T21:04:48.000Z",
+        "hash": "6940b5e9aa871d30a60d408037cf9261a71ca6795e7098b5a4f22c2ffee14a17",
+        "ledger": 6409454,
+        "closed_at": "2026-12-24T00:08:48.000Z",
         "ok": true,
+        "call": "set_price",
+        "on": "CA5HXFL7ODKIQ7N6RCRNUNQV6KRD7J7CJK5JVCYU5VJQJWJRDP5DSPH2",
         "note": "back to the normal price"
       },
       {
-        "hash": "3c02ca88deff1d42325577e041befa8750b83c8377ca7fb03157c652940a80cb",
-        "ledger": 6407306,
-        "closed_at": "2026-12-23T21:09:48.000Z",
+        "hash": "00e19ad52ac5c6750c62f62aa40b4b06125abeeafca52d9c60d56071ad045a67",
+        "ledger": 6409514,
+        "closed_at": "2026-12-24T00:13:48.000Z",
         "ok": true,
+        "call": "set_price",
+        "on": "CA5HXFL7ODKIQ7N6RCRNUNQV6KRD7J7CJK5JVCYU5VJQJWJRDP5DSPH2",
         "note": "back to the normal price"
       },
       {
-        "hash": "1ab6a362b443cffc5ee22fb47107fde754dd2f0500c6926759b8f8683ba41ec3",
-        "ledger": 6407367,
-        "closed_at": "2026-12-23T21:14:53.000Z",
+        "hash": "d88cdbcfbc2958c672c6717674e2b98dc550da81027af52efa3d9919328614b0",
+        "ledger": 6409575,
+        "closed_at": "2026-12-24T00:18:53.000Z",
         "ok": true,
+        "call": "set_price",
+        "on": "CA5HXFL7ODKIQ7N6RCRNUNQV6KRD7J7CJK5JVCYU5VJQJWJRDP5DSPH2",
         "note": "back to the normal price"
       },
       {
-        "hash": "f5f4c393f6fffc856772862e1174f3794d0ebe7cefefe556b269b34b24d6754e",
-        "ledger": 6407427,
-        "closed_at": "2026-12-23T21:19:53.000Z",
+        "hash": "ca06a55fc45d0ce0656e450c410824aaa435d801d80b0fcafd682fc8351dbe7a",
+        "ledger": 6409636,
+        "closed_at": "2026-12-24T00:23:58.000Z",
         "ok": true,
+        "call": "set_price",
+        "on": "CA5HXFL7ODKIQ7N6RCRNUNQV6KRD7J7CJK5JVCYU5VJQJWJRDP5DSPH2",
         "note": "back to the normal price"
       }
     ],
     "bot": [
       {
         "price": {
-          "hash": "54619af6af2e52b48e9f754c92318af111a713553fe8dc2cec280b4d2ecc38c2",
-          "ledger": 6406947,
-          "closed_at": "2026-12-23T20:39:53.000Z",
+          "hash": "550fe982382fd9b9fda39228f36ea6f4d8b488b204367e4ef99252886e9c77f4",
+          "ledger": 6409237,
+          "closed_at": "2026-12-23T23:50:43.000Z",
           "ok": true,
+          "call": "set_price",
+          "on": "CA5HXFL7ODKIQ7N6RCRNUNQV6KRD7J7CJK5JVCYU5VJQJWJRDP5DSPH2",
           "note": "bad price for a bot run"
         },
         "trigger": {
-          "hash": "2f7021d9ad07973318fe9380353ea0e4746509a568092e9e94afa3590a952644",
-          "ledger": 6406948,
-          "closed_at": "2026-12-23T20:39:58.000Z",
+          "hash": "4e5f7cba4bcc755a6c4971771d77954354ccd4f386ee947bb66298d48ac2b226",
+          "ledger": 6409238,
+          "closed_at": "2026-12-23T23:50:48.000Z",
           "ok": true,
+          "call": "trigger",
+          "on": "CBQF2NJP2IZ5TRNX34PP7YHB6XZPXPXXCDML5ZLA3C7XGPPOLBT5XTP3",
           "note": "sent by the bot"
         },
         "response_seconds": 5,
@@ -1982,17 +3517,21 @@
       },
       {
         "price": {
-          "hash": "f5b7bd5f24d0a2d0f72b853dde5e8c5e63e317fc2554529d2111c2ba831061b2",
-          "ledger": 6406961,
-          "closed_at": "2026-12-23T20:41:03.000Z",
+          "hash": "46cfac161384c7d763f17895137fa517f4aee6ec7f7f4f86c06b20aef80062e0",
+          "ledger": 6409252,
+          "closed_at": "2026-12-23T23:51:58.000Z",
           "ok": true,
+          "call": "set_price",
+          "on": "CA5HXFL7ODKIQ7N6RCRNUNQV6KRD7J7CJK5JVCYU5VJQJWJRDP5DSPH2",
           "note": "bad price for a bot run"
         },
         "trigger": {
-          "hash": "e0a68d0db7438299253a4ca6d5e195b2053ac1a5dad7609e901c25a19d7b8c8a",
-          "ledger": 6406962,
-          "closed_at": "2026-12-23T20:41:08.000Z",
+          "hash": "e7fdf66c91db55a872766d12fcad7e487cb64d6ad1a9b7d9a444672766066f19",
+          "ledger": 6409253,
+          "closed_at": "2026-12-23T23:52:03.000Z",
           "ok": true,
+          "call": "trigger",
+          "on": "CBQF2NJP2IZ5TRNX34PP7YHB6XZPXPXXCDML5ZLA3C7XGPPOLBT5XTP3",
           "note": "sent by the bot"
         },
         "response_seconds": 5,
@@ -2000,17 +3539,21 @@
       },
       {
         "price": {
-          "hash": "c51554192dbf1b75a38e2d8833a94f299acf210183f426c92e26e3c51f5d30b5",
-          "ledger": 6406974,
-          "closed_at": "2026-12-23T20:42:08.000Z",
+          "hash": "4664d4c5f2d2cd84a70a72eeef6a127a4bc29b97f7738385d3f2c3b083c6f46a",
+          "ledger": 6409266,
+          "closed_at": "2026-12-23T23:53:08.000Z",
           "ok": true,
+          "call": "set_price",
+          "on": "CA5HXFL7ODKIQ7N6RCRNUNQV6KRD7J7CJK5JVCYU5VJQJWJRDP5DSPH2",
           "note": "bad price for a bot run"
         },
         "trigger": {
-          "hash": "6ae34e8657dd18569ad9f9a0d58c7fae439d6fc58c6d1fe71b0f163a76755aaa",
-          "ledger": 6406975,
-          "closed_at": "2026-12-23T20:42:13.000Z",
+          "hash": "7b5841a8564f3a0714110abf07cf304bd8209acaf995995cb2a0a0f4ff61a905",
+          "ledger": 6409267,
+          "closed_at": "2026-12-23T23:53:13.000Z",
           "ok": true,
+          "call": "trigger",
+          "on": "CBQF2NJP2IZ5TRNX34PP7YHB6XZPXPXXCDML5ZLA3C7XGPPOLBT5XTP3",
           "note": "sent by the bot"
         },
         "response_seconds": 5,
@@ -2018,17 +3561,21 @@
       },
       {
         "price": {
-          "hash": "af96fd46661b575771f0e13e1716b5bcdb3ddbfd3fe5add1dd91887eced98ae9",
-          "ledger": 6406989,
-          "closed_at": "2026-12-23T20:43:23.000Z",
+          "hash": "89796a128c8e97a56907ca74015cb29c399cb56606c2996cf1491856f1690023",
+          "ledger": 6409280,
+          "closed_at": "2026-12-23T23:54:18.000Z",
           "ok": true,
+          "call": "set_price",
+          "on": "CA5HXFL7ODKIQ7N6RCRNUNQV6KRD7J7CJK5JVCYU5VJQJWJRDP5DSPH2",
           "note": "bad price for a bot run"
         },
         "trigger": {
-          "hash": "bd6c3175c9a43ab9473d1ad899b43cd93c100056a8579010cefe4187388e9798",
-          "ledger": 6406990,
-          "closed_at": "2026-12-23T20:43:28.000Z",
+          "hash": "03c2428bfbca7c2d8098440910aaa1b3b9b0a14f4efdc48b785fc6bdea525c8b",
+          "ledger": 6409281,
+          "closed_at": "2026-12-23T23:54:23.000Z",
           "ok": true,
+          "call": "trigger",
+          "on": "CBQF2NJP2IZ5TRNX34PP7YHB6XZPXPXXCDML5ZLA3C7XGPPOLBT5XTP3",
           "note": "sent by the bot"
         },
         "response_seconds": 5,
@@ -2036,23 +3583,27 @@
       },
       {
         "price": {
-          "hash": "d63bbe2eabe1edf4be0127c0bdaef904900c5faf5a3935ca8ef05033d229f975",
-          "ledger": 6407005,
-          "closed_at": "2026-12-23T20:44:43.000Z",
+          "hash": "7cd29e305a48b3562ab965565c33123419d0787864391b15b826e36239030cce",
+          "ledger": 6409296,
+          "closed_at": "2026-12-23T23:55:38.000Z",
           "ok": true,
+          "call": "set_price",
+          "on": "CA5HXFL7ODKIQ7N6RCRNUNQV6KRD7J7CJK5JVCYU5VJQJWJRDP5DSPH2",
           "note": "bad price for a bot run"
         },
         "trigger": {
-          "hash": "163f114bbdb509d29d2b1f069953cac377f115674a4fc62418dc978bfccc97c0",
-          "ledger": 6407006,
-          "closed_at": "2026-12-23T20:44:48.000Z",
+          "hash": "f1f7e1293497ee6dab11332c52371ce370b5b35de6ca88ce873811c9e76fcec0",
+          "ledger": 6409297,
+          "closed_at": "2026-12-23T23:55:43.000Z",
           "ok": true,
+          "call": "trigger",
+          "on": "CBQF2NJP2IZ5TRNX34PP7YHB6XZPXPXXCDML5ZLA3C7XGPPOLBT5XTP3",
           "note": "sent by the bot"
         },
         "response_seconds": 5,
         "bot_reported_seconds": 5
       }
     ],
-    "finished_at": "2026-12-23T21:20:26.446Z"
+    "finished_at": "2026-12-24T00:28:21.191Z"
   }
 }
