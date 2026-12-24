@@ -1,10 +1,10 @@
 // Testnet access. Contract IDs always come from deployments/testnet.json.
 import { POLICY_ERROR } from "../../../sdk/src/firebreak";
-import { Account, Address, Contract, Keypair, nativeToScVal, Networks, rpc, scValToNative, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
+import { Account, Address, Contract, Keypair, nativeToScVal, Networks, rpc, scValToNative, SorobanDataBuilder, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
 
 const RPC = import.meta.env.VITE_TESTNET_RPC ?? "https://soroban-testnet.stellar.org";
-/** Stroops offered to get into the next ledger. Enough for testnet. */
-const FEE = "10000";
+/** Stroops offered to get into the next ledger: 0.1 test XLM, as in packages/sdk. A bid of 0.001 was never included on 24 Dec 2026. */
+const FEE = "1000000";
 const server = new rpc.Server(RPC);
 
 export const addr = (id: string) => new Address(id).toScVal();
@@ -43,6 +43,12 @@ export class Refused extends Error {
 function explain(detail: string): Error {
   const m = detail.match(/Error\(Contract, #(\d+)\)/);
   return m ? new Refused(Number(m[1])) : new Error(detail.split("\n")[0].slice(0, 200));
+}
+
+/** A fifth more resource fee than the dry run asked for: rent can grow before the call is applied. What isn't used comes back. */
+export function withHeadroom(sim: Sim): Sim {
+  const fee = (BigInt(sim.minResourceFee) * 6n) / 5n;
+  return { ...sim, minResourceFee: String(fee), transactionData: new SorobanDataBuilder(sim.transactionData.build().toXDR()).setResourceFee(fee) };
 }
 
 function build(source: Account, contract: string, fn: string, args: xdr.ScVal[]) {
@@ -114,7 +120,7 @@ export async function submit(address: string, contract: string, fn: string, args
     throw new Error("This account doesn't exist on testnet yet. Fund it with Friendbot (lab.stellar.org) and try again.");
   });
   const tx = build(account, contract, fn, args);
-  const ready = rpc.assembleTransaction(tx, sim ?? (await dryRun(address, contract, fn, args))).build();
+  const ready = rpc.assembleTransaction(tx, withHeadroom(sim ?? (await dryRun(address, contract, fn, args)))).build();
   let signed: Parameters<typeof server.sendTransaction>[0] = ready;
   if (isThrowaway(address)) {
     await assertTestnet(server);

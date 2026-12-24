@@ -289,12 +289,12 @@ fn assemble(mut tx: Transaction, sim: &Simulated) -> Result<Transaction> {
         }),
         ..Default::default()
     });
-    tx.ext = TransactionExt::V1(SorobanTransactionData::from_xdr_base64(
-        data,
-        Limits::none(),
-    )?);
-    // A fifth more than simulated: the state can change before inclusion.
-    tx.fee = u32::try_from(INCLUSION_FEE + resource_fee + resource_fee / 5)?;
+    // A fifth more than simulated: rent can grow before inclusion. What isn't used comes back.
+    let resource_fee = resource_fee + resource_fee / 5;
+    let mut data = SorobanTransactionData::from_xdr_base64(data, Limits::none())?;
+    data.resource_fee = i64::try_from(resource_fee)?;
+    tx.ext = TransactionExt::V1(data);
+    tx.fee = u32::try_from(INCLUSION_FEE + resource_fee)?;
     Ok(tx)
 }
 
@@ -353,6 +353,22 @@ mod tests {
     use super::{volley::Volley, *};
     use crate::alerts::tests::Fake;
     use ed25519_dalek::Verifier;
+
+    #[test]
+    fn rent_may_grow_by_a_fifth_before_inclusion() {
+        let data = SorobanTransactionData::default().to_xdr_base64(Limits::none());
+        let sim = Simulated {
+            ledger: 100,
+            result: Ok(Value::Null),
+            raw: json!({"minResourceFee": "1000", "transactionData": data.unwrap()}),
+        };
+        let tx = assemble(Transaction::default(), &sim).unwrap();
+        let TransactionExt::V1(data) = &tx.ext else {
+            panic!("no resources")
+        };
+        assert_eq!(data.resource_fee, 1200);
+        assert_eq!(u64::from(tx.fee), INCLUSION_FEE + 1200);
+    }
 
     #[test]
     fn the_url_that_answered_is_asked_first_next_time() {
