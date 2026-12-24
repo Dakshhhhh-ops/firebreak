@@ -225,6 +225,29 @@ fn shadow_records_and_never_touches_the_pool() {
     assert_eq!(t.w.status(), 1);
 }
 
+/// Same with a guardian that would let it freeze.
+#[test]
+fn shadow_leaves_a_pool_alone_that_it_could_freeze() {
+    let t = setup();
+    t.rounds(1, BAD);
+    let i = t.trigger(&t.w.ustry).unwrap();
+    assert_eq!((i.mode, i.hold), (Mode::Shadow, 0));
+    assert_eq!((t.w.status(), t.g.hold_id(&t.pool)), (1, 0));
+    assert!(t.can_borrow());
+}
+
+/// Going Active checks the new policy first, so replacing one can't skip that.
+#[test]
+fn a_replaced_policy_starts_in_shadow_again() {
+    let t = active();
+    let ustry = &t.w.ustry;
+    t.p.set_policy(&t.pool, ustry, &t.policy(ustry));
+    assert_eq!(t.p.mode(&t.pool, ustry), Some(Mode::Shadow));
+    t.rounds(1, BAD);
+    assert_eq!(t.trigger(ustry).unwrap().mode, Mode::Shadow);
+    assert_eq!(t.w.status(), 1);
+}
+
 #[test]
 fn active_stops_borrowing_until_the_price_is_normal_again() {
     let t = active();

@@ -143,6 +143,7 @@ Testnet, 23 Dec 2026 (UTC), 20 counted rounds for each setup, on a trial deploym
 | No upgrade function | `contracts/*/src/lib.rs` | `grep -rn update_current_contract_wasm contracts/` returns nothing |
 | Tests run against the real Blend pool WASM | `vendor/blend-v2/pool.wasm`, imported in `contracts/firebreak-guardian/src/lib.rs`; header of `contracts/firebreak-guardian/src/test.rs` | `make test-contracts` |
 | Review fixes (see SECURITY.md) | `contracts/firebreak-policy/src/test.rs`, `contracts/firebreak-guardian/src/test.rs` | `make test-contracts` |
+| We put 54 mistakes into the contracts by hand, one at a time, and a test catches each one. 12 of them got past the tests we had at first, so we added tests. This is not a coverage figure | `docs/MUTANTS.md`, with every change; raw results in `scripts/mutants/results.jsonl` | `node scripts/mutants/run.ts` |
 | At most 8 policies per pool fit in one transaction | `MAX_POLICIES` in `contracts/firebreak-policy/src/lib.rs`; test `the_costliest_calls_fit_in_a_transaction`; figures in `docs/handoff/contracts.md` | Build the WASMs, then `FIREBREAK_WASM_DIR=<dir> cargo test -p firebreak-policy` |
 | Reproducible build | `rust-toolchain.toml` (1.100.1), stellar-cli 30.0.1 | `stellar contract build --locked --package <name> --out-dir <dir>`, compare with `deployments/testnet.json` `wasm_sha256` |
 

@@ -374,6 +374,37 @@ fn proposing_a_new_admin_hands_the_freeze_to_the_dao() {
     }
 }
 
+/// The lane can freeze until the new admin accepts. That hold must not outlive a
+/// time when someone else was the admin.
+#[test]
+fn a_pool_that_comes_back_brings_no_old_hold() {
+    let t = setup();
+    let pool = &t.w.pool.address;
+    t.g.return_admin(pool, &t.w.admin);
+    t.freeze(2).unwrap();
+    t.w.pool.accept_admin();
+    t.w.pool.set_status(&2); // now it is the other admin's freeze
+    t.w.pool.propose_admin(&t.g.address);
+    assert_ne!(t.g.hold_id(pool), 0);
+    t.g.accept_pool_admin(pool);
+    assert_eq!(t.g.hold_id(pool), 0);
+    assert_eq!((t.restore(), t.w.status()), (2, 2));
+}
+
+/// Same, when the pool moves behind a status-admin.
+#[test]
+fn moving_a_pool_behind_a_status_admin_ends_the_hold() {
+    let t = setup();
+    let (pool, sa) = (&t.w.pool.address, &t.sa.address);
+    t.g.accept_status_admin(sa);
+    t.g.propose_admin(pool, sa);
+    t.freeze(2).unwrap();
+    assert_ne!(t.g.hold_id(pool), 0);
+    t.g.status_admin_accept_pool(sa, pool);
+    assert_eq!(t.w.pool.get_admin(), *sa);
+    assert_eq!(t.g.hold_id(pool), 0);
+}
+
 #[test]
 fn hold_ids_are_never_reused() {
     let t = setup();
@@ -444,6 +475,18 @@ fn a_freeze_the_backstop_lifted_comes_back_at_level_4() {
     assert_eq!(t.w.pool.update_status(), 1);
     assert_eq!(t.freeze(2), Ok((1, 4)));
     assert_eq!(t.restore(), 1);
+}
+
+/// The lane lifts its own status only, not the one Blend set after it.
+#[test]
+fn restore_leaves_a_status_that_blend_set_alone() {
+    let t = setup();
+    t.freeze(2).unwrap();
+    t.w.backstop.set_queued(&75);
+    assert_eq!(t.w.pool.update_status(), 5);
+    t.w.backstop.set_queued(&0);
+    assert_eq!((t.restore(), t.w.status()), (5, 5));
+    assert_eq!(t.g.hold_id(&t.w.pool.address), 0);
 }
 
 #[test]
