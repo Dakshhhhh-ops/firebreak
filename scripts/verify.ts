@@ -2,7 +2,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
-  Chain, RequestType, TESTNET_HORIZON, busy, envelopeMatches, evidenceHash, onChainError, readIncident, scValToNative, sha256, sleep, xdr, type EvidenceInput, type Incident,
+  Chain, Mode, RequestType, TESTNET_HORIZON, busy, envelopeMatches, evidenceHash, onChainError, readIncident, scValToNative, sha256, sleep, xdr, type EvidenceInput, type Incident,
 } from '../packages/sdk/src/index.ts';
 import { DEPLOYMENTS, EVIDENCE, FIXED_V2, RECORD, ROOT, callOf, creationOf, type ContractEntry, type Record_, type TxEntry } from './lib.ts';
 
@@ -17,6 +17,12 @@ function report(ok: boolean, what: string, detail = ''): void {
   if (ok) good++;
   else bad++;
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}${ok || !detail ? '' : `: ${detail}`}`);
+}
+/** Nothing on the chain or in the evidence shows it, so it is no `ok`. */
+let unchecked = 0;
+function recorded(what: string): void {
+  unchecked++;
+  console.log(`     recorded, not checked: ${what}`);
 }
 async function attempt(what: string, run: () => Promise<string | null>): Promise<void> {
   const problem = await run().catch((e) => String(e));
@@ -37,7 +43,6 @@ const txs: [string, TxEntry][] = [
   ...(rec.scenario?.setup ?? []).map((t): [string, TxEntry] => [`scenario setup: ${t.note}`, t]),
 ];
 for (const [i, b] of (rec.scenario?.bot ?? []).entries()) txs.push([`bot run ${i + 1}: bad price`, b.price], [`bot run ${i + 1}: trigger`, b.trigger]);
-for (const c of rec.status_admin?.checks ?? []) report(c.ok, `status-admin check ${c.when}: ${c.read}`, c.value);
 for (const s of rec.status_admin?.steps ?? []) txs.push([`status-admin: ${s.step}`, s.tx]);
 for (const t of rec.status_admin?.setup ?? []) txs.push([`status-admin setup: ${t.note}`, t]);
 for (const w of rec.sandbox?.walkthrough ?? []) txs.push([`sandbox: ${w.step}`, w.tx]);
@@ -47,6 +52,23 @@ for (const [i, r] of (rec.twins?.race?.rounds ?? []).entries()) txs.push([`race 
 const inside = (where: string, set: Record<string, ContractEntry> = {}) => Object.entries(set).map(([n, c]): [string, ContractEntry] => [`${where}.${n}`, c]);
 const contracts = [...Object.entries(rec.contracts), ...inside('sandbox', rec.sandbox?.contracts), ...inside('status_admin', rec.status_admin?.contracts), ...inside('twins', rec.twins?.contracts)];
 const known = new Set(txs.map(([, t]) => t.hash));
+
+const files = new Map<string | null, any>();
+function saved(hash: string | null): any {
+  if (!files.has(hash)) files.set(hash, JSON.parse(readFileSync(join(EVIDENCE, `${hash}.json`), 'utf8')));
+  return files.get(hash);
+}
+/** What a transaction returned. Its result holds a hash of that value and the events, so the value can't be edited alone. */
+function returned(hash: string | null): unknown {
+  const { resultXdr, resultMetaXdr } = saved(hash);
+  const { operations, sorobanMeta } = (xdr.TransactionMeta.fromXDR(resultMetaXdr, 'base64') as unknown as { v4: { operations: { events: xdr.ContractEvent[] }[]; sorobanMeta: { returnValue: xdr.ScVal } } }).v4;
+  const { returnValue } = sorobanMeta;
+  const image = new xdr.InvokeHostFunctionSuccessPreImage({ returnValue, events: operations.flatMap((o) => o.events) });
+  const result = xdr.TransactionResult.fromXDR(resultXdr, 'base64').toJson() as { result: { tx_success?: { op_inner: { invoke_host_function: { success: string } } }[] } };
+  if (result.result.tx_success?.[0].op_inner.invoke_host_function.success !== sha256(image.toXDR())) throw new Error(`the saved return value of ${hash} doesn't match its result`);
+  return scValToNative(returnValue);
+}
+const seconds = (from: TxEntry, to: TxEntry) => Number(saved(to.hash).createdAt) - Number(saved(from.hash).createdAt);
 
 // ---- files in this repo
 const REPO_WASM: Record<string, string> = {
@@ -67,7 +89,10 @@ for (const [name, c] of contracts)
       return h === c.wasm_sha256 ? null : `file is ${h}, record says ${c.wasm_sha256}`;
     });
 for (const [name, c] of contracts)
-  if (c.tx !== null) report(known.has(c.tx), `${name} names a recorded transaction`, c.tx);
+  if (c.tx !== null) await attempt(`${name} was made by its recorded transaction`, async () => {
+    const made = known.has(c.tx!) ? returned(c.tx) : 'not in the record';
+    return made === c.id ? null : `${c.tx} made ${made}`;
+  });
 let unnamed = 0;
 // A contract made from other code first and upgraded later could carry planted storage, and its code hash would still be right.
 const DAO_OF: Record<string, string> = { status_admin: rec.status_admin?.multisig.account ?? '' };
@@ -76,7 +101,7 @@ for (const [name, c] of contracts) {
   const role = /^(?:protected_)?(guardian|policy_engine)$/.exec(inner)?.[1] ?? (inner === 'foreign_guardian' ? 'foreign' : null);
   if (!role) continue;
   await attempt(`${name} was created from this code, with the right owner`, async () => {
-    const made = creationOf(JSON.parse(readFileSync(join(EVIDENCE, `${c.tx}.json`), 'utf8')).envelopeXdr);
+    const made = creationOf(saved(c.tx).envelopeXdr);
     if (!made || made.id !== c.id) return `${c.tx} did not create it`;
     if (made.wasm !== c.wasm_sha256) return `it started as ${made.wasm}`;
     const dao = role === 'foreign' ? rec.accounts.dao : DAO_OF[where] || rec.accounts.dao;
@@ -87,11 +112,11 @@ for (const [name, c] of contracts) {
 }
 for (const [name, t] of txs)
   await attempt(`evidence ${name}`, async () => {
-    const f = join(EVIDENCE, `${t.hash}.json`);
-    if (!existsSync(f)) return 'file missing';
-    const e = JSON.parse(readFileSync(f, 'utf8'));
+    if (!existsSync(join(EVIDENCE, `${t.hash}.json`))) return 'file missing';
+    const e = saved(t.hash);
     if (!envelopeMatches(e.envelopeXdr, t.hash)) return 'the saved envelope has a different hash';
     if (e.ledger !== t.ledger || (e.status === 'SUCCESS') !== t.ok) return 'saved ledger or status differs from the record';
+    if (Date.parse(t.closed_at) !== Number(e.createdAt) * 1000) return `it closed at ${new Date(Number(e.createdAt) * 1000).toISOString()}, the record says ${t.closed_at}`;
     // The hash covers the envelope, so what it calls is proven. Records from before 24 Dec 2026 don't name the call.
     const { call, on } = callOf(e.envelopeXdr);
     if (!t.call) unnamed++;
@@ -101,20 +126,41 @@ for (const [name, t] of txs)
   });
 if (unnamed) console.log(`     ${unnamed} transactions don't say in the record what they call`);
 
+/** Every recorded call that worked, read from its signed envelope, newest first. */
+const calls = [...new Map(txs.filter(([, t]) => t.ok && existsSync(join(EVIDENCE, `${t.hash}.json`))).map(([, t]) => [t.hash, t])).values()].map((t) => ({ t, ...callOf(saved(t.hash).envelopeXdr) })).sort((a, b) => b.t.ledger - a.t.ledger);
+
+// ---- what the triggers did, from their own return values
+const triggers = [...(rec.scenario?.steps ?? []), ...(rec.sandbox?.walkthrough ?? []), ...(rec.status_admin?.steps ?? []), ...(rec.twins?.steps ?? [])].filter((s) => s.tx.ok && s.tx.call === 'trigger');
+if (triggers.length)
+  await attempt('each trigger left the pool in the status that the record gives', async () => {
+    for (const s of triggers) {
+      const i = returned(s.tx.hash) as Incident;
+      const status = i.mode === Mode.Active ? i.new_status : i.prev_status; // in Shadow, new_status is what it would have set
+      if (!s.pool_status.startsWith(`${status} `)) return `${s.tx.hash} left status ${status}, the record says ${s.pool_status}`;
+    }
+    return null;
+  });
+for (const [i, b] of (rec.scenario?.bot ?? []).entries())
+  await attempt(`bot run ${i + 1}: the trigger froze the pool on this bad price, ${b.response_seconds} s after it`, async () => {
+    const [price, trigger] = [b.price, b.trigger].map((t) => callOf(saved(t.hash).envelopeXdr));
+    const incident = returned(b.trigger.hash) as Incident;
+    if (price.on !== rec.contracts.test_feed.id || price.call !== 'set_price' || trigger.on !== rec.contracts.policy_engine.id || incident.mode !== Mode.Active || incident.price !== price.args![1]) return 'the two transactions are not a bad price and its freeze';
+    const took = seconds(b.price, b.trigger);
+    return took === b.response_seconds ? null : `the ledgers closed ${took} s apart`;
+  });
+
 // ---- the numbers behind the main pool's freeze, from the signed price transactions alone
 let evidence: { id: number; hash: string } | null = null;
 const frozen = rec.scenario?.steps.find((s) => s.tx.ok && /^Trigger in Active mode/.test(s.step))?.tx;
 if (frozen) {
-  const saved = (t: TxEntry) => JSON.parse(readFileSync(join(EVIDENCE, `${t.hash}.json`), 'utf8'));
-  const meta = xdr.TransactionMeta.fromXDR(saved(frozen).resultMetaXdr, 'base64') as unknown as { v4: { sorobanMeta: { returnValue: xdr.ScVal } } };
-  const incident = scValToNative(meta.v4.sorobanMeta.returnValue) as Incident;
+  const incident = returned(frozen.hash) as Incident;
   if (!incident.evidence_hash) console.log('     this engine is from before 24 Dec 2026 and stores no evidence hash');
   else await attempt('the evidence hash of the main freeze follows from the recorded prices and policy', async () => {
-    const calls = txs.map(([, t]) => t).filter((t, i, all) => t.ok && t.ledger <= frozen.ledger && all.findIndex((o) => o.hash === t.hash) === i).map((t) => ({ t, ...callOf(saved(t).envelopeXdr) }));
+    const before = calls.filter((c) => c.t.ledger <= frozen.ledger);
     const asset = rec.contracts.token_ustry.id;
-    const rounds = calls.filter((c) => c.on === rec.contracts.test_feed.id && c.call === 'set_price' && (c.args![0] as string[])[1] === asset)
+    const rounds = before.filter((c) => c.on === rec.contracts.test_feed.id && c.call === 'set_price' && (c.args![0] as string[])[1] === asset)
       .map((c) => ({ price: c.args![1] as bigint, timestamp: c.args![2] as bigint })).sort((a, b) => Number(b.timestamp - a.timestamp));
-    const written = calls.filter((c) => c.on === rec.contracts.policy_engine.id && c.call === 'set_policy').sort((a, b) => b.t.ledger - a.t.ledger)[0];
+    const written = before.find((c) => c.on === rec.contracts.policy_engine.id && c.call === 'set_policy')!;
     const policy = written.args![2] as EvidenceInput['policy'];
     const hash = evidenceHash({ opened_ts: incident.opened_ts, resolution: 300n, policy, rounds: rounds.slice(0, Math.max(policy.normal_rounds, policy.records + 1)) });
     evidence = { id: incident.id, hash };
@@ -128,23 +174,64 @@ const steps4 = rec.status_admin?.steps ?? [];
 if (steps4.some((s) => /at level 4/.test(s.step)))
   await attempt('status_admin: the policy asks for level 4, each freeze reached it, and Firebreak alone set it', async () => {
     const written = steps4.find((s) => s.tx.call === 'set_policy')!.tx;
-    const { level } = callOf(JSON.parse(readFileSync(join(EVIDENCE, `${written.hash}.json`), 'utf8')).envelopeXdr).args![2] as { level: number };
-    const freezes = steps4.filter((s) => s.tx.call === 'trigger' && /^Active incident/.test(s.observed));
-    return level === 4 && freezes.length === 3 && freezes.every((s) => s.tx.ok && s.pool_status.startsWith('4 ')) ? null : `level ${level}, freezes ${freezes.map((s) => s.pool_status)}`;
+    const { level } = callOf(saved(written.hash).envelopeXdr).args![2] as { level: number };
+    const freezes = steps4.filter((s) => s.tx.ok && s.tx.call === 'trigger').map((s) => returned(s.tx.hash) as Incident).filter((i) => i.mode === Mode.Active && i.pool === rec.status_admin!.contracts.pool.id);
+    return level === 4 && freezes.length === 3 && freezes.every((i) => i.new_status === 4) ? null : `level ${level}, freezes to ${freezes.map((i) => i.new_status)}`;
   });
+
+// ---- what was read before the multisig gave anything away, worked out again from the signed transactions
+for (const c of rec.status_admin?.checks ?? []) {
+  const what = `status-admin check ${c.when}: ${c.read}`;
+  const set = rec.status_admin!.contracts;
+  const born = (n: string) => creationOf(saved(set[n].tx).envelopeXdr);
+  const last = (n: string, call: string) => calls.find((o) => o.t.ledger <= c.ledger && o.on === set[n].id && o.call === call)?.args;
+  // The code of guardian and engine can't replace itself or its DAO, so what they were created with still holds.
+  const want: Record<string, () => unknown> = {
+    'guardian.dao()': () => born('guardian')?.args[0], 'guardian code hash': () => born('guardian')?.wasm, 'guardian code at creation': () => born('guardian')?.wasm,
+    'engine.dao()': () => born('policy_engine')?.args[0], 'engine code hash': () => born('policy_engine')?.wasm, 'engine code at creation': () => born('policy_engine')?.wasm,
+    'engine.guardian()': () => born('policy_engine')?.args[1], 'guardian.policy_engine()': () => last('guardian', 'set_policy_engine')?.[0], 'guardian.status_admin(pool)': () => last('guardian', 'set_status_admin')?.[1],
+    'pool.get_admin()': () => last('status_admin', 'accept_admin')?.[0] === set.pool.id && set.status_admin.id,
+    'status-admin code hash': () => born('status_admin')?.wasm, 'rehearsal code hash': () => born('rehearsal')?.wasm,
+    'rehearsal.get_owner()': () => last('rehearsal', 'accept_ownership') && last('guardian', 'return_status_admin')?.[1],
+    'status_admin.get_owner()': () => last('guardian', 'accept_status_admin')?.[0] === set.status_admin.id && set.guardian.id,
+  };
+  if (!want[c.read]) recorded(`${what} = ${c.value}`);
+  else await attempt(what, async () => {
+    const value = want[c.read]();
+    return c.ok && value === c.value ? null : `the transactions say ${value}, the record says ${c.value}`;
+  });
+}
 
 // ---- the twins table, from the signed transactions alone
 if (rec.twins?.summary) {
   const { summary, loans, steps = [], contracts: set, race } = rec.twins;
   type Ask = { address: string; amount: bigint; request_type: number };
-  const asks = (t: TxEntry) => {
-    const { call, on, args = [] } = callOf(JSON.parse(readFileSync(join(EVIDENCE, `${t.hash}.json`), 'utf8')).envelopeXdr);
-    return call === 'submit' ? { on, asks: (args[3] as Ask[]).filter((r) => r.request_type === RequestType.Borrow) } : { on, asks: [] };
+  const asks = (t: TxEntry, type: number = RequestType.Borrow) => {
+    const { call, on, args = [] } = callOf(saved(t.hash).envelopeXdr);
+    return call === 'submit' ? { on, asks: (args[3] as Ask[]).filter((r) => r.request_type === type) } : { on, asks: [] };
   };
   const same = (a: Ask, i: number) => a.address === set[loans[i].token].id && String(a.amount) === loans[i].amount;
   const usd = (is: number[]) => Math.round(is.reduce((n, i) => n + loans[i].usd, 0) * 100) / 100;
+  await attempt("twins: collateral and loans are February's divided by 1,000, with the dollar value they had then", async () => {
+    const fixture = (f: string) => readFileSync(join(ROOT, 'fixtures', f), 'utf8');
+    const all: { ts: number; kind: string; asset: string; amount: string; tx: string }[] = JSON.parse(fixture('yieldblox-2026-02/requests.json'));
+    const february = all.filter((r) => r.kind === 'borrow').slice(-3); // the one before them was a small test two days earlier
+    const pledged = all.filter((r) => r.kind === 'supply_collateral' && r.ts > february[0].ts).reduce((n, r) => n + BigInt(r.amount), 0n);
+    if (rec.twins!.collateral !== String(pledged / 1000n)) return `the collateral was ${pledged}, the record says ${rec.twins!.collateral} for a thousandth`;
+    // Reflector's last XLM price before the XLM loan. USDC counts as one dollar, as in eval/replay-yieldblox.json.
+    const xlm = fixture('recorded-ledgers/yieldblox-2026-02-22.jsonl').trim().split('\n').map((l) => JSON.parse(l)).filter((l) => l.kind === 'price' && l.symbol === 'XLM' && l.closed_at < february[2].ts).at(-1).price;
+    const want = february.map(({ asset, amount, tx }) => {
+      const small = BigInt(amount) / 1000n;
+      return { symbol: `s${asset}`, token: `token_${asset.toLowerCase()}`, amount: String(small), usd: Math.round((Number(small) / 10) * (asset === 'XLM' ? xlm : 1)) / 1e6, february_amount: String(Number(amount) / 1e7), february_tx: tx };
+    });
+    const at = want.findIndex((w, i) => Object.entries(w).some(([k, v]) => loans[i]?.[k as keyof typeof w] !== v));
+    return at < 0 && loans.length === want.length ? null : `loan ${at + 1} should be ${JSON.stringify(want[at])}`;
+  });
   for (const p of ['control', 'protected'] as const)
-    await attempt(`twins: the ${p} pool was asked for February's loans in order, and its row in the table adds up`, async () => {
+    await attempt(`twins: the ${p} pool got the collateral and was asked for February's loans in order, and its row in the table adds up`, async () => {
+      const pledge = steps.find((s) => s.part === 'attack' && s.pool === p)!.tx;
+      const put = asks(pledge, RequestType.SupplyCollateral);
+      if (!pledge.ok || put.on !== set[`${p}_pool`].id || put.asks.length !== 1 || put.asks[0].address !== set.collateral.id || String(put.asks[0].amount) !== rec.twins!.collateral) return `${pledge.hash} is not the collateral`;
       const mine = steps.filter((s) => s.part === 'attack' && s.pool === p && s.loan !== undefined).sort((a, b) => a.tx.ledger - b.tx.ledger);
       if (mine.length !== loans.length) return `${mine.length} loans recorded`;
       for (const [i, s] of mine.entries()) {
@@ -152,14 +239,21 @@ if (rec.twins?.summary) {
         if (s.loan !== i || a.on !== set[`${p}_pool`].id || a.asks.length !== 1 || !same(a.asks[0], i)) return `${s.tx.hash} is not loan ${i + 1} on this pool`;
         if (s.tx.ok !== (p === 'control') || (!s.tx.ok && s.tx.error !== 'contract #1206')) return `${s.tx.hash} ended differently`;
       }
-      const [lent, refused] = [true, false].map((ok) => usd(mine.filter((s) => s.tx.ok === ok).map((s) => s.loan!)));
-      return lent === summary[p].lent_usd && refused === summary[p].refused_usd ? null : `lent ${lent}, refused ${refused}`;
+      const [lent, refused] = [true, false].map((ok) => mine.filter((s) => s.tx.ok === ok));
+      const hashes = (of: typeof mine) => of.map((s) => s.tx.hash);
+      const row = { lent_usd: usd(lent.map((s) => s.loan!)), refused_usd: usd(refused.map((s) => s.loan!)), lent: hashes(lent), refused: hashes(refused) };
+      return JSON.stringify(row) === JSON.stringify(summary[p]) ? null : `the row should be ${JSON.stringify(row)}`;
     });
-  if (race) await attempt('twins: every race asked for all three loans, and the winners and the amount add up', async () => {
+  if (race) await attempt('twins: every race asked for all three loans, and the winners, the seconds and the amount add up', async () => {
     for (const r of race.rounds) {
       const a = asks(r.borrow);
       if (a.on !== set.protected_pool.id || a.asks.length !== loans.length || !a.asks.every(same)) return `${r.borrow.hash} is not the attack`;
       if ((r.winner === 'attacker') !== r.borrow.ok || r.price.ledger > Math.min(r.borrow.ledger, r.trigger.ledger)) return `${r.borrow.hash} has the wrong winner or order`;
+      const [bad, stop] = [r.price, r.trigger].map((t) => callOf(saved(t.hash).envelopeXdr));
+      if (bad.on !== set.feed.id || bad.call !== 'stage' || bad.args![0] !== true || stop.on !== set.protected_policy_engine.id || stop.call !== 'trigger') return `${r.price.hash} and ${r.trigger.hash} are not a bad price and a trigger`;
+      const [borrowed, triggered] = [seconds(r.price, r.borrow), seconds(r.price, r.trigger)];
+      if (borrowed !== r.borrow_seconds || triggered !== r.trigger_seconds) return `the loans came after ${borrowed} s and the trigger after ${triggered} s, the record says ${r.borrow_seconds} and ${r.trigger_seconds}`;
+      if (r.lent_usd !== (r.borrow.ok ? usd([0, 1, 2]) : 0)) return `${r.borrow.hash} did not lend ${r.lent_usd}`;
     }
     const won = race.rounds.filter((r) => r.borrow.ok).length;
     const lent = Math.round(won * usd([0, 1, 2]) * 100) / 100;
@@ -168,7 +262,9 @@ if (rec.twins?.summary) {
 }
 
 // ---- network
-if (!offline) {
+const places = new Map((rec.twins?.race?.rounds ?? []).flatMap((r) => [[r.borrow.hash, r.borrow_order], [r.trigger.hash, r.trigger_order]]));
+if (offline) for (const [hash, place] of places) recorded(`race: ${hash} was number ${place} in its ledger`);
+else {
   const chain = new Chain();
   await chain.assertTestnet();
   if (evidence) {
@@ -246,13 +342,13 @@ if (!offline) {
   // Horizon doesn't keep the contract's error, and the RPC only for about a week.
   const failed = txs.filter(([, t]) => !t.ok);
   let forgotten = 0;
-  await inParallel(failed, ([name, t]) => attempt(`error ${t.hash} ${name}`, async () => {
-    const r = await chain.server._getTransaction(t.hash);
-    if (r.status === 'NOT_FOUND') { forgotten++; return null; }
-    const error = onChainError(r.diagnosticEventsXdr ?? []);
-    return error === t.error ? null : `the network says ${error}, the record says ${t.error}`;
-  }));
-  if (forgotten) console.log(`     ${forgotten} of ${failed.length} errors could only be compared with the saved evidence, because the RPC no longer has them`);
+  await inParallel(failed, async ([name, t]) => {
+    const r = await chain.server._getTransaction(t.hash).catch((e) => String(e));
+    if (typeof r !== 'string' && r.status === 'NOT_FOUND') { forgotten++; return; }
+    const error = typeof r === 'string' ? r : onChainError(r.diagnosticEventsXdr ?? []);
+    report(error === t.error, `error ${t.hash} ${name}`, `the network says ${error}, the record says ${t.error}`);
+  });
+  if (forgotten) console.log(`     ${forgotten} of ${failed.length} errors could only be compared with the saved evidence, because the RPC no longer has them. They are not in the count`);
   await inParallel(txs, ([name, t]) => attempt(`tx ${t.hash} ${name}`, async () => {
     let r = await busy(() => fetch(`${TESTNET_HORIZON}/transactions/${t.hash}`));
     for (let i = 0; i < 6 && (r.status === 429 || r.status >= 500); i++) {
@@ -260,9 +356,13 @@ if (!offline) {
       r = await busy(() => fetch(`${TESTNET_HORIZON}/transactions/${t.hash}`));
     }
     if (!r.ok) return `horizon ${r.status}`;
-    const b = (await r.json()) as { successful: boolean; ledger: number };
-    return b.successful === t.ok && b.ledger === t.ledger ? null : `network has ledger ${b.ledger}, successful=${b.successful}`;
+    const b = (await r.json()) as { successful: boolean; ledger: number; created_at: string; result_xdr: string; paging_token: string };
+    if (b.successful !== t.ok || b.ledger !== t.ledger) return `network has ledger ${b.ledger}, successful=${b.successful}`;
+    if (Date.parse(b.created_at) !== Date.parse(t.closed_at)) return `it closed at ${b.created_at}, the record says ${t.closed_at}`;
+    if (b.result_xdr !== saved(t.hash).resultXdr) return 'the saved result differs from the network';
+    const place = Number((BigInt(b.paging_token) >> 12n) & 0xfffffn); // Horizon packs ledger, place and operation into one number
+    return (places.get(t.hash) ?? place) === place ? null : `it was number ${place} in its ledger, the record says ${places.get(t.hash)}`;
   }));
 }
-console.log(`\n${good} ok, ${bad} failed${offline ? ' (offline: files and envelopes only, the network was not asked)' : ''}`);
+console.log(`\n${good} ok, ${bad} failed${unchecked ? `, ${unchecked} recorded but not checked` : ''}${offline ? ' (offline: files and envelopes only, the network was not asked)' : ''}`);
 process.exitCode = bad ? 1 : 0;
