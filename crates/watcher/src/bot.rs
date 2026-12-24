@@ -310,12 +310,8 @@ impl Chain for Live {
             self.shot = Some(shot);
             return Ok(Ok(hit));
         }
-        let key = self.volley.first_key();
-        let sent = self.rpc.send(key, &self.policy, function, Self::args(t)?)?;
-        if sent.is_ok() {
-            self.volley.forget_sequences();
-        }
-        Ok(sent)
+        self.volley
+            .send_one(&self.rpc, &self.policy, function, Self::args(t)?)
     }
 }
 

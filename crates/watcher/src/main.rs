@@ -20,6 +20,10 @@ const MAINNET_RPC: [&str; 3] = [
     "https://rpc.lightsail.network",
     "https://soroban-rpc.mainnet.stellar.gateway.fm",
 ];
+/// For one request. A page of events can be slow.
+const RECORDER_TIMEOUT: Duration = Duration::from_secs(20);
+/// A request of the bot takes about half a second, and a ledger five.
+const BOT_TIMEOUT: Duration = Duration::from_secs(3);
 
 /// The Firebreak bot. It holds no authority over any pool.
 #[derive(Parser)]
@@ -36,7 +40,7 @@ enum Command {
         thresholds: PathBuf,
         #[arg(long, default_value = MAINNET_FEED)]
         feed: String,
-        /// Tried in order. Repeat for more than one.
+        /// Tried in order, from the one that answered last. Repeat for more than one.
         #[arg(long, default_values = MAINNET_RPC)]
         rpc: Vec<String>,
         /// Seconds between polls.
@@ -64,7 +68,7 @@ enum Command {
         config: PathBuf,
         #[arg(long, default_value = POOL_LOG)]
         out: PathBuf,
-        /// Tried in order. Repeat for more than one.
+        /// Tried in order, from the one that answered last. Repeat for more than one.
         #[arg(long, default_values = MAINNET_RPC)]
         rpc: Vec<String>,
         /// Seconds between polls.
@@ -111,7 +115,7 @@ fn main() -> Result<()> {
             rpc,
             interval,
         } => shadow::Shadow {
-            rpc: rpc::Rpc::new(rpc),
+            rpc: rpc::Rpc::new(rpc, RECORDER_TIMEOUT),
             feed,
             out,
             thresholds,
@@ -135,7 +139,7 @@ fn main() -> Result<()> {
                 println!("no alert target is set, so this only records");
             }
             pool::PoolShadow {
-                rpc: rpc::Rpc::new(rpc),
+                rpc: rpc::Rpc::new(rpc, RECORDER_TIMEOUT),
                 config,
                 out,
                 targets,
@@ -162,7 +166,7 @@ fn main() -> Result<()> {
                  Several keys, separated by commas, send one trigger each",
             )?;
             bot::Live {
-                rpc: rpc::Rpc::new(rpc),
+                rpc: rpc::Rpc::new(rpc, BOT_TIMEOUT),
                 policy,
                 volley: rpc::volley::Volley::new(&seed)?,
                 shot: None,

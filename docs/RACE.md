@@ -11,7 +11,7 @@ For an owner:
 | What you have | What a bad price costs you |
 |---|---|
 | Only a price check in the pool, like February's | It holds for one round. If the second round is just as wrong, the pool pays. |
-| Only Firebreak | A slow attacker is stopped. A prepared one wins about half the time. |
+| Only Firebreak | A slow attacker is stopped. A prepared one won 26 of 40 one-against-one races here. By chance alone it would be half. |
 | Both | The check buys one round of time, and Firebreak uses it to stop borrowing. |
 | A price source that refuses the bad price for as long as it lasts | There is no race. That is stronger than a brake, for any price it recognises as wrong. |
 
@@ -77,9 +77,13 @@ One account can have one contract transaction per ledger, so N triggers need N a
 
 - It looks every 0.25 s instead of every second and sends in the first ledger that has the price. On average it takes 0.4 s to simulate and 0.5 s until the network has accepted the transaction.
 - `FIREBREAK_BOT_SECRET` takes several keys, separated by commas. Each sends its own trigger.
-- It bids 1,000,000 stroops (0.1 XLM) at most on testnet and sends again until the transaction is in or has expired.
+- It bids 1,000,000 stroops (0.1 XLM) at most on testnet. A transaction is valid for 3 ledgers. If none got in, the bot looks at the chain again and decides anew.
+
+The new bot in the races (the sha256 of the binary starts with `18bedf9fa4a8d4ca`) was built just before commit 23a52e9, from the same source, and later commits changed how it handles failures.
 
 ## Rules, fixed on 23 Dec 2026, 21:48 UTC
+
+No commit from before the first round proves this time. You have to take our word for it.
 
 **Where:** Stellar testnet, a trial deployment. Real Blend pools, 1/1000 of February's amounts. One bad price (106.74 instead of 1.057) starts four races at once, one per pool.
 

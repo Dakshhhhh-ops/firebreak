@@ -188,6 +188,8 @@ struct State {
     /// The newest line, and the one that opened the would-be freeze, as `line_at` returns them.
     last: Option<Line>,
     trip: Option<Line>,
+    /// The line that ended the last would-be freeze.
+    ended: Option<Line>,
     /// The newest line for which the pool's oracle was read.
     read: Option<Line>,
     blind: Since,
@@ -213,6 +215,10 @@ impl State {
             .note(line.v["would"] == "could_not_judge", line.at);
         if line.v["would"] == "freeze" {
             self.trip = Some(line.clone());
+        }
+        if line.v["would"] == "reopen" || line.v["dao_assumed_to_have_closed_the_incident"] == true
+        {
+            self.ended = Some(line.clone());
         }
         let p = &line.v["pool_price"];
         if p["state"] == "read" || p["state"] == "refused" {
@@ -366,6 +372,8 @@ struct Log {
     states: BTreeMap<String, State>,
     /// The chain confirmed since this log was opened that the pool reads this feed.
     checked: bool,
+    /// What the chain said instead. Then nothing is recorded, but the network is there.
+    misfit: Option<String>,
     /// Of the pool's oracle.
     oracle_decimals: u32,
     rules: Rules,
@@ -401,6 +409,7 @@ impl Log {
                 .map(|r| (r.name.clone(), State::default()))
                 .collect(),
             checked: false,
+            misfit: None,
             oracle_decimals: 0,
             rules,
             last_closed: None,
@@ -560,6 +569,13 @@ impl Log {
         Ok(added)
     }
 
+    /// Fails unless the pool really gets these prices from this feed.
+    fn check(&mut self, c: &Config, chain: &Value) -> Result<()> {
+        let checked = c.check(chain);
+        self.misfit = checked.as_ref().err().map(|e| format!("{e:#}"));
+        checked
+    }
+
     fn set_watch(&mut self, watch: Value) -> Result<()> {
         if self.watch.as_ref() != Some(&watch) {
             append(&mut self.file, &watch)?;
@@ -611,8 +627,8 @@ impl Log {
         let decimals = number(&self.watch.as_ref().context("no watch line")?["decimals"]);
         let decimals = decimals.context("bad decimals")? as u32;
         for (reserve, s) in &self.states {
-            for (kind, check) in s.checks(name, reserve, decimals, self.oracle_decimals, self.rules)
-            {
+            let decimals = (decimals, self.oracle_decimals);
+            for (kind, check) in s.checks(name, reserve, decimals, self.rules, news.after) {
                 a.check(kind, check)?;
             }
         }
@@ -635,17 +651,19 @@ impl Log {
             ..Note::default()
         };
         if now.saturating_sub(closed) >= self.rules.blind_secs {
-            let why = match reachable {
-                true => "the price feed has published nothing new",
-                false => "we can't reach the network",
+            let why = match &self.misfit {
+                Some(misfit) => misfit.as_str(),
+                None if reachable => "the price feed has published nothing new",
+                None => "we can't reach the network",
             };
+            let reachable = reachable || self.misfit.is_some();
             note.sentence = format!("We are not watching {name} right now: {why}.");
             note.numbers = format!(
                 "Last price round: ledger {ledger}, {}, {} minutes ago. We can't tell what happens to the prices until this ends.",
                 time(closed),
                 (now - closed) / 60
             );
-            note.facts = json!({ "last_round_closed_at": closed, "network_reachable": reachable });
+            note.facts = json!({ "last_round_closed_at": closed, "network_reachable": reachable, "why": why });
             return a.check(KIND, Check::Bad { key: 0, note });
         }
         let after = news.after.unwrap_or(closed);
@@ -694,13 +712,14 @@ fn percent(bps: &Value) -> String {
 
 impl State {
     /// The present state of every alert about this reserve. What can't be told is left out.
+    /// `after`: when the last round before the new ones closed, if there are new ones.
     fn checks(
         &self,
         pool: &str,
         name: &str,
-        decimals: u32,
-        oracle_decimals: u32,
+        (decimals, oracle_decimals): (u32, u32),
         rules: Rules,
+        after: Option<u64>,
     ) -> Vec<(&'static str, Check)> {
         let mut out = Vec::new();
         let Some(last) = &self.last else { return out };
@@ -726,36 +745,55 @@ impl State {
             s + "."
         };
 
-        out.push(match (&self.incident, &self.trip) {
+        let stopped = |trip: &Line| {
+            let v = &trip.v["verdict"];
+            let what = match v["reason"].as_str() {
+                Some("RefDivergence") => format!(
+                    "The {name} price that {pool} uses and a second price feed are {} apart, so one of them is wrong",
+                    percent(&v["ref_dev_bps"])
+                ),
+                _ => format!(
+                    "The {name} price that {pool} uses is suddenly {} away from its recent normal",
+                    percent(&v["dev_bps"])
+                ),
+            };
+            format!("{what}: our example policy would have stopped new borrowing.")
+        };
+        match (&self.incident, &self.trip) {
             (Some(i), Some(trip)) => {
-                let v = &trip.v["verdict"];
-                let what = match v["reason"].as_str() {
-                    Some("RefDivergence") => format!(
-                        "The {name} price that {pool} uses and a second price feed are {} apart, so one of them is wrong",
-                        percent(&v["ref_dev_bps"])
-                    ),
-                    _ => format!(
-                        "The {name} price that {pool} uses is suddenly {} away from its recent normal",
-                        percent(&v["dev_bps"])
-                    ),
-                };
-                let sentence = format!("{what}: our example policy would have stopped new borrowing.");
                 let mut numbers = prices(trip);
                 if i.dao_only {
-                    numbers += " On this evidence only the pool's owners could have ended the stop.";
+                    numbers +=
+                        " On this evidence only the pool's owners could have ended the stop.";
                 }
                 let key = i.ledger as u64;
-                let note = note(trip, sentence, numbers);
-                ("would_be_stop", Check::Bad { key, note })
+                let note = note(trip, stopped(trip), numbers);
+                out.push(("would_be_stop", Check::Bad { key, note }));
             }
-            _ => {
-                let sentence = match last.v["dao_assumed_to_have_closed_the_incident"] == true {
+            (_, trip) => {
+                // Not the newest line: rounds that came after the end say nothing about it.
+                let end = self.ended.as_ref().unwrap_or(last);
+                let sentence = match end.v["dao_assumed_to_have_closed_the_incident"] == true {
                     true => format!("the {name} price in {pool} never went back to its old level, and after 7 days we stop counting this as a stop."),
                     false => format!("the {name} price in {pool} is normal again, and our example policy would have allowed borrowing again."),
                 };
-                ("would_be_stop", Check::Fine(note(last, sentence, prices(last))))
+                // Opened and ended among the new rounds, as between two runs on a schedule.
+                let missed = trip.as_ref().filter(|t| after.is_some_and(|a| t.at > a));
+                let missed = missed.map(|trip| {
+                    let numbers = format!("{} Over since {}.", prices(trip), time(end.at));
+                    let sentence = format!("{} It is already over: {sentence}", stopped(trip));
+                    (
+                        "would_be_stop",
+                        Check::Missed(note(trip, sentence, numbers)),
+                    )
+                });
+                out.push((
+                    "would_be_stop",
+                    Check::Fine(note(end, sentence, prices(end))),
+                ));
+                out.extend(missed);
             }
-        });
+        }
 
         let calm = |since: Option<u64>, at: u64| since.is_some_and(|s| at - s >= CALM_SECS);
         if let Some(since) = self.blind.bad.filter(|s| last.at - s >= rules.blind_secs) {
@@ -875,7 +913,7 @@ impl PoolShadow {
         if !log.checked {
             // Nothing is recorded before the chain confirms which feed the pool reads.
             let chain = self.read_chain(c)?;
-            c.check(&chain)?;
+            log.check(c, &chain)?;
             let decimals = number(&chain["oracle_decimals"]).context("bad decimals")?;
             log.oracle_decimals = decimals as u32;
             log.set_watch(
@@ -1475,24 +1513,7 @@ mod tests {
 
         /// Rounds before `to`, all found at once on a first start. They cause no alert.
         fn past(&mut self, to: u64) {
-            let reference = self.c.reserves[0].reference.as_ref().unwrap().asset.clone();
-            let own = [
-                ("XLM", 10_i128.pow(13)),
-                ("USDC", 10_i128.pow(14)),
-                ("EURC", 11 * 10_i128.pow(13)),
-            ];
-            let round = |n| {
-                [
-                    event(&self.c.reference_feed, n, &[(&reference, 10_i128.pow(13))]),
-                    event(&self.c.feed, n, &own),
-                ]
-            };
-            let events: Vec<_> = (0..to).flat_map(round).collect();
-            let now = T0 + 300 * to - 270;
-            self.log
-                .ingest(&self.c, &events, false, &|| now, &|_| None)
-                .unwrap();
-            assert!(self.alert(now, true).is_empty());
+            assert!(self.catch_up(0, to, &|_| (0.1, 0.1)).is_empty());
         }
 
         /// Quiet rounds from `from` up to, not including, `to`.
@@ -1504,6 +1525,27 @@ mod tests {
                     "round {n}"
                 );
             }
+        }
+
+        /// Finds the rounds `from` up to, not including, `to` at once. `at` gives the price of XLM and
+        /// its reference. Returns the alerts this caused.
+        fn catch_up(&mut self, from: u64, to: u64, at: &dyn Fn(u64) -> (f64, f64)) -> Vec<String> {
+            let raw = |x: f64| (x * 1e14) as i128;
+            let reference = self.c.reserves[0].reference.as_ref().unwrap().asset.clone();
+            let round = |n| {
+                let (xlm, second) = at(n);
+                let own = [("XLM", raw(xlm)), ("USDC", raw(1.0)), ("EURC", raw(1.1))];
+                [
+                    event(&self.c.reference_feed, n, &[(&reference, raw(second))]),
+                    event(&self.c.feed, n, &own),
+                ]
+            };
+            let events: Vec<_> = (from..to).flat_map(round).collect();
+            let now = T0 + 300 * to - 270;
+            self.log
+                .ingest(&self.c, &events, false, &|| now, &|_| None)
+                .unwrap();
+            self.alert(now, true)
         }
 
         /// The recorder and the alerts start again from their files.
@@ -1619,28 +1661,77 @@ mod tests {
 
         // The program was off for an hour and catches up. No round is missing, but nobody was warned.
         s.restart();
-        let prices = |n: u64| {
-            [
-                ("XLM", if n == 26 { 2 } else { 1 } * 10_i128.pow(13)),
-                ("USDC", 10_i128.pow(14)),
-                ("EURC", 11 * 10_i128.pow(13)),
-            ]
-        };
-        let reference = s.c.reserves[0].reference.as_ref().unwrap().asset.clone();
-        let events: Vec<_> = (23..36)
-            .flat_map(|n| {
-                [
-                    event(&s.c.reference_feed, n, &[(&reference, 10_i128.pow(13))]),
-                    event(&s.c.feed, n, &prices(n)),
-                ]
-            })
-            .collect();
-        s.log
-            .ingest(&s.c, &events, false, &|| at(35), &|_| None)
-            .unwrap();
-        assert_eq!(s.alert(at(35), true), ["watching_gap info"]);
-        assert!(s.text().contains("0 rounds are missing for good, 12 were fetched and judged afterwards. Would-be stops in that time: 1."), "{}", s.text());
-        assert_eq!(s.fake.bodies().last().unwrap()["quiet"], false);
+        let bad_at_26 = |n| (if n == 26 { 0.2 } else { 0.1 }, 0.1);
+        let alerts = s.catch_up(23, 36, &bad_at_26);
+        assert_eq!(alerts, ["watching_gap info", "would_be_stop info"]);
+        let gap = &s.fake.bodies()[s.seen - 2];
+        let text = gap["text"].as_str().unwrap();
+        assert!(text.contains("0 rounds are missing for good, 12 were fetched and judged afterwards. Would-be stops in that time: 1."), "{text}");
+        assert_eq!(gap["quiet"], false);
+    }
+
+    #[test]
+    fn a_stop_that_came_and_went_between_two_runs_is_told_once() {
+        let bad_at_15 = |n| (if n == 15 { 0.2 } else { 0.1 }, 0.1);
+        // Not on a first start, which reads days that nobody asked about.
+        assert!(Scene::new("first").catch_up(0, 30, &bad_at_15).is_empty());
+
+        let mut s = Scene::new("between");
+        s.past(12);
+        s.restart();
+        s.log.rules.blind_secs = 7200;
+        assert_eq!(s.catch_up(12, 30, &bad_at_15), ["would_be_stop info"]);
+        let text = s.text();
+        for part in [
+            "100.00% away from its recent normal: our example policy would have stopped new borrowing. It is already over: the XLM price in Fixed v2.1 is normal again",
+            "Price $0.20000, median of the rounds before $0.10000",
+            "Over since 2026-12-23 06:15:25 UTC. Ledger 66000900,",
+        ] {
+            assert!(text.contains(part), "{text}");
+        }
+        s.restart();
+        s.log.rules.blind_secs = 7200;
+        s.calm(30, 32);
+    }
+
+    #[test]
+    fn a_stop_that_ran_out_is_not_called_normal_again() {
+        let mut s = Scene::new("ran-out");
+        s.past(12);
+        s.log.rules.blind_secs = 36_000;
+        s.c.assume_dao_closes_after_ledgers = 25 * 60;
+        assert_eq!(
+            s.poll(12, 0.2, Some(0.1), Some(0.2)),
+            ["would_be_stop start"]
+        );
+        // It is closed at round 37, and one more round comes in the same batch.
+        assert_eq!(s.catch_up(13, 39, &|_| (0.2, 0.2)), ["would_be_stop end"]);
+        let last = s.log.states["XLM"].last.as_ref().unwrap();
+        assert!(last.v["dao_assumed_to_have_closed_the_incident"].is_null());
+        assert!(
+            s.text()
+                .contains("never went back to its old level, and after 7 days"),
+            "{}",
+            s.text()
+        );
+    }
+
+    #[test]
+    fn another_feed_is_not_called_a_dead_network() {
+        let mut s = Scene::new("misfit");
+        s.past(12);
+        let mut other = chain();
+        other["oracles"][0]["address"] = json!(s.c.reference_feed);
+        assert!(s.log.check(&s.c, &other).is_err());
+        assert_eq!(s.alert(T0 + 300 * 18, false), ["not_watching start"]);
+        assert!(
+            s.text()
+                .contains("right now: the pool does not read XLM from this feed."),
+            "{}",
+            s.text()
+        );
+        let facts = &s.fake.bodies()[0]["facts"];
+        assert_eq!(facts["network_reachable"], true);
     }
 
     #[test]

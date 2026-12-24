@@ -57,11 +57,11 @@ The first start also fetches the last 7 days, which causes no alerts unless some
 
 | Alert | When | Ends |
 |---|---|---|
-| Would-be stop | The example policy would have stopped new borrowing | The price is normal again by the policy's rule. After 7 days we stop counting |
+| Would-be stop | The example policy would have stopped new borrowing | The price is normal again by the policy's rule. After 7 days we stop counting. If it began and ended before we could tell you, you get one message that says both |
 | Could not judge | A price could not be judged for 30 minutes. A wrong one would go unnoticed | Three good rounds, about 10 minutes |
 | The pool's oracle refuses | The pool's own oracle gives no price | The same |
 | The pool's oracle differs | The pool's price is more than 0.1% from the feed behind it, or older | The same |
-| Not watching | No new price round for 30 minutes, or we can't reach the network | A new round arrives |
+| Not watching | No new price round for 30 minutes. The message says if we can't reach the network, or if the pool now reads another feed | A new round arrives |
 | Gap in our watching | Rounds are missing, or the program was off for 30 minutes or more | One message |
 | The pool's status | The pool itself went, for example, from active to frozen | One message for each change |
 
@@ -87,6 +87,6 @@ This only warns you. It moves no money and stops nothing: the pool is not connec
 
 ## For programs
 
-`FIREBREAK_ALERT_WEBHOOK` gets one JSON object for each message: `id`, `kind`, `event` (`start`, `end` or `info`), `quiet`, `test`, `pool`, `reserve`, `ledger`, `raised_at` (Unix seconds), `facts` (the recorded numbers), `text`, `does_not`. The kinds are `would_be_stop`, `could_not_judge`, `oracle_refuses`, `oracle_differs`, `not_watching`, `watching_gap`, `pool_status` and `test`. Answer with a 2xx status within 10 seconds. Redirects are not followed.
+`FIREBREAK_ALERT_WEBHOOK` gets one JSON object for each message: `id`, `kind`, `event` (`start`, `end` or `info`), `quiet`, `test`, `pool`, `reserve`, `ledger`, `raised_at` (Unix seconds), `facts` (the recorded numbers), `text`, `does_not`. A `would_be_stop` with `info` began and ended before we could tell you. The kinds are `would_be_stop`, `could_not_judge`, `oracle_refuses`, `oracle_differs`, `not_watching`, `watching_gap`, `pool_status` and `test`. Answer with a 2xx status within 10 seconds. Redirects are not followed.
 
 What was raised and delivered is in `my-watch.alerts.jsonl`, next to the log. Your secrets are not in it.

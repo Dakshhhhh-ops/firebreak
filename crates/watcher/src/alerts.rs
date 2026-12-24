@@ -194,6 +194,8 @@ pub enum Check {
     Bad { key: u64, note: Note },
     /// What to say if it had been bad.
     Fine(Note),
+    /// It was bad and is over, and nobody was told.
+    Missed(Note),
 }
 
 struct Delivery {
@@ -286,7 +288,9 @@ impl Alerter {
     /// Reports the present state of one thing. Sends only if it changed. The end is a quiet message.
     pub fn check(&mut self, kind: &str, check: Check) -> Result<()> {
         let reserve = match &check {
-            Check::Bad { note, .. } | Check::Fine(note) => note.reserve.clone(),
+            Check::Bad { note, .. } | Check::Fine(note) | Check::Missed(note) => {
+                note.reserve.clone()
+            }
         };
         let slot = (kind.to_string(), reserve.unwrap_or_default());
         let open = self.active.get(&slot).copied();
@@ -301,6 +305,7 @@ impl Alerter {
                     self.active.remove(&slot);
                 }
             }
+            Check::Missed(note) => self.once(kind, note, false)?,
             Check::Bad { .. } => {}
         }
         Ok(())
@@ -428,20 +433,21 @@ pub mod tests {
 
     impl Fake {
         pub fn new(statuses: &[u16]) -> Fake {
+            let statuses = statuses.to_vec();
+            let mut statuses = statuses.into_iter();
+            Fake::answering(move |_| (statuses.next().unwrap_or(200), String::new()))
+        }
+
+        /// The same with a body in the answer. Gets the body of the request.
+        pub fn answering(mut answer: impl FnMut(&Value) -> (u16, String) + Send + 'static) -> Fake {
             let listener = TcpListener::bind("127.0.0.1:0").unwrap();
             let url = format!("http://{}/SECRET", listener.local_addr().unwrap());
             let got = Arc::new(Mutex::new(Vec::new()));
-            let (keep, statuses) = (got.clone(), statuses.to_vec());
+            let keep = got.clone();
             thread::spawn(move || {
                 let mut hung = Vec::new();
-                let mut statuses = statuses.into_iter();
                 for stream in listener.incoming() {
                     let mut s = stream.unwrap();
-                    let status = statuses.next().unwrap_or(200);
-                    if status == 0 {
-                        hung.push(s);
-                        continue;
-                    }
                     let (mut raw, mut buf) = (Vec::new(), [0; 4096]);
                     let (path, body) = loop {
                         let n = s.read(&mut buf).unwrap();
@@ -455,9 +461,15 @@ pub mod tests {
                             break (path, v);
                         }
                     };
+                    let (status, text) = answer(&body);
                     keep.lock().unwrap().push((path, body));
+                    if status == 0 {
+                        hung.push(s);
+                        continue;
+                    }
                     let answer = format!(
-                        "HTTP/1.1 {status} X\r\nLocation: /elsewhere\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+                        "HTTP/1.1 {status} X\r\nLocation: /elsewhere\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{text}",
+                        text.len()
                     );
                     s.write_all(answer.as_bytes()).unwrap();
                 }

@@ -6,7 +6,12 @@ use anyhow::{anyhow, bail, Context, Result};
 use ed25519_dalek::{Signer, SigningKey};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
-use std::{thread::sleep, time::Duration};
+use std::{
+    collections::BTreeMap,
+    sync::atomic::{AtomicUsize, Ordering},
+    thread::sleep,
+    time::{Duration, Instant},
+};
 use stellar_strkey::{ed25519, Contract, Strkey};
 use stellar_xdr::*;
 
@@ -15,9 +20,18 @@ const TESTNET_PASSPHRASE: &str = "Test SDF Network ; September 2015";
 /// Most the bot bids to be included ahead of others, in stroops, on top of the resource fee.
 /// The bot signs only for testnet, where on 24 Dec 2026 a bid of 10,000 was never included.
 const INCLUSION_FEE: u64 = 1_000_000;
+/// A transaction is valid in this many ledgers after the one it was simulated at. Counted in
+/// ledgers, so a wrong clock on this machine changes nothing.
+const VALID_LEDGERS: u32 = 3;
+/// Most time from signing to an answer. Three ledgers take about 15 s.
+const PATIENCE: Duration = Duration::from_secs(20);
 
 pub struct Rpc {
     urls: Vec<String>,
+    /// The URL that answered last.
+    good: AtomicUsize,
+    /// For one request.
+    timeout: Duration,
     http: ureq::Agent,
 }
 
@@ -29,6 +43,13 @@ pub struct Simulated {
     raw: Value,
 }
 
+impl Simulated {
+    /// The last ledger that a transaction made from this can get into.
+    fn valid_until(&self) -> u32 {
+        self.ledger + VALID_LEDGERS
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct Sent {
     pub tx: String,
@@ -38,26 +59,49 @@ pub struct Sent {
 }
 
 impl Rpc {
-    pub fn new(urls: Vec<String>) -> Self {
-        let http = ureq::Agent::config_builder()
-            .timeout_global(Some(Duration::from_secs(20)))
-            .build()
-            .into();
-        Rpc { urls, http }
+    pub fn new(urls: Vec<String>, timeout: Duration) -> Self {
+        Rpc {
+            urls,
+            good: AtomicUsize::new(0),
+            timeout,
+            http: ureq::Agent::new_with_defaults(),
+        }
     }
 
     /// Tries every URL, three times over, before giving up. Public nodes drop requests often.
+    /// Starts with the URL that answered last.
     pub fn call(&self, method: &str, params: Value) -> Result<Value> {
+        self.call_until(method, params, None)
+    }
+
+    /// The same, but gives up at `until`, also in the middle of a request.
+    fn call_until(&self, method: &str, params: Value, until: Option<Instant>) -> Result<Value> {
         let body = json!({"jsonrpc": "2.0", "id": 1, "method": method, "params": params});
-        let mut last = anyhow!("no RPC url given");
+        let left = || {
+            until.map_or(Duration::MAX, |t| {
+                t.saturating_duration_since(Instant::now())
+            })
+        };
+        let first = self.good.load(Ordering::Relaxed);
+        let mut last = anyhow!("{method}: no RPC URL given, or no time left");
         for round in 0..3 {
-            sleep(Duration::from_secs(round * 2));
-            for url in &self.urls {
-                let answer = self.http.post(url).send_json(&body);
+            sleep(Duration::from_secs(round * 2).min(left()));
+            for i in 0..self.urls.len() {
+                let i = (first + i) % self.urls.len();
+                let (url, timeout) = (&self.urls[i], self.timeout.min(left()));
+                if timeout.is_zero() {
+                    return Err(last);
+                }
+                let request = self.http.post(url).config();
+                let request = request.timeout_global(Some(timeout)).build();
+                let answer = request.send_json(&body);
                 match answer.and_then(|mut r| r.body_mut().read_json::<Value>()) {
-                    Ok(mut v) if v.get("result").is_some() => return Ok(v["result"].take()),
-                    Ok(v) => last = anyhow!("{url} {method}: {}", v["error"]),
-                    Err(e) => last = anyhow!("{url} {method}: {e}"),
+                    Ok(mut v) if v.get("result").is_some() => {
+                        self.good.store(i, Ordering::Relaxed);
+                        return Ok(v["result"].take());
+                    }
+                    Ok(v) => last = failed(url, method, &v["error"].to_string()),
+                    Err(e) => last = failed(url, method, &e.to_string()),
                 }
             }
         }
@@ -84,66 +128,62 @@ impl Rpc {
         self.simulate_tx(invoke_tx([0; 32], 1, contract, function, args)?)
     }
 
-    /// Simulates, then signs, sends and waits for the ledger. `Err` inside means the
-    /// contract refused in simulation and nothing was sent.
-    pub fn send(
-        &self,
-        key: &SigningKey,
-        contract: &str,
-        function: &str,
-        args: Vec<ScVal>,
-    ) -> Result<Result<Sent, String>> {
-        let public = key.verifying_key().to_bytes();
-        let seq = self.next_sequence(public)?;
-        let tx = invoke_tx(public, seq, contract, function, args)?;
-        let sim = self.simulate_tx(tx.clone())?;
-        if let Err(e) = sim.result {
-            return Ok(Err(e));
-        }
-        let (tx, hash) = sign(assemble(tx, &sim.raw)?, key)?;
-        self.submit(&tx, &hash)?;
-        self.wait(&hash).map(Ok)
-    }
-
-    fn submit(&self, tx: &str, hash: &str) -> Result<()> {
-        let sent = self.call("sendTransaction", json!({"transaction": tx}))?;
+    fn submit(&self, tx: &str, hash: &str, until: Instant) -> Result<()> {
+        let params = json!({"transaction": tx});
+        let sent = self.call_until("sendTransaction", params, Some(until))?;
         if !matches!(sent["status"].as_str(), Some("PENDING" | "DUPLICATE")) {
             bail!("the network did not accept {hash}: {sent}");
         }
         Ok(())
     }
 
-    fn wait(&self, hash: &str) -> Result<Sent> {
-        for _ in 0..60 {
-            let r = self.call("getTransaction", json!({"hash": hash}))?;
-            if r["status"] != "NOT_FOUND" {
+    /// Waits until the transaction is in a ledger, or `last` is closed without it, or `until`.
+    fn wait(&self, hash: &str, last: u32, until: Instant) -> Result<Sent> {
+        loop {
+            // No answer is not an outcome, so it is asked again while there is time.
+            let asked = self.call_until("getTransaction", json!({"hash": hash}), Some(until));
+            let r = asked.unwrap_or_default();
+            if let Some(status) = r["status"].as_str().filter(|s| *s != "NOT_FOUND") {
                 return Ok(Sent {
                     tx: hash.into(),
-                    status: r["status"].as_str().unwrap_or("UNKNOWN").into(),
+                    status: status.into(),
                     ledger: r["ledger"].as_u64().context("no ledger")? as u32,
                     closed_at: number(&r["createdAt"]).context("no createdAt")?,
                 });
             }
-            sleep(Duration::from_secs(1));
+            if number(&r["latestLedger"]) >= Some(last as u64) {
+                bail!("{hash} was in no ledger up to {last} and is not valid any more");
+            }
+            let left = until.saturating_duration_since(Instant::now());
+            if left.is_zero() {
+                bail!("{hash} was not seen in a ledger in time");
+            }
+            sleep(left.min(Duration::from_secs(1)));
         }
-        bail!("{hash} was not in a ledger after 60 s")
     }
 
-    fn next_sequence(&self, public: [u8; 32]) -> Result<i64> {
-        let key = LedgerKey::Account(LedgerKeyAccount {
-            account_id: AccountId(PublicKey::PublicKeyTypeEd25519(Uint256(public))),
-        });
-        let r = self.call(
-            "getLedgerEntries",
-            json!({"keys": [key.to_xdr_base64(Limits::none())?]}),
-        )?;
-        let entry = r["entries"][0]["xdr"]
-            .as_str()
-            .with_context(|| format!("account {} has no funds", ed25519::PublicKey(public)))?;
-        match LedgerEntryData::from_xdr_base64(entry, Limits::none())? {
-            LedgerEntryData::Account(a) => Ok(a.seq_num.0 + 1),
-            _ => bail!("not an account entry"),
-        }
+    /// The next sequence number of each account, all in one request. `None`: it has no funds.
+    fn next_sequences(&self, accounts: &[[u8; 32]]) -> Result<Vec<Option<i64>>> {
+        let id = |a: &[u8; 32]| AccountId(PublicKey::PublicKeyTypeEd25519(Uint256(*a)));
+        let key = |a: &[u8; 32]| {
+            let account_id = id(a);
+            LedgerKey::Account(LedgerKeyAccount { account_id }).to_xdr_base64(Limits::none())
+        };
+        let keys = accounts.iter().map(key).collect::<Result<Vec<_>, _>>()?;
+        let r = self.call("getLedgerEntries", json!({ "keys": keys }))?;
+        let next = |e: &Value| {
+            let xdr = e["xdr"].as_str()?;
+            match LedgerEntryData::from_xdr_base64(xdr, Limits::none()).ok()? {
+                LedgerEntryData::Account(a) => Some((a.account_id, a.seq_num.0 + 1)),
+                _ => None,
+            }
+        };
+        let entries = r["entries"].as_array().into_iter().flatten();
+        let found: BTreeMap<_, _> = entries.filter_map(next).collect();
+        Ok(accounts
+            .iter()
+            .map(|a| found.get(&id(a)).copied())
+            .collect())
     }
 
     pub fn ledger_closed_at(&self, ledger: u32) -> Result<u64> {
@@ -157,6 +197,17 @@ impl Rpc {
         }
         number(&l["ledgerCloseTime"]).context("no ledgerCloseTime")
     }
+}
+
+/// Names only the host: the rest of the URL can hold a provider's key, and an error can repeat it.
+fn failed(url: &str, method: &str, error: &str) -> anyhow::Error {
+    let uri = url.parse::<ureq::http::Uri>().ok();
+    let uri = uri.filter(|u| u.scheme().is_some());
+    let host = uri.as_ref().and_then(|u| u.host()).unwrap_or("an RPC URL");
+    let parts = url.split(['/', '?', '&', '=', '@', ':']);
+    let parts = parts.filter(|p| p.len() >= 8 && *p != host);
+    let error = parts.fold(error.to_string(), |e, p| e.replace(p, "***"));
+    anyhow!("{host} {method}: {error}")
 }
 
 /// RPC gives some integers as JSON strings and some as numbers.
@@ -225,12 +276,19 @@ fn envelope(tx: Transaction, signatures: Vec<DecoratedSignature>) -> Result<Tran
     }))
 }
 
-/// Adds the footprint and the fee that the simulation asked for.
-fn assemble(mut tx: Transaction, sim: &Value) -> Result<Transaction> {
-    let data = sim["transactionData"]
+/// Adds the footprint and the fee that the simulation asked for, and the ledger it expires at.
+fn assemble(mut tx: Transaction, sim: &Simulated) -> Result<Transaction> {
+    let data = sim.raw["transactionData"]
         .as_str()
         .context("no transactionData")?;
-    let resource_fee = number(&sim["minResourceFee"]).context("no minResourceFee")?;
+    let resource_fee = number(&sim.raw["minResourceFee"]).context("no minResourceFee")?;
+    tx.cond = Preconditions::V2(PreconditionsV2 {
+        ledger_bounds: Some(LedgerBounds {
+            min_ledger: 0,
+            max_ledger: sim.valid_until() + 1, // the first one it is not valid in
+        }),
+        ..Default::default()
+    });
     tx.ext = TransactionExt::V1(SorobanTransactionData::from_xdr_base64(
         data,
         Limits::none(),
@@ -292,8 +350,42 @@ fn to_json(v: &ScVal) -> Value {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use super::{volley::Volley, *};
+    use crate::alerts::tests::Fake;
     use ed25519_dalek::Verifier;
+
+    #[test]
+    fn the_url_that_answered_is_asked_first_next_time() {
+        let (hangs, works) = (
+            Fake::new(&[0; 9]),
+            Fake::answering(|_| (200, json!({"result": 7}).to_string())),
+        );
+        let urls = vec![hangs.url.clone(), works.url.clone()];
+        let rpc = Rpc::new(urls, Duration::from_millis(300));
+        for _ in 0..3 {
+            assert_eq!(rpc.call("getHealth", json!({})).unwrap(), 7);
+        }
+        assert_eq!((hangs.bodies().len(), works.bodies().len()), (1, 3));
+    }
+
+    #[test]
+    fn errors_name_the_host_and_never_the_key() {
+        let echo = json!({"error": {"message": "no project SECRETKEY"}}).to_string();
+        let fake = Fake::answering(move |_| (200, echo.clone()));
+        let with_key = fake.url.replace("http://", "http://user:SECRETKEY@") + "KEY?k=SECRETKEY";
+        for (url, want) in [
+            (with_key.as_str(), "127.0.0.1 getHealth: "),
+            ("http://127.0.0.1:1/SECRETKEY", "127.0.0.1 getHealth: "),
+            ("rpc.example/SECRETKEY", "an RPC URL getHealth: "),
+            ("SECRETKEY", "an RPC URL getHealth: "),
+        ] {
+            let rpc = Rpc::new(vec![url.into()], Duration::from_secs(3));
+            let until = Instant::now() + Duration::from_millis(500);
+            let e = rpc.call_until("getHealth", json!({}), Some(until));
+            let e = format!("{:#}", e.unwrap_err());
+            assert!(e.starts_with(want) && !e.contains("SECRET"), "{e}");
+        }
+    }
 
     #[test]
     fn signature_covers_the_testnet_hash() {
@@ -313,19 +405,30 @@ mod tests {
         key.verifying_key().verify(&hash, &sig).unwrap();
     }
 
-    /// Needs a funded testnet key in FIREBREAK_BOT_SECRET: `cargo test -- --ignored`.
+    /// Needs funded testnet keys in FIREBREAK_BOT_SECRET, one is enough: `cargo test -- --ignored`.
     #[test]
     #[ignore = "uses testnet"]
     fn sends_a_transaction_on_testnet() {
         const NATIVE_TOKEN: &str = "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC";
-        let key = secret_key(&std::env::var("FIREBREAK_BOT_SECRET").unwrap()).unwrap();
-        let rpc = Rpc::new(vec!["https://soroban-testnet.stellar.org".into()]);
-        let sent = rpc.send(&key, NATIVE_TOKEN, "decimals", vec![]).unwrap();
+        let mut keys = Volley::new(&std::env::var("FIREBREAK_BOT_SECRET").unwrap()).unwrap();
+        let url = "https://soroban-testnet.stellar.org".into();
+        let rpc = Rpc::new(vec![url], Duration::from_secs(3));
+        let sent = keys.send_one(&rpc, NATIVE_TOKEN, "decimals", vec![]);
+        let sent = sent.unwrap();
         let sent = sent.unwrap();
         assert_eq!(sent.status, "SUCCESS");
         assert_eq!(rpc.ledger_closed_at(sent.ledger).unwrap(), sent.closed_at);
         println!("{} in ledger {}", sent.tx, sent.ledger);
-        let refused = rpc.send(&key, NATIVE_TOKEN, "no_such_function", vec![]);
+        let refused = keys.send_one(&rpc, NATIVE_TOKEN, "no_such_function", vec![]);
         assert!(refused.unwrap().is_err());
+
+        let shot = keys.fire(&rpc, NATIVE_TOKEN, "decimals", vec![]);
+        let shot = shot.unwrap().unwrap();
+        for copy in &shot.copies {
+            let sent = copy.as_ref().unwrap();
+            assert_eq!(sent.status, "SUCCESS");
+            println!("volley: {} in ledger {}", sent.tx, sent.ledger);
+        }
+        println!("simulated at ledger {}, ms {:?}", shot.ledger, shot.ms);
     }
 }

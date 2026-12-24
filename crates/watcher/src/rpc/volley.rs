@@ -6,12 +6,18 @@
 //! time. More triggers come first more often. See docs/RACE.md.
 
 use super::*;
-use std::time::Instant;
+
+/// How long an account without funds is left out before it is looked up again.
+const LOOK_AGAIN: Duration = Duration::from_secs(60);
 
 pub struct Volley {
     keys: Vec<SigningKey>,
-    /// Next sequence number of each key, read before it is needed.
-    sequences: Option<Vec<i64>>,
+    /// The keys that can send, as places in `keys`, and their next sequence numbers. Read before
+    /// they are needed, and empty after they were used.
+    ready: Vec<(usize, i64)>,
+    read_at: Instant,
+    /// The other keys, already reported.
+    unfunded: Vec<usize>,
 }
 
 pub struct Shot {
@@ -46,19 +52,77 @@ impl Volley {
     /// Seeds separated by commas. Each account sends one trigger.
     pub fn new(seeds: &str) -> Result<Self> {
         let keys = seeds.split(',').map(|s| secret_key(s.trim()));
+        let keys = keys.collect::<Result<Vec<_>>>()?;
+        for (i, key) in keys.iter().enumerate() {
+            // Two transactions with one sequence number: only one of them can ever get in.
+            if let Some(same) = keys[..i].iter().position(|k| k == key) {
+                bail!(
+                    "secret keys {} and {} are the same. Each trigger needs its own account",
+                    same + 1,
+                    i + 1
+                );
+            }
+        }
         Ok(Volley {
-            keys: keys.collect::<Result<_>>()?,
-            sequences: None,
+            keys,
+            ready: vec![],
+            read_at: Instant::now(),
+            unfunded: vec![],
         })
     }
 
-    pub fn first_key(&self) -> &SigningKey {
-        &self.keys[0]
+    /// The keys that can send. Fails only if there is none.
+    fn load(&mut self, rpc: &Rpc) -> Result<Vec<(usize, i64)>> {
+        let look_again = !self.unfunded.is_empty() && self.read_at.elapsed() >= LOOK_AGAIN;
+        if self.ready.is_empty() || look_again {
+            let public = self.keys.iter().map(|k| k.verifying_key().to_bytes());
+            let public: Vec<_> = public.collect();
+            let next = rpc.next_sequences(&public)?;
+            let unfunded: Vec<_> = (0..next.len()).filter(|i| next[*i].is_none()).collect();
+            for i in unfunded.iter().filter(|i| !self.unfunded.contains(i)) {
+                let account = ed25519::PublicKey(public[*i]);
+                eprintln!("account {account} has no funds, so the bot goes on without it");
+            }
+            self.unfunded = unfunded;
+            self.read_at = Instant::now();
+            let ready = next.into_iter().enumerate();
+            self.ready = ready.filter_map(|(i, seq)| Some((i, seq?))).collect();
+        }
+        if self.ready.is_empty() {
+            bail!("none of the bot's accounts has funds");
+        }
+        Ok(self.ready.clone())
     }
 
-    /// Call this after using one of the keys elsewhere.
-    pub fn forget_sequences(&mut self) {
-        self.sequences = None;
+    /// Simulates one call and, if the contract accepts it, sends it from the first account that
+    /// the network takes it from. The inner `Err` is a refusal: nothing was sent.
+    pub fn send_one(
+        &mut self,
+        rpc: &Rpc,
+        contract: &str,
+        function: &str,
+        args: Vec<ScVal>,
+    ) -> Result<Result<Sent, String>> {
+        let ready = self.load(rpc)?;
+        let build = |(i, seq): (usize, i64)| {
+            let source = self.keys[i].verifying_key().to_bytes();
+            invoke_tx(source, seq, contract, function, args.clone())
+        };
+        let sim = rpc.simulate_tx(build(ready[0])?)?;
+        if let Err(refusal) = sim.result {
+            return Ok(Err(refusal));
+        }
+        self.ready.clear();
+        let until = Instant::now() + PATIENCE;
+        let mut failed = Ok(());
+        for from in ready {
+            let (tx, hash) = sign(assemble(build(from)?, &sim)?, &self.keys[from.0])?;
+            failed = rpc.submit(&tx, &hash, until);
+            if failed.is_ok() {
+                return rpc.wait(&hash, sim.valid_until(), until).map(Ok);
+            }
+        }
+        failed.and_then(|()| bail!("no account to send from"))
     }
 
     /// Simulates one call and, if the contract accepts it, sends it from every account.
@@ -70,49 +134,52 @@ impl Volley {
         function: &str,
         args: Vec<ScVal>,
     ) -> Result<Result<Shot, (u32, String)>> {
-        if self.sequences.is_none() {
-            let next = |k: &SigningKey| rpc.next_sequence(k.verifying_key().to_bytes());
-            self.sequences = Some(self.keys.iter().map(next).collect::<Result<_>>()?);
-        }
-        let sequences = self.sequences.as_deref().unwrap_or_default();
-        let build = |k: &SigningKey, seq: i64| {
-            let source = k.verifying_key().to_bytes();
+        let ready = self.load(rpc)?;
+        let build = |(i, seq): (usize, i64)| {
+            let source = self.keys[i].verifying_key().to_bytes();
             invoke_tx(source, seq, contract, function, args.clone())
         };
 
         let start = Instant::now();
-        let sim = rpc.simulate_tx(build(&self.keys[0], sequences[0])?)?;
+        let sim = rpc.simulate_tx(build(ready[0])?)?;
         if let Err(refusal) = sim.result {
             return Ok(Err((sim.ledger, refusal)));
         }
         let simulated = start.elapsed();
         // The footprint doesn't depend on who sends, so one simulation serves every copy.
-        let signed = (0..self.keys.len())
-            .map(|i| {
-                let tx = assemble(build(&self.keys[i], sequences[i])?, &sim.raw)?;
-                sign_spread(tx, &self.keys[i], i, self.keys.len())
+        let signed = ready
+            .iter()
+            .enumerate()
+            .map(|(copy, from)| {
+                let tx = assemble(build(*from)?, &sim)?;
+                sign_spread(tx, &self.keys[from.0], copy, ready.len())
             })
             .collect::<Result<Vec<_>>>()?;
         let signed_at = start.elapsed();
-        self.sequences = None;
+        self.ready.clear();
 
-        let accepted: Vec<Result<()>> = std::thread::scope(|s| {
-            let send = |(tx, hash): &(String, String)| rpc.submit(tx, hash);
+        // One deadline for all copies: other pools are not watched until this is over.
+        let (last, until) = (sim.valid_until(), Instant::now() + PATIENCE);
+        let sent: Vec<(Duration, Result<Sent>)> = std::thread::scope(|s| {
+            let send = |(tx, hash): &(String, String)| {
+                let accepted = rpc.submit(tx, hash, until);
+                let at = start.elapsed();
+                (at, accepted.and_then(|()| rpc.wait(hash, last, until)))
+            };
             let threads: Vec<_> = signed.iter().map(|t| s.spawn(move || send(t))).collect();
-            let join = |t: std::thread::ScopedJoinHandle<'_, Result<()>>| {
-                t.join()
-                    .unwrap_or_else(|_| bail!("the sending thread stopped"))
+            let join = |t: std::thread::ScopedJoinHandle<'_, (Duration, Result<Sent>)>| {
+                let stopped = |_| (start.elapsed(), Err(anyhow!("the sending thread stopped")));
+                t.join().unwrap_or_else(stopped)
             };
             threads.into_iter().map(join).collect()
         });
-        let sent_at = start.elapsed();
-        let result = |(accepted, (_, hash)): (Result<()>, &(String, String))| {
-            let sent = accepted.and_then(|()| rpc.wait(hash));
-            sent.map_err(|e| format!("{hash}: {e:#}"))
-        };
+        let sent_at = sent.iter().map(|s| s.0).max().unwrap_or(signed_at);
+        let copies = sent.into_iter().zip(&signed);
+        let copies =
+            copies.map(|((_, sent), (_, hash))| sent.map_err(|e| format!("{hash}: {e:#}")));
         Ok(Ok(Shot {
             ledger: sim.ledger,
-            copies: accepted.into_iter().zip(&signed).map(result).collect(),
+            copies: copies.collect(),
             ms: [simulated, signed_at, sent_at].map(|t| t.as_millis() as u64),
         }))
     }
@@ -158,8 +225,146 @@ fn first_bits(signed: &str, bits: u32) -> Result<u32> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::{
+        alerts::tests::Fake,
+        bot::{Chain, Live},
+    };
 
     const C: &str = "CCCCIQSDILITHMM7PBSLVDT5MISSY7R26MNZXCX4H7J5JQ5FPIYOGYFS";
+
+    /// Made-up keys: the seed is the same byte 32 times.
+    fn seeds(of: &[u8]) -> String {
+        let seeds = of.iter().map(|b| ed25519::PrivateKey([*b; 32]));
+        let seeds: Vec<_> = seeds.map(|k| format!("{k}")).collect();
+        seeds.join(",")
+    }
+
+    fn public(b: u8) -> [u8; 32] {
+        SigningKey::from_bytes(&[b; 32]).verifying_key().to_bytes()
+    }
+
+    fn sent(body: &Value) -> Transaction {
+        let tx = body["params"]["transaction"].as_str().unwrap();
+        match TransactionEnvelope::from_xdr_base64(tx, Limits::none()).unwrap() {
+            TransactionEnvelope::Tx(e) => e.tx,
+            _ => panic!(),
+        }
+    }
+
+    /// A network at ledger 100 that accepts every call. `funded` accounts exist, `poor` ones can't
+    /// pay, and with `drops` no transaction gets into a ledger.
+    fn network(funded: &'static [u8], poor: &'static [u8], drops: bool) -> (Fake, Rpc) {
+        let account = move |key: &Value| {
+            let key = LedgerKey::from_xdr_base64(key.as_str().unwrap(), Limits::none()).unwrap();
+            let LedgerKey::Account(LedgerKeyAccount { account_id }) = key else {
+                panic!()
+            };
+            let PublicKey::PublicKeyTypeEd25519(Uint256(id)) = &account_id.0;
+            funded.iter().find(|b| public(**b) == *id)?;
+            let entry = LedgerEntryData::Account(AccountEntry {
+                account_id,
+                seq_num: SequenceNumber(41),
+                ..Default::default()
+            });
+            Some(json!({"xdr": entry.to_xdr_base64(Limits::none()).unwrap()}))
+        };
+        let fake = Fake::answering(move |body| {
+            let none = Limits::none;
+            let result = match body["method"].as_str().unwrap() {
+                "getLedgerEntries" => {
+                    let keys = body["params"]["keys"].as_array().unwrap();
+                    json!({"entries": keys.iter().filter_map(account).collect::<Vec<_>>()})
+                }
+                "simulateTransaction" => {
+                    let data = SorobanTransactionData::default().to_xdr_base64(none());
+                    json!({"latestLedger": 100, "minResourceFee": "1000", "transactionData": data.unwrap(),
+                        "results": [{"xdr": ScVal::Void.to_xdr_base64(none()).unwrap()}]})
+                }
+                "sendTransaction" => {
+                    let MuxedAccount::Ed25519(Uint256(from)) = sent(body).source_account else {
+                        panic!()
+                    };
+                    let pays = !poor.iter().any(|b| public(*b) == from);
+                    json!({"status": if pays { "PENDING" } else { "ERROR" }})
+                }
+                _ if drops => json!({"status": "NOT_FOUND", "latestLedger": 103}),
+                _ => json!({"status": "SUCCESS", "ledger": 101, "createdAt": "1000"}),
+            };
+            (200, json!({ "result": result }).to_string())
+        });
+        let rpc = Rpc::new(vec![fake.url.clone()], Duration::from_secs(3));
+        (fake, rpc)
+    }
+
+    fn sent_from(fake: &Fake) -> Vec<Transaction> {
+        let all = fake.bodies().into_iter();
+        let all = all.filter(|b| b["method"] == "sendTransaction");
+        all.map(|b| sent(&b)).collect()
+    }
+
+    #[test]
+    fn an_account_without_funds_costs_only_its_own_trigger() {
+        let (_fake, rpc) = network(&[2, 3], &[], false);
+        let mut v = Volley::new(&seeds(&[1, 2, 3])).unwrap();
+        let shot = v.fire(&rpc, C, "trigger", vec![]).unwrap().unwrap();
+        assert_eq!(shot.copies.iter().flatten().count(), 2);
+        assert_eq!((shot.copies.len(), &v.unfunded), (2, &vec![0]));
+        let mut none = Volley::new(&seeds(&[1, 4])).unwrap();
+        assert!(none.fire(&rpc, C, "trigger", vec![]).is_err());
+    }
+
+    #[test]
+    fn recover_goes_on_to_the_next_account() {
+        // The first has no account, the second can't pay.
+        let (fake, rpc) = network(&[2, 3], &[2], false);
+        let mut bot = Live {
+            rpc,
+            policy: C.into(),
+            volley: Volley::new(&seeds(&[1, 2, 3])).unwrap(),
+            shot: None,
+        };
+        let target = format!("{C}:{C}").parse().unwrap();
+        let sent = bot.call(&target, "recover").unwrap().unwrap();
+        assert_eq!(sent.status, "SUCCESS");
+        let from: Vec<_> = sent_from(&fake)
+            .into_iter()
+            .map(|tx| tx.source_account)
+            .collect();
+        assert_eq!(
+            from,
+            [2, 3].map(|b| MuxedAccount::Ed25519(Uint256(public(b))))
+        );
+    }
+
+    #[test]
+    fn dropped_triggers_expire_and_give_up_together() {
+        let (fake, rpc) = network(&[1, 2, 3, 4], &[], true);
+        let mut v = Volley::new(&seeds(&[1, 2, 3, 4])).unwrap();
+        let start = Instant::now();
+        let shot = v.fire(&rpc, C, "trigger", vec![]).unwrap().unwrap();
+        assert_eq!((shot.copies.len(), shot.hit().is_none()), (4, true));
+        for tx in sent_from(&fake) {
+            let Preconditions::V2(p) = tx.cond else {
+                panic!("no limit")
+            };
+            // Valid up to 103, where the network is now. The limit itself is not included.
+            assert_eq!(p.ledger_bounds.unwrap().max_ledger, 104);
+        }
+        // A node that stands still, or doesn't answer, ends it at the deadline.
+        let until = || Instant::now() + Duration::from_millis(300);
+        assert!(rpc.wait("aa", 999, until()).is_err());
+        let hangs = Rpc::new(vec![Fake::new(&[0; 9]).url], Duration::from_secs(60));
+        assert!(hangs.wait("aa", 999, until()).is_err());
+        assert!(start.elapsed() < Duration::from_secs(10));
+    }
+
+    #[test]
+    fn the_same_key_twice_is_refused_without_printing_it() {
+        let twice = seeds(&[1, 2, 1]);
+        let e = format!("{:#}", Volley::new(&twice).err().unwrap());
+        assert!(e.contains("keys 1 and 3 are the same"), "{e}");
+        assert!(!twice.split(',').any(|seed| e.contains(seed)));
+    }
 
     #[test]
     fn copies_start_with_different_bits() {

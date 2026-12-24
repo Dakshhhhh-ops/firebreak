@@ -17,7 +17,7 @@ One crate, `crates/watcher`, one binary, `firebreak-watcher`: `shadow`, `shadow-
 - Borrow 1 is transaction `01c2ba7553c2e22d64adca8849a30f296c76fcd91f49a2eca383113d7d307b8b`. The recorded feed lacked it; it is there now.
 
 **Chain-tools**
-- `FIREBREAK_BOT_SECRET=S... firebreak-watcher run --policy C... --watch POOL:ASSET` prints one JSON line per trigger, recovery or new refusal. Each key needs testnet XLM for fees and nothing else. Several keys, separated by commas, send one trigger each.
+- `FIREBREAK_BOT_SECRET=S... firebreak-watcher run --policy C... --watch POOL:ASSET` prints one JSON line per trigger, recovery or new refusal. Each key needs testnet XLM for fees and nothing else. Several keys, separated by commas, send one trigger each. They must all be different.
 - `response_seconds` runs from the close of the first ledger that can hold the bad round to the close of the ledger with the trigger.
 
 ## Watching a real pool in shadow mode
@@ -57,20 +57,28 @@ Setup for a lender and the list of alerts: `docs/ALERTS.md`. Code: `crates/watch
 
 ## How `run` behaves
 
-On each new ledger, for each `POOL:ASSET`:
+On each poll it first simulates `trigger` for each `POOL:ASSET`, at a normal price too. If the contract refuses, nothing is sent. If it accepts, every key sends one `trigger`, and all but the first end as AlreadyOpen. While an Active incident is open and someone other than the DAO has taken the pool out of the freeze, `trigger` freezes it again whatever the price is.
+
+If nothing was sent, it goes on, once for each new ledger:
 
 1. It simulates `check`. A ledger it has already handled, or one from a node that is behind, is skipped. If a call fails on the way (network), the same ledger is tried again on the next poll.
-2. It sends `trigger` every ledger, at a normal price too, from every key it has. The contract decides, and duplicates end as AlreadyOpen. While an Active incident is open and someone other than the DAO has taken the pool out of the freeze, `trigger` freezes it again whatever the price is.
-3. It sends `recover` only when the check did not trip and `trigger` was refused.
+2. It simulates `trigger` again, and sends it in the same way if the contract accepts now.
+3. If the check did not trip and `trigger` was refused, it simulates `recover` and sends it from one key if the contract accepts.
 4. It stays quiet on the refusals that mean "nothing to do": `trigger` NotTripped (3), AlreadyOpen (4), AlreadyFrozen (11); `recover` NoOpenIncident (5), HoldNotElapsed (6), NotRecovered (7), OtherAssetTripping (14).
 5. `recover` DaoOnly (13) is final for that incident. It is printed once, and the bot does not try `recover` again for about 100 ledgers (about 8 minutes). Any other refusal is printed once and not repeated while it stays the same.
 6. `trigger` EvidenceUnusable (12) is printed once, and the bot still goes on to `recover`.
+
+When something fails:
+
+- **A key without funds** is left out and named once on stderr, by its public key. It is looked up again after a minute. The bot fails only if no key has funds. If the network doesn't take `recover` from one key, the next one sends it.
+- **A transaction is valid for 3 ledgers** after the one it was simulated at. The bot waits for all copies together until that is over, at most 20 s, then goes back to the loop and decides again from the chain. Other pools are not watched while it waits.
+- **An RPC request** gets 3 s. The bot starts with the URL that answered last. Errors name only the host, because the rest of a URL can hold a key.
 
 It keeps no state that matters. The contract decides again on every call, so a restart or a second bot can't cause a wrong freeze. The default poll is 0.25 s (`--interval`); a ledger closes about every 5 s. In a race it lands in the first ledger after the price, and the order inside that ledger is luck: `docs/RACE.md`. Output lines have `copies` (triggers sent) and `ms` (simulated, signed, accepted). The sending code is `crates/watcher/src/rpc/volley.rs`. Tests for each point are in `crates/watcher/src/bot.rs`.
 
 ## Testnet runs, 22 Dec 2026
 
-`scripts/scenario-testnet.sh bot` published a bad price on the main feed five times with the bot running. Records in `deployments/testnet.json` `scenario.bot[]`.
+`bash scripts/scenario-testnet.sh bot` published a bad price on the main feed five times with the bot running. Records in `deployments/testnet.json` `scenario.bot[]`.
 
 | Run | Bad price ledger | Trigger ledger | Response | Bot's own figure |
 |---|---|---|---|---|
