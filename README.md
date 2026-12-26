@@ -172,6 +172,10 @@ Our [mainnet census](docs/DETAILS.md#all-six-opened-pools) of 23 Dec 2026 (UTC) 
 
 ## Run it yourself
 
+**New local demo.** Open `/#/risk` to compare captured XLM prices and Stellar bid depth. A separate [experimental adapter](contracts/firebreak-native) checks two prices and a trusted depth report during a new Blend pool's price read. This adapter has only run locally. It does not change the deployed guardian.
+
+See the [three-minute presentation](docs/PRESENTATION.md), [data and contract guide](docs/RISK-AND-NATIVE.md) and [test checklist](docs/VERIFICATION.md).
+
 Open **Resilience Lab** at `/#/resilience` on the local web app to model duplicate alarms, outages, recovery and loan timing. See the [threat model and operator guide](docs/RESILIENCE.md).
 
 Needs rustup and Node 22.18 or newer, on Linux, macOS or Windows (Git Bash).

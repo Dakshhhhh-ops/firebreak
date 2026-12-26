@@ -1,5 +1,7 @@
 # Judge guide
 
+For the new Risk dashboard and local Blend adapter, see the [presentation walkthrough](docs/PRESENTATION.md). The public testnet proofs below cover the earlier guardian.
+
 Firebreak lets anyone stop new borrowing on a Blend pool when a price looks wrong, under rules the pool's owners set in advance.
 
 It works together with the pool's own price check. That check refuses a big jump for one round, and Firebreak uses the round to stop borrowing. On its own it often loses to a prepared attacker: 26 of 40 counted races with one trigger against one attack. [All results](README.md#against-a-prepared-attacker).
