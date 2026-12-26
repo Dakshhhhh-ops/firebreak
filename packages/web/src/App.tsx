@@ -8,6 +8,7 @@ const pages: Record<string, { name: string; title: string; Page: ComponentType<{
   proof: { name: "Proof", title: "Check our claims yourself", Page: lazy(() => import("./pages/Proof").then((m) => ({ default: m.Proof }))) },
   policy: { name: "Policy", title: "Try a policy", Page: lazy(() => import("./pages/Policy").then((m) => ({ default: m.Policy }))) },
   resilience: { name: "Resilience Lab", title: "Resilience Lab", Page: lazy(() => import("./pages/Resilience").then((m) => ({ default: m.Resilience }))) },
+  risk: { name: "Risk", title: "Market risk", Page: lazy(() => import("./pages/Risk").then((m) => ({ default: m.Risk }))) },
   evidence: { name: "Evidence", title: "Evidence", Page: lazy(() => import("./pages/Evidence").then((m) => ({ default: m.Evidence }))) },
   limits: { name: "Limits", title: "Limits", Page: lazy(() => import("./pages/Limits").then((m) => ({ default: m.Limits }))) },
 };

@@ -30,6 +30,24 @@ try {
     await page.getByText("Reset simulation").click();
     assert.equal(await selector.inputValue(), "storm");
     console.log("10 presets, timing and reset passed at " + width);
+    await page.locator("nav a[href='#/risk']").click();
+    await page.locator(".risk-bars").waitFor();
+    assert.equal(await page.locator(".risk-bars button").count(), 6);
+    assert.equal(await page.locator(".risk tbody tr").count(), 3);
+    const baseline = await page.locator(".risk-summary").textContent();
+    await page.locator(".risk-bars button").first().click();
+    assert.equal(await page.locator(".risk select").inputValue(), "10");
+    await page.getByLabel("Minimum bids").press("End");
+    await page.getByLabel("Maximum spread").press("Home");
+    await page.locator(".risk summary").click();
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "risk at " + width);
+    const [file] = await Promise.all([page.waitForEvent("download"), page.getByText("Download recorded evidence").click()]);
+    assert.equal(file.suggestedFilename(), "risk-snapshot.json");
+    await page.getByText("Reset limits").click();
+    assert.equal(await page.locator(".risk-summary").textContent(), baseline);
+    await page.locator("nav a[href='#/resilience']").click();
+    await selector.waitFor();
+    console.log("Risk controls, source data and download passed at " + width);
   }
   assert.deepEqual(errors, []);
 } finally {
