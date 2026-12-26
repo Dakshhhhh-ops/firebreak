@@ -172,6 +172,8 @@ Our [mainnet census](docs/DETAILS.md#all-six-opened-pools) of 23 Dec 2026 (UTC) 
 
 ## Run it yourself
 
+See the [operations guide](docs/OPERATIONS.md) for restart-safe SQLite monitoring, incident escalation, the local failover benchmark and the new DAO review prototype. The Resilience Lab also offers historical replay and measured local results.
+
 **New local demo.** Open `/#/risk` to compare captured XLM prices and Stellar bid depth. A separate [experimental adapter](contracts/firebreak-native) checks two prices and a trusted depth report during a new Blend pool's price read. This adapter has only run locally. It does not change the deployed guardian.
 
 See the [three-minute presentation](docs/PRESENTATION.md), [data and contract guide](docs/RISK-AND-NATIVE.md) and [test checklist](docs/VERIFICATION.md).

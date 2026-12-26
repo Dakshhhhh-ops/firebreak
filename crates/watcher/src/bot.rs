@@ -15,11 +15,12 @@ use crate::rpc::{
 use anyhow::{Context, Result};
 use serde_json::{json, Value};
 use std::{
-    collections::{HashMap, HashSet, VecDeque},
+    collections::{HashSet, VecDeque},
+    path::PathBuf,
     str::FromStr,
-    sync::mpsc::{sync_channel, SyncSender},
+    sync::mpsc::{sync_channel, RecvTimeoutError},
     thread::sleep,
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 /// firebreak-policy errors that mean "nothing to do": NotTripped, AlreadyOpen, AlreadyFrozen.
@@ -82,31 +83,52 @@ pub struct Event {
     pub evidence: Option<(u32, u32)>,
 }
 
-// Advisory only. Never use these process-local observations to authorize a call.
+// Last 128 poll latencies per target. Errors and failed submissions remain visible
+// even if another RPC succeeds on the same poll.
 #[derive(Default)]
-struct Incidents {
-    last_id: Option<u64>,
-    times: VecDeque<u64>,
-    reviewing: bool,
+struct Metrics {
+    polls: u64,
+    failures: u64,
+    consecutive: u64,
+    trigger: u64,
+    recover: u64,
+    latest_ledger: u32,
+    advanced_at: Option<Instant>,
+    samples: VecDeque<u64>,
+    last_report: Option<Instant>,
 }
 
-impl Incidents {
-    fn observe(&mut self, id: u64, at: u64) -> bool {
-        if self.last_id.is_some_and(|last| id <= last) {
-            return false;
+impl Metrics {
+    fn poll(&mut self, elapsed: Duration, failed: bool, ledger: u32, action: Option<&str>) {
+        self.polls += 1;
+        self.failures += u64::from(failed);
+        self.consecutive = if failed { self.consecutive + 1 } else { 0 };
+        if ledger > self.latest_ledger {
+            self.latest_ledger = ledger;
+            self.advanced_at = Some(Instant::now());
         }
-        self.last_id = Some(id);
-        self.times.retain(|&t| at.saturating_sub(t) < 3600);
-        if self.times.is_empty() {
-            self.reviewing = false;
+        self.trigger += u64::from(action == Some("trigger"));
+        self.recover += u64::from(action == Some("recover"));
+        if self.samples.len() == 128 {
+            self.samples.pop_front();
         }
-        let review = !self.reviewing && self.times.len() == 2;
-        self.reviewing |= review;
-        if self.times.len() == 3 {
-            self.times.pop_front();
-        }
-        self.times.push_back(at);
-        review
+        self.samples.push_back(elapsed.as_micros() as u64);
+    }
+
+    fn snapshot(&self, t: &Target) -> Value {
+        let mut sorted: Vec<_> = self.samples.iter().copied().collect();
+        sorted.sort_unstable();
+        let pct = |p: usize| {
+            sorted
+                .get((sorted.len() * p).div_ceil(100).saturating_sub(1))
+                .copied()
+        };
+        let stalled = self.advanced_at.map(|a| a.elapsed().as_secs());
+        json!({"event":"watcher_health","pool":t.pool,"asset":t.asset,"at":crate::shadow::unix_now(),
+            "polls":self.polls,"failed_polls":self.failures,"consecutive_failures":self.consecutive,
+            "triggers":self.trigger,"recoveries":self.recover,"ledger":self.latest_ledger,
+            "seconds_without_progress":stalled,"degraded":self.consecutive>0 || stalled.is_none_or(|s|s>=30),
+            "samples":sorted.len(),"poll_p50_us":pct(50),"poll_p95_us":pct(95)})
     }
 }
 
@@ -131,7 +153,7 @@ pub struct Watch {
     last_idle: Option<u32>,
     /// Already said that the price can't be judged.
     blind: bool,
-    inspect_from: u32,
+    metrics: Metrics,
     fast_refusal: Option<(u32, String)>,
 }
 
@@ -146,7 +168,7 @@ impl Watch {
             recover_from: 0,
             last_idle: None,
             blind: false,
-            inspect_from: 0,
+            metrics: Metrics::default(),
             fast_refusal: None,
         }
     }
@@ -246,64 +268,95 @@ impl Live {
     }
 
     /// Runs until it is stopped. One JSON line on stdout for each event.
-    pub fn run(&mut self, targets: Vec<Target>, interval: Duration) -> Result<()> {
+    pub fn run(&mut self, targets: Vec<Target>, interval: Duration, db: PathBuf) -> Result<()> {
         let mut watches = unique_watches(targets);
-        let observer = self.observer(watches.len());
+        let (wake, rx) = sync_channel::<()>(1);
+        let (rpc, policy) = (self.rpc.observer(), self.policy.clone());
+        // Reconciliation has separate connections and never delays a trigger.
+        std::thread::Builder::new().name("incident-store".into()).spawn(move || {
+            loop {
+                let result=crate::journal::Journal::open(&db,&policy)
+                    .and_then(|mut j| crate::journal::sync(&mut j,&rpc,&policy));
+                let wait=match result {
+                    Ok(false)=>1,
+                    Ok(true)=>30,
+                    Err(err)=>{
+                        eprintln!("{}",json!({"event":"journal_error","policy":policy,"error":format!("{err:#}")}));
+                        15
+                    }
+                };
+                if let Err(RecvTimeoutError::Disconnected)=rx.recv_timeout(Duration::from_secs(wait)) {break;}
+            }
+        })?;
         loop {
             for w in &mut watches {
+                let start = Instant::now();
                 w.fast_refusal = None;
-                // First and alone: this is the race. The rest can wait for the answer.
-                match self.volley(w, &observer) {
-                    Ok(Some(line)) => {
-                        println!("{line}");
-                        if line["status"] == "SUCCESS" {
-                            w.recover_from = 0;
-                            w.inspect_from = 0;
-                            Self::inspect(
-                                w,
-                                &observer,
-                                line["included_ledger"].as_u64().unwrap_or_default() as u32,
-                            );
-                        }
-                        continue;
+                let mut failed = false;
+                let mut action = None;
+                let mut ledger = w.last_ledger;
+                let line = match self.volley(w) {
+                    Ok(l) => l,
+                    Err(e) => {
+                        failed = true;
+                        eprintln!("{} {}: {e:#}; retrying", w.target.pool, w.target.asset);
+                        None
                     }
-                    Ok(None) => {}
-                    Err(e) => eprintln!("{} {}: {e:#}; retrying", w.target.pool, w.target.asset),
+                };
+                let line = if line.is_some() {
+                    line
+                } else {
+                    match w.step(self) {
+                        Ok(Some(e)) => {
+                            let mut l = self.line(&w.target, &e);
+                            if let Some(shot) = self.shot.take() {
+                                shot.describe(&mut l);
+                            }
+                            Some(l)
+                        }
+                        Ok(None) => None,
+                        Err(e) => {
+                            failed = true;
+                            eprintln!("{} {}: {e:#}; retrying", w.target.pool, w.target.asset);
+                            None
+                        }
+                    }
+                };
+                if let Some(ref l) = line {
+                    println!("{l}");
+                    ledger = ledger.max(l["included_ledger"].as_u64().unwrap_or_default() as u32);
+                    if l["status"] == "SUCCESS" {
+                        action = l["event"].as_str();
+                        w.recover_from = 0;
+                        let _ = wake.try_send(());
+                    } else if l.get("refused").is_none() || l["event"] == "check" {
+                        failed = true;
+                    }
                 }
-                match w.step(self) {
-                    Ok(Some(e)) => {
-                        let mut line = self.line(&w.target, &e);
-                        if let Some(shot) = self.shot.take() {
-                            shot.describe(&mut line);
-                        }
-                        println!("{line}");
-                        if e.function == "trigger" && line["status"] == "SUCCESS" {
-                            w.inspect_from = 0;
-                            Self::inspect(w, &observer, e.ledger);
-                        } else if e.function == "recover" && line["status"] == "SUCCESS" {
-                            w.inspect_from = 0;
-                        }
-                    }
-                    Ok(None) => {}
-                    Err(e) => eprintln!("{} {}: {e:#}; retrying", w.target.pool, w.target.asset),
+                w.metrics.poll(
+                    start.elapsed(),
+                    failed,
+                    ledger.max(w.last_ledger).max(w.last_idle.unwrap_or(0)),
+                    action,
+                );
+                if w.metrics
+                    .last_report
+                    .is_none_or(|t| t.elapsed() >= Duration::from_secs(30))
+                {
+                    println!("{}", w.metrics.snapshot(&w.target));
+                    w.metrics.last_report = Some(Instant::now());
                 }
             }
             sleep(interval);
         }
     }
 
-    /// Triggers from every account if a trigger is due. `None` if not.
-    fn volley(&mut self, w: &mut Watch, observer: &SyncSender<Target>) -> Result<Option<Value>> {
+    fn volley(&mut self, w: &mut Watch) -> Result<Option<Value>> {
         let args = Self::args(&w.target)?;
         let shot = match self.volley.fire(&self.rpc, &self.policy, "trigger", args)? {
-            Ok(shot) => shot,
+            Ok(s) => s,
             Err((ledger, refusal)) => {
                 let code = error_code(&refusal);
-                if code == TRIGGER_IDLE[1] {
-                    Self::inspect(w, observer, ledger);
-                } else {
-                    w.inspect_from = 0;
-                }
                 if TRIGGER_IDLE.contains(&code) {
                     w.fast_refusal = Some((ledger, code.to_owned()));
                 }
@@ -312,55 +365,6 @@ impl Live {
             }
         };
         Ok(Some(self.shot_line(&w.target, w.last_idle, &shot)))
-    }
-
-    fn inspect(w: &mut Watch, observer: &SyncSender<Target>, ledger: u32) {
-        if ledger >= w.inspect_from {
-            if observer.try_send(w.target.clone()).is_ok() {
-                w.inspect_from = ledger.saturating_add(12);
-            } else {
-                w.inspect_from = ledger.saturating_add(1);
-                eprintln!(
-                    "incident review deferred for {} {}",
-                    w.target.pool, w.target.asset
-                );
-            }
-        }
-    }
-
-    // Advisory reads never delay the next pool's trigger or use a signing key.
-    fn observer(&self, capacity: usize) -> SyncSender<Target> {
-        let (tx, rx) = sync_channel::<Target>(capacity);
-        let (rpc, policy) = (self.rpc.observer(), self.policy.clone());
-        std::thread::spawn(move || {
-            let mut histories = HashMap::<Target, Incidents>::new();
-            for t in rx {
-                let read =
-                    Self::args(&t).and_then(|args| rpc.simulate(&policy, "open_incident", args));
-                let Some(v) = read.ok().and_then(|sim| sim.result.ok()) else {
-                    eprintln!("incident review unavailable for {} {}", t.pool, t.asset);
-                    continue;
-                };
-                let (Some(id), Some(at)) = (
-                    crate::rpc::number(&v["id"]),
-                    crate::rpc::number(&v["opened_ts"]),
-                ) else {
-                    continue; // Already closed.
-                };
-                let history = histories.entry(t.clone()).or_default();
-                if history.last_id.is_some_and(|last| id <= last) {
-                    continue;
-                }
-                let review = history.observe(id, at);
-                println!(
-                    "{}",
-                    json!({"event":"incident_observed","pool":t.pool,"asset":t.asset,
-                    "incident_id":id,"opened_ts":at,"dao_only":v["dao_only"],"mode":v["mode"],
-                    "review_repeated_incidents":review})
-                );
-            }
-        });
-        tx
     }
 
     fn shot_line(&self, t: &Target, last_idle: Option<u32>, shot: &Shot) -> Value {
@@ -550,29 +554,46 @@ mod tests {
     }
 
     #[test]
-    fn continuous_openings_do_not_spam_review_at_hour_boundary() {
-        let mut history = Incidents::default();
-        for n in 0..20 {
-            assert_eq!(history.observe(n, n * 1200), n == 2);
-        }
+    fn a_second_watcher_takes_over_and_the_first_rejoins() {
+        let mut primary = watch();
+        let mut backup = watch();
+        let mut pool = fake(&[
+            (1, false),
+            (1, false),
+            (2, true),
+            (2, true),
+            (3, true),
+            (4, false),
+            (4, false),
+            (5, true),
+        ]);
+        primary.step(&mut pool).unwrap();
+        backup.step(&mut pool).unwrap();
+        pool.offline = true;
+        assert!(primary.step(&mut pool).is_err());
+        assert_eq!(backup.step(&mut pool).unwrap().unwrap().function, "trigger");
+        assert!(primary.step(&mut pool).unwrap().is_none());
+        backup.step(&mut pool).unwrap();
+        primary.step(&mut pool).unwrap();
+        primary.step(&mut pool).unwrap();
+        assert_eq!(pool.calls, ["trigger", "recover", "trigger"]);
     }
 
     #[test]
-    fn review_counts_distinct_incidents_and_rearms_after_a_quiet_period() {
-        let mut history = Incidents::default();
-        for (id, at, review) in [
-            (1, 0, false),
-            (2, 20, false),
-            (2, 30, false),
-            (3, 40, true),
-            (4, 50, false),
-            (5, 3650, false),
-            (6, 3651, false),
-            (7, 3652, true),
-        ] {
-            assert_eq!(history.observe(id, at), review);
-            assert!(history.times.len() <= 3);
+    fn health_tracks_bounded_latency_and_stalls() {
+        let mut m = Metrics::default();
+        for i in 1..=130 {
+            m.poll(Duration::from_micros(i), i == 130, 1, None);
         }
+        let t = watch().target;
+        let r = m.snapshot(&t);
+        assert_eq!(r["poll_p95_us"], 124);
+        assert_eq!(r["samples"], 128);
+        assert_eq!(r["degraded"], true);
+        m.poll(Duration::ZERO, false, 2, Some("recover"));
+        assert_eq!(m.snapshot(&t)["degraded"], false);
+        m.advanced_at = Some(Instant::now() - Duration::from_secs(31));
+        assert_eq!(m.snapshot(&t)["degraded"], true);
     }
 
     #[test]

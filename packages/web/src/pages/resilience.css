@@ -15,4 +15,6 @@
 .lab-key i { display: inline-block; width: .8rem; height: .8rem; margin-right: .4rem; }
 .lab li { display: grid; grid-template-columns: 5rem 1fr; border-top: 1px solid var(--line); padding: .6rem 0; }
 .lab summary { color: var(--held); cursor: pointer; }
+.lab-modes { display: flex; flex-wrap: wrap; gap: .5rem; }
+.lab td, .lab th { overflow-wrap: anywhere; padding-right: .5rem; }
 .lab details p { margin-top: .6rem; }

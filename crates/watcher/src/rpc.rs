@@ -16,7 +16,7 @@ use stellar_strkey::{ed25519, Contract, Strkey};
 use stellar_xdr::*;
 
 /// The only network this bot signs for. A transaction it signs is invalid on mainnet.
-const TESTNET_PASSPHRASE: &str = "Test SDF Network ; September 2015";
+pub const TESTNET_PASSPHRASE: &str = "Test SDF Network ; September 2015";
 /// Most the bot bids to be included ahead of others, in stroops, on top of the resource fee.
 /// The bot signs only for testnet, where on 24 Dec 2026 a bid of 10,000 was never included.
 const INCLUSION_FEE: u64 = 1_000_000;
@@ -328,6 +328,7 @@ pub fn decode(v: &Value) -> Result<Value> {
 /// 64-bit and wider integers become strings, addresses become strkeys.
 fn to_json(v: &ScVal) -> Value {
     match v {
+        ScVal::Bytes(bytes) => json!(hex::encode(bytes.0.as_slice())),
         ScVal::Bool(b) => json!(b),
         ScVal::Void => Value::Null,
         ScVal::U32(n) => json!(n),

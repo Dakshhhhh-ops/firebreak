@@ -21,3 +21,7 @@ video/**/*.jpg
 video/**/out/
 video/**/capture/
 video/**/takes/
+
+# Local incident journals and WAL files
+*.sqlite3
+*.sqlite3-*

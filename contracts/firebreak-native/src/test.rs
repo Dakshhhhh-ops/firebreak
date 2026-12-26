@@ -18,6 +18,10 @@ struct Case {
 
 impl Case {
     fn new() -> Self {
+        Self::setup(false)
+    }
+
+    fn setup(with_xlm: bool) -> Self {
         let w = World::new();
         let e = &w.e;
         let reference = deploy_feed(e, 7);
@@ -36,7 +40,11 @@ impl Case {
         let adapter = FirebreakNativeClient::new(e, &id);
         let pool_id = deploy_pool(e, &w.admin, &id, &w.backstop.address, &Address::generate(e));
         let pool = pool::Client::new(e, &pool_id);
-        for (i, token) in [&w.usdc, &w.ustry].into_iter().enumerate() {
+        for (i, token) in [&w.usdc, &w.ustry, &w.xlm]
+            .into_iter()
+            .take(if with_xlm { 3 } else { 2 })
+            .enumerate()
+        {
             pool.queue_set_reserve(token, &reserve_config(i as u32));
             pool.set_reserve(token);
             reference.set_price(
@@ -160,4 +168,20 @@ fn boundary_gap_and_future_reports() {
     w.round(ONE * 10501 / 10000, ONE);
     assert!(!c.borrow());
     assert_eq!(c.adapter.assess(&w.ustry), Decision::Disagreement);
+}
+
+#[test]
+fn unrelated_collateral_can_still_borrow_in_the_same_pool() {
+    let c = Case::setup(true);
+    let w = &c.w;
+    let other = Address::generate(&w.e);
+    soroban_sdk::token::StellarAssetClient::new(&w.e, &w.xlm).mint(&other, &(1000 * UNIT));
+    assert!(c.submit(&other, SUPPLY_COLLATERAL, &w.xlm, 1000));
+    w.round(ONE * 2, ONE);
+    assert_eq!(c.adapter.assess(&w.ustry), Decision::Disagreement);
+    assert!(!c.borrow());
+    let before = w.balance(&other, &w.usdc);
+    assert!(c.submit(&other, BORROW, &w.usdc, 10));
+    assert_eq!(w.balance(&other, &w.usdc), before + 10 * UNIT);
+    assert_eq!(c.pool.get_config().status, 1);
 }

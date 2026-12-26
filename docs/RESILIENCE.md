@@ -46,16 +46,7 @@ The testnet run command keeps polling every configured pair. It reuses a known
 idle trigger refusal only within the same poll and ledger. It does not cache
 authorization, failed requests or a successful transaction across polls.
 
-An independent read-only worker checks open_incident after successful triggers
-and periodically while AlreadyOpen persists (12 ledgers between queued reads).
-Its queue holds one slot per configured unique target in aggregate. On overload
-it reports deferral and can retry on a later ledger. Look for incident_observed
-JSON on stdout. review_repeated_incidents is true when a third distinct opening
-for that pool and asset is observed in a rolling hour. It rearms after one
-hour with no new opening. The hour is measured from
-on-chain opening times. History is local to a running process. A restart,
-slow RPC or rapidly closed incident can cause undercounting. Check mode before
-interpreting a shadow observation as an actual restriction.
+The [incident journal](OPERATIONS.md) reconciles the policy's numbered incident records on startup, after successful calls and every 30 seconds. SQLite preserves the history, including incidents closed during downtime. A third distinct opening in one hour emits repeated_incidents with review_repeated_incidents set to true. Counts are separate by policy, pool, asset and mode. A quiet hour rearms review. Missing contract records stop the checkpoint and raise a journal error. Mode 0 is Shadow and mode 1 is Active.
 
 1. Verify incident IDs, opening times, price history and the current pool status on chain.
 2. Check independent sources, asset liquidity, other open incidents and provider health.

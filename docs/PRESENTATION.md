@@ -19,7 +19,7 @@ Use the local build on this branch. Run `npm run dev --prefix packages/web` and 
 
 ## Prepare the proof
 
-Run the two Stellar builds in [the technical guide](RISK-AND-NATIVE.md#reproduce-the-integration) before the presentation. With both WASMs ready, run the five tests from PowerShell:
+Run the two Stellar builds in [the technical guide](RISK-AND-NATIVE.md#reproduce-the-integration) before the presentation. With both WASMs ready, run the six tests from PowerShell:
 
 ```powershell
 $env:FIREBREAK_WASM_DIR = (Resolve-Path target/wasm32v1-none/release).Path
@@ -27,6 +27,16 @@ try { cargo test --locked -p firebreak-native } finally { Remove-Item Env:FIREBR
 ```
 
 Show the assertions in [the test source](../contracts/firebreak-native/src/test.rs) alongside the results. The control and protected pool each process a direct 10-token borrowing request using test collateral. This demonstrates how a disagreement changes the result. It does not measure how much money would have been saved in February.
+
+## Optional evidence walkthrough
+
+If the judges ask what you have measured, switch to **Historical replay**. Select the first accepted round and press **Tie the first loan**. The first loan passes at 23 seconds. Change the start to the first abnormal round and repeat. The same loan is now 328 seconds away. Explain which data came from the chain and which assumptions the replay uses.
+
+Then open **Local failover**. Across 20 cycles the operators took turns going offline. A second watcher triggered while the first was unavailable. The figures measure local calls in a test harness, excluding signing and public network latency.
+
+For a restart demonstration, run the two [read-only commands](OPERATIONS.md#inspect-testnet-without-a-signing-key). Repeat reconciliation against the same file. Show the checkpoint and notice history. Use the saved browser views if public RPC is unavailable.
+
+For separate positions, show the test named unrelated_collateral_can_still_borrow_in_the_same_pool. A USTRY-backed loan fails while a different XLM-backed borrower receives 10 USDC. This result applies to a newly configured test pool. It does not give existing pools a per-reserve switch.
 
 ## Likely questions
 
@@ -46,7 +56,7 @@ Show the assertions in [the test source](../contracts/firebreak-native/src/test.
 
 - **Recorded mainnet** for the risk snapshot. It makes no claims about current liquidity.
 - **Simulation** for the lab's response times and repeated alarm scenarios.
-- **Local integration** for the new adapter and the five compiled WASM cases.
+- **Local integration** for the new adapter and the six compiled adapter cases.
 - **Testnet** for the earlier guardian transaction proofs in [JUDGE.md](../JUDGE.md). The new adapter has no public deployment record.
 
 If browser access is unavailable, open [the saved evidence](../eval/risk-snapshot.json) and the [depth calculation](../packages/web/src/lib/depth.ts) beside the test results. Close with the distinction between seeing a risk and enforcing a decision at the moment of borrowing.

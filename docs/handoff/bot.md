@@ -17,7 +17,7 @@ One crate, `crates/watcher`, one binary, `firebreak-watcher`: `shadow`, `shadow-
 - Borrow 1 is transaction `01c2ba7553c2e22d64adca8849a30f296c76fcd91f49a2eca383113d7d307b8b`. The recorded feed lacked it; it is there now.
 
 **Chain-tools**
-- `FIREBREAK_BOT_SECRET=S... firebreak-watcher run --policy C... --watch POOL:ASSET` prints one JSON line per trigger, recovery or new refusal. Each key needs testnet XLM for fees and nothing else. Several keys, separated by commas, send one trigger each. They must all be different.
+- `FIREBREAK_BOT_SECRET=S... firebreak-watcher run --policy C... --watch POOL:ASSET` prints JSON for calls, refusals, watcher health and the [durable incident journal](../OPERATIONS.md). Each key needs testnet XLM for fees and nothing else. Several keys, separated by commas, send one trigger each. They must all be different.
 - `response_seconds` runs from the close of the first ledger that can hold the bad round to the close of the ledger with the trigger.
 
 ## Watching a real pool in shadow mode

@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { defaults, scenarios, simulate, type Scenario, type Settings } from "../lib/resilience";
 import "./resilience.css";
+import { Historical, LocalRun } from "./Measured";
 
 export function Resilience() {
+  const [mode, setMode] = useState("Simulation");
   const [cfg, set] = useState(defaults);
   const r = simulate(cfg);
   const slider = (key: Exclude<keyof Settings, "scenario">, label: string, min: number, max: number, step = 1, unit = "") =>
@@ -12,11 +14,16 @@ export function Resilience() {
     </label>;
   return <>
     <div className="page-head">
-      <p className="kicker">Resilience Lab · Local simulation</p>
+      <p className="kicker">Resilience Lab · {mode}</p>
       <h1>When can borrowing resume?</h1>
-      <p className="lede">Change the conditions to see how Firebreak responds over 90 simulated minutes.
-        This model uses synthetic prices. It sends no transactions.</p>
+      <div className="lab-modes" role="group" aria-label="Evidence type">
+        {["Simulation", "Historical replay", "Local failover"].map(m => <button key={m}
+          className={mode === m ? "primary" : ""} aria-pressed={mode === m} onClick={() => setMode(m)}>{m}</button>)}
+      </div>
+      {mode === "Simulation" && <p className="lede">Change the conditions to see how Firebreak responds over 90 simulated minutes.
+        This model uses synthetic prices. It sends no transactions.</p>}
     </div>
+    {mode === "Historical replay" ? <Historical /> : mode === "Local failover" ? <LocalRun /> : (
     <section className="section lab">
       <div className="section-head">
         <label>Scenario
@@ -62,6 +69,6 @@ export function Resilience() {
           Real ledger ordering, contract execution, provider load and network latency are outside this model.</p>
         </details>
       </div>
-    </section>
+    </section>)}
   </>;
 }

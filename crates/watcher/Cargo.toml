@@ -18,3 +18,10 @@ sha2 = "0.10"
 stellar-strkey = "0.0.13"
 stellar-xdr = { version = "30", features = ["std", "base64"] }
 ureq = { version = "3", features = ["json"] }
+rusqlite = { version = "0.37", features = ["bundled"] }
+
+[dev-dependencies]
+firebreak-fixtures = { path = "../../contracts/fixtures" }
+firebreak-guardian = { path = "../../contracts/firebreak-guardian" }
+firebreak-policy = { path = "../../contracts/firebreak-policy" }
+soroban-sdk = { workspace = true, features = ["testutils"] }

@@ -1,0 +1,11 @@
+{
+  "cycles": 20,
+  "event": "local_failover",
+  "profile": "debug",
+  "recover_p50_us": 90357,
+  "recover_p95_us": 132893,
+  "trigger_p50_us": 50565,
+  "trigger_p95_us": 81064,
+  "captured_at": "2026-12-26T21:02:24.500Z",
+  "host": "win32/x64"
+}

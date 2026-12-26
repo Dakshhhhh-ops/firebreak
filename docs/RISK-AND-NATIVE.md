@@ -86,7 +86,7 @@ try { cargo test --locked -p firebreak-native } finally { Remove-Item Env:FIREBR
 
 The first suite uses Rust contract implementations against Blend WASM. The second loads the compiled adapter and feed into Soroban's test environment. The harness uses test assets, mocked user authorization and a stand-in backstop. One test explicitly disables authorization mocks for the reporting check. These are local functional tests, with no network throughput or production cost guarantee.
 
-The [five tests](../contracts/firebreak-native/src/test.rs) compare a control borrow against an adapter-protected borrow, check balances, repayment and later recovery, refuse insufficient or missing depth, reject stale data, check reporter authorization and replay, and exercise the exact deviation boundary. The example uses 600 seconds, 500 bps and 100,000 USD cents. These settings are independent of the dashboard controls.
+The [six tests](../contracts/firebreak-native/src/test.rs) compare a control borrow against an adapter-protected borrow, check balances, repayment and later recovery, refuse insufficient or missing depth, reject stale data, check reporter authorization and replay, and exercise the exact deviation boundary. A separate XLM position can still borrow in the tested pool during a USTRY disagreement. See [the isolation experiment](OPERATIONS.md#governance-and-isolation-experiments). The example uses 600 seconds, 500 bps and 100,000 USD cents. These settings are independent of the dashboard controls.
 
 ### Scope and rollout
 

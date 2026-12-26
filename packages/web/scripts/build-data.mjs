@@ -43,6 +43,7 @@ write("etherfuse", json("eval/etherfuse-example.json"));
 write("fixed", fixedExample());
 write("poollog", reducePoolLog(text("eval/live-shadow-fixed-v2.1.jsonl") ?? ""));
 write("risk", json("eval/risk-snapshot.json"));
+write("watcher", json("eval/watcher-benchmark.json"));
 write("race", countRace(json("eval/race.json")));
 write("deployment", json("deployments/testnet.json"));
 write("census", latest ? { file: snapshots + latest, ...json(snapshots + latest) } : null);

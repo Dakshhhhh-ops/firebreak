@@ -3,6 +3,7 @@
 mod alerts;
 mod bot;
 mod feed;
+mod journal;
 mod pool;
 mod replay;
 mod rpc;
@@ -82,6 +83,8 @@ enum Command {
     },
     /// Watch pools on testnet: call `trigger` when the check trips and `recover` when it can.
     Run {
+        #[arg(long, default_value = "firebreak.sqlite3")]
+        db: PathBuf,
         /// The Firebreak policy contract.
         #[arg(long, env = "FIREBREAK_POLICY")]
         policy: String,
@@ -93,6 +96,22 @@ enum Command {
         /// Seconds between polls. A ledger closes about every 5 s.
         #[arg(long, default_value_t = 0.25)]
         interval: f64,
+    },
+    /// Backfill the testnet incident journal without a signing key.
+    Reconcile {
+        #[arg(long, env = "FIREBREAK_POLICY")]
+        policy: String,
+        #[arg(long, default_value = "firebreak.sqlite3")]
+        db: PathBuf,
+        #[arg(long, default_value = "https://soroban-testnet.stellar.org")]
+        rpc: Vec<String>,
+    },
+    /// Read a local incident journal without contacting the network.
+    IncidentReport {
+        #[arg(long, env = "FIREBREAK_POLICY")]
+        policy: String,
+        #[arg(long, default_value = "firebreak.sqlite3")]
+        db: PathBuf,
     },
     /// Run the same loop over a recorded feed. No network, no key.
     ReplayFeed {
@@ -155,7 +174,21 @@ fn main() -> Result<()> {
             println!("{}", serde_json::to_string_pretty(&s)?);
             Ok(())
         }
+        Command::IncidentReport { policy, db } => {
+            rpc::address(&policy)?;
+            anyhow::ensure!(db.is_file(), "missing incident database");
+            println!("{}", journal::Journal::open(&db, &policy)?.report()?);
+            Ok(())
+        }
+        Command::Reconcile { policy, db, rpc } => {
+            rpc::address(&policy)?;
+            let mut journal = journal::Journal::open(&db, &policy)?;
+            let client = rpc::Rpc::new(rpc, RECORDER_TIMEOUT);
+            while !journal::sync(&mut journal, &client, &policy)? {}
+            Ok(())
+        }
         Command::Run {
+            db,
             policy,
             targets,
             rpc,
@@ -171,7 +204,7 @@ fn main() -> Result<()> {
                 volley: rpc::volley::Volley::new(&seed)?,
                 shot: None,
             }
-            .run(targets, Duration::from_secs_f64(interval))
+            .run(targets, Duration::try_from_secs_f64(interval)?, db)
         }
         Command::ReplayFeed {
             recording,
@@ -191,3 +224,6 @@ fn main() -> Result<()> {
         }
     }
 }
+
+#[cfg(test)]
+mod local;
