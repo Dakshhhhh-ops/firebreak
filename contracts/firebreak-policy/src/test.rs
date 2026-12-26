@@ -325,6 +325,30 @@ fn a_false_freeze_never_buys_a_trip_free_window() {
 // ---- recovery
 
 #[test]
+fn duplicates_do_not_move_the_hold_and_a_new_bad_round_breaks_recovery() {
+    let t = active();
+    let asset = &t.w.ustry;
+    t.rounds(1, BAD);
+    let first = t.trigger(asset).unwrap();
+    t.rounds(K - 1, ONE);
+    for _ in 0..4 {
+        assert_eq!(t.trigger(asset), Err(Error::AlreadyOpen));
+    }
+    t.rounds(1, BAD);
+    t.rounds(K - 1, ONE);
+    assert_eq!(t.recover(asset), Err(Error::NotRecovered));
+    assert!(!t.can_borrow());
+    assert_eq!(t.p.incident_count(), 1);
+    let open = t.p.open_incident(&t.pool, asset).unwrap();
+    assert_eq!(open.id, first.id);
+    assert_eq!(open.opened_ledger, first.opened_ledger);
+    assert_eq!(open.evidence_hash, first.evidence_hash);
+    t.rounds(1, ONE);
+    t.recover(asset).unwrap();
+    assert!(t.can_borrow());
+}
+
+#[test]
 fn recovery_refuses_a_dragged_baseline() {
     let t = active();
     t.rounds(1, BAD);

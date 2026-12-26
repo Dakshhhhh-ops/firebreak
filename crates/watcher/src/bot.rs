@@ -14,7 +14,13 @@ use crate::rpc::{
 };
 use anyhow::{Context, Result};
 use serde_json::{json, Value};
-use std::{str::FromStr, thread::sleep, time::Duration};
+use std::{
+    collections::{HashMap, HashSet, VecDeque},
+    str::FromStr,
+    sync::mpsc::{sync_channel, SyncSender},
+    thread::sleep,
+    time::Duration,
+};
 
 /// firebreak-policy errors that mean "nothing to do": NotTripped, AlreadyOpen, AlreadyFrozen.
 const TRIGGER_IDLE: [&str; 3] = [
@@ -45,7 +51,7 @@ pub trait Chain {
 }
 
 /// `POOL:ASSET`, both contract addresses.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct Target {
     pub pool: String,
     pub asset: String,
@@ -76,6 +82,43 @@ pub struct Event {
     pub evidence: Option<(u32, u32)>,
 }
 
+// Advisory only. Never use these process-local observations to authorize a call.
+#[derive(Default)]
+struct Incidents {
+    last_id: Option<u64>,
+    times: VecDeque<u64>,
+    reviewing: bool,
+}
+
+impl Incidents {
+    fn observe(&mut self, id: u64, at: u64) -> bool {
+        if self.last_id.is_some_and(|last| id <= last) {
+            return false;
+        }
+        self.last_id = Some(id);
+        self.times.retain(|&t| at.saturating_sub(t) < 3600);
+        if self.times.is_empty() {
+            self.reviewing = false;
+        }
+        let review = !self.reviewing && self.times.len() == 2;
+        self.reviewing |= review;
+        if self.times.len() == 3 {
+            self.times.pop_front();
+        }
+        self.times.push_back(at);
+        review
+    }
+}
+
+fn unique_watches(targets: Vec<Target>) -> Vec<Watch> {
+    let mut seen = HashSet::new();
+    targets
+        .into_iter()
+        .filter(|t| seen.insert(t.clone()))
+        .map(Watch::new)
+        .collect()
+}
+
 pub struct Watch {
     pub target: Target,
     last_ledger: u32,
@@ -88,6 +131,8 @@ pub struct Watch {
     last_idle: Option<u32>,
     /// Already said that the price can't be judged.
     blind: bool,
+    inspect_from: u32,
+    fast_refusal: Option<(u32, String)>,
 }
 
 impl Watch {
@@ -101,6 +146,8 @@ impl Watch {
             recover_from: 0,
             last_idle: None,
             blind: false,
+            inspect_from: 0,
+            fast_refusal: None,
         }
     }
 
@@ -119,7 +166,14 @@ impl Watch {
                     self.last_clean = Some(ledger);
                     self.first_tripped = None;
                 }
-                let triggered = chain.call(&self.target, "trigger")?;
+                // Reuse only a known contract refusal from this poll, target and ledger.
+                // A newer check, transport error or fresh poll always gets another chance.
+                let triggered = match self.fast_refusal.take() {
+                    Some((at, code)) if at == ledger && TRIGGER_IDLE.contains(&code.as_str()) => {
+                        Err(code)
+                    }
+                    _ => chain.call(&self.target, "trigger")?,
+                };
                 let code = triggered.as_ref().err().map(|e| error_code(e));
                 let idle = code.is_some_and(|c| TRIGGER_IDLE.contains(&c));
                 // Say it once, then go on to `recover`: a silent feed must not hold that up.
@@ -147,7 +201,7 @@ impl Watch {
                 return Ok(None);
             }
             if function == "recover" && code == DAO_ONLY {
-                self.recover_from = ledger + DAO_ONLY_PAUSE;
+                self.recover_from = ledger.saturating_add(DAO_ONLY_PAUSE);
             }
             // The rest needs a person, and comes back at every ledger. Say each thing once.
             let refusal = format!("{function} {code}");
@@ -193,13 +247,24 @@ impl Live {
 
     /// Runs until it is stopped. One JSON line on stdout for each event.
     pub fn run(&mut self, targets: Vec<Target>, interval: Duration) -> Result<()> {
-        let mut watches: Vec<Watch> = targets.into_iter().map(Watch::new).collect();
+        let mut watches = unique_watches(targets);
+        let observer = self.observer(watches.len());
         loop {
             for w in &mut watches {
+                w.fast_refusal = None;
                 // First and alone: this is the race. The rest can wait for the answer.
-                match self.volley(w) {
+                match self.volley(w, &observer) {
                     Ok(Some(line)) => {
                         println!("{line}");
+                        if line["status"] == "SUCCESS" {
+                            w.recover_from = 0;
+                            w.inspect_from = 0;
+                            Self::inspect(
+                                w,
+                                &observer,
+                                line["included_ledger"].as_u64().unwrap_or_default() as u32,
+                            );
+                        }
                         continue;
                     }
                     Ok(None) => {}
@@ -212,6 +277,12 @@ impl Live {
                             shot.describe(&mut line);
                         }
                         println!("{line}");
+                        if e.function == "trigger" && line["status"] == "SUCCESS" {
+                            w.inspect_from = 0;
+                            Self::inspect(w, &observer, e.ledger);
+                        } else if e.function == "recover" && line["status"] == "SUCCESS" {
+                            w.inspect_from = 0;
+                        }
                     }
                     Ok(None) => {}
                     Err(e) => eprintln!("{} {}: {e:#}; retrying", w.target.pool, w.target.asset),
@@ -222,16 +293,74 @@ impl Live {
     }
 
     /// Triggers from every account if a trigger is due. `None` if not.
-    fn volley(&mut self, w: &mut Watch) -> Result<Option<Value>> {
+    fn volley(&mut self, w: &mut Watch, observer: &SyncSender<Target>) -> Result<Option<Value>> {
         let args = Self::args(&w.target)?;
         let shot = match self.volley.fire(&self.rpc, &self.policy, "trigger", args)? {
             Ok(shot) => shot,
-            Err((ledger, _)) => {
+            Err((ledger, refusal)) => {
+                let code = error_code(&refusal);
+                if code == TRIGGER_IDLE[1] {
+                    Self::inspect(w, observer, ledger);
+                } else {
+                    w.inspect_from = 0;
+                }
+                if TRIGGER_IDLE.contains(&code) {
+                    w.fast_refusal = Some((ledger, code.to_owned()));
+                }
                 w.last_idle = Some(ledger);
                 return Ok(None);
             }
         };
         Ok(Some(self.shot_line(&w.target, w.last_idle, &shot)))
+    }
+
+    fn inspect(w: &mut Watch, observer: &SyncSender<Target>, ledger: u32) {
+        if ledger >= w.inspect_from {
+            if observer.try_send(w.target.clone()).is_ok() {
+                w.inspect_from = ledger.saturating_add(12);
+            } else {
+                w.inspect_from = ledger.saturating_add(1);
+                eprintln!(
+                    "incident review deferred for {} {}",
+                    w.target.pool, w.target.asset
+                );
+            }
+        }
+    }
+
+    // Advisory reads never delay the next pool's trigger or use a signing key.
+    fn observer(&self, capacity: usize) -> SyncSender<Target> {
+        let (tx, rx) = sync_channel::<Target>(capacity);
+        let (rpc, policy) = (self.rpc.observer(), self.policy.clone());
+        std::thread::spawn(move || {
+            let mut histories = HashMap::<Target, Incidents>::new();
+            for t in rx {
+                let read =
+                    Self::args(&t).and_then(|args| rpc.simulate(&policy, "open_incident", args));
+                let Some(v) = read.ok().and_then(|sim| sim.result.ok()) else {
+                    eprintln!("incident review unavailable for {} {}", t.pool, t.asset);
+                    continue;
+                };
+                let (Some(id), Some(at)) = (
+                    crate::rpc::number(&v["id"]),
+                    crate::rpc::number(&v["opened_ts"]),
+                ) else {
+                    continue; // Already closed.
+                };
+                let history = histories.entry(t.clone()).or_default();
+                if history.last_id.is_some_and(|last| id <= last) {
+                    continue;
+                }
+                let review = history.observe(id, at);
+                println!(
+                    "{}",
+                    json!({"event":"incident_observed","pool":t.pool,"asset":t.asset,
+                    "incident_id":id,"opened_ts":at,"dao_only":v["dao_only"],"mode":v["mode"],
+                    "review_repeated_incidents":review})
+                );
+            }
+        });
+        tx
     }
 
     fn shot_line(&self, t: &Target, last_idle: Option<u32>, shot: &Shot) -> Value {
@@ -389,6 +518,61 @@ mod tests {
     fn watch() -> Watch {
         let c = "CCCCIQSDILITHMM7PBSLVDT5MISSY7R26MNZXCX4H7J5JQ5FPIYOGYFS";
         Watch::new(format!("{c}:{c}").parse().unwrap())
+    }
+
+    #[test]
+    fn ten_thousand_duplicate_observations_do_not_hide_the_next_trigger() {
+        let t = watch().target;
+        let mut watches = unique_watches(vec![t; 10_000]);
+        assert_eq!(watches.len(), 1);
+        let w = &mut watches[0];
+        let mut chain = fake(&[(1, true)]);
+        w.step(&mut chain).unwrap();
+        for _ in 0..10_000 {
+            chain.script.push((1, true));
+            assert!(w.step(&mut chain).unwrap().is_none());
+        }
+        chain.script.extend([(2, false), (3, true)]);
+        w.step(&mut chain).unwrap();
+        w.step(&mut chain).unwrap();
+        assert_eq!(chain.calls, ["trigger", "recover", "trigger"]);
+    }
+
+    #[test]
+    fn same_ledger_refusal_is_reused_but_newer_evidence_is_checked() {
+        let mut w = watch();
+        let mut chain = fake(&[(1, true), (2, true)]);
+        w.fast_refusal = Some((1, TRIGGER_IDLE[1].into()));
+        assert!(w.step(&mut chain).unwrap().is_none());
+        w.fast_refusal = Some((1, TRIGGER_IDLE[1].into()));
+        w.step(&mut chain).unwrap();
+        assert_eq!(chain.calls, ["trigger"]);
+    }
+
+    #[test]
+    fn continuous_openings_do_not_spam_review_at_hour_boundary() {
+        let mut history = Incidents::default();
+        for n in 0..20 {
+            assert_eq!(history.observe(n, n * 1200), n == 2);
+        }
+    }
+
+    #[test]
+    fn review_counts_distinct_incidents_and_rearms_after_a_quiet_period() {
+        let mut history = Incidents::default();
+        for (id, at, review) in [
+            (1, 0, false),
+            (2, 20, false),
+            (2, 30, false),
+            (3, 40, true),
+            (4, 50, false),
+            (5, 3650, false),
+            (6, 3651, false),
+            (7, 3652, true),
+        ] {
+            assert_eq!(history.observe(id, at), review);
+            assert!(history.times.len() <= 3);
+        }
     }
 
     #[test]

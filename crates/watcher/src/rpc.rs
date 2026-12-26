@@ -59,6 +59,11 @@ pub struct Sent {
 }
 
 impl Rpc {
+    /// Separate connection pool and failover cursor for advisory reads.
+    pub fn observer(&self) -> Self {
+        Self::new(self.urls.clone(), self.timeout)
+    }
+
     pub fn new(urls: Vec<String>, timeout: Duration) -> Self {
         Rpc {
             urls,

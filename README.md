@@ -172,6 +172,8 @@ Our [mainnet census](docs/DETAILS.md#all-six-opened-pools) of 23 Dec 2026 (UTC) 
 
 ## Run it yourself
 
+Open **Resilience Lab** at `/#/resilience` on the local web app to model duplicate alarms, outages, recovery and loan timing. See the [threat model and operator guide](docs/RESILIENCE.md).
+
 Needs rustup and Node 22.18 or newer, on Linux, macOS or Windows (Git Bash).
 
 ```sh

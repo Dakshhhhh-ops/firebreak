@@ -1,0 +1,18 @@
+.lab label strong { float: right; color: var(--held); }
+.lab select { margin-top: .4rem; }
+.lab-stats { display: flex; flex-wrap: wrap; gap: 1rem 2rem; margin: 1rem 0; padding: 1rem; background: var(--wash); }
+.lab-stats dt { color: var(--muted); font-size: .85rem; }
+.lab-stats dd { font-weight: bold; font-size: 1.45rem; }
+.lab-track { display: flex; gap: 2px; height: 2.4rem; margin: .5rem 0; }
+.lab-track span { flex: 1; }
+.lab [data-state] { background: repeating-linear-gradient(135deg, var(--ink) 0 3px, #fff 3px 5px); }
+.lab [data-state="Open"] { background: #b5d9cc; }
+.lab [data-state="Restricted"] { background: var(--lost); }
+.lab [data-state="Recovering"] { background: var(--held); }
+.lab-axis, .lab-key { display: flex; flex-wrap: wrap; gap: .45rem 1rem; }
+.lab-axis { justify-content: space-between; }
+.lab-key { margin-top: .75rem; }
+.lab-key i { display: inline-block; width: .8rem; height: .8rem; margin-right: .4rem; }
+.lab li { display: grid; grid-template-columns: 5rem 1fr; border-top: 1px solid var(--line); padding: .6rem 0; }
+.lab summary { color: var(--held); cursor: pointer; }
+.lab details p { margin-top: .6rem; }

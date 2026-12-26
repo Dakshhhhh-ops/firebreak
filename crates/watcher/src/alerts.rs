@@ -18,8 +18,9 @@ use serde_json::{json, Value};
 use std::{
     collections::{BTreeMap, HashSet},
     fs::File,
+    io::{BufRead, BufReader},
     path::Path,
-    sync::mpsc::{channel, Receiver, Sender},
+    sync::mpsc::{sync_channel, Receiver, SyncSender},
     thread::{self, sleep},
     time::{Duration, Instant},
 };
@@ -205,15 +206,55 @@ struct Delivery {
     tries: u32,
 }
 
+const CAPACITY: usize = 32;
+
+// The append-only alert log doubles as a FIFO. Each destination has its own
+// cursor, so even a day-long outage needs only CAPACITY messages in memory.
+struct Outbox {
+    name: &'static str,
+    reader: BufReader<File>,
+    delivered: HashSet<String>,
+    tx: SyncSender<Value>,
+    pending: usize,
+}
+
+impl Outbox {
+    fn refill(&mut self) -> Result<()> {
+        let mut line = String::new();
+        while self.pending < CAPACITY {
+            line.clear();
+            if self.reader.read_line(&mut line)? == 0 {
+                break;
+            }
+            let row: Value = serde_json::from_str(&line)?;
+            if row["type"] != "alert"
+                || !row["targets"]
+                    .as_array()
+                    .is_some_and(|ts| ts.iter().any(|t| t == self.name))
+            {
+                continue;
+            }
+            let id = row["message"]["id"].as_str().context("missing alert id")?;
+            if self.delivered.remove(id) {
+                continue;
+            }
+            self.tx
+                .try_send(row["message"].clone())
+                .map_err(|_| anyhow::anyhow!("{} worker unavailable", self.name))?;
+            self.pending += 1;
+        }
+        Ok(())
+    }
+}
+
 pub struct Alerter {
     file: File,
     pool: Value,
     /// Open problems: (kind, reserve) to key.
     active: BTreeMap<(String, String), u64>,
     raised: u64,
-    queues: Vec<(&'static str, Sender<Value>)>,
+    queues: Vec<Outbox>,
     done: Receiver<Delivery>,
-    waiting: usize,
 }
 
 impl Alerter {
@@ -249,12 +290,24 @@ impl Alerter {
                 _ => {}
             }
         }
-        let (report, done) = channel();
+        drop(lines);
+        let (report, done) = sync_channel(CAPACITY * targets.len());
         let mut queues = Vec::new();
         for t in targets {
-            let (tx, rx) = channel();
+            let (tx, rx) = sync_channel(CAPACITY);
             let report = report.clone();
-            queues.push((t.name(), tx));
+            let name = t.name();
+            queues.push(Outbox {
+                name,
+                tx,
+                pending: 0,
+                reader: BufReader::new(File::open(path)?),
+                delivered: delivered
+                    .iter()
+                    .filter(|(_, target)| target == name)
+                    .map(|(id, _)| id.clone())
+                    .collect(),
+            });
             thread::spawn(move || deliver(&t, &rx, &report, first_wait));
         }
         let mut a = Alerter {
@@ -264,25 +317,13 @@ impl Alerter {
             raised,
             queues,
             done,
-            waiting: 0,
         };
-        // Raised before a restart and not delivered: goes out now.
-        for v in lines.into_iter().filter(|v| v["type"] == "alert") {
-            let id = v["message"]["id"].as_str().unwrap_or_default().to_string();
-            let old: Vec<_> = v["targets"].as_array().into_iter().flatten().collect();
-            let missing = |name: &str| {
-                old.iter().any(|t| *t == name) && !delivered.contains(&(id.clone(), name.into()))
-            };
-            a.queue(&v["message"], &missing);
-        }
+        a.refill()?;
         Ok(a)
     }
 
-    fn queue(&mut self, message: &Value, wanted: &dyn Fn(&str) -> bool) {
-        for (_, tx) in self.queues.iter().filter(|(name, _)| wanted(name)) {
-            // A thread only ends when this struct is dropped.
-            self.waiting += tx.send(message.clone()).is_ok() as usize;
-        }
+    fn refill(&mut self) -> Result<()> {
+        self.queues.iter_mut().try_for_each(Outbox::refill)
     }
 
     /// Reports the present state of one thing. Sends only if it changed. The end is a quiet message.
@@ -332,14 +373,14 @@ impl Alerter {
         let message = json!({ "source": "firebreak-watcher", "version": 1, "id": id, "test": false,
             "kind": kind, "event": event, "quiet": quiet, "pool": self.pool, "reserve": n.reserve,
             "ledger": n.ledger, "raised_at": now, "facts": n.facts, "text": text, "does_not": DOES_NOT });
-        let names: Vec<_> = self.queues.iter().map(|q| q.0).collect();
+        let names: Vec<_> = self.queues.iter().map(|q| q.name).collect();
         append(
             &mut self.file,
             &json!({ "type": "alert", "kind": kind, "reserve": n.reserve.unwrap_or_default(), "event": event,
                 "key": key, "targets": names, "message": message }),
         )?;
         self.raised += 1;
-        self.queue(&message, &|_| true);
+        self.refill()?;
         println!("alert: {kind} {event}");
         Ok(())
     }
@@ -355,10 +396,10 @@ impl Alerter {
     /// Waits until everything is delivered or the time is up. The rest is sent by the next run.
     pub fn finish(&mut self, limit: Duration) -> Result<()> {
         let until = Instant::now() + limit;
-        while self.waiting > 0 {
+        while self.queues.iter().any(|q| q.pending > 0) {
             let left = until.saturating_duration_since(Instant::now());
             let Ok(d) = self.done.recv_timeout(left) else {
-                eprintln!("{} alerts are still waiting for the next run", self.waiting);
+                eprintln!("undelivered alerts remain in the log for the next run");
                 break;
             };
             self.write(d)?;
@@ -367,17 +408,28 @@ impl Alerter {
     }
 
     fn write(&mut self, d: Delivery) -> Result<()> {
-        self.waiting -= 1;
         append(
             &mut self.file,
             &json!({ "type": "delivery", "id": d.id, "target": d.target, "ok": d.ok,
                 "tries": d.tries, "at": unix_now() }),
-        )
+        )?;
+        let q = self
+            .queues
+            .iter_mut()
+            .find(|q| q.name == d.target)
+            .context("unknown delivery target")?;
+        q.pending -= 1;
+        q.refill()
     }
 }
 
 /// One target's thread: messages in order, each until it is delivered or too old.
-fn deliver(t: &Target, queue: &Receiver<Value>, report: &Sender<Delivery>, first_wait: Duration) {
+fn deliver(
+    t: &Target,
+    queue: &Receiver<Value>,
+    report: &SyncSender<Delivery>,
+    first_wait: Duration,
+) {
     let http = agent();
     for message in queue {
         let raised = message["raised_at"].as_u64().unwrap_or(0);
@@ -509,6 +561,30 @@ pub mod tests {
     }
 
     const WAIT: Duration = Duration::from_secs(8);
+
+    #[test]
+    fn backlog_spills_to_disk_and_drains_in_order() {
+        let (p, fake) = (path("overflow"), Fake::new(&[]));
+        let mut a = open(&p, vec![fake.target()]);
+        for i in 0..CAPACITY + 4 {
+            let n = Note {
+                ledger: i as u32,
+                ..note("incident")
+            };
+            a.once("test", n, false).unwrap();
+        }
+        assert_eq!(a.queues[0].pending, CAPACITY);
+        a.finish(WAIT).unwrap();
+        assert_eq!(a.queues[0].pending, 0);
+        drop(a);
+        open(&p, vec![fake.target()]).finish(WAIT).unwrap();
+        let got: Vec<_> = fake
+            .bodies()
+            .iter()
+            .map(|v| v["ledger"].as_u64().unwrap())
+            .collect();
+        assert_eq!(got, (0..CAPACITY as u64 + 4).collect::<Vec<_>>());
+    }
 
     fn note(sentence: &str) -> Note {
         Note {
