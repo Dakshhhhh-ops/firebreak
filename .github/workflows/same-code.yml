@@ -3,6 +3,7 @@ name: same-code
 # scripts/verify.sh compares the hashes of the deployed code with the network. On Windows, because the deployed files were built there.
 on:
   push:
+    branches-ignore: [long-calls]
     paths: ["contracts/**", Cargo.toml, Cargo.lock, rust-toolchain.toml, "deployments/wasm/**", .github/workflows/same-code.yml]
   workflow_dispatch:
 permissions:

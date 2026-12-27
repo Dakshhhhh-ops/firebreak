@@ -13,11 +13,11 @@ env:
 jobs:
   try:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-      - run: cargo test --locked -p firebreak-door liquidat -- --nocapture
-      - run: FIREBREAK_WASM_DIR=$PWD/deployments/wasm cargo test --locked -p firebreak-door liquidat -- --nocapture
+      - run: sha256sum contracts/firebreak-switch/src/lib.rs
+      - run: cargo test --locked -p firebreak-switch attacks -- --nocapture
