@@ -269,6 +269,14 @@ fn an_asset_without_a_rule_or_a_policy_is_refused() {
     assert_eq!(ask(&t), refused(ustry, Why::NoRule));
 }
 
+/// Then nobody judged the price, whatever the owner has set.
+#[test]
+fn an_engine_that_fails_has_a_reason_of_its_own() {
+    let t = setup();
+    t.w.e.register_at(&t.engine.address, Silent, ()); // it has no `check`
+    assert_eq!(ask(&t), refused(&t.w.usdc, Why::EngineFailed));
+}
+
 /// Without a second source a held price would pass once it fills the history,
 /// so silence from the second source is a refusal.
 #[test]

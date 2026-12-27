@@ -87,15 +87,14 @@ fn whoever_is_liquidated_can_pay_back_or_add_collateral_at_any_price() {
             liquidate(&t);
             assert!(t.direct(&t.user, &[bring]).is_err());
             assert_eq!(t.direct(&t.user, &[bring, cancel]), NO_LOANS);
-            for not_enough in [
-                &[bring] as &Requests,
-                &[cancel],
-                // Nothing may leave the pool in the same request.
-                &[bring, cancel, (WITHDRAW_COLLATERAL, ustry, 1)],
-            ] {
-                let answer = t.through(&t.user, not_enough);
-                assert_eq!(answer, refused(ustry, Why::Abnormal));
-            }
+            // Alone neither is enough, as at every Blend pool: the liquidation goes on,
+            // and the debt is too large at that price.
+            assert_eq!(t.through(&t.user, &[bring]), Err(Some(1212)));
+            assert_eq!(t.through(&t.user, &[cancel]), Err(Some(INVALID_HF)));
+            // If something leaves the pool in the same request, the price counts.
+            let out = (WITHDRAW_COLLATERAL, ustry, 1);
+            let answer = t.through(&t.user, &[bring, cancel, out]);
+            assert_eq!(answer, refused(ustry, Why::Abnormal));
             assert_eq!(t.through(&t.user, &[bring, cancel]), DONE);
             assert!(t.w.pool.try_get_auction(&0, &t.user.address).is_err());
             assert_eq!(t.w.status(), rest);
@@ -103,16 +102,19 @@ fn whoever_is_liquidated_can_pay_back_or_add_collateral_at_any_price() {
     }
 }
 
-/// Once the price is normal again, ending it is enough.
+/// Once the pool's own price is normal again, ending it is enough. It doesn't matter
+/// that the second source is wrong now, though nobody gets a loan at that.
 #[test]
 fn a_false_liquidation_is_cancelled_through_the_door() {
     for t in both() {
         t.round(ONE / 7);
         liquidate(&t);
-        t.round(ONE);
-        let cancel = [(DELETE_AUCTION, &t.user.address, 0)];
-        assert_eq!(t.direct(&t.user, &cancel), NO_LOANS);
-        assert_eq!(t.through(&t.user, &cancel), DONE);
+        t.rounds(1, ONE, ONE / 2);
+        let cancel = (DELETE_AUCTION, &t.user.address, 0);
+        assert_eq!(t.direct(&t.user, &[cancel]), NO_LOANS);
+        let loan = t.through(&t.user, &[cancel, (BORROW, &t.w.usdc, 1)]);
+        assert_eq!(loan, refused(&t.w.ustry, Why::Abnormal));
+        assert_eq!(t.through(&t.user, &[cancel]), DONE);
         assert!(t.w.pool.try_get_auction(&0, &t.user.address).is_err());
     }
 }
@@ -151,9 +153,11 @@ fn paying_back_too_much_gains_nothing() {
         let [pool, user] = held();
         assert_eq!(t.through(&t.user, &[(REPAY, usdc, 500)]), DONE);
         assert_eq!(held(), [pool + owed, user - owed]);
-        // Whoever owes nothing has nothing to pay back.
-        let answer = t.through(&t.user, &[(REPAY, usdc, 500)]);
-        assert_eq!(answer, refused(&w.ustry, Why::Abnormal));
+        // Whoever owes nothing has nothing to pay back, on both ways.
+        let again = [(REPAY, usdc, 500)];
+        let answer = t.through(&t.user, &again).map(|_| ());
+        assert!(answer.is_err());
+        assert_eq!(answer, t.direct(&t.user, &again));
         assert_eq!(held(), [pool + owed, user - owed]);
     }
 }

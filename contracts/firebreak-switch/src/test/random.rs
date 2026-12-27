@@ -7,6 +7,8 @@ use std::cell::RefCell;
 
 /// Tokens an hour, low enough for random loans to meet it.
 const LIMIT: i128 = 400 * UNIT;
+/// The requests with which nothing leaves the pool.
+const BRINGS: [u32; 4] = [SUPPLY, SUPPLY_COLLATERAL, REPAY, DELETE_AUCTION];
 
 #[derive(Clone, Debug)]
 enum Op {
