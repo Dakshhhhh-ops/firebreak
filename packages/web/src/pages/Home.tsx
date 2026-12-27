@@ -10,28 +10,36 @@ import { isConcentrated, RECORDED, sharesLine } from "../lib/holders";
 import { INSTALL, moneyLine, why } from "../lib/install";
 import { oneOnOne } from "../lib/race";
 import { type Borrow, borrowsOf, outcome, segments, type Start } from "../lib/replay";
+import { asTwins } from "../lib/twins";
 import { ContractLink, Key, Missing, Section, Split, Table, Tx } from "../ui";
+import { Attack } from "./Attack";
 
 const replay = replayJson as unknown as Replay | null;
 const incident = incidentJson as Incident | null;
 const census = censusJson as unknown as Census | null;
 const results = resultsJson as unknown as Results | null;
 const deployment = deploymentJson as unknown as Deployment | null;
+const twins = asTwins(deployment?.twins);
+
+/** How long the loans took, and how long after the last one borrowing stopped. */
+function february(replay: Replay, { stopped_ts }: Incident) {
+  const loans = borrowsOf(replay), last = loans[loans.length - 1].ts;
+  return `It took ${count(loans.length, "loan")} in ${last - loans[0].ts} seconds. New borrowing stopped ${duration(stopped_ts - last)} after the last one.`;
+}
 
 export function Home() {
   return (
     <>
       <header className="page-head home">
-        <p className="kicker">Firebreak for Blend pools: an oracle brake</p>
-        <h1>One bad price cost a lending pool {replay ? usdShort(replay.borrowed_usd_without_firebreak) : "millions"}. How fast would a stop have had to be?</h1>
+        <h1>One attack, two lending pools. One paid, one refused.</h1>
         <p className="lede">
-          {incident
-            ? `On ${date(incident.ts)} someone spent ${incident.cost_usdc.toFixed(2)} USDC to push the price of USTRY, a rarely traded token, from ${incident.price_before.toFixed(2)} to ${incident.price.toFixed(2)}. `
-            : "In February 2026 one small trade pushed up the price of USTRY, a rarely traded token. "}
-          YieldBlox, a pool on the lending protocol Blend, believed it and lent against the tokens at that price.
+          {replay && incident
+            ? `On ${date(incident.ts)} the people who had lent money to YieldBlox, a lending pool on the Stellar network, paid for a false price. An attacker borrowed about ${usdShort(replay.borrowed_usd_without_firebreak)} from it. ${february(replay, incident)}`
+            : "In February 2026 the people who had lent money to YieldBlox, a lending pool on the Stellar network, paid for a false price."}
         </p>
-        <p className="lede">Firebreak is an emergency brake for such pools. When a price looks wrong, anyone can ask its contract to stop new borrowing, and the contract checks the evidence itself. Move the slider to see what a stop would have saved.</p>
+        <p className="lede">With Firebreak, a pool's owners decide in advance what counts as a false price. When one appears, anyone can stop new loans, and a program on the network checks the price itself. People can still take their money out and pay loans back.</p>
       </header>
+      {twins ? <Attack t={twins} /> : <Missing file="deployments/testnet.json">The recorded attack on two pools is not there.</Missing>}
       {replay ? <Simulator replay={replay} /> : <Missing file="eval/replay-yieldblox.json">The replay of the attack has not been produced yet.</Missing>}
       <WhoCanUse />
       <Section id="how" title="How it works">
@@ -70,7 +78,12 @@ function Simulator({ replay }: { replay: Replay }) {
   const since = start === "first_bad_round" ? "the first bad price" : "the pool accepted it";
 
   return (
-    <section className="sim" aria-label="Replay with a response-time slider">
+    <section className="sim" aria-labelledby="slider">
+      <h2 id="slider">How fast would a stop have had to be in February?</h2>
+      <p>
+        {incident && `Someone spent ${incident.cost_usdc.toFixed(2)} USDC to push the price of USTRY, a rarely traded token, from ${incident.price_before.toFixed(2)} to ${incident.price.toFixed(2)}. `}
+        YieldBlox believed it and lent against the tokens at that price. Move the slider to see which loans a stop would have blocked.
+      </p>
       <fieldset className="choice">
         <legend>Count the seconds from</legend>
         <label><input type="radio" name="start" checked={start === "first_bad_round"} onChange={() => setStart("first_bad_round")} />the first bad price, {clock(firstBad)}</label>
@@ -229,32 +242,32 @@ function Pools() {
   const lp = census.backstops.find((b) => b.id === stuck[0]?.backstop)?.lp;
   const sameBackstop = stuck.every((p) => p.backstop === stuck[0].backstop);
   return (
-    <Section id="pools" title="Each pool in detail" note={<>
-      <p>Read from Stellar mainnet on {date(Date.parse(census.generated_at) / 1000)}, ledger {int(census.latest_ledger)}.</p>
-      <p>A pool's <dfn>backstop</dfn> is its insurance fund. Blend limits which status a pool may have by how much of the fund is waiting to be withdrawn.</p>
-      <p>On Ice stops new borrowing. Frozen also stops deposits.</p>
-    </>}>
+    <Section id="pools" title="Each pool in detail">
       <p>Installing the brake would not reopen a pool. Where borrowing is off, the use is that when it comes back, it comes back with a brake.</p>
-      <Table stack label="Blend pools on mainnet">
-        <thead><tr><th>Pool</th><th>When we looked</th><th>Backstop waiting to leave</th><th>Blend would accept now</th><th>Install Firebreak</th><th>Why</th></tr></thead>
-        <tbody>{pools.map((p) => (
-          <tr key={p.id}>
-            <td className="lead">{p.name} <small className="nowrap"><ContractLink id={p.id} net="public" /></small></td>
-            <td data-l="When we looked"><div>{STATUS[p.status][0]} <small>({STATUS[p.status][1]})</small></div></td>
-            <td data-l="Backstop leaving">{p.backstop_q4w_pct.toFixed(1)}%</td>
-            <td data-l="Blend would accept">{p.status_allowed_now.join(", ").replace("On-Ice", "On Ice")}</td>
-            <td data-l="Install Firebreak"><strong>{INSTALL[p.can_install]}</strong></td>
-            <td data-l="Why">{why(p)}</td>
-          </tr>
-        ))}</tbody>
-      </Table>
-      <p>For pools run by an account, "could" means the keys listed on-chain carry enough weight to sign. It doesn't show that anyone still has those keys.</p>
-      {stuck.length > 0 && lp && sameBackstop && <p>{stuck.length} of the {pools.length} can't go back to Active at all for now. They share an older backstop, and the token it holds is backed by only {lp.blnd.toFixed(1)} BLND (Blend's own token) and {lp.usdc.toFixed(3)} USDC, far below what Blend asks for.</p>}
-      <p className="muted">
-        {setup > 0 && `We also found ${count(setup, "pool")} still in setup, which never opened. `}
-        {empty.map((p) => `${p.name} has left setup, but its backstop is empty and it is ${STATUS[p.status][1]}, so we don't count it as opened. ${why(p)} `)}
-        {!census.list_complete && "This list may be incomplete: Blend has no list of all its pools."}
-      </p>
+      <details>
+        <summary>Status, insurance fund and reason for each of the {pools.length} pools</summary>
+        <p>Read from Stellar mainnet on {date(Date.parse(census.generated_at) / 1000)}, ledger {int(census.latest_ledger)}. A pool's <dfn>backstop</dfn> is its insurance fund. Blend limits which status a pool may have by how much of the fund is waiting to be withdrawn. On Ice stops new borrowing. Frozen also stops deposits.</p>
+        <Table stack label="Blend pools on mainnet">
+          <thead><tr><th>Pool</th><th>When we looked</th><th>Backstop waiting to leave</th><th>Blend would accept now</th><th>Install Firebreak</th><th>Why</th></tr></thead>
+          <tbody>{pools.map((p) => (
+            <tr key={p.id}>
+              <td className="lead">{p.name} <small className="nowrap"><ContractLink id={p.id} net="public" /></small></td>
+              <td data-l="When we looked"><div>{STATUS[p.status][0]} <small>({STATUS[p.status][1]})</small></div></td>
+              <td data-l="Backstop leaving">{p.backstop_q4w_pct.toFixed(1)}%</td>
+              <td data-l="Blend would accept">{p.status_allowed_now.join(", ").replace("On-Ice", "On Ice")}</td>
+              <td data-l="Install Firebreak"><strong>{INSTALL[p.can_install]}</strong></td>
+              <td data-l="Why">{why(p)}</td>
+            </tr>
+          ))}</tbody>
+        </Table>
+        <p>For pools run by an account, "could" means the keys listed on-chain carry enough weight to sign. It doesn't show that anyone still has those keys.</p>
+        {stuck.length > 0 && lp && sameBackstop && <p>{stuck.length} of the {pools.length} can't go back to Active at all for now. They share an older backstop, and the token it holds is backed by only {lp.blnd.toFixed(1)} BLND (Blend's own token) and {lp.usdc.toFixed(3)} USDC, far below what Blend asks for.</p>}
+        <p className="muted">
+          {setup > 0 && `We also found ${count(setup, "pool")} still in setup, which never opened. `}
+          {empty.map((p) => `${p.name} has left setup, but its backstop is empty and it is ${STATUS[p.status][1]}, so we don't count it as opened. ${why(p)} `)}
+          {!census.list_complete && "This list may be incomplete: Blend has no list of all its pools."}
+        </p>
+      </details>
       <details>
         <summary>The exact reasons in the census</summary>
         <dl className="limits">{[...pools, ...empty].map((p) => <div key={p.id}><dt>{p.name}</dt><dd>{p.can_install_reason}</dd></div>)}</dl>

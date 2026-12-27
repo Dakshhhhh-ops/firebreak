@@ -1,6 +1,6 @@
 # Web handoff
 
-Seven pages: Overview (`#/replay`: the replay, how it works, the pool table), Check a pool (`#/check`), Live, Policy, Evidence, Proof (`#/proof`), Limits. And one endpoint, `/api/verdict`.
+Seven pages: Overview (`#/replay`: the recorded attack on two pools, the replay with its slider, how it works, the pool table), Check a pool (`#/check`), Live, Policy, Evidence, Proof (`#/proof`), Limits. And one endpoint, `/api/verdict`.
 
 ## Run
 
@@ -8,7 +8,7 @@ Seven pages: Overview (`#/replay`: the replay, how it works, the pool table), Ch
 cd packages/web
 npm ci
 npm run dev                         # or: npm run build && npm run preview
-npm test                            # slider money and time, the rule against eval/results.json, install steps and policy files
+npm test                            # the recorded attack, slider money and time, the rule against eval/results.json, install steps and policy files
 npm run screenshots                 # needs `npm run preview` running
 ```
 

@@ -2,7 +2,28 @@
 
 What the [README](../README.md) leaves out: the longer explanations, conditions and commands.
 
+## How it works
+
+1. **The owners hand over the status.** The status says whether a pool gives loans. `firebreak-guardian` becomes the pool's admin, or the owner of its status-only admin contract. That contract must be able to hand its role over, or have the exact code Fixed v2.1's has.
+2. **They set a policy** for each asset in `firebreak-policy`. It starts in Shadow mode, which only records. Only the owners can make it Active.
+3. **Anyone calls `trigger`.** The contract compares the newest price on the raw Reflector feed with the median (the middle value) of the earlier ones, and with second prices if the policy has them.
+4. **New borrowing stops** if the evidence is there.
+5. **Anyone calls `recover`** after a minimum hold and 6 normal prices in a row. Otherwise the owners decide. Firebreak lifts only a freeze it set.
+
+Each incident stores a [hash of the exact prices and settings](handoff/contracts.md#evidence-hash) the contract used, so anyone can check later why the brake fired. There are no tokens, cooldowns or upgrade functions. Nobody is paid to send the trigger: the owners, or anyone else, must run [the bot](handoff/bot.md). Full rules: [SPEC.md](SPEC.md). Ways around it: [HOW-TO-BEAT-FIREBREAK.md](HOW-TO-BEAT-FIREBREAK.md).
+
 ## Fixed v2.1
+
+**Its owners already set the status by hand.** They did it on [4 November](https://stellar.expert/explorer/public/tx/64c0d59f73b0c8fa428692347022037356cd235a6b2cee3a276a7c64009f0bbe) and [10 November 2026](https://stellar.expert/explorer/public/tx/5dd362339f74f52ecbb6415d81a072a7c4c0943127c1a8c77823559ad524bb06), with four signatures each time. Both calls set it to Active, which allows borrowing. The record doesn't show why, or what the status was before.
+
+**Nobody there has agreed to Firebreak** or been shown to use it. This is what each step would take:
+
+| Step | Who has to agree | What it gives |
+|---|---|---|
+| Watch | Nobody. We already do | A record of what the rule would have done |
+| Rehearse | Four of seven | The policy in Shadow mode, and a practice hand-over there and back. No power over the pool |
+| Switch on | Four of seven | Anyone can freeze the pool when the owners' rule is met |
+| Take back | Four of seven | Direct control again, also in the middle of a freeze |
 
 **The route.** The pool's admin is a contract that can set the pool's status and can't hand the pool over. That contract has an owner, a 4-of-7 multisig, and the owner can change. So the guardian contract becomes the owner, and the multisig becomes the guardian's DAO. The guardian tests run this, and the way back, on the mainnet code of both the pool and its admin contract, with mocked signatures and a stand-in backstop. The steps are in [docs/handoff/contracts.md](handoff/contracts.md#a-pool-whose-admin-is-a-status-admin-contract).
 
@@ -17,6 +38,7 @@ Firebreak gets no power over the pool's reserves, oracle or other settings.
 **What our study of this pool found.** It was made after seeing the data, so it is not blind.
 - The feed this pool reads had no bad price we could find in 13 months. Nothing shows that a live policy would have helped, which is why we recommend Shadow only.
 - The gap is in the pool's own price check: it accepts one XLM step of up to 60%. A wrong price inside that limit reaches the pool in the same round in which Firebreak can first trip, so it would be a race, and a prepared attacker [often wins those](#against-a-prepared-attacker). A bigger step is refused for one round, and Firebreak can use that round.
+- We made up 1,427 XLM price attacks to test this. In 1,267 a harmful price got past the pool's check at some point. Our rule was a full round ahead in 907 of those, level in 240, and too late or silent in 120. [Those are shapes we drew, not probabilities](../eval/fixed-v2.1-example.md).
 - This may be getting easier. Since 22 Dec 2026 [Reflector's own node software](https://github.com/reflector-network/reflector-node/commit/cb138a3) moves a published price by at most 10% per 5-minute round. On the Stellar-DEX feed two prices of that day moved by exactly 10%: [one](https://stellar.expert/explorer/public/tx/d0129015e20c13b17c403439749febc0c4be7182e8a613a2c33a2641ef6e13b6), [two](https://stellar.expert/explorer/public/tx/36d59cee6c4af169327e44a0d7c624d0c769837ff4d9b5cdb2f9e62673f87a6c). On the feed Fixed v2.1 reads we have seen no such step, so we don't know whether the limit is on there. Where it is, our 7.5% limit should trip on the first step, some rounds before the price is harmful. We have not tested that, and Reflector can change it.
 - The XLM rule we chose trips only when a required second price disagrees. It had 0 false alarms in the later 303 days, against 4 without the second price. The same idea failed for EURC, so only XLM uses it.
 
@@ -119,7 +141,7 @@ What this means for a pool:
 - **Both:** the check buys one round, and Firebreak uses it. This needs a jump big enough for the check to refuse.
 - **A price source that refuses the bad price for as long as it lasts:** there is no race. That is stronger than a brake.
 
-February's case has a price check in front, with the same code and the same 10% limit. There Firebreak stopped the loan in 20 of 20 rounds. A second pool with only the check paid in 20 of 20. The trigger landed 45 to 60 s before the second bad round. Our rounds were 60 s apart, February's were 300 s apart.
+February's case has a price check in front, with the same code and the same 10% limit. There Firebreak stopped the loan in 20 of 20 rounds. A second pool with only the check paid in 20 of 20. The trigger landed 45 to 60 s before the second bad round. Our rounds were about 60 s apart, February's about 300 s.
 
 Rules, costs, and what we didn't test: [RACE.md](RACE.md). Every round: [eval/race.json](../eval/race.json).
 
@@ -193,7 +215,7 @@ Contract IDs, WASM hashes and every transaction are in [deployments/testnet.json
 
 The recorded scenario on the main pool, every step sent by an outsider unless it says otherwise: `trigger` at a normal price is refused; a bad price is published (106.74 after 1.057); `trigger` in Shadow records an incident and leaves the pool alone; the DAO switches the policy to Active; `trigger` puts the pool on ice (Blend status Admin_On_Ice); a 50,000 tUSDC borrow that simulated fine before the freeze now fails with Blend error 1206 (InvalidPoolStatus); a supplier withdraws and a borrower repays while frozen; an outsider's direct call to the guardian to unfreeze the pool is refused; `recover` reopens the pool after 6 normal rounds and a hold of 360 ledgers (about 30 minutes); a borrow works again. On 24 Dec 2026 (UTC) `bash scripts/verify.sh` ran 776 checks against the network with 0 failures. One recorded read left no transaction, so it can't be checked. The count grows as records are added.
 
-**The ownership route.** The Fixed v2.1 route ran on testnet around midnight UTC, 23 to 24 Dec 2026, on our own pool, with the mainnet admin contract's exact code and a real 4-of-7 multisig: a rehearsal with a spare contract, three signatures refused, the hand-over with four, a stop by an outsider, recovery, the owners overruling Firebreak, and the owners taking control back. One person holds all seven test keys. The recovery there is shortened to a hold of 3 ledgers. Every step is under `status_admin` in the file; the main ones are linked in [Proof](../README.md#proof).
+**The ownership route.** The Fixed v2.1 route ran on testnet around midnight UTC, 23 to 24 Dec 2026, on our own pool, with the mainnet admin contract's exact code and a real 4-of-7 multisig: a rehearsal with a spare contract, three signatures refused, the hand-over with four, a stop by an outsider, recovery, the owners overruling Firebreak, and the owners taking control back. One person holds all seven test keys. The recovery there is shortened to a hold of 3 ledgers. Every step is under `status_admin` in the file; the main ones are linked in [PROOF.md](PROOF.md#the-brake-and-the-way-in-and-out).
 
 **The bot.** `firebreak-watcher run` was pointed at the main pool and a bad price was published five times. The bot's `trigger` landed 5 s (1 ledger) after the bad price in all five runs of 23 Dec 2026 (UTC). In the run before it, on 22 Dec, the first of five took 40 s: the price was already bad before the bot started looking. These are five runs on testnet with no attacker racing it, not a guarantee. The bot in these runs was built before three later fixes, for empty accounts, dropped transactions and rent that grows. Those have not been timed on testnet. The records are in `scenario.bot`. The bot signs testnet transactions only, by design. On mainnet it runs as `firebreak-watcher shadow`, which only reads Reflector's feed and records what it would have done in `eval/live-shadow.jsonl`; it sends nothing.
 

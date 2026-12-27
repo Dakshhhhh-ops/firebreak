@@ -17,6 +17,10 @@ for (const [tag, viewport] of [["desktop", { width: 1280, height: 900 }], ["phon
     // FixedV2.1, the only opened pool where borrowing is on.
     await page.goto(`${base}/#/${p}${p === "check" ? "/CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO" : ""}`);
     await page.waitForSelector("main h1");
+    if (p === "replay") {
+      await page.click(".play button");
+      await page.waitForFunction(() => document.querySelectorAll(".duel .tag").length === 6);
+    }
     if (p === "live") {
       await page.waitForSelector(".status", { timeout: 30_000 }).catch(() => console.error("testnet not reachable"));
       await page.click("section[aria-labelledby=ask] button.primary");

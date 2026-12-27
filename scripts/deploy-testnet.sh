@@ -5,7 +5,7 @@
 # Safe to run again: finished steps are skipped.
 #   --fresh        starts over, after a testnet reset or a contract change; the old record moves to deployments/archive/
 #   --update-wasm  puts this build into deployments/wasm first, after a contract change. Commit the files with the new record
-# The bytes also depend on the folder the repo is in, so a build in another checkout differs too.
+# With the versions checked below, a build in any folder gives the same bytes.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 [ -d packages/sdk/node_modules ] || (cd packages/sdk && npm ci)

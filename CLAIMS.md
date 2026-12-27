@@ -2,13 +2,15 @@
 
 Every public claim, where it comes from, and how to check it. "Offline" means no network and no keys.
 
+`node scripts/proof-table.ts --check` works out every number in the README again from the files named here and fails if one differs. CI runs it on every push. The few numbers that come from outside pages are marked in that script as checked by hand.
+
 ## Fixed v2.1
 
 "Census" means `packages/census/snapshots/census-2026-12-24.json`, and "study" means `eval/fixed-v2.1-example.json` with its text in `eval/fixed-v2.1-example.md`. To recompute the study offline: `cargo run --locked --release -p firebreak-backfill --bin fixed_example`, then compare the output with the file.
 
 | Claim | Source | How to check |
 |---|---|---|
-| It is the largest opened pool we found: $94,167,672 supplied, $12,501,945 borrowed at ledger 66152366, 23 Dec 2026 19:14 UTC | Census `pools[].money` | Rerun the census, or open the "Check a pool" page. Amounts change |
+| It is the largest opened pool we found: $94,167,672 supplied, $12,501,945 borrowed at ledger 66152366, 23 Dec 2026 19:14 UTC. In the README $94.17M and $12.50M, with the time the whole read ended, 19:15 UTC | Census `pools[].money` | Rerun the census, or open the "Check a pool" page. Amounts change |
 | It is the only one of the six with borrowing on | Census `pools[].status`: it is 0, the others are 3, 4 or 5 | Rerun the census |
 | It could install Firebreak with 4 of 7 signatures | Census FixedV2.1 `install_route` (`status-admin-ownership`), `contract.owner`, `contract.owner_control.account` (seven signers of weight 1, medium threshold 4) | Look up the owner `GBCAS7XI...HX2ZSS4` on Horizon |
 | Its admin contract can't hand the pool over, but its owner can change | Census FixedV2.1 `contract.code.functions`: `transfer_ownership` and `accept_ownership` are there, `propose_admin` is not | `stellar contract fetch` the admin contract and list its functions |
@@ -21,6 +23,7 @@ Every public claim, where it comes from, and how to check it. "Offline" means no
 | We recommend Shadow only for it: no bad price that we could find on its feed in 13 months | Study `reserves[].periods.*.policies.*.recorded_rounds.bad_prints_caught` and text. The search for bad prices is a hand check, partly outside the JSON | Recompute the study |
 | Its own check accepts one XLM step of up to 60% | Study `reserves[0].adapter_max_dev_pct` | "Check a pool" page, or read the settings of the pool's oracle on mainnet |
 | The chosen XLM rule: 0 false alarms in the later 303 days with a required second price, 4 without | Study, XLM `periods.later.policies`: `frozen_750_reference_required` and `frozen_750`, `recorded_rounds.false_alarms`. Made after seeing the data | Recompute the study |
+| 1,427 made-up XLM attacks: in 1,267 a harmful price got past the pool's own check, and our rule was a full round ahead in 907, level in 240, too late or silent in 120 | Study text, "Generated attacks". These are shapes we drew, not probabilities | Recompute the study |
 | For EURC the second price caused a false alarm | Study, EURC `periods.later.policies.frozen_750_reference_required` | Recompute the study |
 | We watch the pool on mainnet without permission: 68 live and 2,015 backfilled rounds at the round of 24 Dec 2026, 01:10 UTC, no would-be freeze in either | `eval/live-shadow-fixed-v2.1.jsonl`; policies in `crates/watcher/policies/fixed-v2.1.json` | `cargo run --locked --release -p firebreak-watcher -- summary` from the repo root. The log grows, so the counts do too |
 | The watch sends nothing and needs no key | `crates/watcher/src/pool.rs`; "Watching a real pool in shadow mode" in `docs/handoff/bot.md` | Read; run `shadow-pool` |
@@ -54,6 +57,23 @@ Mainnet census of 24 Dec 2026, read on 23 Dec at 19:14 to 19:15 UTC, ledgers 661
 | A new pool can have the guardian as its admin while still in setup | test `a_pool_in_setup_is_left_alone` deploys one that way | `make test-contracts` |
 | Firebreak never lifts a freeze it did not set | `policy_restore` in `contracts/firebreak-guardian/src/lib.rs` changes nothing without a hold of its own; tests `a_false_trip_cannot_lift_a_freeze_the_dao_kept`, `an_engine_that_returns_cannot_lift_its_old_freeze`, `restore_returns_to_the_previous_state` | `make test-contracts` |
 
+## Who else sees the need
+
+Opened on 27 Dec 2026. None of them asked for Firebreak or endorses it.
+
+| Claim | Source | How to check |
+|---|---|---|
+| A script marked EMERGENCY was added to blend-utils on 22 December 2026. It builds the freeze (level 4 unless told otherwise) for the pool's signers to sign | [`set-status.sh`](https://github.com/ddombrowsky/blend-utils/blob/1017121fd9a570f76d6ec9a71556cd09ca9d0852/pool/pool-status/set-status.sh), its first lines. It doesn't show that anyone has used it | Read |
+| "Pool status changes are the primary way that pools can respond to unforeseen risks." | Blend's [pool-management.md](https://github.com/blend-capital/docs-v2/blob/c6ed4348c8faf0b7b7bc41823a6d73f11cf6697e/pool-creators/pool-management.md) | Search for the quote |
+| "define monitoring and incident procedures before enabling borrowing", and to test manipulated markets | BLNT's [POOL_DEPLOYMENT.md](https://github.com/BLNT-Protocol/blnt-contracts-v3/blob/e4d32d2b3b4aaaf8012198c0e606707742228c0a/docs/POOL_DEPLOYMENT.md), which calls itself a draft | Search for the quote |
+| "build them, test them, and know who can pull the lever." is general advice of the Stellar Development Foundation, not about us | https://stellar.org/blog/ecosystem/stellar-defi-security-standards-and-best-practices | Search for the quote |
+| Templar wrote a rule that lets one key set a pool on ice "and nothing else". It checks no price | [`pool-pause-policy`](https://github.com/Templar-Protocol/precept/blob/1dfd032/smart-account-policies/pool-pause-policy/src/lib.rs), its first lines. It doesn't show that the rule is in use | Read |
+| Venus switched its automatic price watch off for DAI after repeated false alarms, and the same vote pays a risk manager 105,000 USDC for three months | [VIP-644](https://github.com/VenusProtocol/vips/pull/736), parts 1 and 3. The money is for all their risk work, not for the brake | Read |
+| Parallel voted $42,500 for 12 months of automatic monitoring and pausing | [PIP-62](https://gov.parallel.best/t/pip-62-l-use-hypernative-for-real-time-protocol-security-monitoring/518), first post for the price, last posts for the result | Read |
+| Aave's emergency pause is held by a "community-elected 4-of-7 multisig", a 4-of-7 group | [Aave's forum](https://governance.aave.com/t/arfc-risk-stewards-cooldown-reduction-umbrella-pauser-role-reassignment/25068), first post. The page is a proposal about something else | Search for the quote |
+
+The award to Stellar Oracle Shield is in the next table.
+
 ## How it compares
 
 The quotes were checked against the live pages on 22 Dec 2026. Price Guard was read on 24 Dec 2026 at commit `c348a4e`. Two later commits, up to `99f2b27`, change its site and docs and no contract. We did not run it.
@@ -84,6 +104,11 @@ The quotes were checked against the live pages on 22 Dec 2026. Price Guard was r
 | Timeline of 22 Feb 2026, ledgers 61340263 to 61341144 | `fixtures/yieldblox-2026-02`, `docs/SPEC.md` section 1 | Look up the transactions on any Stellar mainnet explorer |
 | The adapter refused 106.74 at 00:15:22 and accepted it at 00:20:27 | `eval/replay-yieldblox.json` (`without_firebreak`, `round` steps where `ustry_pool` is null) | `make replay` |
 | About $10.87M borrowed | `eval/replay-yieldblox.json` `borrowed_usd_without_firebreak` (10871337.06) | `make replay` |
+| The three loans took 217 seconds, 00:20:50 to 00:24:27 | Same file, `starts.first_bad_round.seconds_to_each_borrow`: 545 less 328 | `make replay`, or open the loans `01c2ba75…` and `3e81a3f7…` on mainnet |
+| New borrowing stopped 71 minutes after the last loan, at 01:35:38 | Mainnet [`e351d036…`](https://stellar.expert/explorer/public/tx/e351d036a15a91b5de3d5d2f8717a82adfffe171ce147398c1d44a56ee3e4a88), a call of `update_status`; `docs/SPEC.md` section 1 | Open it |
+| A 4-of-7 account had asked to take its deposit out of the pool's insurance fund 30 seconds before | Mainnet [`3612b6b1…`](https://stellar.expert/explorer/public/tx/3612b6b1913c62744e6a3a9bc9fc237e01580f128229a550732de3cd31033453), 01:35:08 | Open it |
+| That night each XLM lent there lost 52% of its value in the pool | Not our number: [stellarindex.io](https://stellarindex.io/incidents/2026-02-22-yieldblox-pool-oracle-exploit/) says the XLM supply rate fell from 1.000430 to 0.475368. We could not recompute the fall. On 27 Dec 2026 the pool itself still showed 0.4756, a rate that starts at 1 and grows with interest | Call `get_reserve` for XLM on the YieldBloxV2 pool, `data.b_rate`, 12 decimals |
+| The team promised full compensation | Same page, "Afterwards". We found no proof that it was paid, and none that it wasn't | Read |
 | First bad round is 328, 407 and 545 s before the three borrows; accepted round is 23, 102 and 240 s before | `eval/replay-yieldblox.json` `starts` | `make replay` |
 
 ## The rule and its evaluation
@@ -112,6 +137,25 @@ The quotes were checked against the live pages on 22 Dec 2026. Price Guard was r
 | In that example, XLM without the required reference: 4 false alarms, 29.08 h; with it: 0 | Same file, `same_policy_without_the_reference` for XLM | Same command |
 | The example missed a TESOURO price that stayed up to 12.2% too high for 20 rounds on 26 Oct 2026 | `eval/etherfuse-example.md`, "The TESOURO false alarm"; the rounds are in `crates/backfill/data/etherfuse-issuer-feed.csv.gz` | Read the rounds of 26 Oct in that file against the Stellar-DEX rounds in `holdout.csv.gz` |
 
+## Real loans
+
+Our own recomputation from public data. The teams behind these pools had no part in it, and none of the pools uses Firebreak. "Results" means `eval/real-loans/results.json`, explained in `eval/real-loans/README.md`. Both commands work offline with nothing to install.
+
+| Claim | Source | How to check |
+|---|---|---|
+| Three mainnet pools gave 912 loans from 17 to 27 December 2026: 141 loans and 771 flash loans (borrowed and normally paid back inside one transaction). The rule would have refused 0. It would have allowed 874, and 38 could not be judged, because the contract YieldBlent asks for prices always answers 1 for USDC, with no feed behind it. No loan met a strange price: the largest distance from a median was 2.33% | `eval/real-loans/verdicts.csv`, every loan with its hash and reason; results `total`, `by_kind` | `node eval/real-loans/recompute.ts`, about 1 s |
+| Our prices and our judge give the same answers as the ones our Rust recorder stored, and no loan is judged with a price from its own ledger or a later one | `eval/real-loans/real-loans.test.ts` | `node --test eval/real-loans/real-loans.test.ts`, 8 tests, about 2 s |
+| On 22 December 2026 the rule tripped on USDGLO, a token in YieldBlent, in 14 rounds. The last 6 were false alarms: the price was back, but the median had moved. The pool's admin had already frozen the pool the evening before, so no loan was affected | results `every_round.not_fine`; [the freeze](https://stellar.expert/explorer/public/tx/332bd90d04289428ecda194d76153b38c5aa1350cface6983cec36ad2905839f) | `node eval/real-loans/recompute.ts` |
+| What a limit per hour would cost honest users. Firebreak has no such limit today. If only 5% of an asset could leave a pool in an hour, 42 of 264 requests in those ten days would have been refused, one of them [a loan of 11,000,000 USDC](https://stellar.expert/explorer/public/tx/dcd0fb3e4d1149fc71504485b9254c38ad7ddef41214ee559de331b3c06620da) on Fixed v2.1 | results `hourly_limit.net.refused`, `largest_request` | `node eval/real-loans/recompute.ts` |
+| What such a limit would not stop. In February somebody who knew of a 5% limit could still have borrowed $1,307,527 an hour, 12% of the $10,871,338 | results `february` | `node eval/real-loans/recompute.ts` |
+
+## The live test
+
+| Claim | Source | How to check |
+|---|---|---|
+| A live test runs from 27 December 2026, 15:00 UTC, to 29 December 2026, 16:00 UTC. The rule and the bar were public before the first scored price: a testnet transaction of 14:14:45 UTC that day holds the SHA-256 of `rule.json` | `eval/forward/RULE.md`, `rule.json`, `anchor.json` | Open [the transaction](https://stellar.expert/explorer/testnet/tx/9069ce267e79147cfbb94ef5cf1a8e6a2b39962fd67460cd8dd282a819115d67) and compare it with `sha256sum eval/forward/rule.json` |
+| The prices go to a public branch as they come in. No alarm is what we expect, and two days without one say nothing about catching an attack | Branch [`live-log`](https://github.com/Dakshhhhh-ops/firebreak/tree/live-log); "What two quiet days can show" in `eval/forward/RULE.md` | `node scripts/forward-score.ts` judges every logged price again |
+
 ## Against a prepared attacker
 
 Testnet, 23 Dec 2026 (UTC), 20 counted rounds for each setup, on a trial deployment. The full write-up is `docs/RACE.md`.
@@ -126,7 +170,16 @@ Testnet, 23 Dec 2026 (UTC), 20 counted rounds for each setup, on a trial deploym
 | 20 rounds for each setup, no void round, four pilot rounds not counted | Same file, `pilot` and `void` | Same command |
 | The rules were written before the first counted round | "Rules" in `docs/RACE.md`. This is our word: no commit from before the rounds proves it | Read |
 | Inside a ledger the order is shuffled, and a higher fee doesn't put anyone first | `docs/RACE.md`, "Why nobody can be sure to be first", with the lines in stellar-core | `node scripts/apply-order.ts testnet <first ledger> <count>` recomputes the order of real ledgers |
-| February's case, with a price check in front: Firebreak stopped the loan in 20 of 20 rounds, and a pool with only the check paid in 20 of 20. The trigger landed 45 to 60 s before the second bad round. Our rounds were 60 s apart, February's 300 s | `eval/race.json` `february`, rounds with `"pilot": false`, `winner` | Same command as the first row |
+| February's case, with a price check in front: Firebreak stopped the loan in 20 of 20 rounds, and a pool with only the check paid in 20 of 20. The trigger landed 45 to 60 s before the second bad round. Our rounds were about 60 s apart (50 to 65), February's about 300 s | `eval/race.json` `february`, rounds with `"pilot": false`, `winner` | Same command as the first row |
+
+## How to beat it
+
+| Claim | Source | How to check |
+|---|---|---|
+| Every way in `docs/HOW-TO-BEAT-FIREBREAK.md` has its own link to a transaction or a test. Those without one are in a list that says so | That page. The test links point at commit 63b9130 | Open them; `make test-contracts` |
+| Noticed in time: a rise to double over 24 hours in 2 of 237 runs, by a quarter over 4 hours in 4 of 240, to double by 7% every 55 minutes in 49 of 240, a jump after 100 silent minutes in 0 of 240 | `eval/results.json` `attacks.matrix`: `tripped_before_harmful` plus `tripped_in_first_harmful_round` | `make eval` |
+| In 1,417 of 2,873 made-up attacks there was a moment at which a late trigger leaves the reopening to the owners, with one second price added | `eval/README.md`, "The cost of one reference" | `cargo run --release -p firebreak-backfill --bin evaluate_reference` |
+| The trade that set February's price cost 5.35 USDC | Mainnet [`60fe039e…`](https://stellar.expert/explorer/public/tx/60fe039e96e88402d175c8de68e80651874ab125880dd384a1636914ba95bef1); `fixtures/yieldblox-2026-02` | Open it |
 
 ## The contracts
 
@@ -153,11 +206,14 @@ Testnet, 23 Dec 2026 (UTC), 20 counted rounds for each setup, on a trial deploym
 |---|---|---|
 | Contract IDs, WASM hashes, deploy and setup transactions | `deployments/testnet.json` `contracts`, `transactions` | `make verify` |
 | The scenario: Shadow records, Active freezes (Admin_On_Ice), the 50,000 tUSDC borrow fails with Blend error 1206, withdraw and repay work, outsider can't unfreeze through the guardian, recovery by an outsider after 6 normal rounds and a 360-ledger hold, borrow works again | `deployments/testnet.json` `scenario.steps` (`observed`, `pool_status`, `tx.error`) | `make verify` |
+| Two equal pools, the same attack at 1/1000 of February's amounts, 24 December 2026: without Firebreak it paid $14, $1,000 and $9,857, together $10,871. With Firebreak all three were refused, $0. The stop was sent before the first loan | `deployments/testnet.json` `twins` (`steps`, `loans`, `summary`, `scale`); every transaction is linked in `docs/PROOF.md`. The README's picture and table are written from it | `bash scripts/verify.sh`, or play it again with new wallets: `bash scripts/try-twins.sh` |
+| The four commands in the README's table of people were pasted into a fresh clone on 27 December 2026, on Windows with Git Bash and Node 24 | We did it ourselves. No one outside has yet | Paste them |
+| The first commit is from 15 December 2026, 22:51 UTC | Commit `76d0d49` | `git log --reverse`, or the compare link in the README |
 | The 50,000 tUSDC borrow simulated successfully before the freeze | step name in `scenario.steps`; the simulation itself sends no transaction, so only the failed borrow is on chain | Rerun `bash scripts/scenario-testnet.sh story` |
 | 776 checks, 0 failed, 1 recorded but not checked, on 24 Dec 2026 (UTC) | last line of `scripts/verify.sh` in that run. `node scripts/verify-tamper.ts` changes the record in 18 ways and checks that each is caught | `make verify`; the count changes if records are added |
 | Bot response: 5 s (1 ledger) in all five runs of 23 Dec 2026 (UTC). In the 22 Dec run the first of five took 40 s, the others 5 s | `deployments/testnet.json` `scenario.bot`; the earlier runs under `deployments/archive/`. The bot in these runs was built before the fixes of commit 7ff0a7e and the rent fix | `bash scripts/verify.sh`, then compare the ledgers of each price and trigger |
-| The Fixed v2.1 route ran on testnet with the mainnet admin contract's code and a real 4-of-7 multisig: three signatures refused, four accepted, a stop, a recovery, an override and control taken back | `deployments/testnet.json` `status_admin`; links in the README's Proof section | `bash scripts/verify.sh`; `node scripts/proof-table.ts --check` |
-| Fixed v2.1's owner multisig set the pool's status through that admin contract on 4 and 10 Nov 2026, four signatures each | Mainnet transactions `64c0d59f…` and `5dd36233…`, linked in the README | Open both on an explorer: operation `set_status`, argument 0, four signatures |
+| The Fixed v2.1 route ran on testnet with the mainnet admin contract's code and a real 4-of-7 multisig: three signatures refused, four accepted, a stop, a recovery, an override and control taken back | `deployments/testnet.json` `status_admin`; links in `docs/PROOF.md` | `bash scripts/verify.sh`; `node scripts/proof-table.ts --check` |
+| Fixed v2.1's owner multisig set the pool's status through that admin contract on 4 and 10 Nov 2026, four signatures each | Mainnet transactions `64c0d59f…` and `5dd36233…`, linked in `docs/DETAILS.md` | Open both on an explorer: operation `set_status`, argument 0, four signatures |
 | A Blend v2 pool's price source can't be changed after creation | Blend's `pool/src/pool/config.rs`: only `execute_initialize` sets `oracle`; `execute_update_pool` doesn't | Read the source at github.com/blend-capital/blend-contracts-v2 |
 | In the 40 s run of 22 Dec the bot's first check was already tripped, so it reported no time itself | `deployments/archive/2026-12-23T20-17-29-925Z/testnet.json`, `scenario.bot[0].bot_reported_seconds` is null | Read |
 | Sandbox: a friendbot wallet stages prices, supplies, triggers the freeze, the borrow is refused with 1206, recovery and a borrow work | `deployments/testnet.json` `sandbox.walkthrough`; call table in `docs/handoff/chain-tools.md` | `make verify`; or run the calls yourself with any friendbot wallet |

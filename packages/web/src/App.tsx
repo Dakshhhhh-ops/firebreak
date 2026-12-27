@@ -2,7 +2,7 @@ import { type ComponentType, lazy, Suspense, useEffect, useRef, useState } from 
 import { Home } from "./pages/Home";
 
 const pages: Record<string, { name: string; title: string; Page: ComponentType<{ arg: string }> }> = {
-  replay: { name: "Overview", title: "Firebreak for Blend pools: an oracle brake", Page: Home },
+  replay: { name: "Overview", title: "Firebreak: stop new loans when a pool's price is false", Page: Home },
   check: { name: "Check a pool", title: "Check a pool", Page: lazy(() => import("./pages/Check").then((m) => ({ default: m.Check }))) },
   live: { name: "Live", title: "Live testnet pool", Page: lazy(() => import("./pages/Live").then((m) => ({ default: m.Live }))) },
   proof: { name: "Proof", title: "Check our claims yourself", Page: lazy(() => import("./pages/Proof").then((m) => ({ default: m.Proof }))) },

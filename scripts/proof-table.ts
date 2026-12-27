@@ -1,12 +1,16 @@
-// Writes the proof links in README.md from deployments/testnet.json, so they can't drift from the recorded run.
-//   node scripts/proof-table.ts           rewrites the blocks between the proof and the twins markers
-//   node scripts/proof-table.ts --check   fails if a block is out of date or the README has a placeholder left
-import { readFileSync, writeFileSync } from 'node:fs';
+// Writes the recorded runs into README.md and docs/PROOF.md and draws the README's picture, all from deployments/testnet.json, so they can't drift from it.
+//   node scripts/proof-table.ts           rewrites the blocks between the markers and docs/img/attack*.svg
+//   node scripts/proof-table.ts --check   fails if any of that is out of date, if a number in the README differs from its source, or if a placeholder is left
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { countRace } from '../packages/web/scripts/race-counts.mjs';
+import { attackPicture, day, dollars } from './attack-picture.ts';
 import type { TwinPool, Twins, TwinStep, TxEntry } from './lib.ts';
 
 type Step = { step: string; tx?: { hash: string; ok: boolean; error?: string } };
 type Contracts = Record<string, { id: string }>;
-const record = JSON.parse(readFileSync('deployments/testnet.json', 'utf8')) as {
+const read = (path: string) => readFileSync(path, 'utf8').replaceAll('\r\n', '\n');
+const json = (path: string) => JSON.parse(read(path));
+const record = json('deployments/testnet.json') as {
   contracts: Contracts;
   scenario: { steps: Step[] };
   sandbox: { contracts: Contracts };
@@ -56,7 +60,25 @@ const proof = [
 
 // ---- two pools, one attack
 const link = (text: string, tx: TxEntry) => `[${text}](${EXPLORER}/tx/${tx.hash})`;
-function twinsBlock({ steps = [], summary, race, contracts }: Twins): string[] {
+const twinPools = ({ contracts }: Twins) => (['control', 'protected'] as const).map((p) => `[${p === 'control' ? 'Without' : 'With'} Firebreak](${EXPLORER}/contract/${contracts[`${p}_pool`].id})`).join(' | ');
+const races = countRace(json('eval/race.json'))!;
+
+/** The README's first screen: the picture, then the same loans with their transactions. attackPicture refuses a record in which a loan ended differently. */
+function attackBlock(t: Twins): string[] {
+  const asked = t.loans.map((l) => dollars(l.usd)), got = (p: TwinPool) => dollars(t.summary![p].lent_usd);
+  const tx = (p: TwinPool, i: number) => t.steps!.find((s) => s.part === 'attack' && s.pool === p && s.loan === i)!.tx;
+  const last = asked.length - 1;
+  const alt = `The same false price hits two equal lending pools. The pool without Firebreak pays loans of ${asked.join(', ')}, together ${got('control')}. The pool with Firebreak refuses all of them, so the attacker gets ${got('protected')}. The last loan is transaction ${tx('control', last).hash} on the pool without it and ${tx('protected', last).hash} on the pool with it.`;
+  return [
+    `<picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/img/attack-still.svg"><img src="docs/img/attack.svg" width="700" alt="${alt}"></picture>`, '',
+    `| The attacker asks for | ${twinPools(t)} |`, '|---|---|---|',
+    ...asked.map((usd, i) => `| ${usd} | ${link('paid', tx('control', i))} | ${link('refused', tx('protected', i))} |`),
+    `| **The attacker got** | **${got('control')}** | **${got('protected')}** |`,
+  ];
+}
+
+function twinsBlock(t: Twins): string[] {
+  const { steps = [], summary, race } = t;
   if (!summary || !race?.rounds.length) throw new Error('testnet.json has no finished twins story or no race rounds');
   const step = (part: TwinStep['part'], pool: TwinStep['pool'], name: string, ok: boolean): TwinStep => {
     const s = steps.find((x) => x.part === part && x.pool === pool && x.step.startsWith(name));
@@ -71,9 +93,8 @@ function twinsBlock({ steps = [], summary, race, contracts }: Twins): string[] {
   const total = (p: TwinPool) => `lent ${usd(summary[p].lent_usd)}, refused ${usd(summary[p].refused_usd)}`;
   const won = race.rounds.filter((r) => r.borrow.ok).length;
   if (won !== race.attacker_won) throw new Error(`the attacker's loans went through in ${won} rounds, but the record says ${race.attacker_won}`);
-  const pool = (label: string, p: TwinPool) => `[${label}](${EXPLORER}/contract/${contracts[`${p}_pool`].id})`;
   return [
-    `| What happens | ${pool('Without Firebreak', 'control')} | ${pool('With Firebreak', 'protected')} |`, '|---|---|---|',
+    `| What happens | ${twinPools(t)} |`, '|---|---|---|',
     price(step('attack', 'both', 'Bad price', true)),
     `| An outsider calls \`trigger\` | nothing to call | ${answer(step('attack', 'protected', 'Trigger', true), 'borrowing stopped')} |`,
     ...loans.map(({ step: name }) => `| ${name} | ${answer(step('attack', 'control', name, true), 'lent')} | ${answer(step('attack', 'protected', name, false), 'lent')} |`),
@@ -83,26 +104,76 @@ function twinsBlock({ steps = [], summary, race, contracts }: Twins): string[] {
     `| An ordinary loan | ${answer(step('honest', 'control', 'The user borrows', true), 'lent')} | ${answer(step('honest', 'protected', 'The user borrows', true), 'lent')} |`,
     '',
     '**Here we sent the trigger before the first loan.** It shows what the stop does, not that it always comes in time.', '',
-    `**We also recorded races on the protected pool,** one trigger against one attack. The attacker won ${won} of ${race.rounds.length}: ${race.rounds.map((r, i) => link(`${i + 1} ${r.borrow.ok ? 'lent' : 'refused'}`, r.borrow)).join(', ')}. These rounds are a demonstration. The 80 counted rounds in the table above are the measurement.`,
+    `**We also recorded races on the protected pool,** one trigger against one attack. The attacker won ${won} of ${race.rounds.length}: ${race.rounds.map((r, i) => link(`${i + 1} ${r.borrow.ok ? 'lent' : 'refused'}`, r.borrow)).join(', ')}. These rounds are a demonstration. The ${races.setups.reduce((n, s) => n + s.rounds, 0)} counted rounds in [RACE.md](RACE.md) are the measurement.`,
   ];
 }
 if (!record.twins) throw new Error('testnet.json has no twins');
 
-const readme = readFileSync('README.md', 'utf8');
-const nl = readme.includes('\r\n') ? '\r\n' : '\n';
+// ---- the numbers in the README's own sentences
+/** Every one of them, worked out again from its file, in the words the README uses. A number that is not in here has no source, and the check fails. */
+function facts(t: Twins): string[] {
+  const { starts, borrowed_usd_without_firebreak: borrowed } = json('eval/replay-yieldblox.json');
+  const [loan1, , loan3] = starts.first_bad_round.seconds_to_each_borrow, night = new Date(starts.first_bad_round.ts * 1000).toISOString().slice(0, 10);
+  const onIce = Date.parse(`${night}T${read('docs/SPEC.md').match(/\| (\d\d:\d\d:\d\d) \| \d+ \| Pool goes on ice/)![1]}Z`) / 1000;
+  const alone = races.setups.filter((s) => s.triggers === 1 && s.attacks === 1), sum = (k: 'rounds' | 'attacker_won') => alone.reduce((n, s) => n + s[k], 0);
+  const feb = races.february!;
+  if (feb.paid_with_firebreak || feb.paid_with_check_only !== feb.rounds) throw new Error('the README says the pool with only the check always paid and the other never did, and eval/race.json says otherwise');
+  const census = json(`packages/census/snapshots/${readdirSync('packages/census/snapshots').filter((f) => f.endsWith('.json')).sort().pop()}`);
+  const opened = census.pools.filter((p) => p.status !== 6 && p.backstop_data.tokens > 0), able = opened.filter((p) => p.can_install === 'yes'), lending = able.filter((p) => p.status <= 1);
+  const { money, contract: { owner_control: { account } } } = lending[0], million = (n: number) => `$${(n / 1e6).toFixed(2)}M`;
+  const [, xlm, debt] = read('packages/web/src/lib/holders.ts').match(/xlm: ([\d.]+), usdc_debt: ([\d.]+)/)!;
+  const { earlier, later } = json('eval/fixed-v2.1-example.json').reserves[0].periods, rule = json('eval/thresholds.json').policy;
+  const { from, to, total: judged } = json('eval/real-loans/results.json');
+  const live = json('eval/forward/rule.json'), utc = (t: string) => `${day(t)}, ${t.slice(11, 16)} UTC`;
+  return [
+    day(starts.first_bad_round.ts * 1000), `about ${million(borrowed)}`, `three loans in ${loan3 - loan1} seconds`, `${Math.floor((onIce - starts.first_bad_round.ts - loan3) / 60)} minutes after the last one`,
+    day(t.steps![0].tx.closed_at), `1/${Math.round(Number(t.loans[0].february_amount) / (Number(t.loans[0].amount) / 1e7))} of`,
+    `${feb.rounds - feb.paid_with_firebreak} of ${feb.rounds}`, `case ${feb.rounds} times`, `${sum('attacker_won')} of ${sum('rounds')}`,
+    `${judged.loans} real loans`, `${new Date(from).getUTCDate()} to ${day(to)}`, `refused ${judged.refused}`, `could not judge ${judged["can't be judged"]} of them`, utc(live.start_utc), utc(live.end_utc),
+    utc(census.generated_at), `${opened.length} opened pools`, `${able.length} could`, `${lending.length} of those`, `${million(money.supplied_usd)} supplied`, `${million(money.borrowed_usd)} borrowed`,
+    `${account.thresholds.med} of its owners' ${account.signers.filter((s) => s.weight > 0).length} signatures`, `${xlm}% of the XLM`, `${debt}% of the USDC debt`, `${Math.floor((later.to_ts - earlier.from_ts) / (365.25 * 7200))} months`,
+    `${read('CLAIMS.md').match(/(\d+) checks, 0 failed/)![1]} ok, 0 failed`, `${rule.normal_rounds} normal prices`, `${(rule.min_hold_ledgers * 5) / 60} minutes`,
+    // Not in a file of ours. Checked by hand, and each has its link and its row in CLAIMS.md.
+    '52% of its value', '22 December 2026', '$120,000', '105,000 USDC', '$42,500', '4-of-7 group', '27 December 2026', '15 December 2026, 22:51 UTC',
+  ];
+}
+function wrongNumbers(readme: string): string[] {
+  // Names, links, commands and the generated block are not claims about a number.
+  let text = readme.replace(/<!-- attack:start[^]*attack:end -->/, '').replace(/<!--[^]*?-->|```[^]*?```|`[^`]*`|\]\([^)]*\)|<img[^>]*>|^\d\. |v2\.1|Node 22\.18/gm, ' ');
+  const claims = read('CLAIMS.md'), problems: string[] = [];
+  for (const fact of facts(record.twins!)) {
+    if (!text.includes(fact)) problems.push(`README.md doesn't say "${fact}", which is what its source says now`);
+    if (!fact.match(/[$\d][\d.,/:]*(?<=\d)[%M]?/g)!.every((n) => claims.includes(n))) problems.push(`CLAIMS.md has no row for "${fact}"`);
+    text = text.replaceAll(fact, ' ');
+  }
+  return [...problems, ...(text.match(/\S*\d\S*/g) ?? []).map((n) => `README.md says ${n}, and scripts/proof-table.ts knows no source for it`)];
+}
+
+// ---- write or check
 function fill(text: string, name: string, lines: string[]): string {
   const start = `<!-- ${name}:start (scripts/proof-table.ts) -->`, end = `<!-- ${name}:end -->`;
   const from = text.indexOf(start), to = text.indexOf(end);
-  if (from < 0 || to < from) throw new Error(`README.md has no ${name} markers`);
-  return text.slice(0, from) + [start, ...lines, end].join(nl) + text.slice(to + end.length);
+  if (from < 0 || to < from) throw new Error(`no ${name} markers`);
+  return text.slice(0, from) + [start, ...lines, end].join('\n') + text.slice(to + end.length);
 }
-const next = fill(fill(readme, 'proof', proof), 'twins', twinsBlock(record.twins));
+const readme = read('README.md');
+const files: Record<string, string> = {
+  'README.md': fill(readme, 'attack', attackBlock(record.twins)),
+  'docs/PROOF.md': fill(fill(read('docs/PROOF.md'), 'proof', proof), 'twins', twinsBlock(record.twins)),
+  'docs/img/attack.svg': attackPicture(record.twins, true),
+  'docs/img/attack-still.svg': attackPicture(record.twins, false),
+};
+const stale = Object.keys(files).filter((path) => !existsSync(path) || read(path) !== files[path]);
 if (process.argv.includes('--check')) {
   const left = readme.match(/\b[A-Z_]*PLACEHOLDER\b|\bTODO\b/);
   if (left) throw new Error(`README.md still contains ${left[0]}`);
-  if (next !== readme) throw new Error('README.md proof links are out of date: run node scripts/proof-table.ts');
-  console.log('README proof links match deployments/testnet.json');
-} else if (next !== readme) {
-  writeFileSync('README.md', next);
-  console.log('README.md updated');
+  if (stale.length) throw new Error(`out of date: ${stale.join(', ')}. Run node scripts/proof-table.ts`);
+  const wrong = wrongNumbers(readme);
+  if (wrong.length) throw new Error(wrong.join('\n'));
+  // The check checks itself: with one digit changed, any of the numbers must be caught.
+  for (const fact of facts(record.twins)) if (!wrongNumbers(readme.replace(fact, fact.replace(/\d/, (d) => `${(+d + 1) % 10}`))).length) throw new Error(`a wrong "${fact}" would go unnoticed`);
+  console.log('README.md, docs/PROOF.md and the picture match the recorded runs, and every number in the README matches its source');
+} else {
+  for (const path of stale) writeFileSync(path, files[path]);
+  console.log(stale.length ? `updated ${stale.join(', ')}` : 'nothing to update');
 }

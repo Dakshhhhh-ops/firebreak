@@ -45,6 +45,6 @@ const February = ({ f }: { f: NonNullable<Race["february"]> }) => (
       <dt>{f.paid_with_firebreak} of {f.rounds}</dt><dd>times the pool that also had Firebreak paid the attacker.</dd>
       <dt>{f.stopped_before_second} of {f.rounds}</dt><dd>times the stop landed before the second bad price{f.lead_s && `, ${f.lead_s[0] === f.lead_s[1] ? f.lead_s[0] : `${f.lead_s[0]} to ${f.lead_s[1]}`} seconds ahead of it`}.</dd>
     </dl>
-    <p>Our rounds were 60 seconds apart. In February they were 300 seconds apart.</p>
+    <p>Our rounds were about 60 seconds apart. In February they were about 300.</p>
   </>
 );
