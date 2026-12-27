@@ -2,7 +2,7 @@
 //   node scripts/new-pool.ts                 on the test network, with new wallets and no key of ours: opens a pool and tries the door. 36 transactions, about 4 minutes
 //   node scripts/new-pool.ts attack          tries the door of that pool again, with new wallets. About 80 seconds
 //   node scripts/new-pool.ts --plan [file]   sends nothing: the calls for the main network, from examples/new-pool.json or your own copy of it
-// The test run makes the calls of the plan, in the same order. Only the addresses and the insurance money are others.
+// The test run makes the calls of the plan for XLM and USDC, in the same order. Only the addresses and the insurance money are others.
 import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -22,8 +22,8 @@ export interface Settings {
   pool: { name: string; oracle: string; backstop_take_rate: number; max_positions: number; min_collateral: string };
   /** `tokens`: shares of the BLND and USDC exchange pool, which is what Blend's insurance fund takes. */
   insurance: { fund: string; from: string; tokens: number };
-  /** `hourly_ceiling`: in whole tokens. */
-  assets: { symbol: string; token: string; second_price_source: [contract: string, name: AssetJson]; hourly_ceiling: number; reserve: Args & { decimals: number } }[];
+  /** `price_rule`: how old the second price may be, in seconds. How far a price may be from its own median. Whether the second price decides alone. `hourly_ceiling`: in whole tokens. */
+  assets: { symbol: string; token: string; second_price_source: [contract: string, name: AssetJson]; price_rule: { second_price_max_age: number; band_bps: number; require_ref: boolean }; hourly_ceiling: number; reserve: Args & { decimals: number } }[];
 }
 export const EXAMPLE = join(ROOT, 'examples', 'new-pool.json');
 
@@ -51,8 +51,8 @@ export function ownerCalls(s: Settings, { salt, pool, engine, door } = LATER): S
     ]),
     { who: 'owner', on: 'engine', call: 'create', args: { dao: owner, guardian: owner }, what: 'Your own policy engine. The door asks it about prices. It has no power over the pool.' },
     { who: 'owner', on: 'door', call: 'create', args: { owner, pool, engine }, what: 'Your own door. It does nothing until it is installed.' },
-    ...assets.flatMap(({ symbol, token, second_price_source: [second, called], hourly_ceiling, reserve }): Step[] => [
-      { who: 'owner', on: 'engine', call: 'set_policy', asset: symbol, args: { pool, asset: token, policy: doorPolicy(oracle, token, [second, { tag: Object.keys(called)[0], values: Object.values(called) }]) }, what: `When a price of ${symbol} is normal: the numbers we tested, and a second price source that has to agree.` },
+    ...assets.flatMap(({ symbol, token, second_price_source: [second, called], price_rule, hourly_ceiling, reserve }): Step[] => [
+      { who: 'owner', on: 'engine', call: 'set_policy', asset: symbol, args: { pool, asset: token, policy: doorPolicy(oracle, token, [second, { tag: Object.keys(called)[0], values: Object.values(called) }], price_rule) }, what: `When a price of ${symbol} is normal: the numbers we tested, and a second price source that has to agree.` },
       { who: 'owner', on: 'door', call: 'set_rule', asset: symbol, args: { asset: token, cap: BigInt(hourly_ceiling) * 10n ** BigInt(reserve.decimals), max_gap_bps: 100 }, what: `At most ${hourly_ceiling.toLocaleString('en-US')} ${symbol} may leave in any 60 minutes, as loans or as collateral of people in debt, whatever the prices say.` },
     ]),
     { who: 'owner', on: 'pool', call: 'propose_admin', args: { new_admin: door }, what: 'Offers the pool to the door. Before you sign, compare the address with the door you created.' },
@@ -70,7 +70,8 @@ export function checkSettings(s: Settings): void {
   const need = (ok: boolean, why: string) => { if (!ok) throw new Error(`these settings can't work: ${why}`); };
   need(s.assets.length > 0 && s.assets.length <= MAX_POLICIES, `the policy engine takes 1 to ${MAX_POLICIES} assets`);
   need(Number.isSafeInteger(s.insurance.tokens) && s.insurance.tokens > 0, 'insurance.tokens has to be a whole number');
-  for (const { symbol, second_price_source: [second], hourly_ceiling } of s.assets) {
+  for (const { symbol, second_price_source: [second], price_rule: rule, hourly_ceiling } of s.assets) {
+    need([rule?.second_price_max_age, rule?.band_bps].every((n) => Number.isSafeInteger(n) && n > 0) && typeof rule.require_ref === 'boolean', `price_rule of ${symbol} needs second_price_max_age, band_bps and require_ref`);
     need(second !== s.pool.oracle, `the second price source of ${symbol} is the first one again`);
     need(Number.isSafeInteger(hourly_ceiling) && hourly_ceiling >= 0, `hourly_ceiling of ${symbol} has to be a whole number of tokens`);
   }
@@ -167,7 +168,7 @@ async function standIns(helper: Wallet, publisher: Wallet) {
   };
   const sources = async () => ({
     price_source: await source('price source', BAD, [xlm, usdc].map(stellarAsset)),
-    second_price_source: await source('second price source', NORMAL, ['XLM', 'USDC'].map((name) => ({ tag: 'Other', values: [name] }))),
+    second_price_source: await source('second price source', NORMAL, [xlm, usdc].map(stellarAsset)),
   });
   const [a, b] = await Promise.all([blend(), sources()]);
   return { ...a, ...b, xlm, usdc };
@@ -187,10 +188,11 @@ What the main network has already`);
   const token: Record<string, string> = { XLM: there.xlm, USDC: there.usdc };
   const mine: Settings = {
     ...example, owner: owner.address, pool_factory: there.pool_factory, pool: { ...example.pool, oracle: there.price_source }, insurance: { fund: there.insurance_fund, from: helper.address, tokens: 100 },
-    assets: example.assets.map((a) => ({ ...a, token: token[a.symbol], second_price_source: [there.second_price_source, a.second_price_source[1]] })),
+    // shortcut: XLM and USDC only. Another asset needs its own test money in standIns.
+    assets: example.assets.filter((a) => token[a.symbol]).map((a) => ({ ...a, token: token[a.symbol], second_price_source: [there.second_price_source, { Stellar: token[a.symbol] }] })),
   };
 
-  console.log('\nThe calls that --plan lists');
+  console.log('\nThe calls that --plan lists, for XLM and USDC');
   const made = { ...LATER, salt: randomBytes(32) }, signer = { owner, anyone: helper, insurer: helper };
   for (const i of ownerCalls(mine, made).keys()) {
     const s = ownerCalls(mine, made)[i]; // asked again each time, because the call before may have made an address
