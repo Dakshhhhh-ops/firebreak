@@ -25,7 +25,7 @@ env:
   OUT: ${{ github.workspace }}/out
   MESSAGE: ${{ github.event.head_commit.message }}
   BRANCH: ${{ inputs.branch }}
-  MINUTES: 11 # until the big button: installing three browsers and building a site takes up to eight
+  MINUTES: 15 # until the big button: installing three browsers and building a site takes up to eight, and the visitors come one after another
   LOOK: ${{ contains(github.event.head_commit.message, '[look]') }}
 jobs:
   # [one request] in the message: asks for the start page a single time and says what came back.
