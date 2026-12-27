@@ -8,6 +8,12 @@ The **emergency stop** is for pools that are already open. When a price looks wr
 
 Both run on the test network only, and nobody outside has audited them. We staged the prices. No pool uses Firebreak, and no pool owner has agreed to. [What is real, a stand-in or missing](README.md#what-is-real-what-is-a-stand-in-what-is-missing). [Every way we know to beat it](docs/HOW-TO-BEAT-FIREBREAK.md).
 
+## Offline alternative
+
+Open the [six-step dry run](https://firebreak-stellar.vercel.app/#/overview/dry-run) or the [offline GIF](docs/img/dry-run.gif). Compare **Borrow** with **Exit**. A staged 50,000 tUSDC loan failed while a supplier withdrew 1,000 tUSDC. This is the emergency stop on a separate test pool. The walkthrough sends no transactions.
+
+[Presentation and receipts](docs/PRESENTATION.md) · [Engineering decisions](README.md#the-decisions-behind-the-design) · [Road ahead](README.md#road-ahead)
+
 ## Three minutes
 
 You need a browser. No wallet and no install.

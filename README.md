@@ -2,6 +2,10 @@
 # Firebreak: one attack, two lending pools. One paid, one refused
 <!-- headline:end -->
 
+**Stellar testnet only · Unaudited**
+
+[Replay both pools](https://firebreak-stellar.vercel.app/#/replay) · [Walk through the emergency stop](https://firebreak-stellar.vercel.app/#/overview/dry-run) · [Judge guide](JUDGE.md) · [Three-minute demo](docs/PRESENTATION.md)
+
 **On 22 February 2026 the people who had lent money to YieldBlox paid for a false price.** YieldBlox is a lending pool on the Stellar network. An attacker borrowed about $10.87M from it against a token whose price was wrong. It took three loans in 217 seconds. New borrowing [stopped](https://stellar.expert/explorer/public/tx/e351d036a15a91b5de3d5d2f8717a82adfffe171ce147398c1d44a56ee3e4a88) 71 minutes after the last one. That night each XLM lent there (Stellar's own coin) [lost 52% of its value](https://stellarindex.io/incidents/2026-02-22-yieldblox-pool-oracle-exploit/). The team later promised full compensation.
 
 **Firebreak checks the price inside the loan.** Whoever borrows leaves something valuable with the pool as security, the collateral. Our price door is a program that stands in front of a pool. Behind it nobody can borrow, or take collateral out while in debt, unless the prices are checked in the same transaction. If a price has jumped past the limit that the pool's owners set, or a second price source disagrees, the loan is refused. No person and no bot has to be awake for that. For pools that are already open there is [a second part](#two-parts), an emergency stop.
@@ -44,6 +48,52 @@ Both compare the newest price with the middle one of those before it. **On 912 r
 **The door's ceiling is a limit on what may leave per hour, whatever the prices say. It hits honest people too.** At 5% of what lenders had, it would have refused 45 of 264 real requests, 40 of them in one small pool. Anybody can use it up for little more than fees, and then new loans wait for an hour or two. The door doesn't protect the pool's insurance fund when that sells at a false price. Other apps can't borrow there until they call the door. For one that uses Blend's own toolkit, [two lines change](docs/DOOR.md#for-an-app). [All limits](docs/DOOR.md#limits).
 
 **Nobody outside has audited Firebreak, it runs on the test network only, and no pool uses it.** [How to beat Firebreak](docs/HOW-TO-BEAT-FIREBREAK.md) lists every way we know. If you find another, [tell us](https://github.com/Dakshhhhh-ops/firebreak/issues/2).
+
+## Emergency stop dry run
+
+**A supplier wants to withdraw while someone else wants to borrow against an inflated price. Which transaction should the pool allow?**
+
+[![Six recorded testnet steps. A normal trigger fails, Shadow records a spike, Active pauses loans, a loan fails, a supplier withdraws and borrowing reopens.](docs/img/dry-run.gif)](https://firebreak-stellar.vercel.app/#/overview/dry-run)
+
+The walkthrough follows [recorded emergency stop transactions](docs/PROOF.md#the-emergency-stop-and-the-way-in-and-out) with staged prices. A loan that passed simulation before the stop failed after it. A supplier could still withdraw and a borrower could repay. An outside caller reopened borrowing after the required hold and clean prices. [Read the transcript and inspect each receipt](docs/PRESENTATION.md#six-steps-without-animation).
+
+**Try it locally** with Node 22.18 or newer. After installation, the dry run needs no wallet, keys or network connection.
+
+```sh
+npm ci --prefix packages/web
+npm run dev --prefix packages/web
+```
+
+Open the printed address and press **Play dry run**. Use the arrow keys, swipe or select a step. Each ledger link opens its receipt on Stellar Expert.
+
+## Who can use it
+
+| If you are… | Start here | What you can decide |
+|---|---|---|
+| A pool owner or governance delegate | [Check a pool](https://firebreak-stellar.vercel.app/#/check) · [Try a policy](https://firebreak-stellar.vercel.app/#/policy) | Who can authorize a change? Which rules deserve a Shadow trial? |
+| A risk operator | [Risk dashboard](https://firebreak-stellar.vercel.app/#/risk) · [Watcher runbook](docs/OPERATIONS.md) | Do prices and available bids support a loan? Has monitoring fallen behind? |
+| A supplier or borrower | [Proof](https://firebreak-stellar.vercel.app/#/proof) · [Alerts](docs/ALERTS.md) | Which transactions were possible during the pause? |
+| A Stellar developer | [Soroban contracts](contracts) · [SDK](packages/sdk) · [Native integration](docs/RISK-AND-NATIVE.md) | Can an existing pool use the guardian, or can a new pool check prices during borrowing? |
+
+## The decisions behind the design
+
+![The policy checks prices on-chain. Normal readings refuse the trigger, Shadow records a breach, and Active can pause borrowing through the guardian.](packages/web/public/decision.svg)
+
+| Question we faced | What we built | Remaining limit |
+|---|---|---|
+| Can someone keep pressing the alarm? | The policy rejects unsupported triggers. Duplicates cannot restart the hold. Three openings in an hour flag review. | Sustained manipulation can prolong restrictions. [Try the Resilience Lab](https://firebreak-stellar.vercel.app/#/resilience). |
+| What if the watcher misses the loan? | The [price door](docs/DOOR.md) checks prices inside the loan. The separate [Native adapter](contracts/firebreak-native) explores this through the oracle in local tests. | The deployed guardian still races a separate transaction. The price door needs full pool administration. |
+| What if the watcher crashes? | [SQLite and reconciliation](crates/watcher/src/journal.rs) restore retained incident records. A heartbeat reports errors, progress and poll latency. | A separate monitor must detect missing heartbeats. Retained records omit some intermediate events. |
+| What if two quotes agree but the market is thin? | [Recorded market evidence](docs/RISK-AND-NATIVE.md) compares two on-chain quotes, a separate exchange trade and Stellar bids. | The two on-chain quotes share a provider. The experimental depth reporter is trusted. |
+| What if the old baseline is wrong? | A [local governance contract](contracts/firebreak-review) binds the decision to the original evidence hash. | Recording a decision cannot change the baseline or lift the hold. |
+
+## Road ahead
+
+1. **Measure reliability across hosts.** Run watchers with independent providers and keys. Publish missed incidents, confirmation latency and recovery time under outages.
+2. **Validate the sources.** Evaluate independent feeds, stale reports and disappearing bids. Publish false alarms per asset before recommending an active rule.
+3. **Rehearse with a willing pool.** Seek external review and owner approval for a Shadow pilot. Exercise exits, recovery and rollback before considering enforcement. Existing-pool reserve isolation requires Blend support.
+
+[Operations and roadmap status](docs/OPERATIONS.md) · [Verification](docs/VERIFICATION.md) · [Open risks](SECURITY.md) · [Testnet receipts](docs/PROOF.md) · [Presentation guide](docs/PRESENTATION.md)
 
 ## On the main network today
 
