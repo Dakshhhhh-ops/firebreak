@@ -13,10 +13,8 @@ jobs:
       max-parallel: 3
       matrix:
         include:
-          - part: rule
-            tries: "cadical rule::a_stop_ends_only_when_the_price_is_back --no-memory-safety-checks;cadical rule::a_price_is_judged_by_earlier_rounds_only --no-memory-safety-checks;cadical rule::stops_exactly_when_a_limit_is_broken --no-memory-safety-checks;cadical rule::stops_exactly_when_a_limit_is_broken --no-memory-safety-checks --cbmc-args --unwindset _RINvYINtNtNtCs4cXAqsdDbql_4core5slice4iter4IterNtNtCs7xjFuE6AtuJ_14firebreak_core6decide8RefPriceENtNtNtNtBa_4iter6traits8iterator8Iterator8try_folduNCINvNvXs_NtNtB1E_8adapters4takeINtB2x_4TakepEB1y_8try_fold5checkRBJ_uINtNtNtBa_3ops12control_flow11ControlFlowB3q_ENCINvNvB1y_4find5checkB3q_QNCNvBL_6usable0E0E0IB3w_B3v_EEBN_.0:6"
-          - part: arithmetic
-            tries: "cvc5 math::the_distance_is_exact --no-assertion-reach-checks;cvc5 math::a_huge_distance_is_at_most_one_too_high --no-assertion-reach-checks;cvc5 door::whatever_leaves_out_of_step_counts --no-memory-safety-checks --no-assertion-reach-checks;cvc5 math::changing_decimals_is_exact_or_refused --no-assertion-reach-checks"
+          - part: dump
+            tries: "cvc5 rule::a_price_is_judged_by_earlier_rounds_only --no-memory-safety-checks --no-assertion-reach-checks;cvc5 rule::a_stop_ends_only_when_the_price_is_back --no-memory-safety-checks --no-assertion-reach-checks;cvc5 door::whatever_leaves_out_of_step_counts --no-memory-safety-checks --no-assertion-reach-checks"
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -34,22 +32,7 @@ jobs:
           mkdir -p bin smt
           cat > bin/cvc5 <<'END'
           #!/bin/bash
-          # Asks cvc5 twice at once and takes the first answer: in whole numbers, which settles
-          # multiplications and divisions, and in bits, which finds examples.
-          out=$(mktemp -d); real=$RUNNER_TEMP/cvc5-Linux-x86_64-static/bin/cvc5
-          timeout 900 "$real" --solve-bv-as-int=sum "$@" > "$out/whole" 2>&1 & pids[0]=$!
-          timeout 900 "$real" "$@" > "$out/bits" 2>&1 & pids[1]=$!
-          trap 'kill "${pids[@]}" 2> /dev/null' EXIT
-          for _ in 1 2; do
-            wait -n
-            for way in whole bits; do
-              if grep -qE '^(sat|unsat)$' <(head -1 "$out/$way") && ! kill -0 "${pids[$([ $way = bits ] && echo 1 || echo 0)]}" 2> /dev/null; then
-                echo "$(date +%T) $way $(head -1 "$out/$way") $(stat -c %s "${@: -1}")" >> "$RUNNER_TEMP/smt/answers"
-                cat "$out/$way"; exit
-              fi
-            done
-          done
-          cat "$out/whole"
+          gzip -9 < "${@: -1}" > "$(mktemp "$RUNNER_TEMP/smt/XXXXXX.smt2.gz")"; exit 1
           END
           chmod +x bin/cvc5
           echo "$PWD/bin" >> "$GITHUB_PATH"
@@ -62,7 +45,7 @@ jobs:
       - run: rustup show active-toolchain || rustup toolchain install
       - run: tr ';' '\n' <<< "${{ matrix.tries }}" | xargs -P 2 -L 1 bash "$RUNNER_TEMP/try.sh"
       - if: always()
-        run: tail -n 25 "$RUNNER_TEMP"/log-*.txt; cat "$RUNNER_TEMP"/smt/answers
+        run: tail -n 25 "$RUNNER_TEMP"/log-*.txt; ls -la "$RUNNER_TEMP"/smt
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
