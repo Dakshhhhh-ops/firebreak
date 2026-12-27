@@ -3,8 +3,6 @@ name: switch-long-runs
 # Once with the native code, and once with the built files in deployments/wasm.
 on:
   workflow_dispatch:
-  push:
-    branches: [long-calls]
 permissions:
   contents: read
 concurrency:

@@ -284,6 +284,7 @@ fn send_all(rest: u32, price: i128, caller: usize, queued: u32) -> (u32, [u32; 5
 }
 
 fn sweep(rest: u32) {
+    let mut total = 0;
     for queued in [0, 55, 80] {
         let (mut calls, mut worked) = (0, [0; 5]);
         std::thread::scope(|s| {
@@ -305,7 +306,11 @@ fn sweep(rest: u32) {
         assert_eq!(worked[3..], [0, 0]);
         let door = rest == FROZEN || queued < 75;
         assert_eq!((worked[0] > 0, worked[1] > 0), (true, door));
+        total += calls;
     }
+    std::println!("rests at {rest}: {total} calls in all, none opened the pool or added debt");
+    let pairs = std::env::var("SWITCH_PAIRS").is_ok();
+    assert_eq!(total, if pairs { 121_440 } else { 3_960 });
 }
 
 /// While one price is far too high or too low, no request leaves the pool open or adds
@@ -372,6 +377,7 @@ fn what_only_brings_something_passes_as_without_the_switch() {
         (ON_ICE, 0),
     ];
     let every = std::env::var("SWITCH_PAIRS").is_ok();
+    let mut total = (0, 0);
     for rest in [ON_ICE, FROZEN] {
         for (owners, queued) in states.into_iter().take(if every { 6 } else { 3 }) {
             let mut seen = [0; 4];
@@ -395,8 +401,19 @@ fn what_only_brings_something_passes_as_without_the_switch() {
             // Blend lets nobody end a liquidation unless the pool is active.
             let active = owners != ON_ICE && owners != FROZEN && queued < 50;
             assert_eq!((debt > 0, ended > 0), (true, active));
+            total = (total.0 + sent, total.1 + failed);
         }
     }
+    let (sent, failed) = total;
+    std::println!("In all {sent} lists, the same with and without the switch. {failed} failed");
+    assert_eq!(
+        total,
+        if every {
+            (47_248, 39_500)
+        } else {
+            (1_488, 1_324)
+        }
+    );
 }
 
 /// What somebody in debt can call that touches the status, a loan or the insurance.
@@ -451,14 +468,16 @@ fn no_calls_in_a_row_open_the_pool() {
             }
         }
         std::println!("rests at {rest}: {runs} transactions, {worked} calls worked");
+        runs
     };
-    std::thread::scope(|s| {
-        for rest in [ON_ICE, FROZEN] {
-            for price in [ONE, BAD] {
-                s.spawn(move || run(rest, price));
-            }
-        }
+    let total: u32 = std::thread::scope(|s| {
+        let all = [(ON_ICE, ONE), (ON_ICE, BAD), (FROZEN, ONE), (FROZEN, BAD)]
+            .map(|(rest, price)| s.spawn(move || run(rest, price)));
+        all.map(|part| part.join().unwrap()).iter().sum()
     });
+    std::println!("In all {total} transactions, and the pool was closed after each");
+    let every = std::env::var("SWITCH_PAIRS").is_ok();
+    assert_eq!(total, if every { 18_018 } else { 1_090 });
 }
 
 /// Whatever part of the insurance wants to leave, and whatever the owners want, nobody

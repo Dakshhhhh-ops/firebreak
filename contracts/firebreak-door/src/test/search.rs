@@ -410,6 +410,7 @@ fn compare(world: Build, caller: usize) -> [u32; 4] {
 /// of the larger ones.
 #[test]
 fn what_only_brings_something_passes_as_without_the_door() {
+    let mut total = (0, 0);
     for (price, world) in WORLDS {
         let mut seen = [0; 4];
         std::thread::scope(|s| {
@@ -425,7 +426,19 @@ fn what_only_brings_something_passes_as_without_the_door() {
              failed, {no_debt} left no debt, {debt} left one, {ended} ended a liquidation"
         );
         assert!(seen.iter().all(|n| *n > 0)); // or this shows nothing
+        total = (total.0 + sent, total.1 + failed);
     }
+    let (sent, failed) = total;
+    std::println!("In all {sent} lists, the same with and without the door. {failed} failed");
+    let every = std::env::var("DOOR_PAIRS").is_ok();
+    assert_eq!(
+        total,
+        if every {
+            (140_592, 130_194)
+        } else {
+            (1_176, 878)
+        }
+    );
 }
 
 // ---- five people with both price sources in their hands
