@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [sim-model]
+    paths: ['contracts/**']
 permissions:
   contents: read
 concurrency:

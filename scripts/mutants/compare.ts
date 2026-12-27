@@ -9,12 +9,13 @@ import { MUTANTS } from './list.ts';
 
 // The other way round: mistakes in the second program itself. The comparison must see these too.
 const reference = 'contracts/firebreak-door/src/test/reference.rs';
+const itsDoor = 'contracts/firebreak-door/src/test/reference/door.rs';
 const IN_REFERENCE = [
   { id: 'M1', file: reference, from: 'let high = 9_500_000;', to: 'let high = 9_400_000;', harm: 'The steep interest starts at 94% instead of 95%.' },
-  { id: 'M2', file: reference, from: 'distance(price, other) <= REF_MAX_DEV_BPS', to: 'distance(price, other) < REF_MAX_DEV_BPS', harm: 'A second source that is exactly 6.90% off does not count as agreeing.' },
-  { id: 'M3', file: reference, from: '|hour: u64| hour + 1 >= self.now', to: '|hour: u64| hour + 2 >= self.now', harm: 'What left counts for an hour too long.' },
+  { id: 'M2', file: itsDoor, from: 'distance(price, other) <= REF_MAX_DEV_BPS', to: 'distance(price, other) < REF_MAX_DEV_BPS', harm: 'A second source that is exactly 6.90% off does not count as agreeing.' },
+  { id: 'M3', file: itsDoor, from: '|hour: u64| hour + 1 >= self.now', to: '|hour: u64| hour + 2 >= self.now', harm: 'What left counts for an hour too long.' },
   { id: 'M4', file: reference, from: 'r.d_rate = up(growth, r.d_rate, ONE12)?;', to: 'r.d_rate = down(growth, r.d_rate, ONE12)?;', harm: 'Debts grow by a last digit too little.' },
-  { id: 'M5', file: reference, from: '[SUPPLY, PLEDGE, REPAY, CANCEL];', to: '[SUPPLY, PLEDGE, REPAY];', harm: 'The end of a liquidation needs a price again, as in version 1.' },
+  { id: 'M5', file: itsDoor, from: '[SUPPLY, PLEDGE, REPAY, CANCEL];', to: '[SUPPLY, PLEDGE, REPAY, REPAY];', harm: 'The end of a liquidation needs a price again, as in version 1.' },
 ];
 
 const args = process.argv.slice(2);
