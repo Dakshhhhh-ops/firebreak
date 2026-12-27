@@ -1,0 +1,364 @@
+{
+ "site": "branch door-page, commit 66529df, not online yet",
+ "results": [
+  {
+   "name": "a pool is checked while the main network's servers refuse",
+   "ok": true,
+   "at": "2026-12-27T20:51:30.423Z",
+   "seconds": 16,
+   "note": "after 15 s: We couldn't read mainnet. We tried 5 times. This says nothing about the pool. Failed to fetch Try again",
+   "console": [
+    "2026-12-27 20:51:31 UTC /check/CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO: Failed to load resource: net::ERR_CONNECTION_REFUSED",
+    "2026-12-27 20:51:32 UTC /check/CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO: Failed to load resource: net::ERR_CONNECTION_REFUSED",
+    "2026-12-27 20:51:34 UTC /check/CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO: Failed to load resource: net::ERR_CONNECTION_REFUSED",
+    "2026-12-27 20:51:38 UTC /check/CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO: Failed to load resource: net::ERR_CONNECTION_REFUSED",
+    "2026-12-27 20:51:46 UTC /check/CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO: Failed to load resource: net::ERR_CONNECTION_REFUSED"
+   ]
+  },
+  {
+   "name": "the test money service never answers",
+   "ok": true,
+   "at": "2026-12-27T20:51:30.418Z",
+   "seconds": 61,
+   "presses": [
+    {
+     "visit": 1,
+     "at": 1798404691117,
+     "seconds": 60.6,
+     "queue": 0,
+     "label": "Try again",
+     "said": [
+      [
+       0,
+       "Getting ready: fake money for your key."
+      ],
+      [
+       60.1,
+       "Friendbot, the testnet faucet, didn't answer. Try again in a minute. Nothing is broken. You can try again, or look at the recorded loans below."
+      ]
+     ],
+     "seen": {
+      "said": "Friendbot, the testnet faucet, didn't answer. Try again in a minute. Nothing is broken. You can try again, or look at the recorded loans below.",
+      "rows": [
+       [
+        {
+         "text": "",
+         "tx": []
+        },
+        {
+         "text": "Without Firebreak",
+         "tx": []
+        },
+        {
+         "text": "With Firebreak",
+         "tx": []
+        }
+       ],
+       [
+        {
+         "text": "Honest loan of $10",
+         "tx": []
+        },
+        {
+         "text": "not asked",
+         "tx": []
+        },
+        {
+         "text": "not asked yet",
+         "tx": []
+        }
+       ],
+       [
+        {
+         "text": "Price both read",
+         "tx": []
+        },
+        {
+         "text": "$1.057",
+         "tx": []
+        }
+       ],
+       [
+        {
+         "text": "Your loan of $1,000",
+         "tx": []
+        },
+        {
+         "text": "not asked yet",
+         "tx": []
+        },
+        {
+         "text": "not asked yet",
+         "tx": []
+        }
+       ],
+       [
+        {
+         "text": "You got away with",
+         "tx": []
+        },
+        {
+         "text": "$0",
+         "tx": []
+        },
+        {
+         "text": "$0",
+         "tx": []
+        }
+       ]
+      ],
+      "links": []
+     },
+     "outcome": "told to try again",
+     "why": "Friendbot, the testnet faucet, didn't answer. Try again in a minute. Nothing is broken. You can try again, or look at the recorded loans below.",
+     "facts": []
+    }
+   ],
+   "console": []
+  },
+  {
+   "name": "the test network never answers",
+   "ok": true,
+   "at": "2026-12-27T20:52:31.877Z",
+   "seconds": 21,
+   "presses": [
+    {
+     "visit": 1,
+     "at": 1798404752391,
+     "seconds": 20.4,
+     "queue": 0,
+     "label": "Try again",
+     "said": [
+      [
+       0,
+       "Getting ready: fake money for your key."
+      ],
+      [
+       20,
+       "The test network can't be reached right now. Nothing is broken. You can try again, or look at the recorded loans below."
+      ]
+     ],
+     "seen": {
+      "said": "The test network can't be reached right now. Nothing is broken. You can try again, or look at the recorded loans below.",
+      "rows": [
+       [
+        {
+         "text": "",
+         "tx": []
+        },
+        {
+         "text": "Without Firebreak",
+         "tx": []
+        },
+        {
+         "text": "With Firebreak",
+         "tx": []
+        }
+       ],
+       [
+        {
+         "text": "Honest loan of $10",
+         "tx": []
+        },
+        {
+         "text": "not asked",
+         "tx": []
+        },
+        {
+         "text": "not asked yet",
+         "tx": []
+        }
+       ],
+       [
+        {
+         "text": "Price both read",
+         "tx": []
+        },
+        {
+         "text": "$1.057",
+         "tx": []
+        }
+       ],
+       [
+        {
+         "text": "Your loan of $1,000",
+         "tx": []
+        },
+        {
+         "text": "not asked yet",
+         "tx": []
+        },
+        {
+         "text": "not asked yet",
+         "tx": []
+        }
+       ],
+       [
+        {
+         "text": "You got away with",
+         "tx": []
+        },
+        {
+         "text": "$0",
+         "tx": []
+        },
+        {
+         "text": "$0",
+         "tx": []
+        }
+       ]
+      ],
+      "links": []
+     },
+     "outcome": "told to try again",
+     "why": "The test network can't be reached right now. Nothing is broken. You can try again, or look at the recorded loans below.",
+     "facts": []
+    }
+   ],
+   "console": []
+  },
+  {
+   "name": "the test network is overloaded (error 503)",
+   "ok": true,
+   "at": "2026-12-27T20:52:52.966Z",
+   "seconds": 1,
+   "presses": [
+    {
+     "visit": 1,
+     "at": 1798404773484,
+     "seconds": 0,
+     "queue": 0,
+     "label": "Try again",
+     "said": [
+      [
+       0,
+       "Getting ready: fake money for your key."
+      ],
+      [
+       0,
+       "The test network can't be reached right now. Nothing is broken. You can try again, or look at the recorded loans below."
+      ]
+     ],
+     "seen": {
+      "said": "The test network can't be reached right now. Nothing is broken. You can try again, or look at the recorded loans below.",
+      "rows": [
+       [
+        {
+         "text": "",
+         "tx": []
+        },
+        {
+         "text": "Without Firebreak",
+         "tx": []
+        },
+        {
+         "text": "With Firebreak",
+         "tx": []
+        }
+       ],
+       [
+        {
+         "text": "Honest loan of $10",
+         "tx": []
+        },
+        {
+         "text": "not asked",
+         "tx": []
+        },
+        {
+         "text": "not asked yet",
+         "tx": []
+        }
+       ],
+       [
+        {
+         "text": "Price both read",
+         "tx": []
+        },
+        {
+         "text": "$1.057",
+         "tx": []
+        }
+       ],
+       [
+        {
+         "text": "Your loan of $1,000",
+         "tx": []
+        },
+        {
+         "text": "not asked yet",
+         "tx": []
+        },
+        {
+         "text": "not asked yet",
+         "tx": []
+        }
+       ],
+       [
+        {
+         "text": "You got away with",
+         "tx": []
+        },
+        {
+         "text": "$0",
+         "tx": []
+        },
+        {
+         "text": "$0",
+         "tx": []
+        }
+       ]
+      ],
+      "links": []
+     },
+     "outcome": "told to try again",
+     "why": "The test network can't be reached right now. Nothing is broken. You can try again, or look at the recorded loans below.",
+     "facts": []
+    }
+   ],
+   "console": [
+    "2026-12-27 20:52:53 UTC /door: Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "2026-12-27 20:52:53 UTC /door: Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+   ]
+  },
+  {
+   "name": "the live page, when the test money service refuses",
+   "ok": true,
+   "at": "2026-12-27T20:52:53.703Z",
+   "seconds": 2,
+   "note": "It stopped at a step marked below. Another visitor may have changed the price meanwhile. You can run it again, or go on with the single buttons. Friendbot, the testnet faucet, didn't answer. Try again in a minute.",
+   "console": [
+    "2026-12-27 20:52:54 UTC /live: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+   ]
+  },
+  {
+   "name": "a pool is checked while the main network's servers never answer",
+   "ok": true,
+   "at": "2026-12-27T20:51:46.501Z",
+   "seconds": 116,
+   "note": "after 115 s: We couldn't read mainnet. We tried 5 times. This says nothing about the pool. signal timed out Try again",
+   "console": []
+  },
+  {
+   "name": "the attack log's newest count can't be read",
+   "ok": true,
+   "at": "2026-12-27T20:53:42.298Z",
+   "seconds": 4,
+   "note": " Attacks that got money out Without Firebreak With Firebreak One loan 20 of 20 0 of 40 Three loans at once 20 of 20 0 of 40 Flash loan, never paid back 20 of 20 0 of 40 Taking the security out 20 of 20 0 of 40 Loan with an allowance 20 of 20 0 of 20 The pool paid out $280,610 $0 Honest loans, normal price not asked 60 of 60 lent Past the door and through it, with the last transactions The newest count can't be read right now.",
+   "console": [
+    "2026-12-27 20:53:42 UTC /door: Failed to load resource: net::ERR_CONNECTION_REFUSED"
+   ]
+  },
+  {
+   "name": "one file of the site does not arrive when another page is opened",
+   "ok": true,
+   "at": "2026-12-27T20:53:45.938Z",
+   "seconds": 8,
+   "note": "Skip to content Firebreak Menu Check a pool This page didn't load The connection dropped, or a newer version of the site has just gone online. Load it again Firebreak is unaudited and runs only on Stellar's test network. The mainnet pools named here don't use it, and their owners have not endorsed i",
+   "console": [
+    "2026-12-27 20:53:48 UTC /door: Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "2026-12-27 20:53:48 UTC /door: TypeError: Importing a module script failed."
+   ]
+  }
+ ]
+}
