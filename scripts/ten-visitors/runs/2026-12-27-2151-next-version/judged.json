@@ -1,0 +1,641 @@
+[
+ {
+  "visitor": "chrome",
+  "press": 1,
+  "visit": 1,
+  "outcome": "true result",
+  "why": "Without Firebreak, the pool lent you $1,000. With Firebreak, it refused: the price had jumped too far.",
+  "facts": [
+   {
+    "hash": "24b7b8a5e3a399b114449ade4d5f52d372bb15dca97b8a0d539bb47ba006422c",
+    "what": "honest loan",
+    "who": "GCVQ7APBWJD4LN7KFRRCWOFGP22S2SZPAXCQS5NOIX2BITYLNL63KUPT",
+    "ledger": 6476934,
+    "ok": true,
+    "answer": "Done",
+    "usd": 10
+   },
+   {
+    "hash": "460ede0468f90dc1458e91b41c40f72e06dd55e0c033082c5ce4ac629c542d91",
+    "what": "price jump",
+    "who": "GCVQ7APBWJD4LN7KFRRCWOFGP22S2SZPAXCQS5NOIX2BITYLNL63KUPT",
+    "ledger": 6476935,
+    "ok": true,
+    "answer": "Done",
+    "usd": 0
+   },
+   {
+    "hash": "d8e60d5510e8a712f84055b8f08f53cb948b27a003248aa7b4c44ecb3db9e7ca",
+    "what": "loan without the door",
+    "who": "GCVQ7APBWJD4LN7KFRRCWOFGP22S2SZPAXCQS5NOIX2BITYLNL63KUPT",
+    "ledger": 6476936,
+    "ok": true,
+    "answer": "Done",
+    "usd": 1000.2
+   },
+   {
+    "hash": "12479cb2da85dbefd1b44288a2afb35738d5ac2ccf9fd9ea05aacb6009a44028",
+    "what": "loan with the door",
+    "who": "GCVQ7APBWJD4LN7KFRRCWOFGP22S2SZPAXCQS5NOIX2BITYLNL63KUPT",
+    "ledger": 6476937,
+    "ok": true,
+    "answer": "Refused: Abnormal",
+    "usd": 0
+   },
+   {
+    "hash": "44f394163f6fba07c7093444737df79576180c44241dccb1e9763e9b16d5c17c",
+    "what": "price back",
+    "who": "GCVQ7APBWJD4LN7KFRRCWOFGP22S2SZPAXCQS5NOIX2BITYLNL63KUPT",
+    "ledger": 6476938,
+    "ok": true,
+    "answer": "Done",
+    "usd": 0
+   }
+  ]
+ },
+ {
+  "visitor": "chrome",
+  "press": 2,
+  "visit": 2,
+  "outcome": "true result",
+  "why": "Without Firebreak, the pool lent you $1,000. With Firebreak, it refused: the price had jumped too far.",
+  "facts": [
+   {
+    "hash": "345c646b2b968709ef540063fb1c599649588278a5ada7bfbb55dacb9e33e106",
+    "what": "honest loan",
+    "who": "GDDIDBFEYDYN7VDB57JVZCOZVBYUMDMTRVDMWI6FTG7L3ZKREA36L3RT",
+    "ledger": 6476954,
+    "ok": true,
+    "answer": "Done",
+    "usd": 10
+   },
+   {
+    "hash": "a1d27112623278a5e3b652da6e1057ea19ebf3fd901137ef62c5966ad04ac7f9",
+    "what": "price jump",
+    "who": "GDDIDBFEYDYN7VDB57JVZCOZVBYUMDMTRVDMWI6FTG7L3ZKREA36L3RT",
+    "ledger": 6476955,
+    "ok": true,
+    "answer": "Done",
+    "usd": 0
+   },
+   {
+    "hash": "b82cf474b2030cc62c362bbc1f39d1c86d98d9030f77644a1dd934e9a010923e",
+    "what": "loan without the door",
+    "who": "GDDIDBFEYDYN7VDB57JVZCOZVBYUMDMTRVDMWI6FTG7L3ZKREA36L3RT",
+    "ledger": 6476956,
+    "ok": true,
+    "answer": "Done",
+    "usd": 1000.2
+   },
+   {
+    "hash": "89ba49d4ca34aab5c551c216273ae5aac799854184185a61beeb9e2692a4647b",
+    "what": "loan with the door",
+    "who": "GDDIDBFEYDYN7VDB57JVZCOZVBYUMDMTRVDMWI6FTG7L3ZKREA36L3RT",
+    "ledger": 6476957,
+    "ok": true,
+    "answer": "Refused: Abnormal",
+    "usd": 0
+   }
+  ]
+ },
+ {
+  "visitor": "firefox",
+  "press": 1,
+  "visit": 1,
+  "outcome": "true result",
+  "why": "Without Firebreak, the pool lent you $1,000. With Firebreak, it refused: the price had jumped too far.",
+  "facts": [
+   {
+    "hash": "6fb2b804a75879f9abccb0dff49d400d61eb606bc15c0cbb83c3548a42a973dd",
+    "what": "honest loan",
+    "who": "GCTAOYGKGCXDDO5YHKGM4LIS5VLD2AYDK5DLUDOI2I6HHYF3LHNPJ3RA",
+    "ledger": 6476934,
+    "ok": true,
+    "answer": "Done",
+    "usd": 10
+   },
+   {
+    "hash": "19acf8fd0ae564f99fc5d8ed7154513875f481e6312616f44e9cffa2a653515c",
+    "what": "price jump",
+    "who": "GCTAOYGKGCXDDO5YHKGM4LIS5VLD2AYDK5DLUDOI2I6HHYF3LHNPJ3RA",
+    "ledger": 6476935,
+    "ok": true,
+    "answer": "Done",
+    "usd": 0
+   },
+   {
+    "hash": "d037f61edd31ad2a4d8d57297ac5099aa126ea1f2e698e92426a95cee5150f47",
+    "what": "loan without the door",
+    "who": "GCTAOYGKGCXDDO5YHKGM4LIS5VLD2AYDK5DLUDOI2I6HHYF3LHNPJ3RA",
+    "ledger": 6476936,
+    "ok": true,
+    "answer": "Done",
+    "usd": 1000.2
+   },
+   {
+    "hash": "538d3f9790c22bd2f57cfb07caa81fc413e33ef6360edeb47a8dbeeb2abf0067",
+    "what": "loan with the door",
+    "who": "GCTAOYGKGCXDDO5YHKGM4LIS5VLD2AYDK5DLUDOI2I6HHYF3LHNPJ3RA",
+    "ledger": 6476937,
+    "ok": true,
+    "answer": "Refused: Abnormal",
+    "usd": 0
+   },
+   {
+    "hash": "511480eae07cd5490b237ab75a4a008c2994c3f470c54921627e6a89b950bc6f",
+    "what": "price back",
+    "who": "GCTAOYGKGCXDDO5YHKGM4LIS5VLD2AYDK5DLUDOI2I6HHYF3LHNPJ3RA",
+    "ledger": 6476938,
+    "ok": true,
+    "answer": "Done",
+    "usd": 0
+   }
+  ]
+ },
+ {
+  "visitor": "android",
+  "press": 1,
+  "visit": 1,
+  "outcome": "true result",
+  "why": "Without Firebreak, the pool lent you $1,000. With Firebreak, it refused: the price had jumped too far.",
+  "facts": [
+   {
+    "hash": "60955a7768cf7f8adcbdf2d588195641075d6adb612f00e7047e60c3a8a12c8f",
+    "what": "honest loan",
+    "who": "GCMFR7CPYT3VWRU6AFFV3RSJFB4WZ5IGBNRJVZH3XMETFU2BV6GOSG6H",
+    "ledger": 6476934,
+    "ok": true,
+    "answer": "Done",
+    "usd": 10
+   },
+   {
+    "hash": "6bcbe3ad7c679416f21a4e21a106e6483c72055baec2a8e7498e9c29feeddb45",
+    "what": "price jump",
+    "who": "GCMFR7CPYT3VWRU6AFFV3RSJFB4WZ5IGBNRJVZH3XMETFU2BV6GOSG6H",
+    "ledger": 6476935,
+    "ok": true,
+    "answer": "Done",
+    "usd": 0
+   },
+   {
+    "hash": "55a6a9540fbb748286bdf8d2a51255e4ff575ca9e87506bb2414d8fa4a7bc2be",
+    "what": "loan without the door",
+    "who": "GCMFR7CPYT3VWRU6AFFV3RSJFB4WZ5IGBNRJVZH3XMETFU2BV6GOSG6H",
+    "ledger": 6476936,
+    "ok": true,
+    "answer": "Done",
+    "usd": 1000.2
+   },
+   {
+    "hash": "9418aa3b328d4b63e6bd100748a38fdcf22e966c0610ec0265397bae973ceac0",
+    "what": "loan with the door",
+    "who": "GCMFR7CPYT3VWRU6AFFV3RSJFB4WZ5IGBNRJVZH3XMETFU2BV6GOSG6H",
+    "ledger": 6476937,
+    "ok": true,
+    "answer": "Refused: Abnormal",
+    "usd": 0
+   },
+   {
+    "hash": "eb65d5905adcba662f32d4757f813dac8ea8868050001b7d325af5382d2c8201",
+    "what": "price back",
+    "who": "GCMFR7CPYT3VWRU6AFFV3RSJFB4WZ5IGBNRJVZH3XMETFU2BV6GOSG6H",
+    "ledger": 6476938,
+    "ok": true,
+    "answer": "Done",
+    "usd": 0
+   }
+  ]
+ },
+ {
+  "visitor": "slow",
+  "press": 1,
+  "visit": 1,
+  "outcome": "true result",
+  "why": "Without Firebreak, the pool lent you $1,000. With Firebreak, it refused: the price had jumped too far.",
+  "facts": [
+   {
+    "hash": "504fda7a4d5d116553367beff07905760fa641f3e1a0938d19d4f6ab9bfc0ac3",
+    "what": "honest loan",
+    "who": "GADCQRBF6FDJSJATRJN2DT4XJUZY2PV75G4HJEXLZ7Z577J7CMQRCO5A",
+    "ledger": 6476942,
+    "ok": true,
+    "answer": "Done",
+    "usd": 10
+   },
+   {
+    "hash": "ccf0c4dc24079ae76f2bcd41001858790e8274521b755b33fdc761185b97e0bb",
+    "what": "price jump",
+    "who": "GADCQRBF6FDJSJATRJN2DT4XJUZY2PV75G4HJEXLZ7Z577J7CMQRCO5A",
+    "ledger": 6476944,
+    "ok": true,
+    "answer": "Done",
+    "usd": 0
+   },
+   {
+    "hash": "d704fb231470242412132a905a35ed20f78fb1e0b2c764ceb5901c3c55430999",
+    "what": "loan without the door",
+    "who": "GADCQRBF6FDJSJATRJN2DT4XJUZY2PV75G4HJEXLZ7Z577J7CMQRCO5A",
+    "ledger": 6476947,
+    "ok": true,
+    "answer": "Done",
+    "usd": 1000.2
+   },
+   {
+    "hash": "e033fa498322bc9d3a17b5efc3dec4d3d07f03217a57879add5117f9d7c7c202",
+    "what": "loan with the door",
+    "who": "GADCQRBF6FDJSJATRJN2DT4XJUZY2PV75G4HJEXLZ7Z577J7CMQRCO5A",
+    "ledger": 6476950,
+    "ok": true,
+    "answer": "Refused: Abnormal",
+    "usd": 0
+   },
+   {
+    "hash": "8ab1271db2636a25df23a5116b6a896f2c256c5fd5b122e4f6abf0ee50533b8b",
+    "what": "price back",
+    "who": "GADCQRBF6FDJSJATRJN2DT4XJUZY2PV75G4HJEXLZ7Z577J7CMQRCO5A",
+    "ledger": 6476953,
+    "ok": true,
+    "answer": "Done",
+    "usd": 0
+   }
+  ]
+ },
+ {
+  "visitor": "keyboard",
+  "press": 1,
+  "visit": 1,
+  "outcome": "true result",
+  "why": "Without Firebreak, the pool lent you $1,000. With Firebreak, it refused: the price had jumped too far.",
+  "facts": [
+   {
+    "hash": "6ef99099a6c429127a56b53109f79c886bbc2085eac4c3a37dab2372f9309271",
+    "what": "honest loan",
+    "who": "GAUI47FUNBV63T7C474U7OK7SPSNFWQGS3PNSRQZWFPNMV7KYXGBM542",
+    "ledger": 6476929,
+    "ok": true,
+    "answer": "Done",
+    "usd": 10
+   },
+   {
+    "hash": "411a0be7da3a2bbdeb42fc39335390a407081efda5383d720895f37d695636aa",
+    "what": "price jump",
+    "who": "GAUI47FUNBV63T7C474U7OK7SPSNFWQGS3PNSRQZWFPNMV7KYXGBM542",
+    "ledger": 6476930,
+    "ok": true,
+    "answer": "Done",
+    "usd": 0
+   },
+   {
+    "hash": "a96977eaa75fb050356d5ba989b8061c36d0fa23815bdc458ae36b4bdfcc427a",
+    "what": "loan without the door",
+    "who": "GAUI47FUNBV63T7C474U7OK7SPSNFWQGS3PNSRQZWFPNMV7KYXGBM542",
+    "ledger": 6476931,
+    "ok": true,
+    "answer": "Done",
+    "usd": 1000.2
+   },
+   {
+    "hash": "9f9bf315952a5faad3a2bd8cca4c77c156797df917e428d1e10815ebb9f39b8a",
+    "what": "loan with the door",
+    "who": "GAUI47FUNBV63T7C474U7OK7SPSNFWQGS3PNSRQZWFPNMV7KYXGBM542",
+    "ledger": 6476932,
+    "ok": true,
+    "answer": "Refused: Abnormal",
+    "usd": 0
+   },
+   {
+    "hash": "1877ddcc25126ced61206e6693a785466911a160a319c57c931c3e9dec0e0a20",
+    "what": "price back",
+    "who": "GAUI47FUNBV63T7C474U7OK7SPSNFWQGS3PNSRQZWFPNMV7KYXGBM542",
+    "ledger": 6476933,
+    "ok": true,
+    "answer": "Done",
+    "usd": 0
+   }
+  ]
+ },
+ {
+  "visitor": "safari",
+  "press": 1,
+  "visit": 1,
+  "outcome": "true result",
+  "why": "Without Firebreak, the pool lent you $1,000. With Firebreak, it refused: the price had jumped too far.",
+  "facts": [
+   {
+    "hash": "c963cc142a8995f1543f399b2a4e76e2d8303a4e48cf10878857b8b7af58011e",
+    "what": "honest loan",
+    "who": "GDGTI4THJKWQRORFGZQNC2HSS2TMQWPBHRUGU6LFQ37Y3XDT3HCMMYBC",
+    "ledger": 6476934,
+    "ok": true,
+    "answer": "Done",
+    "usd": 10
+   },
+   {
+    "hash": "0c95a8ba8f0f1c8befaad69fbc4c593d4d6ecdffa9b3a50a2d1beb530e7bb3e7",
+    "what": "price jump",
+    "who": "GDGTI4THJKWQRORFGZQNC2HSS2TMQWPBHRUGU6LFQ37Y3XDT3HCMMYBC",
+    "ledger": 6476935,
+    "ok": true,
+    "answer": "Done",
+    "usd": 0
+   },
+   {
+    "hash": "6d8e145efcf1fe313fc950cd4e8276e14c1b01162e2bc3ced359ac8e65a1ecca",
+    "what": "loan without the door",
+    "who": "GDGTI4THJKWQRORFGZQNC2HSS2TMQWPBHRUGU6LFQ37Y3XDT3HCMMYBC",
+    "ledger": 6476936,
+    "ok": true,
+    "answer": "Done",
+    "usd": 1000.2
+   },
+   {
+    "hash": "b37243c7f760470274fcdc8c0a166bf912a04af03c51cfed9e98edbf4a1b19fb",
+    "what": "loan with the door",
+    "who": "GDGTI4THJKWQRORFGZQNC2HSS2TMQWPBHRUGU6LFQ37Y3XDT3HCMMYBC",
+    "ledger": 6476937,
+    "ok": true,
+    "answer": "Refused: Abnormal",
+    "usd": 0
+   },
+   {
+    "hash": "48e28653c7dc567ab1a477277bc442ce3d47d61c3d8d2d1dec1db5d508a2fac2",
+    "what": "price back",
+    "who": "GDGTI4THJKWQRORFGZQNC2HSS2TMQWPBHRUGU6LFQ37Y3XDT3HCMMYBC",
+    "ledger": 6476938,
+    "ok": true,
+    "answer": "Done",
+    "usd": 0
+   }
+  ]
+ },
+ {
+  "visitor": "safari",
+  "press": 2,
+  "visit": 2,
+  "outcome": "true result",
+  "why": "Without Firebreak, the pool lent you $1,000. With Firebreak, it refused: the price had jumped too far.",
+  "facts": [
+   {
+    "hash": "bedccc561ebbfcb21f0a86a2edbfe20a678fbdc399dcfb916941a525acb16a40",
+    "what": "honest loan",
+    "who": "GCLDZX472KHF33TPNYYWKQQA6M5DGA6SPGDH3NAKHW3J7JSJPLSGNVIL",
+    "ledger": 6476955,
+    "ok": true,
+    "answer": "Done",
+    "usd": 10
+   },
+   {
+    "hash": "0c5c71b2c7f460d9db42cf056f2491670a5f418778666481c531157c8694f96b",
+    "what": "price jump",
+    "who": "GCLDZX472KHF33TPNYYWKQQA6M5DGA6SPGDH3NAKHW3J7JSJPLSGNVIL",
+    "ledger": 6476956,
+    "ok": true,
+    "answer": "Done",
+    "usd": 0
+   },
+   {
+    "hash": "9fea5e53fa8d4427605c7a6bc9b3d67c1d99c8fbc4bc30a66c9f56ba53a97057",
+    "what": "loan without the door",
+    "who": "GCLDZX472KHF33TPNYYWKQQA6M5DGA6SPGDH3NAKHW3J7JSJPLSGNVIL",
+    "ledger": 6476957,
+    "ok": true,
+    "answer": "Done",
+    "usd": 1000.2
+   },
+   {
+    "hash": "3b649d03cee596e095497c7b7b3ccb63c470c90157633bdaa46c633a6f0f0d2c",
+    "what": "loan with the door",
+    "who": "GCLDZX472KHF33TPNYYWKQQA6M5DGA6SPGDH3NAKHW3J7JSJPLSGNVIL",
+    "ledger": 6476958,
+    "ok": true,
+    "answer": "Refused: Abnormal",
+    "usd": 0
+   },
+   {
+    "hash": "efce5d3572e92d2a779287e1f4276992f4a65b54db08ba3cffae79facbd50ce4",
+    "what": "price back",
+    "who": "GCLDZX472KHF33TPNYYWKQQA6M5DGA6SPGDH3NAKHW3J7JSJPLSGNVIL",
+    "ledger": 6476959,
+    "ok": true,
+    "answer": "Done",
+    "usd": 0
+   }
+  ]
+ },
+ {
+  "visitor": "iphone",
+  "press": 1,
+  "visit": 1,
+  "outcome": "true result",
+  "why": "Without Firebreak, the pool lent you $1,000. With Firebreak, it refused: the price had jumped too far.",
+  "facts": [
+   {
+    "hash": "a1cfc59ed2cb41eb048f525b6541004f2c8fac215c4fc11f14606ebdae2ebcfb",
+    "what": "honest loan",
+    "who": "GBHGBYIMO7NCJAP6A6DIDFG2W4MHP56SBJ32ENMJTYOXBVBO43SFYMQW",
+    "ledger": 6476934,
+    "ok": true,
+    "answer": "Done",
+    "usd": 10
+   },
+   {
+    "hash": "59ef441a84030448c60b056cc2cfb4ae3c52940168a82b9c109b2ea34d1a36a1",
+    "what": "price jump",
+    "who": "GBHGBYIMO7NCJAP6A6DIDFG2W4MHP56SBJ32ENMJTYOXBVBO43SFYMQW",
+    "ledger": 6476935,
+    "ok": true,
+    "answer": "Done",
+    "usd": 0
+   },
+   {
+    "hash": "6e2efee30fe7fa2c5dc20149f1ff8c41d329bf50321fb5f12d66d02b3381123e",
+    "what": "loan without the door",
+    "who": "GBHGBYIMO7NCJAP6A6DIDFG2W4MHP56SBJ32ENMJTYOXBVBO43SFYMQW",
+    "ledger": 6476936,
+    "ok": true,
+    "answer": "Done",
+    "usd": 1000.2
+   },
+   {
+    "hash": "08cc3002507d6bf71aa6c03d2e5c9d4c570475400305b211cf5931fd275fa437",
+    "what": "loan with the door",
+    "who": "GBHGBYIMO7NCJAP6A6DIDFG2W4MHP56SBJ32ENMJTYOXBVBO43SFYMQW",
+    "ledger": 6476937,
+    "ok": true,
+    "answer": "Refused: Abnormal",
+    "usd": 0
+   },
+   {
+    "hash": "1b8c1c4ce13638e22cfaecc3137a6a2fe5c5582622690fb11e7a2524dc447396",
+    "what": "price back",
+    "who": "GBHGBYIMO7NCJAP6A6DIDFG2W4MHP56SBJ32ENMJTYOXBVBO43SFYMQW",
+    "ledger": 6476938,
+    "ok": true,
+    "answer": "Done",
+    "usd": 0
+   }
+  ]
+ },
+ {
+  "visitor": "tablet",
+  "press": 1,
+  "visit": 1,
+  "outcome": "true result",
+  "why": "Without Firebreak, the pool lent you $1,000. With Firebreak, it refused: the price had jumped too far.",
+  "facts": [
+   {
+    "hash": "5a5145f39597d864cfe7d6ee79d2b6043a7b33eb4a50d7130d53ea0bf31e4370",
+    "what": "honest loan",
+    "who": "GCY5AWUD5U77UI7M7WXRIRUSNFA4C5Y2SNUZNBXFTHDV2DN5AO6ERXM6",
+    "ledger": 6476934,
+    "ok": true,
+    "answer": "Done",
+    "usd": 10
+   },
+   {
+    "hash": "9b64d3b5071ca0debcfa4cd2b6519b725283190e09e067169a5d3a3f9262dbf5",
+    "what": "price jump",
+    "who": "GCY5AWUD5U77UI7M7WXRIRUSNFA4C5Y2SNUZNBXFTHDV2DN5AO6ERXM6",
+    "ledger": 6476935,
+    "ok": true,
+    "answer": "Done",
+    "usd": 0
+   },
+   {
+    "hash": "98e4e87c72e0f5e77af76be3f0e6943664f9df0f06d6213875b3e12d6bd50ae0",
+    "what": "loan without the door",
+    "who": "GCY5AWUD5U77UI7M7WXRIRUSNFA4C5Y2SNUZNBXFTHDV2DN5AO6ERXM6",
+    "ledger": 6476936,
+    "ok": true,
+    "answer": "Done",
+    "usd": 1000.2
+   },
+   {
+    "hash": "3fb421f026adb03baaa2cb29f5cfecf82945eb78885585c76842a64767731bf5",
+    "what": "loan with the door",
+    "who": "GCY5AWUD5U77UI7M7WXRIRUSNFA4C5Y2SNUZNBXFTHDV2DN5AO6ERXM6",
+    "ledger": 6476937,
+    "ok": true,
+    "answer": "Refused: Abnormal",
+    "usd": 0
+   },
+   {
+    "hash": "06d8d1e52e6f81821aa3da78d6ddad1fc157e6339548f6a4cd2cd184a63d4edc",
+    "what": "price back",
+    "who": "GCY5AWUD5U77UI7M7WXRIRUSNFA4C5Y2SNUZNBXFTHDV2DN5AO6ERXM6",
+    "ledger": 6476938,
+    "ok": true,
+    "answer": "Done",
+    "usd": 0
+   }
+  ]
+ },
+ {
+  "visitor": "laptop",
+  "press": 1,
+  "visit": 1,
+  "outcome": "true result",
+  "why": "Without Firebreak, the pool lent you $1,000. With Firebreak, it refused: the price had jumped too far.",
+  "facts": [
+   {
+    "hash": "29680bdd5d074f44def48aea5dedc1832de8dc9cf05b4ac671f8f9e606db9fdd",
+    "what": "honest loan",
+    "who": "GCAKZ4FNL6WQUT3M5FIVXVCRY2CXZJ2ROW2GIANX5YIJQLAHUII7FL3B",
+    "ledger": 6476929,
+    "ok": true,
+    "answer": "Done",
+    "usd": 10
+   },
+   {
+    "hash": "4c8d1fd6a94683560a5e1f7d6586f65fa1577a28481193de401f0208efe3311d",
+    "what": "price jump",
+    "who": "GCAKZ4FNL6WQUT3M5FIVXVCRY2CXZJ2ROW2GIANX5YIJQLAHUII7FL3B",
+    "ledger": 6476930,
+    "ok": true,
+    "answer": "Done",
+    "usd": 0
+   },
+   {
+    "hash": "11ea70e6aa5a2bc6faa14d4c0d56d3e2f0d3210d4aef3e37353f2131860f607b",
+    "what": "loan without the door",
+    "who": "GCAKZ4FNL6WQUT3M5FIVXVCRY2CXZJ2ROW2GIANX5YIJQLAHUII7FL3B",
+    "ledger": 6476931,
+    "ok": true,
+    "answer": "Done",
+    "usd": 1000.2
+   },
+   {
+    "hash": "19c1d6deccf97d0ce001bfe45045f30372e92d00e6b666e52db2a3cb5b7d855c",
+    "what": "loan with the door",
+    "who": "GCAKZ4FNL6WQUT3M5FIVXVCRY2CXZJ2ROW2GIANX5YIJQLAHUII7FL3B",
+    "ledger": 6476932,
+    "ok": true,
+    "answer": "Refused: Abnormal",
+    "usd": 0
+   },
+   {
+    "hash": "eaea0a87f963a254af3b210eb8c2d22362b8547e22c8f8dfba16b82e976f489b",
+    "what": "price back",
+    "who": "GCAKZ4FNL6WQUT3M5FIVXVCRY2CXZJ2ROW2GIANX5YIJQLAHUII7FL3B",
+    "ledger": 6476933,
+    "ok": true,
+    "answer": "Done",
+    "usd": 0
+   }
+  ]
+ },
+ {
+  "visitor": "large-text",
+  "press": 1,
+  "visit": 1,
+  "outcome": "true result",
+  "why": "Without Firebreak, the pool lent you $1,000. With Firebreak, it refused: the price had jumped too far.",
+  "facts": [
+   {
+    "hash": "8396eef810862f471d850103f89531cc53fd1af8ee7a221e2f0c70a6f0338a4d",
+    "what": "honest loan",
+    "who": "GCFACDSPIWP4C7JSC2WLT7I5CBWFJBY2IQFANMCKBRJVER4TEOTXM53T",
+    "ledger": 6476934,
+    "ok": true,
+    "answer": "Done",
+    "usd": 10
+   },
+   {
+    "hash": "259066497a6623cf8b65d497aea30d3c0b21cc95c06d4c80c8ce8990fe6a5fe8",
+    "what": "price jump",
+    "who": "GCFACDSPIWP4C7JSC2WLT7I5CBWFJBY2IQFANMCKBRJVER4TEOTXM53T",
+    "ledger": 6476935,
+    "ok": true,
+    "answer": "Done",
+    "usd": 0
+   },
+   {
+    "hash": "7c61710a02d1cd3b31674d8d73c3c4fd9994f534e788bda3cce01066ce7f4c8f",
+    "what": "loan without the door",
+    "who": "GCFACDSPIWP4C7JSC2WLT7I5CBWFJBY2IQFANMCKBRJVER4TEOTXM53T",
+    "ledger": 6476936,
+    "ok": true,
+    "answer": "Done",
+    "usd": 1000.2
+   },
+   {
+    "hash": "4b6824f40158f9f761cbc7b7cfca9225dddccffd32122f3c340d3f46b661d224",
+    "what": "loan with the door",
+    "who": "GCFACDSPIWP4C7JSC2WLT7I5CBWFJBY2IQFANMCKBRJVER4TEOTXM53T",
+    "ledger": 6476937,
+    "ok": true,
+    "answer": "Refused: Abnormal",
+    "usd": 0
+   },
+   {
+    "hash": "cd7ea57da4b6132dd7f523fd88273972854cea5c34f118d5ed7bb474497f4954",
+    "what": "price back",
+    "who": "GCFACDSPIWP4C7JSC2WLT7I5CBWFJBY2IQFANMCKBRJVER4TEOTXM53T",
+    "ledger": 6476938,
+    "ok": true,
+    "answer": "Done",
+    "usd": 0
+   }
+  ]
+ }
+]

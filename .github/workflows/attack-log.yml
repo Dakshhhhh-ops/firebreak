@@ -57,7 +57,7 @@ jobs:
         with:
           name: attack-log-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/github-*.jsonl
-  # A run that fails doesn't start the next one, and GitHub's timer has not started a single run in this repository so far. So this job does, after a pause.
+  # A run that fails doesn't start the next one, and GitHub's timer skips many of its runs. So this job does, after a pause.
   again:
     needs: [needed, attack]
     if: failure()

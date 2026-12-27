@@ -12,7 +12,7 @@ FIREBREAK_WASM_DIR=<absolute folder with the built WASMs> cargo test -p firebrea
 ```
 
 - soroban-sdk 30 refuses to build a contract WASM with plain `cargo build`. It needs stellar-cli 30 or newer.
-- **The build is reproducible.** An earlier version of this file said the hash depends on the folder. That was wrong: my copy had its own `Cargo.lock` with soroban-sdk 30.0.0, while the repo pins 30.1.0. Rebuilds in five other folders with `--locked` gave the committed hashes. So a judge can rebuild and compare, with the same Rust version (1.100.1) and stellar-cli (30.0.1).
+- **The build is reproducible.** An earlier version of this file said the hash depends on the folder. That was wrong: my copy had its own `Cargo.lock` with soroban-sdk 30.0.0, while the repo pins 30.1.0. Rebuilds in five other folders with `--locked` gave the committed hashes. So a judge can rebuild and compare on Windows, with the same Rust version (1.100.1) and stellar-cli (30.0.1). On Linux some contracts get other bytes. [GitHub does it on Windows](https://github.com/Dakshhhhh-ops/firebreak/actions/workflows/same-code.yml) whenever a contract changes.
 - Compare the file in `--out-dir`, or the "Wasm Hash" line the command prints. After an `--out-dir` build, the file in `target/wasm32v1-none/release` is the version before optimisation, with another hash.
 - The last command runs the guardian and policy tests on the built WASMs instead of native code. It is worth a CI step.
 
