@@ -4,7 +4,7 @@
 
 **A circuit breaker inside the loan, for Blend lending pools on Stellar.** Testnet only. Unaudited.
 
-[**Try to rob both pools**](https://firebreak-stellar.vercel.app/#/door) · [Judge guide](JUDGE.md) · [Three-minute demo](docs/PRESENTATION.md) · [Walk through the emergency stop](https://firebreak-stellar.vercel.app/#/overview/dry-run) · [Replay February](https://firebreak-stellar.vercel.app/#/replay)
+[**Try to rob both pools**](https://firebreak-stellar.vercel.app/#/door) · [Judge guide](JUDGE.md) · [How it works](#how-the-door-works) · [Walk through the emergency stop](https://firebreak-stellar.vercel.app/#/overview/dry-run) · [Replay February](https://firebreak-stellar.vercel.app/#/replay)
 
 **What happened.** On 22 February 2026 somebody borrowed about $10.87M from YieldBlox, a lending pool on the Stellar network, against a token whose price was wrong. It took three loans in 217 seconds. New borrowing [stopped](https://stellar.expert/explorer/public/tx/e351d036a15a91b5de3d5d2f8717a82adfffe171ce147398c1d44a56ee3e4a88) 71 minutes after the last one. Five days later the lenders were paid back from outside the pool, in [514 payments](docs/WHO-NEEDS-IT.md#how-february-ended). No pool can count on that.
 

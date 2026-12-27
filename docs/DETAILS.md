@@ -101,6 +101,8 @@ On 22 Feb 2026 a bad USTRY price let an attacker borrow about $10.87M from the Y
 | 01:35:08 | 61341139 | A 4-of-7 account asks to take its deposit out of the pool's insurance fund |
 | 01:35:38 | 61341144 | The pool goes on ice through Blend's backstop rules, not through its admin |
 
+Five days later the lenders were paid back from outside the pool, in 514 payments: [how February ended](WHO-NEEDS-IT.md#how-february-ended).
+
 Sources: [stellarindex.io incident page](https://stellarindex.io/incidents/2026-02-22-yieldblox-pool-oracle-exploit/) and the transactions in `fixtures/yieldblox-2026-02`.
 
 **Where it helps.** Blend's own price check refuses a single bad print as well as Firebreak does. The two work together when the bad price is published again (as on 22 Feb): the check refuses it for one round, and Firebreak uses that round to stop borrowing. Firebreak can also trip when the price moves in steps or a fast ramp, and when the check is switched off (YieldBlox had it off for XLM and AQUA). Then there may be no head start, and it is a race. In the replay of 22 Feb on Blend's own code, a `trigger` within 327 s of the first bad round blocks all three borrows, $10.87M.

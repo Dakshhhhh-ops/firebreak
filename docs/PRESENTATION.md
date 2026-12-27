@@ -1,10 +1,12 @@
 # Firebreak demo · three minutes
 
+**Show the price door first.** Open [the door page](https://firebreak-stellar.vercel.app/#/door), press **Try to rob both pools** and talk while it runs, about a minute. One pool pays the attacker, the other refuses, and every answer links to its transaction. The rest of this page is the emergency stop's walkthrough, which also works offline.
+
 **Opening line**
 
 > A supplier wants to withdraw while a borrower asks for 50,000 tokens against an inflated price. Which transaction should the pool let through?
 
-Firebreak has two testnet paths. The [price door](DOOR.md) checks prices inside a loan on a new Blend pool. The emergency stop lets an existing pool set rules in advance, then anyone can request a check. The dry run below follows the emergency stop. The [judge guide](../JUDGE.md) covers both live demos.
+Firebreak has two testnet paths. The [price door](DOOR.md) is a lock on a new Blend pool that opens only for a loan whose prices passed. The emergency stop lets an existing pool set rules in advance, then anyone can request a check. The dry run below follows the emergency stop. The [judge guide](../JUDGE.md) covers both live demos.
 
 **If you have 30 seconds** press **Play dry run** on the overview, then select **Borrow** and **Exit**. Show the two ledger links. Say “In this staged Stellar testnet run, Blend refused the loan and let the supplier withdraw. The order matters. A stop that lands after the loan cannot undo it.” End on **Recover**. The [README capture](img/dry-run.gif) works offline.
 
