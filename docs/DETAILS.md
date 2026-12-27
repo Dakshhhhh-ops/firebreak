@@ -88,7 +88,7 @@ The census also found five more pools: four that were never opened, and one on i
 
 ## The incident, 22 Feb 2026 (UTC)
 
-On 22 Feb 2026 a bad USTRY price let an attacker borrow about $10.87M from the YieldBlox pool on Blend. The pool's price check refused the bad price once, then accepted it when it was published a second time. New borrowing stopped 71 minutes after the last loan. Blend has a rule for that: when enough of a pool's insurance fund asks to leave, anyone can switch borrowing off. A 4-of-7 account [asked](https://stellar.expert/explorer/public/tx/3612b6b1913c62744e6a3a9bc9fc237e01580f128229a550732de3cd31033453) at 01:35:08 UTC, and somebody [switched it off](https://stellar.expert/explorer/public/tx/e351d036a15a91b5de3d5d2f8717a82adfffe171ce147398c1d44a56ee3e4a88) 30 seconds later. A vote by the pool's owners is slower: the governor's waiting times, read on 16 Dec 2026, add up to about 7 days.
+On 22 Feb 2026 a bad USTRY price let an attacker borrow about $10.87M from the YieldBlox pool on Blend. The pool's price check refused the bad price once, then accepted it when it was published a second time. New borrowing stopped 71 minutes after the last loan. Blend has a rule for that: when enough of a pool's insurance fund asks to leave, anyone can switch borrowing off. The [YieldBlox DAO Security Council](https://stellar.expert/explorer/public/account/GBCAS7XIGDRZY4BMABJMGGW7J3YTITRRV5BTEMFQE5ZZSSVWHHX2ZSS4), as stellar.expert lists that account, [asked](https://stellar.expert/explorer/public/tx/3612b6b1913c62744e6a3a9bc9fc237e01580f128229a550732de3cd31033453) at 01:35:08 UTC with four of its seven signatures, and somebody [switched it off](https://stellar.expert/explorer/public/tx/e351d036a15a91b5de3d5d2f8717a82adfffe171ce147398c1d44a56ee3e4a88) 30 seconds later. A vote by the pool's owners is slower: the governor's waiting times, read on 16 Dec 2026, add up to about 7 days.
 
 | Time | Ledger | Event |
 |---|---|---|
@@ -98,7 +98,7 @@ On 22 Feb 2026 a bad USTRY price let an attacker borrow about $10.87M from the Y
 | 00:20:50 | 61340371 | Borrow 1: 14,000 USDC |
 | 00:22:09 | 61340384 | Borrow 2: 1,000,196 USDC |
 | 00:24:27 | 61340408 | Borrow 3: 61,249,278 XLM |
-| 01:35:08 | 61341139 | A 4-of-7 account asks to take its deposit out of the pool's insurance fund |
+| 01:35:08 | 61341139 | The YieldBlox DAO Security Council asks to take its deposit out of the pool's insurance fund |
 | 01:35:38 | 61341144 | The pool goes on ice through Blend's backstop rules, not through its admin |
 
 Five days later the lenders were paid back from outside the pool, in 514 payments: [how February ended](WHO-NEEDS-IT.md#how-february-ended).
@@ -162,11 +162,15 @@ A second experiment adds a reference price. It was made after seeing the holdout
 
 ## How this compares
 
-**[Price Guard](https://github.com/Plutoski/price-guard)** also puts a breaker on existing Blend pools that anyone can trip.
-- **What it does better:** it checks the price the pool is really using, so it also catches a broken price adapter. It reads three live oracle networks on testnet. Its replay shows the February loans on three pools side by side, each linked.
-- **What differs:** it becomes the pool's admin, so it can't be installed where the admin is a status-only contract, like Fixed v2.1's. Our price door has the same limit. It needs at least two price sources. Firebreak can judge a feed by its own history alone, and take a second price where one exists. The XLM rule we chose for Fixed v2.1 does take one. Firebreak's owners also keep their other Blend powers while it is installed.
+**[Price Guard](https://github.com/Plutoski/price-guard/tree/99f2b27)** is another entry in this event and starts from the same night in February. We read it at commit `99f2b27` and did not run it. It has a part for new pools and one for open ones.
 
-**Tools that replace a pool's price source** refuse a bad price before any loan, so there is no race to win. That is stronger, and it also stops a borrower from taking good collateral out at the bad price, which a freeze can't. But a Blend pool's price source is fixed at creation, so they help new pools. Our [price door](DOOR.md) does the same two things and leaves the price source as it is. It needs the pool's full admin role instead.
+Its **Guard Oracle** is a price feed for new pools. It asks several price sources and gives no price unless enough of them agree.
+- **What it does better:** the pool's owners keep the admin role, no app has to change, and there is nothing to race. It reads three live oracle networks on testnet. Its replay of February's two large loans at full size shows $10.86M lost without it and nothing with it, each loan linked.
+- **What differs:** a Blend pool can never change its feed. So a pool has it from its first day or not at all, and can't take it out again. While it gives no price, a pool can't do anything that needs one. Its own README says that this includes liquidations. With our [price door](DOOR.md) liquidations go on, also at a wrong price. The owners can take the door out with one call, and its ceiling per hour is left when every price source is false.
+
+Its **Pool Breaker** is an emergency stop for open pools that anyone can trip.
+- **What it does better:** it checks the price the pool is really using, so it also catches a broken price adapter.
+- **What differs:** it becomes the pool's admin, so it can't be installed where the admin is a status-only contract, like Fixed v2.1's. Our price door has the same limit. It needs at least two price sources. Firebreak's stop can judge a feed by its own history alone, and take a second price where one exists. Firebreak's owners also keep their other Blend powers while it is installed.
 
 **[Hatch](https://github.com/HarK-github/hatch)** gets single depositors out of a pool that shows signs of trouble. It needs nothing from the pool's owners. Firebreak stops new loans for everybody in the pool, but only where the owners install it.
 
