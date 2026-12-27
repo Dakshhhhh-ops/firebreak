@@ -103,7 +103,7 @@ Move funds, change collateral factors, change the admin, set status 0/1/3 direct
 2. **Griefing is cheap on thin markets.** The bad print in February cost about 5 USDC. The same trade can force a false freeze. Cost to users: no new borrows until recovery. Withdraw and repay stay open. `require_ref` raises the attacker's cost when a reference exists.
 3. **Slow drift** moves the median and is missed.
 4. **A feed poisoned for more than half the window** is missed without a reference.
-5. **Liquidations and withdrawals continue** at both levels, with the pool's own price. Firebreak can't stop liquidations against a manipulated *low* price. Blend has no status that does.
+5. **Liquidations and withdrawals continue** at both levels, with the pool's own price. Firebreak can't stop liquidations against a manipulated *low* price. Blend has no status that does. During a stop a borrower can't cancel a liquidation of their own loan either, because Blend blocks that together with new loans.
 6. **Locked admins can't adopt it.** FixedV2 is one of the six opened pools and has a locked admin key. A pool whose admin is a contract needs one that can hand the role over, such as a governor, or the exact pool-status-admin code we support.
    - On the ownership route, the hand-over covers every pool behind that contract, the guardian's DAO can't be changed, the owner can't renounce while the guardian holds the ownership, and an offer to a wrong guardian can't be undone once it is accepted.
 7. **Unaudited.** Shadow mode needs no authority; use that first.

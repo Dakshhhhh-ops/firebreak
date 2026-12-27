@@ -7,8 +7,8 @@ These results cover the incident journal, watcher, Resilience Lab, market eviden
 | Rust workspace | 219 | One testnet transaction test intentionally ignored |
 | TypeScript SDK | 38 | Type check passed |
 | Pool census | 47 | Type check passed |
-| Web | 71 | Type check and production build passed |
-| Total | 375 | Zero local test failures |
+| Web | 74 | Type check and production build passed |
+| Total | 378 | Zero local test failures |
 
 The tests in this table ran again on 27 December. The operational checks below are from 26 December. Six adapter tests and one governance review test also passed against compiled Soroban WASM. Each test counts once in the workspace total. The browser checks, offline demo and read-only RPC checks are separate. Rust formatting and Clippy with warnings denied both passed.
 

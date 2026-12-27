@@ -30,7 +30,7 @@ Rows 1 and 11 are needed once for each asset. **Before rows 2 and 9, check the c
 
 ## What you give up
 
-- **You are no longer the only one who can stop the pool.** Anyone can, when your rule is met. New loans stop. At level 4 new deposits stop too, and so does collateral that borrowers want to add. Withdrawing and repaying go on, and so do liquidations.
+- **You are no longer the only one who can stop the pool.** Anyone can, when your rule is met. New loans stop. At level 4 new deposits stop too, and so does collateral that borrowers want to add. Withdrawing and repaying go on, and so do liquidations, which borrowers can't cancel during a stop.
 - **Reopening takes one more step.** While the price still looks wrong, anyone can stop the pool again. To prevent that you first [shut the rule out](#how-you-get-out).
 - **Your own status calls go through the guardian.** Tools that call the admin contract directly have to change.
 - **It covers every pool behind that admin contract,** not only this one. The rule can stop only those you name in row 4.

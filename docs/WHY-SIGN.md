@@ -15,7 +15,7 @@ Fixed v2.1 is the largest opened Blend pool we found. Installing Firebreak there
 
 - **They are no longer the only ones who can stop the pool.** Anyone can, when their rule is met.
 - **False stops.** On this pool's prices the rule we chose for XLM had none in the later 303 days. Without a second price to compare with, it had 4. A stop blocks new loans for at least 30 minutes, and some stops wait until the owners act.
-- **At level 4, which we suggest, nobody can add collateral during a stop.** A borrower close to liquidation can then only repay.
+- **At level 4, which we suggest, nobody can add collateral during a stop.** A borrower close to liquidation can then only repay. At both levels borrowers can't cancel a liquidation of their own loan until the stop is lifted, even if the price that caused it was wrong.
 - **Simplicity.** One more contract sits between them and the pool's status, and it is unaudited.
 
 [The full list](INSTALL.md#what-you-give-up).

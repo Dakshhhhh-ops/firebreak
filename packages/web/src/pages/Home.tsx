@@ -14,6 +14,7 @@ import { type Borrow, borrowsOf, outcome, segments, type Start } from "../lib/re
 import { asTwins } from "../lib/twins";
 import { ContractLink, Key, Missing, Section, Split, Table, Tx } from "../ui";
 import { Attack } from "./Attack";
+import { ForwardTest } from "./ForwardTest";
 
 const replay = replayJson as unknown as Replay | null;
 const incident = incidentJson as Incident | null;
@@ -204,6 +205,7 @@ function Measured() {
         <dt>{other.freezes_without_known_incident} false alarms</dt><dd>on the {other.assets} other assets of the same price feed. That is too many: the rule doesn't suit most rarely traded assets.</dd>
         <dt>{failed} of {rows.length} attacks</dt><dd>mostly get through or are caught too late when the price is pushed to only {size} times normal. These are made-up attack patterns laid over real prices.</dd>
       </dl>
+      <ForwardTest />
     </Section>
   );
 }
