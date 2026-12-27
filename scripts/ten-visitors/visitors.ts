@@ -133,7 +133,7 @@ async function inTurn<T>(job: () => Promise<T>): Promise<T> {
 /** The site asks one main network server first and a spare one second. Our recorders need the first, so only two of the ten really ask it. The others are answered by a third one. */
 const FIRST = 'https://mainnet.sorobanrpc.com/**', THIRD = 'https://soroban-rpc.mainnet.stellar.gateway.fm';
 const spare = async (v: Visitor, page: Page, on: boolean) => {
-  if (['chrome', 'safari'].includes(v.name)) return;
+  if (['firefox', 'safari'].includes(v.name)) return;
   if (on) await page.route(FIRST, async (route) => {
     const r = await route.fetch({ url: THIRD });
     await route.fulfill({ status: r.status(), headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: await r.text() });
@@ -159,7 +159,11 @@ export async function listen(page: Page, visit: Pick<Visit, 'console' | 'failed'
   page.on('console', (m) => m.type() === 'error' && visit.console.push(`${utc()} ${where()}: ${m.text().slice(0, 300)}`));
   page.on('pageerror', (e) => visit.console.push(`${utc()} ${where()}: ${words(e)}`));
   page.on('requestfailed', (r) => visit.failed.push(`${utc()} ${where()}: ${r.method()} ${short(r.url())} ${r.failure()?.errorText}`));
-  page.on('response', (r) => r.status() >= 400 && visit.failed.push(`${utc()} ${where()}: ${r.request().method()} ${short(r.url())} answered ${r.status()}`));
+  page.on('response', async (r) => {
+    const at = `${utc()} ${where()}: ${r.request().method()} ${short(r.url())} answered ${r.status()}`, rpc = r.request().method() === 'POST';
+    const body = rpc || r.status() >= 400 ? await r.text().catch((e) => `(no body: ${words(e)})`) : '';
+    if (r.status() >= 400 || (rpc && !/^\s*\{/.test(body))) visit.failed.push(`${at} ${body.slice(0, 120)}`);
+  });
 }
 
 /** The whole tour without pressing anything that uses the shared test pools. */
