@@ -3,7 +3,7 @@
 //! is one dollar, unless a test says otherwise.
 
 use super::{ceiling::cap, *};
-use firebreak_fixtures::{deploy_pool, reserve_config, Backstop, ROUND_LEDGERS, ROUND_SECS};
+use firebreak_fixtures::{deploy_pool, reserve_config, ROUND_LEDGERS, ROUND_SECS};
 use soroban_sdk::{
     auth::{Context, CustomAccountInterface},
     crypto::Hash,
@@ -485,9 +485,8 @@ fn a_blocker_can_borrow_the_collateral() {
     let (e, usdc, xlm) = (&t.w.e, &t.w.usdc, &t.w.xlm);
     cap(&t, 100);
     // Another pool with the same feed and XLM to lend.
-    let fund = e.register(Backstop, ());
-    let blnd = Address::generate(e);
-    let other = deploy_pool(e, &t.w.admin, &t.w.feed.address, &fund, &blnd);
+    let (fund, blnd) = (&t.w.backstop.address, Address::generate(e));
+    let other = deploy_pool(e, &t.w.admin, &t.w.feed.address, fund, &blnd);
     let other = pool::Client::new(e, &other);
     let mut config = t.pool.get_reserve(xlm).config;
     config.index = 0;

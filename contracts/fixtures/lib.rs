@@ -8,6 +8,8 @@
 //! BLNT Fixed instead, a pool of BLNT V3, which is a fork of Blend v2 with the same
 //! calls and types. Real there as well: its status admin, its backstop with the two
 //! token pools that value it, and the price contract between the pool and the feed.
+//! `FIREBREAK_POOL=blnt-v3-feed` leaves that price contract out: the pool reads the
+//! feed itself, as in the tests on Blend.
 
 use soroban_sdk::{
     contract, contractimpl, contracttype, symbol_short,
@@ -34,9 +36,14 @@ const BLNT_STATUS_ADMIN: &[u8] = include_bytes!("../../vendor/blnt-v3/pool_statu
 pub fn on_blnt() -> bool {
     match std::env::var("FIREBREAK_POOL").as_deref() {
         Err(_) => false,
-        Ok("blnt-v3") => true,
-        Ok(other) => panic!("FIREBREAK_POOL={other}: only blnt-v3 is known"),
+        Ok("blnt-v3" | "blnt-v3-feed") => true,
+        Ok(other) => panic!("FIREBREAK_POOL={other}: only blnt-v3 and blnt-v3-feed are known"),
     }
+}
+
+/// Whether the pool reads the feed through BLNT Fixed's price contract.
+pub fn has_price_contract() -> bool {
+    on_blnt() && std::env::var("FIREBREAK_POOL").as_deref() == Ok("blnt-v3")
 }
 
 /// One token, 7 decimals.
@@ -315,8 +322,9 @@ impl World {
         let (usdc, ustry, xlm, blnd) = (token(), token(), token(), token());
         let feed = deploy_feed(&e, 14);
         let (pool_id, backstop) = if on_blnt() {
-            let [oracle, backstop] = blnt::deploy(&e, &admin, &feed.address, [&blnd, &usdc, &xlm]);
-            let pool_id = deploy_pool(&e, &admin, &oracle, &backstop, &blnd);
+            let [prices, backstop] = blnt::deploy(&e, &admin, &feed.address, [&blnd, &usdc, &xlm]);
+            let oracle = [&feed.address, &prices][has_price_contract() as usize];
+            let pool_id = deploy_pool(&e, &admin, oracle, &backstop, &blnd);
             let insurer = blnt::insure(&e, &backstop, &pool_id, [&usdc, &xlm]);
             (pool_id, insurer)
         } else {
@@ -350,7 +358,7 @@ impl World {
         for _ in 0..20 {
             w.round(ONE, ONE);
         }
-        if on_blnt() {
+        if has_price_contract() {
             let assets = [(&w.usdc, 20), (&w.ustry, 20), (&w.xlm, 60)];
             blnt::list(&w.e, &w.pool.get_config().oracle, &w.feed.address, assets);
         }
@@ -362,11 +370,11 @@ impl World {
     }
 
     /// Publishes one feed round for all three assets and moves the ledger with it.
-    /// BLNT Fixed gets it twice, because its price contract passes on a jump only in
-    /// the second round that shows it.
+    /// With BLNT Fixed's price contract it does so twice, because that passes on a jump
+    /// only in the second round that shows it.
     pub fn round(&self, ustry: i128, xlm: i128) {
         self.one_round(ustry, xlm);
-        if on_blnt() {
+        if has_price_contract() {
             self.one_round(ustry, xlm);
         }
     }

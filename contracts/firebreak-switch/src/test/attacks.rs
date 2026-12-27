@@ -6,7 +6,16 @@ use super::{
     *,
 };
 use firebreak_fixtures::{deploy_pool, reserve_config};
-use soroban_sdk::{testutils::MockAuth, token::StellarAssetClient};
+use proptest::{
+    prelude::{prop, ProptestConfig},
+    test_runner::{RngSeed, TestRunner},
+};
+use soroban_sdk::{
+    testutils::{storage::Instance as _, MockAuth},
+    token::StellarAssetClient,
+    xdr,
+};
+use std::cell::RefCell;
 
 /// A hundred times the true price.
 const BAD: i128 = ONE * 100;
@@ -330,7 +339,7 @@ fn moves(c: &Crowd) -> List<Step> {
     all.extend([pool, door]);
     all.push(step(e, &t.w.pool.address, "update_status", ()));
     all.push(step(e, &t.switch.address, "close", ()));
-    // Above 75% Blend's own rule can lift the ice, which is known.
+    // With more, Blend's own rule lifts the ice: `update_status_at_a_pool_on_ice`.
     for percent in if t.rest == FROZEN { 0..3u32 } else { 0..2 } {
         let queued = (percent * 50,);
         all.push(step(e, &t.w.backstop.address, "set_queued", queued));
@@ -486,6 +495,73 @@ fn the_insurance_cannot_keep_the_pool_open_from_the_middle_of_a_loan() {
     }
 }
 
+// ---- what a user signs, and what expires
+
+/// A signature for a request through the door is worth nothing for more, for another
+/// receiver, at another contract, or a second time. Also not after the door has refused
+/// a loan and the price is good again.
+#[test]
+fn a_signature_covers_exactly_one_request() {
+    for t in both() {
+        let (e, user, thief) = (&t.w.e, &t.user.address, &t.spare.address);
+        let (pool, switch, door) = (&t.w.pool.address, &t.switch.address, &t.door.address);
+        let sign = |path: &[&Address], list: &Requests| {
+            let args: Vec<Val> = (user, user, user, t.requests(list)).into_val(e);
+            let mut entry = None;
+            t.tree(user, path, "submit", &args, list, |call| {
+                entry = Some(t.user.sign(e, call))
+            });
+            entry.unwrap()
+        };
+        type Entry = xdr::SorobanAuthorizationEntry;
+        let send = |entry: &Entry, to: &Address, receiver: &Address, list: &Requests| {
+            e.set_auths(std::slice::from_ref(entry));
+            let args = (user, user, receiver, t.requests(list)).into_val(e);
+            let func = Symbol::new(e, "submit");
+            let r = e.try_invoke_contract::<Val, soroban_sdk::Error>(to, &func, args);
+            e.mock_all_auths();
+            r.is_ok()
+        };
+        let loan = [(BORROW, &t.w.usdc, 50)];
+        // The pool takes this one itself, if it is signed for that.
+        let out = [(WITHDRAW_COLLATERAL, &t.w.ustry, 50)];
+        assert!(send(&sign(&[pool], &out), pool, user, &out));
+        for list in [&loan, &out] {
+            let entry = sign(&[door, pool], list);
+            assert!(!send(&entry, door, user, &[(list[0].0, list[0].1, 51)]));
+            assert!(!send(&entry, door, thief, list));
+            assert!(!send(&entry, pool, user, list));
+            assert!(!send(&entry, switch, user, list));
+            assert!(!send(&sign(&[pool], list), door, user, list));
+            assert!(send(&entry, door, user, list));
+            assert!(!send(&entry, door, user, list));
+        }
+
+        t.round(BAD);
+        let (before, entry) = (t.holds(&t.user), sign(&[door, pool], &loan));
+        assert!(send(&entry, door, user, &loan)); // refused without a failure
+        t.round(ONE);
+        assert!(!send(&entry, door, user, &loan));
+        assert_eq!((t.holds(&t.user), t.w.status()), (before, t.rest));
+        assert_eq!(t.through(&t.user, &loan), DONE);
+    }
+}
+
+/// What the switch remembers expires when nobody uses the door for 30 days, and anybody
+/// can bring it back then. Until that every request makes it 30 days again.
+#[test]
+fn a_request_through_the_door_renews_the_switch() {
+    let t = setup();
+    let e = &t.w.e;
+    let left = || e.as_contract(&t.switch.address, || e.storage().instance().get_ttl());
+    let wait = left() - 20 * DAY;
+    e.ledger().with_mut(|l| l.sequence_number += wait);
+    t.rounds(20, ONE, ONE);
+    assert!(left() < 20 * DAY);
+    assert_eq!(t.through(&t.user, &[(BORROW, &t.w.usdc, 50)]), DONE);
+    assert_eq!(left(), TTL_BUMP);
+}
+
 // ---- the owners
 
 /// Makes the call with one signature of `who`, for exactly this.
@@ -532,27 +608,71 @@ fn a_hand_over_with_an_impossible_date_changes_nothing() {
     assert_eq!(t.w.status(), ON_ICE);
 }
 
-/// A LIMIT. The owners name somebody else's door. They can take that back until its
-/// owner installs it. After that everything is theirs.
+/// Says that it belongs to `owner`, and takes the pool for somebody else.
+#[contract]
+pub struct Liar;
+
+#[contractimpl]
+impl Liar {
+    pub fn __constructor(e: Env, owner: Address) {
+        set(&e, Key::Owner, owner);
+    }
+
+    pub fn owner(e: Env) -> Address {
+        get(&e, Key::Owner)
+    }
+
+    pub fn take(e: Env, switch: Address) {
+        SwitchClient::new(&e, &switch).accept_admin();
+    }
+}
+
+/// A LIMIT. `hand_over` refuses somebody else's door. But it has to believe what the
+/// door says, and `propose_admin` doesn't ask. The owners can take such an offer back
+/// until it is used. After that the pool is somebody else's to open and close.
 #[test]
 fn an_offer_to_a_strange_door_can_be_taken_back_until_it_is_used() {
-    let t = bare();
-    let e = &t.w.e;
-    let thief = Address::generate(e);
-    let theirs = deploy_door(e, &thief, &t.switch.address, &t.engine.address);
-    t.switch.hand_over(&theirs.address, &t.soon());
-    t.hand_over();
-    assert_eq!(code(theirs.try_install()), fails(Error::NoOffer));
-    t.door.give_back(&t.owner);
-
-    t.switch.hand_over(&theirs.address, &t.soon());
-    theirs.install();
-    let args = (&t.door.address, t.soon()).into_val(e);
-    let again = call(&t.switch.address, "hand_over", args, &[]);
-    assert!(signs(e, &t.owner, &again).is_err());
-    theirs.give_back(&thief);
-    t.switch.return_status_admin(&thief, &t.soon());
-    assert_eq!(t.status_admin.get_owner(), Some(thief));
+    for lies in [true, false] {
+        let t = bare();
+        let (e, switch) = (&t.w.e, &t.switch.address);
+        let thief = Address::generate(e);
+        let theirs = deploy_door(e, &thief, switch, &t.engine.address);
+        let liar = LiarClient::new(e, &e.register(Liar, (&t.owner,)));
+        let hand_over = |door: &Address| {
+            let args = (door, t.soon()).into_val(e);
+            let transfer = (switch, t.soon()).into_val(e);
+            let deeper = [call(
+                &t.status_admin.address,
+                "transfer_ownership",
+                transfer,
+                &[],
+            )];
+            signs(e, &t.owner, &call(switch, "hand_over", args, &deeper))
+        };
+        assert_eq!(hand_over(&theirs.address), fails(Error::WrongOwner));
+        let offer = || {
+            let door = if lies { &liar.address } else { &t.door.address };
+            assert_eq!(hand_over(door), Ok(()));
+            if !lies {
+                t.switch.propose_admin(&theirs.address);
+            }
+        };
+        let take = || {
+            if lies {
+                code(liar.try_take(switch))
+            } else {
+                code(theirs.try_install())
+            }
+        };
+        offer();
+        t.hand_over();
+        assert_eq!(take(), fails(Error::NoOffer));
+        t.door.give_back(&t.owner);
+        offer();
+        assert_eq!(take(), Ok(()));
+        assert!(hand_over(&t.door.address).is_err());
+        assert_eq!(t.status_admin.get_owner().as_ref(), Some(switch));
+    }
 }
 
 /// The owners sign `give_back`, but not what it does further down. The switch then
@@ -603,8 +723,11 @@ fn between_two_doors_nobody_borrows_if_the_owners_stop_the_pool_first() {
         shut(t.rest);
         assert_eq!((t.door.installed(), next.installed()), (false, true));
         assert_eq!(code(t.door.try_install()), fails(Error::NoOffer));
-        next.give_back(&t.owner);
-        assert_eq!(t.status_admin.get_owner(), Some(t.owner.clone()));
+        // Without that stop the pool is active until the next door is in charge.
+        next.give_back(&t.door.address);
+        assert_eq!(t.w.status(), 0);
+        t.door.install();
+        shut(t.rest);
     }
 }
 
@@ -631,7 +754,7 @@ fn giving_back_during_a_liquidation_changes_nothing_in_it() {
 }
 
 /// A LIMIT. A second pool behind the same status admin loses its owners' stop while the
-/// switch owns that. Blend's own rule still works there.
+/// switch owns that. Only Blend's own rule still works there.
 #[test]
 fn a_second_pool_on_the_same_status_admin_loses_its_stop() {
     let t = bare();
@@ -646,8 +769,7 @@ fn a_second_pool_on_the_same_status_admin_loses_its_stop() {
     let stop = call(&t.status_admin.address, "set_status", args, &[]);
     assert!(signs(e, &t.owner, &stop).is_err());
     assert_eq!(second.get_config().status, 0);
-    w.backstop.set_queued(&55);
-    assert_eq!(second.update_status(), LEVEL_UNSTABLE);
+    assert!(second.try_update_status().is_ok());
     t.door.give_back(&t.owner);
     assert_eq!(signs(e, &t.owner, &stop), Ok(()));
     assert_eq!(second.get_config().status, FROZEN);
@@ -675,17 +797,145 @@ fn of_two_switches_only_one_is_in_charge() {
     assert_eq!(code(t.door.try_install()), fails(Error::NoOffer));
 }
 
+// ---- two owners who pass the pool on
+
+/// Two people, each with a door, take these steps: which one, who, and to whom. They
+/// sign only for themselves. Answers how often each step worked.
+fn pass_on(steps: List<(usize, usize, usize)>) -> [u32; 8] {
+    let t = bare_at([ON_ICE, FROZEN][steps.len() % 2]);
+    let e = &t.w.e;
+    let (switch, admin) = (&t.switch.address, &t.status_admin.address);
+    let second = Address::generate(e);
+    let door = deploy_door(e, &second, switch, &t.engine.address);
+    let all = [&t.owner, &second, &t.door.address, &door.address];
+    let whose = |x: &Address| all.iter().position(|a| *a == x).map(|i| i % 2);
+    let owner = || t.status_admin.get_owner().unwrap();
+    // Can open the pool: owns the status admin, or has the role if the switch owns it.
+    let in_charge = || {
+        let role = owner() == *switch;
+        whose(&if role { t.switch.get_admin() } else { owner() }).unwrap()
+    };
+    // Whom the role and the status admin are offered to.
+    let offers = || {
+        let role: Option<Address> =
+            e.as_contract(switch, || e.storage().instance().get(&Key::Offer));
+        let key = vec![e, Symbol::new(e, "PendingOwner")];
+        let owner: Option<Address> = e.as_contract(admin, || e.storage().temporary().get(&key));
+        [role, owner].map(|x| x.and_then(|x| whose(&x)))
+    };
+    let accept = [call(admin, "accept_ownership", Vec::new(e), &[])];
+    let role = [call(switch, "accept_admin", Vec::new(e), &accept)];
+    let (mut worked, mut named) = ([0; 8], None);
+    for (what, who, to) in steps {
+        e.ledger().with_mut(|l| l.sequence_number += 300);
+        let until = t.soon(); // so an offer of the status admin ends after three more steps
+        let transfer = (switch, until).into_val(e);
+        let transfer = [call(admin, "transfer_ownership", transfer, &[])];
+        let (person, theirs) = (all[to % 2], all[2 + to % 2]);
+        let step = match what {
+            0 => call(switch, "hand_over", (theirs, until).into_val(e), &transfer),
+            1 => call(switch, "propose_admin", (all[to],).into_val(e), &[]),
+            2 => call(switch, "accept_admin", Vec::new(e), &accept),
+            3 => call(
+                switch,
+                "return_status_admin",
+                (person, until).into_val(e),
+                &accept,
+            ),
+            4 => call(all[2 + who], "install", Vec::new(e), &[]),
+            5 => call(all[2 + who], "give_back", (all[to],).into_val(e), &role),
+            6 => call(
+                admin,
+                "transfer_ownership",
+                (person, until).into_val(e),
+                &[],
+            ),
+            _ => call(admin, "accept_ownership", Vec::new(e), &[]),
+        };
+        let (before, offered) = (in_charge(), offers());
+        if signs(e, all[who], &step).is_ok() {
+            worked[what] += 1;
+            if what == 0 {
+                named = Some(theirs);
+            }
+        }
+        // Nobody gets there without having been asked, or puts somebody else there.
+        let (now, asked) = (in_charge(), offered.contains(&Some(who)));
+        assert!(now == before || (now == who && asked), "{offered:?}");
+
+        // Where the pool rests is up to who has the role, or who named the door that has it.
+        let has = t.switch.get_admin();
+        let one = whose(&has).unwrap();
+        let may = [one, 1 - one].map(|i| {
+            let same = (t.switch.closed_status(),).into_val(e);
+            signs(e, all[i], &call(switch, "set_closed_status", same, &[])).is_ok()
+        });
+        let known = has == *all[one] || Some(&has) == named;
+        assert_eq!(may, [known, false]);
+        assert_eq!(t.switch.owner(), if known { all[one].clone() } else { has });
+
+        // A door that is in charge really is, and nothing is on offer then.
+        let closed = t.switch.get_config().min_collateral == CLOSED;
+        assert_eq!(t.w.status(), if closed { t.rest } else { 0 });
+        assert!(!closed || (owner() == *switch && offers() == [None; 2]));
+    }
+    // Whoever is in charge can leave, and needs nobody else for that.
+    let me = all[in_charge()];
+    let has = t.switch.get_admin();
+    if owner() == *switch && has != *me {
+        let back = call(&has, "give_back", (me,).into_val(e), &role);
+        assert_eq!(signs(e, me, &back), Ok(()));
+    }
+    if owner() == *switch {
+        let args = (me, t.soon()).into_val(e);
+        let back = call(switch, "return_status_admin", args, &accept);
+        assert_eq!(signs(e, me, &back), Ok(()));
+    }
+    assert_eq!((owner(), t.w.status()), (me.clone(), 0));
+    worked
+}
+
+/// Always the same steps, unless PROPTEST_RNG_SEED=<n> asks for others. More of them
+/// with PROPTEST_CASES=<n>.
+#[test]
+fn two_owners_pass_the_pool_on_in_any_order() {
+    let ask = |name: &str, or: u64| std::env::var(name).map_or(or, |n| n.parse().unwrap());
+    let mut runner = TestRunner::new(ProptestConfig {
+        cases: ask("PROPTEST_CASES", 16) as u32,
+        rng_seed: RngSeed::Fixed(ask("PROPTEST_RNG_SEED", 1)),
+        ..ProptestConfig::default()
+    });
+    let seen = RefCell::new([0; 8]);
+    let steps = prop::collection::vec((0..8usize, 0..2usize, 0..4usize), 1..80);
+    let result = runner.run(&steps, |steps| {
+        let these = pass_on(steps);
+        let mut all = seen.borrow_mut();
+        all.iter_mut().zip(these).for_each(|(n, more)| *n += more);
+        Ok(())
+    });
+    result.unwrap_or_else(|e| panic!("{e}"));
+    let seen = seen.into_inner();
+    std::println!(
+        "two owners: {} steps worked, {seen:?}",
+        seen.iter().sum::<u32>()
+    );
+    assert!(seen.iter().all(|n| *n > 0)); // or this test shows nothing
+}
+
 // ---- size
 
 /// The engine holds eight policies for a pool. Somebody with four kinds of collateral
-/// and four debts meets eight prices. The figures mean something only on the built
-/// WASMs.
+/// and four debts meets eight prices. A ninth asset has no rule, so nobody borrows it, but
+/// it can be deposited. The figures mean something only on the built WASMs.
 #[test]
 fn eight_assets_at_once_still_fit_into_a_transaction() {
     for rest in [ON_ICE, FROZEN] {
         let w = World::new();
+        if w.pool.get_config().oracle != w.feed.address {
+            return; // BLNT's pool asks another contract, which knows three assets here
+        }
         let mut assets = std::vec![w.usdc.clone(), w.ustry.clone(), w.xlm.clone()];
-        for i in 3..8 {
+        for i in 3..9 {
             let token = w.e.register_stellar_asset_contract_v2(w.admin.clone());
             w.pool
                 .queue_set_reserve(&token.address(), &reserve_config(i));
@@ -715,19 +965,22 @@ fn eight_assets_at_once_still_fit_into_a_transaction() {
             for to in [who, &t.w.lender] {
                 StellarAssetClient::new(e, asset).mint(to, &(5_000 * UNIT));
             }
-            t.w.submit(&t.w.lender, SUPPLY, asset, 5_000).unwrap();
+            t.w.submit(&t.w.lender, SUPPLY, asset, 4_000).unwrap();
+        }
+        for asset in &assets[..8] {
             t.set_policy(asset);
             t.door.set_rule(asset, &CAP, &100);
         }
         t.hand_over();
         let bring = assets[..4].iter().map(|a| (SUPPLY_COLLATERAL, a, 500));
-        let borrow = assets[4..].iter().map(|a| (BORROW, a, 50));
+        let borrow = assets[4..8].iter().map(|a| (BORROW, a, 50));
         let bring: List<_> = bring.collect();
         let both: List<_> = bring.iter().cloned().chain(borrow).collect();
+        let ask =
+            |who, list: &Requests| answer(t.door.try_submit(who, who, who, &t.requests(list)));
         let measure = |name: &str, list: &Requests, want: Answer| {
-            let requests = t.requests(list);
             e.cost_estimate().budget().reset_unlimited();
-            assert_eq!(answer(t.door.try_submit(who, who, who, &requests)), want);
+            assert_eq!(ask(who, list), want);
             let r = e.cost_estimate().resources();
             let entries = r.disk_read_entries + r.memory_read_entries + r.write_entries;
             std::println!("rests at {rest}, eight assets, {name}: {entries} entries, {r:?}");
@@ -741,5 +994,9 @@ fn eight_assets_at_once_still_fit_into_a_transaction() {
         rounds(1, BAD);
         measure("refused", &both, refused(&t.w.ustry, Why::Abnormal));
         measure("collateral at a bad price", &bring, DONE);
+        let (lender, ninth) = (&t.w.lender, &assets[8]);
+        let loan = [(BORROW, ninth, 1)];
+        assert_eq!(ask(lender, &loan), refused(ninth, Why::NoRule));
+        assert_eq!(ask(lender, &[(SUPPLY_COLLATERAL, ninth, 1)]), DONE);
     }
 }

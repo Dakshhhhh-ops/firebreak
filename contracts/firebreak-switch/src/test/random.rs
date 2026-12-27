@@ -26,7 +26,7 @@ enum Op {
     Wait(u64),
     /// Anybody starts a liquidation of `user`.
     Liquidate(u32),
-    /// So many percent of the insurance want to leave.
+    /// So many percent of the insurance want to leave, and somebody calls `update_status`.
     Queue(u32),
     UpdateStatus,
     Close,
@@ -60,7 +60,7 @@ fn ops() -> impl Strategy<Value = Op> {
         3 => (1..12u32).prop_map(|n| Op::Rounds(n, 100, 100)),
         1 => (1..5_000u64).prop_map(Op::Wait),
         1 => (1..=100u32).prop_map(Op::Liquidate),
-        2 => queue.prop_map(Op::Queue),
+        4 => queue.prop_map(Op::Queue),
         2 => status.prop_map(Op::Status),
         1 => rest.prop_map(Op::Rest),
         9 => prop::sample::select(other),
@@ -150,7 +150,10 @@ fn run(rest: u32, ops: List<Op>) -> Result<[u32; 5], TestCaseError> {
                 let _ = pool.try_new_auction(&0, &t.user.address, &usdc, &ustry, percent);
                 e.ledger().with_mut(|l| l.sequence_number += 201);
             }
-            Op::Queue(percent) => t.w.backstop.set_queued(percent),
+            Op::Queue(percent) => {
+                t.w.backstop.set_queued(percent);
+                let _ = pool.try_update_status();
+            }
             Op::UpdateStatus => drop(pool.try_update_status()),
             Op::Close => {
                 let r = code(t.switch.try_close());
@@ -176,7 +179,7 @@ fn run(rest: u32, ops: List<Op>) -> Result<[u32; 5], TestCaseError> {
         }
 
         let (after, now) = (debts(), t.w.status());
-        if in_charge && matches!(op, Op::UpdateStatus) {
+        if in_charge && matches!(op, Op::UpdateStatus | Op::Queue(_)) {
             // Only from Blend's own 3 or 5, never straight from the ice.
             prop_assert!(![2, 4].contains(&status) || now > 1);
             seen[3] += (status > 1 && now < 2) as u32;
@@ -229,5 +232,7 @@ fn only_the_door_lends() {
     std::println!("through the door: {paid} paid, {refused} refused, {failed} failed");
     std::println!("{brought} of the paid at a bad price, because nothing left the pool");
     std::println!("Blend's own rule lifted the ice {lifted} times");
-    assert!(paid > 0 && refused > 0 && failed > 0); // or this test shows nothing
+    // Or this test shows nothing.
+    assert!(paid > 0 && refused > 0 && failed > 0);
+    assert!(cases < 600 || (brought > 0 && lifted > 0));
 }

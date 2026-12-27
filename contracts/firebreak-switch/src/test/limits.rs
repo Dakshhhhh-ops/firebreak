@@ -297,7 +297,9 @@ fn frozen_a_deposit_needs_the_door_at_any_price() {
         assert_eq!(lent, price == ONE);
         assert_eq!(t.direct(&t.spare, &[(WITHDRAW_COLLATERAL, xlm, 4)]), Ok(()));
     }
-    let leave = [(REPAY, usdc, 100), (WITHDRAW_COLLATERAL, ustry, 2_000)];
-    assert_eq!(t.direct(&t.user, &leave), Ok(()));
+    // Whoever owes nothing in the end can leave at any price, on both ways.
+    let all = (WITHDRAW_COLLATERAL, ustry, 2_000);
+    assert_eq!(t.through(&t.spare, &[all]), DONE);
+    assert_eq!(t.direct(&t.user, &[(REPAY, usdc, 100), all]), Ok(()));
     assert_eq!((t.holds(&t.user).0, t.w.status()), (0, FROZEN));
 }
