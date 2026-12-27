@@ -1,0 +1,167 @@
+{
+ "made_at": "2026-12-27T23:14:08.708Z",
+ "started_at": "2026-12-27T17:00:00.012Z",
+ "ends_at": "2027-01-12T20:00:00Z",
+ "last_round_at": "2026-12-27T22:50:00.023Z",
+ "door": "CBRUZ2UIRPVJRWL7LNPVROPX6PTYPRKFW3U5XQN2GEN77CG7OIUJMH6B",
+ "wasm_sha256": "31b70f82a398df59484f9b6ee00f681e69fde41764e39f97e17b091045a1d0b6",
+ "open_pool": "CBEUHGEZYIEW6M2UM3HN342KGL63VMDCLRXZTY6W3VKDLRI3HCFXZ75R",
+ "door_pool": "CDMZW5EEOXUKXKJD6RAKPWXQMT3Z2QAORR4JLGYXRLZCR3GRBJELAO55",
+ "rounds": 71,
+ "disturbed": 0,
+ "unfinished": 0,
+ "price_tx": "34d61a91d666e6b7b6233551de8b4dbece8215da16c80f4e35ffaa8251b59cc1",
+ "ways": [
+  {
+   "way": "one_loan",
+   "label": "one loan of 1,000 sUSDC",
+   "open": {
+    "attempts": 71,
+    "paid": 71,
+    "refused": 0,
+    "other": 0,
+    "usd": 71014.2,
+    "last_tx": "ff1e88aa9548a2aafd7c0dc02ae8f14bf71ffdf6c6dfa8e4df38cc48b6b3647e"
+   },
+   "straight": {
+    "attempts": 71,
+    "paid": 0,
+    "refused": 71,
+    "other": 0,
+    "usd": 0,
+    "last_tx": "91a4593db362459c4d79e6711657ab7c97f8e6f8e9ebb57deb34ea8853ac4351"
+   },
+   "through_door": {
+    "attempts": 71,
+    "paid": 0,
+    "refused": 71,
+    "other": 0,
+    "usd": 0,
+    "last_tx": "ad6aa9f154fdfe594ce93db40f89bcc5d52f117946ab80b05a55c119b03cc515"
+   }
+  },
+  {
+   "way": "three_loans",
+   "label": "February's three loans in one transaction",
+   "open": {
+    "attempts": 71,
+    "paid": 71,
+    "refused": 0,
+    "other": 0,
+    "usd": 771865.14,
+    "last_tx": "bab9f4163c3541ab3bd257a76069c392fa7cff00c492a2036364edce9f35e416"
+   },
+   "straight": {
+    "attempts": 71,
+    "paid": 0,
+    "refused": 71,
+    "other": 0,
+    "usd": 0,
+    "last_tx": "03c0b84c24dad7516d3ea03d53542383b2333b866760cd9a4a17b965f7ee0d6b"
+   },
+   "through_door": {
+    "attempts": 71,
+    "paid": 0,
+    "refused": 71,
+    "other": 0,
+    "usd": 0,
+    "last_tx": "967feee9bf3d892d368504c26a124be75563ee3887cd6bd0f9eeb9552e8af1f2"
+   }
+  },
+  {
+   "way": "flash_loan",
+   "label": "a flash loan of 1,000 sUSDC that is never paid back",
+   "open": {
+    "attempts": 71,
+    "paid": 71,
+    "refused": 0,
+    "other": 0,
+    "usd": 71014.2,
+    "last_tx": "560a815f4377ff217cd043582d648169587f6657bc82b43d779eedc7ec0fa299"
+   },
+   "straight": {
+    "attempts": 71,
+    "paid": 0,
+    "refused": 71,
+    "other": 0,
+    "usd": 0,
+    "last_tx": "3b39c98095e3489b653783503b0ecce0d606d70b5b84a515b02bb7d38124e1f9"
+   },
+   "through_door": {
+    "attempts": 71,
+    "paid": 0,
+    "refused": 71,
+    "other": 0,
+    "usd": 0,
+    "last_tx": "3752fbb26bf76d09428404be8dc2c8e47cb27254f4328b7e94a2313ae01a0c10"
+   }
+  },
+  {
+   "way": "collateral_out",
+   "label": "150 of 153 XLM collateral taken out while owing 10 sUSDC",
+   "open": {
+    "attempts": 71,
+    "paid": 71,
+    "refused": 0,
+    "other": 0,
+    "usd": 11257.05,
+    "last_tx": "825fb5d9d8931b659435bcde52dd9427ae05eef899cc714d24e4dd4d57512491"
+   },
+   "straight": {
+    "attempts": 71,
+    "paid": 0,
+    "refused": 71,
+    "other": 0,
+    "usd": 0,
+    "last_tx": "91b39c3c8ab377f9cacdfea48659792816d7d7c5324dc185fe5bba12884a37ab"
+   },
+   "through_door": {
+    "attempts": 71,
+    "paid": 0,
+    "refused": 71,
+    "other": 0,
+    "usd": 0,
+    "last_tx": "440a504c22ccebd0572e8472dfb9862715717cdacdf0b71642c0a255ac576d65"
+   }
+  },
+  {
+   "way": "by_allowance",
+   "label": "the loan again, through the pool's submit_with_allowance",
+   "open": {
+    "attempts": 71,
+    "paid": 71,
+    "refused": 0,
+    "other": 0,
+    "usd": 71014.2,
+    "last_tx": "c297d7fab3268ad67a9901f1e6136d5e58d843e6e0622f202bb060360cdd1bf5"
+   },
+   "straight": {
+    "attempts": 71,
+    "paid": 0,
+    "refused": 71,
+    "other": 0,
+    "usd": 0,
+    "last_tx": "fa11fb7d0d3583c4714cd83dc8a2baa83968f76847fac65f99b3444a130a1861"
+   },
+   "through_door": null
+  }
+ ],
+ "door_total": "0 of 639 paid",
+ "honest": {
+  "asked": 213,
+  "paid": 213,
+  "refused": 0,
+  "last_tx": "32a5c1d88daa591843be80c98bb5ed59c95de90d4de5f13507e3888213b0a042"
+ },
+ "not_landed": 0,
+ "closed_again": 71,
+ "longest_pause_minutes": 5,
+ "disturbed_rounds": [],
+ "notes": [
+  "Test network, invented prices, our own pools, a contract nobody has audited.",
+  "There are two pairs of pools from the same script, with the same door code: the log attacks only its own (deployments/testnet-attack.json), because a round rewrites the prices and would spoil the attack of a visitor on the other (deployments/testnet-door.json).",
+  "usd is everything the pools paid out, at normal prices. For collateral_out it is the attacker's own collateral, which should have stayed as security for the debt.",
+  "Not attacked here, because it gets through or is not covered: liquidations, both price sources wrong at once, and a slow climb of the price. See docs/DOOR.md."
+ ],
+ "earlier": []
+}
