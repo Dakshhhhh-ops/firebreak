@@ -46,6 +46,8 @@ We ran the sleeping phone twice. The first time the browser had not really put t
 - *Things out of place.* On a tablet the door page was 86 pixels too wide and the check page 132. The live page was too wide on phones. Two links on the start page led nowhere.
 - *Our own plan.* The first round was meant for ten. Three of them needed a Mac, and GitHub gave us none for 15 minutes. The other seven pressed within 25 seconds instead of ten.
 
+**Only looking.** Twice the ten walked through the next version without pressing the attack buttons, at 21:09 and 23:25 UTC. The second time they came 25 seconds apart, and nine finished every step. For Firefox on the big screen, GitHub answered 503 when the page asked for the newest count of the attack log. The page said that it couldn't read the count, and the rest of the tour worked.
+
 The logs of all rounds are in [scripts/ten-visitors/runs](../scripts/ten-visitors/runs). This counts one again, and asks the test network about every transaction: `node scripts/ten-visitors/visitors.ts table scripts/ten-visitors/runs/2026-12-27-2248-next-version`. It needs `npm ci` in packages/sdk and in scripts/ten-visitors.
 
 ## The rules, written before the first run
