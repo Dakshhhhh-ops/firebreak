@@ -107,7 +107,7 @@ The owners can take the pool back with one call. [The door in full](docs/DOOR.md
 | A pool owner or governance delegate | [Check a pool](https://firebreak-stellar.vercel.app/#/check) · [Try a policy](https://firebreak-stellar.vercel.app/#/policy) | Who can authorize a change? Which rules deserve a trial in Shadow mode, which records and stops nothing? |
 | A risk operator | [Risk dashboard](https://firebreak-stellar.vercel.app/#/risk) · [Watcher runbook](docs/OPERATIONS.md) | Do prices and available bids support a loan? Has monitoring fallen behind? |
 | A supplier or borrower | [Proof](https://firebreak-stellar.vercel.app/#/proof) · [Alerts](docs/ALERTS.md) | Which transactions were possible during the pause? |
-| A Stellar developer | [Soroban contracts](contracts) · [SDK](packages/sdk) · [Native integration](docs/RISK-AND-NATIVE.md) | Can an existing pool use the emergency stop, or can a new pool check prices during the loan? |
+| A Stellar developer | [Soroban contracts](contracts) · [SDK](packages/sdk) · [Native integration](experiments/RISK-AND-NATIVE.md) | Can an existing pool use the emergency stop, or can a new pool check prices during the loan? |
 
 <details><summary>The same from a terminal</summary>
 
@@ -157,10 +157,10 @@ The walkthrough follows [recorded transactions](docs/PROOF.md#the-emergency-stop
 | Question we faced | What we built | Remaining limit |
 |---|---|---|
 | Can someone keep pressing the alarm? | The policy rejects unsupported triggers. Duplicates cannot restart the hold. Three openings in an hour flag review. | Sustained manipulation can prolong restrictions. [Try the Resilience Lab](https://firebreak-stellar.vercel.app/#/resilience). |
-| What if the watcher misses the loan? | The [price door](docs/DOOR.md) checks prices inside the loan. The separate [Native adapter](contracts/firebreak-native) explores this through the oracle in local tests. | The deployed guardian still races a separate transaction. The price door needs full pool administration. |
+| What if the watcher misses the loan? | The [price door](docs/DOOR.md) checks prices inside the loan. The separate [Native adapter](experiments/firebreak-native) explores this through the oracle in local tests. | The deployed guardian still races a separate transaction. The price door needs full pool administration. |
 | What if the watcher crashes? | [SQLite and reconciliation](crates/watcher/src/journal.rs) restore retained incident records. A heartbeat reports errors, progress and poll latency. | A separate monitor must detect missing heartbeats. Retained records omit some intermediate events. |
-| What if two quotes agree but the market is thin? | [Recorded market evidence](docs/RISK-AND-NATIVE.md) compares two on-chain quotes, a separate exchange trade and Stellar bids. | The two on-chain quotes share a provider. The experimental depth reporter is trusted. |
-| What if the old baseline is wrong? | A [local governance contract](contracts/firebreak-review) binds the decision to the original evidence hash. | Recording a decision cannot change the baseline or lift the hold. |
+| What if two quotes agree but the market is thin? | [Recorded market evidence](experiments/RISK-AND-NATIVE.md) compares two on-chain quotes, a separate exchange trade and Stellar bids. | The two on-chain quotes share a provider. The experimental depth reporter is trusted. |
+| What if the old baseline is wrong? | A [local governance contract](experiments/firebreak-review) binds the decision to the original evidence hash. | Recording a decision cannot change the baseline or lift the hold. |
 
 </details>
 
@@ -193,7 +193,7 @@ The walkthrough follows [recorded transactions](docs/PROOF.md#the-emergency-stop
 - [docs/RACE.md](docs/RACE.md): the counted races. [eval/README.md](eval/README.md): the rule on ten months of real prices, false alarms and misses included
 - [docs/DETAILS.md](docs/DETAILS.md): the longer explanations, all commands, and [how others compare](docs/DETAILS.md#how-this-compares)
 - [Risk page](https://firebreak-stellar.vercel.app/#/risk): saved XLM prices from three sources next to the bids on Stellar's exchange. [Resilience Lab](https://firebreak-stellar.vercel.app/#/resilience): a teaching model with made-up prices
-- [contracts/firebreak-native](contracts/firebreak-native): an experiment in local tests only, a price source that gives no price when two feeds disagree. [Its limits](docs/RISK-AND-NATIVE.md#scope-and-rollout)
+- [experiments/firebreak-native](experiments/firebreak-native): an experiment in local tests only, a price source that gives no price when two feeds disagree. [Its limits](experiments/RISK-AND-NATIVE.md#scope-and-rollout)
 - [SECURITY.md](SECURITY.md): what our reviews found, and every limit. [CLAIMS.md](CLAIMS.md): each claim with its file. [CONTRIBUTING.md](CONTRIBUTING.md): where things are and how to test a change
 
 MIT licence.

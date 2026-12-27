@@ -9,13 +9,13 @@ Found a way to get money past the price door? Tell us in [issue 2](https://githu
 | `contracts/firebreak-door` | The price door |
 | `contracts/firebreak-core` | The rule for a bad price. A library that the contracts, the bot and the evaluation share |
 | `contracts/firebreak-policy`, `contracts/firebreak-guardian` | The owners' rules, and the emergency stop's hold on a pool |
-| `contracts/firebreak-native`, `contracts/firebreak-review` | Experiments that run in local tests only |
 | `contracts/fixtures`, `fixtures`, `vendor` | Our test price feed, recorded ledgers of February, and Blend's own files from the main network |
 | `crates` | The bot (`watcher`), the evaluation on real prices (`backfill`) and February's replay (`replay-lab`) |
 | `packages` | The TypeScript helpers (`sdk`), the reader of Blend's pools on the main network (`census`) and the website (`web`) |
 | `scripts`, `deployments` | What we run on the test network, and what came of it |
 | `eval` | Results, with the data and the command behind each |
 | `examples` | An app that borrows through the door, and the settings of a new pool |
+| `experiments` | Earlier ideas. Tested on every push, not deployed, and not part of the lock |
 
 [docs/SPEC.md](docs/SPEC.md) has the full rules of the emergency stop, [docs/DOOR.md](docs/DOOR.md) those of the door.
 
