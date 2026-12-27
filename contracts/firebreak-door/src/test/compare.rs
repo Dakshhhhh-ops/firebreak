@@ -449,11 +449,12 @@ fn steps() -> impl Strategy<Value = Step> {
     let help = (select(std::vec![SUPPLY, PLEDGE, REPAY]), 0..ASSETS, sizes());
     let help = help.prop_map(|(kind, asset, size)| Want { kind, asset, size });
     let rescue = prop::collection::vec(help, 0..=2);
+    let then = select(std::vec![0u32, 1, 2, 3, 3, 4, 4, 4]);
     let calls = prop_oneof![
         40 => (whos(), ways(), list(1, 3)).prop_map(|(who, way, list)| Step::Ask(who, way, list)),
         6 => (whos(), ways(), loan, list(0, 2))
             .prop_map(|(who, way, loan, list)| Step::Flash(who, way, loan, list)),
-        9 => (whos(), ways(), 0..10usize, sizes(), 0..5u32)
+        10 => (whos(), ways(), 0..10usize, sizes(), then)
             .prop_map(|(who, way, n, size, then)| Step::Fill(who, way, n, size, then)),
         6 => (ways(), 0..10usize, rescue, prop::bool::weighted(0.9))
             .prop_map(|(way, n, list, ends)| Step::Rescue(way, n, list, ends)),
@@ -687,7 +688,11 @@ impl<'a> Sim<'a> {
         });
         e.mock_all_auths();
         e.cost_estimate().budget().reset_unlimited();
-        let start = 19 + case.start.index(rounds.len() - 40);
+        let mut start = 19 + case.start.index(rounds.len() - 40);
+        let quoted = |n: usize| rounds[n].prices.iter().filter(|price| **price > 0).count();
+        while quoted(start) < ASSETS {
+            start -= 1; // in a few recorded rounds nearly all prices are missing
+        }
         let now = &rounds[start];
         e.ledger().with_mut(|l| {
             l.timestamp = now.close;
@@ -825,7 +830,7 @@ impl<'a> Sim<'a> {
             fund,
             says,
             rounds: &rounds[..rounds.len().min(start + MOST_ROUNDS)],
-            next: start - 19,
+            next: start.saturating_sub(19),
             columns: [columns[0], columns[1], columns[2]],
             level: [1_000; ASSETS],
             off: [[0; ASSETS]; 3],
@@ -833,7 +838,7 @@ impl<'a> Sim<'a> {
             calls: 0,
             seen: BTreeMap::new(),
         };
-        for _ in 0..20 {
+        while sim.next <= start {
             sim.quote(None);
         }
         sim.publish();

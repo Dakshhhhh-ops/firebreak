@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        code: [native, built]
+        code: [native, built, 'native, 13 months of prices']
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -33,6 +33,10 @@ jobs:
       - run: cargo test --locked -p firebreak-door --no-run
       - if: matrix.code == 'built'
         run: echo "FIREBREAK_WASM_DIR=$PWD/deployments/wasm" >> "$GITHUB_ENV"
+      - if: contains(matrix.code, 'months')
+        run: |
+          zcat crates/backfill/data/calibration.csv.gz crates/backfill/data/holdout.csv.gz > "$RUNNER_TEMP/prices.csv"
+          echo "FIREBREAK_PRICES=$RUNNER_TEMP/prices.csv" >> "$GITHUB_ENV"
       - run: cargo test --locked -p firebreak-door the_long_division
       - name: Compare
         env:
