@@ -23,12 +23,12 @@
 <text x="430" y="152" font-size="29" font-weight="700">With Firebreak</text>
 <text x="430" y="187" font-size="26" fill="#4d5d6c">Checks the price first</text>
 <text x="430" y="237" font-size="28" >$10, honest</text><text x="760" y="236" font-size="25" fill="#4d5d6c" text-anchor="end" class="s s0-10">asked for</text><g class="s s10-100"><rect x="614" y="206" width="146" height="42" rx="5" fill="#4d5d6c"/><text x="687" y="236" font-size="25" fill="#fff" font-weight="700" text-anchor="middle">PAID</text></g>
-<text x="430" y="291" font-size="28" >$14</text><text x="760" y="290" font-size="25" fill="#4d5d6c" text-anchor="end" class="s s0-50">asked for</text><g class="s s50-100"><rect x="614" y="260" width="146" height="42" rx="5" fill="#1f5fa8"/><text x="687" y="290" font-size="25" fill="#fff" font-weight="700" text-anchor="middle">REFUSED</text></g>
-<text x="430" y="345" font-size="28" >$1,000</text><text x="760" y="344" font-size="25" fill="#4d5d6c" text-anchor="end" class="s s0-57">asked for</text><g class="s s57-100"><rect x="614" y="314" width="146" height="42" rx="5" fill="#1f5fa8"/><text x="687" y="344" font-size="25" fill="#fff" font-weight="700" text-anchor="middle">REFUSED</text></g>
-<text x="430" y="399" font-size="28" >$9,857</text><text x="760" y="398" font-size="25" fill="#4d5d6c" text-anchor="end" class="s s0-64">asked for</text><g class="s s64-100"><rect x="614" y="368" width="146" height="42" rx="5" fill="#1f5fa8"/><text x="687" y="398" font-size="25" fill="#fff" font-weight="700" text-anchor="middle">REFUSED</text></g>
+<text x="430" y="291" font-size="28" >$14</text><text x="760" y="290" font-size="25" fill="#4d5d6c" text-anchor="end" class="s s0-50">asked for</text><g class="s s50-100"><rect x="614" y="260" width="146" height="42" rx="5" fill="#7052d5"/><text x="687" y="290" font-size="25" fill="#fff" font-weight="700" text-anchor="middle">REFUSED</text></g>
+<text x="430" y="345" font-size="28" >$1,000</text><text x="760" y="344" font-size="25" fill="#4d5d6c" text-anchor="end" class="s s0-57">asked for</text><g class="s s57-100"><rect x="614" y="314" width="146" height="42" rx="5" fill="#7052d5"/><text x="687" y="344" font-size="25" fill="#fff" font-weight="700" text-anchor="middle">REFUSED</text></g>
+<text x="430" y="399" font-size="28" >$9,857</text><text x="760" y="398" font-size="25" fill="#4d5d6c" text-anchor="end" class="s s0-64">asked for</text><g class="s s64-100"><rect x="614" y="368" width="146" height="42" rx="5" fill="#7052d5"/><text x="687" y="398" font-size="25" fill="#fff" font-weight="700" text-anchor="middle">REFUSED</text></g>
 <path d="M430 430H760" stroke="#cfd7de" stroke-width="2"/>
 <text x="430" y="473" font-size="25" fill="#4d5d6c">Attacker got</text>
-<text x="760" y="476" font-size="44" fill="#1f5fa8" font-weight="700" text-anchor="end">$0</text>
+<text x="760" y="476" font-size="44" fill="#7052d5" font-weight="700" text-anchor="end">$0</text>
 <g class="s s64-100"><text x="430" y="514" font-size="23" fill="#4d5d6c">Last one: <tspan font-family="Consolas,Menlo,DejaVu Sans Mono,monospace">0044d3a6eaa2a975</tspan></text></g>
 <text x="20" y="570" font-size="26" fill="#4d5d6c">Real transactions on Stellar's test network, 27 December 2026.</text>
 <text x="20" y="602" font-size="26" fill="#4d5d6c">Test tokens. We set the false price. No bot was running.</text>

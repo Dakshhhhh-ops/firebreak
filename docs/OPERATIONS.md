@@ -6,7 +6,7 @@
 |---|---|---|
 | F01 | [SQLite journal](../crates/watcher/src/journal.rs) | Close and reopen the database. Incident identity is scoped to testnet, policy and ID. |
 | F02 | Read the policy’s incident sequence and reconcile open rows | Includes incidents that closed during downtime. Missing IDs stop the checkpoint. |
-| F03 | [Historical replay](../packages/web/src/pages/Measured.tsx) | Select one of 133 saved delay runs, or inspect the historical per-asset restrictions. |
+| F03 | [Historical replay](../packages/web/src/experiments/Measured.tsx) | Select one of 133 saved delay runs, or inspect the historical per-asset restrictions. |
 | F04 | [Local performance measurement](../scripts/measure-watcher.mjs) | The saved run measures successful local watcher steps with real Blend bytecode. |
 | F05 | [Watcher heartbeat](../crates/watcher/src/bot.rs) | Per-target JSON health, errors, progress and recent poll latency. |
 | F06 | [Independent watcher state test](../crates/watcher/src/local.rs) | Alternate the unavailable operator over 20 full incident cycles. Both instances run in one test process. |

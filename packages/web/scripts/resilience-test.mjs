@@ -44,9 +44,9 @@ try {
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "failover at " + width);
     await page.getByRole("button", { name: "Simulation" }).click();
     console.log("Historical replay, asset filter and local performance at " + width);
-    if (width < 961) await page.getByRole("button", { name: "Menu", exact: true }).click();
-    await page.getByRole("navigation").locator("a[href='#/risk']:visible").click();
+    await page.goto(base + "#/risk");
     await page.locator(".risk-bars").waitFor();
+    assert.match(await page.locator("main").innerText(), /^An experiment\. Not deployed, and not part of the lock\./);
     assert.equal(await page.locator(".risk-bars button").count(), 6);
     assert.equal(await page.locator(".risk tbody tr").count(), 3);
     const baseline = await page.locator(".risk-summary").textContent();
@@ -60,9 +60,9 @@ try {
     assert.equal(file.suggestedFilename(), "risk-snapshot.json");
     await page.getByText("Reset limits").click();
     assert.equal(await page.locator(".risk-summary").textContent(), baseline);
-    if (width < 961) await page.getByRole("button", { name: "Menu", exact: true }).click();
-    await page.getByRole("navigation").locator("a[href='#/resilience']:visible").click();
+    await page.goto(base + "#/resilience");
     await selector.waitFor();
+    assert.match(await page.locator("main").innerText(), /^An experiment\. Not deployed, and not part of the lock\./);
     console.log("Risk controls, source data and download passed at " + width);
   }
   assert.deepEqual(errors, []);

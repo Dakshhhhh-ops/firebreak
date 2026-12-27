@@ -27,7 +27,7 @@ export function attackOf({ contracts, loans, story }: DoorRecord) {
   };
 }
 
-const INK = '#13212e', MUTED = '#4d5d6c', LINE = '#cfd7de', WASH = '#f1f4f6', PAID = '#b23a0a', REFUSED = '#1f5fa8';
+const INK = '#13212e', MUTED = '#4d5d6c', LINE = '#cfd7de', WASH = '#f1f4f6', PAID = '#b23a0a', REFUSED = '#7052d5';
 const SECONDS = 14;
 /** Percent of the run at which each thing happens, first the honest loan. The order is the recorded one. After the last one the result stays on screen. */
 const PRICE = 18, AT = { open: [6, 27, 34, 41], door: [10, 50, 57, 64] };

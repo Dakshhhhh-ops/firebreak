@@ -1,4 +1,4 @@
-import { depth, type Book } from "./depth.ts";
+import { depth, type Book } from "../../lib/depth.ts";
 
 interface Quote { id: string; price: string; decimals: number; ledger: number; ts: number }
 export interface Snapshot extends Book {

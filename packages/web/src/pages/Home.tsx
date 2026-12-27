@@ -6,7 +6,6 @@ import doorJson from "../generated/door.json";
 import incidentJson from "../generated/incident.json";
 import replayJson from "../generated/replay.json";
 import resultsJson from "../generated/results.json";
-import { signersNeeded } from "../../../census/src/signers";
 import { type Census, type CensusPool, type Deployment, type Incident, HAND_CHECK, handChecked, type Replay, type Results, STATUS } from "../lib/data";
 import { asDoor } from "../lib/door";
 import { clock, count, date, duration, int, price, usd, usdShort } from "../lib/format";
@@ -32,26 +31,27 @@ function february(replay: Replay, { stopped_ts }: Incident) {
   return `It took ${count(loans.length, "loan")} in ${last - loans[0].ts} seconds. New borrowing stopped ${duration(stopped_ts - last)} after the last one.`;
 }
 
-export function Home() {
+export function Home({ arg }: { arg: string }) {
   return (
     <>
       <header className="page-head home">
         <h1>One attack, two lending pools. One paid, one refused.</h1>
         <p className="lede">
           {replay && incident
-            ? `On ${date(incident.ts)} the people who had lent money to YieldBlox, a lending pool on the Stellar network, paid for a false price. An attacker borrowed about ${usdShort(replay.borrowed_usd_without_firebreak)} from it. ${february(replay, incident)}`
-            : "In February 2026 the people who had lent money to YieldBlox, a lending pool on the Stellar network, paid for a false price."}
+            ? `On ${date(incident.ts)} one false price took about ${usdShort(replay.borrowed_usd_without_firebreak)} out of YieldBlox, a lending pool on the Stellar network. ${february(replay, incident)}`
+            : "On 22 February 2026 a false price let an attacker borrow from YieldBlox, a lending pool on the Stellar network."}{" "}
+          Five days later the lenders were paid back, <a href="https://github.com/Dakshhhhh-ops/firebreak/blob/main/docs/WHO-NEEDS-IT.md#how-february-ended">from outside the pool</a>.
         </p>
-        <p className="lede">With Firebreak, a pool's owners decide in advance how far a price may jump. A new pool can check that inside every loan. {openPools()}</p>
+        <p className="lede">With Firebreak, a pool's owners decide in advance how far a price may jump. The pool can check that inside every loan. A pool that is already open, with owners who can only set its status, needs a second small contract for it, and <a href="#/door/open-pools">it stops less there</a>. Or it installs our emergency stop, which anyone can pull when a price jumps.</p>
       </header>
-      {door?.run ? <Attack d={door} run={door.run} /> : <Missing file="deployments/testnet-door.json">The recorded attack on two pools is not there.</Missing>}
+      {door?.run ? <Attack d={door} run={door.run} auto={arg === "play"} /> : <Missing file="deployments/testnet-door.json">The recorded attack on two pools is not there.</Missing>}
       {replay ? <Simulator replay={replay} /> : <Missing file="eval/replay-yieldblox.json">The replay of the attack has not been produced yet.</Missing>}
       <WhoCanUse />
       <Section id="how" title="How the emergency stop works" note={<p>The check inside every loan is <a href="#/door">on its own page</a>.</p>}>
         <ol className="steps">
           <li><strong>The owners write the policy.</strong> They choose how far a price may jump, and how strict the stop is. It starts in Shadow mode, where it only keeps a record.</li>
           <li><strong>Anyone asks for a check.</strong> The contract reads the raw price feed and compares the newest price with the median (the middle value) of the prices before it. If nothing is wrong, it refuses.</li>
-          <li><strong>New borrowing stops.</strong> Depositors can still withdraw and borrowers can still repay. When prices have been normal for long enough, anyone can ask Firebreak to lift the stop it made. It can't lift any other.</li>
+          <li><strong>New borrowing stops.</strong> Depositors can still withdraw and borrowers can still repay. Nothing reopens by itself. Anyone can reopen the pool after six normal prices and about 30 minutes. Firebreak can only lift a stop it made itself.</li>
         </ol>
         <p>The owners here are often a <dfn>DAO</dfn>: a group that decides by voting on-chain. Firebreak gives it no new powers and gives nobody else a key. <a href="#/live">Try it on the live test pool</a> or <a href="#/limits">read what it can't do</a>.</p>
       </Section>
@@ -218,13 +218,6 @@ const opened = running.filter((p) => p.backstop_data.tokens > 0), empty = runnin
 const bySize = [...opened].sort((a, b) => (b.money?.supplied_usd ?? 0) - (a.money?.supplied_usd ?? 0));
 const canInstall = (c: CensusPool["can_install"]) => opened.filter((p) => p.can_install === c).length;
 
-/** The largest one's admin is a contract that can only set the pool's status, so the check inside every loan can't be added there. */
-function openPools() {
-  const p = bySize[0], a = p?.install_route === "status-admin-ownership" ? p.contract?.owner_control?.account : null, n = a && signersNeeded(a);
-  return n ? `The largest Blend pool open today can't add that check. With ${n.needed} of its owners' ${n.signers} signatures it could install our emergency stop instead, which anyone can pull when a price jumps.`
-    : "Pools that are already open could install our emergency stop instead, which anyone can pull when a price jumps.";
-}
-
 function WhoCanUse() {
   if (!census) return null;
   const lending = opened.filter((p) => p.status <= 1);
@@ -254,8 +247,6 @@ function Pools() {
   const pools = opened;
   const setup = census.pools.length - running.length;
   const stuck = pools.filter((p) => !p.backstop_data.threshold_met);
-  const lp = census.backstops.find((b) => b.id === stuck[0]?.backstop)?.lp;
-  const sameBackstop = stuck.every((p) => p.backstop === stuck[0].backstop);
   return (
     <Section id="pools" title="Each pool in detail">
       <p>Installing the emergency stop would not reopen a pool. Where borrowing is off, the use is that when it comes back, it comes back with a stop.</p>
@@ -263,12 +254,11 @@ function Pools() {
         <summary>Status, insurance fund and reason for each of the {pools.length} pools</summary>
         <p>Read from Stellar mainnet on {date(Date.parse(census.generated_at) / 1000)}, ledger {int(census.latest_ledger)}. A pool's <dfn>backstop</dfn> is its insurance fund. Blend limits which status a pool may have by how much of the fund is waiting to be withdrawn. On Ice stops new borrowing. Frozen also stops deposits.</p>
         <Table stack label="Blend pools on mainnet">
-          <thead><tr><th>Pool</th><th>When we looked</th><th>Backstop waiting to leave</th><th>Blend would accept now</th><th>Install Firebreak</th><th>Why</th></tr></thead>
+          <thead><tr><th>Pool</th><th>When we looked</th><th>Blend would accept now</th><th>Install Firebreak</th><th>Why</th></tr></thead>
           <tbody>{pools.map((p) => (
             <tr key={p.id}>
               <td className="lead">{p.name} <small className="nowrap"><ContractLink id={p.id} net="public" /></small></td>
               <td data-l="When we looked"><div>{STATUS[p.status][0]} <small>({STATUS[p.status][1]})</small></div></td>
-              <td data-l="Backstop leaving">{p.backstop_q4w_pct.toFixed(1)}%</td>
               <td data-l="Blend would accept">{p.status_allowed_now.join(", ").replace("On-Ice", "On Ice")}</td>
               <td data-l="Install Firebreak"><strong>{INSTALL[p.can_install]}</strong></td>
               <td data-l="Why">{why(p)}</td>
@@ -276,7 +266,7 @@ function Pools() {
           ))}</tbody>
         </Table>
         <p>For pools run by an account, "could" means the keys listed on-chain carry enough weight to sign. It doesn't show that anyone still has those keys.</p>
-        {stuck.length > 0 && lp && sameBackstop && <p>{stuck.length} of the {pools.length} can't go back to Active at all for now. They share an older backstop, and the token it holds is backed by only {lp.blnd.toFixed(1)} BLND (Blend's own token) and {lp.usdc.toFixed(3)} USDC, far below what Blend asks for.</p>}
+        {stuck.length > 0 && <p>Blend would not accept Active for {stuck.length} of the {pools.length} for now.</p>}
         <p className="muted">
           {setup > 0 && `We also found ${count(setup, "pool")} still in setup, which never opened. `}
           {empty.map((p) => `${p.name} has left setup, but its backstop is empty and it is ${STATUS[p.status][1]}, so we don't count it as opened. ${why(p)} `)}

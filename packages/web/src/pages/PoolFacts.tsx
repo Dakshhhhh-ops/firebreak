@@ -92,7 +92,7 @@ export function OwnerCalls() {
 export const Level = ({ level }: { level: 2 | 4 }) => (
   <Section id="level" title="Which stop the policy asks for" note={<p>From Blend's rules, <code>pool/src/pool/status.rs</code>.</p>}>
     <p>Firebreak can stop a pool at two levels. Level 2 stops new borrowing. Level 4 also stops new deposits and new collateral. Withdrawing and repaying work in both.</p>
-    <p>They differ in who can end them. Whoever brings 75% of the pool's backstop (its insurance fund) into the queue to leave can end level 2. Only the admin can end level 4.</p>
+    <p>They differ in who can end them. Blend's own rule can end level 2 when most of those who insure the pool queue to leave. Only the admin can end level 4.</p>
     <p><strong>The policy file for this pool uses level {level}.</strong> {level === 4
       ? "Level 4 costs something: during a stop nobody can deposit or add collateral, and a false alarm costs the same. Repaying is then a borrower's only way to avoid being liquidated."
       : "Level 4 is the stricter choice, and the owners can pick it. During a stop nobody could then deposit or add collateral."}</p>

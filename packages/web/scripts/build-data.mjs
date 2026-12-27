@@ -46,7 +46,9 @@ write("risk", json("eval/risk-snapshot.json"));
 write("watcher", json("eval/watcher-benchmark.json"));
 write("race", countRace(json("eval/race.json")));
 write("deployment", json("deployments/testnet.json"));
+write("story", storyFacts());
 write("door", doorRecord());
+write("switch", json("deployments/testnet-switch.json")?.story ?? null);
 write("attacklog", json("eval/attack-log/summary.json"));
 write("census", latest ? { file: snapshots + latest, ...json(snapshots + latest) } : null);
 write("thresholds", thresholds && { sha256: thresholdsSha(), calibration: thresholds.calibration, known_bias: thresholds.known_bias, policy: thresholds.policy, rule: thresholds.rule });
@@ -62,6 +64,19 @@ function demand() {
   const [, pools, since] = text(dir + file).match(/status changes on (\d+) pools, from (\d{4}-\d\d-\d\d)/);
   const [, stops, admin, rule] = text(dir + file).match(/switched off (\d+) times, on \d+ pools:\*\* (\d+) times by the pool's admin, (\d+) times by/);
   return { file: dir + file, pools: +pools, since, stops: +stops, admin: +admin, rule: +rule };
+}
+
+/** What the start page needs of three records. Two of them whole were a quarter of its first download. */
+function storyFacts() {
+  const deployment = json("deployments/testnet.json"), replay = json("eval/replay-yieldblox.json"), door = json("deployments/testnet-door.json");
+  const steps = door?.story?.finished_at ? door.story.steps : null;
+  const lent = (...at) => steps.filter((s) => s.loan !== undefined && at.some((n) => s.tx.on === door.contracts[n].id)).reduce((n, s) => n + s.usd, 0);
+  return {
+    deployment: deployment?.scenario && { scenario: { steps: deployment.scenario.steps.map(({ tx }) => ({ tx: tx && { hash: tx.hash, ledger: tx.ledger } })) } },
+    replay: replay && { borrowed_usd_without_firebreak: replay.borrowed_usd_without_firebreak, starts: replay.starts },
+    // February's loans at both pools, and the one the door paid when both of its price sources were false.
+    door: steps && { without: lent("open_pool"), with: lent("door_pool", "door"), both_false: steps.find((s) => s.step.startsWith("A LOSS"))?.usd },
+  };
 }
 
 /** The two pools of the price door, without the transactions that built them. */

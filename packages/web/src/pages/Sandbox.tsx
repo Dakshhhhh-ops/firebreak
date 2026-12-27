@@ -1,5 +1,5 @@
 import { type ReactNode, useCallback, useEffect, useState } from "react";
-import { addr, blendRequests, connect, dryRun, exists, fund, isThrowaway, Refused, type Sim, simulate, submit, throwawayKey } from "../lib/chain";
+import { addr, blendRequests, connect, dryRun, exists, fund, isThrowaway, ledgerTime, Refused, type Sim, simulate, submit, throwawayKey } from "../lib/chain";
 import type { Sandbox as Box } from "../lib/data";
 import { count, int, price, short } from "../lib/format";
 import { readState, type State } from "../lib/pool";
@@ -13,7 +13,14 @@ import { testnetChain } from "../lib/proof";
 const UNIT = 1e7;
 const LEDGER_SECONDS = 5;
 interface View extends State { funded: boolean; balance: bigint }
-interface Outcome { text: string; hash?: string; bad?: boolean }
+/** `unsent`: the loan was only asked for, so the hash is that of the price before it. */
+interface Outcome { text: string; hash?: string; bad?: boolean; unsent?: true }
+
+/** Seconds without a new price after which the visitor who left the pool like this is gone. */
+const GONE = 40;
+/** Milliseconds in which a run may start over because other visitors changed the price or the pool. */
+const PATIENCE = 180_000;
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** A pool anyone may attack: its price feed, tokens and stop are open to every visitor. */
 export function Sandbox({ box, wallet, setWallet }: { box: Box; wallet: string | null; setWallet: (w: string | null) => void }) {
@@ -74,10 +81,10 @@ export function Sandbox({ box, wallet, setWallet }: { box: Box; wallet: string |
     stage("Asking Blend for the loan, without sending it");
     try {
       const sim = await dryRun(who, pool, "submit", loanArgs(who));
-      return { hash: r.hash, sim: bad ? sim : undefined, text: bad ? "Published. Blend would now make the loan. We kept that request to send after the stop." : "Published. Blend would already make this loan, which it shouldn't at a normal price.", bad: !bad };
+      return { hash: r.hash, unsent: true, sim: bad ? sim : undefined, text: bad ? "Published. Blend would now make the loan. We kept that request to send after the stop." : "Published. Blend would already make this loan, which it shouldn't at a normal price.", bad: !bad };
     } catch (e) {
       if (!(e instanceof Refused)) throw e;
-      return { hash: r.hash, text: `Published. ${e.message} It answered ${e.label}.`, bad };
+      return { hash: r.hash, unsent: true, text: `Published. ${e.message} It answered ${e.label}.`, bad };
     }
   };
   const trigger = async (who: string, stage: (s: string) => void) => {
@@ -104,7 +111,7 @@ export function Sandbox({ box, wallet, setWallet }: { box: Box; wallet: string |
       try { return void (await dryRun(who, engine, "recover", key)); } catch (e) {
         // 6: the hold has not passed. 7: too few normal prices yet.
         if (!(e instanceof Refused) || ![6, 7].includes(e.code) || i >= 24) throw e;
-        await new Promise((r) => setTimeout(r, 5000));
+        await sleep(5000);
       }
     }
   };
@@ -115,7 +122,22 @@ export function Sandbox({ box, wallet, setWallet }: { box: Box; wallet: string |
     return r;
   });
 
-  /** Every step in order with a key made here. Stops at the first one that goes wrong; the single buttons then carry on from there. */
+  /** Someone else may have done this step a moment before us. That is the same result. */
+  const unless = async (code: number, text: string, job: () => Promise<Outcome>): Promise<Outcome> => {
+    const r = await job().catch((e) => { if (e instanceof Refused && e.code === code) return null; throw e; });
+    return !r || r.text.includes(new Refused(code).message) ? { text } : r;
+  };
+  /** Waits while another visitor's run is under way. Says whether the pool was left stopped. */
+  const myTurn = async (stage: (s: string) => void, until: number) => {
+    for (;;) {
+      const [s, now] = await Promise.all([readState(pool, engine, asset), ledgerTime()]);
+      if (now - (s.lastTs ?? 0) > GONE || Date.now() > until || (!s.open && !s.verdict?.tripped)) return !!s.open;
+      stage("Another visitor is at it. Waiting for your turn");
+      await sleep(3000 + Math.random() * 4000);
+    }
+  };
+
+  /** Every step in order with a key made here. Starts over if other visitors got in the way. Stops at the first step that goes wrong for another reason; the single buttons then carry on from there. */
   async function runAll() {
     let step = "connect";
     const stage = (s: string) => setBusy({ step, stage: s });
@@ -136,18 +158,28 @@ export function Sandbox({ box, wallet, setWallet }: { box: Box; wallet: string |
       stage("Asking Friendbot for free test XLM");
       const hash = (await exists(who)) ? undefined : await fund(who);
       setOut({ fund: { text: hash ? "Funded." : "Already funded.", hash } });
-      if ((await simulate(engine, "open_incident", key)).value) {
-        // Another visitor left the pool stopped.
+      const reopen = async () => {
         await next("normal-again", () => publish(who, stage, false, false));
-        await next("recover", async () => { await untilRecoverable(who, stage); return recover(who, stage); });
+        await next("recover", () => unless(5, "Another visitor has just reopened the pool.", async () => { await untilRecoverable(who, stage); return recover(who, stage); }));
+      };
+      for (const until = Date.now() + PATIENCE; ;) {
+        try {
+          if (await myTurn(stage, until)) await reopen();
+          await next("normal", () => publish(who, stage, false));
+          let sim: Sim | undefined;
+          await next("bad", async () => { const { sim: s, ...r } = await publish(who, stage, true); sim = s; return r; });
+          await next("stop", () => unless(4, "Another visitor has just stopped new borrowing.", () => trigger(who, stage)));
+          await next("loan", () => sendLoan(who, stage, sim!));
+          await reopen();
+          break;
+        } catch (e) {
+          // null: a step ran and had another result than it should. Refused: the contract said no before it was sent.
+          if ((e && !(e instanceof Refused)) || Date.now() > until) throw e;
+          stage("Probably another visitor changed the price. Starting over");
+          await sleep(Math.random() * 15_000);
+          setOut(({ fund }) => ({ fund }));
+        }
       }
-      await next("normal", () => publish(who, stage, false));
-      let sim: Sim | undefined;
-      await next("bad", async () => { const { sim: s, ...r } = await publish(who, stage, true); sim = s; return r; });
-      await next("stop", () => trigger(who, stage));
-      await next("loan", () => sendLoan(who, stage, sim!));
-      await next("normal-again", () => publish(who, stage, false, false));
-      await next("recover", async () => { await untilRecoverable(who, stage); return recover(who, stage); });
       setAuto("done");
     } catch (e) {
       if (e) setOut((o) => ({ ...o, [step]: { text: (e as Error).message, bad: true } }));
@@ -182,7 +214,7 @@ export function Sandbox({ box, wallet, setWallet }: { box: Box; wallet: string |
       body: "This is the request Blend would have accepted a moment ago. It should fail on the network. Your wallet may warn you about that.",
       go: () => run("loan", (s) => sendLoan(wallet!, s, loan!)) },
     { id: "normal-again", title: "Bring the price back", button: "Publish normal prices", can: ready && !!open,
-      body: "The pool stays stopped until the price is normal again.", go: () => stagePrice("normal-again", false) },
+      body: "Nobody can reopen the pool before the price is normal again.", go: () => stagePrice("normal-again", false) },
     { id: "recover", title: "Reopen the pool", button: "Reopen the pool", can: ready && !!open && !open.dao_only && wait === 0,
       body: <>Anyone can do this once prices are normal and {hold === undefined ? "the waiting time has" : `${count(hold, "ledger")} (about ${hold * LEDGER_SECONDS} seconds) have`} passed.{open?.dao_only ? <strong> This incident can only be closed by the pool's owners.</strong> : wait > 0 && <strong> {count(wait, "ledger")} to go.</strong>}</>,
       go: () => run("recover", (s) => recover(wallet!, s)) },
@@ -207,9 +239,9 @@ export function Sandbox({ box, wallet, setWallet }: { box: Box; wallet: string |
         <div role="status">
           {auto === "running" && busy && <p className="loading">Step {steps.findIndex((s) => s.id === busy.step) + 1} of {steps.length}: {busy.stage}…</p>}
           {auto === "done" && <p className="good">All steps ran. The loan that the bad price allowed was refused after the stop, and the pool is open again.</p>}
-          {auto === "failed" && <p className="bad">It stopped at a step marked below. Another visitor may have changed the price meanwhile. You can run it again, or go on with the single buttons.</p>}
+          {auto === "failed" && <p className="bad">It stopped at a step marked below, which says why. You can run it again, or go on with the single buttons.</p>}
         </div>
-        {auto !== null && <ul className="links">{steps.map((s) => out[s.id]?.hash && <li key={s.id}>{s.title}{s.id === "loan" && !out[s.id].bad && ", refused as it should be"}: <Tx hash={out[s.id].hash!} /></li>)}</ul>}
+        {auto !== null && <ul className="receipts">{steps.map((s) => out[s.id]?.hash && <li key={s.id}>{s.title}{s.id === "loan" && !out[s.id].bad && ", refused as it should be"}{out[s.id].unsent && ", the price we published"}: <Tx hash={out[s.id].hash!} /></li>)}</ul>}
       </div>
       <h3>Or do it step by step</h3>
       <ol className="try">
@@ -220,7 +252,7 @@ export function Sandbox({ box, wallet, setWallet }: { box: Box; wallet: string |
             {!(s.done && s.id !== "stop") && <button disabled={!s.can || busy !== null || offline} onClick={s.go}>{s.button}</button>}
             <div aria-live="polite">
               {busy?.step === s.id && <p className="loading">{busy.stage}…</p>}
-              {busy?.step !== s.id && out[s.id] && <p className={out[s.id].bad ? "bad" : "good"}>{out[s.id].text} {out[s.id].hash && <Tx hash={out[s.id].hash!} />}</p>}
+              {busy?.step !== s.id && out[s.id] && <p className={out[s.id].bad ? "bad" : "good"}>{out[s.id].text} {out[s.id].hash && <>{out[s.id].unsent && "The price we published: "}<Tx hash={out[s.id].hash!} /></>}</p>}
             </div>
           </li>
         ))}

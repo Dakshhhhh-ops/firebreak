@@ -206,18 +206,18 @@ export function claims({ deployment: d, census, replay }: Recorded): Claim[] {
 
   out.push({
     id: "code", net: "testnet", title: "The emergency stop on testnet runs the code in our repository",
-    how: "For both guardians and both policy engines: downloads the contract's own code, hashes it here and compares it with deployments/testnet.json. Fails if a contract borrows its code. Then checks that each one was created directly from that code, with the right owner, so nobody could hide anything in it first.",
-    links: [at("Guardian", k.guardian.id), at("Policy engine", k.policy_engine.id), { label: "Published hashes", href: "https://github.com/Dakshhhhh-ops/firebreak/blob/main/deployments/testnet.json" }],
+    how: "For both emergency stops and their policy engines: downloads the contract's own code, hashes it here and compares it with deployments/testnet.json. Fails if a contract borrows its code. Then checks that each one was created directly from that code, with the right owner, so nobody could hide anything in it first.",
+    links: [at("Emergency stop", k.guardian.id), at("Policy engine", k.policy_engine.id), { label: "Published hashes", href: "https://github.com/Dakshhhhh-ops/firebreak/blob/main/deployments/testnet.json" }],
     check: async (c) => {
       const dao = d.accounts.dao;
-      for (const [name, x, args] of [["guardian", d.contracts.guardian, [dao, null]], ["engine", d.contracts.policy_engine, [dao, d.contracts.guardian.id]], ["guardian", k.guardian, [multisig.account, null]], ["engine", k.policy_engine, [multisig.account, k.guardian.id]]] as const) {
+      for (const [name, x, args] of [["emergency stop", d.contracts.guardian, [dao, null]], ["engine", d.contracts.policy_engine, [dao, d.contracts.guardian.id]], ["emergency stop", k.guardian, [multisig.account, null]], ["engine", k.policy_engine, [multisig.account, k.guardian.id]]] as const) {
         const { sha } = await codeOf(c.testnet, x.id);
         if (sha !== x.wasm_sha256) return fail(`The ${name} ${x.id.slice(0, 5)}… runs ${sha.slice(0, 12)}…, not ${String(x.wasm_sha256).slice(0, 12)}….`);
         if (!x.tx) throw new Error("The record doesn't name the transaction that created it.");
         const made = await readCreation(c.testnet, x.tx);
         if (!made.ok || made.contract !== x.id || made.wasm !== sha || String(made.args) !== String(args)) return fail(`The ${name} ${x.id.slice(0, 5)}… was not created directly from this code for the right owner.`);
       }
-      return pass(`All four own this code and were created directly from it: guardian ${String(k.guardian.wasm_sha256).slice(0, 12)}…, engine ${String(k.policy_engine.wasm_sha256).slice(0, 12)}….`);
+      return pass(`All four own this code and were created directly from it: emergency stop ${String(k.guardian.wasm_sha256).slice(0, 12)}…, engine ${String(k.policy_engine.wasm_sha256).slice(0, 12)}….`);
     },
   }, {
     id: "same", net: "testnet", title: "Our test pool and its admin contract run the same code as FixedV2.1 and its admin contract",

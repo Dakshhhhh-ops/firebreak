@@ -8,7 +8,9 @@ export interface State { ledger: number; status: number; mode: number | null; po
 /** Incidents fetched, newest first. */
 export const SHOWN = 5;
 
-export async function readState(pool: string, engine: string, asset: string): Promise<State> {
+/** One failed read says little on a public network, so it asks a second time before it gives up. */
+export const readState = (...at: [pool: string, engine: string, asset: string]) => read(...at).catch(() => new Promise((r) => setTimeout(r, 1500)).then(() => read(...at)));
+async function read(pool: string, engine: string, asset: string): Promise<State> {
   const key = [addr(pool), addr(asset)];
   const [cfg, mode, policy, n, open] = await Promise.all([
     simulate<{ status: number }>(pool, "get_config"),
