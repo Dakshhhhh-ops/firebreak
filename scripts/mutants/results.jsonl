@@ -111,3 +111,4 @@
 {"id":"P14","outcome":"caught","by":"policy: references_are_rescaled_to_the_feed","against":["policy"],"at":"2026-12-24T01:35Z","commit":"aaf1fa2","seconds":14,"code":"6fc0c595e369","tests":"f668566f6a1f"}
 {"id":"P15","outcome":"caught","by":"policy: a_baseline_from_too_few_references_leaves_recovery_to_the_dao","against":["policy"],"at":"2026-12-24T01:35Z","commit":"aaf1fa2","seconds":15,"code":"7c1c34e23fcb","tests":"f668566f6a1f"}
 {"id":"P16","outcome":"caught","by":"policy: the_evidence_hash_can_be_rebuilt_from_public_data","against":["policy"],"at":"2026-12-24T01:35Z","commit":"aaf1fa2","seconds":16,"code":"383c680da3fd","tests":"f668566f6a1f"}
+{"id":"D37","outcome":"survived","against":["door","door on WASM"],"at":"2026-12-27T17:16Z","commit":"5faa8cf","seconds":88,"code":"a90d21544e64","tests":"f4e78d1a2157"}

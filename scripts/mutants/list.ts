@@ -407,7 +407,7 @@ const DOOR: Mutant[] = [
     id: 'D07', suite: 'door', file: door,
     from: 'SUPPLY_COLLATERAL | WITHDRAW_COLLATERAL | BORROW => add',
     to: 'WITHDRAW_COLLATERAL | BORROW => add',
-    harm: 'Collateral that a request brings is not judged, so a worthless token with a false price buys a loan.',
+    harm: 'Collateral that a request brings is not judged.',
   },
   {
     id: 'D08', suite: 'door', file: door,
@@ -462,7 +462,7 @@ const DOOR: Mutant[] = [
     id: 'D16', suite: 'door', file: door,
     from: '        0 => (earlier, now),\n        1 => (now, 0),\n        _ => (0, 0),',
     to: '        _ => (earlier, now),',
-    harm: 'The hours never roll on, so a limit that was used up once stays used up.',
+    harm: 'The hours never roll on, so a limit that was used up stays used up for about a day.',
   },
   {
     id: 'D17', suite: 'door', file: door,
@@ -480,7 +480,7 @@ const DOOR: Mutant[] = [
     id: 'D19', suite: 'door', file: door,
     from: '    if after.liabilities.is_empty() {\n        return Ok(Outcome::Done);\n    }\n',
     to: '',
-    harm: 'The rules for people in debt also bind those who end without one, so a liquidator who pays everything back is refused.',
+    harm: 'The rules for people in debt also bind those who end without one, so a liquidator who pays everything back and takes the collateral is refused.',
   },
   {
     id: 'D20', suite: 'door', file: door,
@@ -589,18 +589,19 @@ const DOOR: Mutant[] = [
     from: '    if held_bits(&after) & !bits != 0 {\n        return Err(Error::Unjudged);\n    }\n',
     to: '',
     harm: 'A borrower may end up with an asset that nobody judged.',
+    gap: 'With Blend it changes nothing. Blend gives nobody a debt or collateral that the request does not name, and the door judges all of those before it opens. The line is a second lock, for a pool that behaves in another way. A test with a made-up pool now checks it.',
   },
   {
     id: 'D38', suite: 'door', file: door,
     from: ' + RATE - 1) / RATE',
     to: ') / RATE',
-    harm: 'Amounts are rounded down, so many small loans slip under the limit.',
+    harm: 'Amounts are rounded down, so each loan can count up to one smallest unit less than its shares are worth.',
   },
   {
     id: 'D39', suite: 'door', file: door,
     from: 'parts.max().unwrap_or(0)',
     to: 'parts.min().unwrap_or(0)',
-    harm: 'The debt that shrank most decides, so paying back one small debt frees nearly all of the collateral.',
+    harm: 'The debt that shrank most decides, so paying back most of one small debt frees most of the collateral from the limit.',
   },
   {
     id: 'D40', suite: 'door', file: door,
@@ -649,7 +650,7 @@ const DOOR: Mutant[] = [
     id: 'D47', suite: 'door', file: door,
     from: '    if after.liabilities.is_empty() {\n        return Ok(Outcome::Done);\n    }\n',
     to: '    if after.liabilities.is_empty() && !requests.iter().any(|r| r.request_type == FILL_LIQUIDATION) {\n        return Ok(Outcome::Done);\n    }\n',
-    harm: 'A liquidator who pays everything back at once is refused.',
+    harm: 'A liquidator who pays everything back and takes the collateral in the same request is refused.',
   },
   {
     id: 'D48', suite: 'door', file: door,
