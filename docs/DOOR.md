@@ -144,7 +144,7 @@ node scripts/new-pool.ts --plan my-pool.json   # your own copy of that file
 
 The example has 18 calls: 12 by the owner, one by whoever pays the insurance, and five that anyone may send. Nobody can borrow before the last one, and by then the door is in charge. The test run makes the same calls in the same order, but skips an upload if the network has the code already.
 
-The file holds your accounts, the pool's price source, and for each asset a second price source, an hourly ceiling and Blend's loan rules, in Blend's names and units. We copied the loan rules from Fixed v2.1 and made the ceilings up. [Choose your own](#for-the-pools-owner).
+The file holds your accounts, the pool's price source, and for each asset a second price source, an hourly ceiling and Blend's loan rules, in Blend's names and units. We copied the loan rules from Fixed v2.1 and made the ceilings up. [Choose your own](#for-the-pools-owner). `min_collateral` is $5, written with the 14 decimals of this price source. For a source with other decimals, change it.
 
 What we found on the main network on 27 December 2026:
 
