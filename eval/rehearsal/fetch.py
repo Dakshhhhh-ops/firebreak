@@ -181,6 +181,7 @@ def loans(raw, redstone):
                     call["loan"] = [TOKENS[args[1]["asset"].address], str(args[1]["amount"])]
                 calls.append(call)
         sides = {"before": {"position": None, "reserves": {}, "tokens": {}}, "after": {"position": None, "reserves": {}, "tokens": {}}}
+        fees = {}
         for change in xdr.TransactionMeta.from_xdr(t["resultMetaXdr"]).v4.operations[0].changes.ledger_entry_changes:
             side = sides["before" if change.state else "after"]
             entry = change.state or change.updated or change.created
@@ -193,10 +194,14 @@ def loans(raw, redstone):
                 side["position"] = [text(value[k]) for k in ("liabilities", "collateral", "supply")]
             elif contract == pool and key[0] == "ResData":
                 side["reserves"][TOKENS[key[1].address]] = text(value)
-            elif contract == pool and key[0] == "ProtocolFees":
-                side["fees"] = {TOKENS[a.address]: text(v) for a, v in value.items()}
+            elif contract == pool and key[0] == "ProtocolFees":  # one entry for all assets, only at BLNT Fixed
+                fees[id(side)] = {TOKENS[a.address]: text(v) for a, v in value.items()}
             elif contract in TOKENS and key == ["Balance", Address(pool)]:
                 side["tokens"][TOKENS[contract]] = str(value["amount"])
+        for side in sides.values():
+            for asset, fee in fees.get(id(side), {}).items():
+                if asset in side["reserves"]:
+                    side["reserves"][asset]["fee"] = fee
         newest = {a: list(prices[bisect.bisect_left(prices, (t["ledger"],)) - 1][1:]) for a, prices in second.items()}
         head = {"tx": t["txHash"], "at": int(t["createdAt"]), "pool": name, "calls": calls, "second": newest}
         rows.append(((t["ledger"], t["applicationOrder"]), json.dumps({**head, **sides}, separators=(",", ":"))))

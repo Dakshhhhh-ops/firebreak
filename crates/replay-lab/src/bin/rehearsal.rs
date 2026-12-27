@@ -202,7 +202,7 @@ impl World {
         let policies = parse(&read("policies.json"));
         let at = |v: &Value| Address::from_str(&e, v.as_str().unwrap());
         let admin = firebreak_fixtures::status_admin::Client::new(&e, &at(&copy["status_admin"]));
-        World {
+        let w = World {
             pool: pool::Client::new(&e, &at(&copy["pool"])),
             feed: Feed::new(&e, &at(&policies["XLM"]["policy"]["feed"])),
             owner: admin.get_owner().unwrap(),
@@ -212,7 +212,11 @@ impl World {
             policies,
             unknown,
             e,
+        };
+        for (asset, _, _) in ASSETS {
+            w.give(&w.receiver, asset, 0); // for a new entry the token would look at its issuer's account
         }
+        w
     }
 
     fn with_lock(name: &str, rest: u32) -> World {
@@ -617,13 +621,16 @@ fn rewind(w: &World, who: &Address, before: &Value, later: u64) {
         let s = e.storage().persistent();
         s.set(&(Symbol::new(e, "Positions"), who.clone()), &position);
         for (asset, r) in before["reserves"].as_object().unwrap() {
+            let token = w.token(asset);
             s.set(
-                &(Symbol::new(e, "ResData"), w.token(asset)),
+                &(Symbol::new(e, "ResData"), token.clone()),
                 &reserve(r, later),
             );
-        }
-        if let Some(fees) = fees(w, before) {
-            s.set(&(Symbol::new(e, "ProtocolFees"),), &fees);
+            if let Some(fee) = fee(e, r) {
+                let mut all: Fees = s.get(&fees(e)).unwrap();
+                all.set(token, fee);
+                s.set(&fees(e), &all);
+            }
         }
     });
     for (asset, n) in before["tokens"].as_object().unwrap() {
@@ -643,15 +650,17 @@ fn reserve(r: &Value, later: u64) -> pool::ReserveData {
     }
 }
 
-/// What BLNT V3's pool owes for fees, all assets in one entry. Fixed v2.1 has no such entry.
-fn fees(w: &World, side: &Value) -> Option<Map<Address, Map<Symbol, i128>>> {
-    let e = &w.e;
-    let mut all = Map::new(e);
-    for (asset, fee) in side.get("fees")?.as_object().unwrap() {
-        let fields = ["carry", "credit"].map(|k| (Symbol::new(e, k), amount(&fee[k])));
-        all.set(w.token(asset), Map::from_array(e, fields));
-    }
-    Some(all)
+type Fees = Map<Address, Map<Symbol, i128>>;
+
+/// Where BLNT V3's pool keeps what it owes for fees, all assets in one entry. Fixed v2.1 has none.
+fn fees(e: &Env) -> (Symbol,) {
+    (Symbol::new(e, "ProtocolFees"),)
+}
+
+fn fee(e: &Env, reserve: &Value) -> Option<Map<Symbol, i128>> {
+    let fee = reserve.get("fee")?;
+    let fields = ["carry", "credit"].map(|k| (Symbol::new(e, k), amount(&fee[k])));
+    Some(Map::from_array(e, fields))
 }
 
 /// Whether the borrower's position, the reserves and the pool's tokens are what the real ledger says.
@@ -667,23 +676,21 @@ fn as_recorded(w: &World, who: &Address, side: &Value, later: u64) -> bool {
                 .collect();
             m.iter().collect::<BTreeMap<_, _>>() == real
         });
-    let stored = |asset: &str| {
-        let key = (Symbol::new(&w.e, "ResData"), w.token(asset));
-        let get = || w.e.storage().persistent().get(&key).unwrap();
-        w.e.as_contract::<pool::ReserveData>(&w.pool.address, get)
+    let stored = |asset: &str, r: &Value| {
+        let (e, token) = (&w.e, w.token(asset));
+        e.as_contract(&w.pool.address, || {
+            let s = e.storage().persistent();
+            let now: pool::ReserveData =
+                s.get(&(Symbol::new(e, "ResData"), token.clone())).unwrap();
+            let owed = s.get(&fees(e)).and_then(|all: Fees| all.get(token));
+            now == reserve(r, later) && owed == fee(e, r)
+        })
     };
-    let owed = || {
-        let key = (Symbol::new(&w.e, "ProtocolFees"),);
-        let get = || w.e.storage().persistent().get(&key);
-        w.e.as_contract(&w.pool.address, get)
-    };
-    let fees = fees(w, side);
     let mut reserves = side["reserves"].as_object().unwrap().iter();
     let mut tokens = side["tokens"].as_object().unwrap().iter();
     position
-        && reserves.all(|(asset, r)| stored(asset) == reserve(r, later))
+        && reserves.all(|(asset, r)| stored(asset, r))
         && tokens.all(|(asset, n)| w.balance(&w.pool.address, asset) == amount(n))
-        && (fees.is_none() || fees == owed())
 }
 
 struct Replay {
@@ -854,15 +861,23 @@ fn ordinary(w: &World, frozen: bool) -> Vec<String> {
     ];
     note("leaving", w.straight(&borrower, &leave), &borrower);
 
-    // XLM really falls by 30%.
+    // XLM really falls by 10%. The door takes no new loan with it now, but a liquidation doesn't ask the door.
     let mut fallen = real;
-    fallen[0] = real[0] * 70 / 100;
+    fallen[0] = real[0] * 90 / 100;
     w.next(fallen, fallen);
     let (bid, lot) = (vec![&w.e, w.token("USDC")], vec![&w.e, w.token("XLM")]);
-    w.pool.new_auction(&0, &late, &bid, &lot, &100);
-    note("start of a liquidation", DONE.into(), &late);
-    for _ in 0..4 {
-        w.next(fallen, fallen); // 240 ledgers: the bidder gets everything for a little less than the debt
+    let start = |percent: &u32| {
+        let started = w.pool.try_new_auction(&0, &late, &bid, &lot, percent);
+        started.is_ok()
+    };
+    let percent = (1..=100).rev().find(start).unwrap(); // the largest that the pool allows
+    note(
+        &format!("start of a liquidation of {percent}%"),
+        DONE.into(),
+        &late,
+    );
+    for _ in 0..3 {
+        w.next(fallen, fallen); // after 180 ledgers it is worth it for a liquidator
     }
     let list = [
         (REPAY, "USDC", PLENTY),
