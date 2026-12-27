@@ -168,7 +168,8 @@ cd examples && npm ci && node borrow-through-the-door.ts
 
 **Code quality**
 - [Door tests](contracts/firebreak-door/src/test), [guardian tests](contracts/firebreak-guardian/src/test.rs) and [policy tests](contracts/firebreak-policy/src/test.rs), on Blend's real pool code
-- [GitHub builds our four deployed contracts from the source](https://github.com/Dakshhhhh-ops/firebreak/actions/workflows/same-code.yml) and checks that it gets the same bytes
+- [GitHub builds our four deployed contracts from the source](https://github.com/Dakshhhhh-ops/firebreak/actions/workflows/same-code.yml), checks that it gets the same bytes, and signs the result. [Check the signature yourself](docs/OUTSIDE-CHECKS.md#check-that-the-contracts-were-built-from-this-code)
+- [What five tools made by other people found](docs/OUTSIDE-CHECKS.md), with our answer to every finding. They are no audit
 - [Our own attacks on the door](docs/DOOR-ATTACKS.md). Three worked against earlier versions, and we fixed what they used
 - [SECURITY.md](SECURITY.md): what our reviews found, and what is still open
 - [CLAIMS.md](CLAIMS.md): every claim with its file and command

@@ -60,7 +60,9 @@ Both compare the newest price with the middle one of those before it. **On 912 r
 
 **The door's ceiling is a limit on what may leave per hour, whatever the prices say. It hits honest people too.** At 5% of what lenders had, it would have refused 45 of 264 real requests, 40 of them in one small pool. Anybody can use it up for little more than fees, and then new loans wait for an hour or two. The door doesn't protect the pool's insurance fund when that sells at a false price. Other apps can't borrow there until they call the door. For one that uses Blend's own toolkit, [two lines change](docs/DOOR.md#for-an-app). [All limits](docs/DOOR.md#limits).
 
-**Nobody outside has audited Firebreak, it runs on the test network only, and no pool uses it.** [How to beat Firebreak](docs/HOW-TO-BEAT-FIREBREAK.md) lists every way we know. If you find another, [tell us](https://github.com/Dakshhhhh-ops/firebreak/issues/2).
+**Nobody outside has audited Firebreak, it runs on the test network only, and no pool uses it.** Five checking tools made by other people have looked at this code, and every point they raised has [our answer in public](docs/OUTSIDE-CHECKS.md), also where they were right. GitHub built the four contracts from this code and signed the result, so [anybody can check](docs/OUTSIDE-CHECKS.md#check-that-the-contracts-were-built-from-this-code) that the contracts on the test network come from it.
+
+[How to beat Firebreak](docs/HOW-TO-BEAT-FIREBREAK.md) lists every way we know. If you find another, [tell us](https://github.com/Dakshhhhh-ops/firebreak/issues/2).
 
 ## How the door works
 

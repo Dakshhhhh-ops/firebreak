@@ -2,6 +2,8 @@
 
 Firebreak is **unaudited**. The testnet deployment runs on our own copy of Blend v2 with a test price feed we write by hand. Do not use it to protect real deposits. It has two parts, the [price door](#the-price-door) and the emergency stop. The review rounds and the limits further down are about the stop. If you want to try the stop on a real pool, use Shadow mode first: it needs no authority over the pool and only records what it would have done. The door has no such mode.
 
+Five checking tools made by other people have looked at this code, and every point they raised has [our answer in public](docs/OUTSIDE-CHECKS.md). They are no audit.
+
 ## The price door
 
 [The door](docs/DOOR.md) is a contract for new pools. It takes the pool's whole admin role, so it can do what the stop can't: people in debt need it to take collateral out. Its owner can change every pool setting through it, and can take the pool back or give it away. It has no upgrade function.
