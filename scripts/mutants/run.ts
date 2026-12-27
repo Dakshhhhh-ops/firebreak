@@ -1,6 +1,7 @@
 // Mutation test: breaks the contracts on purpose, one change at a time, and records whether a test notices.
 //   node scripts/mutants/run.ts                      every mutant without a valid result, then docs/MUTANTS.md
 //   node scripts/mutants/run.ts core P04             only these suites or ids, also if they have a result
+//   node scripts/mutants/run.ts --share 2/4          the second quarter of them, for work on several machines
 //   node scripts/mutants/run.ts --baseline           only the unbroken code and the controls
 //   node scripts/mutants/run.ts --check              only checks that every mutant still applies
 //   node scripts/mutants/run.ts --table              only rewrites docs/MUTANTS.md
@@ -30,15 +31,15 @@ type Verdict = {
 };
 type Result = Verdict & {
   id: string;
-  /** When it finished, in UTC, and the commit the repo was on. */
+  /** When it finished, in UTC, and the commit the repo was on. A plus means: with changes not committed yet. */
   at: string;
   commit: string;
   seconds: number;
   /** What it was put to, in order. */
   against: string[];
-  /** Hash of all contract code and of this mutant's change. A result counts only while it is the same. */
+  /** Hash of the code its suite builds on and of this mutant's change. A result counts only while it is the same. */
   code: string;
-  /** Hash of all tests. A survivor is tested again when they change. */
+  /** Hash of that code's tests. A survivor is tested again when they change. */
   tests: string;
 };
 
@@ -56,14 +57,22 @@ const SUITES: Record<Suite, Suite[]> = {
   core: ['core', 'guardian', 'policy'],
   guardian: ['guardian', 'policy'],
   policy: ['policy'],
+  door: ['door'],
+  switch: ['switch'],
 };
+/** The crates whose code a suite's results depend on. A contract added next to them changes nothing. */
+const BRAKE = ['core', 'guardian', 'policy'];
+const CRATES: Record<Suite, string[]> = { core: BRAKE, guardian: BRAKE, policy: BRAKE, door: ['core', 'door', 'policy'], switch: [...BRAKE, 'door', 'switch'] };
+/** The contracts to build for the tests on WASM, and the suites to run on them. */
+const ON_WASM = { wasm: ['guardian', 'policy'], 'door wasm': ['door'], 'switch wasm': ['switch'] } satisfies Record<string, Suite[]>;
+type OnWasm = keyof typeof ON_WASM;
 /** Must be caught before any result counts, as proof that a broken build is what runs. */
-const CONTROL: Record<Suite, string> = { core: 'C19', guardian: 'G01', policy: 'P01' };
+const CONTROL: Record<Suite, string> = { core: 'C19', guardian: 'G01', policy: 'P01', door: 'D01', switch: 'S01' };
 const ENV: NodeJS.ProcessEnv = {
   ...process.env,
   CARGO_TARGET_DIR: TARGET,
   CARGO_INCREMENTAL: '0',
-  CARGO_BUILD_JOBS: String(Math.ceil(availableParallelism() / 2)),
+  CARGO_BUILD_JOBS: process.env.CARGO_BUILD_JOBS ?? String(Math.ceil(availableParallelism() / 2)),
   RUST_TEST_THREADS: String(Math.ceil(availableParallelism() / JOBS)),
   // The same random cases every time, and no saved failures that would help the next mutant's run.
   PROPTEST_RNG_SEED: '1',
@@ -88,12 +97,15 @@ function mutate(source: string, m: Mutant): string {
 
 const rust = (readdirSync(join(ROOT, 'contracts'), { recursive: true }) as string[])
   .map((f) => f.replaceAll('\\', '/')).filter((f) => f.endsWith('.rs')).sort();
-const isTest = (f: string) => f.startsWith('fixtures/') || f.endsWith('/test.rs') || f.includes('/tests/');
+const isTest = (f: string) => f.startsWith('fixtures/') || f.endsWith('/test.rs') || f.includes('/test/') || f.includes('/tests/');
+const partOf = (suite: Suite, f: string) => f.startsWith('fixtures/') || CRATES[suite].some((c) => f.startsWith(`firebreak-${c}/`));
 const hashOf = (files: string[]) => hash(files.map((f) => `${f}\n${text(join(ROOT, 'contracts', f))}`).join('\n'));
-const CODE = hashOf(rust.filter((f) => !isTest(f)));
-const TESTS = hashOf(rust.filter(isTest));
-const COMMIT = execFileSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim();
-const codeOf = (m: Mutant) => hash(CODE + m.file + m.from + m.to);
+const hashes = (test: boolean) => Object.fromEntries((Object.keys(SUITES) as Suite[])
+  .map((s) => [s, hashOf(rust.filter((f) => isTest(f) === test && partOf(s, f)))])) as Record<Suite, string>;
+const [CODE, TESTS] = [hashes(false), hashes(true)];
+const git = (...args: string[]) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' }).trim();
+const COMMIT = git('rev-parse', '--short', 'HEAD') + (git('status', '--porcelain', 'contracts') && '+');
+const codeOf = (m: Mutant) => hash(CODE[m.suite] + m.file + m.from + m.to);
 
 /** The newest result of each mutant that still holds for the current code. */
 function loadResults(): Map<string, Result> {
@@ -103,7 +115,7 @@ function loadResults(): Map<string, Result> {
     let r: Result;
     try { r = JSON.parse(line); } catch { continue; } // empty, or cut off by a stop
     const m = MUTANTS.find((m) => m.id === r.id);
-    if (m && r.code === codeOf(m) && (r.outcome !== 'survived' || r.tests === TESTS)) valid.set(r.id, r);
+    if (m && r.code === codeOf(m) && (r.outcome !== 'survived' || r.tests === TESTS[m.suite])) valid.set(r.id, r);
   }
   return valid;
 }
@@ -119,7 +131,7 @@ function prepare() {
   remove(COPY);
   remove(BIN);
   // The sources Cargo needs to load the workspace, and nothing else.
-  for (const f of ['Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', 'contracts', 'vendor']) {
+  for (const f of ['Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', 'contracts', 'vendor', 'deployments/wasm']) {
     cpSync(join(ROOT, f), join(COPY, f), { recursive: true, filter: (p) => basename(p) !== 'test_snapshots' });
   }
   for (const c of readdirSync(join(ROOT, 'crates'))) {
@@ -223,19 +235,17 @@ function buildTests(suite: Suite, m: Mutant | null, dir: string): Promise<string
   });
 }
 
-const WASMS = ['firebreak_guardian.wasm', 'firebreak_policy.wasm'];
-
-/** Builds both contract WASMs into `dir`. False if the code doesn't compile. */
-function buildWasms(m: Mutant | null, dir: string): Promise<boolean> {
+/** Builds these contracts' WASMs into `dir`. False if the code doesn't compile. */
+function buildWasms(m: Mutant | null, dir: string, contracts: Suite[]): Promise<boolean> {
   return building(m, async () => {
     // Without the old output cargo has to build ours again, so a WASM equal to the unbroken one is no left-over.
     const old = join(TARGET, 'wasm32v1-none');
     const files = existsSync(old) ? (readdirSync(old, { recursive: true }) as string[]) : [];
     files.filter((f) => /^(lib)?firebreak/.test(basename(f))).forEach((f) => remove(join(old, f)));
     mkdirSync(dir, { recursive: true });
-    // The test feed is not under test, so its deployed WASM will do.
-    cpSync(join(ROOT, 'deployments/wasm/thin_market_oracle.wasm'), join(dir, 'thin_market_oracle.wasm'));
-    for (const c of ['guardian', 'policy']) {
+    // For what is not under test here, the deployed WASM will do.
+    for (const f of ['thin_market_oracle', 'firebreak_policy', 'firebreak_door']) cpSync(join(ROOT, `deployments/wasm/${f}.wasm`), join(dir, `${f}.wasm`));
+    for (const c of contracts) {
       const r = await finish(start('stellar', ['contract', 'build', '--locked', '--package', `firebreak-${c}`, '--out-dir', dir], COPY));
       if (r.ok) continue;
       assertCodeError(/-->.*\.rs:/.test(r.err), `stellar contract build for ${c}`, r.err);
@@ -268,8 +278,8 @@ async function firstFailure(programs: string[], suite: Suite, wasms?: string): P
 }
 
 let runs = 0;
-let unbrokenWasms: string[] = [];
-const wasmHashes = (dir: string) => WASMS.map((f) => hash(readFileSync(join(dir, f))));
+const unbrokenWasms = new Map<OnWasm, string>();
+const wasmHashes = (dir: string, contracts: Suite[]) => contracts.map((c) => hash(readFileSync(join(dir, `firebreak_${c}.wasm`)))).join();
 
 /** Puts a mutant, or the unbroken code, to these suites: natively, on the WASMs, or natively first and then on the WASMs. */
 async function put(m: Mutant | null, suites: Suite[], how: 'native' | 'wasm' | 'both', trusted: boolean): Promise<Verdict & { against: string[] }> {
@@ -288,12 +298,13 @@ async function put(m: Mutant | null, suites: Suite[], how: 'native' | 'wasm' | '
       if (by) return { outcome: by === HANGS ? 'timed out' : 'caught', by: `${suite}: ${by}`, against };
     }
     if (how === 'native') return { outcome: 'survived', against };
-    if (trusted) await proven('wasm');
+    const on = (Object.keys(ON_WASM) as OnWasm[]).find((w) => (ON_WASM[w] as Suite[]).includes(suites.at(-1)!))!;
+    if (trusted) await proven(on);
     const wasms = join(dir, 'wasm');
-    if (!(await buildWasms(m, wasms))) return { outcome: 'invalid', against };
-    const hashes = wasmHashes(wasms);
-    if (!m) unbrokenWasms = hashes;
-    else if (hashes.join() === unbrokenWasms.join()) return { outcome: 'survived', identical: true, against };
+    if (!(await buildWasms(m, wasms, ON_WASM[on]))) return { outcome: 'invalid', against };
+    const built = wasmHashes(wasms, ON_WASM[on]);
+    if (!m) unbrokenWasms.set(on, built);
+    else if (built === unbrokenWasms.get(on)) return { outcome: 'survived', identical: true, against };
     for (const suite of suites.filter((s) => s !== 'core')) {
       against.push(`${suite} on WASM`);
       const by = await firstFailure(programs.get(suite)!, suite, wasms);
@@ -305,21 +316,22 @@ async function put(m: Mutant | null, suites: Suite[], how: 'native' | 'wasm' | '
   }
 }
 
-const proofs = new Map<Suite | 'wasm', Promise<void>>();
+const proofs = new Map<Suite | OnWasm, Promise<void>>();
 /** Unbroken code must pass and a plain mistake must be caught, or the results would mean nothing. Checked once per run. */
-function proven(what: Suite | 'wasm'): Promise<void> {
+function proven(what: Suite | OnWasm): Promise<void> {
   const known = proofs.get(what);
   if (known) return known;
   const proof = (async () => {
     const began = Date.now();
-    const suites: Suite[] = what === 'wasm' ? ['guardian', 'policy'] : [what];
-    const how = what === 'wasm' ? 'wasm' : 'native';
+    const on = what in ON_WASM ? (what as OnWasm) : undefined;
+    const suites: Suite[] = on ? ON_WASM[on] : [what as Suite];
+    const how = on ? 'wasm' : 'native';
     const clean = await put(null, suites, how, false);
     if (clean.outcome !== 'survived') throw new Error(`the ${what} tests fail on unbroken code: ${clean.by ?? clean.outcome}`);
     let note = '';
-    if (what === 'wasm') {
-      const deployed = wasmHashes(join(ROOT, 'deployments/wasm'));
-      note = deployed.join() === unbrokenWasms.join() ? ', and the WASMs are the ones in deployments/wasm' : ', but the WASMs differ from deployments/wasm';
+    if (on) {
+      const deployed = wasmHashes(join(ROOT, 'deployments/wasm'), suites);
+      note = deployed === unbrokenWasms.get(on) ? ', and the WASMs are the ones in deployments/wasm' : ', but the WASMs differ from deployments/wasm';
     }
     console.log(`${what}: unbroken code passes${note}, ${since(began)} s`);
     for (const suite of suites) {
@@ -337,13 +349,15 @@ function proven(what: Suite | 'wasm'): Promise<void> {
 
 function writeTable() {
   const results = loadResults();
-  const names: Record<Suite, string> = { core: 'The rule (firebreak-core)', guardian: 'The guardian', policy: 'The policy engine' };
+  const names: Record<Suite, string> = { core: 'The rule (firebreak-core)', guardian: 'The guardian', policy: 'The policy engine', door: 'The price door', switch: 'The switch' };
   const all = Object.keys(names) as Suite[];
   const of = (s: Suite) => MUTANTS.filter((m) => m.suite === s);
   const count = (s: Suite, o?: Verdict['outcome']) => of(s).filter((m) => results.get(m.id)?.outcome === o).length;
   const cell = (s: string) => s.replaceAll('|', '\\|').replace(/\s+/g, ' ').trim();
   const code = (s: string) => (s.trim() ? `\`${cell(s)}\`` : '(removed)');
   const runs = [...results.values()].sort((a, b) => a.at.localeCompare(b.at));
+  const commits = [...new Set(runs.map((r) => r.commit))];
+  const plus = commits.some((c) => c.endsWith('+')) ? ' A plus means: with contracts that were committed after the run. Each result carries a hash of the code it was run on, and counts only while that stays the same.' : '';
   const row = (m: Mutant) => {
     const r = results.get(m.id);
     const verdict = !r ? 'not run on this code yet' : r.outcome === 'timed out' ? `timed out in \`${r.by}\`` : r.by ? `caught by \`${r.by}\``
@@ -365,10 +379,10 @@ function writeTable() {
     '|---|---|---|---|---|---|---|',
     ...all.map((s) => `| ${names[s]} | ${of(s).length} | ${count(s, 'caught')} | ${count(s, 'survived')} | ${count(s, 'invalid')} | ${count(s, 'timed out')} | ${count(s)} |`),
     '',
-    ...(runs.length ? [`Run from ${runs[0].at} to ${runs.at(-1)!.at} (UTC), on commit ${[...new Set(runs.map((r) => r.commit))].map((c) => `\`${c}\``).join(' and ')}, plus the tests we added for the mistakes nobody noticed at first. The raw results on the final contract code are in \`scripts/mutants/results.jsonl\`; the first core run was on an earlier round and is not in there.`, ''] : []),
+    ...(runs.length ? [`Run from ${runs[0].at} to ${runs.at(-1)!.at} (UTC), on commit ${commits.map((c) => `\`${c}\``).join(' and ')}, plus the tests we added for the mistakes nobody noticed at first.${plus} The raw results on the final contract code are in \`scripts/mutants/results.jsonl\`; the first core run was on an earlier round and is not in there.`, ''] : []),
     `We picked the ${MUTANTS.length} mistakes by hand. The counts say how the tests do on these. They are not a coverage figure. A mistake that doesn\'t compile or times out doesn\'t count as caught. The named test is the first one that failed; others may fail too.`,
     '',
-    'Before any result counts, the unbroken code has to pass and a known mistake has to be caught. A mistake that gets past the native tests also has to get past the same tests on the built WASMs. Run it with `node scripts/mutants/run.ts`: it works on a copy and never changes the repo\'s contracts. The list is `scripts/mutants/list.ts`, and the script writes this file.',
+    'Before any result counts, the unbroken code has to pass and a known mistake has to be caught. A mistake that gets past the native tests also has to get past the same tests on the built WASMs. Run it with `node scripts/mutants/run.ts`: it works on a copy and never changes the repo\'s contracts. The parts of the price door and of the switch ran on GitHub\'s machines, with [this workflow](../.github/workflows/mutants.yml). The list is `scripts/mutants/list.ts`, and the script writes this file.',
     '',
     '## Nobody noticed at first',
     '',
@@ -388,6 +402,8 @@ const args = process.argv.slice(2);
 const flag = (name: string) => { const i = args.indexOf(name); return i >= 0 && !!args.splice(i, 1); };
 const at = args.indexOf('--patch');
 const patch = at >= 0 ? resolve(args.splice(at, 2)[1]) : undefined;
+const cut = args.indexOf('--share');
+const [part, parts] = cut >= 0 ? args.splice(cut, 2)[1].split('/').map(Number) : [1, 1];
 const [check, table, clean, baseline] = ['--check', '--table', '--clean', '--baseline'].map(flag);
 const unknown = args.filter((a) => !(a in SUITES) && !MUTANTS.some((m) => m.id === a));
 if (unknown.length) throw new Error(`unknown argument: ${unknown.join(' ')}`);
@@ -402,7 +418,8 @@ if (clean) {
   writeTable();
 } else if (!check) {
   const done = loadResults();
-  const queue = MUTANTS.filter((m) => (args.length ? args.includes(m.id) || args.includes(m.suite) : !done.has(m.id)));
+  const queue = MUTANTS.filter((m) => (args.length ? args.includes(m.id) || args.includes(m.suite) : !done.has(m.id)))
+    .filter((_, i) => i % parts === part - 1);
   if (!args.length && !patch) console.log(`${queue.length} left to run`);
   const began = Date.now();
   let failure: unknown;
@@ -413,12 +430,12 @@ if (clean) {
       execFileSync('git', ['apply', patch], { cwd: COPY, stdio: 'inherit', env: { ...ENV, GIT_CEILING_DIRECTORIES: DIR } });
     }
     for (const suite of new Set(queue.map((m) => m.suite))) await proven(suite);
-    if (baseline) await proven('wasm');
+    if (baseline) for (const on of Object.keys(ON_WASM) as OnWasm[]) await proven(on);
     const worker = async () => {
       for (let m; !baseline && !stopped && (m = queue.shift()); ) {
         const start = Date.now();
         const verdict = await put(m, SUITES[m.suite], 'both', true);
-        const r: Result = { id: m.id, ...verdict, at: new Date().toISOString().slice(0, 16) + 'Z', commit: COMMIT, seconds: since(start), code: codeOf(m), tests: TESTS };
+        const r: Result = { id: m.id, ...verdict, at: new Date().toISOString().slice(0, 16) + 'Z', commit: COMMIT, seconds: since(start), code: codeOf(m), tests: TESTS[m.suite] };
         if (!patch) appendFileSync(RESULTS, JSON.stringify(r) + '\n');
         console.log(`${m.id} ${r.outcome}${r.by ? ` by ${r.by}` : ''}${r.identical ? ', same WASMs' : ''}, ${r.seconds} s`);
       }

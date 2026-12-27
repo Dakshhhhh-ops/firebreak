@@ -8,7 +8,7 @@ export type Mutant = {
   /** What goes wrong for the pool if this ships. */
   harm: string;
   /** The suite whose job it is to notice. */
-  suite: 'core' | 'guardian' | 'policy';
+  suite: 'core' | 'guardian' | 'policy' | 'door' | 'switch';
   /** For a mutant no test noticed on the first run: is that a gap or harmless, and why. */
   gap?: string;
 };
@@ -19,6 +19,8 @@ const lane = 'contracts/firebreak-core/src/lib.rs';
 const guardian = 'contracts/firebreak-guardian/src/lib.rs';
 const policy = 'contracts/firebreak-policy/src/lib.rs';
 const evidence = 'contracts/firebreak-policy/src/evidence.rs';
+const door = 'contracts/firebreak-door/src/lib.rs';
+const theSwitch = 'contracts/firebreak-switch/src/lib.rs';
 
 const CORE: Mutant[] = [
   {
@@ -56,7 +58,7 @@ const CORE: Mutant[] = [
     id: 'C06', suite: 'core', file: decide,
     from: 'Some(m) if v.history >= cfg.min_history => m,',
     to: 'Some(m) if v.history > cfg.min_history => m,',
-    harm: 'With exactly the required history the brake stays off for one more round.',
+    harm: 'With exactly the required history the stop stays off for one more round.',
     gap: 'A missing test. The history was always far too short or more than enough, never exactly the minimum.',
   },
   {
@@ -365,4 +367,583 @@ const POLICY: Mutant[] = [
   },
 ];
 
-export const MUTANTS: Mutant[] = [...CORE, ...GUARDIAN, ...POLICY];
+const DOOR: Mutant[] = [
+  {
+    id: 'D01', suite: 'door', file: door,
+    from: '    set_min(&c, &cfg, CLOSED);\n\n    if after',
+    to: '\n    if after',
+    harm: 'After one request the pool stays open for everybody.',
+  },
+  {
+    id: 'D02', suite: 'door', file: door,
+    from: 'Some(gap) if gap <= rule.max_gap_bps => Ok(())',
+    to: 'Some(_) => Ok(())',
+    harm: 'The pool may use a price that nobody judged.',
+  },
+  {
+    id: 'D03', suite: 'door', file: door,
+    from: 'gap <= rule.max_gap_bps',
+    to: 'gap < rule.max_gap_bps',
+    harm: 'A gap of exactly the allowed size is refused.',
+  },
+  {
+    id: 'D04', suite: 'door', file: door,
+    from: 'check.reason == NO_REFERENCE || (ok && check.refs_used == 0)',
+    to: 'check.reason == NO_REFERENCE',
+    harm: 'One feed alone is enough, so a bad price that is held for 50 minutes gets through.',
+  },
+  {
+    id: 'D05', suite: 'door', file: door,
+    from: 'check.reason == NO_REFERENCE || (ok && check.refs_used == 0)',
+    to: 'ok && check.refs_used == 0',
+    harm: 'When a required second source is silent, the refusal names the wrong reason.',
+  },
+  {
+    id: 'D06', suite: 'door', file: door,
+    from: 'let mut bits = held_bits(held);',
+    to: 'let mut bits = 0; let _ = held;',
+    harm: 'What the borrower already holds or owes is not judged.',
+  },
+  {
+    id: 'D07', suite: 'door', file: door,
+    from: 'SUPPLY_COLLATERAL | WITHDRAW_COLLATERAL | BORROW => add',
+    to: 'WITHDRAW_COLLATERAL | BORROW => add',
+    harm: 'Collateral that a request brings is not judged.',
+  },
+  {
+    id: 'D08', suite: 'door', file: door,
+    from: 'SUPPLY_COLLATERAL | WITHDRAW_COLLATERAL | BORROW => add',
+    to: 'SUPPLY_COLLATERAL | WITHDRAW_COLLATERAL => add',
+    harm: 'The asset that is borrowed is not judged.',
+  },
+  {
+    id: 'D09', suite: 'door', file: door,
+    from: '    if let Some(asset) = loan {\n        add(asset.clone());\n    }\n',
+    to: '    let _ = loan;\n',
+    harm: 'The asset of a flash loan that stays as a debt is not judged.',
+    gap: 'A missing test. New collateral, new loans and old debts were tried with a bad price, the asset of a flash loan was not.',
+  },
+  {
+    id: 'D10', suite: 'door', file: door,
+    from: 'auction.lot.keys().iter().for_each(&mut add);',
+    to: '',
+    harm: 'The collateral that an auction brings is not judged.',
+  },
+  {
+    id: 'D11', suite: 'door', file: door,
+    from: '    if !ok {\n        return Err(Why::CannotJudge);\n    }\n',
+    to: '',
+    harm: 'A loan passes on an old price or on too little history.',
+  },
+  {
+    id: 'D12', suite: 'door', file: door,
+    from: '    if check.tripped {\n        return Err(Why::Abnormal);\n    }\n',
+    to: '',
+    harm: 'An abnormal price is reported as one that could not be judged.',
+  },
+  {
+    id: 'D13', suite: 'door', file: door,
+    from: 'if matches!(call(&c), Ok(Ok(_))) {',
+    to: 'if false && matches!(call(&c), Ok(Ok(_))) {',
+    harm: 'A bad price also stops people who end without debt.',
+  },
+  {
+    id: 'D14', suite: 'door', file: door,
+    from: '            .publish(e);\n',
+    to: '            ;\n',
+    harm: 'A refusal leaves no record on the ledger.',
+  },
+  {
+    id: 'D15', suite: 'door', file: door,
+    from: '        1 => (now, 0),',
+    to: '        1 => (0, 0),',
+    harm: 'What left in the hour before is forgotten, so twice the limit per hour can leave within 60 minutes.',
+  },
+  {
+    id: 'D16', suite: 'door', file: door,
+    from: '        0 => (earlier, now),\n        1 => (now, 0),\n        _ => (0, 0),',
+    to: '        _ => (earlier, now),',
+    harm: 'The hours never roll on, so a limit that was used up stays used up for about a day.',
+  },
+  {
+    id: 'D17', suite: 'door', file: door,
+    from: '(debt * r.d_rate + taken * r.b_rate',
+    to: '(taken * r.b_rate',
+    harm: 'New debt does not count against the limit per hour.',
+  },
+  {
+    id: 'D18', suite: 'door', file: door,
+    from: '(debt * r.d_rate + taken * r.b_rate',
+    to: '(debt * r.d_rate',
+    harm: 'Collateral taken out does not count against the limit per hour.',
+  },
+  {
+    id: 'D19', suite: 'door', file: door,
+    from: '    if after.liabilities.is_empty() {\n        return Ok(Outcome::Done);\n    }\n',
+    to: '',
+    harm: 'The rules for people in debt also bind those who end without one, so a liquidator who pays everything back and takes the collateral is refused.',
+  },
+  {
+    id: 'D20', suite: 'door', file: door,
+    from: 'let takes = loan.is_some() || has(&[BORROW, WITHDRAW_COLLATERAL]);',
+    to: 'let takes = loan.is_some() && has(&[BORROW, WITHDRAW_COLLATERAL]);',
+    harm: 'A loan or a withdrawal can hide behind an auction in the same request.',
+  },
+  {
+    id: 'D21', suite: 'door', file: door,
+    from: '        return Err(Error::FillAlone);\n    }\n',
+    to: '        return Err(Error::FillAlone);\n    }\n    if has(&[FILL_LIQUIDATION, FILL_BAD_DEBT]) {\n        return Ok(Outcome::Done);\n    }\n',
+    harm: 'A debt taken over from an auction does not count, so with two false sources any debt moves onto worthless collateral at once. Our first version had this hole, and our own attack found it.',
+  },
+  {
+    id: 'D22', suite: 'door', file: door,
+    from: 'if earlier + now > cap {',
+    to: 'if earlier + now >= cap {',
+    harm: 'A request that uses up exactly the limit is refused.',
+  },
+  {
+    id: 'D23', suite: 'door', file: door,
+    from: '        set_min(&c, &c.get_config(), Self::normal(e.clone()));\n',
+    to: '',
+    harm: 'Giving the pool back leaves it closed.',
+  },
+  {
+    id: 'D24', suite: 'door', file: door,
+    from: '        let _ = c.try_accept_admin();\n        e.storage().instance().set(&Key::Installed, &false);',
+    to: '        let _ = c.try_accept_admin();',
+    harm: 'After giving the pool back, the door still acts as if it were in charge.',
+  },
+  {
+    id: 'D25', suite: 'door', file: door,
+    from: '        let _ = c.try_accept_admin();\n',
+    to: '',
+    harm: 'Giving the pool back only offers the role, although the new admin signed too.',
+  },
+  {
+    id: 'D26', suite: 'door', file: door,
+    from: '            c.propose_admin(&me); // withdraws',
+    to: '            // withdraws',
+    harm: 'Installing again leaves an old offer open, so somebody can take over a closed pool later.',
+  },
+  {
+    id: 'D27', suite: 'door', file: door,
+    from: 'if cfg.min_collateral == CLOSED {',
+    to: 'if false {',
+    harm: 'A pool that is already closed can be installed, and the number to go back to is lost.',
+  },
+  {
+    id: 'D28', suite: 'door', file: door,
+    from: '        if Self::installed(e.clone()) {',
+    to: '        if false && Self::installed(e.clone()) {',
+    harm: 'Changing the number opens the pool for everybody.',
+  },
+  {
+    id: 'D29', suite: 'door', file: door,
+    from: '        e.storage().instance().set(&Key::Normal, &min_collateral);\n        if',
+    to: '        if',
+    harm: 'The new number of the owner is forgotten.',
+  },
+  {
+    id: 'D30', suite: 'door', file: door,
+    from: '    Door::owner(e.clone()).require_auth();\n',
+    to: '',
+    harm: 'Anybody can use the functions of the owner.',
+  },
+  {
+    id: 'D31', suite: 'door', file: door,
+    from: '        from.require_auth();\n        if spender',
+    to: '        if spender',
+    harm: 'The borrower signs only the call to the pool, so that signature also works outside the door.',
+  },
+  {
+    id: 'D32', suite: 'door', file: door,
+    from: '        if spender != from {\n            spender.require_auth();\n        }\n',
+    to: '',
+    harm: 'The payer signs only the call to the pool, so that signature also works outside the door.',
+  },
+  {
+    id: 'D33', suite: 'door', file: door,
+    from: ' || policy.refs.is_empty()',
+    to: '',
+    harm: 'The owner can set a rule that never lets anything pass, because the asset has no second source.',
+  },
+  {
+    id: 'D34', suite: 'door', file: door,
+    from: 'rescale(used.price, decimals, rule.feed_decimals)',
+    to: 'rescale(used.price, decimals, decimals)',
+    harm: 'Decimals are not converted, so a true price looks wrong.',
+  },
+  {
+    id: 'D35', suite: 'door', file: door,
+    from: '    if !Door::installed(e.clone()) {\n        return Err(Error::NotInstalled);\n    }\n',
+    to: '',
+    harm: 'A door that is not in charge fails without saying why.',
+  },
+  {
+    id: 'D36', suite: 'door', file: door,
+    from: 'Door::rule(e.clone(), asset.clone()).ok_or(Why::NoRule)?;',
+    to: 'match Door::rule(e.clone(), asset.clone()) { Some(r) => r, None => return Ok(()) };',
+    harm: 'An asset without a rule passes.',
+  },
+  {
+    id: 'D37', suite: 'door', file: door,
+    from: '    if held_bits(&after) & !bits != 0 {\n        return Err(Error::Unjudged);\n    }\n',
+    to: '',
+    harm: 'A borrower may end up with an asset that nobody judged.',
+    gap: 'With Blend it changes nothing. Blend gives nobody a debt or collateral that the request does not name, and the door judges all of those before it opens. The line is a second lock, for a pool that behaves in another way. A test with a made-up pool now checks it.',
+  },
+  {
+    id: 'D38', suite: 'door', file: door,
+    from: ' + RATE - 1) / RATE',
+    to: ') / RATE',
+    harm: 'Amounts are rounded down, so each loan can count up to one smallest unit less than its shares are worth.',
+  },
+  {
+    id: 'D39', suite: 'door', file: door,
+    from: 'parts.max().unwrap_or(0)',
+    to: 'parts.min().unwrap_or(0)',
+    harm: 'The debt that shrank most decides, so paying back most of one small debt frees most of the collateral from the limit.',
+  },
+  {
+    id: 'D40', suite: 'door', file: door,
+    from: '    x / c + (x % c != 0) as i128',
+    to: '    x / c',
+    harm: 'What has to stay after a repayment is rounded down, in favour of the borrower.',
+  },
+  {
+    id: 'D41', suite: 'door', file: door,
+    from: '        _ => RATE,\n    });',
+    to: '        _ => 0,\n    });',
+    harm: 'A new debt beside a repaid one is overlooked, so collateral leaves uncounted.',
+  },
+  {
+    id: 'D42', suite: 'door', file: door,
+    from: 'Some(was) if now < was => mul_div_up(now, RATE, was),',
+    to: 'Some(was) if now < was => now * RATE / was,',
+    harm: 'The part that is still owed is rounded down, in favour of the borrower.',
+  },
+  {
+    id: 'D43', suite: 'door', file: door,
+    from: 'mul_div_up(of(&before.collateral), owed, RATE)',
+    to: 'of(&before.collateral)',
+    harm: 'Paying back in step no longer frees collateral from the limit.',
+  },
+  {
+    id: 'D44', suite: 'door', file: door,
+    from: 'a.checked_mul(b).unwrap()',
+    to: 'a.checked_mul(b).unwrap_or(0)',
+    harm: 'An amount so large that the math overflows counts as nothing.',
+  },
+  {
+    id: 'D45', suite: 'door', file: door,
+    from: 'has(&[BORROW, WITHDRAW_COLLATERAL]);',
+    to: 'has(&[BORROW]);',
+    harm: 'Collateral taken out beside an auction goes unseen.',
+  },
+  {
+    id: 'D46', suite: 'door', file: door,
+    from: 'let takes = loan.is_some() || has',
+    to: 'let takes = has',
+    harm: 'A flash loan beside an auction goes unseen.',
+    gap: 'A missing test. A loan and a withdrawal beside an auction were tried, a flash loan was not.',
+  },
+  {
+    id: 'D47', suite: 'door', file: door,
+    from: '    if after.liabilities.is_empty() {\n        return Ok(Outcome::Done);\n    }\n',
+    to: '    if after.liabilities.is_empty() && !requests.iter().any(|r| r.request_type == FILL_LIQUIDATION) {\n        return Ok(Outcome::Done);\n    }\n',
+    harm: 'A liquidator who pays everything back and takes the collateral in the same request is refused.',
+  },
+  {
+    id: 'D48', suite: 'door', file: door,
+    from: 'if earlier + now > cap {',
+    to: 'if now > cap {',
+    harm: 'The limit is checked against this hour only, not together with the hour before.',
+  },
+  {
+    id: 'D49', suite: 'door', file: door,
+    from: '    if takes && has(&[FILL_LIQUIDATION, FILL_BAD_DEBT]) {',
+    to: '    if takes && has(&[FILL_LIQUIDATION]) {',
+    harm: 'A loan can hide behind a bad debt taken over from the insurance fund.',
+  },
+  {
+    id: 'D50', suite: 'door', file: door,
+    from: '            FILL_LIQUIDATION | FILL_BAD_DEBT => {',
+    to: '            FILL_LIQUIDATION => {',
+    harm: 'What a bad debt from the insurance fund brings is not judged.',
+  },
+  {
+    id: 'D51', suite: 'door', file: door,
+    from: '        if c.get_admin() != me {\n            return Err(Error::NotInstalled);\n        }\n',
+    to: '',
+    harm: 'If the role was offered to the owner by mistake, the door closes a pool that it has no power over. Our own attack found this one, too.',
+  },
+];
+
+const SWITCH: Mutant[] = [
+  {
+    id: 'S01', suite: 'switch', file: theSwitch,
+    from: 'set(&e, Key::Closed, closed);',
+    to: 'set(&e, Key::Closed, false);',
+    harm: 'The door closes and the pool stays open, so anybody can borrow straight at the pool.',
+  },
+  {
+    id: 'S02', suite: 'switch', file: theSwitch,
+    from: '    if owners == LEVEL_FROZEN {\n        via.set_status(&c.address, &LEVEL_FROZEN);\n    } else if get(e, Key::Closed) {',
+    to: '    if get(e, Key::Closed) {',
+    harm: 'A pool that its owners froze rests on ice, where Blend\'s own rule can open it.',
+  },
+  {
+    id: 'S03', suite: 'switch', file: theSwitch,
+    from: 'via.set_status(&c.address, &get(e, Key::Rest));',
+    to: 'let _ = via.try_set_status(&c.address, &get::<u32>(e, Key::Rest));',
+    harm: 'When Blend refuses to close the pool, the door leaves it open and says nothing.',
+  },
+  {
+    id: 'S04', suite: 'switch', file: theSwitch,
+    from: 'let _ = via.try_set_status(&c.address, &LEVEL_ON_ICE);',
+    to: '',
+    harm: 'When Blend refuses to open a frozen pool, its owners get it back frozen, and nobody can deposit.',
+  },
+  {
+    id: 'S05', suite: 'switch', file: theSwitch,
+    from: 'via.try_set_status(&c.address, &owners).is_err()',
+    to: '{ via.set_status(&c.address, &owners); false }',
+    harm: 'While many of those who insure the pool want to leave, its owners can\'t take it back from the door.',
+  },
+  {
+    id: 'S06', suite: 'switch', file: theSwitch,
+    from: '        c.update_status(); // Blend\'s own rule decides: active, on ice or frozen\n',
+    to: '',
+    harm: 'A pool whose owners leave the status to Blend\'s own rule lends nothing any more.',
+  },
+  {
+    id: 'S07', suite: 'switch', file: theSwitch,
+    from: 'if ![LEVEL_ON_ICE, LEVEL_FROZEN].contains(&pool_status) {',
+    to: 'if ![0, LEVEL_ON_ICE, LEVEL_FROZEN].contains(&pool_status) {',
+    harm: 'The closed pool can rest at status 0, where anybody can borrow.',
+  },
+  {
+    id: 'S08', suite: 'switch', file: theSwitch,
+    from: '        set_rest(&e, closed_status);\n',
+    to: '        set(&e, Key::Rest, closed_status);\n',
+    harm: 'A switch can be deployed with any status for the closed pool, also an open one.',
+  },
+  {
+    id: 'S09', suite: 'switch', file: theSwitch,
+    from: '    pub fn hand_over(e: Env, door: Address, live_until_ledger: u32) -> Result<(), Error> {\n        require_admin(&e);\n',
+    to: '    pub fn hand_over(e: Env, door: Address, live_until_ledger: u32) -> Result<(), Error> {\n',
+    harm: 'Anybody can replace the offer that the owners made.',
+  },
+  {
+    id: 'S10', suite: 'switch', file: theSwitch,
+    from: 'if theirs != owner || ![Some(owner.clone()), Some(me.clone())].contains(&now) {',
+    to: 'if theirs != owner {',
+    harm: 'Owners who sign the hand-over at somebody else\'s switch lose their status admin.',
+  },
+  {
+    id: 'S11', suite: 'switch', file: theSwitch,
+    from: 's @ (0 | LEVEL_ON_ICE | LEVEL_FROZEN) => s,',
+    to: 's @ (0 | LEVEL_ON_ICE) => s,',
+    harm: 'A pool that its owners froze opens with the first request through the door.',
+  },
+  {
+    id: 'S12', suite: 'switch', file: theSwitch,
+    from: 'SETUP => LEVEL_FROZEN,',
+    to: 'SETUP => 0,',
+    harm: 'The first request through the door opens a pool that its owners never opened.',
+  },
+  {
+    id: 'S13', suite: 'switch', file: theSwitch,
+    from: '            _ => LEVEL_UNSTABLE,',
+    to: '            _ => 0,',
+    harm: 'A pool that Blend\'s own rule governs is held open from now on.',
+  },
+  {
+    id: 'S14', suite: 'switch', file: theSwitch,
+    from: '        set(&e, Key::Owner, owner);\n        set(&e, Key::Status, status);',
+    to: '        set(&e, Key::Status, status);',
+    harm: 'When a successor hands the pool to a door, the former owners stay in command of it.',
+  },
+  {
+    id: 'S15', suite: 'switch', file: theSwitch,
+    from: '    pub fn return_status_admin(e: Env, to: Address, live_until_ledger: u32) {\n        require_admin(&e);\n',
+    to: '    pub fn return_status_admin(e: Env, to: Address, live_until_ledger: u32) {\n',
+    harm: 'Anybody can take the status admin, and with it the pool.',
+  },
+  {
+    id: 'S16', suite: 'switch', file: theSwitch,
+    from: 'if door == Some(admin.clone()) {',
+    to: 'if door.is_some() {',
+    harm: 'Former owners can still choose where the pool rests, until the successor\'s door is in charge.',
+  },
+  {
+    id: 'S17', suite: 'switch', file: theSwitch,
+    from: '    if door == Some(admin.clone()) {\n        get(e, Key::Owner)\n    } else {\n        admin\n    }\n',
+    to: '    let _ = door;\n    admin\n',
+    harm: 'While the door is in charge, the owners can\'t choose where the pool rests.',
+  },
+  {
+    id: 'S18', suite: 'switch', file: theSwitch,
+    from: '        owner(&e).require_auth();\n        set_rest(&e, pool_status);',
+    to: '        set_rest(&e, pool_status);',
+    harm: 'Anybody can choose where the pool rests.',
+  },
+  {
+    id: 'S19', suite: 'switch', file: theSwitch,
+    from: '        set_rest(&e, pool_status);\n        if get(&e, Key::Closed) {\n            settle(&e);\n        }\n',
+    to: '        set_rest(&e, pool_status);\n',
+    harm: 'The owners\' choice where the pool rests counts only from the next request on.',
+  },
+  {
+    id: 'S20', suite: 'switch', file: theSwitch,
+    from: '        if !get::<bool>(&e, Key::Closed) {\n            return Err(Error::NotClosed);\n        }\n',
+    to: '',
+    harm: 'A call of `close` says that it worked, although no door is in charge and nothing is closed.',
+  },
+  {
+    id: 'S21', suite: 'switch', file: theSwitch,
+    from: '            return Err(Error::NotClosed);\n        }\n        settle(&e);\n',
+    to: '            return Err(Error::NotClosed);\n        }\n',
+    harm: 'After Blend\'s own rule opened the pool, nobody can close it with a call.',
+  },
+  {
+    id: 'S22', suite: 'switch', file: theSwitch,
+    from: '    pub fn propose_admin(e: Env, new_admin: Address) {\n        require_admin(&e);\n',
+    to: '    pub fn propose_admin(e: Env, new_admin: Address) {\n',
+    harm: 'Anybody can offer the role to themselves and take the pool.',
+  },
+  {
+    id: 'S23', suite: 'switch', file: theSwitch,
+    from: '        offer.require_auth();\n',
+    to: '',
+    harm: 'The role moves to somebody who has not agreed.',
+  },
+  {
+    id: 'S24', suite: 'switch', file: theSwitch,
+    from: '        if c.get_owner() != Some(me.clone()) {\n            return Err(Error::NotReady);\n        }\n',
+    to: '',
+    harm: 'A door can close a pool whose status admin it didn\'t get, and never open it again.',
+  },
+  {
+    id: 'S25', suite: 'switch', file: theSwitch,
+    from: '        c.transfer_ownership(if home { &owner } else { &me }, &e.ledger().sequence());\n        if home {\n',
+    to: '        if home {\n            c.transfer_ownership(&owner, &e.ledger().sequence());\n',
+    harm: 'Somebody who was offered the status admin before the door came can take it afterwards.',
+  },
+  {
+    id: 'S26', suite: 'switch', file: theSwitch,
+    from: 'if home { &owner } else { &me }',
+    to: '&me',
+    harm: 'The owners get the role back, but not the status admin.',
+  },
+  {
+    id: 'S27', suite: 'switch', file: theSwitch,
+    from: '    ) -> Result<(), Error> {\n        require_admin(&e);\n        let cfg = pool_client(&e).get_config();',
+    to: '    ) -> Result<(), Error> {\n        let cfg = pool_client(&e).get_config();',
+    harm: 'Anybody can open the pool with one call.',
+  },
+  {
+    id: 'S28', suite: 'switch', file: theSwitch,
+    from: 'if !same || !(closed || min_collateral == cfg.min_collateral) {',
+    to: 'if !(closed || min_collateral == cfg.min_collateral) {',
+    harm: 'A change of another pool setting is reported as done, and nothing happened.',
+  },
+  {
+    id: 'S29', suite: 'switch', file: theSwitch,
+    from: 'if !same || !(closed || min_collateral == cfg.min_collateral) {',
+    to: 'if !same {',
+    harm: 'Any other number opens the pool, also one that is meant to keep it closed.',
+  },
+  {
+    id: 'S30', suite: 'switch', file: theSwitch,
+    from: '    pub fn set_status(e: Env, pool_status: u32) {\n        require_admin(&e);\n',
+    to: '    pub fn set_status(e: Env, pool_status: u32) {\n',
+    harm: 'Anybody can stop the pool, or lift a stop by its owners.',
+  },
+  {
+    id: 'S31', suite: 'switch', file: theSwitch,
+    from: '        set(&e, Key::Status, pool_status);\n        settle(&e);',
+    to: '        settle(&e);',
+    harm: 'A stop by the owners ends at once.',
+  },
+  {
+    id: 'S32', suite: 'switch', file: theSwitch,
+    from: '        set(&e, Key::Status, pool_status);\n        settle(&e);',
+    to: '        set(&e, Key::Status, pool_status);',
+    harm: 'When the owners end their stop, the pool stands open until the next request.',
+  },
+  {
+    id: 'S33', suite: 'switch', file: theSwitch,
+    from: '        requests: Vec<pool::Request>,\n    ) -> pool::Positions {\n        require_admin(&e);\n        let closed: bool',
+    to: '        requests: Vec<pool::Request>,\n    ) -> pool::Positions {\n        let closed: bool',
+    harm: 'Anybody can send requests past the door.',
+  },
+  {
+    id: 'S34', suite: 'switch', file: theSwitch,
+    from: 'const BRINGS: [u32; 4] = [0, 2, 5, 9];',
+    to: 'const BRINGS: [u32; 5] = [0, 2, 4, 5, 9];',
+    harm: 'A loan counts as something that is brought in, so it passes at a false price.',
+  },
+  {
+    id: 'S35', suite: 'switch', file: theSwitch,
+    from: 'const BRINGS: [u32; 4] = [0, 2, 5, 9];',
+    to: 'const BRINGS: [u32; 3] = [0, 2, 5];',
+    harm: 'Somebody whose loan is being liquidated can\'t save it while a price is refused.',
+  },
+  {
+    id: 'S36', suite: 'switch', file: theSwitch,
+    from: 'const BRINGS: [u32; 4] = [0, 2, 5, 9];',
+    to: 'const BRINGS: [u32; 3] = [2, 5, 9];',
+    harm: 'While a price is refused, lenders can\'t add money to a frozen pool.',
+  },
+  {
+    id: 'S37', suite: 'switch', file: theSwitch,
+    from: '.all(|r| BRINGS.contains(&r.request_type))',
+    to: '.any(|r| BRINGS.contains(&r.request_type))',
+    harm: 'A loan at a false price passes if it comes with a deposit.',
+  },
+  {
+    id: 'S38', suite: 'switch', file: theSwitch,
+    from: '        if closed {\n            set(&e, Key::Closed, !brings);\n            settle(&e);\n        }\n',
+    to: '        if closed && brings {\n            set(&e, Key::Closed, false);\n            settle(&e);\n        }\n',
+    harm: 'After Blend\'s own rule opened the pool, the door pays a loan at a false price.',
+  },
+  {
+    id: 'S39', suite: 'switch', file: theSwitch,
+    from: '        if closed && brings {\n            set(&e, Key::Closed, true);\n            settle(&e);\n        }\n',
+    to: '',
+    harm: 'After a deposit at a refused price the pool stays open for everybody.',
+  },
+  {
+    id: 'S40', suite: 'switch', file: theSwitch,
+    from: '        requests: Vec<pool::Request>,\n    ) -> pool::Positions {\n        require_admin(&e);\n        if get(&e, Key::Closed) {',
+    to: '        requests: Vec<pool::Request>,\n    ) -> pool::Positions {\n        if get(&e, Key::Closed) {',
+    harm: 'Anybody can ask for a flash loan past the door.',
+  },
+  {
+    id: 'S41', suite: 'switch', file: theSwitch,
+    from: '        if get(&e, Key::Closed) {\n            settle(&e);\n        }\n        pool_client',
+    to: '        pool_client',
+    harm: 'After Blend\'s own rule opened the pool, the door pays a flash loan at a false price.',
+  },
+  {
+    id: 'S42', suite: 'switch', file: theSwitch,
+    from: '        _metadata: pool::ReserveConfig,\n    ) -> Result<(), Error> {\n        Err(Error::StatusOnly)',
+    to: '        _metadata: pool::ReserveConfig,\n    ) -> Result<(), Error> {\n        Ok(())',
+    harm: 'A change that a status admin can\'t make is reported as done.',
+  },
+  {
+    id: 'S43', suite: 'switch', file: theSwitch,
+    from: 'if theirs != owner || ![Some(owner.clone()), Some(me.clone())].contains(&now) {',
+    to: 'if ![Some(owner.clone()), Some(me.clone())].contains(&now) {',
+    harm: 'Owners who name somebody else\'s door by mistake give their pool away.',
+  },
+  {
+    id: 'S44', suite: 'switch', file: theSwitch,
+    from: 'if door == Some(admin.clone()) {',
+    to: 'if get(e, Key::Closed) {',
+    harm: 'If the old door gives the pool straight to a successor\'s door, the former owners can still choose where it rests.',
+  },
+];
+
+export const MUTANTS: Mutant[] = [...CORE, ...GUARDIAN, ...POLICY, ...DOOR, ...SWITCH];
