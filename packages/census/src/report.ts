@@ -39,7 +39,7 @@ const POOL_HEAD = ['Pool', 'ID', 'Admin', 'Admin type', 'Emergency delay', 'Stat
 const SHORTEN = [1, 2, 6, 9];
 
 export function markdown(r: CensusResult): string {
-  const row = (c: string[]) => `| ${c.map((x) => x.replace(/\|/g, '\\|')).join(' | ')} |`;
+  const row = (c: string[]) => `| ${c.map((x) => x.replace(/[\\|]/g, '\\$&')).join(' | ')} |`;
   const table = (head: string[], rows: string[][]) =>
     [row(head), row(head.map(() => '---')), ...rows.map(row)].join('\n');
   return [
