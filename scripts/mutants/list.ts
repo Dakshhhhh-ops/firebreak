@@ -256,7 +256,7 @@ const GUARDIAN: Mutant[] = [
     id: 'G14', suite: 'guardian', file: guardian,
     from: '            level = LEVEL_FROZEN;\n            set_and_verify(&e, &c, level)?;',
     to: '            return Err(Error::PoolRejected);',
-    harm: 'Depositors who queue 75% of the backstop can block every freeze.',
+    harm: 'Those who insure the pool can block every freeze when most of them queue to leave.',
   },
   {
     id: 'G15', suite: 'guardian', file: guardian,

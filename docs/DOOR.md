@@ -4,6 +4,8 @@
 
 **What it does, in one sentence:** in a pool with the door, nobody can borrow, or withdraw collateral while in debt, unless the prices are checked in the same transaction, and no bot has to run for that check. It does not see liquidations ([limits](#limits)).
 
+**For a pool whose owners can only set its status,** like Fixed v2.1, there is [a second small contract](#a-pool-whose-admin-can-only-set-the-status) that goes in between. New loans then need the door as well, but collateral can still leave at a false price.
+
 Code: [`contracts/firebreak-door`](../contracts/firebreak-door/src/lib.rs). It works on Blend v2's own pool code, unchanged. What we tried against it, and what held: [DOOR-ATTACKS.md](DOOR-ATTACKS.md).
 
 ## How it works
@@ -218,9 +220,97 @@ An app can find the door by itself: it is the pool's admin, `pool.metadata.admin
 
 A test compares the arguments in both contract files, so we notice if they drift apart: [`door-interface.test.ts`](../packages/sdk/test/door-interface.test.ts).
 
+## A pool whose admin can only set the status
+
+Of the 15 opened pools we found on Blend and its forks, two allowed borrowing on 27 December 2026: Fixed v2.1 and BLNT Fixed. In both, the admin is a small contract, the **status admin**. All it can do is set the pool's status, which says whether the pool lends. Nobody there can change `min_collateral`, so the door can't be installed by itself.
+
+A second small contract, the **switch**, brings the door's check of new loans to such a pool: [`contracts/firebreak-switch`](../contracts/firebreak-switch/src/lib.rs). It becomes the owner of the status admin and stands between the door and the pool. The door takes it for a pool, so the door's code is the same file, to the byte. When the door closes, the switch sets a status in which Blend refuses every new loan. For each request that the door allows, it opens the pool and closes it again, in the same transaction. The borrower signs one call, as with the door alone.
+
+**It stops less than the door alone.** On such a pool the door checks every new loan. It can't stop people in debt from taking collateral out at a false price, because the status admin has no right that would. The lenders can then lose what those people owe, also debt that was built up through the door at good prices. [The ceiling](#the-ceiling) is no limit for that loss. It only slows down how fast debt can be built up: for each asset by at most the ceiling in any 60 minutes, so after some hours several ceilings may be owed. On a pool whose admin has every right, the door alone closes this, because collateral then needs it too. [More below](#what-the-switch-leaves-open).
+
+This is the same lock, for pools that are already open. It has not been audited, it runs on the test network only, and nobody uses it. Nobody at Fixed v2.1 or BLNT Fixed has agreed to it or asked for it.
+
+The owners choose the status of the closed pool: 2, which Blend calls "on ice", or 4, "frozen".
+
+| Request | Straight to the pool on ice | Straight to the frozen pool | Through the door |
+|---|---|---|---|
+| Borrow, or take a flash loan, also if it is repaid at once | Refused | Refused | Only if the prices pass |
+| Deposit, add collateral | Works | Refused | Works, at any price |
+| Repay, withdraw a deposit, leave without a debt | Works | Works | Works, at any price |
+| Cancel a liquidation of your own loan | Refused | Refused | Works, at any price, if the pool then finds the loan covered. The same request may repay or add collateral |
+| Start a liquidation, or take one over | Works | Works | Not needed |
+| **Withdraw collateral while in debt** | **Works, also at a false price** | **Works, also at a false price** | **Works, also at a false price** |
+
+While a price is refused, send as two requests what puts money in and takes money out. In one, a frozen pool refuses it if it holds a deposit or more collateral, and both refuse it if it cancels a liquidation.
+
+**Which of the two?** On ice, everything but loans goes on straight at the pool, so an app that only takes deposits needs no change. But Blend's own rule can lift status 2 when most of those who insure the pool queue to leave, and somebody with enough money can bring that about. Then the pool lends without the door, and without its ceiling, until somebody closes it. Anybody can, with one call of `close`, and the next request through the door does it as well. Frozen, that rule changes nothing, and only the switch can open the pool. The price of it: every app has to call the door for deposits, too. **For a pool with much more to lend than its insurance holds, we recommend frozen.**
+
+### In and out
+
+Deploying the engine, the switch and the door needs no right at the pool. Everything else the pool's owners sign:
+
+1. A policy at the engine and a rule at the door for each asset, as [above](#for-the-pools-owner). The policy is filed under the switch's address, because the door takes the switch for the pool.
+2. `hand_over` at the switch, with the door's address. The status admin now belongs to the switch. The pool keeps its status. The call fails unless the status admin and the door are the owners' own.
+3. `install` at the door. The pool is closed.
+
+For a pool with three assets, like Fixed v2.1, that makes 8 calls, each with 4 of 7 signatures there. **The way out is one call,** `give_back` at the door: the status admin belongs to the owners again, and the pool gets the status that they last chose. It asks no price. It also works while Blend refuses to open the pool, which then stays on ice or frozen.
+
+While the door is in charge:
+
+- `set_status` at the door is the owners' own stop. 2 and 4 hold through every request, and 0 ends them.
+- `set_closed_status` at the switch changes where the closed pool rests. It counts at once. On the code of Precept's pools nothing leads out of status 4. A switch there must rest at 2, and may only take over a pool that was opened before.
+- The door's other admin functions fail, because a status admin can't do these things.
+
+To replace a door, the way above with `min_collateral` doesn't work here. Call `set_status(4)` at the old door, then `give_back`. Then `hand_over` to the new door, `install`, and `set_status(0)` there. No loan gets through in between. The old door could also give the pool straight to the new one. But the switch then doesn't know whose door that is, and `set_closed_status` works for nobody until the owners have the pool back. If the pool goes to new owners, they start with `hand_over` as well. The former owners have no say left, whichever way it went.
+
+An app finds the door like this: the pool's admin is the status admin, whose `get_owner` names the switch, whose `get_admin` names the door. Check the code of all three. The switch's is sha256 `0ac9700246d7326e366e81c35fe4975716465bff3720c3fedc10160d6c078b51`. Such a pool always says that it is on ice or frozen. Whether the door lends is in `owners_status` at the switch: 0 means yes, 3 leaves it to Blend's own rule.
+
+### What the switch leaves open
+
+Each of these has a test, in [`limits.rs`](../contracts/firebreak-switch/src/test/limits.rs) or [`owners.rs`](../contracts/firebreak-switch/src/test/owners.rs).
+
+- **Collateral can still leave at a false price,** straight at the pool and through the door. No status stops that. The lenders can lose everything that person owes by then. The hourly ceiling slows down how that grows and does not limit the sum (test `the_ceiling_limits_debt_by_the_hour_not_in_total`). In our test somebody owes 600 USDC against 1,000 USTRY. At 100 times the true price they take 990 out, and 590 dollars of the debt are lost. On the test network somebody who owed 100 took [75 of 153 XLM](https://stellar.expert/explorer/testnet/tx/22afc3a18155221133a864e61d705b907412e2a27cdd862a523af6aab3554588) straight at the pool and [75 more](https://stellar.expert/explorer/testnet/tx/adc6e9495451fd9c0452a5be289e3393a8677dce6e93d62dcf2b9b4ae55bf7e5) through the door. 17.55 test dollars of the debt had no cover after the first, 96.83 after the second. The door alone stops this. The same false price buys no new loan. Without the door it bought one of 60,000 USDC in the same test.
+- **Liquidations stay open,** also at a false price, as with the door alone. The borrower can answer at any price, though: repay or add collateral and cancel, in one request through the door. Then the pool only has to find the loan covered at the price it reads. The other side of it: while that price is false and high, a borrower can cancel a liquidation that was right. That is so in every Blend pool, and anybody can start it again.
+- **A loan that is repaid in the same request needs a good price, too.** Blend refuses it at both statuses without looking at the rest of the request. The door alone lets it through at any price. That also stops a liquidator who wants to pay with a flash loan from the same pool.
+- **Blend can refuse to open the pool, or to put it on ice,** when many of those who insure it want to leave. If it doesn't open, the door lends nothing, as Blend would without it. If a pool on ice can't be closed again, no request gets through the door at all, not even a repayment. Repaying and withdrawing go on straight at the pool. The owners can end that with one call: `set_closed_status(4)`, which Blend always allows.
+- **Blend's own page and other apps can't lend from such a pool** until they call the door. If it is frozen, they can't take deposits either.
+- **It excludes the emergency stop.** Both need to own the status admin.
+- **The status admin has to serve this pool alone.** The switch takes all of it, so the owners of a second pool behind it could no longer stop that one. A status admin keeps no list of its pools, so its owners have to know this before `hand_over`. At Fixed v2.1 and at BLNT Fixed we found no second pool ([our reading of 27 December](../packages/census/demand/demand-2026-12-27.json), `now.admin`).
+- What is said below about the prices, the ceiling, the engine and lost keys holds here, too. One thing doesn't count for the ceiling: debt that somebody takes over from a liquidation or buys from the insurance fund, because neither needs the door here. No new money leaves the pool that way.
+
+### Costs and checks
+
+One request that deposits, borrows two assets and takes collateral out, like the one [below](#what-it-costs), and a deposit at a price that doesn't pass. The pool rests frozen. Measured on built contract files, not on a network.
+
+| Per transaction | Paid | Refused | Deposit at a bad price | Mainnet allows |
+|---|---|---|---|---|
+| Instructions | 33.9 million | 15.3 million | 11.9 million | 400 million |
+| Memory | 11.3 MB | 7.9 MB | 7.3 MB | 41.9 MB |
+| Ledger entries, read and written | 67 | 26 | 27 | 400 |
+| Written among them | 16 | 2 | 7 | 200 |
+
+The test is `the_whole_transaction_fits_with_room_to_spare` in [`loans.rs`](../contracts/firebreak-switch/src/test/loans.rs).
+
+**On the test network** we recorded the whole story on 27 December 2026, on a pool of our own that is built like Fixed v2.1, with 4 of 7 signatures. All prices and coins are test ones. With one false price, February's second loan, 1,000.2 test dollars, was [paid](https://stellar.expert/explorer/testnet/tx/504af984c75031c4c14d72e39d3a8293efce2c29a3cf12e5ea8511d9bf8e768c) before the switch came. After that the pool [refused it](https://stellar.expert/explorer/testnet/tx/1791bd7f0f501c130f033a604614318c6ecae0327e7e8f34f36abd0f292774de), and so [did the door](https://stellar.expert/explorer/testnet/tx/03cdf0c67a6f34cfdddb93de13750b14bc2ea6565b3112a83545dc2df2017781). The owners went in with [one call](https://stellar.expert/explorer/testnet/tx/e919a35085def9a350f254f6d86717684883be875402e1f0ab37789696f3b055) and [a second](https://stellar.expert/explorer/testnet/tx/7284cfffe0fa51a8e5fa4a44fc1fb7c82792f76b57668ce0c91c0e182b03022b), and out with [one](https://stellar.expert/explorer/testnet/tx/0197421aa4848cb55c69b4d910a3cd8c2820a7522fb02bd61844fcdfbd186290). All 37 steps with their transactions are in [`testnet-switch.json`](../deployments/testnet-switch.json).
+
+The same small loan, once straight at the pool before and once through the door:
+
+| One loan of 10 test dollars | [Plain pool](https://stellar.expert/explorer/testnet/tx/e1e96e059dbfa61c4f52ad76c5732ef8c9aedadb34a46bb8ce637d9d362b129e) | [Door and switch](https://stellar.expert/explorer/testnet/tx/6f7bdf55269f4b94d6187f103bb4d404c3eb34d1e7df6e3e64900a84087b8cf4) |
+|---|---|---|
+| Fee paid, in XLM | 0.0112 | 0.0131 |
+| Instructions | 4.8 million | 31.2 million |
+| Ledger entries, read | 18 | 39 |
+| Ledger entries, written | 4 | 7 |
+
+```sh
+cargo test -p firebreak-switch
+```
+
+We put [39 mistakes into the switch](MUTANTS.md), one at a time, and a test noticed each one. We chose them ourselves, so this says nothing about mistakes we didn't think of.
+
 ## Limits
 
-- **It needs the full admin role.** We found no large open mainnet pool that could install it today. Fixed v2.1 can't: its admin is a contract that may only set the status.
+- **By itself it needs the full admin role.** We found no large open mainnet pool that could install it that way today. At Fixed v2.1 the admin is a contract that may only set the status. There it takes [the switch](#a-pool-whose-admin-can-only-set-the-status), and stops less.
 - **It excludes the emergency stop.** Both need to be the pool's admin.
 - **Liquidations at a bad price stay open.** Anybody can start one straight at the pool, and Blend has no setting that stops it. The borrower can end it as at every Blend pool, with more collateral or a smaller debt, but has to send that through the door. It works at any price, if the pool then finds the loan covered. In an earlier version one wrong source was enough to keep them from it, until the liquidation gave their collateral away for nothing. Our test [`a_liquidation_ends_at_any_price_as_without_the_door`](../contracts/firebreak-door/src/test/attacks.rs) has every case, next to the same pool without the door.
 - **At a false high price a borrower can end a liquidation that was right,** as at every Blend pool. That price buys no loan, and anybody can start the liquidation again. The test is [`a_false_high_price_ends_a_right_liquidation`](../contracts/firebreak-door/src/test/attacks.rs).
