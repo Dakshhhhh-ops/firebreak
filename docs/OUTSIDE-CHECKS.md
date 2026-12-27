@@ -9,13 +9,13 @@ Our tests, reviews and attacks are our own work. So since 27 December 2026 five 
 | [Scout](https://github.com/CoinFabrik/scout-audit) 0.3.19, made for Stellar contracts | All eight of our contract packages | 130 | 0 | 130 |
 | [cargo audit](https://rustsec.org) 0.23.0, a public list of holes in Rust packages | All packages that our Rust programs and tests are built from | 5 | 1 | 4 |
 | [cargo deny](https://github.com/EmbarkStudios/cargo-deny) 0.22.3, licences and origin | The same packages, against [our list](../deny.toml) | 0 | 0 | 0 |
-| [npm audit](https://docs.npmjs.com/cli/commands/npm-audit) 10.9.9, a public list of holes in JavaScript packages | What our library, the pool census and the website install | 14 | 11 | 3 |
+| [npm audit](https://docs.npmjs.com/cli/commands/npm-audit) 10.9.9, a public list of holes in JavaScript packages | What our library, the website, the pool census and the example for apps install | 16 | 13 | 3 |
 | [CodeQL](https://codeql.github.com) 2.27.7, by GitHub | All our TypeScript, JavaScript, Python and Rust, and the GitHub workflows | 13 | 3 | 10 |
 
 We found no fault in the contracts on the test network among these, and changed nothing in them. That is our own reading of every finding. Nobody outside has confirmed it. Where a tool was right and it matters:
 
 - The bot's journal used a version of SQLite with a known hole. **Fixed.**
-- The website, the census and our library installed packages with known holes. None of these packages is in the site that visitors load. **Fixed in the website and the census.** Three findings stay, [see below](#npm-audit-findings-that-stay).
+- Our library, the website, the census and the example installed packages with known holes. None of these packages is in the site that visitors load. **13 of 16 fixed.** Three stay, [see below](#npm-audit-findings-that-stay).
 - Our test runs took one helper in whatever version its author had published last. **Fixed.** Every helper now has one exact version.
 - A pool with a strange name could break a table in our census report. **Fixed.**
 - The price door writes nothing down in public when its owner changes a ceiling. **Stays**, because a contract on the network can't be changed. [What to read instead](#what-to-read-when-the-door-is-silent).
@@ -25,7 +25,7 @@ We found no fault in the contracts on the test network among these, and changed 
 | Finding | What it was | What we did |
 |---|---|---|
 | [RUSTSEC-2026-0459](https://rustsec.org/advisories/RUSTSEC-2026-0459), cargo audit | SQLite 3.53 and older can hand out leftover memory when it opens a pair of files that somebody has prepared. The bot keeps its journal in SQLite | New version, `rusqlite` 0.41 |
-| [6746](https://github.com/advisories/GHSA-6746-99mh-37fc), [26pv](https://github.com/advisories/GHSA-26pv-57r2-4g6r), [rfgr](https://github.com/advisories/GHSA-rfgr-cjwv-66j6), [mc5p](https://github.com/advisories/GHSA-mc5p-3gj7-h877), [w5hq](https://github.com/advisories/GHSA-w5hq-g745-h8pq), [528h](https://github.com/advisories/GHSA-528h-pc64-c93x), [hqr4](https://github.com/advisories/GHSA-hqr4-qq8f-hg3x), [mjw6](https://github.com/advisories/GHSA-mjw6-4jj6-33hc), [mrhx](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5), npm audit | `axios`, `semver`, `es-toolkit`, `uuid`, `stream-json` and `zod`. They come with Stellar's library and with the wallet kit, for wallets that our site doesn't offer | New versions in the website and the census. The built site is the same as before, byte for byte, so none of them was in it |
+| [6746](https://github.com/advisories/GHSA-6746-99mh-37fc), [26pv](https://github.com/advisories/GHSA-26pv-57r2-4g6r), [rfgr](https://github.com/advisories/GHSA-rfgr-cjwv-66j6), [mc5p](https://github.com/advisories/GHSA-mc5p-3gj7-h877), [w5hq](https://github.com/advisories/GHSA-w5hq-g745-h8pq), [528h](https://github.com/advisories/GHSA-528h-pc64-c93x), [hqr4](https://github.com/advisories/GHSA-hqr4-qq8f-hg3x), [mjw6](https://github.com/advisories/GHSA-mjw6-4jj6-33hc), [mrhx](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5), npm audit | `axios`, `semver`, `es-toolkit`, `uuid`, `stream-json` and `zod`. They come with Stellar's library and with the wallet kit, for wallets that our site doesn't offer | New versions in the website, the census and the example. The built site is the same as before, byte for byte, so none of them was in it |
 | `actions/unpinned-tag`, 2 times, CodeQL | A helper in our test runs was named by a version that its author can move | All helpers in all workflows are named by the hash of their code |
 | `js/incomplete-sanitization`, CodeQL | A pool name with a backslash and a bar could break out of its cell in the census report | Both are escaped, with a test |
 
@@ -94,7 +94,7 @@ None of these four packages is in the contracts. The list for the tool is [.carg
 |---|---|---|
 | `GHSA-6746-99mh-37fc`, high | `packages/sdk` 1 | [`axios`](https://github.com/advisories/GHSA-6746-99mh-37fc) can crash a program that already has another kind of hole. Stellar's library brings it along, but our code never loads it. The new version is ready and waits: our [live test](../eval/forward/RULE.md) installs this package until 29 December 2026, 16:00 UTC, and nothing it uses may change while it runs |
 | `GHSA-26pv-57r2-4g6r`, medium | `packages/sdk` 1 | [`axios`](https://github.com/advisories/GHSA-26pv-57r2-4g6r) can send a request to a stranger's address, if that stranger may choose part of the address. The same answer |
-| `GHSA-848j-6mx2-7j84`, low | `packages/web` 1 | [`elliptic`](https://github.com/advisories/GHSA-848j-6mx2-7j84) can make a bad signature that gives a key away. No version without this exists. It comes with the wallet kit, for a wallet that our site doesn't offer, and [it is not in the built site](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52149455588). npm counts it 14 times, once for each package that leads to it |
+| `GHSA-848j-6mx2-7j84`, low | `packages/web` 1 | [`elliptic`](https://github.com/advisories/GHSA-848j-6mx2-7j84) can make a bad signature that gives a key away. No version without this exists. It comes with the wallet kit, for a wallet that our site doesn't offer, and [it is not in the built site](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52151407171). npm counts it 14 times, once for each package that leads to it |
 
 ## CodeQL: findings that stay
 

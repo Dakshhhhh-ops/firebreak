@@ -70,8 +70,8 @@ jobs:
       - name: npm audit, every finding has an answer
         if: ${{ !cancelled() }}
         run: |
-          for p in sdk census web; do (cd packages/$p && npm audit --omit=dev --json > audit.json) || true; done
-          node scripts/outside-checks.ts "npm audit" packages/{sdk,census,web}/audit.json
+          for p in packages/{sdk,census,web} examples; do (cd $p && npm audit --omit=dev --json > audit.json) || true; done
+          node scripts/outside-checks.ts "npm audit" {packages/{sdk,census,web},examples}/audit.json
 
   # Known kinds of mistakes in the bot, the scripts, the website and these workflows.
   codeql:
@@ -100,42 +100,3 @@ jobs:
         with:
           name: codeql
           path: sarif
-
-  # One time only: the website before and after the new package versions, and which packages are in it at all.
-  site:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        with:
-          node-version: 22
-      - run: |
-          (cd packages/sdk && npm ci --no-audit --no-fund)
-          cd packages/web
-          cat > scripts/list.mjs <<'X'
-          import { build } from "vite";
-          const list = async (what, config) => {
-            const seen = new Set();
-            const plugin = { name: "list", generateBundle(_, b) { for (const c of Object.values(b)) if (c.type === "chunk") for (const id of Object.keys(c.modules)) if (id.includes("node_modules/")) seen.add(id.split("node_modules/").pop().match(/^(@[^/]+\/[^/]+|[^/]+)/)[0]); } };
-            await build({ logLevel: "error", ...config, plugins: [plugin], build: { ...config.build, write: false } });
-            console.log(`\n${seen.size} packages in ${what}: ${[...seen].sort().join(", ")}`);
-          };
-          await list("the site", {});
-          await list("its one function on the server", { publicDir: false, ssr: { noExternal: true, target: "node" }, build: { ssr: "src/api/verdict.ts", target: "node22" } });
-          X
-          try() {
-            rm -rf node_modules dist .output
-            npm ci --no-audit --no-fund | tail -1
-            npm run build > /dev/null
-            find dist .output -type f | sort | xargs sha256sum > "$RUNNER_TEMP/$1.txt"
-          }
-          try new
-          { echo "## What is in the website"; node scripts/list.mjs; } >> "$GITHUB_STEP_SUMMARY"
-          git fetch -q --depth 1 origin 5dcb06b2cd189989ed0192af9e6103c3d5a3e6bf
-          git checkout -q FETCH_HEAD -- package.json package-lock.json
-          try old
-          cmp "$RUNNER_TEMP/old.txt" "$RUNNER_TEMP/new.txt"
-          echo "$(wc -l < "$RUNNER_TEMP/new.txt") files built with the package versions of 5dcb06b and with the new ones: the same, byte for byte." | tee -a "$GITHUB_STEP_SUMMARY"
