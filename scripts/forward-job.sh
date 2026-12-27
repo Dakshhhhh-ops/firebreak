@@ -15,6 +15,9 @@ if [[ $remote == https://github.com/* ]]; then
   GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "${GH_TOKEN:-}" | base64 -w0)"
   export GIT_CONFIG_VALUE_0
 fi
+# Without a limit, one connection that hangs would hold up every later push and the start of the next job.
+git() { timeout 120 git "$@"; }
+gh() { timeout 60 gh "$@"; }
 seconds_left() { node -p 'Math.floor(Date.parse(JSON.parse(fs.readFileSync("eval/forward/rule.json")).end_utc) / 1000 - Date.now() / 1000)'; }
 
 # How many other jobs are waiting or running that started in the last $1 seconds.
