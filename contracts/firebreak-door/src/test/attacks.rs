@@ -3,7 +3,7 @@
 //! is one dollar, unless a test says otherwise.
 
 use super::{ceiling::cap, *};
-use firebreak_fixtures::{deploy_pool, reserve_config, Backstop, ROUND_LEDGERS, ROUND_SECS};
+use firebreak_fixtures::{deploy_pool, reserve_config, ROUND_LEDGERS, ROUND_SECS};
 use soroban_sdk::{
     auth::{Context, CustomAccountInterface},
     crypto::Hash,
@@ -468,6 +468,9 @@ fn a_failure_that_is_caught_leaves_the_door_closed() {
     ] {
         calls.extend([call, (pool, "submit", ask(BORROW, usdc, 1))]);
     }
+    // At the larger pool code of BLNT V3, eighteen calls at once take 2% more memory than
+    // a transaction on mainnet may.
+    e.cost_estimate().disable_resource_limits();
     let worked = worked(&t, &relay, &calls, || {
         e.mock_all_auths_allowing_non_root_auth();
         relay.run();
@@ -485,9 +488,8 @@ fn a_blocker_can_borrow_the_collateral() {
     let (e, usdc, xlm) = (&t.w.e, &t.w.usdc, &t.w.xlm);
     cap(&t, 100);
     // Another pool with the same feed and XLM to lend.
-    let fund = e.register(Backstop, ());
-    let blnd = Address::generate(e);
-    let other = deploy_pool(e, &t.w.admin, &t.w.feed.address, &fund, &blnd);
+    let (fund, blnd) = (&t.w.backstop.address, Address::generate(e));
+    let other = deploy_pool(e, &t.w.admin, &t.w.feed.address, fund, &blnd);
     let other = pool::Client::new(e, &other);
     let mut config = t.pool.get_reserve(xlm).config;
     config.index = 0;
