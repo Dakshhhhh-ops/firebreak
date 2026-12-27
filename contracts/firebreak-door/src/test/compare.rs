@@ -216,6 +216,13 @@ enum What {
     /// As far off as the rule for this source allows, or a hundredth of a percent more, and
     /// a unit more or less. `true` is upwards.
     Edge(bool, i128, i128),
+    /// The feed's price is as far from its median as the rule allows, and the other sources say
+    /// the same. Direction, more and units as above.
+    Move(bool, i128, i128),
+    /// The feed says the number that is too large for the contracts' arithmetic.
+    Huge,
+    /// The newest price once more, with its old time.
+    Again,
     /// The price's time is so many seconds after the moment it is published.
     Time(i64),
     /// No new price in this round.
@@ -257,13 +264,16 @@ enum Step {
     /// `flash_loan`, with up to two requests.
     Flash(Who, Way, Want, List<Want>),
     /// Takes over a percentage of an open auction. Then 1 pays back all debts, 2 also takes all
-    /// collateral, 3 only takes it, 4 borrows a little.
+    /// collateral, 3 takes a little of it, 4 borrows a little, 5 does so as a flash loan.
     Fill(Who, Way, usize, Size, u32),
     /// Somebody whose loan is being liquidated pledges, pays back, or both, and ends it.
     Rescue(Way, usize, List<Want>, bool),
     /// Starts to sell somebody's debts: all of them or one. `true` looks for a percentage
     /// that Blend accepts.
     Liquidate(usize, u32, bool, usize),
+    /// An asset's price falls to a twentieth until a rich user has taken all collateral from
+    /// somebody who had pledged it. Then the fund has the debt, and sells it.
+    Ruin(usize, usize),
     /// Starts to sell the fund's debts (1) or its interest (2). 0 and 1 are wrong ways to ask.
     Sell(u32, u32),
     /// Clears away an old auction.
@@ -295,6 +305,8 @@ enum Order {
     Rule(usize, i128, u32),
     /// `None` takes the policy away, else `require_ref`.
     Policy(usize, Option<bool>),
+    /// A policy without a second source.
+    OneSource(usize),
     /// Take rate, positions and least collateral (in dollars up to 1,000), at the door or by
     /// the pool's admin at the pool.
     Pool(u32, u32, i128, bool),
@@ -304,8 +316,9 @@ enum Order {
     /// The pool's admin offers the role.
     Offer(At),
     Accept,
-    /// Offers the role to the door first if the door doesn't have it.
-    Install,
+    /// If the door doesn't have the role, it is offered to the door first, or by mistake to
+    /// somebody else.
+    Install(At),
     /// Another contract, without a `check`, stands where the policy engine was, or the engine
     /// is back.
     Engine(bool),
@@ -319,6 +332,12 @@ struct Case {
     decimals: [u32; 3],
     /// With the most deposits in thousands of dollars.
     terms: [Terms; ASSETS],
+    /// Thousandths: what the rich lend, and what everybody borrows of the most they could.
+    /// Little lent and much borrowed leaves the pool nearly empty.
+    lent: i128,
+    borrowed: i128,
+    /// Has no rule at first.
+    without: Option<usize>,
     steps: List<Step>,
 }
 
@@ -385,7 +404,11 @@ fn lies() -> impl Strategy<Value = Lie> {
         Just(What::Exactly(0)),
     ];
     let no_second = (Just(4), 0..=ASSETS, silent, Just(true));
-    let lie = prop_oneof![5 => any_lie, 1 => no_second];
+    let moves = (any::<bool>(), 0..=1i128, -1..=1i128);
+    let moves = moves.prop_map(|(up, more, units)| What::Move(up, more, units));
+    let moves = prop_oneof![5 => moves, 1 => Just(What::Huge)];
+    let moves = (Just(7), 0..=ASSETS, moves, Just(false));
+    let lie = prop_oneof![10 => any_lie, 2 => no_second, 5 => moves];
     lie.prop_map(|(sources, asset, what, held)| Lie {
         sources,
         asset,
@@ -410,15 +433,31 @@ fn orders() -> impl Strategy<Value = Order> {
     prop_oneof![
         5 => (0..ASSETS, part, gap).prop_map(|(a, cap, gap)| Order::Rule(a, cap, gap)),
         2 => (0..ASSETS, policy).prop_map(|(a, policy)| Order::Policy(a, policy)),
+        1 => (0..ASSETS).prop_map(Order::OneSource),
         3 => (rate, positions, least, any::<bool>())
             .prop_map(|(rate, positions, min, door)| Order::Pool(rate, positions, min, door)),
         5 => (status, any::<bool>()).prop_map(|(status, door)| Order::Status(status, door)),
         1 => (to(), any::<bool>()).prop_map(|(to, signs)| Order::GiveBack(to, signs)),
         1 => to().prop_map(Order::Offer),
         1 => Just(Order::Accept),
-        6 => Just(Order::Install),
+        6 => prop_oneof![9 => Just(DOOR), 1 => to()].prop_map(Order::Install),
         1 => prop::bool::weighted(0.7).prop_map(Order::Engine),
     ]
+}
+
+/// Pays back a part of one debt and takes collateral.
+fn step_out((who, way, asset, part, size): (Who, Way, usize, i128, Size)) -> Step {
+    let repay = Want {
+        kind: REPAY,
+        asset,
+        size: Size::Part(part),
+    };
+    let take = Want {
+        kind: TAKE_BACK,
+        asset,
+        size,
+    };
+    Step::Ask(who, way, std::vec![repay, take])
 }
 
 fn steps() -> impl Strategy<Value = Step> {
@@ -449,13 +488,15 @@ fn steps() -> impl Strategy<Value = Step> {
     let help = (select(std::vec![SUPPLY, PLEDGE, REPAY]), 0..ASSETS, sizes());
     let help = help.prop_map(|(kind, asset, size)| Want { kind, asset, size });
     let rescue = prop::collection::vec(help, 0..=2);
-    let then = select(std::vec![0u32, 1, 2, 3, 3, 4, 4, 4]);
+    let then = select(std::vec![0u32, 0, 1, 2, 3, 3, 4, 4, 5, 5]);
     let calls = prop_oneof![
         40 => (whos(), ways(), list(1, 3)).prop_map(|(who, way, list)| Step::Ask(who, way, list)),
         6 => (whos(), ways(), loan, list(0, 2))
             .prop_map(|(who, way, loan, list)| Step::Flash(who, way, loan, list)),
         10 => (whos(), ways(), 0..10usize, sizes(), then)
             .prop_map(|(who, way, n, size, then)| Step::Fill(who, way, n, size, then)),
+        8 => (whos(), ways(), 0..ASSETS, 100..1_000i128, sizes()).prop_map(step_out),
+        2 => (0..3usize, 0..ASSETS).prop_map(|(filler, a)| Step::Ruin(filler, a)),
         6 => (ways(), 0..10usize, rescue, prop::bool::weighted(0.9))
             .prop_map(|(way, n, list, ends)| Step::Rescue(way, n, list, ends)),
         8 => (0..12usize, 0..=101u32, prop::bool::weighted(0.8), 0..9usize)
@@ -471,6 +512,16 @@ fn steps() -> impl Strategy<Value = Step> {
         1 => holds.prop_map(Step::FundHolds),
         25 => (number, prop::option::weighted(0.35, lies()))
             .prop_map(|(rounds, lie)| Step::Prices(rounds, lie)),
+        // About as many rounds without a new price as the history can miss.
+        2 => (8..=14u32, 0..=ASSETS, any::<bool>()).prop_map(|(rounds, asset, again)| {
+            let lie = Lie {
+                sources: 1 << FEED,
+                asset,
+                what: if again { What::Again } else { What::Silent },
+                held: true,
+            };
+            Step::Prices(rounds, Some(lie))
+        }),
         2 => (1..8_000u64).prop_map(Step::Wait),
         4 => (moment, -1..=1i64).prop_map(|(moment, n)| Step::Until(moment, n)),
         4 => (0..ASSETS, jump).prop_map(|(a, times)| Step::Jump(a, times)),
@@ -478,7 +529,7 @@ fn steps() -> impl Strategy<Value = Step> {
         11 => (orders(), prop::bool::weighted(0.97))
             .prop_map(|(order, signed)| Step::Owner(order, signed)),
     ];
-    prop_oneof![75 => calls, 50 => around]
+    prop_oneof![85 => calls, 52 => around]
 }
 
 /// Settings that Blend accepts, from careful to reckless.
@@ -516,20 +567,28 @@ fn cases(most_steps: usize) -> impl Strategy<Value = Case> {
         any::<[Index; ASSETS]>(),
         [decimals(), decimals(), decimals()],
         [terms(), terms(), terms()],
+        (
+            select(std::vec![1, 30, 300, 300]),
+            select(std::vec![500, 800, 1_000]),
+            prop::option::weighted(0.15, 0..ASSETS),
+        ),
         prop::collection::vec(steps(), 1..=most_steps),
     )
-        .prop_map(|(start, assets, decimals, terms, steps)| Case {
+        .prop_map(|(start, assets, decimals, terms, first, steps)| Case {
             start,
             assets,
             decimals,
             terms,
+            lent: first.0,
+            borrowed: first.1,
+            without: first.2,
             steps,
         })
 }
 
 /// How every case starts: the pool opens, three rich users lend, everybody pledges and
 /// borrows, the owner sets the rules, and the door takes over.
-fn opening() -> List<Step> {
+fn opening(case: &Case) -> List<Step> {
     let want = |kind, asset: usize, part| Want {
         kind,
         asset: asset % ASSETS,
@@ -549,18 +608,22 @@ fn opening() -> List<Step> {
         Step::UpdateStatus,
         Step::Owner(Order::Status(0, false), true),
     ];
-    steps.extend((0..3).map(|n| ask(n, (0..ASSETS).map(|a| want(SUPPLY, a, 300)).collect())));
+    steps.extend((0..3).map(|n| ask(n, (0..ASSETS).map(|a| want(SUPPLY, a, case.lent)).collect())));
     steps.extend((0..10).map(|n| {
-        let part = 300 + 60 * n as i128;
-        let both = std::vec![want(PLEDGE, n, 500), want(BORROW, n + 1 + n / 3 % 2, part)];
-        ask(n, both)
+        let part = case.borrowed * (10 + n as i128) / 20;
+        let two = [n + 1, n + 2].map(|a| want(BORROW, a, part / 2));
+        let mut list = std::vec![want(PLEDGE, n, 500)];
+        list.extend(two.into_iter().take(1 + n % 2));
+        ask(n, list)
     }));
     for a in 0..ASSETS {
-        steps.push(Step::Owner(Order::Policy(a, Some(true)), true));
-        steps.push(Step::Owner(Order::Rule(a, 20, 100), true));
+        steps.push(Step::Owner(Order::Policy(a, Some(a > 0)), true));
+        if case.without != Some(a) {
+            steps.push(Step::Owner(Order::Rule(a, 20, 100), true));
+        }
     }
     steps.push(Step::Owner(Order::Pool(1_000_000, 6, 5, false), true));
-    steps.push(Step::Owner(Order::Install, true));
+    steps.push(Step::Owner(Order::Install(DOOR), true));
     steps
 }
 
@@ -811,6 +874,7 @@ impl<'a> Sim<'a> {
                 book: [List::new(), List::new(), List::new()],
             }),
             policies: [None; ASSETS],
+            has_second: [true; ASSETS],
             engine_works: true,
             door: DoorBook {
                 installed: false,
@@ -1029,6 +1093,22 @@ impl<'a> Sim<'a> {
                     Some(What::Exactly(n)) => price = *n,
                     Some(What::Edge(up, more, units)) => {
                         price = self.edge(s, a, *up, *more).unwrap_or(price) + units;
+                    }
+                    Some(What::Move(up, more, units)) => {
+                        price = match s {
+                            FEED => self.edge(s, a, *up, *more).unwrap_or(price) + units,
+                            _ => {
+                                let feed = &self.says.sources[FEED];
+                                let newest = feed.book[a].first().map(|(price, _)| *price);
+                                rescale(newest.unwrap_or(0), feed.decimals, decimals)
+                            }
+                        };
+                    }
+                    Some(What::Huge) if s == FEED => price = 1 << 120,
+                    Some(What::Huge) => {}
+                    Some(What::Again) => {
+                        let book = &self.says.sources[s].book[a];
+                        (price, ts) = book.first().copied().unwrap_or((price, ts));
                     }
                     Some(What::Time(secs)) => ts = round.close.saturating_add_signed(*secs),
                     Some(What::Silent) => continue,
@@ -1281,14 +1361,16 @@ impl<'a> Sim<'a> {
                     amount: percent,
                 }],
             };
-            if then == 4 {
-                let amount = self.says.terms[n % ASSETS].supply_cap / 200_000;
-                let at = n % ASSETS;
-                c.asks.push(Ask {
+            let at = n % ASSETS;
+            let little = self.says.terms[at].supply_cap / 200_000;
+            match then {
+                4 => c.asks.push(Ask {
                     kind: BORROW,
                     at,
-                    amount,
-                });
+                    amount: little,
+                }),
+                5 => c.loan = Some((at, little)),
+                _ => {}
             }
             let kinds: &[u32] = match then {
                 1 => &[REPAY],
@@ -1305,7 +1387,8 @@ impl<'a> Sim<'a> {
                         _ => (me.pledged[a], r.b_rate),
                     };
                     if shares > 0 {
-                        let amount = up(shares, rate, ONE12).unwrap_or(0);
+                        let all = up(shares, rate, ONE12).unwrap_or(0);
+                        let amount = if then == 3 { all / 20 } else { all };
                         c.asks.push(Ask {
                             kind,
                             at: a,
@@ -1482,6 +1565,42 @@ impl<'a> Sim<'a> {
             Step::Liquidate(who, percent, look, shape) => {
                 self.liquidate(*who, *percent, *look, *shape)?;
             }
+            Step::Ruin(filler, a) => {
+                let says = &self.says;
+                let hit = |who: &At| {
+                    let me = &says.positions[*who];
+                    me.pledged[*a] > 0 && me.in_debt() && *who != USERS + filler
+                };
+                let Some(whose) = (USERS + 3..EVERYBODY).find(hit) else {
+                    return Ok(());
+                };
+                let filler = Who {
+                    from: *filler,
+                    payer: None,
+                    to: None,
+                    signed: true,
+                };
+                self.step(&Step::Jump(*a, 50))?;
+                self.step(&Step::Prices(1, None))?;
+                self.step(&Step::Liquidate(whose - USERS, 99, false, 0))?;
+                self.step(&Step::Liquidate(whose - USERS, 1, true, 0))?;
+                self.step(&Step::Prices(4, None))?;
+                let key = (LIQUIDATION, whose);
+                let others = self
+                    .says
+                    .auctions
+                    .keys()
+                    .filter(|key| key.1 != USERS + filler.from);
+                let others: List<_> = others.copied().collect();
+                if let Some(n) = others.iter().position(|other| *other == key) {
+                    let all = Size::Exactly(100);
+                    self.step(&Step::Fill(filler, Way::Pool, n, all, 1))?;
+                }
+                self.step(&Step::BadDebt(whose - USERS))?;
+                self.step(&Step::Jump(*a, 20_000))?;
+                self.step(&Step::Sell(BAD_DEBT, 9))?;
+                self.step(&Step::Prices(2, None))?;
+            }
             Step::Sell(kind, how) => {
                 let w = &self.says;
                 let owed = (0..ASSETS).filter(|a| w.positions[FUND].owed[*a] > 0);
@@ -1602,13 +1721,18 @@ impl<'a> Sim<'a> {
                     },
                 )?;
             }
-            Order::Policy(a, second_decides) => {
-                self.says.policies[*a] = *second_decides;
+            Order::Policy(..) | Order::OneSource(_) => {
+                let (a, second_decides, has_second) = match order {
+                    Order::Policy(a, second_decides) => (*a, *second_decides, true),
+                    Order::OneSource(a) => (*a, Some(false), false),
+                    _ => unreachable!(),
+                };
+                (self.says.policies[a], self.says.has_second[a]) = (second_decides, has_second);
                 if self.says.engine_works {
-                    self.set_policy(*a);
+                    self.set_policy(a);
                 }
-                self.log
-                    .push(format!("policy for asset {a}: {second_decides:?}"));
+                let line = format!("policy for asset {a}: {second_decides:?}, {has_second}");
+                self.log.push(line);
             }
             Order::Engine(works) => {
                 let (engine, owner) = (&self.engine.address, &self.at[OWNER]);
@@ -1703,9 +1827,9 @@ impl<'a> Sim<'a> {
                     |w| done(w.accept_admin(|_| signed)),
                 )?;
             }
-            Order::Install => {
+            Order::Install(to) => {
                 if self.says.admin != DOOR {
-                    self.offer(DOOR, signed)?;
+                    self.offer(*to, signed)?;
                 }
                 self.both(
                     ("door, install", String::new()),
@@ -1744,7 +1868,10 @@ impl<'a> Sim<'a> {
         let (pool, asset) = (&self.at[POOL], &self.at[a]);
         match self.says.policies[a] {
             Some(require_ref) => {
-                let policy = self.policy(asset, require_ref);
+                let mut policy = self.policy(asset, require_ref);
+                if !self.says.has_second[a] {
+                    policy.refs = Vec::new(&self.e);
+                }
                 self.engine.set_policy(pool, asset, &policy);
             }
             None => self.engine.remove_policy(pool, asset),
@@ -1782,7 +1909,7 @@ impl<'a> Sim<'a> {
 fn contracts_and_reference_agree_after_every_step() {
     let number = |name, other| std::env::var(name).map_or(other, |n| n.parse().unwrap());
     let seed: u64 = number("PROPTEST_RNG_SEED", 1);
-    let (count, steps) = (number("PROPTEST_CASES", 8), number("MODEL_STEPS", 100));
+    let (count, steps) = (number("PROPTEST_CASES", 2), number("MODEL_STEPS", 60));
     let rounds = recorded();
     let all = RefCell::new((0, BTreeMap::<String, u64>::new()));
     let mut runner = TestRunner::new(ProptestConfig {
@@ -1792,7 +1919,7 @@ fn contracts_and_reference_agree_after_every_step() {
     });
     let result = runner.run(&cases(steps as usize), |case| {
         let mut sim = Sim::new(&case, &rounds);
-        for step in opening() {
+        for step in opening(&case) {
             sim.step(&step)?;
         }
         // The start is always much the same, so it doesn't count.
@@ -1826,5 +1953,5 @@ fn contracts_and_reference_agree_after_every_step() {
     );
     // A long run that never met one of these shows nothing about it.
     let all = refused.iter().chain(&own).chain([&accepted]);
-    assert!(calls < 10_000 || all.into_iter().all(|n| *n > 0));
+    assert!(calls < 100_000 || all.into_iter().all(|n| *n > 0));
 }

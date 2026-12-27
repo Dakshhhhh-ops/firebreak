@@ -44,3 +44,15 @@ jobs:
           MODEL_STEPS: 300
           PROPTEST_MAX_SHRINK_TIME: 120000
         run: time cargo test --locked -p firebreak-door contracts_and_reference_agree -- --nocapture
+  small:
+    name: the small version, as in cargo test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CARGO_PROFILE_DEV_OPT_LEVEL: 0
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - run: cargo test --locked -p firebreak-door --no-run
+      - run: time cargo test --locked -p firebreak-door contracts_and_reference_agree -- --nocapture
