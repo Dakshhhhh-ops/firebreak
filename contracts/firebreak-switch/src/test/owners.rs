@@ -170,16 +170,25 @@ fn nothing_is_handed_over_halfway() {
     assert_eq!(install(), fails(Error::NotReady));
     as_before();
 
-    // Whoever signs such a call for a switch that somebody else commands would lose the
-    // status admin. So it fails, even with every signature.
-    let theirs = deploy_switch(e, &Address::generate(e), &t.w.pool.address, ON_ICE);
+    // Whoever signs such a call for somebody else's switch or door would lose the pool to
+    // them. So it fails, even with every signature.
+    let other = Address::generate(e);
+    let switch = deploy_switch(e, &other, &t.w.pool.address, ON_ICE);
+    let [behind, before] = [&switch.address, &t.switch.address]
+        .map(|switch| deploy_door(e, &other, switch, &t.engine.address));
     e.mock_all_auths_allowing_non_root_auth();
-    let taken = code(theirs.try_hand_over(&t.door.address, &until));
+    for taken in [
+        switch.try_hand_over(&behind.address, &until),
+        t.switch.try_hand_over(&before.address, &until),
+    ] {
+        assert_eq!(code(taken), fails(Error::WrongOwner));
+    }
+    assert!(t.switch.try_hand_over(&t.owner, &until).is_err()); // no door at all
     e.mock_all_auths();
-    assert_eq!(taken, fails(Error::WrongOwner));
     assert_eq!(t.status_admin.get_owner(), Some(t.owner.clone()));
 
-    t.switch.hand_over(&t.owner, &until); // by mistake, instead of the door
+    t.switch.hand_over(&t.door.address, &until);
+    t.switch.propose_admin(&t.owner); // by mistake, instead of the door
     assert_eq!(install(), NOT_INSTALLED);
     as_before();
     assert_eq!(code(t.switch.try_close()), fails(Error::NotClosed));
@@ -418,41 +427,56 @@ fn the_status_admin_waits_for_a_new_owner_who_has_not_signed() {
     assert_eq!(owner(), to);
 }
 
-/// Whoever takes over from the owners is the owner. The former ones keep no say, not
-/// even before the successor's own door is in charge.
+/// Whoever takes over from the owners is the owner. The former ones keep no say, on none
+/// of the three ways to the successor's own door. A successor who doesn't start with
+/// `hand_over` has less of a say as well: the switch doesn't know whose that door is.
 #[test]
 fn a_former_owner_has_no_say_left() {
-    let t = setup();
-    let (e, switch) = (&t.w.e, &t.switch);
-    let next = Address::generate(e);
-    let may = |who: &Address, status: u32| {
-        let args = (status,).into_val(e);
-        let invoke = call(&switch.address, "set_closed_status", args, &[]);
-        e.mock_auths(&[MockAuth {
-            address: who,
-            invoke: &invoke,
-        }]);
-        let r = run(e, &invoke);
-        e.mock_all_auths();
-        r.is_ok()
-    };
-    let only = |who, other| {
-        for status in [FROZEN, ON_ICE] {
-            assert!(may(who, status) && !may(other, status));
+    for way in ["hand_over", "propose_admin", "from door to door"] {
+        let t = setup();
+        let (e, switch) = (&t.w.e, &t.switch);
+        let next = Address::generate(e);
+        let door = deploy_door(e, &next, &switch.address, &t.engine.address);
+        let may = |who: &Address| {
+            [FROZEN, ON_ICE].map(|status| {
+                let args = (status,).into_val(e);
+                let invoke = call(&switch.address, "set_closed_status", args, &[]);
+                e.mock_auths(&[MockAuth {
+                    address: who,
+                    invoke: &invoke,
+                }]);
+                let r = run(e, &invoke);
+                e.mock_all_auths();
+                r.is_ok()
+            })
+        };
+        let both = || [&t.owner, &next].map(may);
+        assert_eq!(both(), [[true; 2], [false; 2]]);
+        if way == "from door to door" {
+            t.door.give_back(&door.address);
+        } else {
+            t.door.give_back(&next);
+            switch.accept_admin();
+            assert_eq!(switch.owner(), next);
+            assert_eq!(both(), [[false; 2], [true; 2]]);
+            if way == "hand_over" {
+                switch.hand_over(&door.address, &t.soon());
+            } else {
+                switch.propose_admin(&door.address);
+            }
         }
-    };
-    only(&t.owner, &next);
-    t.door.give_back(&next);
-    switch.accept_admin();
-    only(&next, &t.owner);
-    let door = deploy_door(e, &next, &switch.address, &t.engine.address);
-    switch.hand_over(&door.address, &t.soon());
-    door.install();
-    assert_eq!((switch.owner(), t.w.status()), (next.clone(), ON_ICE));
-    only(&next, &t.owner);
-    assert_eq!(code(t.door.try_install()), fails(Error::NoOffer));
-    door.give_back(&next);
-    assert_eq!(t.status_admin.get_owner(), Some(next));
+        door.install();
+        let knows = way == "hand_over";
+        let owner = if knows { &next } else { &door.address };
+        assert_eq!((&switch.owner(), t.w.status()), (owner, ON_ICE));
+        assert_eq!(both(), [[false; 2], [knows; 2]], "{way}");
+        assert_eq!(code(t.door.try_install()), fails(Error::NoOffer));
+        door.give_back(&next);
+        if !knows {
+            switch.return_status_admin(&next, &t.soon());
+        }
+        assert_eq!(t.status_admin.get_owner(), Some(next));
+    }
 }
 
 /// Blend refuses status 0 while many of those who insure the pool want to leave,

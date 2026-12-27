@@ -17,8 +17,8 @@
 
 use firebreak_core::{LEVEL_FROZEN, LEVEL_ON_ICE, LEVEL_UNSTABLE};
 use soroban_sdk::{
-    contract, contracterror, contractimpl, contracttype, panic_with_error, Address, Env, IntoVal,
-    TryFromVal, Val, Vec,
+    contract, contracterror, contractimpl, contracttype, panic_with_error, symbol_short, Address,
+    Env, IntoVal, TryFromVal, Val, Vec,
 };
 
 /// Client and types from the deployed Blend v2 pool WASM (see vendor/README.md).
@@ -61,15 +61,16 @@ pub enum Error {
     NotClosed = 104,
     /// While the door is closed the pool can be on ice (2) or frozen (4), nothing else.
     TwoOrFour = 105,
-    /// The status admin belongs to somebody else than who commands this contract.
+    /// The status admin or the door belongs to somebody else than who hands them over.
     WrongOwner = 106,
 }
 
 #[contracttype]
 enum Key {
-    /// The pool's owners: who handed over last. They get the status admin back
-    /// together with the role.
+    /// Who handed over last. They get the status admin back together with the role.
     Owner,
+    /// The door that they named.
+    Door,
     /// Who this contract obeys: the owners, or the door.
     Admin,
     /// Who may take that role with `accept_admin`.
@@ -104,6 +105,18 @@ fn pool_client(e: &Env) -> pool::Client<'_> {
 
 fn status_admin_client(e: &Env) -> status_admin::Client<'_> {
     status_admin::Client::new(e, &get(e, Key::StatusAdmin))
+}
+
+/// The pool's owners: who has the role, or who named the door that has it. So nobody
+/// keeps a right after giving the pool to somebody else, whichever way that goes.
+fn owner(e: &Env) -> Address {
+    let admin: Address = get(e, Key::Admin);
+    let door: Option<Address> = e.storage().instance().get(&Key::Door);
+    if door == Some(admin.clone()) {
+        get(e, Key::Owner)
+    } else {
+        admin
+    }
 }
 
 fn set_rest(e: &Env, pool_status: u32) {
@@ -155,14 +168,17 @@ impl Switch {
 
     /// Makes this contract the owner of the status admin and offers its own role to
     /// `door`, whose `install` is the next and last step. Whoever owns the status
-    /// admin today has to sign this very call, with the transfer inside it. The pool
-    /// keeps its status. `live_until_ledger` is any ledger from now on.
+    /// admin today has to sign this very call, with the transfer inside it, and has to
+    /// own the door. The pool keeps its status. `live_until_ledger` is any ledger from
+    /// now on.
     pub fn hand_over(e: Env, door: Address, live_until_ledger: u32) -> Result<(), Error> {
         require_admin(&e);
         let (c, me) = (status_admin_client(&e), e.current_contract_address());
         let owner: Address = get(&e, Key::Admin);
-        // Otherwise the owners could sign their status admin away to somebody else.
-        if ![Some(owner.clone()), Some(me.clone())].contains(&c.get_owner()) {
+        // Otherwise the owners could sign their pool away to somebody else.
+        let theirs: Address = e.invoke_contract(&door, &symbol_short!("owner"), Vec::new(&e));
+        let now = c.get_owner();
+        if theirs != owner || ![Some(owner.clone()), Some(me.clone())].contains(&now) {
             return Err(Error::WrongOwner);
         }
         c.transfer_ownership(&me, &live_until_ledger);
@@ -176,6 +192,7 @@ impl Switch {
         };
         set(&e, Key::Owner, owner);
         set(&e, Key::Status, status);
+        set(&e, Key::Door, door.clone());
         set(&e, Key::Offer, door);
         Ok(())
     }
@@ -199,11 +216,9 @@ impl Switch {
     /// Only for the pool's owners. If the door is closed this applies at once, otherwise
     /// from the next close.
     pub fn set_closed_status(e: Env, pool_status: u32) {
-        let in_charge = get(&e, Key::Closed);
-        let owner = if in_charge { Key::Owner } else { Key::Admin };
-        get::<Address>(&e, owner).require_auth();
+        owner(&e).require_auth();
         set_rest(&e, pool_status);
-        if in_charge {
+        if get(&e, Key::Closed) {
             settle(&e);
         }
     }
@@ -385,7 +400,7 @@ impl Switch {
 
     /// The pool's owners, also while [`Switch::get_admin`] names the door.
     pub fn owner(e: Env) -> Address {
-        get(&e, Key::Owner)
+        owner(&e)
     }
 
     /// What the owners last wanted. Fails before `hand_over`.
