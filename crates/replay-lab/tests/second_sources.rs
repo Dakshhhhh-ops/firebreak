@@ -552,7 +552,10 @@ fn a_second_source_that_is_too_old_counts_for_nothing() {
     ] {
         for source in [REDSTONE, FURTHER] {
             let t = T::new(kind, &[source]);
-            let until = t.counts_until(asset, source);
+            let mut until = t.counts_until(asset, source);
+            if (asset, source) == ("USTRY", FURTHER) {
+                until -= 1; // the issuer's contract itself gives out no price that is ten minutes old
+            }
             t.quiet_until(until);
             let c = t.check(asset);
             assert_eq!((c.tripped, c.reason, c.refs_used), (false, 0, 1), "{asset}");
