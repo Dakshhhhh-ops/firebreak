@@ -44,9 +44,7 @@ Recorded on 27 December 2026, 16:09 to 16:14 UTC, on Stellar's test network, whe
 
 ## Not a replay of that night
 
-The second price source in our run is our own. In February the token had one other price on Stellar, 15 hours old and in a form our contract can't read. So the door would have refused every loan against it, honest ones too. Today RedStone publishes one about every 12 hours.
-
-Since 22 December 2026 the feed that was wrong then [moves a price by at most 10% a round](https://github.com/reflector-network/reflector-node/commit/cb138a3). The same false price would now need about four hours. Our limit is 7.5%, so the door should refuse from the first step on. We have not tested that.
+The second price source in our run is our own. Since 22 December 2026 the feed that was wrong then [moves a price by at most 10% a round](https://github.com/reflector-network/reflector-node/commit/cb138a3). The same false price would now need about four hours. Our limit is 7.5%, so the door should refuse from the first step on. We have not tested that.
 
 ## Why not just a better price feed?
 

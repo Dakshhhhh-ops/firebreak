@@ -36,8 +36,6 @@ What its limit per hour would have cost honest people is under [Real loans](#rea
 | Claim | Source | How to check |
 |---|---|---|
 | The second price source in our recorded attack is our own | Record, `contracts.feed_b.note` | Read |
-| In February the token had one other price on Stellar. RedStone's contract held 1.057861, written on 21 February 2026, 08:55:15 UTC. It was 15 hours old (15.3) when the false price came, and that contract doesn't have the interface our engine reads. Without a second source the door refuses every loan | "USTRY on 22 Feb, with the price RedStone had on-chain" in `eval/README.md`; test `without_a_second_source_nothing_passes` | Open [the transaction](https://stellar.expert/explorer/public/tx/6433659d5c22e5156afffbc507ea540a96765bb23df2454a0bb34090fdce2b87); door tests |
-| Today RedStone publishes a price for it about every 12 hours, in a form the door can read. The last one we saw was 1.08495, of 27 December 2026, 11:45 UTC | Contract `CBMGLKUQZVSAIL5CPDDAWSUY7MAKXISHMOZEVLMBUWBMFGHRJSR4WYRF` on the main network, token `CBLV4ATSIWU67CFSQU2NVRKINQIKUZ2ODSZBUJTJ43VJVRSBTZYOPNUR` | Call its `prices` with that token and 8: eight prices, 12 hours apart |
 | At 10% a round, the way from 1.057 to 106.74 takes 49 rounds of five minutes, about four hours | Reflector's limit, two rows in [How it compares](#how-it-compares) | `node -p "Math.ceil(Math.log(106.74 / 1.057) / Math.log(1.1)) * 5 / 60"` |
 | Our limit is 7.5% from the median of the last prices | `eval/thresholds.json`, `max_dev_bps` | Read |
 
