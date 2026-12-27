@@ -37,6 +37,9 @@ jobs:
       - name: All tests but the random calls, with every pair of requests
         if: matrix.search != 'random calls'
         run: DOOR_PAIRS=1 cargo test --locked -p firebreak-door -- --nocapture --skip no_call_opens_more_debt
+      - name: The same tests on the second pool's code
+        if: ${{ !cancelled() && matrix.search != 'random calls' && matrix.code == 'native' }}
+        run: FIREBREAK_POOL=blnt-v3-feed cargo test --locked -p firebreak-door -- --nocapture
       # To repeat a failure: the seed and the number of cases from its message, PROPTEST_RNG_SEED and PROPTEST_CASES.
       - name: Random calls by five people, four at a time for 45 minutes, always with a new seed
         if: matrix.search == 'random calls'
@@ -50,7 +53,7 @@ jobs:
           seq $first $((first + 999)) | xargs -P 4 -I{} bash -c 'search {}' > all || { tail -60 all; exit 1; }
           grep '^seed' all | tee log
           awk '{cases += $3; calls += $5} END {print cases " cases, " calls " calls, none failed."}' log
-          grep -oE '[0-9]+ lists only brought' log | awk '{n += $1} END {print n " lists only brought something, and did the same without the door."}'
+          sed -E 's/.* ([0-9]+) lists only .* ([0-9]+) of them.*/\1 \2/' log | awk '{n += $1; ended += $2} END {print n " lists only brought something, and did the same without the door. " ended " of them ended a liquidation."}'
       # The searches have to find a hole when there is one.
       - name: Put one back that we had. A debt taken over in an auction didn't count
         if: ${{ !cancelled() && matrix.search == 'random calls' && matrix.code == 'native' }}
