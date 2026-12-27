@@ -10,6 +10,7 @@ The question: was the rule built to fit the attack it is shown on? Partly. The m
 | `replay-yieldblox.json` | The incident on Blend's own WASM, for each response time. |
 | `live-shadow.jsonl` | The bot's live log. |
 | `real-loans/` | Every loan three mainnet pools gave from 17 to 27 December 2026, judged by the rule, and a test of a limit per hour. |
+| `attacks-elsewhere/` | How often a wrong price cost a lending protocol money since 2020, and what the rule says to the 20 largest cases. |
 
 ```sh
 cargo run --release -p firebreak-backfill --bin calibrate    # thresholds.json
