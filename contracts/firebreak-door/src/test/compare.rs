@@ -219,7 +219,8 @@ enum What {
     /// The feed's price is as far from its median as the rule allows, and the other sources say
     /// the same. Direction, more and units as above.
     Move(bool, i128, i128),
-    /// The feed says a number that is too large for the contracts' arithmetic.
+    /// The feed says a number that is too large for the contracts' arithmetic, and the second
+    /// source says nothing.
     Huge,
     /// The newest price once more, with its old time.
     Again,
@@ -274,6 +275,9 @@ enum Step {
     /// An asset's price falls to a twentieth until a rich user has taken all collateral from
     /// somebody who had pledged it. Then the fund has the debt, and sells it.
     Ruin(usize, usize),
+    /// An asset gets a fifth cheaper, and somebody takes over a part of the loan of somebody
+    /// who is short now, through the door. The last number as at `Fill`.
+    TakeOver(Who, usize, Size, u32),
     /// Starts to sell the fund's debts (1) or its interest (2). 0 and 1 are wrong ways to ask.
     Sell(u32, u32),
     /// Clears away an old auction.
@@ -383,7 +387,18 @@ fn lies() -> impl Strategy<Value = Lie> {
     let times = [
         1, 100, 500, 900, 925, 930, 935, 1_070, 1_075, 1_080, 2_000, 100_000,
     ];
-    let times_off = [-3_600i64, -601, -600, -599, 59, 60, 61, 1_000_000_000];
+    let times_off = [
+        -3_600i64,
+        -601,
+        -600,
+        -599,
+        59,
+        60,
+        61,
+        300,
+        3_599,
+        1_000_000_000,
+    ];
     let what = prop_oneof![
         5 => select(times.to_vec()).prop_map(What::Times),
         3 => (900..=1_100i128).prop_map(What::Times),
@@ -508,6 +523,8 @@ fn steps() -> impl Strategy<Value = Step> {
         2 => (0..12usize).prop_map(Step::BadDebt),
         1 => (assets(), select(std::vec![0, 1, 12_345_678])).prop_map(|(a, n)| Step::Gulp(a, n)),
         2 => Just(Step::UpdateStatus),
+        3 => (whos(), 0..ASSETS, sizes(), select(std::vec![0, 0, 3, 3, 4, 5]))
+            .prop_map(|(who, a, size, then)| Step::TakeOver(who, a, size, then)),
     ];
     let around = prop_oneof![
         1 => queued.prop_map(Step::Queued),
@@ -1107,6 +1124,7 @@ impl<'a> Sim<'a> {
                         };
                     }
                     Some(What::Huge) if s == FEED => price = 1 << 120,
+                    Some(What::Huge) if s == SECOND => price = 0,
                     Some(What::Huge) => {}
                     Some(What::Again) => {
                         let book = &self.says.sources[s].book[a];
@@ -1567,6 +1585,15 @@ impl<'a> Sim<'a> {
             Step::Liquidate(who, percent, look, shape) => {
                 self.liquidate(*who, *percent, *look, *shape)?;
             }
+            Step::TakeOver(who, a, size, then) => {
+                // 14 rounds later the lower price is the normal one, four more and the debt
+                // costs less than it brings.
+                self.step(&Step::Jump(*a, 800))?;
+                self.step(&Step::Prices(14, None))?;
+                self.step(&Step::Liquidate(who.from + 1, 49, true, 0))?;
+                self.step(&Step::Prices(4, None))?;
+                self.step(&Step::Fill(who.clone(), Way::Door, 0, *size, *then))?;
+            }
             Step::Ruin(filler, a) => {
                 let says = &self.says;
                 let hit = |who: &At| {
@@ -1911,7 +1938,7 @@ impl<'a> Sim<'a> {
 fn contracts_and_reference_agree_after_every_step() {
     let number = |name, other| std::env::var(name).map_or(other, |n| n.parse().unwrap());
     let seed: u64 = number("PROPTEST_RNG_SEED", 1);
-    let (count, steps) = (number("PROPTEST_CASES", 2), number("MODEL_STEPS", 60));
+    let (count, steps) = (number("PROPTEST_CASES", 4), number("MODEL_STEPS", 60));
     let rounds = recorded();
     let all = RefCell::new((0, BTreeMap::<String, u64>::new()));
     let mut runner = TestRunner::new(ProptestConfig {
