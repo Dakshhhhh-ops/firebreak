@@ -3,6 +3,7 @@
 
 use super::{
     others::{Foreign, ForeignClient},
+    twins::{bringing, lists, ways, Twins, BRINGING, THROUGH_THE_DOOR},
     *,
 };
 use firebreak_fixtures::{deploy_pool, reserve_config};
@@ -240,7 +241,7 @@ fn send_all(rest: u32, price: i128, caller: usize, queued: u32) -> (u32, [u32; 5
         };
         let brings = |list: &Vec<pool::Request>| {
             let mut kinds = list.iter().map(|r| r.request_type);
-            kinds.all(|kind| BRINGS.contains(&kind))
+            kinds.all(|kind| BRINGING.contains(&kind))
         };
         let before = c.look();
         assert_eq!(before.0, rest);
@@ -317,6 +318,83 @@ fn no_request_opens_the_pool_on_ice_or_adds_debt_at_a_bad_price() {
 #[test]
 fn no_request_opens_the_frozen_pool_or_adds_debt_at_a_bad_price() {
     sweep(FROZEN);
+}
+
+// ---- everything that only brings something, with the switch and without it
+
+/// Straight to the pool while the door is closed.
+const STRAIGHT: u32 = 2;
+
+/// Sends lists that only bring something. Answers how many failed, left no debt, left a
+/// debt, and ended a liquidation.
+fn compare(rest: u32, price: i128, owners: u32, queued: u32, caller: usize) -> [u32; 4] {
+    // Blend doesn't let the switch put the pool on ice again then, so nothing passes the
+    // door. Such lists need it only to end a liquidation, which Blend allows nobody either.
+    let shut = rest == ON_ICE && owners != FROZEN && queued >= 75;
+    let way = if shut { STRAIGHT } else { THROUGH_THE_DOOR };
+    let every = std::env::var("SWITCH_PAIRS").is_ok() && (owners, queued) == (0, 0);
+    let amounts = &[700 * UNIT, 10 * UNIT][..1 + every as usize];
+    let requests = |c: &Crowd| bringing(c.t.assets(), &c.t.owner, amounts);
+    let mut seen = [0; 4];
+    for part in lists(&requests(&crowd(rest, price)), every).chunks(150) {
+        let c = crowd(rest, price);
+        let (t, all) = (&c.t, requests(&c));
+        let e = &t.w.e;
+        t.door.set_status(&owners);
+        t.w.backstop.set_queued(&queued);
+        let [payer, receiver] = [7, 8].map(|n| Account::new(e, n, &t.assets(), CAP));
+        let [a, b, liquidated] = &c.callers;
+        let people = [a, b, liquidated, &c.victim, &payer, &receiver].map(|who| &who.address);
+        let twins = Twins::new(e, &t.w.pool.address, &t.door.address, &people);
+        let before = twins.look();
+        for places in part {
+            let mut list = Vec::new(e);
+            places.iter().for_each(|i| list.push_back(all[*i].clone()));
+            let who = ways(caller, people.len(), places);
+            seen[twins.send(way, who, &list, &before) as usize] += 1;
+        }
+    }
+    seen
+}
+
+/// Whatever the price is, whatever the owners want and however much of the insurance is
+/// about to leave: the door says what the pool says without the switch, and changes the
+/// same. SWITCH_PAIRS=1 sends every pair, and every three of the larger ones, while the
+/// pool may be active.
+#[test]
+fn what_only_brings_something_passes_as_without_the_switch() {
+    for rest in [ON_ICE, FROZEN] {
+        for (owners, queued) in [
+            (0, 0),
+            (0, 55),
+            (0, 80),
+            (LEVEL_UNSTABLE, 0),
+            (ON_ICE, 0),
+            (FROZEN, 80),
+        ] {
+            let mut seen = [0; 4];
+            std::thread::scope(|s| {
+                let all = [BAD, ONE / 2].map(|price| {
+                    let run = move |caller| compare(rest, price, owners, queued, caller);
+                    [0, 1, 2, 3].map(|caller| s.spawn(move || run(caller)))
+                });
+                for part in all.into_iter().flatten() {
+                    let these = part.join().unwrap();
+                    seen.iter_mut().zip(these).for_each(|(n, more)| *n += more);
+                }
+            });
+            let sent: u32 = seen.iter().sum();
+            let [failed, no_debt, debt, ended] = seen;
+            std::println!(
+                "rests at {rest}, the owners want {owners}, {queued}% queued: {sent} lists, the \
+                 same with and without the switch. {failed} failed, {no_debt} left no debt, \
+                 {debt} left one, {ended} ended a liquidation"
+            );
+            // Blend lets nobody end a liquidation unless the pool is active.
+            let active = owners != ON_ICE && owners != FROZEN && queued < 50;
+            assert_eq!((debt > 0, ended > 0), (true, active));
+        }
+    }
 }
 
 /// What somebody in debt can call that touches the status, a loan or the insurance.

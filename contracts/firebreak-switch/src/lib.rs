@@ -38,10 +38,6 @@ pub const CLOSED: i128 = i128::MAX;
 /// Blend's status of a pool that was never opened.
 const SETUP: u32 = 6;
 
-/// Blend's request types with which nothing leaves the pool: deposits, collateral,
-/// repayments, and the end of one's own liquidation.
-const BRINGS: [u32; 4] = [0, 2, 5, 9];
-
 const DAY: u32 = 17_280;
 const TTL_MIN: u32 = 29 * DAY;
 const TTL_BUMP: u32 = 30 * DAY;
@@ -213,6 +209,9 @@ impl Switch {
     /// most of those who insure the pool queue to leave. Frozen (4), it can't, and
     /// deposits need the door as well.
     ///
+    /// On the code of Precept's pools nothing leads out of status 4. A switch there
+    /// must rest at 2, and may only take over a pool that was opened before.
+    ///
     /// Only for the pool's owners. If the door is closed this applies at once, otherwise
     /// from the next close.
     pub fn set_closed_status(e: Env, pool_status: u32) {
@@ -308,13 +307,8 @@ impl Switch {
         settle(&e);
     }
 
-    /// Only for the door. Anybody else calls the pool itself.
-    ///
-    /// While it is closed, the door passes on what it didn't approve. A list with
-    /// which nothing leaves the pool then meets the owners' status, at any price:
-    /// a frozen pool takes no deposits, and on ice nobody can end their liquidation,
-    /// without which Blend takes nothing from them. Any other list meets the closed
-    /// pool, which lends nothing.
+    /// Only for the door. Anybody else calls the pool itself. A list that the door
+    /// didn't approve meets the closed pool, which lends nothing.
     pub fn submit(
         e: Env,
         from: Address,
@@ -323,18 +317,10 @@ impl Switch {
         requests: Vec<pool::Request>,
     ) -> pool::Positions {
         require_admin(&e);
-        let closed: bool = get(&e, Key::Closed);
-        let brings = requests.iter().all(|r| BRINGS.contains(&r.request_type));
-        if closed {
-            set(&e, Key::Closed, !brings);
+        if get(&e, Key::Closed) {
             settle(&e);
         }
-        let positions = pool_client(&e).submit(&from, &spender, &to, &requests);
-        if closed && brings {
-            set(&e, Key::Closed, true);
-            settle(&e);
-        }
-        positions
+        pool_client(&e).submit(&from, &spender, &to, &requests)
     }
 
     /// Only for the door. Anybody else calls the pool itself.

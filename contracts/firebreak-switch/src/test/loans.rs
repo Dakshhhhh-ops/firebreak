@@ -95,17 +95,18 @@ fn a_failure_in_the_middle_leaves_nothing_open() {
         }
         assert_eq!(t.direct(&t.user, &[(BORROW, &t.w.usdc, 1)]), NO_LOANS);
 
-        // The same while the closed door offers the pool what it didn't approve. The
-        // door catches that failure itself. The second one is more than the user has.
+        // The same at a false price. The door offers the loan to the closed pool and
+        // catches the failure itself. The deposit needs no price, but it is more than
+        // the user has.
         t.round(ONE * 100);
         let before = t.holds(&t.user);
         let bad = refused(&t.w.ustry, Why::Abnormal);
-        for list in [
-            [(BORROW, &t.w.usdc, 50)],
-            [(SUPPLY_COLLATERAL, &t.w.ustry, 2_000_000)],
+        for (list, answer) in [
+            ([(BORROW, &t.w.usdc, 50)], Some(bad)),
+            ([(SUPPLY_COLLATERAL, &t.w.ustry, 2_000_000)], None),
         ] {
-            assert_eq!(t.through(&t.user, &list), bad);
-            assert!(try_it(&list));
+            assert_eq!(try_it(&list), answer.is_some());
+            assert_eq!(t.through(&t.user, &list).ok(), answer.and_then(Result::ok));
             assert_eq!((t.holds(&t.user), t.w.status()), (before, t.rest));
         }
     }

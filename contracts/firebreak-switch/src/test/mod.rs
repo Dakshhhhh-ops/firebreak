@@ -10,9 +10,12 @@ mod limits;
 mod loans;
 mod others;
 mod owners;
+mod precept;
 mod random;
 #[path = "../../../firebreak-door/src/test/signed.rs"]
 mod signed;
+#[path = "../../../firebreak-door/src/test/twins.rs"]
+mod twins;
 mod ways;
 
 use crate::*;
