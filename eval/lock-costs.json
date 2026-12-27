@@ -1,0 +1,35 @@
+{
+  "read_at": "2026-12-27T21:07:24.319Z",
+  "mainnet_ledger": 66222833,
+  "method": "Dry runs, nothing was sent. Uploads are priced on mainnet. Storage is priced on testnet, where the contracts are, as the difference between paying ahead by 2.5 and by 3 million ledgers. All prices are what a dry run asks for, 15% more than the network keeps.",
+  "code": [
+    {
+      "contract": "firebreak_policy",
+      "wasm_sha256": "52e56b1268d4677697d0d3d15fedf25517358d7c953ed31d5003216508642ec5",
+      "bytes": 34748,
+      "upload": 48.5455632,
+      "storage_per_year": 147.62432634048002
+    },
+    {
+      "contract": "firebreak_switch",
+      "wasm_sha256": "0ac9700246d7326e366e81c35fe4975716465bff3720c3fedc10160d6c078b51",
+      "bytes": 14468,
+      "upload": 17.4099738,
+      "storage_per_year": 52.93921955904001
+    },
+    {
+      "contract": "firebreak_door",
+      "wasm_sha256": "4da09276caaa09cb7599554218168c3f63124e42116e318f81f9c4a0534442c1",
+      "bytes": 26170,
+      "upload": 38.5002301,
+      "storage_per_year": 117.07779609216006
+    }
+  ],
+  "data": {
+    "entries": 10,
+    "storage_per_year": 2.85663305664
+  },
+  "same_prices": true,
+  "first_lifetime_ledgers": 2073600,
+  "xlm_usd": 0.1142493
+}
