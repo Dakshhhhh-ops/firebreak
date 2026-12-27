@@ -95,7 +95,7 @@ test("the hand-over is checked and rehearsed first, and the way out shuts the en
   expect(installSteps(pool("Orbit"), ["A"]).find((s) => s.call === "propose_admin")!.what).toContain("made for another owner, can't be undone");
   expect(f[0].who).toBe("The owners");
   expect(installSteps(pool("YieldBloxV2"), ["A"])[0].who).toBe("Someone the voters trust");
-  expect(keepAndGive(pool("FixedV2.1")).give.join()).toContain("straight from one guardian to another");
+  expect(keepAndGive(pool("FixedV2.1")).give.join()).toContain("straight from one emergency stop to another");
   for (const name of ["FixedV2.1", "Orbit"]) {
     const { overrule, takeBack } = exits(pool(name));
     expect(overrule[0]).toContain("set_target(pool, false)");

@@ -19,11 +19,11 @@ test.skipIf(!d?.run)("the first page plays the recorded attack, and the first re
   for (const s of steps) expect(at(end)).toContain(`/testnet/tx/${s.tx.hash}`);
 });
 
-test("the first page says who pressed the stop, where to try it, and what the largest open pool can use", () => {
-  const h = renderToStaticMarkup(<Home />);
+test("the first page says who pressed the stop, where to try it, and what a pool that is already open can use", () => {
+  const h = renderToStaticMarkup(<Home arg="" />);
   if (d?.run) {
     expect(h).toContain("No bot was running and nobody pressed a stop. The pool checked the price inside each loan.");
     expect(h).toContain('<a href="#/door">try to rob the pool yourself</a>');
   }
-  expect(h).toContain("With 4 of its owners&#x27; 7 signatures it could install our emergency stop instead");
+  expect(h).toContain('<a href="#/door/open-pools">it stops less there</a>. Or it installs our emergency stop');
 });

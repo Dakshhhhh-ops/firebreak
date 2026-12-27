@@ -1,4 +1,4 @@
-import { decide, type Round } from "./decide";
+import { decide, type Round } from "../../lib/decide";
 
 export const scenarios = {
   storm: ["Alarm storm", "Many copies of one observation arrive together. Only the first copy needs evaluation."],

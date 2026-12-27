@@ -1,20 +1,21 @@
-import { type ComponentType, lazy, Suspense, useEffect, useRef, useState } from "react";
+import { Component, type ComponentType, lazy, type ReactNode, Suspense, useEffect, useRef, useState } from "react";
 import { Story } from "./pages/Story";
 import "@fontsource-variable/dm-sans";
 import "./story.css";
 
-const pages: Record<string, { name: string; title: string; Page: ComponentType<{ arg: string }> }> = {
-  overview: { name: "Overview", title: "Firebreak · A circuit breaker for Blend pools", Page: Story },
-  replay: { name: "Replay", title: "YieldBlox replay", Page: lazy(() => import("./pages/Home").then(m => ({ default: m.Home }))) },
+const pages: Record<string, { name: string; title: string; experiment?: true; Page: ComponentType<{ arg: string }> }> = {
+  overview: { name: "Overview", title: "Firebreak: a lending pool that checks the price before it lends", Page: Story },
   door: { name: "Price door", title: "The price door", Page: lazy(() => import("./pages/Door").then((m) => ({ default: m.Door }))) },
   check: { name: "Check a pool", title: "Check a pool", Page: lazy(() => import("./pages/Check").then((m) => ({ default: m.Check }))) },
   live: { name: "Live", title: "Live testnet pool", Page: lazy(() => import("./pages/Live").then((m) => ({ default: m.Live }))) },
   proof: { name: "Proof", title: "Check our claims yourself", Page: lazy(() => import("./pages/Proof").then((m) => ({ default: m.Proof }))) },
+  replay: { name: "Replay", title: "YieldBlox replay", Page: lazy(() => import("./pages/Home").then(m => ({ default: m.Home }))) },
   policy: { name: "Policy", title: "Try a policy", Page: lazy(() => import("./pages/Policy").then((m) => ({ default: m.Policy }))) },
-  resilience: { name: "Resilience Lab", title: "Resilience Lab", Page: lazy(() => import("./pages/Resilience").then((m) => ({ default: m.Resilience }))) },
-  risk: { name: "Risk", title: "Market risk", Page: lazy(() => import("./pages/Risk").then((m) => ({ default: m.Risk }))) },
   evidence: { name: "Evidence", title: "Evidence", Page: lazy(() => import("./pages/Evidence").then((m) => ({ default: m.Evidence }))) },
   limits: { name: "Limits", title: "Limits", Page: lazy(() => import("./pages/Limits").then((m) => ({ default: m.Limits }))) },
+  // Nothing links to these two. Their addresses stay, for old links.
+  risk: { name: "Risk", title: "Market risk", experiment: true, Page: lazy(() => import("./experiments/Risk").then((m) => ({ default: m.Risk }))) },
+  resilience: { name: "Resilience Lab", title: "Resilience Lab", experiment: true, Page: lazy(() => import("./experiments/Resilience").then((m) => ({ default: m.Resilience }))) },
 };
 const decode = (s: string) => {
   try { return decodeURIComponent(s); } catch { return s; }
@@ -24,6 +25,20 @@ const current = () => {
   const [key, arg = ""] = location.hash.replace(/^#\/?/, "").split("/");
   return Object.hasOwn(pages, key) ? { key, arg: decode(arg) } : { key: "overview", arg: "" };
 };
+
+/** A page file that doesn't arrive, on a bad connection or after a new version went online, must not leave an empty window. */
+class Boundary extends Component<{ children: ReactNode }> {
+  state = { failed: false };
+  static getDerivedStateFromError = () => ({ failed: true });
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return <div className="page-head">
+      <h1>This page didn't load</h1>
+      <p>The connection dropped, or a newer version of the site has just gone online.</p>
+      <p><button className="primary" onClick={() => location.reload()}>Load it again</button></p>
+    </div>;
+  }
+}
 
 export function App() {
   const [{ key, arg }, setAt] = useState(current);
@@ -44,7 +59,7 @@ export function App() {
     addEventListener("hashchange", go);
     return () => removeEventListener("hashchange", go);
   }, []);
-  const { title, Page } = pages[key];
+  const { title, experiment, Page } = pages[key];
   useEffect(() => {
     document.title = key === "overview" ? title : `${title} · Firebreak for Blend pools`;
   }, [key, title]);
@@ -59,21 +74,22 @@ export function App() {
           Firebreak
         </a>
         <nav className="links" aria-label="Pages">
-          {["overview","replay","door","resilience","risk"].map(k =>
+          {["overview","door","check","live","proof"].map(k =>
             <a key={k} href={`#/${k}`} aria-current={k === key ? "page" : undefined} onClick={() => setMenu(false)}>{pages[k].name}</a>)}
           <button ref={toggle} aria-expanded={menu} aria-controls="all-pages" onClick={() => setMenu(!menu)}>
             <span className="desktop-label">More</span><span className="phone-label">Menu</span>
             <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="m3 6 5 5 5-5" stroke="currentColor" strokeWidth="1.6" fill="none"/></svg>
           </button>
           <div id="all-pages" hidden={!menu}>
-            {menu && Object.entries(pages).map(([k,p]) =>
+            {menu && Object.entries(pages).filter(([,p]) => !p.experiment).map(([k,p]) =>
               <a key={k} href={`#/${k}`} aria-current={k === key ? "page" : undefined} onClick={() => setMenu(false)}>{k==="live"?"Live testnet":p.name}</a>)}
           </div>
         </nav>
         <a className="pool-link" href="#/check">Check a pool <span aria-hidden="true">↗</span></a>
       </header>
       <main className={key==="overview" ? "showcase" : undefined} ref={main} tabIndex={-1}>
-        <Suspense fallback={<p className="loading">Loading…</p>}><Page arg={arg} /></Suspense>
+        {experiment && <p className="missing"><strong>An experiment. Not deployed, and not part of the lock.</strong></p>}
+        <Boundary key={key}><Suspense fallback={<p className="loading">Loading…</p>}><Page arg={arg} /></Suspense></Boundary>
       </main>
       <footer>
         <p>Firebreak is unaudited and runs only on Stellar's test network. The mainnet pools named here don't use it, and their owners have not endorsed it. It is not the other Stellar project called Firebreak, which protects single loans from issuer clawbacks. Every measured figure on this site is read from a file in the repository or from the chain.</p>

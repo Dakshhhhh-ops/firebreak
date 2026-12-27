@@ -132,7 +132,7 @@ function Outcome({ d, freezes, split, level, busy }: { d: Loaded; freezes: Freez
             <tr><th scope="row">Time stopped in total</th><td>none</td><td>{rows.length ? duration(total) : "none"}</td></tr>
             <tr><th scope="row">Longest stop</th><td>none</td><td>{rows.length ? duration(longest) : "none"}</td></tr>
             {attack && <tr><th scope="row">February attack</th><td>{caught ? `Recorded at ${clock(caught.start)}. The pool stays open` : "Missed"}</td><td>{caught ? `Stopped at ${clock(caught.start)}, before the first borrow` : "Missed"}</td></tr>}
-            <tr><th scope="row">What you hand over</th><td>Nothing. The pool never hears from Firebreak</td><td>The pool's admin role, held by the guardian contract</td></tr>
+            <tr><th scope="row">What you hand over</th><td>Nothing. The pool never hears from Firebreak</td><td>The pool's admin role, held by the emergency stop's contract</td></tr>
           </tbody>
         </Table>
       </Section>

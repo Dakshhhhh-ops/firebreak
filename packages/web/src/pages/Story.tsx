@@ -1,25 +1,26 @@
 import { useEffect, useRef, useState } from "react";
-import deployment from "../generated/deployment.json";
 import incident from "../generated/incident.json";
-import replay from "../generated/replay.json";
+import story from "../generated/story.json";
 import type { Deployment, Incident, Replay } from "../lib/data";
 import { oneOnOne, race } from "../lib/race";
-import { usdShort } from "../lib/format";
+import { usd, usdShort } from "../lib/format";
+import { AttackCount } from "./AttackCount";
 import { Breaker } from "./Breaker";
 
-const steps = (deployment as unknown as Deployment | null)?.scenario?.steps ?? [];
+const steps = (story.deployment as unknown as Deployment | null)?.scenario?.steps ?? [];
 const purchase = incident as Incident | null;
-const history = replay as unknown as Replay | null;
+const history = story.replay as unknown as Replay | null;
 const pair = race?.february;
+const door = story.door as { without: number; with: number; both_false?: number } | null;
 const repo = "https://github.com/Dakshhhhh-ops/firebreak";
 const code = repo + "/tree/main/";
 const cases = [
   ["46c95432","Normal","A false alarm fails.","Anyone can ask for a stop. The contract reads the price feed itself. At a normal price it rejects the request.", "Price normal","Trigger refused","Loans open"],
   ["d2abd1aa","Shadow","A price jumps 100×.","We staged a jump from 1.057 to 106.74. In Shadow mode the policy records the incident and leaves borrowing open.", "Price spike","Record only","Loans open"],
-  ["0e03b418","Trigger","The breaker trips.","The owners switch the policy to Active. An outside caller requests another check. The guardian pauses new loans.", "Price spike","Stop approved","Loans paused"],
+  ["0e03b418","Trigger","The emergency stop trips.","The owners switch the policy to Active. An outside caller requests another check. The stop pauses new loans.", "Price spike","Stop approved","Loans paused"],
   ["28db3de8","Borrow","50,000 tUSDC refused.","The loan passed simulation before the stop. After the stop, Blend rejected it with error #1206.", "Loan request","New loans paused","Loan refused"],
   ["e8b6aeea","Exit","A supplier gets out.","The supplier withdrew 1,000 tUSDC while borrowing stayed paused. A borrower also repaid 1 tUSDC in the next transaction.", "Withdrawal","New loans paused","Funds sent"],
-  ["4ab04a38","Recover","Borrowing reopens.","After six normal rounds and the 360-ledger hold, an outside caller recovered the pool. A new loan of 10 tUSDC then succeeded.", "6 clean rounds","Hold satisfied","Loans open"],
+  ["4ab04a38","Recover","Borrowing reopens.","Nothing reopens by itself. Anyone can reopen the pool after six normal prices and about 30 minutes. An outside caller did, and a new loan of 10 tUSDC went through.", "6 clean rounds","Hold satisfied","Loans open"],
 ] as const;
 // Pin each chapter to a specific staged transaction. A replacement deployment
 // must not silently relabel the example with a different receipt.
@@ -29,17 +30,14 @@ const records = cases.map(([prefix]) => {
 });
 const audiences = [
   ["Pool owners","Choose a rule, test it in Shadow mode and see who needs to sign before it can stop borrowing.","Check a pool","#/check"],
-  ["Risk operators","Compare two on-chain quotes, a separate exchange trade and market depth in a saved XLM snapshot.","Inspect market risk","#/risk"],
   ["Lenders & borrowers","See which actions stayed available during a stop. Check the network receipts for yourself.","Verify the claims","#/proof"],
-  ["Protocol developers","Read the Soroban contracts, run the local Blend tests and compare the guardian with an inline price check.","Open the contracts",code+"contracts"],
+  ["Protocol developers","Read the Soroban contracts, run the local Blend tests and compare the emergency stop with a price check inside the loan.","Open the contracts",code+"contracts"],
 ];
 const questions = [
   ["What if the loan lands first?",`A later stop cannot undo a loan. In one-on-one testnet trials, ${oneOnOne ?? "the ordering varied"}. The price door checks prices inside the loan on testnet. It needs full pool administration and can still fail if both sources report false prices.`,"Inspect the race","#/evidence/prepared"],
-  ["Can repeated alarms lock a pool?", "A duplicate trigger cannot extend the original hold. Three openings in an hour flag a review. Persistent bad prices can still restrict borrowing, so the watcher escalates to operators instead of reopening on a timer.","Try repeated incidents","#/resilience"],
+  ["Can repeated alarms lock a pool?", "A duplicate trigger cannot extend the original hold. Three openings in an hour flag a review. Persistent bad prices can still restrict borrowing, so the watcher escalates to operators instead of reopening on a timer.","Read the limits","#/limits"],
   ["What happens when a watcher goes offline?", "A second watcher can request the same check. We alternated outages across 20 cycles in one local test process. After restart the watcher fills gaps in its SQLite journal from the contract and resumes notices.","Read the recovery procedure",repo+"/blob/main/docs/OPERATIONS.md"],
-  ["What if two prices agree but nobody will buy?", "A price tells you little about the amount available to trade. The risk dashboard measures bids near that price. The local adapter also checks a depth report from an authorized operator. Two of our feeds share a provider.","Change the depth threshold","#/risk"],
-  ["Can we isolate just one asset?", "In a new local Blend pool, a USTRY-backed loan failed while another borrower received 10 USDC against XLM. A shared debt asset or mixed collateral can still affect other users. Existing pools have no new reserve controls.","Inspect the isolation test",repo+"/blob/main/experiments/firebreak-native/src/test.rs"],
-  ["Who decides when the old price is wrong?", "The pool owners set the policy. Our local review contract records an authorized decision against the original evidence hash. It cannot rewrite the baseline or lift the hold.","Read the review contract",code+"experiments/firebreak-review"],
+  ["What if two prices agree but nobody will buy?", "Then Firebreak doesn't notice. It compares prices. It doesn't measure how much can be sold at them.","Read the limits","#/limits"],
 ];
 const Arrow = ({back=false}:{back?:boolean}) => <svg width="20" height="20" viewBox="0 0 20 20" style={{ transform:back?"rotate(180deg)":"" }} aria-hidden="true"><path d="M2 10h15m-7-7 7 7-7 7" stroke="currentColor" strokeWidth="1.7" fill="none"/></svg>;
 const Play = () => <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.5v13L14 8Z" fill="currentColor"/></svg>;
@@ -87,21 +85,32 @@ export function Story({arg}:{arg:string}) {
     <section className="intro">
       <div className="pitch">
         <p className="tour-tag"><svg width="26" height="26" viewBox="0 0 28 28" aria-hidden="true"><path stroke="currentColor" fill="none" strokeWidth="2" d="M2 16 26 4M2 24 26 12M4 15A10 10 0 0 1 19 5M24 13A10 10 0 0 1 9 23"/></svg>Stellar Hacks <span>/</span> Full Orbit</p>
-        <h1>A circuit breaker<br/>for Blend pools.</h1>
-        <p className="deck">Blend pools lend on Stellar. For new pools, the price door checks prices inside each loan. For existing pools, the emergency stop can pause new loans while withdrawals and repayments stay open.</p>
+        <h1>This pool checks the price before it lends.</h1>
+        <p className="deck">Blend pools lend money on Stellar.{history && ` In February a false price let one attacker borrow about ${usdShort(history.borrowed_usd_without_firebreak)} from one of them.`}</p>
+        <p className="deck">With Firebreak, price check and loan are one transaction. If the price has jumped past the owners' limit, nothing is lent.</p>
         <div className="choices">
-          <button className="launch" onClick={begin}><Play/>Play dry run</button>
-          <a href="#/replay">Replay the incident <Arrow/></a>
+          <a className="launch" href="#/door">Try to rob both pools <Arrow/></a>
+          <a className="second" href="#/replay/play"><Play/>Play the recorded attack</a>
         </div>
-        <p className="fine">Testnet only <span>·</span> Unaudited <span>·</span> No wallet needed for the dry run</p>
+        <p className="fine">Testnet only <span>·</span> Unaudited <span>·</span> No wallet needed</p>
+        <AttackCount/>
       </div>
       <div className="device"><Breaker engaged={false}/></div>
     </section>
+    {door && <>
+      <section className="comparison" aria-label="Recorded loans with and without the price door">
+        <div><p className="tour-tag">Price door · Testnet</p><h2>One attack. <br/>Two lending pools.</h2></div>
+        <div><span>Without Firebreak</span><strong>{usd(door.without)}</strong> paid out</div>
+        <div><span>With Firebreak</span><strong>{usd(door.with)}</strong> paid out</div>
+        <div><p>A lock on the pool that opens only for a checked price.{!!door.both_false && <> With both of its price sources false, it paid too: {usd(door.both_false)}.</>}</p><a href="#/door">See every loan <Arrow/></a></div>
+      </section>
+      <p className="fine">The price door alone needs a pool whose owners have every right. A pool with owners who can only set its status needs a second small contract, and <a href="#/door/open-pools">it stops less there</a>. No pool can have both the door and our emergency stop.</p>
+    </>}
     {pair && <section className="comparison" aria-label="Recorded testnet comparison">
       <div><p className="tour-tag">Emergency stop · Testnet</p><h2>Same price spike. <br/>Two lending pools.</h2></div>
       <div><span>Blend’s check alone</span><strong>{pair.paid_with_check_only}<small> / {pair.rounds}</small></strong> bad loans paid out</div>
-      <div><span>Blend + Firebreak</span><strong>{pair.paid_with_firebreak}<small> / {pair.rounds}</small></strong> bad loans paid out</div>
-      <div><p>Blend rejected the first price spike for one round. Without that head start, {oneOnOne ?? "the loan can land first"}.</p><a href="#/evidence/prepared">See the trials <Arrow/></a></div>
+      <div><span>Blend + our stop</span><strong>{pair.paid_with_firebreak}<small> / {pair.rounds}</small></strong> bad loans paid out</div>
+      <div><p>Blend rejected the first price spike for one round. Without that head start, {oneOnOne ?? "the loan can land first"}.</p><a href="#/evidence/prepared">See the trials <Arrow/></a><button onClick={begin}><Play/>Play dry run</button></div>
     </section>}
     <section ref={tour} tabIndex={-1} className="walk" aria-label="Firebreak dry run" aria-roledescription="carousel"
       onKeyDown={e=>{if(e.key==="ArrowLeft" || e.key==="ArrowRight") {e.preventDefault(); seek(step+(e.key==="ArrowLeft"?-1:1));}}}
@@ -137,11 +146,11 @@ export function Story({arg}:{arg:string}) {
     <section className="story-section schema">
       <p className="tour-tag">Emergency stop flow</p>
       <h2>Who can stop a loan?</h2>
-      <p>Anyone can request a check. The owners set the rule and decide when to activate it. The Soroban contract reads the feed and checks the price against earlier readings. A breach in Shadow mode only creates a record. In Active mode the guardian can pause borrowing across the pool.</p>
+      <p>Anyone can request a check. The owners set the rule and decide when to activate it. The Soroban contract reads the feed and checks the price against earlier readings. A breach in Shadow mode only creates a record. In Active mode the emergency stop can pause borrowing across the pool.</p>
       <a className="chart-link" href="/decision.svg" target="_blank" rel="noreferrer">
         <img loading="lazy" width="1080" height="420" src="/decision.svg" alt="Expand the diagram of normal, Shadow and Active decisions, including recovery after the minimum hold and six clean prices."/>
       </a>
-      <div className="choices"><a href="#/door">Explore the price door <Arrow/></a><a href="#/policy">Try a policy <Arrow/></a><a href="#/live">Open live testnet <Arrow/></a><a href="#/resilience">Explore the Resilience Lab <Arrow/></a></div>
+      <div className="choices"><a href="#/door">Explore the price door <Arrow/></a><a href="#/policy">Try a policy <Arrow/></a><a href="#/live">Open live testnet <Arrow/></a></div>
     </section>
     <section className="story-section roles"><p className="tour-tag">Pool tools</p><h2>Who can use Firebreak?</h2>
       <div>{audiences.map(([name,body,label,url])=><article key={name}><h3>{name}</h3><p>{body}</p><a href={url}>{label}<Arrow/></a></article>)}</div>

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import saved from "../generated/risk.json";
-import { assess, bands, initial, type Snapshot } from "../lib/risk";
+import { assess, bands, initial, type Snapshot } from "./lib/risk";
 import "./risk.css";
 
 const n = (x: number) => x.toLocaleString("en-US", { maximumFractionDigits: 2 });

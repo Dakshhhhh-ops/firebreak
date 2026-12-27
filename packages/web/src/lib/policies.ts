@@ -15,8 +15,8 @@ export const readable = (s: PriceSource) => s.kind === "feed" && (s.rounds ?? 0)
 
 export const reserveName = (symbol: string | null) => (symbol === "native" ? "XLM" : symbol ?? "Unnamed token");
 
-/** Level 2 stops new borrowing, level 4 also new deposits and collateral. Only the admin can end level 4, while whoever brings the backstop's
- * withdrawal queue to 75% can end level 2. We recommend 4 for the one pool that is lending. */
+/** Level 2 stops new borrowing, level 4 also new deposits and collateral. Only the admin can end level 4, while Blend's own rule
+ * can end level 2. We recommend 4 for the one pool that is lending. */
 export const levelFor = (pool: string): 2 | 4 => (pool === KNOWN_V2_POOLS["FixedV2.1"] ? 4 : 2);
 
 /** `second` names a feed for assets that should only trip when that feed disagrees.

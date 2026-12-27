@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { defaults, scenarios, simulate, type Scenario, type Settings } from "../lib/resilience";
+import { defaults, scenarios, simulate, type Scenario, type Settings } from "./lib/resilience";
 import "./resilience.css";
 import { Historical, LocalRun } from "./Measured";
 
