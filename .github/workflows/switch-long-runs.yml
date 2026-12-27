@@ -42,13 +42,14 @@ jobs:
       - name: The attacks on the second pool's code
         if: ${{ !cancelled() && matrix.search != 'random calls' && matrix.code == 'native' }}
         run: FIREBREAK_POOL=blnt-v3 cargo test --locked -p firebreak-switch attacks -- --nocapture
-      # To repeat a failure: PROPTEST_RNG_SEED and PROPTEST_CASES from the line above it.
+      # To repeat a failure: PROPTEST_CASES=100 and PROPTEST_RNG_SEED with the seed that the log names.
       - name: Random calls, four at a time for 30 minutes, always with a new seed
         if: matrix.search == 'random calls'
         run: |
           cargo test --locked -p firebreak-switch --no-run
           search() {
-            [ "$(date +%s)" -ge "$end" ] || { echo "seed $1" && PROPTEST_RNG_SEED=$1 cargo test --locked -q -p firebreak-switch -- --nocapture only_the_door_lends two_owners; } || exit 255
+            [ "$(date +%s)" -ge "$end" ] && return
+            PROPTEST_RNG_SEED=$1 cargo test --locked -q -p firebreak-switch -- --nocapture only_the_door_lends two_owners || { echo "seed $1 failed"; exit 255; }
           }
           export -f search
           export end=$(($(date +%s) + 30 * 60)) PROPTEST_CASES=100 PROPTEST_MAX_SHRINK_TIME=300000
