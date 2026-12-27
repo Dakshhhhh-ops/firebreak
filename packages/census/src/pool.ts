@@ -2,6 +2,7 @@
 // Used by the census and by the "Check a pool" page, so nothing here may import from node.
 import { StrKey, xdr } from '@stellar/stellar-sdk';
 import { Chain, addr, type WasmInfo } from './chain.ts';
+import { POOL_CODES } from './lock.ts';
 
 // Pools we name ourselves. Everything else is labelled with its on-chain name.
 export const KNOWN_V2_POOLS: Record<string, string> = {
@@ -87,6 +88,7 @@ export interface PoolRow {
   can_install: CanInstall; install_route: InstallRoute | null; can_install_reason: string;
   status_allowed_now: AllowedStatus[] | null; // what Blend would accept from an admin; null if the backstop could not be read
   errors: string[];
+  wasm?: string | null; // the hash of the pool's own code. Set by checkPool and by the demand snapshot, for lockFit
 }
 export async function governorInfo(c: Chain, id: string): Promise<GovernorInfo | null> {
   const s = await c.call(id, 'settings');
@@ -275,18 +277,27 @@ export async function poolRow(c: Chain, name: string, id: string, guardians: str
 
 export type PoolCheck = { found: true; row: PoolRow } | { found: false; why: 'bad-address' | 'no-contract' | 'not-blend' };
 
-/** Reads one pool by address. Only a pool that a Blend v2 factory confirms counts: a fake one could name its own backstop and factory. */
+/** Reads one pool by address. A pool on Blend's own code counts only if a Blend v2 factory confirms it: a fake one could name its own backstop
+ *  and factory. A fork's pool is known by the hash of its code alone, so its name is only what it calls itself. */
 export async function checkPool(c: Chain, id: string, guardians: string[]): Promise<PoolCheck> {
   if (!StrKey.isValidContract(id)) return { found: false, why: 'bad-address' };
   const inst = await c.instance(id);
   if (!inst) return { found: false, why: 'no-contract' };
+  const fork = ['BLNT V3', 'Precept'].includes(POOL_CODES[inst.wasm!]);
   const backstop = inst.storage.Backstop;
-  if (typeof backstop !== 'string' || ![BACKSTOP_V2, ...EXTRA_BACKSTOPS].includes(backstop)) return { found: false, why: 'not-blend' };
+  if (!fork && (typeof backstop !== 'string' || ![BACKSTOP_V2, ...EXTRA_BACKSTOPS].includes(backstop))) return { found: false, why: 'not-blend' };
   const label = Object.entries(KNOWN_V2_POOLS).find(([, v]) => v === id)?.[0];
   const row = await poolRow(c, label ?? '', id, guardians);
-  // A failed read is not a "no".
-  if (row.factory_is_pool === null) throw new Error(row.errors[0] ?? 'the pool factory did not answer');
-  if (!row.factory_is_pool) return { found: false, why: 'not-blend' };
+  row.wasm = inst.wasm;
+  if (fork) {
+    // A fork's insurance fund answers in another form, and nothing we say about its pools needs it.
+    row.errors = row.errors.filter((e) => !/^(backstop\.|factory\.|PoolFact|Backstop )/.test(e));
+    if (row.can_install === 'yes') Object.assign(row, { can_install: 'unclear', can_install_reason: "the emergency stop was not tested on this pool's code" });
+  } else {
+    // A failed read is not a "no".
+    if (row.factory_is_pool === null) throw new Error(row.errors[0] ?? 'the pool factory did not answer');
+    if (!row.factory_is_pool) return { found: false, why: 'not-blend' };
+  }
   if (!label) row.name = row.onchain_name ?? 'Unnamed pool';
   return { found: true, row };
 }
