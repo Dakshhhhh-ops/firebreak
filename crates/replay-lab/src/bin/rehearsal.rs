@@ -265,8 +265,11 @@ impl World {
     fn renew(&mut self) {
         // shortcut: an entry of the copy that was deleted would come back, no request here deletes one
         for (key, (entry, until)) in self.e.to_ledger_snapshot().ledger_entries {
-            let entry = (Rc::new(*entry), until);
-            self.source.entries.insert(*key, entry);
+            // A new test ledger numbers its simulated signatures from the start again.
+            let signature = matches!(&*key, LedgerKey::ContractData(d) if matches!(d.key, ScVal::LedgerKeyNonce(_)));
+            if !signature {
+                self.source.entries.insert(*key, (Rc::new(*entry), until));
+            }
         }
         let e = ledger(&self.source);
         e.ledger().set(self.e.ledger().get());
