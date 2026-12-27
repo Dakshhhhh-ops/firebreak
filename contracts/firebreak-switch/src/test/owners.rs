@@ -257,6 +257,15 @@ fn the_owners_choose_where_the_pool_rests() {
     assert_eq!(choose(ON_ICE), STATUS_NOT_ALLOWED);
     assert_eq!((t.w.status(), t.switch.closed_status()), (FROZEN, FROZEN));
     t.w.backstop.set_queued(&0);
+    // 4 is always allowed. So if the pool can't be put on ice again after a request, and
+    // the door is stuck, one call by the owners helps.
+    assert_eq!(choose(ON_ICE), Ok(()));
+    t.w.backstop.set_queued(&80);
+    let repay = [(REPAY, &t.w.usdc, 1)];
+    assert_eq!(t.through(&t.user, &repay), Err(Some(1204)));
+    assert_eq!(choose(FROZEN), Ok(()));
+    assert_eq!(t.through(&t.user, &repay), DONE);
+    t.w.backstop.set_queued(&0);
     // It doesn't lift a stop by the owners, and without the door it waits for one.
     t.door.set_status(&FROZEN);
     assert_eq!((choose(ON_ICE), t.w.status()), (Ok(()), FROZEN));
@@ -384,10 +393,15 @@ fn only_the_door_gets_in() {
                 address: who,
                 invoke: &invoke,
             }]);
-            assert!(run(e, &invoke).is_err(), "{func}");
+            assert_eq!(run(e, &invoke), Err(None), "{func}"); // for want of a signature
         }
+        // The call itself is fine. A door hands nothing over, though: it isn't its own owner.
         e.mock_all_auths_allowing_non_root_auth();
-        assert_eq!(run(e, &invoke), Ok(()), "{func}"); // the call itself is fine
+        let fine = match func {
+            "hand_over" => fails(Error::WrongOwner),
+            _ => Ok(()),
+        };
+        assert_eq!(run(e, &invoke), fine, "{func}");
     }
 }
 
