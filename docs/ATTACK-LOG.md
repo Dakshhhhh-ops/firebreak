@@ -30,7 +30,7 @@ The rest, with every transaction that built it, is in [`deployments/testnet-atta
 
 **What is new in version 2:** it passes a request on at any price if nothing in it takes anything out of the pool: deposits, more collateral, repayments, and the end of one's own liquidation. All other requests are judged as before.
 
-**What is the same:** the attacks, their sizes, the delays, the price sources, what counts as paid, and every other rule on this page. Every attack here takes something out, so version 2 has to judge each of them just as version 1 did. The two counts are never added up.
+**What is the same:** the attacks, their sizes, the delays, the price sources, what counts as paid, and every other rule on this page. Every attack here takes something out, so version 2 has to judge each of them just as version 1 did. The log counts each version on its own. The site's start page adds them, and says so.
 
 ## One round
 

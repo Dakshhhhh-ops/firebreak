@@ -20,7 +20,7 @@ test("the start page adds up the attacks of the public log", () => {
 test("an attack that paid is in the line, also one on an earlier version of the door", () => {
   const paid = { ...log, ways: [{ ...log.ways[0], through_door: n(80, 2) }] };
   expect(line(paid)).toContain("160 attacks on the pool with the price door since 27 Dec 2026: 2 paid, $2,000 in total.");
-  expect(line({ ...log, earlier: [{ ...paid, started_at: "2026-12-26T17:00:00Z" }] })).toContain("400 attacks on the pool with the price door since 26 Dec 2026: 2 paid, $2,000 in total.");
+  expect(line({ ...log, earlier: [{ ...paid, started_at: "2026-12-26T17:00:00Z" }] })).toContain("400 attacks on the pool with the price door since 26 Dec 2026, all its versions together: 2 paid, $2,000 in total.");
 });
 
 test("the saved copy and an old count say when they were made", () => {
