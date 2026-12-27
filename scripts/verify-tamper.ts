@@ -72,6 +72,7 @@ const RUNS: Case[][] = [
   [
     ['a refusal of the door, told as a loan', /door story: every answer/, 1, (_r, _edit, d) => { refusedExit(d).answer = 'Done'; }],
     ["one of February's loans left out", /door story: after one bad price/, 1, (_r, _edit, d) => { d.story!.steps.splice(d.story!.steps.findIndex((s) => s.loan === 1 && s.refused), 1); }],
+    ['the loan refused at the price that was too low, left out', /door story: at a price that was too low/, 1, (_r, _edit, d) => { d.story!.steps.splice(d.story!.steps.findIndex((s) => s.tx.call === 'new_auction') + 2, 1); }],
     ['the loss left out', /door story: it shows the limit/, 1, (_r, _edit, d) => { d.story!.steps = d.story!.steps.filter((s) => !s.step.startsWith('A LOSS')); }],
     ['a pool that was not Active after a step', /door story: no bot/, 1, (_r, _edit, d) => { refusedExit(d).pool_status = '2 Admin_On_Ice'; }],
     ['the transaction that made the door', /door\.door was/, 2, (_r, _edit, d) => { d.contracts.door.tx = d.contracts.engine.tx; }],

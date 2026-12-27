@@ -14,7 +14,7 @@ export const PASSPHRASE = Networks.TESTNET;
 export const TESTNET_BID = 1_000_000;
 
 export const POOL_STATUS = ['Admin_Active', 'Active', 'Admin_On_Ice', 'On_Ice', 'Admin_Frozen', 'Frozen', 'Setup'] as const;
-export const RequestType = { Supply: 0, Withdraw: 1, SupplyCollateral: 2, WithdrawCollateral: 3, Borrow: 4, Repay: 5 } as const;
+export const RequestType = { Supply: 0, Withdraw: 1, SupplyCollateral: 2, WithdrawCollateral: 3, Borrow: 4, Repay: 5, DeleteLiquidationAuction: 9 } as const;
 
 /** SEP-40 `Asset::Stellar(address)` in the shape the spec encoder expects. */
 export const stellarAsset = (id: string) => ({ tag: 'Stellar', values: [id] });

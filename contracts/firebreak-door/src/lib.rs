@@ -2,14 +2,15 @@
 //!
 //! The pool's `min_collateral` rests at its maximum. Blend then refuses every
 //! request that leaves its user in debt after borrowing, taking collateral out,
-//! or taking over a debt. Requests that end without debt, deposits and
-//! repayments never meet that check and need no door.
+//! taking over a debt, or ending a liquidation. Requests that end without debt,
+//! deposits and repayments never meet that check and need no door.
 //!
 //! [`Door::submit`] and [`Door::flash_loan`] are the only way past it. In one
 //! transaction they judge the price of everything the user holds as collateral
 //! or debt or asks for, lower the number to the owner's normal one, pass the
-//! request on and raise the number again. A failure undoes all of it, and Soroban
-//! refuses calls back into a running contract, so nobody meets an open door.
+//! request on and raise the number again. If nothing can leave the pool, no price
+//! has to pass. A failure undoes all of it, and Soroban refuses calls back into a
+//! running contract, so nobody meets an open door.
 //!
 //! The rule for prices is the policy engine's `check`. See docs/DOOR.md.
 #![no_std]
@@ -52,6 +53,9 @@ const WITHDRAW_COLLATERAL: u32 = 3;
 const BORROW: u32 = 4;
 const FILL_LIQUIDATION: u32 = 6;
 const FILL_BAD_DEBT: u32 = 7;
+/// The ones with which nothing leaves the pool: deposits, collateral, repayments (Blend
+/// sends back only what is above the debt), and the end of one's own liquidation.
+const BRINGS: [u32; 4] = [0, SUPPLY_COLLATERAL, 5, 9];
 
 /// How a SEP-40 feed names an asset.
 #[contracttype]
@@ -95,7 +99,7 @@ pub struct Rule {
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 #[repr(u32)]
 pub enum Why {
-    /// The owner set no rule or no policy for this asset, or the engine didn't answer.
+    /// The owner set no rule or no policy for this asset.
     NoRule = 1,
     /// The policy calls the price abnormal.
     Abnormal = 2,
@@ -106,6 +110,8 @@ pub enum Why {
     NoSecondSource = 4,
     /// The pool's own price source says something else than the judged feed.
     PoolPriceDiffers = 5,
+    /// The policy engine itself failed, so nobody judged the price.
+    EngineFailed = 6,
 }
 
 #[contracttype]
@@ -249,8 +255,10 @@ fn counted(before: &pool::Positions, after: &pool::Positions, owed: i128, i: u32
 fn judge(e: &Env, pool: &Address, oracle: &FeedClient, asset: &Address) -> Result<(), Why> {
     let rule = Door::rule(e.clone(), asset.clone()).ok_or(Why::NoRule)?;
     let engine = engine::Client::new(e, &Door::engine(e.clone()));
-    let Ok(Ok(check)) = engine.try_check(pool, asset) else {
-        return Err(Why::NoRule);
+    let check = match engine.try_check(pool, asset) {
+        Ok(Ok(check)) => check,
+        Err(Ok(engine::Error::NoPolicy)) => return Err(Why::NoRule),
+        _ => return Err(Why::EngineFailed),
     };
     if check.tripped {
         return Err(Why::Abnormal);
@@ -294,10 +302,13 @@ fn forward(
     let reserves = c.get_reserve_list();
     let before = c.get_positions(from);
     let bits = touched(&c, &reserves, &before, requests, loan);
+    // Nothing can leave then, so no price has to pass. The pool checks the rest itself,
+    // as without a door.
+    let brings = loan.is_none() && requests.iter().all(|r| BRINGS.contains(&r.request_type));
 
     let oracle = FeedClient::new(e, &cfg.oracle);
     for (i, asset) in (0..).zip(reserves.iter()) {
-        if bits & (1 << i) == 0 {
+        if brings || bits & (1 << i) == 0 {
             continue;
         }
         if let Err(why) = judge(e, &c.address, &oracle, &asset) {
@@ -402,8 +413,8 @@ impl Door {
 
     // ---- anyone, for themselves
 
-    /// Blend's `submit` with the same arguments. Refuses with [`Outcome`], not
-    /// with an error, if a price doesn't pass and the request leaves debt.
+    /// Blend's `submit` with the same arguments. Refuses with [`Outcome`], not with
+    /// an error, if a price doesn't pass, something would leave and a debt would stay.
     pub fn submit(
         e: Env,
         from: Address,

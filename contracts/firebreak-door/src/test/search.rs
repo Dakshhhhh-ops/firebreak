@@ -1,10 +1,12 @@
 //! Attacks that nobody had to think of. Every kind of request, alone and in pairs,
-//! while the door is closed. And five people who hold both price sources in their
-//! hands and make random calls together.
+//! while the door is closed. Everything that only brings something, with the door and
+//! without it. And five people who hold both price sources in their hands and make
+//! random calls together.
 
 use super::{
     attacks::{account, publish},
-    ceiling::cap,
+    ceiling::{cap, Insurance},
+    twins::{bringing, lists, ways, Twins, BRINGING, ENDED, THROUGH_THE_DOOR},
     *,
 };
 use proptest::{
@@ -240,6 +242,124 @@ fn nobody_in_debt_gets_anything_while_a_price_is_too_low() {
     sweep(ONE / 2);
 }
 
+// ---- everything that only brings something, with the door and without it
+
+/// The prices are right, and everything around them is odd. USTRY has no policy, XLM is
+/// disabled, no ceiling leaves room for anything, and the insurance fund sells a bad debt
+/// and its interest.
+fn odd() -> Closed {
+    let c = closed(ONE);
+    let t = &c.t;
+    let (e, usdc, ustry, xlm) = (&t.w.e, &t.w.usdc, &t.w.ustry, &t.w.xlm);
+    let large = [(SUPPLY_COLLATERAL, xlm, 1_000_000), (BORROW, usdc, 600_000)];
+    assert_eq!(t.through(&account(t, 9), &large), DONE);
+    let mut config = t.pool.get_reserve(xlm).config;
+    config.enabled = false;
+    t.door.queue_set_reserve(xlm, &config);
+    e.ledger().with_mut(|l| l.timestamp += 200 * 86_400); // that loan bears interest
+    t.pool.set_reserve(xlm);
+
+    // USTRY is worth almost nothing for a while, and the fund gets half of user's debt.
+    let low = ONE / 20;
+    t.rounds(1, low, low);
+    let one = |asset: &Address| vec![e, asset.clone()];
+    let user = &t.user.address;
+    t.pool.new_auction(&0, user, &one(usdc), &one(ustry), &100);
+    t.rounds(5, low, low);
+    let whole = [
+        (FILL_LIQUIDATION, user, 100),
+        (REPAY, usdc, 60),
+        (WITHDRAW_COLLATERAL, ustry, 2_000),
+    ];
+    t.direct(&t.spare, &whole).unwrap();
+    t.rounds(1, ONE, ONE);
+    let fund = &t.w.backstop.address;
+    // BLNT Fixed's fund is real in these tests, and sells nothing here.
+    if t.pool.get_positions(fund).liabilities.len() == 1 {
+        let token = e.register_stellar_asset_contract_v2(t.owner.clone());
+        let token = token.address();
+        e.register_at(fund, Insurance, (token.clone(),));
+        for (kind, pays, gets) in [(1, usdc, &token), (2, &token, usdc)] {
+            t.pool
+                .new_auction(&kind, fund, &one(pays), &one(gets), &100);
+        }
+    }
+    cap(t, 0);
+    t.engine.remove_policy(&t.pool.address, ustry);
+    c
+}
+
+type Build = fn() -> Closed;
+
+/// What is wrong with USTRY's price, or with everything else.
+const WORLDS: [(&str, Build); 6] = [
+    ("is a hundred times too high", || closed(ONE * 100)),
+    ("is too low", || closed(ONE / 2)),
+    ("is too low at the second source", || {
+        let c = closed(ONE);
+        c.t.rounds(1, ONE, ONE / 2);
+        c
+    }),
+    ("is two days old", || {
+        let c = closed(ONE);
+        c.t.w.e.ledger().with_mut(|l| l.timestamp += 2 * 86_400);
+        c
+    }),
+    ("is right, and nothing else", odd),
+    ("is right", || closed(ONE)),
+];
+
+/// Answers how many lists failed, left no debt, left a debt, and ended a liquidation.
+fn compare(world: Build, caller: usize) -> [u32; 4] {
+    let every = std::env::var("DOOR_PAIRS").is_ok();
+    let requests = |c: &Closed| {
+        let amounts = [10 * UNIT, 700 * UNIT, 1, 0, -1, i128::MAX];
+        let amounts = &amounts[..if every { 6 } else { 2 }];
+        bringing(c.t.assets(), &c.t.owner, amounts)
+    };
+    let mut seen = [0; 4];
+    for part in lists(&requests(&world()), every).chunks(150) {
+        let c = world(); // which never frees memory, so each part gets a new one
+        let (t, all) = (&c.t, requests(&c));
+        let [payer, receiver] = [7, 8].map(|n| account(t, n));
+        let [a, b, liquidated] = &c.callers;
+        let people = [a, b, liquidated, &c.victim, &payer, &receiver].map(|who| &who.address);
+        let twins = Twins::new(&t.w.e, &t.pool.address, &t.door.address, &people);
+        let before = twins.look();
+        for places in part {
+            let mut list = Vec::new(&t.w.e);
+            places.iter().for_each(|i| list.push_back(all[*i].clone()));
+            let who = ways(caller, people.len(), places);
+            seen[twins.send(THROUGH_THE_DOOR, who, &list, &before) as usize] += 1;
+        }
+    }
+    seen
+}
+
+/// Whatever the prices are, the door says what the pool says without a door, and changes
+/// the same. Nobody owes more after it, has less in the pool or got tokens for nothing,
+/// and nothing is counted. DOOR_PAIRS=1 sends more amounts, every pair, and every three
+/// of the larger ones.
+#[test]
+fn what_only_brings_something_passes_as_without_the_door() {
+    for (price, world) in WORLDS {
+        let mut seen = [0; 4];
+        std::thread::scope(|s| {
+            let all = [0, 1, 2, 3].map(|caller| s.spawn(move || compare(world, caller)));
+            for these in all.map(|part| part.join().unwrap()) {
+                seen.iter_mut().zip(these).for_each(|(n, more)| *n += more);
+            }
+        });
+        let sent: u32 = seen.iter().sum();
+        let [failed, no_debt, debt, ended] = seen;
+        std::println!(
+            "The price {price}: {sent} lists, the same with and without the door. {failed} \
+             failed, {no_debt} left no debt, {debt} left one, {ended} ended a liquidation"
+        );
+        assert!(seen.iter().all(|n| *n > 0)); // or this shows nothing
+    }
+}
+
 // ---- five people with both price sources in their hands
 
 /// The first four have a loan, the fifth only collateral.
@@ -264,6 +384,8 @@ enum Op {
     },
     /// Rounds with these prices on the feed, and on the second source as well or not.
     Rounds(u32, [i128; 3], bool),
+    /// So many hours without a price. Blend uses none that is older than a day.
+    Silence(u64),
     /// Anybody can start a liquidation, and can make the other calls of the last kind.
     Liquidate(usize),
     Anyone(u32, usize),
@@ -286,13 +408,15 @@ fn ops() -> impl Strategy<Value = Op> {
     };
     let all = &[0, 1, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 6, 9];
     let some = &[0, 2, 3, 4, 5, 5, 5, 5];
+    let bring = &[0, 2, 2, 5, 5, 5, 9, 9, 9];
     let who = || 0..=BORROWERS;
     // Mostly somebody with room for more debt, and mostly a small part.
     let filler = prop_oneof![Just(BORROWERS), who()];
     let percent = prop_oneof![1..=12i128, 1..=100i128];
     let beside = (asks(some, 0..2), asks(some, 0..3));
+    let list = prop_oneof![2 => asks(all, 1..4), 1 => asks(bring, 1..4)];
     prop_oneof![
-        8 => (0..5u32, who(), any::<bool>(), who(), who(), asks(all, 1..4)).prop_map(
+        12 => (0..5u32, who(), any::<bool>(), who(), who(), list).prop_map(
             |(way, from, alone, payer, to, before)| Op::Call {
                 way,
                 people: if alone { [from; 3] } else { [from, payer, to] },
@@ -324,6 +448,7 @@ fn ops() -> impl Strategy<Value = Op> {
         ),
         4 => (1..5u32, prices(), 0..5u32).prop_map(|(n, p, both)| Op::Rounds(n, p, both > 0)),
         1 => (12..26u32).prop_map(|n| Op::Rounds(n, [ONE; 3], true)),
+        1 => (1..36u64).prop_map(Op::Silence),
         4 => (0..BORROWERS).prop_map(Op::Liquidate),
         2 => (0..3u32, who()).prop_map(|(call, who)| Op::Anyone(call, who)),
     ]
@@ -382,13 +507,15 @@ fn liquidate(t: &T, who: &Address, [held, owed]: &Position) {
 /// the largest possible loan.
 type Loan = (usize, i128, usize, i128);
 
-/// All calls. By the door: loans, withdrawals, fills and refusals. And fills at the pool.
-type Seen = [u32; 6];
+/// All calls. By the door: loans, withdrawals, fills and refusals. Fills at the pool. And
+/// lists that only bring something, and how many of them end a liquidation.
+type Seen = [u32; 8];
 
 /// Nobody but the test knows the true prices, so it looks at every call with 63 of
 /// them. Whatever they are, no call makes the debt that nobody's collateral covers
 /// grow by more than the ceiling counted. Left out are the people whose auction is
-/// being filled: what it takes from them is Blend's own rule.
+/// being filled: what it takes from them is Blend's own rule. What only brings something
+/// has to do the same without the door.
 fn run(loans: List<Loan>, wrong: [i128; 3], ops: List<Op>) -> Result<Seen, TestCaseError> {
     let t = setup();
     let e = &t.w.e;
@@ -415,6 +542,8 @@ fn run(loans: List<Loan>, wrong: [i128; 3], ops: List<Op>) -> Result<Seen, TestC
         }
         assert_eq!(t.door.submit(who, who, who, &list), Outcome::Done);
     }
+    let all: List<_> = people.iter().collect();
+    let twins = Twins::new(e, &t.pool.address, &t.door.address, &all);
     t.rounds(24, ONE, ONE); // two hours: nothing of this counts any more
     publish(&t, 1, wrong, wrong);
     cap(&t, 200);
@@ -423,7 +552,7 @@ fn run(loans: List<Loan>, wrong: [i128; 3], ops: List<Op>) -> Result<Seen, TestC
         liquidate(&t, &people[i], &now[i]);
     }
 
-    let mut seen = [0; 6];
+    let mut seen = [0; 8];
     for op in ops {
         let used = t.assets().map(|a| t.door.used(a));
         let mut asked = List::new();
@@ -432,6 +561,11 @@ fn run(loans: List<Loan>, wrong: [i128; 3], ops: List<Op>) -> Result<Seen, TestC
             Op::Rounds(n, feed, both) => {
                 publish(&t, *n, *feed, if *both { *feed } else { [ONE; 3] });
                 now = book(&t, &people); // with the interest since
+                continue;
+            }
+            Op::Silence(hours) => {
+                e.ledger().with_mut(|l| l.timestamp += hours * 3_600);
+                now = book(&t, &people);
                 continue;
             }
             Op::Liquidate(who) => liquidate(&t, &people[*who], &now[*who]),
@@ -483,6 +617,13 @@ fn run(loans: List<Loan>, wrong: [i128; 3], ops: List<Op>) -> Result<Seen, TestC
                         i = (i..i + 3).find(|i| there[i % 3] > 0).unwrap_or(i);
                     }
                     list.push_back(request(kind, t.assets()[i % 3], amount));
+                }
+                let brings = asked.iter().all(|ask| BRINGING.contains(&ask.0));
+                if brings && flash.is_none() {
+                    let who = [*from, *payer, *to];
+                    let did = twins.send(THROUGH_THE_DOOR, who, &list, &twins.look());
+                    seen[6] += 1;
+                    seen[7] += (did == ENDED) as u32;
                 }
                 let [from, payer, to] = [from, payer, to].map(|i| &people[*i]);
                 let loan = flash.map(|(asset, amount)| pool::FlashLoan {
@@ -550,7 +691,7 @@ fn run(loans: List<Loan>, wrong: [i128; 3], ops: List<Op>) -> Result<Seen, TestC
 fn no_call_opens_more_debt_than_the_ceiling_counted() {
     let cases = std::env::var("PROPTEST_CASES").map_or(16, |n| n.parse().unwrap());
     let seed = std::env::var("PROPTEST_RNG_SEED").map_or(1, |n| n.parse().unwrap());
-    let seen = RefCell::new([0; 6]);
+    let seen = RefCell::new([0; 8]);
     let mut runner = TestRunner::new(ProptestConfig {
         cases,
         rng_seed: RngSeed::Fixed(seed),
@@ -567,11 +708,12 @@ fn no_call_opens_more_debt_than_the_ceiling_counted() {
     });
     result.unwrap_or_else(|e| panic!("seed {seed}, {cases} cases: {e}"));
     let all = seen.into_inner();
-    let [calls, loans, taken, fills, refused, direct] = all;
+    let [calls, loans, taken, fills, refused, direct, brought, ended] = all;
     std::println!(
         "seed {seed}: {cases} cases, {calls} calls. By the door {loans} lists with loans, \
          {taken} with withdrawals, {fills} with fills, {refused} refused. {direct} fills \
-         at the pool"
+         at the pool. {brought} lists only brought something and did the same without the \
+         door, {ended} of them ended a liquidation"
     );
     assert!(cases < 50 || all.iter().all(|n| *n > 0)); // or this shows nothing
 }
