@@ -6,7 +6,7 @@ Our tests, reviews and attacks are our own work. So since 27 December 2026 five 
 
 | Tool | What it looked at | Findings | Fixed | Stay |
 |---|---|---|---|---|
-| [Scout](https://github.com/CoinFabrik/scout-audit) 0.3.19, made for Stellar contracts | All eight of our contract packages | 130 | 0 | 130 |
+| [Scout](https://github.com/CoinFabrik/scout-audit) 0.3.19, made for Stellar contracts | All eight of our contract packages, not the helpers for our tests | 130 | 0 | 130 |
 | [cargo audit](https://rustsec.org) 0.23.0, a public list of holes in Rust packages | All packages that our Rust programs and tests are built from | 5 | 1 | 4 |
 | [cargo deny](https://github.com/EmbarkStudios/cargo-deny) 0.22.3, licences and origin | The same packages, against [our list](../deny.toml) | 0 | 0 | 0 |
 | [npm audit](https://docs.npmjs.com/cli/commands/npm-audit) 10.9.9, a public list of holes in JavaScript packages | What our library, the website, the pool census and the example for apps install | 16 | 13 | 3 |
@@ -63,7 +63,7 @@ One of its 39 rules did not work. `known_vulnerabilities` could not read its own
 
 ## The 29 findings that Scout calls critical
 
-All 29 come from one rule, `integer_overflow_or_underflow`: a sum could get too big for its place in memory. Our builds check every sum (`overflow-checks` in [Cargo.toml](../Cargo.toml)), so such a call stops and is undone. It never goes on with a wrong number. The question left is whether a stranger could use that to block the stop or the door. We went through all 29 and found no way. **We judged this ourselves. Nobody outside has confirmed it.**
+All 29 come from one rule, `integer_overflow_or_underflow`: a sum could get too big for its place in memory. Our builds check every sum (`overflow-checks` in [Cargo.toml](../Cargo.toml)), so such a call stops and is undone. It never goes on with a wrong number. The question left is whether a stranger could use that to block the emergency stop or the door. We went through all 29 and found no way. **We judged this ourselves. Nobody outside has confirmed it.**
 
 | Kind, and how many | Lines | Why it can't be reached |
 |---|---|---|
@@ -74,7 +74,7 @@ All 29 come from one rule, `integer_overflow_or_underflow`: a sum could get too 
 | The place of an asset in a row of 32 bits, 3 | `door` 194, 219, 300 | Blend allows [30 assets](https://github.com/blend-capital/blend-contracts-v2/blob/0bf9b74d22affa230554c0422d29936011c61e75/pool/src/constants.rs#L16) in a pool |
 | Counting stops, 2 | `guardian` 440, `policy` 380 | The counter ends after 4,294,967,296 stops. With one every five seconds that takes 680 years |
 | One setting times another, 1 | `policy` 109 | Each has 32 bits, and the result has room for 128 |
-| Time between two prices of the test feed, 1 | `thin-market-oracle` 205 | Whoever creates the feed sets it once. Ours is five minutes, and it would take three years |
+| Time between two prices of the test feed, 1 | `thin-market-oracle` 205 | Whoever creates the feed sets it once. Ours is five minutes. It would have to be about three years |
 | Amounts of tokens, 4 | `door` 346, 358, 359, 560 | These depend on what a stranger does. One account can hold at most 9.2 × 10^18 of a Stellar token's smallest units, and the sum has room for millions of times that. The pool's owner picks the tokens. If somebody could make that many, their own request would stop and be undone, and nobody else's |
 
 ## cargo audit: findings that stay
