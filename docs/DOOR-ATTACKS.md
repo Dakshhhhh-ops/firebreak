@@ -10,7 +10,7 @@
 |---|---|---|
 | Borrow, take collateral out while in debt, or keep a flash loan, straight at the pool | Refused by Blend | `at_the_maximum_debt_cannot_grow_and_collateral_cannot_leave` |
 | The same with Blend's third way in, `submit_with_allowance` | Refused by Blend | `submit_with_allowance_is_closed_too` |
-| Every kind of request, alone and in every pair, from below zero to the largest amount, while a price is far too high or too low. At the pool, with an allowance, as a flash loan and at the door. By somebody in debt, somebody without one, and somebody who is being liquidated | Nobody who still owed something had got a loan or collateral, in 237,600 calls | `nobody_in_debt_gets_anything_while_a_price_is_too_high`, `..._too_low` |
+| Every kind of request, alone and in every pair, from below zero to the largest amount, while a price is far too high or too low. At the pool, with an allowance, as a flash loan and at the door. By somebody in debt, somebody without one, and somebody who is being liquidated | Nobody who still owed something had got a loan or collateral, in 118,800 calls, run twice: on the native code and on the built files | `nobody_in_debt_gets_anything_while_a_price_is_too_high`, `..._too_low` |
 
 ## In the middle of a request
 
@@ -32,8 +32,11 @@
 | Let the pool use another price than the one that was judged, or other decimals | Refused | `the_price_the_pool_uses_must_be_the_judged_one`, `decimals_are_converted` |
 | Two honest sources that differ by almost as much as the rule allows, both times in the borrower's favour | The loan is larger, 773 dollars instead of 675 against 1,000. The collateral still covers it | `honest_sources_that_differ_leave_no_debt_open` |
 | **Two second sources, one of them wrong together with the feed** | **Passes.** One that agrees is enough for the engine, so two are only as good as the weaker one. They help when one goes silent | `of_two_second_sources_the_weaker_one_decides` |
-| **Move only one of the two sources, so that honest people in debt are refused** | **Works, for as long as the two disagree.** Deposits, repayments and leaving without a debt go on | `a_bad_price_is_refused_and_recorded`, `a_request_that_ends_without_debt_is_never_refused` |
-| **Start somebody's liquidation at a false price, then keep one source wrong** | **Works.** They can save the loan only by paying back everything in one request, and after about 33 minutes the collateral goes for nothing. Without the door, more collateral or a smaller debt would do. The first round with both sources right ends it, or another second source set by the owner | `a_liquidation_at_a_refused_price_ends_only_with_the_whole_debt`, `one_wrong_source_keeps_them_waiting_longer_than_the_liquidation_takes` |
+| **Move only one of the two sources, so that honest people in debt are refused** | **Works, for as long as the two disagree.** Deposits, repayments, ending one's own liquidation and leaving without a debt go on | `a_bad_price_is_refused_and_recorded`, `a_request_that_ends_without_debt_is_never_refused` |
+| **Start somebody's liquidation at a false price, then keep one source wrong, so that they can't end it** | **Worked in an earlier version.** Only paying back everything helped, and after about 33 minutes the collateral went for nothing. Now more collateral or a smaller debt ends it at any price, as without the door | `one_wrong_source_keeps_nobody_from_ending_a_liquidation`, `a_liquidation_ends_at_any_price_as_without_the_door` |
+| Compare what only brings something in (deposits, more collateral, repayments, the end of one's own liquidation) with the same pool without a door, at true, false and missing prices | The same answer and the same balances for every list, 140,592 lists on the native code and as many on the built files | `what_only_brings_something_passes_as_without_the_door` |
+| Hide one loan or one withdrawal in a list of requests that need no price, at the start, in the middle and at the end | Refused | `one_loan_or_withdrawal_anywhere_in_a_list_is_judged` |
+| **End a liquidation that is right, while the pool reads a false high price** | **Works, as at every Blend pool.** It buys no loan, and anybody can start the liquidation again | `a_false_high_price_ends_a_right_liquidation` |
 | **Feed and second source wrong together** | **Passes.** So does a second source that only repeats the feed, which the engine can't see. Then only the hourly ceiling is left | `a_slow_climb_that_fools_both_sources_meets_the_ceiling` |
 
 ## Past the ceiling, with both sources wrong
@@ -48,7 +51,7 @@
 | Split an exit into steps, or shrink one debt and not the other, 4,000 random cases each | No more is free than the exact part | `what_is_not_counted_never_leaves_a_debt_worse_covered`, `splitting_an_exit_frees_nothing_more` |
 | Loans so small that rounding might lose them | All of them counted | `many_tiny_loans_add_up` |
 | Borrow just before and just after the full hour, or wait until the count expires | No 60 minutes above the ceiling. The count is kept for a day and needed for two hours | `any_sixty_minutes_stay_under_the_ceiling`, `the_count_lives_longer_than_it_is_needed` |
-| Five people who set both prices as they like and make random calls together, 874,770 calls in 59,850 cases | No call left more debt without cover than the ceiling counted. Left out are the people whose auction is being filled, because what that takes from them is Blend's own rule. With the hole above put back, the same test finds it by itself | `no_call_opens_more_debt_than_the_ceiling_counted` |
+| Five people who set both prices as they like and make random calls together, 425,647 calls in 29,050 cases | No call left more debt without cover than the ceiling counted. Left out are the people whose auction is being filled, because what that takes from them is Blend's own rule. With the hole above put back, the same test finds it by itself | `no_call_opens_more_debt_than_the_ceiling_counted` |
 | **Use the ceiling up, so that nobody else can borrow** | **Works, for one to two hours, for little more than fees.** It takes no money of one's own if another pool lends the collateral. A higher ceiling ends it at once | `a_blocker_pays_almost_nothing_and_the_owner_can_end_it`, `a_blocker_can_borrow_the_collateral` |
 
 ## The owner's functions, and size
@@ -77,16 +80,25 @@ cargo test --locked -p firebreak-door
 
 This runs all of the above, with every kind of request alone and 16 cases of random calls, always the same ones.
 
-It takes 2 to 3 minutes on GitHub's machines ([a run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52144459064)). They also did a longer search, by [`door-long-runs.yml`](../.github/workflows/door-long-runs.yml): [the run of 27 December 2026](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52144459067). It did everything twice, on the contract's native code and on the built files in [`deployments/wasm`](../deployments/wasm), which are the ones on the test network. All tests of the door pass on both.
+It takes about 7 minutes on GitHub's machines ([a run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52166437985)). They also did a longer search, by [`door-long-runs.yml`](../.github/workflows/door-long-runs.yml): [the run of 27 December 2026](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52169658305). It did everything twice, on the contract's native code and on the built files in [`deployments/wasm`](../deployments/wasm), which are the ones on the test network.
+
+These counts are for the present version of the door, and for no other. The first characters of each file's SHA-256 stand beside them. An earlier version had a longer search, and its counts are not added here.
 
 | Search | Native code | Built files |
 |---|---|---|
+| SHA-256 of the file | `lib.rs`, `55fd5a2a765ee1f2` | `firebreak_door.wasm`, `4da09276caaa09cb` |
 | Every kind of request, alone and in every pair | 118,800 calls | 118,800 calls |
-| Random calls by five people | 547,396 calls in 37,450 cases | 327,374 calls in 22,400 cases |
+| One request that takes something, hidden in a list | 67,776 lists | 67,776 lists |
+| Lists that only bring something, with and without the door | 140,592 lists | 140,592 lists |
+| Random calls by five people | 260,629 calls in 17,800 cases | 165,018 calls in 11,250 cases |
+
+Most of these lists fail, and that is part of the test: 66,384 of the 67,776, and 130,194 of the 140,592. The second kind fails without the door too, list by list.
 
 We found no way past the door in any of them. The run also puts the hole back that we had, to see whether the random calls find it. They do, in half a minute.
 
-Its log names the seed of every 50 random cases, so each of them can be repeated. The same on your own machine:
+GitHub marks this run as failed, because of one other test. That one ran the door on a copy of the pool code of BLNT Fixed, where 82 of 83 tests passed. In the last one we swap a token's code, and that pool then refused a request which the test expected to go through. Nothing got out.
+
+The log of the run names the seed of every 50 random cases, so each of them can be repeated. The same on your own machine:
 
 ```sh
 export CARGO_PROFILE_DEV_OPT_LEVEL=2 # faster, because the tests interpret contract files

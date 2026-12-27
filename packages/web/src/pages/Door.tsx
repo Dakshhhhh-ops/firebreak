@@ -1,18 +1,19 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import logJson from "../generated/attacklog.json";
 import doorJson from "../generated/door.json";
-import { asDoor, asLog, type AttackLog, type Count, type Door as Record_, type Recorded, type Step, sum, type Verdict, verdict } from "../lib/door";
+import switchJson from "../generated/switch.json";
+import { useAttackLog, withDoor, without } from "../lib/attacklog";
+import { asDoor, type AttackLog, type Count, type Door as Record_, openPool, type Recorded, type Step, sum, type Verdict, verdict } from "../lib/door";
+import { throwawayKey } from "../lib/chain";
 import { count, date, dateTime, int, usd, usdShort } from "../lib/format";
 import { type Loan, rob, type Run } from "../lib/rob";
 import { ContractLink, Section, Table, Tx } from "../ui";
 
 const REPO = "https://github.com/Dakshhhhh-ops/firebreak";
-/** Written by scripts/attack-log.ts after every few rounds. The copy in the repo stands in when it can't be read. */
-const SUMMARY = "https://raw.githubusercontent.com/Dakshhhhh-ops/firebreak/attack-log/summary.json";
-const door = asDoor(doorJson), copy = asLog(logJson);
+const door = asDoor(doorJson);
 const WITHOUT = "Without Firebreak", WITH = "With Firebreak";
 
-export function Door() {
+export function Door({ arg }: { arg: string }) {
+  useEffect(() => { document.getElementById(arg)?.scrollIntoView(); }, [arg]);
   return (
     <div className="door">
       <header className="page-head">
@@ -25,6 +26,7 @@ export function Door() {
       {door?.run && <February d={door} run={door.run} />}
       {door?.run && <OneOfEach d={door} run={door.run} />}
       <Log />
+      <OpenPools story={switchJson} />
       <Limits loss={door?.run?.loss} />
     </div>
   );
@@ -37,6 +39,8 @@ function Try({ d }: { d: Record_ }) {
   const [run, setRun] = useState<Run | null>(null);
   const stage = useRef<HTMLDivElement>(null);
   const busy = !!run && run.stage !== "over";
+  // Makes the key and opens the connection now, so the run doesn't start with it. If that fails, the run says why.
+  useEffect(() => { throwawayKey().catch(() => {}); }, []);
   const start = () => {
     if (busy) return;
     setRun({ stage: "money" });
@@ -87,7 +91,7 @@ function said(d: Record_, run: Run | null, small: string, big: string): ReactNod
     : `Without Firebreak, the pool lent you ${usd(run.open.got)}. With Firebreak, it refused: the price had jumped too far.`;
   return {
     money: "Getting ready: fake money for your key.",
-    turn: "Another visitor is at it right now. Waiting for your turn, less than a minute.",
+    turn: "Another visitor is at it right now. Waiting for your turn, a minute or two.",
     prices: "Getting ready: a fresh normal price in both price sources.",
     honest: `1 of 4: you borrow ${small} honestly, from the pool with Firebreak.`,
     jump: `2 of 4: the price jumps. You write $${d.prices.bad} instead of $${d.prices.normal} where both pools read it.`,
@@ -151,18 +155,14 @@ function OneOfEach({ d, run }: { d: Record_; run: Recorded }) {
 const utc = (iso: string) => `${dateTime(Date.parse(iso) / 1000)} UTC`;
 
 function Log() {
-  const [log, setLog] = useState({ s: copy, offline: false });
-  useEffect(() => {
-    fetch(SUMMARY).then((r) => r.json()).then(asLog, () => null).then((s) => setLog({ s: s ?? copy, offline: !s }));
-  }, []);
-  return log.s && <LogTable {...log} s={log.s} now={Date.now()} />;
+  const { s, offline } = useAttackLog();
+  return s && <LogTable s={s} offline={offline} now={Date.now()} />;
 }
 
 /** Shorter than the labels in the file, which stand in the table below. */
 const WAY: Record<string, string> = { one_loan: "One loan", three_loans: "Three loans at once", flash_loan: "Flash loan, never paid back", collateral_out: "Taking the security out", by_allowance: "Loan with an allowance" };
 
 export function LogTable({ s, offline, now }: { s: AttackLog; offline: boolean; now: number }) {
-  const withDoor = (l: AttackLog) => sum(l.ways.flatMap((w) => [w.straight, w.through_door]));
   const got = (c: ReturnType<typeof sum>) => c.paid ? `${usd(c.usd)}, in ${count(c.paid, "attack")}` : "nothing";
   const cell = (c: Omit<Count, "last_tx">) => <><strong className={c.paid ? "bad" : "good"}>{int(c.paid)} of {int(c.attempts)}</strong>{c.other > 0 && <small> {int(c.other)} unclear</small>}</>;
   // One element, because on phones the cell is a grid.
@@ -172,12 +172,12 @@ export function LogTable({ s, offline, now }: { s: AttackLog; offline: boolean; 
   return (
     <Section id="log" title="The attack log" note={<p>A program attacks two more test pools about every five minutes, equal except for the door. Every attack is written down, whoever wins. We wrote <a href={`${REPO}/blob/main/docs/ATTACK-LOG.md`}>the rules</a> before the first round. <a href={`${REPO}/tree/attack-log`}>Every round</a> is public.</p>}>
       <div className="count">
-        <p><strong>We attacked the pool with Firebreak {int(withDoor(s).attempts)} times, in {s.ways.length} different ways, with no bot running. The attacker got {got(withDoor(s))}.</strong></p>
+        <p><strong>We attacked the pool with Firebreak {int(withDoor(s).attempts)} times, in {s.ways.length} different ways, with no bot running. It paid out {got(withDoor(s))}.</strong></p>
         <table className="duel">
           <thead><tr><th scope="col">Attacks that got money out</th><th scope="col">{WITHOUT}</th><th scope="col">{WITH}</th></tr></thead>
           <tbody>
             {s.ways.map((w) => <tr key={w.way}><th scope="row">{WAY[w.way] ?? w.label}</th><td>{cell(w.open)}</td><td>{cell(sum([w.straight, w.through_door]))}</td></tr>)}
-            <tr className="got"><th scope="row">Attacker got</th>{money(sum(s.ways.map((w) => w.open)))}{money(withDoor(s))}</tr>
+            <tr className="got"><th scope="row">The pool paid out</th>{money(without(s))}{money(withDoor(s))}</tr>
             <tr><th scope="row">Honest loans, normal price</th><td className="muted">not asked</td><td><strong className={s.honest.paid < s.honest.asked ? "bad" : "good"}>{int(s.honest.paid)} of {int(s.honest.asked)}</strong> lent{s.honest.refused > 0 && <small> {int(s.honest.refused)} refused</small>}{lost > 0 && <small> {int(lost)} without an answer from the network</small>}</td></tr>
           </tbody>
         </table>
@@ -193,15 +193,29 @@ export function LogTable({ s, offline, now }: { s: AttackLog; offline: boolean; 
         <p>Where security was taken out, it was the attacker's own. It should have stayed in the pool for the debt. {s.honest.last_tx && <>The last honest loan: <Tx hash={s.honest.last_tx} />. </>}The pools: <ContractLink id={s.open_pool} /> without Firebreak, <ContractLink id={s.door_pool} /> with it.</p>
       </details>
       <p>{offline ? "The newest count can't be read right now. This one was made" : "Counted"} on {utc(s.made_at)}{!offline && old && ", more than an hour ago, so it is behind"}. {int(s.rounds)} rounds since {utc(s.started_at)}, the last one on {utc(s.last_round_at)}. In {int(s.disturbed)} of them something got in the way, and they still count. {int(s.unfinished)} more never finished, and {int(s.not_landed)} attacks never reached the network in time.</p>
-      {s.earlier.map((e) => <p key={e.door}>Before that we attacked an earlier version of the door {int(withDoor(e).attempts)} times, until {utc(e.last_round_at)}. The attacker got {got(withDoor(e))}.</p>)}
+      {s.earlier.map((e) => <p key={e.door}>Before that we attacked an earlier version of the door {int(withDoor(e).attempts)} times, until {utc(e.last_round_at)}. It paid out {got(withDoor(e))}.</p>)}
       <p><strong>Not attacked here,</strong> because we know they get through or the door doesn't cover them: a price pushed up slowly, two price sources that are wrong together, and liquidations.</p>
+    </Section>
+  );
+}
+
+export function OpenPools({ story }: { story: unknown }) {
+  const loan = openPool(story);
+  if (!loan) return null;
+  return (
+    <Section id="open-pools" title="Pools that are already open" note={<p>Our own test pool, built like Fixed v2.1. Nobody at a real pool has agreed to it or asked for it.</p>}>
+      <div className="pair">
+        <div><h3>What it does</h3><p>The same lock, with a second small contract in between, for pools whose owners can only set the status: whether the pool lends. It checks every new loan.</p></div>
+        <div><h3>What it can't do</h3><p>People already in debt can still take collateral out at a false price. The hourly ceiling only slows that down.</p></div>
+      </div>
+      <p>At the same wrong price, February's second loan got {usd(loan.paid.usd)} before <Tx hash={loan.paid.tx.hash} /> and nothing after <Tx hash={loan.refused.tx.hash} />. <a href={`${REPO}/blob/main/docs/DOOR.md#a-pool-whose-admin-can-only-set-the-status`}>How it works</a>.</p>
     </Section>
   );
 }
 
 function Limits({ loss }: { loss?: Step }) {
   const limits: [string, ReactNode][] = [
-    ["It needs full control of the pool.", "The door has to be the pool's admin. That suits new pools. The largest pool open today can't install it. A pool can have the door or our emergency stop, not both."],
+    ["It needs full control of the pool.", "The door has to be the pool's admin. Where the owners can only set the pool's status, it needs a second contract and stops less. A pool can have the door or our emergency stop, not both."],
     ["Apps have to borrow through our contract.", "Blend's own page and other apps can't borrow from such a pool until they do."],
     ["It needs a second price source.", "If that one goes silent, nobody can borrow, and people in debt have to pay everything back before they can take their security out."],
     ["Some wrong prices get through.", <>A price pushed up slowly, or two sources that are wrong together. Then only a limit on what may leave in an hour is left. {loss && <>We recorded that as well: with both sources wrong, the door lent {usd(loss.usd)}. <Tx hash={loss.tx.hash} /></>}</>],

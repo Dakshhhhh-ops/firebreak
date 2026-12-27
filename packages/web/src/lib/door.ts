@@ -48,7 +48,16 @@ function recorded(d: Door, story: unknown): Recorded | undefined {
   return { jump, honest, loans, loss: first("door", (s) => s.loan === undefined && s.usd > honest.usd) };
 }
 
-const WHY = ["", "NoRule", "Abnormal", "CannotJudge", "NoSecondSource", "PoolPriceDiffers"];
+/** deployments/testnet-switch.json: February's second loan at one pool, paid before its owners let the door in and refused at the same price after. */
+export function openPool(story: unknown): { paid: Step; refused: Step } | null {
+  const { steps, finished_at } = (story ?? {}) as { steps?: RawStep[]; finished_at?: string };
+  if (!finished_at || !Array.isArray(steps)) return null;
+  const loan = (answer: string, got: (usd: number) => boolean) => steps.find((s) => s.loan === 1 && s.answer === answer && got(s.usd) && isTx(s.tx));
+  const paid = loan("Done", (usd) => usd > 0), refused = loan("Refused: Abnormal", (usd) => usd === 0);
+  return paid && refused ? { paid, refused } : null;
+}
+
+const WHY = ["", "NoRule", "Abnormal", "CannotJudge", "NoSecondSource", "PoolPriceDiffers", "EngineFailed"];
 /** What a call came to: `Done`, `Refused: <reason>` by the door, or the error of a failed transaction. As in scripts/door-lib.ts. */
 export function answerOf({ ok, code, value }: { ok: boolean; code: number | null; value?: unknown }): string {
   if (!ok) return code === null ? "failed" : `contract #${code}`;

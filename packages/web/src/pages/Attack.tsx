@@ -20,7 +20,7 @@ export function timed({ honest, jump, loans }: Recorded): Shown[] {
 const lent = (steps: Shown[], pool: Pool) => steps.reduce((n, s) => (s.pool === pool && s.loan !== undefined ? n + s.usd : n), 0);
 
 /** One recorded attack on two test pools, played on a button press. The same table as in the README, filled in step by step. */
-export function Attack({ d, run }: { d: Door; run: Recorded }) {
+export function Attack({ d, run, auto }: { d: Door; run: Recorded; auto?: boolean }) {
   const steps = timed(run), start = steps[0].at, end = steps.at(-1)!.at;
   const [at, setAt] = useState(-Infinity);
   const stage = useRef<HTMLDivElement>(null);
@@ -36,6 +36,8 @@ export function Attack({ d, run }: { d: Door; run: Recorded }) {
     setAt(still ? end : start);
     stage.current?.scrollIntoView({ block: "nearest", behavior: still ? "auto" : "smooth" });
   }
+  // "Play the recorded attack" on the start page leads here.
+  useEffect(() => { if (auto) play(); }, [auto]);
 
   return (
     <section className="play" aria-label="The same attack on two pools">

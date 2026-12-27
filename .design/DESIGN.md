@@ -4,7 +4,7 @@ Precise, mechanical, welcoming. Avoid theatrical motion, speculation and crowdin
 
 ## Tokens and layout
 
-Use --night #151515, --paper #f5f4f2, --lilac #bbaaff, --violet #7052d5 with neutral 1px dividers. DM Sans Variable for editorial copy, B612 Mono for instruments, B612 in existing data views. Headings scale from 44 to 88 px and body text from 16 to 20 px. Space in 8, 16, 24, 40 and 80 px steps. Keep panels square, round buttons by 8 px and dots fully. Use two columns in a 1280px container, one column on phones. Header menus sit above scenes. Keep native focus, cursor and scrolling.
+Use --night #151515, --paper #f5f4f2, --lilac #bbaaff, --violet #7052d5 with neutral 1px dividers. DM Sans Variable for all copy, B612 Mono for instruments. Tool pages stay light and use --violet for links, small labels, the main button and everything that Firebreak refused. Headings scale from 44 to 88 px and body text from 16 to 20 px. Space in 8, 16, 24, 40 and 80 px steps. Keep panels square, round buttons by 8 px and dots fully. Use two columns in a 1280px container, one column on phones. Header menus sit above scenes. Keep native focus, cursor and scrolling.
 
 ## Movement
 

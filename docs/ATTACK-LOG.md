@@ -10,14 +10,27 @@ A program attacks two of our own pools on Stellar's test network about every fiv
 
 | | |
 |---|---|
-| Pool without the door | [`CBEUHGEZYIEW6M2UM3HN342KGL63VMDCLRXZTY6W3VKDLRI3HCFXZ75R`](https://stellar.expert/explorer/testnet/contract/CBEUHGEZYIEW6M2UM3HN342KGL63VMDCLRXZTY6W3VKDLRI3HCFXZ75R) |
-| Pool with the door | [`CDMZW5EEOXUKXKJD6RAKPWXQMT3Z2QAORR4JLGYXRLZCR3GRBJELAO55`](https://stellar.expert/explorer/testnet/contract/CDMZW5EEOXUKXKJD6RAKPWXQMT3Z2QAORR4JLGYXRLZCR3GRBJELAO55) |
-| The door | [`CBRUZ2UIRPVJRWL7LNPVROPX6PTYPRKFW3U5XQN2GEN77CG7OIUJMH6B`](https://stellar.expert/explorer/testnet/contract/CBRUZ2UIRPVJRWL7LNPVROPX6PTYPRKFW3U5XQN2GEN77CG7OIUJMH6B) |
-| SHA-256 of the door's code | `31b70f82a398df59484f9b6ee00f681e69fde41764e39f97e17b091045a1d0b6` |
+| Pool without the door | [`CANN2ODJA6V3QWCG3CB3WBSJM2ZQWQSPWQWQQ3SCR4VXJ25WBVJTKY6T`](https://stellar.expert/explorer/testnet/contract/CANN2ODJA6V3QWCG3CB3WBSJM2ZQWQSPWQWQQ3SCR4VXJ25WBVJTKY6T) |
+| Pool with the door | [`CDSEHZ2JKNZACV5FURR34VRMVM52YWXPZBWCZDBFI3TTN7PENLO47TJK`](https://stellar.expert/explorer/testnet/contract/CDSEHZ2JKNZACV5FURR34VRMVM52YWXPZBWCZDBFI3TTN7PENLO47TJK) |
+| The door | [`CAIP3IP3UWT5NZHXKGCUKQHDZXZEDN6DYRY46QCQ7ZM527623TI7M5YO`](https://stellar.expert/explorer/testnet/contract/CAIP3IP3UWT5NZHXKGCUKQHDZXZEDN6DYRY46QCQ7ZM527623TI7M5YO) |
+| SHA-256 of the door's code | `4da09276caaa09cb7599554218168c3f63124e42116e318f81f9c4a0534442c1` |
 
-The rest, with every transaction that built it, is in [`deployments/testnet-attack.json`](../deployments/testnet-attack.json). If the door's code changes, we build new pools and start a new count. The old one stays on the branch.
+The rest, with every transaction that built it, is in [`deployments/testnet-attack.json`](../deployments/testnet-attack.json). If the door's code changes, we build new pools and start a new count. The old one stays on the branch. That has happened once: [versions of the door](#versions-of-the-door).
 
 **There are two pairs of pools, from the same script and with the same door code.** A round rewrites the prices, so it would spoil the attack of a visitor on the same pools. This log uses only the pair above. The recorded story and `bash scripts/try-door.sh` use the pair in [`deployments/testnet-door.json`](../deployments/testnet-door.json). Both files give the hash of the door's code, so you can compare them.
+
+## Versions of the door
+
+| Version | SHA-256 of its code | Attacked | Its rounds on the branch |
+|---|---|---|---|
+| 1 | `31b70f82a398df59484f9b6ee00f681e69fde41764e39f97e17b091045a1d0b6` | from 27 December 2026, 17:00 UTC, until version 2 took over | [`version-1`](https://github.com/Dakshhhhh-ops/firebreak/tree/attack-log/version-1), with the final count. Its pools: [record](../deployments/archive/door-version-1/testnet-attack.json) |
+| 2 | the one in the table above | since then | [`logs`](https://github.com/Dakshhhhh-ops/firebreak/tree/attack-log/logs) |
+
+**Why the count started again:** version 1 could keep a borrower from ending the liquidation of their own loan. While it refused a price, more collateral or paying back a part was not enough, only paying back everything. On a pool without the door both are enough.
+
+**What is new in version 2:** it passes a request on at any price if nothing in it takes anything out of the pool: deposits, more collateral, repayments, and the end of one's own liquidation. All other requests are judged as before.
+
+**What is the same:** the attacks, their sizes, the delays, the price sources, what counts as paid, and every other rule on this page. Every attack here takes something out, so version 2 has to judge each of them just as version 1 did. The two counts are never added up.
 
 ## One round
 
@@ -93,7 +106,7 @@ These are not attacked, because we know that they get through or that the door d
 
 | Not attacked | What we know |
 |---|---|
-| **Liquidations** | Not covered. They run straight at the pool on Blend's own terms, also at a bad price, and a pool still needs somebody who bids. |
+| **Liquidations** | Not covered. They run straight at the pool on Blend's own terms, also at a bad price, and a pool still needs somebody who bids. The borrower can end their own at any price, as on a pool without the door. |
 | **Both price sources wrong at once** | Gets through, up to the ceiling for each asset and hour. The recorded story in `deployments/testnet-door.json` shows such a loan being paid. |
 | **A slow climb** | Gets through, if both sources climb together and slowly enough. Again only the ceiling is left. |
 

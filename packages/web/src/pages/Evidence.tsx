@@ -34,10 +34,6 @@ export function Evidence({ arg }: { arg: string }) {
     {etherfuse && <Example e={etherfuse} />}
     {fixed && <FixedV21 e={fixed} />}
     <ShadowLog />
-    <Section id="more" title="Two side pages">
-      <p><a href="#/risk">XLM market snapshot</a>: one saved moment, with prices from three sources next to the bids on Stellar's exchange.</p>
-      <p><a href="#/resilience">Resilience Lab</a>: a teaching model with made-up prices, and a local test in which two bots stood in for each other through 20 outages.</p>
-    </Section>
   </>;
 }
 
@@ -171,7 +167,7 @@ function SecondPrice({ r }: { r: Reference }) {
         <tbody>{r.holdout.map((h) => <tr key={h.asset}><td className="lead">{h.asset}</td><td data-l="Second price">{h.rounds_with_a_fresh_reference_pct ? `${h.rounds_with_a_fresh_reference_pct.toFixed(1)}% of the time` : "None"}</td><td data-l="Stops before">{h.no_reference.freezes}</td><td data-l="When it must disagree">{h.require_ref.freezes}</td><td data-l="Bad prices caught">{h.bad_prints_in_holdout ? `${h.no_reference.bad_prints_caught}, then ${h.require_ref.bad_prints_caught} of ${h.bad_prints_in_holdout}` : "There were none"}</td></tr>)}</tbody>
       </Table>
       {lost > 0 && <p><strong>Without a second price, that setting switches the rule off.</strong> It would have missed {count(lost, "bad price")} the rule caught before, on {blind.filter((h) => h.bad_prints_in_holdout).map((h) => h.asset).join(", ")}.</p>}
-      {attack && <p>The February attack had a second price available: RedStone had already written one for USTRY on Stellar. With it, the rule still reacts at {dateTime(attack.ts)} UTC. RedStone's contract uses a different interface, so Firebreak would have needed a small adapter to read it.</p>}
+      {attack && <p>In February there was a second price for USTRY on Stellar, written by RedStone 15 hours before the attack. With this setting the rule still reacts, at {dateTime(attack.ts)} UTC, but only if it accepts a price that old. With 13 hours, the limit we suggest for USTRY, it misses the attack. So we don't suggest this setting there. Firebreak could not have read that price then anyway, because RedStone's contract works in another way.</p>}
     </Section>
   );
 }

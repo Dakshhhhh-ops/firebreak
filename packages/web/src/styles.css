@@ -1,16 +1,16 @@
-/* B612 is the typeface Airbus commissioned for cockpit screens: made to be read quickly and correctly. */
+/* The tool pages: light, with the start page's type, violet and button shape. --display and --violet are in story.css. */
 :root {
   --ink: #13212e;
   --muted: #4d5d6c;
   --line: #cfd7de;
   --wash: #f1f4f6;
-  --held: #1f5fa8;
-  --held-wash: #e4edf7;
+  --held: var(--violet);
+  --held-wash: #ece8ff;
   --late: #b98900;
   --lost: #c2410c;
   --lost-wash: #fbeae2;
   --lost-ink: #9a3209;
-  font: 400 1rem/1.6 "B612", "Segoe UI", sans-serif;
+  font: 400 1rem/1.6 var(--display);
   color: var(--ink);
   background: #fff;
 }
@@ -63,15 +63,15 @@ footer { border-top: 2px solid var(--ink); margin-top: 4rem; padding: 1.25rem 0 
 .steps li + li { display: list-item; margin-top: 0.75rem; }
 
 /* Buttons and form controls */
-button, select { font: inherit; font-size: 0.9375rem; min-height: 2.75rem; padding: 0.4rem 1rem; color: var(--ink); background: #fff; border: 1.5px solid var(--ink); border-radius: 3px; }
+button, select { font: inherit; font-size: 0.9375rem; min-height: 2.75rem; padding: 0.4rem 1rem; color: var(--ink); background: #fff; border: 1.5px solid var(--ink); border-radius: 8px; }
 button { cursor: pointer; justify-self: start; }
 button:hover:not(:disabled) { background: var(--wash); }
 button:disabled { border-color: var(--line); color: var(--muted); background: var(--wash); cursor: not-allowed; }
-button.primary { background: var(--ink); color: #fff; font-weight: 700; }
-button.primary:hover:not(:disabled) { background: #263c52; }
+button.primary { background: var(--violet); border-color: transparent; color: #fff; font-weight: 700; }
+button.primary:hover:not(:disabled), a.button:hover { background: #5c3fc0; }
 button.primary:disabled { background: var(--muted); }
-a.button, .picks a { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0.4rem 1rem; font-size: 0.9375rem; color: var(--ink); border: 1.5px solid var(--ink); border-radius: 3px; text-decoration: none; }
-a.button { background: var(--ink); color: #fff; font-weight: 700; }
+a.button, .picks a { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0.4rem 1rem; font-size: 0.9375rem; color: var(--ink); border: 1.5px solid var(--ink); border-radius: 8px; text-decoration: none; }
+a.button { background: var(--violet); border-color: transparent; color: #fff; font-weight: 700; }
 .picks a:hover { background: var(--wash); }
 .picks a[aria-current] { background: var(--wash); font-weight: 700; }
 button.link { border: 0; padding: 0 0.25rem; background: none; color: var(--held); text-decoration: underline; }
@@ -186,7 +186,8 @@ details dt { font-weight: 700; margin-top: 0.5rem; }
 .answer-box.late { border-color: var(--late); }
 
 /* Evidence */
-.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem 2.5rem; }
+/* Side by side where both fit, at most two in a row. */
+.pair { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(19rem, 40%), 1fr)); gap: 1.5rem 2.5rem; }
 .big { font-size: 3.25rem; font-weight: 700; line-height: 1.1; }
 .dot-row { display: grid; grid-template-columns: 6.5rem 1fr; align-items: center; font-size: 0.875rem; }
 .dot-row > div { position: relative; height: 2rem; border-bottom: 1px solid var(--line); }
@@ -234,7 +235,6 @@ details dt { font-weight: 700; margin-top: 0.5rem; }
   .duel th, .duel td { padding: 0.3rem 0.5rem; height: 3.75rem; }
   .duel thead > tr > * { font-size: 0.9375rem; }
   .duel .mono { display: block; margin: 0; }
-  .count .got td { font-size: 1.125rem; }
   .borrows li { grid-template-columns: 2rem 1fr auto; }
   .borrows .when { grid-column: 2; }
   .borrows .mono { grid-column: 3; justify-self: end; }
@@ -263,7 +263,7 @@ details dt { font-weight: 700; margin-top: 0.5rem; }
 .auto { background: var(--wash); padding: 1rem 1.25rem; display: grid; gap: 0.75rem; }
 .auto .good { color: var(--held); }
 .auto .bad { color: var(--lost-ink); }
-.links { padding-left: 1.2rem; font-size: 0.9375rem; }
+.receipts { padding-left: 1.2rem; font-size: 0.9375rem; }
 .try { list-style: none; counter-reset: s; display: grid; }
 .try li { counter-increment: s; display: grid; gap: 0.4rem; padding: 1rem 0 1rem 2.5rem; border-top: 1px solid var(--line); position: relative; max-width: none; }
 .try li::before { content: counter(s); position: absolute; left: 0; top: 1rem; font-weight: 700; }
@@ -274,7 +274,7 @@ details dt { font-weight: 700; margin-top: 0.5rem; }
 /* Check a pool */
 .check { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.25rem 0.75rem; max-width: 52rem; }
 .check label { grid-column: 1 / -1; font-weight: 700; }
-.check input { font-size: 0.9375rem; min-height: 2.75rem; padding: 0.4rem 0.75rem; border: 1.5px solid var(--ink); border-radius: 3px; width: 100%; color: var(--ink); background: #fff; }
+.check input { font-size: 0.9375rem; min-height: 2.75rem; padding: 0.4rem 0.75rem; border: 1.5px solid var(--ink); border-radius: 8px; width: 100%; color: var(--ink); background: #fff; }
 .picks { gap: 0.5rem; align-items: center; }
 .picks span { width: 100%; font-size: 0.875rem; }
 .answer-box h2 { font-size: 1.25rem; }
@@ -313,7 +313,9 @@ button.primary[aria-disabled="true"], button.primary[aria-disabled="true"]:hover
 .pools h3 { font-size: 1.75rem; line-height: 1.2; }
 .pools ul { list-style: none; padding: 0; }
 .pools li { display: grid; grid-template-columns: 4.5rem 5rem 1fr; align-items: baseline; }
-.count { display: grid; gap: 1rem; }
+.count { display: grid; gap: 1rem; container-type: inline-size; }
+/* The amount grows every hour. It has to fit into a third of the table at every width. */
+.count .got td { font-size: clamp(1rem, 5.2cqw, 2.25rem); }
 .count .duel tr > :first-child { width: 36%; }
 .count td small { display: block; }
 .door .stack .good { color: var(--held); }
