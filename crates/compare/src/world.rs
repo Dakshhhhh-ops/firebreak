@@ -325,7 +325,8 @@ impl World {
             rest[*collateral] -= has;
         }
         let deposits: Vec<_> = (w.tokens.iter().zip(rest))
-            .map(|(token, n)| (SUPPLY, token, n.max(0)))
+            .filter(|(_, n)| *n > 0)
+            .map(|(token, n)| (SUPPLY, token, n))
             .collect();
         w.submit(&w.lender, &deposits).unwrap();
         w.enter(&early);
