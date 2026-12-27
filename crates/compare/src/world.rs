@@ -299,7 +299,7 @@ impl World {
             loan(&person(), XLM, USDC, USDC_OWED / BORROWERS as i128, health)
         });
         // The two who bring USDC come first: the borrowers need it.
-        let mut late: Vec<Position> = vec![
+        let mut late: Vec<Position> = std::vec![
             loan(&w.owing, USDC, XLM, XLM_OWED, 1.5),
             (w.victim.clone(), USDC, 40_000 * UNIT, USTRY, 10_000 * UNIT),
         ];
