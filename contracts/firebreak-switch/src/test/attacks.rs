@@ -290,8 +290,11 @@ fn sweep(rest: u32) {
             }
         });
         std::println!("rests at {rest}, {queued}% queued: {calls} calls, worked {worked:?}");
-        assert_eq!(worked[3..], [0, 0]); // a flash loan is a loan
-        assert!(worked[0] > 0 && worked[1] > 0);
+        // Flash loans are loans. And at 80% Blend doesn't let the switch put the pool on
+        // ice again, so nothing passes the door. Straight at the pool all goes on but loans.
+        assert_eq!(worked[3..], [0, 0]);
+        let door = rest == FROZEN || queued < 75;
+        assert_eq!((worked[0] > 0, worked[1] > 0), (true, door));
     }
 }
 

@@ -1,0 +1,104 @@
+name: switch-long-runs
+# Longer searches for a way past the switch than in `cargo test`: docs/DOOR-ATTACKS.md, "The switch"
+# On its native code, and on the built files together with the deployed ones in deployments/wasm.
+on:
+  workflow_dispatch:
+  push:
+    branches: [long-calls]
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+defaults:
+  run:
+    shell: bash # a failure on the left of a pipe counts too
+env:
+  CARGO_PROFILE_DEV_OPT_LEVEL: 2 # the tests interpret contract files, which is slow without
+jobs:
+  pairs:
+    name: every pair of requests and every three calls in a row, ${{ matrix.code }}
+    strategy:
+      fail-fast: false
+      matrix:
+        code: [native, built]
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      SWITCH_PAIRS: 1
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: stellar/stellar-cli@f2a7b74175c34585f3b30a1abf42a2d41cbcc390 # v30.0.1
+        if: matrix.code == 'built'
+        with:
+          version: 30.0.1
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - if: matrix.code == 'built'
+        run: |
+          stellar contract build --locked --package firebreak-switch --out-dir built
+          cp deployments/wasm/{firebreak_door,firebreak_policy,thin_market_oracle}.wasm built
+          echo "FIREBREAK_WASM_DIR=$PWD/built" >> "$GITHUB_ENV"
+          sha256sum built/*.wasm
+      - run: sha256sum contracts/firebreak-switch/src/lib.rs
+      - run: cargo test --locked -p firebreak-switch -- --nocapture --skip only_the_door_lends
+  random:
+    name: random calls, and holes put back
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - run: cargo test --locked -p firebreak-switch --no-run
+      # To repeat a failure: PROPTEST_RNG_SEED and PROPTEST_CASES from the line above it.
+      - name: Four at a time for 30 minutes, always with a new seed
+        run: |
+          search() {
+            [ "$(date +%s)" -ge "$end" ] || { echo "seed $1" && PROPTEST_RNG_SEED=$1 cargo test --locked -q -p firebreak-switch only_the_door_lends -- --nocapture; } || exit 255
+          }
+          export -f search
+          export end=$(($(date +%s) + 30 * 60)) PROPTEST_CASES=100 PROPTEST_MAX_SHRINK_TIME=300000
+          first=$((GITHUB_RUN_NUMBER * 10000))
+          seq $first $((first + 9999)) | xargs -P 4 -I{} bash -c 'search {}' > log || { tail -60 log; exit 1; }
+          awk '/^seed/ {s++} /through the door/ {for (i = 1; i < NF; i++) if ($(i + 1) ~ /^(paid|refused|failed)/) n[$(i + 1)] += $i; done++} END {print done * 100 " cases of up to 40 calls"; for (k in n) print n[k], k}' log
+      - name: The hole of 27 December. The closed switch passes a request on without closing the pool first
+        if: ${{ !cancelled() }}
+        run: |
+          python3 - <<'P'
+          p = "contracts/firebreak-switch/src/lib.rs"
+          s = open(p).read()
+          a = "        if closed {\n            set(&e, Key::Closed, !brings);\n            settle(&e);\n        }\n"
+          assert s.count(a) == 1
+          open(p, "w").write(s.replace(a, a.replace("if closed {", "if closed && brings {")))
+          P
+          git --no-pager diff --stat
+          ! PROPTEST_CASES=2000 PROPTEST_MAX_SHRINK_TIME=60000 cargo test --locked -p firebreak-switch only_the_door_lends > log 2>&1
+          grep -m 3 -E "panicked|bad price|left open" log
+          git checkout contracts/firebreak-switch/src/lib.rs
+      - name: Two holes that it never had. A loan counts as bringing something, and the pool stays active after a deposit
+        if: ${{ !cancelled() }}
+        run: |
+          f=contracts/firebreak-switch/src/lib.rs
+          sed -i 's/^const BRINGS: \[u32; 4\] = \[0, 2, 5, 9\];/const BRINGS: [u32; 5] = [0, 2, 4, 5, 9];/' $f && git --no-pager diff --stat --exit-code && exit 1
+          ! cargo test --locked -p firebreak-switch attacks > log 2>&1
+          grep -E "FAILED|panicked" log
+          git checkout $f
+          sed -i 's/^        if closed && brings {/        if false {/' $f && git --no-pager diff --stat --exit-code && exit 1
+          ! cargo test --locked -p firebreak-switch attacks > log 2>&1
+          grep -E "FAILED|panicked" log
+          git checkout $f
+  second-pool:
+    name: the same attacks on the code of BLNT Fixed
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      FIREBREAK_POOL: blnt-v3
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - run: cargo test --locked -p firebreak-switch attacks -- --nocapture

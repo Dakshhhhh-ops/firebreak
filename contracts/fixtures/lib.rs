@@ -3,6 +3,11 @@
 //! Real: the pool contract, its accounting, its status rules, the pool-status-admin
 //! contract, the Stellar asset contracts. Stand-ins: the price feed, the flash loan receiver, and the
 //! backstop, which only reports the numbers a test gives it.
+//!
+//! `FIREBREAK_POOL=blnt-v3` runs the same tests on the deployed code of mainnet's
+//! BLNT Fixed instead, a pool of BLNT V3, which is a fork of Blend v2 with the same
+//! calls and types. Real there as well: its status admin, its backstop with the two
+//! token pools that value it, and the price contract between the pool and the feed.
 
 use soroban_sdk::{
     contract, contractimpl, contracttype, symbol_short,
@@ -20,6 +25,18 @@ pub use pool::Request;
 
 pub mod status_admin {
     soroban_sdk::contractimport!(file = "../../vendor/pool-status-admin/pool_status_admin.wasm");
+}
+
+const BLNT_POOL: &[u8] = include_bytes!("../../vendor/blnt-v3/pool.wasm");
+const BLNT_STATUS_ADMIN: &[u8] = include_bytes!("../../vendor/blnt-v3/pool_status_admin.wasm");
+
+/// Whether the tests run on BLNT V3's pool instead of Blend's.
+pub fn on_blnt() -> bool {
+    match std::env::var("FIREBREAK_POOL").as_deref() {
+        Err(_) => false,
+        Ok("blnt-v3") => true,
+        Ok(other) => panic!("FIREBREAK_POOL={other}: only blnt-v3 is known"),
+    }
 }
 
 /// One token, 7 decimals.
@@ -71,6 +88,176 @@ impl Backstop {
             token_spot_price: UNIT,
             tokens: 1_000_000 * UNIT,
             usdc: 1_000_000 * UNIT,
+        }
+    }
+}
+
+/// What stands around BLNT Fixed. The factory is a stand-in that only says how the
+/// backstop is made up, and [`blnt::Insurer`] is everybody who insures the pool.
+mod blnt {
+    use super::UNIT;
+    use soroban_sdk::{
+        contract, contractimpl, contracttype, symbol_short, testutils::Address as _,
+        token::StellarAssetClient, vec, Address, Env, Symbol, Vec,
+    };
+
+    #[allow(clippy::too_many_arguments)] // generated
+    pub mod backstop {
+        soroban_sdk::contractimport!(file = "../../vendor/blnt-v3/backstop.wasm");
+    }
+    mod token_pool {
+        soroban_sdk::contractimport!(file = "../../vendor/blnt-v3/comet.wasm");
+    }
+    pub mod prices {
+        soroban_sdk::contractimport!(file = "../../vendor/blnt-v3/oracle_aggregator.wasm");
+    }
+    use backstop::{BackstopAsset, BackstopTier, PoolBackstopData};
+
+    #[contracttype]
+    #[derive(Clone)]
+    pub struct BackstopTierConfig {
+        pub asset: BackstopAsset,
+        pub take_rate_weight: u32,
+    }
+
+    #[contracttype]
+    #[derive(Clone)]
+    pub struct PoolBackstopConfig {
+        pub access_controller: Option<Address>,
+        pub tiers: Vec<BackstopTierConfig>,
+    }
+
+    #[contract]
+    pub struct Factory;
+
+    #[contractimpl]
+    impl Factory {
+        pub fn is_pool(_e: Env, _pool: Address) -> bool {
+            true
+        }
+
+        /// Three parts, as on mainnet. The first two are shares of the token pools
+        /// there. Here they are XLM, which the backstop values by the same two pools.
+        pub fn backstop_config(e: Env, _pool: Address) -> PoolBackstopConfig {
+            let part = |asset| BackstopTierConfig {
+                asset,
+                take_rate_weight: 1,
+            };
+            let xlm = part(BackstopAsset::Xlm);
+            PoolBackstopConfig {
+                access_controller: None,
+                tiers: vec![&e, xlm.clone(), xlm, part(BackstopAsset::Usdc)],
+            }
+        }
+    }
+
+    const PARTS: [BackstopTier; 3] = [
+        BackstopTier::FirstLoss,
+        BackstopTier::SecondLoss,
+        BackstopTier::ThirdLoss,
+    ];
+
+    #[contract]
+    pub struct Insurer;
+
+    #[contractimpl]
+    impl Insurer {
+        pub fn insure(e: Env, backstop: Address, pool: Address) {
+            let me = e.current_contract_address();
+            for part in PARTS {
+                let backstop = backstop::Client::new(&e, &backstop);
+                backstop.deposit(&part, &me, &pool, &(1_000 * UNIT));
+            }
+            let at = symbol_short!("backstop");
+            e.storage().instance().set(&at, &(backstop, pool));
+        }
+
+        /// As in the stand-in: so many percent want to leave, all others stay.
+        pub fn set_queued(e: Env, percent: u32) {
+            let me = e.current_contract_address();
+            let (backstop, pool) = Self::insured(&e);
+            for part in PARTS {
+                let held = backstop.user_balance(&part, &pool, &me);
+                let queued: i128 = held.q4w.iter().map(|q| q.amount).sum();
+                if queued > 0 {
+                    backstop.dequeue_withdrawal(&part, &me, &pool, &queued);
+                }
+                let leave = (held.shares + queued) * percent as i128 / 100;
+                if leave > 0 {
+                    backstop.queue_withdrawal(&part, &me, &pool, &leave);
+                }
+            }
+        }
+
+        /// For tests that take this contract for the backstop of a second pool.
+        pub fn pool_data(e: Env, pool: Address) -> PoolBackstopData {
+            Self::insured(&e).0.pool_data(&pool)
+        }
+    }
+
+    impl Insurer {
+        fn insured(e: &Env) -> (backstop::Client<'_>, Address) {
+            let at = symbol_short!("backstop");
+            let (backstop, pool): (Address, Address) = e.storage().instance().get(&at).unwrap();
+            (backstop::Client::new(e, &backstop), pool)
+        }
+    }
+
+    /// The price contract over `feed`, and the backstop.
+    pub fn deploy(e: &Env, admin: &Address, feed: &Address, tokens: [&Address; 3]) -> [Address; 2] {
+        let [blnt, usdc, xlm] = tokens;
+        // Both ask for auth from inside a call.
+        e.mock_all_auths_allowing_non_root_auth();
+        let usd = prices::Asset::Other(Symbol::new(e, "USD"));
+        let price_contract = e.register(prices::WASM, (admin, usd, 7u32, 900u64));
+        prices::Client::new(e, &price_contract).add_oracle(feed);
+        let token_pool = |other: &Address| {
+            let id = e.register(token_pool::WASM, ());
+            for token in [blnt, other] {
+                StellarAssetClient::new(e, token).mint(admin, &(1_000 * UNIT));
+            }
+            token_pool::Client::new(e, &id).init(
+                admin,
+                &vec![e, blnt.clone(), other.clone()],
+                &vec![e, 8_000_000, 2_000_000],
+                &vec![e, 1_000 * UNIT, 25 * UNIT],
+                &30_000,
+            );
+            id
+        };
+        let args = (
+            token_pool(usdc),
+            token_pool(xlm),
+            Address::generate(e), // sends out new BLNT, which no test waits for
+            blnt,
+            usdc,
+            xlm,
+            e.register(Factory, ()),
+            Vec::<(Address, i128)>::new(e),
+        );
+        let backstop = e.register(backstop::WASM, args);
+        e.mock_all_auths();
+        [price_contract, backstop]
+    }
+
+    /// Somebody insures the pool.
+    pub fn insure(e: &Env, backstop: &Address, pool: &Address, tokens: [&Address; 2]) -> Address {
+        let insurer = e.register(Insurer, ());
+        for token in tokens {
+            StellarAssetClient::new(e, token).mint(&insurer, &(2_000 * UNIT));
+        }
+        e.mock_all_auths_allowing_non_root_auth();
+        InsurerClient::new(e, &insurer).insure(backstop, pool);
+        e.mock_all_auths();
+        insurer
+    }
+
+    /// The limits of mainnet's price contract: for one round it withholds a price that
+    /// jumped by more than so many percent. It lists only what the feed has a price for.
+    pub fn list(e: &Env, price_contract: &Address, feed: &Address, assets: [(&Address, u32); 3]) {
+        for (asset, percent) in assets {
+            let asset = prices::Asset::Stellar(asset.clone());
+            prices::Client::new(e, price_contract).add_asset(&asset, feed, &asset, &percent);
         }
     }
 }
@@ -127,8 +314,17 @@ impl World {
         };
         let (usdc, ustry, xlm, blnd) = (token(), token(), token(), token());
         let feed = deploy_feed(&e, 14);
-        let backstop = BackstopClient::new(&e, &e.register(Backstop, ()));
-        let pool_id = deploy_pool(&e, &admin, &feed.address, &backstop.address, &blnd);
+        let (pool_id, backstop) = if on_blnt() {
+            let [oracle, backstop] = blnt::deploy(&e, &admin, &feed.address, [&blnd, &usdc, &xlm]);
+            let pool_id = deploy_pool(&e, &admin, &oracle, &backstop, &blnd);
+            let insurer = blnt::insure(&e, &backstop, &pool_id, [&usdc, &xlm]);
+            (pool_id, insurer)
+        } else {
+            let backstop = e.register(Backstop, ());
+            let pool_id = deploy_pool(&e, &admin, &feed.address, &backstop, &blnd);
+            (pool_id, backstop)
+        };
+        let backstop = BackstopClient::new(&e, &backstop);
         let w = World {
             pool: pool::Client::new(&e, &pool_id),
             lender: Address::generate(&e),
@@ -154,6 +350,10 @@ impl World {
         for _ in 0..20 {
             w.round(ONE, ONE);
         }
+        if on_blnt() {
+            let assets = [(&w.usdc, 20), (&w.ustry, 20), (&w.xlm, 60)];
+            blnt::list(&w.e, &w.pool.get_config().oracle, &w.feed.address, assets);
+        }
         w.submit(&w.lender, SUPPLY_COLLATERAL, &w.usdc, 5_000_000)
             .unwrap();
         w.submit(&w.borrower, SUPPLY_COLLATERAL, &w.ustry, 1_000)
@@ -162,7 +362,16 @@ impl World {
     }
 
     /// Publishes one feed round for all three assets and moves the ledger with it.
+    /// BLNT Fixed gets it twice, because its price contract passes on a jump only in
+    /// the second round that shows it.
     pub fn round(&self, ustry: i128, xlm: i128) {
+        self.one_round(ustry, xlm);
+        if on_blnt() {
+            self.one_round(ustry, xlm);
+        }
+    }
+
+    pub fn one_round(&self, ustry: i128, xlm: i128) {
         self.e.ledger().with_mut(|l| {
             l.timestamp += ROUND_SECS;
             l.sequence_number += ROUND_LEDGERS;
@@ -219,23 +428,29 @@ pub fn deploy_pool(
     // The constructor asks for the admin's auth from inside the deployment.
     e.mock_all_auths_allowing_non_root_auth();
     let name = String::from_str(e, "Test");
-    let args = (
-        admin,
-        name,
-        oracle,
-        1_000_000u32,
-        4u32,
-        0i128,
-        backstop,
-        blnd,
-    );
-    let id = e.register(pool::WASM, args);
+    let (rate, positions, min) = (1_000_000u32, 4u32, 0i128);
+    let id = if on_blnt() {
+        // The hook that may forbid somebody to borrow. BLNT Fixed has none.
+        let hook: Option<Address> = None;
+        let args = (
+            admin, name, oracle, rate, positions, min, backstop, blnd, hook,
+        );
+        e.register(BLNT_POOL, args)
+    } else {
+        let args = (admin, name, oracle, rate, positions, min, backstop, blnd);
+        e.register(pool::WASM, args)
+    };
     e.mock_all_auths();
     id
 }
 
 pub fn deploy_status_admin(e: &Env, owner: &Address) -> status_admin::Client<'static> {
-    status_admin::Client::new(e, &e.register(status_admin::WASM, (owner,)))
+    let code = if on_blnt() {
+        BLNT_STATUS_ADMIN
+    } else {
+        status_admin::WASM
+    };
+    status_admin::Client::new(e, &e.register(code, (owner,)))
 }
 
 /// A built contract from `FIREBREAK_WASM_DIR`. `None` means: use the native code.

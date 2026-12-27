@@ -13,6 +13,7 @@ mod owners;
 mod random;
 #[path = "../../../firebreak-door/src/test/signed.rs"]
 mod signed;
+mod ways;
 
 use crate::*;
 use firebreak_door::{pool, Door, DoorClient, Outcome, Why};
