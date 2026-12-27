@@ -22,9 +22,26 @@ jobs:
           persist-credentials: false
       - id: which
         run: echo "runs=$(jq -c '[.runs[] | select(.go) | .name]' eval/ten-users/run.json)" >> "$GITHUB_OUTPUT"
-  live:
+  # What anybody can start at home, on a machine that has nothing of ours. It shows early if the program or the network has a problem.
+  try:
     needs: which
-    if: needs.which.outputs.runs != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+      - run: npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+        working-directory: packages/sdk
+      - run: node scripts/ten-users.ts try
+  live:
+    needs: [which, try]
+    if: ${{ !cancelled() && needs.which.outputs.runs != '[]' }}
     strategy:
       fail-fast: false
       max-parallel: 2

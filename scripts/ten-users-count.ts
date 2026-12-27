@@ -7,7 +7,8 @@ import { differences, step, type Landed, type Line, type Order, type Start } fro
 type Ask = Extract<Line, { t: 'ask' }>;
 /** `model`: its answer during the run. `today`: the answer of the model as it is now, for the same call at the same place. */
 interface Disagreement { id: number; tx: string; who: string; before: string; model: string; ledger: string; today: string }
-interface RushCount { side: Side; rounds: number; all_ten: number; asked: number; first_try: number; ledgers: number[]; failed: Record<string, number>; never: number; fees: number[] }
+/** `like_fees`: only of loans that went through for a wallet that has used that pool before and has nothing in it now. The very first use and a position that grows pay for their place on the ledger, so only equal cases compare the two pools fairly. */
+interface RushCount { side: Side; rounds: number; all_ten: number; asked: number; first_try: number; ledgers: number[]; failed: Record<string, number>; never: number; fees: number[]; like_fees: number[] }
 export interface Summary {
   run: string; seed_ledger: number; seed: string; require_ref: boolean; door_sha256: string; by: string; from: string; to: string | null; finished: boolean; rounds: number;
   /** Calls by the ten that reached the ledger, the ones that didn't, and how they ended. */
@@ -58,6 +59,7 @@ export function count(lines: Line[]): Summary {
   const users: Summary['users'] = Object.fromEntries(USERS.map((who) => [who, { calls: 0, done: 0, refused_by_price: 0, refused_by_ceiling: 0, refused_by_blend: 0, fees_xlm: 0, change: ['0', '0'] }]));
   const answers: Summary['answers'] = {}, price_refusals = { false_price: 0, silent: 0, right_price: 0 }, ceiling_refusals = { honest: 0, attacker: 0, raised: 0 }, disagreements: Disagreement[] = [], liquidations = { started: 0, rescued: 0, repaid_or_added: 0 };
   const aims: Summary['aims'] = {}, paid_at_one_false_source: Summary['paid_at_one_false_source'] = [], wrong = { A: [false, false], B: [false, false] }, out: [number, bigint][][] = [[], []], highest: Pair = [...start.world.caps];
+  const alike = new Set<number>(); // calls by wallets that have used that pool before and have nothing in it now
   const lies = { A: [false, false], B: [false, false] }, spent: Record<string, bigint> = Object.fromEntries(USERS.map((who) => [who, 0n]));
   const seen = start.episodes.map((e) => ({ ...e, attacker_asked: 0, attacker: [0n, 0n] as Pair, others: [0n, 0n] as Pair, short_usd: 0, done: false }));
   let world: World = start.world, calls = 0, said_before = 0, order = 0;
@@ -81,7 +83,8 @@ export function count(lines: Line[]): Summary {
     }
     if (o.kind === 'stage') { if (l.answer === 'Done') for (const i of ASSETS) lies[o.source][i] = wrong[o.source][i] = o.newest[i] !== o.older[i]; continue; }
     if (o.kind === 'ceiling') { if (o.cap > before.caps[o.asset]) ceiling_refusals.raised++; if (o.cap > highest[o.asset]) highest[o.asset] = o.cap; continue; }
-    const { who } = o.call, u = users[who], honest = who !== ATTACKER, e = seen.find((x) => x.first <= o.round && o.round <= x.last);
+    const { who } = o.call, had = positionOf(before, o.call.pool, who), u = users[who], honest = who !== ATTACKER, e = seen.find((x) => x.first <= o.round && o.round <= x.last);
+    if (who in before.pools[o.call.pool].users && ![...had.debt, ...had.coll, ...had.lent].some(Boolean)) alike.add(l.id);
     calls++, u.calls++, spent[who] += l.fee;
     add(answers, kind(l.answer)), add((aims[o.aim] ??= {}), kind(l.answer));
     if (l.answer === 'Done') u.done++;
@@ -113,7 +116,7 @@ export function count(lines: Line[]): Summary {
   }
 
   const rushes = (['locked', 'open'] as const).map((side): RushCount => {
-    const r: RushCount = { side, rounds: 0, all_ten: 0, asked: 0, first_try: 0, ledgers: [], failed: {}, never: 0, fees: [] }, result = new Map(got.map((l) => [l.id, l]));
+    const r: RushCount = { side, rounds: 0, all_ten: 0, asked: 0, first_try: 0, ledgers: [], failed: {}, never: 0, fees: [], like_fees: [] }, result = new Map(got.map((l) => [l.id, l]));
     for (const x of lines) if (x.t === 'rush' && x.side === side) {
       const mine = [...asks.values()].filter((a) => a.kind === 'call' && a.rush?.[0] === x.round && a.call.pool === side) as (Ask & Order & { kind: 'call' })[], came = mine.flatMap((a) => result.get(a.id) ?? []);
       const through = mine.filter((a) => result.get(a.id)?.answer === 'Done');
@@ -123,6 +126,7 @@ export function count(lines: Line[]): Summary {
       for (const a of mine) { const l = result.get(a.id); if (l?.answer !== 'Done') add(r.failed, l ? l.answer : (lines.find((y) => y.t === 'lost' && y.id === a.id) as { why: string } | undefined)?.why.replace(/[0-9a-f]{64}/g, 'it') ?? 'no answer in the log'); }
       if (through.length === x.asking.length && came.length) r.ledgers.push(Math.max(...through.map((a) => result.get(a.id)!.ledger)) - Math.min(...came.map((l) => l.ledger)) + 1);
       r.fees.push(...came.map((l) => Number(l.fee)));
+      r.like_fees.push(...came.filter((l) => l.answer === 'Done' && alike.has(l.id)).map((l) => Number(l.fee)));
     }
     return r;
   });
@@ -162,7 +166,7 @@ const list = (r: Record<string, number>) => Object.entries(r).sort((a, b) => b[1
 /** The same in words, for the command line. */
 export function show(s: Summary): string {
   const out = [
-    `Run "${s.run}" (${s.by}), ${s.from} to ${s.to}${s.finished ? '' : ', NOT FINISHED'}. Seed: ledger ${s.seed_ledger}, ${s.seed}. require_ref ${s.require_ref ? 'on' : 'off'}.`,
+    `Run "${s.run}" (${s.by}), ${s.from} to ${s.to}${s.finished ? '' : ', NOT FINISHED'}. Seed: ${s.seed_ledger ? `ledger ${s.seed_ledger}, ` : ''}${s.seed}. require_ref ${s.require_ref ? 'on' : 'off'}.`,
     `${n(s.rounds)} rounds, ${n(s.calls)} calls of the ten on the ledger: ${list(s.answers)}. Not on the ledger: ${list(s.lost)}.`,
     `The model: right before sending ${n(s.said_before)}, wrong only because of the order in the ledger ${n(s.order)}, wrong for another reason ${n(s.disagreements.length)}.`,
     ...s.disagreements.slice(0, 20).map((d) => `  ${d.who}: model "${d.model}", ledger "${d.ledger}"${d.today === d.ledger ? ' (the model of today agrees with the ledger)' : ''}, ${d.tx}`),
@@ -173,7 +177,7 @@ export function show(s: Summary): string {
     `Refused by the ceiling: ${n(s.ceiling_refusals.honest)} honest, ${n(s.ceiling_refusals.attacker)} of the attacker. Raised by the owner ${n(s.ceiling_refusals.raised)} times.`,
     `Liquidations started at a false price ${n(s.liquidations.started)}, ended by the borrower ${n(s.liquidations.rescued)}, of these with more collateral or a part of the debt ${n(s.liquidations.repaid_or_added)}.`,
     ...s.episodes.map((e) => `  rounds ${e.first} to ${e.last}, ${e.what}, ${e.sources.join(' and ')}, ${SYMBOLS[e.asset]} x${Math.round(e.factor * 1000) / 1000}: attacker asked ${e.attacker_asked}, lent to the attacker ${e.attacker_lent[0]} XLM ${e.attacker_lent[1]} sEURC, to others ${e.others_lent[0]} XLM ${e.others_lent[1]} sEURC, together $${n(e.lent_usd)}. Uncovered afterwards: $${n(e.short_usd)}`),
-    ...s.rushes.map((r) => `Rush at the ${r.side} pool: ${r.rounds} rounds, ${r.all_ten} with all ten; ${n(r.first_try)} of ${n(r.asked)} through at the first try; ledgers until all were through: mean ${mean(r.ledgers).toFixed(2)}, most ${Math.max(0, ...r.ledgers)}; failed tries: ${list(r.failed)}; never through ${r.never}; fee for a try: median ${(middle(r.fees) / 1e7).toFixed(7)} XLM, mean ${(mean(r.fees) / 1e7).toFixed(7)}, most ${(Math.max(0, ...r.fees) / 1e7).toFixed(7)}`),
+    ...s.rushes.filter((r) => r.rounds).map((r) => `Rush at the ${r.side} pool: ${r.rounds} rounds, ${r.all_ten} with all ten; ${n(r.first_try)} of ${n(r.asked)} through at the first try; ledgers until all were through: mean ${mean(r.ledgers).toFixed(2)}, most ${Math.max(0, ...r.ledgers)}; failed tries: ${list(r.failed)}; never through ${r.never}; fee for a try: median ${(middle(r.fees) / 1e7).toFixed(7)} XLM, mean ${(mean(r.fees) / 1e7).toFixed(7)}, most ${(Math.max(0, ...r.fees) / 1e7).toFixed(7)}; only wallets that were there before and have nothing in it now (${n(r.like_fees.length)}): median ${(middle(r.like_fees) / 1e7).toFixed(7)}`),
     ...s.exits.map((e) => `Leaving, ${e.scene}: ${e.waves.map((w, i) => `${i + 1}. ${w.left.length ? w.left.join(', ') : 'nobody left inside'}`).join(' | ')}`),
     ...Object.entries(s.users).map(([who, u]) => `  ${who.padEnd(12)} ${n(u.calls)} calls, ${n(u.done)} done, refused: price ${n(u.refused_by_price)}, ceiling ${n(u.refused_by_ceiling)}, Blend ${n(u.refused_by_blend)}; fees ${u.fees_xlm.toFixed(4)} XLM; without fees ${u.change[0]} XLM, ${u.change[1]} sEURC`),
   ];

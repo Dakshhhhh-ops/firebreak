@@ -327,6 +327,7 @@ async function main(): Promise<void> {
     const result = count(lines);
     say(`done\n\n${show(result)}`);
     if (rest[1]) writeFileSync(rest[1], lines.map(write).join('\n') + '\n');
+    if (result.disagreements.length || result.books.differences.length || result.end?.still_in.length) process.exitCode = 1;
     if (result.books.differences.length) console.log('\nIf somebody else tried these pools in the same minutes, the books differ. Then try again.');
   } else if (mode === 'check') {
     // A second way to the same answers: asks a node for calls of the logs, evenly spread, and compares.
