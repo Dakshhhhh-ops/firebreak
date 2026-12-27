@@ -456,6 +456,7 @@ fn a_wallet_contract_finds_the_pool_closed_while_it_signs() {
     let relay = relay(&t);
     let me = &relay.address;
     for (price, list) in [(ONE, std::vec![(BORROW, usdc, 7)]), (BAD, List::new())] {
+        e.mock_all_auths();
         t.round(price);
         let list = t.requests(&list);
         let args: Vec<Val> = (me, me, me, &list).into_val(e);
