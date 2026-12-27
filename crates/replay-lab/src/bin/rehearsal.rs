@@ -646,9 +646,8 @@ fn fees(w: &World, side: &Value) -> Option<Map<Address, Map<Symbol, i128>>> {
     let e = &w.e;
     let mut all = Map::new(e);
     for (asset, fee) in side.get("fees")?.as_object().unwrap() {
-        let fields = fee.as_object().unwrap().iter();
-        let fields = fields.map(|(k, n)| (Symbol::new(e, k), amount(n)));
-        all.set(w.token(asset), Map::from_iter(e, fields));
+        let field = |name: &str| (Symbol::new(e, name), amount(&fee[name]));
+        all.set(w.token(asset), map![e, field("carry"), field("credit")]);
     }
     Some(all)
 }
