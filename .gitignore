@@ -8,6 +8,7 @@ dist/
 .stellar/
 test_snapshots/
 packages/census/out/
+deployments/new-pool.json
 __pycache__/
 
 # Film: only text sources live in video/. Renders, takes and captures stay outside the repo.

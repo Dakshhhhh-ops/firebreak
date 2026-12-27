@@ -8,15 +8,14 @@ import { mkdirSync, readFileSync, renameSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import {
   Chain, Keypair, Operation, PASSPHRASE, POOL_STATUS, RequestType, SorobanDataBuilder, TESTNET_BID, TransactionBuilder,
-  contract, deployOp, recommendedRefDev, rpc, sha256, stellarAsset, xdr, type Args, type Sent,
+  rpc, sha256, stellarAsset, xdr, type Args, type Sent,
 } from '../packages/sdk/src/index.ts';
-import { DEPLOYMENTS, ROOT, keep, loadKeys, loadRecord, policyFor, saveRecord, type Role } from './lib.ts';
-import { BLEND_REFUSES, CLOSED, DOOR_RECORD, LOG_RECORD, WAYS, WHY, answerOf, change, twoPools, type AttackCount, type DoorRecord, type DoorStep, type Request, type Side } from './door-lib.ts';
+import { DEPLOYMENTS, ROOT, keep, loadKeys, loadRecord, saveRecord, type Role } from './lib.ts';
+import {
+  BAD, BLEND_REFUSES, CLOSED, DOLLAR, DOOR_RECORD, LOG_RECORD, NORMAL, UNIT, WAYS, WHY, answerOf, change, createOp, doorPolicy, testFeed, twoPools, upload,
+  type AttackCount, type DoorRecord, type DoorStep, type Request, type Side,
+} from './door-lib.ts';
 
-const UNIT = 10_000_000n;
-const DOLLAR = 10n ** 14n; // the feeds use 14 decimals, like Reflector
-const NORMAL = (1_057n * DOLLAR) / 1000n; // 1.057, the last trade before the February incident
-const BAD = (10_674n * DOLLAR) / 100n; // 106.74, the February print
 const XLM_FEB = 16_093_480_931_573n; // Reflector's XLM price in the round before the big loan
 
 const chain = new Chain();
@@ -67,20 +66,11 @@ async function deploy(file: string): Promise<void> {
     const code = wasm(from), wasm_sha256 = sha256(code);
     rec.contracts[name] ??= { id: '', wasm_sha256, tx: null, note };
     check(rec.contracts[name].wasm_sha256 === wasm_sha256, `${from} changed since ${name} was deployed; add --fresh`);
-    const spec = contract.Spec.fromWasm(code), init = spec.funcs().some((f) => f.name.toString() === '__constructor') ? spec.funcArgsToScVals('__constructor', args) : [];
-    await step(`deploy_${name}`, 'deployer', () => chain.send(keys.deployer, deployOp(pub('deployer'), wasm_sha256, salt(name), init), `deploy ${name}`));
+    await step(`deploy_${name}`, 'deployer', () => chain.send(keys.deployer, createOp(pub('deployer'), code, salt(name), args), `deploy ${name}`));
   };
-  /** Testnet once quoted 3,868 XLM for one upload. */
-  const upload = (name: string) => step(`upload_${name.replace('.wasm', '')}`, 'deployer', async () => {
-    const op = Operation.uploadContractWasm({ wasm: wasm(name) });
-    const { minResourceFee } = await chain.simulate(await chain.build(pub('deployer'), op, '0'), `quote ${name}`);
-    check(Number(minResourceFee) <= 100e7, `uploading ${name} costs ${Number(minResourceFee) / 1e7} XLM; try again later`);
-    return chain.send(keys.deployer, op, `upload ${name}`);
-  });
 
-  await upload('firebreak_door.wasm');
-  await upload('flash_receiver.wasm');
-  const feed = { admin: pub('deployer'), base: { tag: 'Other', values: ['USD'] }, decimals: 14, resolution: 300 };
+  for (const name of ['firebreak_door', 'flash_receiver']) await step(`upload_${name}`, 'deployer', () => upload(chain, keys.deployer, name, wasm(`${name}.wasm`)));
+  const feed = testFeed(pub('deployer'));
   await create('feed_a', 'thin_market_oracle.wasm', feed, 'TEST FEED, the price source of both pools. Anyone can call stage(bad) to write 20 rounds of invented prices, the newest one bad. Not an oracle.');
   await create('feed_b', 'thin_market_oracle.wasm', feed, 'TEST FEED, the second source that the door asks. Anyone can refresh it with stage, but only with the normal prices. Not an oracle.');
   await call('feed_a_staging', 'deployer', 'feed_a', 'allow_staging', { prices: staged(id, BAD) }, 'only these prices can be staged');
@@ -116,10 +106,7 @@ async function deploy(file: string): Promise<void> {
   await create('engine', 'firebreak_policy.wasm', { dao: pub('dao'), guardian: pub('dao') }, 'Judges the prices for the door. In Shadow mode only, and its guardian is a plain account, so it can never stop a pool.');
   await create('door', 'firebreak_door.wasm', { owner: pub('dao'), pool: id('door_pool'), engine: id('engine') }, 'The price door. Unaudited, on testnet only.');
   await create('flash_receiver', 'flash_receiver.wasm', {}, "The attacker's: takes a flash loan and hands it to the borrower.");
-  // The tested numbers, plus the second source.
-  const policyOf = (asset: string) => ({
-    ...policyFor(id('feed_a'), asset), refs: [{ source: { tag: 'Sep40', values: [id('feed_b'), stellarAsset(asset)] }, max_age: 600n }], ref_max_dev_bps: recommendedRefDev(750),
-  });
+  const policyOf = (asset: string) => doorPolicy(id('feed_a'), asset, [id('feed_b'), stellarAsset(asset)]);
   rec.policy = policyOf(id('collateral'));
   rec.ceiling_reason = 'In tokens, for any 60 minutes. The pools are far deeper than a real one, so that thousands of attacks cannot empty the open one, and a share of the pool would say nothing here. '
     + 'The ceilings follow the use instead: a round of the attack log borrows 30 sUSDC, at most 720 in the two clock hours that can count at once. '
