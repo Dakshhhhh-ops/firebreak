@@ -5,7 +5,7 @@ name: app-patch
 on:
   push:
     branches: [app-patch, main]
-    paths: ["examples/blend-ui/**", deployments/testnet-door.json, .github/workflows/app-patch.yml]
+    paths: [examples/blend-ui/lock.patch, examples/blend-ui/run.ts, deployments/testnet-door.json]
   workflow_dispatch:
 permissions:
   contents: read
@@ -34,6 +34,9 @@ jobs:
           node-version: 22
       - name: Files and lines of the patch
         run: git apply --stat --check ../examples/blend-ui/lock.patch && git apply --numstat ../examples/blend-ui/lock.patch
+      - name: The record of version 2 of the lock, until it is on main
+        working-directory: .
+        run: git fetch --depth 1 origin door-v2 && git checkout FETCH_HEAD -- deployments/testnet-door.json && git log --oneline -1 FETCH_HEAD
       # Settings, not code: Blend's README says to edit this file for another deployment.
       - name: Our test pools in the app's settings
         run: |

@@ -256,7 +256,7 @@ try {
   for (const [copy, app] of Object.entries(apps)) await app.screenshot({ path: `${out}/failed-${copy}.png` }).catch(() => {});
   throw e;
 } finally {
+  writeFileSync(`${out}/run.json`, `${JSON.stringify({ started, finished: new Date().toISOString(), user, pool: door_pool.id, lock: door.id, lock_code_sha256: door.wasm_sha256, pool_without: open_pool.id, steps }, null, 2)}\n`);
   await stage(feed_a.id, false);
-  writeFileSync(`${out}/run.json`, `${JSON.stringify({ started, finished: new Date().toISOString(), user, pool: door_pool.id, lock: door.id, pool_without: open_pool.id, steps }, null, 2)}\n`);
   await browser.close();
 }
