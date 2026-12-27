@@ -5,7 +5,7 @@
 | Component | Inputs | Effect |
 |---|---|---|
 | [Capture](../packages/census/src/capture-risk.mjs) | Two public mainnet contract reads, one Coinbase trade and Stellar bids | Writes a local JSON snapshot |
-| [Risk dashboard](../packages/web/src/pages/Risk.tsx) | Saved snapshot and adjustable limits | Read-only assessment in the browser |
+| [Risk dashboard](../packages/web/src/experiments/Risk.tsx) | Saved snapshot and adjustable limits | Read-only assessment in the browser |
 | [Native adapter](firebreak-native/src/lib.rs) | Two compatible on-chain feeds and a depth report for each token | Supplies or withholds a price during a Blend price read |
 | [Guardian](../contracts/firebreak-guardian) | Policy engine and existing governance authorization | Restricts an eligible pool through a separate transaction |
 

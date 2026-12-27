@@ -29,7 +29,7 @@ export function Live() {
       <header className="page-head">
         <h1>Attack a test pool, then pull the emergency stop yourself</h1>
         <p className="lede">
-          These are lending pools on Stellar's test network with Firebreak as admin. They run the same Blend contract code as the real pools. The
+          These are lending pools on Stellar's test network with our emergency stop as admin. They run the same Blend contract code as the real pools. The
           tokens are worth nothing, the prices are invented, and the owners' vote is replaced by one ordinary account. You need no wallet.
         </p>
       </header>
@@ -41,7 +41,7 @@ export function Live() {
         : <Missing file="deployments/testnet.json">The testnet contracts are not listed.</Missing>}
       {c && <Section id="contracts" title="Contracts" note={<p>From <code>deployments/testnet.json</code></p>}>
         <Table label="Deployed contracts"><thead><tr><th>Contract</th><th>Address</th><th>What it is</th></tr></thead>
-          <tbody>{["pool", "guardian", "policy_engine", "test_feed"].filter((k) => c[k]).map((k) => <tr key={k}><td>{k.replace("_", " ")}</td><td><ContractLink id={c[k].id} /></td><td>{c[k].note ?? "Reads the evidence and keeps the policy and the incidents."}</td></tr>)}</tbody></Table>
+          <tbody>{["pool", "guardian", "policy_engine", "test_feed"].filter((k) => c[k]).map((k) => <tr key={k}><td>{k === "guardian" ? "emergency stop" : k.replace("_", " ")}</td><td><ContractLink id={c[k].id} /></td><td>{c[k].note ?? "Reads the evidence and keeps the policy and the incidents."}</td></tr>)}</tbody></Table>
       </Section>}
     </>
   );
