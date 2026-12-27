@@ -194,6 +194,6 @@ The walkthrough follows [recorded transactions](docs/PROOF.md#the-emergency-stop
 - [docs/DETAILS.md](docs/DETAILS.md): the longer explanations, all commands, and [how others compare](docs/DETAILS.md#how-this-compares)
 - [Risk page](https://firebreak-stellar.vercel.app/#/risk): saved XLM prices from three sources next to the bids on Stellar's exchange. [Resilience Lab](https://firebreak-stellar.vercel.app/#/resilience): a teaching model with made-up prices
 - [contracts/firebreak-native](contracts/firebreak-native): an experiment in local tests only, a price source that gives no price when two feeds disagree. [Its limits](docs/RISK-AND-NATIVE.md#scope-and-rollout)
-- [SECURITY.md](SECURITY.md): what our reviews found, and every limit. [CLAIMS.md](CLAIMS.md): each claim with its file
+- [SECURITY.md](SECURITY.md): what our reviews found, and every limit. [CLAIMS.md](CLAIMS.md): each claim with its file. [CONTRIBUTING.md](CONTRIBUTING.md): where things are and how to test a change
 
 MIT licence.
