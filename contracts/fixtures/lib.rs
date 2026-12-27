@@ -105,7 +105,7 @@ impl Backstop {
 
 /// What stands around BLNT Fixed. The factory is a stand-in that only says how the
 /// backstop is made up, and [`blnt::Insurer`] is everybody who insures the pool.
-mod blnt {
+pub mod blnt {
     use super::UNIT;
     use soroban_sdk::{
         contract, contractimpl, contracttype, symbol_short, testutils::Address as _,
