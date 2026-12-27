@@ -1,7 +1,5 @@
 # Judge guide
 
-For the new Risk dashboard and local Blend adapter, see the [presentation walkthrough](docs/PRESENTATION.md). The public testnet proofs below cover the earlier guardian.
-
 Firebreak lets anyone stop new borrowing on a Blend pool when a price looks wrong, under rules the pool's owners set in advance.
 
 It works together with the pool's own price check. That check refuses a big jump for one round, and Firebreak uses the round to stop borrowing. On its own it often loses to a prepared attacker: 26 of 40 counted races with one trigger against one attack. [All results](docs/RACE.md), and [every way we know to beat it](docs/HOW-TO-BEAT-FIREBREAK.md).
@@ -26,12 +24,12 @@ You need a browser. No wallet and no install.
 **3. Check the real pool (30 seconds).**
 - **Do:** open [Fixed v2.1 on the check page](https://firebreak-stellar.vercel.app/#/check/CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO). It reads mainnet for 10 to 20 seconds.
 - **See:** "This pool could install the brake", 4 signatures from 7 keys, and whether borrowing is on now.
-- **Proves:** the largest opened Blend pool in our census could use this without changing its code. It doesn't prove its owners want to. The size is mostly one position: one account holds 99.7% of the XLM and owes 99.6% of the USDC debt.
+- **Proves:** the largest opened Blend pool in our census could use this without changing its code. It doesn't prove its owners want to. The size is mostly one position: one account holds 99.7% of the XLM and owes 99.8% of the USDC debt.
 
 **4. See the owners set the status by hand (20 seconds).**
 - **Do:** open the pool's mainnet transactions of [4 November](https://stellar.expert/explorer/public/tx/64c0d59f73b0c8fa428692347022037356cd235a6b2cee3a276a7c64009f0bbe) and [10 November 2026](https://stellar.expert/explorer/public/tx/5dd362339f74f52ecbb6415d81a072a7c4c0943127c1a8c77823559ad524bb06).
 - **See:** a `set_status` call with four signatures in each.
-- **Proves:** these owners do use the control that Firebreak automates. Both calls set the pool to Active, which allows borrowing. The record doesn't show why, or what the status was before.
+- **Proves:** these owners do use the control that Firebreak automates. Both calls set the pool to Active, which allows borrowing. The record doesn't show why. Each time, Blend's own rule had stopped new loans before, 4 h 9 min and 5 h 19 min earlier ([full history](packages/census/demand/demand-2026-12-27.md)).
 
 **5. See the same attack on two pools, then move the slider (40 seconds).**
 - **Do:** open https://firebreak-stellar.vercel.app/#/replay and press "Play February's attack on both pools". Then scroll to the slider, choose "the first bad price" and drag.

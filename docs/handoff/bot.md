@@ -1,6 +1,6 @@
 # Bot handoff
 
-One crate, `crates/watcher`, one binary, `firebreak-watcher`: `shadow`, `shadow-pool`, `summary`, `run`, `replay-feed`. `firebreak-rs` and `stellar-firebreak` are gone. The rule is `firebreak_core::decide`; there is no second copy.
+One crate, `crates/watcher`, one binary, `firebreak-watcher`: `shadow`, `shadow-pool`, `summary`, `run`, `replay-feed`, `reconcile`, `incident-report`. `firebreak-rs` and `stellar-firebreak` are gone. The rule is `firebreak_core::decide`; there is no second copy.
 
 ## Requests
 

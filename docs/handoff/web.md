@@ -1,6 +1,6 @@
 # Web handoff
 
-Seven pages: Overview (`#/replay`: the recorded attack on two pools, the replay with its slider, how it works, the pool table), Check a pool (`#/check`), Live, Policy, Evidence, Proof (`#/proof`), Limits. And one endpoint, `/api/verdict`.
+Nine pages: Overview (`#/replay`: the recorded attack on two pools, the replay with its slider, how it works, the pool table), Check a pool (`#/check`), Live, Policy, Evidence, Proof (`#/proof`), Limits. Two more are not in the menu and are linked from Evidence: Risk (`#/risk`) and Resilience Lab (`#/resilience`). And one endpoint, `/api/verdict`.
 
 ## Run
 

@@ -34,6 +34,10 @@ export function Evidence({ arg }: { arg: string }) {
     {etherfuse && <Example e={etherfuse} />}
     {fixed && <FixedV21 e={fixed} />}
     <ShadowLog />
+    <Section id="more" title="Two side pages">
+      <p><a href="#/risk">XLM market snapshot</a>: one saved moment, with prices from three sources next to the bids on Stellar's exchange.</p>
+      <p><a href="#/resilience">Resilience Lab</a>: a teaching model with made-up prices, and a local test in which two bots stood in for each other through 20 outages.</p>
+    </Section>
   </>;
 }
 

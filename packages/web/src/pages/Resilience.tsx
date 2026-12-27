@@ -20,8 +20,8 @@ export function Resilience() {
         {["Simulation", "Historical replay", "Local failover"].map(m => <button key={m}
           className={mode === m ? "primary" : ""} aria-pressed={mode === m} onClick={() => setMode(m)}>{m}</button>)}
       </div>
-      {mode === "Simulation" && <p className="lede">Change the conditions to see how Firebreak responds over 90 simulated minutes.
-        This model uses synthetic prices. It sends no transactions.</p>}
+      {mode === "Simulation" && <p className="lede">A teaching model over 90 simulated minutes, with made-up prices and shorter waits than our real policy.
+        Our testnet policy waits for 6 normal prices and about 30 minutes. It sends no transactions.</p>}
     </div>
     {mode === "Historical replay" ? <Historical /> : mode === "Local failover" ? <LocalRun /> : (
     <section className="section lab">

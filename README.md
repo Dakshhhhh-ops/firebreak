@@ -31,15 +31,19 @@ Recorded on 24 December 2026 on Stellar's test network, where tokens are worth n
 
 ## On the main network today
 
-YieldBlox runs on Blend, a set of contracts for lending pools. On 23 December 2026, 19:15 UTC we had read the 6 opened pools we found there. Going by who can sign, 5 could install Firebreak. Just 1 of those has borrowing on: Fixed v2.1, with $94.17M supplied and $12.50M borrowed. It would take 4 of its owners' 7 signatures. They have not agreed.
+YieldBlox runs on Blend, a set of contracts for lending pools. On 27 December 2026, 15:20 UTC we had read the 6 opened pools we found there. Going by who can sign, 5 could install Firebreak. Just 1 of those has borrowing on: Fixed v2.1, with $108.25M supplied and $23.91M borrowed. It would take 4 of its owners' 7 signatures. They have not agreed.
 
-One account holds 99.7% of the XLM there and owes 99.6% of the USDC debt. We found no bad price on its feed in 13 months, so we recommend only watching. [More on Fixed v2.1](docs/DETAILS.md#fixed-v21), [all six pools](docs/DETAILS.md#all-six-opened-pools).
+One account holds 99.7% of the XLM there and owes 99.8% of the USDC debt. We found no bad price on its feed in 13 months, so we recommend only watching. [More on Fixed v2.1](docs/DETAILS.md#fixed-v21), [all six pools](docs/DETAILS.md#all-six-opened-pools).
+
+**What it would cost them:** 11 transactions to go in, 3 to get out, and about 184 XLM a year ($21) plus a computer for the bot. [How to install it, step by step](docs/INSTALL.md). [Why four owners would sign, and the best reason not to](docs/WHY-SIGN.md).
 
 [Price Guard](https://github.com/Plutoski/price-guard), another brake for Blend pools, needs the pool's whole admin role, so it can't be installed there. [How others compare](docs/DETAILS.md#how-this-compares), and what they do better.
 
 ## Freezing a pool is still done by hand
 
-To freeze a pool means to stop new loans. On most pools people do it, one signature after another. These are public sources that see the same need. **None of them asked for Firebreak or endorses it.**
+To freeze a pool means to stop new loans. We read the whole history of the 15 opened pools we found on Blend and its forks. **Since April 2025 new loans were switched off 17 times:** 12 times by a pool's admin, and 5 times by Blend's own rule, which looks at the pool's insurance fund and not at prices. [Every change, with its transaction](packages/census/demand/demand-2026-12-27.md).
+
+These are public sources that see the same need. **None of them asked for Firebreak or endorses it.**
 
 | Who | What they wrote or did |
 |---|---|
@@ -100,9 +104,9 @@ git clone https://github.com/Dakshhhhh-ops/firebreak && cd firebreak
 Added after the runs above. None of them changes the contracts on the test network.
 
 - **[Risk page](https://firebreak-stellar.vercel.app/#/risk):** compares saved XLM prices from three sources with the bids on Stellar's exchange. [How it was made](docs/RISK-AND-NATIVE.md).
-- **[Resilience Lab](https://firebreak-stellar.vercel.app/#/resilience):** a model of duplicate alarms, outages and loan timing. [Threats and answers](docs/RESILIENCE.md).
-- **[Native adapter](contracts/firebreak-native):** an experiment for new pools. It checks two prices inside the loan itself. It has run in local tests only. [Its limits](docs/RISK-AND-NATIVE.md#scope-and-rollout).
-- **For whoever runs the bot:** [operations guide](docs/OPERATIONS.md), [presentation](docs/PRESENTATION.md), [test checklist](docs/VERIFICATION.md).
+- **[Resilience Lab](https://firebreak-stellar.vercel.app/#/resilience):** a teaching model with made-up prices, for duplicate alarms, outages and loan timing. [Threats and answers](docs/RESILIENCE.md).
+- **[Price source for new pools](contracts/firebreak-native):** an experiment, run in local tests only. It gives no price when two feeds disagree, so a new loan fails. Nobody can start a liquidation then either, and neither Reflector feed in our XLM snapshot fits it yet. [Its limits](docs/RISK-AND-NATIVE.md#scope-and-rollout).
+- **For whoever runs the bot:** [operations guide](docs/OPERATIONS.md), [test checklist](docs/VERIFICATION.md).
 
 ## Read on
 

@@ -211,7 +211,8 @@ export async function poolRow(c: Chain, name: string, id: string, guardians: str
 
   if (row.backstop) {
     const bd = await c.call(row.backstop, 'pool_data', addr(id));
-    if (bd.ok) {
+    if (bd.ok && typeof (bd.value as { blnd?: unknown }).blnd !== 'bigint') row.errors.push('backstop.pool_data: not the form of Blend v2');
+    else if (bd.ok) {
       const d = bd.value as { q4w_pct: bigint; tokens: bigint; shares: bigint; blnd: bigint; usdc: bigint };
       row.backstop_q4w_pct = Number(d.q4w_pct) / 1e5;
       row.backstop_data = { tokens: n7(d.tokens), shares: n7(d.shares), blnd: n7(d.blnd), usdc: n7(d.usdc), ...backstopThreshold(d) };

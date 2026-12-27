@@ -1,8 +1,9 @@
+import { Fragment } from "react";
 import type { Jump, Locks } from "../../../census/src/lock";
 import type { PoolRow } from "../../../census/src/pool";
 import type { PriceSource } from "../../../census/src/prices";
 import { STATUS } from "../lib/data";
-import { dateTime, int, price, usdShort } from "../lib/format";
+import { dateTime, duration, int, price, usdShort } from "../lib/format";
 import { compare } from "../lib/gaps";
 import { OWNER_RECORD } from "../lib/owner-record";
 import { reserveName } from "../lib/policies";
@@ -72,7 +73,7 @@ export function StopFacts({ row: p, locks, jumps }: { row: PoolRow; locks: Locks
   );
 }
 
-/** Two recorded status changes. What the status was before, and why they did it, is not in the record. */
+/** Two recorded status changes, and what had stopped the pool before each. Why they did it is not in the record. */
 export function OwnerCalls() {
   const { calls, read_on } = OWNER_RECORD;
   return (
@@ -82,7 +83,7 @@ export function OwnerCalls() {
         <thead><tr><th>Time (UTC)</th><th>Ledger</th><th>Set to</th><th>Signatures</th><th>Transaction</th></tr></thead>
         <tbody>{calls.map((c) => <tr key={c.hash}><td className="lead">{dateTime(Date.parse(c.at) / 1000)}</td><td data-l="Ledger">{int(c.ledger)}</td><td data-l="Set to">{c.status}, {STATUS[c.status][0].toLowerCase()}</td><td data-l="Signatures">{c.signatures}</td><td data-l="Transaction"><Tx hash={c.hash} net="public" /></td></tr>)}</tbody>
       </Table>
-      <p>Both calls set the pool to open, so neither was a stop. We don't know what its status was just before, or why they made them.</p>
+      <p>Both calls opened the pool again. Blend has a rule of its own that looks at the pool's insurance fund, not at prices, and it had stopped new loans each time: {calls.map((c, i) => <Fragment key={c.after.hash}>{i > 0 && " and "}{duration((Date.parse(c.at) - Date.parse(c.after.at)) / 1000)} earlier (<Tx hash={c.after.hash} net="public" />)</Fragment>)}. We don't know why anyone made these calls.</p>
     </Section>
   );
 }

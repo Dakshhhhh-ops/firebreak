@@ -8,6 +8,8 @@
   "engines": { "node": ">=22.18" },
   "scripts": {
     "census": "node src/cli.ts",
+    "demand": "node src/demand-cli.ts",
+    "bill": "node src/bill.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },

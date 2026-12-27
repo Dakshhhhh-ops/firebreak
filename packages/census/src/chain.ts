@@ -54,6 +54,12 @@ export class Chain {
     return { wasm: own ? hex(inst.executable.wasmHash.value) : null, borrowed: inst.executable?.type === 'contractExecutableExternalRef', storage };
   }
 
+  /** The ledger that last wrote a contract's instance, or null if there is none. */
+  async lastWrite(id: string): Promise<number | null> {
+    const r = (await this.t.rpc(this.rpcUrl, 'getLedgerEntries', { keys: [new Contract(id).getFootprint().toXDR('base64')] })) as { entries?: { lastModifiedLedgerSeq: number }[] };
+    return r.entries?.[0]?.lastModifiedLedgerSeq ?? null;
+  }
+
   // What an uploaded wasm can do, read from its contract-code entry.
   async wasmInfo(hash: string): Promise<WasmInfo | null> {
     const key = [0, 0, 0, 7, ...hash.match(/../g)!.map((b) => parseInt(b, 16))]; // LedgerKey::ContractCode

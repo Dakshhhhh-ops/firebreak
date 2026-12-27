@@ -62,9 +62,9 @@ export function Risk() {
       <div className="section-head"><h2>Price evidence</h2>
         <small>100 basis points (bps) equals 1%. The spread is the highest price divided by the lowest, minus one.</small></div>
       <div className="section-body">
-        <table><thead><tr><th>Source</th><th>USD per XLM</th><th>Age at capture</th></tr></thead>
+        <table><thead><tr><th>Source</th><th>Price of 1 XLM</th><th>Age at capture</th></tr></thead>
           <tbody>{quotes.map(q => <tr key={q.name}><td>{q.name}</td><td>{q.price.toFixed(7)}</td><td>{sample.now - q.ts}s</td></tr>)}</tbody></table>
-        <p>Reflector operates both on-chain feeds. Coinbase supplies a separate trade observation and may also contribute to external exchange pricing. These readings do not prove three independent markets.</p>
+        <p>The Stellar DEX feed quotes in USDC, the other two in US dollars. The spread counts 1 USDC as 1 dollar. Reflector operates both on-chain feeds. Coinbase supplies a separate trade observation and may also contribute to external exchange pricing. These readings do not prove three independent markets.</p>
         <details><summary>Inspect the recorded sources</summary>
           {[sample.primary, sample.reference].map(q => <p key={q.id}>Ledger {q.ledger} · <code>{q.id}</code></p>)}
           <p>Coinbase XLM/USD trade {sample.venue.trade_id} · {sample.venue.time}</p>

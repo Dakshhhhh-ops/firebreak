@@ -6,12 +6,12 @@ Every public claim, where it comes from, and how to check it. "Offline" means no
 
 ## Fixed v2.1
 
-"Census" means `packages/census/snapshots/census-2026-12-24.json`, and "study" means `eval/fixed-v2.1-example.json` with its text in `eval/fixed-v2.1-example.md`. To recompute the study offline: `cargo run --locked --release -p firebreak-backfill --bin fixed_example`, then compare the output with the file.
+"Census" means `packages/census/snapshots/census-2026-12-27.json`, and "study" means `eval/fixed-v2.1-example.json` with its text in `eval/fixed-v2.1-example.md`. To recompute the study offline: `cargo run --locked --release -p firebreak-backfill --bin fixed_example`, then compare the output with the file.
 
 | Claim | Source | How to check |
 |---|---|---|
-| It is the largest opened pool we found: $94,167,672 supplied, $12,501,945 borrowed at ledger 66152366, 23 Dec 2026 19:14 UTC. In the README $94.17M and $12.50M, with the time the whole read ended, 19:15 UTC | Census `pools[].money` | Rerun the census, or open the "Check a pool" page. Amounts change |
-| It is the only one of the six with borrowing on | Census `pools[].status`: it is 0, the others are 3, 4 or 5 | Rerun the census |
+| It is the largest opened pool we found: $108,251,347 supplied, $23,912,416 borrowed at ledger 66218637, 27 Dec 2026 15:17 UTC. In the README $108.25M and $23.91M, with the time the whole read ended, 15:20 UTC. On 23 Dec it was $94,167,672 and $12,501,945 (`census-2026-12-24.json`) | Census `pools[].money` | Rerun the census, or open the "Check a pool" page. Amounts change |
+| It is the only one of Blend's own six with borrowing on. Among the forks of Blend we found one more, BLNT V3's Fixed | Census `pools[].status`: it is 0, the others are 3, 4 or 5 | Rerun the census |
 | It could install Firebreak with 4 of 7 signatures | Census FixedV2.1 `install_route` (`status-admin-ownership`), `contract.owner`, `contract.owner_control.account` (seven signers of weight 1, medium threshold 4) | Look up the owner `GBCAS7XI...HX2ZSS4` on Horizon |
 | Its admin contract can't hand the pool over, but its owner can change | Census FixedV2.1 `contract.code.functions`: `transfer_ownership` and `accept_ownership` are there, `propose_admin` is not | `stellar contract fetch` the admin contract and list its functions |
 | The guardian can own that contract, set the status through it, freeze, and give the ownership back, also during a freeze | `contracts/firebreak-guardian/src/lib.rs` (`set_status_admin`, `accept_status_admin`, `return_status_admin`); test `a_guardian_can_own_the_status_admin` | `cargo test --locked -p firebreak-guardian` |
@@ -27,7 +27,7 @@ Every public claim, where it comes from, and how to check it. "Offline" means no
 | For EURC the second price caused a false alarm | Study, EURC `periods.later.policies.frozen_750_reference_required` | Recompute the study |
 | We watch the pool on mainnet without permission: 68 live and 2,015 backfilled rounds at the round of 24 Dec 2026, 01:10 UTC, no would-be freeze in either | `eval/live-shadow-fixed-v2.1.jsonl`; policies in `crates/watcher/policies/fixed-v2.1.json` | `cargo run --locked --release -p firebreak-watcher -- summary` from the repo root. The log grows, so the counts do too |
 | The watch sends nothing and needs no key | `crates/watcher/src/pool.rs`; "Watching a real pool in shadow mode" in `docs/handoff/bot.md` | Read; run `shadow-pool` |
-| Most of the pool is one position: one account holds 99.7% of the XLM and owes 99.6% of the USDC debt, and one contract lent 93.1% of the USDC, on 23 Dec 2026 | The pool's positions on mainnet; the two addresses are in `packages/web/src/lib/holders.ts` | Open the [check page](https://firebreak-stellar.vercel.app/#/check/CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO), or call `get_positions` for both and `get_reserve` on the pool. Shares change |
+| Most of the pool is one position: one account holds 99.7% of the XLM and owes 99.8% of the USDC debt, and one contract lent 46.8% of the USDC, on 27 Dec 2026 at ledger 66218471. On 23 Dec that contract had lent 93.1% | The pool's positions on mainnet; the two addresses are in `packages/web/src/lib/holders.ts` | Open the [check page](https://firebreak-stellar.vercel.app/#/check/CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO), or call `get_positions` for both and `get_reserve` on the pool. Shares change |
 | We suggest level 4 for it if it is ever switched on, because it is the stricter choice: whoever brings the backstop's queue to 75% can lift level 2, and can't lift level 4 | "Level 2 or level 4" in `docs/handoff/contracts.md`; Blend's `pool/src/pool/status.rs`, where `update_status` refuses at status 4 | Read both; guardian test `a_freeze_the_backstop_lifted_comes_back_at_level_4` |
 | Level 4 also stops new deposits and added collateral | "Level 2 or level 4" in `docs/handoff/contracts.md` | `cargo test --locked -p firebreak-guardian` |
 | A freeze doesn't stop liquidations at a bad price, or withdrawals | Blend's `pool/src/pool/pool.rs`, `require_action_allowed`: it blocks borrowing and cancelling a liquidation above status 1, supplying above status 3, and nothing else | Read the source at github.com/blend-capital/blend-contracts-v2 |
@@ -38,17 +38,17 @@ Every public claim, where it comes from, and how to check it. "Offline" means no
 
 ## Where Blend's pools stand
 
-Mainnet census of 24 Dec 2026, read on 23 Dec at 19:14 to 19:15 UTC, ledgers 66152365 to 66152378. The `.md` next to the JSON is the same read as tables. To test the census code offline after the install: `cd packages/census && npm ci && npm test`. To read mainnet again: `npm run census -- --out snapshots` in the same folder. A new read gives today's values, which can differ.
+Mainnet census of 27 Dec 2026, read at 15:17 to 15:20 UTC, ledgers 66218633 to 66218675. The `.md` next to the JSON is the same read as tables. To test the census code offline after the install: `cd packages/census && npm ci && npm test`. To read mainnet again: `npm run census -- --out snapshots` in the same folder. A new read gives today's values, which can differ.
 
 | Claim | Source | How to check |
 |---|---|---|
-| Six opened pools, with status and share of backstop queued: FixedV2 5.22%, FixedV2.1 5.98%, YieldBloxV2 42.40%, Orbit 75.21%, Forex 94.98%, Etherfuse 53.28% | Census `pools[].status`, `status_name`, `backstop_q4w_pct` | Rerun the census |
+| Six opened pools, with status and share of backstop queued: FixedV2 5.20%, FixedV2.1 6.99%, YieldBloxV2 42.40%, Orbit 75.21%, Forex 94.98%, Etherfuse 53.28% | Census `pools[].status`, `status_name`, `backstop_q4w_pct` | Rerun the census |
 | Supplied and borrowed for each of the six; for Forex only XLM is priced | Census `pools[].money` (`supplied_usd`, `borrowed_usd`, `not_priced`) | Rerun the census |
 | What Blend would accept from each admin now; only Frozen for Orbit and Forex | Census `pools[].status_allowed_now` | `npm test`, or rerun the census |
 | Blend's status rules: an admin can set Active only with the backstop minimum met and under 50% queued, On-Ice only under 75%, Frozen always | Blend's [pool/src/pool/status.rs](https://github.com/blend-capital/blend-contracts-v2/blob/main/pool/src/pool/status.rs), `execute_set_pool_status`; applied in `packages/census/src/census.ts` | Read both; `npm test` |
 | On-Ice stops new borrows, Frozen also stops new supply, withdraw and repay work in both | "Level 2 or level 4" in `docs/handoff/contracts.md`; guardian tests `level_2_stops_borrow_and_flash_loan_but_not_withdraw_or_repay`, `level_4_still_lets_users_out` | `make test-contracts` |
 | Blend would refuse Active for five of the six | Census `status_allowed_now` has no Active for them; `backstop_data.threshold_met` is false | Rerun the census |
-| The old v2 backstop's LP token holds 11.5 BLND and 0.019 USDC | Census `backstops[0].lp` (11.5094043 and 0.0186944) | Rerun the census |
+| The old v2 backstop's LP token holds 11.4 BLND and 0.020 USDC | Census `backstops[0].lp` (11.3586659 and 0.0197233) | Rerun the census |
 | FixedV2 can't install: no signer weight above 0, so nobody can sign | Census `pools[]` FixedV2 `account.signers`, `account.locked`, `can_install` | Look up the admin account on Horizon |
 | YieldBloxV2 can install through a governor vote of about 168 h | Census `pools[]` YieldBloxV2 `governor` (34,560 + 51,840 + 34,560 = 120,960 ledgers at about 5 s) | Read the governor's settings on mainnet |
 | Orbit, Forex and Etherfuse can install: their admin accounts have enough signer weight. This does not show anyone still holds the keys | Census `account.signers`, `account.thresholds`, `account.can_sign` | Look up the admin accounts on Horizon |
@@ -200,6 +200,15 @@ Testnet, 23 Dec 2026 (UTC), 20 counted rounds for each setup, on a trial deploym
 | At most 8 policies per pool fit in one transaction | `MAX_POLICIES` in `contracts/firebreak-policy/src/lib.rs`; test `the_costliest_calls_fit_in_a_transaction`; figures in `docs/handoff/contracts.md` | Build the WASMs, then `FIREBREAK_WASM_DIR=<dir> cargo test -p firebreak-policy` |
 | Reproducible build | `rust-toolchain.toml` (1.100.1), stellar-cli 30.0.1 | `stellar contract build --locked --package <name> --out-dir <dir>`, compare with `deployments/testnet.json` `wasm_sha256` |
 
+## The price source for new pools
+
+An experiment. It has run only in local tests.
+
+| Claim | Source | How to check |
+|---|---|---|
+| It gives no price when two feeds disagree, or when the depth report is missing, old or too small. A new loan then fails on Blend's own code | `contracts/firebreak-native/src/test.rs` | `cargo test --locked -p firebreak-native` |
+| Neither Reflector feed in our XLM snapshot fits it. The exchange feed names XLM by symbol, and the Stellar DEX feed quotes in USDC | `contracts/firebreak-native/src/lib.rs` `assess`; feed IDs in `eval/risk-snapshot.json` | Call `lastprice` with the XLM token address on the first feed, and `base` on the second |
+
 ## Testnet
 
 | Claim | Source | How to check |
@@ -226,3 +235,28 @@ Testnet, 23 Dec 2026 (UTC), 20 counted rounds for each setup, on a trial deploym
 | The pool runs the mainnet Blend v2 pool WASM in our own Blend deployment | `deployments/testnet.json` `contracts.pool.note`, `wasm_sha256` | Compare with the hash of the mainnet pool WASM |
 | The price feed is a test feed we write by hand | `deployments/testnet.json` `contracts.test_feed.note` | Read |
 | The DAO is a plain account | `deployments/testnet.json` `accounts.dao`, `contracts.guardian.note` | Look up the account on testnet |
+
+## How often the stop is used, and what installing costs
+
+"Demand" means `packages/census/demand/demand-2026-12-27.json` with its tables in the `.md` next to it, read at mainnet ledgers 66218006 to 66218054 on 27 Dec 2026, 14:29 UTC. To compute the tables again offline: in `packages/census`, `npm run demand -- --replay demand/demand-2026-12-27.json`. To read mainnet again, about 15 minutes: `npm run demand -- --out demand`. "Census tests" means `npx vitest run` in the same folder, offline.
+
+| Claim | Source | How to check |
+|---|---|---|
+| 49 status changes on the 15 opened Blend-type pools we found, from 14 Apr 2025 to 24 Dec 2026. 15 of them only opened a pool | Demand, "Every change", each row with its transaction | The replay command, or open the transactions |
+| Borrowing was switched off 17 times on 13 pools, 12 times by the admin and 5 times by Blend's backstop rule. 5 of these stops were undone, after 4 h 9 min to 84 d 12 h | Demand | Census test `adds up, without the pool that opens by the clock` |
+| The Blent Covered Pool is not in these numbers. It has 47 changes, all listed, and they match New York trading hours | Demand, last section, with a link to the public script that names the pool | Compare the times |
+| The history of each pool has no hole. A pool's entry names the ledger of its last change, so the changes form a chain back to the pool's creation | `packages/census/src/history.ts`; the ledgers come from the network's public archive, one file each | Census tests `stops instead of returning a history with a hole`, `refuses a history without its start, with a hole, or that ends elsewhere` |
+| For Orbit, Forex and Etherfuse the chain is broken once, because their entries were archived and restored. We found the change before that in the network's saved states | `BEFORE_RESTORE` in `packages/census/src/history.ts` | `node src/last-write.ts <pool> <ledger of the restore>` finds it again. It can stream up to about 5 GB |
+| New pools may be missing. We looked for ones created from 20 to 27 Dec 2026 and found none that is open | This part is our word: the search was done by hand | Rerun the census |
+| Two of the 15 allow borrowing on 27 Dec 2026: Fixed v2.1 with $108,359,563 supplied and $23,912,613 borrowed, and BLNT V3's Fixed with $534,873 and $316,236 | Demand, "The pools today" | Read `get_config` of both pools. Amounts change |
+| Blend's backstop rule had stopped borrowing on Fixed v2.1 before both owner calls of November: on 3 Nov at 22:33 and on 10 Nov at 11:19 UTC. Borrowing was allowed again after 4 h 9 min and 5 h 19 min. We don't know why anyone made these calls | Transactions `d1664bef…`, `64c0d59f…`, `bf472fc1…`, `5dd36233…`, linked in Demand | Census test `shows both times Blend's rule stopped Fixed v2.1, and that four owners reopened it` |
+| The admin contract of BLNT's Fixed pool is the same code as Fixed v2.1's, built another time: every part that runs is identical, and the build notes differ. Our guardian compares the hash of the whole file, so it refuses it | `packages/census/test/fixtures/blnt-status-admin.wasm` (sha256 `74d5899a…`, from mainnet) and `vendor/pool-status-admin/pool_status_admin.wasm` (`3dcd913e…`) | Census test `is the code our guardian accepts, built another time` |
+| Firebreak costs a pool about 184 XLM a year ($21 on 27 Dec 2026), for one asset and one stop, at today's storage price and without the bot's computer | `eval/install-costs.json` (dry runs, nothing sent) and the fees and signatures in `deployments/evidence` | `npm run bill` in `packages/census`; `npm run bill -- --dry-run` asks the networks again |
+| Every line of the bill is a recorded testnet fee, a dry run, or marked unknown | `docs/INSTALL.md`, last column of the bill | Census tests `the page shows the bill as computed`, `the bill counts what the record holds` |
+| A dry run asks for 15% more than the network keeps, and the bill shows what it keeps | Asked and paid amounts in `deployments/evidence` | Census test `a dry run asks for 15% more than the network keeps` |
+| Storage is at the network's lowest price until mainnet holds 2.0 GB of contract data. It held 1.7 GB on 27 Dec 2026. At 3.0 GB the price is ten times as high | `mainnet_contract_data` in `eval/install-costs.json`; the formula is `compute_rent_write_fee_per_1kb` in soroban-env-host 30.0.1, `src/fees.rs`, with mainnet's own settings: -17,000, 10,000, and never under 1,000 stroops per KB | Census test `what the page says about the price of storage follows from the stored settings` |
+| Each command in `docs/INSTALL.md` is the call of the testnet transaction linked next to it | The tables in `docs/INSTALL.md` | Census test `each command on the page is what its linked transaction called` |
+| The commands themselves work with stellar-cli 30.0.1. On 27 Dec 2026 we tried each one as a dry run on testnet, against the recorded contracts. The five that need an open offer or a guardian in charge were refused, as they should be there | Our word: a dry run leaves no record | Set the variables to the contracts under `status_admin` in `deployments/testnet.json` and run them. `call` and `create` send nothing |
+| Rows 1 to 11 took 2 min 25 s on testnet and the way out 15 s, by a script that had all the keys | Times of the steps in `deployments/testnet.json` `status_admin.steps` | Census test `the bill counts what the record holds` |
+| Our bot signs for testnet only | `crates/watcher/src/rpc.rs`, `TESTNET_PASSPHRASE` | Read |
+| Five decisions that our own numbers reversed | The commits linked in `docs/WHY-SIGN.md` | `git show <commit>` |

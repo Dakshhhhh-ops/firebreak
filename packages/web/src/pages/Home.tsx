@@ -1,5 +1,6 @@
 import { useState } from "react";
 import censusJson from "../generated/census.json";
+import demandJson from "../generated/demand.json";
 import deploymentJson from "../generated/deployment.json";
 import incidentJson from "../generated/incident.json";
 import replayJson from "../generated/replay.json";
@@ -20,6 +21,7 @@ const census = censusJson as unknown as Census | null;
 const results = resultsJson as unknown as Results | null;
 const deployment = deploymentJson as unknown as Deployment | null;
 const twins = asTwins(deployment?.twins);
+const demand = demandJson as { file: string; pools: number; since: string; stops: number; admin: number; rule: number } | null;
 
 /** How long the loans took, and how long after the last one borrowing stopped. */
 function february(replay: Replay, { stopped_ts }: Incident) {
@@ -217,6 +219,7 @@ function WhoCanUse() {
   return (
     <Section id="who" title="Who could use it" note={<><p>Read from Stellar mainnet on {date(Date.parse(census.generated_at) / 1000)}, ledger {int(census.latest_ledger)}. Dollar values use each pool's own price source.</p><p>"Could" means the signatures on-chain allow it. None of these pools uses Firebreak, and their owners have not endorsed it.</p></>}>
       <p><strong>Of the {opened.length} opened Blend pools we studied, {canInstall("yes")} could install it{canInstall("no") > 0 && ` and ${canInstall("no")} can't`}.</strong> So could a new pool, before it opens.</p>
+      {demand && <p><strong>Pools do stop new loans.</strong> On the {demand.pools} opened pools we found on Blend and its forks it happened {demand.stops} times since {date(Date.parse(demand.since) / 1000)}: {demand.admin} times by a pool's admin, {demand.rule} times by Blend's own rule, which looks at the pool's insurance fund and not at prices. <a href={`https://github.com/Dakshhhhh-ops/firebreak/blob/main/${demand.file}`}>Every change, with its transaction</a>.</p>}
       {lending.map((p) => p.money && <p key={p.id}>When we looked, borrowing was on in {lending.length === 1 ? "only one of them" : "this one"}: {p.name}. {moneyLine(p.money, false)} {isConcentrated(p.id) && `${sharesLine(RECORDED)} `}{why(p)}</p>)}
       <Table stack label="Size of each opened pool and whether it could install Firebreak">
         <thead><tr><th>Pool</th><th>Supplied</th><th>Borrowed</th><th>Held</th><th>Borrowing</th><th>Install the brake</th></tr></thead>

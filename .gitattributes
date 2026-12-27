@@ -1,4 +1,5 @@
 * text=auto eol=lf
 *.wasm binary
 *.xdr binary
+*.zst binary
 *.png binary

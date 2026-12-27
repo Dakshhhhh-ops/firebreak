@@ -124,6 +124,9 @@ function facts(t: Twins): string[] {
   const [, xlm, debt] = read('packages/web/src/lib/holders.ts').match(/xlm: ([\d.]+), usdc_debt: ([\d.]+)/)!;
   const { earlier, later } = json('eval/fixed-v2.1-example.json').reserves[0].periods, rule = json('eval/thresholds.json').policy;
   const { from, to, total: judged } = json('eval/real-loans/results.json');
+  const demand = readdirSync('packages/census/demand').filter((f) => f.endsWith('.md')).sort().pop(), history = read(`packages/census/demand/${demand}`), install = read('docs/INSTALL.md');
+  const [, pools, since] = history.match(/status changes on (\d+) pools, from (\d{4})-04-/)!, [, offs, byAdmin, byRule] = history.match(/switched off (\d+) times, on \d+ pools:\*\* (\d+) times by the pool's admin, (\d+) times by/)!;
+  const [, xlmYear, usdYear] = install.match(/about (\d+) XLM a year \((\$\d+)\)/)!, [, goIn] = install.match(/The owners sign (\d+) transactions/)!, [, getOut] = install.match(/\| Leaving \|.*?\| (\d+) transactions/)!;
   const live = json('eval/forward/rule.json'), utc = (t: string) => `${day(t)}, ${t.slice(11, 16)} UTC`;
   return [
     day(starts.first_bad_round.ts * 1000), `about ${million(borrowed)}`, `three loans in ${loan3 - loan1} seconds`, `${Math.floor((onIce - starts.first_bad_round.ts - loan3) / 60)} minutes after the last one`,
@@ -132,6 +135,8 @@ function facts(t: Twins): string[] {
     `${judged.loans} real loans`, `${new Date(from).getUTCDate()} to ${day(to)}`, `refused ${judged.refused}`, `could not judge ${judged["can't be judged"]} of them`, utc(live.start_utc), utc(live.end_utc),
     utc(census.generated_at), `${opened.length} opened pools`, `${able.length} could`, `${lending.length} of those`, `${million(money.supplied_usd)} supplied`, `${million(money.borrowed_usd)} borrowed`,
     `${account.thresholds.med} of its owners' ${account.signers.filter((s) => s.weight > 0).length} signatures`, `${xlm}% of the XLM`, `${debt}% of the USDC debt`, `${Math.floor((later.to_ts - earlier.from_ts) / (365.25 * 7200))} months`,
+    `${pools} opened pools we found on Blend and its forks`, `Since April ${since}`, `${offs} times:`, `${byAdmin} times by a pool`, `${byRule} times by Blend`,
+    `${goIn} transactions to go in, ${getOut} to get out`, `about ${xlmYear} XLM a year (${usdYear})`,
     `${read('CLAIMS.md').match(/(\d+) checks, 0 failed/)![1]} ok, 0 failed`, `${rule.normal_rounds} normal prices`, `${(rule.min_hold_ledgers * 5) / 60} minutes`,
     // Not in a file of ours. Checked by hand, and each has its link and its row in CLAIMS.md.
     '52% of its value', '22 December 2026', '$120,000', '105,000 USDC', '$42,500', '4-of-7 group', '27 December 2026', '15 December 2026, 22:51 UTC',

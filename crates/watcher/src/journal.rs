@@ -316,10 +316,10 @@ impl Source for PolicyReader<'_> {
 }
 
 pub fn sync(journal: &mut Journal, rpc: &Rpc, policy: &str) -> Result<bool> {
+    use std::io::Write;
     let start = Instant::now();
     let result = journal.reconcile(&PolicyReader { rpc, policy });
     journal.drain(|v| {
-        use std::io::Write;
         writeln!(std::io::stdout().lock(), "{v}")?;
         Ok(())
     })?;
@@ -329,7 +329,9 @@ pub fn sync(journal: &mut Journal, rpc: &Rpc, policy: &str) -> Result<bool> {
             [&journal.scope],
             |row| row.get::<_, bool>(0),
         )?;
-    println!(
+    // A panic here would end the journal thread without a word.
+    let _ = writeln!(
+        std::io::stdout(),
         "{}",
         json!({"event":"journal_sync","scope":journal.scope,"checkpoint":journal.checkpoint()?,
         "caught_up":done,"elapsed_ms":start.elapsed().as_millis()})

@@ -63,7 +63,7 @@ export function Historical() {
       </div>
       <div className="section-body">
         <h2>{reservations.length} recorded policy trips</h2>
-        <p>The historical evaluation applies the frozen rule to earlier prices. Durations are per asset and may overlap.</p>
+        <p>What the rule would have done on recorded prices: 1 known attack, 3 other bad prints and 5 false alarms. Durations are per asset and may overlap.</p>
         <table><thead><tr><th>Asset</th><th>Ledger</th><th>Duration</th></tr></thead>
           <tbody>{reservations.map(f => <tr key={f.asset + f.ledger}><td>{f.asset}{f.known_incident && " · Incident"}</td>
             <td>{f.ledger}</td><td>{f.open_secs == null ? "Owner review" : (f.open_secs / 60).toFixed(1) + " min"}</td></tr>)}</tbody>

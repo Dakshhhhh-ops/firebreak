@@ -4,7 +4,7 @@ Spec: `docs/SPEC.md`.
 
 | Folder | Owner |
 |---|---|
-| `contracts/` (`firebreak-core`, `firebreak-guardian`, `firebreak-policy`, `fixtures/thin-market-oracle`), `vendor/` | contracts |
+| `contracts/` (`firebreak-core`, `firebreak-guardian`, `firebreak-policy`, `firebreak-native`, `firebreak-review`, `fixtures/thin-market-oracle`), `vendor/` | contracts |
 | `eval/`, `crates/backfill`, `crates/replay-lab`, `fixtures/yieldblox-2026-02` | evaluation |
 | `crates/watcher`, `fixtures/recorded-ledgers` | bot |
 | `packages/sdk`, `packages/census`, `scripts/`, `deployments/`, `proposals/` | chain-tools |

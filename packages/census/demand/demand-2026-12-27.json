@@ -1,0 +1,4627 @@
+{
+ "generated_at": "2026-12-27T14:29:56.468Z",
+ "network": "mainnet",
+ "rpc": "https://rpc.lightsail.network",
+ "latest_ledger": 66218054,
+ "sources": [
+  "https://github.com/DefiLlama/DefiLlama-Adapters/blob/main/projects/blnt-v3/index.js",
+  "https://github.com/Templar-Protocol/precept/blob/main/registry/mainnet.jsonl",
+  "https://github.com/ddombrowsky/blend-utils/blob/main/pool/cover-hours.sh",
+  "https://aws-public-blockchain.s3.us-east-2.amazonaws.com/v1.1/stellar/ledgers/pubnet"
+ ],
+ "pools": [
+  {
+   "group": "Blend v2",
+   "name": "FixedV2",
+   "id": "CAJJZSGMMM3PD7N33TAPHGBUGTB43OC73HVIK2L2G6BNGGGYOSSYBXBD",
+   "now": {
+    "status": 3,
+    "supplied_usd": 7953016.069058602,
+    "borrowed_usd": 56436.0680103702,
+    "not_priced": [],
+    "ledger": 66218006,
+    "admin": "GAX2VVWVHU5YQY5J3NJBXKHI3FFKZN54BE6GRJCWSIKSBZTQWJJNJMPC",
+    "admin_type": "account",
+    "admin_code": null,
+    "can_install": "no",
+    "install_route": "none"
+   },
+   "writes": [
+    {
+     "ledger": 56615475,
+     "time": "2025-04-14T17:46:46.000Z",
+     "tx": "19a15aeaeef519abc944b892fe3fc793ab6f4f1b6d9c8ec7bc85bc5f84b6d9fc",
+     "before": null,
+     "after": 6,
+     "admin": "GAX2VVWVHU5YQY5J3NJBXKHI3FFKZN54BE6GRJCWSIKSBZTQWJJNJMPC",
+     "by": null,
+     "called": [
+      "CDSYOAVXFY7SM5S64IZPPPYB4GVGGLMQVFREPSQQEZVIWXX5R23G4QSU.deploy"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": null
+    },
+    {
+     "ledger": 56615483,
+     "time": "2025-04-14T17:47:31.000Z",
+     "tx": "fb999c8224032ee58e20d6c2cb78a6c9f7a497d3432a23eb45acd71b32a70f4c",
+     "before": 6,
+     "after": 3,
+     "admin": "GAX2VVWVHU5YQY5J3NJBXKHI3FFKZN54BE6GRJCWSIKSBZTQWJJNJMPC",
+     "by": "admin",
+     "called": [
+      "CAJJZSGMMM3PD7N33TAPHGBUGTB43OC73HVIK2L2G6BNGGGYOSSYBXBD.set_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 56615475
+    },
+    {
+     "ledger": 56660701,
+     "time": "2025-04-17T18:28:01.000Z",
+     "tx": "51908549cf5825706c43e8f949f3ba05d496f6dc8417b8c760e3e26aae24ee7a",
+     "before": 3,
+     "after": 1,
+     "admin": "GAX2VVWVHU5YQY5J3NJBXKHI3FFKZN54BE6GRJCWSIKSBZTQWJJNJMPC",
+     "by": "rule",
+     "called": [
+      "CAJJZSGMMM3PD7N33TAPHGBUGTB43OC73HVIK2L2G6BNGGGYOSSYBXBD.update_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 56615483
+    },
+    {
+     "ledger": 61438368,
+     "time": "2026-02-28T13:59:45.000Z",
+     "tx": "b4714bb3e7d50878e71bb494d60be72c2e5f8527e708950f71bd4af17b91e459",
+     "before": 1,
+     "after": 1,
+     "admin": "GAX2VVWVHU5YQY5J3NJBXKHI3FFKZN54BE6GRJCWSIKSBZTQWJJNJMPC",
+     "by": null,
+     "called": [
+      "CB3RZXVPG36QWNQZ35NWEIBT4GHPMFFRZXE5PFZB4JT4JZB72V3QZVAA.a"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 56660701
+    },
+    {
+     "ledger": 61441385,
+     "time": "2026-02-28T18:50:39.000Z",
+     "tx": "5f00b000f39fa20c02243c11776893680fabcda150ab0bcf6f2aca221e728cea",
+     "before": 1,
+     "after": 1,
+     "admin": "GAX2VVWVHU5YQY5J3NJBXKHI3FFKZN54BE6GRJCWSIKSBZTQWJJNJMPC",
+     "by": null,
+     "called": [
+      "CB3RZXVPG36QWNQZ35NWEIBT4GHPMFFRZXE5PFZB4JT4JZB72V3QZVAA.a"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 61438368
+    },
+    {
+     "ledger": 61441899,
+     "time": "2026-02-28T19:40:12.000Z",
+     "tx": "9d5e3d372cdfaa518f7825ccaf7dc547b16eef5e8af6ce614c6b6df0e2cf1755",
+     "before": 1,
+     "after": 1,
+     "admin": "GAX2VVWVHU5YQY5J3NJBXKHI3FFKZN54BE6GRJCWSIKSBZTQWJJNJMPC",
+     "by": null,
+     "called": [
+      "CB3RZXVPG36QWNQZ35NWEIBT4GHPMFFRZXE5PFZB4JT4JZB72V3QZVAA.a"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 61441385
+    },
+    {
+     "ledger": 61442258,
+     "time": "2026-02-28T20:14:34.000Z",
+     "tx": "11c2df3c36d4259baee550bd710d807816329ecf0bf371e958339655cf3d8cc6",
+     "before": 1,
+     "after": 1,
+     "admin": "GAX2VVWVHU5YQY5J3NJBXKHI3FFKZN54BE6GRJCWSIKSBZTQWJJNJMPC",
+     "by": null,
+     "called": [
+      "CB3RZXVPG36QWNQZ35NWEIBT4GHPMFFRZXE5PFZB4JT4JZB72V3QZVAA.a"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 61441899
+    },
+    {
+     "ledger": 61443722,
+     "time": "2026-02-28T22:35:22.000Z",
+     "tx": "3d96a58b0541696905afc6364c7fc1013ce13b85fa234e23d31a4727de819daa",
+     "before": 1,
+     "after": 1,
+     "admin": "GAX2VVWVHU5YQY5J3NJBXKHI3FFKZN54BE6GRJCWSIKSBZTQWJJNJMPC",
+     "by": null,
+     "called": [
+      "CB3RZXVPG36QWNQZ35NWEIBT4GHPMFFRZXE5PFZB4JT4JZB72V3QZVAA.a"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 61442258
+    },
+    {
+     "ledger": 61443724,
+     "time": "2026-02-28T22:35:34.000Z",
+     "tx": "2ab836d0666f6a28d2b94112f9f0954a29138399356aad92a3f02dcdf6578a20",
+     "before": 1,
+     "after": 1,
+     "admin": "GAX2VVWVHU5YQY5J3NJBXKHI3FFKZN54BE6GRJCWSIKSBZTQWJJNJMPC",
+     "by": null,
+     "called": [
+      "CB3RZXVPG36QWNQZ35NWEIBT4GHPMFFRZXE5PFZB4JT4JZB72V3QZVAA.a"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 61443722
+    },
+    {
+     "ledger": 61443731,
+     "time": "2026-02-28T22:36:14.000Z",
+     "tx": "b945cb3e28c8e37907743a7d4473a00bd0924dfc7af8272982ddb87900fbe575",
+     "before": 1,
+     "after": 1,
+     "admin": "GAX2VVWVHU5YQY5J3NJBXKHI3FFKZN54BE6GRJCWSIKSBZTQWJJNJMPC",
+     "by": null,
+     "called": [
+      "CB3RZXVPG36QWNQZ35NWEIBT4GHPMFFRZXE5PFZB4JT4JZB72V3QZVAA.a"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 61443724
+    },
+    {
+     "ledger": 61452933,
+     "time": "2026-03-01T13:21:18.000Z",
+     "tx": "17f148ef89a6420036f39766f9b1b67f9f45c456e17d442fc97278f9fa073e06",
+     "before": 1,
+     "after": 1,
+     "admin": "GAX2VVWVHU5YQY5J3NJBXKHI3FFKZN54BE6GRJCWSIKSBZTQWJJNJMPC",
+     "by": null,
+     "called": [
+      "CB3RZXVPG36QWNQZ35NWEIBT4GHPMFFRZXE5PFZB4JT4JZB72V3QZVAA.a"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 61443731
+    },
+    {
+     "ledger": 61482054,
+     "time": "2026-03-03T12:12:38.000Z",
+     "tx": "82c890c1d850a580f4e774362f4093d723c913df25bca63bf3bbbf3338b37124",
+     "before": 1,
+     "after": 1,
+     "admin": "GAX2VVWVHU5YQY5J3NJBXKHI3FFKZN54BE6GRJCWSIKSBZTQWJJNJMPC",
+     "by": null,
+     "called": [
+      "CB3RZXVPG36QWNQZ35NWEIBT4GHPMFFRZXE5PFZB4JT4JZB72V3QZVAA.a"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 61452933
+    },
+    {
+     "ledger": 61488233,
+     "time": "2026-03-03T22:14:45.000Z",
+     "tx": "80e11c2ece1c783035f2357729210cd95de7afabf8967fe4cb6d01a6c720395f",
+     "before": 1,
+     "after": 1,
+     "admin": "GAX2VVWVHU5YQY5J3NJBXKHI3FFKZN54BE6GRJCWSIKSBZTQWJJNJMPC",
+     "by": null,
+     "called": [
+      "CB3RZXVPG36QWNQZ35NWEIBT4GHPMFFRZXE5PFZB4JT4JZB72V3QZVAA.a"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 61482054
+    },
+    {
+     "ledger": 61499826,
+     "time": "2026-03-04T16:53:31.000Z",
+     "tx": "3017517296a4b99c9fd1f607255ef44c0d6c37597a91ff76001cb99c2c5628f5",
+     "before": 1,
+     "after": 1,
+     "admin": "GAX2VVWVHU5YQY5J3NJBXKHI3FFKZN54BE6GRJCWSIKSBZTQWJJNJMPC",
+     "by": null,
+     "called": [
+      "CB3RZXVPG36QWNQZ35NWEIBT4GHPMFFRZXE5PFZB4JT4JZB72V3QZVAA.a"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 61488233
+    },
+    {
+     "ledger": 61501036,
+     "time": "2026-03-04T18:50:54.000Z",
+     "tx": "98b37c33a83930c49ef410171c3a9a572fddb8311d2824367435ec00710cbf50",
+     "before": 1,
+     "after": 1,
+     "admin": "GAX2VVWVHU5YQY5J3NJBXKHI3FFKZN54BE6GRJCWSIKSBZTQWJJNJMPC",
+     "by": null,
+     "called": [
+      "CB3RZXVPG36QWNQZ35NWEIBT4GHPMFFRZXE5PFZB4JT4JZB72V3QZVAA.a"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 61499826
+    },
+    {
+     "ledger": 61501044,
+     "time": "2026-03-04T18:51:41.000Z",
+     "tx": "495f729dc91507aab383e3095bfc87a321fdaa6d9e8ffb2e7e2fd57d2cde5db7",
+     "before": 1,
+     "after": 1,
+     "admin": "GAX2VVWVHU5YQY5J3NJBXKHI3FFKZN54BE6GRJCWSIKSBZTQWJJNJMPC",
+     "by": null,
+     "called": [
+      "CB3RZXVPG36QWNQZ35NWEIBT4GHPMFFRZXE5PFZB4JT4JZB72V3QZVAA.a"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 61501036
+    },
+    {
+     "ledger": 61501160,
+     "time": "2026-03-04T19:03:10.000Z",
+     "tx": "a6340fb80cc65c6e23c3d5a69a0376822168c9aee7a695321c49892df172f0d9",
+     "before": 1,
+     "after": 1,
+     "admin": "GAX2VVWVHU5YQY5J3NJBXKHI3FFKZN54BE6GRJCWSIKSBZTQWJJNJMPC",
+     "by": null,
+     "called": [
+      "CB3RZXVPG36QWNQZ35NWEIBT4GHPMFFRZXE5PFZB4JT4JZB72V3QZVAA.a"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 61501044
+    },
+    {
+     "ledger": 61501266,
+     "time": "2026-03-04T19:13:43.000Z",
+     "tx": "dbd8ff925c9574e9f0e4fbc6bb6fd7d021708db02160dacada97be1f8feec0e9",
+     "before": 1,
+     "after": 1,
+     "admin": "GAX2VVWVHU5YQY5J3NJBXKHI3FFKZN54BE6GRJCWSIKSBZTQWJJNJMPC",
+     "by": null,
+     "called": [
+      "CB3RZXVPG36QWNQZ35NWEIBT4GHPMFFRZXE5PFZB4JT4JZB72V3QZVAA.a"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 61501160
+    },
+    {
+     "ledger": 61501424,
+     "time": "2026-03-04T19:29:27.000Z",
+     "tx": "168417d7169b0b85a3cc193e74badbb162410e05c89c6fe3df3246b456494a6b",
+     "before": 1,
+     "after": 1,
+     "admin": "GAX2VVWVHU5YQY5J3NJBXKHI3FFKZN54BE6GRJCWSIKSBZTQWJJNJMPC",
+     "by": null,
+     "called": [
+      "CB3RZXVPG36QWNQZ35NWEIBT4GHPMFFRZXE5PFZB4JT4JZB72V3QZVAA.a"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 61501266
+    },
+    {
+     "ledger": 61962028,
+     "time": "2026-04-04T08:19:41.000Z",
+     "tx": "4f3e6386aac2eb2f83f0f2e45a8a7a1ef497080e08894e7dd91c502fbd4dc1f0",
+     "before": 1,
+     "after": 1,
+     "admin": "GAX2VVWVHU5YQY5J3NJBXKHI3FFKZN54BE6GRJCWSIKSBZTQWJJNJMPC",
+     "by": "rule",
+     "called": [
+      "CAJJZSGMMM3PD7N33TAPHGBUGTB43OC73HVIK2L2G6BNGGGYOSSYBXBD.update_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 61501424
+    },
+    {
+     "ledger": 64432715,
+     "time": "2026-09-15T01:00:52.000Z",
+     "tx": "e25e5128499209ac2ed838bb5ad775ba06cd680bc0e77420df2e6ce53c0f5e9f",
+     "before": 1,
+     "after": 3,
+     "admin": "GAX2VVWVHU5YQY5J3NJBXKHI3FFKZN54BE6GRJCWSIKSBZTQWJJNJMPC",
+     "by": "rule",
+     "called": [
+      "CAJJZSGMMM3PD7N33TAPHGBUGTB43OC73HVIK2L2G6BNGGGYOSSYBXBD.update_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 61962028
+    },
+    {
+     "ledger": 65838181,
+     "time": "2026-12-05T13:24:07.000Z",
+     "tx": "a0af49dc54d1bb8c47706467f699645311be16986745ba57cef2e1b5d305fd2c",
+     "before": 3,
+     "after": 3,
+     "admin": "GAX2VVWVHU5YQY5J3NJBXKHI3FFKZN54BE6GRJCWSIKSBZTQWJJNJMPC",
+     "by": "rule",
+     "called": [
+      "CAJJZSGMMM3PD7N33TAPHGBUGTB43OC73HVIK2L2G6BNGGGYOSSYBXBD.update_status"
+     ],
+     "signatures": 2,
+     "restored": false,
+     "previous": 64432715
+    }
+   ]
+  },
+  {
+   "group": "Blend v2",
+   "name": "FixedV2.1",
+   "id": "CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO",
+   "now": {
+    "status": 0,
+    "supplied_usd": 108359562.90572496,
+    "borrowed_usd": 23912612.807861015,
+    "not_priced": [],
+    "ledger": 66218009,
+    "admin": "CDGQFAOSQXRZEEVAXL4CIWNJZJINYOHYRGFRUCWSNIMW2LBOVLUC3CPK",
+    "admin_type": "contract",
+    "admin_code": "3dcd913e4583eb1bf5cf5dc0de197c5a77d944057cc7b4d7faf0379c2cb1b348",
+    "can_install": "yes",
+    "install_route": "status-admin-ownership"
+   },
+   "writes": [
+    {
+     "ledger": 64698892,
+     "time": "2026-09-30T14:57:22.000Z",
+     "tx": "3f0b10e6b8e3c1557d7701eaa58ea7841141c80aee3c1b387c06ff28c35e6afa",
+     "before": null,
+     "after": 6,
+     "admin": "GCDCMUEJDUWPXXXKYN6CMUCFRTNYJJEHKZUYE6SRSIMN7BERASCHDREB",
+     "by": null,
+     "called": [
+      "CACUXRNBUFV7BFPKUDLVJFQI6H7EHHNSJPOFJSCWJCYUUYMORM6C63AL.deploy"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": null
+    },
+    {
+     "ledger": 64698907,
+     "time": "2026-09-30T14:58:37.000Z",
+     "tx": "19e8036e41bc96593c62ae5552f49a104c3049f4ab27a40bffef9410ce5f9096",
+     "before": 6,
+     "after": 3,
+     "admin": "GCDCMUEJDUWPXXXKYN6CMUCFRTNYJJEHKZUYE6SRSIMN7BERASCHDREB",
+     "by": "admin",
+     "called": [
+      "CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO.set_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 64698892
+    },
+    {
+     "ledger": 64791998,
+     "time": "2026-10-06T00:16:12.000Z",
+     "tx": "43c512268452b87fd0eadabef12f261d062cc11daff3ccf471b14ae2e255f37e",
+     "before": 3,
+     "after": 3,
+     "admin": "CDGQFAOSQXRZEEVAXL4CIWNJZJINYOHYRGFRUCWSNIMW2LBOVLUC3CPK",
+     "by": null,
+     "called": [
+      "CDGQFAOSQXRZEEVAXL4CIWNJZJINYOHYRGFRUCWSNIMW2LBOVLUC3CPK.accept_admin"
+     ],
+     "signatures": 4,
+     "restored": false,
+     "previous": 64698907
+    },
+    {
+     "ledger": 64792948,
+     "time": "2026-10-06T01:35:22.000Z",
+     "tx": "2d1efa2f05e9c474d67b48fc45062b3590baa33e9b149d0dff71d1be534d135a",
+     "before": 3,
+     "after": 1,
+     "admin": "CDGQFAOSQXRZEEVAXL4CIWNJZJINYOHYRGFRUCWSNIMW2LBOVLUC3CPK",
+     "by": "rule",
+     "called": [
+      "CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO.update_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 64791998
+    },
+    {
+     "ledger": 65291836,
+     "time": "2026-11-03T22:33:39.000Z",
+     "tx": "d1664bef35099c2675f845aee5a081cfcb0f98ac7e20b5168d881301aea69daf",
+     "before": 1,
+     "after": 5,
+     "admin": "CDGQFAOSQXRZEEVAXL4CIWNJZJINYOHYRGFRUCWSNIMW2LBOVLUC3CPK",
+     "by": "rule",
+     "called": [
+      "CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO.update_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 64792948
+    },
+    {
+     "ledger": 65294485,
+     "time": "2026-11-04T02:14:24.000Z",
+     "tx": "8e14dde63d92b7b2d4b0b0bf0187c435f85b459e9cf9062977d76026641997b7",
+     "before": 5,
+     "after": 3,
+     "admin": "CDGQFAOSQXRZEEVAXL4CIWNJZJINYOHYRGFRUCWSNIMW2LBOVLUC3CPK",
+     "by": "rule",
+     "called": [
+      "CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO.update_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65291836
+    },
+    {
+     "ledger": 65294495,
+     "time": "2026-11-04T02:15:14.000Z",
+     "tx": "8b7bf62d7f803bdfa4523a153dd0b0be69ba0080bc292e34d8f04842160a9ef6",
+     "before": 3,
+     "after": 3,
+     "admin": "CDGQFAOSQXRZEEVAXL4CIWNJZJINYOHYRGFRUCWSNIMW2LBOVLUC3CPK",
+     "by": "rule",
+     "called": [
+      "CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO.update_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65294485
+    },
+    {
+     "ledger": 65294823,
+     "time": "2026-11-04T02:42:34.000Z",
+     "tx": "64c0d59f73b0c8fa428692347022037356cd235a6b2cee3a276a7c64009f0bbe",
+     "before": 3,
+     "after": 0,
+     "admin": "CDGQFAOSQXRZEEVAXL4CIWNJZJINYOHYRGFRUCWSNIMW2LBOVLUC3CPK",
+     "by": "admin",
+     "called": [
+      "CDGQFAOSQXRZEEVAXL4CIWNJZJINYOHYRGFRUCWSNIMW2LBOVLUC3CPK.set_status"
+     ],
+     "signatures": 4,
+     "restored": false,
+     "previous": 65294495
+    },
+    {
+     "ledger": 65404711,
+     "time": "2026-11-10T11:19:57.000Z",
+     "tx": "bf472fc116975e4a40dfa0af268a74120c372f44134c9ad8a48a519f9b4a2b15",
+     "before": 0,
+     "after": 3,
+     "admin": "CDGQFAOSQXRZEEVAXL4CIWNJZJINYOHYRGFRUCWSNIMW2LBOVLUC3CPK",
+     "by": "rule",
+     "called": [
+      "CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO.update_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65294823
+    },
+    {
+     "ledger": 65408539,
+     "time": "2026-11-10T16:38:57.000Z",
+     "tx": "5dd362339f74f52ecbb6415d81a072a7c4c0943127c1a8c77823559ad524bb06",
+     "before": 3,
+     "after": 0,
+     "admin": "CDGQFAOSQXRZEEVAXL4CIWNJZJINYOHYRGFRUCWSNIMW2LBOVLUC3CPK",
+     "by": "admin",
+     "called": [
+      "CDGQFAOSQXRZEEVAXL4CIWNJZJINYOHYRGFRUCWSNIMW2LBOVLUC3CPK.set_status"
+     ],
+     "signatures": 4,
+     "restored": false,
+     "previous": 65404711
+    }
+   ]
+  },
+  {
+   "group": "Blend v2",
+   "name": "YieldBloxV2",
+   "id": "CCCCIQSDILITHMM7PBSLVDT5MISSY7R26MNZXCX4H7J5JQ5FPIYOGYFS",
+   "now": {
+    "status": 3,
+    "supplied_usd": 114450.70771663463,
+    "borrowed_usd": 35218.890177830675,
+    "not_priced": [],
+    "ledger": 66218012,
+    "admin": "CANSYFVMIP7JVYEZQ463Y2I2VLEVNLDJJ4QNZTDBGLOOGKURPTW4A6FQ",
+    "admin_type": "governor",
+    "admin_code": null,
+    "can_install": "yes",
+    "install_route": "governor-vote"
+   },
+   "writes": [
+    {
+     "ledger": 56658268,
+     "time": "2025-04-17T14:35:16.000Z",
+     "tx": "2b95c01571f40e75036473fb4b6f02e3ca31c4c34f63bf0d55c0797b9bcbc4f7",
+     "before": null,
+     "after": 6,
+     "admin": "GBCAS7XIGDRZY4BMABJMGGW7J3YTITRRV5BTEMFQE5ZZSSVWHHX2ZSS4",
+     "by": null,
+     "called": [
+      "CDSYOAVXFY7SM5S64IZPPPYB4GVGGLMQVFREPSQQEZVIWXX5R23G4QSU.deploy"
+     ],
+     "signatures": 4,
+     "restored": false,
+     "previous": null
+    },
+    {
+     "ledger": 56660444,
+     "time": "2025-04-17T18:03:30.000Z",
+     "tx": "6cd2eefa361c877a00f658b772d10683105a54c3f47f65c1907207adf76d915e",
+     "before": 6,
+     "after": 3,
+     "admin": "GBCAS7XIGDRZY4BMABJMGGW7J3YTITRRV5BTEMFQE5ZZSSVWHHX2ZSS4",
+     "by": "admin",
+     "called": [
+      "CCCCIQSDILITHMM7PBSLVDT5MISSY7R26MNZXCX4H7J5JQ5FPIYOGYFS.set_status"
+     ],
+     "signatures": 4,
+     "restored": false,
+     "previous": 56658268
+    },
+    {
+     "ledger": 56660649,
+     "time": "2025-04-17T18:23:04.000Z",
+     "tx": "1559145df353917a9c93df74c730feeea7cb07f7293bd9ea8060dc3413139a11",
+     "before": 3,
+     "after": 1,
+     "admin": "GBCAS7XIGDRZY4BMABJMGGW7J3YTITRRV5BTEMFQE5ZZSSVWHHX2ZSS4",
+     "by": "rule",
+     "called": [
+      "CCCCIQSDILITHMM7PBSLVDT5MISSY7R26MNZXCX4H7J5JQ5FPIYOGYFS.update_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 56660444
+    },
+    {
+     "ledger": 56660719,
+     "time": "2025-04-17T18:29:47.000Z",
+     "tx": "55319c228bb368001ac8cf11c92f50c78a8248011678ce739a56ed61deef92ba",
+     "before": 1,
+     "after": 1,
+     "admin": "GBCAS7XIGDRZY4BMABJMGGW7J3YTITRRV5BTEMFQE5ZZSSVWHHX2ZSS4",
+     "by": "rule",
+     "called": [
+      "CCCCIQSDILITHMM7PBSLVDT5MISSY7R26MNZXCX4H7J5JQ5FPIYOGYFS.update_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 56660649
+    },
+    {
+     "ledger": 56781928,
+     "time": "2025-04-25T18:18:27.000Z",
+     "tx": "5cdc2780453fd8d677bb73afc2a152ea370653f60ce67aaf687252c10806540f",
+     "before": 1,
+     "after": 1,
+     "admin": "CANSYFVMIP7JVYEZQ463Y2I2VLEVNLDJJ4QNZTDBGLOOGKURPTW4A6FQ",
+     "by": null,
+     "called": [
+      "CANSYFVMIP7JVYEZQ463Y2I2VLEVNLDJJ4QNZTDBGLOOGKURPTW4A6FQ.execute"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 56660719
+    },
+    {
+     "ledger": 61341144,
+     "time": "2026-02-22T01:35:38.000Z",
+     "tx": "e351d036a15a91b5de3d5d2f8717a82adfffe171ce147398c1d44a56ee3e4a88",
+     "before": 1,
+     "after": 3,
+     "admin": "CANSYFVMIP7JVYEZQ463Y2I2VLEVNLDJJ4QNZTDBGLOOGKURPTW4A6FQ",
+     "by": "rule",
+     "called": [
+      "CCCCIQSDILITHMM7PBSLVDT5MISSY7R26MNZXCX4H7J5JQ5FPIYOGYFS.update_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 56781928
+    },
+    {
+     "ledger": 61343065,
+     "time": "2026-02-22T04:43:06.000Z",
+     "tx": "21922b5ed3294ac00b38bc41723a55f430df32eb01e71e8413a6cd2e83923025",
+     "before": 3,
+     "after": 5,
+     "admin": "CANSYFVMIP7JVYEZQ463Y2I2VLEVNLDJJ4QNZTDBGLOOGKURPTW4A6FQ",
+     "by": "rule",
+     "called": [
+      "CCCCIQSDILITHMM7PBSLVDT5MISSY7R26MNZXCX4H7J5JQ5FPIYOGYFS.update_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 61341144
+    },
+    {
+     "ledger": 61466043,
+     "time": "2026-03-02T10:24:24.000Z",
+     "tx": "55b7ec68aad4acdcaddf155e6fc4575e44e48de9e12254f9b1a5c370dc38f92f",
+     "before": 5,
+     "after": 4,
+     "admin": "CANSYFVMIP7JVYEZQ463Y2I2VLEVNLDJJ4QNZTDBGLOOGKURPTW4A6FQ",
+     "by": "admin",
+     "called": [
+      "CANSYFVMIP7JVYEZQ463Y2I2VLEVNLDJJ4QNZTDBGLOOGKURPTW4A6FQ.execute"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 61343065
+    },
+    {
+     "ledger": 62610412,
+     "time": "2026-05-17T14:12:21.000Z",
+     "tx": "a53ae14dbb02ce0ce15c5af54673951384603268d6e9ddca56d8df2bf51e177d",
+     "before": 4,
+     "after": 0,
+     "admin": "CANSYFVMIP7JVYEZQ463Y2I2VLEVNLDJJ4QNZTDBGLOOGKURPTW4A6FQ",
+     "by": "admin",
+     "called": [
+      "CANSYFVMIP7JVYEZQ463Y2I2VLEVNLDJJ4QNZTDBGLOOGKURPTW4A6FQ.execute"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 61466043
+    },
+    {
+     "ledger": 63175421,
+     "time": "2026-06-24T10:31:37.000Z",
+     "tx": "4df7e458f7daf90814d4295563e9d2d9e45dd96038ac41612b6a08426108934a",
+     "before": 0,
+     "after": 0,
+     "admin": "CANSYFVMIP7JVYEZQ463Y2I2VLEVNLDJJ4QNZTDBGLOOGKURPTW4A6FQ",
+     "by": "rule",
+     "called": [
+      "CCCCIQSDILITHMM7PBSLVDT5MISSY7R26MNZXCX4H7J5JQ5FPIYOGYFS.update_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 62610412
+    },
+    {
+     "ledger": 64281086,
+     "time": "2026-09-05T06:09:24.000Z",
+     "tx": "a0ef4cabcad316ae84a808c3227f3cce94e19012289b1225a03cb303b5dc80ae",
+     "before": 0,
+     "after": 0,
+     "admin": "CANSYFVMIP7JVYEZQ463Y2I2VLEVNLDJJ4QNZTDBGLOOGKURPTW4A6FQ",
+     "by": null,
+     "called": [
+      "CANSYFVMIP7JVYEZQ463Y2I2VLEVNLDJJ4QNZTDBGLOOGKURPTW4A6FQ.execute"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 63175421
+    },
+    {
+     "ledger": 64432712,
+     "time": "2026-09-15T01:00:34.000Z",
+     "tx": "ef4980b95cd471ea948bdcdd8c6f37d59df4ea340d05df1bc4edbfd32ee4a8b9",
+     "before": 0,
+     "after": 3,
+     "admin": "CANSYFVMIP7JVYEZQ463Y2I2VLEVNLDJJ4QNZTDBGLOOGKURPTW4A6FQ",
+     "by": "rule",
+     "called": [
+      "CCCCIQSDILITHMM7PBSLVDT5MISSY7R26MNZXCX4H7J5JQ5FPIYOGYFS.update_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 64281086
+    }
+   ]
+  },
+  {
+   "group": "Blend v2",
+   "name": "Orbit",
+   "id": "CAE7QVOMBLZ53CDRGK3UNRRHG5EZ5NQA7HHTFASEMYBWHG6MDFZTYHXC",
+   "now": {
+    "status": 4,
+    "supplied_usd": 190101.87872002952,
+    "borrowed_usd": 188.8329456,
+    "not_priced": [],
+    "ledger": 66218006,
+    "admin": "GDILTRFIVX4CM2S74PHNAMCCLIARBPLVFRXBSV7G4QL6TM6W5LQ26A7C",
+    "admin_type": "account",
+    "admin_code": null,
+    "can_install": "yes",
+    "install_route": "admin-key"
+   },
+   "writes": [
+    {
+     "ledger": 56875363,
+     "time": "2025-05-01T21:54:53.000Z",
+     "tx": "c0a99737e96064f85dcc34b36b4da14ec8a772b1a524c5bad6d5f7411b1cedbe",
+     "before": null,
+     "after": 6,
+     "admin": "GBIWJGAOSFC4KUPHXM573TKTWHMI7VW7D4GCHYZYH243Q6HVBV7ORBIT",
+     "by": null,
+     "called": [
+      "CDSYOAVXFY7SM5S64IZPPPYB4GVGGLMQVFREPSQQEZVIWXX5R23G4QSU.deploy"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": null
+    },
+    {
+     "ledger": 57282978,
+     "time": "2025-05-28T14:09:11.000Z",
+     "tx": "95c239795add7b4eaf38a8f4a76c6f5b3f1da3e30ab5939aef854bf1356e23ec",
+     "before": 6,
+     "after": 0,
+     "admin": "GBIWJGAOSFC4KUPHXM573TKTWHMI7VW7D4GCHYZYH243Q6HVBV7ORBIT",
+     "by": "admin",
+     "called": [
+      "CAE7QVOMBLZ53CDRGK3UNRRHG5EZ5NQA7HHTFASEMYBWHG6MDFZTYHXC.set_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 56875363
+    },
+    {
+     "ledger": 57820364,
+     "time": "2025-07-02T17:53:10.000Z",
+     "tx": "b07c442a84dc7c7bc5df1fabb6084e35c5249e572d884d928fa3f9bfbbf5424b",
+     "before": 0,
+     "after": 0,
+     "admin": "GBIWJGAOSFC4KUPHXM573TKTWHMI7VW7D4GCHYZYH243Q6HVBV7ORBIT",
+     "by": null,
+     "called": [
+      "CAE7QVOMBLZ53CDRGK3UNRRHG5EZ5NQA7HHTFASEMYBWHG6MDFZTYHXC.update_pool"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 57282978
+    },
+    {
+     "ledger": 60905658,
+     "time": "2026-01-23T18:25:05.000Z",
+     "tx": "90097f73464008632ba7f63939906bcaa48718ca6f2fdf74c841745608bc7ffe",
+     "before": 0,
+     "after": 0,
+     "admin": "GDILTRFIVX4CM2S74PHNAMCCLIARBPLVFRXBSV7G4QL6TM6W5LQ26A7C",
+     "by": null,
+     "called": [
+      "CAE7QVOMBLZ53CDRGK3UNRRHG5EZ5NQA7HHTFASEMYBWHG6MDFZTYHXC.accept_admin"
+     ],
+     "signatures": 2,
+     "restored": false,
+     "previous": 57820364
+    },
+    {
+     "ledger": 61366176,
+     "time": "2026-02-23T17:55:33.000Z",
+     "tx": "e123c198874ee903d3a22f359ff02b1152202deb3e64edc312510b553ad34235",
+     "before": 0,
+     "after": 3,
+     "admin": "GDILTRFIVX4CM2S74PHNAMCCLIARBPLVFRXBSV7G4QL6TM6W5LQ26A7C",
+     "by": "admin",
+     "called": [
+      "CAE7QVOMBLZ53CDRGK3UNRRHG5EZ5NQA7HHTFASEMYBWHG6MDFZTYHXC.set_status"
+     ],
+     "signatures": 2,
+     "restored": false,
+     "previous": 60905658
+    },
+    {
+     "ledger": 62600303,
+     "time": "2026-05-16T22:07:03.000Z",
+     "tx": "8aaefd647e14aa1ba219360511189864d62a4dae75f73bba34433210dc2a6f82",
+     "before": 3,
+     "after": 4,
+     "admin": "GDILTRFIVX4CM2S74PHNAMCCLIARBPLVFRXBSV7G4QL6TM6W5LQ26A7C",
+     "by": "admin",
+     "called": [
+      "CAE7QVOMBLZ53CDRGK3UNRRHG5EZ5NQA7HHTFASEMYBWHG6MDFZTYHXC.set_status"
+     ],
+     "signatures": 2,
+     "restored": false,
+     "previous": 61366176
+    },
+    {
+     "ledger": 64087833,
+     "time": "2026-08-23T13:19:45.000Z",
+     "tx": "67a3e9cf91c5dc20f940d01d6f070a0f4a93837ea65815b82f3cbf773b937570",
+     "before": 4,
+     "after": 4,
+     "admin": "GDILTRFIVX4CM2S74PHNAMCCLIARBPLVFRXBSV7G4QL6TM6W5LQ26A7C",
+     "by": null,
+     "called": [
+      "CAE7QVOMBLZ53CDRGK3UNRRHG5EZ5NQA7HHTFASEMYBWHG6MDFZTYHXC.claim"
+     ],
+     "signatures": 1,
+     "restored": true,
+     "previous": null
+    }
+   ]
+  },
+  {
+   "group": "Blend v2",
+   "name": "Forex",
+   "id": "CBYOBT7ZCCLQCBUYYIABZLSEGDPEUWXCUXQTZYOG3YBDR7U357D5ZIRF",
+   "now": {
+    "status": 5,
+    "supplied_usd": 313.74047491333783,
+    "borrowed_usd": 0,
+    "not_priced": [
+     "USDx",
+     "EURx",
+     "GBPx"
+    ],
+    "ledger": 66218018,
+    "admin": "GCCI7K6QU6FVVIXWSLKRPTBKJCFBLEJKPTZMP27A2KL37N4ZL3OCM3GI",
+    "admin_type": "account",
+    "admin_code": null,
+    "can_install": "yes",
+    "install_route": "admin-key"
+   },
+   "writes": [
+    {
+     "ledger": 57992199,
+     "time": "2025-07-14T03:19:10.000Z",
+     "tx": "59d86fbd2da615b7fe43fa5878932706641ab1e60edc3d3331fe85ac6b00fa59",
+     "before": null,
+     "after": 6,
+     "admin": "GCCI7K6QU6FVVIXWSLKRPTBKJCFBLEJKPTZMP27A2KL37N4ZL3OCM3GI",
+     "by": null,
+     "called": [
+      "CDSYOAVXFY7SM5S64IZPPPYB4GVGGLMQVFREPSQQEZVIWXX5R23G4QSU.deploy"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": null
+    },
+    {
+     "ledger": 57992339,
+     "time": "2025-07-14T03:32:54.000Z",
+     "tx": "5b72013f40ebd7a553feb8b87616d3f1cc97f8733c1449355e6b800d96b7979d",
+     "before": 6,
+     "after": 3,
+     "admin": "GCCI7K6QU6FVVIXWSLKRPTBKJCFBLEJKPTZMP27A2KL37N4ZL3OCM3GI",
+     "by": "admin",
+     "called": [
+      "CBYOBT7ZCCLQCBUYYIABZLSEGDPEUWXCUXQTZYOG3YBDR7U357D5ZIRF.set_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 57992199
+    },
+    {
+     "ledger": 57993278,
+     "time": "2025-07-14T05:03:05.000Z",
+     "tx": "70891ebb94527038ec042c1ae8efb7b20587639d528bd3ae763489f42e392b26",
+     "before": 3,
+     "after": 0,
+     "admin": "GCCI7K6QU6FVVIXWSLKRPTBKJCFBLEJKPTZMP27A2KL37N4ZL3OCM3GI",
+     "by": "admin",
+     "called": [
+      "CBYOBT7ZCCLQCBUYYIABZLSEGDPEUWXCUXQTZYOG3YBDR7U357D5ZIRF.set_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 57992339
+    },
+    {
+     "ledger": 61430486,
+     "time": "2026-02-28T01:21:33.000Z",
+     "tx": "6f2ffc6b33201268d523203aca98b001b8dceef329033c139baea941afe46b68",
+     "before": 0,
+     "after": 3,
+     "admin": "GCCI7K6QU6FVVIXWSLKRPTBKJCFBLEJKPTZMP27A2KL37N4ZL3OCM3GI",
+     "by": "admin",
+     "called": [
+      "CBYOBT7ZCCLQCBUYYIABZLSEGDPEUWXCUXQTZYOG3YBDR7U357D5ZIRF.set_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 57993278
+    },
+    {
+     "ledger": 61559965,
+     "time": "2026-03-08T16:18:45.000Z",
+     "tx": "d23efaefd5f056ba64d844c1a38d02932bc145b60c11a8b70c780311c0ee035e",
+     "before": 3,
+     "after": 5,
+     "admin": "GCCI7K6QU6FVVIXWSLKRPTBKJCFBLEJKPTZMP27A2KL37N4ZL3OCM3GI",
+     "by": "rule",
+     "called": [
+      "CBYOBT7ZCCLQCBUYYIABZLSEGDPEUWXCUXQTZYOG3YBDR7U357D5ZIRF.update_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 61430486
+    },
+    {
+     "ledger": 63605731,
+     "time": "2026-07-23T04:56:45.000Z",
+     "tx": "01adb79a5a0f65024a9116eb7e16416623415a30cf1f447b48c88b4a2863b4b3",
+     "before": 5,
+     "after": 5,
+     "admin": "GCCI7K6QU6FVVIXWSLKRPTBKJCFBLEJKPTZMP27A2KL37N4ZL3OCM3GI",
+     "by": null,
+     "called": [
+      "CBYOBT7ZCCLQCBUYYIABZLSEGDPEUWXCUXQTZYOG3YBDR7U357D5ZIRF.submit"
+     ],
+     "signatures": 1,
+     "restored": true,
+     "previous": null
+    }
+   ]
+  },
+  {
+   "group": "Blend v2",
+   "name": "Etherfuse",
+   "id": "CDMAVJPFXPADND3YRL4BSM3AKZWCTFMX27GLLXCML3PD62HEQS5FPVAI",
+   "now": {
+    "status": 4,
+    "supplied_usd": 13927.874238502574,
+    "borrowed_usd": 1211.977913410819,
+    "not_priced": [],
+    "ledger": 66218018,
+    "admin": "GDH3FRHOOWXYXEASH43N2VOVFOPJSVJF3EQFSLBLJYFPHOUAF4N4AETH",
+    "admin_type": "account",
+    "admin_code": null,
+    "can_install": "yes",
+    "install_route": "admin-key"
+   },
+   "writes": [
+    {
+     "ledger": 60001490,
+     "time": "2025-11-24T21:33:09.000Z",
+     "tx": "b1be18110aea68c072600ffe7fb6fea4cf7e0143df07ea53c9b8efebdb097001",
+     "before": null,
+     "after": 6,
+     "admin": "GDH3FRHOOWXYXEASH43N2VOVFOPJSVJF3EQFSLBLJYFPHOUAF4N4AETH",
+     "by": null,
+     "called": [
+      "CDSYOAVXFY7SM5S64IZPPPYB4GVGGLMQVFREPSQQEZVIWXX5R23G4QSU.deploy"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": null
+    },
+    {
+     "ledger": 60032710,
+     "time": "2025-11-26T23:14:43.000Z",
+     "tx": "4177ac3034fa9b31c590e8bc4ca823bde8440e18b5c4b1acef14309d8a7b0d96",
+     "before": 6,
+     "after": 3,
+     "admin": "GDH3FRHOOWXYXEASH43N2VOVFOPJSVJF3EQFSLBLJYFPHOUAF4N4AETH",
+     "by": "admin",
+     "called": [
+      "CDMAVJPFXPADND3YRL4BSM3AKZWCTFMX27GLLXCML3PD62HEQS5FPVAI.set_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 60001490
+    },
+    {
+     "ledger": 60032753,
+     "time": "2025-11-26T23:18:49.000Z",
+     "tx": "493a425f7bc9edddad02d92ac5e5308a5c3969e7cfe8f2c83d3c5be2bf5c2f5d",
+     "before": 3,
+     "after": 1,
+     "admin": "GDH3FRHOOWXYXEASH43N2VOVFOPJSVJF3EQFSLBLJYFPHOUAF4N4AETH",
+     "by": "rule",
+     "called": [
+      "CDMAVJPFXPADND3YRL4BSM3AKZWCTFMX27GLLXCML3PD62HEQS5FPVAI.update_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 60032710
+    },
+    {
+     "ledger": 64165939,
+     "time": "2026-08-28T16:31:23.000Z",
+     "tx": "ce45974c103982c8f2dd868c99f8409b66bd0ea9b234ff072f6fcc937750612c",
+     "before": 1,
+     "after": 4,
+     "admin": "GDH3FRHOOWXYXEASH43N2VOVFOPJSVJF3EQFSLBLJYFPHOUAF4N4AETH",
+     "by": "admin",
+     "called": [
+      "CDMAVJPFXPADND3YRL4BSM3AKZWCTFMX27GLLXCML3PD62HEQS5FPVAI.set_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 60032753
+    },
+    {
+     "ledger": 65124807,
+     "time": "2026-10-25T06:30:18.000Z",
+     "tx": "1b262aebb56b11eee6765caa419985abbe66f7463f0d04737504ac2b14cbb7db",
+     "before": 4,
+     "after": 4,
+     "admin": "GDH3FRHOOWXYXEASH43N2VOVFOPJSVJF3EQFSLBLJYFPHOUAF4N4AETH",
+     "by": null,
+     "called": [
+      "CBMERS7MJHO6TGKUVWWU34ZSKWCFOWPG2ZCIRIT75IC3YDWBIPBMV5LB.report"
+     ],
+     "signatures": 1,
+     "restored": true,
+     "previous": null
+    }
+   ]
+  },
+  {
+   "group": "Blend v2",
+   "name": "Spectra PTs",
+   "id": "CDZVHCO7LDUJZSME3PJPJXAKT7F6W5IXSOXTJ2QEK3Y2X2CDUREBUMUY",
+   "now": {
+    "status": 2,
+    "supplied_usd": 10,
+    "borrowed_usd": 0,
+    "not_priced": [],
+    "ledger": 66218015,
+    "admin": "CCUMB5LLVC673KAM7KAAGK7ZTHSAVFOCXVTOWP5TVFVI5ZPOMYKZ2WLS",
+    "admin_type": "contract",
+    "admin_code": "ce84b965f3fdbf4ff9ea4c28813a7a30d6dd65c69d0d1bc19834d907a5e0d27b",
+    "can_install": "unclear",
+    "install_route": "unclear"
+   },
+   "writes": [
+    {
+     "ledger": 62967177,
+     "time": "2026-06-10T13:16:16.000Z",
+     "tx": "788925705774564a020a4468a9582b83213ce8814d3c12ffe2d30b099c9c5501",
+     "before": null,
+     "after": 6,
+     "admin": "GCNC7GXVI2LYUNS7VMJXRDC57HV2LPX2PXXTSVQIJ6NFH5QQWNNIUUC7",
+     "by": null,
+     "called": [
+      "CDSYOAVXFY7SM5S64IZPPPYB4GVGGLMQVFREPSQQEZVIWXX5R23G4QSU.deploy"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": null
+    },
+    {
+     "ledger": 62967383,
+     "time": "2026-06-10T13:36:18.000Z",
+     "tx": "67e3c7cd9e262e3d94784fb0818664f5a4fbe08b09742719f4a04e03592f4d35",
+     "before": 6,
+     "after": 2,
+     "admin": "GCNC7GXVI2LYUNS7VMJXRDC57HV2LPX2PXXTSVQIJ6NFH5QQWNNIUUC7",
+     "by": "admin",
+     "called": [
+      "CDZVHCO7LDUJZSME3PJPJXAKT7F6W5IXSOXTJ2QEK3Y2X2CDUREBUMUY.set_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 62967177
+    },
+    {
+     "ledger": 64607612,
+     "time": "2026-09-25T08:10:39.000Z",
+     "tx": "e0270fb3791c09bfe28b15cf7cf38f1b1803aedddb0b5568366d70899291cbbe",
+     "before": 2,
+     "after": 2,
+     "admin": "CCUMB5LLVC673KAM7KAAGK7ZTHSAVFOCXVTOWP5TVFVI5ZPOMYKZ2WLS",
+     "by": null,
+     "called": [
+      "CCUMB5LLVC673KAM7KAAGK7ZTHSAVFOCXVTOWP5TVFVI5ZPOMYKZ2WLS.vote"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 62967383
+    }
+   ]
+  },
+  {
+   "group": "BLNT V3",
+   "name": "BLNT Fixed",
+   "id": "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7",
+   "now": {
+    "status": 0,
+    "supplied_usd": 534873.3574997473,
+    "borrowed_usd": 316236.4480338213,
+    "not_priced": [],
+    "ledger": 66218017,
+    "admin": "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE",
+    "admin_type": "contract",
+    "admin_code": "74d5899a70b7184ea9ed6b9f2de5d7483cb141c7c78977cdd3956594dd2570d1",
+    "can_install": "unclear",
+    "install_route": "unclear"
+   },
+   "writes": [
+    {
+     "ledger": 65134362,
+     "time": "2026-10-25T19:46:33.000Z",
+     "tx": "db1ff1407551e7f1f09f78e5547d41145e57bd6ad09978449c4e89e187782f62",
+     "before": null,
+     "after": 6,
+     "admin": "GDEA2WMOWYQ3T56A2PZH5QYYEQBAORW2AUUJYX4FFD5GDPESAICTFTAL",
+     "by": null,
+     "called": [
+      "CAKLFWAHB2RIYRBSPUL6EH43AIQ5ILBEM7HTMWYSJRL7PHZQ676KMCV5.deploy"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": null
+    },
+    {
+     "ledger": 65134693,
+     "time": "2026-10-25T20:14:08.000Z",
+     "tx": "11843018fe6cdc8d715c3bc9c4c84eeb7bb5e1db1338ff9ddf086ed7af3f19e4",
+     "before": 6,
+     "after": 2,
+     "admin": "GDEA2WMOWYQ3T56A2PZH5QYYEQBAORW2AUUJYX4FFD5GDPESAICTFTAL",
+     "by": "admin",
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.set_status"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 65134362
+    },
+    {
+     "ledger": 65134812,
+     "time": "2026-10-25T20:24:03.000Z",
+     "tx": "a00e9fbc43d8c84b32f762d9686df9bdc4d7bca6307959fa39fc8130e934b72c",
+     "before": 2,
+     "after": 0,
+     "admin": "GDEA2WMOWYQ3T56A2PZH5QYYEQBAORW2AUUJYX4FFD5GDPESAICTFTAL",
+     "by": "admin",
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.set_status"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 65134693
+    },
+    {
+     "ledger": 65135638,
+     "time": "2026-10-25T21:32:53.000Z",
+     "tx": "f13dec8500383be9dbec89f27280c14aa289fe6224b3e49288b1b8e12e86727f",
+     "before": 0,
+     "after": 0,
+     "admin": "GDEA2WMOWYQ3T56A2PZH5QYYEQBAORW2AUUJYX4FFD5GDPESAICTFTAL",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.gulp_emissions"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 65134812
+    },
+    {
+     "ledger": 65161414,
+     "time": "2026-10-27T09:20:53.000Z",
+     "tx": "500ccf7db9316e1915c400963069462d786cb4c8ec184c5cd3461a13e944b219",
+     "before": 0,
+     "after": 0,
+     "admin": "GDEA2WMOWYQ3T56A2PZH5QYYEQBAORW2AUUJYX4FFD5GDPESAICTFTAL",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.gulp_emissions"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 65135638
+    },
+    {
+     "ledger": 65183985,
+     "time": "2026-10-28T16:41:48.000Z",
+     "tx": "3ce3448e521c5efe79eba59175a674bf956a07615d71435400e43825c8458cb1",
+     "before": 0,
+     "after": 0,
+     "admin": "GDEA2WMOWYQ3T56A2PZH5QYYEQBAORW2AUUJYX4FFD5GDPESAICTFTAL",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.gulp_emissions"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 65161414
+    },
+    {
+     "ledger": 65205028,
+     "time": "2026-10-29T21:55:24.000Z",
+     "tx": "0853118cb21251b2045d04863079296c23f42ecb989e44f613c9e7265dafbbd5",
+     "before": 0,
+     "after": 0,
+     "admin": "GDEA2WMOWYQ3T56A2PZH5QYYEQBAORW2AUUJYX4FFD5GDPESAICTFTAL",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.gulp_emissions"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 65183985
+    },
+    {
+     "ledger": 65224843,
+     "time": "2026-10-31T01:26:39.000Z",
+     "tx": "08c3e3566636977ad4be4447e894afd6e9a3f030bdb7c4bd559b05abc807595c",
+     "before": 0,
+     "after": 0,
+     "admin": "GDEA2WMOWYQ3T56A2PZH5QYYEQBAORW2AUUJYX4FFD5GDPESAICTFTAL",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.new_auction"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 65205028
+    },
+    {
+     "ledger": 65229933,
+     "time": "2026-10-31T08:30:49.000Z",
+     "tx": "39d127a3c4d925e957def590ed2bd7b30be0148b78886eb6326f3a57e4be5c44",
+     "before": 0,
+     "after": 0,
+     "admin": "GDEA2WMOWYQ3T56A2PZH5QYYEQBAORW2AUUJYX4FFD5GDPESAICTFTAL",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.gulp_emissions"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 65224843
+    },
+    {
+     "ledger": 65247987,
+     "time": "2026-11-01T09:35:19.000Z",
+     "tx": "7d4ad51604e78b8227365b262392e37797403ac078174fef96d723e616c2abed",
+     "before": 0,
+     "after": 0,
+     "admin": "GDEA2WMOWYQ3T56A2PZH5QYYEQBAORW2AUUJYX4FFD5GDPESAICTFTAL",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.gulp_emissions"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 65229933
+    },
+    {
+     "ledger": 65250051,
+     "time": "2026-11-01T12:27:19.000Z",
+     "tx": "5987f4c31571f5d1b6ed5ab14bfbd08e80f66fbac29bf0f182bf4b81243064aa",
+     "before": 0,
+     "after": 0,
+     "admin": "GDEA2WMOWYQ3T56A2PZH5QYYEQBAORW2AUUJYX4FFD5GDPESAICTFTAL",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.new_auction"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 65247987
+    },
+    {
+     "ledger": 65269995,
+     "time": "2026-11-02T16:09:19.000Z",
+     "tx": "8675d817070456e8271761043b6c20a4c997b72f01d4e14fb07080b320a212f5",
+     "before": 0,
+     "after": 0,
+     "admin": "GDEA2WMOWYQ3T56A2PZH5QYYEQBAORW2AUUJYX4FFD5GDPESAICTFTAL",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.gulp_emissions"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 65250051
+    },
+    {
+     "ledger": 65288720,
+     "time": "2026-11-03T18:13:59.000Z",
+     "tx": "fee3375f25e87372a73f619bcca5bf43d098b15ebfe463f47a61137bdf835595",
+     "before": 0,
+     "after": 0,
+     "admin": "GDEA2WMOWYQ3T56A2PZH5QYYEQBAORW2AUUJYX4FFD5GDPESAICTFTAL",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.gulp_emissions"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 65269995
+    },
+    {
+     "ledger": 65306590,
+     "time": "2026-11-04T19:03:09.000Z",
+     "tx": "ad8358d87c2d53b7794b04b118e7a0d65965bae7cc51880543e2676f888b4b9e",
+     "before": 0,
+     "after": 0,
+     "admin": "GDEA2WMOWYQ3T56A2PZH5QYYEQBAORW2AUUJYX4FFD5GDPESAICTFTAL",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.gulp_emissions"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 65288720
+    },
+    {
+     "ledger": 65323962,
+     "time": "2026-11-05T19:10:51.000Z",
+     "tx": "41e23d836b11ae440ca4e9b841f6ae8e2780228e93d526a6b54f7f05e9f6e498",
+     "before": 0,
+     "after": 0,
+     "admin": "GDEA2WMOWYQ3T56A2PZH5QYYEQBAORW2AUUJYX4FFD5GDPESAICTFTAL",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.gulp_emissions"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 65306590
+    },
+    {
+     "ledger": 65341553,
+     "time": "2026-11-06T19:36:47.000Z",
+     "tx": "6e613aeff4bc1045786a9fcbbe4b3660d26090184db394045a682d6c240ae425",
+     "before": 0,
+     "after": 0,
+     "admin": "GDEA2WMOWYQ3T56A2PZH5QYYEQBAORW2AUUJYX4FFD5GDPESAICTFTAL",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.gulp_emissions"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 65323962
+    },
+    {
+     "ledger": 65342585,
+     "time": "2026-11-06T21:02:47.000Z",
+     "tx": "d98dda76b40abd6ff9f221e00aaa9cf9c583d035a7d44622153d4cb46795fee6",
+     "before": 0,
+     "after": 0,
+     "admin": "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE",
+     "by": null,
+     "called": [
+      "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE.accept_admin"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 65341553
+    },
+    {
+     "ledger": 65350040,
+     "time": "2026-11-07T07:24:02.000Z",
+     "tx": "5f73759f32d3f15d95f6b74c97ae140ed27b5aba9acebc1cb82096d14059ba65",
+     "before": 0,
+     "after": 0,
+     "admin": "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.new_auction"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 65342585
+    },
+    {
+     "ledger": 65358839,
+     "time": "2026-11-07T19:37:17.000Z",
+     "tx": "83bf7ae5bd8fc9ba70f767fd974d5db6376dd16983714090248f1fdd5c840ae2",
+     "before": 0,
+     "after": 0,
+     "admin": "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.gulp_emissions"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 65350040
+    },
+    {
+     "ledger": 65376750,
+     "time": "2026-11-08T20:29:52.000Z",
+     "tx": "d1c72d74fb9ac6514b7741f260dd1415f99910068b4047d447abfdfed479d214",
+     "before": 0,
+     "after": 0,
+     "admin": "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.gulp_emissions"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 65358839
+    },
+    {
+     "ledger": 65394467,
+     "time": "2026-11-09T21:06:17.000Z",
+     "tx": "9eead6d334147466466a7508918dde4a02024e94ca201db5e8c2e3fa6841c760",
+     "before": 0,
+     "after": 0,
+     "admin": "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.gulp_emissions"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 65376750
+    },
+    {
+     "ledger": 65412447,
+     "time": "2026-11-10T22:04:37.000Z",
+     "tx": "4315b7f3a0609664371b7ef60cb0b74e618b224bab2aca46eee18d56c7736127",
+     "before": 0,
+     "after": 0,
+     "admin": "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.gulp_emissions"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 65394467
+    },
+    {
+     "ledger": 65420046,
+     "time": "2026-11-11T08:37:52.000Z",
+     "tx": "04f24da9e49008d05bafd5cc5e32186403b3b9ed523080fd6318d9a3c9c66435",
+     "before": 0,
+     "after": 0,
+     "admin": "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.new_auction"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 65412447
+    },
+    {
+     "ledger": 65420724,
+     "time": "2026-11-11T09:34:22.000Z",
+     "tx": "917a8601c3719edfd5eb7acd6214f7f5031eb20aacfb71668570a9bacc2f2a38",
+     "before": 0,
+     "after": 0,
+     "admin": "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.new_auction"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 65420046
+    },
+    {
+     "ledger": 65429948,
+     "time": "2026-11-11T22:23:02.000Z",
+     "tx": "6f6d816953ed49be6a1df3c3cd178bdf944e92df3233575dbfd0e1576b649eba",
+     "before": 0,
+     "after": 0,
+     "admin": "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.gulp_emissions"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 65420724
+    },
+    {
+     "ledger": 65447800,
+     "time": "2026-11-12T23:10:42.000Z",
+     "tx": "64e3c09897e9f4bf2ec7cb1be0b08ac5f25e2cf3a3369238f0381520d03b9d34",
+     "before": 0,
+     "after": 0,
+     "admin": "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.gulp_emissions"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 65429948
+    },
+    {
+     "ledger": 65491178,
+     "time": "2026-11-15T11:25:32.000Z",
+     "tx": "0077a90346bcdce0c1c36cf95f2954d6c11ff2b341b3c4617eebf34ebe15ec24",
+     "before": 0,
+     "after": 0,
+     "admin": "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.new_auction"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 65447800
+    },
+    {
+     "ledger": 65497278,
+     "time": "2026-11-15T19:53:52.000Z",
+     "tx": "12321d0d7773f299af36fb72fb397cb47f6768f59508737b859ffb3882f68f65",
+     "before": 0,
+     "after": 0,
+     "admin": "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.gulp_emissions"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 65491178
+    },
+    {
+     "ledger": 65514816,
+     "time": "2026-11-16T20:15:22.000Z",
+     "tx": "2e7b0f402410cd9c85ff44610f6fedb5323e36f0d3b5dd6aa9de13830dc95040",
+     "before": 0,
+     "after": 0,
+     "admin": "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.gulp_emissions"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 65497278
+    },
+    {
+     "ledger": 65532252,
+     "time": "2026-11-17T20:28:22.000Z",
+     "tx": "6a97a35121817ba7786a3ca987698f7d264748b9d497be7366cdbc816da4a4b0",
+     "before": 0,
+     "after": 0,
+     "admin": "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.gulp_emissions"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 65514816
+    },
+    {
+     "ledger": 65545426,
+     "time": "2026-11-18T14:46:12.000Z",
+     "tx": "c695902f2cc51f75267032950dbc1eb2f543a0f04ffb0cb01fc252a00909a825",
+     "before": 0,
+     "after": 0,
+     "admin": "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.new_auction"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 65532252
+    },
+    {
+     "ledger": 65549914,
+     "time": "2026-11-18T21:00:13.000Z",
+     "tx": "046879a2c52209a77708235725ab436f9a0e6d11dd7fbcf727a29405c537422d",
+     "before": 0,
+     "after": 0,
+     "admin": "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.gulp_emissions"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 65545426
+    },
+    {
+     "ledger": 65567240,
+     "time": "2026-11-19T21:04:03.000Z",
+     "tx": "9d36e510d156ec91b987ee6b24d72c169f9487839606355b66e64f7c1e37a6d1",
+     "before": 0,
+     "after": 0,
+     "admin": "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.gulp_emissions"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 65549914
+    },
+    {
+     "ledger": 65584716,
+     "time": "2026-11-20T21:20:24.000Z",
+     "tx": "8ecbc33726e5dca924a9f363f2873007549c026531b05d28dd3aaa8dc2492915",
+     "before": 0,
+     "after": 0,
+     "admin": "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.gulp_emissions"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 65567240
+    },
+    {
+     "ledger": 65599400,
+     "time": "2026-11-21T17:44:06.000Z",
+     "tx": "ccd3476f21502882351dd4f5bb0551a7f8801d22051699f087436570e8b2ee72",
+     "before": 0,
+     "after": 0,
+     "admin": "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.new_auction"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 65584716
+    },
+    {
+     "ledger": 65600004,
+     "time": "2026-11-21T18:34:26.000Z",
+     "tx": "bc45ef67835c409266dfddca1f32672236eaa9b5653d3a3e4b5b78b7de50b6b2",
+     "before": 0,
+     "after": 0,
+     "admin": "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.new_auction"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 65599400
+    },
+    {
+     "ledger": 65602151,
+     "time": "2026-11-21T21:33:21.000Z",
+     "tx": "25501aa83417d6e9b1588442928f443029916969bbd63667e3243efd10b7ae7c",
+     "before": 0,
+     "after": 0,
+     "admin": "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.gulp_emissions"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 65600004
+    },
+    {
+     "ledger": 65620365,
+     "time": "2026-11-22T22:51:11.000Z",
+     "tx": "95c1a3cd0b6a770241e16b48c37a2f920019e0c10924ffb0093c6c8ea200db23",
+     "before": 0,
+     "after": 0,
+     "admin": "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.gulp_emissions"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 65602151
+    },
+    {
+     "ledger": 65628080,
+     "time": "2026-11-23T09:34:06.000Z",
+     "tx": "3617151a678e4e5280d5aaab85a564e544218439b6ba064970f266e21b3c304a",
+     "before": 0,
+     "after": 0,
+     "admin": "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.new_auction"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 65620365
+    },
+    {
+     "ledger": 65637799,
+     "time": "2026-11-23T23:04:03.000Z",
+     "tx": "4b2c2c1363a076041adbc31c5ee2d88146cdd0b1d51e24fec151a7a8cb04d4ab",
+     "before": 0,
+     "after": 0,
+     "admin": "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.gulp_emissions"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 65628080
+    },
+    {
+     "ledger": 65648103,
+     "time": "2026-11-24T13:22:47.000Z",
+     "tx": "99091a67f61fdcbbc4176ebf60abd15bc2ad4fb181efb48679ad7b70b06bda94",
+     "before": 0,
+     "after": 0,
+     "admin": "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.new_auction"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 65637799
+    },
+    {
+     "ledger": 65655232,
+     "time": "2026-11-24T23:16:54.000Z",
+     "tx": "fea5fc6d8e25a1a6e2deaf29da62fc2e68ff2590edda25620512ee7595f625c9",
+     "before": 0,
+     "after": 0,
+     "admin": "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.gulp_emissions"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 65648103
+    },
+    {
+     "ledger": 65673076,
+     "time": "2026-11-26T00:04:03.000Z",
+     "tx": "b2d42c31ddb367e662e9d31ed47edcfbc88d92140252ba41bd2b9ecf56876aa5",
+     "before": 0,
+     "after": 0,
+     "admin": "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.gulp_emissions"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 65655232
+    },
+    {
+     "ledger": 65690462,
+     "time": "2026-11-27T00:12:59.000Z",
+     "tx": "e110ca53deb3367ef2c3e13611f4bbd014ae0229844d7ddbaab49721c8580fb2",
+     "before": 0,
+     "after": 0,
+     "admin": "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.gulp_emissions"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 65673076
+    },
+    {
+     "ledger": 65695324,
+     "time": "2026-11-27T06:58:12.000Z",
+     "tx": "7ea5e49babd451b9c11b78cc43a64a29d14ba9c331821b71a1e75860fb5ed4dd",
+     "before": 0,
+     "after": 0,
+     "admin": "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.new_auction"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 65690462
+    },
+    {
+     "ledger": 65708028,
+     "time": "2026-11-28T00:36:59.000Z",
+     "tx": "e1d3cdafca39da268cb962ccb23f7b4d249858bf08535ce0273d46370a06de95",
+     "before": 0,
+     "after": 0,
+     "admin": "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.gulp_emissions"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 65695324
+    },
+    {
+     "ledger": 65725791,
+     "time": "2026-11-29T01:17:21.000Z",
+     "tx": "8894ecfa446406ad7a86bc4ac1e54546a4599f81854f9dc6017e8d0b3822b356",
+     "before": 0,
+     "after": 0,
+     "admin": "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.gulp_emissions"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 65708028
+    },
+    {
+     "ledger": 65739980,
+     "time": "2026-11-29T20:59:57.000Z",
+     "tx": "51c041735a6ff714e3c9fe649bec48248b6a645bb882ace379f1498ddd4f70fc",
+     "before": 0,
+     "after": 0,
+     "admin": "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.new_auction"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 65725791
+    },
+    {
+     "ledger": 65740341,
+     "time": "2026-11-29T21:30:02.000Z",
+     "tx": "322c4de2e5753ceae70c88ebc4ed6ac913f7906a79591d772bb6801b9ce45668",
+     "before": 0,
+     "after": 0,
+     "admin": "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.new_auction"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 65739980
+    },
+    {
+     "ledger": 65743229,
+     "time": "2026-11-30T01:30:45.000Z",
+     "tx": "9301476abf00662c7cfce5585cb1ac8bbf0bf06f7180b2b80904326596931bd9",
+     "before": 0,
+     "after": 0,
+     "admin": "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.gulp_emissions"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 65740341
+    },
+    {
+     "ledger": 65760600,
+     "time": "2026-12-01T01:38:26.000Z",
+     "tx": "1450e7c5571788e30bc2961d20f26fa24806638c9ef75062ff01e4b871358988",
+     "before": 0,
+     "after": 0,
+     "admin": "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.gulp_emissions"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 65743229
+    },
+    {
+     "ledger": 65778028,
+     "time": "2026-12-02T01:50:52.000Z",
+     "tx": "c69edea826ccc12c9165c3a3dfb9082a65375ba4ecef60eb007159d0a32a63d1",
+     "before": 0,
+     "after": 0,
+     "admin": "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.gulp_emissions"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 65760600
+    },
+    {
+     "ledger": 65785284,
+     "time": "2026-12-02T11:55:34.000Z",
+     "tx": "7bdaf58b35e628c5c0970f76184e2ddc443956b41a0ec712eb5575d0d0bfb5a4",
+     "before": 0,
+     "after": 0,
+     "admin": "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.new_auction"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 65778028
+    },
+    {
+     "ledger": 65795930,
+     "time": "2026-12-03T02:42:48.000Z",
+     "tx": "2b49b9eb54effa714259abd63dbf43ba88a47611fe4e3e3094a1322c5c267e2f",
+     "before": 0,
+     "after": 0,
+     "admin": "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.gulp_emissions"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 65785284
+    },
+    {
+     "ledger": 65813268,
+     "time": "2026-12-04T02:47:47.000Z",
+     "tx": "3017393da5c73a8b39f30e334bd783021235d72c1eedc6d54754e1979f46f866",
+     "before": 0,
+     "after": 0,
+     "admin": "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.gulp_emissions"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 65795930
+    },
+    {
+     "ledger": 65829575,
+     "time": "2026-12-05T01:26:52.000Z",
+     "tx": "6c5d02a198d170a2152a3deec857ceeba3293d377ac3a87e0a90bd538392a249",
+     "before": 0,
+     "after": 0,
+     "admin": "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.new_auction"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 65813268
+    },
+    {
+     "ledger": 65830658,
+     "time": "2026-12-05T02:57:08.000Z",
+     "tx": "552e3d1c98e0b13b21275e5f24a7236d452580310ee524ead2eff7033c70a2dc",
+     "before": 0,
+     "after": 0,
+     "admin": "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.gulp_emissions"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 65829575
+    },
+    {
+     "ledger": 65848463,
+     "time": "2026-12-06T03:41:08.000Z",
+     "tx": "91e7a90c66af52ea182cd48a501a24bd112858a8e4532ae4b0a54649c1e5911b",
+     "before": 0,
+     "after": 0,
+     "admin": "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.gulp_emissions"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 65830658
+    },
+    {
+     "ledger": 65851434,
+     "time": "2026-12-06T07:48:44.000Z",
+     "tx": "3b992de63facc5da8d45f1939e4100b0f666480d80ab9dc9acf4a7bf7789308c",
+     "before": 0,
+     "after": 0,
+     "admin": "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.new_auction"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 65848463
+    },
+    {
+     "ledger": 65866439,
+     "time": "2026-12-07T04:55:47.000Z",
+     "tx": "ad9c15cc6af34d4e32b862c2911534abb256341fa352611fad885cbf3e2fdbf4",
+     "before": 0,
+     "after": 0,
+     "admin": "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.gulp_emissions"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 65851434
+    },
+    {
+     "ledger": 65875790,
+     "time": "2026-12-07T18:13:33.000Z",
+     "tx": "48ab7767733d96b62f500e39a7d1680cc57e168e3996d1e01068562dd7865a65",
+     "before": 0,
+     "after": 0,
+     "admin": "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.new_auction"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 65866439
+    },
+    {
+     "ledger": 65883264,
+     "time": "2026-12-08T05:26:03.000Z",
+     "tx": "7fbc55da2daf31b2315d53ddad6d4e7e855093a1a222c078979e07b5655861e5",
+     "before": 0,
+     "after": 0,
+     "admin": "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.gulp_emissions"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 65875790
+    },
+    {
+     "ledger": 65900976,
+     "time": "2026-12-09T06:02:13.000Z",
+     "tx": "e77afcd33b2f513e403c4298b5632d8cb9380cb0be50d95618a44d60b4e0d529",
+     "before": 0,
+     "after": 0,
+     "admin": "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.gulp_emissions"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 65883264
+    },
+    {
+     "ledger": 65919117,
+     "time": "2026-12-10T07:14:05.000Z",
+     "tx": "59cf997370e8d0f96a53a024c2f4bf346740410b3ae46d475a7ca2b54114032e",
+     "before": 0,
+     "after": 0,
+     "admin": "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.gulp_emissions"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 65900976
+    },
+    {
+     "ledger": 65919808,
+     "time": "2026-12-10T08:11:40.000Z",
+     "tx": "905e5b9c4b2f52b4ce2fae23be028c62ded315e2933ec3dda7107a4813bccadc",
+     "before": 0,
+     "after": 0,
+     "admin": "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.new_auction"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 65919117
+    },
+    {
+     "ledger": 65936929,
+     "time": "2026-12-11T07:58:36.000Z",
+     "tx": "788e36fde0ca357599d2567aeb23bf7f0dab34d061b62dc4d326299236732158",
+     "before": 0,
+     "after": 0,
+     "admin": "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.gulp_emissions"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 65919808
+    },
+    {
+     "ledger": 65949709,
+     "time": "2026-12-12T01:43:42.000Z",
+     "tx": "bdb6faea275234762e753c35f4d4a5a9b522789f156e8f5869be25ae4d8dd4b3",
+     "before": 0,
+     "after": 0,
+     "admin": "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.new_auction"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 65936929
+    },
+    {
+     "ledger": 65954403,
+     "time": "2026-12-12T08:14:53.000Z",
+     "tx": "07b7a05b3ed802b7568094b36b02e026827f72c3f67c78433172375543cb15f3",
+     "before": 0,
+     "after": 0,
+     "admin": "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.gulp_emissions"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 65949709
+    },
+    {
+     "ledger": 65962048,
+     "time": "2026-12-12T18:52:01.000Z",
+     "tx": "3ecefe3fd28b94f346ca4c0f12ed9ad0ca6d57b496f0f5efd947b80f7a555c8e",
+     "before": 0,
+     "after": 0,
+     "admin": "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.new_auction"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 65954403
+    },
+    {
+     "ledger": 65970961,
+     "time": "2026-12-13T07:14:50.000Z",
+     "tx": "8884f567b747d9f936c156a507271bcd3588d9417e34a069de70eec6997da4d2",
+     "before": 0,
+     "after": 0,
+     "admin": "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.new_auction"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 65962048
+    },
+    {
+     "ledger": 65978093,
+     "time": "2026-12-13T17:09:13.000Z",
+     "tx": "a47861e9e75e5f0151aa22804c7a552f4d1c7afc7e5986cfcc9219df2e59ce95",
+     "before": 0,
+     "after": 0,
+     "admin": "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.gulp_emissions"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 65970961
+    },
+    {
+     "ledger": 65995927,
+     "time": "2026-12-14T17:55:30.000Z",
+     "tx": "e9ceac89a3f56f44a692916e77cdaf9329c97ad91ab7bc00f84fd193dd39a960",
+     "before": 0,
+     "after": 0,
+     "admin": "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.gulp_emissions"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 65978093
+    },
+    {
+     "ledger": 66003143,
+     "time": "2026-12-15T03:56:53.000Z",
+     "tx": "ce1002e352025e46737ca02903546a69b31835fb345905bf0b0357aeb93f8787",
+     "before": 0,
+     "after": 0,
+     "admin": "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.new_auction"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 65995927
+    },
+    {
+     "ledger": 66013652,
+     "time": "2026-12-15T18:32:43.000Z",
+     "tx": "a26e82dc34905ba0d269ea9e75167267ba237a47cc79ebee92c1b06898f91c72",
+     "before": 0,
+     "after": 0,
+     "admin": "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.gulp_emissions"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 66003143
+    },
+    {
+     "ledger": 66030934,
+     "time": "2026-12-16T18:33:07.000Z",
+     "tx": "f9a5519203f2c8f3f43e002088de4412db359940cc8d43e32800667ca4eed556",
+     "before": 0,
+     "after": 0,
+     "admin": "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.gulp_emissions"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 66013652
+    },
+    {
+     "ledger": 66046514,
+     "time": "2026-12-17T16:11:38.000Z",
+     "tx": "89d023d6d705430c1ff427b1c75fb7c9d18bae63e30071055d0a5f7078bfef65",
+     "before": 0,
+     "after": 0,
+     "admin": "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.new_auction"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 66030934
+    },
+    {
+     "ledger": 66048675,
+     "time": "2026-12-17T19:11:46.000Z",
+     "tx": "d953c3ab91458f0280db8e3dfd1ea6ec9ac9632e469fa004fac4841a9cd6b478",
+     "before": 0,
+     "after": 0,
+     "admin": "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.gulp_emissions"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 66046514
+    },
+    {
+     "ledger": 66066308,
+     "time": "2026-12-18T19:41:36.000Z",
+     "tx": "a0fe149de3a867fb52e976d373d45bb27b527d5d58d1768e5e2e103aceb6e3c3",
+     "before": 0,
+     "after": 0,
+     "admin": "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.gulp_emissions"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 66048675
+    },
+    {
+     "ledger": 66084251,
+     "time": "2026-12-19T20:37:04.000Z",
+     "tx": "4557ff93c6ad34ef8b95e5fada0bfaabe8b4f98ccb48e0830d02052d4ff11573",
+     "before": 0,
+     "after": 0,
+     "admin": "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.gulp_emissions"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 66066308
+    },
+    {
+     "ledger": 66085854,
+     "time": "2026-12-19T22:50:40.000Z",
+     "tx": "89f6dc68dae99dfa12315639bd835b65cee636fe58953cf12be11a62aa90d87e",
+     "before": 0,
+     "after": 0,
+     "admin": "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.new_auction"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 66084251
+    },
+    {
+     "ledger": 66090935,
+     "time": "2026-12-20T05:54:08.000Z",
+     "tx": "7d52aed051bd5e720cab8de377deb5d747d3a07d0b1c108081d7511874b4e4a4",
+     "before": 0,
+     "after": 0,
+     "admin": "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.new_auction"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 66085854
+    },
+    {
+     "ledger": 66101704,
+     "time": "2026-12-20T20:51:41.000Z",
+     "tx": "39d7da97fa24aff652157389902e001d56166f4a740ed76f8bcd62b6e6e6bd3e",
+     "before": 0,
+     "after": 0,
+     "admin": "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.gulp_emissions"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 66090935
+    },
+    {
+     "ledger": 66119458,
+     "time": "2026-12-21T21:31:22.000Z",
+     "tx": "46aa9b3c670b5b51222bac689aa2781c0dfa5de0d3578b4f1a73994c3cd9abd3",
+     "before": 0,
+     "after": 0,
+     "admin": "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.gulp_emissions"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 66101704
+    },
+    {
+     "ledger": 66137333,
+     "time": "2026-12-22T22:21:08.000Z",
+     "tx": "0216156e42ccf08b9c19488b5c27a120ae4c59ca0ea3169f67752546039563d5",
+     "before": 0,
+     "after": 0,
+     "admin": "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.gulp_emissions"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 66119458
+    },
+    {
+     "ledger": 66151112,
+     "time": "2026-12-23T17:29:34.000Z",
+     "tx": "d3b00b9a50f9fd5877512ae8cd22fa030d2d5ed663151ad0b21e9c40228cbe64",
+     "before": 0,
+     "after": 0,
+     "admin": "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.new_auction"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 66137333
+    },
+    {
+     "ledger": 66156193,
+     "time": "2026-12-24T00:33:03.000Z",
+     "tx": "c1d8f88c9aeaac02bca53425d0fa229bde083a03eed317782defb3ec278b44e6",
+     "before": 0,
+     "after": 0,
+     "admin": "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.gulp_emissions"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 66151112
+    },
+    {
+     "ledger": 66173954,
+     "time": "2026-12-25T01:13:23.000Z",
+     "tx": "0b78fba666c13cc9be286b72a8367cf1395b78b8e0f3d289d2113bc26acbe1b1",
+     "before": 0,
+     "after": 0,
+     "admin": "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.gulp_emissions"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 66156193
+    },
+    {
+     "ledger": 66191352,
+     "time": "2026-12-26T01:23:28.000Z",
+     "tx": "622c011b8e919aa70ae8793159c666aad0eb1d8c2db70b30347aa210ae36b5f5",
+     "before": 0,
+     "after": 0,
+     "admin": "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.gulp_emissions"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 66173954
+    },
+    {
+     "ledger": 66203635,
+     "time": "2026-12-26T18:27:19.000Z",
+     "tx": "29a6bfe6ab1faa5b86163f6c7b5fcc8eaaf7be56f11fdebc881944728bd6be89",
+     "before": 0,
+     "after": 0,
+     "admin": "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.new_auction"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 66191352
+    },
+    {
+     "ledger": 66209094,
+     "time": "2026-12-27T02:02:19.000Z",
+     "tx": "c20898afcfa568a3461d6b9d00f76927a4c94bae7d318cabe6b938b2fef7c5cd",
+     "before": 0,
+     "after": 0,
+     "admin": "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE",
+     "by": null,
+     "called": [
+      "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7.gulp_emissions"
+     ],
+     "signatures": null,
+     "restored": false,
+     "previous": 66203635
+    }
+   ]
+  },
+  {
+   "group": "BLNT V3",
+   "name": "YieldBlent",
+   "id": "CAUTPSQDAJEUV5XEU3EXFVYRGDJLEJGVTFJCFZCSPTDCREAMZ573VF4D",
+   "now": {
+    "status": 4,
+    "supplied_usd": 37555.6938663752,
+    "borrowed_usd": 11130.493043070188,
+    "not_priced": [],
+    "ledger": 66218040,
+    "admin": "GDA5JJFUAGFBNT4BMEGASY7EWBJFOWL2VBXMYY6QKCEOZMXHX6BBXYOB",
+    "admin_type": "account",
+    "admin_code": null,
+    "can_install": "yes",
+    "install_route": "admin-key"
+   },
+   "writes": [
+    {
+     "ledger": 65327498,
+     "time": "2026-11-06T00:05:31.000Z",
+     "tx": "891230f2cd0fc6a688e279add56f76ffd7f4ae95aa92204ca72f54bd8cc4f8f1",
+     "before": null,
+     "after": 6,
+     "admin": "GDJSH2NU2WF6J4P5DL4522DUCABWSTZOKFQ7BHBCFYQ3QKC6FRYWP6OL",
+     "by": null,
+     "called": [
+      "CAKLFWAHB2RIYRBSPUL6EH43AIQ5ILBEM7HTMWYSJRL7PHZQ676KMCV5.deploy"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": null
+    },
+    {
+     "ledger": 65328521,
+     "time": "2026-11-06T01:30:46.000Z",
+     "tx": "88bd6e001e78bb1ea24ff722831730c36524ad9d3a8c997c6c73e4a181d1f7ae",
+     "before": 6,
+     "after": 0,
+     "admin": "GDJSH2NU2WF6J4P5DL4522DUCABWSTZOKFQ7BHBCFYQ3QKC6FRYWP6OL",
+     "by": "admin",
+     "called": [
+      "CAUTPSQDAJEUV5XEU3EXFVYRGDJLEJGVTFJCFZCSPTDCREAMZ573VF4D.set_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65327498
+    },
+    {
+     "ledger": 65328913,
+     "time": "2026-11-06T02:03:26.000Z",
+     "tx": "507cb516b6aeee7da0dba489c17856afe7fb3f2a72cd8d8b2039e29e95e5b386",
+     "before": 0,
+     "after": 0,
+     "admin": "GDJSH2NU2WF6J4P5DL4522DUCABWSTZOKFQ7BHBCFYQ3QKC6FRYWP6OL",
+     "by": null,
+     "called": [
+      "CAUTPSQDAJEUV5XEU3EXFVYRGDJLEJGVTFJCFZCSPTDCREAMZ573VF4D.gulp_emissions"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65328521
+    },
+    {
+     "ledger": 65346638,
+     "time": "2026-11-07T02:40:32.000Z",
+     "tx": "c0a3f8e1581012ec39fdd3672f50a4e5d51d6bb4b0291219e5d288ba81672b19",
+     "before": 0,
+     "after": 0,
+     "admin": "GDJSH2NU2WF6J4P5DL4522DUCABWSTZOKFQ7BHBCFYQ3QKC6FRYWP6OL",
+     "by": null,
+     "called": [
+      "CAUTPSQDAJEUV5XEU3EXFVYRGDJLEJGVTFJCFZCSPTDCREAMZ573VF4D.gulp_emissions"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65328913
+    },
+    {
+     "ledger": 65363921,
+     "time": "2026-11-08T02:40:47.000Z",
+     "tx": "ba61d0e37a4ad1f842cdd3f1de0a19aa25bdcc60545a815786031b93f20aa8ce",
+     "before": 0,
+     "after": 0,
+     "admin": "GDJSH2NU2WF6J4P5DL4522DUCABWSTZOKFQ7BHBCFYQ3QKC6FRYWP6OL",
+     "by": null,
+     "called": [
+      "CAUTPSQDAJEUV5XEU3EXFVYRGDJLEJGVTFJCFZCSPTDCREAMZ573VF4D.gulp_emissions"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65346638
+    },
+    {
+     "ledger": 65382681,
+     "time": "2026-11-09T04:44:07.000Z",
+     "tx": "f7a3d2c49882b0677bdf959dc96b63821b7f2353985b9215d98df0a2f4caed3b",
+     "before": 0,
+     "after": 0,
+     "admin": "GDJSH2NU2WF6J4P5DL4522DUCABWSTZOKFQ7BHBCFYQ3QKC6FRYWP6OL",
+     "by": null,
+     "called": [
+      "CAUTPSQDAJEUV5XEU3EXFVYRGDJLEJGVTFJCFZCSPTDCREAMZ573VF4D.gulp_emissions"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65363921
+    },
+    {
+     "ledger": 65400276,
+     "time": "2026-11-10T05:10:22.000Z",
+     "tx": "7279294169012db8c440b32da6f0350c6a7137935c45aec91bea22561368aac0",
+     "before": 0,
+     "after": 0,
+     "admin": "GDJSH2NU2WF6J4P5DL4522DUCABWSTZOKFQ7BHBCFYQ3QKC6FRYWP6OL",
+     "by": null,
+     "called": [
+      "CAUTPSQDAJEUV5XEU3EXFVYRGDJLEJGVTFJCFZCSPTDCREAMZ573VF4D.gulp_emissions"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65382681
+    },
+    {
+     "ledger": 65418256,
+     "time": "2026-11-11T06:08:42.000Z",
+     "tx": "5ffb0ed247e9d2b3ca9d6acea4683761ef63271f6994e0090bb4f2c6177e013c",
+     "before": 0,
+     "after": 0,
+     "admin": "GDJSH2NU2WF6J4P5DL4522DUCABWSTZOKFQ7BHBCFYQ3QKC6FRYWP6OL",
+     "by": null,
+     "called": [
+      "CAUTPSQDAJEUV5XEU3EXFVYRGDJLEJGVTFJCFZCSPTDCREAMZ573VF4D.gulp_emissions"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65400276
+    },
+    {
+     "ledger": 65435758,
+     "time": "2026-11-12T06:27:12.000Z",
+     "tx": "78bf1fb0b051beb58b23581654b630fd244793b8d090798b5b243f9bab48f741",
+     "before": 0,
+     "after": 0,
+     "admin": "GDJSH2NU2WF6J4P5DL4522DUCABWSTZOKFQ7BHBCFYQ3QKC6FRYWP6OL",
+     "by": null,
+     "called": [
+      "CAUTPSQDAJEUV5XEU3EXFVYRGDJLEJGVTFJCFZCSPTDCREAMZ573VF4D.gulp_emissions"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65418256
+    },
+    {
+     "ledger": 65454065,
+     "time": "2026-11-13T07:52:47.000Z",
+     "tx": "43488dd077fb05991f20925ddac7cb56762e0e45580194f9f8c34be0a5ce02e7",
+     "before": 0,
+     "after": 0,
+     "admin": "GDJSH2NU2WF6J4P5DL4522DUCABWSTZOKFQ7BHBCFYQ3QKC6FRYWP6OL",
+     "by": null,
+     "called": [
+      "CAUTPSQDAJEUV5XEU3EXFVYRGDJLEJGVTFJCFZCSPTDCREAMZ573VF4D.gulp_emissions"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65435758
+    },
+    {
+     "ledger": 65481910,
+     "time": "2026-11-14T22:33:12.000Z",
+     "tx": "24b5c417f8a1dd6ad6e40ae37f7e48201af61cf32f65470f0810aff1cc762a31",
+     "before": 0,
+     "after": 0,
+     "admin": "GDA5JJFUAGFBNT4BMEGASY7EWBJFOWL2VBXMYY6QKCEOZMXHX6BBXYOB",
+     "by": null,
+     "called": [
+      "CAUTPSQDAJEUV5XEU3EXFVYRGDJLEJGVTFJCFZCSPTDCREAMZ573VF4D.accept_admin"
+     ],
+     "signatures": 2,
+     "restored": false,
+     "previous": 65454065
+    },
+    {
+     "ledger": 65497280,
+     "time": "2026-11-15T19:54:02.000Z",
+     "tx": "e632f3bc5260cfc4918b30dd5ed96353d2e584215de4070ef10b3c20cb7f5b57",
+     "before": 0,
+     "after": 0,
+     "admin": "GDA5JJFUAGFBNT4BMEGASY7EWBJFOWL2VBXMYY6QKCEOZMXHX6BBXYOB",
+     "by": null,
+     "called": [
+      "CAUTPSQDAJEUV5XEU3EXFVYRGDJLEJGVTFJCFZCSPTDCREAMZ573VF4D.gulp_emissions"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65481910
+    },
+    {
+     "ledger": 65514819,
+     "time": "2026-11-16T20:15:37.000Z",
+     "tx": "20b6dd4dc9d91ec8ea0307ef20d18795a4721d2f01df74d6c444e241dc028128",
+     "before": 0,
+     "after": 0,
+     "admin": "GDA5JJFUAGFBNT4BMEGASY7EWBJFOWL2VBXMYY6QKCEOZMXHX6BBXYOB",
+     "by": null,
+     "called": [
+      "CAUTPSQDAJEUV5XEU3EXFVYRGDJLEJGVTFJCFZCSPTDCREAMZ573VF4D.gulp_emissions"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65497280
+    },
+    {
+     "ledger": 65532254,
+     "time": "2026-11-17T20:28:32.000Z",
+     "tx": "3cb198ac30c0b1edced94292a6c8a2c6fae9139d071ef8a74e5aa4990bfd577d",
+     "before": 0,
+     "after": 0,
+     "admin": "GDA5JJFUAGFBNT4BMEGASY7EWBJFOWL2VBXMYY6QKCEOZMXHX6BBXYOB",
+     "by": null,
+     "called": [
+      "CAUTPSQDAJEUV5XEU3EXFVYRGDJLEJGVTFJCFZCSPTDCREAMZ573VF4D.gulp_emissions"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65514819
+    },
+    {
+     "ledger": 65549916,
+     "time": "2026-11-18T21:00:23.000Z",
+     "tx": "8316ebe17736f9e773dc982d05665e745ddf1ef144e6c213f15de039fb8dbd4e",
+     "before": 0,
+     "after": 0,
+     "admin": "GDA5JJFUAGFBNT4BMEGASY7EWBJFOWL2VBXMYY6QKCEOZMXHX6BBXYOB",
+     "by": null,
+     "called": [
+      "CAUTPSQDAJEUV5XEU3EXFVYRGDJLEJGVTFJCFZCSPTDCREAMZ573VF4D.gulp_emissions"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65532254
+    },
+    {
+     "ledger": 65567245,
+     "time": "2026-11-19T21:04:28.000Z",
+     "tx": "5a5c449f2d673c2714695cd0003e2226fd362ac19e6b1eb98635522b222205bc",
+     "before": 0,
+     "after": 0,
+     "admin": "GDA5JJFUAGFBNT4BMEGASY7EWBJFOWL2VBXMYY6QKCEOZMXHX6BBXYOB",
+     "by": null,
+     "called": [
+      "CAUTPSQDAJEUV5XEU3EXFVYRGDJLEJGVTFJCFZCSPTDCREAMZ573VF4D.gulp_emissions"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65549916
+    },
+    {
+     "ledger": 65584718,
+     "time": "2026-11-20T21:20:34.000Z",
+     "tx": "83b290f970f91b5595ef4ef8724fd8f6831ddef1e56044d8ebe9bb8eb7e206af",
+     "before": 0,
+     "after": 0,
+     "admin": "GDA5JJFUAGFBNT4BMEGASY7EWBJFOWL2VBXMYY6QKCEOZMXHX6BBXYOB",
+     "by": null,
+     "called": [
+      "CAUTPSQDAJEUV5XEU3EXFVYRGDJLEJGVTFJCFZCSPTDCREAMZ573VF4D.gulp_emissions"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65567245
+    },
+    {
+     "ledger": 65602154,
+     "time": "2026-11-21T21:33:36.000Z",
+     "tx": "3acac125102b00e27ac90da718e8112514a68f726baab128f66f6eb8b41aac2f",
+     "before": 0,
+     "after": 0,
+     "admin": "GDA5JJFUAGFBNT4BMEGASY7EWBJFOWL2VBXMYY6QKCEOZMXHX6BBXYOB",
+     "by": null,
+     "called": [
+      "CAUTPSQDAJEUV5XEU3EXFVYRGDJLEJGVTFJCFZCSPTDCREAMZ573VF4D.gulp_emissions"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65584718
+    },
+    {
+     "ledger": 65620367,
+     "time": "2026-11-22T22:51:21.000Z",
+     "tx": "81fa568794c0f4f262ae79de9496c3880e24fa97550121c1e66af4ed287b0b3d",
+     "before": 0,
+     "after": 0,
+     "admin": "GDA5JJFUAGFBNT4BMEGASY7EWBJFOWL2VBXMYY6QKCEOZMXHX6BBXYOB",
+     "by": null,
+     "called": [
+      "CAUTPSQDAJEUV5XEU3EXFVYRGDJLEJGVTFJCFZCSPTDCREAMZ573VF4D.gulp_emissions"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65602154
+    },
+    {
+     "ledger": 65637801,
+     "time": "2026-11-23T23:04:13.000Z",
+     "tx": "10fcadbe488a714842a3223e22ceb2794e117901bd11f3275b1ba4289fbba989",
+     "before": 0,
+     "after": 0,
+     "admin": "GDA5JJFUAGFBNT4BMEGASY7EWBJFOWL2VBXMYY6QKCEOZMXHX6BBXYOB",
+     "by": null,
+     "called": [
+      "CAUTPSQDAJEUV5XEU3EXFVYRGDJLEJGVTFJCFZCSPTDCREAMZ573VF4D.gulp_emissions"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65620367
+    },
+    {
+     "ledger": 65655234,
+     "time": "2026-11-24T23:17:04.000Z",
+     "tx": "421b6f47386fe6c68285a37df2b0ac67d9ff769ed2bfdd3d856988b7f2f4cc93",
+     "before": 0,
+     "after": 0,
+     "admin": "GDA5JJFUAGFBNT4BMEGASY7EWBJFOWL2VBXMYY6QKCEOZMXHX6BBXYOB",
+     "by": null,
+     "called": [
+      "CAUTPSQDAJEUV5XEU3EXFVYRGDJLEJGVTFJCFZCSPTDCREAMZ573VF4D.gulp_emissions"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65637801
+    },
+    {
+     "ledger": 65673078,
+     "time": "2026-11-26T00:04:13.000Z",
+     "tx": "f02f5dc56e9581d2cd80db75a3e0437e8f49a279fbdd065fbaf34808a7c67a86",
+     "before": 0,
+     "after": 0,
+     "admin": "GDA5JJFUAGFBNT4BMEGASY7EWBJFOWL2VBXMYY6QKCEOZMXHX6BBXYOB",
+     "by": null,
+     "called": [
+      "CAUTPSQDAJEUV5XEU3EXFVYRGDJLEJGVTFJCFZCSPTDCREAMZ573VF4D.gulp_emissions"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65655234
+    },
+    {
+     "ledger": 65690464,
+     "time": "2026-11-27T00:13:09.000Z",
+     "tx": "3e55913437a85d6ff5205ae4ad5dc166f5da5a159f48abdbc1db37449f2d7191",
+     "before": 0,
+     "after": 0,
+     "admin": "GDA5JJFUAGFBNT4BMEGASY7EWBJFOWL2VBXMYY6QKCEOZMXHX6BBXYOB",
+     "by": null,
+     "called": [
+      "CAUTPSQDAJEUV5XEU3EXFVYRGDJLEJGVTFJCFZCSPTDCREAMZ573VF4D.gulp_emissions"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65673078
+    },
+    {
+     "ledger": 65708030,
+     "time": "2026-11-28T00:37:09.000Z",
+     "tx": "47bbeb58d51f3780c5fb7faeb4b8d06721da1e4d29d63b33f401c327786d0b7c",
+     "before": 0,
+     "after": 0,
+     "admin": "GDA5JJFUAGFBNT4BMEGASY7EWBJFOWL2VBXMYY6QKCEOZMXHX6BBXYOB",
+     "by": null,
+     "called": [
+      "CAUTPSQDAJEUV5XEU3EXFVYRGDJLEJGVTFJCFZCSPTDCREAMZ573VF4D.gulp_emissions"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65690464
+    },
+    {
+     "ledger": 65725797,
+     "time": "2026-11-29T01:17:51.000Z",
+     "tx": "6aaaf2ab93ce3601c88173fc938d34393475f6a5dcde1868d62c6f4bb0a74af1",
+     "before": 0,
+     "after": 0,
+     "admin": "GDA5JJFUAGFBNT4BMEGASY7EWBJFOWL2VBXMYY6QKCEOZMXHX6BBXYOB",
+     "by": null,
+     "called": [
+      "CAUTPSQDAJEUV5XEU3EXFVYRGDJLEJGVTFJCFZCSPTDCREAMZ573VF4D.gulp_emissions"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65708030
+    },
+    {
+     "ledger": 65743232,
+     "time": "2026-11-30T01:31:00.000Z",
+     "tx": "3599b2deb4fc162b2080e03f99d59b7ab886e8ba8dad6e5cd2a5da3e34c34738",
+     "before": 0,
+     "after": 0,
+     "admin": "GDA5JJFUAGFBNT4BMEGASY7EWBJFOWL2VBXMYY6QKCEOZMXHX6BBXYOB",
+     "by": null,
+     "called": [
+      "CAUTPSQDAJEUV5XEU3EXFVYRGDJLEJGVTFJCFZCSPTDCREAMZ573VF4D.gulp_emissions"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65725797
+    },
+    {
+     "ledger": 65760602,
+     "time": "2026-12-01T01:38:36.000Z",
+     "tx": "10eb87d3483e51ec494555359e8948429066b0f915fc0e8fcd7daadca2af88d0",
+     "before": 0,
+     "after": 0,
+     "admin": "GDA5JJFUAGFBNT4BMEGASY7EWBJFOWL2VBXMYY6QKCEOZMXHX6BBXYOB",
+     "by": null,
+     "called": [
+      "CAUTPSQDAJEUV5XEU3EXFVYRGDJLEJGVTFJCFZCSPTDCREAMZ573VF4D.gulp_emissions"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65743232
+    },
+    {
+     "ledger": 65778034,
+     "time": "2026-12-02T01:51:22.000Z",
+     "tx": "b8ced3447a6470d04720511770bdf152e9befe3d35e47bab39291f62fa97bd88",
+     "before": 0,
+     "after": 0,
+     "admin": "GDA5JJFUAGFBNT4BMEGASY7EWBJFOWL2VBXMYY6QKCEOZMXHX6BBXYOB",
+     "by": null,
+     "called": [
+      "CAUTPSQDAJEUV5XEU3EXFVYRGDJLEJGVTFJCFZCSPTDCREAMZ573VF4D.gulp_emissions"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65760602
+    },
+    {
+     "ledger": 65795932,
+     "time": "2026-12-03T02:42:58.000Z",
+     "tx": "77851ea56ab2df7a26c51cf39a780fb4431b03176b33089c94e1957d9f86f163",
+     "before": 0,
+     "after": 0,
+     "admin": "GDA5JJFUAGFBNT4BMEGASY7EWBJFOWL2VBXMYY6QKCEOZMXHX6BBXYOB",
+     "by": null,
+     "called": [
+      "CAUTPSQDAJEUV5XEU3EXFVYRGDJLEJGVTFJCFZCSPTDCREAMZ573VF4D.gulp_emissions"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65778034
+    },
+    {
+     "ledger": 65813271,
+     "time": "2026-12-04T02:48:02.000Z",
+     "tx": "40b8ee1b7c4e05f02ddad3e7e5bc1f05cf6167c4c221e12a50f10c15f910a89c",
+     "before": 0,
+     "after": 0,
+     "admin": "GDA5JJFUAGFBNT4BMEGASY7EWBJFOWL2VBXMYY6QKCEOZMXHX6BBXYOB",
+     "by": null,
+     "called": [
+      "CAUTPSQDAJEUV5XEU3EXFVYRGDJLEJGVTFJCFZCSPTDCREAMZ573VF4D.gulp_emissions"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65795932
+    },
+    {
+     "ledger": 65830660,
+     "time": "2026-12-05T02:57:18.000Z",
+     "tx": "6538be5c2b8a45baf2c0f3efa32e1da02a2f26c2cc953837b2464dc73d1b7704",
+     "before": 0,
+     "after": 0,
+     "admin": "GDA5JJFUAGFBNT4BMEGASY7EWBJFOWL2VBXMYY6QKCEOZMXHX6BBXYOB",
+     "by": null,
+     "called": [
+      "CAUTPSQDAJEUV5XEU3EXFVYRGDJLEJGVTFJCFZCSPTDCREAMZ573VF4D.gulp_emissions"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65813271
+    },
+    {
+     "ledger": 65848466,
+     "time": "2026-12-06T03:41:23.000Z",
+     "tx": "8a7a97d26c22ab2f9190920699a8fad356e4568799143d3b5e68e7d029ad51a4",
+     "before": 0,
+     "after": 0,
+     "admin": "GDA5JJFUAGFBNT4BMEGASY7EWBJFOWL2VBXMYY6QKCEOZMXHX6BBXYOB",
+     "by": null,
+     "called": [
+      "CAUTPSQDAJEUV5XEU3EXFVYRGDJLEJGVTFJCFZCSPTDCREAMZ573VF4D.gulp_emissions"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65830660
+    },
+    {
+     "ledger": 65866441,
+     "time": "2026-12-07T04:55:57.000Z",
+     "tx": "2272b38947427f292b042e1a2af152d38a40b0c288b2ea4c9c02e69ca8c72274",
+     "before": 0,
+     "after": 0,
+     "admin": "GDA5JJFUAGFBNT4BMEGASY7EWBJFOWL2VBXMYY6QKCEOZMXHX6BBXYOB",
+     "by": null,
+     "called": [
+      "CAUTPSQDAJEUV5XEU3EXFVYRGDJLEJGVTFJCFZCSPTDCREAMZ573VF4D.gulp_emissions"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65848466
+    },
+    {
+     "ledger": 65883266,
+     "time": "2026-12-08T05:26:13.000Z",
+     "tx": "649ec5a42e3d9dabab0a9a2bc4dbf4f20595d4bbbe99e366f269fa07a3611636",
+     "before": 0,
+     "after": 0,
+     "admin": "GDA5JJFUAGFBNT4BMEGASY7EWBJFOWL2VBXMYY6QKCEOZMXHX6BBXYOB",
+     "by": null,
+     "called": [
+      "CAUTPSQDAJEUV5XEU3EXFVYRGDJLEJGVTFJCFZCSPTDCREAMZ573VF4D.gulp_emissions"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65866441
+    },
+    {
+     "ledger": 65900978,
+     "time": "2026-12-09T06:02:23.000Z",
+     "tx": "80ecd07a13d6c2e3319f930456ff275c9a8b2fb3949cc7ba8a7673cfddae7c99",
+     "before": 0,
+     "after": 0,
+     "admin": "GDA5JJFUAGFBNT4BMEGASY7EWBJFOWL2VBXMYY6QKCEOZMXHX6BBXYOB",
+     "by": null,
+     "called": [
+      "CAUTPSQDAJEUV5XEU3EXFVYRGDJLEJGVTFJCFZCSPTDCREAMZ573VF4D.gulp_emissions"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65883266
+    },
+    {
+     "ledger": 65919119,
+     "time": "2026-12-10T07:14:15.000Z",
+     "tx": "6ea5877915970cbadcf82c81f02c62dfb563b17fa0dd007e8f9d3c2177db4769",
+     "before": 0,
+     "after": 0,
+     "admin": "GDA5JJFUAGFBNT4BMEGASY7EWBJFOWL2VBXMYY6QKCEOZMXHX6BBXYOB",
+     "by": null,
+     "called": [
+      "CAUTPSQDAJEUV5XEU3EXFVYRGDJLEJGVTFJCFZCSPTDCREAMZ573VF4D.gulp_emissions"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65900978
+    },
+    {
+     "ledger": 65936931,
+     "time": "2026-12-11T07:58:46.000Z",
+     "tx": "17a0e554699e0c16c82421e9f93f16e74fab6772810860e409468ebc4916011f",
+     "before": 0,
+     "after": 0,
+     "admin": "GDA5JJFUAGFBNT4BMEGASY7EWBJFOWL2VBXMYY6QKCEOZMXHX6BBXYOB",
+     "by": null,
+     "called": [
+      "CAUTPSQDAJEUV5XEU3EXFVYRGDJLEJGVTFJCFZCSPTDCREAMZ573VF4D.gulp_emissions"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65919119
+    },
+    {
+     "ledger": 65954405,
+     "time": "2026-12-12T08:15:03.000Z",
+     "tx": "6d76109591dd0f18710aab34c6b4eaaef8892e50b4aed28aea39b8f7a23339d3",
+     "before": 0,
+     "after": 0,
+     "admin": "GDA5JJFUAGFBNT4BMEGASY7EWBJFOWL2VBXMYY6QKCEOZMXHX6BBXYOB",
+     "by": null,
+     "called": [
+      "CAUTPSQDAJEUV5XEU3EXFVYRGDJLEJGVTFJCFZCSPTDCREAMZ573VF4D.gulp_emissions"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65936931
+    },
+    {
+     "ledger": 65978095,
+     "time": "2026-12-13T17:09:23.000Z",
+     "tx": "9b0941b7851af1ec6d3a59800a459079b741e786f3fa5c3ec425c5986b082fc3",
+     "before": 0,
+     "after": 0,
+     "admin": "GDA5JJFUAGFBNT4BMEGASY7EWBJFOWL2VBXMYY6QKCEOZMXHX6BBXYOB",
+     "by": null,
+     "called": [
+      "CAUTPSQDAJEUV5XEU3EXFVYRGDJLEJGVTFJCFZCSPTDCREAMZ573VF4D.gulp_emissions"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65954405
+    },
+    {
+     "ledger": 65995929,
+     "time": "2026-12-14T17:55:40.000Z",
+     "tx": "9eec375677438ae5d421d6d66d0d865a84c20d3e5e5fbf53fea8e8d0f9ac3b73",
+     "before": 0,
+     "after": 0,
+     "admin": "GDA5JJFUAGFBNT4BMEGASY7EWBJFOWL2VBXMYY6QKCEOZMXHX6BBXYOB",
+     "by": null,
+     "called": [
+      "CAUTPSQDAJEUV5XEU3EXFVYRGDJLEJGVTFJCFZCSPTDCREAMZ573VF4D.gulp_emissions"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65978095
+    },
+    {
+     "ledger": 66013656,
+     "time": "2026-12-15T18:33:03.000Z",
+     "tx": "9b07eee0eef02b08199a54b189279dae0b08bb67d37ae71193d2eb09286f32ad",
+     "before": 0,
+     "after": 0,
+     "admin": "GDA5JJFUAGFBNT4BMEGASY7EWBJFOWL2VBXMYY6QKCEOZMXHX6BBXYOB",
+     "by": null,
+     "called": [
+      "CAUTPSQDAJEUV5XEU3EXFVYRGDJLEJGVTFJCFZCSPTDCREAMZ573VF4D.gulp_emissions"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65995929
+    },
+    {
+     "ledger": 66030937,
+     "time": "2026-12-16T18:33:22.000Z",
+     "tx": "bf3021d110673d50f59ebf5de6f65229c83d9ce45c4ece22b38a869f25ebcfb5",
+     "before": 0,
+     "after": 0,
+     "admin": "GDA5JJFUAGFBNT4BMEGASY7EWBJFOWL2VBXMYY6QKCEOZMXHX6BBXYOB",
+     "by": null,
+     "called": [
+      "CAUTPSQDAJEUV5XEU3EXFVYRGDJLEJGVTFJCFZCSPTDCREAMZ573VF4D.gulp_emissions"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 66013656
+    },
+    {
+     "ledger": 66048677,
+     "time": "2026-12-17T19:11:56.000Z",
+     "tx": "c458b2ab3f67fab28442a1250f0c2fa54a152e86e5c8a5881e5a1b25331adc61",
+     "before": 0,
+     "after": 0,
+     "admin": "GDA5JJFUAGFBNT4BMEGASY7EWBJFOWL2VBXMYY6QKCEOZMXHX6BBXYOB",
+     "by": null,
+     "called": [
+      "CAUTPSQDAJEUV5XEU3EXFVYRGDJLEJGVTFJCFZCSPTDCREAMZ573VF4D.gulp_emissions"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 66030937
+    },
+    {
+     "ledger": 66066310,
+     "time": "2026-12-18T19:41:46.000Z",
+     "tx": "cef79106bc06d290fe4cd26f4b172ced8873d6a8c7cfccd458d634c3cc20128e",
+     "before": 0,
+     "after": 0,
+     "admin": "GDA5JJFUAGFBNT4BMEGASY7EWBJFOWL2VBXMYY6QKCEOZMXHX6BBXYOB",
+     "by": null,
+     "called": [
+      "CAUTPSQDAJEUV5XEU3EXFVYRGDJLEJGVTFJCFZCSPTDCREAMZ573VF4D.gulp_emissions"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 66048677
+    },
+    {
+     "ledger": 66084254,
+     "time": "2026-12-19T20:37:19.000Z",
+     "tx": "d38dcbc5c5dde9ffe858e671a801b126b3efafbf787c557c7eaf8b9dce5c647e",
+     "before": 0,
+     "after": 0,
+     "admin": "GDA5JJFUAGFBNT4BMEGASY7EWBJFOWL2VBXMYY6QKCEOZMXHX6BBXYOB",
+     "by": null,
+     "called": [
+      "CAUTPSQDAJEUV5XEU3EXFVYRGDJLEJGVTFJCFZCSPTDCREAMZ573VF4D.gulp_emissions"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 66066310
+    },
+    {
+     "ledger": 66101706,
+     "time": "2026-12-20T20:51:51.000Z",
+     "tx": "9a603a065c48b413a1b9ce3c35a3c0a4ad68082b7c06e9e2dfe62620f7acb7a1",
+     "before": 0,
+     "after": 0,
+     "admin": "GDA5JJFUAGFBNT4BMEGASY7EWBJFOWL2VBXMYY6QKCEOZMXHX6BBXYOB",
+     "by": null,
+     "called": [
+      "CAUTPSQDAJEUV5XEU3EXFVYRGDJLEJGVTFJCFZCSPTDCREAMZ573VF4D.gulp_emissions"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 66084254
+    },
+    {
+     "ledger": 66119134,
+     "time": "2026-12-21T21:04:21.000Z",
+     "tx": "332bd90d04289428ecda194d76153b38c5aa1350cface6983cec36ad2905839f",
+     "before": 0,
+     "after": 4,
+     "admin": "GDA5JJFUAGFBNT4BMEGASY7EWBJFOWL2VBXMYY6QKCEOZMXHX6BBXYOB",
+     "by": "admin",
+     "called": [
+      "CAUTPSQDAJEUV5XEU3EXFVYRGDJLEJGVTFJCFZCSPTDCREAMZ573VF4D.set_status"
+     ],
+     "signatures": 2,
+     "restored": false,
+     "previous": 66101706
+    },
+    {
+     "ledger": 66119460,
+     "time": "2026-12-21T21:31:32.000Z",
+     "tx": "ff10d62656e155e148f4834235df5b7e736829d0e6dde0dd05fc03de449d4d61",
+     "before": 4,
+     "after": 4,
+     "admin": "GDA5JJFUAGFBNT4BMEGASY7EWBJFOWL2VBXMYY6QKCEOZMXHX6BBXYOB",
+     "by": null,
+     "called": [
+      "CAUTPSQDAJEUV5XEU3EXFVYRGDJLEJGVTFJCFZCSPTDCREAMZ573VF4D.gulp_emissions"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 66119134
+    },
+    {
+     "ledger": 66137336,
+     "time": "2026-12-22T22:21:23.000Z",
+     "tx": "19118efa0ba7cd3172cbb07eea2cb516f2d90878c05c3ca993289eb4519023ca",
+     "before": 4,
+     "after": 4,
+     "admin": "GDA5JJFUAGFBNT4BMEGASY7EWBJFOWL2VBXMYY6QKCEOZMXHX6BBXYOB",
+     "by": null,
+     "called": [
+      "CAUTPSQDAJEUV5XEU3EXFVYRGDJLEJGVTFJCFZCSPTDCREAMZ573VF4D.gulp_emissions"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 66119460
+    },
+    {
+     "ledger": 66156197,
+     "time": "2026-12-24T00:33:23.000Z",
+     "tx": "b4e0a0699ef66a02cd10df22a6bee3cc924940e1c04a580a3394af7e70d912e8",
+     "before": 4,
+     "after": 4,
+     "admin": "GDA5JJFUAGFBNT4BMEGASY7EWBJFOWL2VBXMYY6QKCEOZMXHX6BBXYOB",
+     "by": null,
+     "called": [
+      "CAUTPSQDAJEUV5XEU3EXFVYRGDJLEJGVTFJCFZCSPTDCREAMZ573VF4D.gulp_emissions"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 66137336
+    },
+    {
+     "ledger": 66173956,
+     "time": "2026-12-25T01:13:33.000Z",
+     "tx": "8fd8bfcc0944cbddf9bcf1cc41bf8fdddf9b19449a02c6e6956d82d86397b6a8",
+     "before": 4,
+     "after": 4,
+     "admin": "GDA5JJFUAGFBNT4BMEGASY7EWBJFOWL2VBXMYY6QKCEOZMXHX6BBXYOB",
+     "by": null,
+     "called": [
+      "CAUTPSQDAJEUV5XEU3EXFVYRGDJLEJGVTFJCFZCSPTDCREAMZ573VF4D.gulp_emissions"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 66156197
+    },
+    {
+     "ledger": 66191354,
+     "time": "2026-12-26T01:23:38.000Z",
+     "tx": "f6d38b5484988ff17514aa1d918107c9605e1ed515acadbd10ee49044e5cd5d4",
+     "before": 4,
+     "after": 4,
+     "admin": "GDA5JJFUAGFBNT4BMEGASY7EWBJFOWL2VBXMYY6QKCEOZMXHX6BBXYOB",
+     "by": null,
+     "called": [
+      "CAUTPSQDAJEUV5XEU3EXFVYRGDJLEJGVTFJCFZCSPTDCREAMZ573VF4D.gulp_emissions"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 66173956
+    },
+    {
+     "ledger": 66209096,
+     "time": "2026-12-27T02:02:29.000Z",
+     "tx": "fedc694c62b65862b21690ba216a397c0179b167dacd25003cea81f13f92baf3",
+     "before": 4,
+     "after": 4,
+     "admin": "GDA5JJFUAGFBNT4BMEGASY7EWBJFOWL2VBXMYY6QKCEOZMXHX6BBXYOB",
+     "by": null,
+     "called": [
+      "CAUTPSQDAJEUV5XEU3EXFVYRGDJLEJGVTFJCFZCSPTDCREAMZ573VF4D.gulp_emissions"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 66191354
+    }
+   ]
+  },
+  {
+   "group": "Precept",
+   "name": "Precept deJAAA (old)",
+   "id": "CBTC5WFKELBXV7DOX23IN4B3CQJHPJLJCCSNXIB4EWULKFEOIK7VQULS",
+   "now": {
+    "status": 4,
+    "supplied_usd": 0,
+    "borrowed_usd": 0,
+    "not_priced": [],
+    "ledger": 66218038,
+    "admin": "CCDZKWLV6JWM4V3WPMJHXTSLWG5IDQ5S3K7BI3AH7MBCRQCPCT3EJ2AI",
+    "admin_type": "contract",
+    "admin_code": "c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1",
+    "can_install": "unclear",
+    "install_route": "unclear"
+   },
+   "writes": [
+    {
+     "ledger": 65167771,
+     "time": "2026-10-27T18:10:38.000Z",
+     "tx": "c16501b8f814e0ade1ebe6b39d8a08899b44472563d4cdd7b833a26ba9041013",
+     "before": null,
+     "after": 6,
+     "admin": "GD4S5HCG5VAOQN33L6MXRISJAWWCOOKO3TBGTUJ5P2OSZONNK5Q5RHKY",
+     "by": null,
+     "called": [
+      "CBR3LM33AVUGIMRDSDU7OUVGIZSXCQYCPYTDCMEEOGKOXIZCWO5H6236.deploy"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": null
+    },
+    {
+     "ledger": 65168186,
+     "time": "2026-10-27T18:45:13.000Z",
+     "tx": "4ebd8428c830c30327cbe326a409494fda8ee8a2a632b8dde6397e2e8f2fb42c",
+     "before": 6,
+     "after": 6,
+     "admin": "CCDZKWLV6JWM4V3WPMJHXTSLWG5IDQ5S3K7BI3AH7MBCRQCPCT3EJ2AI",
+     "by": null,
+     "called": [
+      "CBTC5WFKELBXV7DOX23IN4B3CQJHPJLJCCSNXIB4EWULKFEOIK7VQULS.accept_admin"
+     ],
+     "signatures": 3,
+     "restored": false,
+     "previous": 65167771
+    },
+    {
+     "ledger": 65168367,
+     "time": "2026-10-27T19:00:18.000Z",
+     "tx": "d4f517efe4bcf0c50de94dba7023add6bdd6e8cb04acb91d9501b6a3deeb2484",
+     "before": 6,
+     "after": 0,
+     "admin": "CCDZKWLV6JWM4V3WPMJHXTSLWG5IDQ5S3K7BI3AH7MBCRQCPCT3EJ2AI",
+     "by": "admin",
+     "called": [
+      "CBTC5WFKELBXV7DOX23IN4B3CQJHPJLJCCSNXIB4EWULKFEOIK7VQULS.set_status"
+     ],
+     "signatures": 3,
+     "restored": false,
+     "previous": 65168186
+    },
+    {
+     "ledger": 65302601,
+     "time": "2026-11-04T13:30:44.000Z",
+     "tx": "04461efae7856e6ab7c7a9650679af337475c3d0bb5ca96207d7d2c338870d8f",
+     "before": 0,
+     "after": 4,
+     "admin": "CCDZKWLV6JWM4V3WPMJHXTSLWG5IDQ5S3K7BI3AH7MBCRQCPCT3EJ2AI",
+     "by": "admin",
+     "called": [
+      "CBTC5WFKELBXV7DOX23IN4B3CQJHPJLJCCSNXIB4EWULKFEOIK7VQULS.set_status"
+     ],
+     "signatures": 3,
+     "restored": false,
+     "previous": 65168367
+    }
+   ]
+  },
+  {
+   "group": "Precept",
+   "name": "Precept deJAAA",
+   "id": "CBH2ITLUBJ7H5A4ZZOWCUJ6LSXSDVN3LAMKVJ3JWIQ6TT5YCYVNA2LDH",
+   "now": {
+    "status": 2,
+    "supplied_usd": 148.39407407535137,
+    "borrowed_usd": 4.23436933999356,
+    "not_priced": [],
+    "ledger": 66218033,
+    "admin": "CCDZKWLV6JWM4V3WPMJHXTSLWG5IDQ5S3K7BI3AH7MBCRQCPCT3EJ2AI",
+    "admin_type": "contract",
+    "admin_code": "c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1",
+    "can_install": "unclear",
+    "install_route": "unclear"
+   },
+   "writes": [
+    {
+     "ledger": 65182648,
+     "time": "2026-10-28T14:50:23.000Z",
+     "tx": "dfd6de7b8aecd1f9d0618b36e79f5d303c917f85eb561c8b3bd1947884915eb7",
+     "before": null,
+     "after": 6,
+     "admin": "GD4S5HCG5VAOQN33L6MXRISJAWWCOOKO3TBGTUJ5P2OSZONNK5Q5RHKY",
+     "by": null,
+     "called": [
+      "CDBYNJPEBONEV5XMGPD3UCY7HYIFIA5LPCYPJW4IOJIM77HC4BSFRDZD.deploy"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": null
+    },
+    {
+     "ledger": 65182664,
+     "time": "2026-10-28T14:51:43.000Z",
+     "tx": "3f4d6c7c9265c9b05818e0ce432d3cc3d83c1953a3ec1a8f9a2cb5162463eae9",
+     "before": 6,
+     "after": 0,
+     "admin": "GD4S5HCG5VAOQN33L6MXRISJAWWCOOKO3TBGTUJ5P2OSZONNK5Q5RHKY",
+     "by": "admin",
+     "called": [
+      "CBH2ITLUBJ7H5A4ZZOWCUJ6LSXSDVN3LAMKVJ3JWIQ6TT5YCYVNA2LDH.set_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65182648
+    },
+    {
+     "ledger": 65184455,
+     "time": "2026-10-28T17:20:58.000Z",
+     "tx": "2e3abc15e8ca3a56d1b1ac95ed727d446862e9d5537ef21cf4bd0013430aa94e",
+     "before": 0,
+     "after": 0,
+     "admin": "CCDZKWLV6JWM4V3WPMJHXTSLWG5IDQ5S3K7BI3AH7MBCRQCPCT3EJ2AI",
+     "by": null,
+     "called": [
+      "CBH2ITLUBJ7H5A4ZZOWCUJ6LSXSDVN3LAMKVJ3JWIQ6TT5YCYVNA2LDH.accept_admin"
+     ],
+     "signatures": 3,
+     "restored": false,
+     "previous": 65182664
+    },
+    {
+     "ledger": 65634611,
+     "time": "2026-11-23T18:38:21.000Z",
+     "tx": "01deedd9db4fc8dc8aebbde71f0bd5b78d4c8ee1c7f4e52b70db5207f270801a",
+     "before": 0,
+     "after": 2,
+     "admin": "CCDZKWLV6JWM4V3WPMJHXTSLWG5IDQ5S3K7BI3AH7MBCRQCPCT3EJ2AI",
+     "by": "admin",
+     "called": [
+      "CBH2ITLUBJ7H5A4ZZOWCUJ6LSXSDVN3LAMKVJ3JWIQ6TT5YCYVNA2LDH.set_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65184455
+    },
+    {
+     "ledger": 65648695,
+     "time": "2026-11-24T14:12:07.000Z",
+     "tx": "289131a2fdaab4e4388de9b6bf276a3a71227c956d1f393139eb4ce6cf408946",
+     "before": 2,
+     "after": 0,
+     "admin": "CCDZKWLV6JWM4V3WPMJHXTSLWG5IDQ5S3K7BI3AH7MBCRQCPCT3EJ2AI",
+     "by": "admin",
+     "called": [
+      "CBH2ITLUBJ7H5A4ZZOWCUJ6LSXSDVN3LAMKVJ3JWIQ6TT5YCYVNA2LDH.set_status"
+     ],
+     "signatures": 2,
+     "restored": false,
+     "previous": 65634611
+    },
+    {
+     "ledger": 66170499,
+     "time": "2026-12-24T20:25:26.000Z",
+     "tx": "89cf78fa1d784e8af560f6c17c00499c1411c27e399e6de3f7ae514cb7132e13",
+     "before": 0,
+     "after": 2,
+     "admin": "CCDZKWLV6JWM4V3WPMJHXTSLWG5IDQ5S3K7BI3AH7MBCRQCPCT3EJ2AI",
+     "by": "admin",
+     "called": [
+      "CBH2ITLUBJ7H5A4ZZOWCUJ6LSXSDVN3LAMKVJ3JWIQ6TT5YCYVNA2LDH.set_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65648695
+    }
+   ]
+  },
+  {
+   "group": "Precept",
+   "name": "Precept earnUSDC",
+   "id": "CB3EELUOCAXATRGECNKX4YBOMJ7G3GMDC6C2DFVJ6VLPFO35FHGBBULJ",
+   "now": {
+    "status": 4,
+    "supplied_usd": 13.522355251743178,
+    "borrowed_usd": 0,
+    "not_priced": [],
+    "ledger": 66218033,
+    "admin": "GBC7HYZNLGNOICHXWENZFS4GFMWJ3Y5AK4WSBEJPW7J3PH4QWHYDV3NB",
+    "admin_type": "account",
+    "admin_code": null,
+    "can_install": "yes",
+    "install_route": "admin-key"
+   },
+   "writes": [
+    {
+     "ledger": 65269072,
+     "time": "2026-11-02T14:52:24.000Z",
+     "tx": "79fd2dc5a133d36163e84c73bc2d7b75bb34fc23c7f2df14662235f616ca1943",
+     "before": null,
+     "after": 6,
+     "admin": "GABLYOORZ5C5MIV6MMWK7MDYZEHEAA252YJVLCDMJXI74N7XBYF27X43",
+     "by": null,
+     "called": [
+      "CAIOHJQWDXT7X4TSM7I4A2S6UO34PXFUDCOZRIKWHQYKOGNVCKC3343L.deploy"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": null
+    },
+    {
+     "ledger": 65337595,
+     "time": "2026-11-06T14:06:57.000Z",
+     "tx": "c2a36e4f0f6f1e175af824384afefc1415020c65e38673761b9a2da38ad95476",
+     "before": 6,
+     "after": 6,
+     "admin": "GBC7HYZNLGNOICHXWENZFS4GFMWJ3Y5AK4WSBEJPW7J3PH4QWHYDV3NB",
+     "by": null,
+     "called": [
+      "CB3EELUOCAXATRGECNKX4YBOMJ7G3GMDC6C2DFVJ6VLPFO35FHGBBULJ.accept_admin"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65269072
+    },
+    {
+     "ledger": 65426087,
+     "time": "2026-11-11T17:01:17.000Z",
+     "tx": "2cdb792676e52dd63a7880d8900a92f10b357273f71c417f6f57d8f902deb592",
+     "before": 6,
+     "after": 6,
+     "admin": "GBC7HYZNLGNOICHXWENZFS4GFMWJ3Y5AK4WSBEJPW7J3PH4QWHYDV3NB",
+     "by": null,
+     "called": [
+      "CB3EELUOCAXATRGECNKX4YBOMJ7G3GMDC6C2DFVJ6VLPFO35FHGBBULJ.accept_admin"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65337595
+    },
+    {
+     "ledger": 65805030,
+     "time": "2026-12-03T15:21:13.000Z",
+     "tx": "9d87d99b65e909aa12334738a0a41f145769e8e68cea40fb59a8002b25188596",
+     "before": 6,
+     "after": 0,
+     "admin": "GBC7HYZNLGNOICHXWENZFS4GFMWJ3Y5AK4WSBEJPW7J3PH4QWHYDV3NB",
+     "by": "admin",
+     "called": [
+      "CB3EELUOCAXATRGECNKX4YBOMJ7G3GMDC6C2DFVJ6VLPFO35FHGBBULJ.set_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65426087
+    },
+    {
+     "ledger": 66062253,
+     "time": "2026-12-18T14:03:35.000Z",
+     "tx": "85dd5f3954e8414df4823424e6c76219534ab0395c95598acb7d5b52e16d78e6",
+     "before": 0,
+     "after": 2,
+     "admin": "GBC7HYZNLGNOICHXWENZFS4GFMWJ3Y5AK4WSBEJPW7J3PH4QWHYDV3NB",
+     "by": "admin",
+     "called": [
+      "CB3EELUOCAXATRGECNKX4YBOMJ7G3GMDC6C2DFVJ6VLPFO35FHGBBULJ.set_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65805030
+    },
+    {
+     "ledger": 66063418,
+     "time": "2026-12-18T15:40:42.000Z",
+     "tx": "027c1218cc87f81f2af704bddfdbc467ae1a3dcf45b4cd1300bd35f92176bbd5",
+     "before": 2,
+     "after": 4,
+     "admin": "GBC7HYZNLGNOICHXWENZFS4GFMWJ3Y5AK4WSBEJPW7J3PH4QWHYDV3NB",
+     "by": "admin",
+     "called": [
+      "CB3EELUOCAXATRGECNKX4YBOMJ7G3GMDC6C2DFVJ6VLPFO35FHGBBULJ.set_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 66062253
+    }
+   ]
+  },
+  {
+   "group": "Precept",
+   "name": "Precept USPC",
+   "id": "CAQUAPB65UWMBBXGLANN7PCJ5XI6W2RKNMP6EAD3BIWD2RYEU6G755NZ",
+   "now": {
+    "status": 2,
+    "supplied_usd": 6286755.840442754,
+    "borrowed_usd": 2747212.6483557126,
+    "not_priced": [],
+    "ledger": 66218054,
+    "admin": "GBC7HYZNLGNOICHXWENZFS4GFMWJ3Y5AK4WSBEJPW7J3PH4QWHYDV3NB",
+    "admin_type": "account",
+    "admin_code": null,
+    "can_install": "yes",
+    "install_route": "admin-key"
+   },
+   "writes": [
+    {
+     "ledger": 65749779,
+     "time": "2026-11-30T10:36:37.000Z",
+     "tx": "5a9c3b00c16bf9d2c92cc54776f331cd3031f8d198823727d8d739c96bffa77a",
+     "before": null,
+     "after": 6,
+     "admin": "GD6ZGA6KY7IQSIDMDFROGLVC26ENE2QSC3UACDH3UXD5DKAWXF5466SP",
+     "by": null,
+     "called": [
+      "CAERZVIBUBK4HCZDUZFWLW7T6YFQDGJS5CVCQ6BQT7R5VHOJMHPSVSE3.deploy"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": null
+    },
+    {
+     "ledger": 65770160,
+     "time": "2026-12-01T14:55:10.000Z",
+     "tx": "9491577f4c7f3403c576d234a0c7027a9b016946df10c6f07f0ce1d2f21e064c",
+     "before": 6,
+     "after": 6,
+     "admin": "GBC7HYZNLGNOICHXWENZFS4GFMWJ3Y5AK4WSBEJPW7J3PH4QWHYDV3NB",
+     "by": null,
+     "called": [
+      "CAQUAPB65UWMBBXGLANN7PCJ5XI6W2RKNMP6EAD3BIWD2RYEU6G755NZ.accept_admin"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65749779
+    },
+    {
+     "ledger": 65805055,
+     "time": "2026-12-03T15:23:18.000Z",
+     "tx": "43fcb093a0741369148953fb2b04f5d78fb139af7b3146730f5d428f4910412c",
+     "before": 6,
+     "after": 0,
+     "admin": "GBC7HYZNLGNOICHXWENZFS4GFMWJ3Y5AK4WSBEJPW7J3PH4QWHYDV3NB",
+     "by": "admin",
+     "called": [
+      "CAQUAPB65UWMBBXGLANN7PCJ5XI6W2RKNMP6EAD3BIWD2RYEU6G755NZ.set_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65770160
+    },
+    {
+     "ledger": 66116522,
+     "time": "2026-12-21T17:26:40.000Z",
+     "tx": "1daf31a58cc161059b83d529a52afa20f2380bd3b4acac0b2a5aff0360cb08b7",
+     "before": 0,
+     "after": 2,
+     "admin": "GBC7HYZNLGNOICHXWENZFS4GFMWJ3Y5AK4WSBEJPW7J3PH4QWHYDV3NB",
+     "by": "admin",
+     "called": [
+      "CAQUAPB65UWMBBXGLANN7PCJ5XI6W2RKNMP6EAD3BIWD2RYEU6G755NZ.set_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65805055
+    }
+   ]
+  },
+  {
+   "group": "Precept",
+   "name": "Precept XLM (old)",
+   "id": "CAILFZ2MT74Y6MP6ZM7W7OJ4TQJBH6M7IDRPY3UMKQRCMPBYLGUW7DPF",
+   "now": {
+    "status": 4,
+    "supplied_usd": 1.5732677,
+    "borrowed_usd": 0,
+    "not_priced": [],
+    "ledger": 66218050,
+    "admin": "CCDZKWLV6JWM4V3WPMJHXTSLWG5IDQ5S3K7BI3AH7MBCRQCPCT3EJ2AI",
+    "admin_type": "contract",
+    "admin_code": "c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1",
+    "can_install": "unclear",
+    "install_route": "unclear"
+   },
+   "writes": [
+    {
+     "ledger": 65167648,
+     "time": "2026-10-27T18:00:23.000Z",
+     "tx": "dcdc8171bdc86f9d69071c330fe344820c7888c10cb0f166aaa30e80fcec9230",
+     "before": null,
+     "after": 6,
+     "admin": "GD4S5HCG5VAOQN33L6MXRISJAWWCOOKO3TBGTUJ5P2OSZONNK5Q5RHKY",
+     "by": null,
+     "called": [
+      "CAXOR2NM63H6776GYM6KTCBY5PQB3RCADEJUPHAWBIAXHTWVXM7VXSAP.deploy"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": null
+    },
+    {
+     "ledger": 65168160,
+     "time": "2026-10-27T18:43:03.000Z",
+     "tx": "911ffe190835b6d9be707c13774b0c91633bf0d4f86f0d8a17067279582ab4b9",
+     "before": 6,
+     "after": 6,
+     "admin": "CCDZKWLV6JWM4V3WPMJHXTSLWG5IDQ5S3K7BI3AH7MBCRQCPCT3EJ2AI",
+     "by": null,
+     "called": [
+      "CAILFZ2MT74Y6MP6ZM7W7OJ4TQJBH6M7IDRPY3UMKQRCMPBYLGUW7DPF.accept_admin"
+     ],
+     "signatures": 3,
+     "restored": false,
+     "previous": 65167648
+    },
+    {
+     "ledger": 65168365,
+     "time": "2026-10-27T19:00:08.000Z",
+     "tx": "708abf30c2b7f8f53d7fcde2d0ed5ede1069dbbce2610de7d5da5fedd82a5390",
+     "before": 6,
+     "after": 0,
+     "admin": "CCDZKWLV6JWM4V3WPMJHXTSLWG5IDQ5S3K7BI3AH7MBCRQCPCT3EJ2AI",
+     "by": "admin",
+     "called": [
+      "CAILFZ2MT74Y6MP6ZM7W7OJ4TQJBH6M7IDRPY3UMKQRCMPBYLGUW7DPF.set_status"
+     ],
+     "signatures": 3,
+     "restored": false,
+     "previous": 65168160
+    },
+    {
+     "ledger": 65302600,
+     "time": "2026-11-04T13:30:39.000Z",
+     "tx": "4b3f6d6549655a9864c8203f304633fac9e00843f121c121fe5a8e48f47c9427",
+     "before": 0,
+     "after": 4,
+     "admin": "CCDZKWLV6JWM4V3WPMJHXTSLWG5IDQ5S3K7BI3AH7MBCRQCPCT3EJ2AI",
+     "by": "admin",
+     "called": [
+      "CAILFZ2MT74Y6MP6ZM7W7OJ4TQJBH6M7IDRPY3UMKQRCMPBYLGUW7DPF.set_status"
+     ],
+     "signatures": 3,
+     "restored": false,
+     "previous": 65168365
+    }
+   ]
+  },
+  {
+   "group": "Precept",
+   "name": "Precept XLM",
+   "id": "CDOU4OEOBWACSNAH7T72IAR4JXJDNS4ZFVHT7TWILVKVBOR3DZT3VSK2",
+   "now": {
+    "status": 2,
+    "supplied_usd": 447.6741188237575,
+    "borrowed_usd": 5.61487894011448,
+    "not_priced": [],
+    "ledger": 66218052,
+    "admin": "CCDZKWLV6JWM4V3WPMJHXTSLWG5IDQ5S3K7BI3AH7MBCRQCPCT3EJ2AI",
+    "admin_type": "contract",
+    "admin_code": "c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1",
+    "can_install": "unclear",
+    "install_route": "unclear"
+   },
+   "writes": [
+    {
+     "ledger": 65182591,
+     "time": "2026-10-28T14:45:38.000Z",
+     "tx": "4c3b59be7c24a29ef1a037acce7b676c43e28ac73a885f2016d32b1a138d5c3e",
+     "before": null,
+     "after": 6,
+     "admin": "GD4S5HCG5VAOQN33L6MXRISJAWWCOOKO3TBGTUJ5P2OSZONNK5Q5RHKY",
+     "by": null,
+     "called": [
+      "CAKPC2RTFK44UMSFUPD2HOW55T36T3W2G6P5CFVSDGXH3RE7YOUMC3FI.deploy"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": null
+    },
+    {
+     "ledger": 65182607,
+     "time": "2026-10-28T14:46:58.000Z",
+     "tx": "828ec6d9c194d4453fb9d2d8698a1b19d98276c9b76d7b34f698d07acdd45a28",
+     "before": 6,
+     "after": 0,
+     "admin": "GD4S5HCG5VAOQN33L6MXRISJAWWCOOKO3TBGTUJ5P2OSZONNK5Q5RHKY",
+     "by": "admin",
+     "called": [
+      "CDOU4OEOBWACSNAH7T72IAR4JXJDNS4ZFVHT7TWILVKVBOR3DZT3VSK2.set_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65182591
+    },
+    {
+     "ledger": 65184453,
+     "time": "2026-10-28T17:20:48.000Z",
+     "tx": "e2e1cd0caa688a175e61625df70422a28396d5135bd2cb8afe5642f4bca592e7",
+     "before": 0,
+     "after": 0,
+     "admin": "CCDZKWLV6JWM4V3WPMJHXTSLWG5IDQ5S3K7BI3AH7MBCRQCPCT3EJ2AI",
+     "by": null,
+     "called": [
+      "CDOU4OEOBWACSNAH7T72IAR4JXJDNS4ZFVHT7TWILVKVBOR3DZT3VSK2.accept_admin"
+     ],
+     "signatures": 3,
+     "restored": false,
+     "previous": 65182607
+    },
+    {
+     "ledger": 65634643,
+     "time": "2026-11-23T18:41:01.000Z",
+     "tx": "214a0f5145f5102827bc6117596ddfce6a78aae399e526e9649ffb97a96cfd17",
+     "before": 0,
+     "after": 2,
+     "admin": "CCDZKWLV6JWM4V3WPMJHXTSLWG5IDQ5S3K7BI3AH7MBCRQCPCT3EJ2AI",
+     "by": "admin",
+     "called": [
+      "CDOU4OEOBWACSNAH7T72IAR4JXJDNS4ZFVHT7TWILVKVBOR3DZT3VSK2.set_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65184453
+    },
+    {
+     "ledger": 65648718,
+     "time": "2026-11-24T14:14:02.000Z",
+     "tx": "d49e22cb9417d00ad7f709482d2512216f25b4e1c37ce14ac0bab0340c8fc914",
+     "before": 2,
+     "after": 0,
+     "admin": "CCDZKWLV6JWM4V3WPMJHXTSLWG5IDQ5S3K7BI3AH7MBCRQCPCT3EJ2AI",
+     "by": "admin",
+     "called": [
+      "CDOU4OEOBWACSNAH7T72IAR4JXJDNS4ZFVHT7TWILVKVBOR3DZT3VSK2.set_status"
+     ],
+     "signatures": 2,
+     "restored": false,
+     "previous": 65634643
+    },
+    {
+     "ledger": 66170544,
+     "time": "2026-12-24T20:29:11.000Z",
+     "tx": "08db6724409f3b8818a7eb132368b6647efc9894e9333d65d1e1e2cbca5c064c",
+     "before": 0,
+     "after": 2,
+     "admin": "CCDZKWLV6JWM4V3WPMJHXTSLWG5IDQ5S3K7BI3AH7MBCRQCPCT3EJ2AI",
+     "by": "admin",
+     "called": [
+      "CDOU4OEOBWACSNAH7T72IAR4JXJDNS4ZFVHT7TWILVKVBOR3DZT3VSK2.set_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65648718
+    }
+   ]
+  },
+  {
+   "group": "Scheduled",
+   "name": "Blent Covered Pool",
+   "id": "CCH3BNZWTTBB2AKX6NT5OGKQSWP4UNBIKRTRMRDKKJLPMFKULHQZC3XD",
+   "now": {
+    "status": 4,
+    "supplied_usd": 69.62501884185257,
+    "borrowed_usd": 37.4729039,
+    "not_priced": [],
+    "ledger": 66218054,
+    "admin": "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ",
+    "admin_type": "contract",
+    "admin_code": "db025cf4badff632cae84c30328b3671057179895537ad94973c41038eb8b86a",
+    "can_install": "unclear",
+    "install_route": "unclear"
+   },
+   "writes": [
+    {
+     "ledger": 65535519,
+     "time": "2026-11-18T01:00:37.000Z",
+     "tx": "537162f8fcd93974eb7b11a9abffd045c81af1286d0f57747f0958351c0c8f8c",
+     "before": null,
+     "after": 6,
+     "admin": "GDJSH2NU2WF6J4P5DL4522DUCABWSTZOKFQ7BHBCFYQ3QKC6FRYWP6OL",
+     "by": null,
+     "called": [
+      "CAKLFWAHB2RIYRBSPUL6EH43AIQ5ILBEM7HTMWYSJRL7PHZQ676KMCV5.deploy"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": null
+    },
+    {
+     "ledger": 65570525,
+     "time": "2026-11-20T01:37:49.000Z",
+     "tx": "f2a6d6ed506e768f2ab8c46b442088b2cead4f64362455de091459c3755fce56",
+     "before": 6,
+     "after": 6,
+     "admin": "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ",
+     "by": null,
+     "called": [
+      "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ.accept_admin"
+     ],
+     "signatures": 2,
+     "restored": false,
+     "previous": 65535519
+    },
+    {
+     "ledger": 65582567,
+     "time": "2026-11-20T18:21:19.000Z",
+     "tx": "a4e8a484908f423c98a72183a338999ef2fe636a8673569d2ef7ed76440db610",
+     "before": 6,
+     "after": 4,
+     "admin": "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ",
+     "by": "admin",
+     "called": [
+      "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ.set_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65570525
+    },
+    {
+     "ledger": 65582614,
+     "time": "2026-11-20T18:25:14.000Z",
+     "tx": "09946e45065e2807b687a114d98c0db141966d389d11ed01770c8eec44f242a8",
+     "before": 4,
+     "after": 0,
+     "admin": "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ",
+     "by": "admin",
+     "called": [
+      "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ.set_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65582567
+    },
+    {
+     "ledger": 65584473,
+     "time": "2026-11-20T21:00:09.000Z",
+     "tx": "8831f69337fb6f4c612314e1e21246d5f96d3e169f13e6bd1090f691c78df99c",
+     "before": 0,
+     "after": 4,
+     "admin": "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ",
+     "by": "admin",
+     "called": [
+      "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ.set_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65582614
+    },
+    {
+     "ledger": 65631633,
+     "time": "2026-11-23T14:30:11.000Z",
+     "tx": "a4423ec444f5e8afe3727ccd5c20a4c12ac2f2bea1ee8bb826dd267fcd1fdba8",
+     "before": 4,
+     "after": 0,
+     "admin": "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ",
+     "by": "admin",
+     "called": [
+      "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ.set_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65584473
+    },
+    {
+     "ledger": 65636312,
+     "time": "2026-11-23T21:00:08.000Z",
+     "tx": "07f82f092853c6b5a19c8054e1ed81d4fffd03b17dc20b87f7130ea8ab99bc99",
+     "before": 0,
+     "after": 4,
+     "admin": "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ",
+     "by": "admin",
+     "called": [
+      "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ.set_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65631633
+    },
+    {
+     "ledger": 65648912,
+     "time": "2026-11-24T14:30:12.000Z",
+     "tx": "d74ee2afa38f2a375c4336ff70e3d5e33c8f031acddb8b259a9955aae9adc813",
+     "before": 4,
+     "after": 0,
+     "admin": "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ",
+     "by": "admin",
+     "called": [
+      "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ.set_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65636312
+    },
+    {
+     "ledger": 65653591,
+     "time": "2026-11-24T21:00:09.000Z",
+     "tx": "9a6e8941966f0c9373b1584104cb4e0d286899abf5ca063ee529f18e3d41b6b5",
+     "before": 0,
+     "after": 4,
+     "admin": "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ",
+     "by": "admin",
+     "called": [
+      "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ.set_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65648912
+    },
+    {
+     "ledger": 65666191,
+     "time": "2026-11-25T14:30:15.000Z",
+     "tx": "452f6f9ecc15e87e8278561164f81c3c7faf8f1577975513115be9b89df367f5",
+     "before": 4,
+     "after": 0,
+     "admin": "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ",
+     "by": "admin",
+     "called": [
+      "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ.set_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65653591
+    },
+    {
+     "ledger": 65670869,
+     "time": "2026-11-25T21:00:07.000Z",
+     "tx": "db7a638926cfff7739343c77f36650ef596895d818b00c5a39b29bf9bd411050",
+     "before": 0,
+     "after": 4,
+     "admin": "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ",
+     "by": "admin",
+     "called": [
+      "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ.set_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65666191
+    },
+    {
+     "ledger": 65752584,
+     "time": "2026-11-30T14:30:24.000Z",
+     "tx": "0271013a539069cf019ad9c50d76939c400ce7d8f3ea1b61efbd7b275d6360b5",
+     "before": 4,
+     "after": 0,
+     "admin": "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ",
+     "by": "admin",
+     "called": [
+      "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ.set_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65670869
+    },
+    {
+     "ledger": 65757261,
+     "time": "2026-11-30T21:00:10.000Z",
+     "tx": "4945fe638d7b7418cde1856776f88f3744c0755375865036039a8d24e31ed9cc",
+     "before": 0,
+     "after": 4,
+     "admin": "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ",
+     "by": "admin",
+     "called": [
+      "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ.set_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65752584
+    },
+    {
+     "ledger": 65769861,
+     "time": "2026-12-01T14:30:15.000Z",
+     "tx": "d87b6c282ac2b0a56affb3d6bf7d9a5abd927acec622d3f7ec7cee79836ec9e5",
+     "before": 4,
+     "after": 0,
+     "admin": "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ",
+     "by": "admin",
+     "called": [
+      "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ.set_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65757261
+    },
+    {
+     "ledger": 65774539,
+     "time": "2026-12-01T21:00:06.000Z",
+     "tx": "742f5daf5ebff8810b533c4517b56cb920a4a4fc8766e6efd6d5b4b42bf425f0",
+     "before": 0,
+     "after": 4,
+     "admin": "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ",
+     "by": "admin",
+     "called": [
+      "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ.set_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65769861
+    },
+    {
+     "ledger": 65787140,
+     "time": "2026-12-02T14:30:15.000Z",
+     "tx": "1b33d562b7298ee69f2c9ae41c66e922c8edcc389fdaa25a4baf671e66833bd2",
+     "before": 4,
+     "after": 0,
+     "admin": "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ",
+     "by": "admin",
+     "called": [
+      "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ.set_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65774539
+    },
+    {
+     "ledger": 65791818,
+     "time": "2026-12-02T21:00:07.000Z",
+     "tx": "cca5fd772593d5073e53ae68c415ed1ba8f767b681649f3fbe535981925cef7d",
+     "before": 0,
+     "after": 4,
+     "admin": "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ",
+     "by": "admin",
+     "called": [
+      "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ.set_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65787140
+    },
+    {
+     "ledger": 65804418,
+     "time": "2026-12-03T14:30:12.000Z",
+     "tx": "5a5eaed36458649022a6a8f884de2ff2d2a326922a73ddf8fc411fe183816aa8",
+     "before": 4,
+     "after": 0,
+     "admin": "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ",
+     "by": "admin",
+     "called": [
+      "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ.set_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65791818
+    },
+    {
+     "ledger": 65809097,
+     "time": "2026-12-03T21:00:10.000Z",
+     "tx": "f7159d3c587cfe2a0f4c9efb4d6737a16a88f9ca4d489a00f782800b56554022",
+     "before": 0,
+     "after": 4,
+     "admin": "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ",
+     "by": "admin",
+     "called": [
+      "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ.set_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65804418
+    },
+    {
+     "ledger": 65821696,
+     "time": "2026-12-04T14:30:11.000Z",
+     "tx": "f7f197c43fe790a7ef9f6f2d59e93f4ba1102a2def8485684a037f5ad35de9a9",
+     "before": 4,
+     "after": 0,
+     "admin": "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ",
+     "by": "admin",
+     "called": [
+      "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ.set_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65809097
+    },
+    {
+     "ledger": 65826375,
+     "time": "2026-12-04T21:00:09.000Z",
+     "tx": "60eb22ae85758865477b238db880e63665bf6f60748bcdce097f5cf33961b179",
+     "before": 0,
+     "after": 4,
+     "admin": "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ",
+     "by": "admin",
+     "called": [
+      "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ.set_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65821696
+    },
+    {
+     "ledger": 65873230,
+     "time": "2026-12-07T14:30:13.000Z",
+     "tx": "c140085f3bb6ca9888e32d7c5da089ae582a5167c0b7d4d1894f97dc81c0f399",
+     "before": 4,
+     "after": 0,
+     "admin": "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ",
+     "by": "admin",
+     "called": [
+      "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ.set_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65826375
+    },
+    {
+     "ledger": 65877674,
+     "time": "2026-12-07T21:00:10.000Z",
+     "tx": "a23e3920684f6837dce47d53746c16c3e37c27be713e7d5c227cb1c8ea3c44aa",
+     "before": 0,
+     "after": 4,
+     "admin": "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ",
+     "by": "admin",
+     "called": [
+      "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ.set_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65873230
+    },
+    {
+     "ledger": 65889793,
+     "time": "2026-12-08T14:30:10.000Z",
+     "tx": "2c462f3d476d1d1e6ea6dfee87cd865629f58f89c9bdb22aa3cfcb6e32718967",
+     "before": 4,
+     "after": 0,
+     "admin": "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ",
+     "by": "admin",
+     "called": [
+      "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ.set_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65877674
+    },
+    {
+     "ledger": 65894472,
+     "time": "2026-12-08T21:00:08.000Z",
+     "tx": "4c8b8fde03e55146c6190a53c19bae65d502adb1c72295d43d309a2a3fa02909",
+     "before": 0,
+     "after": 4,
+     "admin": "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ",
+     "by": "admin",
+     "called": [
+      "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ.set_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65889793
+    },
+    {
+     "ledger": 65907071,
+     "time": "2026-12-09T14:30:10.000Z",
+     "tx": "6f8023a97c3b41b3b95067343e6b39c7aff1d05f6b00a422b0111c40e1e4a9dd",
+     "before": 4,
+     "after": 0,
+     "admin": "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ",
+     "by": "admin",
+     "called": [
+      "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ.set_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65894472
+    },
+    {
+     "ledger": 65911750,
+     "time": "2026-12-09T21:00:07.000Z",
+     "tx": "c1a85bd1d418eb4102c5ed79eb0749c1cc06205c5425d1954cb9983be904f494",
+     "before": 0,
+     "after": 4,
+     "admin": "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ",
+     "by": "admin",
+     "called": [
+      "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ.set_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65907071
+    },
+    {
+     "ledger": 65924350,
+     "time": "2026-12-10T14:30:12.000Z",
+     "tx": "8da82238a3b0108f1922d5b2501ad18cc0a68acfea78e83425cbd4d9c35af3a5",
+     "before": 4,
+     "after": 0,
+     "admin": "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ",
+     "by": "admin",
+     "called": [
+      "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ.set_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65911750
+    },
+    {
+     "ledger": 65929029,
+     "time": "2026-12-10T21:00:10.000Z",
+     "tx": "6664d5d921bd1531a75c521dc8228c269c55571f723adca8d9b57b397af7e8b7",
+     "before": 0,
+     "after": 4,
+     "admin": "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ",
+     "by": "admin",
+     "called": [
+      "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ.set_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65924350
+    },
+    {
+     "ledger": 65941628,
+     "time": "2026-12-11T14:30:13.000Z",
+     "tx": "83cba78d60678e2f0a76f7b216b5d2aeb9000faf8192b0143a456f83c986cd69",
+     "before": 4,
+     "after": 0,
+     "admin": "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ",
+     "by": "admin",
+     "called": [
+      "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ.set_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65929029
+    },
+    {
+     "ledger": 65946306,
+     "time": "2026-12-11T21:00:06.000Z",
+     "tx": "6ad83139d4ae6b86c8a1f83791b7162fa935f2dc2f61c84f54b1dfcff6737e17",
+     "before": 0,
+     "after": 4,
+     "admin": "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ",
+     "by": "admin",
+     "called": [
+      "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ.set_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65941628
+    },
+    {
+     "ledger": 65993464,
+     "time": "2026-12-14T14:30:14.000Z",
+     "tx": "d73c84fa2e1207fd4ec9040665086a20e8b128391e7eee75ce93098bf985641b",
+     "before": 4,
+     "after": 0,
+     "admin": "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ",
+     "by": "admin",
+     "called": [
+      "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ.set_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65946306
+    },
+    {
+     "ledger": 65998142,
+     "time": "2026-12-14T21:00:06.000Z",
+     "tx": "8f57eac70a9f2cde05e45db40f0551ba143f0f756ef63a6f04d1620eabe0963c",
+     "before": 0,
+     "after": 4,
+     "admin": "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ",
+     "by": "admin",
+     "called": [
+      "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ.set_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65993464
+    },
+    {
+     "ledger": 66010742,
+     "time": "2026-12-15T14:30:11.000Z",
+     "tx": "9d0a7842b59136d3fb1586ea4b05705b0885db59cd410155dbcb7088c4891aff",
+     "before": 4,
+     "after": 0,
+     "admin": "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ",
+     "by": "admin",
+     "called": [
+      "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ.set_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 65998142
+    },
+    {
+     "ledger": 66015421,
+     "time": "2026-12-15T21:00:08.000Z",
+     "tx": "13a8002d56b2b194566090d01c39d3b2e5ac971eb7759986af58c084d1704bb2",
+     "before": 0,
+     "after": 4,
+     "admin": "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ",
+     "by": "admin",
+     "called": [
+      "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ.set_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 66010742
+    },
+    {
+     "ledger": 66028019,
+     "time": "2026-12-16T14:30:09.000Z",
+     "tx": "6369098ac025426e2e72515e62b21cc483a160d5561a5d42873c59330c1d7fae",
+     "before": 4,
+     "after": 0,
+     "admin": "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ",
+     "by": "admin",
+     "called": [
+      "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ.set_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 66015421
+    },
+    {
+     "ledger": 66032698,
+     "time": "2026-12-16T21:00:08.000Z",
+     "tx": "473faecaf903ee263ea1b0720595db2ac6e55fead53942e03f3ea10d3dc6ef23",
+     "before": 0,
+     "after": 4,
+     "admin": "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ",
+     "by": "admin",
+     "called": [
+      "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ.set_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 66028019
+    },
+    {
+     "ledger": 66045297,
+     "time": "2026-12-17T14:30:11.000Z",
+     "tx": "a05073a870c5447aea3b2f966b31f228189abf24d3b73808bb42c2446d0887f8",
+     "before": 4,
+     "after": 0,
+     "admin": "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ",
+     "by": "admin",
+     "called": [
+      "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ.set_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 66032698
+    },
+    {
+     "ledger": 66049975,
+     "time": "2026-12-17T21:00:06.000Z",
+     "tx": "c2adfd97c90391f992d76558347a6e88adac31d43b703764e7372430fe0629dc",
+     "before": 0,
+     "after": 4,
+     "admin": "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ",
+     "by": "admin",
+     "called": [
+      "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ.set_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 66045297
+    },
+    {
+     "ledger": 66062573,
+     "time": "2026-12-18T14:30:16.000Z",
+     "tx": "ce5c91bca242df7c4f4d86cb69aaeae5479297118b4d106e0ca92e99b9ab9692",
+     "before": 4,
+     "after": 0,
+     "admin": "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ",
+     "by": "admin",
+     "called": [
+      "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ.set_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 66049975
+    },
+    {
+     "ledger": 66067250,
+     "time": "2026-12-18T21:00:07.000Z",
+     "tx": "f08fae7c8030a573f9d40f03db58080a62c81b6d7b13b6508135649c7b79c929",
+     "before": 0,
+     "after": 4,
+     "admin": "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ",
+     "by": "admin",
+     "called": [
+      "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ.set_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 66062573
+    },
+    {
+     "ledger": 66114405,
+     "time": "2026-12-21T14:30:12.000Z",
+     "tx": "276513439410ad7ee59a4032b2b644c79c32a55f66ce60a477591db51e8da097",
+     "before": 4,
+     "after": 0,
+     "admin": "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ",
+     "by": "admin",
+     "called": [
+      "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ.set_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 66067250
+    },
+    {
+     "ledger": 66119086,
+     "time": "2026-12-21T21:00:21.000Z",
+     "tx": "5f81e545057f284356c8a27c02f3cc557996a386ca6522092cd56ac7bd02ebc2",
+     "before": 0,
+     "after": 4,
+     "admin": "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ",
+     "by": "admin",
+     "called": [
+      "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ.set_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 66114405
+    },
+    {
+     "ledger": 66131683,
+     "time": "2026-12-22T14:30:14.000Z",
+     "tx": "cd2012a412231c1de8e166f37ea377faf5464451474aed47cb01e843313e0f80",
+     "before": 4,
+     "after": 0,
+     "admin": "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ",
+     "by": "admin",
+     "called": [
+      "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ.set_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 66119086
+    },
+    {
+     "ledger": 66136363,
+     "time": "2026-12-22T21:00:17.000Z",
+     "tx": "477a0121ed0fd74692f8770f94b27919963a3e0f2de62258c413a77714a1f236",
+     "before": 0,
+     "after": 4,
+     "admin": "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ",
+     "by": "admin",
+     "called": [
+      "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ.set_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 66131683
+    },
+    {
+     "ledger": 66148966,
+     "time": "2026-12-23T14:30:42.000Z",
+     "tx": "72c6d89fd9c2c34876ab1410310ffa43d8cce7a50f62a1157264eb40aed14f80",
+     "before": 4,
+     "after": 0,
+     "admin": "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ",
+     "by": "admin",
+     "called": [
+      "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ.set_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 66136363
+    },
+    {
+     "ledger": 66153639,
+     "time": "2026-12-23T21:00:11.000Z",
+     "tx": "2fb5ab56f6a5a371516124cec60fd191d35dd842bc627fb01f2d4ab3500fb882",
+     "before": 0,
+     "after": 4,
+     "admin": "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ",
+     "by": "admin",
+     "called": [
+      "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ.set_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 66148966
+    },
+    {
+     "ledger": 66166237,
+     "time": "2026-12-24T14:30:12.000Z",
+     "tx": "27f324a8c696674115bb9fa8ec58845fa0663ff6a2b00951dbeaaccb2db1e081",
+     "before": 4,
+     "after": 0,
+     "admin": "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ",
+     "by": "admin",
+     "called": [
+      "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ.set_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 66153639
+    },
+    {
+     "ledger": 66168756,
+     "time": "2026-12-24T18:00:09.000Z",
+     "tx": "728b0cc9947a44c331730d260cefc7c3ae7ce74748bba796a1860c45a224d81f",
+     "before": 0,
+     "after": 4,
+     "admin": "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ",
+     "by": "admin",
+     "called": [
+      "CCP7DMV4WCVPH2C6ZETXCBFXDPQRLN27CQEAHVILEFWUM7QCG6DMIVDQ.set_status"
+     ],
+     "signatures": 1,
+     "restored": false,
+     "previous": 66166237
+    }
+   ]
+  }
+ ]
+}

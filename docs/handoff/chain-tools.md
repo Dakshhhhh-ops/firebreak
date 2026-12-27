@@ -108,6 +108,18 @@ rounds[]:  { price, borrow, trigger, winner, lent_usd, borrow_seconds, trigger_s
 - `scripts/race-report.ts write` copies the rounds without the keys to `eval/race.json`. Without `write` it checks that file and prints the tables; `--february` also looks up every transaction of February's case.
 - `scripts/apply-order.ts testnet|mainnet <first ledger> <count>` recomputes the order of real ledgers.
 
+## How often pools use their stop, and what installing costs
+
+In `packages/census`. Both only read, and need no key.
+
+- **`npm run demand -- --out demand`** reads every status change of the opened Blend-type pools from mainnet, about 15 minutes, and writes `demand/demand-<date>.json` and `.md`. `npm run demand -- --replay demand/<file>.json` prints the tables again without a network.
+- **Keep these files out of `snapshots/`.** The site's build takes the newest file there for the census.
+- **How it gets the whole history:** public RPCs keep 7 days, and Horizon about a year. The network's public ledger files (one per ledger, on AWS) go back to the beginning. Each write of a pool's entry names the ledger of the write before, so the tool follows the chain and opens only the files it needs. If a link is missing, it stops with an error.
+- **If a pool's entry was archived and restored,** the link is gone. `node src/last-write.ts <pool> <ledger of the restore>` finds the write before it in the network's saved states, up to about 5 GB of download. Add the answer to `BEFORE_RESTORE` in `src/history.ts`.
+- **A new pool** has to be added to the list in `src/demand.ts` by hand. No factory of Blend lists its pools.
+- **Signatures** are the different keys that signed.
+- **`npm run bill`** prints the cost table of `docs/INSTALL.md` from the recorded hand-over and `eval/install-costs.json`. With `-- --dry-run` it asks the networks for today's prices first. If the numbers change, paste the table between the markers in `docs/INSTALL.md`; a test compares the two.
+
 ## What `verify.sh` checks about the code
 
 - Each guardian and engine was created directly from the published WASM hash, with the right owner, in its creation transaction. Code borrowed through another contract is rejected.

@@ -81,7 +81,9 @@ impl Volley {
             let unfunded: Vec<_> = (0..next.len()).filter(|i| next[*i].is_none()).collect();
             for i in unfunded.iter().filter(|i| !self.unfunded.contains(i)) {
                 let account = ed25519::PublicKey(public[*i]);
-                eprintln!("account {account} has no funds, so the bot goes on without it");
+                let _ = crate::bot::ERR.try_send(format!(
+                    "account {account} has no funds, so the bot goes on without it"
+                ));
             }
             self.unfunded = unfunded;
             self.read_at = Instant::now();

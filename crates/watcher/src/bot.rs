@@ -16,9 +16,13 @@ use anyhow::{Context, Result};
 use serde_json::{json, Value};
 use std::{
     collections::{HashSet, VecDeque},
+    io::Write,
     path::PathBuf,
     str::FromStr,
-    sync::mpsc::{sync_channel, RecvTimeoutError},
+    sync::{
+        mpsc::{sync_channel, RecvTimeoutError, SyncSender},
+        LazyLock,
+    },
     thread::sleep,
     time::{Duration, Instant},
 };
@@ -131,6 +135,20 @@ impl Metrics {
             "samples":sorted.len(),"poll_p50_us":pct(50),"poll_p95_us":pct(95)})
     }
 }
+
+/// Log lines leave through a thread of their own, because a reader that is gone, stuck or out of
+/// disk must not stop the bot. A line that doesn't fit in the queue is lost.
+fn log_to(mut out: impl Write + Send + 'static) -> SyncSender<String> {
+    let (tx, rx) = sync_channel::<String>(256);
+    std::thread::spawn(move || {
+        for line in rx {
+            let _ = writeln!(out, "{line}");
+        }
+    });
+    tx
+}
+static OUT: LazyLock<SyncSender<String>> = LazyLock::new(|| log_to(std::io::stdout()));
+pub(crate) static ERR: LazyLock<SyncSender<String>> = LazyLock::new(|| log_to(std::io::stderr()));
 
 fn unique_watches(targets: Vec<Target>) -> Vec<Watch> {
     let mut seen = HashSet::new();
@@ -281,7 +299,7 @@ impl Live {
                     Ok(false)=>1,
                     Ok(true)=>30,
                     Err(err)=>{
-                        eprintln!("{}",json!({"event":"journal_error","policy":policy,"error":format!("{err:#}")}));
+                        let _ = ERR.try_send(json!({"event":"journal_error","policy":policy,"error":format!("{err:#}")}).to_string());
                         15
                     }
                 };
@@ -299,7 +317,10 @@ impl Live {
                     Ok(l) => l,
                     Err(e) => {
                         failed = true;
-                        eprintln!("{} {}: {e:#}; retrying", w.target.pool, w.target.asset);
+                        let _ = ERR.try_send(format!(
+                            "{} {}: {e:#}; retrying",
+                            w.target.pool, w.target.asset
+                        ));
                         None
                     }
                 };
@@ -317,13 +338,16 @@ impl Live {
                         Ok(None) => None,
                         Err(e) => {
                             failed = true;
-                            eprintln!("{} {}: {e:#}; retrying", w.target.pool, w.target.asset);
+                            let _ = ERR.try_send(format!(
+                                "{} {}: {e:#}; retrying",
+                                w.target.pool, w.target.asset
+                            ));
                             None
                         }
                     }
                 };
                 if let Some(ref l) = line {
-                    println!("{l}");
+                    let _ = OUT.try_send(l.to_string());
                     ledger = ledger.max(l["included_ledger"].as_u64().unwrap_or_default() as u32);
                     if l["status"] == "SUCCESS" {
                         action = l["event"].as_str();
@@ -343,7 +367,7 @@ impl Live {
                     .last_report
                     .is_none_or(|t| t.elapsed() >= Duration::from_secs(30))
                 {
-                    println!("{}", w.metrics.snapshot(&w.target));
+                    let _ = OUT.try_send(w.metrics.snapshot(&w.target).to_string());
                     w.metrics.last_report = Some(Instant::now());
                 }
             }
@@ -577,6 +601,33 @@ mod tests {
         primary.step(&mut pool).unwrap();
         primary.step(&mut pool).unwrap();
         assert_eq!(pool.calls, ["trigger", "recover", "trigger"]);
+    }
+
+    #[test]
+    fn a_log_nobody_reads_does_not_stop_the_bot() {
+        /// Gone: every write fails. Stuck: a write never returns.
+        enum Reader {
+            Gone,
+            Stuck,
+        }
+        impl Write for Reader {
+            fn write(&mut self, _: &[u8]) -> std::io::Result<usize> {
+                match self {
+                    Reader::Gone => Err(std::io::ErrorKind::BrokenPipe.into()),
+                    Reader::Stuck => loop {
+                        std::thread::park();
+                    },
+                }
+            }
+            fn flush(&mut self) -> std::io::Result<()> {
+                Ok(())
+            }
+        }
+        let (gone, stuck) = (log_to(Reader::Gone), log_to(Reader::Stuck));
+        for _ in 0..1_000 {
+            gone.send("a line".into()).unwrap();
+            let _ = stuck.try_send("a line".into());
+        }
     }
 
     #[test]

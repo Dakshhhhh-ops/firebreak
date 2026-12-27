@@ -51,6 +51,16 @@ write("thresholds", thresholds && { sha256: thresholdsSha(), calibration: thresh
 write("shadow", reduceShadow());
 write("history", packHistory());
 write("incident", incident());
+write("demand", demand());
+
+/** How often pools stopped new loans. The .md is made from the .json next to it, and a test in packages/census compares the two. */
+function demand() {
+  const dir = "packages/census/demand/", file = existsSync(root + dir) && readdirSync(root + dir).filter((f) => f.endsWith(".md")).sort().pop();
+  if (!file) return null;
+  const [, pools, since] = text(dir + file).match(/status changes on (\d+) pools, from (\d{4}-\d\d-\d\d)/);
+  const [, stops, admin, rule] = text(dir + file).match(/switched off (\d+) times, on \d+ pools:\*\* (\d+) times by the pool's admin, (\d+) times by/);
+  return { file: dir + file, pools: +pools, since, stops: +stops, admin: +admin, rule: +rule };
+}
 
 /** The facts of 22 February that the replay file doesn't hold: the purchase that moved the price, and when borrowing stopped. */
 function incident() {

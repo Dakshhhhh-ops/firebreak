@@ -14,7 +14,7 @@ Each incident stores a [hash of the exact prices and settings](handoff/contracts
 
 ## Fixed v2.1
 
-**Its owners already set the status by hand.** They did it on [4 November](https://stellar.expert/explorer/public/tx/64c0d59f73b0c8fa428692347022037356cd235a6b2cee3a276a7c64009f0bbe) and [10 November 2026](https://stellar.expert/explorer/public/tx/5dd362339f74f52ecbb6415d81a072a7c4c0943127c1a8c77823559ad524bb06), with four signatures each time. Both calls set it to Active, which allows borrowing. The record doesn't show why, or what the status was before.
+**Its owners already set the status by hand.** They did it on [4 November](https://stellar.expert/explorer/public/tx/64c0d59f73b0c8fa428692347022037356cd235a6b2cee3a276a7c64009f0bbe) and [10 November 2026](https://stellar.expert/explorer/public/tx/5dd362339f74f52ecbb6415d81a072a7c4c0943127c1a8c77823559ad524bb06), with four signatures each time. Both calls set it to Active, which allows borrowing. The record doesn't show why. Each time, Blend's own rule had stopped new loans before, 4 h 9 min and 5 h 19 min earlier. That rule looks at the pool's insurance fund, not at prices. [Every status change of 15 pools](../packages/census/demand/demand-2026-12-27.md).
 
 **Nobody there has agreed to Firebreak** or been shown to use it. This is what each step would take:
 
@@ -44,7 +44,7 @@ Firebreak gets no power over the pool's reserves, oracle or other settings.
 
 The full study is in [eval/fixed-v2.1-example.md](../eval/fixed-v2.1-example.md).
 
-**Who holds the pool.** On 23 Dec 2026 one account held 99.7% of the XLM and owed 99.6% of the USDC debt. One contract had lent 93.1% of the USDC. We don't know who they are. The [check page](https://firebreak-stellar.vercel.app/#/check/CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO) reads these shares from mainnet.
+**Who holds the pool.** On 27 Dec 2026 one account held 99.7% of the XLM and owed 99.8% of the USDC debt. One contract had lent 46.8% of the USDC, down from 93.1% four days earlier. We don't know who they are. The [check page](https://firebreak-stellar.vercel.app/#/check/CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO) reads these shares from mainnet.
 
 **Which level.** If a policy is ever switched on there, we suggest level 4, the stricter one. Whoever brings 75% of a pool's backstop into the withdrawal queue can lift level 2. Nobody but the owners and the engine can lift level 4. The cost is that nobody can add deposits or collateral during a freeze. Our testnet run of this route used level 4. More in [contracts.md](handoff/contracts.md#level-2-or-level-4).
 
@@ -65,24 +65,24 @@ The log is [eval/live-shadow-fixed-v2.1.jsonl](../eval/live-shadow-fixed-v2.1.js
 
 ## All six opened pools
 
-From our mainnet census of 24 Dec 2026, read at ledgers 66152365 to 66152378 (23 Dec, 19:14 to 19:15 UTC). On-Ice means no new borrows. Frozen also means no new supply. Withdraw and repay work in both. Dollar values use each pool's own price source. A seventh pool, Spectra PTs, has also left Setup. It is on ice, holds $10, and its admin is a contract we didn't analyse, so it is not in the table.
+From our mainnet census of 27 Dec 2026, read at ledgers 66218633 to 66218675 (15:17 to 15:20 UTC). On-Ice means no new borrows. Frozen also means no new supply. Withdraw and repay work in both. Dollar values use each pool's own price source. A seventh pool, Spectra PTs, has also left Setup. It is on ice, holds $10, and its admin is a contract we didn't analyse, so it is not in the table.
 
 | Pool | Status | Supplied | Borrowed | Share of backstop queued for withdrawal | What Blend would accept from the admin now | Can install Firebreak | Why |
 |---|---|---|---|---|---|---|---|
-| FixedV2.1 | Active (0) | $94,167,672 | $12,501,945 | 5.98% | Active, On-Ice, Frozen | Yes | The owner of its admin contract can pass that ownership to the guardian, with 4 of 7 signatures |
-| FixedV2 | On-Ice (3) | $9,175,504 | $56,363 | 5.22% | On-Ice, Frozen | No | The admin key is locked. No signer has a weight above 0, so nobody can sign |
+| FixedV2.1 | Active (0) | $108,251,347 | $23,912,416 | 6.99% | Active, On-Ice, Frozen | Yes | The owner of its admin contract can pass that ownership to the guardian, with 4 of 7 signatures |
+| FixedV2 | On-Ice (3) | $7,949,105 | $56,446 | 5.20% | On-Ice, Frozen | No | The admin key is locked. No signer has a weight above 0, so nobody can sign |
 | Orbit | Frozen (4) | $190,102 | $189 | 75.21% | Frozen only | Yes | The admin account has enough signer weight |
-| YieldBloxV2 | On-Ice (3) | $114,847 | $35,203 | 42.40% | On-Ice, Frozen | Yes | Through a governor vote of about 168 h |
-| Etherfuse | Frozen (4) | $13,902 | $1,210 | 53.28% | On-Ice, Frozen | Yes | The admin account has enough signer weight |
-| Forex | Frozen (5) | $312, XLM only | $0, XLM only | 94.98% | Frozen only | Yes | The admin account has enough signer weight |
+| YieldBloxV2 | On-Ice (3) | $114,403 | $35,219 | 42.40% | On-Ice, Frozen | Yes | Through a governor vote of about 168 h |
+| Etherfuse | Frozen (4) | $13,927 | $1,212 | 53.28% | On-Ice, Frozen | Yes | The admin account has enough signer weight |
+| Forex | Frozen (5) | $313, XLM only | $0, XLM only | 94.98% | Frozen only | Yes | The admin account has enough signer weight |
 
-FixedV2.1's size is mostly one position: one account holds 99.7% of its XLM and owes 99.6% of its USDC debt. Forex's other three assets have no usable price in its own source. Enough signer weight does not show that anyone still holds the keys.
+FixedV2.1's size is mostly one position: one account holds 99.7% of its XLM and owes 99.8% of its USDC debt. Forex's other three assets have no usable price in its own source. Enough signer weight does not show that anyone still holds the keys.
 
 - **For the four that could install it but have borrowing off,** a brake has nothing to stop today. The use is that when borrowing comes back, it comes back with a brake.
-- **Firebreak doesn't reopen a frozen pool.** That stays with the DAO and Blend's own rules, and Firebreak never lifts a freeze it did not set. Blend would refuse Active for all of the six except FixedV2.1. The other five share the old v2 backstop, whose LP token holds only 11.5 BLND and 0.019 USDC, so none of them meets Blend's backstop minimum. Orbit and Forex are also past the 75% queue limit, above which Blend refuses On-Ice too.
+- **Firebreak doesn't reopen a frozen pool.** That stays with the DAO and Blend's own rules, and Firebreak never lifts a freeze it did not set. Blend would refuse Active for all of the six except FixedV2.1. The other five share the old v2 backstop, whose LP token holds only 11.4 BLND and 0.020 USDC, so none of them meets Blend's backstop minimum. Orbit and Forex are also past the 75% queue limit, above which Blend refuses On-Ice too.
 - **A new pool** can hand its admin to the guardian at setup, before it opens.
 
-The census also found five more pools: four that were never opened, and one on ice whose admin is a contract we did not analyse. The list may be incomplete, because Blend's pool factories have no list function. The full read, with every pool ID and admin, is in [packages/census/snapshots/census-2026-12-24.md](../packages/census/snapshots/census-2026-12-24.md).
+The census also found five more pools: four that were never opened, and one on ice whose admin is a contract we did not analyse. The list may be incomplete, because Blend's pool factories have no list function. The full read, with every pool ID and admin, is in [packages/census/snapshots/census-2026-12-27.md](../packages/census/snapshots/census-2026-12-27.md).
 
 ## The incident, 22 Feb 2026 (UTC)
 
@@ -237,6 +237,8 @@ What it runs on:
 | `contracts/firebreak-core` | The pure decision rule, shared by contract, bot, evaluation and replay |
 | `contracts/firebreak-guardian` | The pool's admin |
 | `contracts/firebreak-policy` | The policy engine: `trigger`, `recover`, `resolve` |
+| `contracts/firebreak-native` | Experiment, not deployed: a price source for new Blend pools |
+| `contracts/firebreak-review` | Experiment, not deployed: a record of the owners' decision about one incident |
 | `contracts/fixtures/thin-market-oracle` | The test price feed |
 | `crates/watcher` | The trigger bot (`firebreak-watcher`) |
 | `crates/backfill`, `crates/replay-lab` | Evaluation and replay |

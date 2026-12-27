@@ -10,7 +10,7 @@ export const scenarios = {
   congestion: ["RPC congestion", "The first response waits another 4 seconds. Compare it with the loan deadline."],
   neighbour: ["Second asset", "A second asset breaches the rule ten minutes later. Both must recover."],
   interrupt: ["Interrupted recovery", "A fresh breach at minute 15 interrupts the run of normal prices."],
-  race: ["Transaction order", "A loan is attempted 2 seconds after the price changes. Equal times give the loan priority."],
+  race: ["Transaction order", "A loan is attempted 2 seconds after the price changes. On the real network both usually land in the same 5-second ledger, and Stellar shuffles the order inside it. A prepared attacker won 26 of 40 counted races."],
 } as const;
 export type Scenario = keyof typeof scenarios;
 export interface Settings {

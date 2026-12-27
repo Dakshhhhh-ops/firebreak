@@ -294,4 +294,4 @@ The recommendation comes from the same ten months it is judged on. XLM's four fa
 
 ## Example for the live pool
 
-[fixed-v2.1-example.md](fixed-v2.1-example.md) compares policies for Fixed v2.1, the one opened Blend pool with borrowing on, on the feed that pool reads. Its owners have not endorsed it, and it was made after seeing the holdout. It recommends Shadow only: no bad print occurred on that feed, so nothing shows that a live policy would have helped. The published results above are unchanged by it.
+[fixed-v2.1-example.md](fixed-v2.1-example.md) compares policies for Fixed v2.1, the largest opened Blend pool, on the feed that pool reads. Its owners have not endorsed it, and it was made after seeing the holdout. It recommends Shadow only: no bad print occurred on that feed, so nothing shows that a live policy would have helped. The published results above are unchanged by it.
