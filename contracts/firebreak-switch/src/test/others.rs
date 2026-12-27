@@ -226,10 +226,13 @@ fn an_account_is_asked_before_anything_opens() {
         assert_eq!(foreign.runs(), vec![e, before]);
         t.round(ONE * 100);
         aim(&t, &foreign);
+        // A refusal is no failure, so the account remembers that it was asked.
         let bad = refused(&t.w.ustry, Why::Abnormal);
-        assert_eq!(ask(&deposit, false), bad);
+        assert_eq!(ask(&borrow, false), bad);
+        assert_eq!(ask(&borrow, true), bad);
+        assert_ne!(ask(&deposit, false), DONE);
         assert_eq!(ask(&deposit, true), DONE);
-        assert_eq!(foreign.runs(), vec![e, before, before]);
+        assert_eq!(foreign.runs(), vec![e, before, before, before]);
         let p = t.w.pool.get_positions(me);
         assert_eq!((p.collateral.len(), p.liabilities.len()), (2, 1));
     }

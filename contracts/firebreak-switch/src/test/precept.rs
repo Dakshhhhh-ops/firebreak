@@ -15,10 +15,14 @@ fn bare(rest: u32) -> T {
     owned_by(w, owner, rest)
 }
 
-fn setup() -> T {
-    let t = bare(ON_ICE);
+pub(super) fn setup_at(rest: u32) -> T {
+    let t = bare(rest);
     t.hand_over();
     t
+}
+
+fn setup() -> T {
+    setup_at(ON_ICE)
 }
 
 /// The plain door closes a pool with `update_pool`. Here that fails for everybody, so
@@ -125,8 +129,7 @@ fn the_owners_take_the_pool_back() {
 /// would freeze the pool for good with its first closing.
 #[test]
 fn a_switch_that_rests_frozen_freezes_the_pool_for_good() {
-    let t = bare(FROZEN);
-    t.hand_over();
+    let t = setup_at(FROZEN);
     let loan = [(BORROW, &t.w.usdc, 1)];
     assert_eq!(t.through(&t.user, &loan), STOPPED);
     let choose = t.switch.try_set_closed_status(&ON_ICE);
@@ -166,4 +169,34 @@ fn a_pool_that_was_never_opened_stays_frozen_for_good() {
         code(status_admin.try_set_status(&id, &0)),
         STATUS_NOT_ALLOWED
     );
+}
+
+/// The same loan straight at the open pool and through the door and the switch, on this
+/// code and on the one that the other tests run on: three assets, each judged on its feed
+/// and a second source. The figures mean something only on the built WASMs.
+#[test]
+fn what_the_way_through_the_door_costs() {
+    let codes: [(&str, fn(u32) -> T); 2] = [("Precept", bare), ("the other tests' pool", bare_at)];
+    for (name, bare) in codes {
+        for door in [false, true] {
+            let t = bare(ON_ICE);
+            if door {
+                t.hand_over();
+            }
+            let list = [
+                (SUPPLY_COLLATERAL, &t.w.xlm, 20),
+                (BORROW, &t.w.usdc, 1),
+                (BORROW, &t.w.xlm, 1),
+                (WITHDRAW_COLLATERAL, &t.w.ustry, 1),
+            ];
+            t.w.e.cost_estimate().budget().reset_unlimited();
+            if door {
+                assert_eq!(t.through(&t.user, &list), DONE);
+            } else {
+                assert_eq!(t.direct(&t.user, &list), Ok(()));
+            }
+            let r = t.w.e.cost_estimate().resources();
+            std::println!("cost at {name}, through the door: {door}: {r:?}");
+        }
+    }
 }

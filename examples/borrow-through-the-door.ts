@@ -35,6 +35,7 @@ const REASONS = [
   'its price is missing or too old. Try again in a few minutes.',
   'its second price source did not answer in time. Try again in a few minutes.',
   'the pool still uses another price than the one that was checked. Try again in a few minutes.',
+  'the contract that checks prices failed. Try again later.',
 ];
 
 // ---------------------------------------------------------------- the same for both pools

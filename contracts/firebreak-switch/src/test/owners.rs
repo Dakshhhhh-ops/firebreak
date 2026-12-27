@@ -198,8 +198,8 @@ fn nothing_is_handed_over_halfway() {
     assert_eq!((install(), t.w.status()), (already, ON_ICE));
 }
 
-/// One call by the owners, and no request gets past it. It also stays when the
-/// door leaves and comes back.
+/// One call by the owners, and no request gets past it. Frozen, the pool takes no
+/// deposits either, at any price. It also stays when the door leaves and comes back.
 #[test]
 fn a_stop_by_the_owners_holds() {
     for t in both() {
@@ -213,7 +213,14 @@ fn a_stop_by_the_owners_holds() {
             t.door.set_status(&stop);
             held(closed);
             assert_eq!(t.through(&t.user, &loan), STOPPED);
-            assert_eq!(t.through(&t.user, &[(REPAY, &t.w.usdc, 1)]), DONE);
+            for price in [ONE * 100, ONE] {
+                t.round(price);
+                for kind in [SUPPLY, SUPPLY_COLLATERAL] {
+                    let deposit = t.through(&t.user, &[(kind, &t.w.xlm, 1)]);
+                    assert_eq!(deposit, if stop == FROZEN { STOPPED } else { DONE });
+                }
+                assert_eq!(t.through(&t.user, &[(REPAY, &t.w.usdc, 1)]), DONE);
+            }
             t.switch.close();
             held(closed);
             t.door.give_back(&t.owner);

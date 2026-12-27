@@ -21,7 +21,7 @@ pub fn account(t: &T, seed: u8) -> Account {
 }
 
 /// `n` rounds with these prices of USDC, USTRY and XLM, on the feed and on the
-/// second source.
+/// second source. 0 means that no price comes.
 pub fn publish(t: &T, n: u32, feed: [i128; 3], second: [i128; 3]) {
     for _ in 0..n {
         t.w.e.ledger().with_mut(|l| {
@@ -31,8 +31,11 @@ pub fn publish(t: &T, n: u32, feed: [i128; 3], second: [i128; 3]) {
         let at = t.w.e.ledger().timestamp() - 20;
         for (i, asset) in t.assets().into_iter().enumerate() {
             let name = FeedAsset::Stellar(asset.clone());
-            t.w.feed.set_price(&name, &feed[i], &at);
-            t.second.set_price(&name, &second[i], &at);
+            for (source, price) in [(&t.w.feed, feed[i]), (&t.second, second[i])] {
+                if price > 0 {
+                    source.set_price(&name, &price, &at);
+                }
+            }
         }
     }
 }
@@ -682,6 +685,7 @@ fn giving_back_during_a_liquidation_changes_nothing_in_it() {
 fn liquidated(feed: i128, second: i128) -> T {
     let t = setup();
     let e = &t.w.e;
+    t.direct(&t.user, &[(SUPPLY, &t.w.xlm, 50)]).unwrap(); // no collateral
     t.round(ONE / 7);
     let (debt, collateral) = (vec![e, t.w.usdc.clone()], vec![e, t.w.ustry.clone()]);
     t.pool
@@ -705,97 +709,129 @@ fn ways_out(t: &T) -> [List<(u32, &Address, i128)>; 6] {
     ]
 }
 
-/// A LIMIT. Without the door, more collateral or a smaller debt cancels it at once, if
-/// that is enough at the pool's price. With the door this waits until the prices pass.
-/// Until then only paying everything back works, and that also straight at the pool.
+/// More collateral or a smaller debt ends it at once, if that is enough at the pool's
+/// price. An earlier version of the door judged the prices first.
 #[test]
-fn a_liquidation_at_a_refused_price_ends_only_with_the_whole_debt() {
-    for (feed, second) in [(ONE, ONE), (ONE / 7, ONE), (ONE, ONE / 2)] {
+fn a_liquidation_ends_at_any_price_as_without_the_door() {
+    for (feed, second) in [(ONE, ONE), (ONE / 7, ONE), (ONE, ONE / 2), (BAD, ONE)] {
         for i in 0..6 {
             let straight = |t: &T| t.direct(&t.user, &ways_out(t)[i]).map(|_| Outcome::Done);
-            let all = i == 5;
-
-            let t = liquidated(feed, second);
-            t.door.give_back(&t.owner);
-            let without_the_door = straight(&t);
             let want = match i {
                 0 | 1 => Err(Some(1212)), // a liquidation is running
                 2 if feed < ONE => Err(Some(INVALID_HF)),
                 _ => DONE,
             };
-            assert_eq!(without_the_door, want, "{feed} {second} {i}");
+            let without = liquidated(feed, second);
+            without.door.give_back(&without.owner);
+            assert_eq!(straight(&without), want, "{feed} {second} {i}");
+            let t = liquidated(feed, second);
+            let through = t.through(&t.user, &ways_out(&t)[i]);
+            assert_eq!(through, want, "{feed} {second} {i}");
+            assert_eq!(t.holds(&t.user), without.holds(&without.user));
+            assert_eq!(t.min(), CLOSED);
 
-            let shut = want == DONE && !all;
-            let at_the_pool = if shut {
+            // At the closed pool itself only paying everything back ends it.
+            let shut = if want == DONE && i < 5 {
                 Err(Some(MIN_COLLATERAL))
             } else {
-                want.clone()
-            };
-            let answer = straight(&liquidated(feed, second));
-            assert_eq!(answer, at_the_pool, "{feed} {second} {i}");
-
-            let t = liquidated(feed, second);
-            let through = if feed == second || all {
                 want
-            } else {
-                refused(&t.w.ustry, Why::Abnormal)
             };
-            assert_eq!(
-                t.through(&t.user, &ways_out(&t)[i]),
-                through,
-                "{feed} {second} {i}"
-            );
+            let at_the_pool = straight(&liquidated(feed, second));
+            assert_eq!(at_the_pool, shut, "{feed} {second} {i}");
         }
     }
 }
 
-/// A LIMIT. That lasts for as long as one of the two sources stays wrong. Here it is the
-/// second one, and the pool's own price is right all the time.
+/// The second source stays wrong for as long as somebody likes, while the pool's own
+/// price is right. After 400 ledgers without a bid the collateral would go for nothing.
+/// In an earlier version of the door the borrower had to watch that.
 #[test]
-fn one_wrong_source_keeps_them_waiting_longer_than_the_liquidation_takes() {
-    let cancel = |t: &T| t.through(&t.user, &[(DELETE_AUCTION, &t.user.address, 0)]);
-    let wait = |ledgers| {
-        let t = liquidated(ONE, ONE / 2);
-        for _ in 0..=ledgers / ROUND_LEDGERS {
-            assert_eq!(cancel(&t), refused(&t.w.ustry, Why::Abnormal));
-            t.rounds(1, ONE, ONE / 2);
+fn one_wrong_source_keeps_nobody_from_ending_a_liquidation() {
+    let t = liquidated(ONE, ONE / 2);
+    t.rounds(300 / ROUND_LEDGERS, ONE, ONE / 2); // that makes 360 since it started
+    let (user, usdc, ustry) = (&t.user.address, &t.w.usdc, &t.w.ustry);
+    let cancel = (DELETE_AUCTION, user, 0);
+    let bad = refused(ustry, Why::Abnormal);
+    assert_eq!(t.through(&t.user, &[cancel, (BORROW, usdc, 1)]), bad);
+    assert_eq!(t.through(&t.user, &[cancel]), DONE);
+    // Nobody can fill it any more, and still no loan passes.
+    let fill = [(FILL_LIQUIDATION, user, 100), (REPAY, usdc, 100)];
+    assert!(t.direct(&t.spare, &fill).is_err());
+    assert_eq!(t.through(&t.user, &[(BORROW, usdc, 1)]), bad);
+}
+
+/// A LIMIT, and the price for that. While the pool reads a false high price, a borrower
+/// can end a liquidation that was right, as at every Blend pool. The same price buys no
+/// loan, and anybody can start the liquidation again.
+#[test]
+fn a_false_high_price_ends_a_right_liquidation() {
+    for with_the_door in [true, false] {
+        let t = setup();
+        let (e, user, usdc, ustry) = (&t.w.e, &t.user.address, &t.w.usdc, &t.w.ustry);
+        let start = || {
+            let (debt, collateral) = (vec![e, usdc.clone()], vec![e, ustry.clone()]);
+            t.pool.new_auction(&0, user, &debt, &collateral, &50);
+        };
+        t.rounds(20, ONE / 7, ONE / 7); // it falls for real, on both sources
+        start();
+        t.rounds(1, BAD, ONE / 7);
+        let cancel = (DELETE_AUCTION, user, 0);
+        if with_the_door {
+            let loan = t.through(&t.user, &[cancel, (BORROW, usdc, 1)]);
+            assert_eq!(loan, refused(ustry, Why::Abnormal));
+            assert_eq!(t.through(&t.user, &[cancel]), DONE);
+        } else {
+            t.door.give_back(&t.owner);
+            assert_eq!(t.direct(&t.user, &[cancel]), Ok(()));
         }
-        t
+        t.rounds(1, ONE / 7, ONE / 7);
+        start();
+    }
+}
+
+/// A list needs no price only if nothing can leave the pool with it. One loan or one
+/// withdrawal in it is enough to ask for all prices, wherever it stands.
+#[test]
+fn one_loan_or_withdrawal_anywhere_in_a_list_is_judged() {
+    let ask = |t: &T, kind: usize, at: usize| {
+        let (usdc, ustry, xlm) = (&t.w.usdc, &t.w.ustry, &t.w.xlm);
+        let mut list = std::vec![
+            (DELETE_AUCTION, &t.user.address, 0),
+            (SUPPLY, xlm, 5),
+            (SUPPLY_COLLATERAL, xlm, 5),
+            (REPAY, usdc, 5),
+        ];
+        let takes = [
+            (BORROW, usdc, 1),
+            (BORROW, xlm, 1),
+            (WITHDRAW_COLLATERAL, ustry, 1),
+            (WITHDRAW, xlm, 1),
+        ];
+        list.insert(at, takes[kind]);
+        t.through(&t.user, &list)
     };
-    // Nobody bids. After 400 ledgers it gives the collateral away for nothing.
-    let t = wait(400);
-    let fill = [(FILL_LIQUIDATION, &t.user.address, 100)];
-    assert_eq!(t.direct(&t.spare, &fill), Ok(()));
-    let (debt, collateral) = t.holds(&t.spare);
-    assert!(debt == 0 && collateral > 400 * UNIT);
-
-    // If nobody has taken it after 500 ledgers, Blend lets anybody delete it.
-    let t = wait(400);
-    let delete = |t: &T| t.pool.try_del_auction(&0, &t.user.address).is_ok();
-    assert!(!delete(&t));
-    t.rounds(2, ONE, ONE / 2);
-    assert!(delete(&t));
-    assert_eq!(t.direct(&t.user, &[(REPAY, &t.w.usdc, 60)]), Ok(()));
-
-    // The first round with both sources right ends it before that.
-    let t = wait(200);
-    t.round(ONE);
-    assert_eq!(cancel(&t), DONE);
-
-    // So does the owner, with another second source.
-    let t = wait(200);
-    let (pool, ustry) = (&t.pool.address, &t.w.ustry);
-    let honest = deploy_feed(&t.w.e, 14);
-    let now = t.w.e.ledger().timestamp();
-    honest.set_price(&FeedAsset::Stellar(ustry.clone()), &ONE, &now);
-    let mut policy = t.engine.policy(pool, ustry).unwrap();
-    policy.refs = vec![
-        &t.w.e,
-        RefCfg {
-            source: RefSource::Sep40(honest.address.clone(), Name::Stellar(ustry.clone())),
-            max_age: 600,
-        },
-    ];
-    t.engine.set_policy(pool, ustry, &policy);
-    assert_eq!(cancel(&t), DONE);
+    let t = liquidated(BAD, ONE);
+    let ustry = &t.w.ustry;
+    let bad = refused(ustry, Why::Abnormal);
+    let before = t.holds(&t.user);
+    for kind in 0..4 {
+        for at in 0..5 {
+            assert_eq!(ask(&t, kind, at), bad, "{kind} at {at}");
+            assert_eq!((t.holds(&t.user), t.min()), (before, CLOSED));
+            // At a good price the same list passes.
+            assert_eq!(ask(&liquidated(ONE, ONE), kind, at), DONE, "{kind} at {at}");
+        }
+    }
+    // A flash loan that comes with such a list, and one with no list at all.
+    let user = &t.user.address;
+    let loan = pool::FlashLoan {
+        amount: UNIT,
+        asset: t.w.usdc.clone(),
+        contract: t.w.flash_receiver.clone(),
+    };
+    for list in [std::vec![(DELETE_AUCTION, user, 0)], std::vec![]] {
+        let r = t.door.try_flash_loan(user, &loan, &t.requests(&list));
+        assert_eq!(answer(r), bad);
+    }
+    assert_eq!(t.through(&t.user, &[(DELETE_AUCTION, user, 0)]), DONE);
 }

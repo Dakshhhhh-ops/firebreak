@@ -7,6 +7,8 @@ use std::cell::RefCell;
 
 /// Tokens an hour, low enough for random loans to meet it.
 const LIMIT: i128 = 400 * UNIT;
+/// The requests with which nothing leaves the pool.
+const BRINGS: [u32; 4] = [SUPPLY, SUPPLY_COLLATERAL, REPAY, DELETE_AUCTION];
 
 #[derive(Clone, Debug)]
 enum Op {
@@ -67,8 +69,7 @@ fn ops() -> impl Strategy<Value = Op> {
     ]
 }
 
-fn run(rest: u32, ops: List<Op>) -> Result<[u32; 5], TestCaseError> {
-    let t = setup_at(rest);
+fn run(t: T, ops: List<Op>) -> Result<[u32; 5], TestCaseError> {
     let (e, pool) = (&t.w.e, &t.w.pool);
     for asset in t.assets() {
         t.door.set_rule(asset, &LIMIT, &100);
@@ -210,19 +211,30 @@ fn run(rest: u32, ops: List<Op>) -> Result<[u32; 5], TestCaseError> {
     Ok(seen)
 }
 
-/// More calls with PROPTEST_CASES=<n>.
 #[test]
 fn only_the_door_lends() {
+    series(std::vec![ON_ICE, FROZEN], setup_at);
+}
+
+/// The same calls on the code of Precept's pools, where only a pool at rest on ice can
+/// ever lend again.
+#[test]
+fn only_the_door_lends_at_precepts_pool() {
+    series(std::vec![ON_ICE], precept::setup_at);
+}
+
+/// More calls with PROPTEST_CASES=<n>.
+fn series(rests: List<u32>, setup_at: fn(u32) -> T) {
     let cases = std::env::var("PROPTEST_CASES").map_or(48, |n| n.parse().unwrap());
     let seen = RefCell::new([0; 5]);
     let mut runner = TestRunner::new(ProptestConfig {
         cases,
         ..ProptestConfig::default()
     });
-    let rest = prop::sample::select(std::vec![ON_ICE, FROZEN]);
+    let rest = prop::sample::select(rests);
     let calls = prop::collection::vec(ops(), 1..40);
     let result = runner.run(&(rest, calls), |(rest, ops)| {
-        let these = run(rest, ops)?;
+        let these = run(setup_at(rest), ops)?;
         let mut all = seen.borrow_mut();
         all.iter_mut().zip(these).for_each(|(n, more)| *n += more);
         Ok(())
