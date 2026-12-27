@@ -156,7 +156,7 @@ cd examples && npm ci && node borrow-through-the-door.ts
 - [New pools, for the door](README.md#on-the-main-network-today): 10 of the 15 opened pools we found on Blend and its forks opened in 2026. 8 of these run a fork's own code, and we haven't tried the door on it
 - [What an app has to change](docs/DOOR.md#for-an-app) to borrow through the door: two lines and one new answer, shown with Blend's own toolkit
 - [Fixed v2.1, for the stop: who would sign, what they get and what they give up](docs/DETAILS.md#fixed-v21)
-- [Who else sees the need](README.md#freezing-a-pool-is-still-done-by-hand). None of them asked for Firebreak or endorses it
+- [Who else sees the need](README.md#freezing-a-pool-is-still-done-by-hand): two teams that want to build Blend's next version argue in public about the same controls. None of them asked for Firebreak or endorses it
 - [Our study of Fixed v2.1](eval/fixed-v2.1-example.md), which recommends Shadow only
 - Useful without the owners: [alerts](docs/ALERTS.md) and [/api/verdict](https://firebreak-stellar.vercel.app/api/verdict). They warn and stop nothing
 

@@ -157,6 +157,8 @@ function facts(): string[] {
   if (full.some((p) => p.now.status < 2)) throw new Error('the README says new loans are off in every pool whose admin has the full role, and the census says otherwise');
   const [, xlmYear, usdYear] = install.match(/about (\d+) XLM a year \((\$\d+)\)/)!, [, goIn] = install.match(/The owners sign (\d+) transactions/)!, [, getOut] = install.match(/\| Leaving \|.*?\| (\d+) transactions/)!;
   const live = json('eval/forward/rule.json');
+  /** Native code and built files together, from the table under "Run it yourself". */
+  const calls = (row: string) => [...read('docs/DOOR-ATTACKS.md').split('\n').find((l) => l.startsWith(`| ${row} |`))!.matchAll(/([\d,]+) calls/g)].reduce((n, m) => n + Number(m[1].replaceAll(',', '')), 0).toLocaleString('en-US');
   const [, logEnds] = read('scripts/attack-log.ts').match(/ENDS_AT = '(.+?)'/)!, [, publish] = read('scripts/attack-job.sh').match(/ATTACK_PUBLISH_SECONDS:-(\d+)/)!;
   return [
     day(starts.first_bad_round.ts * 1000), `about ${million(borrowed)}`, `three loans in ${loan3 - loan1} seconds`, `${Math.floor((onIce - starts.first_bad_round.ts - loan3) / 60)} minutes after the last one`,
@@ -168,6 +170,7 @@ function facts(): string[] {
     `${pools} opened pools we found on Blend and its forks`, `${young.length} opened in 2026`, `${young.filter((p) => p.opened >= '2026-09-30').length} of them since 30 September`, `${young.filter((p) => p.group !== 'Blend v2').length} of those ${young.length} run`,
     `${full.length} of the ${all.length} have`, `off in all ${full.length}`, `those ${all.length} pools`, `Since April ${since}`, `${offs} times:`, `${byAdmin} times by a pool`, `${byRule} times by Blend`,
     `${goIn} transactions to go in, ${getOut} to get out`, `about ${xlmYear} XLM a year (${usdYear})`,
+    `${calls('Every kind of request, alone and in every pair')} systematic`, `${calls('Random calls by five people')} random calls`,
     `${read('CLAIMS.md').match(/(\d+) checks, 0 failed/)![1]} ok, 0 failed`, `${rule.normal_rounds} normal prices`, `${(rule.min_hold_ledgers * 5) / 60} minutes`,
     // Not in a file of ours. Checked by hand, and each has its link and its row in CLAIMS.md.
     '52% of its value', '22 December 2026', '$120,000', '105,000 USDC', '$42,500', '4-of-7 group', '27 December 2026', '15 December 2026, 22:51 UTC',

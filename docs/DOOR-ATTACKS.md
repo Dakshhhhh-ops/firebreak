@@ -47,7 +47,7 @@
 | Split an exit into steps, or shrink one debt and not the other, 4,000 random cases each | No more is free than the exact part | `what_is_not_counted_never_leaves_a_debt_worse_covered`, `splitting_an_exit_frees_nothing_more` |
 | Loans so small that rounding might lose them | All of them counted | `many_tiny_loans_add_up` |
 | Borrow just before and just after the full hour, or wait until the count expires | No 60 minutes above the ceiling. The count is kept for a day and needed for two hours | `any_sixty_minutes_stay_under_the_ceiling`, `the_count_lives_longer_than_it_is_needed` |
-| Five people who set both prices as they like and make random calls together, 208 calls in 16 cases | No call left more debt without cover than the ceiling counted. Left out are the people whose auction is being filled, because what that takes from them is Blend's own rule. With the hole above put back, the same test finds it by itself | `no_call_opens_more_debt_than_the_ceiling_counted` |
+| Five people who set both prices as they like and make random calls together, 874,770 calls in 59,850 cases | No call left more debt without cover than the ceiling counted. Left out are the people whose auction is being filled, because what that takes from them is Blend's own rule. With the hole above put back, the same test finds it by itself | `no_call_opens_more_debt_than_the_ceiling_counted` |
 | **Use the ceiling up, so that nobody else can borrow** | **Works, for one to two hours, for little more than fees.** It takes no money of one's own if another pool lends the collateral. A higher ceiling ends it at once | `a_blocker_pays_almost_nothing_and_the_owner_can_end_it`, `a_blocker_can_borrow_the_collateral` |
 
 ## The owner's functions, and size
@@ -76,22 +76,20 @@ cargo test --locked -p firebreak-door
 
 This runs all of the above, with every kind of request alone and 16 cases of random calls, always the same ones.
 
-It takes 2 to 3 minutes on GitHub's machines ([a run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52144459064)). They also do a longer search, by [`door-long-runs.yml`](../.github/workflows/door-long-runs.yml): [the run of 27 December 2026](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52144459067). It does everything twice, on the contract's native code and on the built files in [`deployments/wasm`](../deployments/wasm), which are the ones on the test network. All tests of the door pass on both.
+It takes 2 to 3 minutes on GitHub's machines ([a run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52144459064)). They also did a longer search, by [`door-long-runs.yml`](../.github/workflows/door-long-runs.yml): [the run of 27 December 2026](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52144459067). It did everything twice, on the contract's native code and on the built files in [`deployments/wasm`](../deployments/wasm), which are the ones on the test network. All tests of the door pass on both.
 
-| Finished so far | Native code | Built files |
+| Search | Native code | Built files |
 |---|---|---|
 | Every kind of request, alone and in every pair | 118,800 calls | 118,800 calls |
-| Random calls by five people | 208 calls in 16 cases | the same |
+| Random calls by five people | 547,396 calls in 37,450 cases | 327,374 calls in 22,400 cases |
 
 We found no way past the door in any of them. The run also puts the hole back that we had, to see whether the random calls find it. They do, in half a minute.
 
-The random calls go on for 45 minutes on each build, with new seeds. We add that number when they have ended.
-
-The same on your own machine, with any seed:
+Its log names the seed of every 50 random cases, so each of them can be repeated. The same on your own machine:
 
 ```sh
 export CARGO_PROFILE_DEV_OPT_LEVEL=2 # faster, because the tests interpret contract files
 DOOR_PAIRS=1 cargo test --locked -p firebreak-door nobody_in_debt
-PROPTEST_CASES=1000 PROPTEST_RNG_SEED=7 cargo test --locked -p firebreak-door no_call_opens_more_debt
+PROPTEST_CASES=50 PROPTEST_RNG_SEED=20000 cargo test --locked -p firebreak-door no_call_opens_more_debt
 FIREBREAK_WASM_DIR=$PWD/deployments/wasm cargo test --locked -p firebreak-door # on the built files
 ```
