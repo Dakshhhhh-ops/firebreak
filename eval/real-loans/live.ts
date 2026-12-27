@@ -1,11 +1,13 @@
 // What the lock's price rule says to every new loan at the two pools that lend, up to seven days back. Reads mainnet, sends nothing, needs no key.
-//   npm ci --prefix packages/sdk && node eval/real-loans/live.ts [--hours 24] [--json]
+//   node eval/real-loans/live.ts [--hours 24] [--json]      nothing to install, Node 22.18 or newer
+// It asks the price rule alone, not the lock's limit per hour. "Allowed" for ordinary loans in a quiet week shows no false alarm. It doesn't show that an attack is stopped.
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
-import { scValToNative, xdr } from "../../packages/sdk/src/index.ts";
 import { liveTransport } from "../../packages/census/src/transport.ts";
-import { parseUpdate, type RpcEvent } from "../../scripts/forward-lib.ts";
 import { type Answer, judge, type Judged, POOLS, SYMBOLS, together } from "./recompute.ts";
+import { decode, type Val } from "./scval.ts";
+
+export interface RpcEvent { contractId: string; ledger: number; ledgerClosedAt: string; txHash: string; topic: string[]; value: string }
 
 const [RPC, BACKUP] = ["https://rpc.lightsail.network", "https://soroban-rpc.mainnet.stellar.gateway.fm"];
 const FEEDS = { CALI2BYU2JE6WVRUFYTS6MSBNEHGJ35P4AVCZYF3B6QOE3QKOB2PLE6M: "dex", CAFJZQWSED6YAWZU3GWRTOCNPPCGBN32L7QV43XX5LZLFTK6JLN34DLN: "exchanges" } as const;
@@ -23,25 +25,28 @@ export function judgePool(feeds: Feeds, pool: string, ledger: number, at: number
 export interface NewLoan { pool: string; tx: string; ledger: number; at: number; asset: string; kind: string; amount: number; answer: Answer; why: string }
 export function newLoans(events: RpcEvent[], since: number): NewLoan[] {
   const feeds: Feeds = { dex: [], exchanges: [] };
+  const out: NewLoan[] = [];
   for (const e of events) {
-    const r = e.contractId in FEEDS ? parseUpdate(e) : null;
-    if (r) feeds[FEEDS[r.feed as keyof typeof FEEDS]].push({ ledger: r.ledger, ts: r.ts, closed: r.closed_at, prices: Object.fromEntries(Object.entries(r.prices).map(([a, p]) => [SYMBOLS[a] ?? a, BigInt(p)])) });
+    if (!(e.contractId in FEEDS)) continue;
+    const [from, kind, time] = e.topic.map(decode);
+    if (from !== "REFLECTOR" || kind !== "update") continue;
+    const { update_data } = decode(e.value) as { update_data: [string, bigint][] }, prices = Object.fromEntries(update_data.map(([a, p]) => [SYMBOLS[a] ?? a, p]));
+    feeds[FEEDS[e.contractId as keyof typeof FEEDS]].push({ ledger: e.ledger, ts: Number(time) / 1000, closed: Date.parse(e.ledgerClosedAt) / 1000, prices });
   }
-  const val = (b64: string) => scValToNative(xdr.ScVal.fromXDR(b64, "base64")), out: NewLoan[] = [];
   for (const e of events) {
     const at = Date.parse(e.ledgerClosedAt) / 1000;
     if (!(e.contractId in POOLS) || at < since) continue;
-    const [kind, asset] = e.topic.map(val);
+    const kind = decode(e.topic[0]);
     if (kind !== "borrow" && kind !== "flash_loan") continue;
-    const pool = POOLS[e.contractId].name, { answer, each } = judgePool(feeds, pool, e.ledger, at);
+    const asset = decode(e.topic[1]) as string, amount = Number((decode(e.value) as Val[])[0]) / 1e7, pool = POOLS[e.contractId].name, { answer, each } = judgePool(feeds, pool, e.ledger, at);
     const why = each.filter((x) => x.answer !== "allowed").map((x) => `${x.asset} ${x.reason}`).join(", ");
-    out.push({ pool, tx: e.txHash, ledger: e.ledger, at, asset: SYMBOLS[asset] ?? asset, kind, amount: Number(val(e.value)[0]) / 1e7, answer, why });
+    out.push({ pool, tx: e.txHash, ledger: e.ledger, at, asset: SYMBOLS[asset] ?? asset, kind, amount, answer, why });
   }
   return out;
 }
 
 async function fetchEvents(back: number): Promise<{ events: RpcEvent[]; from: number }> {
-  const t = liveTransport({}, 6, BACKUP), call = (method: string, params: object) => t.rpc(RPC, method, params) as Promise<any>;
+  const t = liveTransport({}, 4, BACKUP), call = (method: string, params: object) => t.rpc(RPC, method, params) as Promise<any>;
   const { latestLedger, oldestLedger } = await call("getHealth", {}), events: RpcEvent[] = [];
   const contractIds = [...LENDING, ...Object.keys(FEEDS)], filters = [{ type: "contract", contractIds }];
   // A ledger takes 5 seconds or a little more, so this reaches back far enough. The margin keeps clear of the oldest ledger, which moves.
@@ -59,7 +64,11 @@ async function fetchEvents(back: number): Promise<{ events: RpcEvent[]; from: nu
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const { values: a } = parseArgs({ options: { hours: { type: "string", default: "24" }, json: { type: "boolean", default: false } } }), hours = Number(a.hours);
   if (!(hours > 0)) throw new Error(`--hours ${a.hours} is not a number of hours`);
-  const now = Math.floor(Date.now() / 1000), { events, from } = await fetchEvents(hours * 3600 + HISTORY), since = Math.max(now - hours * 3600, from + HISTORY), loans = newLoans(events, since);
+  const now = Math.floor(Date.now() / 1000), { events, from } = await fetchEvents(hours * 3600 + HISTORY).catch((e) => {
+    console.error(`Stellar's public servers didn't answer (${(e as Error).message}). Nothing was judged. Try again in a minute.`);
+    process.exit(1);
+  });
+  const since = Math.max(now - hours * 3600, from + HISTORY), loans = newLoans(events, since);
   if (a.json) console.log(JSON.stringify({ since, until: now, loans }, null, 1));
   else {
     const utc = (s: number) => new Date(s * 1000).toISOString().slice(0, 16).replace("T", " "), n = (x: Answer, of = loans) => of.filter((l) => l.answer === x).length;
@@ -68,6 +77,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       const of = loans.filter((l) => l.pool === pool);
       console.log(`${pool}: ${of.length} loans, ${n("allowed", of)} allowed, ${n("refused", of)} refused, ${n("can't be judged", of)} couldn't be judged`);
     }
-    console.log(`From ${utc(since)} to ${utc(now)} UTC. Read from mainnet's public events. The pools don't use the lock, and nothing was sent.`);
+    console.log(`From ${utc(since)} to ${utc(now)} UTC. Read from mainnet's public events, which go back about 7 days. The pools don't use the lock, and nothing was sent.`);
+    if (since > now - hours * 3600 + 600) console.log("You asked for more. The server has no older events.");
   }
 }

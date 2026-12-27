@@ -3,7 +3,8 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { judgePool, newLoans } from '../../../eval/real-loans/live.ts';
 import { POOLS, SYMBOLS, loadFeed, type Request } from '../../../eval/real-loans/recompute.ts';
-import { nativeToScVal, xdr } from '../src/index.ts';
+import { decode } from '../../../eval/real-loans/scval.ts';
+import { nativeToScVal, scValToNative, xdr } from '../src/index.ts';
 
 const FIXED21 = Object.keys(POOLS).find((id) => POOLS[id].name === 'Fixed v2.1')!, XLM = Object.keys(SYMBOLS).find((a) => SYMBOLS[a] === 'XLM')!;
 const FEED = { exchanges: 'CAFJZQWSED6YAWZU3GWRTOCNPPCGBN32L7QV43XX5LZLFTK6JLN34DLN', dex: 'CALI2BYU2JE6WVRUFYTS6MSBNEHGJ35P4AVCZYF3B6QOE3QKOB2PLE6M' };
@@ -29,5 +30,15 @@ describe('the live check of new loans', () => {
     const calm = Array.from({ length: 24 }, (_, i) => [round('exchanges', i * 5, 0.11), round('dex', i * 5, 0.11)]).flat();
     const loans = newLoans([...calm, loan(60), loan(118), round('exchanges', 120, 0.2), round('dex', 120, 0.11), loan(121)], 100 * 60);
     expect(loans.map((l) => [l.at / 60, l.asset, l.amount, l.answer, l.why])).toEqual([[118, 'XLM', 5, 'allowed', ''], [121, 'XLM', 5, 'refused', 'XLM Deviation']]);
+  });
+
+  it('reads each kind of value as the Stellar library does', () => {
+    const account = 'GBCAS7XIGDRZY4BMABJMGGW7J3YTITRRV5BTEMFQE5ZZSSVWHHX2ZSS4';
+    for (const [v, type] of [[XLM, 'address'], [account, 'address'], ['update', 'symbol'], ['Grüße', 'string'], [-5n * 10n ** 30n, 'i128'], [10n ** 30n, 'u128'], [2n ** 63n, 'u64'], [-7n, 'i64'], [7, 'u32'], [-7, 'i32'], [true, 'bool']] as const) {
+      const x = type === 'bool' ? xdr.ScVal.scvBool(v as boolean) : nativeToScVal(v, { type });
+      expect(decode(b64(x)), type).toEqual(scValToNative(x));
+    }
+    expect(decode(b64(xdr.ScVal.scvVec([nativeToScVal(1n, { type: 'i128' }), nativeToScVal(XLM, { type: 'address' })])))).toEqual([1n, XLM]);
+    expect(() => decode(b64(xdr.ScVal.scvLedgerKeyContractInstance()))).toThrow(/kind/);
   });
 });
