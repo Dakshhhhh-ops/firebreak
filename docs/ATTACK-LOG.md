@@ -4,7 +4,7 @@ A program attacks two of our own pools on Stellar's test network about every fiv
 
 **This page was on GitHub before the first counted round.** The count is on the branch [`attack-log`](https://github.com/Dakshhhhh-ops/firebreak/tree/attack-log), with a line for every round.
 
-**Why we do it:** our brake has to be faster than the attacker, and a prepared attacker won 26 of 40 races against it ([RACE.md](RACE.md)). The door checks the price inside the borrower's own transaction, so there should be nothing to race. This log tests that, again and again, in public.
+**Why we do it:** our emergency stop has to be faster than the attacker, and a prepared attacker won 26 of 40 races against it ([RACE.md](RACE.md)). The door checks the price inside the borrower's own transaction, so there should be nothing to race. This log tests that, again and again, in public.
 
 ## What is attacked
 

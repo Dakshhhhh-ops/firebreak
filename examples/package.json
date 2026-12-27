@@ -6,5 +6,6 @@
   "dependencies": {
     "@blend-capital/blend-sdk": "4.0.0",
     "@stellar/stellar-sdk": "17.4.0"
-  }
+  },
+  "overrides": { "axios": "^1.22.0" }
 }

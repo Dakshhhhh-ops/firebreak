@@ -101,6 +101,9 @@ describe('census replay', () => {
     const r = await run();
     expect(diff(SNAPSHOT, r)).toEqual([]);
     expect(markdown(r)).toContain('| YieldBloxV2 |');
+    // Anyone can name a pool. A name must not break out of its cell.
+    r.pools[0]!.name = 'a\\|b';
+    expect(markdown(r)).toContain('| a\\\\\\|b |');
     expect(terminal(r)).toContain('admin-locked');
   });
 });

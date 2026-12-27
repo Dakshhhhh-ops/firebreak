@@ -184,7 +184,7 @@ export function compute() {
   const groups = (key: (x: (typeof loans)[number]) => string) => Object.fromEntries([...new Set(loans.map(key))].sort().map((k) => [k, count(loans.filter((x) => key(x) === k))]));
   const total = count(loans), flash = loans.filter((x) => x.l.kind === "flash_loan");
 
-  // Our brake stops a whole pool when one of its assets trips, so every asset is judged at every round as well, loan or no loan.
+  // The emergency stop ends new loans in the whole pool when one of its assets trips, so every asset is judged at every round as well, loan or no loan.
   const seen = (name: FeedName) => feeds[name].filter((r) => r.ledger >= requests[0].ledger);
   const not_fine = Object.values(POOLS).flatMap((p) => p.reserves.filter((a) => !p.fixed.includes(a)).flatMap((asset) => seen(p.feed).map((r) => ({ r, j: judge(feeds, p.name, asset, r.ledger + 1, r.closed) })).filter(({ j }) => j.answer !== "allowed")
     .map(({ r, j }) => ({ at: iso(r.closed), pool: p.name, answer: j.answer, reason: j.reason, prices: shown(j) }))));

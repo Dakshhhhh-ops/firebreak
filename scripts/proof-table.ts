@@ -78,12 +78,15 @@ function attackBlock(d: DoorRecord): string[] {
   const alt = `The same false price hits two equal lending pools. Before it, both pay an honest loan of ${honest}. At the false price the pool without Firebreak pays the attacker's loans of ${asked.join(', ')}, together ${got('open')}. The pool with Firebreak refuses all of them, so the attacker gets ${got('door')}. The last loan is transaction ${last.open.tx.hash} on the pool without it and ${last.door.tx.hash} on the pool with it.`;
   return [
     `<picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/img/attack-still.svg"><img src="docs/img/attack.svg" width="700" alt="${alt}"></picture>`, '',
+    `The last loan, ${asked.at(-1)}: ${link('paid', last.open.tx)} without Firebreak, ${link('refused', last.door.tx)} with it. **What still gets past the door:** once its second price source was false too, it ${link(`paid ${dollars(run.loss.usd)}`, run.loss.tx)} for collateral worth ${dollars(Number(d.collateral) / 1e7 * d.prices.normal)}.`, '',
+    '<details><summary>Every loan with its transaction</summary>', '',
     `| Who asks for how much | ${pool('open')} | ${pool('door')} |`, '|---|---|---|',
     `| An honest user, ${honest} at the normal price | ${link('paid', run.honest.open)} | ${link('paid', run.honest.door.tx)} |`,
     ...run.loans.map((l, i) => `| The attacker, ${asked[i]} at the false price | ${link('paid', l.open.tx)} | ${link('refused', l.door.tx)} |`),
     `| **The attacker got** | **${got('open')}** | **${got('door')}** |`,
     `| What still gets past the door: ${dollars(run.loss.usd)} for collateral worth ${dollars(Number(d.collateral) / 1e7 * d.prices.normal)}, once its second price source is false too | not asked | **${link('paid', run.loss.tx)}** |`, '',
-    `Recorded on ${day(run.from)}, ${run.from.slice(11, 16)} to ${run.to.slice(11, 16)} UTC, on Stellar's test network, where tokens are worth nothing, at 1/${Math.round(Number(d.loans[0].february_amount) / (Number(d.loans[0].amount) / 1e7))} of February's amounts. We ${link('set the false price', run.false_price)}. No bot was running, and nobody sent a stop. "Refused" is the door's own answer: the transaction went through and moved no money. Straight at the pool, past the door, the same loans failed (${run.loans.map((l, i) => link(`${i + 1}`, l.straight.tx)).join(', ')}).`,
+    `Recorded on ${day(run.from)}, ${run.from.slice(11, 16)} to ${run.to.slice(11, 16)} UTC, on Stellar's test network, where tokens are worth nothing, at 1/${Math.round(Number(d.loans[0].february_amount) / (Number(d.loans[0].amount) / 1e7))} of February's amounts. We ${link('set the false price', run.false_price)}. No bot was running, and nobody sent a stop. "Refused" is the door's own answer: the transaction went through and moved no money. Straight at the pool, past the door, the same loans failed (${run.loans.map((l, i) => link(`${i + 1}`, l.straight.tx)).join(', ')}).`, '',
+    '</details>',
   ];
 }
 
@@ -135,8 +138,8 @@ function twinsBlock(t: Twins): string[] {
 }
 if (!record.twins) throw new Error('testnet.json has no twins');
 
-// ---- the numbers in the README's own sentences
-/** Every one of them, worked out again from its file, in the words the README uses. A number that is not in here has no source, and the check fails. */
+// ---- the numbers in the sentences of the README and of its longer part, docs/WHO-NEEDS-IT.md
+/** Every one of them, worked out again from its file, in the words these two pages use. A number that is not in here has no source, and the check fails. */
 function facts(): string[] {
   const { starts, borrowed_usd_without_firebreak: borrowed } = json('eval/replay-yieldblox.json');
   const [loan1, , loan3] = starts.first_bad_round.seconds_to_each_borrow, night = new Date(starts.first_bad_round.ts * 1000).toISOString().slice(0, 10);
@@ -173,21 +176,21 @@ function facts(): string[] {
     `${calls('Every kind of request, alone and in every pair')} systematic`, `${calls('Random calls by five people')} random calls`,
     `${read('CLAIMS.md').match(/(\d+) checks, 0 failed/)![1]} ok, 0 failed`, `${rule.normal_rounds} normal prices`, `${(rule.min_hold_ledgers * 5) / 60} minutes`,
     // Not in a file of ours. Checked by hand, and each has its link and its row in CLAIMS.md.
-    '52% of its value', '22 December 2026', '$120,000', '105,000 USDC', '$42,500', '4-of-7 group', '27 December 2026', '15 December 2026, 22:51 UTC',
+    '514 payments', '27 February 2026', '59,619,554.85 XLM', '982,541.44 USDC', '13,323.03 EURC', '22 December 2026', '24 December 2026', '$120,000', '105,000 USDC', '$42,500', '4-of-7 group', '27 December 2026', '15 December 2026, 22:51 UTC',
   ];
 }
 /** Without the block that this script writes. It is compared as a whole. */
 const prose = (readme: string) => readme.replace(/<!-- attack:start[^]*?attack:end -->/, '');
-function wrongNumbers(readme: string): string[] {
+function wrongNumbers(pages: string): string[] {
   // Names, links and commands are not claims about a number.
-  let text = prose(readme).replace(/<!--[^]*?-->|```[^]*?```|`[^`]*`|\]\([^)]*\)|<img[^>]*>|^\d\. |v2\.1|Node 22\.18/gm, ' ');
+  let text = prose(pages).replace(/<!--[^]*?-->|```[^]*?```|`[^`]*`|\]\([^)]*\)|<img[^>]*>|^\d\. |v2\.1|Node 22\.18/gm, ' ');
   const claims = read('CLAIMS.md'), problems: string[] = [];
   for (const fact of facts()) {
-    if (!text.includes(fact)) problems.push(`README.md doesn't say "${fact}", which is what its source says now`);
+    if (!text.includes(fact)) problems.push(`neither page says "${fact}", which is what its source says now`);
     if (!fact.match(/[$\d][\d.,/:]*(?<=\d)[%M]?/g)!.every((n) => claims.includes(n))) problems.push(`CLAIMS.md has no row for "${fact}"`);
     text = text.replaceAll(fact, ' ');
   }
-  return [...problems, ...(text.match(/\S*\d\S*/g) ?? []).map((n) => `README.md says ${n}, and scripts/proof-table.ts knows no source for it`)];
+  return [...problems, ...(text.match(/\S*\d\S*/g) ?? []).map((n) => `${n} is in README.md or docs/WHO-NEEDS-IT.md, and scripts/proof-table.ts knows no source for it`)];
 }
 
 // ---- write or check
@@ -209,11 +212,11 @@ if (process.argv.includes('--check')) {
   const left = readme.match(/\b[A-Z_]*PLACEHOLDER\b|\bTODO\b/);
   if (left) throw new Error(`README.md still contains ${left[0]}`);
   if (stale.length) throw new Error(`out of date: ${stale.join(', ')}. Run node scripts/proof-table.ts`);
-  const wrong = wrongNumbers(readme);
+  const pages = readme + read('docs/WHO-NEEDS-IT.md'), wrong = wrongNumbers(pages);
   if (wrong.length) throw new Error(wrong.join('\n'));
   // The check checks itself: with one digit changed, any of the numbers must be caught.
-  for (const fact of facts()) if (!wrongNumbers(prose(readme).replace(fact, fact.replace(/\d/, (d) => `${(+d + 1) % 10}`))).length) throw new Error(`a wrong "${fact}" would go unnoticed`);
-  console.log('README.md, docs/PROOF.md and the picture match the recorded runs, and every number in the README matches its source');
+  for (const fact of facts()) if (!wrongNumbers(prose(pages).replaceAll(fact, fact.replace(/\d/, (d) => `${(+d + 1) % 10}`))).length) throw new Error(`a wrong "${fact}" would go unnoticed`);
+  console.log('README.md, docs/PROOF.md and the picture match the recorded runs, and every number in the README and docs/WHO-NEEDS-IT.md matches its source');
 } else {
   for (const path of stale) writeFileSync(path, files[path]);
   console.log(stale.length ? `updated ${stale.join(', ')}` : 'nothing to update');

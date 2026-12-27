@@ -206,7 +206,7 @@ fn give_back_needs_nothing_but_the_owner() {
         t.w.e.register_at(id, Nothing, ());
     }
     let asked = t.through(&t.user, &[(BORROW, &t.w.usdc, 1)]);
-    assert_eq!(asked, refused(&t.w.usdc, Why::NoRule));
+    assert_eq!(asked, refused(&t.w.usdc, Why::EngineFailed));
     t.door.give_back(&t.owner);
     assert_eq!((t.pool.get_admin(), t.min()), (t.owner.clone(), NORMAL));
 }

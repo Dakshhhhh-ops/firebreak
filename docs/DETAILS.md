@@ -101,6 +101,8 @@ On 22 Feb 2026 a bad USTRY price let an attacker borrow about $10.87M from the Y
 | 01:35:08 | 61341139 | A 4-of-7 account asks to take its deposit out of the pool's insurance fund |
 | 01:35:38 | 61341144 | The pool goes on ice through Blend's backstop rules, not through its admin |
 
+Five days later the lenders were paid back from outside the pool, in 514 payments: [how February ended](WHO-NEEDS-IT.md#how-february-ended).
+
 Sources: [stellarindex.io incident page](https://stellarindex.io/incidents/2026-02-22-yieldblox-pool-oracle-exploit/) and the transactions in `fixtures/yieldblox-2026-02`.
 
 **Where it helps.** Blend's own price check refuses a single bad print as well as Firebreak does. The two work together when the bad price is published again (as on 22 Feb): the check refuses it for one round, and Firebreak uses that round to stop borrowing. Firebreak can also trip when the price moves in steps or a fast ramp, and when the check is switched off (YieldBlox had it off for XLM and AQUA). Then there may be no head start, and it is a race. In the replay of 22 Feb on Blend's own code, a `trigger` within 327 s of the first bad round blocks all three borrows, $10.87M.
@@ -172,7 +174,9 @@ A second experiment adds a reference price. It was made after seeing the holdout
 
 **Stellar Oracle Shield, by Sun Zu Lab.** It was awarded $120,000 in round 43 of the Stellar Community Fund (SCF #43). [Its public page](https://communityfund.stellar.org/project/stellar-oracle-shield-by-sun-zu-lab-vh0) describes "an independent, real-time oracle quality monitoring and market health assessment platform". [Its submission page](https://communityfund.stellar.org/submissions/recQ4g4OKMNXnHQX4) describes "an oracle risk monitoring and circuit-breaker infrastructure layer" that "protocols can query before accepting oracle-dependent transactions", "returning a status such as healthy, degraded, or unsafe".
 
-Firebreak acts on a Blend pool itself. It uses the admin role Blend already has, or the contract that holds that role, inside limits the DAO set in advance. The pool's code does not change. We found no public code for Oracle Shield and have not tested the two together.
+[Its code](https://github.com/sunzu-lab/stellar-oracle-shield/tree/b8a2b3d479825b89ea423815d4d16ada8e730ff0) has been public since 6 July 2026. Operators chosen by an admin publish a score from 0 to 100 for each price pair, and a contract answers Healthy, Degraded or Unsafe. It is a warning light for any protocol: the protocol has to ask, and decides itself what follows.
+
+Firebreak acts on a Blend pool itself. It uses the admin role Blend already has, or the contract that holds that role, inside limits the DAO set in advance. The pool's code does not change, and nobody publishes a score: the contract judges the prices. We have not run Oracle Shield or tested the two together.
 
 **The Stellar Development Foundation's guidance.** Its [Stellar DeFi Security Standards and Best Practices](https://stellar.org/blog/ecosystem/stellar-defi-security-standards-and-best-practices) asks for "circuit breakers that pause sensitive functions when something looks wrong", and says: "For circuit breakers and emergency pauses: build them, test them, and know who can pull the lever." It also asks for "Clearly scoped emergency powers." and says: "Emergency actions—pausing, freezing, halting—should be narrowly defined and limited to what's needed to stop an incident".
 

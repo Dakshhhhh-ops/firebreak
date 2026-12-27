@@ -8,7 +8,7 @@ export type Mutant = {
   /** What goes wrong for the pool if this ships. */
   harm: string;
   /** The suite whose job it is to notice. */
-  suite: 'core' | 'guardian' | 'policy' | 'door';
+  suite: 'core' | 'guardian' | 'policy' | 'door' | 'switch';
   /** For a mutant no test noticed on the first run: is that a gap or harmless, and why. */
   gap?: string;
 };
@@ -20,6 +20,7 @@ const guardian = 'contracts/firebreak-guardian/src/lib.rs';
 const policy = 'contracts/firebreak-policy/src/lib.rs';
 const evidence = 'contracts/firebreak-policy/src/evidence.rs';
 const door = 'contracts/firebreak-door/src/lib.rs';
+const theSwitch = 'contracts/firebreak-switch/src/lib.rs';
 
 const CORE: Mutant[] = [
   {
@@ -57,7 +58,7 @@ const CORE: Mutant[] = [
     id: 'C06', suite: 'core', file: decide,
     from: 'Some(m) if v.history >= cfg.min_history => m,',
     to: 'Some(m) if v.history > cfg.min_history => m,',
-    harm: 'With exactly the required history the brake stays off for one more round.',
+    harm: 'With exactly the required history the stop stays off for one more round.',
     gap: 'A missing test. The history was always far too short or more than enough, never exactly the minimum.',
   },
   {
@@ -678,4 +679,271 @@ const DOOR: Mutant[] = [
   },
 ];
 
-export const MUTANTS: Mutant[] = [...CORE, ...GUARDIAN, ...POLICY, ...DOOR];
+const SWITCH: Mutant[] = [
+  {
+    id: 'S01', suite: 'switch', file: theSwitch,
+    from: 'set(&e, Key::Closed, closed);',
+    to: 'set(&e, Key::Closed, false);',
+    harm: 'The door closes and the pool stays open, so anybody can borrow straight at the pool.',
+  },
+  {
+    id: 'S02', suite: 'switch', file: theSwitch,
+    from: '    if owners == LEVEL_FROZEN {\n        via.set_status(&c.address, &LEVEL_FROZEN);\n    } else if get(e, Key::Closed) {',
+    to: '    if get(e, Key::Closed) {',
+    harm: 'A pool that its owners froze rests on ice, where Blend\'s own rule can open it.',
+  },
+  {
+    id: 'S03', suite: 'switch', file: theSwitch,
+    from: 'via.set_status(&c.address, &get(e, Key::Rest));',
+    to: 'let _ = via.try_set_status(&c.address, &get::<u32>(e, Key::Rest));',
+    harm: 'When Blend refuses to close the pool, the door leaves it open and says nothing.',
+  },
+  {
+    id: 'S04', suite: 'switch', file: theSwitch,
+    from: 'let _ = via.try_set_status(&c.address, &LEVEL_ON_ICE);',
+    to: '',
+    harm: 'When Blend refuses to open a frozen pool, its owners get it back frozen, and nobody can deposit.',
+  },
+  {
+    id: 'S05', suite: 'switch', file: theSwitch,
+    from: 'via.try_set_status(&c.address, &owners).is_err()',
+    to: '{ via.set_status(&c.address, &owners); false }',
+    harm: 'While many of those who insure the pool want to leave, its owners can\'t take it back from the door.',
+  },
+  {
+    id: 'S06', suite: 'switch', file: theSwitch,
+    from: '        c.update_status(); // Blend\'s own rule decides: active, on ice or frozen\n',
+    to: '',
+    harm: 'A pool whose owners leave the status to Blend\'s own rule lends nothing any more.',
+  },
+  {
+    id: 'S07', suite: 'switch', file: theSwitch,
+    from: 'if ![LEVEL_ON_ICE, LEVEL_FROZEN].contains(&pool_status) {',
+    to: 'if ![0, LEVEL_ON_ICE, LEVEL_FROZEN].contains(&pool_status) {',
+    harm: 'The closed pool can rest at status 0, where anybody can borrow.',
+  },
+  {
+    id: 'S08', suite: 'switch', file: theSwitch,
+    from: '        set_rest(&e, closed_status);\n',
+    to: '        set(&e, Key::Rest, closed_status);\n',
+    harm: 'A switch can be deployed with any status for the closed pool, also an open one.',
+  },
+  {
+    id: 'S09', suite: 'switch', file: theSwitch,
+    from: '    pub fn hand_over(e: Env, door: Address, live_until_ledger: u32) -> Result<(), Error> {\n        require_admin(&e);\n',
+    to: '    pub fn hand_over(e: Env, door: Address, live_until_ledger: u32) -> Result<(), Error> {\n',
+    harm: 'Anybody can replace the offer that the owners made.',
+  },
+  {
+    id: 'S10', suite: 'switch', file: theSwitch,
+    from: 'if theirs != owner || ![Some(owner.clone()), Some(me.clone())].contains(&now) {',
+    to: 'if theirs != owner {',
+    harm: 'Owners who sign the hand-over at somebody else\'s switch lose their status admin.',
+  },
+  {
+    id: 'S11', suite: 'switch', file: theSwitch,
+    from: 's @ (0 | LEVEL_ON_ICE | LEVEL_FROZEN) => s,',
+    to: 's @ (0 | LEVEL_ON_ICE) => s,',
+    harm: 'A pool that its owners froze opens with the first request through the door.',
+  },
+  {
+    id: 'S12', suite: 'switch', file: theSwitch,
+    from: 'SETUP => LEVEL_FROZEN,',
+    to: 'SETUP => 0,',
+    harm: 'The first request through the door opens a pool that its owners never opened.',
+  },
+  {
+    id: 'S13', suite: 'switch', file: theSwitch,
+    from: '            _ => LEVEL_UNSTABLE,',
+    to: '            _ => 0,',
+    harm: 'A pool that Blend\'s own rule governs is held open from now on.',
+  },
+  {
+    id: 'S14', suite: 'switch', file: theSwitch,
+    from: '        set(&e, Key::Owner, owner);\n        set(&e, Key::Status, status);',
+    to: '        set(&e, Key::Status, status);',
+    harm: 'When a successor hands the pool to a door, the former owners stay in command of it.',
+  },
+  {
+    id: 'S15', suite: 'switch', file: theSwitch,
+    from: '    pub fn return_status_admin(e: Env, to: Address, live_until_ledger: u32) {\n        require_admin(&e);\n',
+    to: '    pub fn return_status_admin(e: Env, to: Address, live_until_ledger: u32) {\n',
+    harm: 'Anybody can take the status admin, and with it the pool.',
+  },
+  {
+    id: 'S16', suite: 'switch', file: theSwitch,
+    from: 'if door == Some(admin.clone()) {',
+    to: 'if door.is_some() {',
+    harm: 'Former owners can still choose where the pool rests, until the successor\'s door is in charge.',
+  },
+  {
+    id: 'S17', suite: 'switch', file: theSwitch,
+    from: '    if door == Some(admin.clone()) {\n        get(e, Key::Owner)\n    } else {\n        admin\n    }\n',
+    to: '    let _ = door;\n    admin\n',
+    harm: 'While the door is in charge, the owners can\'t choose where the pool rests.',
+  },
+  {
+    id: 'S18', suite: 'switch', file: theSwitch,
+    from: '        owner(&e).require_auth();\n        set_rest(&e, pool_status);',
+    to: '        set_rest(&e, pool_status);',
+    harm: 'Anybody can choose where the pool rests.',
+  },
+  {
+    id: 'S19', suite: 'switch', file: theSwitch,
+    from: '        set_rest(&e, pool_status);\n        if get(&e, Key::Closed) {\n            settle(&e);\n        }\n',
+    to: '        set_rest(&e, pool_status);\n',
+    harm: 'The owners\' choice where the pool rests counts only from the next request on.',
+  },
+  {
+    id: 'S20', suite: 'switch', file: theSwitch,
+    from: '        if !get::<bool>(&e, Key::Closed) {\n            return Err(Error::NotClosed);\n        }\n',
+    to: '',
+    harm: 'A call of `close` says that it worked, although no door is in charge and nothing is closed.',
+  },
+  {
+    id: 'S21', suite: 'switch', file: theSwitch,
+    from: '            return Err(Error::NotClosed);\n        }\n        settle(&e);\n',
+    to: '            return Err(Error::NotClosed);\n        }\n',
+    harm: 'After Blend\'s own rule opened the pool, nobody can close it with a call.',
+  },
+  {
+    id: 'S22', suite: 'switch', file: theSwitch,
+    from: '    pub fn propose_admin(e: Env, new_admin: Address) {\n        require_admin(&e);\n',
+    to: '    pub fn propose_admin(e: Env, new_admin: Address) {\n',
+    harm: 'Anybody can offer the role to themselves and take the pool.',
+  },
+  {
+    id: 'S23', suite: 'switch', file: theSwitch,
+    from: '        offer.require_auth();\n',
+    to: '',
+    harm: 'The role moves to somebody who has not agreed.',
+  },
+  {
+    id: 'S24', suite: 'switch', file: theSwitch,
+    from: '        if c.get_owner() != Some(me.clone()) {\n            return Err(Error::NotReady);\n        }\n',
+    to: '',
+    harm: 'A door can close a pool whose status admin it didn\'t get, and never open it again.',
+  },
+  {
+    id: 'S25', suite: 'switch', file: theSwitch,
+    from: '        c.transfer_ownership(if home { &owner } else { &me }, &e.ledger().sequence());\n        if home {\n',
+    to: '        if home {\n            c.transfer_ownership(&owner, &e.ledger().sequence());\n',
+    harm: 'Somebody who was offered the status admin before the door came can take it afterwards.',
+  },
+  {
+    id: 'S26', suite: 'switch', file: theSwitch,
+    from: 'if home { &owner } else { &me }',
+    to: '&me',
+    harm: 'The owners get the role back, but not the status admin.',
+  },
+  {
+    id: 'S27', suite: 'switch', file: theSwitch,
+    from: '    ) -> Result<(), Error> {\n        require_admin(&e);\n        let cfg = pool_client(&e).get_config();',
+    to: '    ) -> Result<(), Error> {\n        let cfg = pool_client(&e).get_config();',
+    harm: 'Anybody can open the pool with one call.',
+  },
+  {
+    id: 'S28', suite: 'switch', file: theSwitch,
+    from: 'if !same || !(closed || min_collateral == cfg.min_collateral) {',
+    to: 'if !(closed || min_collateral == cfg.min_collateral) {',
+    harm: 'A change of another pool setting is reported as done, and nothing happened.',
+  },
+  {
+    id: 'S29', suite: 'switch', file: theSwitch,
+    from: 'if !same || !(closed || min_collateral == cfg.min_collateral) {',
+    to: 'if !same {',
+    harm: 'Any other number opens the pool, also one that is meant to keep it closed.',
+  },
+  {
+    id: 'S30', suite: 'switch', file: theSwitch,
+    from: '    pub fn set_status(e: Env, pool_status: u32) {\n        require_admin(&e);\n',
+    to: '    pub fn set_status(e: Env, pool_status: u32) {\n',
+    harm: 'Anybody can stop the pool, or lift a stop by its owners.',
+  },
+  {
+    id: 'S31', suite: 'switch', file: theSwitch,
+    from: '        set(&e, Key::Status, pool_status);\n        settle(&e);',
+    to: '        settle(&e);',
+    harm: 'A stop by the owners ends at once.',
+  },
+  {
+    id: 'S32', suite: 'switch', file: theSwitch,
+    from: '        set(&e, Key::Status, pool_status);\n        settle(&e);',
+    to: '        set(&e, Key::Status, pool_status);',
+    harm: 'When the owners end their stop, the pool stands open until the next request.',
+  },
+  {
+    id: 'S33', suite: 'switch', file: theSwitch,
+    from: '        requests: Vec<pool::Request>,\n    ) -> pool::Positions {\n        require_admin(&e);\n        let closed: bool',
+    to: '        requests: Vec<pool::Request>,\n    ) -> pool::Positions {\n        let closed: bool',
+    harm: 'Anybody can send requests past the door.',
+  },
+  {
+    id: 'S34', suite: 'switch', file: theSwitch,
+    from: 'const BRINGS: [u32; 4] = [0, 2, 5, 9];',
+    to: 'const BRINGS: [u32; 5] = [0, 2, 4, 5, 9];',
+    harm: 'A loan counts as something that is brought in, so it passes at a false price.',
+  },
+  {
+    id: 'S35', suite: 'switch', file: theSwitch,
+    from: 'const BRINGS: [u32; 4] = [0, 2, 5, 9];',
+    to: 'const BRINGS: [u32; 3] = [0, 2, 5];',
+    harm: 'Somebody whose loan is being liquidated can\'t save it while a price is refused.',
+  },
+  {
+    id: 'S36', suite: 'switch', file: theSwitch,
+    from: 'const BRINGS: [u32; 4] = [0, 2, 5, 9];',
+    to: 'const BRINGS: [u32; 3] = [2, 5, 9];',
+    harm: 'While a price is refused, lenders can\'t add money to a frozen pool.',
+  },
+  {
+    id: 'S37', suite: 'switch', file: theSwitch,
+    from: '.all(|r| BRINGS.contains(&r.request_type))',
+    to: '.any(|r| BRINGS.contains(&r.request_type))',
+    harm: 'A loan at a false price passes if it comes with a deposit.',
+  },
+  {
+    id: 'S38', suite: 'switch', file: theSwitch,
+    from: '        if closed {\n            set(&e, Key::Closed, !brings);\n            settle(&e);\n        }\n',
+    to: '        if closed && brings {\n            set(&e, Key::Closed, false);\n            settle(&e);\n        }\n',
+    harm: 'After Blend\'s own rule opened the pool, the door pays a loan at a false price.',
+  },
+  {
+    id: 'S39', suite: 'switch', file: theSwitch,
+    from: '        if closed && brings {\n            set(&e, Key::Closed, true);\n            settle(&e);\n        }\n',
+    to: '',
+    harm: 'After a deposit at a refused price the pool stays open for everybody.',
+  },
+  {
+    id: 'S40', suite: 'switch', file: theSwitch,
+    from: '        requests: Vec<pool::Request>,\n    ) -> pool::Positions {\n        require_admin(&e);\n        if get(&e, Key::Closed) {',
+    to: '        requests: Vec<pool::Request>,\n    ) -> pool::Positions {\n        if get(&e, Key::Closed) {',
+    harm: 'Anybody can ask for a flash loan past the door.',
+  },
+  {
+    id: 'S41', suite: 'switch', file: theSwitch,
+    from: '        if get(&e, Key::Closed) {\n            settle(&e);\n        }\n        pool_client',
+    to: '        pool_client',
+    harm: 'After Blend\'s own rule opened the pool, the door pays a flash loan at a false price.',
+  },
+  {
+    id: 'S42', suite: 'switch', file: theSwitch,
+    from: '        _metadata: pool::ReserveConfig,\n    ) -> Result<(), Error> {\n        Err(Error::StatusOnly)',
+    to: '        _metadata: pool::ReserveConfig,\n    ) -> Result<(), Error> {\n        Ok(())',
+    harm: 'A change that a status admin can\'t make is reported as done.',
+  },
+  {
+    id: 'S43', suite: 'switch', file: theSwitch,
+    from: 'if theirs != owner || ![Some(owner.clone()), Some(me.clone())].contains(&now) {',
+    to: 'if ![Some(owner.clone()), Some(me.clone())].contains(&now) {',
+    harm: 'Owners who name somebody else\'s door by mistake give their pool away.',
+  },
+  {
+    id: 'S44', suite: 'switch', file: theSwitch,
+    from: 'if door == Some(admin.clone()) {',
+    to: 'if get(e, Key::Closed) {',
+    harm: 'If the old door gives the pool straight to a successor\'s door, the former owners can still choose where it rests.',
+  },
+];
+
+export const MUTANTS: Mutant[] = [...CORE, ...GUARDIAN, ...POLICY, ...DOOR, ...SWITCH];

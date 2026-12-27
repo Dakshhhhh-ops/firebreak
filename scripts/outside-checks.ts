@@ -1,0 +1,49 @@
+// Holds what a tool found against the answers in docs/OUTSIDE-CHECKS.md. The two must agree:
+// a finding without an answer fails, and so does an answer to a finding that is gone.
+//   node scripts/outside-checks.ts <part of that page: Scout, npm audit or CodeQL> <result file>...
+// shortcut: counts findings per rule and file, so one that replaces another in the same file goes unnoticed. Compare the source lines if that ever matters.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { dirname } from 'node:path';
+
+type Finding = { rule: string; at: string; line?: number; text: string };
+type Counts = Map<string, number>;
+
+/** The page writes `policy` for contracts/firebreak-policy/src/lib.rs, and `policy/evidence.rs` for the file next to it. */
+const short = (path: string) => path.replace(/^contracts\/(?:fixtures\/)?(?:firebreak-)?([^/]+)\/src(?:\/lib\.rs)?/, '$1');
+
+function read(file: string): Finding[] {
+  const result = JSON.parse(readFileSync(file, 'utf8'));
+  if (result.runs) // CodeQL
+    return result.runs.flatMap((r: any) => r.results).map((x: any) => {
+      const { artifactLocation, region } = x.locations[0].physicalLocation;
+      return { rule: x.ruleId, at: artifactLocation.uri, line: region.startLine, text: x.message.text };
+    });
+  if (result.vulnerabilities) // npm audit, saved in the package's own folder
+    return Object.values<any>(result.vulnerabilities).flatMap((v) => v.via).filter((v) => v.url)
+      .map((v) => ({ rule: v.url.split('/').pop(), at: dirname(file), text: v.title }));
+  return result.map(({ message: m }: any) => ({ rule: m.code.code, at: short(m.spans[0].file_name), line: m.spans[0].line_start, text: m.message })); // Scout
+}
+
+function count(entries: [string, number][]): Counts {
+  const counts: Counts = new Map();
+  for (const [key, n] of entries) counts.set(key, (counts.get(key) ?? 0) + n);
+  return counts;
+}
+const differ = (a: Counts, b: Counts) => [...new Set([...a.keys(), ...b.keys()])].filter((key) => a.get(key) !== b.get(key));
+assert.deepEqual(differ(new Map([['same', 1], ['more', 2], ['new', 1]]), new Map([['same', 1], ['more', 1], ['gone', 1]])), ['more', 'new', 'gone']);
+
+const [part, ...files] = process.argv.slice(2);
+const found = files.flatMap(read);
+for (const f of found) console.log(`${f.rule} ${f.at}${f.line ? `:${f.line}` : ''} ${f.text.split('\n')[0]}`);
+
+// A row of the page: | `rule`, how bad | `file` count, `file` count | our answer |
+const text = readFileSync('docs/OUTSIDE-CHECKS.md', 'utf8').split(/^## /m).find((s) => s.startsWith(part!))!;
+const answered = count([...text.matchAll(/^\| `([^`]+)`[^|]*\|([^|]+)\|/gm)].flatMap(([, rule, where]) =>
+  [...where!.matchAll(/`([^`]+)` (\d+)/g)].map(([, at, n]): [string, number] => [`${rule} in ${at}`, Number(n)])));
+const counts = count(found.map((f) => [`${f.rule} in ${f.at}`, 1]));
+
+const wrong = differ(counts, answered);
+for (const key of wrong) console.log(`::error::${key}: ${part} finds ${counts.get(key) ?? 0}, docs/OUTSIDE-CHECKS.md answers ${answered.get(key) ?? 0}`);
+console.log(`${part}: ${found.length} findings, ${wrong.length ? 'and the page does not match' : 'each with an answer in docs/OUTSIDE-CHECKS.md'}`);
+process.exitCode = wrong.length ? 1 : 0;

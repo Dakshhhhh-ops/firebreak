@@ -20,7 +20,7 @@ Before any result counts, the unbroken code has to pass and a known mistake has 
 15 of the 105 got past the tests we had when they were first tried.
 
 - **C03. A price dated up to an hour in the future counts as fresh.** A missing test. The tests only tried a price dated thousands of years ahead, never one just past the 60 second limit. Now caught by `core: a_price_dated_more_than_a_minute_ahead_is_junk`.
-- **C06. With exactly the required history the brake stays off for one more round.** A missing test. The history was always far too short or more than enough, never exactly the minimum. Now caught by `core: exactly_the_required_history_is_enough`.
+- **C06. With exactly the required history the stop stays off for one more round.** A missing test. The history was always far too short or more than enough, never exactly the minimum. Now caught by `core: exactly_the_required_history_is_enough`.
 - **C08. A reference at exactly the allowed distance stops the pool.** A missing test. The same edge was tested for the price history but not for references. Now caught by `core: a_reference_at_exactly_the_limit_agrees`.
 - **C11. Only the last reference is asked about the median, so one bad reference can replace a good baseline.** A missing test, and the most important one here: the baseline is the price the pool reopens at. No test looked at the baseline when a good reference is followed by a bad one. Now caught by `core: one_bad_reference_cannot_replace_a_good_baseline`.
 - **C14. A price exactly on the edge of the recovery band keeps an honest pool shut.** A missing test. Safe for depositors, because it only keeps the pool shut longer, but the edge was never checked. Now caught by `core: the_recovery_band_includes_its_edge`.
@@ -44,7 +44,7 @@ Before any result counts, the unbroken code has to pass and a known mistake has 
 | C03 | A price dated up to an hour in the future counts as fresh. | caught by `core: a_price_dated_more_than_a_minute_ahead_is_junk` |
 | C04 | One record sent many times fills the history, so one bad print owns the median. | caught by `core: a_gap_or_repeated_timestamps_do_not_count_as_history` |
 | C05 | After a gap in the feed, day-old prices decide what is normal. | caught by `core: a_gap_or_repeated_timestamps_do_not_count_as_history` |
-| C06 | With exactly the required history the brake stays off for one more round. | caught by `core: exactly_the_required_history_is_enough` |
+| C06 | With exactly the required history the stop stays off for one more round. | caught by `core: exactly_the_required_history_is_enough` |
 | C07 | One broken reference among several can stop the pool by itself. | caught by `core: references` |
 | C08 | A reference at exactly the allowed distance stops the pool. | caught by `core: a_reference_at_exactly_the_limit_agrees` |
 | C09 | A policy that asks for a second source trips without one. | caught by `core: require_ref_needs_a_disagreeing_reference` |
