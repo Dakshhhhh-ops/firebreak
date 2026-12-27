@@ -37,17 +37,20 @@ fn a_minority_cannot_move_the_median() {
 
 /// The distance is exact: the whole number of basis points, rounded down.
 #[kani::proof]
+#[kani::solver(cvc5)]
 fn the_distance_is_exact() {
     let (price, from): (i128, i128) = kani::any();
     kani::assume(price > 0 && from > 0);
     let gap = (price - from).abs();
     kani::assume(gap <= i128::MAX / 10_000);
     let bps = deviation_bps(price, from).unwrap();
-    kani::assume(bps < u32::MAX);
-    kani::cover!(bps == 750);
-    let bps = bps as i128;
-    assert!(bps * from <= gap * 10_000);
-    assert!(gap * 10_000 - bps * from < from);
+    kani::cover!(price == 107_509 && from == 100_000 && bps == 750);
+    if bps == u32::MAX {
+        assert!(gap * 10_000 / from >= u32::MAX as i128);
+    } else {
+        assert!(bps as i128 * from <= gap * 10_000);
+        assert!(gap * 10_000 - (bps as i128 * from) < from);
+    }
 }
 
 /// The exact product, as the number of whole 2^64s and the rest. `b` stays below 2^34.
@@ -58,13 +61,18 @@ fn times(a: u128, b: u128) -> (u128, u128) {
 
 /// For larger gaps the second formula is never too low, and at most one basis point too high.
 #[kani::proof]
+#[kani::solver(cvc5)]
 fn a_huge_distance_is_at_most_one_too_high() {
     let (price, from): (i128, i128) = kani::any();
     kani::assume(price > 0 && from > 0);
     let gap = price.abs_diff(from);
     kani::assume(gap > i128::MAX as u128 / 10_000);
     let bps = deviation_bps(price, from).unwrap();
-    kani::cover!(bps == 751);
+    kani::cover!(
+        price == 209_538_722_480_143_798_173_951_514_256_770_914
+            && from == 226_552_840_826_190_721_347_120_244_628_359_999
+            && bps == 751
+    );
     let (bps, from) = (bps as u128, from as u128);
     assert!(bps == u32::MAX as u128 || times(gap, 10_000) < times(from, bps + 1));
     assert!(bps == 0 || times(from, bps - 1) <= times(gap, 10_000));
@@ -90,11 +98,12 @@ fn power_of_ten(k: u32) -> i128 {
 
 /// Changing the number of decimals is exact, rounds toward zero, or gives no answer at all.
 #[kani::proof]
+#[kani::solver(cvc5)]
 #[kani::unwind(39)]
 fn changing_decimals_is_exact_or_refused() {
     let (price, from, to): (i128, u32, u32) = kani::any();
     let answer = rescale(price, from, to);
-    kani::cover!(answer == Some(-3) && from == 18 && to == 7);
+    kani::cover!(price == -39 && from == 8 && to == 7 && answer == Some(-3));
     if from > 38 || to > 38 {
         assert!(answer.is_none());
     } else if to >= from {

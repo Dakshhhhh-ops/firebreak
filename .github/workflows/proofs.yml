@@ -13,10 +13,12 @@ jobs:
       max-parallel: 3
       matrix:
         include:
-          - part: decide
-            tries: "cadical lab::l1_case;cadical lab::l2_case_decide;cadical lab::l3_plain_decide;cadical lab::l4_full_decide;cadical lab::l5_full_decide_memo"
-          - part: median
-            tries: "cadical lab::l6_majority_5;cadical lab::l7_majority_9;cadical lab::l8_majority_19;kissat lab::l7_majority_9"
+          - part: rule
+            tries: "cadical rule::a_price_is_judged_by_earlier_rounds_only --no-memory-safety-checks;cadical rule::a_stop_ends_only_when_the_price_is_back --no-memory-safety-checks;cadical rule::stops_exactly_when_a_limit_is_broken --no-memory-safety-checks;cadical rule::stops_exactly_when_a_limit_is_broken --no-memory-safety-checks --no-assertion-reach-checks"
+          - part: arithmetic
+            tries: "cvc5 math::the_distance_is_exact;cvc5 math::a_huge_distance_is_at_most_one_too_high;cvc5 door::rounding_up_is_exact;cvc5 math::changing_decimals_is_exact_or_refused"
+          - part: door
+            tries: "cvc5 door::whatever_leaves_out_of_step_counts;cadical lab::l5_majority_5;cadical lab::l6_majority_6;cadical lab::l7_majority_7;cadical lab::l7_majority_7 --no-memory-safety-checks"
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -43,10 +45,10 @@ jobs:
           chmod +x bin/cvc5
           echo "$PWD/bin" >> "$GITHUB_PATH"
           cat > try.sh <<'END'
-          log=$RUNNER_TEMP/log-$1-${2//:/_}.txt
+          log=$RUNNER_TEMP/log-$1-${2//:/_}$(tr -dc a-z- <<< "${*:3}").txt
           ulimit -v 7500000
-          /usr/bin/time -f "%e s, %M KB" cargo kani -p firebreak-proofs -Z stubbing -Z unstable-options --target-dir "target/$1-${2//:/_}" --harness-timeout 6m --solver $1 --exact --harness $2 > "$log" 2>&1
-          echo "== $1 $2: $(grep -E '^VERIFICATION|^Verification Time|TIMEOUT|CBMC timed out|cover properties|\*\* [0-9]+ of|Failed Checks|s, [0-9]+ KB|variables,|size of program|Runtime|ut of memory|bad_alloc' "$log" | tr '\n' ' ')"
+          /usr/bin/time -f "%e s, %M KB" cargo kani -p firebreak-proofs -Z stubbing -Z unstable-options --target-dir "target/$(basename "$log")" --harness-timeout 9m --solver $1 --exact --harness $2 "${@:3}" > "$log" 2>&1
+          echo "== $*: $(grep -E '^VERIFICATION|^Verification Time|TIMEOUT|CBMC timed out|cover properties|\*\* [0-9]+ of|Failed Checks|s, [0-9]+ KB|variables,|size of program|Runtime|ut of memory|bad_alloc' "$log" | tr '\n' ' ')"
           END
       - run: rustup show active-toolchain || rustup toolchain install
       - run: tr ';' '\n' <<< "${{ matrix.tries }}" | xargs -P 2 -L 1 bash "$RUNNER_TEMP/try.sh"

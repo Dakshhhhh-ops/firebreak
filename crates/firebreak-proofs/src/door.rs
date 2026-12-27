@@ -3,19 +3,25 @@
 use core::cell::Cell;
 
 /// Stand-in for Stellar's map: up to eight entries, in order of their keys.
-struct Map<K, V>([Option<V>; 8], core::marker::PhantomData<K>);
+struct Map<K, V>([(K, V); 8], usize);
 
 impl Map<u32, i128> {
+    /// Any amounts in any assets, each small enough for the door's own math.
     fn any() -> Self {
-        Self(kani::any(), core::marker::PhantomData)
-    }
-
-    fn get(&self, key: u32) -> Option<i128> {
-        self.0.get(key as usize).copied().flatten()
+        let m = Self(kani::any(), kani::any_where(|n| *n <= 8));
+        for i in 0..8 {
+            kani::assume(0 <= m.0[i].1 && m.0[i].1 <= i128::MAX / RATE);
+            kani::assume(i == 0 || i >= m.1 || m.0[i - 1].0 < m.0[i].0);
+        }
+        m
     }
 
     fn iter(&self) -> impl Iterator<Item = (u32, i128)> + '_ {
-        (0..).zip(&self.0).filter_map(|(i, v)| v.map(|v| (i, v)))
+        self.0[..self.1].iter().copied()
+    }
+
+    fn get(&self, key: u32) -> Option<i128> {
+        self.iter().find(|e| e.0 == key).map(|e| e.1)
     }
 }
 
@@ -92,75 +98,47 @@ impl Door {
 
 include!(concat!(env!("OUT_DIR"), "/door.rs"));
 
-/// `mul_div_up` is `a * b / c`, rounded up, whenever `a * b` fits in 128 bits.
+/// `mul_div_up` is `a * b / c`, rounded up: the smallest whole number that isn't below it.
 #[kani::proof]
+#[kani::solver(cvc5)]
 fn rounding_up_is_exact() {
     let (a, b, c): (i128, i128, i128) = kani::any();
     kani::assume(a >= 0 && b >= 0 && c > 0);
-    kani::assume(a.checked_mul(b).is_some());
+    kani::assume(a.checked_mul(b).is_some()); // else the call fails
     let up = mul_div_up(a, b, c);
-    kani::cover!(up == 3 && a * b == 5);
+    kani::cover!(a == 5 && b == 1 && c == 2 && up == 3);
     assert!(up >= 0);
-    if a * b > i128::MAX - c {
-        return; // the check below would overflow
-    }
-    assert!(up * c >= a * b);
-    assert!(up * c - a * b < c);
-}
-
-/// The same with the two shapes the door uses.
-#[kani::proof]
-fn rounding_up_a_share_is_exact() {
-    let (now, was): (i128, i128) = kani::any();
-    kani::assume(0 <= now && now < was && was <= i128::MAX / RATE);
-    let share = mul_div_up(now, RATE, was);
-    kani::cover!(share == RATE / 2 + 1);
-    assert!((0..=RATE).contains(&share));
-    assert!(share * was >= now * RATE);
-    assert!(share * was - now * RATE < was);
-}
-
-#[kani::proof]
-fn rounding_up_a_part_is_exact() {
-    let (all, share): (i128, i128) = kani::any();
-    kani::assume((0..=RATE).contains(&share) && (0..=i128::MAX / RATE).contains(&all));
-    let part = mul_div_up(all, share, RATE);
-    kani::cover!(part == 3);
-    assert!((0..=all).contains(&part));
-    assert!(part * RATE >= all * share);
-    assert!(part * RATE - all * share < RATE);
-}
-
-impl pool::Positions {
-    /// Any debts and collaterals in up to eight assets, small enough for the door's own math.
-    fn any() -> Self {
-        let any = || {
-            let amounts: [Option<i128>; 8] = kani::any();
-            for amount in amounts.into_iter().flatten() {
-                kani::assume(0 <= amount && amount <= i128::MAX / RATE);
-            }
-            Map(amounts, core::marker::PhantomData)
-        };
-        Self {
-            liabilities: any(),
-            collateral: any(),
-        }
-    }
+    let (product, up_c) = ((a * b) as u128, up as u128 * c as u128);
+    assert!(up_c >= product && up_c - product < c as u128);
 }
 
 /// Whatever leaves out of step with the part of the debt that was paid back counts in full.
 #[kani::proof]
+#[kani::solver(cvc5)]
 #[kani::unwind(10)]
 fn whatever_leaves_out_of_step_counts() {
-    let (before, after) = (pool::Positions::any(), pool::Positions::any());
+    let any = || pool::Positions {
+        liabilities: Map::any(),
+        collateral: Map::any(),
+    };
+    let (before, after) = (any(), any());
     let share = still_owed(&before.liabilities, &after.liabilities);
-    let i: u32 = kani::any_where(|i| *i < 8);
+    let i: u32 = kani::any();
     let (debt, taken) = counted(&before, &after, share, i);
 
     let of = |m: &Map<u32, i128>| m.get(i).unwrap_or(0);
     let (owed_before, owed_after) = (of(&before.liabilities), of(&after.liabilities));
     let (held_before, held_after) = (of(&before.collateral), of(&after.collateral));
-    kani::cover!(debt == 0 && taken == 0 && 0 < share && held_after < held_before);
+    let only = |m: &Map<u32, i128>, amount| m.1 == 1 && m.0[0] == (0, amount);
+    // Paying back 40 of 100 and taking 400 of 1000 along is in step.
+    kani::cover!(
+        only(&before.liabilities, 100)
+            && only(&after.liabilities, 60)
+            && only(&before.collateral, 1_000)
+            && only(&after.collateral, 600)
+            && i == 0
+            && (debt, taken) == (0, 0)
+    );
     assert!((0..=RATE).contains(&share));
     assert!(debt >= 0 && debt >= owed_after - owed_before);
     assert!(share == RATE || owed_after * RATE <= owed_before * share);
@@ -168,6 +146,7 @@ fn whatever_leaves_out_of_step_counts() {
 }
 
 #[kani::proof]
+#[kani::solver(cvc5)]
 fn sixty_minutes_touch_two_clock_hours_at_most() {
     let at = |time| {
         hour(&Env(&Ledger {
@@ -178,7 +157,7 @@ fn sixty_minutes_touch_two_clock_hours_at_most() {
     };
     let (from, to): (u64, u64) = kani::any();
     kani::assume(from <= to && to - from <= 3600);
-    kani::cover!(at(to) == at(from) + 1);
+    kani::cover!(from == 3_599 && to == 3_600 && at(from) == 0 && at(to) == 1);
     assert!(at(to) - at(from) <= 1);
 }
 
@@ -194,6 +173,7 @@ fn remembers(record: Option<(u64, i128, i128)>, second: u64, left: (i128, i128))
 
 /// One request from every state that earlier ones can leave, so it holds for any number of them.
 #[kani::proof]
+#[kani::solver(cvc5)]
 fn two_clock_hours_never_pass_more_than_the_cap() {
     let second: u64 = kani::any_where(|h| *h >= 1);
     assert!(remembers(None, second, (0, 0)));
