@@ -158,7 +158,8 @@ async function goesThrough(copy: Copy, form: 'Supply' | 'Borrow', pool: string, 
   assert.equal(await type(copy, form, pool, asset, amount), '', 'the app has no objection');
   let what = `${form} ${amount} ${symbol}`;
   if (form === 'Borrow') {
-    what += `, the preview says "${(await apps[copy].getByText('Your total borrowed').locator('..').innerText()).replace(/\s+/g, ' ').trim()}"`;
+    const [title, now, then] = (await apps[copy].getByText('Your total borrowed').locator('..').innerText()).split('\n').filter((l) => l.trim());
+    what += `, the preview says "${title}: ${now} -> ${then}"`;
     if (address === door.id) await picture(copy, 'honest-loan-before-sending');
   }
   const { says, hash } = await send(copy, form);
@@ -187,7 +188,7 @@ try {
     note({ copy, pool: 'with the lock', what: 'opens the page of the pool', says });
     return says;
   };
-  assert.equal(await minimum('as-it-is'), 'Users must have a collateral value of $1.70Y to borrow from this pool', 'the app shows the unreachable number');
+  assert.equal(await minimum('as-it-is'), 'Users must have a collateral value of $1,701.41Z to borrow from this pool', 'the app shows the unreachable number');
   await picture('as-it-is', 'before-minimum');
   assert.equal(await minimum('patched'), 'Users must have a collateral value of $1.00 to borrow from this pool', "the patched app shows the owner's number");
   await goesThrough('as-it-is', 'Supply', door_pool.id, door_pool.id, pledge);
