@@ -96,5 +96,7 @@ Every run with its whole log, also a bad or a disturbed one. If the network or a
 | short, first start | 6476290 | 27 December 2026, before the ledger closed | Stopped before it opened a pool or sent anything: the seed drew episodes that need 44 rounds, and the run had 42. [Job](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52169928785). It has 50 rounds now, which is enough for every seed |
 | short | 6476487 | 27 December 2026, before the ledger closed | Finished. 2,600 calls, all books equal, nobody left inside. 5 disagreements, all of them our mistake: in rounds 8 to 14 the attacker started liquidations without naming the debts and the collateral. Blend refused with error 1221, and the model didn't know that rule. Both know it since then, so the liquidation scene is played for the first time in `short-2` |
 | short-2 | 6476921 | 27 December 2026, before the ledger closed | Finished. 2,424 calls, no disagreement, all books equal, nobody left inside. 6 liquidations started at a false price, and all 6 borrowers ended them with more collateral or a part of the debt. With both sources wrong the pool paid $2,162 at real prices |
+| history | 6477653 | 27 December 2026, before the ledger closed | |
+| second-source | 6477654 | 27 December 2026, before the ledger closed | |
 
 Before these rules, on 27 December, we tried the program on the test network from our own computer, with six calm rounds and one rush, to get it to work. That is in no count.

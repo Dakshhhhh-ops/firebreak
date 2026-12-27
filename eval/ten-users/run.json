@@ -22,7 +22,7 @@
     },
     {
       "name": "short-2",
-      "go": true,
+      "go": false,
       "seed_ledger": 6476921,
       "require_ref": true,
       "rounds": 50,
@@ -42,8 +42,8 @@
     },
     {
       "name": "history",
-      "go": false,
-      "seed_ledger": 0,
+      "go": true,
+      "seed_ledger": 6477653,
       "require_ref": false,
       "rounds": 240,
       "pace": 60,
@@ -64,8 +64,8 @@
     },
     {
       "name": "second-source",
-      "go": false,
-      "seed_ledger": 0,
+      "go": true,
+      "seed_ledger": 6477654,
       "require_ref": true,
       "rounds": 240,
       "pace": 60,
