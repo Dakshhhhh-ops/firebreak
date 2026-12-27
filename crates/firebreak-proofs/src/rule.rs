@@ -276,6 +276,7 @@ macro_rules! for_every_number_of_rounds {
     ($($rounds:ident $n:literal)*) => {$(
         mod $rounds {
             #[kani::proof]
+            #[kani::solver(bitwuzla)]
             #[kani::stub(firebreak_core::math::median, super::any_median)]
             #[kani::stub(firebreak_core::math::deviation_bps, super::any_distance)]
             #[kani::stub(kani::mem::cbmc::same_allocation, crate::inside_the_list)]
@@ -285,6 +286,7 @@ macro_rules! for_every_number_of_rounds {
             }
 
             #[kani::proof]
+            #[kani::solver(bitwuzla)]
             #[kani::stub(firebreak_core::math::median, super::is_expected)]
             #[kani::stub(kani::mem::cbmc::same_allocation, crate::inside_the_list)]
             #[kani::unwind(21)]
@@ -293,6 +295,7 @@ macro_rules! for_every_number_of_rounds {
             }
 
             #[kani::proof]
+            #[kani::solver(bitwuzla)]
             #[kani::stub(super::the_rule, super::any_verdict)]
             #[kani::stub(firebreak_core::math::deviation_bps, super::any_distance)]
             #[kani::stub(kani::mem::cbmc::same_allocation, crate::inside_the_list)]
