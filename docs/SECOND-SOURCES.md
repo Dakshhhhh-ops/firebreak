@@ -72,4 +72,4 @@ node eval/second-sources/recompute.ts                              # the loans a
 cargo test --locked -p firebreak-replay-lab --test second_sources  # our built contracts against theirs
 ```
 
-The second one runs our engine and our door, the built files in `deployments/wasm`, against the code and data of RedStone, Chainlink, Reflector and the pools' price contract, as they were at ledger 66,222,160 (27 December 2026, 20:11 UTC). Real prices pass with each source alone and with both. A feed price that is 19% off is refused, and without the door the same pool lends at it. A second price that is too old counts for nothing. The pool in that test is our own and empty.
+The second one runs our engine and our door, the built files in `deployments/wasm`, against the code and data of RedStone, Chainlink, Reflector and the pools' price contract, as they were at ledger 66,222,160 (27 December 2026, 20:11 UTC). Real prices pass with each source alone and with both. A feed price that is 19% off is refused, and without the door the same pool lends at it. A second price that is too old counts for nothing. The pool in that test is our own, and the money in it is made up.

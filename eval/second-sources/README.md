@@ -105,7 +105,7 @@ The test lets the feed climb by 10% a round for 49 rounds, then stand still for 
 cargo test --locked -p firebreak-replay-lab --test second_sources climb -- --nocapture
 ```
 
-The code of Blend's pool and of all price contracts is the one on the main network. The pool is our own and empty, signatures are not checked, and the new prices are written straight into the storage of the feed and of RedStone.
+The code of Blend's pool and of all price contracts is the one on the main network. The pool is our own, with 1,000,000 USDC that we made up, signatures are not checked, and the new prices are written straight into the storage of the feed and of RedStone.
 
 ## The token of February
 
