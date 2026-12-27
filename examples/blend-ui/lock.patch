@@ -1,0 +1,235 @@
+diff --git a/src/contexts/wallet.tsx b/src/contexts/wallet.tsx
+index 250f5e8..b28ff24 100644
+--- a/src/contexts/wallet.tsx
++++ b/src/contexts/wallet.tsx
+@@ -28,6 +28,7 @@ import { useLocalStorageState } from '../hooks';
+ import { useQueryClientCacheCleaner } from '../hooks/api';
+ import { PoolMeta } from '../hooks/types';
+ import { CometClient, CometLiquidityArgs, CometSingleSidedDepositArgs } from '../utils/comet';
++import { getRefusal, toPoolSimulation } from '../utils/lock';
+ import { useSettings } from './settings';
+ import { BACKSTOP_IDS, isV2Contracts, Version } from '../utils/version';
+ 
+@@ -422,7 +423,7 @@ export const WalletProvider: React.FC<React.PropsWithChildren> = ({ children })
+     await sendTransaction(signed_restore_tx);
+   }
+ 
+-  async function sendTransaction(transaction: Transaction): Promise<boolean> {
++  async function sendTransaction(transaction: Transaction, lock?: string): Promise<boolean> {
+     let send_tx_response = await stellarRpc.sendTransaction(transaction);
+     let curr_time = Date.now();
+ 
+@@ -458,6 +459,12 @@ export const WalletProvider: React.FC<React.PropsWithChildren> = ({ children })
+     let hash = new xdr.Hash(transaction.hash()).toString();
+     setTxHash(hash);
+     if (get_tx_response.status === 'SUCCESS') {
++      const refusal = lock && (await getRefusal(network, get_tx_response));
++      if (refusal) {
++        setTxFailure(refusal);
++        setTxStatus(TxStatus.FAIL);
++        return false;
++      }
+       console.log('Successfully submitted transaction: ', hash);
+       // stall for a bit to ensure data propagates to horizon
+       await new Promise((resolve) => setTimeout(resolve, 500));
+@@ -493,7 +500,7 @@ export const WalletProvider: React.FC<React.PropsWithChildren> = ({ children })
+     }
+   }
+ 
+-  async function invokeSorobanOperation<T>(operation: xdr.Operation) {
++  async function invokeSorobanOperation<T>(operation: xdr.Operation, lock?: string) {
+     try {
+       const account = await stellarRpc.getAccount(walletAddress);
+       const tx_builder = new TransactionBuilder(account, {
+@@ -503,12 +510,18 @@ export const WalletProvider: React.FC<React.PropsWithChildren> = ({ children })
+       }).addOperation(operation);
+       const transaction = tx_builder.build();
+       const simResponse = await simulateOperation(operation);
++      const refusal = lock && (await getRefusal(network, simResponse));
++      if (refusal) {
++        setTxFailure(refusal);
++        setTxStatus(TxStatus.FAIL);
++        return;
++      }
+       const assembled_tx = rpc.assembleTransaction(transaction, simResponse).build();
+       const extended_tx = addReflectorEntries(assembled_tx.toXdr());
+       console.log('Sending transaction to wallet: ', extended_tx);
+       const signedTx = await sign(extended_tx);
+       const tx = new Transaction(signedTx, network.passphrase);
+-      await sendTransaction(tx);
++      await sendTransaction(tx, lock);
+     } catch (e: any) {
+       console.error('Unknown error submitting transaction: ', e);
+       setFailureMessage(e?.message);
+@@ -540,13 +553,16 @@ export const WalletProvider: React.FC<React.PropsWithChildren> = ({ children })
+     if (connected) {
+       const pool =
+         poolMeta.version === Version.V2
+-          ? new PoolContractV2(poolMeta.id)
+-          : new PoolContractV2(poolMeta.id);
++          ? new PoolContractV2(poolMeta.lock ?? poolMeta.id)
++          : new PoolContractV2(poolMeta.lock ?? poolMeta.id);
+       const operation = xdr.Operation.fromXdr(pool.submit(submitArgs), 'base64');
+       if (sim) {
+-        return await simulateOperation(operation);
++        const response = await simulateOperation(operation);
++        return poolMeta.lock
++          ? toPoolSimulation(network, poolMeta.id, walletAddress, response)
++          : response;
+       }
+-      await invokeSorobanOperation<Positions>(operation);
++      await invokeSorobanOperation<Positions>(operation, poolMeta.lock);
+       cleanPoolCache(poolMeta.id);
+       cleanWalletCache();
+     }
+diff --git a/src/hooks/api.ts b/src/hooks/api.ts
+index 4532ff4..0d0ac5a 100644
+--- a/src/hooks/api.ts
++++ b/src/hooks/api.ts
+@@ -45,6 +45,7 @@ import { useWallet } from '../contexts/wallet';
+ import { getContractTokenIcon } from '../external/icon-map';
+ import { getTokenMetadataFromTOML, TomlMetadata } from '../external/stellar-toml';
+ import { getTokenBalance } from '../external/token';
++import { loadLock } from '../utils/lock';
+ import { getOraclePrices } from '../utils/stellar_rpc';
+ import { ReserveTokenMetadata } from '../utils/token';
+ import { NOT_BLEND_POOL_ERROR_MESSAGE, PoolMeta } from './types';
+@@ -141,6 +142,7 @@ export function usePoolMeta(
+     queryFn: async () => {
+       try {
+         let metadata = await PoolMetadata.load(network, poolId);
++        Object.assign(metadata, await loadLock(network, poolId));
+         if (
+           metadata.wasmHash === 'baf978f10efdbcd85747868bef8832845ea6809f7643b67a4ac0cd669327fc2c'
+         ) {
+diff --git a/src/hooks/types.ts b/src/hooks/types.ts
+index d8753ed..81459fc 100644
+--- a/src/hooks/types.ts
++++ b/src/hooks/types.ts
+@@ -4,6 +4,8 @@ import { Version } from '../utils/version';
+ export interface PoolMeta extends PoolMetadata {
+   id: string;
+   version: Version;
++  /** The lock that takes the requests to this pool, if it has one */
++  lock?: string;
+ }
+ 
+ export const NOT_BLEND_POOL_ERROR_MESSAGE = 'NOT_BLEND_POOL';
+diff --git a/src/utils/lock.ts b/src/utils/lock.ts
+new file mode 100644
+index 0000000..f139fe5
+--- /dev/null
++++ b/src/utils/lock.ts
+@@ -0,0 +1,90 @@
++import { Network, parseResult, Positions, TokenMetadata } from '@blend-capital/blend-sdk';
++import { rpc, scValToNative, xdr } from '@stellar/stellar-sdk';
++import { PoolMeta } from '../hooks/types';
++
++/**
++ * The pools that have a lock, each with the address of its lock. Such a pool lends only through its
++ * lock, which checks the prices first and answers "Done" or "Refused".
++ */
++const LOCKS: Record<string, string> = JSON.parse(process.env.NEXT_PUBLIC_LOCKS || '{}');
++
++/** Why a lock refuses, by the number in its answer. */
++const REASONS = [
++  '',
++  'the owner of this pool has set no price rule for it.',
++  'its price has just jumped, or its two price sources disagree. Try again later.',
++  'its price is missing or too old. Try again in a few minutes.',
++  'its second price source did not answer in time. Try again in a few minutes.',
++  'the pool still uses another price than the one that was checked. Try again in a few minutes.',
++  'the contract that checks prices failed. Try again later.',
++];
++
++/** The simulation of a request that does not get past a lock, with the reason in words. */
++export interface LockError extends rpc.Api.SimulateTransactionErrorResponse {
++  reason?: string;
++}
++
++/**
++ * Look up the lock of a pool, and the minimum collateral that the owner of the pool has set. The
++ * pool itself shows a number out of reach, which keeps it shut for everybody but the lock.
++ * @returns Nothing if the pool has no lock, or if its owner took the lock off
++ */
++export async function loadLock(network: Network, poolId: string): Promise<Partial<PoolMeta>> {
++  const lock = LOCKS[poolId];
++  if (!lock) return {};
++  const stellarRpc = new rpc.Server(network.rpc, network.opts);
++  const read = async (view: string) =>
++    (await stellarRpc.queryContract(lock, view, {}, network.passphrase)).result;
++  return (await read('installed')) ? { lock, minCollateral: await read('normal') } : {};
++}
++
++/**
++ * Read the answer of a lock. A refusal is no error: the transaction succeeds, and no money moves.
++ * @returns Why the lock refused, or undefined if the request went through
++ */
++export async function getRefusal(
++  network: Network,
++  response: rpc.Api.SimulateTransactionResponse | rpc.Api.GetSuccessfulTransactionResponse
++): Promise<string | undefined> {
++  if ('error' in response) return undefined;
++  const [outcome, asset, why] = parseResult(response, (answer) =>
++    scValToNative(xdr.ScVal.fromXdr(answer, 'base64'))
++  );
++  if (outcome === 'Done') return undefined;
++  const { symbol } = await TokenMetadata.load(network, asset).catch(() => ({ symbol: asset }));
++  const reason = REASONS[why] ?? `reason ${why}.`;
++  return `Refused by the lock on this pool. No money has moved. ${symbol}: ${reason}`;
++}
++
++/**
++ * Turn the simulated answer of a lock into the answer of the pool, which is what the forms read.
++ */
++export async function toPoolSimulation(
++  network: Network,
++  poolId: string,
++  userId: string,
++  sim: rpc.Api.SimulateTransactionResponse
++): Promise<rpc.Api.SimulateTransactionResponse> {
++  if (rpc.Api.isSimulationError(sim)) {
++    // The lock's own errors are 1 to 7, and `parseError` has other names for these numbers. Without
++    // them it finds the error of the pool or the token, further down in the event log.
++    const reason = sim.error.startsWith('HostError: Error(Contract, #2)')
++      ? 'This is more of one asset than may leave the pool within an hour. Try less, or try again later.'
++      : undefined;
++    return {
++      ...sim,
++      error: sim.error.replace(/Error\(Contract, #[1-7]\)/g, ''),
++      reason,
++    } as LockError;
++  }
++  const reason = await getRefusal(network, sim);
++  if (reason) {
++    const { _parsed, id, latestLedger, events } = sim;
++    return { _parsed, id, latestLedger, events, error: reason, reason } as LockError;
++  }
++  // The pool saves the new positions of the user, so they are among the changes to the ledger.
++  const key = Positions.ledgerKey(poolId, userId).toXdr('base64');
++  const saved = sim.stateChanges!.find((change) => change.key.toXdr('base64') === key)!.after!;
++  const retval = xdr.expectUnionVariant(saved.data, 'contractData').contractData.val;
++  return { ...sim, result: { ...sim.result!, retval } };
++}
+diff --git a/src/utils/txSim.tsx b/src/utils/txSim.tsx
+index 76502eb..7a4feaf 100644
+--- a/src/utils/txSim.tsx
++++ b/src/utils/txSim.tsx
+@@ -4,6 +4,7 @@ import { rpc } from '@stellar/stellar-sdk';
+ import { OpaqueButton } from '../components/common/OpaqueButton';
+ import { useWallet } from '../contexts/wallet';
+ import theme from '../theme';
++import { LockError } from './lock';
+ 
+ export function RestoreButton({
+   simResponse,
+@@ -87,7 +88,8 @@ export function getErrorFromSim(
+     errorProps.isError = true;
+     errorProps.isSubmitDisabled = true;
+     errorProps.isMaxDisabled = false;
+-    errorProps.reason = error.message || ContractErrorType[error.type];
++    errorProps.reason =
++      (simulationResult as LockError).reason || error.message || ContractErrorType[error.type];
+     errorProps.disabledType = 'error';
+     return errorProps;
+   }

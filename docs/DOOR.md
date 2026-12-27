@@ -187,7 +187,7 @@ From step 2 to step 4 nobody in debt can borrow or withdraw collateral. The pool
 
 ## For an app
 
-Blend has a toolkit for apps, [`@blend-capital/blend-sdk`](https://www.npmjs.com/package/@blend-capital/blend-sdk). We tried version 4.0.0. The loan it builds goes through the door as it is. **Two lines change, and there is one new case.**
+Blend has a toolkit for apps, [`@blend-capital/blend-sdk`](https://www.npmjs.com/package/@blend-capital/blend-sdk). We tried version 4.0.0. The loan it builds goes through the door as it is. **In a small script two lines change, and there is one new case. A whole web app needs [more](#blends-own-web-app).**
 
 | | Pool without the door | Pool with the door |
 |---|---|---|
@@ -201,7 +201,7 @@ Blend has a toolkit for apps, [`@blend-capital/blend-sdk`](https://www.npmjs.com
 cd examples && npm ci && node borrow-through-the-door.ts
 ```
 
-In our run both pools paid 10 sUSDC at the normal price ([without](https://stellar.expert/explorer/testnet/tx/8734e9614b804a46c4803481a0ead851bf06648745eeed10dcfee952b382b2cc), [with](https://stellar.expert/explorer/testnet/tx/a3010f695738ae1f49aaab96218daeb0e1d21b0303d59118e132fb1852a852dd)). At the false price the pool without the door [paid 1,000 sUSDC](https://stellar.expert/explorer/testnet/tx/efe1f45acd023e96341130d64fa8536c52751c550f216bf5a8b0d1aa266229de), and the door [refused](https://stellar.expert/explorer/testnet/tx/331c17b9d6203e0e9f62c8afc443aa624f2060b6a5f04f8c80eb8f18ba23b6e8). `flashLoan` changes in the same two lines ([paid](https://stellar.expert/explorer/testnet/tx/31f77c499111fea78ba3bd0a299445cb505ce238c81433be07d570367abd945e), [refused](https://stellar.expert/explorer/testnet/tx/642fa088dea864e44777df6fd71b8e316df26bfea522cfb53996349f590a358c)).
+In our run both pools paid 10 sUSDC at the normal price ([without](https://stellar.expert/explorer/testnet/tx/8734e9614b804a46c4803481a0ead851bf06648745eeed10dcfee952b382b2cc), [with](https://stellar.expert/explorer/testnet/tx/a3010f695738ae1f49aaab96218daeb0e1d21b0303d59118e132fb1852a852dd)). At the false price the pool without the door [paid 1,000 sUSDC](https://stellar.expert/explorer/testnet/tx/efe1f45acd023e96341130d64fa8536c52751c550f216bf5a8b0d1aa266229de), and the door [refused](https://stellar.expert/explorer/testnet/tx/331c17b9d6203e0e9f62c8afc443aa624f2060b6a5f04f8c80eb8f18ba23b6e8). In the script `flashLoan` changes in the same two lines ([paid](https://stellar.expert/explorer/testnet/tx/31f77c499111fea78ba3bd0a299445cb505ce238c81433be07d570367abd945e), [refused](https://stellar.expert/explorer/testnet/tx/642fa088dea864e44777df6fd71b8e316df26bfea522cfb53996349f590a358c)).
 
 What a real app has to get right:
 
@@ -216,9 +216,15 @@ Everything an app reads still comes from the pool. Deposits and repayments may g
 
 An app can find the door by itself: it is the pool's admin, `pool.metadata.admin` in Blend's toolkit. Any contract can be an admin, though. So check first that its code is the door's, sha256 `4da09276caaa09cb7599554218168c3f63124e42116e318f81f9c4a0534442c1`. GitHub's Windows machine [builds the same bytes](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52166438101) from the source. A Linux build has the same size and another hash.
 
-**Blend's own page would need the same changes.** Going by its code of 10 December 2026, it reads each simulated loan with [the pool's parser](https://github.com/blend-capital/blend-ui/blob/eea41c0cedc734ac23e7746c691b6633d9acd166/src/components/borrow/BorrowAnvil.tsx#L107), and shows every transaction that succeeded [as a success](https://github.com/blend-capital/blend-ui/blob/eea41c0cedc734ac23e7746c691b6633d9acd166/src/contexts/wallet.tsx#L460-L465). We read that code and did not run it.
-
 A test compares the arguments in both contract files, so we notice if they drift apart: [`door-interface.test.ts`](../packages/sdk/test/door-interface.test.ts).
+
+### Blend's own web app
+
+**It took 120 added lines in 5 files,** 92 of them code. We changed a copy of [Blend's open-source app](https://github.com/blend-capital/blend-ui/tree/eea41c0cedc734ac23e7746c691b6633d9acd166) of 10 December 2026. With only the address changed, its loan form was still loading after 45 seconds. [The change, the run and pictures of the app as it is and changed](../examples/blend-ui/README.md).
+
+On the test network a program played the user, with a stand-in for the wallet, and [all 20 steps passed](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52173912711). The changed app got an honest loan paid. At a false price it showed the lock's reason and left the button off. When the price turned false while the wallet was open, the transaction lent nothing, and the app said so.
+
+We have not tried real wallets, phones or the auction form. Nobody at Blend asked for this change or has reviewed it.
 
 ## A pool whose admin can only set the status
 
@@ -352,7 +358,7 @@ cargo test -p firebreak-door
 
 This runs Blend's deployed pool code, our policy engine and the door together. The calls of borrowers and liquidators carry real signatures. One test makes random calls in random order and checks after each that the number reads closed, that nobody in debt borrowed or withdrew collateral at an abnormal price, and that no hour went above the ceiling.
 
-We also put 51 mistakes into the door, one at a time, and a test catches each one. Three of them got past our first tests, so we added tests. [Every mistake](MUTANTS.md#the-price-door).
+We also put 61 mistakes into the door, one at a time, and a test catches each one. Some got past our first tests, so we added tests. [Every mistake](MUTANTS.md#the-price-door).
 
 The same tests on the built contract files:
 
