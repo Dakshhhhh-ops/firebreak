@@ -173,7 +173,7 @@ function facts(): string[] {
     `${calls('Every kind of request, alone and in every pair')} systematic`, `${calls('Random calls by five people')} random calls`,
     `${read('CLAIMS.md').match(/(\d+) checks, 0 failed/)![1]} ok, 0 failed`, `${rule.normal_rounds} normal prices`, `${(rule.min_hold_ledgers * 5) / 60} minutes`,
     // Not in a file of ours. Checked by hand, and each has its link and its row in CLAIMS.md.
-    '52% of its value', '22 December 2026', '$120,000', '105,000 USDC', '$42,500', '4-of-7 group', '27 December 2026', '15 December 2026, 22:51 UTC',
+    '52% of its value', '22 December 2026', '24 December 2026', '$120,000', '105,000 USDC', '$42,500', '4-of-7 group', '27 December 2026', '15 December 2026, 22:51 UTC',
   ];
 }
 /** Without the block that this script writes. It is compared as a whole. */

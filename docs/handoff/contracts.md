@@ -71,7 +71,7 @@ For the bot:
 
 ## Evidence hash
 
-When an incident opens, the engine stores a SHA-256 of everything `decide` was given, in `Incident.evidence_hash`. It is part of `incident_opened` and `incident_closed` too. So anyone can collect the public numbers later, hash them, and run `decide` on them to see why the brake fired. A match proves which numbers the contract used. It doesn't prove that the feed told the truth.
+When an incident opens, the engine stores a SHA-256 of everything `decide` was given, in `Incident.evidence_hash`. It is part of `incident_opened` and `incident_closed` too. So anyone can collect the public numbers later, hash them, and run `decide` on them to see why the stop fired. A match proves which numbers the contract used. It doesn't prove that the feed told the truth.
 
 A refreeze keeps its incident's hash: it doesn't look at the price.
 

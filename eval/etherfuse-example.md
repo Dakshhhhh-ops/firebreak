@@ -16,7 +16,7 @@ Every replay number below is in that file. The command runs offline.
 
 Pool `CDMAVJPFXPADND3YRL4BSM3AKZWCTFMX27GLLXCML3PD62HEQS5FPVAI`, read from mainnet at ledger 66130272 (22 Dec 2026, 12:32 UTC) with simulated calls.
 
-It is frozen: status 4, set by its admin on 28 Aug 2026 (transaction `ce45974c103982c8f2dd868c99f8409b66bd0ea9b234ff072f6fcc937750612c`). 53.28% of its backstop is queued for withdrawal (`packages/census/snapshots/census-2026-12-22.json`), so under Blend's rules the admin can set it to on-ice today but not to Active. **This example is about what a brake would do once borrowing is on again. It does not say the pool can reopen now.**
+It is frozen: status 4, set by its admin on 28 Aug 2026 (transaction `ce45974c103982c8f2dd868c99f8409b66bd0ea9b234ff072f6fcc937750612c`). 53.28% of its backstop is queued for withdrawal (`packages/census/snapshots/census-2026-12-22.json`), so under Blend's rules the admin can set it to on-ice today but not to Active. **This example is about what the emergency stop would do once borrowing is on again. It does not say the pool can reopen now.**
 
 The pool's oracle `CAVRP26CWW6IUEXBRA3Q2T2SHBUVBC2DF43M4E23LEZGW5ZEIB62HALS` is an adapter. Behind it are two feeds, both with 14 decimals and a round every 5 minutes. All five tokens have 7 decimals.
 

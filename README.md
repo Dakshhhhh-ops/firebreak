@@ -120,6 +120,8 @@ To freeze a pool means to stop new loans. We read the whole history of those 15 
 | Parallel | [Voted](https://gov.parallel.best/t/pip-62-l-use-hypernative-for-real-time-protocol-security-monitoring/518) $42,500 for a year of automatic monitoring and pausing |
 | Aave | Its emergency pause is held by [a 4-of-7 group](https://governance.aave.com/t/arfc-risk-stewards-cooldown-reduction-umbrella-pauser-role-reassignment/25068), the same number of signatures as at Fixed v2.1 |
 
+We asked three teams in public on 24 December 2026: [Reflector](https://github.com/reflector-network/reflector-node/issues/13), [the author of blend-utils](https://github.com/ddombrowsky/blend-utils/issues/4) and [BLNT](https://github.com/BLNT-Protocol/blnt-contracts-v3/issues/22). By 27 December 2026 nobody had answered.
+
 ## Who, at which moment, which command
 
 The first four only read. The last one sends test loans from a new wallet. We pasted each one into a fresh copy of this repository on 27 December 2026. You need Node 22.18 or newer, and Git Bash on Windows.

@@ -57,7 +57,7 @@ const CORE: Mutant[] = [
     id: 'C06', suite: 'core', file: decide,
     from: 'Some(m) if v.history >= cfg.min_history => m,',
     to: 'Some(m) if v.history > cfg.min_history => m,',
-    harm: 'With exactly the required history the brake stays off for one more round.',
+    harm: 'With exactly the required history the stop stays off for one more round.',
     gap: 'A missing test. The history was always far too short or more than enough, never exactly the minimum.',
   },
   {

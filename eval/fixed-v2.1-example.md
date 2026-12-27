@@ -145,7 +145,7 @@ The worst single print the adapter accepts, for whoever borrows and walks away. 
 - One wrong print on USDC or EURC can't pay against XLM: XLM's factor of 0.75 needs 1.4035x.
 - The supply caps are far above all these amounts and limit nothing.
 
-### What the brake covers
+### What the stop covers
 
 - **Covered, if the trigger lands first:** new borrowing, in all the directions above. At level 2 or 4 nobody can borrow any reserve.
 - **Not covered: liquidations.** If XLM is too low, or USDC too high, borrowers who are healthy can be liquidated at the wrong price. With 12.39M USDC borrowed in the pool, that is a real part of the risk. No Blend status stops it. A freeze even blocks borrowers from cancelling a liquidation auction.
