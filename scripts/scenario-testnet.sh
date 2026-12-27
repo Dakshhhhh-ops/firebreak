@@ -8,7 +8,7 @@
 #   scenario-testnet.sh status-admin  a pool controlled like Fixed v2.1: 4-of-7 hand-over, freeze, override, take-back
 #   scenario-testnet.sh twins     two equal pools, one bad price, February's loans on both. Then an ordinary move
 #   scenario-testnet.sh race 5    attacker against the real bot on the protected twin, 5 rounds (needs FIREBREAK_BOT)
-#   scenario-testnet.sh price     publishes one normal price on the main feed
+#   scenario-testnet.sh price     fresh normal prices on every test feed, then a simulated loan on every pool
 # sandbox can run while recover waits. Run the other phases one after the other.
 # From nothing: scripts/deploy-testnet.sh --fresh && scripts/scenario-testnet.sh
 set -euo pipefail
