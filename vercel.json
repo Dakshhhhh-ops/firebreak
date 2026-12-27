@@ -1,5 +1,6 @@
 {
   "installCommand": "cd packages/sdk && npm ci && cd ../web && npm ci",
   "buildCommand": "cd packages/web && VERCEL=1 npm run build",
-  "outputDirectory": "packages/web/dist"
+  "outputDirectory": "packages/web/dist",
+  "git": { "deploymentEnabled": { "live-log": false } }
 }
