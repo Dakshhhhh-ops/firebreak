@@ -124,16 +124,18 @@ async function deploy(): Promise<void> {
     await create('price_contract', from('oracle_aggregator'), { admin: pub('deployer'), base: { tag: 'Other', values: ['USD'] }, decimals: 7, max_age: 900n }, 'A copy of the code. Hands the prices of feed A on to the pool, but gives none for one round after a jump of more than 20% (60% for sXLM), the limits at BLNT Fixed.');
     await call('price_contract_feed', 'deployer', 'price_contract', 'add_oracle', { oracle_id: id('feed_a') });
     for (const [t, max_dev] of [['token_usdc', 20], ['token_xlm', 60], ['collateral', 20]] as const) await call(`price_contract_${t}`, 'deployer', 'price_contract', 'add_asset', { asset: stellarAsset(id(t)), oracle_id: id('feed_a'), oracle_asset: stellarAsset(id(t)), max_dev });
-    for (const t of ['token_usdc', 'token_xlm']) {
-      await call(`mint_${t}_insurance`, 'deployer', t, 'mint', { to: pub('deployer'), amount: 1_000n * UNIT });
-      await create(`exchange_${t}`, from('comet'), {}, `A copy of the code. Trades tBLND, in the role of BLNT, against ${t === 'token_usdc' ? 'sUSDC' : 'sXLM'}. The insurance fund takes its shares and values them by it.`);
+    // The fund asks its dollar whether it may still move it. Only a Stellar Asset Contract answers that, so the insurance is in tUSDC. Its issuer is the deployer, who needs no balance to pay in.
+    rec.contracts.insurance_usdc = { ...shared.contracts.token_usdc, tx: null, note: `${shared.contracts.token_usdc.note} The insurance is paid in it. The same token as in testnet.json.` };
+    await call('mint_token_xlm_insurance', 'deployer', 'token_xlm', 'mint', { to: pub('deployer'), amount: 1_000n * UNIT });
+    for (const t of ['insurance_usdc', 'token_xlm']) {
+      await create(`exchange_${t}`, from('comet'), {}, `A copy of the code. Trades tBLND, in the role of BLNT, against ${t === 'insurance_usdc' ? 'tUSDC' : 'sXLM'}. The insurance fund takes its shares and values them by it.`);
       await call(`exchange_${t}_init`, 'deployer', `exchange_${t}`, 'init', { controller: pub('deployer'), tokens: [id('token_blnd'), id(t)], weights: [8_000_000n, 2_000_000n], balances: [1_000n * UNIT, 25n * UNIT], swap_fee: 30_000n });
     }
     // The fund and the factory name each other. An address depends only on who creates the contract and on the salt, so this one is known before.
     const { id: pool_factory } = creationOf((await chain.build(pub('deployer'), deployOp(pub('deployer'), sha256(wasm(from('pool_factory'))), salt('pool_factory'), []), '0')).toXDR())!;
     await create('backstop', from('backstop'), {
-      blnt_usdc_token: id('exchange_token_usdc'), blnt_xlm_token: id('exchange_token_xlm'), emitter: pub('deployer'), blnt_token: id('token_blnd'), usdc_token: id('token_usdc'), xlm_token: id('token_xlm'), pool_factory, drop_list: [],
-    }, 'A copy of the code: the insurance fund. The pool asks it before every change of its status. What would send out new BLNT is missing here, a plain account stands in its place.');
+      blnt_usdc_token: id('exchange_insurance_usdc'), blnt_xlm_token: id('exchange_token_xlm'), emitter: id('emitter'), blnt_token: id('token_blnd'), usdc_token: id('insurance_usdc'), xlm_token: id('token_xlm'), pool_factory, drop_list: [],
+    }, 'A copy of the code: the insurance fund. The pool asks it before every change of its status. What sends out new BLNT there is the emitter of Blend here, and that one serves another fund.');
     await create('pool_factory', from('pool_factory'), { pool_init_meta: { pool_hash: Buffer.from(sha256(wasm(POOL_CODE)), 'hex'), backstop: id('backstop'), blnt_id: id('token_blnd') } }, 'A copy of the code. Made the pool, and tells the insurance fund what the insurance of a pool consists of.');
     check(id('pool_factory') === pool_factory, 'the insurance fund does not know this factory');
   } else {
@@ -144,7 +146,7 @@ async function deploy(): Promise<void> {
     await call('comet_join', 'deployer', 'comet', 'join_pool', { pool_amount_out: LP, max_amounts_in: [21n * LP, LP], user: pub('deployer') });
   }
   for (const t of ['token_usdc', 'token_xlm']) await call(`mint_${t}`, 'deployer', t, 'mint', { to: pub('supplier'), amount: POT });
-  rec.contracts.pool ??= { id: '', wasm_sha256: sha256(wasm(POOL_CODE)), tx: null, note: `${BLNT ? 'A copy of the code of BLNT Fixed on the test network, not that pool.' : 'Real Blend v2 pool WASM from the factory in testnet.json.'} Its admin is the status admin, which can set its status and nothing else.` };
+  rec.contracts.pool ??= { id: '', wasm_sha256: sha256(wasm(POOL_CODE)), tx: null, note: `${BLNT ? 'A copy of the published code of BLNT Fixed on the test network, set up by us, not that pool.' : 'Real Blend v2 pool WASM from the factory in testnet.json.'} Its admin is the status admin, which can set its status and nothing else.` };
   await step('deploy_pool', () => chain.invoke(keys.dao, id('pool_factory'), 'deploy', {
     admin: pub('dao'), name: 'Admin can only set the status', salt: salt('pool'), oracle: id('feed_a'), backstop_take_rate: 1_000_000, max_positions: 4, min_collateral: DOLLAR,
     // The price contract uses 7 decimals. BLNT Fixed's insurance has these three parts too, and no contract that may forbid somebody to borrow.
@@ -208,7 +210,7 @@ async function story(): Promise<void> {
     return { status, statusAdmin, inCharge };
   };
 
-  const copied = `A copy of the code of BLNT Fixed on the test network, not that pool. The pool, its factory, its insurance fund with two exchange pools, its price contract and its status admin run the published code, byte for byte. Ours are the tokens, both price feeds, the owners and whoever insures the pool. Nobody at BLNT has agreed to the door or was asked to install it. `;
+  const copied = `A copy of the published code of BLNT Fixed on the test network, set up by us, not that pool. The pool, its factory, its insurance fund with two exchange pools, its price contract and its status admin run the published code, byte for byte. Ours are the tokens, both price feeds, the owners and whoever insures the pool. Nobody at BLNT has agreed to the door or was asked to install it. `;
   rec.story = { note: `${BLNT ? copied : ''}One pool, before and after its owners let the door in. No bot and no trigger in any step.`, started_at: new Date().toISOString(), steps: [], setup: [] };
   const setup = async (sending: Promise<Sent>, why: string) => {
     const sent = await sending;

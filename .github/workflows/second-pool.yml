@@ -1,0 +1,62 @@
+name: second pool
+# The price door and the switch on the deployed code of mainnet's second lending pool, BLNT Fixed,
+# together with its status admin, its backstop and its price contract (vendor/README.md).
+# The switch's tests on the code of Precept's pools (precept.rs, random.rs) run each time.
+# First our code, then the built files in deployments/wasm.
+on:
+  workflow_dispatch:
+  push:
+    branches: [second-pool]
+permissions:
+  contents: read
+env:
+  FIREBREAK_POOL: blnt-v3
+  # Left out on purpose: our emergency stop accepts one exact build of the status admin,
+  # and this pool has another, so it refuses sooner than that test expects.
+  LEFT_OUT: the_emergency_stop_and_the_door_exclude_each_other
+jobs:
+  code:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: The switch on BLNT V3's pool, without the one test of the emergency stop (LEFT_OUT, above)
+        run: cargo test --locked -p firebreak-switch -- --nocapture --skip "$LEFT_OUT"
+      - name: The same tests on Blend v2, the pool they were written for, with nothing left out
+        if: ${{ !cancelled() }}
+        run: env -u FIREBREAK_POOL cargo test --locked -p firebreak-switch
+      - name: The door alone on BLNT V3's pool, which reads our feed itself, as an admin with every right
+        if: ${{ !cancelled() }}
+        run: FIREBREAK_POOL=blnt-v3-feed cargo test --locked -p firebreak-door
+      - name: The door alone, with BLNT Fixed's price contract between our feed and the pool
+        if: ${{ !cancelled() }}
+        run: cargo test --locked -p firebreak-door
+  files:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    env:
+      FIREBREAK_WASM_DIR: ${{ github.workspace }}/deployments/wasm
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: The switch on BLNT V3's pool, without the one test of the emergency stop (LEFT_OUT, above)
+        run: |
+          sha256sum deployments/wasm/{firebreak_switch,firebreak_door,firebreak_policy,thin_market_oracle}.wasm vendor/blnt-v3/*.wasm
+          cargo test --locked -p firebreak-switch -- --nocapture --skip "$LEFT_OUT"
+      - name: The door alone, as in the other job
+        if: ${{ !cancelled() }}
+        run: FIREBREAK_POOL=blnt-v3-feed cargo test --locked -p firebreak-door -- --nocapture
+      - name: The door alone, with the price contract, as in the other job
+        if: ${{ !cancelled() }}
+        run: cargo test --locked -p firebreak-door
+      - name: What the same loan costs on Blend v2, for the comparison
+        if: ${{ !cancelled() }}
+        run: env -u FIREBREAK_POOL cargo test --locked -p firebreak-switch what_the_way_through_the_door_costs -- --nocapture
+      - name: 600 random series of calls
+        if: ${{ !cancelled() }}
+        run: PROPTEST_CASES=600 cargo test --locked -p firebreak-switch random -- --nocapture
