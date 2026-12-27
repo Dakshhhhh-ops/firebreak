@@ -1,8 +1,8 @@
 {
- "made_at_utc": "2026-12-27T14:56:59Z",
+ "made_at_utc": "2026-12-27T15:07:02Z",
  "rehearsal": false,
  "void_because_changed": [],
- "status": "not started",
+ "status": "running",
  "start_utc": "2026-12-27T15:00:00Z",
  "end_utc": "2026-12-29T16:00:00Z",
  "counted_until_utc": null,
@@ -38,5 +38,5 @@
   "compared": 0,
   "different": 0
  },
- "newest_round_utc": "2026-12-27T14:55Z"
+ "newest_round_utc": "2026-12-27T15:05Z"
 }
