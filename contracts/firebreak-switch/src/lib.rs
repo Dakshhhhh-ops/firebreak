@@ -57,7 +57,9 @@ pub enum Error {
 
 #[contracttype]
 enum Key {
-    /// Who this contract obeys: the pool's owners, or the door.
+    /// The pool's owners. They get the status admin back together with the role.
+    Owner,
+    /// Who this contract obeys: the owners, or the door.
     Admin,
     /// Who may take that role with `accept_admin`.
     Offer,
@@ -113,22 +115,24 @@ pub struct Switch;
 #[contractimpl]
 impl Switch {
     /// One switch for one pool, whose admin is a status admin that serves no other
-    /// pool. `admin` are the owners. The door comes later, through `propose_admin`.
-    pub fn __constructor(e: Env, admin: Address, pool: Address) {
+    /// pool. It does nothing until `hand_over`.
+    pub fn __constructor(e: Env, owner: Address, pool: Address) {
         let status_admin = pool::Client::new(&e, &pool).get_admin();
-        set(&e, Key::Admin, admin);
+        set(&e, Key::Owner, owner.clone());
+        set(&e, Key::Admin, owner);
         set(&e, Key::Pool, pool);
         set(&e, Key::StatusAdmin, status_admin);
         set(&e, Key::Closed, false);
         e.storage().instance().extend_ttl(TTL_MIN, TTL_BUMP);
     }
 
-    // ---- the owners: the hand-over and the way out
+    // ---- the owners
 
-    /// Makes this contract the owner of the status admin. Whoever owns that one
-    /// today has to sign this very call, with the transfer inside it. The pool
+    /// Makes this contract the owner of the status admin and offers its own role to
+    /// `door`, whose `install` is the next and last step. Whoever owns the status
+    /// admin today has to sign this very call, with the transfer inside it. The pool
     /// keeps its status. `live_until_ledger` is any ledger from now on.
-    pub fn take_status_admin(e: Env, live_until_ledger: u32) {
+    pub fn hand_over(e: Env, door: Address, live_until_ledger: u32) {
         require_admin(&e);
         let c = status_admin_client(&e);
         c.transfer_ownership(&e.current_contract_address(), &live_until_ledger);
@@ -141,11 +145,13 @@ impl Switch {
             _ => LEVEL_UNSTABLE,
         };
         set(&e, Key::Status, status);
+        set(&e, Key::Offer, door);
     }
 
-    /// Hands the status admin to `to`, after the door gave its role back. If `to`
-    /// doesn't sign this call as well, the ownership stays on offer until
-    /// `live_until_ledger`, for the status admin's own `accept_ownership`.
+    /// The way out is the door's `give_back`. This one is for owners who stop before
+    /// `install`, and for a successor who got the role. If `to` doesn't sign this
+    /// call as well, the ownership stays on offer until `live_until_ledger`, for the
+    /// status admin's own `accept_ownership`.
     pub fn return_status_admin(e: Env, to: Address, live_until_ledger: u32) {
         require_admin(&e);
         let c = status_admin_client(&e);
@@ -177,8 +183,9 @@ impl Switch {
         set(&e, Key::Offer, new_admin);
     }
 
-    /// Fails until the status admin belongs to this contract. Otherwise a door
-    /// could close the pool with its owner's signature and never open it.
+    /// The owners get the status admin back in the same call. Fails while that isn't
+    /// this contract's. Otherwise a door could close the pool with its owner's
+    /// signature and never open it.
     pub fn accept_admin(e: Env) -> Result<(), Error> {
         let offer = e.storage().instance().get(&Key::Offer);
         let offer: Address = offer.ok_or(Error::NoOffer)?;
@@ -187,8 +194,13 @@ impl Switch {
         if c.get_owner() != Some(me.clone()) {
             return Err(Error::NotReady);
         }
-        // Withdraws an offer that `return_status_admin` left open.
-        c.transfer_ownership(&me, &e.ledger().sequence());
+        let owner: Address = get(&e, Key::Owner);
+        let home = offer == owner;
+        // This also ends an offer that `return_status_admin` left open.
+        c.transfer_ownership(if home { &owner } else { &me }, &e.ledger().sequence());
+        if home {
+            let _ = c.try_accept_ownership();
+        }
         set(&e, Key::Admin, offer);
         e.storage().instance().remove(&Key::Offer);
         Ok(())
@@ -303,7 +315,7 @@ impl Switch {
         get(&e, Key::StatusAdmin)
     }
 
-    /// What the owners last wanted. Fails before `take_status_admin`.
+    /// What the owners last wanted. Fails before `hand_over`.
     pub fn owners_status(e: Env) -> u32 {
         get(&e, Key::Status)
     }

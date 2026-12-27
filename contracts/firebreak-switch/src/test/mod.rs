@@ -72,8 +72,7 @@ struct T {
 /// in charge, with a policy and a rule for each asset.
 fn setup() -> T {
     let t = bare();
-    t.switch.take_status_admin(&t.soon());
-    t.switch.propose_admin(&t.door.address);
+    t.switch.hand_over(&t.door.address, &t.soon());
     t.door.install();
     t
 }
@@ -127,10 +126,10 @@ fn owned_by(w: World, owner: Address) -> T {
     t
 }
 
-fn deploy_switch(e: &Env, admin: &Address, pool: &Address) -> SwitchClient<'static> {
+fn deploy_switch(e: &Env, owner: &Address, pool: &Address) -> SwitchClient<'static> {
     let id = match wasm("firebreak_switch") {
-        Some(code) => e.register(code.as_slice(), (admin, pool)),
-        None => e.register(Switch, (admin, pool)),
+        Some(code) => e.register(code.as_slice(), (owner, pool)),
+        None => e.register(Switch, (owner, pool)),
     };
     SwitchClient::new(e, &id)
 }

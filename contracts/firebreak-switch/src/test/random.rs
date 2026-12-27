@@ -43,6 +43,13 @@ fn ops() -> impl Strategy<Value = Op> {
     let percent = || prop::sample::select(std::vec![1, 14, 95, 100, 100, 100, 103, 200, 10_000]);
     let queue = prop::sample::select(std::vec![0, 0, 0, 40, 55, 80]);
     let status = prop::sample::select(std::vec![0, 0, 0, 0, 1, 2, 3, 3, 4]);
+    let other = std::vec![
+        Op::UpdateStatus,
+        Op::Close,
+        Op::GiveBack,
+        Op::Install,
+        Op::Install,
+    ];
     prop_oneof![
         14 => (any::<bool>(), any::<bool>(), list)
             .prop_map(|(spare, door, list)| Op::Ask { spare, door, list }),
@@ -53,11 +60,8 @@ fn ops() -> impl Strategy<Value = Op> {
         1 => (1..5_000u64).prop_map(Op::Wait),
         1 => (1..=100u32).prop_map(Op::Liquidate),
         2 => queue.prop_map(Op::Queue),
-        2 => Just(Op::UpdateStatus),
-        2 => Just(Op::Close),
         2 => status.prop_map(Op::Status),
-        1 => Just(Op::GiveBack),
-        5 => Just(Op::Install),
+        9 => prop::sample::select(other),
     ]
 }
 
@@ -145,12 +149,13 @@ fn run(ops: List<Op>) -> Result<[u32; 4], TestCaseError> {
             // Always possible, whatever happened before.
             Op::GiveBack if in_charge => {
                 t.door.give_back(&t.owner);
-                prop_assert_eq!(t.switch.get_admin(), t.owner.clone());
+                let back = (t.switch.get_admin(), t.status_admin.get_owner().unwrap());
+                prop_assert_eq!(back, (t.owner.clone(), t.owner.clone()));
             }
             Op::GiveBack => {}
             Op::Install if in_charge => prop_assert!(t.door.try_install().is_err()),
             Op::Install => {
-                t.switch.propose_admin(&t.door.address);
+                t.switch.hand_over(&t.door.address, &t.soon());
                 let _ = t.door.try_install(); // Blend may not allow it now
             }
         }
