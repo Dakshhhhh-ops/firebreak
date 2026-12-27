@@ -43,7 +43,7 @@ put() {
   mkdir -p "$dir/logs" && cp eval/forward/live-log/.gitattributes eval/forward/live-log/vercel.json "$dir" || return 1
   # Whole lines only: the next one may be half written.
   head -n "$(wc -l <"$log")" "$log" >"$dir/logs/$(basename "$log")" || return 1
-  env -u GH_TOKEN -u GIT_CONFIG_VALUE_0 node scripts/attack-log.ts count --logs "$dir/logs" --json "$dir/summary.json" --md "$dir/README.md" >/dev/null || echo "::warning::the count was not updated" >&2
+  env -u GH_TOKEN -u GIT_CONFIG_VALUE_0 node scripts/attack-log.ts count --logs "$dir/logs" --json "$dir/summary.json" --md "$dir/README.md" --svg "$dir/badge.svg" >/dev/null || echo "::warning::the count was not updated" >&2
   git -C "$dir" add -A || return 1
   if git -C "$dir" diff --cached --quiet; then return 0; fi
   git -C "$dir" -c user.name="${ATTACK_AUTHOR:-github-actions[bot]}" -c user.email="${ATTACK_EMAIL:-41898282+github-actions[bot]@users.noreply.github.com}" \
@@ -82,6 +82,8 @@ run() {
   # After a failure GitHub's timer starts the next one, so that a job that can't work doesn't start itself over and over.
   if ((failed == 0)) && ! is_over; then
     gh workflow run attack-log.yml -R "$GITHUB_REPOSITORY" --ref "${GITHUB_REF_NAME:-main}" || echo "::warning::could not start the next job"
+    # GitHub's timer has not started test-pools.yml once in this repository, so every job of ours does.
+    gh workflow run test-pools.yml -R "$GITHUB_REPOSITORY" --ref "${GITHUB_REF_NAME:-main}" || echo "::warning::could not start test-pools"
   fi
   return "$failed"
 }

@@ -96,6 +96,14 @@ export function page(s: AttackSummary): string {
   ].join('\n');
 }
 
+/** `door_total` as a picture for the README, so that its first screen waits for no other website. */
+export const badge = (s: AttackSummary) => `<svg xmlns="http://www.w3.org/2000/svg" width="390" height="26" role="img" aria-label="Attacks on the pool with Firebreak: ${s.door_total}">
+  <rect width="390" height="26" rx="4" fill="#4d5d6c"/>
+  <path d="M232 0h154a4 4 0 0 1 4 4v18a4 4 0 0 1-4 4H232z" fill="#13212e"/>
+  <g fill="#fff" font-family="Segoe UI,Helvetica Neue,Helvetica,Arial,sans-serif" font-size="14" text-anchor="middle"><text x="116" y="18">Attacks on the pool with Firebreak</text><text x="311" y="18" font-weight="700">${s.door_total}</text></g>
+</svg>
+`;
+
 /** The log on the branch, without touching the working copy. */
 function fromBranch(): LogFile[] {
   const git = (...a: string[]) => execFileSync('git', a, { cwd: fileURLToPath(new URL('..', import.meta.url)), encoding: 'utf8', maxBuffer: 1 << 28 });
@@ -123,7 +131,7 @@ async function run(out: string, by: string, minutes: number, once: boolean): Pro
 async function main(): Promise<void> {
   const { values: o, positionals: [phase] } = parseArgs({
     allowPositionals: true,
-    options: { logs: { type: 'string' }, json: { type: 'string' }, md: { type: 'string' }, out: { type: 'string' }, by: { type: 'string', default: 'laptop' }, minutes: { type: 'string', default: '100000' }, once: { type: 'boolean', default: false } },
+    options: { logs: { type: 'string' }, json: { type: 'string' }, md: { type: 'string' }, svg: { type: 'string' }, out: { type: 'string' }, by: { type: 'string', default: 'laptop' }, minutes: { type: 'string', default: '100000' }, once: { type: 'boolean', default: false } },
   });
   if (phase === 'run' && o.out) return run(resolve(o.out), o.by, Number(o.minutes), o.once);
   if (phase !== 'count') throw new Error('usage: attack-log.ts count | run --out <file>');
@@ -132,6 +140,7 @@ async function main(): Promise<void> {
   if (!s) return console.log('no round in the log yet');
   if (o.json) writeFileSync(o.json, JSON.stringify(s, null, 1) + '\n');
   if (o.md) writeFileSync(o.md, page(s));
+  if (o.svg) writeFileSync(o.svg, badge(s));
   console.log(page(s));
 }
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();
