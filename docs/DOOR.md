@@ -216,7 +216,7 @@ A test compares the arguments in both contract files, so we notice if they drift
 
 ## Limits
 
-- **It needs the full admin role.** A [new pool](#open-a-pool-with-the-door) can have it from the start. We found no large open mainnet pool that could install it today. Fixed v2.1 can't: its admin is a contract that may only set the status.
+- **It needs the full admin role.** We found no large open mainnet pool that could install it today. Fixed v2.1 can't: its admin is a contract that may only set the status.
 - **It excludes the brake.** Both need to be the pool's admin.
 - **Liquidations at a bad price stay open.** Anybody can start one straight at the pool, and Blend has no setting that stops it. A borrower can cancel a false one through the door once the prices pass again.
 - **The door does not see liquidations.** They run straight at the pool on Blend's own terms: the longer nobody bids, the less the bidder pays, down to nothing after [400 ledgers](https://github.com/blend-capital/blend-contracts-v2/blob/0bf9b74d22affa230554c0422d29936011c61e75/pool/src/auctions/auction.rs#L212-L221), about 33 minutes. So a pool with the door still needs somebody who bids, as every Blend pool does. Debt that is left over goes to the backstop.
