@@ -2,7 +2,7 @@
 //   node scripts/mutants/compare.ts 2/4       puts the second quarter of the door's and the rule library's mistakes
 //                                             from list.ts, and of our own below, into this checkout, one at a time, and puts them out again
 //   node scripts/mutants/compare.ts D07 C03   only these
-// PROPTEST_CASES and MODEL_STEPS say how long it looks for each. Prints one line per mistake, then the count.
+// PROPTEST_CASES and MODEL_STEPS say how long it looks for each. Prints one line per mistake, then the count. Results: docs/MODEL.md
 import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { MUTANTS } from './list.ts';
