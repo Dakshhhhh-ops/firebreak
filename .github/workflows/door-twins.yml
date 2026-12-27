@@ -2,6 +2,8 @@ name: door-twins
 # Only on this branch: a quick look at version 2 of the door, and the switch behind it.
 on:
   workflow_dispatch:
+  push:
+    branches: [long-calls]
 permissions:
   contents: read
 concurrency:
@@ -18,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        code: [native, built, second pool, as in ci]
+        code: [native, built, second pool]
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -30,7 +32,7 @@ jobs:
       - if: matrix.code == 'built'
         run: echo "FIREBREAK_WASM_DIR=$PWD/deployments/wasm" >> "$GITHUB_ENV"
       - if: matrix.code == 'second pool'
-        run: echo "FIREBREAK_POOL=blnt-v3" >> "$GITHUB_ENV"
+        run: echo "FIREBREAK_POOL=blnt-v3-feed" >> "$GITHUB_ENV"
       - if: matrix.code == 'as in ci'
         run: echo "CARGO_PROFILE_DEV_OPT_LEVEL=0" >> "$GITHUB_ENV"
       - run: cargo test --locked -p firebreak-door -- --nocapture

@@ -430,7 +430,10 @@ fn a_token_or_a_feed_with_its_own_code_gets_no_further() {
         let wallet = relay(&t);
         let calls = wishes(&t, &wallet.address);
         let foreign = if token { xlm } else { &t.w.feed.address };
+        let (pool, held) = (&t.pool.address, t.w.balance(&t.pool.address, xlm));
         e.register_at(foreign, Relay, ());
+        // BLNT's pool stops if it holds less than its books say.
+        e.as_contract(foreign, || e.storage().instance().set(pool, &held));
         let foreign = RelayClient::new(e, foreign);
         let go = (wallet.address.clone(), symbol_short!("run"), Vec::new(e));
         foreign.aim(&vec![e, go]);

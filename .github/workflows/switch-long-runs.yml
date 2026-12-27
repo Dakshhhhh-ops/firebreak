@@ -40,6 +40,9 @@ jobs:
       - name: The attacks on the second pool's code
         if: ${{ !cancelled() && matrix.search != 'random calls' && matrix.code == 'native' }}
         run: FIREBREAK_POOL=blnt-v3 cargo test --locked -p firebreak-switch attacks -- --nocapture
+      - name: Only on this branch. The door on that code, which the run before this one left out
+        if: ${{ !cancelled() && matrix.search != 'random calls' && matrix.code == 'native' }}
+        run: FIREBREAK_POOL=blnt-v3-feed cargo test --locked -p firebreak-door -- --nocapture
       # To repeat a failure: PROPTEST_CASES=100 and PROPTEST_RNG_SEED with the seed that the log names.
       - name: Random calls, four at a time for 30 minutes, always with a new seed
         if: matrix.search == 'random calls'
