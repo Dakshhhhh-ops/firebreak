@@ -10,25 +10,23 @@
 //! simulated. Neither pool's team had a part in this.
 use firebreak_backfill::load;
 use firebreak_fixtures::{
-    pool, FlashReceiver, BORROW, REPAY, SUPPLY_COLLATERAL, UNIT, WITHDRAW, WITHDRAW_COLLATERAL,
+    pool, BORROW, REPAY, SUPPLY_COLLATERAL, UNIT, WITHDRAW, WITHDRAW_COLLATERAL,
 };
 use serde_json::{json, Value};
 use soroban_sdk::{
     map,
-    testutils::{
-        Address as _, EnvTestConfig, HostError, Ledger as _, SnapshotSource, SnapshotSourceInput,
-    },
+    testutils::{EnvTestConfig, HostError, Ledger as _, SnapshotSource, SnapshotSourceInput},
     token::TokenClient,
     vec,
     xdr::{
-        ContractCodeEntry, ContractCodeEntryExt, Hash, LedgerEntry, LedgerEntryData,
+        ContractCodeEntry, ContractCodeEntryExt, ContractId, Hash, LedgerEntry, LedgerEntryData,
         LedgerEntryExt, LedgerKey, Limits, ReadXdr, ScAddress, ScVal, WriteXdr,
     },
     Address, Bytes, BytesN, ConversionError, Env, IntoVal, InvokeError, Map, String as Text,
     Symbol, TryIntoVal, Val, Vec as SVec, U256,
 };
 use std::{
-    cell::RefCell,
+    cell::{Cell, RefCell},
     collections::{BTreeMap, BTreeSet},
     path::PathBuf,
     rc::Rc,
@@ -46,6 +44,9 @@ mod door {
 mod switch {
     soroban_sdk::contractimport!(file = "../../deployments/wasm/firebreak_switch.wasm");
 }
+
+/// Takes a flash loan and hands it to the borrower.
+const RECEIVER: &[u8] = include_bytes!("../../../../deployments/wasm/flash_receiver.wasm");
 
 const POOLS: [&str; 2] = ["fixed-v2.1", "blnt-fixed"];
 /// Our name, the place on Reflector's feed, and RedStone's name. In the order of both pools' reserves.
@@ -96,9 +97,10 @@ fn place(asset: &str) -> usize {
 }
 
 /// The copied entries. `unknown` collects what somebody asked for and nobody looked up on the real ledger.
+#[derive(Clone)]
 struct Copied {
     entries: BTreeMap<LedgerKey, (Rc<LedgerEntry>, Option<u32>)>,
-    absent: BTreeSet<LedgerKey>,
+    absent: Rc<BTreeSet<LedgerKey>>,
     closed_at: u64,
     unknown: Rc<RefCell<BTreeSet<LedgerKey>>>,
 }
@@ -121,6 +123,20 @@ impl Copied {
     }
 }
 
+/// An empty test ledger in front of these entries.
+fn ledger(source: &Copied) -> Env {
+    let mut e = Env::from_ledger_snapshot(SnapshotSourceInput {
+        source: Rc::new(source.clone()),
+        ledger_info: None,
+        snapshot: None,
+    });
+    e.set_config(NO_FILES);
+    e.mock_all_auths();
+    e.cost_estimate().budget().reset_unlimited();
+    e.cost_estimate().disable_resource_limits(); // `replay` compares, and counts what is over
+    e
+}
+
 impl SnapshotSource for Copied {
     fn get(
         &self,
@@ -135,6 +151,19 @@ impl SnapshotSource for Copied {
     }
 }
 
+/// A made-up address: zeros and a number.
+fn stranger(e: &Env, number: u32) -> Address {
+    let mut id = [0; 32];
+    id[28..].copy_from_slice(&number.to_be_bytes());
+    let address = ScAddress::Contract(ContractId(Hash(id)));
+    address.try_into_val(e).unwrap()
+}
+
+/// The same address on another test ledger.
+fn moved(e: &Env, address: &Address) -> Address {
+    ScAddress::from(address).try_into_val(e).unwrap()
+}
+
 struct Lock {
     door: door::Client<'static>,
     /// What the owners signed, in order.
@@ -146,7 +175,9 @@ struct World {
     e: Env,
     copy: Value,
     policies: Value,
-    unknown: Rc<RefCell<BTreeSet<LedgerKey>>>,
+    source: Copied,
+    /// How many addresses are made up so far.
+    people: Cell<u32>,
     pool: pool::Client<'static>,
     feed: Feed<'static>,
     owner: Address,
@@ -174,7 +205,7 @@ impl World {
         // The lock's own files too, as if somebody had uploaded them before. Otherwise every call in here would
         // pay for reading them in, and on the network none does.
         let env = Env::new_with_config(NO_FILES);
-        for wasm in [engine::WASM, switch::WASM, door::WASM] {
+        for wasm in [engine::WASM, switch::WASM, door::WASM, RECEIVER] {
             let hash = env.crypto().sha256(&Bytes::from_slice(&env, wasm));
             let entry = LedgerEntry {
                 last_modified_ledger_seq: 0,
@@ -191,20 +222,14 @@ impl World {
         let absent = copy["absent"].as_array().unwrap().iter();
         let absent =
             absent.map(|k| LedgerKey::from_xdr_base64(k.as_str().unwrap(), Limits::none()));
-        let unknown = Rc::new(RefCell::new(BTreeSet::new()));
         let closed_at = copy["closed_at"].as_u64().unwrap();
         let source = Copied {
             entries,
-            absent: absent.map(Result::unwrap).collect(),
+            absent: Rc::new(absent.map(Result::unwrap).collect()),
             closed_at,
-            unknown: unknown.clone(),
+            unknown: Rc::default(),
         };
-        let mut e = Env::from_ledger_snapshot(SnapshotSourceInput {
-            source: Rc::new(source),
-            ledger_info: None,
-            snapshot: None,
-        });
-        e.set_config(NO_FILES);
+        let e = ledger(&source);
         e.ledger().with_mut(|l| {
             l.sequence_number = number(&copy["ledger"]);
             l.timestamp = closed_at;
@@ -212,9 +237,6 @@ impl World {
             l.min_temp_entry_ttl = 1_000_000;
             l.max_entry_ttl = 3_110_400;
         });
-        e.mock_all_auths();
-        e.cost_estimate().budget().reset_unlimited();
-        e.cost_estimate().disable_resource_limits(); // `replay` compares, and counts what is over
 
         let policies = parse(&read("policies.json"));
         let at = |v: &Value| Address::from_str(&e, v.as_str().unwrap());
@@ -223,17 +245,44 @@ impl World {
             pool: pool::Client::new(&e, &at(&copy["pool"])),
             feed: Feed::new(&e, &at(&policies["XLM"]["policy"]["feed"])),
             owner: admin.get_owner().unwrap(),
-            receiver: e.register_at(&Address::generate(&e), FlashReceiver, ()),
+            receiver: stranger(&e, 0),
+            people: Cell::new(1),
             lock: None,
             copy,
             policies,
-            unknown,
+            source,
             e,
         };
+        w.e.register_at(&w.receiver, RECEIVER, ());
         for (asset, _, _) in ASSETS {
             w.give(&w.receiver, asset, 0); // for a new entry the token would look at its issuer's account
         }
         w
+    }
+
+    /// The same state on an empty test ledger. A test ledger charges for everything that it touched since it
+    /// began, the network only for what the transaction touches. So each loan needs a new one.
+    fn renew(&mut self) {
+        // shortcut: an entry of the copy that was deleted would come back, no request here deletes one
+        for (key, (entry, until)) in self.e.to_ledger_snapshot().ledger_entries {
+            let entry = (Rc::new(*entry), until);
+            self.source.entries.insert(*key, entry);
+        }
+        let e = ledger(&self.source);
+        e.ledger().set(self.e.ledger().get());
+        self.pool = pool::Client::new(&e, &moved(&e, &self.pool.address));
+        self.feed = Feed::new(&e, &moved(&e, &self.feed.address));
+        self.owner = moved(&e, &self.owner);
+        self.receiver = moved(&e, &self.receiver);
+        if let Some(lock) = &mut self.lock {
+            lock.door = door::Client::new(&e, &moved(&e, &lock.door.address));
+        }
+        self.e = e;
+    }
+
+    fn made_up(&self) -> Address {
+        self.people.set(self.people.get() + 1);
+        stranger(&self.e, self.people.get())
     }
 
     fn with_lock(name: &str, rest: u32, sources: usize) -> World {
@@ -254,7 +303,7 @@ impl World {
     /// The lock goes in as docs/DOOR.md says, with a policy that eval/rehearsal/policies.json proposes.
     fn put_in(&mut self, rest: u32, sources: usize) {
         let (e, owner) = (&self.e, &self.owner);
-        let made = || Address::generate(e);
+        let made = || self.made_up();
         // Anybody can deploy these three. None of them has a right at the pool yet.
         let engine = e.register_at(&made(), engine::WASM, (owner, made()));
         let switch = e.register_at(&made(), switch::WASM, (owner, &self.pool.address, rest));
@@ -371,7 +420,7 @@ impl World {
 
     /// Somebody new with plenty of every token, who lets the pool take what it is owed.
     fn somebody(&self) -> Address {
-        let who = Address::generate(&self.e);
+        let who = self.made_up();
         let until = self.e.ledger().sequence() + 1_000_000;
         for (asset, _, _) in ASSETS {
             self.give(&who, asset, PLENTY);
@@ -518,7 +567,7 @@ impl World {
 
     /// Nobody asked for an entry that isn't in the copy and wasn't looked up either.
     fn complete(&self) {
-        let unknown = self.unknown.borrow();
+        let unknown = self.source.unknown.borrow();
         for key in unknown.iter().take(20) {
             eprintln!("not in the copy: {key:?}");
         }
@@ -710,12 +759,18 @@ fn as_recorded(w: &World, who: &Address, side: &Value, later: u64) -> bool {
         && tokens.all(|(asset, n)| w.balance(&w.pool.address, asset) == amount(n))
 }
 
-struct Replay {
-    /// For each loan its transaction, the answer, and whether everything ended as on the real ledger, or
-    /// stayed as it was if the loan was refused.
-    loans: Vec<(String, String, bool)>,
-    /// By the number of assets that a loan is about: how many such loans, and the most that one of them used.
-    used: BTreeMap<usize, (u32, [i64; USES.len()])>,
+type Used = [i64; USES.len()];
+
+/// A real loan, run again.
+struct Again {
+    tx: String,
+    answer: String,
+    /// Whether everything ended as on the real ledger, or stayed as it was if the loan was refused.
+    same: bool,
+    assets: usize,
+    used: Used,
+    /// What the network counted for the whole real transaction: instructions and memory.
+    real: [i64; 2],
 }
 
 /// How many assets a loan is about: those that the borrower has, owes or asks for.
@@ -737,17 +792,14 @@ fn assets(loan: &Value) -> usize {
 /// Every loan again, in its order and at its own distance in time, at the prices of its own time. The feed
 /// writes every round that it wrote in those days, and before each loan the second source says what
 /// RedStone's contract said then. Chainlink's copied prices are too old by then and don't count.
-fn replay(w: &World, loans: &[Value]) -> Replay {
+fn replay(w: &mut World, loans: &[Value]) -> Vec<Again> {
     let at = |l: &Value| l["at"].as_u64().unwrap();
     let start = at(&loans[0]) / HOUR * HOUR - 3 * HOUR;
     let later = (w.now() / HOUR + 72) * HOUR - start; // whole hours, because the ceiling counts by the hour
     let rounds = load(&path("real-loans/prices-exchanges.csv.gz"));
     let mut rounds = rounds.iter().filter(|r| r.close > start).peekable();
-    let limits = USES.map(|what| w.copy["limits"][what].as_i64().unwrap());
-    let mut out = Replay {
-        loans: Vec::new(),
-        used: BTreeMap::new(),
-    };
+    let limits = limits(w);
+    let mut out = Vec::new();
     for loan in loans {
         while let Some(r) = rounds.next_if(|r| r.close < at(loan)) {
             let prices = std::array::from_fn(|i| r.prices[i].unwrap());
@@ -761,10 +813,10 @@ fn replay(w: &World, loans: &[Value]) -> Replay {
         }
         let who = w.somebody();
         rewind(w, &who, &loan["before"], later);
+        w.renew();
+        let who = moved(&w.e, &who);
         let mut answer = String::from(DONE);
-        let (count, most) = out.used.entry(assets(loan)).or_default();
-        *count += 1;
-        let mut used = [0i64; USES.len()];
+        let mut used: Used = [0; USES.len()];
         for call in loan["calls"].as_array().unwrap() {
             let list = call["list"].as_array().unwrap().iter().map(|r| {
                 let kind = r[0].as_u64().unwrap() as u32;
@@ -784,7 +836,6 @@ fn replay(w: &World, loans: &[Value]) -> Replay {
                 used[2].max(entries.into()),
                 used[3].max(r.write_entries.into()),
             ];
-            *most = std::array::from_fn(|i| most[i].max(used[i]));
             if let Some(i) = (0..USES.len()).find(|i| used[*i] > limits[*i]) {
                 answer = format!("more {} than one transaction may use", USES[i]);
                 rewind(w, &who, &loan["before"], later); // the network would undo it
@@ -795,19 +846,36 @@ fn replay(w: &World, loans: &[Value]) -> Replay {
         }
         let side = if answer == DONE { "after" } else { "before" };
         let same = as_recorded(w, &who, &loan[side], later);
-        let tx = loan["tx"].as_str().unwrap().into();
-        out.loans.push((tx, answer, same));
+        out.push(Again {
+            tx: loan["tx"].as_str().unwrap().into(),
+            answer,
+            same,
+            assets: assets(loan),
+            used,
+            real: [0, 1].map(|i| loan["used"][i].as_i64().unwrap()),
+        });
     }
     out
 }
 
-fn usage(replay: &Replay) -> Value {
-    let one = |(assets, (loans, most)): (&usize, &(u32, [i64; USES.len()]))| {
-        let mut row: Value = USES.into_iter().zip(*most).collect();
-        row["loans"] = json!(loans);
+fn limits(w: &World) -> Used {
+    USES.map(|what| w.copy["limits"][what].as_i64().unwrap())
+}
+
+/// By the number of assets that a loan is about: how many such loans, and the most that one of them used.
+fn usage(loans: &[Again]) -> Value {
+    let mut rows: BTreeMap<usize, (u32, Used)> = BTreeMap::new();
+    for l in loans {
+        let (count, most) = rows.entry(l.assets).or_default();
+        *count += 1;
+        *most = std::array::from_fn(|i| most[i].max(l.used[i]));
+    }
+    let row = |(assets, (count, most)): (usize, (u32, Used))| {
+        let mut row: Value = USES.into_iter().zip(most).collect();
+        row["loans"] = json!(count);
         (format!("{assets} assets"), row)
     };
-    replay.used.iter().map(one).collect()
+    rows.into_iter().map(row).collect()
 }
 
 // ---- a false price
@@ -948,6 +1016,7 @@ struct Without {
     settings: BTreeMap<String, String>,
     everything: BTreeMap<String, String>,
     day: Vec<String>,
+    loans: Vec<Again>,
 }
 
 /// Everything with the lock, for one choice of what the closed pool shows.
@@ -970,7 +1039,7 @@ fn locked(name: &str, rest: u32, sources: usize, loans: &[Value], without: &With
     w.complete();
 
     let mut w = World::with_lock(name, rest, sources);
-    let replayed = replay(&w, loans);
+    let replayed = replay(&mut w, loans);
     w.take_out();
     assert_eq!(w.fields(false), without.settings);
     let loan = [
@@ -982,7 +1051,19 @@ fn locked(name: &str, rest: u32, sources: usize, loans: &[Value], without: &With
 
     let mut why: BTreeMap<&str, u32> = BTreeMap::new();
     let mut refused = Vec::new();
-    for (tx, answer, same) in &replayed.loans {
+    // The whole real transaction with the lock: what it used, and what the lock adds to the loan in it.
+    let limits = limits(&w);
+    let mut whole = [0i64; 2];
+    let mut too_big = 0;
+    for (l, plain) in replayed.iter().zip(&without.loans) {
+        let sum: [i64; 2] = std::array::from_fn(|i| l.real[i] + l.used[i] - plain.used[i]);
+        whole = std::array::from_fn(|i| whole[i].max(sum[i]));
+        too_big += (0..2).any(|i| sum[i] > limits[i]) as u32;
+    }
+    for Again {
+        tx, answer, same, ..
+    } in &replayed
+    {
         assert!(same, "{tx}: {answer}, but not as recorded");
         if answer != DONE {
             *why.entry(answer).or_default() += 1;
@@ -996,6 +1077,7 @@ fn locked(name: &str, rest: u32, sources: usize, loans: &[Value], without: &With
         "through": loans.len() - refused.len(),
         "refused": refused,
         "most_that_one_loan_uses": usage(&replayed),
+        "real_transactions_with_the_lock": { "most_instructions": whole[0], "most_memory": whole[1], "over_the_limit": too_big },
     })
 }
 
@@ -1008,22 +1090,28 @@ fn report(name: &str, loans: &[Value]) -> Value {
     let flash = loans.iter().filter(|l| l["calls"][0].get("loan").is_some());
 
     // Without the lock the copy has to do what the real pool did, or nothing here would count.
-    let w = World::new(name);
+    let mut w = World::new(name);
     let without = Without {
         settings: w.fields(false),
         everything: w.fields(true),
         day: ordinary(&World::new(name), false),
+        loans: replay(&mut w, &loans),
     };
-    let control = replay(&w, &loans);
     w.complete();
-    let off = control
-        .loans
-        .iter()
-        .filter(|(_, answer, same)| answer != DONE || !same);
-    let off: Vec<_> = off.collect();
+    let off = without.loans.iter();
+    let off: Vec<_> = off.filter(|l| l.answer != DONE || !l.same).collect();
+    for l in &off {
+        println!(
+            "{name}: not as recorded without the lock: {} {}",
+            l.tx, l.answer
+        );
+    }
+    // No loan can need more than the whole real transaction that it was a part of. If one does, we measure wrong.
+    let more = without.loans.iter();
+    let more = more.filter(|l| l.used[1] > l.real[1] || l.used[0] > l.real[0]);
     println!(
-        "{name}: {} loans without the lock, not as recorded: {off:?}",
-        loans.len()
+        "{name}: {} loans measured above the real transaction",
+        more.count()
     );
     let paid = trick(&World::new(name));
     assert!(paid.iter().all(|a| a == "paid"), "{paid:?}");
@@ -1042,7 +1130,7 @@ fn report(name: &str, loans: &[Value]) -> Value {
         "loans": loans.len(),
         "flash_loans_among_them": flash.count(),
         "as_recorded_without_the_lock": loans.len() - off.len(),
-        "most_that_one_loan_uses_without_the_lock": usage(&control),
+        "most_that_one_loan_uses_without_the_lock": usage(&without.loans),
         "false_price_without_the_lock": paid,
         "false_price_with_the_lock": "refused",
         "same_with_and_without": without.day.iter().map(|s| s.split(':').next().unwrap()).collect::<Vec<_>>(),

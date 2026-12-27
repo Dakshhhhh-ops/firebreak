@@ -173,9 +173,11 @@ def loans(raw, redstone):
         if t["txHash"] not in wanted:
             continue
         name = wanted[t["txHash"]]
-        pool, calls = POOLS[name], []
+        pool, calls, used = POOLS[name], [], {}
         for event in (xdr.DiagnosticEvent.from_xdr(d).event for d in t["diagnosticEventsXdr"]):
             topics, data = event.body.v0.topics, event.body.v0.data
+            if topics[0] == scval.to_symbol("core_metrics"):  # what the network counted for the whole transaction
+                used[scval.to_native(topics[1])] = scval.to_native(data)
             if topics[0] != scval.to_symbol("fn_call") or topics[1] != scval.to_bytes(StrKey.decode_contract(pool)):
                 continue
             fn, args = scval.to_native(topics[2]), scval.to_native(data)
@@ -208,7 +210,7 @@ def loans(raw, redstone):
                 if asset in side["reserves"]:
                     side["reserves"][asset]["fee"] = fee
         newest = {a: list(prices[bisect.bisect_left(prices, (t["ledger"],)) - 1][1:]) for a, prices in second.items()}
-        head = {"tx": t["txHash"], "at": int(t["createdAt"]), "pool": name, "calls": calls, "second": newest}
+        head = {"tx": t["txHash"], "at": int(t["createdAt"]), "pool": name, "calls": calls, "used": [used["cpu_insn"], used["mem_byte"]], "second": newest}
         rows.append(((t["ledger"], t["applicationOrder"]), json.dumps({**head, **sides}, separators=(",", ":"))))
     assert len(rows) == len(wanted) == 842
     with open(os.path.join(HERE, "loans.jsonl"), "w", newline="\n") as f:
