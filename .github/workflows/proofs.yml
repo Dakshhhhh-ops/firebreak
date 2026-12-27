@@ -13,10 +13,8 @@ jobs:
       max-parallel: 3
       matrix:
         include:
-          - part: rule
-            tries: "cadical rule::a_stop_ends_only_when_the_price_is_back --no-memory-safety-checks;cadical rule::a_price_is_judged_by_earlier_rounds_only --no-memory-safety-checks;cadical rule::stops_exactly_when_a_limit_is_broken --no-memory-safety-checks;cadical rule::stops_exactly_when_a_limit_is_broken --no-memory-safety-checks --cbmc-args --unwindset _RINvYINtNtNtCs4cXAqsdDbql_4core5slice4iter4IterNtNtCs7xjFuE6AtuJ_14firebreak_core6decide8RefPriceENtNtNtNtBa_4iter6traits8iterator8Iterator8try_folduNCINvNvXs_NtNtB1E_8adapters4takeINtB2x_4TakepEB1y_8try_fold5checkRBJ_uINtNtNtBa_3ops12control_flow11ControlFlowB3q_ENCINvNvB1y_4find5checkB3q_QNCNvBL_6usable0E0E0IB3w_B3v_EEBN_.0:6"
-          - part: door
-            tries: "cvc5 door::whatever_leaves_out_of_step_counts --no-memory-safety-checks"
+          - part: shape
+            tries: "cvc5 rule::a_stop_ends_only_when_the_price_is_back --no-memory-safety-checks;cvc5 rule::a_price_is_judged_by_earlier_rounds_only --no-memory-safety-checks;cvc5 rule::stops_exactly_when_a_limit_is_broken --no-memory-safety-checks;cvc5 door::whatever_leaves_out_of_step_counts --no-memory-safety-checks"
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -38,10 +36,25 @@ jobs:
           copy=$(mktemp "$RUNNER_TEMP/smt/XXXXXX.smt2")
           cp "$file" "$copy"
           echo "$@" > "$copy.args"
+          python3 "$RUNNER_TEMP/shape.py" "$copy" > "$copy.shape"; head -c 3000000 "$copy" > "$copy.head"; rm "$copy"; exit 1
           exec "$RUNNER_TEMP/cvc5-Linux-x86_64-static/bin/cvc5" --solve-bv-as-int=sum "$@"
           END
           chmod +x bin/cvc5
           echo "$PWD/bin" >> "$GITHUB_PATH"
+          cat > shape.py <<'END'
+          # shape.py <file.smt2>: which kinds of lines make the solver file large
+          import re, collections, sys
+          cnt = collections.Counter(); size = collections.Counter(); sample = {}
+          name = re.compile(r'\|[^|]*\|')
+          for line in open(sys.argv[1], encoding='utf-8', errors='replace'):
+              k = name.sub('V', line[:3000])
+              k = re.sub(r'[0-9]+', 'N', k)[:110]
+              cnt[k] += 1; size[k] += len(line)
+              sample.setdefault(k, line[:700])
+          print(sys.argv[1], sum(cnt.values()), 'lines', sum(size.values()) // 10**6, 'MB')
+          for k, v in size.most_common(14):
+              print(v // 1000, 'kB', cnt[k], 'x', k.strip()); print('      ', sample[k].strip()[:600])
+          END
           cat > try.sh <<'END'
           log=$RUNNER_TEMP/log-$1-${2//:/_}$(tr -dc a-z- <<< "${*:3}" | cut -c1-60).txt
           ulimit -v 7500000
@@ -51,7 +64,7 @@ jobs:
       - run: rustup show active-toolchain || rustup toolchain install
       - run: tr ';' '\n' <<< "${{ matrix.tries }}" | xargs -P 2 -L 1 bash "$RUNNER_TEMP/try.sh"
       - if: always()
-        run: tail -n 25 "$RUNNER_TEMP"/log-*.txt; ls -la "$RUNNER_TEMP/smt"
+        run: tail -n 25 "$RUNNER_TEMP"/log-*.txt; cat "$RUNNER_TEMP"/smt/*.shape
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
