@@ -2,6 +2,9 @@
 
 use firebreak_core::{decide, recovered, DecideCfg, Reason, RecoveryCfg, RefPrice, Round, Verdict};
 
+// Kani reads `firebreak_core::decide` as the module of that name.
+use firebreak_core::decide as the_rule;
+
 /// Everything the rule is asked about. Every field can hold any value of its type.
 struct Case {
     now: u64,
@@ -197,7 +200,7 @@ fn any_verdict(_: u64, rounds: &[Round], _: &[RefPrice], _: &DecideCfg) -> Verdi
 
 /// A stop ends only if everything the rule asks for is true, and then it does end.
 #[kani::proof]
-#[kani::stub(firebreak_core::decide, any_verdict)]
+#[kani::stub(the_rule, any_verdict)]
 #[kani::stub(firebreak_core::math::deviation_bps, any_distance)]
 #[kani::unwind(25)]
 fn a_stop_ends_only_when_the_price_is_back() {
