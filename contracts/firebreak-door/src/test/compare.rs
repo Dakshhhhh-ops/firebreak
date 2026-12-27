@@ -219,7 +219,7 @@ enum What {
     /// The feed's price is as far from its median as the rule allows, and the other sources say
     /// the same. Direction, more and units as above.
     Move(bool, i128, i128),
-    /// The feed says the number that is too large for the contracts' arithmetic.
+    /// The feed says a number that is too large for the contracts' arithmetic.
     Huge,
     /// The newest price once more, with its old time.
     Again,
@@ -501,6 +501,8 @@ fn steps() -> impl Strategy<Value = Step> {
             .prop_map(|(way, n, list, ends)| Step::Rescue(way, n, list, ends)),
         8 => (0..12usize, 0..=101u32, prop::bool::weighted(0.8), 0..9usize)
             .prop_map(|(who, percent, look, list)| Step::Liquidate(who, percent, look, list)),
+    ];
+    let seldom = prop_oneof![
         3 => (1..=2u32, 0..12u32).prop_map(|(kind, how)| Step::Sell(kind, how)),
         2 => (0..4u32, 0..12usize).prop_map(|(kind, who)| Step::Clear(kind, who)),
         2 => (0..12usize).prop_map(Step::BadDebt),
@@ -529,7 +531,7 @@ fn steps() -> impl Strategy<Value = Step> {
         11 => (orders(), prop::bool::weighted(0.97))
             .prop_map(|(order, signed)| Step::Owner(order, signed)),
     ];
-    prop_oneof![85 => calls, 52 => around]
+    prop_oneof![75 => calls, 10 => seldom, 52 => around]
 }
 
 /// Settings that Blend accepts, from careful to reckless.
