@@ -110,18 +110,19 @@ fn between_two_doors_the_pool_stays_closed() {
 #[test]
 fn the_owner_changes_the_normal_number_without_opening() {
     let t = setup();
-    t.door.update_pool(&2_000_000, &6, &(600 * ONE));
+    let normal = NORMAL * 120; // 600 dollars
+    t.door.update_pool(&2_000_000, &6, &normal);
     let cfg = t.pool.get_config();
     let shown = (cfg.bstop_rate, cfg.max_positions, cfg.min_collateral);
     assert_eq!(shown, (2_000_000, 6, CLOSED));
-    assert_eq!(t.door.normal(), 600 * ONE);
+    assert_eq!(t.door.normal(), normal);
     // 1,000 USTRY count for 750 dollars, 700 of them for 525.
     assert_eq!(t.through(&t.user, &[(BORROW, &t.w.usdc, 1)]), DONE);
     let out = [(WITHDRAW_COLLATERAL, &t.w.ustry, 300)];
     assert_eq!(t.through(&t.user, &out), Err(Some(MIN_COLLATERAL)));
     // Blend refuses a negative number, and then nothing is stored.
     assert!(t.door.try_update_pool(&2_000_000, &6, &-1).is_err());
-    assert_eq!((t.door.normal(), t.min()), (600 * ONE, CLOSED));
+    assert_eq!((t.door.normal(), t.min()), (normal, CLOSED));
 }
 
 #[test]

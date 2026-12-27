@@ -3,7 +3,9 @@
 //! is one dollar, unless a test says otherwise.
 
 use super::{ceiling::cap, *};
-use firebreak_fixtures::{deploy_pool, reserve_config, ROUND_LEDGERS, ROUND_SECS};
+use firebreak_fixtures::{
+    blnt, deploy_pool, has_price_contract, reserve_config, ROUND_LEDGERS, ROUND_SECS,
+};
 use soroban_sdk::{
     auth::{Context, CustomAccountInterface},
     crypto::Hash,
@@ -560,6 +562,11 @@ fn eight_assets_at_once_still_fit_into_a_transaction() {
             t.w.feed.set_price(&name, &ONE, &now);
             t.second.set_price(&name, &ONE, &now);
         }
+    }
+    if has_price_contract() {
+        let oracle = t.pool.get_config().oracle;
+        let more: List<_> = assets[3..].iter().map(|a| (a, 20)).collect();
+        blnt::list(e, &oracle, &t.w.feed.address, &more);
     }
     t.pool.update_pool(&1_000_000, &8, &NORMAL);
     for asset in &assets[..8] {

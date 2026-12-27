@@ -265,11 +265,20 @@ mod blnt {
 
     /// The limits of mainnet's price contract: for one round it withholds a price that
     /// jumped by more than so many percent. It lists only what the feed has a price for.
-    pub fn list(e: &Env, price_contract: &Address, feed: &Address, assets: [(&Address, u32); 3]) {
-        for (asset, percent) in assets {
+    pub fn list(e: &Env, price_contract: &Address, feed: &Address, assets: &[(&Address, u32)]) {
+        for &(asset, percent) in assets {
             let asset = prices::Asset::Stellar(asset.clone());
             prices::Client::new(e, price_contract).add_asset(&asset, feed, &asset, &percent);
         }
+    }
+
+    /// Whether the price contract has no price for one of these assets, which it lists.
+    pub fn withholds(e: &Env, price_contract: &Address, assets: [&Address; 3]) -> bool {
+        let prices = prices::Client::new(e, price_contract);
+        assets.into_iter().any(|asset| {
+            let answer = prices.try_lastprice(&prices::Asset::Stellar(asset.clone()));
+            matches!(answer, Ok(Ok(None)))
+        })
     }
 }
 
@@ -382,7 +391,7 @@ impl World {
         }
         if has_price_contract() && !precept {
             let assets = [(&w.usdc, 20), (&w.ustry, 20), (&w.xlm, 60)];
-            blnt::list(&w.e, &w.pool.get_config().oracle, &w.feed.address, assets);
+            blnt::list(&w.e, &w.pool.get_config().oracle, &w.feed.address, &assets);
         }
         w.submit(&w.lender, SUPPLY_COLLATERAL, &w.usdc, 5_000_000)
             .unwrap();
@@ -392,11 +401,13 @@ impl World {
     }
 
     /// Publishes one feed round for all three assets and moves the ledger with it.
-    /// With BLNT Fixed's price contract it does so twice, because that passes on a jump
-    /// only in the second round that shows it.
+    /// After a jump, BLNT Fixed's price contract has no price until a second round shows
+    /// the same, so there it publishes that one, too.
     pub fn round(&self, ustry: i128, xlm: i128) {
         self.one_round(ustry, xlm);
-        if has_price_contract() {
+        let assets = [&self.usdc, &self.ustry, &self.xlm];
+        if has_price_contract() && blnt::withholds(&self.e, &self.pool.get_config().oracle, assets)
+        {
             self.one_round(ustry, xlm);
         }
     }
