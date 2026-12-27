@@ -12,6 +12,15 @@ Several people may open [the site](https://firebreak-stellar.vercel.app) in the 
 
 By our own rules the first two rounds failed. In the third, one visitor's Firefox couldn't read the main network, on the check page and for three claims on the proof page. The fault was in our test, which handed Firefox an answer it had failed to unpack. By the rules that round failed too.
 
+**Broken on purpose.** One simulated visitor at a time, while something around the site fails.
+
+| Cases | The site before | Next version |
+|---|---|---|
+| Eight that leave the test pools alone, such as a server that never answers | 3 of 8 as they should be | 8 of 8 |
+| Ten on the test pools, such as a lost line or a visitor who leaves while the price is wrong | not tried | 10 of 10 |
+
+We ran the sleeping phone twice. The first time the browser had not really put the page to sleep, so that run doesn't count. The second time it slept for 70 seconds, made the price jump again by itself, and ended with a true result after 111 seconds.
+
 **What broke on the way, and what we changed.**
 
 - *Visitors spoiled each other's attacks.* Everybody shares the same pools and the same test price. One visitor set the price back while another was in the middle. Now both pages wait for their turn, and start over by themselves when somebody was quicker.
