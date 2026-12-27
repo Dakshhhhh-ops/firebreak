@@ -102,11 +102,12 @@ struct Copied {
 
 impl Copied {
     /// Not in the copy for a reason: it belongs to somebody whom this program made up (their addresses have a
-    /// run of zeros), it is a price round after the copy, or a simulated signature looks for its signer.
+    /// run of zeros), it is the lock's own code or a price round after the copy, or a simulated signature looks
+    /// for its signer. If a real contract's code were missing, every call to it would fail.
     fn made_up(&self, key: &LedgerKey) -> bool {
         let zeros = |b: &[u8]| b.windows(24).any(|w| w == [0; 24]);
         let known = match key {
-            LedgerKey::Account(_) => true,
+            LedgerKey::Account(_) | LedgerKey::ContractCode(_) => true,
             LedgerKey::ContractData(d) => match d.key {
                 ScVal::LedgerKeyNonce(_) => true,
                 ScVal::U64(round) => round > self.closed_at * 1000,
@@ -619,6 +620,9 @@ fn rewind(w: &World, who: &Address, before: &Value, later: u64) {
                 &reserve(r, later),
             );
         }
+        if let Some(fees) = fees(w, before) {
+            s.set(&(Symbol::new(e, "ProtocolFees"),), &fees);
+        }
     });
     for (asset, n) in before["tokens"].as_object().unwrap() {
         w.give(&w.pool.address, asset, amount(n));
@@ -635,6 +639,18 @@ fn reserve(r: &Value, later: u64) -> pool::ReserveData {
         ir_mod: amount(&r["ir_mod"]),
         last_time: amount(&r["last_time"]) as u64 + later,
     }
+}
+
+/// What BLNT V3's pool owes for fees, all assets in one entry. Fixed v2.1 has no such entry.
+fn fees(w: &World, side: &Value) -> Option<Map<Address, Map<Symbol, i128>>> {
+    let e = &w.e;
+    let mut all = Map::new(e);
+    for (asset, fee) in side.get("fees")?.as_object().unwrap() {
+        let fields = fee.as_object().unwrap().iter();
+        let fields = fields.map(|(k, n)| (Symbol::new(e, k), amount(n)));
+        all.set(w.token(asset), Map::from_iter(e, fields));
+    }
+    Some(all)
 }
 
 /// Whether the borrower's position, the reserves and the pool's tokens are what the real ledger says.
@@ -655,11 +671,18 @@ fn as_recorded(w: &World, who: &Address, side: &Value, later: u64) -> bool {
         let get = || w.e.storage().persistent().get(&key).unwrap();
         w.e.as_contract::<pool::ReserveData>(&w.pool.address, get)
     };
+    let owed = || {
+        let key = (Symbol::new(&w.e, "ProtocolFees"),);
+        let get = || w.e.storage().persistent().get(&key);
+        w.e.as_contract(&w.pool.address, get)
+    };
+    let fees = fees(w, side);
     let mut reserves = side["reserves"].as_object().unwrap().iter();
     let mut tokens = side["tokens"].as_object().unwrap().iter();
     position
         && reserves.all(|(asset, r)| stored(asset) == reserve(r, later))
         && tokens.all(|(asset, n)| w.balance(&w.pool.address, asset) == amount(n))
+        && (fees.is_none() || fees == owed())
 }
 
 /// What a request cost, in the units that Stellar limits.

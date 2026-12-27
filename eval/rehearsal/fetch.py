@@ -178,6 +178,8 @@ def loans(raw, redstone):
                 side["position"] = [text(value[k]) for k in ("liabilities", "collateral", "supply")]
             elif contract == pool and key[0] == "ResData":
                 side["reserves"][TOKENS[key[1].address]] = text(value)
+            elif contract == pool and key[0] == "ProtocolFees":
+                side["fees"] = {TOKENS[a.address]: text(v) for a, v in value.items()}
             elif contract in TOKENS and key == ["Balance", Address(pool)]:
                 side["tokens"][TOKENS[contract]] = str(value["amount"])
         newest = {a: list(prices[bisect.bisect_left(prices, (t["ledger"],)) - 1][1:]) for a, prices in second.items()}
