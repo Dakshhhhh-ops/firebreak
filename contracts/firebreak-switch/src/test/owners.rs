@@ -1,0 +1,377 @@
+//! What the pool's owners do: the hand-over, their own status, and the way out.
+
+use super::*;
+use firebreak_guardian::{Guardian, GuardianClient};
+use soroban_sdk::{testutils::MockAuth, xdr};
+use std::rc::Rc;
+
+const NOT_INSTALLED: Code = Err(Some(firebreak_door::Error::NotInstalled as u32));
+/// Blend's own codes.
+const BAD_REQUEST: Code = Err(Some(1200));
+const STATUS_NOT_ALLOWED: Code = Err(Some(1204));
+
+/// A classic account that needs 4 of 7 signatures, each of weight 1, like the
+/// owner of Fixed v2.1's status admin.
+struct Owners {
+    address: Address,
+    signers: List<Account>,
+}
+
+fn id(address: &Address) -> xdr::AccountId {
+    match address.into() {
+        xdr::ScAddress::Account(id) => id,
+        _ => panic!("not an account"),
+    }
+}
+
+fn call<'a>(
+    contract: &'a Address,
+    fn_name: &'a str,
+    args: Vec<Val>,
+    sub_invokes: &'a [MockAuthInvoke<'a>],
+) -> MockAuthInvoke<'a> {
+    MockAuthInvoke {
+        contract,
+        fn_name,
+        args,
+        sub_invokes,
+    }
+}
+
+fn run(e: &Env, call: &MockAuthInvoke) -> Code {
+    let func = Symbol::new(e, call.fn_name);
+    let args = call.args.clone();
+    code(e.try_invoke_contract::<Val, soroban_sdk::Error>(call.contract, &func, args))
+}
+
+impl Owners {
+    fn new(e: &Env) -> Self {
+        let mut signers: List<_> = (11..18).map(|n| Account::new(e, n, &[], 0)).collect();
+        signers.sort_by_key(|s| id(&s.address)); // the order the network asks for
+        let keys = signers.iter().map(|s| {
+            let xdr::PublicKey::PublicKeyTypeEd25519(key) = id(&s.address).0;
+            xdr::Signer {
+                key: xdr::SignerKey::Ed25519(key),
+                weight: 1,
+            }
+        });
+        let address = Account::new(e, 10, &[], 0).address;
+        let account = xdr::AccountEntry {
+            account_id: id(&address),
+            balance: 1_000_000_000,
+            seq_num: xdr::SequenceNumber(1),
+            num_sub_entries: 7,
+            inflation_dest: None,
+            flags: 0,
+            home_domain: Default::default(),
+            thresholds: xdr::Thresholds([0, 4, 4, 4]), // its own key counts for nothing
+            signers: keys.collect::<List<_>>().try_into().unwrap(),
+            ext: xdr::AccountEntryExt::V0,
+        };
+        let key = xdr::LedgerKey::Account(xdr::LedgerKeyAccount {
+            account_id: id(&address),
+        });
+        let entry = xdr::LedgerEntry {
+            last_modified_ledger_seq: 0,
+            data: xdr::LedgerEntryData::Account(account),
+            ext: xdr::LedgerEntryExt::V0,
+        };
+        e.host()
+            .add_ledger_entry(&Rc::new(key), &Rc::new(entry), None)
+            .unwrap();
+        Owners { address, signers }
+    }
+
+    /// The first `n` of the seven sign. They sign the same bytes, so their
+    /// signatures fit into one entry.
+    fn sign(&self, e: &Env, call: &MockAuthInvoke, n: usize) {
+        let mut entries: List<_> = self.signers.iter().map(|s| s.sign(e, call)).collect();
+        let mut signatures = List::new();
+        for entry in &entries[..n] {
+            let xdr::SorobanCredentials::Address(c) = &entry.credentials else {
+                unreachable!()
+            };
+            let xdr::ScVal::Vec(Some(one)) = &c.signature else {
+                unreachable!()
+            };
+            signatures.extend(one.0.iter().cloned());
+        }
+        let mut entry = entries.swap_remove(0);
+        if let xdr::SorobanCredentials::Address(c) = &mut entry.credentials {
+            c.address = (&self.address).into();
+            c.signature = xdr::ScVal::Vec(Some(xdr::ScVec(signatures.try_into().unwrap())));
+        }
+        e.set_auths(&[entry]);
+    }
+
+    /// Makes the call with three signatures, which must fail, and then with four.
+    fn make(&self, e: &Env, call: MockAuthInvoke) {
+        self.sign(e, &call, 3);
+        assert!(run(e, &call).is_err(), "{} with three", call.fn_name);
+        self.sign(e, &call, 4);
+        assert_eq!(run(e, &call), Ok(()), "{} with four", call.fn_name);
+    }
+}
+
+/// The whole way in and the whole way out, with nothing but real signatures.
+#[test]
+fn four_of_seven_owners_hand_over_and_take_back() {
+    let w = World::new();
+    let owners = Owners::new(&w.e);
+    let t = owned_by(w, owners.address.clone());
+    let (e, us, until) = (&t.w.e, &t.owner, t.soon());
+    let (switch, door) = (&t.switch.address, &t.door.address);
+    let status_admin = &t.status_admin.address;
+    let none = || Vec::new(e);
+    let loan = [(BORROW, &t.w.usdc, 1)];
+
+    let args = (switch, until).into_val(e);
+    let inside = [call(status_admin, "transfer_ownership", args, &[])];
+    let args = (until,).into_val(e);
+    owners.make(e, call(switch, "take_status_admin", args, &inside));
+    assert_eq!((t.w.status(), t.direct(&t.user, &loan)), (0, Ok(())));
+    owners.make(e, call(switch, "propose_admin", (door,).into_val(e), &[]));
+    owners.make(e, call(door, "install", none(), &[]));
+    assert_eq!(t.direct(&t.user, &loan), NO_LOANS);
+    assert_eq!(t.through(&t.user, &loan), DONE);
+
+    let inside = [call(switch, "accept_admin", none(), &[])];
+    owners.make(e, call(door, "give_back", (us,).into_val(e), &inside));
+    let inside = [call(status_admin, "accept_ownership", none(), &[])];
+    let args = (us, until).into_val(e);
+    owners.make(e, call(switch, "return_status_admin", args, &inside));
+    assert_eq!(t.status_admin.get_owner(), Some(us.clone()));
+    assert_eq!((t.w.status(), t.direct(&t.user, &loan)), (0, Ok(())));
+    let args = (&t.w.pool.address, FROZEN).into_val(e);
+    owners.make(e, call(status_admin, "set_status", args, &[]));
+    assert_eq!(t.w.status(), FROZEN);
+}
+
+/// A step that comes too early or from the wrong side fails and changes nothing.
+#[test]
+fn nothing_is_handed_over_halfway() {
+    let t = bare();
+    let (e, until) = (&t.w.e, t.soon());
+    let as_before = || {
+        assert_eq!((t.w.status(), t.door.installed()), (0, false));
+        let loan = [(BORROW, &t.w.usdc, 1)];
+        assert_eq!(t.direct(&t.user, &loan), Ok(()));
+        assert_eq!(t.through(&t.user, &loan).map(|_| ()), NOT_INSTALLED);
+    };
+    let install = || code(t.door.try_install());
+    assert_eq!(install(), fails(Error::NoOffer));
+    t.switch.propose_admin(&t.door.address);
+    assert_eq!(install(), fails(Error::NotReady));
+    as_before();
+
+    // A switch that somebody else commands, without the owner's signature.
+    let stranger = Address::generate(e);
+    let theirs = deploy_switch(e, &stranger, &t.w.pool.address);
+    let args = (&theirs.address, until).into_val(e);
+    let inside = [call(
+        &t.status_admin.address,
+        "transfer_ownership",
+        args,
+        &[],
+    )];
+    let args = (until,).into_val(e);
+    e.mock_auths(&[MockAuth {
+        address: &stranger,
+        invoke: &call(&theirs.address, "take_status_admin", args, &inside),
+    }]);
+    assert!(theirs.try_take_status_admin(&until).is_err());
+    e.mock_all_auths();
+    assert_eq!(t.status_admin.get_owner(), Some(t.owner.clone()));
+
+    t.switch.take_status_admin(&until);
+    as_before();
+    t.switch.propose_admin(&t.owner); // by mistake, instead of the door
+    assert_eq!(install(), NOT_INSTALLED);
+    as_before();
+    assert_eq!(code(t.switch.try_close()), fails(Error::NotClosed));
+    t.switch.propose_admin(&t.door.address);
+    assert_eq!((install(), t.w.status()), (Ok(()), ON_ICE));
+    let already = Err(Some(firebreak_door::Error::AlreadyClosed as u32));
+    assert_eq!((install(), t.w.status()), (already, ON_ICE));
+}
+
+/// One call by the owners, and no request gets past it. It also stays when the
+/// door leaves and comes back.
+#[test]
+fn a_stop_by_the_owners_holds() {
+    let t = setup();
+    let loan = [(BORROW, &t.w.usdc, 1)];
+    for stop in [ON_ICE, FROZEN] {
+        let held = || {
+            assert_eq!((t.w.status(), t.switch.owners_status()), (stop, stop));
+            assert_eq!(t.direct(&t.user, &loan), NO_LOANS);
+        };
+        t.door.set_status(&stop);
+        held();
+        assert_eq!(t.through(&t.user, &loan), STOPPED);
+        assert_eq!(t.through(&t.user, &[(REPAY, &t.w.usdc, 1)]), DONE);
+        t.switch.close();
+        held();
+        t.door.give_back(&t.owner);
+        held();
+        t.switch.propose_admin(&t.door.address);
+        t.door.install();
+        held();
+        t.door.set_status(&0);
+        assert_eq!(t.w.status(), ON_ICE);
+        assert_eq!(t.through(&t.user, &loan), DONE);
+    }
+}
+
+/// Owners who leave the status to Blend's own rule can go on doing that.
+#[test]
+fn blends_own_rule_decides_if_the_owners_want_that() {
+    let t = setup();
+    let loan = [(BORROW, &t.w.usdc, 1)];
+    t.door.set_status(&LEVEL_UNSTABLE);
+    assert_eq!(t.w.status(), ON_ICE);
+    assert_eq!(t.through(&t.user, &loan), DONE);
+    t.w.backstop.set_queued(&40); // enough for Blend to stop loans
+    assert_eq!(t.through(&t.user, &loan), STOPPED);
+    t.door.give_back(&t.owner);
+    assert_eq!(t.w.status(), LEVEL_UNSTABLE);
+    t.w.backstop.set_queued(&0);
+    assert_eq!((t.w.pool.update_status(), t.w.status()), (1, 1));
+    // The hand-over sees who set the status: here nobody but Blend's rule.
+    t.switch.return_status_admin(&t.owner, &t.soon());
+    t.switch.take_status_admin(&t.soon());
+    assert_eq!(t.switch.owners_status(), LEVEL_UNSTABLE);
+}
+
+/// What a status admin can't do fails with a clear code, and changes nothing.
+#[test]
+fn everything_but_the_status_is_refused() {
+    let t = setup();
+    let (e, door, xlm) = (&t.w.e, &t.door, &t.w.xlm);
+    let pool = pool::Client::new(e, &t.w.pool.address);
+    let cfg = pool.get_config();
+    let (rate, most, min) = (cfg.bstop_rate, cfg.max_positions, cfg.min_collateral);
+    let update = |rate, most, min| code(door.try_update_pool(&rate, &most, &min));
+    let no = fails(Error::StatusOnly);
+    assert_eq!(update(rate + 1, most, min), no);
+    assert_eq!(update(rate, most + 1, min), no);
+    assert_eq!(update(rate, most, min + 1), no);
+    assert_eq!(update(rate, most, min), Ok(())); // as it is already
+    let config = pool.get_reserve(xlm).config;
+    assert_eq!(code(door.try_queue_set_reserve(xlm, &config)), no);
+    assert_eq!(code(door.try_cancel_set_reserve(xlm)), no);
+    assert_eq!(code(door.try_set_emissions_config(&Vec::new(e))), no);
+    assert_eq!(code(door.try_set_status(&1)), BAD_REQUEST); // Blend's own check
+    assert_eq!((t.w.status(), t.switch.owners_status()), (ON_ICE, 0));
+    assert_eq!((door.normal(), door.installed()), (min, true));
+}
+
+/// While the door is in charge nobody else commands the switch, not even its owners.
+#[test]
+fn only_the_door_gets_in() {
+    let t = setup();
+    let (e, us, until) = (&t.w.e, &t.owner, t.soon());
+    let (switch, user) = (&t.switch.address, &t.user.address);
+    let stranger = Address::generate(e);
+    let cfg = t.w.pool.get_config();
+    let open = (cfg.bstop_rate, cfg.max_positions, cfg.min_collateral);
+    let loan = pool::FlashLoan {
+        amount: UNIT,
+        asset: t.w.usdc.clone(),
+        contract: t.w.flash_receiver.clone(),
+    };
+    let list = t.requests(&[(SUPPLY, &t.w.xlm, 1)]);
+    let calls: [(&str, Vec<Val>); 7] = [
+        ("submit", (user, user, user, &list).into_val(e)),
+        ("set_status", (0u32,).into_val(e)),
+        ("update_pool", open.into_val(e)),
+        ("flash_loan", (user, &loan, &list).into_val(e)),
+        ("take_status_admin", (until,).into_val(e)),
+        ("propose_admin", (us,).into_val(e)),
+        ("return_status_admin", (us, until).into_val(e)),
+    ];
+    t.approve(&t.user);
+    let xlm = TokenClient::new(e, &t.w.xlm);
+    xlm.approve(user, &t.w.pool.address, &CAP, &until);
+    for (func, args) in calls {
+        let invoke = call(switch, func, args, &[]);
+        for who in [us, &stranger] {
+            e.mock_auths(&[MockAuth {
+                address: who,
+                invoke: &invoke,
+            }]);
+            assert!(run(e, &invoke).is_err(), "{func}");
+        }
+        e.mock_all_auths_allowing_non_root_auth();
+        assert_eq!(run(e, &invoke), Ok(()), "{func}"); // the call itself is fine
+    }
+}
+
+/// If the new owner doesn't sign, the ownership waits for them. Installing the door
+/// again ends that offer: otherwise they could take a pool that the door closed.
+#[test]
+fn the_status_admin_waits_for_an_owner_who_has_not_signed() {
+    let t = setup();
+    let (e, until) = (&t.w.e, t.soon());
+    let to = Address::generate(e);
+    let offer = || {
+        t.door.give_back(&t.owner);
+        let args = (&to, until).into_val(e);
+        e.mock_auths(&[MockAuth {
+            address: &t.owner,
+            invoke: &call(&t.switch.address, "return_status_admin", args, &[]),
+        }]);
+        t.switch.return_status_admin(&to, &until);
+        e.mock_all_auths();
+    };
+    let owner = || t.status_admin.get_owner().unwrap();
+    offer();
+    assert_eq!(owner(), t.switch.address);
+    t.switch.propose_admin(&t.door.address);
+    t.door.install();
+    t.status_admin.accept_ownership(); // the offer is now the switch's own
+    assert_eq!(owner(), t.switch.address);
+    offer();
+    t.status_admin.accept_ownership();
+    assert_eq!(owner(), to);
+}
+
+/// Blend refuses status 0 while many of those who insure the pool want to leave,
+/// and later status 2 as well. The way out works all the same. The pool then stays
+/// on ice until its owners may open it.
+#[test]
+fn the_way_out_does_not_depend_on_the_insurance() {
+    let t = setup();
+    let loan = [(BORROW, &t.w.usdc, 1)];
+    t.w.backstop.set_queued(&55);
+    assert_eq!(t.through(&t.user, &loan), STOPPED);
+    assert_eq!(t.through(&t.user, &[(REPAY, &t.w.usdc, 1)]), DONE);
+    t.w.backstop.set_queued(&80);
+    t.door.give_back(&t.owner);
+    t.switch.propose_admin(&t.door.address);
+    assert_eq!(code(t.door.try_install()), STATUS_NOT_ALLOWED);
+    t.switch.return_status_admin(&t.owner, &t.soon());
+    assert_eq!(t.status_admin.get_owner(), Some(t.owner.clone()));
+    assert_eq!((t.w.status(), t.direct(&t.user, &loan)), (ON_ICE, NO_LOANS));
+    t.w.backstop.set_queued(&0);
+    t.status_admin.set_status(&t.w.pool.address, &0);
+    assert_eq!(t.direct(&t.user, &loan), Ok(()));
+}
+
+/// Both need to own the status admin. So a pool has the emergency brake or the door.
+#[test]
+fn the_brake_and_the_door_exclude_each_other() {
+    let t = setup();
+    let e = &t.w.e;
+    let brake = e.register(Guardian, (&t.owner, None::<Address>));
+    let accept = GuardianClient::new(e, &brake).try_accept_status_admin(&t.status_admin.address);
+    let wrong_owner = Err(Some(firebreak_guardian::Error::WrongOwner as u32));
+    assert_eq!(code(accept), wrong_owner);
+    let offer = (&brake, t.soon()).into_val(e);
+    let offer = call(&t.status_admin.address, "transfer_ownership", offer, &[]);
+    e.mock_auths(&[MockAuth {
+        address: &t.owner,
+        invoke: &offer,
+    }]);
+    assert!(run(e, &offer).is_err()); // it isn't the owners' to give any more
+}

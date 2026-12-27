@@ -5,7 +5,10 @@
 //! instead of the native code.
 extern crate std;
 
+mod limits;
 mod loans;
+mod owners;
+mod random;
 #[path = "../../../firebreak-door/src/test/signed.rs"]
 mod signed;
 
@@ -13,34 +16,41 @@ use crate::*;
 use firebreak_door::{pool, Door, DoorClient, Outcome, Why};
 use firebreak_fixtures::{
     deploy_feed, deploy_status_admin, status_admin as fixture_admin, wasm, World, BORROW, ONE,
-    REPAY, SUPPLY_COLLATERAL, UNIT,
+    REPAY, SUPPLY_COLLATERAL, UNIT, WITHDRAW, WITHDRAW_COLLATERAL,
 };
 use firebreak_policy::{
     Asset as Name, Policy, PolicyEngine, PolicyEngineClient, RefCfg, RefSource,
 };
 use signed::Account;
 use soroban_sdk::{
-    testutils::{Address as _, MockAuthInvoke},
-    vec, InvokeError,
+    testutils::{Address as _, Ledger as _, MockAuthInvoke},
+    token::TokenClient,
+    vec, ConversionError, InvokeError, Symbol,
 };
 use std::vec::Vec as List;
 use thin_market_oracle::{Asset as FeedAsset, ThinMarketOracleClient};
 
+const SUPPLY: u32 = 0;
+const FILL_LIQUIDATION: u32 = 6;
+const DELETE_AUCTION: u32 = 9;
 /// Tokens an hour, far above what most tests move.
 const CAP: i128 = 1_000_000 * UNIT;
 
 const ON_ICE: u32 = 2;
+const FROZEN: u32 = 4;
 const INVALID_HF: u32 = 1205;
 const INVALID_STATUS: u32 = 1206;
 
-/// What the pool said. `None` stands for a failure without a contract's code.
+/// What a call said. `None` stands for a failure without a contract's code.
 type Code = Result<(), Option<u32>>;
 /// What the door said.
 type Answer = Result<Outcome, Option<u32>>;
 type Requests<'a> = [(u32, &'a Address, i128)];
 
 const DONE: Answer = Ok(Outcome::Done);
+/// The pool is on ice or frozen, straight and through the door.
 const NO_LOANS: Code = Err(Some(INVALID_STATUS));
+const STOPPED: Answer = Err(Some(INVALID_STATUS));
 
 struct T {
     w: World,
@@ -62,45 +72,38 @@ struct T {
 /// in charge, with a policy and a rule for each asset.
 fn setup() -> T {
     let t = bare();
-    for asset in t.assets() {
-        t.set_policy(asset);
-        t.door.set_rule(asset, &CAP, &100);
-    }
-    let until = t.w.e.ledger().sequence() + 1_000;
-    t.status_admin.transfer_ownership(&t.switch.address, &until);
-    t.switch.accept_status_admin();
+    t.switch.take_status_admin(&t.soon());
     t.switch.propose_admin(&t.door.address);
     t.door.install();
     t
 }
 
-/// The same with nothing handed over. Auth is mocked, except in the calls that
+/// The same with nothing handed over yet. Auth is mocked, except in the calls that
 /// say they are signed.
 fn bare() -> T {
     let w = World::new();
+    let owner = Address::generate(&w.e);
+    owned_by(w, owner)
+}
+
+fn owned_by(w: World, owner: Address) -> T {
     let e = &w.e;
-    let owner = Address::generate(e);
     let status_admin = deploy_status_admin(e, &owner);
     w.move_behind(&status_admin);
     status_admin.set_status(&w.pool.address, &0); // as on Fixed v2.1
-    let args = (&owner, &w.pool.address);
-    let switch = match wasm("firebreak_switch") {
-        Some(code) => e.register(code.as_slice(), args),
-        None => e.register(Switch, args),
-    };
+    let switch = deploy_switch(e, &owner, &w.pool.address);
     let args = (&owner, Address::generate(e)); // Shadow needs no guardian
     let engine = match wasm("firebreak_policy") {
         Some(code) => e.register(code.as_slice(), args),
         None => e.register(PolicyEngine, args),
     };
-    let args = (&owner, &switch, &engine);
+    let args = (&owner, &switch.address, &engine);
     let door = match wasm("firebreak_door") {
         Some(code) => e.register(code.as_slice(), args),
         None => e.register(Door, args),
     };
     let tokens = [&w.usdc, &w.ustry, &w.xlm];
     let t = T {
-        switch: SwitchClient::new(e, &switch),
         door: DoorClient::new(e, &door),
         engine: PolicyEngineClient::new(e, &engine),
         second: deploy_feed(e, 14),
@@ -108,6 +111,7 @@ fn bare() -> T {
         spare: Account::new(e, 2, &tokens, 1_000_000 * UNIT),
         owner,
         status_admin,
+        switch,
         w,
     };
     t.round(ONE);
@@ -116,12 +120,29 @@ fn bare() -> T {
         (BORROW, &t.w.usdc, 100),
     ];
     t.direct(&t.user, &start).unwrap();
+    for asset in t.assets() {
+        t.set_policy(asset);
+        t.door.set_rule(asset, &CAP, &100);
+    }
     t
+}
+
+fn deploy_switch(e: &Env, admin: &Address, pool: &Address) -> SwitchClient<'static> {
+    let id = match wasm("firebreak_switch") {
+        Some(code) => e.register(code.as_slice(), (admin, pool)),
+        None => e.register(Switch, (admin, pool)),
+    };
+    SwitchClient::new(e, &id)
 }
 
 impl T {
     fn assets(&self) -> [&Address; 3] {
         [&self.w.usdc, &self.w.ustry, &self.w.xlm]
+    }
+
+    /// A ledger that offers may wait for.
+    fn soon(&self) -> u32 {
+        self.w.e.ledger().sequence() + 1_000
     }
 
     /// The thresholds in `eval/thresholds.json`, plus the second source. The
@@ -152,21 +173,31 @@ impl T {
     /// One round with USTRY at `price` on the feed. The second source and the
     /// other assets stay at 1.
     fn round(&self, price: i128) {
-        self.w.round(price, ONE);
-        let now = self.w.e.ledger().timestamp();
-        for asset in self.assets() {
-            let name = FeedAsset::Stellar(asset.clone());
-            self.second.set_price(&name, &ONE, &now);
+        self.rounds(1, price, ONE);
+    }
+
+    /// `n` rounds with USTRY at `price` on the feed and at `second` on the second source.
+    fn rounds(&self, n: u32, price: i128, second: i128) {
+        for _ in 0..n {
+            self.w.round(price, ONE);
+            let now = self.w.e.ledger().timestamp();
+            for asset in self.assets() {
+                let price = if *asset == self.w.ustry { second } else { ONE };
+                let name = FeedAsset::Stellar(asset.clone());
+                self.second.set_price(&name, &price, &now);
+            }
         }
     }
 
     fn requests(&self, list: &Requests) -> Vec<pool::Request> {
         let mut v = Vec::new(&self.w.e);
         for (kind, address, n) in list {
+            // Auctions count in percent, everything else in whole tokens here.
+            let auction = [FILL_LIQUIDATION, DELETE_AUCTION].contains(kind);
             v.push_back(pool::Request {
                 request_type: *kind,
                 address: (*address).clone(),
-                amount: n * UNIT,
+                amount: if auction { *n } else { n * UNIT },
             });
         }
         v
@@ -178,7 +209,7 @@ impl T {
         let (e, pool) = (&self.w.e, &self.w.pool.address);
         let pays = |token: &Address| -> i128 {
             let paid = list.iter().filter(|(kind, asset, _)| {
-                [SUPPLY_COLLATERAL, REPAY].contains(kind) && *asset == token
+                [SUPPLY, SUPPLY_COLLATERAL, REPAY].contains(kind) && *asset == token
             });
             paid.map(|(_, _, n)| n * UNIT).sum()
         };
@@ -218,7 +249,7 @@ impl T {
         self.sign(who, &[&pool.address], "submit", &args, list);
         let r = pool.try_submit(user, user, user, &requests);
         e.mock_all_auths();
-        r.map(|_| ()).map_err(|r| number(r.ok()))
+        code(r)
     }
 
     /// Through the door, with one real signature. It covers the door's call, the
@@ -236,25 +267,38 @@ impl T {
     }
 
     /// The same USDC flash loan straight to the pool and then through the door,
-    /// both signed for real. The receiver keeps the money and nobody repays.
-    fn flash(&self, who: &Account, tokens: i128) -> (Code, Answer) {
+    /// both signed for real. The receiver keeps the money; `repay` comes from `who`.
+    fn flash(
+        &self,
+        who: &Account,
+        receiver: &Address,
+        tokens: i128,
+        repay: i128,
+    ) -> (Code, Answer) {
         let (e, user) = (&self.w.e, &who.address);
         let pool = pool::Client::new(e, &self.w.pool.address);
         let loan = pool::FlashLoan {
             amount: tokens * UNIT,
             asset: self.w.usdc.clone(),
-            contract: self.w.flash_receiver.clone(),
+            contract: receiver.clone(),
         };
-        let none = self.requests(&[]);
-        let args: Vec<Val> = (user, &loan, &none).into_val(e);
+        let list = [(REPAY, &self.w.usdc, repay)];
+        let requests = self.requests(if repay > 0 { &list } else { &[] });
+        let args: Vec<Val> = (user, &loan, &requests).into_val(e);
         self.sign(who, &[&pool.address], "flash_loan", &args, &[]);
-        let direct = pool.try_flash_loan(user, &loan, &none);
+        let direct = pool.try_flash_loan(user, &loan, &requests);
         let path = [&self.door.address, &pool.address];
         self.sign(who, &path, "flash_loan", &args, &[]);
-        let door = self.door.try_flash_loan(user, &loan, &none);
+        let door = self.door.try_flash_loan(user, &loan, &requests);
         e.mock_all_auths();
-        let direct = direct.map(|_| ()).map_err(|r| number(r.ok()));
-        (direct, answer(door))
+        (code(direct), answer(door))
+    }
+
+    /// Lets the pool take USDC from `who`, which repaying a flash loan needs.
+    fn approve(&self, who: &Account) {
+        let until = self.w.e.ledger().sequence() + 100_000;
+        let usdc = TokenClient::new(&self.w.e, &self.w.usdc);
+        usdc.approve(&who.address, &self.w.pool.address, &CAP, &until);
     }
 
     /// Debt and collateral shares of `who`, summed over all assets.
@@ -269,23 +313,25 @@ fn refused(asset: &Address, why: Why) -> Answer {
     Ok(Outcome::Refused(asset.clone(), why))
 }
 
-fn number(err: Option<soroban_sdk::Error>) -> Option<u32> {
-    match err.map(InvokeError::from) {
-        Some(InvokeError::Contract(n)) => Some(n),
-        _ => None,
+fn fails(why: Error) -> Code {
+    Err(Some(why as u32))
+}
+
+/// The code of a failed call, whichever contract it comes from.
+fn number<E: Into<InvokeError>>(r: Result<E, InvokeError>) -> Option<u32> {
+    match r.map_or_else(|e| e, Into::into) {
+        InvokeError::Contract(n) => Some(n),
+        InvokeError::Abort => None,
     }
 }
 
-type DoorResult = Result<
-    Result<Outcome, soroban_sdk::ConversionError>,
-    Result<firebreak_door::Error, InvokeError>,
->;
+fn code<V, E: Into<InvokeError>>(r: Result<V, Result<E, InvokeError>>) -> Code {
+    r.map(|_| ()).map_err(number)
+}
 
-fn answer(r: DoorResult) -> Answer {
-    match r {
-        Ok(outcome) => Ok(outcome.unwrap()),
-        Err(Ok(err)) => Err(Some(err as u32)),
-        Err(Err(InvokeError::Contract(n))) => Err(Some(n)), // Blend's own code
-        Err(Err(InvokeError::Abort)) => Err(None),
-    }
+#[allow(clippy::type_complexity)] // what a generated client returns
+fn answer(
+    r: Result<Result<Outcome, ConversionError>, Result<firebreak_door::Error, InvokeError>>,
+) -> Answer {
+    r.map(|outcome| outcome.unwrap()).map_err(number)
 }

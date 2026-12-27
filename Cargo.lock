@@ -1179,7 +1179,9 @@ dependencies = [
  "firebreak-core",
  "firebreak-door",
  "firebreak-fixtures",
+ "firebreak-guardian",
  "firebreak-policy",
+ "proptest",
  "soroban-sdk",
  "thin-market-oracle",
 ]

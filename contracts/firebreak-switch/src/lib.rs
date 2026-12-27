@@ -3,17 +3,17 @@
 //!
 //! The door closes a pool by raising `min_collateral`. A "pool-status-admin"
 //! contract has no such right. So this contract owns the status admin and stands
-//! between the door and the pool. To the door it looks like a pool. It keeps the
-//! door's number itself and turns it into a status: at the maximum the pool is on
-//! ice (2), where Blend refuses every new loan. At any other number it has the
-//! status its owners chose. The door does this around each request, inside one
+//! between the door and the pool. To the door it looks like a pool. When the door
+//! raises the number to its maximum, this contract puts the pool on ice (status 2),
+//! where Blend refuses every new loan. When the door lowers it, the pool gets the
+//! status its owners chose. The door does both around each request, inside one
 //! transaction.
 //!
 //! On ice stops less than the door's number does. People in debt can take
 //! collateral out straight at the pool, at any price. See docs/DOOR.md.
 #![no_std]
 
-use firebreak_core::{lane_allows, LEVEL_FROZEN, LEVEL_ON_ICE, LEVEL_UNSTABLE};
+use firebreak_core::{LEVEL_FROZEN, LEVEL_ON_ICE, LEVEL_UNSTABLE};
 use soroban_sdk::{
     contract, contracterror, contractimpl, contracttype, Address, Env, IntoVal, TryFromVal, Val,
     Vec,
@@ -33,6 +33,9 @@ pub mod status_admin {
 /// The door's number while it is closed.
 pub const CLOSED: i128 = i128::MAX;
 
+/// Blend's status of a pool that was never opened.
+const SETUP: u32 = 6;
+
 const DAY: u32 = 17_280;
 const TTL_MIN: u32 = 29 * DAY;
 const TTL_BUMP: u32 = 30 * DAY;
@@ -44,14 +47,12 @@ const TTL_BUMP: u32 = 30 * DAY;
 pub enum Error {
     /// The pool's admin can set its status and nothing else, for good.
     StatusOnly = 101,
-    /// Blend takes 0, 2, 3 or 4 from an admin.
-    NoSuchStatus = 102,
-    /// The status admin does not belong to this contract's admin right now.
-    WrongOwner = 103,
     /// The status admin does not belong to this contract yet.
-    NotReady = 104,
+    NotReady = 102,
     /// Nobody was offered the role.
-    NoOffer = 105,
+    NoOffer = 103,
+    /// The door is not in charge, so there is nothing to close.
+    NotClosed = 104,
 }
 
 #[contracttype]
@@ -62,8 +63,8 @@ enum Key {
     Offer,
     Pool,
     StatusAdmin,
-    /// The door's number. The pool never sees it.
-    Min,
+    /// Whether the door's number is at [`CLOSED`].
+    Closed,
     /// What the owners last wanted: 0, 2 or 4 as in Blend, or 3 for Blend's own rule.
     Status,
 }
@@ -77,11 +78,9 @@ fn set(e: &Env, k: Key, v: impl IntoVal<Env, Val>) {
 }
 
 /// The door passes this by being the direct caller.
-fn require_admin(e: &Env) -> Address {
+fn require_admin(e: &Env) {
     e.storage().instance().extend_ttl(TTL_MIN, TTL_BUMP);
-    let admin = Switch::get_admin(e.clone());
-    admin.require_auth();
-    admin
+    get::<Address>(e, Key::Admin).require_auth();
 }
 
 fn pool_client(e: &Env) -> pool::Client<'_> {
@@ -92,21 +91,18 @@ fn status_admin_client(e: &Env) -> status_admin::Client<'_> {
     status_admin::Client::new(e, &get(e, Key::StatusAdmin))
 }
 
-/// The status that the door's number and the owners' wish ask for together.
-fn wanted(e: &Env) -> u32 {
-    let status = get(e, Key::Status);
-    let closed = get::<i128>(e, Key::Min) == CLOSED;
-    if closed && status != LEVEL_FROZEN {
-        LEVEL_ON_ICE
-    } else {
-        status
-    }
-}
-
+/// Gives the pool the status that the door and the owners ask for together.
+/// Closing works or the whole call fails. Opening may be refused by Blend's own
+/// rule, when many of those who insure the pool want to leave. Then the pool stays
+/// as it is, so the way out never depends on them.
 fn settle(e: &Env) {
-    let (c, status) = (pool_client(e), wanted(e));
-    status_admin_client(e).set_status(&c.address, &status);
-    if status == LEVEL_UNSTABLE {
+    let (c, via) = (pool_client(e), status_admin_client(e));
+    let owners: u32 = get(e, Key::Status);
+    if owners == LEVEL_FROZEN {
+        via.set_status(&c.address, &LEVEL_FROZEN);
+    } else if get(e, Key::Closed) {
+        via.set_status(&c.address, &LEVEL_ON_ICE);
+    } else if via.try_set_status(&c.address, &owners).is_ok() && owners == LEVEL_UNSTABLE {
         c.update_status(); // Blend's own rule decides: active, on ice or frozen
     }
 }
@@ -116,55 +112,58 @@ pub struct Switch;
 
 #[contractimpl]
 impl Switch {
-    /// One switch for one pool, whose admin is a status admin. `admin` owns that
-    /// status admin today. The door comes later, through `propose_admin`.
+    /// One switch for one pool, whose admin is a status admin that serves no other
+    /// pool. `admin` are the owners. The door comes later, through `propose_admin`.
     pub fn __constructor(e: Env, admin: Address, pool: Address) {
-        let c = pool::Client::new(&e, &pool);
+        let status_admin = pool::Client::new(&e, &pool).get_admin();
         set(&e, Key::Admin, admin);
         set(&e, Key::Pool, pool);
-        set(&e, Key::StatusAdmin, c.get_admin());
-        set(&e, Key::Min, c.get_config().min_collateral);
+        set(&e, Key::StatusAdmin, status_admin);
+        set(&e, Key::Closed, false);
         e.storage().instance().extend_ttl(TTL_MIN, TTL_BUMP);
     }
 
-    // ---- setup and exit
+    // ---- the owners: the hand-over and the way out
 
-    /// Second half of the hand-over, after the owners called the status admin's
-    /// `transfer_ownership` with this contract's address. Refuses any owner but
-    /// this contract's own admin, so that nobody loses the ownership to a switch
-    /// that others command. The pool keeps the status it has.
-    pub fn accept_status_admin(e: Env) -> Result<(), Error> {
-        let admin = require_admin(&e);
+    /// Makes this contract the owner of the status admin. Whoever owns that one
+    /// today has to sign this very call, with the transfer inside it. The pool
+    /// keeps its status. `live_until_ledger` is any ledger from now on.
+    pub fn take_status_admin(e: Env, live_until_ledger: u32) {
+        require_admin(&e);
         let c = status_admin_client(&e);
-        if c.get_owner() != Some(admin) {
-            return Err(Error::WrongOwner);
-        }
+        c.transfer_ownership(&e.current_contract_address(), &live_until_ledger);
         c.accept_ownership();
         let status = match pool_client(&e).get_config().status {
-            s @ (0 | LEVEL_ON_ICE | LEVEL_FROZEN) => s, // set by an admin
+            // An admin set these.
+            s @ (0 | LEVEL_ON_ICE | LEVEL_FROZEN) => s,
+            // No loan may be what opens it.
+            SETUP => LEVEL_FROZEN,
             _ => LEVEL_UNSTABLE,
         };
         set(&e, Key::Status, status);
-        Ok(())
     }
 
-    /// Way out, after the door gave its role back: offers the status admin to
-    /// `to`, who finishes with its `accept_ownership` by `live_until_ledger`.
+    /// Hands the status admin to `to`, after the door gave its role back. If `to`
+    /// doesn't sign this call as well, the ownership stays on offer until
+    /// `live_until_ledger`, for the status admin's own `accept_ownership`.
     pub fn return_status_admin(e: Env, to: Address, live_until_ledger: u32) {
         require_admin(&e);
-        status_admin_client(&e).transfer_ownership(&to, &live_until_ledger);
+        let c = status_admin_client(&e);
+        c.transfer_ownership(&to, &live_until_ledger);
+        let _ = c.try_accept_ownership();
     }
 
     // ---- anyone
 
     /// Blend's public `update_status` can lift status 2 when many of those who
-    /// insure the pool want to leave. This puts the pool back on ice. It never
-    /// makes a pool less strict.
-    pub fn close(e: Env) {
-        let (c, status) = (pool_client(&e), wanted(&e));
-        if lane_allows(c.get_config().status, status) {
-            status_admin_client(&e).set_status(&c.address, &status);
+    /// insure the pool want to leave. This puts the pool back on ice, or freezes it
+    /// if its owners wanted that.
+    pub fn close(e: Env) -> Result<(), Error> {
+        if !get::<bool>(&e, Key::Closed) {
+            return Err(Error::NotClosed);
         }
+        settle(&e);
+        Ok(())
     }
 
     // ---- what the door asks of a pool
@@ -184,23 +183,28 @@ impl Switch {
         let offer = e.storage().instance().get(&Key::Offer);
         let offer: Address = offer.ok_or(Error::NoOffer)?;
         offer.require_auth();
-        if status_admin_client(&e).get_owner() != Some(e.current_contract_address()) {
+        let (c, me) = (status_admin_client(&e), e.current_contract_address());
+        if c.get_owner() != Some(me.clone()) {
             return Err(Error::NotReady);
         }
+        // Withdraws an offer that `return_status_admin` left open.
+        c.transfer_ownership(&me, &e.ledger().sequence());
         set(&e, Key::Admin, offer);
         e.storage().instance().remove(&Key::Offer);
         Ok(())
     }
 
-    /// The pool's own answer, except for the door's number.
+    /// The pool's own answer, with the door's number while that is at its maximum.
     pub fn get_config(e: Env) -> pool::PoolConfig {
-        pool::PoolConfig {
-            min_collateral: get(&e, Key::Min),
-            ..pool_client(&e).get_config()
+        let mut cfg = pool_client(&e).get_config();
+        if get(&e, Key::Closed) {
+            cfg.min_collateral = CLOSED;
         }
+        cfg
     }
 
-    /// Opens or closes the pool for new loans. Nothing else can change.
+    /// `min_collateral` is [`CLOSED`], which puts the pool on ice, or the pool's own
+    /// number, which gives it the owners' status. Nothing else can change.
     pub fn update_pool(
         e: Env,
         backstop_take_rate: u32,
@@ -209,25 +213,24 @@ impl Switch {
     ) -> Result<(), Error> {
         require_admin(&e);
         let cfg = pool_client(&e).get_config();
+        let closed = min_collateral == CLOSED;
         let same = (cfg.bstop_rate, cfg.max_positions) == (backstop_take_rate, max_positions);
-        if !same || min_collateral < 0 {
+        if !same || !(closed || min_collateral == cfg.min_collateral) {
             return Err(Error::StatusOnly);
         }
-        set(&e, Key::Min, min_collateral);
+        set(&e, Key::Closed, closed);
         settle(&e);
         Ok(())
     }
 
-    /// The owners' own status. While the door is closed, 2 and 4 hold at once and
-    /// through every request. 0 and 3 take effect whenever the door opens.
-    pub fn set_status(e: Env, pool_status: u32) -> Result<(), Error> {
+    /// The owners' own status. While the door is in charge, 2 and 4 hold through
+    /// every request, and 0 and 3 count for as long as a request passes through.
+    pub fn set_status(e: Env, pool_status: u32) {
         require_admin(&e);
-        if ![0, LEVEL_ON_ICE, LEVEL_UNSTABLE, LEVEL_FROZEN].contains(&pool_status) {
-            return Err(Error::NoSuchStatus);
-        }
+        let pool: Address = get(&e, Key::Pool);
+        status_admin_client(&e).set_status(&pool, &pool_status); // Blend checks it
         set(&e, Key::Status, pool_status);
         settle(&e);
-        Ok(())
     }
 
     /// Only for the door. Anybody else calls the pool itself.
@@ -300,7 +303,7 @@ impl Switch {
         get(&e, Key::StatusAdmin)
     }
 
-    /// The owners' own status. Fails before `accept_status_admin`.
+    /// What the owners last wanted. Fails before `take_status_admin`.
     pub fn owners_status(e: Env) -> u32 {
         get(&e, Key::Status)
     }

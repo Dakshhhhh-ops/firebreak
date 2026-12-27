@@ -18,6 +18,8 @@ firebreak-core = { path = "../firebreak-core" }
 soroban-sdk = { workspace = true, features = ["testutils"] }
 firebreak-door = { path = "../firebreak-door" }
 firebreak-fixtures = { path = "../fixtures" }
+firebreak-guardian = { path = "../firebreak-guardian" }
 firebreak-policy = { path = "../firebreak-policy" }
 thin-market-oracle = { path = "../fixtures/thin-market-oracle" }
 ed25519-dalek = "2"
+proptest = "1"
