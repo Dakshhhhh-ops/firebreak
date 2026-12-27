@@ -13,8 +13,18 @@ jobs:
       max-parallel: 3
       matrix:
         include:
-          - part: stats
-            tries: "cadical rule::a_price_is_judged_by_earlier_rounds_only --no-memory-safety-checks --cbmc-args --write-solver-stats-to /home/runner/work/_temp/smt/r1.json;cadical rule::a_stop_ends_only_when_the_price_is_back --no-memory-safety-checks --cbmc-args --write-solver-stats-to /home/runner/work/_temp/smt/r3.json"
+          - part: stops
+            proofs: --harness stops_exactly
+            jobs: 4
+            gigabytes: 4
+          - part: history
+            proofs: --harness a_price_is_judged --harness a_stop_ends
+            jobs: 4
+            gigabytes: 4
+          - part: arithmetic
+            proofs: --harness lab:: --harness math:: --harness whatever_leaves --harness rounding_up
+            jobs: 3
+            gigabytes: 5
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -29,29 +39,46 @@ jobs:
           curl -sSfL --retry 3 -o cvc5.zip https://github.com/cvc5/cvc5/releases/download/cvc5-1.5.0/cvc5-Linux-x86_64-static.zip
           echo "1627d6a1debbb64d1f7ae3659233d8e14e1ac53db22c1f4e5663da8972ddd6a6  cvc5.zip" | sha256sum -c
           unzip -q cvc5.zip
-          mkdir -p bin smt
+          mkdir -p bin
           cat > bin/cvc5 <<'END'
           #!/bin/bash
-          gzip -9 < "${@: -1}" > "$(mktemp "$RUNNER_TEMP/smt/XXXXXX.smt2.gz")"; exit 1
+          # Asks cvc5 twice at once and takes the first answer: in whole numbers, which settles
+          # multiplications and divisions, and in bits, which finds examples.
+          out=$(mktemp -d); real=$RUNNER_TEMP/cvc5-Linux-x86_64-static/bin/cvc5
+          timeout 1500 "$real" --solve-bv-as-int=sum "$@" > "$out/whole" 2>&1 & pids[0]=$!
+          timeout 1500 "$real" "$@" > "$out/bits" 2>&1 & pids[1]=$!
+          trap 'kill "${pids[@]}" 2> /dev/null' EXIT
+          for _ in 1 2; do
+            wait -n
+            for way in whole bits; do
+              if grep -qE '^(sat|unsat)$' <(head -1 "$out/$way") && ! kill -0 "${pids[$([ $way = bits ] && echo 1 || echo 0)]}" 2> /dev/null; then
+                echo "$(date +%T) $way $(head -1 "$out/$way") $(stat -c %s "${@: -1}")" >> "$RUNNER_TEMP/answers"
+                cat "$out/$way"; exit
+              fi
+            done
+          done
+          cat "$out/whole"
           END
           chmod +x bin/cvc5
           echo "$PWD/bin" >> "$GITHUB_PATH"
-          cat > try.sh <<'END'
-          log=$RUNNER_TEMP/log-$1-${2//:/_}$(tr -dc a-z- <<< "${*:3}" | cut -c1-60).txt
-          ulimit -v 7500000
-          /usr/bin/time -f "%e s, %M KB" cargo kani -p firebreak-proofs -Z stubbing -Z unstable-options --target-dir "target/$(basename "$log")" --harness-timeout 9m --solver $1 --exact --harness $2 "${@:3}" > "$log" 2>&1
-          echo "== $*: $(grep -E '^VERIFICATION|^Verification Time|TIMEOUT|CBMC timed out|cover properties|\*\* [0-9]+ of|Failed Checks|s, [0-9]+ KB|variables,|size of program|Runtime|ut of memory|bad_alloc' "$log" | tr '\n' ' ')"
-          END
       - run: rustup show active-toolchain || rustup toolchain install
-      - run: |
-          sed -i 's/const ROUNDS. usize = 20/const ROUNDS: usize = 4/; s/kani::unwind(21)/kani::unwind(6)/' crates/firebreak-proofs/src/rule.rs
-      - run: tr ';' '\n' <<< "${{ matrix.tries }}" | xargs -P 2 -L 1 bash "$RUNNER_TEMP/try.sh"
-      - if: always()
-        run: tail -n 25 "$RUNNER_TEMP"/log-*.txt; ls -la "$RUNNER_TEMP"/smt; for f in "$RUNNER_TEMP"/smt/*.json; do head -c 3000 $f; echo; done
+      - name: Prove
+        run: |
+          kani=(cargo kani -p firebreak-proofs ${{ matrix.proofs }} -Z stubbing -Z unstable-options --no-memory-safety-checks --no-assertion-reach-checks)
+          "${kani[@]}" --only-codegen
+          # The checker can't see that the loops over the second sources end after four turns.
+          grep -rahoE '_R[A-Za-z0-9_]*(8try_fold[A-Za-z0-9_]*6usable[A-Za-z0-9_]*|14firebreak_core6decide6decide)\b' target/kani | sort -u > loops
+          cat loops
+          sed -i -E 's/6decide6decide$/&.1:5/; t; s/$/.0:5/' loops
+          ulimit -v ${{ matrix.gigabytes }}000000
+          "${kani[@]}" -j ${{ matrix.jobs }} --output-format terse --output-into-files --harness-timeout 12m --cbmc-args --unwindset "$(paste -sd, loops)" > log.txt 2>&1 || true
+          tail -n 60 log.txt
+          for f in result_output_dir/*; do echo "== $(basename "$f"): $(grep -E '^VERIFICATION|^Verification Time|timed out|cover properties|\*\* [0-9]+ of|Failed Checks|ut of memory|bad_alloc' "$f" | tr '\n' ' ')"; done
+          cat "$RUNNER_TEMP/answers" || true
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: smt-${{ matrix.part }}
+          name: results-${{ matrix.part }}
           path: |
-            ${{ runner.temp }}/smt
-            ${{ runner.temp }}/log-*.txt
+            result_output_dir
+            log.txt

@@ -92,20 +92,36 @@ fn the_distance_needs_two_real_prices() {
     assert!(answer.is_some() == (price > 0 && from > 0));
 }
 
-fn power_of_ten(k: u32) -> i128 {
-    let mut power = 1;
-    for i in 0..38 {
-        if i < k {
-            power *= 10;
-        }
+/// 1, 10, 100 and so on, up to 10^38.
+const POWERS: [i128; 39] = {
+    let mut powers = [1; 39];
+    let mut k = 1;
+    while k < 39 {
+        powers[k] = powers[k - 1] * 10;
+        k += 1;
     }
-    power
+    powers
+};
+
+/// Stand-in for the standard library's `checked_pow`, which takes many steps.
+fn power_of_ten(ten: i128, k: u32) -> Option<i128> {
+    assert!(ten == 10 && k <= 38);
+    Some(POWERS[k as usize])
+}
+
+#[kani::proof]
+#[kani::unwind(40)]
+fn the_table_of_powers_is_right() {
+    for k in 0..39 {
+        assert!(10i128.checked_pow(k) == Some(POWERS[k as usize]));
+    }
+    kani::cover!();
 }
 
 /// Changing the number of decimals is exact, rounds toward zero, or gives no answer at all.
 #[kani::proof]
 #[kani::solver(cvc5)]
-#[kani::unwind(39)]
+#[kani::stub(i128::checked_pow, power_of_ten)]
 fn changing_decimals_is_exact_or_refused() {
     let (price, from, to): (i128, u32, u32) = kani::any();
     let answer = rescale(price, from, to);
@@ -113,11 +129,10 @@ fn changing_decimals_is_exact_or_refused() {
     if from > 38 || to > 38 {
         assert!(answer.is_none());
     } else if to >= from {
-        assert!(answer == price.checked_mul(power_of_ten(to - from)));
+        assert!(answer == price.checked_mul(POWERS[(to - from) as usize]));
     } else {
-        let unit = power_of_ten(from - to);
-        let rest = price - answer.unwrap() * unit;
-        assert!(rest.abs() < unit);
-        assert!(rest == 0 || (rest > 0) == (price > 0));
+        let (answer, unit) = (answer.unwrap(), POWERS[(from - to) as usize]);
+        assert!(answer.unsigned_abs() == price.unsigned_abs() / unit as u128);
+        assert!(answer == 0 || (answer > 0) == (price > 0));
     }
 }

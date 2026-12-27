@@ -9,11 +9,12 @@ use firebreak_core::{decide, recovered, DecideCfg, Reason, RecoveryCfg, RefPrice
 // Kani reads `firebreak_core::decide` as the module of that name.
 use firebreak_core::decide as the_rule;
 
+/// The most rounds and second sources the contract takes.
 const ROUNDS: usize = 20;
-const SOURCES: usize = 5;
+const SOURCES: usize = 4;
 
-fn any_rounds() -> [Round; ROUNDS] {
-    let mut rounds = [Round { price: 0, ts: 0 }; ROUNDS];
+fn any_rounds<const N: usize>() -> [Round; N] {
+    let mut rounds = [Round { price: 0, ts: 0 }; N];
     for r in &mut rounds {
         (r.price, r.ts) = kani::any();
     }
@@ -52,11 +53,11 @@ fn some<T>(all: &[T]) -> &[T] {
 /// Not dated more than a minute ahead, and not too old. In 128 bits, so nothing can overflow.
 fn in_time(now: u64, ts: u64, max_age: u128) -> bool {
     let (now, ts) = (now as u128, ts as u128);
-    ts <= now + 60 && now <= ts + max_age
+    (ts <= now + 60) & (now <= ts + max_age)
 }
 
 /// The distances a proof expects the rule to ask for: price, from where, and any answer at all.
-static mut DISTANCES: [(i128, i128, u32); 24] = [(0, 0, 0); 24];
+static mut DISTANCES: [(i128, i128, u32); SOURCES + ROUNDS] = [(0, 0, 0); SOURCES + ROUNDS];
 
 fn expect(i: usize, price: i128, from: i128) {
     unsafe { DISTANCES[i] = (price, from, kani::any()) };
@@ -65,20 +66,17 @@ fn expect(i: usize, price: i128, from: i128) {
 /// Stand-in for `math::deviation_bps`. Only two real prices have a distance, and the same question
 /// gets the same answer every time.
 fn any_distance(price: i128, from: i128) -> Option<u32> {
-    let mut answer = None;
-    for i in 0..24 {
-        let (p, f, distance) = unsafe { DISTANCES[i] };
-        if (p, f) == (price, from) && answer.is_none() {
-            answer = Some(distance);
+    let table = unsafe { DISTANCES };
+    let (mut known, mut answer) = (false, 0);
+    for i in 0..SOURCES + ROUNDS {
+        let (p, f, distance) = table[i];
+        if !known & (p == price) & (f == from) {
+            (known, answer) = (true, distance);
         }
     }
-    let real = price > 0 && from > 0;
-    assert!(!real || answer.is_some()); // the rule asks for nothing else
-    if real {
-        answer
-    } else {
-        None
-    }
+    let real = (price > 0) & (from > 0);
+    assert!(!real | known); // the rule asks for nothing else
+    real.then_some(answer)
 }
 
 /// What `median` says about the history of the price. The rule asks for that first.
@@ -106,19 +104,19 @@ fn any_median(prices: &mut [i128]) -> Option<i128> {
 
 /// `decide` says "stop" exactly when the owners' limits are broken, and "normal" exactly when the
 /// data can be used and they are not.
-#[kani::proof]
-#[kani::stub(firebreak_core::math::median, any_median)]
-#[kani::stub(firebreak_core::math::deviation_bps, any_distance)]
-#[kani::stub(kani::mem::cbmc::same_allocation, crate::inside_the_list)]
-#[kani::unwind(25)]
-fn stops_exactly_when_a_limit_is_broken() {
-    let (now, all_rounds, all_sources, cfg) =
-        (kani::any(), any_rounds(), any_sources(), any_settings());
-    let (rounds, sources) = (some(&all_rounds), some(&all_sources));
-    let (price, median): (i128, i128) = (all_rounds[0].price, kani::any_where(|m| *m > 0));
+fn stops_exactly_when_a_limit_is_broken<const N: usize>() {
+    let (now, rounds, all_sources, cfg) = (
+        kani::any(),
+        any_rounds::<N>(),
+        any_sources(),
+        any_settings(),
+    );
+    let sources = some(&all_sources);
+    let newest = *rounds.first().unwrap_or(&Round { price: 0, ts: 0 });
+    let (price, median): (i128, i128) = (newest.price, kani::any_where(|m| *m > 0));
     unsafe { MEDIAN = median };
     expect(0, price, median);
-    for i in 0..4 {
+    for i in 0..SOURCES {
         expect(1 + i, price, all_sources[i].price);
         expect(5 + i, median, all_sources[i].price);
     }
@@ -126,23 +124,22 @@ fn stops_exactly_when_a_limit_is_broken() {
     let far = |from, limit| any_distance(price, from).is_some_and(|d| d > limit);
     let far_from_history = far(median, cfg.max_dev_bps);
     let (mut fresh, mut disagree) = (0, 0);
-    for i in 0..4 {
+    for i in 0..SOURCES {
         let r = all_sources[i];
-        if i < sources.len() && r.price > 0 && in_time(now, r.ts, r.max_age as u128) {
+        if (i < sources.len()) & (r.price > 0) & in_time(now, r.ts, r.max_age as u128) {
             fresh += 1;
             disagree += far(r.price, cfg.ref_max_dev_bps) as u32;
         }
     }
     let every_source_disagrees = fresh > 0 && disagree == fresh;
     let broken = every_source_disagrees || (far_from_history && !cfg.require_ref);
-    let good_round =
-        !rounds.is_empty() && price > 0 && in_time(now, all_rounds[0].ts, cfg.max_age as u128);
+    let good_round = price > 0 && in_time(now, newest.ts, cfg.max_age as u128);
 
-    let v = decide(now, rounds, sources, &cfg);
+    let v = decide(now, &rounds, sources, &cfg);
 
     let usable = good_round && v.history > 0 && v.history >= cfg.min_history;
     kani::cover!(v.tripped && !far_from_history && fresh == 4);
-    kani::cover!(v.tripped && fresh == 0 && v.history == 19);
+    kani::cover!(v.tripped && fresh == 0 && v.history as usize + 1 == N);
     kani::cover!(v.reason == Reason::Ok && far_from_history);
     assert!(v.tripped == (usable && broken));
     assert!((v.reason == Reason::Ok) == (usable && !broken));
@@ -166,22 +163,21 @@ fn is_expected(prices: &mut [i128]) -> Option<i128> {
 
 /// The history that judges a price holds only earlier rounds: each with a real price, each older
 /// than the one used before it, none too old, and no more than the owners asked for.
-#[kani::proof]
-#[kani::stub(firebreak_core::math::median, is_expected)]
-#[kani::stub(kani::mem::cbmc::same_allocation, crate::inside_the_list)]
-#[kani::unwind(21)]
-fn a_price_is_judged_by_earlier_rounds_only() {
-    let (now, all_rounds, all_sources, cfg) =
-        (kani::any(), any_rounds(), any_sources(), any_settings());
-    let rounds = some(&all_rounds);
-    let newest = all_rounds[0];
+fn a_price_is_judged_by_earlier_rounds_only<const N: usize>() {
+    let (now, rounds, all_sources, cfg) = (
+        kani::any(),
+        any_rounds::<N>(),
+        any_sources(),
+        any_settings(),
+    );
+    let newest = *rounds.first().unwrap_or(&Round { price: 0, ts: 0 });
     let most = cfg.records.min(19) as usize;
-    let too_old = (most as u128 + 1) * cfg.resolution as u128;
+    let too_old = cfg.resolution as u128 * (most as u128 + 1);
     let (mut expected, mut n, mut last) = ([0; 19], 0, newest.ts);
-    for i in 1..ROUNDS {
-        let r = all_rounds[i];
-        let earlier = i < rounds.len() && r.ts < last && (newest.ts - r.ts) as u128 <= too_old;
-        if earlier && r.price > 0 && n < most {
+    for i in 1..N {
+        let r = rounds[i];
+        let earlier = (r.ts < last) & (newest.ts as u128 <= r.ts as u128 + too_old);
+        if earlier & (r.price > 0) & (n < most) {
             expected[n] = r.price;
             last = r.ts;
             n += 1;
@@ -189,11 +185,10 @@ fn a_price_is_judged_by_earlier_rounds_only() {
     }
     unsafe { EXPECTED = (expected, n) };
 
-    let v = decide(now, rounds, some(&all_sources), &cfg);
+    let v = decide(now, &rounds, some(&all_sources), &cfg);
 
     // It didn't ask about the history, so the newest round is no price to judge.
-    let good_round =
-        !rounds.is_empty() && newest.price > 0 && in_time(now, newest.ts, cfg.max_age as u128);
+    let good_round = newest.price > 0 && in_time(now, newest.ts, cfg.max_age as u128);
     assert!(!good_round && !v.tripped && v.reason != Reason::Ok);
 }
 
@@ -204,22 +199,22 @@ fn any_verdict(_: u64, _: &[Round], _: &[RefPrice], _: &DecideCfg) -> Verdict {
     unsafe { VERDICT }.unwrap()
 }
 
-/// A stop ends only if everything the rule asks for is true, and then it does end.
-#[kani::proof]
-#[kani::stub(the_rule, any_verdict)]
-#[kani::stub(firebreak_core::math::deviation_bps, any_distance)]
-#[kani::stub(kani::mem::cbmc::same_allocation, crate::inside_the_list)]
-#[kani::unwind(25)]
-fn a_stop_ends_only_when_the_price_is_back() {
-    let (now, all_rounds, all_sources, cfg) =
-        (kani::any(), any_rounds(), any_sources(), any_settings());
+/// A stop ends only if everything the rule asks for is true, and then it does end. `K` is how many
+/// good rounds in a row the owners ask for.
+fn a_stop_ends_only_when_the_price_is_back<const K: usize>() {
+    let (now, all_rounds, all_sources, cfg) = (
+        kani::any(),
+        any_rounds::<ROUNDS>(),
+        any_sources(),
+        any_settings(),
+    );
     let (rounds, sources) = (some(&all_rounds), some(&all_sources));
     let (price, baseline): (i128, i128) = (all_rounds[0].price, kani::any());
-    for i in 0..4 {
+    for i in 0..SOURCES {
         expect(i, price, all_sources[i].price);
     }
-    for i in 0..ROUNDS {
-        expect(4 + i, all_rounds[i].price, baseline);
+    for i in 0..K {
+        expect(SOURCES + i, all_rounds[i].price, baseline);
     }
     // As proven above, "normal" always comes with the newest price, and that is above zero.
     let reason = match kani::any_where(|n| *n < 7u8) {
@@ -247,33 +242,70 @@ fn a_stop_ends_only_when_the_price_is_back() {
     };
     unsafe { VERDICT = Some(v) };
     let rec = RecoveryCfg {
-        normal_rounds: kani::any(),
+        normal_rounds: K as u32,
         band_bps: kani::any(),
     };
 
     let near = |a, b, limit| any_distance(a, b).is_some_and(|d| d <= limit);
-    let k = rec.normal_rounds as usize;
-    let mut back = normal && 1 <= k && k <= rounds.len() && (sources_used > 0 || !cfg.require_ref);
+    let mut back = normal && 1 <= K && K <= rounds.len() && (sources_used > 0 || !cfg.require_ref);
     let mut fresh = 0;
-    for i in 0..4 {
+    for i in 0..SOURCES {
         let r = all_sources[i];
-        if i < sources.len() && r.price > 0 && in_time(now, r.ts, r.max_age as u128) {
+        if (i < sources.len()) & (r.price > 0) & in_time(now, r.ts, r.max_age as u128) {
             fresh += 1;
             back &= near(price, r.price, cfg.ref_max_dev_bps);
         }
     }
     let mut last = u64::MAX;
-    for i in 0..ROUNDS {
+    for i in 0..K {
         let r = all_rounds[i];
-        if i < k {
-            let max_age = cfg.max_age as u128 + i as u128 * cfg.resolution as u128;
-            back &= r.ts < last && in_time(now, r.ts, max_age);
-            back &= near(r.price, baseline, rec.band_bps);
-            last = r.ts;
-        }
+        let max_age = cfg.max_age as u128 + i as u128 * cfg.resolution as u128;
+        back &= (r.ts < last) & in_time(now, r.ts, max_age);
+        back &= near(r.price, baseline, rec.band_bps);
+        last = r.ts;
     }
 
     let answer = recovered(now, rounds, sources, baseline, &rec, &cfg);
-    kani::cover!(answer && k == ROUNDS && fresh == 4);
+    kani::cover!(answer && fresh == 4);
     assert!(answer == back);
+}
+
+/// The checker is fast only if it knows how long a list is. So each statement is proven once for
+/// every number of rounds.
+macro_rules! for_every_number_of_rounds {
+    ($($rounds:ident $n:literal)*) => {$(
+        mod $rounds {
+            #[kani::proof]
+            #[kani::stub(firebreak_core::math::median, super::any_median)]
+            #[kani::stub(firebreak_core::math::deviation_bps, super::any_distance)]
+            #[kani::stub(kani::mem::cbmc::same_allocation, crate::inside_the_list)]
+            #[kani::unwind(25)]
+            fn stops_exactly_when_a_limit_is_broken() {
+                super::stops_exactly_when_a_limit_is_broken::<$n>()
+            }
+
+            #[kani::proof]
+            #[kani::stub(firebreak_core::math::median, super::is_expected)]
+            #[kani::stub(kani::mem::cbmc::same_allocation, crate::inside_the_list)]
+            #[kani::unwind(21)]
+            fn a_price_is_judged_by_earlier_rounds_only() {
+                super::a_price_is_judged_by_earlier_rounds_only::<$n>()
+            }
+
+            #[kani::proof]
+            #[kani::stub(super::the_rule, super::any_verdict)]
+            #[kani::stub(firebreak_core::math::deviation_bps, super::any_distance)]
+            #[kani::stub(kani::mem::cbmc::same_allocation, crate::inside_the_list)]
+            #[kani::unwind(25)]
+            fn a_stop_ends_only_when_the_price_is_back() {
+                super::a_stop_ends_only_when_the_price_is_back::<$n>()
+            }
+        }
+    )*};
+}
+
+for_every_number_of_rounds! {
+    rounds_0 0 rounds_1 1 rounds_2 2 rounds_3 3 rounds_4 4 rounds_5 5 rounds_6 6
+    rounds_7 7 rounds_8 8 rounds_9 9 rounds_10 10 rounds_11 11 rounds_12 12 rounds_13 13
+    rounds_14 14 rounds_15 15 rounds_16 16 rounds_17 17 rounds_18 18 rounds_19 19 rounds_20 20
 }
