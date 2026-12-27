@@ -7,6 +7,7 @@ Found a way to get money past the price door? Tell us in [issue 2](https://githu
 | Folder | What is in it |
 |---|---|
 | `contracts/firebreak-door` | The price door |
+| `contracts/firebreak-switch` | The same lock for pools that are already open. It stops less there. Tested, not on the test network yet |
 | `contracts/firebreak-core` | The rule for a bad price. A library that the contracts, the bot and the evaluation share |
 | `contracts/firebreak-policy`, `contracts/firebreak-guardian` | The owners' rules, and the emergency stop's hold on a pool |
 | `contracts/fixtures`, `fixtures`, `vendor` | Our test price feed, recorded ledgers of February, and Blend's own files from the main network |
