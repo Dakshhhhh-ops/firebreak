@@ -149,7 +149,9 @@ From step 2 to step 4 nobody in debt can borrow or withdraw collateral. The pool
 - **If the door breaks, borrowers must repay in full to leave,** until the owner calls `give_back`. The same holds when a price source goes silent.
 - **If the owner's key is lost, nobody can take the pool back.** Use an account with several signers.
 - **It is only as good as the two sources.** Two feeds that are wrong together pass. Then only the ceiling is left.
+- **Whoever moves only one of the two sources stops loans.** People in debt who touch that asset can't borrow or take collateral out for as long as the two disagree. Deposits, repayments and leaving without a debt go on.
 - **Eight assets at most.** The policy engine holds eight policies per pool, and the door refuses an asset without one. People in debt can't use a ninth asset. If they hold it as collateral, their only way out is to pay everything back.
+- **Very large amounts of a token with 18 decimals don't fit.** With more than 170 million such tokens in one position the door's arithmetic fails, and that person can only repay everything and leave. Stellar's own assets have 7 decimals and don't get there.
 - **Anybody can use up the ceiling** and block others for one to two hours, for little more than fees ([above](#using-it-up-on-purpose)).
 - **Blend's own page and other apps can't borrow from such a pool** until they call the door. A contract that calls it has to read the answer: `Refused` is not an error.
 - **A refusal is only recorded if somebody sends the transaction.** A wallet that simulates first sees the refusal and usually won't send it.

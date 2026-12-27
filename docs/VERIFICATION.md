@@ -1,16 +1,16 @@
-# Local verification · 26 and 27 December 2026 (UTC)
+# Test counts and operational checks · 26 and 27 December 2026 (UTC)
 
-These results cover the incident journal, watcher, Resilience Lab, market evidence, risk dashboard, governance review, native adapter and the rest of the workspace. Run from the repository root on a clean checkout with the pinned Rust toolchain and Node 22.18 or newer. The recorded run used Windows, Rust 1.100.1, Stellar CLI 30.0.1 and Node 24.
+These results cover the incident journal, watcher, Resilience Lab, market evidence, risk dashboard, governance review, native adapter and the rest of the workspace. Run from the repository root on a clean checkout with the pinned Rust toolchain and Node 22.18 or newer. The table is counted from [GitHub's run of 27 December](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52146859553) on Linux. The operational checks ran on Windows with Rust 1.100.1, Stellar CLI 30.0.1 and Node 24.
 
 | Suite | Passed | Other |
 |---|---:|---|
-| Rust workspace | 219 | One testnet transaction test intentionally ignored |
-| TypeScript SDK | 38 | Type check passed |
+| Rust workspace | 293 | One testnet transaction test intentionally ignored |
+| TypeScript SDK | 50 | Type check passed |
 | Pool census | 47 | Type check passed |
-| Web | 74 | Type check and production build passed |
-| Total | 378 | Zero local test failures |
+| Web | 95 | Type check and production build passed |
+| Total | 485 | Zero test failures |
 
-The tests in this table ran again on 27 December. The operational checks below are from 26 December. Six adapter tests and one governance review test also passed against compiled Soroban WASM. Each test counts once in the workspace total. The browser checks, offline demo and read-only RPC checks are separate. Rust formatting and Clippy with warnings denied both passed.
+Of the Rust tests, 74 are the price door's. The operational checks below are from 26 December. Six adapter tests and one governance review test also passed against compiled Soroban WASM. Each test counts once in the workspace total. The browser checks, offline demo and read-only RPC checks are separate. Rust formatting and Clippy with warnings denied both passed.
 
 ## Reproduce
 
