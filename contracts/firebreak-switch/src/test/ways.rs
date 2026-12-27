@@ -2,7 +2,6 @@
 //! it has.
 
 use super::{loans::Shrugs, loans::ShrugsClient, *};
-use firebreak_fixtures::on_blnt;
 
 type Way<'a> = (&'a Account, &'a str, List<(u32, &'a Address, i128)>);
 
@@ -175,20 +174,27 @@ fn a_caller_that_goes_on_after_a_refusal_finds_nothing_open() {
     }
 }
 
-/// After a jump the price contract of BLNT Fixed gives no price for one round. Whoever
-/// holds that asset gets no loan then, with the door or without. They can still bring
-/// something in, and whoever pays everything back can leave.
+/// The pool BLNT Fixed reads the feed through a contract that gives no price for one
+/// round after a jump. Whoever holds that asset gets no loan then, with the door or
+/// without. They can still bring something in, and whoever pays everything back can
+/// leave.
 #[test]
 fn a_round_without_a_price_holds_nobody() {
-    if !on_blnt() {
-        return; // the tests on Blend's own pool have no such contract
-    }
     let open = bare();
     let rests = both();
     for t in [&open, &rests[0], &rests[1]] {
-        let (usdc, ustry) = (&t.w.usdc, &t.w.ustry);
+        let (e, usdc, ustry) = (&t.w.e, &t.w.usdc, &t.w.ustry);
+        if t.w.pool.get_config().oracle == t.w.feed.address {
+            return; // this pool reads the feed itself
+        }
+        e.ledger().with_mut(|l| l.timestamp += 300);
+        let now = t.w.feed.last_timestamp() + 300;
+        for asset in t.assets() {
+            let price = if asset == ustry { ONE * 100 } else { ONE };
+            let name = FeedAsset::Stellar(asset.clone());
+            t.w.feed.set_price(&name, &price, &now);
+        }
         let loan = [(BORROW, usdc, 1)];
-        t.w.one_round(ONE * 100, ONE);
         assert!(t.direct(&t.user, &loan).is_err());
         let bring = [(SUPPLY_COLLATERAL, ustry, 5), (REPAY, usdc, 5)];
         if t.door.installed() {
