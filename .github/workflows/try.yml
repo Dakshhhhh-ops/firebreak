@@ -41,3 +41,25 @@ jobs:
         run: |
           cargo fmt --all --check
           cargo clippy --locked --all-targets -p firebreak-switch -- -D warnings
+      - name: The hole of 27 December. The closed switch passes a request on without closing the pool first
+        if: ${{ !cancelled() && matrix.code == 'native' }}
+        run: |
+          python3 - <<'P'
+          p = "contracts/firebreak-switch/src/lib.rs"
+          s = open(p).read()
+          a = "        if closed {\n            set(&e, Key::Closed, !brings);\n            settle(&e);\n        }\n"
+          assert s.count(a) == 1
+          open(p, "w").write(s.replace(a, a.replace("if closed {", "if closed && brings {")))
+          P
+          git --no-pager diff --stat
+          ! PROPTEST_CASES=2000 PROPTEST_MAX_SHRINK_TIME=60000 cargo test --locked -p firebreak-switch only_the_door_lends > log 2>&1
+          grep -m 3 -E "panicked|bad price|left open" log
+          git checkout contracts/firebreak-switch/src/lib.rs
+      - name: Another one of that day. A former owner still chooses between 2 and 4
+        if: ${{ !cancelled() && matrix.code == 'native' }}
+        run: |
+          f=contracts/firebreak-switch/src/lib.rs
+          sed -i 's/^    if door == Some(admin.clone()) {/    if door.is_some() \&\& get(e, Key::Closed) {/' $f && git --no-pager diff --stat --exit-code && exit 1
+          ! PROPTEST_CASES=500 cargo test --locked -p firebreak-switch two_owners > log 2>&1
+          grep -m 3 -E "panicked|left:|right:" log
+          git checkout $f

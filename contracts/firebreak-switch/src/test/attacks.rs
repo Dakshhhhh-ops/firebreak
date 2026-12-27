@@ -799,6 +799,13 @@ fn of_two_switches_only_one_is_in_charge() {
 
 // ---- two owners who pass the pool on
 
+/// How the deployed status admin keeps an offer.
+#[contracttype]
+struct Pending {
+    address: Address,
+    live_until_ledger: u32,
+}
+
 /// Two people, each with a door, take these steps: which one, who, and to whom. They
 /// sign only for themselves. Answers how often each step worked.
 fn pass_on(steps: List<(usize, usize, usize)>) -> [u32; 8] {
@@ -820,8 +827,9 @@ fn pass_on(steps: List<(usize, usize, usize)>) -> [u32; 8] {
         let role: Option<Address> =
             e.as_contract(switch, || e.storage().instance().get(&Key::Offer));
         let key = vec![e, Symbol::new(e, "PendingOwner")];
-        let owner: Option<Address> = e.as_contract(admin, || e.storage().temporary().get(&key));
-        [role, owner].map(|x| x.and_then(|x| whose(&x)))
+        let owner: Option<Pending> = e.as_contract(admin, || e.storage().temporary().get(&key));
+        let owner = owner.filter(|x| x.live_until_ledger >= e.ledger().sequence());
+        [role, owner.map(|x| x.address)].map(|x| x.and_then(|x| whose(&x)))
     };
     let accept = [call(admin, "accept_ownership", Vec::new(e), &[])];
     let role = [call(switch, "accept_admin", Vec::new(e), &accept)];
