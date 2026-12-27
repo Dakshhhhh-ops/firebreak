@@ -27,6 +27,7 @@ jobs:
             stellar contract build --locked --package "$p" --out-dir built
           done
           FIREBREAK_WASM_DIR="$PWD/built" cargo test --locked -p firebreak-switch -- --nocapture
+      - run: FIREBREAK_WASM_DIR="$PWD/built" PROPTEST_CASES=600 cargo test --locked -p firebreak-switch random -- --nocapture
   file: # on Windows, because the deployed files are built there, see same-code.yml
     runs-on: windows-latest
     timeout-minutes: 45
