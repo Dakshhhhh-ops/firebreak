@@ -428,7 +428,7 @@ fn steps() -> impl Strategy<Value = Step> {
         1 => (0..ASSETS).prop_map(Moment::DayOld),
         4 => select(std::vec![0, 1, 100, 200, 400, 500]).prop_map(Moment::Ledgers),
     ];
-    prop_oneof![
+    let calls = prop_oneof![
         40 => (whos(), ways(), list(1, 3)).prop_map(|(who, way, list)| Step::Ask(who, way, list)),
         6 => (whos(), ways(), loan, list(0, 2))
             .prop_map(|(who, way, loan, list)| Step::Flash(who, way, loan, list)),
@@ -441,6 +441,8 @@ fn steps() -> impl Strategy<Value = Step> {
         2 => (0..12usize).prop_map(Step::BadDebt),
         1 => (assets(), select(std::vec![0, 1, 12_345_678])).prop_map(|(a, n)| Step::Gulp(a, n)),
         2 => Just(Step::UpdateStatus),
+    ];
+    let around = prop_oneof![
         1 => queued.prop_map(Step::Queued),
         1 => holds.prop_map(Step::FundHolds),
         20 => (number, prop::option::weighted(0.35, lies()))
@@ -451,7 +453,8 @@ fn steps() -> impl Strategy<Value = Step> {
         2 => (0..3usize, 0..ASSETS, off).prop_map(|(s, a, off)| Step::Off(s, a, off)),
         11 => (orders(), prop::bool::weighted(0.97))
             .prop_map(|(order, signed)| Step::Owner(order, signed)),
-    ]
+    ];
+    prop_oneof![73 => calls, 46 => around]
 }
 
 /// Settings that Blend accepts, from careful to reckless.
