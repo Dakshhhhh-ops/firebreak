@@ -1,6 +1,6 @@
 # Judge guide
 
-Firebreak checks the price before a lending pool pays out a loan. It runs on Stellar's test network, nobody outside has audited it, and no pool uses it. A pool can have one of its two parts: the **price door**, a lock for new pools, or the **emergency stop**, for pools that are already open.
+Firebreak checks the price before a lending pool pays out a loan. It runs on Stellar's test network, nobody outside has audited it, and no pool uses it. A pool can have one of its two parts: the **price door**, a lock on new loans, or the **emergency stop**. The door fits new pools best. Where the owners of an open pool can only set its status, [a small contract goes in between](docs/DOOR.md#a-pool-whose-admin-can-only-set-the-status), and the door then stops less.
 
 ## Three minutes in your browser
 
@@ -11,7 +11,7 @@ No wallet and no install. If a step stops halfway, press the button again: someb
 | 1 | Open [the door page](https://firebreak-stellar.vercel.app/#/door) and press "Try to rob both pools". A minute | The pool with Firebreak pays your honest loan of $10. Then you write a false price that both pools read, and ask each for $1,000. The pool without Firebreak pays, the other one refuses | The price is checked inside the loan. No bot runs, and nobody sends a stop |
 | 2 | Open [the live page](https://firebreak-stellar.vercel.app/#/live) and press "Use a throwaway test key and run every step". A minute | A fake price makes a loan of 5,000 sUSD possible. The page sends the stop, and the same loan is refused | Somebody with no special rights can stop new loans. The stop goes out before the loan here, so this is no race |
 | 3 | Open [the proof page](https://firebreak-stellar.vercel.app/#/proof) and press "Check all 13 claims now". Half a minute | "13 passed, 0 failed", each with its transactions | Your browser asks Stellar's servers, not us |
-| 4 | Open [Fixed v2.1](https://firebreak-stellar.vercel.app/#/check/CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO), a real pool. 10 to 20 seconds | "This pool could install the emergency stop", with 4 of 7 signatures | It can't use the door. Its owners have not agreed to anything |
+| 4 | Open [Fixed v2.1](https://firebreak-stellar.vercel.app/#/check/CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO), a real pool. 10 to 20 seconds | "This pool could install the emergency stop", with 4 of 7 signatures | The door fits there only with the small contract in between. Its owners have not agreed to anything |
 
 The pools, the prices and the money in the first three rows are ours. If no page loads, [this picture](docs/img/dry-run.gif) of the emergency stop works offline.
 
@@ -22,6 +22,8 @@ The pools, the prices and the money in the first three rows are ours. If no page
 **How much time there was in February.** Open [the replay](https://firebreak-stellar.vercel.app/#/replay), scroll down to the slider, choose "the first bad price" and drag. A stop within 327 seconds blocks all three loans, $10.87M. From 545 seconds on it blocks none. This is a reconstruction on Blend's own code. A prepared attacker is much faster: [we counted those races](docs/RACE.md).
 
 **Who stopped the loans that night.** An account that stellar.expert lists as the YieldBlox DAO Security Council [asked for its deposit back](https://stellar.expert/explorer/public/tx/3612b6b1913c62744e6a3a9bc9fc237e01580f128229a550732de3cd31033453) from the pool's insurance fund, with four signatures. With so much of the fund waiting to leave, Blend's own rule lets anyone stop new loans, and another account [did](https://stellar.expert/explorer/public/tx/e351d036a15a91b5de3d5d2f8717a82adfffe171ce147398c1d44a56ee3e4a88), 71 minutes after the last loan. The same council switched new loans at Fixed v2.1 on again, on [4 November](https://stellar.expert/explorer/public/tx/64c0d59f73b0c8fa428692347022037356cd235a6b2cee3a276a7c64009f0bbe) and [10 November 2026](https://stellar.expert/explorer/public/tx/5dd362339f74f52ecbb6415d81a072a7c4c0943127c1a8c77823559ad524bb06). Four of its signatures would install the emergency stop there.
+
+**The lock on a pool that is already open.** We built a test pool like Fixed v2.1, whose owners can only set its status, with 4 of 7 signatures. One loan at one false price was [paid](https://stellar.expert/explorer/testnet/tx/504af984c75031c4c14d72e39d3a8293efce2c29a3cf12e5ea8511d9bf8e768c) before the lock came and [refused](https://stellar.expert/explorer/testnet/tx/1791bd7f0f501c130f033a604614318c6ecae0327e7e8f34f36abd0f292774de) after. What it can't stop there: somebody already in debt [took collateral out](https://stellar.expert/explorer/testnet/tx/22afc3a18155221133a864e61d705b907412e2a27cdd862a523af6aab3554588) at that false price. [How it works, and every limit](docs/DOOR.md#a-pool-whose-admin-can-only-set-the-status).
 
 ## In a terminal
 
@@ -53,6 +55,6 @@ F, I and J work offline.
 
 **Innovation.** Blend's own setting becomes a lock, so check and loan are one transaction and the pool's code stays as it is: [how the door works](docs/DOOR.md). [How others solve it](docs/DETAILS.md#how-this-compares), and what they do better.
 
-**Market fit.** [Who needs it](docs/WHO-NEEDS-IT.md), pool by pool: nobody has asked for it. 10 of the 15 opened in 2026, but 8 of those run other code, on which we haven't tried the door. For Fixed v2.1 we recommend only watching: [our study](eval/fixed-v2.1-example.md).
+**Market fit.** [Who needs it](docs/WHO-NEEDS-IT.md), pool by pool: nobody has asked for it. 10 of the 15 opened in 2026, but 8 of those run other code, on which we haven't tried the door. The two that lend today would need the small contract in between. For Fixed v2.1 we recommend only watching: [our study](eval/fixed-v2.1-example.md).
 
-**Code quality.** [The door](contracts/firebreak-door/src/lib.rs), [its tests](contracts/firebreak-door/src/test) and [the mistakes we planted](docs/MUTANTS.md) to test the tests. GitHub [builds the four contracts](docs/OUTSIDE-CHECKS.md#check-that-the-contracts-were-built-from-this-code) and signs them. [Open risks](SECURITY.md). [Every claim with its source](CLAIMS.md).
+**Code quality.** [The door](contracts/firebreak-door/src/lib.rs), [the switch](contracts/firebreak-switch/src/lib.rs) between it and an open pool, their [tests](contracts/firebreak-door/src/test) and [the mistakes we planted](docs/MUTANTS.md) to test the tests. GitHub [builds the four contracts](docs/OUTSIDE-CHECKS.md#check-that-the-contracts-were-built-from-this-code) and signs them. [Open risks](SECURITY.md). [Every claim with its source](CLAIMS.md).

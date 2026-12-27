@@ -2,7 +2,7 @@
 # Firebreak: a lending pool that checks the price before it lends
 <!-- headline:end -->
 
-For whoever opens a new lending pool on Stellar. **Test network only, unaudited, and no pool uses it yet.**
+For whoever opens a lending pool on Stellar. Open pools can get part of it. **Test network only, unaudited, used by no pool.**
 
 [**Try to rob both pools**](https://firebreak-stellar.vercel.app/#/door) · [Judge guide](JUDGE.md) · [How to beat it](docs/HOW-TO-BEAT-FIREBREAK.md)
 
@@ -37,8 +37,9 @@ Recorded on 27 December 2026, 16:09 to 16:14 UTC, on Stellar's test network, whe
 
 - Two false price sources get through, as in the run above, up to a ceiling per hour.
 - That ceiling looks at no price, so it stops honest people too. At 5% of what lenders had, it would have refused 45 of 264 real requests, 40 of them in one small pool. Anybody can use it up, and then new loans wait an hour or two.
-- It doesn't see liquidations, the sale of loans that are no longer covered. They go on, also at a wrong price. At a false high price a borrower can end one that was right, as at every Blend pool.
-- It needs the pool's full admin role, and [two changed lines](docs/DOOR.md#for-an-app) in every app that wants to borrow there.
+- It doesn't see liquidations, the sale of loans that are no longer covered. They go on at any price. At a false high one a borrower can end one that was right, as at every Blend pool.
+- Without the pool's full admin role it checks new loans, but [not collateral that leaves](docs/DOOR.md#what-the-switch-leaves-open).
+- Every app has to change [two lines](docs/DOOR.md#for-an-app) to borrow there.
 
 [The door in full, with every limit](docs/DOOR.md#limits).
 
@@ -62,7 +63,7 @@ git clone https://github.com/Dakshhhhh-ops/firebreak && cd firebreak
 # Attack two equal pools in five ways. A bit more than a minute
 bash scripts/try-door.sh
 
-# Open a new Blend pool of your own with the door, on the test network. About 4 minutes
+# Open a Blend pool of your own with the door. About 4 minutes
 npm ci --prefix packages/sdk && node scripts/new-pool.ts
 
 # Look up our recorded runs on the network. Ends with "1131 ok, 0 failed"
@@ -99,15 +100,15 @@ sequenceDiagram
 
 ## If your pool is already open
 
-Then there is our **emergency stop**. When a price looks wrong, anyone can call a contract that checks it, by rules the owners set before, and stops new loans. The owners hand over the switch for new loans and keep everything else. A pool can have the lock or the stop, not both.
+Where the admin has every right, the lock goes in whole. At the two pools that lend today, Fixed v2.1 and BLNT Fixed, the owners can only set the pool's status. There [a second small contract](docs/DOOR.md#a-pool-whose-admin-can-only-set-the-status) goes in between and has every new loan checked. **People already in debt can still take collateral out at a false price,** and the ceiling only slows that. On our own test pool, built like Fixed v2.1, with 4 of 7 signatures, the same loan at the same false price was [paid](https://stellar.expert/explorer/testnet/tx/504af984c75031c4c14d72e39d3a8293efce2c29a3cf12e5ea8511d9bf8e768c) before and [refused](https://stellar.expert/explorer/testnet/tx/1791bd7f0f501c130f033a604614318c6ecae0327e7e8f34f36abd0f292774de) after. Nobody there has agreed or asked.
 
-It is a race, and somebody has to run a bot. A prepared attacker won [26 of 40](docs/RACE.md). Behind a price check like YieldBlox's, the stop won 20 of 20. [Walk through it](https://firebreak-stellar.vercel.app/#/overview/dry-run) · [How it works](docs/DETAILS.md#how-it-works)
+Instead, a pool can take our **emergency stop**. Anyone can call a contract that checks the price by the owners' rules and stops new loans. It is a race, and somebody has to run a bot. A prepared attacker won [26 of 40](docs/RACE.md). Behind a price check like YieldBlox's, the stop won 20 of 20. [Walk through it](https://firebreak-stellar.vercel.app/#/overview/dry-run) · [How it works](docs/DETAILS.md#how-it-works)
 
 ## Who needs it
 
-Nobody has asked us for it. Since 22 February 2026 new loans were switched off 17 times on the 15 opened pools we found on Blend and its forks: 12 times by a pool's admin and 5 times by Blend's own rule, which looks at the pool's insurance fund and not at prices. 8 of the 17 were on pools that hold less than $1,000 today, and we don't know why anyone did it.
+Nobody has asked us for it. Since 22 February 2026 new loans were switched off 17 times on the 15 opened pools we found on Blend and its forks: 12 times by a pool's admin and 5 times by Blend's own rule, which looks at the pool's insurance fund and not at prices. 8 of the 17 were on pools that hold less than $1,000 today. We don't know why.
 
-The door is for new pools. 10 of the 15 opened in 2026, but 8 of those run other code, and we have tried the door on Blend's alone. Two of the 15 lend today, and neither can take the door. The larger one, Fixed v2.1 with $108.25M supplied, could install the emergency stop with 4 of 7 signatures. They belong to the [YieldBlox DAO Security Council](https://stellar.expert/explorer/public/account/GBCAS7XIGDRZY4BMABJMGGW7J3YTITRRV5BTEMFQE5ZZSSVWHHX2ZSS4), the account whose request made February's stop possible. We recommend that they only watch for now. They have not agreed to anything. [Pool by pool, and who else sees the need](docs/WHO-NEEDS-IT.md).
+10 of the 15 opened in 2026, but 8 of those run other code, and we have tried the door on Blend's alone. Fixed v2.1 has $108.25M supplied. Its owner is the [YieldBlox DAO Security Council](https://stellar.expert/explorer/public/account/GBCAS7XIGDRZY4BMABJMGGW7J3YTITRRV5BTEMFQE5ZZSSVWHHX2ZSS4), whose request made February's stop possible. We recommend that they only watch for now. [Pool by pool, and who else sees the need](docs/WHO-NEEDS-IT.md).
 
 ## What is real, what is a stand-in, what is missing
 
@@ -116,7 +117,7 @@ The door is for new pools. 10 of the 15 opened in 2026, but 8 of those run other
 | Real | February's prices, loans and times | [Minute by minute](docs/DETAILS.md#the-incident-22-feb-2026-utc) |
 | Real | The code of our test pools: the same bytes as on the main network | [Where it is from](vendor/README.md) |
 | Real | Every loan, refusal, stop and race: a transaction on the test network, also the ones we lost | [Step by step](docs/PROOF.md) |
-| Stand-in | The prices, the people and the money. We write the prices and play lender, attacker and bot | [How we test](docs/DETAILS.md#testnet) |
+| Stand-in | The prices and the money are ours, and we play lender, attacker and bot | [How we test](docs/DETAILS.md#testnet) |
 | Missing | An audit by somebody outside, and a pool on the main network that uses Firebreak | [Open risks](SECURITY.md) |
 | Missing | Pay for whoever runs the emergency stop's bot | [The bot](docs/handoff/bot.md) |
 
@@ -129,6 +130,6 @@ The door is for new pools. 10 of the 15 opened in 2026, but 8 of those run other
 - [docs/DETAILS.md](docs/DETAILS.md): longer explanations, all commands, and [how others compare](docs/DETAILS.md#how-this-compares)
 - [eval/README.md](eval/README.md): the rule on ten months of real prices, with its false alarms and misses
 - [CONTRIBUTING.md](CONTRIBUTING.md): where things are
-- [experiments/](experiments): earlier ideas. Tested on every push, not deployed, and not part of the lock
+- [experiments/](experiments): earlier ideas, not part of the lock
 
 MIT licence.

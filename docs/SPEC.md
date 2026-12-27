@@ -4,7 +4,7 @@
 
 A DAO writes a policy for its Blend v2 pool: the evidence that counts, the one protective action allowed, and what recovery needs. Anyone can submit the pool for evaluation. The contract reads the evidence on-chain itself. In Shadow mode it only records what it would have done. In Active mode it stops new borrowing. There are no operators, keepers, tokens or privileged keys.
 
-**This document is about the emergency stop,** for pools that are already open. The other part of Firebreak, the price door, is a separate contract for new pools. It checks the prices inside each loan and needs the pool's full admin role, so a pool can have one of the two. It is specified in [DOOR.md](DOOR.md).
+**This document is about the emergency stop,** for pools that are already open. The other part of Firebreak, the price door, is a separate contract. It checks the prices inside each loan and takes over the pool's admin, so a pool can have one of the two. By itself it needs the full admin role. Where the owners can only set the status, a second contract goes in between, and it stops less. It is specified in [DOOR.md](DOOR.md).
 
 ## 1. Why
 

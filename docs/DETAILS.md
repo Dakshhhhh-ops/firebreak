@@ -2,7 +2,7 @@
 
 What the [README](../README.md) leaves out: the longer explanations, conditions and commands.
 
-Firebreak has two parts. The [price door](DOOR.md) is for new pools and checks the prices inside each loan. The emergency stop is for pools that are already open. **This page is about the stop,** unless it says otherwise. The stop never holds back a withdrawal. The door does: in a pool with it, people in debt need it to take collateral out.
+Firebreak has two parts. The [price door](DOOR.md) checks the prices inside each loan. It fits new pools best, and stops less on open pools whose owners [can only set the status](DOOR.md#a-pool-whose-admin-can-only-set-the-status). The emergency stop is for pools that are already open. **This page is about the stop,** unless it says otherwise. The stop never holds back a withdrawal. The door does: in a pool with it, people in debt need it to take collateral out.
 
 ## How it works
 
@@ -123,7 +123,7 @@ What this means for a pool:
 - **Only Firebreak:** a slow attacker is stopped. A prepared one often wins.
 - **Both:** the check buys one round, and Firebreak uses it. This needs a jump big enough for the check to refuse.
 - **A price source that refuses the bad price for as long as it lasts:** there is no race. That is stronger than an emergency stop.
-- **Our price door, in a new pool:** no race either, because the price is checked inside the loan ([DOOR.md](DOOR.md)).
+- **Our price door:** no race either, because the price is checked inside the loan ([DOOR.md](DOOR.md)).
 
 February's case has a price check in front, with the same code and the same 10% limit. There Firebreak stopped the loan in 20 of 20 rounds. A second pool with only the check paid in 20 of 20. The trigger landed 45 to 60 s before the second bad round. Our rounds were about 60 s apart, February's about 300 s.
 
@@ -147,7 +147,7 @@ Its **Guard Oracle** is a price feed for new pools. It asks several price source
 
 Its **Pool Breaker** is an emergency stop for open pools that anyone can trip.
 - **What it does better:** it checks the price the pool is really using, so it also catches a broken price adapter.
-- **What differs:** it becomes the pool's admin, so it can't be installed where the admin is a status-only contract, like Fixed v2.1's. Our price door has the same limit. It needs at least two price sources. Firebreak's stop can judge a feed by its own history alone, and take a second price where one exists. Firebreak's owners also keep their other Blend powers while it is installed.
+- **What differs:** it becomes the pool's admin, so it can't be installed where the admin is a status-only contract, like Fixed v2.1's. Our price door alone has the same limit. With [the switch](DOOR.md#a-pool-whose-admin-can-only-set-the-status) in between it can check new loans there, but not collateral that leaves. It needs at least two price sources. Firebreak's stop can judge a feed by its own history alone, and take a second price where one exists. Firebreak's owners also keep their other Blend powers while it is installed.
 
 **[Hatch](https://github.com/HarK-github/hatch)** gets single depositors out of a pool that shows signs of trouble. It needs nothing from the pool's owners. Firebreak stops new loans for everybody in the pool, but only where the owners install it.
 
@@ -176,7 +176,7 @@ Without `make` (for example on Windows), run the same commands directly:
 
 ```sh
 cargo run --locked -q -p firebreak-watcher -- replay-feed                     # demo
-cargo test --locked -p firebreak-core -p firebreak-guardian -p firebreak-policy -p thin-market-oracle -p firebreak-native -p firebreak-review -p firebreak-door
+cargo test --locked -p firebreak-core -p firebreak-guardian -p firebreak-policy -p thin-market-oracle -p firebreak-native -p firebreak-review -p firebreak-door -p firebreak-switch
 cargo test --locked --release -p firebreak-watcher -p firebreak-backfill -p firebreak-replay-lab
 bash scripts/verify.sh                                                       # verify (Git Bash)
 cargo run --locked --release -p firebreak-backfill --bin evaluate           # eval
