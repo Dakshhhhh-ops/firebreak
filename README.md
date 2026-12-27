@@ -72,8 +72,8 @@ bash scripts/verify.sh
 
 ## What we tested
 
-- 118,800 systematic calls at a false price, on Blend's own pool code: nobody who still owed something got a loan or collateral. 874,770 random calls by five people who set both prices: no loss was larger than the ceiling counted. Both ran on version 1 of the door, before its last fix. [What we tried](docs/DOOR-ATTACKS.md).
-- Version 2 of the door passes its 80 tests, and they catch all 61 mistakes that we [planted in it](docs/MUTANTS.md).
+- 118,800 systematic calls at a false price, on Blend's own pool code: nobody who still owed something got a loan or collateral. 425,647 random calls by five people who set both prices: no loss was larger than the ceiling counted. Both ran on version 2 of the door. [What we tried](docs/DOOR-ATTACKS.md).
+- That version passes its 80 tests, and they catch all 61 mistakes that we [planted in it](docs/MUTANTS.md).
 - 912 real loans, 771 of them flash loans, from three pools on the main network, 17 to 27 December 2026: our rule would have refused 0. It could not judge 38 of them, because one pool takes a fixed price for USDC. [How](eval/real-loans/README.md).
 - Five checking tools made by other people: 159 findings. We fixed 17 and left 142, for [our reasons](docs/OUTSIDE-CHECKS.md). Nobody outside has checked those.
 - GitHub builds the contracts from this code and [signs the result](docs/OUTSIDE-CHECKS.md#check-that-the-contracts-were-built-from-this-code).
