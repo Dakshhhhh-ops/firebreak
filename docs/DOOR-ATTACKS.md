@@ -35,7 +35,7 @@
 | **Two second sources, one of them wrong together with the feed** | **Passes.** One that agrees is enough for the engine, so two are only as good as the weaker one. They help when one goes silent | `of_two_second_sources_the_weaker_one_decides` |
 | **Move only one of the two sources, so that honest people in debt are refused** | **Works, for as long as the two disagree.** Deposits, repayments, ending one's own liquidation and leaving without a debt go on | `a_bad_price_is_refused_and_recorded`, `a_request_that_ends_without_debt_is_never_refused` |
 | **Start somebody's liquidation at a false price, then keep one source wrong, so that they can't end it** | **Worked in an earlier version.** Only paying back everything helped, and after about 33 minutes the collateral went for nothing. Now more collateral or a smaller debt ends it at any price, as without the door | `one_wrong_source_keeps_nobody_from_ending_a_liquidation`, `a_liquidation_ends_at_any_price_as_without_the_door` |
-| Compare what only brings something in (deposits, more collateral, repayments, the end of one's own liquidation) with the same pool without a door, at true, false and old prices | The same answer and the same balances for every list, 140,592 lists on the native code and as many on the built files | `what_only_brings_something_passes_as_without_the_door` |
+| Compare what only brings something in (deposits, more collateral, repayments, the end of one's own liquidation) with the same pool without a door, at true, false and old prices | The same answer and the same balances for every list, 23,432 lists in each of six states of the price, on the native code and again on the built files | `what_only_brings_something_passes_as_without_the_door` |
 | Hide one loan or one withdrawal in a list of requests that need no price, at the start, in the middle and at the end | Refused | `one_loan_or_withdrawal_anywhere_in_a_list_is_judged` |
 | The same with every kind of request that takes something, at every place, while a price is false | Nobody who still owed something had got a loan or collateral | `one_request_that_takes_is_found_at_every_place` |
 | **End a liquidation that is right, while the pool reads a false high price** | **Works, as at every Blend pool.** It buys no loan, and anybody can start the liquidation again | `a_false_high_price_ends_a_right_liquidation` |
@@ -71,7 +71,7 @@
 
 ## The switch
 
-Some pools have an admin that can only set the pool's status. There the door can't use the minimum collateral. [A second contract, the switch](../contracts/firebreak-switch/src/lib.rs), stands between the two and closes the pool by its status: on ice (2) or frozen (4), as the owners choose. We attacked it at both levels, together with the door, Blend's deployed pool code and the deployed status admin. Every test is in [`contracts/firebreak-switch/src/test`](../contracts/firebreak-switch/src/test).
+Some pools have an admin that can only set the pool's status. There the door can't use the minimum collateral. [A second contract, the switch](../contracts/firebreak-switch/src/lib.rs), stands between the two and closes the pool by its status, at one of two levels, on ice or frozen, as the owners choose. We attacked it at both levels, together with the door, Blend's deployed pool code and the deployed status admin. Every test is in [`contracts/firebreak-switch/src/test`](../contracts/firebreak-switch/src/test).
 
 A status stops less than the door's own number. The first two lines say what that means.
 
@@ -84,13 +84,13 @@ A status stops less than the door's own number. The first two lines say what tha
 | **End a liquidation that was right, while the pool's price is too high** | **Works, as at every Blend pool.** Anybody can start it again | `a_false_high_price_ends_a_right_liquidation` |
 | Borrow, or keep a flash loan, straight at the pool, before and after a request through the door | Refused by Blend, in every way its code has | `every_way_to_a_loan_is_closed_at_the_pool`, `a_kept_flash_loan_needs_the_door` |
 | Call every other function of the pool as a stranger | None lends, moves a token or opens the pool | `no_other_function_lends_or_opens_the_pool` |
-| Every kind of request, alone and in every pair, from below zero to the largest amount, while a price is far too high or too low. In five ways, by somebody in debt, somebody without one, and somebody who is being liquidated | The pool stayed closed, all debts together never grew, and what may only bring something took nothing out, in 242,880 calls | `no_request_opens_the_pool_on_ice_or_adds_debt_at_a_bad_price`, `no_request_opens_the_frozen_pool_...` |
-| Every three calls after each other in one transaction, by somebody who goes on when one fails | Closed after each, in 18,018 transactions | `no_calls_in_a_row_open_the_pool` |
+| Every kind of request, alone and in every pair, from below zero to the largest amount, while a price is far too high or too low. In five ways, by somebody in debt, somebody without one, and somebody who is being liquidated | The pool stayed closed, all debts together never grew, and what may only bring something took nothing out | `no_request_opens_the_pool_on_ice_or_adds_debt_at_a_bad_price`, `no_request_opens_the_frozen_pool_...` |
+| Every three calls after each other in one transaction, by somebody who goes on when one fails | Closed after each | `no_calls_in_a_row_open_the_pool` |
 | 31 calls at every contract around the pool, from inside a flash loan | Two questions got an answer | `nothing_can_be_called_in_the_middle_of_a_flash_loan` |
 | Calls from a token, and from a wallet that is a contract, also while the pool is active for a deposit at a false price | The pool, the door and the switch are busy, or still closed | `a_token_or_a_receiver_finds_everything_busy`, `an_account_is_asked_before_anything_opens` |
 | Keep Blend from closing the pool again, from inside a flash loan | On ice, nothing of that loan has happened then. A frozen pool closes all the same | `the_insurance_cannot_keep_the_pool_open_from_the_middle_of_a_loan` |
 | Use a signature for more, for another receiver, at the pool or the switch, twice, or again after a refusal when the price is good | Worth nothing | `a_signature_covers_exactly_one_request` |
-| Compare what only brings something in with the same pool without the switch, at false prices and with every wish of the owners | The same answers and the same balances, in 47,248 lists | `what_only_brings_something_passes_as_without_the_switch` |
+| Compare what only brings something in with the same pool without the switch, at false prices and with every wish of the owners | The same answers and the same balances for every list | `what_only_brings_something_passes_as_without_the_switch` |
 | Find anything else that works without the switch and no longer with it | Only a loan, and at a refused price a request that both brings and takes. In two requests that works too. A frozen pool takes deposits only through the door | the two tests with every kind of request |
 | Random calls by everybody in any order, 33,400 cases | No loan at a bad price, none without the door, and none above the hourly ceiling. With the hole of line 3 put back, the same test finds it | `only_the_door_lends` |
 | Eight assets in one request | It fits: 70 of 400 million instructions and 127 of 400 ledger entries, on the built files | `eight_assets_at_once_still_fit_into_a_transaction` |
@@ -100,11 +100,11 @@ A status stops less than the door's own number. The first two lines say what tha
 | What we tried | What happened | Test |
 |---|---|---|
 | **Sign the hand-over at a switch that somebody else commands** | **It took the status admin in an earlier version.** Now it fails, even with every signature | `nothing_is_handed_over_halfway` |
-| **Keep a say after the pool went to new owners** | **In an earlier version the former ones could still choose between 2 and 4.** Now they can't. A new owner who doesn't start with `hand_over` can't either, until they do | `a_former_owner_has_no_say_left` |
+| **Keep a say after the pool went to new owners** | **In an earlier version the former ones could still choose the level.** Now they can't. A new owner who doesn't start with `hand_over` can't either, until they do | `a_former_owner_has_no_say_left` |
 | **Name somebody else's door in the hand-over** | Refused, because the switch asks the door whose it is. **A contract that lies about that gets in, and so does any door that is named in `propose_admin`.** The owners can take such an offer back until it is used. Then the pool is somebody else's to open and close | `an_offer_to_a_strange_door_can_be_taken_back_until_it_is_used` |
 | **Two pools behind one status admin** | **The owners can't stop the second one while the switch is in charge of the first** | `a_second_pool_on_the_same_status_admin_loses_its_stop` |
-| Borrow at a false price while one door replaces another | Refused if the owners stop the pool first. **Without that it is open in between.** The next door should get the pool with `hand_over`, not directly from the last one, or the owners can't choose between 2 and 4 any more | `between_two_doors_nobody_borrows_if_the_owners_stop_the_pool_first` |
-| Two owners with a door each who pass the pool on in any order, make offers and take them back, 33,400 random series of up to 80 steps | Nobody got in without having been asked, only whoever was in charge chose between 2 and 4, and they could always leave without anybody's help | `two_owners_pass_the_pool_on_in_any_order` |
+| Borrow at a false price while one door replaces another | Refused if the owners stop the pool first. **Without that it is open in between.** The next door should get the pool with `hand_over`, not directly from the last one, or the owners can't choose the level any more | `between_two_doors_nobody_borrows_if_the_owners_stop_the_pool_first` |
+| Two owners with a door each who pass the pool on in any order, make offers and take them back, 33,400 random series of up to 80 steps | Nobody got in without having been asked, only whoever was in charge chose the level, and they could always leave without anybody's help | `two_owners_pass_the_pool_on_in_any_order` |
 | Hand over in the wrong order, with a date that is over or too far away, or to a door that was made for another pool | Fails, or changes nothing | `nothing_is_handed_over_halfway`, `a_hand_over_with_an_impossible_date_changes_nothing`, `a_door_of_another_pool_can_be_named_and_takes_nothing` |
 | Sign too little when taking the pool back | One more call brings the status admin home | `a_signature_that_covers_too_little_loses_nothing` |
 | Take the pool back in the middle of a liquidation, and hand it over again | The liquidation goes on | `giving_back_during_a_liquidation_changes_nothing_in_it` |
@@ -115,13 +115,13 @@ A status stops less than the door's own number. The first two lines say what tha
 
 | Search | Native code (`4957c2ba…`) | Built files (`0ac97002…`) |
 |---|---|---|
-| Every kind of request at the switch, alone and in every pair | 242,880 calls | 242,880 calls |
-| Lists that only bring something, with and without the switch | 47,248 lists | 47,248 lists |
-| Every three calls in one transaction | 18,018 transactions | 18,018 transactions |
-| Random calls by everybody | 33,400 cases of up to 40 calls | 16,600 cases |
+| Every kind of request at the switch, alone and in every pair | passed | passed |
+| Lists that only bring something, with and without the switch | passed | passed |
+| Every three calls in one transaction | passed | passed |
+| Random calls by everybody | 33,400 cases of up to 40 calls. Through the door 16,943 paid, 18,529 were refused and 84,488 failed | 16,600 cases of up to 40 calls. Through the door 8,425 paid, 9,100 were refused and 42,039 failed |
 | Two owners who pass the pool on | 33,400 cases of up to 80 steps | 16,600 cases |
 
-The first three are the same on both, call by call, and only the random ones differ. Of the lists, 39,500 fail, with the same answer without the switch. The other 7,748 went through on both sides, and 1,364 of them ended a liquidation. We found no other way past the switch in any of them. The run also put three holes in, two of them ones that the switch had had, and the tests found each. The attacks also ran on the pool code of BLNT, a fork of Blend, all but the one with eight assets, and without the pairs. All of them passed.
+We found no other way past the switch in any of them. The run also put three holes in, two of them ones that the switch had had, and the tests found each. The attacks also ran on the pool code of BLNT, a fork of Blend, all but the one with eight assets, and without the pairs. All of them passed.
 
 ## Open, and not tried
 
@@ -146,10 +146,10 @@ These counts are for the present version of the door, and for no other. The firs
 | SHA-256 of the file | `lib.rs`, `55fd5a2a765ee1f2` | `firebreak_door.wasm`, `4da09276caaa09cb` |
 | Every kind of request, alone and in every pair | 118,800 calls | 118,800 calls |
 | One request that takes something, hidden in a list | 67,776 lists | 67,776 lists |
-| Lists that only bring something, with and without the door | 140,592 lists | 140,592 lists |
+| Lists that only bring something, with and without the door | 23,432 lists in each of six states | 23,432 lists in each of six states |
 | Random calls by five people | 260,629 calls in 17,800 cases | 165,018 calls in 11,250 cases |
 
-Most of these lists fail, and that is part of the test: 66,384 of the 67,776, and 130,194 of the 140,592. The second kind fails without the door too, list by list.
+Most of these lists fail, and that is part of the test: 66,384 of the 67,776, and at least 21,410 of the 23,432 in each state. The second kind fails without the door too, list by list.
 
 We found no way past the door in any of them. The run also puts the hole back that we had, to see whether the random calls find it. They do, in half a minute. Then it puts in two mistakes that the door never had, a withdrawal or a loan that counts as bringing something in. The lists find both.
 
