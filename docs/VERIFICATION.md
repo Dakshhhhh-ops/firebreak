@@ -29,9 +29,13 @@ npm ci --prefix packages/web
 npm test --prefix packages/web
 npm run build --prefix packages/web
 npm run test:resilience --prefix packages/web
+npm run test:story --prefix packages/web
+node scripts/proof-table.ts --check
 ```
 
-For the last command use Playwright Chromium or set BROWSER_CHANNEL to chrome for an installed Google Chrome. The browser suite starts the built site on loopback and blocks external requests. It exercised all ten lab scenarios, timing and reset, the three price rows, six depth bands, limits, source details, evidence download, historical replay and local failover at widths of 1280 and 375 pixels.
+For the browser commands use Playwright Chromium or set BROWSER_CHANNEL to chrome for an installed Google Chrome. The browser suite starts the built site on loopback and blocks external requests. It exercised all ten lab scenarios, timing and reset, the three price rows, six depth bands, limits, source details, evidence download, historical replay and local failover at widths of 1280 and 375 pixels.
+
+The [presentation checks](PRESENTATION.md#rebuild-the-walkthrough) exercise six recorded chapters at widths of 360, 390, 768, 1024, 1440 and 1920 pixels. They check keyboard navigation, reduced motion, playback, the receipt URLs and responsive controls. They use only local files. The separate proof table check compares the README to the checked-in deployment record.
 
 ## Operational checks
 
