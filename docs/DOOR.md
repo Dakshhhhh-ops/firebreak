@@ -49,6 +49,8 @@ So the door does not trust a feed's own history alone. **It requires a second so
 
 The engine refuses a second source that is the same contract as the feed. It can't tell whether two contracts read the same thin market. That is for the owner to find out.
 
+An asset can have up to four second sources, and **one that agrees is enough:** the engine takes the one closest to the feed. So another source keeps the door working when one goes silent. It also gives an attacker one more to choose from: two are only as good as the weaker one.
+
 `require_ref` in the policy decides what happens after an attack or after a real jump. If it is on, the door passes as soon as both sources agree. If it is off, the feed's own history has to be normal again too. That takes 50 minutes more, and it also stops honest borrowers after a real jump.
 
 ## The ceiling
@@ -89,10 +91,10 @@ Debts taken over from liquidations are not in this count. There were two, both s
 
 ### Using it up on purpose
 
-Anybody with collateral can borrow up to the ceiling and so block others for one to two hours. **It is cheap.** The door counts what left and never what came back, because money that one person pays back must not make room for another who steals.
+Anybody can borrow up to the ceiling and so block others for one to two hours. **It is cheap, and it takes no money of one's own.** The door counts what left and never what came back, because money that one person pays back must not make room for another who steals.
 
 - A contract can borrow through the door, pay back at the pool and take its collateral out, all in one transaction. Then no interest falls due. In our test it costs one unit of rounding (0.0000001 USDC) and the network's fees.
-- For a ceiling of 1,000,000 USDC an hour, at the factors of Fixed v2.1, that takes XLM worth about $1.4 million, for the length of that transaction. Holding the loan for an hour instead costs about $9, at the 7.84% a year we read there on 27 December 2026 (ledger 66218098).
+- For a ceiling of 1,000,000 USDC an hour, at the factors of Fixed v2.1, that takes XLM worth about $1.4 million as collateral, for the length of that transaction. The blocker needn't own it: another pool can lend it for exactly that long (a flash loan). Holding the loan for an hour instead costs about $9, at the 7.84% a year we read there on 27 December 2026 (ledger 66218098).
 - To keep it up, the blocker has to come back about once in two clock hours, before anybody else borrows. The block is all they get for it.
 
 Meanwhile deposits, repayments, leaving without debt and leaving in step with repaid debt all work. New loans, and other withdrawals of people in debt, don't. **The way out is the owner's:** `set_rule` with a higher ceiling counts at once. Our test shows the block and the way out.
@@ -113,7 +115,7 @@ For how long depends on the policy. If the second source decides alone (`require
 
 ## For the pool's owner
 
-1. Deploy a policy engine whose DAO is the owner (Shadow mode is enough), and set a policy with a second source for every asset in the pool.
+1. Deploy a policy engine whose DAO is the owner (Shadow mode is enough), and set a policy with a second source for every asset in the pool. The engine holds eight per pool.
 2. Deploy the door with the owner, the pool and the engine. Call `set_rule(asset, cap, max_gap_bps)` for each asset.
 3. Let the pool's admin call `propose_admin` with the door's address, then call `install`. The door takes the role, remembers the number in force and closes. If the role was offered to anybody else, `install` fails and changes nothing.
 
@@ -145,11 +147,13 @@ From step 2 to step 4 nobody in debt can borrow or withdraw collateral. The pool
 - **If the door breaks, borrowers must repay in full to leave,** until the owner calls `give_back`. The same holds when a price source goes silent.
 - **If the owner's key is lost, nobody can take the pool back.** Use an account with several signers.
 - **It is only as good as the two sources.** Two feeds that are wrong together pass. Then only the ceiling is left.
-- **Anybody with collateral can use up the ceiling** and block others for one to two hours, for little more than fees ([above](#using-it-up-on-purpose)).
+- **Eight assets at most.** The policy engine holds eight policies per pool, and the door refuses an asset without one. People in debt can't use a ninth asset. If they hold it as collateral, their only way out is to pay everything back.
+- **Anybody can use up the ceiling** and block others for one to two hours, for little more than fees ([above](#using-it-up-on-purpose)).
 - **Blend's own page and other apps can't borrow from such a pool** until they call the door. A contract that calls it has to read the answer: `Refused` is not an error.
 - **A refusal is only recorded if somebody sends the transaction.** A wallet that simulates first sees the refusal and usually won't send it.
 - **Loans run one after another.** Each one writes the pool's settings, so other calls to the pool in the same ledger wait their turn.
-- **Not tested here:** any real network. Blend's `submit_with_allowance` has no counterpart in the door.
+- **On a network it has only run on testnet,** in our own pools and with prices we made up: [the recorded story](../deployments/testnet-door.json) and the [attack log](ATTACK-LOG.md).
+- **Blend's `submit_with_allowance` has no counterpart in the door.** Straight at the pool it is refused like the others.
 
 ## What it costs
 
@@ -180,4 +184,11 @@ The same tests on the built contract files:
 stellar contract build --locked --package firebreak-door --out-dir <folder>
 cp deployments/wasm/firebreak_policy.wasm deployments/wasm/thin_market_oracle.wasm <folder>
 FIREBREAK_WASM_DIR=<absolute folder> cargo test -p firebreak-door
+```
+
+On Stellar's test network, with new wallets and without a key of ours:
+
+```sh
+bash scripts/try-door.sh           # February's attack in five ways on two equal pools, one with the door. About 75 seconds
+node scripts/attack-log.ts count   # recounts the attack log
 ```

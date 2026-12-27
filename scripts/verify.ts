@@ -2,9 +2,10 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
-  Chain, Mode, RequestType, TESTNET_HORIZON, busy, envelopeMatches, evidenceHash, onChainError, readIncident, scValToNative, sha256, sleep, xdr, type EvidenceInput, type Incident,
+  Address, Chain, Mode, RequestType, TESTNET_HORIZON, busy, envelopeMatches, evidenceHash, onChainError, readIncident, scValToNative, sha256, sleep, xdr, type EvidenceInput, type Incident, type Sent,
 } from '../packages/sdk/src/index.ts';
-import { DEPLOYMENTS, EVIDENCE, FIXED_V2, RECORD, ROOT, callOf, creationOf, type ContractEntry, type Record_, type TxEntry } from './lib.ts';
+import { DEPLOYMENTS, EVIDENCE, FIXED_V2, RECORD, ROOT, callOf, creationOf, loadRecord, type ContractEntry, type Record_, type TxEntry } from './lib.ts';
+import { BLEND_REFUSES, CLOSED, DOOR_RECORD, LOG_RECORD, WHY, answerOf, type DoorRecord } from './door-lib.ts';
 
 const args = process.argv.slice(2);
 const offline = args.includes('--offline');
@@ -51,6 +52,14 @@ for (const t of rec.twins?.setup ?? []) txs.push([`twins setup: ${t.note}`, t]);
 for (const [i, r] of (rec.twins?.race?.rounds ?? []).entries()) txs.push([`race ${i + 1}: bad price`, r.price], [`race ${i + 1}: attack`, r.borrow], [`race ${i + 1}: trigger`, r.trigger]);
 const inside = (where: string, set: Record<string, ContractEntry> = {}) => Object.entries(set).map(([n, c]): [string, ContractEntry] => [`${where}.${n}`, c]);
 const contracts = [...Object.entries(rec.contracts), ...inside('sandbox', rec.sandbox?.contracts), ...inside('status_admin', rec.status_admin?.contracts), ...inside('twins', rec.twins?.contracts)];
+/** The pools with the price door have records of their own: one pair for the story and for visitors, one for the attack log. */
+const pairs = Object.entries({ door: DOOR_RECORD, attack: LOG_RECORD }).flatMap(([where, path]) => { const r = loadRecord<DoorRecord>(path); return r ? [{ where, r }] : []; });
+for (const { where, r } of pairs) {
+  contracts.push(...inside(where, r.contracts));
+  for (const [n, t] of Object.entries(r.transactions)) txs.push([`${where}: ${n}`, t]);
+  for (const s of r.story?.steps ?? []) txs.push([`${where} story, ${s.pool}: ${s.step}`, s.tx]);
+  for (const t of r.story?.setup ?? []) txs.push([`${where} story setup: ${t.note}`, t]);
+}
 const known = new Set(txs.map(([, t]) => t.hash));
 
 const files = new Map<string | null, any>();
@@ -81,6 +90,11 @@ const REPO_WASM: Record<string, string> = {
   'twins.protected_pool': 'vendor/blend-v2/pool.wasm', 'twins.protected_guardian': 'firebreak_guardian.wasm', 'twins.protected_policy_engine': 'firebreak_policy.wasm',
   pool: 'vendor/blend-v2/pool.wasm', 'sandbox.pool': 'vendor/blend-v2/pool.wasm', pool_factory: 'vendor/blend-v2/pool_factory.wasm', backstop: 'vendor/blend-v2/backstop.wasm',
 };
+const PAIR_WASM = {
+  feed_a: 'thin_market_oracle.wasm', feed_b: 'thin_market_oracle.wasm', token_usdc: 'token.wasm', token_xlm: 'token.wasm', open_pool: 'vendor/blend-v2/pool.wasm', door_pool: 'vendor/blend-v2/pool.wasm',
+  engine: 'firebreak_policy.wasm', door: 'firebreak_door.wasm', flash_receiver: 'flash_receiver.wasm',
+};
+for (const { where } of pairs) for (const [n, f] of Object.entries(PAIR_WASM)) REPO_WASM[`${where}.${n}`] = f;
 for (const [name, c] of contracts)
   if (REPO_WASM[name])
     await attempt(`${name} is deployed from ${REPO_WASM[name]}`, async () => {
@@ -261,6 +275,68 @@ if (rec.twins?.summary) {
   });
 }
 
+// ---- the price door, from the signed transactions and their results alone
+/** Dollars that a wallet got out of the pools, less what it paid in of the same token, from the transfers inside a transaction. Its result holds a hash of them. */
+function paidOut(r: DoorRecord, hash: string, wallet: string): number {
+  returned(hash);
+  const { operations } = (xdr.TransactionMeta.fromXDR(saved(hash).resultMetaXdr, 'base64') as unknown as { v4: { operations: { events: { contractId: { value: Uint8Array }; body: { v0: { topics: xdr.ScVal[]; data: xdr.ScVal } } }[] }[] } }).v4;
+  const { usd, amount } = r.loans[2], price: Record<string, number> = { token_usdc: 1, token_xlm: usd / Number(amount) * 1e7, collateral: r.prices.normal };
+  const pools = [r.contracts.open_pool.id, r.contracts.door_pool.id], out: Record<string, bigint> = {};
+  for (const e of operations.flatMap((o) => o.events)) {
+    const [name, from, dest] = e.body.v0.topics.map((t) => scValToNative(t));
+    const token = Object.keys(price).find((n) => r.contracts[n].id === Address.contract(Buffer.from(e.contractId.value)).toString());
+    if (name !== 'transfer' || !token) continue;
+    const moved = BigInt(scValToNative(e.body.v0.data));
+    if (pools.includes(from) && dest === wallet) out[token] = (out[token] ?? 0n) + moved;
+    if (pools.includes(dest) && from === wallet) out[token] = (out[token] ?? 0n) - moved;
+  }
+  return Math.round(Object.entries(out).reduce((n, [t, a]) => n + (Math.max(0, Number(a)) / 1e7) * price[t], 0) * 100) / 100;
+}
+if (pairs.length === 2) report(pairs[0].r.contracts.door.wasm_sha256 === pairs[1].r.contracts.door.wasm_sha256, 'both pairs of pools have the same door code');
+for (const { where, r } of pairs) {
+  const id = (n: string) => r.contracts[n].id, { dao, deployer } = r.accounts, feed = [deployer, ['Other', 'USD'], 14, 300];
+  for (const [name, want] of Object.entries({ feed_a: feed, feed_b: feed, engine: [dao, dao], door: [dao, id('door_pool'), id('engine')] }))
+    await attempt(`${where}.${name} was created from this code, with the right owner`, async () => {
+      const made = creationOf(saved(r.contracts[name].tx).envelopeXdr);
+      return made?.id === id(name) && made.wasm === r.contracts[name].wasm_sha256 && JSON.stringify(made.args) === JSON.stringify(want) ? null : `it was made as ${JSON.stringify(made)}`;
+    });
+  if (!r.story) continue;
+  const { steps, setup } = r.story, bad = steps.findIndex((s) => /^One bad price/.test(s.step));
+  await attempt(`${where} story: no bot, no trigger and no freeze`, async () => {
+    const stops = [...steps.map((s) => s.tx), ...setup].filter((t) => ['trigger', 'set_status', 'update_status'].includes(callOf(saved(t.hash).envelopeXdr).call));
+    return stops.length || steps.some((s) => s.pool_status !== '1 Active') ? `${stops.map((t) => t.hash)} or a status that is not Active` : null;
+  });
+  await attempt(`${where} story: every answer and every dollar paid out follows from the results`, async () => {
+    for (const s of steps) {
+      const value = s.tx.ok ? returned(s.tx.hash) : undefined, answer = answerOf({ ok: s.tx.ok, value, raw: saved(s.tx.hash) } as Sent);
+      if (answer !== s.answer) return `${s.tx.hash} came to ${answer}, the record says ${s.answer}`;
+      if (s.refused && (s.refused.asset !== (value as string[])[1] || s.refused.why !== WHY[(value as number[])[2]])) return `${s.tx.hash} was refused for ${value}`;
+      if (s.usd === undefined) continue;
+      const usd = s.tx.ok ? paidOut(r, s.tx.hash, (callOf(saved(s.tx.hash).envelopeXdr).args![0] as string)) : 0;
+      if (usd !== s.usd) return `${s.tx.hash} paid out ${usd}, the record says ${s.usd}`;
+    }
+    return null;
+  });
+  await attempt(`${where} story: after one bad price, February's loans were asked for in order in three places, and only the pool without the door paid`, async () => {
+    const mine = steps.filter((s) => s.loan !== undefined);
+    const places = [['open_pool', 'Done'], ['door_pool', BLEND_REFUSES], ['door', 'Refused: Abnormal']];
+    if (bad < 0 || callOf(saved(steps[bad].tx.hash).envelopeXdr).args![0] !== true || mine.length !== 9) return `${mine.length} loans, bad price at step ${bad + 1}`;
+    for (const [i, s] of mine.entries()) {
+      const [on, answer] = places[Math.floor(i / 3)], l = r.loans[i % 3], c = callOf(saved(s.tx.hash).envelopeXdr), [ask, ...more] = c.args![3] as { address: string; amount: bigint; request_type: number }[];
+      const right = s.loan === i % 3 && steps.indexOf(s) > bad && c.call === 'submit' && c.on === id(on) && !more.length && ask.address === id(l.token) && String(ask.amount) === l.amount && ask.request_type === RequestType.Borrow;
+      if (!right || s.answer !== answer) return `${s.tx.hash} is not loan ${(i % 3) + 1} at ${on} with the answer ${answer}`;
+    }
+    return null;
+  });
+  await attempt(`${where} story: it shows the limit, a loan that got past the door and the ceiling that stopped the next one`, async () => {
+    const at = steps.findIndex((s) => s.step.startsWith('A LOSS'));
+    if (at < 0) return 'it is not in the record';
+    const [loss, next] = steps.slice(at, at + 2).map((s) => ({ ...callOf(saved(s.tx.hash).envelopeXdr), s }));
+    const same = JSON.stringify([loss, next].map((c) => String((c.args![3] as { amount: bigint }[])[0].amount)));
+    return loss.on === id('door') && next.on === id('door') && loss.s.answer === 'Done' && loss.s.usd! > 9_000 && next.s.answer === 'contract #2' && same === JSON.stringify(Array(2).fill(r.loans[2].amount)) ? null : 'the two steps are missing or came out differently';
+  });
+}
+
 // ---- network
 const places = new Map((rec.twins?.race?.rounds ?? []).flatMap((r) => [[r.borrow.hash, r.borrow_order], [r.trigger.hash, r.trigger_order]]));
 if (offline) for (const [hash, place] of places) recorded(`race: ${hash} was number ${place} in its ledger`);
@@ -337,6 +413,32 @@ else {
       const [a, b] = await Promise.all(pools.map((p) => chain.view(p, 'get_admin')));
       if (a !== rec.accounts.dao || b !== id('protected_guardian')) return `admins are ${a} and ${b}`;
       return (await chain.view(id('protected_guardian'), 'is_ready', { pool: pools[1], engine: id('protected_policy_engine') })) ? null : 'is_ready is false';
+    });
+  }
+  for (const { where, r } of pairs) {
+    const id = (n: string) => r.contracts[n].id, pools = ['open_pool', 'door_pool'].map(id);
+    const plain = (v: unknown) => JSON.stringify(v, (_k, x) => (typeof x === 'bigint' ? String(x) : x));
+    await attempt(`${where}: both pools have the same factory, feed, limits and reserves, and are Active`, async () => {
+      const [a, b] = await Promise.all(pools.map(async (p) => {
+        if (!(await chain.view(rec.contracts.pool_factory.id, 'is_pool', { pool_address: p }))) return 'not from the recorded factory';
+        const { min_collateral: _, ...config } = await chain.view<Record<string, unknown>>(p, 'get_config');
+        const assets = await chain.view<string[]>(p, 'get_reserve_list');
+        const reserves = await Promise.all(assets.map(async (asset) => (await chain.view<{ config: unknown }>(p, 'get_reserve', { asset })).config));
+        return plain({ config, assets, reserves });
+      }));
+      return a === b && a.includes(id('feed_a')) && a.includes('"status":1') ? null : `${a} and ${b}`;
+    });
+    await attempt(`${where}: only one pool has the door, and it is closed`, async () => {
+      const [a, b] = await Promise.all(pools.map((p) => chain.view(p, 'get_admin')));
+      const least = (await chain.view<{ min_collateral: bigint }>(pools[1], 'get_config')).min_collateral;
+      return a === r.accounts.dao && b === id('door') && least === CLOSED && (await chain.view(id('door'), 'installed')) ? null : `admins ${a} and ${b}, min_collateral ${least}`;
+    });
+    await attempt(`${where}: the door has the recorded rules, and its engine asks feed B as well as feed A`, async () => {
+      for (const { asset, symbol, cap, max_gap_bps } of r.rules) {
+        const rule = await chain.view<{ cap: bigint; max_gap_bps: number }>(id('door'), 'rule', { asset }), policy = await chain.view<{ feed: string; refs: { source: [string, string] }[] }>(id('engine'), 'policy', { pool: pools[1], asset });
+        if (String(rule.cap) !== cap || rule.max_gap_bps !== max_gap_bps || policy.feed !== id('feed_a') || policy.refs.length !== 1 || !plain(policy.refs[0].source).includes(id('feed_b'))) return `${symbol}: ${plain({ rule, policy })}`;
+      }
+      return null;
     });
   }
   // Horizon doesn't keep the contract's error, and the RPC only for about a week.

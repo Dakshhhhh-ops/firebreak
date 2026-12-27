@@ -106,13 +106,13 @@ export const policyFor = (feed: string, asset: string, min_hold_ledgers: number 
   min_hold_ledgers, normal_rounds: tested.normal_rounds, band_bps: tested.band_bps,
 });
 
-export function loadRecord(): Record_ | null {
-  return existsSync(RECORD) ? JSON.parse(readFileSync(RECORD, 'utf8')) : null;
+export function loadRecord<T = Record_>(file = RECORD): T | null {
+  return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
 }
-export function saveRecord(r: Record_): void {
+export function saveRecord(r: object, file = RECORD): void {
   mkdirSync(DEPLOYMENTS, { recursive: true });
-  writeFileSync(RECORD + '.tmp', JSON.stringify(r, (_, v) => (typeof v === 'bigint' ? v.toString() : v), 2) + '\n');
-  renameSync(RECORD + '.tmp', RECORD);
+  writeFileSync(file + '.tmp', JSON.stringify(r, (_, v) => (typeof v === 'bigint' ? v.toString() : v), 2) + '\n');
+  renameSync(file + '.tmp', file);
 }
 
 /** What a transaction called, read from its signed envelope. */
@@ -222,14 +222,18 @@ export async function allowanceLike(chain: Chain, who: string, contractId: strin
     .setResources(Math.ceil(instructions * 1.5) + 5_000_000, read + 20_000, write + 5_000).setResourceFee(String(resourceFee)).build();
   return { data, resourceFee };
 }
-/** Signs a call without simulating it. `sequence` is the number before the one it uses. `signs`: the contract asks for the sender's own signature. */
-export async function signWith(chain: Chain, who: Keypair, contractId: string, fn: string, args: Args, { data, resourceFee }: Allowance, sequence?: string, extraFee = 0, signs = fn === 'submit') {
+/**
+ * Signs a call without simulating it. `sequence` is the number before the one it uses. `signs`: the contract asks for the sender's own signature.
+ * `inner`: a contract that it hands the same arguments on to, and that asks for the signature as well.
+ */
+export async function signWith(chain: Chain, who: Keypair, contractId: string, fn: string, args: Args, { data, resourceFee }: Allowance, sequence?: string, extraFee = 0, signs = fn === 'submit', inner?: string) {
   // What the sender agrees to names the exact amounts, so it can't be borrowed from another call.
   const scArgs = (await chain.spec(contractId)).funcArgsToScVals(fn, args);
-  const fnXdr = new xdr.InvokeContractArgs({ contractAddress: new Address(contractId).toScAddress(), functionName: fn, args: scArgs });
+  const agreed = (id: string, inside: xdr.SorobanAuthorizedInvocation[]) => new xdr.SorobanAuthorizedInvocation({
+    function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(new xdr.InvokeContractArgs({ contractAddress: new Address(id).toScAddress(), functionName: fn, args: scArgs })), subInvocations: inside,
+  });
   const auth = signs ? [new xdr.SorobanAuthorizationEntry({
-    credentials: xdr.SorobanCredentials.sorobanCredentialsSourceAccount(),
-    rootInvocation: new xdr.SorobanAuthorizedInvocation({ function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(fnXdr), subInvocations: [] }),
+    credentials: xdr.SorobanCredentials.sorobanCredentialsSourceAccount(), rootInvocation: agreed(contractId, inner ? [agreed(inner, [])] : []),
   })] : [];
   const op = Operation.invokeContractFunction({ contract: contractId, function: fn, args: scArgs, auth });
   const tx = TransactionBuilder.cloneFrom(await chain.build(who.publicKey(), op, sequence), { fee: String(resourceFee + TESTNET_BID + extraFee), sorobanData: data }).build();

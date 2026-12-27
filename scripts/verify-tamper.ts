@@ -3,9 +3,10 @@
 import { execFile } from 'node:child_process';
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { sha256, xdr } from '../packages/sdk/src/index.ts';
-import { DEPLOYMENTS, RECORD, ROOT, type Record_ } from './lib.ts';
+import { DEPLOYMENTS, RECORD, ROOT, loadRecord, type Record_ } from './lib.ts';
+import { DOOR_RECORD, type DoorRecord } from './door-lib.ts';
 
 type Evidence = { resultXdr: string; resultMetaXdr: string; createdAt: string };
 type Edit = (hash: string, change: (e: Evidence) => void) => void;
@@ -13,6 +14,7 @@ const freezes = (r: Record_) => r.status_admin!.steps!.filter((s) => s.pool_stat
 const bot = (r: Record_) => r.scenario!.bot![0];
 const round = (r: Record_) => r.twins!.race!.rounds[0];
 const entry = (r: Record_, hash: string) => Object.values(r.transactions).find((t) => t.hash === hash)!;
+const refusedExit = (d: DoorRecord) => d.story!.steps.find((s) => s.refused && s.loan === undefined)!;
 /** Rewrites the status inside the saved return value, as a forger would. */
 function lowerStatus(e: Evidence): void {
   const meta = Buffer.from(e.resultMetaXdr, 'base64');
@@ -30,7 +32,7 @@ function rehash(e: Evidence): void {
 }
 
 /** What is changed, the lines that must fail and how many of them. */
-type Case = [what: string, line: RegExp, count: number, change: (r: Record_, edit: Edit) => void];
+type Case = [what: string, line: RegExp, count: number, change: (r: Record_, edit: Edit, door: DoorRecord) => void];
 /** Changes in one run hit different lines. No other line may fail. */
 const RUNS: Case[][] = [
   [
@@ -65,6 +67,14 @@ const RUNS: Case[][] = [
   ],
   [
     ['the collateral', /February's divided|got the collateral/, 3, (r) => { r.twins!.collateral = '1530032375'; }],
+    ['the dollars the door lent when both sources were wrong', /door story: every answer/, 1, (_r, _edit, d) => { d.story!.steps.find((s) => s.step.startsWith('A LOSS'))!.usd! -= 1; }],
+  ],
+  [
+    ['a refusal of the door, told as a loan', /door story: every answer/, 1, (_r, _edit, d) => { refusedExit(d).answer = 'Done'; }],
+    ["one of February's loans left out", /door story: after one bad price/, 1, (_r, _edit, d) => { d.story!.steps.splice(d.story!.steps.findIndex((s) => s.loan === 1 && s.refused), 1); }],
+    ['the loss left out', /door story: it shows the limit/, 1, (_r, _edit, d) => { d.story!.steps = d.story!.steps.filter((s) => !s.step.startsWith('A LOSS')); }],
+    ['a pool that was not Active after a step', /door story: no bot/, 1, (_r, _edit, d) => { refusedExit(d).pool_status = '2 Admin_On_Ice'; }],
+    ['the transaction that made the door', /door\.door was/, 2, (_r, _edit, d) => { d.contracts.door.tx = d.contracts.engine.tx; }],
   ],
 ];
 
@@ -73,15 +83,22 @@ let bad = 0;
 await Promise.all(RUNS.map(async (cases, i) => {
   const [file, copy] = [join(tmp, `${i}.json`), join(tmp, String(i))];
   let dir = DEPLOYMENTS;
-  const rec: Record_ = JSON.parse(readFileSync(RECORD, 'utf8'));
-  for (const [, , , change] of cases) change(rec, (hash, edit) => {
+  const rec: Record_ = JSON.parse(readFileSync(RECORD, 'utf8')), door = loadRecord<DoorRecord>(DOOR_RECORD)!, untouched = JSON.stringify(door);
+  const ownCopy = () => {
     if (dir !== copy) for (const part of ['evidence', 'wasm']) cpSync(join(DEPLOYMENTS, part), join(copy, part), { recursive: true });
     dir = copy;
+  };
+  for (const [, , , change] of cases) change(rec, (hash, edit) => {
+    ownCopy();
     const f = join(dir, 'evidence', `${hash}.json`);
     const e = JSON.parse(readFileSync(f, 'utf8'));
     edit(e);
     writeFileSync(f, JSON.stringify(e));
-  });
+  }, door);
+  if (JSON.stringify(door) !== untouched) {
+    ownCopy();
+    writeFileSync(join(copy, basename(DOOR_RECORD)), JSON.stringify(door));
+  }
   writeFileSync(file, JSON.stringify(rec));
   const out = await new Promise<string>((done) => execFile(process.execPath, [join(ROOT, 'scripts', 'verify.ts'), file, '--offline'], { env: { ...process.env, FIREBREAK_DEPLOYMENTS: dir }, maxBuffer: 1e8 }, (_e, stdout, stderr) => done(stdout + stderr)));
   const failed = out.split('\n').filter((l) => l.startsWith('FAIL'));
