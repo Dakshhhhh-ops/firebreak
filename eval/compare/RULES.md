@@ -76,7 +76,7 @@ If the plain pool loses less than the $10,871,338 that was really borrowed in Fe
 
 **We publish every line, also those where the feed is better.** If the door's code changes, we repeat the whole run with the same ledger and publish that too.
 
-**Changed on 27 December, 20:40 UTC, still before the run and before the ledger closed:** the door is version 2 (commit `684f3b8`), which came out after the first text of these rules. With it, somebody who only adds, pays back or ends their own liquidation needs no price to pass. We added the question about ending a liquidation for free, because a false high price allows exactly that.
+**Changed on 27 December, 20:33 UTC, still before the run and before the ledger closed:** the door is version 2 (commit `684f3b8`), which came out after the first text of these rules. With it, somebody who only adds, pays back or ends their own liquidation needs no price to pass. We added the question about ending a liquidation for free, because a false high price allows exactly that.
 
 ## What we knew before
 

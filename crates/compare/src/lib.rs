@@ -63,7 +63,7 @@ pub fn everything() -> Value {
         .collect();
     // From the back: the quiet week takes longest.
     let left = AtomicUsize::new(jobs.len());
-    let take = || left.fetch_update(Ordering::SeqCst, Ordering::SeqCst, |n| n.checked_sub(1));
+    let take = || left.try_update(Ordering::SeqCst, Ordering::SeqCst, |n| n.checked_sub(1));
     let work = || {
         let mut done = Vec::new();
         while let Ok(n) = take() {

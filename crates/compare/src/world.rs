@@ -298,12 +298,15 @@ impl World {
             let health = 1.05 + (draw(hash, i) >> 16) as f64 / 65_536.0;
             loan(&person(), XLM, USDC, USDC_OWED / BORROWERS as i128, health)
         });
-        let mut late: Vec<Position> = borrowers.collect();
-        late.extend([
+        // The two who bring USDC come first: the borrowers need it.
+        let mut late: Vec<Position> = vec![
             loan(&w.owing, USDC, XLM, XLM_OWED, 1.5),
+            (w.victim.clone(), USDC, 40_000 * UNIT, USTRY, 10_000 * UNIT),
+        ];
+        late.extend(borrowers);
+        late.extend([
             loan(&w.holders[0], asset, USDC, small, 1.5),
             loan(&w.holders[1], other, USDC, small, 1.5),
-            (w.victim.clone(), USDC, 40_000 * UNIT, USTRY, 10_000 * UNIT),
         ]);
 
         for (m, r) in first.a.iter_mut().zip(first.truth).skip(1) {
@@ -336,7 +339,7 @@ impl World {
         let percent = w.percent(&w.on_sale, USDC, asset);
         w.sell(&w.on_sale, USDC, asset, percent).unwrap();
         w.door = design.door.map(|require_ref| w.install(require_ref));
-        let watched = late[..BORROWERS as usize].iter();
+        let watched = late[2..][..BORROWERS as usize].iter();
         let loans = watched.map(|p| w.loan(&p.0)).collect();
         (w, loans)
     }
