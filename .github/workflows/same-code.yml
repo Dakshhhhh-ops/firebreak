@@ -1,0 +1,26 @@
+name: same-code
+# Builds the four deployed contracts from source and compares them, byte for byte, with deployments/wasm.
+# scripts/verify.sh compares the hashes of the deployed code with the network. On Windows, because the deployed files were built there.
+on:
+  push:
+    paths: ["contracts/**", Cargo.toml, Cargo.lock, rust-toolchain.toml, "deployments/wasm/**", .github/workflows/same-code.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: stellar/stellar-cli@v30.0.1
+      - uses: Swatinem/rust-cache@v2
+      - run: |
+          for p in firebreak-guardian firebreak-policy firebreak-door thin-market-oracle; do
+            stellar contract build --locked --package "$p" --out-dir built
+            cmp "built/${p//-/_}.wasm" "deployments/wasm/${p//-/_}.wasm"
+            echo "$p: same bytes"
+          done

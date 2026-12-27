@@ -1,0 +1,183 @@
+# The price door
+
+**A separate, optional product.** It is not part of the brake. The brake never stops a withdrawal. The door does: in a pool that uses it, people in debt need this contract to withdraw collateral. It has not been audited, and no mainnet pool uses it.
+
+**What it does, in one sentence:** in a pool with the door, nobody can borrow, or withdraw collateral while in debt, unless the prices are checked in the same transaction, and no bot has to run for that check. It does not see liquidations ([limits](#limits)).
+
+Code: [`contracts/firebreak-door`](../contracts/firebreak-door/src/lib.rs). It works on Blend v2's own pool code, unchanged.
+
+## How it works
+
+Blend has a setting called `min_collateral`: the least collateral that somebody with a debt may have. Blend checks it after a loan, after a withdrawal of collateral and after taking over a debt from an auction. It skips the check for anybody who ends without debt.
+
+1. The door is the pool's admin. It keeps `min_collateral` at the largest possible number. No collateral is ever worth that much, so Blend refuses every request that would need the check.
+2. A borrower calls the door's `submit` or `flash_loan` with the same arguments as Blend's own.
+3. The door checks the price of everything the borrower holds as collateral or debt, and of everything the request asks for.
+4. If the prices pass, it sets the owner's normal number, passes the request on, and sets the largest number again. All of this is one transaction. If any part fails, all of it is undone.
+5. If a price doesn't pass, the number stays where it is. The door still offers the request to the pool, because a request that ends without debt works anyway. If the pool refuses it, the door answers `Refused` with the asset and the reason, and records an event. The transaction itself succeeds, so the record stays on the ledger.
+
+Nobody can slip in between steps 3 and 4. Soroban, Stellar's contract system, refuses any call back into a contract that is still running, and both the pool and the door are. Blend makes its own check before the receiver of a flash loan gets control, so a borrower can't change a price in between either.
+
+| Request | Straight to the pool | Through the door |
+|---|---|---|
+| Deposit, repay, withdraw a deposit that isn't collateral | Works | Works |
+| Withdraw collateral without a debt, or repay everything and withdraw | Works | Works, at any price |
+| Flash loan that is repaid in the same transaction | Works | Works, at any price |
+| Borrow, or withdraw collateral while in debt | Refused | Only if the prices pass |
+| Flash loan that leaves a debt | Refused | Only if the prices pass |
+| Take over a debt from a liquidation and keep it | Refused | Only if the prices pass, and it counts like a loan |
+| Take over a debt from a liquidation and repay it at once, owing nothing else | Works | Works, at any price |
+| Cancel a liquidation of your own loan while in debt | Refused | Only if the prices pass |
+| **Start a liquidation** | **Works, also at a bad price** | Not needed |
+
+The borrower signs one call: the door's, with the pool's call and the token transfers inside it. That signature is worth nothing for another amount, another receiver, a second time, or straight at the pool.
+
+## What has to be true of a price
+
+For each asset, in this order:
+
+1. The owner has set a rule and a policy for it. No rule: `NoRule`.
+2. The policy engine calls the price normal. This is the same code and the same rule that the brake uses ([SPEC.md](SPEC.md)). A bad price: `Abnormal`. A missing or old price, or too little history: `CannotJudge`.
+3. A second, independent source answered in time and agrees. Without one: `NoSecondSource`.
+4. The price the pool is about to use is the price that was judged, within a gap that the owner sets. Otherwise: `PoolPriceDiffers`. This matters because a pool can read its price through an adapter that lags one round behind the feed. Then the feed looks normal again while the pool still uses the bad price.
+
+### The patient attacker
+
+The rule compares the newest price with the median (the middle value) of the rounds before it. Somebody who holds a bad price long enough owns the median, and then the history calls the bad price normal. In our test this takes 50 minutes.
+
+So the door does not trust a feed's own history alone. **It requires a second source.** We looked at the other way, searching the stored rounds for a jump. A feed hands out 20 rounds, which is 100 minutes. After that no jump is left in sight, so it only makes the attacker wait longer. A second source has no such limit: the attacker has to hold a false price on two feeds at once.
+
+The engine refuses a second source that is the same contract as the feed. It can't tell whether two contracts read the same thin market. That is for the owner to find out.
+
+`require_ref` in the policy decides what happens after an attack or after a real jump. If it is on, the door passes as soon as both sources agree. If it is off, the feed's own history has to be normal again too. That takes 50 minutes more, and it also stops honest borrowers after a real jump.
+
+## The ceiling
+
+Somebody may move both sources, or climb slowly enough that no rule notices. For that the door has a limit that looks at no price at all. For each asset the owner sets how many tokens may leave in any 60 minutes, as new debt or as collateral that people withdraw while they stay in debt. A request that ends without debt never counts.
+
+- It counts for the whole pool, so more accounts don't help. It counts each asset apart, so a pool with three assets can lose three limits in an hour.
+- It counts the balance of a request. A loan repaid in the same request uses up nothing.
+- Collateral that leaves in step with repaid debt uses up nothing (see below).
+- A debt taken over from a liquidation and kept counts like a loan. **We found this by attacking our own contract:** at first it didn't count, and with two wrong sources any debt could move onto worthless collateral at once, while the borrower left with the good one. The test `a_debt_taken_over_counts_like_a_loan` runs that attack.
+- A liquidator who repays in the same request uses up nothing.
+- The count runs per clock hour, and the hour before counts in full. So no 60 minutes see more than the limit, wherever they start. What was used is free again after one to two hours.
+- A request above the limit fails with `OverCeiling`. Unlike a refused price, that is not recorded on the ledger.
+- A limit of 0 closes an asset to new debt and to everything else that counts.
+
+It is a limit per hour, not "no loss". Over many hours it adds up. It buys time for people.
+
+### Paying back in step
+
+Somebody who pays back 30% of a loan may take 30% of the collateral out, at any size, and nothing counts. Taking 40% out counts as 10%. The prices still have to pass.
+
+Why this can't be turned against the pool: say 70% of the debt is still owed. Then the door lets at most 30% of each collateral go uncounted, so at least 70% of each is still there. A position cut to 70% on both sides is covered exactly as well as before, because both sides shrink by the same factor, whatever the prices are. More collateral or less debt than that can only be better, because no price is below zero. So this holds at true prices and at false ones, and the door needs no price for it.
+
+With several debts, the one that shrank least decides. If any debt grew, is new or stayed as it was, all of the collateral taken out counts. Every rounding counts a little too much, never too little. However an exit is split into steps, no more than the exact part is ever free. Tests check this at random positions and random prices, false ones included.
+
+**We changed this after seeing ten days of real loans** (next section). Before, all collateral that people withdrew while they stayed in debt counted.
+
+### What a ceiling costs honest people
+
+We took ten days of real requests on three mainnet pools, 17 to 27 December 2026, and counted them the way the door does: [eval/real-loans](../eval/real-loans/README.md). No price we could judge was wrong when these requests came, so every refusal is a cost to an honest user. The ceiling in this count is 5% of what lenders had in each asset on the first day.
+
+- The door would have refused 45 of 264 requests: 1 on Fixed v2.1, 4 on BLNT Fixed, and 40 on YieldBlent, a pool of $37,577.
+- On the two pools above $100,000, 97 of 102 loans pass (95.1%).
+- 38 of the 45 were people in debt withdrawing collateral, 19 of them while paying back debt. **Our rule for paying back in step freed none of them.** The 19 came from one account that owed two assets and paid back one, and the debt that shrank least decides.
+- A ceiling is a fixed number of tokens, so it ages. One asset had 4 tokens in it on the first day, and 23 withdrawals of it are refused. Raise the ceiling when an asset grows.
+
+Debts taken over from liquidations are not in this count. There were two, both small ([below](#when-a-price-really-crashes)).
+
+### Using it up on purpose
+
+Anybody with collateral can borrow up to the ceiling and so block others for one to two hours. **It is cheap.** The door counts what left and never what came back, because money that one person pays back must not make room for another who steals.
+
+- A contract can borrow through the door, pay back at the pool and take its collateral out, all in one transaction. Then no interest falls due. In our test it costs one unit of rounding (0.0000001 USDC) and the network's fees.
+- For a ceiling of 1,000,000 USDC an hour, at the factors of Fixed v2.1, that takes XLM worth about $1.4 million, for the length of that transaction. Holding the loan for an hour instead costs about $9, at the 7.84% a year we read there on 27 December 2026 (ledger 66218098).
+- To keep it up, the blocker has to come back about once in two clock hours, before anybody else borrows. The block is all they get for it.
+
+Meanwhile deposits, repayments, leaving without debt and leaving in step with repaid debt all work. New loans, and other withdrawals of people in debt, don't. **The way out is the owner's:** `set_rule` with a higher ceiling counts at once. Our test shows the block and the way out.
+
+## When a price really crashes
+
+That is when liquidations matter most, and liquidators don't need the door. In our test USTRY falls 20% in one round, for real and on both sources. A borrower owes 600 USDC against 1,000 USTRY, which is now too little by Blend's rules. A stranger starts the liquidation at the pool. Fifteen minutes later a liquidator takes over 360 USDC of the debt, pays it back in the same request and leaves with 468 USTRY worth $374, straight at the pool, while the door still refuses USTRY's price.
+
+Real liquidators work this way too. In the ten days above, the three pools had 26 such fills ([each with its transaction](../eval/real-loans/liquidations.csv)). In 24 of them the liquidator paid the debt back in the same transaction and owed nothing else in that pool, so the door would not have been asked. The other two, by one account, kept the debt: 266 XLM and 12 USDC at most. With a door they would have needed it, and would have counted like loans.
+
+Who can't act in that moment, if they hold or owe the asset that crashed:
+
+- people in debt who want to borrow more, or to take collateral out without paying everything back
+- liquidators who want to keep the debt they take over, or who already have a debt in this pool. When the prices pass again, what they keep is still bound by the ceiling
+- people who want to cancel a liquidation of their own loan
+
+For how long depends on the policy. If the second source decides alone (`require_ref` on), until both sources agree, which can be in the same round. If the feed's own history has to be normal as well (off), until the new price has filled half of it: 50 minutes after the first round at that price. A price that keeps moving starts the wait again. If the second source goes silent, it lasts until that one answers or the owner changes the policy.
+
+## For the pool's owner
+
+1. Deploy a policy engine whose DAO is the owner (Shadow mode is enough), and set a policy with a second source for every asset in the pool.
+2. Deploy the door with the owner, the pool and the engine. Call `set_rule(asset, cap, max_gap_bps)` for each asset.
+3. Let the pool's admin call `propose_admin` with the door's address, then call `install`. The door takes the role, remembers the number in force and closes. If the role was offered to anybody else, `install` fails and changes nothing.
+
+While it is installed, the owner uses the door for Blend's admin functions: `update_pool`, `set_status`, `queue_set_reserve`, `cancel_set_reserve`, `set_emissions_config`. The number given to `update_pool` is kept apart and only counts while a request passes through, so changing a setting can't open the pool by accident.
+
+**The way out is one call.** `give_back(to)` puts the owner's number back and hands the pool to `to`. It asks no price, no feed and no engine. If `to` signs the same call, the role moves at once. If not, the number is back at once and the role waits until `to` accepts it.
+
+There is no upgrade function. This is how to replace a door without leaving the pool open in between:
+
+1. Set the policies and rules of the new door.
+2. On the old door, call `update_pool` with `min_collateral` = 170141183460469231731687303715884105726. That is one below the largest number, and no collateral is worth that much either.
+3. Call `give_back` on the old door with the new door's address, then `install` on the new door.
+4. On the new door, call `update_pool` with the real number.
+
+From step 2 to step 4 nobody in debt can borrow or withdraw collateral. The pool's status 2 is not enough for this: it stops loans, but not people in debt who withdraw collateral at a wrong price. The test `between_two_doors_the_pool_stays_closed` shows both.
+
+**Choosing the numbers.**
+
+- The two sources may differ by `ref_max_dev_bps`, and the pool's price by `max_gap_bps` more. An attacker can use that room. Keep the sum well below what the pool's own factors leave: with collateral counted at 75% and debt at 90%, a loan is at most 67.5% of the collateral's value.
+- The ceiling should be above the largest honest hour and below what the pool can lose. It is a number of tokens, so change it when the pool grows.
+
+## Limits
+
+- **It needs the full admin role.** We found no large open mainnet pool that could install it today. Fixed v2.1 can't: its admin is a contract that may only set the status.
+- **It excludes the brake.** Both need to be the pool's admin.
+- **Liquidations at a bad price stay open.** Anybody can start one straight at the pool, and Blend has no setting that stops it. A borrower can cancel a false one through the door once the prices pass again.
+- **The door does not see liquidations.** They run straight at the pool on Blend's own terms: the longer nobody bids, the less the bidder pays, down to nothing after [400 ledgers](https://github.com/blend-capital/blend-contracts-v2/blob/0bf9b74d22affa230554c0422d29936011c61e75/pool/src/auctions/auction.rs#L212-L221), about 33 minutes. So a pool with the door still needs somebody who bids, as every Blend pool does. Debt that is left over goes to the backstop.
+- **The pool's insurance fund (the backstop) sells bad debts and interest at the pool's own price, straight at the pool.** A false price can make it sell at a loss. The door doesn't stop that, and Blend has no setting that does.
+- **If the door breaks, borrowers must repay in full to leave,** until the owner calls `give_back`. The same holds when a price source goes silent.
+- **If the owner's key is lost, nobody can take the pool back.** Use an account with several signers.
+- **It is only as good as the two sources.** Two feeds that are wrong together pass. Then only the ceiling is left.
+- **Anybody with collateral can use up the ceiling** and block others for one to two hours, for little more than fees ([above](#using-it-up-on-purpose)).
+- **Blend's own page and other apps can't borrow from such a pool** until they call the door. A contract that calls it has to read the answer: `Refused` is not an error.
+- **A refusal is only recorded if somebody sends the transaction.** A wallet that simulates first sees the refusal and usually won't send it.
+- **Loans run one after another.** Each one writes the pool's settings, so other calls to the pool in the same ledger wait their turn.
+- **Not tested here:** any real network. Blend's `submit_with_allowance` has no counterpart in the door.
+
+## What it costs
+
+One request that deposits, borrows two assets and takes collateral out, in a pool with three assets, each judged on its feed and a second source. Measured on the built contract files, not on a network. We read the limits from mainnet on 27 December 2026.
+
+| Per transaction | Paid | Refused | Mainnet allows |
+|---|---|---|---|
+| Instructions | 27.2 million | 16.0 million | 400 million |
+| Memory | 8.2 MB | 6.7 MB | 41.9 MB |
+| Ledger entries, read and written | 61 | 32 | 400 |
+| Written among them | 15 | 1 | 200 |
+| Bytes written | 3,684 | 76 | 132,096 |
+| Bytes of events | 2,120 | 184 | 16,384 |
+
+The test `the_whole_transaction_fits_with_room_to_spare` fails if one of these goes above three quarters of its limit.
+
+## Check it yourself
+
+```sh
+cargo test -p firebreak-door
+```
+
+This runs Blend's deployed pool code, our policy engine and the door together. The calls of borrowers and liquidators carry real signatures. One test makes random calls in random order and checks after each that the number reads closed, that nobody in debt borrowed or withdrew collateral at an abnormal price, and that no hour went above the ceiling.
+
+The same tests on the built contract files:
+
+```sh
+stellar contract build --locked --package firebreak-door --out-dir <folder>
+cp deployments/wasm/firebreak_policy.wasm deployments/wasm/thin_market_oracle.wasm <folder>
+FIREBREAK_WASM_DIR=<absolute folder> cargo test -p firebreak-door
+```

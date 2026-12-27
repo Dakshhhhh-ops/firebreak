@@ -24,13 +24,16 @@ export const POOLS: Record<string, { name: string; oracle: string; feed: FeedNam
 };
 const poolNamed = (name: string) => Object.values(POOLS).find((p) => p.name === name)!;
 
-/** One asset in one transaction, in the token's smallest unit. `supply` is what the pool's lenders had in it just before. */
-export interface Part { asset: string; lent: number; repaid: number; taken: number; supply: number }
+/** One asset in one transaction, in the token's smallest unit. `supply` is what the pool's lenders had in it just before.
+ * `collateral`: the person's collateral shares before and after, and the shares taken out. Kept when some was taken out and a debt stayed. */
+export interface Part { asset: string; lent: number; repaid: number; taken: number; supply: number; collateral?: [before: string, after: string, out: string] }
 /** What one person did in one pool in one transaction. `held`: collateral before, during or after it. `owed`: debts before or after it. */
 export interface Request {
   tx: string; ledger: number; at: number; pool: string; owed_before: boolean; owed_after: boolean;
   /** Whether some debt, in any asset, was paid back in it. */
   repaying: boolean;
+  /** Shares of every debt before and after. Kept when collateral was taken out and a debt stayed. */
+  debts?: Record<string, [before: string, after: string]>;
   /** `debt`: the person's debt shares in this asset before and after the transaction. */
   loans: { kind: "borrow" | "flash_loan"; asset: string; amount: number; debt: [string, string] }[];
   held: string[]; owed: string[]; parts: Part[];
@@ -98,22 +101,36 @@ function dollars(feeds: Feeds, pool: string, asset: string, units: number, ledge
   return (units / (asset === "SolvBTC" ? 1e8 : 1e7)) * price;
 }
 export interface Ask { at: number; ledger: number; loan: boolean; repaying: boolean; pool: string; tx: string; parts: { asset: string; amount: number; supply: number }[] }
-/** What leaves with a debt behind it. `gross` counts a flash loan even if it came back in the same transaction, and collateral of anyone who owed before or after. */
-export function asks(requests: Request[], gross = false): Ask[] {
+const ONE = 10n ** 12n, up = (n: bigint, d: bigint) => (n + d - 1n) / d;
+/** `still_owed` and `counted` in contracts/firebreak-door: collateral that left faster than the debt was paid back. `k` is what is left of the debt paid back least,
+ * 1 if any debt is new, grew or stayed. Keeping k times the earlier shares counts for nothing, what goes below that counts. */
+export function tooFast(r: Request, p: Part): number {
+  const [before, after, out] = p.collateral!.map(BigInt), left = Object.values(r.debts!).map(([was, is]) => (BigInt(is) >= BigInt(was) ? ONE : up(BigInt(is) * ONE, BigInt(was))));
+  const k = left.reduce((a, b) => (b > a ? b : a)), short = up(before * k, ONE) - after;
+  return short > 0n ? Number(up(short * BigInt(p.taken), out)) : 0;
+}
+export type Count = "net" | "gross" | "door";
+/** What leaves with a debt behind it. `gross` counts a flash loan even if it came back in the same transaction, and collateral of anyone who owed before or after.
+ * `door` is `net`, except that collateral may leave in step with the debt. */
+export function asks(requests: Request[], count: Count = "net"): Ask[] {
+  const gross = count === "gross";
   return requests.map((r) => ({
     at: r.at, ledger: r.ledger, loan: r.loans.length > 0, repaying: r.repaying, pool: r.pool, tx: r.tx,
-    parts: r.parts.map((p) => ({ asset: p.asset, supply: p.supply,
-      amount: (gross ? p.lent : Math.max(0, p.lent - p.repaid)) + ((gross ? r.owed_before || r.owed_after : r.owed_after) ? p.taken : 0) })).filter((p) => p.amount > 0),
+    parts: r.parts.map((p) => {
+      const taken = p.taken && (gross ? r.owed_before || r.owed_after : r.owed_after) ? (count === "door" ? tooFast(r, p) : p.taken) : 0;
+      return { asset: p.asset, supply: p.supply, amount: (gross ? p.lent : Math.max(0, p.lent - p.repaid)) + taken };
+    }).filter((p) => p.amount > 0),
   })).filter((a) => a.parts.length);
 }
-/** Walks through the requests in order. One that would lift the last 60 minutes above the limit is refused whole, and counts for nothing afterwards. `peak`: the largest hour among those that passed. */
-export function ceiling(list: Ask[], limit: number) {
+/** Walks through the requests in order. One that would lift the last 60 minutes above the limit is refused whole, and counts for nothing afterwards. `peak`: the largest hour among those that passed.
+ * The door has no sliding hour: with `clock`, this UTC clock hour and the whole one before it count. Its limit is a fixed number of tokens: with `start`, the share of what the lenders had then. */
+export function ceiling(list: Ask[], limit: number, { clock = false, start }: { clock?: boolean; start?: Record<string, number> } = {}) {
   const past = new Map<string, { at: number; amount: number }[]>(), refused: { ask: Ask; asset: string; share: number }[] = [], peak: Record<string, { share: number; tx: string; at: number }> = {};
   for (const ask of list) {
     const parts = ask.parts.map((p) => {
-      const key = `${ask.pool} ${p.asset}`, hour = (past.get(key) ?? []).filter((x) => x.at > ask.at - 3600);
+      const key = `${ask.pool} ${p.asset}`, from = clock ? (Math.floor(ask.at / 3600) - 1) * 3600 : ask.at - 3599, hour = (past.get(key) ?? []).filter((x) => x.at >= from);
       past.set(key, hour);
-      return { ...p, key, hour, share: (hour.reduce((n, x) => n + x.amount, 0) + p.amount) / p.supply };
+      return { ...p, key, hour, share: (hour.reduce((n, x) => n + x.amount, 0) + p.amount) / (start ? start[key] : p.supply) };
     });
     const most = parts.reduce((a, b) => (b.share > a.share ? b : a));
     if (most.share > limit) refused.push({ ask, asset: most.asset, share: most.share });
@@ -134,7 +151,10 @@ export function february() {
   const of = (symbol: string) => recorded.filter((r) => r.kind === "price" && r.symbol === symbol);
   // USTRY's median was 1.0574 (eval/README.md) and the rule allows 7.5%.
   const ustry = of("USTRY"), first = ustry.findIndex((r) => r.price > 1.0574 * 1.075), back = ustry.find((r, i) => i > first && r.price <= 1.0574 * 1.075)!;
-  return { list, wrong_from: ustry[first].closed_at, wrong_to: back.closed_at, xlm: of("XLM").findLast((r) => r.closed_at <= list.at(-1)!.at)!.price };
+  // What the lenders had before the first loan of each asset.
+  const start: Record<string, number> = {};
+  for (const { pool, parts: [p] } of list) start[`${pool} ${p.asset}`] ??= p.supply;
+  return { list, start, wrong_from: ustry[first].closed_at, wrong_to: back.closed_at, xlm: of("XLM").findLast((r) => r.closed_at <= list.at(-1)!.at)!.price };
 }
 
 // ---- All of it ----
@@ -173,21 +193,25 @@ export function compute() {
   const state = json("state.json"), latest = feeds.dex.at(-1)!.ledger + 1;
   const size = Object.fromEntries(Object.entries(POOLS).map(([id, p]) => [p.name, Math.round(state.entries.filter((e: any) => e.pool === id && e.asset).reduce((n: number, e: any) => n + dollars(feeds, p.name, SYMBOLS[e.asset], Number((BigInt(e.b_supply) * BigInt(e.b_rate)) / 10n ** 12n), latest), 0))]));
   const usd = (xs: Ask[]) => Math.round(xs.reduce((n, a) => n + a.parts.reduce((m, p) => m + dollars(feeds, a.pool, p.asset, p.amount, a.ledger), 0), 0));
-  const limits = (gross: boolean) => {
-    const list = asks(requests, gross), names = Object.keys(size), of = (xs: Ask[], pool: string) => xs.filter((a) => a.pool === pool);
+  const start: Record<string, number> = json("supply-at-start.json"), tried = <T>(f: (limit: number) => T) => Object.fromEntries([0.02, 0.05, 0.1].map((limit) => [`${limit * 100}%`, f(limit)]));
+  const limits = (count: Count) => {
+    // The door lets some of the same requests pass uncounted. They stay in the totals, so that both counts are out of the same number.
+    const door = count === "door", list = asks(requests, count), all = door ? asks(requests) : list, names = Object.keys(size), of = (xs: Ask[], pool: string) => xs.filter((a) => a.pool === pool);
+    const refusals = (xs: Ask[], how: Parameters<typeof ceiling>[2]) => tried((limit) => ceiling(xs, limit, how).refused.length);
     return {
-      requests: list.length,
-      largest_hour_pct: Object.fromEntries(Object.entries(ceiling(list, Infinity).peak).sort().map(([k, v]) => [k, { pct: pct(v.share), at: iso(v.at), tx: v.tx }])),
-      refused: Object.fromEntries([0.02, 0.05, 0.1].map((limit) => {
-        const { refused, peak } = ceiling(list, limit), no = refused.map((x) => x.ask), big = (xs: Ask[]) => xs.filter((a) => a.loan && size[a.pool] > 100_000).length;
-        return [`${limit * 100}%`, {
+      requests: all.length,
+      ...(door ? { not_counted_at_all: all.length - list.length, refused_with_one_change_alone: { "collateral may leave in step with the debt": refusals(list, {}), "clock hours": refusals(all, { clock: true }), "a fixed number of tokens": refusals(all, { start }) } }
+        : { largest_hour_pct: Object.fromEntries(Object.entries(ceiling(list, Infinity).peak).sort().map(([k, v]) => [k, { pct: pct(v.share), at: iso(v.at), tx: v.tx }])) }),
+      refused: tried((limit) => {
+        const { refused, peak } = ceiling(list, limit, door ? { clock: true, start } : {}), no = refused.map((x) => x.ask), big = (xs: Ask[]) => xs.filter((a) => a.loan && size[a.pool] > 100_000).length;
+        return {
           requests: no.length, loans: no.filter((a) => a.loan).length, collateral_only: no.filter((a) => !a.loan).length, collateral_while_paying_back_debt: no.filter((a) => !a.loan && a.repaying).length,
-          by_pool: Object.fromEntries(names.map((n) => [n, { refused: of(no, n).length, of: of(list, n).length, refused_usd: usd(of(no, n)), of_usd: usd(of(list, n)) }])),
-          loans_on_pools_above_100000_usd: { pass: big(list) - big(no), of: big(list), pct: pct(1 - big(no) / big(list)) },
-          largest_hour_that_passed_pct: Object.fromEntries(Object.entries(peak).sort().map(([k, v]) => [k, pct(v.share)])),
-          ...(gross ? {} : { list: refused.map((x) => ({ at: iso(x.ask.at), pool: x.ask.pool, asset: x.asset, loan: x.ask.loan, paying_back: x.ask.repaying, hour_pct: pct(x.share), usd: usd([x.ask]), tx: x.ask.tx })) }),
-        }];
-      })),
+          by_pool: Object.fromEntries(names.map((n) => [n, { refused: of(no, n).length, of: of(all, n).length, refused_usd: usd(of(no, n)), of_usd: usd(of(list, n)) }])),
+          loans_on_pools_above_100000_usd: { pass: big(all) - big(no), of: big(all), pct: pct(1 - big(no) / big(all)) },
+          ...(door ? {} : { largest_hour_that_passed_pct: Object.fromEntries(Object.entries(peak).sort().map(([k, v]) => [k, pct(v.share)])) }),
+          ...(count === "gross" ? {} : { list: refused.map((x) => ({ at: iso(x.ask.at), pool: x.ask.pool, asset: x.asset, loan: x.ask.loan, paying_back: x.ask.repaying, hour_pct: pct(x.share), usd: usd([x.ask]), tx: x.ask.tx })) }),
+        };
+      }),
     };
   };
 
@@ -216,16 +240,17 @@ export function compute() {
       every_round: { rounds: { dex: seen("dex").length, exchanges: seen("exchanges").length }, not_fine },
       flash_loans: { total: flash.length, fully_repaid_in_the_same_transaction: flash.filter((x) => x.repaid).length, not_repaid: tally(flash.filter((x) => !x.repaid), (x) => `${x.r.pool}, ${x.l.asset}`), tokens_left_as_debt: flash.filter((x) => !x.repaid).reduce((n, x) => { const p = x.r.parts.find((p) => p.asset === x.l.asset)!; return n + (p.lent - p.repaid) / 1e7; }, 0) },
       pool_size_usd: size,
-      hourly_limit: { net: limits(false), gross: limits(true) },
-      largest_request: { tx: top.tx, at: iso(top.at), pool: top.pool, asset: loan.asset, tokens: loan.amount / 1e7, already_owed_tokens: Math.round(already_owed / 1e7), pct_of_supply: pct(loan.amount / part.supply), hours_needed_at_5_pct: Math.ceil(loan.amount / part.supply / 0.05) },
+      hourly_limit: { net: limits("net"), door: limits("door"), gross: limits("gross") },
+      largest_request: { tx: top.tx, at: iso(top.at), pool: top.pool, asset: loan.asset, tokens: loan.amount / 1e7, already_owed_tokens: Math.round(already_owed / 1e7), pct_of_supply: pct(loan.amount / part.supply), hours_needed_at_5_pct: Math.ceil(loan.amount / part.supply / 0.05), slices_at_the_door_at_5_pct: Math.ceil(loan.amount / start[`${top.pool} ${loan.asset}`] / 0.05) },
       february: {
-        loans: borrowed, limits: Object.fromEntries([0.02, 0.05, 0.1].map((limit) => {
-          const { refused } = ceiling(feb.list, limit), no = new Set(refused.map((x) => x.ask.tx));
-          return [`${limit * 100}%`, {
+        loans: borrowed, limits: tried((limit) => {
+          const { refused } = ceiling(feb.list, limit), no = new Set(refused.map((x) => x.ask.tx)), door = ceiling(feb.list, limit, { clock: true, start: feb.start }).refused;
+          return {
             refused: borrowed.filter((b) => no.has(b.tx)).map((b) => `${Math.round(b.tokens)} ${b.asset}`), still_lent_usd: borrowed.filter((b) => !no.has(b.tx)).reduce((n, b) => n + b.usd, 0),
+            the_door_refuses_the_same: door.length === no.size && door.every((x) => no.has(x.ask.tx)),
             most_that_could_leave_in_one_hour: { USDC: Math.floor((supply.USDC * limit) / 1e7), XLM: Math.floor((supply.XLM * limit) / 1e7), usd: worth("USDC", supply.USDC * limit) + worth("XLM", supply.XLM * limit) },
-          }];
-        })),
+          };
+        }),
         borrowed_usd: borrowed.reduce((n, b) => n + b.usd, 0), wrong_price_from: iso(feb.wrong_from), wrong_price_to: iso(feb.wrong_to), wrong_price_minutes: Math.round((feb.wrong_to - feb.wrong_from) / 60),
       },
     },
@@ -237,11 +262,12 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const { results, verdicts } = compute();
   writeFileSync(here("results.json"), JSON.stringify(results, null, 1) + "\n");
   writeFileSync(here("verdicts.csv"), verdicts);
-  const { net } = results.hourly_limit, f = results.flash_loans, feb = results.february.limits["5%"];
+  const { net, door } = results.hourly_limit, f = results.flash_loans, feb = results.february.limits["5%"];
   console.log(`${results.headline}.`);
   console.table(results.by_pool);
   console.log(`Flash loans fully repaid in the same transaction: ${f.fully_repaid_in_the_same_transaction} of ${f.total}.`);
   console.log(`A limit per asset and hour would have refused, of ${net.requests} requests:`, Object.entries(net.refused).map(([k, v]) => `${v.requests} at ${k}`).join(", ") + ".");
+  console.log("The door would have refused:", Object.entries(door.refused).map(([k, v]) => `${v.requests} at ${k}`).join(", ") + ".");
   console.log(`February at 5%: ${feb.refused.join(" and ")} refused, $${feb.still_lent_usd} of $${results.february.borrowed_usd} still lent.`);
   console.log("Everything else in README.md is in results.json.");
 }

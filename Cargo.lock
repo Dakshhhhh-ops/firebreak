@@ -1096,6 +1096,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "firebreak-door"
+version = "0.1.0"
+dependencies = [
+ "ed25519-dalek",
+ "firebreak-core",
+ "firebreak-fixtures",
+ "firebreak-policy",
+ "proptest",
+ "soroban-sdk",
+ "thin-market-oracle",
+]
+
+[[package]]
 name = "firebreak-fixtures"
 version = "0.1.0"
 dependencies = [

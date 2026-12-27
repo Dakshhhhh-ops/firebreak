@@ -1,0 +1,23 @@
+[package]
+name = "firebreak-door"
+description = "Optional admin for a Blend v2 pool: no loan, and no withdrawal of collateral by people in debt, unless the prices are checked in the same transaction"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+firebreak-core = { path = "../firebreak-core" }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+firebreak-fixtures = { path = "../fixtures" }
+firebreak-policy = { path = "../firebreak-policy" }
+thin-market-oracle = { path = "../fixtures/thin-market-oracle" }
+ed25519-dalek = "2"
+proptest = "1"

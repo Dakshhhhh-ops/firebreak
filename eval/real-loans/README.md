@@ -10,6 +10,8 @@ node eval/real-loans/recompute.ts
 
 It prints the main ones and writes all of them to `results.json`.
 
+`liquidations.csv` lists the 26 liquidations that somebody took over in these pools in the same ten days, each with its transaction. [The price door's page](../../docs/DOOR.md#when-a-price-really-crashes) uses it.
+
 These are all 141 loans and 771 flash loans (borrowed and normally paid back inside one transaction) that three mainnet lending pools gave from 17 to 27 December 2026. We recorded six more pools, and they gave none: Fixed V2, YieldBlox V2, Orbit, Forex, Etherfuse and Spectra PTs. We asked what our frozen rule would have said to each loan, using only prices that were on-chain before the loan's own ledger. The rule refuses when the newest price is more than 7.5% from the median of the 19 before it. `verdicts.csv` has every loan with its hash, prices, answer and reason.
 
 | Pool | Borrowed | Loans | Allowed | Refused | Can't be judged |
@@ -37,23 +39,30 @@ Our brake stops a whole pool when one asset trips, so we also judged every asset
 
 ## A limit per hour
 
-This idea looks at no price. Only a set share of what lenders have in an asset may leave a pool in any 60 minutes. We count new debt still owed when the transaction ends, and collateral withdrawn by somebody who still owes: 264 real requests.
+This idea looks at no price. Only a set share of what lenders have in an asset may leave a pool in an hour. We count new debt still owed when the transaction ends, and collateral withdrawn by somebody who still owes: 264 real requests. We counted them twice: once for any 60 minutes, and once as our door does it, the contract that has this limit built in. The door refuses more.
 
-| Limit | Refused, of 264 | Fixed v2.1, of 139 | BLNT Fixed, of 31 | YieldBlent, of 94 |
-|---|---|---|---|---|
-| 2% | 50 | 3 | 5 | 42 |
-| 5% | 42 | 1 | 5 | 36 |
-| 10% | 36 | 1 | 3 | 32 |
+| Limit | Counted | Refused, of 264 | Fixed v2.1, of 139 | BLNT Fixed, of 31 | YieldBlent, of 94 |
+|---|---|---|---|---|---|
+| 2% | as the door does it | 52 | 4 | 5 | 43 |
+| | any 60 minutes | 50 | 3 | 5 | 42 |
+| 5% | as the door does it | 45 | 1 | 4 | 40 |
+| | any 60 minutes | 42 | 1 | 5 | 36 |
+| 10% | as the door does it | 41 | 1 | 1 | 39 |
+| | any 60 minutes | 36 | 1 | 3 | 32 |
 
-On 24 December at 22:02 UTC an account that already owed 12.3 million USDC [borrowed 11 million more](https://stellar.expert/explorer/public/tx/dcd0fb3e4d1149fc71504485b9254c38ad7ddef41214ee559de331b3c06620da), 40.9% of the USDC in Fixed v2.1. That is the one refusal there. At 5% it would have needed 9 separate hours. Without it, no hour on this pool was above 4.21%.
+The difference comes from one thing: the door's limit is a fixed number of tokens that the owner sets. Here that is the share of what lenders had when the ten days began. USDGLO on YieldBlent had 4 tokens in it then, so 23 withdrawals of it are refused at 5%. An owner has to raise the limit when an asset grows. The door also counts the clock hour and the whole one before it, so a request weighs for one to two hours. That changed nothing here.
 
-On the two pools above $100,000, 836 of 842 loans pass at 5% (99.3%). Leave out the flash loans that came back and it is 96 of 102 (94.1%). On YieldBlent, a pool of $37,577, 34 of the 36 refusals are people withdrawing collateral, 14 of them while paying back debt. So a limit like this can keep people from leaving. No pool booked a bad debt in these days, and no price we could judge was off when the 42 happened. Count them as the cost to honest users.
+The door has one rule for people who are leaving. Whoever pays back 30% of every debt may withdraw 30% of the collateral, and only what goes beyond that counts. We made this rule after seeing these loans, so this is no independent test of it. It changed no refusal either. One account was paying back in 19 of the door's 45, but it owed two assets and paid back one. The debt paid back least decides, because weighing one debt against another needs a price, and this limit must hold when a price is wrong.
+
+On 24 December at 22:02 UTC an account that already owed 12.3 million USDC [borrowed 11 million more](https://stellar.expert/explorer/public/tx/dcd0fb3e4d1149fc71504485b9254c38ad7ddef41214ee559de331b3c06620da), 40.9% of the USDC in Fixed v2.1. That is the one refusal there. At 5% it would have needed 9 separate hours, and at the door 17 slices two hours apart. Without it, no hour on this pool was above 4.21%.
+
+On the two pools above $100,000, 836 of 842 loans pass at 5% (99.3%). Leave out the flash loans that came back and it is 96 of 102 (94.1%), at the door 97 (95.1%). On YieldBlent, a pool of $37,577, 34 of the 36 refusals are people withdrawing collateral, 14 of them while paying back debt. So a limit like this can keep people from leaving. No pool booked a bad debt in these days, and no price we could judge was off when these requests came. Count the refusals as the cost to honest users.
 
 ## The same limit in February
 
-On 22 February 2026 an attacker pushed up a collateral price and borrowed $10,871,338 from YieldBlox in three loans. A 5% limit lends the first, 14,000 USDC (0.19% of what lenders had in USDC). It refuses the other two, 1,000,197 USDC (13.36%) and 61,249,278 XLM (52.82%).
+On 22 February 2026 an attacker pushed up a collateral price and borrowed $10,871,338 from YieldBlox in three loans. A 5% limit lends the first, 14,000 USDC (0.19% of what lenders had in USDC). It refuses the other two, 1,000,197 USDC (13.36%) and 61,249,278 XLM (52.82%). Counted as the door does it, the answer is the same.
 
-An attacker who knows the limit asks for less at a time and gets up to 374,416 USDC and 5,798,063 XLM an hour. That is $1,307,527, or 12% of what the three loans came to ($523,011 at 2%, $2,615,054 at 10%). The feed was wrong for 10 minutes. Whoever keeps it wrong longer gets the same again every hour. The pool's other assets each had their own 5%, and we did not read how large those were.
+An attacker who knows the limit asks for less at a time and gets up to 374,416 USDC and 5,798,063 XLM an hour. That is $1,307,527, or 12% of what the three loans came to ($523,011 at 2%, $2,615,054 at 10%). The feed was wrong for 10 minutes. Whoever keeps it wrong longer gets the same again every hour, at the door every two hours. The pool's other assets each had their own 5%, and we did not read how large those were.
 
 ## How it was done
 
@@ -75,7 +84,7 @@ An attacker who knows the limit asks for less at a time and gets up to 374,416 U
 
 ```sh
 node --test eval/real-loans/real-loans.test.ts  # offline, nothing to install: also checks the figures on this page
-node eval/real-loans/rebuild.ts <raw folder>    # raw records to requests.jsonl, after npm ci in packages/web
+node eval/real-loans/rebuild.ts <raw folder>    # raw records to requests.jsonl and supply-at-start.json, after npm ci in packages/web
 ```
 
 To add newer days, follow the steps at the top of `fetch-state.ts`.

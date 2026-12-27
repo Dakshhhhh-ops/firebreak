@@ -1,4 +1,4 @@
-// Reads the pools' newest state from a public node: what each asset holds, and the debts of everyone who took collateral out.
+// Reads the pools' newest state from a public node: what each asset holds, and the debts and collateral of everyone who took collateral out.
 // rebuild.ts walks back from it through the saved events. Needs `npm ci` in packages/web.
 //
 // To add newer days, from the root of the repo:
@@ -33,6 +33,7 @@ const keys = [...wanted.values()].map(([pool, kind, of]) => xdr.LedgerKey.contra
   key: xdr.ScVal.scvVec([xdr.ScVal.scvSymbol(kind), nativeToScVal(of, { type: "address" })]),
 })).toXDR("base64"));
 
+const plain = (shares: any) => Object.fromEntries(Object.entries(shares instanceof Map ? Object.fromEntries(shares) : shares).map(([k, v]) => [k, String(v)]));
 const rows = [];
 let ledger = 0;
 for (let i = 0; i < keys.length; i += 100) {
@@ -45,7 +46,7 @@ for (let i = 0; i < keys.length; i += 100) {
     const [kind, of] = scValToNative(d.key), val = scValToNative(d.val), pool = scValToNative(xdr.ScVal.scvAddress(d.contract));
     // A person is stored as the start of a hash. The address itself is public on-chain; it is left out here because nothing needs it.
     rows.push(kind === "ResData" ? { pool, asset: of, written: e.lastModifiedLedgerSeq, b_supply: String(val.b_supply), b_rate: String(val.b_rate) }
-      : { pool, person: createHash("sha256").update(of).digest("hex").slice(0, 16), written: e.lastModifiedLedgerSeq, debts: Object.fromEntries(Object.entries(val.liabilities instanceof Map ? Object.fromEntries(val.liabilities) : val.liabilities).map(([k, v]) => [k, String(v)])) });
+      : { pool, person: createHash("sha256").update(of).digest("hex").slice(0, 16), written: e.lastModifiedLedgerSeq, debts: plain(val.liabilities), collateral: plain(val.collateral) });
   }
 }
 writeFileSync(new URL("state.json", import.meta.url), `{"ledger":${ledger},"asked":${keys.length},"entries":[\n${rows.map((r) => JSON.stringify(r)).join(",\n")}\n]}\n`);
