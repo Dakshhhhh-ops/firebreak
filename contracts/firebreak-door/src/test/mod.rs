@@ -4,12 +4,15 @@
 //! instead of the native code.
 extern crate std;
 
+mod attacks;
 mod blend;
 mod ceiling;
 mod owner;
 mod prices;
 mod random;
+mod search;
 mod signed;
+mod twins;
 
 use crate::*;
 use firebreak_fixtures::{deploy_feed, wasm, World, ONE, REPAY, UNIT, WITHDRAW};

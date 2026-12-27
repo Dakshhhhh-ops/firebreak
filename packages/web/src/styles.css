@@ -234,6 +234,7 @@ details dt { font-weight: 700; margin-top: 0.5rem; }
   .duel th, .duel td { padding: 0.3rem 0.5rem; height: 3.75rem; }
   .duel thead > tr > * { font-size: 0.9375rem; }
   .duel .mono { display: block; margin: 0; }
+  .count .got td { font-size: 1.125rem; }
   .borrows li { grid-template-columns: 2rem 1fr auto; }
   .borrows .when { grid-column: 2; }
   .borrows .mono { grid-column: 3; justify-self: end; }
@@ -302,3 +303,20 @@ mark { background: #fff1c2; color: inherit; padding: 0 0.2rem; }
 .twin-bars { display: grid; gap: 0.5rem; }
 .twin-bars > div { display: grid; grid-template-columns: 10rem minmax(0, 1fr); gap: 0.25rem 1rem; align-items: center; font-size: 0.875rem; }
 @media (max-width: 48rem) { .twin-bars > div { grid-template-columns: minmax(0, 1fr); } }
+
+/* The price door */
+button.primary[aria-disabled="true"], button.primary[aria-disabled="true"]:hover { background: var(--muted); cursor: default; }
+.door a.mono { white-space: nowrap; }
+.door .answer-box { align-content: start; }
+.door .duel + p { margin-top: 1rem; }
+.pools { gap: 0.75rem 1rem; }
+.pools h3 { font-size: 1.75rem; line-height: 1.2; }
+.pools ul { list-style: none; padding: 0; }
+.pools li { display: grid; grid-template-columns: 4.5rem 5rem 1fr; align-items: baseline; }
+.count { display: grid; gap: 1rem; }
+.count .duel tr > :first-child { width: 36%; }
+.count td small { display: block; }
+.door .stack .good { color: var(--held); }
+.door .stack .bad { color: var(--lost-ink); }
+@media (prefers-reduced-motion: no-preference) { .now { animation: now 1.2s ease-in-out infinite alternate; } }
+@keyframes now { to { opacity: 0.55; } }

@@ -46,6 +46,8 @@ write("risk", json("eval/risk-snapshot.json"));
 write("watcher", json("eval/watcher-benchmark.json"));
 write("race", countRace(json("eval/race.json")));
 write("deployment", json("deployments/testnet.json"));
+write("door", doorRecord());
+write("attacklog", json("eval/attack-log/summary.json"));
 write("census", latest ? { file: snapshots + latest, ...json(snapshots + latest) } : null);
 write("thresholds", thresholds && { sha256: thresholdsSha(), calibration: thresholds.calibration, known_bias: thresholds.known_bias, policy: thresholds.policy, rule: thresholds.rule });
 write("shadow", reduceShadow());
@@ -60,6 +62,12 @@ function demand() {
   const [, pools, since] = text(dir + file).match(/status changes on (\d+) pools, from (\d{4}-\d\d-\d\d)/);
   const [, stops, admin, rule] = text(dir + file).match(/switched off (\d+) times, on \d+ pools:\*\* (\d+) times by the pool's admin, (\d+) times by/);
   return { file: dir + file, pools: +pools, since, stops: +stops, admin: +admin, rule: +rule };
+}
+
+/** The two pools of the price door, without the transactions that built them. */
+function doorRecord() {
+  const d = json("deployments/testnet-door.json");
+  return d && { ...d, transactions: undefined };
 }
 
 /** The facts of 22 February that the replay file doesn't hold: the purchase that moved the price, and when borrowing stopped. */

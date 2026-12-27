@@ -2,9 +2,28 @@
 
 These are the ways we know to get a loan past Firebreak, or to turn it against the pool it protects. Each one links to a run or a test that shows it. What we know but haven't shown is in the last list. Do you know another one? [Tell us](https://github.com/Dakshhhhh-ops/firebreak/issues/2).
 
+Firebreak has two parts. The [price door](DOOR.md) checks the prices inside each loan. The emergency stop is for pools that are already open. The next two tables are about the door, the rest about the stop.
+
 Two words first. A **false price** is far from what the thing is worth. The **stop** is the call that makes a pool refuse new loans. Anyone can send it, and the contract accepts it only if the price breaks the rule its owners chose.
 
-## Get the loan anyway
+## Get past the price door
+
+| How | What happened | See it |
+|---|---|---|
+| **Make both of its price sources false** | On the test network the door paid $9,857 against collateral worth $162. Its limit per hour then refused the next loan | [The run, step by step](PROOF.md#the-price-door) |
+| **Raise both sources slowly,** in steps that are just small enough | In our test they climbed by 78% in eight hours. With a limit of 100 USDC an hour the pool lent 495 USDC, without one 1,197 | [Test](../contracts/firebreak-door/src/test/ceiling.rs) `a_slow_climb_that_fools_both_sources_meets_the_ceiling` |
+| **Find a pool whose second source only repeats the first** | The door can't tell. Another contract that hands out the same prices counts as a second source | [The tests](DOOR-ATTACKS.md), under "Wrong prices" |
+| **Stay inside the tolerance** | In our settings the two sources may be 6.9% apart, and the pool's own price 1% more. A price that is wrong by less passes, and the loan is a bit too large | [The tests](DOOR-ATTACKS.md), under "Wrong prices" |
+
+## Turn the door against the pool
+
+| How | What happened | See it |
+|---|---|---|
+| **Use up its limit per hour** | Nobody else can borrow for one to two hours. It costs little more than fees. The owner can end it with a higher limit | [Test](../contracts/firebreak-door/src/test/ceiling.rs) `a_blocker_pays_almost_nothing_and_the_owner_can_end_it`, [what it costs](DOOR.md#using-it-up-on-purpose) |
+| **Silence the second price source** | The door refuses every new loan. People in debt have to repay in full to get their collateral back, until the source answers or the owner acts | [Test](../contracts/firebreak-door/src/test/prices.rs) `without_a_second_source_nothing_passes` |
+| **Keep a borrower from saving their loan.** Start its liquidation while the pool's price is false, then keep one of the two sources wrong | They can stop it only by paying back all they owe in one request. Without the door, more collateral or a smaller debt would do. After about 33 minutes the liquidation gives their collateral away for nothing. The owner can end it with another second source | [Test](../contracts/firebreak-door/src/test/attacks.rs) `one_wrong_source_keeps_them_waiting_longer_than_the_liquidation_takes`, [more](DOOR.md#limits) |
+
+## Get the loan before the stop
 
 | How | What happened | See it |
 |---|---|---|
@@ -26,7 +45,7 @@ A freeze stops new loans. It does not stop withdrawals.
 |---|---|---|
 | **Have a loan already, and take good collateral out** while the false price makes the rest look like enough | In our tests somebody who still owes money takes collateral out of a frozen pool, at both levels of freeze | [Test, milder level](https://github.com/Dakshhhhh-ops/firebreak/blob/63b9130/contracts/firebreak-guardian/src/test.rs#L91), [test, stricter level](https://github.com/Dakshhhhh-ops/firebreak/blob/63b9130/contracts/firebreak-guardian/src/test.rs#L110) |
 
-## Turn the brake against the pool
+## Turn the stop against the pool
 
 | How | What happened | See it |
 |---|---|---|
@@ -49,11 +68,13 @@ A freeze stops new loans. It does not stop withdrawals.
 
 - **A loan in the same ledger as the false price, or before it.** A stop can only answer a price that is already there. [More](RACE.md#what-more-triggers-buy).
 - **Crowding the stop out.** Everything that touches one pool in one ledger shares a limit. Somebody who reserves all of it and bids more could keep the stop out. That is from the network's source. [We haven't tried it](RACE.md#what-more-triggers-buy).
-- **Liquidations at a false price.** A freeze doesn't stop them. That is from [Blend's source](https://github.com/blend-capital/blend-contracts-v2/blob/main/pool/src/pool/pool.rs).
+- **Liquidations at a false price.** Neither the stop nor the door prevents them. That is from [Blend's source](https://github.com/blend-capital/blend-contracts-v2/blob/main/pool/src/pool/pool.rs).
 - **A change to the price feed.** The people who run it can replace its contract. Firebreak trusts what it reports. [More](../SECURITY.md#remaining-limits).
 - **A contract that ran other code before ours.** It can hold hidden settings. We did this twice in a review, and that test isn't in the repository. [What to check](handoff/contracts.md#planted-storage).
 - **A wrong address in the hand-over.** It can be final. [The steps](handoff/contracts.md#hand-over-with-fixed-v21-as-the-example) say when to check it again.
 
 ## What held
 
-With the pool's own price check in front, the check refused the false price once, the stop landed in that time, and the pool gave no loan in 20 of 20 rounds. This needs a jump that is big enough for the check to refuse. [February's case](RACE.md#results).
+**Against the door.** February's three loans on the test network, through the door and straight at the pool. Also a loan after every price in the feed had become false, because the second source disagreed ([the run](PROOF.md#the-price-door)). A program tries again about every five minutes, in [the attack log](ATTACK-LOG.md). Of [the other things we tried](DOOR-ATTACKS.md), three worked against earlier versions of the contract and are fixed. A debt taken over from a liquidation didn't count against the limit per hour. `install` accepted a role that had been offered to the wrong address. And our own steps for changing doors let collateral out at a wrong price.
+
+**Against the stop.** With the pool's own price check in front, the check refused the false price once, the stop landed in that time, and the pool gave no loan in 20 of 20 rounds. This needs a jump that is big enough for the check to refuse. [February's case](RACE.md#results).

@@ -1,8 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
-import deployment from "../generated/deployment.json";
 import { asTwins } from "../lib/twins";
-import { FASTER, Scene, timed } from "./Attack";
 import { Twins } from "./Twins";
 
 // Made up, in the shape scripts/twins.ts writes. The real record comes from deployments/testnet.json.
@@ -44,17 +42,4 @@ test("an absent or incomplete record gives nothing to show", () => {
     { ...record, loans: undefined }, { ...record, steps: steps.slice(1) }];
   for (const x of bad) expect(asTwins(x)).toBeNull();
   expect(asTwins({ ...record, race: { rules: "x", rounds: [] } })!.race).toBeUndefined();
-});
-
-// The home page plays the real record. If a new run ends another way, this says so before a visitor does.
-test("the home page plays the recorded attack, and the first refusal is on screen within 20 seconds", () => {
-  const t = asTwins(deployment.twins)!, steps = timed(t);
-  const at = (s: number) => renderToStaticMarkup(<Scene t={t} at={s} />);
-  const n = (h: string, word: string) => h.split(`>${word}</strong>`).length - 1;
-  const refused = steps.find((s) => !s.tx.ok)!.at, end = Math.max(...steps.map((s) => s.at));
-  expect(refused / FASTER).toBeLessThan(20);
-  expect([n(at(-1), "Paid"), n(at(-1), "Refused"), n(at(refused), "Paid"), n(at(refused), "Refused")]).toEqual([0, 0, 1, 1]);
-  expect([n(at(end), "Paid"), n(at(end), "Refused")]).toEqual([3, 3]);
-  expect(at(end)).toContain("The attacker got $10,871 from one pool and $0 from the other.");
-  for (const s of steps) expect(at(end)).toContain(`/testnet/tx/${s.tx.hash}`);
 });

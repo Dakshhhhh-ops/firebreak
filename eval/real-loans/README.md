@@ -33,7 +33,7 @@ All 38 have one reason. The contract that YieldBlent asks for prices always answ
 
 Nothing was refused, so there is no false alarm to explain. But no loan met a strange price either: the largest distance from a median was 2.33%.
 
-Our brake stops a whole pool when one asset trips, so we also judged every asset that has a feed at every price round, about 3,000 per feed. On Fixed v2.1 and BLNT Fixed nothing tripped. On YieldBlent, USDGLO (a dollar token) tripped in 14 rounds on 22 December, from 10:15 to 12:00 UTC. The feed had it going from 1.00 to 1.22 and back, and we don't know why. The last six trips were false alarms: the price was back, but the median had moved. The pool's admin had [frozen the pool](https://stellar.expert/explorer/public/tx/332bd90d04289428ecda194d76153b38c5aa1350cface6983cec36ad2905839f) the evening before, so no loan was affected.
+Our emergency stop ends new loans in the whole pool when one asset trips, so we also judged every asset that has a feed at every price round, about 3,000 per feed. On Fixed v2.1 and BLNT Fixed nothing tripped. On YieldBlent, USDGLO (a dollar token) tripped in 14 rounds on 22 December, from 10:15 to 12:00 UTC. The feed had it going from 1.00 to 1.22 and back, and we don't know why. The last six trips were false alarms: the price was back, but the median had moved. The pool's admin had [frozen the pool](https://stellar.expert/explorer/public/tx/332bd90d04289428ecda194d76153b38c5aa1350cface6983cec36ad2905839f) the evening before, so no loan was affected.
 
 760 of the 771 flash loans were fully paid back in the same transaction. The other 11 left 37 XLM of debt in all.
 

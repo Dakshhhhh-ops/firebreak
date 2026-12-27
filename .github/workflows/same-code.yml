@@ -15,12 +15,40 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v4
-      - uses: stellar/stellar-cli@v30.0.1
-      - uses: Swatinem/rust-cache@v2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: stellar/stellar-cli@f2a7b74175c34585f3b30a1abf42a2d41cbcc390 # v30.0.1
+        with:
+          version: 30.0.1
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - run: |
           for p in firebreak-guardian firebreak-policy firebreak-door thin-market-oracle; do
             stellar contract build --locked --package "$p" --out-dir built
             cmp "built/${p//-/_}.wasm" "deployments/wasm/${p//-/_}.wasm"
             echo "$p: same bytes"
           done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: built
+          path: built/*.wasm
+          if-no-files-found: error
+
+  # GitHub signs a statement: this workflow built these files from this commit. Only after the bytes matched above.
+  # A job of its own, so nothing that runs during the build can sign. How to check it: docs/OUTSIDE-CHECKS.md
+  sign:
+    needs: build
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/outside-checks'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: built
+          path: built
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: built/*.wasm

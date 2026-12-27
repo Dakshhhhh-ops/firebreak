@@ -15,8 +15,8 @@ export interface Twins {
   race?: { rules: string; rounds: RaceRound[] };
 }
 
-const isTx = (t: Partial<Tx> | undefined) => /^[0-9a-f]{64}$/.test(t?.hash ?? "") && typeof t?.ok === "boolean" && !Number.isNaN(Date.parse(t.closed_at ?? ""));
-const isId = (v: unknown) => typeof v === "string" && /^C[A-Z2-7]{55}$/.test(v);
+export const isTx = (t: Partial<Tx> | undefined) => /^[0-9a-f]{64}$/.test(t?.hash ?? "") && typeof t?.ok === "boolean" && !Number.isNaN(Date.parse(t.closed_at ?? ""));
+export const isId = (v: unknown) => typeof v === "string" && /^C[A-Z2-7]{55}$/.test(v);
 
 /** The record if the story is complete, else null, and then the site shows nothing. A half-run race is left out. */
 export function asTwins(x: unknown): Twins | null {

@@ -19,7 +19,7 @@ export function Twins({ t }: { t: Data }) {
         {max > 0 && <div className="twin-bars">{(["control", "protected"] as Pool[]).map((p) => (
           <div key={p}><span>{POOL[p]}</span><Split label={`${POOL[p]}, money the attacker asked for`} parts={[{ name: "Lent", value: t.summary[p].lent_usd, tone: "lost" }, { name: "Refused", value: t.summary[p].refused_usd, tone: "held" }]} /></div>
         ))}<Key items={[["lost", "Lent to the attacker"], ["held", "Refused"]]} /></div>}
-        <p>Here the brake was pulled before the first loan, so this shows what it does when it is in time. <a href="#/evidence/prepared">A prepared attacker can be first</a>.{t.race && <> Our bot raced one on these pools too, <a href="#/live" onClick={(e) => { e.preventDefault(); document.getElementById("race")?.scrollIntoView(); }}>shown below</a>.</>}</p>
+        <p>Here the stop was pulled before the first loan, so this shows what it does when it is in time. <a href="#/evidence/prepared">A prepared attacker can be first</a>.{t.race && <> Our bot raced one on these pools too, <a href="#/live" onClick={(e) => { e.preventDefault(); document.getElementById("race")?.scrollIntoView(); }}>shown below</a>.</>}</p>
         <Steps label="The attack on both pools" steps={t.steps.filter((s) => s.part === "attack")} />
         {honest.length > 0 && <details><summary>An ordinary price move, for comparison</summary><Steps label="The ordinary price move on both pools" steps={honest} /></details>}
         <p className="muted">{t.scale}</p>
@@ -42,13 +42,13 @@ const Steps = ({ label, steps }: { label: string; steps: TwinStep[] }) => (
 function Race({ rules, rounds }: { rules: string; rounds: RaceRound[] }) {
   const lost = rounds.filter((r) => r.winner === "attacker");
   return (
-    <Section id="race" title="Is the brake fast enough?" note={<p>{rules}</p>}>
-      <p>We let our bot race an attacker who doesn't wait. In {rounds.length} {rounds.length === 1 ? "round" : "rounds"} <strong>Firebreak was first {rounds.length - lost.length} {rounds.length - lost.length === 1 ? "time" : "times"} and the attacker {lost.length} {lost.length === 1 ? "time" : "times"}</strong>.{lost.length > 0 && ` In the rounds the attacker won, the pool lent ${usd(lost.reduce((n, r) => n + r.lent_usd, 0))} in total. The brake only stops loans that come after it.`}</p>
+    <Section id="race" title="Is the emergency stop fast enough?" note={<p>{rules}</p>}>
+      <p>We let our bot race an attacker who doesn't wait. In {rounds.length} {rounds.length === 1 ? "round" : "rounds"} <strong>Firebreak was first {rounds.length - lost.length} {rounds.length - lost.length === 1 ? "time" : "times"} and the attacker {lost.length} {lost.length === 1 ? "time" : "times"}</strong>.{lost.length > 0 && ` In the rounds the attacker won, the pool lent ${usd(lost.reduce((n, r) => n + r.lent_usd, 0))} in total. The stop only holds back loans that come after it.`}</p>
       <Table stack label="Every round of the race">
-        <thead><tr><th>Round</th><th>First</th><th>Attacker's loans landed after</th><th>Brake landed after</th><th>Lent</th><th>Transactions</th></tr></thead>
+        <thead><tr><th>Round</th><th>First</th><th>Attacker's loans landed after</th><th>Stop landed after</th><th>Lent</th><th>Transactions</th></tr></thead>
         <tbody>{rounds.map((r, i) => (
-          <tr key={r.price.hash}><td className="lead"><span className="phone">Round </span>{i + 1}</td><td data-l="First"><strong>{r.winner === "attacker" ? "Attacker" : "Firebreak"}</strong></td><td data-l="Loans after">{r.borrow_seconds} s</td><td data-l="Brake after">{r.trigger_seconds} s</td><td data-l="Lent">{r.lent_usd ? usd(r.lent_usd) : "Nothing"}</td>
-            <td data-l="Transactions"><div>price <Tx hash={r.price.hash} />, loans <Tx hash={r.borrow.hash} />, brake <Tx hash={r.trigger.hash} /></div></td></tr>
+          <tr key={r.price.hash}><td className="lead"><span className="phone">Round </span>{i + 1}</td><td data-l="First"><strong>{r.winner === "attacker" ? "Attacker" : "Firebreak"}</strong></td><td data-l="Loans after">{r.borrow_seconds} s</td><td data-l="Stop after">{r.trigger_seconds} s</td><td data-l="Lent">{r.lent_usd ? usd(r.lent_usd) : "Nothing"}</td>
+            <td data-l="Transactions"><div>price <Tx hash={r.price.hash} />, loans <Tx hash={r.borrow.hash} />, stop <Tx hash={r.trigger.hash} /></div></td></tr>
         ))}</tbody>
       </Table>
       <p className="muted">Seconds count from the ledger with the bad price. Ledgers close about every 5 seconds, so both can land in the same one, and then their order inside it decides. Stellar shuffles that order. <a href="#/evidence/prepared">A larger test is on the evidence page</a>.</p>

@@ -29,6 +29,50 @@ impl Silent {
     }
 }
 
+/// A pool that answers any request with a debt. Blend's code gives nobody a debt
+/// or collateral that the request doesn't name.
+#[contract]
+pub struct Odd;
+
+#[contractimpl]
+impl Odd {
+    pub fn get_config(e: Env) -> pool::PoolConfig {
+        pool::PoolConfig {
+            bstop_rate: 0,
+            max_positions: 4,
+            min_collateral: CLOSED,
+            oracle: e.current_contract_address(),
+            status: 0,
+        }
+    }
+
+    pub fn get_reserve_list(e: Env) -> Vec<Address> {
+        vec![&e, e.current_contract_address()]
+    }
+
+    pub fn get_positions(e: Env, _address: Address) -> pool::Positions {
+        pool::Positions {
+            liabilities: Map::new(&e),
+            collateral: Map::new(&e),
+            supply: Map::new(&e),
+        }
+    }
+
+    pub fn update_pool(_e: Env, _rate: u32, _positions: u32, _min: i128) {}
+
+    pub fn submit(
+        e: Env,
+        from: Address,
+        _spender: Address,
+        _to: Address,
+        _requests: Vec<pool::Request>,
+    ) -> pool::Positions {
+        let mut after = Self::get_positions(e, from);
+        after.liabilities.set(0, 1);
+        after
+    }
+}
+
 /// Asks for a loan of one USDC against USTRY and for one USTRY back. Both must
 /// get the same answer.
 fn ask(t: &T) -> Answer {
@@ -152,6 +196,17 @@ fn every_asset_held_or_asked_for_counts_and_no_other() {
     assert_eq!(ask(&[(BORROW, &w.usdc, 1)]), bad); // as a debt from before
 }
 
+/// The second lock, for a pool that doesn't behave like Blend's: this deposit
+/// names nothing that has a price to judge, and still ends in debt.
+#[test]
+fn a_debt_that_the_request_does_not_name_fails() {
+    let t = setup();
+    t.w.e.register_at(&t.pool.address, Odd, ());
+    let deposit = [(SUPPLY, &t.w.xlm, 1)];
+    let unjudged = Err(Some(Error::Unjudged as u32));
+    assert_eq!(t.through(&t.user, &deposit), unjudged);
+}
+
 #[test]
 fn missing_stale_or_too_little_history_is_refused() {
     let t = setup();
@@ -212,6 +267,14 @@ fn an_asset_without_a_rule_or_a_policy_is_refused() {
     assert_eq!(ask(&t), DONE);
     t.engine.remove_policy(&t.pool.address, ustry);
     assert_eq!(ask(&t), refused(ustry, Why::NoRule));
+}
+
+/// Then nobody judged the price, whatever the owner has set.
+#[test]
+fn an_engine_that_fails_has_a_reason_of_its_own() {
+    let t = setup();
+    t.w.e.register_at(&t.engine.address, Silent, ()); // it has no `check`
+    assert_eq!(ask(&t), refused(&t.w.usdc, Why::EngineFailed));
 }
 
 /// Without a second source a held price would pass once it fills the history,

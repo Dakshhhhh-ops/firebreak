@@ -1,10 +1,10 @@
-# Can the brake beat a prepared attacker?
+# Can the emergency stop beat a prepared attacker?
 
-**Not reliably. A brake alone can't beat a prepared attacker who can take the loan in the first ledger after the bad price. Use it together with a price check inside the pool.**
+**Not reliably. The stop alone can't beat a prepared attacker who can take the loan in the first ledger after the bad price. Use it together with a price check inside the pool.**
 
-- **Alone, the brake is a coin toss, and it did worse than that here.** With one trigger against one attack, the attacker won 26 of 40 races.
+- **Alone, the stop is a coin toss, and it did worse than that here.** With one trigger against one attack, the attacker won 26 of 40 races.
 - **Four triggers from four accounts help, until the attacker does the same.** The attacker won 3 of 20 races against four triggers, and 13 of 20 when it sent four attacks.
-- **With the pool's own price check in front, the brake was in time in every round.** The check refused the first bad price. The trigger landed while it still held, 45 to 60 seconds before the pool would have accepted the bad price. The pool with only the check paid out in 20 of 20 rounds, the pool with both in none.
+- **With the pool's own price check in front, the stop was in time in every round.** The check refused the first bad price. The trigger landed while it still held, 45 to 60 seconds before the pool would have accepted the bad price. The pool with only the check paid out in 20 of 20 rounds, the pool with both in none.
 
 For an owner:
 
@@ -13,7 +13,7 @@ For an owner:
 | Only a price check in the pool, like February's | It holds for one round. If the second round is just as wrong, the pool pays. |
 | Only Firebreak | A slow attacker is stopped. A prepared one won 26 of 40 one-against-one races here. By chance alone it would be half. |
 | Both | The check buys one round of time, and Firebreak uses it to stop borrowing. |
-| A price source that refuses the bad price for as long as it lasts | There is no race. That is stronger than a brake, for any price it recognises as wrong. |
+| A price source that refuses the bad price for as long as it lasts | There is no race. That is stronger than an emergency stop, for any price it recognises as wrong. |
 
 If the bad price is small enough to pass the pool's own check, there is no head start, and it is the first case again.
 

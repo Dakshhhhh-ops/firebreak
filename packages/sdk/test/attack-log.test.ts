@@ -1,6 +1,6 @@
 // The attack log of docs/ATTACK-LOG.md: what counts as paid, refused or unclear, what disturbs a round, and how rounds add up.
 import { describe, expect, test } from 'vitest';
-import { count, page, type LogFile } from '../../../scripts/attack-log.ts';
+import { count, differences, page, type LogFile, type Seen } from '../../../scripts/attack-log.ts';
 import { ATTEMPTS, disturbances, honestCount, tally, type Loan, type Round, type Try } from '../../../scripts/door-lib.ts';
 
 const T0 = Date.parse('2026-12-27T22:00:00Z'), at = (n: number) => new Date(T0 + n * 300_000).toISOString();
@@ -91,5 +91,27 @@ describe('the count', () => {
     expect(() => count([{ ...half, text: '{"type":"rou\n' + half.text }], LATER)).toThrow('log.jsonl line 1 is damaged');
     expect(() => count([file({ type: 'note' })], LATER)).toThrow('neither the start nor the result');
     expect(count([], LATER)).toBeNull();
+  });
+});
+
+describe('the second look at a round, on the network', () => {
+  const r = round(0, { prices: { ...round(0).prices, restored: 'normal' } }), sentTo = { open: 'OPEN', pool: 'BEHIND', door: 'DOOR' };
+  const network = () => new Map<string, Seen | null>([
+    ['bad0', { wallet: '', on: 'FEED', asked: 'stage [true]', answer: 'Done', ledger: PRICE, order: 1, usd: 0 }],
+    ['normal', { wallet: '', on: 'FEED', asked: 'stage [false]', answer: 'Done', ledger: PRICE + 4, order: 1, usd: 0 }],
+    ['loan', { wallet: 'G', on: 'DOOR', asked: 'submit', answer: 'Done', ledger: PRICE - 2, order: 1, usd: 10 }],
+    ...r.tries.map((t): [string, Seen] => [t.tx!, { wallet: t.wallet, on: sentTo[t.pool === 'open' ? 'open' : t.via], asked: t.way, answer: t.answer, ledger: t.ledger, order: t.order, usd: t.usd }]),
+  ]);
+  const after = (hash: string, change: Partial<Seen> | null) => { const seen = network(); return differences(r, seen.set(hash, change && { ...seen.get(hash)!, ...change }), 'FEED', []); };
+  test('agrees with an honest log', () => { expect(differences(r, network(), 'FEED', ['loan'])).toEqual([]); });
+  test('finds what a false log would hide', () => {
+    for (const [change, found] of [
+      [{ usd: 1000.2 }, 'the log says 0 USD were paid, the token transfers say 1000.2'], [{ answer: 'contract #1205' }, 'tx5 came to "contract #1205", the log says "contract #1224"'],
+      [{ ledger: PRICE, order: 0 }, 'tx5 did not come while the bad price was there'], [{ ledger: PRICE + 5 }, 'tx5 did not come while the bad price was there'], [{ asked: 'a smaller loan' }, 'tx5 is not the same attack as on the open pool'],
+      [{ wallet: 'X' }, 'tx5 was sent by X to BEHIND'], [{ on: 'OPEN' }, 'tx5 was sent by G5 to OPEN'], [null, 'tx5 is not on the ledger'],
+    ] as const) expect(after('tx5', change)).toEqual([`one_loan straight at the door pool: ${found}`]);
+    expect(after('bad0', { asked: 'stage [false]' })).toEqual(['bad0 is not the bad price']);
+    expect(after('loan', { usd: 0 })[0]).toBe('a normal loan: the log says it worked, the token transfers in loan say 0 USD');
+    expect(differences(r, network(), 'FEED', ['loan', 'hidden'])).toEqual(['tokens left the pool with the door in hidden, which is not in the log']);
   });
 });

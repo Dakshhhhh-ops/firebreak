@@ -2,16 +2,18 @@ import { useState } from "react";
 import censusJson from "../generated/census.json";
 import demandJson from "../generated/demand.json";
 import deploymentJson from "../generated/deployment.json";
+import doorJson from "../generated/door.json";
 import incidentJson from "../generated/incident.json";
 import replayJson from "../generated/replay.json";
 import resultsJson from "../generated/results.json";
+import { signersNeeded } from "../../../census/src/signers";
 import { type Census, type CensusPool, type Deployment, type Incident, HAND_CHECK, handChecked, type Replay, type Results, STATUS } from "../lib/data";
+import { asDoor } from "../lib/door";
 import { clock, count, date, duration, int, price, usd, usdShort } from "../lib/format";
 import { isConcentrated, RECORDED, sharesLine } from "../lib/holders";
 import { INSTALL, moneyLine, why } from "../lib/install";
 import { oneOnOne } from "../lib/race";
 import { type Borrow, borrowsOf, outcome, segments, type Start } from "../lib/replay";
-import { asTwins } from "../lib/twins";
 import { ContractLink, Key, Missing, Section, Split, Table, Tx } from "../ui";
 import { Attack } from "./Attack";
 import { ForwardTest } from "./ForwardTest";
@@ -21,7 +23,7 @@ const incident = incidentJson as Incident | null;
 const census = censusJson as unknown as Census | null;
 const results = resultsJson as unknown as Results | null;
 const deployment = deploymentJson as unknown as Deployment | null;
-const twins = asTwins(deployment?.twins);
+const door = asDoor(doorJson);
 const demand = demandJson as { file: string; pools: number; since: string; stops: number; admin: number; rule: number } | null;
 
 /** How long the loans took, and how long after the last one borrowing stopped. */
@@ -40,12 +42,12 @@ export function Home() {
             ? `On ${date(incident.ts)} the people who had lent money to YieldBlox, a lending pool on the Stellar network, paid for a false price. An attacker borrowed about ${usdShort(replay.borrowed_usd_without_firebreak)} from it. ${february(replay, incident)}`
             : "In February 2026 the people who had lent money to YieldBlox, a lending pool on the Stellar network, paid for a false price."}
         </p>
-        <p className="lede">With Firebreak, a pool's owners decide in advance what counts as a false price. When one appears, anyone can stop new loans, and a program on the network checks the price itself. People can still take their money out and pay loans back.</p>
+        <p className="lede">With Firebreak, a pool's owners decide in advance how far a price may jump. A new pool can check that inside every loan. {openPools()}</p>
       </header>
-      {twins ? <Attack t={twins} /> : <Missing file="deployments/testnet.json">The recorded attack on two pools is not there.</Missing>}
+      {door?.run ? <Attack d={door} run={door.run} /> : <Missing file="deployments/testnet-door.json">The recorded attack on two pools is not there.</Missing>}
       {replay ? <Simulator replay={replay} /> : <Missing file="eval/replay-yieldblox.json">The replay of the attack has not been produced yet.</Missing>}
       <WhoCanUse />
-      <Section id="how" title="How it works">
+      <Section id="how" title="How the emergency stop works" note={<p>The check inside every loan is <a href="#/door">on its own page</a>.</p>}>
         <ol className="steps">
           <li><strong>The owners write the policy.</strong> They choose how far a price may jump, and how strict the stop is. It starts in Shadow mode, where it only keeps a record.</li>
           <li><strong>Anyone asks for a check.</strong> The contract reads the raw price feed and compares the newest price with the median (the middle value) of the prices before it. If nothing is wrong, it refuses.</li>
@@ -84,7 +86,7 @@ function Simulator({ replay }: { replay: Replay }) {
     <section className="sim" aria-labelledby="slider">
       <h2 id="slider">How fast would a stop have had to be in February?</h2>
       <p>
-        {incident && `Someone spent ${incident.cost_usdc.toFixed(2)} USDC to push the price of USTRY, a rarely traded token, from ${incident.price_before.toFixed(2)} to ${incident.price.toFixed(2)}. `}
+        {incident && `Someone spent ${incident.cost_usdc.toFixed(2)} USDC to push the price of USTRY, a rarely traded token, from $${incident.price_before.toFixed(2)} to $${incident.price.toFixed(2)}. `}
         YieldBlox believed it and lent against the tokens at that price. Move the slider to see which loans a stop would have blocked.
       </p>
       <fieldset className="choice">
@@ -150,7 +152,7 @@ function Lane({ label, parts, x }: { label: string; parts: ReturnType<typeof seg
           const width = x(p.to) - x(p.from);
           // USTRY normally trades near 1. A hundredfold price is the manipulated one.
           const tone = p.price === null ? "none" : p.price > 10 ? "bad" : "good";
-          return <span key={p.from} className={`seg ${tone}`} style={{ left: `${x(p.from)}%`, width: `calc(${width}% - 2px)` }}>{width > 8 && (p.price === null ? "refused, no price" : price(+p.price.toFixed(2)))}</span>;
+          return <span key={p.from} className={`seg ${tone}`} style={{ left: `${x(p.from)}%`, width: `calc(${width}% - 2px)` }}>{width > 8 && (p.price === null ? "refused, no price" : `$${price(+p.price.toFixed(2))}`)}</span>;
         })}
       </div>
     </>
@@ -213,24 +215,32 @@ function Measured() {
 /** Pools that have opened. A pool nobody has insured can have left setup without ever lending. */
 const running = census?.pools.filter((p) => p.status !== 6) ?? [];
 const opened = running.filter((p) => p.backstop_data.tokens > 0), empty = running.filter((p) => p.backstop_data.tokens === 0);
+const bySize = [...opened].sort((a, b) => (b.money?.supplied_usd ?? 0) - (a.money?.supplied_usd ?? 0));
 const canInstall = (c: CensusPool["can_install"]) => opened.filter((p) => p.can_install === c).length;
+
+/** The largest one's admin is a contract that can only set the pool's status, so the check inside every loan can't be added there. */
+function openPools() {
+  const p = bySize[0], a = p?.install_route === "status-admin-ownership" ? p.contract?.owner_control?.account : null, n = a && signersNeeded(a);
+  return n ? `The largest Blend pool open today can't add that check. With ${n.needed} of its owners' ${n.signers} signatures it could install our emergency stop instead, which anyone can pull when a price jumps.`
+    : "Pools that are already open could install our emergency stop instead, which anyone can pull when a price jumps.";
+}
 
 function WhoCanUse() {
   if (!census) return null;
   const lending = opened.filter((p) => p.status <= 1);
   return (
-    <Section id="who" title="Who could use it" note={<><p>Read from Stellar mainnet on {date(Date.parse(census.generated_at) / 1000)}, ledger {int(census.latest_ledger)}. Dollar values use each pool's own price source.</p><p>"Could" means the signatures on-chain allow it. None of these pools uses Firebreak, and their owners have not endorsed it.</p></>}>
+    <Section id="who" title="Who could use the emergency stop" note={<><p>Read from Stellar mainnet on {date(Date.parse(census.generated_at) / 1000)}, ledger {int(census.latest_ledger)}. Dollar values use each pool's own price source.</p><p>"Could" means the signatures on-chain allow it. None of these pools uses Firebreak, and their owners have not endorsed it.</p></>}>
       <p><strong>Of the {opened.length} opened Blend pools we studied, {canInstall("yes")} could install it{canInstall("no") > 0 && ` and ${canInstall("no")} can't`}.</strong> So could a new pool, before it opens.</p>
       {demand && <p><strong>Pools do stop new loans.</strong> On the {demand.pools} opened pools we found on Blend and its forks it happened {demand.stops} times since {date(Date.parse(demand.since) / 1000)}: {demand.admin} times by a pool's admin, {demand.rule} times by Blend's own rule, which looks at the pool's insurance fund and not at prices. <a href={`https://github.com/Dakshhhhh-ops/firebreak/blob/main/${demand.file}`}>Every change, with its transaction</a>.</p>}
       {lending.map((p) => p.money && <p key={p.id}>When we looked, borrowing was on in {lending.length === 1 ? "only one of them" : "this one"}: {p.name}. {moneyLine(p.money, false)} {isConcentrated(p.id) && `${sharesLine(RECORDED)} `}{why(p)}</p>)}
       <Table stack label="Size of each opened pool and whether it could install Firebreak">
-        <thead><tr><th>Pool</th><th>Supplied</th><th>Borrowed</th><th>Held</th><th>Borrowing</th><th>Install the brake</th></tr></thead>
-        <tbody>{[...opened].sort((a, b) => (b.money?.supplied_usd ?? 0) - (a.money?.supplied_usd ?? 0)).map((p) => (
+        <thead><tr><th>Pool</th><th>Supplied</th><th>Borrowed</th><th>Held</th><th>Borrowing</th><th>Install the stop</th></tr></thead>
+        <tbody>{bySize.map((p) => (
           <tr key={p.id}>
             <td className="lead"><a href={`#/check/${p.id}`}>{p.name}</a></td>
             {(["supplied_usd", "borrowed_usd", "held_usd"] as const).map((k, i) => <td key={k} data-l={["Supplied", "Borrowed", "Held"][i]}>{p.money ? <div>{usd(p.money[k])}{p.money.not_priced.length > 0 && <small> plus {count(p.money.not_priced.length, "asset")} not priced</small>}</div> : "Not read"}</td>)}
             <td data-l="Borrowing">{p.status <= 1 ? "On" : "Off"}</td>
-            <td data-l="Install the brake"><strong>{INSTALL[p.can_install]}</strong></td>
+            <td data-l="Install the stop"><strong>{INSTALL[p.can_install]}</strong></td>
           </tr>
         ))}</tbody>
       </Table>
@@ -248,7 +258,7 @@ function Pools() {
   const sameBackstop = stuck.every((p) => p.backstop === stuck[0].backstop);
   return (
     <Section id="pools" title="Each pool in detail">
-      <p>Installing the brake would not reopen a pool. Where borrowing is off, the use is that when it comes back, it comes back with a brake.</p>
+      <p>Installing the emergency stop would not reopen a pool. Where borrowing is off, the use is that when it comes back, it comes back with a stop.</p>
       <details>
         <summary>Status, insurance fund and reason for each of the {pools.length} pools</summary>
         <p>Read from Stellar mainnet on {date(Date.parse(census.generated_at) / 1000)}, ledger {int(census.latest_ledger)}. A pool's <dfn>backstop</dfn> is its insurance fund. Blend limits which status a pool may have by how much of the fund is waiting to be withdrawn. On Ice stops new borrowing. Frozen also stops deposits.</p>

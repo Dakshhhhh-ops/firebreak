@@ -56,9 +56,20 @@ function build(source: Account, contract: string, fn: string, args: xdr.ScVal[])
     .addOperation(new Contract(contract).call(fn, ...args)).setTimeout(120).build();
 }
 
+/** The newest ledger with a transaction of this page, and the sequence number it used up. A node that is behind would answer from before it. */
+let seen = 0;
+let used: { address: string; sequence: string } | undefined;
+async function ask(tx: Parameters<typeof server.simulateTransaction>[0]) {
+  for (let tries = 0; ; tries++) {
+    const sim = await server.simulateTransaction(tx);
+    if (sim.latestLedger >= seen || tries === 10) return sim;
+    await new Promise((r) => setTimeout(r, 1000));
+  }
+}
+
 /** Asks a testnet node to run the call without sending it. No wallet, no fee, nothing stored. */
 export async function simulate<T = unknown>(contract: string, fn: string, args: xdr.ScVal[] = []): Promise<{ value: T; ledger: number }> {
-  const sim = await server.simulateTransaction(build(new Account(Keypair.random().publicKey(), "0"), contract, fn, args));
+  const sim = await ask(build(new Account(Keypair.random().publicKey(), "0"), contract, fn, args));
   if (rpc.Api.isSimulationError(sim)) throw explain(sim.error);
   if (!sim.result) throw new Error(`${fn} returned nothing`);
   return { value: scValToNative(sim.result.retval) as T, ledger: sim.latestLedger };
@@ -96,12 +107,14 @@ export type Sim = rpc.Api.SimulateTransactionSuccessResponse;
 
 /** Runs the call as `address` without sending it, and keeps the result so it can be sent later. */
 export async function dryRun(address: string, contract: string, fn: string, args: xdr.ScVal[]): Promise<Sim> {
-  const sim = await server.simulateTransaction(build(new Account(address, "0"), contract, fn, args));
+  const sim = await ask(build(new Account(address, "0"), contract, fn, args));
   if (rpc.Api.isSimulationError(sim)) throw explain(sim.error);
   return sim;
 }
 
 export const exists = (address: string) => server.getAccount(address).then(() => true, () => false);
+/** When the newest ledger closed, in seconds: what a contract sees as now. */
+export const ledgerTime = async () => Number((await server.getLatestLedger()).closeTime);
 
 /** Creates the account on testnet and gives it free test XLM. Returns the transaction hash. */
 export async function fund(address: string): Promise<string> {
@@ -116,9 +129,10 @@ export async function fund(address: string): Promise<string> {
  * With `sim`, an earlier dry run is reused, so a call the contract now refuses still reaches the network and fails there.
  */
 export async function submit(address: string, contract: string, fn: string, args: xdr.ScVal[], onStage: (s: string) => void, sim?: Sim) {
-  const account = await server.getAccount(address).catch(() => {
+  let account: Account = await server.getAccount(address).catch(() => {
     throw new Error("This account doesn't exist on testnet yet. Fund it with Friendbot (lab.stellar.org) and try again.");
   });
+  if (used?.address === address && BigInt(used.sequence) > BigInt(account.sequenceNumber())) account = new Account(address, used.sequence);
   const tx = build(account, contract, fn, args);
   const ready = rpc.assembleTransaction(tx, withHeadroom(sim ?? (await dryRun(address, contract, fn, args)))).build();
   let signed: Parameters<typeof server.sendTransaction>[0] = ready;
@@ -135,9 +149,12 @@ export async function submit(address: string, contract: string, fn: string, args
   onStage("Sent. Waiting for the next ledger");
   const r = await server.pollTransaction(sent.hash, { attempts: 40 });
   if (r.status === "NOT_FOUND") throw new Error(`Transaction ${sent.hash} has not shown up in a ledger yet.`);
+  seen = Math.max(seen, r.ledger);
+  used = { address, sequence: ready.sequence };
   // The contract error a failed call reported, e.g. 1206.
   const code = r.status === "FAILED" ? JSON.stringify(r.diagnosticEventsXdr?.map((e) => e.toJson()) ?? "").match(/"contract":(\d+)/)?.[1] : undefined;
-  return { hash: sent.hash, ok: r.status === "SUCCESS", code: code ? Number(code) : null };
+  const value: unknown = r.status === "SUCCESS" && r.returnValue ? scValToNative(r.returnValue) : undefined;
+  return { hash: sent.hash, ok: r.status === "SUCCESS", code: code ? Number(code) : null, value };
 }
 
 export async function send(address: string, contract: string, fn: string, args: xdr.ScVal[], onStage: (s: string) => void): Promise<string> {

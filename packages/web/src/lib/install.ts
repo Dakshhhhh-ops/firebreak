@@ -114,7 +114,7 @@ export function installSteps(p: PoolRow, assets: string[]): Step[] {
     { who: owners, ...guardian, call: "set_policy_engine", args: [["engine", ENGINE]], what: "Tells the guardian which engine to listen to. Do the check of both contracts, described below, before this call too." },
     ...handOver,
     { who: "Anyone", ...guardian, call: "is_ready", args: [["pool", p.id], ["engine", ENGINE]], what: "A read. It has to answer true before you go on." },
-    { who: owners, ...engine, call: "set_mode", args: [["pool", p.id], policyAsset, ["mode", "1 (Active)"]], what: `Switches the brake on. ${each}` },
+    { who: owners, ...engine, call: "set_mode", args: [["pool", p.id], policyAsset, ["mode", "1 (Active)"]], what: `Switches the emergency stop from Shadow to Active. From now on it can stop this pool. ${each}` },
   ];
 }
 

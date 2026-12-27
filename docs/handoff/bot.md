@@ -13,7 +13,7 @@ One crate, `crates/watcher`, one binary, `firebreak-watcher`: `shadow`, `shadow-
 
 **Integrator**
 - `make demo`: `cargo run -p firebreak-watcher -- replay-feed`.
-- `AGENTS.md` still lists `crates/firebreak-rs`.
+- The old list of folders named `crates/firebreak-rs`. It is gone.
 - Borrow 1 is transaction `01c2ba7553c2e22d64adca8849a30f296c76fcd91f49a2eca383113d7d307b8b`. The recorded feed lacked it; it is there now.
 
 **Chain-tools**
