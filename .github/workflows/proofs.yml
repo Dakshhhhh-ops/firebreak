@@ -14,11 +14,11 @@ jobs:
       matrix:
         include:
           - part: stops
-            tries: "cadical rule::rounds_3::stops_exactly_when_a_limit_is_broken;cadical rule::rounds_10::stops_exactly_when_a_limit_is_broken;cadical rule::rounds_20::stops_exactly_when_a_limit_is_broken;kissat rule::rounds_20::stops_exactly_when_a_limit_is_broken"
+            tries: "cadical rule::rounds_3::stops_exactly_when_a_limit_is_broken;cadical rule::rounds_10::stops_exactly_when_a_limit_is_broken;cadical rule::rounds_20::stops_exactly_when_a_limit_is_broken;bitwuzla rule::rounds_20::stops_exactly_when_a_limit_is_broken;kissat rule::rounds_20::stops_exactly_when_a_limit_is_broken"
           - part: history
-            tries: "cadical rule::rounds_3::a_price_is_judged_by_earlier_rounds_only;cadical rule::rounds_10::a_price_is_judged_by_earlier_rounds_only;cadical rule::rounds_20::a_price_is_judged_by_earlier_rounds_only;cadical rule::rounds_3::a_stop_ends_only_when_the_price_is_back;cadical rule::rounds_10::a_stop_ends_only_when_the_price_is_back;cadical rule::rounds_20::a_stop_ends_only_when_the_price_is_back;kissat rule::rounds_20::a_price_is_judged_by_earlier_rounds_only;kissat rule::rounds_20::a_stop_ends_only_when_the_price_is_back"
+            tries: "cadical rule::rounds_3::a_price_is_judged_by_earlier_rounds_only;cadical rule::rounds_10::a_price_is_judged_by_earlier_rounds_only;cadical rule::rounds_20::a_price_is_judged_by_earlier_rounds_only;bitwuzla rule::rounds_20::a_price_is_judged_by_earlier_rounds_only;kissat rule::rounds_20::a_price_is_judged_by_earlier_rounds_only;cadical rule::rounds_3::a_stop_ends_only_when_the_price_is_back;cadical rule::rounds_10::a_stop_ends_only_when_the_price_is_back;cadical rule::rounds_20::a_stop_ends_only_when_the_price_is_back;bitwuzla rule::rounds_20::a_stop_ends_only_when_the_price_is_back;kissat rule::rounds_20::a_stop_ends_only_when_the_price_is_back"
           - part: arithmetic
-            tries: "cvc5 math::the_distance_is_exact;cvc5 lab::never_too_low;cvc5 lab::one_too_high;cvc5 lab::without_steps;cvc5 math::changing_decimals_is_exact_or_refused;cadical math::the_table_of_powers_is_right;cvc5 door::rounding_up_is_exact;cvc5 door::whatever_leaves_out_of_step_counts;cadical math::a_minority_cannot_move_the_median"
+            tries: "cadical door::adding_and_paying_back_never_count;cvc5 math::the_distance_is_exact;cvc5 lab::never_too_low;cvc5 lab::one_too_high;cvc5 lab::without_steps;cvc5 math::changing_decimals_is_exact_or_refused;cadical math::the_table_of_powers_is_right;cvc5 door::rounding_up_is_exact;cvc5 door::whatever_leaves_out_of_step_counts;cadical math::a_minority_cannot_move_the_median"
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -33,6 +33,10 @@ jobs:
           curl -sSfL --retry 3 -o cvc5.zip https://github.com/cvc5/cvc5/releases/download/cvc5-1.5.0/cvc5-Linux-x86_64-static.zip
           echo "1627d6a1debbb64d1f7ae3659233d8e14e1ac53db22c1f4e5663da8972ddd6a6  cvc5.zip" | sha256sum -c
           unzip -q cvc5.zip
+          curl -sSfL --retry 3 -o bitwuzla.zip https://github.com/bitwuzla/bitwuzla/releases/download/0.11.1/Bitwuzla-Linux-x86_64-static.zip
+          echo "d826fd0ea337f30f988657b44ce3e4867fc81f093f54c8b92178093fad3b4cbb  bitwuzla.zip" | sha256sum -c
+          unzip -q bitwuzla.zip
+          echo "$PWD/$(dirname "$(find Bitwuzla* -name bitwuzla -type f | head -1)")" >> "$GITHUB_PATH"
           mkdir -p bin
           cat > bin/cvc5 <<'END'
           #!/bin/bash

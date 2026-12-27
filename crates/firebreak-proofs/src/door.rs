@@ -136,21 +136,44 @@ fn rounding_up_is_exact() {
     let up = mul_div_up(a, b, c);
     kani::cover!(a == 5 && b == 1 && c == 2 && up == 3);
     assert!(up >= 0 && is_rounded_up(up, a, b, c));
-    assert!(a > c || up <= b);
+    assert!((a > c || up <= b) && (b > c || up <= a));
 }
 
-/// What the proof below looks at: how much of one asset is owed after a loan, and before it.
-static mut OWED: (i128, i128) = (0, 0);
+/// The debt that a proof looks at: how much of one asset is owed after a request, and before it.
+static mut OWED: Option<(i128, i128)> = None;
 
-/// Stand-in for `mul_div_up`: any answer that fits the proof above. About the other debts it says
-/// less than it could, because nothing more is needed.
+/// Stand-in for `mul_div_up`: any answer that fits the proof above. It says only as much as the
+/// proof needs, so it can answer more than the real one, never less.
 fn any_rounded_up(a: i128, b: i128, c: i128) -> i128 {
     assert!(a >= 0 && b >= 0 && c > 0 && a.checked_mul(b).is_some());
-    let up = kani::any_where(|up| *up >= 0 && (a > c || *up <= b));
-    if unsafe { OWED } == (a, c) || c == RATE {
-        kani::assume(is_rounded_up(up, a, b, c));
+    let up = kani::any_where(|up| *up >= 0 && (a > c || *up <= b) && (b > c || *up <= a));
+    if let Some(owed) = unsafe { OWED } {
+        kani::assume(!(owed == (a, c) || c == RATE) || is_rounded_up(up, a, b, c));
     }
     up
+}
+
+fn any_positions() -> pool::Positions {
+    pool::Positions {
+        liabilities: Map::any(),
+        collateral: Map::any(),
+    }
+}
+
+/// An asset uses up nothing if its debt didn't grow and its collateral didn't shrink. So a request
+/// that only adds collateral or pays back debt never counts, whatever else is in it.
+#[kani::proof]
+#[kani::stub(mul_div_up, any_rounded_up)]
+#[kani::stub(kani::mem::cbmc::same_allocation, crate::inside_the_list)]
+#[kani::unwind(10)]
+fn adding_and_paying_back_never_count() {
+    let (before, after, i) = (any_positions(), any_positions(), kani::any());
+    let of = |m: &Map<u32, i128>| m.get(i).unwrap_or(0);
+    kani::assume(of(&after.liabilities) <= of(&before.liabilities));
+    kani::assume(of(&after.collateral) >= of(&before.collateral));
+    let share = still_owed(&before.liabilities, &after.liabilities);
+    kani::cover!(share < RATE && of(&before.collateral) > 0);
+    assert!(counted(&before, &after, share, i) == (0, 0));
 }
 
 /// Whatever leaves out of step with the part of the debt that was paid back counts in full.
@@ -160,15 +183,11 @@ fn any_rounded_up(a: i128, b: i128, c: i128) -> i128 {
 #[kani::stub(kani::mem::cbmc::same_allocation, crate::inside_the_list)]
 #[kani::unwind(10)]
 fn whatever_leaves_out_of_step_counts() {
-    let any = || pool::Positions {
-        liabilities: Map::any(),
-        collateral: Map::any(),
-    };
-    let (before, after, i) = (any(), any(), kani::any());
+    let (before, after, i) = (any_positions(), any_positions(), kani::any());
     let of = |m: &Map<u32, i128>| m.get(i).unwrap_or(0);
     let (owed_before, owed_after) = (of(&before.liabilities), of(&after.liabilities));
     let (held_before, held_after) = (of(&before.collateral), of(&after.collateral));
-    unsafe { OWED = (owed_after, owed_before) };
+    unsafe { OWED = Some((owed_after, owed_before)) };
 
     let share = still_owed(&before.liabilities, &after.liabilities);
     let (debt, taken) = counted(&before, &after, share, i);

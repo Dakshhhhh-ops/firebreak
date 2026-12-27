@@ -4,10 +4,10 @@
 //! any answer the real functions can give, so what holds here holds with the real ones.
 //! Each proof works out what the documentation asks for first, and asks the rule afterwards.
 
-use firebreak_core::{decide, recovered, DecideCfg, Reason, RecoveryCfg, RefPrice, Round, Verdict};
-
-// Kani reads `firebreak_core::decide` as the module of that name.
-use firebreak_core::decide as the_rule;
+// `decide` has a second name because Kani would read `firebreak_core::decide` as a module.
+use firebreak_core::{
+    decide as the_rule, recovered, DecideCfg, Reason, RecoveryCfg, RefPrice, Round, Verdict,
+};
 
 /// The most rounds and second sources the contract takes.
 const ROUNDS: usize = 20;
@@ -95,7 +95,8 @@ fn any_median(prices: &mut [i128]) -> Option<i128> {
         unsafe { HISTORY = Some(n) };
         return (n > 0).then_some(unsafe { MEDIAN });
     }
-    assert!((1..=SOURCES).contains(&n) && prices[kani::any_where(|i| *i < n)] > 0);
+    let i = kani::any_where(|i: &usize| *i < SOURCES);
+    assert!((1..=SOURCES).contains(&n) && (i >= n || prices[i] > 0));
     Some(kani::any_where(|m| *m > 0))
 }
 
@@ -132,7 +133,7 @@ fn stops_exactly_when_a_limit_is_broken<const N: usize>() {
     let broken = every_source_disagrees || (far_from_history && !cfg.require_ref);
     let good_round = price > 0 && in_time(now, newest.ts, cfg.max_age as u128);
 
-    let v = decide(now, &rounds, sources, &cfg);
+    let v = the_rule(now, &rounds, sources, &cfg);
 
     let usable = good_round && v.history > 0 && v.history >= cfg.min_history;
     kani::cover!(v.tripped && !far_from_history && fresh == 4);
@@ -184,7 +185,7 @@ fn a_price_is_judged_by_earlier_rounds_only<const N: usize>() {
     }
     unsafe { EXPECTED = (expected, n) };
 
-    let v = decide(now, &rounds, some(&all_sources), &cfg);
+    let v = the_rule(now, &rounds, some(&all_sources), &cfg);
 
     // It didn't ask about the history, so the newest round is no price to judge.
     let good_round = newest.price > 0 && in_time(now, newest.ts, cfg.max_age as u128);
