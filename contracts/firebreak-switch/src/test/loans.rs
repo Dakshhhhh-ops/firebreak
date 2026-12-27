@@ -80,7 +80,7 @@ fn a_failure_in_the_middle_leaves_nothing_open() {
     let shrugs = ShrugsClient::new(e, &e.register(Shrugs, ()));
     e.mock_all_auths_allowing_non_root_auth();
     let try_it = |n| {
-        let requests = t.requests(&[(BORROW, &t.w.usdc, n)]).into_val(e);
+        let requests = t.requests(&[(BORROW, &t.w.usdc, n)]).to_vals();
         shrugs.try_it(&t.door.address, &t.user.address, &requests)
     };
     for (n, paid) in [(900, false), (50, true)] {

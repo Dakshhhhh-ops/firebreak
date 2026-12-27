@@ -10,7 +10,7 @@ mod loans;
 mod signed;
 
 use crate::*;
-use firebreak_door::{Door, DoorClient, Outcome, Why};
+use firebreak_door::{pool, Door, DoorClient, Outcome, Why};
 use firebreak_fixtures::{
     deploy_feed, deploy_status_admin, status_admin as fixture_admin, wasm, World, BORROW, ONE,
     REPAY, SUPPLY_COLLATERAL, UNIT,
@@ -20,7 +20,7 @@ use firebreak_policy::{
 };
 use signed::Account;
 use soroban_sdk::{
-    testutils::{Address as _, Ledger as _, MockAuthInvoke},
+    testutils::{Address as _, MockAuthInvoke},
     vec, InvokeError,
 };
 use std::vec::Vec as List;
@@ -230,7 +230,6 @@ impl T {
         let args: Vec<Val> = (user, user, user, &requests).into_val(e);
         let path = [&self.door.address, &self.w.pool.address];
         self.sign(who, &path, "submit", &args, list);
-        let requests = requests.into_val(e); // the door's own type of the same shape
         let r = self.door.try_submit(user, user, user, &requests);
         e.mock_all_auths();
         answer(r)
@@ -252,7 +251,6 @@ impl T {
         let direct = pool.try_flash_loan(user, &loan, &none);
         let path = [&self.door.address, &pool.address];
         self.sign(who, &path, "flash_loan", &args, &[]);
-        let (loan, none) = (loan.into_val(e), none.into_val(e));
         let door = self.door.try_flash_loan(user, &loan, &none);
         e.mock_all_auths();
         let direct = direct.map(|_| ()).map_err(|r| number(r.ok()));
