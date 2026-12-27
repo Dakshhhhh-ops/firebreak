@@ -311,11 +311,12 @@ const WORLDS: [(&str, Build); 6] = [
 
 /// Answers how many lists failed, left no debt, left a debt, and ended a liquidation.
 fn compare(world: Build, caller: usize) -> [u32; 4] {
+    let every = std::env::var("DOOR_PAIRS").is_ok();
     let requests = |c: &Closed| {
         let amounts = [10 * UNIT, 700 * UNIT, 1, 0, -1, i128::MAX];
-        bringing(c.t.assets(), &c.t.owner, &amounts)
+        let amounts = &amounts[..if every { 6 } else { 2 }];
+        bringing(c.t.assets(), &c.t.owner, amounts)
     };
-    let every = std::env::var("DOOR_PAIRS").is_ok();
     let mut seen = [0; 4];
     for part in lists(&requests(&world()), every).chunks(150) {
         let c = world(); // which never frees memory, so each part gets a new one
@@ -337,7 +338,8 @@ fn compare(world: Build, caller: usize) -> [u32; 4] {
 
 /// Whatever the prices are, the door says what the pool says without a door, and changes
 /// the same. Nobody owes more after it, has less in the pool or got tokens for nothing,
-/// and nothing is counted. DOOR_PAIRS=1 sends every pair of requests, and more.
+/// and nothing is counted. DOOR_PAIRS=1 sends more amounts, every pair, and every three
+/// of the larger ones.
 #[test]
 fn what_only_brings_something_passes_as_without_the_door() {
     for (price, world) in WORLDS {

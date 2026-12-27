@@ -220,7 +220,7 @@ pub fn bringing(assets: [&Address; 3], nobody: &Address, amounts: &[i128]) -> Li
 }
 
 /// Lists of them, as places in `all`: each alone, and with a cancellation after it. With
-/// `every`, also every pair, and every three of those that do most.
+/// `every`, also every pair, and every three of the larger ones that change most.
 pub fn lists(all: &[pool::Request], every: bool) -> List<List<usize>> {
     let (one, cancel) = (0..all.len(), all.len() - 1);
     let mut lists: List<_> = one.clone().map(|a| std::vec![a]).collect();
@@ -231,13 +231,13 @@ pub fn lists(all: &[pool::Request], every: bool) -> List<List<usize>> {
     for a in one.clone() {
         lists.extend(one.clone().map(|b| std::vec![a, b]));
     }
-    let most = |i: &usize| {
+    let large = |i: &usize| {
         let r = &all[*i];
-        *i == cancel || r.request_type != SUPPLY && (UNIT..i128::MAX).contains(&r.amount)
+        *i == cancel || r.request_type != SUPPLY && (10 * UNIT..i128::MAX).contains(&r.amount)
     };
-    let most: List<_> = one.filter(most).collect();
-    for (a, b) in most.iter().flat_map(|a| most.iter().map(move |b| (a, b))) {
-        lists.extend(most.iter().map(|c| std::vec![*a, *b, *c]));
+    let large: List<_> = one.filter(large).collect();
+    for (a, b) in large.iter().flat_map(|a| large.iter().map(move |b| (a, b))) {
+        lists.extend(large.iter().map(|c| std::vec![*a, *b, *c]));
     }
     lists
 }
