@@ -3,9 +3,9 @@
     {
       "name": "short",
       "go": true,
-      "seed_ledger": 6476290,
+      "seed_ledger": 6476487,
       "require_ref": false,
-      "rounds": 42,
+      "rounds": 50,
       "pace": 60,
       "prices_from": "2026-12-04T21:00:00Z",
       "caps": [

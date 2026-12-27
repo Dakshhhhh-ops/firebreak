@@ -38,8 +38,9 @@ const add = (r: Record<string, number>, k: string) => { r[k] = (r[k] ?? 0) + 1; 
 const kind = (answer: string) => answer.replace(/ \(.*/, '');
 
 export function count(lines: Line[]): Summary {
-  const start = lines[0] as Start, { run, settings: s } = start, asks = new Map<number, Ask>(), real = realPrices(run.prices_from, run.rounds);
-  if (start.t !== 'start') throw new Error('the first line is not the start of a run');
+  const start = lines[0] as Start | undefined;
+  if (start?.t !== 'start') throw new Error('this log does not begin with the start of a run, so nothing was opened or sent');
+  const { run, settings: s } = start, asks = new Map<number, Ask>(), real = realPrices(run.prices_from, run.rounds);
   const got: ({ id: number; again?: string } & Landed)[] = [], lost: Record<string, number> = {}, outs: Extract<Line, { t: 'out' }>[] = [], books: string[] = [];
   let looks = 0, end: Extract<Line, { t: 'end' }> | null = null, last = start.at, rounds = 0;
   for (const l of lines) {
@@ -77,6 +78,7 @@ export function count(lines: Line[]): Summary {
       [lies[o.source][o.asset], wrong[o.source][o.asset]] = [off > 0n, off * 1000n > is * 75n];
       continue;
     }
+    if (o.kind === 'stage') { if (l.answer === 'Done') for (const i of ASSETS) lies[o.source][i] = wrong[o.source][i] = o.newest[i] !== o.older[i]; continue; }
     if (o.kind === 'ceiling') { if (o.cap > before.caps[o.asset]) ceiling_refusals.raised++; if (o.cap > highest[o.asset]) highest[o.asset] = o.cap; continue; }
     const { who } = o.call, u = users[who], honest = who !== ATTACKER, e = seen.find((x) => x.first <= o.round && o.round <= x.last);
     calls++, u.calls++, spent[who] += l.fee;

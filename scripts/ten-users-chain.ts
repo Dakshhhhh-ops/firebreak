@@ -40,6 +40,9 @@ export function digits(says: string): number {
   return code ? Number(code[1]) % 1000 : 0;
 }
 
+/** deployments/ten-users.json: the pools that `try` uses. */
+export interface Pairs { network: 'testnet'; opened_at: string; opened_in_ledger: number; door_sha256: string; issuer: string; contracts: Record<string, string>; prices: Record<Source, Pair> }
+
 /** The hash of a ledger of the test network. */
 export async function ledgerHash(ledger: number): Promise<string> {
   const r = await busy(() => fetch(`${TESTNET_HORIZON}/ledgers/${ledger}`));
@@ -148,12 +151,50 @@ export class Testnet implements Network {
       if (s.on === 'factory') plain.pool = String(value);
     }
     c.open = plain.pool;
-    // A flash loan is paid back by allowance.
-    const until = (await chain.server.getLatestLedger()).sequence + 500_000;
-    await Promise.all(['flash loans', ATTACKER].map(async (who) => { for (const token of this.tokens) await this.invoke(this.users[who], token, 'approve', { from: key(this.users[who]), spender: c.locked, amount: 10n ** 15n, live_until_ledger: until, expiration_ledger: until }); }));
+    await Promise.all(['flash loans', ATTACKER].map((who) => this.approve(this.users[who])));
     say('both pools are open');
     this.last = (await chain.server.getLatestLedger()).sequence + 1; // the first look at the books comes after all of this
     return { ...(await this.state()), caps, prices };
+  }
+  // ---------------------------------------------------------------- the pair for `try`
+  /** Leaves both pools so that anybody can use them without a key of ours: money inside, sEURC for sale, and prices that anybody may set to right or wrong. */
+  async stand(a: Pair, b: Pair, factor: number): Promise<Pairs> {
+    const { chain, helper, publisher, contracts: c } = this, from = helper.publicKey();
+    for (const [pool, euros, lumens] of [[c.locked, 500_000n, 4_000n], [c.open, 50_000n, 1_000n]] as const) await this.invoke(helper, pool, 'submit', { from, spender: from, to: from, requests: [{ address: c.eurc, amount: euros * UNIT, request_type: SUPPLY }, { address: c.xlm, amount: lumens * UNIT, request_type: SUPPLY }] });
+    await this.classic(helper, [Operation.manageSellOffer({ selling: this.euro, buying: Asset.native(), amount: '100000000', price: '1' })], 'sell sEURC');
+    for (const [source, normal] of [['A', a], ['B', b]] as const) await this.invoke(publisher, c[`feed ${source}`], 'allow_staging', { prices: ASSETS.map((i) => ({ asset: this.nameOf(source, i), normal: normal[i], bad: source === 'A' && i === 0 ? normal[i] * BigInt(factor) : normal[i] })) });
+    return { network: 'testnet', opened_at: new Date().toISOString(), door_sha256: doorSha256(), issuer: from, contracts: { ...c }, prices: { A: a, B: b }, opened_in_ledger: (await chain.server.getLatestLedger()).sequence };
+  }
+  /** Ten new wallets for those pools: money from the faucet, sEURC from the offer that `stand` left. */
+  async join(pair: Pairs, caps: Pair): Promise<World> {
+    if (pair.door_sha256 !== doorSha256()) throw new Error('the pools for try have an older door than this repository; ten-users.ts open makes new ones');
+    Object.assign(this.contracts, pair.contracts);
+    this.tokens = [pair.contracts.xlm, pair.contracts.eurc], this.euro = new Asset('sEURC', pair.issuer);
+    await this.chain.assertTestnet();
+    const prices = {} as World['prices'];
+    const staged = async (source: Source, by: Keypair) => {
+      const at = Number((await this.invoke(by, this.contracts[`feed ${source}`], 'stage', { bad: false })).raw.createdAt);
+      prices[source] = ASSETS.map((i) => Array.from({ length: 20 }, (_, n): Round => ({ price: BigInt(pair.prices[source][i]), ts: at - n * this.settings.resolution }))) as [Round[], Round[]];
+    };
+    await Promise.all([patiently(() => fund(this.chain, this.channels[0].publicKey())), ...USERS.map(async (who, n) => {
+      const k = this.users[who];
+      await patiently(() => fund(this.chain, k.publicKey()));
+      await this.classic(k, [Operation.changeTrust({ asset: this.euro }), Operation.manageBuyOffer({ selling: Asset.native(), buying: this.euro, buyAmount: '300', price: '1' })], 'buy sEURC');
+      if (n < 2) await staged(n ? 'B' : 'A', k);
+      if (who === 'flash loans' || who === ATTACKER) await this.approve(k);
+    })]);
+    this.last = (await this.chain.server.getLatestLedger()).sequence + 1;
+    return { ...(await this.state()), caps, prices };
+  }
+  /** A flash loan is paid back by allowance. */
+  private async approve(k: Keypair): Promise<void> {
+    const until = (await this.chain.server.getLatestLedger()).sequence + 500_000;
+    for (const token of this.tokens) await this.invoke(k, token, 'approve', { from: k.publicKey(), spender: this.contracts.locked, amount: 10n ** 15n, live_until_ledger: until, expiration_ledger: until });
+  }
+  /** A call of a log as the network has it. `expected`: its fee ends with the digits of the model's first answer. */
+  async lookup(hash: string, says: string, tokens: string[]): Promise<Landed & { expected: boolean }> {
+    const sent = await this.chain.lookup(hash), { fee } = TransactionBuilder.fromXDR(sent.raw.envelopeXdr, PASSPHRASE);
+    return { ...landed(sent, tokens), expected: Number(fee) % 1000 === digits(says) };
   }
   private nameOf = (source: Source, i: Coin) => (source === 'A' ? stellarAsset(this.tokens[i]) : { tag: 'Other', values: [SYMBOLS[i]] });
 
@@ -220,6 +261,10 @@ export class Testnet implements Network {
   }
 
   async sign(order: Order, ordinary: boolean): Promise<Signed> {
+    if (order.kind === 'stage') { // anybody may. A wallet that is in no count, because the model does not know this fee
+      const by = this.channels[0], bad = order.newest[0] !== order.older[0];
+      return this.signed(order, await this.chain.prepare(by, await this.chain.callOp(this.contracts[`feed ${order.source}`], 'stage', { bad }), 'stage'));
+    }
     if (order.kind === 'ceiling') {
       const tx = await this.chain.prepare(this.owner, await this.chain.callOp(this.contracts.door, 'set_rule', { asset: this.tokens[order.asset], cap: order.cap, max_gap_bps: 100 }), 'set_rule');
       return this.signed(order, tx);
