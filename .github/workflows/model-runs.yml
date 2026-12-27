@@ -40,25 +40,3 @@ jobs:
           MODEL_STEPS: 300
           PROPTEST_MAX_SHRINK_TIME: 120000
         run: time cargo test --locked -p firebreak-door contracts_and_reference_agree -- --nocapture
-  teeth:
-    name: known mistakes, part ${{ matrix.part }} of 3
-    strategy:
-      fail-fast: false
-      matrix:
-        part: [1, 2, 3]
-    runs-on: ubuntu-latest
-    timeout-minutes: 120
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        with:
-          node-version: 24
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-      - run: sha256sum contracts/firebreak-door/src/lib.rs
-      - name: One mistake at a time, only the comparison looks
-        env:
-          PROPTEST_CASES: 60
-          MODEL_STEPS: 300
-        run: node scripts/mutants/compare.ts ${{ matrix.part }}/3

@@ -1172,13 +1172,14 @@ impl<'a> Sim<'a> {
         let me = &w.positions[c.from];
         let there = |a: usize| {
             let r = &w.reserves[a];
-            match kind {
-                SUPPLY | PLEDGE => w.money[c.payer][a],
-                WITHDRAW => down(me.lent[a], r.b_rate, ONE12).unwrap(),
-                TAKE_BACK => down(me.pledged[a], r.b_rate, ONE12).unwrap(),
-                REPAY => up(me.owed[a], r.d_rate, ONE12).unwrap(),
-                _ => w.money[POOL][a],
-            }
+            let tokens = match kind {
+                SUPPLY | PLEDGE => Ok(w.money[c.payer][a]),
+                WITHDRAW => down(me.lent[a], r.b_rate, ONE12),
+                TAKE_BACK => down(me.pledged[a], r.b_rate, ONE12),
+                REPAY => up(me.owed[a], r.d_rate, ONE12),
+                _ => Ok(w.money[POOL][a]),
+            };
+            tokens.unwrap_or(0) // no number after an earlier request for far too much
         };
         let fill = (FILL_LIQUIDATION..CANCEL).contains(&kind);
         let at = match kind {
@@ -1299,7 +1300,7 @@ impl<'a> Sim<'a> {
                         _ => (me.pledged[a], r.b_rate),
                     };
                     if shares > 0 {
-                        let amount = up(shares, rate, ONE12).unwrap();
+                        let amount = up(shares, rate, ONE12).unwrap_or(0);
                         c.asks.push(Ask {
                             kind,
                             at: a,
