@@ -22,7 +22,7 @@ jobs:
         search: [pairs of requests and three calls in a row, random calls]
         code: [native, built]
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -66,9 +66,9 @@ jobs:
           python3 - <<'P'
           p = "contracts/firebreak-switch/src/lib.rs"
           s = open(p).read()
-          a = "        if closed {\n            set(&e, Key::Closed, !brings);\n            settle(&e);\n        }\n"
+          a = "        if get(&e, Key::Closed) {\n            settle(&e);\n        }\n        pool_client(&e).submit("
           assert s.count(a) == 1
-          open(p, "w").write(s.replace(a, a.replace("if closed {", "if closed && brings {")))
+          open(p, "w").write(s.replace(a, "        pool_client(&e).submit("))
           P
           git --no-pager diff --stat
           ! PROPTEST_CASES=2000 PROPTEST_MAX_SHRINK_TIME=60000 cargo test --locked -p firebreak-switch only_the_door_lends > log 2>&1
@@ -82,15 +82,11 @@ jobs:
           ! PROPTEST_CASES=500 cargo test --locked -p firebreak-switch two_owners > log 2>&1
           grep -m 3 -E "panicked|left:|right:" log
           git checkout $f
-      - name: Two holes that it never had. A loan counts as bringing something, and the pool stays active after a deposit
+      - name: One that it never had. A loan counts as bringing something, at the door
         if: ${{ !cancelled() && matrix.search == 'random calls' && matrix.code == 'native' }}
         run: |
-          f=contracts/firebreak-switch/src/lib.rs
-          sed -i 's/^const BRINGS: \[u32; 4\] = \[0, 2, 5, 9\];/const BRINGS: [u32; 5] = [0, 2, 4, 5, 9];/' $f && git --no-pager diff --stat --exit-code && exit 1
+          f=contracts/firebreak-door/src/lib.rs
+          sed -i 's/^const BRINGS: \[u32; 4\] = \[0, SUPPLY_COLLATERAL, 5, 9\];/const BRINGS: [u32; 5] = [0, SUPPLY_COLLATERAL, 5, 9, 4];/' $f && git --no-pager diff --stat --exit-code && exit 1
           ! cargo test --locked -p firebreak-switch attacks > log 2>&1
-          grep -E "FAILED|panicked" log
-          git checkout $f
-          sed -i 's/^        if closed && brings {/        if false {/' $f && git --no-pager diff --stat --exit-code && exit 1
-          ! cargo test --locked -p firebreak-switch attacks > log 2>&1
-          grep -E "FAILED|panicked" log
+          grep -E "^test .*FAILED" log
           git checkout $f

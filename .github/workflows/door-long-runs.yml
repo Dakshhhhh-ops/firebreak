@@ -1,5 +1,5 @@
 name: door-long-runs
-# Two searches for a way past the price door, far longer than in `cargo test`: docs/DOOR-ATTACKS.md
+# Longer searches for a way past the price door than in `cargo test`: docs/DOOR-ATTACKS.md
 # Once with the native code, and once with the built files in deployments/wasm.
 on:
   workflow_dispatch:
@@ -14,40 +14,30 @@ defaults:
 env:
   CARGO_PROFILE_DEV_OPT_LEVEL: 2 # the tests interpret contract files, which is slow without
 jobs:
-  pairs:
-    name: every kind of request, alone and in every pair
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    env:
-      DOOR_PAIRS: 1
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with:
-          persist-credentials: false
-      - run: sha256sum contracts/firebreak-door/src/lib.rs deployments/wasm/*.wasm
-      - name: Native code
-        run: cargo test --locked -p firebreak-door nobody_in_debt -- --nocapture | tee log
-      - name: Built files, with all other tests of the door
-        run: FIREBREAK_WASM_DIR=$PWD/deployments/wasm cargo test --locked -p firebreak-door -- --nocapture | tee -a log
-      - run: awk '/ calls, and nobody/ {n += $1} END {print n " calls, none failed."}' log
-  random:
-    name: random calls by five people, ${{ matrix.code }}
+  search:
+    name: ${{ matrix.search }}, ${{ matrix.code }}
     strategy:
       fail-fast: false
       matrix:
+        search: [every kind of request, random calls]
         code: [native, built]
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - run: sha256sum contracts/firebreak-door/src/lib.rs deployments/wasm/*.wasm
-      - run: cargo test --locked -p firebreak-door --no-run
       - if: matrix.code == 'built'
         run: echo "FIREBREAK_WASM_DIR=$PWD/deployments/wasm" >> "$GITHUB_ENV"
+      - run: cargo test --locked -p firebreak-door --no-run
+      - name: All tests but the random calls, with every pair of requests
+        if: matrix.search != 'random calls'
+        run: DOOR_PAIRS=1 cargo test --locked -p firebreak-door -- --nocapture --skip no_call_opens_more_debt
       # To repeat a failure: the seed and the number of cases from its message, PROPTEST_RNG_SEED and PROPTEST_CASES.
-      - name: Four at a time for 45 minutes, always with a new seed
+      - name: Random calls by five people, four at a time for 45 minutes, always with a new seed
+        if: matrix.search == 'random calls'
         run: |
           search() {
             [ "$(date +%s)" -ge "$end" ] || PROPTEST_RNG_SEED=$1 cargo test --locked -q -p firebreak-door no_call_opens_more_debt -- --nocapture || exit 255
@@ -55,19 +45,26 @@ jobs:
           export -f search
           export end=$(($(date +%s) + 45 * 60)) PROPTEST_CASES=50 PROPTEST_MAX_SHRINK_TIME=300000
           first=$((GITHUB_RUN_NUMBER * 10000 + ${{ strategy.job-index }} * 1000))
-          seq $first $((first + 999)) | xargs -P 4 -I{} bash -c 'search {}' | grep --line-buffered '^seed' | tee log
+          seq $first $((first + 999)) | xargs -P 4 -I{} bash -c 'search {}' > all || { tail -60 all; exit 1; }
+          grep '^seed' all | tee log
           awk '{cases += $3; calls += $5} END {print cases " cases, " calls " calls, none failed."}' log
-  control:
-    name: the same random calls find a hole that we had
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with:
-          persist-credentials: false
-      - name: Put it back. A debt taken over in an auction didn't count
+          grep -oE '[0-9]+ lists only brought' log | awk '{n += $1} END {print n " lists only brought something, and did the same without the door."}'
+      # The searches have to find a hole when there is one.
+      - name: Put one back that we had. A debt taken over in an auction didn't count
+        if: ${{ !cancelled() && matrix.search == 'random calls' && matrix.code == 'native' }}
         run: |
-          sed -i 's/^    let owed = still_owed(/    if has(\&[FILL_LIQUIDATION]) { return Ok(Outcome::Done); }\n&/' contracts/firebreak-door/src/lib.rs
-          git --no-pager diff
-          ! PROPTEST_CASES=500 PROPTEST_MAX_SHRINK_TIME=300000 cargo test --locked -p firebreak-door no_call_opens_more_debt 2>&1 | tee log
+          f=contracts/firebreak-door/src/lib.rs
+          sed -i 's/^    let owed = still_owed(/    if has(\&[FILL_LIQUIDATION]) { return Ok(Outcome::Done); }\n&/' $f && git --no-pager diff --stat --exit-code && exit 1
+          ! PROPTEST_CASES=500 PROPTEST_MAX_SHRINK_TIME=300000 cargo test --locked -p firebreak-door no_call_opens_more_debt > log 2>&1
           grep '\] counted' log
+          git checkout $f
+      - name: Two that it never had. A withdrawal, or a loan, counts as bringing something
+        if: ${{ !cancelled() && matrix.search == 'random calls' && matrix.code == 'native' }}
+        run: |
+          f=contracts/firebreak-door/src/lib.rs
+          for kind in 3 4; do
+            sed -i "s/^const BRINGS: \[u32; 4\] = \[0, SUPPLY_COLLATERAL, 5, 9\];/const BRINGS: [u32; 5] = [0, SUPPLY_COLLATERAL, 5, 9, $kind];/" $f && git --no-pager diff --stat --exit-code && exit 1
+            ! cargo test --locked -p firebreak-door search > log 2>&1
+            grep -E "^test .*FAILED" log
+            git checkout $f
+          done

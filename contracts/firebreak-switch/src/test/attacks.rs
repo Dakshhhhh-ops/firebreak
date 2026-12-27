@@ -359,19 +359,21 @@ fn compare(rest: u32, price: i128, owners: u32, queued: u32, caller: usize) -> [
 
 /// Whatever the price is, whatever the owners want and however much of the insurance is
 /// about to leave: the door says what the pool says without the switch, and changes the
-/// same. SWITCH_PAIRS=1 sends every pair, and every three of the larger ones, while the
-/// pool may be active.
+/// same. SWITCH_PAIRS=1 takes more of these states, and while the pool may be active every
+/// pair, and every three of the larger ones.
 #[test]
 fn what_only_brings_something_passes_as_without_the_switch() {
+    let states = [
+        (0, 0),
+        (0, 80),
+        (FROZEN, 80),
+        (0, 55),
+        (LEVEL_UNSTABLE, 0),
+        (ON_ICE, 0),
+    ];
+    let every = std::env::var("SWITCH_PAIRS").is_ok();
     for rest in [ON_ICE, FROZEN] {
-        for (owners, queued) in [
-            (0, 0),
-            (0, 55),
-            (0, 80),
-            (LEVEL_UNSTABLE, 0),
-            (ON_ICE, 0),
-            (FROZEN, 80),
-        ] {
+        for (owners, queued) in states.into_iter().take(if every { 6 } else { 3 }) {
             let mut seen = [0; 4];
             std::thread::scope(|s| {
                 let all = [BAD, ONE / 2].map(|price| {

@@ -35,8 +35,6 @@ jobs:
       - if: matrix.code == 'as in ci'
         run: echo "CARGO_PROFILE_DEV_OPT_LEVEL=0" >> "$GITHUB_ENV"
       - run: cargo test --locked -p firebreak-door -- --nocapture
-      - if: ${{ !cancelled() }}
-        run: cargo test --locked -p firebreak-switch -- --nocapture
       - if: ${{ !cancelled() && matrix.code == 'native' }}
         run: |
           cargo fmt --all -- --check
