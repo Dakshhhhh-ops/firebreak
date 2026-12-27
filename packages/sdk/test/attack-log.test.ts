@@ -71,6 +71,7 @@ describe('the count', () => {
     const s = count([file(round(0), bad)], LATER)!;
     expect([s.rounds, s.disturbed, s.closed_again, s.ways[0].through_door]).toEqual([2, 1, 1, { attempts: 2, paid: 1, refused: 1, other: 0, usd: 1000.2, last_tx: 'tx10' }]);
     expect(s.disturbed_rounds).toEqual([{ at: at(1), why: 'stopped early' }]);
+    expect(s.door_total).toBe('1 of 18 paid');
     expect(page(s)).toContain('| one loan of 1,000 sUSDC | paid 2 of 2 | paid 0 of 2 | paid 1 of 2 |');
     expect(page(s)).toContain('the pool with the door 1,000 USD');
   });

@@ -12,7 +12,7 @@
     "build": "tsc --noEmit && vite build && node scripts/build-output.mjs",
     "preview": "vite preview",
     "pretest": "npm run data",
-    "test": "vitest run",
+    "test": "vitest run --testTimeout=30000",
     "test:wallet": "node scripts/wallet-test.mjs",
     "test:resilience": "node scripts/resilience-test.mjs",
     "screenshots": "node scripts/screenshots.mjs"

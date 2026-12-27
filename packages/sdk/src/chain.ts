@@ -134,13 +134,16 @@ export class Chain {
     let answer = '';
     for (const started = Date.now(); ;) {
       const expired = until > 0 && Number((await this.server.getLatestLedger()).closeTime) > until;
+      let patience = 20;
       if (!expired) {
         const r = await this.server.sendTransaction(tx);
         answer = `${r.status} ${JSON.stringify(r.errorResult ?? '')}`;
         // bad_seq is also the answer when an earlier try got through and only its reply was lost.
         if (r.status === 'ERROR' && !/bad_seq|too_late/i.test(answer)) throw new Error(`send ${hash}: ${answer}`);
+        // The node didn't take it, often because the account's last transaction is still in its queue. That is over a ledger later.
+        if (r.status === 'TRY_AGAIN_LATER') patience = 4;
       }
-      const sent = await this.find(hash, 20);
+      const sent = await this.find(hash, patience);
       if (sent) {
         this.used.set(tx.source, BigInt(tx.sequence));
         return sent;

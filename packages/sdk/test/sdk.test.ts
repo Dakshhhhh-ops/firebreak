@@ -88,6 +88,17 @@ it('sends again when a connection drops, and finds a transaction whose reply was
   expect((await chain.build(source, op)).sequence).toBe('3');
 }, 10_000);
 
+it('sends again a ledger later when the node had no room yet, not only after 20 seconds', async () => {
+  const chain = new Chain('https://example.invalid');
+  let sends = 0;
+  chain.server.sendTransaction = async () => ({ status: ++sends === 1 ? 'TRY_AGAIN_LATER' : 'PENDING' }) as never;
+  chain.server._getTransaction = async () => (sends === 1 ? { status: 'NOT_FOUND' } : { status: 'SUCCESS', ledger: 7 }) as never;
+  chain.server.getTransaction = async () => ({ status: 'SUCCESS' }) as never;
+  const tx = new TransactionBuilder(new Account(Keypair.random().publicKey(), '1'), { fee: '100', networkPassphrase: PASSPHRASE }).addOperation(Operation.bumpSequence({ bumpTo: '5' })).setTimeout(0).build();
+  expect(await chain.submit(tx)).toMatchObject({ ok: true, ledger: 7 });
+  expect(sends).toBe(2);
+}, 10_000);
+
 it('bids high only on testnet', async () => {
   const fee = async (passphrase: string) =>
     (await new Chain('https://example.invalid', passphrase).build(Keypair.random().publicKey(), Operation.bumpSequence({ bumpTo: '5' }), '0')).fee;

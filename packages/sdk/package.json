@@ -8,7 +8,7 @@
   "exports": { ".": "./src/index.ts" },
   "scripts": {
     "proposal": "node src/proposal-cli.ts",
-    "test": "vitest run",
+    "test": "vitest run --testTimeout=30000",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

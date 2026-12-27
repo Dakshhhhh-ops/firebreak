@@ -51,7 +51,7 @@ export function count(files: LogFile[], now = Date.now()): AttackSummary | null 
   const all = [...rounds, ...lost].sort(byTime);
   const doors = [...new Set(all.map((r) => r.door))].map((door) => {
     const mine = rounds.filter((r) => r.door === door), gone = lost.filter((r) => r.door === door), { wasm_sha256, pools } = all.find((r) => r.door === door)!;
-    const tries = mine.flatMap((r) => r.tries), times = mine.map((r) => Date.parse(r.at));
+    const tries = mine.flatMap((r) => r.tries), times = mine.map((r) => Date.parse(r.at)), behind = tally(tries.filter((t) => t.pool === 'door'));
     const cell = (way: Way, pool: Side, via: 'pool' | 'door') => tally(tries.filter((t) => t.way === way && t.pool === pool && t.via === via));
     return {
       made_at: new Date(now).toISOString(), started_at: mine[0]?.at ?? null, ends_at: ENDS_AT, last_round_at: mine.at(-1)?.at ?? null,
@@ -59,6 +59,7 @@ export function count(files: LogFile[], now = Date.now()): AttackSummary | null 
       rounds: mine.length, disturbed: mine.filter((r) => r.disturbed).length, unfinished: gone.length,
       price_tx: mine.findLast((r) => r.prices.bad)?.prices.bad ?? null,
       ways: (Object.keys(WAYS) as Way[]).map((way) => ({ way, label: WAYS[way], open: cell(way, 'open', 'pool'), straight: cell(way, 'door', 'pool'), through_door: way === 'by_allowance' ? null : cell(way, 'door', 'door') })),
+      door_total: `${n(behind.paid)} of ${n(behind.attempts)} paid`,
       honest: honestCount(mine.flatMap((r) => r.loans)),
       not_landed: tries.filter((t) => !t.tx && !t.paid).length,
       closed_again: mine.filter((r) => r.closed_again).length,

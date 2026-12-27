@@ -121,6 +121,8 @@ export interface AttackSummary {
   price_tx: string | null;
   /** The same attack in three places: the pool without the door, the pool with the door straight past it, and through the door. The door has no `by_allowance`. */
   ways: { way: Way; label: string; open: AttackCount; straight: AttackCount; through_door: AttackCount | null }[];
+  /** For a badge: every attack on the pool with the door, straight past it and through it, e.g. `0 of 1,323 paid`. */
+  door_total: string;
   honest: HonestCount;
   /** Attacks that never reached the ledger after the bad price. In no other count. */
   not_landed: number;
