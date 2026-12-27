@@ -1,12 +1,12 @@
 // The attack log: one round of attacks on two pools about every five minutes, every result written down. docs/ATTACK-LOG.md explains every word.
 //   node scripts/attack-log.ts count                   recounts the log on the branch attack-log
-//   node scripts/attack-log.ts count --logs <folder>   the same, with that folder instead
+//   node scripts/attack-log.ts count --logs <folder>   the same, with the .jsonl files in that folder and below instead
 //   ... --json <file> --md <file>                      also writes summary.json for the site and the page of the branch
 //   node scripts/attack-log.ts check                   looks up the last 3 rounds on testnet, a second way to the same numbers. check 20 takes 20
 //   node scripts/attack-log.ts run --out <file>        attacks until the log ends. --minutes 330 stops earlier, --once makes a single round
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { basename, join, resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { Address, Chain, TESTNET_RPC, nativeToScVal, sleep, type xdr } from '../packages/sdk/src/index.ts';
@@ -92,8 +92,8 @@ export function page(s: AttackSummary): string {
     `The same attack on two equal pools about every five minutes, one of them with the price door. The rules were written before the first round: [docs/ATTACK-LOG.md](${GITHUB}/docs/ATTACK-LOG.md). The log ends on ${minute(s.ends_at)} UTC.`, '',
     ...one(s), ...s.notes.map((x) => `- ${x}`), '',
     ...(s.disturbed_rounds.length ? ['## Disturbed and unfinished rounds', '', ...s.disturbed_rounds.map((r) => `- ${minute(r.at)}: ${r.why}`), ''] : []),
-    ...(s.earlier.length ? ['## Earlier doors', '', ...s.earlier.flatMap(one)] : []),
-    'Every round is a line in `logs/`, with every transaction. `summary.json` is this count for the site. To count again, run `node scripts/attack-log.ts count` on `main`.', '',
+    ...(s.earlier.length ? ['## Earlier doors', '', `Why the count started again: [docs/ATTACK-LOG.md](${GITHUB}/docs/ATTACK-LOG.md#versions-of-the-door).`, '', ...s.earlier.flatMap(one)] : []),
+    `Every round is a line in \`logs/\`, with every transaction.${s.earlier.length ? ' The rounds of earlier doors have folders of their own.' : ''} \`summary.json\` is this count for the site. To count again, run \`node scripts/attack-log.ts count\` on \`main\`.`, '',
   ].join('\n');
 }
 
@@ -109,7 +109,7 @@ export const badge = (s: AttackSummary) => `<svg xmlns="http://www.w3.org/2000/s
 function fromBranch(): LogFile[] {
   const git = (...a: string[]) => execFileSync('git', a, { cwd: fileURLToPath(new URL('..', import.meta.url)), encoding: 'utf8', maxBuffer: 1 << 28 });
   git('fetch', '-q', '--depth', '1', 'origin', 'attack-log');
-  return git('ls-tree', '-r', '--name-only', 'FETCH_HEAD', 'logs/').split('\n').filter(Boolean).map((f) => ({ name: basename(f), text: git('show', `FETCH_HEAD:${f}`) }));
+  return git('ls-tree', '-r', '--name-only', 'FETCH_HEAD').split('\n').filter((f) => f.endsWith('.jsonl')).map((f) => ({ name: f, text: git('show', `FETCH_HEAD:${f}`) }));
 }
 
 /** What the network says about one transaction: `asked` is the call without the wallet's own address, `usd` what its token transfers brought the wallet. */
@@ -200,7 +200,7 @@ async function main(): Promise<void> {
   });
   if (phase === 'run' && o.out) return run(resolve(o.out), o.by, Number(o.minutes), o.once);
   if (phase !== 'count' && !(phase === 'check' && Number(many) >= 1)) throw new Error('usage: attack-log.ts count | check [rounds] | run --out <file>');
-  const files = o.logs ? readdirSync(o.logs).filter((f) => f.endsWith('.jsonl')).map((f) => ({ name: f, text: readFileSync(join(o.logs!, f), 'utf8') })) : fromBranch();
+  const files = o.logs ? readdirSync(o.logs, { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.jsonl')).map((f) => ({ name: f, text: readFileSync(join(o.logs!, f), 'utf8') })) : fromBranch();
   if (phase === 'check') return check(files, Number(many));
   const s = count(files);
   if (!s) return console.log('no round in the log yet');

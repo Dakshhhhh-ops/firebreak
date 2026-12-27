@@ -2,7 +2,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
-  Chain, Mode, RequestType, TESTNET_HORIZON, busy, envelopeMatches, evidenceHash, onChainError, readIncident, scValToNative, sha256, sleep, xdr, type EvidenceInput, type Incident, type Sent,
+  Address, Chain, Mode, RequestType, TESTNET_HORIZON, busy, envelopeMatches, evidenceHash, onChainError, readIncident, scValToNative, sha256, sleep, xdr, type EvidenceInput, type Incident, type Sent,
 } from '../packages/sdk/src/index.ts';
 import { DEPLOYMENTS, EVIDENCE, FIXED_V2, RECORD, ROOT, callOf, creationOf, loadRecord, type ContractEntry, type Record_, type TxEntry } from './lib.ts';
 import { BLEND_REFUSES, CLOSED, DOOR_RECORD, LOG_RECORD, WHY, answerOf, paidOut, type DoorRecord } from './door-lib.ts';
@@ -76,16 +76,17 @@ function saved(hash: string | null): any {
   if (!files.has(hash)) files.set(hash, JSON.parse(readFileSync(join(EVIDENCE, `${hash}.json`), 'utf8')));
   return files.get(hash);
 }
-/** What a transaction returned. Its result holds a hash of that value and the events, so the value can't be edited alone. */
-function returned(hash: string | null): unknown {
+/** What a transaction returned, and its events. Its result holds a hash of both, so neither can be edited alone. */
+function outcomeOf(hash: string | null): { value: unknown; events: xdr.ContractEvent[] } {
   const { resultXdr, resultMetaXdr } = saved(hash);
   const { operations, sorobanMeta } = (xdr.TransactionMeta.fromXDR(resultMetaXdr, 'base64') as unknown as { v4: { operations: { events: xdr.ContractEvent[] }[]; sorobanMeta: { returnValue: xdr.ScVal } } }).v4;
   const { returnValue } = sorobanMeta;
-  const image = new xdr.InvokeHostFunctionSuccessPreImage({ returnValue, events: operations.flatMap((o) => o.events) });
+  const events = operations.flatMap((o) => o.events), image = new xdr.InvokeHostFunctionSuccessPreImage({ returnValue, events });
   const result = xdr.TransactionResult.fromXDR(resultXdr, 'base64').toJson() as { result: { tx_success?: { op_inner: { invoke_host_function: { success: string } } }[] } };
   if (result.result.tx_success?.[0].op_inner.invoke_host_function.success !== sha256(image.toXDR())) throw new Error(`the saved return value of ${hash} doesn't match its result`);
-  return scValToNative(returnValue);
+  return { value: scValToNative(returnValue), events };
 }
+const returned = (hash: string | null) => outcomeOf(hash).value;
 const seconds = (from: TxEntry, to: TxEntry) => Number(saved(to.hash).createdAt) - Number(saved(from.hash).createdAt);
 
 // ---- files in this repo
@@ -329,6 +330,18 @@ for (const { where, r } of pairs) {
     const [loss, next] = steps.slice(at, at + 2).map((s) => ({ ...callOf(saved(s.tx.hash).envelopeXdr), s }));
     const same = JSON.stringify([loss, next].map((c) => String((c.args![3] as { amount: bigint }[])[0].amount)));
     return loss.on === id('door') && next.on === id('door') && loss.s.answer === 'Done' && loss.s.usd! > 9_000 && next.s.answer === 'contract #2' && same === JSON.stringify(Array(2).fill(r.loans[2].amount)) ? null : 'the two steps are missing or came out differently';
+  });
+  await attempt(`${where} story: at a price that was too low, a borrower ended a liquidation through the door, and the door still refused a loan`, async () => {
+    const at = steps.findIndex((s) => s.tx.call === 'new_auction');
+    if (at < 1) return 'it is not in the record';
+    const [price, start, end, ask] = steps.slice(at - 1, at + 3).map((s) => ({ ...callOf(saved(s.tx.hash).envelopeXdr), s, ledger: s.tx.ledger }));
+    const staging = calls.find((c) => c.on === id('feed_a') && c.call === 'allow_staging' && c.t.ledger <= price.ledger)!.args![0] as { normal: bigint; bad: bigint }[], restored = calls.findLast((c) => c.on === id('feed_a') && c.call === 'stage' && c.t.ledger > price.ledger)!;
+    const user = start.args![1], types = (c: typeof end) => (c.args![3] as { request_type: number }[]).map((q) => q.request_type).join();
+    if (price.on !== id('feed_a') || price.call !== 'stage' || price.args![0] !== true || staging[0].bad >= staging[0].normal) return `${price.s.tx.hash} is not a price that is too low`;
+    if (start.on !== id('door_pool') || !start.s.tx.ok || start.args![0] !== 0) return `${start.s.tx.hash} started no liquidation`;
+    if ([end, ask].some((c) => c.on !== id('door') || c.call !== 'submit' || c.args![0] !== user) || restored.t.ledger < ask.ledger) return 'the two requests are not from this borrower through the door at the same price';
+    const ended = outcomeOf(end.s.tx.hash).events.some((e) => Address.contract(Buffer.from(e.contractId!.value)).toString() === id('door_pool') && (e.body as unknown as { v0: { topics: xdr.ScVal[] } }).v0.topics.map((t) => scValToNative(t)).join() === `delete_auction,0,${user}`);
+    return types(end) === '2,9' && end.s.answer === 'Done' && ended && types(ask) === '4' && ask.s.answer === 'Refused: Abnormal' ? null : `${end.s.tx.hash} did not end the liquidation, or ${ask.s.tx.hash} was not refused`;
   });
 }
 

@@ -36,7 +36,7 @@ npm ci --prefix packages/sdk
 
 | | Command | What you see | Time |
 |---|---|---|---|
-| A | `bash scripts/verify.sh` | Our records against the network: `1131 ok, 0 failed, 1 recorded but not checked` | About a minute |
+| A | `bash scripts/verify.sh` | Our records against the network: `1367 ok, 0 failed, 1 recorded but not checked` | About a minute |
 | B | `bash scripts/try-door.sh` | Five attacks on two equal pools, from new wallets, with every answer linked | 75 s |
 | C | `node scripts/new-pool.ts`, then `node scripts/new-pool.ts attack` | A Blend pool of your own with the door, in 36 transactions, and five attacks on it | About 4 minutes, then 75 s |
 | D | `node scripts/attack-log.ts count`, then `node scripts/attack-log.ts check` | Every round of [the attack log](https://github.com/Dakshhhhh-ops/firebreak/tree/attack-log) counted again, then the last three compared with the network | 15 s |
@@ -57,4 +57,4 @@ F, I and J work offline.
 
 **Market fit.** [Who needs it](docs/WHO-NEEDS-IT.md), pool by pool: nobody has asked for it. 10 of the 15 opened in 2026, but 8 of those run other code, on which we haven't tried the door. The two that lend today would need the small contract in between. For Fixed v2.1 we recommend only watching: [our study](eval/fixed-v2.1-example.md).
 
-**Code quality.** [The door](contracts/firebreak-door/src/lib.rs), [the switch](contracts/firebreak-switch/src/lib.rs) between it and an open pool, their [tests](contracts/firebreak-door/src/test) and [the mistakes we planted](docs/MUTANTS.md) to test the tests. GitHub [builds the four contracts](docs/OUTSIDE-CHECKS.md#check-that-the-contracts-were-built-from-this-code) and signs them. [Open risks](SECURITY.md). [Every claim with its source](CLAIMS.md).
+**Code quality.** [The door](contracts/firebreak-door/src/lib.rs), [the switch](contracts/firebreak-switch/src/lib.rs) between it and an open pool, their [tests](contracts/firebreak-door/src/test) and [the mistakes we planted](docs/MUTANTS.md) to test the tests. GitHub [builds the contracts](docs/OUTSIDE-CHECKS.md#check-that-the-contracts-were-built-from-this-code) and signs them. [Open risks](SECURITY.md). [Every claim with its source](CLAIMS.md).

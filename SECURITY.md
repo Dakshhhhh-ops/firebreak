@@ -6,7 +6,7 @@ Five checking tools made by other people have looked at this code, and every poi
 
 ## The price door
 
-[The door](docs/DOOR.md) is a contract that takes the pool's whole admin role, so it can do what the stop can't: people in debt need it to take collateral out. On a pool whose owners can only set the status, [the switch](docs/DOOR.md#a-pool-whose-admin-can-only-set-the-status) goes in between, and [less is protected](#a-pool-whose-owners-can-only-set-the-status). Its owner can change every pool setting through it, and can take the pool back or give it away. It has no upgrade function.
+[The door](docs/DOOR.md) is a contract that takes the pool's whole admin role, so it can do what the stop can't: people in debt need it to take collateral out. On a pool whose owners can only set the status, [the switch](docs/DOOR.md#a-pool-whose-admin-can-only-set-the-status) goes in between, and [less is protected](#a-pool-whose-owners-can-only-set-the-status). The door's owner can change every pool setting through it, and can take the pool back or give it away. It has no upgrade function.
 
 We attacked it ourselves before anything was released. [DOOR-ATTACKS.md](docs/DOOR-ATTACKS.md) lists what we tried and what held. Four things worked against earlier versions:
 
@@ -33,7 +33,7 @@ With [the switch](contracts/firebreak-switch/src/lib.rs) in between, the door ch
 - **Collateral can leave at a false price,** straight at the pool and through the door. The lenders can lose all that this person owes by then. The limit per hour slows down how that debt grows, and is no limit in total.
 - **The switch takes the whole status admin.** If a second pool hangs on the same one, its owners can no longer stop that pool. The contract can't see this, so the owners have to know it before they sign.
 - **At status 2 Blend's own rule can open the pool.** It can lift status 2 when most of those who insure the pool queue to leave, and somebody with enough money can bring that about. Then the pool lends without the door until somebody closes it, and anybody can. At status 4 that can't happen, but deposits have to go through the door too.
-- **It is new.** We reviewed and attacked it ourselves, it has run on the test network only, and no pool's owners have agreed to it or asked for it.
+- **It is new.** So far our own tests are all that has checked it. It has run on the test network only, and no pool's owners have agreed to it or asked for it.
 
 ## What the emergency stop can't do, even if every caller is hostile
 
