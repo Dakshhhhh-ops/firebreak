@@ -134,4 +134,4 @@ Nobody has asked us for it. Since 22 February 2026 new loans were switched off 1
 - [CONTRIBUTING.md](CONTRIBUTING.md): where things are
 - [experiments/](experiments): earlier ideas, not part of the lock
 
-MIT licence.
+MIT licence, except [vendor/](vendor) (other teams' files, own licences).
