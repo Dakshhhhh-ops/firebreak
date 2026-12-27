@@ -57,18 +57,22 @@ fn in_time(now: u64, ts: u64, max_age: u128) -> bool {
 }
 
 /// The distances a proof expects the rule to ask for: price, from where, and any answer at all.
-static mut DISTANCES: [(i128, i128, u32); SOURCES + ROUNDS] = [(0, 0, 0); SOURCES + ROUNDS];
+static mut DISTANCES: ([(i128, i128, u32); SOURCES + ROUNDS], usize) =
+    ([(0, 0, 0); SOURCES + ROUNDS], 0);
 
-fn expect(i: usize, price: i128, from: i128) {
-    unsafe { DISTANCES[i] = (price, from, kani::any()) };
+fn expect(price: i128, from: i128) {
+    unsafe {
+        DISTANCES.0[DISTANCES.1] = (price, from, kani::any());
+        DISTANCES.1 += 1;
+    }
 }
 
 /// Stand-in for `math::deviation_bps`. Only two real prices have a distance, and the same question
 /// gets the same answer every time.
 fn any_distance(price: i128, from: i128) -> Option<u32> {
-    let table = unsafe { DISTANCES };
+    let (table, n) = unsafe { DISTANCES };
     let (mut known, mut answer) = (false, 0);
-    for i in 0..SOURCES + ROUNDS {
+    for i in 0..n {
         let (p, f, distance) = table[i];
         if !known & (p == price) & (f == from) {
             (known, answer) = (true, distance);
@@ -87,19 +91,12 @@ static mut HISTORY: Option<usize> = None;
 /// Stand-in for `math::median`: any price above zero.
 fn any_median(prices: &mut [i128]) -> Option<i128> {
     let n = prices.len();
-    let i: usize = kani::any_where(|i| *i < 19);
-    assert!(n <= 19 && (i >= n || prices[i] > 0)); // what the proof of the real one covers
-    let first = unsafe { HISTORY }.is_none();
-    if first {
+    if unsafe { HISTORY }.is_none() {
         unsafe { HISTORY = Some(n) };
+        return (n > 0).then_some(unsafe { MEDIAN });
     }
-    if n == 0 {
-        None
-    } else if first {
-        Some(unsafe { MEDIAN })
-    } else {
-        Some(kani::any_where(|m| *m > 0))
-    }
+    assert!((1..=SOURCES).contains(&n) && prices[kani::any_where(|i| *i < n)] > 0);
+    Some(kani::any_where(|m| *m > 0))
 }
 
 /// `decide` says "stop" exactly when the owners' limits are broken, and "normal" exactly when the
@@ -115,10 +112,10 @@ fn stops_exactly_when_a_limit_is_broken<const N: usize>() {
     let newest = *rounds.first().unwrap_or(&Round { price: 0, ts: 0 });
     let (price, median): (i128, i128) = (newest.price, kani::any_where(|m| *m > 0));
     unsafe { MEDIAN = median };
-    expect(0, price, median);
-    for i in 0..SOURCES {
-        expect(1 + i, price, all_sources[i].price);
-        expect(5 + i, median, all_sources[i].price);
+    expect(price, median);
+    for r in &all_sources {
+        expect(price, r.price);
+        expect(median, r.price);
     }
 
     let far = |from, limit| any_distance(price, from).is_some_and(|d| d > limit);
@@ -155,8 +152,11 @@ fn is_expected(prices: &mut [i128]) -> Option<i128> {
     let (expected, n) = unsafe { EXPECTED };
     kani::cover!(n == 19);
     kani::cover!(n == 3 && expected[0] > expected[1]);
-    let i: usize = kani::any_where(|i| *i < 19);
-    assert!(prices.len() == n && (i >= n || prices[i] == expected[i]));
+    assert!(prices.len() == n);
+    if n > 0 {
+        let i: usize = kani::any_where(|i| *i < n);
+        assert!(prices[i] == expected[i] && prices[i] > 0);
+    }
     kani::assume(false); // what the rule does with the answer is proven above
     None
 }
@@ -172,12 +172,11 @@ fn a_price_is_judged_by_earlier_rounds_only<const N: usize>() {
     );
     let newest = *rounds.first().unwrap_or(&Round { price: 0, ts: 0 });
     let most = cfg.records.min(19) as usize;
-    let too_old = cfg.resolution as u128 * (most as u128 + 1);
+    let oldest = (newest.ts as u128).saturating_sub(cfg.resolution as u128 * (most as u128 + 1));
     let (mut expected, mut n, mut last) = ([0; 19], 0, newest.ts);
     for i in 1..N {
         let r = rounds[i];
-        let earlier = (r.ts < last) & (newest.ts as u128 <= r.ts as u128 + too_old);
-        if earlier & (r.price > 0) & (n < most) {
+        if (r.ts < last) & (r.ts as u128 >= oldest) & (r.price > 0) & (n < most) {
             expected[n] = r.price;
             last = r.ts;
             n += 1;
@@ -210,11 +209,11 @@ fn a_stop_ends_only_when_the_price_is_back<const K: usize>() {
     );
     let (rounds, sources) = (some(&all_rounds), some(&all_sources));
     let (price, baseline): (i128, i128) = (all_rounds[0].price, kani::any());
-    for i in 0..SOURCES {
-        expect(i, price, all_sources[i].price);
+    for r in &all_sources {
+        expect(price, r.price);
     }
-    for i in 0..K {
-        expect(SOURCES + i, all_rounds[i].price, baseline);
+    for r in &all_rounds[..K] {
+        expect(r.price, baseline);
     }
     // As proven above, "normal" always comes with the newest price, and that is above zero.
     let reason = match kani::any_where(|n| *n < 7u8) {

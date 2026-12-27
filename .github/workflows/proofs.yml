@@ -14,17 +14,11 @@ jobs:
       matrix:
         include:
           - part: stops
-            proofs: "--harness stops_exactly"
-            jobs: 4
-            gigabytes: 4
+            tries: "cadical rule::rounds_3::stops_exactly_when_a_limit_is_broken;cadical rule::rounds_10::stops_exactly_when_a_limit_is_broken;cadical rule::rounds_20::stops_exactly_when_a_limit_is_broken;kissat rule::rounds_20::stops_exactly_when_a_limit_is_broken"
           - part: history
-            proofs: "--harness a_price_is_judged --harness a_stop_ends"
-            jobs: 4
-            gigabytes: 4
+            tries: "cadical rule::rounds_3::a_price_is_judged_by_earlier_rounds_only;cadical rule::rounds_10::a_price_is_judged_by_earlier_rounds_only;cadical rule::rounds_20::a_price_is_judged_by_earlier_rounds_only;cadical rule::rounds_3::a_stop_ends_only_when_the_price_is_back;cadical rule::rounds_10::a_stop_ends_only_when_the_price_is_back;cadical rule::rounds_20::a_stop_ends_only_when_the_price_is_back;kissat rule::rounds_20::a_price_is_judged_by_earlier_rounds_only;kissat rule::rounds_20::a_stop_ends_only_when_the_price_is_back"
           - part: arithmetic
-            proofs: "--harness lab:: --harness math:: --harness whatever_leaves --harness rounding_up"
-            jobs: 3
-            gigabytes: 5
+            tries: "cvc5 math::the_distance_is_exact;cvc5 lab::never_too_low;cvc5 lab::one_too_high;cvc5 lab::without_steps;cvc5 math::changing_decimals_is_exact_or_refused;cadical math::the_table_of_powers_is_right;cvc5 door::rounding_up_is_exact;cvc5 door::whatever_leaves_out_of_step_counts;cadical math::a_minority_cannot_move_the_median"
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -64,21 +58,18 @@ jobs:
       - run: rustup show active-toolchain || rustup toolchain install
       - name: Prove
         run: |
-          kani=(cargo kani -p firebreak-proofs ${{ matrix.proofs }} -Z stubbing -Z unstable-options --no-memory-safety-checks --no-assertion-reach-checks)
-          "${kani[@]}" --only-codegen
-          # The checker can't see that the loops over the second sources end after four turns.
-          grep -rahoE '_R[A-Za-z0-9_]*(8try_fold[A-Za-z0-9_]*6usable[A-Za-z0-9_]*|14firebreak_core6decide6decide)\b' target/kani | sort -u > loops
-          cat loops
-          sed -i -E 's/6decide6decide$/&.1:5/; t; s/$/.0:5/' loops
-          ulimit -v ${{ matrix.gigabytes }}000000
-          "${kani[@]}" -j ${{ matrix.jobs }} --output-format terse --output-into-files --harness-timeout 12m --cbmc-args --unwindset "$(paste -sd, loops)" > log.txt 2>&1 || true
-          tail -n 60 log.txt
-          for f in result_output_dir/*; do echo "== $(basename "$f"): $(grep -E '^VERIFICATION|^Verification Time|timed out|cover properties|\*\* [0-9]+ of|Failed Checks|ut of memory|bad_alloc' "$f" | tr '\n' ' ')"; done
-          cat "$RUNNER_TEMP/answers" || true
+          cat > try.sh <<'END'
+          log=$RUNNER_TEMP/log-$1-${2//:/_}.txt
+          ulimit -v 5000000
+          loops=$(grep -ahoE '_R[A-Za-z0-9_]+' loops.txt | sed -E 's/6decide6decide$/&.1:5/; t; s/$/.0:5/' | paste -sd,)
+          /usr/bin/time -f "%e s, %M KB" cargo kani -p firebreak-proofs -Z stubbing -Z unstable-options --target-dir "target/$(basename "$log")" --harness-timeout 7m --no-memory-safety-checks --no-assertion-reach-checks --solver $1 --exact --harness $2 --cbmc-args --unwindset "$loops" > "$log" 2>&1
+          END
+          cat > loops.txt <<'END'
+          _RINvYINtNtNtCs4cXAqsdDbql_4core5slice4iter4IterNtNtCs7xjFuE6AtuJ_14firebreak_core6decide8RefPriceENtNtNtNtBa_4iter6traits8iterator8Iterator8try_folduNCINvNvXs_NtNtB1E_8adapters4takeINtB2x_4TakepEB1y_8try_fold5checkRBJ_uINtNtNtBa_3ops12control_flow11ControlFlowB3q_ENCINvNvB1y_4find5checkB3q_QNCNvBL_6usable0E0E0IB3w_B3v_EEBN_
+          _RNvNtCs7xjFuE6AtuJ_14firebreak_core6decide6decide
+          END
+          tr ';' '\n' <<< "${{ matrix.tries }}" | timeout 30m xargs -P 3 -L 1 bash try.sh || true
       - if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: results-${{ matrix.part }}
-          path: |
-            result_output_dir
-            log.txt
+        run: |
+          for log in "$RUNNER_TEMP"/log-*.txt; do echo "== $(basename $log .txt): $(grep -E '^VERIFICATION|^Verification Time|TIMEOUT|CBMC timed out|cover properties|\*\* [0-9]+ of|Failed Checks|s, [0-9]+ KB|variables,|size of program|Runtime Symex|Runtime Solver|ut of memory|bad_alloc|^error' "$log" | tr '\n' ' ')"; done
+          cat "$RUNNER_TEMP/answers"; tail -n 12 "$RUNNER_TEMP"/log-*.txt
