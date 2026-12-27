@@ -59,6 +59,7 @@ People come in at the top of each fall, the worst moment for them.
 3. **Minutes in which a loan far under water (health 0.8) can't be liquidated.**
 4. **Bad debt** at the end: what people owe beyond their collateral, at true prices.
 5. **Whether a borrower can still save a loan** whose liquidation already runs: by adding as much collateral again, by paying back half, or by paying back everything.
+   The other side of the same thing: whether that borrower can end the liquidation, which was right, without paying anything.
 6. **Instructions for one loan**, on built contract files.
 
 And without a pool, for all 13 months of prices of XLM, EURC and USTRY: how often the guarded feed would have been silent, and how often the door would have refused.
@@ -75,7 +76,11 @@ If the plain pool loses less than the $10,871,338 that was really borrowed in Fe
 
 **We publish every line, also those where the feed is better.** If the door's code changes, we repeat the whole run with the same ledger and publish that too.
 
+**Changed on 27 December, 20:40 UTC, still before the run and before the ledger closed:** the door is version 2 (commit `684f3b8`), which came out after the first text of these rules. With it, somebody who only adds, pays back or ends their own liquidation needs no price to pass. We added the question about ending a liquidation for free, because a false high price allows exactly that.
+
 ## What we knew before
+
+In February the issuer of USTRY published a right price every five minutes. So a guarded feed with that second source would have refused as well, and we expect no loan at the false price from it in the first story.
 
 We looked through the prices to pick the two falls. A rough count on those prices already says: the guarded feed will be silent for 0 to 20 minutes in the fast fall and never in the deep one. We expect no bad debt from either fall in any pool.
 
