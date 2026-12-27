@@ -17,22 +17,29 @@ fn a_stop_is_never_loosened() {
     }
 }
 
-/// More than half of the prices lie in a range, whatever the others are: so does the median.
+/// Stand-in for the standard library's sort, for prices that are in order already.
+fn in_order<T>(_: &mut [T]) {}
+
+/// The median is the middle price, or the middle of the two middle ones, rounded down. So if more
+/// than half of the prices lie in a range, it lies there too, however wrong the others are.
 #[kani::proof]
+#[kani::stub(<[i128]>::sort_unstable, in_order)]
 #[kani::unwind(20)]
 fn a_minority_cannot_move_the_median() {
     let mut prices: [i128; 19] = kani::any();
     let n: usize = kani::any_where(|n| (1..=19).contains(n));
     let (low, high): (i128, i128) = kani::any();
     let mut inside = 0;
-    for price in &prices[..n] {
-        kani::assume(*price > 0);
-        inside += (low <= *price && *price <= high) as usize;
+    for i in 0..n {
+        kani::assume(prices[i] > 0 && (i == 0 || prices[i - 1] <= prices[i]));
+        inside += (low <= prices[i] && prices[i] <= high) as usize;
     }
-    kani::assume(2 * inside > n);
-    kani::cover!(n == 19 && inside == 10);
+    let middle = [prices[(n - 1) / 2], prices[n / 2]];
     let m = median(&mut prices[..n]).unwrap();
-    assert!(low <= m && m <= high);
+    kani::cover!(n == 19 && inside == 10);
+    kani::cover!(n == 18 && middle[0] < m && m < middle[1]);
+    assert!(m as u128 == (middle[0] as u128 + middle[1] as u128) / 2);
+    assert!(2 * inside <= n || (low <= m && m <= high));
 }
 
 /// The distance is exact: the whole number of basis points, rounded down.

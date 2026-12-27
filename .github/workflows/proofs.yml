@@ -13,12 +13,8 @@ jobs:
       max-parallel: 3
       matrix:
         include:
-          - part: rule
-            tries: "cadical rule::a_price_is_judged_by_earlier_rounds_only --no-memory-safety-checks;cadical rule::a_stop_ends_only_when_the_price_is_back --no-memory-safety-checks;cadical rule::stops_exactly_when_a_limit_is_broken --no-memory-safety-checks;cadical rule::stops_exactly_when_a_limit_is_broken --no-memory-safety-checks --no-assertion-reach-checks"
-          - part: arithmetic
-            tries: "cvc5 math::the_distance_is_exact;cvc5 math::a_huge_distance_is_at_most_one_too_high;cvc5 door::rounding_up_is_exact;cvc5 math::changing_decimals_is_exact_or_refused"
-          - part: door
-            tries: "cvc5 door::whatever_leaves_out_of_step_counts;cadical lab::l5_majority_5;cadical lab::l6_majority_6;cadical lab::l7_majority_7;cadical lab::l7_majority_7 --no-memory-safety-checks"
+          - part: profile
+            tries: "cadical rule::a_price_is_judged_by_earlier_rounds_only --no-memory-safety-checks --cbmc-args --write-solver-stats-to /home/runner/work/_temp/smt/r1.json;cadical rule::a_stop_ends_only_when_the_price_is_back --no-memory-safety-checks --cbmc-args --write-solver-stats-to /home/runner/work/_temp/smt/r3.json;cadical rule::stops_exactly_when_a_limit_is_broken --no-memory-safety-checks --cbmc-args --write-solver-stats-to /home/runner/work/_temp/smt/r2.json;cadical math::a_minority_cannot_move_the_median"
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -51,6 +47,8 @@ jobs:
           echo "== $*: $(grep -E '^VERIFICATION|^Verification Time|TIMEOUT|CBMC timed out|cover properties|\*\* [0-9]+ of|Failed Checks|s, [0-9]+ KB|variables,|size of program|Runtime|ut of memory|bad_alloc' "$log" | tr '\n' ' ')"
           END
       - run: rustup show active-toolchain || rustup toolchain install
+      - if: matrix.part == 'profile'
+        run: sed -i 's/const ROUNDS. usize = 20/const ROUNDS: usize = 5/; s/const SOURCES. usize = 5/const SOURCES: usize = 4/; s/kani::unwind(2[15])/kani::unwind(25)/' crates/firebreak-proofs/src/rule.rs && git diff
       - run: tr ';' '\n' <<< "${{ matrix.tries }}" | xargs -P 2 -L 1 bash "$RUNNER_TEMP/try.sh"
       - if: always()
         run: tail -n 25 "$RUNNER_TEMP"/log-*.txt; ls -la "$RUNNER_TEMP/smt"

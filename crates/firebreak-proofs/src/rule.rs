@@ -8,54 +8,44 @@ use firebreak_core::{decide, recovered, DecideCfg, Reason, RecoveryCfg, RefPrice
 // Kani reads `firebreak_core::decide` as the module of that name.
 use firebreak_core::decide as the_rule;
 
-/// Everything the rule is asked about. Every field can hold any value of its type.
-struct Case {
-    now: u64,
-    rounds: [Round; 20],
-    rounds_len: usize,
-    refs: [RefPrice; 5],
-    refs_len: usize,
-    cfg: DecideCfg,
+const ROUNDS: usize = 20;
+const SOURCES: usize = 5;
+
+fn any_rounds() -> [Round; ROUNDS] {
+    let mut rounds = [Round { price: 0, ts: 0 }; ROUNDS];
+    for r in &mut rounds {
+        (r.price, r.ts) = kani::any();
+    }
+    rounds
 }
 
-impl Case {
-    fn any() -> Self {
-        let mut c = Self {
-            now: kani::any(),
-            rounds: [Round { price: 0, ts: 0 }; 20],
-            rounds_len: kani::any_where(|n| *n <= 20),
-            refs: [RefPrice {
-                price: 0,
-                ts: 0,
-                max_age: 0,
-            }; 5],
-            refs_len: kani::any_where(|n| *n <= 5),
-            cfg: DecideCfg {
-                records: kani::any(),
-                min_history: kani::any(),
-                max_dev_bps: kani::any(),
-                max_age: kani::any(),
-                resolution: kani::any(),
-                ref_max_dev_bps: kani::any(),
-                require_ref: kani::any(),
-            },
-        };
-        for r in &mut c.rounds {
-            (r.price, r.ts) = kani::any();
-        }
-        for r in &mut c.refs {
-            (r.price, r.ts, r.max_age) = kani::any();
-        }
-        c
+fn any_sources() -> [RefPrice; SOURCES] {
+    let mut sources = [RefPrice {
+        price: 0,
+        ts: 0,
+        max_age: 0,
+    }; SOURCES];
+    for r in &mut sources {
+        (r.price, r.ts, r.max_age) = kani::any();
     }
+    sources
+}
 
-    fn rounds(&self) -> &[Round] {
-        &self.rounds[..self.rounds_len]
+fn any_settings() -> DecideCfg {
+    DecideCfg {
+        records: kani::any(),
+        min_history: kani::any(),
+        max_dev_bps: kani::any(),
+        max_age: kani::any(),
+        resolution: kani::any(),
+        ref_max_dev_bps: kani::any(),
+        require_ref: kani::any(),
     }
+}
 
-    fn refs(&self) -> &[RefPrice] {
-        &self.refs[..self.refs_len]
-    }
+/// The first few entries, any number of them.
+fn some<T>(all: &[T]) -> &[T] {
+    &all[..kani::any_where(|n| *n <= all.len())]
 }
 
 /// The distances a proof expects the rule to ask for: price, from where, and any answer at all.
@@ -113,32 +103,34 @@ fn in_time(now: u64, ts: u64, max_age: u128) -> bool {
 #[kani::stub(firebreak_core::math::deviation_bps, any_distance)]
 #[kani::unwind(25)]
 fn stops_exactly_when_a_limit_is_broken() {
-    let c = Case::any();
-    let (price, median): (i128, i128) = (c.rounds[0].price, kani::any_where(|m| *m > 0));
+    let (now, all_rounds, all_sources, cfg) =
+        (kani::any(), any_rounds(), any_sources(), any_settings());
+    let (rounds, sources) = (some(&all_rounds), some(&all_sources));
+    let (price, median): (i128, i128) = (all_rounds[0].price, kani::any_where(|m| *m > 0));
     unsafe { MEDIAN = median };
     expect(0, price, median);
-    for (i, r) in c.refs[..4].iter().enumerate() {
+    for (i, r) in all_sources.iter().take(4).enumerate() {
         expect(1 + i, price, r.price);
         expect(5 + i, median, r.price);
     }
-    let v = decide(c.now, c.rounds(), c.refs(), &c.cfg);
+    let v = decide(now, rounds, sources, &cfg);
 
     let far = |from, limit| any_distance(price, from).is_some_and(|d| d > limit);
-    let usable = c.rounds_len > 0
+    let usable = !rounds.is_empty()
         && price > 0
-        && in_time(c.now, c.rounds[0].ts, c.cfg.max_age as u128)
+        && in_time(now, rounds[0].ts, cfg.max_age as u128)
         && v.history > 0
-        && v.history >= c.cfg.min_history;
-    let far_from_history = far(median, c.cfg.max_dev_bps);
+        && v.history >= cfg.min_history;
+    let far_from_history = far(median, cfg.max_dev_bps);
     let (mut fresh, mut disagree) = (0, 0);
-    for r in c.refs().iter().take(4) {
-        if r.price > 0 && in_time(c.now, r.ts, r.max_age as u128) {
+    for r in sources.iter().take(4) {
+        if r.price > 0 && in_time(now, r.ts, r.max_age as u128) {
             fresh += 1;
-            disagree += far(r.price, c.cfg.ref_max_dev_bps) as u32;
+            disagree += far(r.price, cfg.ref_max_dev_bps) as u32;
         }
     }
     let every_source_disagrees = fresh > 0 && disagree == fresh;
-    let stop = usable && (every_source_disagrees || (far_from_history && !c.cfg.require_ref));
+    let stop = usable && (every_source_disagrees || (far_from_history && !cfg.require_ref));
 
     kani::cover!(v.tripped && !far_from_history && fresh == 4);
     kani::cover!(v.tripped && fresh == 0 && v.history == 19);
@@ -155,19 +147,20 @@ fn stops_exactly_when_a_limit_is_broken() {
 #[kani::stub(firebreak_core::math::deviation_bps, loose_distance)]
 #[kani::unwind(21)]
 fn a_price_is_judged_by_earlier_rounds_only() {
-    let c = Case::any();
+    let (all_rounds, all_sources, cfg) = (any_rounds(), any_sources(), any_settings());
+    let (rounds, sources) = (some(&all_rounds), some(&all_sources));
     unsafe { MEDIAN = kani::any_where(|m| *m > 0) };
-    let v = decide(c.now, c.rounds(), c.refs(), &c.cfg);
+    let v = decide(kani::any(), rounds, sources, &cfg);
     let Some((used, n)) = (unsafe { HISTORY }) else {
         return;
     };
 
-    let most = c.cfg.records.min(19) as usize;
-    let oldest = (most as u128 + 1) * c.cfg.resolution as u128;
-    let newest = c.rounds[0].ts;
+    let most = cfg.records.min(19) as usize;
+    let oldest = (most as u128 + 1) * cfg.resolution as u128;
+    let newest = rounds[0].ts;
     let mut last = newest;
     let (mut expected, mut k) = ([0; 19], 0);
-    for r in &c.rounds()[1..] {
+    for r in &rounds[1..] {
         if k < most && r.price > 0 && r.ts < last && (newest - r.ts) as u128 <= oldest {
             expected[k] = r.price;
             last = r.ts;
@@ -175,7 +168,7 @@ fn a_price_is_judged_by_earlier_rounds_only() {
         }
     }
     kani::cover!(n == 19);
-    kani::cover!(n == 3 && c.rounds_len == 20);
+    kani::cover!(n == 3 && rounds.len() == ROUNDS);
     assert!(n == k && v.history as usize == k);
     let i: usize = kani::any_where(|i| *i < 19);
     assert!(i >= k || used[i] == expected[i]);
@@ -222,41 +215,43 @@ fn any_verdict(_: u64, rounds: &[Round], _: &[RefPrice], _: &DecideCfg) -> Verdi
 #[kani::stub(firebreak_core::math::deviation_bps, any_distance)]
 #[kani::unwind(25)]
 fn a_stop_ends_only_when_the_price_is_back() {
-    let c = Case::any();
+    let (now, all_rounds, all_sources, cfg) =
+        (kani::any(), any_rounds(), any_sources(), any_settings());
+    let (rounds, sources) = (some(&all_rounds), some(&all_sources));
     let baseline: i128 = kani::any();
-    for (i, r) in c.refs[..4].iter().enumerate() {
-        expect(i, c.rounds[0].price, r.price);
+    for (i, r) in all_sources.iter().take(4).enumerate() {
+        expect(i, all_rounds[0].price, r.price);
     }
-    for (i, r) in c.rounds.iter().enumerate() {
+    for (i, r) in all_rounds.iter().enumerate() {
         expect(4 + i, r.price, baseline);
     }
     let rec = RecoveryCfg {
         normal_rounds: kani::any(),
         band_bps: kani::any(),
     };
-    let answer = recovered(c.now, c.rounds(), c.refs(), baseline, &rec, &c.cfg);
+    let answer = recovered(now, rounds, sources, baseline, &rec, &cfg);
     let v = unsafe { VERDICT }.unwrap();
 
     let near = |a, b, limit| any_distance(a, b).is_some_and(|d| d <= limit);
     let mut back = v.reason == Reason::Ok
-        && (1..=c.rounds_len as u32).contains(&rec.normal_rounds)
-        && (v.refs_used > 0 || !c.cfg.require_ref);
+        && (1..=rounds.len() as u32).contains(&rec.normal_rounds)
+        && (v.refs_used > 0 || !cfg.require_ref);
     let mut fresh = 0;
-    for r in c.refs().iter().take(4) {
-        if r.price > 0 && in_time(c.now, r.ts, r.max_age as u128) {
+    for r in sources.iter().take(4) {
+        if r.price > 0 && in_time(now, r.ts, r.max_age as u128) {
             fresh += 1;
-            back &= near(v.current, r.price, c.cfg.ref_max_dev_bps);
+            back &= near(v.current, r.price, cfg.ref_max_dev_bps);
         }
     }
     let mut last = u64::MAX;
-    for (i, r) in (0..).zip(c.rounds()) {
+    for (i, r) in (0..).zip(rounds) {
         if i < rec.normal_rounds {
-            let max_age = c.cfg.max_age as u128 + i as u128 * c.cfg.resolution as u128;
-            back &= r.ts < last && in_time(c.now, r.ts, max_age);
+            let max_age = cfg.max_age as u128 + i as u128 * cfg.resolution as u128;
+            back &= r.ts < last && in_time(now, r.ts, max_age);
             back &= near(r.price, baseline, rec.band_bps);
             last = r.ts;
         }
     }
-    kani::cover!(answer && rec.normal_rounds == 20 && fresh == 4);
+    kani::cover!(answer && rec.normal_rounds as usize == ROUNDS && fresh == 4);
     assert!(answer == back);
 }
