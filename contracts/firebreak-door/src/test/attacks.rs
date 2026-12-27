@@ -274,6 +274,32 @@ impl Relay {
     pub fn exec_op(e: Env, _caller: Address, _token: Address, _amount: i128, _fee: i128) {
         Self::run(e);
     }
+
+    // The same in the place of a token, and of the price feed.
+
+    pub fn balance(e: Env, id: Address) -> i128 {
+        e.storage().instance().get(&id).unwrap_or(0)
+    }
+
+    pub fn transfer(e: Env, from: Address, to: Address, amount: i128) {
+        for (who, change) in [(from, -amount), (to, amount)] {
+            let held = Self::balance(e.clone(), who.clone());
+            e.storage().instance().set(&who, &(held + change));
+        }
+        Self::run(e);
+    }
+
+    pub fn lastprice(e: Env, _asset: Asset) -> Option<PriceData> {
+        Self::run(e.clone());
+        Some(PriceData {
+            price: ONE,
+            timestamp: e.ledger().timestamp(),
+        })
+    }
+
+    pub fn decimals(_e: Env) -> u32 {
+        14
+    }
 }
 
 #[contractimpl]
@@ -395,46 +421,80 @@ fn nothing_can_be_called_in_the_middle_of_a_flash_loan() {
     assert_eq!((t.min(), t.door.used(&t.w.usdc) / UNIT), (CLOSED, 51));
 }
 
+/// A list that only brings something opens the pool at any price. Until it is closed again,
+/// the pool asks for prices and moves tokens. Here one of these two has code of its own, and
+/// sends a wallet that could borrow. That finds as little as during a flash loan.
+#[test]
+fn a_token_or_a_feed_with_its_own_code_gets_no_further() {
+    for token in [true, false] {
+        let t = liquidated(ONE, ONE);
+        let (e, user, xlm) = (&t.w.e, &t.user.address, &t.w.xlm);
+        let wallet = relay(&t);
+        let calls = wishes(&t, &wallet.address);
+        let foreign = if token { xlm } else { &t.w.feed.address };
+        let (pool, held) = (&t.pool.address, t.w.balance(&t.pool.address, xlm));
+        e.register_at(foreign, Relay, ());
+        // BLNT's pool stops if it holds less than its books say.
+        e.as_contract(foreign, || e.storage().instance().set(pool, &held));
+        let foreign = RelayClient::new(e, foreign);
+        let go = (wallet.address.clone(), symbol_short!("run"), Vec::new(e));
+        foreign.aim(&vec![e, go]);
+        let list = [(SUPPLY_COLLATERAL, xlm, 5), (DELETE_AUCTION, user, 0)];
+        let before = t.pool.get_positions(&wallet.address);
+        let worked = worked(&t, &wallet, &calls, || {
+            assert_eq!(t.through(&t.user, &list), DONE);
+        });
+        assert_eq!((foreign.worked(), worked), (vec![e, 0], std::vec![0]));
+        assert_eq!(t.pool.get_positions(&wallet.address), before);
+        assert_eq!(t.min(), CLOSED);
+    }
+}
+
 /// A wallet that is a contract gets its turn when the door asks for the signature.
 /// That is before the door has read or opened anything. A second signature for the
-/// pool's own `submit` doesn't help: the pool only takes the one inside the door's.
+/// pool's own `submit` doesn't help: the pool only takes the one inside the door's. The
+/// same with an empty list, which needs no price.
 #[test]
 fn a_wallet_contract_finds_the_pool_closed_while_it_signs() {
     let t = setup();
     let (e, usdc) = (&t.w.e, &t.w.usdc);
     let relay = relay(&t);
     let me = &relay.address;
-    let list = t.requests(&[(BORROW, usdc, 7)]);
-    let args: Vec<Val> = (me, me, me, &list).into_val(e);
-    let inner = [MockAuthInvoke {
-        contract: &t.pool.address,
-        fn_name: "submit",
-        args: args.clone(),
-        sub_invokes: &[],
-    }];
-    let outer = |sub_invokes| MockAuthInvoke {
-        contract: &t.door.address,
-        fn_name: "submit",
-        args: args.clone(),
-        sub_invokes,
-    };
-    let sign = |call: &MockAuthInvoke, nonce| xdr::SorobanAuthorizationEntry {
-        credentials: xdr::SorobanCredentials::Address(xdr::SorobanAddressCredentials {
-            address: me.into(),
-            nonce,
-            signature_expiration_ledger: e.ledger().sequence() + 100,
-            signature: xdr::ScVal::Void,
-        }),
-        root_invocation: call.into(),
-    };
-    let worked = worked(&t, &relay, &wishes(&t, me), || {
-        e.set_auths(&[sign(&outer(&[]), 1), sign(&inner[0], 2)]);
-        assert!(t.door.try_submit(me, me, me, &list).is_err());
-        e.set_auths(&[sign(&outer(&inner), 3)]);
-        assert_eq!(answer(t.door.try_submit(me, me, me, &list)), DONE);
-    });
-    assert_eq!(worked, [0, 1, 2, 3, 4]);
-    assert_eq!((t.min(), t.door.used(usdc) / UNIT), (CLOSED, 8));
+    for (price, list) in [(ONE, std::vec![(BORROW, usdc, 7)]), (BAD, List::new())] {
+        e.mock_all_auths();
+        t.round(price);
+        let list = t.requests(&list);
+        let args: Vec<Val> = (me, me, me, &list).into_val(e);
+        let inner = [MockAuthInvoke {
+            contract: &t.pool.address,
+            fn_name: "submit",
+            args: args.clone(),
+            sub_invokes: &[],
+        }];
+        let outer = |sub_invokes| MockAuthInvoke {
+            contract: &t.door.address,
+            fn_name: "submit",
+            args: args.clone(),
+            sub_invokes,
+        };
+        let sign = |call: &MockAuthInvoke, nonce| xdr::SorobanAuthorizationEntry {
+            credentials: xdr::SorobanCredentials::Address(xdr::SorobanAddressCredentials {
+                address: me.into(),
+                nonce: nonce + price as i64,
+                signature_expiration_ledger: e.ledger().sequence() + 100,
+                signature: xdr::ScVal::Void,
+            }),
+            root_invocation: call.into(),
+        };
+        let worked = worked(&t, &relay, &wishes(&t, me), || {
+            e.set_auths(&[sign(&outer(&[]), 1), sign(&inner[0], 2)]);
+            assert!(t.door.try_submit(me, me, me, &list).is_err());
+            e.set_auths(&[sign(&outer(&inner), 3)]);
+            assert_eq!(answer(t.door.try_submit(me, me, me, &list)), DONE);
+        });
+        assert_eq!(worked, [0, 1, 2, 3, 4]);
+        assert_eq!((t.min(), t.door.used(usdc) / UNIT), (CLOSED, 8));
+    }
 }
 
 /// One transaction: the door fails or refuses in eight ways, each time the error is
@@ -841,4 +901,30 @@ fn one_loan_or_withdrawal_anywhere_in_a_list_is_judged() {
         assert_eq!(answer(r), bad);
     }
     assert_eq!(t.through(&t.user, &[(DELETE_AUCTION, user, 0)]), DONE);
+}
+
+/// It isn't counted, and makes no room for another loan either. All in one ledger.
+#[test]
+fn what_only_brings_something_leaves_the_ceiling_alone() {
+    let t = setup();
+    let (usdc, xlm) = (&t.w.usdc, &t.w.xlm);
+    cap(&t, 100);
+    let borrow = |n| t.through(&t.user, &[(BORROW, usdc, n)]);
+    let bring = |used| {
+        for one in [
+            (REPAY, usdc, 50),
+            (SUPPLY_COLLATERAL, xlm, 50),
+            (SUPPLY, usdc, 50),
+        ] {
+            assert_eq!(t.through(&t.user, &[one]), DONE);
+            assert_eq!(t.door.used(usdc) / UNIT, used);
+        }
+    };
+    bring(0);
+    assert_eq!(borrow(60), DONE);
+    bring(60);
+    assert_eq!(borrow(41), over_ceiling());
+    assert_eq!(borrow(39), DONE);
+    bring(99);
+    assert_eq!(borrow(2), over_ceiling());
 }

@@ -164,5 +164,5 @@ If XLM's own median had to be normal too, three rounds on 4 December would have 
 - Liquidations aren't in here. The two pools had seven in those days ([the list](../real-loans/liquidations.csv)). Five paid the debt back at once and would not have asked the door. Two, on BLNT Fixed, kept it. We didn't judge those two, but all three prices passed at every round of those days.
 - We judged when a round of the feed came in and when a request came. A source can be too old in between.
 - That a source stands still at the worst moment and somebody moves the feed as well has not happened in this data. The table above only says what it could have cost.
-- BLNT Fixed runs a fork's pool code. We never tried the door on that code.
+- BLNT Fixed runs a fork's pool code. These counts say nothing about that code. [The door has since run on a copy of it](../../docs/DOOR.md#costs-and-checks).
 - `contracts.json` holds the compiled contracts of others for that test, under their own licenses, not ours. RedStone and Chainlink: Business Source License 1.1 (`LICENSE-redstone.txt`, `LICENSE-chainlink.txt`). Reflector's feed, the issuer's copy of it and the pools' price contract: MIT (`LICENSE-mit.txt`).

@@ -176,7 +176,8 @@ fn a_pool_that_was_never_opened_stays_frozen_for_good() {
 /// and a second source. The figures mean something only on the built WASMs.
 #[test]
 fn what_the_way_through_the_door_costs() {
-    let codes: [(&str, fn(u32) -> T); 2] = [("Precept", bare), ("the other tests' pool", bare_at)];
+    type Setup = fn(u32) -> T;
+    let codes: [(&str, Setup); 2] = [("Precept", bare), ("the other tests' pool", bare_at)];
     for (name, bare) in codes {
         for door in [false, true] {
             let t = bare(ON_ICE);

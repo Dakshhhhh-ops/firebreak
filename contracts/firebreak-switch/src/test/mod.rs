@@ -5,6 +5,7 @@
 //! instead of the native code.
 extern crate std;
 
+mod attacks;
 mod limits;
 mod loans;
 mod others;
@@ -13,6 +14,8 @@ mod precept;
 mod random;
 #[path = "../../../firebreak-door/src/test/signed.rs"]
 mod signed;
+#[path = "../../../firebreak-door/src/test/twins.rs"]
+mod twins;
 mod ways;
 
 use crate::*;
