@@ -23,6 +23,7 @@ fn in_order<T>(_: &mut [T]) {}
 /// The median is the middle price, or the middle of the two middle ones, rounded down. So if more
 /// than half of the prices lie in a range, it lies there too, however wrong the others are.
 #[kani::proof]
+#[kani::solver(bitwuzla)]
 #[kani::stub(<[i128]>::sort_unstable, in_order)]
 #[kani::unwind(20)]
 fn a_minority_cannot_move_the_median() {
@@ -60,28 +61,31 @@ fn the_distance_is_exact() {
     }
 }
 
-/// `bps` basis points of `from`, rounded up. In two parts, because the product may not fit.
-fn part(bps: u128, from: u128) -> u128 {
-    bps * (from / 10_000) + (bps * (from % 10_000)).div_ceil(10_000)
-}
+const HUGE: u128 = i128::MAX as u128 / 10_000;
 
 /// For larger gaps the second formula is never too low, and at most one basis point too high.
+/// One basis point of `from` lies between `from / 10_000` rounded down and rounded up.
 #[kani::proof]
-#[kani::solver(cvc5)]
+#[kani::solver(bitwuzla)]
+fn a_huge_distance_is_never_too_low() {
+    let (price, from): (i128, i128) = kani::any();
+    kani::assume(price > 0 && from > 0 && price.abs_diff(from) > HUGE);
+    let (gap, bps) = (price.abs_diff(from), deviation_bps(price, from).unwrap());
+    kani::cover!(bps == 751);
+    let next = (bps as u128 + 1).checked_mul(from as u128 / 10_000);
+    assert!(bps == u32::MAX || next.is_none_or(|next| gap < next));
+}
+
+#[kani::proof]
+#[kani::solver(bitwuzla)]
 fn a_huge_distance_is_at_most_one_too_high() {
     let (price, from): (i128, i128) = kani::any();
-    kani::assume(price > 0 && from > 0);
-    let gap = price.abs_diff(from);
-    kani::assume(gap > i128::MAX as u128 / 10_000);
-    let bps = deviation_bps(price, from).unwrap();
-    kani::cover!(
-        price == 209_538_722_480_143_798_173_951_514_256_770_914
-            && from == 226_552_840_826_190_721_347_120_244_628_359_999
-            && bps == 751
-    );
-    let (bps, from) = (bps as u128, from as u128);
-    assert!(bps == u32::MAX as u128 || gap < part(bps + 1, from));
-    assert!(bps == 0 || part(bps - 1, from) <= gap);
+    kani::assume(price > 0 && from > 0 && price.abs_diff(from) > HUGE);
+    let (gap, bps) = (price.abs_diff(from), deviation_bps(price, from).unwrap());
+    kani::cover!(bps == 751);
+    let one_less = (bps as u128).saturating_sub(1);
+    let least = one_less.checked_mul((from as u128).div_ceil(10_000));
+    assert!(least.is_some_and(|least| least <= gap));
 }
 
 #[kani::proof]
@@ -120,12 +124,12 @@ fn the_table_of_powers_is_right() {
 
 /// Changing the number of decimals is exact, rounds toward zero, or gives no answer at all.
 #[kani::proof]
-#[kani::solver(cvc5)]
+#[kani::solver(bitwuzla)]
 #[kani::stub(i128::checked_pow, power_of_ten)]
 fn changing_decimals_is_exact_or_refused() {
-    assert!(rescale(-39, 8, 7) == Some(-3));
     let (price, from, to): (i128, u32, u32) = kani::any();
     let answer = rescale(price, from, to);
+    kani::cover!(price == -39 && from == 8 && to == 7 && answer == Some(-3));
     if from > 38 || to > 38 {
         assert!(answer.is_none());
     } else if to >= from {

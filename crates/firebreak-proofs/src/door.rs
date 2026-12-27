@@ -163,6 +163,7 @@ fn any_positions() -> pool::Positions {
 /// An asset uses up nothing if its debt didn't grow and its collateral didn't shrink. So a request
 /// that only adds collateral or pays back debt never counts, whatever else is in it.
 #[kani::proof]
+#[kani::solver(bitwuzla)]
 #[kani::stub(mul_div_up, any_rounded_up)]
 #[kani::stub(kani::mem::cbmc::same_allocation, crate::inside_the_list)]
 #[kani::unwind(10)]
@@ -178,7 +179,7 @@ fn adding_and_paying_back_never_count() {
 
 /// Whatever leaves out of step with the part of the debt that was paid back counts in full.
 #[kani::proof]
-#[kani::solver(cvc5)]
+#[kani::solver(bitwuzla)]
 #[kani::stub(mul_div_up, any_rounded_up)]
 #[kani::stub(kani::mem::cbmc::same_allocation, crate::inside_the_list)]
 #[kani::unwind(10)]
@@ -192,6 +193,7 @@ fn whatever_leaves_out_of_step_counts() {
     let share = still_owed(&before.liabilities, &after.liabilities);
     let (debt, taken) = counted(&before, &after, share, i);
 
+    kani::cover!(share < RATE && owed_after > 0 && taken == 0 && held_after < held_before);
     assert!((0..=RATE).contains(&share));
     assert!(debt >= 0 && debt >= owed_after - owed_before);
     assert!(share == RATE || owed_after * RATE <= owed_before * share);

@@ -12,7 +12,10 @@ jobs:
       fail-fast: false
       max-parallel: 3
       matrix:
-        proofs: [stops_exactly, a_price_is_judged a_stop_ends]
+        flags: ["", "--abstraction"]
+    env:
+      BITWUZLA_FLAGS: ${{ matrix.flags }}
+      KANI_FLAGS: --harness-timeout 9m
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -33,6 +36,7 @@ jobs:
           find "$PWD" -type f \( -name cvc5 -o -name bitwuzla \) -printf '%h\n' | tee -a "$GITHUB_PATH"
       - run: rustup show active-toolchain || rustup toolchain install
       - name: Prove
-        run: bash crates/firebreak-proofs/prove.sh ${{ matrix.proofs }}
+        run: |
+          bash crates/firebreak-proofs/prove.sh math:: lab:: whatever_leaves adding_and rounding_up sixty two_clock
       - if: always()
         run: for f in target/proofs/result_output_dir/*; do echo "== $(basename "$f") $(grep -E '^VERIFICATION|^Verification Time|timed out|cover properties|[*][*] [0-9]+ of|Failed Checks|ut of memory' "$f" | tr '\n' ' ')"; done

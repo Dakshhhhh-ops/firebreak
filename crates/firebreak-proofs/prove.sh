@@ -17,13 +17,13 @@ cat > "$bin/bitwuzla" <<END
 # Kani's translator (CBMC 6.11) swaps the result of a multiplication with its overflow flag when it
 # writes for this solver. Then true statements fail. This swaps them back.
 sed -i -E 's/\(concat (\(\(_ extract [0-9]+ 0\) (prod|\?sum)\)) (\(ite [^#]* #b1 #b0\))\)/(concat \3 \1)/g' "\${@: -1}"
-exec "$(command -v bitwuzla)" "\$@"
+exec "$(command -v bitwuzla)" ${BITWUZLA_FLAGS:-} "\$@"
 END
 chmod +x "$bin"/*
 PATH=$bin:$PATH
 
 kani=(cargo kani "${@/#/--harness=}" --target-dir "$out" -Z stubbing -Z unstable-options
-  --no-memory-safety-checks --no-assertion-reach-checks)
+  --no-memory-safety-checks --no-assertion-reach-checks ${KANI_FLAGS:-})
 "${kani[@]}" --only-codegen
 
 # Kani can't see that the loops over the second sources end after four turns. If a limit here were
