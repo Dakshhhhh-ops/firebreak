@@ -155,4 +155,4 @@ const lane = async (which: Case[]) => { for (const c of which) results.push(awai
 const quiet = cases.filter((c) => c.lane === 'none'), half = Math.ceil(quiet.length / 2);
 await Promise.all([lane(cases.filter((c) => c.lane === 'door')), lane(cases.filter((c) => c.lane === 'live')), lane(quiet.slice(0, half)), lane(quiet.slice(half))]);
 console.log(`${results.filter((r) => r.ok).length} of ${results.length} as they should be`);
-writeFileSync(join(OUT, 'trouble.json'), JSON.stringify({ site: SITE, results }, (_, v) => (typeof v === 'bigint' ? String(v) : v), 1) + '\n');
+writeFileSync(join(OUT, 'trouble.json'), JSON.stringify({ site: process.env.VERSION ?? SITE, results }, (_, v) => (typeof v === 'bigint' ? String(v) : v), 1) + '\n');

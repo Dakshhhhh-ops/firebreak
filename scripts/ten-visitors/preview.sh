@@ -14,5 +14,5 @@ npm run build
 nohup npx vite preview --port 4173 --strictPort > "$there/preview.log" 2>&1 &
 for _ in $(seq 30); do curl -sf -o /dev/null http://localhost:4173 && break; sleep 1; done
 curl -sf -o /dev/null http://localhost:4173
-[ -z "${GITHUB_ENV:-}" ] || echo "SITE=http://localhost:4173" >> "$GITHUB_ENV"
+[ -z "${GITHUB_ENV:-}" ] || printf '%s\n' "SITE=http://localhost:4173" "VERSION=branch $1, commit $(git rev-parse --short HEAD), not online yet" "FIREBREAK_DEPLOYMENTS=$there/deployments" >> "$GITHUB_ENV"
 cd "$here"

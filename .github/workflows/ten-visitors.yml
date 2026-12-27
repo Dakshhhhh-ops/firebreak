@@ -93,6 +93,9 @@ jobs:
           pattern: visits-*
           path: out
           merge-multiple: true
+      - run: |
+          branch=${BRANCH:-$(sed -n 's/.*\[preview \([A-Za-z0-9._/-]*\)\].*/\1/p' <<< "$MESSAGE" | head -1)}
+          [ -z "$branch" ] || bash scripts/ten-visitors/preview.sh "$branch"
       - run: node scripts/ten-visitors/visitors.ts table out
       - if: always()
         run: node scripts/ten-visitors/visitors.ts links out

@@ -318,7 +318,7 @@ async function visit(machine: string) {
     await sleep(i * 3_000);
     return tour(v, plan);
   }));
-  const saved: Saved = { machine, site: SITE, script, started, plan, visits };
+  const saved: Saved = { machine, site: process.env.VERSION ?? SITE, script, started, plan, visits };
   writeFileSync(join(OUT, `${machine}.json`), JSON.stringify(saved, null, 1) + '\n');
 }
 
@@ -360,7 +360,7 @@ async function table(folder: string) {
   const saved = load(folder), lines: string[] = [], faults: string[] = [];
   const say = (s = '') => { lines.push(s); console.log(s); };
   const { plan, script } = saved[0], visits = saved.flatMap((s) => s.visits), judged: Judged[] = [];
-  say(`Site ${SITE}, ${script}. The draw: ledger ${plan.ledger}, hash ${plan.hash}. Everybody pressed within ${WINDOW} seconds after ${utc(plan.press_at)}.`);
+  say(`Site: ${saved[0].site}, ${script}. The draw: ledger ${plan.ledger}, hash ${plan.hash}. Everybody pressed within ${WINDOW} seconds after ${utc(plan.press_at)}.`);
   say();
   say('| Visitor | Steps passed | Start page usable after | Big button: end of the first press | Presses until a true result | From the first press to the result | Of that, waiting for a turn | Console errors | Cut off or covered |');
   say('|---|---|---|---|---|---|---|---|---|');
