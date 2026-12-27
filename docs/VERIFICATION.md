@@ -4,13 +4,13 @@ These results cover the incident journal, watcher, Resilience Lab, market eviden
 
 | Suite | Passed | Other |
 |---|---:|---|
-| Rust workspace | 293 | One testnet transaction test intentionally ignored |
-| TypeScript SDK | 50 | Type check passed |
+| Rust workspace | 295 | One testnet transaction test intentionally ignored |
+| TypeScript SDK | 57 | Type check passed |
 | Pool census | 47 | Type check passed |
 | Web | 95 | Type check and production build passed |
-| Total | 485 | Zero test failures |
+| Total | 494 | Zero test failures |
 
-Of the Rust tests, 74 are the price door's. The operational checks below are from 26 December. Six adapter tests and one governance review test also passed against compiled Soroban WASM. Each test counts once in the workspace total. The browser checks, offline demo and read-only RPC checks are separate. Rust formatting and Clippy with warnings denied both passed.
+Of the Rust tests, 76 are the price door's. The operational checks below are from 26 December. Six adapter tests and one governance review test also passed against compiled Soroban WASM. Each test counts once in the workspace total. The browser checks, offline demo and read-only RPC checks are separate. Rust formatting and Clippy with warnings denied both passed.
 
 ## Reproduce
 

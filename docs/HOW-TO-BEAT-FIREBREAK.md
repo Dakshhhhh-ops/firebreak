@@ -21,6 +21,7 @@ Two words first. A **false price** is far from what the thing is worth. The **st
 |---|---|---|
 | **Use up its limit per hour** | Nobody else can borrow for one to two hours. It costs little more than fees. The owner can end it with a higher limit | [Test](../contracts/firebreak-door/src/test/ceiling.rs) `a_blocker_pays_almost_nothing_and_the_owner_can_end_it`, [what it costs](DOOR.md#using-it-up-on-purpose) |
 | **Silence the second price source** | The door refuses every new loan. People in debt have to repay in full to get their collateral back, until the source answers or the owner acts | [Test](../contracts/firebreak-door/src/test/prices.rs) `without_a_second_source_nothing_passes` |
+| **Keep a borrower from saving their loan.** Start its liquidation while the pool's price is false, then keep one of the two sources wrong | They can stop it only by paying back all they owe in one request. Without the door, more collateral or a smaller debt would do. After about 33 minutes the liquidation gives their collateral away for nothing. The owner can end it with another second source | [Test](../contracts/firebreak-door/src/test/attacks.rs) `one_wrong_source_keeps_them_waiting_longer_than_the_liquidation_takes`, [more](DOOR.md#limits) |
 
 ## Get the loan before the stop
 

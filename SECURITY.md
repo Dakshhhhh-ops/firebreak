@@ -17,7 +17,7 @@ We attacked it ourselves before anything was released. [DOOR-ATTACKS.md](docs/DO
 What still gets through, or can go wrong ([the full list](docs/DOOR.md#limits)):
 
 - **Two price sources that are false together,** or that climb slowly together. Then only the limit per hour is left, for each asset. In [our recorded run](docs/PROOF.md#the-price-door) the door paid $9,857 that way, against collateral worth $162. The contract can't tell whether two sources read the same thin market. Adding another second source doesn't help against that: one that agrees is enough, so two are only as good as the weaker one.
-- **Liquidations, and the sales of the pool's insurance fund.** They run straight at the pool, also at a false price, and Blend has no setting that stops them.
+- **Liquidations, and the sales of the pool's insurance fund.** They run straight at the pool, also at a false price, and Blend has no setting that stops them. While one runs and a price is refused, the borrower can save the loan only by paying back everything in one request ([more](docs/DOOR.md#limits)).
 - **Blocking others.** Anybody with collateral can use up the limit per hour and keep new loans out for one to two hours, for little more than fees. The owner can raise the limit at once.
 - **People in debt can be stuck.** If a price source goes silent or the door has a bug, they have to repay in full to get their collateral back, until the owner calls `give_back`.
 - **The owner's key.** Whoever has it has the pool. If it is lost, nobody can take the pool back.

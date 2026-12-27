@@ -28,6 +28,7 @@ Nobody can slip in between steps 3 and 4. Soroban, Stellar's contract system, re
 | Take over a debt from a liquidation and keep it | Refused | Only if the prices pass, and it counts like a loan |
 | Take over a debt from a liquidation and repay it at once, owing nothing else | Works | Works, at any price |
 | Cancel a liquidation of your own loan while in debt | Refused | Only if the prices pass |
+| Cancel it and pay back everything in the same request | Works | Works, at any price |
 | **Start a liquidation** | **Works, also at a bad price** | Not needed |
 
 The borrower signs one call: the door's, with the pool's call and the token transfers inside it. That signature is worth nothing for another amount, another receiver, a second time, or straight at the pool.
@@ -111,7 +112,7 @@ Who can't act in that moment, if they hold or owe the asset that crashed:
 
 - people in debt who want to borrow more, or to take collateral out without paying everything back
 - liquidators who want to keep the debt they take over, or who already have a debt in this pool. When the prices pass again, what they keep is still bound by the ceiling
-- people who want to cancel a liquidation of their own loan
+- people who want to cancel a liquidation of their own loan, unless they pay back everything in the same request
 
 For how long depends on the policy. If the second source decides alone (`require_ref` on), until both sources agree, which can be in the same round. If the feed's own history has to be normal as well (off), until the new price has filled half of it: 50 minutes after the first round at that price. A price that keeps moving starts the wait again. If the second source goes silent, it lasts until that one answers or the owner changes the policy.
 
@@ -178,7 +179,7 @@ A test compares the arguments in both contract files, so we notice if they drift
 
 - **It needs the full admin role.** We found no large open mainnet pool that could install it today. Fixed v2.1 can't: its admin is a contract that may only set the status.
 - **It excludes the emergency stop.** Both need to be the pool's admin.
-- **Liquidations at a bad price stay open.** Anybody can start one straight at the pool, and Blend has no setting that stops it. A borrower can cancel a false one through the door once the prices pass again.
+- **Liquidations at a bad price stay open.** Anybody can start one straight at the pool, and Blend has no setting that stops it. While it runs, Blend takes nothing from that borrower unless the same request cancels it, and the door lets them cancel only when the prices pass. Until then one thing helps: paying back everything in one request. Without the door, more collateral or a smaller debt would do. The door sets no limit to that time. It lasts as long as one of the two sources is wrong, and after 400 ledgers (about 33 minutes) the liquidation gives the collateral away for nothing. The owner can end it earlier with another second source. Our test [`a_liquidation_at_a_refused_price_ends_only_with_the_whole_debt`](../contracts/firebreak-door/src/test/attacks.rs) has every case, next to the same pool without the door.
 - **The door does not see liquidations.** They run straight at the pool on Blend's own terms: the longer nobody bids, the less the bidder pays, down to nothing after [400 ledgers](https://github.com/blend-capital/blend-contracts-v2/blob/0bf9b74d22affa230554c0422d29936011c61e75/pool/src/auctions/auction.rs#L212-L221), about 33 minutes. So a pool with the door still needs somebody who bids, as every Blend pool does. Debt that is left over goes to the backstop.
 - **The pool's insurance fund (the backstop) sells bad debts and interest at the pool's own price, straight at the pool.** A false price can make it sell at a loss. The door doesn't stop that, and Blend has no setting that does.
 - **If the door breaks, borrowers must repay in full to leave,** until the owner calls `give_back`. The same holds when a price source goes silent.

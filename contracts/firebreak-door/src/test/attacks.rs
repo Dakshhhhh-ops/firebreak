@@ -672,3 +672,128 @@ fn giving_back_during_a_liquidation_changes_nothing_in_it() {
     assert!(t.pool.try_get_auction(&0, user).is_err());
     assert_eq!(t.min(), CLOSED);
 }
+
+// ---- somebody who is being liquidated
+
+/// USTRY was at a seventh on the feed for one round, and a stranger started the
+/// liquidation of `user`. Now it is at these prices on the feed and the second source.
+fn liquidated(feed: i128, second: i128) -> T {
+    let t = setup();
+    let e = &t.w.e;
+    t.round(ONE / 7);
+    let (debt, collateral) = (vec![e, t.w.usdc.clone()], vec![e, t.w.ustry.clone()]);
+    t.pool
+        .new_auction(&0, &t.user.address, &debt, &collateral, &50);
+    t.rounds(1, feed, second);
+    t
+}
+
+/// What they could send. The first two are refused by any Blend pool while the
+/// liquidation runs, the others cancel it as well.
+fn ways_out(t: &T) -> [List<(u32, &Address, i128)>; 6] {
+    let (usdc, xlm) = (&t.w.usdc, &t.w.xlm);
+    let cancel = (DELETE_AUCTION, &t.user.address, 0);
+    [
+        std::vec![(REPAY, usdc, 60)],
+        std::vec![(SUPPLY_COLLATERAL, xlm, 500)],
+        std::vec![cancel],
+        std::vec![cancel, (SUPPLY_COLLATERAL, xlm, 500)],
+        std::vec![cancel, (REPAY, usdc, 60)],
+        std::vec![cancel, (REPAY, usdc, 200)], // everything. Blend sends back the rest
+    ]
+}
+
+/// A LIMIT. Without the door, more collateral or a smaller debt cancels it at once, if
+/// that is enough at the pool's price. With the door this waits until the prices pass.
+/// Until then only paying everything back works, and that also straight at the pool.
+#[test]
+fn a_liquidation_at_a_refused_price_ends_only_with_the_whole_debt() {
+    for (feed, second) in [(ONE, ONE), (ONE / 7, ONE), (ONE, ONE / 2)] {
+        for i in 0..6 {
+            let straight = |t: &T| t.direct(&t.user, &ways_out(t)[i]).map(|_| Outcome::Done);
+            let all = i == 5;
+
+            let t = liquidated(feed, second);
+            t.door.give_back(&t.owner);
+            let without_the_door = straight(&t);
+            let want = match i {
+                0 | 1 => Err(Some(1212)), // a liquidation is running
+                2 if feed < ONE => Err(Some(INVALID_HF)),
+                _ => DONE,
+            };
+            assert_eq!(without_the_door, want, "{feed} {second} {i}");
+
+            let shut = want == DONE && !all;
+            let at_the_pool = if shut {
+                Err(Some(MIN_COLLATERAL))
+            } else {
+                want.clone()
+            };
+            let answer = straight(&liquidated(feed, second));
+            assert_eq!(answer, at_the_pool, "{feed} {second} {i}");
+
+            let t = liquidated(feed, second);
+            let through = if feed == second || all {
+                want
+            } else {
+                refused(&t.w.ustry, Why::Abnormal)
+            };
+            assert_eq!(
+                t.through(&t.user, &ways_out(&t)[i]),
+                through,
+                "{feed} {second} {i}"
+            );
+        }
+    }
+}
+
+/// A LIMIT. That lasts for as long as one of the two sources stays wrong. Here it is the
+/// second one, and the pool's own price is right all the time.
+#[test]
+fn one_wrong_source_keeps_them_waiting_longer_than_the_liquidation_takes() {
+    let cancel = |t: &T| t.through(&t.user, &[(DELETE_AUCTION, &t.user.address, 0)]);
+    let wait = |ledgers| {
+        let t = liquidated(ONE, ONE / 2);
+        for _ in 0..=ledgers / ROUND_LEDGERS {
+            assert_eq!(cancel(&t), refused(&t.w.ustry, Why::Abnormal));
+            t.rounds(1, ONE, ONE / 2);
+        }
+        t
+    };
+    // Nobody bids. After 400 ledgers it gives the collateral away for nothing.
+    let t = wait(400);
+    let fill = [(FILL_LIQUIDATION, &t.user.address, 100)];
+    assert_eq!(t.direct(&t.spare, &fill), Ok(()));
+    let (debt, collateral) = t.holds(&t.spare);
+    assert!(debt == 0 && collateral > 400 * UNIT);
+
+    // If nobody has taken it after 500 ledgers, Blend lets anybody delete it.
+    let t = wait(400);
+    let delete = |t: &T| t.pool.try_del_auction(&0, &t.user.address).is_ok();
+    assert!(!delete(&t));
+    t.rounds(2, ONE, ONE / 2);
+    assert!(delete(&t));
+    assert_eq!(t.direct(&t.user, &[(REPAY, &t.w.usdc, 60)]), Ok(()));
+
+    // The first round with both sources right ends it before that.
+    let t = wait(200);
+    t.round(ONE);
+    assert_eq!(cancel(&t), DONE);
+
+    // So does the owner, with another second source.
+    let t = wait(200);
+    let (pool, ustry) = (&t.pool.address, &t.w.ustry);
+    let honest = deploy_feed(&t.w.e, 14);
+    let now = t.w.e.ledger().timestamp();
+    honest.set_price(&FeedAsset::Stellar(ustry.clone()), &ONE, &now);
+    let mut policy = t.engine.policy(pool, ustry).unwrap();
+    policy.refs = vec![
+        &t.w.e,
+        RefCfg {
+            source: RefSource::Sep40(honest.address.clone(), Name::Stellar(ustry.clone())),
+            max_age: 600,
+        },
+    ];
+    t.engine.set_policy(pool, ustry, &policy);
+    assert_eq!(cancel(&t), DONE);
+}
