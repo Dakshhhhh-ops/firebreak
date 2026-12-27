@@ -6,7 +6,8 @@
 //!
 //! The lending pools here are our own, new and empty, on Blend's pool code. The tokens are stand-ins at
 //! the real tokens' addresses, because the price contracts know assets by address. Signatures are mocked.
-use firebreak_backfill::{data, load};
+use firebreak_backfill::{blend, data, load};
+use firebreak_core::Round;
 use firebreak_fixtures::{
     deploy_pool, pool, reserve_config, Backstop, BORROW, SUPPLY_COLLATERAL, UNIT,
 };
@@ -623,9 +624,15 @@ fn a_feed_that_climbs_by_10_percent_a_round_gets_no_loan() {
         let loan = t.too_much(&real, 1_000 * UNIT);
         let (mut price, mut paid) = (real.clone(), Vec::new());
         for round in 1..=49 + 20 {
-            price[0] = climb(price[0], real[0]);
+            let before = price[0];
+            price[0] = climb(before, real[0]);
             assert_eq!(price[0] == real[0] * 101, round >= 49);
             t.next(&price);
+            // YieldBlox's own price contract refused a step above 10%. None of these is.
+            let ts = t.newest(asset).timestamp;
+            let steps =
+                [(price[0], ts), (before, ts - ROUND)].map(|(price, ts)| Round { price, ts });
+            assert!(blend::accepted(t.now(), &steps).is_ok());
             if asset == "USTRY" {
                 t.issuer_says(t.now() - 20, real[0]);
             }

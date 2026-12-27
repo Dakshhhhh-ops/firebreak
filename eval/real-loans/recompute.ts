@@ -50,7 +50,7 @@ export function loadFeed(name: FeedName): Row[] {
   });
 }
 /** How many rounds were written in a ledger before this one. A round in the same ledger doesn't count: it may have come after the loan. */
-export function known(feed: Row[], ledger: number): number {
+export function known(feed: { ledger: number }[], ledger: number): number {
   let lo = 0, hi = feed.length;
   while (lo < hi) {
     const mid = (lo + hi) >> 1;
@@ -60,7 +60,7 @@ export function known(feed: Row[], ledger: number): number {
   return lo;
 }
 /** The newest 20 prices of one asset, newest first, as the recorder keeps them. */
-function rounds(feed: Row[], asset: string, ledger: number): Round[] {
+export function rounds(feed: Row[], asset: string, ledger: number): Round[] {
   const out: Round[] = [];
   for (let i = known(feed, ledger) - 1; i >= 0 && out.length < 20; i--) if (asset in feed[i].prices) out.push({ price: feed[i].prices[asset], ts: feed[i].ts });
   return out;
