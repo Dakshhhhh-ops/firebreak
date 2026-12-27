@@ -17,7 +17,7 @@ Found a way to get money past the price door? Tell us in [issue 2](https://githu
 | `examples` | An app that borrows through the door, and the settings of a new pool |
 | `experiments` | Earlier ideas. Tested on every push, not deployed, and not part of the lock |
 
-[docs/SPEC.md](docs/SPEC.md) has the full rules of the emergency stop, [docs/DOOR.md](docs/DOOR.md) those of the door.
+[docs/SPEC.md](docs/SPEC.md) has the full rules of the emergency stop, [docs/DOOR.md](docs/DOOR.md) those of the door. [docs/VERIFICATION.md](docs/VERIFICATION.md) counts the tests.
 
 ## Test a change
 

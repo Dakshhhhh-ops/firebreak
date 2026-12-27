@@ -91,13 +91,12 @@ Mainnet census of 27 Dec 2026, read at 15:17 to 15:20 UTC, ledgers 66218633 to 6
 
 | Claim | Source | How to check |
 |---|---|---|
-| Six opened pools, with status and share of backstop queued: FixedV2 5.20%, FixedV2.1 6.99%, YieldBloxV2 42.40%, Orbit 75.21%, Forex 94.98%, Etherfuse 53.28% | Census `pools[].status`, `status_name`, `backstop_q4w_pct` | Rerun the census |
+| The status of the six opened pools of the census | Census `pools[].status`, `status_name` | Rerun the census |
 | Supplied and borrowed for each of the six; for Forex only XLM is priced | Census `pools[].money` (`supplied_usd`, `borrowed_usd`, `not_priced`) | Rerun the census |
 | What Blend would accept from each admin now; only Frozen for Orbit and Forex | Census `pools[].status_allowed_now` | `npm test`, or rerun the census |
 | Blend's status rules: an admin can set Active only with the backstop minimum met and under 50% queued, On-Ice only under 75%, Frozen always | Blend's [pool/src/pool/status.rs](https://github.com/blend-capital/blend-contracts-v2/blob/main/pool/src/pool/status.rs), `execute_set_pool_status`; applied in `packages/census/src/census.ts` | Read both; `npm test` |
 | On-Ice stops new borrows, Frozen also stops new supply, withdraw and repay work in both | "Level 2 or level 4" in `docs/handoff/contracts.md`; guardian tests `level_2_stops_borrow_and_flash_loan_but_not_withdraw_or_repay`, `level_4_still_lets_users_out` | `make test-contracts` |
 | Blend would refuse Active for five of the six | Census `status_allowed_now` has no Active for them; `backstop_data.threshold_met` is false | Rerun the census |
-| The old v2 backstop's LP token holds 11.4 BLND and 0.020 USDC | Census `backstops[0].lp` (11.3586659 and 0.0197233) | Rerun the census |
 | FixedV2 can't install: no signer weight above 0, so nobody can sign | Census `pools[]` FixedV2 `account.signers`, `account.locked`, `can_install` | Look up the admin account on Horizon |
 | YieldBloxV2 can install through a governor vote of about 168 h | Census `pools[]` YieldBloxV2 `governor` (34,560 + 51,840 + 34,560 = 120,960 ledgers at about 5 s) | Read the governor's settings on mainnet |
 | Orbit, Forex and Etherfuse can install: their admin accounts have enough signer weight. This does not show anyone still holds the keys | Census `account.signers`, `account.thresholds`, `account.can_sign` | Look up the admin accounts on Horizon |
