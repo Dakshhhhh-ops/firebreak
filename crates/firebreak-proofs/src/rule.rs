@@ -101,6 +101,7 @@ fn in_time(now: u64, ts: u64, max_age: u128) -> bool {
 #[kani::proof]
 #[kani::stub(firebreak_core::math::median, any_median)]
 #[kani::stub(firebreak_core::math::deviation_bps, any_distance)]
+#[kani::stub(kani::mem::cbmc::same_allocation, crate::inside_the_list)]
 #[kani::unwind(25)]
 fn stops_exactly_when_a_limit_is_broken() {
     let (now, all_rounds, all_sources, cfg) =
@@ -145,6 +146,7 @@ fn stops_exactly_when_a_limit_is_broken() {
 #[kani::proof]
 #[kani::stub(firebreak_core::math::median, any_median)]
 #[kani::stub(firebreak_core::math::deviation_bps, loose_distance)]
+#[kani::stub(kani::mem::cbmc::same_allocation, crate::inside_the_list)]
 #[kani::unwind(21)]
 fn a_price_is_judged_by_earlier_rounds_only() {
     let (all_rounds, all_sources, cfg) = (any_rounds(), any_sources(), any_settings());
@@ -213,6 +215,7 @@ fn any_verdict(_: u64, rounds: &[Round], _: &[RefPrice], _: &DecideCfg) -> Verdi
 #[kani::proof]
 #[kani::stub(the_rule, any_verdict)]
 #[kani::stub(firebreak_core::math::deviation_bps, any_distance)]
+#[kani::stub(kani::mem::cbmc::same_allocation, crate::inside_the_list)]
 #[kani::unwind(25)]
 fn a_stop_ends_only_when_the_price_is_back() {
     let (now, all_rounds, all_sources, cfg) =

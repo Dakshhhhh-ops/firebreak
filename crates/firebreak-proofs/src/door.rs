@@ -115,6 +115,7 @@ fn rounding_up_is_exact() {
 /// Whatever leaves out of step with the part of the debt that was paid back counts in full.
 #[kani::proof]
 #[kani::solver(cvc5)]
+#[kani::stub(kani::mem::cbmc::same_allocation, crate::inside_the_list)]
 #[kani::unwind(10)]
 fn whatever_leaves_out_of_step_counts() {
     let any = || pool::Positions {

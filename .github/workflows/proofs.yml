@@ -13,8 +13,10 @@ jobs:
       max-parallel: 3
       matrix:
         include:
-          - part: profile
-            tries: "cadical rule::a_price_is_judged_by_earlier_rounds_only --no-memory-safety-checks --cbmc-args --write-solver-stats-to /home/runner/work/_temp/smt/r1.json;cadical rule::a_stop_ends_only_when_the_price_is_back --no-memory-safety-checks --cbmc-args --write-solver-stats-to /home/runner/work/_temp/smt/r3.json;cadical rule::stops_exactly_when_a_limit_is_broken --no-memory-safety-checks --cbmc-args --write-solver-stats-to /home/runner/work/_temp/smt/r2.json;cadical math::a_minority_cannot_move_the_median"
+          - part: rule
+            tries: "cadical rule::a_stop_ends_only_when_the_price_is_back --no-memory-safety-checks;cadical rule::a_price_is_judged_by_earlier_rounds_only --no-memory-safety-checks;cadical rule::stops_exactly_when_a_limit_is_broken --no-memory-safety-checks;cadical rule::stops_exactly_when_a_limit_is_broken --no-memory-safety-checks --cbmc-args --unwindset _RINvYINtNtNtCs4cXAqsdDbql_4core5slice4iter4IterNtNtCs7xjFuE6AtuJ_14firebreak_core6decide8RefPriceENtNtNtNtBa_4iter6traits8iterator8Iterator8try_folduNCINvNvXs_NtNtB1E_8adapters4takeINtB2x_4TakepEB1y_8try_fold5checkRBJ_uINtNtNtBa_3ops12control_flow11ControlFlowB3q_ENCINvNvB1y_4find5checkB3q_QNCNvBL_6usable0E0E0IB3w_B3v_EEBN_.0:6"
+          - part: door
+            tries: "cvc5 door::whatever_leaves_out_of_step_counts --no-memory-safety-checks"
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -41,15 +43,12 @@ jobs:
           chmod +x bin/cvc5
           echo "$PWD/bin" >> "$GITHUB_PATH"
           cat > try.sh <<'END'
-          log=$RUNNER_TEMP/log-$1-${2//:/_}$(tr -dc a-z- <<< "${*:3}").txt
+          log=$RUNNER_TEMP/log-$1-${2//:/_}$(tr -dc a-z- <<< "${*:3}" | cut -c1-60).txt
           ulimit -v 7500000
           /usr/bin/time -f "%e s, %M KB" cargo kani -p firebreak-proofs -Z stubbing -Z unstable-options --target-dir "target/$(basename "$log")" --harness-timeout 9m --solver $1 --exact --harness $2 "${@:3}" > "$log" 2>&1
           echo "== $*: $(grep -E '^VERIFICATION|^Verification Time|TIMEOUT|CBMC timed out|cover properties|\*\* [0-9]+ of|Failed Checks|s, [0-9]+ KB|variables,|size of program|Runtime|ut of memory|bad_alloc' "$log" | tr '\n' ' ')"
           END
       - run: rustup show active-toolchain || rustup toolchain install
-      - if: matrix.part == 'profile'
-        run: |
-          sed -i 's/const ROUNDS. usize = 20/const ROUNDS: usize = 5/; s/const SOURCES. usize = 5/const SOURCES: usize = 4/; s/kani::unwind(2[15])/kani::unwind(25)/' crates/firebreak-proofs/src/rule.rs && git diff
       - run: tr ';' '\n' <<< "${{ matrix.tries }}" | xargs -P 2 -L 1 bash "$RUNNER_TEMP/try.sh"
       - if: always()
         run: tail -n 25 "$RUNNER_TEMP"/log-*.txt; ls -la "$RUNNER_TEMP/smt"
