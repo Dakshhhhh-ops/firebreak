@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { Chain } from '../src/chain.ts';
 import { checkWrites, statusChanges, totals, type DemandPool, type DemandSnapshot } from '../src/demand.ts';
-import { demandMarkdown, duration, fit } from '../src/demand-report.ts';
+import { adminRole, demandMarkdown, duration, fit } from '../src/demand-report.ts';
 import { ledgerUrl, poolHistory, poolWrites, type PoolWrite } from '../src/history.ts';
 import { poolRow } from '../src/pool.ts';
 
@@ -106,9 +106,15 @@ it('writes a duration the way a person would', () => {
 
 describe('whether Firebreak could go in', () => {
   const answer = (name: string) => fit(poolNamed(name) as DemandPool).split('**')[1];
-  it('says yes only for Blend\'s own code with an admin who can sign', () => {
-    expect(['FixedV2.1', 'FixedV2', 'YieldBloxV2', 'Orbit', 'Spectra PTs', 'BLNT Fixed', 'YieldBlent', 'Precept XLM'].map(answer))
-      .toEqual(['Yes,', 'No.', 'Yes,', 'Yes,', 'Unclear.', 'Not today.', 'Not tested.', 'Not tested.']);
+  it('says yes only for code that we tested, with an admin who can sign', () => {
+    expect(['FixedV2.1', 'FixedV2', 'YieldBloxV2', 'Orbit', 'Spectra PTs', 'BLNT Fixed', 'YieldBlent', 'Precept XLM', 'Precept XLM (old)'].map(answer))
+      .toEqual(['Yes,', 'No.', 'Yes,', 'Yes,', 'Yes,', 'The price door: yes, for new loans,', 'The price door: yes,', 'The price door: only with a small contract in between,', 'No.']);
+  });
+
+  it('knows what the admin of each opened pool may do, and doesn\'t guess at an unknown contract', () => {
+    const count = (role: string) => SNAPSHOT.pools.filter((p) => p.group !== 'Scheduled' && adminRole(p) === role).length;
+    expect(['full', 'status', 'nobody', 'unknown'].map(count)).toEqual([12, 2, 1, 0]);
+    expect(adminRole(poolNamed('Blent Covered Pool'))).toBe('unknown');
   });
 });
 
