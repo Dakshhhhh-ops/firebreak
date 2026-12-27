@@ -158,7 +158,7 @@ function facts(): string[] {
   const { money, contract: { owner_control: { account } } } = (census.pools as CensusPool[]).find((p) => p.can_install === 'yes' && p.status <= 1)!, million = (n: number) => `$${(n / 1e6).toFixed(2)}M`;
   const signatures = `${account.thresholds.med} of ${account.signers.filter((s) => s.weight > 0).length} signatures`;
   const [, xlm, debt] = read('packages/web/src/lib/holders.ts').match(/xlm: ([\d.]+), usdc_debt: ([\d.]+)/)!;
-  const { earlier, later } = json('eval/fixed-v2.1-example.json').reserves[0].periods, rule = json('eval/thresholds.json').policy;
+  const { earlier, later } = json('eval/fixed-v2.1-example.json').reserves[0].periods;
   const share = '5%', { from, to, total: judged, by_kind: { flash_loan }, hourly_limit: { door: { requests, refused: { [share]: ceiling } } } } = json('eval/real-loans/results.json');
   const demand = readdirSync('packages/census/demand').filter((f) => f.endsWith('.json')).sort().pop();
   const all = (json(`packages/census/demand/${demand}`).pools as DemandPool[]).filter((p) => p.group !== 'Scheduled').map((p) => ({ ...p, opened: p.writes.find((w) => w.before === 6 && w.after !== 6)!.time }));
@@ -192,11 +192,11 @@ function facts(): string[] {
     `${word(lending.length)} of the ${all.length} lend today`, `${full.length} of the ${all.length} have an admin`, `off in all ${full.length}`, `in ${all.filter((p) => p.group === 'Precept').length} of the ${all.length} pools`,
     `Since ${day(off.map((w) => w.time).sort()[0])} new loans were switched off ${off.length} times`, `${by('admin')} times by a pool`, `${by('rule')} times by Blend`, `${small} of the ${off.length} were on pools that hold less than $1,000 today`,
     `${calls('Every kind of request, alone and in every pair', true)} systematic`, `${calls('Random calls by five people', false)} random calls`, `${found - twice} findings`, `fixed ${fixed} and left ${left - twice}`,
-    `${read('CLAIMS.md').match(/(\d+) checks, 0 failed/)![1]} ok, 0 failed`, `limit is ${rule.max_dev_bps / 100}%`,
+    `${read('CLAIMS.md').match(/(\d+) checks, 0 failed/)![1]} ok, 0 failed`,
     `Of the ${rounds.length.toLocaleString('en-US')} rounds until ${utc(new Date(watched * 1000).toISOString())}, we saw ${rounds.filter((r) => !r.backfilled).length} live`,
     // Not in a file of ours. Checked by hand, and each has its link or command and its row in CLAIMS.md.
     '514 payments', '27 February 2026', '59,619,554.85 XLM', '982,541.44 USDC', '13,323.03 EURC', '59,329,560.1 XLM', '22 December 2026', '24 December 2026', '$120,000', '105,000 USDC', '$42,500', '4-of-7 group', 'July 2026', '9 November 2026',
-    '4 November', '10 November 2026', '27 December 2026', '15 December 2026, 22:51 UTC', 'at most 10% a round', '13 claims', '13 passed, 0 failed', '5,000 sUSD', '1 recorded but not checked', '36 transactions',
+    '4 November', '10 November 2026', '27 December 2026', '15 December 2026, 22:51 UTC', 'at most 10% a round', 'version 1 of the door', '13 claims', '13 passed, 0 failed', '5,000 sUSD', '1 recorded but not checked', '36 transactions',
     'Node 22.18', '10 to 20 seconds', 'About 4 minutes', '75 s', '15 s', '100 s', '2 to 3 minutes', '2 minutes there', '1 s', '2 s once built',
   ];
 }

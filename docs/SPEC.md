@@ -19,7 +19,7 @@ From the mainnet census of 27 Dec 2026, read at 15:17 to 15:20 UTC, ledgers 6621
 - Six of the pools we found have been opened. Five could install the stop: FixedV2.1 through the owner of its admin contract (4 of 7 signatures), YieldBloxV2 through a governor vote of about 168 h, and Orbit, Forex and Etherfuse through admin accounts with enough signer weight. That does not show anyone still holds the keys, or that any owner wants it.
 - FixedV2.1 is the largest of the six and the only one with borrowing on: $108,251,347 supplied and $23,912,416 borrowed. Most of that is one position: one account holds 99.7% of the XLM and owes 99.8% of the USDC debt. Nobody who runs it has agreed to Firebreak. Our study of it recommends Shadow only (`eval/fixed-v2.1-example.md`), and level 4 if it is ever switched on (section 3.3).
 - FixedV2 can't install it, because its admin key is locked.
-- Blend would refuse Active for the five other than FixedV2.1, because the old v2 backstop's LP token holds only 11.4 BLND and 0.020 USDC. For Orbit and Forex, with 75.21% and 94.98% of the backstop queued for withdrawal, it would accept only Frozen.
+- Blend would refuse Active for the five other than FixedV2.1, for now, because their insurance doesn't meet its rules.
 - So for the four with borrowing off, the use is that when borrowing comes back, it comes back with an emergency stop. A new pool can hand its admin to the guardian at setup, or to the price door, which has no race to win.
 
 The list may be incomplete. The census also found four pools that were never opened and one on ice whose contract admin we did not analyse.
@@ -68,7 +68,7 @@ Status severity and `lane_allows`, plus the **pure decision functions** `decide(
 - **DAO lane, ownership route:** `set_status_admin` stores which pool-status-admin contract sets a pool's status, and every status write for that pool then goes through it. `accept_status_admin` takes that contract's ownership, `return_status_admin` offers it to any address, and `status_admin_accept_pool` takes on another pool. Only one exact code hash is accepted (`UnknownStatusAdmin` otherwise). On this route the guardian has the status and nothing else: Blend's other admin functions fail, because the guardian isn't the pool's admin.
 - **Policy lane:** `policy_freeze(pool, level)` and `policy_restore(pool)`. Only the configured engine, as direct invoker, may call them.
   - Freeze: level 2 or 4, never 3 (anyone can undo 3 through `update_status`), never lowers severity, status read back after setting.
-  - **Level 2 falls back to 4, not to Blend's own 5**, when 75% of the backstop is queued, when the pool is at 5, or when it has left the status Firebreak set. Depositors can't lift 4.
+  - **Level 2 falls back to 4, not to Blend's own 5**, when most of those who insure the pool queue to leave, when the pool is at 5, or when it has left the status Firebreak set. Depositors can't lift 4.
   - Restore: only for a freeze this lane made (a `Hold`), only if the status is still the one it set. It returns the pool to its previous state under Blend's own backstop rules.
   - A pool in setup (status 6) is never touched.
 - There is no keeper lane, DeFindex lane, policy expiry or policy cooldown.
@@ -80,7 +80,7 @@ Policy per (pool, asset), set by the DAO:
 - **Evidence:** the raw feed (not the pool's adapter), `records` N, `min_history`, `max_dev_bps`, `max_age`, optional independent references with `ref_max_dev_bps`, and `require_ref` (deviation alone is not enough; a fresh reference must also disagree).
 - **Reference rules, checked by `set_policy`:** a reference can't be the feed itself. Two references can't be the same SEP-40 contract (whatever asset they name) or the same Chainlink contract and id, because one party would then count as two that agree. `band_bps` can't exceed `max_dev_bps`. With references, `(ref_max_dev_bps + 1) * (10001 + band_bps) <= (band_bps + 1) * 10000`, so at most 697 at a band of 750. Otherwise one step down could lock a pool even with honest references.
 - **At most 8 policies per pool**, so the costliest `recover` fits in one transaction (`TooManyPolicies`).
-- **Action:** level 2 (default) or 4. Level 4 also stops new deposits and added collateral. Choose it when a few parties could bring the backstop's withdrawal queue to 75%, because they could then lift level 2. For FixedV2.1 we suggest level 4 as the stricter choice.
+- **Action:** level 2 (default) or 4. Level 4 also stops new deposits and added collateral. Blend's own rule can lift status 2 when most of those who insure the pool queue to leave, and somebody with enough money can bring that about. It can't lift level 4. For FixedV2.1 we suggest level 4 as the stricter choice.
 - **Mode:** `Shadow` or `Active`. A new policy always starts in Shadow; only the DAO promotes it. `set_mode(Active)` fails unless the guardian wiring is done (`GuardianNotReady`) and the feed has enough fresh rounds and every reference gives a fresh price (`EvidenceUnusable`).
 - **Recovery:** `min_hold_ledgers`, `normal_rounds` K, `band_bps`.
 
@@ -109,7 +109,7 @@ Move funds, change collateral factors, change the admin, set status 0/1/3 direct
 6. **Locked admins can't adopt it.** FixedV2 is one of the six opened pools and has a locked admin key. A pool whose admin is a contract needs one that can hand the role over, such as a governor, or the exact pool-status-admin code we support.
    - On the ownership route, the hand-over covers every pool behind that contract, the guardian's DAO can't be changed, the owner can't renounce while the guardian holds the ownership, and an offer to a wrong guardian can't be undone once it is accepted.
 7. **Unaudited.** Shadow mode needs no authority; use that first.
-8. **Level 2 can be lifted once per incident** by backstop depositors who can bring the withdrawal queue to 75%. The next `trigger` freezes at 4. A borrow made in between has happened. Level 4 can't be lifted this way.
+8. **Level 2 can be lifted once per incident.** Blend's own rule can lift status 2 when most of those who insure the pool queue to leave, and somebody with enough money can bring that about. The next `trigger` freezes at 4. A borrow made in between has happened. Level 4 can't be lifted this way.
 9. **It does not reopen a frozen pool.** The engine lifts only its own freeze. A pool that was frozen before Firebreak was installed is reopened by the DAO through `set_status`, and only to a status Blend accepts at that moment, or by Blend's own `update_status` when the backstop recovers (statuses 3 and 5).
 10. More limits, with numbers, are in `docs/handoff/contracts.md` and `SECURITY.md`.
 

@@ -245,7 +245,7 @@ So it did not happen on a pool reserve in 13 months, and nowhere did a step down
 
 ### USTRY on 22 Feb, with the price RedStone had on-chain
 
-RedStone's adapter `CA526Y2NQWGWVVQ7RFFPGAZMU66PSYJ3UC2MTVAV4ZU7OM5BOPHDXUSG` held USTRY at 1.057861, written on 21 Feb 08:55:15 (transaction `6433659d5c22e5156afffbc507ea540a96765bb23df2454a0bb34090fdce2b87`), and did not follow the 106.74 print. With that price, `require_ref` trips on the first bad round, **but only if the policy accepts a reference up to 25 hours old**. The price was 15.3 hours old at that moment. With a 13-hour limit it is stale and the incident is missed. That adapter does not have the interface Firebreak reads, so this is a what-if and not something that could have run then. We looked at these two days only.
+RedStone's adapter `CA526Y2NQWGWVVQ7RFFPGAZMU66PSYJ3UC2MTVAV4ZU7OM5BOPHDXUSG` held USTRY at 1.057861, written on 21 Feb 08:55:15 (transaction `6433659d5c22e5156afffbc507ea540a96765bb23df2454a0bb34090fdce2b87`), and did not follow the 106.74 print. With that price, `require_ref` trips on the first bad round, **but only if the policy accepts a reference up to 25 hours old**. The price was 15.3 hours old at that moment. With a 13-hour limit it is stale and the incident is missed. That adapter does not have the interface Firebreak reads, so this is a what-if and not something that could have run then. We looked at these two days only, and at RedStone's price only.
 
 ### Generated attacks, XLM and EURC
 

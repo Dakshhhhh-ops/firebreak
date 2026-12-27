@@ -8,20 +8,22 @@ Five checking tools made by other people have looked at this code, and every poi
 
 [The door](docs/DOOR.md) is a contract for new pools. It takes the pool's whole admin role, so it can do what the stop can't: people in debt need it to take collateral out. Its owner can change every pool setting through it, and can take the pool back or give it away. It has no upgrade function.
 
-We attacked it ourselves before anything was released. [DOOR-ATTACKS.md](docs/DOOR-ATTACKS.md) lists what we tried and what held. Three things worked against earlier versions:
+We attacked it ourselves before anything was released. [DOOR-ATTACKS.md](docs/DOOR-ATTACKS.md) lists what we tried and what held. Four things worked against earlier versions:
 
 | Finding | Status |
 |---|---|
 | A debt taken over from a liquidation didn't count against the door's limit per hour. With both price sources false, any debt could move onto worthless collateral at once | Fixed. It counts like a loan |
 | `install` believed it had the pool when the admin role had been offered to the wrong address. The pool was then closed, and the door had no power to open it | Fixed. `install` fails and changes nothing |
 | For the time between two doors we had advised the pool's status 2. It stops loans, but not collateral that leaves at a wrong price | Fixed in [the steps](docs/DOOR.md#for-the-pools-owner) |
+| One wrong price source could keep a borrower from ending a liquidation, except by paying back everything, until the collateral was gone for nothing | Fixed in version 2. More collateral or a smaller debt ends it at any price, as at every Blend pool |
 
 What still gets through, or can go wrong ([the full list](docs/DOOR.md#limits)):
 
 - **Two price sources that are false together,** or that climb slowly together. Then only the limit per hour is left, for each asset. In [our recorded run](docs/PROOF.md#the-price-door) the door paid $9,857 that way, against collateral worth $162. The contract can't tell whether two sources read the same thin market. Adding another second source doesn't help against that: one that agrees is enough, so two are only as good as the weaker one.
-- **Liquidations, and the sales of the pool's insurance fund.** They run straight at the pool, also at a false price, and Blend has no setting that stops them. While one runs and a price is refused, the borrower can save the loan only by paying back everything in one request ([more](docs/DOOR.md#limits)).
+- **Liquidations, and the sales of the pool's insurance fund.** They run straight at the pool, also at a false price, and Blend has no setting that stops them. The borrower can end one with more collateral or a smaller debt, at any price, if the pool then finds the loan covered. That request has to go through the door.
+- **Ending a liquidation that was right.** At a false high price a borrower can do that, as at every Blend pool. The false price buys no loan, and anybody can start the liquidation again ([more](docs/DOOR.md#limits)).
 - **Blocking others.** Anybody with collateral can use up the limit per hour and keep new loans out for one to two hours, for little more than fees. The owner can raise the limit at once.
-- **People in debt can be stuck.** If a price source goes silent or the door has a bug, they have to repay in full to get their collateral back, until the owner calls `give_back`.
+- **People in debt can be stuck.** If a price source goes silent, or is wrong, they can't borrow, and they get collateral back only by repaying in full. If the door itself breaks, they also have to repay in full to end a liquidation. Both last until the prices are right again or the owner calls `give_back`.
 - **The owner's key.** Whoever has it has the pool. If it is lost, nobody can take the pool back.
 
 ## What the emergency stop can't do, even if every caller is hostile
@@ -34,7 +36,7 @@ The goal was to find ways to lift a freeze early or abuse one. It found 8.
 
 | Finding | Status |
 |---|---|
-| Backstop depositors could lift a level 2 freeze by moving the pool 2 to 5 to 1 through Blend's `update_status` | Fixed in part. It still works once per incident. While an Active incident is open, `trigger` freezes the pool again under the same incident, at level 4, which depositors can't lift. A borrow made in between has happened. See "Level 2 or level 4" in `docs/handoff/contracts.md` |
+| Those who insure the pool could lift a level 2 freeze through Blend's own rule | Fixed in part. It still works once per incident. While an Active incident is open, `trigger` freezes the pool again under the same incident, at level 4, which that rule can't lift. A borrow made in between has happened. See "Level 2 or level 4" in `docs/handoff/contracts.md` |
 | A stale open incident could reopen at a manipulated price | Fixed. A DAO decision ends the incident's claim on the pool |
 | A baseline could come from fewer than two references | Fixed. Recovery is then left to the DAO (`dao_only`) |
 | `resolve` did not release the freeze | Fixed. It closes the incident and hands the freeze to the DAO |
@@ -98,7 +100,7 @@ The tests for every fix are in `contracts/firebreak-policy/src/test.rs` and `con
 These are the limits of the emergency stop. The door's are [above](#the-price-door). The full list, with numbers, is under "Limits" and "Level 2 or level 4" in [docs/handoff/contracts.md](docs/handoff/contracts.md). In short:
 
 - **It is reactive, and on its own it doesn't reliably beat a prepared attacker.** Nothing makes a trigger land before a borrow in the same ledger. In counted races on testnet the attacker won 26 of 40 with one trigger against one attack, 3 of 20 against four triggers, and 13 of 20 when it sent four attacks too. Use it together with a price check in the pool: the check refuses a big jump for one round, and Firebreak uses that round. A bad price small enough to pass the check gives no head start. See [docs/RACE.md](docs/RACE.md).
-- **Level 2 can be lifted once per incident** by backstop depositors who can bring the withdrawal queue to 75%. Choose level 4 if a few parties could do that.
+- **Level 2 can be lifted once per incident.** Blend's own rule can lift status 2 when most of those who insure the pool queue to leave, and somebody with enough money can bring that about. Choose level 4 if a few parties could do that. Then nobody can add deposits or collateral during a stop.
 - **After `resolve`, nothing freezes the pool again** unless the evidence trips again. A DAO that wants the freeze to last should set status 4 through the guardian first, then resolve.
 - **False freezes are cheap on thin markets.** One trade can force one. New borrows stop until recovery. Withdraw and repay stay open.
 - **Without references, a small step down and back can freeze an honest pool until the DAO acts.** Use three or more references where they exist.
@@ -107,7 +109,7 @@ These are the limits of the emergency stop. The door's are [above](#the-price-do
 - **Fresh timestamps don't prove fresh trades.** Until late February 2026 Reflector repeated the last price when nothing traded. Now it mostly publishes no price for such a round, but one small trade can still set one.
 - **Slow drift, a feed poisoned for more than half its window without a reference, and a jump after a long silence are missed.**
 - **Liquidations and withdrawals continue** during a freeze, at the pool's own price. Blend has no status that stops them. So someone who already has a loan can take good collateral out while a bad price makes the rest look like enough. A freeze that is in time doesn't prevent that.
-- **Blend refuses to reopen while 75% of the backstop is queued**, so `recover` fails until the queue drains or the DAO acts.
+- **Blend refuses to reopen while most of those who insure the pool queue to leave**, so `recover` fails until the queue drains or the DAO acts.
 - **An admin change could leave an incident stuck.** If the pool's admin moved away from the guardian while an incident was open, `recover` failed with `GuardianRejected` until the DAO called `resolve`. Fixed, also in the code on testnet: proposing a new admin ends the engine's claim, like any other DAO decision. A freeze made after the proposal can still end up stuck in this way.
 - **For pools behind a pool-status-admin contract:**
   - A wrong address in the hand-over is permanent if an account or a contract with other code accepts there. A genuine guardian with another DAO refuses.

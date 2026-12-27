@@ -44,7 +44,7 @@ Recorded on 27 December 2026, 16:09 to 16:14 UTC, on Stellar's test network, whe
 
 ## Not a replay of that night
 
-The second price source in our run is our own. Since 22 December 2026 the feed that was wrong then [moves a price by at most 10% a round](https://github.com/reflector-network/reflector-node/commit/cb138a3). The same false price would now need about four hours. Our limit is 7.5%, so the door should refuse from the first step on. We have not tested that.
+The second price source in our run is our own. Since 22 December 2026 the feed that was wrong then [moves a price by at most 10% a round](https://github.com/reflector-network/reflector-node/commit/cb138a3). That slows an attack and doesn't stop one.
 
 ## Why not just a better price feed?
 
@@ -71,7 +71,7 @@ bash scripts/verify.sh
 
 ## What we tested
 
-- 118,800 systematic calls at a false price, on Blend's own pool code: nobody who still owed something got a loan or collateral. 874,770 random calls by five people who set both prices: no loss was larger than the ceiling counted. [What we tried](docs/DOOR-ATTACKS.md).
+- 118,800 systematic calls at a false price, on Blend's own pool code: nobody who still owed something got a loan or collateral. 874,770 random calls by five people who set both prices: no loss was larger than the ceiling counted. Both searches ran on version 1 of the door, before its last fix. [What we tried](docs/DOOR-ATTACKS.md).
 - 912 real loans, 771 of them flash loans, from three pools on the main network, 17 to 27 December 2026: our rule would have refused 0. It could not judge 38 of them, because one pool takes a fixed price for USDC. [Our own recomputation](eval/real-loans/README.md).
 - Five checking tools made by other people: 159 findings. We fixed 17 and left 142, each with [our reason](docs/OUTSIDE-CHECKS.md). Nobody outside has checked those reasons.
 - GitHub built the four contracts from this code and [signed the result](docs/OUTSIDE-CHECKS.md#check-that-the-contracts-were-built-from-this-code).

@@ -32,7 +32,7 @@ make test-js                                                               # hel
 node scripts/proof-table.ts --check                                        # every number in the README against its source
 ```
 
-Without `make`, copy the command from the [Makefile](Makefile). GitHub runs all of this on every push. A change to a contract also starts [the build that compares the bytes](.github/workflows/same-code.yml), and `node scripts/mutants/run.ts door` shows whether the tests would notice [51 planted mistakes](docs/MUTANTS.md).
+Without `make`, copy the command from the [Makefile](Makefile). GitHub runs all of this on every push. A change to a contract also starts [the build that compares the bytes](.github/workflows/same-code.yml), and `node scripts/mutants/run.ts door` shows whether the tests would notice [mistakes that we planted](docs/MUTANTS.md).
 
 ## Rules
 
