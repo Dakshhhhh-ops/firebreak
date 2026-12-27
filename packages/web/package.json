@@ -15,6 +15,8 @@
     "test": "vitest run --testTimeout=30000",
     "test:wallet": "node scripts/wallet-test.mjs",
     "test:resilience": "node scripts/resilience-test.mjs",
+    "test:story": "node scripts/story.mjs",
+    "capture:story": "node scripts/story.mjs --gif",
     "screenshots": "node scripts/screenshots.mjs"
   },
   "dependencies": {
@@ -31,6 +33,7 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "gifenc": "^1.0.3",
     "playwright": "^1.66.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.4",
