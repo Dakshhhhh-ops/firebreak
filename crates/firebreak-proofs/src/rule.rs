@@ -161,7 +161,7 @@ fn a_price_is_judged_by_earlier_rounds_only() {
     kani::cover!(n == 19);
     kani::cover!(n == 3 && c.rounds_len == 20);
     assert!(n == k && v.history as usize == k);
-    let i = kani::any_where(|i| *i < 19);
+    let i: usize = kani::any_where(|i| *i < 19);
     assert!(i >= k || used[i] == expected[i]);
 }
 

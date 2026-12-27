@@ -49,6 +49,7 @@ jobs:
           /usr/bin/time -f "%e s, %M KB" cargo kani -p firebreak-proofs -Z stubbing -Z unstable-options --target-dir "target/$1-${2//:/_}" --harness-timeout 12m --solver $1 --exact --harness $2 > "$log" 2>&1
           echo "== $1 $2: $(grep -E '^VERIFICATION|^Verification Time|TIMEOUT|CBMC timed out|cover properties|\*\* [0-9]+ of|Failed Checks|s, [0-9]+ KB' "$log" | tr '\n' ' ')"
           END
+      - run: rustup show active-toolchain || rustup toolchain install
       - run: tr ';' '\n' <<< "${{ matrix.tries }}" | xargs -P 4 -L 1 bash "$RUNNER_TEMP/try.sh"
       - if: always()
         run: tail -n 60 "$RUNNER_TEMP"/log-*.txt; ls -la "$RUNNER_TEMP/smt"
