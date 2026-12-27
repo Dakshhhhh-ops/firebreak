@@ -289,8 +289,10 @@ fn odd() -> Closed {
     c
 }
 
+type Build = fn() -> Closed;
+
 /// What is wrong with USTRY's price, or with everything else.
-const WORLDS: [(&str, fn() -> Closed); 6] = [
+const WORLDS: [(&str, Build); 6] = [
     ("is a hundred times too high", || closed(ONE * 100)),
     ("is too low", || closed(ONE / 2)),
     ("is too low at the second source", || {
@@ -308,7 +310,7 @@ const WORLDS: [(&str, fn() -> Closed); 6] = [
 ];
 
 /// Answers how many lists failed, left no debt, left a debt, and ended a liquidation.
-fn compare(world: fn() -> Closed, caller: usize) -> [u32; 4] {
+fn compare(world: Build, caller: usize) -> [u32; 4] {
     let requests = |c: &Closed| {
         let amounts = [10 * UNIT, 700 * UNIT, 1, 0, -1, i128::MAX];
         bringing(c.t.assets(), &c.t.owner, &amounts)
