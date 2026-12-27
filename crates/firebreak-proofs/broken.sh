@@ -26,6 +26,8 @@ try $core/decide.rs 'v.dev_bps > cfg.max_dev_bps' 'v.dev_bps >= cfg.max_dev_bps'
 try $core/decide.rs 'r.ts < last_ts' 'r.ts <= last_ts' rounds_3::a_price_is_judged
 try $core/decide.rs 'd <= rec.band_bps' 'd < rec.band_bps' rounds_3::a_stop_ends
 try $core/math.rs 'Some(a + (b - a) / 2)' 'Some(b)' a_minority_cannot
+try $core/lib.rs '0 | 1 | 3)' '0 | 1 | 3 | 4)' a_stop_is_never_loosened
 try $door/lib.rs 'x / c + (x % c != 0) as i128' 'x / c' rounding_up_is_exact
 try $door/lib.rs '1 => (now, 0),' '1 => (0, 0),' two_clock_hours
+try $door/lib.rs 'parts.max()' 'parts.min()' whatever_leaves
 exit $missed
