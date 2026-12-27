@@ -7,7 +7,7 @@ import { Chain } from '../src/chain.ts';
 import { xdr } from '@stellar/stellar-sdk';
 import { backstopThreshold, canInstall, checkPool, poolMoney, statusAllowed, usablePrice, type AccountInfo, type PoolRow, type Reserve } from '../src/pool.ts';
 import { signersNeeded } from '../src/signers.ts';
-import { ADD_ONLY_ADAPTERS, BLEND_POOL_WASM, jumps, priceLocks } from '../src/lock.ts';
+import { ADD_ONLY_ADAPTERS, BLEND_POOL_WASM, POOL_CODES, jumps, priceLocks } from '../src/lock.ts';
 import { priceSources } from '../src/prices.ts';
 import { diff, markdown, terminal } from '../src/report.ts';
 import { replayTransport } from '../src/transport.ts';
@@ -171,13 +171,25 @@ describe('who has to sign', () => {
 describe('checkPool', () => {
   const c = () => new Chain(replayTransport(MAINNET));
   it('gives the same row as the census', async () => {
-    for (const p of SNAPSHOT.pools.slice(0, 6)) expect(await checkPool(c(), p.id, [])).toEqual({ found: true, row: p });
+    for (const p of SNAPSHOT.pools.slice(0, 6)) expect(await checkPool(c(), p.id, [])).toEqual({ found: true, row: { ...p, wasm: BLEND_POOL_WASM } });
   });
   it('refuses what is not a Blend v2 pool', async () => {
     expect(await checkPool(c(), 'hello', [])).toEqual({ found: false, why: 'bad-address' });
     expect(await checkPool(c(), 'GBCAS7XIGDRZY4BMABJMGGW7J3YTITRRV5BTEMFQE5ZZSSVWHHX2ZSS4', [])).toEqual({ found: false, why: 'bad-address' });
     // A real contract, but no pool.
     expect(await checkPool(c(), 'CDGQFAOSQXRZEEVAXL4CIWNJZJINYOHYRGFRUCWSNIMW2LBOVLUC3CPK', [])).toEqual({ found: false, why: 'not-blend' });
+  });
+  it('knows a fork\'s pool by its code alone, but Blend\'s own code only behind Blend\'s factory', async () => {
+    const pool = (wasm: string) => ({
+      instance: async (id: string) => (id === FIXED ? { wasm, borrowed: false, storage: { Name: 'p', Backstop: YB } } : null),
+      call: async () => ({ ok: false, error: 'not part of this test' }), account: async () => null,
+    }) as unknown as Chain;
+    const [blend, blnt] = Object.keys(POOL_CODES);
+    const r = await checkPool(pool(blnt), FIXED, []);
+    expect(r).toMatchObject({ found: true, row: { wasm: blnt } });
+    // Its insurance fund answers in another form, and that is no error for us. The rest still is.
+    expect(r.found && r.row.errors.map((e) => e.split(':')[0])).toEqual(['get_config', 'get_reserve_list', 'get_admin']);
+    expect(await checkPool(pool(blend), FIXED, [])).toEqual({ found: false, why: 'not-blend' });
   });
 });
 

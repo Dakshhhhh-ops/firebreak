@@ -144,26 +144,26 @@ The addresses go to `deployments/new-pool.json`. No key is kept, so nobody can g
 **For the main network, `--plan` lists the calls** a real owner would make, in order, with who signs each one and every argument. It sends nothing:
 
 ```sh
-node scripts/new-pool.ts --plan                # examples/new-pool.json, a pool with XLM and USDC
+node scripts/new-pool.ts --plan                # examples/new-pool.json, a pool with XLM, USDC and EURC
 node scripts/new-pool.ts --plan my-pool.json   # your own copy of that file
 ```
 
-The example has 18 calls: 12 by the owner, one by whoever pays the insurance, and five that anyone may send. Nobody can borrow before the last one, and by then the door is in charge. The test run makes the same calls in the same order, but skips an upload if the network has the code already.
+The example has 22 calls: 15 by the owner, one by whoever pays the insurance, and six that anyone may send. Nobody can borrow before the last one, and by then the door is in charge. The test run makes the same calls in the same order, but for XLM and USDC only, and it skips an upload if the network has the code already.
 
-The file holds your accounts, the pool's price source, and for each asset a second price source, an hourly ceiling and Blend's loan rules, in Blend's names and units. We copied the loan rules from Fixed v2.1 and made the ceilings up. [Choose your own](#for-the-pools-owner). `min_collateral` is $5, written with the 14 decimals of this price source. For a source with other decimals, change it.
+The file holds your accounts, the pool's price source, and for each asset a second price source, how strict the door is with its price, an hourly ceiling and Blend's loan rules, in Blend's names and units. We copied the loan rules from Fixed v2.1 and made the ceilings up. [Choose your own](#for-the-pools-owner). `min_collateral` is $5, written with the 14 decimals of this price source. For a source with other decimals, change it.
 
 What we found on the main network on 27 December 2026:
 
 - **The insurance is the big cost.** Blend opens a pool when its insurance fund (the backstop) [holds enough for it](https://github.com/blend-capital/blend-contracts-v2/blob/0bf9b74d22affa230554c0422d29936011c61e75/pool/src/pool/status.rs#L129-L148). That was 474 shares of an exchange pool, which stand for 353,702 BLND and 640 USDC, about $3,200 together ([balances](../packages/census/snapshots/census-2026-12-27.md#backstops)). The fund pays when the pool loses money. You get shares back [17 days](https://github.com/blend-capital/blend-contracts-v2/blob/0bf9b74d22affa230554c0422d29936011c61e75/backstop/src/constants.rs#L14) after you ask for them. If too few are left, or 30% are asked back, anybody can stop the pool's loans.
 - **Take the factory of Fixed v2.1,** as the example does. Blend's older one, `CDSYOAVX...R23G4QSU`, runs the same code. But its fund takes shares of an exchange pool that [held 11 BLND and 2 cents](../packages/census/snapshots/census-2026-12-27.md#backstops), and no pool we found there has enough insurance.
-- **The same operators run both price sources in the example** ([more](../eval/README.md#second-experiment-with-a-reference-price)). One follows trades on Stellar's own exchange, the other follows outside exchanges. A second source from somebody else would be better.
+- **The two price sources in the example come from different operators:** Reflector's feed of Stellar's own exchange, and RedStone. We checked both at 13,691 rounds from 10 November to 27 December 2026, and the door's price check would have allowed every one, for all three assets ([how](../eval/second-sources/README.md#a-new-pool)). The numbers in `price_rule` come from there. [What is weak about these sources](SECOND-SOURCES.md#what-is-weak-about-it), and why a further one is better, is on their own page.
 - **The code of our two contracts has to be uploaded, and its storage costs rent.** For the engine that is [about 130 XLM a year ($15)](INSTALL.md#what-it-costs). The door's file is a quarter smaller. Anyone can pay, and all pools share the code.
 
 We have never sent these calls on the main network.
 
 ## For the pool's owner
 
-1. Deploy a policy engine whose DAO is the owner (Shadow mode is enough), and set a policy with a second source for every asset in the pool. The engine holds eight per pool.
+1. Deploy a policy engine whose DAO is the owner (Shadow mode is enough), and set a policy with a second source for every asset in the pool ([two that we tried](SECOND-SOURCES.md)). The engine holds eight per pool.
 2. Deploy the door with the owner, the pool and the engine. Call `set_rule(asset, cap, max_gap_bps)` for each asset.
 3. Let the pool's admin call `propose_admin` with the door's address, then call `install`. The door takes the role, remembers the number in force and closes. If the role was offered to anybody else, `install` fails and changes nothing.
 
@@ -324,7 +324,7 @@ We put [39 mistakes into the switch](MUTANTS.md), one at a time, and a test noti
 - **The pool's insurance fund (the backstop) sells bad debts and interest at the pool's own price, straight at the pool.** A false price can make it sell at a loss. The door doesn't stop that, and Blend has no setting that does.
 - **If the door breaks, borrowers must repay in full to leave or to end a liquidation,** until the owner calls `give_back`. When a price source goes silent, that holds for leaving.
 - **If the owner's key is lost, nobody can take the pool back.** Use an account with several signers.
-- **It is only as good as the two sources.** Two feeds that are wrong together pass. Then only the ceiling is left.
+- **It is only as good as the two sources.** Two feeds that are wrong together pass. Then only the ceiling is left. In [our test with the real price contracts](../eval/second-sources/README.md#a-feed-that-climbs-and-two-that-climb-together) both climb by 10% a round, and the door pays from the fourth round on for XLM, up to the ceiling, and two hours later the same again.
 - **Whoever moves only one of the two sources stops loans.** People in debt who touch that asset can't borrow or take collateral out for as long as the two disagree. Deposits, repayments, ending one's own liquidation and leaving without a debt go on.
 - **Eight assets at most.** The policy engine holds eight policies per pool, and the door refuses an asset without one. People in debt can't use a ninth asset. If they hold it as collateral, their only way out is to pay everything back.
 - **Very large amounts of a token with 18 decimals don't fit.** With more than 170 million such tokens in one position the door's arithmetic fails, and that person can only repay everything and leave. Stellar's own assets have 7 decimals and don't get there.

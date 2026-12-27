@@ -37,6 +37,14 @@ Our emergency stop ends new loans in the whole pool when one asset trips, so we 
 
 760 of the 771 flash loans were fully paid back in the same transaction. The other 11 left 37 XLM of debt in all.
 
+## Who borrowed, and through what
+
+At the two pools that lend today, Fixed v2.1 and BLNT Fixed, it was 842 loans to 45 accounts. **Most of them are programs that borrow and pay back at once:** 742 of the 842 were paid back inside the same transaction, and 100 stayed open.
+
+If these pools had the lock, everybody who borrows would have to call the door instead of the pool. 787 loans came through 17 other contracts, and each of those, or a contract it calls, would need the change. The other 55 went straight to the pool, from 16 accounts. We can't see which app or script prepared those, so we don't know how many programs that is.
+
+[`callers.csv`](callers.csv) has every loan with its transaction. Borrowers and contracts are numbered in the order they first appear. `node eval/real-loans/callers.ts` counts them.
+
 ## A limit per hour
 
 This idea looks at no price. Only a set share of what lenders have in an asset may leave a pool in an hour. We count new debt still owed when the transaction ends, and collateral withdrawn by somebody who still owes: 264 real requests. We counted them twice: once for any 60 minutes, and once as our door does it, the contract that has this limit built in. The door refuses more.
@@ -85,6 +93,7 @@ An attacker who knows the limit asks for less at a time and gets up to 374,416 U
 ```sh
 node --test eval/real-loans/real-loans.test.ts  # offline, nothing to install: also checks the figures on this page
 node eval/real-loans/rebuild.ts <raw folder>    # raw records to requests.jsonl and supply-at-start.json, after npm ci in packages/web
+node eval/real-loans/callers.ts <raw folder>    # raw records to callers.csv, after npm ci in packages/census
 ```
 
 To add newer days, follow the steps at the top of `fetch-state.ts`.
