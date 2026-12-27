@@ -473,6 +473,13 @@ fn the_way_out_does_not_depend_on_the_insurance() {
         t.status_admin.set_status(&t.w.pool.address, &0);
         t.hand_over();
         t.w.backstop.set_queued(&80);
+        // Blend no longer lets the pool be put on ice, so nothing gets through a door
+        // that would have to. Straight at the pool everybody can still pay back.
+        let repay = [(REPAY, &t.w.usdc, 1)];
+        let closes = t.rest == FROZEN;
+        let answer = if closes { DONE } else { Err(Some(1204)) };
+        assert_eq!(t.through(&t.user, &repay), answer);
+        assert_eq!(t.direct(&t.user, &repay), Ok(()));
         t.door.give_back(&t.owner);
         assert_eq!(t.status_admin.get_owner(), Some(t.owner.clone()));
         assert_eq!(t.w.status(), t.rest);

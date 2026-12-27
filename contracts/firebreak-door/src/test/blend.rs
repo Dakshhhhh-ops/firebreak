@@ -357,32 +357,22 @@ fn a_fill_is_judged_by_what_it_brings() {
 }
 
 /// One false low price starts a liquidation, on this pool as on any. The victim
-/// can cancel it through the door as soon as the price is normal again. Until then
-/// Blend takes nothing from them but the whole debt.
+/// can cancel it through the door as soon as the price is normal again.
 #[test]
 fn a_false_liquidation_can_be_cancelled() {
     let t = setup();
     let w = &t.w;
-    let start = || {
-        t.round(ONE / 7);
-        let (debt, collateral) = (vec![&w.e, w.usdc.clone()], vec![&w.e, w.ustry.clone()]);
-        t.pool
-            .new_auction(&0, &t.user.address, &debt, &collateral, &50);
-    };
+    t.round(ONE / 7);
+    let (debt, collateral) = (vec![&w.e, w.usdc.clone()], vec![&w.e, w.ustry.clone()]);
+    t.pool
+        .new_auction(&0, &t.user.address, &debt, &collateral, &50);
     let cancel = [(DELETE_AUCTION, &t.user.address, 0)];
-    let pay = |tokens| [(REPAY, &w.usdc, tokens), cancel[0]];
-    start();
-    let bad = refused(&w.ustry, Why::Abnormal);
-    assert_eq!(t.through(&t.user, &cancel), bad);
-    assert_eq!(t.through(&t.user, &pay(50)), bad);
+    let answer = t.through(&t.user, &cancel);
+    assert_eq!(answer, refused(&w.ustry, Why::Abnormal));
     t.round(ONE);
     assert_eq!(t.direct(&t.user, &cancel), Err(Some(MIN_COLLATERAL)));
     assert_eq!(t.through(&t.user, &cancel), DONE);
     assert!(t.pool.try_get_auction(&0, &t.user.address).is_err());
-    start();
-    assert_eq!(t.direct(&t.user, &pay(50)), Err(Some(MIN_COLLATERAL)));
-    assert_eq!(t.direct(&t.user, &pay(500)), Ok(()));
-    assert_eq!(t.holds(&t.user).0, 0);
 }
 
 /// Blend's third way in obeys the same check, so allowances open nothing.

@@ -1,0 +1,204 @@
+//! Every way to a new loan that the pool's own code offers, and every other function
+//! it has.
+
+use super::{loans::Shrugs, loans::ShrugsClient, *};
+use firebreak_fixtures::on_blnt;
+
+type Way<'a> = (&'a Account, &'a str, List<(u32, &'a Address, i128)>);
+
+/// All three functions that can create debt, each for somebody who owes already and
+/// for somebody new who brings collateral, and with a part of it paid back at once.
+fn ways(t: &T) -> List<Way<'_>> {
+    let (usdc, ustry) = (&t.w.usdc, &t.w.ustry);
+    let (loan, back) = ((BORROW, usdc, 10), (REPAY, usdc, 4));
+    let bring = (SUPPLY_COLLATERAL, ustry, 100);
+    let mut all = List::new();
+    for func in ["submit", "submit_with_allowance"] {
+        all.push((&t.user, func, std::vec![loan]));
+        all.push((&t.user, func, std::vec![loan, back]));
+        all.push((&t.spare, func, std::vec![bring, loan]));
+    }
+    // The loan is the call itself.
+    all.push((&t.user, "flash_loan", std::vec![]));
+    all.push((&t.user, "flash_loan", std::vec![back]));
+    all.push((&t.spare, "flash_loan", std::vec![bring]));
+    all
+}
+
+/// Straight to the pool, signed for real. Only `submit` takes tokens with the user's
+/// signature. The other two use an allowance.
+fn ask(t: &T, (who, func, list): &Way) -> Code {
+    let (e, user, pool) = (&t.w.e, &who.address, &t.w.pool.address);
+    let requests = t.requests(list);
+    let args: Vec<Val> = if *func == "flash_loan" {
+        let loan = pool::FlashLoan {
+            amount: 10 * UNIT,
+            asset: t.w.usdc.clone(),
+            contract: t.w.flash_receiver.clone(),
+        };
+        (user, &loan, &requests).into_val(e)
+    } else {
+        (user, user, user, &requests).into_val(e)
+    };
+    let signed_for: &Requests = if *func == "submit" { list } else { &[] };
+    t.sign(who, &[pool], func, &args, signed_for);
+    let r = e.try_invoke_contract::<Val, soroban_sdk::Error>(pool, &Symbol::new(e, func), args);
+    e.mock_all_auths();
+    code(r)
+}
+
+/// Lets the pool take what `ways` pays in.
+fn approve(t: &T) {
+    let until = t.w.e.ledger().sequence() + 100_000;
+    for who in [&t.user, &t.spare] {
+        for asset in t.assets() {
+            let token = TokenClient::new(&t.w.e, asset);
+            token.approve(&who.address, &t.w.pool.address, &CAP, &until);
+        }
+    }
+}
+
+/// Each way works on the open pool, so what refuses it later is the switch.
+#[test]
+fn every_way_to_a_loan_is_open_without_the_switch() {
+    let t = bare();
+    approve(&t);
+    for way in ways(&t) {
+        assert_eq!(ask(&t, &way), Ok(()), "{} {:?}", way.1, way.2);
+    }
+}
+
+/// Before a loan through the door, after it, and at a false price.
+#[test]
+fn every_way_to_a_loan_is_closed_at_the_pool() {
+    for t in both() {
+        approve(&t);
+        let debt = || t.w.pool.get_reserve(&t.w.usdc).data.d_supply;
+        let straight = || {
+            let before = (debt(), t.holds(&t.user), t.holds(&t.spare));
+            for way in ways(&t) {
+                assert_eq!(ask(&t, &way), NO_LOANS, "{} {:?}", way.1, way.2);
+            }
+            let after = (debt(), t.holds(&t.user), t.holds(&t.spare));
+            assert_eq!((after, t.w.status()), (before, t.rest));
+        };
+        let loan = [(BORROW, &t.w.usdc, 50)];
+        straight();
+        assert_eq!(t.through(&t.user, &loan), DONE);
+        straight();
+        t.round(ONE * 100);
+        straight();
+        let bad = refused(&t.w.ustry, Why::Abnormal);
+        assert_eq!(t.through(&t.user, &loan), bad);
+        straight();
+    }
+}
+
+/// Every other function in the pool's file that changes something, called by somebody
+/// without a role. None makes a debt, moves a token or opens the pool.
+#[test]
+fn no_other_function_lends_or_opens_the_pool() {
+    for t in both() {
+        let (e, pool) = (&t.w.e, &t.w.pool.address);
+        let (me, user) = (&t.spare.address, &t.user.address);
+        let (usdc, ustry) = (&t.w.usdc, &t.w.ustry);
+        let state = || {
+            let tokens = t.assets().map(|asset| {
+                let data = t.w.pool.get_reserve(asset).data;
+                (data.d_supply, data.b_supply, t.w.balance(pool, asset))
+            });
+            let holds = (t.holds(&t.user), t.holds(&t.spare));
+            (tokens, holds, t.w.pool.get_admin(), t.w.status())
+        };
+        let config = t.w.pool.get_reserve(usdc).config;
+        let (debt, collateral) = (vec![e, usdc.clone()], vec![e, ustry.clone()]);
+        let liquidate = (0u32, user, &debt, &collateral, 50u32);
+        let calls: [(&str, Vec<Val>); 19] = [
+            ("accept_admin", ().into_val(e)),
+            ("bad_debt", (user,).into_val(e)),
+            ("cancel_set_reserve", (usdc,).into_val(e)),
+            ("claim", (me, vec![e, 0u32, 3], me).into_val(e)),
+            ("del_auction", (0u32, user).into_val(e)),
+            ("gulp", (usdc,).into_val(e)),
+            ("gulp_emissions", ().into_val(e)),
+            ("new_auction", liquidate.into_val(e)),
+            ("propose_admin", (me,).into_val(e)),
+            ("queue_set_reserve", (usdc, config).into_val(e)),
+            ("set_emissions_config", (Vec::<Val>::new(e),).into_val(e)),
+            ("set_reserve", (usdc,).into_val(e)),
+            ("set_status", (0u32,).into_val(e)),
+            ("update_pool", (0u32, 4u32, 0i128).into_val(e)),
+            ("update_status", ().into_val(e)),
+            // Only the pool code of BLNT V3 has these, a fork of Blend v2.
+            ("clawback", (ustry, user, UNIT).into_val(e)),
+            ("force_withdrawal", (user, ustry).into_val(e)),
+            ("new_forced_exit_auction", (user,).into_val(e)),
+            ("reconcile_loss", (usdc,).into_val(e)),
+        ];
+        let before = state();
+        for (func, args) in calls {
+            t.sign(&t.spare, &[pool], func, &args, &[]);
+            let func = Symbol::new(e, func);
+            let said = code(e.try_invoke_contract::<Val, soroban_sdk::Error>(pool, &func, args));
+            e.mock_all_auths();
+            std::println!("at {}, {func:?}: {said:?}", t.rest);
+            assert_eq!(state(), before, "{func:?}");
+        }
+    }
+}
+
+/// A contract that asks at a false price, or for too much, and goes on afterwards
+/// finds nothing open: no money moved and the pool is closed.
+#[test]
+fn a_caller_that_goes_on_after_a_refusal_finds_nothing_open() {
+    for t in both() {
+        let e = &t.w.e;
+        let shrugs = ShrugsClient::new(e, &e.register(Shrugs, ()));
+        let state = || {
+            let usdc = t.w.balance(&t.user.address, &t.w.usdc);
+            (t.holds(&t.user), usdc, t.w.status())
+        };
+        let ask_for = |tokens| {
+            let requests = t.requests(&[(BORROW, &t.w.usdc, tokens)]).to_vals();
+            e.mock_all_auths_allowing_non_root_auth();
+            let went = shrugs.try_it(&t.door.address, &t.user.address, &requests);
+            e.mock_all_auths();
+            went
+        };
+        let before = state();
+        assert!(!ask_for(900)); // too much for the collateral: the call fails
+        assert_eq!(state(), before);
+        t.round(ONE * 100);
+        assert!(ask_for(900)); // at a false price it is refused without a failure
+        assert_eq!(state(), before);
+        assert_eq!(before.2, t.rest);
+    }
+}
+
+/// After a jump the price contract of BLNT Fixed gives no price for one round. Whoever
+/// holds that asset gets no loan then, with the door or without. They can still bring
+/// something in, and whoever pays everything back can leave.
+#[test]
+fn a_round_without_a_price_holds_nobody() {
+    if !on_blnt() {
+        return; // the tests on Blend's own pool have no such contract
+    }
+    let open = bare();
+    let rests = both();
+    for t in [&open, &rests[0], &rests[1]] {
+        let (usdc, ustry) = (&t.w.usdc, &t.w.ustry);
+        let loan = [(BORROW, usdc, 1)];
+        t.w.one_round(ONE * 100, ONE);
+        assert!(t.direct(&t.user, &loan).is_err());
+        let bring = [(SUPPLY_COLLATERAL, ustry, 5), (REPAY, usdc, 5)];
+        if t.door.installed() {
+            assert_eq!(t.through(&t.user, &loan), refused(ustry, Why::Abnormal));
+            assert_eq!(t.through(&t.user, &bring), DONE);
+        } else {
+            assert_eq!(t.direct(&t.user, &bring), Ok(()));
+        }
+        let leave = [(REPAY, usdc, 100), (WITHDRAW_COLLATERAL, ustry, 2_000)];
+        assert_eq!(t.direct(&t.user, &leave), Ok(()));
+        assert_eq!(t.holds(&t.user), (0, 0));
+    }
+}

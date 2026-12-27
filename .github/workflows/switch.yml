@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [loan-switch]
+    paths: ["contracts/**", "vendor/**", Cargo.toml, Cargo.lock, rust-toolchain.toml, .github/workflows/switch.yml]
 permissions:
   contents: read
 concurrency:
