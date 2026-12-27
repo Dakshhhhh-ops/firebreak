@@ -15,7 +15,7 @@ use std::{
 use world::{cost, env, run, Design, GAP_BPS, MAX_AGE};
 
 /// The hash of Stellar's main-network ledger 66,222,800, which RULES.md named before it closed.
-pub const SEED: &str = "0000000000000000000000000000000000000000000000000000000000000000";
+pub const SEED: &str = "c508573ab429861cbdc0abcac2bd53503cdb447836c1cddb8ce7befc8f255ab9";
 
 pub const PLAIN: Design = Design {
     name: "plain",
