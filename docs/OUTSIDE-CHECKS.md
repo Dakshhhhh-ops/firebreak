@@ -18,7 +18,7 @@ We found no fault in the contracts on the test network among these, and changed 
 - Our library, the website, the census and the example installed packages with known holes. None of these packages is in the site that visitors load. **13 of 16 fixed.** Three stay, [see below](#npm-audit-findings-that-stay).
 - Our test runs took one helper in whatever version its author had published last. **Fixed.** Every helper now has one exact version.
 - A pool with a strange name could break a table in our census report. **Fixed.**
-- The price door writes nothing down in public when its owner changes a ceiling. **Stays**, because a contract on the network can't be changed. [What to read instead](#what-to-read-when-the-door-is-silent).
+- The price door gives no signal when its owner changes a ceiling. **Stays**, because a contract on the network can't be changed. [What to read instead](#what-to-read-when-the-door-is-silent).
 
 ## Fixed
 
@@ -41,7 +41,7 @@ We found no fault in the contracts on the test network among these, and changed 
 | `avoid_vec_map_input`, medium | `door` 3, `guardian` 1, `thin-market-oracle` 2 | A list comes in unchecked. The door reads every entry before it opens, so a wrong one stops the call, and Blend checks the same list again. The others need the signature of the owners or of the test feed's admin |
 | `dos_unexpected_revert_with_storage`, medium | `policy` 1, `thin-market-oracle` 3 | Anybody could make a stored list grow. Not here: only the owners can add to it, and it ends at 8. The test feed keeps at most 64 prices for each asset its admin added |
 | `dynamic_storage`, medium | `thin-market-oracle` 4 | The same lists in the test feed |
-| `unsafe_map_get`, medium | `door` 2, `policy/evidence.rs` 1, `review` 1 | Reading a table could stop the call. In the door it reads Blend's answer, and if that is broken nobody should borrow. In the policy it takes any value, so it can't stop |
+| `unsafe_map_get`, medium | `door` 2, `policy/evidence.rs` 1, `review` 1 | Reading a table could stop the call. In the door it reads Blend's answer, and if that is broken nobody should borrow. In the policy it takes any value, so it can't stop. In the experiment a missing entry should stop the call |
 | `ineffective_extend_ttl`, medium | `door` 1, `native` 1 | An entry is kept alive on every use, so it never runs out by itself. Nothing relies on that: both store the time and look at it |
 | `storage_change_events`, suggestion | `door` 6, `guardian` 13, `native` 1, `policy` 6, `review` 1, `thin-market-oracle` 4 | Leave a public note, an event, when something stored changes. **Right for the door:** when its owner sets [a new ceiling](https://stellar.expert/explorer/testnet/tx/fd657fb93ba02457749240c20289e5b058a1b9da5d51f3d2a1dc1ec3b1661f46), there is none. [What to read instead](#what-to-read-when-the-door-is-silent). For loans, and when the door [takes over a pool](https://stellar.expert/explorer/testnet/tx/9eb629e6376130468dc17b0799764ef2cb688a883422f1ca7209aff72fe9fd37) or changes its settings, Blend writes one. For the policy and the guardian it is a false alarm: they do write events, and Scout knows only the older way to do it. One of the 19, `policy_release`, writes none, but the policy writes one in the same call. The test feed and the two experiments write none, which is true and harms nobody |
 | `assert_violation`, suggestion | `native` 5, `review` 6 | The call stops without an error number. True, and harmless in an experiment |
@@ -125,4 +125,4 @@ gh attestation verify door.wasm -R Dakshhhhh-ops/firebreak
 
 We ran it on 27 December 2026 for all four contracts, both ways: it passed. With one byte added to the file it failed. To accept only a build of the main branch by [this one workflow](../.github/workflows/same-code.yml), add `--source-ref refs/heads/main --signer-workflow Dakshhhhh-ops/firebreak/.github/workflows/same-code.yml`.
 
-The statement says where the bytes come from. It doesn't say that the code is good. Explorers such as stellar.expert don't mark our contracts as verified yet. For that the file itself has to name this repository ([SEP-55](https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0055.md), a draft), so it would be a new file and a new contract on the network.
+The statement says where the bytes come from. It doesn't say that the code is good. Explorers such as stellar.expert don't mark our contracts as verified. The usual way asks for the name of this repository inside the file ([SEP-55](https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0055.md), a draft). That would be a new file, so a new contract on the network.
