@@ -1,18 +1,12 @@
 # Judge guide
 
-Firebreak checks the price before a lending pool pays out a loan. It has two parts.
+Firebreak checks the price before a lending pool pays out a loan. It has two parts, and a pool can have one of them.
 
-The **price door** checks the prices inside the borrower's own transaction. There is nothing to race, and no bot has to run. In [our recorded run](docs/PROOF.md#the-price-door) of February's three loans, the pool without it paid all three, $10,871 in test money, and the pool with it paid none. **It can lose too:** with both of its price sources false, it paid $9,857 against collateral worth $162. It needs the pool's full admin role, so it suits new pools. [How it works, and what it can't do](docs/DOOR.md).
+The **price door** is a lock on the pool. It keeps one of Blend's own settings at a number that makes the pool refuse every loan, and lowers it for one loan at a time, after checking the prices, inside the borrower's own transaction. There is nothing to race, and no bot has to run. In [our recorded run](docs/PROOF.md#the-price-door) of February's three loans, the pool without it paid all three, $10,871 in test money, and the pool with it paid none. **It can lose too:** with both of its price sources false, it paid $9,857 against collateral worth $162. It needs the pool's full admin role, so it suits new pools. [How it works, and what it can't do](docs/DOOR.md).
 
 The **emergency stop** is for pools that are already open. When a price looks wrong, anyone can stop new loans, under rules the pool's owners set in advance. It is a race: a prepared attacker won 26 of 40 counted rounds with one trigger against one attack. Behind a price check like the one YieldBlox had, the stop won 20 of 20. [All results](docs/RACE.md).
 
 Both run on the test network only, and nobody outside has audited them. We staged the prices. No pool uses Firebreak, and no pool owner has agreed to. [What is real, a stand-in or missing](README.md#what-is-real-what-is-a-stand-in-what-is-missing). [Every way we know to beat it](docs/HOW-TO-BEAT-FIREBREAK.md).
-
-## Offline alternative
-
-Open the [six-step dry run](https://firebreak-stellar.vercel.app/#/overview/dry-run) or the [offline GIF](docs/img/dry-run.gif). Compare **Borrow** with **Exit**. A staged 50,000 tUSDC loan failed while a supplier withdrew 1,000 tUSDC. This is the emergency stop on a separate test pool. The walkthrough sends no transactions.
-
-[Presentation and receipts](docs/PRESENTATION.md) · [Engineering decisions](README.md#the-decisions-behind-the-design) · [Road ahead](README.md#road-ahead)
 
 ## Three minutes
 
@@ -39,6 +33,12 @@ You need a browser. No wallet and no install.
 - **Do:** open [Fixed v2.1 on the check page](https://firebreak-stellar.vercel.app/#/check/CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO). It reads mainnet for 10 to 20 seconds.
 - **See:** "This pool could install the emergency stop", 4 signatures from 7 keys, and whether borrowing is on now.
 - **Proves:** the largest opened Blend pool in our census could use the emergency stop without changing its code. It can't use the door, because its admin contract can only set the pool's status. Nothing here shows that its owners want either. The size is mostly one position: one account holds 99.7% of the XLM and owes 99.8% of the USDC debt.
+
+## If a page doesn't load
+
+Open the [six-step dry run](https://firebreak-stellar.vercel.app/#/overview/dry-run) or the [offline GIF](docs/img/dry-run.gif). Compare **Borrow** with **Exit**. A staged 50,000 tUSDC loan failed while a supplier withdrew 1,000 tUSDC. This is the emergency stop on a separate test pool. The walkthrough sends no transactions.
+
+[Presentation and receipts](docs/PRESENTATION.md) · [Engineering decisions](README.md#the-decisions-behind-the-design) · [Road ahead](README.md#road-ahead)
 
 ## Two more minutes
 
@@ -144,6 +144,16 @@ cd examples && npm ci && node borrow-through-the-door.ts
 - **Proves:** an app that uses Blend's toolkit needs two changed lines and one new answer. [What changes](docs/DOOR.md#for-an-app).
 - **Time:** about 90 s, plus the package install.
 
+**I. Open a Blend pool of your own with the door.** Needs only Node. It makes its own test wallets.
+
+```sh
+npm ci --prefix packages/sdk && node scripts/new-pool.ts
+```
+
+- **See:** 36 transactions, from the first wallet to a pool that pays a loan through the door, each with its link. Then `node scripts/new-pool.ts attack` attacks that pool in five ways.
+- **Proves:** a new pool can start with the door from its first day, with Blend's own code. The money and the prices are test ones.
+- **Time:** about 4 minutes, and 80 s for the attack. `node scripts/new-pool.ts --plan` lists the calls for the main network and sends nothing.
+
 ## The four criteria
 
 **Working product**
@@ -159,10 +169,10 @@ cd examples && npm ci && node borrow-through-the-door.ts
 - [How this differs](docs/DETAILS.md#how-this-compares) from other tools, and what they do better
 
 **Market fit**
-- [New pools, for the door](README.md#on-the-main-network-today): 10 of the 15 opened pools we found on Blend and its forks opened in 2026. 8 of these run a fork's own code, and we haven't tried the door on it
+- [New pools, for the door](docs/WHO-NEEDS-IT.md#on-the-main-network-today): 10 of the 15 opened pools we found on Blend and its forks opened in 2026. 8 of these run a fork's own code, and we haven't tried the door on it
 - [What an app has to change](docs/DOOR.md#for-an-app) to borrow through the door: two lines and one new answer, shown with Blend's own toolkit
 - [Fixed v2.1, for the stop: who would sign, what they get and what they give up](docs/DETAILS.md#fixed-v21)
-- [Who else sees the need](README.md#freezing-a-pool-is-still-done-by-hand): two teams that want to build Blend's next version argue in public about the same controls. None of them asked for Firebreak or endorses it
+- [Who else sees the need](docs/WHO-NEEDS-IT.md#freezing-a-pool-is-still-done-by-hand): two teams that want to build Blend's next version argue in public about the same controls. None of them asked for Firebreak or endorses it
 - [Our study of Fixed v2.1](eval/fixed-v2.1-example.md), which recommends Shadow only
 - Useful without the owners: [alerts](docs/ALERTS.md) and [/api/verdict](https://firebreak-stellar.vercel.app/api/verdict). They warn and stop nothing
 
