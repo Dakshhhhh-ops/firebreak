@@ -43,9 +43,11 @@ Recorded on 27 December 2026, 20:43 to 20:49 UTC, on Stellar's test network, whe
 
 [The door in full, with every limit](docs/DOOR.md#limits).
 
-## Not a replay of that night
+## Would it have stopped February?
 
-The second price source in our run is our own. Since 22 December 2026 the feed that was wrong then [moves a price by at most 10% a round](https://github.com/reflector-network/reflector-node/commit/cb138a3). That slows an attack and doesn't stop one.
+In a test afterwards, yes. The token's issuer seems to write its own price on Stellar every five minutes. With that as the second price, the lock refuses at the two false rounds, when all three loans came, and [lends again five minutes later](eval/second-sources/README.md#the-token-of-february). We chose that source after the event, and a single key writes it.
+
+Since 22 December 2026 the feed that was wrong then [moves a price by at most 10% a round](https://github.com/reflector-network/reflector-node/commit/cb138a3). In our test a plain pool still paid too much [after 10 to 20 minutes](eval/second-sources/README.md#a-feed-that-climbs-and-two-that-climb-together). With the lock and an honest second price all 69 rounds were refused. If both prices climb, only the ceiling is left.
 
 ## Why not just a better price feed?
 
@@ -74,7 +76,7 @@ bash scripts/verify.sh
 
 - 118,800 systematic calls at a false price, on Blend's own pool code: nobody who still owed something got a loan or collateral. 425,647 random calls by five people who set both prices: no loss was larger than the ceiling counted. Both ran on version 2 of the door. [What we tried](docs/DOOR-ATTACKS.md).
 - That version passes its 80 tests, and they catch all 61 mistakes that we [planted in it](docs/MUTANTS.md).
-- 912 real loans, 771 of them flash loans, from three pools on the main network, 17 to 27 December 2026: our rule would have refused 0. It could not judge 38 of them, because one pool takes a fixed price for USDC. [How](eval/real-loans/README.md).
+- 912 real loans, 771 of them flash loans, from three pools on the main network, 17 to 27 December 2026: our rule would have refused 0. It could not judge 38 of them, because one pool takes a fixed price for USDC. [How](eval/real-loans/README.md). With RedStone or Chainlink as the second price, [all 910 requests](eval/second-sources/README.md) of the two pools that lend today would have passed.
 - Five checking tools made by other people: 159 findings. We fixed 17 and left 142, for [our reasons](docs/OUTSIDE-CHECKS.md). Nobody outside has checked those.
 - GitHub builds the contracts from this code and [signs the result](docs/OUTSIDE-CHECKS.md#check-that-the-contracts-were-built-from-this-code).
 - Until 12 January 2027 a program attacks two more pools like these about every five minutes. [The count so far](https://github.com/Dakshhhhh-ops/firebreak/tree/attack-log), whoever wins:
@@ -82,6 +84,8 @@ bash scripts/verify.sh
 [![How many attacks the pool with the price door has paid so far: see the branch attack-log](https://raw.githubusercontent.com/Dakshhhhh-ops/firebreak/attack-log/badge.svg)](https://github.com/Dakshhhhh-ops/firebreak/tree/attack-log)
 
 ## How the lock works
+
+<details><summary>Step by step, in one transaction</summary>
 
 ```mermaid
 sequenceDiagram
@@ -97,6 +101,8 @@ sequenceDiagram
     D->>P: raise it again: closed
     Note over B,P: One transaction. If any step fails, all of it is undone.
 ```
+
+</details>
 
 ## If your pool is already open
 

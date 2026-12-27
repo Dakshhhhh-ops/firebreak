@@ -98,7 +98,7 @@ The goal was to check the last changes before the testnet deploy, and to look ag
 
 **What was checked:** the guardian and engine WASMs with the hashes `2aa1c26a…` and `52e56b12…`, together with the deployed Blend pool and status-admin WASMs. 21 tests covered the owner check in many orders of offers, acceptances and returns, the evidence hash with extreme and junk prices, "could not judge", and calls from deep in a call stack. The attacks from rounds 1 and 2 were run again: those marked as fixed no longer work, and those listed as limits still do.
 
-**What was not checked:** Blend's own code, the price feeds and the network itself were taken as given. The review tests used a test feed and a stand-in backstop, and nothing was sent to mainnet. A real Chainlink reference has never been tested. Like the earlier rounds, this was our own review and not an audit by an outside firm.
+**What was not checked:** Blend's own code, the price feeds and the network itself were taken as given. The review tests used a test feed and a stand-in backstop, and nothing was sent to mainnet. A real Chainlink reference was tested later, [on the code of its mainnet contracts](eval/second-sources/README.md). Like the earlier rounds, this was our own review and not an audit by an outside firm.
 
 The steps are under "A pool whose admin is a status-admin contract" in [docs/handoff/contracts.md](docs/handoff/contracts.md).
 
@@ -131,7 +131,7 @@ These are the limits of the emergency stop. The door's are [above](#the-price-do
 - **A pool the guardian administers directly has no `WrongOwner` check.** `accept_pool_admin` takes any pool that is offered, so a pool proposed to a guardian with another DAO goes to that DAO. Check `guardian.dao()` before `propose_admin`.
 - **The evidence hash proves which numbers the contract read, not that they were true.** It doesn't name the feed; the `policy_set` event does. Rebuilding it needs the feed's rounds from that time.
 - **The price feed can be upgraded by its operators.** Reflector's mainnet contract has an `update_contract` function (read on 24 Dec 2026). Firebreak trusts the feed's contract to report rounds as it does today. A changed feed could make a policy trip, or stay silent, for reasons no price explains.
-- The Chainlink reference source is tested only against a stand-in. The tests use a stand-in backstop.
+- The Chainlink and RedStone sources are tested [with the code of their mainnet contracts](eval/second-sources/README.md), not on a live network. The tests of the stop use a stand-in backstop.
 
 ## Reporting an issue
 
