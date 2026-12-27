@@ -180,7 +180,7 @@ function facts(): string[] {
   const watched = 1798381200, rounds = read('eval/live-shadow-fixed-v2.1.jsonl').trim().split('\n').map((l) => JSON.parse(l)).filter((r) => 'backfilled' in r && r.ts <= watched);
   const passed = json('eval/second-sources/results.json').requests.total;
   if (passed.allowed !== passed.requests) throw new Error('the README says every request would have passed with a second source, and eval/second-sources/results.json says otherwise');
-  const [, feedLost, lockLost] = read('docs/WHY-NOT-A-FEED.md').match(/^\| Both wrong for two hours \| [^|]+ \| (\S+) \| (\S+) \|$/m)!; // scripts/compare-table.ts writes that row
+  const [, feedLost, lockLost] = read('docs/WHY-NOT-A-FEED.md').match(/^\| Both wrong for two hours \| [^|]+ \| (\S+) \| (\S+) \|/m)!; // scripts/compare-table.ts writes that row
   const patch = read('examples/blend-ui/lock.patch').split('\n');
   const [, logEnds] = read('scripts/attack-log.ts').match(/ENDS_AT = '(.+?)'/)!;
   return [
