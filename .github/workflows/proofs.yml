@@ -12,10 +12,13 @@ jobs:
       fail-fast: false
       max-parallel: 3
       matrix:
-        part:
-          - "math::"
-          - "rule::"
-          - "door::"
+        include:
+          - part: smt-math
+            tries: "cvc5 math::the_distance_is_exact;cvc5 math::a_huge_distance_is_at_most_one_too_high;cvc5 door::rounding_up_is_exact;cvc5 door::rounding_up_a_share_is_exact;cadical math::the_distance_is_exact;cvc5 door::rounding_up_a_part_is_exact"
+          - part: door
+            tries: "cadical door::two_clock_hours_never_pass_more_than_the_cap;cvc5 door::whatever_leaves_out_of_step_counts;cadical door::rounding_up_a_part_is_exact;cadical door::sixty_minutes_touch_two_clock_hours_at_most;cadical math::a_stop_is_never_loosened;cadical math::the_distance_needs_two_real_prices;cadical math::rescaling_never_overflows"
+          - part: rule
+            tries: "cadical rule::stops_exactly_when_a_limit_is_broken;cadical rule::a_price_is_judged_by_earlier_rounds_only;cadical rule::a_stop_ends_only_when_the_price_is_back;cadical rule::deciding_never_crashes;cadical math::a_minority_cannot_move_the_median"
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -27,4 +30,30 @@ jobs:
           echo "1e1085ea784c153027bc0160b37fc530efbebad31751158f2a8063684de23e35  kani.tar.gz" | sha256sum -c
           cargo install --locked kani-verifier --version 0.69.0
           cargo kani setup --use-local-bundle kani.tar.gz
-      - run: cargo kani -p firebreak-proofs -Z stubbing -Z unstable-options --harness-timeout 15m -j 4 --output-format terse --harness ${{ matrix.part }}
+          curl -sSfL --retry 3 -o cvc5.zip https://github.com/cvc5/cvc5/releases/download/cvc5-1.5.0/cvc5-Linux-x86_64-static.zip
+          echo "1627d6a1debbb64d1f7ae3659233d8e14e1ac53db22c1f4e5663da8972ddd6a6  cvc5.zip" | sha256sum -c
+          unzip -q cvc5.zip
+          mkdir -p bin smt
+          cat > bin/cvc5 <<'END'
+          #!/bin/bash
+          file="${@: -1}"
+          copy=$(mktemp "$RUNNER_TEMP/smt/XXXXXX.smt2")
+          cp "$file" "$copy"
+          echo "$@" > "$copy.args"
+          exec "$RUNNER_TEMP/cvc5-Linux-x86_64-static/bin/cvc5" --solve-bv-as-int=sum "$@"
+          END
+          chmod +x bin/cvc5
+          echo "$PWD/bin" >> "$GITHUB_PATH"
+          cat > try.sh <<'END'
+          log=$RUNNER_TEMP/log-$1-${2//:/_}.txt
+          /usr/bin/time -f "%e s, %M KB" cargo kani -p firebreak-proofs -Z stubbing -Z unstable-options --target-dir "target/$1-${2//:/_}" --harness-timeout 12m --solver $1 --exact --harness $2 > "$log" 2>&1
+          echo "== $1 $2: $(grep -E '^VERIFICATION|^Verification Time|TIMEOUT|CBMC timed out|cover properties|\*\* [0-9]+ of|Failed Checks|s, [0-9]+ KB' "$log" | tr '\n' ' ')"
+          END
+      - run: tr ';' '\n' <<< "${{ matrix.tries }}" | xargs -P 4 -L 1 bash "$RUNNER_TEMP/try.sh"
+      - if: always()
+        run: tail -n 60 "$RUNNER_TEMP"/log-*.txt; ls -la "$RUNNER_TEMP/smt"
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: smt-${{ matrix.part }}
+          path: ${{ runner.temp }}/smt

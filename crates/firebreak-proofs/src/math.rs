@@ -50,6 +50,26 @@ fn the_distance_is_exact() {
     assert!(gap * 10_000 - bps * from < from);
 }
 
+/// The exact product, as the number of whole 2^64s and the rest. `b` stays below 2^34.
+fn times(a: u128, b: u128) -> (u128, u128) {
+    let low = (a & u64::MAX as u128) * b;
+    ((a >> 64) * b + (low >> 64), low & u64::MAX as u128)
+}
+
+/// For larger gaps the second formula is never too low, and at most one basis point too high.
+#[kani::proof]
+fn a_huge_distance_is_at_most_one_too_high() {
+    let (price, from): (i128, i128) = kani::any();
+    kani::assume(price > 0 && from > 0);
+    let gap = price.abs_diff(from);
+    kani::assume(gap > i128::MAX as u128 / 10_000);
+    let bps = deviation_bps(price, from).unwrap();
+    kani::cover!(bps == 751);
+    let (bps, from) = (bps as u128, from as u128);
+    assert!(bps == u32::MAX as u128 || times(gap, 10_000) < times(from, bps + 1));
+    assert!(bps == 0 || times(from, bps - 1) <= times(gap, 10_000));
+}
+
 #[kani::proof]
 fn the_distance_needs_two_real_prices() {
     let (price, from): (i128, i128) = kani::any();

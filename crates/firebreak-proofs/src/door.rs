@@ -92,15 +92,71 @@ impl Door {
 
 include!(concat!(env!("OUT_DIR"), "/door.rs"));
 
+/// `mul_div_up` is `a * b / c`, rounded up, whenever `a * b` fits in 128 bits.
 #[kani::proof]
 fn rounding_up_is_exact() {
     let (a, b, c): (i128, i128, i128) = kani::any();
     kani::assume(a >= 0 && b >= 0 && c > 0);
-    kani::assume(a <= u32::MAX as i128 && b <= u32::MAX as i128 && c <= u32::MAX as i128);
+    kani::assume(a.checked_mul(b).is_some());
     let up = mul_div_up(a, b, c);
-    kani::cover!(up == 3);
+    kani::cover!(up == 3 && a * b == 5);
+    assert!(up >= 0);
+    if a * b > i128::MAX - c {
+        return; // the check below would overflow
+    }
     assert!(up * c >= a * b);
-    assert!(up == 0 || (up - 1) * c < a * b);
+    assert!(up * c - a * b < c);
+}
+
+/// The same with the two shapes the door uses.
+#[kani::proof]
+fn rounding_up_a_share_is_exact() {
+    let (now, was): (i128, i128) = kani::any();
+    kani::assume(0 <= now && now < was && was <= i128::MAX / RATE);
+    let share = mul_div_up(now, RATE, was);
+    kani::cover!(share == RATE / 2 + 1);
+    assert!((0..=RATE).contains(&share));
+    assert!(share * was >= now * RATE);
+    assert!(share * was - now * RATE < was);
+}
+
+#[kani::proof]
+fn rounding_up_a_part_is_exact() {
+    let (all, share): (i128, i128) = kani::any();
+    kani::assume((0..=RATE).contains(&share) && (0..=i128::MAX / RATE).contains(&all));
+    let part = mul_div_up(all, share, RATE);
+    kani::cover!(part == 3);
+    assert!((0..=all).contains(&part));
+    assert!(part * RATE >= all * share);
+    assert!(part * RATE - all * share < RATE);
+}
+
+/// One debt and one collateral: whatever is not in step with the paid part of the debt counts.
+#[kani::proof]
+fn whatever_leaves_out_of_step_counts() {
+    let one = |amount: i128| {
+        let mut m = Map([None; 8], core::marker::PhantomData);
+        m.0[0] = Some(amount);
+        m
+    };
+    let amount = || kani::any_where(|n| (0..=i128::MAX / RATE).contains(n));
+    let (owed_before, owed_after, held_before, held_after) =
+        (amount(), amount(), amount(), amount());
+    let before = pool::Positions {
+        liabilities: one(owed_before),
+        collateral: one(held_before),
+    };
+    let after = pool::Positions {
+        liabilities: one(owed_after),
+        collateral: one(held_after),
+    };
+    let share = still_owed(&before.liabilities, &after.liabilities);
+    let (debt, taken) = counted(&before, &after, share, 0);
+    kani::cover!(debt == 0 && taken == 0 && held_after < held_before);
+    assert!(share <= RATE);
+    assert!(debt >= 0 && debt >= owed_after - owed_before);
+    assert!(share == RATE || owed_after * RATE <= owed_before * share);
+    assert!(taken >= 0 && (held_after + taken) * RATE >= held_before * share);
 }
 
 #[kani::proof]
@@ -118,51 +174,43 @@ fn sixty_minutes_touch_two_clock_hours_at_most() {
     assert!(at(to) - at(from) <= 1);
 }
 
-/// Whether the stored record says at least as much as what really left in the clock hour before
-/// `second` and in `second`, and the two together are within the cap.
-fn in_order(record: Option<(u64, i128, i128)>, second: u64, left: (i128, i128), cap: i128) -> bool {
+/// Whether the door remembers exactly what really left: `left.0` in the clock hour before
+/// `second` and `left.1` in `second` itself. Nothing is asked of hours that are long over.
+fn remembers(record: Option<(u64, i128, i128)>, second: u64, left: (i128, i128)) -> bool {
     let (hour, earlier, now) = record.unwrap_or((0, 0, 0));
-    let small = |x: i128| (0..=cap).contains(&x);
-    small(left.0)
-        && small(left.1)
-        && small(earlier)
-        && small(now)
-        && left.0 <= cap - left.1
-        && earlier <= cap - now
-        && match second.checked_sub(hour) {
-            Some(0) => left == (earlier, now),
-            Some(1) => left == (now, 0),
-            Some(_) => left == (0, 0),
-            None => true,
-        }
+    earlier >= 0
+        && now >= 0
+        && now <= i128::MAX - earlier
+        && (hour > second || roll((hour, earlier, now), second) == left)
 }
 
-/// One step from every state that earlier steps can leave, so it holds for any number of them.
+/// One request from every state that earlier ones can leave, so it holds for any number of them.
 #[kani::proof]
 fn two_clock_hours_never_pass_more_than_the_cap() {
-    let cap = kani::any_where(|c| *c >= 0);
-    let second = kani::any_where(|h| *h >= 1);
-    assert!(in_order(None, second, (0, 0), cap));
+    let second: u64 = kani::any_where(|h| *h >= 1);
+    assert!(remembers(None, second, (0, 0)));
 
-    let (record, mut left): (_, (i128, i128)) = kani::any();
-    kani::assume(in_order(record, second, left, cap));
+    let (record, mut left): (Option<(u64, i128, i128)>, (i128, i128)) = kani::any();
+    kani::assume(remembers(record, second, left));
     let ledger = Ledger {
         time: kani::any(),
-        cap,
+        cap: kani::any(),
         record: Cell::new(record),
     };
     let e = Env(&ledger);
     let hour = hour(&e);
-    kani::assume(record.is_none_or(|r| r.0 <= hour));
+    let (then, earlier, now) = record.unwrap_or((0, 0, 0));
+    kani::assume(then <= hour); // the network's clock never goes back
     let tokens: i128 = kani::any_where(|t| *t >= 0);
-    kani::assume(tokens <= i128::MAX - cap);
-    if count(&e, Address, tokens).is_ok() {
+    kani::assume(tokens <= i128::MAX - earlier - now); // else the addition fails the call
+    if count(&e, Address, tokens).is_ok() && (hour == second || hour + 1 == second) {
         if hour == second {
             left.1 += tokens;
-        } else if hour + 1 == second {
+        } else {
             left.0 += tokens;
         }
-        kani::cover!(hour == second && left.0 > 0 && left.1 == cap - left.0);
+        kani::cover!(hour == second && left.0 > 0 && left.0 + left.1 == ledger.cap);
+        assert!(left.0 + left.1 <= ledger.cap);
     }
-    assert!(in_order(ledger.record.get(), second, left, cap));
+    assert!(remembers(ledger.record.get(), second, left));
 }
