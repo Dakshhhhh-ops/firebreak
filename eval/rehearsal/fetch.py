@@ -21,19 +21,20 @@ STAND_IN = bytes(31) + b"\1"  # the made-up owner
 
 
 def rpc(method, params):
+    body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params}).encode()
     for i in range(6):
         try:
-            body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params}).encode()
             req = urllib.request.Request(NODE, data=body, headers={"user-agent": "reader", "content-type": "application/json"})
             out = json.loads(urllib.request.urlopen(req, timeout=60).read())
-            time.sleep(0.4)
-            break
+            if "result" in out:
+                time.sleep(0.4)
+                return out["result"]
+            problem = out["error"]
         except OSError as e:
-            print("retry", i, e, file=sys.stderr)
-            time.sleep(3 + 4 * i)
-    else:
-        sys.exit("no answer to " + method)
-    return out["result"] if "result" in out else sys.exit(f"{method}: {out['error']}")
+            problem = e
+        print("retry", i, method, problem, file=sys.stderr)
+        time.sleep(3 + 4 * i)
+    sys.exit("no answer to " + method)
 
 
 def simulate(contract, fn, *args):
@@ -97,6 +98,10 @@ def keys_of(pool):
                 read(source["Sep40"][0], "lastprice", named(source["Sep40"][1]))
             else:
                 read(source["Chainlink"][0], "latest_round", scval.to_bytes(bytes.fromhex(source["Chainlink"][1])), number(18))
+    # The feed may write a round while this runs, so also the rounds before and after the ones that it names now.
+    round_now = int(time.time()) // 300 * 300
+    for at in range(round_now - 3 * 3600, round_now + 900, 300):
+        keys[entry_key(p["feed"], scval.to_uint64(at * 1000), "TEMPORARY").to_xdr()] = None
     # What a loan reads as well: rewards and fees. Some of these don't exist, and the copy says so.
     symbol = lambda *a: scval.to_vec([scval.to_symbol(a[0])] + [number(i) for i in a[1:]])
     for key in [symbol("EmisData", i) for i in range(6)] + [symbol("ProtocolFees")]:
