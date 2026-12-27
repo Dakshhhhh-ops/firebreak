@@ -34,7 +34,7 @@ const audiences = [
   ["Protocol developers","Read the Soroban contracts, run the local Blend tests and compare the guardian with an inline price check.","Open the contracts",code+"contracts"],
 ];
 const questions = [
-  ["What if the loan lands first?",`A later stop cannot undo a loan. In one-on-one testnet trials, ${oneOnOne ?? "the ordering varied"}. Our local Native prototype checks the price during the loan itself. It needs a compatible pool.`,"Inspect the race","#/evidence/prepared"],
+  ["What if the loan lands first?",`A later stop cannot undo a loan. In one-on-one testnet trials, ${oneOnOne ?? "the ordering varied"}. The price door checks prices inside the loan on testnet. It needs full pool administration and can still fail if both sources report false prices.`,"Inspect the race","#/evidence/prepared"],
   ["Can repeated alarms lock a pool?", "A duplicate trigger cannot extend the original hold. Three openings in an hour flag a review. Persistent bad prices can still restrict borrowing, so the watcher escalates to operators instead of reopening on a timer.","Try repeated incidents","#/resilience"],
   ["What happens when a watcher goes offline?", "A second watcher can request the same check. We alternated outages across 20 cycles in one local test process. After restart the watcher fills gaps in its SQLite journal from the contract and resumes notices.","Read the recovery procedure",repo+"/blob/main/docs/OPERATIONS.md"],
   ["What if two prices agree but nobody will buy?", "A price tells you little about the amount available to trade. The risk dashboard measures bids near that price. The local adapter also checks a depth report from an authorized operator. Two of our feeds share a provider.","Change the depth threshold","#/risk"],
@@ -88,7 +88,7 @@ export function Story({arg}:{arg:string}) {
       <div className="pitch">
         <p className="tour-tag"><svg width="26" height="26" viewBox="0 0 28 28" aria-hidden="true"><path stroke="currentColor" fill="none" strokeWidth="2" d="M2 16 26 4M2 24 26 12M4 15A10 10 0 0 1 19 5M24 13A10 10 0 0 1 9 23"/></svg>Stellar Hacks <span>/</span> Full Orbit</p>
         <h1>A circuit breaker<br/>for Blend pools.</h1>
-        <p className="deck">Blend pools lend on Stellar. When a price looks wrong, anyone can ask Firebreak to check it. The pool’s rules can stop new loans while withdrawals and repayments stay open.</p>
+        <p className="deck">Blend pools lend on Stellar. For new pools, the price door checks prices inside each loan. For existing pools, the emergency stop can pause new loans while withdrawals and repayments stay open.</p>
         <div className="choices">
           <button className="launch" onClick={begin}><Play/>Play dry run</button>
           <a href="#/replay">Replay the incident <Arrow/></a>
@@ -98,7 +98,7 @@ export function Story({arg}:{arg:string}) {
       <div className="device"><Breaker engaged={false}/></div>
     </section>
     {pair && <section className="comparison" aria-label="Recorded testnet comparison">
-      <div><p className="tour-tag">Stellar testnet</p><h2>Same price spike. <br/>Two lending pools.</h2></div>
+      <div><p className="tour-tag">Emergency stop · Testnet</p><h2>Same price spike. <br/>Two lending pools.</h2></div>
       <div><span>Blend’s check alone</span><strong>{pair.paid_with_check_only}<small> / {pair.rounds}</small></strong> bad loans paid out</div>
       <div><span>Blend + Firebreak</span><strong>{pair.paid_with_firebreak}<small> / {pair.rounds}</small></strong> bad loans paid out</div>
       <div><p>Blend rejected the first price spike for one round. Without that head start, {oneOnOne ?? "the loan can land first"}.</p><a href="#/evidence/prepared">See the trials <Arrow/></a></div>
@@ -106,7 +106,7 @@ export function Story({arg}:{arg:string}) {
     <section ref={tour} tabIndex={-1} className="walk" aria-label="Firebreak dry run" aria-roledescription="carousel"
       onKeyDown={e=>{if(e.key==="ArrowLeft" || e.key==="ArrowRight") {e.preventDefault(); seek(step+(e.key==="ArrowLeft"?-1:1));}}}
       onFocus={e=>{if(e.target!==tour.current && !e.target.closest(".transport")) setPlay(false);}}>
-      <div className="tour-strip"><span className="tour-tag">Incident dry run</span><span>Recorded testnet · No transactions sent</span></div>
+      <div className="tour-strip"><span className="tour-tag">Emergency stop dry run</span><span>Recorded testnet · No transactions sent</span></div>
       <div className="scene" onPointerMove={e=>{if(e.pointerType==="mouse") setHover(true);}} onPointerLeave={()=>setHover(false)}
         onPointerDown={e=>{drag.current=e.clientX; if (!(e.target as Element).closest("a")) e.currentTarget.setPointerCapture(e.pointerId);}}
         onPointerCancel={()=>{drag.current=null;}}
@@ -135,13 +135,13 @@ export function Story({arg}:{arg:string}) {
       <a href="#/replay">Try the timing slider <Arrow/></a></div>
     </section>
     <section className="story-section schema">
-      <p className="tour-tag">Contract flow</p>
+      <p className="tour-tag">Emergency stop flow</p>
       <h2>Who can stop a loan?</h2>
       <p>Anyone can request a check. The owners set the rule and decide when to activate it. The Soroban contract reads the feed and checks the price against earlier readings. A breach in Shadow mode only creates a record. In Active mode the guardian can pause borrowing across the pool.</p>
       <a className="chart-link" href="/decision.svg" target="_blank" rel="noreferrer">
         <img loading="lazy" width="1080" height="420" src="/decision.svg" alt="Expand the diagram of normal, Shadow and Active decisions, including recovery after the minimum hold and six clean prices."/>
       </a>
-      <div className="choices"><a href="#/policy">Try a policy <Arrow/></a><a href="#/live">Open live testnet <Arrow/></a><a href="#/resilience">Explore the Resilience Lab <Arrow/></a></div>
+      <div className="choices"><a href="#/door">Explore the price door <Arrow/></a><a href="#/policy">Try a policy <Arrow/></a><a href="#/live">Open live testnet <Arrow/></a><a href="#/resilience">Explore the Resilience Lab <Arrow/></a></div>
     </section>
     <section className="story-section roles"><p className="tour-tag">Pool tools</p><h2>Who can use Firebreak?</h2>
       <div>{audiences.map(([name,body,label,url])=><article key={name}><h3>{name}</h3><p>{body}</p><a href={url}>{label}<Arrow/></a></article>)}</div>

@@ -25,11 +25,11 @@ body:has(.showcase) { background:var(--night); }
 .links a[aria-current],.links a:hover,.mast .links button:hover { color:var(--lilac); }
 .links button,.mast .links button:hover { border:0; padding:0; gap:5px; background:none; }
 .phone-label { display:none; }
-#all-pages { position:absolute; right:0; top:calc(100% - 6px); padding:10px 24px; background:#202022; border:1px solid #48474c; border-radius:8px; width:240px; box-shadow:0 20px 44px #0005; }
+#all-pages { max-height:75vh; overflow:auto; position:absolute; right:0; top:calc(100% - 6px); padding:10px 24px; background:#202022; border:1px solid #48474c; border-radius:8px; width:240px; box-shadow:0 20px 44px #0005; }
 #all-pages a { display:block; }
 @media(min-width:961px) {
   #all-pages {right:14%;}
-  #all-pages :is([href="#/overview"],[href="#/risk"],[href="#/resilience"],[href="#/replay"],[href="#/proof"],[href="#/check"]) { display:none; }
+  #all-pages :is([href="#/overview"],[href="#/risk"],[href="#/resilience"],[href="#/replay"],[href="#/door"],[href="#/check"]) { display:none; }
 }
 .pool-link { border:1px solid #626166; padding:12px 18px; border-radius:8px; gap:12px; }
 .pool-link:hover { border-color:var(--lilac); }

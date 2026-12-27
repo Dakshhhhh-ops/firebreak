@@ -44,7 +44,8 @@ try {
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "failover at " + width);
     await page.getByRole("button", { name: "Simulation" }).click();
     console.log("Historical replay, asset filter and local performance at " + width);
-    await page.goto(base + "#/risk");
+    if (width < 961) await page.getByRole("button", { name: "Menu", exact: true }).click();
+    await page.getByRole("navigation").locator("a[href='#/risk']:visible").click();
     await page.locator(".risk-bars").waitFor();
     assert.equal(await page.locator(".risk-bars button").count(), 6);
     assert.equal(await page.locator(".risk tbody tr").count(), 3);
@@ -59,7 +60,8 @@ try {
     assert.equal(file.suggestedFilename(), "risk-snapshot.json");
     await page.getByText("Reset limits").click();
     assert.equal(await page.locator(".risk-summary").textContent(), baseline);
-    await page.goto(base + "#/resilience");
+    if (width < 961) await page.getByRole("button", { name: "Menu", exact: true }).click();
+    await page.getByRole("navigation").locator("a[href='#/resilience']:visible").click();
     await selector.waitFor();
     console.log("Risk controls, source data and download passed at " + width);
   }
