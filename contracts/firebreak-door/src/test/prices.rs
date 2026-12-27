@@ -362,10 +362,8 @@ fn the_engines_rule_alone_would_let_the_patient_attacker_through() {
 /// BLNT Fixed's price contract has no price in the first round after a jump, and an
 /// older one while the feed leaves the asset out. Neither gets a loan judged on it.
 #[test]
+#[ignore = "needs that contract: FIREBREAK_POOL=blnt-v3"]
 fn a_price_contract_that_waits_or_lags_opens_nothing() {
-    if !has_price_contract() {
-        return; // this pool reads the feed itself
-    }
     // The second source says the same, or stays at the price before.
     for (price, second) in [
         (BAD, BAD),
