@@ -7,7 +7,7 @@ import { appendFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } f
 import { join } from 'node:path';
 import { chromium, devices, firefox, webkit, type BrowserContextOptions, type BrowserType, type LaunchOptions, type Locator, type Page } from 'playwright';
 import { cutOrCovered, stops, watch } from './in-page.ts';
-import { judge, type Judged, type Seen } from './judge.ts';
+import { judge, rec, type Judged, type Seen } from './judge.ts';
 
 export const SITE = process.env.SITE ?? 'https://firebreak-stellar.vercel.app';
 const OUT = process.env.OUT ?? 'out';
@@ -369,7 +369,8 @@ async function table(folder: string) {
   const saved = load(folder), lines: string[] = [], faults: string[] = [];
   const say = (s = '') => { lines.push(s); console.log(s); };
   const { plan, script } = saved[0], visits = saved.flatMap((s) => s.visits), judged: Judged[] = [];
-  say(`Site: ${saved[0].site}, ${script}. The draw: ledger ${plan.ledger}, hash ${plan.hash}. Everybody pressed within ${WINDOW} seconds after ${utc(plan.press_at)}.`);
+  const pressed = visits.flatMap((v) => v.presses.slice(0, 1).map((p) => p.at));
+  say(`Site: ${saved[0].site}, ${script}. The draw: ledger ${plan.ledger}, hash ${plan.hash}.${pressed.length ? ` The first presses came within ${Math.ceil((Math.max(...pressed) - Math.min(...pressed)) / 1000)} seconds, from ${utc(Math.min(...pressed))} on.` : ''}`);
   say();
   say('| Visitor | Steps passed | Start page usable after | Big button: end of the first press | Presses until a true result | From the first press to the result | Of that, waiting for a turn | Console errors | Cut off or covered |');
   say('|---|---|---|---|---|---|---|---|---|');
@@ -386,9 +387,13 @@ async function table(folder: string) {
   const count = (o: Judged['outcome']) => judged.filter((j) => j.outcome === o).length;
   say();
   say(`${judged.length} presses: ${count('true result')} ended with a true result, ${count('told to try again')} with a sentence that says to try again, ${count('failure')} with a failure. Of the ${visits.length} first presses ${judged.filter((j) => j.press === 1 && j.outcome === 'true result').length} gave one.`);
+  const ran = visits.flatMap((v) => v.steps.filter((s) => s.step === 'live page' && s.ok && /^press/.test(s.note)));
+  say();
+  say(`Live page: ${ran.length} of ${visits.length} finished within ${PRESSES} presses, ${ran.filter((s) => s.note.startsWith('press 1:')).length} at the first one.`);
   say();
   for (const f of faults) say(`- ${f}`);
   writeFileSync(join(folder, 'judged.json'), JSON.stringify(judged, null, 1) + '\n');
+  writeFileSync(join(folder, 'pools.json'), JSON.stringify({ contracts: rec.contracts, loans: rec.loans, small_loan: rec.small_loan, prices: rec.prices }, null, 1) + '\n');
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n') + '\n');
 }
 

@@ -2,6 +2,27 @@
 
 Several people may open [the site](https://firebreak-stellar.vercel.app) in the same hour and attack the same two test pools. So we send ten simulated visitors at once and look at what each of them gets. They are programs that we run, in real browsers on GitHub's machines. This is a test of the site. It doesn't show that anybody wants it.
 
+## What came out
+
+| Round | Site | Big button: true result at the first press | Live page: finished within three presses |
+|---|---|---|---|
+| 27 Dec 2026, 20:18 UTC, disturbed | online then | 4 of 7 | 2 of 7 |
+| 27 Dec 2026, 21:32 UTC | online then | 9 of 10 | 2 of 10 |
+| 27 Dec 2026, 21:51 UTC | next version, before it went online, with new test pools | 10 of 10 | 10 of 10 |
+
+By our own rules the first two rounds failed. In the third, one visitor's Firefox couldn't read the main network, on the check page and for three claims on the proof page. The fault was in our test, which handed Firefox an answer it had failed to unpack. By the rules that round failed too.
+
+**What broke on the way, and what we changed.**
+
+- *Visitors spoiled each other's attacks.* Everybody shares the same pools and the same test price. One visitor set the price back while another was in the middle. Now both pages wait for their turn, and start over by themselves when somebody was quicker.
+- *A sentence nobody can use.* The slow phone read `it answered "failed"`. An iPhone read "preflight queue full; retry later" on the live page, from a busy server of the test network. The first now has words, and the second is asked again.
+- *Waiting without end.* When the test money service or the test network never answered, the page waited for ever. Now there is a time limit, and a sentence.
+- *An empty page*, when one file of the site didn't arrive. Now there is a page that says so, with a button.
+- *Things out of place.* On a tablet the door page was 86 pixels too wide and the check page 132. The live page was too wide on phones. Two links on the start page led nowhere.
+- *Our own plan.* The first round was meant for ten. Three of them needed a Mac, and GitHub gave us none for 15 minutes. The other seven pressed within 25 seconds instead of ten.
+
+The logs of all rounds are in [scripts/ten-visitors/runs](../scripts/ten-visitors/runs). This counts one again, and asks the test network about every transaction: `node scripts/ten-visitors/visitors.ts table scripts/ten-visitors/runs/2026-12-27-2151-next-version`. It needs `npm ci` in packages/sdk and in scripts/ten-visitors.
+
 ## The rules, written before the first run
 
 **Who comes.**

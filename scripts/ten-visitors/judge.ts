@@ -1,4 +1,6 @@
 // Holds what the page said against what the test network says. The page is not believed.
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { Chain, PASSPHRASE, TransactionBuilder } from '../../packages/sdk/src/index.ts';
 import { BLEND_REFUSES, DOOR_RECORD, answerOf, paidOut, type DoorRecord } from '../door-lib.ts';
 import { callOf, loadRecord } from '../lib.ts';
@@ -9,7 +11,10 @@ export type Outcome = 'true result' | 'told to try again' | 'failure';
 export interface Fact { hash: string; what: 'honest loan' | 'price jump' | 'loan without the door' | 'loan with the door' | 'price back' | 'something else'; who: string; ledger: number; ok: boolean; answer: string; usd: number }
 export interface Judged { visitor: string; visit: 1 | 2; press: number; outcome: Outcome; why: string; facts: Fact[] }
 
-const rec = loadRecord<DoorRecord>(DOOR_RECORD)!, chain = new Chain();
+/** The pools a saved run used lie next to it, because the site moves on to new ones. */
+const SAVED = join(process.argv[3] ?? '.', 'pools.json');
+export const rec = loadRecord<DoorRecord>(existsSync(SAVED) ? SAVED : DOOR_RECORD)!;
+const chain = new Chain();
 const id = (n: string) => rec.contracts[n].id;
 const known = new Map<string, Promise<Fact>>();
 
