@@ -14,7 +14,7 @@ It writes `results.json`. [The program](../../crates/replay-lab/src/bin/rehearsa
 
 1. Without the lock, every loan ends on the copy as it did on the main network. The borrower's position, the pool's books and its tokens are the same to the last digit. Otherwise the copy would prove nothing.
 2. With the lock, a loan that goes through ends the same way, and a refused loan changes nothing. `results.json` lists each refused loan with its reason.
-3. No loan uses more than the main network allows for one transaction.
+3. No loan uses more than the main network allows for one transaction. We also add what the lock costs to what the network counted for each whole real transaction, and `results.json` says how many would be over.
 4. The price of each asset in turn becomes a hundred times too high. Somebody asks for ten times what their collateral is worth. Without the lock the copy pays. With the lock the door refuses, and so does the pool when somebody asks it directly. When the price is right again, an ordinary loan goes through.
 5. Deposit, collateral, loan, repayment, withdrawal, leaving, liquidation: after each step everybody has the same with the lock as without it.
 6. When the lock goes in and comes out at once, every field in every copied entry of the pool and its admin contract is as before. When it comes out after all loans, every setting is as before, and a loan straight at the pool works again.

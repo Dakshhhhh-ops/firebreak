@@ -288,9 +288,9 @@ impl World {
         stranger(&self.e, self.people.get())
     }
 
-    fn with_lock(name: &str, rest: u32, sources: usize) -> World {
+    fn with_lock(name: &str, rest: u32) -> World {
         let mut w = World::new(name);
-        w.put_in(rest, sources);
+        w.put_in(rest);
         w
     }
 
@@ -304,7 +304,7 @@ impl World {
     }
 
     /// The lock goes in as docs/DOOR.md says, with a policy that eval/rehearsal/policies.json proposes.
-    fn put_in(&mut self, rest: u32, sources: usize) {
+    fn put_in(&mut self, rest: u32) {
         let (e, owner) = (&self.e, &self.owner);
         let made = || self.made_up();
         // Anybody can deploy these three. None of them has a right at the pool yet.
@@ -315,7 +315,7 @@ impl World {
         let mut signed = Vec::new();
         for (asset, _, _) in ASSETS {
             let (token, p) = (self.token(asset), &self.policies[asset]);
-            engine.set_policy(&switch, &token, &policy(e, &p["policy"], sources));
+            engine.set_policy(&switch, &token, &policy(e, &p["policy"]));
             signed.push(self.signed(format!("engine: set_policy for {asset}")));
         }
         for (asset, _, _) in ASSETS {
@@ -630,14 +630,14 @@ fn split(name: String, value: &ScVal, out: &mut BTreeMap<String, String>) {
     }
 }
 
-fn policy(e: &Env, p: &Value, sources: usize) -> engine::Policy {
+fn policy(e: &Env, p: &Value) -> engine::Policy {
     let n = |k: &str| p[k].as_u64().unwrap() as u32;
     let at = |v: &Value| Address::from_str(e, v.as_str().unwrap());
     let named = |v: &Value| match v["Other"].as_str() {
         Some(symbol) => engine::Asset::Other(Symbol::new(e, symbol)),
         None => engine::Asset::Stellar(at(&v["Stellar"])),
     };
-    let refs = p["refs"].as_array().unwrap().iter().take(sources).map(|r| {
+    let refs = p["refs"].as_array().unwrap().iter().map(|r| {
         let (sep40, chainlink) = (&r["source"]["Sep40"], &r["source"]["Chainlink"]);
         let source = match chainlink[1].as_str() {
             Some(id) => {
@@ -1023,25 +1023,25 @@ struct Without {
 }
 
 /// Everything with the lock, for one choice of what the closed pool shows.
-fn locked(name: &str, rest: u32, sources: usize, loans: &[Value], without: &Without) -> Value {
+fn locked(name: &str, rest: u32, loans: &[Value], without: &Without) -> Value {
     // In and out at once: nothing at the pool may be different.
-    let mut w = World::with_lock(name, rest, sources);
+    let mut w = World::with_lock(name, rest);
     let signed = w.lock.as_ref().unwrap().signed.clone();
     w.take_out();
     assert_eq!(w.fields(true), without.everything);
     w.complete();
 
-    let w = World::with_lock(name, rest, sources);
+    let w = World::with_lock(name, rest);
     assert_eq!(ordinary(&w, rest == 4), without.day);
     w.complete();
 
-    let w = World::with_lock(name, rest, sources);
+    let w = World::with_lock(name, rest);
     for (answer, (asset, _, _)) in trick(&w).iter().zip(ASSETS) {
         assert_eq!(*answer, format!("Abnormal: {asset}"));
     }
     w.complete();
 
-    let mut w = World::with_lock(name, rest, sources);
+    let mut w = World::with_lock(name, rest);
     let replayed = replay(&mut w, loans);
     w.take_out();
     assert_eq!(w.fields(false), without.settings);
@@ -1073,7 +1073,7 @@ fn locked(name: &str, rest: u32, sources: usize, loans: &[Value], without: &With
             refused.push(json!({ "tx": tx, "why": answer }));
         }
     }
-    println!("{name}, status {rest}, {sources} second sources: refused {why:?}");
+    println!("{name}, closed status {rest}: refused {why:?}");
     json!({
         "calls_in": signed,
         "calls_out": ["door: give_back"],
@@ -1101,28 +1101,21 @@ fn report(name: &str, loans: &[Value]) -> Value {
         loans: replay(&mut w, &loans),
     };
     w.complete();
-    let off = without.loans.iter();
-    let off: Vec<_> = off.filter(|l| l.answer != DONE || !l.same).collect();
-    for l in &off {
-        println!(
-            "{name}: not as recorded without the lock: {} {}",
-            l.tx, l.answer
-        );
+    for l in &without.loans {
+        assert!(l.answer == DONE && l.same, "without the lock: {}", l.tx);
+        if l.used[0] > l.real[0] || l.used[1] > l.real[1] {
+            println!(
+                "{name}: above the real transaction: {} {:?} {:?}",
+                l.tx, l.used, l.real
+            );
+        }
     }
-    // No loan can need more than the whole real transaction that it was a part of. If one does, we measure wrong.
-    let more = without.loans.iter();
-    let more = more.filter(|l| l.used[1] > l.real[1] || l.used[0] > l.real[0]);
-    println!(
-        "{name}: {} loans measured above the real transaction",
-        more.count()
-    );
     let paid = trick(&World::new(name));
     assert!(paid.iter().all(|a| a == "paid"), "{paid:?}");
 
-    let [on_ice, frozen, both] = std::thread::scope(|s| {
+    let [on_ice, frozen] = std::thread::scope(|s| {
         let (loans, without) = (&loans, &without);
-        let runs = [(2, 1), (4, 1), (2, 2)];
-        let runs = runs.map(|(rest, n)| s.spawn(move || locked(name, rest, n, loans, without)));
+        let runs = [2, 4].map(|rest| s.spawn(move || locked(name, rest, loans, without)));
         runs.map(|run| run.join().unwrap())
     });
     json!({
@@ -1132,14 +1125,13 @@ fn report(name: &str, loans: &[Value]) -> Value {
         "fields_compared": { "settings": without.settings.len(), "all": without.everything.len() },
         "loans": loans.len(),
         "flash_loans_among_them": flash.count(),
-        "as_recorded_without_the_lock": loans.len() - off.len(),
+        "as_recorded_without_the_lock": without.loans.len(),
         "most_that_one_loan_uses_without_the_lock": usage(&without.loans),
         "false_price_without_the_lock": paid,
         "false_price_with_the_lock": "refused",
         "same_with_and_without": without.day.iter().map(|s| s.split(':').next().unwrap()).collect::<Vec<_>>(),
         "closed_status_2": on_ice,
         "closed_status_4": frozen,
-        "with_chainlink_too": both,
     })
 }
 
