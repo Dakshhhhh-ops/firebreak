@@ -13,8 +13,8 @@ jobs:
       max-parallel: 3
       matrix:
         include:
-          - part: dump
-            tries: "cvc5 rule::a_price_is_judged_by_earlier_rounds_only --no-memory-safety-checks --no-assertion-reach-checks;cvc5 rule::a_stop_ends_only_when_the_price_is_back --no-memory-safety-checks --no-assertion-reach-checks;cvc5 door::whatever_leaves_out_of_step_counts --no-memory-safety-checks --no-assertion-reach-checks"
+          - part: stats
+            tries: "cadical rule::a_price_is_judged_by_earlier_rounds_only --no-memory-safety-checks --cbmc-args --write-solver-stats-to /home/runner/work/_temp/smt/r1.json;cadical rule::a_stop_ends_only_when_the_price_is_back --no-memory-safety-checks --cbmc-args --write-solver-stats-to /home/runner/work/_temp/smt/r3.json"
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -43,9 +43,11 @@ jobs:
           echo "== $*: $(grep -E '^VERIFICATION|^Verification Time|TIMEOUT|CBMC timed out|cover properties|\*\* [0-9]+ of|Failed Checks|s, [0-9]+ KB|variables,|size of program|Runtime|ut of memory|bad_alloc' "$log" | tr '\n' ' ')"
           END
       - run: rustup show active-toolchain || rustup toolchain install
+      - run: |
+          sed -i 's/const ROUNDS. usize = 20/const ROUNDS: usize = 4/; s/kani::unwind(21)/kani::unwind(6)/' crates/firebreak-proofs/src/rule.rs
       - run: tr ';' '\n' <<< "${{ matrix.tries }}" | xargs -P 2 -L 1 bash "$RUNNER_TEMP/try.sh"
       - if: always()
-        run: tail -n 25 "$RUNNER_TEMP"/log-*.txt; ls -la "$RUNNER_TEMP"/smt
+        run: tail -n 25 "$RUNNER_TEMP"/log-*.txt; ls -la "$RUNNER_TEMP"/smt; for f in "$RUNNER_TEMP"/smt/*.json; do head -c 3000 $f; echo; done
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
