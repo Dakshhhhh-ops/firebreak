@@ -1,18 +1,19 @@
 name: mutants
-# Puts the 51 mistakes of the suite "door" (scripts/mutants/list.ts) into the price door, one at a time, and checks that
-# a test notices each. The other suites have their results in the repository already. What it means: docs/MUTANTS.md
+# Takes the mistakes in scripts/mutants/list.ts that have no result on the present code, puts them into the contracts one
+# at a time, and checks that a test notices each. What it means: docs/MUTANTS.md
 on:
   workflow_dispatch:
   push:
-    branches: [long-mutants]
+    branches: [long-mutants, loan-switch]
+    paths: ["scripts/mutants/**", .github/workflows/mutants.yml]
 permissions:
   contents: read
 jobs:
-  door:
+  put:
     strategy:
       fail-fast: false
       matrix:
-        first: [1, 2, 3, 4]
+        part: [1, 2, 3, 4]
     runs-on: windows-latest # here the built door has the same bytes as the deployed one, see same-code.yml
     timeout-minutes: 180
     defaults:
@@ -28,21 +29,18 @@ jobs:
       - uses: stellar/stellar-cli@f2a7b74175c34585f3b30a1abf42a2d41cbcc390 # v30.0.1
         with:
           version: 30.0.1 # without it the action takes its own tag for the version, and a hash is not one
-      # Machine 1 takes D01, D05, D09 and so on, machine 2 takes D02, D06, D10. The file starts empty, so it holds only this share.
-      - run: |
-          : > scripts/mutants/results.jsonl
-          node scripts/mutants/run.ts $(seq -f 'D%02g' ${{ matrix.first }} 4 51)
+      - run: node scripts/mutants/run.ts --share ${{ matrix.part }}/4
         env:
           MUTANTS_DIR: ${{ runner.temp }}/mutants
           CARGO_BUILD_JOBS: 4
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: door-${{ matrix.first }}
+          name: part-${{ matrix.part }}
           path: scripts/mutants/results.jsonl
           overwrite: true
   table:
-    needs: door
+    needs: put
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest # not Windows: a result has to count on every system
     timeout-minutes: 10
@@ -55,10 +53,12 @@ jobs:
           node-version: 24
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          pattern: door-*
-          path: ${{ runner.temp }}/shares
+          pattern: part-*
+          path: ${{ runner.temp }}/parts
+      # Each part holds the old results as well. Every line counts once.
       - run: |
-          sort "$RUNNER_TEMP"/shares/*/results.jsonl >> scripts/mutants/results.jsonl
+          { cat scripts/mutants/results.jsonl; sort "$RUNNER_TEMP"/parts/*/results.jsonl; } | awk '!seen[$0]++' > "$RUNNER_TEMP/all"
+          mv "$RUNNER_TEMP/all" scripts/mutants/results.jsonl
           node scripts/mutants/run.ts --table
           cat docs/MUTANTS.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
