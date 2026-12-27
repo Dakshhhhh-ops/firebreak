@@ -14,15 +14,15 @@ jobs:
       matrix:
         include:
           - part: stops
-            proofs: --harness stops_exactly
+            proofs: "--harness stops_exactly"
             jobs: 4
             gigabytes: 4
           - part: history
-            proofs: --harness a_price_is_judged --harness a_stop_ends
+            proofs: "--harness a_price_is_judged --harness a_stop_ends"
             jobs: 4
             gigabytes: 4
           - part: arithmetic
-            proofs: --harness lab:: --harness math:: --harness whatever_leaves --harness rounding_up
+            proofs: "--harness lab:: --harness math:: --harness whatever_leaves --harness rounding_up"
             jobs: 3
             gigabytes: 5
     steps:
