@@ -61,7 +61,7 @@ export function episodesOf(seed: string, rounds: number, many: HowMany): Episode
   }
   list.sort((a, b) => a.place - b.place);
   const lead = 6, spare = rounds - lead - list.reduce((n, e) => n + e.long + e.pause, 0);
-  if (spare < 0) throw new Error(`${rounds} rounds are too few for these episodes, ${-spare} are missing`);
+  if (list.length && spare < 0) throw new Error(`${rounds} rounds are too few for these episodes, ${-spare} are missing`);
   const gaps = list.map((_, n) => Math.floor(roll('gap', n) * (spare + 1))).sort((a, b) => a - b);
   let at = lead;
   return list.map(({ what, sources, asset, factor, long, pause }, n) => {
@@ -240,8 +240,8 @@ function attacker(v: View): Wish | null {
   // Awake no longer: gives everything back, so that the next false price meets the same attacker again. Not after the long one, whose loot stays with them to the end.
   if (wrong === undefined) return v.keeps ? null : closeAll(desk(v), 'give back');
   if (episode?.what === 'liquidation' || roll('kind') < 0.1) {
-    for (const whom of USERS) if (whom !== ATTACKER) for (let percent = 100; percent > 0; percent--) {
-      const call: Call = { who: ATTACKER, pool: 'locked', via: 'pool', list: [], liquidate: [whom, percent] };
+    for (const whom of USERS) if (whom !== ATTACKER) for (let percent = 100, p = positionOf(w, 'locked', whom); percent > 0; percent--) {
+      const call: Call = { who: ATTACKER, pool: 'locked', via: 'pool', list: [], liquidate: [whom, percent, ASSETS.filter((i) => p.debt[i]), ASSETS.filter((i) => p.coll[i])] };
       if (ask(w, s, call, now).answer === 'Done') return wish('attack', call);
     }
   }

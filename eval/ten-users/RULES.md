@@ -14,7 +14,7 @@ These are simulated users. We run all ten. This is a test, not proof that anybod
 - Two runs of 240 rounds, side by side, each with its own pools and its own seed. A round is about 60 seconds.
   - `history`: `require_ref` is off, as our scripts set it. A price has to fit the feed's own last 19 rounds and the second source.
   - `second-source`: `require_ref` is on. A jump passes as soon as the second source agrees. So this pool should stop fewer honest people and pay more when both sources are wrong.
-- Before that a `short` run of 50 rounds, to see that the program works. Its log is published too, but it is not in the counts of the two long ones.
+- Before that `short` runs of 50 rounds, to see that the program works, one with each setting. Their logs are published too, but they are not in the counts of the two long ones.
 
 ## Where chance comes from
 
@@ -94,6 +94,7 @@ Every run with its whole log, also a bad or a disturbed one. If the network or a
 | Run | Seed ledger | Committed | What came of it |
 | --- | --- | --- | --- |
 | short, first start | 6476290 | 27 December 2026, before the ledger closed | Stopped before it opened a pool or sent anything: the seed drew episodes that need 44 rounds, and the run had 42. [Job](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52169928785). It has 50 rounds now, which is enough for every seed |
-| short | 6476487 | 27 December 2026, before the ledger closed | |
+| short | 6476487 | 27 December 2026, before the ledger closed | Still running when this was written. It found a mistake of ours in rounds 8 to 14: the attacker started liquidations without naming the debts and the collateral. Blend refused with error 1221, and the model had said that it goes through. That counts as disagreements of the model. Both know the rule now |
+| short-2 | 6476921 | 27 December 2026, before the ledger closed | |
 
 Before these rules, on 27 December, we tried the program on the test network from our own computer, with six calm rounds and one rush, to get it to work. That is in no count.

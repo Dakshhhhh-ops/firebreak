@@ -46,7 +46,10 @@ describe('the model of the ten simulated users', () => {
   });
   it('lets a borrower end a liquidation with a part of the debt while the price is refused', () => {
     const w = lie(does(world(), 'limit', [[PLEDGE, 0, 1_000n * T], [BORROW, 1, 70n * T]]), 0, D / 20n);
-    const hunted = does(w, 'attacker', [], { via: 'pool', liquidate: ['limit', 100] });
+    // Seen on the test network: Blend wants the debts and the collateral by name, and answers 1221 without them.
+    expect(says(w, 'attacker', [], { via: 'pool', liquidate: ['limit', 100] })).toBe('contract #1221');
+    expect(says(w, 'attacker', [], { via: 'pool', liquidate: ['limit', 100, [1], [1]] })).toBe('contract #1222');
+    const hunted = does(w, 'attacker', [], { via: 'pool', liquidate: ['limit', 100, [1], [0]] });
     expect(says(hunted, 'limit', [[REPAY, 1, 5n * T]])).toBe('contract #1212');
     expect(says(hunted, 'limit', [[REPAY, 1, 40n * T], [CANCEL, 0, 0n]])).toBe('Done');
     expect(says(hunted, 'limit', [[PLEDGE, 0, 1_500n * T], [CANCEL, 0, 0n]])).toBe('Done');

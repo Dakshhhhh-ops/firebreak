@@ -2,9 +2,29 @@
   "runs": [
     {
       "name": "short",
-      "go": true,
+      "go": false,
       "seed_ledger": 6476487,
       "require_ref": false,
+      "rounds": 50,
+      "pace": 60,
+      "prices_from": "2026-12-04T21:00:00Z",
+      "caps": [
+        30000,
+        10000
+      ],
+      "rushes": 4,
+      "episodes": {
+        "one source": 1,
+        "both sources": 1,
+        "liquidation": 1,
+        "everybody leaves": 1
+      }
+    },
+    {
+      "name": "short-2",
+      "go": true,
+      "seed_ledger": 6476921,
+      "require_ref": true,
       "rounds": 50,
       "pace": 60,
       "prices_from": "2026-12-04T21:00:00Z",

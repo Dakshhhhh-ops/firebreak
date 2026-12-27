@@ -35,8 +35,8 @@ export interface World {
 /** Blend's numbers for what a request can ask. */
 export const SUPPLY = 0, WITHDRAW = 1, PLEDGE = 2, UNPLEDGE = 3, BORROW = 4, REPAY = 5, CANCEL = 9;
 export type Request = [type: number, asset: Asset, amount: bigint];
-/** One call by one user: a list of requests, a flash loan with such a list, or the start of a liquidation of somebody else's whole position. */
-export interface Call { who: string; pool: Side; via: 'pool' | 'door'; list: Request[]; flash?: [Asset, bigint]; liquidate?: [whom: string, percent: number] }
+/** One call by one user: a list of requests, a flash loan with such a list, or the start of a liquidation of somebody else: how many percent, and which of their debts and which collateral. */
+export interface Call { who: string; pool: Side; via: 'pool' | 'door'; list: Request[]; flash?: [Asset, bigint]; liquidate?: [whom: string, percent: number, debts?: Asset[], pledged?: Asset[]] }
 /** `answer` as the ledger will put it: `Done`, `Refused: <reason> (<asset>)` by the door, or `contract #<code>` of a failed transaction. */
 export interface Verdict { answer: string; why: string; next: World }
 
@@ -173,16 +173,21 @@ function blend(w: World, s: Settings, c: Call, now: number, minimum: bigint, for
   return { ...w, wallets: { ...w.wallets, [c.who]: purse }, pools: { ...w.pools, [c.pool]: { reserves, users: { ...pool.users, [c.who]: me }, auctions, cash } } };
 }
 
-/** Starts a liquidation of a user's whole position. Blend wants the loan under water, and healthy but not too healthy afterwards. */
+/** Starts a liquidation. Blend wants the loan under water, only assets that the user really owes and has pledged, and a loan that is healthy but not too healthy afterwards. */
 function liquidation(w: World, s: Settings, c: Call, now: number): World {
-  const pool = w.pools[c.pool], [whom, size] = c.liquidate!, p = positionOf(w, c.pool, whom), live = ASSETS.map((i) => reserveAt(w, s, c.pool, i, now));
+  const pool = w.pools[c.pool], [whom, size, debts = [], pledged = []] = c.liquidate!, p = positionOf(w, c.pool, whom), live = ASSETS.map((i) => reserveAt(w, s, c.pool, i, now));
   const need = (ok: boolean, code: number, why: string) => { if (!ok) throw new No(code, why); };
   need(!pool.auctions.includes(whom), 1212, 'one is running already');
-  const price = poolPrice(w, now), h = worth(p, live, price, s.terms), full = size > 95, part = (BigInt(full ? 95 : size) * E14) / 100n;
+  const price = poolPrice(w, now), h = worth(p, live, price, s.terms);
   need(h.debt > h.coll, 1211, 'the loan is healthy');
-  const bonus = up(E14 - up((h.coll * E14) / h.plain_coll, E14, (h.debt * E14) / h.plain_debt), E14, 2n * E14) + E14;
-  const out = ((h.plain_debt * part) / E14 * bonus) / E14, share = up(out, E14, h.plain_coll), taken = share > E14 ? E14 : share;
-  const rest: Position = { lent: p.lent, coll: p.coll.map((x) => x - up(x, taken, E14)) as Pair, debt: p.debt.map((x) => x - up(x, part, E14)) as Pair }, after = worth(rest, live, price, s.terms);
+  need(debts.length > 0 && debts.every((i) => p.debt[i]), 1221, 'names a debt that is not there, or none');
+  need(pledged.length > 0 && pledged.every((i) => p.coll[i]), 1222, 'names collateral that is not there, or none');
+  const only = (x: Pair, some: Asset[]) => x.map((n, i) => (some.includes(i as Asset) ? n : 0n)) as Pair, named: Position = { lent: p.lent, coll: only(p.coll, pledged), debt: only(p.debt, debts) }, n = worth(named, live, price, s.terms);
+  const all = n.plain_coll === h.plain_coll, full = all && n.plain_debt === h.plain_debt && size > 95, part = (BigInt(full ? 95 : size) * E14) / 100n;
+  const bonus = up(E14 - up((n.coll * E14) / n.plain_coll, E14, (n.debt * E14) / n.plain_debt), E14, 2n * E14) + E14;
+  const out = ((n.plain_debt * part) / E14 * bonus) / E14, share = up(out, E14, n.plain_coll), taken = share > E14 ? E14 : share;
+  need(share <= E14 || all, 1211, 'leaves out collateral that is needed');
+  const rest: Position = { lent: p.lent, coll: p.coll.map((x, i) => x - up(named.coll[i], taken, E14)) as Pair, debt: p.debt.map((x, i) => x - up(named.debt[i], part, E14)) as Pair }, after = worth(rest, live, price, s.terms);
   need(!over(after, 11_500_000n) || (full && out >= h.plain_coll), 1213, 'a smaller part would be enough');
   need(full || !under(after, 10_300_000n), 1214, 'too small a part');
   return { ...w, pools: { ...w.pools, [c.pool]: { ...pool, auctions: [...pool.auctions, whom] } } };

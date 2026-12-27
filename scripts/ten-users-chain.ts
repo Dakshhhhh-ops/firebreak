@@ -153,6 +153,10 @@ export class Testnet implements Network {
     c.open = plain.pool;
     await Promise.all(['flash loans', ATTACKER].map((who) => this.approve(this.users[who])));
     say('both pools are open');
+    for (const source of ['A', 'B'] as const) for (const asset of ASSETS) {
+      const now = Math.floor(Date.now() / 1000) + 30;
+      this.allowed.set(`price ${source} ${asset}`, await this.like([[this.channels[0].publicKey(), await this.priceOp({ kind: 'price', source, asset, price: 1n, ts: now })]]));
+    }
     this.last = (await chain.server.getLatestLedger()).sequence + 1; // the first look at the books comes after all of this
     return { ...(await this.state()), caps, prices };
   }
@@ -202,7 +206,7 @@ export class Testnet implements Network {
   private requests = (list: Request[]) => list.map(([request_type, i, amount]) => ({ address: this.tokens[i], amount, request_type }));
   private target(call: Call): { id: string; fn: string; args: Args } {
     const from = this.users[call.who].publicKey(), id = call.via === 'door' ? this.contracts.door : this.contracts[call.pool], requests = this.requests(call.list);
-    if (call.liquidate) return { id, fn: 'new_auction', args: { auction_type: 0, user: this.users[call.liquidate[0]].publicKey(), bid: [], lot: [], percent: call.liquidate[1] } };
+    if (call.liquidate) return { id, fn: 'new_auction', args: { auction_type: 0, user: this.users[call.liquidate[0]].publicKey(), bid: (call.liquidate[2] ?? []).map((i) => this.tokens[i]), lot: (call.liquidate[3] ?? []).map((i) => this.tokens[i]), percent: call.liquidate[1] } };
     if (call.flash) return { id, fn: 'flash_loan', args: { from, flash_loan: { asset: this.tokens[call.flash[0]], amount: call.flash[1], contract: this.contracts.receiver }, requests } };
     return { id, fn: 'submit', args: { from, spender: from, to: from, requests } };
   }
@@ -245,10 +249,6 @@ export class Testnet implements Network {
       this.allowed.set(`${who} locked`, await this.like(calls, [auctionOf(this.contracts.locked, from)]));
       this.allowed.set(`${who} open`, await this.like([await op({ who, pool: 'open', via: 'pool', list: both })]));
     }));
-    for (const source of ['A', 'B'] as const) for (const asset of ASSETS) {
-      const now = Math.floor(Date.now() / 1000) + 30;
-      this.allowed.set(`price ${source} ${asset}`, await this.like([[this.channels[0].publicKey(), await this.priceOp({ kind: 'price', source, asset, price: 1n, ts: now })]]));
-    }
   }
   private async priceOp(o: Order & { kind: 'price' }): Promise<xdr.Operation> {
     const id = this.contracts[`feed ${o.source}`], args = (await this.chain.spec(id)).funcArgsToScVals('set_price', { asset: this.nameOf(o.source, o.asset), price: o.price, timestamp: BigInt(o.ts) });

@@ -143,8 +143,8 @@ function town(net: Network, s: Settings, start: World, { seed, real, episodes }:
     log({ t: 'books', ledger, differences: found });
     if (found.length) say(`the books differ: ${found.join('; ')}`);
   }
-  /** All ten ask in the same moment, like ordinary wallets, until each one has the loan. Then they pay it back. */
-  async function rush(side: Side): Promise<void> {
+  /** All ten ask in the same moment, like ordinary wallets, until each one has the loan. Then they pay it back, unless they leave soon anyway. */
+  async function rush(side: Side, back = true): Promise<void> {
     const { ledger, time: now } = await net.newest(), loans = new Map(USERS.map((who) => [who as string, rushLoan(view(who, now, `rush ${side}`), side)]));
     // Somebody whose loan is in trouble can't borrow more, with a door or without. They sit this one out.
     let waiting = [...loans.keys()].filter((who) => ask(at.world, s, loans.get(who)![0].call, now).answer !== 'contract #1205');
@@ -156,7 +156,7 @@ function town(net: Network, s: Settings, start: World, { seed, real, episodes }:
       waiting = waiting.filter((_, n) => landed[n]?.answer !== 'Done');
     }
     const later = await time();
-    await together(there.filter((who) => !waiting.includes(who)).map((who) => order(loans.get(who)![1], later)));
+    if (back) await together(there.filter((who) => !waiting.includes(who)).map((who) => order(loans.get(who)![1], later)));
   }
   /** Everybody pays back and takes everything out, wave after wave, until nobody gets any further. */
   async function goAway(scene: string, who: readonly string[], side: Side = 'locked'): Promise<void> {
@@ -218,7 +218,7 @@ export async function live(net: Network, s: Settings, start: World, plan: Plan, 
   return at.world;
 }
 
-/** Under three minutes: a few turns, the rush, a false price at one source, and everybody leaves while it lasts. */
+/** About three minutes: a few turns, the rush, a false price at one source, and everybody leaves while it lasts. */
 async function short(net: Network, s: Settings, start: World, plan: Plan, log: Log, say: (x: string) => void): Promise<void> {
   const { at, time, together, all, books, rush, goAway } = town(net, s, start, plan, log, say), older = plan.real[0].A, turn = async () => { at.wave++; await together(all(await time(), 'life', next)); };
   const round = async (n: number, what: string | null) => { [at.round, at.wave] = [n, 0]; log({ t: 'round', round: n, at: new Date().toISOString(), false: what }); };
@@ -226,8 +226,8 @@ async function short(net: Network, s: Settings, start: World, plan: Plan, log: L
   await round(0, null);
   say('they lend and borrow');
   await turn();
-  await turn();
-  for (const side of ['locked', 'open'] as const) { say(`all ten ask at once at the ${side} pool`); await rush(side); }
+  say('all ten ask at once');
+  await rush('locked', false);
   await round(1, plan.episodes[0].what);
   say(`source A now says that XLM is worth ${plan.episodes[0].factor} times as much. The attacker wakes up`);
   await together([{ kind: 'stage', source: 'A', older, newest: [older[0] * BigInt(plan.episodes[0].factor), older[1]] }]);
@@ -235,7 +235,6 @@ async function short(net: Network, s: Settings, start: World, plan: Plan, log: L
   say('everybody pays back and leaves while the price is wrong');
   await goAway('while a price is wrong', USERS);
   await together([{ kind: 'stage', source: 'A', older, newest: older }]);
-  await goAway('the open pool', USERS, 'open');
   await books();
   log({ t: 'end', at: new Date().toISOString(), state: await net.state() });
 }

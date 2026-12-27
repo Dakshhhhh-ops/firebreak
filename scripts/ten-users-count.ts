@@ -5,7 +5,8 @@ import { ATTACKER, USERS, realPrices, type Episode } from './ten-users-plan.ts';
 import { differences, step, type Landed, type Line, type Order, type Start } from './ten-users.ts';
 
 type Ask = Extract<Line, { t: 'ask' }>;
-interface Disagreement { id: number; tx: string; who: string; before: string; model: string; ledger: string }
+/** `model`: its answer during the run. `today`: the answer of the model as it is now, for the same call at the same place. */
+interface Disagreement { id: number; tx: string; who: string; before: string; model: string; ledger: string; today: string }
 interface RushCount { side: Side; rounds: number; all_ten: number; asked: number; first_try: number; ledgers: number[]; failed: Record<string, number>; never: number; fees: number[] }
 export interface Summary {
   run: string; seed_ledger: number; seed: string; require_ref: boolean; door_sha256: string; by: string; from: string; to: string | null; finished: boolean; rounds: number;
@@ -70,7 +71,7 @@ export function count(lines: Line[]): Summary {
   for (const l of got) {
     const o = asks.get(l.id)! as Ask & Order, before = world;
     for (const e of seen) if (!e.done && o.round > e.last) [e.short_usd, e.done] = [short(world, e.last), true];
-    const { world: after, again } = step(world, s, o, l);
+    const { world: after, again: today } = step(world, s, o, l), again = l.again ?? today; // what the model said during the run counts, also if it has learned since
     world = after;
     if (o.kind === 'price') { 
       if (l.answer !== 'Done') continue;
@@ -89,7 +90,7 @@ export function count(lines: Line[]): Summary {
     else u.refused_by_blend++;
     if (o.says === l.answer) said_before++;
     else if (again === l.answer) order++;
-    if (again !== l.answer) disagreements.push({ id: l.id, tx: o.tx, who, before: o.says, model: again!, ledger: l.answer });
+    if (again !== l.answer) disagreements.push({ id: l.id, tx: o.tx, who, before: o.says, model: again!, ledger: l.answer, today: today! });
     if (honest && l.answer.startsWith('Refused')) add(price_refusals as unknown as Record<string, number>, lies.A.concat(lies.B).some(Boolean) ? 'false_price' : /NoSecondSource|CannotJudge/.test(l.answer) ? 'silent' : 'right_price');
     if (l.answer === 'contract #2') ceiling_refusals[honest ? 'honest' : 'attacker']++;
     if (l.answer !== 'Done') { if (e && !honest && o.aim === 'attack') e.attacker_asked++; continue; }
@@ -164,7 +165,7 @@ export function show(s: Summary): string {
     `Run "${s.run}" (${s.by}), ${s.from} to ${s.to}${s.finished ? '' : ', NOT FINISHED'}. Seed: ledger ${s.seed_ledger}, ${s.seed}. require_ref ${s.require_ref ? 'on' : 'off'}.`,
     `${n(s.rounds)} rounds, ${n(s.calls)} calls of the ten on the ledger: ${list(s.answers)}. Not on the ledger: ${list(s.lost)}.`,
     `The model: right before sending ${n(s.said_before)}, wrong only because of the order in the ledger ${n(s.order)}, wrong for another reason ${n(s.disagreements.length)}.`,
-    ...s.disagreements.slice(0, 20).map((d) => `  ${d.who}: model "${d.model}", ledger "${d.ledger}", ${d.tx}`),
+    ...s.disagreements.slice(0, 20).map((d) => `  ${d.who}: model "${d.model}", ledger "${d.ledger}"${d.today === d.ledger ? ' (the model of today agrees with the ledger)' : ''}, ${d.tx}`),
     `The books: ${n(s.books.looks)} looks, ${n(s.books.differences.length)} differences.`, ...s.books.differences.slice(0, 20).map((d) => `  ${d}`),
     `Honest calls refused by the price rule: ${n(s.price_refusals.false_price)} at a false price, ${n(s.price_refusals.silent)} with a silent source, ${n(s.price_refusals.right_price)} with both prices right.`,
     `New debt while exactly one source was wrong by more than 7.5%: ${n(s.paid_at_one_false_source.length)}${s.paid_at_one_false_source.slice(0, 5).map((x) => ` ${x.who} ${x.tx}`).join('')}. Most that counted in any 60 minutes: ${s.hour.map((h) => `${h.most} ${h.asset} (highest ceiling ${h.ceiling})`).join(', ')}.`,
