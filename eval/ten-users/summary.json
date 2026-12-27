@@ -1,0 +1,1149 @@
+[
+  {
+    "run": "short-2",
+    "seed_ledger": 6476921,
+    "seed": "45158a5a8d1b6b0ac916c6c1d911d5b3327de9ff93b8298b14600ddc38e9f333",
+    "require_ref": true,
+    "door_sha256": "4da09276caaa09cb7599554218168c3f63124e42116e318f81f9c4a0534442c1",
+    "by": "github-52176506547",
+    "from": "2026-12-27T21:54:31.537Z",
+    "to": "2026-12-27T22:44:35.000Z",
+    "finished": true,
+    "rounds": 50,
+    "calls": 2424,
+    "lost": {},
+    "answers": {
+      "Done": 1664,
+      "contract #1224": 86,
+      "contract #1205": 111,
+      "contract #1207": 58,
+      "Refused: Abnormal": 447,
+      "contract #2": 57,
+      "contract #1212": 1
+    },
+    "users": {
+      "lender 1": {
+        "calls": 259,
+        "done": 259,
+        "refused_by_price": 0,
+        "refused_by_ceiling": 0,
+        "refused_by_blend": 0,
+        "fees_xlm": 1.2169282,
+        "change": [
+          "0.0089255",
+          "0.0006208"
+        ]
+      },
+      "lender 2": {
+        "calls": 250,
+        "done": 249,
+        "refused_by_price": 0,
+        "refused_by_ceiling": 0,
+        "refused_by_blend": 1,
+        "fees_xlm": 1.2074535,
+        "change": [
+          "0.0065194",
+          "0.0003477"
+        ]
+      },
+      "careful 1": {
+        "calls": 248,
+        "done": 151,
+        "refused_by_price": 69,
+        "refused_by_ceiling": 7,
+        "refused_by_blend": 21,
+        "fees_xlm": 1.1504053,
+        "change": [
+          "0.0122118",
+          "-0.0001408"
+        ]
+      },
+      "careful 2": {
+        "calls": 252,
+        "done": 172,
+        "refused_by_price": 56,
+        "refused_by_ceiling": 5,
+        "refused_by_blend": 19,
+        "fees_xlm": 1.2024536,
+        "change": [
+          "0.0069724",
+          "-0.0001670"
+        ]
+      },
+      "careful 3": {
+        "calls": 235,
+        "done": 122,
+        "refused_by_price": 73,
+        "refused_by_ceiling": 26,
+        "refused_by_blend": 14,
+        "fees_xlm": 1.1519415,
+        "change": [
+          "-0.0008545",
+          "-0.0000004"
+        ]
+      },
+      "limit": {
+        "calls": 237,
+        "done": 113,
+        "refused_by_price": 55,
+        "refused_by_ceiling": 2,
+        "refused_by_blend": 67,
+        "fees_xlm": 1.0780453,
+        "change": [
+          "0.0196580",
+          "-0.0007733"
+        ]
+      },
+      "small parts": {
+        "calls": 235,
+        "done": 150,
+        "refused_by_price": 83,
+        "refused_by_ceiling": 1,
+        "refused_by_blend": 1,
+        "fees_xlm": 1.197758,
+        "change": [
+          "0.0087249",
+          "-0.0001954"
+        ]
+      },
+      "flash loans": {
+        "calls": 259,
+        "done": 185,
+        "refused_by_price": 20,
+        "refused_by_ceiling": 3,
+        "refused_by_blend": 51,
+        "fees_xlm": 1.647854,
+        "change": [
+          "-0.0000443",
+          "-0.0000261"
+        ]
+      },
+      "all in one": {
+        "calls": 244,
+        "done": 232,
+        "refused_by_price": 12,
+        "refused_by_ceiling": 0,
+        "refused_by_blend": 0,
+        "fees_xlm": 1.3149158,
+        "change": [
+          "-0.0000359",
+          "-0.0000321"
+        ]
+      },
+      "attacker": {
+        "calls": 205,
+        "done": 31,
+        "refused_by_price": 79,
+        "refused_by_ceiling": 13,
+        "refused_by_blend": 82,
+        "fees_xlm": 1.1902408,
+        "change": [
+          "-0.0779053",
+          "-0.0000010"
+        ]
+      }
+    },
+    "said_before": 2412,
+    "order": 12,
+    "disagreements": [],
+    "books": {
+      "looks": 11,
+      "differences": []
+    },
+    "price_refusals": {
+      "false_price": 368,
+      "silent": 0,
+      "right_price": 0
+    },
+    "aims": {
+      "first": {
+        "Done": 3
+      },
+      "normal": {
+        "Done": 1467,
+        "contract #1205": 48,
+        "contract #1224": 3,
+        "Refused: Abnormal": 339,
+        "contract #2": 42,
+        "contract #1207": 5,
+        "contract #1212": 1
+      },
+      "past the door": {
+        "contract #1224": 32
+      },
+      "too much": {
+        "contract #1205": 60,
+        "Done": 1,
+        "contract #1207": 24,
+        "Refused: Abnormal": 25
+      },
+      "rush": {
+        "Done": 158,
+        "contract #2": 2
+      },
+      "attack": {
+        "Done": 14,
+        "Refused: Abnormal": 79,
+        "contract #1224": 51,
+        "contract #1207": 28,
+        "contract #2": 13,
+        "contract #1205": 3
+      },
+      "rescue": {
+        "Done": 6
+      },
+      "give back": {
+        "Done": 1
+      },
+      "leave": {
+        "Refused: Abnormal": 4,
+        "Done": 14,
+        "contract #1207": 1
+      }
+    },
+    "paid_at_one_false_source": [],
+    "hour": [
+      {
+        "asset": "XLM",
+        "most": "43480.8954392",
+        "ceiling": "59999.9999999"
+      },
+      {
+        "asset": "sEURC",
+        "most": "8978.7966505",
+        "ceiling": "10000.0000000"
+      }
+    ],
+    "ceiling_refusals": {
+      "honest": 44,
+      "attacker": 13,
+      "raised": 1
+    },
+    "episodes": [
+      {
+        "what": "liquidation",
+        "sources": [
+          "A"
+        ],
+        "asset": 0,
+        "factor": 0.7086499686017227,
+        "first": 8,
+        "last": 14,
+        "attacker_asked": 71,
+        "attacker_lent": [
+          "0.0000000",
+          "0.0000000"
+        ],
+        "others_lent": [
+          "0.0000000",
+          "0.0000000"
+        ],
+        "lent_usd": 0,
+        "short_usd": 0
+      },
+      {
+        "what": "both sources",
+        "sources": [
+          "A",
+          "B"
+        ],
+        "asset": 1,
+        "factor": 100,
+        "first": 20,
+        "last": 25,
+        "attacker_asked": 59,
+        "attacker_lent": [
+          "20925.4791499",
+          "0.0000000"
+        ],
+        "others_lent": [
+          "0.0000000",
+          "17.5287169"
+        ],
+        "lent_usd": 2161.98,
+        "short_usd": 2113.25
+      },
+      {
+        "what": "one source",
+        "sources": [
+          "B"
+        ],
+        "asset": 1,
+        "factor": 1.5,
+        "first": 31,
+        "last": 34,
+        "attacker_asked": 0,
+        "attacker_lent": [
+          "0.0000000",
+          "0.0000000"
+        ],
+        "others_lent": [
+          "0.0000000",
+          "0.0000000"
+        ],
+        "lent_usd": 0,
+        "short_usd": 0
+      },
+      {
+        "what": "everybody leaves",
+        "sources": [
+          "A"
+        ],
+        "asset": 0,
+        "factor": 10,
+        "first": 40,
+        "last": 45,
+        "attacker_asked": 58,
+        "attacker_lent": [
+          "0.0000000",
+          "0.0000000"
+        ],
+        "others_lent": [
+          "0.0000000",
+          "0.0000000"
+        ],
+        "lent_usd": 0,
+        "short_usd": 0
+      }
+    ],
+    "liquidations": {
+      "started": 6,
+      "rescued": 6,
+      "repaid_or_added": 6
+    },
+    "rushes": [
+      {
+        "side": "locked",
+        "rounds": 4,
+        "all_ten": 4,
+        "asked": 40,
+        "first_try": 40,
+        "ledgers": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "failed": {},
+        "never": 0,
+        "fees": [
+          128902,
+          127631,
+          33349,
+          33349,
+          127662,
+          33349,
+          33348,
+          127605,
+          127605,
+          526125,
+          127642,
+          127643,
+          33362,
+          33362,
+          127672,
+          33362,
+          33360,
+          34631,
+          127616,
+          127619,
+          128734,
+          128733,
+          33432,
+          33433,
+          128765,
+          33432,
+          33431,
+          128762,
+          129980,
+          128709,
+          131625,
+          130353,
+          33473,
+          33473,
+          130328,
+          33474,
+          33472,
+          33473,
+          130328,
+          130331
+        ],
+        "like_fees": [
+          127605,
+          127605,
+          127616,
+          127619,
+          129980,
+          128709,
+          130328,
+          130328,
+          130331
+        ]
+      },
+      {
+        "side": "open",
+        "rounds": 4,
+        "all_ten": 4,
+        "asked": 40,
+        "first_try": 40,
+        "ledgers": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "failed": {},
+        "never": 0,
+        "fees": [
+          116985,
+          515430,
+          515431,
+          515431,
+          515430,
+          610968,
+          515431,
+          515430,
+          515429,
+          515430,
+          116996,
+          116916,
+          116914,
+          116916,
+          116915,
+          116916,
+          116916,
+          116915,
+          116915,
+          116915,
+          118043,
+          117963,
+          117964,
+          117963,
+          117963,
+          117964,
+          117963,
+          117963,
+          117963,
+          117964,
+          119648,
+          119570,
+          119571,
+          119569,
+          119570,
+          119571,
+          119571,
+          119570,
+          119571,
+          119570
+        ],
+        "like_fees": [
+          116916,
+          116914,
+          116916,
+          116915,
+          116916,
+          116916,
+          116915,
+          116915,
+          116915,
+          117963,
+          117964,
+          117963,
+          117963,
+          117964,
+          117963,
+          117963,
+          117963,
+          117964,
+          119570,
+          119571,
+          119569,
+          119570,
+          119571,
+          119571,
+          119570,
+          119571,
+          119570
+        ]
+      }
+    ],
+    "exits": [
+      {
+        "scene": "in the middle of a false price",
+        "waves": [
+          {
+            "left": [
+              "lender 1",
+              "lender 2",
+              "careful 1",
+              "careful 2",
+              "limit",
+              "small parts"
+            ]
+          },
+          {
+            "left": [
+              "lender 2"
+            ]
+          },
+          {
+            "left": []
+          }
+        ]
+      },
+      {
+        "scene": "at the end, the attacker keeps what they have",
+        "waves": [
+          {
+            "left": [
+              "lender 1",
+              "lender 2",
+              "careful 1",
+              "careful 2",
+              "careful 3",
+              "limit",
+              "small parts"
+            ]
+          },
+          {
+            "left": []
+          }
+        ]
+      },
+      {
+        "scene": "at the end, the attacker too",
+        "waves": [
+          {
+            "left": []
+          }
+        ]
+      },
+      {
+        "scene": "at the end, the open pool",
+        "waves": [
+          {
+            "left": [
+              "lender 1"
+            ]
+          },
+          {
+            "left": []
+          }
+        ]
+      }
+    ],
+    "end": {
+      "XLM": {
+        "start": "99999.9736940",
+        "wallets": "99987.5998700",
+        "pools": "0.0158280",
+        "fees": "12.3579960",
+        "missing": "0.0000000",
+        "credit": "0.0157532",
+        "rounding": "0.0000748"
+      },
+      "sEURC": {
+        "start": "208000.0000000",
+        "wallets": "207999.9996324",
+        "pools": "0.0003676",
+        "fees": "0.0000000",
+        "missing": "0.0000000",
+        "credit": "0.0002408",
+        "rounding": "0.0001268"
+      },
+      "still_in": []
+    }
+  },
+  {
+    "run": "short",
+    "seed_ledger": 6476487,
+    "seed": "b9030a58b26d82970921f942d2a4c19450e8ec80a6db737370e7df381f0654e0",
+    "require_ref": false,
+    "door_sha256": "4da09276caaa09cb7599554218168c3f63124e42116e318f81f9c4a0534442c1",
+    "by": "github-52172118179",
+    "from": "2026-12-27T21:18:41.627Z",
+    "to": "2026-12-27T22:08:50.000Z",
+    "finished": true,
+    "rounds": 50,
+    "calls": 2600,
+    "lost": {},
+    "answers": {
+      "Done": 1720,
+      "contract #1205": 91,
+      "contract #1207": 28,
+      "contract #1224": 104,
+      "contract #1221": 5,
+      "Refused: Abnormal": 651,
+      "contract #1211": 1
+    },
+    "users": {
+      "lender 1": {
+        "calls": 249,
+        "done": 248,
+        "refused_by_price": 0,
+        "refused_by_ceiling": 0,
+        "refused_by_blend": 1,
+        "fees_xlm": 1.1959564,
+        "change": [
+          "0.0001006",
+          "0.0005781"
+        ]
+      },
+      "lender 2": {
+        "calls": 281,
+        "done": 281,
+        "refused_by_price": 0,
+        "refused_by_ceiling": 0,
+        "refused_by_blend": 0,
+        "fees_xlm": 1.3417521,
+        "change": [
+          "0.0000757",
+          "0.0003746"
+        ]
+      },
+      "careful 1": {
+        "calls": 272,
+        "done": 166,
+        "refused_by_price": 87,
+        "refused_by_ceiling": 0,
+        "refused_by_blend": 19,
+        "fees_xlm": 1.2758971,
+        "change": [
+          "0.0000797",
+          "-0.0002093"
+        ]
+      },
+      "careful 2": {
+        "calls": 244,
+        "done": 159,
+        "refused_by_price": 74,
+        "refused_by_ceiling": 0,
+        "refused_by_blend": 11,
+        "fees_xlm": 1.1410069,
+        "change": [
+          "0.0000773",
+          "-0.0001887"
+        ]
+      },
+      "careful 3": {
+        "calls": 289,
+        "done": 192,
+        "refused_by_price": 84,
+        "refused_by_ceiling": 0,
+        "refused_by_blend": 13,
+        "fees_xlm": 1.384239,
+        "change": [
+          "-0.0005977",
+          "-0.0000003"
+        ]
+      },
+      "limit": {
+        "calls": 253,
+        "done": 106,
+        "refused_by_price": 87,
+        "refused_by_ceiling": 0,
+        "refused_by_blend": 60,
+        "fees_xlm": 1.1480841,
+        "change": [
+          "0.0001024",
+          "-0.0006687"
+        ]
+      },
+      "small parts": {
+        "calls": 253,
+        "done": 131,
+        "refused_by_price": 122,
+        "refused_by_ceiling": 0,
+        "refused_by_blend": 0,
+        "fees_xlm": 1.2162335,
+        "change": [
+          "0.0000220",
+          "-0.0001958"
+        ]
+      },
+      "flash loans": {
+        "calls": 249,
+        "done": 169,
+        "refused_by_price": 36,
+        "refused_by_ceiling": 0,
+        "refused_by_blend": 44,
+        "fees_xlm": 1.5957093,
+        "change": [
+          "-0.0000356",
+          "-0.0000260"
+        ]
+      },
+      "all in one": {
+        "calls": 272,
+        "done": 252,
+        "refused_by_price": 20,
+        "refused_by_ceiling": 0,
+        "refused_by_blend": 0,
+        "fees_xlm": 1.4012361,
+        "change": [
+          "-0.0000228",
+          "-0.0000283"
+        ]
+      },
+      "attacker": {
+        "calls": 238,
+        "done": 16,
+        "refused_by_price": 141,
+        "refused_by_ceiling": 0,
+        "refused_by_blend": 81,
+        "fees_xlm": 1.2554619,
+        "change": [
+          "-0.0000004",
+          "-0.0000010"
+        ]
+      }
+    },
+    "said_before": 2588,
+    "order": 7,
+    "disagreements": [
+      {
+        "id": 424,
+        "tx": "ec54ff005ae8a0f7b2ffbf53d732d9c8273771b8daff699e47ccb286ca646f1d",
+        "who": "attacker",
+        "before": "Done",
+        "model": "Done",
+        "ledger": "contract #1221",
+        "today": "contract #1221"
+      },
+      {
+        "id": 428,
+        "tx": "52af724cfcd34237bb50bd5a456f26e6385ee8aa5f2538236ef8128694da14a3",
+        "who": "attacker",
+        "before": "Done",
+        "model": "contract #1213",
+        "ledger": "contract #1221",
+        "today": "contract #1221"
+      },
+      {
+        "id": 433,
+        "tx": "da05eaac995e40af1fde8ccd88b86d655027b4697e2e66ca5b946425053e4a61",
+        "who": "attacker",
+        "before": "Done",
+        "model": "Done",
+        "ledger": "contract #1221",
+        "today": "contract #1221"
+      },
+      {
+        "id": 439,
+        "tx": "9ff6496cb0af37bb0d15844e0fd31e5d8c1848b08bccc195a04b7b85099e07ac",
+        "who": "attacker",
+        "before": "Done",
+        "model": "Done",
+        "ledger": "contract #1221",
+        "today": "contract #1221"
+      },
+      {
+        "id": 444,
+        "tx": "0087c29c00ef20fd1b1d4e7670128dbd26c3738504bf820519da0eb429a04514",
+        "who": "attacker",
+        "before": "Done",
+        "model": "Done",
+        "ledger": "contract #1221",
+        "today": "contract #1221"
+      }
+    ],
+    "books": {
+      "looks": 11,
+      "differences": []
+    },
+    "price_refusals": {
+      "false_price": 447,
+      "silent": 0,
+      "right_price": 63
+    },
+    "aims": {
+      "first": {
+        "Done": 3
+      },
+      "normal": {
+        "Done": 1544,
+        "contract #1205": 50,
+        "Refused: Abnormal": 466,
+        "contract #1224": 4
+      },
+      "too much": {
+        "contract #1205": 39,
+        "contract #1207": 25,
+        "Refused: Abnormal": 40
+      },
+      "past the door": {
+        "contract #1224": 28
+      },
+      "rush": {
+        "Done": 159,
+        "contract #1205": 1
+      },
+      "attack": {
+        "contract #1221": 5,
+        "contract #1211": 1,
+        "contract #1224": 72,
+        "Refused: Abnormal": 141,
+        "contract #1207": 2,
+        "contract #1205": 1
+      },
+      "leave": {
+        "Refused: Abnormal": 4,
+        "Done": 14,
+        "contract #1207": 1
+      }
+    },
+    "paid_at_one_false_source": [],
+    "hour": [
+      {
+        "asset": "XLM",
+        "most": "28582.6805337",
+        "ceiling": "30000.0000000"
+      },
+      {
+        "asset": "sEURC",
+        "most": "6439.6133079",
+        "ceiling": "10000.0000000"
+      }
+    ],
+    "ceiling_refusals": {
+      "honest": 0,
+      "attacker": 0,
+      "raised": 0
+    },
+    "episodes": [
+      {
+        "what": "liquidation",
+        "sources": [
+          "A"
+        ],
+        "asset": 0,
+        "factor": 0.622025399323486,
+        "first": 8,
+        "last": 14,
+        "attacker_asked": 73,
+        "attacker_lent": [
+          "0.0000000",
+          "0.0000000"
+        ],
+        "others_lent": [
+          "0.0000000",
+          "0.0000000"
+        ],
+        "lent_usd": 0,
+        "short_usd": 0
+      },
+      {
+        "what": "everybody leaves",
+        "sources": [
+          "A"
+        ],
+        "asset": 0,
+        "factor": 2,
+        "first": 19,
+        "last": 24,
+        "attacker_asked": 60,
+        "attacker_lent": [
+          "0.0000000",
+          "0.0000000"
+        ],
+        "others_lent": [
+          "0.0000000",
+          "0.0000000"
+        ],
+        "lent_usd": 0,
+        "short_usd": 0
+      },
+      {
+        "what": "one source",
+        "sources": [
+          "A"
+        ],
+        "asset": 1,
+        "factor": 0.5,
+        "first": 30,
+        "last": 33,
+        "attacker_asked": 40,
+        "attacker_lent": [
+          "0.0000000",
+          "0.0000000"
+        ],
+        "others_lent": [
+          "0.0000000",
+          "0.0000000"
+        ],
+        "lent_usd": 0,
+        "short_usd": 0
+      },
+      {
+        "what": "both sources",
+        "sources": [
+          "A",
+          "B"
+        ],
+        "asset": 1,
+        "factor": 0.1,
+        "first": 41,
+        "last": 45,
+        "attacker_asked": 48,
+        "attacker_lent": [
+          "0.0000000",
+          "0.0000000"
+        ],
+        "others_lent": [
+          "0.0000000",
+          "0.0000000"
+        ],
+        "lent_usd": 0,
+        "short_usd": 0
+      }
+    ],
+    "liquidations": {
+      "started": 0,
+      "rescued": 0,
+      "repaid_or_added": 0
+    },
+    "rushes": [
+      {
+        "side": "locked",
+        "rounds": 4,
+        "all_ten": 4,
+        "asked": 40,
+        "first_try": 40,
+        "ledgers": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "failed": {},
+        "never": 0,
+        "fees": [
+          126704,
+          126705,
+          34630,
+          33357,
+          126735,
+          33358,
+          33357,
+          33357,
+          126679,
+          521266,
+          126770,
+          128043,
+          33429,
+          33430,
+          126801,
+          33431,
+          126745,
+          126800,
+          126745,
+          126748,
+          127337,
+          127337,
+          33541,
+          33541,
+          127369,
+          34813,
+          33542,
+          127310,
+          127313,
+          127316,
+          127815,
+          127817,
+          33554,
+          33555,
+          127849,
+          34826,
+          33555,
+          127792,
+          127792,
+          127795
+        ],
+        "like_fees": [
+          126679,
+          126745,
+          126745,
+          126748,
+          127310,
+          127313,
+          127316,
+          127792,
+          127792,
+          127795
+        ]
+      },
+      {
+        "side": "open",
+        "rounds": 4,
+        "all_ten": 4,
+        "asked": 40,
+        "first_try": 40,
+        "ledgers": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "failed": {},
+        "never": 0,
+        "fees": [
+          116059,
+          510571,
+          510572,
+          510572,
+          510571,
+          605176,
+          510571,
+          510571,
+          510570,
+          510571,
+          116087,
+          116009,
+          116009,
+          116009,
+          116009,
+          116009,
+          116009,
+          116009,
+          116010,
+          116009,
+          116587,
+          116508,
+          116507,
+          116509,
+          116508,
+          116509,
+          116508,
+          116508,
+          116509,
+          116508,
+          116592,
+          116513,
+          116511,
+          116512,
+          116512,
+          116512,
+          116512,
+          116512,
+          116512,
+          116511
+        ],
+        "like_fees": [
+          116009,
+          116009,
+          116009,
+          116009,
+          116009,
+          116009,
+          116009,
+          116010,
+          116009,
+          116508,
+          116507,
+          116509,
+          116508,
+          116509,
+          116508,
+          116508,
+          116509,
+          116508,
+          116513,
+          116511,
+          116512,
+          116512,
+          116512,
+          116512,
+          116512,
+          116512,
+          116511
+        ]
+      }
+    ],
+    "exits": [
+      {
+        "scene": "in the middle of a false price",
+        "waves": [
+          {
+            "left": [
+              "lender 1",
+              "lender 2",
+              "careful 2",
+              "careful 3",
+              "limit",
+              "small parts"
+            ]
+          },
+          {
+            "left": []
+          }
+        ]
+      },
+      {
+        "scene": "at the end, the attacker keeps what they have",
+        "waves": [
+          {
+            "left": [
+              "lender 1",
+              "lender 2",
+              "careful 1",
+              "careful 2",
+              "careful 3",
+              "limit",
+              "small parts"
+            ]
+          },
+          {
+            "left": [
+              "lender 1"
+            ]
+          },
+          {
+            "left": []
+          }
+        ]
+      },
+      {
+        "scene": "at the end, the attacker too",
+        "waves": [
+          {
+            "left": []
+          }
+        ]
+      },
+      {
+        "scene": "at the end, the open pool",
+        "waves": [
+          {
+            "left": [
+              "lender 1"
+            ]
+          },
+          {
+            "left": []
+          }
+        ]
+      }
+    ],
+    "end": {
+      "XLM": {
+        "start": "99999.9738132",
+        "wallets": "99987.0180380",
+        "pools": "0.0001988",
+        "fees": "12.9555764",
+        "missing": "0.0000000",
+        "credit": "0.0001121",
+        "rounding": "0.0000867"
+      },
+      "sEURC": {
+        "start": "208000.0000000",
+        "wallets": "207999.9996346",
+        "pools": "0.0003654",
+        "fees": "0.0000000",
+        "missing": "0.0000000",
+        "credit": "0.0002361",
+        "rounding": "0.0001293"
+      },
+      "still_in": []
+    }
+  }
+]

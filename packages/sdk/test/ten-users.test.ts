@@ -1,7 +1,9 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { BORROW, CANCEL, PLEDGE, REPAY, SUPPLY, UNPLEDGE, WITHDRAW, accrue, ask, follow, judge, newPool, positionOf, priced, reserveAt, room, type Asset, type Call, type Request, type Round, type World } from '../../../scripts/ten-users-model.ts';
 import { START, USERS, episodesOf, most, rolls } from '../../../scripts/ten-users-plan.ts';
-import { Dry, capsOf, differences, empty, live, planOf, read, settingsOf, write, type Line, type Run } from '../../../scripts/ten-users.ts';
+import { Dry, FOLDER, capsOf, differences, empty, live, planOf, read, readLog, saved, settingsOf, write, type Line, type Run } from '../../../scripts/ten-users.ts';
 import { count } from '../../../scripts/ten-users-count.ts';
 import { digits } from '../../../scripts/ten-users-chain.ts';
 
@@ -111,5 +113,8 @@ describe('a run of the ten simulated users', () => {
     const refused = lines.findIndex((l) => l.t === 'got' && l.answer === 'contract #1224');
     expect(count(lines.map((l, n) => (n === refused ? { ...l, answer: 'Done' } as Line : l))).disagreements).not.toEqual([]);
     expect(differences({ ...start }, { ...start, left: [[1, 1n, 1n], [0, 0n, 0n]] })).toHaveLength(1);
-  }, 90_000);
+  }, 180_000);
+  it('counts the saved logs as eval/ten-users/summary.json says', () => {
+    expect(JSON.parse(JSON.stringify(saved().map((f) => count(readLog(f)))))).toEqual(JSON.parse(readFileSync(join(FOLDER, 'summary.json'), 'utf8')));
+  }, 180_000);
 });

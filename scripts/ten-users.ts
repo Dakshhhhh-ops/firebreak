@@ -247,7 +247,7 @@ export const settingsOf = (run: Run): Settings => ({
   minimum: BigInt(example.pool.min_collateral), insurance: BigInt(example.pool.backstop_take_rate), resolution: 60, require_ref: run.require_ref,
 });
 export const capsOf = (run: Run) => run.caps.map((c) => BigInt(c) * 10_000_000n) as Pair;
-const saved = () => readdirSync(FOLDER).filter((f) => /\.jsonl(\.gz)?$/.test(f)).sort().map((f) => join(FOLDER, f));
+export const saved = () => readdirSync(FOLDER).filter((f) => /\.jsonl(\.gz)?$/.test(f)).sort().map((f) => join(FOLDER, f));
 /** The two pools that `try` uses. Nobody has kept a key. */
 const PAIR = join(DEPLOYMENTS, 'ten-users.json');
 const TRY_FACTOR = 10, TRY: Run = { name: 'try', go: false, seed_ledger: 0, require_ref: false, rounds: 2, pace: 60, prices_from: '2026-12-04T12:20:00Z', caps: [100_000_000, 100_000_000], rushes: 0, episodes: {} };
