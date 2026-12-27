@@ -155,7 +155,6 @@ export interface Census {
   generated_at: string;
   latest_ledger: number;
   list_complete: boolean;
-  backstops: { id: string; lp: { blnd: number; usdc: number } }[];
   guardians_known: string[];
   pools: CensusPool[];
 }

@@ -1,8 +1,8 @@
 import { expect, test } from "vitest";
 import { Asset, Networks } from "@stellar/stellar-sdk";
-import { depth, issuer } from "./depth";
+import { depth, issuer } from "../../lib/depth";
 import { assess, initial } from "./risk";
-import capture from "../generated/risk.json";
+import capture from "../../generated/risk.json";
 
 const sample = () => structuredClone(capture);
 test("the quote asset is the USDC token used in the census", () => {

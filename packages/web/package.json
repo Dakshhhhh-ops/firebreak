@@ -17,12 +17,12 @@
     "test:resilience": "node scripts/resilience-test.mjs",
     "test:story": "node scripts/story.mjs",
     "capture:story": "node scripts/story.mjs --gif",
-    "screenshots": "node scripts/screenshots.mjs"
+    "screenshots": "node scripts/screenshots.mjs",
+    "share": "node scripts/share-picture.mjs"
   },
   "dependencies": {
     "@creit.tech/stellar-wallets-kit": "^2.8.0",
     "@fontsource-variable/dm-sans": "^6.0.0",
-    "@fontsource/b612": "^5.3.1",
     "@fontsource/b612-mono": "^5.3.1",
     "@stellar/stellar-sdk": "^17.5.0",
     "react": "^19.3.1",

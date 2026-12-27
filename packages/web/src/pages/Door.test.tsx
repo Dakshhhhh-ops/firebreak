@@ -3,7 +3,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import doorJson from "../generated/door.json";
 import { answerOf, asDoor, asLog, sum, verdict } from "../lib/door";
 import type { Run } from "../lib/rob";
-import { February, LogTable, Scene } from "./Door";
+import { February, LogTable, OpenPools, Scene } from "./Door";
 
 // Made up, in the shape scripts/door.ts and scripts/attack-log.ts write. The real files are deployments/testnet-door.json and summary.json on the branch attack-log.
 const id = (c: string) => `C${c.repeat(55)}`;
@@ -35,14 +35,14 @@ const log = {
   honest: { asked: 200, paid: 200, refused: 0, last_tx: "d".repeat(64) }, earlier: [],
 };
 const shown = (x: unknown, offline = false, now = "2026-12-28T06:10:00Z") => renderToStaticMarkup(<LogTable s={asLog(x)!} offline={offline} now={Date.parse(now)} />);
-afterEach(() => { vi.doUnmock("../generated/door.json"); vi.doUnmock("../generated/attacklog.json"); vi.resetModules(); });
+afterEach(() => { vi.doUnmock("../generated/door.json"); vi.doUnmock("../generated/attacklog.json"); vi.doUnmock("../generated/switch.json"); vi.resetModules(); });
 
 test("a refusal counts only if the wrong price was the reason, and money counts as lent whatever the answer was", () => {
   expect(answerOf({ ok: true, code: null, value: ["Done"] })).toBe("Done");
-  expect([1, 2, 3, 4, 5].map((why) => answerOf({ ok: true, code: null, value: ["Refused", C.collateral, why] }))).toEqual(["NoRule", "Abnormal", "CannotJudge", "NoSecondSource", "PoolPriceDiffers"].map((w) => `Refused: ${w}`));
+  expect([1, 2, 3, 4, 5, 6].map((why) => answerOf({ ok: true, code: null, value: ["Refused", C.collateral, why] }))).toEqual(["NoRule", "Abnormal", "CannotJudge", "NoSecondSource", "PoolPriceDiffers", "EngineFailed"].map((w) => `Refused: ${w}`));
   expect([answerOf({ ok: false, code: 1224 }), answerOf({ ok: false, code: null })]).toEqual(["contract #1224", "failed"]);
   expect(["Refused: Abnormal", "contract #1224"].map((a) => verdict(a, 0))).toEqual(["refused", "refused"]);
-  expect(["Refused: CannotJudge", "Refused: NoSecondSource", "contract #1205", "contract #2", "failed", "Done"].map((a) => verdict(a, 0))).toEqual(Array(6).fill("unclear"));
+  expect(["Refused: CannotJudge", "Refused: NoSecondSource", "Refused: EngineFailed", "contract #1205", "contract #2", "failed", "Done"].map((a) => verdict(a, 0))).toEqual(Array(7).fill("unclear"));
   expect(["Done", "Refused: Abnormal", "contract #1224"].map((a) => verdict(a, 1))).toEqual(Array(3).fill("lent"));
 });
 
@@ -76,9 +76,9 @@ test("a record that visitors can't use gives nothing, and one with a gap in its 
 test("the attack log adds up what it was given", () => {
   const h = shown(log);
   expect(sum([n(3, 1, 1), null, n(2)])).toEqual({ attempts: 5, paid: 1, refused: 3, other: 1, usd: 1000 });
-  expect(h).toContain("We attacked the pool with Firebreak 299 times, in 2 different ways, with no bot running. The attacker got nothing.");
+  expect(h).toContain("We attacked the pool with Firebreak 299 times, in 2 different ways, with no bot running. It paid out nothing.");
   expect(h).toContain('<tr><th scope="row">One loan</th><td><strong class="bad">98 of 100</strong><small> 2 unclear</small></td><td><strong class="good">0 of 199</strong></td></tr>');
-  expect(h).toContain('Attacker got</th><td class="bad">$198,000</td><td class="good">$0</td>');
+  expect(h).toContain('The pool paid out</th><td class="bad">$198,000</td><td class="good">$0</td>');
   expect(h).toContain('<strong class="good">200 of 200</strong> lent</td>');
   expect(h).toContain("not possible");
   expect(h).toContain("100 rounds since 27 Dec 2026, 20:00 UTC, the last one on 28 Dec 2026, 05:55 UTC. In 4 of them something got in the way, and they still count. 1 more never finished, and 7 attacks never reached the network in time.");
@@ -86,10 +86,10 @@ test("the attack log adds up what it was given", () => {
 
 test("the attack log shows a loss, a refused honest loan and an old count as clearly", () => {
   const lost = shown({ ...log, ways: [{ ...log.ways[0], through_door: n(99, 2) }, log.ways[1]], honest: { ...log.honest, paid: 196, refused: 3 } });
-  expect(lost).toContain("The attacker got $2,000, in 2 attacks.");
+  expect(lost).toContain("It paid out $2,000, in 2 attacks.");
   expect(lost).not.toContain("nothing");
   expect(lost).toContain('<strong class="bad">2 of 199</strong>');
-  expect(lost).toContain('Attacker got</th><td class="bad">$198,000</td><td class="bad">$2,000</td>');
+  expect(lost).toContain('The pool paid out</th><td class="bad">$198,000</td><td class="bad">$2,000</td>');
   expect(lost).toContain('<strong class="bad">196 of 200</strong> lent<small> 3 refused</small><small> 1 without an answer from the network</small></td>');
   expect(shown(log)).not.toContain("behind");
   expect(shown(log, false, "2026-12-28T09:00:00Z")).toContain("more than an hour ago, so it is behind");
@@ -100,7 +100,7 @@ test("the count for an earlier door stays on the page", () => {
   const lost = { ...log, ways: [{ ...log.ways[0], through_door: n(99, 3) }] };
   const h = shown({ ...log, earlier: [lost, {}] });
   expect(h.split("earlier version of the door").length - 1).toBe(1);
-  expect(h).toContain("an earlier version of the door 199 times, until 28 Dec 2026, 05:55 UTC. The attacker got $3,000, in 3 attacks.");
+  expect(h).toContain("an earlier version of the door 199 times, until 28 Dec 2026, 05:55 UTC. It paid out $3,000, in 3 attacks.");
 });
 
 test("a log without attacks, or one that doesn't add up, is not shown", () => {
@@ -113,8 +113,9 @@ test("a log without attacks, or one that doesn't add up, is not shown", () => {
 test("without data the page explains the door and shows no result", async () => {
   vi.doMock("../generated/door.json", () => ({ default: null }));
   vi.doMock("../generated/attacklog.json", () => ({ default: null }));
+  vi.doMock("../generated/switch.json", () => ({ default: null }));
   vi.resetModules();
-  const { Door } = await import("./Door"), h = renderToStaticMarkup(<Door />);
+  const { Door } = await import("./Door"), h = renderToStaticMarkup(<Door arg="" />);
   expect(h).toContain("No outside firm has audited it, and no real pool uses it.");
   expect(h).toContain("What it can&#x27;t do");
   for (const x of ["<button", "$", "February", "attack log", "/tx/"]) expect(h).not.toContain(x);
@@ -146,4 +147,12 @@ test.skipIf(!real?.run)("the recorded run: three loans lent without the door, no
   expect(words(h, "Lent", "Refused")).toEqual([3, 3]);
   expect(h).toContain("All 3 were refused");
   expect(real!.run!.loss!.usd).toBeGreaterThan(9000);
+});
+
+test("a pool that is already open: shows the same loan paid and refused, with what stays open beside it, and nothing if one of the two is missing", () => {
+  const steps = [step("1", C.open_pool, "Done", 14, 0), step("2", C.open_pool, "Done", 1000.2, 1), step("3", C.open_pool, "contract #1206", 0, 1), step("4", C.door, "Refused: Abnormal", 0, 1)];
+  const show = (s: typeof steps) => renderToStaticMarkup(<OpenPools story={{ finished_at: "2026-12-28T00:10:00.000Z", steps: s }} />);
+  expect(show(steps)).toMatch(/got \$1,000(\.20)? before .*tx\/2{64}.* nothing after .*tx\/4{64}/);
+  expect(show(steps)).toContain("People already in debt can still take collateral out at a false price.");
+  expect([show(steps.slice(2)), show(steps.slice(0, 3)), renderToStaticMarkup(<OpenPools story={null} />)]).toEqual(["", "", ""]);
 });
