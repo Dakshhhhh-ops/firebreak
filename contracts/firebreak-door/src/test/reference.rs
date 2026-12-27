@@ -680,8 +680,8 @@ impl World {
                 open.check = true;
             }
             BAD_DEBT => {
-                for a in 0..ASSETS {
-                    self.move_debt(a, whose, from, pays[a], open)?;
+                for (a, shares) in pays.into_iter().enumerate().take(ASSETS) {
+                    self.move_debt(a, whose, from, shares, open)?;
                 }
                 self.pay(FUND_TOKEN, FUND, from, gets[FUND_TOKEN])?;
                 if whole && self.fund_is_empty() {
