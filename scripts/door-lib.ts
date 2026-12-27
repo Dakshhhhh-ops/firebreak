@@ -15,7 +15,7 @@ export const LOG_RECORD = join(DEPLOYMENTS, 'testnet-attack.json');
 /** `min_collateral` of a pool whose door is closed: the largest number there is. */
 export const CLOSED = 2n ** 127n - 1n;
 /** Why the door refuses a price. Same as `Why` in contracts/firebreak-door/src/lib.rs. */
-export const WHY = ['', 'NoRule', 'Abnormal', 'CannotJudge', 'NoSecondSource', 'PoolPriceDiffers'] as const;
+export const WHY = ['', 'NoRule', 'Abnormal', 'CannotJudge', 'NoSecondSource', 'PoolPriceDiffers', 'EngineFailed'] as const;
 /** Blend's own check: the position is worth less than the pool's minimum. */
 export const BLEND_REFUSES = 'contract #1224';
 

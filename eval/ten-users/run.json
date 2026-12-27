@@ -1,0 +1,68 @@
+{
+  "runs": [
+    {
+      "name": "short",
+      "go": true,
+      "seed_ledger": 6476290,
+      "require_ref": false,
+      "rounds": 42,
+      "pace": 60,
+      "prices_from": "2026-12-04T21:00:00Z",
+      "caps": [
+        30000,
+        10000
+      ],
+      "rushes": 4,
+      "episodes": {
+        "one source": 1,
+        "both sources": 1,
+        "liquidation": 1,
+        "everybody leaves": 1
+      }
+    },
+    {
+      "name": "history",
+      "go": false,
+      "seed_ledger": 0,
+      "require_ref": false,
+      "rounds": 240,
+      "pace": 60,
+      "prices_from": "2026-12-04T12:20:00Z",
+      "caps": [
+        30000,
+        10000
+      ],
+      "rushes": 34,
+      "episodes": {
+        "one source": 7,
+        "both sources": 3,
+        "liquidation": 2,
+        "everybody leaves": 1,
+        "silent": 2,
+        "both sources, long": 1
+      }
+    },
+    {
+      "name": "second-source",
+      "go": false,
+      "seed_ledger": 0,
+      "require_ref": true,
+      "rounds": 240,
+      "pace": 60,
+      "prices_from": "2026-12-04T12:20:00Z",
+      "caps": [
+        30000,
+        10000
+      ],
+      "rushes": 34,
+      "episodes": {
+        "one source": 7,
+        "both sources": 3,
+        "liquidation": 2,
+        "everybody leaves": 1,
+        "silent": 2,
+        "both sources, long": 1
+      }
+    }
+  ]
+}

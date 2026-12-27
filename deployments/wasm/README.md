@@ -9,3 +9,5 @@ WASMs that `scripts/deploy-testnet.sh` uploads and that are not in `vendor/`. Th
 Built from `contracts/` by `deploy-testnet.sh` with stellar-cli 30 and rustc 1.100.1: `firebreak_guardian.wasm`, `firebreak_policy.wasm` and `thin_market_oracle.wasm` (a **test feed**). Their hashes are in `deployments/testnet.json`, next to the contracts that run them.
 
 Built the same way for `node scripts/door.ts deploy`: `firebreak_door.wasm` (the price door, **not audited, on testnet only**) and `flash_receiver.wasm` (the attacker's helper from `contracts/fixtures/flash-receiver`: it takes a flash loan and hands it to the borrower). Their hashes are in `deployments/testnet-door.json` and `deployments/testnet-attack.json`.
+
+Built the same way for `node scripts/switch.ts deploy`: `firebreak_switch.wasm`, which stands between the price door and a pool whose admin can only set the status (**not audited, on testnet only**). Its hash is in `deployments/testnet-switch.json`.

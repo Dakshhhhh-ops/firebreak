@@ -1,0 +1,60 @@
+name: ten-users
+# Ten simulated users in one pool with the price door, for hours. The rules: eval/ten-users/RULES.md. What came out: docs/TEN-USERS.md
+# Test network only. No key and no secret: every wallet is new, from the network's own faucet.
+# It starts when a new eval/ten-users/run.json arrives, with every run that this file marks with "go".
+on:
+  workflow_dispatch:
+  push:
+    branches: [sim-users]
+    paths: [eval/ten-users/run.json]
+permissions: {}
+jobs:
+  which:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      runs: ${{ steps.which.outputs.runs }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - id: which
+        run: echo "runs=$(jq -c '[.runs[] | select(.go) | .name]' eval/ten-users/run.json)" >> "$GITHUB_OUTPUT"
+  live:
+    needs: which
+    if: needs.which.outputs.runs != '[]'
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        run: ${{ fromJson(needs.which.outputs.runs) }}
+    # Every run opens pools of its own, so two of them don't meet. The same one twice would write the same log.
+    concurrency:
+      group: ten-users-${{ matrix.run }}
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    permissions:
+      contents: write # the log goes to the branch sim-users-log
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+      - run: npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+        working-directory: packages/sdk
+      - run: bash scripts/ten-users-job.sh run "$RUN"
+        timeout-minutes: 340
+        env:
+          RUN: ${{ matrix.run }}
+          GH_TOKEN: ${{ github.token }}
+      # A second copy, in case the branch could not be written.
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ten-users-${{ matrix.run }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/*-${{ github.run_id }}-*.jsonl
