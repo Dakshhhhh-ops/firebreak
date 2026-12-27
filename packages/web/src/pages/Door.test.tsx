@@ -152,7 +152,7 @@ test.skipIf(!real?.run)("the recorded run: three loans lent without the door, no
 test("a pool that is already open: shows the same loan paid and refused, with what stays open beside it, and nothing if one of the two is missing", () => {
   const steps = [step("1", C.open_pool, "Done", 14, 0), step("2", C.open_pool, "Done", 1000.2, 1), step("3", C.open_pool, "contract #1206", 0, 1), step("4", C.door, "Refused: Abnormal", 0, 1)];
   const show = (s: typeof steps) => renderToStaticMarkup(<OpenPools story={{ finished_at: "2026-12-28T00:10:00.000Z", steps: s }} />);
-  expect(show(steps)).toMatch(/got \$1,000(\.20)? before .*tx\/2{64}.* nothing after .*tx\/4{64}/);
+  expect(show(steps)).toMatch(/got \$1,000(\.20)? before the lock was in .*tx\/2{64}.* nothing after .*tx\/4{64}/);
   expect(show(steps)).toContain("People already in debt can still take collateral out at a false price.");
   expect([show(steps.slice(2)), show(steps.slice(0, 3)), renderToStaticMarkup(<OpenPools story={null} />)]).toEqual(["", "", ""]);
 });
