@@ -139,6 +139,41 @@ From step 2 to step 4 nobody in debt can borrow or withdraw collateral. The pool
 - The two sources may differ by `ref_max_dev_bps`, and the pool's price by `max_gap_bps` more. An attacker can use that room. Keep the sum well below what the pool's own factors leave: with collateral counted at 75% and debt at 90%, a loan is at most 67.5% of the collateral's value.
 - The ceiling should be above the largest honest hour and below what the pool can lose. It is a number of tokens, so change it when the pool grows.
 
+## For an app
+
+Blend has a toolkit for apps, [`@blend-capital/blend-sdk`](https://www.npmjs.com/package/@blend-capital/blend-sdk). We tried version 4.0.0. The loan it builds goes through the door as it is. **Two lines change, and there is one new case.**
+
+| | Pool without the door | Pool with the door |
+|---|---|---|
+| 1. Where the loan goes | `new PoolContractV2(pool)` | `new PoolContractV2(door)` |
+| 2. Who reads the answer | `parseResult(r, PoolContractV2.parsers.submit)` | `parseResult(r, readDoor)`, your own function. Blend's parser expects the new position, so it throws on every answer of the door, also when the loan was paid |
+| 3. New | The loan is paid, or the call fails | It can also answer `Refused`: nothing was lent, and the user should learn why |
+
+[`examples/borrow-through-the-door.ts`](../examples/borrow-through-the-door.ts) has all three. It sends the same loans to a pool without the door and to one with it, on testnet, with a new wallet and no key of ours. It takes about 90 seconds:
+
+```sh
+cd examples && npm ci && node borrow-through-the-door.ts
+```
+
+In our run both pools paid 10 sUSDC at the normal price ([without](https://stellar.expert/explorer/testnet/tx/6e135c478aed0051da8f9dfa2f874c09df876f35fea0c050934dea7991bd836f), [with](https://stellar.expert/explorer/testnet/tx/d056b8d5121a9d5787d30168699758189fe421d2c5343c224f214d7ccf055088)). At the false price the pool without the door [paid 1,000 sUSDC](https://stellar.expert/explorer/testnet/tx/121b7c41126c4251a32c4c9e2af86ef5aef378be8d70f198b52f978d6a1065bc), and the door [refused](https://stellar.expert/explorer/testnet/tx/7f70951053234872bee2eff8300a78849ea3a85b9765c399539529148e6dea5e). `flashLoan` changes in the same two lines ([paid](https://stellar.expert/explorer/testnet/tx/94b9cc3cac2ce321b9d82a6279dba248376f02ead2d0d36dfd2ce06bc42cafbe), [refused](https://stellar.expert/explorer/testnet/tx/507c092df32234169f08f5d8bb61fb29c2e4e4c6b684dabeaffc3a0bf994f83f)).
+
+What a real app has to get right:
+
+- **A successful transaction may have lent nothing.** `Refused` succeeds, in the simulation (the trial run before the user signs) and on the ledger. Read the answer both times, because the price can turn bad in between: [here](https://stellar.expert/explorer/testnet/tx/2195434e905fe8d06d6d673bb447e2746f7011593dcf5c4aa3eb85e92ee74457) the simulation said `Done` and the ledger said `Refused`.
+- **`prepareTransaction` hides the refusal.** This function of Stellar's own toolkit simulates and drops the answer. Use `simulateTransaction`, read the answer, then `assembleTransaction`.
+- **Tell the user the reason.** The example has a sentence for each of the five.
+- **The door's own errors get wrong names.** They are numbered 1 to 7, and Blend's `parseError` has other names for these numbers. A loan above the ceiling (2, `OverCeiling`) comes out as `OperationNotSupportedError`. Errors of the pool, from 1200 on, come out right.
+- **The new position is not in the answer.** Read it at the pool afterwards, with `pool.loadUser(user)`. To show it before the user signs, take it from the simulation's `stateChanges`, with `Positions.fromLedgerEntryData`.
+- **The pool's `min_collateral` is out of reach on purpose.** The owner's own number is `normal()` at the door.
+
+Everything an app reads still comes from the pool. Deposits and repayments may go to either address.
+
+An app can find the door by itself: it is the pool's admin, `pool.metadata.admin` in Blend's toolkit. Any contract can be an admin, though. So check first that its code is the door's, sha256 `31b70f82a398df59484f9b6ee00f681e69fde41764e39f97e17b091045a1d0b6`.
+
+**Blend's own page would need the same changes.** Going by its code of 10 December 2026, it reads each simulated loan with [the pool's parser](https://github.com/blend-capital/blend-ui/blob/eea41c0cedc734ac23e7746c691b6633d9acd166/src/components/borrow/BorrowAnvil.tsx#L107), and shows every transaction that succeeded [as a success](https://github.com/blend-capital/blend-ui/blob/eea41c0cedc734ac23e7746c691b6633d9acd166/src/contexts/wallet.tsx#L460-L465). We read that code and did not run it.
+
+A test compares the arguments in both contract files, so we notice if they drift apart: [`door-interface.test.ts`](../packages/sdk/test/door-interface.test.ts).
+
 ## Limits
 
 - **It needs the full admin role.** We found no large open mainnet pool that could install it today. Fixed v2.1 can't: its admin is a contract that may only set the status.
@@ -153,7 +188,7 @@ From step 2 to step 4 nobody in debt can borrow or withdraw collateral. The pool
 - **Eight assets at most.** The policy engine holds eight policies per pool, and the door refuses an asset without one. People in debt can't use a ninth asset. If they hold it as collateral, their only way out is to pay everything back.
 - **Very large amounts of a token with 18 decimals don't fit.** With more than 170 million such tokens in one position the door's arithmetic fails, and that person can only repay everything and leave. Stellar's own assets have 7 decimals and don't get there.
 - **Anybody can use up the ceiling** and block others for one to two hours, for little more than fees ([above](#using-it-up-on-purpose)).
-- **Blend's own page and other apps can't borrow from such a pool** until they call the door. A contract that calls it has to read the answer: `Refused` is not an error.
+- **Blend's own page and other apps can't borrow from such a pool** until they call the door ([what changes in an app](#for-an-app)). A contract that calls it has to read the answer: `Refused` is not an error.
 - **A refusal is only recorded if somebody sends the transaction.** A wallet that simulates first sees the refusal and usually won't send it.
 - **Loans run one after another.** Each one writes the pool's settings, so other calls to the pool in the same ledger wait their turn.
 - **On a network it has only run on testnet,** in our own pools and with prices we made up: [the recorded story](../deployments/testnet-door.json) and the [attack log](ATTACK-LOG.md).

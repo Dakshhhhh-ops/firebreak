@@ -248,3 +248,4 @@ What it runs on:
 | `crates/backfill`, `crates/replay-lab` | Evaluation and replay |
 | `packages/web` | The dashboard |
 | `packages/sdk`, `packages/census`, `scripts/` | Chain tools, mainnet census, deploy and verify, the attack log |
+| `examples/` | An app that borrows through the price door, with Blend's own toolkit |

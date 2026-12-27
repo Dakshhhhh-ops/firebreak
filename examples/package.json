@@ -1,0 +1,10 @@
+{
+  "private": true,
+  "type": "module",
+  "description": "Borrowing through the price door with Blend's own toolkit",
+  "engines": { "node": ">=22.18" },
+  "dependencies": {
+    "@blend-capital/blend-sdk": "4.0.0",
+    "@stellar/stellar-sdk": "17.4.0"
+  }
+}

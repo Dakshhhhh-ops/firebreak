@@ -7,7 +7,7 @@ Spec: `docs/SPEC.md`.
 | `contracts/` (`firebreak-core`, `firebreak-guardian`, `firebreak-policy`, `firebreak-native`, `firebreak-review`, `fixtures/thin-market-oracle`), `vendor/` | contracts |
 | `eval/`, `crates/backfill`, `crates/replay-lab`, `fixtures/yieldblox-2026-02` | evaluation |
 | `crates/watcher`, `fixtures/recorded-ledgers` | bot |
-| `packages/sdk`, `packages/census`, `scripts/`, `deployments/`, `proposals/` | chain-tools |
+| `packages/sdk`, `packages/census`, `scripts/`, `deployments/`, `proposals/`, `examples/` | chain-tools |
 | `packages/web` | web |
 | everything at the root (README, CLAIMS, SECURITY, Makefile), `.github/`, `docs/SPEC.md` | integrator |
 

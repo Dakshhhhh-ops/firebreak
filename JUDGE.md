@@ -128,6 +128,16 @@ node eval/real-loans/recompute.ts
 - **Proves:** on three mainnet pools the rule would have refused none of the loans from 17 to 27 December 2026. Those were quiet days, so it says nothing about attacks. [How it was done](eval/real-loans/README.md). None of these pools uses Firebreak.
 - **Time:** about 1 s.
 
+**H. Borrow through the door the way an app would,** with Blend's own toolkit. Needs only Node. It makes a new test wallet.
+
+```sh
+cd examples && npm ci && node borrow-through-the-door.ts
+```
+
+- **See:** both pools pay a loan of 10. At a false price the pool without the door pays 1,000 more, and the door answers `REFUSED, nothing was lent` with the reason. Each line links to its transaction.
+- **Proves:** an app that uses Blend's toolkit needs two changed lines and one new answer. [What changes](docs/DOOR.md#for-an-app).
+- **Time:** about 90 s, plus the package install.
+
 ## The four criteria
 
 **Working product**
@@ -144,6 +154,7 @@ node eval/real-loans/recompute.ts
 
 **Market fit**
 - [New pools, for the door](README.md#on-the-main-network-today): 10 of the 15 opened pools we found on Blend and its forks opened in 2026. 8 of these run a fork's own code, and we haven't tried the door on it
+- [What an app has to change](docs/DOOR.md#for-an-app) to borrow through the door: two lines and one new answer, shown with Blend's own toolkit
 - [Fixed v2.1, for the stop: who would sign, what they get and what they give up](docs/DETAILS.md#fixed-v21)
 - [Who else sees the need](README.md#freezing-a-pool-is-still-done-by-hand). None of them asked for Firebreak or endorses it
 - [Our study of Fixed v2.1](eval/fixed-v2.1-example.md), which recommends Shadow only

@@ -41,7 +41,7 @@ Recorded on 27 December 2026, 16:09 to 16:14 UTC, on Stellar's test network, whe
 
 Both compare the newest price with the middle one of those before it. **On 912 real loans** that three pools on the main network gave from 17 to 27 December 2026, this rule would have refused 0. It could not judge 38 of them, because one pool takes a fixed price for USDC. Those were quiet days, and this is [our own recomputation](eval/real-loans/README.md). **A live test** runs from 27 December 2026, 15:00 UTC, to 29 December 2026, 16:00 UTC, with [the rule](eval/forward/RULE.md) published first and [the prices](https://github.com/Dakshhhhh-ops/firebreak/tree/live-log) in public. We expect no alarm, which would prove little.
 
-**The door's ceiling is a limit on what may leave per hour, whatever the prices say. It hits honest people too.** At 5% of what lenders had, it would have refused 45 of 264 real requests, 40 of them in one small pool. Anybody can use it up for little more than fees, and then new loans wait for an hour or two. The door doesn't protect the pool's insurance fund when that sells at a false price. Other apps can't borrow there until they call the door. [All limits](docs/DOOR.md#limits).
+**The door's ceiling is a limit on what may leave per hour, whatever the prices say. It hits honest people too.** At 5% of what lenders had, it would have refused 45 of 264 real requests, 40 of them in one small pool. Anybody can use it up for little more than fees, and then new loans wait for an hour or two. The door doesn't protect the pool's insurance fund when that sells at a false price. Other apps can't borrow there until they call the door. For one that uses Blend's own toolkit, [two lines change](docs/DOOR.md#for-an-app). [All limits](docs/DOOR.md#limits).
 
 **Nobody outside has audited Firebreak, it runs on the test network only, and no pool uses it.** [How to beat Firebreak](docs/HOW-TO-BEAT-FIREBREAK.md) lists every way we know. If you find another, [tell us](https://github.com/Dakshhhhh-ops/firebreak/issues/2).
 
@@ -71,7 +71,7 @@ To freeze a pool means to stop new loans. We read the whole history of those 15 
 
 ## Who, at which moment, which command
 
-These only read. We pasted each one into a fresh copy of this repository on 27 December 2026. You need Node 22.18 or newer, and Git Bash on Windows.
+The first four only read. The last one sends test loans from a new wallet. We pasted each one into a fresh copy of this repository on 27 December 2026. You need Node 22.18 or newer, and Git Bash on Windows.
 
 ```sh
 git clone https://github.com/Dakshhhhh-ops/firebreak && cd firebreak
@@ -83,6 +83,7 @@ git clone https://github.com/Dakshhhhh-ops/firebreak && cd firebreak
 | You sign for a pool | Before you sign | Our recorded runs of both parts, looked up on the test network: 1131 ok, 0 failed | `bash scripts/verify.sh` |
 | You run a pool, or a bot for one | You ask if a bot is fast enough | Every counted race again, the lost ones too | `npm ci --prefix packages/sdk && node scripts/race-report.ts` |
 | You build an app on Blend | Before your app lends to a pool | The same answer as JSON. This address is YieldBlox. Put yours there | `curl "https://firebreak-stellar.vercel.app/api/verdict?pool=CCCCIQSDILITHMM7PBSLVDT5MISSY7R26MNZXCX4H7J5JQ5FPIYOGYFS"` |
+| The same | Your users borrow from a pool with the door | The same loans at a pool without it and at one with it, sent with Blend's own toolkit | `cd examples && npm ci && node borrow-through-the-door.ts` |
 
 ## What is real, what is a stand-in, what is missing
 
