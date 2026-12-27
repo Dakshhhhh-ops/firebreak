@@ -1,7 +1,6 @@
 // Run through scripts/scenario-testnet.sh, after deploy-testnet.sh. Each step checks its own result and aborts on a surprise.
 // Phases: bot (response time of the real bot), story (main pool, ends frozen), sandbox (a visitor's walkthrough),
-// status-admin (the pool controlled like Fixed v2.1), recover (at least 30 minutes, finishes the story),
-// price (fresh prices on every test feed, then a simulated loan per pool). No argument: all but price.
+// status-admin (the pool controlled like Fixed v2.1), recover (at least 30 minutes, finishes the story). No argument: all.
 import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import {
@@ -15,7 +14,6 @@ import {
 const UNIT = 10_000_000n;
 const NORMAL = 1_057n * 10n ** 11n; // 1.057, the last trade before the February incident
 const BAD = 10_674n * 10n ** 12n; // 106.74, the February print
-const ONE = 10n ** 14n; // 1.00, the test USDC
 const NOT_TRIPPED = `contract #${POLICY_ERROR.NotTripped}`;
 const INVALID_POOL_STATUS = 'contract #1206'; // Blend PoolError
 const NOT_ENOUGH_SIGNATURES = 'contract #5'; // AuthenticationError of Stellar's built-in account check
@@ -62,10 +60,10 @@ function setup(sent: Sent, why: string): TxEntry {
   return tx;
 }
 
-async function setPrice(price: bigint, ts?: bigint, token = asset): Promise<Sent> {
+async function setPrice(price: bigint, ts?: bigint): Promise<Sent> {
   const last = await chain.view<bigint>(feed, 'last_timestamp');
   const now = BigInt(await chainTime(chain));
-  return chain.invoke(keys.deployer, feed, 'set_price', { asset: stellarAsset(token), price, timestamp: ts ?? (now > last ? now : last + 1n) });
+  return chain.invoke(keys.deployer, feed, 'set_price', { asset: stellarAsset(asset), price, timestamp: ts ?? (now > last ? now : last + 1n) });
 }
 const submitArgs = (role: Role, token: string, amount: bigint, request_type: number): Args =>
   ({ from: pub(role), spender: pub(role), to: pub(role), requests: [{ address: token, amount, request_type }] });
@@ -462,36 +460,11 @@ async function statusAdmin(): Promise<void> {
   console.log('multisig transactions', counts);
 }
 
-// ---------------------------------------------------------------- price
-/** Blend refuses every loan at a price older than 24 hours (error 1210). Nothing is recorded: this proves nothing, it keeps the pools usable. */
-async function freshPrices(): Promise<void> {
-  const [box, sa, twins] = [rec.sandbox!.contracts, rec.status_admin!.contracts, rec.twins!.contracts];
-  await setPrice(NORMAL);
-  await setPrice(ONE, undefined, id('token_usdc'));
-  for (const c of [box, sa, twins]) await chain.invoke(keys.anyone, c.feed.id, 'stage', { bad: false }); // open to anyone
-  const loan = (token: string) => ({ address: token, amount: UNIT, request_type: RequestType.Borrow });
-  const pledge = (token: string) => ({ address: token, amount: 100n * UNIT, request_type: RequestType.SupplyCollateral });
-  const loans: [string, string, Role, ReturnType<typeof loan>[]][] = [
-    ['main pool', pool, 'borrower', [loan(id('token_usdc'))]],
-    ['status-admin pool', sa.pool.id, 'borrower', [loan(id('token_usdc'))]],
-    ['sandbox', box.pool.id, 'anyone', [pledge(box.token_xlm.id), loan(box.token_usd.id)]],
-    ['twin without Firebreak', twins.control_pool.id, 'anyone', [pledge(twins.collateral.id), loan(twins.token_usdc.id)]],
-    ['twin with Firebreak', twins.protected_pool.id, 'anyone', [pledge(twins.collateral.id), loan(twins.token_usdc.id)]],
-  ];
-  for (const [name, p, role, requests] of loans) {
-    const op = await chain.callOp(p, 'submit', { from: pub(role), spender: pub(role), to: pub(role), requests });
-    const error: Error | null = await chain.build(pub(role), op).then((tx) => chain.simulate(tx, name)).then(() => null, (e) => e);
-    console.log(error ? `${name}: a loan is REFUSED. ${error.message}` : `${name}: a loan goes through (simulated, not sent)`);
-    if (error) process.exitCode = 1;
-  }
-}
-
 // ---------------------------------------------------------------- run
 const phase = process.argv[2] ?? 'all';
 await fund(chain, pub('bot'));
 await fund(chain, pub('visitor'));
-if (phase === 'price') await freshPrices();
-else if (phase === 'sandbox') await sandbox();
+if (phase === 'sandbox') await sandbox();
 else if (phase === 'status-admin') await statusAdmin();
 else if (phase === 'recover') await recover();
 else if (phase === 'all' || phase === 'bot' || phase === 'story') {

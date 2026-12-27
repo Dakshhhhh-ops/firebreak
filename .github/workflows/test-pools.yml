@@ -1,0 +1,21 @@
+name: test-pools
+# Keeps our pools on the test network usable: fresh normal prices every 8 hours, then one simulated loan on each.
+# No key and no secret: the wallet is new every time, and each test feed lets anyone write its normal price.
+on:
+  schedule:
+    - cron: "41 */8 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  prices:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+        working-directory: packages/sdk
+      - run: node scripts/fresh-prices.ts || (sleep 120 && node scripts/fresh-prices.ts)
