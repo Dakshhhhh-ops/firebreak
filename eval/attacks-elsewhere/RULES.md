@@ -79,3 +79,10 @@ For each of the cases in part 4, the largest first, we try to read the real pric
 - Whatever gets through has its own part at the top of the page, not at the end.
 
 We don't change this file after the count. If a definition doesn't work, a dated note goes below this line, and the page shows the count both ways.
+
+---
+
+**27 December 2026, 21:40 UTC, a note after reading the entries.** One definition didn't work, and one entry changed what we do with it:
+
+- In four cases (Drift, Fortress, Magnate, Defrost) somebody first took over the right to change the protocol's own list of assets, limits or price sources, by stolen keys, bought votes, or because it was the team itself. Then they wrote the price they wanted. By the words of part 2 these count. But whoever can change the rules of a protocol can also remove a check, so they say little about prices. We keep them apart as "stolen rights" and show the count both ways. Cases in which only the price source was broken into stay in the main count.
+- Drift alone is $295 million. With it, our main number would be half as large again, and most of the difference would be one theft that our rule doesn't stop.
