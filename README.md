@@ -37,7 +37,7 @@ Recorded on 27 December 2026, 16:09 to 16:14 UTC, on Stellar's test network, whe
 
 - Two false price sources get through, as in the run above, up to a ceiling per hour.
 - That ceiling looks at no price, so it stops honest people too. At 5% of what lenders had, it would have refused 45 of 264 real requests, 40 of them in one small pool. Anybody can use it up, and then new loans wait an hour or two.
-- It doesn't see liquidations, the sale of loans that are no longer covered. They go on, also at a wrong price.
+- It doesn't see liquidations, the sale of loans that are no longer covered. They go on, also at a wrong price. At a false high price a borrower can end one that was right, as at every Blend pool.
 - It needs the pool's full admin role, and [two changed lines](docs/DOOR.md#for-an-app) in every app that wants to borrow there.
 
 [The door in full, with every limit](docs/DOOR.md#limits).
@@ -50,7 +50,7 @@ The second price source in our run is our own. Since 22 December 2026 the feed t
 
 A new pool can open with a feed that gives no price when its sources disagree. [Price Guard](https://github.com/Plutoski/price-guard), another entry in this event, builds one. It needs no admin role, and no app has to change.
 
-A Blend pool [can never change its feed](https://github.com/blend-capital/blend-contracts-v2/blob/main/pool/src/pool/config.rs), and while such a feed gives no price, [nobody can be liquidated either](https://github.com/Plutoski/price-guard/blob/99f2b27/README.md). With the door liquidations go on, the owners can take it out with one call, and its ceiling holds even when every price is false.
+A Blend pool [can never change its feed](https://github.com/blend-capital/blend-contracts-v2/blob/main/pool/src/pool/config.rs), and while such a feed gives no price, [no new liquidation can start](https://github.com/Plutoski/price-guard/blob/99f2b27/README.md). With the door liquidations go on, the owners can take it out with one call, and its ceiling holds even when every price is false.
 
 ## Run it
 
