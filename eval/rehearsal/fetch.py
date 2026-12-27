@@ -104,10 +104,25 @@ def keys_of(pool):
     return keys, admin, owner
 
 
+def limits():
+    """The most that the main network lets one transaction use."""
+    settings = [xdr.ConfigSettingID["CONFIG_SETTING_CONTRACT_" + n] for n in ("COMPUTE_V0", "LEDGER_COST_V0", "LEDGER_COST_EXT_V0")]
+    keys = [xdr.LedgerKey(xdr.LedgerEntryType.CONFIG_SETTING, config_setting=xdr.LedgerKeyConfigSetting(s)).to_xdr() for s in settings]
+    found = [xdr.LedgerEntryData.from_xdr(e["xdr"]).config_setting for e in rpc("getLedgerEntries", {"keys": keys})["entries"]]
+    compute, cost, more = (next(c for c in found if c.config_setting_id == s) for s in settings)
+    return {
+        "instructions": compute.contract_compute.tx_max_instructions.int64,
+        "memory": compute.contract_compute.tx_memory_limit.uint32,
+        "entries": more.contract_ledger_cost_ext.tx_max_footprint_entries.uint32,
+        "written": cost.contract_ledger_cost.tx_max_write_ledger_entries.uint32,
+    }
+
+
 def copy():
     found = {name: keys_of(pool) for name, pool in POOLS.items()}
     keys = list(dict.fromkeys(k for ks, _, _ in found.values() for k in ks))
     print(len(keys), "keys")
+    most = limits()
     while True:  # all from one ledger
         parts = [rpc("getLedgerEntries", {"keys": keys[i:i + 200]}) for i in range(0, len(keys), 200)]
         if len({p["latestLedger"] for p in parts}) == 1:
@@ -130,7 +145,7 @@ def copy():
                 code[Address.from_xdr_sc_address(d.contract_data.contract).address] = d.contract_data.val.instance.executable.wasm_hash.hash.hex()
             rows.append({"xdr": d.to_xdr(), "changed": e["lastModifiedLedgerSeq"], "until": e.get("liveUntilLedgerSeq")})
         assert any(STAND_IN in xdr.LedgerEntryData.from_xdr(r["xdr"]).to_xdr_bytes() for r in rows), "the owner was not found"
-        head = {"pool": POOLS[name], "status_admin": admin, "ledger": ledger, "closed_at": closed, "code_sha256": code}
+        head = {"pool": POOLS[name], "status_admin": admin, "ledger": ledger, "closed_at": closed, "limits": most, "code_sha256": code}
         with open(os.path.join(HERE, name + ".json"), "w", newline="\n") as f:
             f.write(json.dumps(head, indent=1)[:-2] + ',\n "absent": [\n' + ",\n".join(json.dumps(k) for k in ks if k not in entries))
             f.write('\n ],\n "entries": [\n' + ",\n".join(json.dumps(r) for r in rows) + "\n ]\n}\n")

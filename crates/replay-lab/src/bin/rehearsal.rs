@@ -64,6 +64,8 @@ const ROUND: u64 = 300;
 const HOUR: u64 = 3600;
 /// How much of what lenders have in an asset may leave in an hour: 5%.
 const CEILING_PERCENT: i128 = 5;
+/// What the network limits for one transaction.
+const USES: [&str; 4] = ["instructions", "memory", "entries", "written"];
 /// Enough of every token for whatever somebody pays back.
 const PLENTY: i128 = 1_000_000_000_000 * UNIT;
 
@@ -646,8 +648,8 @@ fn fees(w: &World, side: &Value) -> Option<Map<Address, Map<Symbol, i128>>> {
     let e = &w.e;
     let mut all = Map::new(e);
     for (asset, fee) in side.get("fees")?.as_object().unwrap() {
-        let field = |name: &str| (Symbol::new(e, name), amount(&fee[name]));
-        all.set(w.token(asset), map![e, field("carry"), field("credit")]);
+        let fields = ["carry", "credit"].map(|k| (Symbol::new(e, k), amount(&fee[k])));
+        all.set(w.token(asset), Map::from_array(e, fields));
     }
     Some(all)
 }
@@ -684,31 +686,12 @@ fn as_recorded(w: &World, who: &Address, side: &Value, later: u64) -> bool {
         && (fees.is_none() || fees == owed())
 }
 
-/// What a request cost, in the units that Stellar limits.
-#[derive(Clone, Copy, Default)]
-struct Cost {
-    instructions: i64,
-    memory: i64,
-    entries: u32,
-    written: u32,
-}
-
-impl Cost {
-    fn max(self, b: Cost) -> Cost {
-        Cost {
-            instructions: self.instructions.max(b.instructions),
-            memory: self.memory.max(b.memory),
-            entries: self.entries.max(b.entries),
-            written: self.written.max(b.written),
-        }
-    }
-}
-
 struct Replay {
     /// For each loan its transaction, the answer, and whether everything ended as on the real ledger, or
     /// stayed as it was if the loan was refused.
     loans: Vec<(String, String, bool)>,
-    dearest: Cost,
+    /// The most that one loan used, and that is less than the main network allows.
+    most: Value,
 }
 
 /// Every loan again, in its order and at its own distance in time, at the prices of its own time. The feed
@@ -720,10 +703,8 @@ fn replay(w: &World, loans: &[Value]) -> Replay {
     let later = (w.now() / HOUR + 72) * HOUR - start; // whole hours, because the ceiling counts by the hour
     let rounds = load(&path("real-loans/prices-exchanges.csv.gz"));
     let mut rounds = rounds.iter().filter(|r| r.close > start).peekable();
-    let mut out = Replay {
-        loans: Vec::new(),
-        dearest: Cost::default(),
-    };
+    let mut out = Vec::new();
+    let mut most = [0i64; USES.len()];
     for loan in loans {
         while let Some(r) = rounds.next_if(|r| r.close < at(loan)) {
             let prices = std::array::from_fn(|i| r.prices[i].unwrap());
@@ -749,12 +730,14 @@ fn replay(w: &World, loans: &[Value]) -> Replay {
                 .map(|l| (l[0].as_str().unwrap(), amount(&l[1])));
             answer = w.ask(&who, flash, &list);
             let r = w.e.cost_estimate().resources();
-            out.dearest = out.dearest.max(Cost {
-                instructions: r.instructions,
-                memory: r.mem_bytes,
-                entries: r.disk_read_entries + r.memory_read_entries + r.write_entries,
-                written: r.write_entries,
-            });
+            let entries = r.disk_read_entries + r.memory_read_entries + r.write_entries;
+            let used = [
+                r.instructions,
+                r.mem_bytes,
+                entries.into(),
+                r.write_entries.into(),
+            ];
+            most = std::array::from_fn(|i| most[i].max(used[i]));
             if answer != DONE {
                 break;
             }
@@ -762,9 +745,16 @@ fn replay(w: &World, loans: &[Value]) -> Replay {
         let side = if answer == DONE { "after" } else { "before" };
         let same = as_recorded(w, &who, &loan[side], later);
         let tx = loan["tx"].as_str().unwrap().into();
-        out.loans.push((tx, answer, same));
+        out.push((tx, answer, same));
     }
-    out
+    for (what, n) in USES.iter().zip(most) {
+        let limit = w.copy["limits"][what].as_i64().unwrap();
+        assert!(n < limit, "one loan uses {n} {what} of {limit}");
+    }
+    Replay {
+        loans: out,
+        most: USES.into_iter().zip(most).collect(),
+    }
 }
 
 // ---- a false price
@@ -868,16 +858,8 @@ fn ordinary(w: &World, frozen: bool) -> Vec<String> {
     let mut fallen = real;
     fallen[0] = real[0] * 70 / 100;
     w.next(fallen, fallen);
-    let (xlm, usdc) = (w.token("XLM"), w.token("USDC"));
-    let start = |percent: &u32| {
-        let (bid, lot) = (vec![&w.e, usdc.clone()], vec![&w.e, xlm.clone()]);
-        w.pool
-            .try_new_auction(&0, &late, &bid, &lot, percent)
-            .is_ok()
-    };
-    let percent = (1..=100).rev().find(start);
-    println!("the largest liquidation that the pool starts: {percent:?}%");
-    assert!(percent.is_some());
+    let (bid, lot) = (vec![&w.e, w.token("USDC")], vec![&w.e, w.token("XLM")]);
+    w.pool.new_auction(&0, &late, &bid, &lot, &100);
     note("start of a liquidation", DONE.into(), &late);
     for _ in 0..4 {
         w.next(fallen, fallen); // 240 ledgers: the bidder gets everything for a little less than the debt
@@ -905,10 +887,6 @@ struct Without {
     settings: BTreeMap<String, String>,
     everything: BTreeMap<String, String>,
     day: Vec<String>,
-}
-
-fn cost(c: Cost) -> Value {
-    json!({ "instructions": c.instructions, "memory": c.memory, "entries": c.entries, "written": c.written })
 }
 
 /// Everything with the lock, for one choice of what the closed pool shows.
@@ -956,7 +934,7 @@ fn locked(name: &str, rest: u32, loans: &[Value], without: &Without) -> Value {
         "calls_out": ["door: give_back"],
         "through": loans.len() - refused.len(),
         "refused": refused,
-        "dearest": cost(replayed.dearest),
+        "most_that_one_loan_uses": replayed.most,
     })
 }
 
@@ -997,11 +975,12 @@ fn report(name: &str, loans: &[Value]) -> Value {
     json!({
         "ledger": w.copy["ledger"],
         "closed_at": w.copy["closed_at"],
+        "network_limits": w.copy["limits"],
         "fields_compared": { "settings": without.settings.len(), "all": without.everything.len() },
         "loans": loans.len(),
         "flash_loans_among_them": flash.count(),
         "as_recorded_without_the_lock": loans.len() - off.len(),
-        "dearest_without_the_lock": cost(control.dearest),
+        "most_that_one_loan_uses_without_the_lock": control.most,
         "false_price_without_the_lock": paid,
         "false_price_with_the_lock": "refused",
         "same_with_and_without": without.day.iter().map(|s| s.split(':').next().unwrap()).collect::<Vec<_>>(),
