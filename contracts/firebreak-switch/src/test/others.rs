@@ -127,8 +127,9 @@ fn a_token_or_a_receiver_finds_everything_busy() {
         t.hand_over();
 
         aim(&t, &foreign);
-        e.set_auths(&[]);
+        e.set_auths(&[]); // nobody signs
         foreign.go();
+        e.mock_all_auths();
         let any_time = if rest == ON_ICE { 4 } else { 3 };
         assert_eq!(foreign.runs(), vec![&e, any_time]);
         aim(&t, &foreign);
