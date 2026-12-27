@@ -1,0 +1,350 @@
+{
+  "blnt-fixed": {
+    "as_recorded_without_the_lock": 48,
+    "closed_at": 1798408415,
+    "closed_status_2": {
+      "calls_in": [
+        "engine: set_policy for XLM",
+        "engine: set_policy for USDC",
+        "engine: set_policy for EURC",
+        "door: set_rule for XLM",
+        "door: set_rule for USDC",
+        "door: set_rule for EURC",
+        "switch: hand_over",
+        "door: install"
+      ],
+      "calls_out": [
+        "door: give_back"
+      ],
+      "most_that_one_loan_uses": {
+        "1 assets": {
+          "entries": 91,
+          "instructions": 46247975,
+          "loans": 37,
+          "memory": 15828031,
+          "written": 12
+        },
+        "2 assets": {
+          "entries": 100,
+          "instructions": 60638653,
+          "loans": 10,
+          "memory": 18738729,
+          "written": 14
+        },
+        "3 assets": {
+          "entries": 106,
+          "instructions": 74707533,
+          "loans": 1,
+          "memory": 21625266,
+          "written": 11
+        }
+      },
+      "real_transactions_with_the_lock": {
+        "most_instructions": 81436474,
+        "most_memory": 24619236,
+        "over_the_limit": 0
+      },
+      "refused": [
+        {
+          "tx": "bd4fa32fe8eb20732000e869a1aa7410d560971ae71459bec1e3cb1e792c97b3",
+          "why": "OverCeiling"
+        },
+        {
+          "tx": "f3525f92fa9d894ceed0adf6cf801dc25a11dce847a1bb6314c365eb29960e67",
+          "why": "OverCeiling"
+        },
+        {
+          "tx": "456c88303b31a8896ef9b5d2ef60256eb7b3a7c524342e68611f00860cdd9c7a",
+          "why": "OverCeiling"
+        },
+        {
+          "tx": "f4ec6c0dfabf10ae3c534517d727e14e719cab5415753c79243693405ca2c754",
+          "why": "OverCeiling"
+        },
+        {
+          "tx": "7c65264903ca1e712348490ac1a6e950eb85e816b7e93b5f5a3228ed0d3e2a40",
+          "why": "OverCeiling"
+        }
+      ],
+      "through": 43
+    },
+    "closed_status_4": {
+      "calls_in": [
+        "engine: set_policy for XLM",
+        "engine: set_policy for USDC",
+        "engine: set_policy for EURC",
+        "door: set_rule for XLM",
+        "door: set_rule for USDC",
+        "door: set_rule for EURC",
+        "switch: hand_over",
+        "door: install"
+      ],
+      "calls_out": [
+        "door: give_back"
+      ],
+      "most_that_one_loan_uses": {
+        "1 assets": {
+          "entries": 91,
+          "instructions": 46247975,
+          "loans": 37,
+          "memory": 15828031,
+          "written": 12
+        },
+        "2 assets": {
+          "entries": 100,
+          "instructions": 60638653,
+          "loans": 10,
+          "memory": 18738729,
+          "written": 14
+        },
+        "3 assets": {
+          "entries": 106,
+          "instructions": 74707533,
+          "loans": 1,
+          "memory": 21625266,
+          "written": 11
+        }
+      },
+      "real_transactions_with_the_lock": {
+        "most_instructions": 81436474,
+        "most_memory": 24619236,
+        "over_the_limit": 0
+      },
+      "refused": [
+        {
+          "tx": "bd4fa32fe8eb20732000e869a1aa7410d560971ae71459bec1e3cb1e792c97b3",
+          "why": "OverCeiling"
+        },
+        {
+          "tx": "f3525f92fa9d894ceed0adf6cf801dc25a11dce847a1bb6314c365eb29960e67",
+          "why": "OverCeiling"
+        },
+        {
+          "tx": "456c88303b31a8896ef9b5d2ef60256eb7b3a7c524342e68611f00860cdd9c7a",
+          "why": "OverCeiling"
+        },
+        {
+          "tx": "f4ec6c0dfabf10ae3c534517d727e14e719cab5415753c79243693405ca2c754",
+          "why": "OverCeiling"
+        },
+        {
+          "tx": "7c65264903ca1e712348490ac1a6e950eb85e816b7e93b5f5a3228ed0d3e2a40",
+          "why": "OverCeiling"
+        }
+      ],
+      "through": 43
+    },
+    "false_price_with_the_lock": "refused",
+    "false_price_without_the_lock": [
+      "paid",
+      "paid",
+      "paid"
+    ],
+    "fields_compared": {
+      "all": 105,
+      "settings": 57
+    },
+    "flash_loans_among_them": 27,
+    "ledger": 66223387,
+    "loans": 48,
+    "most_that_one_loan_uses_without_the_lock": {
+      "1 assets": {
+        "entries": 28,
+        "instructions": 6879256,
+        "loans": 37,
+        "memory": 3277067,
+        "written": 10
+      },
+      "2 assets": {
+        "entries": 35,
+        "instructions": 10073909,
+        "loans": 10,
+        "memory": 3891204,
+        "written": 11
+      },
+      "3 assets": {
+        "entries": 35,
+        "instructions": 12675034,
+        "loans": 1,
+        "memory": 4505199,
+        "written": 8
+      }
+    },
+    "network_limits": {
+      "entries": 400,
+      "instructions": 400000000,
+      "memory": 41943040,
+      "written": 200
+    },
+    "same_with_and_without": [
+      "deposit",
+      "collateral",
+      "loan",
+      "loan near the limit",
+      "repayment",
+      "withdrawal",
+      "leaving",
+      "start of a liquidation of 60%",
+      "liquidation taken over",
+      "what the borrower keeps"
+    ]
+  },
+  "fixed-v2.1": {
+    "as_recorded_without_the_lock": 794,
+    "closed_at": 1798408415,
+    "closed_status_2": {
+      "calls_in": [
+        "engine: set_policy for XLM",
+        "engine: set_policy for USDC",
+        "engine: set_policy for EURC",
+        "door: set_rule for XLM",
+        "door: set_rule for USDC",
+        "door: set_rule for EURC",
+        "switch: hand_over",
+        "door: install"
+      ],
+      "calls_out": [
+        "door: give_back"
+      ],
+      "most_that_one_loan_uses": {
+        "1 assets": {
+          "entries": 81,
+          "instructions": 29173694,
+          "loans": 713,
+          "memory": 12854165,
+          "written": 11
+        },
+        "2 assets": {
+          "entries": 96,
+          "instructions": 62762752,
+          "loans": 72,
+          "memory": 26696615,
+          "written": 13
+        },
+        "3 assets": {
+          "entries": 92,
+          "instructions": 60713168,
+          "loans": 9,
+          "memory": 19060230,
+          "written": 9
+        }
+      },
+      "real_transactions_with_the_lock": {
+        "most_instructions": 122701598,
+        "most_memory": 35482980,
+        "over_the_limit": 0
+      },
+      "refused": [
+        {
+          "tx": "dcd0fb3e4d1149fc71504485b9254c38ad7ddef41214ee559de331b3c06620da",
+          "why": "OverCeiling"
+        }
+      ],
+      "through": 793
+    },
+    "closed_status_4": {
+      "calls_in": [
+        "engine: set_policy for XLM",
+        "engine: set_policy for USDC",
+        "engine: set_policy for EURC",
+        "door: set_rule for XLM",
+        "door: set_rule for USDC",
+        "door: set_rule for EURC",
+        "switch: hand_over",
+        "door: install"
+      ],
+      "calls_out": [
+        "door: give_back"
+      ],
+      "most_that_one_loan_uses": {
+        "1 assets": {
+          "entries": 81,
+          "instructions": 29173694,
+          "loans": 713,
+          "memory": 12854165,
+          "written": 11
+        },
+        "2 assets": {
+          "entries": 96,
+          "instructions": 62762752,
+          "loans": 72,
+          "memory": 26696615,
+          "written": 13
+        },
+        "3 assets": {
+          "entries": 92,
+          "instructions": 60713168,
+          "loans": 9,
+          "memory": 19060230,
+          "written": 9
+        }
+      },
+      "real_transactions_with_the_lock": {
+        "most_instructions": 122701598,
+        "most_memory": 35482980,
+        "over_the_limit": 0
+      },
+      "refused": [
+        {
+          "tx": "dcd0fb3e4d1149fc71504485b9254c38ad7ddef41214ee559de331b3c06620da",
+          "why": "OverCeiling"
+        }
+      ],
+      "through": 793
+    },
+    "false_price_with_the_lock": "refused",
+    "false_price_without_the_lock": [
+      "paid",
+      "paid",
+      "paid"
+    ],
+    "fields_compared": {
+      "all": 86,
+      "settings": 53
+    },
+    "flash_loans_among_them": 726,
+    "ledger": 66223387,
+    "loans": 794,
+    "most_that_one_loan_uses_without_the_lock": {
+      "1 assets": {
+        "entries": 26,
+        "instructions": 3022950,
+        "loans": 713,
+        "memory": 2509496,
+        "written": 9
+      },
+      "2 assets": {
+        "entries": 40,
+        "instructions": 10837747,
+        "loans": 72,
+        "memory": 5181993,
+        "written": 11
+      },
+      "3 assets": {
+        "entries": 28,
+        "instructions": 10593985,
+        "loans": 9,
+        "memory": 4424323,
+        "written": 6
+      }
+    },
+    "network_limits": {
+      "entries": 400,
+      "instructions": 400000000,
+      "memory": 41943040,
+      "written": 200
+    },
+    "same_with_and_without": [
+      "deposit",
+      "collateral",
+      "loan",
+      "loan near the limit",
+      "repayment",
+      "withdrawal",
+      "leaving",
+      "start of a liquidation of 60%",
+      "liquidation taken over",
+      "what the borrower keeps"
+    ]
+  }
+}

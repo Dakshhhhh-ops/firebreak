@@ -35,6 +35,7 @@ It all runs twice, because the owners choose what the closed pool shows: on ice 
 - **Prices after the copy.** The program writes the rounds that Reflector and RedStone had at the time of each loan, moved by whole hours. Chainlink's are too old by then and don't count.
 - **The pool's books are put back to the real ones before each loan.** So nothing that other people did between two loans is missing, but no loan follows from the one before.
 - **The rest of a borrower's transaction is left out,** for example a trade with the borrowed money. Many loans came through somebody else's contract. Such a contract would have to call the door.
+- **The counts of work are close, not exact.** For one loan of the 842 the program counted 0.6 MB more memory than the network did for the whole transaction. The limit is 41.9 MB.
 
 ## Licences
 
