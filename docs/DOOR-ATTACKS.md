@@ -115,7 +115,7 @@ A status stops less than the door's own number. The first two lines say what tha
 
 | Search | Native code (`4957c2ba…`) | Built files (`0ac97002…`) |
 |---|---|---|
-| Every kind of request, alone and in every pair | 242,880 calls | 242,880 calls |
+| Every kind of request at the switch, alone and in every pair | 242,880 calls | 242,880 calls |
 | Lists that only bring something, with and without the switch | 47,248 lists | 47,248 lists |
 | Every three calls in one transaction | 18,018 transactions | 18,018 transactions |
 | Random calls by everybody | 33,400 cases of up to 40 calls | 16,600 cases |
