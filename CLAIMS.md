@@ -32,12 +32,13 @@ What its limit per hour would have cost honest people is under [Real loans](#rea
 
 ## A guarded feed instead of the door
 
-Three equal pools on Blend's pool code, in 16 stories: plain, with a guarded feed we wrote ourselves for this comparison, and with version 2 of the door. All people in it are simulated, and nothing ran on a network. "Runs" means `eval/compare/results.json`. `make compare` works it out again in about 45 minutes, and `node scripts/compare-table.ts --check` compares it with the numbers in `docs/WHY-NOT-A-FEED.md`.
+Equal pools on Blend's pool code, in 16 stories: plain, with a guarded feed we wrote ourselves for this comparison, with version 2 of the door, and with both. All people in it are simulated, and nothing ran on a network. "Runs" means `eval/compare/results.json`. `make compare` works it out again in about 45 minutes, and `node scripts/compare-table.ts --check` compares it with the numbers in `docs/WHY-NOT-A-FEED.md`.
 
 | Claim | Source | How to check |
 |---|---|---|
 | February with one wrong source: the plain pool lost $11.30M. The guarded feed lost $0. The door paid no loan, but $40,000 left through a false liquidation in the worst case. So the feed is better there | Runs, "February, one source"; test `with_one_false_source_both_designs_stop_the_loans` | `cargo test --locked --release -p firebreak-compare` |
 | Both sources wrong for two hours: $11.46M left with the guarded feed, $1.34M with the door. If both climb by 10% a round: $11.35M and $1.32M | Runs, `left_at_a_false_price_usd` | `make compare` |
+| The feed and the door together lost $0 with one wrong source, also through a false liquidation. With both wrong they lost $1.34M in two hours and $1.32M in the climb. While a source is silent, no new liquidation can start there. One loan takes 23.5 million instructions | Runs, "guarded feed and door"; `eval/compare/costs.json` | `make compare` |
 | While a Blend pool's feed gives no price, no new liquidation can start. Loans, taking collateral out while in debt, and ending a liquidation while in debt fail too. Deposits, repayments, more collateral, and paying everything back and leaving still work | Test `what_a_pool_without_a_price_refuses` | `cargo test --locked --release -p firebreak-compare` |
 | A liquidation that already runs can still be finished without a price, by somebody who keeps no debt | Test `without_a_price_only_somebody_who_keeps_no_debt_can_finish_a_liquidation` | The same |
 | With the pool's own source silent for an hour, the guarded feed blocked new liquidations for 55 minutes and the door for 0. The door refused loans for longer, 100 minutes against 55 | Runs, "The pool's own source is silent" | `make compare` |

@@ -14,7 +14,7 @@ const read = (path: string) => readFileSync(path, 'utf8').replaceAll('\r\n', '\n
 const { runs, thirteen_months: months } = JSON.parse(read('eval/compare/results.json')) as { runs: Run[]; thirteen_months: Months[] };
 const costs = JSON.parse(read('eval/compare/costs.json')) as { design: string; instructions: number }[];
 
-const POOLS = ['plain', 'guarded feed', 'door'], BOTH = 'guarded feed and door', STRICT = 'door, second source decides';
+const BOTH = 'guarded feed and door', POOLS = ['plain', 'guarded feed', 'door', BOTH], STRICT = 'door, second source decides';
 function run(story: string, design: string): Run {
   const found = runs.filter((r) => r.story === story && r.design === design);
   if (found.length !== 1) throw new Error(`${found.length} runs of "${story}" with "${design}"`);
@@ -31,7 +31,7 @@ const refused = (story: string, ...questions: string[]) => (design: string) => {
   if (all.length !== 1 || all[0] === undefined) throw new Error(`"${story}", "${design}": ${questions.join(', ')}: ${all.join(', ')}`);
   return `${all[0]} min`;
 };
-const share = (design: string) => (design === 'plain' ? 'not counted' : months.map(({ asset, minutes, designs }) => `${asset} ${((100 * designs.find((d) => d.design === design)!.refused_minutes) / minutes).toFixed(2)}%`).join(', '));
+const share = (design: string) => (design === 'plain' || design === BOTH ? 'not counted' : months.map(({ asset, minutes, designs }) => `${asset} ${((100 * designs.find((d) => d.design === design)!.refused_minutes) / minutes).toFixed(2)}%`).join(', '));
 const instructions = (design: string) => `${(costs.find((c) => c.design === design)!.instructions / 1e6).toFixed(1)} million`;
 
 const SAVE = ['save a loan by adding as much again', 'save a loan by paying half'], LOANS = ['borrow', 'take collateral out'];
@@ -39,34 +39,34 @@ const OWN = "The pool's own source is silent", SECOND = 'The second source is si
 const row = (name: string, cell: (design: string) => string) => `| ${[name, ...POOLS.map(cell)].join(' | ')} |`;
 const words = (...cells: string[]) => `| ${cells.join(' | ')} |`;
 const table = [
-  words('', 'Plain pool', 'Guarded feed', 'Our door'),
-  '|---|---|---|---|',
-  words('**Money that left at a false price**', '', '', ''),
+  words('', 'Plain pool', 'Guarded feed', 'Our door', 'Feed and door'),
+  '|---|---|---|---|---|',
+  words('**Money that left at a false price**', '', '', '', ''),
   row('February as it was: one source wrong for 10 minutes', left('February, one source')),
   row('Both sources wrong for 10 minutes', left('February, both sources')),
   row('Both wrong for two hours', left('February, both sources, two hours')),
   row('One source climbs 10% a round, then stays up', left('Climb, one source')),
   row('Both climb like that', left('Climb, both sources')),
-  words("**The pool's own source is silent for an hour**", '', '', ''),
+  words("**The pool's own source is silent for an hour**", '', '', '', ''),
   row('No new liquidation can start', refused(OWN, 'liquidate')),
   row('A loan in liquidation can only be saved by paying everything', refused(OWN, ...SAVE)),
   row('No borrowing, no taking collateral out while in debt', refused(OWN, ...LOANS)),
-  words('**The second source is silent for an hour**', '', '', ''),
+  words('**The second source is silent for an hour**', '', '', '', ''),
   row('No new liquidation can start', refused(SECOND, 'liquidate')),
   row('A loan in liquidation can only be saved by paying everything', refused(SECOND, ...SAVE)),
   row('No borrowing, no taking collateral out while in debt', refused(SECOND, ...LOANS)),
-  words('**Real prices**', '', '', ''),
+  words('**Real prices**', '', '', '', ''),
   row('XLM loses 24.9% in 21 hours: no new liquidation', refused(DEEP, 'liquidate')),
   row('The same fall: no borrowing', refused(DEEP, ...LOANS)),
   row('XLM loses 9.6% in 20 minutes, second source 30 minutes late: no new liquidation', refused(FAST, 'liquidate')),
   row('The same fall: no borrowing', refused(FAST, ...LOANS)),
   row('A quiet week: no borrowing against USTRY', refused('Quiet week', 'borrow against another asset')),
   row('13 months: part of the time in which the price is refused', share),
-  words('**What it takes**', '', '', ''),
+  words('**What it takes**', '', '', '', ''),
   row('Instructions for one loan', instructions),
-  words('Who has to change something', 'Nobody', 'Nobody. Whoever opens the pool names the feed', 'The pool gives the door its admin role. Every app that borrows there changes [two lines and handles one new answer](DOOR.md#for-an-app)'),
-  words('A pool that is already open', '', 'Never. A Blend pool keeps its feed', 'Yes, if its admin has the full role. We found [no large open pool](DOOR.md#limits) where that is so'),
-  words('What the owners must trust', 'One source', 'Two sources, and the code of the feed', 'Two sources, the code of the door and its engine (not audited), and their own key'),
+  words('Who has to change something', 'Nobody', 'Nobody. Whoever opens the pool names the feed', 'The pool gives the door its admin role. Every app that borrows there changes [two lines and handles one new answer](DOOR.md#for-an-app)', 'As with the door'),
+  words('A pool that is already open', '', 'Never. A Blend pool keeps its feed', 'Yes, if its admin has the full role. We found [no large open pool](DOOR.md#limits) where that is so', 'Never, because of the feed'),
+  words('What the owners must trust', 'One source', 'Two sources, and the code of the feed', 'Two sources, the code of the door and its engine (not audited), and their own key', 'All of that'),
 ];
 
 /** The numbers in the sentences. Each is worked out here, and the page must say it in these words. */
