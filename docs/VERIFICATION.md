@@ -1,16 +1,16 @@
-# Local verification · 26 and 27 December 2026 (UTC)
+# Test counts and operational checks · 26 and 27 December 2026 (UTC)
 
-These results cover the incident journal, watcher, Resilience Lab, market evidence, risk dashboard, governance review, native adapter and the rest of the workspace. Run from the repository root on a clean checkout with the pinned Rust toolchain and Node 22.18 or newer. The recorded run used Windows, Rust 1.100.1, Stellar CLI 30.0.1 and Node 24.
+These results cover the incident journal, watcher, Resilience Lab, market evidence, risk dashboard, governance review, native adapter and the rest of the workspace. Run from the repository root on a clean checkout with the pinned Rust toolchain and Node 22.18 or newer. The table is counted from [GitHub's run of 27 December](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52159732842) on Linux. The operational checks ran on Windows with Rust 1.100.1, Stellar CLI 30.0.1 and Node 24.
 
 | Suite | Passed | Other |
 |---|---:|---|
-| Rust workspace | 219 | One testnet transaction test intentionally ignored |
-| TypeScript SDK | 38 | Type check passed |
+| Rust workspace | 295 | One testnet transaction test intentionally ignored |
+| TypeScript SDK | 63 | Type check passed |
 | Pool census | 47 | Type check passed |
-| Web | 74 | Type check and production build passed |
-| Total | 378 | Zero local test failures |
+| Web | 95 | Type check and production build passed |
+| Total | 500 | Zero test failures |
 
-The tests in this table ran again on 27 December. The operational checks below are from 26 December. Six adapter tests and one governance review test also passed against compiled Soroban WASM. Each test counts once in the workspace total. The browser checks, offline demo and read-only RPC checks are separate. Rust formatting and Clippy with warnings denied both passed.
+Of the Rust tests, 76 are the price door's. The operational checks below are from 26 December. Six adapter tests and one governance review test also passed against compiled Soroban WASM. Each test counts once in the workspace total. The browser checks, offline demo and read-only RPC checks are separate. Rust formatting and Clippy with warnings denied both passed.
 
 ## Reproduce
 
@@ -29,9 +29,13 @@ npm ci --prefix packages/web
 npm test --prefix packages/web
 npm run build --prefix packages/web
 npm run test:resilience --prefix packages/web
+npm run test:story --prefix packages/web
+node scripts/proof-table.ts --check
 ```
 
-For the last command use Playwright Chromium or set BROWSER_CHANNEL to chrome for an installed Google Chrome. The browser suite starts the built site on loopback and blocks external requests. It exercised all ten lab scenarios, timing and reset, the three price rows, six depth bands, limits, source details, evidence download, historical replay and local failover at widths of 1280 and 375 pixels.
+For the browser commands use Playwright Chromium or set BROWSER_CHANNEL to chrome for an installed Google Chrome. The browser suite starts the built site on loopback and blocks external requests. It exercised all ten lab scenarios, timing and reset, the three price rows, six depth bands, limits, source details, evidence download, historical replay and local failover at widths of 1280 and 375 pixels.
+
+The [presentation checks](PRESENTATION.md#rebuild-the-walkthrough) exercise six recorded chapters at widths of 360, 390, 768, 1024, 1440 and 1920 pixels. They check keyboard navigation, reduced motion, playback, the receipt URLs and responsive controls. They use only local files. The separate proof table check compares the README to the checked-in deployment record.
 
 ## Operational checks
 

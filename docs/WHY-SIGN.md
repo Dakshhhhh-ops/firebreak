@@ -24,7 +24,7 @@ Fixed v2.1 is the largest opened Blend pool we found. Installing Firebreak there
 
 - **About 184 XLM a year, $21 on 27 December,** nearly all of it for storing the code on the network. That is at today's lowest storage price, which can rise a lot. The computer for the bot comes on top, and we don't know its price. [The bill, line by line](INSTALL.md#what-it-costs).
 - **11 transactions to go in, 3 to come out.** With four signatures each that is 44 and 12.
-- **The owners pay, or anyone who wants the brake to work.** Storage and stops can be paid by any account, so lenders could do it too. There is no token and no fee to us, and nobody is paid for sending a stop.
+- **The owners pay, or anyone who wants the stop to work.** Storage and stops can be paid by any account, so lenders could do it too. There is no token and no fee to us, and nobody is paid for sending a stop.
 - **An audit is not in the bill.** We have no quote for one.
 
 ## The best reason not to sign

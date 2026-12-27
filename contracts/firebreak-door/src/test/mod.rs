@@ -4,11 +4,13 @@
 //! instead of the native code.
 extern crate std;
 
+mod attacks;
 mod blend;
 mod ceiling;
 mod owner;
 mod prices;
 mod random;
+mod search;
 mod signed;
 
 use crate::*;

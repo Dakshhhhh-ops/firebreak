@@ -1,0 +1,18 @@
+# For `cargo deny check licenses sources bans`. Known holes are cargo audit's part: .cargo/audit.toml
+[licenses]
+# Each of these lets anybody use the code and pass it on. None asks us to publish ours under the same licence.
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-3-Clause",
+    "ISC",
+    "Zlib",
+    "Unicode-3.0",         # unicode-ident: Unicode's tables of letters
+    "CDLA-Permissive-2.0", # webpki-roots: Mozilla's list of certificate authorities
+]
+
+# Every package comes from crates.io, none straight from somebody's Git repository.
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

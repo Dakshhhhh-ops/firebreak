@@ -205,7 +205,7 @@ export function claims({ deployment: d, census, replay }: Recorded): Claim[] {
   };
 
   out.push({
-    id: "code", net: "testnet", title: "The brake on testnet runs the code in our repository",
+    id: "code", net: "testnet", title: "The emergency stop on testnet runs the code in our repository",
     how: "For both guardians and both policy engines: downloads the contract's own code, hashes it here and compares it with deployments/testnet.json. Fails if a contract borrows its code. Then checks that each one was created directly from that code, with the right owner, so nobody could hide anything in it first.",
     links: [at("Guardian", k.guardian.id), at("Policy engine", k.policy_engine.id), { label: "Published hashes", href: "https://github.com/Dakshhhhh-ops/firebreak/blob/main/deployments/testnet.json" }],
     check: async (c) => {
@@ -231,7 +231,7 @@ export function claims({ deployment: d, census, replay }: Recorded): Claim[] {
     },
   });
   needs({ calm: find(main, /^Trigger at a normal price/) }, (x) => ({
-    id: "calm", net: "testnet", title: "At a normal price the brake refuses to stop the pool",
+    id: "calm", net: "testnet", title: "At a normal price, pulling the emergency stop was refused",
     how: "Reads the transaction: someone called trigger, and it failed.", links: [tx("The refused call", x.calm)],
     check: async (c) => {
       const t = await readTx(c.testnet, x.calm), code = await errorCode(c.testnet, x.calm);

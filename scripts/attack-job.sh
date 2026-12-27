@@ -43,7 +43,7 @@ put() {
   mkdir -p "$dir/logs" && cp eval/forward/live-log/.gitattributes eval/forward/live-log/vercel.json "$dir" || return 1
   # Whole lines only: the next one may be half written.
   head -n "$(wc -l <"$log")" "$log" >"$dir/logs/$(basename "$log")" || return 1
-  env -u GH_TOKEN -u GIT_CONFIG_VALUE_0 node scripts/attack-log.ts count --logs "$dir/logs" --json "$dir/summary.json" --md "$dir/README.md" >/dev/null || echo "::warning::the count was not updated" >&2
+  env -u GH_TOKEN -u GIT_CONFIG_VALUE_0 node scripts/attack-log.ts count --logs "$dir/logs" --json "$dir/summary.json" --md "$dir/README.md" --svg "$dir/badge.svg" >/dev/null || echo "::warning::the count was not updated" >&2
   git -C "$dir" add -A || return 1
   if git -C "$dir" diff --cached --quiet; then return 0; fi
   git -C "$dir" -c user.name="${ATTACK_AUTHOR:-github-actions[bot]}" -c user.email="${ATTACK_EMAIL:-41898282+github-actions[bot]@users.noreply.github.com}" \
@@ -59,6 +59,16 @@ publish() {
     rm -rf "$dir"
     echo "push $try did not go through, starting again from the branch as it is now" >&2
     sleep $((try * 5))
+  done
+  return 1
+}
+
+# One call that fails must not end the log. GitHub's timer has not started a single run in this repository so far.
+start() {
+  local wait
+  for wait in 0 30 60 120 240; do
+    sleep "$wait"
+    if gh workflow run "$1" -R "$GITHUB_REPOSITORY" --ref "${GITHUB_REF_NAME:-main}"; then return 0; fi
   done
   return 1
 }
@@ -79,9 +89,11 @@ run() {
   done
   publish "$log" || failed=1
   wait "$attacker" || failed=1
-  # After a failure GitHub's timer starts the next one, so that a job that can't work doesn't start itself over and over.
+  # After a failure the workflow's job `again` starts the next one, after a pause, so that a job that can't work doesn't start itself over and over.
   if ((failed == 0)) && ! is_over; then
-    gh workflow run attack-log.yml -R "$GITHUB_REPOSITORY" --ref "${GITHUB_REF_NAME:-main}" || echo "::warning::could not start the next job"
+    start attack-log.yml || failed=1
+    # The timer of test-pools.yml doesn't work either, so every job of ours starts it.
+    start test-pools.yml || echo "::warning::could not start test-pools"
   fi
   return "$failed"
 }

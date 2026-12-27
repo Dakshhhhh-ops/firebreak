@@ -4,9 +4,11 @@
 
 A DAO writes a policy for its Blend v2 pool: the evidence that counts, the one protective action allowed, and what recovery needs. Anyone can submit the pool for evaluation. The contract reads the evidence on-chain itself. In Shadow mode it only records what it would have done. In Active mode it stops new borrowing. There are no operators, keepers, tokens or privileged keys.
 
+**This document is about the emergency stop,** for pools that are already open. The other part of Firebreak, the price door, is a separate contract for new pools. It checks the prices inside each loan and needs the pool's full admin role, so a pool can have one of the two. It is specified in [DOOR.md](DOOR.md).
+
 ## 1. Why
 
-Firebreak is an emergency brake for Blend v2 pools. It is for whoever controls a pool, now or before it opens: an account key, a multisig, a governor, or the owner of a pool-status-admin contract. It is not a way to reopen a frozen pool.
+The emergency stop works on Blend v2 pools. It is for whoever controls a pool, now or before it opens: an account key, a multisig, a governor, or the owner of a pool-status-admin contract. It is not a way to reopen a frozen pool.
 
 It is meant to work together with a price check inside the pool. The check refuses a big jump for one round, and Firebreak uses that round to stop borrowing. On its own it doesn't reliably beat a prepared attacker (section 4, limit 1).
 
@@ -14,11 +16,11 @@ It is meant to work together with a price check inside the pool. The check refus
 
 From the mainnet census of 27 Dec 2026, read at 15:17 to 15:20 UTC, ledgers 66218633 to 66218675 (`packages/census/snapshots/census-2026-12-27.md`):
 
-- Six of the pools we found have been opened. Five could install Firebreak: FixedV2.1 through the owner of its admin contract (4 of 7 signatures), YieldBloxV2 through a governor vote of about 168 h, and Orbit, Forex and Etherfuse through admin accounts with enough signer weight. That does not show anyone still holds the keys, or that any owner wants it.
+- Six of the pools we found have been opened. Five could install the stop: FixedV2.1 through the owner of its admin contract (4 of 7 signatures), YieldBloxV2 through a governor vote of about 168 h, and Orbit, Forex and Etherfuse through admin accounts with enough signer weight. That does not show anyone still holds the keys, or that any owner wants it.
 - FixedV2.1 is the largest of the six and the only one with borrowing on: $108,251,347 supplied and $23,912,416 borrowed. Most of that is one position: one account holds 99.7% of the XLM and owes 99.8% of the USDC debt. Nobody who runs it has agreed to Firebreak. Our study of it recommends Shadow only (`eval/fixed-v2.1-example.md`), and level 4 if it is ever switched on (section 3.3).
 - FixedV2 can't install it, because its admin key is locked.
 - Blend would refuse Active for the five other than FixedV2.1, because the old v2 backstop's LP token holds only 11.4 BLND and 0.020 USDC. For Orbit and Forex, with 75.21% and 94.98% of the backstop queued for withdrawal, it would accept only Frozen.
-- So for the four with borrowing off, the use is that when borrowing comes back, it comes back with a brake. A new pool can hand its admin to the guardian at setup.
+- So for the four with borrowing off, the use is that when borrowing comes back, it comes back with an emergency stop. A new pool can hand its admin to the guardian at setup, or to the price door, which has no race to win.
 
 The list may be incomplete. The census also found four pools that were never opened and one on ice whose contract admin we did not analyse.
 
@@ -50,7 +52,7 @@ Source: https://stellarindex.io/incidents/2026-02-22-yieldblox-pool-oracle-explo
 
 ## 2. Scope
 
-**In:** Blend v2, policy engine, Shadow and Active modes, evidence-based recovery, on-chain incident records, replay with a response-time slider, evaluation on a holdout after the calibration window (the incident is inside it and is not unseen data), live mainnet shadow run, permissionless trigger bot, dashboard, testnet deployment.
+**In:** Blend v2, policy engine, Shadow and Active modes, evidence-based recovery, on-chain incident records, replay with a response-time slider, evaluation on a holdout after the calibration window (the incident is inside it and is not unseen data), live mainnet shadow run, permissionless trigger bot, dashboard, testnet deployment. Added on 27 Dec 2026: the price door ([DOOR.md](DOOR.md)).
 
 **Out:** keeper quorum, multisig account variant, registry, MCP server, AI narrator, tokens, insurance, cross-chain. DeFindex is future work: the vault role exists, but one integration done fully comes first.
 
@@ -95,8 +97,8 @@ Functions:
 
 `Incident { id, pool, asset, mode, reason, price, baseline, dev_bps, refs, opened_ledger, opened_ts, prev_status, new_status, closed_ledger, outcome, hold, dao_only, evidence_hash }`, readable by id and emitted as events. Outcome: Open, Recovered, Resolved, Superseded. The exact types are in `contracts/firebreak-policy/src/types.rs`; `docs/handoff/contracts.md` lists functions, errors and events.
 
-### 3.4 What Firebreak can't do, even if every caller is hostile
-Move funds, change collateral factors, change the admin, set status 0/1/3 directly, block the DAO, or stop withdrawals and repayments (at either level). Tests prove each line against the real Blend WASM.
+### 3.4 What the stop can't do, even if every caller is hostile
+Move funds, change collateral factors, change the admin, set status 0/1/3 directly, block the DAO, or stop withdrawals and repayments (at either level). Tests prove each line against the real Blend WASM. The door is different: in a pool with it, people in debt can't take collateral out without it.
 
 ## 4. Limits, stated openly
 1. **Reactive.** Nothing guarantees a trigger lands before a borrow in the same ledger. In counted races on testnet, 20 rounds each, a prepared attacker won 10 and 16 with one trigger against one attack, 3 against four triggers, and 13 with four attacks against four triggers (`docs/RACE.md`). We report response time, never "guaranteed prevention".
@@ -123,6 +125,6 @@ Move funds, change collateral factors, change the admin, set status 0/1/3 direct
 Two identical pools from the real Blend v2 WASM with the real recorded prices and request amounts, one with Firebreak. A response-time slider (seconds after the first bad round **or** after the accepted one) shows which borrows would have been blocked. Everything runs offline with `cargo test`. State what is real, what is reconstructed and what is assumed (unchanged attacker timing and ordering).
 
 ## 7. Judges' path
-[JUDGE.md](../JUDGE.md) has a three-minute and a ten-minute path. After that, read about Fixed v2.1 in `docs/DETAILS.md`, then the table of all six opened pools there: who can install Firebreak, who can't, and why. It comes from `packages/census/snapshots/census-2026-12-27.json`. The "Check a pool" page of the dashboard reads any Blend v2 pool the same way. `cd packages/census && npm ci && npm test` tests the census code, and `npm run census -- --out snapshots` reads mainnet again.
+[JUDGE.md](../JUDGE.md) has a three-minute and a ten-minute path. After that, read about Fixed v2.1 in `docs/DETAILS.md`, then the table of all six opened pools there: who can install the stop, who can't, and why. It comes from `packages/census/snapshots/census-2026-12-27.json`. The "Check a pool" page of the dashboard reads any Blend v2 pool the same way. `cd packages/census && npm ci && npm test` tests the census code, and `npm run census -- --out snapshots` reads mainnet again.
 
 `make demo` (offline, no keys), `make test`, `make verify` (checks every testnet ID and hash). Every README claim maps to a command or hash in `CLAIMS.md`.

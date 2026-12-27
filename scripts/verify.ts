@@ -2,10 +2,10 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
-  Address, Chain, Mode, RequestType, TESTNET_HORIZON, busy, envelopeMatches, evidenceHash, onChainError, readIncident, scValToNative, sha256, sleep, xdr, type EvidenceInput, type Incident, type Sent,
+  Chain, Mode, RequestType, TESTNET_HORIZON, busy, envelopeMatches, evidenceHash, onChainError, readIncident, scValToNative, sha256, sleep, xdr, type EvidenceInput, type Incident, type Sent,
 } from '../packages/sdk/src/index.ts';
 import { DEPLOYMENTS, EVIDENCE, FIXED_V2, RECORD, ROOT, callOf, creationOf, loadRecord, type ContractEntry, type Record_, type TxEntry } from './lib.ts';
-import { BLEND_REFUSES, CLOSED, DOOR_RECORD, LOG_RECORD, WHY, answerOf, type DoorRecord } from './door-lib.ts';
+import { BLEND_REFUSES, CLOSED, DOOR_RECORD, LOG_RECORD, WHY, answerOf, paidOut, type DoorRecord } from './door-lib.ts';
 
 const args = process.argv.slice(2);
 const offline = args.includes('--offline');
@@ -276,22 +276,6 @@ if (rec.twins?.summary) {
 }
 
 // ---- the price door, from the signed transactions and their results alone
-/** Dollars that a wallet got out of the pools, less what it paid in of the same token, from the transfers inside a transaction. Its result holds a hash of them. */
-function paidOut(r: DoorRecord, hash: string, wallet: string): number {
-  returned(hash);
-  const { operations } = (xdr.TransactionMeta.fromXDR(saved(hash).resultMetaXdr, 'base64') as unknown as { v4: { operations: { events: { contractId: { value: Uint8Array }; body: { v0: { topics: xdr.ScVal[]; data: xdr.ScVal } } }[] }[] } }).v4;
-  const { usd, amount } = r.loans[2], price: Record<string, number> = { token_usdc: 1, token_xlm: usd / Number(amount) * 1e7, collateral: r.prices.normal };
-  const pools = [r.contracts.open_pool.id, r.contracts.door_pool.id], out: Record<string, bigint> = {};
-  for (const e of operations.flatMap((o) => o.events)) {
-    const [name, from, dest] = e.body.v0.topics.map((t) => scValToNative(t));
-    const token = Object.keys(price).find((n) => r.contracts[n].id === Address.contract(Buffer.from(e.contractId.value)).toString());
-    if (name !== 'transfer' || !token) continue;
-    const moved = BigInt(scValToNative(e.body.v0.data));
-    if (pools.includes(from) && dest === wallet) out[token] = (out[token] ?? 0n) + moved;
-    if (pools.includes(dest) && from === wallet) out[token] = (out[token] ?? 0n) - moved;
-  }
-  return Math.round(Object.entries(out).reduce((n, [t, a]) => n + (Math.max(0, Number(a)) / 1e7) * price[t], 0) * 100) / 100;
-}
 if (pairs.length === 2) report(pairs[0].r.contracts.door.wasm_sha256 === pairs[1].r.contracts.door.wasm_sha256, 'both pairs of pools have the same door code');
 for (const { where, r } of pairs) {
   const id = (n: string) => r.contracts[n].id, { dao, deployer } = r.accounts, feed = [deployer, ['Other', 'USD'], 14, 300];
@@ -312,7 +296,7 @@ for (const { where, r } of pairs) {
       if (answer !== s.answer) return `${s.tx.hash} came to ${answer}, the record says ${s.answer}`;
       if (s.refused && (s.refused.asset !== (value as string[])[1] || s.refused.why !== WHY[(value as number[])[2]])) return `${s.tx.hash} was refused for ${value}`;
       if (s.usd === undefined) continue;
-      const usd = s.tx.ok ? paidOut(r, s.tx.hash, (callOf(saved(s.tx.hash).envelopeXdr).args![0] as string)) : 0;
+      const usd = s.tx.ok ? paidOut(r, saved(s.tx.hash).resultMetaXdr, callOf(saved(s.tx.hash).envelopeXdr).args![0] as string) : 0; // `returned` has checked the transfers too
       if (usd !== s.usd) return `${s.tx.hash} paid out ${usd}, the record says ${s.usd}`;
     }
     return null;

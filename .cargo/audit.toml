@@ -1,0 +1,13 @@
+# Known holes that cargo audit may pass over, each with our reason. A new one fails .github/workflows/outside-checks.yml.
+# The longer answers: docs/OUTSIDE-CHECKS.md
+[advisories]
+ignore = [
+    # curve25519-dalek 4.1.3 signs for the bot. The bug needs a nightly compiler, and rust-toolchain.toml sets a stable one.
+    "RUSTSEC-2026-0620",
+    # crypto-bigint 0.5.5: secrets can leak through timing. Only in Stellar's local test network, which has no secrets.
+    "RUSTSEC-2026-0387",
+    # chrono has no maintainer any more. It is in Cargo.lock, but none of our programs compile it.
+    "RUSTSEC-2026-0543",
+    # paste has no maintainer any more. It only helps to compile Stellar's local test network.
+    "RUSTSEC-2024-0436",
+]
