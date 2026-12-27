@@ -77,7 +77,7 @@ export function Check({ arg: id }: { arg: string }) {
   return (
     <>
       <header className="page-head">
-        <h1>Could your pool install the brake?</h1>
+        <h1>Could your pool install the emergency stop?</h1>
         <p className="lede">Paste the address of a Blend v2 pool. This page reads it from Stellar's main network and tells you who would have to sign, and what for. It only reads. It needs no wallet and sends nothing.</p>
         <form className="check" onSubmit={submit}>
           <label htmlFor="pool">Pool address</label>
@@ -116,12 +116,12 @@ function Report({ row: p, ledger, at, prices, locks, shares, retry }: { row: Poo
   return (
     <>
       <Section id="answer" title={p.name} note={<><p><ContractLink id={p.id} net="public" /></p><p>Read from mainnet at ledger {int(ledger)}.</p></>}>
-        <p className="status">{{ yes: "This pool could install the brake", no: "This pool can't install the brake", unclear: "We can't tell if this pool could install the brake" }[p.can_install]}<small>{why(p)}</small></p>
+        <p className="status">{{ yes: "This pool could install the emergency stop", no: "This pool can't install the emergency stop", unclear: "We can't tell if this pool could install the emergency stop" }[p.can_install]}<small>{why(p)}</small></p>
         <dl className="rows">
           <div><dt>Is borrowing on now?</dt><dd>{on === null ? "We couldn't read it." : <><strong>{on ? "Yes" : "No"}.</strong> {status}. <small>Blend calls this {blendName}.</small></>}</dd></div>
           {p.install_route && <div><dt>Route</dt><dd>{ROUTE[p.install_route]}.</dd></div>}
           <div><dt>Who has to sign</dt><dd>{whoSigns(p)}{c && p.can_install === "yes" && <> <small>{votes ? "Governor" : "Account"} <AccountLink id={c.id} /></small></>}</dd></div>
-          {on === false && p.can_install === "yes" && <div><dt>What that means today</dt><dd>Borrowing is already off, so a brake has nothing to stop. Installing it would not reopen the pool. The use is that when borrowing comes back, it comes back with a brake.</dd></div>}
+          {on === false && p.can_install === "yes" && <div><dt>What that means today</dt><dd>Borrowing is already off, so there is nothing to stop. Installing it would not reopen the pool. The use is that when borrowing comes back, it comes back with an emergency stop.</dd></div>}
         </dl>
         {p.can_install === "yes" && <p>"Could" means the signatures on-chain allow it. It doesn't mean the pool's owners know of Firebreak, use it or plan to{!byHand && ", or that someone still holds the keys"}.</p>}
         {p.errors.length > 0 && <div className="missing"><p><strong>Some of the pool couldn't be read.</strong></p><p className="mono">{p.errors.join("; ")}</p><button onClick={retry}>Read it again</button></div>}
@@ -137,21 +137,21 @@ function Report({ row: p, ledger, at, prices, locks, shares, retry }: { row: Poo
               <tr key={r.asset}><td className="lead">{reserveName(r.symbol)}</td><td data-l="Supplied">{int(r.supplied!)}</td><td data-l="Borrowed">{int(r.borrowed!)}</td><td data-l="Holds now">{int(r.held!)}</td><td data-l="In dollars">{r.price === null ? "Not priced" : usd(r.supplied! * r.price)}</td></tr>
             ))}</tbody>
           </Table>
-          <p className="muted">Supplied and borrowed include interest. This is the size of the pool. It is not what an attacker could take, or what a brake would save.</p>
+          <p className="muted">Supplied and borrowed include interest. This is the size of the pool. It is not what an attacker could take, or what a stop would save.</p>
         </> : <p>We couldn't read all of this pool's balances.</p>}
       </Section>
 
-      <Section id="prices" title="Where its prices come from" note={<p>The pool asks one contract for prices, <ContractLink id={p.oracle ?? ""} net="public" />. That contract usually passes on a price feed. The brake reads the feed itself.</p>}>
+      <Section id="prices" title="Where its prices come from" note={<p>The pool asks one contract for prices, <ContractLink id={p.oracle ?? ""} net="public" />. That contract usually passes on a price feed. The emergency stop reads the feed itself.</p>}>
         {prices === null && <p className="loading">Reading the price sources…</p>}
         {prices === "failed" && <div className="missing"><p><strong>The price sources didn't load.</strong></p><button onClick={retry}>Try again</button></div>}
         {list && <Table stack label="Price source of each asset">
-          <thead><tr><th>Asset</th><th>Price source</th><th>The pool's own check</th><th>Could the brake read it?</th></tr></thead>
+          <thead><tr><th>Asset</th><th>Price source</th><th>The pool's own check</th><th>Could the stop read it?</th></tr></thead>
           <tbody>{list.map((x) => (
             <tr key={x.asset}>
               <td className="lead">{reserveName(p.reserves.find((r) => r.asset === x.asset)?.symbol ?? null)}</td>
               <td data-l="Price source"><div>{x.kind === "fixed" ? "None. The pool always counts it as exactly 1." : x.kind === "unknown" ? "We can't tell from the pool's price contract." : <>{FEEDS[x.feed!] ?? "A feed we don't know"} <small className="nowrap"><ContractLink id={x.feed!} net="public" /></small></>}</div></td>
               <td data-l="Pool's own check">{x.kind !== "feed" ? "None" : x.max_dev_pct === null ? "Not known" : x.max_dev_pct === 0 ? "None" : `Refuses a price more than ${x.max_dev_pct}% from the one before`}</td>
-              <td data-l="Could the brake read it?">{canRead(x, at)}</td>
+              <td data-l="Could the stop read it?">{canRead(x, at)}</td>
             </tr>
           ))}</tbody>
         </Table>}
@@ -163,7 +163,7 @@ function Report({ row: p, ledger, at, prices, locks, shares, retry }: { row: Poo
       {p.can_install !== "no" && <Level level={level} />}
 
       <Section id="today" title="What you can do today, without asking anyone" note={<p>Shadow means the rule keeps a record and does nothing else.</p>}>
-        <p>You can watch what the brake would have done. This touches nothing: the pool never hears from Firebreak, and nobody has to agree or sign.</p>
+        <p>You can watch what the emergency stop would have done. This touches nothing: the pool never hears from Firebreak, and nobody has to agree or sign.</p>
         {list && (list.some(readable)
           ? <>
             <p>Run the recorder from the source code on this pool's price {new Set(list.filter(readable).map((x) => x.feed)).size === 1 ? "feed" : "feeds"}. It reads public prices, applies the rule to each new one, and writes the result to a file on your computer.</p>
@@ -221,7 +221,7 @@ function Report({ row: p, ledger, at, prices, locks, shares, retry }: { row: Poo
       </>}
 
       {out && thresholds && <Section id="file" title="A policy file for this pool" note={<p>Checked here with the same rules the contract applies when a policy is set.</p>}>
-        {out.policies.length === 0 ? <p>None of this pool's price sources can be read by the brake, so there is nothing to write a policy for.</p> : <>
+        {out.policies.length === 0 ? <p>None of this pool's price sources can be read by the emergency stop, so there is nothing to write a policy for.</p> : <>
           <p>
             {count(out.policies.length, "policy", "policies")}, one per asset, with our tested numbers: stop when a price is more than {pct(thresholds.policy.max_dev_bps)} from the median of the last {thresholds.policy.records}.
             {" "}Treat them as a starting point. On rarely traded assets this rule stops too often, and even XLM had false alarms. <a href="#/evidence">See the results</a>.
@@ -229,7 +229,7 @@ function Report({ row: p, ledger, at, prices, locks, shares, retry }: { row: Poo
           {withSecond.map((x) => <p key={x.asset}>{x.reserve} only trips when a second price, {FEEDS[second[x.asset]] ?? second[x.asset]}, disagrees with the feed by more than {pct(x.policy.ref_max_dev_bps)}.</p>)}
           <p>{withSecond.length ? "The other assets have" : "The file has"} no second price. You can add up to four per asset, and three or more is better: with none, a small price drop that is held for an hour can stop a healthy pool until the owners act.</p>
           <p>It asks for level {level}, which stops {level === 4 ? "new borrowing, deposits and collateral" : "new borrowing only"}. {p.can_install !== "no" && <a href={`#/check/${p.id}`} onClick={(e) => { e.preventDefault(); document.getElementById("level")?.scrollIntoView(); }}>What that means</a>}</p>
-          {list!.length > out.policies.length && <p>Left out, because there is no feed the brake can read: {list!.filter((x) => !readable(x)).map((x) => reserveName(p.reserves.find((r) => r.asset === x.asset)?.symbol ?? null)).join(", ")}.</p>}
+          {list!.length > out.policies.length && <p>Left out, because there is no feed the emergency stop can read: {list!.filter((x) => !readable(x)).map((x) => reserveName(p.reserves.find((r) => r.asset === x.asset)?.symbol ?? null)).join(", ")}.</p>}
           {out.policies.length > MAX_POLICIES && <p><strong>The contract takes at most {MAX_POLICIES} policies per pool.</strong> Remove some before you use this file.</p>}
           <Export name={`firebreak-policy-${p.name.replace(/\W+/g, "-")}.json`} problems={out.problems} data={{
             example: example ? `${example.label.join(". ")}. Recommendation: Shadow only.` : "Starting values. Not endorsed by the pool's owners. Every policy starts in Shadow.", network: "mainnet", mode: "Shadow", pool: p.id, read_at_ledger: ledger, policies: out.policies,

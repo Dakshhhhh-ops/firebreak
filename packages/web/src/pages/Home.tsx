@@ -221,8 +221,8 @@ const canInstall = (c: CensusPool["can_install"]) => opened.filter((p) => p.can_
 /** The largest one's admin is a contract that can only set the pool's status, so the check inside every loan can't be added there. */
 function openPools() {
   const p = bySize[0], a = p?.install_route === "status-admin-ownership" ? p.contract?.owner_control?.account : null, n = a && signersNeeded(a);
-  return n ? `The largest Blend pool open today can't add that check. With ${n.needed} of its owners' ${n.signers} signatures it could install our emergency stop instead, which anyone can press when a price jumps.`
-    : "Pools that are already open could install our emergency stop instead, which anyone can press when a price jumps.";
+  return n ? `The largest Blend pool open today can't add that check. With ${n.needed} of its owners' ${n.signers} signatures it could install our emergency stop instead, which anyone can pull when a price jumps.`
+    : "Pools that are already open could install our emergency stop instead, which anyone can pull when a price jumps.";
 }
 
 function WhoCanUse() {
@@ -234,13 +234,13 @@ function WhoCanUse() {
       {demand && <p><strong>Pools do stop new loans.</strong> On the {demand.pools} opened pools we found on Blend and its forks it happened {demand.stops} times since {date(Date.parse(demand.since) / 1000)}: {demand.admin} times by a pool's admin, {demand.rule} times by Blend's own rule, which looks at the pool's insurance fund and not at prices. <a href={`https://github.com/Dakshhhhh-ops/firebreak/blob/main/${demand.file}`}>Every change, with its transaction</a>.</p>}
       {lending.map((p) => p.money && <p key={p.id}>When we looked, borrowing was on in {lending.length === 1 ? "only one of them" : "this one"}: {p.name}. {moneyLine(p.money, false)} {isConcentrated(p.id) && `${sharesLine(RECORDED)} `}{why(p)}</p>)}
       <Table stack label="Size of each opened pool and whether it could install Firebreak">
-        <thead><tr><th>Pool</th><th>Supplied</th><th>Borrowed</th><th>Held</th><th>Borrowing</th><th>Install the brake</th></tr></thead>
+        <thead><tr><th>Pool</th><th>Supplied</th><th>Borrowed</th><th>Held</th><th>Borrowing</th><th>Install the stop</th></tr></thead>
         <tbody>{bySize.map((p) => (
           <tr key={p.id}>
             <td className="lead"><a href={`#/check/${p.id}`}>{p.name}</a></td>
             {(["supplied_usd", "borrowed_usd", "held_usd"] as const).map((k, i) => <td key={k} data-l={["Supplied", "Borrowed", "Held"][i]}>{p.money ? <div>{usd(p.money[k])}{p.money.not_priced.length > 0 && <small> plus {count(p.money.not_priced.length, "asset")} not priced</small>}</div> : "Not read"}</td>)}
             <td data-l="Borrowing">{p.status <= 1 ? "On" : "Off"}</td>
-            <td data-l="Install the brake"><strong>{INSTALL[p.can_install]}</strong></td>
+            <td data-l="Install the stop"><strong>{INSTALL[p.can_install]}</strong></td>
           </tr>
         ))}</tbody>
       </Table>
@@ -258,7 +258,7 @@ function Pools() {
   const sameBackstop = stuck.every((p) => p.backstop === stuck[0].backstop);
   return (
     <Section id="pools" title="Each pool in detail">
-      <p>Installing the brake would not reopen a pool. Where borrowing is off, the use is that when it comes back, it comes back with a brake.</p>
+      <p>Installing the emergency stop would not reopen a pool. Where borrowing is off, the use is that when it comes back, it comes back with a stop.</p>
       <details>
         <summary>Status, insurance fund and reason for each of the {pools.length} pools</summary>
         <p>Read from Stellar mainnet on {date(Date.parse(census.generated_at) / 1000)}, ledger {int(census.latest_ledger)}. A pool's <dfn>backstop</dfn> is its insurance fund. Blend limits which status a pool may have by how much of the fund is waiting to be withdrawn. On Ice stops new borrowing. Frozen also stops deposits.</p>

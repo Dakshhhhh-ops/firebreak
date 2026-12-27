@@ -27,7 +27,7 @@ export function Live() {
   return (
     <>
       <header className="page-head">
-        <h1>Attack a test pool, then pull the brake yourself</h1>
+        <h1>Attack a test pool, then pull the emergency stop yourself</h1>
         <p className="lede">
           These are lending pools on Stellar's test network with Firebreak as admin. They run the same Blend contract code as the real pools. The
           tokens are worth nothing, the prices are invented, and the owners' vote is replaced by one ordinary account. You need no wallet.
