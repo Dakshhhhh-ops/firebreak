@@ -10,12 +10,15 @@
 //! token pools that value it, and the price contract between the pool and the feed.
 //! `FIREBREAK_POOL=blnt-v3-feed` leaves that price contract out: the pool reads the
 //! feed itself, as in the tests on Blend.
+//!
+//! [`World::precept`] is the same on the deployed code of Precept's pools, another fork
+//! of Blend v2, with the stand-ins of the tests on Blend.
 
 use soroban_sdk::{
     contract, contractimpl, contracttype, symbol_short,
     testutils::{Address as _, EnvTestConfig, Ledger},
     token::{StellarAssetClient, TokenClient},
-    vec, Address, Env, String, Symbol,
+    vec, Address, Env, IntoVal, Map, String, Symbol, Val,
 };
 use thin_market_oracle::{Asset, ThinMarketOracle, ThinMarketOracleClient};
 
@@ -31,6 +34,7 @@ pub mod status_admin {
 
 const BLNT_POOL: &[u8] = include_bytes!("../../vendor/blnt-v3/pool.wasm");
 const BLNT_STATUS_ADMIN: &[u8] = include_bytes!("../../vendor/blnt-v3/pool_status_admin.wasm");
+const PRECEPT_POOL: &[u8] = include_bytes!("../../vendor/precept/pool.wasm");
 
 /// Whether the tests run on BLNT V3's pool instead of Blend's.
 pub fn on_blnt() -> bool {
@@ -302,6 +306,15 @@ impl Default for World {
 
 impl World {
     pub fn new() -> Self {
+        Self::on(false)
+    }
+
+    /// The same on the code of Precept's pools, whatever `FIREBREAK_POOL` says.
+    pub fn precept() -> Self {
+        Self::on(true)
+    }
+
+    fn on(precept: bool) -> Self {
         // A snapshot file per test adds up to tens of megabytes.
         let e = Env::new_with_config(EnvTestConfig {
             capture_snapshot_at_drop: false,
@@ -320,8 +333,13 @@ impl World {
                 .address()
         };
         let (usdc, ustry, xlm, blnd) = (token(), token(), token(), token());
-        let feed = deploy_feed(&e, 14);
-        let (pool_id, backstop) = if on_blnt() {
+        // Precept's pool takes no price with other than 7 decimals.
+        let feed = deploy_feed(&e, if precept { 7 } else { 14 });
+        let (pool_id, backstop) = if precept {
+            let backstop = e.register(Backstop, ());
+            let pool_id = deploy_precept_pool(&e, &admin, &feed.address, &backstop, &blnd);
+            (pool_id, backstop)
+        } else if on_blnt() {
             let [prices, backstop] = blnt::deploy(&e, &admin, &feed.address, [&blnd, &usdc, &xlm]);
             let oracle = [&feed.address, &prices][has_price_contract() as usize];
             let pool_id = deploy_pool(&e, &admin, oracle, &backstop, &blnd);
@@ -347,7 +365,11 @@ impl World {
             xlm,
         };
         for (i, asset) in [&w.usdc, &w.ustry, &w.xlm].into_iter().enumerate() {
-            w.pool.queue_set_reserve(asset, &reserve_config(i as u32));
+            if precept {
+                queue_precept_reserve(&w.e, &w.pool.address, asset, i as u32);
+            } else {
+                w.pool.queue_set_reserve(asset, &reserve_config(i as u32));
+            }
             w.pool.set_reserve(asset);
             for user in [&w.lender, &w.borrower] {
                 StellarAssetClient::new(&w.e, asset).mint(user, &(10_000_000 * UNIT));
@@ -358,7 +380,7 @@ impl World {
         for _ in 0..20 {
             w.round(ONE, ONE);
         }
-        if has_price_contract() {
+        if has_price_contract() && !precept {
             let assets = [(&w.usdc, 20), (&w.ustry, 20), (&w.xlm, 60)];
             blnt::list(&w.e, &w.pool.get_config().oracle, &w.feed.address, assets);
         }
@@ -386,9 +408,10 @@ impl World {
         });
         // The round is a few seconds old when anyone reads it, as on mainnet.
         let ts = self.e.ledger().timestamp() - 20;
+        let unit = 10i128.pow(14 - self.feed.decimals());
         for (asset, price) in [(&self.usdc, ONE), (&self.ustry, ustry), (&self.xlm, xlm)] {
             self.feed
-                .set_price(&Asset::Stellar(asset.clone()), &price, &ts);
+                .set_price(&Asset::Stellar(asset.clone()), &(price / unit), &ts);
         }
     }
 
@@ -450,6 +473,32 @@ pub fn deploy_pool(
     };
     e.mock_all_auths();
     id
+}
+
+/// The same on Precept's code, whose pools pay nothing to their insurance fund.
+pub fn deploy_precept_pool(
+    e: &Env,
+    admin: &Address,
+    oracle: &Address,
+    backstop: &Address,
+    blnd: &Address,
+) -> Address {
+    e.mock_all_auths_allowing_non_root_auth();
+    let name = String::from_str(e, "Test");
+    let args = (admin, name, oracle, 0u32, 4u32, 0i128, backstop, blnd);
+    let id = e.register(PRECEPT_POOL, args);
+    e.mock_all_auths();
+    id
+}
+
+/// Precept's settings of a reserve have one field more than Blend's: the smallest
+/// collateral that somebody may keep there.
+fn queue_precept_reserve(e: &Env, pool: &Address, asset: &Address, index: u32) {
+    let config: Val = reserve_config(index).into_val(e);
+    let mut config: Map<Symbol, Val> = config.into_val(e);
+    config.set(Symbol::new(e, "min_position"), 0i128.into_val(e));
+    let args = (asset, config).into_val(e);
+    e.invoke_contract::<()>(pool, &Symbol::new(e, "queue_set_reserve"), args);
 }
 
 pub fn deploy_status_admin(e: &Env, owner: &Address) -> status_admin::Client<'static> {

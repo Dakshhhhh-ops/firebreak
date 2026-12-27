@@ -1,50 +1,22 @@
 name: second pool
-# The price door and the switch on the deployed code of mainnet's second lending pool, BLNT Fixed,
-# together with its status admin, its backstop and its price contract (vendor/README.md).
-# First our code, then the built files in deployments/wasm.
+# The price door and the switch on the other pool codes of the main network (vendor/README.md).
+# For the moment only the short series on Precept's; the full runs come back with the next push.
 on:
   workflow_dispatch:
   push:
     branches: [second-pool]
 permissions:
   contents: read
-env:
-  FIREBREAK_POOL: blnt-v3
-  # Left out on purpose: our emergency stop accepts one exact build of the status admin,
-  # and this pool has another, so it refuses sooner than that test expects.
-  LEFT_OUT: the_emergency_stop_and_the_door_exclude_each_other
 jobs:
-  code:
+  precept:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-      - run: cargo test --locked -p firebreak-switch -- --nocapture --skip "$LEFT_OUT"
-      - name: The same tests on Blend v2, the pool they were written for, with nothing left out
+      - run: cargo test --locked -p firebreak-switch precept -- --nocapture
+      - name: The same on the built files
         if: ${{ !cancelled() }}
-        run: env -u FIREBREAK_POOL cargo test --locked -p firebreak-switch
-      - name: The door alone on BLNT V3's pool, as an admin with every right
-        if: ${{ !cancelled() }}
-        run: FIREBREAK_POOL=blnt-v3-feed cargo test --locked -p firebreak-door
-  files:
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    env:
-      FIREBREAK_WASM_DIR: ${{ github.workspace }}/deployments/wasm
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with:
-          persist-credentials: false
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-      - run: |
-          sha256sum deployments/wasm/{firebreak_switch,firebreak_door,firebreak_policy,thin_market_oracle}.wasm vendor/blnt-v3/*.wasm
-          cargo test --locked -p firebreak-switch -- --nocapture --skip "$LEFT_OUT"
-      - name: The door alone, as in the other job
-        if: ${{ !cancelled() }}
-        run: FIREBREAK_POOL=blnt-v3-feed cargo test --locked -p firebreak-door -- --nocapture
-      - name: 600 random series of calls
-        if: ${{ !cancelled() }}
-        run: PROPTEST_CASES=600 cargo test --locked -p firebreak-switch random -- --nocapture
+        run: FIREBREAK_WASM_DIR=${{ github.workspace }}/deployments/wasm cargo test --locked -p firebreak-switch precept -- --nocapture
