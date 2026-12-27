@@ -116,7 +116,7 @@ const POWERS: [i128; 39] = {
 static mut SHIFT: u32 = 0;
 
 /// Stand-in for the standard library's `checked_pow`, which takes many steps.
-pub fn power_of_ten(ten: i128, k: u32) -> Option<i128> {
+fn power_of_ten(ten: i128, k: u32) -> Option<i128> {
     let shift = unsafe { SHIFT };
     assert!(ten == 10 && k == shift);
     Some(POWERS[shift as usize])
@@ -132,25 +132,40 @@ fn the_table_of_powers_is_right() {
 }
 
 /// Changing the number of decimals is exact, rounds toward zero, or gives no answer at all.
-#[kani::proof]
-#[kani::solver(cvc5)]
-#[kani::stub(i128::checked_pow, power_of_ten)]
-#[kani::unwind(40)]
-fn changing_decimals_is_exact_or_refused() {
-    let (price, from, to): (i128, u32, u32) = kani::any();
-    assert!((from <= 38 && to <= 38) || rescale(price, from, to).is_none());
-    for shift in 0..39 {
-        changing_decimals_by(shift);
-    }
-}
+fn changing_decimals_is_exact_or_refused<const SHIFT_BY: u32>() {
+    let (price, few, many): (i128, u32, u32) = kani::any();
+    unsafe { SHIFT = SHIFT_BY };
+    assert!((few <= 38 && many <= 38) || rescale(price, few, many).is_none());
 
-pub fn changing_decimals_by(shift: u32) {
-    let (price, few): (i128, u32) = (kani::any(), kani::any_where(|few| *few <= 38 - shift));
-    let (many, unit) = (few + shift, POWERS[shift as usize]);
-    unsafe { SHIFT = shift };
+    kani::assume(many <= 38 && few <= many && many - few == SHIFT_BY);
+    let unit = POWERS[SHIFT_BY as usize];
     assert!(rescale(price, few, many) == price.checked_mul(unit));
     let answer = rescale(price, many, few).unwrap();
     let rest = price - answer * unit;
-    kani::cover!(price == -39 && shift == 1 && answer == -3);
+    kani::cover!(price == -39 && SHIFT_BY == 1 && answer == -3);
     assert!(rest.abs() < unit && (rest == 0 || (rest > 0) == (price > 0)));
+}
+
+/// Multiplying by a fixed number is easy for the checker. So this is proven once for every number
+/// of decimals that a price can move.
+macro_rules! for_every_shift {
+    ($($shift:ident $n:literal)*) => {$(
+        mod $shift {
+            #[kani::proof]
+            #[kani::solver(cvc5)]
+            #[kani::stub(i128::checked_pow, super::power_of_ten)]
+            fn changing_decimals_is_exact_or_refused() {
+                super::changing_decimals_is_exact_or_refused::<$n>()
+            }
+        }
+    )*};
+}
+
+for_every_shift! {
+    shift_0 0 shift_1 1 shift_2 2 shift_3 3 shift_4 4 shift_5 5 shift_6 6
+    shift_7 7 shift_8 8 shift_9 9 shift_10 10 shift_11 11 shift_12 12 shift_13 13
+    shift_14 14 shift_15 15 shift_16 16 shift_17 17 shift_18 18 shift_19 19 shift_20 20
+    shift_21 21 shift_22 22 shift_23 23 shift_24 24 shift_25 25 shift_26 26 shift_27 27
+    shift_28 28 shift_29 29 shift_30 30 shift_31 31 shift_32 32 shift_33 33 shift_34 34
+    shift_35 35 shift_36 36 shift_37 37 shift_38 38
 }

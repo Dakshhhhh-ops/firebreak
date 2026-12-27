@@ -140,14 +140,14 @@ fn rounding_up_is_exact() {
 }
 
 /// The one question to `mul_div_up` that a proof looks at, and its answer.
-static mut KNOWN: Option<([i128; 3], i128)> = None;
+static mut KNOWN: Option<((i128, i128, i128), i128)> = None;
 
 /// Stand-in for `mul_div_up`: any answer that fits the proof above, and the same one every time for
 /// the known question. No product here can overflow: the largest is `i128::MAX / RATE * RATE`.
 fn any_rounded_up(a: i128, b: i128, c: i128) -> i128 {
     assert!(0 <= a && a <= i128::MAX / RATE && 0 <= b && b <= RATE && c > 0);
     match unsafe { KNOWN } {
-        Some((question, answer)) if question == [a, b, c] => answer,
+        Some((question, answer)) if question == (a, b, c) => answer,
         _ => kani::any_where(|up| *up >= 0 && (a > c || *up <= b) && (b > c || *up <= a)),
     }
 }
@@ -155,7 +155,7 @@ fn any_rounded_up(a: i128, b: i128, c: i128) -> i128 {
 /// Settles the answer to one question in advance.
 fn ask(a: i128, b: i128, c: i128) -> i128 {
     let up = any_rounded_up(a, b, c);
-    unsafe { KNOWN = Some(([a, b, c], up)) };
+    unsafe { KNOWN = Some(((a, b, c), up)) };
     up
 }
 

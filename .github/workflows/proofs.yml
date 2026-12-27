@@ -1,21 +1,30 @@
 name: proofs
+# Proves the rule and the arithmetic for every input within stated bounds: docs/PROOFS.md
 on:
   push:
-    branches: [proofs]
+    branches: [main, proofs]
+    paths: ["contracts/firebreak-core/**", "contracts/firebreak-door/**", "crates/firebreak-proofs/**", .github/workflows/proofs.yml]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  kani:
+  proofs:
+    name: ${{ matrix.name }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
       fail-fast: false
       max-parallel: 3
       matrix:
-        flags: [""]
-    env:
-      BITWUZLA_FLAGS: ${{ matrix.flags }}
-      KANI_FLAGS: --harness-timeout 12m
+        include:
+          - name: the rule stops
+            run: prove.sh stops_exactly
+          - name: the history and the end of a stop
+            run: prove.sh a_price_is_judged a_stop_ends
+          - name: price math and door
+            run: "prove.sh math:: door::"
+          - name: broken on purpose
+            run: broken.sh
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -35,8 +44,14 @@ jobs:
           unzip -q bitwuzla.zip
           find "$PWD" -type f \( -name cvc5 -o -name bitwuzla \) -printf '%h\n' | tee -a "$GITHUB_PATH"
       - run: rustup show active-toolchain || rustup toolchain install
+      - run: cargo test --locked -p firebreak-proofs
+      - name: The files that are proven
+        run: sha256sum contracts/firebreak-core/src/{decide,math,lib}.rs contracts/firebreak-door/src/lib.rs | sed 's/^/    /' | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Prove
+        run: bash crates/firebreak-proofs/${{ matrix.run }}
+      - name: The checker's words for each proof
+        if: always()
         run: |
-          bash crates/firebreak-proofs/prove.sh lab:: a_huge changing_dec door::
-      - if: always()
-        run: for f in target/proofs/result_output_dir/*; do echo "== $(basename "$f") $(grep -E '^VERIFICATION|^Verification Time|timed out|cover properties|[*][*] [0-9]+ of|Failed Checks|ut of memory' "$f" | tr '\n' ' ')"; done
+          for f in target/proofs/result_output_dir/*; do
+            echo "== $(basename "$f") $(grep -E '^VERIFICATION|^Verification Time|timed out|cover properties|[*][*] [0-9]+ of|Failed Checks|ut of memory' "$f" | tr '\n' ' ')"
+          done

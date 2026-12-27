@@ -17,13 +17,13 @@ cat > "$bin/bitwuzla" <<END
 # Kani's translator (CBMC 6.11) swaps the result of a multiplication with its overflow flag when it
 # writes for this solver. Then true statements fail. This swaps them back.
 sed -i -E 's/\(concat (\(\(_ extract [0-9]+ 0\) (prod|\?sum)\)) (\(ite [^#]* #b1 #b0\))\)/(concat \3 \1)/g' "\${@: -1}"
-exec "$(command -v bitwuzla)" ${BITWUZLA_FLAGS:-} "\$@"
+exec "$(command -v bitwuzla)" "\$@"
 END
 chmod +x "$bin"/*
 PATH=$bin:$PATH
 
 kani=(cargo kani "${@/#/--harness=}" --target-dir "$out" -Z stubbing -Z unstable-options
-  --no-memory-safety-checks --no-assertion-reach-checks ${KANI_FLAGS:-})
+  --no-memory-safety-checks --no-assertion-reach-checks)
 "${kani[@]}" --only-codegen
 
 # Kani can't see that the loops over the second sources end after four turns. If a limit here were
@@ -35,10 +35,10 @@ rm -rf "$out/result_output_dir"
 failed=0
 "${kani[@]}" -j 4 --output-format terse --output-into-files ${loops:+--cbmc-args --unwindset "$loops"} || failed=1
 
-# One line for each statement. A statement about the rule has one proof for every number of rounds.
+# One line for each statement. Some have one proof for every number of rounds or decimals.
 # An interesting case (`kani::cover!`) that no proof reaches would mean that a proof is empty.
 awk '
-  FNR == 1 { name = FILENAME; sub(/.*\//, "", name); sub(/rounds_[0-9]+::/, "", name); runs[name]++ }
+  FNR == 1 { name = FILENAME; sub(/.*\//, "", name); sub(/(rounds|shift)_[0-9]+::/, "", name); runs[name]++ }
   /^Check / { cover = /\.cover\./ }
   /- Status:/ { reached = $3 == "SATISFIED" }
   /- Location:/ && cover { met[name " " $3] += reached }
