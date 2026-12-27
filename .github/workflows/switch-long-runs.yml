@@ -3,6 +3,8 @@ name: switch-long-runs
 # On its native code, and on the built files together with the deployed ones in deployments/wasm.
 on:
   workflow_dispatch:
+  push:
+    branches: [long-calls]
 permissions:
   contents: read
 concurrency:
@@ -42,6 +44,9 @@ jobs:
       - name: All tests but the random calls, with every pair of requests and every three calls in a row
         if: matrix.search != 'random calls'
         run: SWITCH_PAIRS=1 cargo test --locked -p firebreak-switch -- --nocapture --skip only_the_door_lends
+      - name: The attacks on the second pool's code
+        if: ${{ !cancelled() && matrix.search != 'random calls' && matrix.code == 'native' }}
+        run: FIREBREAK_POOL=blnt-v3 cargo test --locked -p firebreak-switch attacks -- --nocapture
       # To repeat a failure: PROPTEST_RNG_SEED and PROPTEST_CASES from the line above it.
       - name: Random calls, four at a time for 30 minutes, always with a new seed
         if: matrix.search == 'random calls'
@@ -79,7 +84,7 @@ jobs:
         if: ${{ !cancelled() && matrix.search == 'random calls' && matrix.code == 'native' }}
         run: |
           f=contracts/firebreak-switch/src/lib.rs
-          sed -i 's/^    if door == Some(admin.clone()) {/    if door.is_some() \&\& get(e, Key::Closed) {/' $f && git --no-pager diff --stat --exit-code && exit 1
+          sed -i 's/^    if door == Some(admin.clone()) {/    if door == Some(admin.clone()) || get(e, Key::Closed) {/' $f && git --no-pager diff --stat --exit-code && exit 1
           ! PROPTEST_CASES=500 cargo test --locked -p firebreak-switch two_owners > log 2>&1
           grep -m 3 -E "panicked|left:|right:" log
           git checkout $f
