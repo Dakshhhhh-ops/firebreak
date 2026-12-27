@@ -17,6 +17,8 @@ We attacked it ourselves before anything was released. [DOOR-ATTACKS.md](docs/DO
 | For the time between two doors we had advised the pool's status 2. It stops loans, but not collateral that leaves at a wrong price | Fixed in [the steps](docs/DOOR.md#for-the-pools-owner) |
 | One wrong price source could keep a borrower from ending a liquidation, except by paying back everything, until the collateral was gone for nothing | Fixed in version 2. More collateral or a smaller debt ends it at any price, as at every Blend pool |
 
+A program has also checked the price rule and the door's arithmetic for every possible input within stated bounds: [15 statements](docs/PROOFS.md), for example that in any 60 minutes no more than the ceiling leaves, as the door counts it. That covers the source of the rule and the door's counting. It doesn't cover Blend, the price feeds, how the contracts call each other, who may call what, or the built files.
+
 What still gets through, or can go wrong ([the full list](docs/DOOR.md#limits)):
 
 - **Two price sources that are false together,** or that climb slowly together. Then only the limit per hour is left, for each asset. In [our recorded run](docs/PROOF.md#the-price-door) the door paid $9,857 that way, against collateral worth $162. The contract can't tell whether two sources read the same thin market. Adding another second source doesn't help against that: one that agrees is enough, so two are only as good as the weaker one.

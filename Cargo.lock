@@ -1088,6 +1088,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "firebreak-compare"
+version = "0.1.0"
+dependencies = [
+ "firebreak-backfill",
+ "firebreak-core",
+ "firebreak-door",
+ "firebreak-fixtures",
+ "firebreak-policy",
+ "flate2",
+ "guarded-feed",
+ "serde_json",
+ "soroban-sdk",
+ "thin-market-oracle",
+]
+
+[[package]]
 name = "firebreak-core"
 version = "0.1.0"
 dependencies = [
@@ -1325,6 +1341,14 @@ dependencies = [
  "ff",
  "rand_core 0.6.4",
  "subtle",
+]
+
+[[package]]
+name = "guarded-feed"
+version = "0.1.0"
+dependencies = [
+ "firebreak-core",
+ "soroban-sdk",
 ]
 
 [[package]]

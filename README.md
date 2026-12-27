@@ -10,6 +10,25 @@ On 22 February 2026 somebody borrowed about $10.87M from YieldBlox, a lending po
 
 **Firebreak is a lock on the pool.** It keeps one of Blend's own settings, the least collateral (security) a borrower must have, at a number nobody can reach, so the pool itself refuses every loan. Our contract, the price door, lowers that number for one loan at a time, after the price has passed a check against its own past and against a second source. Check and loan are one transaction, so no bot has to be faster than the attacker, and the pool's code stays as it is.
 
+<details><summary>How the lock works, step by step</summary>
+
+```mermaid
+sequenceDiagram
+    participant B as Borrower
+    participant D as Price door
+    participant P as Blend pool
+    Note over P: Closed. A loan straight<br/>at the pool fails.
+    B->>D: ask for a loan
+    Note over D: Do both price sources agree?<br/>Is there room under the ceiling?
+    D->>P: lower the number: open
+    D->>P: pass the loan on
+    P->>B: the money
+    D->>P: raise it again: closed
+    Note over B,P: One transaction. If any step fails, all of it is undone.
+```
+
+</details>
+
 <!-- attack:start (scripts/proof-table.ts) -->
 <picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/img/attack-still.svg"><img src="docs/img/attack.svg" width="700" alt="The same false price hits two equal lending pools. Before it, both pay an honest loan of $10. At the false price the pool without Firebreak pays the attacker's loans of $14, $1,000, $9,857, together $10,871. The pool with Firebreak refuses all of them, so the attacker gets $0. The last loan is transaction e57a6a0de818134a61cf9461459e6d64036d441f9ee1ca487d1d26c950a4b403 on the pool without it and 0044d3a6eaa2a97571fea3c5c56b501686b94031ab69486d3e5bde2b57413285 on the pool with it."></picture>
 
@@ -36,7 +55,7 @@ Recorded on 27 December 2026, 20:43 to 20:49 UTC, on Stellar's test network, whe
 ## What it can't do
 
 - Two false price sources get through, up to a ceiling per hour.
-- That ceiling looks at no price, so it stops honest people too. At 5% of what lenders had, it would have refused 45 of 264 real requests, 40 of them in one small pool. Anybody can use it up, and then new loans wait an hour or two.
+- That ceiling looks at no price, so it stops honest people too. At 5% of what lenders had, it would have refused 45 of 264 real requests. Anybody can use it up, and then new loans wait an hour or two.
 - It doesn't see liquidations, the sale of loans that are no longer covered. They go on at any price. At a false high one a borrower can end one that was right, as at every Blend pool.
 - Without the pool's full admin role it checks new loans, but [not collateral that leaves](docs/DOOR.md#what-the-switch-leaves-open).
 - Every app that borrows through it has to change: [120 lines in 5 files](examples/blend-ui/README.md) in Blend's own web app.
@@ -47,13 +66,13 @@ Recorded on 27 December 2026, 20:43 to 20:49 UTC, on Stellar's test network, whe
 
 In a test afterwards, yes. The token's issuer seems to write its own price on Stellar every five minutes. With that as the second price, the lock refuses at the two false rounds, when all three loans came, and [lends again five minutes later](eval/second-sources/README.md#the-token-of-february). We chose that source after the event, and a single key writes it.
 
-Since 22 December 2026 the feed that was wrong then [moves a price by at most 10% a round](https://github.com/reflector-network/reflector-node/commit/cb138a3). In our test a plain pool still paid too much [after 10 to 20 minutes](eval/second-sources/README.md#a-feed-that-climbs-and-two-that-climb-together). With the lock and an honest second price all 69 rounds were refused. If both prices climb, only the ceiling is left.
+Since 22 December 2026 the feed that was wrong then [moves a price by at most 10% a round](https://github.com/reflector-network/reflector-node/commit/cb138a3). In our test a plain pool still paid too much [after 10 to 20 minutes](eval/second-sources/README.md#a-feed-that-climbs-and-two-that-climb-together). With the lock and an honest second price all 69 rounds were refused.
 
 ## Why not just a better price feed?
 
-A new pool can open with a feed that gives no price when its sources disagree. [Price Guard](https://github.com/Plutoski/price-guard), another entry in this event, builds one. It needs no admin role, and no app has to change.
+With one wrong source, a feed that refuses it stops false loans too, and also false liquidations, which the lock doesn't. It is cheaper, and no app has to change. [Price Guard](https://github.com/Plutoski/price-guard), another entry in this event, builds one.
 
-A Blend pool [can never change its feed](https://github.com/blend-capital/blend-contracts-v2/blob/main/pool/src/pool/config.rs), and while such a feed gives no price, [no new liquidation can start](https://github.com/Plutoski/price-guard/blob/99f2b27/README.md). With the door liquidations go on, the owners can take it out with one call, and its ceiling holds even when every price is false.
+But a pool that is already open [can't change its feed](https://github.com/blend-capital/blend-contracts-v2/blob/main/pool/src/pool/config.rs), and while a feed is silent, no new liquidation can start. If both sources are wrong, only the lock limits what leaves per hour: $1.34M in two hours instead of $11.46M, [in our comparison](docs/WHY-NOT-A-FEED.md) with a feed that we wrote ourselves.
 
 ## Run it
 
@@ -68,7 +87,7 @@ bash scripts/try-door.sh
 # Open a Blend pool of your own with the door. About 4 minutes
 npm ci --prefix packages/sdk && node scripts/new-pool.ts
 
-# Look up our records on the network. Ends with "1367 ok, 0 failed"
+# Look up our records on the network. Ends with "1643 ok, 0 failed"
 bash scripts/verify.sh
 ```
 
@@ -76,39 +95,18 @@ bash scripts/verify.sh
 
 - 118,800 systematic calls at a false price, on Blend's own pool code: nobody who still owed something got a loan or collateral. 425,647 random calls by five people who set both prices: no loss was larger than the ceiling counted. Both ran on version 2 of the door. [What we tried](docs/DOOR-ATTACKS.md).
 - That version passes its 80 tests, and they catch all 61 mistakes that we [planted in it](docs/MUTANTS.md).
-- 912 real loans, 771 of them flash loans, from three pools on the main network, 17 to 27 December 2026: our rule would have refused 0. It could not judge 38 of them, because one pool takes a fixed price for USDC. [How](eval/real-loans/README.md). With RedStone or Chainlink as the second price, [all 910 requests](eval/second-sources/README.md) of the two pools that lend today would have passed.
-- Five checking tools made by other people: 159 findings. We fixed 17 and left 142, for [our reasons](docs/OUTSIDE-CHECKS.md). Nobody outside has checked those.
-- GitHub builds the contracts from this code and [signs the result](docs/OUTSIDE-CHECKS.md#check-that-the-contracts-were-built-from-this-code).
+- A program checked the rule and the door's arithmetic for every possible input within stated bounds: [what is proven and what isn't](docs/PROOFS.md).
+- 912 real loans, 771 of them flash loans, from three pools on the main network, 17 to 27 December 2026: our rule would have refused 0. It could not judge 38 of them. [How](eval/real-loans/README.md). With RedStone or Chainlink as the second price, [all 910 requests](eval/second-sources/README.md) of the two pools that lend today would have passed.
+- Five checking tools made by others: 159 findings. We fixed 17 and left 142, for [reasons](docs/OUTSIDE-CHECKS.md) that nobody outside has checked.
 - Until 12 January 2027 a program attacks two more pools like these about every five minutes. [The count so far](https://github.com/Dakshhhhh-ops/firebreak/tree/attack-log), whoever wins:
 
 [![How many attacks the pool with the price door has paid so far: see the branch attack-log](https://raw.githubusercontent.com/Dakshhhhh-ops/firebreak/attack-log/badge.svg)](https://github.com/Dakshhhhh-ops/firebreak/tree/attack-log)
 
-## How the lock works
-
-<details><summary>Step by step, in one transaction</summary>
-
-```mermaid
-sequenceDiagram
-    participant B as Borrower
-    participant D as Price door
-    participant P as Blend pool
-    Note over P: Closed. A loan straight<br/>at the pool fails.
-    B->>D: ask for a loan
-    Note over D: Do both price sources agree?<br/>Is there room under the ceiling?
-    D->>P: lower the number: open
-    D->>P: pass the loan on
-    P->>B: the money
-    D->>P: raise it again: closed
-    Note over B,P: One transaction. If any step fails, all of it is undone.
-```
-
-</details>
-
 ## If your pool is already open
 
-Where the admin has every right, the lock goes in whole. At the two pools that lend today, Fixed v2.1 and BLNT Fixed, the owners can only set the pool's status. There [a second small contract](docs/DOOR.md#a-pool-whose-admin-can-only-set-the-status) goes in between and has every new loan checked. **People already in debt can still take collateral out at a false price,** and the ceiling only slows that. On our own test pool, built like Fixed v2.1, with 4 of 7 signatures, one loan at one false price was [paid](https://stellar.expert/explorer/testnet/tx/504af984c75031c4c14d72e39d3a8293efce2c29a3cf12e5ea8511d9bf8e768c) before and [refused](https://stellar.expert/explorer/testnet/tx/1791bd7f0f501c130f033a604614318c6ecae0327e7e8f34f36abd0f292774de) after. Nobody at either pool has agreed or asked.
+Where the admin has every right, the lock goes in whole. At the two pools that lend today, Fixed v2.1 and BLNT Fixed, the owners can only set the pool's status. There [a second small contract](docs/DOOR.md#a-pool-whose-admin-can-only-set-the-status) goes in between and has every new loan checked. **People already in debt can still take collateral out at a false price,** and the ceiling only slows that. On [our own copies](docs/DOOR.md#costs-and-checks) of both, one loan at one false price was [paid](https://stellar.expert/explorer/testnet/tx/504af984c75031c4c14d72e39d3a8293efce2c29a3cf12e5ea8511d9bf8e768c) before and [refused](https://stellar.expert/explorer/testnet/tx/1791bd7f0f501c130f033a604614318c6ecae0327e7e8f34f36abd0f292774de) after. Nobody at either pool has agreed or asked.
 
-Instead, a pool can take our **emergency stop**. Anyone can call a contract that checks the price by the owners' rules and stops new loans. It is a race, and somebody has to run a bot. A prepared attacker won [26 of 40](docs/RACE.md). Behind a price check like YieldBlox's, the stop won 20 of 20. [Walk through it](https://firebreak-stellar.vercel.app/#/overview/dry-run) · [How it works](docs/DETAILS.md#how-it-works)
+Instead, a pool can take our **emergency stop**. Anyone can call a contract that checks the price by the owners' rules and stops new loans. It is a race, and somebody has to [run a bot](docs/handoff/bot.md), unpaid. A prepared attacker won [26 of 40](docs/RACE.md). Behind a price check like YieldBlox's, the stop won 20 of 20. [Walk through it](https://firebreak-stellar.vercel.app/#/overview/dry-run) · [How it works](docs/DETAILS.md#how-it-works)
 
 ## Who needs it
 
@@ -120,12 +118,10 @@ Nobody has asked us for it. Since 22 February 2026 new loans were switched off 1
 
 | | What | Check it |
 |---|---|---|
-| Real | February's prices, loans and times | [Minute by minute](docs/DETAILS.md#the-incident-22-feb-2026-utc) |
-| Real | The code of our test pools: the same bytes as on the main network | [Where it is from](vendor/README.md) |
+| Real | February's prices, loans and times, and the pools' code: the same bytes as on the main network | [Minute by minute](docs/DETAILS.md#the-incident-22-feb-2026-utc), [the code](vendor/README.md) |
 | Real | Every loan, refusal, stop and race: a transaction on the test network, also the ones we lost | [Step by step](docs/PROOF.md) |
 | Stand-in | The prices and the money are ours, and we play lender, attacker and bot | [How we test](docs/DETAILS.md#testnet) |
 | Missing | An audit by somebody outside, and a pool on the main network that uses Firebreak | [Open risks](SECURITY.md) |
-| Missing | Pay for whoever runs the emergency stop's bot | [The bot](docs/handoff/bot.md) |
 
 > [!NOTE]
 > **Built for this event,** [Stellar Hacks: Full Orbit](https://dorahacks.io/hackathon/stellar-hacks-full-orbit). The first commit is from 15 December 2026, 22:51 UTC. [Every change since then](https://github.com/Dakshhhhh-ops/firebreak/compare/76d0d49...main). This is not the other Stellar project called Firebreak.

@@ -1,4 +1,4 @@
-.PHONY: demo test test-contracts test-rust test-js verify census eval replay web
+.PHONY: demo test test-contracts test-rust test-js verify census eval replay compare web
 
 # Offline: replays the February 2026 YieldBlox price feed through the trigger bot.
 demo:
@@ -10,7 +10,7 @@ test-contracts:
 	cargo test --locked -p firebreak-core -p firebreak-guardian -p firebreak-policy -p thin-market-oracle -p firebreak-native -p firebreak-review -p firebreak-door -p firebreak-switch
 
 test-rust:
-	cargo test --locked --release -p firebreak-watcher -p firebreak-backfill -p firebreak-replay-lab
+	cargo test --locked --release -p firebreak-watcher -p firebreak-backfill -p firebreak-replay-lab -p firebreak-compare
 
 test-js:
 	node --test eval/real-loans/real-loans.test.ts eval/second-sources/second-sources.test.ts eval/attacks-elsewhere/count.test.ts
@@ -31,6 +31,11 @@ eval:
 # Offline: recomputes eval/replay-yieldblox.json on Blend's own WASM, about 70 s.
 replay:
 	cargo run --locked --release -p firebreak-replay-lab
+
+# Offline: recomputes eval/compare/results.json, the door against a guarded price feed. Native contracts
+# report an error by unwinding, which the release profile switches off.
+compare:
+	CARGO_PROFILE_RELEASE_PANIC=unwind cargo run --locked --release -p firebreak-compare > eval/compare/results.json
 
 web:
 	cd packages/web && npm ci && npm run dev
