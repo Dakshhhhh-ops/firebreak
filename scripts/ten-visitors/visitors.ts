@@ -170,20 +170,28 @@ export async function listen(page: Page, visit: Pick<Visit, 'console' | 'failed'
 /** The whole tour without pressing anything that uses the shared test pools. */
 const LOOK = process.env.LOOK === 'true';
 
+/** The site's host can put a page of its own in front that checks for robots. We don't try to pass it: the visitor leaves, nobody else on this machine starts, and the visit says nothing about our site. */
+const CHECKPOINT = "met the host's checkpoint for robots", stopped = (r: { headers(): Record<string, string> }) => 'x-vercel-mitigated' in r.headers();
+let closed = false;
+
 async function tour(v: Visitor, plan: Plan): Promise<Visit> {
   const visit: Visit = { visitor: v.name, what: v.what, browser: '', usable: {}, steps: [], presses: [], console: [], failed: [], layout: [], unreachable: [], links: [] };
+  if (closed) return { ...visit, steps: [{ step: 'start page', ok: false, seconds: 0, note: CHECKPOINT }] };
   const { browser, page } = await open(v, visit);
+  let met = false;
+  page.on('response', (r) => { if (stopped(r)) { met = closed = true; void browser.close(); } });
   visit.browser = `${v.type.name()} ${browser.version()}`;
   const button = (name: RegExp) => page.getByRole('button', { name }).first();
   const heading = () => page.locator('main h1').first().waitFor({ timeout: 90_000 });
   /** Every step is tried, whatever happened before it. Afterwards the page is looked at. */
   const step = async (name: string, job: () => Promise<string | void>, look = true) => {
+    if (met) return;
     const at = Date.now();
     let ok = true, note: string;
-    try { note = (await job()) ?? ''; } catch (e) { ok = false; note = words(e); }
+    try { note = (await job()) ?? ''; } catch (e) { ok = false; note = met ? CHECKPOINT : words(e); }
     visit.steps.push({ step: name, ok, seconds: secs(at), note });
     console.log(`${utc()} ${v.name}: ${name} ${ok ? 'ok' : 'FAILED'} ${secs(at)} s ${note}`);
-    if (!look) return;
+    if (!look || met) return;
     try {
       // Some parts only show up when the visitor gets there.
       await page.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += innerHeight / 2) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 60)); } await new Promise((r) => setTimeout(r, 1000)); scrollTo(0, 0); });
@@ -320,14 +328,17 @@ async function tour(v: Visitor, plan: Plan): Promise<Visit> {
 
 async function visit(machine: string) {
   mkdirSync(join(OUT, 'shots'), { recursive: true });
-  const plan: Plan = JSON.parse(process.env.PLAN!), started = new Date().toISOString();
-  const script = (await (await fetch(SITE)).text()).match(/assets\/index-[\w-]+\.js/)?.[0] ?? 'unknown';
+  const plan: Plan = JSON.parse(process.env.PLAN!), started = Date.now();
+  const answer = await fetch(SITE);
+  if (answer.headers.has('x-vercel-mitigated')) throw new Error(`${CHECKPOINT}: nobody starts`);
+  const script = (await answer.text()).match(/assets\/index-[\w-]+\.js/)?.[0] ?? 'unknown';
   console.log(`${utc()}: ${SITE} serves ${script}`);
-  const visits = await Promise.all(VISITORS.filter((v) => v.on === machine).map(async (v, i) => {
-    await sleep(i * 3_000);
+  const visits = await Promise.all(VISITORS.filter((v) => v.on === machine).map(async (v) => {
+    // One after another, on both machines together: a crowd that loads the site in one moment looks like an attack to its host.
+    await sleep(Math.max(started, plan.press_at - 390_000) + VISITORS.indexOf(v) * 25_000 - Date.now());
     return tour(v, plan);
   }));
-  const saved: Saved = { machine, site: process.env.VERSION ?? SITE, script, started, plan, visits };
+  const saved: Saved = { machine, site: process.env.VERSION ?? SITE, script, started: new Date(started).toISOString(), plan, visits };
   writeFileSync(join(OUT, `${machine}.json`), JSON.stringify(saved, null, 1) + '\n');
 }
 
@@ -340,7 +351,7 @@ async function links(folder: string) {
   const bad: string[] = [], outside = [...all.keys()].filter((h) => /^https?:/.test(h)), inside = [...all.keys()].filter((h) => h.startsWith('#')), files = [...all.keys()].filter((h) => h.startsWith('/'));
   const get = async (url: string) => {
     for (let i = 1; ; i++) {
-      const status = await fetch(url, { signal: AbortSignal.timeout(20_000), headers: { 'user-agent': 'Mozilla/5.0 (link check)' } }).then((r) => r.status, () => 0);
+      const status = await fetch(url, { signal: AbortSignal.timeout(20_000), headers: url.startsWith(SITE) ? {} : { 'user-agent': 'Mozilla/5.0 (link check)' } }).then((r) => r.status, () => 0);
       if (status && status !== 429 && status < 500) return status;
       if (i === 4) return status;
       await sleep(5_000 * i);
@@ -351,11 +362,13 @@ async function links(folder: string) {
   const queue = [...asked];
   await Promise.all(Array.from({ length: 3 }, async () => { for (let u; (u = queue.shift()); ) { const s = await get(u); if (s >= 400 || !s) bad.push(`${u} answered ${s || 'nothing'} (${all.get(u) ?? all.get(u.slice(SITE.length))})`); await sleep(300); } }));
   const browser = await chromium.launch(), page = await browser.newPage();
-  await page.goto(SITE);
+  const first = await page.goto(SITE);
+  if (first && stopped(first)) throw new Error(CHECKPOINT);
   const h1 = page.locator('main h1').first(), start = await h1.innerText();
   for (const h of inside) {
-    await page.goto('about:blank');
-    await page.goto(`${SITE}/${h}`);
+    // Inside the open page, so that the site is loaded only once.
+    await page.evaluate((to) => { location.hash = to; }, h);
+    await sleep(1_500);
     await h1.waitFor();
     if (!/^#\/?(overview(\/.*)?)?$/.test(h) && (await h1.innerText()) === start) bad.push(`${h} shows the start page (${all.get(h)})`);
   }
@@ -368,7 +381,9 @@ async function links(folder: string) {
 async function table(folder: string) {
   const saved = load(folder), lines: string[] = [], faults: string[] = [];
   const say = (s = '') => { lines.push(s); console.log(s); };
-  const { plan, script } = saved[0], visits = saved.flatMap((s) => s.visits), judged: Judged[] = [];
+  const { plan, script } = saved[0], all = saved.flatMap((s) => s.visits), judged: Judged[] = [];
+  const met = all.filter((v) => v.steps.some((s) => s.note === CHECKPOINT)).map((v) => v.visitor);
+  const visits = all.map((v) => ({ ...v, steps: v.steps.filter((s) => s.note !== CHECKPOINT) })).filter((v) => v.steps.length);
   const pressed = visits.flatMap((v) => v.presses.slice(0, 1).map((p) => p.at));
   say(`Site: ${saved[0].site}, ${script}. The draw: ledger ${plan.ledger}, hash ${plan.hash}.${pressed.length ? ` The first presses came within ${Math.ceil((Math.max(...pressed) - Math.min(...pressed)) / 1000)} seconds, from ${utc(Math.min(...pressed))} on.` : ''}`);
   say();
@@ -391,6 +406,7 @@ async function table(folder: string) {
   say();
   say(`Live page: ${ran.length} of ${visits.length} finished within ${PRESSES} presses, ${ran.filter((s) => s.note.startsWith('press 1:')).length} at the first one.`);
   say();
+  if (met.length) say(`${met.join(', ')} ${CHECKPOINT}. What they missed is not counted.\n`);
   for (const f of faults) say(`- ${f}`);
   writeFileSync(join(folder, 'judged.json'), JSON.stringify(judged, null, 1) + '\n');
   writeFileSync(join(folder, 'pools.json'), JSON.stringify({ contracts: rec.contracts, loans: rec.loans, small_loan: rec.small_loan, prices: rec.prices }, null, 1) + '\n');
