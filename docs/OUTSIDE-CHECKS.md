@@ -45,7 +45,7 @@ We found no fault in the contracts on the test network among these, and changed 
 | `dynamic_storage`, medium | `thin-market-oracle` 4 | The same lists in the test feed |
 | `unsafe_map_get`, medium | `door` 2, `policy/evidence.rs` 1, `review` 1 | Reading a table could stop the call. In the door it reads Blend's answer, and if that is broken nobody should borrow. In the policy it takes any value, so it can't stop. In the experiment a missing entry should stop the call |
 | `ineffective_extend_ttl`, medium | `door` 1, `native` 1 | An entry is kept alive on every use, so it never runs out by itself. Nothing relies on that: both store the time and look at it |
-| `storage_change_events`, suggestion | `door` 6, `guardian` 13, `native` 1, `policy` 6, `review` 1, `thin-market-oracle` 4 | Leave a public note, an event, when something stored changes. **Right for the door:** when its owner sets [a new ceiling](https://stellar.expert/explorer/testnet/tx/fd657fb93ba02457749240c20289e5b058a1b9da5d51f3d2a1dc1ec3b1661f46), there is none. [What to read instead](#what-to-read-when-the-door-is-silent). For loans, and when the door [takes over a pool](https://stellar.expert/explorer/testnet/tx/9eb629e6376130468dc17b0799764ef2cb688a883422f1ca7209aff72fe9fd37) or changes its settings, Blend writes one. For the policy and the guardian it is a false alarm: they do write events, and Scout knows only the older way to do it. One of the 19, `policy_release`, writes none, but the policy writes one in the same call. The test feed and the two experiments write none, which is true and harms nobody |
+| `storage_change_events`, suggestion | `door` 6, `guardian` 13, `native` 1, `policy` 6, `review` 1, `thin-market-oracle` 4 | Leave a public note, an event, when something stored changes. **Right for the door:** when its owner sets [a new ceiling](https://stellar.expert/explorer/testnet/tx/3d8091210e281648d585fedf23b147da62cce2e08cc6967027e5c711494bf8f6), there is none. [What to read instead](#what-to-read-when-the-door-is-silent). For loans, and when the door [takes over a pool](https://stellar.expert/explorer/testnet/tx/62d194803c609f871afeaee5a3ced51255c66a209a844d3dfe37d4e57ef771b0) or changes its settings, Blend writes one. For the policy and the guardian it is a false alarm: they do write events, and Scout knows only the older way to do it. One of the 19, `policy_release`, writes none, but the policy writes one in the same call. The test feed and the two experiments write none, which is true and harms nobody |
 | `assert_violation`, suggestion | `native` 5, `review` 6 | The call stops without an error number. True, and harmless in an experiment |
 | `soroban_version`, suggestion | `core` 1, `door` 1, `flash-receiver` 1, `guardian` 1, `native` 1, `policy` 1, `review` 1, `thin-market-oracle` 1 | Use Stellar's newest toolkit, 30.1.0. We do (`Cargo.lock`). Scout reads the oldest version we allow |
 
@@ -54,7 +54,7 @@ We found no fault in the contracts on the test network among these, and changed 
 Ask the door for its rule. That is free and needs no key. Here for the test USDC in [our recorded attack](PROOF.md#the-price-door):
 
 ```sh
-stellar contract invoke --id CA7UJJA2GIF4RFSJPAYNANOEMEKP5L2MVEL4V3FBDTCSVLKNP6K6MZEZ --network testnet --source-account GBW4N4PDM3UQPKG2EC3YMSYU77CAPMMLX5UCNC5KT7EZUQDR2VIUIOMX --send=no -- rule --asset CADSGUUB7IN4CX2RLDEZALOLJEAIXIA6VUODHNWKZT4G46NWG3WCVFYW
+stellar contract invoke --id CARCECMN7DRBIK62HURREJA6HS7AONU2THNUXVJKPZ4S4FSPKQ2BXGAS --network testnet --source-account GBW4N4PDM3UQPKG2EC3YMSYU77CAPMMLX5UCNC5KT7EZUQDR2VIUIOMX --send=no -- rule --asset CADSGUUB7IN4CX2RLDEZALOLJEAIXIA6VUODHNWKZT4G46NWG3WCVFYW
 ```
 
 It answered `{"cap":"25000000000","feed_decimals":14,"max_gap_bps":100}` on 27 December 2026: at most 2,500 USDC an hour, and at most 1% between the price the door has judged and the price the pool itself uses. To see when it changed, look through the door's transactions for calls of `set_rule`. A next version of the door should write an event.
@@ -112,7 +112,7 @@ In Rust, Python and the workflows nothing is left. For Rust that says little: Co
 
 ## Check that the contracts were built from this code
 
-GitHub builds the four contracts from this repository. If the result is the same, byte for byte, as [the files we published](../deployments/wasm), GitHub signs a statement: this workflow built this file from this commit. With the [GitHub command line tool](https://cli.github.com), signed in, anybody can ask for it:
+GitHub builds the five contracts from this repository. If the result is the same, byte for byte, as [the files we published](../deployments/wasm), GitHub signs a statement: this workflow built this file from this commit. With the [GitHub command line tool](https://cli.github.com), signed in, anybody can ask for it:
 
 ```sh
 gh attestation verify deployments/wasm/firebreak_door.wasm -R Dakshhhhh-ops/firebreak
@@ -121,10 +121,10 @@ gh attestation verify deployments/wasm/firebreak_door.wasm -R Dakshhhhh-ops/fire
 It works just as well on a file that you fetch from the network yourself, here the price door:
 
 ```sh
-stellar contract fetch --id CA7UJJA2GIF4RFSJPAYNANOEMEKP5L2MVEL4V3FBDTCSVLKNP6K6MZEZ --network testnet -o door.wasm
+stellar contract fetch --id CARCECMN7DRBIK62HURREJA6HS7AONU2THNUXVJKPZ4S4FSPKQ2BXGAS --network testnet -o door.wasm
 gh attestation verify door.wasm -R Dakshhhhh-ops/firebreak
 ```
 
-We ran it on 27 December 2026 for all four contracts, both ways: it passed. With one byte added to the file it failed. To accept only a build of the main branch by [this one workflow](../.github/workflows/same-code.yml), add `--source-ref refs/heads/main --signer-workflow Dakshhhhh-ops/firebreak/.github/workflows/same-code.yml`.
+We ran it on 27 December 2026 for the four contracts of that day, with version 1 of the door, both ways: it passed. With one byte added to the file it failed. To accept only a build of the main branch by [this one workflow](../.github/workflows/same-code.yml), add `--source-ref refs/heads/main --signer-workflow Dakshhhhh-ops/firebreak/.github/workflows/same-code.yml`.
 
 The statement says where the bytes come from. It doesn't say that the code is good. Explorers such as stellar.expert don't mark our contracts as verified. The usual way asks for the name of this repository inside the file ([SEP-55](https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0055.md), a draft). That would be a new file, so a new contract on the network.

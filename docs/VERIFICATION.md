@@ -1,16 +1,16 @@
 # Test counts and operational checks · 26 and 27 December 2026 (UTC)
 
-These results cover the incident journal, watcher, Resilience Lab, market evidence, risk dashboard, governance review, native adapter and the rest of the workspace. Run from the repository root on a clean checkout with the pinned Rust toolchain and Node 22.18 or newer. The table is counted from [GitHub's run of 27 December](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52168420715) on Linux. The operational checks ran on Windows with Rust 1.100.1, Stellar CLI 30.0.1 and Node 24.
+These results cover the incident journal, watcher, Resilience Lab, market evidence, risk dashboard, governance review, native adapter and the rest of the workspace. Run from the repository root on a clean checkout with the pinned Rust toolchain and Node 22.18 or newer. The table is counted from [GitHub's run of 27 December](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52173066036) on Linux. The operational checks ran on Windows with Rust 1.100.1, Stellar CLI 30.0.1 and Node 24.
 
 | Suite | Passed | Other |
 |---|---:|---|
-| Rust workspace, without the switch | 299 | One testnet transaction test intentionally ignored |
+| Rust workspace | 338 | One testnet transaction test intentionally ignored |
 | TypeScript SDK | 63 | Type check passed |
 | Pool census | 47 | Type check passed |
 | Web | 95 | Type check and production build passed |
-| Total | 504 | Zero test failures |
+| Total | 543 | Zero test failures |
 
-Of the Rust tests, 80 are the price door's. The tests of `contracts/firebreak-switch` [run on their own](https://github.com/Dakshhhhh-ops/firebreak/actions/workflows/switch.yml) and are not in the table. The operational checks below are from 26 December. Six adapter tests and one governance review test also passed against compiled Soroban WASM. Each test counts once in the workspace total. The browser checks, offline demo and read-only RPC checks are separate. Rust formatting and Clippy with warnings denied both passed.
+Of the Rust tests, 80 are the price door's and 39 the switch's. The operational checks below are from 26 December. Six adapter tests and one governance review test also passed against compiled Soroban WASM. Each test counts once in the workspace total. The browser checks, offline demo and read-only RPC checks are separate. Rust formatting and Clippy with warnings denied both passed.
 
 ## Reproduce
 
