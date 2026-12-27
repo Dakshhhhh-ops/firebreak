@@ -603,41 +603,48 @@ fn the_dearest_loan_fits_into_a_transaction() {
     }
 }
 
-/// February's false price of USTRY, at the feed's 14 decimals. The real one was 1.057.
-const FALSE_PRICE: i128 = 10_673_728_301_028_136;
+/// One round later. Since 22 December 2026 Reflector's software moves a price by at most 10% a round.
+/// February's false price was 101 times the real one, which takes 49 such rounds, about four hours.
+fn climb(price: i128, real: i128) -> i128 {
+    (price * 11 / 10).min(real * 101)
+}
 
-/// Since 22 December 2026 Reflector's software moves a price by at most 10% a round. So February's false
-/// price would need 49 rounds today, about four hours. Then it stays, and the second prices stay honest.
+/// The feed climbs for 49 rounds and stands still for 20. The second prices stay honest.
 #[test]
 fn a_feed_that_climbs_by_10_percent_a_round_gets_no_loan() {
-    for sources in CHOICES {
-        let t = T::new(&FEBRUARY, sources);
-        let real = t.real();
+    for (kind, sources, pays_from) in [
+        (&FEBRUARY, CHOICES[0], 2),
+        (&FEBRUARY, CHOICES[1], 2),
+        (&FEBRUARY, CHOICES[2], 2),
+        (&BOTH_POOLS, CHOICES[2], 4),
+    ] {
+        let t = T::new(kind, sources);
+        let (asset, real) = (kind.assets[0].0, t.real());
         let loan = t.too_much(&real, 1_000 * UNIT);
-        let (mut price, mut paid) = (real[0], Vec::new());
+        let (mut price, mut paid) = (real.clone(), Vec::new());
         for round in 1..=49 + 20 {
-            price = (price * 11 / 10).min(FALSE_PRICE);
-            assert_eq!(price == FALSE_PRICE, round >= 49);
-            t.next(&[price, real[1]]);
-            // The issuer writes in every round, RedStone about every 12 hours.
-            t.issuer_says(t.now() - 20, real[0]);
-            if t.counts_until("USTRY", REDSTONE) < t.now() + 3_600 {
-                t.redstone_says("USTRY", real[0]);
+            price[0] = climb(price[0], real[0]);
+            assert_eq!(price[0] == real[0] * 101, round >= 49);
+            t.next(&price);
+            if asset == "USTRY" {
+                t.issuer_says(t.now() - 20, real[0]);
             }
-            let refused = t.refused("USTRY", Why::Abnormal);
+            // RedStone writes USTRY's price every 12 hours, and XLM's every few minutes.
+            if t.counts_until(asset, REDSTONE) < t.now() + 3_600 {
+                t.redstone_says(asset, real[0]);
+            }
+            let refused = t.refused(asset, Why::Abnormal);
             assert_eq!(t.through_the_door(&loan), refused, "round {round}");
             if t.straight_to(&t.open, &loan) {
                 paid.push(round);
             }
         }
         // By now the false price is the feed's own idea of normal. Only the second price contradicts it.
-        let c = t.check("USTRY");
-        assert_eq!((c.current, c.dev_bps), (FALSE_PRICE, 0));
+        let c = t.check(asset);
+        assert_eq!((c.current, c.dev_bps), (real[0] * 101, 0));
         assert_eq!((c.tripped, c.refs_used as usize), (true, sources.len()));
-        println!(
-            "with {sources:?} the door paid nothing, the same pool without it in rounds {paid:?}"
-        );
-        assert_eq!(paid, (2..=69).collect::<Vec<_>>());
+        println!("{asset} with {sources:?}: 69 rounds refused, the pool without the door paid in {paid:?}");
+        assert_eq!(paid, (pays_from..=69).collect::<Vec<_>>());
     }
 }
 
@@ -647,25 +654,29 @@ fn a_feed_that_climbs_by_10_percent_a_round_gets_no_loan() {
 fn when_two_prices_climb_together_only_the_ceiling_is_left() {
     // USTRY's price must also be near the feed's own median, so it has to stand still first. XLM's policy
     // doesn't ask for that, because XLM really moves that fast.
-    for (kind, pays_from) in [(&FEBRUARY, 58), (&BOTH_POOLS, 4)] {
+    for (kind, without_door, with_door) in [(&FEBRUARY, 2, 58), (&BOTH_POOLS, 4, 4)] {
         let t = T::new(kind, &[REDSTONE, FURTHER]);
         let (asset, real) = (kind.assets[0].0, t.real());
         let loan = t.too_much(&real, 1_000 * UNIT);
         let mut price = real.clone();
-        let mut round = 0;
-        while round == 0 || t.through_the_door(&loan) != DONE {
+        let (mut round, mut without) = (0, 0);
+        loop {
             round += 1;
-            price[0] = (price[0] * 11 / 10).min(FALSE_PRICE);
+            price[0] = climb(price[0], real[0]);
             t.next(&price);
             t.redstone_says(asset, price[0]);
             if asset == "USTRY" {
                 t.issuer_says(t.now() - 20, real[0]);
             }
+            if without == 0 && t.straight_to(&t.open, &loan) {
+                without = round;
+            }
+            if t.through_the_door(&loan) == DONE {
+                break;
+            }
         }
-        println!(
-            "{asset}: the first loan that is worth more than its collateral, in round {round}"
-        );
-        assert_eq!(round, pays_from);
+        println!("{asset}: a loan worth more than its collateral is paid from round {without} on without the door, from round {round} on with it");
+        assert_eq!((without, round), (without_door, with_door));
 
         // The owner allows 5% of the pool's USDC in any 60 minutes.
         let (usdc, ceiling) = (t.token("USDC"), DEPOSIT / 20);
