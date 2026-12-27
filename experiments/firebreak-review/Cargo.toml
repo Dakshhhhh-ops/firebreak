@@ -1,6 +1,6 @@
 [package]
-name = "firebreak-native"
-description = "Experimental inline price and depth checks for newly configured Blend pools"
+name = "firebreak-review"
+description = "DAO-authorized baseline review records for Firebreak incidents"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -12,9 +12,8 @@ doctest = false
 
 [dependencies]
 soroban-sdk = { workspace = true }
-firebreak-core = { path = "../firebreak-core" }
 
 [dev-dependencies]
 soroban-sdk = { workspace = true, features = ["testutils"] }
-firebreak-fixtures = { path = "../fixtures" }
-thin-market-oracle = { path = "../fixtures/thin-market-oracle" }
+firebreak-fixtures = { path = "../../contracts/fixtures" }
+firebreak-policy = { path = "../../contracts/firebreak-policy" }

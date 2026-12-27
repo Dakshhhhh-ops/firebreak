@@ -129,7 +129,7 @@ function prepare() {
   remove(COPY);
   remove(BIN);
   // The sources Cargo needs to load the workspace, and nothing else.
-  for (const f of ['Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', 'contracts', 'vendor', 'deployments/wasm']) {
+  for (const f of ['Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', 'contracts', 'experiments', 'vendor', 'deployments/wasm']) {
     cpSync(join(ROOT, f), join(COPY, f), { recursive: true, filter: (p) => basename(p) !== 'test_snapshots' });
   }
   for (const c of readdirSync(join(ROOT, 'crates'))) {
