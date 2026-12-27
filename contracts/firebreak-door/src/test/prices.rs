@@ -1,7 +1,7 @@
 //! Which prices let a request through, and which don't.
 
 use super::*;
-use firebreak_fixtures::ROUND_SECS;
+use firebreak_fixtures::{blnt, has_price_contract, ROUND_SECS};
 use soroban_sdk::{testutils::Events as _, Event as _};
 
 const BAD: i128 = ONE * 100;
@@ -327,15 +327,17 @@ fn a_bad_price_held_for_hours_never_passes() {
         assert_eq!((check.dev_bps, check.current), (0, BAD)); // history is fooled
 
         // Then the true price comes back.
-        let mut waits = 0;
+        let bad = t.w.feed.last_timestamp();
         t.round(ONE);
         while ask(&t) != DONE {
-            waits += 1;
             t.round(ONE);
         }
-        // With `require_ref` only the second source decides. Without it, the
-        // history has to be good again as well, which takes 50 minutes.
-        assert_eq!(waits, if require_ref { 0 } else { 10 });
+        let waits = (t.w.feed.last_timestamp() - bad) / ROUND_SECS - 1;
+        // With `require_ref` only the second source decides. BLNT's price contract
+        // still has no price in the first round. Without it, the history has to be
+        // good again as well, which takes 50 minutes.
+        let at_once = has_price_contract() as u64;
+        assert_eq!(waits, if require_ref { at_once } else { 10 });
     }
 }
 
@@ -347,12 +349,75 @@ fn the_engines_rule_alone_would_let_the_patient_attacker_through() {
     let mut policy = t.engine.policy(pool, ustry).unwrap();
     policy.refs = Vec::new(&t.w.e);
     t.engine.set_policy(pool, ustry, &policy);
-    let first_ok = (1..=20).find(|_| {
+    let good = t.w.feed.last_timestamp();
+    t.round(BAD);
+    while t.engine.check(pool, ustry).reason != 0 {
         t.round(BAD);
-        t.engine.check(pool, ustry).reason == 0
-    });
-    assert_eq!(first_ok, Some(11)); // 50 minutes after the first bad round
+    }
+    let first_ok = (t.w.feed.last_timestamp() - good) / ROUND_SECS;
+    assert_eq!(first_ok, 11); // 50 minutes after the first bad round
     assert_eq!(ask(&t), refused(ustry, Why::NoSecondSource));
+}
+
+/// BLNT Fixed's price contract has no price in the first round after a jump, and an
+/// older one while the feed leaves the asset out. Neither gets a loan judged on it.
+#[test]
+#[ignore = "needs that contract: FIREBREAK_POOL=blnt-v3"]
+fn a_price_contract_that_waits_or_lags_opens_nothing() {
+    // The second source says the same, or stays at the price before.
+    for (price, second) in [
+        (BAD, BAD),
+        (BAD, ONE),
+        (ONE / 20, ONE / 20),
+        (ONE / 20, ONE),
+    ] {
+        let t = setup();
+        let publish = |ustry: i128, seen: i128| {
+            t.w.one_round(ustry, ONE);
+            let now = t.w.e.ledger().timestamp();
+            for asset in t.assets() {
+                let price = if *asset == t.w.ustry { seen } else { ONE };
+                let name = FeedAsset::Stellar(asset.clone());
+                t.second.set_price(&name, &price, &now);
+            }
+        };
+        let ustry = &t.w.ustry;
+        let oracle = t.pool.get_config().oracle;
+        publish(price, second);
+        assert!(blnt::withholds(&t.w.e, &oracle, t.assets()));
+        assert_eq!(ask(&t), refused(ustry, Why::Abnormal));
+        // The second round is one round more for the engine, not two.
+        publish(price, second);
+        assert!(!blnt::withholds(&t.w.e, &oracle, t.assets()));
+        assert_eq!(ask(&t), refused(ustry, Why::Abnormal));
+        // Back again: the price is the normal one, but the pool doesn't have it yet.
+        publish(ONE, ONE);
+        assert!(blnt::withholds(&t.w.e, &oracle, t.assets()));
+        assert!(matches!(ask(&t), Ok(Outcome::Refused(asset, _)) if asset == *ustry));
+    }
+
+    // The feed goes on without USTRY, whose true price has halved.
+    let t = setup();
+    let oracle = t.pool.get_config().oracle;
+    let step = |second: i128| {
+        t.w.e.ledger().with_mut(|l| l.timestamp += ROUND_SECS);
+        let now = t.w.e.ledger().timestamp();
+        for asset in t.assets() {
+            let name = FeedAsset::Stellar(asset.clone());
+            let price = if *asset == t.w.ustry { second } else { ONE };
+            t.second.set_price(&name, &price, &now);
+            if *asset != t.w.ustry {
+                t.w.feed.set_price(&name, &ONE, &(now - 20));
+            }
+        }
+    };
+    step(ONE / 2);
+    assert!(!blnt::withholds(&t.w.e, &oracle, t.assets())); // the old price still counts at the pool
+    assert!(matches!(ask(&t), Ok(Outcome::Refused(asset, _)) if asset == t.w.ustry));
+    // Even if the second source is as late, the door takes a price for ten minutes only.
+    step(ONE);
+    assert!(!blnt::withholds(&t.w.e, &oracle, t.assets()));
+    assert_eq!(ask(&t), refused(&t.w.ustry, Why::CannotJudge));
 }
 
 /// Blend's price adapters can lag a round behind the feed. Then the feed looks

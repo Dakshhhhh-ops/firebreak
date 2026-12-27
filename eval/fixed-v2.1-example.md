@@ -44,7 +44,7 @@ Its oracle `CCVTVW2CVA7JLH4ROQGP3CU4T3EXVCK66AZGSM4MUQPXAI4QHCZPOATS` **is an ad
 Everything else is as frozen. The reference limits are 7 below the most the contract accepts at each band.
 
 - **With a required reference the trip distance decides nothing.** The rule then trips when the reference disagrees, whatever the price's own history says. Only the reference limit counts.
-- **USDC has no reference in this data.** The Stellar-DEX feed is quoted in USDC. RedStone's SEP-40 feed does list USDC, XLM and EURC today, but we have no recorded history of it.
+- **USDC has no reference in this data.** The Stellar-DEX feed is quoted in USDC. RedStone's SEP-40 feed does list USDC, XLM and EURC today, but we had no recorded history of it for this study. We have since read it from 21 September 2026 on: [second price sources](second-sources/README.md).
 - The same operators run both Reflector feeds. They are independent in price sources, not in who signs.
 
 **The split** is the one `thresholds.json` already used. Earlier: 14 Nov 2025 to 20 Feb 2026, 28,207 rounds. Later: 20 Feb (23:50 UTC) to 21 Dec 2026, 86,752 rounds.

@@ -23,7 +23,7 @@ The pools, the prices and the money in the first three rows are ours. If no page
 
 **Who stopped the loans that night.** An account that stellar.expert lists as the YieldBlox DAO Security Council [asked for its deposit back](https://stellar.expert/explorer/public/tx/3612b6b1913c62744e6a3a9bc9fc237e01580f128229a550732de3cd31033453) from the pool's insurance fund, with four signatures. With so much of the fund waiting to leave, Blend's own rule lets anyone stop new loans, and another account [did](https://stellar.expert/explorer/public/tx/e351d036a15a91b5de3d5d2f8717a82adfffe171ce147398c1d44a56ee3e4a88), 71 minutes after the last loan. The same council switched new loans at Fixed v2.1 on again, on [4 November](https://stellar.expert/explorer/public/tx/64c0d59f73b0c8fa428692347022037356cd235a6b2cee3a276a7c64009f0bbe) and [10 November 2026](https://stellar.expert/explorer/public/tx/5dd362339f74f52ecbb6415d81a072a7c4c0943127c1a8c77823559ad524bb06). Four of its signatures would install the emergency stop there.
 
-**The lock on a pool that is already open.** We built a test pool like Fixed v2.1, whose owners can only set its status, with 4 of 7 signatures. One loan at one false price was [paid](https://stellar.expert/explorer/testnet/tx/504af984c75031c4c14d72e39d3a8293efce2c29a3cf12e5ea8511d9bf8e768c) before the lock came and [refused](https://stellar.expert/explorer/testnet/tx/1791bd7f0f501c130f033a604614318c6ecae0327e7e8f34f36abd0f292774de) after. What it can't stop there: somebody already in debt [took collateral out](https://stellar.expert/explorer/testnet/tx/22afc3a18155221133a864e61d705b907412e2a27cdd862a523af6aab3554588) at that false price. [How it works, and every limit](docs/DOOR.md#a-pool-whose-admin-can-only-set-the-status).
+**The lock on a pool that is already open.** We built a test pool like Fixed v2.1, whose owners can only set its status, with 4 of 7 signatures. One loan at one false price was [paid](https://stellar.expert/explorer/testnet/tx/504af984c75031c4c14d72e39d3a8293efce2c29a3cf12e5ea8511d9bf8e768c) before the lock came and [refused](https://stellar.expert/explorer/testnet/tx/1791bd7f0f501c130f033a604614318c6ecae0327e7e8f34f36abd0f292774de) after. What it can't stop there: somebody already in debt [took collateral out](https://stellar.expert/explorer/testnet/tx/22afc3a18155221133a864e61d705b907412e2a27cdd862a523af6aab3554588) at that false price. We repeated all of it on a copy of BLNT Fixed's published code. [How it works, and every limit](docs/DOOR.md#a-pool-whose-admin-can-only-set-the-status).
 
 ## In a terminal
 
@@ -36,7 +36,7 @@ npm ci --prefix packages/sdk
 
 | | Command | What you see | Time |
 |---|---|---|---|
-| A | `bash scripts/verify.sh` | Our records against the network: `1367 ok, 0 failed, 1 recorded but not checked` | About a minute |
+| A | `bash scripts/verify.sh` | Our records against the network: `1643 ok, 0 failed, 1 recorded but not checked` | About a minute |
 | B | `bash scripts/try-door.sh` | Five attacks on two equal pools, from new wallets, with every answer linked | 75 s |
 | C | `node scripts/new-pool.ts`, then `node scripts/new-pool.ts attack` | A Blend pool of your own with the door, in 36 transactions, and five attacks on it | About 4 minutes, then 75 s |
 | D | `node scripts/attack-log.ts count`, then `node scripts/attack-log.ts check` | Every round of [the attack log](https://github.com/Dakshhhhh-ops/firebreak/tree/attack-log) counted again, then the last three compared with the network | 15 s |

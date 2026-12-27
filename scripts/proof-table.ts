@@ -178,6 +178,9 @@ function facts(): string[] {
   const [found, fixed, left] = [1, 2, 3].map((i) => [...outside.matchAll(/^\| \[[^|]+\|[^|]+\| (\d+) \| (\d+) \| (\d+) \|$/gm)].reduce((n, m) => n + Number(m[i]), 0));
   if (found !== fixed + left) throw new Error(`docs/OUTSIDE-CHECKS.md: ${fixed} fixed and ${left} left do not make ${found}`);
   const watched = 1798381200, rounds = read('eval/live-shadow-fixed-v2.1.jsonl').trim().split('\n').map((l) => JSON.parse(l)).filter((r) => 'backfilled' in r && r.ts <= watched);
+  const passed = json('eval/second-sources/results.json').requests.total;
+  if (passed.allowed !== passed.requests) throw new Error('the README says every request would have passed with a second source, and eval/second-sources/results.json says otherwise');
+  const [, feedLost, lockLost] = read('docs/WHY-NOT-A-FEED.md').match(/^\| Both wrong for two hours \| [^|]+ \| (\S+) \| (\S+) \|$/m)!; // scripts/compare-table.ts writes that row
   const patch = read('examples/blend-ui/lock.patch').split('\n');
   const [, logEnds] = read('scripts/attack-log.ts').match(/ENDS_AT = '(.+?)'/)!;
   return [
@@ -187,7 +190,7 @@ function facts(): string[] {
     `${sum('attacker_won')} of ${sum('rounds')}`, `won ${feb.rounds - feb.paid_with_firebreak} of ${feb.rounds}`,
     `${judged.loans} real loans`, `${flash_loan.loans} of them flash loans`, `${new Date(from).getUTCDate()} to ${day(to)}`, `refused ${judged.refused}`, `could not judge ${judged["can't be judged"]} of them`,
     `${judged.refused} would have been refused, ${judged["can't be judged"]} couldn't be judged`, `Until ${day(logEnds)}`,
-    `At ${share} of what lenders had`, `refused ${ceiling.requests} of ${requests}`, `${ceiling.by_pool.YieldBlent.refused} of them in one small pool`,
+    `At ${share} of what lenders had`, `refused ${ceiling.requests} of ${requests}`,
     utc(census.generated_at), `${million(money.supplied_usd)} supplied`, `${million(money.borrowed_usd)} borrowed`, signatures, `${xlm}% of the XLM`, `${debt}% of the USDC debt`, `${Math.floor((later.to_ts - earlier.from_ts) / (365.25 * 7200))} months`,
     `${all.length} opened pools we found`, `${young.length} of the ${all.length} opened in 2026`, `${young.filter((p) => p.opened >= '2026-09-30').length} of them since 30 September`, `${other} of those run`, `${other} of the ${young.length} run a fork's own code`,
     `${word(lending.length)} of the ${all.length} lend today`, `${full.length} of the ${all.length} have an admin`, `off in all ${full.length}`, `in ${all.filter((p) => p.group === 'Precept').length} of the ${all.length} pools`,
@@ -196,9 +199,10 @@ function facts(): string[] {
     `${read('CLAIMS.md').match(/(\d+) checks, 0 failed/)![1]} ok, 0 failed`,
     `Of the ${rounds.length.toLocaleString('en-US')} rounds until ${utc(new Date(watched * 1000).toISOString())}, we saw ${rounds.filter((r) => !r.backfilled).length} live`,
     `${patch.filter((l) => /^\+(?!\+\+ )/.test(l)).length} lines in ${patch.filter((l) => l.startsWith('diff --git')).length} files`,
+    `all ${passed.requests} requests`, `${lockLost} in two hours instead of ${feedLost}`,
     // Not in a file of ours. Checked by hand, and each has its link or command and its row in CLAIMS.md.
     '514 payments', '27 February 2026', '59,619,554.85 XLM', '982,541.44 USDC', '13,323.03 EURC', '59,329,560.1 XLM', '22 December 2026', '24 December 2026', '$120,000', '105,000 USDC', '$42,500', '4-of-7 group', 'July 2026', '9 November 2026',
-    '4 November', '10 November 2026', '27 December 2026', '15 December 2026, 22:51 UTC', 'at most 10% a round', 'version 2 of the door', 'its 80 tests', 'all 61 mistakes', '13 claims', '13 passed, 0 failed', '5,000 sUSD', '1 recorded but not checked', '36 transactions',
+    '4 November', '10 November 2026', '27 December 2026', '15 December 2026, 22:51 UTC', 'at most 10% a round', 'after 10 to 20 minutes', 'all 69 rounds', 'version 2 of the door', 'its 80 tests', 'all 61 mistakes', '13 claims', '13 passed, 0 failed', '5,000 sUSD', '1 recorded but not checked', '36 transactions',
     'Node 22.18', '10 to 20 seconds', 'About 4 minutes', '75 s', '15 s', '100 s', '2 to 3 minutes', '2 minutes there', '1 s', '2 s once built',
   ];
 }
