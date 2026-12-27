@@ -1,5 +1,5 @@
-//! Calls by everybody in any order. While the pool is on ice only the door lets
-//! anybody owe more, only at a normal price, and only if the owners allow loans.
+//! Calls by everybody in any order. While the pool is on ice or frozen only the door
+//! lets anybody owe more, only at a normal price, and only if the owners allow loans.
 
 use super::*;
 use proptest::{prelude::*, test_runner::TestRunner};
@@ -7,8 +7,6 @@ use std::cell::RefCell;
 
 /// Tokens an hour, low enough for random loans to meet it.
 const LIMIT: i128 = 400 * UNIT;
-/// Blend's share prices have 12 decimals.
-const RATE: i128 = 1_000_000_000_000;
 
 #[derive(Clone, Debug)]
 enum Op {
@@ -33,6 +31,8 @@ enum Op {
     UpdateStatus,
     Close,
     Status(u32),
+    /// The owners choose where the pool rests.
+    Rest(u32),
     GiveBack,
     Install,
 }
@@ -43,6 +43,7 @@ fn ops() -> impl Strategy<Value = Op> {
     let percent = || prop::sample::select(std::vec![1, 14, 95, 100, 100, 100, 103, 200, 10_000]);
     let queue = prop::sample::select(std::vec![0, 0, 0, 40, 55, 80]);
     let status = prop::sample::select(std::vec![0, 0, 0, 0, 1, 2, 3, 3, 4]);
+    let rest = prop::sample::select(std::vec![0, 1, 2, 2, 3, 4, 4]);
     let other = std::vec![
         Op::UpdateStatus,
         Op::Close,
@@ -61,12 +62,13 @@ fn ops() -> impl Strategy<Value = Op> {
         1 => (1..=100u32).prop_map(Op::Liquidate),
         2 => queue.prop_map(Op::Queue),
         2 => status.prop_map(Op::Status),
+        1 => rest.prop_map(Op::Rest),
         9 => prop::sample::select(other),
     ]
 }
 
-fn run(ops: List<Op>) -> Result<[u32; 4], TestCaseError> {
-    let t = setup();
+fn run(rest: u32, ops: List<Op>) -> Result<[u32; 5], TestCaseError> {
+    let t = setup_at(rest);
     let (e, pool) = (&t.w.e, &t.w.pool);
     for asset in t.assets() {
         t.door.set_rule(asset, &LIMIT, &100);
@@ -75,17 +77,19 @@ fn run(ops: List<Op>) -> Result<[u32; 4], TestCaseError> {
         t.approve(who);
     }
     let own = [(SUPPLY_COLLATERAL, &t.w.xlm, 2_000)];
-    t.direct(&t.spare, &own).unwrap();
+    t.through(&t.spare, &own).unwrap();
+    let owns = || t.assets().map(|asset| t.w.balance(&pool.address, asset));
     let debts = || t.assets().map(|asset| pool.get_reserve(asset).data);
     let holds_ustry = |who: &Account| {
         let p = pool.get_positions(&who.address);
         p.collateral.contains_key(1) || p.liabilities.contains_key(1)
     };
     let mut lent: List<(u64, [i128; 3])> = List::new();
-    let mut seen = [0; 4]; // paid, refused, failed, lifted
+    // Paid, refused, failed, lifted, and paid at a bad price because nothing leaves.
+    let mut seen = [0; 5];
 
     for op in ops {
-        let (before, status) = (debts(), t.w.status());
+        let (before, owned, status) = (debts(), owns(), t.w.status());
         let in_charge = t.door.installed();
         let closed = in_charge && status > 1;
         // The judge's own opinion of USTRY, kept apart from the contract's.
@@ -93,6 +97,7 @@ fn run(ops: List<Op>) -> Result<[u32; 4], TestCaseError> {
         let ustry_is_normal = ustry.reason == 0 && ustry.refs_used == 1;
         // Who the door said yes to.
         let mut paid = None;
+        let through = in_charge && matches!(op, Op::Ask { door: true, .. });
         match &op {
             Op::Ask { spare, door, list } => {
                 let who = if *spare { &t.spare } else { &t.user };
@@ -104,12 +109,18 @@ fn run(ops: List<Op>) -> Result<[u32; 4], TestCaseError> {
                         _ => (*kind, t.assets()[*asset], *n),
                     })
                     .collect();
+                let brings = list.iter().all(|(kind, _, _)| BRINGS.contains(kind));
                 let (user, list) = (&who.address, t.requests(&list));
                 if *door {
                     match answer(t.door.try_submit(user, user, user, &list)) {
                         DONE => {
                             seen[0] += 1;
                             paid = Some(touches || holds_ustry(who));
+                            if brings {
+                                let less = owns().iter().zip(owned).any(|(now, was)| *now < was);
+                                prop_assert!(!less, "the pool paid for {:?}", op);
+                                seen[4] += (paid == Some(true) && !ustry_is_normal) as u32;
+                            }
                         }
                         Ok(_) => seen[1] += 1,
                         Err(_) => seen[2] += 1,
@@ -146,6 +157,10 @@ fn run(ops: List<Op>) -> Result<[u32; 4], TestCaseError> {
                 prop_assert!(r.is_err() || t.w.status() > 1);
             }
             Op::Status(s) => drop(t.door.try_set_status(s)),
+            Op::Rest(s) => {
+                let r = code(t.switch.try_set_closed_status(s));
+                prop_assert!(r.is_err() || [ON_ICE, FROZEN].contains(s));
+            }
             // Always possible, whatever happened before.
             Op::GiveBack if in_charge => {
                 t.door.give_back(&t.owner);
@@ -168,7 +183,10 @@ fn run(ops: List<Op>) -> Result<[u32; 4], TestCaseError> {
         } else if t.door.installed() && (closed || !in_charge || paid.is_some()) {
             prop_assert!(now > 1, "left open by {:?}", op);
         }
-        if !closed {
+        if t.door.installed() && t.switch.closed_status() == FROZEN {
+            prop_assert_eq!(now, FROZEN, "after {:?}", op);
+        }
+        if !closed && !through {
             continue;
         }
         let new = [0, 1, 2].map(|i| (after[i].d_supply - before[i].d_supply).max(0));
@@ -191,23 +209,25 @@ fn run(ops: List<Op>) -> Result<[u32; 4], TestCaseError> {
 
 /// More calls with PROPTEST_CASES=<n>.
 #[test]
-fn on_ice_only_the_door_lends() {
+fn only_the_door_lends() {
     let cases = std::env::var("PROPTEST_CASES").map_or(48, |n| n.parse().unwrap());
-    let seen = RefCell::new([0; 4]);
+    let seen = RefCell::new([0; 5]);
     let mut runner = TestRunner::new(ProptestConfig {
         cases,
         ..ProptestConfig::default()
     });
+    let rest = prop::sample::select(std::vec![ON_ICE, FROZEN]);
     let calls = prop::collection::vec(ops(), 1..40);
-    let result = runner.run(&calls, |ops| {
-        let these = run(ops)?;
+    let result = runner.run(&(rest, calls), |(rest, ops)| {
+        let these = run(rest, ops)?;
         let mut all = seen.borrow_mut();
         all.iter_mut().zip(these).for_each(|(n, more)| *n += more);
         Ok(())
     });
     result.unwrap_or_else(|e| panic!("{e}"));
-    let [paid, refused, failed, lifted] = seen.into_inner();
+    let [paid, refused, failed, lifted, brought] = seen.into_inner();
     std::println!("through the door: {paid} paid, {refused} refused, {failed} failed");
+    std::println!("{brought} of the paid at a bad price, because nothing left the pool");
     std::println!("Blend's own rule lifted the ice {lifted} times");
     assert!(paid > 0 && refused > 0 && failed > 0); // or this test shows nothing
 }

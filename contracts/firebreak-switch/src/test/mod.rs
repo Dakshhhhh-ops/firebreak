@@ -7,6 +7,7 @@ extern crate std;
 
 mod limits;
 mod loans;
+mod others;
 mod owners;
 mod random;
 #[path = "../../../firebreak-door/src/test/signed.rs"]
@@ -33,6 +34,8 @@ use thin_market_oracle::{Asset as FeedAsset, ThinMarketOracleClient};
 const SUPPLY: u32 = 0;
 const FILL_LIQUIDATION: u32 = 6;
 const DELETE_AUCTION: u32 = 9;
+/// Blend's share prices have 12 decimals.
+const RATE: i128 = 1_000_000_000_000;
 /// Tokens an hour, far above what most tests move.
 const CAP: i128 = 1_000_000 * UNIT;
 
@@ -48,12 +51,15 @@ type Answer = Result<Outcome, Option<u32>>;
 type Requests<'a> = [(u32, &'a Address, i128)];
 
 const DONE: Answer = Ok(Outcome::Done);
-/// The pool is on ice or frozen, straight and through the door.
+/// The pool is on ice or frozen, straight and through the door. A frozen pool gives
+/// the same answer to a deposit.
 const NO_LOANS: Code = Err(Some(INVALID_STATUS));
 const STOPPED: Answer = Err(Some(INVALID_STATUS));
 
 struct T {
     w: World,
+    /// The pool's status while the door is closed: 2 or 4.
+    rest: u32,
     /// Owns the status admin before the switch does, and the door.
     owner: Address,
     status_admin: fixture_admin::Client<'static>,
@@ -69,41 +75,48 @@ struct T {
 }
 
 /// The pool behind its status admin, the switch as owner of that, and the door
-/// in charge, with a policy and a rule for each asset.
+/// in charge, with a policy and a rule for each asset. At rest the pool is on ice.
 fn setup() -> T {
-    let t = bare();
-    t.switch.hand_over(&t.door.address, &t.soon());
-    t.door.install();
+    setup_at(ON_ICE)
+}
+
+/// For what holds whether the pool rests on ice or frozen.
+fn both() -> [T; 2] {
+    [ON_ICE, FROZEN].map(setup_at)
+}
+
+fn setup_at(rest: u32) -> T {
+    let t = bare_at(rest);
+    t.hand_over();
     t
 }
 
 /// The same with nothing handed over yet. Auth is mocked, except in the calls that
 /// say they are signed.
 fn bare() -> T {
-    let w = World::new();
-    let owner = Address::generate(&w.e);
-    owned_by(w, owner)
+    bare_at(ON_ICE)
 }
 
-fn owned_by(w: World, owner: Address) -> T {
+fn bare_at(rest: u32) -> T {
+    let w = World::new();
+    let owner = Address::generate(&w.e);
+    owned_by(w, owner, rest)
+}
+
+fn owned_by(w: World, owner: Address, rest: u32) -> T {
     let e = &w.e;
     let status_admin = deploy_status_admin(e, &owner);
     w.move_behind(&status_admin);
     status_admin.set_status(&w.pool.address, &0); // as on Fixed v2.1
-    let switch = deploy_switch(e, &owner, &w.pool.address);
+    let switch = deploy_switch(e, &owner, &w.pool.address, rest);
     let args = (&owner, Address::generate(e)); // Shadow needs no guardian
     let engine = match wasm("firebreak_policy") {
         Some(code) => e.register(code.as_slice(), args),
         None => e.register(PolicyEngine, args),
     };
-    let args = (&owner, &switch.address, &engine);
-    let door = match wasm("firebreak_door") {
-        Some(code) => e.register(code.as_slice(), args),
-        None => e.register(Door, args),
-    };
     let tokens = [&w.usdc, &w.ustry, &w.xlm];
     let t = T {
-        door: DoorClient::new(e, &door),
+        door: deploy_door(e, &owner, &switch.address, &engine),
         engine: PolicyEngineClient::new(e, &engine),
         second: deploy_feed(e, 14),
         user: Account::new(e, 1, &tokens, 1_000_000 * UNIT),
@@ -111,6 +124,7 @@ fn owned_by(w: World, owner: Address) -> T {
         owner,
         status_admin,
         switch,
+        rest,
         w,
     };
     t.round(ONE);
@@ -126,17 +140,38 @@ fn owned_by(w: World, owner: Address) -> T {
     t
 }
 
-fn deploy_switch(e: &Env, owner: &Address, pool: &Address) -> SwitchClient<'static> {
+fn deploy_switch(e: &Env, owner: &Address, pool: &Address, rest: u32) -> SwitchClient<'static> {
+    let args = (owner, pool, rest);
     let id = match wasm("firebreak_switch") {
-        Some(code) => e.register(code.as_slice(), (owner, pool)),
-        None => e.register(Switch, (owner, pool)),
+        Some(code) => e.register(code.as_slice(), args),
+        None => e.register(Switch, args),
     };
     SwitchClient::new(e, &id)
+}
+
+fn deploy_door(
+    e: &Env,
+    owner: &Address,
+    switch: &Address,
+    engine: &Address,
+) -> DoorClient<'static> {
+    let args = (owner, switch, engine);
+    let id = match wasm("firebreak_door") {
+        Some(code) => e.register(code.as_slice(), args),
+        None => e.register(Door, args),
+    };
+    DoorClient::new(e, &id)
 }
 
 impl T {
     fn assets(&self) -> [&Address; 3] {
         [&self.w.usdc, &self.w.ustry, &self.w.xlm]
+    }
+
+    /// The two calls of the owners.
+    fn hand_over(&self) {
+        self.switch.hand_over(&self.door.address, &self.soon());
+        self.door.install();
     }
 
     /// A ledger that offers may wait for.
@@ -202,9 +237,25 @@ impl T {
         v
     }
 
-    /// One signature of `who` for one tree of calls: `path` from the outside in,
-    /// all with the same arguments, and the transfers inside the last one.
+    /// One signature of `who` for one tree of calls.
     fn sign(&self, who: &Account, path: &[&Address], func: &str, args: &Vec<Val>, list: &Requests) {
+        let e = &self.w.e;
+        self.tree(&who.address, path, func, args, list, |call| {
+            e.set_auths(&[who.sign(e, call)])
+        });
+    }
+
+    /// What `who` signs: `path` from the outside in, all with the same arguments, and
+    /// the transfers inside the last one.
+    fn tree(
+        &self,
+        who: &Address,
+        path: &[&Address],
+        func: &str,
+        args: &Vec<Val>,
+        list: &Requests,
+        signed: impl FnOnce(&MockAuthInvoke),
+    ) {
         let (e, pool) = (&self.w.e, &self.w.pool.address);
         let pays = |token: &Address| -> i128 {
             let paid = list.iter().filter(|(kind, asset, _)| {
@@ -219,7 +270,7 @@ impl T {
             .map(|token| MockAuthInvoke {
                 contract: token,
                 fn_name: "transfer",
-                args: (&who.address, pool, pays(token)).into_val(e),
+                args: (who, pool, pays(token)).into_val(e),
                 sub_invokes: &[],
             })
             .collect();
@@ -235,8 +286,7 @@ impl T {
             args: args.clone(),
             sub_invokes: &inner,
         };
-        let call = if path.len() == 1 { &inner[0] } else { &outer };
-        e.set_auths(&[who.sign(e, call)]);
+        signed(if path.len() == 1 { &inner[0] } else { &outer });
     }
 
     /// Straight to the pool, signed for real.
