@@ -33,6 +33,7 @@ jobs:
       - name: Every number in the comparison with a feed matches its run
         run: node scripts/compare-table.ts --check
       - run: make test-js
+      - run: npm ci --ignore-scripts --prefix scripts/ten-visitors
       - name: Types of the SDK and of scripts/
         run: npm run typecheck
         working-directory: packages/sdk

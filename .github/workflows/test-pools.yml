@@ -1,6 +1,6 @@
 name: test-pools
 # Keeps our pools on the test network usable: fresh normal prices, then one simulated loan on each.
-# Every job of attack-log.yml starts this one, about every 5.5 hours. The timer below is a spare: GitHub had not started it once by 27 Dec 2026.
+# Every job of attack-log.yml starts this one, about every 5.5 hours. The timer below is a spare, because GitHub skips many of its runs.
 # No key and no secret: the wallet is new every time, and each test feed lets anyone write its normal price.
 on:
   schedule:

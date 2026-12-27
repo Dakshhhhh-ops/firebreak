@@ -35,7 +35,7 @@ With [the switch](contracts/firebreak-switch/src/lib.rs) in between, the door ch
 - **Collateral can leave at a false price,** straight at the pool and through the door. The lenders can lose all that this person owes by then. The limit per hour slows down how that debt grows, and is no limit in total.
 - **The switch takes the whole status admin.** If a second pool hangs on the same one, its owners can no longer stop that pool. The contract can't see this, so the owners have to know it before they sign.
 - **At status 2 Blend's own rule can open the pool.** It can lift status 2 when most of those who insure the pool queue to leave, and somebody with enough money can bring that about. Then the pool lends without the door until somebody closes it, and anybody can. At status 4 that can't happen, but deposits have to go through the door too.
-- **It is new.** So far our own tests are all that has checked it. It has run on the test network only, and no pool's owners have agreed to it or asked for it.
+- **It is new.** So far our own tests are all that has checked it. Three things worked against earlier versions and are fixed, one of them a loan at a false price after Blend's own rule had opened the pool ([what we tried](docs/DOOR-ATTACKS.md#the-switch)). It has run on the test network only, and no pool's owners have agreed to it or asked for it.
 
 ## What the emergency stop can't do, even if every caller is hostile
 

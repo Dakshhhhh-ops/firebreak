@@ -72,7 +72,7 @@ Since 22 December 2026 the feed that was wrong then [moves a price by at most 10
 
 With one wrong source, a feed that refuses it stops false loans too, and also false liquidations, which the lock doesn't. It is cheaper, and no app has to change. [Price Guard](https://github.com/Plutoski/price-guard), another entry in this event, builds one.
 
-But a pool that is already open [can't change its feed](https://github.com/blend-capital/blend-contracts-v2/blob/main/pool/src/pool/config.rs), and while a feed is silent, no new liquidation can start. If both sources are wrong, only the lock limits what leaves per hour: $1.34M in two hours instead of $11.46M, [in our comparison](docs/WHY-NOT-A-FEED.md) with a feed that we wrote ourselves.
+But a pool that is already open [can't change its feed](https://github.com/blend-capital/blend-contracts-v2/blob/main/pool/src/pool/config.rs), and while a feed is silent, no new liquidation can start. If both sources are wrong, only the lock limits what leaves per hour: $1.34M in two hours instead of $11.46M, [in our comparison](docs/WHY-NOT-A-FEED.md) with a feed that we wrote ourselves. A new pool can take both.
 
 ## Run it
 
