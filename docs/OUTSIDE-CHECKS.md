@@ -125,6 +125,6 @@ stellar contract fetch --id CARCECMN7DRBIK62HURREJA6HS7AONU2THNUXVJKPZ4S4FSPKQ2B
 gh attestation verify door.wasm -R Dakshhhhh-ops/firebreak
 ```
 
-We ran it on 27 December 2026 for the four contracts of that day, with version 1 of the door, both ways: it passed. With one byte added to the file it failed. To accept only a build of the main branch by [this one workflow](../.github/workflows/same-code.yml), add `--source-ref refs/heads/main --signer-workflow Dakshhhhh-ops/firebreak/.github/workflows/same-code.yml`.
+On 27 December 2026 it passed for the five contracts of that day, with version 2 of the door, as files. It also passed for the door and the switch as fetched from the test network. With one byte added to the door's file it failed. To accept only a build of the main branch by [this one workflow](../.github/workflows/same-code.yml), add `--source-ref refs/heads/main --signer-workflow Dakshhhhh-ops/firebreak/.github/workflows/same-code.yml`.
 
 The statement says where the bytes come from. It doesn't say that the code is good. Explorers such as stellar.expert don't mark our contracts as verified. The usual way asks for the name of this repository inside the file ([SEP-55](https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0055.md), a draft). That would be a new file, so a new contract on the network.
