@@ -421,9 +421,9 @@ fn lies() -> impl Strategy<Value = Lie> {
     let no_second = (Just(4), 0..=ASSETS, silent, Just(true));
     let moves = (any::<bool>(), 0..=1i128, -1..=1i128);
     let moves = moves.prop_map(|(up, more, units)| What::Move(up, more, units));
-    let moves = prop_oneof![5 => moves, 1 => Just(What::Huge)];
     let moves = (Just(7), 0..=ASSETS, moves, Just(false));
-    let lie = prop_oneof![10 => any_lie, 2 => no_second, 5 => moves];
+    let huge = (Just(7), 0..=ASSETS, Just(What::Huge), Just(false));
+    let lie = prop_oneof![10 => any_lie, 2 => no_second, 5 => moves, 2 => huge];
     lie.prop_map(|(sources, asset, what, held)| Lie {
         sources,
         asset,
