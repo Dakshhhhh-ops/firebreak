@@ -64,8 +64,8 @@ const table = [
   row('13 months: part of the time in which the price is refused', share),
   words('**What it takes**', '', '', '', ''),
   row('Instructions for one loan', instructions),
-  words('Who has to change something', 'Nobody', 'Nobody. Whoever opens the pool names the feed', 'The pool gives the door its admin role. Every app that borrows there changes [two lines and handles one new answer](DOOR.md#for-an-app)', 'As with the door'),
-  words('A pool that is already open', '', 'Never. A Blend pool keeps its feed', 'Yes, if its admin has the full role. We found [no large open pool](DOOR.md#limits) where that is so', 'Never, because of the feed'),
+  words('Who has to change something', 'Nobody', 'Nobody. Whoever opens the pool names the feed', 'The pool gives the door its admin role. Every app that borrows there has to call the door: [three small changes in a script, more in a whole web app](DOOR.md#for-an-app)', 'As with the door'),
+  words('A pool that is already open', '', 'Never. A Blend pool keeps its feed', 'Yes, if its admin has every right. We found [no large open pool](DOOR.md#limits) where that is so. Elsewhere it takes [a second contract](DOOR.md#a-pool-whose-admin-can-only-set-the-status), and stops less', 'Never, because of the feed'),
   words('What the owners must trust', 'One source', 'Two sources, and the code of the feed', 'Two sources, the code of the door and its engine (not audited), and their own key', 'All of that'),
 ];
 

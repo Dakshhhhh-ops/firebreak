@@ -30,24 +30,6 @@ A separate, optional contract for new pools, explained in `docs/DOOR.md`. A pool
 
 What its limit per hour would have cost honest people is under [Real loans](#real-loans).
 
-## A guarded feed instead of the door
-
-Equal pools on Blend's pool code, in 16 stories: plain, with a guarded feed we wrote ourselves for this comparison, with version 2 of the door, and with both. All people in it are simulated, and nothing ran on a network. "Runs" means `eval/compare/results.json`. `make compare` works it out again in about 45 minutes, and `node scripts/compare-table.ts --check` compares it with the numbers in `docs/WHY-NOT-A-FEED.md`.
-
-| Claim | Source | How to check |
-|---|---|---|
-| February with one wrong source: the plain pool lost $11.30M. The guarded feed lost $0. The door paid no loan, but $40,000 left through a false liquidation in the worst case. So the feed is better there | Runs, "February, one source"; test `with_one_false_source_both_designs_stop_the_loans` | `cargo test --locked --release -p firebreak-compare` |
-| Both sources wrong for two hours: $11.46M left with the guarded feed, $1.34M with the door. If both climb by 10% a round: $11.35M and $1.32M | Runs, `left_at_a_false_price_usd` | `make compare` |
-| The feed and the door together lost $0 with one wrong source, also through a false liquidation. With both wrong they lost $1.34M in two hours and $1.32M in the climb. While a source is silent, no new liquidation can start there. One loan takes 23.5 million instructions | Runs, "guarded feed and door"; `eval/compare/costs.json` | `make compare` |
-| While a Blend pool's feed gives no price, no new liquidation can start. Loans, taking collateral out while in debt, and ending a liquidation while in debt fail too. Deposits, repayments, more collateral, and paying everything back and leaving still work | Test `what_a_pool_without_a_price_refuses` | `cargo test --locked --release -p firebreak-compare` |
-| A liquidation that already runs can still be finished without a price, by somebody who keeps no debt | Test `without_a_price_only_somebody_who_keeps_no_debt_can_finish_a_liquidation` | The same |
-| With the pool's own source silent for an hour, the guarded feed blocked new liquidations for 55 minutes and the door for 0. The door refused loans for longer, 100 minutes against 55 | Runs, "The pool's own source is silent" | `make compare` |
-| In the deepest and the fastest fall of XLM in our 13 months of prices, no pool was left with bad debt | Runs, `bad_debt_usd` | `make compare` |
-| A false high price lets a borrower end a right liquidation without paying, in the plain pool and with the door, but not with the guarded feed | Runs, question "end a right liquidation for free" | `make compare` |
-| Over 13 months the guarded feed would have refused XLM's price 0.21% of the time and the door 0.23% | Runs, `thirteen_months` | `make compare` |
-| The same loan takes 5.4 million instructions in the plain pool, 7.2 with the guarded feed and 20.0 with the door | `eval/compare/costs.json`, on built contract files | The step "What a loan costs" in `.github/workflows/compare.yml` |
-| Venus on BNB Chain has a price check inside the loan's own transaction since 2026. It lends at the worse of two prices instead of refusing | [Vote 617](https://api.venus.io/governance/proposals/617), [vote 630](https://api.venus.io/governance/proposals/630) and the [contract](https://github.com/VenusProtocol/oracle/blob/develop/contracts/DeviationBoundedOracle.sol), read on 27 December 2026 | Read; we did not run it |
-
 ## The attack log
 
 A program on GitHub's machines attacks two of our own test pools about every five minutes, until 12 January 2027, 20:00 UTC. They are equal except for the door. The rules are in `docs/ATTACK-LOG.md`. "Count" means `summary.json` on the branch [`attack-log`](https://github.com/Dakshhhhh-ops/firebreak/tree/attack-log), renewed about every 10 minutes. We quote no result here, because it would be old at once.
@@ -158,6 +140,24 @@ The quotes were checked against the live pages on 22 Dec 2026. Price Guard was r
 | "circuit breakers that pause sensitive functions when something looks wrong"; "For circuit breakers and emergency pauses: build them, test them, and know who can pull the lever."; "Clearly scoped emergency powers."; "Emergency actions—pausing, freezing, halting—should be narrowly defined and limited to what's needed to stop an incident" | https://stellar.org/blog/ecosystem/stellar-defi-security-standards-and-best-practices | Open the page and search for the quotes |
 | Firebreak acts through the admin role the pool already has, or the contract that holds it, so the pool's code does not change | `contracts/firebreak-guardian/src/lib.rs` (`accept_pool_admin`, `accept_status_admin`); tests run on the unmodified `vendor/blend-v2/pool.wasm` | `make test-contracts` |
 | The engine can set only status 2 or 4 and has no generic call | `lane_allows` in `contracts/firebreak-core/src/lib.rs`; guardian tests `hostile_engine_cannot_set_any_other_status`, `hostile_engine_cannot_touch_funds_factors_or_admin` | `make test-contracts` |
+
+## A guarded feed instead of the door
+
+Equal pools on Blend's pool code, in 16 stories: plain, with a guarded feed we wrote ourselves for this comparison, with version 2 of the door, and with both. All people in it are simulated, and nothing ran on a network. "Runs" means `eval/compare/results.json`. `make compare` works it out again in about 45 minutes, and `node scripts/compare-table.ts --check` compares it with the numbers in `docs/WHY-NOT-A-FEED.md`.
+
+| Claim | Source | How to check |
+|---|---|---|
+| February with one wrong source: the plain pool lost $11.30M. The guarded feed lost $0. The door paid no loan, but $40,000 left through a false liquidation in the worst case. So the feed is better there | Runs, "February, one source"; test `with_one_false_source_both_designs_stop_the_loans` | `cargo test --locked --release -p firebreak-compare` |
+| Both sources wrong for two hours: $11.46M left with the guarded feed, $1.34M with the door. If both climb by 10% a round: $11.35M and $1.32M | Runs, `left_at_a_false_price_usd` | `make compare` |
+| The feed and the door together lost $0 with one wrong source, also through a false liquidation. With both wrong they lost $1.34M in two hours and $1.32M in the climb. While a source is silent, no new liquidation can start there. One loan takes 23.5 million instructions | Runs, "guarded feed and door"; `eval/compare/costs.json` | `make compare` |
+| While a Blend pool's feed gives no price, no new liquidation can start. Loans, taking collateral out while in debt, and ending a liquidation while in debt fail too. Deposits, repayments, more collateral, and paying everything back and leaving still work | Test `what_a_pool_without_a_price_refuses` | `cargo test --locked --release -p firebreak-compare` |
+| A liquidation that already runs can still be finished without a price, by somebody who keeps no debt | Test `without_a_price_only_somebody_who_keeps_no_debt_can_finish_a_liquidation` | The same |
+| With the pool's own source silent for an hour, the guarded feed blocked new liquidations for 55 minutes and the door for 0. The door refused loans for longer, 100 minutes against 55 | Runs, "The pool's own source is silent" | `make compare` |
+| In the deepest and the fastest fall of XLM in our 13 months of prices, no pool was left with bad debt | Runs, `bad_debt_usd` | `make compare` |
+| A false high price lets a borrower end a right liquidation without paying, in the plain pool and with the door, but not with the guarded feed | Runs, question "end a right liquidation for free" | `make compare` |
+| Over 13 months the guarded feed would have refused XLM's price 0.21% of the time and the door 0.23% | Runs, `thirteen_months` | `make compare` |
+| The same loan takes 5.4 million instructions in the plain pool, 7.2 with the guarded feed and 20.0 with the door | `eval/compare/costs.json`, on built contract files | The step "What a loan costs" in `.github/workflows/compare.yml` |
+| Venus on BNB Chain has a price check inside the loan's own transaction since 2026. It lends at the worse of two prices instead of refusing | [Vote 617](https://api.venus.io/governance/proposals/617), [vote 630](https://api.venus.io/governance/proposals/630) and the [contract](https://github.com/VenusProtocol/oracle/blob/develop/contracts/DeviationBoundedOracle.sol), read on 27 December 2026 | Read; we did not run it |
 
 ## The incident
 

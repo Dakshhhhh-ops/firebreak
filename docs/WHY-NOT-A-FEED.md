@@ -30,8 +30,8 @@ We ran four equal pools on Blend's real pool code through the same stories. One 
 | 13 months: part of the time in which the price is refused | not counted | XLM 0.21%, USTRY 0.13%, EURC 0.23% | XLM 0.23%, USTRY 0.13%, EURC 0.24% | not counted |
 | **What it takes** |  |  |  |  |
 | Instructions for one loan | 5.4 million | 7.2 million | 20.0 million | 23.5 million |
-| Who has to change something | Nobody | Nobody. Whoever opens the pool names the feed | The pool gives the door its admin role. Every app that borrows there changes [two lines and handles one new answer](DOOR.md#for-an-app) | As with the door |
-| A pool that is already open |  | Never. A Blend pool keeps its feed | Yes, if its admin has the full role. We found [no large open pool](DOOR.md#limits) where that is so | Never, because of the feed |
+| Who has to change something | Nobody | Nobody. Whoever opens the pool names the feed | The pool gives the door its admin role. Every app that borrows there has to call the door: [three small changes in a script, more in a whole web app](DOOR.md#for-an-app) | As with the door |
+| A pool that is already open |  | Never. A Blend pool keeps its feed | Yes, if its admin has every right. We found [no large open pool](DOOR.md#limits) where that is so. Elsewhere it takes [a second contract](DOOR.md#a-pool-whose-admin-can-only-set-the-status), and stops less | Never, because of the feed |
 | What the owners must trust | One source | Two sources, and the code of the feed | Two sources, the code of the door and its engine (not audited), and their own key | All of that |
 <!-- table:end -->
 
@@ -56,7 +56,7 @@ While the pool's own source is silent, the plain pool and the one with only the 
 - You are sure enough that your two sources are never wrong together. Then nothing limits the loss.
 - You can live with a feed that can't be repaired. A Blend pool never changes its feed. If one of the two sources ends for good, the pool has no price from then on. A feed with an admin could be repaired, but then you trust that admin with every price. With the door, the owners can replace the second source, but not the pool's own one.
 
-**Take the door alone** if the pool is already open and its admin has the full role, or if liquidations have to go on while a source is silent.
+**Take the door alone** if the pool is already open, because it keeps its feed, or if liquidations have to go on while a source is silent.
 
 ## The nearest thing we know of
 

@@ -12,7 +12,7 @@
 
 The check and the loan are one transaction, so there is nothing to race, and no bot has to be awake. The pool's code stays as it is.
 
-**Why not just a better price feed?** With one wrong source, a feed that refuses it stops false loans too, and no app has to change. But an open pool [can't change its feed](https://github.com/blend-capital/blend-contracts-v2/blob/main/pool/src/pool/config.rs). While a feed is silent, no new liquidation can start. If both sources are wrong, only the door limits what leaves per hour. A new pool can have both, which lost least: [what we measured](docs/WHY-NOT-A-FEED.md).
+**Why not just a better price feed?** A Blend pool [can't change its feed](https://github.com/blend-capital/blend-contracts-v2/blob/main/pool/src/pool/config.rs) once it exists, and a feed has no say in how much money leaves. If every price source is wrong at once, the owners' ceiling still limits how much may leave per hour.
 
 <!-- attack:start (scripts/proof-table.ts) -->
 <picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/img/attack-still.svg"><img src="docs/img/attack.svg" width="700" alt="The same false price hits two equal lending pools. Before it, both pay an honest loan of $10. At the false price the pool without Firebreak pays the attacker's loans of $14, $1,000, $9,857, together $10,871. The pool with Firebreak refuses all of them, so the attacker gets $0. The last loan is transaction 7cb6554f3ab2f31f27f3378c89fbd182155ca85638bf2f96f15398e70205e309 on the pool without it and 425c3fd02863e5c3148676905a820235a397314fece7658a1af2dd68955bfa5a on the pool with it."></picture>
