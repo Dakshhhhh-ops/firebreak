@@ -329,7 +329,7 @@ The owner gains no power over the pool's reserves, oracle or other settings. The
 - **Recovery is DAO-only when the baseline came from fewer than two agreeing references.** This only happens if every fresh reference disagreed with the feed's median at the trip.
 - **`recover` reopens a pool only if no other Active policy on it trips right now**, reported or not, and each of them can be judged: its feed and references answer, the verdict is Ok, and with `require_ref` at least one reference is fresh. A neighbour with a stale feed or too little history holds the pool shut until it is back or the DAO acts. Otherwise it returns `OtherAssetTripping` or `EvidenceUnusable`.
 - **A pool takes at most 8 policies.** With 8, each with its own feed and four references, `recover` took 57.2M instructions, 25.7 MB of memory and 119 ledger entries on the built WASMs. `trigger` took 11.0M, 6.9 MB and 31, of which the evidence hash is about 0.2M instructions and no entry. Behind a status-admin contract it was 57.7M, 26.1 MB and 122 entries, and 11.4M, 8.0 MB and 33. Mainnet allowed 400M instructions, 400 entries, 200 disk reads and 40 MiB on 22 Dec 2026. The test feed keeps its rounds in fewer entries than Reflector, whose `prices(20)` read 21. That would put 8 policies near 280 entries, which is an estimate, not a measurement.
-- **Level 2 falls back to 4, not to Blend's own 5.** That happens when 75% of the backstop is queued, when the pool is at 5, or when it has left the status Firebreak set.
+- **Level 2 falls back to 4, not to Blend's own 5.** That happens when most of those who insure the pool queue to leave, when the pool is at 5, or when it has left the status Firebreak set.
 - **A failed call is never good news.** A stranger can make our calls to other contracts fail by calling from about 95 levels deep in a call stack. So a feed or reference that doesn't answer blocks recovery, and an unreachable guardian makes the call fail.
 - **A pool in setup (6) is never touched.** Restoring it would open a pool the DAO never opened.
 - `band_bps` can't exceed `max_dev_bps`, and a reference can't be the feed itself. Two references can't be the same SEP-40 contract (whatever asset they name) or the same Chainlink contract and id, because one party would then count as two that agree.
@@ -338,19 +338,19 @@ The owner gains no power over the pool's reserves, oracle or other settings. The
 
 Level 2 (on ice) stops borrowing. Level 4 (frozen) also stops supplying, including adding collateral. Withdraw and repay work at both.
 
-**Level 2 does not hold against backstop depositors who can bring the withdrawal queue to 75%.** They can queue, call `update_status` (2 to 5), unqueue, call it again (5 to 1) and borrow, all in one transaction. What others have already queued counts towards the 75%: with 29% queued, an attacker's 46% was enough in our test.
+**Level 2 does not always hold.** Blend's own rule can lift status 2 when most of those who insure the pool queue to leave, and somebody with enough money can bring that about.
 
 This works once per incident. The pool then stays open until someone calls `trigger`, which freezes it at 4, and no depositor can lift that. A borrow made in between has happened.
 
 **After `resolve`, nothing refreezes the pool.** A level 2 freeze that the DAO has taken over can be lifted by depositors in the same way, and `trigger` only acts if the evidence trips again. If the DAO wants the freeze to last, it should call `guardian.set_status(pool, 4)` first and `resolve` after. The same goes for `set_policy`, `remove_policy` and `set_mode(Shadow)` during an incident.
 
-Choose level 4 when one party, or a few who might act together, could bring the queue to 75%. The cost is that nobody can supply during a freeze. Borrowers can't add collateral, so repaying is their only way to avoid a liquidation, and liquidations go on. A false freeze costs them the same. Choose level 2 when the backstop is spread widely.
+Choose level 4 when one party, or a few who might act together, provide most of the insurance. The cost is that nobody can supply during a freeze. Borrowers can't add collateral, so repaying is their only way to avoid a liquidation, and liquidations go on. A false freeze costs them the same. Choose level 2 when the backstop is spread widely.
 
 **For Fixed v2.1 we recommend level 4**, the stricter choice, with the cost above.
 
 ## Limits
 
-- Restoring sets status 0, or 3 followed by `update_status` in the same call. It only undoes the engine's own freeze. Blend refuses both while 75% of the backstop is queued, so `recover` then fails with `GuardianRejected` until the queue drains or the DAO acts.
+- Restoring sets status 0, or 3 followed by `update_status` in the same call. It only undoes the engine's own freeze. Blend refuses both while most of those who insure the pool queue to leave, so `recover` then fails with `GuardianRejected` until the queue drains or the DAO acts.
 - If the DAO proposes a new admin for the pool (`propose_admin` or `return_admin`), the freeze becomes the DAO's, as after any DAO decision: `recover` then closes the incident as Resolved and leaves the pool alone.
 - A pool frozen at 4 for one asset stays at 4 until its last incident closes, even if the others ask for 2.
 - **Without references, one small step down can freeze an honest pool until the DAO acts.** The price drops by 7% and stays there for about 11 rounds (55 minutes), so the median follows. Nothing trips. When the honest price returns, it is just over 7.5% above the median and trips, with the low price as the baseline. It never comes back into that band. Anyone can do this on purpose, and on a thin market it is cheap. Two small steps up have the same effect, and so does a bad price that nobody reports until the median believes it. Nothing on-chain says which price was the true one, so the engine can't fix this by itself. Agreeing references do.

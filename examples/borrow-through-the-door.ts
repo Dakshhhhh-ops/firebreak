@@ -1,5 +1,5 @@
 // An app borrows from a pool that has the price door, with Blend's own toolkit. Testnet only, with a new wallet from friendbot.
-//   cd examples && npm ci && node borrow-through-the-door.ts      about two minutes, needs Node 22.18 or newer and no key
+//   cd examples && npm ci && node borrow-through-the-door.ts      about a minute and a half, needs Node 22.18 or newer and no key
 // The same loans go to two equal pools, one without the door and one with it: 10 sUSDC at the normal price, 1,000 sUSDC at February's false one.
 // Everybody shares these pools and their two test feeds. If it stops with an error, somebody else may have changed the prices in between: run it again.
 import { ContractErrorType, PoolContractV2, PoolV2, RequestType, parseError, parseResult, type Request } from '@blend-capital/blend-sdk';

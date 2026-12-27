@@ -12,6 +12,8 @@ Our tests, reviews and attacks are our own work. So since 27 December 2026 five 
 | [npm audit](https://docs.npmjs.com/cli/commands/npm-audit) 10.9.9, a public list of holes in JavaScript packages | What our library, the website, the pool census and the example for apps install | 16 | 13 | 3 |
 | [CodeQL](https://codeql.github.com) 2.27.7, by GitHub | All our TypeScript, JavaScript, Python and Rust, and the GitHub workflows | 13 | 3 | 10 |
 
+That is 159 different findings, because Scout reports 5 places twice: 17 fixed, 142 left. A hole in a JavaScript package counts once for each of our own packages that installs it.
+
 We found no fault in the contracts on the test network among these, and changed nothing in them. That is our own reading of every finding. Nobody outside has confirmed it. Where a tool was right and it matters:
 
 - The bot's journal used a version of SQLite with a known hole. **Fixed.**
@@ -55,7 +57,7 @@ Ask the door for its rule. That is free and needs no key. Here for the test USDC
 stellar contract invoke --id CA7UJJA2GIF4RFSJPAYNANOEMEKP5L2MVEL4V3FBDTCSVLKNP6K6MZEZ --network testnet --source-account GBW4N4PDM3UQPKG2EC3YMSYU77CAPMMLX5UCNC5KT7EZUQDR2VIUIOMX --send=no -- rule --asset CADSGUUB7IN4CX2RLDEZALOLJEAIXIA6VUODHNWKZT4G46NWG3WCVFYW
 ```
 
-It answered `{"cap":"25000000000","feed_decimals":14,"max_gap_bps":100}` on 27 December 2026: at most 2,500 USDC an hour, and at most 1% between the two price sources. To see when it changed, look through the door's transactions for calls of `set_rule`. A next version of the door should write an event.
+It answered `{"cap":"25000000000","feed_decimals":14,"max_gap_bps":100}` on 27 December 2026: at most 2,500 USDC an hour, and at most 1% between the price the door has judged and the price the pool itself uses. To see when it changed, look through the door's transactions for calls of `set_rule`. A next version of the door should write an event.
 
 ### What Scout can't tell us
 

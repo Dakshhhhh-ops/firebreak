@@ -6,7 +6,7 @@
 
 **Recommendation: Shadow only, for all three reserves.** In thirteen months the feed this pool reads had no bad print we could find, so nothing here shows that a live policy would have helped. If one policy is watched in shadow mode, watch XLM with the frozen thresholds and the Stellar-DEX feed as a required reference. That one was chosen on the earlier data and also held up on the later data. The choice for EURC did not hold up, and the choice for USDC rests on an artefact.
 
-**If it is ever switched on, we suggest level 4.** This study compared trip rules, not levels, and its JSON lists level 2. Level 4 is the stricter choice: whoever brings 75% of a pool's backstop into the withdrawal queue can lift level 2, and can't lift level 4. The cost is that nobody can add deposits or collateral during a freeze. When a policy trips doesn't depend on its level.
+**If it is ever switched on, we suggest level 4.** This study compared trip rules, not levels, and its JSON lists level 2. Level 4 is the stricter choice: Blend's own rule can lift level 2 when most of those who insure the pool queue to leave, and can't lift level 4. The cost is that nobody can add deposits or collateral during a freeze. When a policy trips doesn't depend on its level.
 
 ```sh
 cargo run --locked --release -p firebreak-backfill --bin fixed_example > eval/fixed-v2.1-example.json
