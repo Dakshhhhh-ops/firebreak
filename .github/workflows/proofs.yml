@@ -1,0 +1,30 @@
+name: proofs
+on:
+  push:
+    branches: [proofs]
+permissions:
+  contents: read
+jobs:
+  kani:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        part:
+          - math::
+          - rule::
+          - door::
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Install Kani 0.69.0
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -sSfL --retry 3 -o kani.tar.gz https://github.com/model-checking/kani/releases/download/kani-0.69.0/kani-0.69.0-x86_64-unknown-linux-gnu.tar.gz
+          echo "1e1085ea784c153027bc0160b37fc530efbebad31751158f2a8063684de23e35  kani.tar.gz" | sha256sum -c
+          cargo install --locked kani-verifier --version 0.69.0
+          cargo kani setup --use-local-bundle kani.tar.gz
+      - run: cargo kani -p firebreak-proofs -Z stubbing -Z unstable-options --harness-timeout 15m -j 4 --output-format terse --harness ${{ matrix.part }}
