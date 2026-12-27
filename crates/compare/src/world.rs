@@ -298,7 +298,6 @@ impl World {
             let health = 1.05 + (draw(hash, i) >> 16) as f64 / 65_536.0;
             loan(&person(), XLM, USDC, USDC_OWED / BORROWERS as i128, health)
         });
-        // The two who bring USDC come first: the borrowers need it.
         let mut late: Vec<Position> = std::vec![
             loan(&w.owing, USDC, XLM, XLM_OWED, 1.5),
             (w.victim.clone(), USDC, 40_000 * UNIT, USTRY, 10_000 * UNIT),
@@ -329,11 +328,11 @@ impl World {
             .map(|(token, n)| (SUPPLY, token, n.max(0)))
             .collect();
         w.submit(&w.lender, &deposits).unwrap();
-        early.iter().for_each(|p| w.enter(p));
+        w.enter(&early);
         for m in &story.moments[1..=WARM_UP] {
             w.publish(m);
         }
-        late.iter().for_each(|p| w.enter(p));
+        w.enter(&late);
         let ustry = [(SUPPLY_COLLATERAL, &w.tokens[USTRY], ATTACKERS_USTRY)];
         w.submit(&w.attacker, &ustry).unwrap();
         let percent = w.percent(&w.on_sale, USDC, asset);
@@ -344,12 +343,16 @@ impl World {
         (w, loans)
     }
 
-    fn enter(&self, (who, collateral, has, debt, owes): &Position) {
-        let list = [
-            (SUPPLY_COLLATERAL, &self.tokens[*collateral], *has),
-            (BORROW, &self.tokens[*debt], *owes),
-        ];
-        self.submit(who, &list).unwrap();
+    /// First all bring their collateral, then all borrow: some lend what others need.
+    fn enter(&self, people: &[Position]) {
+        for (who, collateral, has, ..) in people {
+            let list = [(SUPPLY_COLLATERAL, &self.tokens[*collateral], *has)];
+            self.submit(who, &list).unwrap();
+        }
+        for (who, _, _, debt, owes) in people {
+            let list = [(BORROW, &self.tokens[*debt], *owes)];
+            self.submit(who, &list).unwrap();
+        }
     }
 
     /// The door with the numbers from eval/thresholds.json, source B as its second source and a

@@ -78,6 +78,8 @@ If the plain pool loses less than the $10,871,338 that was really borrowed in Fe
 
 **Changed on 27 December, 20:33 UTC, still before the run and before the ledger closed:** the door is version 2 (commit `684f3b8`), which came out after the first text of these rules. With it, somebody who only adds, pays back or ends their own liquidation needs no price to pass. We added the question about ending a liquidation for free, because a false high price allows exactly that.
 
+**Changed on 27 December, 21:02 UTC, still before the run and before the ledger closed:** where XLM is cheap, the borrowers need more XLM as collateral than all lenders had in February. Then the pool holds that much more XLM. The door's ceiling stays 5% of February's deposits.
+
 ## What we knew before
 
 In February the issuer of USTRY published a right price every five minutes. So a guarded feed with that second source would have refused as well, and we expect no loan at the false price from it in the first story.
