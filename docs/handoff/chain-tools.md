@@ -70,7 +70,7 @@ steps[], setup[]                                                            // s
 foreign_guardian                                                            // a guardian that belongs to another DAO
 ```
 
-- **This policy freezes to level 4, not 2.** With 75% of the backstop queued for withdrawal, Blend's own rules can lift level 2, but not level 4. At level 4 borrowing and new supply are refused, repaying and withdrawing work.
+- **This policy freezes to level 4, not 2.** Blend's own rule can lift level 2 when most of those who insure the pool queue to leave. It can't lift level 4. At level 4 borrowing and new supply are refused, repaying and withdrawing work.
 - **A guardian with the wrong owner can't take the pool.** The multisig offers the admin contract to `foreign_guardian`, its DAO tries to accept, and the call fails on the ledger with WrongOwner (8). The multisig then withdraws the offer (`multisig_transactions.wrong_guardian`: 2).
 
 - **From today's setup to an Active policy takes 11 multisig transactions**: 5 for the hand-over, 2 for the policy, 4 for the rehearsal. Without the rehearsal it would be 7. The order is the one in contracts.md. A Soroban transaction carries one contract call, so they can't be combined without another contract.

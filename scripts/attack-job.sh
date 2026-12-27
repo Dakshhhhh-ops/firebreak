@@ -7,7 +7,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export GIT_TERMINAL_PROMPT=0
-minutes=${ATTACK_MINUTES:-25} every=${ATTACK_PUBLISH_SECONDS:-600} # 25 instead of 330 until version 2 of the door is on main, so that its pools take over soon
+minutes=${ATTACK_MINUTES:-330} every=${ATTACK_PUBLISH_SECONDS:-600}
 remote=${ATTACK_REMOTE:-https://github.com/${GITHUB_REPOSITORY:-}}
 # The token goes to git through the environment, so it is in no command line and no file.
 if [[ $remote == https://github.com/* ]]; then
@@ -43,7 +43,7 @@ put() {
   mkdir -p "$dir/logs" && cp eval/forward/live-log/.gitattributes eval/forward/live-log/vercel.json "$dir" || return 1
   # Whole lines only: the next one may be half written.
   head -n "$(wc -l <"$log")" "$log" >"$dir/logs/$(basename "$log")" || return 1
-  env -u GH_TOKEN -u GIT_CONFIG_VALUE_0 node scripts/attack-log.ts count --logs "$dir/logs" --json "$dir/summary.json" --md "$dir/README.md" --svg "$dir/badge.svg" >/dev/null || echo "::warning::the count was not updated" >&2
+  env -u GH_TOKEN -u GIT_CONFIG_VALUE_0 node scripts/attack-log.ts count --logs "$dir" --json "$dir/summary.json" --md "$dir/README.md" --svg "$dir/badge.svg" >/dev/null || echo "::warning::the count was not updated" >&2
   git -C "$dir" add -A || return 1
   if git -C "$dir" diff --cached --quiet; then return 0; fi
   git -C "$dir" -c user.name="${ATTACK_AUTHOR:-github-actions[bot]}" -c user.email="${ATTACK_EMAIL:-41898282+github-actions[bot]@users.noreply.github.com}" \

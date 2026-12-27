@@ -7,7 +7,7 @@ import { randomBytes } from 'node:crypto';
 import { mkdirSync, readFileSync, renameSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import {
-  Chain, Keypair, Operation, PASSPHRASE, POOL_STATUS, RequestType, SorobanDataBuilder, TESTNET_BID, TransactionBuilder,
+  Chain, Keypair, Operation, PASSPHRASE, POOL_STATUS, RequestType, SimulationError, SorobanDataBuilder, TESTNET_BID, TransactionBuilder,
   rpc, sha256, stellarAsset, xdr, type Args, type Sent,
 } from '../packages/sdk/src/index.ts';
 import { DEPLOYMENTS, ROOT, keep, loadKeys, loadRecord, saveRecord, type Role } from './lib.ts';
@@ -17,6 +17,7 @@ import {
 } from './door-lib.ts';
 
 const XLM_FEB = 16_093_480_931_573n; // Reflector's XLM price in the round before the big loan
+const LOW = NORMAL / 2n; // 0.53 for XLM: a false price that lets anyone liquidate a healthy borrower
 
 const chain = new Chain();
 await chain.assertTestnet();
@@ -210,13 +211,14 @@ async function story(): Promise<void> {
   };
 
   console.log('getting ready');
-  const [attacker, attackerDoor, user, userDoor, patient, second, late] = await w.wallets(7);
+  const [attacker, attackerDoor, user, userDoor, patient, second, late, borrower, stranger] = await w.wallets(9);
   // An earlier run may have stopped in the middle.
   await setup(usualPrices(), 'normal prices in feed A');
   if (!(await chain.view(c('door'), 'installed'))) await setup(install(), 'the door is installed again');
   await setup(at(attacker, 'open', pledge)(), 'the attacker\'s collateral, open pool');
   for (const [who, name] of [[attackerDoor, 'the attacker'], [patient, 'the patient attacker'], [second, 'the patient attacker\'s second wallet']] as const) await setup(at(who, 'door', pledge)(), `${name}'s collateral, door pool`);
   await setup(at(user, 'open', pledge, smallLoan)(), 'an ordinary user of the open pool: the same collateral, 10 sUSDC borrowed');
+  await setup(through(borrower, pledge, { ...smallLoan, amount: 100n * UNIT })(), 'a borrower of the door pool: the same collateral, 100 sUSDC borrowed through the door');
   await setup(chain.invoke(keys.deployer, c('token_usdc'), 'mint', { to: userDoor.publicKey(), amount: UNIT }), '1 sUSDC for the user of the door pool, to pay the interest later');
 
   console.log('normal prices');
@@ -262,6 +264,20 @@ async function story(): Promise<void> {
   console.log('normal prices again');
   await write('both', 'Both feeds say 1.057 again', 'accepted', 'Done', await usualPrices(), 'normal prices in both feeds');
   await step('door', `A new user puts ${XLM_IN} XLM in and borrows 10 sUSDC, through the door`, late, 'lent', 'Done', '+0++', through(late, pledge, smallLoan));
+
+  console.log('a liquidation at a false price');
+  await allow('feed_a', NORMAL, LOW, 'feed A can now be given a price that is too low');
+  await write('both', 'One source is wrong again, this time too low: feed A says 0.53 for XLM after 1.057', 'accepted, nobody judges it here', 'Done', await w.stage(keys.anyone, 'feed_a', true), 'the newest of 20 rounds in feed A is bad, feed B says 1.057');
+  const auction = { auction_type: 0, user: borrower.publicKey() };
+  const upForAuction = () => chain.view(c('door_pool'), 'get_auction', auction).then(() => true, (e) => { if (e instanceof SimulationError) return false; throw e; });
+  sent = await chain.invoke(stranger, c('door_pool'), 'new_auction', { ...auction, bid: [c('token_usdc')], lot: [c('collateral')], percent: 100 });
+  check(await upForAuction(), 'the liquidation did not start');
+  await write('door', `A stranger starts to liquidate a borrower who owes 100 sUSDC against ${XLM_IN} XLM, straight at the pool`, 'works, the door does not see liquidations', 'Done', sent, 'the whole loan is up for auction');
+  await step('door', 'The borrower puts 100 XLM more in and ends the liquidation, in one transaction through the door', borrower, 'works at any price, because nothing in it takes money out', 'Done', '00+0',
+    through(borrower, { ...pledge, amount: 100n * UNIT }, { address: borrower.publicKey(), amount: 0n, request_type: RequestType.DeleteLiquidationAuction }));
+  check(!(await upForAuction()), 'the liquidation is still there');
+  await step('door', 'At the same false price the borrower asks for 10 sUSDC more, through the door', borrower, 'the door refuses, the second source disagrees', 'Refused: Abnormal', '0000', through(borrower, smallLoan));
+  await setup(usualPrices(), 'normal prices in feed A');
 
   console.log('the way out');
   const admin = () => chain.view<string>(c('door_pool'), 'get_admin'), least = async () => (await chain.view<{ min_collateral: bigint }>(c('door_pool'), 'get_config')).min_collateral;

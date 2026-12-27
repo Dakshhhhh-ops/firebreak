@@ -356,8 +356,9 @@ fn a_fill_is_judged_by_what_it_brings() {
     assert_eq!(t.holds(&t.spare).0, 0);
 }
 
-/// One false low price starts a liquidation, on this pool as on any. The victim
-/// can cancel it through the door as soon as the price is normal again.
+/// One false low price starts a liquidation, on this pool as on any. The victim can
+/// cancel it through the door as soon as the pool's own price is normal again. See
+/// attacks.rs for what they can do before that.
 #[test]
 fn a_false_liquidation_can_be_cancelled() {
     let t = setup();
@@ -367,8 +368,7 @@ fn a_false_liquidation_can_be_cancelled() {
     t.pool
         .new_auction(&0, &t.user.address, &debt, &collateral, &50);
     let cancel = [(DELETE_AUCTION, &t.user.address, 0)];
-    let answer = t.through(&t.user, &cancel);
-    assert_eq!(answer, refused(&w.ustry, Why::Abnormal));
+    assert_eq!(t.through(&t.user, &cancel), Err(Some(INVALID_HF))); // the pool's answer
     t.round(ONE);
     assert_eq!(t.direct(&t.user, &cancel), Err(Some(MIN_COLLATERAL)));
     assert_eq!(t.through(&t.user, &cancel), DONE);

@@ -2,10 +2,11 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
-  Chain, Mode, RequestType, TESTNET_HORIZON, busy, envelopeMatches, evidenceHash, onChainError, readIncident, scValToNative, sha256, sleep, xdr, type EvidenceInput, type Incident, type Sent,
+  Address, Chain, Mode, RequestType, TESTNET_HORIZON, busy, envelopeMatches, evidenceHash, onChainError, readIncident, scValToNative, sha256, sleep, xdr, type EvidenceInput, type Incident, type Sent,
 } from '../packages/sdk/src/index.ts';
 import { DEPLOYMENTS, EVIDENCE, FIXED_V2, RECORD, ROOT, callOf, creationOf, loadRecord, type ContractEntry, type Record_, type TxEntry } from './lib.ts';
 import { BLEND_REFUSES, CLOSED, DOOR_RECORD, LOG_RECORD, WHY, answerOf, paidOut, type DoorRecord } from './door-lib.ts';
+import type { SwitchRecord } from './switch.ts'; // only the type, because switch.ts runs when it is loaded
 
 const args = process.argv.slice(2);
 const offline = args.includes('--offline');
@@ -60,6 +61,14 @@ for (const { where, r } of pairs) {
   for (const s of r.story?.steps ?? []) txs.push([`${where} story, ${s.pool}: ${s.step}`, s.tx]);
   for (const t of r.story?.setup ?? []) txs.push([`${where} story setup: ${t.note}`, t]);
 }
+/** The door at a pool whose admin can only set the status. One pool, so it isn't a pair. */
+const sw = loadRecord<SwitchRecord>(join(DEPLOYMENTS, 'testnet-switch.json'));
+if (sw) {
+  contracts.push(...inside('switch', sw.contracts));
+  for (const [n, t] of Object.entries(sw.transactions)) txs.push([`switch: ${n}`, t]);
+  for (const s of sw.story?.steps ?? []) txs.push([`switch story: ${s.step}`, s.tx]);
+  for (const t of sw.story?.setup ?? []) txs.push([`switch story setup: ${t.note}`, t]);
+}
 const known = new Set(txs.map(([, t]) => t.hash));
 
 const files = new Map<string | null, any>();
@@ -67,16 +76,17 @@ function saved(hash: string | null): any {
   if (!files.has(hash)) files.set(hash, JSON.parse(readFileSync(join(EVIDENCE, `${hash}.json`), 'utf8')));
   return files.get(hash);
 }
-/** What a transaction returned. Its result holds a hash of that value and the events, so the value can't be edited alone. */
-function returned(hash: string | null): unknown {
+/** What a transaction returned, and its events. Its result holds a hash of both, so neither can be edited alone. */
+function outcomeOf(hash: string | null): { value: unknown; events: xdr.ContractEvent[] } {
   const { resultXdr, resultMetaXdr } = saved(hash);
   const { operations, sorobanMeta } = (xdr.TransactionMeta.fromXDR(resultMetaXdr, 'base64') as unknown as { v4: { operations: { events: xdr.ContractEvent[] }[]; sorobanMeta: { returnValue: xdr.ScVal } } }).v4;
   const { returnValue } = sorobanMeta;
-  const image = new xdr.InvokeHostFunctionSuccessPreImage({ returnValue, events: operations.flatMap((o) => o.events) });
+  const events = operations.flatMap((o) => o.events), image = new xdr.InvokeHostFunctionSuccessPreImage({ returnValue, events });
   const result = xdr.TransactionResult.fromXDR(resultXdr, 'base64').toJson() as { result: { tx_success?: { op_inner: { invoke_host_function: { success: string } } }[] } };
   if (result.result.tx_success?.[0].op_inner.invoke_host_function.success !== sha256(image.toXDR())) throw new Error(`the saved return value of ${hash} doesn't match its result`);
-  return scValToNative(returnValue);
+  return { value: scValToNative(returnValue), events };
 }
+const returned = (hash: string | null) => outcomeOf(hash).value;
 const seconds = (from: TxEntry, to: TxEntry) => Number(saved(to.hash).createdAt) - Number(saved(from.hash).createdAt);
 
 // ---- files in this repo
@@ -95,6 +105,8 @@ const PAIR_WASM = {
   engine: 'firebreak_policy.wasm', door: 'firebreak_door.wasm', flash_receiver: 'flash_receiver.wasm',
 };
 for (const { where } of pairs) for (const [n, f] of Object.entries(PAIR_WASM)) REPO_WASM[`${where}.${n}`] = f;
+const SWITCH_WASM = { ...PAIR_WASM, pool: 'vendor/blend-v2/pool.wasm', status_admin: 'vendor/pool-status-admin/pool_status_admin.wasm', switch: 'firebreak_switch.wasm' };
+for (const [n, f] of Object.entries(SWITCH_WASM)) REPO_WASM[`switch.${n}`] = f;
 for (const [name, c] of contracts)
   if (REPO_WASM[name])
     await attempt(`${name} is deployed from ${REPO_WASM[name]}`, async () => {
@@ -319,6 +331,71 @@ for (const { where, r } of pairs) {
     const same = JSON.stringify([loss, next].map((c) => String((c.args![3] as { amount: bigint }[])[0].amount)));
     return loss.on === id('door') && next.on === id('door') && loss.s.answer === 'Done' && loss.s.usd! > 9_000 && next.s.answer === 'contract #2' && same === JSON.stringify(Array(2).fill(r.loans[2].amount)) ? null : 'the two steps are missing or came out differently';
   });
+  await attempt(`${where} story: at a price that was too low, a borrower ended a liquidation through the door, and the door still refused a loan`, async () => {
+    const at = steps.findIndex((s) => s.tx.call === 'new_auction');
+    if (at < 1) return 'it is not in the record';
+    const [price, start, end, ask] = steps.slice(at - 1, at + 3).map((s) => ({ ...callOf(saved(s.tx.hash).envelopeXdr), s, ledger: s.tx.ledger }));
+    const staging = calls.find((c) => c.on === id('feed_a') && c.call === 'allow_staging' && c.t.ledger <= price.ledger)!.args![0] as { normal: bigint; bad: bigint }[], restored = calls.findLast((c) => c.on === id('feed_a') && c.call === 'stage' && c.t.ledger > price.ledger)!;
+    const user = start.args![1], types = (c: typeof end) => (c.args![3] as { request_type: number }[]).map((q) => q.request_type).join();
+    if (price.on !== id('feed_a') || price.call !== 'stage' || price.args![0] !== true || staging[0].bad >= staging[0].normal) return `${price.s.tx.hash} is not a price that is too low`;
+    if (start.on !== id('door_pool') || !start.s.tx.ok || start.args![0] !== 0) return `${start.s.tx.hash} started no liquidation`;
+    if ([end, ask].some((c) => c.on !== id('door') || c.call !== 'submit' || c.args![0] !== user) || restored.t.ledger < ask.ledger) return 'the two requests are not from this borrower through the door at the same price';
+    const ended = outcomeOf(end.s.tx.hash).events.some((e) => Address.contract(Buffer.from(e.contractId!.value)).toString() === id('door_pool') && (e.body as unknown as { v0: { topics: xdr.ScVal[] } }).v0.topics.map((t) => scValToNative(t)).join() === `delete_auction,0,${user}`);
+    return types(end) === '2,9' && end.s.answer === 'Done' && ended && types(ask) === '4' && ask.s.answer === 'Refused: Abnormal' ? null : `${end.s.tx.hash} did not end the liquidation, or ${ask.s.tx.hash} was not refused`;
+  });
+}
+
+// ---- the door at a pool whose admin can only set the status, from the signed transactions and their results alone
+if (sw) {
+  const id = (n: string) => sw.contracts[n].id, owner = sw.owners.account, feed = [sw.accounts.deployer, ['Other', 'USD'], 14, 300];
+  for (const { r } of pairs.slice(0, 1)) report(r.contracts.door.wasm_sha256 === sw.contracts.door.wasm_sha256, 'switch: the door has the same code as at the pairs of pools');
+  for (const [name, want] of Object.entries({ feed_a: feed, feed_b: feed, status_admin: [owner], engine: [owner, owner], switch: [owner, id('pool'), sw.closed_status], door: [owner, id('switch'), id('engine')] }))
+    await attempt(`switch.${name} was created from this code, with the right owner`, async () => {
+      const made = creationOf(saved(sw.contracts[name].tx).envelopeXdr);
+      return made?.id === id(name) && made.wasm === sw.contracts[name].wasm_sha256 && JSON.stringify(made.args) === JSON.stringify(want) ? null : `it was made as ${JSON.stringify(made)}`;
+    });
+  type Ask = { address: string; amount: bigint; request_type: number };
+  const steps = (sw.story?.steps ?? []).map((s) => ({ s, ...callOf(saved(s.tx.hash).envelopeXdr) })), asks = (args: unknown[] = []) => args[3] as Ask[];
+  await attempt('switch story: every answer and every dollar paid out follows from the results', async () => {
+    const pools = { ...sw, story: undefined, contracts: { ...sw.contracts, open_pool: sw.contracts.pool, door_pool: sw.contracts.pool } };
+    for (const { s, args } of steps) {
+      const value = s.tx.ok ? returned(s.tx.hash) : undefined, answer = answerOf({ ok: s.tx.ok, value, raw: saved(s.tx.hash) } as Sent);
+      if (answer !== s.answer) return `${s.tx.hash} came to ${answer}, the record says ${s.answer}`;
+      if (s.refused && (s.refused.asset !== (value as string[])[1] || s.refused.why !== WHY[(value as number[])[2]])) return `${s.tx.hash} was refused for ${value}`;
+      const usd = s.usd === undefined ? undefined : s.tx.ok ? paidOut(pools, saved(s.tx.hash).resultMetaXdr, args![0] as string) : 0;
+      if (usd !== s.usd) return `${s.tx.hash} paid out ${usd}, the record says ${s.usd}`;
+    }
+    return null;
+  });
+  await attempt("switch story: at one bad price February's loans were asked for in order in three places, and paid only before the door came", async () => {
+    const mine = steps.filter(({ s }) => s.loan !== undefined), places = [['pool', 'Done'], ['pool', 'contract #1206'], ['door', 'Refused: Abnormal']];
+    const came = steps.findIndex((c) => c.call === 'install');
+    if (mine.length !== 9) return `${mine.length} loans`;
+    for (const [i, c] of mine.entries()) {
+      const [on, answer] = places[Math.floor(i / 3)], l = sw.loans[i % 3], [ask, ...more] = asks(c.args), at = steps.indexOf(c);
+      const staged = steps.slice(0, at).findLast((p) => p.on === id('feed_a') && p.call === 'stage')?.args?.[0];
+      const right = c.s.loan === i % 3 && c.on === id(on) && c.call === 'submit' && !more.length && ask.address === id(l.token) && String(ask.amount) === l.amount && ask.request_type === RequestType.Borrow;
+      if (!right || c.s.answer !== answer || staged !== true || at > came !== i > 2) return `${c.s.tx.hash} is not loan ${(i % 3) + 1} at the ${on} with the answer ${answer}`;
+    }
+    return null;
+  });
+  await attempt('switch story: it shows what the switch leaves open, and the loss follows from the signed amounts', async () => {
+    const debt = steps.flatMap(({ s }) => (s.lost_usd === undefined ? [] : [s])), out = steps.filter(({ s }) => s.lost_usd !== undefined);
+    let left = BigInt(sw.collateral);
+    for (const c of out) {
+      left -= asks(c.args)[0].amount;
+      if (c.s.lost_usd !== Math.round((100 - (Number(left) / 1e7) * sw.prices.normal) * 100) / 100 || asks(c.args)[0].request_type !== RequestType.WithdrawCollateral) return `${c.s.tx.hash} did not cost ${c.s.lost_usd}`;
+    }
+    return debt.length === 2 && out[0].on === id('pool') && out[1].on === id('door') ? null : 'the two steps are missing';
+  });
+  await attempt('switch story: two calls in and one call out, each with 4 signatures of the owners', async () => {
+    const moves = steps.filter((c) => ['hand_over', 'install', 'give_back'].includes(c.call));
+    for (const { s } of moves) {
+      const { v1 } = xdr.TransactionEnvelope.fromXDR(saved(s.tx.hash).envelopeXdr, 'base64') as unknown as { v1: { signatures: unknown[] } };
+      if (v1.signatures.length !== sw.owners.threshold) return `${s.tx.hash} has ${v1.signatures.length} signatures`;
+    }
+    return moves.map((c) => c.call).join() === 'hand_over,install,give_back,hand_over,install' ? null : moves.map((c) => c.call).join();
+  });
 }
 
 // ---- network
@@ -420,6 +497,22 @@ else {
     await attempt(`${where}: the door has the recorded rules, and its engine asks feed B as well as feed A`, async () => {
       for (const { asset, symbol, cap, max_gap_bps } of r.rules) {
         const rule = await chain.view<{ cap: bigint; max_gap_bps: number }>(id('door'), 'rule', { asset }), policy = await chain.view<{ feed: string; refs: { source: [string, string] }[] }>(id('engine'), 'policy', { pool: pools[1], asset });
+        if (String(rule.cap) !== cap || rule.max_gap_bps !== max_gap_bps || policy.feed !== id('feed_a') || policy.refs.length !== 1 || !plain(policy.refs[0].source).includes(id('feed_b'))) return `${symbol}: ${plain({ rule, policy })}`;
+      }
+      return null;
+    });
+  }
+  if (sw) {
+    const id = (n: string) => sw.contracts[n].id;
+    await attempt('switch: the pool obeys the status admin, that one the switch, and the switch the door, which has it frozen', async () => {
+      const [admin, owner, inCharge, { status }, installed] = await Promise.all([chain.view(id('pool'), 'get_admin'), chain.view(id('status_admin'), 'get_owner'), chain.view(id('switch'), 'get_admin'), chain.view<{ status: number }>(id('pool'), 'get_config'), chain.view(id('door'), 'installed')]);
+      return admin === id('status_admin') && owner === id('switch') && inCharge === id('door') && status === sw.closed_status && installed ? null : `${admin}, ${owner}, ${inCharge}, status ${status}, installed ${installed}`;
+    });
+    await attempt('switch: the pool was deployed by the recorded factory', async () => ((await chain.view(rec.contracts.pool_factory.id, 'is_pool', { pool_address: id('pool') })) ? null : 'is_pool is false'));
+    await attempt('switch: the door has the recorded rules, and its engine asks feed B as well as feed A', async () => {
+      const plain = (v: unknown) => JSON.stringify(v, (_k, x) => (typeof x === 'bigint' ? String(x) : x));
+      for (const { asset, symbol, cap, max_gap_bps } of sw.rules) {
+        const rule = await chain.view<{ cap: bigint; max_gap_bps: number }>(id('door'), 'rule', { asset }), policy = await chain.view<{ feed: string; refs: { source: [string, string] }[] }>(id('engine'), 'policy', { pool: id('switch'), asset });
         if (String(rule.cap) !== cap || rule.max_gap_bps !== max_gap_bps || policy.feed !== id('feed_a') || policy.refs.length !== 1 || !plain(policy.refs[0].source).includes(id('feed_b'))) return `${symbol}: ${plain({ rule, policy })}`;
       }
       return null;

@@ -1,5 +1,5 @@
 // An app borrows from a pool that has the price door, with Blend's own toolkit. Testnet only, with a new wallet from friendbot.
-//   cd examples && npm ci && node borrow-through-the-door.ts      about two minutes, needs Node 22.18 or newer and no key
+//   cd examples && npm ci && node borrow-through-the-door.ts      about a minute and a half, needs Node 22.18 or newer and no key
 // The same loans go to two equal pools, one without the door and one with it: 10 sUSDC at the normal price, 1,000 sUSDC at February's false one.
 // Everybody shares these pools and their two test feeds. If it stops with an error, somebody else may have changed the prices in between: run it again.
 import { ContractErrorType, PoolContractV2, PoolV2, RequestType, parseError, parseResult, type Request } from '@blend-capital/blend-sdk';
@@ -8,7 +8,7 @@ import record from '../deployments/testnet-door.json' with { type: 'json' };
 
 const { open_pool, door_pool, door, token_usdc, collateral, feed_a, feed_b } = record.contracts;
 
-// ---------------------------------------------------------------- what changes in an app: two lines, and one new case
+// ---------------------------------------------------------------- what changes in this script: two lines, and one new case. A web app needs more, see blend-ui
 const withoutDoor = {
   callee: open_pool.id,
   read: readPool,
@@ -35,6 +35,7 @@ const REASONS = [
   'its price is missing or too old. Try again in a few minutes.',
   'its second price source did not answer in time. Try again in a few minutes.',
   'the pool still uses another price than the one that was checked. Try again in a few minutes.',
+  'the contract that checks prices failed. Try again later.',
 ];
 
 // ---------------------------------------------------------------- the same for both pools

@@ -18,7 +18,7 @@
 <text x="370" y="476" font-size="44" fill="#b23a0a" font-weight="700" text-anchor="end" class="s s27-34">$14</text>
 <text x="370" y="476" font-size="44" fill="#b23a0a" font-weight="700" text-anchor="end" class="s s34-41">$1,014</text>
 <text x="370" y="476" font-size="44" fill="#b23a0a" font-weight="700" text-anchor="end" class="s s41-100">$10,871</text>
-<g class="s s41-100"><text x="40" y="514" font-size="23" fill="#4d5d6c">Last one: <tspan font-family="Consolas,Menlo,DejaVu Sans Mono,monospace">7cb6554f3ab2f31f</tspan></text></g>
+<g class="s s41-100"><text x="40" y="514" font-size="23" fill="#4d5d6c">Last one: <tspan font-family="Consolas,Menlo,DejaVu Sans Mono,monospace">e57a6a0de818134a</tspan></text></g>
 <rect x="410" y="112" width="370" height="420" rx="8" fill="#f1f4f6"/>
 <text x="430" y="152" font-size="29" font-weight="700">With Firebreak</text>
 <text x="430" y="187" font-size="26" fill="#4d5d6c">Checks the price first</text>
@@ -29,7 +29,7 @@
 <path d="M430 430H760" stroke="#cfd7de" stroke-width="2"/>
 <text x="430" y="473" font-size="25" fill="#4d5d6c">Attacker got</text>
 <text x="760" y="476" font-size="44" fill="#1f5fa8" font-weight="700" text-anchor="end">$0</text>
-<g class="s s64-100"><text x="430" y="514" font-size="23" fill="#4d5d6c">Last one: <tspan font-family="Consolas,Menlo,DejaVu Sans Mono,monospace">425c3fd02863e5c3</tspan></text></g>
+<g class="s s64-100"><text x="430" y="514" font-size="23" fill="#4d5d6c">Last one: <tspan font-family="Consolas,Menlo,DejaVu Sans Mono,monospace">0044d3a6eaa2a975</tspan></text></g>
 <text x="20" y="570" font-size="26" fill="#4d5d6c">Real transactions on Stellar's test network, 27 December 2026.</text>
 <text x="20" y="602" font-size="26" fill="#4d5d6c">Test tokens. We set the false price. No bot was running.</text>
 </svg>
