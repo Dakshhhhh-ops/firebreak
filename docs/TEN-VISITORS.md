@@ -10,7 +10,7 @@ Several people may open [the site](https://firebreak-stellar.vercel.app) in the 
 |---|---|
 | chrome | Chromium, 1920 x 1080 |
 | firefox | Firefox, 1920 x 1080 |
-| safari | WebKit, the engine of Safari, on a Mac, 1920 x 1080 |
+| safari | WebKit, the engine of Safari, 1920 x 1080 |
 | iphone | WebKit with the screen and touch of an iPhone 15 |
 | android | Chromium with the screen and touch of a Pixel 7 |
 | tablet | WebKit with the screen and touch of an iPad |
@@ -31,6 +31,14 @@ Several people may open [the site](https://firebreak-stellar.vercel.app) in the 
 
 **The run fails** if one press is a failure, if a visitor has no true result after three presses, or if a step of the tour can't be finished. We also count, and publish: errors in the browser's console, requests that failed, text that is cut off or lies on other text, links that lead nowhere, things the keyboard can't reach, the time until a page can be used, the time until the result, and the time spent waiting for a turn.
 
-**What is not like real life.** The ten share two internet addresses, so a server that limits each address may turn them away sooner than ten people. Eight of the ten read the main network from the site's spare server, because other programs of ours need the first one. WebKit is Safari's engine, not Safari.
+**Trouble on purpose.** In a second kind of run we break something around the site and look at what one visitor sees. These rules were written before the first of those runs.
+
+- *The test money service* refuses, needs 40 seconds, or never answers. *The test network* refuses, is overloaded, or never answers. The visitor must be told within four minutes, and a press after the trouble must give a true result.
+- *The visitor* loses the line for a minute, sleeps the phone, loads the page again, or opens two tabs. No press may be a failure.
+- *Somebody leaves* while the price is wrong, or while the live page's pool is stopped. The next one, who comes at once, must get a true result without help.
+- *The prices* are more than a day old. The page must write fresh ones and then give a true result.
+- *Something else is missing:* the main network's servers, the newest count of the attack log, or one file of the site. The page must say so. An empty page is a failure.
+
+**What is not like real life.** The ten share two internet addresses, so a server that limits each address may turn them away sooner than ten people. Eight of the ten read the main network from another public server than usual, because other programs of ours need that one. WebKit is Safari's engine, not Safari.
 
 Every run is published, also the bad ones.

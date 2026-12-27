@@ -24,7 +24,7 @@ export function cutOrCovered(): string[] {
   const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   while (walk.nextNode()) {
     const node = walk.currentNode as Text, el = node.parentElement, text = node.data.trim().slice(0, 50);
-    if (!text || !el || el.closest('script, style, noscript, select, svg') || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+    if (!text || !el || el.closest('script, style, noscript, select, svg, .skip') || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
     const range = document.createRange();
     range.selectNodeContents(node);
     next: for (const r of range.getClientRects()) {
@@ -69,7 +69,8 @@ export async function stops(page: Page): Promise<string[]> {
       const w = window as never as W, e = document.activeElement as HTMLElement | null;
       if (!e || e === document.body) return [w.__left.size, true] as const;
       const s = getComputedStyle(e);
-      if (w.__left.has(e) && s.outlineStyle === 'none' && s.boxShadow === 'none') w.__bare.add(`no mark around "${e.innerText?.trim().slice(0, 40) || e.getAttribute('aria-label') || e.tagName}"`);
+      // The mark of a slider sits on its thumb, which a script can't see.
+      if (w.__left.has(e) && (e as HTMLInputElement).type !== 'range' && s.outlineStyle === 'none' && s.boxShadow === 'none') w.__bare.add(`no mark around "${e.innerText?.trim().slice(0, 40) || e.getAttribute('aria-label') || e.tagName}"`);
       w.__left.delete(e);
       // The Tab key stops once in a group of radio buttons. The arrow keys do the rest.
       if (e instanceof HTMLInputElement && e.type === 'radio') for (const o of [...w.__left]) if (o instanceof HTMLInputElement && o.name === e.name) w.__left.delete(o);

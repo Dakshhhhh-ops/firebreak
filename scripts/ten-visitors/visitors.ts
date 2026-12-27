@@ -1,6 +1,6 @@
 // Ten simulated visitors take the tour of JUDGE.md at the same moment, each in a real browser. The rules and the results: docs/TEN-VISITORS.md
 //   node visitors.ts plan               names a ledger that doesn't exist yet, waits for it, and draws from its hash
-//   node visitors.ts visit <linux|mac>  sends the visitors of this machine. PLAN holds what plan printed
+//   node visitors.ts visit <a|b>        sends the visitors of this machine. PLAN holds what plan printed
 //   node visitors.ts links <folder>     opens every link the visitors saw, once
 //   node visitors.ts table <folder>     counts the saved visits again and looks up every transaction on the test network
 import { appendFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -16,21 +16,21 @@ const POOL = 'CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO';
 /** All ten press the big button within this many seconds, and nobody presses it more often than this. */
 const WINDOW = 10, PRESSES = 3;
 
-export interface Visitor { name: string; what: string; on: 'linux' | 'mac'; type: BrowserType; screen: BrowserContextOptions; launch?: LaunchOptions; slow?: boolean; keyboard?: boolean }
+export interface Visitor { name: string; what: string; on: 'a' | 'b'; type: BrowserType; screen: BrowserContextOptions; launch?: LaunchOptions; slow?: boolean; keyboard?: boolean }
 const big = { viewport: { width: 1920, height: 1080 } };
 export const VISITORS: Visitor[] = [
-  { name: 'chrome', what: 'Chromium, big screen', on: 'linux', type: chromium, screen: big },
-  { name: 'firefox', what: 'Firefox, big screen', on: 'linux', type: firefox, screen: big },
-  { name: 'safari', what: "WebKit (Safari's engine), big screen", on: 'mac', type: webkit, screen: big },
-  { name: 'iphone', what: 'WebKit, iPhone 15', on: 'mac', type: webkit, screen: devices['iPhone 15'] },
-  { name: 'android', what: 'Chromium, Pixel 7', on: 'linux', type: chromium, screen: devices['Pixel 7'] },
-  { name: 'tablet', what: 'WebKit, iPad', on: 'mac', type: webkit, screen: devices['iPad (gen 7)'] },
-  { name: 'laptop', what: 'Firefox, small laptop', on: 'linux', type: firefox, screen: { viewport: { width: 1280, height: 600 } } },
+  { name: 'chrome', what: 'Chromium, big screen', on: 'a', type: chromium, screen: big },
+  { name: 'firefox', what: 'Firefox, big screen', on: 'a', type: firefox, screen: big },
+  { name: 'safari', what: "WebKit (Safari's engine), big screen", on: 'b', type: webkit, screen: big },
+  { name: 'iphone', what: 'WebKit, iPhone 15', on: 'b', type: webkit, screen: devices['iPhone 15'] },
+  { name: 'android', what: 'Chromium, Pixel 7', on: 'a', type: chromium, screen: devices['Pixel 7'] },
+  { name: 'tablet', what: 'WebKit, iPad', on: 'b', type: webkit, screen: devices['iPad (gen 7)'] },
+  { name: 'laptop', what: 'Firefox, small laptop', on: 'b', type: firefox, screen: { viewport: { width: 1280, height: 600 } } },
   // The numbers of "Slow 3G" in Chrome's own tools.
-  { name: 'slow', what: 'Chromium, phone on slow 3G', on: 'linux', type: chromium, screen: devices['Pixel 5'], slow: true },
-  { name: 'keyboard', what: 'Chromium, keyboard only', on: 'linux', type: chromium, screen: { viewport: { width: 1280, height: 800 } }, keyboard: true },
+  { name: 'slow', what: 'Chromium, phone on slow 3G', on: 'a', type: chromium, screen: devices['Pixel 5'], slow: true },
+  { name: 'keyboard', what: 'Chromium, keyboard only', on: 'a', type: chromium, screen: { viewport: { width: 1280, height: 800 } }, keyboard: true },
   // The browser's own setting for the size of text: 32 instead of 16.
-  { name: 'large-text', what: 'Chromium, text at 200%, reduced motion', on: 'linux', type: chromium, screen: { viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' }, launch: { args: ['--blink-settings=defaultFontSize=32,defaultFixedFontSize=26'] } },
+  { name: 'large-text', what: 'Chromium, text at 200%, reduced motion', on: 'b', type: chromium, screen: { viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' }, launch: { args: ['--blink-settings=defaultFontSize=32,defaultFixedFontSize=26'] } },
 ];
 
 export interface Plan { ledger: number; hash: string; press_at: number; offsets: Record<string, number>; twice: string[] }
@@ -112,6 +112,16 @@ export async function rob(v: Visitor, page: Page, visit: 1 | 2 = 1): Promise<Pre
   return { visit, at, seconds: Math.round((end - at) / 100) / 10, queue: Math.round(queue * 10) / 10, label: over ? (await done.innerText()).trim() : 'no end within 240 seconds', said, seen };
 }
 
+export const LIVE = /throwaway test key|run every step again/i;
+/** Presses the button of the live page and waits for the end, up to five minutes. `why`: what stands at the step where it stopped. */
+export async function live(v: Visitor, page: Page): Promise<{ text: string; why: string }> {
+  await press(v, page, page.getByRole('button', { name: LIVE }).first());
+  await page.waitForTimeout(1_000);
+  const end = page.getByText(/^(All steps ran|It stopped at a step)/).first();
+  await end.waitFor({ timeout: 300_000 });
+  return { text: await end.innerText(), why: (await page.locator('.try p.bad').allInnerTexts()).join(' | ') };
+}
+
 /** Two at a time on each machine ask the main network: its public servers limit how much one address may ask. */
 let asking = 0;
 async function inTurn<T>(job: () => Promise<T>): Promise<T> {
@@ -120,11 +130,14 @@ async function inTurn<T>(job: () => Promise<T>): Promise<T> {
   try { return await job(); } finally { asking--; }
 }
 
-/** The site asks one main network server first and a spare one second. Our recorders need the first, so only two of the ten really ask it. The others are answered by the spare one. */
-const FIRST = 'https://mainnet.sorobanrpc.com/**', SPARE = 'https://rpc.lightsail.network';
+/** The site asks one main network server first and a spare one second. Our recorders need the first, so only two of the ten really ask it. The others are answered by a third one. */
+const FIRST = 'https://mainnet.sorobanrpc.com/**', THIRD = 'https://soroban-rpc.mainnet.stellar.gateway.fm';
 const spare = async (v: Visitor, page: Page, on: boolean) => {
   if (['chrome', 'safari'].includes(v.name)) return;
-  if (on) await page.route(FIRST, async (route) => route.fulfill({ response: await route.fetch({ url: SPARE }) })); else await page.unroute(FIRST);
+  if (on) await page.route(FIRST, async (route) => {
+    const r = await route.fetch({ url: THIRD });
+    await route.fulfill({ status: r.status(), headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: await r.text() });
+  }); else await page.unroute(FIRST);
 };
 
 /** A browser for this visitor, with everything that goes wrong written down. */
@@ -164,6 +177,8 @@ async function tour(v: Visitor, plan: Plan): Promise<Visit> {
     console.log(`${utc()} ${v.name}: ${name} ${ok ? 'ok' : 'FAILED'} ${secs(at)} s ${note}`);
     if (!look) return;
     try {
+      // Some parts only show up when the visitor gets there.
+      await page.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += innerHeight / 2) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 60)); } await new Promise((r) => setTimeout(r, 1000)); scrollTo(0, 0); });
       await page.screenshot({ path: join(OUT, 'shots', `${v.name}-${name.replaceAll(' ', '-')}.jpg`), fullPage: true, type: 'jpeg', quality: 50, scale: 'css', timeout: 60_000 });
       for (const fault of await page.evaluate(cutOrCovered)) visit.layout.push(`${name}: ${fault}`);
       for (const [href, text] of await page.$$eval('a[href]', (as) => as.map((a) => [a.getAttribute('href')!, (a as HTMLElement).innerText.trim().slice(0, 60)] as const))) visit.links.push([name, href, text]);
@@ -203,10 +218,13 @@ async function tour(v: Visitor, plan: Plan): Promise<Visit> {
     if ((await main.innerText()) === before && !v.screen.reducedMotion) throw new Error('the play button changed nothing');
   });
   await step('recorded attack', async () => {
-    const at = await go('#/replay');
-    await button(/play/i).waitFor();
+    // The new start page has a link that plays it at once.
+    const link = page.getByRole('link', { name: /^play the recorded attack/i }), direct = await link.count();
+    const at = direct ? Date.now() : await go('#/replay');
+    if (direct) await press(v, page, link);
+    await button(/play.*(both pools|again)|^play/i).waitFor({ timeout: 90_000 });
     visit.usable['recorded attack'] = secs(at);
-    await press(v, page, button(/play/i));
+    if (!direct) await press(v, page, button(/play/i));
     const end = page.getByText(/it is over/i).first();
     await end.waitFor({ timeout: 90_000 });
     return end.innerText();
@@ -241,17 +259,11 @@ async function tour(v: Visitor, plan: Plan): Promise<Visit> {
   }));
   await step('live page', async () => {
     const at = await go('#/live');
-    const start = button(/throwaway test key/i);
-    await start.waitFor({ timeout: 60_000 });
+    await button(LIVE).waitFor({ timeout: 60_000 });
     visit.usable['live page'] = secs(at);
-    const end = page.getByText(/All steps ran|It stopped at a step/).first();
     for (let i = 1; ; i++) {
-      await press(v, page, i === 1 ? start : button(/run every step again/i));
-      await page.waitForTimeout(1_000);
-      await end.waitFor({ timeout: 300_000 });
-      const text = await end.innerText();
+      const { text, why } = await live(v, page);
       if (/^All steps ran/.test(text)) return `press ${i}: ${text}`;
-      const why = (await page.locator('.try p.bad').allInnerTexts()).join(' | ');
       visit.steps.push({ step: `live page, press ${i} stopped`, ok: true, seconds: secs(at), note: why });
       if (i === PRESSES) throw new Error(`${text} ${why}`);
       await sleep(5_000);
@@ -310,7 +322,7 @@ async function visit(machine: string) {
   writeFileSync(join(OUT, `${machine}.json`), JSON.stringify(saved, null, 1) + '\n');
 }
 
-export const load = (folder: string): Saved[] => ['linux.json', 'mac.json'].filter((f) => readdirSync(folder).includes(f)).map((f) => JSON.parse(readFileSync(join(folder, f), 'utf8')));
+export const load = (folder: string): Saved[] => ['a.json', 'b.json'].filter((f) => readdirSync(folder).includes(f)).map((f) => JSON.parse(readFileSync(join(folder, f), 'utf8')));
 
 /** Every link once, a few at a time. Links into the site must not end up on the start page. */
 async function links(folder: string) {
@@ -377,5 +389,5 @@ if (import.meta.main) {
   else if (command === 'visit') await visit(arg);
   else if (command === 'links') await links(arg);
   else if (command === 'table') await table(arg);
-  else throw new Error('plan, visit <linux|mac>, links <folder> or table <folder>');
+  else throw new Error('plan, visit <a|b>, links <folder> or table <folder>');
 }

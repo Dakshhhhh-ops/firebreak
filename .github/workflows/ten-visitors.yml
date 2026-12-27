@@ -1,7 +1,8 @@
 name: ten-visitors
 # Ten simulated visitors take the tour of JUDGE.md at the same moment, in real browsers. The rules and the results: docs/TEN-VISITORS.md
 # Test network only. No key and no secret: the site makes a throwaway key for each of them.
-# By hand, or by a push to the branch sim-visitors whose message has [round] or [trouble] in it.
+# By hand, or by a push to the branch sim-visitors whose message has [round] or [trouble] in it. [trouble none] runs only the cases that leave the pools alone.
+# With a branch, or [preview <branch>] in the message, they visit that branch's site, built and served on GitHub's machine, instead of the one that is online.
 on:
   workflow_dispatch:
     inputs:
@@ -9,6 +10,9 @@ on:
         type: choice
         options: [round, trouble]
         default: round
+      branch:
+        description: Try this branch's site before it goes online
+        default: ""
   push:
     branches: [sim-visitors]
 permissions:
@@ -19,6 +23,8 @@ concurrency:
   cancel-in-progress: false
 env:
   OUT: ${{ github.workspace }}/out
+  MESSAGE: ${{ github.event.head_commit.message }}
+  BRANCH: ${{ inputs.branch }}
 jobs:
   # Names a ledger that doesn't exist yet. Its hash decides who presses when, and which two come back.
   plan:
@@ -41,9 +47,9 @@ jobs:
       max-parallel: 2
       matrix:
         include:
-          - { machine: linux, os: ubuntu-latest, browsers: --with-deps chromium firefox }
-          - { machine: mac, os: macos-15, browsers: webkit }
-    runs-on: ${{ matrix.os }}
+          - { machine: a, browsers: --with-deps chromium firefox }
+          - { machine: b, browsers: --with-deps chromium firefox webkit }
+    runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -52,6 +58,9 @@ jobs:
       - uses: ./.github/actions/ten-visitors
         with:
           browsers: ${{ matrix.browsers }}
+      - run: |
+          branch=${BRANCH:-$(sed -n 's/.*\[preview \([A-Za-z0-9._/-]*\)\].*/\1/p' <<< "$MESSAGE" | head -1)}
+          [ -z "$branch" ] || bash scripts/ten-visitors/preview.sh "$branch"
       - run: node scripts/ten-visitors/visitors.ts visit "$MACHINE"
         env:
           PLAN: ${{ needs.plan.outputs.plan }}
@@ -92,3 +101,24 @@ jobs:
         with:
           name: round
           path: out/*.json
+  # What a visitor sees when something around the site fails.
+  trouble:
+    if: inputs.what == 'trouble' || contains(github.event.head_commit.message, '[trouble')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/ten-visitors
+        with:
+          browsers: --with-deps chromium firefox webkit
+      - run: |
+          branch=${BRANCH:-$(sed -n 's/.*\[preview \([A-Za-z0-9._/-]*\)\].*/\1/p' <<< "$MESSAGE" | head -1)}
+          [ -z "$branch" ] || bash scripts/ten-visitors/preview.sh "$branch"
+      - run: node scripts/ten-visitors/trouble.ts $(sed -n 's/.*\[trouble \([a-z]*\)\].*/\1/p' <<< "$MESSAGE" | head -1)
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: trouble
+          path: out

@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Builds the site from a branch and serves it on this machine, so that the visitors can try a version that is not online yet.
+#   bash preview.sh <branch>
+set -euo pipefail
+here=$(git rev-parse --show-toplevel) there=${RUNNER_TEMP:-/tmp}/preview
+git fetch -q --depth 1 origin "refs/heads/$1"
+git worktree add -f "$there" FETCH_HEAD
+cd "$there"
+echo "The site at $(git log -1 --format='%H %s')"
+npm ci --no-audit --no-fund --ignore-scripts --prefix packages/sdk
+cd packages/web
+npm ci --no-audit --no-fund
+npm run build
+nohup npx vite preview --port 4173 --strictPort > "$there/preview.log" 2>&1 &
+for _ in $(seq 30); do curl -sf -o /dev/null http://localhost:4173 && break; sleep 1; done
+curl -sf -o /dev/null http://localhost:4173
+[ -z "${GITHUB_ENV:-}" ] || echo "SITE=http://localhost:4173" >> "$GITHUB_ENV"
+cd "$here"
