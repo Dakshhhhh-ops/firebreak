@@ -131,29 +131,37 @@ fn rounding_up_a_part_is_exact() {
     assert!(part * RATE - all * share < RATE);
 }
 
-/// One debt and one collateral: whatever is not in step with the paid part of the debt counts.
+impl pool::Positions {
+    /// Any debts and collaterals in up to eight assets, small enough for the door's own math.
+    fn any() -> Self {
+        let any = || {
+            let amounts: [Option<i128>; 8] = kani::any();
+            for amount in amounts.into_iter().flatten() {
+                kani::assume(0 <= amount && amount <= i128::MAX / RATE);
+            }
+            Map(amounts, core::marker::PhantomData)
+        };
+        Self {
+            liabilities: any(),
+            collateral: any(),
+        }
+    }
+}
+
+/// Whatever leaves out of step with the part of the debt that was paid back counts in full.
 #[kani::proof]
+#[kani::unwind(10)]
 fn whatever_leaves_out_of_step_counts() {
-    let one = |amount: i128| {
-        let mut m = Map([None; 8], core::marker::PhantomData);
-        m.0[0] = Some(amount);
-        m
-    };
-    let amount = || kani::any_where(|n| (0..=i128::MAX / RATE).contains(n));
-    let (owed_before, owed_after, held_before, held_after) =
-        (amount(), amount(), amount(), amount());
-    let before = pool::Positions {
-        liabilities: one(owed_before),
-        collateral: one(held_before),
-    };
-    let after = pool::Positions {
-        liabilities: one(owed_after),
-        collateral: one(held_after),
-    };
+    let (before, after) = (pool::Positions::any(), pool::Positions::any());
     let share = still_owed(&before.liabilities, &after.liabilities);
-    let (debt, taken) = counted(&before, &after, share, 0);
-    kani::cover!(debt == 0 && taken == 0 && held_after < held_before);
-    assert!(share <= RATE);
+    let i: u32 = kani::any_where(|i| *i < 8);
+    let (debt, taken) = counted(&before, &after, share, i);
+
+    let of = |m: &Map<u32, i128>| m.get(i).unwrap_or(0);
+    let (owed_before, owed_after) = (of(&before.liabilities), of(&after.liabilities));
+    let (held_before, held_after) = (of(&before.collateral), of(&after.collateral));
+    kani::cover!(debt == 0 && taken == 0 && 0 < share && held_after < held_before);
+    assert!((0..=RATE).contains(&share));
     assert!(debt >= 0 && debt >= owed_after - owed_before);
     assert!(share == RATE || owed_after * RATE <= owed_before * share);
     assert!(taken >= 0 && (held_after + taken) * RATE >= held_before * share);

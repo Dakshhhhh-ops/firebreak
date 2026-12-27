@@ -14,7 +14,9 @@ jobs:
       matrix:
         include:
           - part: rule
-            tries: "cadical rule::a_price_is_judged_by_earlier_rounds_only;cadical rule::stops_exactly_when_a_limit_is_broken;cadical rule::a_stop_ends_only_when_the_price_is_back;cadical math::a_minority_cannot_move_the_median;cadical rule::deciding_never_crashes"
+            tries: "cadical rule::a_price_is_judged_by_earlier_rounds_only;cadical rule::stops_exactly_when_a_limit_is_broken"
+          - part: door
+            tries: "cvc5 door::whatever_leaves_out_of_step_counts;cvc5 math::changing_decimals_is_exact_or_refused;cvc5 door::two_clock_hours_never_pass_more_than_the_cap;cvc5 door::sixty_minutes_touch_two_clock_hours_at_most"
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -43,7 +45,7 @@ jobs:
           cat > try.sh <<'END'
           log=$RUNNER_TEMP/log-$1-${2//:/_}.txt
           ulimit -v 7500000
-          /usr/bin/time -f "%e s, %M KB" cargo kani -p firebreak-proofs -Z stubbing -Z unstable-options --target-dir "target/$1-${2//:/_}" --harness-timeout 12m --solver $1 --exact --harness $2 > "$log" 2>&1
+          /usr/bin/time -f "%e s, %M KB" cargo kani -p firebreak-proofs -Z stubbing -Z unstable-options --target-dir "target/$1-${2//:/_}" --harness-timeout 6m --solver $1 --exact --harness $2 > "$log" 2>&1
           echo "== $1 $2: $(grep -E '^VERIFICATION|^Verification Time|TIMEOUT|CBMC timed out|cover properties|\*\* [0-9]+ of|Failed Checks|s, [0-9]+ KB|variables,|size of program|Runtime|ut of memory|bad_alloc' "$log" | tr '\n' ' ')"
           END
       - run: rustup show active-toolchain || rustup toolchain install
@@ -54,4 +56,6 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: smt-${{ matrix.part }}
-          path: ${{ runner.temp }}/smt
+          path: |
+            ${{ runner.temp }}/smt
+            ${{ runner.temp }}/log-*.txt

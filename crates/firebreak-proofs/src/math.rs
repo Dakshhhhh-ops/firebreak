@@ -78,13 +78,31 @@ fn the_distance_needs_two_real_prices() {
     assert!(answer.is_some() == (price > 0 && from > 0));
 }
 
+fn power_of_ten(k: u32) -> i128 {
+    let mut power = 1;
+    for i in 0..38 {
+        if i < k {
+            power *= 10;
+        }
+    }
+    power
+}
+
+/// Changing the number of decimals is exact, rounds toward zero, or gives no answer at all.
 #[kani::proof]
-#[kani::unwind(8)]
-fn rescaling_never_overflows() {
+#[kani::unwind(39)]
+fn changing_decimals_is_exact_or_refused() {
     let (price, from, to): (i128, u32, u32) = kani::any();
     let answer = rescale(price, from, to);
-    kani::cover!(answer.is_some() && from > to);
+    kani::cover!(answer == Some(-3) && from == 18 && to == 7);
     if from > 38 || to > 38 {
         assert!(answer.is_none());
+    } else if to >= from {
+        assert!(answer == price.checked_mul(power_of_ten(to - from)));
+    } else {
+        let unit = power_of_ten(from - to);
+        let rest = price - answer.unwrap() * unit;
+        assert!(rest.abs() < unit);
+        assert!(rest == 0 || (rest > 0) == (price > 0));
     }
 }
