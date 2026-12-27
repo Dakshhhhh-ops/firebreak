@@ -479,16 +479,18 @@ fn chainlink_keeps_the_door_open_when_redstone_goes_silent() {
     assert_eq!(t.through_the_door(), Outcome::Done);
 }
 
-/// Three assets with two second sources each, through eight contracts of other people.
+/// Three assets, the most that these pools have.
 #[test]
 fn the_dearest_loan_fits_into_a_transaction() {
-    let t = T::new(&[REDSTONE, CHAINLINK]);
-    let (answer, _) = t.borrow();
-    let r = t.e.cost_estimate().resources();
-    let entries = r.disk_read_entries + r.memory_read_entries + r.write_entries;
-    println!("one loan, three assets: {entries} ledger entries, {r:?}");
-    assert_eq!(answer, Outcome::Done);
-    // Half of mainnet's limits, read on 27 December 2026.
-    assert!(r.instructions < 200_000_000 && r.mem_bytes < 20_971_520);
-    assert!(entries < 200 && r.disk_read_entries < 100 && r.write_entries < 100);
+    for sources in CHOICES {
+        let t = T::new(sources);
+        let (answer, _) = t.borrow();
+        let r = t.e.cost_estimate().resources();
+        let entries = r.disk_read_entries + r.memory_read_entries + r.write_entries;
+        println!("one loan with {sources:?}: {entries} ledger entries, {r:?}");
+        assert_eq!(answer, Outcome::Done);
+        // Half of mainnet's limits, read on 27 December 2026.
+        assert!(r.instructions < 200_000_000 && r.mem_bytes < 20_971_520);
+        assert!(entries < 200 && r.disk_read_entries < 100 && r.write_entries < 100);
+    }
 }

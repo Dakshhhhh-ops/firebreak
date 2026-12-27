@@ -2,12 +2,12 @@
  "XLM": {
   "token": "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA",
   "max_gap_bps": 10,
-  "policy": {"feed": "CAFJZQWSED6YAWZU3GWRTOCNPPCGBN32L7QV43XX5LZLFTK6JLN34DLN", "feed_asset": {"Other": "XLM"}, "records": 19, "min_history": 9, "max_dev_bps": 750, "max_age": 600, "refs": [{"source": {"Sep40": ["CBMGLKUQZVSAIL5CPDDAWSUY7MAKXISHMOZEVLMBUWBMFGHRJSR4WYRF", {"Stellar": "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA"}]}, "max_age": 1200}, {"source": {"Chainlink": ["CDQBHEUGLDHMSUHG4IH33RJBUTMNCZOT4JIAQR4WZFRDZW6DR6S32ZLZ", "017be2f55a000332000000000000000000000000000000000000000000000000"]}, "max_age": 90000}], "ref_max_dev_bps": 690, "require_ref": true, "level": 2, "min_hold_ledgers": 360, "normal_rounds": 6, "band_bps": 750}
+  "policy": {"feed": "CAFJZQWSED6YAWZU3GWRTOCNPPCGBN32L7QV43XX5LZLFTK6JLN34DLN", "feed_asset": {"Other": "XLM"}, "records": 19, "min_history": 9, "max_dev_bps": 750, "max_age": 600, "refs": [{"source": {"Sep40": ["CBMGLKUQZVSAIL5CPDDAWSUY7MAKXISHMOZEVLMBUWBMFGHRJSR4WYRF", {"Stellar": "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA"}]}, "max_age": 1800}, {"source": {"Chainlink": ["CDQBHEUGLDHMSUHG4IH33RJBUTMNCZOT4JIAQR4WZFRDZW6DR6S32ZLZ", "017be2f55a000332000000000000000000000000000000000000000000000000"]}, "max_age": 21600}], "ref_max_dev_bps": 690, "require_ref": true, "level": 2, "min_hold_ledgers": 360, "normal_rounds": 6, "band_bps": 750}
  },
  "USDC": {
   "token": "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
   "max_gap_bps": 10,
-  "policy": {"feed": "CAFJZQWSED6YAWZU3GWRTOCNPPCGBN32L7QV43XX5LZLFTK6JLN34DLN", "feed_asset": {"Other": "USDC"}, "records": 19, "min_history": 9, "max_dev_bps": 300, "max_age": 600, "refs": [{"source": {"Sep40": ["CBMGLKUQZVSAIL5CPDDAWSUY7MAKXISHMOZEVLMBUWBMFGHRJSR4WYRF", {"Stellar": "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75"}]}, "max_age": 1200}, {"source": {"Chainlink": ["CDQBHEUGLDHMSUHG4IH33RJBUTMNCZOT4JIAQR4WZFRDZW6DR6S32ZLZ", "01a80ff216000332000000000000000000000000000000000000000000000000"]}, "max_age": 90000}], "ref_max_dev_bps": 288, "require_ref": false, "level": 2, "min_hold_ledgers": 360, "normal_rounds": 6, "band_bps": 300}
+  "policy": {"feed": "CAFJZQWSED6YAWZU3GWRTOCNPPCGBN32L7QV43XX5LZLFTK6JLN34DLN", "feed_asset": {"Other": "USDC"}, "records": 19, "min_history": 9, "max_dev_bps": 300, "max_age": 600, "refs": [{"source": {"Sep40": ["CBMGLKUQZVSAIL5CPDDAWSUY7MAKXISHMOZEVLMBUWBMFGHRJSR4WYRF", {"Stellar": "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75"}]}, "max_age": 1800}, {"source": {"Chainlink": ["CDQBHEUGLDHMSUHG4IH33RJBUTMNCZOT4JIAQR4WZFRDZW6DR6S32ZLZ", "01a80ff216000332000000000000000000000000000000000000000000000000"]}, "max_age": 90000}], "ref_max_dev_bps": 288, "require_ref": false, "level": 2, "min_hold_ledgers": 360, "normal_rounds": 6, "band_bps": 300}
  },
  "EURC": {
   "token": "CDTKPWPLOURQA2SGTKTUQOWRCBZEORB4BWBOMJ3D3ZTQQSGE5F6JBQLV",
