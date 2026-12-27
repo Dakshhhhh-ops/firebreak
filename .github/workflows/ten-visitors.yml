@@ -2,7 +2,7 @@ name: ten-visitors
 # Ten simulated visitors take the tour of JUDGE.md at the same moment, in real browsers. The rules and the results: docs/TEN-VISITORS.md
 # Test network only. No key and no secret: the site makes a throwaway key for each of them.
 # By hand, or by a push to the branch sim-visitors whose message has [round] or [trouble] in it. [look] is a round, and [trouble none] the cases, that leave the test pools alone.
-# With a branch, or [preview <branch>] in the message, they visit that branch's site, built and served on GitHub's machine, instead of the one that is online.
+# With a branch, or [preview <branch>] in the message, they visit that branch's site, built and served on GitHub's machine, instead of the one that is online. [pools <branch>] takes the addresses of the test pools from another branch.
 on:
   workflow_dispatch:
     inputs:
@@ -62,7 +62,7 @@ jobs:
           browsers: ${{ matrix.browsers }}
       - run: |
           branch=${BRANCH:-$(sed -n 's/.*\[preview \([A-Za-z0-9._/-]*\)\].*/\1/p' <<< "$MESSAGE" | head -1)}
-          [ -z "$branch" ] || bash scripts/ten-visitors/preview.sh "$branch"
+          [ -z "$branch" ] || bash scripts/ten-visitors/preview.sh "$branch" $(sed -n 's/.*\[pools \([A-Za-z0-9._/-]*\)\].*/\1/p' <<< "$MESSAGE" | head -1)
       - run: node scripts/ten-visitors/visitors.ts visit "$MACHINE"
         env:
           PLAN: ${{ needs.plan.outputs.plan }}
@@ -97,7 +97,7 @@ jobs:
           merge-multiple: true
       - run: |
           branch=${BRANCH:-$(sed -n 's/.*\[preview \([A-Za-z0-9._/-]*\)\].*/\1/p' <<< "$MESSAGE" | head -1)}
-          [ -z "$branch" ] || bash scripts/ten-visitors/preview.sh "$branch"
+          [ -z "$branch" ] || bash scripts/ten-visitors/preview.sh "$branch" $(sed -n 's/.*\[pools \([A-Za-z0-9._/-]*\)\].*/\1/p' <<< "$MESSAGE" | head -1)
       - run: node scripts/ten-visitors/visitors.ts table out
       - if: always()
         run: node scripts/ten-visitors/visitors.ts links out
@@ -120,7 +120,7 @@ jobs:
           browsers: --with-deps chromium firefox webkit
       - run: |
           branch=${BRANCH:-$(sed -n 's/.*\[preview \([A-Za-z0-9._/-]*\)\].*/\1/p' <<< "$MESSAGE" | head -1)}
-          [ -z "$branch" ] || bash scripts/ten-visitors/preview.sh "$branch"
+          [ -z "$branch" ] || bash scripts/ten-visitors/preview.sh "$branch" $(sed -n 's/.*\[pools \([A-Za-z0-9._/-]*\)\].*/\1/p' <<< "$MESSAGE" | head -1)
       - run: node scripts/ten-visitors/trouble.ts $(sed -n 's/.*\[trouble \([a-z]*\)\].*/\1/p' <<< "$MESSAGE" | head -1)
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
