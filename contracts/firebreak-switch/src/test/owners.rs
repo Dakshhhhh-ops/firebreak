@@ -387,18 +387,21 @@ fn only_the_door_gets_in() {
     t.approve(&t.user);
     let xlm = TokenClient::new(e, &t.w.xlm);
     xlm.approve(user, &t.w.pool.address, &CAP, &until);
-    let paid = (user, &t.w.pool.address, UNIT).into_val(e);
-    let transfer = [call(&t.w.xlm, "transfer", paid, &[])];
     for (func, args) in calls {
-        let at_pool = call(&t.w.pool.address, func, args.clone(), &transfer);
-        let invoke = call(switch, func, args, &[]);
-        for (who, signed) in [(us, &invoke), (&stranger, &invoke), (user, &at_pool)] {
+        let invoke = call(switch, func, args.clone(), &[]);
+        let refused = || assert_eq!(run(e, &invoke), Err(None), "{func}"); // a signature is missing
+        for who in [us, &stranger] {
             e.mock_auths(&[MockAuth {
                 address: who,
-                invoke: signed,
+                invoke: &invoke,
             }]);
-            assert_eq!(run(e, &invoke), Err(None), "{func}"); // for want of a signature
+            refused();
         }
+        // The user signs all that the pool itself asks for.
+        let paid = [(SUPPLY, &t.w.xlm, 1)];
+        let paid: &Requests = if func == "submit" { &paid } else { &[] };
+        t.sign(&t.user, &[&t.w.pool.address], func, &args, paid);
+        refused();
         // The call itself is fine. A door hands nothing over, though: it isn't its own owner.
         e.mock_all_auths_allowing_non_root_auth();
         let fine = match func {
