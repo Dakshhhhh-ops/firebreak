@@ -547,8 +547,8 @@ fn a_signature_covers_exactly_one_request() {
     }
 }
 
-/// What the switch remembers expires when nobody uses the door for 30 days, and anybody
-/// can bring it back then. Until that every request makes it 30 days again.
+/// What the switch remembers expires when nobody uses the door for about 30 days, and
+/// anybody can bring it back then. Until that every request puts the end off.
 #[test]
 fn a_request_through_the_door_renews_the_switch() {
     let t = setup();
@@ -627,6 +627,24 @@ impl Liar {
     }
 }
 
+/// The owners name a door of their own that was made for another pool. It can't take this
+/// one, so they name the right one.
+#[test]
+fn a_door_of_another_pool_can_be_named_and_takes_nothing() {
+    let t = bare();
+    let e = &t.w.e;
+    let other = deploy_switch(e, &t.owner, &t.w.pool.address, ON_ICE);
+    let wrong = deploy_door(e, &t.owner, &other.address, &t.engine.address);
+    t.switch.hand_over(&wrong.address, &t.soon());
+    assert_eq!(code(wrong.try_install()), fails(Error::NoOffer));
+    assert_eq!((t.switch.get_admin(), t.w.status()), (t.owner.clone(), 0));
+    t.hand_over();
+    assert_eq!(
+        (t.switch.get_admin(), t.w.status()),
+        (t.door.address.clone(), ON_ICE)
+    );
+}
+
 /// A LIMIT. `hand_over` refuses somebody else's door. But it has to believe what the
 /// door says, and `propose_admin` doesn't ask. The owners can take such an offer back
 /// until it is used. After that the pool is somebody else's to open and close.
@@ -700,12 +718,18 @@ fn a_signature_that_covers_too_little_loses_nothing() {
 }
 
 /// From one door to the next at a false price. The owners stop the pool first and lift
-/// that last, so nobody borrows in between.
+/// that last, so nobody borrows in between. If they give it to the next door directly,
+/// they can't choose between 2 and 4 any more, because the switch doesn't know that this
+/// door is theirs. Taking it back and handing it over again keeps that.
 #[test]
 fn between_two_doors_nobody_borrows_if_the_owners_stop_the_pool_first() {
-    for t in both() {
-        let e = &t.w.e;
-        let next = deploy_door(e, &t.owner, &t.switch.address, &t.engine.address);
+    for (t, direct) in both()
+        .into_iter()
+        .chain(both())
+        .zip([true, true, false, false])
+    {
+        let (e, switch) = (&t.w.e, &t.switch.address);
+        let next = deploy_door(e, &t.owner, switch, &t.engine.address);
         t.round(BAD);
         let shut = |status| {
             assert_eq!(t.w.status(), status);
@@ -713,16 +737,29 @@ fn between_two_doors_nobody_borrows_if_the_owners_stop_the_pool_first() {
         };
         t.door.set_status(&FROZEN);
         shut(FROZEN);
-        let args = (&next.address,).into_val(e);
-        let back = call(&t.door.address, "give_back", args, &[]);
+        let home = [call(
+            &t.status_admin.address,
+            "accept_ownership",
+            Vec::new(e),
+            &[],
+        )];
+        let role = [call(switch, "accept_admin", Vec::new(e), &home)];
+        let to = if direct { &next.address } else { &t.owner };
+        let back = call(&t.door.address, "give_back", (to,).into_val(e), &role);
         assert_eq!(signs(e, &t.owner, &back), Ok(()));
         shut(FROZEN);
+        if !direct {
+            t.switch.hand_over(&next.address, &t.soon());
+            shut(FROZEN);
+        }
         next.install();
         shut(FROZEN);
         next.set_status(&0);
         shut(t.rest);
         assert_eq!((t.door.installed(), next.installed()), (false, true));
         assert_eq!(code(t.door.try_install()), fails(Error::NoOffer));
+        let choose = call(switch, "set_closed_status", (t.rest,).into_val(e), &[]);
+        assert_eq!(signs(e, &t.owner, &choose).is_ok(), !direct);
         // Without that stop the pool is active until the next door is in charge.
         next.give_back(&t.door.address);
         assert_eq!(t.w.status(), 0);
@@ -806,8 +843,8 @@ struct Pending {
     live_until_ledger: u32,
 }
 
-/// Two people, each with a door, take these steps: which one, who, and to whom. They
-/// sign only for themselves. Answers how often each step worked.
+/// Two people, each with a door, take these steps: which one, whose turn, and to whom.
+/// They sign only for themselves. Answers how often each step worked.
 fn pass_on(steps: List<(usize, usize, usize)>) -> [u32; 8] {
     let t = bare_at([ON_ICE, FROZEN][steps.len() % 2]);
     let e = &t.w.e;
@@ -834,8 +871,10 @@ fn pass_on(steps: List<(usize, usize, usize)>) -> [u32; 8] {
     let accept = [call(admin, "accept_ownership", Vec::new(e), &[])];
     let role = [call(switch, "accept_admin", Vec::new(e), &accept)];
     let (mut worked, mut named) = ([0; 8], None);
-    for (what, who, to) in steps {
+    for (what, turn, to) in steps {
         e.ledger().with_mut(|l| l.sequence_number += 300);
+        let (before, offered) = (in_charge(), offers());
+        let who = if turn < 2 { before } else { 1 - before }; // most need the one in charge
         let until = t.soon(); // so an offer of the status admin ends after three more steps
         let transfer = (switch, until).into_val(e);
         let transfer = [call(admin, "transfer_ownership", transfer, &[])];
@@ -860,7 +899,6 @@ fn pass_on(steps: List<(usize, usize, usize)>) -> [u32; 8] {
             ),
             _ => call(admin, "accept_ownership", Vec::new(e), &[]),
         };
-        let (before, offered) = (in_charge(), offers());
         if signs(e, all[who], &step).is_ok() {
             worked[what] += 1;
             if what == 0 {
@@ -914,7 +952,7 @@ fn two_owners_pass_the_pool_on_in_any_order() {
         ..ProptestConfig::default()
     });
     let seen = RefCell::new([0; 8]);
-    let steps = prop::collection::vec((0..8usize, 0..2usize, 0..4usize), 1..80);
+    let steps = prop::collection::vec((0..8usize, 0..3usize, 0..4usize), 1..80);
     let result = runner.run(&steps, |steps| {
         let these = pass_on(steps);
         let mut all = seen.borrow_mut();

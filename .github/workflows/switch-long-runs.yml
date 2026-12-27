@@ -1,6 +1,6 @@
 name: switch-long-runs
 # Longer searches for a way past the switch than in `cargo test`: docs/DOOR-ATTACKS.md, "The switch"
-# On its native code, and on the built files together with the deployed ones in deployments/wasm.
+# Once with the native code, and once with the built files in deployments/wasm.
 on:
   workflow_dispatch:
   push:
@@ -29,18 +29,13 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
-      - uses: stellar/stellar-cli@f2a7b74175c34585f3b30a1abf42a2d41cbcc390 # v30.0.1
-        if: matrix.code == 'built'
-        with:
-          version: 30.0.1
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - run: sha256sum contracts/firebreak-switch/src/lib.rs deployments/wasm/*.wasm
       - if: matrix.code == 'built'
-        run: |
-          stellar contract build --locked --package firebreak-switch --out-dir built
-          cp deployments/wasm/{firebreak_door,firebreak_policy,thin_market_oracle}.wasm built
-          echo "FIREBREAK_WASM_DIR=$PWD/built" >> "$GITHUB_ENV"
-          sha256sum built/*.wasm
-      - run: sha256sum contracts/firebreak-switch/src/lib.rs
+        run: echo "FIREBREAK_WASM_DIR=$PWD/deployments/wasm" >> "$GITHUB_ENV"
+      - name: A quick look, without the pairs
+        if: matrix.search != 'random calls'
+        run: cargo test --locked -p firebreak-switch attacks -- --nocapture
       - name: All tests but the random calls, with every pair of requests and every three calls in a row
         if: matrix.search != 'random calls'
         run: SWITCH_PAIRS=1 cargo test --locked -p firebreak-switch -- --nocapture --skip only_the_door_lends
