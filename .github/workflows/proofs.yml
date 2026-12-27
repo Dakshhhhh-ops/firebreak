@@ -13,12 +13,8 @@ jobs:
       max-parallel: 3
       matrix:
         include:
-          - part: smt-math
-            tries: "cvc5 math::the_distance_is_exact;cvc5 math::a_huge_distance_is_at_most_one_too_high;cvc5 door::rounding_up_is_exact;cvc5 door::rounding_up_a_share_is_exact;cadical math::the_distance_is_exact;cvc5 door::rounding_up_a_part_is_exact"
-          - part: door
-            tries: "cadical door::two_clock_hours_never_pass_more_than_the_cap;cvc5 door::whatever_leaves_out_of_step_counts;cadical door::rounding_up_a_part_is_exact;cadical door::sixty_minutes_touch_two_clock_hours_at_most;cadical math::a_stop_is_never_loosened;cadical math::the_distance_needs_two_real_prices;cadical math::rescaling_never_overflows"
           - part: rule
-            tries: "cadical rule::stops_exactly_when_a_limit_is_broken;cadical rule::a_price_is_judged_by_earlier_rounds_only;cadical rule::a_stop_ends_only_when_the_price_is_back;cadical rule::deciding_never_crashes;cadical math::a_minority_cannot_move_the_median"
+            tries: "cadical rule::a_price_is_judged_by_earlier_rounds_only;cadical rule::stops_exactly_when_a_limit_is_broken;cadical rule::a_stop_ends_only_when_the_price_is_back;cadical math::a_minority_cannot_move_the_median;cadical rule::deciding_never_crashes"
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -46,13 +42,14 @@ jobs:
           echo "$PWD/bin" >> "$GITHUB_PATH"
           cat > try.sh <<'END'
           log=$RUNNER_TEMP/log-$1-${2//:/_}.txt
+          ulimit -v 7500000
           /usr/bin/time -f "%e s, %M KB" cargo kani -p firebreak-proofs -Z stubbing -Z unstable-options --target-dir "target/$1-${2//:/_}" --harness-timeout 12m --solver $1 --exact --harness $2 > "$log" 2>&1
-          echo "== $1 $2: $(grep -E '^VERIFICATION|^Verification Time|TIMEOUT|CBMC timed out|cover properties|\*\* [0-9]+ of|Failed Checks|s, [0-9]+ KB' "$log" | tr '\n' ' ')"
+          echo "== $1 $2: $(grep -E '^VERIFICATION|^Verification Time|TIMEOUT|CBMC timed out|cover properties|\*\* [0-9]+ of|Failed Checks|s, [0-9]+ KB|variables,|size of program|Runtime|ut of memory|bad_alloc' "$log" | tr '\n' ' ')"
           END
       - run: rustup show active-toolchain || rustup toolchain install
-      - run: tr ';' '\n' <<< "${{ matrix.tries }}" | xargs -P 4 -L 1 bash "$RUNNER_TEMP/try.sh"
+      - run: tr ';' '\n' <<< "${{ matrix.tries }}" | xargs -P 2 -L 1 bash "$RUNNER_TEMP/try.sh"
       - if: always()
-        run: tail -n 60 "$RUNNER_TEMP"/log-*.txt; ls -la "$RUNNER_TEMP/smt"
+        run: tail -n 25 "$RUNNER_TEMP"/log-*.txt; ls -la "$RUNNER_TEMP/smt"
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:

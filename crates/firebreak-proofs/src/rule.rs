@@ -91,7 +91,9 @@ static mut HISTORY: Option<([i128; 19], usize)> = None;
 /// Stand-in for `math::median`: any positive price.
 fn any_median(prices: &mut [i128]) -> Option<i128> {
     let mut history = ([0; 19], prices.len());
-    history.0[..prices.len()].copy_from_slice(prices);
+    for (copy, price) in history.0.iter_mut().zip(prices.iter()) {
+        *copy = *price;
+    }
     unsafe { HISTORY.get_or_insert(history) };
     (!prices.is_empty()).then(|| kani::any_where(|m| *m > 0))
 }
