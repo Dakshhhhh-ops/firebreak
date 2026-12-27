@@ -599,7 +599,7 @@ fn policy(e: &Env, p: &Value) -> engine::Policy {
 /// Puts the pool back to just before the loan, for a made-up borrower who has what the real one had:
 /// position, the reserves that the loan touches, and the pool's tokens. `later` moves its times to ours.
 fn rewind(w: &World, who: &Address, before: &Value, later: u64) {
-    let (e, s) = (&w.e, w.e.storage().persistent());
+    let e = &w.e;
     let side = |i: usize| {
         let shares = before["position"][i].as_object().into_iter().flatten();
         let mut m = Map::new(e);
@@ -612,6 +612,7 @@ fn rewind(w: &World, who: &Address, before: &Value, later: u64) {
         supply: side(2),
     };
     e.as_contract(&w.pool.address, || {
+        let s = e.storage().persistent();
         s.set(&(Symbol::new(e, "Positions"), who.clone()), &position);
         for (asset, r) in before["reserves"].as_object().unwrap() {
             s.set(
