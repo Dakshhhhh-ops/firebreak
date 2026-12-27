@@ -40,7 +40,7 @@ npm ci --prefix packages/sdk
 | B | `bash scripts/try-door.sh` | Five attacks on two equal pools, from new wallets, with every answer linked | 75 s |
 | C | `node scripts/new-pool.ts`, then `node scripts/new-pool.ts attack` | A Blend pool of your own with the door, in 36 transactions, and five attacks on it | About 4 minutes, then 75 s |
 | D | `node scripts/attack-log.ts count`, then `node scripts/attack-log.ts check` | Every round of [the attack log](https://github.com/Dakshhhhh-ops/firebreak/tree/attack-log) counted again, then the last three compared with the network | 15 s |
-| E | `cd examples && npm ci && node borrow-through-the-door.ts` | Blend's own toolkit borrows at both pools. [An app changes two lines](docs/DOOR.md#for-an-app) | 100 s, plus the install |
+| E | `cd examples && npm ci && node borrow-through-the-door.ts` | Blend's own toolkit borrows at both pools. This script changes in two lines. Blend's own web app needs [120 lines in 5 files](examples/blend-ui/README.md) | 100 s, plus the install |
 | F | `node eval/real-loans/recompute.ts` | `912 real loans: 0 would have been refused, 38 couldn't be judged.` [How it was done](eval/real-loans/README.md) | 1 s |
 | G | `cargo test --locked -p firebreak-door` | The door's tests, on Blend's pool code from the main network. [What we tried](docs/DOOR-ATTACKS.md) | 2 to 3 minutes on GitHub's machines, once built |
 | H | `cargo test --locked -p firebreak-core -p firebreak-guardian -p firebreak-policy -p thin-market-oracle` | The same for the emergency stop | 2 minutes there, with the build |

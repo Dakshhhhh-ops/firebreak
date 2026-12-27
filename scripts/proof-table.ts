@@ -178,6 +178,7 @@ function facts(): string[] {
   const [found, fixed, left] = [1, 2, 3].map((i) => [...outside.matchAll(/^\| \[[^|]+\|[^|]+\| (\d+) \| (\d+) \| (\d+) \|$/gm)].reduce((n, m) => n + Number(m[i]), 0));
   if (found !== fixed + left) throw new Error(`docs/OUTSIDE-CHECKS.md: ${fixed} fixed and ${left} left do not make ${found}`);
   const watched = 1798381200, rounds = read('eval/live-shadow-fixed-v2.1.jsonl').trim().split('\n').map((l) => JSON.parse(l)).filter((r) => 'backfilled' in r && r.ts <= watched);
+  const patch = read('examples/blend-ui/lock.patch').split('\n');
   const [, logEnds] = read('scripts/attack-log.ts').match(/ENDS_AT = '(.+?)'/)!;
   return [
     day(starts.first_bad_round.ts * 1000), `about ${million(borrowed)}`, `three loans in ${loan3 - loan1} seconds`, `${Math.floor((onIce - starts.first_bad_round.ts - loan3) / 60)} minutes after the last`,
@@ -194,6 +195,7 @@ function facts(): string[] {
     `${calls('Every kind of request, alone and in every pair', true)} systematic`, `${calls('Random calls by five people', false)} random calls`, `${found - twice} findings`, `fixed ${fixed} and left ${left - twice}`,
     `${read('CLAIMS.md').match(/(\d+) checks, 0 failed/)![1]} ok, 0 failed`,
     `Of the ${rounds.length.toLocaleString('en-US')} rounds until ${utc(new Date(watched * 1000).toISOString())}, we saw ${rounds.filter((r) => !r.backfilled).length} live`,
+    `${patch.filter((l) => /^\+(?!\+\+ )/.test(l)).length} lines in ${patch.filter((l) => l.startsWith('diff --git')).length} files`,
     // Not in a file of ours. Checked by hand, and each has its link or command and its row in CLAIMS.md.
     '514 payments', '27 February 2026', '59,619,554.85 XLM', '982,541.44 USDC', '13,323.03 EURC', '59,329,560.1 XLM', '22 December 2026', '24 December 2026', '$120,000', '105,000 USDC', '$42,500', '4-of-7 group', 'July 2026', '9 November 2026',
     '4 November', '10 November 2026', '27 December 2026', '15 December 2026, 22:51 UTC', 'at most 10% a round', 'version 1 of the door', 'Version 2 of the door', 'its 80 tests', 'all 61 mistakes', '13 claims', '13 passed, 0 failed', '5,000 sUSD', '1 recorded but not checked', '36 transactions',

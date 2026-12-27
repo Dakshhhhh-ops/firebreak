@@ -8,7 +8,7 @@ import record from '../deployments/testnet-door.json' with { type: 'json' };
 
 const { open_pool, door_pool, door, token_usdc, collateral, feed_a, feed_b } = record.contracts;
 
-// ---------------------------------------------------------------- what changes in an app: two lines, and one new case
+// ---------------------------------------------------------------- what changes in this script: two lines, and one new case. A web app needs more, see blend-ui
 const withoutDoor = {
   callee: open_pool.id,
   read: readPool,

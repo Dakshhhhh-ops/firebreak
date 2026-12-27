@@ -35,11 +35,11 @@ Recorded on 27 December 2026, 20:43 to 20:49 UTC, on Stellar's test network, whe
 
 ## What it can't do
 
-- Two false price sources get through, as in the run above, up to a ceiling per hour.
+- Two false price sources get through, up to a ceiling per hour.
 - That ceiling looks at no price, so it stops honest people too. At 5% of what lenders had, it would have refused 45 of 264 real requests, 40 of them in one small pool. Anybody can use it up, and then new loans wait an hour or two.
 - It doesn't see liquidations, the sale of loans that are no longer covered. They go on at any price. At a false high one a borrower can end one that was right, as at every Blend pool.
 - Without the pool's full admin role it checks new loans, but [not collateral that leaves](docs/DOOR.md#what-the-switch-leaves-open).
-- Every app has to change [two lines](docs/DOOR.md#for-an-app) to borrow there.
+- Every app that borrows through it has to change: [120 lines in 5 files](examples/blend-ui/README.md) in Blend's own web app.
 
 [The door in full, with every limit](docs/DOOR.md#limits).
 
@@ -74,8 +74,8 @@ bash scripts/verify.sh
 
 - 118,800 systematic calls at a false price, on Blend's own pool code: nobody who still owed something got a loan or collateral. 874,770 random calls by five people who set both prices: no loss was larger than the ceiling counted. Both ran on version 1 of the door, before its last fix. [What we tried](docs/DOOR-ATTACKS.md).
 - Version 2 of the door passes its 80 tests, and they catch all 61 mistakes that we [planted in it](docs/MUTANTS.md).
-- 912 real loans, 771 of them flash loans, from three pools on the main network, 17 to 27 December 2026: our rule would have refused 0. It could not judge 38 of them, because one pool takes a fixed price for USDC. [Our own recomputation](eval/real-loans/README.md).
-- Five checking tools made by other people: 159 findings. We fixed 17 and left 142, each with [our reason](docs/OUTSIDE-CHECKS.md). Nobody outside has checked those reasons.
+- 912 real loans, 771 of them flash loans, from three pools on the main network, 17 to 27 December 2026: our rule would have refused 0. It could not judge 38 of them, because one pool takes a fixed price for USDC. [How](eval/real-loans/README.md).
+- Five checking tools made by other people: 159 findings. We fixed 17 and left 142, for [our reasons](docs/OUTSIDE-CHECKS.md). Nobody outside has checked those.
 - GitHub builds the contracts from this code and [signs the result](docs/OUTSIDE-CHECKS.md#check-that-the-contracts-were-built-from-this-code).
 - Until 12 January 2027 a program attacks two more pools like these about every five minutes. [The count so far](https://github.com/Dakshhhhh-ops/firebreak/tree/attack-log), whoever wins:
 
@@ -100,13 +100,13 @@ sequenceDiagram
 
 ## If your pool is already open
 
-Where the admin has every right, the lock goes in whole. At the two pools that lend today, Fixed v2.1 and BLNT Fixed, the owners can only set the pool's status. There [a second small contract](docs/DOOR.md#a-pool-whose-admin-can-only-set-the-status) goes in between and has every new loan checked. **People already in debt can still take collateral out at a false price,** and the ceiling only slows that. On our own test pool, built like Fixed v2.1, with 4 of 7 signatures, the same loan at the same false price was [paid](https://stellar.expert/explorer/testnet/tx/504af984c75031c4c14d72e39d3a8293efce2c29a3cf12e5ea8511d9bf8e768c) before and [refused](https://stellar.expert/explorer/testnet/tx/1791bd7f0f501c130f033a604614318c6ecae0327e7e8f34f36abd0f292774de) after. Nobody there has agreed or asked.
+Where the admin has every right, the lock goes in whole. At the two pools that lend today, Fixed v2.1 and BLNT Fixed, the owners can only set the pool's status. There [a second small contract](docs/DOOR.md#a-pool-whose-admin-can-only-set-the-status) goes in between and has every new loan checked. **People already in debt can still take collateral out at a false price,** and the ceiling only slows that. On our own test pool, built like Fixed v2.1, with 4 of 7 signatures, one loan at one false price was [paid](https://stellar.expert/explorer/testnet/tx/504af984c75031c4c14d72e39d3a8293efce2c29a3cf12e5ea8511d9bf8e768c) before and [refused](https://stellar.expert/explorer/testnet/tx/1791bd7f0f501c130f033a604614318c6ecae0327e7e8f34f36abd0f292774de) after. Nobody at either pool has agreed or asked.
 
 Instead, a pool can take our **emergency stop**. Anyone can call a contract that checks the price by the owners' rules and stops new loans. It is a race, and somebody has to run a bot. A prepared attacker won [26 of 40](docs/RACE.md). Behind a price check like YieldBlox's, the stop won 20 of 20. [Walk through it](https://firebreak-stellar.vercel.app/#/overview/dry-run) · [How it works](docs/DETAILS.md#how-it-works)
 
 ## Who needs it
 
-Nobody has asked us for it. Since 22 February 2026 new loans were switched off 17 times on the 15 opened pools we found on Blend and its forks: 12 times by a pool's admin and 5 times by Blend's own rule, which looks at the pool's insurance fund and not at prices. 8 of the 17 were on pools that hold less than $1,000 today. We don't know why.
+Nobody has asked us for it. Since 22 February 2026 new loans were switched off 17 times on the 15 opened pools we found on Blend and its forks: 12 times by a pool's admin and 5 times by Blend's own rule, which looks at the pool's insurance fund and not at prices. We don't know why. 8 of the 17 were on pools that hold less than $1,000 today.
 
 10 of the 15 opened in 2026, but 8 of those run other code, and we have tried the door on Blend's alone. Fixed v2.1 has $108.25M supplied. Its owner is the [YieldBlox DAO Security Council](https://stellar.expert/explorer/public/account/GBCAS7XIGDRZY4BMABJMGGW7J3YTITRRV5BTEMFQE5ZZSSVWHHX2ZSS4), whose request made February's stop possible. We recommend that they only watch for now. [Pool by pool, and who else sees the need](docs/WHO-NEEDS-IT.md).
 
@@ -127,7 +127,7 @@ Nobody has asked us for it. Since 22 February 2026 new loans were switched off 1
 ## Read on
 
 - [CLAIMS.md](CLAIMS.md): each claim here with its source. [SECURITY.md](SECURITY.md): what our reviews found, and what is open
-- [docs/DETAILS.md](docs/DETAILS.md): longer explanations, all commands, and [how others compare](docs/DETAILS.md#how-this-compares)
+- [docs/DETAILS.md](docs/DETAILS.md): all commands, and [how others compare](docs/DETAILS.md#how-this-compares)
 - [eval/README.md](eval/README.md): the rule on ten months of real prices, with its false alarms and misses
 - [CONTRIBUTING.md](CONTRIBUTING.md): where things are
 - [experiments/](experiments): earlier ideas, not part of the lock
