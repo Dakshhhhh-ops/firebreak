@@ -672,3 +672,84 @@ fn giving_back_during_a_liquidation_changes_nothing_in_it() {
     assert!(t.pool.try_get_auction(&0, user).is_err());
     assert_eq!(t.min(), CLOSED);
 }
+
+// ---- somebody who is being liquidated
+
+/// USTRY was at a seventh on the feed for one round, and a stranger started the
+/// liquidation of `user`. Now it is at these prices on the feed and the second source.
+fn liquidated(feed: i128, second: i128) -> T {
+    let t = setup();
+    let e = &t.w.e;
+    t.round(ONE / 7);
+    let (debt, collateral) = (vec![e, t.w.usdc.clone()], vec![e, t.w.ustry.clone()]);
+    t.pool
+        .new_auction(&0, &t.user.address, &debt, &collateral, &50);
+    t.rounds(1, feed, second);
+    t
+}
+
+/// What they could send. The first two are refused by any Blend pool while the
+/// liquidation runs, the others cancel it as well.
+fn ways_out(t: &T) -> [List<(u32, &Address, i128)>; 6] {
+    let (usdc, xlm) = (&t.w.usdc, &t.w.xlm);
+    let cancel = (DELETE_AUCTION, &t.user.address, 0);
+    [
+        std::vec![(REPAY, usdc, 60)],
+        std::vec![(SUPPLY_COLLATERAL, xlm, 500)],
+        std::vec![cancel],
+        std::vec![cancel, (SUPPLY_COLLATERAL, xlm, 500)],
+        std::vec![cancel, (REPAY, usdc, 60)],
+        std::vec![cancel, (REPAY, usdc, 200)], // everything. Blend sends back the rest
+    ]
+}
+
+/// A LIMIT. Without the door, more collateral or a smaller debt cancels it at once, if
+/// that is enough at the pool's price. With the door this waits until the prices pass.
+/// Until then only paying everything back works.
+#[test]
+fn a_liquidation_at_a_refused_price_ends_only_with_the_whole_debt() {
+    let low = ONE / 7;
+    for (feed, second) in [(ONE, ONE), (low, ONE), (ONE, ONE / 2)] {
+        for i in 0..6 {
+            let ask = |go: &dyn Fn(&T, &Requests) -> Answer| {
+                let t = liquidated(feed, second);
+                go(&t, &ways_out(&t)[i])
+            };
+            let pool = |t: &T, list: &Requests| t.direct(&t.user, list).map(|_| Outcome::Done);
+            let straight = ask(&pool);
+            let door = ask(&|t, list| t.through(&t.user, list));
+            let without = ask(&|t, list| {
+                t.door.give_back(&t.owner);
+                pool(t, list)
+            });
+            std::println!("{feed} {second} {i}: {straight:?} | {door:?} | {without:?}");
+        }
+    }
+}
+
+/// A LIMIT. That lasts for as long as one of the two sources stays wrong. Here it is the
+/// second one, and the pool's own price is right all the time.
+#[test]
+fn one_wrong_source_keeps_them_waiting_longer_than_the_liquidation_takes() {
+    let wait = |rounds| {
+        let t = liquidated(ONE, ONE / 2);
+        let cancel = [(DELETE_AUCTION, &t.user.address, 0)];
+        for _ in 0..rounds {
+            let answer = t.through(&t.user, &cancel);
+            assert_eq!(answer, refused(&t.w.ustry, Why::Abnormal));
+            t.rounds(1, ONE, ONE / 2);
+        }
+        t
+    };
+    // Nobody bids. After 400 ledgers it gives the collateral away for nothing.
+    let t = wait(400 / ROUND_LEDGERS + 1);
+    let fill = [(FILL_LIQUIDATION, &t.user.address, 100)];
+    assert_eq!(t.direct(&t.spare, &fill), Ok(()));
+    let (debt, collateral) = t.holds(&t.spare);
+    std::println!("{} USTRY for a debt of {debt}", collateral / UNIT);
+    // Two and a half hours. The first round with both sources right ends it.
+    let t = wait(30);
+    t.round(ONE);
+    let cancel = [(DELETE_AUCTION, &t.user.address, 0)];
+    assert_eq!(t.through(&t.user, &cancel), DONE);
+}
