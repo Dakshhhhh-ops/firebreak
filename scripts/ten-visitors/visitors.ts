@@ -162,6 +162,9 @@ export async function listen(page: Page, visit: Pick<Visit, 'console' | 'failed'
   page.on('response', (r) => r.status() >= 400 && visit.failed.push(`${utc()} ${where()}: ${r.request().method()} ${short(r.url())} answered ${r.status()}`));
 }
 
+/** The whole tour without pressing anything that uses the shared test pools. */
+const LOOK = process.env.LOOK === 'true';
+
 async function tour(v: Visitor, plan: Plan): Promise<Visit> {
   const visit: Visit = { visitor: v.name, what: v.what, browser: '', usable: {}, steps: [], presses: [], console: [], failed: [], layout: [], unreachable: [], links: [] };
   const { browser, page } = await open(v, visit);
@@ -234,7 +237,7 @@ async function tour(v: Visitor, plan: Plan): Promise<Visit> {
     await button(ROB).waitFor({ timeout: 60_000 });
     visit.usable['door page'] = secs(at);
   });
-  await step('rob both pools', () => pressRob(1, plan.press_at + plan.offsets[v.name] * 1000));
+  if (!LOOK) await step('rob both pools', () => pressRob(1, plan.press_at + plan.offsets[v.name] * 1000));
   await step('attack log', async () => {
     const log = page.locator('section', { has: page.getByRole('heading', { name: /attack log/i }) }).first();
     await log.scrollIntoViewIfNeeded({ timeout: 10_000 });
@@ -261,6 +264,7 @@ async function tour(v: Visitor, plan: Plan): Promise<Visit> {
     const at = await go('#/live');
     await button(LIVE).waitFor({ timeout: 60_000 });
     visit.usable['live page'] = secs(at);
+    if (LOOK) return 'only looked at';
     for (let i = 1; ; i++) {
       const { text, why } = await live(v, page);
       if (/^All steps ran/.test(text)) return `press ${i}: ${text}`;
@@ -299,7 +303,7 @@ async function tour(v: Visitor, plan: Plan): Promise<Visit> {
     return `${before} -> ${after}`;
   });
   await step('limits', async () => { visit.usable.limits = secs(await go('#/limits')); });
-  if (plan.twice.includes(v.name)) await step('second visit', async () => {
+  if (!LOOK && plan.twice.includes(v.name)) await step('second visit', async () => {
     await page.goto('about:blank');
     visit.usable['start page, second time'] = secs(await go(''));
     await go('#/door');
