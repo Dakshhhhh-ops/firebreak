@@ -301,6 +301,7 @@ impl World {
     }
 
     fn instance(&self, of: &Address) -> ScVal {
+        self.e.as_contract(of, || ()); // reads it, so that the snapshot has it
         let of = ScAddress::from(of);
         let entries = self.e.to_ledger_snapshot().ledger_entries;
         let mut found = entries
