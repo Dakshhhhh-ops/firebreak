@@ -13,10 +13,10 @@ jobs:
       max-parallel: 3
       matrix:
         include:
-          - part: rule
-            tries: "cadical rule::a_price_is_judged_by_earlier_rounds_only;cadical rule::stops_exactly_when_a_limit_is_broken"
-          - part: door
-            tries: "cvc5 door::whatever_leaves_out_of_step_counts;cvc5 math::changing_decimals_is_exact_or_refused;cvc5 door::two_clock_hours_never_pass_more_than_the_cap;cvc5 door::sixty_minutes_touch_two_clock_hours_at_most"
+          - part: decide
+            tries: "cadical lab::l1_case;cadical lab::l2_case_decide;cadical lab::l3_plain_decide;cadical lab::l4_full_decide;cadical lab::l5_full_decide_memo"
+          - part: median
+            tries: "cadical lab::l6_majority_5;cadical lab::l7_majority_9;cadical lab::l8_majority_19;kissat lab::l7_majority_9"
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:

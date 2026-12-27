@@ -6,17 +6,17 @@ use firebreak_core::{decide, recovered, DecideCfg, Reason, RecoveryCfg, RefPrice
 use firebreak_core::decide as the_rule;
 
 /// Everything the rule is asked about. Every field can hold any value of its type.
-struct Case {
-    now: u64,
+pub struct Case {
+    pub now: u64,
     rounds: [Round; 20],
     rounds_len: usize,
     refs: [RefPrice; 5],
     refs_len: usize,
-    cfg: DecideCfg,
+    pub cfg: DecideCfg,
 }
 
 impl Case {
-    fn any() -> Self {
+    pub fn any() -> Self {
         Self {
             now: kani::any(),
             rounds: kani::any::<[(i128, u64); 20]>().map(|(price, ts)| Round { price, ts }),
@@ -39,11 +39,11 @@ impl Case {
         }
     }
 
-    fn rounds(&self) -> &[Round] {
+    pub fn rounds(&self) -> &[Round] {
         &self.rounds[..self.rounds_len]
     }
 
-    fn refs(&self) -> &[RefPrice] {
+    pub fn refs(&self) -> &[RefPrice] {
         &self.refs[..self.refs_len]
     }
 }
@@ -71,7 +71,7 @@ fn reopening_never_crashes() {
 
 /// Stand-in for `math::deviation_bps`: any answer at all, but the same question gets the same
 /// answer again, and only two real prices get one.
-fn any_distance(price: i128, from: i128) -> Option<u32> {
+pub fn any_distance(price: i128, from: i128) -> Option<u32> {
     static mut ASKED: [Option<(i128, i128, u32)>; 24] = [None; 24];
     if price <= 0 || from <= 0 {
         return None;

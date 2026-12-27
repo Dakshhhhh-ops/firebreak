@@ -6,6 +6,8 @@
 #[cfg(kani)]
 mod door;
 #[cfg(kani)]
+mod lab;
+#[cfg(kani)]
 mod math;
 #[cfg(kani)]
 mod rule;
