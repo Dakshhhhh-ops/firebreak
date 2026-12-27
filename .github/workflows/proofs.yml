@@ -48,7 +48,8 @@ jobs:
           END
       - run: rustup show active-toolchain || rustup toolchain install
       - if: matrix.part == 'profile'
-        run: sed -i 's/const ROUNDS. usize = 20/const ROUNDS: usize = 5/; s/const SOURCES. usize = 5/const SOURCES: usize = 4/; s/kani::unwind(2[15])/kani::unwind(25)/' crates/firebreak-proofs/src/rule.rs && git diff
+        run: |
+          sed -i 's/const ROUNDS. usize = 20/const ROUNDS: usize = 5/; s/const SOURCES. usize = 5/const SOURCES: usize = 4/; s/kani::unwind(2[15])/kani::unwind(25)/' crates/firebreak-proofs/src/rule.rs && git diff
       - run: tr ';' '\n' <<< "${{ matrix.tries }}" | xargs -P 2 -L 1 bash "$RUNNER_TEMP/try.sh"
       - if: always()
         run: tail -n 25 "$RUNNER_TEMP"/log-*.txt; ls -la "$RUNNER_TEMP/smt"
