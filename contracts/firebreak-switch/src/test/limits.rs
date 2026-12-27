@@ -5,9 +5,22 @@ use super::*;
 
 const BAD: i128 = ONE * 100;
 
-/// Whoever owes already can take collateral out at a false price, straight at the
-/// pool. The lenders then lose at most what that person owed. The same price would
-/// buy a new loan of a hundred times as much on the same pool without the door.
+/// USDC that `who` owes and USTRY that is still their collateral, in whole tokens.
+fn owes_and_holds(t: &T, who: &Account) -> (i128, i128) {
+    let p = t.w.pool.get_positions(&who.address);
+    let debt = t.w.pool.get_reserve(&t.w.usdc).data.d_rate;
+    let held = t.w.pool.get_reserve(&t.w.ustry).data.b_rate;
+    let of = |shares: Option<i128>, rate| shares.unwrap() * rate / RATE / UNIT;
+    (
+        of(p.liabilities.get(0), debt),
+        of(p.collateral.get(1), held),
+    )
+}
+
+/// Whoever is in debt can take collateral out at a false price, straight at the pool.
+/// The lenders can then lose everything that person owes, also what the door let them
+/// borrow before, at good prices. The same price would buy a new loan of a hundred
+/// times as much on the same pool without the door.
 #[test]
 fn collateral_still_leaves_at_a_false_price() {
     let new_loan = |t: &T| t.direct(&t.user, &[(BORROW, &t.w.usdc, 60_000)]);
@@ -25,19 +38,64 @@ fn collateral_still_leaves_at_a_false_price() {
         // The door can't stop it either. It offers the pool what it doesn't approve.
         assert_eq!(t.through(&t.user, &out(10)), DONE);
         t.round(ONE);
-        let p = w.pool.get_positions(&t.user.address);
-        let of = |asset, shares: Option<i128>, debt: bool| {
-            let r = w.pool.get_reserve(asset).data;
-            let rate = if debt { r.d_rate } else { r.b_rate };
-            shares.unwrap() * rate / RATE / UNIT
-        };
-        let owed = of(&w.usdc, p.liabilities.get(0), true);
-        let left = of(&w.ustry, p.collateral.get(1), false);
+        let (owed, left) = owes_and_holds(&t, &t.user);
         std::println!(
             "{owed} USDC owed against {left} USTRY: {} lost",
             owed - left
         );
         assert_eq!((owed, left), (600, 10));
+    }
+}
+
+/// The ceiling counts every new debt here too, whoever borrows. So within an hour what
+/// can be lost this way grows by at most the ceiling. It is no limit for the sum: later
+/// the door lends as much again.
+#[test]
+fn the_ceiling_limits_debt_by_the_hour_not_in_total() {
+    const CEILING: i128 = 100;
+    for t in both() {
+        let (w, usdc) = (&t.w, &t.w.usdc);
+        t.door.set_rule(usdc, &(CEILING * UNIT), &100);
+        let owed = || {
+            let r = w.pool.get_reserve(usdc).data;
+            r.d_supply * r.d_rate / RATE / UNIT
+        };
+        let hour = || w.e.ledger().timestamp() / 3600;
+        let wait = |hours| {
+            let until = hour() + hours;
+            while hour() < until {
+                t.round(ONE);
+            }
+        };
+        let over = Err(Some(firebreak_door::Error::OverCeiling as u32));
+        let bring = (SUPPLY_COLLATERAL, &w.ustry, 1_000);
+
+        wait(1);
+        let start = owed();
+        assert_eq!(t.through(&t.user, &[(BORROW, usdc, 60)]), DONE);
+        assert_eq!(t.through(&t.spare, &[bring, (BORROW, usdc, 41)]), over);
+        assert_eq!(t.through(&t.spare, &[bring, (BORROW, usdc, 39)]), DONE);
+        for who in [&t.user, &t.spare] {
+            assert_eq!(t.through(who, &[(BORROW, usdc, 2)]), over);
+            assert_eq!(t.direct(who, &[(BORROW, usdc, 2)]), NO_LOANS);
+        }
+        let earlier = owed();
+        assert!(earlier > start && earlier <= start + CEILING);
+
+        wait(2);
+        assert_eq!(t.through(&t.user, &[(BORROW, usdc, 99)]), DONE);
+        assert_eq!(t.through(&t.user, &[(BORROW, usdc, 2)]), over);
+        t.round(BAD);
+        let out = [(WITHDRAW_COLLATERAL, &w.ustry, 980)];
+        let lost = [&t.user, &t.spare].map(|who| {
+            assert_eq!(t.direct(who, &out), Ok(()));
+            let (owes, holds) = owes_and_holds(&t, who);
+            owes - holds
+        });
+        let lost = lost[0] + lost[1];
+        std::println!("{start} USDC owed at first, {earlier} later, {lost} lost");
+        assert!(lost <= owed() && lost <= earlier + CEILING);
+        assert!(lost > start + CEILING); // two hours' worth, more than one ceiling
     }
 }
 

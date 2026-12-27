@@ -10,7 +10,7 @@
 |---|---|---|
 | Borrow, take collateral out while in debt, or keep a flash loan, straight at the pool | Refused by Blend | `at_the_maximum_debt_cannot_grow_and_collateral_cannot_leave` |
 | The same with Blend's third way in, `submit_with_allowance` | Refused by Blend | `submit_with_allowance_is_closed_too` |
-| Every kind of request, alone and in every pair, from below zero to the largest amount, while a price is far too high or too low. At the pool, with an allowance, as a flash loan and at the door. By somebody in debt, somebody without one, and somebody who is being liquidated | Nobody who still owed something had got a loan or collateral, in 237,600 calls | `nobody_in_debt_gets_anything_while_a_price_is_too_high`, `..._too_low` |
+| Every kind of request, alone and in every pair, from below zero to the largest amount, while a price is far too high or too low. At the pool, with an allowance, as a flash loan and at the door. By somebody in debt, somebody without one, and somebody who is being liquidated | Nobody who still owed something had got a loan or collateral, in 118,800 calls, run twice: on the native code and on the built files | `nobody_in_debt_gets_anything_while_a_price_is_too_high`, `..._too_low` |
 
 ## In the middle of a request
 
@@ -32,8 +32,11 @@
 | Let the pool use another price than the one that was judged, or other decimals | Refused | `the_price_the_pool_uses_must_be_the_judged_one`, `decimals_are_converted` |
 | Two honest sources that differ by almost as much as the rule allows, both times in the borrower's favour | The loan is larger, 773 dollars instead of 675 against 1,000. The collateral still covers it | `honest_sources_that_differ_leave_no_debt_open` |
 | **Two second sources, one of them wrong together with the feed** | **Passes.** One that agrees is enough for the engine, so two are only as good as the weaker one. They help when one goes silent | `of_two_second_sources_the_weaker_one_decides` |
-| **Move only one of the two sources, so that honest people in debt are refused** | **Works, for as long as the two disagree.** Deposits, repayments and leaving without a debt go on | `a_bad_price_is_refused_and_recorded`, `a_request_that_ends_without_debt_is_never_refused` |
-| **Start somebody's liquidation at a false price, then keep one source wrong** | **Works.** They can save the loan only by paying back everything in one request, and after about 33 minutes the collateral goes for nothing. Without the door, more collateral or a smaller debt would do. The first round with both sources right ends it, or another second source set by the owner | `a_liquidation_at_a_refused_price_ends_only_with_the_whole_debt`, `one_wrong_source_keeps_them_waiting_longer_than_the_liquidation_takes` |
+| **Move only one of the two sources, so that honest people in debt are refused** | **Works, for as long as the two disagree.** Deposits, repayments, ending one's own liquidation and leaving without a debt go on | `a_bad_price_is_refused_and_recorded`, `a_request_that_ends_without_debt_is_never_refused` |
+| **Start somebody's liquidation at a false price, then keep one source wrong, so that they can't end it** | **Worked in an earlier version.** Only paying back everything helped, and after about 33 minutes the collateral went for nothing. Now more collateral or a smaller debt ends it at any price, as without the door | `one_wrong_source_keeps_nobody_from_ending_a_liquidation`, `a_liquidation_ends_at_any_price_as_without_the_door` |
+| Compare what only brings something in (deposits, more collateral, repayments, the end of one's own liquidation) with the same pool without a door, at true, false and missing prices | The same answer and the same balances in all 2,880 lists | `what_only_brings_something_passes_as_without_the_door` |
+| Hide one loan or one withdrawal in a list of requests that need no price, at the start, in the middle and at the end | Refused | `one_loan_or_withdrawal_anywhere_in_a_list_is_judged` |
+| **End a liquidation that is right, while the pool reads a false high price** | **Works, as at every Blend pool.** It buys no loan, and anybody can start the liquidation again | `a_false_high_price_ends_a_right_liquidation` |
 | **Feed and second source wrong together** | **Passes.** So does a second source that only repeats the feed, which the engine can't see. Then only the hourly ceiling is left | `a_slow_climb_that_fools_both_sources_meets_the_ceiling` |
 
 ## Past the ceiling, with both sources wrong
