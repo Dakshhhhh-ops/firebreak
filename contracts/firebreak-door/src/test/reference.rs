@@ -238,6 +238,7 @@ pub struct World {
     pub sources: [Source; 3],
     /// Whether an asset has a policy, and its `require_ref`.
     pub policies: [Option<bool>; ASSETS],
+    pub engine_works: bool,
     pub door: Door,
     /// The tokens in the order of their addresses. They move in this order.
     pub order: [usize; ASSETS],
@@ -1013,6 +1014,8 @@ pub const ABNORMAL: u32 = 2;
 pub const CANNOT_JUDGE: u32 = 3;
 pub const NO_SECOND_SOURCE: u32 = 4;
 pub const POOL_PRICE_DIFFERS: u32 = 5;
+/// The policy engine itself didn't answer.
+pub const ENGINE_FAILED: u32 = 6;
 
 /// The engine's policy for every asset here: the numbers in eval/thresholds.json, and a
 /// second source that may be 6.9% off.
@@ -1080,7 +1083,13 @@ impl World {
     /// Why the price of `a` doesn't pass, if it doesn't.
     pub fn objection(&self, a: usize) -> Option<u32> {
         // 1. The owner's rule and policy.
-        let (Some(rule), Some(second_decides)) = (self.door.rules[a], self.policies[a]) else {
+        let Some(rule) = self.door.rules[a] else {
+            return Some(NO_RULE);
+        };
+        if !self.engine_works {
+            return Some(ENGINE_FAILED);
+        }
+        let Some(second_decides) = self.policies[a] else {
             return Some(NO_RULE);
         };
         // 2. The newest price against the median of those before it.
@@ -1265,6 +1274,7 @@ impl World {
     }
 
     pub fn set_rule(&mut self, a: usize, cap: i128, max_gap_bps: u32) -> Res<()> {
+        crash_if(!self.engine_works)?;
         let wrong = self.policies[a].is_none() || cap < 0 || max_gap_bps >= 10_000;
         stop_if(wrong, INVALID_RULE)?;
         crash_if(!self.sources[FEED].up)?;

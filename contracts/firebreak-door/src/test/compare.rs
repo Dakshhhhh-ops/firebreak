@@ -255,7 +255,8 @@ enum Step {
     Ask(Who, Way, List<Want>),
     /// `flash_loan`, with up to two requests.
     Flash(Who, Way, Want, List<Want>),
-    /// Takes over a percentage of an open auction, then pays back, then takes the collateral.
+    /// Takes over a percentage of an open auction. Then 1 pays back all debts, 2 also takes all
+    /// collateral, 3 only takes it, 4 borrows a little.
     Fill(Who, Way, usize, Size, u32),
     /// Starts to sell somebody's debts: all of them or one. `true` looks for a percentage
     /// that Blend accepts.
@@ -302,6 +303,9 @@ enum Order {
     Accept,
     /// Offers the role to the door first if the door doesn't have it.
     Install,
+    /// Another contract, without a `check`, stands where the policy engine was, or the engine
+    /// is back.
+    Engine(bool),
 }
 
 #[derive(Clone, Debug)]
@@ -369,7 +373,8 @@ fn lies() -> impl Strategy<Value = Lie> {
         1 => (0..4usize).prop_map(What::Swapped),
         1 => Just(What::Down),
     ];
-    (1..8usize, 0..=ASSETS, what, any::<bool>()).prop_map(|(sources, asset, what, held)| Lie {
+    let sources = prop_oneof![1..8usize, select(std::vec![1, 2, 4, 4])];
+    (sources, 0..=ASSETS, what, any::<bool>()).prop_map(|(sources, asset, what, held)| Lie {
         sources,
         asset,
         what,
@@ -400,6 +405,7 @@ fn orders() -> impl Strategy<Value = Order> {
         1 => to().prop_map(Order::Offer),
         1 => Just(Order::Accept),
         4 => Just(Order::Install),
+        1 => prop::bool::weighted(0.7).prop_map(Order::Engine),
     ]
 }
 
@@ -432,7 +438,7 @@ fn steps() -> impl Strategy<Value = Step> {
         40 => (whos(), ways(), list(1, 3)).prop_map(|(who, way, list)| Step::Ask(who, way, list)),
         6 => (whos(), ways(), loan, list(0, 2))
             .prop_map(|(who, way, loan, list)| Step::Flash(who, way, loan, list)),
-        9 => (whos(), ways(), 0..10usize, sizes(), 0..3u32)
+        9 => (whos(), ways(), 0..10usize, sizes(), 0..5u32)
             .prop_map(|(who, way, n, size, then)| Step::Fill(who, way, n, size, then)),
         8 => (0..12usize, 0..=101u32, prop::bool::weighted(0.8), 0..9usize)
             .prop_map(|(who, percent, look, list)| Step::Liquidate(who, percent, look, list)),
@@ -533,7 +539,7 @@ fn opening() -> List<Step> {
     }));
     for a in 0..ASSETS {
         steps.push(Step::Owner(Order::Policy(a, Some(true)), true));
-        steps.push(Step::Owner(Order::Rule(a, 100, 100), true));
+        steps.push(Step::Owner(Order::Rule(a, 20, 100), true));
     }
     steps.push(Step::Owner(Order::Pool(1_000_000, 6, 5, false), true));
     steps.push(Step::Owner(Order::Install, true));
@@ -631,6 +637,14 @@ fn most(all: i128, passes: impl Fn(i128) -> bool) -> i128 {
     good
 }
 
+fn put_engine(e: &Env, at: &Address, owner: &Address) {
+    let args = (owner.clone(), Address::generate(e)); // Shadow needs no guardian
+    match wasm("firebreak_policy") {
+        Some(code) => e.register_at(at, code.as_slice(), args),
+        None => e.register_at(at, PolicyEngine, args),
+    };
+}
+
 fn done<T>(r: Res<T>) -> Res<Says> {
     r.map(|_| Says::Done)
 }
@@ -709,11 +723,8 @@ impl<'a> Sim<'a> {
             pool.queue_set_reserve(&at[a], &config);
             pool.set_reserve(&at[a]);
         }
-        let args = (owner.clone(), Address::generate(&e)); // Shadow needs no guardian
-        let engine = match wasm("firebreak_policy") {
-            Some(code) => e.register(code.as_slice(), args),
-            None => e.register(PolicyEngine, args),
-        };
+        let engine = Address::generate(&e);
+        put_engine(&e, &engine, &owner);
         let engine = PolicyEngineClient::new(&e, &engine);
         let door = deploy_door(&e, &owner, &id, &engine.address);
         let (fund_at, door_at) = (fund.address.clone(), door.address.clone());
@@ -778,6 +789,7 @@ impl<'a> Sim<'a> {
                 book: [List::new(), List::new(), List::new()],
             }),
             policies: [None; ASSETS],
+            engine_works: true,
             door: DoorBook {
                 installed: false,
                 normal: None,
@@ -915,7 +927,7 @@ impl<'a> Sim<'a> {
     }
 
     /// The same call in both worlds. Both must answer the same, a refusal must be recorded
-    /// and nothing else, and everything must be the same afterwards.
+    /// and nothing else, and everything must be the same afterwards. Says if it was done.
     fn both(
         &mut self,
         (label, what): (&str, String),
@@ -923,7 +935,7 @@ impl<'a> Sim<'a> {
         signed: bool,
         real: impl FnOnce(&Self) -> Res<Says>,
         says: impl FnOnce(&mut Reference) -> Res<Says>,
-    ) -> Check<Res<Says>> {
+    ) -> Check<bool> {
         if !signed {
             self.e.set_auths(&[]);
         }
@@ -968,7 +980,7 @@ impl<'a> Sim<'a> {
         self.calls += 1;
         *self.seen.entry(format!("{label}: {answer}")).or_default() += 1;
         self.compare()?;
-        Ok(says)
+        Ok(says == Ok(Says::Done))
     }
 
     // ---- prices and time
@@ -1088,10 +1100,14 @@ impl<'a> Sim<'a> {
         let left = (self.rounds.len() - self.next) / 4 + 1;
         let rounds = (rounds as usize).min(left);
         for n in 1..=rounds {
-            // Without new prices, time may have passed the next rounds.
-            let now = self.says.now;
-            let ahead = self.rounds.iter().skip(self.next);
-            self.next += ahead.take_while(|r| r.close <= now).count();
+            // Rounds that passed while everybody waited are in the sources' lists by now.
+            while self
+                .rounds
+                .get(self.next)
+                .is_some_and(|r| r.close <= self.says.now)
+            {
+                self.quote(None);
+            }
             let Some(round) = self.rounds.get(self.next) else {
                 break;
             };
@@ -1219,7 +1235,7 @@ impl<'a> Sim<'a> {
         self.send(way, c, who.signed)
     }
 
-    /// A part of an open auction. Then pays back all debts, then takes all collateral.
+    /// A part of an open auction, and what `then` stands for.
     fn fill(&mut self, who: &Who, way: Way, n: usize, size: Size, then: u32) -> Check {
         let from = USERS + who.from;
         let open = self.says.auctions.keys().copied();
@@ -1241,7 +1257,22 @@ impl<'a> Sim<'a> {
                     amount: percent,
                 }],
             };
-            for kind in [REPAY, TAKE_BACK].into_iter().take(then as usize) {
+            if then == 4 {
+                let amount = self.says.terms[n % ASSETS].supply_cap / 200_000;
+                let at = n % ASSETS;
+                c.asks.push(Ask {
+                    kind: BORROW,
+                    at,
+                    amount,
+                });
+            }
+            let kinds: &[u32] = match then {
+                1 => &[REPAY],
+                2 => &[REPAY, TAKE_BACK],
+                3 => &[TAKE_BACK],
+                _ => &[],
+            };
+            for kind in kinds.iter().copied() {
                 let w = self.after(&c);
                 let me = &w.positions[from];
                 for (a, r) in w.reserves.iter().enumerate() {
@@ -1292,7 +1323,7 @@ impl<'a> Sim<'a> {
             (Way::Allowance, None) => "pool, submit_with_allowance",
             (_, Some(_)) => "pool, flash_loan",
         };
-        let said = self.both(
+        let done = self.both(
             (label, format!("{c:?}")),
             c.from,
             signed,
@@ -1312,14 +1343,13 @@ impl<'a> Sim<'a> {
             },
             |w| {
                 crash_if(!signed)?;
-                if way == Way::Door {
-                    w.ask_door(&c)
-                } else {
-                    done(w.pool(&c))
+                match way {
+                    Way::Door => w.ask_door(&c),
+                    _ => w.pool(&c).map(|_| Says::Done),
                 }
             },
         )?;
-        if said == Ok(Says::Done) {
+        if done {
             for ask in &c.asks {
                 let what = format!("{label}: done, with request type {}", ask.kind);
                 *self.seen.entry(what).or_default() += 1;
@@ -1528,17 +1558,23 @@ impl<'a> Sim<'a> {
                 )?;
             }
             Order::Policy(a, second_decides) => {
-                let (pool, asset) = (&self.at[POOL], &self.at[*a]);
-                match second_decides {
-                    Some(require_ref) => {
-                        let policy = self.policy(asset, *require_ref);
-                        self.engine.set_policy(pool, asset, &policy);
-                    }
-                    None => self.engine.remove_policy(pool, asset),
-                }
                 self.says.policies[*a] = *second_decides;
+                if self.says.engine_works {
+                    self.set_policy(*a);
+                }
                 self.log
                     .push(format!("policy for asset {a}: {second_decides:?}"));
+            }
+            Order::Engine(works) => {
+                let (engine, owner) = (&self.engine.address, &self.at[OWNER]);
+                if *works {
+                    put_engine(&self.e, engine, owner);
+                    (0..ASSETS).for_each(|a| self.set_policy(a));
+                } else {
+                    self.e.register_at(engine, FlashReceiver, ());
+                }
+                self.says.engine_works = *works;
+                self.log.push(format!("the engine works: {works}"));
             }
             Order::Pool(rate, positions, min, at_door) => {
                 let one = 10i128.pow(self.says.sources[ORACLE].decimals);
@@ -1656,6 +1692,18 @@ impl<'a> Sim<'a> {
             },
         )?;
         Ok(())
+    }
+
+    /// Tells the engine what the reference has for this asset.
+    fn set_policy(&self, a: usize) {
+        let (pool, asset) = (&self.at[POOL], &self.at[a]);
+        match self.says.policies[a] {
+            Some(require_ref) => {
+                let policy = self.policy(asset, require_ref);
+                self.engine.set_policy(pool, asset, &policy);
+            }
+            None => self.engine.remove_policy(pool, asset),
+        }
     }
 
     /// The numbers in `reference.rs`, which are those in eval/thresholds.json.
