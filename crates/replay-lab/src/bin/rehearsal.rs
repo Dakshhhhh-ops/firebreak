@@ -723,7 +723,7 @@ fn assets(loan: &Value) -> usize {
     let mut all = BTreeSet::new();
     for side in [0, 1] {
         let shares = loan["before"]["position"][side].as_object().unwrap();
-        all.extend(shares.keys().map(|k| k.parse().unwrap()));
+        all.extend(shares.keys().map(|k| k.parse::<usize>().unwrap()));
     }
     for call in loan["calls"].as_array().unwrap() {
         let named = call["list"].as_array().unwrap().iter().map(|r| &r[1]);
