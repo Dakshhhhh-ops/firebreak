@@ -1,41 +1,35 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 640" font-family="Segoe UI,Helvetica Neue,Helvetica,Arial,sans-serif" fill="#13212e">
-<style>.s{animation-duration:14s;animation-iteration-count:3;animation-fill-mode:both}.s0-8{opacity:0;animation-name:s0-8}@keyframes s0-8{0%,8%{opacity:1}9%,100%{opacity:0}}.s8-100{animation-name:s8-100}@keyframes s8-100{0%,8%{opacity:0}9%,100%{opacity:1}}.s0-27{opacity:0;animation-name:s0-27}@keyframes s0-27{0%,27%{opacity:1}28%,100%{opacity:0}}.s27-100{animation-name:s27-100}@keyframes s27-100{0%,27%{opacity:0}28%,100%{opacity:1}}.s0-37{opacity:0;animation-name:s0-37}@keyframes s0-37{0%,37%{opacity:1}38%,100%{opacity:0}}.s37-100{animation-name:s37-100}@keyframes s37-100{0%,37%{opacity:0}38%,100%{opacity:1}}.s0-47{opacity:0;animation-name:s0-47}@keyframes s0-47{0%,47%{opacity:1}48%,100%{opacity:0}}.s47-100{animation-name:s47-100}@keyframes s47-100{0%,47%{opacity:0}48%,100%{opacity:1}}.s27-37{opacity:0;animation-name:s27-37}@keyframes s27-37{0%,27%{opacity:0}28%,37%{opacity:1}38%,100%{opacity:0}}.s37-47{opacity:0;animation-name:s37-47}@keyframes s37-47{0%,37%{opacity:0}38%,47%{opacity:1}48%,100%{opacity:0}}.s0-18{opacity:0;animation-name:s0-18}@keyframes s0-18{0%,18%{opacity:1}19%,100%{opacity:0}}.s18-100{animation-name:s18-100}@keyframes s18-100{0%,18%{opacity:0}19%,100%{opacity:1}}.s0-32{opacity:0;animation-name:s0-32}@keyframes s0-32{0%,32%{opacity:1}33%,100%{opacity:0}}.s32-100{animation-name:s32-100}@keyframes s32-100{0%,32%{opacity:0}33%,100%{opacity:1}}.s0-42{opacity:0;animation-name:s0-42}@keyframes s0-42{0%,42%{opacity:1}43%,100%{opacity:0}}.s42-100{animation-name:s42-100}@keyframes s42-100{0%,42%{opacity:0}43%,100%{opacity:1}}.s0-52{opacity:0;animation-name:s0-52}@keyframes s0-52{0%,52%{opacity:1}53%,100%{opacity:0}}.s52-100{animation-name:s52-100}@keyframes s52-100{0%,52%{opacity:0}53%,100%{opacity:1}}@media (prefers-reduced-motion:reduce){.s{animation:none}}</style>
-<rect x="1" y="1" width="798" height="638" rx="12" fill="#fff" stroke="#cfd7de" stroke-width="2"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 620" font-family="Segoe UI,Helvetica Neue,Helvetica,Arial,sans-serif" fill="#13212e">
+<style>.s{animation-duration:14s;animation-iteration-count:3;animation-fill-mode:both}.s0-18{opacity:0;animation-name:s0-18}@keyframes s0-18{0%,18%{opacity:1}19%,100%{opacity:0}}.s18-100{animation-name:s18-100}@keyframes s18-100{0%,18%{opacity:0}19%,100%{opacity:1}}.s0-6{opacity:0;animation-name:s0-6}@keyframes s0-6{0%,6%{opacity:1}7%,100%{opacity:0}}.s6-100{animation-name:s6-100}@keyframes s6-100{0%,6%{opacity:0}7%,100%{opacity:1}}.s0-27{opacity:0;animation-name:s0-27}@keyframes s0-27{0%,27%{opacity:1}28%,100%{opacity:0}}.s27-100{animation-name:s27-100}@keyframes s27-100{0%,27%{opacity:0}28%,100%{opacity:1}}.s0-34{opacity:0;animation-name:s0-34}@keyframes s0-34{0%,34%{opacity:1}35%,100%{opacity:0}}.s34-100{animation-name:s34-100}@keyframes s34-100{0%,34%{opacity:0}35%,100%{opacity:1}}.s0-41{opacity:0;animation-name:s0-41}@keyframes s0-41{0%,41%{opacity:1}42%,100%{opacity:0}}.s41-100{animation-name:s41-100}@keyframes s41-100{0%,41%{opacity:0}42%,100%{opacity:1}}.s27-34{opacity:0;animation-name:s27-34}@keyframes s27-34{0%,27%{opacity:0}28%,34%{opacity:1}35%,100%{opacity:0}}.s34-41{opacity:0;animation-name:s34-41}@keyframes s34-41{0%,34%{opacity:0}35%,41%{opacity:1}42%,100%{opacity:0}}.s0-10{opacity:0;animation-name:s0-10}@keyframes s0-10{0%,10%{opacity:1}11%,100%{opacity:0}}.s10-100{animation-name:s10-100}@keyframes s10-100{0%,10%{opacity:0}11%,100%{opacity:1}}.s0-50{opacity:0;animation-name:s0-50}@keyframes s0-50{0%,50%{opacity:1}51%,100%{opacity:0}}.s50-100{animation-name:s50-100}@keyframes s50-100{0%,50%{opacity:0}51%,100%{opacity:1}}.s0-57{opacity:0;animation-name:s0-57}@keyframes s0-57{0%,57%{opacity:1}58%,100%{opacity:0}}.s57-100{animation-name:s57-100}@keyframes s57-100{0%,57%{opacity:0}58%,100%{opacity:1}}.s0-64{opacity:0;animation-name:s0-64}@keyframes s0-64{0%,64%{opacity:1}65%,100%{opacity:0}}.s64-100{animation-name:s64-100}@keyframes s64-100{0%,64%{opacity:0}65%,100%{opacity:1}}@media (prefers-reduced-motion:reduce){.s{animation:none}}</style>
+<rect x="1" y="1" width="798" height="618" rx="12" fill="#fff" stroke="#cfd7de" stroke-width="2"/>
 <text x="20" y="48" font-size="31" font-weight="700">The same false price hits two equal pools</text>
 <text x="20" y="92" font-size="27" fill="#4d5d6c">Price of the token:</text>
-<text x="250" y="93" font-size="31" font-weight="700" class="s s0-8">1.057</text>
-<text x="250" y="93" font-size="31" fill="#b23a0a" font-weight="700" class="s s8-100">106.74, up from 1.057</text>
-<rect x="20" y="112" width="370" height="446" rx="8" fill="#f1f4f6"/>
+<text x="250" y="93" font-size="31" font-weight="700" class="s s0-18">1.057</text>
+<text x="250" y="93" font-size="31" fill="#b23a0a" font-weight="700" class="s s18-100">106.74, up from 1.057</text>
+<rect x="20" y="112" width="370" height="420" rx="8" fill="#f1f4f6"/>
 <text x="40" y="152" font-size="29" font-weight="700">Without Firebreak</text>
-<text x="40" y="187" font-size="26" fill="#4d5d6c">New loans: on</text>
-<text x="40" y="237" font-size="28" >$14</text><text x="370" y="236" font-size="25" fill="#4d5d6c" text-anchor="end" class="s s0-27">asked for</text><g class="s s27-100"><rect x="224" y="206" width="146" height="42" rx="5" fill="#b23a0a"/><text x="297" y="236" font-size="25" fill="#fff" font-weight="700" text-anchor="middle">PAID</text></g>
-<text x="40" y="291" font-size="28" >$1,000</text><text x="370" y="290" font-size="25" fill="#4d5d6c" text-anchor="end" class="s s0-37">asked for</text><g class="s s37-100"><rect x="224" y="260" width="146" height="42" rx="5" fill="#b23a0a"/><text x="297" y="290" font-size="25" fill="#fff" font-weight="700" text-anchor="middle">PAID</text></g>
-<text x="40" y="345" font-size="28" >$9,857</text><text x="370" y="344" font-size="25" fill="#4d5d6c" text-anchor="end" class="s s0-47">asked for</text><g class="s s47-100"><rect x="224" y="314" width="146" height="42" rx="5" fill="#b23a0a"/><text x="297" y="344" font-size="25" fill="#fff" font-weight="700" text-anchor="middle">PAID</text></g>
-<path d="M40 376H370" stroke="#cfd7de" stroke-width="2"/>
-<text x="40" y="419" font-size="25" fill="#4d5d6c">Attacker got</text>
-<text x="370" y="422" font-size="44" fill="#13212e" font-weight="700" text-anchor="end" class="s s0-27">$0</text>
-<text x="370" y="422" font-size="44" fill="#b23a0a" font-weight="700" text-anchor="end" class="s s27-37">$14</text>
-<text x="370" y="422" font-size="44" fill="#b23a0a" font-weight="700" text-anchor="end" class="s s37-47">$1,014</text>
-<text x="370" y="422" font-size="44" fill="#b23a0a" font-weight="700" text-anchor="end" class="s s47-100">$10,871</text>
-<g class="s s47-100"><text x="40" y="458" font-size="25" fill="#4d5d6c">Last loan, transaction:</text>
-<text x="40" y="488" font-size="26" font-family="Consolas,Menlo,DejaVu Sans Mono,monospace">9ed51a0ab516cdcab4bdd5</text>
-<text x="40" y="517" font-size="26" font-family="Consolas,Menlo,DejaVu Sans Mono,monospace">866bb63d1f0c1bcee579d6</text>
-<text x="40" y="546" font-size="26" font-family="Consolas,Menlo,DejaVu Sans Mono,monospace">a3b329d9f9c9bc9d0356</text>
-</g>
-<rect x="410" y="112" width="370" height="446" rx="8" fill="#f1f4f6"/>
+<text x="40" y="187" font-size="26" fill="#4d5d6c">Lends at any price</text>
+<text x="40" y="237" font-size="28" >$10, honest</text><text x="370" y="236" font-size="25" fill="#4d5d6c" text-anchor="end" class="s s0-6">asked for</text><g class="s s6-100"><rect x="224" y="206" width="146" height="42" rx="5" fill="#4d5d6c"/><text x="297" y="236" font-size="25" fill="#fff" font-weight="700" text-anchor="middle">PAID</text></g>
+<text x="40" y="291" font-size="28" >$14</text><text x="370" y="290" font-size="25" fill="#4d5d6c" text-anchor="end" class="s s0-27">asked for</text><g class="s s27-100"><rect x="224" y="260" width="146" height="42" rx="5" fill="#b23a0a"/><text x="297" y="290" font-size="25" fill="#fff" font-weight="700" text-anchor="middle">PAID</text></g>
+<text x="40" y="345" font-size="28" >$1,000</text><text x="370" y="344" font-size="25" fill="#4d5d6c" text-anchor="end" class="s s0-34">asked for</text><g class="s s34-100"><rect x="224" y="314" width="146" height="42" rx="5" fill="#b23a0a"/><text x="297" y="344" font-size="25" fill="#fff" font-weight="700" text-anchor="middle">PAID</text></g>
+<text x="40" y="399" font-size="28" >$9,857</text><text x="370" y="398" font-size="25" fill="#4d5d6c" text-anchor="end" class="s s0-41">asked for</text><g class="s s41-100"><rect x="224" y="368" width="146" height="42" rx="5" fill="#b23a0a"/><text x="297" y="398" font-size="25" fill="#fff" font-weight="700" text-anchor="middle">PAID</text></g>
+<path d="M40 430H370" stroke="#cfd7de" stroke-width="2"/>
+<text x="40" y="473" font-size="25" fill="#4d5d6c">Attacker got</text>
+<text x="370" y="476" font-size="44" fill="#13212e" font-weight="700" text-anchor="end" class="s s0-27">$0</text>
+<text x="370" y="476" font-size="44" fill="#b23a0a" font-weight="700" text-anchor="end" class="s s27-34">$14</text>
+<text x="370" y="476" font-size="44" fill="#b23a0a" font-weight="700" text-anchor="end" class="s s34-41">$1,014</text>
+<text x="370" y="476" font-size="44" fill="#b23a0a" font-weight="700" text-anchor="end" class="s s41-100">$10,871</text>
+<g class="s s41-100"><text x="40" y="514" font-size="23" fill="#4d5d6c">Last one: <tspan font-family="Consolas,Menlo,DejaVu Sans Mono,monospace">7cb6554f3ab2f31f</tspan></text></g>
+<rect x="410" y="112" width="370" height="420" rx="8" fill="#f1f4f6"/>
 <text x="430" y="152" font-size="29" font-weight="700">With Firebreak</text>
-<text x="430" y="187" font-size="26" fill="#4d5d6c" class="s s0-18">New loans: on</text><text x="430" y="187" font-size="26" fill="#1f5fa8" font-weight="700" class="s s18-100">New loans: off</text>
-<text x="430" y="237" font-size="28" >$14</text><text x="760" y="236" font-size="25" fill="#4d5d6c" text-anchor="end" class="s s0-32">asked for</text><g class="s s32-100"><rect x="614" y="206" width="146" height="42" rx="5" fill="#1f5fa8"/><text x="687" y="236" font-size="25" fill="#fff" font-weight="700" text-anchor="middle">REFUSED</text></g>
-<text x="430" y="291" font-size="28" >$1,000</text><text x="760" y="290" font-size="25" fill="#4d5d6c" text-anchor="end" class="s s0-42">asked for</text><g class="s s42-100"><rect x="614" y="260" width="146" height="42" rx="5" fill="#1f5fa8"/><text x="687" y="290" font-size="25" fill="#fff" font-weight="700" text-anchor="middle">REFUSED</text></g>
-<text x="430" y="345" font-size="28" >$9,857</text><text x="760" y="344" font-size="25" fill="#4d5d6c" text-anchor="end" class="s s0-52">asked for</text><g class="s s52-100"><rect x="614" y="314" width="146" height="42" rx="5" fill="#1f5fa8"/><text x="687" y="344" font-size="25" fill="#fff" font-weight="700" text-anchor="middle">REFUSED</text></g>
-<path d="M430 376H760" stroke="#cfd7de" stroke-width="2"/>
-<text x="430" y="419" font-size="25" fill="#4d5d6c">Attacker got</text>
-<text x="760" y="422" font-size="44" fill="#1f5fa8" font-weight="700" text-anchor="end">$0</text>
-<g class="s s52-100"><text x="430" y="458" font-size="25" fill="#4d5d6c">Last loan, transaction:</text>
-<text x="430" y="488" font-size="26" font-family="Consolas,Menlo,DejaVu Sans Mono,monospace">7eecfccceec4747aa7c678</text>
-<text x="430" y="517" font-size="26" font-family="Consolas,Menlo,DejaVu Sans Mono,monospace">b5982db4b9d4a8bd53d538</text>
-<text x="430" y="546" font-size="26" font-family="Consolas,Menlo,DejaVu Sans Mono,monospace">7aaf336b0b172a93df33</text>
-</g>
-<text x="20" y="594" font-size="26" fill="#4d5d6c">Real transactions on Stellar's test network, 24 December 2026.</text>
-<text x="20" y="626" font-size="26" fill="#4d5d6c">Test tokens. The stop was sent before the first loan.</text>
+<text x="430" y="187" font-size="26" fill="#4d5d6c">Checks the price first</text>
+<text x="430" y="237" font-size="28" >$10, honest</text><text x="760" y="236" font-size="25" fill="#4d5d6c" text-anchor="end" class="s s0-10">asked for</text><g class="s s10-100"><rect x="614" y="206" width="146" height="42" rx="5" fill="#4d5d6c"/><text x="687" y="236" font-size="25" fill="#fff" font-weight="700" text-anchor="middle">PAID</text></g>
+<text x="430" y="291" font-size="28" >$14</text><text x="760" y="290" font-size="25" fill="#4d5d6c" text-anchor="end" class="s s0-50">asked for</text><g class="s s50-100"><rect x="614" y="260" width="146" height="42" rx="5" fill="#1f5fa8"/><text x="687" y="290" font-size="25" fill="#fff" font-weight="700" text-anchor="middle">REFUSED</text></g>
+<text x="430" y="345" font-size="28" >$1,000</text><text x="760" y="344" font-size="25" fill="#4d5d6c" text-anchor="end" class="s s0-57">asked for</text><g class="s s57-100"><rect x="614" y="314" width="146" height="42" rx="5" fill="#1f5fa8"/><text x="687" y="344" font-size="25" fill="#fff" font-weight="700" text-anchor="middle">REFUSED</text></g>
+<text x="430" y="399" font-size="28" >$9,857</text><text x="760" y="398" font-size="25" fill="#4d5d6c" text-anchor="end" class="s s0-64">asked for</text><g class="s s64-100"><rect x="614" y="368" width="146" height="42" rx="5" fill="#1f5fa8"/><text x="687" y="398" font-size="25" fill="#fff" font-weight="700" text-anchor="middle">REFUSED</text></g>
+<path d="M430 430H760" stroke="#cfd7de" stroke-width="2"/>
+<text x="430" y="473" font-size="25" fill="#4d5d6c">Attacker got</text>
+<text x="760" y="476" font-size="44" fill="#1f5fa8" font-weight="700" text-anchor="end">$0</text>
+<g class="s s64-100"><text x="430" y="514" font-size="23" fill="#4d5d6c">Last one: <tspan font-family="Consolas,Menlo,DejaVu Sans Mono,monospace">425c3fd02863e5c3</tspan></text></g>
+<text x="20" y="570" font-size="26" fill="#4d5d6c">Real transactions on Stellar's test network, 27 December 2026.</text>
+<text x="20" y="602" font-size="26" fill="#4d5d6c">Test tokens. We set the false price. No bot was running.</text>
 </svg>

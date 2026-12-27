@@ -1,8 +1,28 @@
 # Security
 
-Firebreak is **unaudited**. The testnet deployment runs on our own copy of Blend v2 with a test price feed we write by hand. Do not use it to protect real deposits. If you want to try it on a real pool, use Shadow mode first: it needs no authority over the pool and only records what it would have done.
+Firebreak is **unaudited**. The testnet deployment runs on our own copy of Blend v2 with a test price feed we write by hand. Do not use it to protect real deposits. It has two parts, the [price door](#the-price-door) and the emergency stop. The review rounds and the limits further down are about the stop. If you want to try the stop on a real pool, use Shadow mode first: it needs no authority over the pool and only records what it would have done. The door has no such mode.
 
-## What Firebreak can't do, even if every caller is hostile
+## The price door
+
+[The door](docs/DOOR.md) is a contract for new pools. It takes the pool's whole admin role, so it can do what the stop can't: people in debt need it to take collateral out. Its owner can change every pool setting through it, and can take the pool back or give it away. It has no upgrade function.
+
+We attacked it ourselves before anything was released. [DOOR-ATTACKS.md](docs/DOOR-ATTACKS.md) lists what we tried and what held. Three things worked against earlier versions:
+
+| Finding | Status |
+|---|---|
+| A debt taken over from a liquidation didn't count against the door's limit per hour. With both price sources false, any debt could move onto worthless collateral at once | Fixed. It counts like a loan |
+| `install` believed it had the pool when the admin role had been offered to the wrong address. The pool was then closed, and the door had no power to open it | Fixed. `install` fails and changes nothing |
+| For the time between two doors we had advised the pool's status 2. It stops loans, but not collateral that leaves at a wrong price | Fixed in [the steps](docs/DOOR.md#for-the-pools-owner) |
+
+What still gets through, or can go wrong ([the full list](docs/DOOR.md#limits)):
+
+- **Two price sources that are false together,** or that climb slowly together. Then only the limit per hour is left, for each asset. In [our recorded run](docs/PROOF.md#the-price-door) the door paid $9,857 that way, against collateral worth $162. The contract can't tell whether two sources read the same thin market. Adding another second source doesn't help against that: one that agrees is enough, so two are only as good as the weaker one.
+- **Liquidations, and the sales of the pool's insurance fund.** They run straight at the pool, also at a false price, and Blend has no setting that stops them.
+- **Blocking others.** Anybody with collateral can use up the limit per hour and keep new loans out for one to two hours, for little more than fees. The owner can raise the limit at once.
+- **People in debt can be stuck.** If a price source goes silent or the door has a bug, they have to repay in full to get their collateral back, until the owner calls `give_back`.
+- **The owner's key.** Whoever has it has the pool. If it is lost, nobody can take the pool back.
+
+## What the emergency stop can't do, even if every caller is hostile
 
 It can't move funds, change collateral factors, change the pool's admin, set status 0, 1 or 3 directly, block the DAO, or stop withdrawals and repayments. The guardian tests check each of these against the deployed Blend v2 pool WASM, including a property test that runs random hostile call sequences.
 
@@ -49,7 +69,7 @@ The goal was to check the route for pools whose admin is a pool-status-admin con
 | Question | Result |
 |---|---|
 | Can a status-admin, guardian or engine run code that someone else can swap, while its hash still matches (CAP-85)? | **Yes, and no contract can detect it.** `Address::executable()` returns the resolved hash. The guardian can't refuse it, so the pre-signing checks now read each contract's ledger entry, which does show it. A test pins this behaviour. See "Borrowed code and planted storage" in the handoff |
-| Can anyone check later why the brake fired? | Yes. Each incident stores a hash of the exact evidence, with a published layout and test vector. See "Evidence hash" in the handoff |
+| Can anyone check later why the stop fired? | Yes. Each incident stores a hash of the exact evidence, with a published layout and test vector. See "Evidence hash" in the handoff |
 | Does "could not judge" look like "normal"? | It did in one case: with `require_ref` and no fresh reference, `check` said Ok at any price. It now says 7, and `trigger` returns `EvidenceUnusable` instead of `NotTripped` whenever the price can't be judged |
 
 ## Review round 4
@@ -73,7 +93,7 @@ The tests for every fix are in `contracts/firebreak-policy/src/test.rs` and `con
 
 ## Remaining limits
 
-The full list, with numbers, is under "Limits" and "Level 2 or level 4" in [docs/handoff/contracts.md](docs/handoff/contracts.md). In short:
+These are the limits of the emergency stop. The door's are [above](#the-price-door). The full list, with numbers, is under "Limits" and "Level 2 or level 4" in [docs/handoff/contracts.md](docs/handoff/contracts.md). In short:
 
 - **It is reactive, and on its own it doesn't reliably beat a prepared attacker.** Nothing makes a trigger land before a borrow in the same ledger. In counted races on testnet the attacker won 26 of 40 with one trigger against one attack, 3 of 20 against four triggers, and 13 of 20 when it sent four attacks too. Use it together with a price check in the pool: the check refuses a big jump for one round, and Firebreak uses that round. A bad price small enough to pass the check gives no head start. See [docs/RACE.md](docs/RACE.md).
 - **Level 2 can be lifted once per incident** by backstop depositors who can bring the withdrawal queue to 75%. Choose level 4 if a few parties could do that.

@@ -2,6 +2,8 @@
 
 What the [README](../README.md) leaves out: the longer explanations, conditions and commands.
 
+Firebreak has two parts. The [price door](DOOR.md) is for new pools and checks the prices inside each loan. The emergency stop is for pools that are already open. **This page is about the stop,** unless it says otherwise. The stop never holds back a withdrawal. The door does: in a pool with it, people in debt need it to take collateral out.
+
 ## How it works
 
 1. **The owners hand over the status.** The status says whether a pool gives loans. `firebreak-guardian` becomes the pool's admin, or the owner of its status-only admin contract. That contract must be able to hand its role over, or have the exact code Fixed v2.1's has.
@@ -10,7 +12,7 @@ What the [README](../README.md) leaves out: the longer explanations, conditions 
 4. **New borrowing stops** if the evidence is there.
 5. **Anyone calls `recover`** after a minimum hold and 6 normal prices in a row. Otherwise the owners decide. Firebreak lifts only a freeze it set.
 
-Each incident stores a [hash of the exact prices and settings](handoff/contracts.md#evidence-hash) the contract used, so anyone can check later why the brake fired. There are no tokens, cooldowns or upgrade functions. Nobody is paid to send the trigger: the owners, or anyone else, must run [the bot](handoff/bot.md). Full rules: [SPEC.md](SPEC.md). Ways around it: [HOW-TO-BEAT-FIREBREAK.md](HOW-TO-BEAT-FIREBREAK.md).
+Each incident stores a [hash of the exact prices and settings](handoff/contracts.md#evidence-hash) the contract used, so anyone can check later why the stop fired. There are no tokens, cooldowns or upgrade functions. Nobody is paid to send the trigger: the owners, or anyone else, must run [the bot](handoff/bot.md). Full rules: [SPEC.md](SPEC.md). Ways around it: [HOW-TO-BEAT-FIREBREAK.md](HOW-TO-BEAT-FIREBREAK.md).
 
 ## Fixed v2.1
 
@@ -67,7 +69,7 @@ The log is [eval/live-shadow-fixed-v2.1.jsonl](../eval/live-shadow-fixed-v2.1.js
 
 From our mainnet census of 27 Dec 2026, read at ledgers 66218633 to 66218675 (15:17 to 15:20 UTC). On-Ice means no new borrows. Frozen also means no new supply. Withdraw and repay work in both. Dollar values use each pool's own price source. A seventh pool, Spectra PTs, has also left Setup. It is on ice, holds $10, and its admin is a contract we didn't analyse, so it is not in the table.
 
-| Pool | Status | Supplied | Borrowed | Share of backstop queued for withdrawal | What Blend would accept from the admin now | Can install Firebreak | Why |
+| Pool | Status | Supplied | Borrowed | Share of backstop queued for withdrawal | What Blend would accept from the admin now | Can install the stop | Why |
 |---|---|---|---|---|---|---|---|
 | FixedV2.1 | Active (0) | $108,251,347 | $23,912,416 | 6.99% | Active, On-Ice, Frozen | Yes | The owner of its admin contract can pass that ownership to the guardian, with 4 of 7 signatures |
 | FixedV2 | On-Ice (3) | $7,949,105 | $56,446 | 5.20% | On-Ice, Frozen | No | The admin key is locked. No signer has a weight above 0, so nobody can sign |
@@ -78,9 +80,9 @@ From our mainnet census of 27 Dec 2026, read at ledgers 66218633 to 66218675 (15
 
 FixedV2.1's size is mostly one position: one account holds 99.7% of its XLM and owes 99.8% of its USDC debt. Forex's other three assets have no usable price in its own source. Enough signer weight does not show that anyone still holds the keys.
 
-- **For the four that could install it but have borrowing off,** a brake has nothing to stop today. The use is that when borrowing comes back, it comes back with a brake.
+- **For the four that could install it but have borrowing off,** there is nothing to stop today. The use is that when borrowing comes back, it comes back with an emergency stop.
 - **Firebreak doesn't reopen a frozen pool.** That stays with the DAO and Blend's own rules, and Firebreak never lifts a freeze it did not set. Blend would refuse Active for all of the six except FixedV2.1. The other five share the old v2 backstop, whose LP token holds only 11.4 BLND and 0.020 USDC, so none of them meets Blend's backstop minimum. Orbit and Forex are also past the 75% queue limit, above which Blend refuses On-Ice too.
-- **A new pool** can hand its admin to the guardian at setup, before it opens.
+- **A new pool** can hand its admin to the guardian at setup, before it opens. Or to the [price door](DOOR.md), but not to both.
 
 The census also found five more pools: four that were never opened, and one on ice whose admin is a contract we did not analyse. The list may be incomplete, because Blend's pool factories have no list function. The full read, with every pool ID and admin, is in [packages/census/snapshots/census-2026-12-27.md](../packages/census/snapshots/census-2026-12-27.md).
 
@@ -139,7 +141,8 @@ What this means for a pool:
 - **Only a price check:** it holds for one round. If the second round is just as wrong, the pool pays.
 - **Only Firebreak:** a slow attacker is stopped. A prepared one often wins.
 - **Both:** the check buys one round, and Firebreak uses it. This needs a jump big enough for the check to refuse.
-- **A price source that refuses the bad price for as long as it lasts:** there is no race. That is stronger than a brake.
+- **A price source that refuses the bad price for as long as it lasts:** there is no race. That is stronger than an emergency stop.
+- **Our price door, in a new pool:** no race either, because the price is checked inside the loan ([DOOR.md](DOOR.md)).
 
 February's case has a price check in front, with the same code and the same 10% limit. There Firebreak stopped the loan in 20 of 20 rounds. A second pool with only the check paid in 20 of 20. The trigger landed 45 to 60 s before the second bad round. Our rounds were about 60 s apart, February's about 300 s.
 
@@ -159,9 +162,9 @@ A second experiment adds a reference price. It was made after seeing the holdout
 
 **[Price Guard](https://github.com/Plutoski/price-guard)** also puts a breaker on existing Blend pools that anyone can trip.
 - **What it does better:** it checks the price the pool is really using, so it also catches a broken price adapter. It reads three live oracle networks on testnet. Its replay shows the February loans on three pools side by side, each linked.
-- **What differs:** it becomes the pool's admin, so it can't be installed where the admin is a status-only contract, like Fixed v2.1's. It needs at least two price sources. Firebreak can judge a feed by its own history alone, and take a second price where one exists. The XLM rule we chose for Fixed v2.1 does take one. Firebreak's owners also keep their other Blend powers while it is installed.
+- **What differs:** it becomes the pool's admin, so it can't be installed where the admin is a status-only contract, like Fixed v2.1's. Our price door has the same limit. It needs at least two price sources. Firebreak can judge a feed by its own history alone, and take a second price where one exists. The XLM rule we chose for Fixed v2.1 does take one. Firebreak's owners also keep their other Blend powers while it is installed.
 
-**Tools that replace a pool's price source** refuse a bad price before any loan, so there is no race to win. That is stronger, and it also stops a borrower from taking good collateral out at the bad price, which a freeze can't. But a Blend pool's price source is fixed at creation, so they help new pools.
+**Tools that replace a pool's price source** refuse a bad price before any loan, so there is no race to win. That is stronger, and it also stops a borrower from taking good collateral out at the bad price, which a freeze can't. But a Blend pool's price source is fixed at creation, so they help new pools. Our [price door](DOOR.md) does the same two things and leaves the price source as it is. It needs the pool's full admin role instead.
 
 **[Hatch](https://github.com/HarK-github/hatch)** gets single depositors out of a pool that shows signs of trouble. It needs nothing from the pool's owners. Firebreak stops new loans for everybody in the pool, but only where the owners install it.
 
@@ -182,7 +185,7 @@ Needs Rust 1.100.1 (pinned in `rust-toolchain.toml`), Node 22.18 or newer, and f
 ```sh
 make demo     # offline: replays the Feb 2026 YieldBlox feed through the trigger bot
 make test     # contract, Rust and JS tests
-make verify   # online: checks every testnet ID, transaction hash and WASM hash in deployments/testnet.json
+make verify   # online: checks every testnet ID, transaction hash and WASM hash in deployments/testnet*.json
 make eval     # offline: recomputes eval/results.json from the committed price history
 make replay   # offline: recomputes eval/replay-yieldblox.json on Blend's own WASM, about 70 s
 make census   # online: reads Blend's mainnet pools again and prints the result
@@ -192,7 +195,7 @@ Without `make` (for example on Windows), run the same commands directly:
 
 ```sh
 cargo run --locked -q -p firebreak-watcher -- replay-feed                     # demo
-cargo test --locked -p firebreak-core -p firebreak-guardian -p firebreak-policy -p thin-market-oracle
+cargo test --locked -p firebreak-core -p firebreak-guardian -p firebreak-policy -p thin-market-oracle -p firebreak-native -p firebreak-review -p firebreak-door
 cargo test --locked --release -p firebreak-watcher -p firebreak-backfill -p firebreak-replay-lab
 bash scripts/verify.sh                                                       # verify (Git Bash)
 cargo run --locked --release -p firebreak-backfill --bin evaluate           # eval
@@ -201,7 +204,7 @@ cargo run --locked --release -p firebreak-replay-lab                        # re
 
 `bash scripts/verify.sh --offline` checks the saved transaction envelopes without the network, for use after a testnet reset.
 
-The contract build is reproducible. With the pinned Rust and stellar-cli, building the deployed commit gives the WASM hashes listed in `deployments/testnet.json` (copies of the deployed WASMs are in `deployments/wasm/`):
+The contract build is reproducible. With the pinned Rust and stellar-cli, building the deployed commit gives the WASM hashes listed in `deployments/testnet.json` (copies of the deployed WASMs are in `deployments/wasm/`). [A GitHub job](../.github/workflows/same-code.yml) builds them again and compares the bytes:
 
 ```sh
 stellar contract build --locked --package <name> --out-dir <dir>
@@ -211,11 +214,11 @@ Compare the file in `<dir>` or the "Wasm Hash" line the command prints. The file
 
 ## Testnet
 
-Contract IDs, WASM hashes and every transaction are in [deployments/testnet.json](../deployments/testnet.json), with what the RPC returned for each in `deployments/evidence/`. IDs change on every fresh deploy, so read them from the file and check them with `make verify`.
+Contract IDs, WASM hashes and every transaction are in [deployments/testnet.json](../deployments/testnet.json), with what the RPC returned for each in `deployments/evidence/`. IDs change on every fresh deploy, so read them from the file and check them with `make verify`. The price door has its own two pools, in [testnet-door.json](../deployments/testnet-door.json), and [the attack log](ATTACK-LOG.md) another two, in [testnet-attack.json](../deployments/testnet-attack.json).
 
-The recorded scenario on the main pool, every step sent by an outsider unless it says otherwise: `trigger` at a normal price is refused; a bad price is published (106.74 after 1.057); `trigger` in Shadow records an incident and leaves the pool alone; the DAO switches the policy to Active; `trigger` puts the pool on ice (Blend status Admin_On_Ice); a 50,000 tUSDC borrow that simulated fine before the freeze now fails with Blend error 1206 (InvalidPoolStatus); a supplier withdraws and a borrower repays while frozen; an outsider's direct call to the guardian to unfreeze the pool is refused; `recover` reopens the pool after 6 normal rounds and a hold of 360 ledgers (about 30 minutes); a borrow works again. On 24 Dec 2026 (UTC) `bash scripts/verify.sh` ran 776 checks against the network with 0 failures. One recorded read left no transaction, so it can't be checked. The count grows as records are added.
+The recorded scenario on the main pool, every step sent by an outsider unless it says otherwise: `trigger` at a normal price is refused; a bad price is published (106.74 after 1.057); `trigger` in Shadow records an incident and leaves the pool alone; the DAO switches the policy to Active; `trigger` puts the pool on ice (Blend status Admin_On_Ice); a 50,000 tUSDC borrow that simulated fine before the freeze now fails with Blend error 1206 (InvalidPoolStatus); a supplier withdraws and a borrower repays while frozen; an outsider's direct call to the guardian to unfreeze the pool is refused; `recover` reopens the pool after 6 normal rounds and a hold of 360 ledgers (about 30 minutes); a borrow works again. On 27 Dec 2026, 16:26 UTC, `bash scripts/verify.sh` ran 1131 checks against the network with 0 failures, the door's and the attack log's pools included. One recorded read left no transaction, so it can't be checked. The count grows as records are added.
 
-**The ownership route.** The Fixed v2.1 route ran on testnet around midnight UTC, 23 to 24 Dec 2026, on our own pool, with the mainnet admin contract's exact code and a real 4-of-7 multisig: a rehearsal with a spare contract, three signatures refused, the hand-over with four, a stop by an outsider, recovery, the owners overruling Firebreak, and the owners taking control back. One person holds all seven test keys. The recovery there is shortened to a hold of 3 ledgers. Every step is under `status_admin` in the file; the main ones are linked in [PROOF.md](PROOF.md#the-brake-and-the-way-in-and-out).
+**The ownership route.** The Fixed v2.1 route ran on testnet around midnight UTC, 23 to 24 Dec 2026, on our own pool, with the mainnet admin contract's exact code and a real 4-of-7 multisig: a rehearsal with a spare contract, three signatures refused, the hand-over with four, a stop by an outsider, recovery, the owners overruling Firebreak, and the owners taking control back. One person holds all seven test keys. The recovery there is shortened to a hold of 3 ledgers. Every step is under `status_admin` in the file; the main ones are linked in [PROOF.md](PROOF.md#the-emergency-stop-and-the-way-in-and-out).
 
 **The bot.** `firebreak-watcher run` was pointed at the main pool and a bad price was published five times. The bot's `trigger` landed 5 s (1 ledger) after the bad price in all five runs of 23 Dec 2026 (UTC). In the run before it, on 22 Dec, the first of five took 40 s: the price was already bad before the bot started looking. These are five runs on testnet with no attacker racing it, not a guarantee. The bot in these runs was built before three later fixes, for empty accounts, dropped transactions and rent that grows. Those have not been timed on testnet. The records are in `scenario.bot`. The bot signs testnet transactions only, by design. On mainnet it runs as `firebreak-watcher shadow`, which only reads Reflector's feed and records what it would have done in `eval/live-shadow.jsonl`; it sends nothing.
 
@@ -223,7 +226,7 @@ The recorded scenario on the main pool, every step sent by an outsider unless it
 
 **The sandbox: try it yourself.** A second pool, with its own guardian, policy engine and test feed, runs the same Blend pool WASM with the policy already Active. A visitor needs only a testnet wallet funded by friendbot: no trustline and no key of ours. They can write a normal or a bad price history to the test feed, supply 100 XLM as collateral, see that a 5,000 sUSD borrow would go through at the bad price (simulated, not sent), call `trigger` to freeze the pool, watch the same borrow be refused with error 1206, write normal prices again, call `recover` and borrow. A recorded visitor run is in `sandbox.walkthrough`, and the step-by-step calls are in [docs/handoff/chain-tools.md](handoff/chain-tools.md). Two differences from the main pool: the recovery hold is 3 ledgers instead of 360, and the pool and feed are shared, so people using it at the same time see each other's prices and freezes. If you find it frozen or at a bad price, write a normal history and recover.
 
-**Stale prices.** Blend treats a test feed price older than 24 hours as stale, and borrows then fail with error 1210. `bash scripts/scenario-testnet.sh price` publishes fresh normal prices on all four test feeds and then simulates one loan on every pool. It needs no key, and [a GitHub job](../.github/workflows/test-pools.yml) runs it every 8 hours. On the main feed only the deployer can write a bad price; since 27 December 2026 anyone can write its normal one ([transaction](https://stellar.expert/explorer/testnet/tx/e090b2b8dfdf0def5a1bb4ac76dfc31a4f5d870086d4924140cc1d3b6cc2e2b9)). The sandbox and the twins do not depend on the job, because anyone can write their prices; 10 minutes after the last write, `trigger` there refuses the price as stale until someone writes again.
+**Stale prices.** Blend treats a test feed price older than 24 hours as stale, and borrows then fail with error 1210. `bash scripts/scenario-testnet.sh price` publishes fresh normal prices on all four test feeds and then simulates one loan on every pool. It needs no key. [A GitHub job](../.github/workflows/test-pools.yml) does the same, and until 12 January 2027 the jobs of [the attack log](ATTACK-LOG.md) start it. On the main feed only the deployer can write a bad price; since 27 December 2026 anyone can write its normal one ([transaction](https://stellar.expert/explorer/testnet/tx/e090b2b8dfdf0def5a1bb4ac76dfc31a4f5d870086d4924140cc1d3b6cc2e2b9)). The sandbox and the twins do not depend on the job, because anyone can write their prices; 10 minutes after the last write, `trigger` there refuses the price as stale until someone writes again.
 
 What it runs on:
 - Our own deployment of Blend v2 on testnet, using the mainnet Blend pool WASM.
@@ -235,12 +238,13 @@ What it runs on:
 | Folder | What |
 |---|---|
 | `contracts/firebreak-core` | The pure decision rule, shared by contract, bot, evaluation and replay |
-| `contracts/firebreak-guardian` | The pool's admin |
-| `contracts/firebreak-policy` | The policy engine: `trigger`, `recover`, `resolve` |
+| `contracts/firebreak-door` | The price door, for new pools ([DOOR.md](DOOR.md)) |
+| `contracts/firebreak-guardian` | The stop: the pool's admin |
+| `contracts/firebreak-policy` | The policy engine: `trigger`, `recover`, `resolve`. The door asks it about each price |
 | `contracts/firebreak-native` | Experiment, not deployed: a price source for new Blend pools |
 | `contracts/firebreak-review` | Experiment, not deployed: a record of the owners' decision about one incident |
-| `contracts/fixtures/thin-market-oracle` | The test price feed |
+| `contracts/fixtures/` | The test price feed, and a receiver for flash loans that the attacks use |
 | `crates/watcher` | The trigger bot (`firebreak-watcher`) |
 | `crates/backfill`, `crates/replay-lab` | Evaluation and replay |
 | `packages/web` | The dashboard |
-| `packages/sdk`, `packages/census`, `scripts/` | Chain tools, mainnet census, deploy and verify |
+| `packages/sdk`, `packages/census`, `scripts/` | Chain tools, mainnet census, deploy and verify, the attack log |

@@ -1,5 +1,5 @@
 name: record
-# Every 6 hours: looks up every contract and transaction we publish on the test network again.
+# Looks up every contract and transaction we publish on the test network again. Start it by hand: GitHub's timer for it had not run once by 27 Dec 2026.
 on:
   schedule:
     - cron: "23 */6 * * *"

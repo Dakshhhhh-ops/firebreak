@@ -1,10 +1,10 @@
 # The price door
 
-**A separate, optional product.** It is not part of the brake. The brake never stops a withdrawal. The door does: in a pool that uses it, people in debt need this contract to withdraw collateral. It has not been audited, and no mainnet pool uses it.
+**A separate, optional product.** It is not part of the emergency stop. The stop never holds back a withdrawal. The door does: in a pool that uses it, people in debt need this contract to withdraw collateral. It has not been audited, and no mainnet pool uses it.
 
 **What it does, in one sentence:** in a pool with the door, nobody can borrow, or withdraw collateral while in debt, unless the prices are checked in the same transaction, and no bot has to run for that check. It does not see liquidations ([limits](#limits)).
 
-Code: [`contracts/firebreak-door`](../contracts/firebreak-door/src/lib.rs). It works on Blend v2's own pool code, unchanged.
+Code: [`contracts/firebreak-door`](../contracts/firebreak-door/src/lib.rs). It works on Blend v2's own pool code, unchanged. What we tried against it, and what held: [DOOR-ATTACKS.md](DOOR-ATTACKS.md).
 
 ## How it works
 
@@ -37,7 +37,7 @@ The borrower signs one call: the door's, with the pool's call and the token tran
 For each asset, in this order:
 
 1. The owner has set a rule and a policy for it. No rule: `NoRule`.
-2. The policy engine calls the price normal. This is the same code and the same rule that the brake uses ([SPEC.md](SPEC.md)). A bad price: `Abnormal`. A missing or old price, or too little history: `CannotJudge`.
+2. The policy engine calls the price normal. This is the same code and the same rule that the emergency stop uses ([SPEC.md](SPEC.md)). A bad price: `Abnormal`. A missing or old price, or too little history: `CannotJudge`.
 3. A second, independent source answered in time and agrees. Without one: `NoSecondSource`.
 4. The price the pool is about to use is the price that was judged, within a gap that the owner sets. Otherwise: `PoolPriceDiffers`. This matters because a pool can read its price through an adapter that lags one round behind the feed. Then the feed looks normal again while the pool still uses the bad price.
 
@@ -67,6 +67,8 @@ Somebody may move both sources, or climb slowly enough that no rule notices. For
 - A limit of 0 closes an asset to new debt and to everything else that counts.
 
 It is a limit per hour, not "no loss". Over many hours it adds up. It buys time for people.
+
+We also show the loss. On testnet we made both sources lie on purpose. The door then [paid out 61,249.28 sXLM](https://stellar.expert/explorer/testnet/tx/c874f444a6324f07c85da95ad97672d810b9728e1b673fceff9e76738e3f2959) (test tokens, February's third loan divided by 1,000). It [refused the same loan a second time](https://stellar.expert/explorer/testnet/tx/8edb7c90d957927acefa841f20ca98e6ae9ec0f854a4c2bf82e77eab5b5e0b1d), because the ceiling there was 100,000 an hour.
 
 ### Paying back in step
 
@@ -140,7 +142,7 @@ From step 2 to step 4 nobody in debt can borrow or withdraw collateral. The pool
 ## Limits
 
 - **It needs the full admin role.** We found no large open mainnet pool that could install it today. Fixed v2.1 can't: its admin is a contract that may only set the status.
-- **It excludes the brake.** Both need to be the pool's admin.
+- **It excludes the emergency stop.** Both need to be the pool's admin.
 - **Liquidations at a bad price stay open.** Anybody can start one straight at the pool, and Blend has no setting that stops it. A borrower can cancel a false one through the door once the prices pass again.
 - **The door does not see liquidations.** They run straight at the pool on Blend's own terms: the longer nobody bids, the less the bidder pays, down to nothing after [400 ledgers](https://github.com/blend-capital/blend-contracts-v2/blob/0bf9b74d22affa230554c0422d29936011c61e75/pool/src/auctions/auction.rs#L212-L221), about 33 minutes. So a pool with the door still needs somebody who bids, as every Blend pool does. Debt that is left over goes to the backstop.
 - **The pool's insurance fund (the backstop) sells bad debts and interest at the pool's own price, straight at the pool.** A false price can make it sell at a loss. The door doesn't stop that, and Blend has no setting that does.
@@ -177,6 +179,8 @@ cargo test -p firebreak-door
 ```
 
 This runs Blend's deployed pool code, our policy engine and the door together. The calls of borrowers and liquidators carry real signatures. One test makes random calls in random order and checks after each that the number reads closed, that nobody in debt borrowed or withdrew collateral at an abnormal price, and that no hour went above the ceiling.
+
+We also put 51 mistakes into the door, one at a time, and a test catches each one. Three of them got past our first tests, so we added tests. [Every mistake](MUTANTS.md#the-price-door).
 
 The same tests on the built contract files:
 
