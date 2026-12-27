@@ -1,8 +1,8 @@
 {
-  "what": "Written by scripts/forward-anchor.ts after the push that made rule.json public, and before start_utc.",
-  "commit": null,
-  "rule_json_sha256": null,
-  "testnet_tx": null,
-  "testnet_ledger": null,
-  "testnet_ledger_closed_at_utc": null
+  "what": "Proof that rule.json is older than start_utc. The transaction holds its SHA-256 as the value of a data entry.",
+  "commit": "d6b4a627eff79f574e0363069da56db460085787",
+  "rule_json_sha256": "9bad7e2fd68e92ab1531f3537864ffa38579c37db25d779e6afc117993c8a247",
+  "testnet_tx": "9069ce267e79147cfbb94ef5cf1a8e6a2b39962fd67460cd8dd282a819115d67",
+  "testnet_ledger": 6471445,
+  "testnet_ledger_closed_at_utc": "2026-12-27T14:14:45.000Z"
 }
