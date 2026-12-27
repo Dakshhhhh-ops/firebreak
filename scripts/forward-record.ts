@@ -18,7 +18,8 @@ const rule = loadRule(), cfg = loadPolicy(rule), feeds = rule.feeds.map((f) => f
 const now = () => Math.floor(Date.now() / 1000);
 /** The longest look back the rule takes, and one round more. */
 const HISTORY = rule.round_seconds * (cfg.records + 2);
-const until = Math.min(now() + Number(arg.minutes) * 60, Date.parse(rule.end_utc) / 1000 + 600);
+// Half an hour past the end, because the count leaves out the newest 20 minutes: so the last one that is pushed covers the whole test.
+const until = Math.min(now() + Number(arg.minutes) * 60, Date.parse(rule.end_utc) / 1000 + 1800);
 
 const append = (line: object) => appendFileSync(arg.out!, JSON.stringify(line) + '\n');
 const utc = (s: number) => new Date(s * 1000).toISOString().slice(0, 19) + 'Z';
