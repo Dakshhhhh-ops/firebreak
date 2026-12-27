@@ -5,12 +5,8 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-env:
-  SCOUT_OFFLINE: 1
-  # Scout 0.3.19 builds its linker from the newest packages, and one of them needs a newer Rust than Scout's own. This picks versions that fit.
-  CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS: fallback
 jobs:
-  scout-image:
+  scout:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -18,56 +14,23 @@ jobs:
         with:
           persist-credentials: false
       - run: |
-          docker run --rm -e SCOUT_OFFLINE -e CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS -v "$PWD:/scoutme" -w /scoutme --entrypoint bash \
+          docker run --rm -e SCOUT_OFFLINE=1 -e CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS=fallback -v "$PWD:/scoutme" -w /scoutme --entrypoint bash \
             coinfabrik/scout@sha256:cd0cf6ae9687a340b8a511449c6594a7618475a94addacfb42ed233dd566647a -c '
             set -x
-            df -h / | tail -1; date
-            scout() { cargo scout-audit --local-detectors /scout-audit/nightly --scout-source /scout-audit --output-format raw-single-json --output-path "$@"; }
-            scout scout-contracts.json -- --locked || { echo "FAILED contracts"; cd /scout-audit/apps/cargo-scout-audit/crates/scout-driver; rustup run nightly-2025-09-18 cargo build --release 2>&1 | tail -60; cd /scoutme; }
+            sed -i "s/\.arg(\"--force\")/.arg(\"--force\").arg(\"--locked\")/" /scout-audit/apps/cargo-scout-audit/crates/cargo-scout-audit/build.rs
+            grep -n -- --locked /scout-audit/apps/cargo-scout-audit/crates/cargo-scout-audit/build.rs
+            scout() { cargo scout-audit -v --local-detectors /scout-audit/nightly --scout-source /scout-audit --output-format raw-single-json --output-path "$@"; }
+            date; scout scout-contracts.json -- --locked || { echo "FAILED contracts"; cd /scout-audit/apps/cargo-scout-audit/crates/scout-driver; rustup run nightly-2025-09-18 cargo build --release 2>&1 | tail -60; cd /scoutme; }
             date
             sed -i "s/crate-type = \[\"rlib\"\]/crate-type = [\"cdylib\", \"rlib\"]/" contracts/firebreak-core/Cargo.toml
             scout scout-core.json -- --locked --package firebreak-core --features contract || echo "FAILED core"
             date
-            cargo scout-audit --local-detectors /scout-audit/nightly --scout-source /scout-audit --list-detectors
             cargo scout-audit --local-detectors /scout-audit/nightly --scout-source /scout-audit --metadata > scout-detectors.json
           '
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: scout
-          path: scout-*.json
-  scout-source:
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    env:
-      T: nightly-2025-09-18
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with:
-          persist-credentials: false
-      - uses: stellar/stellar-cli@f2a7b74175c34585f3b30a1abf42a2d41cbcc390 # v30.0.1
-        with:
-          version: 30.0.1
-      - name: Build Scout from its source
-        run: |
-          set -x
-          rustup toolchain install $T --profile minimal -c rustc-dev -c llvm-tools-preview -t wasm32v1-none
-          mkdir "$RUNNER_TEMP/scout" && cd "$RUNNER_TEMP/scout" && git init -q && git fetch -q --depth 1 https://github.com/CoinFabrik/scout-audit 15166918b9d50b3e8dc4bd3d84f37e04e0ded6fe && git checkout -q FETCH_HEAD
-          cd apps/cargo-scout-audit
-          time cargo install --path crates/cargo-scout-audit --locked 2>&1 | tail -15
-          cd crates/scout-driver && time cargo build --release --locked 2>&1 | tail -30
-      - name: Scout
-        run: |
-          set -x
-          scout() { cargo scout-audit -v --local-detectors "$RUNNER_TEMP/scout/nightly" --scout-source "$RUNNER_TEMP/scout" --output-format raw-single-json --output-path "$@"; }
-          scout scout-contracts.json -- --locked || echo "FAILED contracts"
-          sed -i 's/crate-type = \["rlib"\]/crate-type = ["cdylib", "rlib"]/' contracts/firebreak-core/Cargo.toml
-          scout scout-core.json -- --locked --package firebreak-core --features contract || echo "FAILED core"
-          ls -la scout-*.json
-      - if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: scout-source
           path: scout-*.json
   trees:
     runs-on: ubuntu-latest
@@ -76,34 +39,80 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
+      - uses: taiki-e/install-action@fa9a24974447b01f323a039fb99616ba813a2037 # v2.91.10
+        with:
+          tool: cargo-audit@0.23.0
+      - run: |
+          cargo fetch --locked -q 2>/dev/null
+          show() { cargo tree --locked "$@" 2>&1 | grep -v 'nothing to print\|To find dependencies' | head -${N:-14}; }
+          for c in crypto-bigint curve25519-dalek@4.1.3 libsqlite3-sys chrono paste; do
+            for p in firebreak-watcher firebreak-backfill firebreak-replay-lab firebreak-policy; do echo "== $c in $p, without tests"; show -p $p -e normal,build -i $c; done
+            for p in firebreak-guardian firebreak-policy firebreak-door thin-market-oracle; do echo "== $c in $p as built for the network"; show -p $p -e normal --target wasm32v1-none -i $c; done
+            echo "== $c anywhere, all targets"; N=40 show --workspace --target all -i $c
+          done
+          for p in firebreak-guardian firebreak-policy firebreak-door thin-market-oracle; do echo "== everything in $p as built for the network"; cargo tree --locked -p $p -e normal --target wasm32v1-none --prefix none -f '{p} {l}' | sort -u; done
+      - run: cargo audit || true
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: 24
-      - name: Who brings the flagged crates, and are they compiled at all
-        run: |
-          for c in crypto-bigint curve25519-dalek@4.1.3 libsqlite3-sys chrono paste; do
-            for p in firebreak-watcher firebreak-backfill firebreak-replay-lab firebreak-guardian firebreak-policy firebreak-door thin-market-oracle firebreak-native; do
-              echo "== $c in $p, without tests"; cargo tree --locked -p $p -e normal,build -i $c 2>&1 | head -12
-            done
-            echo "== $c in the contracts as built for the network"; for p in firebreak-guardian firebreak-policy firebreak-door thin-market-oracle; do cargo tree --locked -p $p -e normal --target wasm32v1-none -i $c 2>&1 | head -5; done
-            echo "== $c in the workspace, tests included"; cargo tree --locked --workspace --target all -i $c 2>&1 | head -30
-          done
-      - name: New lock files to try
-        run: |
-          mkdir -p "$RUNNER_TEMP/new"
-          sed -i 's/rusqlite = { version = "0.37"/rusqlite = { version = "0.41"/' crates/watcher/Cargo.toml
-          cargo update -p rusqlite 2>&1 | tail -20
-          cp Cargo.lock "$RUNNER_TEMP/new/Cargo.lock"
-          cargo check -p firebreak-watcher --all-targets 2>&1 | tail -40 || true
-          for p in sdk census web; do
-            cd packages/$p
-            npm pkg set overrides.axios=^1.22.0
-            npm install --package-lock-only --ignore-scripts --no-fund 2>&1 | tail -5
-            npm audit --omit=dev 2>&1 | head -40
-            cp package-lock.json "$RUNNER_TEMP/new/$p-package-lock.json"; cp package.json "$RUNNER_TEMP/new/$p-package.json"
-            cd ../..
-          done
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+          node-version: 22
+      - run: |
+          npm --version
+          (cd packages/sdk && npm ci --no-audit --no-fund)
+          cd packages/web
+          cat > scripts/list.mjs <<'X'
+          import { build } from "vite";
+          const list = async (what, config) => {
+            const seen = {};
+            const plugin = { name: "list", generateBundle(_, b) { for (const c of Object.values(b)) if (c.type === "chunk") for (const [id, m] of Object.entries(c.modules)) if (id.includes("node_modules/")) { const p = id.split("node_modules/").pop().match(/^(@[^/]+\/[^/]+|[^/]+)/)[0]; seen[p] = (seen[p] ?? 0) + (m.renderedLength ?? 0); } } };
+            await build({ logLevel: "error", ...config, plugins: [plugin], build: { ...config.build, write: false } });
+            for (const [p, n] of Object.entries(seen).sort()) console.log(what, p, n);
+          };
+          await list("site", {});
+          await list("function", { publicDir: false, ssr: { noExternal: true, target: "node" }, build: { ssr: "src/api/verdict.ts", target: "node22" } });
+          X
+          try() {
+            rm -rf node_modules dist .output
+            npm ci --no-audit --no-fund 2>&1 | tail -3 || return 1
+            npm run build 2>&1 | tail -5 || return 1
+            find dist .output -type f | sort | xargs sha256sum > ../../site-$1-files.txt
+            node scripts/list.mjs > ../../site-$1-packages.txt
+            npm audit --omit=dev > ../../site-$1-audit.txt || true
+            echo "== $1: $(ls -d node_modules/* node_modules/@*/* | wc -l) packages installed, $(tail -8 ../../site-$1-audit.txt | grep -E 'vulnerabilit' | head -1)"
+          }
+          try now
+          try again
+          cmp ../../site-now-files.txt ../../site-again-files.txt && echo "the build is repeatable"
+          cp package.json package-lock.json "$RUNNER_TEMP/"
+          node -e '
+            const fs = require("fs"), p = JSON.parse(fs.readFileSync("package.json"));
+            fs.mkdirSync("unused", { recursive: true }); fs.writeFileSync("unused/package.json", "{ \"name\": \"unused\", \"version\": \"0.0.0\" }\n");
+            p.overrides = { axios: "^1.22.0", semver: "^7.8.6" };
+            for (const n of ["@hot-wallet/sdk", "@reown/appkit", "@walletconnect/sign-client"]) p.overrides[n] = "file:unused";
+            fs.writeFileSync("package.json", JSON.stringify(p, null, 2) + "\n");'
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund 2>&1 | tail -5
+          try cut && { cmp ../../site-now-files.txt ../../site-cut-files.txt || diff ../../site-now-files.txt ../../site-cut-files.txt | head -20; npm test 2>&1 | tail -15; } || echo "cut failed"
+          mkdir -p ../../site-cut && cp package.json package-lock.json ../../site-cut/
+          cp "$RUNNER_TEMP/package.json" "$RUNNER_TEMP/package-lock.json" .
+          node -e '
+            const fs = require("fs"), p = JSON.parse(fs.readFileSync("package.json"));
+            p.overrides = { axios: "^1.22.0", semver: "^7.8.6", "es-toolkit": "^1.53.1", uuid: "^11.1.1", "stream-json": "^3.6.0", zod: "^4.6.6" };
+            fs.writeFileSync("package.json", JSON.stringify(p, null, 2) + "\n");'
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund 2>&1 | tail -5
+          try newer && { cmp ../../site-now-files.txt ../../site-newer-files.txt || diff ../../site-now-files.txt ../../site-newer-files.txt | head -20; } || echo "newer failed"
+          mkdir -p ../../site-newer && cp package.json package-lock.json ../../site-newer/
+          cat ../../site-now-packages.txt; cat ../../site-cut-audit.txt; cat ../../site-newer-audit.txt | head -60
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: new-locks
-          path: ${{ runner.temp }}/new
+          name: site
+          path: |
+            site-*.txt
+            site-cut
+            site-newer
