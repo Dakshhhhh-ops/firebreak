@@ -4,6 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 out=../../target/proofs
+rm -rf "$out/result_output_dir"
 
 # Kani starts its solvers by name. These two stand in front of the real ones.
 bin=$(mktemp -d)
@@ -31,7 +32,6 @@ kani=(cargo kani "${@/#/--harness=}" --target-dir "$out" -Z stubbing -Z unstable
 loops=$(grep -rahoE '_RINvYI\w*5slice4iter4Iter\w*8try_fold\w*6usable\w*|_RNv\w*14firebreak_core6decide6decide\b' "$out/kani" |
   sort -u | sed -E 's/6decide6decide$/&.1:5/; t; s/$/.0:5/' | paste -sd,) || true
 
-rm -rf "$out/result_output_dir"
 failed=0
 "${kani[@]}" -j 4 --output-format terse --output-into-files ${loops:+--cbmc-args --unwindset "$loops"} || failed=1
 

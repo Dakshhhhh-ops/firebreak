@@ -12,8 +12,8 @@ try() { # file, the right code, the mistake, the proof
   trap 'mv "$1.right" "$1"; touch "$1"; trap - RETURN' RETURN # touch: else it isn't built again
   WANT=$2 BAD=$3 perl -0pi -e '$n = s/\Q$ENV{WANT}\E/$ENV{BAD}/; END { exit !$n }' "$1"
   if ! bash crates/firebreak-proofs/prove.sh "$4" > broken.log 2>&1 &&
-    grep -q "^Failed Checks: assertion failed" target/proofs/result_output_dir/*; then
-    echo "noticed: \`$3\` instead of \`$2\`, by $4"
+    why=$(grep -hm1 "^Failed Checks: assertion failed" target/proofs/result_output_dir/*); then
+    echo "noticed: \`$3\` instead of \`$2\`, by $4 ($why)"
   else
     echo "NOT NOTICED: \`$3\` instead of \`$2\`, by $4"
     tail -20 broken.log
