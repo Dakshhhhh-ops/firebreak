@@ -28,6 +28,17 @@ env:
   MINUTES: 11 # until the big button: installing three browsers and building a site takes up to eight
   LOOK: ${{ contains(github.event.head_commit.message, '[look]') }}
 jobs:
+  # [one request] in the message: asks for the start page a single time and says what came back.
+  one-request:
+    if: contains(github.event.head_commit.message, '[one request]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          date -u
+          curl -sS --max-time 30 -D headers.txt -o page.html -w 'status %{http_code}, %{size_download} bytes\n' https://firebreak-stellar.vercel.app/ || true
+          grep -o '<title>[^<]*</title>' page.html || echo 'no title'
+          grep -i '^x-vercel-mitigated' headers.txt || echo 'no x-vercel-mitigated header'
   # Names a ledger that doesn't exist yet. Its hash decides who presses when, and which two come back.
   plan:
     if: inputs.what == 'round' || contains(github.event.head_commit.message, '[round]') || contains(github.event.head_commit.message, '[look]')
