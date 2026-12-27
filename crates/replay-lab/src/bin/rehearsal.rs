@@ -21,8 +21,8 @@ use soroban_sdk::{
     token::TokenClient,
     vec,
     xdr::{
-        LedgerEntry, LedgerEntryData, LedgerEntryExt, LedgerKey, Limits, ReadXdr, ScAddress, ScVal,
-        WriteXdr,
+        ContractCodeEntry, ContractCodeEntryExt, Hash, LedgerEntry, LedgerEntryData,
+        LedgerEntryExt, LedgerKey, Limits, ReadXdr, ScAddress, ScVal, WriteXdr,
     },
     Address, Bytes, BytesN, ConversionError, Env, IntoVal, InvokeError, Map, String as Text,
     Symbol, TryIntoVal, Val, Vec as SVec, U256,
@@ -48,8 +48,6 @@ mod switch {
 }
 
 const POOLS: [&str; 2] = ["fixed-v2.1", "blnt-fixed"];
-/// What the pool shows while the lock is closed: on ice or frozen, as its owners choose.
-const RESTS: [u32; 2] = [2, 4];
 /// Our name, the place on Reflector's feed, and RedStone's name. In the order of both pools' reserves.
 const ASSETS: [(&str, usize, &str); 3] = [
     ("XLM", 13, "XLM"),
@@ -66,6 +64,9 @@ const HOUR: u64 = 3600;
 const CEILING_PERCENT: i128 = 5;
 /// What the network limits for one transaction.
 const USES: [&str; 4] = ["instructions", "memory", "entries", "written"];
+const NO_FILES: EnvTestConfig = EnvTestConfig {
+    capture_snapshot_at_drop: false,
+};
 /// Enough of every token for whatever somebody pays back.
 const PLENTY: i128 = 1_000_000_000_000 * UNIT;
 
@@ -104,12 +105,11 @@ struct Copied {
 
 impl Copied {
     /// Not in the copy for a reason: it belongs to somebody whom this program made up (their addresses have a
-    /// run of zeros), it is the lock's own code or a price round after the copy, or a simulated signature looks
-    /// for its signer. If a real contract's code were missing, every call to it would fail.
+    /// run of zeros), it is a price round after the copy, or a simulated signature looks for its signer.
     fn made_up(&self, key: &LedgerKey) -> bool {
         let zeros = |b: &[u8]| b.windows(24).any(|w| w == [0; 24]);
         let known = match key {
-            LedgerKey::Account(_) | LedgerKey::ContractCode(_) => true,
+            LedgerKey::Account(_) => true,
             LedgerKey::ContractData(d) => match d.key {
                 ScVal::LedgerKeyNonce(_) => true,
                 ScVal::U64(round) => round > self.closed_at * 1000,
@@ -170,13 +170,31 @@ impl World {
                 (Rc::new(entry), Some(number(&row["until"]))),
             )
         });
+        let mut entries: BTreeMap<_, _> = entries.collect();
+        // The lock's own files too, as if somebody had uploaded them before. Otherwise every call in here would
+        // pay for reading them in, and on the network none does.
+        let env = Env::new_with_config(NO_FILES);
+        for wasm in [engine::WASM, switch::WASM, door::WASM] {
+            let hash = env.crypto().sha256(&Bytes::from_slice(&env, wasm));
+            let entry = LedgerEntry {
+                last_modified_ledger_seq: 0,
+                data: LedgerEntryData::ContractCode(ContractCodeEntry {
+                    ext: ContractCodeEntryExt::V0,
+                    hash: Hash(hash.to_array()),
+                    code: wasm.try_into().unwrap(),
+                }),
+                ext: LedgerEntryExt::V0,
+            };
+            let until = number(&copy["ledger"]) + 1_000_000;
+            entries.insert(entry.to_key(), (Rc::new(entry), Some(until)));
+        }
         let absent = copy["absent"].as_array().unwrap().iter();
         let absent =
             absent.map(|k| LedgerKey::from_xdr_base64(k.as_str().unwrap(), Limits::none()));
         let unknown = Rc::new(RefCell::new(BTreeSet::new()));
         let closed_at = copy["closed_at"].as_u64().unwrap();
         let source = Copied {
-            entries: entries.collect(),
+            entries,
             absent: absent.map(Result::unwrap).collect(),
             closed_at,
             unknown: unknown.clone(),
@@ -186,9 +204,7 @@ impl World {
             ledger_info: None,
             snapshot: None,
         });
-        e.set_config(EnvTestConfig {
-            capture_snapshot_at_drop: false,
-        });
+        e.set_config(NO_FILES);
         e.ledger().with_mut(|l| {
             l.sequence_number = number(&copy["ledger"]);
             l.timestamp = closed_at;
@@ -198,6 +214,7 @@ impl World {
         });
         e.mock_all_auths();
         e.cost_estimate().budget().reset_unlimited();
+        e.cost_estimate().disable_resource_limits(); // `replay` compares, and counts what is over
 
         let policies = parse(&read("policies.json"));
         let at = |v: &Value| Address::from_str(&e, v.as_str().unwrap());
@@ -219,9 +236,9 @@ impl World {
         w
     }
 
-    fn with_lock(name: &str, rest: u32) -> World {
+    fn with_lock(name: &str, rest: u32, sources: usize) -> World {
         let mut w = World::new(name);
-        w.put_in(rest);
+        w.put_in(rest, sources);
         w
     }
 
@@ -235,7 +252,7 @@ impl World {
     }
 
     /// The lock goes in as docs/DOOR.md says, with a policy that eval/rehearsal/policies.json proposes.
-    fn put_in(&mut self, rest: u32) {
+    fn put_in(&mut self, rest: u32, sources: usize) {
         let (e, owner) = (&self.e, &self.owner);
         let made = || Address::generate(e);
         // Anybody can deploy these three. None of them has a right at the pool yet.
@@ -246,7 +263,7 @@ impl World {
         let mut signed = Vec::new();
         for (asset, _, _) in ASSETS {
             let (token, p) = (self.token(asset), &self.policies[asset]);
-            engine.set_policy(&switch, &token, &policy(e, &p["policy"]));
+            engine.set_policy(&switch, &token, &policy(e, &p["policy"], sources));
             signed.push(self.signed(format!("engine: set_policy for {asset}")));
         }
         for (asset, _, _) in ASSETS {
@@ -561,14 +578,14 @@ fn split(name: String, value: &ScVal, out: &mut BTreeMap<String, String>) {
     }
 }
 
-fn policy(e: &Env, p: &Value) -> engine::Policy {
+fn policy(e: &Env, p: &Value, sources: usize) -> engine::Policy {
     let n = |k: &str| p[k].as_u64().unwrap() as u32;
     let at = |v: &Value| Address::from_str(e, v.as_str().unwrap());
     let named = |v: &Value| match v["Other"].as_str() {
         Some(symbol) => engine::Asset::Other(Symbol::new(e, symbol)),
         None => engine::Asset::Stellar(at(&v["Stellar"])),
     };
-    let refs = p["refs"].as_array().unwrap().iter().map(|r| {
+    let refs = p["refs"].as_array().unwrap().iter().take(sources).map(|r| {
         let (sep40, chainlink) = (&r["source"]["Sep40"], &r["source"]["Chainlink"]);
         let source = match chainlink[1].as_str() {
             Some(id) => {
@@ -697,8 +714,23 @@ struct Replay {
     /// For each loan its transaction, the answer, and whether everything ended as on the real ledger, or
     /// stayed as it was if the loan was refused.
     loans: Vec<(String, String, bool)>,
-    /// The most that one loan used, and that is less than the main network allows.
-    most: Value,
+    /// By the number of assets that a loan is about: how many such loans, and the most that one of them used.
+    used: BTreeMap<usize, (u32, [i64; USES.len()])>,
+}
+
+/// How many assets a loan is about: those that the borrower has, owes or asks for.
+fn assets(loan: &Value) -> usize {
+    let mut all = BTreeSet::new();
+    for side in [0, 1] {
+        let shares = loan["before"]["position"][side].as_object().unwrap();
+        all.extend(shares.keys().map(|k| k.parse().unwrap()));
+    }
+    for call in loan["calls"].as_array().unwrap() {
+        let named = call["list"].as_array().unwrap().iter().map(|r| &r[1]);
+        let named = named.chain(call.get("loan").map(|l| &l[0]));
+        all.extend(named.map(|a| place(a.as_str().unwrap())));
+    }
+    all.len()
 }
 
 /// Every loan again, in its order and at its own distance in time, at the prices of its own time. The feed
@@ -710,8 +742,11 @@ fn replay(w: &World, loans: &[Value]) -> Replay {
     let later = (w.now() / HOUR + 72) * HOUR - start; // whole hours, because the ceiling counts by the hour
     let rounds = load(&path("real-loans/prices-exchanges.csv.gz"));
     let mut rounds = rounds.iter().filter(|r| r.close > start).peekable();
-    let mut out = Vec::new();
-    let mut most = [0i64; USES.len()];
+    let limits = USES.map(|what| w.copy["limits"][what].as_i64().unwrap());
+    let mut out = Replay {
+        loans: Vec::new(),
+        used: BTreeMap::new(),
+    };
     for loan in loans {
         while let Some(r) = rounds.next_if(|r| r.close < at(loan)) {
             let prices = std::array::from_fn(|i| r.prices[i].unwrap());
@@ -726,6 +761,9 @@ fn replay(w: &World, loans: &[Value]) -> Replay {
         let who = w.somebody();
         rewind(w, &who, &loan["before"], later);
         let mut answer = String::from(DONE);
+        let (count, most) = out.used.entry(assets(loan)).or_default();
+        *count += 1;
+        let mut used = [0i64; USES.len()];
         for call in loan["calls"].as_array().unwrap() {
             let list = call["list"].as_array().unwrap().iter().map(|r| {
                 let kind = r[0].as_u64().unwrap() as u32;
@@ -738,13 +776,18 @@ fn replay(w: &World, loans: &[Value]) -> Replay {
             answer = w.ask(&who, flash, &list);
             let r = w.e.cost_estimate().resources();
             let entries = r.disk_read_entries + r.memory_read_entries + r.write_entries;
-            let used = [
-                r.instructions,
-                r.mem_bytes,
-                entries.into(),
-                r.write_entries.into(),
+            // Some transactions made two calls. Their work adds up, but they touch the same entries.
+            used = [
+                used[0] + r.instructions,
+                used[1] + r.mem_bytes,
+                used[2].max(entries.into()),
+                used[3].max(r.write_entries.into()),
             ];
-            most = std::array::from_fn(|i| most[i].max(used[i]));
+            *most = std::array::from_fn(|i| most[i].max(used[i]));
+            if let Some(i) = (0..USES.len()).find(|i| used[*i] > limits[*i]) {
+                answer = format!("more {} than one transaction may use", USES[i]);
+                rewind(w, &who, &loan["before"], later); // the network would undo it
+            }
             if answer != DONE {
                 break;
             }
@@ -752,16 +795,18 @@ fn replay(w: &World, loans: &[Value]) -> Replay {
         let side = if answer == DONE { "after" } else { "before" };
         let same = as_recorded(w, &who, &loan[side], later);
         let tx = loan["tx"].as_str().unwrap().into();
-        out.push((tx, answer, same));
+        out.loans.push((tx, answer, same));
     }
-    for (what, n) in USES.iter().zip(most) {
-        let limit = w.copy["limits"][what].as_i64().unwrap();
-        assert!(n < limit, "one loan uses {n} {what} of {limit}");
-    }
-    Replay {
-        loans: out,
-        most: USES.into_iter().zip(most).collect(),
-    }
+    out
+}
+
+fn usage(replay: &Replay) -> Value {
+    let one = |(assets, (loans, most)): (&usize, &(u32, [i64; USES.len()]))| {
+        let mut row: Value = USES.into_iter().zip(*most).collect();
+        row["loans"] = json!(loans);
+        (format!("{assets} assets"), row)
+    };
+    replay.used.iter().map(one).collect()
 }
 
 // ---- a false price
@@ -905,25 +950,25 @@ struct Without {
 }
 
 /// Everything with the lock, for one choice of what the closed pool shows.
-fn locked(name: &str, rest: u32, loans: &[Value], without: &Without) -> Value {
+fn locked(name: &str, rest: u32, sources: usize, loans: &[Value], without: &Without) -> Value {
     // In and out at once: nothing at the pool may be different.
-    let mut w = World::with_lock(name, rest);
+    let mut w = World::with_lock(name, rest, sources);
     let signed = w.lock.as_ref().unwrap().signed.clone();
     w.take_out();
     assert_eq!(w.fields(true), without.everything);
     w.complete();
 
-    let w = World::with_lock(name, rest);
+    let w = World::with_lock(name, rest, sources);
     assert_eq!(ordinary(&w, rest == 4), without.day);
     w.complete();
 
-    let w = World::with_lock(name, rest);
+    let w = World::with_lock(name, rest, sources);
     for (answer, (asset, _, _)) in trick(&w).iter().zip(ASSETS) {
         assert_eq!(*answer, format!("Abnormal: {asset}"));
     }
     w.complete();
 
-    let mut w = World::with_lock(name, rest);
+    let mut w = World::with_lock(name, rest, sources);
     let replayed = replay(&w, loans);
     w.take_out();
     assert_eq!(w.fields(false), without.settings);
@@ -943,13 +988,13 @@ fn locked(name: &str, rest: u32, loans: &[Value], without: &Without) -> Value {
             refused.push(json!({ "tx": tx, "why": answer }));
         }
     }
-    println!("{name}, resting at {rest}: refused {why:?}");
+    println!("{name}, status {rest}, {sources} second sources: refused {why:?}");
     json!({
         "calls_in": signed,
         "calls_out": ["door: give_back"],
         "through": loans.len() - refused.len(),
         "refused": refused,
-        "most_that_one_loan_uses": replayed.most,
+        "most_that_one_loan_uses": usage(&replayed),
     })
 }
 
@@ -982,9 +1027,10 @@ fn report(name: &str, loans: &[Value]) -> Value {
     let paid = trick(&World::new(name));
     assert!(paid.iter().all(|a| a == "paid"), "{paid:?}");
 
-    let [on_ice, frozen] = std::thread::scope(|s| {
+    let [on_ice, frozen, both] = std::thread::scope(|s| {
         let (loans, without) = (&loans, &without);
-        let runs = RESTS.map(|rest| s.spawn(move || locked(name, rest, loans, without)));
+        let runs = [(2, 1), (4, 1), (2, 2)];
+        let runs = runs.map(|(rest, n)| s.spawn(move || locked(name, rest, n, loans, without)));
         runs.map(|run| run.join().unwrap())
     });
     json!({
@@ -995,16 +1041,22 @@ fn report(name: &str, loans: &[Value]) -> Value {
         "loans": loans.len(),
         "flash_loans_among_them": flash.count(),
         "as_recorded_without_the_lock": loans.len() - off.len(),
-        "most_that_one_loan_uses_without_the_lock": control.most,
+        "most_that_one_loan_uses_without_the_lock": usage(&control),
         "false_price_without_the_lock": paid,
         "false_price_with_the_lock": "refused",
         "same_with_and_without": without.day.iter().map(|s| s.split(':').next().unwrap()).collect::<Vec<_>>(),
         "closed_status_2": on_ice,
         "closed_status_4": frozen,
+        "with_chainlink_too": both,
     })
 }
 
 fn main() {
+    // Only the message: the events after it hold more of the pools' data than anybody needs in a log.
+    std::panic::set_hook(Box::new(|info| {
+        let text = info.to_string();
+        eprintln!("{}", text.split("Event log").next().unwrap());
+    }));
     let loans: Vec<Value> = read("loans.jsonl").lines().map(parse).collect();
     let loans = &loans;
     let results: serde_json::Map<String, Value> = std::thread::scope(|s| {
