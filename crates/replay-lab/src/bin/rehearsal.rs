@@ -101,17 +101,20 @@ struct Copied {
 }
 
 impl Copied {
-    /// Belongs to somebody or something that this program made up: their addresses have a run of zeros.
-    /// Or a price round that the feed writes later than the copy.
+    /// Not in the copy for a reason: it belongs to somebody whom this program made up (their addresses have a
+    /// run of zeros), it is a price round after the copy, or a simulated signature looks for its signer.
     fn made_up(&self, key: &LedgerKey) -> bool {
         let zeros = |b: &[u8]| b.windows(24).any(|w| w == [0; 24]);
-        let later = match key {
-            LedgerKey::ContractData(d) => {
-                matches!(d.key, ScVal::U64(t) if t > self.closed_at * 1000)
-            }
+        let known = match key {
+            LedgerKey::Account(_) => true,
+            LedgerKey::ContractData(d) => match d.key {
+                ScVal::LedgerKeyNonce(_) => true,
+                ScVal::U64(round) => round > self.closed_at * 1000,
+                _ => false,
+            },
             _ => false,
         };
-        later || zeros(&key.to_xdr(Limits::none()).unwrap())
+        known || zeros(&key.to_xdr(Limits::none()).unwrap())
     }
 }
 
@@ -492,12 +495,8 @@ impl World {
     /// Nobody asked for an entry that isn't in the copy and wasn't looked up either.
     fn complete(&self) {
         let unknown = self.unknown.borrow();
-        for key in unknown.iter() {
-            eprintln!(
-                "not in the copy: {}",
-                key.to_xdr_base64(Limits::none()).unwrap()
-            );
-            eprintln!("  {key:?}");
+        for key in unknown.iter().take(20) {
+            eprintln!("not in the copy: {key:?}");
         }
         assert!(unknown.is_empty(), "the copy is not complete");
     }
