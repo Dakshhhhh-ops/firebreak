@@ -2,8 +2,6 @@ name: door-twins
 # Only on this branch: a quick look at version 2 of the door, and the switch behind it.
 on:
   workflow_dispatch:
-  push:
-    branches: [long-calls]
 permissions:
   contents: read
 concurrency:
