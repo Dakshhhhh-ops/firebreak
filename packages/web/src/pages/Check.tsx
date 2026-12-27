@@ -127,7 +127,7 @@ export function Report({ row: p, ledger, at, prices, locks, shares, retry }: { r
   return (
     <>
       <Section id="answer" title={p.name} note={<><p><ContractLink id={p.id} net="public" /></p><p>Read from mainnet at ledger {int(ledger)}.</p></>}>
-        <p className="status">{LOCK[fit.lock]}<small>{fit.why}</small></p>
+        <p className="status">{LOCK[fit.lock]}<small>{fit.why}{fit.lock === "door+switch" && <> <a href="#/door/open-pools">How that works</a>.</>}</small></p>
         <dl className="rows">
           <div><dt>What it would check</dt><dd>{fit.checks}</dd></div>
           <div><dt>Is borrowing on now?</dt><dd>{on === null ? "We couldn't read it." : <><strong>{on ? "Yes" : "No"}.</strong> {status}. <small>Blend calls this {blendName}.</small></>}</dd></div>
@@ -168,7 +168,7 @@ export function Report({ row: p, ledger, at, prices, locks, shares, retry }: { r
         {list && <PriceNow row={p} prices={list} />}
       </Section>
 
-      {blend && <Section id="stop-fit" title="Could it install the emergency stop?" note={<p>The other tool: it can't refuse one loan, it stops new borrowing for everyone.</p>}>
+      {blend && <Section id="stop-fit" title="Could it install the emergency stop?" note={<p>The other tool: it can't refuse one loan, it stops new borrowing for everyone. A pool can have one of the two, not both.</p>}>
         <p className="status">{{ yes: "This pool could install the emergency stop", no: "This pool can't install the emergency stop", unclear: "We can't tell if this pool could install the emergency stop" }[p.can_install]}<small>{why(p)}</small></p>
         <dl className="rows">
           {p.install_route && <div><dt>Route</dt><dd>{ROUTE[p.install_route]}.</dd></div>}
