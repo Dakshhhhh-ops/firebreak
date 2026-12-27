@@ -43,10 +43,15 @@ test("the arguments are the contracts' own, in their order", () => {
 
 test('a ceiling is in the smallest unit of its token, and the engine would take every policy', () => {
   expect(steps[at('set_rule', 'door', 'USDC')].args).toMatchObject({ cap: 100_000_000_000n, max_gap_bps: 100 }); // 10,000 USDC
-  for (const { symbol, second_price_source: [second, name] } of example.assets) {
-    const { policy } = steps[at('set_policy', 'engine', symbol)].args as { policy: Record<string, unknown> };
-    expect(policyProblems({ ...policy, max_age: Number(policy.max_age), refs: [{ source: { Sep40: [second, name] }, max_age: 600 }] } as unknown as PolicyJson)).toEqual([]);
-    expect(isContractId(second)).toBe(true);
+  // The policies tried on real prices and against the real contracts, in eval/second-sources. There the pools have another feed, and a further source next to RedStone.
+  const tried = JSON.parse(readFileSync(new URL('../../../eval/second-sources/policies.json', import.meta.url), 'utf8'));
+  for (const { symbol, token } of example.assets) {
+    const { policy } = steps[at('set_policy', 'engine', symbol)].args as any, [{ source, max_age }] = policy.refs, name = { Stellar: token };
+    const asJson = { ...policy, feed_asset: name, max_age: Number(policy.max_age), refs: [{ source: { Sep40: [source.values[0], name] }, max_age: Number(max_age) }] } as PolicyJson;
+    expect(source.values).toEqual([tried[symbol].policy.refs[0].source.Sep40[0], { tag: 'Stellar', values: [token] }]);
+    expect(asJson).toEqual({ ...tried[symbol].policy, feed: example.pool.oracle, feed_asset: name, refs: [tried[symbol].policy.refs[0]] });
+    expect(policyProblems(asJson)).toEqual([]);
+    expect(isContractId(source.values[0])).toBe(true);
   }
 });
 
@@ -65,6 +70,7 @@ test('settings that cannot work are refused, with the reason', () => {
   expect(wrong({ assets: [] })).toThrow('1 to 8 assets');
   expect(wrong({ assets: [xlm, { ...usdc, second_price_source: [example.pool.oracle, { Other: 'USDC' }] }] })).toThrow('second price source of USDC is the first one again');
   expect(wrong({ assets: [{ ...xlm, hourly_ceiling: 0.5 }] })).toThrow('hourly_ceiling of XLM');
+  expect(wrong({ assets: [{ ...xlm, price_rule: { band_bps: 750, require_ref: true } as never }] })).toThrow('price_rule of XLM');
   expect(wrong({ insurance: { ...example.insurance, tokens: 1.5 } })).toThrow('insurance.tokens');
   expect(wrong({ assets: [{ ...xlm, token: '<the token>' }] })).toThrow('queue_set_reserve for XLM');
   const { c_factor, ...rest } = xlm.reserve;

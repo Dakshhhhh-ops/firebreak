@@ -7,6 +7,7 @@ Found a way to get money past the price door? Tell us in [issue 2](https://githu
 | Folder | What is in it |
 |---|---|
 | `contracts/firebreak-door` | The price door |
+| `contracts/firebreak-switch` | The same lock for pools that are already open. It stops less there. On the test network only |
 | `contracts/firebreak-core` | The rule for a bad price. A library that the contracts, the bot and the evaluation share |
 | `contracts/firebreak-policy`, `contracts/firebreak-guardian` | The owners' rules, and the emergency stop's hold on a pool |
 | `contracts/fixtures`, `fixtures`, `vendor` | Our test price feed, recorded ledgers of February, and Blend's own files from the main network |
@@ -17,7 +18,7 @@ Found a way to get money past the price door? Tell us in [issue 2](https://githu
 | `examples` | An app that borrows through the door, and the settings of a new pool |
 | `experiments` | Earlier ideas. Tested on every push, not deployed, and not part of the lock |
 
-[docs/SPEC.md](docs/SPEC.md) has the full rules of the emergency stop, [docs/DOOR.md](docs/DOOR.md) those of the door.
+[docs/SPEC.md](docs/SPEC.md) has the full rules of the emergency stop, [docs/DOOR.md](docs/DOOR.md) those of the door. [docs/VERIFICATION.md](docs/VERIFICATION.md) counts the tests.
 
 ## Test a change
 
@@ -32,7 +33,7 @@ make test-js                                                               # hel
 node scripts/proof-table.ts --check                                        # every number in the README against its source
 ```
 
-Without `make`, copy the command from the [Makefile](Makefile). GitHub runs all of this on every push. A change to a contract also starts [the build that compares the bytes](.github/workflows/same-code.yml), and `node scripts/mutants/run.ts door` shows whether the tests would notice [51 planted mistakes](docs/MUTANTS.md).
+Without `make`, copy the command from the [Makefile](Makefile). GitHub runs all of this on every push. A change to a contract also starts [the build that compares the bytes](.github/workflows/same-code.yml), and `node scripts/mutants/run.ts door` shows whether the tests would notice [mistakes that we planted](docs/MUTANTS.md).
 
 ## Rules
 

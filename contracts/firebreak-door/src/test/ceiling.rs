@@ -1,7 +1,7 @@
 //! The loss ceiling: what may leave per hour, whatever the prices say.
 
 use super::*;
-use firebreak_fixtures::{Backstop, PoolBackstopData};
+use firebreak_fixtures::{has_price_contract, Backstop, PoolBackstopData};
 use proptest::prelude::*;
 use soroban_sdk::{
     auth::{ContractContext, InvokerContractAuthEntry, SubContractInvocation},
@@ -253,7 +253,8 @@ fn a_debt_taken_over_counts_like_a_loan() {
         t.rounds(24, ONE, ONE);
     }
     let bad = 100 * ONE;
-    t.rounds(11, bad, bad);
+    // Eleven rounds. Behind BLNT's price contract the first call publishes two.
+    t.rounds(11 - has_price_contract() as u32, bad, bad);
 
     let fill = |percent| t.through(&friend, &[(FILL_LIQUIDATION, &t.spare.address, percent)]);
     let (debt, collateral) = (vec![e, usdc.clone(), ustry.clone()], vec![e, xlm.clone()]);

@@ -71,7 +71,7 @@ Somebody may move both sources, or climb slowly enough that no rule notices. For
 
 It is a limit per hour, not "no loss". Over many hours it adds up. It buys time for people.
 
-We also show the loss. On testnet we made both sources lie on purpose. The door then [paid out 61,249.28 sXLM](https://stellar.expert/explorer/testnet/tx/c874f444a6324f07c85da95ad97672d810b9728e1b673fceff9e76738e3f2959) (test tokens, February's third loan divided by 1,000). It [refused the same loan a second time](https://stellar.expert/explorer/testnet/tx/8edb7c90d957927acefa841f20ca98e6ae9ec0f854a4c2bf82e77eab5b5e0b1d), because the ceiling there was 100,000 an hour.
+We also show the loss. On testnet we made both sources lie on purpose. The door then [paid out 61,249.28 sXLM](https://stellar.expert/explorer/testnet/tx/55112faef1d4f6d0ba111ab5fe905a880d3ea5e3c44a87d7572d05d437efd873) (test tokens, February's third loan divided by 1,000). It [refused the same loan a second time](https://stellar.expert/explorer/testnet/tx/7a451ef813124b10905cc7a6e34a42b1a5f76a83feb09736d3250bc3d8e7440e), because the ceiling there was 100,000 an hour.
 
 ### Paying back in step
 
@@ -129,12 +129,12 @@ node scripts/new-pool.ts          # 36 transactions, about 4 minutes, 0.9 test X
 node scripts/new-pool.ts attack   # tries the door of that pool again, with new wallets. About 80 seconds
 ```
 
-It prints each transaction with its link. [Our run](https://stellar.expert/explorer/testnet/contract/CA2LQZXXW4QL2TH3P4SBLGFTTRI625LYVQEU2QL7N6IIJWADTSXRPVP4) ended with these four requests, each with 153 XLM as collateral:
+It prints each transaction with its link. [Our run](https://stellar.expert/explorer/testnet/contract/CBVFGP2OUVM5XPZWNY7RXURBTSTHW3C46SFCWQTJO7WJTKAKBKN5ALTQ) ended with these four requests, each with 153 XLM as collateral:
 
 | Price of an XLM | Loan | Straight to the pool | Through the door |
 |---|---|---|---|
-| $1.057, the normal one | 10 sUSDC | [Refused](https://stellar.expert/explorer/testnet/tx/9275cfff585c5c1219a9a7ffc8c15f04bb15e3c4e2bce1cf9c9229089cc705cd) | [Lent](https://stellar.expert/explorer/testnet/tx/d3c12ec24666be2fc1007816bafe14040daa566958cb38f5f2bf37009ad81e09) |
-| $106.74, a false one | 1,000 sUSDC | [Refused](https://stellar.expert/explorer/testnet/tx/f38efbded6e0167da1ce4deeda4ad1aaa3500652fb9b8e364ed7cc6b89b243fa) | [Refused](https://stellar.expert/explorer/testnet/tx/c02e67320db885ca81df4f7b451ea3ac24398a03df474b5dc86a6ae75c20b571): `Abnormal` |
+| $1.057, the normal one | 10 sUSDC | [Refused](https://stellar.expert/explorer/testnet/tx/e5c95fd1b42742863cefcfdb3419dccbb217e7701bc20dde96eedd99d2e77d45) | [Lent](https://stellar.expert/explorer/testnet/tx/82af544632c842eff76c51d1c2117179815d907dcf6b9d6c09f64ad2f141db04) |
+| $106.74, a false one | 1,000 sUSDC | [Refused](https://stellar.expert/explorer/testnet/tx/da45508dbc0d7955583be0729a1c62b02dc6904b5df64e1c5b9b53e74abbaffe) | [Refused](https://stellar.expert/explorer/testnet/tx/82efadbfe138a5791932f70ebc7b37f015396a03cb53ac31b2aaf738cb5e5f84): `Abnormal` |
 
 - **Real:** the code of Blend's pool, pool factory and insurance fund, [the same files as on the main network](../vendor/README.md), and our door and policy engine.
 - **Stand-ins:** our own copies of that factory and fund, the exchange pool whose shares the fund takes, the money, both price sources and the prices. Those are USTRY's from [February's attack](DETAILS.md#the-incident-22-feb-2026-utc).
@@ -144,26 +144,26 @@ The addresses go to `deployments/new-pool.json`. No key is kept, so nobody can g
 **For the main network, `--plan` lists the calls** a real owner would make, in order, with who signs each one and every argument. It sends nothing:
 
 ```sh
-node scripts/new-pool.ts --plan                # examples/new-pool.json, a pool with XLM and USDC
+node scripts/new-pool.ts --plan                # examples/new-pool.json, a pool with XLM, USDC and EURC
 node scripts/new-pool.ts --plan my-pool.json   # your own copy of that file
 ```
 
-The example has 18 calls: 12 by the owner, one by whoever pays the insurance, and five that anyone may send. Nobody can borrow before the last one, and by then the door is in charge. The test run makes the same calls in the same order, but skips an upload if the network has the code already.
+The example has 22 calls: 15 by the owner, one by whoever pays the insurance, and six that anyone may send. Nobody can borrow before the last one, and by then the door is in charge. The test run makes the same calls in the same order, but for XLM and USDC only, and it skips an upload if the network has the code already.
 
-The file holds your accounts, the pool's price source, and for each asset a second price source, an hourly ceiling and Blend's loan rules, in Blend's names and units. We copied the loan rules from Fixed v2.1 and made the ceilings up. [Choose your own](#for-the-pools-owner). `min_collateral` is $5, written with the 14 decimals of this price source. For a source with other decimals, change it.
+The file holds your accounts, the pool's price source, and for each asset a second price source, how strict the door is with its price, an hourly ceiling and Blend's loan rules, in Blend's names and units. We copied the loan rules from Fixed v2.1 and made the ceilings up. [Choose your own](#for-the-pools-owner). `min_collateral` is $5, written with the 14 decimals of this price source. For a source with other decimals, change it.
 
 What we found on the main network on 27 December 2026:
 
 - **The insurance is the big cost.** Blend opens a pool when its insurance fund (the backstop) [holds enough for it](https://github.com/blend-capital/blend-contracts-v2/blob/0bf9b74d22affa230554c0422d29936011c61e75/pool/src/pool/status.rs#L129-L148). That was 474 shares of an exchange pool, which stand for 353,702 BLND and 640 USDC, about $3,200 together ([balances](../packages/census/snapshots/census-2026-12-27.md#backstops)). The fund pays when the pool loses money. You get shares back [17 days](https://github.com/blend-capital/blend-contracts-v2/blob/0bf9b74d22affa230554c0422d29936011c61e75/backstop/src/constants.rs#L14) after you ask for them. If too few are left, or 30% are asked back, anybody can stop the pool's loans.
 - **Take the factory of Fixed v2.1,** as the example does. Blend's older one, `CDSYOAVX...R23G4QSU`, runs the same code. But its fund takes shares of an exchange pool that [held 11 BLND and 2 cents](../packages/census/snapshots/census-2026-12-27.md#backstops), and no pool we found there has enough insurance.
-- **The same operators run both price sources in the example** ([more](../eval/README.md#second-experiment-with-a-reference-price)). One follows trades on Stellar's own exchange, the other follows outside exchanges. A second source from somebody else would be better.
+- **The two price sources in the example come from different operators:** Reflector's feed of Stellar's own exchange, and RedStone. We checked both at 13,691 rounds from 10 November to 27 December 2026, and the door's price check would have allowed every one, for all three assets ([how](../eval/second-sources/README.md#a-new-pool)). The numbers in `price_rule` come from there. [What is weak about these sources](SECOND-SOURCES.md#what-is-weak-about-it), and why a further one is better, is on their own page.
 - **The code of our two contracts has to be uploaded, and its storage costs rent.** For the engine that is [about 130 XLM a year ($15)](INSTALL.md#what-it-costs). The door's file is a quarter smaller. Anyone can pay, and all pools share the code.
 
 We have never sent these calls on the main network.
 
 ## For the pool's owner
 
-1. Deploy a policy engine whose DAO is the owner (Shadow mode is enough), and set a policy with a second source for every asset in the pool. The engine holds eight per pool.
+1. Deploy a policy engine whose DAO is the owner (Shadow mode is enough), and set a policy with a second source for every asset in the pool ([two that we tried](SECOND-SOURCES.md)). The engine holds eight per pool.
 2. Deploy the door with the owner, the pool and the engine. Call `set_rule(asset, cap, max_gap_bps)` for each asset.
 3. Let the pool's admin call `propose_admin` with the door's address, then call `install`. The door takes the role, remembers the number in force and closes. If the role was offered to anybody else, `install` fails and changes nothing.
 
@@ -187,7 +187,7 @@ From step 2 to step 4 nobody in debt can borrow or withdraw collateral. The pool
 
 ## For an app
 
-Blend has a toolkit for apps, [`@blend-capital/blend-sdk`](https://www.npmjs.com/package/@blend-capital/blend-sdk). We tried version 4.0.0. The loan it builds goes through the door as it is. **Two lines change, and there is one new case.**
+Blend has a toolkit for apps, [`@blend-capital/blend-sdk`](https://www.npmjs.com/package/@blend-capital/blend-sdk). We tried version 4.0.0. The loan it builds goes through the door as it is. **In a small script two lines change, and there is one new case. A whole web app needs [more](#blends-own-web-app).**
 
 | | Pool without the door | Pool with the door |
 |---|---|---|
@@ -201,11 +201,11 @@ Blend has a toolkit for apps, [`@blend-capital/blend-sdk`](https://www.npmjs.com
 cd examples && npm ci && node borrow-through-the-door.ts
 ```
 
-In our run both pools paid 10 sUSDC at the normal price ([without](https://stellar.expert/explorer/testnet/tx/6e135c478aed0051da8f9dfa2f874c09df876f35fea0c050934dea7991bd836f), [with](https://stellar.expert/explorer/testnet/tx/d056b8d5121a9d5787d30168699758189fe421d2c5343c224f214d7ccf055088)). At the false price the pool without the door [paid 1,000 sUSDC](https://stellar.expert/explorer/testnet/tx/121b7c41126c4251a32c4c9e2af86ef5aef378be8d70f198b52f978d6a1065bc), and the door [refused](https://stellar.expert/explorer/testnet/tx/7f70951053234872bee2eff8300a78849ea3a85b9765c399539529148e6dea5e). `flashLoan` changes in the same two lines ([paid](https://stellar.expert/explorer/testnet/tx/94b9cc3cac2ce321b9d82a6279dba248376f02ead2d0d36dfd2ce06bc42cafbe), [refused](https://stellar.expert/explorer/testnet/tx/507c092df32234169f08f5d8bb61fb29c2e4e4c6b684dabeaffc3a0bf994f83f)).
+In our run both pools paid 10 sUSDC at the normal price ([without](https://stellar.expert/explorer/testnet/tx/8734e9614b804a46c4803481a0ead851bf06648745eeed10dcfee952b382b2cc), [with](https://stellar.expert/explorer/testnet/tx/a3010f695738ae1f49aaab96218daeb0e1d21b0303d59118e132fb1852a852dd)). At the false price the pool without the door [paid 1,000 sUSDC](https://stellar.expert/explorer/testnet/tx/efe1f45acd023e96341130d64fa8536c52751c550f216bf5a8b0d1aa266229de), and the door [refused](https://stellar.expert/explorer/testnet/tx/331c17b9d6203e0e9f62c8afc443aa624f2060b6a5f04f8c80eb8f18ba23b6e8). In the script `flashLoan` changes in the same two lines ([paid](https://stellar.expert/explorer/testnet/tx/31f77c499111fea78ba3bd0a299445cb505ce238c81433be07d570367abd945e), [refused](https://stellar.expert/explorer/testnet/tx/642fa088dea864e44777df6fd71b8e316df26bfea522cfb53996349f590a358c)).
 
 What a real app has to get right:
 
-- **A successful transaction may have lent nothing.** `Refused` succeeds, in the simulation (the trial run before the user signs) and on the ledger. Read the answer both times, because the price can turn bad in between: [here](https://stellar.expert/explorer/testnet/tx/2195434e905fe8d06d6d673bb447e2746f7011593dcf5c4aa3eb85e92ee74457) the simulation said `Done` and the ledger said `Refused`.
+- **A successful transaction may have lent nothing.** `Refused` succeeds, in the simulation (the trial run before the user signs) and on the ledger. Read the answer both times, because the price can turn bad in between: [here](https://stellar.expert/explorer/testnet/tx/1302a47755228a1dc4c6c93a5fe135032a7f1a85b068b63765b019cae43a9445) the simulation said `Done` and the ledger said `Refused`.
 - **`prepareTransaction` hides the refusal.** This function of Stellar's own toolkit simulates and drops the answer. Use `simulateTransaction`, read the answer, then `assembleTransaction`.
 - **Tell the user the reason.** The example has a sentence for each of the six.
 - **The door's own errors get wrong names.** They are numbered 1 to 7, and Blend's `parseError` has other names for these numbers. A loan above the ceiling (2, `OverCeiling`) comes out as `OperationNotSupportedError`. Errors of the pool, from 1200 on, come out right.
@@ -216,9 +216,15 @@ Everything an app reads still comes from the pool. Deposits and repayments may g
 
 An app can find the door by itself: it is the pool's admin, `pool.metadata.admin` in Blend's toolkit. Any contract can be an admin, though. So check first that its code is the door's, sha256 `4da09276caaa09cb7599554218168c3f63124e42116e318f81f9c4a0534442c1`. GitHub's Windows machine [builds the same bytes](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52166438101) from the source. A Linux build has the same size and another hash.
 
-**Blend's own page would need the same changes.** Going by its code of 10 December 2026, it reads each simulated loan with [the pool's parser](https://github.com/blend-capital/blend-ui/blob/eea41c0cedc734ac23e7746c691b6633d9acd166/src/components/borrow/BorrowAnvil.tsx#L107), and shows every transaction that succeeded [as a success](https://github.com/blend-capital/blend-ui/blob/eea41c0cedc734ac23e7746c691b6633d9acd166/src/contexts/wallet.tsx#L460-L465). We read that code and did not run it.
-
 A test compares the arguments in both contract files, so we notice if they drift apart: [`door-interface.test.ts`](../packages/sdk/test/door-interface.test.ts).
+
+### Blend's own web app
+
+**It took 120 added lines in 5 files,** 92 of them code. We changed a copy of [Blend's open-source app](https://github.com/blend-capital/blend-ui/tree/eea41c0cedc734ac23e7746c691b6633d9acd166) of 10 December 2026. With only the address changed, its loan form was still loading after 45 seconds. [The change, the run and pictures of the app as it is and changed](../examples/blend-ui/README.md).
+
+On the test network a program played the user, with a stand-in for the wallet, and [all 20 steps passed](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52173912711). The changed app got an honest loan paid. At a false price it showed the lock's reason and left the button off. When the price turned false while the wallet was open, the transaction lent nothing, and the app said so.
+
+We have not tried real wallets, phones or the auction form. Nobody at Blend asked for this change or has reviewed it.
 
 ## A pool whose admin can only set the status
 
@@ -318,7 +324,7 @@ We put [39 mistakes into the switch](MUTANTS.md), one at a time, and a test noti
 - **The pool's insurance fund (the backstop) sells bad debts and interest at the pool's own price, straight at the pool.** A false price can make it sell at a loss. The door doesn't stop that, and Blend has no setting that does.
 - **If the door breaks, borrowers must repay in full to leave or to end a liquidation,** until the owner calls `give_back`. When a price source goes silent, that holds for leaving.
 - **If the owner's key is lost, nobody can take the pool back.** Use an account with several signers.
-- **It is only as good as the two sources.** Two feeds that are wrong together pass. Then only the ceiling is left.
+- **It is only as good as the two sources.** Two feeds that are wrong together pass. Then only the ceiling is left. In [our test with the real price contracts](../eval/second-sources/README.md#a-feed-that-climbs-and-two-that-climb-together) both climb by 10% a round, and the door pays from the fourth round on for XLM, up to the ceiling, and two hours later the same again.
 - **Whoever moves only one of the two sources stops loans.** People in debt who touch that asset can't borrow or take collateral out for as long as the two disagree. Deposits, repayments, ending one's own liquidation and leaving without a debt go on.
 - **Eight assets at most.** The policy engine holds eight policies per pool, and the door refuses an asset without one. People in debt can't use a ninth asset. If they hold it as collateral, their only way out is to pay everything back.
 - **Very large amounts of a token with 18 decimals don't fit.** With more than 170 million such tokens in one position the door's arithmetic fails, and that person can only repay everything and leave. Stellar's own assets have 7 decimals and don't get there.
@@ -352,7 +358,7 @@ cargo test -p firebreak-door
 
 This runs Blend's deployed pool code, our policy engine and the door together. The calls of borrowers and liquidators carry real signatures. One test makes random calls in random order and checks after each that the number reads closed, that nobody in debt borrowed or withdrew collateral at an abnormal price, and that no hour went above the ceiling.
 
-We also put 51 mistakes into the door, one at a time, and a test catches each one. Three of them got past our first tests, so we added tests. [Every mistake](MUTANTS.md#the-price-door).
+We also put 61 mistakes into the door, one at a time, and a test catches each one. Some got past our first tests, so we added tests. [Every mistake](MUTANTS.md#the-price-door).
 
 The same tests on the built contract files:
 

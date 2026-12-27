@@ -7,13 +7,13 @@ demo:
 test: test-contracts test-rust test-js
 
 test-contracts:
-	cargo test --locked -p firebreak-core -p firebreak-guardian -p firebreak-policy -p thin-market-oracle -p firebreak-native -p firebreak-review -p firebreak-door
+	cargo test --locked -p firebreak-core -p firebreak-guardian -p firebreak-policy -p thin-market-oracle -p firebreak-native -p firebreak-review -p firebreak-door -p firebreak-switch
 
 test-rust:
 	cargo test --locked --release -p firebreak-watcher -p firebreak-backfill -p firebreak-replay-lab
 
 test-js:
-	node --test eval/real-loans/real-loans.test.ts
+	node --test eval/real-loans/real-loans.test.ts eval/second-sources/second-sources.test.ts
 	for p in sdk census web; do (cd packages/$$p && npm ci && npm test) || exit 1; done
 
 # Online: checks every testnet ID, transaction hash and WASM hash we publish.

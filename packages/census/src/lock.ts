@@ -6,6 +6,13 @@ import type { PriceSource } from './prices.ts';
 // Blend's v2 pool code, the same bytes as vendor/blend-v2/pool.wasm. It sets the price source once, in execute_initialize, and has no
 // function that changes it: execute_update_pool leaves it alone (blend-contracts-v2, pool/src/pool/config.rs).
 export const BLEND_POOL_WASM = 'a41fc53d6753b6c04eb15b021c55052366a4c8e0e21bc72700f461264ec1350e';
+export type PoolCode = 'Blend v2' | 'BLNT V3' | 'Precept';
+/** The pool codes the lock was tested on, by the hash of their wasm. */
+export const POOL_CODES: Record<string, PoolCode> = {
+  [BLEND_POOL_WASM]: 'Blend v2',
+  '0e4f8f45b94e6b0d017a496ac5620ad0e3f866533cf45acd2b070bedda1e7356': 'BLNT V3',
+  acf7a128074d4d9c34b4ac4e8ab46cc1148eb353eb3908ad0faf922851728086: 'Precept',
+};
 // Builds of oracle-aggregator that have no function to edit or remove an asset. add_asset and add_base_asset on an asset that is
 // already there fail with AssetExists (103): simulated on mainnet against each of the three on 24 Dec 2026.
 export const ADD_ONLY_ADAPTERS = [
