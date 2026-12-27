@@ -22,19 +22,23 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - run: git checkout "$DOOR" -- contracts/firebreak-door/src/lib.rs
+      - run: git checkout "$DOOR" -- contracts/firebreak-door/src/lib.rs deployments/wasm
       - uses: stellar/stellar-cli@f2a7b74175c34585f3b30a1abf42a2d41cbcc390 # v30.0.1
         with:
           version: 30.0.1
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - run: cargo test --locked --release -p firebreak-compare
-      - name: Build the contracts, for what a loan costs
+      # The built files of our contracts are the ones in deployments/wasm. The guard has none: it is a library, so build it here.
+      - name: What a loan costs, on built contract files
+        env:
+          STELLAR_CLI_VERSION: 30.0.1
+          SOROBAN_SDK_BUILD_SYSTEM_SUPPORTS_SPEC_SHAKING_V2: 1
         run: |
-          for p in firebreak-policy firebreak-door thin-market-oracle; do
-            stellar contract build --locked --package "$p" --out-dir built
-          done
+          mkdir built
+          cp deployments/wasm/{firebreak_policy,firebreak_door,thin_market_oracle}.wasm built/
           cargo rustc --locked --release --package guarded-feed --crate-type cdylib --target wasm32v1-none
-          cp target/wasm32v1-none/release/guarded_feed.wasm built/
+          stellar contract optimize --wasm target/wasm32v1-none/release/guarded_feed.wasm --wasm-out built/guarded_feed.wasm
+          sha256sum built/*
           mkdir -p new
           FIREBREAK_WASM_DIR="$PWD/built" cargo run --locked --release -p firebreak-compare -- costs > new/costs.json
           cat new/costs.json
