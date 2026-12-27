@@ -7,16 +7,17 @@ Passing tests only mean something if they fail when the code is wrong. So we put
 | The rule (firebreak-core) | 23 | 23 | 0 | 0 | 0 | 0 |
 | The guardian | 15 | 15 | 0 | 0 | 0 | 0 |
 | The policy engine | 16 | 16 | 0 | 0 | 0 | 0 |
+| The price door | 51 | 51 | 0 | 0 | 0 | 0 |
 
-Run from 2026-12-24T01:31Z to 2026-12-24T01:35Z (UTC), on commit `aaf1fa2`, plus the tests we added for the mistakes nobody noticed at first. The raw results on the final contract code are in `scripts/mutants/results.jsonl`; the first core run was on an earlier round and is not in there.
+Run from 2026-12-24T01:31Z to 2026-12-27T17:30Z (UTC), on commit `aaf1fa2` and `c478620`, plus the tests we added for the mistakes nobody noticed at first. The raw results on the final contract code are in `scripts/mutants/results.jsonl`; the first core run was on an earlier round and is not in there.
 
-We picked the 54 mistakes by hand. The counts say how the tests do on these. They are not a coverage figure. A mistake that doesn't compile or times out doesn't count as caught. The named test is the first one that failed; others may fail too.
+We picked the 105 mistakes by hand. The counts say how the tests do on these. They are not a coverage figure. A mistake that doesn't compile or times out doesn't count as caught. The named test is the first one that failed; others may fail too.
 
-Before any result counts, the unbroken code has to pass and a known mistake has to be caught. A mistake that gets past the native tests also has to get past the same tests on the built WASMs. Run it with `node scripts/mutants/run.ts`: it works on a copy and never changes the repo's contracts. The list is `scripts/mutants/list.ts`, and the script writes this file.
+Before any result counts, the unbroken code has to pass and a known mistake has to be caught. A mistake that gets past the native tests also has to get past the same tests on the built WASMs. Run it with `node scripts/mutants/run.ts`: it works on a copy and never changes the repo's contracts. The price door's part ran on GitHub's machines, with [this workflow](../.github/workflows/mutants.yml). The list is `scripts/mutants/list.ts`, and the script writes this file.
 
 ## Nobody noticed at first
 
-12 of the 54 got past the tests we had when they were first tried.
+15 of the 105 got past the tests we had when they were first tried.
 
 - **C03. A price dated up to an hour in the future counts as fresh.** A missing test. The tests only tried a price dated thousands of years ahead, never one just past the 60 second limit. Now caught by `core: a_price_dated_more_than_a_minute_ahead_is_junk`.
 - **C06. With exactly the required history the brake stays off for one more round.** A missing test. The history was always far too short or more than enough, never exactly the minimum. Now caught by `core: exactly_the_required_history_is_enough`.
@@ -30,6 +31,9 @@ Before any result counts, the unbroken code has to pass and a known mistake has 
 - **G11. Lifting a freeze also lifts a stricter status that Blend itself set since then.** A missing test. Every test froze again before restoring, so none restored after Blend had set its own status. Now caught by `guardian: restore_leaves_a_status_that_blend_set_alone`.
 - **P02. Shadow mode freezes the pool whenever the guardian lets it.** A missing test. The Shadow test used a guardian that could not have frozen anything, so an ignored refusal looked the same as not trying. Now caught by `policy: a_replaced_policy_starts_in_shadow_again`.
 - **P12. Replacing an Active policy keeps it Active, without the checks that going Active needs.** A missing test. No test looked at the mode after an Active policy was replaced. Now caught by `policy: a_replaced_policy_starts_in_shadow_again`.
+- **D09. The asset of a flash loan that stays as a debt is not judged.** A missing test. New collateral, new loans and old debts were tried with a bad price, the asset of a flash loan was not. Now caught by `door: prices::every_asset_held_or_asked_for_counts_and_no_other`.
+- **D37. A borrower may end up with an asset that nobody judged.** With Blend it changes nothing. Blend gives nobody a debt or collateral that the request does not name, and the door judges all of those before it opens. The line is a second lock, for a pool that behaves in another way. A test with a made-up pool now checks it. Now caught by `door: prices::a_debt_that_the_request_does_not_name_fails`.
+- **D46. A flash loan beside an auction goes unseen.** A missing test. A loan and a withdrawal beside an auction were tried, a flash loan was not. Now caught by `door: blend::a_liquidator_who_keeps_the_debt_needs_the_door`.
 
 ## The rule (firebreak-core)
 
@@ -172,5 +176,119 @@ Before any result counts, the unbroken code has to pass and a known mistake has 
 | P14 | firebreak-policy/src/evidence.rs | `price: rescale(round.price, from, decimals)?,` | `price: round.price,` |
 | P15 | firebreak-policy/src/lib.rs | `&& (v.refs_used < 2 \|\| !ev.refs().iter().all(\|r\| agrees(r.price)));` | `&& !ev.refs().iter().all(\|r\| agrees(r.price));` |
 | P16 | firebreak-policy/src/evidence.rs | `put(&id.to_be_bytes());` | `put(&0u32.to_be_bytes());` |
+
+</details>
+
+## The price door
+
+| Id | What goes wrong | Result |
+|---|---|---|
+| D01 | After one request the pool stays open for everybody. | caught by `door: blend::a_flash_loan_receiver_cannot_call_back` |
+| D02 | The pool may use a price that nobody judged. | caught by `door: prices::decimals_are_converted` |
+| D03 | A gap of exactly the allowed size is refused. | caught by `door: prices::the_price_the_pool_uses_must_be_the_judged_one` |
+| D04 | One feed alone is enough, so a bad price that is held for 50 minutes gets through. | caught by `door: prices::the_engines_rule_alone_would_let_the_patient_attacker_through` |
+| D05 | When a required second source is silent, the refusal names the wrong reason. | caught by `door: prices::without_a_second_source_nothing_passes` |
+| D06 | What the borrower already holds or owes is not judged. | caught by `door: blend::a_false_liquidation_can_be_cancelled` |
+| D07 | Collateral that a request brings is not judged. | caught by `door: blend::a_liquidator_who_repays_at_once_is_not_held_up` |
+| D08 | The asset that is borrowed is not judged. | caught by `door: blend::a_liquidator_who_repays_at_once_is_not_held_up` |
+| D09 | The asset of a flash loan that stays as a debt is not judged. | caught by `door: prices::every_asset_held_or_asked_for_counts_and_no_other` |
+| D10 | The collateral that an auction brings is not judged. | caught by `door: blend::a_fill_is_judged_by_what_it_brings` |
+| D11 | A loan passes on an old price or on too little history. | caught by `door: prices::missing_stale_or_too_little_history_is_refused` |
+| D12 | An abnormal price is reported as one that could not be judged. | caught by `door: blend::a_false_liquidation_can_be_cancelled` |
+| D13 | A bad price also stops people who end without debt. | caught by `door: prices::a_request_that_ends_without_debt_is_never_refused` |
+| D14 | A refusal leaves no record on the ledger. | caught by `door: prices::a_bad_price_is_refused_and_recorded` |
+| D15 | What left in the hour before is forgotten, so twice the limit per hour can leave within 60 minutes. | caught by `door: ceiling::a_blocker_pays_almost_nothing_and_the_owner_can_end_it` |
+| D16 | The hours never roll on, so a limit that was used up stays used up for about a day. | caught by `door: ceiling::a_debt_taken_over_counts_like_a_loan` |
+| D17 | New debt does not count against the limit per hour. | caught by `door: blend::a_liquidator_who_repays_at_once_is_not_held_up` |
+| D18 | Collateral taken out does not count against the limit per hour. | caught by `door: blend::a_liquidator_who_keeps_the_debt_needs_the_door` |
+| D19 | The rules for people in debt also bind those who end without one, so a liquidator who pays everything back and takes the collateral is refused. | caught by `door: blend::a_liquidator_who_repays_at_once_is_not_held_up` |
+| D20 | A loan or a withdrawal can hide behind an auction in the same request. | caught by `door: blend::a_liquidator_who_keeps_the_debt_needs_the_door` |
+| D21 | A debt taken over from an auction does not count, so with two false sources any debt moves onto worthless collateral at once. Our first version had this hole, and our own attack found it. | caught by `door: blend::a_liquidator_who_keeps_the_debt_needs_the_door` |
+| D22 | A request that uses up exactly the limit is refused. | caught by `door: ceiling::the_ceiling_itself_is_allowed` |
+| D23 | Giving the pool back leaves it closed. | caught by `door: owner::between_two_doors_the_pool_stays_closed` |
+| D24 | After giving the pool back, the door still acts as if it were in charge. | caught by `door: owner::give_back_returns_everything_in_one_call` |
+| D25 | Giving the pool back only offers the role, although the new admin signed too. | caught by `door: owner::give_back_needs_nothing_but_the_owner` |
+| D26 | Installing again leaves an old offer open, so somebody can take over a closed pool later. | caught by `door: owner::installing_again_withdraws_an_open_offer` |
+| D27 | A pool that is already closed can be installed, and the number to go back to is lost. | caught by `door: owner::a_pool_that_is_already_closed_cannot_be_installed` |
+| D28 | Changing the number opens the pool for everybody. | caught by `door: owner::between_two_doors_the_pool_stays_closed` |
+| D29 | The new number of the owner is forgotten. | caught by `door: owner::between_two_doors_the_pool_stays_closed` |
+| D30 | Anybody can use the functions of the owner. | caught by `door: owner::give_back_needs_nothing_but_the_owner` |
+| D31 | The borrower signs only the call to the pool, so that signature also works outside the door. | caught by `door: blend::a_false_liquidation_can_be_cancelled` |
+| D32 | The payer signs only the call to the pool, so that signature also works outside the door. | caught by `door: blend::borrower_payer_and_receiver_can_differ` |
+| D33 | The owner can set a rule that never lets anything pass, because the asset has no second source. | caught by `door: owner::a_rule_needs_a_policy_with_a_second_source` |
+| D34 | Decimals are not converted, so a true price looks wrong. | caught by `door: prices::decimals_are_converted` |
+| D35 | A door that is not in charge fails without saying why. | caught by `door: owner::before_installation_the_pool_is_as_it_was` |
+| D36 | An asset without a rule passes. | caught by `door: prices::an_asset_without_a_rule_or_a_policy_is_refused` |
+| D37 | A borrower may end up with an asset that nobody judged. | caught by `door: prices::a_debt_that_the_request_does_not_name_fails` |
+| D38 | Amounts are rounded down, so each loan can count up to one smallest unit less than its shares are worth. | caught by `door: blend::a_liquidator_who_keeps_the_debt_needs_the_door` |
+| D39 | The debt that shrank most decides, so paying back most of one small debt frees most of the collateral from the limit. | caught by `door: ceiling::collateral_counts_in_full_unless_every_debt_shrinks` |
+| D40 | What has to stay after a repayment is rounded down, in favour of the borrower. | caught by `door: ceiling::splitting_an_exit_frees_nothing_more` |
+| D41 | A new debt beside a repaid one is overlooked, so collateral leaves uncounted. | caught by `door: blend::a_liquidator_who_keeps_the_debt_needs_the_door` |
+| D42 | The part that is still owed is rounded down, in favour of the borrower. | caught by `door: ceiling::splitting_an_exit_frees_nothing_more` |
+| D43 | Paying back in step no longer frees collateral from the limit. | caught by `door: ceiling::collateral_beyond_the_repaid_part_counts` |
+| D44 | An amount so large that the math overflows counts as nothing. | caught by `door: ceiling::an_overflow_fails` |
+| D45 | Collateral taken out beside an auction goes unseen. | caught by `door: blend::a_liquidator_who_keeps_the_debt_needs_the_door` |
+| D46 | A flash loan beside an auction goes unseen. | caught by `door: blend::a_liquidator_who_keeps_the_debt_needs_the_door` |
+| D47 | A liquidator who pays everything back and takes the collateral in the same request is refused. | caught by `door: blend::a_liquidator_who_repays_at_once_is_not_held_up` |
+| D48 | The limit is checked against this hour only, not together with the hour before. | caught by `door: ceiling::a_blocker_pays_almost_nothing_and_the_owner_can_end_it` |
+| D49 | A loan can hide behind a bad debt taken over from the insurance fund. | caught by `door: ceiling::a_bad_debt_taken_over_counts_like_a_loan` |
+| D50 | What a bad debt from the insurance fund brings is not judged. | caught by `door: ceiling::a_bad_debt_taken_over_counts_like_a_loan` |
+| D51 | If the role was offered to the owner by mistake, the door closes a pool that it has no power over. Our own attack found this one, too. | caught by `door: owner::install_fails_if_the_role_was_offered_to_the_owner` |
+
+<details><summary>The exact changes</summary>
+
+| Id | File | Original | Replacement |
+|---|---|---|---|
+| D01 | firebreak-door/src/lib.rs | `set_min(&c, &cfg, CLOSED); if after` | `if after` |
+| D02 | firebreak-door/src/lib.rs | `Some(gap) if gap <= rule.max_gap_bps => Ok(())` | `Some(_) => Ok(())` |
+| D03 | firebreak-door/src/lib.rs | `gap <= rule.max_gap_bps` | `gap < rule.max_gap_bps` |
+| D04 | firebreak-door/src/lib.rs | `check.reason == NO_REFERENCE \|\| (ok && check.refs_used == 0)` | `check.reason == NO_REFERENCE` |
+| D05 | firebreak-door/src/lib.rs | `check.reason == NO_REFERENCE \|\| (ok && check.refs_used == 0)` | `ok && check.refs_used == 0` |
+| D06 | firebreak-door/src/lib.rs | `let mut bits = held_bits(held);` | `let mut bits = 0; let _ = held;` |
+| D07 | firebreak-door/src/lib.rs | `SUPPLY_COLLATERAL \| WITHDRAW_COLLATERAL \| BORROW => add` | `WITHDRAW_COLLATERAL \| BORROW => add` |
+| D08 | firebreak-door/src/lib.rs | `SUPPLY_COLLATERAL \| WITHDRAW_COLLATERAL \| BORROW => add` | `SUPPLY_COLLATERAL \| WITHDRAW_COLLATERAL => add` |
+| D09 | firebreak-door/src/lib.rs | `if let Some(asset) = loan { add(asset.clone()); }` | `let _ = loan;` |
+| D10 | firebreak-door/src/lib.rs | `auction.lot.keys().iter().for_each(&mut add);` | (removed) |
+| D11 | firebreak-door/src/lib.rs | `if !ok { return Err(Why::CannotJudge); }` | (removed) |
+| D12 | firebreak-door/src/lib.rs | `if check.tripped { return Err(Why::Abnormal); }` | (removed) |
+| D13 | firebreak-door/src/lib.rs | `if matches!(call(&c), Ok(Ok(_))) {` | `if false && matches!(call(&c), Ok(Ok(_))) {` |
+| D14 | firebreak-door/src/lib.rs | `.publish(e);` | `;` |
+| D15 | firebreak-door/src/lib.rs | `1 => (now, 0),` | `1 => (0, 0),` |
+| D16 | firebreak-door/src/lib.rs | `0 => (earlier, now), 1 => (now, 0), _ => (0, 0),` | `_ => (earlier, now),` |
+| D17 | firebreak-door/src/lib.rs | `(debt * r.d_rate + taken * r.b_rate` | `(taken * r.b_rate` |
+| D18 | firebreak-door/src/lib.rs | `(debt * r.d_rate + taken * r.b_rate` | `(debt * r.d_rate` |
+| D19 | firebreak-door/src/lib.rs | `if after.liabilities.is_empty() { return Ok(Outcome::Done); }` | (removed) |
+| D20 | firebreak-door/src/lib.rs | `let takes = loan.is_some() \|\| has(&[BORROW, WITHDRAW_COLLATERAL]);` | `let takes = loan.is_some() && has(&[BORROW, WITHDRAW_COLLATERAL]);` |
+| D21 | firebreak-door/src/lib.rs | `return Err(Error::FillAlone); }` | `return Err(Error::FillAlone); } if has(&[FILL_LIQUIDATION, FILL_BAD_DEBT]) { return Ok(Outcome::Done); }` |
+| D22 | firebreak-door/src/lib.rs | `if earlier + now > cap {` | `if earlier + now >= cap {` |
+| D23 | firebreak-door/src/lib.rs | `set_min(&c, &c.get_config(), Self::normal(e.clone()));` | (removed) |
+| D24 | firebreak-door/src/lib.rs | `let _ = c.try_accept_admin(); e.storage().instance().set(&Key::Installed, &false);` | `let _ = c.try_accept_admin();` |
+| D25 | firebreak-door/src/lib.rs | `let _ = c.try_accept_admin();` | (removed) |
+| D26 | firebreak-door/src/lib.rs | `c.propose_admin(&me); // withdraws` | `// withdraws` |
+| D27 | firebreak-door/src/lib.rs | `if cfg.min_collateral == CLOSED {` | `if false {` |
+| D28 | firebreak-door/src/lib.rs | `if Self::installed(e.clone()) {` | `if false && Self::installed(e.clone()) {` |
+| D29 | firebreak-door/src/lib.rs | `e.storage().instance().set(&Key::Normal, &min_collateral); if` | `if` |
+| D30 | firebreak-door/src/lib.rs | `Door::owner(e.clone()).require_auth();` | (removed) |
+| D31 | firebreak-door/src/lib.rs | `from.require_auth(); if spender` | `if spender` |
+| D32 | firebreak-door/src/lib.rs | `if spender != from { spender.require_auth(); }` | (removed) |
+| D33 | firebreak-door/src/lib.rs | `\|\| policy.refs.is_empty()` | (removed) |
+| D34 | firebreak-door/src/lib.rs | `rescale(used.price, decimals, rule.feed_decimals)` | `rescale(used.price, decimals, decimals)` |
+| D35 | firebreak-door/src/lib.rs | `if !Door::installed(e.clone()) { return Err(Error::NotInstalled); }` | (removed) |
+| D36 | firebreak-door/src/lib.rs | `Door::rule(e.clone(), asset.clone()).ok_or(Why::NoRule)?;` | `match Door::rule(e.clone(), asset.clone()) { Some(r) => r, None => return Ok(()) };` |
+| D37 | firebreak-door/src/lib.rs | `if held_bits(&after) & !bits != 0 { return Err(Error::Unjudged); }` | (removed) |
+| D38 | firebreak-door/src/lib.rs | `+ RATE - 1) / RATE` | `) / RATE` |
+| D39 | firebreak-door/src/lib.rs | `parts.max().unwrap_or(0)` | `parts.min().unwrap_or(0)` |
+| D40 | firebreak-door/src/lib.rs | `x / c + (x % c != 0) as i128` | `x / c` |
+| D41 | firebreak-door/src/lib.rs | `_ => RATE, });` | `_ => 0, });` |
+| D42 | firebreak-door/src/lib.rs | `Some(was) if now < was => mul_div_up(now, RATE, was),` | `Some(was) if now < was => now * RATE / was,` |
+| D43 | firebreak-door/src/lib.rs | `mul_div_up(of(&before.collateral), owed, RATE)` | `of(&before.collateral)` |
+| D44 | firebreak-door/src/lib.rs | `a.checked_mul(b).unwrap()` | `a.checked_mul(b).unwrap_or(0)` |
+| D45 | firebreak-door/src/lib.rs | `has(&[BORROW, WITHDRAW_COLLATERAL]);` | `has(&[BORROW]);` |
+| D46 | firebreak-door/src/lib.rs | `let takes = loan.is_some() \|\| has` | `let takes = has` |
+| D47 | firebreak-door/src/lib.rs | `if after.liabilities.is_empty() { return Ok(Outcome::Done); }` | `if after.liabilities.is_empty() && !requests.iter().any(\|r\| r.request_type == FILL_LIQUIDATION) { return Ok(Outcome::Done); }` |
+| D48 | firebreak-door/src/lib.rs | `if earlier + now > cap {` | `if now > cap {` |
+| D49 | firebreak-door/src/lib.rs | `if takes && has(&[FILL_LIQUIDATION, FILL_BAD_DEBT]) {` | `if takes && has(&[FILL_LIQUIDATION]) {` |
+| D50 | firebreak-door/src/lib.rs | `FILL_LIQUIDATION \| FILL_BAD_DEBT => {` | `FILL_LIQUIDATION => {` |
+| D51 | firebreak-door/src/lib.rs | `if c.get_admin() != me { return Err(Error::NotInstalled); }` | (removed) |
 
 </details>
