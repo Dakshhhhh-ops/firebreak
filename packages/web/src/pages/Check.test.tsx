@@ -23,7 +23,7 @@ test("for a pool on a fork's code nothing says who can sign, and there are no st
   const h = show({ wasm: code("BLNT V3") });
   expect(h).toContain("Our lock fits this pool, with a small contract in between");
   expect(h).toContain("We don&#x27;t list them for this pool.");
-  for (const x of ["Who has to sign", "Route", "of 7", "How it would be installed", "What the owners keep", "Could it install the emergency stop?", fixed.contract!.owner_control!.account!.id]) expect(h).not.toContain(x);
+  for (const x of ["Who has to sign", "Route", "of 7", "How it would be installed", "What the owners keep", "Could it install the emergency stop?", fixed.contract!.owner!.slice(0, 4)]) expect(h).not.toContain(x);
 });
 
 test("an unknown code gets no answer instead of a guess", () => {
