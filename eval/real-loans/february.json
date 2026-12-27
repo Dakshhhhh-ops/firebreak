@@ -1,0 +1,23 @@
+{
+ "01c2ba7553c2e22d64adca8849a30f296c76fcd91f49a2eca383113d7d307b8b": {
+  "ledger": 61340371,
+  "asset": "USDC",
+  "supply": 74883185366888,
+  "borrowed_before": 60178158213085,
+  "source": "https://aws-public-blockchain.s3.us-east-2.amazonaws.com/v1.1/stellar/ledgers/pubnet/FC5873FF--61312000-61375999/FC58052C--61340371.xdr.zst"
+ },
+ "ae721cacee382bdecac8d2c47286ecd42cb4711f658bb2aec7cba60dc64a31ff": {
+  "ledger": 61340384,
+  "asset": "USDC",
+  "supply": 74883388452012,
+  "borrowed_before": 60318412069553,
+  "source": "https://aws-public-blockchain.s3.us-east-2.amazonaws.com/v1.1/stellar/ledgers/pubnet/FC5873FF--61312000-61375999/FC58051F--61340384.xdr.zst"
+ },
+ "3e81a3f7b6e17cc22d0a1f33e9dcf90e5664b125b9e61f108b8d2f082f2d4657": {
+  "ledger": 61340408,
+  "asset": "XLM",
+  "supply": 1159612628815277,
+  "borrowed_before": 83008047486912,
+  "source": "https://aws-public-blockchain.s3.us-east-2.amazonaws.com/v1.1/stellar/ledgers/pubnet/FC5873FF--61312000-61375999/FC580507--61340408.xdr.zst"
+ }
+}

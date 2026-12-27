@@ -1,0 +1,81 @@
+# Ten days of real loans, judged
+
+**912 real loans: 0 would have been refused, 38 couldn't be judged.**
+
+This is our own recomputation from public on-chain data, and the teams behind these pools had no part in it. One command gives every result on this page, offline and with nothing to install (Node 22.18 or newer):
+
+```sh
+node eval/real-loans/recompute.ts
+```
+
+It prints the main ones and writes all of them to `results.json`.
+
+These are all 141 loans and 771 flash loans (borrowed and normally paid back inside one transaction) that three mainnet lending pools gave from 17 to 27 December 2026. We recorded six more pools, and they gave none: Fixed V2, YieldBlox V2, Orbit, Forex, Etherfuse and Spectra PTs. We asked what our frozen rule would have said to each loan, using only prices that were on-chain before the loan's own ledger. The rule refuses when the newest price is more than 7.5% from the median of the 19 before it. `verdicts.csv` has every loan with its hash, prices, answer and reason.
+
+| Pool | Borrowed | Loans | Allowed | Refused | Can't be judged |
+|---|---|---|---|---|---|
+| Fixed v2.1 | XLM | 438 | 438 | 0 | 0 |
+| | USDC | 340 | 340 | 0 | 0 |
+| | EURC | 16 | 16 | 0 | 0 |
+| BLNT Fixed | USDC | 31 | 31 | 0 | 0 |
+| | EURC | 11 | 11 | 0 | 0 |
+| | XLM | 6 | 6 | 0 | 0 |
+| YieldBlent | USDT0 | 21 | 11 | 0 | 10 |
+| | AQUA | 16 | 15 | 0 | 1 |
+| | SolvBTC | 15 | 4 | 0 | 11 |
+| | USDC | 15 | 0 | 0 | 15 |
+| | USTRY | 2 | 1 | 0 | 1 |
+| | PYUSD | 1 | 1 | 0 | 0 |
+
+All 38 have one reason. The contract that YieldBlent asks for prices always answers 1 for USDC, with no feed behind it, so there is nothing to check. The other assets in those loans were fine.
+
+Nothing was refused, so there is no false alarm to explain. But no loan met a strange price either: the largest distance from a median was 2.33%.
+
+Our brake stops a whole pool when one asset trips, so we also judged every asset that has a feed at every price round, about 3,000 per feed. On Fixed v2.1 and BLNT Fixed nothing tripped. On YieldBlent, USDGLO (a dollar token) tripped in 14 rounds on 22 December, from 10:15 to 12:00 UTC. The feed had it going from 1.00 to 1.22 and back, and we don't know why. The last six trips were false alarms: the price was back, but the median had moved. The pool's admin had [frozen the pool](https://stellar.expert/explorer/public/tx/332bd90d04289428ecda194d76153b38c5aa1350cface6983cec36ad2905839f) the evening before, so no loan was affected.
+
+760 of the 771 flash loans were fully paid back in the same transaction. The other 11 left 37 XLM of debt in all.
+
+## A limit per hour
+
+This idea looks at no price. Only a set share of what lenders have in an asset may leave a pool in any 60 minutes. We count new debt still owed when the transaction ends, and collateral withdrawn by somebody who still owes: 264 real requests.
+
+| Limit | Refused, of 264 | Fixed v2.1, of 139 | BLNT Fixed, of 31 | YieldBlent, of 94 |
+|---|---|---|---|---|
+| 2% | 50 | 3 | 5 | 42 |
+| 5% | 42 | 1 | 5 | 36 |
+| 10% | 36 | 1 | 3 | 32 |
+
+On 24 December at 22:02 UTC an account that already owed 12.3 million USDC [borrowed 11 million more](https://stellar.expert/explorer/public/tx/dcd0fb3e4d1149fc71504485b9254c38ad7ddef41214ee559de331b3c06620da), 40.9% of the USDC in Fixed v2.1. That is the one refusal there. At 5% it would have needed 9 separate hours. Without it, no hour on this pool was above 4.21%.
+
+On the two pools above $100,000, 836 of 842 loans pass at 5% (99.3%). Leave out the flash loans that came back and it is 96 of 102 (94.1%). On YieldBlent, a pool of $37,577, 34 of the 36 refusals are people withdrawing collateral, 14 of them while paying back debt. So a limit like this can keep people from leaving. No pool booked a bad debt in these days, and no price we could judge was off when the 42 happened. Count them as the cost to honest users.
+
+## The same limit in February
+
+On 22 February 2026 an attacker pushed up a collateral price and borrowed $10,871,338 from YieldBlox in three loans. A 5% limit lends the first, 14,000 USDC (0.19% of what lenders had in USDC). It refuses the other two, 1,000,197 USDC (13.36%) and 61,249,278 XLM (52.82%).
+
+An attacker who knows the limit asks for less at a time and gets up to 374,416 USDC and 5,798,063 XLM an hour. That is $1,307,527, or 12% of what the three loans came to ($523,011 at 2%, $2,615,054 at 10%). The feed was wrong for 10 minutes. Whoever keeps it wrong longer gets the same again every hour. The pool's other assets each had their own 5%, and we did not read how large those were.
+
+## How it was done
+
+- Prices are every round of the two Reflector feeds these pools read, from the feeds' own transactions. The rule is the site's `decide.ts`. The test compares both with what our Rust recorder stored, more than 6,000 answers on each feed. All are the same, including the 14 trips.
+- Fixed v2.1 is judged with the policies our recorder watches it with. There XLM is refused when a second feed is more than 6.9% away, and can't be judged without a fresh one. Everything else gets the frozen numbers in `../thresholds.json`.
+- We judged the borrowed asset and everything the borrower held as collateral before, during or after the transaction. One refused asset refuses the loan. For 773 loans the borrowed asset was the only one.
+- What each pool and borrower had is walked back from `state.json` through the saved events. `rebuild.ts` stops if one total or position that a loan transaction wrote is different.
+- February's pool sizes come from the public copy of Stellar's ledgers.
+
+## Limits
+
+- Ten quiet days on three pools. Fixed v2.1 holds $108,099,767, BLNT Fixed $534,439 and YieldBlent $37,577. One account has most of the debt on Fixed v2.1.
+- Also judging what the borrower already owed gives 50 loans that can't be judged, and still none refused. Counting prices from the loan's own ledger changes nothing.
+- A refused person would try again or split the loan. We count each request once, as it happened.
+- If flash loans that came back count too, 5% refuses 58 of 1,042 requests.
+- None of the nine pools uses Firebreak. Borrowers' addresses are left out. The raw records are too large for this repo.
+
+## The other commands
+
+```sh
+node --test eval/real-loans/real-loans.test.ts  # offline, nothing to install: also checks the figures on this page
+node eval/real-loans/rebuild.ts <raw folder>    # raw records to requests.jsonl, after npm ci in packages/web
+```
+
+To add newer days, follow the steps at the top of `fetch-state.ts`.

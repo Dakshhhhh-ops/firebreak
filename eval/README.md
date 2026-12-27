@@ -9,6 +9,7 @@ The question: was the rule built to fit the attack it is shown on? Partly. The m
 | `results-with-reference.json` | A second experiment, made after seeing the holdout. See the last section. |
 | `replay-yieldblox.json` | The incident on Blend's own WASM, for each response time. |
 | `live-shadow.jsonl` | The bot's live log. |
+| `real-loans/` | Every loan three mainnet pools gave from 17 to 27 December 2026, judged by the rule, and a test of a limit per hour. |
 
 ```sh
 cargo run --release -p firebreak-backfill --bin calibrate    # thresholds.json

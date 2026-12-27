@@ -1,0 +1,2125 @@
+{
+ "headline": "912 real loans: 0 would have been refused, 38 couldn't be judged",
+ "from": "2026-12-17T03:13:51Z",
+ "to": "2026-12-27T13:38:21Z",
+ "transactions": 909,
+ "total": {
+  "loans": 912,
+  "allowed": 874,
+  "refused": 0,
+  "can't be judged": 38
+ },
+ "by_kind": {
+  "borrow": {
+   "loans": 141,
+   "allowed": 103,
+   "refused": 0,
+   "can't be judged": 38
+  },
+  "flash_loan": {
+   "loans": 771,
+   "allowed": 771,
+   "refused": 0,
+   "can't be judged": 0
+  }
+ },
+ "by_pool": {
+  "BLNT Fixed, borrow": {
+   "loans": 21,
+   "allowed": 21,
+   "refused": 0,
+   "can't be judged": 0
+  },
+  "BLNT Fixed, flash_loan": {
+   "loans": 27,
+   "allowed": 27,
+   "refused": 0,
+   "can't be judged": 0
+  },
+  "Fixed v2.1, borrow": {
+   "loans": 68,
+   "allowed": 68,
+   "refused": 0,
+   "can't be judged": 0
+  },
+  "Fixed v2.1, flash_loan": {
+   "loans": 726,
+   "allowed": 726,
+   "refused": 0,
+   "can't be judged": 0
+  },
+  "YieldBlent, borrow": {
+   "loans": 52,
+   "allowed": 14,
+   "refused": 0,
+   "can't be judged": 38
+  },
+  "YieldBlent, flash_loan": {
+   "loans": 18,
+   "allowed": 18,
+   "refused": 0,
+   "can't be judged": 0
+  }
+ },
+ "by_pool_and_asset": {
+  "BLNT Fixed, EURC": {
+   "loans": 11,
+   "allowed": 11,
+   "refused": 0,
+   "can't be judged": 0
+  },
+  "BLNT Fixed, USDC": {
+   "loans": 31,
+   "allowed": 31,
+   "refused": 0,
+   "can't be judged": 0
+  },
+  "BLNT Fixed, XLM": {
+   "loans": 6,
+   "allowed": 6,
+   "refused": 0,
+   "can't be judged": 0
+  },
+  "Fixed v2.1, EURC": {
+   "loans": 16,
+   "allowed": 16,
+   "refused": 0,
+   "can't be judged": 0
+  },
+  "Fixed v2.1, USDC": {
+   "loans": 340,
+   "allowed": 340,
+   "refused": 0,
+   "can't be judged": 0
+  },
+  "Fixed v2.1, XLM": {
+   "loans": 438,
+   "allowed": 438,
+   "refused": 0,
+   "can't be judged": 0
+  },
+  "YieldBlent, AQUA": {
+   "loans": 16,
+   "allowed": 15,
+   "refused": 0,
+   "can't be judged": 1
+  },
+  "YieldBlent, PYUSD": {
+   "loans": 1,
+   "allowed": 1,
+   "refused": 0,
+   "can't be judged": 0
+  },
+  "YieldBlent, SolvBTC": {
+   "loans": 15,
+   "allowed": 4,
+   "refused": 0,
+   "can't be judged": 11
+  },
+  "YieldBlent, USDC": {
+   "loans": 15,
+   "allowed": 0,
+   "refused": 0,
+   "can't be judged": 15
+  },
+  "YieldBlent, USDT0": {
+   "loans": 21,
+   "allowed": 11,
+   "refused": 0,
+   "can't be judged": 10
+  },
+  "YieldBlent, USTRY": {
+   "loans": 2,
+   "allowed": 1,
+   "refused": 0,
+   "can't be judged": 1
+  }
+ },
+ "cannot_judge_reasons": {
+  "YieldBlent: USDC no_feed": 38
+ },
+ "judged_on_the_borrowed_asset_alone": 773,
+ "refused": [],
+ "largest_distance_from_median_pct": {
+  "Fixed v2.1, XLM": 2.33,
+  "Fixed v2.1, USDC": 0.09,
+  "Fixed v2.1, EURC": 0.11,
+  "YieldBlent, XLM": 0.46,
+  "YieldBlent, EURC": 0.08,
+  "YieldBlent, AQUA": 0.51,
+  "YieldBlent, USDGLO": 0,
+  "YieldBlent, USTRY": 0,
+  "YieldBlent, CETES": 0,
+  "YieldBlent, PYUSD": 0,
+  "YieldBlent, USDT0": 0,
+  "YieldBlent, SolvBTC": 0.83,
+  "BLNT Fixed, XLM": 1.54,
+  "BLNT Fixed, USDC": 0.06,
+  "BLNT Fixed, EURC": 0.02
+ },
+ "largest_distance_between_the_two_xlm_feeds_pct": 0.55,
+ "other_choices": {
+  "also judging what the borrower already owed": {
+   "loans": 912,
+   "allowed": 862,
+   "refused": 0,
+   "can't be judged": 50
+  },
+  "judging every asset of the pool that has a feed": {
+   "loans": 912,
+   "allowed": 912,
+   "refused": 0,
+   "can't be judged": 0
+  },
+  "frozen numbers for every pool, no second price": {
+   "loans": 912,
+   "allowed": 874,
+   "refused": 0,
+   "can't be judged": 38
+  },
+  "counting a price written in the loan's own ledger": {
+   "loans": 912,
+   "allowed": 874,
+   "refused": 0,
+   "can't be judged": 38
+  }
+ },
+ "every_round": {
+  "rounds": {
+   "dex": 3004,
+   "exchanges": 3005
+  },
+  "not_fine": [
+   {
+    "at": "2026-12-22T10:15:22Z",
+    "pool": "YieldBlent",
+    "answer": "refused",
+    "reason": "Deviation",
+    "prices": "USDGLO 1.081292 median 0.9999252"
+   },
+   {
+    "at": "2026-12-22T10:20:22Z",
+    "pool": "YieldBlent",
+    "answer": "refused",
+    "reason": "Deviation",
+    "prices": "USDGLO 1.098852 median 0.9999259"
+   },
+   {
+    "at": "2026-12-22T10:25:22Z",
+    "pool": "YieldBlent",
+    "answer": "refused",
+    "reason": "Deviation",
+    "prices": "USDGLO 1.11599 median 0.999926"
+   },
+   {
+    "at": "2026-12-22T10:30:22Z",
+    "pool": "YieldBlent",
+    "answer": "refused",
+    "reason": "Deviation",
+    "prices": "USDGLO 1.132721 median 0.9999261"
+   },
+   {
+    "at": "2026-12-22T10:35:22Z",
+    "pool": "YieldBlent",
+    "answer": "refused",
+    "reason": "Deviation",
+    "prices": "USDGLO 1.149059 median 0.9999263"
+   },
+   {
+    "at": "2026-12-22T10:40:22Z",
+    "pool": "YieldBlent",
+    "answer": "refused",
+    "reason": "Deviation",
+    "prices": "USDGLO 1.154925 median 0.9999264"
+   },
+   {
+    "at": "2026-12-22T10:45:22Z",
+    "pool": "YieldBlent",
+    "answer": "refused",
+    "reason": "Deviation",
+    "prices": "USDGLO 1.176767 median 1.009631"
+   },
+   {
+    "at": "2026-12-22T10:50:22Z",
+    "pool": "YieldBlent",
+    "answer": "refused",
+    "reason": "Deviation",
+    "prices": "USDGLO 1.222164 median 1.028636"
+   },
+   {
+    "at": "2026-12-22T11:20:23Z",
+    "pool": "YieldBlent",
+    "answer": "refused",
+    "reason": "Deviation",
+    "prices": "USDGLO 0.9999329 median 1.099947"
+   },
+   {
+    "at": "2026-12-22T11:25:23Z",
+    "pool": "YieldBlent",
+    "answer": "refused",
+    "reason": "Deviation",
+    "prices": "USDGLO 0.9999269 median 1.099947"
+   },
+   {
+    "at": "2026-12-22T11:30:23Z",
+    "pool": "YieldBlent",
+    "answer": "refused",
+    "reason": "Deviation",
+    "prices": "USDGLO 0.9999345 median 1.099947"
+   },
+   {
+    "at": "2026-12-22T11:35:23Z",
+    "pool": "YieldBlent",
+    "answer": "refused",
+    "reason": "Deviation",
+    "prices": "USDGLO 0.9999267 median 1.099947"
+   },
+   {
+    "at": "2026-12-22T11:55:23Z",
+    "pool": "YieldBlent",
+    "answer": "refused",
+    "reason": "Deviation",
+    "prices": "USDGLO 0.9999281 median 1.099947"
+   },
+   {
+    "at": "2026-12-22T12:00:23Z",
+    "pool": "YieldBlent",
+    "answer": "refused",
+    "reason": "Deviation",
+    "prices": "USDGLO 1.0051 median 1.099947"
+   }
+  ]
+ },
+ "flash_loans": {
+  "total": 771,
+  "fully_repaid_in_the_same_transaction": 760,
+  "not_repaid": {
+   "Fixed v2.1, XLM": 11
+  },
+  "tokens_left_as_debt": 37.45797820000001
+ },
+ "pool_size_usd": {
+  "Fixed v2.1": 108099767,
+  "YieldBlent": 37577,
+  "BLNT Fixed": 534439
+ },
+ "hourly_limit": {
+  "net": {
+   "requests": 264,
+   "largest_hour_pct": {
+    "BLNT Fixed EURC": {
+     "pct": 16.52,
+     "at": "2026-12-25T14:22:41Z",
+     "tx": "7c65264903ca1e712348490ac1a6e950eb85e816b7e93b5f5a3228ed0d3e2a40"
+    },
+    "BLNT Fixed USDC": {
+     "pct": 1.62,
+     "at": "2026-12-24T16:13:58Z",
+     "tx": "1d95fd2196da53d0495c71c3c3f3f8f4b461bd8eeebd8102556ecfe6b3d4c883"
+    },
+    "BLNT Fixed XLM": {
+     "pct": 0.11,
+     "at": "2026-12-22T22:30:08Z",
+     "tx": "06c6c78c3d11c2704dce48f958854d7aef288b4d163099b42acb36a6a4c747ad"
+    },
+    "Fixed v2.1 EURC": {
+     "pct": 4.21,
+     "at": "2026-12-24T16:16:43Z",
+     "tx": "2e5bcb5ca7256be32a36823bd2d13db61ad61d3322c74f93c3e872b67914ab67"
+    },
+    "Fixed v2.1 USDC": {
+     "pct": 42.44,
+     "at": "2026-12-24T22:04:47Z",
+     "tx": "8fc830ece960f0f5196bad9334d823253fcff9a4cfcd95ec02773bae4e66fbc0"
+    },
+    "Fixed v2.1 XLM": {
+     "pct": 0.01,
+     "at": "2026-12-17T17:29:18Z",
+     "tx": "4c5d345fb44db1bdb34c9310c516d24a01eb75ce32bbffc66c6ac644ffd6b640"
+    },
+    "YieldBlent AQUA": {
+     "pct": 11.72,
+     "at": "2026-12-17T16:42:33Z",
+     "tx": "616bfe95a003eb983cd2c79fae8e1ca8b10844373cff66209442862903887c5a"
+    },
+    "YieldBlent EURC": {
+     "pct": 433.21,
+     "at": "2026-12-22T07:47:15Z",
+     "tx": "34e8f8c65fc4a4d2c073da33e6615a755b082fed3e23f0bdac9edc6a92ee840b"
+    },
+    "YieldBlent PYUSD": {
+     "pct": 1.33,
+     "at": "2026-12-21T15:28:33Z",
+     "tx": "0170b67529caee3bb2141ab2e123b9f10552a5633832fa8a93b47e7c745dc3d8"
+    },
+    "YieldBlent SolvBTC": {
+     "pct": 0.67,
+     "at": "2026-12-20T16:11:27Z",
+     "tx": "bce2a42b1e8a1171b8c6620db516a7659dd5a7e7418957d8b9e4d7fd4ad26466"
+    },
+    "YieldBlent USDC": {
+     "pct": 21.15,
+     "at": "2026-12-21T17:55:25Z",
+     "tx": "b28a402f07c98293c16c6df43f334a34bd32920596e5328b67bfad250a8b754b"
+    },
+    "YieldBlent USDGLO": {
+     "pct": 361,
+     "at": "2026-12-21T23:27:42Z",
+     "tx": "f4ec47f4eb49324dbb28d36dfb18825387df01f3e55c6716d279173760147eb3"
+    },
+    "YieldBlent USDT0": {
+     "pct": 33.11,
+     "at": "2026-12-21T18:20:10Z",
+     "tx": "34959627433f369e2d5d3bed323147f5cf296a1f6ec7d736fcc305476ab2babf"
+    },
+    "YieldBlent USTRY": {
+     "pct": 12.27,
+     "at": "2026-12-23T15:51:43Z",
+     "tx": "49f01e8530a2fdce01492c471d7611744d67683c667788f1bff72862d8904166"
+    },
+    "YieldBlent XLM": {
+     "pct": 4.21,
+     "at": "2026-12-17T17:51:09Z",
+     "tx": "0e3b099d1ab1f66292fd61a2a2e94950b21d1e29381374ca419fc6fd525f88d6"
+    }
+   },
+   "refused": {
+    "2%": {
+     "requests": 50,
+     "loans": 11,
+     "collateral_only": 39,
+     "collateral_while_paying_back_debt": 17,
+     "by_pool": {
+      "Fixed v2.1": {
+       "refused": 3,
+       "of": 139,
+       "refused_usd": 11555400,
+       "of_usd": 12159708
+      },
+      "YieldBlent": {
+       "refused": 42,
+       "of": 94,
+       "refused_usd": 13102,
+       "of_usd": 13362
+      },
+      "BLNT Fixed": {
+       "refused": 5,
+       "of": 31,
+       "refused_usd": 11273,
+       "of_usd": 19564
+      }
+     },
+     "loans_on_pools_above_100000_usd": {
+      "pass": 94,
+      "of": 102,
+      "pct": 92.16
+     },
+     "largest_hour_that_passed_pct": {
+      "BLNT Fixed EURC": 1.98,
+      "BLNT Fixed USDC": 1.62,
+      "BLNT Fixed XLM": 0.11,
+      "Fixed v2.1 EURC": 0.39,
+      "Fixed v2.1 USDC": 1.49,
+      "Fixed v2.1 XLM": 0.01,
+      "YieldBlent AQUA": 0.02,
+      "YieldBlent PYUSD": 1.33,
+      "YieldBlent SolvBTC": 0.67,
+      "YieldBlent USDC": 0.48,
+      "YieldBlent USDGLO": 1.33,
+      "YieldBlent USDT0": 0.71,
+      "YieldBlent USTRY": 0.41,
+      "YieldBlent XLM": 0.03
+     },
+     "list": [
+      {
+       "at": "2026-12-17T16:42:33Z",
+       "pool": "YieldBlent",
+       "asset": "AQUA",
+       "loan": true,
+       "paying_back": false,
+       "hour_pct": 11.72,
+       "usd": 10,
+       "tx": "616bfe95a003eb983cd2c79fae8e1ca8b10844373cff66209442862903887c5a"
+      },
+      {
+       "at": "2026-12-17T17:51:09Z",
+       "pool": "YieldBlent",
+       "asset": "XLM",
+       "loan": false,
+       "paying_back": false,
+       "hour_pct": 4.21,
+       "usd": 1213,
+       "tx": "0e3b099d1ab1f66292fd61a2a2e94950b21d1e29381374ca419fc6fd525f88d6"
+      },
+      {
+       "at": "2026-12-20T16:35:23Z",
+       "pool": "YieldBlent",
+       "asset": "EURC",
+       "loan": false,
+       "paying_back": false,
+       "hour_pct": 28.8,
+       "usd": 534,
+       "tx": "1397392e45730c632e5e50dc052a1eb22b9b6aeada85110818c9e2e2d343af6a"
+      },
+      {
+       "at": "2026-12-20T20:57:21Z",
+       "pool": "YieldBlent",
+       "asset": "USTRY",
+       "loan": true,
+       "paying_back": false,
+       "hour_pct": 2.3,
+       "usd": 3,
+       "tx": "dcc23bcf2810b116da3df7b821bff19b615ec3f9f473a87b4b671fdfe04ff213"
+      },
+      {
+       "at": "2026-12-21T17:51:35Z",
+       "pool": "YieldBlent",
+       "asset": "USDT0",
+       "loan": true,
+       "paying_back": false,
+       "hour_pct": 32.5,
+       "usd": 4686,
+       "tx": "b0f6c326d288e7188eef177e2c702706e03814e84657d090e5b2a3d5c1c84882"
+      },
+      {
+       "at": "2026-12-21T18:31:05Z",
+       "pool": "YieldBlent",
+       "asset": "EURC",
+       "loan": false,
+       "paying_back": false,
+       "hour_pct": 2.91,
+       "usd": 199,
+       "tx": "3679513e4e22d6482acf9e7fbab656216bb3b37454b44a1889e216357add88c3"
+      },
+      {
+       "at": "2026-12-21T18:34:10Z",
+       "pool": "YieldBlent",
+       "asset": "EURC",
+       "loan": false,
+       "paying_back": false,
+       "hour_pct": 3.46,
+       "usd": 229,
+       "tx": "addb64ff032c2a782705f7074c00af6a2ad94f800ffe02c304ef0900c259e759"
+      },
+      {
+       "at": "2026-12-21T18:36:35Z",
+       "pool": "YieldBlent",
+       "asset": "EURC",
+       "loan": false,
+       "paying_back": false,
+       "hour_pct": 4.13,
+       "usd": 264,
+       "tx": "b9a28a7523fbc2a4ff36b1228bc5090e32952254ca6359a4a0f3c964228e8403"
+      },
+      {
+       "at": "2026-12-21T18:38:55Z",
+       "pool": "YieldBlent",
+       "asset": "EURC",
+       "loan": false,
+       "paying_back": false,
+       "hour_pct": 4.97,
+       "usd": 305,
+       "tx": "2b9cff5362195cdec309a33f3d690e7ab34c8ebde9264b370819ae19cbe2ee6e"
+      },
+      {
+       "at": "2026-12-21T18:42:10Z",
+       "pool": "YieldBlent",
+       "asset": "EURC",
+       "loan": false,
+       "paying_back": false,
+       "hour_pct": 6.03,
+       "usd": 351,
+       "tx": "05dc8f5b580418c40080e0f235a1257e33af642be9a860245e4b3bec16abfc16"
+      },
+      {
+       "at": "2026-12-21T18:45:25Z",
+       "pool": "YieldBlent",
+       "asset": "EURC",
+       "loan": false,
+       "paying_back": false,
+       "hour_pct": 7.39,
+       "usd": 405,
+       "tx": "a1045be62b1a4471f425e3c3075b3fd7c9604cbad980ecba93d16d593209cfc2"
+      },
+      {
+       "at": "2026-12-21T18:48:15Z",
+       "pool": "YieldBlent",
+       "asset": "EURC",
+       "loan": false,
+       "paying_back": false,
+       "hour_pct": 9.2,
+       "usd": 466,
+       "tx": "014aa9297bf552844c98cc685bb197eefc17aef851279bda7bdf3a0d65fd5b99"
+      },
+      {
+       "at": "2026-12-21T18:51:00Z",
+       "pool": "YieldBlent",
+       "asset": "EURC",
+       "loan": false,
+       "paying_back": false,
+       "hour_pct": 11.69,
+       "usd": 538,
+       "tx": "7452d1c556a65e5b5ef1c12d566fe170a26646e76d774a794788cb01d74415f0"
+      },
+      {
+       "at": "2026-12-21T18:54:05Z",
+       "pool": "YieldBlent",
+       "asset": "EURC",
+       "loan": false,
+       "paying_back": false,
+       "hour_pct": 15.27,
+       "usd": 620,
+       "tx": "57e1ff57da6585a7767a2aac05936170c1fc41c10a08ce2ba75a1b044922cbe3"
+      },
+      {
+       "at": "2026-12-21T18:56:40Z",
+       "pool": "YieldBlent",
+       "asset": "EURC",
+       "loan": false,
+       "paying_back": false,
+       "hour_pct": 7.07,
+       "usd": 243,
+       "tx": "f9badc97750f8e48beffe9beb33bc4885ef59da402fd9fe243161bccfd3b72e7"
+      },
+      {
+       "at": "2026-12-21T19:00:46Z",
+       "pool": "YieldBlent",
+       "asset": "EURC",
+       "loan": false,
+       "paying_back": false,
+       "hour_pct": 23.52,
+       "usd": 753,
+       "tx": "2d44ce3fca5fd67742401be8436a87cfe13c73f04a27bc0160b333ad0ac304eb"
+      },
+      {
+       "at": "2026-12-21T19:02:06Z",
+       "pool": "YieldBlent",
+       "asset": "EURC",
+       "loan": false,
+       "paying_back": false,
+       "hour_pct": 35.45,
+       "usd": 868,
+       "tx": "671b159dd46cf0d64342a2e5c9ba780a6acb7b2f9766dbf80f4ead6ed6e4e43c"
+      },
+      {
+       "at": "2026-12-21T23:14:42Z",
+       "pool": "YieldBlent",
+       "asset": "USDGLO",
+       "loan": false,
+       "paying_back": true,
+       "hour_pct": 2.18,
+       "usd": 1,
+       "tx": "7b948bc55e632b31f5dc88a6451892cff2761e309b9c372af5101f2ddcffff1b"
+      },
+      {
+       "at": "2026-12-21T23:15:02Z",
+       "pool": "YieldBlent",
+       "asset": "USDGLO",
+       "loan": false,
+       "paying_back": true,
+       "hour_pct": 2.34,
+       "usd": 1,
+       "tx": "3885ad690653d655b4cf7758da6f05dc6518a0a9743edbcde25e29b67152c7f9"
+      },
+      {
+       "at": "2026-12-21T23:15:27Z",
+       "pool": "YieldBlent",
+       "asset": "USDGLO",
+       "loan": false,
+       "paying_back": true,
+       "hour_pct": 2.53,
+       "usd": 1,
+       "tx": "24e8e6e5834dca545c3ebbd97e66fb88dc7bf540ba6b001710ea0035fb7fea11"
+      },
+      {
+       "at": "2026-12-21T23:15:57Z",
+       "pool": "YieldBlent",
+       "asset": "USDGLO",
+       "loan": false,
+       "paying_back": true,
+       "hour_pct": 2.76,
+       "usd": 2,
+       "tx": "113b65ce06d58920ef719f0d4ed5ccfad3764491a0aad920563d0177d89c72a9"
+      },
+      {
+       "at": "2026-12-21T23:16:17Z",
+       "pool": "YieldBlent",
+       "asset": "USDGLO",
+       "loan": false,
+       "paying_back": true,
+       "hour_pct": 3.04,
+       "usd": 2,
+       "tx": "026588a77d0489806774e660516494cb13aa3bded59441c9ca4b3fe5ab94f5ec"
+      },
+      {
+       "at": "2026-12-21T23:16:57Z",
+       "pool": "YieldBlent",
+       "asset": "USDGLO",
+       "loan": false,
+       "paying_back": true,
+       "hour_pct": 3.37,
+       "usd": 2,
+       "tx": "cc0e26293b7345b866f75d1c0857e9e5dc065d1294bf6ca6f451c729daf9bf15"
+      },
+      {
+       "at": "2026-12-21T23:17:17Z",
+       "pool": "YieldBlent",
+       "asset": "USDGLO",
+       "loan": false,
+       "paying_back": true,
+       "hour_pct": 3.77,
+       "usd": 2,
+       "tx": "fe154ac29e82b540ba9305659d9967780b2ac49ab5b70cccc50ac053a9771d69"
+      },
+      {
+       "at": "2026-12-21T23:17:37Z",
+       "pool": "YieldBlent",
+       "asset": "USDGLO",
+       "loan": false,
+       "paying_back": true,
+       "hour_pct": 4.26,
+       "usd": 3,
+       "tx": "b3bd4c42392c8e7f498faedd285c9b8ae8064431790d65c8d5e6b7e2e74ccf7f"
+      },
+      {
+       "at": "2026-12-21T23:17:57Z",
+       "pool": "YieldBlent",
+       "asset": "USDGLO",
+       "loan": false,
+       "paying_back": true,
+       "hour_pct": 4.86,
+       "usd": 3,
+       "tx": "b960516bc4e84d72d1502aefa858efad457c3d83ac693c28d88b4001783b9225"
+      },
+      {
+       "at": "2026-12-21T23:18:22Z",
+       "pool": "YieldBlent",
+       "asset": "USDGLO",
+       "loan": false,
+       "paying_back": true,
+       "hour_pct": 5.61,
+       "usd": 4,
+       "tx": "aafce27c06bc5f4fd1a2c598b7aa0b36da386fb528a8fac8e5458646b28075d7"
+      },
+      {
+       "at": "2026-12-21T23:18:47Z",
+       "pool": "YieldBlent",
+       "asset": "USDGLO",
+       "loan": false,
+       "paying_back": true,
+       "hour_pct": 6.56,
+       "usd": 5,
+       "tx": "4ea82925ad08763bf227d60bbaba06035851fa8bd86dcdd713de77325601c158"
+      },
+      {
+       "at": "2026-12-21T23:19:07Z",
+       "pool": "YieldBlent",
+       "asset": "USDGLO",
+       "loan": false,
+       "paying_back": true,
+       "hour_pct": 7.76,
+       "usd": 5,
+       "tx": "d4ffbea2cd9cd24b1c450630a9b9f10f6548066e9dcdc0d043b51924f600634e"
+      },
+      {
+       "at": "2026-12-21T23:19:32Z",
+       "pool": "YieldBlent",
+       "asset": "USDGLO",
+       "loan": false,
+       "paying_back": true,
+       "hour_pct": 9.35,
+       "usd": 6,
+       "tx": "866fdf39d2e7117dc7ecf53dfcec14d682fd4362d6895502722355e048405f8e"
+      },
+      {
+       "at": "2026-12-21T23:19:57Z",
+       "pool": "YieldBlent",
+       "asset": "USDGLO",
+       "loan": false,
+       "paying_back": true,
+       "hour_pct": 11.47,
+       "usd": 7,
+       "tx": "d177924e8e231779e20c9bbd02f43dc2bdb2c2a0c64082a0c8fc5bf61af22300"
+      },
+      {
+       "at": "2026-12-21T23:20:17Z",
+       "pool": "YieldBlent",
+       "asset": "USDGLO",
+       "loan": false,
+       "paying_back": true,
+       "hour_pct": 14.44,
+       "usd": 9,
+       "tx": "78de41dc0255c90d2b7be5eaa637904046c2eaa36d89e3e1caf0697999a5369d"
+      },
+      {
+       "at": "2026-12-21T23:22:47Z",
+       "pool": "YieldBlent",
+       "asset": "USDGLO",
+       "loan": false,
+       "paying_back": true,
+       "hour_pct": 18.8,
+       "usd": 10,
+       "tx": "14b1219d9df570d4cd1767ba56d677853072a75ff69022856a0d62dfa774cf47"
+      },
+      {
+       "at": "2026-12-21T23:23:07Z",
+       "pool": "YieldBlent",
+       "asset": "USDGLO",
+       "loan": false,
+       "paying_back": true,
+       "hour_pct": 21.47,
+       "usd": 10,
+       "tx": "493c959bbaa9073fabcdf83dfb23f10b992ff0ae5932f74425352c918c3ea804"
+      },
+      {
+       "at": "2026-12-21T23:26:32Z",
+       "pool": "YieldBlent",
+       "asset": "USDGLO",
+       "loan": false,
+       "paying_back": false,
+       "hour_pct": 22.21,
+       "usd": 8,
+       "tx": "96022fafb2cfbbaa8ad1d72f4adb71b08376a1e9732c3d24d9f60c463c5933fe"
+      },
+      {
+       "at": "2026-12-21T23:27:07Z",
+       "pool": "YieldBlent",
+       "asset": "USDGLO",
+       "loan": false,
+       "paying_back": false,
+       "hour_pct": 20.57,
+       "usd": 6,
+       "tx": "738bc2df46e414ea213e56906c7734cd7b06d44f3870f1d69753d688fbc06ab5"
+      },
+      {
+       "at": "2026-12-21T23:27:42Z",
+       "pool": "YieldBlent",
+       "asset": "USDGLO",
+       "loan": false,
+       "paying_back": false,
+       "hour_pct": 59.42,
+       "usd": 16,
+       "tx": "f4ec47f4eb49324dbb28d36dfb18825387df01f3e55c6716d279173760147eb3"
+      },
+      {
+       "at": "2026-12-22T07:09:00Z",
+       "pool": "YieldBlent",
+       "asset": "EURC",
+       "loan": false,
+       "paying_back": false,
+       "hour_pct": 72.57,
+       "usd": 960,
+       "tx": "616c3172b8127a9f739513f6ecd4aa65a3b1f71d2b4f5a421b55f57a8a415b79"
+      },
+      {
+       "at": "2026-12-22T07:14:10Z",
+       "pool": "YieldBlent",
+       "asset": "EURC",
+       "loan": false,
+       "paying_back": false,
+       "hour_pct": 17.63,
+       "usd": 64,
+       "tx": "9aa104be370bc23f8a759e81e226abe6b28dc158394752527113253ade5b1e97"
+      },
+      {
+       "at": "2026-12-22T07:47:15Z",
+       "pool": "YieldBlent",
+       "asset": "EURC",
+       "loan": false,
+       "paying_back": false,
+       "hour_pct": 90.64,
+       "usd": 271,
+       "tx": "34e8f8c65fc4a4d2c073da33e6615a755b082fed3e23f0bdac9edc6a92ee840b"
+      },
+      {
+       "at": "2026-12-22T18:15:31Z",
+       "pool": "Fixed v2.1",
+       "asset": "USDC",
+       "loan": true,
+       "paying_back": false,
+       "hour_pct": 4.05,
+       "usd": 556919,
+       "tx": "ab74ce543a929995607ada2edd0110aa71b7ad70927925a5735fc7af547aa8d4"
+      },
+      {
+       "at": "2026-12-22T18:16:46Z",
+       "pool": "YieldBlent",
+       "asset": "USDGLO",
+       "loan": false,
+       "paying_back": false,
+       "hour_pct": 52.28,
+       "usd": 2,
+       "tx": "03d6aac13c4a176604f42bf697bd67b60603c2db58f4af441f7b547fabc3d1fc"
+      },
+      {
+       "at": "2026-12-23T15:51:43Z",
+       "pool": "YieldBlent",
+       "asset": "USTRY",
+       "loan": false,
+       "paying_back": false,
+       "hour_pct": 12.27,
+       "usd": 16,
+       "tx": "49f01e8530a2fdce01492c471d7611744d67683c667788f1bff72862d8904166"
+      },
+      {
+       "at": "2026-12-24T16:16:43Z",
+       "pool": "Fixed v2.1",
+       "asset": "EURC",
+       "loan": true,
+       "paying_back": false,
+       "hour_pct": 4.21,
+       "usd": 2141,
+       "tx": "2e5bcb5ca7256be32a36823bd2d13db61ad61d3322c74f93c3e872b67914ab67"
+      },
+      {
+       "at": "2026-12-24T22:02:17Z",
+       "pool": "Fixed v2.1",
+       "asset": "USDC",
+       "loan": true,
+       "paying_back": false,
+       "hour_pct": 40.93,
+       "usd": 10996340,
+       "tx": "dcd0fb3e4d1149fc71504485b9254c38ad7ddef41214ee559de331b3c06620da"
+      },
+      {
+       "at": "2026-12-25T14:14:16Z",
+       "pool": "BLNT Fixed",
+       "asset": "EURC",
+       "loan": true,
+       "paying_back": false,
+       "hour_pct": 4.28,
+       "usd": 2837,
+       "tx": "4287a7f2e3fac67c0bcf1436d15f48b1d0b003b5591300f31d893269b1bc30dd"
+      },
+      {
+       "at": "2026-12-25T14:15:21Z",
+       "pool": "BLNT Fixed",
+       "asset": "EURC",
+       "loan": true,
+       "paying_back": false,
+       "hour_pct": 3.63,
+       "usd": 2510,
+       "tx": "bd4fa32fe8eb20732000e869a1aa7410d560971ae71459bec1e3cb1e792c97b3"
+      },
+      {
+       "at": "2026-12-25T14:17:36Z",
+       "pool": "BLNT Fixed",
+       "asset": "EURC",
+       "loan": true,
+       "paying_back": false,
+       "hour_pct": 3.1,
+       "usd": 2221,
+       "tx": "f3525f92fa9d894ceed0adf6cf801dc25a11dce847a1bb6314c365eb29960e67"
+      },
+      {
+       "at": "2026-12-25T14:18:26Z",
+       "pool": "BLNT Fixed",
+       "asset": "EURC",
+       "loan": true,
+       "paying_back": false,
+       "hour_pct": 2.66,
+       "usd": 1965,
+       "tx": "456c88303b31a8896ef9b5d2ef60256eb7b3a7c524342e68611f00860cdd9c7a"
+      },
+      {
+       "at": "2026-12-25T14:21:56Z",
+       "pool": "BLNT Fixed",
+       "asset": "EURC",
+       "loan": true,
+       "paying_back": false,
+       "hour_pct": 2.29,
+       "usd": 1739,
+       "tx": "f4ec6c0dfabf10ae3c534517d727e14e719cab5415753c79243693405ca2c754"
+      }
+     ]
+    },
+    "5%": {
+     "requests": 42,
+     "loans": 8,
+     "collateral_only": 34,
+     "collateral_while_paying_back_debt": 14,
+     "by_pool": {
+      "Fixed v2.1": {
+       "refused": 1,
+       "of": 139,
+       "refused_usd": 10996340,
+       "of_usd": 12159708
+      },
+      "YieldBlent": {
+       "refused": 36,
+       "of": 94,
+       "refused_usd": 11684,
+       "of_usd": 13362
+      },
+      "BLNT Fixed": {
+       "refused": 5,
+       "of": 31,
+       "refused_usd": 9975,
+       "of_usd": 19564
+      }
+     },
+     "loans_on_pools_above_100000_usd": {
+      "pass": 96,
+      "of": 102,
+      "pct": 94.12
+     },
+     "largest_hour_that_passed_pct": {
+      "BLNT Fixed EURC": 4.28,
+      "BLNT Fixed USDC": 1.62,
+      "BLNT Fixed XLM": 0.11,
+      "Fixed v2.1 EURC": 4.21,
+      "Fixed v2.1 USDC": 4.05,
+      "Fixed v2.1 XLM": 0.01,
+      "YieldBlent AQUA": 0.02,
+      "YieldBlent EURC": 2.91,
+      "YieldBlent PYUSD": 1.33,
+      "YieldBlent SolvBTC": 0.67,
+      "YieldBlent USDC": 0.48,
+      "YieldBlent USDGLO": 4.39,
+      "YieldBlent USDT0": 0.71,
+      "YieldBlent USTRY": 2.3,
+      "YieldBlent XLM": 4.21
+     },
+     "list": [
+      {
+       "at": "2026-12-17T16:42:33Z",
+       "pool": "YieldBlent",
+       "asset": "AQUA",
+       "loan": true,
+       "paying_back": false,
+       "hour_pct": 11.72,
+       "usd": 10,
+       "tx": "616bfe95a003eb983cd2c79fae8e1ca8b10844373cff66209442862903887c5a"
+      },
+      {
+       "at": "2026-12-20T16:35:23Z",
+       "pool": "YieldBlent",
+       "asset": "EURC",
+       "loan": false,
+       "paying_back": false,
+       "hour_pct": 28.8,
+       "usd": 534,
+       "tx": "1397392e45730c632e5e50dc052a1eb22b9b6aeada85110818c9e2e2d343af6a"
+      },
+      {
+       "at": "2026-12-21T17:51:35Z",
+       "pool": "YieldBlent",
+       "asset": "USDT0",
+       "loan": true,
+       "paying_back": false,
+       "hour_pct": 32.5,
+       "usd": 4686,
+       "tx": "b0f6c326d288e7188eef177e2c702706e03814e84657d090e5b2a3d5c1c84882"
+      },
+      {
+       "at": "2026-12-21T18:34:10Z",
+       "pool": "YieldBlent",
+       "asset": "EURC",
+       "loan": false,
+       "paying_back": false,
+       "hour_pct": 6.46,
+       "usd": 229,
+       "tx": "addb64ff032c2a782705f7074c00af6a2ad94f800ffe02c304ef0900c259e759"
+      },
+      {
+       "at": "2026-12-21T18:36:35Z",
+       "pool": "YieldBlent",
+       "asset": "EURC",
+       "loan": false,
+       "paying_back": false,
+       "hour_pct": 7.24,
+       "usd": 264,
+       "tx": "b9a28a7523fbc2a4ff36b1228bc5090e32952254ca6359a4a0f3c964228e8403"
+      },
+      {
+       "at": "2026-12-21T18:38:55Z",
+       "pool": "YieldBlent",
+       "asset": "EURC",
+       "loan": false,
+       "paying_back": false,
+       "hour_pct": 8.21,
+       "usd": 305,
+       "tx": "2b9cff5362195cdec309a33f3d690e7ab34c8ebde9264b370819ae19cbe2ee6e"
+      },
+      {
+       "at": "2026-12-21T18:42:10Z",
+       "pool": "YieldBlent",
+       "asset": "EURC",
+       "loan": false,
+       "paying_back": false,
+       "hour_pct": 9.44,
+       "usd": 351,
+       "tx": "05dc8f5b580418c40080e0f235a1257e33af642be9a860245e4b3bec16abfc16"
+      },
+      {
+       "at": "2026-12-21T18:45:25Z",
+       "pool": "YieldBlent",
+       "asset": "EURC",
+       "loan": false,
+       "paying_back": false,
+       "hour_pct": 11.03,
+       "usd": 405,
+       "tx": "a1045be62b1a4471f425e3c3075b3fd7c9604cbad980ecba93d16d593209cfc2"
+      },
+      {
+       "at": "2026-12-21T18:48:15Z",
+       "pool": "YieldBlent",
+       "asset": "EURC",
+       "loan": false,
+       "paying_back": false,
+       "hour_pct": 13.13,
+       "usd": 466,
+       "tx": "014aa9297bf552844c98cc685bb197eefc17aef851279bda7bdf3a0d65fd5b99"
+      },
+      {
+       "at": "2026-12-21T18:51:00Z",
+       "pool": "YieldBlent",
+       "asset": "EURC",
+       "loan": false,
+       "paying_back": false,
+       "hour_pct": 16.01,
+       "usd": 538,
+       "tx": "7452d1c556a65e5b5ef1c12d566fe170a26646e76d774a794788cb01d74415f0"
+      },
+      {
+       "at": "2026-12-21T18:54:05Z",
+       "pool": "YieldBlent",
+       "asset": "EURC",
+       "loan": false,
+       "paying_back": false,
+       "hour_pct": 20.16,
+       "usd": 620,
+       "tx": "57e1ff57da6585a7767a2aac05936170c1fc41c10a08ce2ba75a1b044922cbe3"
+      },
+      {
+       "at": "2026-12-21T18:56:40Z",
+       "pool": "YieldBlent",
+       "asset": "EURC",
+       "loan": false,
+       "paying_back": false,
+       "hour_pct": 12.84,
+       "usd": 243,
+       "tx": "f9badc97750f8e48beffe9beb33bc4885ef59da402fd9fe243161bccfd3b72e7"
+      },
+      {
+       "at": "2026-12-21T19:00:46Z",
+       "pool": "YieldBlent",
+       "asset": "EURC",
+       "loan": false,
+       "paying_back": false,
+       "hour_pct": 29.73,
+       "usd": 753,
+       "tx": "2d44ce3fca5fd67742401be8436a87cfe13c73f04a27bc0160b333ad0ac304eb"
+      },
+      {
+       "at": "2026-12-21T19:02:06Z",
+       "pool": "YieldBlent",
+       "asset": "EURC",
+       "loan": false,
+       "paying_back": false,
+       "hour_pct": 43.58,
+       "usd": 868,
+       "tx": "671b159dd46cf0d64342a2e5c9ba780a6acb7b2f9766dbf80f4ead6ed6e4e43c"
+      },
+      {
+       "at": "2026-12-21T23:15:57Z",
+       "pool": "YieldBlent",
+       "asset": "USDGLO",
+       "loan": false,
+       "paying_back": true,
+       "hour_pct": 5.83,
+       "usd": 2,
+       "tx": "113b65ce06d58920ef719f0d4ed5ccfad3764491a0aad920563d0177d89c72a9"
+      },
+      {
+       "at": "2026-12-21T23:16:17Z",
+       "pool": "YieldBlent",
+       "asset": "USDGLO",
+       "loan": false,
+       "paying_back": true,
+       "hour_pct": 6.15,
+       "usd": 2,
+       "tx": "026588a77d0489806774e660516494cb13aa3bded59441c9ca4b3fe5ab94f5ec"
+      },
+      {
+       "at": "2026-12-21T23:16:57Z",
+       "pool": "YieldBlent",
+       "asset": "USDGLO",
+       "loan": false,
+       "paying_back": true,
+       "hour_pct": 6.53,
+       "usd": 2,
+       "tx": "cc0e26293b7345b866f75d1c0857e9e5dc065d1294bf6ca6f451c729daf9bf15"
+      },
+      {
+       "at": "2026-12-21T23:17:17Z",
+       "pool": "YieldBlent",
+       "asset": "USDGLO",
+       "loan": false,
+       "paying_back": true,
+       "hour_pct": 6.99,
+       "usd": 2,
+       "tx": "fe154ac29e82b540ba9305659d9967780b2ac49ab5b70cccc50ac053a9771d69"
+      },
+      {
+       "at": "2026-12-21T23:17:37Z",
+       "pool": "YieldBlent",
+       "asset": "USDGLO",
+       "loan": false,
+       "paying_back": true,
+       "hour_pct": 7.56,
+       "usd": 3,
+       "tx": "b3bd4c42392c8e7f498faedd285c9b8ae8064431790d65c8d5e6b7e2e74ccf7f"
+      },
+      {
+       "at": "2026-12-21T23:17:57Z",
+       "pool": "YieldBlent",
+       "asset": "USDGLO",
+       "loan": false,
+       "paying_back": true,
+       "hour_pct": 8.26,
+       "usd": 3,
+       "tx": "b960516bc4e84d72d1502aefa858efad457c3d83ac693c28d88b4001783b9225"
+      },
+      {
+       "at": "2026-12-21T23:18:22Z",
+       "pool": "YieldBlent",
+       "asset": "USDGLO",
+       "loan": false,
+       "paying_back": true,
+       "hour_pct": 9.12,
+       "usd": 4,
+       "tx": "aafce27c06bc5f4fd1a2c598b7aa0b36da386fb528a8fac8e5458646b28075d7"
+      },
+      {
+       "at": "2026-12-21T23:18:47Z",
+       "pool": "YieldBlent",
+       "asset": "USDGLO",
+       "loan": false,
+       "paying_back": true,
+       "hour_pct": 10.21,
+       "usd": 5,
+       "tx": "4ea82925ad08763bf227d60bbaba06035851fa8bd86dcdd713de77325601c158"
+      },
+      {
+       "at": "2026-12-21T23:19:07Z",
+       "pool": "YieldBlent",
+       "asset": "USDGLO",
+       "loan": false,
+       "paying_back": true,
+       "hour_pct": 11.61,
+       "usd": 5,
+       "tx": "d4ffbea2cd9cd24b1c450630a9b9f10f6548066e9dcdc0d043b51924f600634e"
+      },
+      {
+       "at": "2026-12-21T23:19:32Z",
+       "pool": "YieldBlent",
+       "asset": "USDGLO",
+       "loan": false,
+       "paying_back": true,
+       "hour_pct": 13.44,
+       "usd": 6,
+       "tx": "866fdf39d2e7117dc7ecf53dfcec14d682fd4362d6895502722355e048405f8e"
+      },
+      {
+       "at": "2026-12-21T23:19:57Z",
+       "pool": "YieldBlent",
+       "asset": "USDGLO",
+       "loan": false,
+       "paying_back": true,
+       "hour_pct": 15.9,
+       "usd": 7,
+       "tx": "d177924e8e231779e20c9bbd02f43dc2bdb2c2a0c64082a0c8fc5bf61af22300"
+      },
+      {
+       "at": "2026-12-21T23:20:17Z",
+       "pool": "YieldBlent",
+       "asset": "USDGLO",
+       "loan": false,
+       "paying_back": true,
+       "hour_pct": 19.33,
+       "usd": 9,
+       "tx": "78de41dc0255c90d2b7be5eaa637904046c2eaa36d89e3e1caf0697999a5369d"
+      },
+      {
+       "at": "2026-12-21T23:22:47Z",
+       "pool": "YieldBlent",
+       "asset": "USDGLO",
+       "loan": false,
+       "paying_back": true,
+       "hour_pct": 24.37,
+       "usd": 10,
+       "tx": "14b1219d9df570d4cd1767ba56d677853072a75ff69022856a0d62dfa774cf47"
+      },
+      {
+       "at": "2026-12-21T23:23:07Z",
+       "pool": "YieldBlent",
+       "asset": "USDGLO",
+       "loan": false,
+       "paying_back": true,
+       "hour_pct": 28.13,
+       "usd": 10,
+       "tx": "493c959bbaa9073fabcdf83dfb23f10b992ff0ae5932f74425352c918c3ea804"
+      },
+      {
+       "at": "2026-12-21T23:26:32Z",
+       "pool": "YieldBlent",
+       "asset": "USDGLO",
+       "loan": false,
+       "paying_back": false,
+       "hour_pct": 30.38,
+       "usd": 8,
+       "tx": "96022fafb2cfbbaa8ad1d72f4adb71b08376a1e9732c3d24d9f60c463c5933fe"
+      },
+      {
+       "at": "2026-12-21T23:27:07Z",
+       "pool": "YieldBlent",
+       "asset": "USDGLO",
+       "loan": false,
+       "paying_back": false,
+       "hour_pct": 30.6,
+       "usd": 6,
+       "tx": "738bc2df46e414ea213e56906c7734cd7b06d44f3870f1d69753d688fbc06ab5"
+      },
+      {
+       "at": "2026-12-21T23:27:42Z",
+       "pool": "YieldBlent",
+       "asset": "USDGLO",
+       "loan": false,
+       "paying_back": false,
+       "hour_pct": 71.36,
+       "usd": 16,
+       "tx": "f4ec47f4eb49324dbb28d36dfb18825387df01f3e55c6716d279173760147eb3"
+      },
+      {
+       "at": "2026-12-22T07:09:00Z",
+       "pool": "YieldBlent",
+       "asset": "EURC",
+       "loan": false,
+       "paying_back": false,
+       "hour_pct": 72.57,
+       "usd": 960,
+       "tx": "616c3172b8127a9f739513f6ecd4aa65a3b1f71d2b4f5a421b55f57a8a415b79"
+      },
+      {
+       "at": "2026-12-22T07:14:10Z",
+       "pool": "YieldBlent",
+       "asset": "EURC",
+       "loan": false,
+       "paying_back": false,
+       "hour_pct": 17.63,
+       "usd": 64,
+       "tx": "9aa104be370bc23f8a759e81e226abe6b28dc158394752527113253ade5b1e97"
+      },
+      {
+       "at": "2026-12-22T07:47:15Z",
+       "pool": "YieldBlent",
+       "asset": "EURC",
+       "loan": false,
+       "paying_back": false,
+       "hour_pct": 90.64,
+       "usd": 271,
+       "tx": "34e8f8c65fc4a4d2c073da33e6615a755b082fed3e23f0bdac9edc6a92ee840b"
+      },
+      {
+       "at": "2026-12-22T18:16:46Z",
+       "pool": "YieldBlent",
+       "asset": "USDGLO",
+       "loan": false,
+       "paying_back": false,
+       "hour_pct": 52.28,
+       "usd": 2,
+       "tx": "03d6aac13c4a176604f42bf697bd67b60603c2db58f4af441f7b547fabc3d1fc"
+      },
+      {
+       "at": "2026-12-23T15:51:43Z",
+       "pool": "YieldBlent",
+       "asset": "USTRY",
+       "loan": false,
+       "paying_back": false,
+       "hour_pct": 12.27,
+       "usd": 16,
+       "tx": "49f01e8530a2fdce01492c471d7611744d67683c667788f1bff72862d8904166"
+      },
+      {
+       "at": "2026-12-24T22:02:17Z",
+       "pool": "Fixed v2.1",
+       "asset": "USDC",
+       "loan": true,
+       "paying_back": false,
+       "hour_pct": 40.93,
+       "usd": 10996340,
+       "tx": "dcd0fb3e4d1149fc71504485b9254c38ad7ddef41214ee559de331b3c06620da"
+      },
+      {
+       "at": "2026-12-25T14:15:21Z",
+       "pool": "BLNT Fixed",
+       "asset": "EURC",
+       "loan": true,
+       "paying_back": false,
+       "hour_pct": 7.74,
+       "usd": 2510,
+       "tx": "bd4fa32fe8eb20732000e869a1aa7410d560971ae71459bec1e3cb1e792c97b3"
+      },
+      {
+       "at": "2026-12-25T14:17:36Z",
+       "pool": "BLNT Fixed",
+       "asset": "EURC",
+       "loan": true,
+       "paying_back": false,
+       "hour_pct": 7.06,
+       "usd": 2221,
+       "tx": "f3525f92fa9d894ceed0adf6cf801dc25a11dce847a1bb6314c365eb29960e67"
+      },
+      {
+       "at": "2026-12-25T14:18:26Z",
+       "pool": "BLNT Fixed",
+       "asset": "EURC",
+       "loan": true,
+       "paying_back": false,
+       "hour_pct": 6.5,
+       "usd": 1965,
+       "tx": "456c88303b31a8896ef9b5d2ef60256eb7b3a7c524342e68611f00860cdd9c7a"
+      },
+      {
+       "at": "2026-12-25T14:21:56Z",
+       "pool": "BLNT Fixed",
+       "asset": "EURC",
+       "loan": true,
+       "paying_back": false,
+       "hour_pct": 6.04,
+       "usd": 1739,
+       "tx": "f4ec6c0dfabf10ae3c534517d727e14e719cab5415753c79243693405ca2c754"
+      },
+      {
+       "at": "2026-12-25T14:22:41Z",
+       "pool": "BLNT Fixed",
+       "asset": "EURC",
+       "loan": true,
+       "paying_back": false,
+       "hour_pct": 5.64,
+       "usd": 1539,
+       "tx": "7c65264903ca1e712348490ac1a6e950eb85e816b7e93b5f5a3228ed0d3e2a40"
+      }
+     ]
+    },
+    "10%": {
+     "requests": 36,
+     "loans": 6,
+     "collateral_only": 30,
+     "collateral_while_paying_back_debt": 11,
+     "by_pool": {
+      "Fixed v2.1": {
+       "refused": 1,
+       "of": 139,
+       "refused_usd": 10996340,
+       "of_usd": 12159708
+      },
+      "YieldBlent": {
+       "refused": 32,
+       "of": 94,
+       "refused_usd": 11450,
+       "of_usd": 13362
+      },
+      "BLNT Fixed": {
+       "refused": 3,
+       "of": 31,
+       "refused_usd": 5499,
+       "of_usd": 19564
+      }
+     },
+     "loans_on_pools_above_100000_usd": {
+      "pass": 98,
+      "of": 102,
+      "pct": 96.08
+     },
+     "largest_hour_that_passed_pct": {
+      "BLNT Fixed EURC": 9.9,
+      "BLNT Fixed USDC": 1.62,
+      "BLNT Fixed XLM": 0.11,
+      "Fixed v2.1 EURC": 4.21,
+      "Fixed v2.1 USDC": 4.05,
+      "Fixed v2.1 XLM": 0.01,
+      "YieldBlent AQUA": 0.02,
+      "YieldBlent EURC": 6.46,
+      "YieldBlent PYUSD": 1.33,
+      "YieldBlent SolvBTC": 0.67,
+      "YieldBlent USDC": 0.48,
+      "YieldBlent USDGLO": 9.62,
+      "YieldBlent USDT0": 0.71,
+      "YieldBlent USTRY": 2.3,
+      "YieldBlent XLM": 4.21
+     },
+     "list": [
+      {
+       "at": "2026-12-17T16:42:33Z",
+       "pool": "YieldBlent",
+       "asset": "AQUA",
+       "loan": true,
+       "paying_back": false,
+       "hour_pct": 11.72,
+       "usd": 10,
+       "tx": "616bfe95a003eb983cd2c79fae8e1ca8b10844373cff66209442862903887c5a"
+      },
+      {
+       "at": "2026-12-20T16:35:23Z",
+       "pool": "YieldBlent",
+       "asset": "EURC",
+       "loan": false,
+       "paying_back": false,
+       "hour_pct": 28.8,
+       "usd": 534,
+       "tx": "1397392e45730c632e5e50dc052a1eb22b9b6aeada85110818c9e2e2d343af6a"
+      },
+      {
+       "at": "2026-12-21T17:51:35Z",
+       "pool": "YieldBlent",
+       "asset": "USDT0",
+       "loan": true,
+       "paying_back": false,
+       "hour_pct": 32.5,
+       "usd": 4686,
+       "tx": "b0f6c326d288e7188eef177e2c702706e03814e84657d090e5b2a3d5c1c84882"
+      },
+      {
+       "at": "2026-12-21T18:36:35Z",
+       "pool": "YieldBlent",
+       "asset": "EURC",
+       "loan": false,
+       "paying_back": false,
+       "hour_pct": 10.82,
+       "usd": 264,
+       "tx": "b9a28a7523fbc2a4ff36b1228bc5090e32952254ca6359a4a0f3c964228e8403"
+      },
+      {
+       "at": "2026-12-21T18:38:55Z",
+       "pool": "YieldBlent",
+       "asset": "EURC",
+       "loan": false,
+       "paying_back": false,
+       "hour_pct": 11.95,
+       "usd": 305,
+       "tx": "2b9cff5362195cdec309a33f3d690e7ab34c8ebde9264b370819ae19cbe2ee6e"
+      },
+      {
+       "at": "2026-12-21T18:42:10Z",
+       "pool": "YieldBlent",
+       "asset": "EURC",
+       "loan": false,
+       "paying_back": false,
+       "hour_pct": 13.37,
+       "usd": 351,
+       "tx": "05dc8f5b580418c40080e0f235a1257e33af642be9a860245e4b3bec16abfc16"
+      },
+      {
+       "at": "2026-12-21T18:45:25Z",
+       "pool": "YieldBlent",
+       "asset": "EURC",
+       "loan": false,
+       "paying_back": false,
+       "hour_pct": 15.21,
+       "usd": 405,
+       "tx": "a1045be62b1a4471f425e3c3075b3fd7c9604cbad980ecba93d16d593209cfc2"
+      },
+      {
+       "at": "2026-12-21T18:48:15Z",
+       "pool": "YieldBlent",
+       "asset": "EURC",
+       "loan": false,
+       "paying_back": false,
+       "hour_pct": 17.64,
+       "usd": 466,
+       "tx": "014aa9297bf552844c98cc685bb197eefc17aef851279bda7bdf3a0d65fd5b99"
+      },
+      {
+       "at": "2026-12-21T18:51:00Z",
+       "pool": "YieldBlent",
+       "asset": "EURC",
+       "loan": false,
+       "paying_back": false,
+       "hour_pct": 20.98,
+       "usd": 538,
+       "tx": "7452d1c556a65e5b5ef1c12d566fe170a26646e76d774a794788cb01d74415f0"
+      },
+      {
+       "at": "2026-12-21T18:54:05Z",
+       "pool": "YieldBlent",
+       "asset": "EURC",
+       "loan": false,
+       "paying_back": false,
+       "hour_pct": 25.79,
+       "usd": 620,
+       "tx": "57e1ff57da6585a7767a2aac05936170c1fc41c10a08ce2ba75a1b044922cbe3"
+      },
+      {
+       "at": "2026-12-21T18:56:40Z",
+       "pool": "YieldBlent",
+       "asset": "EURC",
+       "loan": false,
+       "paying_back": false,
+       "hour_pct": 19.49,
+       "usd": 243,
+       "tx": "f9badc97750f8e48beffe9beb33bc4885ef59da402fd9fe243161bccfd3b72e7"
+      },
+      {
+       "at": "2026-12-21T19:00:46Z",
+       "pool": "YieldBlent",
+       "asset": "EURC",
+       "loan": false,
+       "paying_back": false,
+       "hour_pct": 36.89,
+       "usd": 753,
+       "tx": "2d44ce3fca5fd67742401be8436a87cfe13c73f04a27bc0160b333ad0ac304eb"
+      },
+      {
+       "at": "2026-12-21T19:02:06Z",
+       "pool": "YieldBlent",
+       "asset": "EURC",
+       "loan": false,
+       "paying_back": false,
+       "hour_pct": 52.93,
+       "usd": 868,
+       "tx": "671b159dd46cf0d64342a2e5c9ba780a6acb7b2f9766dbf80f4ead6ed6e4e43c"
+      },
+      {
+       "at": "2026-12-21T23:17:17Z",
+       "pool": "YieldBlent",
+       "asset": "USDGLO",
+       "loan": false,
+       "paying_back": true,
+       "hour_pct": 12.13,
+       "usd": 2,
+       "tx": "fe154ac29e82b540ba9305659d9967780b2ac49ab5b70cccc50ac053a9771d69"
+      },
+      {
+       "at": "2026-12-21T23:17:37Z",
+       "pool": "YieldBlent",
+       "asset": "USDGLO",
+       "loan": false,
+       "paying_back": true,
+       "hour_pct": 12.82,
+       "usd": 3,
+       "tx": "b3bd4c42392c8e7f498faedd285c9b8ae8064431790d65c8d5e6b7e2e74ccf7f"
+      },
+      {
+       "at": "2026-12-21T23:17:57Z",
+       "pool": "YieldBlent",
+       "asset": "USDGLO",
+       "loan": false,
+       "paying_back": true,
+       "hour_pct": 13.67,
+       "usd": 3,
+       "tx": "b960516bc4e84d72d1502aefa858efad457c3d83ac693c28d88b4001783b9225"
+      },
+      {
+       "at": "2026-12-21T23:18:22Z",
+       "pool": "YieldBlent",
+       "asset": "USDGLO",
+       "loan": false,
+       "paying_back": true,
+       "hour_pct": 14.72,
+       "usd": 4,
+       "tx": "aafce27c06bc5f4fd1a2c598b7aa0b36da386fb528a8fac8e5458646b28075d7"
+      },
+      {
+       "at": "2026-12-21T23:18:47Z",
+       "pool": "YieldBlent",
+       "asset": "USDGLO",
+       "loan": false,
+       "paying_back": true,
+       "hour_pct": 16.05,
+       "usd": 5,
+       "tx": "4ea82925ad08763bf227d60bbaba06035851fa8bd86dcdd713de77325601c158"
+      },
+      {
+       "at": "2026-12-21T23:19:07Z",
+       "pool": "YieldBlent",
+       "asset": "USDGLO",
+       "loan": false,
+       "paying_back": true,
+       "hour_pct": 17.75,
+       "usd": 5,
+       "tx": "d4ffbea2cd9cd24b1c450630a9b9f10f6548066e9dcdc0d043b51924f600634e"
+      },
+      {
+       "at": "2026-12-21T23:19:32Z",
+       "pool": "YieldBlent",
+       "asset": "USDGLO",
+       "loan": false,
+       "paying_back": true,
+       "hour_pct": 19.97,
+       "usd": 6,
+       "tx": "866fdf39d2e7117dc7ecf53dfcec14d682fd4362d6895502722355e048405f8e"
+      },
+      {
+       "at": "2026-12-21T23:19:57Z",
+       "pool": "YieldBlent",
+       "asset": "USDGLO",
+       "loan": false,
+       "paying_back": true,
+       "hour_pct": 22.96,
+       "usd": 7,
+       "tx": "d177924e8e231779e20c9bbd02f43dc2bdb2c2a0c64082a0c8fc5bf61af22300"
+      },
+      {
+       "at": "2026-12-21T23:20:17Z",
+       "pool": "YieldBlent",
+       "asset": "USDGLO",
+       "loan": false,
+       "paying_back": true,
+       "hour_pct": 27.13,
+       "usd": 9,
+       "tx": "78de41dc0255c90d2b7be5eaa637904046c2eaa36d89e3e1caf0697999a5369d"
+      },
+      {
+       "at": "2026-12-21T23:22:47Z",
+       "pool": "YieldBlent",
+       "asset": "USDGLO",
+       "loan": false,
+       "paying_back": true,
+       "hour_pct": 33.26,
+       "usd": 10,
+       "tx": "14b1219d9df570d4cd1767ba56d677853072a75ff69022856a0d62dfa774cf47"
+      },
+      {
+       "at": "2026-12-21T23:23:07Z",
+       "pool": "YieldBlent",
+       "asset": "USDGLO",
+       "loan": false,
+       "paying_back": true,
+       "hour_pct": 38.75,
+       "usd": 10,
+       "tx": "493c959bbaa9073fabcdf83dfb23f10b992ff0ae5932f74425352c918c3ea804"
+      },
+      {
+       "at": "2026-12-21T23:26:32Z",
+       "pool": "YieldBlent",
+       "asset": "USDGLO",
+       "loan": false,
+       "paying_back": false,
+       "hour_pct": 43.41,
+       "usd": 8,
+       "tx": "96022fafb2cfbbaa8ad1d72f4adb71b08376a1e9732c3d24d9f60c463c5933fe"
+      },
+      {
+       "at": "2026-12-21T23:27:07Z",
+       "pool": "YieldBlent",
+       "asset": "USDGLO",
+       "loan": false,
+       "paying_back": false,
+       "hour_pct": 46.59,
+       "usd": 6,
+       "tx": "738bc2df46e414ea213e56906c7734cd7b06d44f3870f1d69753d688fbc06ab5"
+      },
+      {
+       "at": "2026-12-21T23:27:42Z",
+       "pool": "YieldBlent",
+       "asset": "USDGLO",
+       "loan": false,
+       "paying_back": false,
+       "hour_pct": 90.42,
+       "usd": 16,
+       "tx": "f4ec47f4eb49324dbb28d36dfb18825387df01f3e55c6716d279173760147eb3"
+      },
+      {
+       "at": "2026-12-22T07:09:00Z",
+       "pool": "YieldBlent",
+       "asset": "EURC",
+       "loan": false,
+       "paying_back": false,
+       "hour_pct": 72.57,
+       "usd": 960,
+       "tx": "616c3172b8127a9f739513f6ecd4aa65a3b1f71d2b4f5a421b55f57a8a415b79"
+      },
+      {
+       "at": "2026-12-22T07:14:10Z",
+       "pool": "YieldBlent",
+       "asset": "EURC",
+       "loan": false,
+       "paying_back": false,
+       "hour_pct": 17.63,
+       "usd": 64,
+       "tx": "9aa104be370bc23f8a759e81e226abe6b28dc158394752527113253ade5b1e97"
+      },
+      {
+       "at": "2026-12-22T07:47:15Z",
+       "pool": "YieldBlent",
+       "asset": "EURC",
+       "loan": false,
+       "paying_back": false,
+       "hour_pct": 90.64,
+       "usd": 271,
+       "tx": "34e8f8c65fc4a4d2c073da33e6615a755b082fed3e23f0bdac9edc6a92ee840b"
+      },
+      {
+       "at": "2026-12-22T18:16:46Z",
+       "pool": "YieldBlent",
+       "asset": "USDGLO",
+       "loan": false,
+       "paying_back": false,
+       "hour_pct": 52.28,
+       "usd": 2,
+       "tx": "03d6aac13c4a176604f42bf697bd67b60603c2db58f4af441f7b547fabc3d1fc"
+      },
+      {
+       "at": "2026-12-23T15:51:43Z",
+       "pool": "YieldBlent",
+       "asset": "USTRY",
+       "loan": false,
+       "paying_back": false,
+       "hour_pct": 12.27,
+       "usd": 16,
+       "tx": "49f01e8530a2fdce01492c471d7611744d67683c667788f1bff72862d8904166"
+      },
+      {
+       "at": "2026-12-24T22:02:17Z",
+       "pool": "Fixed v2.1",
+       "asset": "USDC",
+       "loan": true,
+       "paying_back": false,
+       "hour_pct": 40.93,
+       "usd": 10996340,
+       "tx": "dcd0fb3e4d1149fc71504485b9254c38ad7ddef41214ee559de331b3c06620da"
+      },
+      {
+       "at": "2026-12-25T14:17:36Z",
+       "pool": "BLNT Fixed",
+       "asset": "EURC",
+       "loan": true,
+       "paying_back": false,
+       "hour_pct": 10.57,
+       "usd": 2221,
+       "tx": "f3525f92fa9d894ceed0adf6cf801dc25a11dce847a1bb6314c365eb29960e67"
+      },
+      {
+       "at": "2026-12-25T14:21:56Z",
+       "pool": "BLNT Fixed",
+       "asset": "EURC",
+       "loan": true,
+       "paying_back": false,
+       "hour_pct": 11.94,
+       "usd": 1739,
+       "tx": "f4ec6c0dfabf10ae3c534517d727e14e719cab5415753c79243693405ca2c754"
+      },
+      {
+       "at": "2026-12-25T14:22:41Z",
+       "pool": "BLNT Fixed",
+       "asset": "EURC",
+       "loan": true,
+       "paying_back": false,
+       "hour_pct": 11.41,
+       "usd": 1539,
+       "tx": "7c65264903ca1e712348490ac1a6e950eb85e816b7e93b5f5a3228ed0d3e2a40"
+      }
+     ]
+    }
+   }
+  },
+  "gross": {
+   "requests": 1042,
+   "largest_hour_pct": {
+    "BLNT Fixed EURC": {
+     "pct": 99.98,
+     "at": "2026-12-19T08:19:39Z",
+     "tx": "d1049357263917430a3acdd4f09caab8376180cc988a094bfe24fbb555e9b9bd"
+    },
+    "BLNT Fixed USDC": {
+     "pct": 1.62,
+     "at": "2026-12-24T16:13:58Z",
+     "tx": "1d95fd2196da53d0495c71c3c3f3f8f4b461bd8eeebd8102556ecfe6b3d4c883"
+    },
+    "BLNT Fixed XLM": {
+     "pct": 0.11,
+     "at": "2026-12-22T22:30:08Z",
+     "tx": "06c6c78c3d11c2704dce48f958854d7aef288b4d163099b42acb36a6a4c747ad"
+    },
+    "Fixed v2.1 EURC": {
+     "pct": 4.21,
+     "at": "2026-12-24T16:16:43Z",
+     "tx": "2e5bcb5ca7256be32a36823bd2d13db61ad61d3322c74f93c3e872b67914ab67"
+    },
+    "Fixed v2.1 USDC": {
+     "pct": 42.44,
+     "at": "2026-12-24T22:04:47Z",
+     "tx": "8fc830ece960f0f5196bad9334d823253fcff9a4cfcd95ec02773bae4e66fbc0"
+    },
+    "Fixed v2.1 XLM": {
+     "pct": 0.02,
+     "at": "2026-12-17T22:09:04Z",
+     "tx": "5e6583c78af7cee81ff0483dd1c4b6a40e51970aed7a19029fc71e0ef1656815"
+    },
+    "YieldBlent AQUA": {
+     "pct": 349.07,
+     "at": "2026-12-17T22:18:49Z",
+     "tx": "82e3bfcf56c25f4f79de8d17acc0743c6d5a6a8fcc61c82a30e6b51542940207"
+    },
+    "YieldBlent EURC": {
+     "pct": 433.21,
+     "at": "2026-12-22T07:47:15Z",
+     "tx": "34e8f8c65fc4a4d2c073da33e6615a755b082fed3e23f0bdac9edc6a92ee840b"
+    },
+    "YieldBlent PYUSD": {
+     "pct": 1.33,
+     "at": "2026-12-21T15:28:33Z",
+     "tx": "0170b67529caee3bb2141ab2e123b9f10552a5633832fa8a93b47e7c745dc3d8"
+    },
+    "YieldBlent SolvBTC": {
+     "pct": 8.33,
+     "at": "2026-12-17T15:43:28Z",
+     "tx": "9ffccb9f8bb35f67f5d3fc91f99b1b72e8b1d829b2bf9d5584d0ece00a7ac0e9"
+    },
+    "YieldBlent USDC": {
+     "pct": 21.15,
+     "at": "2026-12-21T17:55:25Z",
+     "tx": "b28a402f07c98293c16c6df43f334a34bd32920596e5328b67bfad250a8b754b"
+    },
+    "YieldBlent USDGLO": {
+     "pct": 361,
+     "at": "2026-12-21T23:27:42Z",
+     "tx": "f4ec47f4eb49324dbb28d36dfb18825387df01f3e55c6716d279173760147eb3"
+    },
+    "YieldBlent USDT0": {
+     "pct": 33.11,
+     "at": "2026-12-21T18:20:10Z",
+     "tx": "34959627433f369e2d5d3bed323147f5cf296a1f6ec7d736fcc305476ab2babf"
+    },
+    "YieldBlent USTRY": {
+     "pct": 12.27,
+     "at": "2026-12-23T15:51:43Z",
+     "tx": "49f01e8530a2fdce01492c471d7611744d67683c667788f1bff72862d8904166"
+    },
+    "YieldBlent XLM": {
+     "pct": 4.21,
+     "at": "2026-12-17T17:51:09Z",
+     "tx": "0e3b099d1ab1f66292fd61a2a2e94950b21d1e29381374ca419fc6fd525f88d6"
+    }
+   },
+   "refused": {
+    "2%": {
+     "requests": 68,
+     "loans": 27,
+     "collateral_only": 41,
+     "collateral_while_paying_back_debt": 19,
+     "by_pool": {
+      "Fixed v2.1": {
+       "refused": 3,
+       "of": 866,
+       "refused_usd": 11555400,
+       "of_usd": 12215723
+      },
+      "YieldBlent": {
+       "refused": 59,
+       "of": 115,
+       "refused_usd": 15889,
+       "of_usd": 16163
+      },
+      "BLNT Fixed": {
+       "refused": 6,
+       "of": 61,
+       "refused_usd": 72352,
+       "of_usd": 83127
+      }
+     },
+     "loans_on_pools_above_100000_usd": {
+      "pass": 834,
+      "of": 842,
+      "pct": 99.05
+     },
+     "largest_hour_that_passed_pct": {
+      "BLNT Fixed EURC": 1.98,
+      "BLNT Fixed USDC": 1.62,
+      "BLNT Fixed XLM": 0.11,
+      "Fixed v2.1 EURC": 0.39,
+      "Fixed v2.1 USDC": 1.49,
+      "Fixed v2.1 XLM": 0.02,
+      "YieldBlent AQUA": 0.33,
+      "YieldBlent EURC": 0.3,
+      "YieldBlent PYUSD": 1.33,
+      "YieldBlent SolvBTC": 0.67,
+      "YieldBlent USDC": 0.48,
+      "YieldBlent USDGLO": 1.33,
+      "YieldBlent USDT0": 0.71,
+      "YieldBlent USTRY": 0.41,
+      "YieldBlent XLM": 0.03
+     }
+    },
+    "5%": {
+     "requests": 58,
+     "loans": 22,
+     "collateral_only": 36,
+     "collateral_while_paying_back_debt": 16,
+     "by_pool": {
+      "Fixed v2.1": {
+       "refused": 1,
+       "of": 866,
+       "refused_usd": 10996340,
+       "of_usd": 12215723
+      },
+      "YieldBlent": {
+       "refused": 51,
+       "of": 115,
+       "refused_usd": 14425,
+       "of_usd": 16163
+      },
+      "BLNT Fixed": {
+       "refused": 6,
+       "of": 61,
+       "refused_usd": 71054,
+       "of_usd": 83127
+      }
+     },
+     "loans_on_pools_above_100000_usd": {
+      "pass": 836,
+      "of": 842,
+      "pct": 99.29
+     },
+     "largest_hour_that_passed_pct": {
+      "BLNT Fixed EURC": 4.28,
+      "BLNT Fixed USDC": 1.62,
+      "BLNT Fixed XLM": 0.11,
+      "Fixed v2.1 EURC": 4.21,
+      "Fixed v2.1 USDC": 4.05,
+      "Fixed v2.1 XLM": 0.02,
+      "YieldBlent AQUA": 4.39,
+      "YieldBlent EURC": 2.91,
+      "YieldBlent PYUSD": 1.33,
+      "YieldBlent SolvBTC": 4.85,
+      "YieldBlent USDC": 0.48,
+      "YieldBlent USDGLO": 4.39,
+      "YieldBlent USDT0": 0.71,
+      "YieldBlent USTRY": 2.3,
+      "YieldBlent XLM": 4.21
+     }
+    },
+    "10%": {
+     "requests": 48,
+     "loans": 16,
+     "collateral_only": 32,
+     "collateral_while_paying_back_debt": 13,
+     "by_pool": {
+      "Fixed v2.1": {
+       "refused": 1,
+       "of": 866,
+       "refused_usd": 10996340,
+       "of_usd": 12215723
+      },
+      "YieldBlent": {
+       "refused": 43,
+       "of": 115,
+       "refused_usd": 13976,
+       "of_usd": 16163
+      },
+      "BLNT Fixed": {
+       "refused": 4,
+       "of": 61,
+       "refused_usd": 66578,
+       "of_usd": 83127
+      }
+     },
+     "loans_on_pools_above_100000_usd": {
+      "pass": 838,
+      "of": 842,
+      "pct": 99.52
+     },
+     "largest_hour_that_passed_pct": {
+      "BLNT Fixed EURC": 9.9,
+      "BLNT Fixed USDC": 1.62,
+      "BLNT Fixed XLM": 0.11,
+      "Fixed v2.1 EURC": 4.21,
+      "Fixed v2.1 USDC": 4.05,
+      "Fixed v2.1 XLM": 0.02,
+      "YieldBlent AQUA": 6.94,
+      "YieldBlent EURC": 6.46,
+      "YieldBlent PYUSD": 1.33,
+      "YieldBlent SolvBTC": 8.33,
+      "YieldBlent USDC": 0.48,
+      "YieldBlent USDGLO": 9.62,
+      "YieldBlent USDT0": 0.71,
+      "YieldBlent USTRY": 2.3,
+      "YieldBlent XLM": 4.21
+     }
+    }
+   }
+  }
+ },
+ "largest_request": {
+  "tx": "dcd0fb3e4d1149fc71504485b9254c38ad7ddef41214ee559de331b3c06620da",
+  "at": "2026-12-24T22:02:17Z",
+  "pool": "Fixed v2.1",
+  "asset": "USDC",
+  "tokens": 11000000,
+  "already_owed_tokens": 12340769,
+  "pct_of_supply": 40.93,
+  "hours_needed_at_5_pct": 9
+ },
+ "february": {
+  "loans": [
+   {
+    "at": "2026-02-22T00:20:50Z",
+    "asset": "USDC",
+    "tokens": 14000,
+    "usd": 14000,
+    "pct_of_supply": 0.19,
+    "tx": "01c2ba7553c2e22d64adca8849a30f296c76fcd91f49a2eca383113d7d307b8b"
+   },
+   {
+    "at": "2026-02-22T00:22:09Z",
+    "asset": "USDC",
+    "tokens": 1000196.7040837,
+    "usd": 1000197,
+    "pct_of_supply": 13.36,
+    "tx": "ae721cacee382bdecac8d2c47286ecd42cb4711f658bb2aec7cba60dc64a31ff"
+   },
+   {
+    "at": "2026-02-22T00:24:27Z",
+    "asset": "XLM",
+    "tokens": 61249278.3064502,
+    "usd": 9857141,
+    "pct_of_supply": 52.82,
+    "tx": "3e81a3f7b6e17cc22d0a1f33e9dcf90e5664b125b9e61f108b8d2f082f2d4657"
+   }
+  ],
+  "limits": {
+   "2%": {
+    "refused": [
+     "1000197 USDC",
+     "61249278 XLM"
+    ],
+    "still_lent_usd": 14000,
+    "most_that_could_leave_in_one_hour": {
+     "USDC": 149766,
+     "XLM": 2319225,
+     "usd": 523011
+    }
+   },
+   "5%": {
+    "refused": [
+     "1000197 USDC",
+     "61249278 XLM"
+    ],
+    "still_lent_usd": 14000,
+    "most_that_could_leave_in_one_hour": {
+     "USDC": 374416,
+     "XLM": 5798063,
+     "usd": 1307527
+    }
+   },
+   "10%": {
+    "refused": [
+     "1000197 USDC",
+     "61249278 XLM"
+    ],
+    "still_lent_usd": 14000,
+    "most_that_could_leave_in_one_hour": {
+     "USDC": 748833,
+     "XLM": 11596126,
+     "usd": 2615054
+    }
+   }
+  },
+  "borrowed_usd": 10871338,
+  "wrong_price_from": "2026-02-22T00:15:22Z",
+  "wrong_price_to": "2026-02-22T00:25:24Z",
+  "wrong_price_minutes": 10
+ }
+}

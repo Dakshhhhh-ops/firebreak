@@ -13,6 +13,7 @@ test-rust:
 	cargo test --locked --release -p firebreak-watcher -p firebreak-backfill -p firebreak-replay-lab
 
 test-js:
+	node --test eval/real-loans/real-loans.test.ts
 	for p in sdk census web; do (cd packages/$$p && npm ci && npm test) || exit 1; done
 
 # Online: checks every testnet ID, transaction hash and WASM hash we publish.
