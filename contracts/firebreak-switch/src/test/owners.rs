@@ -230,7 +230,7 @@ fn the_owners_choose_where_the_pool_rests() {
         assert_eq!(choose(level), Ok(()));
         // Every status that Blend set in this call.
         let events = e.events().all().filter_by_contract(pool);
-        let set: List<_> = events.events().iter().map(|event| {
+        let set = events.events().iter().map(|event| {
             let xdr::ContractEventBody::V0(body) = &event.body;
             body.data.clone()
         });
