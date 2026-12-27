@@ -8,7 +8,7 @@ export type Mutant = {
   /** What goes wrong for the pool if this ships. */
   harm: string;
   /** The suite whose job it is to notice. */
-  suite: 'core' | 'guardian' | 'policy';
+  suite: 'core' | 'guardian' | 'policy' | 'door';
   /** For a mutant no test noticed on the first run: is that a gap or harmless, and why. */
   gap?: string;
 };
@@ -19,6 +19,7 @@ const lane = 'contracts/firebreak-core/src/lib.rs';
 const guardian = 'contracts/firebreak-guardian/src/lib.rs';
 const policy = 'contracts/firebreak-policy/src/lib.rs';
 const evidence = 'contracts/firebreak-policy/src/evidence.rs';
+const door = 'contracts/firebreak-door/src/lib.rs';
 
 const CORE: Mutant[] = [
   {
@@ -365,4 +366,315 @@ const POLICY: Mutant[] = [
   },
 ];
 
-export const MUTANTS: Mutant[] = [...CORE, ...GUARDIAN, ...POLICY];
+const DOOR: Mutant[] = [
+  {
+    id: 'D01', suite: 'door', file: door,
+    from: '    set_min(&c, &cfg, CLOSED);\n\n    if after',
+    to: '\n    if after',
+    harm: 'After one request the pool stays open for everybody.',
+  },
+  {
+    id: 'D02', suite: 'door', file: door,
+    from: 'Some(gap) if gap <= rule.max_gap_bps => Ok(())',
+    to: 'Some(_) => Ok(())',
+    harm: 'The pool may use a price that nobody judged.',
+  },
+  {
+    id: 'D03', suite: 'door', file: door,
+    from: 'gap <= rule.max_gap_bps',
+    to: 'gap < rule.max_gap_bps',
+    harm: 'A gap of exactly the allowed size is refused.',
+  },
+  {
+    id: 'D04', suite: 'door', file: door,
+    from: 'check.reason == NO_REFERENCE || (ok && check.refs_used == 0)',
+    to: 'check.reason == NO_REFERENCE',
+    harm: 'One feed alone is enough, so a bad price that is held for 50 minutes gets through.',
+  },
+  {
+    id: 'D05', suite: 'door', file: door,
+    from: 'check.reason == NO_REFERENCE || (ok && check.refs_used == 0)',
+    to: 'ok && check.refs_used == 0',
+    harm: 'When a required second source is silent, the refusal names the wrong reason.',
+  },
+  {
+    id: 'D06', suite: 'door', file: door,
+    from: 'let mut bits = held_bits(held);',
+    to: 'let mut bits = 0; let _ = held;',
+    harm: 'What the borrower already holds or owes is not judged.',
+  },
+  {
+    id: 'D07', suite: 'door', file: door,
+    from: 'SUPPLY_COLLATERAL | WITHDRAW_COLLATERAL | BORROW => add',
+    to: 'WITHDRAW_COLLATERAL | BORROW => add',
+    harm: 'Collateral that a request brings is not judged, so a worthless token with a false price buys a loan.',
+  },
+  {
+    id: 'D08', suite: 'door', file: door,
+    from: 'SUPPLY_COLLATERAL | WITHDRAW_COLLATERAL | BORROW => add',
+    to: 'SUPPLY_COLLATERAL | WITHDRAW_COLLATERAL => add',
+    harm: 'The asset that is borrowed is not judged.',
+  },
+  {
+    id: 'D09', suite: 'door', file: door,
+    from: '    if let Some(asset) = loan {\n        add(asset.clone());\n    }\n',
+    to: '    let _ = loan;\n',
+    harm: 'The asset of a flash loan that stays as a debt is not judged.',
+    gap: 'A missing test. New collateral, new loans and old debts were tried with a bad price, the asset of a flash loan was not.',
+  },
+  {
+    id: 'D10', suite: 'door', file: door,
+    from: 'auction.lot.keys().iter().for_each(&mut add);',
+    to: '',
+    harm: 'The collateral that an auction brings is not judged.',
+  },
+  {
+    id: 'D11', suite: 'door', file: door,
+    from: '    if !ok {\n        return Err(Why::CannotJudge);\n    }\n',
+    to: '',
+    harm: 'A loan passes on an old price or on too little history.',
+  },
+  {
+    id: 'D12', suite: 'door', file: door,
+    from: '    if check.tripped {\n        return Err(Why::Abnormal);\n    }\n',
+    to: '',
+    harm: 'An abnormal price is reported as one that could not be judged.',
+  },
+  {
+    id: 'D13', suite: 'door', file: door,
+    from: 'if matches!(call(&c), Ok(Ok(_))) {',
+    to: 'if false && matches!(call(&c), Ok(Ok(_))) {',
+    harm: 'A bad price also stops people who end without debt.',
+  },
+  {
+    id: 'D14', suite: 'door', file: door,
+    from: '            .publish(e);\n',
+    to: '            ;\n',
+    harm: 'A refusal leaves no record on the ledger.',
+  },
+  {
+    id: 'D15', suite: 'door', file: door,
+    from: '        1 => (now, 0),',
+    to: '        1 => (0, 0),',
+    harm: 'What left in the hour before is forgotten, so twice the limit per hour can leave within 60 minutes.',
+  },
+  {
+    id: 'D16', suite: 'door', file: door,
+    from: '        0 => (earlier, now),\n        1 => (now, 0),\n        _ => (0, 0),',
+    to: '        _ => (earlier, now),',
+    harm: 'The hours never roll on, so a limit that was used up once stays used up.',
+  },
+  {
+    id: 'D17', suite: 'door', file: door,
+    from: '(debt * r.d_rate + taken * r.b_rate',
+    to: '(taken * r.b_rate',
+    harm: 'New debt does not count against the limit per hour.',
+  },
+  {
+    id: 'D18', suite: 'door', file: door,
+    from: '(debt * r.d_rate + taken * r.b_rate',
+    to: '(debt * r.d_rate',
+    harm: 'Collateral taken out does not count against the limit per hour.',
+  },
+  {
+    id: 'D19', suite: 'door', file: door,
+    from: '    if after.liabilities.is_empty() {\n        return Ok(Outcome::Done);\n    }\n',
+    to: '',
+    harm: 'The rules for people in debt also bind those who end without one, so a liquidator who pays everything back is refused.',
+  },
+  {
+    id: 'D20', suite: 'door', file: door,
+    from: 'let takes = loan.is_some() || has(&[BORROW, WITHDRAW_COLLATERAL]);',
+    to: 'let takes = loan.is_some() && has(&[BORROW, WITHDRAW_COLLATERAL]);',
+    harm: 'A loan or a withdrawal can hide behind an auction in the same request.',
+  },
+  {
+    id: 'D21', suite: 'door', file: door,
+    from: '        return Err(Error::FillAlone);\n    }\n',
+    to: '        return Err(Error::FillAlone);\n    }\n    if has(&[FILL_LIQUIDATION, FILL_BAD_DEBT]) {\n        return Ok(Outcome::Done);\n    }\n',
+    harm: 'A debt taken over from an auction does not count, so with two false sources any debt moves onto worthless collateral at once. Our first version had this hole, and our own attack found it.',
+  },
+  {
+    id: 'D22', suite: 'door', file: door,
+    from: 'if earlier + now > cap {',
+    to: 'if earlier + now >= cap {',
+    harm: 'A request that uses up exactly the limit is refused.',
+  },
+  {
+    id: 'D23', suite: 'door', file: door,
+    from: '        set_min(&c, &c.get_config(), Self::normal(e.clone()));\n',
+    to: '',
+    harm: 'Giving the pool back leaves it closed.',
+  },
+  {
+    id: 'D24', suite: 'door', file: door,
+    from: '        let _ = c.try_accept_admin();\n        e.storage().instance().set(&Key::Installed, &false);',
+    to: '        let _ = c.try_accept_admin();',
+    harm: 'After giving the pool back, the door still acts as if it were in charge.',
+  },
+  {
+    id: 'D25', suite: 'door', file: door,
+    from: '        let _ = c.try_accept_admin();\n',
+    to: '',
+    harm: 'Giving the pool back only offers the role, although the new admin signed too.',
+  },
+  {
+    id: 'D26', suite: 'door', file: door,
+    from: '            c.propose_admin(&me); // withdraws',
+    to: '            // withdraws',
+    harm: 'Installing again leaves an old offer open, so somebody can take over a closed pool later.',
+  },
+  {
+    id: 'D27', suite: 'door', file: door,
+    from: 'if cfg.min_collateral == CLOSED {',
+    to: 'if false {',
+    harm: 'A pool that is already closed can be installed, and the number to go back to is lost.',
+  },
+  {
+    id: 'D28', suite: 'door', file: door,
+    from: '        if Self::installed(e.clone()) {',
+    to: '        if false && Self::installed(e.clone()) {',
+    harm: 'Changing the number opens the pool for everybody.',
+  },
+  {
+    id: 'D29', suite: 'door', file: door,
+    from: '        e.storage().instance().set(&Key::Normal, &min_collateral);\n        if',
+    to: '        if',
+    harm: 'The new number of the owner is forgotten.',
+  },
+  {
+    id: 'D30', suite: 'door', file: door,
+    from: '    Door::owner(e.clone()).require_auth();\n',
+    to: '',
+    harm: 'Anybody can use the functions of the owner.',
+  },
+  {
+    id: 'D31', suite: 'door', file: door,
+    from: '        from.require_auth();\n        if spender',
+    to: '        if spender',
+    harm: 'The borrower signs only the call to the pool, so that signature also works outside the door.',
+  },
+  {
+    id: 'D32', suite: 'door', file: door,
+    from: '        if spender != from {\n            spender.require_auth();\n        }\n',
+    to: '',
+    harm: 'The payer signs only the call to the pool, so that signature also works outside the door.',
+  },
+  {
+    id: 'D33', suite: 'door', file: door,
+    from: ' || policy.refs.is_empty()',
+    to: '',
+    harm: 'The owner can set a rule that never lets anything pass, because the asset has no second source.',
+  },
+  {
+    id: 'D34', suite: 'door', file: door,
+    from: 'rescale(used.price, decimals, rule.feed_decimals)',
+    to: 'rescale(used.price, decimals, decimals)',
+    harm: 'Decimals are not converted, so a true price looks wrong.',
+  },
+  {
+    id: 'D35', suite: 'door', file: door,
+    from: '    if !Door::installed(e.clone()) {\n        return Err(Error::NotInstalled);\n    }\n',
+    to: '',
+    harm: 'A door that is not in charge fails without saying why.',
+  },
+  {
+    id: 'D36', suite: 'door', file: door,
+    from: 'Door::rule(e.clone(), asset.clone()).ok_or(Why::NoRule)?;',
+    to: 'match Door::rule(e.clone(), asset.clone()) { Some(r) => r, None => return Ok(()) };',
+    harm: 'An asset without a rule passes.',
+  },
+  {
+    id: 'D37', suite: 'door', file: door,
+    from: '    if held_bits(&after) & !bits != 0 {\n        return Err(Error::Unjudged);\n    }\n',
+    to: '',
+    harm: 'A borrower may end up with an asset that nobody judged.',
+  },
+  {
+    id: 'D38', suite: 'door', file: door,
+    from: ' + RATE - 1) / RATE',
+    to: ') / RATE',
+    harm: 'Amounts are rounded down, so many small loans slip under the limit.',
+  },
+  {
+    id: 'D39', suite: 'door', file: door,
+    from: 'parts.max().unwrap_or(0)',
+    to: 'parts.min().unwrap_or(0)',
+    harm: 'The debt that shrank most decides, so paying back one small debt frees nearly all of the collateral.',
+  },
+  {
+    id: 'D40', suite: 'door', file: door,
+    from: '    x / c + (x % c != 0) as i128',
+    to: '    x / c',
+    harm: 'What has to stay after a repayment is rounded down, in favour of the borrower.',
+  },
+  {
+    id: 'D41', suite: 'door', file: door,
+    from: '        _ => RATE,\n    });',
+    to: '        _ => 0,\n    });',
+    harm: 'A new debt beside a repaid one is overlooked, so collateral leaves uncounted.',
+  },
+  {
+    id: 'D42', suite: 'door', file: door,
+    from: 'Some(was) if now < was => mul_div_up(now, RATE, was),',
+    to: 'Some(was) if now < was => now * RATE / was,',
+    harm: 'The part that is still owed is rounded down, in favour of the borrower.',
+  },
+  {
+    id: 'D43', suite: 'door', file: door,
+    from: 'mul_div_up(of(&before.collateral), owed, RATE)',
+    to: 'of(&before.collateral)',
+    harm: 'Paying back in step no longer frees collateral from the limit.',
+  },
+  {
+    id: 'D44', suite: 'door', file: door,
+    from: 'a.checked_mul(b).unwrap()',
+    to: 'a.checked_mul(b).unwrap_or(0)',
+    harm: 'An amount so large that the math overflows counts as nothing.',
+  },
+  {
+    id: 'D45', suite: 'door', file: door,
+    from: 'has(&[BORROW, WITHDRAW_COLLATERAL]);',
+    to: 'has(&[BORROW]);',
+    harm: 'Collateral taken out beside an auction goes unseen.',
+  },
+  {
+    id: 'D46', suite: 'door', file: door,
+    from: 'let takes = loan.is_some() || has',
+    to: 'let takes = has',
+    harm: 'A flash loan beside an auction goes unseen.',
+    gap: 'A missing test. A loan and a withdrawal beside an auction were tried, a flash loan was not.',
+  },
+  {
+    id: 'D47', suite: 'door', file: door,
+    from: '    if after.liabilities.is_empty() {\n        return Ok(Outcome::Done);\n    }\n',
+    to: '    if after.liabilities.is_empty() && !requests.iter().any(|r| r.request_type == FILL_LIQUIDATION) {\n        return Ok(Outcome::Done);\n    }\n',
+    harm: 'A liquidator who pays everything back at once is refused.',
+  },
+  {
+    id: 'D48', suite: 'door', file: door,
+    from: 'if earlier + now > cap {',
+    to: 'if now > cap {',
+    harm: 'The limit is checked against this hour only, not together with the hour before.',
+  },
+  {
+    id: 'D49', suite: 'door', file: door,
+    from: '    if takes && has(&[FILL_LIQUIDATION, FILL_BAD_DEBT]) {',
+    to: '    if takes && has(&[FILL_LIQUIDATION]) {',
+    harm: 'A loan can hide behind a bad debt taken over from the insurance fund.',
+  },
+  {
+    id: 'D50', suite: 'door', file: door,
+    from: '            FILL_LIQUIDATION | FILL_BAD_DEBT => {',
+    to: '            FILL_LIQUIDATION => {',
+    harm: 'What a bad debt from the insurance fund brings is not judged.',
+  },
+  {
+    id: 'D51', suite: 'door', file: door,
+    from: '        if c.get_admin() != me {\n            return Err(Error::NotInstalled);\n        }\n',
+    to: '',
+    harm: 'If the role was offered to the owner by mistake, the door closes a pool that it has no power over. Our own attack found this one, too.',
+  },
+];
+
+export const MUTANTS: Mutant[] = [...CORE, ...GUARDIAN, ...POLICY, ...DOOR];
