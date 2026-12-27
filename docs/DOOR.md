@@ -115,12 +115,12 @@ For how long depends on the policy. If the second source decides alone (`require
 
 ## Open a pool with the door
 
-One command opens a new Blend pool with the door in charge, on Stellar's test network. It makes its own wallets and needs no key of ours. Then it tries the door:
+One command opens a new Blend pool with the door in charge, on Stellar's test network. Then it tries the door. It makes its own wallets and needs no key of ours. You need Node 22.18 or newer.
 
 ```sh
 npm ci --prefix packages/sdk
-node scripts/new-pool.ts          # 36 transactions, under 4 minutes, 0.9 test XLM in fees
-node scripts/new-pool.ts attack   # tries the door of that pool again, with new wallets. About 90 seconds
+node scripts/new-pool.ts          # 36 transactions, about 4 minutes, 0.9 test XLM in fees
+node scripts/new-pool.ts attack   # tries the door of that pool again, with new wallets. About 80 seconds
 ```
 
 It prints each transaction with its link. [Our run](https://stellar.expert/explorer/testnet/contract/CA2LQZXXW4QL2TH3P4SBLGFTTRI625LYVQEU2QL7N6IIJWADTSXRPVP4) ended with these four requests, each with 153 XLM as collateral:
@@ -267,6 +267,6 @@ On Stellar's test network, with new wallets and without a key of ours:
 
 ```sh
 bash scripts/try-door.sh           # February's attack in five ways on two equal pools, one with the door. About 75 seconds
-node scripts/new-pool.ts           # opens a new pool with the door and tries it. Under 4 minutes
+node scripts/new-pool.ts           # opens a new pool with the door and tries it. About 4 minutes
 node scripts/attack-log.ts count   # recounts the attack log
 ```

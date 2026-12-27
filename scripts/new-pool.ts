@@ -1,6 +1,6 @@
 // Opens a new Blend pool with the price door in charge.
-//   node scripts/new-pool.ts                 on the test network, with new wallets and no key of ours: opens a pool and tries the door. 36 transactions, under 4 minutes
-//   node scripts/new-pool.ts attack          tries the door of that pool again, with new wallets. About 90 seconds
+//   node scripts/new-pool.ts                 on the test network, with new wallets and no key of ours: opens a pool and tries the door. 36 transactions, about 4 minutes
+//   node scripts/new-pool.ts attack          tries the door of that pool again, with new wallets. About 80 seconds
 //   node scripts/new-pool.ts --plan [file]   sends nothing: the calls for the main network, from examples/new-pool.json or your own copy of it
 // The test run makes the calls of the plan, in the same order. Only the addresses and the insurance money are others.
 import { randomBytes } from 'node:crypto';
@@ -123,7 +123,7 @@ function check(ok: boolean, what: string): asserts ok {
 }
 async function wallet(name: string): Promise<Wallet> {
   const key = Keypair.random(), address = key.publicKey();
-  await fund(chain, address);
+  await patiently(() => fund(chain, address));
   return { name, key, address };
 }
 async function step(by: Wallet, what: string, send: () => Promise<Sent>): Promise<Sent> {
@@ -174,7 +174,7 @@ async function standIns(helper: Wallet, publisher: Wallet) {
 }
 
 async function open(): Promise<void> {
-  console.log(`A new Blend pool with the price door in charge, on Stellar's test network. It takes under 4 minutes.
+  console.log(`A new Blend pool with the price door in charge, on Stellar's test network. It takes about 4 minutes.
 
 Real:       the code of Blend's pool, pool factory and insurance fund, byte for byte as on the main network, and our door and policy engine.
 Stand-ins:  our own copy of that factory and fund, the exchange pool for the insurance, the money (sUSDC and sBLND), both price sources,
@@ -207,8 +207,10 @@ What the main network has already`);
   await invoke(helper, 'lend 10,000 sUSDC to the pool', pool, 'submit', {
     from: helper.address, spender: helper.address, to: helper.address, requests: [{ address: there.usdc, amount: 10_000n * UNIT, request_type: RequestType.Supply }],
   });
+  const save = () => saveRecord({ network: 'testnet', opened_at: new Date(started).toISOString(), seconds: seconds(), fees_xlm: fees / 1e7, owner: owner.address, usdc_issuer: helper.address, contracts, transactions } satisfies Opened, RECORD);
+  save(); // the pool is open, so `attack` can go on from here if the network fails now
   await tryDoor(contracts, helper.address);
-  saveRecord({ network: 'testnet', opened_at: new Date(started).toISOString(), seconds: seconds(), fees_xlm: fees / 1e7, owner: owner.address, usdc_issuer: helper.address, contracts, transactions } satisfies Opened, RECORD);
+  save();
   console.log(`${transactions.length} transactions, ${seconds()} seconds, ${(fees / 1e7).toFixed(2)} test XLM in fees.\nThe addresses are in ${RECORD}. Nobody kept the keys. To try the door again: node scripts/new-pool.ts attack`);
 }
 
