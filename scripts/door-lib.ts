@@ -1,10 +1,10 @@
-// Shared by door.ts, attack-log.ts and verify.ts: the records of the pool pairs, and one round of attacks on a pair.
+// Shared by door.ts, new-pool.ts, attack-log.ts and verify.ts: how a pool with the door is built, the records of the pool pairs, and one round of attacks on a pair.
 import { join } from 'node:path';
 import {
-  Address, Chain, Keypair, Operation, PASSPHRASE, RequestType, SimulationError, TESTNET_BID, TransactionBuilder, nativeToScVal, onChainError, scValToNative, sleep, stellarAsset, xdr,
+  Address, Chain, Keypair, Operation, PASSPHRASE, RequestType, SimulationError, TESTNET_BID, TransactionBuilder, contract, deployOp, nativeToScVal, onChainError, recommendedRefDev, scValToNative, sha256, sleep, stellarAsset, xdr,
   type Args, type Sent,
 } from '../packages/sdk/src/index.ts';
-import { DEPLOYMENTS, allowanceLike, fund, signWith, type ContractEntry, type ScenarioStep, type Twins, type TxEntry } from './lib.ts';
+import { DEPLOYMENTS, allowanceLike, fund, policyFor, signWith, type ContractEntry, type ScenarioStep, type Twins, type TxEntry } from './lib.ts';
 
 /**
  * Two pairs of pools from the same script, with the same door code: one for the recorded story and for visitors, one that only the attack log uses.
@@ -18,6 +18,29 @@ export const CLOSED = 2n ** 127n - 1n;
 export const WHY = ['', 'NoRule', 'Abnormal', 'CannotJudge', 'NoSecondSource', 'PoolPriceDiffers'] as const;
 /** Blend's own check: the position is worth less than the pool's minimum. */
 export const BLEND_REFUSES = 'contract #1224';
+
+export const UNIT = 10_000_000n;
+export const DOLLAR = 10n ** 14n; // the feeds use 14 decimals, like Reflector
+export const NORMAL = (1_057n * DOLLAR) / 1000n; // 1.057, the last trade before the February incident
+export const BAD = (10_674n * DOLLAR) / 100n; // 106.74, the February print
+/** The constructor of our test feeds. */
+export const testFeed = (admin: string): Args => ({ admin, base: { tag: 'Other', values: ['USD'] }, decimals: 14, resolution: 300 });
+/** The policy the door asks for: the tested numbers, plus a second source. `second`: its contract, and what it calls the asset. */
+export const doorPolicy = (feed: string, asset: string, second: [contract: string, name: { tag: string; values: string[] }]) => ({
+  ...policyFor(feed, asset), refs: [{ source: { tag: 'Sep40', values: second }, max_age: 600n }], ref_max_dev_bps: recommendedRefDev(750),
+});
+/** Creates a contract from code that is on the network. */
+export function createOp(deployer: string, code: Buffer, salt: Uint8Array, args: Args): xdr.Operation {
+  const spec = contract.Spec.fromWasm(code), init = spec.funcs().some((f) => f.name.toString() === '__constructor') ? spec.funcArgsToScVals('__constructor', args) : [];
+  return deployOp(deployer, sha256(code), salt, init);
+}
+/** Testnet once quoted 3,868 XLM for one upload. */
+export async function upload(chain: Chain, who: Keypair, name: string, code: Buffer): Promise<Sent> {
+  const op = Operation.uploadContractWasm({ wasm: code });
+  const { minResourceFee } = await chain.simulate(await chain.build(who.publicKey(), op, '0'), `quote ${name}`);
+  if (!(Number(minResourceFee) <= 100e7)) throw new Error(`uploading ${name} costs ${Number(minResourceFee) / 1e7} XLM; try again later`);
+  return chain.send(who, op, `upload ${name}`);
+}
 
 /** `open` has nothing, `door` has the price door. Everything else about them is the same. */
 export type Side = 'open' | 'door';
@@ -146,12 +169,16 @@ const refusal = (answer: string) => answer === BLEND_REFUSES || answer === 'Refu
 const cents = (usd: number) => Math.round(usd * 100) / 100;
 const orderOf = (s: Sent) => (s.raw as unknown as { applicationOrder: number }).applicationOrder;
 /** Asks up to three times: a node that is a ledger behind doesn't know yet what a wallet has just put in. */
-async function patiently<T>(ask: () => Promise<T>, tries = 3): Promise<T> {
+export async function patiently<T>(ask: () => Promise<T>, tries = 3): Promise<T> {
   try { return await ask(); } catch (e) {
     if (tries === 1) throw e;
     await sleep(2_000);
     return patiently(ask, tries - 1);
   }
+}
+/** Waits for one ledger more. A node that is a ledger behind would still answer the next call from the old state. */
+export async function settled(chain: Chain, ledger: number): Promise<void> {
+  while ((await chain.server.getLatestLedger()).sequence <= ledger) await sleep(1_000);
 }
 const short = (e: unknown) => (e instanceof SimulationError && e.code !== null ? `contract #${e.code}` : String((e as Error)?.message ?? e).split('\n')[0].slice(0, 300));
 
@@ -215,8 +242,6 @@ export function twoPools(chain: Chain, rec: DoorRecord) {
   }
 
   const latest = async () => (await chain.server.getLatestLedger()).sequence;
-  /** Waits for one ledger more. A node that is a ledger behind would still answer the next call from the old state. */
-  const settled = async (ledger: number) => { while ((await latest()) <= ledger) await sleep(1_000); };
   /** New wallets with 600 XLM each. Friendbot pays the first, which pays the others in one transaction. */
   async function wallets(count: number): Promise<Keypair[]> {
     const [first, ...rest] = Array.from({ length: count }, () => Keypair.random());
@@ -227,12 +252,12 @@ export function twoPools(chain: Chain, rec: DoorRecord) {
     tx.sign(first);
     const sent = await chain.submit(tx);
     if (!sent.ok) throw new Error(`the wallets were not created: ${sent.hash}`);
-    await settled(sent.ledger);
+    await settled(chain, sent.ledger);
     return [first, ...rest];
   }
   async function stage(who: Keypair, feed: 'feed_a' | 'feed_b', bad = false): Promise<Sent> {
     const sent = await chain.invoke(who, c(feed), 'stage', { bad });
-    await settled(sent.ledger);
+    await settled(chain, sent.ledger);
     return sent;
   }
 
