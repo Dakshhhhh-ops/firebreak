@@ -10,7 +10,7 @@ use soroban_sdk::{
 };
 
 /// Sets a ceiling of `tokens` for every asset.
-fn cap(t: &T, tokens: i128) {
+pub fn cap(t: &T, tokens: i128) {
     for asset in t.assets() {
         t.door.set_rule(asset, &(tokens * UNIT), &100);
     }
