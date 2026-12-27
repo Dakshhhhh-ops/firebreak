@@ -78,12 +78,14 @@ const CASES: Case[] = [
     await second.goto(`${SITE}/#/door`);
     return { presses: await Promise.all([rob1(g), sleep(2_000).then(() => rob1(g, second))]) };
   } },
-  { name: 'the phone sleeps for 70 seconds in the middle', lane: 'door', ok: never, run: async (come) => {
+  { name: 'the phone sleeps for 70 seconds in the middle', lane: 'door', ok: (r) => never(r) && r.presses![0].seconds > 70, run: async (come) => {
     const g = await come('#/door', 'android'), cdp = await g.context.newCDPSession(g.page), first = rob1(g);
     await g.page.getByText(/^3 of 4/).first().waitFor({ timeout: 120_000 });
-    await cdp.send('Page.setWebLifecycleState', { state: 'frozen' });
+    // The browser's own command for a frozen page left it running. The debugger really stops every script on it.
+    await cdp.send('Debugger.enable');
+    await cdp.send('Debugger.pause');
     await sleep(70_000);
-    await cdp.send('Page.setWebLifecycleState', { state: 'active' });
+    await cdp.send('Debugger.disable');
     return { presses: [await first, await rob1(g)] };
   } },
   { name: 'somebody leaves while the price is wrong, the next one comes at once', lane: 'door', ok: fine, run: async (come) => {
