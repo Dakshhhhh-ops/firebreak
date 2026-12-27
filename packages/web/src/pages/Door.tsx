@@ -208,7 +208,7 @@ export function OpenPools({ story }: { story: unknown }) {
         <div><h3>What it does</h3><p>The same lock, with a second small contract in between, for pools whose owners can only set the status: whether the pool lends. It checks every new loan.</p></div>
         <div><h3>What it can't do</h3><p>People already in debt can still take collateral out at a false price. The hourly ceiling only slows that down.</p></div>
       </div>
-      <p>At the same wrong price, February's second loan got {usd(loan.paid.usd)} before <Tx hash={loan.paid.tx.hash} /> and nothing after <Tx hash={loan.refused.tx.hash} />. <a href={`${REPO}/blob/main/docs/DOOR.md#a-pool-whose-admin-can-only-set-the-status`}>How it works</a>.</p>
+      <p>At the same wrong price, February's second loan got {usd(loan.paid.usd)} before the lock was in <Tx hash={loan.paid.tx.hash} />, and nothing after <Tx hash={loan.refused.tx.hash} />. <a href={`${REPO}/blob/main/docs/DOOR.md#a-pool-whose-admin-can-only-set-the-status`}>How it works</a>.</p>
     </Section>
   );
 }

@@ -6,6 +6,7 @@ import { oneOnOne, race } from "../lib/race";
 import { usd, usdShort } from "../lib/format";
 import { AttackCount } from "./AttackCount";
 import { Breaker } from "./Breaker";
+import { type Needs, WhoNeedsIt } from "./WhoNeedsIt";
 
 const steps = (story.deployment as unknown as Deployment | null)?.scenario?.steps ?? [];
 const purchase = incident as Incident | null;
@@ -138,6 +139,7 @@ export function Story({arg}:{arg:string}) {
         <button aria-label="Next step" onClick={()=>seek(step+1)}><Arrow/></button>
       </div>
     </section>
+    <WhoNeedsIt needs={story.needs as Needs | null}/>
     <section className="story-section lead-story"><div><p className="tour-tag">YieldBlox · 22 Feb 2026</p><h2>How much time did the pool have?</h2></div>
       <div>{purchase && history && <p>A {purchase.cost_usdc.toFixed(2)} USDC trade pushed the reported price of USTRY from {purchase.price_before.toFixed(2)} to {purchase.price.toFixed(2)}. YieldBlox lent {usdShort(history.borrowed_usd_without_firebreak)} against inflated collateral.</p>}
       <p>The first loan came {history?.starts.first_bad_round.seconds_to_each_borrow[0] ?? 328} seconds after the first bad reading, just {history?.starts.accepted_round.seconds_to_each_borrow[0] ?? 23} seconds after the pool accepted it. Move the stop in the reconstruction to see which loans still go through.</p>
