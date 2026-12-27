@@ -2,15 +2,16 @@
 //   node scripts/attack-log.ts count                   recounts the log on the branch attack-log
 //   node scripts/attack-log.ts count --logs <folder>   the same, with that folder instead
 //   ... --json <file> --md <file>                      also writes summary.json for the site and the page of the branch
+//   node scripts/attack-log.ts check                   looks up the last 3 rounds on testnet, a second way to the same numbers. check 20 takes 20
 //   node scripts/attack-log.ts run --out <file>        attacks until the log ends. --minutes 330 stops earlier, --once makes a single round
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { Chain, sleep } from '../packages/sdk/src/index.ts';
-import { loadRecord } from './lib.ts';
-import { LOG_RECORD, WAYS, honestCount, tally, twoPools, type AttackCount, type AttackSummary, type DoorRecord, type Round, type Side, type Way } from './door-lib.ts';
+import { Address, Chain, TESTNET_RPC, nativeToScVal, sleep, type xdr } from '../packages/sdk/src/index.ts';
+import { callOf, loadRecord } from './lib.ts';
+import { LOG_RECORD, WAYS, answerOf, honestCount, nameOf, orderOf, paidOut, tally, twoPools, type AttackCount, type AttackSummary, type DoorRecord, type Round, type Side, type Way } from './door-lib.ts';
 
 /** The log stops by itself here. scripts/attack-job.sh reads this line too. */
 export const ENDS_AT = '2027-01-12T20:00:00Z';
@@ -97,10 +98,10 @@ export function page(s: AttackSummary): string {
 }
 
 /** `door_total` as a picture for the README, so that its first screen waits for no other website. */
-export const badge = (s: AttackSummary) => `<svg xmlns="http://www.w3.org/2000/svg" width="390" height="26" role="img" aria-label="Attacks on the pool with Firebreak: ${s.door_total}">
-  <rect width="390" height="26" rx="4" fill="#4d5d6c"/>
-  <path d="M232 0h154a4 4 0 0 1 4 4v18a4 4 0 0 1-4 4H232z" fill="#13212e"/>
-  <g fill="#fff" font-family="Segoe UI,Helvetica Neue,Helvetica,Arial,sans-serif" font-size="14" text-anchor="middle"><text x="116" y="18">Attacks on the pool with Firebreak</text><text x="311" y="18" font-weight="700">${s.door_total}</text></g>
+export const badge = (s: AttackSummary) => `<svg xmlns="http://www.w3.org/2000/svg" width="422" height="26" role="img" aria-label="Attacks on the pool with the price door: ${s.door_total}">
+  <rect width="422" height="26" rx="4" fill="#4d5d6c"/>
+  <path d="M264 0h154a4 4 0 0 1 4 4v18a4 4 0 0 1-4 4H264z" fill="#13212e"/>
+  <g fill="#fff" font-family="Segoe UI,Helvetica Neue,Helvetica,Arial,sans-serif" font-size="14" text-anchor="middle"><text x="132" y="18">Attacks on the pool with the price door</text><text x="343" y="18" font-weight="700">${s.door_total}</text></g>
 </svg>
 `;
 
@@ -109,6 +110,70 @@ function fromBranch(): LogFile[] {
   const git = (...a: string[]) => execFileSync('git', a, { cwd: fileURLToPath(new URL('..', import.meta.url)), encoding: 'utf8', maxBuffer: 1 << 28 });
   git('fetch', '-q', '--depth', '1', 'origin', 'attack-log');
   return git('ls-tree', '-r', '--name-only', 'FETCH_HEAD', 'logs/').split('\n').filter(Boolean).map((f) => ({ name: basename(f), text: git('show', `FETCH_HEAD:${f}`) }));
+}
+
+/** What the network says about one transaction: `asked` is the call without the wallet's own address, `usd` what its token transfers brought the wallet. */
+export interface Seen { wallet: string; on: string; asked: string; answer: string; ledger: number; order: number; usd: number }
+/** Where a round of the log and the network differ. Nothing in here comes from the wallets' balances, which is how the log measured. `left`: the transactions in which tokens left the pool with the door. */
+export function differences(r: Round, seen: Map<string, Seen | null>, feed: string, left: string[]): string[] {
+  const out: string[] = [], price = seen.get(r.prices.bad!), when = (s?: Seen | null) => (s ? s.ledger * 1e6 + s.order : NaN);
+  const until = r.prices.restored ? when(seen.get(r.prices.restored)) : Infinity;
+  const say = (ok: boolean, what: string) => { if (!ok) out.push(what); };
+  say(price?.on === feed && price.asked === 'stage [true]', `${r.prices.bad} is not the bad price`);
+  const sent = (hash: string, wallet: string, on: string, what: string) => {
+    const s = seen.get(hash);
+    say(s?.wallet === wallet && s.on === on, `${what}: ${hash} ${s ? `was sent by ${s.wallet} to ${s.on}` : 'is not on the ledger'}`);
+    return s;
+  };
+  for (const t of r.tries) {
+    const what = nameOf(t), all = [...t.early, ...(t.tx ? [t.tx] : [])].map((h) => sent(h, t.wallet, t.via === 'door' ? r.door : r.pools[t.pool], what));
+    const usd = all.reduce((n, s) => n + (s?.usd ?? 0), 0), last = t.tx ? seen.get(t.tx) : null, model = r.tries.find((o) => o.way === t.way && o.pool === 'open' && o.tx);
+    say(Math.abs(usd - t.usd) < 0.01 && usd > 0 === t.paid, `${what}: the log says ${t.usd} USD were paid, the token transfers say ${usd}`);
+    if (!last) continue;
+    say(last.answer === t.answer, `${what}: ${t.tx} came to "${last.answer}", the log says "${t.answer}"`);
+    say(when(last) > when(price) && when(last) < until, `${what}: ${t.tx} did not come while the bad price was there`);
+    if (model) say(last.asked === seen.get(model.tx!)?.asked, `${what}: ${t.tx} is not the same attack as on the open pool`);
+  }
+  for (const l of r.loans) if (l.tx) {
+    const s = sent(l.tx, l.wallet, r.door, 'a normal loan');
+    say((s?.usd ?? 0) > 0 === l.worked, `a normal loan: the log says it ${l.worked ? 'worked' : 'failed'}, the token transfers in ${l.tx} say ${s?.usd} USD`);
+  }
+  for (const h of left) say(seen.has(h), `tokens left the pool with the door in ${h}, which is not in the log`);
+  return out;
+}
+
+async function check(files: LogFile[], many: number): Promise<void> {
+  const chain = new Chain(), rec = loadRecord<DoorRecord>(LOG_RECORD)!, { oldestLedger, ledgerRetentionWindow } = await chain.server.getHealth();
+  console.log(`Reads the public test network through ${TESTNET_RPC}. Needs no key and sends nothing.\n`);
+  const lines = files.flatMap(({ text }) => text.slice(0, text.lastIndexOf('\n') + 1).split('\n').filter((l) => l.startsWith('{"type":"round"')).map((l) => JSON.parse(l) as Round));
+  // A round that stopped before its attack has nothing to look up.
+  const all = lines.filter((r) => r.door === rec.contracts.door.id && r.prices.bad).sort((a, b) => a.at.localeCompare(b.at)), rounds = all.slice(-many), young = rounds.filter((r) => r.ledgers[0] >= oldestLedger);
+  if (young.length < rounds.length) console.log(`Too old to look up: ${rounds.length - young.length} of these ${rounds.length} rounds. The public node keeps the last ${Math.round(ledgerRetentionWindow * 5 / 86_400)} days.\n`);
+  // Two of the tokens write three topics with a transfer, the third one adds its name.
+  const id = (name: string) => rec.contracts[name].id, from = [nativeToScVal('transfer', { type: 'symbol' }), new Address(id('door_pool')).toScVal()].map((v: xdr.ScVal) => v.toXDR('base64'));
+  const filters = [{ type: 'contract' as const, contractIds: ['token_usdc', 'token_xlm', 'collateral'].map(id), topics: [[...from, '*'], [...from, '*', '*']] }];
+  let read = 0, wrong = 0, loans = 0, attacks = 0, rest = 0;
+  for (const r of young) {
+    const lent = r.loans.map((l) => l.tx), tried = r.tries.flatMap((t) => [...t.early, t.tx]), hashes = [...new Set([r.prices.bad, r.prices.restored, ...lent, ...tried])].filter((h) => h !== null);
+    const seen = new Map(await Promise.all(hashes.map(async (hash): Promise<[string, Seen | null]> => {
+      const sent = await chain.lookup(hash).catch((e) => { if (/not seen on the ledger/.test(String(e))) return null; throw e; });
+      if (!sent) return [hash, null];
+      const { on, call, args } = callOf(sent.raw.envelopeXdr), wallet = String(args![0]);
+      const asked = `${call} ${JSON.stringify(args, (_k, v) => (typeof v === 'bigint' ? String(v) : v)).replaceAll(`"${wallet}"`, 'wallet')}`;
+      return [hash, { wallet, on: on!, asked, answer: answerOf(sent), ledger: sent.ledger, order: orderOf(sent), usd: sent.ok ? paidOut(rec, sent.raw.resultMetaXdr, wallet) : 0 }];
+    })));
+    // Up to the next round, so that a payment between two rounds is found too.
+    // shortcut: one call looks through 10,000 ledgers, 14 hours. A longer pause between two rounds needs a second one.
+    const { events } = await chain.server.getEvents({ startLedger: r.ledgers[0], endLedger: Math.max(...r.ledgers, all[all.indexOf(r) + 1]?.ledgers[0] ?? 0) + 1, filters, limit: 10_000 }), left = [...new Set(events.map((e) => e.txHash))];
+    for (const h of left) lent.includes(h) ? loans++ : tried.includes(h) ? attacks++ : rest++;
+    const found = differences(r, seen, id('feed_a'), left), usd = (side: Side) => n(r.tries.filter((t) => t.pool === side).flatMap((t) => [...t.early, t.tx]).reduce((sum, h) => sum + (h ? seen.get(h)?.usd ?? 0 : 0), 0));
+    read += hashes.length, wrong += found.length;
+    console.log(`${minute(r.at)} UTC, ${hashes.length} transactions: the pool without the door paid ${usd('open')} USD, the pool with the door ${usd('door')} USD. ${found.length ? `DIFFERENT from the log:\n  ${found.join('\n  ')}` : 'Same as the log.'}`);
+  }
+  console.log(`\nCompared ${young.length} rounds, ${read} transactions: who sent each one, to which contract, whether it came while the bad price was there, what it was answered and which tokens moved in it.`);
+  console.log(`Tokens left the pool with the door in ${loans + attacks + rest} transactions in that time: ${loans} normal loans, ${attacks} attacks, ${rest} that the log leaves out.`);
+  console.log(wrong ? `DIFFERENCES: ${wrong}.` : young.length ? 'No difference.' : 'So nothing is shown.');
+  if (wrong || !young.length) process.exitCode = 1;
 }
 
 async function run(out: string, by: string, minutes: number, once: boolean): Promise<void> {
@@ -129,13 +194,14 @@ async function run(out: string, by: string, minutes: number, once: boolean): Pro
 }
 
 async function main(): Promise<void> {
-  const { values: o, positionals: [phase] } = parseArgs({
+  const { values: o, positionals: [phase, many = '3'] } = parseArgs({
     allowPositionals: true,
     options: { logs: { type: 'string' }, json: { type: 'string' }, md: { type: 'string' }, svg: { type: 'string' }, out: { type: 'string' }, by: { type: 'string', default: 'laptop' }, minutes: { type: 'string', default: '100000' }, once: { type: 'boolean', default: false } },
   });
   if (phase === 'run' && o.out) return run(resolve(o.out), o.by, Number(o.minutes), o.once);
-  if (phase !== 'count') throw new Error('usage: attack-log.ts count | run --out <file>');
+  if (phase !== 'count' && !(phase === 'check' && Number(many) >= 1)) throw new Error('usage: attack-log.ts count | check [rounds] | run --out <file>');
   const files = o.logs ? readdirSync(o.logs).filter((f) => f.endsWith('.jsonl')).map((f) => ({ name: f, text: readFileSync(join(o.logs!, f), 'utf8') })) : fromBranch();
+  if (phase === 'check') return check(files, Number(many));
   const s = count(files);
   if (!s) return console.log('no round in the log yet');
   if (o.json) writeFileSync(o.json, JSON.stringify(s, null, 1) + '\n');

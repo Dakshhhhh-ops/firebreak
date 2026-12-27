@@ -84,6 +84,9 @@ node scripts/attack-log.ts count
 
 It reads every line on the branch and prints the table. Every line has the hashes of its transactions, which you can look up on `https://stellar.expert/explorer/testnet`. The history of the branch shows when each line was added.
 
+**You don't have to believe the lines.** `node scripts/attack-log.ts check` looks up the attacks and the normal loans of the last three rounds on the public test network: who sent each one, to which contract, whether it came while the bad price was there, what it was answered, and which tokens moved in it. It also asks the network for every transaction in which tokens left the pool with the door in that time, so a payment that the log leaves out would show.
+It needs no key, and it ends with an error if anything differs. `check 20` takes twenty rounds. The public node keeps the last 7 days, and the command says so when a round is too old.
+
 ## What it does not show
 
 These are not attacked, because we know that they get through or that the door doesn't cover them ([limits of the door](DOOR.md#limits)):

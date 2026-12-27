@@ -23,7 +23,7 @@ Recorded on 27 December 2026, 16:09 to 16:14 UTC, on Stellar's test network, whe
 
 [![Try to rob the pool yourself](docs/img/button.svg)](https://firebreak-stellar.vercel.app/#/door)
 
-[![How many attacks the pool with Firebreak has paid so far: see the branch attack-log](https://raw.githubusercontent.com/Dakshhhhh-ops/firebreak/attack-log/badge.svg)](https://github.com/Dakshhhhh-ops/firebreak/tree/attack-log)
+[![How many attacks the pool with the price door has paid so far: see the branch attack-log](https://raw.githubusercontent.com/Dakshhhhh-ops/firebreak/attack-log/badge.svg)](https://github.com/Dakshhhhh-ops/firebreak/tree/attack-log)
 
 **The same attack, about every five minutes.** Until 12 January 2027 a program attacks two more pools like these in five ways, straight at the pool and through the door. Every round is written down, whoever wins. [The count so far](https://github.com/Dakshhhhh-ops/firebreak/tree/attack-log) is renewed about every 10 minutes. [How the log works](docs/ATTACK-LOG.md).
 

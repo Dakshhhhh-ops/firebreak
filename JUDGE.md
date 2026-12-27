@@ -87,6 +87,7 @@ node scripts/attack-log.ts count
 ```
 
 - **See:** how many attacks were paid on the pool without the door, straight at the pool with it, and through it, and how many honest loans went through. It reads every line of the branch [`attack-log`](https://github.com/Dakshhhhh-ops/firebreak/tree/attack-log). [How the log works](docs/ATTACK-LOG.md).
+- **You don't have to believe those lines.** `node scripts/attack-log.ts check` asks the public test network about the last three rounds: who sent each attack, what it was answered, and which tokens moved. It also looks for payments that the log leaves out. It took 12 seconds here.
 - **Your own round:** `bash scripts/try-door.sh` attacks two test pools in five ways, with new wallets and no key. It takes about a minute.
 
 **D. Run the February prices through the bot.** Offline.

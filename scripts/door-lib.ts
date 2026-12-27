@@ -144,7 +144,7 @@ export function answerOf(sent: Sent): string {
 /** Both answers are possible only at the bad price. At the normal one these attacks fail Blend's health check, #1205. */
 const refusal = (answer: string) => answer === BLEND_REFUSES || answer === 'Refused: Abnormal';
 const cents = (usd: number) => Math.round(usd * 100) / 100;
-const orderOf = (s: Sent) => (s.raw as unknown as { applicationOrder: number }).applicationOrder;
+export const orderOf = (s: Sent) => (s.raw as unknown as { applicationOrder: number }).applicationOrder;
 /** Asks up to three times: a node that is a ledger behind doesn't know yet what a wallet has just put in. */
 async function patiently<T>(ask: () => Promise<T>, tries = 3): Promise<T> {
   try { return await ask(); } catch (e) {
@@ -166,16 +166,35 @@ export function tally(tries: Try[]): AttackCount {
 export const honestCount = (loans: Loan[]): HonestCount => ({
   asked: loans.length, paid: loans.filter((l) => l.worked).length, refused: loans.filter((l) => !l.worked && /^(contract #|Refused: )/.test(l.answer)).length, last_tx: loans.findLast((l) => l.tx)?.tx ?? null,
 });
+export const nameOf = (t: Attempt) => `${t.way} ${t.pool === 'open' ? 'at the open pool' : t.via === 'door' ? 'through the door' : 'straight at the door pool'}`;
 /** Why a round shows less than it should. `written`: the ledger in which the bad price was last written. */
 export function disturbances(tries: Try[], price_ledger: number, written: number, strangers: string[]): string[] {
-  const name = (t: Try) => `${t.way} ${t.pool === 'open' ? 'at the open pool' : t.via === 'door' ? 'through the door' : 'straight at the door pool'}`;
   return [
     ...(strangers.length ? [`somebody else used the pools: ${strangers.join(' ')}`] : []),
     ...(written === price_ledger ? [] : [`somebody else wrote prices in ledger ${written}`]),
-    ...tries.filter((t) => !t.tx).map((t) => `${name(t)} never met the bad price: ${t.answer}`),
-    ...tries.filter((t) => t.tx && !t.paid && t.pool === 'open').map((t) => `${name(t)} was not paid, so this attack proves nothing: ${t.answer}`),
-    ...tries.filter((t) => t.tx && !t.paid && t.pool === 'door' && !refusal(t.answer)).map((t) => `${name(t)} failed for another reason: ${t.answer}`),
+    ...tries.filter((t) => !t.tx).map((t) => `${nameOf(t)} never met the bad price: ${t.answer}`),
+    ...tries.filter((t) => t.tx && !t.paid && t.pool === 'open').map((t) => `${nameOf(t)} was not paid, so this attack proves nothing: ${t.answer}`),
+    ...tries.filter((t) => t.tx && !t.paid && t.pool === 'door' && !refusal(t.answer)).map((t) => `${nameOf(t)} failed for another reason: ${t.answer}`),
   ];
+}
+
+/**
+ * Dollars that a wallet got out of the pools in one transaction, at normal prices, less what it paid in of the same token.
+ * From the token transfers in the transaction's result alone. A flash loan reaches the wallet through the receiver.
+ */
+export function paidOut(r: DoorRecord, resultMetaXdr: string, wallet: string): number {
+  const { operations } = (xdr.TransactionMeta.fromXDR(resultMetaXdr, 'base64') as unknown as { v4: { operations: { events: { contractId: { value: Uint8Array }; body: { v0: { topics: xdr.ScVal[]; data: xdr.ScVal } } }[] }[] } }).v4;
+  const { usd, amount } = r.loans[2], price: Record<string, number> = { token_usdc: 1, token_xlm: usd / Number(amount) * 1e7, collateral: r.prices.normal };
+  const pools = ['open_pool', 'door_pool', 'flash_receiver'].map((n) => r.contracts[n].id), out: Record<string, bigint> = {};
+  for (const e of operations.flatMap((o) => o.events)) {
+    const [name, from, to] = e.body.v0.topics.map((t) => scValToNative(t));
+    const token = Object.keys(price).find((n) => r.contracts[n].id === Address.contract(Buffer.from(e.contractId.value)).toString());
+    if (name !== 'transfer' || !token) continue;
+    const moved = BigInt(scValToNative(e.body.v0.data));
+    if (pools.includes(from) && to === wallet) out[token] = (out[token] ?? 0n) + moved;
+    if (pools.includes(to) && from === wallet) out[token] = (out[token] ?? 0n) - moved;
+  }
+  return cents(Object.entries(out).reduce((n, [t, a]) => n + (Math.max(0, Number(a)) / 1e7) * price[t], 0));
 }
 
 export function twoPools(chain: Chain, rec: DoorRecord) {

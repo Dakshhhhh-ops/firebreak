@@ -63,6 +63,16 @@ publish() {
   return 1
 }
 
+# One call that fails must not end the log. GitHub's timer has not started a single run in this repository so far.
+start() {
+  local wait
+  for wait in 0 30 60 120 240; do
+    sleep "$wait"
+    if gh workflow run "$1" -R "$GITHUB_REPOSITORY" --ref "${GITHUB_REF_NAME:-main}"; then return 0; fi
+  done
+  return 1
+}
+
 run() {
   local log=$RUNNER_TEMP/github-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.jsonl pause=60 waited attacker failed=0
   : >"$log"
@@ -79,11 +89,11 @@ run() {
   done
   publish "$log" || failed=1
   wait "$attacker" || failed=1
-  # After a failure GitHub's timer starts the next one, so that a job that can't work doesn't start itself over and over.
+  # After a failure the workflow's job `again` starts the next one, after a pause, so that a job that can't work doesn't start itself over and over.
   if ((failed == 0)) && ! is_over; then
-    gh workflow run attack-log.yml -R "$GITHUB_REPOSITORY" --ref "${GITHUB_REF_NAME:-main}" || echo "::warning::could not start the next job"
-    # GitHub's timer has not started test-pools.yml once in this repository, so every job of ours does.
-    gh workflow run test-pools.yml -R "$GITHUB_REPOSITORY" --ref "${GITHUB_REF_NAME:-main}" || echo "::warning::could not start test-pools"
+    start attack-log.yml || failed=1
+    # The timer of test-pools.yml doesn't work either, so every job of ours starts it.
+    start test-pools.yml || echo "::warning::could not start test-pools"
   fi
   return "$failed"
 }
