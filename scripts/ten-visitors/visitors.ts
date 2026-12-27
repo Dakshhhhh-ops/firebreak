@@ -1,0 +1,381 @@
+// Ten simulated visitors take the tour of JUDGE.md at the same moment, each in a real browser. The rules and the results: docs/TEN-VISITORS.md
+//   node visitors.ts plan               names a ledger that doesn't exist yet, waits for it, and draws from its hash
+//   node visitors.ts visit <linux|mac>  sends the visitors of this machine. PLAN holds what plan printed
+//   node visitors.ts links <folder>     opens every link the visitors saw, once
+//   node visitors.ts table <folder>     counts the saved visits again and looks up every transaction on the test network
+import { appendFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { chromium, devices, firefox, webkit, type BrowserContextOptions, type BrowserType, type LaunchOptions, type Locator, type Page } from 'playwright';
+import { cutOrCovered, stops, watch } from './in-page.ts';
+import { judge, type Judged, type Seen } from './judge.ts';
+
+export const SITE = process.env.SITE ?? 'https://firebreak-stellar.vercel.app';
+const OUT = process.env.OUT ?? 'out';
+/** Fixed v2.1 on the main network, the pool that JUDGE.md names. */
+const POOL = 'CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO';
+/** All ten press the big button within this many seconds, and nobody presses it more often than this. */
+const WINDOW = 10, PRESSES = 3;
+
+export interface Visitor { name: string; what: string; on: 'linux' | 'mac'; type: BrowserType; screen: BrowserContextOptions; launch?: LaunchOptions; slow?: boolean; keyboard?: boolean }
+const big = { viewport: { width: 1920, height: 1080 } };
+export const VISITORS: Visitor[] = [
+  { name: 'chrome', what: 'Chromium, big screen', on: 'linux', type: chromium, screen: big },
+  { name: 'firefox', what: 'Firefox, big screen', on: 'linux', type: firefox, screen: big },
+  { name: 'safari', what: "WebKit (Safari's engine), big screen", on: 'mac', type: webkit, screen: big },
+  { name: 'iphone', what: 'WebKit, iPhone 15', on: 'mac', type: webkit, screen: devices['iPhone 15'] },
+  { name: 'android', what: 'Chromium, Pixel 7', on: 'linux', type: chromium, screen: devices['Pixel 7'] },
+  { name: 'tablet', what: 'WebKit, iPad', on: 'mac', type: webkit, screen: devices['iPad (gen 7)'] },
+  { name: 'laptop', what: 'Firefox, small laptop', on: 'linux', type: firefox, screen: { viewport: { width: 1280, height: 600 } } },
+  // The numbers of "Slow 3G" in Chrome's own tools.
+  { name: 'slow', what: 'Chromium, phone on slow 3G', on: 'linux', type: chromium, screen: devices['Pixel 5'], slow: true },
+  { name: 'keyboard', what: 'Chromium, keyboard only', on: 'linux', type: chromium, screen: { viewport: { width: 1280, height: 800 } }, keyboard: true },
+  // The browser's own setting for the size of text: 32 instead of 16.
+  { name: 'large-text', what: 'Chromium, text at 200%, reduced motion', on: 'linux', type: chromium, screen: { viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' }, launch: { args: ['--blink-settings=defaultFontSize=32,defaultFixedFontSize=26'] } },
+];
+
+export interface Plan { ledger: number; hash: string; press_at: number; offsets: Record<string, number>; twice: string[] }
+export interface Step { step: string; ok: boolean; seconds: number; note: string }
+/** One press of the big button. Times are in seconds after the press. `said`: what the page told the visitor, and when. */
+export interface Press { visit: 1 | 2; at: number; seconds: number; queue: number; label: string; said: [number, string][]; seen: Seen | null }
+export interface Visit {
+  visitor: string; what: string; browser: string; usable: Record<string, number>; steps: Step[]; presses: Press[];
+  console: string[]; failed: string[]; layout: string[]; unreachable: string[]; links: [page: string, href: string, text: string][];
+}
+export interface Saved { machine: string; site: string; script: string; started: string; plan: Plan; visits: Visit[]; judged?: Judged[] }
+
+export const sleep = (ms: number) => new Promise((r) => setTimeout(r, Math.max(0, ms)));
+const utc = (ms = Date.now()) => `${new Date(ms).toISOString().slice(0, 19).replace('T', ' ')} UTC`;
+const words = (e: unknown) => String((e as Error)?.message ?? e).split('\n')[0].slice(0, 300);
+const secs = (since: number) => Math.round((Date.now() - since) / 100) / 10;
+
+async function plan() {
+  const horizon = 'https://horizon-testnet.stellar.org';
+  const newest = async () => (await (await fetch(`${horizon}/ledgers?order=desc&limit=1`)).json())._embedded.records[0].sequence as number;
+  const now = await newest(), ledger = now + 3;
+  console.log(`${utc()}: the newest ledger is ${now}. The draw is the hash of ledger ${ledger}, which doesn't exist yet.`);
+  let hash = '';
+  while (!hash) {
+    await sleep(2_000);
+    const r = await fetch(`${horizon}/ledgers/${ledger}`);
+    if (r.ok) hash = (await r.json()).hash;
+  }
+  const byte = (i: number) => parseInt(hash.slice(2 * i, 2 * i + 2), 16);
+  const offsets = Object.fromEntries(VISITORS.map((v, i) => [v.name, Math.round((byte(i) / 256) * WINDOW * 10) / 10]));
+  const twice = VISITORS.map((v, i) => [v.name, byte(10 + i)] as const).sort((a, b) => a[1] - b[1]).slice(0, 2).map(([n]) => n);
+  const p: Plan = { ledger, hash, press_at: Date.now() + Number(process.env.MINUTES ?? 7) * 60_000, offsets, twice };
+  console.log(`${utc()}: its hash is ${hash}. Everybody presses the big button within ${WINDOW} seconds after ${utc(p.press_at)}:`, offsets, 'Two come back:', twice);
+  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `plan=${JSON.stringify(p)}\n`);
+}
+
+/** Presses a button or a link the way this visitor would. Returns how often the keyboard visitor needed the Tab key. */
+export async function press(v: Visitor, page: Page, target: Locator): Promise<number> {
+  await target.waitFor({ timeout: 60_000 });
+  if (v.keyboard) {
+    const tabs = await tabTo(page, target);
+    await page.keyboard.press('Enter');
+    return tabs;
+  }
+  await (v.screen.hasTouch ? target.tap() : target.click());
+  return 0;
+}
+async function tabTo(page: Page, target: Locator): Promise<number> {
+  const el = (await target.elementHandle())!;
+  for (let i = 0; i < 400; i++) {
+    if (await el.evaluate((e) => e === document.activeElement)) return i;
+    await page.keyboard.press('Tab');
+  }
+  throw new Error('the Tab key never got there');
+}
+
+export const ROB = /rob both pools/i, AGAIN = /^(try again|do it again)$/i, BUSY = /running/i;
+const robButton = (page: Page) => page.getByRole('button', { name: ROB }).or(page.getByRole('button', { name: AGAIN })).first();
+
+/** Presses the big button and waits for the end, up to four minutes. */
+export async function rob(v: Visitor, page: Page, visit: 1 | 2 = 1): Promise<Press> {
+  const button = robButton(page);
+  await button.waitFor({ timeout: 60_000 });
+  const box = await (await button.elementHandle())!.evaluateHandle((e) => e.closest('section') ?? document.querySelector('main')!);
+  const at = Date.now();
+  await press(v, page, button);
+  await page.getByRole('button', { name: BUSY }).first().waitFor({ timeout: 10_000 }).catch(() => {});
+  const done = page.getByRole('button', { name: AGAIN }).first();
+  const over = await done.waitFor({ timeout: 240_000 }).then(() => true, () => false);
+  const end = Date.now();
+  const said = ((await page.evaluate(() => (window as never as { __said: [number, string][] }).__said)) ?? [])
+    .filter(([t]) => t >= at - 50 && t <= end + 500).map(([t, s]) => [Math.round((t - at) / 100) / 10, s] as [number, string]);
+  const seen = await box.evaluate((section) => ({
+    said: section.querySelector('[role=status]')?.textContent?.trim() ?? '',
+    rows: [...section.querySelectorAll('tr')].map((tr) => [...tr.children].map((td) => ({ text: (td as HTMLElement).innerText.trim(), tx: [...td.querySelectorAll('a[href*="/tx/"]')].map((a) => (a as HTMLAnchorElement).href.split('/tx/')[1]) }))),
+    links: [...section.querySelectorAll('a[href*="/tx/"]')].map((a) => (a as HTMLAnchorElement).href.split('/tx/')[1]),
+  })).catch(() => null);
+  const queue = said.reduce((n, [t, s], i) => (/your turn|another visitor is/i.test(s) ? n + (said[i + 1]?.[0] ?? secs(at)) - t : n), 0);
+  return { visit, at, seconds: Math.round((end - at) / 100) / 10, queue: Math.round(queue * 10) / 10, label: over ? (await done.innerText()).trim() : 'no end within 240 seconds', said, seen };
+}
+
+/** Two at a time on each machine ask the main network: its public servers limit how much one address may ask. */
+let asking = 0;
+async function inTurn<T>(job: () => Promise<T>): Promise<T> {
+  while (asking >= 2) await sleep(500);
+  asking++;
+  try { return await job(); } finally { asking--; }
+}
+
+/** The site asks one main network server first and a spare one second. Our recorders need the first, so only two of the ten really ask it. The others are answered by the spare one. */
+const FIRST = 'https://mainnet.sorobanrpc.com/**', SPARE = 'https://rpc.lightsail.network';
+const spare = async (v: Visitor, page: Page, on: boolean) => {
+  if (['chrome', 'safari'].includes(v.name)) return;
+  if (on) await page.route(FIRST, async (route) => route.fulfill({ response: await route.fetch({ url: SPARE }) })); else await page.unroute(FIRST);
+};
+
+/** A browser for this visitor, with everything that goes wrong written down. */
+export async function open(v: Visitor, visit: Pick<Visit, 'console' | 'failed'>) {
+  const browser = await v.type.launch(v.launch);
+  const context = await browser.newContext(v.screen);
+  const page = await context.newPage();
+  await listen(page, visit);
+  if (v.slow) {
+    const cdp = await context.newCDPSession(page);
+    await cdp.send('Network.enable');
+    await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 2000, downloadThroughput: 50_000, uploadThroughput: 50_000 });
+  }
+  return { browser, context, page };
+}
+export async function listen(page: Page, visit: Pick<Visit, 'console' | 'failed'>) {
+  const where = () => page.url().split('#')[1] ?? '/', short = (url: string) => url.replace(/\?.*/, '?…').slice(0, 160);
+  await page.addInitScript(watch);
+  page.on('console', (m) => m.type() === 'error' && visit.console.push(`${utc()} ${where()}: ${m.text().slice(0, 300)}`));
+  page.on('pageerror', (e) => visit.console.push(`${utc()} ${where()}: ${words(e)}`));
+  page.on('requestfailed', (r) => visit.failed.push(`${utc()} ${where()}: ${r.method()} ${short(r.url())} ${r.failure()?.errorText}`));
+  page.on('response', (r) => r.status() >= 400 && visit.failed.push(`${utc()} ${where()}: ${r.request().method()} ${short(r.url())} answered ${r.status()}`));
+}
+
+async function tour(v: Visitor, plan: Plan): Promise<Visit> {
+  const visit: Visit = { visitor: v.name, what: v.what, browser: '', usable: {}, steps: [], presses: [], console: [], failed: [], layout: [], unreachable: [], links: [] };
+  const { browser, page } = await open(v, visit);
+  visit.browser = `${v.type.name()} ${browser.version()}`;
+  const button = (name: RegExp) => page.getByRole('button', { name }).first();
+  const heading = () => page.locator('main h1').first().waitFor({ timeout: 90_000 });
+  /** Every step is tried, whatever happened before it. Afterwards the page is looked at. */
+  const step = async (name: string, job: () => Promise<string | void>, look = true) => {
+    const at = Date.now();
+    let ok = true, note: string;
+    try { note = (await job()) ?? ''; } catch (e) { ok = false; note = words(e); }
+    visit.steps.push({ step: name, ok, seconds: secs(at), note });
+    console.log(`${utc()} ${v.name}: ${name} ${ok ? 'ok' : 'FAILED'} ${secs(at)} s ${note}`);
+    if (!look) return;
+    try {
+      await page.screenshot({ path: join(OUT, 'shots', `${v.name}-${name.replaceAll(' ', '-')}.jpg`), fullPage: true, type: 'jpeg', quality: 50, scale: 'css', timeout: 60_000 });
+      for (const fault of await page.evaluate(cutOrCovered)) visit.layout.push(`${name}: ${fault}`);
+      for (const [href, text] of await page.$$eval('a[href]', (as) => as.map((a) => [a.getAttribute('href')!, (a as HTMLElement).innerText.trim().slice(0, 60)] as const))) visit.links.push([name, href, text]);
+      if (v.keyboard) for (const el of await stops(page)) visit.unreachable.push(`${name}: ${el}`);
+    } catch (e) { visit.layout.push(`${name}: could not be looked at: ${words(e)}`); }
+  };
+  const go = async (hash: string) => {
+    const at = Date.now();
+    await page.goto(`${SITE}/${hash}`, { timeout: 120_000, waitUntil: 'commit' });
+    await heading();
+    return at;
+  };
+  const pressRob = async (nth: 1 | 2, first?: number) => {
+    await robButton(page).waitFor({ timeout: 90_000 });
+    if (first) await sleep(first - Date.now());
+    const mine: Press[] = [];
+    do {
+      if (mine.length) await sleep(5_000); // reads the sentence
+      const p = await rob(v, page, nth);
+      mine.push(p);
+      visit.presses.push(p);
+    } while (/try again/i.test(mine.at(-1)!.label) && mine.length < PRESSES);
+    const last = mine.at(-1)!;
+    if (!/do it again/i.test(last.label)) throw new Error(`${mine.length} presses, no result: ${last.seen?.said || last.label}`);
+    return `result after ${mine.length} press${mine.length > 1 ? 'es' : ''}, ${secs(mine[0].at)} s: ${last.seen?.said}`;
+  };
+
+  await step('start page', async () => {
+    const at = await go('');
+    await page.getByRole('button').or(page.getByRole('link')).first().waitFor();
+    visit.usable['start page'] = secs(at);
+    const play = button(/^play/i), main = page.locator('main');
+    if (!(await play.count())) return 'nothing to play here';
+    const before = await main.innerText();
+    await press(v, page, play);
+    await sleep(8_000);
+    if ((await main.innerText()) === before && !v.screen.reducedMotion) throw new Error('the play button changed nothing');
+  });
+  await step('recorded attack', async () => {
+    const at = await go('#/replay');
+    await button(/play/i).waitFor();
+    visit.usable['recorded attack'] = secs(at);
+    await press(v, page, button(/play/i));
+    const end = page.getByText(/it is over/i).first();
+    await end.waitFor({ timeout: 90_000 });
+    return end.innerText();
+  });
+  await step('door page', async () => {
+    const at = await go('#/door');
+    await button(ROB).waitFor({ timeout: 60_000 });
+    visit.usable['door page'] = secs(at);
+  });
+  await step('rob both pools', () => pressRob(1, plan.press_at + plan.offsets[v.name] * 1000));
+  await step('attack log', async () => {
+    const log = page.locator('section', { has: page.getByRole('heading', { name: /attack log/i }) }).first();
+    await log.scrollIntoViewIfNeeded({ timeout: 10_000 });
+    const text = await log.innerText();
+    if (/can't be read right now/.test(text)) throw new Error('the newest count could not be read');
+    const [, shown] = text.match(/attacked the pool with Firebreak ([\d,]+) times/) ?? [];
+    if (!shown) throw new Error('no count of the attacks');
+    return `${shown} attacks, ${text.match(/Counted on [^.]*/)?.[0] ?? 'no date'}`;
+  }, false);
+  await spare(v, page, true);
+  await step('check a pool', () => inTurn(async () => {
+    const at = await go('#/check');
+    const field = page.getByRole('textbox').first();
+    visit.usable['check a pool'] = secs(at);
+    if (v.keyboard) { await tabTo(page, field); await page.keyboard.type(POOL); await page.keyboard.press('Enter'); } else { await field.fill(POOL); await press(v, page, button(/^check$/i)); }
+    const answer = page.getByText(/^This pool (could|can't) install|We can't tell if this pool|We couldn't read mainnet/).first();
+    await answer.waitFor({ timeout: 90_000 });
+    await page.getByText('Reading the price sources').waitFor({ state: 'hidden', timeout: 60_000 });
+    const text = (await answer.innerText()).split('\n')[0];
+    if (!/^This pool could install/.test(text)) throw new Error(text);
+    return text;
+  }));
+  await step('live page', async () => {
+    const at = await go('#/live');
+    const start = button(/throwaway test key/i);
+    await start.waitFor({ timeout: 60_000 });
+    visit.usable['live page'] = secs(at);
+    const end = page.getByText(/All steps ran|It stopped at a step/).first();
+    for (let i = 1; ; i++) {
+      await press(v, page, i === 1 ? start : button(/run every step again/i));
+      await page.waitForTimeout(1_000);
+      await end.waitFor({ timeout: 300_000 });
+      const text = await end.innerText();
+      if (/^All steps ran/.test(text)) return `press ${i}: ${text}`;
+      const why = (await page.locator('.try p.bad').allInnerTexts()).join(' | ');
+      visit.steps.push({ step: `live page, press ${i} stopped`, ok: true, seconds: secs(at), note: why });
+      if (i === PRESSES) throw new Error(`${text} ${why}`);
+      await sleep(5_000);
+    }
+  });
+  await step('proof page', () => inTurn(async () => {
+    const at = await go('#/proof');
+    const all = button(/check all/i);
+    await all.waitFor({ timeout: 60_000 });
+    visit.usable['proof page'] = secs(at);
+    await press(v, page, all);
+    const end = page.getByText(/\d+ passed, \d+ failed/).first();
+    await end.waitFor({ timeout: 240_000 });
+    const text = await end.innerText();
+    if (!/ 0 failed, 0 /.test(text)) throw new Error(`${text} ${(await page.locator('.claims li', { has: page.locator('.badge.fail, .badge.unknown') }).allInnerTexts()).join(' | ').replace(/\s+/g, ' ').slice(0, 500)}`);
+    return text;
+  }));
+  await spare(v, page, false);
+  await step('policy slider', async () => {
+    const at = await go('#/policy');
+    const slider = page.getByRole('slider').first(), table = page.getByRole('row', { name: /incidents recorded/i }).first();
+    await table.waitFor({ timeout: 90_000 });
+    visit.usable['policy slider'] = secs(at);
+    const read = async () => `${await slider.getAttribute('aria-valuetext')}: ${(await table.innerText()).replace(/\s+/g, ' ')}`, before = await read();
+    if (v.keyboard) { await tabTo(page, slider); for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowLeft'); } else {
+      await slider.scrollIntoViewIfNeeded();
+      const b = (await slider.boundingBox())!, y = b.height / 2;
+      if (v.screen.hasTouch) await slider.tap({ position: { x: b.width * 0.15, y } }); else { await page.mouse.move(b.x + b.width / 2, b.y + y); await page.mouse.down(); await page.mouse.move(b.x + b.width * 0.15, b.y + y, { steps: 5 }); await page.mouse.up(); }
+    }
+    await sleep(1_000);
+    const after = await read();
+    if (after === before) throw new Error(`nothing changed: ${before}`);
+    return `${before} -> ${after}`;
+  });
+  await step('limits', async () => { visit.usable.limits = secs(await go('#/limits')); });
+  if (plan.twice.includes(v.name)) await step('second visit', async () => {
+    await page.goto('about:blank');
+    visit.usable['start page, second time'] = secs(await go(''));
+    await go('#/door');
+    return pressRob(2);
+  });
+  await browser.close();
+  return visit;
+}
+
+async function visit(machine: string) {
+  mkdirSync(join(OUT, 'shots'), { recursive: true });
+  const plan: Plan = JSON.parse(process.env.PLAN!), started = new Date().toISOString();
+  const script = (await (await fetch(SITE)).text()).match(/assets\/index-[\w-]+\.js/)?.[0] ?? 'unknown';
+  console.log(`${utc()}: ${SITE} serves ${script}`);
+  const visits = await Promise.all(VISITORS.filter((v) => v.on === machine).map(async (v, i) => {
+    await sleep(i * 3_000);
+    return tour(v, plan);
+  }));
+  const saved: Saved = { machine, site: SITE, script, started, plan, visits };
+  writeFileSync(join(OUT, `${machine}.json`), JSON.stringify(saved, null, 1) + '\n');
+}
+
+export const load = (folder: string): Saved[] => ['linux.json', 'mac.json'].filter((f) => readdirSync(folder).includes(f)).map((f) => JSON.parse(readFileSync(join(folder, f), 'utf8')));
+
+/** Every link once, a few at a time. Links into the site must not end up on the start page. */
+async function links(folder: string) {
+  const all = new Map<string, string>();
+  for (const s of load(folder)) for (const visit of s.visits) for (const [page, href, text] of visit.links) if (!all.has(href)) all.set(href, `${page}: "${text}"`);
+  const bad: string[] = [], outside = [...all.keys()].filter((h) => /^https?:/.test(h)), inside = [...all.keys()].filter((h) => h.startsWith('#')), files = [...all.keys()].filter((h) => h.startsWith('/'));
+  const get = async (url: string) => {
+    for (let i = 1; ; i++) {
+      const status = await fetch(url, { signal: AbortSignal.timeout(20_000), headers: { 'user-agent': 'Mozilla/5.0 (link check)' } }).then((r) => r.status, () => 0);
+      if (status && status !== 429 && status < 500) return status;
+      if (i === 4) return status;
+      await sleep(5_000 * i);
+    }
+  };
+  // The explorer is one page for every address, so its answer says nothing. The transactions are looked up on the network itself, by `table`.
+  const asked = [...outside.filter((h) => !h.startsWith('https://stellar.expert/')), ...files.map((f) => SITE + f)];
+  const queue = [...asked];
+  await Promise.all(Array.from({ length: 3 }, async () => { for (let u; (u = queue.shift()); ) { const s = await get(u); if (s >= 400 || !s) bad.push(`${u} answered ${s || 'nothing'} (${all.get(u) ?? all.get(u.slice(SITE.length))})`); await sleep(300); } }));
+  const browser = await chromium.launch(), page = await browser.newPage();
+  await page.goto(SITE);
+  const h1 = page.locator('main h1').first(), start = await h1.innerText();
+  for (const h of inside) {
+    await page.goto('about:blank');
+    await page.goto(`${SITE}/${h}`);
+    await h1.waitFor();
+    if (!/^#\/?(overview(\/.*)?)?$/.test(h) && (await h1.innerText()) === start) bad.push(`${h} shows the start page (${all.get(h)})`);
+  }
+  await browser.close();
+  const result = { checked: asked.length + inside.length, not_checked: outside.length - asked.length + files.length, bad };
+  console.log(result);
+  writeFileSync(join(folder, 'links.json'), JSON.stringify(result, null, 1) + '\n');
+}
+
+async function table(folder: string) {
+  const saved = load(folder), lines: string[] = [], faults: string[] = [];
+  const say = (s = '') => { lines.push(s); console.log(s); };
+  const { plan, script } = saved[0], visits = saved.flatMap((s) => s.visits), judged: Judged[] = [];
+  say(`Site ${SITE}, ${script}. The draw: ledger ${plan.ledger}, hash ${plan.hash}. Everybody pressed within ${WINDOW} seconds after ${utc(plan.press_at)}.`);
+  say();
+  say('| Visitor | Steps passed | Start page usable after | Big button: end of the first press | Presses until a true result | From the first press to the result | Of that, waiting for a turn | Console errors | Cut off or covered |');
+  say('|---|---|---|---|---|---|---|---|---|');
+  for (const v of visits) {
+    const mine: (Judged & { of: Press })[] = [];
+    for (const [i, p] of v.presses.entries()) mine.push({ visitor: v.visitor, press: i + 1, visit: p.visit, ...(await judge(p)), of: p });
+    judged.push(...mine.map(({ of, ...j }) => j));
+    const first = mine.filter((j) => j.visit === 1), good = first.findIndex((j) => j.outcome === 'true result'), steps = v.steps.filter((s) => !/stopped$/.test(s.step));
+    const until = first.slice(0, good < 0 ? undefined : good + 1), end = until.at(-1)?.of;
+    say(`| ${v.what} | ${steps.filter((s) => s.ok).length} of ${steps.length} | ${v.usable['start page'] ?? '-'} s | ${first[0]?.outcome ?? 'never pressed'} | ${good < 0 ? `none in ${first.length}` : good + 1} | ${good < 0 ? '-' : `${Math.round((end!.at - first[0].of.at) / 1000 + end!.seconds)} s`} | ${Math.round(until.reduce((n, j) => n + j.of.queue, 0))} s | ${v.console.length} | ${v.layout.length} |`);
+    for (const s of steps.filter((s) => !s.ok)) faults.push(`${v.visitor}, ${s.step}: ${s.note}`);
+    for (const j of mine.filter((j) => j.outcome !== 'true result')) faults.push(`${v.visitor}, press ${j.press}: ${j.outcome}. ${j.why}`);
+  }
+  const count = (o: Judged['outcome']) => judged.filter((j) => j.outcome === o).length;
+  say();
+  say(`${judged.length} presses: ${count('true result')} ended with a true result, ${count('told to try again')} with a sentence that says to try again, ${count('failure')} with a failure. Of the ${visits.length} first presses ${judged.filter((j) => j.press === 1 && j.outcome === 'true result').length} gave one.`);
+  say();
+  for (const f of faults) say(`- ${f}`);
+  writeFileSync(join(folder, 'judged.json'), JSON.stringify(judged, null, 1) + '\n');
+  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n') + '\n');
+}
+
+if (import.meta.main) {
+  const [command, arg = ''] = process.argv.slice(2);
+  if (command === 'plan') await plan();
+  else if (command === 'visit') await visit(arg);
+  else if (command === 'links') await links(arg);
+  else if (command === 'table') await table(arg);
+  else throw new Error('plan, visit <linux|mac>, links <folder> or table <folder>');
+}

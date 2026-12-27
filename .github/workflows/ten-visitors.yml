@@ -1,0 +1,94 @@
+name: ten-visitors
+# Ten simulated visitors take the tour of JUDGE.md at the same moment, in real browsers. The rules and the results: docs/TEN-VISITORS.md
+# Test network only. No key and no secret: the site makes a throwaway key for each of them.
+# By hand, or by a push to the branch sim-visitors whose message has [round] or [trouble] in it.
+on:
+  workflow_dispatch:
+    inputs:
+      what:
+        type: choice
+        options: [round, trouble]
+        default: round
+  push:
+    branches: [sim-visitors]
+permissions:
+  contents: read
+# Two rounds at once would stand in each other's way.
+concurrency:
+  group: ten-visitors
+  cancel-in-progress: false
+env:
+  OUT: ${{ github.workspace }}/out
+jobs:
+  # Names a ledger that doesn't exist yet. Its hash decides who presses when, and which two come back.
+  plan:
+    if: inputs.what == 'round' || contains(github.event.head_commit.message, '[round]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      plan: ${{ steps.plan.outputs.plan }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/ten-visitors
+      - id: plan
+        run: node scripts/ten-visitors/visitors.ts plan
+  visit:
+    needs: plan
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - { machine: linux, os: ubuntu-latest, browsers: --with-deps chromium firefox }
+          - { machine: mac, os: macos-15, browsers: webkit }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/ten-visitors
+        with:
+          browsers: ${{ matrix.browsers }}
+      - run: node scripts/ten-visitors/visitors.ts visit "$MACHINE"
+        env:
+          PLAN: ${{ needs.plan.outputs.plan }}
+          MACHINE: ${{ matrix.machine }}
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: visits-${{ matrix.machine }}
+          path: out/*.json
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: shots-${{ matrix.machine }}
+          path: out/shots
+  # Holds what the pages said against what the test network says.
+  count:
+    needs: [plan, visit]
+    if: ${{ !cancelled() && needs.plan.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/ten-visitors
+        with:
+          browsers: --with-deps chromium
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: visits-*
+          path: out
+          merge-multiple: true
+      - run: node scripts/ten-visitors/visitors.ts table out
+      - if: always()
+        run: node scripts/ten-visitors/visitors.ts links out
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: round
+          path: out/*.json
