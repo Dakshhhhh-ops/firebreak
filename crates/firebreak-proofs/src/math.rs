@@ -61,32 +61,37 @@ fn the_distance_is_exact() {
     }
 }
 
-const HUGE: u128 = i128::MAX as u128 / 10_000;
-
 /// For larger gaps the second formula is never too low, and at most one basis point too high.
-/// One basis point of `from` lies between `from / 10_000` rounded down and rounded up.
+///
+/// `unit` is one basis point of `from`, rounded down. The first two lines say `gap < (bps + 1) *
+/// unit`, so the exact distance is below `bps + 1`. The first and the third together say `(bps - 1)
+/// * (unit + 1) < gap`, so the exact distance isn't below `bps - 1`.
 #[kani::proof]
-#[kani::solver(bitwuzla)]
-fn a_huge_distance_is_never_too_low() {
-    let (price, from): (i128, i128) = kani::any();
-    kani::assume(price > 0 && from > 0 && price.abs_diff(from) > HUGE);
-    let (gap, bps) = (price.abs_diff(from), deviation_bps(price, from).unwrap());
-    kani::cover!(bps == 751);
-    let next = (bps as u128 + 1).checked_mul(from as u128 / 10_000);
-    assert!(bps == u32::MAX || next.is_none_or(|next| gap < next));
-}
-
-#[kani::proof]
-#[kani::solver(bitwuzla)]
+#[kani::solver(cvc5)]
 fn a_huge_distance_is_at_most_one_too_high() {
     let (price, from): (i128, i128) = kani::any();
-    kani::assume(price > 0 && from > 0 && price.abs_diff(from) > HUGE);
-    let (gap, bps) = (price.abs_diff(from), deviation_bps(price, from).unwrap());
-    kani::cover!(bps == 751);
-    let one_less = (bps as u128).saturating_sub(1);
-    let least = one_less.checked_mul((from as u128).div_ceil(10_000));
-    assert!(least.is_some_and(|least| least <= gap));
+    kani::assume(price > 0 && from > 0);
+    let (gap, unit) = ((price - from).abs(), from / 10_000);
+    kani::assume(gap > i128::MAX / 10_000);
+    let bps = deviation_bps(price, from).unwrap() as i128;
+    kani::cover!(price == HUGE.0 && from == HUGE.1 && bps == 751);
+    if bps == MOST {
+        assert!((MOST - 1) * (unit + 1) <= gap);
+    } else {
+        assert!(bps * unit <= gap);
+        assert!(gap - bps * unit < unit);
+        assert!(bps <= unit);
+    }
 }
+
+/// The largest answer, for this distance and everything above it.
+const MOST: i128 = u32::MAX as i128;
+
+/// The two prices of the test in lib.rs.
+const HUGE: (i128, i128) = (
+    209_538_722_480_143_798_173_951_514_256_770_914,
+    226_552_840_826_190_721_347_120_244_628_359_999,
+);
 
 #[kani::proof]
 fn the_distance_needs_two_real_prices() {
@@ -107,10 +112,14 @@ const POWERS: [i128; 39] = {
     powers
 };
 
+/// By how many decimals a proof changes the price.
+static mut SHIFT: u32 = 0;
+
 /// Stand-in for the standard library's `checked_pow`, which takes many steps.
-fn power_of_ten(ten: i128, k: u32) -> Option<i128> {
-    assert!(ten == 10 && k <= 38);
-    Some(POWERS[k as usize])
+pub fn power_of_ten(ten: i128, k: u32) -> Option<i128> {
+    let shift = unsafe { SHIFT };
+    assert!(ten == 10 && k == shift);
+    Some(POWERS[shift as usize])
 }
 
 #[kani::proof]
@@ -124,19 +133,24 @@ fn the_table_of_powers_is_right() {
 
 /// Changing the number of decimals is exact, rounds toward zero, or gives no answer at all.
 #[kani::proof]
-#[kani::solver(bitwuzla)]
+#[kani::solver(cvc5)]
 #[kani::stub(i128::checked_pow, power_of_ten)]
+#[kani::unwind(40)]
 fn changing_decimals_is_exact_or_refused() {
     let (price, from, to): (i128, u32, u32) = kani::any();
-    let answer = rescale(price, from, to);
-    kani::cover!(price == -39 && from == 8 && to == 7 && answer == Some(-3));
-    if from > 38 || to > 38 {
-        assert!(answer.is_none());
-    } else if to >= from {
-        assert!(answer == price.checked_mul(POWERS[(to - from) as usize]));
-    } else {
-        let (answer, unit) = (answer.unwrap(), POWERS[(from - to) as usize]);
-        assert!(answer.unsigned_abs() == price.unsigned_abs() / unit as u128);
-        assert!(answer == 0 || (answer > 0) == (price > 0));
+    assert!((from <= 38 && to <= 38) || rescale(price, from, to).is_none());
+    for shift in 0..39 {
+        changing_decimals_by(shift);
     }
+}
+
+pub fn changing_decimals_by(shift: u32) {
+    let (price, few): (i128, u32) = (kani::any(), kani::any_where(|few| *few <= 38 - shift));
+    let (many, unit) = (few + shift, POWERS[shift as usize]);
+    unsafe { SHIFT = shift };
+    assert!(rescale(price, few, many) == price.checked_mul(unit));
+    let answer = rescale(price, many, few).unwrap();
+    let rest = price - answer * unit;
+    kani::cover!(price == -39 && shift == 1 && answer == -3);
+    assert!(rest.abs() < unit && (rest == 0 || (rest > 0) == (price > 0)));
 }

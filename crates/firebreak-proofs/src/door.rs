@@ -139,17 +139,23 @@ fn rounding_up_is_exact() {
     assert!((a > c || up <= b) && (b > c || up <= a));
 }
 
-/// The debt that a proof looks at: how much of one asset is owed after a request, and before it.
-static mut OWED: Option<(i128, i128)> = None;
+/// The one question to `mul_div_up` that a proof looks at, and its answer.
+static mut KNOWN: Option<([i128; 3], i128)> = None;
 
-/// Stand-in for `mul_div_up`: any answer that fits the proof above. It says only as much as the
-/// proof needs, so it can answer more than the real one, never less.
+/// Stand-in for `mul_div_up`: any answer that fits the proof above, and the same one every time for
+/// the known question. No product here can overflow: the largest is `i128::MAX / RATE * RATE`.
 fn any_rounded_up(a: i128, b: i128, c: i128) -> i128 {
-    assert!(a >= 0 && b >= 0 && c > 0 && a.checked_mul(b).is_some());
-    let up = kani::any_where(|up| *up >= 0 && (a > c || *up <= b) && (b > c || *up <= a));
-    if let Some(owed) = unsafe { OWED } {
-        kani::assume(!(owed == (a, c) || c == RATE) || is_rounded_up(up, a, b, c));
+    assert!(0 <= a && a <= i128::MAX / RATE && 0 <= b && b <= RATE && c > 0);
+    match unsafe { KNOWN } {
+        Some((question, answer)) if question == [a, b, c] => answer,
+        _ => kani::any_where(|up| *up >= 0 && (a > c || *up <= b) && (b > c || *up <= a)),
     }
+}
+
+/// Settles the answer to one question in advance.
+fn ask(a: i128, b: i128, c: i128) -> i128 {
+    let up = any_rounded_up(a, b, c);
+    unsafe { KNOWN = Some(([a, b, c], up)) };
     up
 }
 
@@ -177,7 +183,8 @@ fn adding_and_paying_back_never_count() {
     assert!(counted(&before, &after, share, i) == (0, 0));
 }
 
-/// Whatever leaves out of step with the part of the debt that was paid back counts in full.
+/// Whatever leaves out of step with the part of the debt that was paid back counts in full. The
+/// part that is still owed is never less than that of any single debt, rounded up.
 #[kani::proof]
 #[kani::solver(bitwuzla)]
 #[kani::stub(mul_div_up, any_rounded_up)]
@@ -188,16 +195,28 @@ fn whatever_leaves_out_of_step_counts() {
     let of = |m: &Map<u32, i128>| m.get(i).unwrap_or(0);
     let (owed_before, owed_after) = (of(&before.liabilities), of(&after.liabilities));
     let (held_before, held_after) = (of(&before.collateral), of(&after.collateral));
-    unsafe { OWED = Some((owed_after, owed_before)) };
+    let paid_some = owed_after < owed_before;
+    let part = if paid_some {
+        ask(owed_after, RATE, owed_before)
+    } else {
+        RATE
+    };
 
     let share = still_owed(&before.liabilities, &after.liabilities);
-    let (debt, taken) = counted(&before, &after, share, i);
-
-    kani::cover!(share < RATE && owed_after > 0 && taken == 0 && held_after < held_before);
     assert!((0..=RATE).contains(&share));
-    assert!(debt >= 0 && debt >= owed_after - owed_before);
-    assert!(share == RATE || owed_after * RATE <= owed_before * share);
-    assert!(taken >= 0 && (held_after + taken) * RATE >= held_before * share);
+    assert!(share >= part || owed_after == 0);
+
+    let may_stay = ask(held_before, share, RATE);
+    let (debt, taken) = counted(&before, &after, share, i);
+    kani::cover!(share < RATE && owed_after > 0 && taken == 0 && held_after < held_before);
+    assert!(
+        debt == if paid_some {
+            0
+        } else {
+            owed_after - owed_before
+        }
+    );
+    assert!(taken == (may_stay - held_after).max(0));
 }
 
 #[kani::proof]
