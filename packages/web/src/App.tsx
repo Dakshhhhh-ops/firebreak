@@ -4,6 +4,7 @@ import { Home } from "./pages/Home";
 /** A side page is not in the menu. Evidence links to it. */
 const pages: Record<string, { name: string; title: string; side?: true; Page: ComponentType<{ arg: string }> }> = {
   replay: { name: "Overview", title: "Firebreak: stop new loans when a pool's price is false", Page: Home },
+  door: { name: "Price door", title: "The price door", Page: lazy(() => import("./pages/Door").then((m) => ({ default: m.Door }))) },
   check: { name: "Check a pool", title: "Check a pool", Page: lazy(() => import("./pages/Check").then((m) => ({ default: m.Check }))) },
   live: { name: "Live", title: "Live testnet pool", Page: lazy(() => import("./pages/Live").then((m) => ({ default: m.Live }))) },
   proof: { name: "Proof", title: "Check our claims yourself", Page: lazy(() => import("./pages/Proof").then((m) => ({ default: m.Proof }))) },

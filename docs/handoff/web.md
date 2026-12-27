@@ -1,6 +1,6 @@
 # Web handoff
 
-Nine pages: Overview (`#/replay`: the recorded attack on two pools, the replay with its slider, how it works, the pool table), Check a pool (`#/check`), Live, Policy, Evidence, Proof (`#/proof`), Limits. Two more are not in the menu and are linked from Evidence: Risk (`#/risk`) and Resilience Lab (`#/resilience`). And one endpoint, `/api/verdict`.
+Ten pages: Overview (`#/replay`: the recorded attack on two pools, the replay with its slider, how it works, the pool table), Price door (`#/door`), Check a pool (`#/check`), Live, Policy, Evidence, Proof (`#/proof`), Limits. Two more are not in the menu and are linked from Evidence: Risk (`#/risk`) and Resilience Lab (`#/resilience`). And one endpoint, `/api/verdict`.
 
 ## Run
 
@@ -12,7 +12,16 @@ npm test                            # the recorded attack, slider money and time
 npm run screenshots                 # needs `npm run preview` running
 ```
 
-Everything works offline except the live state, the wallet, Check a pool, Proof and the endpoint.
+Everything works offline except the live state, the wallet, Check a pool, Proof, a visitor's attack and the newest attack log on Price door, and the endpoint.
+
+## Price door
+
+`#/door` shows the contract in `docs/DOOR.md` next to an equal pool without it. Wording and layout are in `src/pages/Door.tsx`.
+
+- **The record** is `deployments/testnet-door.json`, written by `scripts/door.ts`. All addresses, amounts and transactions on the page come from it. After a new deployment, rebuild. Without the file the page only explains the door and its limits. If the story in it isn't finished, the visitor's attack still works and the recorded loans are left out.
+- **"Try to rob the pool yourself"** is `src/lib/rob.ts`. It makes a key in the browser and sends real testnet transactions in about a minute: a loan of $10 through the door, a wrong price, the same loan of $1,000 at both pools, and the normal price again. If a visitor closes the page in the middle, the next one waits until the wrong price is 40 seconds old and then writes the normal one.
+- **What counts as refused:** only the door's `Abnormal` and Blend's error 1224, because both need a wrong price. Every other failure is shown as unclear. What was lent is read from the wallet's balance, not from the answer.
+- **The attack log** is `summary.json` on the branch `attack-log`, read in the browser. If it can't be read, a copy in `eval/attack-log/summary.json` is shown with its date. Without either, the section is absent.
 
 ## Check a pool
 

@@ -13,7 +13,7 @@ for (const [tag, viewport] of [["desktop", { width: 1280, height: 900 }], ["phon
   const page = await browser.newPage({ viewport });
   page.on("console", (m) => m.type() === "error" && console.error(`${tag}: ${m.text()}`));
   page.on("pageerror", (e) => console.error(`${tag}: ${e.message}`));
-  for (const p of ["replay", "check", "proof", "live", "policy", "evidence", "limits"]) {
+  for (const p of ["replay", "door", "check", "proof", "live", "policy", "evidence", "limits"]) {
     // FixedV2.1, the only opened pool where borrowing is on.
     await page.goto(`${base}/#/${p}${p === "check" ? "/CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO" : ""}`);
     await page.waitForSelector("main h1");
