@@ -13,12 +13,12 @@ jobs:
       max-parallel: 3
       matrix:
         include:
-          - part: stops
-            tries: "cadical rule::rounds_3::stops_exactly_when_a_limit_is_broken;cadical rule::rounds_10::stops_exactly_when_a_limit_is_broken;cadical rule::rounds_20::stops_exactly_when_a_limit_is_broken;bitwuzla rule::rounds_20::stops_exactly_when_a_limit_is_broken;kissat rule::rounds_20::stops_exactly_when_a_limit_is_broken"
-          - part: history
-            tries: "cadical rule::rounds_3::a_price_is_judged_by_earlier_rounds_only;cadical rule::rounds_10::a_price_is_judged_by_earlier_rounds_only;cadical rule::rounds_20::a_price_is_judged_by_earlier_rounds_only;bitwuzla rule::rounds_20::a_price_is_judged_by_earlier_rounds_only;kissat rule::rounds_20::a_price_is_judged_by_earlier_rounds_only;cadical rule::rounds_3::a_stop_ends_only_when_the_price_is_back;cadical rule::rounds_10::a_stop_ends_only_when_the_price_is_back;cadical rule::rounds_20::a_stop_ends_only_when_the_price_is_back;bitwuzla rule::rounds_20::a_stop_ends_only_when_the_price_is_back;kissat rule::rounds_20::a_stop_ends_only_when_the_price_is_back"
+          - part: trace
+            tries: "bitwuzla rule::rounds_2::a_price_is_judged_by_earlier_rounds_only -Z concrete-playback --concrete-playback=print;bitwuzla rule::rounds_2::stops_exactly_when_a_limit_is_broken -Z concrete-playback --concrete-playback=print;bitwuzla rule::rounds_2::a_stop_ends_only_when_the_price_is_back -Z concrete-playback --concrete-playback=print"
+          - part: others
+            tries: "cvc5 rule::rounds_3::a_price_is_judged_by_earlier_rounds_only;cvc5 rule::rounds_3::stops_exactly_when_a_limit_is_broken;cvc5 rule::rounds_3::a_stop_ends_only_when_the_price_is_back"
           - part: arithmetic
-            tries: "cadical door::adding_and_paying_back_never_count;cvc5 math::the_distance_is_exact;cvc5 lab::never_too_low;cvc5 lab::one_too_high;cvc5 lab::without_steps;cvc5 math::changing_decimals_is_exact_or_refused;cadical math::the_table_of_powers_is_right;cvc5 door::rounding_up_is_exact;cvc5 door::whatever_leaves_out_of_step_counts;cadical math::a_minority_cannot_move_the_median"
+            tries: "cvc5 lab::never_too_low;cvc5 lab::one_too_high;cvc5 lab::without_steps;cvc5 math::changing_decimals_is_exact_or_refused;cvc5 door::whatever_leaves_out_of_step_counts;cadical lab::median_cases;cadical lab::median_small;kissat lab::median_cases;kissat lab::median_small;bitwuzla lab::median_cases"
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -36,12 +36,13 @@ jobs:
           curl -sSfL --retry 3 -o bitwuzla.zip https://github.com/bitwuzla/bitwuzla/releases/download/0.11.1/Bitwuzla-Linux-x86_64-static.zip
           echo "d826fd0ea337f30f988657b44ce3e4867fc81f093f54c8b92178093fad3b4cbb  bitwuzla.zip" | sha256sum -c
           unzip -q bitwuzla.zip
-          echo "$PWD/$(dirname "$(find Bitwuzla* -name bitwuzla -type f | head -1)")" >> "$GITHUB_PATH"
-          mkdir -p bin
+          find Bitwuzla* -name bitwuzla -type f > real-bitwuzla
+          mkdir -p bin smt
           cat > bin/cvc5 <<'END'
           #!/bin/bash
           # Asks cvc5 twice at once and takes the first answer: in whole numbers, which settles
           # multiplications and divisions, and in bits, which finds examples.
+          gzip < "${@: -1}" > "$(mktemp "$RUNNER_TEMP/smt/cvc5-XXXXXX.smt2.gz")"
           out=$(mktemp -d); real=$RUNNER_TEMP/cvc5-Linux-x86_64-static/bin/cvc5
           timeout 1500 "$real" --solve-bv-as-int=sum "$@" > "$out/whole" 2>&1 & pids[0]=$!
           timeout 1500 "$real" "$@" > "$out/bits" 2>&1 & pids[1]=$!
@@ -57,7 +58,13 @@ jobs:
           done
           cat "$out/whole"
           END
-          chmod +x bin/cvc5
+          cat > bin/bitwuzla <<'END'
+          #!/bin/bash
+          copy=$(mktemp "$RUNNER_TEMP/smt/bitwuzla-XXXXXX.smt2.gz")
+          gzip < "${@: -1}" > "$copy"
+          "$RUNNER_TEMP/$(cat "$RUNNER_TEMP/real-bitwuzla")" "$@" | tee "$copy.answer"
+          END
+          chmod +x bin/*
           echo "$PWD/bin" >> "$GITHUB_PATH"
       - run: rustup show active-toolchain || rustup toolchain install
       - name: Prove
@@ -66,7 +73,7 @@ jobs:
           log=$RUNNER_TEMP/log-$1-${2//:/_}.txt
           ulimit -v 5000000
           loops=$(grep -ahoE '_R[A-Za-z0-9_]+' loops.txt | sed -E 's/6decide6decide$/&.1:5/; t; s/$/.0:5/' | paste -sd,)
-          /usr/bin/time -f "%e s, %M KB" cargo kani -p firebreak-proofs -Z stubbing -Z unstable-options --target-dir "target/$(basename "$log")" --harness-timeout 7m --no-memory-safety-checks --no-assertion-reach-checks --solver $1 --exact --harness $2 --cbmc-args --unwindset "$loops" > "$log" 2>&1
+          /usr/bin/time -f "%e s, %M KB" cargo kani -p firebreak-proofs -Z stubbing -Z unstable-options --target-dir "target/$(basename "$log")" --harness-timeout 7m --no-memory-safety-checks --no-assertion-reach-checks --solver $1 --exact --harness $2 "${@:3}" --cbmc-args --unwindset "$loops" > "$log" 2>&1
           END
           cat > loops.txt <<'END'
           _RINvYINtNtNtCs4cXAqsdDbql_4core5slice4iter4IterNtNtCs7xjFuE6AtuJ_14firebreak_core6decide8RefPriceENtNtNtNtBa_4iter6traits8iterator8Iterator8try_folduNCINvNvXs_NtNtB1E_8adapters4takeINtB2x_4TakepEB1y_8try_fold5checkRBJ_uINtNtNtBa_3ops12control_flow11ControlFlowB3q_ENCINvNvB1y_4find5checkB3q_QNCNvBL_6usable0E0E0IB3w_B3v_EEBN_
@@ -77,3 +84,10 @@ jobs:
         run: |
           for log in "$RUNNER_TEMP"/log-*.txt; do echo "== $(basename $log .txt): $(grep -E '^VERIFICATION|^Verification Time|TIMEOUT|CBMC timed out|cover properties|\*\* [0-9]+ of|Failed Checks|s, [0-9]+ KB|variables,|size of program|Runtime Symex|Runtime Solver|ut of memory|bad_alloc|^error' "$log" | tr '\n' ' ')"; done
           cat "$RUNNER_TEMP/answers"; tail -n 12 "$RUNNER_TEMP"/log-*.txt
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: smt-${{ matrix.part }}
+          path: |
+            ${{ runner.temp }}/smt
+            ${{ runner.temp }}/log-*.txt

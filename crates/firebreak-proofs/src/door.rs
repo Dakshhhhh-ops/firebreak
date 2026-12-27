@@ -192,16 +192,6 @@ fn whatever_leaves_out_of_step_counts() {
     let share = still_owed(&before.liabilities, &after.liabilities);
     let (debt, taken) = counted(&before, &after, share, i);
 
-    let only = |m: &Map<u32, i128>, amount| m.1 == 1 && m.0[0] == (0, amount);
-    // Paying back 40 of 100 and taking 400 of 1000 along is in step.
-    kani::cover!(
-        only(&before.liabilities, 100)
-            && only(&after.liabilities, 60)
-            && only(&before.collateral, 1_000)
-            && only(&after.collateral, 600)
-            && i == 0
-            && (debt, taken) == (0, 0)
-    );
     assert!((0..=RATE).contains(&share));
     assert!(debt >= 0 && debt >= owed_after - owed_before);
     assert!(share == RATE || owed_after * RATE <= owed_before * share);

@@ -123,9 +123,9 @@ fn the_table_of_powers_is_right() {
 #[kani::solver(cvc5)]
 #[kani::stub(i128::checked_pow, power_of_ten)]
 fn changing_decimals_is_exact_or_refused() {
+    assert!(rescale(-39, 8, 7) == Some(-3));
     let (price, from, to): (i128, u32, u32) = kani::any();
     let answer = rescale(price, from, to);
-    kani::cover!(price == -39 && from == 8 && to == 7 && answer == Some(-3));
     if from > 38 || to > 38 {
         assert!(answer.is_none());
     } else if to >= from {
