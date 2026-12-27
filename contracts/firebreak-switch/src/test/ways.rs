@@ -209,6 +209,14 @@ fn a_round_without_a_price_holds_nobody() {
     }
 }
 
+/// The insurance fund that the pool asks. In some tests another contract stands before it.
+fn fund(t: &T) -> Address {
+    t.w.e.as_contract(&t.w.pool.address, || {
+        let s = t.w.e.storage().instance();
+        s.get(&Symbol::new(&t.w.e, "Backstop")).unwrap()
+    })
+}
+
 /// What is left of a loan whose collateral is gone becomes a debt of the pool's insurance
 /// fund, which sells it. A buyer needs no door for that, as little as a liquidator, and no
 /// new money leaves the pool. Through the door the debt counts like a loan.
@@ -220,10 +228,7 @@ fn a_debt_that_the_fund_sells_is_no_new_loan() {
         let (e, user) = (&t.w.e, &t.user.address);
         let (usdc, ustry, xlm) = (&t.w.usdc, &t.w.ustry, &t.w.xlm);
         let pool = pool::Client::new(e, &t.w.pool.address);
-        let fund = e.as_contract(&pool.address, || -> Address {
-            let s = e.storage().instance();
-            s.get(&Symbol::new(e, "Backstop")).unwrap()
-        });
+        let fund = fund(&t);
         if fund == t.w.backstop.address {
             return; // a stand-in, which sells nothing
         }
@@ -261,5 +266,23 @@ fn a_debt_that_the_fund_sells_is_no_new_loan() {
         assert!(t.holds(&t.spare).0 > 2 * counted);
         assert_eq!((owed(), t.door.used(usdc)), (before, counted));
         assert_eq!(t.w.status(), t.rest);
+    }
+}
+
+/// The pool asks its insurance fund before each change of its status, and the fund of BLNT
+/// Fixed first asks two exchange pools. While no answer comes, nothing gets through the
+/// door. Debts can still be paid straight at the pool, and the owners get everything back.
+#[test]
+fn the_way_out_needs_no_answer_from_the_fund() {
+    for t in both() {
+        let (loan, repay) = ((BORROW, &t.w.usdc, 1), (REPAY, &t.w.usdc, 1));
+        t.w.e.register_at(&fund(&t), Shrugs, ()); // it doesn't know that question
+        assert!(t.through(&t.user, &[loan]).is_err());
+        assert!(t.through(&t.user, &[repay]).is_err());
+        assert_eq!(t.direct(&t.user, &[repay]), Ok(()));
+        assert_eq!(t.w.status(), t.rest);
+        t.door.give_back(&t.owner);
+        assert_eq!(t.status_admin.get_owner(), Some(t.owner.clone()));
+        assert_eq!((t.w.status(), t.door.installed()), (t.rest, false));
     }
 }

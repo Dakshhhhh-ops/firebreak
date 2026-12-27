@@ -359,7 +359,8 @@ fn everything_but_the_status_is_refused() {
     assert_eq!((door.normal(), door.installed()), (min, true));
 }
 
-/// While the door is in charge nobody else commands the switch, not even its owners.
+/// While the door is in charge nobody else commands the switch: not its owners, and not
+/// somebody who signs for all that the pool itself would ask.
 #[test]
 fn only_the_door_gets_in() {
     let t = setup();
@@ -386,12 +387,15 @@ fn only_the_door_gets_in() {
     t.approve(&t.user);
     let xlm = TokenClient::new(e, &t.w.xlm);
     xlm.approve(user, &t.w.pool.address, &CAP, &until);
+    let paid = (user, &t.w.pool.address, UNIT).into_val(e);
+    let transfer = [call(&t.w.xlm, "transfer", paid, &[])];
     for (func, args) in calls {
+        let at_pool = call(&t.w.pool.address, func, args.clone(), &transfer);
         let invoke = call(switch, func, args, &[]);
-        for who in [us, &stranger] {
+        for (who, signed) in [(us, &invoke), (&stranger, &invoke), (user, &at_pool)] {
             e.mock_auths(&[MockAuth {
                 address: who,
-                invoke: &invoke,
+                invoke: signed,
             }]);
             assert_eq!(run(e, &invoke), Err(None), "{func}"); // for want of a signature
         }
