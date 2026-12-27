@@ -1,0 +1,109 @@
+{
+  "what": "The machine-readable half of RULE.md. scripts/forward-score.ts reads its limits from here.",
+  "start_utc": "2026-12-27T15:00:00Z",
+  "end_utc": "2026-12-29T16:00:00Z",
+  "publish_by_utc": "2026-12-29T18:00:00Z",
+  "thresholds": {
+    "file": "eval/thresholds.json",
+    "sha256": "24079e41f56f6cae97c4bfa0a9d61cdcc6d3778626582bdd06bb7fed13f1470e",
+    "used_part": "policy",
+    "second_price_source": "none"
+  },
+  "code": {
+    "contracts/firebreak-core/src/decide.rs": "d374b16ebdb5df9e591ba2a2018eb11f4cc519f80bab825ef39722b5aecd525b",
+    "contracts/firebreak-core/src/math.rs": "390e9906e57e16a805e04fd4d48f55f33de9712be04a754b91ca6d56b9e9ff90",
+    "packages/web/src/lib/decide.ts": "12b1ae292f50f8d8d6cb7defcfe857b986c5f59a6705c986b5be2f3ba3b975e2"
+  },
+  "round_seconds": 300,
+  "live_within_seconds": 300,
+  "clock_error_allowed_seconds": 60,
+  "alarm_ends_after_normal_rounds": 6,
+  "bar_live_pct": 95,
+  "feeds": [
+    {
+      "contract": "CALI2BYU2JE6WVRUFYTS6MSBNEHGJ35P4AVCZYF3B6QOE3QKOB2PLE6M",
+      "name": "Reflector, trades on the Stellar exchange",
+      "assets": [
+        {
+          "name": "XLM",
+          "feed_asset": "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA",
+          "pools_that_read_this_price": ["YieldBloxV2", "Orbit"]
+        },
+        {
+          "name": "EURC",
+          "feed_asset": "CDTKPWPLOURQA2SGTKTUQOWRCBZEORB4BWBOMJ3D3ZTQQSGE5F6JBQLV",
+          "pools_that_read_this_price": ["YieldBloxV2"]
+        },
+        {
+          "name": "AQUA",
+          "feed_asset": "CAUIKL3IYGMERDRUN6YSCLWVAKIFG5Q4YJHUKM4S4NJZQIA3BAS6OJPK",
+          "pools_that_read_this_price": ["YieldBloxV2"]
+        },
+        {
+          "name": "USTRY",
+          "feed_asset": "CBLV4ATSIWU67CFSQU2NVRKINQIKUZ2ODSZBUJTJ43VJVRSBTZYOPNUR",
+          "pools_that_read_this_price": ["YieldBloxV2", "Orbit"],
+          "pools_that_hold_it_but_use_another_price": ["Etherfuse"]
+        },
+        {
+          "name": "CETES",
+          "feed_asset": "CAL6ER2TI6CTRAY6BFXWNWA7WTYXUXTQCHUBCIBU5O6KM3HJFG6Z6VXV",
+          "pools_that_read_this_price": ["YieldBloxV2", "Orbit"],
+          "pools_that_hold_it_but_use_another_price": ["Etherfuse"]
+        },
+        {
+          "name": "USDGLO",
+          "feed_asset": "CB226ZOEYXTBPD3QEGABTJYSKZVBP2PASEISLG3SBMTN5CE4QZUVZ3CE",
+          "pools_that_read_this_price": [],
+          "pools_that_hold_it_but_use_another_price": ["YieldBloxV2"]
+        },
+        {
+          "name": "PYUSD",
+          "feed_asset": "CCCRWH6Q3FNP3I2I57BDLM5AFAT7O6OF6GKQOC6SSJNDAVRZ57SPHGU2",
+          "pools_that_read_this_price": [],
+          "pools_that_hold_it_but_use_another_price": ["YieldBloxV2"]
+        },
+        {
+          "name": "TESOURO",
+          "feed_asset": "CD6M4R2322BYCY2LNWM74PEBQAQ63SA3DUJLI3L4225U4ZVCLMSCBCIS",
+          "pools_that_read_this_price": [],
+          "pools_that_hold_it_but_use_another_price": ["Etherfuse"]
+        }
+      ]
+    },
+    {
+      "contract": "CAFJZQWSED6YAWZU3GWRTOCNPPCGBN32L7QV43XX5LZLFTK6JLN34DLN",
+      "name": "Reflector, prices from outside exchanges",
+      "assets": [
+        {
+          "name": "XLM",
+          "feed_asset": "XLM",
+          "pools_that_read_this_price": ["FixedV2.1", "FixedV2", "Forex", "Etherfuse"]
+        },
+        {
+          "name": "USDC",
+          "feed_asset": "USDC",
+          "pools_that_read_this_price": ["FixedV2.1", "FixedV2", "Etherfuse"],
+          "pools_that_hold_it_but_use_another_price": ["YieldBloxV2"]
+        },
+        {
+          "name": "EURC",
+          "feed_asset": "EURC",
+          "pools_that_read_this_price": ["FixedV2.1", "FixedV2"]
+        }
+      ]
+    }
+  ],
+  "not_scored": [
+    {
+      "pools": ["Orbit"],
+      "assets": ["oUSD"],
+      "why": "Neither feed has a price for it. The pool always counts it as exactly 1."
+    },
+    {
+      "pools": ["Forex"],
+      "assets": ["USDx", "EURx", "GBPx"],
+      "why": "Neither feed has a price for them. The pool gets them from a price source that does not answer the standard question for recent prices."
+    }
+  ]
+}
