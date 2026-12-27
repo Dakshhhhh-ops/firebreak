@@ -25,6 +25,7 @@ env:
   OUT: ${{ github.workspace }}/out
   MESSAGE: ${{ github.event.head_commit.message }}
   BRANCH: ${{ inputs.branch }}
+  MINUTES: 11 # until the big button: installing three browsers and building a site takes up to eight
   LOOK: ${{ contains(github.event.head_commit.message, '[look]') }}
 jobs:
   # Names a ledger that doesn't exist yet. Its hash decides who presses when, and which two come back.
