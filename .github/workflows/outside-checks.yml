@@ -1,84 +1,59 @@
 name: outside-checks
-# Tools made by others look at our code: Scout, cargo-audit, cargo-deny, npm audit and CodeQL.
-# What they found and what we answer: docs/OUTSIDE-CHECKS.md
 on:
   push:
     branches: [outside-checks]
-  schedule:
-    - cron: "17 5 * * 1" # every Monday
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  scout:
+  scout-image:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
-      - name: Scout 0.3.19, the maker's own image
-        run: |
+      - run: |
           docker run --rm -e SCOUT_OFFLINE=1 -v "$PWD:/scoutme" -w /scoutme --entrypoint bash \
             coinfabrik/scout@sha256:cd0cf6ae9687a340b8a511449c6594a7618475a94addacfb42ed233dd566647a -c '
-            set -ex
-            stellar --version; rustup show; cargo scout-audit --version || true
-            scout() { cargo scout-audit --local-detectors /scout-audit/nightly --scout-source /scout-audit --output-format raw-single-json --output-path "$@"; }
-            scout scout-contracts.json -- --locked || echo "FAILED contracts"
-            sed -i "s/crate-type = \[\"rlib\"\]/crate-type = [\"cdylib\", \"rlib\"]/" contracts/firebreak-core/Cargo.toml
-            scout scout-core.json -- --locked --package firebreak-core --features contract || echo "FAILED core"
-            scout list -- --locked --list-detectors || true
+            set -x
+            df -h / | tail -1; free -g | head -2
+            cd /scout-audit/apps/cargo-scout-audit/crates/scout-driver
+            rustup run nightly-2025-09-18 cargo build --release > /tmp/driver.log 2>&1; echo "driver: $?"; tail -70 /tmp/driver.log
+            command -v cmake perl make gcc cc clang pkg-config
           '
+  scout-source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      SCOUT_OFFLINE: 1
+      T: nightly-2025-09-18
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: stellar/stellar-cli@f2a7b74175c34585f3b30a1abf42a2d41cbcc390 # v30.0.1
+        with:
+          version: 30.0.1
+      - name: Build Scout from its source
+        run: |
+          set -x
+          rustup toolchain install $T --profile minimal -c rustc-dev -c llvm-tools-preview -t wasm32v1-none
+          mkdir "$RUNNER_TEMP/scout" && cd "$RUNNER_TEMP/scout" && git init -q && git fetch -q --depth 1 https://github.com/CoinFabrik/scout-audit 15166918b9d50b3e8dc4bd3d84f37e04e0ded6fe && git checkout -q FETCH_HEAD
+          cd apps/cargo-scout-audit
+          time cargo install --path crates/cargo-scout-audit --locked 2>&1 | tail -15
+          time cargo install dylint-link --locked 2>&1 | tail -5
+          cd crates/scout-driver && time cargo build --release --locked 2>&1 | tail -30
+      - name: Scout
+        run: |
+          set -x
+          scout() { cargo scout-audit -v --local-detectors "$RUNNER_TEMP/scout/nightly" --scout-source "$RUNNER_TEMP/scout" --output-format raw-single-json --output-path "$@"; }
+          scout scout-contracts.json -- --locked || echo "FAILED contracts"
+          sed -i 's/crate-type = \["rlib"\]/crate-type = ["cdylib", "rlib"]/' contracts/firebreak-core/Cargo.toml
+          scout scout-core.json -- --locked --package firebreak-core --features contract || echo "FAILED core"
+          ls -la scout-*.json
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: scout
           path: scout-*.json
-
-  dependencies:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with:
-          persist-credentials: false
-      - uses: taiki-e/install-action@fa9a24974447b01f323a039fb99616ba813a2037 # v2.91.10
-        with:
-          tool: cargo-audit@0.23.0,cargo-deny@0.22.3
-      - run: cargo audit || true
-      - run: cargo audit --file packages/web/rule/Cargo.lock || true
-      - run: cargo deny --locked list || true
-      - run: cargo deny --locked check || true
-      - run: |
-          for p in sdk web census; do
-            echo "== $p, what we ship"; (cd packages/$p && npm audit --omit=dev) || true
-            echo "== $p, everything"; (cd packages/$p && npm audit) || true
-          done
-
-  codeql:
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      max-parallel: 2
-      matrix:
-        language: [javascript-typescript, rust, actions]
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with:
-          persist-credentials: false
-      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
-        with:
-          languages: ${{ matrix.language }}
-          build-mode: none
-          queries: security-extended
-      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
-        with:
-          upload: never
-          output: sarif
-      - run: |
-          jq -r '.runs[] | (.tool.driver | "\(.name) \(.semanticVersion)"), (.results[] | "\(.ruleId) \(.locations[0].physicalLocation.artifactLocation.uri):\(.locations[0].physicalLocation.region.startLine) \(.message.text)")' sarif/*.sarif
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: codeql-${{ matrix.language }}
-          path: sarif
