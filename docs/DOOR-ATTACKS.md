@@ -82,7 +82,7 @@ This runs all of the above, with every kind of request alone and 16 cases of ran
 
 It takes about 7 minutes on GitHub's machines ([a run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52166437985)). They also did a longer search, by [`door-long-runs.yml`](../.github/workflows/door-long-runs.yml): [the run of 27 December 2026](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52144459067). It did everything twice, on the contract's native code and on the built files in [`deployments/wasm`](../deployments/wasm), which are the ones on the test network. All tests of the door pass on both.
 
-**These counts are from version 1 of the door.** Both searches have to be repeated on version 2, the present one, and so do the [mistakes that we plant](MUTANTS.md) in the door.
+**These counts are from version 1 of the door.** Both searches have to be repeated on version 2, the present one. The [mistakes that we plant](MUTANTS.md) in the door were put into version 2.
 
 | Search | Native code | Built files |
 |---|---|---|

@@ -28,12 +28,9 @@ jobs:
       - name: The same tests on Blend v2, the pool they were written for, with nothing left out
         if: ${{ !cancelled() }}
         run: env -u FIREBREAK_POOL cargo test --locked -p firebreak-switch
-      - name: The door alone on BLNT V3's pool, as an admin with every right
+      - name: The door alone on BLNT V3's pool, which reads our feed itself, as an admin with every right
         if: ${{ !cancelled() }}
         run: FIREBREAK_POOL=blnt-v3-feed cargo test --locked -p firebreak-door
-      - name: The same with BLNT's price contract between the feed and the pool
-        if: ${{ !cancelled() }}
-        run: cargo test --locked -p firebreak-door
   files:
     runs-on: ubuntu-latest
     timeout-minutes: 75
