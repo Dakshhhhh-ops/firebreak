@@ -36,6 +36,6 @@ jobs:
       - run: sha256sum contracts/firebreak-door/src/lib.rs
       - name: One mistake at a time, only the comparison looks
         env:
-          PROPTEST_CASES: 60
+          PROPTEST_CASES: 100
           MODEL_STEPS: 300
         run: node scripts/mutants/compare.ts ${{ matrix.part }}/4

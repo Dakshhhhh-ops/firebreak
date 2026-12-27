@@ -1938,7 +1938,7 @@ impl<'a> Sim<'a> {
 fn contracts_and_reference_agree_after_every_step() {
     let number = |name, other| std::env::var(name).map_or(other, |n| n.parse().unwrap());
     let seed: u64 = number("PROPTEST_RNG_SEED", 1);
-    let (count, steps) = (number("PROPTEST_CASES", 4), number("MODEL_STEPS", 60));
+    let (count, steps) = (number("PROPTEST_CASES", 2), number("MODEL_STEPS", 60));
     let rounds = recorded();
     let all = RefCell::new((0, BTreeMap::<String, u64>::new()));
     let mut runner = TestRunner::new(ProptestConfig {
