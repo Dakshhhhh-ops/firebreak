@@ -10,11 +10,7 @@
 | F04 | [Local performance measurement](../scripts/measure-watcher.mjs) | The saved run measures successful local watcher steps with real Blend bytecode. |
 | F05 | [Watcher heartbeat](../crates/watcher/src/bot.rs) | Per-target JSON health, errors, progress and recent poll latency. |
 | F06 | [Independent watcher state test](../crates/watcher/src/local.rs) | Alternate the unavailable operator over 20 full incident cycles. Both instances run in one test process. |
-| F07 | [Market evidence](RISK-AND-NATIVE.md) | Two on-chain quotes, an external trade and recorded order book. Shared source risk remains. |
 | F08 | Durable time-based and repeat notices | Review flags go to stdout. Operators control forwarding. No automated pool change. |
-| F09 | [DAO review book](../contracts/firebreak-review/src/lib.rs) | A governance decision is bound to the original evidence. No automatic repricing. |
-| F10–F11 | [Local native integration and oracle adapter](../contracts/firebreak-native) | A newly configured pool asks the adapter for prices. Existing pools keep their own oracle. |
-| F12 | [Separate collateral paths](../contracts/firebreak-native/src/test.rs) | An unrelated borrower can borrow against XLM while the USTRY-backed loan fails in the same test pool. Existing Blend pools gain no new admin controls. |
 
 ## Inspect testnet without a signing key
 
@@ -77,21 +73,3 @@ Run `node scripts/measure-watcher.mjs` from the repository root. It executes the
 - **Historical replay** selects saved runs from [replay-yieldblox.json](../eval/replay-yieldblox.json). The first loan was 328 seconds after the first abnormal round and 23 seconds after the accepted round. Ties lose. The historical restrictions list comes from [results.json](../eval/results.json). Per-asset durations can overlap and must not be presented as unique pool downtime.
 - **Local failover** uses two separate Watch objects and transport adapters against one local policy and guardian with Blend pool WASM. Each cycle forces one operator offline, confirms the other triggers, checks borrowing is refused and verifies that rejoining creates no duplicate. Recovery must fail at five clean rounds and succeed at six. A subsequent loan must succeed. The next cycle swaps roles.
 - **Scope** covers local contract calls, not independent hosts, transaction fees, production RPC throughput, signed transaction confirmation or network failover time. The checked-in debug run recorded 20 cycles with trigger p50/p95 of 50.565/81.064 ms and recovery p50/p95 of 90.357/132.893 ms. Use the timestamp and host in the JSON. A refreshed run will have different numbers.
-
-## Governance and isolation experiments
-
-The review book is initialized with a policy address. A caller supplies the pool, asset, original incident ID, original evidence hash and baseline, proposed positive baseline in the same feed units, endorsement choice and a nonzero report hash. Store the underlying report externally with exact bytes and provenance. The contract asks the policy's DAO for authorization, checks the current incident and records a single decision with the ledger and DAO address. It cannot change the policy, release the hold, replace the original baseline or prove that an external report is truthful. The test uses a real local policy in Shadow mode. Normal Soroban archival and restoration requirements apply.
-
-The isolation experiment supplies XLM for a second borrower in a three-reserve test pool. With USTRY price disagreement the first loan fails, while the second borrower receives 10 USDC. Pool status stays 1. This is evidence for separate positions in an adapter-configured pool. Mixed collateral or a shared bad debt asset can still affect more than one position. Native changes to reserve permissions on existing pools require Blend support.
-
-Build and verify both experiments locally with Stellar CLI 30.0.1:
-
-```powershell
-stellar contract build --locked --package firebreak-review
-stellar contract build --locked --package firebreak-native
-stellar contract build --locked --package thin-market-oracle
-$env:FIREBREAK_WASM_DIR = (Resolve-Path target/wasm32v1-none/release).Path
-try { cargo test --locked -p firebreak-review -p firebreak-native } finally { Remove-Item Env:FIREBREAK_WASM_DIR }
-```
-
-The tests use local fixtures. No adapter, reviewer, market-depth reporter or pool change was deployed.

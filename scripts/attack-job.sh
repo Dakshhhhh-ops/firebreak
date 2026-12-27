@@ -7,7 +7,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export GIT_TERMINAL_PROMPT=0
-minutes=${ATTACK_MINUTES:-330} every=${ATTACK_PUBLISH_SECONDS:-600}
+minutes=${ATTACK_MINUTES:-25} every=${ATTACK_PUBLISH_SECONDS:-600} # 25 instead of 330 until version 2 of the door is on main, so that its pools take over soon
 remote=${ATTACK_REMOTE:-https://github.com/${GITHUB_REPOSITORY:-}}
 # The token goes to git through the environment, so it is in no command line and no file.
 if [[ $remote == https://github.com/* ]]; then

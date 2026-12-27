@@ -62,14 +62,14 @@ node scripts/proof-table.ts --check
 
 ## Prepare the proof
 
-Run the two Stellar builds in [the technical guide](RISK-AND-NATIVE.md#reproduce-the-integration) before the presentation. With both WASMs ready, run the six tests from PowerShell:
+Run the two Stellar builds in [the technical guide](../experiments/RISK-AND-NATIVE.md#reproduce-the-integration) before the presentation. With both WASMs ready, run the six tests from PowerShell:
 
 ```powershell
 $env:FIREBREAK_WASM_DIR = (Resolve-Path target/wasm32v1-none/release).Path
 try { cargo test --locked -p firebreak-native } finally { Remove-Item Env:FIREBREAK_WASM_DIR }
 ```
 
-Show the assertions in [the test source](../contracts/firebreak-native/src/test.rs) alongside the results. The control and protected pool each process a direct 10-token borrowing request using test collateral. This demonstrates how a disagreement changes the result. It does not measure how much money would have been saved in February.
+Show the assertions in [the test source](../experiments/firebreak-native/src/test.rs) alongside the results. The control and protected pool each process a direct 10-token borrowing request using test collateral. This demonstrates how a disagreement changes the result. It does not measure how much money would have been saved in February.
 
 ## Optional evidence walkthrough
 

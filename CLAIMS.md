@@ -253,8 +253,8 @@ An experiment. It has run only in local tests.
 
 | Claim | Source | How to check |
 |---|---|---|
-| It gives no price when two feeds disagree, or when the depth report is missing, old or too small. A new loan then fails on Blend's own code | `contracts/firebreak-native/src/test.rs` | `cargo test --locked -p firebreak-native` |
-| Neither Reflector feed in our XLM snapshot fits it. The exchange feed names XLM by symbol, and the Stellar DEX feed quotes in USDC | `contracts/firebreak-native/src/lib.rs` `assess`; feed IDs in `eval/risk-snapshot.json` | Call `lastprice` with the XLM token address on the first feed, and `base` on the second |
+| It gives no price when two feeds disagree, or when the depth report is missing, old or too small. A new loan then fails on Blend's own code | `experiments/firebreak-native/src/test.rs` | `cargo test --locked -p firebreak-native` |
+| Neither Reflector feed in our XLM snapshot fits it. The exchange feed names XLM by symbol, and the Stellar DEX feed quotes in USDC | `experiments/firebreak-native/src/lib.rs` `assess`; feed IDs in `eval/risk-snapshot.json` | Call `lastprice` with the XLM token address on the first feed, and `base` on the second |
 
 ## Testnet
 

@@ -131,7 +131,7 @@ function prepare() {
   remove(COPY);
   remove(BIN);
   // The sources Cargo needs to load the workspace, and nothing else.
-  for (const f of ['Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', 'contracts', 'vendor', 'deployments/wasm']) {
+  for (const f of ['Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', 'contracts', 'experiments', 'vendor', 'deployments/wasm']) {
     cpSync(join(ROOT, f), join(COPY, f), { recursive: true, filter: (p) => basename(p) !== 'test_snapshots' });
   }
   for (const c of readdirSync(join(ROOT, 'crates'))) {
@@ -382,7 +382,7 @@ function writeTable() {
     ...(runs.length ? [`Run from ${runs[0].at} to ${runs.at(-1)!.at} (UTC), on commit ${commits.map((c) => `\`${c}\``).join(' and ')}, plus the tests we added for the mistakes nobody noticed at first.${plus} The raw results on the final contract code are in \`scripts/mutants/results.jsonl\`; the first core run was on an earlier round and is not in there.`, ''] : []),
     `We picked the ${MUTANTS.length} mistakes by hand. The counts say how the tests do on these. They are not a coverage figure. A mistake that doesn\'t compile or times out doesn\'t count as caught. The named test is the first one that failed; others may fail too.`,
     '',
-    'Before any result counts, the unbroken code has to pass and a known mistake has to be caught. A mistake that gets past the native tests also has to get past the same tests on the built WASMs. Run it with `node scripts/mutants/run.ts`: it works on a copy and never changes the repo\'s contracts. The parts of the price door and of the switch ran on GitHub\'s machines, with [this workflow](../.github/workflows/mutants.yml). The list is `scripts/mutants/list.ts`, and the script writes this file.',
+    'Before any result counts, the unbroken code has to pass and a known mistake has to be caught. A mistake that gets past the native tests also has to get past the same tests on the built WASMs. Run it with `node scripts/mutants/run.ts`: it works on a copy and never changes the repo\'s contracts. The parts of the price door and of the switch run on GitHub\'s machines, with [this workflow](../.github/workflows/mutants.yml). The list is `scripts/mutants/list.ts`, and the script writes this file.',
     '',
     '## Nobody noticed at first',
     '',

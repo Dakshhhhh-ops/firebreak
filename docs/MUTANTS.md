@@ -7,17 +7,18 @@ Passing tests only mean something if they fail when the code is wrong. So we put
 | The rule (firebreak-core) | 23 | 23 | 0 | 0 | 0 | 0 |
 | The guardian | 15 | 15 | 0 | 0 | 0 | 0 |
 | The policy engine | 16 | 16 | 0 | 0 | 0 | 0 |
-| The price door | 51 | 51 | 0 | 0 | 0 | 0 |
+| The price door | 61 | 0 | 0 | 0 | 0 | 61 |
+| The switch | 39 | 0 | 0 | 0 | 0 | 39 |
 
-Run from 2026-12-24T01:31Z to 2026-12-27T17:30Z (UTC), on commit `aaf1fa2` and `c478620`, plus the tests we added for the mistakes nobody noticed at first. The raw results on the final contract code are in `scripts/mutants/results.jsonl`; the first core run was on an earlier round and is not in there.
+Run from 2026-12-24T01:31Z to 2026-12-24T01:35Z (UTC), on commit `aaf1fa2`, plus the tests we added for the mistakes nobody noticed at first. The raw results on the final contract code are in `scripts/mutants/results.jsonl`; the first core run was on an earlier round and is not in there.
 
-We picked the 105 mistakes by hand. The counts say how the tests do on these. They are not a coverage figure. A mistake that doesn't compile or times out doesn't count as caught. The named test is the first one that failed; others may fail too.
+We picked the 154 mistakes by hand. The counts say how the tests do on these. They are not a coverage figure. A mistake that doesn't compile or times out doesn't count as caught. The named test is the first one that failed; others may fail too.
 
-Before any result counts, the unbroken code has to pass and a known mistake has to be caught. A mistake that gets past the native tests also has to get past the same tests on the built WASMs. Run it with `node scripts/mutants/run.ts`: it works on a copy and never changes the repo's contracts. The price door's part ran on GitHub's machines, with [this workflow](../.github/workflows/mutants.yml). The list is `scripts/mutants/list.ts`, and the script writes this file.
+Before any result counts, the unbroken code has to pass and a known mistake has to be caught. A mistake that gets past the native tests also has to get past the same tests on the built WASMs. Run it with `node scripts/mutants/run.ts`: it works on a copy and never changes the repo's contracts. The parts of the price door and of the switch run on GitHub's machines, with [this workflow](../.github/workflows/mutants.yml). The list is `scripts/mutants/list.ts`, and the script writes this file.
 
 ## Nobody noticed at first
 
-15 of the 105 got past the tests we had when they were first tried.
+17 of the 154 got past the tests we had when they were first tried.
 
 - **C03. A price dated up to an hour in the future counts as fresh.** A missing test. The tests only tried a price dated thousands of years ahead, never one just past the 60 second limit. Now caught by `core: a_price_dated_more_than_a_minute_ahead_is_junk`.
 - **C06. With exactly the required history the stop stays off for one more round.** A missing test. The history was always far too short or more than enough, never exactly the minimum. Now caught by `core: exactly_the_required_history_is_enough`.
@@ -31,9 +32,11 @@ Before any result counts, the unbroken code has to pass and a known mistake has 
 - **G11. Lifting a freeze also lifts a stricter status that Blend itself set since then.** A missing test. Every test froze again before restoring, so none restored after Blend had set its own status. Now caught by `guardian: restore_leaves_a_status_that_blend_set_alone`.
 - **P02. Shadow mode freezes the pool whenever the guardian lets it.** A missing test. The Shadow test used a guardian that could not have frozen anything, so an ignored refusal looked the same as not trying. Now caught by `policy: a_replaced_policy_starts_in_shadow_again`.
 - **P12. Replacing an Active policy keeps it Active, without the checks that going Active needs.** A missing test. No test looked at the mode after an Active policy was replaced. Now caught by `policy: a_replaced_policy_starts_in_shadow_again`.
-- **D09. The asset of a flash loan that stays as a debt is not judged.** A missing test. New collateral, new loans and old debts were tried with a bad price, the asset of a flash loan was not. Now caught by `door: prices::every_asset_held_or_asked_for_counts_and_no_other`.
-- **D37. A borrower may end up with an asset that nobody judged.** With Blend it changes nothing. Blend gives nobody a debt or collateral that the request does not name, and the door judges all of those before it opens. The line is a second lock, for a pool that behaves in another way. A test with a made-up pool now checks it. Now caught by `door: prices::a_debt_that_the_request_does_not_name_fails`.
-- **D46. A flash loan beside an auction goes unseen.** A missing test. A loan and a withdrawal beside an auction were tried, a flash loan was not. Now caught by `door: blend::a_liquidator_who_keeps_the_debt_needs_the_door`.
+- **D09. The asset of a flash loan that stays as a debt is not judged.** A missing test. New collateral, new loans and old debts were tried with a bad price, the asset of a flash loan was not. Not run on this code yet.
+- **D37. A borrower may end up with an asset that nobody judged.** With Blend it changes nothing. Blend gives nobody a debt or collateral that the request does not name, and the door judges all of those before it opens. The line is a second lock, for a pool that behaves in another way. A test with a made-up pool now checks it. Not run on this code yet.
+- **D46. A flash loan beside an auction goes unseen.** A missing test. A loan and a withdrawal beside an auction were tried, a flash loan was not. Not run on this code yet.
+- **S33. Anybody can send requests past the door.** A missing test, but no way to a loan: the switch closes the pool before it passes anything on. The test tried strangers, and nobody who had signed for all that the pool itself asks. Not run on this code yet.
+- **S35. Anybody can ask for a flash loan past the door.** The same missing test, and no way to a loan either: the switch closes the pool first. Not run on this code yet.
 
 ## The rule (firebreak-core)
 
@@ -183,57 +186,67 @@ Before any result counts, the unbroken code has to pass and a known mistake has 
 
 | Id | What goes wrong | Result |
 |---|---|---|
-| D01 | After one request the pool stays open for everybody. | caught by `door: blend::a_flash_loan_receiver_cannot_call_back` |
-| D02 | The pool may use a price that nobody judged. | caught by `door: prices::decimals_are_converted` |
-| D03 | A gap of exactly the allowed size is refused. | caught by `door: prices::the_price_the_pool_uses_must_be_the_judged_one` |
-| D04 | One feed alone is enough, so a bad price that is held for 50 minutes gets through. | caught by `door: prices::the_engines_rule_alone_would_let_the_patient_attacker_through` |
-| D05 | When a required second source is silent, the refusal names the wrong reason. | caught by `door: prices::without_a_second_source_nothing_passes` |
-| D06 | What the borrower already holds or owes is not judged. | caught by `door: blend::a_false_liquidation_can_be_cancelled` |
-| D07 | Collateral that a request brings is not judged. | caught by `door: blend::a_liquidator_who_repays_at_once_is_not_held_up` |
-| D08 | The asset that is borrowed is not judged. | caught by `door: blend::a_liquidator_who_repays_at_once_is_not_held_up` |
-| D09 | The asset of a flash loan that stays as a debt is not judged. | caught by `door: prices::every_asset_held_or_asked_for_counts_and_no_other` |
-| D10 | The collateral that an auction brings is not judged. | caught by `door: blend::a_fill_is_judged_by_what_it_brings` |
-| D11 | A loan passes on an old price or on too little history. | caught by `door: prices::missing_stale_or_too_little_history_is_refused` |
-| D12 | An abnormal price is reported as one that could not be judged. | caught by `door: blend::a_false_liquidation_can_be_cancelled` |
-| D13 | A bad price also stops people who end without debt. | caught by `door: prices::a_request_that_ends_without_debt_is_never_refused` |
-| D14 | A refusal leaves no record on the ledger. | caught by `door: prices::a_bad_price_is_refused_and_recorded` |
-| D15 | What left in the hour before is forgotten, so twice the limit per hour can leave within 60 minutes. | caught by `door: ceiling::a_blocker_pays_almost_nothing_and_the_owner_can_end_it` |
-| D16 | The hours never roll on, so a limit that was used up stays used up for about a day. | caught by `door: ceiling::a_debt_taken_over_counts_like_a_loan` |
-| D17 | New debt does not count against the limit per hour. | caught by `door: blend::a_liquidator_who_repays_at_once_is_not_held_up` |
-| D18 | Collateral taken out does not count against the limit per hour. | caught by `door: blend::a_liquidator_who_keeps_the_debt_needs_the_door` |
-| D19 | The rules for people in debt also bind those who end without one, so a liquidator who pays everything back and takes the collateral is refused. | caught by `door: blend::a_liquidator_who_repays_at_once_is_not_held_up` |
-| D20 | A loan or a withdrawal can hide behind an auction in the same request. | caught by `door: blend::a_liquidator_who_keeps_the_debt_needs_the_door` |
-| D21 | A debt taken over from an auction does not count, so with two false sources any debt moves onto worthless collateral at once. Our first version had this hole, and our own attack found it. | caught by `door: blend::a_liquidator_who_keeps_the_debt_needs_the_door` |
-| D22 | A request that uses up exactly the limit is refused. | caught by `door: ceiling::the_ceiling_itself_is_allowed` |
-| D23 | Giving the pool back leaves it closed. | caught by `door: owner::between_two_doors_the_pool_stays_closed` |
-| D24 | After giving the pool back, the door still acts as if it were in charge. | caught by `door: owner::give_back_returns_everything_in_one_call` |
-| D25 | Giving the pool back only offers the role, although the new admin signed too. | caught by `door: owner::give_back_needs_nothing_but_the_owner` |
-| D26 | Installing again leaves an old offer open, so somebody can take over a closed pool later. | caught by `door: owner::installing_again_withdraws_an_open_offer` |
-| D27 | A pool that is already closed can be installed, and the number to go back to is lost. | caught by `door: owner::a_pool_that_is_already_closed_cannot_be_installed` |
-| D28 | Changing the number opens the pool for everybody. | caught by `door: owner::between_two_doors_the_pool_stays_closed` |
-| D29 | The new number of the owner is forgotten. | caught by `door: owner::between_two_doors_the_pool_stays_closed` |
-| D30 | Anybody can use the functions of the owner. | caught by `door: owner::give_back_needs_nothing_but_the_owner` |
-| D31 | The borrower signs only the call to the pool, so that signature also works outside the door. | caught by `door: blend::a_false_liquidation_can_be_cancelled` |
-| D32 | The payer signs only the call to the pool, so that signature also works outside the door. | caught by `door: blend::borrower_payer_and_receiver_can_differ` |
-| D33 | The owner can set a rule that never lets anything pass, because the asset has no second source. | caught by `door: owner::a_rule_needs_a_policy_with_a_second_source` |
-| D34 | Decimals are not converted, so a true price looks wrong. | caught by `door: prices::decimals_are_converted` |
-| D35 | A door that is not in charge fails without saying why. | caught by `door: owner::before_installation_the_pool_is_as_it_was` |
-| D36 | An asset without a rule passes. | caught by `door: prices::an_asset_without_a_rule_or_a_policy_is_refused` |
-| D37 | A borrower may end up with an asset that nobody judged. | caught by `door: prices::a_debt_that_the_request_does_not_name_fails` |
-| D38 | Amounts are rounded down, so each loan can count up to one smallest unit less than its shares are worth. | caught by `door: blend::a_liquidator_who_keeps_the_debt_needs_the_door` |
-| D39 | The debt that shrank most decides, so paying back most of one small debt frees most of the collateral from the limit. | caught by `door: ceiling::collateral_counts_in_full_unless_every_debt_shrinks` |
-| D40 | What has to stay after a repayment is rounded down, in favour of the borrower. | caught by `door: ceiling::splitting_an_exit_frees_nothing_more` |
-| D41 | A new debt beside a repaid one is overlooked, so collateral leaves uncounted. | caught by `door: blend::a_liquidator_who_keeps_the_debt_needs_the_door` |
-| D42 | The part that is still owed is rounded down, in favour of the borrower. | caught by `door: ceiling::splitting_an_exit_frees_nothing_more` |
-| D43 | Paying back in step no longer frees collateral from the limit. | caught by `door: ceiling::collateral_beyond_the_repaid_part_counts` |
-| D44 | An amount so large that the math overflows counts as nothing. | caught by `door: ceiling::an_overflow_fails` |
-| D45 | Collateral taken out beside an auction goes unseen. | caught by `door: blend::a_liquidator_who_keeps_the_debt_needs_the_door` |
-| D46 | A flash loan beside an auction goes unseen. | caught by `door: blend::a_liquidator_who_keeps_the_debt_needs_the_door` |
-| D47 | A liquidator who pays everything back and takes the collateral in the same request is refused. | caught by `door: blend::a_liquidator_who_repays_at_once_is_not_held_up` |
-| D48 | The limit is checked against this hour only, not together with the hour before. | caught by `door: ceiling::a_blocker_pays_almost_nothing_and_the_owner_can_end_it` |
-| D49 | A loan can hide behind a bad debt taken over from the insurance fund. | caught by `door: ceiling::a_bad_debt_taken_over_counts_like_a_loan` |
-| D50 | What a bad debt from the insurance fund brings is not judged. | caught by `door: ceiling::a_bad_debt_taken_over_counts_like_a_loan` |
-| D51 | If the role was offered to the owner by mistake, the door closes a pool that it has no power over. Our own attack found this one, too. | caught by `door: owner::install_fails_if_the_role_was_offered_to_the_owner` |
+| D01 | After one request the pool stays open for everybody. | not run on this code yet |
+| D02 | The pool may use a price that nobody judged. | not run on this code yet |
+| D03 | A gap of exactly the allowed size is refused. | not run on this code yet |
+| D04 | One feed alone is enough, so a bad price that is held for 50 minutes gets through. | not run on this code yet |
+| D05 | When a required second source is silent, the refusal names the wrong reason. | not run on this code yet |
+| D06 | What the borrower already holds or owes is not judged. | not run on this code yet |
+| D07 | Collateral that a request brings is not judged. | not run on this code yet |
+| D08 | The asset that is borrowed is not judged. | not run on this code yet |
+| D09 | The asset of a flash loan that stays as a debt is not judged. | not run on this code yet |
+| D10 | The collateral that an auction brings is not judged. | not run on this code yet |
+| D11 | A loan passes on an old price or on too little history. | not run on this code yet |
+| D12 | An abnormal price is reported as one that could not be judged. | not run on this code yet |
+| D13 | A bad price also stops people who end without debt. | not run on this code yet |
+| D14 | A refusal leaves no record on the ledger. | not run on this code yet |
+| D15 | What left in the hour before is forgotten, so twice the limit per hour can leave within 60 minutes. | not run on this code yet |
+| D16 | The hours never roll on, so a limit that was used up stays used up for about a day. | not run on this code yet |
+| D17 | New debt does not count against the limit per hour. | not run on this code yet |
+| D18 | Collateral taken out does not count against the limit per hour. | not run on this code yet |
+| D19 | The rules for people in debt also bind those who end without one, so a liquidator who pays everything back and takes the collateral is refused. | not run on this code yet |
+| D20 | A loan or a withdrawal can hide behind an auction in the same request. | not run on this code yet |
+| D21 | A debt taken over from an auction does not count, so with two false sources any debt moves onto worthless collateral at once. Our first version had this hole, and our own attack found it. | not run on this code yet |
+| D22 | A request that uses up exactly the limit is refused. | not run on this code yet |
+| D23 | Giving the pool back leaves it closed. | not run on this code yet |
+| D24 | After giving the pool back, the door still acts as if it were in charge. | not run on this code yet |
+| D25 | Giving the pool back only offers the role, although the new admin signed too. | not run on this code yet |
+| D26 | Installing again leaves an old offer open, so somebody can take over a closed pool later. | not run on this code yet |
+| D27 | A pool that is already closed can be installed, and the number to go back to is lost. | not run on this code yet |
+| D28 | Changing the number opens the pool for everybody. | not run on this code yet |
+| D29 | The new number of the owner is forgotten. | not run on this code yet |
+| D30 | Anybody can use the functions of the owner. | not run on this code yet |
+| D31 | The borrower signs only the call to the pool, so that signature also works outside the door. | not run on this code yet |
+| D32 | The payer signs only the call to the pool, so that signature also works outside the door. | not run on this code yet |
+| D33 | The owner can set a rule that never lets anything pass, because the asset has no second source. | not run on this code yet |
+| D34 | Decimals are not converted, so a true price looks wrong. | not run on this code yet |
+| D35 | A door that is not in charge fails without saying why. | not run on this code yet |
+| D36 | An asset without a rule passes. | not run on this code yet |
+| D37 | A borrower may end up with an asset that nobody judged. | not run on this code yet |
+| D38 | Amounts are rounded down, so each loan can count up to one smallest unit less than its shares are worth. | not run on this code yet |
+| D39 | The debt that shrank most decides, so paying back most of one small debt frees most of the collateral from the limit. | not run on this code yet |
+| D40 | What has to stay after a repayment is rounded down, in favour of the borrower. | not run on this code yet |
+| D41 | A new debt beside a repaid one is overlooked, so collateral leaves uncounted. | not run on this code yet |
+| D42 | The part that is still owed is rounded down, in favour of the borrower. | not run on this code yet |
+| D43 | Paying back in step no longer frees collateral from the limit. | not run on this code yet |
+| D44 | An amount so large that the math overflows counts as nothing. | not run on this code yet |
+| D45 | Collateral taken out beside an auction goes unseen. | not run on this code yet |
+| D46 | A flash loan beside an auction goes unseen. | not run on this code yet |
+| D47 | A liquidator who pays everything back and takes the collateral in the same request is refused. | not run on this code yet |
+| D48 | The limit is checked against this hour only, not together with the hour before. | not run on this code yet |
+| D49 | A loan can hide behind a bad debt taken over from the insurance fund. | not run on this code yet |
+| D50 | What a bad debt from the insurance fund brings is not judged. | not run on this code yet |
+| D51 | If the role was offered to the owner by mistake, the door closes a pool that it has no power over. Our own attack found this one, too. | not run on this code yet |
+| D52 | A loan at a false price passes if it comes with a deposit. | not run on this code yet |
+| D53 | A flash loan at a false price passes. | not run on this code yet |
+| D54 | A loan counts as something that is brought in, so it passes at any price. | not run on this code yet |
+| D55 | Collateral taken out counts as something that is brought in, so it leaves at any price. | not run on this code yet |
+| D56 | A debt can be taken over from an auction at any price. | not run on this code yet |
+| D57 | While one source is wrong, a borrower can't end a liquidation, until the collateral is gone. An earlier version of the door did that. | not run on this code yet |
+| D58 | While a price is refused, a borrower can't end a liquidation by paying back. | not run on this code yet |
+| D59 | While a price is refused, a borrower can't end a liquidation with more collateral. | not run on this code yet |
+| D60 | While a price is refused, a list with a plain deposit in it needs more than the pool itself asks. | not run on this code yet |
+| D61 | An owner whose engine has failed looks for a missing rule. | not run on this code yet |
 
 <details><summary>The exact changes</summary>
 
@@ -290,5 +303,105 @@ Before any result counts, the unbroken code has to pass and a known mistake has 
 | D49 | firebreak-door/src/lib.rs | `if takes && has(&[FILL_LIQUIDATION, FILL_BAD_DEBT]) {` | `if takes && has(&[FILL_LIQUIDATION]) {` |
 | D50 | firebreak-door/src/lib.rs | `FILL_LIQUIDATION \| FILL_BAD_DEBT => {` | `FILL_LIQUIDATION => {` |
 | D51 | firebreak-door/src/lib.rs | `if c.get_admin() != me { return Err(Error::NotInstalled); }` | (removed) |
+| D52 | firebreak-door/src/lib.rs | `requests.iter().all(\|r\| BRINGS` | `requests.iter().any(\|r\| BRINGS` |
+| D53 | firebreak-door/src/lib.rs | `let brings = loan.is_none() && requests` | `let brings = requests` |
+| D54 | firebreak-door/src/lib.rs | `const BRINGS: [u32; 4] = [0, SUPPLY_COLLATERAL, 5, 9];` | `const BRINGS: [u32; 5] = [0, SUPPLY_COLLATERAL, BORROW, 5, 9];` |
+| D55 | firebreak-door/src/lib.rs | `const BRINGS: [u32; 4] = [0, SUPPLY_COLLATERAL, 5, 9];` | `const BRINGS: [u32; 5] = [0, SUPPLY_COLLATERAL, WITHDRAW_COLLATERAL, 5, 9];` |
+| D56 | firebreak-door/src/lib.rs | `const BRINGS: [u32; 4] = [0, SUPPLY_COLLATERAL, 5, 9];` | `const BRINGS: [u32; 5] = [0, SUPPLY_COLLATERAL, FILL_LIQUIDATION, 5, 9];` |
+| D57 | firebreak-door/src/lib.rs | `const BRINGS: [u32; 4] = [0, SUPPLY_COLLATERAL, 5, 9];` | `const BRINGS: [u32; 3] = [0, SUPPLY_COLLATERAL, 5];` |
+| D58 | firebreak-door/src/lib.rs | `const BRINGS: [u32; 4] = [0, SUPPLY_COLLATERAL, 5, 9];` | `const BRINGS: [u32; 3] = [0, SUPPLY_COLLATERAL, 9];` |
+| D59 | firebreak-door/src/lib.rs | `const BRINGS: [u32; 4] = [0, SUPPLY_COLLATERAL, 5, 9];` | `const BRINGS: [u32; 3] = [0, 5, 9];` |
+| D60 | firebreak-door/src/lib.rs | `const BRINGS: [u32; 4] = [0, SUPPLY_COLLATERAL, 5, 9];` | `const BRINGS: [u32; 3] = [SUPPLY_COLLATERAL, 5, 9];` |
+| D61 | firebreak-door/src/lib.rs | `_ => return Err(Why::EngineFailed),` | `_ => return Err(Why::NoRule),` |
+
+</details>
+
+## The switch
+
+| Id | What goes wrong | Result |
+|---|---|---|
+| S01 | The door closes and the pool stays open, so anybody can borrow straight at the pool. | not run on this code yet |
+| S02 | A pool that its owners froze rests on ice, where Blend's own rule can open it. | not run on this code yet |
+| S03 | When Blend refuses to close the pool, the door leaves it open and says nothing. | not run on this code yet |
+| S04 | When Blend refuses to open a frozen pool, its owners get it back frozen, and nobody can deposit. | not run on this code yet |
+| S05 | While many of those who insure the pool want to leave, its owners can't take it back from the door. | not run on this code yet |
+| S06 | A pool whose owners leave the status to Blend's own rule lends nothing any more. | not run on this code yet |
+| S07 | The closed pool can rest at status 0, where anybody can borrow. | not run on this code yet |
+| S08 | A switch can be deployed with any status for the closed pool, also an open one. | not run on this code yet |
+| S09 | Anybody can replace the offer that the owners made. | not run on this code yet |
+| S10 | Owners who sign the hand-over at somebody else's switch lose their status admin. | not run on this code yet |
+| S11 | A pool that its owners froze opens with the first request through the door. | not run on this code yet |
+| S12 | The first request through the door opens a pool that its owners never opened. | not run on this code yet |
+| S13 | A pool that Blend's own rule governs is held open from now on. | not run on this code yet |
+| S14 | When a successor hands the pool to a door, the former owners stay in command of it. | not run on this code yet |
+| S15 | Anybody can take the status admin, and with it the pool. | not run on this code yet |
+| S16 | Former owners can still choose where the pool rests, until the successor's door is in charge. | not run on this code yet |
+| S17 | While the door is in charge, the owners can't choose where the pool rests. | not run on this code yet |
+| S18 | Anybody can choose where the pool rests. | not run on this code yet |
+| S19 | The owners' choice where the pool rests counts only from the next request on. | not run on this code yet |
+| S20 | A call of `close` says that it worked, although no door is in charge and nothing is closed. | not run on this code yet |
+| S21 | After Blend's own rule opened the pool, nobody can close it with a call. | not run on this code yet |
+| S22 | Anybody can offer the role to themselves and take the pool. | not run on this code yet |
+| S23 | The role moves to somebody who has not agreed. | not run on this code yet |
+| S24 | A door can close a pool whose status admin it didn't get, and never open it again. | not run on this code yet |
+| S25 | Somebody who was offered the status admin before the door came can take it afterwards. | not run on this code yet |
+| S26 | The owners get the role back, but not the status admin. | not run on this code yet |
+| S27 | Anybody can open the pool with one call. | not run on this code yet |
+| S28 | A change of another pool setting is reported as done, and nothing happened. | not run on this code yet |
+| S29 | Any other number opens the pool, also one that is meant to keep it closed. | not run on this code yet |
+| S30 | Anybody can stop the pool, or lift a stop by its owners. | not run on this code yet |
+| S31 | A stop by the owners ends at once. | not run on this code yet |
+| S32 | When the owners end their stop, the pool stands open until the next request. | not run on this code yet |
+| S33 | Anybody can send requests past the door. | not run on this code yet |
+| S34 | After Blend's own rule opened the pool, the door pays a loan at a false price. | not run on this code yet |
+| S35 | Anybody can ask for a flash loan past the door. | not run on this code yet |
+| S36 | After Blend's own rule opened the pool, the door pays a flash loan at a false price. | not run on this code yet |
+| S37 | A change that a status admin can't make is reported as done. | not run on this code yet |
+| S38 | Owners who name somebody else's door by mistake give their pool away. | not run on this code yet |
+| S39 | If the old door gives the pool straight to a successor's door, the former owners can still choose where it rests. | not run on this code yet |
+
+<details><summary>The exact changes</summary>
+
+| Id | File | Original | Replacement |
+|---|---|---|---|
+| S01 | firebreak-switch/src/lib.rs | `set(&e, Key::Closed, closed);` | `set(&e, Key::Closed, false);` |
+| S02 | firebreak-switch/src/lib.rs | `if owners == LEVEL_FROZEN { via.set_status(&c.address, &LEVEL_FROZEN); } else if get(e, Key::Closed) {` | `if get(e, Key::Closed) {` |
+| S03 | firebreak-switch/src/lib.rs | `via.set_status(&c.address, &get(e, Key::Rest));` | `let _ = via.try_set_status(&c.address, &get::<u32>(e, Key::Rest));` |
+| S04 | firebreak-switch/src/lib.rs | `let _ = via.try_set_status(&c.address, &LEVEL_ON_ICE);` | (removed) |
+| S05 | firebreak-switch/src/lib.rs | `via.try_set_status(&c.address, &owners).is_err()` | `{ via.set_status(&c.address, &owners); false }` |
+| S06 | firebreak-switch/src/lib.rs | `c.update_status(); // Blend's own rule decides: active, on ice or frozen` | (removed) |
+| S07 | firebreak-switch/src/lib.rs | `if ![LEVEL_ON_ICE, LEVEL_FROZEN].contains(&pool_status) {` | `if ![0, LEVEL_ON_ICE, LEVEL_FROZEN].contains(&pool_status) {` |
+| S08 | firebreak-switch/src/lib.rs | `set_rest(&e, closed_status);` | `set(&e, Key::Rest, closed_status);` |
+| S09 | firebreak-switch/src/lib.rs | `pub fn hand_over(e: Env, door: Address, live_until_ledger: u32) -> Result<(), Error> { require_admin(&e);` | `pub fn hand_over(e: Env, door: Address, live_until_ledger: u32) -> Result<(), Error> {` |
+| S10 | firebreak-switch/src/lib.rs | `if theirs != owner \|\| ![Some(owner.clone()), Some(me.clone())].contains(&now) {` | `if theirs != owner {` |
+| S11 | firebreak-switch/src/lib.rs | `s @ (0 \| LEVEL_ON_ICE \| LEVEL_FROZEN) => s,` | `s @ (0 \| LEVEL_ON_ICE) => s,` |
+| S12 | firebreak-switch/src/lib.rs | `SETUP => LEVEL_FROZEN,` | `SETUP => 0,` |
+| S13 | firebreak-switch/src/lib.rs | `_ => LEVEL_UNSTABLE,` | `_ => 0,` |
+| S14 | firebreak-switch/src/lib.rs | `set(&e, Key::Owner, owner); set(&e, Key::Status, status);` | `set(&e, Key::Status, status);` |
+| S15 | firebreak-switch/src/lib.rs | `pub fn return_status_admin(e: Env, to: Address, live_until_ledger: u32) { require_admin(&e);` | `pub fn return_status_admin(e: Env, to: Address, live_until_ledger: u32) {` |
+| S16 | firebreak-switch/src/lib.rs | `if door == Some(admin.clone()) {` | `if door.is_some() {` |
+| S17 | firebreak-switch/src/lib.rs | `if door == Some(admin.clone()) { get(e, Key::Owner) } else { admin }` | `let _ = door; admin` |
+| S18 | firebreak-switch/src/lib.rs | `owner(&e).require_auth(); set_rest(&e, pool_status);` | `set_rest(&e, pool_status);` |
+| S19 | firebreak-switch/src/lib.rs | `set_rest(&e, pool_status); if get(&e, Key::Closed) { settle(&e); }` | `set_rest(&e, pool_status);` |
+| S20 | firebreak-switch/src/lib.rs | `if !get::<bool>(&e, Key::Closed) { return Err(Error::NotClosed); }` | (removed) |
+| S21 | firebreak-switch/src/lib.rs | `return Err(Error::NotClosed); } settle(&e);` | `return Err(Error::NotClosed); }` |
+| S22 | firebreak-switch/src/lib.rs | `pub fn propose_admin(e: Env, new_admin: Address) { require_admin(&e);` | `pub fn propose_admin(e: Env, new_admin: Address) {` |
+| S23 | firebreak-switch/src/lib.rs | `offer.require_auth();` | (removed) |
+| S24 | firebreak-switch/src/lib.rs | `if c.get_owner() != Some(me.clone()) { return Err(Error::NotReady); }` | (removed) |
+| S25 | firebreak-switch/src/lib.rs | `c.transfer_ownership(if home { &owner } else { &me }, &e.ledger().sequence()); if home {` | `if home { c.transfer_ownership(&owner, &e.ledger().sequence());` |
+| S26 | firebreak-switch/src/lib.rs | `if home { &owner } else { &me }` | `&me` |
+| S27 | firebreak-switch/src/lib.rs | `) -> Result<(), Error> { require_admin(&e); let cfg = pool_client(&e).get_config();` | `) -> Result<(), Error> { let cfg = pool_client(&e).get_config();` |
+| S28 | firebreak-switch/src/lib.rs | `if !same \|\| !(closed \|\| min_collateral == cfg.min_collateral) {` | `if !(closed \|\| min_collateral == cfg.min_collateral) {` |
+| S29 | firebreak-switch/src/lib.rs | `if !same \|\| !(closed \|\| min_collateral == cfg.min_collateral) {` | `if !same {` |
+| S30 | firebreak-switch/src/lib.rs | `pub fn set_status(e: Env, pool_status: u32) { require_admin(&e);` | `pub fn set_status(e: Env, pool_status: u32) {` |
+| S31 | firebreak-switch/src/lib.rs | `set(&e, Key::Status, pool_status); settle(&e);` | `settle(&e);` |
+| S32 | firebreak-switch/src/lib.rs | `set(&e, Key::Status, pool_status); settle(&e);` | `set(&e, Key::Status, pool_status);` |
+| S33 | firebreak-switch/src/lib.rs | `to: Address, requests: Vec<pool::Request>, ) -> pool::Positions { require_admin(&e);` | `to: Address, requests: Vec<pool::Request>, ) -> pool::Positions {` |
+| S34 | firebreak-switch/src/lib.rs | `if get(&e, Key::Closed) { settle(&e); } pool_client(&e).submit` | `pool_client(&e).submit` |
+| S35 | firebreak-switch/src/lib.rs | `flash_loan: pool::FlashLoan, requests: Vec<pool::Request>, ) -> pool::Positions { require_admin(&e);` | `flash_loan: pool::FlashLoan, requests: Vec<pool::Request>, ) -> pool::Positions {` |
+| S36 | firebreak-switch/src/lib.rs | `if get(&e, Key::Closed) { settle(&e); } pool_client(&e).flash_loan` | `pool_client(&e).flash_loan` |
+| S37 | firebreak-switch/src/lib.rs | `_metadata: pool::ReserveConfig, ) -> Result<(), Error> { Err(Error::StatusOnly)` | `_metadata: pool::ReserveConfig, ) -> Result<(), Error> { Ok(())` |
+| S38 | firebreak-switch/src/lib.rs | `if theirs != owner \|\| ![Some(owner.clone()), Some(me.clone())].contains(&now) {` | `if ![Some(owner.clone()), Some(me.clone())].contains(&now) {` |
+| S39 | firebreak-switch/src/lib.rs | `if door == Some(admin.clone()) {` | `if get(e, Key::Closed) {` |
 
 </details>

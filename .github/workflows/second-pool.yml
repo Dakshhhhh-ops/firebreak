@@ -23,16 +23,20 @@ jobs:
         with:
           persist-credentials: false
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-      - run: cargo test --locked -p firebreak-switch -- --nocapture --skip "$LEFT_OUT"
+      - name: The switch on BLNT V3's pool, without the one test of the emergency stop (LEFT_OUT, above)
+        run: cargo test --locked -p firebreak-switch -- --nocapture --skip "$LEFT_OUT"
       - name: The same tests on Blend v2, the pool they were written for, with nothing left out
         if: ${{ !cancelled() }}
         run: env -u FIREBREAK_POOL cargo test --locked -p firebreak-switch
       - name: The door alone on BLNT V3's pool, as an admin with every right
         if: ${{ !cancelled() }}
         run: FIREBREAK_POOL=blnt-v3-feed cargo test --locked -p firebreak-door
+      - name: The same with BLNT's price contract between the feed and the pool
+        if: ${{ !cancelled() }}
+        run: cargo test --locked -p firebreak-door
   files:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 75
     env:
       FIREBREAK_WASM_DIR: ${{ github.workspace }}/deployments/wasm
     steps:
@@ -40,12 +44,16 @@ jobs:
         with:
           persist-credentials: false
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-      - run: |
+      - name: The switch on BLNT V3's pool, without the one test of the emergency stop (LEFT_OUT, above)
+        run: |
           sha256sum deployments/wasm/{firebreak_switch,firebreak_door,firebreak_policy,thin_market_oracle}.wasm vendor/blnt-v3/*.wasm
           cargo test --locked -p firebreak-switch -- --nocapture --skip "$LEFT_OUT"
       - name: The door alone, as in the other job
         if: ${{ !cancelled() }}
         run: FIREBREAK_POOL=blnt-v3-feed cargo test --locked -p firebreak-door -- --nocapture
+      - name: What the same loan costs on Blend v2, for the comparison
+        if: ${{ !cancelled() }}
+        run: env -u FIREBREAK_POOL cargo test --locked -p firebreak-switch what_the_way_through_the_door_costs -- --nocapture
       - name: 600 random series of calls
         if: ${{ !cancelled() }}
         run: PROPTEST_CASES=600 cargo test --locked -p firebreak-switch random -- --nocapture

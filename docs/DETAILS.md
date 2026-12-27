@@ -245,11 +245,10 @@ What it runs on:
 | `contracts/firebreak-door` | The price door, for new pools ([DOOR.md](DOOR.md)) |
 | `contracts/firebreak-guardian` | The stop: the pool's admin |
 | `contracts/firebreak-policy` | The policy engine: `trigger`, `recover`, `resolve`. The door asks it about each price |
-| `contracts/firebreak-native` | Experiment, not deployed: a price source for new Blend pools |
-| `contracts/firebreak-review` | Experiment, not deployed: a record of the owners' decision about one incident |
 | `contracts/fixtures/` | The test price feed, and a receiver for flash loans that the attacks use |
 | `crates/watcher` | The trigger bot (`firebreak-watcher`) |
 | `crates/backfill`, `crates/replay-lab` | Evaluation and replay |
 | `packages/web` | The dashboard |
 | `packages/sdk`, `packages/census`, `scripts/` | Chain tools, mainnet census, deploy and verify, the attack log |
 | `examples/` | An app that borrows through the price door, with Blend's own toolkit |
+| `experiments/` | [Earlier ideas](../experiments): tested, not deployed, and not part of the lock |
