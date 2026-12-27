@@ -27,3 +27,24 @@ jobs:
             stellar contract build --locked --package "$p" --out-dir built
           done
           FIREBREAK_WASM_DIR="$PWD/built" cargo test --locked -p firebreak-switch -- --nocapture
+  file: # on Windows, because the deployed files are built there, see same-code.yml
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: stellar/stellar-cli@f2a7b74175c34585f3b30a1abf42a2d41cbcc390 # v30.0.1
+        with:
+          version: 30.0.1
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - run: |
+          stellar contract build --locked --package firebreak-switch --out-dir built
+          sha256sum built/firebreak_switch.wasm contracts/firebreak-switch/src/lib.rs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: firebreak_switch
+          path: built/firebreak_switch.wasm

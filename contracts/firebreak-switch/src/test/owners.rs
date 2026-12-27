@@ -348,8 +348,11 @@ fn the_status_admin_waits_for_a_new_owner_who_has_not_signed() {
     t.door.install();
     t.status_admin.accept_ownership(); // the offer is now the switch's own
     assert_eq!(owner(), t.switch.address);
-    // A successor gets the role first and the status admin with a second call.
+    // A successor who hasn't signed `give_back` takes the role with one call and
+    // the status admin with the next.
     t.door.give_back(&to);
+    assert_eq!(t.switch.get_admin(), t.door.address);
+    t.switch.accept_admin();
     assert_eq!(
         (t.switch.get_admin(), owner()),
         (to.clone(), t.switch.address.clone())
@@ -382,16 +385,16 @@ fn the_way_out_does_not_depend_on_the_insurance() {
     assert_eq!(t.direct(&t.user, &loan), Ok(()));
 }
 
-/// Both need to own the status admin. So a pool has the emergency brake or the door.
+/// Both need to own the status admin. So a pool has the emergency stop or the door.
 #[test]
-fn the_brake_and_the_door_exclude_each_other() {
+fn the_emergency_stop_and_the_door_exclude_each_other() {
     let t = setup();
     let e = &t.w.e;
-    let brake = e.register(Guardian, (&t.owner, None::<Address>));
-    let accept = GuardianClient::new(e, &brake).try_accept_status_admin(&t.status_admin.address);
+    let stop = e.register(Guardian, (&t.owner, None::<Address>));
+    let accept = GuardianClient::new(e, &stop).try_accept_status_admin(&t.status_admin.address);
     let wrong_owner = Err(Some(firebreak_guardian::Error::WrongOwner as u32));
     assert_eq!(code(accept), wrong_owner);
-    let offer = (&brake, t.soon()).into_val(e);
+    let offer = (&stop, t.soon()).into_val(e);
     let offer = call(&t.status_admin.address, "transfer_ownership", offer, &[]);
     e.mock_auths(&[MockAuth {
         address: &t.owner,
