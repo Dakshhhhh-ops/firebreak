@@ -308,7 +308,7 @@ fn sweep(rest: u32) {
         assert_eq!((worked[0] > 0, worked[1] > 0), (true, door));
         total += calls;
     }
-    std::println!("rests at {rest}: {total} calls in all, none opened the pool or added debt");
+    std::println!("In all {total} calls at this level, and none opened the pool or added debt");
     let pairs = std::env::var("SWITCH_PAIRS").is_ok();
     assert_eq!(total, if pairs { 121_440 } else { 3_960 });
 }
