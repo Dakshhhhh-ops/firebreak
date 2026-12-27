@@ -64,7 +64,7 @@ The census also found five more pools: four that were never opened, and one on i
 
 ## The incident, 22 Feb 2026 (UTC)
 
-On 22 Feb 2026 a bad USTRY price let an attacker borrow about $10.87M from the YieldBlox pool on Blend. The pool's price check refused the bad price once, then accepted it when it was published a second time. Changing the pool needed a governor vote with a delay of about 7 days.
+On 22 Feb 2026 a bad USTRY price let an attacker borrow about $10.87M from the YieldBlox pool on Blend. The pool's price check refused the bad price once, then accepted it when it was published a second time. New borrowing stopped 71 minutes after the last loan. Blend has a rule for that: when enough of a pool's insurance fund asks to leave, anyone can switch borrowing off. A 4-of-7 account [asked](https://stellar.expert/explorer/public/tx/3612b6b1913c62744e6a3a9bc9fc237e01580f128229a550732de3cd31033453) at 01:35:08 UTC, and somebody [switched it off](https://stellar.expert/explorer/public/tx/e351d036a15a91b5de3d5d2f8717a82adfffe171ce147398c1d44a56ee3e4a88) 30 seconds later. A vote by the pool's owners is slower: the governor's waiting times, read on 16 Dec 2026, add up to about 7 days.
 
 | Time | Ledger | Event |
 |---|---|---|
@@ -74,6 +74,7 @@ On 22 Feb 2026 a bad USTRY price let an attacker borrow about $10.87M from the Y
 | 00:20:50 | 61340371 | Borrow 1: 14,000 USDC |
 | 00:22:09 | 61340384 | Borrow 2: 1,000,196 USDC |
 | 00:24:27 | 61340408 | Borrow 3: 61,249,278 XLM |
+| 01:35:08 | 61341139 | A 4-of-7 account asks to take its deposit out of the pool's insurance fund |
 | 01:35:38 | 61341144 | The pool goes on ice through Blend's backstop rules, not through its admin |
 
 Sources: [stellarindex.io incident page](https://stellarindex.io/incidents/2026-02-22-yieldblox-pool-oracle-exploit/) and the transactions in `fixtures/yieldblox-2026-02`.

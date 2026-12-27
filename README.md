@@ -2,7 +2,7 @@
 
 Built for [Stellar Hacks: Full Orbit](https://dorahacks.io/hackathon/stellar-hacks-full-orbit), December 2026. Judges: [JUDGE.md](JUDGE.md) is a three-minute tour.
 
-**What broke.** On 22 Feb 2026 one bad price let an attacker borrow about $10.87M from YieldBlox, a pool on the Stellar lending protocol Blend. The pool's owners needed about 7 days to change anything.
+**What broke.** On 22 Feb 2026 one bad price let an attacker borrow about $10.87M from YieldBlox, a pool on the Stellar lending protocol Blend. It took three loans in 217 seconds. New borrowing [stopped](https://stellar.expert/explorer/public/tx/e351d036a15a91b5de3d5d2f8717a82adfffe171ce147398c1d44a56ee3e4a88) 71 minutes after the last one.
 
 **What this does.** A pool's owners decide in advance what counts as a bad price. When one appears on-chain, anyone can stop new borrowing, and the contract checks the price itself. People can still withdraw and repay.
 
