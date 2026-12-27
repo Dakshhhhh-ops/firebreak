@@ -60,10 +60,9 @@ fn the_distance_is_exact() {
     }
 }
 
-/// The exact product, as the number of whole 2^64s and the rest. `b` stays below 2^34.
-fn times(a: u128, b: u128) -> (u128, u128) {
-    let low = (a & u64::MAX as u128) * b;
-    ((a >> 64) * b + (low >> 64), low & u64::MAX as u128)
+/// `bps` basis points of `from`, rounded up. In two parts, because the product may not fit.
+fn part(bps: u128, from: u128) -> u128 {
+    bps * (from / 10_000) + (bps * (from % 10_000)).div_ceil(10_000)
 }
 
 /// For larger gaps the second formula is never too low, and at most one basis point too high.
@@ -81,8 +80,8 @@ fn a_huge_distance_is_at_most_one_too_high() {
             && bps == 751
     );
     let (bps, from) = (bps as u128, from as u128);
-    assert!(bps == u32::MAX as u128 || times(gap, 10_000) < times(from, bps + 1));
-    assert!(bps == 0 || times(from, bps - 1) <= times(gap, 10_000));
+    assert!(bps == u32::MAX as u128 || gap < part(bps + 1, from));
+    assert!(bps == 0 || part(bps - 1, from) <= gap);
 }
 
 #[kani::proof]

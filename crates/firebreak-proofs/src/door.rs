@@ -16,12 +16,34 @@ impl Map<u32, i128> {
         m
     }
 
-    fn iter(&self) -> impl Iterator<Item = (u32, i128)> + '_ {
-        self.0[..self.1].iter().copied()
+    fn iter(&self) -> Entries<'_> {
+        Entries(self, 0)
     }
 
     fn get(&self, key: u32) -> Option<i128> {
-        self.iter().find(|e| e.0 == key).map(|e| e.1)
+        let mut found = None;
+        for i in 0..8 {
+            if i < self.1 && self.0[i].0 == key {
+                found = Some(self.0[i].1);
+            }
+        }
+        found
+    }
+}
+
+struct Entries<'a>(&'a Map<u32, i128>, usize);
+
+impl Iterator for Entries<'_> {
+    type Item = (u32, i128);
+
+    fn next(&mut self) -> Option<(u32, i128)> {
+        let i = self.1;
+        self.1 += 1;
+        if i < 8 && i < self.0 .1 {
+            Some(self.0 .0[i])
+        } else {
+            None
+        }
     }
 }
 
