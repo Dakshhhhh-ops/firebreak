@@ -31,6 +31,7 @@ jobs:
       - name: Every number in the README matches its source
         run: node scripts/proof-table.ts --check
       - run: make test-js
+      - run: npm ci --ignore-scripts --prefix scripts/ten-visitors
       - name: Types of the SDK and of scripts/
         run: npm run typecheck
         working-directory: packages/sdk

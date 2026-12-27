@@ -1,5 +1,5 @@
 // Trouble on purpose: what does a simulated visitor see when something around the site fails? The rules and the results: docs/TEN-VISITORS.md
-//   node trouble.ts [part of a name | none | door | live]   runs every case, or only those with this in their name or on these pools
+//   node trouble.ts [part of a name | none | pools]   runs every case, or only those with this in their name, or those that leave the test pools alone, or those that use them
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { BrowserContext, Page, Route } from 'playwright';
@@ -150,7 +150,7 @@ async function run(c: Case) {
 }
 
 mkdirSync(join(OUT, 'shots'), { recursive: true });
-const cases = CASES.filter((c) => c.lane === process.argv[2] || c.name.includes(process.argv[2] ?? '')), results: Awaited<ReturnType<typeof run>>[] = [];
+const cases = CASES.filter((c) => (process.argv[2] === 'pools' ? c.lane !== 'none' : c.lane === process.argv[2]) || c.name.includes(process.argv[2] ?? '')), results: Awaited<ReturnType<typeof run>>[] = [];
 const lane = async (which: Case[]) => { for (const c of which) results.push(await run(c)); };
 const quiet = cases.filter((c) => c.lane === 'none'), half = Math.ceil(quiet.length / 2);
 await Promise.all([lane(cases.filter((c) => c.lane === 'door')), lane(cases.filter((c) => c.lane === 'live')), lane(quiet.slice(0, half)), lane(quiet.slice(half))]);

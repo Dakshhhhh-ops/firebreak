@@ -135,7 +135,8 @@ const FIRST = 'https://mainnet.sorobanrpc.com/**', THIRD = 'https://soroban-rpc.
 const spare = async (v: Visitor, page: Page, on: boolean) => {
   if (['firefox', 'safari'].includes(v.name)) return;
   if (on) await page.route(FIRST, async (route) => {
-    const r = await route.fetch({ url: THIRD });
+    // Firefox also takes zstd, which route.fetch can't unpack.
+    const r = await route.fetch({ url: THIRD, headers: { ...route.request().headers(), 'accept-encoding': 'gzip' } });
     await route.fulfill({ status: r.status(), headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: await r.text() });
   }); else await page.unroute(FIRST);
 };
