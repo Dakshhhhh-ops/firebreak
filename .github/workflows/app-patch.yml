@@ -42,7 +42,7 @@ jobs:
           printf "\nNEXT_PUBLIC_LOCKS='{\"%s\":\"%s\"}'\n" "$(id testnet-door door_pool)" "$(id testnet-door door)" >> .env.testnet
           tail -n 2 .env.testnet
           mkdir ../copies
-      - run: npm ci --no-audit --no-fund
+      - run: npx --yes npm@11.13.0 ci --no-audit --no-fund # the npm that the app's package.json names; older ones reject its lock file
       - name: The app as it is
         run: npx tsc --noEmit && npm run build:testnet && mv out ../copies/as-it-is
       - name: Only the address changed
