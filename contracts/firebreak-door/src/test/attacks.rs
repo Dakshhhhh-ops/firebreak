@@ -829,8 +829,8 @@ fn one_loan_or_withdrawal_anywhere_in_a_list_is_judged() {
         asset: t.w.usdc.clone(),
         contract: t.w.flash_receiver.clone(),
     };
-    for list in [&[(DELETE_AUCTION, user, 0)] as &Requests, &[]] {
-        let r = t.door.try_flash_loan(user, &loan, &t.requests(list));
+    for list in [std::vec![(DELETE_AUCTION, user, 0)], std::vec![]] {
+        let r = t.door.try_flash_loan(user, &loan, &t.requests(&list));
         assert_eq!(answer(r), bad);
     }
     assert_eq!(t.through(&t.user, &[(DELETE_AUCTION, user, 0)]), DONE);
