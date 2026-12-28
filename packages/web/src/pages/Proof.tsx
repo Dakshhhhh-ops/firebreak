@@ -29,7 +29,7 @@ function Receipt({ id, r }: { id: string; r: Result | undefined }) {
   return (
     <div className={`receipt ${s}`}>
       <p className="kicker">{WORD[s]}</p>
-      <h3>{c.title}</h3>
+      <p className="title">{c.title}</p>
       <p>{r && r !== "checking" && ("unknown" in r ? r.unknown : r.detail)}</p>
       <p className="links-row">{c.links.map((l) => <a key={l.href} href={l.href} target="_blank" rel="noreferrer">{l.label}</a>)}</p>
     </div>

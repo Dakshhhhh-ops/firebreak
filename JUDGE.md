@@ -29,7 +29,7 @@ Start at [Run it yourself](https://firebreak-stellar.vercel.app/#/run): no walle
 | | Do this | What you see |
 |---|---|---|
 | 1 | Open [this page](https://firebreak-stellar.vercel.app/#/rob) and choose a lie. A minute | One source lies, or every source suddenly lies: the lock refuses. Every source has lied for the whole price history: it pays |
-| 2 | Open [the proof page](https://firebreak-stellar.vercel.app/#/proof) and press "Check all 17 claims now". Half a minute | "17 passed, 0 failed", about the old lock and older tools. Your browser asks Stellar's servers, not us |
+| 2 | Open [the proof page](https://firebreak-stellar.vercel.app/#/proof) and press the "Check all" button. Half a minute | "0 failed", about both versions of the lock and older tools. Two of the claims are our known losses. Your browser asks Stellar's servers, not us |
 | 3 | Open [Fixed v2.1](https://firebreak-stellar.vercel.app/#/check/CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO), a real pool. 10 to 20 seconds | "Our lock fits this pool, with a small contract in between", and what it would not check there. Its owners haven't agreed to anything, and we tell them to wait for an audit |
 
 Everybody shares the test pools, so a page may wait. If one stops, press again. [This picture](docs/img/dry-run.gif) works offline.

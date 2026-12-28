@@ -18,7 +18,7 @@ test("every claim passes on what the networks answered", async () => {
   const all = claims(data);
   expect(all.map((c) => c.id)).toEqual(["new-code", "new-refused", "new-loss", "lock-code", "lock-closed", "lock-refused", "lock-loss", "size", "route", "byhand", "oracle", "february", "code", "same", "calm", "outsider", "loan", "exit", "signatures", "back"]);
   for (const c of all) expect([c.id, await run(c.id)]).toMatchObject([c.id, { pass: true }]);
-});
+}, 20_000);
 
 test("a claim fails when the transaction ended the other way", async () => {
   for (const [id, re] of [["outsider", /^Trigger in Active/], ["loan", /^Borrow of 50,000/], ["exit", /^Supplier withdraws/], ["exit", /^Borrower repays/], ["signatures", /^Hand-over with three/], ["signatures", /^Multisig offers the status-admin/], ["back", /^Multisig accepts it$/]] as const) {

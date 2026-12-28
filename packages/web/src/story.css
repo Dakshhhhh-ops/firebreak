@@ -513,8 +513,8 @@ html:has(.tour-bar) { scroll-padding-bottom:96px; }
 .receipt .kicker::before { content:none; }
 .receipt.fail .kicker { color:var(--lost); }
 .receipt.unknown .kicker { color:var(--late); }
-.receipt h3,.board .receipt h3 { margin:0; font:500 1.0625rem/1.35 var(--display); text-transform:none; letter-spacing:-.01em; color:var(--paper); }
 .receipt p { font-size:.9375rem; line-height:1.45; }
+.receipt .title { margin:0; font:500 1.0625rem/1.35 var(--display); letter-spacing:-.01em; color:var(--paper); }
 .board .receipt { display:none; }
 .proof-head .fine b { white-space:normal; }
 .proof-head .big strong { font-size:clamp(2.5rem,3.9vw,3.5rem); }
