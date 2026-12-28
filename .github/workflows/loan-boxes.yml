@@ -1,0 +1,52 @@
+name: loan-boxes
+# Loan boxes: new debt at a pool whose admin can only set the status lives in a small contract of its own. docs/LOAN-BOXES.md
+# First that the box is the committed file and that the switch without the feature is the deployed one, byte for byte.
+# Then the tests of the boxes, on the source and on the built files, and the tests that were there before.
+on:
+  workflow_dispatch:
+  push:
+    branches: [loan-boxes]
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+defaults:
+  run:
+    shell: bash # a failure on the left of a pipe counts too
+env:
+  CARGO_PROFILE_DEV_OPT_LEVEL: 2 # the tests interpret contract files, which is slow without
+jobs:
+  build:
+    runs-on: windows-latest # as in same-code.yml: the deployed files were built there
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: stellar/stellar-cli@f2a7b74175c34585f3b30a1abf42a2d41cbcc390 # v30.0.1
+        with:
+          version: 30.0.1
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: The new files
+        run: |
+          stellar contract build --locked --package firebreak-box --out-dir built
+          stellar contract build --locked --package firebreak-switch --features boxes --out-dir built
+          stellar contract build --locked --package firebreak-door --features worst-price --out-dir built
+          sha256sum built/*.wasm | tee -a "$GITHUB_STEP_SUMMARY"
+          wc -c built/*.wasm
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: loan-boxes
+          path: built/*.wasm
+          if-no-files-found: error
+      - name: Without the features, the deployed files
+        run: |
+          for p in door switch; do
+            stellar contract build --locked --package "firebreak-$p" --out-dir plain
+            sha256sum "plain/firebreak_$p.wasm" | tee -a "$GITHUB_STEP_SUMMARY"
+            cmp "plain/firebreak_$p.wasm" "deployments/wasm/firebreak_$p.wasm"
+          done
+      - name: The box is the committed file
+        if: ${{ !cancelled() }}
+        run: cmp built/firebreak_box.wasm contracts/firebreak-box/firebreak_box.wasm

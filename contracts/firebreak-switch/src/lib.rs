@@ -13,9 +13,15 @@
 //! status. Frozen, only this contract can, and deposits need the door as well.
 //! Either way a status stops less than the door's number does: people in debt can
 //! take collateral out straight at the pool, at any price. See docs/DOOR.md.
+//!
+//! The feature `boxes` lends only to a user's own box, `contracts/firebreak-box`, whose
+//! collateral needs the door. Without it the built file stays the deployed one, byte for
+//! byte. See docs/LOAN-BOXES.md.
 #![no_std]
 
 use firebreak_core::{LEVEL_FROZEN, LEVEL_ON_ICE, LEVEL_UNSTABLE};
+#[cfg(feature = "boxes")]
+use soroban_sdk::{bytesn, xdr::ToXdr, ContractExecutable};
 use soroban_sdk::{
     contract, contracterror, contractimpl, contracttype, panic_with_error, symbol_short, Address,
     Env, IntoVal, TryFromVal, Val, Vec,
@@ -59,6 +65,16 @@ pub enum Error {
     TwoOrFour = 105,
     /// The status admin or the door belongs to somebody else than who hands them over.
     WrongOwner = 106,
+}
+
+/// Goes on after [`Error`], which has to stay as it is without the feature.
+#[cfg(feature = "boxes")]
+#[contracterror]
+#[derive(Copy, Clone, Debug, Eq, PartialEq)]
+#[repr(u32)]
+pub enum BoxError {
+    /// New debt outside its payer's box, or something would leave at a refused price.
+    NoBox = 107,
 }
 
 #[contracttype]
@@ -141,8 +157,40 @@ fn settle(e: &Env) {
     }
 }
 
+/// For a request that the pool has just done and that leaves a debt. While the door is
+/// closed no collateral may leave and no debt come, as with its number at other pools.
+/// While it is open, new debt has to be in a box. A failure undoes the request.
+#[cfg(feature = "boxes")]
+fn check(e: &Env, from: &Address, payer: Address, requests: &Vec<pool::Request>) {
+    let only = |kinds: &[u32]| requests.iter().all(|r| kinds.contains(&r.request_type));
+    let harmless = only(&[0, 1, 2, 5, 9]);
+    let own_box = *from == Switch::box_of(e.clone(), payer);
+    if !(harmless || !get::<bool>(e, Key::Closed) && (own_box || only(&[0, 1, 2, 3, 5, 9]))) {
+        panic_with_error!(e, BoxError::NoBox);
+    }
+}
+
 #[contract]
 pub struct Switch;
+
+#[cfg(feature = "boxes")]
+#[contractimpl]
+impl Switch {
+    /// The address of this user's box, also before there is one. Only `open_box` can put
+    /// anything there.
+    pub fn box_of(e: Env, user: Address) -> Address {
+        let salt = e.crypto().sha256(&user.to_xdr(&e));
+        e.deployer().with_current_contract(salt).deployed_address()
+    }
+
+    /// Makes the box of `user`, once. Anybody may pay for it, and nobody can change it.
+    pub fn open_box(e: Env, user: Address) -> Address {
+        let salt = e.crypto().sha256(&user.clone().to_xdr(&e));
+        let args = (user, get::<Address>(&e, Key::Pool), e.current_contract_address());
+        let to = e.deployer().with_current_contract(salt);
+        to.deploy_contract(ContractExecutable::Wasm(bytesn!(&e, 0x0000000000000000000000000000000000000000000000000000000000000000)), args)
+    }
+}
 
 #[contractimpl]
 impl Switch {
@@ -320,7 +368,12 @@ impl Switch {
         if get(&e, Key::Closed) {
             settle(&e);
         }
-        pool_client(&e).submit(&from, &spender, &to, &requests)
+        let after = pool_client(&e).submit(&from, &spender, &to, &requests);
+        #[cfg(feature = "boxes")]
+        if !after.liabilities.is_empty() {
+            check(&e, &from, spender, &requests);
+        }
+        after
     }
 
     /// Only for the door. Anybody else calls the pool itself.
@@ -334,7 +387,12 @@ impl Switch {
         if get(&e, Key::Closed) {
             settle(&e);
         }
-        pool_client(&e).flash_loan(&from, &flash_loan, &requests)
+        let after = pool_client(&e).flash_loan(&from, &flash_loan, &requests);
+        #[cfg(feature = "boxes")] // it has no payer, so no box can keep one
+        if !after.liabilities.is_empty() {
+            panic_with_error!(e, BoxError::NoBox);
+        }
+        after
     }
 
     pub fn get_positions(e: Env, address: Address) -> pool::Positions {
