@@ -1,21 +1,102 @@
-.risk-summary { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 1px; background: var(--line); margin-bottom: 2rem; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
-.risk-summary div { background: var(--wash); padding: 1.15rem; }
-.risk-summary .clear { background: var(--held-wash); color: var(--held); }
-.risk-summary .warn { background: var(--lost-wash); color: var(--lost-ink); }
-.risk-summary strong { display: block; font-weight: 550; font-size: clamp(1.35rem, 2.3vw, 2rem); letter-spacing: -.04em; }
-.risk label b { display: block; color: var(--held); }
-.risk select { margin-top: .35rem; }
-.risk-bars { display: grid; gap: .2rem; }
-.risk-bars button { width: 100%; display: grid; grid-template-columns: 3.4rem minmax(0,1fr) 7rem; gap: .5rem; align-items: center; padding: 0 .45rem; border: 1px solid transparent; text-align: right; font-variant-numeric: tabular-nums; }
-.risk-bars button[aria-pressed="true"], .risk-bars button[aria-pressed="true"]:hover { border-color: var(--held); background: var(--held-wash); font-weight: bold; }
-.risk-track { display: block; height: 1.25rem; position: relative; background: #393840; border-radius: 3px; }
-.risk-track i { display: block; height: 100%; border-radius: 3px; background: var(--held); }
-.risk-track em { position: absolute; top: -.25rem; bottom: -.25rem; width: 2px; background: var(--ink); box-shadow: 0 0 0 1px var(--night); }
-.risk summary { cursor: pointer; color: var(--held); }
-.risk details p { margin: .5rem 0; overflow-wrap: anywhere; }
-@media(max-width: 48rem) {
-  .risk-summary { grid-template-columns: 1fr; }
-  .risk-summary div { padding: .65rem; }
-  .risk-bars button { font-size: .81rem; grid-template-columns: 2.6rem minmax(0,1fr) 5.6rem; }
-  .risk td, .risk th { padding-right: .35rem; font-size: .8rem; }
+.risk-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--line);
+  margin-bottom: 2rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.risk-summary div {
+  background: var(--wash);
+  padding: 1.15rem;
+}
+.risk-summary .clear {
+  background: var(--held-wash);
+  color: var(--held);
+}
+.risk-summary .warn {
+  background: var(--lost-wash);
+  color: var(--lost-ink);
+}
+.risk-summary strong {
+  display: block;
+  font-weight: 550;
+  font-size: clamp(1.35rem, 2.3vw, 2rem);
+  letter-spacing: -0.04em;
+}
+.risk label b {
+  display: block;
+  color: var(--held);
+}
+.risk select {
+  margin-top: 0.35rem;
+}
+.risk-bars {
+  display: grid;
+  gap: 0.2rem;
+}
+.risk-bars button {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 3.4rem minmax(0, 1fr) 7rem;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0 0.45rem;
+  border: 1px solid transparent;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.risk-bars button[aria-pressed="true"],
+.risk-bars button[aria-pressed="true"]:hover {
+  border-color: var(--held);
+  background: var(--held-wash);
+  font-weight: bold;
+}
+.risk-track {
+  display: block;
+  height: 1.25rem;
+  position: relative;
+  background: #393840;
+  border-radius: 3px;
+}
+.risk-track i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--held);
+}
+.risk-track em {
+  position: absolute;
+  top: -0.25rem;
+  bottom: -0.25rem;
+  width: 2px;
+  background: var(--ink);
+  box-shadow: 0 0 0 1px var(--night);
+}
+.risk summary {
+  cursor: pointer;
+  color: var(--held);
+}
+.risk details p {
+  margin: 0.5rem 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 48rem) {
+  .risk-summary {
+    grid-template-columns: 1fr;
+  }
+  .risk-summary div {
+    padding: 0.65rem;
+  }
+  .risk-bars button {
+    font-size: 0.81rem;
+    grid-template-columns: 2.6rem minmax(0, 1fr) 5.6rem;
+  }
+  .risk td,
+  .risk th {
+    padding-right: 0.35rem;
+    font-size: 0.8rem;
+  }
 }

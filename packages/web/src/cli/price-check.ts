@@ -28,20 +28,41 @@ const plain = (l: Line) => {
 };
 
 /** Runs the command and gives its exit code. */
-export async function run(args: string[], print: (line: string) => void, o: { transport?: Transport; clock?: () => number } = {}): Promise<number> {
-  if (args.includes("--help") || args.includes("-h")) { print(HELP); return 0; }
-  const wrong = args.find((a) => a.startsWith("-") && a !== "--json"), assets = args.filter((a) => !a.startsWith("-"));
-  if (wrong || !assets.length) { print(`${wrong ? `There is no option ${wrong}.` : "Name an asset."}\n\n${HELP}`); return 2; }
+export async function run(
+  args: string[],
+  print: (line: string) => void,
+  o: { transport?: Transport; clock?: () => number } = {},
+): Promise<number> {
+  if (args.includes("--help") || args.includes("-h")) {
+    print(HELP);
+    return 0;
+  }
+  const wrong = args.find((a) => a.startsWith("-") && a !== "--json"),
+    assets = args.filter((a) => !a.startsWith("-"));
+  if (wrong || !assets.length) {
+    print(`${wrong ? `There is no option ${wrong}.` : "Name an asset."}\n\n${HELP}`);
+    return 2;
+  }
   const words: Word[] = [];
   for (const asset of assets) {
-    const cant = (reason: string, explanation: string): Line => ({ verdict: "cannot_judge", reason, explanation, asset }), of = assetOf(asset);
+    const cant = (reason: string, explanation: string): Line => ({
+        verdict: "cannot_judge",
+        reason,
+        explanation,
+        asset,
+      }),
+      of = assetOf(asset);
     let line: Line;
     if (!of) line = cant("bad_asset", "This is neither a contract address nor a name of up to 12 letters.");
-    else try {
-      line = await priceAnswer(new Chain(o.transport ?? liveTransport({}, 4, MAINNET_RPC_BACKUP)), of, o.clock);
-    } catch (e) {
-      line = e instanceof NotListed ? cant("no_price", "Neither Reflector nor RedStone lists a price for this.") : cant("read_failed", "Mainnet could not be read. This says nothing about the price. Try again.");
-    }
+    else
+      try {
+        line = await priceAnswer(new Chain(o.transport ?? liveTransport({}, 4, MAINNET_RPC_BACKUP)), of, o.clock);
+      } catch (e) {
+        line =
+          e instanceof NotListed
+            ? cant("no_price", "Neither Reflector nor RedStone lists a price for this.")
+            : cant("read_failed", "Mainnet could not be read. This says nothing about the price. Try again.");
+      }
     words.push(line.verdict);
     print(args.includes("--json") ? JSON.stringify(line) : plain(line));
   }

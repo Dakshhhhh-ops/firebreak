@@ -19,17 +19,37 @@ export function Evidence({ engine, incidents }: { engine: string; incidents: Inc
   return (
     <>
       <h3>Check the evidence behind a freeze</h3>
-      <p>When the contract opens an incident, it stores a fingerprint (a hash) of every price it looked at. Your browser can collect those prices from the feed, make the fingerprint again and compare.</p>
-      <ul className="plain">{list.map((i) => {
-        const r = found[i.id];
-        return (
-          <li key={i.id}>
-            Incident {i.id}, {dateTime(Number(i.opened_ts))} UTC <button disabled={r === "busy"} onClick={() => void run(i)}>{r === "busy" ? "Checking…" : `Check incident ${i.id}`}</button>
-            <div role="status">{r && r !== "busy" && ("failed" in r ? <p>We couldn't check it: {r.failed}</p> : <p><strong>{TITLE[r.result]}.</strong> {evidenceText(r)}</p>)}</div>
-          </li>
-        );
-      })}</ul>
-      <p className="muted">A match shows which prices the contract used. It doesn't show that the feed told the truth.</p>
+      <p>
+        When the contract opens an incident, it stores a fingerprint (a hash) of every price it looked at. Your browser
+        can collect those prices from the feed, make the fingerprint again and compare.
+      </p>
+      <ul className="plain">
+        {list.map((i) => {
+          const r = found[i.id];
+          return (
+            <li key={i.id}>
+              Incident {i.id}, {dateTime(Number(i.opened_ts))} UTC{" "}
+              <button disabled={r === "busy"} onClick={() => void run(i)}>
+                {r === "busy" ? "Checking…" : `Check incident ${i.id}`}
+              </button>
+              <div role="status">
+                {r &&
+                  r !== "busy" &&
+                  ("failed" in r ? (
+                    <p>We couldn't check it: {r.failed}</p>
+                  ) : (
+                    <p>
+                      <strong>{TITLE[r.result]}.</strong> {evidenceText(r)}
+                    </p>
+                  ))}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="muted">
+        A match shows which prices the contract used. It doesn't show that the feed told the truth.
+      </p>
     </>
   );
 }

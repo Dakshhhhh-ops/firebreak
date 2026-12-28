@@ -3,9 +3,26 @@
  * `host`: the site's host took the robot for an attacker. `robot`: it broke by itself. `unclear`: none of these is proven. */
 export type Cause = "site" | "network" | "host" | "robot" | "unclear";
 /** One visit. `open` and `locked`: its loans at the pool without a lock and at the one with ours. `why`: what the page or the network said. `servers`: what Stellar's test servers said to the robot after a check that did not pass. */
-export interface RobotRun { at: string; ok: boolean; cause?: Cause; why: string; servers?: string; seconds: number; open: string | null; locked: string | null; site: string; job: string | null }
+export interface RobotRun {
+  at: string;
+  ok: boolean;
+  cause?: Cause;
+  why: string;
+  servers?: string;
+  seconds: number;
+  open: string | null;
+  locked: string | null;
+  site: string;
+  job: string | null;
+}
 /** summary.json on the branch newcomer. `newest`: the last three, the newest first. `last_fault`: the newest one with the cause `site`. */
-export interface Checked { runs: number; passed: number; newest: RobotRun[]; last_passed: RobotRun | null; last_fault: RobotRun | null }
+export interface Checked {
+  runs: number;
+  passed: number;
+  newest: RobotRun[];
+  last_passed: RobotRun | null;
+  last_fault: RobotRun | null;
+}
 
 /** What the robot knows after a visit that did not pass. */
 export interface Evidence {
@@ -30,12 +47,32 @@ export function causeOf({ proven, checkpoint, said, down, stumbled }: Evidence):
 /** Milliseconds. An older check says nothing about the site as it is now. */
 const OLD = 6 * 3_600_000;
 /** `fault`: a fault of ours that no later check has cleared, although a newer check ended without an answer. */
-export interface News { state: "passed" | "not passed" | "three" | "old"; ago: number; cause: Cause; passed: RobotRun | null; fault: RobotRun | null }
+export interface News {
+  state: "passed" | "not passed" | "three" | "old";
+  ago: number;
+  cause: Cause;
+  passed: RobotRun | null;
+  fault: RobotRun | null;
+}
 /** The state of the newest check. One that did not pass is never hidden behind an older one that did, and a fault of ours never behind a network that is down. */
 export function news({ newest, last_passed: passed, last_fault }: Checked, now: number): News | null {
   const [last] = newest;
   if (!last) return null;
-  const ago = Math.max(0, (now - Date.parse(last.at)) / 1000), cause = last.cause ?? "site";
+  const ago = Math.max(0, (now - Date.parse(last.at)) / 1000),
+    cause = last.cause ?? "site";
   const fault = last_fault && last_fault.at !== last.at && (!passed || last_fault.at > passed.at) ? last_fault : null;
-  return { state: ago * 1000 > OLD ? "old" : last.ok ? "passed" : newest.length > 2 && newest.every((r) => !r.ok) ? "three" : "not passed", ago, cause, passed, fault };
+  return {
+    state:
+      ago * 1000 > OLD
+        ? "old"
+        : last.ok
+          ? "passed"
+          : newest.length > 2 && newest.every((r) => !r.ok)
+            ? "three"
+            : "not passed",
+    ago,
+    cause,
+    passed,
+    fault,
+  };
 }

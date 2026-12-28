@@ -1,30 +1,118 @@
 /* The page "What gets through" */
-.section.wide { grid-template-columns: minmax(0, 1fr); }
-.kinds caption { text-align: left; font-size: 0.9375rem; padding-bottom: 0.75rem; color: var(--muted); }
-.kinds { table-layout: fixed; }
-.kinds thead th:first-child { width: 36%; }
-.kinds thead th:nth-child(n + 2):nth-child(-n + 4) { width: 9.5%; }
-.kinds tbody th { font-size: 1rem; line-height: 1.4; padding-right: 2rem; }
-.kinds .tag { display: inline-block; white-space: nowrap; padding: 0.1rem 0.5rem; border-radius: 2px; }
-.kinds .tag:is(.fill-lost, .fill-held) { color: var(--on-accent); }
-.kinds .tag:not(.fill-lost, .fill-held) { font-weight: 400; padding: 0; color: var(--muted); }
-.kinds details { border: 0; padding: 0; }
-.kinds details > * + * { margin-top: 0.5rem; }
-.kinds details[open] { padding-bottom: 0.5rem; }
-.kinds summary { width: fit-content; min-height: 1.75rem; padding: 0.15rem 0; font-weight: 400; color: var(--held); }
-.section-body > h3 { font-size: 1.125rem; margin-top: 0.75rem; }
-.wrong { list-style: none; }
-.wrong li { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: 0.25rem 1.5rem; padding: 1rem 0; border-top: 1px solid var(--line); max-width: none; }
-.wrong li:first-child { border-top: 0; padding-top: 0; }
-.wrong time { color: var(--muted); }
-.wrong h3 { margin: 0 0 0.25rem; }
+.section.wide {
+  grid-template-columns: minmax(0, 1fr);
+}
+.kinds caption {
+  text-align: left;
+  font-size: 0.9375rem;
+  padding-bottom: 0.75rem;
+  color: var(--muted);
+}
+.kinds {
+  table-layout: fixed;
+}
+.kinds thead th:first-child {
+  width: 36%;
+}
+.kinds thead th:nth-child(n + 2):nth-child(-n + 4) {
+  width: 9.5%;
+}
+.kinds tbody th {
+  font-size: 1rem;
+  line-height: 1.4;
+  padding-right: 2rem;
+}
+.kinds .tag {
+  display: inline-block;
+  white-space: nowrap;
+  padding: 0.1rem 0.5rem;
+  border-radius: 2px;
+}
+.kinds .tag:is(.fill-lost, .fill-held) {
+  color: var(--on-accent);
+}
+.kinds .tag:not(.fill-lost, .fill-held) {
+  font-weight: 400;
+  padding: 0;
+  color: var(--muted);
+}
+.kinds details {
+  border: 0;
+  padding: 0;
+}
+.kinds details > * + * {
+  margin-top: 0.5rem;
+}
+.kinds details[open] {
+  padding-bottom: 0.5rem;
+}
+.kinds summary {
+  width: fit-content;
+  min-height: 1.75rem;
+  padding: 0.15rem 0;
+  font-weight: 400;
+  color: var(--held);
+}
+.section-body > h3 {
+  font-size: 1.125rem;
+  margin-top: 0.75rem;
+}
+.wrong {
+  list-style: none;
+}
+.wrong li {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr);
+  gap: 0.25rem 1.5rem;
+  padding: 1rem 0;
+  border-top: 1px solid var(--line);
+  max-width: none;
+}
+.wrong li:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.wrong time {
+  color: var(--muted);
+}
+.wrong h3 {
+  margin: 0 0 0.25rem;
+}
 @media (max-width: 48rem) {
-  .wrong li { grid-template-columns: minmax(0, 1fr); }
-  .kinds, .kinds caption, .kinds tbody { display: block; }
+  .wrong li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .kinds,
+  .kinds caption,
+  .kinds tbody {
+    display: block;
+  }
   /* Out of sight, not gone: each cell shows its own heading, and a screen reader still finds these. */
-  .kinds thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .kinds tbody tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.3rem 0.5rem; padding: 0.75rem 0 0.4rem; border-bottom: 1px solid var(--line); }
-  .kinds tbody :is(th, td) { padding: 0; border: 0; }
-  .kinds tbody :is(th, td:last-child) { grid-column: 1 / -1; }
-  .kinds td[data-l]::before { content: attr(data-l) / ""; display: block; font-size: 0.8125rem; color: var(--muted); }
+  .kinds thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .kinds tbody tr {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.3rem 0.5rem;
+    padding: 0.75rem 0 0.4rem;
+    border-bottom: 1px solid var(--line);
+  }
+  .kinds tbody :is(th, td) {
+    padding: 0;
+    border: 0;
+  }
+  .kinds tbody :is(th, td:last-child) {
+    grid-column: 1 / -1;
+  }
+  .kinds td[data-l]::before {
+    content: attr(data-l) / "";
+    display: block;
+    font-size: 0.8125rem;
+    color: var(--muted);
+  }
 }
