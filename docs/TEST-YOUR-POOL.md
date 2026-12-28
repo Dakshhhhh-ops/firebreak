@@ -55,7 +55,7 @@ Put your settings file into your own repository on GitHub, and these three lines
   with: { settings: my-pool.json }
 ```
 
-The check turns red when the file has a mistake, or when its settings would let a thief get more than your limits allow. The top of the run shows a table of what got through. Nobody outside our project uses it yet.
+The check turns red when the file has a mistake, or when its settings would let a thief get more than your limits allow. The top of the run shows a table of what got through, if you are signed in to GitHub. Everybody else sees one line that says why it is red. Nobody outside our project uses it yet.
 
 - **It is simulated.** It works the seven cases out from your file in under a minute. No contract runs and nothing is sent. [A test of ours](../packages/sdk/test/pool-test.test.ts) compares it with the two recorded runs above: the same answer to every loan, and amounts within 3%.
 - **The real run is a switch:** `with: { settings: my-pool.json, testnet: true }` also opens both pools on the test network and holds the results against the same limits. That takes 8 to 11 minutes, and the network can be busy or down.
