@@ -64,8 +64,10 @@ fn ops() -> impl Strategy<Value = Op> {
         2 => (0..PEOPLE + BOXES, 1..=100u32, ledgers()).prop_map(|(h, n, l)| Op::Liquidate(h, n, l)),
         2 => (0..PEOPLE + BOXES, 3..60i128, ledgers()).prop_map(|(h, n, l)| Op::Crash(h, n, l)),
         3 => (1..3u32, ledgers()).prop_map(|(kind, l)| Op::Sell(kind, l)),
-        3 => (1..12u32, percent(), percent()).prop_map(|(n, a, b)| Op::Rounds(n, a, b)),
-        5 => (6..15u32).prop_map(|n| Op::Rounds(n, 100, 100)),
+        8 => prop_oneof![
+            3 => (1..12u32, percent(), percent()).prop_map(|(n, a, b)| Op::Rounds(n, a, b)),
+            5 => (6..15u32).prop_map(|n| Op::Rounds(n, 100, 100)),
+        ],
         1 => (1..2_000u64).prop_map(Op::Wait),
     ]
 }
@@ -123,7 +125,7 @@ fn run(rest: u32, ops: List<Op>) -> Result<[u32; 11], TestCaseError> {
             .collect()
     };
     // The test's own prices of USTRY, and when they came.
-    let mut price = (100, 100, e.ledger().timestamp());
+    let mut price = (100i128, 100i128, e.ledger().timestamp());
     let mut seen = [0; 11];
     let mut before = see();
 
