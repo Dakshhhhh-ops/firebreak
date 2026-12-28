@@ -9,6 +9,9 @@ import { attackOf, attackPicture, day, dollars } from './attack-picture.ts';
 import type { DoorRecord } from './door-lib.ts';
 import { liveBlock, marketFacts, poolsTable } from './market-facts.ts';
 import type { TwinPool, Twins, TwinStep, TxEntry } from './lib.ts';
+import { compute, count as elsewhere } from '../eval/attacks-elsewhere/count.ts';
+import { inWords, stopsOn } from '../packages/web/src/lib/tour.ts';
+import type { WorstRecord } from './worst-price-log.ts'; // only the type, because that program runs when it is loaded
 
 type Step = { step: string; tx?: { hash: string; ok: boolean; error?: string } };
 type Contracts = Record<string, { id: string }>;
@@ -27,7 +30,7 @@ const record = json('deployments/testnet.json') as {
   status_admin: { contracts: Contracts; steps: Step[] };
   twins?: Twins;
 };
-const door = json('deployments/testnet-door.json') as DoorRecord, attacked = json('deployments/testnet-attack.json') as DoorRecord;
+const door = json('deployments/testnet-door.json') as DoorRecord, worst = json('deployments/testnet-worst-price.json') as WorstRecord;
 
 const EXPLORER = 'https://stellar.expert/explorer/testnet';
 
@@ -73,21 +76,13 @@ const proof = [
 const utc = (t: string) => `${day(t)}, ${t.slice(11, 16)} UTC`;
 const link = (text: string, tx: TxEntry) => `[${text}](${EXPLORER}/tx/${tx.hash})`;
 
-/** The README's first proof: the picture, and one attack of the attack log that the network itself shows (verify.ts reads its amounts and answers). docs/PROOF.md has every loan of the picture. attackOf refuses a record in which one of them ended differently. */
-function attackBlocks(d: DoorRecord): { short: string[]; loans: string[] } {
-  const run = attackOf(d), asked = d.loans.map((l) => dollars(l.usd)), honest = dollars(run.honest.door.usd), pair = attacked.pair!;
-  if (!pair.open.ok || pair.straight.ok || !pair.door.ok) throw new Error('testnet-attack.json: the pair ended in another way than README.md says');
+/** The picture of one attack on two pools, and every loan of it, both for docs/PROOF.md. attackOf refuses a record in which one of them ended differently. */
+function attackBlocks(d: DoorRecord): { picture: string[]; loans: string[] } {
+  const run = attackOf(d), asked = d.loans.map((l) => dollars(l.usd)), honest = dollars(run.honest.door.usd);
   const got = (p: 'open' | 'door') => dollars(run.loans.reduce((n, l) => n + l[p].usd, 0));
   const pool = (p: 'open' | 'door') => `[${p === 'open' ? 'Without' : 'With'} Firebreak](${EXPLORER}/contract/${d.contracts[`${p}_pool`].id})`;
   const alt = `The same false price hits two equal lending pools. The one without Firebreak pays the attacker ${got('open')} in ${asked.length} loans, and the one with it pays ${got('door')}.`, scale = `1/${Math.round(Number(d.loans[0].february_amount) / (Number(d.loans[0].amount) / 1e7))} of February's amounts`;
-  const picture = `<picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/img/attack-still.svg"><img src="docs/img/attack.svg" width="700" alt="${alt}"></picture>`;
-  const short = [
-    picture, '',
-    "The picture is [February's loans](docs/PROOF.md#the-price-door) again, made small and with test money. A second attack can be checked on the network itself. At a false price, somebody in debt asks each pool for 150 XLM of the collateral back:", '',
-    `- Without the lock, [150 XLM left the pool](${EXPLORER}/tx/${pair.open.hash}).`,
-    `- With the lock, [the transaction failed](${EXPLORER}/tx/${pair.straight.hash}).`, '',
-    `That one went straight at the pool, where every such request fails. The only way in is the lock, and it ${link('refused the same request', pair.door)} because of the price. The explorer calls that one "successful", because the lock answered instead of failing.`,
-  ];
+  const picture = `<picture><source media="(prefers-reduced-motion: reduce)" srcset="img/attack-still.svg"><img src="img/attack.svg" width="700" alt="${alt}"></picture>`;
   const loans = [
     `| Who asks for how much | ${pool('open')} | ${pool('door')} |`, '|---|---|---|',
     `| An honest user, ${honest} at the normal price | ${link('paid', run.honest.open)} | ${link('paid', run.honest.door.tx)} |`,
@@ -96,7 +91,122 @@ function attackBlocks(d: DoorRecord): { short: string[]; loans: string[] } {
     `| What still gets past the lock: ${dollars(run.loss.usd)} for collateral worth ${dollars(Number(d.collateral) / 1e7 * d.prices.normal)}, once its second price source is false too | not asked | **${link('paid', run.loss.tx)}** |`, '',
     `Recorded on ${day(run.from)}, ${run.from.slice(11, 16)} to ${run.to.slice(11, 16)} UTC, on Stellar's test network, where tokens are worth nothing, at ${scale}. We ${link('set the false price', run.false_price)}. No bot was running, and nobody sent a stop. "Refused" is the lock's own answer: the transaction went through and moved no money. Straight at the pool, past the lock, the same loans failed (${run.loans.map((l, i) => link(`${i + 1}`, l.straight.tx)).join(', ')}).`,
   ];
-  return { short, loans };
+  return { picture: [picture], loans };
+}
+
+/** The attack with every price source false, at the lock without and with its second check. Refuses a record that ended in another way than README.md and JUDGE.md say. */
+function worstPair() {
+  const find = (pool: 'present' | 'new', name: string, answer: string) => {
+    const s = worst.story?.steps.find((x) => x.pool === pool && x.step.startsWith(name));
+    if (s?.answer !== answer || s.tx.ok !== (answer === 'Done')) throw new Error(`testnet-worst-price.json: "${name}" at the ${pool} lock came to "${s?.answer}", and README.md says otherwise`);
+    return s;
+  };
+  const url = (s: { tx: TxEntry }) => `${EXPLORER}/tx/${s.tx.hash}`, worth = (price: number) => `$${(Number(worst.collateral) / 1e7 * price).toFixed(2)}`;
+  const paid = find('present', 'THE ATTACK', 'Done'), failed = find('new', 'THE ATTACK', 'contract #8'), during = find('new', 'The same wallet in the same false minutes', 'Done');
+  if (paid.tx.ledger !== failed.tx.ledger) throw new Error('testnet-worst-price.json: README.md says that both requests came in the same second, and their ledgers differ');
+  const [, xlm, usd] = failed.step.match(/([\d.]+) XLM worth (\$[\d.]+)/)!, at = new Date(failed.tx.closed_at).toISOString();
+  return {
+    paid: url(paid), failed: url(failed), during: url(during), held: url(find('new', 'A LOSS', 'Done')), xlm, usd, honest: during.step.match(/(\d+) XLM/)![1], later: (Date.parse(during.tx.closed_at) - Date.parse(at)) / 1000,
+    at: `${day(at)}, ${at.slice(11, 19)} UTC`, worth: worth(worst.prices.normal), normal: `$${worst.prices.normal}`, bad: `$${worst.prices.bad}`,
+  };
+}
+/** How long February's false price was the newest one, from the feed's own rounds. */
+function falseFor(): number {
+  const rounds = read('fixtures/recorded-ledgers/yieldblox-2026-02-22.jsonl').trim().split('\n').map((l) => JSON.parse(l)).filter((r) => r.kind === 'price' && r.symbol === 'USTRY');
+  const first = rounds.findIndex((r) => Number(r.raw) > 50e14), after = rounds.slice(first).find((r) => Number(r.raw) < 50e14);
+  return (after.ts - rounds[first].ts) / 60;
+}
+/** What the locks lent in the tests, from docs/WORST-PRICE.md. */
+function lieTable() {
+  const page = read('docs/WORST-PRICE.md'), row = (start: string) => page.split('\n').find((l) => l.startsWith(start))!.replaceAll('*', '').split('|').slice(2, 6).map((c) => c.trim());
+  if (!page.includes('collateral is worth $100, an honest loan is $67') || !page.includes('| Deployed lock lends | Deployed, with a ceiling of 500 an hour | With the rule | With the rule and the ceiling |')) throw new Error('docs/WORST-PRICE.md no longer says what its table starts from');
+  const [old, , short] = row('| 1, 5 or 19 rounds'), [, old_ceiling, full, ceiling] = row('| **20 rounds');
+  if (!ceiling) throw new Error('docs/WORST-PRICE.md: its table has fewer columns');
+  return { old, short, full, ceiling, old_ceiling };
+}
+/** The new lock's random calls and planted mistakes, from the same page. */
+function tested(): string[] {
+  const page = read('docs/WORST-PRICE.md'), calls = page.match(/, ([\d,]+) calls, we found no uncovered one that passed/), planted = page.match(/\*\*(\d+) \[planted mistakes\]\([^)]*\), and all (\d+) were noticed/);
+  if (!calls || !planted || planted[1] !== planted[2]) throw new Error('docs/WORST-PRICE.md no longer says that no uncovered call passed and every planted mistake was noticed');
+  return [`${calls[1]} random calls`, `${planted[1]} mistakes in its code by hand`, `We planted ${planted[1]} in the lock`, `caught all ${planted[2]}`];
+}
+/** Stands next to the lock's first big claim, on both pages and on the site. Never without its second half. */
+const HOLDS = 'In our test, with a complete price history, the lock held until every price had been false for 95 minutes. It can give way sooner when a price has been missing for long, or right after a real, hard price move.';
+/** The setting of the present lock, and the study with it. The first record and the first study ran with 9. */
+const HISTORY = 18;
+function study() {
+  const r = json('eval/worst-price/results.json');
+  if (r.min_history !== HISTORY) throw new Error(`eval/worst-price/results.json isn't measured with min_history ${HISTORY}`);
+  return r;
+}
+/** That attack in words: README.md has the two results and how long a lie has to last, JUDGE.md the details. The table comes from docs/WORST-PRICE.md, whose tests fail if the contract answers otherwise. */
+function pairBlock(short: boolean): string[] {
+  const p = worstPair(), t = lieTable(), asked = json('deployments/testnet-worst-price.json').story.min_history;
+  if (!short) return [
+    `On ${p.at}, two equal test pools got the same request in the same second: ${p.xlm} XLM (${p.usd}) for collateral worth ${p.worth}. Both price sources, which are ours, said ${p.bad} for a token worth ${p.normal}.`, '',
+    `- **The pool with only the first check [paid](${p.paid}),** because the two sources agreed.`,
+    `- **The pool with our lock [refused](${p.failed})** with error 8, "not covered".`, '',
+    `${p.later === 10 ? 'Ten' : p.later} seconds later, while the lie went on, the refused person [got an honest loan](${p.during}) of ${p.honest} XLM from the same lock.${asked === HISTORY ? '' : ` That lock wanted at least ${asked} earlier prices. Since then the setting is ${HISTORY}.`}`, '', HOLDS,
+  ];
+  return [
+    `Two equal test pools got the same request in the same second: ${p.xlm} XLM (${p.usd}) for collateral worth ${p.worth}. Every price source lied.`, '',
+    `- **The pool with only the first check [paid](${p.paid}).**`,
+    `- **The pool with our lock [refused](${p.failed}).**`, '',
+    '| With a complete price history, the lie has lasted | The lock lends on $100 | The first check alone lends |', '|---|---|---|',
+    `| up to 90 minutes | ${t.short}, the honest limit | ${t.old} |`, `| 95 minutes | ${t.full} | ${t.old} |`,
+    `| 95 minutes, with a ceiling of $500 an hour | ${t.ceiling} | ${t.old_ceiling} |`, '',
+    `In February the false price stood for ${falseFor()} minutes. Had every source shown it, this lock would by our calculation have lent [${study().february[95].all_pct.toFixed(1)}% of what was taken](eval/worst-price/README.md).`,
+  ];
+}
+
+// ---- the row of large numbers
+/** The calls in the saved lines of a run with the second program. */
+const compared = (file: string) => [...read(`eval/model-runs/${file}`).matchAll(/ (\d+) calls, no difference/g)].reduce((n, [, calls]) => n + Number(calls), 0);
+/** Native code and built files, from the table under "Run it yourself". The systematic search makes the same calls on both, so they count once. The random one starts from other seeds, so they add up. */
+function searched(row: string, same: boolean): number {
+  const [native, built] = [...read('docs/DOOR-ATTACKS.md').split('\n').find((l) => l.startsWith(`| ${row} |`))!.matchAll(/([\d,]+) calls/g)].map((m) => Number(m[1].replaceAll(',', '')));
+  if (same !== (native === built)) throw new Error(`docs/DOOR-ATTACKS.md: "${row}" ran ${native} and ${built} calls, and our pages ${same ? 'count them once' : 'add them up'}`);
+  return same ? native : native + built;
+}
+/** The old lock's test calls on Blend's own pool code. The second program also made 720,697 on the built files. Those stay apart, because they are the same comparison on another build. */
+const testCalls = () => (searched('Every kind of request, alone and in every pair', true) + searched('Random calls by five people', false) + compared('run-2-native.txt')).toLocaleString('en-US');
+/** The lock's own log attacks two equal pools with every price source false. The other pool only compares its two sources. */
+const LIVE = 'worst-price-log';
+function liveBelow() {
+  const file = `eval/${LIVE}/summary.json`, { present } = (json(file) as { attacks: Record<'present', { paid: number; attempts: number }> }).attacks;
+  if (present.paid !== present.attempts) throw new Error(`${file}: the other pool didn't pay every attack, and README.md would say so`);
+  return 'The same attacks on an equal pool that only compares its two price sources were all paid.';
+}
+/** README.md and the site show the same four, in this order. The site reads eval/numbers.json. */
+function numbers() {
+  const { main } = elsewhere(), million = (n: number, digits: number) => `$${(Math.floor(n / 10 ** (6 - digits)) / 10 ** digits).toFixed(digits)} million`; // cut, never rounded up
+  const { old, short } = lieTable();
+  return [
+    { number: million(main.usd, 1), words: 'taken by wrong prices since 2020', beside: `${main.protocols} lending protocols. $${(Math.round(main.returned_usd / 1e5) / 10).toFixed(1)} million came back`, proof: 'eval/attacks-elsewhere/README.md' },
+    { number: million(json('eval/replay-yieldblox.json').borrowed_usd_without_firebreak, 2), words: 'of it from YieldBlox on Stellar', beside: 'one false price on 22 February 2026', proof: 'docs/DETAILS.md#the-incident-22-feb-2026-utc' },
+    { number: `${old} → ${short}`, words: 'lent on $100 while all sources lie', beside: 'without and with our second check, in our test', proof: 'docs/WORST-PRICE.md#what-it-stops' },
+    // The log counts this one after every round, on the branch in its link.
+    { number: null, words: 'thefts our test pool paid', beside: 'with the lock, while every source lies', proof: `https://github.com/Dakshhhhh-ops/firebreak/tree/${LIVE}` },
+  ];
+}
+const still = () => numbers().flatMap((n) => n.number ? [{ ...n, number: n.number }] : []);
+const capital = (words: string) => words[0].toUpperCase() + words.slice(1);
+function numbersBlock(): string[] {
+  const live = numbers()[3];
+  return [
+    ...still().map((n, i) => `[![${n.number.replace('→', 'to')} ${n.words}. ${capital(n.beside)}](docs/img/number-${i + 1}.svg)](${n.proof})`), '',
+    `[![Live count: ${live.words}. ${capital(live.beside)}](https://raw.githubusercontent.com/Dakshhhhh-ops/firebreak/${LIVE}/badge.svg)](${live.proof})`, '',
+    HOLDS.replace('95 minutes.', '[95 minutes](docs/WORST-PRICE.md#what-it-stops).'), '', liveBelow(),
+  ];
+}
+/** A card with a background of its own, so that it reads the same on GitHub's light and dark pages. Three fit side by side, and the empty strip below keeps them apart on a phone. */
+function numberPicture({ number, words, beside }: { number: string; words: string; beside: string }): string {
+  const line = (y: number, size: number, weight: number, fill: string, text: string) => `  <text x="135" y="${y}" font-family="Segoe UI,Helvetica Neue,Helvetica,Arial,sans-serif" font-size="${size}" font-weight="${weight}" fill="${fill}" text-anchor="middle">${text}</text>`;
+  return [
+    `<svg xmlns="http://www.w3.org/2000/svg" width="270" height="132" viewBox="0 0 270 132" role="img" aria-label="${number.replace('→', 'to')} ${words}. ${capital(beside)}">`,
+    '  <rect width="270" height="124" rx="6" fill="#13212e"/>',
+    line(55, 36, 700, '#fff', number), line(83, 14, 600, '#fff', words), line(105, 11, 400, '#b9c4ce', beside), '</svg>', '',
+  ].join('\n');
 }
 
 /** Every step of the door's recorded story, also the loan it lost. */
@@ -104,10 +214,11 @@ function doorBlock({ contracts, story }: DoorRecord): string[] {
   const pool = { open: 'without', door: 'with', both: 'both' };
   return [
     '| Pool | What happens | Answer | What the network shows afterwards |', '|---|---|---|---|',
-    ...story!.steps.map((s) => `| ${pool[s.pool]} | ${s.step} | ${link(s.answer, s.tx)} | ${s.observed} |`), '',
+    // The record says "door" for what our pages call the lock.
+    ...story!.steps.map((s) => `| ${pool[s.pool]} | ${s.step.replace(/\bdoor\b/g, 'lock')} | ${link(s.answer, s.tx)} | ${s.observed.replace(/\bdoor\b/g, 'lock')} |`), '',
     '| Contract on testnet | Address |', '|---|---|',
-    contract('Pool without the door', contracts.open_pool), contract('Pool with the door', contracts.door_pool), contract('The door', contracts.door), contract('Its policy engine', contracts.engine),
-    contract('Price source A, which both pools use', contracts.feed_a), contract('Price source B, the door\'s second source', contracts.feed_b),
+    contract('Pool without the lock', contracts.open_pool), contract('Pool with the lock', contracts.door_pool), contract('The lock', contracts.door), contract('Its policy engine', contracts.engine),
+    contract('Price source A, which both pools use', contracts.feed_a), contract('Price source B, the lock\'s second source', contracts.feed_b),
   ];
 }
 
@@ -167,7 +278,7 @@ function facts(): string[] {
   const alone = races.setups.filter((s) => s.triggers === 1 && s.attacks === 1), sum = (k: 'rounds' | 'attacker_won') => alone.reduce((n, s) => n + s[k], 0);
   const feb = races.february!;
   if (feb.paid_with_firebreak || feb.paid_with_check_only !== feb.rounds) throw new Error('the README says the stop always won behind the pool\'s own check, and eval/race.json says otherwise');
-  const run = attackOf(door), worth = dollars(Number(door.collateral) / 1e7 * door.prices.normal);
+  const run = attackOf(door);
   const census = json(`packages/census/snapshots/${readdirSync('packages/census/snapshots').filter((f) => f.endsWith('.json')).sort().pop()}`);
   const { contract: { owner_control: { account } } } = (census.pools as CensusPool[]).find((p) => p.can_install === 'yes' && p.status <= 1)!, million = (n: number) => `$${(n / 1e6).toFixed(2)}M`;
   const signatures = `${account.thresholds.med} of ${account.signers.filter((s) => s.weight > 0).length} signatures`;
@@ -182,12 +293,7 @@ function facts(): string[] {
   if (full.some((p) => p.now.status < 2)) throw new Error('docs/WHO-NEEDS-IT.md says new loans are off in every pool whose admin has the full role, and the census says otherwise');
   const off = all.flatMap((p) => p.writes.filter((w) => w.before < 2 && w.after >= 2 && w.after < 6).map((w) => ({ ...w, holds: p.now.supplied_usd }))), by = (who: string) => off.filter((w) => w.by === who).length;
   const other = young.filter((p) => p.group !== 'Blend v2').length, small = off.filter((w) => w.holds < 1000).length, ran = (code: string) => young.filter((p) => p.group === code).length;
-  /** Native code and built files, from the table under "Run it yourself". The systematic search makes the same calls on both, so they count once. The random one starts from other seeds, so they add up. */
-  const calls = (row: string, same: boolean) => {
-    const [native, built] = [...read('docs/DOOR-ATTACKS.md').split('\n').find((l) => l.startsWith(`| ${row} |`))!.matchAll(/([\d,]+) calls/g)].map((m) => Number(m[1].replaceAll(',', '')));
-    if (same !== (native === built)) throw new Error(`docs/DOOR-ATTACKS.md: "${row}" ran ${native} and ${built} calls, and the README ${same ? 'counts them once' : 'adds them up'}`);
-    return (same ? native : native + built).toLocaleString('en-US');
-  };
+  const calls = (row: string, same: boolean) => searched(row, same).toLocaleString('en-US');
   const outside = read('docs/OUTSIDE-CHECKS.md'), twice = Number(outside.match(/counts each of the (\d+) places twice/)![1]);
   const [found, fixed, left] = [1, 2, 3].map((i) => [...outside.matchAll(/^\| \[[^|]+\|[^|]+\| (\d+) \| (\d+) \| (\d+) \|$/gm)].reduce((n, m) => n + Number(m[i]), 0));
   if (found !== fixed + left) throw new Error(`docs/OUTSIDE-CHECKS.md: ${fixed} fixed and ${left} left do not make ${found}`);
@@ -206,21 +312,37 @@ function facts(): string[] {
   if (counts.filter((p) => p.lends).length !== 2) throw new Error('our pages count the lenders of two pools, and packages/census/depositors/results.json says otherwise');
   const grid = json('eval/settings/results.json') as { settings: number; region: { without_second_source: { settings: number } }; beat_ours: { settings: number }; rows: { february_refused: number }[] };
   if (grid.rows.some((r) => r.february_refused !== 3)) throw new Error('our pages say that every setting refuses February, and eval/settings/results.json says otherwise');
+  const next = all.filter((p) => p.opened >= '2026-01-01' && p.group !== 'Precept') as unknown as { name: string; opened: string; now: { supplied_usd: number } }[];
+  if (next.length !== 4) throw new Error(`README.md says that four such pools opened in 2026, and it is ${next.length}`);
+  const rule = (study() as { real_loans: { windows: Record<string, Record<'all' | 'loans', { asked: number; refused: number; pct: number }>> } }).real_loans.windows[95], over = 6; // scripts/market-facts.ts fails if the ceiling refused another number in the rehearsal
   const adapter = read('packages/adapter/blend-ui/app.patch').split('\n').filter((l) => /^\+(?!\+\+ )/.test(l)).length + 1; // and the one in package.json that names the library
   const patch = read('examples/blend-ui/lock.patch').split('\n');
+  const copied = json('eval/browser-tests/real-copy.json') as { stories: number; calls: number; different: number };
+  if (copied.different) throw new Error('README.md says that Stellar\'s own host gave the same answers as the copy of a real pool, and eval/browser-tests/real-copy.json says otherwise');
+  const thefts = compute().rows, replayed = thefts.filter((r) => r.v.loans), stopped = replayed.filter((r) => r.v.answer === 'refused by the jump rule');
+  const [, predicted] = read('eval/big-tests/README.md').match(/^\| ([\d,]+) \| One request to the contracts/m)!; // eval/big-tests/count.ts --check adds it up from the saved lines
   const [, logEnds] = read('scripts/attack-log.ts').match(/ENDS_AT = '(.+?)'/)!;
+  const stops = stopsOn([...read('packages/web/src/App.tsx').matchAll(/^  (\w+): \{ name: /gm)].map((m) => m[1])), steps = `${stops.length} steps, ${inWords(stops.reduce((n, s) => n + s.seconds, 0)).toLowerCase()}`;
+  const seed = json('eval/browser-tests/seed-2026.json') as { tries: number; kinds: Record<string, { limit: boolean; tries: number; refused: number; got_through: number }> }, { honest, ...lies } = seed.kinds;
+  const tried = (limit: boolean, k: 'tries' | 'got_through') => Object.values(lies).filter((x) => x.limit === limit).reduce((n, x) => n + x[k], 0), n = (x: number) => x.toLocaleString('en-US');
+  if (tried(false, 'got_through')) throw new Error('README.md says that none of those lies got through, and eval/browser-tests/seed-2026.json says otherwise');
+  const host = json('eval/browser-tests/results.json') as { cases: number; different: number };
+  if (host.different) throw new Error('README.md says that Stellar\'s own host gave the same answers as the browser test, and eval/browser-tests/results.json says otherwise');
+  const lost = (design: string) => `$${((['three', 'results'].flatMap((f) => json(`eval/compare/${f}.json`).runs) as { story: string; design: string; left_at_a_false_price_usd: number }[]).find((r) => r.story === 'February, both sources, two hours' && r.design === design)!.left_at_a_false_price_usd / 1e6).toFixed(2)} million`;
+  const feedCount = json('packages/census/readers/results.json') as { read: { to: string }; readers: { awake: boolean; kind: string; companies: number }[] }, readers = feedCount.readers.filter((r) => r.awake && r.kind !== 'adapter');
   return [
-    ...marketFacts(),
-    day(starts.first_bad_round.ts * 1000), `In ${day(starts.first_bad_round.ts * 1000).replace(/^\d+ /, '')} one price`, `about ${million(borrowed)}`, `three loans in ${loan3 - loan1} seconds`, `${Math.floor((onIce - starts.first_bad_round.ts - loan3) / 60)} minutes after the last`,
+    `${readers.length} awake`, `${readers.filter((r) => r.companies === 1).length} on one company's (${day(feedCount.read.to)})`,
+    `lost ${lost('majority feed')} with such a feed and ${lost('door')} with the lock`, `${n(seed.tries)} random tries`, `none of ${n(tried(false, 'tries'))} lies`, `${n(tried(true, 'got_through'))} of ${n(tried(true, 'tries'))} did`, `refused ${n(honest.refused)} of ${n(honest.tries)} honest loans`, `${n(host.cases)} random cases`,
+    ...marketFacts(), `no install, ${steps} of waiting`, `in ${steps} of waiting`,
+    day(starts.first_bad_round.ts * 1000), `three loans in ${loan3 - loan1} seconds`, `${Math.floor((onIce - starts.first_bad_round.ts - loan3) / 60)} minutes after the last`,
     `within ${loan1 - 1} seconds blocks all three loans, ${million(borrowed)}`, `From ${loan3} seconds on it blocks none`, `${loan1} seconds before the first of the three loans`,
-    `honest loan of ${dollars(run.honest.door.usd)}`, `ask each for ${dollars(door.loans[1].usd)}`, `paid ${dollars(run.loss.usd)} for collateral worth ${worth}`,
     `${sum('attacker_won')} of ${sum('rounds')}`,
     `${judged.loans} real loans`, `${flash.fully_repaid_in_the_same_transaction} were repaid in the same transaction`, `${unjudged} of the ${blent.length} plain loans at YieldBlent, whose price contract always answers 1 for USDC`, `${[...read('eval/model-runs/run-2-native.txt').matchAll(/ (\d+) calls, no difference/g)].reduce((n, [, calls]) => n + Number(calls), 0).toLocaleString('en-US')} more`, `all ${users.reduce((n, r) => n + r.calls, 0).toLocaleString('en-US')} calls were answered`, `lent ${dollars(users.reduce((n, r) => n + r.episodes.reduce((m, e) => m + e.short_usd, 0), 0))} that nothing covered`, `${flash.fully_repaid_in_the_same_transaction} of the ${judged.loans} were repaid in the same transaction`, `${new Date(from).getUTCDate()} to ${day(to)}`, `passed ${judged.allowed}. The other ${judged["can't be judged"]} it could not judge`,
     `the losses of ${paid.lenders} accounts`, `below $${Math.round(paid.median_usd)}`, `${paid.largest_pct_of_money}% of the money. Another ${paid.too_small_to_be_paid} accounts`, `${paid.contracts} of the ${paid.lenders} are contracts`,
     `On ${day(counted)} at most ${again.lend_again} of the ${paid.lenders}, or ${again.lend_again_pct}%`, `${again.lend_today} have $1 or more in any of the 15 opened pools, ${again.only_in_yieldblox} of them only in YieldBlox`, `${again.lend_again} is an upper limit`,
     `${overOne(lenders)} accounts have deposits of more than $1`, `${lenders.contracts.over_1} of them are contracts`, `${Math.round(at('FixedV2.1').largest_pct)}% of the deposits in the larger pool`, `In all 15 opened pools it is ${overOne(anywhere)} accounts, but ${overOne(at('FixedV2'))} of those are in Fixed V2`,
     `${grid.settings} settings`, `${grid.region.without_second_source.settings} pass as many real loans as ours`, `${grid.beat_ours.settings} did better than ours there`,
-    `Until ${day(logEnds)}`,
+    `Until ${day(logEnds)}`, `Of ${over + rule.loans.asked} real ones`, `Of ${over + rule.loans.asked} real loans`,  `a ceiling of ${share}`, `${testCalls()} test calls`, ...tested(), `about 0.02 US cents more`, `it refuses ${over + rule.loans.refused}`, `That check refused ${rule.loans.pct}% of what it saw, and our target was ${share}`, `among ${rule.loans.asked} new loans`,  `${rule.all.refused} of ${rule.all.asked} real requests`, 'last 20 prices', `took ${numbers()[1].number} from one pool on Stellar`, 'a collateral factor of 100%', ...[json('packages/census/demand/demand-2026-12-28.fit.json').now.supplied_usd, next.reduce((n, p) => n + p.now.supplied_usd, 0), next.find((p) => p.name === 'FixedV2.1')!.now.supplied_usd].map((usd) => `$${(Math.floor(usd / 1e5) / 10).toFixed(1)} million`), 'Budgeted $8,000 for a stop', 'of $75,000 from the same fund', 'four pools that opened in 2026', '29 November 2026', 'the Feb 2026 YieldBlox exploit',
     `At ${share} of what lenders had`, `refused ${ceiling.requests} of ${requests}`,
     signatures, `${xlm}% of the XLM`, `${debt}% of the USDC debt`, `${Math.floor((later.to_ts - earlier.from_ts) / (365.25 * 7200))} months`,
     `${young.length} of the ${all.length} opened in 2026`, `${young.filter((p) => p.opened >= '2026-09-30').length} of them since 30 September`, `${other} of the ${young.length} run a fork's own code`,
@@ -231,18 +353,19 @@ function facts(): string[] {
     `${read('CLAIMS.md').match(/(\d+) checks, 0 failed/)![1]} ok, 0 failed`,
     `Of the ${rounds.length.toLocaleString('en-US')} rounds until ${utc(new Date(watched * 1000).toISOString())}, we saw ${rounds.filter((r) => !r.backfilled).length} live`,
     `${patch.filter((l) => /^\+(?!\+\+ )/.test(l)).length} lines in ${patch.filter((l) => l.startsWith('diff --git')).length} files`,
-    `${adapter} added lines`, `library of ${read('packages/adapter/src/index.ts').trimEnd().split('\n').length} lines`,
+    `${replayed.length} of the ${thefts.length} largest have prices to replay`, `refuses ${stopped.length}, ${stopped.filter((r) => !r.v.loans!.every((l) => l.refused)).length} of them only in part, and lets ${replayed.length - stopped.length} through`, `${predicted} simulated loan requests`, `had already sent ${read('docs/img/inside-light.svg').match(/The pool sends ([\d.]+ XLM)/)![1]}`,
+    `${copied.stories} stories with ${copied.calls} calls`, `${adapter} added lines`, `library of ${read('packages/adapter/src/index.ts').trimEnd().split('\n').length} lines`,
     // Not in a file of ours. Checked by hand, and each has its link or command and its row in CLAIMS.md.
     '514 payments', '27 February 2026', '59,619,554.85 XLM', '982,541.44 USDC', '13,323.03 EURC', '59,329,560.1 XLM', '22 December 2026', '24 December 2026', '$120,000', '$42,500', 'July 2026', '9 November 2026',
-    '28 December, 08:36 UTC', '4 November', '10 November 2026', '27 December 2026', '15 December 2026, 22:51 UTC', 'at most 10% a round', 'after 10 to 20 minutes', 'all 69 rounds', 'all 83 tests pass', 'all 61 mistakes', '17 claims', '17 passed, 0 failed', '150 XLM of the collateral back', '150 XLM left the pool', '1 recorded but not checked', '39 transactions',
-    'Node 22.18', '10 to 20 seconds', 'About 5 minutes', '1 to 2 minutes', 'then 1 to 2', '15 s', '100 s', '40 more for the install', '2 to 3 minutes', '2 minutes there', '1 s', '2 s once built',
+    'network, 28 Dec 2026', 'sped up 8 times', '28 December, 08:36 UTC', '4 November', '10 November 2026', '27 December 2026', '15 December 2026, 22:51 UTC', 'at most 10% a round', 'after 10 to 20 minutes', 'all 69 rounds', 'all 83 tests pass', 'all 61 mistakes', '"0 failed"', 
+    'Node 22.18', '15 s', '100 s', '40 more for the install', '2 to 3 minutes', '2 minutes there', '1 s', '2 s once built',
   ];
 }
 /** Without the blocks that this script writes. They are compared as a whole. */
-const prose = (page: string) => page.replace(/<!-- (attack|live|pools):start[^]*?\1:end -->/g, '');
+const prose = (page: string) => page.replace(/<!-- (attack|live|pools|pair|numbers):start[^]*?\1:end -->/g, '');
 function wrongNumbers(pages: string): string[] {
   // Names, links and the numbers of steps are not claims about a number.
-  let text = prose(pages).replace(/<!--[^]*?-->|\]\([^)]*\)|<img[^>]*>|^\| \d \||v2\.1/gm, ' ');
+  let text = prose(pages).replace(/<!--[^]*?-->|\]\([^)]*\)|<img[^>]*>|^\| \d \||^\d\. |v2\.1/gm, ' ');
   const claims = read('CLAIMS.md'), problems: string[] = [];
   // The longest one first, so that a short one can't bite a piece out of it.
   for (const fact of facts().sort((a, b) => b.length - a.length)) {
@@ -280,11 +403,14 @@ function fill(text: string, name: string, lines: string[]): string {
   if (from < 0 || to < from) throw new Error(`no ${name} markers`);
   return text.slice(0, from) + [start, ...lines, end].join('\n') + text.slice(to + end.length);
 }
-const readme = read('README.md'), attack = attackBlocks(door);
+const readme = read('README.md'), attack = attackBlocks(door), both = (page: string, long: boolean) => fill(page, 'pair', pairBlock(long));
 const files: Record<string, string> = {
-  'README.md': fill(readme, 'attack', attack.short),
+  'README.md': both(fill(readme, 'numbers', numbersBlock()), true),
+  'JUDGE.md': both(read('JUDGE.md'), false),
+  'eval/numbers.json': `${JSON.stringify(numbers(), null, 2)}\n`,
+  ...Object.fromEntries(still().map((n, i) => [`docs/img/number-${i + 1}.svg`, numberPicture(n)])),
   'docs/WHO-NEEDS-IT.md': fill(fill(read('docs/WHO-NEEDS-IT.md'), 'pools', poolsTable()), 'live', liveBlock()),
-  'docs/PROOF.md': fill(fill(fill(fill(read('docs/PROOF.md'), 'loans', attack.loans), 'proof', proof), 'twins', twinsBlock(record.twins)), 'door', doorBlock(door)),
+  'docs/PROOF.md': fill(fill(fill(fill(fill(read('docs/PROOF.md'), 'attack', attack.picture), 'loans', attack.loans), 'proof', proof), 'twins', twinsBlock(record.twins)), 'door', doorBlock(door)),
   'docs/img/attack.svg': attackPicture(door, true),
   'docs/img/attack-still.svg': attackPicture(door, false),
 };

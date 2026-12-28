@@ -1,0 +1,26 @@
+[
+  {
+    "number": "$582.7 million",
+    "words": "taken by wrong prices since 2020",
+    "beside": "57 lending protocols. $216.2 million came back",
+    "proof": "eval/attacks-elsewhere/README.md"
+  },
+  {
+    "number": "$10.87 million",
+    "words": "of it from YieldBlox on Stellar",
+    "beside": "one false price on 22 February 2026",
+    "proof": "docs/DETAILS.md#the-incident-22-feb-2026-utc"
+  },
+  {
+    "number": "$6,749 → $67",
+    "words": "lent on $100 while all sources lie",
+    "beside": "without and with our second check, in our test",
+    "proof": "docs/WORST-PRICE.md#what-it-stops"
+  },
+  {
+    "number": null,
+    "words": "thefts our test pool paid",
+    "beside": "with the lock, while every source lies",
+    "proof": "https://github.com/Dakshhhhh-ops/firebreak/tree/worst-price-log"
+  }
+]

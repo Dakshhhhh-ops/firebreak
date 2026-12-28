@@ -46,7 +46,7 @@ export interface Saved { machine: string; site: string; script: string; started:
 
 export const sleep = (ms: number) => new Promise((r) => setTimeout(r, Math.max(0, ms)));
 const utc = (ms = Date.now()) => `${new Date(ms).toISOString().slice(0, 19).replace('T', ' ')} UTC`;
-const words = (e: unknown) => String((e as Error)?.message ?? e).split('\n')[0].slice(0, 300);
+export const words = (e: unknown) => String((e as Error)?.message ?? e).split('\n')[0].slice(0, 300);
 const secs = (since: number) => Math.round((Date.now() - since) / 100) / 10;
 
 async function plan() {
@@ -88,7 +88,7 @@ async function tabTo(page: Page, target: Locator): Promise<number> {
   throw new Error('the Tab key never got there');
 }
 
-export const ROB = /rob both pools/i, AGAIN = /^(try again|do it again)$/i, BUSY = /running/i;
+export const ROB = /^try to steal$/i, AGAIN = /^(try again|do it again)$/i, BUSY = /running/i;
 const robButton = (page: Page) => page.getByRole('button', { name: ROB }).or(page.getByRole('button', { name: AGAIN })).first();
 
 /** Presses the big button and waits for the end, up to four minutes. */
@@ -109,7 +109,7 @@ export async function rob(v: Visitor, page: Page, visit: 1 | 2 = 1): Promise<Pre
     rows: [...section.querySelectorAll('tr')].map((tr) => [...tr.children].map((td) => ({ text: (td as HTMLElement).innerText.trim(), tx: [...td.querySelectorAll('a[href*="/tx/"]')].map((a) => (a as HTMLAnchorElement).href.split('/tx/')[1]) }))),
     links: [...section.querySelectorAll('a[href*="/tx/"]')].map((a) => (a as HTMLAnchorElement).href.split('/tx/')[1]),
   })).catch(() => null);
-  const queue = said.reduce((n, [t, s], i) => (/your turn|another visitor is/i.test(s) ? n + (said[i + 1]?.[0] ?? secs(at)) - t : n), 0);
+  const queue = said.reduce((n, [t, s], i) => (/your turn|another visitor (is|has)/i.test(s) ? n + (said[i + 1]?.[0] ?? secs(at)) - t : n), 0);
   return { visit, at, seconds: Math.round((end - at) / 100) / 10, queue: Math.round(queue * 10) / 10, label: over ? (await done.innerText()).trim() : 'no end within 240 seconds', said, seen };
 }
 
@@ -180,7 +180,7 @@ export async function listen(page: Page, visit: Pick<Visit, 'console' | 'failed'
 const LOOK = process.env.LOOK === 'true';
 
 /** The site's host can put a page of its own in front that checks for robots. We don't try to pass it: the visitor leaves, nobody else on this machine starts, and the visit says nothing about our site. */
-const CHECKPOINT = "met the host's checkpoint for robots", stopped = (r: { headers(): Record<string, string> }) => 'x-vercel-mitigated' in r.headers();
+export const CHECKPOINT = "met the host's checkpoint for robots", stopped = (r: { headers(): Record<string, string> }) => 'x-vercel-mitigated' in r.headers();
 let closed = false;
 
 async function tour(v: Visitor, plan: Plan): Promise<Visit> {
@@ -252,13 +252,14 @@ async function tour(v: Visitor, plan: Plan): Promise<Visit> {
     await end.waitFor({ timeout: 90_000 });
     return end.innerText();
   });
-  await step('door page', async () => {
-    const at = await go('#/door');
+  await step('thief page', async () => {
+    const at = await go('#/rob');
     await button(ROB).waitFor({ timeout: 60_000 });
-    visit.usable['door page'] = secs(at);
+    visit.usable['thief page'] = secs(at);
   });
-  if (!LOOK) await step('rob both pools', () => pressRob(1, plan.press_at + plan.offsets[v.name] * 1000));
+  if (!LOOK) await step('try to steal', () => pressRob(1, plan.press_at + plan.offsets[v.name] * 1000));
   await step('attack log', async () => {
+    await go('#/door');
     const log = page.locator('section', { has: page.getByRole('heading', { name: /attack log/i }) }).first();
     await log.scrollIntoViewIfNeeded({ timeout: 10_000 });
     const text = await log.innerText();
@@ -318,12 +319,12 @@ async function tour(v: Visitor, plan: Plan): Promise<Visit> {
     page.on('response', count);
     const claims = (await all.innerText()).match(/\d+/)?.[0];
     await press(v, page, all);
-    const end = page.getByText(/\d+ passed, \d+ failed/).first();
+    const end = page.getByText(/\d+ confirmed, \d+ failed/).first();
     await end.waitFor({ timeout: 240_000 });
     page.off('response', count);
     const text = `${await end.innerText()} ${answers} answers from the networks' servers`;
     if (!answers) throw new Error(`${text}: it asked nobody`);
-    if (!text.startsWith(`${claims} passed, 0 failed, 0 `)) throw new Error(`${text} ${(await page.locator('.claims li', { has: page.locator('.badge.fail, .badge.unknown') }).allInnerTexts()).join(' | ').replace(/\s+/g, ' ').slice(0, 500)}`);
+    if (!text.startsWith(`${claims} confirmed, 0 failed, 0 `)) throw new Error(`${text} ${(await page.locator('.claims li', { has: page.locator('.badge.fail, .badge.unknown') }).allInnerTexts()).join(' | ').replace(/\s+/g, ' ').slice(0, 500)}`);
     return text;
   }));
   await spare(v, page, false);
@@ -354,7 +355,7 @@ async function tour(v: Visitor, plan: Plan): Promise<Visit> {
   if (!LOOK && plan.twice.includes(v.name)) await step('second visit', async () => {
     await page.goto('about:blank');
     visit.usable['start page, second time'] = secs(await go(''));
-    await go('#/door');
+    await go('#/rob');
     return pressRob(2);
   });
   await browser.close();
@@ -386,7 +387,7 @@ async function links(folder: string) {
   const bad: string[] = [], outside = [...all.keys()].filter((h) => /^https?:/.test(h)), inside = [...all.keys()].filter((h) => h.startsWith('#')), files = [...all.keys()].filter((h) => h.startsWith('/'));
   const get = async (url: string) => {
     for (let i = 1; ; i++) {
-      const status = await fetch(url, { signal: AbortSignal.timeout(20_000), headers: url.startsWith(SITE) ? {} : { 'user-agent': 'Mozilla/5.0 (link check)' } }).then((r) => r.status, () => 0);
+      const status = await fetch(url, { signal: AbortSignal.timeout(20_000), headers: new URL(url).origin === new URL(SITE).origin ? {} : { 'user-agent': 'Mozilla/5.0 (link check)' } }).then((r) => r.status, () => 0);
       if (status && status !== 429 && status < 500) return status;
       if (i === 4) return status;
       await sleep(5_000 * i);

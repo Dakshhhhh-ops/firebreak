@@ -1,20 +1,22 @@
 # What tools made by others say about our code
 
-Our tests, reviews and attacks are our own work. So since 27 December 2026 five tools written by other people look at the code too, on GitHub's machines. A run fails when a tool finds something that has no answer on this page. [The last full run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52221141181), [all runs](https://github.com/Dakshhhhh-ops/firebreak/actions/workflows/outside-checks.yml): if you are signed in to GitHub, you can download the raw results there.
+Our tests, reviews and attacks are our own work. So since 27 December 2026 five tools written by other people look at the code too, on GitHub's machines. A run fails when a tool finds something that has no answer on this page. [The last full run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52367161725), [all runs](https://github.com/Dakshhhhh-ops/firebreak/actions/workflows/outside-checks.yml): if you are signed in to GitHub, you can download the raw results there.
 
-**Last full run: 28 December 2026.** It read the contracts as they stand at commit [`b50ba69`](https://github.com/Dakshhhhh-ops/firebreak/tree/b50ba69f5ad888dc9690042f2c0cd03f04f308b7/contracts): version 2 of the price door, the switch, and all the others. [Each file by its hash](#the-code-that-was-read). When one of them changes, [our tests](../.github/workflows/ci.yml) fail until the tools have read it again. We added that because the run before this one was older than version 2 and the switch, and for some hours this page did not say so.
+**Last full run: 28 December 2026.** It read the contracts as they stand at commit [`26262be`](https://github.com/Dakshhhhh-ops/firebreak/tree/26262bee7bd90d460a295abea0e8e0ef0d136ac3/contracts): the lock with and without its new rule, the switch, [the check for any app](ANY-APP.md) with its two examples, and all the others. That run passed: every finding has an answer here. [The run before](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52363528586) ended red, because 21 findings in the check and its examples had none yet. Earlier that day, after [another full run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52310987127), CodeQL read our newest pages and scripts and [ended red](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52324863039), with five new findings. We repaired two, both in tests, and answered three below. Then it read the page "Run our tests" and [ended red again](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52336742443), with three new findings. We repaired one and answered two below. The page with the copy of a real pool then [ended it red once more](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52343187955), with one new finding, and so did [a repair of the wall of thieves](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52347949413), with another. Both are answered below. The newest pages and our robot [ended it red again](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52360022202), with two new findings. We repaired one, in a test, and answered the other below. A change to the test of the robbery page [ended it red once more](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52378284568), with one new finding, and we repaired that. [An older one](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52298292665) ended red, because nine findings in the new rule had no answer on this page yet. [Each file by its hash](#the-code-that-was-read). When one of them changes, [our tests](../.github/workflows/ci.yml) fail until the tools have read it again. We added that because an earlier run was older than version 2 and the switch, and for some hours this page did not say so.
+
+**A mistake of ours, 28 December 2026.** In [this run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52295611779) Scout passed the new lock without having read its new rule. The rule was not on our main branch yet, but the test network had it. That rule is built only when somebody asks for it, and Scout reads only what is built. Now Scout reads the lock twice, once without the rule and once with it.
 
 **A tool is no audit.** It looks for kinds of mistakes that are known already. It can't tell whether our rule is a good rule, or whether the plan behind it holds. Nobody outside has audited Firebreak.
 
 | Tool | What it looked at | Findings | Fixed | Stay |
 |---|---|---|---|---|
-| [Scout](https://github.com/CoinFabrik/scout-audit) 0.3.19, made for Stellar contracts | All ten of our contract packages, not the code of our tests | 153 | 0 | 153 |
+| [Scout](https://github.com/CoinFabrik/scout-audit) 0.3.19, made for Stellar contracts | All thirteen of our contract packages, not the code of our tests, and the lock twice | 183 | 0 | 183 |
 | [cargo audit](https://rustsec.org) 0.23.0, a public list of holes in Rust packages | All packages that our Rust programs and tests are built from | 5 | 1 | 4 |
 | [cargo deny](https://github.com/EmbarkStudios/cargo-deny) 0.22.3, licences and origin | The same packages, against [our list](../deny.toml) | 0 | 0 | 0 |
 | [npm audit](https://docs.npmjs.com/cli/commands/npm-audit) 10.9.9, a public list of holes in JavaScript packages | What our two libraries, the website, the pool census, the example for apps and the test with ten simulated visitors install | 16 | 13 | 3 |
-| [CodeQL](https://codeql.github.com) 2.27.7, by GitHub | All our TypeScript, JavaScript, Python and Rust, and the GitHub workflows | 23 | 3 | 20 |
+| [CodeQL](https://codeql.github.com) 2.27.7, by GitHub | All our TypeScript, JavaScript, Python and Rust, and the GitHub workflows | 36 | 15 | 21 |
 
-That is 190 different findings, because Scout reports 7 places twice: 17 fixed, 173 left. A hole in a JavaScript package counts once for each of our own packages that installs it.
+That is 232 different findings, because Scout reports 8 places twice: 29 fixed, 203 left. One more is out of the count: CodeQL no longer reports it since we changed `scripts/attack-log.ts`, but we never set out to repair it, and the script still writes its files. A hole in a JavaScript package counts once for each of our own packages that installs it.
 
 We found no fault in the contracts on the test network among these, and changed nothing in them. That is our own reading of every finding. Nobody outside has confirmed it. Where a tool was right and it matters:
 
@@ -22,7 +24,7 @@ We found no fault in the contracts on the test network among these, and changed 
 - Our library, the website, the census and the example installed packages with known holes. None of these packages is in the site that visitors load. **13 of 16 fixed.** Three stay, [see below](#npm-audit-findings-that-stay).
 - Our test runs took one helper in whatever version its author had published last. **Fixed.** Every helper now has one exact version.
 - A pool with a strange name could break a table in our census report. **Fixed.**
-- The price door gives no signal when its owner changes a ceiling, and the switch gives none of its own. **Stays**, because a contract on the network can't be changed. [What to read instead](#what-to-read-when-the-door-is-silent).
+- The lock gives no signal when its owner changes a ceiling, and the switch gives none of its own. **Stays**, because a contract on the network can't be changed. [What to read instead](#what-to-read-when-the-lock-is-silent).
 
 ## Fixed
 
@@ -32,57 +34,69 @@ We found no fault in the contracts on the test network among these, and changed 
 | [6746](https://github.com/advisories/GHSA-6746-99mh-37fc), [26pv](https://github.com/advisories/GHSA-26pv-57r2-4g6r), [rfgr](https://github.com/advisories/GHSA-rfgr-cjwv-66j6), [mc5p](https://github.com/advisories/GHSA-mc5p-3gj7-h877), [w5hq](https://github.com/advisories/GHSA-w5hq-g745-h8pq), [528h](https://github.com/advisories/GHSA-528h-pc64-c93x), [hqr4](https://github.com/advisories/GHSA-hqr4-qq8f-hg3x), [mjw6](https://github.com/advisories/GHSA-mjw6-4jj6-33hc), [mrhx](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5), npm audit | `axios`, `semver`, `es-toolkit`, `uuid`, `stream-json` and `zod`. They come with Stellar's library and with the wallet kit, for wallets that our site doesn't offer | New versions in the website, the census and the example. The built site is the same as before, byte for byte, so none of them was in it |
 | `actions/unpinned-tag`, 2 times, CodeQL | A helper in our test runs was named by a version that its author can move | All helpers in all workflows are named by the hash of their code |
 | `js/incomplete-sanitization`, CodeQL | A pool name with a backslash and a bar could break out of its cell in the census report | Both are escaped, with a test |
+| `js/incomplete-sanitization` and `js/incomplete-multi-character-sanitization`, CodeQL | Four of our tests cleaned or compared text in a way that can miss a part. They read only our own pages | Two now replace every place, one no longer needs the step, and one cuts the text at every tag |
+| `js/regex/missing-regexp-anchor`, CodeQL | The list of who reads price feeds looks for function names with "price", "oracle" or "quote" in them, or with "rate" at the end. The pattern was right, but easy to misread | "At the end" is now a step of its own. It finds the same names |
+| `js/biased-cryptographic-random`, CodeQL | The page "Run our tests" made its first seed from a random number for secrets in a way that favours some seeds a little | The seed is no secret, so it now comes from the usual random number |
+| `js/file-access-to-http` in `scripts/verify.ts`, CodeQL | One of our checks asked a server about an account whose address it takes from our record file. Harmless | The check now reads the account from the ledger through our library, because that server was down for hours |
+
+The [integration review](READINESS-REVIEW.md) addressed five additional CodeQL reports. The visitor checker compares origins, the two mutation paths live under the checkout, and two record writers now serialize updates. The previous register remains available at the base revision.
 
 ## Scout: findings that stay
 
-`policy` stands for `contracts/firebreak-policy/src/lib.rs`, `policy/evidence.rs` for the file next to it, and so on. `guardian`, `policy`, `door` and `core` do the work. `thin-market-oracle` is our test price feed and `flash-receiver` the attacker's helper in our tests. `native` and `review` are experiments that run nowhere, and `guarded-feed` is a price feed that we wrote for [one comparison](WHY-NOT-A-FEED.md).
+`policy` stands for `contracts/firebreak-policy/src/lib.rs`, `policy/evidence.rs` for the file next to it, and so on. `guardian`, `policy`, `door` and `core` do the work. `thin-market-oracle` is our test price feed and `flash-receiver` the attacker's helper in our tests. `native` and `review` are experiments that run nowhere, and `guarded-feed` is a price feed that we wrote for [one comparison](WHY-NOT-A-FEED.md). `check` is [the check that any app can use](ANY-APP.md). `sample-vault` and `sample-sale` are two examples of such an app, for the test network and not for real money.
 
 | Rule, and how bad Scout calls it | Where, and how many | Our answer |
 |---|---|---|
-| `integer_overflow_or_underflow`, critical | `core/decide.rs` 2, `core/math.rs` 6, `door` 11, `guardian` 1, `policy` 2, `policy/evidence.rs` 5, `thin-market-oracle` 1 | A sum could get too big for its place in memory. [All 28, by kind](#the-28-findings-that-scout-calls-critical) |
-| `unsafe_unwrap`, medium | `door` 6, `guardian` 2, `native` 1, `policy` 2, `review` 4, `switch` 1, `thin-market-oracle` 6, `guarded-feed` 1 | The call stops if a value is missing. 17 of the 23 read what the contract stored when it was created, so it is there. Five more stop the call on purpose. The switch reads everything it has stored through its one line. All of that is there from the start, but for one value: which status the owners want. That comes with `hand_over`, the first step of taking over a pool. Before it, a call that needs the value stops and is undone |
-| `contract_import_dependency`, medium | `door` 4, `guardian` 4, `policy` 2, `switch` 4 | We build against files of other contracts. That is the point: they are the exact files that run on the network, with [their hashes and origin](../vendor/README.md). Scout counts each of the 7 places twice |
-| `avoid_vec_map_input`, medium | `door` 3, `guardian` 1, `switch` 3, `thin-market-oracle` 2 | A list comes in unchecked. The door reads every entry before it opens, so a wrong one stops the call, and Blend checks the same list again. The switch passes a list on only for whoever is in charge of it, which is the door once it is installed, and Blend checks that list too. Its third such call refuses every list. The others need the signature of the owners or of the test feed's admin |
-| `dos_unexpected_revert_with_storage`, medium | `policy` 1, `thin-market-oracle` 3, `guarded-feed` 2 | Anybody could make a stored list grow. Not here: only the owners can add to it, and it ends at 8. The test feed keeps at most 64 prices for each asset its admin added. `guarded-feed` stores its list of sources once, when it is created. Its other list holds one price for each source, and is gone after the call |
+| `integer_overflow_or_underflow`, critical | `core/decide.rs` 2, `core/math.rs` 6, `door` 15, `guardian` 1, `policy` 2, `policy/evidence.rs` 5, `thin-market-oracle` 1, `check` 1, `sample-vault` 6 | A sum could get too big for its place in memory. [All 39, by kind](#the-39-findings-that-scout-calls-critical) |
+| `unsafe_unwrap`, medium | `door` 7, `guardian` 2, `native` 1, `policy` 2, `review` 4, `switch` 1, `thin-market-oracle` 6, `guarded-feed` 1, `sample-vault` 4, `sample-sale` 2 | The call stops if a value is missing. 19 of the 30 read what the contract stored when it was created, so it is there. Nine more stop the call on purpose. Four of these are in the two examples: when there is no price, or when an amount times a price gets too big. One, in the lock's new rule, reads the settings of an asset. The lock has asked for the same settings earlier in the call, and refuses if there are none. The switch reads everything it has stored through its one line. All of that is there from the start, but for one value: which status the owners want. That comes with `hand_over`, the first step of taking over a pool. Before it, a call that needs the value stops and is undone |
+| `contract_import_dependency`, medium | `door` 4, `guardian` 4, `policy` 2, `switch` 4, `check` 2 | We build against files of other contracts. That is the point: they are the exact files that run on the network, with [their hashes and origin](../vendor/README.md). Scout counts each of the 8 places twice |
+| `avoid_vec_map_input`, medium | `door` 3, `guardian` 1, `switch` 3, `thin-market-oracle` 2 | A list comes in unchecked. The lock reads every entry before it opens, so a wrong one stops the call, and Blend checks the same list again. The switch passes a list on only for whoever is in charge of it, which is the lock once it is installed, and Blend checks that list too. Its third such call refuses every list. The others need the signature of the owners or of the test feed's admin |
+| `dos_unexpected_revert_with_storage`, medium | `door` 1, `policy` 1, `thin-market-oracle` 3, `guarded-feed` 2 | Anybody could make a stored list grow. Not here: only the owners can add to it, and it ends at 8. The test feed keeps at most 64 prices for each asset its admin added. `guarded-feed` stores its list of sources once, when it is created. Its other list holds one price for each source, and is gone after the call. The lock's list is of that kind too: one entry for each asset of the pool, never stored |
 | `dynamic_storage`, medium | `thin-market-oracle` 4 | The same lists in the test feed |
-| `unsafe_map_get`, medium | `door` 2, `policy/evidence.rs` 1, `review` 1 | Reading a table could stop the call. In the door it reads Blend's answer, and if that is broken nobody should borrow. In the policy it takes any value, so it can't stop. In the experiment a missing entry should stop the call |
+| `unsafe_map_get`, medium | `door` 4, `policy/evidence.rs` 1, `review` 1 | Reading a table could stop the call. Two of the lock's four read Blend's answer, and if that is broken nobody should borrow. The third, in the new rule, takes nought if there is no entry. The fourth needs the price range of every asset that the borrower still holds. The lock checks just before that it has judged them all. A request that only brings something in has no ranges, but it never gets to this line. Repaying, adding collateral and ending one's own liquidation go through [at false prices](../contracts/firebreak-door/src/test/search.rs) in our tests. In the policy it takes any value, so it can't stop. In the experiment a missing entry should stop the call |
+| `divide_before_multiply`, medium | `door` 1 | Dividing first loses the last digit. In the new rule that happens to the collateral, which is rounded down, while the debt is rounded up. So what is lost counts against the borrower, never against the pool |
 | `ineffective_extend_ttl`, medium | `door` 1, `native` 1 | An entry is kept alive on every use, so it never runs out by itself. Nothing relies on that: both store the time and look at it |
-| `storage_change_events`, suggestion | `door` 6, `guardian` 13, `native` 1, `policy` 6, `review` 1, `switch` 6, `thin-market-oracle` 4 | Leave a public note, an event, when something stored changes. **Right for the door:** when its owner sets [a new ceiling](https://stellar.expert/explorer/testnet/tx/3d8091210e281648d585fedf23b147da62cce2e08cc6967027e5c711494bf8f6), there is none. [What to read instead](#what-to-read-when-the-door-is-silent). For loans, and when the door [takes over a pool](https://stellar.expert/explorer/testnet/tx/62d194803c609f871afeaee5a3ced51255c66a209a844d3dfe37d4e57ef771b0) or changes its settings, Blend writes one. **Right for the switch too:** it writes none. The pool writes one whenever [its status is set](https://stellar.expert/explorer/testnet/tx/5baa604b0577a0ae6d4dd5d94e2ec3fa607001d6cb09eeb125f9396c6fde248c), and the status admin whenever [it gets a new owner](https://stellar.expert/explorer/testnet/tx/e919a35085def9a350f254f6d86717684883be875402e1f0ab37789696f3b055). [What no note shows](#what-to-read-when-the-door-is-silent). For the policy and the guardian it is a false alarm: they do write events, and Scout knows only the older way to do it. One of the 19, `policy_release`, writes none, but the policy writes one in the same call. The test feed and the two experiments write none, which is true and harms nobody |
+| `storage_change_events`, suggestion | `door` 6, `guardian` 13, `native` 1, `policy` 6, `review` 1, `switch` 6, `thin-market-oracle` 4, `sample-vault` 3 | Leave a public note, an event, when something stored changes. **Right for the lock:** when its owner sets [a new ceiling](https://stellar.expert/explorer/testnet/tx/3d8091210e281648d585fedf23b147da62cce2e08cc6967027e5c711494bf8f6), there is none. [What to read instead](#what-to-read-when-the-lock-is-silent). For loans, and when the lock [takes over a pool](https://stellar.expert/explorer/testnet/tx/62d194803c609f871afeaee5a3ced51255c66a209a844d3dfe37d4e57ef771b0) or changes its settings, Blend writes one. **Right for the switch too:** it writes none. The pool writes one whenever [its status is set](https://stellar.expert/explorer/testnet/tx/5baa604b0577a0ae6d4dd5d94e2ec3fa607001d6cb09eeb125f9396c6fde248c), and the status admin whenever [it gets a new owner](https://stellar.expert/explorer/testnet/tx/e919a35085def9a350f254f6d86717684883be875402e1f0ab37789696f3b055). [What no note shows](#what-to-read-when-the-lock-is-silent). For the policy and the guardian it is a false alarm: they do write events, and Scout knows only the older way to do it. One of the 19, `policy_release`, writes none, but the policy writes one in the same call. The test feed, the two experiments and the sample vault write none, which is true and harms nobody. An app for real money should |
 | `assert_violation`, suggestion | `native` 5, `review` 6, `guarded-feed` 2 | The call stops without an error number. True, and harmless in an experiment. In `guarded-feed` both refuse a wrong list of sources while it is being created |
-| `unused_return_enum`, minor | `switch` 3 | Three calls can only refuse, which could be a mistake. Here it is meant: a status admin can't add an asset or pay rewards. The calls exist because the door passes its owner's requests on, and the owner should get a clear no |
-| `soroban_version`, suggestion | `core` 1, `door` 1, `flash-receiver` 1, `guardian` 1, `guarded-feed` 1, `native` 1, `policy` 1, `review` 1, `switch` 1, `thin-market-oracle` 1 | Use Stellar's newest toolkit, 30.1.0. We do (`Cargo.lock`). Scout reads the oldest version we allow |
+| `unused_return_enum`, minor | `switch` 3 | Three calls can only refuse, which could be a mistake. Here it is meant: a status admin can't add an asset or pay rewards. The calls exist because the lock passes its owner's requests on, and the owner should get a clear no |
+| `soroban_version`, suggestion | `core` 1, `door` 1, `flash-receiver` 1, `guardian` 1, `guarded-feed` 1, `native` 1, `policy` 1, `review` 1, `switch` 1, `thin-market-oracle` 1, `check` 1, `sample-vault` 1, `sample-sale` 1 | Use Stellar's newest toolkit, 30.1.0. We do (`Cargo.lock`). Scout reads the oldest version we allow |
 
-### What to read when the door is silent
+### What to read when the lock is silent
 
-Ask the door for its rule. That is free and needs no key. Here for the test USDC in [our recorded attack](PROOF.md#the-price-door):
+Ask the lock for its rule. That is free and needs no key. Here for the test USDC in [our recorded attack](PROOF.md#the-lock):
 
 ```sh
 stellar contract invoke --id CARCECMN7DRBIK62HURREJA6HS7AONU2THNUXVJKPZ4S4FSPKQ2BXGAS --network testnet --source-account GBW4N4PDM3UQPKG2EC3YMSYU77CAPMMLX5UCNC5KT7EZUQDR2VIUIOMX --send=no -- rule --asset CADSGUUB7IN4CX2RLDEZALOLJEAIXIA6VUODHNWKZT4G46NWG3WCVFYW
 ```
 
-It answered `{"cap":"25000000000","feed_decimals":14,"max_gap_bps":100}` on 27 December 2026: at most 2,500 USDC an hour, and at most 1% between the price the door has judged and the price the pool itself uses. To see when it changed, look through the door's transactions for calls of `set_rule`. A next version of the door should write an event.
+It answered `{"cap":"25000000000","feed_decimals":14,"max_gap_bps":100}` on 27 December 2026: at most 2,500 USDC an hour, and at most 1% between the price the lock has judged and the price the pool itself uses. To see when it changed, look through the lock's transactions for calls of `set_rule`. A next version of the lock should write an event.
 
-The switch has free questions as well: `owner`, `owners_status`, `closed_status` and `get_admin`, which names the door in charge. Two things leave no note and only show in its transactions or its stored data: whom it offers its own role to, and a closed status that is chosen while the door is not in charge. Once somebody takes the role, `get_admin` says who.
+The switch has free questions as well: `owner`, `owners_status`, `closed_status` and `get_admin`, which names the lock in charge. Two things leave no note and only show in its transactions or its stored data: whom it offers its own role to, and a closed status that is chosen while the lock is not in charge. Once somebody takes the role, `get_admin` says who.
 
 ### What Scout can't tell us
 
 One of its 39 rules did not work. `known_vulnerabilities` could not read its own list, and cargo audit reads the same one. Since 24 December 2026 this version of Scout no longer builds as published, so our run adds one word (`--locked`) to its build script. Our code and its toolkit are the same as in our builds. The compiler is Scout's own.
 
-## The 28 findings that Scout calls critical
+## The 39 findings that Scout calls critical
 
-All 28 come from one rule, `integer_overflow_or_underflow`: a sum could get too big for its place in memory. Our builds check every sum (`overflow-checks` in [Cargo.toml](../Cargo.toml)), so such a call stops and is undone. It never goes on with a wrong number. The question left is whether a stranger could use that to block the emergency stop or the door. We went through all 28 and found no way. None of them is in the switch. **We judged this ourselves. Nobody outside has confirmed it.**
+All 39 come from one rule, `integer_overflow_or_underflow`: a sum could get too big for its place in memory. Our builds check every sum (`overflow-checks` in [Cargo.toml](../Cargo.toml)), so such a call stops and is undone. It never goes on with a wrong number. The question left is whether a stranger could use that to block the emergency stop or the lock. We went through all 39 and found no way. None of them is in the switch. **We judged this ourselves. Nobody outside has confirmed it.**
 
 | Kind, and how many | Lines | Why it can't be reached |
 |---|---|---|
 | Counting the entries of a list, 7 | `core/decide.rs` 143, 178; `policy/evidence.rs` 56, 57, 159, 170, 189 | Every list has a fixed end: 20 prices, 4 second price sources, 700 bytes |
-| Taking one number from another, 7 | `core/math.rs` 17, 30, 45, 47; `door` 210, 250, 252 | The line before has checked which one is larger, or neither is below zero. Then the difference always fits |
-| Halving, and rounding up, 2 | `core/math.rs` 19; `door` 231 | The result is never above a number that was there before |
-| No sum at all, 2 | `core/math.rs` 14; `door` 341 | One asks whether a number is odd, the other compares bits |
-| The place of an asset in a row of 32 bits, 2 | `door` 200, 225 | Blend allows [30 assets](https://github.com/blend-capital/blend-contracts-v2/blob/0bf9b74d22affa230554c0422d29936011c61e75/pool/src/constants.rs#L16) in a pool. Line 311 does the same. Scout named it in version 1 and no longer does, and the answer is the same |
+| Taking one number from another, 8 | `core/math.rs` 17, 30, 45, 47; `door` 238, 278, 280, 380 | The line before has checked which one is larger, or neither is below zero. Then the difference always fits |
+| Halving, and rounding up, 2 | `core/math.rs` 19; `door` 259 | The result is never above a number that was there before |
+| No sum at all, 2 | `core/math.rs` 14; `door` 474 | One asks whether a number is odd, the other compares bits |
+| The place of an asset in a row of 32 bits, 2 | `door` 228, 253 | Blend allows [30 assets](https://github.com/blend-capital/blend-contracts-v2/blob/0bf9b74d22affa230554c0422d29936011c61e75/pool/src/constants.rs#L16) in a pool. Line 418 does the same. Scout named it in version 1 and no longer does, and the answer is the same |
 | Counting stops, 2 | `guardian` 440, `policy` 380 | The counter ends after 4,294,967,296 stops. With one every five seconds that takes 680 years |
 | One setting times another, 1 | `policy` 109 | Each has 32 bits, and the result has room for 128 |
+| A setting plus one, 1 | `door` 343 | How many earlier prices to look at. The policy contract accepts at most 19 |
+| Decimals taken from 36, 1 | `door` 386 | It stops if the feed and the token have more than 36 together. Then nobody gets a loan on that asset. The pool's owners choose both, and [the page about the rule](WORST-PRICE.md#what-it-costs-honest-people) says so |
 | Time between two prices of the test feed, 1 | `thin-market-oracle` 205 | Whoever creates the feed sets it once. Ours is five minutes. It would have to be about three years |
-| Amounts of tokens, 4 | `door` 357, 369, 370, 571 | These depend on what a stranger does. One account can hold at most 9.2 × 10^18 of a Stellar token's smallest units, and the sum has room for millions of times that. The pool's owner picks the tokens. If somebody could make that many, their own request would stop and be undone, and nobody else's |
+| The same plus one in the check for any app, 1 | `check` 113 | The app's own copy of the policy contract accepts at most 19 here too |
+| Amounts in the sample vault, 5 | `sample-vault` 72, 140, 141, 160, 174 | Two are taken from a larger number, which the line before makes sure of. Two add what a stranger names, and one doubles the debt's worth. If that gets too big, the stranger's own call stops and is undone |
+| Ten to the power of the feed's decimals, 1 | `sample-vault` 72 | Whoever creates the vault picks the feed. With more than 38 decimals nobody would get a loan. Ours has 14 |
+| Amounts of tokens, 5 | `door` 377, 490, 513, 515, 728 | These depend on what a stranger does. One account can hold at most 9.2 × 10^18 of a Stellar token's smallest units, and the sum has room for millions of times that. The pool's owner picks the tokens. If somebody could make that many, their own request would stop and be undone, and nobody else's. With other tokens the end comes sooner: in the new rule it is 170 million of a token with 18 decimals |
 
 ## cargo audit: findings that stay
 
@@ -105,16 +119,29 @@ None of these four packages is in the contracts. The list for the tool is [.carg
 
 ## CodeQL: findings that stay
 
-In Rust, Python and the workflows nothing is left. It read all 77 Rust files, the switch among them. For Rust that says little: CodeQL's rules for it look for the mistakes of web servers and know nothing about contracts.
+21 findings stay: 13 from [this run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52310987127), 3 from [CodeQL's next one](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52324863039), 2 from [the one after it](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52336742443), 1 from [the next](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52343187955), 1 from [the wall of thieves](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52347949413) and 1 from [the newest](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52360022202). All are in our TypeScript and JavaScript, and none in Rust, Python or the workflows. For Rust that says little: CodeQL's rules for it look for the mistakes of web servers and know nothing about contracts.
 
 | Rule | Where, and how many | Our answer |
 |---|---|---|
 | `js/insufficient-password-hash` | `scripts/lib.ts` 1 | It took the test network's public name for a password |
-| `js/file-access-to-http` | `eval/attacks-elsewhere/fetch-prices.ts` 1, `eval/attacks-elsewhere/fetch-quiet.ts` 1, `eval/real-loans/fetch-february.ts` 1, `scripts/race-report.ts` 1, `scripts/ten-users-chain.ts` 1, `scripts/verify.ts` 1 | What we ask a server depends on a file. Yes: these look up public transactions, blocks and prices that are listed in this repository. One of them also takes the server's address from there |
-| `js/http-to-file-access` | `packages/census/src/capture-risk.mjs` 1, `packages/census/src/depositors.ts` 1, `scripts/attack-log.ts` 1, `scripts/forward-record.ts` 1, `scripts/ten-users.ts` 1, `scripts/ten-visitors/visitors.ts` 3 | An answer from the internet is written to a file. Yes: these are there to record prices, answers, and what simulated users and visitors did and saw. They write data, and nothing runs it. `depositors.ts` keeps the public addresses that have a deposit. The name of its file is fixed, git ignores the file, and its addresses are used only to ask a public server about them |
-| `js/incomplete-url-substring-sanitization` | `scripts/ten-visitors/visitors.ts` 1 | A link that only begins like our address could belong to somebody else. True. The answer decides just one thing: whether our link check says that it is a link check. The links come from our own site |
-| `js/insecure-temporary-file` | `scripts/mutants/run.ts` 2 | Another user of the same computer could guess the name of a temporary folder. The name is fixed so that a second run is faster. It runs on one developer's computer, and on GitHub's machines, which are thrown away after each run |
-| `js/file-system-race` | `eval/attacks-elsewhere/fetch-quiet-loans.ts` 1, `scripts/lib.ts` 1 | Two runs at the same moment could both make new keys, or one could undo what the other has just saved. True. They are keys for the test network and lists of public loans, and one person runs these |
+| `js/file-access-to-http` | `eval/attacks-elsewhere/fetch-prices.ts` 1, `eval/attacks-elsewhere/fetch-quiet.ts` 1, `eval/real-loans/fetch-february.ts` 1, `packages/web/src/test/planted.ts` 1, `scripts/pool-settings.ts` 1, `scripts/race-report.ts` 1, `scripts/ten-users-chain.ts` 1 | What we ask a server depends on a file. Yes: these look up public transactions, blocks, prices and the holders of our test token, all by names that are listed in this repository. One of them also takes the server's address from there. `planted.ts` runs on our page: it loads a lock with a planted mistake from our own site, by its name in a list on the same site, and runs it only if its SHA-256 is the one in that list |
+| `js/missing-origin-check` | `packages/web/src/test/worker.ts` 1, `packages/web/src/real/worker.ts` 1 | The programs that run the tests and the copy of a real pool in the background don't ask who sent them a message. Only the page that started one can send it one: each is a worker of its own, not a window that another site could reach |
+| `js/http-to-file-access` | `packages/census/src/capture-risk.mjs` 1, `packages/census/src/depositors.ts` 1, `scripts/forward-record.ts` 1, `scripts/newcomer.ts` 1, `scripts/ten-users.ts` 1, `scripts/ten-visitors/visitors.ts` 3, `scripts/wall-of-thieves.ts` 3 | An answer from the internet is written to a file. Yes: these are there to record prices, answers, what simulated users, visitors and our robot did and saw, and what was taken from our test pools. They write data, and nothing runs it. `depositors.ts` keeps the public addresses that have a deposit. The name of its file is fixed, git ignores the file, and its addresses are used only to ask a public server about them |
+
+## Candidate lock
+
+This is an option in the code, tested by us, not deployed. It adds a witness, shorter capacity windows and a routed withdrawal check. The workflow scans it separately from the default V2 build. Its reports overlap with the default scan and are excluded from the historical totals. A separate ledger of overlapping findings follows. None of these decisions amounts to independent sign-off.
+
+| Rule | Locations | Review |
+|---|---|---|
+| `integer_overflow_or_underflow` | `door` 9 | Same bounded indexes, differences and conversion risks as V2. Two additions in the original counter are replaced by checked addition and comparison with remaining capacity. A share conversion can still abort on overflow. |
+| `unsafe_unwrap` | `door` 6 | Same state reads and checked multiplication as V2. Missing or inconsistent initialized state must fail closed. |
+| `unsafe_map_get` | `door` 4 | Two additional position reads check the post-call debt and collateral. A missing key is treated as zero. Incorrectly encoded pool values abort the transaction. |
+| `contract_import_dependency` | `door` 4 | Two pinned imports, each counted twice. Check the pool and engine artifact hashes before any operator trial. |
+| `avoid_vec_map_input` | `door` 3 | Same input vectors as V2. Measure worst-case valid requests before setting resource budgets. |
+| `ineffective_extend_ttl` | `door` 1, `door/guard.rs` 1 | Temporary entries retain recent buckets on use. The clock determines consumption. Inspect rent and TTL behavior under load. |
+| `storage_change_events` | `door` 7 | One additional setter changes owner-controlled guard settings. Monitor guard state directly. Require configuration change alerts before adoption. |
+| `soroban_version` | `door` 1 | Keep the workspace SDK pin. Reassess compatibility at upgrade time. |
 
 ## The code that was read
 
@@ -122,10 +149,12 @@ These are the contracts' own files, without tests, as the last full run read the
 
 | File | Hash |
 |---|---|
+| `contracts/firebreak-check/src/lib.rs` | `ceee5d5ac6570add0b96de02934327927a0696a7` |
 | `contracts/firebreak-core/src/decide.rs` | `af440a03ce0ada1ab41ecd706d6ddd39b4929c6e` |
 | `contracts/firebreak-core/src/lib.rs` | `c38608c52824dc3c3132a3a4771b0baad84ed7c6` |
 | `contracts/firebreak-core/src/math.rs` | `27069a7dce85c756a3192526ad306e50773a96d4` |
-| `contracts/firebreak-door/src/lib.rs` | `1eac93958896c586b3e2d132f5686313383b8f17` |
+| `contracts/firebreak-door/src/guard.rs` | `bee95c1436e77442192156abfa348616808f34f2` |
+| `contracts/firebreak-door/src/lib.rs` | `e5be28a25d97de3625a7d9a99044c91c5dba6f45` |
 | `contracts/firebreak-guardian/src/lib.rs` | `641fff1deb87968d9b0f94258f508f86fa50a3d8` |
 | `contracts/firebreak-policy/src/evidence.rs` | `52a42404f8e8966e7f4998ad162222eac4075fca` |
 | `contracts/firebreak-policy/src/lib.rs` | `5ff8b9aa8e481f08e267a270bda6d5b84d4b8a2b` |
@@ -133,6 +162,8 @@ These are the contracts' own files, without tests, as the last full run read the
 | `contracts/firebreak-switch/src/lib.rs` | `895fc8467836b73241dba1780f311e34691a2bc4` |
 | `contracts/fixtures/flash-receiver/src/lib.rs` | `02596f1dceb75f95d749f1310574225549203884` |
 | `contracts/fixtures/guarded-feed/src/lib.rs` | `a3d8402f09d338380b220a6b4d4e153ef0a2c443` |
+| `contracts/fixtures/sample-sale/src/lib.rs` | `29801f0e72df8451ef6b5942aef1391a78044962` |
+| `contracts/fixtures/sample-vault/src/lib.rs` | `2bde9be100e39c64873ce65b2c71c9929c24aa3c` |
 | `contracts/fixtures/thin-market-oracle/src/lib.rs` | `c16a684b73d2a23950af0f079daad9fbb5e7fb45` |
 | `experiments/firebreak-native/src/lib.rs` | `1afcde0090f376a136e7c88d35359ca5009062c4` |
 | `experiments/firebreak-review/src/lib.rs` | `0eb3d2e633c41e0e1f927d9f359766a33e674879` |
@@ -145,13 +176,13 @@ GitHub builds the five contracts from this repository. If the result is the same
 gh attestation verify deployments/wasm/firebreak_door.wasm -R Dakshhhhh-ops/firebreak
 ```
 
-It works just as well on a file that you fetch from the network yourself, here the price door:
+It works just as well on a file that you fetch from the network yourself, here the lock:
 
 ```sh
 stellar contract fetch --id CARCECMN7DRBIK62HURREJA6HS7AONU2THNUXVJKPZ4S4FSPKQ2BXGAS --network testnet -o door.wasm
 gh attestation verify door.wasm -R Dakshhhhh-ops/firebreak
 ```
 
-On 27 December 2026 it passed for the five contracts of that day, with version 2 of the door, as files. It also passed for the door and the switch as fetched from the test network. With one byte added to the door's file it failed. To accept only a build of the main branch by [this one workflow](../.github/workflows/same-code.yml), add `--source-ref refs/heads/main --signer-workflow Dakshhhhh-ops/firebreak/.github/workflows/same-code.yml`.
+On 27 December 2026 it passed for the five contracts of that day, with version 2 of the lock, as files. It also passed for the lock and the switch as fetched from the test network. With one byte added to the lock's file it failed. On 28 December the same two things held for the lock with [the new rule](WORST-PRICE.md#build-it), as fetched from the test network. It was signed on our branch `worst-price`, so the line below about the main branch doesn't fit it yet. To accept only a build of the main branch by [this one workflow](../.github/workflows/same-code.yml), add `--source-ref refs/heads/main --signer-workflow Dakshhhhh-ops/firebreak/.github/workflows/same-code.yml`.
 
 The statement says where the bytes come from. It doesn't say that the code is good. Explorers such as stellar.expert don't mark our contracts as verified. The usual way asks for the name of this repository inside the file ([SEP-55](https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0055.md), a draft). That would be a new file, so a new contract on the network.

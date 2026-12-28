@@ -1,0 +1,136 @@
+{
+  "one": {
+    "at": "2026-12-28T13:04:01Z",
+    "run": {
+      "stage": "over",
+      "jump": [
+        "ec5064bc8bff406fea3aa2895e50e4f1fdb146be6111fbdf61498150ad4fb55d",
+        "13989f4edcde61e14413619ac3ee671a085f0eb422b0fa43fd5de68cd870e646"
+      ],
+      "before": {
+        "present": 52177.55,
+        "new": 49485
+      },
+      "loans": {
+        "present": {
+          "hash": "546ccc1730df72d7897530a14a16f49bded32c534229da2740d5dfeee27b9766",
+          "verdict": "lent",
+          "got": 612.492783
+        },
+        "new": {
+          "hash": "6484474d1367fb0c2f8789e47089419446c9d3ab47c132d47c09e8612d7ddecd",
+          "verdict": "refused",
+          "got": 0
+        }
+      },
+      "after": {
+        "present": 51565.06,
+        "new": 49485
+      },
+      "back": [
+        "d7a80ac88ffd3e60ab3caf82ee335a1700a189d2dd11e94ef1eea3b23290671a",
+        "996e3820132162e0f4445f2c175db68bab6d19b9b9c1390eab8753a1a898ae1c"
+      ],
+      "honest": {
+        "present": {
+          "hash": "8e647cb5a72f9f9a9642b98280e1a6af471749bf03b5ba4afb45cc57981a9e8b",
+          "verdict": "lent",
+          "got": 5
+        },
+        "new": {
+          "hash": "24a135fd9f760905849d5ab84e2050c91a429d8ea7fe3e5a326db98eb7cb4a00",
+          "verdict": "lent",
+          "got": 5
+        }
+      }
+    }
+  },
+  "all": {
+    "at": "2026-12-28T13:04:41Z",
+    "run": {
+      "stage": "over",
+      "jump": [
+        "f1ee99f6169470f44d30b31f55d6e948f261197c9d9479dde070331d7406a31c",
+        "48c46a6f84c83e06b9a843e71a8a1b5e6a25b86232ff4cb14fe924ea401e27a6"
+      ],
+      "before": {
+        "present": 52560.06,
+        "new": 49480
+      },
+      "loans": {
+        "present": {
+          "hash": "b3f33421253ef2a92f92ffa71bfb9a599e433915f6f84343ce61dcb1a78b22d4",
+          "verdict": "lent",
+          "got": 612.492783
+        },
+        "new": {
+          "hash": "9d1a295f0f64255a0baa1e7d15177f423a8848400144c09d1c8817a7c99a5c2e",
+          "verdict": "refused",
+          "got": 0
+        }
+      },
+      "after": {
+        "present": 51947.56,
+        "new": 49480
+      },
+      "back": [
+        "04122d53506f4dd75a0b6fe46c19dd0b64a6f3d671af86e6f8c823719a2ea3aa",
+        "6d36447201f4bad4aa4a14965372f5e3a5485aec1706718501dacc3110f20f7c"
+      ],
+      "honest": {
+        "present": {
+          "hash": "dc2a5551c1d6982bcc006ea46ba6fbcc45d5e9275a2a579661546e65dc602f83",
+          "verdict": "lent",
+          "got": 5
+        },
+        "new": {
+          "hash": "db20d2143836a9b403210ac33d75f0b0cef402369d0f76b9f5a39087478aa6a3",
+          "verdict": "lent",
+          "got": 5
+        }
+      }
+    }
+  },
+  "always": {
+    "at": "2026-12-28T13:05:21Z",
+    "run": {
+      "stage": "over",
+      "jump": [
+        "8affe2ff896eb35aa6522e129bb58ee1fba81911355241794938e328318b1f66",
+        "cc19bb7cfd94d2071dba1133132bdc3ff220998aa616a874ea4e89d87c975357"
+      ],
+      "before": {
+        "present": 56647.57,
+        "new": 46422.54
+      },
+      "loans": {
+        "present": {
+          "hash": "a201c8489974f48160b7baae08121b9c2bff293df96082c8fc815ecdf2650edc",
+          "verdict": "lent",
+          "got": 612.492783
+        },
+        "new": {
+          "hash": "9b9a4b2fd4f99624318d87885ef92c00fa92ad4f4c25b38919c81f36dfda381a",
+          "verdict": "lent",
+          "got": 612.492783
+        }
+      },
+      "after": {
+        "present": 56035.08,
+        "new": 45810.04
+      },
+      "honest": {
+        "present": {
+          "hash": "c25171576099af90d66dd18fee98289d1280a07e425c66819175326a0d359e26",
+          "verdict": "lent",
+          "got": 5
+        },
+        "new": {
+          "hash": "8b53e55ab0d945e90d64f3c3f2d34beacfce2a139471a2c8e14a699448e36568",
+          "verdict": "lent",
+          "got": 5
+        }
+      }
+    }
+  }
+}

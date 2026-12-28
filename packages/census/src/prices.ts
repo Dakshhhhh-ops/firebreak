@@ -39,12 +39,13 @@ function secondFeed(asset: string, first: string): [string, FeedAsset] | null {
 const unknown = (asset: string): PriceSource => ({ asset, kind: 'unknown', feed: null, feed_asset: null, max_dev_pct: null, rounds: null, newest_ts: null, price: null, second: null });
 const fixed = (asset: string): PriceSource => ({ ...unknown(asset), kind: 'fixed' });
 const from = (asset: string, feed: string, feed_asset: FeedAsset, max_dev_pct: number | null): PriceSource => ({ ...unknown(asset), kind: 'feed', feed, feed_asset, max_dev_pct });
-const assetVal = ([kind, id]: FeedAsset) => xdr.ScVal.scvVec([xdr.ScVal.scvSymbol(kind), kind === 'Stellar' ? addr(id) : xdr.ScVal.scvSymbol(id)]);
+export const assetVal = ([kind, id]: FeedAsset) => xdr.ScVal.scvVec([xdr.ScVal.scvSymbol(kind), kind === 'Stellar' ? addr(id) : xdr.ScVal.scvSymbol(id)]);
 
 /** Fewest rounds a policy with our thresholds needs: 9 earlier ones and the newest. */
 export const ROUNDS_NEEDED = 10;
 
-export async function priceSources(c: Chain, oracle: string, reserves: Reserve[]): Promise<PriceSource[]> {
+/** Where each price comes from, by the oracle's own storage alone. The feeds are not asked, so rounds and prices stay null. */
+export async function namedSources(c: Chain, oracle: string, assets: string[]): Promise<PriceSource[]> {
   const st = (await c.instance(oracle))?.storage ?? {};
   const resolve = async (asset: string): Promise<PriceSource> => {
     const key = `Stellar,${asset}`;
@@ -67,15 +68,18 @@ export async function priceSources(c: Chain, oracle: string, reserves: Reserve[]
     if (proxied?.oracle && proxied.asset_out) return from(asset, proxied.oracle, proxied.asset_out, null);
     return unknown(asset);
   };
+  return Promise.all(assets.map(resolve));
+}
 
+export async function priceSources(c: Chain, oracle: string, reserves: Reserve[]): Promise<PriceSource[]> {
   const known = new Map<string, Promise<number | null>>();
   const decimals = (feed: string) => {
     if (!known.has(feed)) known.set(feed, c.call(feed, 'decimals').then((r) => (r.ok ? Number(r.value) : null)));
     return known.get(feed)!;
   };
   const out: PriceSource[] = [];
-  for (const { asset } of reserves) {
-    let s = await resolve(asset);
+  for (let s of await namedSources(c, oracle, reserves.map((r) => r.asset))) {
+    const { asset } = s;
     // No adapter we know: the oracle may be a feed itself.
     const probe = s.kind === 'unknown' ? from(asset, oracle, ['Stellar', asset], 0) : s;
     if (probe.kind === 'feed') {

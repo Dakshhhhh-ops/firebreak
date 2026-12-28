@@ -1,10 +1,12 @@
 # You are about to open a Blend pool
 
-**With our lock a new pool lends only when two price sources agree, and never more per hour than you allow. You put it in before the first loan: 22 calls, 15 of them yours. This page is what you need to decide and to try, about 15 minutes on Stellar's test network.**
+**With our lock a new pool lends only when two price sources agree and the collateral is enough at the worst price of the last 95 minutes, and never more per hour than you allow. You put it in before the first loan: 22 calls, 15 of them yours. This page is what you need to decide and to try, about 15 minutes on Stellar's test network.**
 
 **First the limits.** We have run it only on the test network and on copies of real pools. Nobody outside the project has audited it. No pool uses it, and nobody has asked us for it. We have never sent these calls on the main network. Don't put other people's money behind it before an audit.
 
-The lock is a contract, [`firebreak-door`](DOOR.md). It becomes the admin of your pool, and you own the lock.
+**Try your own settings first.** [The quick test](https://firebreak-stellar.vercel.app/#/plan) runs in your browser, and [another page](https://firebreak-stellar.vercel.app/#/open) opens a test pool with the lock in under a minute. [One command](TEST-YOUR-POOL.md) plays outage, stale, falling and false prices on a test copy of the pool you plan, with and without the lock.
+
+The lock is a contract, [`firebreak-door`](DOOR.md), in its build with the worst-price rule. The long tests that this page quotes, with ten users and with two wrong sources, ran with the lock before that rule. It becomes the admin of your pool, and you own the lock.
 
 ## Is a better price feed enough for you?
 
@@ -27,7 +29,7 @@ You need Git and Node 22.18 or newer, no wallet and no money. We ran every comma
 ```sh
 git clone https://github.com/Dakshhhhh-ops/firebreak && cd firebreak
 npm ci --prefix packages/sdk             # 38 seconds
-node scripts/new-pool.ts                 # about 5 minutes. Opens a pool with the lock, then tries a loan at a normal and at a false price
+node scripts/new-pool.ts                 # about 5 minutes. Opens a pool with the lock, then tries loans at a normal price, at a false one, and with every source false
 node scripts/new-pool.ts --with-feed     # 4 to 6 minutes. The same with a guarded feed as the pool's own price: our test version, not audited
 node scripts/new-pool.ts attack          # 1 to 2 minutes. New wallets try the same pool again
 node scripts/new-pool.ts leave           # 4 to 6 minutes. Opens another one, and its owner takes the pool back
@@ -64,7 +66,7 @@ Nobody can borrow before call 22, and by then the lock is in charge. Each furthe
 For XLM, USDC and EURC there are sources we have tested. For any other asset you have to find a second one yourself. Without one, the lock can't guard that asset.
 
 - The pool's own price comes from Reflector's feed of Stellar's own exchange. A Blend pool keeps its price source for good.
-- The second price comes from RedStone. At all 13,691 rounds from 10 November to 27 December 2026 the lock would have allowed all three assets. Before that, RedStone wrote USDC's price too rarely. The limits in the file come from this test, and `node eval/second-sources/recompute.ts` repeats it.
+- The second price comes from RedStone. At 13,675 of 13,691 rounds from 10 November to 27 December 2026 the lock would have allowed all three assets. At the other 16, about 80 minutes, rounds were missing before, and the lock lends nothing until 18 of the 19 earlier prices are there. Before that, RedStone wrote USDC's price too rarely. The limits in the file come from this test, and `node eval/second-sources/recompute.ts` repeats it.
 - Better take Chainlink as a further one. If RedStone falls silent, the lock stays open. But then one source that agrees is enough, so a cheat can choose the weaker one. The file has both. To take only one, delete the other from its list.
 
 One setting is a real choice, `require_ref`. The file has it on for XLM and off for the other two. In [a test with ten simulated users](TEN-USERS.md#the-four-long-runs), two runs of four hours each way:
@@ -104,11 +106,11 @@ The ceiling doesn't grow with your pool. Raise it with `set_rule`, which counts 
 | A borrower, for each loan | 0.0019 XLM more, 0.02 US cents |
 | Insurance | about $3,200, see above |
 
-**About 235 XLM ($27) in the first year and 233 in a later one, plus the insurance.** The upload already pays for the first 120 days of storage. This is what the network keeps. It asks for 15% more at first, so have 90 XLM ready for the uploads. All pools share the code, so only the first one has to pay for it. From [dry runs](../eval/lock-costs.json) and the test network. [The bill for a pool that is already open](../eval/lock-bill.md) is higher, because it needs a third contract. We have no price for an audit.
+**About 235 XLM ($27) in the first year and 233 in a later one, plus the insurance.** That was measured with the lock before the worst-price rule. The new file is 11% larger, so expect about 11 XLM more a year. The upload already pays for the first 120 days of storage. This is what the network keeps. It asks for 15% more at first, so have 90 XLM ready for the uploads. All pools share the code, so only the first one has to pay for it. From [dry runs](../eval/lock-costs.json) and the test network. [The bill for a pool that is already open](../eval/lock-bill.md) is higher, because it needs a third contract. We have no price for an audit.
 
 ## What apps must change
 
-**No app can lend from your pool until it calls the lock, also not Blend's own page.** So ask the apps that you count on first. Deposits and repayments work as before. In a small script it is two lines and one new answer, `Refused`: the transaction succeeds and nothing was lent. [Blend's web app](../examples/blend-ui/README.md) took 120 added lines in five files. With [our library](../packages/adapter/README.md), which has 193 lines, it takes 8. The library isn't on npm, nobody at Blend asked for it or has reviewed it, and it doesn't help contracts that borrow. We tried false locks against it only in unit tests. [What an app has to get right](DOOR.md#for-an-app). This sends a loan both ways, at a normal and at a false price:
+**No app can lend from your pool until it calls the lock, also not Blend's own page.** So ask the apps that you count on first. Deposits and repayments work as before. In a small script it is two lines and one new answer, `Refused`: the transaction succeeds and nothing was lent. [Blend's web app](../examples/blend-ui/README.md) took 120 added lines in five files. With [our library](../packages/adapter/README.md), which has 201 lines, it takes 8. The library isn't on npm, nobody at Blend asked for it or has reviewed it, and it doesn't help contracts that borrow. We tried false locks against it only in unit tests. [What an app has to get right](DOOR.md#for-an-app). This sends a loan both ways, at a normal and at a false price:
 
 ```sh
 cd examples && npm ci && node borrow-through-the-door.ts     # about 100 seconds, and 40 more for the install

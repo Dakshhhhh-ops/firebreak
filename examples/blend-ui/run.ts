@@ -100,7 +100,7 @@ async function type(copy: Copy, form: Form, pool: string, asset: string, amount:
   const app = await show(copy, form.toLowerCase(), pool, asset);
   await app.getByPlaceholder('0', { exact: true }).fill(String(amount));
   const message = app.locator('.MuiAlert-message');
-  const says = async () => ((await message.count()) ? (await message.first().innerText()).trim() : '');
+  const says = async () => ((await message.allInnerTexts())[0] ?? '').trim(); // in one go: the message can vanish at any moment
   for (let i = 0; i < seconds && (await says()) === 'Loading estimate...'; i++) await sleep(1_000);
   await quiet();
   const answer = await says();

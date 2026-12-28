@@ -12,6 +12,10 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - run: make test-contracts
+      - name: Opt-in lock protections and routed collateral rollback
+        run: |
+          cargo test --locked -p firebreak-door --features candidate test::guard
+          cargo test --locked -p firebreak-switch --features candidate collateral_still_leaves_at_a_false_price
   rust:
     runs-on: ubuntu-latest
     steps:
@@ -34,10 +38,15 @@ jobs:
         run: node scripts/outside-checks.ts read
       - name: Every number in the comparison with a feed matches its run
         run: node scripts/compare-table.ts --check
+      - name: Every number of the big tests matches its saved lines
+        run: node eval/big-tests/count.ts --check && node eval/big-tests/gaps.ts
       - run: make test-js
       - run: npm ci --ignore-scripts --prefix scripts/ten-visitors
       - name: Types of the SDK and of scripts/
         run: npm run typecheck
         working-directory: packages/sdk
       - run: npm run build
+        working-directory: packages/web
+      - name: The package that the site serves is this code
+        run: node scripts/build-package.mjs --check
         working-directory: packages/web

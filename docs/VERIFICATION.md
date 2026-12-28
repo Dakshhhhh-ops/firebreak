@@ -6,14 +6,16 @@
 The [README](../README.md#what-we-tested) names some results. These are all of them, with what went wrong.
 
 - 118,800 systematic calls at a false price, on Blend's own pool code: nobody who still owed something got a loan or collateral. 425,647 random calls by five people who set both prices: no loss was larger than the ceiling counted. GitHub marks [the run with these two counts](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52169658305) as failed, for a wrong set-up in one other test. Corrected, [all 83 tests pass](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52178293903) and catch all 61 mistakes we [planted](../scripts/mutants/README.md).
-- In 1,085,309 more calls a [second program](MODEL.md) gave the same answers.
+- In 1,085,309 more calls a [second program](MODEL.md) gave the same answers. Together that makes 1,629,756 test calls on the old lock, and none broke its rules.
+- [The worst-price rule](WORST-PRICE.md), for the case that every price source lies at once: [the recorded loan it refused](https://stellar.expert/explorer/testnet/tx/cdccba06465bc77434c38d345cdb8fee49ad70efec9aca6395652b47176fd533), and about every ten minutes [a public round](https://github.com/Dakshhhhh-ops/firebreak/tree/worst-price-log). It would have refused 6 of 158 real requests, all of them among 94 new loans. The other results on this page are from the lock without it.
 - [Ten simulated users](TEN-USERS.md) on the test network, four times for four hours: all 38,914 calls were answered as the rules say, no coin was missing. While both price sources lied, the four pools lent $39,946 that nothing covered.
 - A program checked the rule and the lock's arithmetic for every possible input within [stated bounds](../crates/firebreak-proofs/README.md).
 - Of 912 real loans at three pools, 17 to 27 December 2026, 760 were repaid in the same transaction. The price check would have passed 874. The other 38 it could not judge, and the lock would refuse those: 38 of the 52 plain loans at YieldBlent, whose price contract always answers 1 for USDC. [How](../eval/real-loans/README.md).
 - About every hour a program judges each new loan at the two pools that lend with the lock's price rule, and publishes the answer: [the log](https://github.com/Dakshhhhh-ops/firebreak/tree/mainnet-log), [how it works](../eval/real-loans/README.md#the-public-log-of-new-loans). The pools don't use the lock, and each loan is judged after it happened. Quiet hours show only that honest loans pass. `node eval/real-loans/log.ts count` counts it again, and `node eval/real-loans/log.ts check` judges the last loans again.
 - We ran the price rule with [98 settings](../eval/settings/README.md) on data we already knew. All refuse February's three loans, and 93 pass as many real loans as ours. 53 did better than ours there, because they are closed less. This is no new evidence that the rule works.
 - On 28 December, 08:36 UTC, ten simulated visitors finished every step that the judge guide had then. They are browser programs on Linux, run by us, not real phones. Two rounds passed by our own rules, [the six before did not](../scripts/ten-visitors/README.md).
-- Five tools of others: 190 findings. We fixed 17 and left 173, for [reasons](OUTSIDE-CHECKS.md) nobody outside has checked.
+- Our [copy of a real pool](https://firebreak-stellar.vercel.app/#/copy) in the browser and Stellar's own host gave the same answers in [52 stories with 919 calls](../eval/browser-tests/README.md#the-copy-of-a-real-pool). Prices, signatures and the insurance fund were simulated on both sides. We didn't compare fees, limits or events.
+- Five tools of others: 232 findings. We fixed 29 and left 203, for [reasons](OUTSIDE-CHECKS.md) nobody outside has checked.
 - Until 12 January 2027 a program attacks two test pools, with and without the lock, about every five minutes. [The count](https://github.com/Dakshhhhh-ops/firebreak/tree/attack-log), [how it works](ATTACK-LOG.md).
 
 **Would it have stopped February?** In a test afterwards, yes. The token's issuer seems to write its own price on Stellar every five minutes. With that as the second price, the lock refuses at the two false rounds and [lends again five minutes later](../eval/second-sources/README.md#the-token-of-february). We chose that source after the event, and a single key writes it.
@@ -28,12 +30,12 @@ YieldBlox read Reflector's feed. Since 22 December 2026, by its public code, a p
 
 ## More commands
 
-The three best are in the [judge guide](../JUDGE.md#in-a-terminal). These need the same folder. The ones in Rust also need [rustup](https://rustup.rs), and the first of them has to compile.
+The best are in the [judge guide](../JUDGE.md#claims-to-check). These need the same folder. The ones in Rust also need [rustup](https://rustup.rs), and the first of them has to compile.
 
 | Command | What you see | Time |
 |---|---|---|
 | `node scripts/attack-log.ts count`, then `node scripts/attack-log.ts check` | Every round of [the attack log](https://github.com/Dakshhhhh-ops/firebreak/tree/attack-log) counted again, then the last three compared with the network | 15 s |
-| `cd examples && npm ci && node borrow-through-the-door.ts` | Blend's own toolkit borrows at both pools. This script changes in two lines. Blend's own web app needs [120 lines in 5 files](../examples/blend-ui/README.md), or 8 added lines with [our library of 193 lines](../packages/adapter/README.md) | About 100 s, and 40 more for the install |
+| `cd examples && npm ci && node borrow-through-the-door.ts` | Blend's own toolkit borrows at both pools. This script changes in two lines. Blend's own web app needs [120 lines in 5 files](../examples/blend-ui/README.md), or 8 added lines with [our library of 201 lines](../packages/adapter/README.md) | About 100 s, and 40 more for the install |
 | `node eval/real-loans/recompute.ts` | `912 real loans: the price check would have passed 874. The other 38 it could not judge, and the lock would refuse those.` 760 of the 912 were repaid in the same transaction. The ones it could not judge are 38 of the 52 plain loans at YieldBlent, whose price contract always answers 1 for USDC. [How it was done](../eval/real-loans/README.md) | 1 s |
 | `cargo test --locked -p firebreak-door` | The lock's tests, on Blend's pool code from the main network. [What we tried](DOOR-ATTACKS.md) | 2 to 3 minutes on GitHub's machines, once built |
 | `cargo test --locked -p firebreak-core -p firebreak-guardian -p firebreak-policy -p thin-market-oracle` | The same for the emergency stop | 2 minutes there, with the build |
@@ -45,19 +47,19 @@ The three best are in the [judge guide](../JUDGE.md#in-a-terminal). These need t
 
 ## Test counts · 26 to 28 December 2026 (UTC)
 
-These results cover the incident journal, watcher, Resilience Lab, market evidence, risk dashboard, governance review, native adapter and the rest of the workspace. Run from the repository root on a clean checkout with the pinned Rust toolchain and Node 22.18 or newer. The table is counted from [GitHub's run of 28 December](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52277252850) on Linux. The operational checks ran on Windows with Rust 1.100.1, Stellar CLI 30.0.1 and Node 24.
+These results cover the incident journal, watcher, Resilience Lab, market evidence, risk dashboard, governance review, native adapter and the rest of the workspace. Run from the repository root on a clean checkout with the pinned Rust toolchain and Node 22.18 or newer. The table is counted from [GitHub's run of 28 December](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52332367996) on Linux. The operational checks ran on Windows with Rust 1.100.1, Stellar CLI 30.0.1 and Node 24.
 
 | Suite | Passed | Other |
 |---|---:|---|
-| Rust workspace | 392 | Two are ignored on purpose: one sends a testnet transaction, one needs the price contract of BLNT Fixed and runs in [second pool](https://github.com/Dakshhhhh-ops/firebreak/actions/workflows/second-pool.yml) |
-| Studies in eval | 48 | Their saved results are what their saved data gives |
-| TypeScript SDK | 79 | Type check passed |
-| Pool census | 66 | Type check passed |
-| Web | 120 | Type check and production build passed |
-| Library for apps | 16 | Type check passed. Counted from [the library's own run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52265827679) |
-| Total | 721 | Zero test failures |
+| Rust workspace | 394 | Two are ignored on purpose: one sends a testnet transaction, one needs the price contract of BLNT Fixed and runs in [second pool](https://github.com/Dakshhhhh-ops/firebreak/actions/workflows/second-pool.yml) |
+| Studies in eval | 57 | Their saved results are what their saved data gives |
+| TypeScript SDK | 140 | Type check passed |
+| Pool census | 83 | Type check passed |
+| Web | 218 | Type check and production build passed |
+| Library for apps | 17 | Type check passed |
+| Total | 909 | Zero test failures |
 
-Of the Rust tests, 85 are the price door's and 70 the switch's. The operational checks below are from 26 December. Six adapter tests and one governance review test also passed against compiled Soroban WASM. Each test counts once in the workspace total. The browser checks, offline demo and read-only RPC checks are separate. Rust formatting and Clippy with warnings denied both passed.
+Of the Rust tests, 86 are the lock's and 70 the switch's. The operational checks below are from 26 December. Six adapter tests and one governance review test also passed against compiled Soroban WASM. Each test counts once in the workspace total. The browser checks, offline demo and read-only RPC checks are separate. Rust formatting and Clippy with warnings denied both passed.
 
 ## Reproduce
 

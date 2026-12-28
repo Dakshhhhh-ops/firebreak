@@ -1,11 +1,12 @@
 // Shared by deploy.ts, scenario.ts and verify.ts: the record file, evidence files, and throwaway testnet keys.
+import { updateJson } from './update-json.ts';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  Address, Chain, Keypair, Operation, PASSPHRASE, SorobanDataBuilder, TESTNET_BID, TESTNET_HORIZON, TransactionBuilder, authorizeEntry, busy, nativeToScVal, onChainError, rpc, scValToNative, stellarAsset, xdr,
+  Address, Chain, Keypair, Operation, PASSPHRASE, SorobanDataBuilder, TESTNET_BID, TransactionBuilder, authorizeEntry, busy, nativeToScVal, onChainError, rpc, scValToNative, stellarAsset, xdr,
   type Args, type Sent,
 } from '../packages/sdk/src/index.ts';
 import { saveEvidence } from './evidence.ts';
@@ -146,22 +147,19 @@ export function keep(sent: Sent, note?: string): TxEntry {
 }
 
 export function loadKeys(): Record<Role, Keypair> {
-  const saved: Partial<Record<Role, string>> = existsSync(KEYS) ? JSON.parse(readFileSync(KEYS, 'utf8')) : {};
   const all = [...ROLES, ...SIGNERS];
-  const missing = all.filter((r) => !saved[r]);
-  for (const r of missing) saved[r] = Keypair.random().secret();
-  if (missing.length) {
-    mkdirSync(dirname(KEYS), { recursive: true });
-    writeFileSync(KEYS, JSON.stringify(saved, null, 2) + '\n', { mode: 0o600 });
-  }
+  const saved = updateJson<Partial<Record<Role, string>>>(KEYS, data => {
+    const missing = all.filter(r => !data[r]);
+    for (const r of missing) data[r] = Keypair.random().secret();
+    return missing.length > 0;
+  });
   return Object.fromEntries(all.map((r) => [r, Keypair.fromSecret(saved[r]!)])) as Record<Role, Keypair>;
 }
 
 export async function fund(chain: Chain, address: string): Promise<void> {
-  const r = await busy(() => fetch(`${TESTNET_HORIZON}/accounts/${address}`));
-  if (r.ok) return;
-  if (r.status !== 404) throw new Error(`horizon ${r.status} for ${address}`);
-  await chain.server.fundAddress(address);
+  // Not from Horizon: its page for accounts answered 500 for a while on 28 December 2026, and nothing else here needs it.
+  const there = await busy(() => chain.server.getAccount(address).then(() => true, (e) => { if (/not found/i.test(e?.message)) return false; throw e; }));
+  if (!there) await chain.server.fundAddress(address);
 }
 
 /** Newest ledger's close time, in seconds: what contracts see as "now". */

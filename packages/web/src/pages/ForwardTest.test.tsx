@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, expect, test, vi } from "vitest";
-import { load, running } from "./ForwardTest";
+import { big, load, running } from "./ForwardTest";
 
 // Made up, in the shape scripts/forward-score.ts writes.
 const s = {
@@ -36,4 +36,11 @@ test("falls back to a plain sentence", async () => {
   expect(renderToStaticMarkup(await load())).toContain("can&#x27;t be read right now");
   vi.stubGlobal("fetch", async () => new Response(JSON.stringify(s)));
   expect(renderToStaticMarkup(await load())).toContain("1,302 of 1,320");
+});
+
+test("the two big numbers of the live page: every alarm counts against the rule, and a void or empty test shows none", () => {
+  const at = (x: object = {}) => renderToStaticMarkup(big({ ...s, prices: { live: { judged: 2629 } }, ...x })).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+  expect(at()).toMatch(/2,629 real prices judged live .*28 Dec 2026, 05:32 UTC 0 false alarms/);
+  expect(at({ alarms: [{ asset: "USDGLO" }] })).toContain(" 1 false alarm ");
+  expect(at({ prices: undefined }) + at({ prices: { live: { judged: 0 } } }) + at({ void_because_changed: ["x"] })).toBe("");
 });

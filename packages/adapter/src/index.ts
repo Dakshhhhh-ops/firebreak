@@ -3,8 +3,10 @@
 import { ContractErrorType, PoolMetadata, Positions, TokenMetadata, type Network } from '@blend-capital/blend-sdk';
 import { Address, Contract, Transaction, TransactionBuilder, rpc, scValToNative, xdr } from '@stellar/stellar-sdk';
 
+/** sha256 of the lock with the worst-price rule, docs/WORST-PRICE.md. */
+const WITH_RULE = '3e0ff529015fca53573815474d3d32b165a6ea1f4dc243ae728419adb7429926';
 /** sha256 of the code of every lock that this version knows. Any contract can be a pool's admin, so nothing else counts as a lock. */
-const LOCK_CODE = ['4da09276caaa09cb7599554218168c3f63124e42116e318f81f9c4a0534442c1'];
+const LOCK_CODE = ['4da09276caaa09cb7599554218168c3f63124e42116e318f81f9c4a0534442c1', WITH_RULE];
 /** What the lock takes, with the same arguments as the pool. */
 const FUNCTIONS = ['submit', 'flash_loan'];
 
@@ -26,10 +28,12 @@ const ERRORS: Record<string, string> = {
   6: 'The pool failed and gave no reason.',
   7: 'This would leave you with an asset whose price was not checked. Try again.',
 };
+/** Error 8 of the lock with the rule. At every lock, 8 is also the pool's own error for an amount below zero. */
+const NOT_COVERED = 'At the worst of the recent prices, your collateral would not cover your debt. Ask for a little less, or bring more collateral.';
 const TOO_MUCH = 'Stopped before signing: the lock on this pool asks for more rights than your request needs.';
 
-/** Locks that passed the check in `findLock`, each with its pool. A lock can't change its code or its pool. */
-const pools = new Map<string, string>();
+/** Locks that passed the check in `findLock`, each with its pool and its code. A lock can't change either. */
+const locks = new Map<string, { pool: string; code: string }>();
 
 /** An `rpc.Server` that knows the lock. For pools without a lock it answers like the original. */
 export class LockServer extends rpc.Server {
@@ -62,7 +66,8 @@ export class LockServer extends rpc.Server {
     const call = lockCall(args[0].toEnvelope());
     if (!call) return sim;
     if (rpc.Api.isSimulationError(sim)) {
-      const own = ERRORS[/^HostError: Error\(Contract, #(\d+)\)/.exec(sim.error)?.[1] ?? ''];
+      const number = /^HostError: Error\(Contract, #(\d+)\)/.exec(sim.error)?.[1] ?? '';
+      const own = number === '8' && lockOf(call)!.code === WITH_RULE && !belowZero(call) ? NOT_COVERED : ERRORS[number];
       return own ? simulationError(sim, own) : sim;
     }
     if (!sim.result) return sim;
@@ -129,7 +134,7 @@ async function findLock(server: rpc.Server, pool: string): Promise<{ id: string;
   if (!lock || !LOCK_CODE.includes(lock.code)) return undefined;
   const read = (name: string) => lock.read(xdr.ScVal.scvVec([xdr.ScVal.scvSymbol(name)]));
   if (!same(read('Pool')!, new Address(pool).toScVal()) || !scValToNative(read('Installed')!)) return undefined;
-  pools.set(id, pool);
+  locks.set(id, { pool, code: lock.code });
   return { id, minCollateral: scValToNative(read('Normal')!) };
 }
 
@@ -170,7 +175,10 @@ function lockCall(envelope: xdr.TransactionEnvelope): xdr.InvokeContractArgs | u
   const call = operation && callIn(operation);
   return call && poolOf(call) ? call : undefined;
 }
-const poolOf = (call: xdr.InvokeContractArgs) => pools.get(Address.fromScAddress(call.contractAddress).toString());
+const lockOf = (call: xdr.InvokeContractArgs) => locks.get(Address.fromScAddress(call.contractAddress).toString());
+const poolOf = (call: xdr.InvokeContractArgs) => lockOf(call)?.pool;
+/** Whether a request or the flash loan has an amount below zero. */
+const belowZero = (call: xdr.InvokeContractArgs) => call.args.flatMap((arg) => scValToNative(arg)).some((part) => part?.amount < 0n);
 const same = (a: { toXdr(format: 'base64'): string }, b: typeof a) => a.toXdr('base64') === b.toXdr('base64');
 const NO_POSITIONS = xdr.ScVal.scvMap(
   ['collateral', 'liabilities', 'supply'].map((name) => new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol(name), val: xdr.ScVal.scvMap([]) })),

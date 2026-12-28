@@ -117,7 +117,7 @@ index d8753ed..81459fc 100644
  export const NOT_BLEND_POOL_ERROR_MESSAGE = 'NOT_BLEND_POOL';
 diff --git a/src/utils/lock.ts b/src/utils/lock.ts
 new file mode 100644
-index 0000000..f139fe5
+index 0000000..836f8d7
 --- /dev/null
 +++ b/src/utils/lock.ts
 @@ -0,0 +1,90 @@
@@ -126,8 +126,8 @@ index 0000000..f139fe5
 +import { PoolMeta } from '../hooks/types';
 +
 +/**
-+ * The pools that have a lock, each with the address of its lock. Such a pool lends only through its
-+ * lock, which checks the prices first and answers "Done" or "Refused".
++ * The pools that lend only through a lock, which checks prices and answers "Done" or "Refused".
++ * Only for locks with the code 4da09276...: one with the worst-price rule has one more error, 8.
 + */
 +const LOCKS: Record<string, string> = JSON.parse(process.env.NEXT_PUBLIC_LOCKS || '{}');
 +

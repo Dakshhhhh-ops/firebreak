@@ -4,7 +4,7 @@
 
 A DAO writes a policy for its Blend v2 pool: the evidence that counts, the one protective action allowed, and what recovery needs. Anyone can submit the pool for evaluation. The contract reads the evidence on-chain itself. In Shadow mode it only records what it would have done. In Active mode it stops new borrowing. There are no operators, keepers, tokens or privileged keys.
 
-**This document is about the emergency stop,** for pools that are already open. The other part of Firebreak, the price door, is a separate contract. It checks the prices inside each loan and takes over the pool's admin, so a pool can have one of the two. By itself it needs the full admin role. Where the owners can only set the status, a second contract goes in between, and it stops less. It is specified in [DOOR.md](DOOR.md).
+**This document is about the emergency stop,** for pools that are already open. The other part of Firebreak, the lock, is a separate contract. It checks the prices inside each loan and takes over the pool's admin, so a pool can have one of the two. By itself it needs the full admin role. Where the owners can only set the status, a second contract goes in between, and it stops less. It is specified in [DOOR.md](DOOR.md).
 
 ## 1. Why
 
@@ -20,7 +20,7 @@ From the mainnet census of 27 Dec 2026, read at 15:17 to 15:20 UTC, ledgers 6621
 - FixedV2.1 is the largest of the six and the only one with borrowing on: $108,251,347 supplied and $23,912,416 borrowed. Most of that is one position: one account holds 99.7% of the XLM and owes 99.8% of the USDC debt. Nobody who runs it has agreed to Firebreak. Our study of it recommends Shadow only (`eval/fixed-v2.1-example.md`), and level 4 if it is ever switched on (section 3.3).
 - FixedV2 can't install it, because its admin key is locked.
 - Blend would refuse Active for the five other than FixedV2.1, for now, because their insurance doesn't meet its rules.
-- So for the four with borrowing off, the use is that when borrowing comes back, it comes back with an emergency stop. A new pool can hand its admin to the guardian at setup, or to the price door, which has no race to win.
+- So for the four with borrowing off, the use is that when borrowing comes back, it comes back with an emergency stop. A new pool can hand its admin to the guardian at setup, or to the lock, which has no race to win.
 
 The list may be incomplete. The census also found four pools that were never opened and one on ice whose contract admin we did not analyse.
 
@@ -52,7 +52,7 @@ Source: https://stellarindex.io/incidents/2026-02-22-yieldblox-pool-oracle-explo
 
 ## 2. Scope
 
-**In:** Blend v2, policy engine, Shadow and Active modes, evidence-based recovery, on-chain incident records, replay with a response-time slider, evaluation on a holdout after the calibration window (the incident is inside it and is not unseen data), live mainnet shadow run, permissionless trigger bot, dashboard, testnet deployment. Added on 27 Dec 2026: the price door ([DOOR.md](DOOR.md)).
+**In:** Blend v2, policy engine, Shadow and Active modes, evidence-based recovery, on-chain incident records, replay with a response-time slider, evaluation on a holdout after the calibration window (the incident is inside it and is not unseen data), live mainnet shadow run, permissionless trigger bot, dashboard, testnet deployment. Added on 27 Dec 2026: the lock ([DOOR.md](DOOR.md)).
 
 **Out:** keeper quorum, multisig account variant, registry, MCP server, AI narrator, tokens, insurance, cross-chain. DeFindex is future work: the vault role exists, but one integration done fully comes first.
 
@@ -98,7 +98,7 @@ Functions:
 `Incident { id, pool, asset, mode, reason, price, baseline, dev_bps, refs, opened_ledger, opened_ts, prev_status, new_status, closed_ledger, outcome, hold, dao_only, evidence_hash }`, readable by id and emitted as events. Outcome: Open, Recovered, Resolved, Superseded. The exact types are in `contracts/firebreak-policy/src/types.rs`; `docs/handoff/contracts.md` lists functions, errors and events.
 
 ### 3.4 What the stop can't do, even if every caller is hostile
-Move funds, change collateral factors, change the admin, set status 0/1/3 directly, block the DAO, or stop withdrawals and repayments (at either level). Tests prove each line against the real Blend WASM. The door is different: in a pool with it, people in debt can't take collateral out without it.
+Move funds, change collateral factors, change the admin, set status 0/1/3 directly, block the DAO, or stop withdrawals and repayments (at either level). Tests prove each line against the real Blend WASM. The lock is different: in a pool with it, people in debt can't take collateral out without it.
 
 ## 4. Limits, stated openly
 1. **Reactive.** Nothing guarantees a trigger lands before a borrow in the same ledger. In counted races on testnet, 20 rounds each, a prepared attacker won 10 and 16 with one trigger against one attack, 3 against four triggers, and 13 with four attacks against four triggers (`docs/RACE.md`). We report response time, never "guaranteed prevention".

@@ -2,10 +2,11 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
-  Address, Chain, Mode, RequestType, TESTNET_HORIZON, busy, envelopeMatches, evidenceHash, onChainError, readIncident, scValToNative, sha256, sleep, xdr, type EvidenceInput, type Incident, type Sent,
+  Address, Chain, Keypair, Mode, RequestType, TESTNET_HORIZON, busy, envelopeMatches, evidenceHash, onChainError, readIncident, scValToNative, sha256, sleep, xdr, type EvidenceInput, type Incident, type Sent,
 } from '../packages/sdk/src/index.ts';
 import { DEPLOYMENTS, EVIDENCE, FIXED_V2, RECORD, ROOT, callOf, creationOf, loadRecord, type ContractEntry, type Record_, type TxEntry } from './lib.ts';
 import { loadEvidence } from './evidence.ts';
+import { LOCKS, NOT_COVERED, WORST_RECORD, gotOf, type WorstRecord } from './worst-price-log.ts';
 import { BLEND_REFUSES, CLOSED, DOOR_RECORD, LOG_RECORD, WHY, answerOf, cents, paidOut, type DoorRecord } from './door-lib.ts';
 import type { SwitchRecord } from './switch.ts'; // only the type, because switch.ts runs when it is loaded
 
@@ -74,6 +75,19 @@ for (const { where, sw } of switches) {
   for (const s of sw.story?.steps ?? []) txs.push([`${where} story: ${s.step}`, s.tx]);
   for (const t of sw.story?.setup ?? []) txs.push([`${where} story setup: ${t.note}`, t]);
 }
+/** The lock with the worst-price rule: the attack of the story in testnet-worst-price.json, the same request to the lock before and to the new one. */
+const worst = loadRecord<WorstRecord>(WORST_RECORD), attack = LOCKS.flatMap((lock) => worst?.story?.steps.find((s) => s.attack && s.pool === lock) ?? []);
+if (worst) for (const lock of LOCKS.map((l) => `${l}_lock`)) {
+  contracts.push([`worst.${lock}`, worst.contracts[lock]]);
+  txs.push([`worst: deploy_${lock}`, worst.transactions[`deploy_${lock}`]]);
+}
+for (const s of attack) txs.push([`worst story, ${s.pool} lock: ${s.step}`, s.tx]);
+/** The two sample vaults of the page #/app, and their test feeds. */
+const app = loadRecord<{ contracts: Record<string, ContractEntry>; transactions: Record<string, TxEntry> }>(join(DEPLOYMENTS, 'testnet-any-app.json'));
+if (app) {
+  contracts.push(...inside('app', app.contracts));
+  for (const [n, t] of Object.entries(app.transactions)) txs.push([`app: ${n}`, t]);
+}
 const known = new Set(txs.map(([, t]) => t.hash));
 
 const files = loadEvidence(EVIDENCE);
@@ -116,6 +130,11 @@ const BLNT_WASM = { ...SWITCH_WASM, ...Object.fromEntries(Object.entries({
   pool: 'pool', status_admin: 'pool_status_admin', pool_factory: 'pool_factory', backstop: 'backstop', price_contract: 'oracle_aggregator', exchange_insurance_usdc: 'comet', exchange_token_xlm: 'comet',
 }).map(([n, f]) => [n, `vendor/blnt-v3/${f}.wasm`])) };
 for (const { where, blnt } of switches) for (const [n, f] of Object.entries(blnt ? BLNT_WASM : SWITCH_WASM)) REPO_WASM[`${where}.${n}`] = f;
+for (const [n, f] of Object.entries({ feed_a: 'thin_market_oracle.wasm', feed_b: 'thin_market_oracle.wasm', plain: 'sample_vault.wasm', checked: 'sample_vault.wasm', engine: 'firebreak_policy.wasm' })) REPO_WASM[`app.${n}`] = f;
+if (app) await attempt('app: both vaults got the same settings, but only one asks our check', async () => {
+  const [plain, checked] = ['plain', 'checked'].map((n) => creationOf(saved(app.contracts[n].tx).envelopeXdr)!.args);
+  return JSON.stringify([...plain.slice(0, 4), false, true]) === JSON.stringify([...checked.slice(0, 4), plain[4], checked[4]]) ? null : JSON.stringify([plain, checked]);
+});
 for (const [name, c] of contracts)
   if (REPO_WASM[name])
     await attempt(`${name} is deployed from ${REPO_WASM[name]}`, async () => {
@@ -365,6 +384,20 @@ for (const { where, r } of pairs) {
   });
 }
 
+// ---- the lock with the worst-price rule, from two signed requests and their results alone
+if (worst) {
+  await attempt(`worst story: in one ledger, with every price source false, the same request for ${Number(worst.loans[0].amount) / 1e7} XLM was paid by the lock before and failed at the new one with error 8, NotCovered`, async () => {
+    const [paid, failed] = attack.map(({ tx }) => ({ tx, raw: saved(tx.hash), ...callOf(saved(tx.hash).envelopeXdr) })), id = (n: string) => worst.contracts[n].id, wallet = String(paid.args![0]);
+    const wanted = JSON.stringify([id('token_xlm'), worst.loans[0].amount, RequestType.Borrow]), asks = (c: typeof paid) => JSON.stringify((c.args![3] as { address: string; amount: bigint; request_type: number }[]).map((r) => [r.address, String(r.amount), r.request_type]));
+    if ([paid, failed].some((c) => c.call !== 'submit' || asks(c) !== `[${wanted}]`)) return `the requests are ${asks(paid)} and ${asks(failed)}`;
+    if (paid.on !== id('present_lock') || failed.on !== id('new_lock') || paid.tx.ledger !== failed.tx.ledger) return 'not the two locks in one ledger';
+    const got = gotOf(worst, { ok: paid.tx.ok, raw: paid.raw } as Sent, wallet).xlm, error = onChainError(failed.raw.diagnosticEventsXdr);
+    returned(paid.tx.hash); // its result holds a hash of the transfers
+    return String(got) === worst.loans[0].amount && !failed.tx.ok && error === NOT_COVERED ? null : `it paid ${got}, the other one came to ${error}`;
+  });
+  console.log('     the 8 is read from our saved copy of what the network answered (deployments/evidence), because the network forgets it after 7 days. That the transaction failed stays on the ledger');
+}
+
 // ---- the door at a pool whose admin can only set the status, from the signed transactions and their results alone
 for (const { where, sw, blnt } of switches) {
   const id = (n: string) => sw.contracts[n].id, owner = sw.owners.account, feed = [sw.accounts.deployer, ['Other', 'USD'], 14, 300];
@@ -470,11 +503,12 @@ else {
       return got === want ? null : `${view} is ${got}`;
     });
     await attempt('status_admin: the owner needs 4 of 7 signatures', async () => {
-      const a = await (await busy(() => fetch(`${TESTNET_HORIZON}/accounts/${multisig.account}`))).json() as { thresholds: Record<string, number>; signers: { key: string; weight: number }[] };
+      // From the ledger itself, by the RPC server: Horizon's page for accounts answered 500 for hours on 28 December 2026.
+      const a = await busy(() => chain.server.getAccountEntry(multisig.account)), [own, low, med, high] = a.thresholds.value;
+      const raw = (key: Uint8Array) => Buffer.from(key).toString('hex'), known = new Set(multisig.signers.map((k: string) => raw(Keypair.fromPublicKey(k).rawPublicKey())));
       const able = a.signers.filter((s) => s.weight > 0);
-      const { low_threshold: low, med_threshold: med, high_threshold: high } = a.thresholds;
-      const same = able.length === 7 && able.every((s) => s.weight === 1 && multisig.signers.includes(s.key));
-      return same && low === 4 && med === 4 && high === 4 ? null : `thresholds ${low}/${med}/${high}, signers ${able.map((s) => s.weight)}`;
+      const same = own === 0 && able.length === 7 && able.every((s) => s.weight === 1 && s.key.type === 'signerKeyTypeEd25519' && known.has(raw(s.key.ed25519.value)));
+      return same && low === 4 && med === 4 && high === 4 ? null : `thresholds ${low}/${med}/${high}, own key ${own}, signers ${able.map((s) => s.weight)}`;
     });
   }
   if (rec.twins) {

@@ -7,13 +7,13 @@ demo:
 test: test-contracts test-rust test-js
 
 test-contracts:
-	cargo test --locked -p firebreak-core -p firebreak-guardian -p firebreak-policy -p thin-market-oracle -p firebreak-native -p firebreak-review -p firebreak-door -p firebreak-switch
+	cargo test --locked -p firebreak-core -p firebreak-guardian -p firebreak-policy -p thin-market-oracle -p firebreak-native -p firebreak-review -p firebreak-door -p firebreak-switch -p sample-vault -p sample-sale
 
 test-rust:
 	cargo test --locked --release -p firebreak-watcher -p firebreak-backfill -p firebreak-replay-lab -p firebreak-compare
 
 test-js:
-	node --test eval/real-loans/real-loans.test.ts eval/real-loans/log.test.ts eval/second-sources/second-sources.test.ts eval/attacks-elsewhere/count.test.ts eval/attacks-elsewhere/quiet.test.ts eval/settings/settings.test.ts
+	node --test eval/real-loans/real-loans.test.ts eval/real-loans/log.test.ts eval/second-sources/second-sources.test.ts eval/attacks-elsewhere/count.test.ts eval/attacks-elsewhere/quiet.test.ts eval/settings/settings.test.ts eval/worst-price/worst-price.test.ts
 	for p in sdk census web adapter; do (cd packages/$$p && npm ci && npm test) || exit 1; done
 	node --test eval/lenders/count.test.ts
 

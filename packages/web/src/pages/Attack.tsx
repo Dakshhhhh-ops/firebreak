@@ -36,14 +36,14 @@ export function Attack({ d, run, auto }: { d: Door; run: Recorded; auto?: boolea
     setAt(still ? end : start);
     stage.current?.scrollIntoView({ block: "nearest", behavior: still ? "auto" : "smooth" });
   }
-  // "Play the recorded attack" on the start page leads here.
+  // #/replay/play plays it at once.
   useEffect(() => { if (auto) play(); }, [auto]);
 
   return (
     <section className="play" aria-label="The same attack on two pools">
       <div className="actions">
         <button className="primary" onClick={play}>{at < start ? "Play February's attack on both pools" : "Play it again"}</button>
-        <p><strong>Recorded</strong> on {date(Date.parse(run.jump.tx.closed_at) / 1000)}, played {FASTER} times faster. Or <a href="#/door">try to rob the pool yourself</a>.</p>
+        <p><strong>Recorded</strong> on {date(Date.parse(run.jump.tx.closed_at) / 1000)}, played {FASTER} times faster. Or <a href="#/rob">try to steal from it yourself</a>.</p>
       </div>
       <div ref={stage}>
         <Scene d={d} run={run} at={at} />

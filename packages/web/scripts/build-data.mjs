@@ -1,17 +1,22 @@
 // Copies the repo's data files into src/generated and public/history, reduced to what the pages need.
 // Runs before dev, test and build. A missing file becomes null, and the page then says so.
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { fileURLToPath } from "node:url";
-import { xdr } from "@stellar/stellar-sdk";
+import { Networks, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
 import { loadEvidence } from "../../../scripts/evidence.ts";
+import { inside } from "../src/lib/inside.ts";
 import { reducePoolLog } from "./pool-log.mjs";
+import { getsThrough } from "./gets-through.mjs";
 import { countRace } from "./race-counts.mjs";
+import { runAll } from "../src/real/loans.ts";
+import { realDays, realPool } from "./real-pool.mjs";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 const out = fileURLToPath(new URL("../src/generated/", import.meta.url));
 const history = fileURLToPath(new URL("../public/history/", import.meta.url));
+const contracts = fileURLToPath(new URL("../public/contracts/", import.meta.url));
 for (const d of [out, history]) {
   rmSync(d, { recursive: true, force: true });
   mkdirSync(d, { recursive: true });
@@ -49,16 +54,55 @@ write("watcher", json("eval/watcher-benchmark.json"));
 write("race", countRace(json("eval/race.json")));
 write("deployment", json("deployments/testnet.json"));
 write("story", { ...await storyFacts(), needs: await whoNeedsIt() });
-write("door", doorRecord());
+write("door", withoutBuilding("deployments/testnet-door.json"));
 write("lockresults", lockResults());
+write("receipts", receipts());
+write("comparison", comparison());
+write("choice", choice());
+write("readers", readers());
+write("worst", worstRecord());
+write("inside", insideLoans());
+write("visitors", pairRecord("deployments/testnet-worst-visitors.json"));
+write("poolsettings", json("deployments/testnet-pool-settings.json"));
+write("always", pairRecord("deployments/testnet-worst-always.json"));
+write("vaults", json("deployments/testnet-any-app.json"));
+write("own", ownPool());
+write("robruns", json("deployments/testnet-visitor-runs.json"));
 write("switch", json("deployments/testnet-switch.json")?.story ?? null);
 write("attacklog", json("eval/attack-log/summary.json"));
+write("newlog", json("eval/worst-price-log/summary.json"));
 write("census", latest ? { file: snapshots + latest, ...json(snapshots + latest) } : null);
 write("thresholds", thresholds && { sha256: thresholdsSha(), calibration: thresholds.calibration, known_bias: thresholds.known_bias, policy: thresholds.policy, rule: thresholds.rule });
+write("getsthrough", getsThrough(text, json));
 write("shadow", reduceShadow());
 write("history", packHistory());
+write("plan", packPlan());
+write("famous", existsSync(root + "eval/attacks-elsewhere/count.ts") ? (await import("./famous.mjs")).famous(thresholds.policy) : null);
 write("incident", incident());
 write("demand", demand());
+write("numbers", json("eval/numbers.json"));
+// The page "Run our tests" takes the contract files from the network. These are for when it doesn't answer.
+copyFileSync(`${root}deployments/wasm/firebreak_policy.wasm`, `${contracts}engine.wasm`);
+copyFileSync(`${root}vendor/blend-v2/pool.wasm`, `${contracts}pool.wasm`);
+// The page with a copy of a real pool: the pool's own price and admin contracts, and our small contract in between.
+const real = realPool(json, text);
+write("realpool", real.copy);
+const days = realDays(text, gunzipSync(readFileSync(`${root}eval/real-loans/prices-exchanges.csv.gz`)).toString());
+write("realmeta", { ledger: real.copy.ledger, closed_at: real.copy.closed_at, supplied_usd: real.supplied_usd, xlm: Number(real.copy.prices.XLM) / 1e14 });
+for (const [name, code] of Object.entries(real.files)) writeFileSync(`${contracts}${name}.wasm`, code);
+copyFileSync(`${root}deployments/wasm/firebreak_switch.wasm`, `${contracts}switch.wasm`);
+// All its real loans run here. The page gets the totals, and only the loans that the lock lets through: what the refused people did isn't on the site.
+const codes = Object.fromEntries(["pool", "price", "admin", "engine", "switch", "lock"].map((n) => [n, new WebAssembly.Module(readFileSync(`${contracts}${n}.wasm`))]));
+const plain = runAll(codes, real.copy, days, false), locked = runAll(codes, real.copy, days, true), no = new Set(locked.refused.map((r) => r.n)), why = (a) => locked.refused.filter((r) => r.answer === a).length;
+if (why("error 2") + why("error 8") !== no.size || locked.repaidThrough !== locked.repaid) throw new Error("the page has no words for how the real loans end now");
+write("realtotals", { from: days.loans[0].at, to: days.loans.at(-1).at, all: plain.all, same: plain.same, stayed: plain.stayed, repaid: plain.repaid, ceiling: why("error 2"), worst: why("error 8") });
+write("realloans", { ...days, loans: days.loans.flatMap(({ tx, ...l }, n) => (no.has(n) ? [] : [l])) });
+
+/** With the ledger of the pool without a lock: the wall of thieves counts from there. */
+function pairRecord(file) {
+  const record = withoutBuilding(file), deploy_open_pool = json(file)?.transactions?.deploy_open_pool;
+  return record && { ...record, ...(deploy_open_pool && { transactions: { deploy_open_pool } }) };
+}
 
 /** How often pools stopped new loans. The .md is made from the .json next to it, and a test in packages/census compares the two. */
 function demand() {
@@ -71,7 +115,9 @@ function demand() {
 
 /** What the start page needs of three records. Two of them whole were a quarter of its first download. */
 async function storyFacts() {
-  const deployment = json("deployments/testnet.json"), replay = json("eval/replay-yieldblox.json"), door = json("deployments/testnet-door.json");
+  const deployment = json("deployments/testnet.json"), replay = json("eval/replay-yieldblox.json"), door = json("deployments/testnet-door.json"), loans = json("eval/real-loans/results.json"), rule = json("eval/worst-price/results.json")?.real_loans;
+  // Loans that stayed open. The new lock has the ceiling of the old one and one more rule.
+  const asked = rule?.windows["95"].loans, ceiling_refused = rule?.stopped_by_todays_lock.loans;
   const steps = door?.story?.finished_at ? door.story.steps : null;
   const lent = (...at) => steps.filter((s) => s.loan !== undefined && at.some((n) => s.tx.on === door.contracts[n].id)).reduce((n, s) => n + s.usd, 0);
   const app = text("examples/blend-ui/README.md")?.match(/\*\*(\d+) added lines .*?, in (\d+) files/), short = text("packages/adapter/README.md")?.match(/with (\d+) added lines[^]*?this library \((\d+) lines\)/), copies = json("eval/rehearsal/results.json"), ceiling = text("eval/rehearsal/README.md")?.match(/the runs with (\d+)% under `closed_status_2`/);
@@ -82,6 +128,11 @@ async function storyFacts() {
     copies: copies && ceiling && { ceiling_pct: +ceiling[1], ...(await import(new URL("../../../eval/real-loans/callers.ts", import.meta.url))).paidBack(["Fixed v2.1", "BLNT Fixed"]), loans: all((p) => p.as_recorded_without_the_lock), refused: all((p) => p.closed_status_2.refused.length) },
     deployment: deployment?.scenario && { scenario: { steps: deployment.scenario.steps.map(({ tx }) => ({ tx: tx && { hash: tx.hash, ledger: tx.ledger } })) } },
     replay: replay && { borrowed_usd_without_firebreak: replay.borrowed_usd_without_firebreak, starts: replay.starts },
+    // The sum of the test programs' calls, as it stands in CLAIMS.md.
+    calls: text("CLAIMS.md")?.match(/\*\*([\d,]+) test calls\*\*/)?.[1] ?? null,
+    // The loans of eval/real-loans, put to the price rule afterwards.
+    real_loans: loans && { loans: loans.total.loans, refused: loans.total.refused, unjudged: loans.total["can't be judged"], from: loans.from, to: loans.to, pools: Object.keys(loans.pool_size_usd).length },
+    new_lock: asked ? { loans: ceiling_refused + asked.asked, at_ceiling: ceiling_refused, by_rule: asked.refused } : null,
     // February's loans at both pools, and the one the door paid when both of its price sources were false.
     door: steps && { without: lent("open_pool"), with: lent("door_pool", "door"), both_false: steps.find((s) => s.step.startsWith("A LOSS"))?.usd, records: door.policy.records },
   };
@@ -93,7 +144,8 @@ async function whoNeedsIt() {
   if (!file || !existsSync(root + script)) return null;
   const { count, checked } = (await import(new URL(`../../../${script}`, import.meta.url))).compute(), { read_at, pools } = json(dir + file);
   return {
-    usd: count.main.usd, returned: count.main.returned_usd, protocols: count.main.protocols, cases: count.main.cases, largest: checked.all.cases, refused: checked.refused.cases,
+    usd: count.main.usd, returned: count.main.returned_usd, protocols: count.main.protocols, cases: count.main.cases, largest: checked.all.cases, refused: checked.refused.cases, at_real_prices: checked.real_prices.refused.cases,
+    supplied_usd: pools.filter((p) => p.lends).reduce((n, p) => n + p.supplied_usd, 0),
     // On Precept's code a small lock would fit, but docs/DOOR.md says what it costs the owners, and that we don't recommend it.
     read_at, pools: pools.map(({ name, lends, lock, code }) => ({ name, lends, lock: code === "Precept" && lock === "door+switch" ? "not advised" : lock })),
     // The check page offers these: every opened pool on Blend's own code, and any other that lends.
@@ -101,16 +153,45 @@ async function whoNeedsIt() {
   };
 }
 
-/** The two pools of the price door, without the transactions that built them. */
-function doorRecord() {
-  const d = json("deployments/testnet-door.json");
+/** A pair of test pools, without the transactions that built them. */
+function withoutBuilding(file) {
+  const d = json(file);
   return d && { ...d, transactions: undefined };
 }
 
-/** What February's largest loan returned and moved: without the lock, with it, and when both price sources were false. The proof page compares it with the network's hash. */
+/** For the page on which a visitor opens a pool: what all of them share, and the settings that scripts/new-pool.ts uses too. */
+function ownPool() {
+  const shared = json("deployments/testnet-own.json"), { pool, assets } = json("examples/new-pool.json"), sha = (p) => createHash("sha256").update(readFileSync(root + p)).digest("hex");
+  if (!shared) return null;
+  const { transactions: _, ...rest } = shared;
+  return {
+    ...rest, pool, policy: thresholds.policy,
+    assets: Object.fromEntries(assets.filter((a) => ["XLM", "USDC"].includes(a.symbol)).map(({ symbol, second_prices, price_rule, hourly_ceiling, reserve }) => [symbol, { max_age: second_prices[0].max_age, price_rule, hourly_ceiling, reserve }])),
+    code: { pool: sha("vendor/blend-v2/pool.wasm"), engine: sha("deployments/wasm/firebreak_policy.wasm"), feed: sha("deployments/wasm/thin_market_oracle.wasm"), lock: json("deployments/testnet-worst-visitors.json").contracts.new_lock.wasm_sha256 },
+  };
+}
+
+/** The same loan at the lock without the worst-price rule and at the one with it, and the loss that is left. */
+function worstRecord() {
+  const d = json("deployments/testnet-worst-price.json");
+  return d?.story ? { accounts: d.accounts, contracts: d.contracts, loans: d.loans, collateral: d.collateral, prices: d.prices, story: { finished_at: d.story.finished_at, steps: d.story.steps.filter((s) => s.attack || s.pool === "both" || /^(A LOSS|An honest loan)/.test(s.step)) } } : null;
+}
+
+/** The steps inside each recorded loan at one of our locks, from what the network kept of it. Loans that went another way than the pages can show are left out, and so are those that the first version paid: it didn't look at the lowest price. */
+function insideLoans() {
+  const door = json("deployments/testnet-door.json"), worst = json("deployments/testnet-worst-price.json"), saved = loadEvidence(`${root}deployments/evidence`);
+  const of = (d, lock, pool, token) => (d?.story?.steps ?? []).filter((s) => s.tx?.on === d.contracts[lock].id && saved.has(s.tx.hash)).map(({ tx: { hash } }) => {
+    const id = (n) => d.contracts[n].id, events = saved.get(hash).diagnosticEventsXdr.map((e) => xdr.DiagnosticEvent.fromXDR(e, "base64"));
+    return [hash, inside(events, { lock: id(lock), pool: id(pool), collateral: id("collateral"), token: id(token) })];
+  });
+  return Object.fromEntries([...of(door, "door", "door_pool", "token_usdc").filter(([, s]) => s?.end === "shut"), ...of(worst, "new_lock", "new_pool", "token_xlm")].filter(([, s]) => s));
+}
+
+/** What the recorded loans returned and moved: February's largest at the first version of the lock, and at the new one the sudden lie, which only the first version paid, and the loss. The proof page compares it with the network's hash. */
 function lockResults() {
   const d = json("deployments/testnet-door.json"), last = d && d.loans.length - 1, pools = d && ["open_pool", "door"].map((n) => d.contracts[n].id);
   const steps = d?.story?.steps.filter((s) => (s.loan === last && pools.includes(s.tx.on)) || s.step.startsWith("A LOSS"));
+  steps?.push(...(json("deployments/testnet-worst-price.json")?.story?.steps ?? []).filter((s) => s.tx.ok && (s.step.startsWith("THE ATTACK") || s.step.startsWith("A LOSS"))));
   const saved = steps && loadEvidence(`${root}deployments/evidence`);
   return steps ? Object.fromEntries(steps.map(({ tx: { hash } }) => {
     const { operations, sorobanMeta } = xdr.TransactionMeta.fromXDR(saved.get(hash).resultMetaXdr, "base64").v4;
@@ -184,6 +265,45 @@ function reduceShadow() {
   return s;
 }
 
+/** For the page "Plan a pool": the last 90 days of the assets that eval/README.md calls "fit", and why the others are not offered. One gzipped file for each asset, a line for each round: the price minus the one before, empty without a price. The rounds have their own file. Read in src/lib/plan-data.ts. */
+function packPlan() {
+  const dir = "crates/backfill/data/", files = ["calibration.csv.gz", "holdout.csv.gz"], judged = json("eval/results.json")?.assets;
+  const big = json("eval/big-tests/results/run-deployed-18.json");
+  if (!judged || !big || !files.every((f) => existsSync(root + dir + f))) return null;
+  // The feed hands out prices that are up to 255 rounds old, so the first moment needs 256 rounds before it.
+  const DAYS = 90, LEAD = 256, fit = judged.filter((a) => a.suitability === "fit"), others = judged.filter((a) => a.suitability !== "fit"), last = [], rows = [];
+  const list = json(`${dir}assets.json`), short = (a) => (list[a.index].name ?? a.asset).split(":")[0].replace(" ", "");
+  for (const f of files) for (const line of gunzipSync(readFileSync(root + dir + f)).toString().trim().split("\n")) {
+    const c = line.split(",");
+    rows.push({ round: c[2] / 300, lag: c[1], prices: fit.map((a, k) => { const x = c[3 + a.index]; return x === "=" ? last[k] : x ? (last[k] = BigInt(x)) : null; }) });
+  }
+  const cut = rows.slice(-DAYS * 288 - LEAD);
+  const pack = (name, lines) => {
+    const file = `plan-${name}.bin`, packed = gzipSync(lines.join("\n"), { level: 9 });
+    writeFileSync(history + file, packed);
+    return { file, bytes: packed.length };
+  };
+  return {
+    // The page names the thorough test only once it is in the repository.
+    thorough: existsSync(root + "scripts/pool-test.ts") && existsSync(root + "docs/TEST-YOUR-POOL.md"),
+    action: existsSync(root + "action.yml"),
+    // Honest loans of the big count, over all 13 months: by our lock as we set it, on every price history and on the assets offered here.
+    big: { histories: big.series, loans: [80, 95, 99, 100].map((size) => {
+      const rows = big.loans.filter((r) => r[1] === "worst-price, second source decides" && r[2] === size);
+      const sum = (rs) => ({ loans: rs.reduce((n, r) => n + r[3], 0), refused: rs.reduce((n, r) => n + r[4] + r[5], 0) });
+      return { size, all: sum(rows), here: sum(rows.filter((r) => r[0] === "11 assets called fit")) };
+    }) },
+    days: DAYS, rounds: pack("rounds", cut.map((r, i) => `${i ? r.round - cut[i - 1].round : r.round} ${r.lag}`)),
+    assets: fit.map((a, k) => {
+      let before = 0n;
+      const lines = cut.map(({ prices: { [k]: p } }) => { if (p === null) return ""; const d = p - before; before = p; return String(d); });
+      return { name: short(a), token: list[a.index].contract, last_price: Number(before) / 1e14, ...pack(short(a), lines) };
+    }),
+    // The second limit is the one of eval/README.md: no recent price at more than 5% of the rounds.
+    others: { silent: others.filter((a) => a.blind_pct > 5).map((a) => a.asset), jumps: others.filter((a) => a.blind_pct <= 5).map((a) => a.asset) },
+  };
+}
+
 /** One file per asset: gzipped columns of n ticks. Decoded in src/lib/rule.ts. */
 function packHistory() {
   const dir = "crates/backfill/data/";
@@ -233,4 +353,45 @@ function packHistory() {
       return { name: a.name, pool: a.pool, file, rounds: n, bytes: packed.length };
     }),
   };
+}
+
+/** What the comparison of the stand-in with Stellar's own host found. Null, so that the page says nothing, unless it was large and found no difference. */
+function comparison() {
+  const f = `${root}eval/browser-tests/results.json`;
+  if (!existsSync(f)) return null;
+  const { cases, transactions, different, run } = JSON.parse(readFileSync(f, "utf8"));
+  return cases >= 100_000 && different === 0 ? { cases, transactions, run } : null;
+}
+
+/** The totals of docs/WHO-READS-PRICES.md. No address goes to the site. */
+function readers() {
+  const saved = json("packages/census/readers/results.json");
+  if (!saved) return null;
+  const awake = saved.readers.filter((r) => r.awake && r.kind !== "adapter"), n = (f) => awake.filter(f).length;
+  return { to: saved.read.to, all: awake.length, used: n((r) => r.used), one_company: n((r) => r.companies === 1), no_pool: n((r) => r.kind !== "lending pool") };
+}
+
+/** What left the simulated pools of eval/compare at a false price, for the choice on the owners' page. The same runs as the tables that scripts/compare-table.ts writes. */
+function choice() {
+  const saved = ["results", "three"].map((f) => json(`eval/compare/${f}.json`));
+  if (saved.some((s) => !s)) return null;
+  const runs = saved.flatMap((s) => s.runs), loss = (story, design) => {
+    const r = runs.filter((r) => r.story === story && r.design === design);
+    // The plain pool is in both files. In the second one its own source is another.
+    const { left_at_a_false_price_usd: left, loans_at_a_false_price: { usd: lent }, bad_debt_usd, taken_in_a_false_liquidation_usd: sold } = r[0];
+    return { left, lent, safe: lent > 0 && bad_debt_usd.attacker + sold === 0 };
+  };
+  const ways = (story) => ({ plain: loss(story, "plain"), three: loss(story, "majority feed"), lock: loss(story, "door") });
+  return { one: ways("February, one source"), two: ways("February, both sources, two hours") };
+}
+
+/** Every recorded transaction of the test network: who sent it, in which ledger, whether it worked, and a hash of what was signed and of the result. The page "Run our tests" compares them with Stellar's servers. */
+function receipts() {
+  if (!existsSync(`${root}deployments/evidence`)) return null;
+  const sources = [], txs = [...loadEvidence(`${root}deployments/evidence`).values()].map((e) => {
+    const { source } = TransactionBuilder.fromXDR(e.envelopeXdr, Networks.TESTNET);
+    if (!sources.includes(source)) sources.push(source);
+    return [e.hash, sources.indexOf(source), e.ledger, e.status === "SUCCESS" ? 1 : 0, createHash("sha256").update(e.envelopeXdr + e.resultXdr).digest("hex").slice(0, 16)];
+  });
+  return { sources, txs };
 }
