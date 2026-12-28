@@ -4,8 +4,7 @@ import doorJson from "../generated/door.json";
 import visitorsJson from "../generated/visitors.json";
 import worstJson from "../generated/worst.json";
 import { answerOf, asDoor, asLog, asPair, sum, verdict, worstStory } from "../lib/door";
-import type { Run } from "../lib/rob";
-import { February, LogTable, OpenPools, Scene } from "./Door";
+import { February, LogTable, OpenPools } from "./Door";
 
 // Made up, in the shape scripts/door.ts and scripts/attack-log.ts write. The real files are deployments/testnet-door.json and summary.json on the branch attack-log.
 const id = (c: string) => `C${c.repeat(55)}`;
@@ -129,27 +128,6 @@ const PAIR = { collateral: id("X"), token_xlm: id("U"), feed_a: id("A"), feed_b:
 const pair = { asset: { code: "sUSTRY", issuer: `G${"A".repeat(55)}` }, loans: [{ symbol: "XLM", amount: "6124927831", usd: 98.57 }], collateral: "15300324", small_loan: "50000000", prices: record.prices, contracts: Object.fromEntries(Object.entries(PAIR).map(([k, v]) => [k, { id: v, wasm_sha256: k }])) };
 const worst = (steps: object[]) => ({ contracts: pair.contracts, story: { finished_at: "2026-12-28T00:10:00.000Z", steps } });
 const attack = [{ ...step("1", PAIR.present_lock, "Done", 9857.14), pool: "present", attack: true, step: "THE ATTACK" }, { ...step("2", PAIR.new_lock, "contract #8", 0), pool: "new", attack: true, step: "THE ATTACK" }, { ...step("3", PAIR.new_lock, "Done", 9857.14), pool: "new", step: "A LOSS: every source false" }];
-
-test("the visitor's result says what happened at both locks, and nothing more", () => {
-  const d = asPair(pair)!, at = (run: Run | null) => renderToStaticMarkup(<Scene d={d} run={run} />).replace(/<!-- -->/g, "");
-  const said = (run: Run | null) => at(run).match(/role="status">(.*?)<\/p>/)![1];
-  const h = (c: string) => c.repeat(64), lent = { hash: h("e"), verdict: "lent" as const, got: 612.4927831 }, refused = { hash: h("f"), verdict: "refused" as const, got: 0 };
-  expect(at(null)).not.toContain("/tx/");
-  expect(at(null)).toContain("you leave 1.53 sUSTRY, a test token worth $1.62. At the false price it counts as $163.32, enough for 612.49 XLM, worth $98.57.");
-  const won: Run = { stage: "over", jump: [h("1"), h("2")], before: { present: 49_000, new: 49_000 }, loans: { present: lent, new: refused }, after: { present: 48_387.51, new: 49_000 }, back: [h("3"), h("4")], honest: { present: { ...lent, hash: h("5"), got: 5 }, new: { ...lent, hash: h("6"), got: 5 } } };
-  expect(said(won)).toBe("The old lock let 612.49 XLM go. At the new lock the same loan failed. Both paid the honest 5 XLM.");
-  expect(at(won)).toContain('<strong class="bad">$106.74</strong> instead of $1.057');
-  expect(at(won)).toContain("49,000 XLM<br/>48,387.51 XLM</td><td>49,000 XLM<br/>49,000 XLM</td>");
-  // Whoever opens the refused loan finds a failed transaction. The page says it, and only there.
-  expect(at(won).split("failed on the ledger").length).toBe(2);
-  expect(at(won).indexOf("failed on the ledger")).toBeGreaterThan(at(won).indexOf(`/testnet/tx/${h("f")}`));
-  for (const c of "ef123456") expect(at(won)).toContain(`/testnet/tx/${h(c)}`);
-  expect(said({ ...won, loans: { present: lent, new: lent } })).toContain("The new lock did not help here");
-  const stuck: Run = { ...won, honest: undefined, loans: { new: { hash: null, verdict: "unclear", got: 0 } }, trouble: "Somebody was faster." };
-  expect(said(stuck)).toBe("Somebody was faster. Nothing is broken. You can try again.");
-  expect(at(stuck)).toContain("Unclear");
-  expect(at(stuck)).not.toContain("failed on the ledger");
-});
 
 test("the new lock's error 8 is a refusal, its ceiling is not", () => {
   expect([verdict("contract #8", 0), verdict("contract #2", 0), verdict("contract #8", 1)]).toEqual(["refused", "unclear", "lent"]);

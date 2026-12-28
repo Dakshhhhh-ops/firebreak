@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import story from "../generated/story.json";
 import worstJson from "../generated/worst.json";
 import { HELD, worstStory } from "../lib/door";
-import { int, usd } from "../lib/format";
+import { int, usd, usdShort } from "../lib/format";
 import { StartNumbers } from "./AttackCount";
 import { Breaker } from "./Breaker";
 import { type Needs, WhoNeedsIt } from "./WhoNeedsIt";
@@ -30,24 +30,25 @@ export function Story() {
     <section className="intro">
       <div className="pitch">
         <p className="tour-tag"><svg width="26" height="26" viewBox="0 0 28 28" aria-hidden="true"><path stroke="currentColor" fill="none" strokeWidth="2" d="M2 16 26 4M2 24 26 12M4 15A10 10 0 0 1 19 5M24 13A10 10 0 0 1 9 23"/></svg>Stellar Hacks <span>/</span> Full Orbit</p>
-        <h1>A lock that checks the price before a pool lends.</h1>
-        <p className="deck">In February one false price let an attacker borrow millions from a pool on Blend, which lends money on Stellar. Firebreak checks the price inside each loan. If it has jumped past the owners' limit, nothing is lent.</p>
-        <p className="deck">Firebreak uses the pool's own minimum-collateral setting as a switch. A running pool gets a price check it was never built for, and Blend's code stays as it is.</p>
+        <h1>Thieves fake a price to borrow millions. Firebreak checks it before the money leaves.</h1>
+        <p className="deck">To borrow from a lending pool, you leave something valuable as security, called collateral. If its price is faked, the pool lends far more than it is worth. In February that took {usdShort(story.replay!.borrowed_usd_without_firebreak)} from one pool on Stellar.</p>
+        <p className="deck">Firebreak is a lock for such pools. Inside each loan it compares two price sources and looks at the last 20 prices. <a href={file + "docs/DOOR.md#limits"}>Set up as we describe</a>, the pool refuses any loan that <a href={file + "docs/DOOR-ATTACKS.md#past-the-door"}>goes around the lock</a>.</p>
         <div className="choices">
-          <a className="launch" href="#/door">Try to rob both pools <Arrow/></a>
+          <a className="launch" href="#/rob">Try to steal from it <Arrow/></a>
           <a className="second" href="#/replay/play"><Play/>Play the recorded attack</a>
         </div>
-        <p className="fine">Testnet only <span>·</span> Unaudited <span>·</span> Used by no pool <span>·</span> No wallet needed</p>
+        <p className="fine"><b>Pretend money, no wallet.</b> Test network only, unaudited, used by no pool, and <a href="#/limits">some lies get through</a>.</p>
       </div>
       <div className="device"><Breaker engaged={false}/></div>
       <div className="numbers"><StartNumbers/></div>
     </section>
     {door && <section className="story-section how"><p className="tour-tag">The lock</p><h2>How does it work?</h2>
+      <p>Firebreak uses the pool's own minimum-collateral setting as a switch. A running pool gets a price check it was never built for, and Blend's code stays as it is.</p>
       <div className="one-tx"><p className="tour-tag">One transaction</p>
         <ol>
           <li><h3>A borrower asks the lock</h3><p>The pool itself turns loans away.</p></li>
           <li><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><path d="M10 15V10a7 7 0 0 1 14 0v5" fill="none" stroke="currentColor" strokeWidth="3"/><rect x="5" y="15" width="24" height="16" rx="4" fill="currentColor"/></svg>
-            <h3>The lock checks the price</h3><p>Against the last {door.records} prices, and against a second source.{worst && " Then it counts at the worst of all these prices."}</p></li>
+            <h3>The lock checks the price</h3><p>Against the {door.records} prices before it, and against a second source.{worst && " Then it counts at the worst of all these prices."}</p></li>
           <li><h3>Normal: lent</h3><p>The pool opens for this one loan and closes again.</p></li>
           <li><h3>Jumped or missing: refused</h3><p>Nothing moves.</p></li>
         </ol>

@@ -93,7 +93,7 @@ export function Check({ arg: id }: { arg: string }) {
     <>
       <header className="page-head">
         <h1>Which lock fits your pool?</h1>
-        {!id && lending && <Big facts={[{ n: `$${(lending.usd / 1e6).toFixed(1)} million`, words: `supplied to the ${lending.pools} pools that lend`, beside: `This is the size of the pools, not an amount at risk. Read from Stellar's main network on ${lending.day}. None uses our lock`, href: "https://github.com/Dakshhhhh-ops/firebreak/blob/main/docs/WHO-NEEDS-IT.md" }]} />}
+        {!id && lending && <Big facts={[{ n: `$${(Math.floor(lending.usd / 1e5) / 10).toFixed(1)} million`, words: `supplied to the ${lending.pools} pools that lend`, beside: `This is the size of the pools, not an amount at risk. Read from Stellar's main network on ${lending.day}. None uses our lock`, href: "https://github.com/Dakshhhhh-ops/firebreak/blob/main/docs/WHO-NEEDS-IT.md" }]} />}
         <p className="lede">Paste a pool's address. This page reads it from Stellar's main network and says if <a href="#/door">our lock</a> fits, and what it would check. It needs no wallet and sends nothing.</p>
         <form className="check" onSubmit={submit}>
           <label htmlFor="pool">Pool address</label>

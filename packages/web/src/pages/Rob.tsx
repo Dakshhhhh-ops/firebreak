@@ -1,0 +1,208 @@
+// Play the thief: the visitor picks a lie, one press sends the same request to two test pools that differ only in their lock.
+import { Fragment, type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import alwaysJson from "../generated/always.json";
+import savedJson from "../generated/robruns.json";
+import visitorsJson from "../generated/visitors.json";
+import worstJson from "../generated/worst.json";
+import { throwawayKey } from "../lib/chain";
+import { asPair, HELD, type Lock, type Pair, sides, worstStory } from "../lib/door";
+import { dateTime, xlm } from "../lib/format";
+import { KEYS, type Lie, rob, type Run } from "../lib/rob";
+import { ContractLink, Tx } from "../ui";
+
+const pair = asPair(visitorsJson), always = asPair(alwaysJson), held = worstStory(worstJson)?.held;
+/** Runs of ours, made with this page. */
+export interface Saved { at: string; run: Run }
+const saved = savedJson as Partial<Record<Lie, Saved>> | null;
+export const LIES: Record<Lie, [name: string, says: string]> = {
+  one: ["One price source lies", "You fake one of the two prices. The other still tells the truth."],
+  all: ["Every source suddenly lies", "You fake both prices in the same moment. The prices before that are true."],
+  always: ["Every source has lied all along", "These two test sources are set up to lie from the start, so no true price is left. This one gets through."],
+};
+const ORDER = Object.keys(LIES) as Lie[];
+const SIDES: Lock[] = ["present", "new"], names = pair && sides(pair);
+
+interface Visit { lie: Lie; run: Run | null; since: number; tried: Lie[]; taken: Record<Lock, number>; tries: number }
+/** Outlives the page: whoever looks elsewhere in the middle of a run finds it here again, and the score too. Gone on reload. */
+let visit: Visit = { lie: "all", run: null, since: 0, tried: [], taken: { present: 0, new: 0 }, tries: 0 };
+const watching = new Set<() => void>();
+const set = (news: Partial<Visit>) => { visit = { ...visit, ...news }; watching.forEach((f) => f()); };
+const subscribe = (f: () => void) => { watching.add(f); return () => { watching.delete(f); }; };
+const isBusy = ({ run }: Visit) => !!run && run.stage !== "over";
+
+/** What the visitor got, by pool, in dollars. */
+export const count = (taken: Record<Lock, number>, { loans }: Run, d: Pair): Record<Lock, number> => ({ present: taken.present + inDollars(d, loans?.present?.got), new: taken.new + inDollars(d, loans?.new?.got) });
+async function press(d: Pair) {
+  if (isBusy(visit)) return;
+  const { lie } = visit;
+  set({ run: { stage: "money" }, since: Date.now() });
+  await rob(d, lie, (news) => {
+    const run = { ...visit.run!, ...news };
+    set({
+      run,
+      // A run that never got an answer from both pools is no try.
+      ...(run.stage === "over" && run.loans?.present && run.loans.new && { tries: visit.tries + 1, tried: [...visit.tried, lie], taken: count(visit.taken, run, d) }),
+    });
+  });
+}
+
+/** Seconds after which a visitor sees a saved run beside their own. */
+const LONG = 75;
+
+export function Rob() {
+  const v = useSyncExternalStore(subscribe, () => visit, () => visit), { lie, run } = v, busy = isBusy(v);
+  const d = lie === "always" ? always : pair;
+  const stage = useRef<HTMLDivElement>(null), choice = useRef<HTMLFieldSetElement>(null);
+  const [late, setLate] = useState(false);
+  // Makes the keys and opens the connection now, so the run doesn't start with it. If that fails, the run says why.
+  useEffect(() => { for (const role of KEYS) throwawayKey(role).catch(() => {}); }, []);
+  useEffect(() => {
+    setLate(false);
+    if (!busy) return;
+    const t = setTimeout(() => setLate(true), Math.max(0, v.since + LONG * 1000 - Date.now()));
+    return () => clearTimeout(t);
+  }, [busy, v.since]);
+  const go = (to: HTMLElement | null, block: ScrollLogicalPosition) => to?.scrollIntoView({ block, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  const start = () => { if (d && !busy) void press(d); };
+  // The result builds up here, so the page goes there once, when the run starts.
+  useEffect(() => { if (busy) go(stage.current, "start"); }, [v.since]);
+  const another = () => {
+    const next = ORDER.find((l) => !v.tried.includes(l) && l !== lie) ?? ORDER[(ORDER.indexOf(lie) + 1) % 3];
+    set({ lie: next, run: null });
+    choice.current?.querySelector<HTMLInputElement>(`[value=${next}]`)?.focus({ preventScroll: true });
+    go(choice.current, "nearest");
+  };
+  const old = saved?.[lie], open = !!pair?.contracts.open_pool, stuck = !!run?.trouble || late || run?.stage === "turn";
+  return (
+    <div className="door thief">
+      <header className="page-head">
+        <h1>Try to steal from our test pools</h1>
+        <p className="lede">You are the thief. You leave a token worth {pair ? dollars(worth(pair)) : "little"} as security, lie about its price, and ask two test pools for the same big loan. {open ? "One has no lock, the other has ours." : "One has our old lock, which only compares the two price sources. The new one also looks back at the last 20 prices."}</p>
+        <p><strong>Pretend money, no wallet.</strong> Real transactions on Stellar's test network. Unaudited, used by no pool.</p>
+      </header>
+      <section className="play" aria-label="Your attack">
+        <fieldset className="lies" ref={choice}>
+          <legend>Choose your lie</legend>
+          {ORDER.map((l) => (
+            <label key={l}>
+              <input type="radio" name="lie" value={l} checked={l === lie} disabled={busy} onChange={() => set({ lie: l, run: null })} />
+              <span><strong>{LIES[l][0]}</strong> {LIES[l][1]}</span>
+            </label>
+          ))}
+        </fieldset>
+        {d ? <>
+          <div className="actions">
+            <button className="primary" aria-disabled={busy} onClick={start}>{busy ? "Running…" : !run ? "Try to steal" : run.trouble ? "Try again" : "Do it again"}</button>
+          </div>
+          <div ref={stage}><Scene d={d} lie={lie} run={run} /></div>
+          {run && !busy && <div className="actions"><button onClick={another}>Try another lie</button></div>}
+        </> : <Recorded />}
+      </section>
+      {v.tries > 0 && <Score {...v} />}
+      {stuck && old && d && (
+        <section className="play" aria-labelledby="saved">
+          <h2 id="saved">A saved run, not yours</h2>
+          <p>{run?.trouble ? "The test network let you down." : "This takes longer than usual."} So here is the same lie, as we ran it with this page on {dateTime(Date.parse(old.at) / 1000)} UTC.</p>
+          <Scene d={d} lie={lie} run={old.run} />
+        </section>
+      )}
+    </div>
+  );
+}
+
+const tokens = (d: Pair) => Number(d.collateral) / 1e7;
+const worth = (d: Pair) => tokens(d) * d.prices.normal;
+const dollars = (n: number) => `$${n.toFixed(n ? 2 : 0)}`;
+/** XLM at the price that the size of the loan was made with. */
+const inDollars = (d: Pair, got = 0) => (got * d.loans[0].usd * 1e7) / Number(d.loans[0].amount);
+
+const Why = () => <p className="why"><strong>Why?</strong> Every price the lock could look back at was false, so it had nothing true to compare with. {HELD} <a href="#/limits">What else gets through</a></p>;
+/** Until there are pools whose sources always lie. */
+const Recorded = () => held && (
+  <div className="answer-box lost">
+    <p>Recorded on {dateTime(Date.parse(held.tx.closed_at) / 1000)} UTC. You can't run this one yourself.</p>
+    <h3>{dollars(held.usd)} stolen from the pool with our new lock</h3>
+    <p>The false prices were written seconds apart. <a href={`https://stellar.expert/explorer/testnet/tx/${held.tx.hash}`} target="_blank" rel="noreferrer">See it on Stellar</a></p>
+    <Why />
+  </div>
+);
+
+export function Score({ taken, tries }: Pick<Visit, "taken" | "tries">) {
+  return names && (
+    <section className="score" aria-label="Your score on this visit">
+      <h2>Your score after {tries} {tries === 1 ? "try" : "tries"}</h2>
+      <dl>{SIDES.map((lock) => <div key={lock}><dt>{names[lock].name}</dt><dd className={taken[lock] ? "bad" : "good"}>{dollars(taken[lock])}</dd></div>)}</dl>
+    </section>
+  );
+}
+
+/** One run, step by step, and what it came to at both pools. */
+export function Scene({ d, lie, run }: { d: Pair; lie: Lie; run: Run | null }) {
+  const small = xlm(Number(d.small_loan) / 1e7), { normal, bad } = d.prices, side = sides(d);
+  const see = (hash: string | null, what: string) => hash && <a className="see" href={`https://stellar.expert/explorer/testnet/tx/${hash}`} target="_blank" rel="noreferrer" aria-label={`See it on Stellar: ${what}`}>See it on Stellar</a>;
+  const row = (cell: (lock: Lock) => ReactNode, name?: string) => <tr className={name}>{SIDES.map((lock) => <td key={lock}>{cell(lock)}</td>)}</tr>;
+  const wait = (what: "loans" | "honest") => <span className={run?.stage === what ? "muted now" : "muted"}>{run?.stage === what ? "Asking…" : run?.stage === "over" ? "Not asked" : "Not asked yet"}</span>;
+  const links = (hashes?: string[]) => hashes?.map((h) => <Fragment key={h}> <Tx hash={h} /></Fragment>);
+  const order: Run["stage"][] = lie === "always" ? ["jump", "loans", "honest"] : ["jump", "loans", "back", "honest"], at = order.indexOf(run?.stage ?? "money"), over = run?.stage === "over";
+  const steps: Partial<Record<Run["stage"], ReactNode>> = {
+    jump: <>{lie === "one" ? "One source says" : "Both sources say"} <strong>${bad}</strong> instead of ${normal}{links(run?.jump)}</>,
+    loans: <>The same request to both pools</>,
+    back: <>The prices go back to normal{links(run?.back)}</>,
+    honest: <>An honest loan from both pools</>,
+  };
+  // Nothing was asked, so there is nothing to show.
+  if (run?.trouble && !run.loans) return <p className="said" role="status">{said(d, lie, run)}</p>;
+  return (
+    <>
+      <p className="said" role="status">{said(d, lie, run)}</p>
+      {run && <ol className="moves">{order.map((s, i) => <li key={s} className={(over && !run.trouble) || at > i ? "done" : undefined} aria-current={at === i ? "step" : undefined}><span>{steps[s]}</span></li>)}</ol>}
+      <table className="duel">
+        <thead><tr>{SIDES.map((lock) => <th key={lock} scope="col">{side[lock].name}<small><ContractLink id={side[lock].pool} /></small></th>)}</tr></thead>
+        <tbody>
+          {!run ? <tr><td colSpan={2} className="muted">Press the button to find out.</td></tr> : <>
+            {row((lock) => {
+              const loan = run.loans?.[lock];
+              if (!loan) return wait("loans");
+              const refused = loan.verdict === "refused";
+              return <>
+                {loan.verdict === "unclear" ? <strong className="amount">Unclear</strong> : <strong className={`amount ${loan.got ? "bad" : "good"}`}>{dollars(inDollars(d, loan.got))} <small>stolen</small></strong>}
+                {/* With one lying source the lock answers "refused" in a transaction that succeeds. With two the whole loan fails. */}
+                <span>{loan.got ? `Lent ${xlm(loan.got)}` : refused ? `Refused, 0 XLM${loan.hash && lie === "all" ? ". Failed on the ledger" : ""}` : "No money, but not because of the lie"}</span>
+                {see(loan.hash, `your loan at the ${side[lock].name.toLowerCase()}`)}
+              </>;
+            }, "got")}
+            {row((lock) => { const loan = run.honest?.[lock]; return loan ? <><span>Honest loan of {small}: <strong>{{ lent: "Lent", refused: "Refused", unclear: "Unclear" }[loan.verdict]}</strong></span> {see(loan.hash, `the honest loan at the ${side[lock].name.toLowerCase()}`)}</> : <>Honest loan of {small}: {wait("honest")}</>; })}
+          </>}
+        </tbody>
+      </table>
+      {over && lie === "always" && run.loans?.new?.verdict === "lent" && <Why />}
+      {run?.after && <p className="muted">In the pools before: {xlm(run.before!.present!)} and {xlm(run.before!.new!)}. After: {xlm(run.after.present!)} and {xlm(run.after.new!)}.</p>}
+      <p className="muted">For each loan you leave {tokens(d).toFixed(2)} {d.asset.code}, a test token worth {dollars(worth(d))}. At the false price it counts as {dollars(tokens(d) * bad)}, enough for {xlm(Number(d.loans[0].amount) / 1e7)}, worth {dollars(d.loans[0].usd)}.</p>
+    </>
+  );
+}
+
+/** One sentence for each moment, so that a screen reader can keep up. */
+function said(d: Pair, lie: Lie, run: Run | null): string {
+  const small = xlm(Number(d.small_loan) / 1e7), { present, new: ours } = sides(d), loot = dollars(d.loans[0].usd);
+  if (!run) return "Two equal pools, the same false price. Only the lock differs.";
+  const { loans, honest } = run;
+  if (run.trouble) return `${run.trouble} Nothing is broken. You can try again${run.stage === "over" ? "" : " in a moment"}.`;
+  if (loans?.present && loans.new && honest?.present && honest.new) {
+    const both = `Both paid the honest ${small}.`, left = loans.present.verdict === "lent", right = loans.new.verdict === "lent";
+    if (lie === "always" && right) return left ? "You won. Our lock paid you too." : "You won. Our lock paid you.";
+    if (left && right) return `Both pools paid you ${loot} at the false price. Our lock did not help here.`;
+    if (right) return `${ours.name.replace("Pool", "The pool")} paid you ${loot} at the false price. The other one refused.`;
+    if (left) return `${present.name.replace("Pool", "The pool")} paid you ${loot}. ${ours.name.replace("Pool", "The pool")} refused. ${both}`;
+    return `${lie === "one" ? "Caught. The two prices don't match, so neither pool paid." : "Neither pool paid."} ${both}`;
+  }
+  return {
+    money: "Getting ready: pretend money for your two keys.",
+    turn: "Another visitor is at it right now. Waiting for your turn, a minute or two.",
+    jump: `You make ${lie === "one" ? "one price source" : "both price sources"} say $${d.prices.bad} instead of $${d.prices.normal}.`,
+    loans: `You ask both pools for ${loot} in the same moment.`,
+    back: "You set the prices back for the next visitor.",
+    honest: `Now you ask both pools for an honest ${small}, to see if they still lend.`,
+    over: "Done.",
+  }[run.stage];
+}

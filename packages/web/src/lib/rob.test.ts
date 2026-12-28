@@ -1,13 +1,13 @@
 import { scValToNative, type xdr } from "@stellar/stellar-sdk";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { Pair } from "./door";
-import { rob, type Run } from "./rob";
+import { type Lie, rob, type Run } from "./rob";
 
 // A small stand-in for the test network: two pools with their locks, and the two price sources that both read. Every call takes five seconds, like a ledger.
 const net = vi.hoisted(() => {
   class Refused extends Error { constructor(readonly code: number) { super(`Engine words for ${code}`); } }
-  /** `at`: when each price was written. `poor`: a key the faucet turns away. `over`: the ceiling is used up. `broken`: the new lock pays at a false price. `reachable`: false if the network was there when the page was loaded, but is gone now. `before` runs when a call lands. */
-  const start = (at = 0) => ({ bad: { A: false, B: false } as Record<string, boolean>, at: { A: at, B: at } as Record<string, number>, out: {} as Record<string, number>, holds: new Set<string>(), refills: 0, owes: new Set<string>(), funded: new Set<string>(), busy: new Set<string>(), sent: [] as string[], poor: "", over: false, broken: false, online: true, reachable: true, before: (_: string) => {} });
+  /** `always`: no true price is left behind the newest one. `at`: when each price was written. `poor`: a key the faucet turns away. `over`: the ceiling is used up. `broken`: the new lock pays at a false price. `reachable`: false if the network was there when the page was loaded, but is gone now. `before` runs when a call lands. */
+  const start = (at = 0) => ({ bad: { A: false, B: false } as Record<string, boolean>, at: { A: at, B: at } as Record<string, number>, out: {} as Record<string, number>, holds: new Set<string>(), refills: 0, owes: new Set<string>(), funded: new Set<string>(), busy: new Set<string>(), sent: [] as string[], poor: "", over: false, broken: false, always: false, online: true, reachable: true, before: (_: string) => {} });
   return { Refused, start, s: start() };
 });
 const id = (c: string) => ({ id: `C${c.repeat(55)}` });
@@ -15,17 +15,17 @@ const d: Pair = {
   contracts: { collateral: id("X"), token_xlm: id("U"), feed_a: id("A"), feed_b: id("B"), present_pool: id("O"), new_pool: id("N"), present_lock: id("P"), new_lock: id("Q") },
   loans: [{ symbol: "XLM", amount: "6124927831", usd: 98.57 }], collateral: "15300324", small_loan: "50000000", asset: { code: "sUSTRY", issuer: "G" }, prices: { normal: 1.057, bad: 106.74 },
 };
-const POOL: Record<string, string> = { P: "O", Q: "N" };
+const POOL: Record<string, string> = { P: "O", Q: "N", Z: "Z" };
 
 vi.mock("./chain", () => {
   const { Refused } = net, now = () => Math.floor(Date.now() / 1000), sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-  /** What a lock answers to a loan of `xlm` now. */
+  /** What a lock, or the pool without one, answers to a loan of `xlm` now. */
   const lock = (c: string, who: string, xlm: number): { ok: boolean; code: number | null; value?: unknown } => {
-    const s = net.s, bad = Number(s.bad.A) + Number(s.bad.B);
+    const s = net.s, bad = c === "Z" ? 2 * Number(s.bad.A) : Number(s.bad.A) + Number(s.bad.B);
     if (s.over) return { ok: false, code: 2 };
     if (bad === 1) return { ok: true, code: null, value: ["Refused", "X", 2] };
     if (!bad && (xlm > 100 || (s.owes.has(who + c) && xlm > 1))) return { ok: false, code: 1205 };
-    if (c === "Q" && xlm > 100 && !s.broken) return { ok: false, code: 8 };
+    if (c === "Q" && xlm > 100 && !s.broken && !s.always) return { ok: false, code: 8 };
     return { ok: true, code: null, value: ["Done"] };
   };
   return {
@@ -51,7 +51,7 @@ vi.mock("./chain", () => {
     submit: async (who: string, c: string, fn: string, args: unknown[], _: unknown, sim?: string) => {
       const s = net.s, name = `${fn} ${c[1]}`;
       if (!s.funded.has(who)) throw new Error("This account doesn't exist on testnet yet.");
-      if (c[1] === "O") { await sleep(5000); s.out.O -= Number(args[3]) / 1e7; s.refills++; return { hash: "r", ok: true, code: null, events: [] }; }
+      if ("ON".includes(c[1]) || (c[1] === "Z" && who === "Glender")) { await sleep(5000); s.out[c[1]] -= Number(args[3]) / 1e7; s.refills++; return { hash: "r", ok: true, code: null, events: [] }; }
       if (!s.holds.has(who)) throw new Refused(13);
       if (s.busy.has(who)) throw new Error(`${who} sent two at once`);
       const xlm = Number(args[3]) / 1e7;
@@ -66,7 +66,7 @@ vi.mock("./chain", () => {
           s.sent.push(`${s.bad[c[1]] ? "false" : "normal"} ${c[1]}`);
           return { hash: `${s.sent.length}`, ok: true, code: null, events: [] };
         }
-        const r = lock(c[1], who, xlm), paid = r.ok && (r.value as string[])[0] === "Done", which = `${c[1] === "Q" ? "new" : "old"} lock`;
+        const r = lock(c[1], who, xlm), paid = r.ok && (r.value as string[])[0] === "Done", which = c[1] === "Z" ? "no lock" : `${c[1] === "Q" ? "new" : "old"} lock`;
         if (paid) { s.out[POOL[c[1]]] = (s.out[POOL[c[1]]] ?? 0) + xlm; if (xlm > 100) s.owes.add(who + c[1]); }
         s.sent.push(`${which} ${paid ? `lent ${Math.round(xlm)}` : r.ok ? "refused" : `failed ${r.code}`}`);
         return { hash: `${s.sent.length}`, ...r, events: paid ? [[who, `C${"U".repeat(55)}`, args[3]]] : [] };
@@ -79,10 +79,10 @@ const now = () => Math.floor(Date.now() / 1000);
 beforeEach(() => { vi.useFakeTimers({ now: new Date("2026-12-28T16:00:00Z") }); net.s = net.start(now()); });
 afterEach(() => { vi.useRealTimers(); });
 
-async function visit() {
+async function visit(lie: Lie = "all", pair = d) {
   const stages: string[] = [], start = now();
   let run = {} as Run, seconds = 0;
-  const done = rob(d, (news) => { run = { ...run, ...news }; if (news.stage) stages.push(news.stage); }).then(() => { seconds = now() - start; });
+  const done = rob(pair, lie, (news) => { run = { ...run, ...news }; if (news.stage) stages.push(news.stage); }).then(() => { seconds = now() - start; });
   await vi.runAllTimersAsync();
   await done;
   return { run, stages, seconds, sent: net.s.sent };
@@ -179,7 +179,7 @@ test("gives up when others keep changing the prices, and says why", async () => 
 test("a used-up ceiling is trouble, never a refusal by the new rule", async () => {
   net.s.over = true;
   const { run, sent } = await visit();
-  expect(run.trouble).toMatch(/^The pool with the (old|new) lock did not lend, but not because of the false price: only so much may leave this pool in an hour/);
+  expect(run.trouble).toMatch(/^The pool with our (old|new) lock did not lend, but not because of the false price: only so much may leave this pool in an hour/);
   expect(run.trouble).not.toContain("Engine words");
   expect(run.loans!.new!.verdict).toBe("unclear");
   expect(sent).toEqual([...FALSE, ...NORMAL]);
@@ -210,4 +210,53 @@ test("does not claim that the prices are back if that failed", async () => {
   expect(run.loans!.new!.verdict).toBe("refused");
   expect(run.back).toBeUndefined();
   expect(run.stage).toBe("over");
+});
+
+test("one source lies: both locks refuse on the ledger, nothing leaves, nothing is put back into a pool, and honest loans work", async () => {
+  const { run, stages, sent } = await visit("one");
+  expect(stages).toEqual(["money", "jump", "loans", "back", "honest", "over"]);
+  expect(sent).toEqual(["false A", "normal B", "old lock refused", "new lock refused", ...NORMAL, ...HONEST]);
+  expect(run).toMatchObject({ loans: { present: { hash: "3", verdict: "refused", got: 0 }, new: { hash: "4", verdict: "refused", got: 0 } } });
+  expect([run.trouble, net.s.refills]).toEqual([undefined, 0]);
+});
+
+test("one source lies, and another visitor sets it back first: asks again", async () => {
+  let times = 1;
+  net.s.before = (call) => { if (call === "submit Q" && times-- > 0) other(false); };
+  const { run, sent } = await visit("one");
+  expect(sent).toEqual(["false A", "normal B", "old lock refused", "new lock failed 1205", "false A", "normal B", "new lock refused", ...NORMAL, ...HONEST]);
+  expect(run.trouble).toBeUndefined();
+});
+
+test("one source lies, and another visitor makes the second one lie too: those answers are not ours, so it asks both again", async () => {
+  let times = 2;
+  net.s.before = (call) => { if (/submit [PQ]/.test(call) && times-- > 0) net.s.bad.B = true; };
+  const { run, sent } = await visit("one");
+  expect(sent.slice(2, 8)).toEqual(["old lock lent 612", "new lock failed 8", "false A", "normal B", "old lock refused", "new lock refused"]);
+  expect(run).toMatchObject({ loans: { present: { verdict: "refused" }, new: { verdict: "refused" } } });
+  expect(run.trouble).toBeUndefined();
+});
+
+test("a lock that pays at one lying source every time is shown as paying", async () => {
+  net.s.before = (call) => { if (call === "submit P" && net.s.bad.A) net.s.bad.B = true; };
+  expect((await visit("one")).run.loans!.present!.verdict).toBe("lent");
+});
+
+test("sources that have lied all along: both locks pay, nobody waits, nothing is set back, and both pools get something back", async () => {
+  net.s.always = true;
+  other(true);
+  const { run, stages, sent } = await visit("always");
+  expect(stages).toEqual(["money", "jump", "loans", "honest", "over"]);
+  expect(sent).toEqual([...FALSE, "old lock lent 612", "new lock lent 612", ...HONEST]);
+  expect(run).toMatchObject({ loans: { present: { verdict: "lent" }, new: { verdict: "lent" } } });
+  expect([run.trouble, run.back, net.s.refills]).toEqual([undefined, undefined, 2]);
+});
+
+test("a pool without a lock on the left: it pays at every lie, also at one lying source, and gets something back", async () => {
+  const open = { ...d, contracts: { ...d.contracts, open_pool: id("Z") } };
+  const one = await visit("one", open);
+  expect(one.sent).toEqual(["false A", "normal B", "no lock lent 612", "new lock refused", ...NORMAL, "no lock lent 5", "new lock lent 5"]);
+  expect([one.run.trouble, net.s.refills, Math.round(one.run.after!.present!)]).toEqual([undefined, 1, 49_000 - 612]);
+  net.s = net.start(now());
+  expect((await visit("all", open)).sent).toEqual([...FALSE, "no lock lent 612", "new lock failed 8", ...NORMAL, "no lock lent 5", "new lock lent 5"]);
 });
