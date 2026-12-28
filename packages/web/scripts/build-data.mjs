@@ -54,6 +54,7 @@ write("lockresults", lockResults());
 write("worst", worstRecord());
 write("visitors", withoutBuilding("deployments/testnet-worst-visitors.json"));
 write("always", withoutBuilding("deployments/testnet-worst-always.json"));
+write("own", ownPool());
 write("robruns", json("deployments/testnet-visitor-runs.json"));
 write("switch", json("deployments/testnet-switch.json")?.story ?? null);
 write("attacklog", json("eval/attack-log/summary.json"));
@@ -118,6 +119,18 @@ async function whoNeedsIt() {
 function withoutBuilding(file) {
   const d = json(file);
   return d && { ...d, transactions: undefined };
+}
+
+/** For the page on which a visitor opens a pool: what all of them share, and the settings that scripts/new-pool.ts uses too. */
+function ownPool() {
+  const shared = json("deployments/testnet-own.json"), { pool, assets } = json("examples/new-pool.json"), sha = (p) => createHash("sha256").update(readFileSync(root + p)).digest("hex");
+  if (!shared) return null;
+  const { transactions: _, ...rest } = shared;
+  return {
+    ...rest, pool, policy: thresholds.policy,
+    assets: Object.fromEntries(assets.filter((a) => ["XLM", "USDC"].includes(a.symbol)).map(({ symbol, second_prices, price_rule, hourly_ceiling, reserve }) => [symbol, { max_age: second_prices[0].max_age, price_rule, hourly_ceiling, reserve }])),
+    code: { pool: sha("vendor/blend-v2/pool.wasm"), engine: sha("deployments/wasm/firebreak_policy.wasm"), feed: sha("deployments/wasm/thin_market_oracle.wasm"), lock: json("deployments/testnet-worst-visitors.json").contracts.new_lock.wasm_sha256 },
+  };
 }
 
 /** The same loan at the lock without the worst-price rule and at the one with it, and the loss that is left. */
