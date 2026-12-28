@@ -17,9 +17,11 @@ try {
   const menu = page.locator(".site-nav button");
   await menu.click();
   const routes = await page.locator("#all-pages a").evaluateAll(links => links.map(a => a.hash));
-  assert.equal(new Set(routes).size, 16);
+  assert.equal(new Set(routes).size, 12);
   const experiments = ["#/risk", "#/resilience"];
-  routes.push(...experiments);
+  // Reached from the page "Earlier versions", not from the menu.
+  const older = ["#/stop", "#/live", "#/replay", "#/policy", "#/evidence"];
+  routes.push(...older, ...experiments);
   await page.keyboard.press("Escape");
 
   for (const width of [360, 768, 961, 1366]) {
@@ -27,7 +29,7 @@ try {
     for (const hash of routes) {
       const where = width + " " + hash, before = await page.title(), from = new URL(page.url()).hash || "#/overview";
       const link = page.locator('.mast a[href="' + hash + '"]:visible').last();
-      if (experiments.includes(hash)) await page.goto(base + hash);
+      if (experiments.includes(hash) || older.includes(hash)) await page.goto(base + hash);
       else {
         if (!await link.isVisible()) await menu.click();
         await link.click();

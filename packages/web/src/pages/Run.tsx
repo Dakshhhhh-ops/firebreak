@@ -4,8 +4,8 @@ import { inWords, linkTo, nextStop, type Stop, stopAt } from "../lib/tour";
 import { PageHead } from "../PageHead";
 import { Tx } from "../ui";
 
-export function Run({ stops }: { stops: Stop[] }) {
-  const { done, tour } = useKept(), mine = stops.filter((s) => done[s.id]), next = stops.find((s) => !done[s.id]);
+export function Run({ stops, more = [] }: { stops: Stop[]; more?: Stop[] }) {
+  const { done, tour } = useKept(), mine = [...stops, ...more].filter((s) => done[s.id]), next = stops.find((s) => !done[s.id]);
   const hashes = mine.reduce((n, s) => n + done[s.id].txs.length, 0);
   return (
     <div className="run">
@@ -36,6 +36,14 @@ export function Run({ stops }: { stops: Stop[] }) {
           </li>
         ))}
       </ol>
+      {more.length > 0 && (
+        <section aria-labelledby="more">
+          <h2 id="more">More to run</h2>
+          <ul className="more">
+            {more.map((s) => <li key={s.id}><a href={linkTo(s)}>{s.name}</a>{done[s.id] && <small> Done</small>} <span>{s.says} <span className="muted">{inWords(s.seconds)}. {s.does}.</span></span></li>)}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }

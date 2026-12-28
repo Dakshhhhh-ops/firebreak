@@ -10,7 +10,7 @@ node eval/real-loans/recompute.ts
 
 It prints the main ones and writes all of them to `results.json`.
 
-`liquidations.csv` lists the 26 liquidations that somebody took over in these pools in the same ten days, each with its transaction. [The price door's page](../../docs/DOOR.md#when-a-price-really-crashes) uses it.
+`liquidations.csv` lists the 26 liquidations that somebody took over in these pools in the same ten days, each with its transaction. [The lock's page](../../docs/DOOR.md#when-a-price-really-crashes) uses it.
 
 These are all 141 loans and 771 flash loans (borrowed and normally paid back inside one transaction) that three mainnet lending pools gave from 17 to 27 December 2026. We recorded six more pools, and they gave none: Fixed V2, YieldBlox V2, Orbit, Forex, Etherfuse and Spectra PTs. We asked what our frozen rule would have said to each loan, using only prices that were on-chain before the loan's own ledger. The rule refuses when the newest price is more than 7.5% from the median of the 19 before it. `verdicts.csv` has every loan with its hash, prices, answer and reason.
 
@@ -41,38 +41,38 @@ Our emergency stop ends new loans in the whole pool when one asset trips, so we 
 
 At the two pools that lend today, Fixed v2.1 and BLNT Fixed, it was 842 loans to 45 accounts. **Most of them are programs that borrow and pay back at once:** 742 of the 842 were paid back inside the same transaction, and 100 stayed open.
 
-If these pools had the lock, everybody who borrows would have to call the door instead of the pool. 787 loans came through 17 other contracts, and each of those, or a contract it calls, would need the change. The other 55 went straight to the pool, from 16 accounts. We can't see which app or script prepared those, so we don't know how many programs that is.
+If these pools had the lock, everybody who borrows would have to call the lock instead of the pool. 787 loans came through 17 other contracts, and each of those, or a contract it calls, would need the change. The other 55 went straight to the pool, from 16 accounts. We can't see which app or script prepared those, so we don't know how many programs that is.
 
 [`callers.csv`](callers.csv) has every loan with its transaction. Borrowers and contracts are numbered in the order they first appear. `node eval/real-loans/callers.ts` counts them.
 
 ## A limit per hour
 
-This idea looks at no price. Only a set share of what lenders have in an asset may leave a pool in an hour. We count new debt still owed when the transaction ends, and collateral withdrawn by somebody who still owes: 264 real requests. We counted them twice: once for any 60 minutes, and once as our door does it, the contract that has this limit built in. The door refuses more.
+This idea looks at no price. Only a set share of what lenders have in an asset may leave a pool in an hour. We count new debt still owed when the transaction ends, and collateral withdrawn by somebody who still owes: 264 real requests. We counted them twice: once for any 60 minutes, and once as our lock does it, the contract that has this limit built in. The lock refuses more.
 
 | Limit | Counted | Refused, of 264 | Fixed v2.1, of 139 | BLNT Fixed, of 31 | YieldBlent, of 94 |
 |---|---|---|---|---|---|
-| 2% | as the door does it | 52 | 4 | 5 | 43 |
+| 2% | as the lock does it | 52 | 4 | 5 | 43 |
 | | any 60 minutes | 50 | 3 | 5 | 42 |
-| 5% | as the door does it | 45 | 1 | 4 | 40 |
+| 5% | as the lock does it | 45 | 1 | 4 | 40 |
 | | any 60 minutes | 42 | 1 | 5 | 36 |
-| 10% | as the door does it | 41 | 1 | 1 | 39 |
+| 10% | as the lock does it | 41 | 1 | 1 | 39 |
 | | any 60 minutes | 36 | 1 | 3 | 32 |
 
-The difference comes from one thing: the door's limit is a fixed number of tokens that the owner sets. Here that is the share of what lenders had when the ten days began. USDGLO on YieldBlent had 4 tokens in it then, so 23 withdrawals of it are refused at 5%. An owner has to raise the limit when an asset grows. The door also counts the clock hour and the whole one before it, so a request weighs for one to two hours. That changed nothing here.
+The difference comes from one thing: the lock's limit is a fixed number of tokens that the owner sets. Here that is the share of what lenders had when the ten days began. USDGLO on YieldBlent had 4 tokens in it then, so 23 withdrawals of it are refused at 5%. An owner has to raise the limit when an asset grows. The lock also counts the clock hour and the whole one before it, so a request weighs for one to two hours. That changed nothing here.
 
 [The rehearsal](../../docs/REHEARSAL.md) refuses five at BLNT Fixed at 5%, and this table four, because it takes 5% of the deposits of 28 December and not of 17 December: EURC deposits fell from 114,778 to 73,993 in between, so the limit fell from 5,739 to 3,700 EURC an hour, and a loan of 2,348 EURC one minute after one of 2,654 no longer fits. With the 17 December numbers the real contract refuses the same loans as this table.
 
-The door has one rule for people who are leaving. Whoever pays back 30% of every debt may withdraw 30% of the collateral, and only what goes beyond that counts. We made this rule after seeing these loans, so this is no independent test of it. It changed no refusal either. One account was paying back in 19 of the door's 45, but it owed two assets and paid back one. The debt paid back least decides, because weighing one debt against another needs a price, and this limit must hold when a price is wrong.
+The lock has one rule for people who are leaving. Whoever pays back 30% of every debt may withdraw 30% of the collateral, and only what goes beyond that counts. We made this rule after seeing these loans, so this is no independent test of it. It changed no refusal either. One account was paying back in 19 of the lock's 45, but it owed two assets and paid back one. The debt paid back least decides, because weighing one debt against another needs a price, and this limit must hold when a price is wrong.
 
-On 24 December at 22:02 UTC an account that already owed 12.3 million USDC [borrowed 11 million more](https://stellar.expert/explorer/public/tx/dcd0fb3e4d1149fc71504485b9254c38ad7ddef41214ee559de331b3c06620da), 40.9% of the USDC in Fixed v2.1. That is the one refusal there. At 5% it would have needed 9 separate hours, and at the door 17 slices two hours apart. Without it, no hour on this pool was above 4.21%.
+On 24 December at 22:02 UTC an account that already owed 12.3 million USDC [borrowed 11 million more](https://stellar.expert/explorer/public/tx/dcd0fb3e4d1149fc71504485b9254c38ad7ddef41214ee559de331b3c06620da), 40.9% of the USDC in Fixed v2.1. That is the one refusal there. At 5% it would have needed 9 separate hours, and at the lock 17 slices two hours apart. Without it, no hour on this pool was above 4.21%.
 
-On the two pools above $100,000, 836 of 842 loans pass at 5% (99.3%). Leave out the flash loans that came back and it is 96 of 102 (94.1%), at the door 97 (95.1%). These 102 are the 100 loans that stayed open and two that came back but took collateral out. On YieldBlent, a pool of $37,577, 34 of the 36 refusals are people withdrawing collateral, 14 of them while paying back debt. So a limit like this can keep people from leaving. No pool booked a bad debt in these days, and no price we could judge was off when these requests came. Count the refusals as the cost to honest users.
+On the two pools above $100,000, 836 of 842 loans pass at 5% (99.3%). Leave out the flash loans that came back and it is 96 of 102 (94.1%), at the lock 97 (95.1%). These 102 are the 100 loans that stayed open and two that came back but took collateral out. On YieldBlent, a pool of $37,577, 34 of the 36 refusals are people withdrawing collateral, 14 of them while paying back debt. So a limit like this can keep people from leaving. No pool booked a bad debt in these days, and no price we could judge was off when these requests came. Count the refusals as the cost to honest users.
 
 ## The same limit in February
 
-On 22 February 2026 an attacker pushed up a collateral price and borrowed $10,871,338 from YieldBlox in three loans. A 5% limit lends the first, 14,000 USDC (0.19% of what lenders had in USDC). It refuses the other two, 1,000,197 USDC (13.36%) and 61,249,278 XLM (52.82%). Counted as the door does it, the answer is the same.
+On 22 February 2026 an attacker pushed up a collateral price and borrowed $10,871,338 from YieldBlox in three loans. A 5% limit lends the first, 14,000 USDC (0.19% of what lenders had in USDC). It refuses the other two, 1,000,197 USDC (13.36%) and 61,249,278 XLM (52.82%). Counted as the lock does it, the answer is the same.
 
-An attacker who knows the limit asks for less at a time and gets up to 374,416 USDC and 5,798,063 XLM an hour. That is $1,307,527, or 12% of what the three loans came to ($523,011 at 2%, $2,615,054 at 10%). The feed was wrong for 10 minutes. Whoever keeps it wrong longer gets the same again every hour, at the door every two hours. The pool's other assets each had their own 5%, and we did not read how large those were.
+An attacker who knows the limit asks for less at a time and gets up to 374,416 USDC and 5,798,063 XLM an hour. That is $1,307,527, or 12% of what the three loans came to ($523,011 at 2%, $2,615,054 at 10%). The feed was wrong for 10 minutes. Whoever keeps it wrong longer gets the same again every hour, at the lock every two hours. The pool's other assets each had their own 5%, and we did not read how large those were.
 
 ## How it was done
 
