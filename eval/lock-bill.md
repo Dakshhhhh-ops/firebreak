@@ -1,6 +1,6 @@
 # What the lock costs a pool like Fixed v2.1, and a borrower
 
-Written by `npm run lock-bill` in `packages/census`: three assets, an admin that can only set the pool's status, 4 of 7 signatures. Nothing was sent to the main network. Not in it: an outside audit, somebody who watches the price sources, and the changes in the apps.
+Written by `npm run lock-bill` in `packages/census`: three assets, an admin that can only set the pool's status, 4 of 7 signatures. Nothing was sent to the main network. Not in it: an outside audit, somebody who watches the price sources, and the changes in the apps. A new pool needs two contracts and not three, so it [costs less](../docs/NEW-POOL.md#what-it-costs).
 
 | What | How often | XLM | What the owners sign | Where the number is from |
 | --- | --- | --- | --- | --- |
