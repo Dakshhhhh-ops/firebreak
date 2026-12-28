@@ -1,6 +1,6 @@
 // Can everybody use every page of the site? Opens each one in Chromium, in Firefox, and in WebKit (the engine of Safari) with an iPhone's size and touch.
 //   node pages.ts check     looks for barriers. Ends with code 1 if it finds one
-//   node pages.ts faults    plants seven faults, one at a time, and ends with code 1 if one of them isn't noticed
+//   node pages.ts faults    plants eight faults, one at a time, and ends with code 1 if one of them isn't noticed
 //   node pages.ts record    asks Stellar's servers once and saves their answers, which the other two use. So a busy network can't fail the check
 // SITE is a copy of the site on this machine, never the public one: `npm run build && npx vite preview --port 4173` in packages/web.
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -72,6 +72,17 @@ async function barriers(page: Page): Promise<Omit<Finding, 'page' | 'seen'>[]> {
   return found.found;
 }
 const words = (page: Page) => page.locator('main').innerText();
+/** The largest step between two pictures in any colour, of 255. WebKit draws the same slanted line up to 6 steps apart from one picture to the next, which nobody can see. */
+async function differ(pictures: string[]): Promise<number> {
+  const [a, b] = await Promise.all(pictures.map(async (src) => {
+    const i = Object.assign(new Image(), { src }), c = document.createElement('canvas'), pen = c.getContext('2d')!;
+    await i.decode();
+    [c.width, c.height] = [i.width, i.height];
+    pen.drawImage(i, 0, 0);
+    return pen.getImageData(0, 0, c.width, c.height).data;
+  }));
+  return a.length === b.length ? a.reduce((most, v, n) => Math.max(most, Math.abs(v - b[n])), 0) : 255;
+}
 /** Pictures one after the other. What a visitor without a wish for less motion sees moving must stand still here. Text that changes is news, not motion. */
 async function moves(page: Page): Promise<string | null> {
   const running = await page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').map((a) => ((a.effect as KeyframeEffect | null)?.target as Element | null)?.className ?? '?'));
@@ -82,7 +93,7 @@ async function moves(page: Page): Promise<string | null> {
     const [text, one] = [await words(page), await picture()];
     await sleep(800);
     const two = await picture();
-    if (one.equals(two) || text !== await words(page)) return null;
+    if (one.equals(two) || text !== await words(page) || await page.evaluate(differ, [one, two].map((p) => `data:image/png;base64,${p.toString('base64')}`)) < 24) return null;
     for (const [n, p] of [one, two].entries()) writeFileSync(join(OUT, `moves-${n + 1}.png`), p);
   }
   return 'two pictures of the page, 0.8 seconds apart, differ';
@@ -198,6 +209,7 @@ const FAULTS: { fault: string; by: RegExp; kind: Kind; plant: (page: Page) => Pr
   { fault: 'an error in the console', by: /^console/, kind: 'chromium', plant: (p) => p.evaluate(() => { setTimeout(() => { throw new Error('planted'); }); }) },
   { fault: 'no mark around what the keyboard has reached', by: /^keyboard/, kind: 'chromium', plant: (p) => p.addStyleTag({ content: ':focus-visible { outline: none !important; box-shadow: none !important }' }) },
   { fault: 'something moves although less motion is asked for', by: /^motion/, kind: 'iphone', plant: (p) => p.addStyleTag({ content: '@keyframes planted { to { transform: translateX(9px) } } main h1 { animation: planted 1s infinite alternate }' }) },
+  { fault: 'a script moves something although less motion is asked for', by: /^motion/, kind: 'iphone', plant: (p) => p.evaluate(() => { let x = 0; setInterval(() => { document.querySelector<HTMLElement>('main h1')!.style.marginLeft = `${x = (x + 7) % 40}px`; }, 50); }) },
 ];
 const lines: string[] = [], say = (line = '') => { console.log(line); lines.push(line); };
 mkdirSync(OUT, { recursive: true });
