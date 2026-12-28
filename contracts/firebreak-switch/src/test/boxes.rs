@@ -127,11 +127,12 @@ fn collateral_cant_leave_the_box_at_a_false_price() {
         let b = loan(&t);
         let out = [(WITHDRAW_COLLATERAL, &t.w.ustry, 990)];
         let before = look(&t, &b.address, &t.spare.address);
-        t.rounds(1, BAD, BAD); // both sources: the worst-price rule in the door
-        assert_eq!(ask(&t, &b, &t.spare, Through, &out), NOT_COVERED);
-        assert_eq!(ask(&t, &b, &t.spare, Direct, &out), USE_THE_DOOR);
         t.round(BAD);
         assert_eq!(ask(&t, &b, &t.spare, Through, &out), REFUSED);
+        assert_eq!(ask(&t, &b, &t.spare, Direct, &out), USE_THE_DOOR);
+        // Both sources, until the engine believes them: the worst-price rule in the door.
+        t.rounds(10, BAD, BAD);
+        assert_eq!(ask(&t, &b, &t.spare, Through, &out), NOT_COVERED);
         assert_eq!(ask(&t, &b, &t.spare, Direct, &out), USE_THE_DOOR);
         t.w.e
             .ledger()
@@ -691,7 +692,7 @@ fn nobody_can_use_the_boxs_consent_before_the_door_does() {
         let second = ThinMarketOracleClient::new(e, &sly.address);
         let t = T { second, ..t };
         let (e, ustry) = (&t.w.e, &t.w.ustry);
-        t.set_policy(ustry);
+        t.assets().map(|asset| t.set_policy(asset));
         t.round(BAD);
         let out = [(WITHDRAW_COLLATERAL, ustry, 800)];
         let requests = t.requests(&out);
