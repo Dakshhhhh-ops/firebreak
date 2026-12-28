@@ -1,0 +1,14 @@
+[package]
+name = "guarded-feed"
+description = "A guarded price feed we wrote ourselves for one comparison (docs/WHY-NOT-A-FEED.md): no price unless two sources agree"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+firebreak-core = { path = "../../firebreak-core" }

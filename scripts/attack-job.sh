@@ -63,7 +63,7 @@ publish() {
   return 1
 }
 
-# One call that fails must not end the log. GitHub's timer has not started a single run in this repository so far.
+# One call that fails must not end the log. GitHub's timer skips many of its runs, so nothing else may start the next job soon.
 start() {
   local wait
   for wait in 0 30 60 120 240; do
@@ -92,7 +92,7 @@ run() {
   # After a failure the workflow's job `again` starts the next one, after a pause, so that a job that can't work doesn't start itself over and over.
   if ((failed == 0)) && ! is_over; then
     start attack-log.yml || failed=1
-    # The timer of test-pools.yml doesn't work either, so every job of ours starts it.
+    # The timer of test-pools.yml skips runs too, so every job of ours starts it.
     start test-pools.yml || echo "::warning::could not start test-pools"
   fi
   return "$failed"

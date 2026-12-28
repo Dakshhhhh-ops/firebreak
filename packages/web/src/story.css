@@ -107,6 +107,9 @@ body:has(.showcase) { background:var(--night); }
 .tour-controls .chapters button[aria-current] { color:var(--lilac); border-color:currentColor; }
 .story-section { border-top:1px solid var(--rule); padding:clamp(46px,6vw,88px) 0; }
 .lead-story,.qa { display:grid; grid-template-columns:40% 52%; justify-content:space-between; }
+.needs table { color:var(--dim); font-size:.9375rem; line-height:1.45; margin-top:22px; }
+.needs :is(th,td) { border-color:var(--rule); font-weight:400; }
+.needs th { color:var(--paper); }
 .roles>div,.next ol { display:grid; gap:32px; grid-template-columns:repeat(3,1fr); margin-top:40px; }
 .roles article { display:flex; flex-direction:column; border-top:2px dotted #776e92; padding-top:24px; }
 .roles article a { margin-top:auto; }

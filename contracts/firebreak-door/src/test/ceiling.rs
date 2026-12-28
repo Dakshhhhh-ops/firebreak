@@ -1,7 +1,7 @@
 //! The loss ceiling: what may leave per hour, whatever the prices say.
 
 use super::*;
-use firebreak_fixtures::{Backstop, PoolBackstopData};
+use firebreak_fixtures::{has_price_contract, Backstop, PoolBackstopData};
 use proptest::prelude::*;
 use soroban_sdk::{
     auth::{ContractContext, InvokerContractAuthEntry, SubContractInvocation},
@@ -253,7 +253,8 @@ fn a_debt_taken_over_counts_like_a_loan() {
         t.rounds(24, ONE, ONE);
     }
     let bad = 100 * ONE;
-    t.rounds(11, bad, bad);
+    // Eleven rounds. Behind BLNT's price contract the first call publishes two.
+    t.rounds(11 - has_price_contract() as u32, bad, bad);
 
     let fill = |percent| t.through(&friend, &[(FILL_LIQUIDATION, &t.spare.address, percent)]);
     let (debt, collateral) = (vec![e, usdc.clone(), ustry.clone()], vec![e, xlm.clone()]);
@@ -316,13 +317,23 @@ impl Insurance {
 fn a_bad_debt_taken_over_counts_like_a_loan() {
     let t = setup();
     let (e, usdc, ustry, xlm) = (&t.w.e, &t.w.usdc, &t.w.ustry, &t.w.xlm);
-    let fund = &t.w.backstop.address;
-    let token = e.register_stellar_asset_contract_v2(t.owner.clone());
-    let token = &token.address();
-    e.register_at(fund, Insurance, (token,));
-    StellarAssetClient::new(e, token).mint(fund, &(1_000 * UNIT));
+    let fund = &e.as_contract(&t.pool.address, || -> Address {
+        let s = e.storage().instance();
+        s.get(&Symbol::new(e, "Backstop")).unwrap()
+    });
+    // BLNT Fixed's fund is real in these tests. Its first part here is XLM.
+    let token = &if *fund != t.w.backstop.address {
+        xlm.clone()
+    } else {
+        let token = e.register_stellar_asset_contract_v2(t.owner.clone());
+        e.register_at(fund, Insurance, (token.address(),));
+        StellarAssetClient::new(e, &token.address()).mint(fund, &(1_000 * UNIT));
+        token.address()
+    };
     let buyer = Account::new(e, 3, &[usdc, ustry, xlm, token], 1_000 * UNIT);
     t.direct(&buyer, &[(SUPPLY_COLLATERAL, xlm, 500)]).unwrap();
+    let paid = || t.w.balance(&buyer.address, token);
+    let before = paid();
 
     let low = ONE / 20;
     t.rounds(1, low, low);
@@ -350,7 +361,7 @@ fn a_bad_debt_taken_over_counts_like_a_loan() {
     assert_eq!(t.through(&buyer, &[take(40)]), DONE);
     let used = t.door.used(usdc);
     assert_eq!((used, used / UNIT), (t.owes(&buyer), 19)); // 40% of 49.5
-    assert!(TokenClient::new(e, token).balance(&buyer.address) > 1_000 * UNIT);
+    assert!(paid() > before);
     assert_eq!(t.through(&buyer, &[take(10)]), over_ceiling());
     assert_eq!(t.min(), CLOSED);
 }

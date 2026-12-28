@@ -219,11 +219,12 @@ pub fn bringing(assets: [&Address; 3], nobody: &Address, amounts: &[i128]) -> Li
     all
 }
 
-/// Lists of them, as places in `all`: each alone, and with a cancellation after it. With
-/// `every`, also every pair, and every three of the larger ones that change most.
+/// Lists of them, as places in `all`: none, each alone, and with a cancellation after it.
+/// With `every`, also every pair, and every three of the larger ones that change most.
 pub fn lists(all: &[pool::Request], every: bool) -> List<List<usize>> {
     let (one, cancel) = (0..all.len(), all.len() - 1);
-    let mut lists: List<_> = one.clone().map(|a| std::vec![a]).collect();
+    let mut lists = std::vec![List::new()];
+    lists.extend(one.clone().map(|a| std::vec![a]));
     if !every {
         lists.extend(one.map(|a| std::vec![a, cancel]));
         return lists;

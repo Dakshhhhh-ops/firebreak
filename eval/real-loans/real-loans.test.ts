@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { count, paidBack } from "./callers.ts";
 import { asks, type Ask, ceiling, compute, type Count, judge, known, loadFeed, type Request, SYMBOLS, together, tooFast } from "./recompute.ts";
 
 const text = (f: string) => readFileSync(new URL(f, import.meta.url), "utf8");
@@ -155,4 +156,17 @@ test("what counts against the limit", () => {
   assert.equal(amount(r(0, 0, 40, true, true)), 40);
   assert.equal(amount(r(0, 9, 40, true, false)), 0); // paid everything back first
   assert.equal(amount(r(0, 0, 40, false, false), "gross"), 0); // never owed anything
+});
+
+test("who borrowed, and through what: every loan is counted once, and the README says what callers.csv gives", () => {
+  const csv = (f: string) => text(f).trim().split("\n").slice(1).map((l) => l.split(",")), key = (r: string[]) => r.join();
+  assert.deepEqual(csv("callers.csv").map((r) => key([r[0], r[1], r[2]])).sort(), csv("verdicts.csv").map((r) => key([r[0], r[3], r[4]])).sort());
+  const open = ["Fixed v2.1", "BLNT Fixed"], all = count(open), back = paidBack(open), page = text("README.md");
+  assert.equal(all.loans, back.at_once + back.stayed_open);
+  assert.equal(all.straight.loans + all.through.loans, all.loans);
+  assert.equal(count(open, "flash_loan").straight.loans, 0);
+  for (const s of [
+    `${all.loans} loans to ${all.borrowers} accounts`, `${back.at_once} of the ${all.loans} were paid back inside the same transaction`, `${back.stayed_open} stayed open`,
+    `${all.through.loans} loans came through ${all.through.contracts} other contracts`, `${all.straight.loans} went straight to the pool, from ${all.straight.borrowers} accounts`,
+  ]) assert(page.includes(s), `README.md should say: ${s}`);
 });

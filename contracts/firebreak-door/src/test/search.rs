@@ -242,6 +242,74 @@ fn nobody_in_debt_gets_anything_while_a_price_is_too_low() {
     sweep(ONE / 2);
 }
 
+/// One request that takes something, at every place in lists that otherwise only bring
+/// something. The price decides then, as in any other list.
+fn hide(price: i128, caller: usize) -> [u32; 3] {
+    let every = std::env::var("DOOR_PAIRS").is_ok();
+    let requests = |c: &Closed| {
+        let mut takes = every_kind(&c.t, &c.victim.address, &[10 * UNIT]);
+        let kinds = [WITHDRAW_COLLATERAL, BORROW, FILL_LIQUIDATION];
+        takes.retain(|r| {
+            let brings = BRINGING.contains(&r.request_type);
+            !brings && (every || kinds.contains(&r.request_type) && r.amount != 1)
+        });
+        (takes, bringing(c.t.assets(), &c.t.owner, &[700 * UNIT]))
+    };
+    let (takes, brings) = requests(&closed(price));
+    let mut all = List::new();
+    for list in lists(&brings, every) {
+        // The short version sends only what also ends a liquidation.
+        if list.len() == 2 || every && list.len() < 2 {
+            let places = (0..=list.len()).flat_map(|at| (0..takes.len()).map(move |i| (at, i)));
+            all.extend(places.map(|place| (list.clone(), place)));
+        }
+    }
+    let mut seen = [0; 3];
+    for part in all.chunks(300) {
+        let c = closed(price); // which never frees memory, so each part gets a new one
+        let (t, (takes, brings)) = (&c.t, requests(&c));
+        let (e, who) = (&t.w.e, &c.callers[caller].address);
+        let probe = ProbeClient::new(e, &e.register(Probe, ()));
+        let to = (t.pool.address.clone(), t.door.address.clone());
+        let unused = pool::FlashLoan {
+            amount: 0,
+            asset: t.w.ustry.clone(),
+            contract: t.w.flash_receiver.clone(),
+        };
+        let before = (t.pool.get_positions(who), t.min());
+        e.mock_all_auths_allowing_non_root_auth();
+        for (list, (at, i)) in part {
+            let mut v = Vec::new(e);
+            list.iter().for_each(|i| v.push_back(brings[*i].clone()));
+            v.insert(*at as u32, takes[*i].clone());
+            let r = probe.try_run(&3, &to, who, &unused, &v, &before);
+            let did = number(r.err().unwrap().ok()).unwrap();
+            assert!(did < TAKEN, "caller {caller}, {did}: {v:?}");
+            seen[did as usize] += 1;
+        }
+    }
+    seen
+}
+
+#[test]
+fn one_request_that_takes_is_found_at_every_place() {
+    let mut seen = [0; 3];
+    std::thread::scope(|s| {
+        let all = [ONE * 100, ONE / 2]
+            .map(|price| [0, 1, 2].map(|caller| s.spawn(move || hide(price, caller))));
+        for part in all.into_iter().flatten() {
+            let these = part.join().unwrap();
+            seen.iter_mut().zip(these).for_each(|(n, more)| *n += more);
+        }
+    });
+    let calls: u32 = seen.iter().sum();
+    std::println!(
+        "{calls} lists with one request that takes something, and nobody in debt got \
+         anything. Refused, no debt, nothing taken: {seen:?}"
+    );
+    assert!(seen[0] > 0 && seen[1] > 0); // or this shows nothing
+}
+
 // ---- everything that only brings something, with the door and without it
 
 /// The prices are right, and everything around them is odd. USTRY has no policy, XLM is
@@ -342,6 +410,7 @@ fn compare(world: Build, caller: usize) -> [u32; 4] {
 /// of the larger ones.
 #[test]
 fn what_only_brings_something_passes_as_without_the_door() {
+    let mut total = (0, 0);
     for (price, world) in WORLDS {
         let mut seen = [0; 4];
         std::thread::scope(|s| {
@@ -357,7 +426,19 @@ fn what_only_brings_something_passes_as_without_the_door() {
              failed, {no_debt} left no debt, {debt} left one, {ended} ended a liquidation"
         );
         assert!(seen.iter().all(|n| *n > 0)); // or this shows nothing
+        total = (total.0 + sent, total.1 + failed);
     }
+    let (sent, failed) = total;
+    std::println!("In all {sent} lists, the same with and without the door. {failed} failed");
+    let every = std::env::var("DOOR_PAIRS").is_ok();
+    assert_eq!(
+        total,
+        if every {
+            (140_592, 130_194)
+        } else {
+            (1_176, 878)
+        }
+    );
 }
 
 // ---- five people with both price sources in their hands
@@ -715,5 +796,6 @@ fn no_call_opens_more_debt_than_the_ceiling_counted() {
          at the pool. {brought} lists only brought something and did the same without the \
          door, {ended} of them ended a liquidation"
     );
-    assert!(cases < 50 || all.iter().all(|n| *n > 0)); // or this shows nothing
+    // Few of 50 cases end a liquidation, and sometimes none. The comparison above asserts that.
+    assert!(cases < 50 || all[..7].iter().all(|n| *n > 0)); // or this shows nothing
 }

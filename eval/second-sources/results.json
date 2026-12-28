@@ -1,0 +1,1068 @@
+{
+ "requests": {
+  "from": "2026-12-17T03:51:01Z",
+  "to": "2026-12-27T13:38:21Z",
+  "total": {
+   "requests": 910,
+   "allowed": 910,
+   "refused": 0,
+   "can't be judged": 0
+  },
+  "need_the_door": {
+   "requests": 170,
+   "allowed": 170,
+   "refused": 0,
+   "can't be judged": 0
+  },
+  "by_pool_and_kind": {
+   "BLNT Fixed, borrow": {
+    "requests": 21,
+    "allowed": 21,
+    "refused": 0,
+    "can't be judged": 0
+   },
+   "BLNT Fixed, flash_loan": {
+    "requests": 27,
+    "allowed": 27,
+    "refused": 0,
+    "can't be judged": 0
+   },
+   "BLNT Fixed, withdrawal": {
+    "requests": 10,
+    "allowed": 10,
+    "refused": 0,
+    "can't be judged": 0
+   },
+   "Fixed v2.1, borrow": {
+    "requests": 68,
+    "allowed": 68,
+    "refused": 0,
+    "can't be judged": 0
+   },
+   "Fixed v2.1, flash_loan": {
+    "requests": 726,
+    "allowed": 726,
+    "refused": 0,
+    "can't be judged": 0
+   },
+   "Fixed v2.1, withdrawal": {
+    "requests": 58,
+    "allowed": 58,
+    "refused": 0,
+    "can't be judged": 0
+   }
+  },
+  "need_the_door_by_pool": {
+   "BLNT Fixed": {
+    "requests": 31,
+    "allowed": 31,
+    "refused": 0,
+    "can't be judged": 0
+   },
+   "Fixed v2.1": {
+    "requests": 139,
+    "allowed": 139,
+    "refused": 0,
+    "can't be judged": 0
+   }
+  },
+  "by_source": {
+   "RedStone and Chainlink": {
+    "all": {
+     "requests": 910,
+     "allowed": 910,
+     "refused": 0,
+     "can't be judged": 0
+    },
+    "need_the_door": {
+     "requests": 170,
+     "allowed": 170,
+     "refused": 0,
+     "can't be judged": 0
+    }
+   },
+   "RedStone alone": {
+    "all": {
+     "requests": 910,
+     "allowed": 910,
+     "refused": 0,
+     "can't be judged": 0
+    },
+    "need_the_door": {
+     "requests": 170,
+     "allowed": 170,
+     "refused": 0,
+     "can't be judged": 0
+    }
+   },
+   "Chainlink alone": {
+    "all": {
+     "requests": 910,
+     "allowed": 910,
+     "refused": 0,
+     "can't be judged": 0
+    },
+    "need_the_door": {
+     "requests": 170,
+     "allowed": 170,
+     "refused": 0,
+     "can't be judged": 0
+    }
+   }
+  },
+  "largest_seen_bps": {
+   "XLM": {
+    "judged": 519,
+    "from_the_median": 241,
+    "from_the_closest_second_price": 151,
+    "pool_price_from_the_feed": 0
+   },
+   "USDC": {
+    "judged": 454,
+    "from_the_median": 9,
+    "from_the_closest_second_price": 16,
+    "pool_price_from_the_feed": 0
+   },
+   "EURC": {
+    "judged": 39,
+    "from_the_median": 11,
+    "from_the_closest_second_price": 17,
+    "pool_price_from_the_feed": 0
+   }
+  }
+ },
+ "ten_days": {
+  "from": "2026-12-17T03:55:41Z",
+  "to": "2026-12-27T13:35:26Z",
+  "rounds": 2997,
+  "sources": {
+   "RedStone": {
+    "XLM": {
+     "prices": 2865,
+     "a_day": 275.4,
+     "longest_gap_s": 630,
+     "age_s": {
+      "median": 213,
+      "99%": 605,
+      "max": 623
+     },
+     "off_from_the_feed_pct": {
+      "median": 0.057,
+      "99%": 0.401,
+      "max": 1.951
+     },
+     "older_than_pct_of_the_time": {
+      "600": 1.8,
+      "1800": 0,
+      "3600": 0,
+      "21600": 0,
+      "46800": 0,
+      "90000": 0
+     }
+    },
+    "USDC": {
+     "prices": 3090,
+     "a_day": 297,
+     "longest_gap_s": 332,
+     "age_s": {
+      "median": 152,
+      "99%": 306,
+      "max": 325
+     },
+     "off_from_the_feed_pct": {
+      "median": 0.011,
+      "99%": 0.156,
+      "max": 0.17
+     },
+     "older_than_pct_of_the_time": {
+      "600": 0,
+      "1800": 0,
+      "3600": 0,
+      "21600": 0,
+      "46800": 0,
+      "90000": 0
+     }
+    },
+    "EURC": {
+     "prices": 96,
+     "a_day": 9.2,
+     "longest_gap_s": 43210,
+     "age_s": {
+      "median": 9566,
+      "99%": 41772,
+      "max": 43204
+     },
+     "off_from_the_feed_pct": {
+      "median": 0.045,
+      "99%": 0.169,
+      "max": 0.228
+     },
+     "older_than_pct_of_the_time": {
+      "600": 93.99,
+      "1800": 83.68,
+      "3600": 71.77,
+      "21600": 23.22,
+      "46800": 0,
+      "90000": 0
+     }
+    }
+   },
+   "Chainlink": {
+    "XLM": {
+     "prices": 351,
+     "a_day": 33.7,
+     "longest_gap_s": 22800,
+     "age_s": {
+      "median": 2305,
+      "99%": 17021,
+      "max": 22662
+     },
+     "off_from_the_feed_pct": {
+      "median": 0.138,
+      "99%": 0.458,
+      "max": 0.962
+     },
+     "older_than_pct_of_the_time": {
+      "600": 82.32,
+      "1800": 57.22,
+      "3600": 35.5,
+      "21600": 0.13,
+      "46800": 0,
+      "90000": 0
+     }
+    },
+    "USDC": {
+     "prices": 10,
+     "a_day": 1,
+     "longest_gap_s": 86415,
+     "age_s": {
+      "median": 44113,
+      "99%": 85514,
+      "max": 86401
+     },
+     "off_from_the_feed_pct": {
+      "median": 0.012,
+      "99%": 0.155,
+      "max": 0.168
+     },
+     "older_than_pct_of_the_time": {
+      "600": 99.33,
+      "1800": 98,
+      "3600": 96,
+      "21600": 75.98,
+      "46800": 46.71,
+      "90000": 0
+     }
+    },
+    "EURC": {
+     "prices": 11,
+     "a_day": 1.1,
+     "longest_gap_s": 86415,
+     "age_s": {
+      "median": 44229,
+      "99%": 85631,
+      "max": 86265
+     },
+     "off_from_the_feed_pct": {
+      "median": 0.083,
+      "99%": 0.48,
+      "max": 0.536
+     },
+     "older_than_pct_of_the_time": {
+      "600": 99.27,
+      "1800": 97.8,
+      "3600": 95.6,
+      "21600": 75.18,
+      "46800": 47.15,
+      "90000": 0
+     }
+    }
+   }
+  },
+  "every_round": {
+   "RedStone and Chainlink": {
+    "XLM": {
+     "rounds": 2997,
+     "allowed": 2997,
+     "refused": [],
+     "no_second_price": 0,
+     "last_time_without": null,
+     "other_reasons": 0,
+     "no_price_for_the_pool_either": 0
+    },
+    "USDC": {
+     "rounds": 2997,
+     "allowed": 2997,
+     "refused": [],
+     "no_second_price": 0,
+     "last_time_without": null,
+     "other_reasons": 0,
+     "no_price_for_the_pool_either": 0
+    },
+    "EURC": {
+     "rounds": 2997,
+     "allowed": 2997,
+     "refused": [],
+     "no_second_price": 0,
+     "last_time_without": null,
+     "other_reasons": 0,
+     "no_price_for_the_pool_either": 0
+    }
+   },
+   "RedStone alone": {
+    "XLM": {
+     "rounds": 2997,
+     "allowed": 2997,
+     "refused": [],
+     "no_second_price": 0,
+     "last_time_without": null,
+     "other_reasons": 0,
+     "no_price_for_the_pool_either": 0
+    },
+    "USDC": {
+     "rounds": 2997,
+     "allowed": 2997,
+     "refused": [],
+     "no_second_price": 0,
+     "last_time_without": null,
+     "other_reasons": 0,
+     "no_price_for_the_pool_either": 0
+    },
+    "EURC": {
+     "rounds": 2997,
+     "allowed": 2997,
+     "refused": [],
+     "no_second_price": 0,
+     "last_time_without": null,
+     "other_reasons": 0,
+     "no_price_for_the_pool_either": 0
+    }
+   },
+   "Chainlink alone": {
+    "XLM": {
+     "rounds": 2997,
+     "allowed": 2993,
+     "refused": [],
+     "no_second_price": 4,
+     "last_time_without": "2026-12-25T21:30:26Z",
+     "other_reasons": 0,
+     "no_price_for_the_pool_either": 0
+    },
+    "USDC": {
+     "rounds": 2997,
+     "allowed": 2997,
+     "refused": [],
+     "no_second_price": 0,
+     "last_time_without": null,
+     "other_reasons": 0,
+     "no_price_for_the_pool_either": 0
+    },
+    "EURC": {
+     "rounds": 2997,
+     "allowed": 2997,
+     "refused": [],
+     "no_second_price": 0,
+     "last_time_without": null,
+     "other_reasons": 0,
+     "no_price_for_the_pool_either": 0
+    }
+   }
+  }
+ },
+ "since_both_sources": {
+  "from": "2026-09-22T03:35:58Z",
+  "to": "2026-12-27T13:35:26Z",
+  "rounds": 27619,
+  "sources": {
+   "RedStone": {
+    "XLM": {
+     "prices": 31856,
+     "a_day": 330.4,
+     "longest_gap_s": 7940,
+     "age_s": {
+      "median": 208,
+      "99%": 2842,
+      "max": 7722
+     },
+     "off_from_the_feed_pct": {
+      "median": 0.092,
+      "99%": 0.507,
+      "max": 4.544
+     },
+     "older_than_pct_of_the_time": {
+      "600": 14.35,
+      "1800": 2.98,
+      "3600": 0.45,
+      "21600": 0,
+      "46800": 0,
+      "90000": 0
+     }
+    },
+    "USDC": {
+     "prices": 14022,
+     "a_day": 145.4,
+     "longest_gap_s": 43222,
+     "age_s": {
+      "median": 306,
+      "99%": 42288,
+      "max": 43206
+     },
+     "off_from_the_feed_pct": {
+      "median": 0.082,
+      "99%": 0.189,
+      "max": 0.241
+     },
+     "older_than_pct_of_the_time": {
+      "600": 49.19,
+      "1800": 47.66,
+      "3600": 45.41,
+      "21600": 23.93,
+      "46800": 0,
+      "90000": 0
+     }
+    },
+    "EURC": {
+     "prices": 1524,
+     "a_day": 15.8,
+     "longest_gap_s": 43220,
+     "age_s": {
+      "median": 5987,
+      "99%": 41162,
+      "max": 43204
+     },
+     "off_from_the_feed_pct": {
+      "median": 0.098,
+      "99%": 0.214,
+      "max": 1.592
+     },
+     "older_than_pct_of_the_time": {
+      "600": 91.2,
+      "1800": 77.59,
+      "3600": 62.96,
+      "21600": 16.06,
+      "46800": 0,
+      "90000": 0
+     }
+    }
+   },
+   "Chainlink": {
+    "XLM": {
+     "prices": 5231,
+     "a_day": 54.3,
+     "longest_gap_s": 33555,
+     "age_s": {
+      "median": 1693,
+      "99%": 18525,
+      "max": 33313
+     },
+     "off_from_the_feed_pct": {
+      "median": 0.151,
+      "99%": 0.521,
+      "max": 2.959
+     },
+     "older_than_pct_of_the_time": {
+      "600": 75.06,
+      "1800": 47.94,
+      "3600": 27.75,
+      "21600": 0.58,
+      "46800": 0,
+      "90000": 0
+     }
+    },
+    "USDC": {
+     "prices": 110,
+     "a_day": 1.1,
+     "longest_gap_s": 86415,
+     "age_s": {
+      "median": 43273,
+      "99%": 85531,
+      "max": 86401
+     },
+     "off_from_the_feed_pct": {
+      "median": 0.083,
+      "99%": 0.184,
+      "max": 0.244
+     },
+     "older_than_pct_of_the_time": {
+      "600": 99.3,
+      "1800": 97.92,
+      "3600": 95.84,
+      "21600": 75.14,
+      "46800": 45.94,
+      "90000": 0
+     }
+    },
+    "EURC": {
+     "prices": 116,
+     "a_day": 1.2,
+     "longest_gap_s": 86430,
+     "age_s": {
+      "median": 40799,
+      "99%": 85408,
+      "max": 86413
+     },
+     "off_from_the_feed_pct": {
+      "median": 0.124,
+      "99%": 0.474,
+      "max": 1.764
+     },
+     "older_than_pct_of_the_time": {
+      "600": 99.24,
+      "1800": 97.73,
+      "3600": 95.46,
+      "21600": 73.03,
+      "46800": 43,
+      "90000": 0
+     }
+    }
+   }
+  },
+  "every_round": {
+   "RedStone and Chainlink": {
+    "XLM": {
+     "rounds": 27619,
+     "allowed": 27574,
+     "refused": [],
+     "no_second_price": 39,
+     "last_time_without": "2026-11-01T12:15:44Z",
+     "other_reasons": 0,
+     "no_price_for_the_pool_either": 6
+    },
+    "USDC": {
+     "rounds": 27619,
+     "allowed": 27613,
+     "refused": [],
+     "no_second_price": 0,
+     "last_time_without": null,
+     "other_reasons": 0,
+     "no_price_for_the_pool_either": 6
+    },
+    "EURC": {
+     "rounds": 27619,
+     "allowed": 27613,
+     "refused": [],
+     "no_second_price": 0,
+     "last_time_without": null,
+     "other_reasons": 0,
+     "no_price_for_the_pool_either": 6
+    }
+   },
+   "RedStone alone": {
+    "XLM": {
+     "rounds": 27619,
+     "allowed": 26790,
+     "refused": [],
+     "no_second_price": 823,
+     "last_time_without": "2026-11-08T20:35:42Z",
+     "other_reasons": 0,
+     "no_price_for_the_pool_either": 6
+    },
+    "USDC": {
+     "rounds": 27619,
+     "allowed": 14454,
+     "refused": [],
+     "no_second_price": 13159,
+     "last_time_without": "2026-11-09T15:10:42Z",
+     "other_reasons": 0,
+     "no_price_for_the_pool_either": 6
+    },
+    "EURC": {
+     "rounds": 27619,
+     "allowed": 27613,
+     "refused": [],
+     "no_second_price": 0,
+     "last_time_without": null,
+     "other_reasons": 0,
+     "no_price_for_the_pool_either": 6
+    }
+   },
+   "Chainlink alone": {
+    "XLM": {
+     "rounds": 27619,
+     "allowed": 27453,
+     "refused": [],
+     "no_second_price": 160,
+     "last_time_without": "2026-12-25T21:30:26Z",
+     "other_reasons": 0,
+     "no_price_for_the_pool_either": 6
+    },
+    "USDC": {
+     "rounds": 27619,
+     "allowed": 27613,
+     "refused": [],
+     "no_second_price": 0,
+     "last_time_without": null,
+     "other_reasons": 0,
+     "no_price_for_the_pool_either": 6
+    },
+    "EURC": {
+     "rounds": 27619,
+     "allowed": 27613,
+     "refused": [],
+     "no_second_price": 0,
+     "last_time_without": null,
+     "other_reasons": 0,
+     "no_price_for_the_pool_either": 6
+    }
+   }
+  }
+ },
+ "since_redstones_settings": {
+  "from": "2026-11-10T00:00:42Z",
+  "to": "2026-12-27T13:35:26Z",
+  "rounds": 13700,
+  "sources": {
+   "RedStone": {
+    "XLM": {
+     "prices": 18255,
+     "a_day": 383.8,
+     "longest_gap_s": 630,
+     "age_s": {
+      "median": 171,
+      "99%": 601,
+      "max": 623
+     },
+     "off_from_the_feed_pct": {
+      "median": 0.091,
+      "99%": 0.559,
+      "max": 4.544
+     },
+     "older_than_pct_of_the_time": {
+      "600": 1.07,
+      "1800": 0,
+      "3600": 0,
+      "21600": 0,
+      "46800": 0,
+      "90000": 0
+     }
+    },
+    "USDC": {
+     "prices": 13791,
+     "a_day": 289.9,
+     "longest_gap_s": 382,
+     "age_s": {
+      "median": 154,
+      "99%": 306,
+      "max": 344
+     },
+     "off_from_the_feed_pct": {
+      "median": 0.085,
+      "99%": 0.197,
+      "max": 0.241
+     },
+     "older_than_pct_of_the_time": {
+      "600": 0,
+      "1800": 0,
+      "3600": 0,
+      "21600": 0,
+      "46800": 0,
+      "90000": 0
+     }
+    },
+    "EURC": {
+     "prices": 856,
+     "a_day": 18,
+     "longest_gap_s": 43220,
+     "age_s": {
+      "median": 5732,
+      "99%": 40884,
+      "max": 43204
+     },
+     "off_from_the_feed_pct": {
+      "median": 0.096,
+      "99%": 0.22,
+      "max": 0.312
+     },
+     "older_than_pct_of_the_time": {
+      "600": 91.15,
+      "1800": 77.16,
+      "3600": 62.11,
+      "21600": 15.14,
+      "46800": 0,
+      "90000": 0
+     }
+    }
+   },
+   "Chainlink": {
+    "XLM": {
+     "prices": 2849,
+     "a_day": 59.9,
+     "longest_gap_s": 22800,
+     "age_s": {
+      "median": 1486,
+      "99%": 14715,
+      "max": 22662
+     },
+     "off_from_the_feed_pct": {
+      "median": 0.149,
+      "99%": 0.53,
+      "max": 2.959
+     },
+     "older_than_pct_of_the_time": {
+      "600": 72.69,
+      "1800": 44.42,
+      "3600": 24.23,
+      "21600": 0.03,
+      "46800": 0,
+      "90000": 0
+     }
+    },
+    "USDC": {
+     "prices": 50,
+     "a_day": 1.1,
+     "longest_gap_s": 86415,
+     "age_s": {
+      "median": 43231,
+      "99%": 85516,
+      "max": 86401
+     },
+     "off_from_the_feed_pct": {
+      "median": 0.084,
+      "99%": 0.198,
+      "max": 0.244
+     },
+     "older_than_pct_of_the_time": {
+      "600": 99.31,
+      "1800": 97.94,
+      "3600": 95.88,
+      "21600": 75.3,
+      "46800": 45.87,
+      "90000": 0
+     }
+    },
+    "EURC": {
+     "prices": 59,
+     "a_day": 1.2,
+     "longest_gap_s": 86415,
+     "age_s": {
+      "median": 42088,
+      "99%": 85497,
+      "max": 86401
+     },
+     "off_from_the_feed_pct": {
+      "median": 0.118,
+      "99%": 0.477,
+      "max": 0.735
+     },
+     "older_than_pct_of_the_time": {
+      "600": 99.26,
+      "1800": 97.77,
+      "3600": 95.54,
+      "21600": 73.64,
+      "46800": 44.55,
+      "90000": 0
+     }
+    }
+   }
+  },
+  "every_round": {
+   "RedStone and Chainlink": {
+    "XLM": {
+     "rounds": 13700,
+     "allowed": 13700,
+     "refused": [],
+     "no_second_price": 0,
+     "last_time_without": null,
+     "other_reasons": 0,
+     "no_price_for_the_pool_either": 0
+    },
+    "USDC": {
+     "rounds": 13700,
+     "allowed": 13700,
+     "refused": [],
+     "no_second_price": 0,
+     "last_time_without": null,
+     "other_reasons": 0,
+     "no_price_for_the_pool_either": 0
+    },
+    "EURC": {
+     "rounds": 13700,
+     "allowed": 13700,
+     "refused": [],
+     "no_second_price": 0,
+     "last_time_without": null,
+     "other_reasons": 0,
+     "no_price_for_the_pool_either": 0
+    }
+   },
+   "RedStone alone": {
+    "XLM": {
+     "rounds": 13700,
+     "allowed": 13700,
+     "refused": [],
+     "no_second_price": 0,
+     "last_time_without": null,
+     "other_reasons": 0,
+     "no_price_for_the_pool_either": 0
+    },
+    "USDC": {
+     "rounds": 13700,
+     "allowed": 13700,
+     "refused": [],
+     "no_second_price": 0,
+     "last_time_without": null,
+     "other_reasons": 0,
+     "no_price_for_the_pool_either": 0
+    },
+    "EURC": {
+     "rounds": 13700,
+     "allowed": 13700,
+     "refused": [],
+     "no_second_price": 0,
+     "last_time_without": null,
+     "other_reasons": 0,
+     "no_price_for_the_pool_either": 0
+    }
+   },
+   "Chainlink alone": {
+    "XLM": {
+     "rounds": 13700,
+     "allowed": 13696,
+     "refused": [],
+     "no_second_price": 4,
+     "last_time_without": "2026-12-25T21:30:26Z",
+     "other_reasons": 0,
+     "no_price_for_the_pool_either": 0
+    },
+    "USDC": {
+     "rounds": 13700,
+     "allowed": 13700,
+     "refused": [],
+     "no_second_price": 0,
+     "last_time_without": null,
+     "other_reasons": 0,
+     "no_price_for_the_pool_either": 0
+    },
+    "EURC": {
+     "rounds": 13700,
+     "allowed": 13700,
+     "refused": [],
+     "no_second_price": 0,
+     "last_time_without": null,
+     "other_reasons": 0,
+     "no_price_for_the_pool_either": 0
+    }
+   }
+  }
+ },
+ "wrong_prices": {
+  "pass_between_pct": {
+   "XLM": [
+    -10.96,
+    8.23
+   ],
+   "USDC": [
+    -3.08,
+    2.92
+   ],
+   "EURC": [
+    -4.45,
+    3.34
+   ]
+  },
+  "two_together": {
+   "XLM as collateral, USDC borrowed": {
+    "worth_up_to": 1.117,
+    "pays_from": 1.404
+   },
+   "XLM as collateral, EURC borrowed": {
+    "worth_up_to": 1.133,
+    "pays_from": 1.404
+   },
+   "USDC as collateral, XLM borrowed": {
+    "worth_up_to": 1.156,
+    "pays_from": 1.404
+   },
+   "USDC as collateral, EURC borrowed": {
+    "worth_up_to": 1.077,
+    "pays_from": 1.108
+   },
+   "EURC as collateral, XLM borrowed": {
+    "worth_up_to": 1.161,
+    "pays_from": 1.404
+   },
+   "EURC as collateral, USDC borrowed": {
+    "worth_up_to": 1.066,
+    "pays_from": 1.108
+   }
+  },
+  "feed_moved_at_most_pct": {
+   "since": "2025-11-14T13:00:22Z",
+   "XLM": {
+    "within the 1800 s that RedStone counts": [
+     -9.23,
+     12.01
+    ],
+    "within the 21600 s that Chainlink counts": [
+     -19.76,
+     22.37
+    ]
+   },
+   "USDC": {
+    "within the 1800 s that RedStone counts": [
+     -0.13,
+     0.14
+    ],
+    "within the 90000 s that Chainlink counts": [
+     -0.2,
+     0.17
+    ]
+   },
+   "EURC": {
+    "within the 46800 s that RedStone counts": [
+     -1.6,
+     1.56
+    ],
+    "within the 90000 s that Chainlink counts": [
+     -1.6,
+     1.56
+    ]
+   }
+  },
+  "two_together_if_xlms_second_price_stood_still": {
+   "21600 s": {
+    "old_price_off_by_pct": [
+     -19.76,
+     22.37
+    ],
+    "pairs": {
+     "XLM as collateral, USDC borrowed": {
+      "worth_up_to": 1.35,
+      "pays_from": 1.404
+     },
+     "XLM as collateral, EURC borrowed": {
+      "worth_up_to": 1.369,
+      "pays_from": 1.404
+     },
+     "USDC as collateral, XLM borrowed": {
+      "worth_up_to": 1.378,
+      "pays_from": 1.404
+     },
+     "USDC as collateral, EURC borrowed": {
+      "worth_up_to": 1.077,
+      "pays_from": 1.108
+     },
+     "EURC as collateral, XLM borrowed": {
+      "worth_up_to": 1.383,
+      "pays_from": 1.404
+     },
+     "EURC as collateral, USDC borrowed": {
+      "worth_up_to": 1.066,
+      "pays_from": 1.108
+     }
+    }
+   },
+   "90000 s": {
+    "old_price_off_by_pct": [
+     -33.35,
+     33.24
+    ],
+    "pairs": {
+     "XLM as collateral, USDC borrowed": {
+      "worth_up_to": 1.47,
+      "pays_from": 1.404
+     },
+     "XLM as collateral, EURC borrowed": {
+      "worth_up_to": 1.491,
+      "pays_from": 1.404
+     },
+     "USDC as collateral, XLM borrowed": {
+      "worth_up_to": 1.659,
+      "pays_from": 1.404
+     },
+     "USDC as collateral, EURC borrowed": {
+      "worth_up_to": 1.077,
+      "pays_from": 1.108
+     },
+     "EURC as collateral, XLM borrowed": {
+      "worth_up_to": 1.666,
+      "pays_from": 1.404
+     },
+     "EURC as collateral, USDC borrowed": {
+      "worth_up_to": 1.066,
+      "pays_from": 1.108
+     }
+    }
+   }
+  }
+ },
+ "new_pool": {
+  "XLM": {
+   "from": "2026-11-10T00:00:27Z",
+   "to": "2026-12-27T13:35:26Z",
+   "rounds": 13691,
+   "allowed": 13691,
+   "refused": [],
+   "refused_if_the_median_counts_too": [
+    "2026-12-04T23:10:26Z",
+    "2026-12-04T23:15:26Z",
+    "2026-12-04T23:20:26Z"
+   ],
+   "furthest_from_redstone_bps": 508
+  },
+  "USDC": {
+   "from": "2026-11-10T00:00:27Z",
+   "to": "2026-12-27T13:35:26Z",
+   "rounds": 13691,
+   "allowed": 13691,
+   "refused": [],
+   "refused_if_the_median_counts_too": [],
+   "furthest_from_redstone_bps": 4
+  },
+  "EURC": {
+   "from": "2026-11-10T00:00:27Z",
+   "to": "2026-12-27T13:35:26Z",
+   "rounds": 13691,
+   "allowed": 13691,
+   "refused": [],
+   "refused_if_the_median_counts_too": [],
+   "furthest_from_redstone_bps": 203
+  }
+ },
+ "ustry": {
+  "from": "2025-11-24T20:50:21Z",
+  "to": "2026-12-21T15:15:23Z",
+  "rounds": 112630,
+  "allowed": 112544,
+  "refused": [
+   "2026-02-22T00:15:22Z",
+   "2026-02-22T00:20:27Z"
+  ],
+  "next_round_after": "2026-02-22T00:25:24Z",
+  "no_second_price": 75,
+  "too_little_history": 9,
+  "off_from_the_issuers_price_pct": {
+   "without the refused ones": {
+    "median": 0.101,
+    "99%": 0.318,
+    "max": 1.22
+   },
+   "refused": [
+    9989,
+    9989
+   ]
+  },
+  "issuer": {
+   "longest_silence_s": 23400,
+   "at_the_first_false_round": {
+    "written": "2026-02-22T00:15:10Z",
+    "price": "1.05792",
+    "feed": "106.7373"
+   }
+  },
+  "redstone": {
+   "its_price_then": {
+    "of": "2026-02-21T08:55:10Z",
+    "price": "1.057861",
+    "age_at_the_first_false_round_s": 55212
+   },
+   "next": "2026-02-22T08:55:10Z",
+   "december": {
+    "prices": 14,
+    "longest_gap_s": 43220
+   },
+   "off_from_the_issuers_price_at_most_pct": 0.00006,
+   "compared": 6
+  }
+ }
+}

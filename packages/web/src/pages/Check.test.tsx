@@ -1,0 +1,33 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { expect, test } from "vitest";
+import { POOL_CODES } from "../../../census/src/lock";
+import type { PoolRow } from "../../../census/src/pool";
+import censusJson from "../generated/census.json";
+import type { Census } from "../lib/data";
+import { RECORDED } from "../lib/holders";
+import { Report } from "./Check";
+
+const fixed = (censusJson as unknown as Census).pools.find((p) => p.name === "FixedV2.1")!;
+const code = (name: string) => Object.keys(POOL_CODES).find((k) => POOL_CODES[k] === name)!;
+const show = (row: Partial<PoolRow>) => renderToStaticMarkup(<Report row={{ ...fixed, ...row } as PoolRow} ledger={1} at={0} prices={null} locks={null} shares={RECORDED} retry={() => {}} />);
+
+test("the answer names the lock and, right below, what it would not check", () => {
+  const h = show({ wasm: code("Blend v2") });
+  expect(h).toContain("Our lock fits this pool, with a small contract in between");
+  expect(h.indexOf("can still take collateral out at a false price")).toBeLessThan(h.indexOf("Is borrowing on now?"));
+  expect(h).toContain("4 of 7 signatures.");
+  expect(h).toContain("Could it install the emergency stop?");
+  expect(h).toMatch(/a copy of this pool<\/a>, on a test machine, with simulated signatures\. The pool&#x27;s team was not involved\./);
+  expect(show({ id: "another pool" })).not.toContain("a copy of this pool");
+});
+
+test("for a pool on a fork's code nothing says who can sign, and there are no steps for the stop we didn't test there", () => {
+  const h = show({ wasm: code("BLNT V3") });
+  expect(h).toContain("Our lock fits this pool, with a small contract in between");
+  expect(h).toContain("We don&#x27;t list them for this pool.");
+  for (const x of ["Who has to sign", "Route", "of 7", "How it would be installed", "What the owners keep", "Could it install the emergency stop?", fixed.contract!.owner!.slice(0, 4)]) expect(h).not.toContain(x);
+});
+
+test("an unknown code gets no answer instead of a guess", () => {
+  expect(show({ wasm: "0".repeat(64) })).toContain("We can&#x27;t tell if our lock fits this pool");
+});

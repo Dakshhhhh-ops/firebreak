@@ -1,0 +1,68 @@
+{
+ "case": "bonzo-2026-07",
+ "chain": "hedera",
+ "asset": "SAUCE",
+ "feed": "0.0.4323024, pair 425",
+ "nodes": [
+  "https://mainnet-public.mirrornode.hedera.com"
+ ],
+ "read_at": "2026-12-27T21:15:00.635Z",
+ "rounds": [
+  {
+   "price": "196997648615628340",
+   "ts": 1783715822,
+   "tx": "0x83f0a86f8d9602bdac7a63b6236129963f2cba5bf885a67401477b91d4a6eca2"
+  },
+  {
+   "price": "196948642639558910",
+   "ts": 1783719382,
+   "tx": "0x7da7085d346a2b4b62047cc2122c34eac2fc6ba74307bbb81fa3efc5980dcd01"
+  },
+  {
+   "price": "196948642639558910",
+   "ts": 1783722982,
+   "tx": "0x53e7ba5c293b554021b143eb402c266cacda60042262c8e088caff5f9126454b"
+  },
+  {
+   "price": "196781059419380300",
+   "ts": 1783726582,
+   "tx": "0x30c6d149aefc73d5ad6ced4f93e7f3081943254c07a5097b0c646259c9f71ea2"
+  },
+  {
+   "price": "196748366718643650",
+   "ts": 1783730182,
+   "tx": "0x4dc83a3889cc4e3169d0d4a90e31eb3783259d804c9abdb8756da51735988811"
+  },
+  {
+   "price": "196748366718643650",
+   "ts": 1783730400,
+   "tx": "0x459a5b1f49281451047c8e803eb8f1589c943bf893ec89b56d2377ddebc45084"
+  },
+  {
+   "price": "1000000000000000000000000000000",
+   "ts": 1783731099,
+   "tx": "0xd50c55e24eb8483ec55bf74e84fc9853d0f0fe36f64abdb812a2d9afa2a10a60"
+  },
+  {
+   "price": "196448006804875225",
+   "ts": 1783733802,
+   "tx": "0xdd8b58658bd4db77a081e0eb63cf940a53f97e20b558b364011711d05d6710b8"
+  }
+ ],
+ "loans": [
+  {
+   "tx": "0xa62a9b778a2f5c33d384d99e9e22fcc5fc9eddeb892bd51a3933c02470e6a4a7",
+   "block": 0,
+   "ts": 1783731107,
+   "pool": "USDC",
+   "amount": "6634528202695"
+  },
+  {
+   "tx": "0xf45426fef833b482d1bb2d6e7f648b124a86b3626bdcdfcdab5c5929cd567eb8",
+   "block": 0,
+   "ts": 1783731117,
+   "pool": "WHBAR",
+   "amount": "3451838936109841"
+  }
+ ]
+}

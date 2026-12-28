@@ -1,0 +1,33 @@
+These contracts, whose compiled code is in fixed-v2.1.json and blnt-fixed.json, are under the MIT License:
+
+The pool and the backstop of Blend v2, github.com/blend-capital/blend-contracts-v2:
+Copyright (c) 2026 Blend
+
+The admin contract of both pools, github.com/zenith-protocols/pool-status-admin:
+Copyright (c) 2026 Zenith Protocols
+
+Reflector's feed, github.com/reflector-network/reflector-contract:
+Copyright (c) 2023 StellarExpert Team
+
+The contract that both pools ask for prices, github.com/blend-capital/oracle-aggregator:
+Copyright (c) 2024 Script3
+
+MIT License
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

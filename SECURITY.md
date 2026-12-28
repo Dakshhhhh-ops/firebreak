@@ -17,6 +17,8 @@ We attacked it ourselves before anything was released. [DOOR-ATTACKS.md](docs/DO
 | For the time between two doors we had advised the pool's status 2. It stops loans, but not collateral that leaves at a wrong price | Fixed in [the steps](docs/DOOR.md#for-the-pools-owner) |
 | One wrong price source could keep a borrower from ending a liquidation, except by paying back everything, until the collateral was gone for nothing | Fixed in version 2. More collateral or a smaller debt ends it at any price, as at every Blend pool |
 
+A program has also checked the price rule and the door's arithmetic for every possible input within stated bounds: [15 statements](docs/PROOFS.md), for example that in any 60 minutes no more than the ceiling leaves, as the door counts it. That covers the source of the rule and the door's counting. It doesn't cover Blend, the price feeds, how the contracts call each other, who may call what, or the built files.
+
 What still gets through, or can go wrong ([the full list](docs/DOOR.md#limits)):
 
 - **Two price sources that are false together,** or that climb slowly together. Then only the limit per hour is left, for each asset. In [our recorded run](docs/PROOF.md#the-price-door) the door paid $9,857 that way, against collateral worth $162. The contract can't tell whether two sources read the same thin market. Adding another second source doesn't help against that: one that agrees is enough, so two are only as good as the weaker one.
@@ -33,7 +35,7 @@ With [the switch](contracts/firebreak-switch/src/lib.rs) in between, the door ch
 - **Collateral can leave at a false price,** straight at the pool and through the door. The lenders can lose all that this person owes by then. The limit per hour slows down how that debt grows, and is no limit in total.
 - **The switch takes the whole status admin.** If a second pool hangs on the same one, its owners can no longer stop that pool. The contract can't see this, so the owners have to know it before they sign.
 - **At status 2 Blend's own rule can open the pool.** It can lift status 2 when most of those who insure the pool queue to leave, and somebody with enough money can bring that about. Then the pool lends without the door until somebody closes it, and anybody can. At status 4 that can't happen, but deposits have to go through the door too.
-- **It is new.** So far our own tests are all that has checked it. It has run on the test network only, and no pool's owners have agreed to it or asked for it.
+- **It is new.** So far our own tests are all that has checked it. Three things worked against earlier versions and are fixed, one of them a loan at a false price after Blend's own rule had opened the pool ([what we tried](docs/DOOR-ATTACKS.md#the-switch)). It has run on the test network only, and no pool's owners have agreed to it or asked for it.
 
 ## What the emergency stop can't do, even if every caller is hostile
 
@@ -98,7 +100,7 @@ The goal was to check the last changes before the testnet deploy, and to look ag
 
 **What was checked:** the guardian and engine WASMs with the hashes `2aa1c26a…` and `52e56b12…`, together with the deployed Blend pool and status-admin WASMs. 21 tests covered the owner check in many orders of offers, acceptances and returns, the evidence hash with extreme and junk prices, "could not judge", and calls from deep in a call stack. The attacks from rounds 1 and 2 were run again: those marked as fixed no longer work, and those listed as limits still do.
 
-**What was not checked:** Blend's own code, the price feeds and the network itself were taken as given. The review tests used a test feed and a stand-in backstop, and nothing was sent to mainnet. A real Chainlink reference has never been tested. Like the earlier rounds, this was our own review and not an audit by an outside firm.
+**What was not checked:** Blend's own code, the price feeds and the network itself were taken as given. The review tests used a test feed and a stand-in backstop, and nothing was sent to mainnet. A real Chainlink reference was tested later, [on the code of its mainnet contracts](eval/second-sources/README.md). Like the earlier rounds, this was our own review and not an audit by an outside firm.
 
 The steps are under "A pool whose admin is a status-admin contract" in [docs/handoff/contracts.md](docs/handoff/contracts.md).
 
@@ -131,7 +133,7 @@ These are the limits of the emergency stop. The door's are [above](#the-price-do
 - **A pool the guardian administers directly has no `WrongOwner` check.** `accept_pool_admin` takes any pool that is offered, so a pool proposed to a guardian with another DAO goes to that DAO. Check `guardian.dao()` before `propose_admin`.
 - **The evidence hash proves which numbers the contract read, not that they were true.** It doesn't name the feed; the `policy_set` event does. Rebuilding it needs the feed's rounds from that time.
 - **The price feed can be upgraded by its operators.** Reflector's mainnet contract has an `update_contract` function (read on 24 Dec 2026). Firebreak trusts the feed's contract to report rounds as it does today. A changed feed could make a policy trip, or stay silent, for reasons no price explains.
-- The Chainlink reference source is tested only against a stand-in. The tests use a stand-in backstop.
+- The Chainlink and RedStone sources are tested [with the code of their mainnet contracts](eval/second-sources/README.md), not on a live network. The tests of the stop use a stand-in backstop.
 
 ## Reporting an issue
 
