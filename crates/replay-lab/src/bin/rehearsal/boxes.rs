@@ -11,7 +11,7 @@ use super::*;
 pub fn open(w: &World, user: &Address) -> Address {
     let switch = &w.lock.as_ref().unwrap().switch;
     let call = |name: &str| -> Address {
-        let args = vec![&w.e, user.to_val()];
+        let args = soroban_sdk::vec![&w.e, user.to_val()];
         w.e.invoke_contract(switch, &Symbol::new(&w.e, name), args)
     };
     let ScAddress::Contract(ContractId(Hash(id))) = (&call("box_of")).into() else {
@@ -22,7 +22,7 @@ pub fn open(w: &World, user: &Address) -> Address {
 }
 
 pub fn ask(w: &World, of: &Address, list: Requests) -> String {
-    let args = vec![&w.e, w.list(list).to_val()];
+    let args = soroban_sdk::vec![&w.e, w.list(list).to_val()];
     let submit = Symbol::new(&w.e, "submit");
     match w
         .e

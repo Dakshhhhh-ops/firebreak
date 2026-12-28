@@ -1070,16 +1070,18 @@ fn memory(prices: u32, others: u32) -> [i64; 3] {
         e.cost_estimate().disable_resource_limits();
         let b = boxed.then(|| open(&t, &t.spare.address));
         let done = |list: &Requests| match &b {
-            Some(b) => call(&t, b, &t.spare, Through, list) == Ok(()),
-            None if t.door.installed() => t.through(&t.spare, list) == DONE,
-            None => t.direct(&t.spare, list) == Ok(()),
+            Some(b) => assert_eq!(call(&t, b, &t.spare, Through, list), Ok(())),
+            None if t.door.installed() => assert_eq!(t.through(&t.spare, list), DONE),
+            None => assert_eq!(t.direct(&t.spare, list), Ok(())),
         };
-        assert!(done(&[
+        let lent = [(SUPPLY, &w.xlm, 2_000)];
+        assert_eq!(t.direct(&t.user, &lent), Ok(()));
+        done(&[
             (SUPPLY_COLLATERAL, &w.ustry, 1_000),
             (SUPPLY_COLLATERAL, &w.xlm, 13),
             (SUPPLY, &w.ustry, 26),
-        ]));
-        assert!(done(&[(BORROW, &w.usdc, 350), (BORROW, &w.ustry, 25)]));
+        ]);
+        done(&[(BORROW, &w.usdc, 350), (BORROW, &w.ustry, 25)]);
         t.rounds(64, ONE, ONE);
         for (feed, asset) in [&w.feed, &t.second]
             .iter()
@@ -1096,11 +1098,11 @@ fn memory(prices: u32, others: u32) -> [i64; 3] {
             StellarAssetClient::new(e, &w.usdc).mint(&Address::generate(e), &1);
         }
         e.cost_estimate().budget().reset_unlimited();
-        assert!(done(&[
+        done(&[
             (WITHDRAW_COLLATERAL, &w.ustry, 26),
             (BORROW, &w.xlm, 75),
             (WITHDRAW_COLLATERAL, &w.xlm, 25),
-        ]));
+        ]);
         e.cost_estimate().resources().mem_bytes
     })
 }
