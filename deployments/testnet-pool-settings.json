@@ -1,0 +1,60 @@
+{
+  "read_at": "2026-12-28T13:20:07.896Z",
+  "ledger": 6488080,
+  "pools": {
+    "normal.open_pool": "CAMTAJOJDXTXYTEEQFUFH6SZJZT3T5IU4YFOLUFO7USGGJK5RCIJGXGW",
+    "normal.new_pool": "CBWBO4QQBTVTXBJU33YOBBQOXSCCENTANNXFXDGI5DKIB5YP2Z4HC7UF",
+    "always_false.open_pool": "CCRZSPE7PKN56SO55PLZYQTQLGWARWWSP4O2HC4X7O4Z6ANPNEHMEI5M",
+    "always_false.new_pool": "CBQHKOOGCQ4VA43L2OLURII6TJKAGSHZRQAVYTICVSN3W3PI4BUIQ4WV"
+  },
+  "reserves": {
+    "token_xlm": {
+      "c_factor": 0,
+      "l_factor": 9500000,
+      "decimals": 7,
+      "feed_decimals": 14,
+      "price": "16093480931573"
+    },
+    "collateral": {
+      "c_factor": 9000000,
+      "l_factor": 9000000,
+      "decimals": 7,
+      "feed_decimals": 14
+    }
+  },
+  "policy": {
+    "records": 19,
+    "min_history": 18,
+    "max_dev_bps": 750,
+    "max_age": 600,
+    "ref_max_age": 600,
+    "ref_max_dev_bps": 690,
+    "require_ref": true
+  },
+  "largest_loans": [
+    {
+      "prices": "normal",
+      "pool": "open_pool",
+      "collateral_price": 1.057,
+      "collateral": "15300323",
+      "pays": "85916938",
+      "refuses": "85926474"
+    },
+    {
+      "prices": "normal",
+      "pool": "new_pool",
+      "collateral_price": 1.057,
+      "collateral": "15300323",
+      "pays": "85916938",
+      "refuses": "85926474"
+    },
+    {
+      "prices": "always_false",
+      "pool": "open_pool",
+      "collateral_price": 106.74,
+      "collateral": "15300323",
+      "pays": "8676391540",
+      "refuses": "8676401077"
+    }
+  ]
+}

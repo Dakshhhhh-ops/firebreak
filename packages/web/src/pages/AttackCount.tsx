@@ -29,7 +29,7 @@ function Below({ s, offline, now, hidden, two }: { s: AttackLog; offline: boolea
   const open = without(s), made = Date.parse(s.made_at);
   return (
     <p className="fine" style={hidden ? { visibility: "hidden" } : undefined}>
-      {two && <>{HELD} <a href={`${REPO}/blob/main/contracts/firebreak-door/src/test/worst.rs`}>The test</a>. </>}{worst && "The live count is from our old lock, which has no second check. "}{open.paid === open.attempts ? "The same attacks on the pool without a lock were paid." : `Of the same attacks on the pool without a lock, ${int(open.paid)} of ${int(open.attempts)} were paid.`}{!worst && " Two price sources that lie together get past this lock."}
+      {two && <>{HELD} <a href={`${REPO}/blob/main/contracts/firebreak-door/src/test/worst.rs`}>The test</a>. </>}{worst && "The live count is from our own test pool with the first version of the lock. "}{open.paid === open.attempts ? "The same attacks on the pool without a lock were paid." : `Of the same attacks on the pool without a lock, ${int(open.paid)} of ${int(open.attempts)} were paid.`}{!worst && " Two price sources that lie together get past this lock."}
       {(offline || now - made > 3_600_000) && ` Counted on ${dateTime(made / 1000)} UTC.`}{offline && " The newest count can't be read right now."} <a href={`${REPO}/tree/attack-log`}>See every round</a>
     </p>
   );
