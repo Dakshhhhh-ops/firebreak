@@ -38,7 +38,7 @@ test("the README says what the saved result says, and the result names nobody", 
   assert(!/\b[GC][A-Z2-7]{55}\b/.test(saved + page));
   assert.equal(l.all.lend_again + l.all.only_in_yieldblox + l.all.elsewhere_but_untouched_since, l.all.lend_today);
   for (const s of [
-    `**${p.lenders} accounts lent to YieldBlox and were paid back. Half got less than $${n(p.median_usd)}. Ten months later, ${l.all.lend_again} of them (${l.all.lend_again_pct}%) lend again`,
+    `**${p.lenders} accounts lent to YieldBlox and were paid back. Half got less than $${n(p.median_usd)}. Ten months later, at most ${l.all.lend_again} of them (${l.all.lend_again_pct}%) lend again`,
     `| $${n(p.quarter_got_less_than_usd)}, $${n(p.median_usd)}, $${n(p.quarter_got_more_than_usd)} |`, `| ${p.less_than_100_usd}, ${p.less_than_1000_usd}, ${p.less_than_10000_usd} of ${p.lenders} |`,
     `| ${p.largest_pct_of_money}%, ${p.ten_largest_pct_of_money}% of $${n(p.total_usd)} |`, `| In any of 15 pools | ${l.all.lend_today} |`, `| **${l.all.lend_again}** |`, `| Elsewhere, untouched | ${l.all.elsewhere_but_untouched_since} |`,
     `| Only in YieldBlox | ${l.all.only_in_yieldblox} |`, `it is ${big.lend_again} of ${big.of}. ${l.all.in_a_pool_opened_after_the_payment} of the ${l.all.lend_again} are in pools that opened later. ${l.all.without_a_position.only_dust} have only dust.`, `${p.contracts} accounts are contracts`,

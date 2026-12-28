@@ -2,7 +2,7 @@
 
 **This is not new evidence that the rule works.** We knew all this data before [we planned the run](RULES.md). It shows how much our results depend on the setting.
 
-**53 of the 97 other settings do better than ours on this data.** All of them allow a larger jump, look at fewer prices, or both. We don't change ours: that would fit it to this data.
+**53 of the 97 other settings do better than ours on this data.** All of them allow a larger jump, look at fewer prices, or both. We don't change ours. It was frozen before [the test on live prices](../forward/RULE.md) of 27 to 29 December, and a change would fit it to this data, which favours loose limits.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="settings-dark.svg"><img src="settings.svg" width="700" alt="A grid of 98 settings. Every one refuses February's loans and 13 to 15 of 16 attacks. Looser limits and shorter rows close less often. Five tight settings with long rows pass fewer real loans. Ours, 7.5% of 19 prices, is not among them."></picture>
 

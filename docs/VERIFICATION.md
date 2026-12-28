@@ -10,7 +10,8 @@ The [README](../README.md#what-we-tested) names four results. These are all of t
 - [Ten simulated users](TEN-USERS.md) on the test network, four times for four hours: all 38,914 calls were answered as the rules say, no coin was missing. While both price sources lied, the four pools lent $39,946 that nothing covered.
 - A program checked the rule and the lock's arithmetic for every possible input within [stated bounds](PROOFS.md).
 - Of 912 real loans at three pools, 17 to 27 December 2026, 760 were repaid in the same transaction. The price check would have passed 874. The other 38 it could not judge, and the lock would refuse those: 38 of the 52 plain loans at YieldBlent, whose price contract always answers 1 for USDC. [How](../eval/real-loans/README.md).
-- Five tools of others: 189 findings. We fixed 17 and left 172, for [reasons](OUTSIDE-CHECKS.md) nobody outside has checked.
+- We ran the price rule with [98 settings](../eval/settings/README.md) on data we already knew. All refuse February's three loans, and 93 pass as many real loans as ours. 53 did better than ours there, because they are closed less. This is no new evidence that the rule works.
+- Five tools of others: 190 findings. We fixed 17 and left 173, for [reasons](OUTSIDE-CHECKS.md) nobody outside has checked.
 - Until 12 January 2027 a program attacks two test pools, with and without the lock, about every five minutes. [The count](https://github.com/Dakshhhhh-ops/firebreak/tree/attack-log), [how it works](ATTACK-LOG.md).
 
 **Would it have stopped February?** In a test afterwards, yes. The token's issuer seems to write its own price on Stellar every five minutes. With that as the second price, the lock refuses at the two false rounds and [lends again five minutes later](../eval/second-sources/README.md#the-token-of-february). We chose that source after the event, and a single key writes it.

@@ -6,7 +6,7 @@ Firebreak checks the price before a lending pool on Blend pays out a loan. It ru
 
 ## Three minutes in your browser
 
-No wallet and no install. In the first three steps the pools, the prices and the money are ours.
+No wallet and no install. Pools, prices and money in the first three steps are ours.
 
 | | Do this | What you see |
 |---|---|---|
@@ -15,11 +15,11 @@ No wallet and no install. In the first three steps the pools, the prices and the
 | 3 | Open [the proof page](https://firebreak-stellar.vercel.app/#/proof) and press "Check all 17 claims now". Half a minute | "17 passed, 0 failed". Your browser asks Stellar's servers, not us |
 | 4 | Open [Fixed v2.1](https://firebreak-stellar.vercel.app/#/check/CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO), a real pool. 10 to 20 seconds | "Our lock fits this pool, with a small contract in between", and what it would not check there. That is about code and rights. Its owners have not agreed to anything |
 
-Everybody shares the same test pools, so a page may wait. If a step stops halfway, press the button again. If no page loads, [this picture](docs/img/dry-run.gif) works offline.
+Everybody shares the same test pools, so a page may wait. If one stops, press again. If no page loads, [this picture](docs/img/dry-run.gif) works offline.
 
 **"Refused", but an explorer says "successful"?** The lock doesn't fail, it answers "refused", and no money moves. The third step checks that answer, for the loan of $9,857, against the hash that the ledger keeps. That also works after a week, when public servers have forgotten the answer. When the attacker left the lock out and asked that pool itself, the same loan [failed](https://stellar.expert/explorer/testnet/tx/695e7c916a402ea20d3a033928b98291796e2ae254c30205103e2b46f6897daa).
 
-On 28 December, 08:36 UTC, ten simulated visitors finished every step. They are browser programs that we ran on Linux, not real phones. That round and the one before passed by our own rules, [the six before that did not](docs/TEN-VISITORS.md).
+On 28 December, 08:36 UTC, ten simulated visitors finished every step. They are browser programs on Linux, run by us, not real phones. Two rounds passed by our own rules, [the six before did not](docs/TEN-VISITORS.md).
 
 ## Where it loses
 
@@ -35,13 +35,13 @@ On 28 December, 08:36 UTC, ten simulated visitors finished every step. They are 
 **Working product**
 
 - At one false price a loan of $9,857 was [paid](https://stellar.expert/explorer/testnet/tx/e57a6a0de818134a61cf9461459e6d64036d441f9ee1ca487d1d26c950a4b403) without the lock and [refused](https://stellar.expert/explorer/testnet/tx/0044d3a6eaa2a97571fea3c5c56b501686b94031ab69486d3e5bde2b57413285) with it.
-- A program attacks two such pools [about every five minutes](docs/ATTACK-LOG.md). The result is public, whoever wins.
-- You can open a pool of your own with the lock, with one command, below.
+- A program attacks two such pools [about every five minutes](docs/ATTACK-LOG.md), in public.
+- One command, below, opens a pool of your own with the lock.
 
 **Innovation**
 
 - Blend's own setting becomes a lock, so check and loan are one transaction. The pool's code stays as it is, but apps have to send their loans to the lock. [How](docs/DOOR.md#how-it-works)
-- The closest thing here is [Price Guard](https://github.com/Plutoski/price-guard), another entry: a feed that takes the majority of three sources. We read it and did not run it.
+- The closest thing here is [Price Guard](https://github.com/Plutoski/price-guard), another entry: a feed that takes the majority of three sources. We read it, but didn't run it.
 - In [our simulation](docs/WHY-NOT-A-FEED.md#with-three-sources) such a feed was better for honest people while one source was wrong. With two wrong, the pool with the lock lost less: $1.34M in two hours instead of $11.46M.
 - An open pool [can't change its feed](https://github.com/blend-capital/blend-contracts-v2/blob/main/pool/src/pool/config.rs). [How others solve it](docs/DETAILS.md#how-this-compares)
 
@@ -54,14 +54,13 @@ On 28 December, 08:36 UTC, ten simulated visitors finished every step. They are 
 
 **Code quality**
 
-- [The lock](contracts/firebreak-door/src/lib.rs), [its helper](contracts/firebreak-switch/src/lib.rs) for open pools, and their [tests](contracts/firebreak-door/src/test) on Blend's pool code from the main network.
-- We planted mistakes in the code to test the tests. They catch [all 61 mistakes](docs/MUTANTS.md).
-- GitHub [builds the contracts](docs/OUTSIDE-CHECKS.md#check-that-the-contracts-were-built-from-this-code) and signs them.
-- [Open risks](SECURITY.md) · [every claim with its source](CLAIMS.md)
+- [The lock](contracts/firebreak-door/src/lib.rs), [its helper](contracts/firebreak-switch/src/lib.rs) for open pools, and their [tests](contracts/firebreak-door/src/test) on Blend's own pool code. The tests catch [all 61 mistakes](docs/MUTANTS.md) that we planted.
+- We ran the price rule with [98 settings](eval/settings/README.md) on data we already knew. All refuse February, and 53 did better than ours there. That is no new evidence.
+- GitHub [builds and signs the contracts](docs/OUTSIDE-CHECKS.md#check-that-the-contracts-were-built-from-this-code). [Open risks](SECURITY.md) · [every claim with its source](CLAIMS.md)
 
 ## In a terminal
 
-You need Git and Node 22.18 or newer, on Windows also Git Bash. No key and no wallet.
+You need Git and Node 22.18 or newer, on Windows also Git Bash.
 
 ```sh
 git clone https://github.com/Dakshhhhh-ops/firebreak && cd firebreak
