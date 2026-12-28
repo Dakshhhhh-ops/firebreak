@@ -44,12 +44,12 @@ export function Sandbox({ box, wallet, setWallet }: { box: Box; wallet: string |
       setOffline(true);
     }
   }, [pool, engine, asset, wallet]);
-  const open = view?.open ?? null;
+  const open = view?.open ?? null, isOpen = open !== null;
   useEffect(() => {
     void refresh();
-    const t = setInterval(() => document.visibilityState === "visible" && void refresh(), open ? 5_000 : 20_000);
+    const t = setInterval(() => document.visibilityState === "visible" && void refresh(), isOpen ? 5_000 : 20_000);
     return () => clearInterval(t);
-  }, [refresh, open !== null]);
+  }, [refresh, isOpen]);
   // A saved loan belongs to the wallet that prepared it.
   useEffect(() => { setLoan(null); setOut({}); }, [wallet]);
 

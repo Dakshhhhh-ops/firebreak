@@ -37,8 +37,8 @@ jobs:
         run: node scripts/compare-table.ts --check
       - name: Every number of the big tests matches its saved lines
         run: node eval/big-tests/count.ts --check && node eval/big-tests/gaps.ts
-      - name: Lint the code that others would install, and the census
-        run: npx --yes oxlint@1.100.0 --deny-warnings packages/sdk/src packages/adapter/src packages/census/src
+      - name: Lint the packages, for the website with the hook rules
+        run: npx --yes oxlint@1.100.0 --deny-warnings packages/sdk/src packages/adapter/src packages/census/src packages/web/src
       - run: make test-js
       - run: npm ci --ignore-scripts --prefix scripts/ten-visitors
       - name: Types of the SDK and of scripts/
