@@ -73,10 +73,10 @@ async function storyFacts() {
   const deployment = json("deployments/testnet.json"), replay = json("eval/replay-yieldblox.json"), door = json("deployments/testnet-door.json");
   const steps = door?.story?.finished_at ? door.story.steps : null;
   const lent = (...at) => steps.filter((s) => s.loan !== undefined && at.some((n) => s.tx.on === door.contracts[n].id)).reduce((n, s) => n + s.usd, 0);
-  const app = text("examples/blend-ui/README.md")?.match(/\*\*(\d+) added lines .*?, in (\d+) files/), copies = json("eval/rehearsal/results.json"), ceiling = text("eval/rehearsal/README.md")?.match(/the runs with (\d+)% under `closed_status_2`/);
+  const app = text("examples/blend-ui/README.md")?.match(/\*\*(\d+) added lines .*?, in (\d+) files/), short = text("packages/adapter/README.md")?.match(/with (\d+) added lines[^]*?this library \((\d+) lines\)/), copies = json("eval/rehearsal/results.json"), ceiling = text("eval/rehearsal/README.md")?.match(/the runs with (\d+)% under `closed_status_2`/);
   const all = (f) => Object.values(copies).reduce((n, pool) => n + f(pool), 0);
   return {
-    app: app && { lines: +app[1], files: +app[2] },
+    app: app && short && { lines: +app[1], files: +app[2], with_library: +short[1], library: +short[2] },
     // Every real loan on the copies of two pools, and those that the lock refused.
     copies: copies && ceiling && { ceiling_pct: +ceiling[1], ...(await import(new URL("../../../eval/real-loans/callers.ts", import.meta.url))).paidBack(["Fixed v2.1", "BLNT Fixed"]), loans: all((p) => p.as_recorded_without_the_lock), refused: all((p) => p.closed_status_2.refused.length) },
     deployment: deployment?.scenario && { scenario: { steps: deployment.scenario.steps.map(({ tx }) => ({ tx: tx && { hash: tx.hash, ledger: tx.ledger } })) } },

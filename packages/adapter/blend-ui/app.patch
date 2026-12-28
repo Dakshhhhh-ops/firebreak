@@ -1,0 +1,61 @@
+diff --git a/src/contexts/wallet.tsx b/src/contexts/wallet.tsx
+index 250f5e8..7c056a2 100644
+--- a/src/contexts/wallet.tsx
++++ b/src/contexts/wallet.tsx
+@@ -14,6 +14,7 @@ import {
+   SubmitArgs,
+ } from '@blend-capital/blend-sdk';
+ import { SwkAppDarkTheme } from '@creit.tech/stellar-wallets-kit';
++import { LockServer } from '@firebreak/adapter';
+ import {
+   Asset,
+   Networks,
+@@ -219,7 +220,7 @@ export const WalletProvider: React.FC<React.PropsWithChildren> = ({ children })
+   const { cleanWalletCache, cleanBackstopCache, cleanPoolCache, cleanBackstopPoolCache } =
+     useQueryClientCacheCleaner();
+ 
+-  const stellarRpc = new rpc.Server(network.rpc, network.opts);
++  const stellarRpc = new LockServer(network.rpc, network.opts);
+ 
+   const [connected, setConnected] = useState<boolean>(false);
+   const [autoConnect, setAutoConnect] = useLocalStorageState('autoConnectWallet', 'false');
+@@ -542,7 +543,9 @@ export const WalletProvider: React.FC<React.PropsWithChildren> = ({ children })
+         poolMeta.version === Version.V2
+           ? new PoolContractV2(poolMeta.id)
+           : new PoolContractV2(poolMeta.id);
+-      const operation = xdr.Operation.fromXdr(pool.submit(submitArgs), 'base64');
++      const operation = await stellarRpc.route(
++        xdr.Operation.fromXdr(pool.submit(submitArgs), 'base64')
++      );
+       if (sim) {
+         return await simulateOperation(operation);
+       }
+diff --git a/src/hooks/api.ts b/src/hooks/api.ts
+index 4532ff4..01e3d6b 100644
+--- a/src/hooks/api.ts
++++ b/src/hooks/api.ts
+@@ -10,7 +10,6 @@ import {
+   Pool,
+   poolEventV1FromEventResponse,
+   poolEventV2FromEventResponse,
+-  PoolMetadata,
+   PoolOracle,
+   PoolUser,
+   PoolV1,
+@@ -21,6 +20,7 @@ import {
+   TokenMetadata,
+   UserBalance,
+ } from '@blend-capital/blend-sdk';
++import { loadPoolMetadata } from '@firebreak/adapter';
+ import {
+   Account,
+   Address,
+@@ -140,7 +140,7 @@ export function usePoolMeta(
+     enabled: enabled && poolId !== '',
+     queryFn: async () => {
+       try {
+-        let metadata = await PoolMetadata.load(network, poolId);
++        let metadata = await loadPoolMetadata(network, poolId);
+         if (
+           metadata.wasmHash === 'baf978f10efdbcd85747868bef8832845ea6809f7643b67a4ac0cd669327fc2c'
+         ) {

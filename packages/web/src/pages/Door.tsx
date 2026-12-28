@@ -8,6 +8,7 @@ import { throwawayKey } from "../lib/chain";
 import { count, date, dateTime, int, usd, usdShort } from "../lib/format";
 import { type Loan, rob, type Run } from "../lib/rob";
 import { ContractLink, Section, Table, Tx } from "../ui";
+import { RealLoans } from "./RealLoans";
 
 const REPO = "https://github.com/Dakshhhhh-ops/firebreak";
 const door = asDoor(doorJson);
@@ -27,6 +28,7 @@ export function Door({ arg }: { arg: string }) {
       {door?.run && <February d={door} run={door.run} />}
       {door?.run && <OneOfEach d={door} run={door.run} />}
       <Log />
+      <RealLoans />
       <OpenPools story={switchJson} />
       <Limits loss={door?.run?.loss} />
     </div>

@@ -78,14 +78,14 @@ function attackBlocks(d: DoorRecord): { short: string[]; loans: string[] } {
   const run = attackOf(d), asked = d.loans.map((l) => dollars(l.usd)), honest = dollars(run.honest.door.usd), last = run.loans.at(-1)!;
   const got = (p: 'open' | 'door') => dollars(run.loans.reduce((n, l) => n + l[p].usd, 0));
   const pool = (p: 'open' | 'door') => `[${p === 'open' ? 'Without' : 'With'} Firebreak](${EXPLORER}/contract/${d.contracts[`${p}_pool`].id})`;
-  const alt = `The same false price hits two equal lending pools. Before it, both pay an honest loan of ${honest}. Then the pool without Firebreak pays the attacker ${got('open')} in ${asked.length} loans, and the pool with it pays ${got('door')}.`, scale = `1/${Math.round(Number(d.loans[0].february_amount) / (Number(d.loans[0].amount) / 1e7))} of February's amounts`;
+  const alt = `The same false price hits two equal lending pools. The one without Firebreak pays the attacker ${got('open')} in ${asked.length} loans, and the one with it pays ${got('door')}.`, scale = `1/${Math.round(Number(d.loans[0].february_amount) / (Number(d.loans[0].amount) / 1e7))} of February's amounts`;
   const picture = `<picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/img/attack-still.svg"><img src="docs/img/attack.svg" width="700" alt="${alt}"></picture>`;
   const short = [
     picture, '',
     `- Without the lock, the last loan, ${asked.at(-1)}, was ${link('paid', last.open.tx)}.`,
     `- With the lock, the same loan was ${link('refused', last.door.tx)}.`,
     `- **Two false price sources still get past it.** Then the lock ${link(`paid ${dollars(run.loss.usd)}`, run.loss.tx)} for collateral worth ${dollars(Number(d.collateral) / 1e7 * d.prices.normal)}.`, '',
-    `This is test money, at ${scale}. An explorer calls the refused loan "successful", because the lock answered "refused" and moved no money. [Our proof page](https://firebreak-stellar.vercel.app/#/proof) checks that answer against the ledger, also in January, when public servers have dropped it. [Every loan](docs/PROOF.md#the-price-door)`,
+    `This is test money, at ${scale}. An explorer calls the refused loan "successful", because the lock answered "refused" and moved no money. [Our proof page](https://firebreak-stellar.vercel.app/#/proof) checks that answer against the ledger, even after public servers drop it. [Every loan](docs/PROOF.md#the-price-door)`,
   ];
   const loans = [
     `| Who asks for how much | ${pool('open')} | ${pool('door')} |`, '|---|---|---|',
@@ -206,6 +206,7 @@ function facts(): string[] {
   if (counts.filter((p) => p.lends).length !== 2) throw new Error('our pages count the lenders of two pools, and packages/census/depositors/results.json says otherwise');
   const grid = json('eval/settings/results.json') as { settings: number; region: { without_second_source: { settings: number } }; beat_ours: { settings: number }; rows: { february_refused: number }[] };
   if (grid.rows.some((r) => r.february_refused !== 3)) throw new Error('our pages say that every setting refuses February, and eval/settings/results.json says otherwise');
+  const adapter = read('packages/adapter/blend-ui/app.patch').split('\n').filter((l) => /^\+(?!\+\+ )/.test(l)).length + 1; // and the one in package.json that names the library
   const patch = read('examples/blend-ui/lock.patch').split('\n');
   const [, logEnds] = read('scripts/attack-log.ts').match(/ENDS_AT = '(.+?)'/)!;
   return [
@@ -230,6 +231,7 @@ function facts(): string[] {
     `${read('CLAIMS.md').match(/(\d+) checks, 0 failed/)![1]} ok, 0 failed`,
     `Of the ${rounds.length.toLocaleString('en-US')} rounds until ${utc(new Date(watched * 1000).toISOString())}, we saw ${rounds.filter((r) => !r.backfilled).length} live`,
     `${patch.filter((l) => /^\+(?!\+\+ )/.test(l)).length} lines in ${patch.filter((l) => l.startsWith('diff --git')).length} files`,
+    `${adapter} added lines`, `library of ${read('packages/adapter/src/index.ts').trimEnd().split('\n').length} lines`,
     `${lockLost} in two hours instead of ${feedLost}`,
     // Not in a file of ours. Checked by hand, and each has its link or command and its row in CLAIMS.md.
     '514 payments', '27 February 2026', '59,619,554.85 XLM', '982,541.44 USDC', '13,323.03 EURC', '59,329,560.1 XLM', '22 December 2026', '24 December 2026', '$120,000', '$42,500', 'July 2026', '9 November 2026',

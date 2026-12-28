@@ -14,7 +14,7 @@ test("the start page is about the lock: its headline, its button, its recorded l
   expect(html.match(/href="#\/[^"]*"/g)!.slice(0, 2)).toEqual(['href="#/door"', 'href="#/replay/play"']);
   const door = text.indexOf(`Without Firebreak ${usd(lent("open"))} paid out With Firebreak ${usd(lent("door") + lent("straight"))} paid out A lock on the pool that opens only for a checked price. With both of its price sources false, it paid too: ${usd(run.loss!.usd)}.`);
   expect(door).toBeGreaterThan(0);
-  const order = ["How does it work?", "Against the last 19 prices", "Who needs it?", "Who can use it?", "120 lines in 5 files", "What can&#x27;t it do?", "742 were paid back at once. Of the 100 that stayed open it refused 6, at a ceiling of 5%", "No audit, no user.", "emergency stop"].map((x) => text.indexOf(x, door));
+  const order = ["How does it work?", "Against the last 19 prices", "Who needs it?", "Who can use it?", "With our library of 193 lines Blend&#x27;s own web app needed 8 more, without it 120 lines in 5 files.", "What can&#x27;t it do?", "742 were paid back at once. Of the 100 that stayed open it refused 6, at a ceiling of 5%", "No audit, no user.", "emergency stop"].map((x) => text.indexOf(x, door));
   expect(order).toEqual([...order].sort((a, b) => a - b));
   expect(order[0]).toBeGreaterThan(door);
   expect(html).toContain('href="#/stop"');

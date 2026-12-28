@@ -81,7 +81,7 @@ So off costs honest people more, and on costs lenders more when both sources are
 
 **And for this feed a USDC is always worth 1,** because it counts in USDC. If USDC really fell to $0.90, RedStone and Chainlink should say so, and the lock would then stop loans, and taking out collateral, for everybody in debt who holds or owes USDC there. If one of the two still said 1, that one would be enough and loans would go on. Chainlink's price of USDC counts for 25 hours. The lock would not correct the price either. The pool would still value USDC at 1 and wouldn't liquidate loans that USDC no longer covers. The lenders would carry that loss. If that is too much for you, give the pool another price from the start, for example a guarded feed, and put the lock on top.
 
-[What else is weak about these sources](SECOND-SOURCES.md#what-is-weak-about-it).
+[What else is weak about these sources](../eval/second-sources/README.md#what-is-weak-about-it).
 
 ## Which ceiling
 
@@ -108,7 +108,7 @@ The ceiling doesn't grow with your pool. Raise it with `set_rule`, which counts 
 
 ## What apps must change
 
-**No app can lend from your pool until it calls the lock, also not Blend's own page.** So ask the apps that you count on first. Deposits and repayments work as before. In a small script it is two lines and one new answer, `Refused`: the transaction succeeds and nothing was lent. [Blend's web app](../examples/blend-ui/README.md) took 120 added lines in five files. [What an app has to get right](DOOR.md#for-an-app). This sends a loan both ways, at a normal and at a false price:
+**No app can lend from your pool until it calls the lock, also not Blend's own page.** So ask the apps that you count on first. Deposits and repayments work as before. In a small script it is two lines and one new answer, `Refused`: the transaction succeeds and nothing was lent. [Blend's web app](../examples/blend-ui/README.md) took 120 added lines in five files. With [our library](../packages/adapter/README.md), which has 193 lines, it takes 8. The library isn't on npm, nobody at Blend asked for it or has reviewed it, and it doesn't help contracts that borrow. We tried false locks against it only in unit tests. [What an app has to get right](DOOR.md#for-an-app). This sends a loan both ways, at a normal and at a false price:
 
 ```sh
 cd examples && npm ci && node borrow-through-the-door.ts     # about 100 seconds, and 40 more for the install

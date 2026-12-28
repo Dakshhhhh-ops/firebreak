@@ -1,4 +1,4 @@
-// Ten simulated visitors take the tour of JUDGE.md at the same moment, each in a real browser. The rules and the results: docs/TEN-VISITORS.md
+// Ten simulated visitors take the tour of JUDGE.md at the same moment, each in a real browser. The rules and the results: scripts/ten-visitors/README.md
 //   node visitors.ts plan               names a ledger that doesn't exist yet, waits for it, and draws from its hash
 //   node visitors.ts visit <a|b>        sends the visitors of this machine. PLAN holds what plan printed
 //   node visitors.ts links <folder>     opens every link the visitors saw, once

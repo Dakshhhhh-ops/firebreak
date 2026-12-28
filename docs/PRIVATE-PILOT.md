@@ -33,6 +33,8 @@ Use a separate deployment for the candidate. The original V2 deployment has no g
 | max_age | Maximum witness age in seconds, positive and no greater than the policy age. Future timestamps fail. |
 | gap_bps | Allowed primary-to-witness gap in basis points, bounded by the policy reference limit. |
 
+The [app adapter](../packages/adapter/README.md) recognizes a specific deployed lock hash. Keep that allowlist unchanged for public traffic. Before a separate adapter trial, verify the candidate binary independently, add it only in the isolated trial build and test the error messages for limits and rollback. The current adapter cannot discover the candidate automatically.
+
 Read back `guard(asset)` for each reserve. An unconfigured asset retains the original pricing and pacing rules. Changing the guard preserves recent usage. An owner may set the global cap to zero. Replace incompatible sublimits before lowering a positive cap. There is no unguard call in this candidate.
 
 Use `headroom(asset, from)` before preparing a loan. It returns the smallest remaining allowance across the asset, burst and account counters. It neither reserves space nor predicts share rounding. Simulate the exact transaction again before signing. When a ceiling is exceeded, the entire transaction rolls back with error 2. Capacity returns gradually as buckets expire. A borrower can still consume a whole short interval, accounts can be split and repeated demand can exhaust the hourly cap.
