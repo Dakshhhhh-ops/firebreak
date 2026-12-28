@@ -1,5 +1,5 @@
 // The ledger entries of a real pool, as plain data: scripts/build-data.mjs takes them out of eval/rehearsal, and the stand-in network reads them.
-import { address, bool, compare, i128v, type Host, Obj, string, sym, u32v, u64v, type V, vec, VOID } from "../test/host.ts";
+import { address, bool, compare, i128v, type Host, Obj, string, sym, u32v, u64v, type V, vec, VOID } from "../lab/host.ts";
 
 /** A stored value with its kind. Whole numbers are text, because JSON would round them. */
 export type Plain = ["void"] | ["bool", boolean] | ["u32" | "u64" | "i128" | "u128" | "symbol" | "string" | "address" | "bytes", string] | ["vec", Plain[]] | ["map", [Plain, Plain][]];

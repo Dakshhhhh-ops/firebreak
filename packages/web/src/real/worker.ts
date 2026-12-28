@@ -1,7 +1,7 @@
 // Runs the copy away from the page. The files come from this site, and each has to have the hash that its contract has on the network.
 import data from "../generated/realpool.json";
 import { hex } from "../lib/helpers.ts";
-import { CONTRACTS } from "../test/settings.ts";
+import { CONTRACTS } from "../lab/settings.ts";
 import type { Codes, Copy } from "./copy.ts";
 import { type Days, runAll } from "./loans.ts";
 import { type Lie, story } from "./scene.ts";

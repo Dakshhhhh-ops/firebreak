@@ -129,7 +129,7 @@ fn word(v: &Value) -> &str {
     v.as_str().unwrap()
 }
 
-/// The same text as `keyOf` in packages/web/src/test/host.ts.
+/// The same text as `keyOf` in packages/web/src/lab/host.ts.
 fn show(v: &ScVal) -> String {
     let all = |xs: &mut dyn Iterator<Item = &ScVal>| {
         xs.map(show).collect::<std::vec::Vec<_>>().join(",")
