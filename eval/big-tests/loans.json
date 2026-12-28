@@ -1,0 +1,74 @@
+{
+ "what": "Simulated honest loans at true prices, and how many of them the new lock refuses. Every refusal is a loss.",
+ "ran_on": "a copy of the arithmetic, not the contract",
+ "date": "28 December 2026",
+ "run": "https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52303952605",
+ "command": "cargo run --release -p firebreak-backfill --bin big_tests -- run 1 deployed 18",
+ "least_earlier_prices": {
+  "new lock": 18,
+  "old lock": 9
+ },
+ "second_source": "says the same as the first",
+ "rows": [
+  {
+   "percent_of_the_limit": 50,
+   "cases": 8623570,
+   "refused_by_price_check": 139590,
+   "refused_by_worst_price_rule": 260,
+   "refused": 139850,
+   "percent": "1.6%",
+   "refused_by_old_lock": 79678,
+   "old_lock_percent": "0.92%"
+  },
+  {
+   "percent_of_the_limit": 80,
+   "cases": 8623570,
+   "refused_by_price_check": 139590,
+   "refused_by_worst_price_rule": 1758,
+   "refused": 141348,
+   "percent": "1.6%",
+   "refused_by_old_lock": 79678,
+   "old_lock_percent": "0.92%"
+  },
+  {
+   "percent_of_the_limit": 90,
+   "cases": 8623570,
+   "refused_by_price_check": 139590,
+   "refused_by_worst_price_rule": 6088,
+   "refused": 145678,
+   "percent": "1.7%",
+   "refused_by_old_lock": 79678,
+   "old_lock_percent": "0.92%"
+  },
+  {
+   "percent_of_the_limit": 95,
+   "cases": 8623570,
+   "refused_by_price_check": 139590,
+   "refused_by_worst_price_rule": 22188,
+   "refused": 161778,
+   "percent": "1.9%",
+   "refused_by_old_lock": 79678,
+   "old_lock_percent": "0.92%"
+  },
+  {
+   "percent_of_the_limit": 99,
+   "cases": 8623570,
+   "refused_by_price_check": 139590,
+   "refused_by_worst_price_rule": 639291,
+   "refused": 778881,
+   "percent": "9%",
+   "refused_by_old_lock": 79678,
+   "old_lock_percent": "0.92%"
+  },
+  {
+   "percent_of_the_limit": 100,
+   "cases": 8623570,
+   "refused_by_price_check": 139590,
+   "refused_by_worst_price_rule": 5496371,
+   "refused": 5635961,
+   "percent": "65.4%",
+   "refused_by_old_lock": 79678,
+   "old_lock_percent": "0.92%"
+  }
+ ]
+}

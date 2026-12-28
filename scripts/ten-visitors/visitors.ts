@@ -46,7 +46,7 @@ export interface Saved { machine: string; site: string; script: string; started:
 
 export const sleep = (ms: number) => new Promise((r) => setTimeout(r, Math.max(0, ms)));
 const utc = (ms = Date.now()) => `${new Date(ms).toISOString().slice(0, 19).replace('T', ' ')} UTC`;
-const words = (e: unknown) => String((e as Error)?.message ?? e).split('\n')[0].slice(0, 300);
+export const words = (e: unknown) => String((e as Error)?.message ?? e).split('\n')[0].slice(0, 300);
 const secs = (since: number) => Math.round((Date.now() - since) / 100) / 10;
 
 async function plan() {
@@ -180,7 +180,7 @@ export async function listen(page: Page, visit: Pick<Visit, 'console' | 'failed'
 const LOOK = process.env.LOOK === 'true';
 
 /** The site's host can put a page of its own in front that checks for robots. We don't try to pass it: the visitor leaves, nobody else on this machine starts, and the visit says nothing about our site. */
-const CHECKPOINT = "met the host's checkpoint for robots", stopped = (r: { headers(): Record<string, string> }) => 'x-vercel-mitigated' in r.headers();
+export const CHECKPOINT = "met the host's checkpoint for robots", stopped = (r: { headers(): Record<string, string> }) => 'x-vercel-mitigated' in r.headers();
 let closed = false;
 
 async function tour(v: Visitor, plan: Plan): Promise<Visit> {
@@ -319,12 +319,12 @@ async function tour(v: Visitor, plan: Plan): Promise<Visit> {
     page.on('response', count);
     const claims = (await all.innerText()).match(/\d+/)?.[0];
     await press(v, page, all);
-    const end = page.getByText(/\d+ passed, \d+ failed/).first();
+    const end = page.getByText(/\d+ confirmed, \d+ failed/).first();
     await end.waitFor({ timeout: 240_000 });
     page.off('response', count);
     const text = `${await end.innerText()} ${answers} answers from the networks' servers`;
     if (!answers) throw new Error(`${text}: it asked nobody`);
-    if (!text.startsWith(`${claims} passed, 0 failed, 0 `)) throw new Error(`${text} ${(await page.locator('.claims li', { has: page.locator('.badge.fail, .badge.unknown') }).allInnerTexts()).join(' | ').replace(/\s+/g, ' ').slice(0, 500)}`);
+    if (!text.startsWith(`${claims} confirmed, 0 failed, 0 `)) throw new Error(`${text} ${(await page.locator('.claims li', { has: page.locator('.badge.fail, .badge.unknown') }).allInnerTexts()).join(' | ').replace(/\s+/g, ' ').slice(0, 500)}`);
     return text;
   }));
   await spare(v, page, false);

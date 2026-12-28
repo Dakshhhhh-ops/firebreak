@@ -32,5 +32,5 @@ test("the page says that it is a simulation, what it leaves out, and where an op
   const html = renderToStaticMarkup(<Plan />);
   for (const x of ["simulated, on real prices", "What this setup doesn&#x27;t cover", "Liquidations", "Copy these settings", 'href="#/check"']) expect(html).toContain(x);
   // No command and no link before the thorough test is in the repository.
-  for (const x of ["node scripts/pool-test.ts my-pool.json", "docs/TEST-YOUR-POOL.md"]) expect(html.includes(x)).toBe(plan.thorough);
+  for (const x of ["node scripts/pool-test.ts my-pool.json", "docs/TEST-YOUR-POOL.md", "uses: Dakshhhhh-ops/firebreak@main", "Nobody outside our project uses it yet"]) expect(html.includes(x)).toBe(plan.thorough);
 });

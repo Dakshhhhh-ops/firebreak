@@ -9,14 +9,14 @@ const { Run, TourBar } = await import("./Run");
 const { stepOf } = await import("./Rob");
 beforeEach(() => forget());
 
-const PAGES = ["copy", "check", "plan", "open", "limits", "proof", "rob", "test"], stops = stopsOn(PAGES), more = moreOn(PAGES), [rob, beat, proof, copy] = stops;
+const PAGES = ["famous", "copy", "check", "plan", "open", "limits", "proof", "rob", "test"], stops = stopsOn(PAGES), more = moreOn(PAGES), [rob, beat, proof, copy] = stops;
 const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 const hub = () => renderToStaticMarkup(<Run stops={stops} more={more} />), bar = (page: string, arg = "") => renderToStaticMarkup(<TourBar stops={stops} page={page} arg={arg} />);
 const hash = "a".repeat(64);
 
 test("a step whose page doesn't exist is not offered, so no button is dead", () => {
   expect(stopsOn(["overview", "proof"]).map((s) => s.id)).toEqual(["proof"]);
-  expect([...stops, ...more].map((s) => s.id)).toEqual(["rob", "beat", "proof", "copy", "open", "test", "limits", "check", "plan"]);
+  expect([...stops, ...more].map((s) => s.id)).toEqual(["rob", "beat", "proof", "copy", "open", "test", "limits", "check", "plan", "famous"]);
   expect(stops.map(linkTo)).toEqual(["#/rob", "#/rob/always", "#/proof", "#/copy"]);
 });
 
@@ -28,7 +28,7 @@ test("a newcomer sees every step with its time and what it sends, and nothing is
   const html = hub();
   for (const s of [...stops, ...more]) for (const x of [s.name, s.does, inWords(s.seconds), linkTo(s)]) expect(html).toContain(x);
   expect(html).toContain("Start the tour");
-  expect(html).not.toMatch(/Done|What you did|again/);
+  expect(html).not.toMatch(/Done|What you did|button again/);
 });
 
 test("a finished step shows what came out, with its transactions, and survives a reload", () => {

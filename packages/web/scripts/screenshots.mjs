@@ -27,8 +27,8 @@ for (const [tag, viewport] of [["desktop", { width: 1280, height: 900 }], ["phon
       await page.waitForSelector(".answer-box", { timeout: 30_000 });
     }
     if (p === "proof") {
-      await page.click(".page-head button.primary");
-      await page.waitForSelector(".page-head [role=status] strong", { timeout: 150_000 });
+      await page.click(".tool-head button.primary");
+      await page.waitForSelector(".tool-head [role=status] strong", { timeout: 150_000 });
     }
     if (p === "check") await page.waitForSelector("#stop", { timeout: 90_000 });
     if (p === "policy") await page.waitForSelector(".plot");

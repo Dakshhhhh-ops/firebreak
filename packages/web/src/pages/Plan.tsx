@@ -278,6 +278,7 @@ function Limits({ kind, climb }: { kind: Kind; climb?: number | null }) {
 }
 
 const NAME = "my-pool.json", COMMAND = `git clone https://github.com/Dakshhhhh-ops/firebreak\ncd firebreak\nnpm ci --prefix packages/sdk\nnode scripts/pool-test.ts ${NAME}`;
+const LINES = `- uses: actions/checkout@v4\n- uses: Dakshhhhh-ops/firebreak@main\n  with: { settings: ${NAME} }`;
 function Settings({ file, lock }: { file: object; lock: boolean }) {
   const json = JSON.stringify(file, null, 2);
   return (
@@ -288,6 +289,12 @@ function Settings({ file, lock }: { file: object; lock: boolean }) {
       </ol> : <p>The amounts and rates in it are ours, so put in your own.</p>}
       <div className="actions"><Copy text={`${json}\n`}>Copy these settings</Copy>{data!.thorough && <Copy text={COMMAND}>Copy the command</Copy>}</div>
       {data!.thorough && <pre tabIndex={0} role="region" aria-label="The command">{COMMAND}</pre>}
+      {data!.thorough && <>
+        <h3>Check it on every pull request</h3>
+        <p>Three lines in your own repository on GitHub, under <code>steps:</code> of a workflow that runs on <code>pull_request</code>. The check turns red when your settings would let a thief drain the pool because one price source is old or lies. It is simulated and takes under a minute. You can set the limits, and switch on the real run on the test network. Nobody outside our project uses it yet. <a href={`${DOCS}docs/TEST-YOUR-POOL.md#check-it-on-every-pull-request`}>How it decides</a></p>
+        <pre tabIndex={0} role="region" aria-label="The lines for GitHub">{LINES}</pre>
+        <div className="actions"><Copy text={`${LINES}\n`}>Copy the three lines</Copy></div>
+      </>}
       <details><summary>Show the settings</summary>{!lock && <p>The test opens your pool twice, without our lock and with it. The parts <code>second_prices</code>, <code>price_rule</code> and <code>hourly_ceiling</code> are only for the second one.</p>}<pre tabIndex={0} role="region" aria-label="The settings">{json}</pre></details>
     </Section>
   );

@@ -22,14 +22,17 @@ export function shown(s: LoanLog, now: number): ReactNode {
   const { live, read_back: back, last_loan: last, gaps } = s;
   if (![live, back, live.repaid_at_once, back.repaid_at_once].every(adds)) throw new Error("no count");
   const row = (name: string, t: Tally) => <tr><td className="lead">{name}</td><td data-l="Judged">{int(t.judged)}</td><td data-l="Allowed">{int(t.allowed)}</td><td data-l="Refused">{int(t.refused)}</td><td data-l="Couldn't be judged">{int(t.couldnt_judge)}</td></tr>;
+  const late = now - Date.parse(s.last_round_at) > 7_200_000;
   return <>
-    <p><strong>{live.judged ? <>{count(live.judged, "real loan")} judged live since {utc(s.first_round_at)}: {int(live.allowed)} allowed, {int(live.refused)} refused, {int(live.couldnt_judge)} couldn't be judged.</> : <>No new loan since we started on {utc(s.first_round_at)}.</>}</strong> Live means within 70 minutes of the loan.</p>
+    <p><strong>{live.judged ? <>{count(live.judged, "real loan")} judged live since {utc(s.first_round_at)}: {int(live.allowed)} allowed, {int(live.refused)} refused, {int(live.couldnt_judge)} couldn't be judged.</> : <>No new loan since we started on {utc(s.first_round_at)}.</>}</strong> Live means within 70 minutes of the loan. {int(live.repaid_at_once.judged)} of the live ones and {int(back.repaid_at_once.judged)} of the others were paid back in the same transaction. Where the rule couldn't judge, the lock would refuse.</p>
+    <details open={late || gaps.length > 0}>
+    <summary>The counts and the last loan</summary>
     <Table stack label="Real loans by when they were judged">
       <thead><tr><th>When</th><th>Judged</th><th>Allowed</th><th>Refused</th><th>Couldn't be judged</th></tr></thead>
       <tbody>{row("Live", live)}{row("Read back later", back)}</tbody>
     </Table>
-    <p>{int(live.repaid_at_once.judged)} of the live ones and {int(back.repaid_at_once.judged)} of the others were paid back in the same transaction. Where the rule couldn't judge, the lock would refuse.</p>
-    <p>{last && <>Last loan: {utc(last.at)}, {last.asset} at {last.pool}, {last.answer === "can't be judged" ? "couldn't be judged" : last.answer} <Tx hash={last.tx} net="public" />. </>}Last round: {utc(s.last_round_at)}{now - Date.parse(s.last_round_at) > 7_200_000 && ", more than two hours ago, so this is behind"}. The log covers loans from {utc(s.covered_from)} to {utc(s.covered_until)}{gaps.length > 0 && <>, with <a href={`${REPO}/tree/mainnet-log#gaps`}>{count(gaps.length, "gap")}</a></>}.</p>
+    <p>{last && <>Last loan: {utc(last.at)}, {last.asset} at {last.pool}, {last.answer === "can't be judged" ? "couldn't be judged" : last.answer} <Tx hash={last.tx} net="public" />. </>}Last round: {utc(s.last_round_at)}{late && ", more than two hours ago, so this is behind"}. The log covers loans from {utc(s.covered_from)} to {utc(s.covered_until)}{gaps.length > 0 && <>, with <a href={`${REPO}/tree/mainnet-log#gaps`}>{count(gaps.length, "gap")}</a></>}.</p>
+    </details>
   </>;
 }
 
