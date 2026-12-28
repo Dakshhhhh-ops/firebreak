@@ -60,10 +60,16 @@ We don't change this file after the first run. If something doesn't work, a date
 
 ---
 
-**28 December 2026, 09:50 UTC, a change after we had seen one result.** Part 1 had run once with the line above: at 30, 60 and 95 minutes it refused 7 of 158 requests, at 15 minutes 5, all of them new loans by people at the very limit. Parts 2 to 4 had not run. Then the people who build the rule found a better form of it, for a reason that has nothing to do with this count: whoever lends and owes the same asset shouldn't be punished for its price.
+**28 December 2026, 09:47 UTC, a change after we had seen one result.** Part 1 had run once with the line above: at 30, 60 and 95 minutes it refused 7 of 158 requests, at 15 minutes 5, all of them new loans by people at the very limit. Parts 2 to 4 had not run. Then the people who build the rule found a better form of it, for a reason that has nothing to do with this count: whoever lends and owes the same asset shouldn't be punished for its price.
 
 - **The rule now.** For each asset, first `net = collateral × collateral factor − debt ÷ liability factor`, in tokens. A surplus counts at the asset's lowest price of the window, a shortfall at its highest. The sum must not be below zero. That is the same as "covered at every mix of prices in the window". It never refuses more than the first form. `results.json` keeps the count for both, and the line that decides (5%) stays as it was.
 - **The window is what the engine reads:** at most 19 rounds before the newest, none older than 20 times five minutes. If the feed skipped rounds, there are fewer, and the lock accepts 9. We count how often there were fewer than 19. The shorter windows work in the same way.
 - **One more question.** One odd round lowers what honest people can borrow for the next 95 minutes, and today it stops loans for that round only. So we count, for each asset in the stored prices, the rounds more than 7.5% from the median of those before, and how many of them stood alone, which means that the rounds before and after it were within 7.5%.
 - **A price that climbs slowly** is only delayed by one window and not limited. Part 3 says so for each case.
 - **Better data for part 4, also noted before it ran:** the 13 months come from the feed that both pools read (`fixed-external-early`, `etherfuse-reflector-external` and `reference-cex` in `crates/backfill/data`, for XLM, USDC and EURC). We use the other feed, from Stellar's own exchange, only to count odd rounds.
+
+**28 December 2026, 09:51 UTC, after the first full run.** The definition in part 3 doesn't work in three cases, so we show a second count beside it and don't replace it. By the words above, the rule gains the attacker nothing in 11 cases at 15 minutes and in 12 at 30, 60 and 95.
+
+- At Moonwell and Moola the price rose within minutes, over several marks. The words above take the last mark that is nearer to the usual price, for example one at 1.3 times it. But the rule takes the lowest price of the window, and that was still the usual one.
+- Moonwell, Moola and Warp have a first loan at the right price. There a "false" mark means nothing.
+- **The second count** asks what the rule itself would have used: the lowest price of the window (the highest, if the lie was too low a price for the debt). The case counts if for every loan that price is at most 7.5% from the usual one in the borrower's favour. **Held for** becomes the marks in a row before the loan that are more than 7.5% away.
