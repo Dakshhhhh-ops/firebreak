@@ -7,6 +7,7 @@ import { clock, count, dateTime, duration, int, pct, price, short } from "../lib
 import { readState, SHOWN, type State } from "../lib/pool";
 import { ContractLink, Missing, Section, Table, Tx } from "../ui";
 import { asTwins } from "../lib/twins";
+import { LiveNumbers } from "./ForwardTest";
 import { Evidence } from "./EvidenceCheck";
 import { Sandbox } from "./Sandbox";
 import { Twins } from "./Twins";
@@ -28,6 +29,7 @@ export function Live() {
     <>
       <header className="page-head">
         <h1>Attack a test pool, then pull the emergency stop yourself</h1>
+        <LiveNumbers />
         <p className="lede">
           These are lending pools on Stellar's test network with our emergency stop as admin. They run the same Blend contract code as the real pools. The
           tokens are worth nothing, the prices are invented, and the owners' vote is replaced by one ordinary account. You need no wallet.

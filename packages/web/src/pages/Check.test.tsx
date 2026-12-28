@@ -34,3 +34,13 @@ test("for a pool on a fork's code nothing says who can sign, and there are no st
 test("an unknown code gets no answer instead of a guess", () => {
   expect(show({ wasm: "0".repeat(64) })).toContain("We can&#x27;t tell if our lock fits this pool");
 });
+
+test("a pool that counts an asset fully as collateral is told not to install the lock before that is lowered", () => {
+  const factor = (...f: (number | null)[]) => show({ wasm: code("Blend v2"), reserves: fixed.reserves.map((r, i) => ({ ...r, symbol: `T${i}`, c_factor: f[i] ?? null })) }).replace(/<!-- -->/g, "");
+  const h = factor(0.95, 1);
+  expect(h).toContain("<strong>Don&#x27;t install the lock here yet.</strong> This pool counts T1 fully as collateral");
+  expect(h.indexOf("install the lock here yet")).toBeGreaterThan(h.indexOf("&quot;Fits&quot; means"));
+  expect(factor(1, 1)).toContain("counts T0 and T1 fully as collateral");
+  // Just below, unread, and as the census has every pool: nothing.
+  for (const x of [factor(0.9999999, 0.95), factor(null), show({ wasm: code("Blend v2") }), show({ wasm: "0".repeat(64), reserves: fixed.reserves.map((r) => ({ ...r, c_factor: 1 })) })]) expect(x).not.toContain("install the lock here yet");
+});

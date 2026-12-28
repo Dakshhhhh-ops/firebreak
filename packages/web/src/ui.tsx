@@ -10,6 +10,14 @@ const Out = ({ href, label, children }: { href: string; label: string; children:
   <a className="mono" href={href} target="_blank" rel="noreferrer" title={label} aria-label={`${label}, opens the block explorer`}>{children}</a>
 );
 
+export interface Fact { n: string; words: string; beside?: string; href: string; tone?: "good" | "bad"; hidden?: boolean }
+/** A few huge numbers, each with its words, its other side and the link that proves it. In "$5 million", "0 of 90" and "$90 → $5" the words and the arrow are smaller. */
+export const Big = ({ facts }: { facts: Fact[] }) => facts.length > 0 && (
+  <ul className="big">{facts.map(({ n, words, beside, href, tone, hidden }) => {
+    return <li key={words} style={hidden ? { visibility: "hidden" } : undefined}><a href={href}><strong className={[tone, n.includes("→") && "two"].filter(Boolean).join(" ") || undefined}>{n.split(/( million| of .+| → )/).map((part, i) => (i % 2 ? <small key={i}>{part}</small> : part))}</strong> <b>{words}</b></a>{beside && <p>{beside}</p>}</li>;
+  })}</ul>
+);
+
 /** Heading in the left column, content in the right one. */
 export const Section = ({ id, title, note, children }: { id: string; title: string; note?: ReactNode; children: ReactNode }) => (
   <section className="section" aria-labelledby={id}>

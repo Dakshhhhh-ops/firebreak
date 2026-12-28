@@ -45,7 +45,7 @@ const CASES: Case[] = [
   { name: 'the test network is overloaded (error 503)', lane: 'none', ok: never, run: async (come) => ({ presses: [await rob1(await come('#/door', 'chrome', (p) => p.route(TESTNET, answer(503, 'Service Unavailable'))))] }) },
   { name: 'the line drops for a minute after the price has jumped', lane: 'door', ok: never, run: async (come) => {
     const g = await come('#/door', 'android'), first = rob1(g);
-    await g.page.getByText(/^3 of 4/).first().waitFor({ timeout: 120_000 });
+    await g.page.getByText(/^2 of 4/).first().waitFor({ timeout: 120_000 });
     await g.context.setOffline(true);
     await sleep(60_000);
     await g.context.setOffline(false);
@@ -62,13 +62,12 @@ const CASES: Case[] = [
       if (Number(was.timestamp) < start) body.result.results[0].xdr = nativeToScVal({ price: was.price, timestamp: was.timestamp - 90_000n }, { type: { price: ['symbol', 'i128'], timestamp: ['symbol', 'u64'] } }).toXDR('base64');
       return r.fulfill({ response, json: body });
     }));
-    const p = await rob1(g);
-    return { presses: [p], note: `it wrote fresh prices first: ${p.said.some(([, s]) => /fresh normal price/.test(s))}` };
+    return { presses: [await rob1(g)] };
   } },
   { name: 'the page is loaded again in the middle', lane: 'door', ok: fine, run: async (come) => {
     const g = await come('#/door', 'firefox');
     void rob(g.v, g.page).catch(() => {});
-    await g.page.getByText(/^3 of 4/).first().waitFor({ timeout: 120_000 });
+    await g.page.getByText(/^2 of 4/).first().waitFor({ timeout: 120_000 });
     await g.page.reload();
     return { presses: [await rob1(g)] };
   } },
@@ -80,7 +79,7 @@ const CASES: Case[] = [
   } },
   { name: 'the phone sleeps for 70 seconds in the middle', lane: 'door', ok: (r) => never(r) && r.presses![0].seconds > 70, run: async (come) => {
     const g = await come('#/door', 'android'), cdp = await g.context.newCDPSession(g.page), first = rob1(g);
-    await g.page.getByText(/^3 of 4/).first().waitFor({ timeout: 120_000 });
+    await g.page.getByText(/^2 of 4/).first().waitFor({ timeout: 120_000 });
     // The browser's own command for a frozen page left it running. The debugger really stops every script on it.
     await cdp.send('Debugger.enable');
     await cdp.send('Debugger.pause');
@@ -91,7 +90,7 @@ const CASES: Case[] = [
   { name: 'somebody leaves while the price is wrong, the next one comes at once', lane: 'door', ok: fine, run: async (come) => {
     const [gone, next] = [await come('#/door', 'chrome'), await come('#/door', 'firefox')];
     void rob(gone.v, gone.page).catch(() => {});
-    await gone.page.getByText(/^3 of 4/).first().waitFor({ timeout: 120_000 });
+    await gone.page.getByText(/^2 of 4/).first().waitFor({ timeout: 120_000 });
     await gone.browser.close();
     return { presses: [await rob1(next)] };
   } },
