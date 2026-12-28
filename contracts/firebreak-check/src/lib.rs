@@ -9,7 +9,8 @@
 #![no_std]
 
 use soroban_sdk::{
-    contractclient, contracterror, contracttype, panic_with_error, vec, Address, BytesN, Env, Vec,
+    contractclient, contracterror, contracttype, panic_with_error, vec, Address, BytesN,
+    ContractExecutable, Env, Vec,
 };
 
 /// Client and types from the deployed policy engine.
@@ -134,9 +135,10 @@ pub fn own_engine(e: &Env) -> Address {
     let app = e.current_contract_address();
     let salt = BytesN::from_array(e, &[0; 32]);
     // The second address is for stopping a Blend pool. The check never calls it.
+    let code = ContractExecutable::Wasm(BytesN::from_array(e, &ENGINE));
     e.deployer()
         .with_current_contract(salt)
-        .deploy_v2(BytesN::from_array(e, &ENGINE), (app.clone(), app))
+        .deploy_contract(code, (app.clone(), app))
 }
 
 /// Writes the rule for one asset into an engine that the calling contract owns.
