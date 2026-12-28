@@ -547,3 +547,12 @@ html:has(.tour-bar) { scroll-padding-bottom:96px; }
 }
 @media(max-width:740px) { .board button { min-height:44px; } }
 @media(prefers-reduced-motion:reduce) { .board .checking i { animation:none; } }
+/* Use it: what reads the price, who lies, what is lost */
+.choose .sends { grid-template-columns:repeat(3,1fr); margin-top:8px; }
+.choose .sends + .sends { grid-template-columns:1fr 1fr; }
+.choose .end p:last-child { grid-column:1/-1; margin-top:8px; min-height:4.5em; }
+.choose .end strong { grid-row:1; }
+.open-already { display:grid; gap:18px; border-top:1px solid var(--rule); padding:36px 0; }
+.open-already h2 { font-size:clamp(1.5rem,2.4vw,2rem); }
+@media(max-width:740px) { .choose .sends { grid-template-columns:1fr 1fr 1fr; } }
+@media(max-width:960px) { .use-head .tool-copy > :not(:last-child) { order:-1; } }
