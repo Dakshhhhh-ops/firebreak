@@ -7,7 +7,7 @@ export const Tx = ({ hash, net = "testnet" }: { hash: string; net?: Net }) => <O
 export const ContractLink = ({ id, net = "testnet" }: { id: string; net?: Net }) => <Out href={`${EXPLORER}${net}/contract/${id}`} label={`Contract ${id}`}>{short(id)}</Out>;
 export const AccountLink = ({ id }: { id: string }) => id.startsWith("C") ? <ContractLink id={id} net="public" /> : <Out href={`${EXPLORER}public/account/${id}`} label={`Account ${id}`}>{short(id)}</Out>;
 const Out = ({ href, label, children }: { href: string; label: string; children: ReactNode }) => (
-  <a className="mono" href={href} target="_blank" rel="noreferrer" title={label} aria-label={`${label}, opens the block explorer`}>{children}</a>
+  <a className="mono" href={href} target="_blank" rel="noreferrer" title={label} aria-label={`${children}, ${label.split(" ")[0].toLowerCase()} on the block explorer`}>{children}</a>
 );
 
 /** Heading in the left column, content in the right one. */

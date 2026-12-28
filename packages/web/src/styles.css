@@ -55,7 +55,7 @@ footer { border-top: 2px solid var(--ink); margin-top: 4rem; padding: 1.25rem 0 
 .section { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); gap: 1rem 3rem; border-top: 1px solid var(--line); padding: 2rem 0; }
 .page-head + .section { border-top-color: var(--ink); }
 .section-head, .section-body, .note { display: grid; gap: 0.75rem; align-content: start; }
-.section-body { gap: 1.25rem; min-width: 0; }
+.section-body { gap: 1.25rem; min-width: 0; grid-template-columns: minmax(0, 1fr); }
 .note { font-size: 0.875rem; color: var(--muted); }
 .note.wide p { max-width: 80ch; }
 .steps, .steps li + li { display: grid; gap: 0.75rem; }

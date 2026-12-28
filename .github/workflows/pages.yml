@@ -22,7 +22,7 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/ten-visitors
         with:
-          browsers: --with-deps --only-shell chromium webkit
+          browsers: --with-deps --only-shell chromium firefox webkit
       - name: Build the site and serve it here
         working-directory: packages/web
         run: |
