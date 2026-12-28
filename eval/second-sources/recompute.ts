@@ -147,10 +147,10 @@ function stellarFeed(newer: Rounds = []): Rounds {
   });
   return [...new Map([...older, ...newer.map((r) => ({ ...r, prices: { ...r.prices, USDC } }))].map((r) => [r.ts, r])).values()]; // the files overlap
 }
-/** The pool of examples/new-pool.json at every one of these rounds: that feed, and RedStone as the second price. `median_too`: the feed's own median has to be normal as well. */
+/** The pool of examples/new-pool.json at every one of these rounds: that feed, and RedStone as the only second price. The file also has Chainlink, but one that agrees is enough, so with both the door closes no more often than here. `median_too`: the feed's own median has to be normal as well. */
 export function newPool(since: number) {
   const { assets } = JSON.parse(readFileSync(here("../../examples/new-pool.json"), "utf8")), all = stellarFeed(loadFeed("dex"));
-  return Object.fromEntries(assets.map(({ symbol, price_rule: { second_price_max_age: max_age, band_bps, require_ref } }: any) => {
+  return Object.fromEntries(assets.map(({ symbol, second_prices: [{ max_age }], price_rule: { band_bps, require_ref } }: any) => {
     const policy = { ...policies[symbol].policy, max_dev_bps: band_bps, band_bps, ref_max_dev_bps: recommendedRefDev(band_bps), resolution: 300 }, seen = all.filter((r) => symbol in r.prices && r.closed >= since);
     const judged = (require_ref: boolean) => seen.map((r) => { const { ts, price } = newest(saved.second.RedStone[symbol], r.ledger + 1)!; return { at: iso(r.closed), v: decide(r.closed, rounds(all, symbol, r.ledger + 1), [{ price, ts, max_age }], { ...policy, require_ref }) }; });
     const refused = (xs: ReturnType<typeof judged>) => xs.filter((x) => x.v.tripped).map((x) => x.at), js = judged(require_ref);

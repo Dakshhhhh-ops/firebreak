@@ -319,15 +319,18 @@ pub fn stories(pairs: &[Pair; 3], hash: &[u8; 32]) -> Vec<Story> {
 
 /// The stories that came with the third source (eval/compare/RULES-THREE.md).
 pub fn stories_for_three(pairs: &[Pair; 3], hash: &[u8; 32]) -> Vec<Story> {
-    let fake = last(&pairs[USTRY - 1].a, |t| t.round.ts <= FALSE_FROM);
-    let night = real(pairs, NIGHT, EARLY, 0);
+    let ustry = &pairs[USTRY - 1].a;
+    let right = last(ustry, |t| t.round.ts < FALSE_FROM).unwrap().price;
+    let fake = last(ustry, |t| t.round.ts <= FALSE_FROM).unwrap().price;
+    // That night A really was wrong, so here it repeats its last right price.
+    let night = lie(real(pairs, NIGHT, EARLY, 0), &[right; 2], &[0]);
     let week = week(pairs);
     let ends = |source| silent(&week, hash, source, TWO_DAYS, TWO_DAYS);
     vec![
         story(
             "February, the two other sources",
             USTRY,
-            lie(night, &[fake.unwrap().price; 2], &[1, 2]),
+            lie(night, &[fake; 2], &[1, 2]),
         ),
         story("The pool's own source ends for good", XLM, ends(0)),
         story("The second source ends for good", XLM, ends(1)),

@@ -106,12 +106,11 @@ pub fn with_three_sources() -> Value {
     let known = stories(&pairs, &seed());
     let new = stories_for_three(&pairs, &seed());
     let known = known.iter().filter(|s| !s.name.contains("fall"));
-    let jobs: Vec<(&Story, &Design)> = known
-        .flat_map(|s| THREE.iter().map(move |d| (s, d)))
-        .chain(new.iter().flat_map(|s| {
-            let all = DESIGNS.iter().chain(&THREE);
-            all.map(move |d| (s, d))
-        }))
+    let all = |s| DESIGNS.iter().chain(&THREE).map(move |d| (s, d));
+    let jobs: Vec<(&Story, &Design)> = new
+        .iter()
+        .flat_map(all)
+        .chain(known.flat_map(|s| THREE.iter().map(move |d| (s, d))))
         .collect();
     json!({
         "seed": { "ledger": 66_222_800, "hash": SEED },
@@ -297,6 +296,18 @@ mod test {
 
     fn february() -> Story {
         stories(&recorded(), &seed()).remove(0)
+    }
+
+    /// Which sources say 106.74 in the two rounds of that night: B and C, but not A.
+    #[test]
+    fn in_the_night_of_the_two_other_sources_the_first_one_is_right() {
+        let story = stories_for_three(&recorded(), &seed()).remove(0);
+        let false_rounds: Vec<_> = story.moments.iter().filter(|m| m.lie).collect();
+        assert_eq!(false_rounds.len(), 2);
+        for m in false_rounds {
+            let [a, b, c] = [m.a, m.b, m.c].map(|s| s[USTRY].unwrap().price);
+            assert!(a < 2 * ONE && b > 100 * ONE && b == c);
+        }
     }
 
     /// The pool in the first round with the false price. With `sell`, the liquidation of

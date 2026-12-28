@@ -49,3 +49,7 @@ Without a pool, we count for XLM and EURC how often each design would have refus
 - The five old pools give other numbers in the 16 old stories than before.
 
 **We publish every line, whatever it says.** The same run twice has to give the same numbers.
+
+**Changed on 28 December 2026, 04:08 UTC, after a first run:** in the story "February, the two other sources" our code left A's recorded price as it was. But A really was wrong that night, so all three sources were wrong, not two. Now A repeats its last right price in those two rounds, as the table above says. The other stories stay as they were. [The first run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52213481575) is public. With all three wrong for ten minutes, the plain pool and both kinds of feed lost $11.30M there, and the door paid no loan.
+
+The first run also showed that one of our counts doesn't fit the majority feed. "Money that left at a false price" takes every loan that the attacker gets while a source is wrong. The majority feed goes on lending then, at the right price of the other two. In "February, one source" that was $138,539, fully covered by collateral, so nobody lost it. The count stays as it is in the data. In the table we say for such a loan that it was covered.

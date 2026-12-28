@@ -63,7 +63,7 @@ For a borrower the second source costs little. In our test a loan with three ass
 
 ## A new pool
 
-The two pools above can use it only for new loans. A new pool can start with the full lock. [`examples/new-pool.json`](../examples/new-pool.json) has these three assets with RedStone and the numbers above, and `node scripts/new-pool.ts --plan` lists the calls ([how](DOOR.md#open-a-pool-with-the-door)). That script puts in one second source for each asset. Add Chainlink with your own `set_policy`.
+The two pools above can use it only for new loans. A new pool can start with the full lock. [`examples/new-pool.json`](../examples/new-pool.json) has these three assets with RedStone, Chainlink and the numbers above, and `node scripts/new-pool.ts --plan` lists the calls ([how](DOOR.md#open-a-pool-with-the-door)). To take one source only, delete the other from the file.
 
 ## Check it
 

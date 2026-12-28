@@ -4,7 +4,7 @@
 
 **First the limits.** We have run it only on the test network and on copies of real pools. Nobody outside the project has audited it. No pool uses it, and nobody has asked us for it. We have never sent these calls on the main network. Don't put other people's money behind it before an audit.
 
-The lock is a contract we call [the door](DOOR.md). It becomes the admin of your pool, and you are the door's owner.
+The lock is a contract, [`firebreak-door`](DOOR.md). It becomes the admin of your pool, and you own the lock.
 
 ## Is a better price feed enough for you?
 
@@ -12,74 +12,76 @@ Maybe. A feed that reads two sources, and gives no price when they disagree, sto
 
 - Every app must work with your pool as it is, from the first day.
 - Nobody should hold an admin role, not even a contract.
-- You are sure enough that your two sources are never wrong together. When both were wrong for two hours, our test pool lost $11.46 million with the feed and $1.34 million with the door.
+- You are sure enough that your two sources are never wrong together. When both were wrong for two hours, our test pool lost $11.46 million with the feed and $1.34 million with the lock.
 
-A Blend pool can never change its feed. If one of the feed's sources ends for good, the pool has no price from then on. Behind the door you can replace the second source. For a new pool we would take both: [the comparison](WHY-NOT-A-FEED.md).
+A Blend pool can never change its feed. If one of the feed's sources ends for good, the pool has no price from then on. Behind the lock you can replace the second source. For a new pool we would take both: [the comparison](WHY-NOT-A-FEED.md).
+
+Two feeds by other people, both entries in the same event as ours: [Price Guard](https://github.com/Plutoski/price-guard) and the price guard of [Veil](https://github.com/Miracle656/veil#price-guard). By their READMEs of 28 December 2026 each reads Reflector, RedStone and Chainlink and gives no price if too few agree. We haven't tested them, and neither team had a part in this page.
 
 ## Try it
 
-You need Git and Node 22.18 or newer, no wallet and no money. The times are from one walk through this page, from a fresh copy, on a slow laptop on 28 December 2026.
+You need Git and Node 22.18 or newer, no wallet and no money. We ran every command here once from a fresh copy, on a slow laptop on 28 December 2026.
 
 ```sh
 git clone https://github.com/Dakshhhhh-ops/firebreak && cd firebreak
 npm ci --prefix packages/sdk             # 38 seconds
-node scripts/new-pool.ts                 # 4 min 11 s. Opens a pool with the door, then tries a loan at a normal and at a false price
-node scripts/new-pool.ts attack          # 100 seconds. New wallets try the same pool again
-node scripts/new-pool.ts leave           # 5 min 29 s. Opens another one, and its owner takes the pool back
+node scripts/new-pool.ts                 # about 5 minutes. Opens a pool with the lock, then tries a loan at a normal and at a false price
+node scripts/new-pool.ts --with-feed     # 5 to 6 minutes. The same with a guarded feed as the pool's own price: our test version, not audited
+node scripts/new-pool.ts attack          # 1 to 2 minutes. New wallets try the same pool again
+node scripts/new-pool.ts leave           # 4 to 6 minutes. Opens another one, and its owner takes the pool back
 node scripts/new-pool.ts --plan          # 4 seconds. Lists your calls for the main network and sends nothing
 ```
 
-The first three send real transactions on the test network and print a link for each. The money and the prices there are ours. The code of Blend's pool is the same as on the main network.
+The first four send real transactions on the test network and print a link for each. The money and the prices there are ours, the pool's code is Blend's own.
 
 ## What to prepare
 
 Copy [`examples/new-pool.json`](../examples/new-pool.json) to `my-pool.json`, change it, and run `node scripts/new-pool.ts --plan my-pool.json`. It checks the file and lists your calls with every argument.
 
-1. **An owner account with several signers.** If its key is lost, nobody can take the pool back.
-2. **Your assets and Blend's loan rules for each.** The file has those of Fixed v2.1. Once the pool is open, a change of these rules takes a week. So does a new asset. The door takes eight at most.
-3. **Two price sources for each asset,** next part.
-4. **An hourly ceiling for each asset,** the part after it.
-5. **The insurance.** Blend opens a pool only when its insurance fund holds enough for it. On 27 December 2026 that took 474 shares, about $3,200. You get them back 17 days after you ask, less what the pool lost.
-6. **Somebody who bids in liquidations,** as every Blend pool needs. The door doesn't see them. A false price can still start one.
+1. An owner account with several signers. If its key is lost, nobody can take the pool back.
+2. Up to eight assets, and Blend's loan rules for each. The file has those of Fixed v2.1. Once the pool is open, a change takes a week.
+3. Two price sources and an hourly ceiling for each asset, see below.
+4. The insurance. Blend opens a pool only when its insurance fund holds enough for it. On 27 December 2026 that took 474 shares, about $3,200. You get them back 17 days after you ask, less what the pool lost.
+5. Somebody who bids in liquidations, as every Blend pool needs.
 
 ## The calls
 
 | Calls | What | Who signs |
 |---|---|---|
-| 1, 2 | Upload the code of the price check and of the door | Anyone |
+| 1, 2 | Upload the code of the price check and of the lock | Anyone |
 | 3 | Make the pool, on the factory that Fixed v2.1 came from | You |
 | 4 to 9 | Add the three assets, two calls for each | You, then anyone |
-| 10, 11 | Create your own price check and your own door | You |
-| 12 to 17 | For each asset: when a price is normal, and the ceiling | You |
-| 18, 19 | Offer the pool to the door, and let the door take it | You |
-| 20 | Pay the insurance | Whoever pays it |
-| 21, 22 | Open the pool | You, then anyone |
+| 10 to 17 | Create your price check and your lock, and set for each asset when a price is normal, and the ceiling | You |
+| 18, 19 | Offer the pool to the lock, and let the lock take it | You |
+| 20 to 22 | Pay the insurance and open the pool | Whoever pays, you, then anyone |
 
-Nobody can borrow before call 22, and by then the door is in charge. Each further asset adds four calls, three of them yours.
+Nobody can borrow before call 22, and by then the lock is in charge. Each further asset adds four calls, three of them yours.
 
 ## Which price sources
 
-For XLM, USDC and EURC there are sources we have tested:
+For XLM, USDC and EURC there are sources we have tested. For any other asset you have to find a second one yourself. Without one, the lock can't guard that asset.
 
-- **The pool's own price:** Reflector's feed of Stellar's own exchange. It counts in USDC, so for USDC it always says 1.
-- **The second price:** RedStone. At all 13,691 rounds from 10 November to 27 December 2026 the door would have allowed all three assets. Before that, RedStone wrote USDC's price too rarely.
-- **Better, a further one:** Chainlink. If RedStone falls silent, the door stays open. But then one source that agrees is enough, so a cheat can choose the weaker one. The script takes one second source. [`policies.json`](../eval/second-sources/policies.json) has both, as the call `set_policy` takes them.
+- The pool's own price comes from Reflector's feed of Stellar's own exchange. A Blend pool keeps its price source for good.
+- The second price comes from RedStone. At all 13,691 rounds from 10 November to 27 December 2026 the lock would have allowed all three assets. Before that, RedStone wrote USDC's price too rarely. The limits in the file come from this test, and `node eval/second-sources/recompute.ts` repeats it.
+- Better take Chainlink as a further one. If RedStone falls silent, the lock stays open. But then one source that agrees is enough, so a cheat can choose the weaker one. The file has both. To take only one, delete the other from its list.
 
-The limits in the file come from that test: 6.9% between the two prices for XLM, 2.88% for the others. `node eval/second-sources/recompute.ts` repeats it offline in 14 seconds. For any other asset you have to find a second source yourself and test it the same way. If there is none, the door can't guard that asset. [What is weak about these sources](SECOND-SOURCES.md#what-is-weak-about-it).
+One setting is a real choice, `require_ref`. The file has it on for XLM and off for the other two. On, the second price decides alone. In [a test with ten simulated users](https://github.com/Dakshhhhh-ops/firebreak/blob/a0865e6/docs/TEN-USERS.md#the-two-long-runs), that refused 0 of 1,389 honest requests while both prices were right, and off it refused 165 of 1,562. But on, the lock believes two lying sources at once. Off, their lie has to last a while first.
+
+**Know this about the pool's own price before you sign call 3.** It comes from trades on Stellar's exchange, the kind of source that was wrong in February. If somebody pushes it, the lock refuses the loans. A liquidation at that price can still start, because the lock doesn't see liquidations.
+
+**And for this feed a USDC is always worth 1,** because it counts in USDC. If USDC really fell to $0.90, RedStone would say so, and the lock would stop loans, and taking out collateral, for everybody in debt who holds or owes USDC there. It would not correct the price. The pool would still value USDC at 1 and wouldn't liquidate loans that USDC no longer covers. The lenders would carry that loss. If that is too much for you, give the pool another price from the start, for example a guarded feed, and put the lock on top.
+
+[What else is weak about these sources](SECOND-SOURCES.md#what-is-weak-about-it).
 
 ## Which ceiling
 
-The ceiling is a number of tokens per asset. It is what you can lose in an hour or two if both sources are wrong. It should be above your largest honest hour and below what the pool can bear.
+**Yours, for a start: the deposits you expect in an asset × 0.05, in tokens.** The ceilings in our file fit 2 million XLM, 200,000 USDC and 200,000 EURC. If both sources are wrong, you can lose that much in two hours, and again in the next two.
 
-We would start at 5% of the deposits, because we know what that costs. In ten days of real requests:
+In ten days of real requests, 5% would have let 97 of 102 loans pass on the two pools above $100,000. On a pool of $37,577 it would have refused 40 requests, most of them people taking out collateral. So a small pool needs more, at least the largest loan you want to give. `node eval/real-loans/recompute.ts` counts this again, also for 2% and 10%.
 
-- On the two pools above $100,000, 97 of 102 loans would have passed. One of the five refused asked for 41% of a pool's USDC.
-- On a pool of $37,577 it would have refused 40 requests, most of them people taking out collateral. In a small pool 5% is very little, so take more there.
+The ceiling doesn't grow with your pool. Raise it with `set_rule`, which counts at once. That also ends a blockade: anybody can [use the ceiling up on purpose](DOOR.md#using-it-up-on-purpose), for almost nothing, and block new loans for one to two hours.
 
-`node eval/real-loans/recompute.ts` counts this again, in one second, also for 2% and 10%. The ceilings in our file are made up.
-
-- **It doesn't grow with your pool.** Call `set_rule` when an asset has grown. A new number counts at once.
-- **Anybody can use it up on purpose,** almost for free, and so block new loans for one to two hours. A higher ceiling is your way out. [How that works](DOOR.md#using-it-up-on-purpose).
+**But a higher ceiling raises what you can lose by the same amount.** In [the same test](https://github.com/Dakshhhhh-ops/firebreak/blob/a0865e6/docs/TEN-USERS.md#what-went-wrong), honest loans had used up a ceiling of 10,000 sEURC, and the owner raised it to 24,842. Then both sources lied, and an attacker took 12,590. So look at both prices yourself before you raise it, and lower it again afterwards.
 
 ## What it costs
 
@@ -88,24 +90,35 @@ We would start at 5% of the deposits, because we know what that costs. In ten da
 | Uploading the code of both contracts, once | 76 XLM |
 | Storing it, every year | 230 XLM |
 | Your settings, every year | 2.5 XLM |
-| The other 20 calls, once | about 1 XLM. The 18 in our walk, for two assets, took 0.59 |
+| The other 20 calls, once | about 1 XLM |
 | A borrower, for each loan | 0.0019 XLM more, 0.02 US cents |
 | Insurance | about $3,200, see above |
 
-**That is about 235 XLM ($27) in the first year and 233 in a later one, plus the insurance.** The upload already pays for the first 120 days of storage. This is what the network keeps. It asks for 15% more at first, so have 90 XLM ready for the uploads.
-
-All pools share the code, so only the first one has to pay for it. The uploads and the storage are from [dry runs](../eval/lock-costs.json) on 27 December 2026, the calls and the borrower's cost from the test network. [The bill for a pool that is already open](../eval/lock-bill.md) is higher, because it needs a third contract. An audit isn't in the table. We don't have a price for one.
+**About 235 XLM ($27) in the first year and 233 in a later one, plus the insurance.** The upload already pays for the first 120 days of storage. This is what the network keeps. It asks for 15% more at first, so have 90 XLM ready for the uploads. All pools share the code, so only the first one has to pay for it. From [dry runs](../eval/lock-costs.json) and the test network. [The bill for a pool that is already open](../eval/lock-bill.md) is higher, because it needs a third contract. We have no price for an audit.
 
 ## What apps must change
 
-**No app can lend from your pool until it calls the door, also not Blend's own page.** Deposits and repayments work as before. In a small script it is two lines and one new answer, `Refused`: the transaction succeeds and nothing was lent. [Blend's web app](../examples/blend-ui/README.md) took 120 added lines in five files. This sends a loan both ways, at a normal and at a false price:
+**No app can lend from your pool until it calls the lock, also not Blend's own page.** So ask the apps that you count on first. Deposits and repayments work as before. In a small script it is two lines and one new answer, `Refused`: the transaction succeeds and nothing was lent. [Blend's web app](../examples/blend-ui/README.md) took 120 added lines in five files. [What an app has to get right](DOOR.md#for-an-app). This sends a loan both ways, at a normal and at a false price:
 
 ```sh
-cd examples && npm ci && node borrow-through-the-door.ts     # about 2 min 15 s
+cd examples && npm ci && node borrow-through-the-door.ts     # about 100 seconds, and 40 more for the install
 ```
 
-So ask the apps that you count on before you decide. [What an app has to get right](DOOR.md#for-an-app).
+## If you take BLNT's code, or Precept's
+
+Of the 10 pools opened in 2026 that we found, 2 run Blend's own code, 2 BLNT's and 6 Precept's.
+
+- BLNT V3: the whole lock fits, and passed all 83 of its tests on a copy of that code. Our script opens pools on Blend's factory only. So you open the pool their way and put the lock in [by hand](DOOR.md#for-the-pools-owner) before the first loan. We haven't tried that from start to end.
+- Precept: the whole lock doesn't fit, because that code refuses the setting it needs. A smaller one could check new loans, but the owners would have to give up every other right for good. We don't recommend it.
+
+[Which pool can take what](DOOR.md#which-opened-pool-can-take-what).
+
+## Who looks after it
+
+- Your pool: you. Nobody of ours watches it. The lock needs no bot, but loans stop when a price source falls silent, and somebody has to notice. Somebody also has to pay the storage every 180 days at the latest. Anyone can.
+- The code: nobody has promised to maintain it. It is open source (MIT). A lock in place can't be changed by anybody, so a mistake can only be fixed by putting in another one.
+- If we disappear, nothing changes in your pool. We hold no key to it, and leaving needs nobody but you.
 
 ## How to leave
 
-One call, `give_back`, returns the pool with the least collateral that you had set. It asks no price and nobody else's permission. `node scripts/new-pool.ts leave` does it, and [this is the call from our walk](https://stellar.expert/explorer/testnet/tx/3085e4ce2f302cf3a86526e6544203033996f26a57910ef7aba5a19b23d881a2). After it the pool is a plain Blend pool, and every app works with it again. To put in a newer door, [four steps](DOOR.md#for-the-pools-owner) keep the pool closed in between.
+One call, `give_back`, returns the pool with the least collateral that you had set. It asks no price. `node scripts/new-pool.ts leave` does it, and [this is the call from our walk](https://stellar.expert/explorer/testnet/tx/3085e4ce2f302cf3a86526e6544203033996f26a57910ef7aba5a19b23d881a2). After it the pool is a plain Blend pool, and every app works with it again. To put in a newer lock, [four steps](DOOR.md#for-the-pools-owner) keep the pool closed in between.
