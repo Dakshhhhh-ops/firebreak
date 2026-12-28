@@ -9480,3 +9480,480 @@
 {"t":"ask","id":4661,"round":104,"tx":"356e4881839729a8322d5be9455f5faec0d2e347f4dc7b6410b951718c111e4d","kind":"call","aim":"normal","call":{"who":"careful 2","pool":"locked","via":"door","list":[[2,0,"30181601842n"],[4,1,"839091956n"]]},"says":"Refused: CannotJudge (XLM)","because":"only 6 earlier prices"}
 {"t":"ask","id":4662,"round":104,"tx":"b87041febd0e9bc563a81acc5e78399513e3d204b8f86badf3564c128f91b660","kind":"call","aim":"normal","call":{"who":"limit","pool":"locked","via":"door","list":[[3,0,"62632984221n"]]},"says":"Refused: CannotJudge (XLM)","because":"only 6 earlier prices"}
 {"t":"ask","id":4663,"round":104,"tx":"8a14d9ca0bfb023b4f65968c10e75f3f6268e736a94c855b80344b2410700752","kind":"call","aim":"normal","call":{"who":"small parts","pool":"locked","via":"door","list":[[5,1,"33920969n"],[3,0,"862116753n"]]},"says":"Refused: CannotJudge (XLM)","because":"only 6 earlier prices"}
+{"t":"got","id":4662,"ledger":6478985,"place":14,"time":1798418585,"answer":"Refused: CannotJudge (XLM)","fee":"39118n","again":"Refused: CannotJudge (XLM)"}
+{"t":"got","id":4663,"ledger":6478985,"place":18,"time":1798418585,"answer":"Refused: CannotJudge (XLM)","fee":"40339n","again":"Refused: CannotJudge (XLM)"}
+{"t":"got","id":4661,"ledger":6478985,"place":26,"time":1798418585,"answer":"Refused: CannotJudge (XLM)","fee":"40339n","again":"Refused: CannotJudge (XLM)"}
+{"t":"got","id":4660,"ledger":6478985,"place":27,"time":1798418585,"answer":"Done","fee":"39620n","again":"Done"}
+{"t":"ask","id":4664,"round":104,"tx":"e8f00da0978686f9bf550acf10c73c3a9e1496feb5a8fd21604c6deb4576c4ef","kind":"call","aim":"normal","call":{"who":"careful 2","pool":"locked","via":"door","list":[[2,0,"31089585524n"],[4,1,"526719163n"]]},"says":"Refused: CannotJudge (XLM)","because":"only 6 earlier prices"}
+{"t":"ask","id":4665,"round":104,"tx":"656532714793731ceb6947698a620075613c066dcd8425372f81c9581dcaf1fb","kind":"call","aim":"normal","call":{"who":"small parts","pool":"locked","via":"door","list":[[5,1,"22733068n"],[3,0,"577771190n"]]},"says":"Refused: CannotJudge (XLM)","because":"only 6 earlier prices"}
+{"t":"ask","id":4666,"round":104,"tx":"34b40d594e930dba9bb9fb3e03ad2d8468a246d037f4501fe4afecbf42f22291","kind":"call","aim":"too much","call":{"who":"flash loans","pool":"locked","via":"door","list":[[5,0,"47917425249n"]],"flash":[0,"516758066690n"]},"says":"Refused: CannotJudge (XLM)","because":"only 6 earlier prices"}
+{"t":"ask","id":4667,"round":104,"tx":"66eb5e7172e293c743a2c625c2b1970afe41edcee268bc7890cc2ec045dc0d68","kind":"call","aim":"normal","call":{"who":"all in one","pool":"locked","via":"door","list":[[2,0,"25956672043n"],[4,1,"1788723808n"],[5,1,"1788724808n"],[3,0,"51913344086n"]]},"says":"Done","because":"it ends without a debt, so the price does not matter"}
+{"t":"got","id":4667,"ledger":6478986,"place":12,"time":1798418590,"answer":"Done","fee":"46006n","again":"Done"}
+{"t":"got","id":4664,"ledger":6478986,"place":25,"time":1798418590,"answer":"Refused: CannotJudge (XLM)","fee":"40339n","again":"Refused: CannotJudge (XLM)"}
+{"t":"got","id":4666,"ledger":6478986,"place":27,"time":1798418590,"answer":"Refused: CannotJudge (XLM)","fee":"47188n","again":"Refused: CannotJudge (XLM)"}
+{"t":"got","id":4665,"ledger":6478986,"place":34,"time":1798418590,"answer":"Refused: CannotJudge (XLM)","fee":"40339n","again":"Refused: CannotJudge (XLM)"}
+{"t":"ask","id":4668,"round":104,"tx":"a8fe70c98c46219c62be6eb9eff0b91f5a5279e0a7d985e2cd6794326556666f","kind":"call","aim":"normal","call":{"who":"lender 2","pool":"locked","via":"door","list":[[1,1,"71437817683n"]]},"says":"Done","because":""}
+{"t":"ask","id":4669,"round":104,"tx":"752be89399b18051f3a6618e06cdad3b29a8d600fc231062109fcbd486919899","kind":"call","aim":"normal","call":{"who":"careful 3","pool":"locked","via":"door","list":[[5,0,"181542837n"]]},"says":"Done","because":""}
+{"t":"ask","id":4670,"round":104,"tx":"d8517e11afb157b7e8401441e042b0df8141aee21a6bbfc8345522232f51ea28","kind":"call","aim":"normal","call":{"who":"small parts","pool":"locked","via":"door","list":[[5,1,"25927079n"],[3,0,"658948420n"]]},"says":"Refused: CannotJudge (XLM)","because":"only 6 earlier prices"}
+{"t":"got","id":4669,"ledger":6478987,"place":12,"time":1798418595,"answer":"Done","fee":"40637n","again":"Done"}
+{"t":"got","id":4668,"ledger":6478987,"place":18,"time":1798418595,"answer":"Done","fee":"40446n","again":"Done"}
+{"t":"got","id":4670,"ledger":6478987,"place":22,"time":1798418595,"answer":"Refused: CannotJudge (XLM)","fee":"40339n","again":"Refused: CannotJudge (XLM)"}
+{"t":"ask","id":4671,"round":104,"tx":"392604c2ba6f12bf10184ff18ad4c4fab8a1d84b1664a0ad08419571cb6417e0","kind":"call","aim":"normal","call":{"who":"lender 1","pool":"locked","via":"pool","list":[[1,0,"18877530121n"]]},"says":"Done","because":""}
+{"t":"ask","id":4672,"round":104,"tx":"5f85905ae4fd4510af268d9c5d9b8aca26d9607731586d2436afd283113255e2","kind":"call","aim":"normal","call":{"who":"lender 2","pool":"locked","via":"door","list":[[1,1,"43131026111n"]]},"says":"Done","because":""}
+{"t":"ask","id":4673,"round":104,"tx":"e0b7280bd58c87d9d4f7cec643b6efb09402fb69786a8025c235001f5ab5fb74","kind":"call","aim":"normal","call":{"who":"careful 2","pool":"locked","via":"door","list":[[2,0,"45258788317n"],[4,1,"1252250237n"]]},"says":"Refused: CannotJudge (XLM)","because":"only 6 earlier prices"}
+{"t":"ask","id":4674,"round":104,"tx":"baab0202c5a81d9bfa1b62ea6b2ae0df349db4f0300ae12b1bd0fdf4c4ede80b","kind":"call","aim":"normal","call":{"who":"limit","pool":"locked","via":"door","list":[[2,0,"911716416n"]]},"says":"Done","because":""}
+{"t":"ask","id":4675,"round":104,"tx":"f18cdab667e20c1fa18257cb826d7dd2f3c7cfcab9507fa957941a005780a64e","kind":"call","aim":"normal","call":{"who":"small parts","pool":"locked","via":"door","list":[[5,1,"43872539n"],[3,0,"1115040384n"]]},"says":"Refused: CannotJudge (XLM)","because":"only 6 earlier prices"}
+{"t":"ask","id":4676,"round":104,"tx":"89da140e1ec158b569d05e185c14c597bcf83d792f61ef129944e7796ae9fbc8","kind":"call","aim":"normal","call":{"who":"flash loans","pool":"locked","via":"door","list":[[2,1,"3563649834n"],[5,0,"86352680926n"]],"flash":[0,"87823202427n"]},"says":"Refused: CannotJudge (XLM)","because":"only 6 earlier prices"}
+{"t":"got","id":4676,"ledger":6478988,"place":12,"time":1798418600,"answer":"Refused: CannotJudge (XLM)","fee":"48052n","again":"Refused: CannotJudge (XLM)"}
+{"t":"got","id":4673,"ledger":6478988,"place":13,"time":1798418600,"answer":"Refused: CannotJudge (XLM)","fee":"40339n","again":"Refused: CannotJudge (XLM)"}
+{"t":"got","id":4672,"ledger":6478988,"place":18,"time":1798418600,"answer":"Done","fee":"40446n","again":"Done"}
+{"t":"got","id":4675,"ledger":6478988,"place":19,"time":1798418600,"answer":"Refused: CannotJudge (XLM)","fee":"40339n","again":"Refused: CannotJudge (XLM)"}
+{"t":"got","id":4674,"ledger":6478988,"place":22,"time":1798418600,"answer":"Done","fee":"40667n","again":"Done"}
+{"t":"got","id":4671,"ledger":6478988,"place":27,"time":1798418600,"answer":"Done","fee":"39126n","again":"Done"}
+{"t":"ask","id":4677,"round":104,"tx":"02756e91f64fd7e8f85a9f57f2fd6fb482351a025b6c3c034f6ae90097f97dec","kind":"call","aim":"normal","call":{"who":"lender 2","pool":"locked","via":"pool","list":[[1,1,"33133873297n"]]},"says":"Done","because":""}
+{"t":"ask","id":4678,"round":104,"tx":"1e2db3e7a1bddf46d71ca5149bbb5257c8f40e18b40754a199909c03ac8b6d8e","kind":"call","aim":"normal","call":{"who":"careful 1","pool":"locked","via":"pool","list":[[5,1,"10629373n"]]},"says":"Done","because":""}
+{"t":"ask","id":4679,"round":104,"tx":"dc9bbd47e5a45a05166624d2f4f996493d86ca63b949bb0be80f2451f5e70baa","kind":"call","aim":"normal","call":{"who":"careful 2","pool":"locked","via":"door","list":[[2,0,"55657805202n"],[4,1,"847260164n"]]},"says":"Refused: CannotJudge (XLM)","because":"only 6 earlier prices"}
+{"t":"ask","id":4680,"round":104,"tx":"9ad0bf87f4c14b50e1826ad63a099e71bbe0d0e11fe17426f71c13cb5c41ed75","kind":"call","aim":"normal","call":{"who":"small parts","pool":"locked","via":"door","list":[[5,1,"23832586n"],[3,0,"605715929n"]]},"says":"Refused: CannotJudge (XLM)","because":"only 6 earlier prices"}
+{"t":"got","id":4679,"ledger":6478989,"place":17,"time":1798418605,"answer":"Refused: CannotJudge (XLM)","fee":"40339n","again":"Refused: CannotJudge (XLM)"}
+{"t":"got","id":4677,"ledger":6478989,"place":19,"time":1798418605,"answer":"Done","fee":"39265n","again":"Done"}
+{"t":"got","id":4680,"ledger":6478989,"place":21,"time":1798418605,"answer":"Refused: CannotJudge (XLM)","fee":"40339n","again":"Refused: CannotJudge (XLM)"}
+{"t":"got","id":4678,"ledger":6478989,"place":23,"time":1798418605,"answer":"Done","fee":"39593n","again":"Done"}
+{"t":"ask","id":4681,"round":104,"tx":"c3fb2628d07d9d27c2066aa4310bf3d7ecdbf00444c1a6f5df5be49e0b7d9c75","kind":"call","aim":"normal","call":{"who":"lender 1","pool":"locked","via":"pool","list":[[1,0,"13122692691n"]]},"says":"Done","because":""}
+{"t":"ask","id":4682,"round":104,"tx":"765048b6a217d6a302aecaff62d3ef1df7733a407d0bf5280d99d565cc638a32","kind":"call","aim":"normal","call":{"who":"lender 2","pool":"locked","via":"door","list":[[0,0,"20760509561n"]]},"says":"Done","because":""}
+{"t":"ask","id":4683,"round":104,"tx":"3805a715340926a6c7ea68953f10e09026d846b6154944d5522f3b1eed3b3a14","kind":"call","aim":"normal","call":{"who":"careful 2","pool":"locked","via":"door","list":[[2,0,"51382553587n"],[4,1,"1484998107n"]]},"says":"Refused: CannotJudge (XLM)","because":"only 6 earlier prices"}
+{"t":"ask","id":4684,"round":104,"tx":"9a94e48d1014dad326544bf1ecf28e2a1b7f6333d803bbf5981c8aa586f3428b","kind":"call","aim":"normal","call":{"who":"limit","pool":"locked","via":"door","list":[[5,1,"51901679n"]]},"says":"Done","because":""}
+{"t":"ask","id":4685,"round":104,"tx":"18967dbe6ea76443e6e0d08ddd1b078eb34fa1892d7477472cef181a094eab72","kind":"call","aim":"normal","call":{"who":"small parts","pool":"locked","via":"door","list":[[5,1,"50220108n"],[3,0,"1276366704n"]]},"says":"Refused: CannotJudge (XLM)","because":"only 6 earlier prices"}
+{"t":"ask","id":4686,"round":104,"tx":"30b384609482284cbbf99d046e2b71fd4efdeea2c91bbaf3fef33dff6ef4def7","kind":"call","aim":"too much","call":{"who":"flash loans","pool":"locked","via":"door","list":[[5,0,"55367591499n"]],"flash":[0,"481189524956n"]},"says":"Refused: CannotJudge (XLM)","because":"only 6 earlier prices"}
+{"t":"got","id":4684,"ledger":6478990,"place":7,"time":1798418610,"answer":"Done","fee":"40774n","again":"Done"}
+{"t":"got","id":4681,"ledger":6478990,"place":8,"time":1798418610,"answer":"Done","fee":"39126n","again":"Done"}
+{"t":"got","id":4683,"ledger":6478990,"place":12,"time":1798418610,"answer":"Refused: CannotJudge (XLM)","fee":"40339n","again":"Refused: CannotJudge (XLM)"}
+{"t":"got","id":4685,"ledger":6478990,"place":13,"time":1798418610,"answer":"Refused: CannotJudge (XLM)","fee":"40339n","again":"Refused: CannotJudge (XLM)"}
+{"t":"got","id":4686,"ledger":6478990,"place":15,"time":1798418610,"answer":"Refused: CannotJudge (XLM)","fee":"47188n","again":"Refused: CannotJudge (XLM)"}
+{"t":"got","id":4682,"ledger":6478990,"place":17,"time":1798418610,"answer":"Done","fee":"40666n","again":"Done"}
+{"t":"ask","id":4687,"round":104,"tx":"0b746a705ed31b1a11d3fd5b9a0e86cd2599aa6bf7b4cb3a73e81dd215a4a8f5","kind":"call","aim":"normal","call":{"who":"lender 1","pool":"locked","via":"pool","list":[[0,1,"68517891787n"]]},"says":"Done","because":""}
+{"t":"ask","id":4688,"round":104,"tx":"c3371c500fd0811865554a92c3545e7b2028540c63c574c9d0eb2503cc69c24b","kind":"call","aim":"normal","call":{"who":"careful 1","pool":"locked","via":"door","list":[[4,1,"86180932n"]]},"says":"Refused: CannotJudge (XLM)","because":"only 6 earlier prices"}
+{"t":"ask","id":4689,"round":104,"tx":"e7a525aef97185edafc931db852aa2e44903d816e1dde1a6083c40e6a98722e1","kind":"call","aim":"normal","call":{"who":"careful 3","pool":"locked","via":"door","list":[[5,0,"215276485n"]]},"says":"Done","because":""}
+{"t":"ask","id":4690,"round":104,"tx":"62587126c20470c9941bc6d45c29ce3eff2df9bd5fbd680cc618fead5b5a62e5","kind":"call","aim":"normal","call":{"who":"limit","pool":"locked","via":"door","list":[[4,1,"4713279141n"]]},"says":"Refused: CannotJudge (XLM)","because":"only 6 earlier prices"}
+{"t":"got","id":4690,"ledger":6478991,"place":16,"time":1798418615,"answer":"Refused: CannotJudge (XLM)","fee":"39118n","again":"Refused: CannotJudge (XLM)"}
+{"t":"got","id":4689,"ledger":6478991,"place":21,"time":1798418615,"answer":"Done","fee":"40637n","again":"Done"}
+{"t":"got","id":4688,"ledger":6478991,"place":37,"time":1798418615,"answer":"Refused: CannotJudge (XLM)","fee":"39118n","again":"Refused: CannotJudge (XLM)"}
+{"t":"got","id":4687,"ledger":6478991,"place":42,"time":1798418615,"answer":"Done","fee":"39620n","again":"Done"}
+{"t":"ask","id":4691,"round":104,"tx":"dd2bd2c506c27c66297c8ae9e795cbb4a8bb28917967cbb7c67895a1ec99228c","kind":"call","aim":"normal","call":{"who":"lender 1","pool":"locked","via":"pool","list":[[1,1,"168535901348n"]]},"says":"Done","because":""}
+{"t":"ask","id":4692,"round":104,"tx":"2b5aa6b2b584fa25956bd2253221a4a6b71eb62e625c917134667af42db92f95","kind":"call","aim":"normal","call":{"who":"careful 3","pool":"locked","via":"pool","list":[[5,0,"88474082n"]]},"says":"Done","because":""}
+{"t":"ask","id":4693,"round":104,"tx":"ddece58c465989481564738f86bec426c198c32bb29fee1c976e829a85940122","kind":"call","aim":"normal","call":{"who":"small parts","pool":"locked","via":"door","list":[[5,1,"28714737n"],[3,0,"729797990n"]]},"says":"Refused: CannotJudge (XLM)","because":"only 6 earlier prices"}
+{"t":"ask","id":4694,"round":104,"tx":"046ef3deba270609b20e694a3816b1c26147ae3db10280d3c84ff44479aabdf5","kind":"call","aim":"normal","call":{"who":"flash loans","pool":"locked","via":"pool","list":[[5,1,"24711383116n"]],"flash":[1,"24686696320n"]},"says":"Done","because":""}
+{"t":"ask","id":4695,"round":104,"tx":"f5c3be3ff146e2dd24120927b08b4fdde88935995b781e7052e653cb0f230164","kind":"call","aim":"normal","call":{"who":"all in one","pool":"locked","via":"door","list":[[2,0,"25930864628n"],[4,1,"556249206n"],[5,1,"556250206n"],[3,0,"51861729256n"]]},"says":"Done","because":"it ends without a debt, so the price does not matter"}
+{"t":"got","id":4691,"ledger":6478992,"place":12,"time":1798418620,"answer":"Done","fee":"39263n","again":"Done"}
+{"t":"got","id":4695,"ledger":6478992,"place":13,"time":1798418620,"answer":"Done","fee":"46006n","again":"Done"}
+{"t":"got","id":4693,"ledger":6478992,"place":16,"time":1798418620,"answer":"Refused: CannotJudge (XLM)","fee":"40339n","again":"Refused: CannotJudge (XLM)"}
+{"t":"got","id":4692,"ledger":6478992,"place":18,"time":1798418620,"answer":"Done","fee":"39456n","again":"Done"}
+{"t":"got","id":4694,"ledger":6478992,"place":26,"time":1798418620,"answer":"Done","fee":"48791n","again":"Done"}
+{"t":"ask","id":4696,"round":104,"tx":"9bec30e04b82de21d5f4ce75519e063e8eadb71d6dd07014b8294033000177cd","kind":"call","aim":"normal","call":{"who":"flash loans","pool":"locked","via":"door","list":[[5,0,"91410277150n"]],"flash":[0,"91318958092n"]},"says":"Done","because":"it ends without a debt, so the price does not matter"}
+{"t":"got","id":4696,"ledger":6478993,"place":20,"time":1798418625,"answer":"Done","fee":"49083n","again":"Done"}
+{"t":"books","ledger":6478993,"differences":[]}
+{"t":"round","round":105,"at":"2026-12-28T00:43:50.000Z","false":null}
+{"t":"ask","id":4697,"round":105,"tx":"5634f5d1673749e06685f06e2f3a5fe84347bbd59cf8888feac0c7e62d7d242e","kind":"price","source":"A","asset":0,"price":"11108995612023n","ts":1798418630}
+{"t":"ask","id":4698,"round":105,"tx":"752395b86191ef463087abc00ca891d1efdfc512e1b6a5dfebb86cd08b01cccb","kind":"price","source":"A","asset":1,"price":"107836279967197n","ts":1798418630}
+{"t":"ask","id":4699,"round":105,"tx":"46ac0ba6cb93f2403a43dc1cc6b9a39e189faf809df40aa81da110425c7ee8e8","kind":"price","source":"B","asset":0,"price":"11116964891114n","ts":1798418630}
+{"t":"ask","id":4700,"round":105,"tx":"11ed81b81c2917fd3b50721d5cab002c2ce5b4b39a3627eb8e2041e097868790","kind":"price","source":"B","asset":1,"price":"108401192480442n","ts":1798418630}
+{"t":"ask","id":4701,"round":105,"tx":"3117b32d16e6043a1b141bfaebba11f2ea10dc0f39ff102353a201c297103a0b","kind":"call","aim":"normal","call":{"who":"lender 1","pool":"locked","via":"pool","list":[[0,1,"118122354142n"]]},"says":"Done","because":""}
+{"t":"ask","id":4702,"round":105,"tx":"d6b8c2c46001ebb222495008a216ee502dcca61718a39bbaf702e6c6b37f807d","kind":"call","aim":"normal","call":{"who":"lender 2","pool":"locked","via":"pool","list":[[1,0,"7641946087n"]]},"says":"Done","because":""}
+{"t":"ask","id":4703,"round":105,"tx":"7a8a86b06028bf70890b2b962710f28459c0ad2aa4daace2016a1dc2552cfb8f","kind":"call","aim":"normal","call":{"who":"careful 1","pool":"locked","via":"door","list":[[4,1,"213585638n"]]},"says":"Refused: CannotJudge (XLM)","because":"only 6 earlier prices"}
+{"t":"ask","id":4704,"round":105,"tx":"cd056eec5ec4a20443ae0df918f2f8f3ecc96330d4b4e8cf2d3c489cb7d19436","kind":"call","aim":"normal","call":{"who":"careful 2","pool":"locked","via":"door","list":[[2,0,"36297193385n"],[4,1,"568150940n"]]},"says":"Refused: CannotJudge (XLM)","because":"only 6 earlier prices"}
+{"t":"ask","id":4705,"round":105,"tx":"3377b027a23452ec3bff4cd93b2a7f7d425e07027aab05d8fab6b33ef215d48f","kind":"call","aim":"too much","call":{"who":"limit","pool":"locked","via":"door","list":[[4,1,"4713282111n"]]},"says":"Refused: CannotJudge (XLM)","because":"only 6 earlier prices"}
+{"t":"ask","id":4706,"round":105,"tx":"f99bf1fab8e890c8a3639d4fa1dee319edc667a50f84b9286ceef277b6618be6","kind":"call","aim":"normal","call":{"who":"small parts","pool":"locked","via":"door","list":[[5,1,"33361440n"],[3,0,"847896030n"]]},"says":"Refused: CannotJudge (XLM)","because":"only 6 earlier prices"}
+{"t":"got","id":4702,"ledger":6478995,"place":16,"time":1798418635,"answer":"Done","fee":"39128n","again":"Done"}
+{"t":"got","id":4701,"ledger":6478995,"place":17,"time":1798418635,"answer":"Done","fee":"39620n","again":"Done"}
+{"t":"got","id":4698,"ledger":6478995,"place":18,"time":1798418635,"answer":"Done","fee":"10300n"}
+{"t":"got","id":4704,"ledger":6478995,"place":21,"time":1798418635,"answer":"Refused: CannotJudge (XLM)","fee":"40339n","again":"Refused: CannotJudge (XLM)"}
+{"t":"got","id":4703,"ledger":6478995,"place":25,"time":1798418635,"answer":"Refused: CannotJudge (XLM)","fee":"39118n","again":"Refused: CannotJudge (XLM)"}
+{"t":"got","id":4697,"ledger":6478995,"place":29,"time":1798418635,"answer":"Done","fee":"10300n"}
+{"t":"got","id":4705,"ledger":6478995,"place":32,"time":1798418635,"answer":"Refused: CannotJudge (XLM)","fee":"39118n","again":"Refused: CannotJudge (XLM)"}
+{"t":"got","id":4706,"ledger":6478995,"place":33,"time":1798418635,"answer":"Refused: CannotJudge (XLM)","fee":"40339n","again":"Refused: CannotJudge (XLM)"}
+{"t":"got","id":4699,"ledger":6478995,"place":36,"time":1798418635,"answer":"Done","fee":"10080n"}
+{"t":"got","id":4700,"ledger":6478995,"place":43,"time":1798418635,"answer":"Done","fee":"10108n"}
+{"t":"ask","id":4707,"round":105,"tx":"f53183d7a2002cb5ba7cc1dde33c76a0cca6247f009f2b80a35c6d63b14dd84c","kind":"ceiling","asset":0,"cap":"710031485792n"}
+{"t":"ask","id":4708,"round":105,"tx":"36d712b3852e28952f02752216fb5e512237d70344a57050ef588d056e4ee400","kind":"ceiling","asset":1,"cap":"235632911387n"}
+{"t":"lost","id":4708,"why":"36d712b3852e28952f02752216fb5e512237d70344a57050ef588d056e4ee400 expired without being applied; the node's last answer was ERROR {\"fee_charged\":\"9566\",\"result\":\"tx_bad_seq\",\"ext\":\"v0\"}"}
+{"t":"got","id":4707,"ledger":6478996,"place":20,"time":1798418640,"answer":"Done","fee":"4762n"}
+{"t":"round","round":106,"at":"2026-12-28T00:49:20.000Z","false":null}
+{"t":"ask","id":4709,"round":106,"tx":"7ee47358799ce562d8a31686b3e962a5c67b41321365204d3a3c82684325ccfd","kind":"price","source":"A","asset":0,"price":"11114353894603n","ts":1798418960}
+{"t":"ask","id":4710,"round":106,"tx":"9d638038929512c5077c82e432420fa160f7e63ebfb21f9a37086c5eedf5f993","kind":"price","source":"A","asset":1,"price":"107834635149541n","ts":1798418960}
+{"t":"ask","id":4711,"round":106,"tx":"5e2cdbb933270109876eb80c3bf468571f1b9759b6ef01ac43353f3c6d1b2de1","kind":"price","source":"B","asset":0,"price":"11133410949494n","ts":1798418960}
+{"t":"ask","id":4712,"round":106,"tx":"1adcd83e8ef4046f044acb4904195875116daf31e7b1fb6422a1c2ce3c42c90b","kind":"price","source":"B","asset":1,"price":"108395983645160n","ts":1798418960}
+{"t":"ask","id":4713,"round":106,"tx":"7e5d5081393e9b13bbdfc0ab1588ff712b8cba1bfb02c899d945e28872682549","kind":"call","aim":"normal","call":{"who":"lender 1","pool":"locked","via":"pool","list":[[1,0,"8249546698n"]]},"says":"Done","because":""}
+{"t":"ask","id":4714,"round":106,"tx":"5c8d41dfa21a0c211a1a112865cf14dbc2c7edeaeb4d4b57448bfe36c346283f","kind":"call","aim":"normal","call":{"who":"careful 2","pool":"locked","via":"door","list":[[2,0,"47303470122n"],[4,1,"847946023n"]]},"says":"Refused: CannotJudge (XLM)","because":"only 6 earlier prices"}
+{"t":"ask","id":4715,"round":106,"tx":"361901da0a584f2843834e311a8210e28e9fb5343376957f6c0d52c4b76ed492","kind":"call","aim":"normal","call":{"who":"careful 3","pool":"locked","via":"door","list":[[4,0,"2743167542n"]]},"says":"Refused: CannotJudge (XLM)","because":"only 6 earlier prices"}
+{"t":"ask","id":4716,"round":106,"tx":"306ca2daf5ea36423493dc802839b4d3d44a1877ccce11806c8c24fb11dbbeb6","kind":"call","aim":"normal","call":{"who":"limit","pool":"locked","via":"door","list":[[5,1,"110774128n"]]},"says":"Done","because":""}
+{"t":"ask","id":4717,"round":106,"tx":"4dbb871168eeee57c864a525c1050e6bc6873de6aece26e9a57238e1a187c141","kind":"call","aim":"normal","call":{"who":"small parts","pool":"locked","via":"door","list":[[5,1,"22929434n"],[3,0,"582761715n"]]},"says":"Refused: CannotJudge (XLM)","because":"only 6 earlier prices"}
+{"t":"ask","id":4718,"round":106,"tx":"a7b6c55fe1bc8bc73f2da8a2793ef519380c7913b16d89f4adb040c57b2509b7","kind":"call","aim":"normal","call":{"who":"all in one","pool":"locked","via":"door","list":[[2,0,"10817645619n"],[4,1,"338215113n"],[5,1,"338216113n"],[3,0,"21635291238n"]]},"says":"Done","because":"it ends without a debt, so the price does not matter"}
+{"t":"got","id":4710,"ledger":6479061,"place":12,"time":1798418965,"answer":"Done","fee":"10300n"}
+{"t":"got","id":4709,"ledger":6479061,"place":17,"time":1798418965,"answer":"Done","fee":"10300n"}
+{"t":"got","id":4712,"ledger":6479061,"place":18,"time":1798418965,"answer":"Done","fee":"10108n"}
+{"t":"got","id":4711,"ledger":6479061,"place":21,"time":1798418965,"answer":"Done","fee":"10080n"}
+{"t":"got","id":4715,"ledger":6479061,"place":25,"time":1798418965,"answer":"Refused: CannotJudge (XLM)","fee":"39118n","again":"Refused: CannotJudge (XLM)"}
+{"t":"got","id":4718,"ledger":6479061,"place":27,"time":1798418965,"answer":"Done","fee":"46006n","again":"Done"}
+{"t":"got","id":4714,"ledger":6479061,"place":30,"time":1798418965,"answer":"Refused: CannotJudge (XLM)","fee":"40339n","again":"Refused: CannotJudge (XLM)"}
+{"t":"got","id":4713,"ledger":6479061,"place":31,"time":1798418965,"answer":"Done","fee":"39126n","again":"Done"}
+{"t":"got","id":4716,"ledger":6479061,"place":32,"time":1798418965,"answer":"Done","fee":"40774n","again":"Done"}
+{"t":"got","id":4717,"ledger":6479061,"place":40,"time":1798418965,"answer":"Refused: CannotJudge (XLM)","fee":"40339n","again":"Refused: CannotJudge (XLM)"}
+{"t":"round","round":107,"at":"2026-12-28T00:49:25.000Z","false":null}
+{"t":"ask","id":4719,"round":107,"tx":"d2e2e5374970f2dedccce09a1cdcc44dc8745c1d8d134abd2adb15e24ad55357","kind":"price","source":"A","asset":0,"price":"11093958025330n","ts":1798418965}
+{"t":"ask","id":4720,"round":107,"tx":"21ea4aa49b3b46e366f0a4ed1af122cf0b36f116bb8f3dff9f2d463e90e6c9e4","kind":"price","source":"A","asset":1,"price":"107821789982959n","ts":1798418965}
+{"t":"ask","id":4721,"round":107,"tx":"d6dc208439e453e1213aceef13a915ee3234f3e1a1d76ee0e41258348a7553be","kind":"price","source":"B","asset":0,"price":"11104197870147n","ts":1798418965}
+{"t":"ask","id":4722,"round":107,"tx":"ac9ac5f06d45527e85b19fe5488fe285be32c72f8bc4f8d1b434b9f28ccebf0a","kind":"price","source":"B","asset":1,"price":"108383802629595n","ts":1798418965}
+{"t":"got","id":4721,"ledger":6479062,"place":6,"time":1798418970,"answer":"Done","fee":"10080n"}
+{"t":"got","id":4722,"ledger":6479062,"place":9,"time":1798418970,"answer":"Done","fee":"10108n"}
+{"t":"got","id":4720,"ledger":6479062,"place":10,"time":1798418970,"answer":"Done","fee":"10300n"}
+{"t":"got","id":4719,"ledger":6479062,"place":20,"time":1798418970,"answer":"Done","fee":"10300n"}
+{"t":"round","round":108,"at":"2026-12-28T00:49:30.000Z","false":null}
+{"t":"ask","id":4723,"round":108,"tx":"60bf42d4464a2303c90faf4caeb830898c183a2228978a248fe08a0df43a4d66","kind":"price","source":"A","asset":0,"price":"11075682131780n","ts":1798418970}
+{"t":"ask","id":4724,"round":108,"tx":"b965f1122328f9a2bcf23d85579e666bedff95d24b61754a719e87a9bdb822b0","kind":"price","source":"A","asset":1,"price":"107816719437665n","ts":1798418970}
+{"t":"ask","id":4725,"round":108,"tx":"ae3a03eea6f4d29523dcbb94b433574667c09eac22650038129c9af0143d5e78","kind":"price","source":"B","asset":0,"price":"11080853088011n","ts":1798418970}
+{"t":"ask","id":4726,"round":108,"tx":"3dda553474364d795938fae7e8dc273cc8f2eebadcc84f2e2a17088cf9492e00","kind":"price","source":"B","asset":1,"price":"108389334487859n","ts":1798418970}
+{"t":"got","id":4723,"ledger":6479063,"place":16,"time":1798418975,"answer":"Done","fee":"10300n"}
+{"t":"got","id":4726,"ledger":6479063,"place":18,"time":1798418975,"answer":"Done","fee":"10108n"}
+{"t":"got","id":4724,"ledger":6479063,"place":26,"time":1798418975,"answer":"Done","fee":"10300n"}
+{"t":"got","id":4725,"ledger":6479063,"place":28,"time":1798418975,"answer":"Done","fee":"10080n"}
+{"t":"round","round":109,"at":"2026-12-28T00:49:35.000Z","false":"one source"}
+{"t":"ask","id":4727,"round":109,"tx":"8f7db01467f0bb0b1b71bbe5b8358d666562ce46059f378633a4fb59cd70a566","kind":"price","source":"A","asset":0,"price":"11059369684469n","ts":1798418975}
+{"t":"ask","id":4728,"round":109,"tx":"6e6b93e76ca8a207767c1eb538446188d4a77497c7bac03e757873c79035e929","kind":"price","source":"A","asset":1,"price":"107812850172028n","ts":1798418975}
+{"t":"ask","id":4729,"round":109,"tx":"5ecc7d46b89c5cd0c98d4af06dde10b3daddd226ab028a339a64e287ebcda065","kind":"price","source":"B","asset":0,"price":"11062479121829n","ts":1798418975}
+{"t":"ask","id":4730,"round":109,"tx":"21deb8b407b68998c44785c561a6c8ae219ec146dda8b972360031269ae76cc9","kind":"price","source":"B","asset":1,"price":"162572378385322n","ts":1798418975}
+{"t":"ask","id":4731,"round":109,"tx":"00767e277aa43ce90698938c56428be161ef62754ecd0c1beaf4137c2a262102","kind":"call","aim":"normal","call":{"who":"lender 2","pool":"locked","via":"door","list":[[1,1,"17265386238n"]]},"says":"Done","because":""}
+{"t":"ask","id":4732,"round":109,"tx":"22c326c040d20765cb52816fc109910982f990156e7eeeccc2307d28d50fb5bb","kind":"call","aim":"normal","call":{"who":"careful 2","pool":"locked","via":"door","list":[[2,0,"56575792154n"],[4,1,"456742107n"]]},"says":"Refused: CannotJudge (XLM)","because":"only 8 earlier prices"}
+{"t":"ask","id":4733,"round":109,"tx":"60073c34b1283fafcd36dc3773427d9400e0d7a7f5e567ba4b8b3f72df82ae7f","kind":"call","aim":"normal","call":{"who":"careful 3","pool":"locked","via":"door","list":[[2,1,"181914027n"]]},"says":"Done","because":""}
+{"t":"ask","id":4734,"round":109,"tx":"6686b273102cc0282a7702a1105d45e6469e8e018a2174fdc306c76ae814148a","kind":"call","aim":"too much","call":{"who":"limit","pool":"locked","via":"door","list":[[3,0,"65716775277n"]]},"says":"Refused: CannotJudge (XLM)","because":"only 8 earlier prices"}
+{"t":"ask","id":4735,"round":109,"tx":"767892afd9697fad0a4e09cb5317201fe5a4469a3c5ce5074e5fd8da6551a33d","kind":"call","aim":"normal","call":{"who":"flash loans","pool":"locked","via":"door","list":[[5,0,"65707080269n"]],"flash":[0,"65641438731n"]},"says":"Done","because":"it ends without a debt, so the price does not matter"}
+{"t":"ask","id":4736,"round":109,"tx":"5594b7ea253463380986c581e25bab6e6d7f717a38f18f4d25dd8a139c18bd3f","kind":"call","aim":"normal","call":{"who":"all in one","pool":"locked","via":"door","list":[[2,0,"57617667109n"],[4,1,"1765731088n"]]},"says":"Refused: CannotJudge (XLM)","because":"only 8 earlier prices"}
+{"t":"got","id":4731,"ledger":6479064,"place":8,"time":1798418980,"answer":"Done","fee":"40446n","again":"Done"}
+{"t":"got","id":4735,"ledger":6479064,"place":13,"time":1798418980,"answer":"Done","fee":"49083n","again":"Done"}
+{"t":"got","id":4727,"ledger":6479064,"place":14,"time":1798418980,"answer":"Done","fee":"10300n"}
+{"t":"got","id":4728,"ledger":6479064,"place":17,"time":1798418980,"answer":"Done","fee":"10300n"}
+{"t":"got","id":4733,"ledger":6479064,"place":18,"time":1798418980,"answer":"Done","fee":"40803n","again":"Done"}
+{"t":"got","id":4734,"ledger":6479064,"place":24,"time":1798418980,"answer":"contract #1205","fee":"38483n","again":"contract #1205"}
+{"t":"got","id":4730,"ledger":6479064,"place":25,"time":1798418980,"answer":"Done","fee":"10108n"}
+{"t":"got","id":4736,"ledger":6479064,"place":31,"time":1798418980,"answer":"Refused: Abnormal (sEURC)","fee":"40339n","again":"Refused: Abnormal (sEURC)"}
+{"t":"got","id":4729,"ledger":6479064,"place":32,"time":1798418980,"answer":"Done","fee":"10080n"}
+{"t":"got","id":4732,"ledger":6479064,"place":37,"time":1798418980,"answer":"Refused: Abnormal (sEURC)","fee":"40339n","again":"Refused: Abnormal (sEURC)"}
+{"t":"books","ledger":6479064,"differences":[]}
+{"t":"round","round":110,"at":"2026-12-28T00:49:40.000Z","false":"one source"}
+{"t":"ask","id":4737,"round":110,"tx":"0955636cf3750fdc0ffd228da202950a9cb7763eaa0791cfeb69b907dd58128d","kind":"price","source":"A","asset":0,"price":"11018814274101n","ts":1798418980}
+{"t":"ask","id":4738,"round":110,"tx":"d65bcbb5a5d68c93b97917d38a6281d1768db8090e2de8982d49d8743b07f0c4","kind":"price","source":"A","asset":1,"price":"107798868160741n","ts":1798418980}
+{"t":"ask","id":4739,"round":110,"tx":"dbb87512ee1c15d9c291f0afac65e9ce303579acbb1b8ff725ee9947661882c0","kind":"price","source":"B","asset":0,"price":"11026171320082n","ts":1798418980}
+{"t":"ask","id":4740,"round":110,"tx":"589fdff77eaebd7d43d1d09718d2f7ddf79c06fd5ca5fcab825f3bacd50fd624","kind":"price","source":"B","asset":1,"price":"162584001697147n","ts":1798418980}
+{"t":"got","id":4737,"ledger":6479065,"place":7,"time":1798418985,"answer":"Done","fee":"10300n"}
+{"t":"got","id":4739,"ledger":6479065,"place":23,"time":1798418985,"answer":"Done","fee":"10080n"}
+{"t":"got","id":4738,"ledger":6479065,"place":26,"time":1798418985,"answer":"Done","fee":"10300n"}
+{"t":"got","id":4740,"ledger":6479066,"place":17,"time":1798418990,"answer":"Done","fee":"10108n"}
+{"t":"round","round":111,"at":"2026-12-28T00:49:50.000Z","false":"one source"}
+{"t":"ask","id":4741,"round":111,"tx":"46737310ccf98c97d39061c6fa113909bb96d2827fd472d4e72df2fcc9388e9e","kind":"price","source":"A","asset":0,"price":"11010228320635n","ts":1798418990}
+{"t":"ask","id":4742,"round":111,"tx":"c95b2e6af470d61fee85e99c95a02c775b7c0de5c18c3cc91ba421c2af9f42d1","kind":"price","source":"A","asset":1,"price":"107801193173265n","ts":1798418990}
+{"t":"ask","id":4743,"round":111,"tx":"e12069d15a82f49fde640f44b25a35c5384ac006700abe011b231600d664fa17","kind":"price","source":"B","asset":0,"price":"11023159877059n","ts":1798418990}
+{"t":"ask","id":4744,"round":111,"tx":"244a9d5e18ce40bcf15aafc721ade6a18e45d85d623ca693a786af6196415da4","kind":"price","source":"B","asset":1,"price":"162591715341804n","ts":1798418990}
+{"t":"got","id":4744,"ledger":6479067,"place":5,"time":1798418995,"answer":"Done","fee":"10108n"}
+{"t":"got","id":4743,"ledger":6479067,"place":9,"time":1798418995,"answer":"Done","fee":"10080n"}
+{"t":"got","id":4742,"ledger":6479067,"place":15,"time":1798418995,"answer":"Done","fee":"10300n"}
+{"t":"got","id":4741,"ledger":6479067,"place":18,"time":1798418995,"answer":"Done","fee":"10300n"}
+{"t":"ask","id":4745,"round":111,"tx":"a7a4f377e877e0af6c93cba076fc22d15911e528c01c66a816d4f1af5735aa2b","kind":"call","aim":"normal","call":{"who":"lender 1","pool":"locked","via":"door","list":[[0,1,"111264609316n"]]},"says":"Done","because":""}
+{"t":"ask","id":4746,"round":111,"tx":"9a02af880820883bc68c377cd01b1d509cd6472c3af228b1dab2af065dd3d303","kind":"call","aim":"normal","call":{"who":"lender 2","pool":"locked","via":"door","list":[[1,0,"15626407408n"]]},"says":"Done","because":""}
+{"t":"ask","id":4747,"round":111,"tx":"f5a0c4881c989a74d0fb786213ba778894b3942b3b5e573a27afa4ceed0a82f9","kind":"call","aim":"normal","call":{"who":"careful 2","pool":"locked","via":"door","list":[[2,0,"40580224559n"],[4,1,"731246787n"]]},"says":"Refused: Abnormal (sEURC)","because":"the two sources are 33.69% apart on sEURC"}
+{"t":"ask","id":4748,"round":111,"tx":"05d8d79fa458e7fe4b63f8a80c89799bd562a336a8c06e56855dade3da2a5a57","kind":"call","aim":"normal","call":{"who":"careful 3","pool":"locked","via":"door","list":[[5,0,"67723983n"]]},"says":"Done","because":""}
+{"t":"ask","id":4749,"round":111,"tx":"f3a854b24c761465b87cdcd9d0d96753294bb3118efa3896b51c23b9a5c89123","kind":"call","aim":"normal","call":{"who":"limit","pool":"locked","via":"door","list":[[5,1,"114020907n"]]},"says":"Done","because":""}
+{"t":"got","id":4748,"ledger":6479068,"place":6,"time":1798419000,"answer":"Done","fee":"40637n","again":"Done"}
+{"t":"got","id":4745,"ledger":6479068,"place":7,"time":1798419000,"answer":"Done","fee":"40801n","again":"Done"}
+{"t":"got","id":4747,"ledger":6479068,"place":9,"time":1798419000,"answer":"Refused: Abnormal (sEURC)","fee":"40339n","again":"Refused: Abnormal (sEURC)"}
+{"t":"got","id":4746,"ledger":6479068,"place":13,"time":1798419000,"answer":"Done","fee":"40309n","again":"Done"}
+{"t":"got","id":4749,"ledger":6479068,"place":25,"time":1798419000,"answer":"Done","fee":"40774n","again":"Done"}
+{"t":"ask","id":4750,"round":111,"tx":"8a0e222d663983e1fd1e2b613c02d64a674b43d5c1dec2c95c523a8ac9954c99","kind":"call","aim":"normal","call":{"who":"lender 1","pool":"locked","via":"pool","list":[[0,0,"18818198896n"]]},"says":"Done","because":""}
+{"t":"ask","id":4751,"round":111,"tx":"46edbf8fd11616b8bdc1254879346a077cb809c4cd85c65744649b4e1fb45e6d","kind":"call","aim":"normal","call":{"who":"careful 2","pool":"locked","via":"door","list":[[2,0,"67379535756n"],[4,1,"1477491904n"]]},"says":"Refused: Abnormal (sEURC)","because":"the two sources are 33.69% apart on sEURC"}
+{"t":"ask","id":4752,"round":111,"tx":"f881973966cf695deb319260733890b91168db3ef8edb658fe5b38ca02070daf","kind":"call","aim":"normal","call":{"who":"careful 3","pool":"locked","via":"door","list":[[5,0,"156852766n"]]},"says":"Done","because":""}
+{"t":"ask","id":4753,"round":111,"tx":"fb2f8e165f23382452736fbdc27f358b2841ccca507a6b2dd53aa31aa3b35c33","kind":"call","aim":"normal","call":{"who":"small parts","pool":"locked","via":"door","list":[[5,1,"53566409n"],[3,0,"1361413946n"]]},"says":"Refused: Abnormal (sEURC)","because":"the two sources are 33.69% apart on sEURC"}
+{"t":"ask","id":4754,"round":111,"tx":"7c81e9271852dcff95623b84fb4bbb68cc0b92a475bda6bf90b49fdc2de06704","kind":"call","aim":"normal","call":{"who":"all in one","pool":"locked","via":"door","list":[[2,0,"60105800272n"],[4,1,"587490231n"],[5,1,"587491231n"],[3,0,"120211600544n"]]},"says":"Done","because":"it ends without a debt, so the price does not matter"}
+{"t":"got","id":4752,"ledger":6479069,"place":15,"time":1798419005,"answer":"Done","fee":"40637n","again":"Done"}
+{"t":"got","id":4754,"ledger":6479069,"place":26,"time":1798419005,"answer":"Done","fee":"46006n","again":"Done"}
+{"t":"got","id":4753,"ledger":6479069,"place":39,"time":1798419005,"answer":"Refused: Abnormal (sEURC)","fee":"40339n","again":"Refused: Abnormal (sEURC)"}
+{"t":"got","id":4750,"ledger":6479069,"place":41,"time":1798419005,"answer":"Done","fee":"39483n","again":"Done"}
+{"t":"got","id":4751,"ledger":6479069,"place":55,"time":1798419005,"answer":"Refused: Abnormal (sEURC)","fee":"40339n","again":"Refused: Abnormal (sEURC)"}
+{"t":"ask","id":4755,"round":111,"tx":"9cabddf9172d7560a51f5c31913e047c2aa096e42c9ffd805ebacd5b658f4013","kind":"call","aim":"normal","call":{"who":"careful 1","pool":"locked","via":"door","list":[[5,1,"32240516n"]]},"says":"Done","because":""}
+{"t":"ask","id":4756,"round":111,"tx":"19f5a38957c15b3cec8bc94176cffaa644090f8dd2c313efd01970ac0f0ebba8","kind":"call","aim":"normal","call":{"who":"careful 2","pool":"locked","via":"door","list":[[2,0,"42766433511n"],[4,1,"867285566n"]]},"says":"Refused: Abnormal (sEURC)","because":"the two sources are 33.69% apart on sEURC"}
+{"t":"ask","id":4757,"round":111,"tx":"d3d4645a179c32c1dcd310015a874d203f5f5a8dc089a8cafe28698fd114be13","kind":"call","aim":"too much","call":{"who":"limit","pool":"locked","via":"door","list":[[4,1,"4887628111n"]]},"says":"Refused: Abnormal (sEURC)","because":"the two sources are 33.69% apart on sEURC"}
+{"t":"ask","id":4758,"round":111,"tx":"978ca6cfe8cd790fe971e9a62f453df0f082493c4fa715b5c23ab575c9877e43","kind":"call","aim":"normal","call":{"who":"all in one","pool":"locked","via":"door","list":[[2,0,"60963311824n"],[4,1,"2722576434n"],[5,1,"2722577434n"],[3,0,"121926623648n"]]},"says":"Done","because":"it ends without a debt, so the price does not matter"}
+{"t":"got","id":4757,"ledger":6479070,"place":11,"time":1798419010,"answer":"Refused: Abnormal (sEURC)","fee":"39118n","again":"Refused: Abnormal (sEURC)"}
+{"t":"got","id":4756,"ledger":6479070,"place":21,"time":1798419010,"answer":"Refused: Abnormal (sEURC)","fee":"40339n","again":"Refused: Abnormal (sEURC)"}
+{"t":"got","id":4758,"ledger":6479070,"place":24,"time":1798419010,"answer":"Done","fee":"46006n","again":"Done"}
+{"t":"got","id":4755,"ledger":6479070,"place":38,"time":1798419010,"answer":"Done","fee":"40774n","again":"Done"}
+{"t":"ask","id":4759,"round":111,"tx":"bd57c1e5f2ce884d6aab092ad64dc461e840be2fde93950d7e383becd911a991","kind":"call","aim":"normal","call":{"who":"lender 2","pool":"locked","via":"door","list":[[0,1,"475915029499n"]]},"says":"Done","because":""}
+{"t":"ask","id":4760,"round":111,"tx":"691762a40c411cc4865ff87569e5e53ce09ac89f7fe3e12e6218f05bbacc14c3","kind":"call","aim":"normal","call":{"who":"limit","pool":"locked","via":"door","list":[[3,0,"67165245085n"]]},"says":"Refused: Abnormal (sEURC)","because":"the two sources are 33.69% apart on sEURC"}
+{"t":"ask","id":4761,"round":111,"tx":"6bf29dd5a6ae4a0661b34af0a6ed72f16837d0bdc0fc9537405b2060b6cc037f","kind":"call","aim":"normal","call":{"who":"small parts","pool":"locked","via":"door","list":[[5,1,"62513462n"],[3,0,"1588807236n"]]},"says":"Refused: Abnormal (sEURC)","because":"the two sources are 33.69% apart on sEURC"}
+{"t":"got","id":4759,"ledger":6479071,"place":14,"time":1798419015,"answer":"Done","fee":"40803n","again":"Done"}
+{"t":"got","id":4760,"ledger":6479071,"place":26,"time":1798419015,"answer":"Refused: Abnormal (sEURC)","fee":"39118n","again":"Refused: Abnormal (sEURC)"}
+{"t":"got","id":4761,"ledger":6479071,"place":27,"time":1798419015,"answer":"Refused: Abnormal (sEURC)","fee":"40339n","again":"Refused: Abnormal (sEURC)"}
+{"t":"ask","id":4762,"round":111,"tx":"c127d2ee7d697146395a0fc6996db188565a1208463a75852896cfbf1ecae065","kind":"call","aim":"normal","call":{"who":"lender 1","pool":"locked","via":"door","list":[[1,1,"193044324176n"]]},"says":"Done","because":""}
+{"t":"ask","id":4763,"round":111,"tx":"60036c8215eda302b3e748c4b29f5c5af20fee9c9b12178a1cd0e8377528f113","kind":"call","aim":"normal","call":{"who":"lender 2","pool":"locked","via":"pool","list":[[1,1,"1179050719020n"]]},"says":"Done","because":""}
+{"t":"ask","id":4764,"round":111,"tx":"91bd912baaaacdeccb9a70bf46e5908a321586c1551ed1a3065c821f67698341","kind":"call","aim":"normal","call":{"who":"careful 3","pool":"locked","via":"door","list":[[4,0,"3706103065n"]]},"says":"Refused: Abnormal (sEURC)","because":"the two sources are 33.69% apart on sEURC"}
+{"t":"ask","id":4765,"round":111,"tx":"2f3265db98dc03c74e24e5dfd21cca48acbc6e2a1bca69faf0729e805aed3146","kind":"call","aim":"normal","call":{"who":"flash loans","pool":"locked","via":"door","list":[[5,1,"63620516034n"]],"flash":[1,"63556958976n"]},"says":"Done","because":"it ends without a debt, so the price does not matter"}
+{"t":"got","id":4763,"ledger":6479072,"place":12,"time":1798419020,"answer":"Done","fee":"39197n","again":"Done"}
+{"t":"got","id":4764,"ledger":6479072,"place":13,"time":1798419020,"answer":"Refused: Abnormal (sEURC)","fee":"39118n","again":"Refused: Abnormal (sEURC)"}
+{"t":"got","id":4765,"ledger":6479072,"place":14,"time":1798419020,"answer":"Done","fee":"49493n","again":"Done"}
+{"t":"got","id":4762,"ledger":6479072,"place":38,"time":1798419020,"answer":"Done","fee":"40444n","again":"Done"}
+{"t":"ask","id":4766,"round":111,"tx":"44f1e985a7fe2c49ed9a47626738d1b9815b5884c5028eabc5fa4c2102820f50","kind":"call","aim":"too much","call":{"who":"limit","pool":"locked","via":"door","list":[[4,1,"4887630091n"]]},"says":"Refused: Abnormal (sEURC)","because":"the two sources are 33.69% apart on sEURC"}
+{"t":"ask","id":4767,"round":111,"tx":"f3883e1b95e3022c8b2619e10a2affd7386983ee003fc5e51045473a79b2f1f9","kind":"call","aim":"normal","call":{"who":"small parts","pool":"locked","via":"door","list":[[5,1,"54666383n"],[3,0,"1389370243n"]]},"says":"Refused: Abnormal (sEURC)","because":"the two sources are 33.69% apart on sEURC"}
+{"t":"got","id":4767,"ledger":6479073,"place":54,"time":1798419025,"answer":"Refused: Abnormal (sEURC)","fee":"40339n","again":"Refused: Abnormal (sEURC)"}
+{"t":"got","id":4766,"ledger":6479073,"place":55,"time":1798419025,"answer":"Refused: Abnormal (sEURC)","fee":"39118n","again":"Refused: Abnormal (sEURC)"}
+{"t":"ask","id":4768,"round":111,"tx":"e5e8aeab9a57a7580304e80cad1d8567747af778d56c05ff68997ec607618ab1","kind":"call","aim":"normal","call":{"who":"careful 2","pool":"locked","via":"door","list":[[2,0,"31820854165n"],[4,1,"829881631n"]]},"says":"Refused: Abnormal (sEURC)","because":"the two sources are 33.69% apart on sEURC"}
+{"t":"ask","id":4769,"round":111,"tx":"8a5403aa344fccf7dddab4c5988c5d07aaed21f7ce4eeda12b095e5b778693e9","kind":"call","aim":"normal","call":{"who":"limit","pool":"locked","via":"door","list":[[5,1,"82606766n"]]},"says":"Done","because":""}
+{"t":"ask","id":4770,"round":111,"tx":"4e8868a3a1432460a3040e3d58808b42c311ee34c9ebf1c63aa9bc44d484f219","kind":"call","aim":"normal","call":{"who":"small parts","pool":"locked","via":"door","list":[[5,1,"61080771n"],[3,0,"1552394738n"]]},"says":"Refused: Abnormal (sEURC)","because":"the two sources are 33.69% apart on sEURC"}
+{"t":"ask","id":4771,"round":111,"tx":"dd342b64d5d73ae2e9e4c6b12a006f82f401782d53781a8eb9b603e60fb3c814","kind":"call","aim":"normal","call":{"who":"flash loans","pool":"locked","via":"door","list":[[5,0,"84971079377n"]],"flash":[0,"84886193084n"]},"says":"Done","because":""}
+{"t":"got","id":4771,"ledger":6479074,"place":11,"time":1798419030,"answer":"Done","fee":"49864n","again":"Done"}
+{"t":"got","id":4770,"ledger":6479074,"place":14,"time":1798419030,"answer":"Refused: Abnormal (sEURC)","fee":"40339n","again":"Refused: Abnormal (sEURC)"}
+{"t":"got","id":4769,"ledger":6479074,"place":18,"time":1798419030,"answer":"Done","fee":"40774n","again":"Done"}
+{"t":"got","id":4768,"ledger":6479074,"place":45,"time":1798419030,"answer":"Refused: Abnormal (sEURC)","fee":"40339n","again":"Refused: Abnormal (sEURC)"}
+{"t":"ask","id":4772,"round":111,"tx":"41798c513bb1a627531fb7139c651b2dc9b02843385b58d7f344a088b5bff68d","kind":"call","aim":"past the door","call":{"who":"careful 1","pool":"locked","via":"pool","list":[[4,1,"947014614n"]]},"says":"contract #1224","because":"the pool is closed: nobody may borrow, or take collateral out while in debt, past the door"}
+{"t":"ask","id":4773,"round":111,"tx":"da776b11b65b09a425ec19ca2aa19bb1f61fe3588d8e8fd04c5c6cfa14ab7b98","kind":"call","aim":"normal","call":{"who":"careful 2","pool":"locked","via":"door","list":[[2,0,"53878560766n"],[4,1,"609265111n"]]},"says":"Refused: Abnormal (sEURC)","because":"the two sources are 33.69% apart on sEURC"}
+{"t":"ask","id":4774,"round":111,"tx":"f877907f79b905bda70733c053618a6651141b1317871e5171651a0411ca9f86","kind":"call","aim":"normal","call":{"who":"limit","pool":"locked","via":"door","list":[[5,1,"99409291n"]]},"says":"Done","because":""}
+{"t":"ask","id":4775,"round":111,"tx":"bbbd26c67ca2cc0fb7ef9a2af9898d03a271bbb12097b253c0636364883c320b","kind":"call","aim":"normal","call":{"who":"flash loans","pool":"locked","via":"door","list":[[5,1,"171068484347n"]],"flash":[1,"170897586661n"]},"says":"Done","because":"it ends without a debt, so the price does not matter"}
+{"t":"got","id":4772,"ledger":6479075,"place":11,"time":1798419035,"answer":"contract #1224","fee":"37751n","again":"contract #1224"}
+{"t":"got","id":4774,"ledger":6479075,"place":20,"time":1798419035,"answer":"Done","fee":"40774n","again":"Done"}
+{"t":"got","id":4773,"ledger":6479075,"place":26,"time":1798419035,"answer":"Refused: Abnormal (sEURC)","fee":"40339n","again":"Refused: Abnormal (sEURC)"}
+{"t":"got","id":4775,"ledger":6479075,"place":30,"time":1798419035,"answer":"Done","fee":"49493n","again":"Done"}
+{"t":"ask","id":4776,"round":111,"tx":"e627a399fc19a93f4fe40a1a243d9aa32e2499ab7c982b6323c737a8455dab3c","kind":"call","aim":"normal","call":{"who":"lender 1","pool":"locked","via":"door","list":[[1,1,"174057028563n"]]},"says":"Done","because":""}
+{"t":"ask","id":4777,"round":111,"tx":"0671311582467ce71582c533290c79af3c3b79cc1529c535656ef83f663b02dd","kind":"call","aim":"normal","call":{"who":"lender 2","pool":"locked","via":"pool","list":[[0,0,"23755539213n"]]},"says":"Done","because":""}
+{"t":"ask","id":4778,"round":111,"tx":"3e86bf6d8e677a86d027138800a9911bf52a687fc55b25d9ac7b42bdb899dd1e","kind":"call","aim":"normal","call":{"who":"careful 1","pool":"locked","via":"door","list":[[5,1,"11959540n"]]},"says":"Done","because":""}
+{"t":"ask","id":4779,"round":111,"tx":"e33c2c4e8a261b844f830a8e9e692b0248233b288dcea6baaabedcff864d290e","kind":"call","aim":"normal","call":{"who":"careful 2","pool":"locked","via":"door","list":[[2,0,"51467215733n"],[4,1,"712887282n"]]},"says":"Refused: Abnormal (sEURC)","because":"the two sources are 33.69% apart on sEURC"}
+{"t":"ask","id":4780,"round":111,"tx":"e849ba2373b8a8dc1ea51a8ae507115a02130b3a38fecba7c73a07a6543f8927","kind":"call","aim":"normal","call":{"who":"careful 3","pool":"locked","via":"door","list":[[2,1,"116146509n"]]},"says":"Done","because":""}
+{"t":"ask","id":4781,"round":111,"tx":"3a925af8a5674827c4e0a1ff7700748989ef23fcf4bcee47b68b4696ebbeb1f7","kind":"call","aim":"normal","call":{"who":"small parts","pool":"locked","via":"door","list":[[5,1,"66399277n"],[3,0,"1687566899n"]]},"says":"Refused: Abnormal (sEURC)","because":"the two sources are 33.69% apart on sEURC"}
+{"t":"ask","id":4782,"round":111,"tx":"2ef2125a2441ad955db2e1879181d44ce09737ca1deef798374372ce88eab0cc","kind":"call","aim":"normal","call":{"who":"flash loans","pool":"locked","via":"pool","list":[[5,1,"250087200844n"]],"flash":[1,"249837363381n"]},"says":"Done","because":""}
+{"t":"got","id":4782,"ledger":6479076,"place":13,"time":1798419040,"answer":"Done","fee":"48791n","again":"Done"}
+{"t":"got","id":4777,"ledger":6479076,"place":16,"time":1798419040,"answer":"Done","fee":"39417n","again":"Done"}
+{"t":"got","id":4780,"ledger":6479076,"place":18,"time":1798419040,"answer":"Done","fee":"40803n","again":"Done"}
+{"t":"got","id":4778,"ledger":6479076,"place":25,"time":1798419040,"answer":"Done","fee":"40774n","again":"Done"}
+{"t":"got","id":4781,"ledger":6479076,"place":26,"time":1798419040,"answer":"Refused: Abnormal (sEURC)","fee":"40339n","again":"Refused: Abnormal (sEURC)"}
+{"t":"got","id":4779,"ledger":6479076,"place":37,"time":1798419040,"answer":"Refused: Abnormal (sEURC)","fee":"40339n","again":"Refused: Abnormal (sEURC)"}
+{"t":"got","id":4776,"ledger":6479076,"place":39,"time":1798419040,"answer":"Done","fee":"40444n","again":"Done"}
+{"t":"ask","id":4783,"round":111,"tx":"e28fa4a7cf6e856f629a56716ddd63759ea1b0f8545a1332660d964eb456e77f","kind":"call","aim":"normal","call":{"who":"lender 1","pool":"locked","via":"pool","list":[[0,1,"244806068648n"]]},"says":"Done","because":""}
+{"t":"ask","id":4784,"round":111,"tx":"92119a346277bf3d37892fb0908efacb23636b1bd2534f836c698cc0675794fe","kind":"call","aim":"normal","call":{"who":"lender 2","pool":"locked","via":"pool","list":[[0,1,"533931006193n"]]},"says":"Done","because":""}
+{"t":"ask","id":4785,"round":111,"tx":"8f58b87bdf0485eb7369ee230c272bda57830c37b3278d195dffa7a42b6c3b42","kind":"call","aim":"normal","call":{"who":"limit","pool":"locked","via":"door","list":[[4,1,"5069641124n"]]},"says":"Refused: Abnormal (sEURC)","because":"the two sources are 33.69% apart on sEURC"}
+{"t":"got","id":4783,"ledger":6479077,"place":12,"time":1798419045,"answer":"Done","fee":"39620n","again":"Done"}
+{"t":"got","id":4784,"ledger":6479077,"place":21,"time":1798419045,"answer":"Done","fee":"92415n","again":"Done"}
+{"t":"got","id":4785,"ledger":6479077,"place":31,"time":1798419045,"answer":"Refused: Abnormal (sEURC)","fee":"39118n","again":"Refused: Abnormal (sEURC)"}
+{"t":"round","round":112,"at":"2026-12-28T00:50:50.000Z","false":"one source"}
+{"t":"ask","id":4786,"round":112,"tx":"16ece18f7989cc6095d35da21d4664737eea1206745daf330958a679f8647c55","kind":"price","source":"A","asset":0,"price":"11030036922837n","ts":1798419050}
+{"t":"ask","id":4787,"round":112,"tx":"500622064c9e47c85a5f4125d0cd6620c133d6e4c1a19e0b918e2d1a267fee04","kind":"price","source":"A","asset":1,"price":"107808719411352n","ts":1798419050}
+{"t":"ask","id":4788,"round":112,"tx":"427da6891629ff93562468b3f98ef1d001aaacc19c542924f2be2b8c90a0105c","kind":"price","source":"B","asset":0,"price":"11050757265088n","ts":1798419050}
+{"t":"ask","id":4789,"round":112,"tx":"7e0173b761ff1e95f9c2582d0eeffafc7977dee82a088f4703efe07ea1804bbe","kind":"price","source":"B","asset":1,"price":"162584472000120n","ts":1798419050}
+{"t":"ask","id":4790,"round":112,"tx":"29e54a54a26ca7a864cf8e1ced45f7a9a5b65354211e087b1f2cd6e612dae302","kind":"call","aim":"normal","call":{"who":"careful 3","pool":"locked","via":"door","list":[[2,1,"175375242n"]]},"says":"Done","because":""}
+{"t":"ask","id":4791,"round":112,"tx":"10e371b35ddc609edc1cf9c159e30f724aba4d2e343f1ffc9d66047024211ea5","kind":"call","aim":"normal","call":{"who":"small parts","pool":"locked","via":"door","list":[[5,1,"48579261n"],[3,0,"1234663317n"]]},"says":"Refused: Abnormal (sEURC)","because":"the two sources are 33.69% apart on sEURC"}
+{"t":"ask","id":4792,"round":112,"tx":"5b11c5d8b3ee3923182fcb79eb20a0cd3d4e1119eedaa2690f5f8840bd3dfed3","kind":"call","aim":"normal","call":{"who":"flash loans","pool":"locked","via":"door","list":[[5,0,"15815775946n"]],"flash":[0,"15799975871n"]},"says":"Done","because":""}
+{"t":"ask","id":4793,"round":112,"tx":"7ee9c168d6cc1cb6cfe50346897e9079f35da9fbbdf9bd1df4dac1ce6b64dafd","kind":"call","aim":"normal","call":{"who":"all in one","pool":"locked","via":"door","list":[[2,0,"29421571926n"],[4,1,"493944375n"],[5,1,"493945375n"],[3,0,"58843143852n"]]},"says":"Done","because":"it ends without a debt, so the price does not matter"}
+{"t":"got","id":4793,"ledger":6479079,"place":6,"time":1798419055,"answer":"Done","fee":"46006n","again":"Done"}
+{"t":"got","id":4788,"ledger":6479079,"place":11,"time":1798419055,"answer":"Done","fee":"10080n"}
+{"t":"got","id":4786,"ledger":6479079,"place":14,"time":1798419055,"answer":"Done","fee":"10300n"}
+{"t":"got","id":4787,"ledger":6479079,"place":17,"time":1798419055,"answer":"Done","fee":"10300n"}
+{"t":"got","id":4792,"ledger":6479079,"place":21,"time":1798419055,"answer":"Done","fee":"49864n","again":"Done"}
+{"t":"got","id":4791,"ledger":6479079,"place":23,"time":1798419055,"answer":"Refused: Abnormal (sEURC)","fee":"40339n","again":"Refused: Abnormal (sEURC)"}
+{"t":"got","id":4789,"ledger":6479079,"place":27,"time":1798419055,"answer":"Done","fee":"10108n"}
+{"t":"got","id":4790,"ledger":6479079,"place":33,"time":1798419055,"answer":"Done","fee":"40803n","again":"Done"}
+{"t":"ask","id":4794,"round":112,"tx":"2b32a0abde7df45849aeb20f6b38daf3ca9023767c8524b682c61481be1678e6","kind":"call","aim":"normal","call":{"who":"careful 1","pool":"locked","via":"pool","list":[[5,1,"11175375n"]]},"says":"Done","because":""}
+{"t":"ask","id":4795,"round":112,"tx":"b01c986013c1261afdf542b03498de0c8552b3b98dec4d7f54338960dabd45e2","kind":"call","aim":"normal","call":{"who":"careful 3","pool":"locked","via":"pool","list":[[5,0,"146694477n"]]},"says":"Done","because":""}
+{"t":"ask","id":4796,"round":112,"tx":"67d925012433398e85f2799874333ddfc1964bf1d3551c5dce0ef13840dc6b7b","kind":"call","aim":"normal","call":{"who":"limit","pool":"locked","via":"door","list":[[4,1,"5080478950n"]]},"says":"Refused: Abnormal (sEURC)","because":"the two sources are 33.69% apart on sEURC"}
+{"t":"ask","id":4797,"round":112,"tx":"74861b0de0367e9be3c0aa586756d74229eb84f341a11b0f24061af6fd37b755","kind":"call","aim":"normal","call":{"who":"flash loans","pool":"locked","via":"door","list":[[2,1,"4945559768n"],[5,0,"35327890489n"]],"flash":[0,"38546931860n"]},"says":"Refused: Abnormal (sEURC)","because":"the two sources are 33.69% apart on sEURC"}
+{"t":"got","id":4794,"ledger":6479080,"place":15,"time":1798419060,"answer":"Done","fee":"39593n","again":"Done"}
+{"t":"got","id":4796,"ledger":6479080,"place":20,"time":1798419060,"answer":"Refused: Abnormal (sEURC)","fee":"39118n","again":"Refused: Abnormal (sEURC)"}
+{"t":"got","id":4795,"ledger":6479080,"place":25,"time":1798419060,"answer":"Done","fee":"39456n","again":"Done"}
+{"t":"got","id":4797,"ledger":6479080,"place":36,"time":1798419060,"answer":"Refused: Abnormal (sEURC)","fee":"48052n","again":"Refused: Abnormal (sEURC)"}
+{"t":"ask","id":4798,"round":112,"tx":"037d98f2517a1d2aee92a1af7311b9ac973755373d4eac5e274c6e19f8fbe04a","kind":"call","aim":"normal","call":{"who":"careful 1","pool":"locked","via":"door","list":[[4,1,"294417412n"]]},"says":"Refused: Abnormal (sEURC)","because":"the two sources are 33.69% apart on sEURC"}
+{"t":"ask","id":4799,"round":112,"tx":"261f6127def5d3f123f1b5bae648482ab48687191041d1e6fabfea0b58faec1f","kind":"call","aim":"normal","call":{"who":"careful 3","pool":"locked","via":"pool","list":[[5,0,"68962854n"]]},"says":"Done","because":""}
+{"t":"ask","id":4800,"round":112,"tx":"8a107fa5cb11a7b15a63bd417950d4a5718dd6030a7a910518a2845b2ed84138","kind":"call","aim":"normal","call":{"who":"flash loans","pool":"locked","via":"door","list":[[5,1,"99001057498n"]],"flash":[1,"98902155243n"]},"says":"Done","because":"it ends without a debt, so the price does not matter"}
+{"t":"ask","id":4801,"round":112,"tx":"270c4b5d2fee48f9cf030e560f09d8d6ab8e4c3931ea230de274cca4c8a3f785","kind":"call","aim":"normal","call":{"who":"all in one","pool":"locked","via":"door","list":[[2,0,"33631287309n"],[4,1,"1059212543n"],[5,1,"1059213543n"],[3,0,"67262574618n"]]},"says":"Done","because":"it ends without a debt, so the price does not matter"}
+{"t":"got","id":4801,"ledger":6479081,"place":15,"time":1798419065,"answer":"Done","fee":"46006n","again":"Done"}
+{"t":"got","id":4800,"ledger":6479081,"place":20,"time":1798419065,"answer":"Done","fee":"49493n","again":"Done"}
+{"t":"got","id":4799,"ledger":6479081,"place":21,"time":1798419065,"answer":"Done","fee":"39456n","again":"Done"}
+{"t":"got","id":4798,"ledger":6479081,"place":30,"time":1798419065,"answer":"Refused: Abnormal (sEURC)","fee":"39118n","again":"Refused: Abnormal (sEURC)"}
+{"t":"ask","id":4802,"round":112,"tx":"9c73f403707e9f3b4c669e4b10d8bb08fb5e2d8eb87f0315eda7f2a5cf69c26e","kind":"call","aim":"past the door","call":{"who":"careful 1","pool":"locked","via":"pool","list":[[4,1,"905262149n"]]},"says":"contract #1224","because":"the pool is closed: nobody may borrow, or take collateral out while in debt, past the door"}
+{"t":"ask","id":4803,"round":112,"tx":"d66c008375813838f80d55e4a2408e9f3c9e57191c79d825611547bb4fbd4a34","kind":"call","aim":"normal","call":{"who":"careful 3","pool":"locked","via":"door","list":[[4,0,"3705756015n"]]},"says":"Refused: Abnormal (sEURC)","because":"the two sources are 33.69% apart on sEURC"}
+{"t":"ask","id":4804,"round":112,"tx":"41686da224177ebbe0304ededf0494a3275c6faa92918403b99f9bf32c817d5e","kind":"call","aim":"normal","call":{"who":"limit","pool":"locked","via":"door","list":[[4,1,"5080478939n"]]},"says":"Refused: Abnormal (sEURC)","because":"the two sources are 33.69% apart on sEURC"}
+{"t":"got","id":4804,"ledger":6479082,"place":8,"time":1798419070,"answer":"Refused: Abnormal (sEURC)","fee":"39118n","again":"Refused: Abnormal (sEURC)"}
+{"t":"got","id":4802,"ledger":6479082,"place":25,"time":1798419070,"answer":"contract #1224","fee":"37751n","again":"contract #1224"}
+{"t":"got","id":4803,"ledger":6479082,"place":28,"time":1798419070,"answer":"Refused: Abnormal (sEURC)","fee":"39118n","again":"Refused: Abnormal (sEURC)"}
+{"t":"ask","id":4805,"round":112,"tx":"074390295c9148a821e093410aead10234ae76df0cd5dd8148a57747e2d1af75","kind":"call","aim":"normal","call":{"who":"lender 1","pool":"locked","via":"door","list":[[0,1,"139504653272n"]]},"says":"Done","because":""}
+{"t":"ask","id":4806,"round":112,"tx":"352e534c96f6a2200f015da03cecd1e209012e1ec18a162325563c2bf9318b83","kind":"call","aim":"normal","call":{"who":"lender 2","pool":"locked","via":"door","list":[[1,1,"48485740742n"]]},"says":"Done","because":""}
+{"t":"ask","id":4807,"round":112,"tx":"7a31334e7b9bafa55ecf524c8612a1d7ea99297909732acd1c339e775139421a","kind":"call","aim":"normal","call":{"who":"careful 1","pool":"locked","via":"door","list":[[4,1,"182589523n"]]},"says":"Refused: Abnormal (sEURC)","because":"the two sources are 33.69% apart on sEURC"}
+{"t":"ask","id":4808,"round":112,"tx":"cd9898dab7f6cf20acae640532b4add5ed16e0491d21455135ef5e0fb3a448af","kind":"call","aim":"normal","call":{"who":"careful 2","pool":"locked","via":"door","list":[[2,0,"54382018128n"],[4,1,"847029253n"]]},"says":"Refused: Abnormal (sEURC)","because":"the two sources are 33.69% apart on sEURC"}
+{"t":"ask","id":4809,"round":112,"tx":"380945f195e78112484d5b865e0cc973d37eb68609d911eafcf3b5fb4f2c9f04","kind":"call","aim":"normal","call":{"who":"small parts","pool":"locked","via":"door","list":[[5,1,"31281050n"],[3,0,"795021650n"]]},"says":"Refused: Abnormal (sEURC)","because":"the two sources are 33.69% apart on sEURC"}
+{"t":"ask","id":4810,"round":112,"tx":"25ff015f0a34946acc992b60ae152b6e9caee110607fd4f7125aa1873fd3443e","kind":"call","aim":"normal","call":{"who":"all in one","pool":"locked","via":"door","list":[[2,1,"4750079695n"],[4,0,"30642557507n"],[5,0,"30642558507n"],[3,1,"9500159390n"]]},"says":"Done","because":"it ends without a debt, so the price does not matter"}
+{"t":"got","id":4807,"ledger":6479083,"place":12,"time":1798419075,"answer":"Refused: Abnormal (sEURC)","fee":"39118n","again":"Refused: Abnormal (sEURC)"}
+{"t":"got","id":4806,"ledger":6479083,"place":18,"time":1798419075,"answer":"Done","fee":"40446n","again":"Done"}
+{"t":"got","id":4810,"ledger":6479083,"place":20,"time":1798419075,"answer":"Done","fee":"46006n","again":"Done"}
+{"t":"got","id":4809,"ledger":6479083,"place":23,"time":1798419075,"answer":"Refused: Abnormal (sEURC)","fee":"40339n","again":"Refused: Abnormal (sEURC)"}
+{"t":"got","id":4808,"ledger":6479083,"place":27,"time":1798419075,"answer":"Refused: Abnormal (sEURC)","fee":"40339n","again":"Refused: Abnormal (sEURC)"}
+{"t":"got","id":4805,"ledger":6479083,"place":29,"time":1798419075,"answer":"Done","fee":"40801n","again":"Done"}
+{"t":"ask","id":4811,"round":112,"tx":"e5be01fb22c8c6755a9b420a5899b6f1b48aff63d56eff513ae373e72dcc1cc8","kind":"call","aim":"normal","call":{"who":"lender 1","pool":"locked","via":"pool","list":[[1,1,"46498855547n"]]},"says":"Done","because":""}
+{"t":"ask","id":4812,"round":112,"tx":"ce05243dde53aef029d30808091e3d665adb3203eb941d054c41a3699ef57cbd","kind":"call","aim":"normal","call":{"who":"careful 1","pool":"locked","via":"door","list":[[5,1,"16496855n"]]},"says":"Done","because":""}
+{"t":"ask","id":4813,"round":112,"tx":"cd409232a72a67785b7e47c8191aaf50511d05aad7dd37b1f70adfa20240e7de","kind":"call","aim":"normal","call":{"who":"careful 2","pool":"locked","via":"door","list":[[2,0,"62939298642n"],[4,1,"503030745n"]]},"says":"Refused: Abnormal (sEURC)","because":"the two sources are 33.69% apart on sEURC"}
+{"t":"ask","id":4814,"round":112,"tx":"ecb32764c52efb1163579df5ce61bd57e1fc153a8427fda8502ab1252fb57c5a","kind":"call","aim":"normal","call":{"who":"careful 3","pool":"locked","via":"door","list":[[2,1,"255507230n"]]},"says":"Done","because":""}
+{"t":"ask","id":4815,"round":112,"tx":"f29ee7b1c8f327c7889aeb0d5aa70c174df4fb8a2c7715699615dd4ac6cbc449","kind":"call","aim":"normal","call":{"who":"small parts","pool":"locked","via":"door","list":[[5,1,"23940776n"],[3,0,"608465354n"]]},"says":"Refused: Abnormal (sEURC)","because":"the two sources are 33.69% apart on sEURC"}
+{"t":"ask","id":4816,"round":112,"tx":"a952615a31eccf39ca81d39f555ea020b308704505ea7873fa701e0801d0626e","kind":"call","aim":"normal","call":{"who":"all in one","pool":"locked","via":"door","list":[[2,0,"50796764211n"],[4,1,"2804920586n"],[5,1,"2804921586n"],[3,0,"101593528422n"]]},"says":"Done","because":"it ends without a debt, so the price does not matter"}
+{"t":"got","id":4816,"ledger":6479084,"place":12,"time":1798419080,"answer":"Done","fee":"46006n","again":"Done"}
+{"t":"got","id":4812,"ledger":6479084,"place":29,"time":1798419080,"answer":"Done","fee":"40774n","again":"Done"}
+{"t":"got","id":4811,"ledger":6479084,"place":30,"time":1798419080,"answer":"Done","fee":"39263n","again":"Done"}
+{"t":"got","id":4814,"ledger":6479084,"place":31,"time":1798419080,"answer":"Done","fee":"40803n","again":"Done"}
+{"t":"got","id":4813,"ledger":6479084,"place":33,"time":1798419080,"answer":"Refused: Abnormal (sEURC)","fee":"40339n","again":"Refused: Abnormal (sEURC)"}
+{"t":"got","id":4815,"ledger":6479084,"place":35,"time":1798419080,"answer":"Refused: Abnormal (sEURC)","fee":"40339n","again":"Refused: Abnormal (sEURC)"}
+{"t":"ask","id":4817,"round":112,"tx":"1e29b02d7e3fb7c1d5b98cc1d8d26485d2556e9e9756cdc607dc0897df0c39cc","kind":"call","aim":"normal","call":{"who":"lender 1","pool":"locked","via":"pool","list":[[0,1,"39974838999n"]]},"says":"Done","because":""}
+{"t":"ask","id":4818,"round":112,"tx":"f8bd745fe2264742b323c869868926aea12fb259124d2e951889e4f561fc43ec","kind":"call","aim":"past the door","call":{"who":"careful 1","pool":"locked","via":"pool","list":[[4,1,"796904284n"]]},"says":"contract #1224","because":"the pool is closed: nobody may borrow, or take collateral out while in debt, past the door"}
+{"t":"ask","id":4819,"round":112,"tx":"3092e828d470c3d6e178052adb5ae22e7e55e1262c2e5eaa2fd66e051d8a612a","kind":"call","aim":"normal","call":{"who":"small parts","pool":"locked","via":"door","list":[[5,1,"39028587n"],[3,0,"991928704n"]]},"says":"Refused: Abnormal (sEURC)","because":"the two sources are 33.69% apart on sEURC"}
+{"t":"ask","id":4820,"round":112,"tx":"1ab4a43f87072598951f69151b4acaefe481c53a04b5f256ea34be37c6af5678","kind":"call","aim":"normal","call":{"who":"flash loans","pool":"locked","via":"door","list":[[2,1,"5690429733n"],[5,0,"97205460212n"]],"flash":[0,"102669373348n"]},"says":"Refused: Abnormal (sEURC)","because":"the two sources are 33.69% apart on sEURC"}
+{"t":"got","id":4820,"ledger":6479085,"place":22,"time":1798419085,"answer":"Refused: Abnormal (sEURC)","fee":"48052n","again":"Refused: Abnormal (sEURC)"}
+{"t":"got","id":4819,"ledger":6479085,"place":25,"time":1798419085,"answer":"Refused: Abnormal (sEURC)","fee":"40339n","again":"Refused: Abnormal (sEURC)"}
+{"t":"got","id":4818,"ledger":6479085,"place":33,"time":1798419085,"answer":"contract #1224","fee":"37751n","again":"contract #1224"}
+{"t":"got","id":4817,"ledger":6479085,"place":36,"time":1798419085,"answer":"Done","fee":"39620n","again":"Done"}
+{"t":"ask","id":4821,"round":112,"tx":"be1d1c8b0ed6e3955ed89cae487694fdc30d17bdb6d0bae42459be6651fda65a","kind":"call","aim":"normal","call":{"who":"lender 2","pool":"locked","via":"pool","list":[[1,1,"144449093193n"]]},"says":"Done","because":""}
+{"t":"ask","id":4822,"round":112,"tx":"851388787dc381bf646dcaf256bb903260da52e802fa414f9ca0c6e777102c5d","kind":"call","aim":"normal","call":{"who":"careful 2","pool":"locked","via":"door","list":[[2,0,"36753301534n"],[4,1,"494783404n"]]},"says":"Refused: Abnormal (sEURC)","because":"the two sources are 33.69% apart on sEURC"}
+{"t":"ask","id":4823,"round":112,"tx":"9866bd7b9271f78ecc60936f2c82a47d16ef6554afee5b7ab44aad08fb176e4f","kind":"call","aim":"normal","call":{"who":"limit","pool":"locked","via":"door","list":[[3,0,"69694907952n"]]},"says":"Refused: Abnormal (sEURC)","because":"the two sources are 33.69% apart on sEURC"}
+{"t":"ask","id":4824,"round":112,"tx":"77f286afcdb288f6dfb6e4c1682a8d7f23c95aff7044881e78e07bdf41628f8d","kind":"call","aim":"normal","call":{"who":"small parts","pool":"locked","via":"door","list":[[5,1,"26267537n"],[3,0,"667601001n"]]},"says":"Refused: Abnormal (sEURC)","because":"the two sources are 33.69% apart on sEURC"}
+{"t":"got","id":4822,"ledger":6479086,"place":8,"time":1798419090,"answer":"Refused: Abnormal (sEURC)","fee":"40339n","again":"Refused: Abnormal (sEURC)"}
+{"t":"got","id":4821,"ledger":6479086,"place":14,"time":1798419090,"answer":"Done","fee":"39265n","again":"Done"}
+{"t":"got","id":4824,"ledger":6479086,"place":28,"time":1798419090,"answer":"Refused: Abnormal (sEURC)","fee":"40339n","again":"Refused: Abnormal (sEURC)"}
+{"t":"got","id":4823,"ledger":6479086,"place":40,"time":1798419090,"answer":"Refused: Abnormal (sEURC)","fee":"39118n","again":"Refused: Abnormal (sEURC)"}
+{"t":"ask","id":4825,"round":112,"tx":"c0c98b49a2f9b0069a40416c5e52166bd551186112db2785835cf751a3c483f0","kind":"call","aim":"normal","call":{"who":"careful 1","pool":"locked","via":"door","list":[[5,1,"13573420n"]]},"says":"Done","because":""}
+{"t":"ask","id":4826,"round":112,"tx":"031ce8bac5a0d0837d827168d8e0c43e429ad601eeb759c566943fa9da2b56d5","kind":"call","aim":"normal","call":{"who":"careful 2","pool":"locked","via":"door","list":[[2,0,"29895792868n"],[4,1,"683710891n"]]},"says":"Refused: Abnormal (sEURC)","because":"the two sources are 33.69% apart on sEURC"}
+{"t":"ask","id":4827,"round":112,"tx":"477c70f575ec1fd2c7a70366b0c5071500999457ff55f9737b47b1b428d84196","kind":"call","aim":"normal","call":{"who":"careful 3","pool":"locked","via":"door","list":[[5,0,"204136422n"]]},"says":"Done","because":""}
+{"t":"ask","id":4828,"round":112,"tx":"6470226b1b0ec02c05688f5c113d30b757e5e2fba0c5e49f65b44bc69e221d9f","kind":"call","aim":"normal","call":{"who":"flash loans","pool":"locked","via":"door","list":[[2,0,"53789896399n"],[5,1,"477268744070n"]],"flash":[1,"477694066176n"]},"says":"Refused: Abnormal (sEURC)","because":"the two sources are 33.69% apart on sEURC"}
+{"t":"ask","id":4829,"round":112,"tx":"f44d409d93f56ed7b0e70305e9ca8e99d60fd21bb1e84d41694adbdc4dbd7a82","kind":"call","aim":"normal","call":{"who":"all in one","pool":"locked","via":"door","list":[[2,0,"62292772998n"],[4,1,"2823005065n"],[5,1,"2823006065n"],[3,0,"124585545996n"]]},"says":"Done","because":"it ends without a debt, so the price does not matter"}
+{"t":"got","id":4828,"ledger":6479087,"place":13,"time":1798419095,"answer":"Refused: Abnormal (sEURC)","fee":"48052n","again":"Refused: Abnormal (sEURC)"}
+{"t":"got","id":4829,"ledger":6479087,"place":24,"time":1798419095,"answer":"Done","fee":"46006n","again":"Done"}
+{"t":"got","id":4826,"ledger":6479087,"place":27,"time":1798419095,"answer":"Refused: Abnormal (sEURC)","fee":"40339n","again":"Refused: Abnormal (sEURC)"}
+{"t":"got","id":4827,"ledger":6479087,"place":28,"time":1798419095,"answer":"Done","fee":"40637n","again":"Done"}
+{"t":"got","id":4825,"ledger":6479087,"place":38,"time":1798419095,"answer":"Done","fee":"40774n","again":"Done"}
+{"t":"ask","id":4830,"round":112,"tx":"ffa6e7f790ddf15bd9ade283c1569ed0ac887939921dc402fae40f835f393bb8","kind":"call","aim":"normal","call":{"who":"careful 2","pool":"locked","via":"door","list":[[2,0,"49819286097n"],[4,1,"1372957959n"]]},"says":"Refused: Abnormal (sEURC)","because":"the two sources are 33.69% apart on sEURC"}
+{"t":"ask","id":4831,"round":112,"tx":"7c4e646fd38a428c14073d074de0ca97fdd0db46dba9774373f6c1fb5fc401e7","kind":"call","aim":"normal","call":{"who":"small parts","pool":"locked","via":"door","list":[[5,1,"61309405n"],[3,0,"1558205469n"]]},"says":"Refused: Abnormal (sEURC)","because":"the two sources are 33.69% apart on sEURC"}
+{"t":"ask","id":4832,"round":112,"tx":"3fdaf9379c55df5c78168442b2553a87a29ae08ac927000b71e1d425b7f6d334","kind":"call","aim":"too much","call":{"who":"flash loans","pool":"locked","via":"door","list":[],"flash":[0,"95133630376n"]},"says":"contract #1205","because":"health 0: the collateral covers too little of the debt"}
+{"t":"ask","id":4833,"round":112,"tx":"3d6d08d0554dcddee580290b3e77aded396c5bdf4d148436550f26652a3b19d4","kind":"call","aim":"normal","call":{"who":"all in one","pool":"locked","via":"door","list":[[2,1,"1135819926n"],[4,0,"6632167617n"],[5,0,"6632168617n"],[3,1,"2271639852n"]]},"says":"Done","because":"it ends without a debt, so the price does not matter"}
+{"t":"got","id":4833,"ledger":6479088,"place":11,"time":1798419100,"answer":"Done","fee":"46006n","again":"Done"}
+{"t":"got","id":4830,"ledger":6479088,"place":17,"time":1798419100,"answer":"Refused: Abnormal (sEURC)","fee":"40339n","again":"Refused: Abnormal (sEURC)"}
+{"t":"got","id":4832,"ledger":6479088,"place":20,"time":1798419100,"answer":"contract #1205","fee":"45691n","again":"contract #1205"}
+{"t":"got","id":4831,"ledger":6479088,"place":29,"time":1798419100,"answer":"Refused: Abnormal (sEURC)","fee":"40339n","again":"Refused: Abnormal (sEURC)"}
+{"t":"ask","id":4834,"round":112,"tx":"0e6c6b1e10107a86bd8c2acb1f3cf16ac4f4541a57c99d6b15b2982c72abbf57","kind":"call","aim":"normal","call":{"who":"lender 2","pool":"locked","via":"pool","list":[[1,0,"12288323979n"]]},"says":"Done","because":""}
+{"t":"ask","id":4835,"round":112,"tx":"b38e1887503cb55ceabb471ff263a1c4cf781d6591acd004a22262ea9cee75cb","kind":"call","aim":"normal","call":{"who":"careful 1","pool":"locked","via":"door","list":[[4,1,"277400025n"]]},"says":"Refused: Abnormal (sEURC)","because":"the two sources are 33.69% apart on sEURC"}
+{"t":"ask","id":4836,"round":112,"tx":"1a4bdfd571685a4043509e6b7885dae487cbd4578eb1be2f825d6a0ce40ff4b8","kind":"call","aim":"normal","call":{"who":"careful 2","pool":"locked","via":"door","list":[[2,0,"66506274500n"],[4,1,"763168814n"]]},"says":"Refused: Abnormal (sEURC)","because":"the two sources are 33.69% apart on sEURC"}
+{"t":"ask","id":4837,"round":112,"tx":"a1141297b84801b5e608aa8ea04aef79a76f8070e6dc8d422035f4ec56a10375","kind":"call","aim":"normal","call":{"who":"limit","pool":"locked","via":"door","list":[[5,1,"94620951n"]]},"says":"Done","because":""}
+{"t":"ask","id":4838,"round":112,"tx":"c05eba710dde39eb1bc5434b3ef56758e001a7d4fa45dd6ae91b6330205e1641","kind":"call","aim":"normal","call":{"who":"small parts","pool":"locked","via":"door","list":[[5,1,"36900913n"],[3,0,"937852915n"]]},"says":"Refused: Abnormal (sEURC)","because":"the two sources are 33.69% apart on sEURC"}
+{"t":"ask","id":4839,"round":112,"tx":"11301b42f44c7e3efb67a014cdfbe197cdcc4cea47dc224bc6c5bb537f8cc101","kind":"call","aim":"normal","call":{"who":"all in one","pool":"locked","via":"door","list":[[2,0,"24070389981n"],[4,1,"1305688652n"],[5,1,"1305689652n"],[3,0,"48140779962n"]]},"says":"Done","because":"it ends without a debt, so the price does not matter"}
+{"t":"got","id":4839,"ledger":6479089,"place":10,"time":1798419105,"answer":"Done","fee":"46006n","again":"Done"}
+{"t":"got","id":4836,"ledger":6479089,"place":12,"time":1798419105,"answer":"Refused: Abnormal (sEURC)","fee":"40339n","again":"Refused: Abnormal (sEURC)"}
+{"t":"got","id":4837,"ledger":6479089,"place":13,"time":1798419105,"answer":"Done","fee":"40774n","again":"Done"}
+{"t":"got","id":4835,"ledger":6479089,"place":15,"time":1798419105,"answer":"Refused: Abnormal (sEURC)","fee":"39118n","again":"Refused: Abnormal (sEURC)"}
+{"t":"got","id":4838,"ledger":6479089,"place":23,"time":1798419105,"answer":"Refused: Abnormal (sEURC)","fee":"40339n","again":"Refused: Abnormal (sEURC)"}
+{"t":"got","id":4834,"ledger":6479089,"place":32,"time":1798419105,"answer":"Done","fee":"39128n","again":"Done"}
+{"t":"round","round":113,"at":"2026-12-28T00:51:50.000Z","false":null}
+{"t":"ask","id":4840,"round":113,"tx":"efb474fb9b4dc948ed467fa41c6e7aa90bf5897520b850d13482482bac04778f","kind":"price","source":"A","asset":0,"price":"11029070119137n","ts":1798419110}
+{"t":"ask","id":4841,"round":113,"tx":"45843b7c27b3ea78a315755d655eb85141160481227e8a923231f8deedefa08b","kind":"price","source":"A","asset":1,"price":"107805150756410n","ts":1798419110}
+{"t":"ask","id":4842,"round":113,"tx":"8e2ac475ab153c52e9d3b5691514586398f570291d3248edf6db5dc50f1ac3d3","kind":"price","source":"B","asset":0,"price":"11036136783110n","ts":1798419110}
+{"t":"ask","id":4843,"round":113,"tx":"bcefd6f8a947a236e811cc14cc2d4ed33ce32bb2402df944c216c07c44e68389","kind":"price","source":"B","asset":1,"price":"108386697608308n","ts":1798419110}
+{"t":"got","id":4843,"ledger":6479091,"place":9,"time":1798419115,"answer":"Done","fee":"10108n"}
+{"t":"got","id":4840,"ledger":6479091,"place":22,"time":1798419115,"answer":"Done","fee":"10300n"}
+{"t":"got","id":4842,"ledger":6479091,"place":33,"time":1798419115,"answer":"Done","fee":"10080n"}
+{"t":"got","id":4841,"ledger":6479091,"place":38,"time":1798419115,"answer":"Done","fee":"10300n"}
+{"t":"ask","id":4844,"round":113,"tx":"8c9251ad520b10017149ad4e2ca2e4552e7195f9ce35ea413dd9b9f6cb03dbcb","kind":"call","aim":"normal","call":{"who":"lender 2","pool":"locked","via":"door","list":[[1,1,"24219594132n"]]},"says":"Done","because":""}
+{"t":"ask","id":4845,"round":113,"tx":"348d72e6a790cc74a34ca914a93cdb776827d22728a48c3a2ffe104deac4d3f4","kind":"call","aim":"normal","call":{"who":"careful 3","pool":"locked","via":"door","list":[[2,1,"186731264n"]]},"says":"Done","because":""}
+{"t":"ask","id":4846,"round":113,"tx":"b7cba8984af13a673ec0f88aaa22a777cf444791fcbd987f7bb5d2cc22ea79b6","kind":"call","aim":"normal","call":{"who":"limit","pool":"locked","via":"door","list":[[4,1,"5174757330n"]]},"says":"contract #1205","because":"health 1.0000099: the collateral covers too little of the debt"}
+{"t":"got","id":4845,"ledger":6479092,"place":12,"time":1798419120,"answer":"Done","fee":"40803n","again":"Done"}
+{"t":"got","id":4846,"ledger":6479092,"place":31,"time":1798419120,"answer":"contract #1205","fee":"38483n","again":"contract #1205"}
+{"t":"got","id":4844,"ledger":6479092,"place":32,"time":1798419120,"answer":"Done","fee":"40446n","again":"Done"}
+{"t":"ask","id":4847,"round":113,"tx":"8b18434b19b2433a5350632d93c151f84d1384f72943ac4d188b8814f670ac3b","kind":"call","aim":"normal","call":{"who":"lender 2","pool":"locked","via":"door","list":[[1,1,"71569649079n"]]},"says":"Done","because":""}
+{"t":"ask","id":4848,"round":113,"tx":"15f347848942590e4b3f92c089c1b96175ab5fe3dbc6956f581d68d646a3b28d","kind":"call","aim":"normal","call":{"who":"careful 1","pool":"locked","via":"door","list":[[5,1,"19070961n"]]},"says":"Done","because":""}
+{"t":"ask","id":4849,"round":113,"tx":"133169927e8f0dc8728e45a3ff2f25f52be851667d719dcb0899598334635af7","kind":"call","aim":"normal","call":{"who":"careful 2","pool":"locked","via":"door","list":[[2,0,"62692750971n"],[4,1,"1191356125n"]]},"says":"Done","because":""}
+{"t":"ask","id":4850,"round":113,"tx":"e123af0187d1c228345999333889c343bb6283fd62bd7cc7994ad0700e2de7fc","kind":"call","aim":"normal","call":{"who":"careful 3","pool":"locked","via":"door","list":[[4,0,"3643727267n"]]},"says":"Done","because":""}
+{"t":"ask","id":4851,"round":113,"tx":"342b5a8b7d07639e437b2f7ffa37266b8144198fab413c111c9806e94344b6d7","kind":"call","aim":"too much","call":{"who":"limit","pool":"locked","via":"door","list":[[3,0,"70992110585n"]]},"says":"contract #1205","because":"health 1.0000098: the collateral covers too little of the debt"}
+{"t":"ask","id":4852,"round":113,"tx":"02baf6f98afe7c6200c939a0e0afdaeb97740080bf1a079e31aaaa4db50d2310","kind":"call","aim":"normal","call":{"who":"small parts","pool":"locked","via":"door","list":[[5,1,"64079339n"],[3,0,"1628604519n"]]},"says":"Done","because":""}
+{"t":"ask","id":4853,"round":113,"tx":"116f672897f33b4f8b8e93e271dbffa558a6f6e62017618596c06c6401f276cf","kind":"call","aim":"normal","call":{"who":"all in one","pool":"locked","via":"door","list":[[2,1,"2104059864n"],[4,0,"1963617947n"],[5,0,"1963618947n"],[3,1,"4208119728n"]]},"says":"Done","because":""}
+{"t":"got","id":4849,"ledger":6479093,"place":19,"time":1798419125,"answer":"Done","fee":"149492n","again":"Done"}
+{"t":"got","id":4848,"ledger":6479093,"place":23,"time":1798419125,"answer":"Done","fee":"40774n","again":"Done"}
+{"t":"got","id":4847,"ledger":6479093,"place":26,"time":1798419125,"answer":"Done","fee":"40446n","again":"Done"}
+{"t":"got","id":4853,"ledger":6479093,"place":27,"time":1798419125,"answer":"Done","fee":"46787n","again":"Done"}
+{"t":"got","id":4850,"ledger":6479093,"place":34,"time":1798419125,"answer":"Done","fee":"41563n","again":"Done"}
+{"t":"got","id":4851,"ledger":6479093,"place":35,"time":1798419125,"answer":"contract #1205","fee":"38483n","again":"contract #1205"}
+{"t":"got","id":4852,"ledger":6479093,"place":40,"time":1798419125,"answer":"Done","fee":"42624n","again":"Done"}
+{"t":"ask","id":4854,"round":113,"tx":"c58bcfe2b6af4efac50a8afc2e83e50cadfcdf7e2f779034e500bf28f9b40765","kind":"call","aim":"normal","call":{"who":"lender 1","pool":"locked","via":"pool","list":[[0,0,"14245947695n"]]},"says":"Done","because":""}
+{"t":"ask","id":4855,"round":113,"tx":"71d689e600a5ba29c2834fe571f4eb97cc71043ce6f74b194742a51c7edae186","kind":"call","aim":"normal","call":{"who":"careful 1","pool":"locked","via":"pool","list":[[5,1,"27287706n"]]},"says":"Done","because":""}
+{"t":"ask","id":4856,"round":113,"tx":"ded44a8763ff760c280dda656789257dbdb89287b16e55aab3b8bc5080189ca2","kind":"call","aim":"normal","call":{"who":"small parts","pool":"locked","via":"door","list":[[5,1,"53654762n"],[3,0,"1363883110n"]]},"says":"Done","because":""}
+{"t":"ask","id":4857,"round":113,"tx":"3169b0c3868b56fef4f88988d3ac4c6949663218ca022d289eb1581b0d728e8c","kind":"call","aim":"normal","call":{"who":"flash loans","pool":"locked","via":"pool","list":[[5,0,"71391691680n"]],"flash":[0,"71320371209n"]},"says":"Done","because":""}
+{"t":"got","id":4854,"ledger":6479094,"place":24,"time":1798419130,"answer":"Done","fee":"39483n","again":"Done"}
+{"t":"got","id":4856,"ledger":6479094,"place":36,"time":1798419130,"answer":"Done","fee":"42624n","again":"Done"}
+{"t":"got","id":4855,"ledger":6479094,"place":37,"time":1798419130,"answer":"Done","fee":"39593n","again":"Done"}
+{"t":"got","id":4857,"ledger":6479094,"place":48,"time":1798419130,"answer":"Done","fee":"48381n","again":"Done"}
+{"t":"ask","id":4858,"round":113,"tx":"69186966302baade33216466b16df333f730f3257de442d5e32bd83bfe1302e3","kind":"call","aim":"normal","call":{"who":"lender 1","pool":"locked","via":"door","list":[[0,1,"49581012037n"]]},"says":"Done","because":""}
+{"t":"ask","id":4859,"round":113,"tx":"964388acb5e19c41112b7f1ce937da83a3e99bf02e8c3027780c9a2c752b714f","kind":"call","aim":"past the door","call":{"who":"careful 1","pool":"locked","via":"pool","list":[[4,1,"392562165n"]]},"says":"contract #1224","because":"the pool is closed: nobody may borrow, or take collateral out while in debt, past the door"}
+{"t":"ask","id":4860,"round":113,"tx":"15ae58b4a00191e4549bd3322c2cb5d6aa128909b97ca9865e5be151cc4af955","kind":"call","aim":"too much","call":{"who":"limit","pool":"locked","via":"door","list":[[4,1,"5174758315n"]]},"says":"contract #1205","because":"health 1.0000098: the collateral covers too little of the debt"}
+{"t":"ask","id":4861,"round":113,"tx":"4e9bb826dd1a112dc4e5e5c92eca0394b61f766ec5eec029d366c509ff76f2f9","kind":"call","aim":"normal","call":{"who":"flash loans","pool":"locked","via":"door","list":[[5,0,"60238521204n"]],"flash":[0,"60178342762n"]},"says":"Done","because":""}
+{"t":"got","id":4859,"ledger":6479095,"place":20,"time":1798419135,"answer":"contract #1224","fee":"37751n","again":"contract #1224"}
+{"t":"got","id":4860,"ledger":6479095,"place":22,"time":1798419135,"answer":"contract #1205","fee":"38483n","again":"contract #1205"}
+{"t":"got","id":4858,"ledger":6479095,"place":25,"time":1798419135,"answer":"Done","fee":"40801n","again":"Done"}
+{"t":"got","id":4861,"ledger":6479095,"place":41,"time":1798419135,"answer":"Done","fee":"49864n","again":"Done"}
+{"t":"ask","id":4862,"round":113,"tx":"c44e729e50b6be0cecaddf4c28ddc3c10693c271e7aa4d18071647ef6a6cfdc2","kind":"call","aim":"normal","call":{"who":"small parts","pool":"locked","via":"door","list":[[5,1,"37023101n"],[3,0,"941262693n"]]},"says":"Done","because":""}
+{"t":"ask","id":4863,"round":113,"tx":"1eb6eee49703cbd85f9466a01c299134bdd1789ed9b0ceab5e1dbbc73185dabf","kind":"call","aim":"normal","call":{"who":"all in one","pool":"locked","via":"door","list":[[2,0,"36248489317n"],[4,1,"1356605590n"],[5,1,"1356606590n"],[3,0,"72496978634n"]]},"says":"Done","because":""}
+{"t":"got","id":4863,"ledger":6479096,"place":40,"time":1798419140,"answer":"Done","fee":"46787n","again":"Done"}
+{"t":"got","id":4862,"ledger":6479096,"place":41,"time":1798419140,"answer":"Done","fee":"42624n","again":"Done"}
+{"t":"ask","id":4864,"round":113,"tx":"0605c3cbd244eca09f5a00d00bb7ec048271d52c996f5e1f461dbec25c9d516b","kind":"call","aim":"past the door","call":{"who":"careful 1","pool":"locked","via":"pool","list":[[4,1,"879753290n"]]},"says":"contract #1224","because":"the pool is closed: nobody may borrow, or take collateral out while in debt, past the door"}
+{"t":"ask","id":4865,"round":113,"tx":"729c403a32183ac3a820baa4836b124057e6bb3789c815395a75e88591181b0f","kind":"call","aim":"normal","call":{"who":"careful 2","pool":"locked","via":"door","list":[[4,1,"164830920n"]]},"says":"Done","because":""}
+{"t":"ask","id":4866,"round":113,"tx":"2838a713f8e25d0e9e8a8b38e1bb8caafdcd82562ad996a8c344c8733f8fbe1f","kind":"call","aim":"normal","call":{"who":"limit","pool":"locked","via":"door","list":[[2,0,"782332533n"]]},"says":"Done","because":""}
+{"t":"got","id":4866,"ledger":6479097,"place":22,"time":1798419145,"answer":"Done","fee":"40667n","again":"Done"}
+{"t":"got","id":4864,"ledger":6479097,"place":27,"time":1798419145,"answer":"contract #1224","fee":"37751n","again":"contract #1224"}
+{"t":"got","id":4865,"ledger":6479097,"place":30,"time":1798419145,"answer":"Done","fee":"41689n","again":"Done"}
+{"t":"ask","id":4867,"round":113,"tx":"a50db7400d73713d750bce4dc477368ed4a04d18e480d1aefe344e085420f0ec","kind":"call","aim":"normal","call":{"who":"lender 1","pool":"locked","via":"door","list":[[1,1,"78444706889n"]]},"says":"Done","because":""}
+{"t":"ask","id":4868,"round":113,"tx":"b2de4efcefbc6ecd7e5e574e6734a708cf567d6c95589e8663789c1c60929ad6","kind":"call","aim":"normal","call":{"who":"careful 2","pool":"locked","via":"door","list":[[4,1,"149211284n"]]},"says":"Done","because":""}
+{"t":"ask","id":4869,"round":113,"tx":"3609bc01b47d90e924f9724aea6cc1135f1e930fc27b1a7e963bbe6d05e8b47c","kind":"call","aim":"normal","call":{"who":"all in one","pool":"locked","via":"door","list":[[2,1,"7775669496n"],[4,0,"26519750448n"],[5,0,"26519751448n"],[3,1,"15551338992n"]]},"says":"Done","because":""}
+{"t":"got","id":4867,"ledger":6479098,"place":14,"time":1798419150,"answer":"Done","fee":"40444n","again":"Done"}
+{"t":"got","id":4868,"ledger":6479098,"place":28,"time":1798419150,"answer":"Done","fee":"41689n","again":"Done"}
+{"t":"got","id":4869,"ledger":6479098,"place":30,"time":1798419150,"answer":"Done","fee":"46787n","again":"Done"}
+{"t":"ask","id":4870,"round":113,"tx":"0a99436d6bbaa82711ffadfb66e1be2c397bb5826ba38dc8d5353687cae98bd4","kind":"call","aim":"normal","call":{"who":"lender 1","pool":"locked","via":"pool","list":[[0,0,"7886755560n"]]},"says":"Done","because":""}
+{"t":"ask","id":4871,"round":113,"tx":"56a41b36e77d5200b78dd1474dc17850918cd6e33c167c22d85dc2c07699e47a","kind":"call","aim":"normal","call":{"who":"careful 1","pool":"locked","via":"door","list":[[5,1,"14465290n"]]},"says":"Done","because":""}
+{"t":"ask","id":4872,"round":113,"tx":"ef5ee3ab90eb8fdbdeb6493586e877e1f63bff187a8e0357fe4583f7e72173f8","kind":"call","aim":"normal","call":{"who":"careful 2","pool":"locked","via":"door","list":[[4,1,"69286132n"]]},"says":"Done","because":""}
+{"t":"ask","id":4873,"round":113,"tx":"68df2488b75bc66dfa5847005a4d7a35f8d27c81ba26d8efe815bfac05b122e1","kind":"call","aim":"normal","call":{"who":"flash loans","pool":"locked","via":"door","list":[[2,1,"2040139904n"],[5,0,"46983894341n"]],"flash":[0,"48007045807n"]},"says":"Done","because":""}
+{"t":"ask","id":4874,"round":113,"tx":"e2f0ce9763f2e99ae476df8c78c0b6ca4bca440a31a71a264f6e50a740b8fbfc","kind":"call","aim":"normal","call":{"who":"all in one","pool":"locked","via":"door","list":[[2,0,"40275564734n"],[4,1,"586366569n"],[5,1,"586367569n"],[3,0,"80551129468n"]]},"says":"Done","because":""}
+{"t":"got","id":4870,"ledger":6479099,"place":19,"time":1798419155,"answer":"Done","fee":"39483n","again":"Done"}
+{"t":"got","id":4873,"ledger":6479099,"place":21,"time":1798419155,"answer":"Done","fee":"158708n","again":"Done"}
+{"t":"got","id":4871,"ledger":6479099,"place":22,"time":1798419155,"answer":"Done","fee":"40774n","again":"Done"}
+{"t":"got","id":4872,"ledger":6479099,"place":32,"time":1798419155,"answer":"Done","fee":"41689n","again":"Done"}
+{"t":"got","id":4874,"ledger":6479099,"place":35,"time":1798419155,"answer":"Done","fee":"46787n","again":"Done"}
+{"t":"ask","id":4875,"round":113,"tx":"917ec5f1e54bcb3327ea8330edea8ef386ee24b1ba78da689e233fca870c5ce0","kind":"call","aim":"normal","call":{"who":"lender 1","pool":"locked","via":"pool","list":[[1,1,"247523928550n"]]},"says":"Done","because":""}
+{"t":"ask","id":4876,"round":113,"tx":"375746071343de14e3c551aabac638770f6d4d714408a47dd34f44d1a9396738","kind":"call","aim":"normal","call":{"who":"careful 1","pool":"locked","via":"door","list":[[3,0,"1049743749n"]]},"says":"Done","because":""}
+{"t":"ask","id":4877,"round":113,"tx":"9b8c361e94be2a4d0d1d1b4e6bec961d698349b6b78b3582bf70176bf0f74742","kind":"call","aim":"normal","call":{"who":"careful 2","pool":"locked","via":"door","list":[[4,1,"179712949n"]]},"says":"Done","because":""}
+{"t":"ask","id":4878,"round":113,"tx":"8b01c1d7f430e6ed7bb207574a698d9fbb664f47596c64e6bd9b896434c56332","kind":"call","aim":"normal","call":{"who":"careful 3","pool":"locked","via":"pool","list":[[5,0,"388527142n"]]},"says":"Done","because":""}
+{"t":"ask","id":4879,"round":113,"tx":"4ca9810de2c56f7c0c8d946c82103ade569004052dea0a1a7eae9f7c1f3b35a9","kind":"call","aim":"normal","call":{"who":"limit","pool":"locked","via":"door","list":[[4,1,"5231783078n"]]},"says":"contract #1205","because":"health 1.0000099: the collateral covers too little of the debt"}
+{"t":"ask","id":4880,"round":113,"tx":"4a958dc22ee4f7ed3ee803387f033e35336d8e615daede787745135d7284065c","kind":"call","aim":"normal","call":{"who":"flash loans","pool":"locked","via":"door","list":[[2,0,"47178735103n"],[5,1,"306321124260n"]],"flash":[1,"307106402017n"]},"says":"Done","because":""}
+{"t":"ask","id":4881,"round":113,"tx":"4dbd9561bdca0df95048eb42880166221cd8d7569bde65b4dbc2731fea039f85","kind":"call","aim":"normal","call":{"who":"all in one","pool":"locked","via":"door","list":[[2,1,"5717579628n"],[4,0,"32761667803n"],[5,0,"32761668803n"],[3,1,"11435159256n"]]},"says":"Done","because":""}
+{"t":"got","id":4879,"ledger":6479100,"place":11,"time":1798419160,"answer":"contract #1205","fee":"38483n","again":"contract #1205"}
+{"t":"got","id":4876,"ledger":6479100,"place":13,"time":1798419160,"answer":"Done","fee":"41582n","again":"Done"}
+{"t":"got","id":4875,"ledger":6479100,"place":14,"time":1798419160,"answer":"Done","fee":"39263n","again":"Done"}
+{"t":"got","id":4880,"ledger":6479100,"place":15,"time":1798419160,"answer":"Done","fee":"158982n","again":"Done"}
+{"t":"got","id":4878,"ledger":6479100,"place":22,"time":1798419160,"answer":"Done","fee":"39456n","again":"Done"}
+{"t":"got","id":4881,"ledger":6479100,"place":34,"time":1798419160,"answer":"Done","fee":"46787n","again":"Done"}
+{"t":"got","id":4877,"ledger":6479100,"place":41,"time":1798419160,"answer":"Done","fee":"40417n","again":"Done"}
+{"t":"ask","id":4882,"round":113,"tx":"dd1f14b1e65648b4143430c423c85f5504cadec837a0a01d8a35263acb0aa9bc","kind":"call","aim":"normal","call":{"who":"careful 2","pool":"locked","via":"door","list":[[3,0,"2897517999n"]]},"says":"Done","because":""}
+{"t":"ask","id":4883,"round":113,"tx":"4770d01ceba23f2894d3f7b6ee12bfa382b1e76a0af4e1c29c5782a0185090ac","kind":"call","aim":"normal","call":{"who":"limit","pool":"locked","via":"door","list":[[5,1,"65832400n"]]},"says":"Done","because":""}
+{"t":"ask","id":4884,"round":113,"tx":"c6016c71de6f787d4c617ccc579e0dfaac1e6970e2c5e0e04d612497c9c073ca","kind":"call","aim":"normal","call":{"who":"flash loans","pool":"locked","via":"door","list":[[5,1,"105146183719n"]],"flash":[1,"105041142477n"]},"says":"Done","because":""}
+{"t":"got","id":4883,"ledger":6479101,"place":11,"time":1798419165,"answer":"Done","fee":"40774n","again":"Done"}
+{"t":"got","id":4882,"ledger":6479101,"place":15,"time":1798419165,"answer":"Done","fee":"41582n","again":"Done"}
+{"t":"got","id":4884,"ledger":6479101,"place":30,"time":1798419165,"answer":"Done","fee":"50274n","again":"Done"}
+{"t":"round","round":114,"at":"2026-12-28T00:52:50.000Z","false":null}
+{"t":"ask","id":4885,"round":114,"tx":"c3a750a805c16a4109fecdc8d6943de6fa9a6c3d8a2df33fe176e0caaee1d7e0","kind":"price","source":"A","asset":0,"price":"10994258766819n","ts":1798419170}
+{"t":"ask","id":4886,"round":114,"tx":"ce095ba594a22f9553b9c8917542c4ef219b3a416d235362de833700297e6aad","kind":"price","source":"A","asset":1,"price":"107796796704824n","ts":1798419170}
+{"t":"ask","id":4887,"round":114,"tx":"46226bf0ffd576a910a2c25c183460392bfea417c0db1d0be73855c658f53f1e","kind":"price","source":"B","asset":0,"price":"11009355507833n","ts":1798419170}
+{"t":"ask","id":4888,"round":114,"tx":"09dd80539358883f56a374cdbea87ed65c16a2f8fc5221e5d18968b3c67d932d","kind":"price","source":"B","asset":1,"price":"108381446996134n","ts":1798419170}
+{"t":"got","id":4885,"ledger":6479103,"place":15,"time":1798419175,"answer":"Done","fee":"10300n"}
+{"t":"got","id":4886,"ledger":6479103,"place":22,"time":1798419175,"answer":"Done","fee":"10300n"}
+{"t":"got","id":4887,"ledger":6479103,"place":24,"time":1798419175,"answer":"Done","fee":"10080n"}
+{"t":"got","id":4888,"ledger":6479103,"place":25,"time":1798419175,"answer":"Done","fee":"10108n"}
+{"t":"rush","round":114,"side":"open","asking":["lender 1","lender 2","careful 1","careful 2","careful 3","limit","small parts","flash loans","all in one","attacker"]}
+{"t":"ask","id":4889,"round":114,"tx":"e6426b6be0e72628b2bc418e29ef2c0285d24e796acf4a97c5b94a04f6f9b4b7","kind":"call","aim":"rush","call":{"who":"lender 1","pool":"open","via":"pool","list":[[2,0,"1060000000n"],[4,1,"39000000n"]]},"says":"Done","because":"","rush":[114,1]}
+{"t":"ask","id":4890,"round":114,"tx":"ffa0c8065902a8bd27399cfc862fca857bf8af14bd6996dd8c58180444a03825","kind":"call","aim":"rush","call":{"who":"lender 2","pool":"open","via":"pool","list":[[2,0,"1280000000n"],[4,1,"34000000n"]]},"says":"Done","because":"","rush":[114,1]}
+{"t":"ask","id":4891,"round":114,"tx":"ea22185c9c11c48f7849fb94e4e45c71270cb62e49831de9580d2641a6e60caa","kind":"call","aim":"rush","call":{"who":"careful 1","pool":"open","via":"pool","list":[[2,0,"1450000000n"],[4,1,"32000000n"]]},"says":"Done","because":"","rush":[114,1]}
+{"t":"ask","id":4892,"round":114,"tx":"3e6e1d85d14f69a9486c7614620a2378a5b6e3ba06dd1843178993458f1fa740","kind":"call","aim":"rush","call":{"who":"careful 2","pool":"open","via":"pool","list":[[2,0,"1230000000n"],[4,1,"30000000n"]]},"says":"Done","because":"","rush":[114,1]}
+{"t":"ask","id":4893,"round":114,"tx":"7889b41050828e5ce584c1516c05f19a0212f347cf1c619119916f3469e651ff","kind":"call","aim":"rush","call":{"who":"careful 3","pool":"open","via":"pool","list":[[2,0,"1120000000n"],[4,1,"32000000n"]]},"says":"Done","because":"","rush":[114,1]}
+{"t":"ask","id":4894,"round":114,"tx":"2754897b7053426972dfb78405e984c04206ec0e88ae3e7556872760373ef3de","kind":"call","aim":"rush","call":{"who":"limit","pool":"open","via":"pool","list":[[2,0,"1200000000n"],[4,1,"44000000n"]]},"says":"Done","because":"","rush":[114,1]}
+{"t":"ask","id":4895,"round":114,"tx":"2c7b8f9a39b247bb6f4f71819395821086cf12dbf3708f04630121de836a203e","kind":"call","aim":"rush","call":{"who":"small parts","pool":"open","via":"pool","list":[[2,0,"1340000000n"],[4,1,"33000000n"]]},"says":"Done","because":"","rush":[114,1]}
+{"t":"ask","id":4896,"round":114,"tx":"406268357cd9e7a1ae821022f852cab008e50e4dda3da3455be585079bb6cd04","kind":"call","aim":"rush","call":{"who":"flash loans","pool":"open","via":"pool","list":[[2,0,"1100000000n"],[4,1,"33000000n"]]},"says":"Done","because":"","rush":[114,1]}
+{"t":"ask","id":4897,"round":114,"tx":"bff22e37a5a0fea3af479e1ff0c04cf50b54240282ea229a3a1375c3db4d18dc","kind":"call","aim":"rush","call":{"who":"all in one","pool":"open","via":"pool","list":[[2,0,"1340000000n"],[4,1,"39000000n"]]},"says":"Done","because":"","rush":[114,1]}
+{"t":"ask","id":4898,"round":114,"tx":"619b3f76c424e15793937a1b4ad26b028b0f1ee1d8a57ba6a4cbae6c58de1e52","kind":"call","aim":"rush","call":{"who":"attacker","pool":"open","via":"pool","list":[[2,0,"1130000000n"],[4,1,"43000000n"]]},"says":"Done","because":"","rush":[114,1]}
