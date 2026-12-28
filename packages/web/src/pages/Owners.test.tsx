@@ -2,7 +2,8 @@ import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
 import { Check } from "./Check";
-import { Choose } from "./Owners";
+import { Choose, SAMPLES } from "./Owners";
+import { EXAMPLES, Plan } from "./Plan";
 
 const plain = (x: React.ReactNode) => renderToStaticMarkup(x).replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").replaceAll("&#x27;", "'");
 const doc = readFileSync(new URL("../../../../docs/WHY-NOT-A-FEED.md", import.meta.url), "utf8");
@@ -29,4 +30,10 @@ test("the page starts with the team that opens a pool and its test, says once th
   for (const x of ["Nobody outside has audited it, no pool uses it, and no real money has gone through it", "cost a pool something", "also where the lock is worse"]) expect(h).toContain(x);
   expect(h).toContain("Three free addresses");
   expect(plain(<Check arg="CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO" />)).not.toContain("Test your plan");
+});
+
+test("each invented plan opens the planner with its own way to read a price", () => {
+  expect(SAMPLES.map(([kind]) => kind)).toEqual(EXAMPLES.map(([, x]) => x.kind));
+  for (const [kind] of SAMPLES) expect(renderToStaticMarkup(<Plan arg={kind} />)).toContain(`<option value="${kind}" selected="">`);
+  expect(renderToStaticMarkup(<Plan arg="nonsense" />)).toBe(renderToStaticMarkup(<Plan />));
 });

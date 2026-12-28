@@ -6,6 +6,7 @@ import readersJson from "../generated/readers.json";
 import { date, usd, usdShort } from "../lib/format";
 import { LENDER } from "../lib/holders";
 import { REPO } from "../lib/numbers";
+import type { Kind } from "../lib/plan";
 import { Section } from "../ui";
 
 /** `left`: what left the pool at a false price. `lent`: the part that was a loan. `safe`: that loan had enough collateral, so nobody lost it. */
@@ -16,6 +17,8 @@ const choice = choiceJson as Record<Lie, Record<Way, Loss>> | null, action = pla
 const readers = readersJson as { to: string; all: number; used: number; one_company: number; no_pool: number } | null;
 const DOCS = `${REPO}/blob/main/docs/`;
 const WAYS: [Way, string][] = [["plain", "One price source"], ["three", "Three sources"], ["lock", "Our lock"]];
+/** Invented plans of the planner, one for each way to read a price (Owners.test.tsx compares them). */
+export const SAMPLES: [Kind, string][] = [["one", "One source"], ["jump", "One source, jump limit"], ["three", "Three sources"], ["lock", "One source, our lock"]];
 const LIES: [Lie, string][] = [["one", "One source, for 10 minutes"], ["two", "Two at once, for 2 hours"]];
 const SAYS: Record<Lie, Record<Way, string>> = {
   one: {
@@ -72,6 +75,10 @@ export function Owners() {
           <div><dt><a href={`${DOCS}TEST-YOUR-POOL.md`}>On the test network</a></dt><dd>8 to 11 minutes, one command. It opens a copy of your pool, stops its price, ages it, lets it fall and lie, and writes a report with every transaction.</dd></div>
           {action && <div><dt><a href={`${DOCS}TEST-YOUR-POOL.md#check-it-on-every-pull-request`}>On every pull request</a></dt><dd>Three lines on GitHub. The check turns red when your settings would let a thief drain the pool because one source lies. Simulated. Nobody outside our project uses it yet.</dd></div>}
         </dl>
+        <nav className="picks" aria-label="Invented plans">
+          <span>Or look at a plan that we invented. The answers differ:</span>
+          {SAMPLES.map(([kind, name]) => <a key={kind} href={`#/plan/${kind}`}>{name}</a>)}
+        </nav>
       </Section>
     </>
   );
