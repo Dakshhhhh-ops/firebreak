@@ -29,6 +29,8 @@ What still gets through, or can go wrong ([the full list](docs/DOOR.md#limits)):
 - **Bad settings.** Whoever sets the pool up can choose badly, and the contracts don't stop it. The policy engine takes a `min_history` from 1 to 19, and with fewer than 18 fewer false prices can be enough: ten in our test, with 9 and earlier prices missing. The lock doesn't refuse a collateral factor of 100% either, and then a high enough false price gets past it. Our script `new-pool.ts --plan` refuses both, the first unless a flag accepts it. Whoever calls the contracts without it gets no warning ([more](docs/DOOR.md#limits)).
 - **The owner's key.** Whoever has it has the pool. If it is lost, nobody can take the pool back.
 
+**What an outside review should look at:** who may call what, how the hourly count rolls over and how long its records live, rounding and overflow, how old and how independent the prices are, collateral that leaves straight at a pool whose owners can only set the status, calls that come back during a request, and what a request costs on the pool in question. No such review has been made.
+
 ### A pool whose owners can only set the status
 
 With [the switch](contracts/firebreak-switch/src/lib.rs) in between, the lock checks new loans there and nothing else. Most of the list above holds there as well. This comes on top ([the full list](docs/SWITCH.md#what-the-switch-leaves-open)):

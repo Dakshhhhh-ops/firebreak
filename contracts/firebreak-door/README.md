@@ -9,11 +9,9 @@ A Blend pool that gives this contract its admin role lends only through it, and 
 | `--features worst-price` | **The current lock.** The tests in [`worst.rs`](src/test/worst.rs) belong to it | `3e0ff529015fca53573815474d3d32b165a6ea1f4dc243ae728419adb7429926` |
 | no feature | The lock before the [worst-price rule](../../docs/WORST-PRICE.md) | `4da09276caaa09cb7599554218168c3f63124e42116e318f81f9c4a0534442c1` |
 
-A third feature, `candidate`, is [a trial](../../docs/PRIVATE-PILOT.md) and in neither file.
-
 ## Where to read
 
-All in [`src/lib.rs`](src/lib.rs). Start at `submit` in `impl Door`, then go up:
+All in [`src/lib.rs`](src/lib.rs). What anybody may call comes first, then how it works:
 
 1. `submit` and `flash_loan` take the same arguments as Blend's own.
 2. `forward` is one request from start to end: judge, open the pool, pass it on, close, count.

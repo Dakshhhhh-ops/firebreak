@@ -17,7 +17,7 @@ export function pilotPlan(pool: PoolRow, ledger: number, prices: PriceSource[] |
       asset: r.asset, symbol: reserveName(r.symbol), history,
       rawFeed: source?.feed ?? null, referenceCandidate: source?.second?.feed ?? null,
       needsReference: !source?.second?.price || source.second.feed === source.feed,
-      witness: null, hourly: null, five_minutes: null, per_borrower: null,
+      hourly: null,
     };
   });
   return {
@@ -53,7 +53,7 @@ export function Pilot({ pool, ledger, prices, recorded = false }: {
       <ul className="plain">{plan.blockers.map(b => <li key={b}>{b}</li>)}</ul>
       <ul className="claims">{plan.assets.map(a => <li key={a.asset}>
         <strong>{a.symbol}</strong><code>{a.asset}</code>
-        <span>{a.history}. {a.needsReference ? "Find an independent reference." : "Verify the suggested reference."} Confirm a separate witness.</span>
+        <span>{a.history}. {a.needsReference ? "Find an independent reference." : "Verify the suggested reference."}</span>
       </li>)}</ul>
       <p>For a fixed quote, use a separate feed with real history. Keep the pool quote comparison enabled. If data is missing, leave borrowing disabled for that asset.</p>
       <button className="primary" onClick={download}>Download trial plan</button>

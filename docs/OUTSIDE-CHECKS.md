@@ -16,7 +16,7 @@ Our tests, reviews and attacks are our own work. So since 27 December 2026 five 
 | [npm audit](https://docs.npmjs.com/cli/commands/npm-audit) 10.9.9, a public list of holes in JavaScript packages | What our two libraries, the website, the pool census, the example for apps and the test with ten simulated visitors install | 16 | 13 | 3 |
 | [CodeQL](https://codeql.github.com) 2.27.7, by GitHub | All our TypeScript, JavaScript, Python and Rust, and the GitHub workflows | 35 | 14 | 21 |
 
-That is 189 different findings, because Scout reports 7 places twice: 28 fixed, 161 left. Until 28 December 2026 it was 211: Scout had 22 more, all left as they were, in [two experiments that never ran on a network](https://github.com/Dakshhhhh-ops/firebreak/tree/aebbbaa34e61de1b685cf588ef6af30bef524036/experiments). We removed the experiments, and no finding was repaired by that. One more is out of the count: CodeQL no longer reports it since we changed `scripts/attack-log.ts`, but we never set out to repair it, and the script still writes its files. A hole in a JavaScript package counts once for each of our own packages that installs it.
+That is 189 different findings, because Scout reports 7 places twice: 28 fixed, 161 left. Until 28 December 2026 it was 211: Scout had 22 more, all left as they were, in [two experiments that never ran on a network](https://github.com/Dakshhhhh-ops/firebreak/tree/aebbbaa34e61de1b685cf588ef6af30bef524036/experiments). We removed the experiments, and no finding was repaired by that. An option of the lock that was never deployed had a list of its own here, 36 Scout reports that mostly repeated the ones below and were never in these totals. That option and its list are gone too ([the last state](https://github.com/Dakshhhhh-ops/firebreak/blob/52db578d25901e94cd08b0a9afdde7c9a91a61e9/docs/OUTSIDE-CHECKS.md#candidate-lock)). Fewer reports because code is gone does not mean that anything was fixed. One more is out of the count: CodeQL no longer reports it since we changed `scripts/attack-log.ts`, but we never set out to repair it, and the script still writes its files. A hole in a JavaScript package counts once for each of our own packages that installs it.
 
 We found no fault in the contracts on the test network among these, and changed nothing in them. That is our own reading of every finding. Nobody outside has confirmed it. Where a tool was right and it matters:
 
@@ -125,21 +125,6 @@ None of these four packages is in the contracts. The list for the tool is [.carg
 | `js/missing-origin-check` | `packages/web/src/test/worker.ts` 1, `packages/web/src/real/worker.ts` 1 | The programs that run the tests and the copy of a real pool in the background don't ask who sent them a message. Only the page that started one can send it one: each is a worker of its own, not a window that another site could reach |
 | `js/http-to-file-access` | `packages/census/src/capture-risk.mjs` 1, `packages/census/src/depositors.ts` 1, `scripts/forward-record.ts` 1, `scripts/newcomer.ts` 1, `scripts/ten-users.ts` 1, `scripts/ten-visitors/visitors.ts` 3, `scripts/wall-of-thieves.ts` 3 | An answer from the internet is written to a file. Yes: these are there to record prices, answers, what simulated users, visitors and our robot did and saw, and what was taken from our test pools. They write data, and nothing runs it. `depositors.ts` keeps the public addresses that have a deposit. The name of its file is fixed, git ignores the file, and its addresses are used only to ask a public server about them |
 
-## Candidate lock
-
-This is an option in the code, tested by us, not deployed. It adds a witness, shorter capacity windows and a routed withdrawal check. The workflow scans it separately from the default V2 build. Its reports overlap with the default scan and are excluded from the historical totals. A separate ledger of overlapping findings follows. None of these decisions amounts to independent sign-off.
-
-| Rule | Locations | Review |
-|---|---|---|
-| `integer_overflow_or_underflow` | `door` 9 | Same bounded indexes, differences and conversion risks as V2. Two additions in the original counter are replaced by checked addition and comparison with remaining capacity. A share conversion can still abort on overflow. |
-| `unsafe_unwrap` | `door` 6 | Same state reads and checked multiplication as V2. Missing or inconsistent initialized state must fail closed. |
-| `unsafe_map_get` | `door` 4 | Two additional position reads check the post-call debt and collateral. A missing key is treated as zero. Incorrectly encoded pool values abort the transaction. |
-| `contract_import_dependency` | `door` 4 | Two pinned imports, each counted twice. Check the pool and engine artifact hashes before any operator trial. |
-| `avoid_vec_map_input` | `door` 3 | Same input vectors as V2. Measure worst-case valid requests before setting resource budgets. |
-| `ineffective_extend_ttl` | `door` 1, `door/guard.rs` 1 | Temporary entries retain recent buckets on use. The clock determines consumption. Inspect rent and TTL behavior under load. |
-| `storage_change_events` | `door` 7 | One additional setter changes owner-controlled guard settings. Monitor guard state directly. Require configuration change alerts before adoption. |
-| `soroban_version` | `door` 1 | Keep the workspace SDK pin. Reassess compatibility at upgrade time. |
-
 ## The code that was read
 
 These are the contracts' own files, without tests, as the last full run read them. The hash is git's own, so `git hash-object <file>` gives the same one. `node scripts/outside-checks.ts read` compares all of them.
@@ -149,8 +134,7 @@ These are the contracts' own files, without tests, as the last full run read the
 | `contracts/firebreak-core/src/decide.rs` | `af440a03ce0ada1ab41ecd706d6ddd39b4929c6e` |
 | `contracts/firebreak-core/src/lib.rs` | `c38608c52824dc3c3132a3a4771b0baad84ed7c6` |
 | `contracts/firebreak-core/src/math.rs` | `27069a7dce85c756a3192526ad306e50773a96d4` |
-| `contracts/firebreak-door/src/guard.rs` | `bee95c1436e77442192156abfa348616808f34f2` |
-| `contracts/firebreak-door/src/lib.rs` | `e5be28a25d97de3625a7d9a99044c91c5dba6f45` |
+| `contracts/firebreak-door/src/lib.rs` | `b1462c1ef3091dbd4e35e825be00833be1aac097` |
 | `contracts/firebreak-guardian/src/lib.rs` | `641fff1deb87968d9b0f94258f508f86fa50a3d8` |
 | `contracts/firebreak-policy/src/evidence.rs` | `52a42404f8e8966e7f4998ad162222eac4075fca` |
 | `contracts/firebreak-policy/src/lib.rs` | `5ff8b9aa8e481f08e267a270bda6d5b84d4b8a2b` |

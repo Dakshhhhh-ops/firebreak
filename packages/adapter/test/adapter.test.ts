@@ -197,7 +197,7 @@ test('error 8 is explained only for the lock with the worst-price rule, and neve
     assert.equal(xdrOf(routed), xdrOf(make(lock)), `${name}: goes to the lock`);
     assert.match(shown((await server.simulateTransaction(build(routed))) as rpc.Api.SimulateTransactionErrorResponse), says, name);
   }
-  // Its 8 can mean anything. The build `candidate` of our own door, which is not deployed, has one more meaning for it: UnsafeExit.
+  // Its 8 can mean anything.
   ledger[footprint(lock)] = lockWith({ code: UNKNOWN });
   await untouched(submit(pool), 'a lock we do not know');
   for (const to of [pool, HOSTILE]) assert.deepEqual(await server.simulateTransaction(build(submit(to))), await new rpc.Server(network.rpc).simulateTransaction(build(submit(to))), 'its answer stays as it was');

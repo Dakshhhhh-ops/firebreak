@@ -60,6 +60,5 @@ These write to `deployments` or to a log. You don't need them.
 | [attack-log.ts](attack-log.ts), [worst-price-log.ts](worst-price-log.ts), [wall-of-thieves.ts](wall-of-thieves.ts), [attack-job.sh](attack-job.sh) | The logs of attacks, and their job |
 | [forward-anchor.ts](forward-anchor.ts), [forward-record.ts](forward-record.ts), [forward-job.sh](forward-job.sh) | The record of real prices for eval/forward |
 | [mainnet-log-job.sh](mainnet-log-job.sh) | The hourly log of real loans |
-| [pilot.ts](pilot.ts) | [A private rehearsal](../docs/PRIVATE-PILOT.md) of settings that are not deployed |
 
 Shared code: [lib.ts](lib.ts), [door-lib.ts](door-lib.ts), [pool-test-lib.ts](pool-test-lib.ts), [forward-lib.ts](forward-lib.ts), [evidence.ts](evidence.ts), [update-json.ts](update-json.ts), [outage.ts](outage.ts), [attack-picture.ts](attack-picture.ts), and the parts of the ten users: [the rules](ten-users-model.ts), [the plan](ten-users-plan.ts), [the network](ten-users-chain.ts), [the count](ten-users-count.ts).

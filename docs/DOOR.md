@@ -159,6 +159,13 @@ There is no upgrade function. This is how to replace a lock without leaving the 
 
 From step 2 to step 4 nobody in debt can borrow or withdraw collateral. The pool's status 2 is not enough for this: it stops loans, but not people in debt who withdraw collateral at a wrong price. The test `between_two_doors_the_pool_stays_closed` shows both.
 
+**Before a trial at a pool that is open.** [Check a pool](https://firebreak-stellar.vercel.app/#/check) exports a draft with the pool's assets, sources and gaps. It is incomplete on purpose and can't authorize anything.
+
+1. Match the pool's code, admin rights, price source and assets with a fresh reading. Unknown code: stop.
+2. Find out who runs each price source, on which market and in which currency. Two addresses prove no independence. If the pool's own price is a fixed number, give the policy a feed of the same asset that has a real history. Never make up a history.
+3. Play the pool's real loan sizes through on a private copy, and one far too large. Look at every honest request that fails. Try `give_back` there too, and check repaying and leaving before and after it.
+4. Get an outside review of the contracts and the owners' written yes first.
+
 **Choosing the numbers.**
 
 - The two sources may differ by `ref_max_dev_bps`, and the pool's price by `max_gap_bps` more. An attacker can use that room. Keep the sum well below what the pool's own factors leave: with collateral counted at 75% and debt at 90%, a loan is at most 67.5% of the collateral's value.

@@ -13,8 +13,6 @@ doctest = false
 [features]
 # One more rule, so another contract. The deployed one is built without it.
 worst-price = []
-# An option in the code, tested by us, not deployed. Not to be built together with worst-price.
-candidate = []
 
 [dependencies]
 soroban-sdk = { workspace = true }

@@ -53,7 +53,7 @@ test("an offline pilot keeps unknown limits blank and names the withdrawal gap",
   expect(plan.directWithdrawalCheck).toBe("unavailable");
   expect(plan.blockers).toContain("Direct collateral withdrawals bypass this adapter");
   expect(plan.assets.length).toBeGreaterThan(0);
-  expect(plan.assets.every(a => a.needsReference && a.witness === null && a.hourly === null)).toBe(true);
+  expect(plan.assets.every(a => a.needsReference && a.hourly === null)).toBe(true);
   const asset = fixed.reserves[0]!.asset;
   const flat = pilotPlan(fixed, 100, [{ asset, kind: "fixed", feed: null, feed_asset: null,
     max_dev_pct: null, rounds: null, newest_ts: null, price: 1, second: null }]);
