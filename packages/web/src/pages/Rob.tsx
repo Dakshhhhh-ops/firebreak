@@ -99,6 +99,7 @@ export function Rob({ arg = "" }: { arg?: string }) {
   const go = (to: HTMLElement | null, block: ScrollLogicalPosition) => to?.scrollIntoView({ block, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   const start = () => { if (d && !busy) void press(d); };
   // The result builds up here, so the page goes there once, when the run starts.
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- a new run moves the page, its end must not
   useEffect(() => { if (busy) go(stage.current, "start"); }, [v.since]);
   const another = () => {
     const next = ORDER.find((l) => !v.tries.some((t) => t.lie === l) && l !== lie) ?? ORDER[(ORDER.indexOf(lie) + 1) % 3];
@@ -239,7 +240,7 @@ export function Scene({ d, lie, run }: { d: Pair; lie: Lie; run: Run | null }) {
           </>}
         </tbody>
       </table>
-      <OwnSteps d={d} lie={lie} run={run} />
+      <OwnSteps d={d} run={run} />
       {over && lie === "always" && run.loans?.new?.verdict === "lent" && <Why />}
       <p className="muted">The coins are a drawing and not to scale. The numbers are read from Stellar. For each loan you leave {tokens(d).toFixed(2)} {d.asset.code}, a test token worth {dollars(worth(d))}. At the false price it counts as {dollars(tokens(d) * bad)}, enough for {xlm(Number(d.loans[0].amount) / 1e7)}, worth {dollars(d.loans[0].usd)}.</p>
     </>
@@ -247,7 +248,7 @@ export function Scene({ d, lie, run }: { d: Pair; lie: Lie; run: Run | null }) {
 }
 
 /** What happened inside the loan at our lock, as the network recorded it. */
-function OwnSteps({ d, lie, run }: { d: Pair; lie: Lie; run: Run | null }) {
+function OwnSteps({ d, run }: { d: Pair; run: Run | null }) {
   const loan = run?.loans?.new;
   if (!loan?.hash || loan.inside === undefined) return null;
   const link = <a href={`https://stellar.expert/explorer/testnet/tx/${loan.hash}`} target="_blank" rel="noreferrer">This transaction on Stellar</a>;

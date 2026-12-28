@@ -13,6 +13,7 @@ function useLog<T>(branch: string, parse: (x: unknown) => T | null, copy: T | nu
   const [log, setLog] = useState({ s: copy, offline: false, read: false });
   useEffect(() => {
     fetch(summary(branch), { signal: AbortSignal.timeout(8000) }).then((r) => r.json()).then(parse, () => null).then((s) => setLog({ s: s ?? copy, offline: !s, read: true }));
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- every caller passes the same three values for good
   }, []);
   return log;
 }

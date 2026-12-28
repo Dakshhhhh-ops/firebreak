@@ -76,7 +76,7 @@ export function Own({ arg = "" }: { arg?: string }) {
 
 function Yours() {
   const { own, busy, trouble, kept, state } = useSyncExternalStore(subscribe, current, current);
-  useEffect(() => { if (own?.opened && !state) void refresh(); }, [own?.opened, !state]);
+  useEffect(() => { if (own?.opened && !state) void refresh(); }, [own?.opened, state]);
   return <>
     {!own ? <Start busy={busy} trouble={trouble} /> : !own.opened ? <Opening own={own} busy={busy} trouble={trouble} /> : <Pool own={own} busy={busy} trouble={trouble} state={state} />}
     {own && !kept && <p className="missing">This browser keeps nothing. If you close the page, the pool stays on the network, but nobody has its keys.</p>}
@@ -133,6 +133,7 @@ function Opening({ own, busy, trouble }: { own: Mine; busy: boolean; trouble: st
     from.current = Date.now() - own.spent;
     const t = setInterval(() => setNow(Date.now() - from.current), 1000);
     return () => clearInterval(t);
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- `own.spent` grows while it runs, and the clock starts only from its first value
   }, [busy]);
   const steps = PARTS.flatMap(([, ids]) => ids), done = steps.filter((id) => own.book[id]?.done).length, at = PARTS.findIndex(([, ids]) => ids.some((id) => !own.book[id]?.done)), seconds = Math.round((busy ? now : own.spent) / 1000);
   return (

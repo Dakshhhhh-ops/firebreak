@@ -59,6 +59,7 @@ function Page({ d, arg }: { d: Data; arg: string }) {
   const known = (id: string) => all.some(({ c }) => c.id === id);
   const [id, setId] = useState(known(arg) ? arg : all[0].c.id), [ran, setRan] = useState<Ran | "asking" | null>(null), [part, setPart] = useState(0);
   const c = all.find((x) => x.c.id === id)!.c, title = useRef<HTMLHeadingElement>(null), stage = useRef<HTMLElement>(null), turn = useRef(0);
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- only a new address picks a case, and the list never changes
   useEffect(() => { if (known(arg)) pick(arg, false); }, [arg]);
   useEffect(() => () => { turn.current++; }, []);
   function pick(next: string, go = true) {

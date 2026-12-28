@@ -2,10 +2,9 @@ import { type ReactNode, useEffect } from "react";
 import doorJson from "../generated/door.json";
 import story from "../generated/story.json";
 import switchJson from "../generated/switch.json";
-import visitorsJson from "../generated/visitors.json";
 import worstJson from "../generated/worst.json";
 import { useAttackLog, withDoor, without } from "../lib/attacklog";
-import { asDoor, asPair, type AttackLog, type Count, type Door as Record_, openPool, type Recorded, type Step, sum, TAG, verdict, worstStory, HELD } from "../lib/door";
+import { asDoor, type AttackLog, type Count, type Door as Record_, openPool, type Recorded, type Step, sum, TAG, verdict, worstStory, HELD } from "../lib/door";
 import { count, date, dateTime, int, usd, usdShort } from "../lib/format";
 import { ContractLink, Section, Table, Tx } from "../ui";
 import { LockNumbers } from "./AttackCount";
@@ -13,7 +12,7 @@ import { LoanPath } from "./LoanPath";
 import { RealLoans } from "./RealLoans";
 
 const REPO = "https://github.com/Dakshhhhh-ops/firebreak";
-const door = asDoor(doorJson), pair = asPair(visitorsJson), worst = worstStory(worstJson);
+const door = asDoor(doorJson), worst = worstStory(worstJson);
 const WITHOUT = "Without Firebreak", WITH = "With Firebreak";
 
 export function Door({ arg }: { arg: string }) {

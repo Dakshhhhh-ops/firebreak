@@ -1,4 +1,4 @@
-import { Contract, nativeToScVal, scValToNative, StrKey, xdr } from "@stellar/stellar-sdk";
+import { Contract, nativeToScVal, StrKey, xdr } from "@stellar/stellar-sdk";
 import { expect, test } from "vitest";
 import type { Chain } from "../../../census/src/chain";
 import { FEEDS, lookUp, NAMED, Sources } from "./sources";

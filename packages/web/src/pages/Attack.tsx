@@ -37,6 +37,7 @@ export function Attack({ d, run, auto }: { d: Door; run: Recorded; auto?: boolea
     stage.current?.scrollIntoView({ block: "nearest", behavior: still ? "auto" : "smooth" });
   }
   // #/replay/play plays it at once.
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- play is made anew at every render, and only the address may start it
   useEffect(() => { if (auto) play(); }, [auto]);
 
   return (

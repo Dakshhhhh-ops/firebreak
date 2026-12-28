@@ -1,7 +1,7 @@
 // Runs the quick test away from the page, so that the page stays quick. One worker for each question: the page ends it when the visitor changes something.
 import { fetchRetry } from "../../../census/src/transport";
 import type { DecideCfg } from "./decide";
-import { play, type Series, type Setup } from "./plan";
+import { play, type Setup } from "./plan";
 import { series } from "./plan-data";
 import { gunzip } from "./rule";
 

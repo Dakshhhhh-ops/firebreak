@@ -1,0 +1,13 @@
+{
+  "plugins": ["typescript", "oxc", "react"],
+  "rules": {
+    "react/rules-of-hooks": "error",
+    "react/exhaustive-deps": "error",
+    "no-unused-vars": ["warn", { "argsIgnorePattern": "^_", "varsIgnorePattern": "^_" }],
+    // Advice for React's compiler, which this site doesn't use.
+    "react/set-state-in-effect": "off",
+    "react/purity": "off"
+  },
+  // Files whose bytes are fixed: src/frozen.test.ts
+  "ignorePatterns": ["src/generated/", "src/lib/decide.ts", "src/test/attack.ts", "src/test/checks.ts", "src/test/host.ts", "src/test/settings.ts", "src/test/world.ts"]
+}

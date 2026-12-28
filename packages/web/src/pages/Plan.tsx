@@ -116,6 +116,7 @@ export function Plan() {
       } satisfies Question);
     }, 250);
     return () => { clearTimeout(wait); worker?.terminate(); };
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- `key` is the whole form as text, and the prices never change
   }, [key, attempt]);
 
   if (!data || !thresholds) return <Missing file="crates/backfill/data">The price history or the thresholds are missing.</Missing>;
@@ -183,6 +184,7 @@ export function Plan() {
 /** A number that can be half typed. Only a number goes to the page. */
 function Percent({ label, value, onChange, ...range }: { label: string; value: number; min: number; max: number; step: number; onChange: (n: number) => void }) {
   const [text, setText] = useState(String(value));
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- a value from outside replaces the text, what the visitor types does not
   useEffect(() => { if (Number(text) !== value && !Number.isNaN(value)) setText(String(value)); }, [value]);
   return <label>{label}<input type="number" inputMode="decimal" {...range} value={text} onChange={(e) => { setText(e.target.value); onChange(e.target.value === "" ? NaN : Number(e.target.value)); }} /></label>;
 }

@@ -64,6 +64,7 @@ function Builder({ h, th }: { h: History; th: Thresholds }) {
     normal_rounds: th.policy.normal_rounds, band_bps: set.dev, min_hold_ledgers: set.hold,
   };
   const numbers = policyNumbers(cfg, set.level);
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- `cfg` is made from `set` and fixed numbers
   const freezes = useMemo(() => loaded?.run(cfg) ?? [], [loaded, set]);
   const changed = JSON.stringify(set) !== JSON.stringify(committed);
   const withOwn = (list: number[], v: number) => [...new Set([...list, v])].sort((a, b) => a - b);

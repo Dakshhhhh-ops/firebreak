@@ -41,7 +41,7 @@ export function Price({ arg }: { arg: string }) {
       if (arg && done) finish("price", `${done}.`);
     }, (e) => { if (!stale) setState({ kind: "error", message: (e as Error).message }); });
     return () => { stale = true; };
-  }, [arg, attempt]);
+  }, [arg, asked, attempt]);
   const again = () => setAttempt((n) => n + 1);
   const submit = (e: FormEvent) => {
     e.preventDefault();
