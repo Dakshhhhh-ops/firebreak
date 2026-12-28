@@ -10,7 +10,7 @@ Our tests, reviews and attacks are our own work. So since 27 December 2026 five 
 
 | Tool | What it looked at | Findings | Fixed | Stay |
 |---|---|---|---|---|
-| [Scout](https://github.com/CoinFabrik/scout-audit) 0.3.19, made for Stellar contracts | All thirteen of our contract packages, not the code of our tests, and the lock twice | 183 | 0 | 183 |
+| [Scout](https://github.com/CoinFabrik/scout-audit) 0.3.19, made for Stellar contracts | All thirteen of our contract packages, not the code of our tests, and the lock twice: the scan of all contracts reads the first lock, and a scan of its own reads today's | 183 | 0 | 183 |
 | [cargo audit](https://rustsec.org) 0.23.0, a public list of holes in Rust packages | All packages that our Rust programs and tests are built from | 5 | 1 | 4 |
 | [cargo deny](https://github.com/EmbarkStudios/cargo-deny) 0.22.3, licences and origin | The same packages, against [our list](../deny.toml) | 0 | 0 | 0 |
 | [npm audit](https://docs.npmjs.com/cli/commands/npm-audit) 10.9.9, a public list of holes in JavaScript packages | What our two libraries, the website, the pool census, the example for apps and the test with ten simulated visitors install | 16 | 13 | 3 |
