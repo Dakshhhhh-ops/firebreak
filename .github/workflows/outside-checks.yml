@@ -5,7 +5,7 @@ name: outside-checks
 on:
   push:
     branches: [outside-checks, main]
-    paths: ["contracts/**", "**/Cargo.*", "**/package-lock.json", deny.toml, .cargo/audit.toml, docs/OUTSIDE-CHECKS.md, scripts/outside-checks.ts, .github/workflows/outside-checks.yml]
+    paths: ["contracts/**", "experiments/**", "**/Cargo.*", "**/package-lock.json", deny.toml, .cargo/audit.toml, docs/OUTSIDE-CHECKS.md, scripts/outside-checks.ts, .github/workflows/outside-checks.yml]
   schedule:
     - cron: "17 5 * * 1" # Mondays
   workflow_dispatch:

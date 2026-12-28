@@ -16,6 +16,7 @@ Found a way to get money past the lock? Tell us in [issue 2](https://github.com/
 | `scripts`, `deployments` | What we run on the test network, and what came of it |
 | `eval` | Results, with the data and the command behind each |
 | `examples` | An app that borrows through the lock, and the settings of a new pool |
+| `experiments` | Earlier ideas. Tested on every push, not deployed, and not part of the lock |
 
 [docs/SPEC.md](docs/SPEC.md) has the full rules of the emergency stop, [docs/DOOR.md](docs/DOOR.md) those of the lock. [docs/VERIFICATION.md](docs/VERIFICATION.md) counts the tests.
 

@@ -1151,6 +1151,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "firebreak-native"
+version = "0.1.0"
+dependencies = [
+ "firebreak-core",
+ "firebreak-fixtures",
+ "firebreak-policy",
+ "soroban-sdk",
+ "thin-market-oracle",
+]
+
+[[package]]
 name = "firebreak-policy"
 version = "0.1.0"
 dependencies = [
@@ -1181,6 +1192,15 @@ dependencies = [
  "serde_json",
  "soroban-sdk",
  "thin-market-oracle",
+]
+
+[[package]]
+name = "firebreak-review"
+version = "0.1.0"
+dependencies = [
+ "firebreak-fixtures",
+ "firebreak-policy",
+ "soroban-sdk",
 ]
 
 [[package]]

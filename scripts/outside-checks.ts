@@ -12,7 +12,7 @@ type Finding = { rule: string; at: string; line?: number; text: string };
 type Counts = Map<string, number>;
 
 /** The page writes `policy` for contracts/firebreak-policy/src/lib.rs, and `policy/evidence.rs` for the file next to it. */
-const short = (path: string) => path.replace(/^contracts\/(?:fixtures\/)?(?:firebreak-)?([^/]+)\/src(?:\/lib\.rs)?/, '$1');
+const short = (path: string) => path.replace(/^(?:contracts|experiments)\/(?:fixtures\/)?(?:firebreak-)?([^/]+)\/src(?:\/lib\.rs)?/, '$1');
 
 function read(file: string): Finding[] {
   const result = JSON.parse(readFileSync(file, 'utf8'));
@@ -57,7 +57,7 @@ const page = readFileSync('docs/OUTSIDE-CHECKS.md', 'utf8');
 
 if (part === 'read') {
   const git = (...args: string[]) => execFileSync('git', args, { encoding: 'utf8' }).trim().split('\n');
-  const sources = git('ls-files', 'contracts').filter((f) => /\/src\/(?!test\b).*\.rs$/.test(f));
+  const sources = git('ls-files', 'contracts', 'experiments').filter((f) => /\/src\/(?!test\b).*\.rs$/.test(f));
   const now = git('hash-object', ...sources).map((hash, i) => `| \`${sources[i]}\` | \`${hash}\` |`);
   const read: string[] = page.match(/^\| `[^`]+\.rs` \| `[0-9a-f]{40}` \|$/gm) ?? [];
   const wrong = [...now.filter((row) => !read.includes(row)), ...read.filter((row) => !now.includes(row)).map((row) => `${row} is only on the page`)];

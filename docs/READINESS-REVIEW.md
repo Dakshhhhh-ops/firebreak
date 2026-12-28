@@ -9,7 +9,7 @@
 | The switch | 16 |
 | The emergency stop: guardian 20, policy engine 19 | 39 |
 | Test contracts: price feeds and a flash loan receiver | 28 |
-| Two experiments that never ran on a network, [removed since](https://github.com/Dakshhhhh-ops/firebreak/tree/aebbbaa34e61de1b685cf588ef6af30bef524036/experiments) | 22 |
+| Two [experiments](../experiments/README.md) that never ran on a network | 22 |
 | Scripts and studies, found by CodeQL | 20 |
 | Packages of others: 4 Rust, 3 JavaScript | 7 |
 
