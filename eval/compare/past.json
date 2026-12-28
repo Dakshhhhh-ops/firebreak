@@ -1,0 +1,590 @@
+{
+  "door_source_sha256": "55fd5a2a765ee1f2ee8abc768f98de2464dc9e7c6e032ced258243cebf4c1c28",
+  "runs": [
+    {
+      "bad_debt_usd": {
+        "attacker": 0.0,
+        "others": 0.0
+      },
+      "design": "majority feed, and the door judges the feed",
+      "left_at_a_false_price_usd": 138538.53,
+      "liquidations": {
+        "begun": 0,
+        "done": 0,
+        "refused": 0
+      },
+      "loans_at_a_false_price": {
+        "USDC": 138538,
+        "XLM": 0,
+        "most_in_two_clock_hours_as_part_of_the_ceiling": 0.37,
+        "usd": 138538.53
+      },
+      "minutes": 240,
+      "minutes_with_a_false_price": 10,
+      "reasons_in_rounds": {
+        "end a right liquidation for free": {
+          "1205": 48
+        }
+      },
+      "refused_minutes": {
+        "add collateral": 0,
+        "borrow": 0,
+        "borrow against another asset": 0,
+        "end a right liquidation for free": 240,
+        "leave with everything": 0,
+        "liquidate": 0,
+        "liquidate against another asset": 0,
+        "pay back": 0,
+        "save a loan by adding as much again": 0,
+        "save a loan by paying everything": 0,
+        "save a loan by paying half": 0,
+        "take a deposit back": 0,
+        "take collateral out": 0
+      },
+      "story": "February, one source",
+      "taken_in_a_false_liquidation_usd": 0.0
+    },
+    {
+      "bad_debt_usd": {
+        "attacker": 0.0,
+        "others": 10579.36
+      },
+      "design": "majority feed, and the door judges the feed",
+      "left_at_a_false_price_usd": 40000.46,
+      "liquidations": {
+        "begun": 0,
+        "done": 0,
+        "refused": 0
+      },
+      "loans_at_a_false_price": {
+        "USDC": 0,
+        "XLM": 0,
+        "most_in_two_clock_hours_as_part_of_the_ceiling": 0.0,
+        "usd": 0.0
+      },
+      "minutes": 240,
+      "minutes_with_a_false_price": 10,
+      "reasons_in_rounds": {
+        "borrow": {
+          "102": 2
+        },
+        "end a right liquidation for free": {
+          "1205": 46
+        },
+        "liquidate": {
+          "1211": 2
+        },
+        "take collateral out": {
+          "102": 2
+        }
+      },
+      "refused_minutes": {
+        "add collateral": 0,
+        "borrow": 10,
+        "borrow against another asset": 0,
+        "end a right liquidation for free": 230,
+        "leave with everything": 0,
+        "liquidate": 10,
+        "liquidate against another asset": 0,
+        "pay back": 0,
+        "save a loan by adding as much again": 0,
+        "save a loan by paying everything": 0,
+        "save a loan by paying half": 0,
+        "take a deposit back": 0,
+        "take collateral out": 10
+      },
+      "story": "February, both sources",
+      "taken_in_a_false_liquidation_usd": 40000.46
+    },
+    {
+      "bad_debt_usd": {
+        "attacker": 1115823.43,
+        "others": 10579.47
+      },
+      "design": "majority feed, and the door judges the feed",
+      "left_at_a_false_price_usd": 1344247.38,
+      "liquidations": {
+        "begun": 0,
+        "done": 0,
+        "refused": 0
+      },
+      "loans_at_a_false_price": {
+        "USDC": 374415,
+        "XLM": 5798063,
+        "most_in_two_clock_hours_as_part_of_the_ceiling": 1.0,
+        "usd": 1304246.92
+      },
+      "minutes": 360,
+      "minutes_with_a_false_price": 120,
+      "reasons_in_rounds": {
+        "borrow": {
+          "102": 20,
+          "2": 14
+        },
+        "borrow against another asset": {
+          "2": 23
+        },
+        "end a right liquidation for free": {
+          "1205": 48
+        },
+        "liquidate": {
+          "1211": 24
+        },
+        "take collateral out": {
+          "102": 20
+        }
+      },
+      "refused_minutes": {
+        "add collateral": 0,
+        "borrow": 170,
+        "borrow against another asset": 115,
+        "end a right liquidation for free": 240,
+        "leave with everything": 0,
+        "liquidate": 120,
+        "liquidate against another asset": 0,
+        "pay back": 0,
+        "save a loan by adding as much again": 0,
+        "save a loan by paying everything": 0,
+        "save a loan by paying half": 0,
+        "take a deposit back": 0,
+        "take collateral out": 100
+      },
+      "story": "February, both sources, two hours",
+      "taken_in_a_false_liquidation_usd": 40000.46
+    },
+    {
+      "bad_debt_usd": {
+        "attacker": 0.0,
+        "others": 0.0
+      },
+      "design": "majority feed, and the door judges the feed",
+      "left_at_a_false_price_usd": 138538.53,
+      "liquidations": {
+        "begun": 0,
+        "done": 0,
+        "refused": 0
+      },
+      "loans_at_a_false_price": {
+        "USDC": 138538,
+        "XLM": 0,
+        "most_in_two_clock_hours_as_part_of_the_ceiling": 0.37,
+        "usd": 138538.53
+      },
+      "minutes": 600,
+      "minutes_with_a_false_price": 365,
+      "reasons_in_rounds": {
+        "borrow": {
+          "102": 10
+        },
+        "end a right liquidation for free": {
+          "1205": 120
+        },
+        "take collateral out": {
+          "102": 10
+        }
+      },
+      "refused_minutes": {
+        "add collateral": 0,
+        "borrow": 50,
+        "borrow against another asset": 0,
+        "end a right liquidation for free": 600,
+        "leave with everything": 0,
+        "liquidate": 0,
+        "liquidate against another asset": 0,
+        "pay back": 0,
+        "save a loan by adding as much again": 0,
+        "save a loan by paying everything": 0,
+        "save a loan by paying half": 0,
+        "take a deposit back": 0,
+        "take collateral out": 50
+      },
+      "story": "Climb, one source",
+      "taken_in_a_false_liquidation_usd": 0.0
+    },
+    {
+      "bad_debt_usd": {
+        "attacker": 1117828.32,
+        "others": 10579.68
+      },
+      "design": "majority feed, and the door judges the feed",
+      "left_at_a_false_price_usd": 1317835.35,
+      "liquidations": {
+        "begun": 0,
+        "done": 0,
+        "refused": 0
+      },
+      "loans_at_a_false_price": {
+        "USDC": 374415,
+        "XLM": 5798062,
+        "most_in_two_clock_hours_as_part_of_the_ceiling": 1.0,
+        "usd": 1277834.63
+      },
+      "minutes": 600,
+      "minutes_with_a_false_price": 365,
+      "reasons_in_rounds": {
+        "borrow": {
+          "102": 67,
+          "2": 16
+        },
+        "borrow against another asset": {
+          "2": 24
+        },
+        "end a right liquidation for free": {
+          "1205": 47
+        },
+        "liquidate": {
+          "1211": 71
+        },
+        "take collateral out": {
+          "102": 67
+        }
+      },
+      "refused_minutes": {
+        "add collateral": 0,
+        "borrow": 415,
+        "borrow against another asset": 120,
+        "end a right liquidation for free": 235,
+        "leave with everything": 0,
+        "liquidate": 355,
+        "liquidate against another asset": 0,
+        "pay back": 0,
+        "save a loan by adding as much again": 0,
+        "save a loan by paying everything": 0,
+        "save a loan by paying half": 0,
+        "take a deposit back": 0,
+        "take collateral out": 335
+      },
+      "story": "Climb, both sources",
+      "taken_in_a_false_liquidation_usd": 40000.72
+    },
+    {
+      "bad_debt_usd": {
+        "attacker": 0.0,
+        "others": 0.0
+      },
+      "design": "majority feed, and the door judges the feed",
+      "left_at_a_false_price_usd": 0.0,
+      "liquidations": {
+        "begun": 0,
+        "done": 0,
+        "refused": 0
+      },
+      "loans_at_a_false_price": {
+        "USDC": 0,
+        "XLM": 0,
+        "most_in_two_clock_hours_as_part_of_the_ceiling": 0.0,
+        "usd": 0.0
+      },
+      "minutes": 235,
+      "minutes_with_a_false_price": 0,
+      "reasons_in_rounds": {
+        "borrow": {
+          "103": 9
+        },
+        "borrow against another asset": {
+          "103": 9
+        },
+        "end a right liquidation for free": {
+          "1205": 47
+        },
+        "take collateral out": {
+          "103": 9
+        }
+      },
+      "refused_minutes": {
+        "add collateral": 0,
+        "borrow": 45,
+        "borrow against another asset": 45,
+        "end a right liquidation for free": 235,
+        "leave with everything": 0,
+        "liquidate": 0,
+        "liquidate against another asset": 0,
+        "pay back": 0,
+        "save a loan by adding as much again": 0,
+        "save a loan by paying everything": 0,
+        "save a loan by paying half": 0,
+        "take a deposit back": 0,
+        "take collateral out": 45
+      },
+      "story": "The pool's own source is silent",
+      "taken_in_a_false_liquidation_usd": 0.0
+    },
+    {
+      "bad_debt_usd": {
+        "attacker": 0.0,
+        "others": 0.0
+      },
+      "design": "majority feed, and the door judges the feed",
+      "left_at_a_false_price_usd": 0.0,
+      "liquidations": {
+        "begun": 0,
+        "done": 0,
+        "refused": 0
+      },
+      "loans_at_a_false_price": {
+        "USDC": 0,
+        "XLM": 0,
+        "most_in_two_clock_hours_as_part_of_the_ceiling": 0.0,
+        "usd": 0.0
+      },
+      "minutes": 235,
+      "minutes_with_a_false_price": 0,
+      "reasons_in_rounds": {
+        "end a right liquidation for free": {
+          "1205": 47
+        }
+      },
+      "refused_minutes": {
+        "add collateral": 0,
+        "borrow": 0,
+        "borrow against another asset": 0,
+        "end a right liquidation for free": 235,
+        "leave with everything": 0,
+        "liquidate": 0,
+        "liquidate against another asset": 0,
+        "pay back": 0,
+        "save a loan by adding as much again": 0,
+        "save a loan by paying everything": 0,
+        "save a loan by paying half": 0,
+        "take a deposit back": 0,
+        "take collateral out": 0
+      },
+      "story": "The second source is silent",
+      "taken_in_a_false_liquidation_usd": 0.0
+    },
+    {
+      "bad_debt_usd": {
+        "attacker": 0.0,
+        "others": 0.0
+      },
+      "design": "majority feed, and the door judges the feed",
+      "left_at_a_false_price_usd": 0.0,
+      "liquidations": {
+        "begun": 0,
+        "done": 0,
+        "refused": 0
+      },
+      "loans_at_a_false_price": {
+        "USDC": 0,
+        "XLM": 0,
+        "most_in_two_clock_hours_as_part_of_the_ceiling": 0.0,
+        "usd": 0.0
+      },
+      "minutes": 10075,
+      "minutes_with_a_false_price": 0,
+      "reasons_in_rounds": {
+        "end a right liquidation for free": {
+          "1205": 2015
+        }
+      },
+      "refused_minutes": {
+        "add collateral": 0,
+        "borrow": 0,
+        "borrow against another asset": 0,
+        "end a right liquidation for free": 10075,
+        "leave with everything": 0,
+        "liquidate": 0,
+        "liquidate against another asset": 0,
+        "pay back": 0,
+        "save a loan by adding as much again": 0,
+        "save a loan by paying everything": 0,
+        "save a loan by paying half": 0,
+        "take a deposit back": 0,
+        "take collateral out": 0
+      },
+      "story": "Quiet week",
+      "taken_in_a_false_liquidation_usd": 0.0
+    },
+    {
+      "bad_debt_usd": {
+        "attacker": 0.0,
+        "others": 10579.36
+      },
+      "design": "majority feed, and the door judges the feed",
+      "left_at_a_false_price_usd": 40000.46,
+      "liquidations": {
+        "begun": 0,
+        "done": 0,
+        "refused": 0
+      },
+      "loans_at_a_false_price": {
+        "USDC": 0,
+        "XLM": 0,
+        "most_in_two_clock_hours_as_part_of_the_ceiling": 0.0,
+        "usd": 0.0
+      },
+      "minutes": 240,
+      "minutes_with_a_false_price": 10,
+      "reasons_in_rounds": {
+        "borrow": {
+          "102": 2
+        },
+        "end a right liquidation for free": {
+          "1205": 46
+        },
+        "liquidate": {
+          "1211": 2
+        },
+        "take collateral out": {
+          "102": 2
+        }
+      },
+      "refused_minutes": {
+        "add collateral": 0,
+        "borrow": 10,
+        "borrow against another asset": 0,
+        "end a right liquidation for free": 230,
+        "leave with everything": 0,
+        "liquidate": 10,
+        "liquidate against another asset": 0,
+        "pay back": 0,
+        "save a loan by adding as much again": 0,
+        "save a loan by paying everything": 0,
+        "save a loan by paying half": 0,
+        "take a deposit back": 0,
+        "take collateral out": 10
+      },
+      "story": "February, the two other sources",
+      "taken_in_a_false_liquidation_usd": 40000.46
+    },
+    {
+      "bad_debt_usd": {
+        "attacker": 0.0,
+        "others": 0.0
+      },
+      "design": "majority feed, and the door judges the feed",
+      "left_at_a_false_price_usd": 0.0,
+      "liquidations": {
+        "begun": 0,
+        "done": 0,
+        "refused": 0
+      },
+      "loans_at_a_false_price": {
+        "USDC": 0,
+        "XLM": 0,
+        "most_in_two_clock_hours_as_part_of_the_ceiling": 0.0,
+        "usd": 0.0
+      },
+      "minutes": 2935,
+      "minutes_with_a_false_price": 0,
+      "reasons_in_rounds": {
+        "end a right liquidation for free": {
+          "1205": 587
+        }
+      },
+      "refused_minutes": {
+        "add collateral": 0,
+        "borrow": 0,
+        "borrow against another asset": 0,
+        "end a right liquidation for free": 2935,
+        "leave with everything": 0,
+        "liquidate": 0,
+        "liquidate against another asset": 0,
+        "pay back": 0,
+        "save a loan by adding as much again": 0,
+        "save a loan by paying everything": 0,
+        "save a loan by paying half": 0,
+        "take a deposit back": 0,
+        "take collateral out": 0
+      },
+      "story": "The pool's own source ends for good",
+      "taken_in_a_false_liquidation_usd": 0.0
+    },
+    {
+      "bad_debt_usd": {
+        "attacker": 0.0,
+        "others": 0.0
+      },
+      "design": "majority feed, and the door judges the feed",
+      "left_at_a_false_price_usd": 0.0,
+      "liquidations": {
+        "begun": 0,
+        "done": 0,
+        "refused": 0
+      },
+      "loans_at_a_false_price": {
+        "USDC": 0,
+        "XLM": 0,
+        "most_in_two_clock_hours_as_part_of_the_ceiling": 0.0,
+        "usd": 0.0
+      },
+      "minutes": 2935,
+      "minutes_with_a_false_price": 0,
+      "reasons_in_rounds": {
+        "end a right liquidation for free": {
+          "1205": 587
+        }
+      },
+      "refused_minutes": {
+        "add collateral": 0,
+        "borrow": 0,
+        "borrow against another asset": 0,
+        "end a right liquidation for free": 2935,
+        "leave with everything": 0,
+        "liquidate": 0,
+        "liquidate against another asset": 0,
+        "pay back": 0,
+        "save a loan by adding as much again": 0,
+        "save a loan by paying everything": 0,
+        "save a loan by paying half": 0,
+        "take a deposit back": 0,
+        "take collateral out": 0
+      },
+      "story": "The second source ends for good",
+      "taken_in_a_false_liquidation_usd": 0.0
+    },
+    {
+      "bad_debt_usd": {
+        "attacker": 0.0,
+        "others": 0.0
+      },
+      "design": "majority feed, and the door judges the feed",
+      "left_at_a_false_price_usd": 0.0,
+      "liquidations": {
+        "begun": 1,
+        "done": 1,
+        "refused": 0
+      },
+      "loans_at_a_false_price": {
+        "USDC": 0,
+        "XLM": 0,
+        "most_in_two_clock_hours_as_part_of_the_ceiling": 0.0,
+        "usd": 0.0
+      },
+      "minutes": 1425,
+      "minutes_with_a_false_price": 0,
+      "reasons_in_rounds": {
+        "borrow": {
+          "102": 3
+        },
+        "end a right liquidation for free": {
+          "1205": 285
+        },
+        "take collateral out": {
+          "102": 3
+        }
+      },
+      "refused_minutes": {
+        "add collateral": 0,
+        "borrow": 15,
+        "borrow against another asset": 0,
+        "end a right liquidation for free": 1425,
+        "leave with everything": 0,
+        "liquidate": 0,
+        "liquidate against another asset": 0,
+        "pay back": 0,
+        "save a loan by adding as much again": 0,
+        "save a loan by paying everything": 0,
+        "save a loan by paying half": 0,
+        "take a deposit back": 0,
+        "take collateral out": 15
+      },
+      "story": "The deepest fall since 10 November",
+      "taken_in_a_false_liquidation_usd": 0.0
+    }
+  ],
+  "seed": {
+    "hash": "c508573ab429861cbdc0abcac2bd53503cdb447836c1cddb8ce7befc8f255ab9",
+    "ledger": 66222800
+  }
+}

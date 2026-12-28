@@ -8,7 +8,7 @@ For whoever [opens the next pool](docs/NEW-POOL.md) on Blend, a set of lending c
 
 On 22 February 2026 somebody borrowed about $10.87M from YieldBlox, a pool on Blend, against a token whose price was wrong. It took three loans in 217 seconds. New loans [stopped](https://stellar.expert/explorer/public/tx/e351d036a15a91b5de3d5d2f8717a82adfffe171ce147398c1d44a56ee3e4a88) 71 minutes after the last one. Five days later the lenders were paid back [from outside the pool](docs/WHO-NEEDS-IT.md#how-february-ended).
 
-**Firebreak keeps one of Blend's own settings,** the least collateral (security) a borrower must have, at a number nobody can reach, so the pool itself refuses every loan. Our contract, `firebreak-door`, lowers it for one loan at a time, after the price has passed a check against its own past and a second source. Check and loan are one transaction, so no bot has to be faster than the attacker, and the pool's code stays as it is.
+**Firebreak keeps one of Blend's own settings,** the least collateral a borrower must have, at a number nobody can reach, so the pool itself refuses every loan. Our contract, `firebreak-door`, lowers it for one loan at a time, after the price has passed a check against its own past and a second source. Check and loan are one transaction, so no bot has to be faster than the attacker.
 
 <details><summary>How the lock works, step by step</summary>
 
@@ -69,7 +69,7 @@ YieldBlox read Reflector's feed. Since 22 December 2026, by its public code, a p
 
 ## Why not just a better price feed?
 
-A new pool can open with a feed that gives no price when its sources disagree. [Price Guard](https://github.com/Plutoski/price-guard), another entry in this event, builds one. We wrote our own. With one wrong source it stops false loans too, and also false liquidations, which the lock doesn't. It is cheaper, and no app has to change. If both sources are wrong, only the lock limits the loss: $1.34M in two hours instead of $11.46M. Both together lost least: [the numbers](docs/WHY-NOT-A-FEED.md).
+A new pool can open with a feed that gives no price when its sources disagree. [Price Guard](https://github.com/Plutoski/price-guard), another entry in this event, builds one. We tested one of our own. With one wrong source it stops false loans too, and false liquidations, which the lock doesn't. It is cheaper, and no app has to change. One that takes the majority of three goes on when a source is wrong or gone, and was better for honest people than the lock. If two are wrong together, only the lock limits the loss: $1.34M in two hours instead of $11.46M. [The numbers](docs/WHY-NOT-A-FEED.md).
 
 An open pool [can't change its feed](https://github.com/blend-capital/blend-contracts-v2/blob/main/pool/src/pool/config.rs).
 
@@ -83,7 +83,7 @@ git clone https://github.com/Dakshhhhh-ops/firebreak && cd firebreak
 # Attack two equal pools in five ways. 1 to 2 minutes
 bash scripts/try-door.sh
 
-# Open a Blend pool of your own with the lock. About 4 minutes
+# Open a pool of your own with the lock. About 5 minutes
 npm ci --prefix packages/sdk && node scripts/new-pool.ts
 
 # Look up our records on the network. Ends with "1643 ok, 0 failed"
@@ -95,9 +95,9 @@ bash scripts/verify.sh
 - 118,800 systematic calls at a false price, on Blend's own pool code: nobody who still owed something got a loan or collateral. 425,647 random calls by five people who set both prices: no loss was larger than the ceiling counted. GitHub marks [the run with these two counts](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52169658305) as failed, for a wrong set-up in one other test. Corrected, [all 83 tests pass](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52178293903) and catch all 61 mistakes we [planted](docs/MUTANTS.md).
 - In 1,085,309 more calls a [second program](docs/MODEL.md) gave the same answers.
 - [Ten simulated users](docs/TEN-USERS.md) on the test network, twice for four hours: all 18,366 calls were answered as the rules say, no coin was missing. While both price sources lied, one pool lent $12,493 that nothing covered.
-- A program checked the rule and the lock's arithmetic for every possible input within stated bounds: [what is proven and what isn't](docs/PROOFS.md).
+- A program checked the rule and the lock's arithmetic for every possible input within [stated bounds](docs/PROOFS.md).
 - Of 912 real loans at three pools, 17 to 27 December 2026, the price check would have passed 874. The other 38 it could not judge, and the lock would refuse those. 760 were repaid in the same transaction. [How](eval/real-loans/README.md).
-- Five tools of others: 185 findings. We fixed 17 and left 168, for [reasons](docs/OUTSIDE-CHECKS.md) nobody outside has checked.
+- Five tools of others: 189 findings. We fixed 17 and left 172, for [reasons](docs/OUTSIDE-CHECKS.md) nobody outside has checked.
 - Until 12 January 2027 a program attacks two such pools about every five minutes. [The count](https://github.com/Dakshhhhh-ops/firebreak/tree/attack-log):
 
 [![How many attacks the pool with the lock has paid so far: see the branch attack-log](https://raw.githubusercontent.com/Dakshhhhh-ops/firebreak/attack-log/badge.svg)](https://github.com/Dakshhhhh-ops/firebreak/tree/attack-log)
@@ -112,7 +112,7 @@ Or a pool takes our **emergency stop**: after a bad price [anyone's bot](docs/ha
 
 ## Who needs it
 
-Since 2020 wrong prices took $582.7 million from 57 lending protocols, and $216.2 million came back. In hindsight [our rule would have refused 16 of the 20 largest](eval/attacks-elsewhere/README.md), if each price had been stored every five minutes. In the 30 days before each attack it gave no false alarm in 10 of the 15 cases with data. But at Inverse it would have refused 4 of 131 real loans, and in LUNA's crash it was closed 4.9% of the time. For five we have no data.
+Since 2020 wrong prices took $582.7 million from 57 lending protocols, and $216.2 million came back. In hindsight [our rule would have refused 16 of the 20 largest](eval/attacks-elsewhere/README.md), if each price had been stored every five minutes. In the 30 days before each attack it gave no false alarm in 10 of the 16 cases with data. But at Inverse it would have refused 4 of 131 real loans, and in LUNA's crash it was closed 4.9% of the time. For four we have no data.
 
 **First for the next pool.** On Blend's or BLNT's code it can open with the whole lock. Of the 15 opened pools we found, 10 opened in 2026, 6 of them on Precept's code, where it doesn't fit whole.
 

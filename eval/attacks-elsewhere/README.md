@@ -52,7 +52,7 @@ YieldBlox is the only case on Stellar in the list that fits the definition. Our 
 
 The table above looks back at attacks. So we also asked what the same rule would have said at the same places before them, at every five-minute mark of the 30 days that end an hour before the first loan. [The definition](RULES.md) was public before this count. Every refusal counts as a false alarm, also when the price really crashed.
 
-**10 of 15** cases with data had no false alarm. At Tectonic, Moonwell and Inverse the rule would have closed for 0.1% to 0.8% of the time, once to six times in 30 days. At Venus and Blizz it was 4.9%, all of it in LUNA's crash.
+**10 of 16** cases with data had no false alarm. At Tectonic, Moonwell, Inverse and Moola the rule would have closed for 0.1% to 0.8% of the time, once to six times in 30 days. At Venus and Blizz it was 4.9%, all of it in LUNA's crash.
 
 **5 of 1,023 real loans** by people with that asset at Inverse, Moonwell and Tectonic would have been refused, 4 of them at Inverse.
 
@@ -68,17 +68,19 @@ The table above looks back at attacks. So we also asked what the same rule would
 | Resupply <!-- resupply-2025-06 --> | cvcrvUSD share | 8,640 | 0 | 0.00% | 0 | 0 |
 | Bonzo Lend <!-- bonzo-2026-07 --> | SAUCE | 8,640 | 0 | 0.00% | 0 | 0 |
 | Moonwell <!-- moonwell-2026-08 --> | MAMO | 8,640 | 21 | 0.24% | 2 | 55 |
+| Moola Market <!-- moola-2022-10 --> | MOO | 8,640 | 68 | 0.79% | 4 | 135 |
 | Blizz Finance <!-- blizz-2022-05 --> | LUNA | 8,640 | 422 | 4.88% | 49 | 345 |
 | Warp Finance <!-- warp-2020-12 --> | DAI-ETH pool token | 472 | 0 | 0.00% | 0 | 0 |
 | Rho Markets <!-- rho-2024-07 --> | ETH | 7,440 | 0 | 0.00% | 0 | 0 |
 | Lodestar <!-- lodestar-2022-12 --> | plvGLP | 1,299 | 0 | 0.00% | 0 | 0 |
 | Inverse Finance <!-- inverse-2022-06 --> | yvCrv3Crypto | 4,095 | 0 | 0.00% | 0 | 0 |
 
-<!-- no data: mango-2022-10, pando-2022-11, polter-2024-11, moola-2022-10, loopscale-2025-04 -->
-No data in 5 of the 20 cases. Mango's price service had no history for us, Loopscale's own contracts worked out the price, and for Pando Rings we found no prices. Polter's price source had existed for less than four hours. For Moola the free nodes were too slow so far.
+<!-- no data: mango-2022-10, pando-2022-11, polter-2024-11, loopscale-2025-04 -->
+No data in 4 of the 20 cases. Mango's price service had no history for us, Loopscale's own contracts worked out the price, and for Pando Rings we found no prices. Polter's price source had existed for less than four hours.
 
 - LUNA was a real crash. All refusals at Venus and Blizz fall on 9 to 12 May 2022, when LUNA lost nearly everything. Before that there was none. In such days the rule closes again and again.
-- People borrow when prices move, so marks say too little. At the three other places where it closed we also looked up the real loans. Of the loans by people who had the asset as a deposit or a debt there, it would have refused 4 of 131 at Inverse ([1](https://etherscan.io/tx/0xc7b5034872291681d587e9649d2885f70019ad5df922026070b4d2d2c213a96d), [2](https://etherscan.io/tx/0x482f67e83621abf4738703d51020be30a02f1596ff303f4b15ea306e2fe040bb), [3](https://etherscan.io/tx/0xd9ac72d237534e57bb1270b7b00655d86d255108ce98b348e8006f2057a082f4), [4](https://etherscan.io/tx/0xd894d031ad4b154788ea0149456c9eea1693a7d1573d0811b078332c705f00ca)), [1](https://basescan.org/tx/0x9f7df4da1175ae24d2011587b4b9d381539414e1c6ea2326c57fd28d64b8f695) of 216 at Moonwell and none of 676 at Tectonic. So at Inverse 3.1% of the real loans, but 0.8% of the marks. For Venus and Blizz we didn't look up loans.
+- At Moola most refusals fall on 13 October 2022, five days before the attack. MOO lost about 80% of its price in CELO in four hours, by the same price source. We didn't find out why, and count it as a false alarm.
+- People borrow when prices move, so marks say too little. At three of the four other places where it closed we also looked up the real loans. Of the loans by people who had the asset as a deposit or a debt there, it would have refused 4 of 131 at Inverse ([1](https://etherscan.io/tx/0xc7b5034872291681d587e9649d2885f70019ad5df922026070b4d2d2c213a96d), [2](https://etherscan.io/tx/0x482f67e83621abf4738703d51020be30a02f1596ff303f4b15ea306e2fe040bb), [3](https://etherscan.io/tx/0xd9ac72d237534e57bb1270b7b00655d86d255108ce98b348e8006f2057a082f4), [4](https://etherscan.io/tx/0xd894d031ad4b154788ea0149456c9eea1693a7d1573d0811b078332c705f00ca)), [1](https://basescan.org/tx/0x9f7df4da1175ae24d2011587b4b9d381539414e1c6ea2326c57fd28d64b8f695) of 216 at Moonwell and none of 676 at Tectonic. So at Inverse 3.1% of the real loans, but 0.8% of the marks. For Venus, Blizz and Moola we didn't look up loans.
 - Deposits, repayments and leaving without a debt don't ask the rule. What it refuses are loans, and taking out collateral while in debt. We counted only the loans.
 - A short record. Five sources were younger than 30 days or gave no price at first: Warp (1.6 days judged), Lodestar (4.5), DEUS (6.5), Inverse in June (14) and Rho (26).
 - Some of these prices can hardly move, such as a vault's share price. Resupply's was the same at every mark. No refusals there say little.
@@ -89,7 +91,7 @@ No data in 5 of the 20 cases. Mango's price service had no history for us, Loops
 node eval/attacks-elsewhere/quiet.ts     # offline, two seconds
 ```
 
-The prices are in `quiet/`, read by `fetch-quiet.ts`. The block at each mark is worked out between blocks one to two hours apart whose times we read, so a mark can be off by some blocks. The real loans are in `quiet-loans.json`, read by `fetch-quiet-loans.ts`. A loan is judged at the last mark before it. We count a borrower who has the asset as a deposit there, owes it or borrows it.
+The prices are in `quiet/`, read by `fetch-quiet.ts`. The block at each mark is worked out between blocks one to two hours apart whose times we read, so a mark can be off by some blocks. Moola's price is stored and stands for hours. We asked for it every two hours, and in between where two answers differ. The real loans are in `quiet-loans.json`, read by `fetch-quiet-loans.ts`. A loan is judged at the last mark before it. We count a borrower who has the asset as a deposit there, owes it or borrows it.
 
 ## The count
 

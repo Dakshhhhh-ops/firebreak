@@ -129,7 +129,7 @@ export class Testnet implements Network {
     const example = JSON.parse(readFileSync(join(ROOT, 'examples', 'new-pool.json'), 'utf8')) as Opening;
     const opening = (name: string): Opening => ({
       ...example, owner: key(owner), pool_factory: c.factory, pool: { ...example.pool, name, oracle: c['feed A'] }, insurance: { fund: c.fund, from: key(helper), tokens: 50 },
-      assets: ASSETS.map((i) => ({ ...example.assets[i], symbol: SYMBOLS[i], token: this.tokens[i], second_price_source: [c['feed B'], { Other: SYMBOLS[i] }], price_rule: { second_price_max_age: 600, band_bps: 750, require_ref: this.settings.require_ref }, hourly_ceiling: Number(caps[i] / UNIT) })),
+      assets: ASSETS.map((i) => ({ ...example.assets[i], symbol: SYMBOLS[i], token: this.tokens[i], second_prices: [{ source: { Sep40: [c['feed B'], { Other: SYMBOLS[i] }] }, max_age: 600 }], price_rule: { band_bps: 750, require_ref: this.settings.require_ref }, hourly_ceiling: Number(caps[i] / UNIT) })),
     });
     const locked = opening('ten users locked'), made = { ...LATER, salt: randomBytes(32) }, signer = { owner, anyone: helper, insurer: helper };
     for (const n of ownerCalls(locked, made).keys()) {

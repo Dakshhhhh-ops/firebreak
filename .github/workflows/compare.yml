@@ -1,41 +1,29 @@
 name: compare
-# The door against a guarded price feed: four equal Blend pools in the same stories.
-# Rules: eval/compare/RULES.md. Runs everything again and compares it with the saved numbers.
+# The door against a guarded price feed: equal Blend pools in the same stories.
+# Rules: eval/compare/RULES.md, RULES-THREE.md and RULES-PAST.md. Runs everything again and compares it with the saved numbers.
 on:
   push:
     branches: [compare-feeds]
+    paths: ["crates/compare/**", "contracts/**", "eval/compare/**", Cargo.lock, .github/workflows/compare.yml]
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: compare-${{ github.ref }}
-  cancel-in-progress: true
+  group: compare-${{ github.sha }}
 jobs:
   compare:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
-      - uses: stellar/stellar-cli@f2a7b74175c34585f3b30a1abf42a2d41cbcc390 # v30.0.1
-        with:
-          version: 30.0.1
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - run: cargo test --locked --release -p firebreak-compare
-      # The built files of our contracts are the ones in deployments/wasm. The guard has none: it is a library, so build it here.
       - name: What a loan costs, on built contract files
-        env:
-          STELLAR_CLI_VERSION: 30.0.1
-          SOROBAN_SDK_BUILD_SYSTEM_SUPPORTS_SPEC_SHAKING_V2: 1
         run: |
-          mkdir built
-          cp deployments/wasm/{firebreak_policy,firebreak_door,thin_market_oracle}.wasm built/
-          cargo rustc --locked --release --package guarded-feed --crate-type cdylib --target wasm32v1-none
-          stellar contract optimize --wasm target/wasm32v1-none/release/guarded_feed.wasm --wasm-out built/guarded_feed.wasm
-          sha256sum built/*
           mkdir -p new
-          FIREBREAK_WASM_DIR="$PWD/built" cargo run --locked --release -p firebreak-compare -- costs > new/costs.json
+          FIREBREAK_WASM_DIR="$PWD/deployments/wasm" cargo run --locked --release -p firebreak-compare -- costs > new/costs.json
           cat new/costs.json
       - name: Every story in every design
         run: |
@@ -48,3 +36,25 @@ jobs:
           path: new
       - name: The same as the saved numbers
         run: for f in results.json costs.json; do git show "HEAD:eval/compare/$f" | diff - "new/$f"; done
+
+  # The same with a third price source, and with the door on the feed itself.
+  three:
+    strategy:
+      fail-fast: false
+      matrix:
+        file: [three, past]
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - run: time make compare-${{ matrix.file }}
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ${{ matrix.file }}
+          path: eval/compare/${{ matrix.file }}.json
+      - name: The same as the saved numbers
+        run: git diff --exit-code && git ls-files --error-unmatch eval/compare/${{ matrix.file }}.json
