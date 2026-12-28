@@ -1041,6 +1041,12 @@ fn a_call_from_a_box_fits_into_a_transaction() {
         measure("repaid straight", Direct, &pay, Ok(()));
         t.round(ONE * 2);
         measure("refused", Through, &list, REFUSED);
+        // The same with 64 prices in the test's feed instead of 20. Only printed.
+        t.rounds(64, ONE, ONE);
+        w.e.cost_estimate().disable_resource_limits();
+        assert_eq!(call(&t, &b, &t.spare, Through, &list), Ok(()));
+        let r = w.e.cost_estimate().resources();
+        std::println!("box at {}, done, 64 prices: {} bytes", t.rest, r.mem_bytes);
     }
 }
 

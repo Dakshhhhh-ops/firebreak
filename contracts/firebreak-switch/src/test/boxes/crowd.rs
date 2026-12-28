@@ -89,6 +89,9 @@ fn change(was: &pool::Positions, now: &pool::Positions) -> (bool, bool) {
 fn run(rest: u32, ops: List<Op>) -> Result<[u32; 11], TestCaseError> {
     let t = setup_at(rest);
     let (e, pool) = (&t.w.e, pool::Client::new(&t.w.e, &t.w.pool.address));
+    // The test's feed loads up to 64 prices at each question. With BLNT's price contract some
+    // calls then need more memory than the network allows: see the test of the costs.
+    e.cost_estimate().disable_resource_limits();
     let fund = &ways::fund(&t);
     if *fund == t.w.backstop.address {
         stand_in(&t, &t.w.xlm);
