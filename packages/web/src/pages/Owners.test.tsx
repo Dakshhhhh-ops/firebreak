@@ -20,14 +20,13 @@ test("each choice shows the amount of the table in docs/WHY-NOT-A-FEED.md", () =
   }
 });
 
-test("the page starts with who needs it and the test, says once that it is free, and keeps what limits the lock. A pool's address skips all that", () => {
+test("the page starts with the team that opens a pool and its test, says once that it is free, and keeps what limits the lock. The price check comes last. A pool's address skips all that", () => {
   const h = plain(<Check arg="" />);
-  expect(h.indexOf("Test my pool")).toBeLessThan(h.indexOf("Address of a pool or an account"));
   const [, all, used, company] = who.match(/we found (\d+) contracts.*? (\d+) were used in the last 7 days.*? (\d+) get their prices from one company only/)!, [, others] = who.match(/(\d+) of the \d+ are something else/)!;
-  for (const x of [`${all} contracts on Stellar rely`, `${company} of the ${all} get theirs from one company only`, `${used} were used in the 7 days`, `${others} are no lending pools`, "None of them asked us, and none is a customer"]) expect(h).toContain(x);
-  expect(["Check my price", "Test my pool", "1. Check the price", "2. Test", "3. Check", "4. Protect"].map((x) => h.indexOf(x)).every((at, i, all) => at > (all[i - 1] ?? 0))).toBe(true);
+  for (const x of [`${all} awake contracts`, `${company} of them on one company's`, `${used} were used in the 7 days`, `${others} are no lending pools`, "None of them asked us, and none is a customer", "nobody has asked for the lock"]) expect(h).toContain(x);
+  expect(["For the team about to open a lending pool on Blend's code.", "Test your plan", "1. Test a pool", "2. Check a pool", "Address of a pool or an account", "3. Protect", "Also usable alone: the price check", "The same, for your own app"].map((x) => h.lastIndexOf(x)).every((at, i, all) => at > (all[i - 1] ?? 0))).toBe(true);
   expect(h.match(/no real money\./g)).toHaveLength(1);
   for (const x of ["Nobody outside has audited it, no pool uses it, and no real money has gone through it", "cost a pool something", "also where the lock is worse"]) expect(h).toContain(x);
   expect(h).toContain("Three free addresses");
-  expect(plain(<Check arg="CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO" />)).not.toContain("Test my pool");
+  expect(plain(<Check arg="CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO" />)).not.toContain("Test your plan");
 });

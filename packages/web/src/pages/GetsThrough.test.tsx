@@ -17,7 +17,7 @@ const has = (...words: string[]) => words.forEach((w) => expect(plain).toContain
 
 test("the first sentence says what gets past the lock, and the main limit has its exact words", () => {
   expect(html.indexOf("A fake price gets past our lock if every price source it asks has shown it for 95 minutes")).toBeLessThan(html.indexOf("<h2"));
-  has("In our test, with a complete price history, the lock held until every price had been false for 95 minutes. It can give way sooner when a price has been missing for most of a day, or right after a real, hard price move.");
+  has("In our test, with a complete price history, the lock held until every price had been false for 95 minutes. It can give way sooner when a price has been missing for long, or right after a real, hard price move.");
 });
 
 test("the lock's own setting and its tests tell the same story", () => {
