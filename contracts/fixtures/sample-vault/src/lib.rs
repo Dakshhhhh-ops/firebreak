@@ -159,7 +159,7 @@ impl SampleVault {
         let paid = amount.min(p.debt);
         p.debt -= paid;
         save(&e, &who, &p);
-        TokenClient::new(&e, &s.money).transfer(&who, &e.current_contract_address(), &paid);
+        TokenClient::new(&e, &s.money).transfer(&who, e.current_contract_address(), &paid);
         paid
     }
 
