@@ -7,6 +7,7 @@ const pages: Record<string, { name: string; title: string; experiment?: true; Pa
   rob: { name: "Try to steal", title: "Try to steal from it", Page: lazy(() => import("./pages/Rob").then((m) => ({ default: m.Rob }))) },
   door: { name: "The lock", title: "The lock", Page: lazy(() => import("./pages/Door").then((m) => ({ default: m.Door }))) },
   check: { name: "Check a pool", title: "Check a pool", Page: lazy(() => import("./pages/Check").then((m) => ({ default: m.Check }))) },
+  plan: { name: "Plan a pool", title: "Plan a pool", Page: lazy(() => import("./pages/Plan").then((m) => ({ default: m.Plan }))) },
   stop: { name: "Emergency stop", title: "The emergency stop", Page: lazy(() => import("./pages/Stop").then((m) => ({ default: m.Stop }))) },
   live: { name: "Live", title: "Live testnet pool", Page: lazy(() => import("./pages/Live").then((m) => ({ default: m.Live }))) },
   proof: { name: "Proof", title: "Check our claims yourself", Page: lazy(() => import("./pages/Proof").then((m) => ({ default: m.Proof }))) },
@@ -76,7 +77,7 @@ export function App() {
           Firebreak
         </a>
         <nav className="site-nav" aria-label="Pages">
-          {["overview","rob","door","check","live","proof"].map(k =>
+          {["overview","rob","door","plan","check","live","proof"].map(k =>
             <a key={k} href={`#/${k}`} aria-current={k === key ? "page" : undefined} onClick={() => setMenu(false)}>{pages[k].name}</a>)}
           <button ref={toggle} aria-expanded={menu} aria-controls="all-pages" onClick={() => setMenu(!menu)}>
             <span className="desktop-label">More</span><span className="phone-label">Menu</span>

@@ -62,6 +62,7 @@ write("census", latest ? { file: snapshots + latest, ...json(snapshots + latest)
 write("thresholds", thresholds && { sha256: thresholdsSha(), calibration: thresholds.calibration, known_bias: thresholds.known_bias, policy: thresholds.policy, rule: thresholds.rule });
 write("shadow", reduceShadow());
 write("history", packHistory());
+write("plan", packPlan());
 write("incident", incident());
 write("demand", demand());
 write("numbers", json("eval/numbers.json"));
@@ -202,6 +203,35 @@ function reduceShadow() {
     }
   }
   return s;
+}
+
+/** For the page "Plan a pool": the last 90 days of the assets that eval/README.md calls "fit", and why the others are not offered. One gzipped file for each asset, a line for each round: the price minus the one before, empty without a price. The rounds have their own file. Read in src/lib/plan-data.ts. */
+function packPlan() {
+  const dir = "crates/backfill/data/", files = ["calibration.csv.gz", "holdout.csv.gz"], judged = json("eval/results.json")?.assets;
+  if (!judged || !files.every((f) => existsSync(root + dir + f))) return null;
+  // The feed hands out prices that are up to 255 rounds old, so the first moment needs 256 rounds before it.
+  const DAYS = 90, LEAD = 256, fit = judged.filter((a) => a.suitability === "fit"), others = judged.filter((a) => a.suitability !== "fit"), last = [], rows = [];
+  const list = json(`${dir}assets.json`), short = (a) => (list[a.index].name ?? a.asset).split(":")[0].replace(" ", "");
+  for (const f of files) for (const line of gunzipSync(readFileSync(root + dir + f)).toString().trim().split("\n")) {
+    const c = line.split(",");
+    rows.push({ round: c[2] / 300, lag: c[1], prices: fit.map((a, k) => { const x = c[3 + a.index]; return x === "=" ? last[k] : x ? (last[k] = BigInt(x)) : null; }) });
+  }
+  const cut = rows.slice(-DAYS * 288 - LEAD);
+  const pack = (name, lines) => {
+    const file = `plan-${name}.bin`, packed = gzipSync(lines.join("\n"), { level: 9 });
+    writeFileSync(history + file, packed);
+    return { file, bytes: packed.length };
+  };
+  return {
+    days: DAYS, rounds: pack("rounds", cut.map((r, i) => `${i ? r.round - cut[i - 1].round : r.round} ${r.lag}`)),
+    assets: fit.map((a, k) => {
+      let before = 0n;
+      const lines = cut.map(({ prices: { [k]: p } }) => { if (p === null) return ""; const d = p - before; before = p; return String(d); });
+      return { name: short(a), token: list[a.index].contract, last_price: Number(before) / 1e14, ...pack(short(a), lines) };
+    }),
+    // The second limit is the one of eval/README.md: no recent price at more than 5% of the rounds.
+    others: { silent: others.filter((a) => a.blind_pct > 5).map((a) => a.asset), jumps: others.filter((a) => a.blind_pct <= 5).map((a) => a.asset) },
+  };
 }
 
 /** One file per asset: gzipped columns of n ticks. Decoded in src/lib/rule.ts. */
