@@ -1,7 +1,7 @@
 // Two like Blend pools on testnet, one with the lock as it was and one with the worst-price rule. Everything is recorded in deployments/testnet-worst-price.json.
 //   node scripts/worst-price.ts deploy --code <wasm>   two new pools, two price feeds, an engine and both locks. <wasm> is the lock with the rule, and no other code is taken.
 //                                                      Then the same again for the button on the site, in deployments/testnet-worst-visitors.json, and in
-//                                                      deployments/testnet-worst-always.json, where both price sources never tell the truth. --only story, visitors or always makes one of the three
+//                                                      deployments/testnet-worst-always.json, where both price sources never tell the truth. These two also get a third pool, without any lock. --only story, visitors or always makes one of the three
 //                                                      Finished steps are skipped. --fresh starts over. --rehearsal instead of --code: both pools get the lock as it was
 //   node scripts/worst-price.ts settings               gives the locks of all three pairs the price policy below, where they still have another. --only as above. Run it between two rounds of the log
 //   node scripts/worst-price.ts story                  the recorded run: every source suddenly false, honest calls, and what gets past the new lock
