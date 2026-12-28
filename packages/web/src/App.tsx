@@ -1,12 +1,15 @@
 import { Component, type ComponentType, lazy, type ReactNode, Suspense, useEffect, useRef, useState } from "react";
+import { stopsOn } from "./lib/tour";
+import { TourBar } from "./pages/Run";
 import { Story } from "./pages/Story";
 import "./story.css";
 
 const pages: Record<string, { name: string; title: string; experiment?: true; Page: ComponentType<{ arg: string }> }> = {
-  overview: { name: "Overview", title: "Firebreak: a lock for Blend pools that checks the price inside each loan", Page: Story },
+  overview: { name: "Overview", title: "Firebreak: checks the price before the money leaves", Page: Story },
+  run: { name: "Run it yourself", title: "Run it yourself", Page: lazy(() => import("./pages/Run").then((m) => ({ default: () => <m.Run stops={stops} /> }))) },
   rob: { name: "Try to steal", title: "Try to steal from it", Page: lazy(() => import("./pages/Rob").then((m) => ({ default: m.Rob }))) },
-  door: { name: "The lock", title: "The lock", Page: lazy(() => import("./pages/Door").then((m) => ({ default: m.Door }))) },
-  check: { name: "Check a pool", title: "Check a pool", Page: lazy(() => import("./pages/Check").then((m) => ({ default: m.Check }))) },
+  door: { name: "How it works", title: "How the lock works", Page: lazy(() => import("./pages/Door").then((m) => ({ default: m.Door }))) },
+  check: { name: "For pool owners", title: "Check a pool", Page: lazy(() => import("./pages/Check").then((m) => ({ default: m.Check }))) },
   stop: { name: "Emergency stop", title: "The emergency stop", Page: lazy(() => import("./pages/Stop").then((m) => ({ default: m.Stop }))) },
   live: { name: "Live", title: "Live testnet pool", Page: lazy(() => import("./pages/Live").then((m) => ({ default: m.Live }))) },
   proof: { name: "Proof", title: "Check our claims yourself", Page: lazy(() => import("./pages/Proof").then((m) => ({ default: m.Proof }))) },
@@ -14,11 +17,17 @@ const pages: Record<string, { name: string; title: string; experiment?: true; Pa
   replay: { name: "Replay", title: "YieldBlox replay", Page: lazy(() => import("./pages/Home").then(m => ({ default: m.Home }))) },
   policy: { name: "Policy", title: "Try a policy", Page: lazy(() => import("./pages/Policy").then((m) => ({ default: m.Policy }))) },
   evidence: { name: "Evidence", title: "Evidence", Page: lazy(() => import("./pages/Evidence").then((m) => ({ default: m.Evidence }))) },
-  limits: { name: "Limits", title: "Limits", Page: lazy(() => import("./pages/Limits").then((m) => ({ default: m.Limits }))) },
+  limits: { name: "What gets through", title: "What gets through", Page: lazy(() => import("./pages/Limits").then((m) => ({ default: m.Limits }))) },
   // Nothing links to these two. Their addresses stay, for old links.
   risk: { name: "Risk", title: "Market risk", experiment: true, Page: lazy(() => import("./experiments/Risk").then((m) => ({ default: m.Risk }))) },
   resilience: { name: "Resilience Lab", title: "Resilience Lab", experiment: true, Page: lazy(() => import("./experiments/Resilience").then((m) => ({ default: m.Resilience }))) },
 };
+const stops = stopsOn(Object.keys(pages));
+/** Five questions of a newcomer. All other pages are in the menu. */
+const NAV = ["run", "door", "limits", "proof", "check"];
+const MENU = [...new Set(["overview", ...NAV.slice(0, 1), ...stops.map((s) => s.page).filter((p) => !NAV.includes(p)), ...NAV])];
+/** Our first try, and what belongs to it. */
+const OLDER = Object.keys(pages).filter((k) => !MENU.includes(k) && !pages[k].experiment);
 const decode = (s: string) => {
   try { return decodeURIComponent(s); } catch { return s; }
 };
@@ -66,6 +75,7 @@ export function App() {
   useEffect(() => {
     document.title = key === "overview" ? title : `${title} · Firebreak for Blend pools`;
   }, [key, title]);
+  const link = (k: string) => <a key={k} href={`#/${k}`} aria-current={k === key ? "page" : undefined} onClick={() => setMenu(false)}>{pages[k].name}</a>;
   return (
     <>
       <button className="skip" onClick={() => main.current?.focus()}>Skip to content</button>
@@ -77,23 +87,22 @@ export function App() {
           Firebreak
         </a>
         <nav className="site-nav" aria-label="Pages">
-          {["overview","rob","door","check","live","proof"].map(k =>
-            <a key={k} href={`#/${k}`} aria-current={k === key ? "page" : undefined} onClick={() => setMenu(false)}>{pages[k].name}</a>)}
+          {NAV.map(link)}
           <button ref={toggle} aria-expanded={menu} aria-controls="all-pages" onClick={() => setMenu(!menu)}>
             <span className="desktop-label">More</span><span className="phone-label">Menu</span>
             <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="m3 6 5 5 5-5" stroke="currentColor" strokeWidth="1.6" fill="none"/></svg>
           </button>
           <div id="all-pages" hidden={!menu}>
-            {menu && Object.entries(pages).filter(([,p]) => !p.experiment).map(([k,p]) =>
-              <a key={k} href={`#/${k}`} aria-current={k === key ? "page" : undefined} onClick={() => setMenu(false)}>{k==="live"?"Live testnet":p.name}</a>)}
+            {menu && <>{MENU.map(link)}<p>Our first try, an emergency stop</p>{OLDER.map(link)}</>}
           </div>
         </nav>
-        <a className="pool-link" aria-current={key === "check" ? "page" : undefined} href="#/check">Check a pool</a>
+        <a className="pool-link" aria-current={key === "run" ? "page" : undefined} href="#/run">Run it yourself</a>
       </header>
       <main className={key==="overview" || key==="stop" ? "showcase" : undefined} ref={main} tabIndex={-1}>
         {experiment && <p className="missing"><strong>An experiment. Not deployed, and not part of the lock.</strong></p>}
         <Boundary key={key}><Suspense fallback={<p className="loading" style={{ minHeight: "100vh" }}>Loading…</p>}><Page arg={arg} /></Suspense></Boundary>
       </main>
+      <TourBar stops={stops} page={key} arg={arg} />
       <footer>
         <p>Firebreak is unaudited and runs only on Stellar's test network. The mainnet pools named here don't use it, and their owners have not endorsed it. It is not the other Stellar project called Firebreak, which protects single loans from issuer clawbacks. Every measured figure on this site is read from a file in the repository or from the chain.</p>
         <p><a href="https://github.com/Dakshhhhh-ops/firebreak">Source code</a></p>

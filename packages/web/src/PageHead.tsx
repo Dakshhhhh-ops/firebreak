@@ -3,6 +3,7 @@ import { type ReactNode, useId } from "react";
 // A different symbol for each tool, all mounted on the same relay as the overview.
 const tools = {
   replay: ["YieldBlox replay", "M5 9a8 8 0 1 1 0 6M5 4v5h5M11 9l4 3-4 3z"],
+  run: ["Run it yourself", "M4 5h9M4 12h9M4 19h9M16 5l1.8 1.8L21 3.5M16 12l1.8 1.8L21 10.5M17 17l4 2-4 2z"],
   door: ["The lock", "M4 20h16M6 20V4h12v16M10 20V8h5v12M12 14h.2"],
   rob: ["Try to steal", "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7v10M15 9H10.5a1.5 1.5 0 0 0 0 3h3a1.5 1.5 0 0 1 0 3H9"],
   check: ["Check a pool", "M16 16l5 5M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0M7 11l2 2 5-5"],

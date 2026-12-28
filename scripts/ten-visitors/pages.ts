@@ -215,8 +215,8 @@ const lines: string[] = [], say = (line = '') => { console.log(line); lines.push
 mkdirSync(OUT, { recursive: true });
 const at = Date.now();
 if (command === 'faults') {
-  const found = await visit(FAULTS.map(({ kind, plant }) => ({ name: 'door', kind, plant })), 3);
-  const clean = (await visit([{ name: 'door', kind: 'chromium' }, { name: 'door', kind: 'iphone' }], 2)).flat();
+  const found = await visit(FAULTS.map(({ kind, plant }) => ({ name: 'rob', kind, plant })), 3);
+  const clean = (await visit([{ name: 'rob', kind: 'chromium' }, { name: 'rob', kind: 'iphone' }], 2)).flat();
   let missed = 0;
   for (const [i, { fault, by, kind }] of FAULTS.entries()) {
     const f = found[i].find((g) => by.test(g.check) && !clean.some((c) => c.check === g.check && c.where === g.where));

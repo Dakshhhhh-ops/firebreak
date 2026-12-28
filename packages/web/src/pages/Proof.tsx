@@ -8,6 +8,7 @@ import replayJson from "../generated/replay.json";
 import story from "../generated/story.json";
 import worstJson from "../generated/worst.json";
 import type { Census, Deployment, Replay } from "../lib/data";
+import { finish } from "../lib/done";
 import { Borrowed, type Claim, claims, type Ctx, type Finding, liveCtx, type LockRecord, type Saved, type WorstRecord } from "../lib/proof";
 import { REPO } from "../lib/numbers";
 import { Big, Section } from "../ui";
@@ -31,11 +32,15 @@ export function Proof() {
     setBusy(true);
     const set = (id: string, r: Result) => setResults((o) => ({ ...o, [id]: r }));
     const ctx = liveCtx();
+    let passed = 0;
     // One after another: the public servers limit how much one visitor may ask at once.
     for (const c of list) {
       set(c.id, "checking");
-      set(c.id, await look(c, ctx));
+      const r: Result = await look(c, ctx);
+      if (state(r) === "pass") passed++;
+      set(c.id, r);
     }
+    if (list === all) finish("proof", `You checked ${all.length} of our claims. ${passed} passed.`);
     setBusy(false);
   };
   const count = (s: keyof typeof WORD) => all.filter((c) => state(results[c.id]) === s).length;

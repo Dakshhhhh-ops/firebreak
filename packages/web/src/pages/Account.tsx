@@ -5,6 +5,7 @@ import { lockFit } from "../../../census/src/fit";
 import { OPENED_POOLS } from "../../../census/src/pool";
 import { liveTransport } from "../../../census/src/transport";
 import { STATUS } from "../lib/data";
+import { finish } from "../lib/done";
 import { int, usd } from "../lib/format";
 import { LENDER } from "../lib/holders";
 import { covers, hasOneFeed, headline, isAccount, list, LOCK, NO_SECOND, priceChecks } from "../lib/lookup";
@@ -31,7 +32,7 @@ export function Account({ id }: { id: string }) {
     const show = (s: State) => { if (!stale) setState(s); };
     show({ kind: "loading", found: [] });
     checkAccount(liveTransport({}, TRIES, MAINNET_RPC), MAINNET_RPC_BACKUP, id, (found) => show({ kind: "loading", found }))
-      .then((check) => show({ kind: "done", check }), (e) => show({ kind: "error", message: (e as Error).message }));
+      .then((check) => { show({ kind: "done", check }); if (!stale) finish("check", `You looked for an address in ${OPENED_POOLS.length} real pools.`); }, (e) => show({ kind: "error", message: (e as Error).message }));
     return () => { stale = true; };
   }, [id, attempt]);
   return <Answer id={id} state={state} retry={() => setAttempt((n) => n + 1)} />;
