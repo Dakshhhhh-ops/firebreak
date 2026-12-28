@@ -38,6 +38,7 @@ jobs:
           date -u
           curl -sS --max-time 30 -D headers.txt -o page.html -w 'status %{http_code}, %{size_download} bytes\n' https://firebreak-stellar.vercel.app/ || true
           grep -o '<title>[^<]*</title>' page.html || echo 'no title'
+          grep -o 'assets/index-[A-Za-z0-9_-]*\.js' page.html || echo 'no script' # another name than last time: another version
           grep -i '^x-vercel-mitigated' headers.txt || echo 'no x-vercel-mitigated header'
   # Names a ledger that doesn't exist yet. Its hash decides who presses when, and which two come back.
   plan:
