@@ -110,7 +110,7 @@ The same loan at both sample vaults, one after the other, as the test network me
 
 That is for one asset with two light test feeds. `node scripts/any-app.ts cost` repeats it with a new wallet.
 
-A real feed needs more. The same second loan on [a copy of the main network's real feeds](#on-a-copy-of-the-real-feeds), counted by Stellar's test host:
+A real feed needs more. The same second loan on [a copy of the main network's real feeds](#on-a-copy-of-the-real-feeds) of 27 December 2026, counted by Stellar's test host:
 
 | | Takes the newest price | Asks the check |
 |---|---|---|
@@ -133,20 +133,26 @@ All in [one run on GitHub](https://github.com/Dakshhhhh-ops/firebreak/actions/ru
 
 ### On a copy of the real feeds
 
-The built sample vault runs on a copy of the main network's real feeds: the code and the data of Reflector's feed for Stellar's own exchange and of RedStone's contract, as they were on 27 December 2026 at 20:11 UTC ([the copy](../eval/second-sources/contracts.json), [the test](../crates/replay-lab/tests/second_sources/any_app.rs)). It lends USDC against XLM. The false prices are written into the copy. Nothing was sent to the main network.
+The built sample vault runs on a copy of the main network's state of 27 December 2026, 20:11 UTC: the code and the data of Reflector's feed for Stellar's own exchange and of RedStone's contract ([the copy](../eval/second-sources/contracts.json), [the test](../crates/replay-lab/tests/second_sources/any_app.rs)). It lends USDC against XLM. The false prices are written into the copy. Nothing was sent to the main network.
 
 | What happens in the copy | The vault that asks the check |
 |---|---|
 | Nothing, the real prices | Lends |
 | One source is 19% too high or too low, Reflector or RedStone | Refuses, 7302 |
-| Reflector was 19% too low for one round, and is right again | **Refuses honest people** who borrow close to the limit, because `low` remembers it |
+| Reflector was 19% too low for one round, and is right again | **Still refuses honest people** who borrow close to the limit |
 | Both sources are 19% too high | Refuses to lend too much for 20 rounds, and still serves honest loans. **From the 21st round on it pays too much** |
 | RedStone has written no XLM price for more than ten minutes | Refuses everybody, 7304, until the next one |
 | The security is EURC instead of XLM | **Refuses everybody,** 7304 |
 
 The vault that takes the newest price paid too much at the first false high price of Reflector.
 
-**`tested_rule` doesn't work for EURC with RedStone.** RedStone writes that price when it has moved by 0.1%, or after 12 hours, and the rule takes none that is older than ten minutes. In the copy it was two hours old. **XLM has less to spare than it seems:** RedStone writes it after ten minutes at the latest, and its [longest silence](../eval/second-sources/README.md) since 10 November was 11 minutes. So the check now and then refuses XLM for a moment as well.
+What that means for honest people:
+
+- **XLM is refused for a moment now and then.** The rule takes no second price that is older than ten minutes. RedStone writes XLM's after ten minutes at the latest, and then it can be 11 minutes old. From 10 November to 27 December 2026 it was too old at 1.07% of the 13,700 moments that we looked at, one every five minutes. In the last ten of these days it was 1.8%. Before RedStone changed its settings on 9 November it was too old far more often, and it can change them again.
+- **EURC doesn't work with `tested_rule` and RedStone.** RedStone writes that price when it has moved by 0.1%, or after 12 hours. In the copy it was two hours old. In the same weeks it was too old at 91% of the moments.
+- **After one false low price, honest people near the limit wait.** `low` remembers the false one for 100 minutes after the right price is back, because Reflector hands out 21 prices. Smaller loans go through.
+
+The shares are in [results.json](../eval/second-sources/results.json) (`since_redstones_settings` and `ten_days`, `older_than_pct_of_the_time`, 600 seconds), and `node eval/second-sources/recompute.ts` calculates them again.
 
 ## What is missing for the main network
 

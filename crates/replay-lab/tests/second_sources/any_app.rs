@@ -125,11 +125,20 @@ fn one_false_source_is_refused() {
         // The vault that takes the newest price lends too much at the high one.
         assert_eq!(v.asks(&v.plain, 110) == 0, percent == 119);
 
-        // The high price is forgotten at once. The low one still counts, although it is over.
+        // With the right price back, a high one does no more harm. A low one stays the lowest that
+        // Reflector hands out for 20 more rounds, 100 minutes. Until then an honest loan near the limit
+        // is refused, because 81 is less than 90, and a smaller one isn't.
+        let mut right = 1;
         v.next(v.real);
-        let after = if percent == 81 { NOT_COVERED } else { 0 };
-        assert_eq!(v.asks(&v.checked, 90), after);
-        assert_eq!(v.asks(&v.checked, 70), 0);
+        while v.asks(&v.checked, 90) != 0 {
+            assert_eq!(v.asks(&v.checked, 90), NOT_COVERED);
+            assert_eq!(v.asks(&v.checked, 70), 0);
+            v.next(v.real);
+            v.redstone(v.real);
+            right += 1;
+        }
+        assert_eq!(right, if percent == 81 { 21 } else { 1 });
+
         v.redstone(wrong);
         assert_eq!(v.asks(&v.checked, 70), ABNORMAL, "RedStone {percent}%");
     }
