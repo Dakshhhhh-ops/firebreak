@@ -1,6 +1,8 @@
 //! A guarded price feed that we wrote ourselves for one comparison
 //! (docs/WHY-NOT-A-FEED.md), from the idea alone. A pool that reads it gets no
-//! price unless two sources agree. Not audited, not deployed, not a product.
+//! price unless two of its sources agree. With two sources it goes silent when
+//! they differ. With three it is a majority feed: one wrong source is outvoted.
+//! A test version, not audited, not a product.
 //!
 //! It has no admin, and nothing in it can change. The pool that reads it can't
 //! change its price feed either, so whoever could change this one would hold
@@ -9,7 +11,7 @@
 
 use firebreak_core::math::{deviation_bps, rescale};
 use soroban_sdk::{
-    contract, contractclient, contractimpl, contracttype, symbol_short, Address, Env, Symbol,
+    contract, contractclient, contractimpl, contracttype, symbol_short, Address, Env, Symbol, Vec,
 };
 
 const SETUP: Symbol = symbol_short!("setup");
@@ -39,15 +41,12 @@ pub trait Source {
 
 #[contracttype]
 pub struct Setup {
-    pub first: Address,
-    pub second: Address,
-    /// How far the two may be apart, in basis points of the second.
+    /// Each with its decimals. The first one's are also this feed's.
+    pub sources: Vec<(Address, u32)>,
+    /// How far two may be apart, in basis points of the later one in the list.
     pub max_gap_bps: u32,
     /// Seconds after which a price is too old.
     pub max_age: u64,
-    /// Of the first source, and so of this feed.
-    pub decimals: u32,
-    pub second_decimals: u32,
 }
 
 #[contract]
@@ -61,12 +60,17 @@ fn setup(e: &Env) -> Setup {
 
 #[contractimpl]
 impl GuardedFeed {
-    pub fn __constructor(e: Env, first: Address, second: Address, max_gap_bps: u32, max_age: u64) {
+    /// Fails with fewer than two sources, or with the same one twice: it would agree with itself.
+    pub fn __constructor(e: Env, sources: Vec<Address>, max_gap_bps: u32, max_age: u64) {
+        let mut known: Vec<(Address, u32)> = Vec::new(&e);
+        for source in sources {
+            assert!(known.iter().all(|(other, _)| other != source));
+            let decimals = SourceClient::new(&e, &source).decimals();
+            known.push_back((source, decimals));
+        }
+        assert!(known.len() >= 2);
         let s = Setup {
-            decimals: SourceClient::new(&e, &first).decimals(),
-            second_decimals: SourceClient::new(&e, &second).decimals(),
-            first,
-            second,
+            sources: known,
             max_gap_bps,
             max_age,
         };
@@ -74,19 +78,29 @@ impl GuardedFeed {
     }
 
     pub fn decimals(e: Env) -> u32 {
-        setup(&e).decimals
+        setup(&e).sources.get_unchecked(0).1
     }
 
-    /// The first source's price, if both sources have a fresh one and the two agree.
+    /// The price of the first source in the list that a later one agrees with. Only fresh prices count.
     pub fn lastprice(e: Env, asset: Asset) -> Option<PriceData> {
         let s = setup(&e);
-        let fresh = |source: &Address| {
-            let answer = SourceClient::new(&e, source).try_lastprice(&asset);
-            let p = answer.ok()?.ok()??;
-            (p.timestamp.saturating_add(s.max_age) >= e.ledger().timestamp()).then_some(p)
-        };
-        let (first, second) = (fresh(&s.first)?, fresh(&s.second)?);
-        let second = rescale(second.price, s.second_decimals, s.decimals)?;
-        (deviation_bps(first.price, second)? <= s.max_gap_bps).then_some(first)
+        let decimals = s.sources.get_unchecked(0).1;
+        let mut fresh: Vec<PriceData> = Vec::new(&e);
+        for (source, its) in s.sources {
+            let answer = SourceClient::new(&e, &source).try_lastprice(&asset);
+            let Ok(Ok(Some(p))) = answer else { continue };
+            if p.timestamp.saturating_add(s.max_age) < e.ledger().timestamp() {
+                continue;
+            }
+            if let Some(price) = rescale(p.price, its, decimals) {
+                fresh.push_back(PriceData { price, ..p });
+            }
+        }
+        (1..).zip(fresh.iter()).find_map(|(later, p)| {
+            let agrees = |q: PriceData| {
+                deviation_bps(p.price, q.price).is_some_and(|gap| gap <= s.max_gap_bps)
+            };
+            fresh.iter().skip(later).any(agrees).then_some(p)
+        })
     }
 }

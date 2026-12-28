@@ -1,6 +1,6 @@
 name: compare
-# The door against a guarded price feed: four equal Blend pools in the same stories.
-# Rules: eval/compare/RULES.md. Runs everything again and compares it with the saved numbers.
+# The door against a guarded price feed: equal Blend pools in the same stories.
+# Rules: eval/compare/RULES.md and RULES-THREE.md. Runs everything again and compares it with the saved numbers.
 on:
   push:
     branches: [compare-feeds]
@@ -48,3 +48,21 @@ jobs:
           path: new
       - name: The same as the saved numbers
         run: for f in results.json costs.json; do git show "HEAD:eval/compare/$f" | diff - "new/$f"; done
+
+  # The same with a third price source.
+  three:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - run: time make compare-three
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: three
+          path: eval/compare/three.json
+      - name: The same as the saved numbers
+        run: git diff --exit-code && git ls-files --error-unmatch eval/compare/three.json

@@ -1,4 +1,4 @@
-.PHONY: demo test test-contracts test-rust test-js verify census eval replay compare web
+.PHONY: demo test test-contracts test-rust test-js verify census eval replay compare compare-three web
 
 # Offline: replays the February 2026 YieldBlox price feed through the trigger bot.
 demo:
@@ -36,6 +36,10 @@ replay:
 # report an error by unwinding, which the release profile switches off.
 compare:
 	CARGO_PROFILE_RELEASE_PANIC=unwind cargo run --locked --release -p firebreak-compare > eval/compare/results.json
+
+# The same for a feed of three sources: eval/compare/three.json.
+compare-three:
+	CARGO_PROFILE_RELEASE_PANIC=unwind cargo run --locked --release -p firebreak-compare -- three > eval/compare/three.json
 
 web:
 	cd packages/web && npm ci && npm run dev
