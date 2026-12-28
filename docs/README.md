@@ -16,6 +16,7 @@ The [README](../README.md) is the short version. You need the pages below only f
 | Your question | Page |
 |---|---|
 | I am opening a pool. What do I do? | [NEW-POOL.md](NEW-POOL.md) |
+| What would the pool I plan do at a missing, old or false price, with or without the lock? | [TEST-YOUR-POOL.md](TEST-YOUR-POOL.md), one command |
 | Who is it for first, and what speaks against it? | [FIRST-MARKET.md](FIRST-MARKET.md) |
 | Who needs it, and does it fit my open pool? | [WHO-NEEDS-IT.md](WHO-NEEDS-IT.md) |
 | How does it work, and what are all its limits? | [DOOR.md](DOOR.md) |
