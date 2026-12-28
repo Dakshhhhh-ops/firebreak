@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [feed-readers]
-    paths: [.github/workflows/readers.yml, packages/census/src/readers-scan.ts, packages/census/readers/*.json]
+    paths: [.github/workflows/readers.yml, packages/census/src/readers-scan.ts, packages/census/readers/feeds.json, packages/census/readers/adapters.json]
 permissions:
   contents: read
 concurrency:

@@ -51,7 +51,15 @@ A contract that reads a feed isn't a customer. None of them asked us. A copy isn
 
 ## Changes
 
-**1, 28 December 2026, 12:45 UTC, after the first round.** B did its job and showed two holes in A.
+**1, 28 December 2026, 12:40 UTC, after the first round.** B did its job and showed two holes in A.
 
-- Some compilers keep the name `lastprice` in the code as plain text and not as a number. Our reader looked only for the number, so it called contracts silent that had asked for a price that week. Now it looks for both. Common words like `price` still count only as a number, because as text they stand there for other reasons too.
+- Some compilers keep the name `lastprice` in the code as plain text and not as a number. Others keep the number, but not where we looked. So our reader called contracts silent that had asked for a price that week. Now it looks for all three. Common words like `price` still count only as a number, because as text they stand there for other reasons too.
 - Some adapters give their price under names of their own, such as `get_asset_price`. The contracts behind them read a feed all the same, and the first rule didn't see them. So we read the names in every code that reads a feed. If a code does nothing but give a price and let its owner set it up, it is now an adapter as well. [`adapters.json`](adapters.json) has each such code with the functions that give the price. The page says how many readers come only from this change.
+
+**2, 28 December 2026, 13:05 UTC, after the second round.**
+
+- As text, `x_price` also stood in `max_price`, which is no request. That is fixed, so two contracts moved from the readers to the ones that only hold an address.
+- We read the names of the functions of every different code. Two kinds were missing, so we added them: token sale, and other (such as payments, domain names, games and tools that run jobs). [`kinds.json`](kinds.json) has every code whose kind we set by hand.
+- One more adapter with function names of its own.
+- The word `threshold` turned out to mean mostly how much somebody may borrow. So where it is the only sign of a check, we count it apart.
+- We expected all 15 opened pools of our census among the readers. 14 are. The 15th, Blend's `Spectra PTs`, has a price contract that works its price out from a date and reads no feed at all. So the method is right about it, and our expectation was wrong. It is counted with the contracts that read no feed on our list.

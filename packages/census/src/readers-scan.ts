@@ -31,12 +31,16 @@ const u32 = (...n: number[]) => Buffer.concat(n.map((x) => { const b = Buffer.al
 
 // ---- the code of a contract
 
-/** A name of up to 9 letters is a number in the code. This is the instruction that loads it: i64.const, then the number in LEB128. */
-export function loads(name: string): Buffer {
+/** A name of up to 9 letters is a number on Stellar: 6 bits for each letter, and 14 at the end. */
+export function asNumber(name: string): bigint {
   let v = 0n;
   for (const c of name) v = (v << 6n) | BigInt('_0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'.indexOf(c) + 1);
-  v = (v << 8n) | 14n;
+  return (v << 8n) | 14n;
+}
+/** The instruction that loads this number: i64.const, then the number in LEB128. */
+export function loads(name: string): Buffer {
   const out = [0x42];
+  let v = asNumber(name);
   for (;;) {
     const b = Number(v & 0x7fn);
     v >>= 7n;
@@ -45,9 +49,10 @@ export function loads(name: string): Buffer {
   }
 }
 const REQUESTS = [...new Set([...ASKS, 'verify', ...Object.values(OWN_NAMES).flat()])];
-const SHORT = REQUESTS.filter((n) => n.length <= 9).map((n): [string, Buffer] => [n, loads(n)]);
-// Some compilers keep a short name as text like the long ones. Common words such as `price` stand there for other reasons too, so they don't count as text.
-const AS_TEXT = REQUESTS.filter((n) => n.includes('_') || n === 'lastprice');
+const stored = (name: string) => { const b = Buffer.alloc(8); b.writeBigUInt64LE(asNumber(name)); return b; };
+const SHORT = REQUESTS.filter((n) => n.length <= 9).map((n): [string, Buffer, Buffer] => [n, loads(n), stored(n)]);
+// Some compilers keep a short name as text like the long ones. Common words such as `price` stand there for other reasons too, so they don't count as text. And `max_price` is no `x_price`.
+const AS_TEXT = REQUESTS.filter((n) => n.includes('_') || n === 'lastprice').map((n): [string, RegExp] => [n, new RegExp(n.startsWith('x_') ? `(?<!ma)${n}` : n)]);
 
 export interface Code { offers: string[]; asks: string[]; functions: string[]; checks: string[]; written: string[]; repo: string | null }
 export function readCode(wasm: Buffer): Code {
@@ -67,10 +72,10 @@ export function readCode(wasm: Buffer): Code {
     else if (id === 11) data.push(wasm.subarray(at, end));
     at = end;
   }
-  const all = Buffer.concat([...data, spec]).toString('latin1'), strings = Buffer.concat(data);
+  const all = Buffer.concat([...data, spec]).toString('latin1'), strings = Buffer.concat(data), text = strings.toString('latin1');
   return {
     functions: [...functions].sort(), offers: OFFERS.filter((f) => functions.has(f)),
-    asks: [...new Set([...SHORT.filter(([, b]) => code.includes(b)).map(([n]) => n), ...AS_TEXT.filter((n) => strings.includes(n))])],
+    asks: [...new Set([...SHORT.filter(([, b, c]) => code.includes(b) || strings.includes(c)).map(([n]) => n), ...AS_TEXT.filter(([, r]) => r.test(text)).map(([n]) => n)])],
     checks: spec.length ? [...new Set((all.match(CHECKS) ?? []).map((s) => s.toLowerCase()))].sort() : ['?'],
     written: [...new Set(wasm.toString('latin1').match(/C[A-Z2-7]{55}/g) ?? [])].filter((s) => StrKey.isValidContract(s)),
     repo: meta.match(/github(?:\.com\/|:)([\w.-]+\/[\w.-]+?)(?:\.git)?(?=[^\w.-]|$)/)?.[1] ?? null,

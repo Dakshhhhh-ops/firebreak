@@ -1,6 +1,6 @@
 import { Contract, StrKey, xdr } from '@stellar/stellar-sdk';
 import { expect, it } from 'vitest';
-import { addressesIn, calls, countCalls, FEED_LIST, head, loads, places, readCode, records, writeBefore } from '../src/readers-scan.ts';
+import { addressesIn, asNumber, calls, countCalls, FEED_LIST, head, loads, places, readCode, records, writeBefore } from '../src/readers-scan.ts';
 
 const id = (n: number) => Buffer.alloc(32, n), name = (n: number) => FEED_LIST[n].address;
 const [A, B, C] = [1, 2, 3].map(id), raw = (b: Buffer) => b.toString('latin1');
@@ -66,8 +66,11 @@ it('reads from a code what it offers and what it asks for', () => {
     exported('submit', 'lastprice', '_'), section(10, [1, ...loads('lastprice'), 0x0b]), section(11, [...Buffer.from(`read_price_data_for_feed ${written}`)]),
     section(0, [...text('contractspecv0'), ...Buffer.from('max_age median_of')]), section(0, [...text('contractmetav0'), ...Buffer.from('source_repo\0\0\0\x1cgithub:some-team/some.repo\0\0')]),
   ))).toEqual({ functions: ['lastprice', 'submit'], offers: ['lastprice'], asks: ['lastprice', 'read_price_data_for_feed', 'read_price_data', 'read_price'], checks: ['median'], written: [written], repo: 'some-team/some.repo' });
-  // Some compilers write a short name as text.
-  expect(readCode(wasm(exported('borrow'), section(11, [...Buffer.from('pricetimestamplastprice')]))).asks).toEqual(['lastprice']);
+  // Some compilers write a short name as text, others as a number among the data.
+  expect(readCode(wasm(exported('borrow'), section(11, [...Buffer.from('pricetimestamplastpricemax_price')]))).asks).toEqual(['lastprice']);
+  const number = Buffer.alloc(8);
+  number.writeBigUInt64LE(asNumber('prices'));
+  expect(readCode(wasm(exported('borrow'), section(11, [1, ...number]))).asks).toEqual(['prices']);
   // Offering a function isn't asking for it, and a code without a description tells us nothing about checks.
   expect(readCode(wasm(exported('lastprice'), section(10, [0x0b]), section(11, [...Buffer.from('price twap')])))).toEqual({ functions: ['lastprice'], offers: ['lastprice'], asks: [], checks: ['?'], written: [], repo: null });
 });
@@ -75,7 +78,7 @@ it('reads from a code what it offers and what it asks for', () => {
 it('knows a short name as the network writes it', () => {
   let n = 0n, shift = 0n, text = '';
   for (const b of loads('lastprice').subarray(1)) { n |= BigInt(b & 127) << shift; shift += 7n; }
-  expect(n & 255n).toBe(14n); // the network's mark for a short name. In front of it are 6 bits for each letter
+  expect([n, n & 255n]).toEqual([asNumber('lastprice'), 14n]);
   for (n >>= 8n; n; n >>= 6n) text = '_0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'[Number(n & 63n) - 1] + text;
   expect(text).toBe('lastprice');
 });

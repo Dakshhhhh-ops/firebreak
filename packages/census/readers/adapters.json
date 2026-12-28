@@ -23,6 +23,7 @@
  "9496fd443188512b6a58fb939c981ae27b0536538dfe436160a6e3df3ada1206": ["get_price"],
  "979945003f7ee53a8859ab365576120b491ce16c018d3f676101b3735e1d209c": ["nav", "price"],
  "a250d43bfca2867965910abdb39308a7b16173699edb12e6c9116eddd7c33542": ["prices", "quotes", "price_spread"],
+ "ac959a66798d0fe78f18b16db81e90b0866fa5459ee99006d177c790c9695578": ["get_price", "get_prices"],
  "b1dc665820e36c14f55e72e3492748d5933c32331c1a2bfeb77a2e997668ab8d": ["oracle_price"],
  "ba052d2552c2b3086dbbc34e2e5eb2c9e7ac2fe0880d2121b97f0bd1d6a25e6b": ["get_asset_price", "get_asset_price_data", "get_asset_price_in_asset", "get_asset_prices", "get_asset_prices_vec", "get_last_price"],
  "c1179d4df9ca0c3b962ee8340c338b565df8f96f3c06f5807965f117d05c10cb": ["price", "price_e7"],
