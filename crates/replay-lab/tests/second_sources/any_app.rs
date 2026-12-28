@@ -125,10 +125,13 @@ fn one_false_source_is_refused() {
         // The vault that takes the newest price lends too much at the high one.
         assert_eq!(v.asks(&v.plain, 110) == 0, percent == 119);
 
+        // The high price is forgotten at once. The low one still counts, although it is over.
         v.next(v.real);
-        assert_eq!(v.asks(&v.checked, 90), 0);
+        let after = if percent == 81 { NOT_COVERED } else { 0 };
+        assert_eq!(v.asks(&v.checked, 90), after);
+        assert_eq!(v.asks(&v.checked, 70), 0);
         v.redstone(wrong);
-        assert_eq!(v.asks(&v.checked, 90), ABNORMAL, "RedStone {percent}%");
+        assert_eq!(v.asks(&v.checked, 70), ABNORMAL, "RedStone {percent}%");
     }
 }
 
