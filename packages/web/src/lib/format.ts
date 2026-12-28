@@ -2,6 +2,7 @@ const nf = (o: Intl.NumberFormatOptions) => new Intl.NumberFormat("en-US", o);
 const whole = nf({ maximumFractionDigits: 0 });
 export const int = (n: number) => whole.format(n);
 export const usd = (n: number) => "$" + whole.format(n);
+export const xlm = (n: number) => `${nf({ maximumFractionDigits: 2 }).format(n)} XLM`;
 /** $10.9 million, $14,000 */
 export const usdShort = (n: number) => (n >= 1e6 ? `$${(n / 1e6).toFixed(2)}\u00a0million` : usd(n));
 export const pct = (bps: number) => `${bps >= 10_000 ? int(bps / 100) : +(bps / 100).toFixed(1)}%`;

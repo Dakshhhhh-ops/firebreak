@@ -10,11 +10,11 @@ import censusJson from "../generated/census.json";
 import story from "../generated/story.json";
 import thresholdsJson from "../generated/thresholds.json";
 import { type Census, STATUS, type Thresholds } from "../lib/data";
-import { count, dateTime, duration, int, pct, usd } from "../lib/format";
+import { count, date, dateTime, duration, int, pct, usd } from "../lib/format";
 import { controlOf, exits, installSteps, isPlaceholder, keepAndGive, moneyLine, ownerCalls, ROUTE, whoSigns, why } from "../lib/install";
 import { isAccount, LOCK, typed } from "../lib/lookup";
 import { levelFor, poolPolicies, readable, reserveName } from "../lib/policies";
-import { AccountLink, ContractLink, Export, Section, Table } from "../ui";
+import { AccountLink, Big, ContractLink, Export, Section, Table } from "../ui";
 import { Account, Lenders } from "./Account";
 import { fixed, FixedV21 } from "./FixedExample";
 import { isConcentrated, RECORDED, type Shares, sharesLine } from "../lib/holders";
@@ -35,6 +35,7 @@ const ABSENT = {
 /** FixedV2.1 and BLNT Fixed: eval/rehearsal ran the lock on a copy of each. */
 const COPIED = ["CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO", "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7"];
 
+const lending = story.needs && { usd: story.needs.supplied_usd, pools: story.needs.pools.filter((p) => p.lends).length, day: date(Date.parse(story.needs.read_at) / 1000) };
 const picks = story.needs?.picks ?? [], own = picks.filter((p) => p.code === "Blend v2").length;
 
 type Prices = PriceSource[] | "failed" | null;
@@ -87,6 +88,7 @@ export function Check({ arg: id }: { arg: string }) {
     <>
       <header className="page-head">
         <h1>{account ? "Who checks the price where you lend?" : "Which lock fits your pool?"}</h1>
+        {!id && lending && <Big facts={[{ n: `$${(lending.usd / 1e6).toFixed(1)} million`, words: `supplied to the ${lending.pools} pools that lend`, beside: `This is the size of the pools, not an amount at risk. Read from Stellar's main network on ${lending.day}. None uses our lock`, href: "https://github.com/Dakshhhhh-ops/firebreak/blob/main/docs/WHO-NEEDS-IT.md" }]} />}
         <p className="lede">Paste a pool's address, and see if <a href="#/door">our lock</a> fits and what it would check. Or paste the address you lend from, and see which pools hold your money and what they check. We read Stellar's main network. It needs no wallet and sends no transaction.</p>
         <form className="check" onSubmit={submit}>
           <label htmlFor="pool">Address of a pool or an account</label>
@@ -127,6 +129,8 @@ export function Report({ row: p, ledger, at, prices, locks, shares, retry }: { r
   const byHand = p.id === OWNER_RECORD.pool;
   const sides = keepAndGive(p), leave = exits(p);
   const votes = c?.who.governor;
+  /** Assets with a collateral factor of 100%. */
+  const full = p.reserves.filter((r) => (r.c_factor ?? 0) >= 1).map((r) => reserveName(r.symbol));
   return (
     <>
       <Section id="answer" title={p.name} note={<><p><ContractLink id={p.id} net="public" /></p><p>Read from mainnet at ledger {int(ledger)}.</p></>}>
@@ -137,6 +141,7 @@ export function Report({ row: p, ledger, at, prices, locks, shares, retry }: { r
           <div><dt>Signatures it takes</dt><dd>{fit.signatures}</dd></div>
         </dl>
         {fit.lock.startsWith("door") && <p>"Fits" means the code and the rights on-chain allow it. It doesn't mean the pool's owners know of Firebreak, use it or plan to.</p>}
+        {fit.lock.startsWith("door") && full.length > 0 && <p><strong>Don't install the lock here yet.</strong> This pool counts {new Intl.ListFormat("en-GB").format(full)} fully as collateral, and then a very high false price gets past the lock. The owners have to lower that first. <a href="https://github.com/Dakshhhhh-ops/firebreak/blob/main/docs/DOOR.md#limits">The limit</a></p>}
         {COPIED.includes(p.id) && <p>We ran the lock on <a href="https://github.com/Dakshhhhh-ops/firebreak/blob/main/docs/REHEARSAL.md">a copy of this pool</a>, on a test machine, with simulated signatures. The pool's team was not involved.</p>}
         {p.errors.length > 0 && <div className="missing"><p><strong>Some of the pool couldn't be read.</strong></p><p className="mono">{p.errors.join("; ")}</p><button onClick={retry}>Read it again</button></div>}
       </Section>

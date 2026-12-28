@@ -11,7 +11,7 @@ const copy = asLog(copyJson);
 export function useAttackLog() {
   const [log, setLog] = useState({ s: copy, offline: false, read: false });
   useEffect(() => {
-    fetch(SUMMARY).then((r) => r.json()).then(asLog, () => null).then((s) => setLog({ s: s ?? copy, offline: !s, read: true }));
+    fetch(SUMMARY, { signal: AbortSignal.timeout(8000) }).then((r) => r.json()).then(asLog, () => null).then((s) => setLog({ s: s ?? copy, offline: !s, read: true }));
   }, []);
   return log;
 }
