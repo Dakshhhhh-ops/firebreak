@@ -12,7 +12,7 @@ npm run build --prefix packages/web
 npm run test:theme --prefix packages/web
 ```
 
-The first command builds Soroban WASM, runs five named checks against compiled contracts and writes `target/pilot/report.json`. Keep its revision, dirty flag, timestamp, hashes, tool versions and results together. Stop if a test fails or the working tree contains contract edits. Use Playwright Chromium for the last command or set BROWSER_CHANNEL to chrome.
+The first command checks the default WASM against the deployed V2 bytes on Windows, builds the candidate separately, runs five named checks against compiled contracts and writes `target/pilot/report.json`. Keep its revision, dirty flag, timestamp, hashes, tool versions and results together. Stop if a test fails or the working tree contains contract edits. Use Playwright Chromium for the last command or set BROWSER_CHANNEL to chrome.
 
 On **Check a pool**, open **Review trial plan**. The default example is a recorded census snapshot. A live read of a pool replaces it with that pool's permissions and sources. Download the JSON and give each reserve an operator for the following checks. This draft is deliberately incomplete and cannot authorize a transaction.
 
@@ -23,7 +23,7 @@ On **Check a pool**, open **Review trial plan**. The default example is a record
 
 ## Configure the candidate in a private copy
 
-Use a separate deployment for the candidate. The original V2 deployment has no guard methods. After setting the engine policy and the asset rule, the lock owner calls `set_guard(asset, guard)`. The rule's cap and both new limits use the reserve's smallest token unit. Use exact integers, never floating point.
+The default build remains V2. For the candidate, use `stellar contract build --locked --package firebreak-door --features candidate --out-dir target/candidate`. The trial script handles this selection automatically. Use a separate deployment for the candidate. The original V2 deployment has no guard methods. After setting the engine policy and the asset rule, the lock owner calls `set_guard(asset, guard)`. The rule's cap and both new limits use the reserve's smallest token unit. Use exact integers, never floating point.
 
 | Field | Meaning |
 |---|---|

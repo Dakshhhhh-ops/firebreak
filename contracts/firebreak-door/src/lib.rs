@@ -15,8 +15,10 @@
 //! The rule for prices is the policy engine's `check`. See docs/DOOR.md.
 #![no_std]
 
+#[cfg(feature = "candidate")]
 mod guard;
-pub use guard::Guard;
+#[cfg(feature = "candidate")]
+pub use guard::{Guard, GuardError};
 
 use firebreak_core::{
     math::{deviation_bps, rescale},
@@ -156,8 +158,6 @@ pub enum Error {
     PoolFailed = 6,
     /// The user ended up with an asset whose price was not judged.
     Unjudged = 7,
-    /// A status-only pool accepted a risky operation despite a failed price check.
-    UnsafeExit = 8,
 }
 
 #[contracttype]
@@ -170,7 +170,6 @@ enum Key {
     /// Whether the door is in charge.
     Installed,
     Rule(Address),
-    Guard(Address),
     /// (clock hour, left in the hour before, left in this hour). Temporary.
     Left(Address),
 }
@@ -276,6 +275,7 @@ fn judge(e: &Env, pool: &Address, oracle: &FeedClient, asset: &Address) -> Resul
     if !ok {
         return Err(Why::CannotJudge);
     }
+    #[cfg(feature = "candidate")]
     if let Some(guard) = Door::guard(e.clone(), asset.clone()) {
         // Recheck after any engine policy or pool oracle change.
         let Ok(Ok(Some(policy))) = engine.try_policy(pool, asset) else {
@@ -339,6 +339,11 @@ fn forward(
         if let Err(why) = judge(e, &c.address, &oracle, &asset) {
             // The door stays closed. Blend still lets through what ends without
             // debt, so the price stops nobody who doesn't depend on it.
+            #[cfg(not(feature = "candidate"))]
+            if matches!(call(&c), Ok(Ok(_))) {
+                return Ok(Outcome::Done);
+            }
+            #[cfg(feature = "candidate")]
             if let Ok(Ok(end)) = call(&c) {
                 // A status-only pool may permit an exit even with debt. Revert
                 // its transfers atomically instead of recording a false refusal.
@@ -352,7 +357,7 @@ fn forward(
                             .iter()
                             .any(|(i, n)| n > end.collateral.get(i).unwrap_or(0)))
                 {
-                    return Err(Error::UnsafeExit);
+                    panic_with_error!(e, GuardError::UnsafeExit);
                 }
                 return Ok(Outcome::Done);
             }
@@ -394,6 +399,7 @@ fn forward(
             let r = c.get_reserve(&asset).data;
             // Rounded up: a ceiling may count one unit too many, never too few.
             let tokens = (debt * r.d_rate + taken * r.b_rate + RATE - 1) / RATE;
+            #[cfg(feature = "candidate")]
             if let Some(guard) = Door::guard(e.clone(), asset.clone()) {
                 guard.charge(e, &asset, from, tokens)?;
             }
@@ -408,7 +414,15 @@ fn forward(
 fn count(e: &Env, asset: Address, tokens: i128) -> Result<(), Error> {
     let cap = Door::rule(e.clone(), asset.clone()).map_or(0, |r| r.cap);
     let (earlier, now) = left(e, &asset);
+    #[cfg(not(feature = "candidate"))]
+    let now = now + tokens;
+    #[cfg(not(feature = "candidate"))]
+    if earlier + now > cap {
+        return Err(Error::OverCeiling);
+    }
+    #[cfg(feature = "candidate")]
     let now = now.checked_add(tokens).ok_or(Error::OverCeiling)?;
+    #[cfg(feature = "candidate")]
     if now > cap.saturating_sub(earlier) {
         return Err(Error::OverCeiling);
     }
@@ -537,6 +551,7 @@ impl Door {
         if cap < 0 || max_gap_bps >= 10_000 || policy.refs.is_empty() {
             return Err(Error::InvalidRule);
         }
+        #[cfg(feature = "candidate")]
         if let Some(guard) = Self::guard(e.clone(), asset.clone()) {
             if cap > 0 && (guard.five_minutes >= cap || guard.per_borrower >= cap) {
                 return Err(Error::InvalidRule);
@@ -549,43 +564,6 @@ impl Door {
         };
         e.storage().instance().set(&Key::Rule(asset), &rule);
         Ok(())
-    }
-
-    /// Enables or replaces stricter limits. Changing a guard never clears usage.
-    pub fn set_guard(e: Env, asset: Address, guard: Guard) -> Result<(), Error> {
-        require_owner(&e);
-        let rule = Self::rule(e.clone(), asset.clone()).ok_or(Error::InvalidRule)?;
-        let engine = engine::Client::new(&e, &Self::engine(e.clone()));
-        let policy = engine
-            .policy(&Self::pool(e.clone()), &asset)
-            .ok_or(Error::InvalidRule)?;
-        if guard.five_minutes <= 0
-            || guard.five_minutes >= rule.cap
-            || guard.per_borrower <= 0
-            || guard.per_borrower >= rule.cap
-            || guard.max_age == 0
-            || guard.max_age > policy.max_age
-            || guard.gap_bps > policy.ref_max_dev_bps
-            || !guard.distinct(&policy, &pool_client(&e).get_config().oracle)
-        {
-            return Err(Error::InvalidRule);
-        }
-        e.storage().instance().set(&Key::Guard(asset), &guard);
-        Ok(())
-    }
-
-    pub fn guard(e: Env, asset: Address) -> Option<Guard> {
-        e.storage().instance().get(&Key::Guard(asset))
-    }
-
-    /// Headroom in charge units. A quote cannot reserve capacity or predict Blend rounding.
-    pub fn headroom(e: Env, asset: Address, from: Address) -> i128 {
-        let cap = Self::rule(e.clone(), asset.clone()).map_or(0, |r| r.cap);
-        let left = cap
-            .saturating_sub(Self::used(e.clone(), asset.clone()))
-            .max(0);
-        Self::guard(e.clone(), asset.clone())
-            .map_or(left, |g| left.min(g.remaining(&e, asset, from)))
     }
 
     // ---- owner: Blend's admin functions
@@ -653,6 +631,49 @@ impl Door {
     pub fn used(e: Env, asset: Address) -> i128 {
         let (earlier, now) = left(&e, &asset);
         earlier + now
+    }
+}
+
+#[cfg(feature = "candidate")]
+#[contractimpl]
+impl Door {
+    /// Enables or replaces stricter limits. Changing a guard never clears usage.
+    pub fn set_guard(e: Env, asset: Address, guard: Guard) -> Result<(), Error> {
+        require_owner(&e);
+        let rule = Self::rule(e.clone(), asset.clone()).ok_or(Error::InvalidRule)?;
+        let engine = engine::Client::new(&e, &Self::engine(e.clone()));
+        let policy = engine
+            .policy(&Self::pool(e.clone()), &asset)
+            .ok_or(Error::InvalidRule)?;
+        if guard.five_minutes <= 0
+            || guard.five_minutes >= rule.cap
+            || guard.per_borrower <= 0
+            || guard.per_borrower >= rule.cap
+            || guard.max_age == 0
+            || guard.max_age > policy.max_age
+            || guard.gap_bps > policy.ref_max_dev_bps
+            || !guard.distinct(&policy, &pool_client(&e).get_config().oracle)
+        {
+            return Err(Error::InvalidRule);
+        }
+        e.storage()
+            .instance()
+            .set(&guard::Setting::Guard(asset), &guard);
+        Ok(())
+    }
+
+    pub fn guard(e: Env, asset: Address) -> Option<Guard> {
+        e.storage().instance().get(&guard::Setting::Guard(asset))
+    }
+
+    /// Headroom in charge units. A quote cannot reserve capacity or predict Blend rounding.
+    pub fn headroom(e: Env, asset: Address, from: Address) -> i128 {
+        let cap = Self::rule(e.clone(), asset.clone()).map_or(0, |r| r.cap);
+        let left = cap
+            .saturating_sub(Self::used(e.clone(), asset.clone()))
+            .max(0);
+        Self::guard(e.clone(), asset.clone())
+            .map_or(left, |g| left.min(g.remaining(&e, asset, from)))
     }
 }
 

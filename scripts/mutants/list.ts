@@ -443,8 +443,8 @@ const DOOR: Mutant[] = [
   },
   {
     id: 'D13', suite: 'door', file: door,
-    from: 'if let Ok(Ok(end)) = call(&c) {',
-    to: 'if let Ok(Ok(end)) = if false { call(&c) } else { Err(Err(InvokeError::Abort)) } {',
+    from: 'if matches!(call(&c), Ok(Ok(_))) {',
+    to: 'if false && matches!(call(&c), Ok(Ok(_))) {',
     harm: 'A bad price also stops people who end without debt.',
   },
   {
@@ -497,8 +497,8 @@ const DOOR: Mutant[] = [
   },
   {
     id: 'D22', suite: 'door', file: door,
-    from: 'if now > cap.saturating_sub(earlier) {',
-    to: 'if now >= cap.saturating_sub(earlier) {',
+    from: 'if earlier + now > cap {',
+    to: 'if earlier + now >= cap {',
     harm: 'A request that uses up exactly the limit is refused.',
   },
   {
@@ -655,7 +655,7 @@ const DOOR: Mutant[] = [
   },
   {
     id: 'D48', suite: 'door', file: door,
-    from: 'if now > cap.saturating_sub(earlier) {',
+    from: 'if earlier + now > cap {',
     to: 'if now > cap {',
     harm: 'The limit is checked against this hour only, not together with the hour before.',
   },

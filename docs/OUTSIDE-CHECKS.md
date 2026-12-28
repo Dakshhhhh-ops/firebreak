@@ -116,6 +116,10 @@ In Rust, Python and the workflows nothing is left. It read all 77 Rust files, th
 | `js/insecure-temporary-file` | `scripts/mutants/run.ts` 2 | Another user of the same computer could guess the name of a temporary folder. The name is fixed so that a second run is faster. It runs on one developer's computer, and on GitHub's machines, which are thrown away after each run |
 | `js/file-system-race` | `eval/attacks-elsewhere/fetch-quiet-loans.ts` 1, `scripts/lib.ts` 1 | Two runs at the same moment could both make new keys, or one could undo what the other has just saved. True. They are keys for the test network and lists of public loans, and one person runs these |
 
+## Candidate lock
+
+The opt-in build adds a witness, shorter capacity windows and a routed withdrawal check. The workflow scans it separately from the default V2 build. Its reports overlap with the default scan and are excluded from the historical totals. No findings are accepted until reviewed against the candidate artifact.
+
 ## The code that was read
 
 These are the contracts' own files, without tests, as the last full run read them. The hash is git's own, so `git hash-object <file>` gives the same one. `node scripts/outside-checks.ts read` compares all of them.

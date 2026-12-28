@@ -2,6 +2,19 @@
 //! Existing rules keep the V2 behavior until the owner opts in.
 use super::*;
 
+#[contracterror]
+#[derive(Copy, Clone, Debug, Eq, PartialEq)]
+#[repr(u32)]
+pub enum GuardError {
+    /// A status-only pool accepted a risky operation despite a failed price check.
+    UnsafeExit = 8,
+}
+
+#[contracttype]
+pub(crate) enum Setting {
+    Guard(Address),
+}
+
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Guard {
