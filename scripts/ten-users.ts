@@ -193,7 +193,8 @@ export async function live(net: Network, s: Settings, start: World, plan: Plan, 
     // The owner looks every ten rounds. If the prices are right and most of the ceiling is used up, there is room for one more. Later it is put back.
     if (at.round % 10 === 5 && !e) {
       const t = await time(), used = ASSETS.map((i) => at.world.caps[i] - room(at.world, i, t)), wanted = ASSETS.map((i) => (used[i] * 10n > normal[i] * 8n ? used[i] + normal[i] : normal[i]));
-      await together(ASSETS.filter((i) => wanted[i] !== at.world.caps[i] && (wanted[i] > at.world.caps[i] || used[i] * 10n < normal[i] * 8n)).map((asset) => ({ kind: 'ceiling', asset, cap: wanted[asset] })));
+      const change = ASSETS.filter((i) => wanted[i] !== at.world.caps[i] && (wanted[i] > at.world.caps[i] || used[i] * 10n < normal[i] * 8n));
+      for (const asset of change) await together([{ kind: 'ceiling', asset, cap: wanted[asset] }]); // one after the other: both come from the owner's account, and of two at once one is lost
     }
     if (e?.what === 'everybody leaves' && at.round === e.first + 2) {
       const honest = USERS.filter((u) => u !== ATTACKER);
