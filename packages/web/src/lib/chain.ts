@@ -1,7 +1,8 @@
 // Testnet access. Contract IDs always come from deployments/testnet.json.
-import { POLICY_ERROR } from "../../../sdk/src/firebreak";
 import { Account, Address, Asset, Contract, Keypair, Memo, nativeToScVal, Networks, Operation, rpc, scValToNative, SorobanDataBuilder, type Transaction, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
+import { explain, Refused, reported } from "./errors";
 
+export { Refused };
 const RPC = import.meta.env.VITE_TESTNET_RPC ?? "https://soroban-testnet.stellar.org";
 /** Stroops offered to get into the next ledger: 0.1 test XLM, as in packages/sdk. A bid of 0.001 was never included on 24 Dec 2026. */
 const FEE = "1000000";
@@ -10,41 +11,6 @@ export const server = new rpc.Server(RPC, { timeout: 20_000 });
 
 export const addr = (id: string) => new Address(id).toScVal();
 export const u32 = (n: number) => xdr.ScVal.scvU32(n);
-
-/** Firebreak's own error codes, from contracts/firebreak-policy/src/types.rs. */
-/** Plain-English answers for the engine's errors (names in packages/sdk) and two of Blend's. */
-const MESSAGES: Record<number, string> = {
-  1: "The DAO has not written a policy for this asset.",
-  2: "The policy is not valid.",
-  3: "The evidence for an emergency isn't there.",
-  4: "An incident is already open and the pool is already as strict as the policy asks.",
-  5: "There is no open incident to close.",
-  6: "The minimum waiting time after the freeze has not passed.",
-  7: "The price has not been back to normal for long enough.",
-  8: "The emergency stop or the pool refused the change.",
-  9: "The emergency stop is not set up for this pool.",
-  10: "This pool already has the most policies allowed.",
-  11: "The pool's owners have already stopped it, so there is nothing to do.",
-  12: "The contract can't judge the price right now. A feed or a second price didn't answer, is too old, or shows too little.",
-  13: "Only the pool's owners can close this incident: the second price disagreed with the feed when it opened.",
-  14: "Another asset of this pool still looks abnormal or can't be judged, so the pool stays stopped.",
-  1205: "Blend refused the loan: the collateral is worth too little.",
-  1206: "Blend refused the loan: new borrowing is stopped.",
-};
-const BLEND_ERROR: Record<number, string> = { 1205: "InvalidHf", 1206: "InvalidPoolStatus" };
-export class Refused extends Error {
-  constructor(readonly code: number) {
-    super(MESSAGES[code] ?? `The contract returned error ${code}.`);
-  }
-  get label() {
-    const name = BLEND_ERROR[this.code] ?? Object.entries(POLICY_ERROR).find(([, c]) => c === this.code)?.[0];
-    return `${name ?? "Contract error"} (error ${this.code})`;
-  }
-}
-export function explain(detail: string): Error {
-  const m = detail.match(/Error\(Contract, #(\d+)\)/);
-  return m ? new Refused(Number(m[1])) : new Error(detail.split("\n")[0].slice(0, 200));
-}
 
 /** A fifth more resource fee than the dry run asked for: rent can grow before the call is applied. What isn't used comes back. */
 export function withHeadroom(sim: Sim): Sim {
@@ -74,7 +40,7 @@ export async function ask(tx: Parameters<typeof server.simulateTransaction>[0]) 
 /** Asks a testnet node to run the call without sending it. No wallet, no fee, nothing stored. */
 export async function simulate<T = unknown>(contract: string, fn: string, args: xdr.ScVal[] = []): Promise<{ value: T; ledger: number }> {
   const sim = await ask(build(new Account(Keypair.random().publicKey(), "0"), contract, fn, args));
-  if (rpc.Api.isSimulationError(sim)) throw explain(sim.error);
+  if (rpc.Api.isSimulationError(sim)) throw explain(sim);
   if (!sim.result) throw new Error(`${fn} returned nothing`);
   return { value: scValToNative(sim.result.retval) as T, ledger: sim.latestLedger };
 }
@@ -116,7 +82,7 @@ export type Sim = rpc.Api.SimulateTransactionSuccessResponse;
 /** Runs the call as `address` without sending it, and keeps the result so it can be sent later. */
 export async function dryRun(address: string, contract: string, fn: string, args: xdr.ScVal[]): Promise<Sim> {
   const sim = await ask(build(new Account(address, "0"), contract, fn, args));
-  if (rpc.Api.isSimulationError(sim)) throw explain(sim.error);
+  if (rpc.Api.isSimulationError(sim)) throw explain(sim);
   return sim;
 }
 
@@ -189,10 +155,9 @@ async function land(address: string, ready: Transaction, onStage: (s: string) =>
   const r = await server.pollTransaction(sent.hash, { attempts: 40 });
   if (r.status === "NOT_FOUND") throw new Error(`Transaction ${sent.hash} has not shown up in a ledger yet.`);
   landedIn(r.ledger, address, ready.sequence);
-  // The contract error a failed call reported, e.g. 1206.
-  const code = r.status === "FAILED" ? JSON.stringify(r.diagnosticEventsXdr?.map((e) => e.toJson()) ?? "").match(/"contract":(\d+)/)?.[1] : undefined;
+  const from = r.status === "FAILED" ? reported(r.diagnosticEventsXdr ?? []) : null;
   const value: unknown = r.status === "SUCCESS" && r.returnValue ? scValToNative(r.returnValue) : undefined;
-  return { hash: sent.hash, ok: r.status === "SUCCESS", code: code ? Number(code) : null, value, inner: r.diagnosticEventsXdr ?? [], events: r.status === "SUCCESS" ? r.events.contractEventsXdr.flat() : [] };
+  return { hash: sent.hash, ok: r.status === "SUCCESS", code: from?.code ?? null, by: from?.by ?? null, value, inner: r.diagnosticEventsXdr ?? [], events: r.status === "SUCCESS" ? r.events.contractEventsXdr.flat() : [] };
 }
 
 export async function send(address: string, contract: string, fn: string, args: xdr.ScVal[], onStage: (s: string) => void): Promise<string> {

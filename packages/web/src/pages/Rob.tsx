@@ -240,6 +240,7 @@ export function Scene({ d, lie, run }: { d: Pair; lie: Lie; run: Run | null }) {
         </tbody>
       </table>
       <OwnSteps d={d} lie={lie} run={run} />
+      {run?.unfilled && <p className="muted" role="status">Your result stands, but we could not put money back into the pool that paid you. {run.unfilled}</p>}
       {over && lie === "always" && run.loans?.new?.verdict === "lent" && <Why />}
       <p className="muted">The coins are a drawing and not to scale. The numbers are read from Stellar. For each loan you leave {tokens(d).toFixed(2)} {d.asset.code}, a test token worth {dollars(worth(d))}. At the false price it counts as {dollars(tokens(d) * bad)}, enough for {xlm(Number(d.loans[0].amount) / 1e7)}, worth {dollars(d.loans[0].usd)}.</p>
     </>

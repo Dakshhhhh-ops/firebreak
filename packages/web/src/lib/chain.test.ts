@@ -2,7 +2,8 @@ import { Address, Keypair, Networks, rpc, scValToNative, SorobanDataBuilder, Str
 import { expect, test, vi } from "vitest";
 import doorJson from "../generated/door.json";
 import results from "../generated/lockresults.json";
-import { assertTestnet, blendRequests, dryRunLike, isThrowaway, movedTo, type Sim, simulate, submit, withHeadroom } from "./chain";
+import recorded from "../../test/errors-recorded.json";
+import { assertTestnet, blendRequests, dryRun, dryRunLike, isThrowaway, movedTo, type Sim, simulate, submit, withHeadroom } from "./chain";
 
 test("the throwaway key is refused on every network but testnet", async () => {
   const on = (passphrase: string) => ({ getNetwork: async () => ({ passphrase }) });
@@ -68,4 +69,18 @@ test("what a loan paid is read from its own transfers: only that token, and only
   expect(movedTo(who, doorJson.contracts.token_xlm.id, events)).toBe(BigInt(doorJson.loans[2].amount));
   expect(movedTo(doorJson.contracts.open_pool.id, doorJson.contracts.token_xlm.id, events)).toBe(-BigInt(doorJson.loans[2].amount));
   expect([movedTo(who, doorJson.contracts.token_usdc.id, events), movedTo(doorJson.contracts.door.id, doorJson.contracts.token_xlm.id, events), movedTo(who, doorJson.contracts.token_xlm.id, [])]).toEqual([0n, 0n, 0n]);
+});
+
+test("an error of the token is told in the token's words, also if a pool or a lock passed it on. The answers are the test network's own", async () => {
+  const ask = async (name: keyof typeof recorded) => {
+    const net = vi.spyOn(globalThis, "fetch").mockImplementation(async (_, init) => Response.json({ jsonrpc: "2.0", id: JSON.parse(String(init!.body)).id, result: { ...recorded[name], latestLedger: 2e9 } }));
+    const e = await dryRun(Keypair.random().publicKey(), StrKey.encodeContract(new Uint8Array(32)), "submit", []).catch((e: Error) => e);
+    net.mockRestore();
+    return e as Error;
+  };
+  const low = await ask("token error 10, asked by a pool"), none = await ask("token error 13, passed on by the pool and the lock");
+  expect(low).toMatchObject({ code: 10 });
+  expect(low.message).not.toContain("policies");
+  expect(none).toMatchObject({ code: 13 });
+  expect(none.message).not.toContain("incident");
 });

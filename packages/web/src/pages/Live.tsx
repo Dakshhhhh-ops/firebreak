@@ -3,6 +3,7 @@ import { type ReactNode, useCallback, useEffect, useState } from "react";
 import deploymentJson from "../generated/deployment.json";
 import { addr, connect, Refused, send, simulate, u32 } from "../lib/chain";
 import thresholdsJson from "../generated/thresholds.json";
+import { know } from "../lib/errors";
 import { type Deployment, STATUS, type Thresholds } from "../lib/data";
 import { clock, count, dateTime, duration, int, pct, price, short } from "../lib/format";
 import { readState, SHOWN, type State } from "../lib/pool";
@@ -14,6 +15,11 @@ import { Sandbox } from "./Sandbox";
 import { Twins } from "./Twins";
 
 const deployment = deploymentJson as unknown as Deployment | null;
+for (const c of [deployment?.contracts, deployment?.sandbox?.contracts]) {
+  if (c?.policy_engine) know("engine", c.policy_engine.id);
+  if (c?.pool) know("pool", c.pool.id);
+  if (c) know("token", ...Object.entries(c).flatMap(([name, x]) => (name.startsWith("token_") ? [x.id] : [])));
+}
 const tested = (thresholdsJson as unknown as Thresholds | null)?.policy;
 
 const REASON = ["The price is normal", "The price is too far from its recent median", "Independent prices disagree with the feed", "The newest price is too old to count as evidence", "There is too little price history to judge", "The feed has no price", "The feed returned bad data", "The policy needs a second price and there is no fresh one, so nothing can trip"];

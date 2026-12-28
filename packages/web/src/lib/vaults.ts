@@ -1,6 +1,7 @@
 // A visitor robs two sample vaults with the same false price. Real testnet transactions, signed with keys made in this page.
 import { nativeToScVal, xdr } from "@stellar/stellar-sdk";
 import { addr, buy, dryRunLike, exists, fund, movedTo, simulate, stellarAsset, submit, throwawayKey } from "./chain";
+import { know } from "./errors";
 import { isId } from "./twins";
 
 /** `plain` reads the newest price. `checked` asks firebreak_check first. */
@@ -50,6 +51,7 @@ export async function robVaults(d: Vaults, show: (news: Partial<Run>) => void): 
     await Promise.allSettled(jobs);
     return Promise.all(jobs);
   };
+  know("token", c("collateral"), c("token_xlm"));
   try {
     show({ stage: "money" });
     const who = await both((i) => throwawayKey(["visitor", "second"][i]));

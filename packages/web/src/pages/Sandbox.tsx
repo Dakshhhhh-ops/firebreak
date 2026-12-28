@@ -69,7 +69,7 @@ export function Sandbox({ box, wallet, setWallet }: { box: Box; wallet: string |
   /** Sends a call that should work, and says so. */
   const call = async (who: string, stage: (s: string) => void, contract: string, fn: string, args: xdr.ScVal[], text: string): Promise<Outcome> => {
     const r = await submit(who, contract, fn, args, stage);
-    return r.ok ? { text, hash: r.hash } : { text: `The call failed. ${r.code ? new Refused(r.code).message : ""}`, hash: r.hash, bad: true };
+    return r.ok ? { text, hash: r.hash } : { text: `The call failed. ${r.code ? new Refused(r.code, r.by).message : ""}`, hash: r.hash, bad: true };
   };
   const loanArgs = (who: string) => blendRequests(who, [{ address: asset, amount: collateral, request_type: 2 }, { address: c.token_usd.id, amount: borrow, request_type: 4 }]);
   const key = [addr(pool), addr(asset)];
@@ -102,7 +102,7 @@ export function Sandbox({ box, wallet, setWallet }: { box: Box; wallet: string |
   const sendLoan = async (who: string, stage: (s: string) => void, sim: Sim): Promise<Outcome> => {
     const r = await submit(who, pool, "submit", loanArgs(who), stage, sim);
     return r.ok ? { hash: r.hash, text: "The loan went through. The stop did not hold, or someone reopened the pool first.", bad: true }
-      : { hash: r.hash, text: r.code ? `${new Refused(r.code).message} It answered ${new Refused(r.code).label}.` : "It failed on the network.", bad: r.code !== 1206 };
+      : { hash: r.hash, text: r.code ? `${new Refused(r.code, r.by).message} It answered ${new Refused(r.code, r.by).label}.` : "It failed on the network.", bad: r.code !== 1206 };
   };
   /** Waits until the contract would let anyone reopen the pool: the minimum hold has to pass. */
   const untilRecoverable = async (who: string, stage: (s: string) => void) => {
@@ -125,7 +125,7 @@ export function Sandbox({ box, wallet, setWallet }: { box: Box; wallet: string |
   /** Someone else may have done this step a moment before us. That is the same result. */
   const unless = async (code: number, text: string, job: () => Promise<Outcome>): Promise<Outcome> => {
     const r = await job().catch((e) => { if (e instanceof Refused && e.code === code) return null; throw e; });
-    return !r || r.text.includes(new Refused(code).message) ? { text } : r;
+    return !r || r.text.includes(new Refused(code, engine).message) ? { text } : r;
   };
   /** Waits while another visitor's run is under way. Says whether the pool was left stopped. */
   const myTurn = async (stage: (s: string) => void, until: number) => {

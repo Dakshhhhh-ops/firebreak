@@ -8,6 +8,7 @@ import { signersNeeded } from "../../../census/src/signers";
 import { liveTransport, type Transport } from "../../../census/src/transport";
 import type { Census, Deployment, Replay, Tx } from "./data";
 import { asDoor } from "./door";
+import { reported } from "./errors";
 import { dateTime, int, usd, usdShort } from "./format";
 import { OWNER_RECORD } from "./owner-record";
 import { borrowsOf } from "./replay";
@@ -137,7 +138,7 @@ const keysOf = async (c: Chain, account: string) => {
 async function errorCode(c: Chain, id: string): Promise<string | null> {
   try {
     const r = (await c.t.rpc(c.rpcUrl, "getTransaction", { hash: id })) as { diagnosticEventsXdr?: string[] };
-    return JSON.stringify(r.diagnosticEventsXdr?.map((e) => xdr.DiagnosticEvent.fromXDR(e, "base64").toJson()) ?? "").match(/"contract":(\d+)/)?.[1] ?? null;
+    return reported((r.diagnosticEventsXdr ?? []).map((e) => xdr.DiagnosticEvent.fromXDR(e, "base64")))?.code.toString() ?? null;
   } catch {
     return null;
   }

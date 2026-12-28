@@ -2,9 +2,10 @@
 import { Keypair, nativeToScVal, xdr } from "@stellar/stellar-sdk";
 import { recommendedRefDev } from "../../../sdk/src/policy";
 import ownJson from "../generated/own.json";
-import { addr, blendRequests, exists, fund, movedTo, Refused, simulate, stellarAsset, u32 } from "./chain";
+import { addr, blendRequests, exists, fund, movedTo, simulate, stellarAsset, u32 } from "./chain";
 import { finish, going } from "./done";
 import { answerOf, NOT_COVERED } from "./door";
+import { know, Refused } from "./errors";
 import { usd } from "./format";
 import { addressOf, Asset, bytes, call, type Call, classic, codeOf, Expired, find, type Landed, likeTiny, Operation, type Signed, struct, wouldReturn } from "./ownnet";
 
@@ -20,6 +21,8 @@ export interface Shared {
   code: Record<"pool" | "engine" | "feed" | "lock", string>;
 }
 export const shared = ownJson as unknown as Shared | null;
+
+if (shared) know("token", shared.contracts.xlm, shared.contracts.usdc, shared.contracts.blnd);
 
 // ---------------------------------------------------------------- what a visitor may set
 export interface Settings { /** Pretend dollars that may leave in any hour. */ ceiling: number; /** How far a price may jump, in hundredths of a percent. The two sources may differ by a little less, `gap`. */ band: number }
@@ -148,7 +151,9 @@ export const addressFor = (own: Own, role: string) => keyOf(own, role).publicKey
 
 export function places(own: Own): Places {
   const owner = addressFor(own, "owner"), at = (what: string) => addressOf(owner, saltFor(own.salt, what));
-  return { owner, pool: own.pool ?? "", engine: at("engine"), lock: at("lock"), feedA: at("feedA"), feedB: at("feedB") };
+  const p = { owner, pool: own.pool ?? "", engine: at("engine"), lock: at("lock"), feedA: at("feedA"), feedB: at("feedB") };
+  know("pool", p.pool); know("engine", p.engine); know("lock", p.lock);
+  return p;
 }
 
 // ---------------------------------------------------------------- doing the steps
@@ -167,8 +172,7 @@ async function withKey<T>(payers: string[], job: (from: Keypair) => Promise<T>):
 const PAYERS = ["owner", ...Object.keys(START)];
 const TRIES = 5;
 const plain = (e: unknown) => {
-  // The words of chain.ts for these numbers are about the engine. Here a number can come from any contract.
-  const text = e instanceof Refused ? `The network answered with error ${e.code}. That was not refused by our rule.` : (e as Error)?.message ?? String(e);
+  const text = (e as Error)?.message ?? String(e);
   return /fetch|load failed|network error|timeout|status code|aborted/i.test(text) ? "Stellar's test network doesn't answer right now. That has nothing to do with our lock." : text;
 };
 
