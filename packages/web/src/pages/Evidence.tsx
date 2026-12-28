@@ -67,10 +67,10 @@ function FalseAlarms({ r }: { r: Results }) {
         ))}
         <div className="dot-row axis"><span /><div><b>{date(first_ts)}</b><b>{date(last_ts)}</b></div></div>
       </div>
-      <FreezeTable rows={r.freezes.filter((f) => f.pool_asset)} />
+      <FreezeTable label="Stops, the pool's assets" rows={r.freezes.filter((f) => f.pool_asset)} />
       <details>
         <summary>All {bad.freezes} stops on the other assets</summary>
-        <FreezeTable rows={r.freezes.filter((f) => !f.pool_asset)} />
+        <FreezeTable label="Stops, other assets" rows={r.freezes.filter((f) => !f.pool_asset)} />
       </details>
       <details>
         <summary>Which assets the rule suits</summary>
@@ -85,8 +85,8 @@ function FalseAlarms({ r }: { r: Results }) {
 }
 const assetName = (a: string) => (a.length > 20 ? short(a) : a);
 
-const FreezeTable = ({ rows }: { rows: FreezeRow[] }) => (
-  <Table stack label="Stops">
+const FreezeTable = ({ label, rows }: { label: string; rows: FreezeRow[] }) => (
+  <Table stack label={label}>
     <thead><tr><th>Asset</th><th>Date (UTC)</th><th>Price</th><th>Normal</th><th>Apart</th><th>Lasted</th><th>Blend's own check</th></tr></thead>
     <tbody>{[...rows].sort((a, b) => a.ts - b.ts).map((f) => (
       <tr key={f.asset + f.ledger}><td className="lead">{assetName(f.asset)}{f.known_incident && <small> (the attack)</small>}</td><td data-l="Date (UTC)" className="nowrap">{dateTime(f.ts)}</td><td data-l="Price">{price(f.price)}</td><td data-l="Normal">{price(f.median)}</td><td data-l="Apart">{pct(f.dev_bps)}</td><td data-l="Lasted" className="nowrap">{f.open_secs === null ? "Waits for the DAO" : duration(f.open_secs)}</td><td data-l="Blend's own check">{f.blend_rule_on_this_round === "accepted" ? "Let it through" : "Refused it"}</td></tr>
