@@ -29,7 +29,7 @@ jobs:
       # The maker's own image of Scout 0.3.19. Two changes, both in this throwaway copy:
       # 1. Scout's build fetches a helper without the helper's lock file. Since 24 December 2026 that brings in a
       #    package that Scout's compiler can't build, so --locked is added. The second line is for the same reason.
-      # 2. Scout skips libraries, so firebreak-core and guarded-feed are built as contracts for scans of their own.
+      # 2. Scout skips libraries, so guarded-feed and firebreak-core are built as contracts for scans of their own.
       - name: Scout
         run: |
           docker run --rm -e SCOUT_OFFLINE=1 -e CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS=fallback \
@@ -39,10 +39,10 @@ jobs:
             sed -i "s/\.arg(\"--force\")/.arg(\"--force\").arg(\"--locked\")/" /scout-audit/apps/cargo-scout-audit/crates/cargo-scout-audit/build.rs
             scout() { cargo scout-audit --local-detectors /scout-audit/nightly --scout-source /scout-audit --output-format raw-single-json --output-path "$@"; }
             scout scout-contracts.json -- --locked
-            sed -i "s/crate-type = \[\"rlib\"\]/crate-type = [\"cdylib\", \"rlib\"]/" contracts/firebreak-core/Cargo.toml
-            scout scout-core.json -- --locked --package firebreak-core --features contract
             sed -i "s/^doctest = false/crate-type = [\"cdylib\", \"rlib\"]\n&/" contracts/fixtures/guarded-feed/Cargo.toml
             scout scout-guarded-feed.json -- --locked --package guarded-feed
+            sed -i "s/crate-type = \[\"rlib\"\]/crate-type = [\"cdylib\", \"rlib\"]/" contracts/firebreak-core/Cargo.toml
+            scout scout-core.json -- --locked --package firebreak-core --features contract
           '
       - name: Every finding has an answer
         run: node scripts/outside-checks.ts Scout scout-*.json
