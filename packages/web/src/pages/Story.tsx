@@ -53,7 +53,7 @@ export function Story() {
     <section className="story-section lead-story cant"><div><p className="tour-tag">The lock</p><h2>What can't it do?</h2></div>
       <div><dl>{cant.map(([what,text])=><div key={what}><dt>{what}</dt><dd>{text}</dd></div>)}</dl><a href="#/limits">Every limit <Arrow/></a></div>
     </section>
-    <section className="story-section last"><div className="choices"><a className="second" href="#/run">Run it yourself <Arrow/></a><a className="second" href="#/plan">Opening a pool? Test your plan <Arrow/></a><a className="second" href="#/check">Own a pool? Check it <Arrow/></a></div>
+    <section className="story-section last"><div className="choices"><a className="second" href="#/run">Run it yourself <Arrow/></a><a className="second" href="#/price">Reading a price? Check it <Arrow/></a><a className="second" href="#/plan">Opening a pool? Test your plan <Arrow/></a></div>
       <p className="fine">We tried other things first. <a href="#/earlier">Earlier versions</a></p></section>
   </>;
 }

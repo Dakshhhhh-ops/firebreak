@@ -111,7 +111,7 @@ export function Rob({ arg = "" }: { arg?: string }) {
     <div className="door thief">
       <PageHead tool="rob" context="Stellar testnet">
         <h1>Try to steal from our test pools</h1>
-        <p className="lede">You are the thief. You leave a token worth {pair ? dollars(worth(pair)) : "little"} as security, lie about its price, and ask two test pools for the same big loan. {open ? "One has no lock, the other has ours." : "One has our old lock, which only compares the two price sources. The new one also looks back at the last 20 prices."}</p>
+        <p className="lede">You are the thief. You leave a token worth {pair ? dollars(worth(pair)) : "little"} as security, lie about its price, and ask two test pools for the same big loan. {open ? "One has no lock, the other has ours." : "One has our first lock, which only compares the two price sources. Today's lock also looks back at the last 20 prices."}</p>
         <p><strong>Pretend money, no wallet.</strong> Your attempts are real transactions and public on Stellar's test network. They hold nothing about you. Unaudited, used by no pool.</p>
       </PageHead>
       <section className="play" aria-label="Your attack" onPointerMove={moneyEarly} onPointerDown={moneyEarly} onFocus={moneyEarly}>
@@ -170,7 +170,7 @@ const Why = () => <p className="why"><strong>Why?</strong> Every price the lock 
 const Recorded = () => held && (
   <div className="answer-box lost">
     <p>Recorded on {dateTime(Date.parse(held.tx.closed_at) / 1000)} UTC. You can't run this one yourself.</p>
-    <h3>{dollars(held.usd)} stolen from the pool with our new lock</h3>
+    <h3>{dollars(held.usd)} stolen from the pool with today's lock</h3>
     <p><a href={`https://stellar.expert/explorer/testnet/tx/${held.tx.hash}`} target="_blank" rel="noreferrer">See it on Stellar</a></p>
     <Why />
   </div>

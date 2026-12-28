@@ -190,7 +190,7 @@ test("gives up when others keep changing the prices, and says why", async () => 
 test("a used-up ceiling is trouble, never a refusal by the new rule", async () => {
   net.s.over = true;
   const { run, sent } = await visit();
-  expect(run.trouble).toMatch(/^The pool with our (old|new) lock did not lend, but not because of the false price: only so much may leave this pool in an hour/);
+  expect(run.trouble).toMatch(/^The pool with (our first|today's) lock did not lend, but not because of the false price: only so much may leave this pool in an hour/);
   expect(run.trouble).not.toContain("Engine words");
   expect(run.loans!.new!.verdict).toBe("unclear");
   expect(sent).toEqual([...FALSE, ...NORMAL]);
