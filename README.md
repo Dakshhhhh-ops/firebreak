@@ -59,7 +59,7 @@ Recorded on 27 December 2026, 20:43 to 20:49 UTC, on Stellar's test network, whe
 - It doesn't see liquidations, the sale of loans that are no longer covered. They go on at any price.
 - Every app that borrows through it has to change: [120 lines in 5 files](examples/blend-ui/README.md) in Blend's own web app.
 
-[The door in full, with every limit](docs/DOOR.md#limits).
+[Every limit](docs/DOOR.md#limits).
 
 ## Would it have stopped February?
 
@@ -92,7 +92,7 @@ bash scripts/verify.sh
 
 ## What we tested
 
-- 118,800 systematic calls at a false price, on Blend's own pool code: nobody who still owed something got a loan or collateral. 425,647 random calls by five people who set both prices: no loss was larger than the ceiling counted. Both ran on version 2 of the door. [What we tried](docs/DOOR-ATTACKS.md).
+- 118,800 systematic calls at a false price, on Blend's own pool code: nobody who still owed something got a loan or collateral. 425,647 random calls by five people who set both prices: no loss was larger than the ceiling counted. [What we tried](docs/DOOR-ATTACKS.md).
 - Its 83 tests catch all 61 mistakes that we [planted in it](docs/MUTANTS.md).
 - A program checked the rule and the door's arithmetic for every possible input within stated bounds: [what is proven and what isn't](docs/PROOFS.md).
 - Of 912 real loans at three pools, 17 to 27 December 2026, our rule would have refused 0. It could not judge 38 of them. 760 were flash loans paid back in the same transaction. [How](eval/real-loans/README.md).
@@ -105,7 +105,7 @@ bash scripts/verify.sh
 
 Where the admin has every right, the lock goes in whole. At the two pools that lend today, Fixed v2.1 and BLNT Fixed, the owners can only set the pool's status. There [a second small contract](docs/DOOR.md#a-pool-whose-admin-can-only-set-the-status) goes in between and has every new loan checked: on the test network a false price was [paid](https://stellar.expert/explorer/testnet/tx/504af984c75031c4c14d72e39d3a8293efce2c29a3cf12e5ea8511d9bf8e768c) before and [refused](https://stellar.expert/explorer/testnet/tx/1791bd7f0f501c130f033a604614318c6ecae0327e7e8f34f36abd0f292774de) after. **People already in debt can still [take collateral out](docs/DOOR.md#what-the-switch-leaves-open) at a false price,** and the ceiling only slows that.
 
-On copies of both pools, with their real code and settings, we put the lock in and repeated 842 real loans. 836 ended as in reality, the hourly ceiling refused six, and at a false price the lock refused every asset. The copies run on a test machine, all signatures are simulated, and neither team had a part in it or has agreed to anything: [the rehearsal](docs/REHEARSAL.md). [Which lock fits your pool?](https://firebreak-stellar.vercel.app/#/check)
+On copies of both pools, with their real code and settings, we put the lock in and repeated 842 real loans. 836 ended as in reality, the hourly ceiling refused six, and at a false price the lock refused, whichever asset it was. The copies run on a test machine, all signatures are simulated, and neither team had a part in it or has agreed to anything: [the rehearsal](docs/REHEARSAL.md). [Which lock fits your pool?](https://firebreak-stellar.vercel.app/#/check)
 
 Instead, a pool can take our **emergency stop**. Anyone can call a contract that checks the price by the owners' rules and stops new loans. It is a race, and somebody has to [run a bot](docs/handoff/bot.md), unpaid. A prepared attacker won [26 of 40](docs/RACE.md).
 
@@ -113,7 +113,7 @@ Instead, a pool can take our **emergency stop**. Anyone can call a contract that
 
 Since 2020 wrong prices took $582.7 million from 57 lending protocols, in 62 cases. [Calculated afterwards](eval/attacks-elsewhere/README.md), our rule would have refused 16 of the 20 largest, 14 of them judged at prices read from the chains. That assumes each price had been stored every five minutes.
 
-Since February new loans were switched off 17 times in the 15 opened pools we found on Blend and its forks, 12 times by a pool's admin. We don't know why. Two of the 15 lent on 28 December 2026, with 88.1% of the money. Anyone can watch both: `node eval/real-loans/live.ts`.
+Since February new loans were switched off 17 times in the 15 opened pools we found on Blend and its forks, 12 times by a pool's admin. We don't know why. Two of the 15 lent on 28 December 2026, with 88.1% of the money, and the lock fits both, for new loans only. Anyone can watch both: `node eval/real-loans/live.ts`.
 
 Nobody has asked us for the lock, and no pool uses it. For Fixed v2.1 it would cost about 282 XLM ($32) a year and 8 transactions, and we tell its owners to wait for an audit. [Pool by pool](docs/WHO-NEEDS-IT.md).
 
