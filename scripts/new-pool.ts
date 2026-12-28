@@ -1,7 +1,7 @@
 // Opens a new Blend pool with the price door in charge.
 //   node scripts/new-pool.ts                 on the test network, with new wallets and no key of ours: opens a pool and tries the door. 36 transactions, about 4 minutes
-//   node scripts/new-pool.ts attack          tries the door of that pool again, with new wallets. About 80 seconds
-//   node scripts/new-pool.ts leave           opens a pool, tries the door, and then the owner takes the pool back. About 4 minutes
+//   node scripts/new-pool.ts attack          tries the door of that pool again, with new wallets. 1 to 2 minutes
+//   node scripts/new-pool.ts leave           opens a pool, tries the door, and then the owner takes the pool back. 4 to 6 minutes
 //   node scripts/new-pool.ts --plan [file]   sends nothing: the calls for the main network, from examples/new-pool.json or your own copy of it
 // The test run makes the calls of the plan for XLM and USDC, in the same order. Only the addresses and the insurance money are others.
 import { randomBytes } from 'node:crypto';

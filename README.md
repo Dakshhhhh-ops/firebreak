@@ -8,14 +8,14 @@ For whoever [opens the next pool](docs/NEW-POOL.md) on Blend, a set of lending c
 
 On 22 February 2026 somebody borrowed about $10.87M from YieldBlox, a pool on Blend, against a token whose price was wrong. It took three loans in 217 seconds. New loans [stopped](https://stellar.expert/explorer/public/tx/e351d036a15a91b5de3d5d2f8717a82adfffe171ce147398c1d44a56ee3e4a88) 71 minutes after the last one. Five days later the lenders were paid back [from outside the pool](docs/WHO-NEEDS-IT.md#how-february-ended).
 
-**Firebreak keeps one of Blend's own settings,** the least collateral (security) a borrower must have, at a number nobody can reach, so the pool itself refuses every loan. Our contract, the price door, lowers it for one loan at a time, after the price has passed a check against its own past and a second source. Check and loan are one transaction, so no bot has to be faster than the attacker, and the pool's code stays as it is.
+**Firebreak keeps one of Blend's own settings,** the least collateral (security) a borrower must have, at a number nobody can reach, so the pool itself refuses every loan. Our contract, `firebreak-door`, lowers it for one loan at a time, after the price has passed a check against its own past and a second source. Check and loan are one transaction, so no bot has to be faster than the attacker, and the pool's code stays as it is.
 
 <details><summary>How the lock works, step by step</summary>
 
 ```mermaid
 sequenceDiagram
     participant B as Borrower
-    participant D as Price door
+    participant D as The lock
     participant P as Blend pool
     Note over P: Closed. A loan straight<br/>at the pool fails.
     B->>D: ask for a loan
@@ -32,7 +32,7 @@ sequenceDiagram
 <!-- attack:start (scripts/proof-table.ts) -->
 <picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/img/attack-still.svg"><img src="docs/img/attack.svg" width="700" alt="The same false price hits two equal lending pools. Before it, both pay an honest loan of $10. At the false price the pool without Firebreak pays the attacker's loans of $14, $1,000, $9,857, together $10,871. The pool with Firebreak refuses all of them, so the attacker gets $0. The last loan is transaction e57a6a0de818134a61cf9461459e6d64036d441f9ee1ca487d1d26c950a4b403 on the pool without it and 0044d3a6eaa2a97571fea3c5c56b501686b94031ab69486d3e5bde2b57413285 on the pool with it."></picture>
 
-The last loan, $9,857: [paid](https://stellar.expert/explorer/testnet/tx/e57a6a0de818134a61cf9461459e6d64036d441f9ee1ca487d1d26c950a4b403) without Firebreak, [refused](https://stellar.expert/explorer/testnet/tx/0044d3a6eaa2a97571fea3c5c56b501686b94031ab69486d3e5bde2b57413285) with it. **What still gets past the door:** once its second price source was false too, it [paid $9,857](https://stellar.expert/explorer/testnet/tx/55112faef1d4f6d0ba111ab5fe905a880d3ea5e3c44a87d7572d05d437efd873) for collateral worth $162.
+The last loan, $9,857: [paid](https://stellar.expert/explorer/testnet/tx/e57a6a0de818134a61cf9461459e6d64036d441f9ee1ca487d1d26c950a4b403) without Firebreak, [refused](https://stellar.expert/explorer/testnet/tx/0044d3a6eaa2a97571fea3c5c56b501686b94031ab69486d3e5bde2b57413285) with it. **What still gets past the lock:** once its second price source was false too, it [paid $9,857](https://stellar.expert/explorer/testnet/tx/55112faef1d4f6d0ba111ab5fe905a880d3ea5e3c44a87d7572d05d437efd873) for collateral worth $162.
 
 <details><summary>Every loan with its transaction</summary>
 
@@ -43,9 +43,9 @@ The last loan, $9,857: [paid](https://stellar.expert/explorer/testnet/tx/e57a6a0
 | The attacker, $1,000 at the false price | [paid](https://stellar.expert/explorer/testnet/tx/5d40c4ef9f8679fda36c2dd10f0a732773e42f95686df8323ddfc4914cfe0d3f) | [refused](https://stellar.expert/explorer/testnet/tx/c83e0beae864ed33bad05e3f6e1663eae7ff2ac2c5030236bd1e452d03897e5b) |
 | The attacker, $9,857 at the false price | [paid](https://stellar.expert/explorer/testnet/tx/e57a6a0de818134a61cf9461459e6d64036d441f9ee1ca487d1d26c950a4b403) | [refused](https://stellar.expert/explorer/testnet/tx/0044d3a6eaa2a97571fea3c5c56b501686b94031ab69486d3e5bde2b57413285) |
 | **The attacker got** | **$10,871** | **$0** |
-| What still gets past the door: $9,857 for collateral worth $162, once its second price source is false too | not asked | **[paid](https://stellar.expert/explorer/testnet/tx/55112faef1d4f6d0ba111ab5fe905a880d3ea5e3c44a87d7572d05d437efd873)** |
+| What still gets past the lock: $9,857 for collateral worth $162, once its second price source is false too | not asked | **[paid](https://stellar.expert/explorer/testnet/tx/55112faef1d4f6d0ba111ab5fe905a880d3ea5e3c44a87d7572d05d437efd873)** |
 
-Recorded on 27 December 2026, 20:43 to 20:49 UTC, on Stellar's test network, where tokens are worth nothing, at 1/1000 of February's amounts. We [set the false price](https://stellar.expert/explorer/testnet/tx/c6d0013abb8cfcd72e76f0e43dcd92f3ca9f79d1287868a04764412e614fc0e7). No bot was running, and nobody sent a stop. "Refused" is the door's own answer: the transaction went through and moved no money. Straight at the pool, past the door, the same loans failed ([1](https://stellar.expert/explorer/testnet/tx/3cf2058e7490d7ae613a52e5403dc3c7fdcc47be0e6a87361603cd93d9343af9), [2](https://stellar.expert/explorer/testnet/tx/81bf343cd48894c73e8138704691f37390d9e72fa559437f6ca4289f289fc258), [3](https://stellar.expert/explorer/testnet/tx/695e7c916a402ea20d3a033928b98291796e2ae254c30205103e2b46f6897daa)).
+Recorded on 27 December 2026, 20:43 to 20:49 UTC, on Stellar's test network, where tokens are worth nothing, at 1/1000 of February's amounts. We [set the false price](https://stellar.expert/explorer/testnet/tx/c6d0013abb8cfcd72e76f0e43dcd92f3ca9f79d1287868a04764412e614fc0e7). No bot was running, and nobody sent a stop. "Refused" is the lock's own answer: the transaction went through and moved no money. Straight at the pool, past the lock, the same loans failed ([1](https://stellar.expert/explorer/testnet/tx/3cf2058e7490d7ae613a52e5403dc3c7fdcc47be0e6a87361603cd93d9343af9), [2](https://stellar.expert/explorer/testnet/tx/81bf343cd48894c73e8138704691f37390d9e72fa559437f6ca4289f289fc258), [3](https://stellar.expert/explorer/testnet/tx/695e7c916a402ea20d3a033928b98291796e2ae254c30205103e2b46f6897daa)).
 
 </details>
 <!-- attack:end -->
@@ -65,11 +65,11 @@ Recorded on 27 December 2026, 20:43 to 20:49 UTC, on Stellar's test network, whe
 
 In a test afterwards, yes. The token's issuer seems to write its own price on Stellar every five minutes. With that as the second price, the lock refuses at the two false rounds, when all three loans came, and [lends again five minutes later](eval/second-sources/README.md#the-token-of-february). We chose that source after the event, and a single key writes it.
 
-Since 22 December 2026 that feed [moves a price by at most 10% a round](https://github.com/reflector-network/reflector-node/commit/cb138a3). In our test a plain pool still paid too much [after 10 to 20 minutes](eval/second-sources/README.md#a-feed-that-climbs-and-two-that-climb-together), and the lock with an honest second price refused all 69 rounds.
+The feed that YieldBlox read was Reflector's. Since 22 December 2026, by its public code, a price [moves by at most 10% a round](https://github.com/reflector-network/reflector-node/commit/cb138a3). In our test a plain pool still paid too much [after 10 to 20 minutes](eval/second-sources/README.md#a-feed-that-climbs-and-two-that-climb-together), and the lock with an honest second price refused all 69 rounds.
 
 ## Why not just a better price feed?
 
-A new pool can open with a feed that gives no price when its sources disagree. [Price Guard](https://github.com/Plutoski/price-guard), another entry in this event, builds one. We wrote our own. With one wrong source it stops false loans too, and also false liquidations, which the door doesn't. It is cheaper, and no app has to change. If both sources are wrong, only the door limits the loss: $1.34M in two hours instead of $11.46M. Both together lost least: [the numbers](docs/WHY-NOT-A-FEED.md).
+A new pool can open with a feed that gives no price when its sources disagree. [Price Guard](https://github.com/Plutoski/price-guard), another entry in this event, builds one. We wrote our own. With one wrong source it stops false loans too, and also false liquidations, which the lock doesn't. It is cheaper, and no app has to change. If both sources are wrong, only the lock limits the loss: $1.34M in two hours instead of $11.46M. Both together lost least: [the numbers](docs/WHY-NOT-A-FEED.md).
 
 An open pool [can't change its feed](https://github.com/blend-capital/blend-contracts-v2/blob/main/pool/src/pool/config.rs).
 
@@ -80,10 +80,10 @@ You need Node 22.18 or newer, on Windows Git Bash. No wallet or key.
 ```sh
 git clone https://github.com/Dakshhhhh-ops/firebreak && cd firebreak
 
-# Attack two equal pools in five ways. About 75 seconds
+# Attack two equal pools in five ways. 1 to 2 minutes
 bash scripts/try-door.sh
 
-# Open a Blend pool of your own with the door. About 4 minutes
+# Open a Blend pool of your own with the lock. About 4 minutes
 npm ci --prefix packages/sdk && node scripts/new-pool.ts
 
 # Look up our records on the network. Ends with "1643 ok, 0 failed"
@@ -93,16 +93,16 @@ bash scripts/verify.sh
 ## What we tested
 
 - 118,800 systematic calls at a false price, on Blend's own pool code: nobody who still owed something got a loan or collateral. 425,647 random calls by five people who set both prices: no loss was larger than the ceiling counted. GitHub marks [that run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52169658305) failed, for a wrong set-up in one other test. Corrected, [all 83 tests pass](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52178293903), and they catch all 61 mistakes that we [planted](docs/MUTANTS.md). [What we tried](docs/DOOR-ATTACKS.md).
-- A program checked the rule and the door's arithmetic for every possible input within stated bounds: [what is proven and what isn't](docs/PROOFS.md).
+- A program checked the rule and the lock's arithmetic for every possible input within stated bounds: [what is proven and what isn't](docs/PROOFS.md).
 - Of 912 real loans at three pools, 17 to 27 December 2026, the price check would have passed 874. The other 38 it could not judge, and the lock would refuse those. 760 were repaid in the same transaction. [How](eval/real-loans/README.md).
-- Five tools of others: 159 findings. We fixed 17 and left 142, for [reasons](docs/OUTSIDE-CHECKS.md) nobody outside has checked.
+- Five tools of others: 159 findings. We fixed 17 and left 142, for [reasons](docs/OUTSIDE-CHECKS.md) nobody outside has checked. They read our code before the lock's present version.
 - Until 12 January 2027 a program attacks two such pools about every five minutes. [The count](https://github.com/Dakshhhhh-ops/firebreak/tree/attack-log):
 
-[![How many attacks the pool with the price door has paid so far: see the branch attack-log](https://raw.githubusercontent.com/Dakshhhhh-ops/firebreak/attack-log/badge.svg)](https://github.com/Dakshhhhh-ops/firebreak/tree/attack-log)
+[![How many attacks the pool with the lock has paid so far: see the branch attack-log](https://raw.githubusercontent.com/Dakshhhhh-ops/firebreak/attack-log/badge.svg)](https://github.com/Dakshhhhh-ops/firebreak/tree/attack-log)
 
 ## If your pool is already open
 
-Where the admin has every right, the lock goes in whole. At the two that lend today the owners can only set the pool's status. There [a second small contract](docs/DOOR.md#a-pool-whose-admin-can-only-set-the-status) goes in between and has every new loan checked: a false price was [paid](https://stellar.expert/explorer/testnet/tx/504af984c75031c4c14d72e39d3a8293efce2c29a3cf12e5ea8511d9bf8e768c) before, and [refused](https://stellar.expert/explorer/testnet/tx/1791bd7f0f501c130f033a604614318c6ecae0327e7e8f34f36abd0f292774de) after. **People already in debt can still [take collateral out](docs/DOOR.md#what-the-switch-leaves-open) at a false price,** and the ceiling only slows that.
+Where the admin has every right, the lock goes in whole. At the two that lend today the owners can only set the pool's status. There [a small helper contract](docs/DOOR.md#a-pool-whose-admin-can-only-set-the-status), `firebreak-switch`, goes in between and has every new loan checked: a false price was [paid](https://stellar.expert/explorer/testnet/tx/504af984c75031c4c14d72e39d3a8293efce2c29a3cf12e5ea8511d9bf8e768c) before, and [refused](https://stellar.expert/explorer/testnet/tx/1791bd7f0f501c130f033a604614318c6ecae0327e7e8f34f36abd0f292774de) after. **People already in debt can still [take collateral out](docs/DOOR.md#what-the-switch-leaves-open) at a false price,** and the ceiling only slows that.
 
 We put the lock into copies of both and repeated 842 real loans. 742 were repaid in the same transaction. Of the other 100, an hourly ceiling of 5% refused six, five from one account within eight minutes at BLNT Fixed. At 20% it would be one, but then the ceiling adds little when every price source lies. At a false price the lock refused every asset. [The rehearsal](docs/REHEARSAL.md) ran on a test machine with simulated signatures, and neither team had a part in it. [Check yours](https://firebreak-stellar.vercel.app/#/check).
 
@@ -132,7 +132,6 @@ Nobody has asked for the lock, and no pool uses it. For Fixed v2.1 it would cost
 
 ## Read on
 
-- [CLAIMS.md](CLAIMS.md): each claim with its source. [SECURITY.md](SECURITY.md): findings and open risks
-- [docs/DETAILS.md](docs/DETAILS.md): commands, [how it works](docs/DETAILS.md#how-it-works), [how others compare](docs/DETAILS.md#how-this-compares). [eval/README.md](eval/README.md): false alarms and misses in ten months
+[Which page answers which question](docs/README.md).
 
 MIT licence, except other teams' files in [vendor/](vendor) and eval/.

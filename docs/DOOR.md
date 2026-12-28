@@ -128,8 +128,8 @@ One command opens a new Blend pool with the door in charge, on Stellar's test ne
 ```sh
 npm ci --prefix packages/sdk
 node scripts/new-pool.ts          # 36 transactions, about 4 minutes, 0.9 test XLM in fees
-node scripts/new-pool.ts attack   # tries the door of that pool again, with new wallets. About 80 seconds
-node scripts/new-pool.ts leave    # opens another pool, and its owner takes it back from the door. About 5 minutes
+node scripts/new-pool.ts attack   # tries the door of that pool again, with new wallets. 1 to 2 minutes
+node scripts/new-pool.ts leave    # opens another pool, and its owner takes it back from the door. 4 to 6 minutes
 ```
 
 It prints each transaction with its link. [Our run](https://stellar.expert/explorer/testnet/contract/CBVFGP2OUVM5XPZWNY7RXURBTSTHW3C46SFCWQTJO7WJTKAKBKN5ALTQ) ended with these four requests, each with 153 XLM as collateral:
@@ -198,7 +198,7 @@ Blend has a toolkit for apps, [`@blend-capital/blend-sdk`](https://www.npmjs.com
 | 2. Who reads the answer | `parseResult(r, PoolContractV2.parsers.submit)` | `parseResult(r, readDoor)`, your own function. Blend's parser expects the new position, so it throws on every answer of the door, also when the loan was paid |
 | 3. New | The loan is paid, or the call fails | It can also answer `Refused`: nothing was lent, and the user should learn why |
 
-[`examples/borrow-through-the-door.ts`](../examples/borrow-through-the-door.ts) has all three. It sends the same loans to a pool without the door and to one with it, on testnet, with a new wallet and no key of ours. It takes about 90 seconds:
+[`examples/borrow-through-the-door.ts`](../examples/borrow-through-the-door.ts) has all three. It sends the same loans to a pool without the door and to one with it, on testnet, with a new wallet and no key of ours. It takes about 100 seconds, and 40 more for the install:
 
 ```sh
 cd examples && npm ci && node borrow-through-the-door.ts
@@ -408,7 +408,7 @@ FIREBREAK_WASM_DIR=<absolute folder> cargo test -p firebreak-door
 On Stellar's test network, with new wallets and without a key of ours:
 
 ```sh
-bash scripts/try-door.sh           # February's attack in five ways on two equal pools, one with the door. About 75 seconds
+bash scripts/try-door.sh           # February's attack in five ways on two equal pools, one with the door. 1 to 2 minutes
 node scripts/new-pool.ts           # opens a new pool with the door and tries it. About 4 minutes
 node scripts/attack-log.ts count   # recounts the attack log
 ```

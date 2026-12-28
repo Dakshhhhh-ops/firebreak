@@ -2,11 +2,13 @@
 
 Our tests, reviews and attacks are our own work. So since 27 December 2026 five tools written by other people look at the code too, on GitHub's machines. A run fails when a tool finds something that has no answer on this page. [All runs](https://github.com/Dakshhhhh-ops/firebreak/actions/workflows/outside-checks.yml): if you are signed in to GitHub, you can download the raw results there.
 
+**These findings are from before version 2 of the price door and before the switch.** The last full run read our code of 27 December 2026, 19:35 UTC. The contracts that run on the test network now are newer. A new run is on its way.
+
 **A tool is no audit.** It looks for kinds of mistakes that are known already. It can't tell whether our rule is a good rule, or whether the plan behind it holds. Nobody outside has audited Firebreak.
 
 | Tool | What it looked at | Findings | Fixed | Stay |
 |---|---|---|---|---|
-| [Scout](https://github.com/CoinFabrik/scout-audit) 0.3.19, made for Stellar contracts | All eight of our contract packages, not the helpers for our tests | 130 | 0 | 130 |
+| [Scout](https://github.com/CoinFabrik/scout-audit) 0.3.19, made for Stellar contracts | The eight contract packages we had then, without the switch, and not the helpers for our tests | 130 | 0 | 130 |
 | [cargo audit](https://rustsec.org) 0.23.0, a public list of holes in Rust packages | All packages that our Rust programs and tests are built from | 5 | 1 | 4 |
 | [cargo deny](https://github.com/EmbarkStudios/cargo-deny) 0.22.3, licences and origin | The same packages, against [our list](../deny.toml) | 0 | 0 | 0 |
 | [npm audit](https://docs.npmjs.com/cli/commands/npm-audit) 10.9.9, a public list of holes in JavaScript packages | What our library, the website, the pool census and the example for apps install | 16 | 13 | 3 |
@@ -14,7 +16,7 @@ Our tests, reviews and attacks are our own work. So since 27 December 2026 five 
 
 That is 159 different findings, because Scout reports 5 places twice: 17 fixed, 142 left. A hole in a JavaScript package counts once for each of our own packages that installs it.
 
-We found no fault in the contracts on the test network among these, and changed nothing in them. That is our own reading of every finding. Nobody outside has confirmed it. Where a tool was right and it matters:
+We found no fault among these in the contracts that were on the test network then, and changed nothing in them. That is our own reading of every finding. Nobody outside has confirmed it. Where a tool was right and it matters:
 
 - The bot's journal used a version of SQLite with a known hole. **Fixed.**
 - Our library, the website, the census and the example installed packages with known holes. None of these packages is in the site that visitors load. **13 of 16 fixed.** Three stay, [see below](#npm-audit-findings-that-stay).

@@ -1,0 +1,49 @@
+# Which page answers which question
+
+The [README](../README.md) is the short version. You need the pages below only for a closer look. In the detailed pages the lock is called the door, after its contract `firebreak-door`. The switch is its helper contract for pools that are already open.
+
+| Your question | Page |
+|---|---|
+| Can I try it in five minutes? | [Judge guide](../JUDGE.md) |
+| Where does a number come from, and how do I check it? | [CLAIMS.md](../CLAIMS.md) |
+| What is open or unsafe? | [SECURITY.md](../SECURITY.md) |
+| How do I beat it? | [HOW-TO-BEAT-FIREBREAK.md](HOW-TO-BEAT-FIREBREAK.md) |
+
+**The lock**
+
+| Your question | Page |
+|---|---|
+| I am opening a pool. What do I do? | [NEW-POOL.md](NEW-POOL.md) |
+| Who needs it, and does it fit my open pool? | [WHO-NEEDS-IT.md](WHO-NEEDS-IT.md) |
+| How does it work, and what are all its limits? | [DOOR.md](DOOR.md) |
+| Isn't a better price feed enough? | [WHY-NOT-A-FEED.md](WHY-NOT-A-FEED.md) |
+| Which second price source? | [SECOND-SOURCES.md](SECOND-SOURCES.md) |
+| What would it do to the two pools that lend? | [REHEARSAL.md](REHEARSAL.md) |
+| My app borrows from a pool. What changes? | [DOOR.md, for an app](DOOR.md#for-an-app) |
+
+**How it was tested**
+
+| Your question | Page |
+|---|---|
+| Which transactions show it? | [PROOF.md](PROOF.md) |
+| Is it attacked all the time? | [ATTACK-LOG.md](ATTACK-LOG.md) |
+| What did you try against it? | [DOOR-ATTACKS.md](DOOR-ATTACKS.md) |
+| Do the tests notice a mistake in the code? | [MUTANTS.md](MUTANTS.md) |
+| What is proven for every input? | [PROOFS.md](PROOFS.md) |
+| What do other people's tools say? | [OUTSIDE-CHECKS.md](OUTSIDE-CHECKS.md) |
+| Does the website hold up with ten people on it? | [TEN-VISITORS.md](TEN-VISITORS.md) |
+| How many tests are there? | [VERIFICATION.md](VERIFICATION.md) |
+| How often is the price rule wrong? | [eval/README.md](../eval/README.md) |
+
+**The emergency stop**
+
+| Your question | Page |
+|---|---|
+| How does it work, and how do others compare? | [DETAILS.md](DETAILS.md) |
+| What are the exact rules? | [SPEC.md](SPEC.md) |
+| Can it win the race against an attacker? | [RACE.md](RACE.md) |
+| How would a pool install it, and what does it cost? | [INSTALL.md](INSTALL.md) |
+| Why would owners sign that? | [WHY-SIGN.md](WHY-SIGN.md) |
+| Who runs the bot, and what if it fails? | [OPERATIONS.md](OPERATIONS.md), [RESILIENCE.md](RESILIENCE.md) |
+| I lend in Fixed v2.1. Can I get a warning? | [ALERTS.md](ALERTS.md) |
+| I want to work on the code | [CONTRIBUTING.md](../CONTRIBUTING.md), and for [the contracts](handoff/contracts.md), [the bot](handoff/bot.md) and [the test network](handoff/chain-tools.md) |
