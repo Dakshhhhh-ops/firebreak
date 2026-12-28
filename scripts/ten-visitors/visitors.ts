@@ -109,7 +109,7 @@ export async function rob(v: Visitor, page: Page, visit: 1 | 2 = 1): Promise<Pre
     rows: [...section.querySelectorAll('tr')].map((tr) => [...tr.children].map((td) => ({ text: (td as HTMLElement).innerText.trim(), tx: [...td.querySelectorAll('a[href*="/tx/"]')].map((a) => (a as HTMLAnchorElement).href.split('/tx/')[1]) }))),
     links: [...section.querySelectorAll('a[href*="/tx/"]')].map((a) => (a as HTMLAnchorElement).href.split('/tx/')[1]),
   })).catch(() => null);
-  const queue = said.reduce((n, [t, s], i) => (/your turn|another visitor is/i.test(s) ? n + (said[i + 1]?.[0] ?? secs(at)) - t : n), 0);
+  const queue = said.reduce((n, [t, s], i) => (/your turn|another visitor (is|has)/i.test(s) ? n + (said[i + 1]?.[0] ?? secs(at)) - t : n), 0);
   return { visit, at, seconds: Math.round((end - at) / 100) / 10, queue: Math.round(queue * 10) / 10, label: over ? (await done.innerText()).trim() : 'no end within 240 seconds', said, seen };
 }
 

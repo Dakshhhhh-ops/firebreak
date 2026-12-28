@@ -28,5 +28,6 @@ test("the page starts with who needs it and the test, says once that it is free,
   expect(["Check my price", "Test my pool", "1. Check the price", "2. Test", "3. Check", "4. Protect"].map((x) => h.indexOf(x)).every((at, i, all) => at > (all[i - 1] ?? 0))).toBe(true);
   expect(h.match(/no real money\./g)).toHaveLength(1);
   for (const x of ["Nobody outside has audited it, no pool uses it, and no real money has gone through it", "cost a pool something", "also where the lock is worse"]) expect(h).toContain(x);
+  expect(h).toContain("Three free addresses");
   expect(plain(<Check arg="CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO" />)).not.toContain("Test my pool");
 });

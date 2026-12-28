@@ -111,6 +111,35 @@ try {
     console.log(routes.length + " routes passed navigation, theme and layout checks at " + width);
   }
   assert.deepEqual(errors, []);
+
+  // After a new version the old page files give 404. The site loads itself again once, never for ever, and never while a run of the visitor goes on.
+  const visit = async (missing, running) => {
+    const p = await (await browser.newContext({ viewport: { width: 360, height: 740 } })).newPage();
+    let loads = 0, asked = 0;
+    // The test network doesn't answer at all, so a run that has started stays open.
+    await p.route("**/*", r => r.request().url().startsWith(base) ? r.continue() : undefined);
+    await p.route(/\/assets\/Proof-[^/]*\.js$/, r => ++asked > missing ? r.continue() : r.fulfill({ status: 404 }));
+    p.on("load", () => loads++);
+    await p.goto(base + (running ? "#/rob" : ""));
+    if (running) await p.getByRole("button", { name: "Try to steal", exact: true }).click();
+    await p.evaluate(() => { location.hash = "#/proof"; });
+    return { p, loads: () => loads, heading: text => p.getByRole("heading", { level: 1, name: text }).waitFor() };
+  };
+  const once = await visit(1);
+  await once.heading("Don't take our word for it");
+  assert.equal(once.loads(), 2);
+  assert.equal(new URL(once.p.url()).hash, "#/proof");
+  const never = await visit(Infinity);
+  await never.heading("This page didn't load");
+  await never.p.waitForTimeout(3000);
+  assert.equal(never.loads(), 2);
+  const run = await visit(1, true);
+  await run.heading("This page didn't load");
+  assert.equal(run.loads(), 1);
+  await run.p.getByRole("link", { name: "Go back to it" }).click();
+  await run.p.getByRole("button", { name: "Running…" }).waitFor();
+  assert.equal(run.loads(), 1);
+  console.log("A page file that is gone: loads the site again once, no loop, and a run is not lost");
 } finally {
   await browser?.close();
   server.httpServer.close();

@@ -19,6 +19,8 @@ export interface Run {
   before?: Both<number>; after?: Both<number>;
   /** The faucet takes longer than usual. */
   slow?: boolean;
+  /** Other visitors kept changing the price, so the honest loan did not run at both pools. What the thief got still counts. */
+  skipped?: boolean;
   /** Why the run proves nothing, in plain words. */
   trouble?: string;
 }
@@ -34,11 +36,14 @@ const FILL = 9_000n;
 const TURN = 40;
 /** Milliseconds of waiting for a turn. After that the visitor is told. */
 const PATIENCE = 150_000;
+/** The same for the honest loan. By then the visitor has the result they came for. */
+const HONEST = 20_000;
 /** How often a loan is asked for again after another visitor changed a price in the middle of it. */
 const TRIES = 6;
 /** The answers to a request that met other prices than the ones it was made for. `failed`: the price changed between the dry run and the ledger. */
 const ABNORMAL = "Refused: Abnormal", MOVED = ["contract #1205", "failed"];
 class Moved extends Error {}
+class Skipped extends Error {}
 /** Blend's answer if a loan would leave too little in the pool. */
 const EMPTY = "contract #1207";
 class Empty extends Error { constructor(readonly lock: Lock, text: string) { super(text); } }
@@ -200,11 +205,12 @@ export async function rob(d: Pair, lie: Lie, show: (news: Partial<Run>) => void)
     }
   };
   /** Waits while another visitor's false price is there. One that was left behind is written over. */
-  const turn = async () => {
+  const turn = async (until?: number) => {
     if (lie === "always") return;
     for (let p = await both(newest); !p.every((x) => x.normal); p = await both(newest)) {
       if (p.some((x) => !x.normal && x.age < TURN)) {
-        if (Date.now() > start + PATIENCE) throw new Error("Many visitors are using these two pools right now.");
+        if (until && Date.now() > until) throw new Skipped();
+        if (!until && Date.now() > start + PATIENCE) throw new Error("Many visitors are using these two pools right now.");
         show({ stage: "turn" });
         await sleep(3000);
       } else await both((i) => stage(i, false));
@@ -241,6 +247,7 @@ export async function rob(d: Pair, lie: Lie, show: (news: Partial<Run>) => void)
     });
     if (back.some(Boolean)) show({ back: back.filter((h) => h !== null) });
   }
-  if (!stuck) await ask("honest", async (first) => { if (!first) await turn(); }).catch(trouble);
+  const until = Date.now() + HONEST;
+  if (!stuck) await ask("honest", async (first) => { if (!first) await turn(until); }).catch((e) => (e instanceof Skipped ? show({ skipped: true }) : trouble(e)));
   show({ stage: "over" });
 }

@@ -75,8 +75,8 @@ export function asPair(x: unknown): Pair | null {
 export function sides({ contracts: c }: Pair): Record<Lock, { name: string; pool: string; ask: string }> {
   const open = c.open_pool?.id;
   return {
-    present: open ? { name: "Pool without a lock", pool: open, ask: open } : { name: "Pool with our old lock", pool: c.present_pool.id, ask: c.present_lock.id },
-    new: { name: open ? "Pool with our lock" : "Pool with our new lock", pool: c.new_pool.id, ask: c.new_lock.id },
+    present: open ? { name: "Pool without a lock", pool: open, ask: open } : { name: "Pool with our first lock", pool: c.present_pool.id, ask: c.present_lock.id },
+    new: { name: open ? "Pool with our lock" : "Pool with today's lock", pool: c.new_pool.id, ask: c.new_lock.id },
   };
 }
 

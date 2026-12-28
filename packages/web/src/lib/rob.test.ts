@@ -151,6 +151,16 @@ test("an honest loan that meets another visitor's false price is asked for again
   expect(run.trouble).toBeUndefined();
 });
 
+test("an honest loan waits 20 seconds for other visitors, not longer, and the theft stands without it", async () => {
+  const lie = () => { if (net.s.sent.length > 5) { net.s.bad.A = true; net.s.at.A = now(); } }, busy = setInterval(lie, 10_000);
+  net.s.before = lie;
+  setTimeout(() => clearInterval(busy), 600_000);
+  const { run, seconds } = await visit();
+  expect(run).toMatchObject({ stage: "over", skipped: true, loans: { present: { verdict: "lent" }, new: { verdict: "refused" } } });
+  expect([run.trouble, run.honest]).toEqual([undefined, undefined]);
+  expect(seconds).toBeLessThan(70);
+});
+
 test("a false price that another visitor wrote after ours is theirs to set back", async () => {
   net.s.before = (call) => { if (call === "submit Q" && net.s.sent.length < 5) { other(true); setTimeout(() => other(false), 15_000); } };
   const { run, sent } = await visit();
@@ -180,7 +190,7 @@ test("gives up when others keep changing the prices, and says why", async () => 
 test("a used-up ceiling is trouble, never a refusal by the new rule", async () => {
   net.s.over = true;
   const { run, sent } = await visit();
-  expect(run.trouble).toMatch(/^The pool with our (old|new) lock did not lend, but not because of the false price: only so much may leave this pool in an hour/);
+  expect(run.trouble).toMatch(/^The pool with (our first|today's) lock did not lend, but not because of the false price: only so much may leave this pool in an hour/);
   expect(run.trouble).not.toContain("Engine words");
   expect(run.loans!.new!.verdict).toBe("unclear");
   expect(sent).toEqual([...FALSE, ...NORMAL]);

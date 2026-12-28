@@ -6,7 +6,7 @@ import visitorsJson from "../generated/visitors.json";
 import { asPair } from "../lib/door";
 import type { Inside } from "../lib/inside";
 import type { Lie, Loan, Run } from "../lib/rob";
-import { LIES, Rob, type Saved, Scene, Score, type Try } from "./Rob";
+import { LIES, Played, Rob, type Saved, Scene, Score, type Try } from "./Rob";
 
 const id = (c: string) => ({ id: `C${c.repeat(55)}` });
 const d = asPair({
@@ -18,13 +18,13 @@ const said = (...x: Parameters<typeof at>) => at(...x).match(/role="status">(.*?
 const h = (c: string) => c.repeat(64), lent = { hash: h("e"), verdict: "lent" as const, got: 612.4927831 }, refused = { hash: h("f"), verdict: "refused" as const, got: 0 };
 const won: Run = { stage: "over", jump: [h("1"), h("2")], before: { present: 49_000, new: 49_000 }, loans: { present: lent, new: refused }, after: { present: 48_387.51, new: 49_000 }, back: [h("3"), h("4")], honest: { present: { ...lent, hash: h("5"), got: 5 }, new: { ...lent, hash: h("6"), got: 5 } } };
 
-const NAMES = { left: "Pool with our old lock", right: "Pool with our new lock" };
+const NAMES = { left: "Pool with our first lock", right: "Pool with today's lock" };
 /** The first row of results: left, right. */
 const got = (html: string) => [...html.match(/<tr class="got">(.*?)<\/tr>/)![1].matchAll(/<td>(.*?)<\/td>/g)].map((m) => m[1].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim());
 
 test("before the press: the two pools' names, and nothing that looks like a result", () => {
   const html = at(null);
-  for (const x of [NAMES.left, NAMES.right, "Press the button to find out."]) expect(html).toContain(x);
+  for (const x of [NAMES.left, NAMES.right.replaceAll("'", "&#x27;"), "Press the button to find out."]) expect(html).toContain(x);
   expect(html).not.toMatch(/\/tx\/|stolen|\?<|class="moves"/);
   expect(html).toContain("you leave 1.53 sUSTRY, a test token worth $1.62. At the false price it counts as $163.32, enough for 612.49 XLM, worth $98.57.");
 });
@@ -37,7 +37,7 @@ test("while it runs, only what has happened is shown", () => {
 });
 
 test("both sources lie: says what each pool paid, in dollars first, with every transaction", () => {
-  expect(said(won)).toBe("The pool with our old lock paid you $98.57. The pool with our new lock refused. Both paid the honest 5 XLM.");
+  expect(said(won)).toBe("The pool with our first lock paid you $98.57. The pool with today's lock refused. Both paid the honest 5 XLM.");
   // Whoever opens the refused loan finds a failed transaction. The page says it, and only there.
   expect(got(at(won))).toEqual(["$98.57 stolen Lent 612.49 XLM See it on Stellar", "$0 stolen Refused, 0 XLM. Failed on the ledger See it on Stellar"]);
   expect(at(won)).toContain("Both sources say <strong>$106.74</strong> instead of $1.057");
@@ -60,7 +60,7 @@ test("one source lies: a refusal is a transaction that succeeded, so nothing is 
   expect(said(run, "one")).toBe("Caught. The two prices don't match, so neither pool paid. Both paid the honest 5 XLM.");
   expect(at(run, "one")).toContain("One source says");
   expect(at(run, "one")).not.toMatch(/failed/i);
-  expect(said({ ...run, loans: { present: refused, new: lent } }, "one")).toBe("The pool with our new lock paid you $98.57 at the false price. The other one refused.");
+  expect(said({ ...run, loans: { present: refused, new: lent } }, "one")).toBe("The pool with today's lock paid you $98.57 at the false price. The other one refused.");
 });
 
 test("sources that have lied all along: warned before, and the visitor has won, with the reason. If the lock refuses after all, nobody has won", () => {
@@ -77,7 +77,7 @@ test("sources that have lied all along: warned before, and the visitor has won, 
 test("with a pool without a lock, the left side has its name and its address", () => {
   const open = asPair({ ...d, contracts: { ...d.contracts, open_pool: id("Z") } })!, html = renderToStaticMarkup(<Scene d={open} lie="one" run={won} />);
   for (const x of ["Pool without a lock", "Pool with our lock", id("Z").id, d.contracts.new_pool.id]) expect(html).toContain(x);
-  expect(html).not.toMatch(/old lock|new lock/i);
+  expect(html).not.toMatch(/first lock|today(&#x27;|')s lock/i);
   expect(asPair({ ...d, contracts: { ...d.contracts, open_pool: { id: "" } } })).toBeNull();
 });
 
@@ -99,6 +99,23 @@ test("the page asks for nothing but a choice and one press, and shows no result 
 });
 
 const real = savedJson as Partial<Record<Lie, Saved>> | null;
+test("the theft is told first: while the honest loan waits, if it never ran, and if the network dies after it", () => {
+  const { honest: _, ...theft } = won, first = /^The pool with our first lock paid you \$98\.57\. The pool with today's lock refused\. /;
+  const waits = said({ ...theft, stage: "turn" }), never = said({ ...theft, skipped: true }), half = said({ ...theft, skipped: true, honest: { present: lent } }), dead = said({ ...theft, trouble: "No network." });
+  for (const x of [waits, never, half, dead]) expect(x).toMatch(first);
+  expect(waits).toContain("20 seconds at most");
+  expect(never).toContain("did not run at either pool");
+  expect(half).toContain("did not run at both pools");
+  expect(at({ ...theft, skipped: true })).toContain("Didn&#x27;t run");
+  expect(said({ ...won, loans: { present: lent, new: { ...refused, verdict: "unclear" } }, honest: undefined, trouble: "No answer." })).toMatch(/^No answer\./);
+});
+
+test("after both lies: both results, and one way on", () => {
+  const html = renderToStaticMarkup(<Played tries={[{ lie: "all", got: { present: 98.57, new: 0 } }, { lie: "always", got: { present: 98.57, new: 98.57 } }]} />).replace(/<!-- -->/g, "");
+  expect(html).toContain("When both sources suddenly lied, our lock refused. When they had lied all along, our lock paid you $98.57. That lie beats our lock.");
+  expect(html.match(/href="[^"]+"/g)).toEqual(['href="#/proof"']);
+});
+
 test("a slow faucet changes the text", () => {
   expect([false, true].map((slow) => at({ stage: "money", slow }).includes("is slow right now"))).toEqual([false, true]);
 });

@@ -36,7 +36,7 @@ The [README](../README.md) is the short version. You need the pages below only f
 |---|---|
 | Which transactions show it? | [PROOF.md](PROOF.md) |
 | Is it attacked all the time? | [ATTACK-LOG.md](ATTACK-LOG.md) |
-| Does the attack on the site still work for a newcomer? | [What our robot found](https://github.com/Dakshhhhh-ops/firebreak/tree/newcomer), about once an hour |
+| Does the attack on the site still work for a newcomer? | [What our robot found](https://github.com/Dakshhhhh-ops/firebreak/tree/newcomer), every few hours |
 | What would its price rule have said to famous thefts? | [Run them again](https://firebreak-stellar.vercel.app/#/famous) in the browser, and [every case](../eval/attacks-elsewhere/README.md) |
 | How many simulated lies and requests did it get, and what got through? | [eval/big-tests/README.md](../eval/big-tests/README.md) |
 | What would its price rule say to today's real loans? | [The log of new loans](../eval/real-loans/README.md#the-public-log-of-new-loans) |

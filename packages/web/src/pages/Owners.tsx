@@ -7,7 +7,6 @@ import { date, usd, usdShort } from "../lib/format";
 import { LENDER } from "../lib/holders";
 import { REPO } from "../lib/numbers";
 import { Section } from "../ui";
-import { POOL as COPY } from "./RealCopy";
 
 /** `left`: what left the pool at a false price. `lent`: the part that was a loan. `safe`: that loan had enough collateral, so nobody lost it. */
 interface Loss { left: number; lent: number; safe: boolean }
@@ -48,7 +47,7 @@ export function Choose({ way: w = "plain", lie: l = "one" }: { way?: Way; lie?: 
           <p>{SAYS[lie][way]}{safe && ` ${money(left)} was lent, on enough collateral.`}{!safe && !lent && " No loan was paid."}</p>
         </div>
       </div>
-      <p className="fine">Our own simulation on Blend's pool code, with made-up people. The lock in it is our first version, which has no check of the last 20 prices. <a href={`${DOCS}WHY-NOT-A-FEED.md`}>Every case, also where the lock is worse</a></p>
+      <p className="fine">Our own simulation on Blend's pool code, with made-up people. The lock in it is our first lock, which has no check of the last 20 prices. <a href={`${DOCS}WHY-NOT-A-FEED.md`}>Every case, also where the lock is worse</a></p>
     </section>
   );
 }
@@ -90,12 +89,13 @@ const API = "https://firebreak-stellar.vercel.app/api/";
 /** Below the form that checks an open pool. */
 export const Protect = () => (
   <>
-  <Section id="ask" title="The same, for your own app" note={<p>Two free addresses. No key, open to any website. They can be slow or down.</p>}>
+  <Section id="ask" title="The same, for your own app" note={<p>Three free addresses. No key, open to any website. They can be slow or down.</p>}>
     <dl className="rows">
-      <div><dt><a href={`${API}verdict?pool=${COPY}`}>Are a pool's prices normal now?</a></dt><dd><code>/api/verdict?pool=C…</code> The link asks about FixedV2.1. The answer is <code>ok</code>, <code>would_stop</code> or <code>cannot_judge</code>, with the reason for each token. For pools on Blend's code.</dd></div>
+      <div><dt><a href={`${API}price?asset=XLM`}>Is this price fit to use now?</a></dt><dd><code>/api/price?asset=XLM</code> The answer is <code>ok</code>, <code>would_stop</code> or <code>cannot_judge</code>, with the reason. For a token's name or address.</dd></div>
+      <div><dt>Are a pool's prices normal now?</dt><dd><code>/api/verdict?pool=C…</code> The same three answers, for each token of the pool. For pools on Blend's code.</dd></div>
       <div><dt><a href={`${API}account?address=${LENDER}`}>Where does an account lend?</a></dt><dd><code>/api/account?address=G…</code> The link asks about a public vault. The answer names each opened pool that holds its money, how much, and how that pool checks a price.</dd></div>
     </dl>
-    <p>They only read, and stop nothing. The first asks the same rule as above.</p>
+    <p>They only read, and stop nothing. The first two ask the same rule as above.</p>
   </Section>
   <Section id="protect" title="4. Protect a pool, if you need to">
     <dl className="rows">

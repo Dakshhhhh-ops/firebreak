@@ -117,7 +117,7 @@ bash scripts/verify.sh            # our records against the network: 1716 ok, 0 
 - We [planted](docs/WORST-PRICE.md#how-we-tested-it) 94 mistakes in its code by hand, and our tests caught all 94.
 - [Big tests](eval/big-tests/README.md): 3,511,634 simulated loan requests, and every answer was the one our arithmetic had predicted. That shows that contract and arithmetic agree. It is not that many different attacks, and the new lock ran from its source, not from the built file.
 - [Famous thefts, run again](https://firebreak-stellar.vercel.app/#/famous): 16 of the 20 largest have prices to replay. The contract that judges prices, not the whole lock, refuses 14, 4 of them only in part, and lets 2 through.
-- About once an hour [a robot of ours](https://github.com/Dakshhhhh-ops/firebreak/tree/newcomer) tries the site as a newcomer would. We never count it as a visitor.
+- Every few hours [a robot of ours](https://github.com/Dakshhhhh-ops/firebreak/tree/newcomer) tries the site as a newcomer would. We never count it as a visitor.
 
 Blend's [code](vendor/README.md) is real, the test [prices and money](docs/DETAILS.md#testnet) are ours. [Every test, also what went wrong](docs/VERIFICATION.md#what-we-tested)
 

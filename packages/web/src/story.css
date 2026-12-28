@@ -116,6 +116,7 @@
 .needs details { margin-top:18px; color:var(--dim); }
 .needs :is(th,td) { border-color:var(--rule); font-weight:400; }
 .needs th { color:var(--paper); }
+.needs .button { color:#181422; font-weight:600; text-decoration:none; }
 .showcase .qa details { padding:0 0 20px; border:0; border-bottom:1px solid var(--rule); margin-bottom:20px; background:transparent; }
 .showcase .qa summary { display:flex; align-items:center; justify-content:space-between; font:500 1.3125rem/1.4 var(--display); cursor:pointer; gap:12px; min-height:44px; letter-spacing:-.02em; color:var(--paper); }
 .qa summary::after { content:"+"; font-size:1.75rem; color:var(--lilac); }
@@ -352,11 +353,11 @@ html:has(.tour-bar) { scroll-padding-bottom:96px; }
 @media(max-width:740px) {
   /* The headline, the button, then the control. What explains it comes after it. */
   .pitch,.pitch .choices { display:contents; }
-  .pitch > .tour-tag,.pitch h1,.launch,.pitch > .fine { order:-2; }
+  .pitch > .tour-tag,.pitch h1,.pitch .choices a,.pitch > .fine { order:-2; }
   .choices .launch { width:100%; justify-content:center; }
   .lie { padding:0; margin-top:22px; order:-1; }
   .lie .fine { margin-bottom:20px; }
-  .choices .second { margin-top:20px; }
+  .pitch .second { margin-top:12px; justify-content:center; }
   .outcome { gap:8px; }
   .outcome > div { padding:6px 12px 10px; }
   .outcome strong { font-size:clamp(2rem,10.5vw,3.25rem); }
@@ -469,6 +470,7 @@ html:has(.tour-bar) { scroll-padding-bottom:96px; }
 .end p:last-child { color:var(--dim); font-size:.9375rem; }
 .path .fine { margin-top:10px; min-height:3em; }
 /* The same list, for the visitor's own loan */
+.answer-box + .said { margin-top:1.25rem; }
 .thief .path { max-width:46rem; margin:1.75rem auto; }
 .tool-head + .big { border-top:1px solid var(--rule); padding:24px 0 36px; }
 .tool-head + .big strong { font-size:clamp(2.5rem,3.9vw,3.5rem); }

@@ -6,10 +6,11 @@ import savedJson from "../generated/robruns.json";
 import visitorsJson from "../generated/visitors.json";
 import worstJson from "../generated/worst.json";
 import { throwawayKey } from "../lib/chain";
-import { finish } from "../lib/done";
+import { finish, going } from "../lib/done";
 import { asPair, HELD, type Lock, type Pair, sides, worstStory } from "../lib/door";
 import { dateTime, xlm } from "../lib/format";
 import { KEYS, type Lie, moneyEarly, rob, type Run } from "../lib/rob";
+import { linkTo, stopsOn } from "../lib/tour";
 import { ContractLink, Tx } from "../ui";
 import { Dial, type Told } from "./Dial";
 import { Steps } from "./Inside";
@@ -31,22 +32,23 @@ const SIDES: Lock[] = ["present", "new"], names = pair && sides(pair);
 /** One finished try, in dollars. */
 export interface Try { lie: Lie; got: Record<Lock, number> }
 /** `playing`: "Play it all for me" is running, also in the pause between its two lies. */
-interface Visit { lie: Lie; run: Run | null; since: number; tries: Try[]; playing?: boolean }
+/** `played`: what the two lies of "Play it all for me" came to. */
+interface Visit { lie: Lie; run: Run | null; since: number; tries: Try[]; playing?: boolean; played?: Try[] }
 /** Outlives the page: whoever looks elsewhere in the middle of a run finds it here again, and the score too. Gone on reload. */
 let visit: Visit = { lie: "all", run: null, since: 0, tries: [] };
 const watching = new Set<() => void>();
-const set = (news: Partial<Visit>) => { visit = { ...visit, ...news }; watching.forEach((f) => f()); };
+const set = (news: Partial<Visit>) => { visit = { ...visit, ...news }; going("rob", isBusy(visit)); watching.forEach((f) => f()); };
 const subscribe = (f: () => void) => { watching.add(f); return () => { watching.delete(f); }; };
 const running = ({ run }: Visit) => !!run && run.stage !== "over", isBusy = (v: Visit) => !!v.playing || running(v);
 
 async function press(d: Pair) {
   if (running(visit)) return;
   const { lie } = visit;
-  set({ run: { stage: "money" }, since: Date.now() });
+  set({ run: { stage: "money" }, since: Date.now(), played: undefined });
   await rob(d, lie, (news) => {
     const run = { ...visit.run!, ...news };
-    // A run that never got an answer from both pools is no try.
-    const mine = run.stage === "over" && run.loans?.present && run.loans.new && { lie, got: { present: inDollars(d, run.loans.present.got), new: inDollars(d, run.loans.new.got) } };
+    // A run without a clear answer from both pools is no try: nobody knows if the lock refused.
+    const mine = run.stage === "over" && run.loans?.present && run.loans.new && ![run.loans.present, run.loans.new].some((l) => l.verdict === "unclear") && { lie, got: { present: inDollars(d, run.loans.present.got), new: inDollars(d, run.loans.new.got) } };
     set({ run, ...(mine && { tries: [...visit.tries, mine] }) });
     const step = mine && stepOf(mine);
     if (step) finish(...step, SIDES.flatMap((lock) => run.loans![lock]!.hash ?? []));
@@ -57,6 +59,7 @@ const READ = 8_000;
 /** The lie that the lock refuses, with an honest loan after it, and then the one that beats it. A first run that went wrong ends it, so that the visitor sees why. */
 export async function playAll(first = pair, second = always, wait = READ) {
   if (!first || !second || isBusy(visit)) return;
+  const before = visit.tries.length;
   set({ playing: true, lie: "all", run: null });
   await press(first);
   if (!visit.run?.trouble) {
@@ -64,7 +67,8 @@ export async function playAll(first = pair, second = always, wait = READ) {
     set({ lie: "always", run: null });
     await press(second);
   }
-  set({ playing: false });
+  const played = visit.tries.slice(before);
+  set({ playing: false, played: played.length === 2 ? played : undefined });
 }
 /** What a try counts for on the page "Run it yourself". Somebody who got nothing out of our lock has not beaten it. */
 export function stepOf({ lie, got: { present, new: ours } }: Try): [step: string, result: string] | null {
@@ -107,7 +111,7 @@ export function Rob({ arg = "" }: { arg?: string }) {
     <div className="door thief">
       <PageHead tool="rob" context="Stellar testnet">
         <h1>Try to steal from our test pools</h1>
-        <p className="lede">You are the thief. You leave a token worth {pair ? dollars(worth(pair)) : "little"} as security, lie about its price, and ask two test pools for the same big loan. {open ? "One has no lock, the other has ours." : "One has our old lock, which only compares the two price sources. The new one also looks back at the last 20 prices."}</p>
+        <p className="lede">You are the thief. You leave a token worth {pair ? dollars(worth(pair)) : "little"} as security, lie about its price, and ask two test pools for the same big loan. {open ? "One has no lock, the other has ours." : "One has our first lock, which only compares the two price sources. Today's lock also looks back at the last 20 prices."}</p>
         <p><strong>Pretend money, no wallet.</strong> Your attempts are real transactions and public on Stellar's test network. They hold nothing about you. Unaudited, used by no pool.</p>
       </PageHead>
       <section className="play" aria-label="Your attack" onPointerMove={moneyEarly} onPointerDown={moneyEarly} onFocus={moneyEarly}>
@@ -124,9 +128,9 @@ export function Rob({ arg = "" }: { arg?: string }) {
           <div className="actions">
             <button className="primary" aria-disabled={busy} onClick={start}>{busy ? "Running…" : !run ? "Try to steal" : run.trouble ? "Try again" : "Do it again"}</button>
             {always && <button disabled={busy} onClick={() => void playAll()}>Play it all for me</button>}
-            <span className="muted">{v.playing ? `Playing ${lie === "all" ? "1 of 2: a sudden lie. Then the lie that beats our lock" : "2 of 2: the lie that beats our lock"}.` : "One press, about 30 seconds. All of it, about a minute."}</span>
+            <span className="muted">{v.playing ? `Playing ${lie === "all" ? "1 of 2: a sudden lie. Then the lie that beats our lock" : "2 of 2: the lie that beats our lock"}.` : "One press, about 30 seconds. All of it, one to three minutes."}</span>
           </div>
-          <div ref={stage}><Scene d={d} lie={lie} run={run} /></div>
+          <div ref={stage}>{v.played && !busy && lie === "always" && run && <Played tries={v.played} />}<Scene d={d} lie={lie} run={run} /></div>
           {run && !busy && <div className="actions"><button onClick={another}>Try another lie</button></div>}
         </> : <Recorded />}
       </section>
@@ -144,6 +148,17 @@ export function Rob({ arg = "" }: { arg?: string }) {
   );
 }
 
+/** The end of "Play it all for me": both results in one line, and where to go from there. */
+export function Played({ tries }: { tries: Try[] }) {
+  const [sudden, always] = tries.map((t) => (t.got.new ? `our lock paid you ${dollars(t.got.new)}` : "our lock refused")), next = stopsOn(["proof"])[0];
+  return (
+    <div className="answer-box">
+      <p><strong>Your two lies.</strong> When both sources suddenly lied, {sudden}. When they had lied all along, {always}.{tries[1].got.new > 0 && " That lie beats our lock."}</p>
+      <a className="button" href={linkTo(next)}>Next: {next.name}</a>
+    </div>
+  );
+}
+
 const tokens = (d: Pair) => Number(d.collateral) / 1e7;
 const worth = (d: Pair) => tokens(d) * d.prices.normal;
 export const dollars = (n: number) => `$${n.toLocaleString("en-US", n ? { minimumFractionDigits: 2, maximumFractionDigits: 2 } : {})}`;
@@ -155,7 +170,7 @@ const Why = () => <p className="why"><strong>Why?</strong> Every price the lock 
 const Recorded = () => held && (
   <div className="answer-box lost">
     <p>Recorded on {dateTime(Date.parse(held.tx.closed_at) / 1000)} UTC. You can't run this one yourself.</p>
-    <h3>{dollars(held.usd)} stolen from the pool with our new lock</h3>
+    <h3>{dollars(held.usd)} stolen from the pool with today's lock</h3>
     <p><a href={`https://stellar.expert/explorer/testnet/tx/${held.tx.hash}`} target="_blank" rel="noreferrer">See it on Stellar</a></p>
     <Why />
   </div>
@@ -182,7 +197,7 @@ export function Scene({ d, lie, run }: { d: Pair; lie: Lie; run: Run | null }) {
   const small = xlm(Number(d.small_loan) / 1e7), { normal, bad } = d.prices, side = sides(d);
   const see = (hash: string | null, what: string) => hash && <a className="see" href={`https://stellar.expert/explorer/testnet/tx/${hash}`} target="_blank" rel="noreferrer" aria-label={`See it on Stellar: ${what}`}>See it on Stellar</a>;
   const row = (cell: (lock: Lock) => ReactNode, name?: string) => <tr className={name}>{SIDES.map((lock) => <td key={lock}>{cell(lock)}</td>)}</tr>;
-  const wait = (what: "loans" | "honest") => <span className={run?.stage === what ? "muted now" : "muted"}>{run?.stage === what ? "Asking…" : run?.stage === "over" ? "Not asked" : "Not asked yet"}</span>;
+  const wait = (what: "loans" | "honest") => <span className={run?.stage === what ? "muted now" : "muted"}>{run?.stage === what ? "Asking…" : run?.stage === "over" ? (what === "honest" && run.skipped ? "Didn't run" : "Not asked") : "Not asked yet"}</span>;
   const links = (hashes?: string[]) => hashes?.map((h) => <Fragment key={h}> <Tx hash={h} /></Fragment>);
   const told = (lock: Lock): Told => { const loan = run?.loans?.[lock]; return !run ? "idle" : !loan ? (run.stage === "loans" ? "asking" : "idle") : loan.got ? "paid" : loan.verdict === "refused" ? "refused" : "unclear"; };
   /** What the pool holds, as we read it: before the lie, and after the loans. */
@@ -203,7 +218,7 @@ export function Scene({ d, lie, run }: { d: Pair; lie: Lie; run: Run | null }) {
   return (
     <>
       <p className="said" role="status">{said(d, lie, run)}</p>
-      {run && <ol className="moves">{order.map((s, i) => <li key={s} className={(over && !run.trouble) || at > i ? "done" : undefined} aria-current={at === i ? "step" : undefined}><span>{steps[s]}</span></li>)}</ol>}
+      {run && <ol className="moves">{order.map((s, i) => <li key={s} className={(over && !run.trouble && !(run.skipped && s === "honest")) || at > i ? "done" : undefined} aria-current={at === i ? "step" : undefined}><span>{steps[s]}</span></li>)}</ol>}
       <table className="duel">
         <thead><tr>{SIDES.map((lock) => <th key={lock} scope="col">{side[lock].name}<small><ContractLink id={side[lock].pool} /></small></th>)}</tr></thead>
         <tbody>
@@ -250,21 +265,22 @@ function said(d: Pair, lie: Lie, run: Run | null): string {
   const small = xlm(Number(d.small_loan) / 1e7), { present, new: ours } = sides(d), loot = dollars(d.loans[0].usd);
   if (!run) return "Two equal pools, the same false price. Only the lock differs.";
   const { loans, honest } = run;
-  if (run.trouble) return `${run.trouble} Nothing is broken. You can try again${run.stage === "over" ? "" : " in a moment"}.`;
-  if (loans?.present && loans.new && honest?.present && honest.new) {
-    const both = `Both paid the honest ${small}.`, left = loans.present.verdict === "lent", right = loans.new.verdict === "lent";
-    if (lie === "always" && right) return left ? "You won. Our lock paid you too." : "You won. Our lock paid you.";
-    if (left && right) return `Both pools paid you ${loot} at the false price. Our lock did not help here.`;
-    if (right) return `${ours.name.replace("Pool", "The pool")} paid you ${loot} at the false price. The other one refused.`;
-    if (left) return `${present.name.replace("Pool", "The pool")} paid you ${loot}. ${ours.name.replace("Pool", "The pool")} refused. ${both}`;
-    return `${lie === "one" ? "Caught. The two prices don't match, so neither pool paid." : "Neither pool paid."} ${both}`;
-  }
-  return {
+  const clear = loans?.present && loans.new && loans.present.verdict !== "unclear" && loans.new.verdict !== "unclear", left = loans?.present?.verdict === "lent", right = loans?.new?.verdict === "lent";
+  // The theft comes first, also while the honest loan is still on its way or if it never ran.
+  const theft = !clear ? "" : lie === "always" && right ? (left ? "You won. Our lock paid you too. " : "You won. Our lock paid you. ")
+    : left && right ? `Both pools paid you ${loot} at the false price. Our lock did not help here. `
+    : right ? `${ours.name.replace("Pool", "The pool")} paid you ${loot} at the false price. The other one refused. `
+    : left ? `${present.name.replace("Pool", "The pool")} paid you ${loot}. ${ours.name.replace("Pool", "The pool")} refused. `
+    : lie === "one" ? "Caught. The two prices don't match, so neither pool paid. " : "Neither pool paid. ";
+  if (run.trouble) return `${theft}${run.trouble} Nothing is broken. You can try again${run.stage === "over" ? "" : " in a moment"}.`;
+  if (honest?.present && honest.new) return right ? theft.trim() : `${theft}Both paid the honest ${small}.`;
+  if (run.skipped) return `${theft}The honest loan of ${small} did not run at ${honest?.present || honest?.new ? "both pools" : "either pool"}, because another visitor was changing the price.`;
+  return theft + {
     money: run.slow ? "Stellar's faucet, which gives out the pretend money, is slow right now. If it doesn't answer in about 15 seconds, we stop and show you a saved run." : "Getting ready: pretend money for your two keys. About 10 seconds the first time.",
-    turn: "Another visitor is at it right now. Waiting for your turn, a minute or two.",
+    turn: theft ? "Another visitor has changed the price, so your honest loan waits. 20 seconds at most." : "Another visitor is at it right now. Waiting for your turn, a minute or two.",
     jump: `You make ${lie === "one" ? "one price source" : "both price sources"} say $${d.prices.bad} instead of $${d.prices.normal}. About 5 seconds.`,
     fill: "Somebody has emptied this pool. We are filling it again, about 20 seconds.",
-    loans: `You ask both pools for ${loot} in the same moment. About 5 seconds.`,
+    loans: theft ? "" : `You ask both pools for ${loot} in the same moment. About 5 seconds.`,
     back: "You set the prices back for the next visitor. About 5 seconds.",
     honest: `Now you ask both pools for an honest ${small}, to see if they still lend. About 5 seconds.`,
     over: "Done.",
