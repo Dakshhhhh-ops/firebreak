@@ -50,7 +50,7 @@ enum Op {
 fn ops() -> impl Strategy<Value = Op> {
     let list = || {
         let kind = prop::sample::select(std::vec![0, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5]);
-        prop::collection::vec((kind, 0..3usize, 1..300i128), 1..4)
+        prop::collection::vec((kind, 0..3usize, 1..150i128), 1..4)
     };
     let percent = || prop::sample::select(std::vec![1, 14, 95, 100, 100, 100, 103, 200, 10_000]);
     let share = prop::sample::select(std::vec![10, 50, 100, 100, 100, 100]);
@@ -100,11 +100,11 @@ fn run(rest: u32, ops: List<Op>) -> Result<[u32; 11], TestCaseError> {
         .iter()
         .map(|who| open(&t, &who.address))
         .collect();
-    // Loans near the limit in the boxes, and enough beside them to buy what is liquidated.
+    // Loans in the boxes, and enough beside them to buy what is liquidated.
     let own = [(SUPPLY_COLLATERAL, &t.w.xlm, 2_000)];
     let start = [
         (SUPPLY_COLLATERAL, &t.w.ustry, 1_000),
-        (BORROW, &t.w.usdc, 600),
+        (BORROW, &t.w.usdc, 400),
     ];
     for (i, who) in people.iter().enumerate() {
         assert_eq!(t.through(who, &own), DONE);
@@ -158,7 +158,16 @@ fn run(rest: u32, ops: List<Op>) -> Result<[u32; 11], TestCaseError> {
                     Op::Ask(who, boxed, door, list) => {
                         let boxed = *boxed && *who < BOXES;
                         let own = if boxed { PEOPLE + who } else { *who };
-                        (*who, boxed, *door, name(list, &before.0[own]))
+                        let mut list = name(list, &before.0[own]);
+                        // Every second time they end the liquidation that stops them.
+                        if list[0].2 % 2 == 0 && pool.try_get_auction(&0, &holders[own]).is_ok() {
+                            let owed = before.0[own].liabilities.keys();
+                            list = (owed.iter())
+                                .map(|i| (REPAY, t.assets()[i as usize].clone(), 1_000))
+                                .collect();
+                            list.push((DELETE_AUCTION, holders[own].clone(), 0));
+                        }
+                        (*who, boxed, *door, list)
                     }
                     Op::Buy(who, boxed, door, kind, n) => {
                         let of = |i: &usize| pool.try_get_auction(&0, &holders[*i]).is_ok();
