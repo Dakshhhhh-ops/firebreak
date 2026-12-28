@@ -26,16 +26,21 @@ export function Door({ arg }: { arg: string }) {
           <h1>This pool checks the price before it lends</h1>
           <p className="lede">To borrow, you leave something valuable with the pool, and its price decides how much you get. Our contract, the lock, asks three questions inside the loan itself. If one answer is no, no money moves. No bot has to run.</p>
           <p><a className="button" href="#/rob">Try to steal from it</a></p>
-          <p className="fine"><b>Test network, fake money.</b> No outside firm has audited it, and no real pool uses it.{worst && story.new_lock && <> The new lock would refuse <a href={`${REPO}/blob/main/eval/worst-price/README.md`}>{story.new_lock.at_ceiling + story.new_lock.by_rule} of {story.new_lock.loans} real loans</a>. {HELD}</>}</p>
+          <p className="fine"><b>Test network, fake money.</b> No outside firm has audited it, and no real pool uses it.{worst && story.new_lock && <> Today's lock would refuse <a href={`${REPO}/blob/main/eval/worst-price/README.md`}>{story.new_lock.at_ceiling + story.new_lock.by_rule} of {story.new_lock.loans} real loans</a>. {HELD}</>}</p>
         </div>
         <LoanPath />
       </header>
       <LockNumbers />
-      {door?.run && <February d={door} run={door.run} />}
-      <Log />
-      <RealLoans />
       <OpenPools story={switchJson} />
       <Limits loss={worst?.held} />
+      {door?.run && <>
+        <Section id="first-lock" title="The first lock">
+          <p>It asked if two price sources agree, and how much has left the pool this hour. It didn't look at the last 20 prices. We tested it for longer than today's lock, and everything below comes from it, unless a number says otherwise.</p>
+        </Section>
+        <February d={door} run={door.run} />
+      </>}
+      <Log />
+      <RealLoans />
     </div>
   );
 }
@@ -53,7 +58,7 @@ export function February({ d, run }: { d: Record_; run: Recorded }) {
       <p>In February 2026 an attacker took three loans like these from a real Blend pool, 1,000 times as large. <a href="#/">What happened</a></p>
       <p>We repeated them on {day(run.jump)} on the test network, with Blend's own pool code. We set the wrong price ourselves: <Tx hash={run.jump.tx.hash} /></p>
     </>}>
-      <p><strong>Same price, same loans. No bot was running.</strong> This was the first version of the lock.</p>
+      <p><strong>Same price, same loans. No bot was running.</strong> This was the first lock.</p>
       <div className="pair pools">
         {([["open", WITHOUT], ["door", WITH]] as const).map(([at, name]) => (
           <div key={at} className={`answer-box ${run.loans.some((l) => l[at].usd > 0) ? "lost" : "held"}`}>
@@ -118,7 +123,7 @@ export function LogTable({ s, offline, now }: { s: AttackLog; offline: boolean; 
         <p>{int(s.rounds)} rounds since {utc(s.started_at)}, the last one on {utc(s.last_round_at)}. In {int(s.disturbed)} of them something got in the way, and they still count. {int(s.unfinished)} more never finished, and {int(s.not_landed)} attacks never reached the network in time.</p>
         {s.earlier.filter((e) => !withDoor(e).paid).map(before)}
       </details>
-      <p><strong>Not attacked here,</strong> because we know they get through or the lock doesn't cover them: a price pushed up slowly, two price sources that are wrong together, and liquidations. This is the first version of the lock. The new one meets that second attack when you <a href="#/rob">try it yourself</a>.</p>
+      <p><strong>Not attacked here,</strong> because we know they get through or the lock doesn't cover them: a price pushed up slowly, two price sources that are wrong together, and liquidations. This is the first lock. Today's lock meets that second attack when you <a href="#/rob">try it yourself</a>.</p>
     </Section>
   );
 }
@@ -132,7 +137,7 @@ export function OpenPools({ story }: { story: unknown }) {
         <div><h3>What it does</h3><p>The same lock, with a second small contract in between, for pools whose owners can only set the status: whether the pool lends. It checks every new loan.</p></div>
         <div><h3>What it can't do</h3><p>People already in debt can still take collateral out at a false price. The hourly ceiling only slows that down.</p></div>
       </div>
-      <p>At the same wrong price, February's second loan got {usd(loan.paid.usd)} before the lock was in <Tx hash={loan.paid.tx.hash} />, and nothing after <Tx hash={loan.refused.tx.hash} />. <a href={`${REPO}/blob/main/docs/DOOR.md#a-pool-whose-admin-can-only-set-the-status`}>How it works</a>.</p>
+      <p>At the same wrong price, February's second loan got {usd(loan.paid.usd)} before the first lock was in <Tx hash={loan.paid.tx.hash} />, and nothing after <Tx hash={loan.refused.tx.hash} />. <a href={`${REPO}/blob/main/docs/DOOR.md#a-pool-whose-admin-can-only-set-the-status`}>How it works</a>.</p>
     </Section>
   );
 }
@@ -142,9 +147,9 @@ function Limits({ loss }: { loss?: Step }) {
     ["It needs full control of the pool.", "The lock has to be the pool's admin. Where the owners can only set the pool's status, it needs a second contract and stops less. A pool can have the lock or our emergency stop, not both."],
     ["Apps have to borrow through our contract.", "Blend's own page and other apps can't borrow from such a pool until they do."],
     ["It needs a second price source.", "If that one goes silent, nobody can borrow, and people in debt have to pay everything back before they can take their security out."],
-    ["Some wrong prices get through.", <>A price pushed up slowly, or two sources that keep lying together. {HELD} Then only a limit on what may leave in an hour is left. {loss && <>We recorded that as well, with the false prices written faster: the new lock paid. <Tx hash={loss.tx.hash} /></>}</>],
+    ["Some wrong prices get through.", <>A price pushed up slowly, or two sources that keep lying together. {HELD} Then only a limit on what may leave in an hour is left. {loss && <>We recorded that as well, with the false prices written faster: today's lock paid. <Tx hash={loss.tx.hash} /></>}</>],
     ["It doesn't see liquidations.", "When a borrower's security looks too small, others may buy it at a discount. At a wrong price that still happens."],
-    ["After a real jump, people have to wait.", "Nobody in debt can borrow more or take security out until the new price counts as normal, about 50 minutes here. And the new lock counts at the worst of the last 20 prices, so people can borrow less until the jump is no longer among them."],
+    ["After a real jump, people have to wait.", "Nobody in debt can borrow more or take security out until the new price counts as normal, about 50 minutes here. And today's lock counts at the worst of the last 20 prices, so people can borrow less until the jump is no longer among them."],
     ["Somebody can block new loans for one to two hours.", "The hourly limit counts for the whole pool. Anybody with enough security can use it up on purpose, for little more than fees."],
   ];
   return (

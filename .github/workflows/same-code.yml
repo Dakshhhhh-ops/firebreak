@@ -1,5 +1,5 @@
 name: same-code
-# Builds the five deployed contracts and our test version of a guarded price feed from source, and compares them, byte for byte, with deployments/wasm.
+# Builds the five deployed contracts our test version of a guarded price feed and the sample vault from source, and compares them, byte for byte, with deployments/wasm.
 # scripts/verify.sh compares the hashes of the deployed code with the network. On Windows, because the deployed files were built there.
 on:
   push:
@@ -23,7 +23,7 @@ jobs:
           version: 30.0.1
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - run: |
-          for p in firebreak-guardian firebreak-policy firebreak-door firebreak-switch thin-market-oracle guarded-feed; do
+          for p in firebreak-guardian firebreak-policy firebreak-door firebreak-switch thin-market-oracle guarded-feed sample-vault; do
             stellar contract build --locked --package "$p" --out-dir built
             cmp "built/${p//-/_}.wasm" "deployments/wasm/${p//-/_}.wasm"
             echo "$p: same bytes"

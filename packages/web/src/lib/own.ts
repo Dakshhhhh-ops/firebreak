@@ -3,7 +3,7 @@ import { Keypair, nativeToScVal, xdr } from "@stellar/stellar-sdk";
 import { recommendedRefDev } from "../../../sdk/src/policy";
 import ownJson from "../generated/own.json";
 import { addr, blendRequests, exists, fund, movedTo, Refused, simulate, stellarAsset, u32 } from "./chain";
-import { finish } from "./done";
+import { finish, going } from "./done";
 import { answerOf, NOT_COVERED } from "./door";
 import { usd } from "./format";
 import { addressOf, Asset, bytes, call, type Call, classic, codeOf, Expired, find, type Landed, likeTiny, Operation, type Signed, struct, wouldReturn } from "./ownnet";
@@ -118,7 +118,7 @@ const load = (): Own | null => { try { const o = JSON.parse(localStorage.getItem
 export interface View { own: Own | null; busy: boolean; trouble: string | null; /** False if this browser keeps nothing, so the pool is gone when the page closes. */ kept: boolean; state: State | null }
 let view: View = { own: load(), busy: false, trouble: null, kept: true, state: null };
 const watching = new Set<() => void>();
-const show = (news: Partial<View>) => { view = { ...view, ...news }; watching.forEach((f) => f()); };
+const show = (news: Partial<View>) => { view = { ...view, ...news }; going("open", view.busy); watching.forEach((f) => f()); };
 export const subscribe = (f: () => void) => { watching.add(f); return () => { watching.delete(f); }; };
 export const current = () => view;
 /** Changes what is kept, and writes it down at once. */
@@ -169,7 +169,7 @@ const TRIES = 5;
 const plain = (e: unknown) => {
   // The words of chain.ts for these numbers are about the engine. Here a number can come from any contract.
   const text = e instanceof Refused ? `The network answered with error ${e.code}. That was not refused by our rule.` : (e as Error)?.message ?? String(e);
-  return /fetch|network error|timeout|status code|aborted/i.test(text) ? "Stellar's test network doesn't answer right now. That has nothing to do with our lock." : text;
+  return /fetch|load failed|network error|timeout|status code|aborted/i.test(text) ? "Stellar's test network doesn't answer right now. That has nothing to do with our lock." : text;
 };
 
 /** Does every step that isn't done, each as soon as what it needs is there. `book`: where the marks are kept. If one fails for good, the others that are on their way are waited for. */

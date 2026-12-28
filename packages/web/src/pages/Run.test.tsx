@@ -52,8 +52,10 @@ test("the tour's bar leads from step to step and ends at the list", () => {
   finish("rob", "You stole $98.57.");
   expect(text(bar("rob"))).toMatch(/^Step 1 of 4 You stole \$98\.57\. Next : Beat our lock/);
   expect(bar("rob", "always")).toContain('href="#/proof"');
-  expect(text(bar("copy"))).toContain("Step 4 of 4");
+  expect(text(bar("copy"))).toMatch(/^Step 4 of 4 Attack a copy of a real pool Skip Leave/);
   expect(bar("copy")).toContain('href="#/run"');
+  finish("copy", "It paid.");
+  expect(text(bar("copy"))).toMatch(/^Step 4 of 4 It paid\. Finish Leave/);
   expect(text(bar("check"))).toMatch(/^Your tour is waiting/);
   expect(bar("run")).toBe("");
   expect(text(bar("door"))).toMatch(/^Your tour is waiting Next : Beat our lock/);

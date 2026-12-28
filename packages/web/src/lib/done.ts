@@ -26,6 +26,11 @@ function keep(news: Partial<Kept>) {
 
 /** Call this when a visitor has finished what a page is for, with what came out, in a few words: finish("open", "You opened a pool with our lock", [hash]). */
 export const finish = (step: string, result: string, txs: string[] = []) => keep({ done: { ...load().done, ...kept.done, [step]: { result, at: Date.now(), txs } } });
+const running = new Set<string>();
+/** A run on the test network goes on while its visitor looks at other pages, and is gone when the site is loaded again. So its page says here when one starts and ends. */
+export const going = (page: string, on: boolean) => void (on ? running.add(page) : running.delete(page));
+/** The page of a run that isn't over. */
+export const stillGoing = (): string | undefined => [...running][0];
 export const touring = (tour: boolean) => keep({ tour });
 export const forget = () => keep({ done: {}, tour: false });
 
