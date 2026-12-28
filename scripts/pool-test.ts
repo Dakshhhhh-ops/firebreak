@@ -36,8 +36,13 @@ if (sha256(readFileSync(join(ROOT, LOCK.file))) !== LOCK.sha256) fail(`${LOCK.fi
 function summary(text: string): void {
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${text}\n\n`);
 }
+/** Whoever isn't signed in to GitHub sees no summary, but does see this. */
+function annotate(why: string): void {
+  if (process.env.GITHUB_ACTIONS) console.log(`::error title=Price test::${why.replaceAll('%', '%25').replaceAll('\r', '%0D').replaceAll('\n', '%0A')}`);
+}
 function fail(why: string): never {
   console.error(why);
+  annotate(why);
   summary(why);
   process.exit(1);
 }
@@ -411,7 +416,9 @@ function limits(results: Results, where: string, report = ''): void {
   const text = summaryOf(plan, results, where);
   console.log(text);
   summary(text + report);
-  if (!judge(plan, results).every((j) => j.ok)) process.exitCode = 2;
+  if (judge(plan, results).every((j) => j.ok)) return;
+  annotate(text.split('\n\n')[1].replaceAll('**', ''));
+  process.exitCode = 2;
 }
 
 async function main(): Promise<void> {
