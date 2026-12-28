@@ -61,8 +61,9 @@ const DEPOSIT: u32 = 0;
 const FILL_LIQUIDATION: u32 = 6;
 const ROUND: u64 = 300;
 const HOUR: u64 = 3600;
-/// How much of what lenders have in an asset may leave in an hour: 5%.
-const CEILING_PERCENT: i128 = 5;
+/// How much of what lenders have in an asset may leave in an hour. Everything runs with the first, the real
+/// loans also with the others.
+const CEILINGS: [i128; 3] = [5, 10, 20];
 /// What the network limits for one transaction.
 const USES: [&str; 4] = ["instructions", "memory", "entries", "written"];
 const NO_FILES: EnvTestConfig = EnvTestConfig {
@@ -71,6 +72,7 @@ const NO_FILES: EnvTestConfig = EnvTestConfig {
 /// Enough of every token for whatever somebody pays back.
 const PLENTY: i128 = 1_000_000_000_000 * UNIT;
 
+/// One number for each asset.
 type Prices = [i128; 3];
 type Requests<'a> = &'a [(u32, &'a str, i128)];
 
@@ -288,9 +290,9 @@ impl World {
         stranger(&self.e, self.people.get())
     }
 
-    fn with_lock(name: &str, rest: u32) -> World {
+    fn with_lock(name: &str, rest: u32, ceilings: Prices) -> World {
         let mut w = World::new(name);
-        w.put_in(rest);
+        w.put_in(rest, ceilings);
         w
     }
 
@@ -304,7 +306,7 @@ impl World {
     }
 
     /// The lock goes in as docs/DOOR.md says, with a policy that eval/rehearsal/policies.json proposes.
-    fn put_in(&mut self, rest: u32) {
+    fn put_in(&mut self, rest: u32, ceilings: Prices) {
         let (e, owner) = (&self.e, &self.owner);
         let made = || self.made_up();
         // Anybody can deploy these three. None of them has a right at the pool yet.
@@ -318,9 +320,9 @@ impl World {
             engine.set_policy(&switch, &token, &policy(e, &p["policy"]));
             signed.push(self.signed(format!("engine: set_policy for {asset}")));
         }
-        for (asset, _, _) in ASSETS {
+        for ((asset, _, _), ceiling) in ASSETS.iter().zip(ceilings) {
             let gap = self.policies[asset]["max_gap_bps"].as_u64().unwrap() as u32;
-            door.set_rule(&self.token(asset), &self.ceiling(asset), &gap);
+            door.set_rule(&self.token(asset), &ceiling, &gap);
             signed.push(self.signed(format!("door: set_rule for {asset}")));
         }
         let hand = switch::Client::new(e, &switch);
@@ -340,10 +342,12 @@ impl World {
         assert!(!lock.door.installed());
     }
 
-    /// 5% of what lenders have in the asset now, as a number of tokens. The owners set it once.
-    fn ceiling(&self, asset: &str) -> i128 {
-        let d = self.pool.get_reserve(&self.token(asset)).data;
-        d.b_supply * d.b_rate / 1_000_000_000_000 * CEILING_PERCENT / 100
+    /// What lenders have in each asset now, in tokens. The owners set a ceiling once, as a part of this.
+    fn deposits(&self) -> Prices {
+        ASSETS.map(|a| {
+            let d = self.pool.get_reserve(&self.token(a.0)).data;
+            d.b_supply * d.b_rate / 1_000_000_000_000
+        })
     }
 
     /// Every field of every saved entry of the pool and of its admin contract, as it is now. Without `data`
@@ -770,10 +774,22 @@ struct Again {
     answer: String,
     /// Whether everything ended as on the real ledger, or stayed as it was if the loan was refused.
     same: bool,
+    /// Whether it left a debt. The others were repaid in the same transaction.
+    stayed_open: bool,
     assets: usize,
     used: Used,
     /// What the network counted for the whole real transaction: instructions and memory.
     real: [i64; 2],
+}
+
+/// Whether the borrower owed more after the real transaction than before it, in any asset.
+fn stayed_open(loan: &Value) -> bool {
+    let owed = |side: &str| loan[side]["position"][0].as_object().cloned();
+    let (before, after) = (owed("before").unwrap_or_default(), owed("after").unwrap());
+    let grew = |(asset, now): (&String, &Value)| {
+        amount(now) > before.get(asset).map_or(0, amount) // no debt before is not in the file
+    };
+    after.iter().any(grew)
 }
 
 /// How many assets a loan is about: those that the borrower has, owes or asks for.
@@ -853,6 +869,7 @@ fn replay(w: &mut World, loans: &[Value]) -> Vec<Again> {
             tx: loan["tx"].as_str().unwrap().into(),
             answer,
             same,
+            stayed_open: stayed_open(loan),
             assets: assets(loan),
             used,
             real: [0, 1].map(|i| loan["used"][i].as_i64().unwrap()),
@@ -916,6 +933,49 @@ fn trick(w: &World) -> Vec<String> {
         assert_eq!(w.ask(&w.somebody(), None, &honest), DONE);
     }
     out
+}
+
+/// Every price source lies: the feed that the pool reads, and RedStone. Chainlink's copied price is too old by
+/// then and doesn't count. After 100 minutes the door believes them. Somebody brings a tenth of what a
+/// loan is worth, and it counts for ten times the loan. Says for each asset what ends it: the ceiling, or what
+/// the pool itself lets out. Each asset on a copy of its own, because what one attacker brings can be lent out.
+fn every_source_lies(name: &str, ceilings: Prices) -> Value {
+    let ends = |i: usize| {
+        let w = World::with_lock(name, 4, ceilings);
+        let (real, _) = w.newest();
+        let start = (w.now() + 30 * HOUR) / ROUND * ROUND;
+        w.publish(start, start + 20, real);
+        let rounds = |n: usize, prices| (0..n).for_each(|_| w.next(prices, prices));
+        let (asset, most) = (ASSETS[i].0, ceilings[i]);
+        let other = if asset == "USDC" { "XLM" } else { "USDC" };
+        let mut wrong = real;
+        wrong[place(other)] *= 100;
+        rounds(25, real);
+        rounds(20, wrong);
+        let brings = most / 10 * real[i] / real[place(other)];
+        // Ten of the smallest units less, because the door rounds up.
+        let list = [
+            (SUPPLY_COLLATERAL, other, brings),
+            (BORROW, asset, most - 10),
+        ];
+        let answer = w.ask(&w.somebody(), None, &list);
+        if answer != DONE {
+            assert_eq!(answer, "pool error 1207"); // InvalidUtilRate
+            return "the pool's own limit on lending";
+        }
+        // The next one gets nothing in the same 60 minutes, but does after two clock hours.
+        let more = [(SUPPLY_COLLATERAL, other, UNIT), (BORROW, asset, UNIT)];
+        for _ in 0..3 {
+            assert_eq!(w.ask(&w.somebody(), None, &more), "OverCeiling");
+            rounds(3, wrong);
+        }
+        rounds(16, wrong);
+        assert_eq!(w.ask(&w.somebody(), None, &more), DONE);
+        w.complete();
+        "the ceiling"
+    };
+    let ends = (0..ASSETS.len()).map(|i| (ASSETS[i].0, ends(i)));
+    ends.collect::<BTreeMap<_, _>>().into_iter().collect()
 }
 
 // ---- everything else
@@ -1022,26 +1082,53 @@ struct Without {
     loans: Vec<Again>,
 }
 
+/// How the real loans end with the lock: those that stayed open and those repaid at once, each on its own.
+fn split_up(replayed: &[Again]) -> Value {
+    let mut refused = Vec::new();
+    for l in replayed {
+        assert!(l.same, "{}: {}, but not as recorded", l.tx, l.answer);
+        if l.answer != DONE {
+            // What comes back in the same transaction doesn't count for the ceiling.
+            assert!(l.stayed_open, "{}: {}, but repaid at once", l.tx, l.answer);
+            refused.push(json!({ "tx": l.tx, "why": l.answer }));
+        }
+    }
+    let group = |open: bool| {
+        let all = || replayed.iter().filter(|l| l.stayed_open == open);
+        json!({ "loans": all().count(), "through": all().filter(|l| l.answer == DONE).count() })
+    };
+    json!({ "stayed_open": group(true), "repaid_at_once": group(false), "refused": refused })
+}
+
+/// The real loans with other ceilings, and what an attacker gets past them.
+fn with_ceilings(name: &str, loans: &[Value], ceilings: Prices) -> Value {
+    let mut w = World::with_lock(name, 4, ceilings);
+    let mut out = split_up(&replay(&mut w, loans));
+    w.complete();
+    out["when_every_price_source_lies_a_loan_stops_at"] = every_source_lies(name, ceilings);
+    out
+}
+
 /// Everything with the lock, for one choice of what the closed pool shows.
-fn locked(name: &str, rest: u32, loans: &[Value], without: &Without) -> Value {
+fn locked(name: &str, rest: u32, ceilings: Prices, loans: &[Value], without: &Without) -> Value {
     // In and out at once: nothing at the pool may be different.
-    let mut w = World::with_lock(name, rest);
+    let mut w = World::with_lock(name, rest, ceilings);
     let signed = w.lock.as_ref().unwrap().signed.clone();
     w.take_out();
     assert_eq!(w.fields(true), without.everything);
     w.complete();
 
-    let w = World::with_lock(name, rest);
+    let w = World::with_lock(name, rest, ceilings);
     assert_eq!(ordinary(&w, rest == 4), without.day);
     w.complete();
 
-    let w = World::with_lock(name, rest);
+    let w = World::with_lock(name, rest, ceilings);
     for (answer, (asset, _, _)) in trick(&w).iter().zip(ASSETS) {
         assert_eq!(*answer, format!("Abnormal: {asset}"));
     }
     w.complete();
 
-    let mut w = World::with_lock(name, rest);
+    let mut w = World::with_lock(name, rest, ceilings);
     let replayed = replay(&mut w, loans);
     w.take_out();
     assert_eq!(w.fields(false), without.settings);
@@ -1052,8 +1139,6 @@ fn locked(name: &str, rest: u32, loans: &[Value], without: &Without) -> Value {
     assert_eq!(w.straight(&w.somebody(), &loan), DONE);
     w.complete();
 
-    let mut why: BTreeMap<&str, u32> = BTreeMap::new();
-    let mut refused = Vec::new();
     // The whole real transaction with the lock: what it used, and what the lock adds to the loan in it.
     let limits = limits(&w);
     let mut whole = [0i64; 2];
@@ -1063,25 +1148,31 @@ fn locked(name: &str, rest: u32, loans: &[Value], without: &Without) -> Value {
         whole = std::array::from_fn(|i| whole[i].max(sum[i]));
         too_big += (0..2).any(|i| sum[i] > limits[i]) as u32;
     }
-    for Again {
-        tx, answer, same, ..
-    } in &replayed
-    {
-        assert!(same, "{tx}: {answer}, but not as recorded");
-        if answer != DONE {
-            *why.entry(answer).or_default() += 1;
-            refused.push(json!({ "tx": tx, "why": answer }));
-        }
-    }
-    println!("{name}, closed status {rest}: refused {why:?}");
-    json!({
-        "calls_in": signed,
-        "calls_out": ["door: give_back"],
-        "through": loans.len() - refused.len(),
-        "refused": refused,
-        "most_that_one_loan_uses": usage(&replayed),
-        "real_transactions_with_the_lock": { "most_instructions": whole[0], "most_memory": whole[1], "over_the_limit": too_big },
-    })
+    let mut out = split_up(&replayed);
+    out["calls_in"] = json!(signed);
+    out["calls_out"] = json!(["door: give_back"]);
+    out["through"] = json!(replayed.iter().filter(|l| l.answer == DONE).count());
+    out["most_that_one_loan_uses"] = usage(&replayed);
+    out["real_transactions_with_the_lock"] = json!({ "most_instructions": whole[0], "most_memory": whole[1], "over_the_limit": too_big });
+    out
+}
+
+/// The study in eval/real-loans counts the same loans without a contract. Its ceiling is 5% of what lenders had
+/// on 17 December, not on the day of the copy. With that number of tokens the real door has to refuse the same.
+fn as_in_the_study(name: &str, loans: &[Value]) -> Value {
+    let called = ["Fixed v2.1", "BLNT Fixed"][POOLS.iter().position(|p| *p == name).unwrap()];
+    let file = |f: &str| parse(&std::fs::read_to_string(path("real-loans").join(f)).unwrap());
+    let had = file("supply-at-start.json");
+    let had = ASSETS.map(|a| had[format!("{called} {}", a.0)].as_i64().unwrap() as i128);
+    let mut w = World::with_lock(name, 4, had.map(|n| n * CEILINGS[0] / 100));
+    let ours = split_up(&replay(&mut w, loans))["refused"].clone();
+    let theirs = &file("results.json")["hourly_limit"]["door"]["refused"]["5%"]["list"];
+    let theirs = theirs.as_array().unwrap().iter();
+    let theirs = theirs.filter(|r| r["pool"] == called && r["loan"] == true);
+    let tx = |r: &Value| r["tx"].clone();
+    let ours: Vec<_> = ours.as_array().unwrap().iter().map(tx).collect();
+    assert_eq!(ours, theirs.map(tx).collect::<Vec<_>>());
+    json!({ "refused": ours, "the_same_as_in_eval_real_loans": true })
 }
 
 fn report(name: &str, loans: &[Value]) -> Value {
@@ -1113,17 +1204,40 @@ fn report(name: &str, loans: &[Value]) -> Value {
     let paid = trick(&World::new(name));
     assert!(paid.iter().all(|a| a == "paid"), "{paid:?}");
 
-    let [on_ice, frozen] = std::thread::scope(|s| {
-        let (loans, without) = (&loans, &without);
-        let runs = [2, 4].map(|rest| s.spawn(move || locked(name, rest, loans, without)));
-        runs.map(|run| run.join().unwrap())
+    let deposits = World::new(name).deposits();
+    let part = |percent: i128| deposits.map(|n| n * percent / 100);
+    let ([on_ice, frozen], ceilings, study) = std::thread::scope(|s| {
+        let (loans, without, usual) = (&loans, &without, part(CEILINGS[0]));
+        let runs = [2, 4].map(|rest| s.spawn(move || locked(name, rest, usual, loans, without)));
+        let others = CEILINGS.map(|percent| {
+            let ceilings = part(percent);
+            s.spawn(move || with_ceilings(name, loans, ceilings))
+        });
+        let study = s.spawn(move || as_in_the_study(name, loans));
+        (
+            runs.map(|run| run.join().unwrap()),
+            others.map(|run| run.join().unwrap()),
+            study.join().unwrap(),
+        )
     });
+    let ceilings: BTreeMap<_, _> = CEILINGS
+        .iter()
+        .map(|c| format!("{c}% of the deposits"))
+        .zip(ceilings)
+        .collect();
+    let open = |flash_only: bool| {
+        let all = loans.iter().filter(|l| stayed_open(l));
+        all.filter(|l| !flash_only || l["calls"][0].get("loan").is_some())
+            .count()
+    };
     json!({
         "ledger": w.copy["ledger"],
         "closed_at": w.copy["closed_at"],
         "network_limits": w.copy["limits"],
         "fields_compared": { "settings": without.settings.len(), "all": without.everything.len() },
         "loans": loans.len(),
+        "loans_that_stayed_open": open(false),
+        "flash_loans_that_stayed_open": open(true),
         "flash_loans_among_them": flash.count(),
         "as_recorded_without_the_lock": without.loans.len(),
         "most_that_one_loan_uses_without_the_lock": usage(&without.loans),
@@ -1132,6 +1246,8 @@ fn report(name: &str, loans: &[Value]) -> Value {
         "same_with_and_without": without.day.iter().map(|s| s.split(':').next().unwrap()).collect::<Vec<_>>(),
         "closed_status_2": on_ice,
         "closed_status_4": frozen,
+        "ceilings": ceilings,
+        "ceiling_of_5_percent_of_the_deposits_on_17_december": study,
     })
 }
 
