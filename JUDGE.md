@@ -4,7 +4,7 @@ Firebreak checks the price before a lending pool pays out a loan. It runs on Ste
 
 ## Three minutes in your browser
 
-No wallet and no install. Everybody shares the same test pools, so a page may wait for its turn. On 28 December, 03:01 UTC, we sent [ten simulated visitors](docs/TEN-VISITORS.md) to this site. Each got a true result at the first press, here and on the live page. The emergency stop's dry run stood still in Safari's engine, and we have repaired that since. They are browser programs that we run on Linux, not real phones. If a step still stops halfway, press the button again.
+No wallet and no install. Everybody shares the same test pools, so a page may wait for its turn. On 28 December, 04:49 UTC, we sent [ten simulated visitors](docs/TEN-VISITORS.md) to this site. Each finished every step, with a true result at the first press, here and on the live page. Six rounds before did not pass by our own rules. They are browser programs that we run on Linux, not real phones. If a step still stops halfway, press the button again.
 
 | | Do this | What you see | What it shows |
 |---|---|---|---|
@@ -38,7 +38,7 @@ npm ci --prefix packages/sdk
 |---|---|---|---|
 | A | `bash scripts/verify.sh` | Our records against the network: `1643 ok, 0 failed, 1 recorded but not checked` | About a minute |
 | B | `bash scripts/try-door.sh` | Five attacks on two equal pools, from new wallets, with every answer linked | 1 to 2 minutes |
-| C | `node scripts/new-pool.ts`, then `node scripts/new-pool.ts attack` | A Blend pool of your own with the lock, in 36 transactions, and five attacks on it. [One page](docs/NEW-POOL.md) says what an owner has to decide | About 4 minutes, then 1 to 2 |
+| C | `node scripts/new-pool.ts`, then `node scripts/new-pool.ts attack` | A Blend pool of your own with the lock, in 39 transactions, and five attacks on it. [One page](docs/NEW-POOL.md) says what an owner has to decide | About 5 minutes, then 1 to 2 |
 | D | `node scripts/attack-log.ts count`, then `node scripts/attack-log.ts check` | Every round of [the attack log](https://github.com/Dakshhhhh-ops/firebreak/tree/attack-log) counted again, then the last three compared with the network | 15 s |
 | E | `cd examples && npm ci && node borrow-through-the-door.ts` | Blend's own toolkit borrows at both pools. This script changes in two lines. Blend's own web app needs [120 lines in 5 files](examples/blend-ui/README.md) | About 100 s, and 40 more for the install |
 | F | `node eval/real-loans/recompute.ts` | `912 real loans: the price check would have passed 874. The other 38 it could not judge, and the lock would refuse those.` 760 of the 912 were repaid in the same transaction. [How it was done](eval/real-loans/README.md) | 1 s |

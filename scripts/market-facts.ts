@@ -74,7 +74,7 @@ export function marketFacts(): string[] {
   const WORDS = ['none', 'one', 'two', 'three', 'four', 'five', 'six'], ceilings = Object.values(JSON.parse(read('eval/rehearsal/results.json')) as Record<string, { ceilings: Record<string, Ceiling> }>);
   const at = (pct: number) => WORDS[ceilings.reduce((n, c) => n + c.ceilings[`${pct}% of the deposits`].refused.length, 0)];
   return [
-    `A ceiling of 10% would have refused ${at(10)}, and one of 20% ${at(20)}`, 'from 10% up', 'Of the other 100, an hourly ceiling of 5% refused six', 'has the 22 calls', 'about 235 XLM in the first year', 'in 15 minutes', `At 20% it would be ${at(20)}`, 'Why we recommend 5%',
+    `A ceiling of 10% would have refused ${at(10)}, and one of 20% ${at(20)}`, 'from 10% up', 'Of the other 100, an hourly ceiling of 5% refused six', 'has the 22 calls', 'about 235 XLM in the first year', `At 20% it would be ${at(20)}`, 'Why we recommend 5%',
     `${calm.without_any} of the ${calm.cases} cases with data`, `${loansAt('inverse-2022-04')} real loans`, `closed ${luna} of the time`, 'in the 30 days before each attack', 'In the 30 days before each attack',
     `closed ${share('tectonic-2026-08')} to ${share('moola-2022-10')} of the time`, `at Venus and Blizz ${luna}`, `${loansAt('inverse-2022-04')} at Inverse, ${loansAt('moonwell-2026-08')} at Moonwell and ${loansAt('tectonic-2026-08')} at Tectonic`,
     `${back.at_once} were repaid in the same transaction`, `${back.at_once} of them were repaid in the same transaction`, `Of the ${back.stayed_open} that stayed open, the hourly ceiling of 5% refused six, five of ${paidBack(['BLNT Fixed']).stayed_open} at BLNT Fixed`,

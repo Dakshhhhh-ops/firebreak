@@ -1,6 +1,6 @@
 # Who needs it
 
-**First, whoever opens the next pool on Blend's code or BLNT's.** It can open with the whole lock. [One page](NEW-POOL.md) has the 22 calls, the price sources, the hourly ceiling, the costs and the way out, and says when a better price feed is enough. We ran every command on it once from a fresh copy, in 15 minutes on the test network. **Then the two pools that lend today,** BLNT Fixed and Fixed v2.1. There the lock, whose contract is called `firebreak-door`, fits with a small helper contract in between, `firebreak-switch`, and for new loans only.
+**First, whoever opens the next pool on Blend's code or BLNT's.** It can open with the whole lock. [One page](NEW-POOL.md) has the 22 calls, the price sources, the hourly ceiling, the costs and the way out, and says when a better price feed is enough. We ran every command on it from a fresh copy, on the test network. **Then the two pools that lend today,** BLNT Fixed and Fixed v2.1. There the lock, whose contract is called `firebreak-door`, fits with a small helper contract in between, `firebreak-switch`, and for new loans only.
 
 No pool uses Firebreak, nobody has asked us for it, and neither of those two teams has agreed to anything. This page says how often a wrong price costs lenders their money, which pools on Stellar that concerns today, how to watch one, what the lock costs, and what nobody has said yes to.
 

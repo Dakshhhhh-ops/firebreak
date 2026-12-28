@@ -78,7 +78,7 @@ const table = [
 const row3 = (name: string, cell: (design: string) => string) => row(name, cell, THREE), NOVEMBER = 'The deepest fall since 10 November';
 const ENDS_A = "The pool's own source ends for good", ENDS_B = 'The second source ends for good';
 const table3 = [
-  words('', 'Feed of two', 'Majority feed of three', 'Door', 'Door, two second sources', 'Majority feed and that door', 'The same, and the door judges the feed (added later)'),
+  words('', 'Feed of two', 'Majority feed of three', 'Door', 'Door, two second sources', 'Majority feed and that door', 'The same, and the door judges the feed (added later, only a simulation)'),
   '|---|---|---|---|---|---|---|',
   words('**Money that left at a false price**', '', '', '', '', '', ''),
   row3('February as it was: A wrong for 10 minutes', left('February, one source')),
