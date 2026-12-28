@@ -38,10 +38,12 @@ The saved log says 12 of 12 for the iPhone, because the weak check wrote it. Two
 
 After that we looked at our other checks for the same weakness.
 
-- *The slider on the policy page.* We only knew that the slider moved, not that the rule ran again. The check now compares the results below it. In the rounds above, this step is not proven.
+- *The slider on the policy page.* We only knew that the slider moved, not that the rule ran again. The check now compares the results below it. In the rounds above, this step is not proven. In a walk through our own copy of the site at 03:35 UTC, without the attack buttons, the rule found two incidents instead of one for all ten visitors.
 - *The live page.* We believed its sentence that all steps ran. Now the test network is asked too. For the last three rounds it confirms the bad price and the refused loan of all ten visitors.
 - *The limits page.* The check could have taken the heading of the page before it. It now waits for the new one.
-- *The proof page.* The check now also counts the answers that the networks' servers gave.
+- *The proof page.* The check now also counts the answers that the networks' servers gave: at least 41 for each visitor on that walk.
+
+On the same walk the stricter check found the dry run standing still for both visitors with Safari's engine who tried it, as it should.
 
 **Broken on purpose.** One simulated visitor at a time, while something around the site fails.
 
