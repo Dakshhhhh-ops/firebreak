@@ -1,0 +1,37 @@
+/* Only for the page "Famous thefts, run again" */
+.again { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 25rem); gap: 0 clamp(1.5rem, 3vw, 3rem); align-items: start; }
+.again > section { border-top: 1px solid var(--line); padding: 1.25rem 0 2.5rem; min-width: 0; grid-template-columns: minmax(0, 1fr); scroll-margin: 0; }
+.again h2 small { display: block; font-weight: 400; letter-spacing: 0; }
+.again h2:focus { outline: none; }
+.famous .said { min-height: 2.9em; margin: 0; }
+.famous .history { padding: 0; }
+.famous .history figcaption strong { font-size: 1.125rem; }
+.famous .plot { height: 13rem; overflow: hidden; }
+.famous .plot path { stroke-width: 2.5; }
+.famous .plot .faint { stroke: var(--border); stroke-width: 1.5; }
+.famous .split-line { bottom: 0; }
+.famous .split-line i { top: 0.4rem; bottom: auto; padding: 0 0.3rem; color: var(--ink); }
+.famous .split-line i.flip { left: auto; right: 0.4rem; }
+.ends { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--muted); max-width: none; margin-top: 0.3rem; }
+.famous .duel .got td { height: auto; }
+.famous .amount { font-size: clamp(1.6rem, 4.4vw, 3.5rem); }
+.famous .duel tr:last-child td { padding-bottom: 1rem; }
+.squares { display: block; width: 100%; margin: 0 auto; }
+.squares .wait { fill: var(--surface); }
+.squares .good { fill: var(--held); }
+.squares .bad { fill: var(--lost); }
+.cases { display: grid; gap: 0.75rem; }
+.cases ul { list-style: none; display: grid; gap: 0.5rem; }
+.cases li { max-width: none; }
+.cases button { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.1rem 0.75rem; align-items: center; text-align: left; font-weight: 400; padding: 0.55rem 0.8rem; }
+.cases button small { display: inline-block; }
+.cases button[aria-current] { border-color: var(--held); box-shadow: inset 0 0 0 1px var(--held); }
+.cases button .badge { grid-column: 2; grid-row: 1 / 3; min-width: 8.4rem; text-align: center; font-size: 0.875rem; }
+.cases button .lost { grid-column: 1; font-variant-numeric: tabular-nums; }
+@media (min-width: 66.01rem) { .again > .play { position: sticky; top: 0; } }
+@media (max-width: 66rem) {
+  .again { grid-template-columns: minmax(0, 1fr); }
+  .cases ul { grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); }
+}
+@media (max-width: 48rem) { .famous .plot { height: 9.5rem; } .famous .said { min-height: 5.8em; } }
+@media (forced-colors: active) { .squares { forced-color-adjust: none; } }

@@ -38,8 +38,8 @@ type Prices = Record<Asset, bigint>;
 
 export class RealCopy {
   readonly host: Host;
-  private readonly c: Copy;
-  private readonly rounds: { at: number; first: Prices; second: Prices }[];
+  protected readonly c: Copy;
+  protected readonly rounds: { at: number; first: Prices; second: Prices }[];
   readonly true: Prices;
 
   constructor(codes: Codes, c: Copy, h: Host = new PoolHost()) {
@@ -107,7 +107,7 @@ export class RealCopy {
     }
     return { answer, got: Math.max(0, Number(this.balance(wants, made[who]) - before)) / Number(UNIT) };
   }
-  private balance = (a: Asset, who: string) => balanceOf(this.host, this.c.tokens[a], address(who));
+  protected balance = (a: Asset, who: string) => balanceOf(this.host, this.c.tokens[a], address(who));
   private give(a: Asset, who: keyof Copy["made"], n: number) { const w = this.c.made[who]; this.host.write(this.c.tokens[a], holder(address(w)), holding(this.balance(a, w) + BigInt(n) * UNIT)); }
 
   private source(which: "first" | "second"): Native {
@@ -127,16 +127,18 @@ export class RealCopy {
 }
 
 // The network's own token program keeps a contract's balance like this.
-const holder = (who: V) => vec(sym("Balance"), who), holding = (n: bigint) => struct({ amount: i128v(n), authorized: bool(true), clawback: bool(false) });
+export const holder = (who: V) => vec(sym("Balance"), who), holding = (n: bigint) => struct({ amount: i128v(n), authorized: bool(true), clawback: bool(false) });
 const balanceOf = (h: Host, token: string, who: V) => { const v = h.read(token, holder(who)); return v ? int(field(v, "amount")) : 0n; };
 function coin(h: Host, fn: string, args: V[]): V {
   const id = h.current;
   if (fn === "balance") return i128v(balanceOf(h, id, args[0]));
   if (fn === "decimals") return u32v(7);
   if (fn === "symbol") return string("TOKEN");
-  if (fn !== "transfer") throw new Error(`the token has no ${fn}`);
-  const [from, to, amount] = args, n = int(amount), has = balanceOf(h, id, from);
-  h.requireAuth((from as Obj).s);
+  // Taking money back after a flash loan. shortcut: whoever takes it signs, and no allowance is asked for. Add them if a page ever shows one.
+  const [by, ...rest] = fn === "transfer_from" ? args : [args[0], ...args];
+  if (fn !== "transfer" && fn !== "transfer_from") throw new Error(`the token has no ${fn}`);
+  const [from, to, amount] = rest, n = int(amount), has = balanceOf(h, id, from);
+  h.requireAuth((by as Obj).s);
   if (n < 0n) throw new HostError(0, 8);
   if (has < n) throw new HostError(0, 10);
   h.write(id, holder(from), holding(has - n));

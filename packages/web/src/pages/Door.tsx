@@ -1,4 +1,3 @@
-import { PageHead } from "../PageHead";
 import { type ReactNode, useEffect } from "react";
 import doorJson from "../generated/door.json";
 import story from "../generated/story.json";
@@ -10,6 +9,7 @@ import { asDoor, asPair, type AttackLog, type Count, type Door as Record_, openP
 import { count, date, dateTime, int, usd, usdShort } from "../lib/format";
 import { ContractLink, Section, Table, Tx } from "../ui";
 import { LockNumbers } from "./AttackCount";
+import { LoanPath } from "./LoanPath";
 import { RealLoans } from "./RealLoans";
 
 const REPO = "https://github.com/Dakshhhhh-ops/firebreak";
@@ -20,15 +20,18 @@ export function Door({ arg }: { arg: string }) {
   useEffect(() => { document.getElementById(arg)?.scrollIntoView(); }, [arg]);
   return (
     <div className="door">
-      <PageHead tool="door" context="Stellar testnet">
-        <h1>This pool checks the price before it lends</h1>
-        <LockNumbers />
-        <p className="lede">To borrow, you leave something valuable with the pool, and its price decides how much you get. If that price has jumped past the owners' limit, our contract, the lock (price door in the code), refuses the loan in the same transaction. No bot has to run.</p>
-        <p><strong>Test network, fake money.</strong> No outside firm has audited it, and no real pool uses it.{worst && story.new_lock && <> The new lock would refuse <a href={`${REPO}/blob/main/eval/worst-price/README.md`}>{story.new_lock.at_ceiling + story.new_lock.by_rule} of {story.new_lock.loans} real loans</a>. {HELD}</>}</p>
-      </PageHead>
-      {pair && <p><a className="button" href="#/rob">Try to steal from it</a> Pretend money, no wallet.</p>}
+      <header className="tool-head">
+        <div className="tool-copy">
+          <p className="kicker">The lock · Stellar testnet</p>
+          <h1>This pool checks the price before it lends</h1>
+          <p className="lede">To borrow, you leave something valuable with the pool, and its price decides how much you get. Our contract, the lock, asks three questions inside the loan itself. If one answer is no, no money moves. No bot has to run.</p>
+          <p><a className="button" href="#/rob">Try to steal from it</a></p>
+          <p className="fine"><b>Test network, fake money.</b> No outside firm has audited it, and no real pool uses it.{worst && story.new_lock && <> The new lock would refuse <a href={`${REPO}/blob/main/eval/worst-price/README.md`}>{story.new_lock.at_ceiling + story.new_lock.by_rule} of {story.new_lock.loans} real loans</a>. {HELD}</>}</p>
+        </div>
+        <LoanPath />
+      </header>
+      <LockNumbers />
       {door?.run && <February d={door} run={door.run} />}
-      {door?.run && <OneOfEach d={door} run={door.run} />}
       <Log />
       <RealLoans />
       <OpenPools story={switchJson} />
@@ -50,7 +53,7 @@ export function February({ d, run }: { d: Record_; run: Recorded }) {
       <p>In February 2026 an attacker took three loans like these from a real Blend pool, 1,000 times as large. <a href="#/">What happened</a></p>
       <p>We repeated them on {day(run.jump)} on the test network, with Blend's own pool code. We set the wrong price ourselves: <Tx hash={run.jump.tx.hash} /></p>
     </>}>
-      <p><strong>Same price, same loans. No bot was running.</strong></p>
+      <p><strong>Same price, same loans. No bot was running.</strong> This was the first version of the lock.</p>
       <div className="pair pools">
         {([["open", WITHOUT], ["door", WITH]] as const).map(([at, name]) => (
           <div key={at} className={`answer-box ${run.loans.some((l) => l[at].usd > 0) ? "lost" : "held"}`}>
@@ -62,27 +65,7 @@ export function February({ d, run }: { d: Record_; run: Recorded }) {
         ))}
       </div>
       <p className="muted">Asking the pool with Firebreak directly, past the lock, fails too. All {run.loans.length} were {run.loans.every((l) => verdict(l.straight.answer, l.straight.usd) === "refused") ? "refused" : "not refused"}: {run.loans.map((l, i) => <span key={i}>{i > 0 && ", "}<Tx hash={l.straight.tx.hash} /></span>)}</p>
-    </Section>
-  );
-}
-
-function OneOfEach({ d, run }: { d: Record_; run: Recorded }) {
-  const refused = run.loans[1].door, { records, max_dev_bps } = d.policy;
-  if (verdict(refused.answer, refused.usd) !== "refused") return null;
-  return (
-    <Section id="one" title="One refused loan, one honest loan" note={<p>Both went through the lock, in the same recorded run.</p>}>
-      <div className="pair">
-        <div className="answer-box held">
-          <h3>Refused: {usd(d.loans[1].usd)} at the wrong price</h3>
-          <p>The price had jumped past the owners' limit. It said ${d.prices.bad}. The middle of the {records} prices before it was ${d.prices.normal}, and the owners allow {max_dev_bps / 100}% more or less.</p>
-          <p>The lock's answer on the ledger: <code>Refused, Abnormal</code>. <Tx hash={refused.tx.hash} /></p>
-        </div>
-        <div className="answer-box held">
-          <h3>Lent: {usd(run.honest.usd)} at the normal price</h3>
-          <p>The price said ${d.prices.normal}, and a second price source agreed. So the lock let the loan through.</p>
-          <p>The lock's answer on the ledger: <code>Done</code>. <Tx hash={run.honest.tx.hash} /></p>
-        </div>
-      </div>
+      <p className="muted">The wrong price was ${d.prices.bad}. The middle of the {d.policy.records} prices before it was ${d.prices.normal}, and the owners allow {d.policy.max_dev_bps / 100}% more or less. Before the jump the lock lent {usd(run.honest.usd)} at the normal price: <Tx hash={run.honest.tx.hash} /></p>
     </Section>
   );
 }
@@ -103,6 +86,7 @@ export function LogTable({ s, offline, now }: { s: AttackLog; offline: boolean; 
   // One element, because on phones the cell is a grid.
   const last = (c: Count | null) => c ? <div>{cell(c)} {c.last_tx && <Tx hash={c.last_tx} />}</div> : "not possible";
   const money = (c: Omit<Count, "last_tx">) => <td className={c.paid ? "bad" : "good"}>{usdShort(c.usd).replace("\u00a0", " ")}</td>;
+  const before = (e: AttackLog) => <p key={e.door}>Before that we attacked an earlier version of the lock {int(withDoor(e).attempts)} times, until {utc(e.last_round_at)}. It paid out {got(withDoor(e))}.</p>;
   const old = now - Date.parse(s.made_at) > 3_600_000, lost = s.honest.asked - s.honest.paid - s.honest.refused;
   return (
     <Section id="log" title="The attack log" note={<p>A program attacks two more test pools about every five minutes, equal except for the lock. Every attack is written down, whoever wins. We wrote <a href={`${REPO}/blob/main/docs/ATTACK-LOG.md`}>the rules</a> before the first round. <a href={`${REPO}/tree/attack-log`}>Every round</a> is public.</p>}>
@@ -127,9 +111,14 @@ export function LogTable({ s, offline, now }: { s: AttackLog; offline: boolean; 
         </Table>
         <p>Where security was taken out, it was the attacker's own. It should have stayed in the pool for the debt. {s.honest.last_tx && <>The last honest loan: <Tx hash={s.honest.last_tx} />. </>}The pools: <ContractLink id={s.open_pool} /> without Firebreak, <ContractLink id={s.door_pool} /> with it.</p>
       </details>
-      <p>{offline ? "The newest count can't be read right now. This one was made" : "Counted"} on {utc(s.made_at)}{!offline && old && ", more than an hour ago, so it is behind"}. {int(s.rounds)} rounds since {utc(s.started_at)}, the last one on {utc(s.last_round_at)}. In {int(s.disturbed)} of them something got in the way, and they still count. {int(s.unfinished)} more never finished, and {int(s.not_landed)} attacks never reached the network in time.</p>
-      {s.earlier.map((e) => <p key={e.door}>Before that we attacked an earlier version of the lock {int(withDoor(e).attempts)} times, until {utc(e.last_round_at)}. It paid out {got(withDoor(e))}.</p>)}
-      <p><strong>Not attacked here,</strong> because we know they get through or the lock doesn't cover them: a price pushed up slowly, two price sources that are wrong together, and liquidations. This is the old lock. The new one meets that second attack when you <a href="#/rob">try it yourself</a>.</p>
+      <p>{offline ? "The newest count can't be read right now. This one was made" : "Counted"} on {utc(s.made_at)}{!offline && old && ", more than an hour ago, so it is behind"}.</p>
+      {s.earlier.filter((e) => withDoor(e).paid).map(before)}
+      <details>
+        <summary>How we counted</summary>
+        <p>{int(s.rounds)} rounds since {utc(s.started_at)}, the last one on {utc(s.last_round_at)}. In {int(s.disturbed)} of them something got in the way, and they still count. {int(s.unfinished)} more never finished, and {int(s.not_landed)} attacks never reached the network in time.</p>
+        {s.earlier.filter((e) => !withDoor(e).paid).map(before)}
+      </details>
+      <p><strong>Not attacked here,</strong> because we know they get through or the lock doesn't cover them: a price pushed up slowly, two price sources that are wrong together, and liquidations. This is the first version of the lock. The new one meets that second attack when you <a href="#/rob">try it yourself</a>.</p>
     </Section>
   );
 }
@@ -160,7 +149,7 @@ function Limits({ loss }: { loss?: Step }) {
   ];
   return (
     <Section id="limits" title="What it can't do, and what it costs" note={<p>The rest, with every number and test, is in <a href={`${REPO}/blob/main/docs/DOOR.md`}>docs/DOOR.md</a>.</p>}>
-      <dl className="limits">{limits.map(([t, text]) => <div key={t}><dt>{t}</dt><dd>{text}</dd></div>)}</dl>
+      <div className="folds">{limits.map(([t, text]) => <details key={t}><summary>{t}</summary><p>{text}</p></details>)}</div>
     </Section>
   );
 }

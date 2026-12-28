@@ -8,6 +8,7 @@ const pages: Record<string, { name: string; title: string; experiment?: true; Pa
   overview: { name: "Overview", title: "Firebreak: checks the price before the money leaves", Page: Story },
   run: { name: "Run it yourself", title: "Run it yourself", Page: lazy(() => import("./pages/Run").then((m) => ({ default: () => <m.Run stops={stops} more={more} /> }))) },
   rob: { name: "Try to steal", title: "Try to steal from it", Page: lazy(() => import("./pages/Rob").then((m) => ({ default: m.Rob }))) },
+  famous: { name: "Famous thefts", title: "Famous thefts, run again", Page: lazy(() => import("./pages/Famous").then((m) => ({ default: m.Famous }))) },
   open: { name: "Open your own pool", title: "Open your own pool", Page: lazy(() => import("./pages/Own").then((m) => ({ default: m.Own }))) },
   door: { name: "How it works", title: "How the lock works", Page: lazy(() => import("./pages/Door").then((m) => ({ default: m.Door }))) },
   check: { name: "For pool owners", title: "Check a pool", Page: lazy(() => import("./pages/Check").then((m) => ({ default: m.Check }))) },

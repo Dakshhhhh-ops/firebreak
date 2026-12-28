@@ -19,7 +19,7 @@ const FIRST: Record<string, string[]> = { set_reserve: ["queue_set_reserve"], in
 vi.mock("./chain", async (actual) => ({
   ...await actual<typeof import("./chain")>(), Refused: net.Refused,
   exists: async (a: string) => { if (net.s.off) throw new TypeError("Failed to fetch"); return net.s.exists.has(a); },
-  fund: async (a: string) => { await sleep(5000); if (net.s.poor) throw new Error("Friendbot, the testnet faucet, didn't answer. Try again in a minute."); net.s.faucet++; net.s.exists.add(a); return "f".repeat(64); },
+  fund: async (a: string) => { await sleep(5000); if (net.s.poor) throw new Error("Stellar's faucet, which gives out the test money, doesn't answer right now. That has nothing to do with our lock. Try again in a minute."); net.s.faucet++; net.s.exists.add(a); return "f".repeat(64); },
   movedTo: (_: string, __: string, events: bigint[]) => events.reduce((a, b) => a + b, 0n),
   simulate: async (on: string, fn: string) => {
     if (net.s.off) throw new TypeError("Failed to fetch");
@@ -152,7 +152,7 @@ test("a call that never lands is made again, and a faucet that doesn't answer is
   net.s = net.start();
   net.s.poor = true;
   await until(own.open(START));
-  expect(own.current().trouble).toBe('Stopped at "Free test money for your key". Friendbot, the testnet faucet, didn\'t answer. Try again in a minute.');
+  expect(own.current().trouble).toBe('Stopped at "Free test money for your key". Stellar\'s faucet, which gives out the test money, doesn\'t answer right now. That has nothing to do with our lock. Try again in a minute.');
   net.s.poor = false;
   await until(own.open(START));
   expect(own.current()).toMatchObject({ trouble: null, own: { opened: true } });

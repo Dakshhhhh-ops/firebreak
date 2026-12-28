@@ -19,11 +19,14 @@ So the same transactions also run on [soroban-env-host](https://github.com/stell
 
 ## The copy of a real pool
 
-The page [Copy of a real pool](../../packages/web/src/pages/RealCopy.tsx) uses the same stand-in, with two more of the network's functions, for a copy of Fixed v2.1. It has its own comparison. [One run on GitHub](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52336298833) repeated 52 stories with 919 calls on Stellar's own host: the page's four lies without and with our lock, and lies of 1 to 22 rounds at one source and at both. After every call it compared the answer, what the pool, its price contract, its admin contract, the lock, the policy engine and the contract in between have stored, and what the pool, our three contracts and the made-up people hold. There was no difference. `real-copy.json` holds the counts.
+The page [Copy of a real pool](../../packages/web/src/pages/RealCopy.tsx) uses the same stand-in, with two more of the network's functions, for a copy of Fixed v2.1. It has its own comparison. [A run on GitHub](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52336298833) repeated 52 stories with 919 calls on Stellar's own host: the page's four lies without and with our lock, and lies of 1 to 22 rounds at one source and at both. After every call it compared the answer, what the pool, its price contract, its admin contract, the lock, the policy engine and the contract in between have stored, and what the pool, our three contracts and the made-up people hold. There was no difference. `real-copy.json` holds the counts.
+
+[A later run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52358535138) did all of it on newer books too, those of 28 December 2026, 18:31 UTC, ledger 66,238,236. Again 52 stories with 919 calls, and no difference: `real-copy-now.json`.
 
 - Simulated on both sides: the two price sources, the insurance fund and all signatures. On Stellar's side the tokens are the network's own.
 - Not compared: fees, limits, events, and how long data is kept.
-- It is one pool at one moment. Two earlier runs that day did report differences. Both came from the comparison program: it had not written down the first money given to a borrower, and it had not opened the borrowers' balances.
+- The page reads the pool's newest books when it opens, if the network answers. Those are newer than both sets that we compared, the saved one of 28 December 2026, 00:03 UTC, and the one above.
+- It is one pool at two moments. Three other runs that day did report differences, and all of them came from our own scripts. In the first two the comparison had not written down the first money given to a borrower, and had not opened the borrowers' balances. The [first try on the newer books](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52357953300) was red because our script had put the made-up owner in on one side only.
 
 Repeat it with [real-copy.yml](../../.github/workflows/real-copy.yml).
 
