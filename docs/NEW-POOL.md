@@ -18,7 +18,7 @@ Maybe, so look there first. A feed that reads three sources, and takes the price
 
 A Blend pool can never change its feed. If one source ends for good, a feed of two sources gives no price from then on. A feed of three goes on as long as the other two agree. All the numbers: [the comparison](WHY-NOT-A-FEED.md#with-three-sources). `node scripts/new-pool.ts --with-feed` tries both together, with our test version of such a feed, which nobody has audited. In your own settings file the feed goes into `oracle`, and the source that the lock judges into `judged_feed`.
 
-Two feeds by other people, both entries in the same event as ours: [Price Guard](https://github.com/Plutoski/price-guard) and the price guard of [Veil](https://github.com/Miracle656/veil#price-guard). By their READMEs of 28 December 2026 each reads Reflector, RedStone and Chainlink and gives no price if too few agree. We haven't tested them, and neither team had a part in this page.
+Two feeds by other people, both entries in the same event as ours: [Price Guard](https://github.com/Plutoski/price-guard) and the price guard of [Veil](https://github.com/Miracle656/veil#price-guard). By their READMEs of 28 December 2026 each reads Reflector, RedStone and Chainlink, sets aside a price that is far from the others, and answers as long as more than half agree. So one wrong source doesn't silence them. We haven't tested them, and neither team had a part in this page.
 
 ## Try it
 
@@ -67,7 +67,15 @@ For XLM, USDC and EURC there are sources we have tested. For any other asset you
 - The second price comes from RedStone. At all 13,691 rounds from 10 November to 27 December 2026 the lock would have allowed all three assets. Before that, RedStone wrote USDC's price too rarely. The limits in the file come from this test, and `node eval/second-sources/recompute.ts` repeats it.
 - Better take Chainlink as a further one. If RedStone falls silent, the lock stays open. But then one source that agrees is enough, so a cheat can choose the weaker one. The file has both. To take only one, delete the other from its list.
 
-One setting is a real choice, `require_ref`. The file has it on for XLM and off for the other two. On, the second price decides alone. In [a test with ten simulated users](TEN-USERS.md#the-two-long-runs), that refused 0 of 1,389 honest requests while both prices were right, and off it refused 165 of 1,562. But on, the lock believes two lying sources at once. Off, their lie has to last a while first.
+One setting is a real choice, `require_ref`. The file has it on for XLM and off for the other two. In [a test with ten simulated users](TEN-USERS.md#the-four-long-runs), two runs of four hours each way:
+
+| `require_ref` | Off | On |
+|---|---|---|
+| A price passes when | it fits the feed's own past and the second price | the second price agrees |
+| Honest loans refused while both prices were right | 454 of 3,394 | 0 of 2,929 |
+| Lent while both sources lied, and not covered afterwards | $16,771 | $23,175 |
+
+So off costs honest people more, and on costs lenders more when both sources are wrong: the lock then believes them at once, while off, the lie has to last a while first. Every run had other false prices, so the dollars show a direction and no exact ratio.
 
 **Know this about the pool's own price before you sign call 3.** It comes from trades on Stellar's exchange, the kind of source that was wrong in February. If somebody pushes it, the lock refuses the loans. A liquidation at that price can still start, because the lock doesn't see liquidations.
 

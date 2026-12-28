@@ -50,6 +50,8 @@ The lock needs an admin with every right. At the two pools that lend, the admin 
 
 **What it can't do there:** people already in debt can still take collateral out at a false price, because such an admin has no right that stops it. The full lock stops that. It fits new pools and the 6 open ones marked "alone", and none of those lends today.
 
+**Three of those six would first need a price feed.** YieldBloxV2 (for USDC, USDGLO and PYUSD), Orbit (for oUSD, the one token it lends) and YieldBlent (for USDC) use a fixed price of 1 with no feed behind it. The lock would refuse every loan that touches such a token until the owners name a feed for it.
+
 **New pools.** 10 of the 15 opened in 2026, 9 of them since 30 September, and two of those were replaced a day later. 8 of the 10 run a fork's own code: 2 run BLNT's, and 6 run Precept's, where the whole lock doesn't fit.
 
 ## Check your own pool, or watch it
@@ -110,11 +112,11 @@ Where ours differs: Venus built this into its own code, by its own vote. A Blend
 | Who | What they did |
 |---|---|
 | Templar, whose code runs in 6 of the 15 pools | Built a price feed for Stellar that stops at sudden steps, and says February worked because of a single source, a weak check, and "no circuit breaker or kill switch". [Its own page](https://github.com/Templar-Protocol/contracts/blob/d5ebee0008a5eafc9b2f440e61952db9acef7142/contract/proxy-oracle/soroban/PROOF.md), since June 2026 |
-| Reflector, the feed that was wrong in February | Since 22 December 2026 its software [limits each step](https://github.com/reflector-network/reflector-node/commit/cb138a3) of a price to 2% a minute, 10% a round |
+| Reflector, the feed that was wrong in February | Since 22 December 2026, by its public code, it [limits each step](https://github.com/reflector-network/reflector-node/commit/cb138a3) of a price to 2% a minute, 10% a round. We [asked](https://github.com/reflector-network/reflector-node/issues/13) if that is on at every feed, and have no answer |
 | Parallel, which issues the dollar token USDp | [Voted](https://gov.parallel.best/t/pip-62-l-use-hypernative-for-real-time-protocol-security-monitoring/518) $42,500 for a year of automatic monitoring and pausing. The seller wrote the proposal |
 | Stellar Community Fund | Awarded $120,000 to [Stellar Oracle Shield](https://communityfund.stellar.org/project/stellar-oracle-shield-by-sun-zu-lab-vh0), which watches price feeds |
 
-**Where they are better.** A stop inside the feed, like Templar's, covers every request at once and needs no admin role. A new pool that reads such a feed needs our lock less. Two more, [Price Guard](https://github.com/Plutoski/price-guard) and the price guard of [Veil](https://github.com/Miracle656/veil#price-guard), read several sources and give no price when too few agree. We haven't tested them. But an open Blend pool [can never change its feed](https://github.com/blend-capital/blend-contracts-v2/blob/main/pool/src/pool/config.rs), and while a feed gives no price, nobody can be liquidated either. [How others compare](DETAILS.md#how-this-compares).
+**Where they are better.** A stop inside the feed, like Templar's, covers every request at once and needs no admin role. A new pool that reads such a feed needs our lock less. Two more, [Price Guard](https://github.com/Plutoski/price-guard) and the price guard of [Veil](https://github.com/Miracle656/veil#price-guard), read three sources and go on as long as more than half agree, so one wrong source doesn't silence them. Price Guard also has a Pool Breaker for open pools: like our emergency stop it ends new loans after a bad price, anybody can set it off, and its README calls it a race too. We read both and ran neither. But an open Blend pool [can never change its feed](https://github.com/blend-capital/blend-contracts-v2/blob/main/pool/src/pool/config.rs), and while a feed gives no price, nobody can be liquidated either. [How others compare](DETAILS.md#how-this-compares).
 
 ## What people who run or build pools say
 

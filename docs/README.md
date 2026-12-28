@@ -1,6 +1,6 @@
 # Which page answers which question
 
-The [README](../README.md) is the short version. You need the pages below only for a closer look. In the detailed pages the lock is called the door, after its contract `firebreak-door`. The switch is its helper contract for pools that are already open.
+The [README](../README.md) is the short version. You need the pages below only for a closer look. In the detailed pages the lock is called the door, after its contract `firebreak-door`. The switch is its helper contract for pools that are already open. The emergency stop is an older, separate tool.
 
 | Your question | Page |
 |---|---|

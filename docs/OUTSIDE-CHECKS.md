@@ -105,7 +105,7 @@ None of these four packages is in the contracts. The list for the tool is [.carg
 
 ## CodeQL: findings that stay
 
-In Rust, Python and the workflows nothing is left. It read all 76 Rust files, the switch among them. For Rust that says little: CodeQL's rules for it look for the mistakes of web servers and know nothing about contracts.
+In Rust, Python and the workflows nothing is left. It read all 77 Rust files, the switch among them. For Rust that says little: CodeQL's rules for it look for the mistakes of web servers and know nothing about contracts.
 
 | Rule | Where, and how many | Our answer |
 |---|---|---|

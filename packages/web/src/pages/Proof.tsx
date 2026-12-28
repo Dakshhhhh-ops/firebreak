@@ -1,12 +1,19 @@
 import { useState } from "react";
 import censusJson from "../generated/census.json";
 import deploymentJson from "../generated/deployment.json";
+import doorJson from "../generated/door.json";
+import resultsJson from "../generated/lockresults.json";
 import replayJson from "../generated/replay.json";
 import type { Census, Deployment, Replay } from "../lib/data";
-import { Borrowed, claims, type Finding, liveCtx } from "../lib/proof";
+import { Borrowed, claims, type Finding, liveCtx, type LockRecord, type Saved } from "../lib/proof";
 import { Section } from "../ui";
 
-const all = claims({ deployment: deploymentJson as unknown as Deployment | null, census: censusJson as unknown as Census | null, replay: replayJson as unknown as Replay | null });
+const all = claims({ deployment: deploymentJson as unknown as Deployment | null, census: censusJson as unknown as Census | null, replay: replayJson as unknown as Replay | null, lock: doorJson as unknown as LockRecord | null, results: resultsJson as unknown as Record<string, Saved> | null });
+const PARTS = {
+  lock: ["The lock, on Stellar's test network", "Our main part. The pools are our own and worth nothing, and we made up the prices. No real pool uses it. Test networks are wiped from time to time, and these claims then can't be checked any more."],
+  mainnet: ["On Stellar's main network", "Real pools and real money. None of these pools uses Firebreak."],
+  testnet: ["The emergency stop, on Stellar's test network", "Also our own pools, worth nothing, with prices we made up."],
+} as const;
 type Result = Finding | { unknown: string } | "checking";
 const WORD = { pass: "Passed", fail: "Failed", unknown: "Couldn't check", checking: "Checking…", none: "Not checked yet" };
 const state = (r: Result | undefined): keyof typeof WORD => (!r ? "none" : r === "checking" ? "checking" : "unknown" in r ? "unknown" : r.pass ? "pass" : "fail");
@@ -35,9 +42,9 @@ export function Proof() {
         <div><button className="primary" disabled={busy} onClick={() => void run(all)}>{busy ? `Checking, ${done} of ${all.length} done` : done ? "Check everything again" : `Check all ${all.length} claims now`}</button></div>
         <p role="status">{!busy && done > 0 && <><strong>{count("pass")} passed, {count("fail")} failed, {count("unknown")} couldn't be checked.</strong> {count("unknown") > 0 && "\"Couldn't check\" means a server didn't answer or no longer has the data. It is not a pass."}</>}</p>
       </header>
-      {(["mainnet", "testnet"] as const).map((net) => (
-        <Section key={net} id={net} title={net === "mainnet" ? "On Stellar's main network" : "On Stellar's test network"} note={<p>{net === "mainnet" ? "Real pools and real money. None of these pools uses Firebreak." : "Our own pools, worth nothing, with prices we made up. Test networks are wiped from time to time, and these claims then can't be checked any more."}</p>}>
-          <ol className="claims">{all.filter((c) => c.net === net).map((c) => {
+      {(["lock", "mainnet", "testnet"] as const).map((part) => (
+        <Section key={part} id={part} title={PARTS[part][0]} note={<p>{PARTS[part][1]}</p>}>
+          <ol className="claims">{all.filter((c) => c.part === part).map((c) => {
             const r = results[c.id], s = state(r);
             return (
               <li key={c.id}>
