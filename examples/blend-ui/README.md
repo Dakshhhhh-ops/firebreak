@@ -2,7 +2,7 @@
 
 **120 added lines and 8 removed ones, in 5 files, plus one line of settings.** 92 of the 120 are code, the rest are comments and empty lines. The list of pools and locks is in the settings. For a pool that isn't in the list, the app asks the wallet to sign the same calls as before.
 
-**Since 28 December there is a shorter way:** with [our library](../../packages/adapter/README.md) the same app needs 8 added lines.
+**Since 28 December there is a shorter way:** with [our library](../../packages/adapter/README.md), which has 193 lines, the same app needs 8 added lines, and 4 go. It doesn't find a lock behind [the switch](../../docs/DOOR.md#a-pool-whose-admin-can-only-set-the-status), so it doesn't help at Fixed v2.1 or BLNT Fixed. This page is about the way without it.
 
 The lock is our [price door](../../docs/DOOR.md): a contract that checks the prices before a Blend pool lends. We measured in [blend-ui](https://github.com/blend-capital/blend-ui/tree/eea41c0cedc734ac23e7746c691b6633d9acd166), Blend's open-source web app (MIT licence), at the commit of 10 December 2026. [`lock.patch`](lock.patch) holds every change. It is our work, not Blend's. Nobody at Blend asked for it or has reviewed it.
 

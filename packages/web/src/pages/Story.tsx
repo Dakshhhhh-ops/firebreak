@@ -14,7 +14,7 @@ const file = repo + "/blob/main/";
 const audiences: [string, ReactNode, string, string][] = [
   ["You open a pool", <><code>node scripts/new-pool.ts</code> opens one with the lock, on the test network.</>, "Read how", file + "docs/NEW-POOL.md"],
   ["You own an open pool", "See if the lock fits, and what it would check.", "Check your pool", "#/check"],
-  ["You make an app", <>Loans have to go through the lock.{app && ` Blend's own web app needed ${app.lines} lines in ${app.files} files.`}</>, "See the change", file + "examples/blend-ui/README.md"],
+  ["You make an app", <>Loans have to go through the lock.{app && ` With our library of ${app.library} lines Blend's own web app needed ${app.with_library} more, without it ${app.lines} lines in ${app.files} files. The library isn't on npm, and doesn't help at the two pools that lend today.`}</>, "See the change", file + "packages/adapter/README.md"],
 ];
 const cant: [string, ReactNode][] = [
   ["Two wrong price sources get through.", "So does a price pushed up slowly. Then only a ceiling on what may leave in an hour is left. And the lock can't tell if anybody would buy at that price."],
