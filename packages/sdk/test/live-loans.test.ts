@@ -10,7 +10,7 @@ const FIXED21 = Object.keys(POOLS).find((id) => POOLS[id].name === 'Fixed v2.1')
 const FEED = { exchanges: 'CAFJZQWSED6YAWZU3GWRTOCNPPCGBN32L7QV43XX5LZLFTK6JLN34DLN', dex: 'CALI2BYU2JE6WVRUFYTS6MSBNEHGJ35P4AVCZYF3B6QOE3QKOB2PLE6M' };
 const b64 = (v: xdr.ScVal) => v.toXDR('base64'), sym = (s: string) => b64(nativeToScVal(s, { type: 'symbol' }));
 const event = (contractId: string, minute: number, topic: string[], value: xdr.ScVal) =>
-  ({ contractId, ledger: 1000 + minute * 12, ledgerClosedAt: new Date(minute * 60_000).toISOString(), txHash: `${contractId.slice(0, 4)}${minute}`, topic, value: b64(value) });
+  ({ id: `${1000 + minute * 12}`, contractId, ledger: 1000 + minute * 12, ledgerClosedAt: new Date(minute * 60_000).toISOString(), txHash: `${contractId.slice(0, 4)}${minute}`, topic, value: b64(value) });
 const round = (feed: keyof typeof FEED, minute: number, xlm: number) => {
   const prices: [xdr.ScVal, number][] = feed === 'dex' ? [[nativeToScVal(XLM, { type: 'address' }), xlm]] : [['XLM', xlm], ['USDC', 1], ['EURC', 1.17]].map(([s, p]) => [nativeToScVal(s, { type: 'symbol' }), p as number]);
   const rows = xdr.ScVal.scvVec(prices.map(([a, p]) => xdr.ScVal.scvVec([a, nativeToScVal(BigInt(Math.round(p * 1e14)), { type: 'i128' })])));
