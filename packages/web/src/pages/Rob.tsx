@@ -11,6 +11,8 @@ import { asPair, HELD, type Lock, type Pair, sides, worstStory } from "../lib/do
 import { dateTime, xlm } from "../lib/format";
 import { KEYS, type Lie, rob, type Run } from "../lib/rob";
 import { ContractLink, Tx } from "../ui";
+import { Dial, type Told } from "./Dial";
+import { WallOfThieves } from "./Wall";
 
 const pair = asPair(visitorsJson), always = asPair(alwaysJson), held = worstStory(worstJson)?.held;
 /** Runs of ours, made with this page. */
@@ -109,6 +111,7 @@ export function Rob({ arg = "" }: { arg?: string }) {
         </> : <Recorded />}
       </section>
       <Score tries={v.tries} />
+      <WallOfThieves tries={v.tries.length} again={() => { choice.current?.querySelector<HTMLInputElement>(":checked")?.focus({ preventScroll: true }); go(choice.current, "center"); }} />
       {stuck && old && d && (
         <section className="play" aria-labelledby="saved">
           <h2 id="saved">A saved run, not yours</h2>
@@ -122,9 +125,9 @@ export function Rob({ arg = "" }: { arg?: string }) {
 
 const tokens = (d: Pair) => Number(d.collateral) / 1e7;
 const worth = (d: Pair) => tokens(d) * d.prices.normal;
-const dollars = (n: number) => `$${n.toFixed(n ? 2 : 0)}`;
+export const dollars = (n: number) => `$${n.toLocaleString("en-US", n ? { minimumFractionDigits: 2, maximumFractionDigits: 2 } : {})}`;
 /** XLM at the price that the size of the loan was made with. */
-const inDollars = (d: Pair, got = 0) => (got * d.loans[0].usd * 1e7) / Number(d.loans[0].amount);
+export const inDollars = (d: Pair, got = 0) => (got * d.loans[0].usd * 1e7) / Number(d.loans[0].amount);
 
 const Why = () => <p className="why"><strong>Why?</strong> Every price the lock could look back at was false, so it had nothing true to compare with. Here all 20 false prices were written in one moment, with made-up times five minutes apart, not over 95 real minutes. {HELD} <a href="#/limits">What else gets through</a></p>;
 /** Until there are pools whose sources always lie. */
@@ -160,6 +163,13 @@ export function Scene({ d, lie, run }: { d: Pair; lie: Lie; run: Run | null }) {
   const row = (cell: (lock: Lock) => ReactNode, name?: string) => <tr className={name}>{SIDES.map((lock) => <td key={lock}>{cell(lock)}</td>)}</tr>;
   const wait = (what: "loans" | "honest") => <span className={run?.stage === what ? "muted now" : "muted"}>{run?.stage === what ? "Asking…" : run?.stage === "over" ? "Not asked" : "Not asked yet"}</span>;
   const links = (hashes?: string[]) => hashes?.map((h) => <Fragment key={h}> <Tx hash={h} /></Fragment>);
+  const told = (lock: Lock): Told => { const loan = run?.loans?.[lock]; return !run ? "idle" : !loan ? (run.stage === "loans" ? "asking" : "idle") : loan.got ? "paid" : loan.verdict === "refused" ? "refused" : "unclear"; };
+  /** What the pool holds, as we read it: before the lie, and after the loans. */
+  const till = (lock: Lock) => {
+    const was = run?.before?.[lock], is = run?.after?.[lock];
+    if (was === undefined) return null;
+    return <p className="till">In the pool {is === undefined || is === was ? <strong>{xlm(was)}</strong> : <><s>{xlm(was).replace(" XLM", "")}</s> <strong>{xlm(is)}</strong></>}</p>;
+  };
   const order: Run["stage"][] = lie === "always" ? ["jump", "loans", "honest"] : ["jump", "loans", "back", "honest"], at = order.indexOf(run?.stage === "fill" ? "loans" : run?.stage ?? "money"), over = run?.stage === "over";
   const steps: Partial<Record<Run["stage"], ReactNode>> = {
     jump: <>{lie === "one" ? "One source says" : "Both sources say"} <strong>${bad}</strong> instead of ${normal}{links(run?.jump)}</>,
@@ -176,6 +186,7 @@ export function Scene({ d, lie, run }: { d: Pair; lie: Lie; run: Run | null }) {
       <table className="duel">
         <thead><tr>{SIDES.map((lock) => <th key={lock} scope="col">{side[lock].name}<small><ContractLink id={side[lock].pool} /></small></th>)}</tr></thead>
         <tbody>
+          {row((lock) => <><Dial lock={lock === "new" || !d.contracts.open_pool} told={told(lock)} />{till(lock)}</>, "dials")}
           {!run ? <tr><td colSpan={2} className="muted">Press the button to find out.</td></tr> : <>
             {row((lock) => {
               const loan = run.loans?.[lock];
@@ -193,8 +204,7 @@ export function Scene({ d, lie, run }: { d: Pair; lie: Lie; run: Run | null }) {
         </tbody>
       </table>
       {over && lie === "always" && run.loans?.new?.verdict === "lent" && <Why />}
-      {run?.after && <p className="muted">In the pools before: {xlm(run.before!.present!)} and {xlm(run.before!.new!)}. After: {xlm(run.after.present!)} and {xlm(run.after.new!)}.</p>}
-      <p className="muted">For each loan you leave {tokens(d).toFixed(2)} {d.asset.code}, a test token worth {dollars(worth(d))}. At the false price it counts as {dollars(tokens(d) * bad)}, enough for {xlm(Number(d.loans[0].amount) / 1e7)}, worth {dollars(d.loans[0].usd)}.</p>
+      <p className="muted">The coins are a drawing and not to scale. The numbers are read from Stellar. For each loan you leave {tokens(d).toFixed(2)} {d.asset.code}, a test token worth {dollars(worth(d))}. At the false price it counts as {dollars(tokens(d) * bad)}, enough for {xlm(Number(d.loans[0].amount) / 1e7)}, worth {dollars(d.loans[0].usd)}.</p>
     </>
   );
 }

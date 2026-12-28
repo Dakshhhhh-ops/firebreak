@@ -40,7 +40,8 @@ test("both sources lie: says what each pool paid, in dollars first, with every t
   // Whoever opens the refused loan finds a failed transaction. The page says it, and only there.
   expect(got(at(won))).toEqual(["$98.57 stolen Lent 612.49 XLM See it on Stellar", "$0 stolen Refused, 0 XLM. Failed on the ledger See it on Stellar"]);
   expect(at(won)).toContain("Both sources say <strong>$106.74</strong> instead of $1.057");
-  expect(at(won)).toContain("In the pools before: 49,000 XLM and 49,000 XLM. After: 48,387.51 XLM and 49,000 XLM.");
+  // The pool that paid shows both balances, the one that refused its only one.
+  expect([...at(won).matchAll(/class="till">(.*?)<\/p>/g)].map((m) => m[1])).toEqual(["In the pool <s>49,000</s> <strong>48,387.51 XLM</strong>", "In the pool <strong>49,000 XLM</strong>"]);
   for (const c of "ef123456") expect(at(won)).toContain(`/testnet/tx/${h(c)}`);
   expect(said({ ...won, loans: { present: lent, new: lent } })).toContain("Our lock did not help here");
 });
@@ -106,4 +107,15 @@ test.skipIf(!alwaysJson)("the pools whose sources always lie are not the others,
   const a = asPair(alwaysJson)!, b = asPair(visitorsJson)!;
   for (const n of ["present_lock", "new_lock"] as const) { expect(a.contracts[n].id).not.toBe(b.contracts[n].id); expect(a.contracts[n].wasm_sha256).toBe(b.contracts[n].wasm_sha256); }
   expect(a.prices).toEqual(b.prices);
+});
+
+test("the dials follow the answers as they land, and never run ahead of them", () => {
+  const dials = (...x: Parameters<typeof at>) => [...at(...x).matchAll(/class="dial (\w+)"/g)].map((m) => m[1]);
+  expect(dials(null)).toEqual(["idle", "idle"]);
+  expect(dials({ stage: "jump" })).toEqual(["idle", "idle"]);
+  expect(dials({ stage: "loans" })).toEqual(["asking", "asking"]);
+  expect(dials({ stage: "loans", loans: { present: lent } })).toEqual(["paid", "asking"]);
+  expect(dials(won)).toEqual(["paid", "refused"]);
+  expect(dials({ ...won, loans: { present: lent, new: lent } }, "always")).toEqual(["paid", "paid"]);
+  expect(dials({ ...won, trouble: "x", loans: { new: { hash: null, verdict: "unclear", got: 0 } } })).toEqual(["idle", "unclear"]);
 });
