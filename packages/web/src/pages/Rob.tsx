@@ -9,9 +9,10 @@ import { throwawayKey } from "../lib/chain";
 import { finish } from "../lib/done";
 import { asPair, HELD, type Lock, type Pair, sides, worstStory } from "../lib/door";
 import { dateTime, xlm } from "../lib/format";
-import { KEYS, type Lie, rob, type Run } from "../lib/rob";
+import { KEYS, type Lie, moneyEarly, rob, type Run } from "../lib/rob";
 import { ContractLink, Tx } from "../ui";
 import { Dial, type Told } from "./Dial";
+import { Steps } from "./Inside";
 import { Robot } from "./Robot";
 import { WallOfThieves } from "./Wall";
 
@@ -109,7 +110,7 @@ export function Rob({ arg = "" }: { arg?: string }) {
         <p className="lede">You are the thief. You leave a token worth {pair ? dollars(worth(pair)) : "little"} as security, lie about its price, and ask two test pools for the same big loan. {open ? "One has no lock, the other has ours." : "One has our old lock, which only compares the two price sources. The new one also looks back at the last 20 prices."}</p>
         <p><strong>Pretend money, no wallet.</strong> Your attempts are real transactions and public on Stellar's test network. They hold nothing about you. Unaudited, used by no pool.</p>
       </PageHead>
-      <section className="play" aria-label="Your attack">
+      <section className="play" aria-label="Your attack" onPointerMove={moneyEarly} onPointerDown={moneyEarly} onFocus={moneyEarly}>
         <fieldset className="lies" ref={choice}>
           <legend>Choose your lie</legend>
           {ORDER.map((l) => (
@@ -129,9 +130,6 @@ export function Rob({ arg = "" }: { arg?: string }) {
           {run && !busy && <div className="actions"><button onClick={another}>Try another lie</button></div>}
         </> : <Recorded />}
       </section>
-      <Robot />
-      <Score tries={v.tries} />
-      <WallOfThieves tries={v.tries.length} again={() => { choice.current?.querySelector<HTMLInputElement>(":checked")?.focus({ preventScroll: true }); go(choice.current, "center"); }} />
       {stuck && old && d && (
         <section className="play" aria-labelledby="saved">
           <h2 id="saved">A saved run, not yours</h2>
@@ -139,6 +137,9 @@ export function Rob({ arg = "" }: { arg?: string }) {
           <Scene d={d} lie={lie} run={old.run} />
         </section>
       )}
+      <Robot />
+      <Score tries={v.tries} />
+      <WallOfThieves tries={v.tries.length} again={() => { choice.current?.querySelector<HTMLInputElement>(":checked")?.focus({ preventScroll: true }); go(choice.current, "center"); }} />
     </div>
   );
 }
@@ -223,9 +224,24 @@ export function Scene({ d, lie, run }: { d: Pair; lie: Lie; run: Run | null }) {
           </>}
         </tbody>
       </table>
+      <OwnSteps d={d} lie={lie} run={run} />
       {over && lie === "always" && run.loans?.new?.verdict === "lent" && <Why />}
       <p className="muted">The coins are a drawing and not to scale. The numbers are read from Stellar. For each loan you leave {tokens(d).toFixed(2)} {d.asset.code}, a test token worth {dollars(worth(d))}. At the false price it counts as {dollars(tokens(d) * bad)}, enough for {xlm(Number(d.loans[0].amount) / 1e7)}, worth {dollars(d.loans[0].usd)}.</p>
     </>
+  );
+}
+
+/** What happened inside the loan at our lock, as the network recorded it. */
+function OwnSteps({ d, lie, run }: { d: Pair; lie: Lie; run: Run | null }) {
+  const loan = run?.loans?.new;
+  if (!loan?.hash || loan.inside === undefined) return null;
+  const link = <a href={`https://stellar.expert/explorer/testnet/tx/${loan.hash}`} target="_blank" rel="noreferrer">This transaction on Stellar</a>;
+  return (
+    <section className="path" aria-labelledby="inside">
+      <h2 id="inside">Inside the loan at our lock</h2>
+      {loan.inside ? <Steps s={loan.inside} lie amount={dollars(inDollars(d, loan.got))}><p>{link}</p></Steps>
+        : <p className="muted">The test server left out the steps of this loan, or we couldn't read them. {link}</p>}
+    </section>
   );
 }
 
@@ -244,7 +260,7 @@ function said(d: Pair, lie: Lie, run: Run | null): string {
     return `${lie === "one" ? "Caught. The two prices don't match, so neither pool paid." : "Neither pool paid."} ${both}`;
   }
   return {
-    money: "Getting ready: pretend money for your two keys. About 10 seconds the first time.",
+    money: run.slow ? "Stellar's faucet, which gives out the pretend money, is slow right now. If it doesn't answer in about 15 seconds, we stop and show you a saved run." : "Getting ready: pretend money for your two keys. About 10 seconds the first time.",
     turn: "Another visitor is at it right now. Waiting for your turn, a minute or two.",
     jump: `You make ${lie === "one" ? "one price source" : "both price sources"} say $${d.prices.bad} instead of $${d.prices.normal}. About 5 seconds.`,
     fill: "Somebody has emptied this pool. We are filling it again, about 20 seconds.",

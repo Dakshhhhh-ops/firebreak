@@ -6,6 +6,7 @@ import { gunzipSync, gzipSync } from "node:zlib";
 import { fileURLToPath } from "node:url";
 import { Networks, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
 import { loadEvidence } from "../../../scripts/evidence.ts";
+import { inside } from "../src/lib/inside.ts";
 import { reducePoolLog } from "./pool-log.mjs";
 import { getsThrough } from "./gets-through.mjs";
 import { countRace } from "./race-counts.mjs";
@@ -57,6 +58,7 @@ write("lockresults", lockResults());
 write("receipts", receipts());
 write("comparison", comparison());
 write("worst", worstRecord());
+write("inside", insideLoans());
 write("visitors", pairRecord("deployments/testnet-worst-visitors.json"));
 write("poolsettings", json("deployments/testnet-pool-settings.json"));
 write("always", pairRecord("deployments/testnet-worst-always.json"));
@@ -162,6 +164,16 @@ function ownPool() {
 function worstRecord() {
   const d = json("deployments/testnet-worst-price.json");
   return d?.story ? { accounts: d.accounts, contracts: d.contracts, loans: d.loans, collateral: d.collateral, prices: d.prices, story: { finished_at: d.story.finished_at, steps: d.story.steps.filter((s) => s.attack || s.pool === "both" || /^(A LOSS|An honest loan)/.test(s.step)) } } : null;
+}
+
+/** The steps inside each recorded loan at one of our locks, from what the network kept of it. Loans that went another way than the pages can show are left out, and so are those that the first version paid: it didn't look at the lowest price. */
+function insideLoans() {
+  const door = json("deployments/testnet-door.json"), worst = json("deployments/testnet-worst-price.json"), saved = loadEvidence(`${root}deployments/evidence`);
+  const of = (d, lock, pool, token) => (d?.story?.steps ?? []).filter((s) => s.tx?.on === d.contracts[lock].id && saved.has(s.tx.hash)).map(({ tx: { hash } }) => {
+    const id = (n) => d.contracts[n].id, events = saved.get(hash).diagnosticEventsXdr.map((e) => xdr.DiagnosticEvent.fromXDR(e, "base64"));
+    return [hash, inside(events, { lock: id(lock), pool: id(pool), collateral: id("collateral"), token: id(token) })];
+  });
+  return Object.fromEntries([...of(door, "door", "door_pool", "token_usdc").filter(([, s]) => s?.end === "shut"), ...of(worst, "new_lock", "new_pool", "token_xlm")].filter(([, s]) => s));
 }
 
 /** What the recorded loans returned and moved: February's largest at the first version of the lock, and at the new one the sudden lie, which only the first version paid, and the loss. The proof page compares it with the network's hash. */
