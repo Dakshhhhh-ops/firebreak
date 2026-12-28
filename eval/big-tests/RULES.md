@@ -104,3 +104,8 @@ Not used: RedStone's and Chainlink's prices, because they come at irregular time
 - **A correction.** "A silence of more than 21 hours" above is wrong. Measured one by one: with 18 earlier prices, 237 missing rounds are enough, 19 hours and 45 minutes. With 9 it begins at 246, 20 and a half hours.
 - **How we count minutes, everywhere:** from the first false price to the last one. 10 rounds are 45 minutes, 19 are 90, 20 are 95, 21 are 100.
 - **The gap test got two more set-ups**, pushed before their answer: the pool and the second source read Reflector's code too, once directly and once through a price adapter that runs on mainnet. We expected the same number of false rounds. [GAPS.md](GAPS.md) has the result.
+
+**28 December 2026, 14:45 UTC. Added after the full results of tests 2, 3 and 6.**
+
+- **How long the stricter policy stays shut.** One unit is a pause: from the first saved price that is refused as a jump to the next one that passes. We count the pauses, the middle one and the longest, over all assets together. The reason: test 6 shows what refusing every jump stops, and without this number it looks better than it is. Counted by [try.ts](try.ts), on every saved price.
+- We keep our setting, whatever this says. We chose it before, and these are prices that we already knew.
