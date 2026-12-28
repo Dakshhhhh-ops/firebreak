@@ -2,7 +2,7 @@
 
 The same attack on two equal pools about every five minutes, one of them with the price door. The rules were written before the first round: [docs/ATTACK-LOG.md](https://github.com/Dakshhhhh-ops/firebreak/blob/main/docs/ATTACK-LOG.md). The log ends on 2027-01-12 20:00 UTC.
 
-**223 rounds** from 2026-12-27 22:55 to 2026-12-28 17:50 UTC, 13 of them disturbed. 0 more never finished. Door `CAIP3IP3UWT5NZHXKGCUKQHDZXZEDN6DYRY46QCQ7ZM527623TI7M5YO`, code `4da09276caaa09cb7599554218168c3f63124e42116e318f81f9c4a0534442c1`.
+**225 rounds** from 2026-12-27 22:55 to 2026-12-28 18:00 UTC, 15 of them disturbed. 0 more never finished. Door `CAIP3IP3UWT5NZHXKGCUKQHDZXZEDN6DYRY46QCQ7ZM527623TI7M5YO`, code `4da09276caaa09cb7599554218168c3f63124e42116e318f81f9c4a0534442c1`.
 
 | Attack at the bad price | Pool without the door | Pool with the door, straight past it | Through the door |
 |---|---|---|---|
@@ -16,7 +16,7 @@ The pool without the door paid out 2,946,403 USD, the pool with the door 0 USD.
 
 Normal loans through the door: 630 asked, 630 paid, 0 refused.
 
-The door was closed again after 210 of 223 rounds: the pool's minimum collateral was back at the largest number there is. 0 attacks never reached a ledger after the bad price and are not counted above. The longest pause between two rounds was 30 minutes.
+The door was closed again after 210 of 225 rounds: the pool's minimum collateral was back at the largest number there is. 0 attacks never reached a ledger after the bad price and are not counted above. The longest pause between two rounds was 30 minutes.
 
 - Test network, invented prices, our own pools, a contract nobody has audited.
 - There are two pairs of pools from the same script, with the same door code: the log attacks only its own (deployments/testnet-attack.json), because a round rewrites the prices and would spoil the attack of a visitor on the other (deployments/testnet-door.json).
@@ -38,6 +38,8 @@ The door was closed again after 210 of 223 rounds: the pool's minimum collateral
 - 2026-12-28 17:40: stopped early: horizon 500 for GAL4G5OSSRTEMSUJYJTXXMA5VYDPPTPKCNDCSTOJ3FAJAR3VWSTJKPUR
 - 2026-12-28 17:45: stopped early: horizon 500 for GDVP25VQZIP4JG5ON4H5UISBPALORFK6WFN6EH2HHEAICXV7VGOFJXXI
 - 2026-12-28 17:50: stopped early: horizon 500 for GDURRDUH7WMEOK56PQRBEBY4C662EHNSUR7BFH7BFYBU4TJSMMNOJGCP
+- 2026-12-28 17:55: stopped early: horizon 500 for GANSXZTSYZXZTWYBHJIU7YJER5BRQ4BZJGIIAECDS4CVSPCVUD65SPFM
+- 2026-12-28 18:00: stopped early: horizon 500 for GBQ67LLPVHUGQJ4L4C65GAE4X3U4VAC35HHQRLW3VWKRUTCACC3LGTO7
 
 ## Earlier doors
 
