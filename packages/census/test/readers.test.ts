@@ -1,6 +1,9 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { Contract, StrKey, xdr } from '@stellar/stellar-sdk';
 import { expect, it } from 'vitest';
-import { addressesIn, asNumber, calls, countCalls, FEED_LIST, head, loads, places, readCode, records, writeBefore } from '../src/readers-scan.ts';
+import { find, kindOf, reaches, SAVED, table, type Saved } from '../src/readers.ts';
+import { addressesIn, asNumber, calls, countCalls, FEED_LIST, head, loads, places, readCode, records, writeBefore, type Code, type Held } from '../src/readers-scan.ts';
 
 const id = (n: number) => Buffer.alloc(32, n), name = (n: number) => FEED_LIST[n].address;
 const [A, B, C] = [1, 2, 3].map(id), raw = (b: Buffer) => b.toString('latin1');
@@ -89,4 +92,36 @@ it('follows a contract back to its first write', () => {
   expect(writeBefore(Buffer.concat([u32(9, 9), change(3, 500, bytes), change(1, 900, bytes), change(3, 100, B)]), me, 900)).toEqual({ created: false, before: 500 });
   expect(writeBefore(Buffer.concat([u32(9, 9), change(0, 900, bytes), change(3, 900, bytes), change(1, 900, bytes)]), me, 900)).toEqual({ created: true, before: null });
   expect(writeBefore(Buffer.concat([u32(9, 9), change(4, 900, bytes)]), me, 900)).toEqual({ created: false, before: null }); // back from the archive
+});
+
+it('counts who reads, over adapters too, and sets the others apart', () => {
+  const [pool, adapter, factory, caller, lost, ownPrice] = Array.from({ length: 6 }, (_, i) => StrKey.encodeContract(id(10 + i))), [red, reflector] = ['RedStone', 'Reflector'].map((o) => FEED_LIST.find((f) => f.operator === o)!.address);
+  const code = (functions: string[], asks: string[] = []): Code => ({ functions, asks, offers: functions.filter((f) => f === 'lastprice'), checks: [], written: [], repo: null });
+  const held = (wasm: string, ...to: string[]): Held => ({ archived: false, wasm, written: 5, until: 100, places: to.map((t) => [t, 'Config']), tokens: [] });
+  const { readers, silent, own } = find({
+    ledger: 50, prices: { [adapter]: 'aa', [ownPrice]: 'aa' }, used: { [caller]: 3 },
+    asked: [[caller, reflector, 'lastprice', 3, 0], [caller, reflector, 'decimals', 9, 0], [factory, reflector, 'lastprice', 0, 4], ['', reflector, 'lastprice', 7, 0]],
+    codes: { aa: code(['lastprice'], ['lastprice']), bb: code(['submit', 'get_reserve'], ['lastprice']), cc: code(['deploy']), dd: code(['swap']) },
+    held: { [adapter]: held('aa', red, reflector), [pool]: held('bb', adapter), [factory]: held('cc', reflector), [caller]: { ...held('dd'), until: 49 }, [lost]: held('bb', ownPrice), [ownPrice]: held('aa') },
+  }, {});
+  const seen = Object.fromEntries(readers.map((r) => [r.address, [r.kind, r.feeds, r.companies, r.by, r.awake, r.used]]));
+  expect(seen).toEqual({ [adapter]: ['adapter', 2, 2, 'A', true, false], [pool]: ['lending pool', 2, 2, 'A', true, false], [caller]: ['exchange', 1, 1, 'B', false, true] });
+  expect([silent, own]).toEqual([[factory], [lost]]); // the factory only failed when it asked, and the other price has no feed behind it
+});
+
+it('takes the first kind that fits', () => {
+  expect([['open_cdp', 'liquidate'], ['borrow', 'swap'], ['submit', 'get_reserve'], ['place_bet'], ['deposit', 'withdraw', 'total_assets'], ['deposit', 'withdraw'], ['swap_exact'], ['hello'], []].map((f) => kindOf(f, null)))
+    .toEqual(['synthetic asset', 'lending pool', 'lending pool', 'bets and futures', 'vault', 'unknown', 'exchange', 'test contract', 'unknown']);
+});
+
+it('goes round in a circle of adapters only once', () => {
+  const edges = new Map([['a', new Set(['b'])], ['b', new Set(['a', 'feed'])]]);
+  expect([...reaches(edges, new Set(['feed']), new Set(['a', 'b']))('a')]).toEqual(['feed']);
+});
+
+it('has the table of the saved list on the page', () => {
+  const saved: Saved = JSON.parse(readFileSync(SAVED, 'utf8'));
+  expect(readFileSync(join(import.meta.dirname, '../../../docs/WHO-READS-PRICES.md'), 'utf8').replaceAll('\r', '')).toContain(table(saved));
+  expect(new Set(saved.readers.map((r) => r.address)).size).toBe(saved.readers.length);
+  for (const r of saved.readers) expect(Object.keys(r).sort()).toEqual(['address', 'awake', 'by', 'code', 'companies', 'exact', 'feeds', 'first_write', 'kind', 'since_change', 'used']); // and no names
 });

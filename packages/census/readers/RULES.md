@@ -63,3 +63,12 @@ A contract that reads a feed isn't a customer. None of them asked us. A copy isn
 - One more adapter with function names of its own.
 - The word `threshold` turned out to mean mostly how much somebody may borrow. So where it is the only sign of a check, we count it apart.
 - We expected all 15 opened pools of our census among the readers. 14 are. The 15th, Blend's `Spectra PTs`, has a price contract that works its price out from a date and reads no feed at all. So the method is right about it, and our expectation was wrong. It is counted with the contracts that read no feed on our list.
+
+## The check by hand
+
+The 20 hits are the first 20 awake readers in the order of the SHA-256 of `hand check 1 ` and the address. For each we compared the code and the stored address with a public server, looked at its calls of the 7 days, and simulated calls that could need a price. A simulated call sends nothing.
+
+- 4 asked for a price in the 7 days, and 6 more did in a simulated call.
+- 2 are pools of the Blend type. In a simulated call they asked their price contract for its decimals, but stopped before the price because the sender had no deposit.
+- For 8 we couldn't build a call that gets as far as a price. There we have only the stored address and the name of the request in the code.
+- None of the 20 turned out to be no reader.

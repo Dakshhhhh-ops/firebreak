@@ -19,7 +19,7 @@ export interface Reader {
   first_write: number; exact: boolean; // the ledger of its first write, or one that is not earlier
   since_change: boolean; // found only since change 1 of the rules
 }
-export interface Saved { read: Record<string, string | number>; apart: Record<string, number>; money: Record<string, number>; checks: Record<string, number>; missed_by_storage: Record<string, number>; readers: Reader[] }
+export interface Saved { read: Record<string, string | number>; apart: Record<string, number>; reach: Record<string, number>; money: Record<string, number>; checks: Record<string, number>; missed_by_storage: Record<string, number>; readers: Reader[] }
 /** The kinds that we set by hand: the first 8 letters of the code's hash, the kind, and what it is where the kind says too little. */
 const CORRECTED: Record<string, [Kind, string?]> = JSON.parse(readFileSync(join(DIR, 'kinds.json'), 'utf8'));
 
@@ -129,6 +129,8 @@ async function make(file: string) {
     return tokens.reduce((sum, [t, n]) => sum + Number(n) * (price.get(t) ?? 0), 0) > 1 ? 'more than $1' : tokens.some(([t]) => price.get(t) === null) ? 'only tokens without a price' : tokens.length ? 'less than $1' : 'nothing';
   });
 
+  const rich = awake.filter((_, i) => worth[i] === 'more than $1');
+
   // A check of its own: in the reader's code, or in an adapter on the way to the feed.
   const words = (id: string): string[] => {
     const all = new Set<string>(), seen = new Set([id]), todo = [id];
@@ -140,6 +142,7 @@ async function make(file: string) {
   };
   const signs = awake.map((r) => { const w = words(r.address); return w.some((x) => x !== '?' && x !== 'threshold') ? 'a sign' : w.includes('threshold') ? 'only the word threshold, which often means a limit for loans' : w.includes('?') ? "couldn't tell" : 'no sign'; });
 
+  const company = new Map(FEED_LIST.map((f) => [f.address, f.operator])), of = reaches(found.edges, new Set(company.keys()), new Set(Object.keys(scan.prices)));
   const count = (list: string[]) => { const m: Record<string, number> = {}; for (const x of list) m[x] = (m[x] ?? 0) + 1; return m; };
   const codes = [...new Set(found.readers.map((r) => r.wasm))].sort(), order = (r: { kind: Kind; awake: boolean }) => (r.awake ? 0 : 100) + KINDS.indexOf(r.kind);
   const alive = (id: string) => !scan.held[id].archived && (scan.held[id].until ?? 0) >= scan.ledger;
@@ -153,7 +156,7 @@ async function make(file: string) {
       'hold an address, no request seen': found.silent.length, 'of them awake': found.silent.filter(alive).length,
       'read only prices that come from no feed on our list': found.own.length, 'of those awake': found.own.filter(alive).length,
     },
-    money: count(worth), checks: count(signs), missed_by_storage: { asked_in_the_7_days: asked.length, not_found_by_storage: asked.filter((r) => r.by === 'B').length },
+    reach: count(awake.flatMap((r) => [...new Set([...of(r.address)].map((f) => company.get(f)!))])), money: { ...count(worth), 'more than $1, and used in the 7 days': rich.filter((r) => r.used).length, 'those with prices of one company only': rich.filter((r) => r.used && r.companies === 1).length }, checks: count(signs), missed_by_storage: { asked_in_the_7_days: asked.length, not_found_by_storage: asked.filter((r) => r.by === 'B').length },
     readers: found.readers.map(({ wasm, ...r }) => ({ ...r, code: codes.indexOf(wasm) + 1 })).sort((a, b) => order(a) - order(b) || a.code - b.code || (a.address < b.address ? -1 : 1)),
   };
   const { readers, ...rest } = saved;
@@ -169,6 +172,6 @@ if (process.argv[1] === import.meta.filename) {
   console.log(`From ${saved.read.from} to ${saved.read.to}, ledger ${saved.read.state_of_ledger}\n\n${table(saved)}\n`);
   console.log(`Asleep: ${asleep.length} contracts of ${new Set(asleep.map((r) => r.code)).size} codes, and ${saved.readers.filter((r) => !r.awake && r.kind === 'adapter').length} adapters`);
   const awake = all.filter((r) => r.awake);
-  console.log(`Of the ${awake.length} awake ones: ${awake.filter((r) => r.by === 'B').length} seen only because they asked, ${awake.filter((r) => r.since_change).length} only since change 1 of the rules, first writes in ledgers ${awake.map((r) => r.first_write).sort((a, b) => a - b).filter((_, i, l) => [0, l.length >> 1, l.length - 1].includes(i)).join(' / ')} (first, middle, last)`);
-  for (const k of ['apart', 'money', 'checks', 'missed_by_storage'] as const) console.log(k, saved[k]);
+  console.log(`Of the ${awake.length} awake ones: ${awake.filter((r) => r.by === 'B').length} seen only because they asked, ${awake.filter((r) => r.since_change).length} only since change 1 of the rules, at least ${awake.filter((r) => r.exact && r.first_write > 65_250_000).length} created since 1 November 2026`);
+  for (const k of ['apart', 'reach', 'money', 'checks', 'missed_by_storage'] as const) console.log(k, saved[k]);
 }
