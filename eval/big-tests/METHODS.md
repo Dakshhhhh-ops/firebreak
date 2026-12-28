@@ -1,6 +1,6 @@
 # Which method stops which lie
 
-All lies and loans here are simulated, on a copy of the locks' arithmetic, not on the contract. The prices are real, from November 2025 to December 2026. Each kind of lie runs at every moment, with five false prices, too high and too low. **The first three columns are our own models of an idea, not anybody's product.** The last two are our lock before and after its newest rule. The old one asks for 9 earlier prices, as in our pool on testnet, the new one for 18.
+All lies and loans here are simulated, on a copy of the locks' arithmetic, not on the contract. The prices are real, from November 2025 to December 2026. Each kind of lie runs at every moment with 20 earlier rounds and 274 after it, 4,303,291 in all, with five false prices, too high and too low. **The first three columns are our own models of an idea, not anybody's product.** The last two are our lock before and after its newest rule. The old one asks for 9 earlier prices, as in our pool on testnet, the new one for 18.
 
 | Method | What it does |
 |---|---|
