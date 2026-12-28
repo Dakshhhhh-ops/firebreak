@@ -1,5 +1,7 @@
 // Compares our recorded transactions with the ones that Stellar's public Horizon server has. One request brings up to 100 transactions
 // of an account, so that all the records take about a hundred requests.
+import { hex, sleep } from "./helpers";
+
 export const HORIZON = "https://horizon-testnet.stellar.org";
 /** `digest`: of the signed envelope and of the network's result, for transactions whose record we keep. */
 export interface Receipt { hash: string; source: string; ledger: number; ok: boolean; digest?: string }
@@ -8,18 +10,17 @@ export interface Packed { sources: string[]; txs: [hash: string, source: number,
 export const unpack = (p: Packed): Receipt[] => p.txs.map(([hash, s, ledger, ok, digest]) => ({ hash, source: p.sources[s], ledger, ok: ok === 1, digest }));
 
 /** The first 16 digits are enough to notice a difference. */
-export const digest = async (envelope: string, result: string) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(envelope + result))).subarray(0, 8), (x) => x.toString(16).padStart(2, "0")).join("");
+export const digest = async (envelope: string, result: string) => hex(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(envelope + result))).subarray(0, 8));
 
 /** `unreachable`: a server didn't answer, or no longer has the account. It says nothing about the record. */
 export interface Compared { asked: number; same: number; different: { hash: string; why: string }[]; unreachable: number; why: string | null; requests: number }
 interface Row { hash: string; ledger: number; successful: boolean; envelope_xdr: string; result_xdr: string }
 type Page = { rows: Row[] } | { gone: string };
 
-const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 async function page(url: string, get: typeof fetch, wait: number, signal?: AbortSignal): Promise<Page> {
   let why = "";
   for (let i = 0; i < 4 && !signal?.aborted; i++) {
-    if (i) await pause(wait * 2 ** i);
+    if (i) await sleep(wait * 2 ** i);
     try {
       const r = await get(url, { signal: AbortSignal.timeout(20_000) });
       if (r.ok) return { rows: ((await r.json()) as { _embedded: { records: Row[] } })._embedded.records };

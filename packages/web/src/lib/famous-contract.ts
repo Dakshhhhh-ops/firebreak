@@ -1,5 +1,5 @@
 // The deployed policy engine, which judges prices for the lock, on the stand-in network of "Run our tests". It gets the frozen numbers of eval/thresholds.json and the prices of a case.
-import { address, bool, field, Host, HostError, i128v, int, struct, sym, u32v, u64v, type V, vec, VOID } from "../test/host.ts";
+import { address, bool, field, Host, HostError, i128v, int, struct, sym, u32v, u64v, type V, vec, VOID } from "../lab/host.ts";
 import type { Round } from "./decide.ts";
 import type { Answer, Policy } from "./famous.ts";
 

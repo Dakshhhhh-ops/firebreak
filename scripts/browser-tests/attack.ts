@@ -1,10 +1,10 @@
 // The page "Run our tests" without a browser: the same attacks on the same contract files, one after another. Needs Node 24 and nothing else.
 //   node scripts/browser-tests/attack.ts <seed> <tries>
 import { readFileSync } from 'node:fs';
-import { attempt, type Kind, KINDS } from '../../packages/web/src/test/attack.ts';
-import { CONTRACTS, SETTINGS } from '../../packages/web/src/test/settings.ts';
-import { add, type Tally } from '../../packages/web/src/test/tally.ts';
-import { World } from '../../packages/web/src/test/world.ts';
+import { attempt, type Kind, KINDS } from '../../packages/web/src/lab/attack.ts';
+import { CONTRACTS, SETTINGS } from '../../packages/web/src/lab/settings.ts';
+import { add, type Tally } from '../../packages/web/src/lab/tally.ts';
+import { World } from '../../packages/web/src/lab/world.ts';
 
 const [seed, tries] = process.argv.slice(2).map(Number);
 if (!Number.isInteger(seed) || !Number.isInteger(tries)) throw new Error('node scripts/browser-tests/attack.ts <seed> <tries>');

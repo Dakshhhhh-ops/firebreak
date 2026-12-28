@@ -38,7 +38,7 @@ fn put_back(what: &str) -> bool {
     std::env::var("PUT_BACK").is_ok_and(|x| x == what)
 }
 
-/// A price source that says what it was told, as in packages/web/src/test/world.ts.
+/// A price source that says what it was told, as in packages/web/src/lab/world.ts.
 #[contract]
 struct Feed;
 
@@ -250,7 +250,7 @@ impl World {
         out
     }
 
-    /// The same text as `keyOf` in packages/web/src/test/host.ts.
+    /// The same text as `keyOf` in packages/web/src/lab/host.ts.
     fn show(&self, v: &ScVal) -> String {
         let list = |xs: &mut dyn Iterator<Item = &ScVal>| {
             xs.map(|x| self.show(x)).collect::<std::vec::Vec<_>>().join(",")

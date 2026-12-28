@@ -1,6 +1,8 @@
 // The network side of "Open your own pool": sends a visitor's calls with keys made in this browser. Test network only.
 import { Address, Asset, authorizeEntry, type Keypair, Networks, Operation, rpc, scValToNative, SorobanDataBuilder, type Transaction, TransactionBuilder, hash as sha256, xdr } from "@stellar/stellar-sdk";
-import { accountOf, addr, ask, blendRequests, dryRun, dryRunLike, explain, landedIn, onTestnet, server, type Sim } from "./chain";
+import { accountOf, addr, ask, blendRequests, dryRun, dryRunLike, landedIn, onTestnet, server, type Sim } from "./chain";
+import { explain, reported } from "./errors";
+import { hex, sleep } from "./helpers";
 
 /** Stroops offered for each operation, 0.1 test XLM. A bid of 0.001 was never included on 24 Dec 2026. */
 const BID = 1_000_000;
@@ -15,11 +17,9 @@ export interface Call { on: string; fn: string; args: xdr.ScVal[]; salt?: string
 /** It ran out of time without being applied, so doing it again can't do it twice. */
 export class Expired extends Error {}
 
-export const hex = (b: Uint8Array) => [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
 /** A browser has no Buffer. */
 export const bytes = (x: string) => Uint8Array.from(x.match(/../g) ?? [], (b) => parseInt(b, 16));
 export const struct = (o: Record<string, xdr.ScVal>) => xdr.ScVal.scvMap(Object.keys(o).sort().map((k) => new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol(k), val: o[k] })));
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Where a contract will be: it follows from the wallet that makes it and the salt. */
 export function addressOf(deployer: string, salt: string): string {
@@ -46,7 +46,7 @@ export async function call(as: Keypair, from: Keypair, what: Call, note: (s: Sig
     const tx = new TransactionBuilder(await accountOf(payer), { fee: String(BID), networkPassphrase: Networks.TESTNET }).addOperation(op(me, what)).setTimeout(LIFE).build();
     if (given) return rpc.assembleTransaction(tx, given).build();
     const sim = await ask(tx);
-    if (rpc.Api.isSimulationError(sim)) throw explain(sim.error);
+    if (rpc.Api.isSimulationError(sim)) throw explain(sim);
     const room = roomy(sim), signed = await Promise.all(sim.result!.auth.map((entry) => (entry.credentials.type === "sorobanCredentialsSourceAccount" ? entry : authorizeEntry(entry, as, sim.latestLedger + 100, Networks.TESTNET))));
     return rpc.assembleTransaction(tx, { ...room, result: { ...sim.result!, auth: signed } }).build();
   };
@@ -86,8 +86,8 @@ export async function find({ hash, until }: Signed, payer?: string, sequence?: s
     const r = await server.getTransaction(hash).catch((e) => { if (++lost > 20) throw e; return null; });
     if (r && r.status !== "NOT_FOUND") {
       if (payer && sequence) landedIn(r.ledger, payer, sequence);
-      const ok = r.status === "SUCCESS", code = ok ? undefined : JSON.stringify(r.diagnosticEventsXdr?.map((e) => e.toJson()) ?? "").match(/"contract":(\d+)/)?.[1];
-      return { hash, ok, code: code ? Number(code) : null, value: ok && r.returnValue ? scValToNative(r.returnValue) : undefined, events: ok ? r.events.contractEventsXdr.flat() : [], ledger: r.ledger };
+      const ok = r.status === "SUCCESS";
+      return { hash, ok, code: ok ? null : reported(r.diagnosticEventsXdr ?? [])?.code ?? null, value: ok && r.returnValue ? scValToNative(r.returnValue) : undefined, events: ok ? r.events.contractEventsXdr.flat() : [], ledger: r.ledger };
     }
     if (r) { lost = 0; if (Number(r.latestLedgerCloseTime) > until) return null; }
     await sleep(1000);

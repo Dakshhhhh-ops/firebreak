@@ -1,6 +1,6 @@
 # The browser's stand-in against Stellar's own host
 
-The page [Run our tests](../../packages/web/src/pages/Test.tsx) runs the deployed contract files in the visitor's browser. Stellar's network isn't there, so a small [stand-in](../../packages/web/src/test/host.ts) answers what the contracts ask of it. If it answered differently from the network, the page's numbers would mean little.
+The page [Run our tests](../../packages/web/src/pages/Test.tsx) runs the deployed contract files in the visitor's browser. Stellar's network isn't there, so a small [stand-in](../../packages/web/src/lab/host.ts) answers what the contracts ask of it. If it answered differently from the network, the page's numbers would mean little.
 
 So the same transactions also run on [soroban-env-host](https://github.com/stellar/rs-soroban-env), the library that runs contracts on Stellar's nodes, with the same three files. After every transaction we compare:
 

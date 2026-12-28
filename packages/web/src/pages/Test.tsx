@@ -4,12 +4,12 @@ import { finish } from "../lib/done";
 import { count, int, usd } from "../lib/format";
 import { REPO } from "../lib/numbers";
 import { PageHead } from "../PageHead";
-import { type Kind, KINDS } from "../test/attack";
-import type { Own, Verdict } from "../test/own";
-import { attack, type Run, stop, tryOwn, useRun } from "../test/run";
-import { type ContractName, CONTRACTS } from "../test/settings";
-import { sum } from "../test/tally";
-import { say } from "../test/world";
+import { type Kind, KINDS } from "../lab/attack";
+import type { Own, Verdict } from "../lab/own";
+import { attack, type Run, stop, tryOwn, useRun } from "../lab/run";
+import { type ContractName, CONTRACTS } from "../lab/settings";
+import { sum } from "../lab/tally";
+import { say } from "../lab/world";
 import { ContractLink, Table } from "../ui";
 import comparison from "../generated/comparison.json";
 import { BreakIt } from "./TestBreak";
@@ -150,7 +150,7 @@ function Files({ files }: { files: ReturnType<typeof useRun>["files"] }) {
           <span className={got ? "good" : "muted"}>{!got ? "Fetched and checked when you press the button." : got.from === "network" ? `Fetched from Stellar's test network just now, ${int(got.bytes.length)} bytes. Its SHA-256 was computed here and is the one above.` : `The network didn't answer, so this is the copy on our site, ${int(got.bytes.length)} bytes. Its SHA-256 was computed here and is the one above.`}</span>
         </li>;
       })}</ul>
-      <p className="muted">They run on a small stand-in for Stellar's network, written for this page. <a href={`${REPO}/blob/main/packages/web/src/test/host.ts`}>Its source</a></p>
+      <p className="muted">They run on a small stand-in for Stellar's network, written for this page. <a href={`${REPO}/blob/main/packages/web/src/lab/host.ts`}>Its source</a></p>
     </details>
   );
 }
