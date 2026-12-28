@@ -8,6 +8,9 @@ on:
     paths: [.github/workflows/worst-price-long.yml, scripts/mutants/worst-price.ts]
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 defaults:
   run:
     shell: bash # a failure on the left of a pipe counts too
@@ -78,6 +81,7 @@ jobs:
         env:
           PROPTEST_CASES: 400
           MODEL_STEPS: 300
-          PROPTEST_RNG_SEED: ${{ github.run_number }}
+          # On 13 months, seed 1 of 400 cases is the run in which the two differed once: docs/WORST-PRICE.md
+          PROPTEST_RNG_SEED: ${{ contains(matrix.prices, 'months') && 1 || github.run_number }}
           PROPTEST_MAX_SHRINK_TIME: 300000
         run: time cargo test --locked -p firebreak-door --features worst-price contracts_and_reference_agree -- --nocapture

@@ -2005,3 +2005,62 @@ fn contracts_and_reference_agree_after_every_step() {
     let all = refused.iter().chain(&own).chain([&accepted]);
     assert!(calls < 100_000 || all.into_iter().all(|n| *n > 0));
 }
+
+/// The one answer in which the two differed, in a run of 400 cases: 2^120 as the price of a
+/// debt, ten rounds ago. The contract said "not covered". The reference said that the call
+/// breaks off, because it counted with numbers too small for that. It has been changed since,
+/// the contract hasn't. The whole run is repeated in worst-price-long.yml, with seed 1.
+#[cfg(feature = "worst-price")]
+#[test]
+fn a_debt_at_a_price_of_2_to_the_120_is_not_covered() {
+    use proptest::strategy::ValueTree;
+
+    let rounds = recorded();
+    let any = cases(1).new_tree(&mut TestRunner::deterministic()).unwrap();
+    let case = Case {
+        decimals: [14, 18, 9],
+        without: None,
+        ..any.current()
+    };
+    let mut sim = Sim::new(&case, &rounds);
+    for step in opening(&case) {
+        sim.step(&step).unwrap();
+    }
+    let huge = Lie {
+        sources: 7,
+        asset: 0,
+        what: What::Huge,
+        held: false,
+    };
+    sim.step(&Step::Prices(1, Some(huge))).unwrap();
+    sim.step(&Step::Prices(10, None)).unwrap();
+    let book = &sim.says.sources[FEED].book[0];
+    assert_eq!(book[10].0, 1 << 120);
+
+    let owed = [132_949_210_638_414, 38_386_250_827, 41_110_414_896_077];
+    let pledged = [0, 500_687_657_856, 0];
+    let p = Position {
+        owed,
+        pledged,
+        lent: [0; ASSETS],
+    };
+    assert!(matches!(sim.says.covered_at_the_worst(&p), Ok(false)));
+
+    let e = &sim.e;
+    let mut p = pool::Positions {
+        liabilities: Map::new(e),
+        collateral: Map::new(e),
+        supply: Map::new(e),
+    };
+    (0..).zip(owed).for_each(|(i, n)| p.liabilities.set(i, n));
+    p.collateral.set(1, pledged[1]);
+    let reserves = sim.pool.get_reserve_list();
+    let covers = e.as_contract(&sim.door.address, || {
+        let mut ranges = Map::new(e);
+        for (i, asset) in (0..).zip(reserves.iter()) {
+            ranges.set(i, price_range(e, &sim.pool.address, &asset).unwrap());
+        }
+        covered(e, &sim.pool, &reserves, &p, &ranges)
+    });
+    assert!(!covers);
+}

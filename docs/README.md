@@ -18,6 +18,7 @@ The [README](../README.md) is the short version. You need the pages below only f
 | How does it work, and what are all its limits? | [DOOR.md](DOOR.md) |
 | Isn't a better price feed enough? | [WHY-NOT-A-FEED.md](WHY-NOT-A-FEED.md) |
 | Which second price source? | [SECOND-SOURCES.md](SECOND-SOURCES.md) |
+| What if every price source lies at once? | [WORST-PRICE.md](WORST-PRICE.md), a rule that isn't live yet |
 | What would it do to the two pools that lend? | [REHEARSAL.md](REHEARSAL.md) |
 | My app borrows from a pool. What changes? | [DOOR.md, for an app](DOOR.md#for-an-app) |
 

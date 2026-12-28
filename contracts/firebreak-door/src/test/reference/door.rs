@@ -209,7 +209,7 @@ impl World {
     /// "The worst-price rule": with every asset at the price of the last 20 that is worst
     /// for this position, the collateral still covers the debt, by the pool's own factors.
     /// This tries all 20.
-    fn covered_at_the_worst(&self, p: &Position) -> Res<bool> {
+    pub fn covered_at_the_worst(&self, p: &Position) -> Res<bool> {
         // A price can be any number. In two halves its products stay small enough to add up.
         const HALF: i128 = 10_000_000_000_000_000_000;
         let times = |net: i128, price: i128| -> Res<i128> { net.checked_mul(price).ok_or(None) };
