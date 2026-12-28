@@ -57,7 +57,7 @@ const JS_FATE: Record<string, Fate> = {
 };
 function js(name: string, report: string): string[] {
   const { files, testFiles = {}, framework } = JSON.parse(readFileSync(report, 'utf8'));
-  const names = new Map(Object.values<any>(testFiles).flatMap((f) => f.tests.map((t: any) => [t.id, t.name])));
+  const names = new Map<string, string>(Object.values<any>(testFiles).flatMap((f) => f.tests.map((t: any) => [t.id, t.name])));
   const lines = Object.entries<any>(files).flatMap(([file, { mutants }]) => mutants.map((m: any): Line => {
     const { line, column } = m.location.start, fate = JS_FATE[m.status];
     if (!fate) throw new Error(`unknown outcome ${m.status}: ${m.statusReason}`);
