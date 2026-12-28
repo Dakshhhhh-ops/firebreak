@@ -1,6 +1,6 @@
 // False alarms: how often our rule would have refused honest people in the 30 days before the 20 largest attacks. The rules are at the end of RULES.md. Offline, nothing to install:
 //   node eval/attacks-elsewhere/quiet.ts
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { decide, type DecideCfg, type Round } from "../../packages/web/src/lib/decide.ts";
 import { cases, loansOf } from "./count.ts";
@@ -37,11 +37,13 @@ function ustry(): (string | null)[] {
   const end = Math.floor((loansOf("yieldblox-2026-02")[0].at - 3600) / STEP) * STEP, all = 30 * DAY + EARLIER;
   return Array.from({ length: all }, (_, i) => at.get(end - (all - 1 - i) * STEP) ?? null);
 }
-export const pricesOf = (id: string): (string | null)[] | null => (id === "yieldblox-2026-02" ? ustry() : existsSync(file(`quiet/${id}.json.gz`)) ? JSON.parse(zipped(`quiet/${id}.json.gz`)).prices : null);
+/** What fetch-quiet.ts saved, by case. */
+export const quiet: Record<string, { asset: string; asked?: unknown; feed?: string; from: number; first_block: number; last_block: number; prices: (string | null)[] }> = JSON.parse(zipped("quiet.json.gz"));
+export const pricesOf = (id: string): (string | null)[] | null => (id === "yieldblox-2026-02" ? ustry() : quiet[id]?.prices ?? null);
 
 /** The real loans of somebody with that asset, each judged at the last mark before it. */
 export function loansThen(id: string) {
-  const list = JSON.parse(readFileSync(file("quiet-loans.json"), "utf8"))[id], from: number = JSON.parse(zipped(`quiet/${id}.json.gz`)).from, marks = refusals(pricesOf(id)!);
+  const list = JSON.parse(readFileSync(file("quiet-loans.json"), "utf8"))[id], { from } = quiet[id], marks = refusals(pricesOf(id)!);
   const said = (list.loans as { tx: string; ts: number }[]).map((l) => ({ ...l, refused: marks[Math.floor((l.ts - from) / STEP) - EARLIER] })).filter((l) => l.refused !== undefined && l.refused !== null);
   return { all_loans: list.all_loans as number, judged: said.length, refused: said.filter((l) => l.refused).map((l) => l.tx) };
 }

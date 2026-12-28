@@ -34,9 +34,9 @@ The changed app also named the ceiling when the user asked for 2,501 tokens and 
 
 | Blend's app as it is | Our changed copy, honest loan |
 |---|---|
-| ![Blend's app as it is, at our pool with the lock: the loan form says MinCollateralNotMet](before-loan.png) | ![Our changed copy: the loan form shows the preview and the button works](honest-loan-before-sending.png) |
+| ![Blend's app as it is, at our pool with the lock: the loan form says MinCollateralNotMet](https://raw.githubusercontent.com/Dakshhhhh-ops/firebreak/ab98881398de95210327efcbdd7dbcca0dccd8ae/examples/blend-ui/before-loan.png) | ![Our changed copy: the loan form shows the preview and the button works](https://raw.githubusercontent.com/Dakshhhhh-ops/firebreak/ab98881398de95210327efcbdd7dbcca0dccd8ae/examples/blend-ui/honest-loan-before-sending.png) |
 | **Our changed copy, false price** | **Our changed copy, the price turned false while the wallet was open** |
-| ![Our changed copy: refused by the lock, with the reason, and the button is off](refusal.png) | ![Our changed copy: transaction submission failed, refused by the lock, with the reason](refusal-after-signing.png) |
+| ![Our changed copy: refused by the lock, with the reason, and the button is off](https://raw.githubusercontent.com/Dakshhhhh-ops/firebreak/ab98881398de95210327efcbdd7dbcca0dccd8ae/examples/blend-ui/refusal.png) | ![Our changed copy: transaction submission failed, refused by the lock, with the reason](https://raw.githubusercontent.com/Dakshhhhh-ops/firebreak/ab98881398de95210327efcbdd7dbcca0dccd8ae/examples/blend-ui/refusal-after-signing.png) |
 
 Before that, [one run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52169838127) stopped because we installed with the wrong npm version, and [one](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52170393259) because we had expected another spelling of "$1,701.41Z". The patch is the same in all of them. [One more](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52171851787) passed on our earlier pair of pools, with the same words at every step.
 

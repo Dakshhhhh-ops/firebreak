@@ -8,3 +8,4 @@ public/contracts/pool.wasm
 public/contracts/price.wasm
 public/contracts/admin.wasm
 public/contracts/switch.wasm
+public/planted/*.gz

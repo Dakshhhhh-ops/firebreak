@@ -1,8 +1,8 @@
 // The 30 days before each attack, for quiet.ts: what the protocol's own price source said every five minutes, read again from free public nodes.
 //   node eval/attacks-elsewhere/fetch-quiet.ts [case ...]
-// Needs a network and up to some hours. quiet.ts and its test don't: they read the saved files in quiet/.
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { gzipSync } from "node:zlib";
+// Needs a network and up to some hours. quiet.ts and its test don't: they read what is saved in quiet.json.gz.
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { gunzipSync, gzipSync } from "node:zlib";
 
 const here = (f: string) => new URL(f, import.meta.url), json = (f: string) => JSON.parse(readFileSync(here(f), "utf8"));
 /** The span ends an hour before the first loan, so that no price of the attack itself is in it. 19 more marks fill the rule's first row. */
@@ -143,12 +143,13 @@ function standing(list: { ts: number; price: string }[], times: number[]) {
 }
 
 if (import.meta.main) {
-  mkdirSync(here("quiet/"), { recursive: true });
+  const saved = existsSync(here("quiet.json.gz")) ? JSON.parse(gunzipSync(readFileSync(here("quiet.json.gz"))).toString()) : {};
   const ASKED = ["cream-2021-10", "uwu-2024-06", "inverse-2022-04", "inverse-2022-06", "resupply-2025-06", "warp-2020-12", "deus-2022-04", "polter-2024-11", "lodestar-2022-12", "moonwell-2026-08", "moola-2022-10", "rho-2024-07", "tectonic-2026-08"], FEEDS = ["venus-2022-05", "blizz-2022-05"];
   const wanted = process.argv.slice(2);
   for (const id of wanted.length ? wanted : [...ASKED, ...FEEDS, "bonzo-2026-07"]) {
     try {
-      writeFileSync(here(`quiet/${id}.json.gz`), gzipSync(JSON.stringify(await (id === "bonzo-2026-07" ? bonzo() : FEEDS.includes(id) ? rounds(id) : asked(id)), null, 1)));
+      saved[id] = await (id === "bonzo-2026-07" ? bonzo() : FEEDS.includes(id) ? rounds(id) : asked(id));
+      writeFileSync(here("quiet.json.gz"), gzipSync(JSON.stringify(saved, null, 1), { level: 9 }));
       console.log(`${id}: saved`);
     } catch (e) { console.error(`${id}: ${e}`); }
   }

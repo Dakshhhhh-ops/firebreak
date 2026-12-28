@@ -2,8 +2,8 @@
 //   node eval/attacks-elsewhere/fetch-quiet-loans.ts [case ...]
 // Needs a network and about an hour. It saves quiet-loans.json; quiet.ts reads that file.
 import { updateJson } from "../../scripts/update-json.ts";
-import { gunzipSync } from "node:zlib";
 import { all, type Call, hex, reader } from "./fetch-quiet.ts";
+import { quiet } from "./quiet.ts";
 
 /** `logs` lists the loans, `node` answers questions about old blocks. `market` is where people deposit and borrow the asset whose price was wrong later. */
 const LENDERS: Record<string, { logs: string; reach: number; batch: number; node: string; ask: number; lender: string; market: string }> = {
@@ -15,7 +15,7 @@ const BORROW = "0x13ed6866d4e1ee6da46f845c46d7e54120883d75c5ea9a2dacc1c4ca8984ab
 const words = (h: string) => h.slice(2).match(/.{64}/g) ?? [], out = new URL("quiet-loans.json", import.meta.url), wanted = process.argv.slice(2);
 
 for (const id of wanted.length ? wanted : Object.keys(LENDERS)) {
-  const l = LENDERS[id], ask = reader([l.node]), list = reader([l.logs]), q = JSON.parse(gunzipSync(readFileSync(new URL(`quiet/${id}.json.gz`, import.meta.url))).toString());
+  const l = LENDERS[id], ask = reader([l.node]), list = reader([l.logs]), q = quiet[id];
   const [answer] = await ask([{ method: "eth_call", params: [{ to: l.lender, data: "0xb0772d0b" }, hex(q.last_block)] }]), markets = words(answer).slice(2).map((w) => "0x" + w.slice(24));
   const loans: any[] = [], calls: Call[] = [];
   for (let b = q.first_block; b <= q.last_block; b += l.reach) calls.push({ method: "eth_getLogs", params: [{ fromBlock: hex(b), toBlock: hex(Math.min(b + l.reach - 1, q.last_block)), address: markets, topics: [BORROW] }] });

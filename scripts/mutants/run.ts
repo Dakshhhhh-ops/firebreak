@@ -349,12 +349,10 @@ function proven(what: Suite | OnWasm): Promise<void> {
 
 function writeTable() {
   const results = loadResults();
-  const names: Record<Suite, string> = { core: 'The rule (firebreak-core)', guardian: 'The guardian', policy: 'The policy engine', door: 'The price door', switch: 'The switch' };
+  const names: Record<Suite, string> = { core: 'The rule (firebreak-core)', guardian: 'The guardian', policy: 'The policy engine', door: 'The lock', switch: 'The switch' };
   const all = Object.keys(names) as Suite[];
   const of = (s: Suite) => MUTANTS.filter((m) => m.suite === s);
   const count = (s: Suite, o?: Verdict['outcome']) => of(s).filter((m) => results.get(m.id)?.outcome === o).length;
-  const cell = (s: string) => s.replaceAll('|', '\\|').replace(/\s+/g, ' ').trim();
-  const code = (s: string) => (s.trim() ? `\`${cell(s)}\`` : '(removed)');
   const runs = [...results.values()].sort((a, b) => a.at.localeCompare(b.at));
   const commits = [...new Set(runs.map((r) => r.commit))];
   const plus = commits.some((c) => c.endsWith('+')) ? ' A plus means: with contracts that were committed after the run. Each result carries a hash of the code it was run on, and counts only while that stays the same.' : '';
@@ -364,36 +362,32 @@ function writeTable() {
       : r.outcome === 'invalid' ? 'didn\'t compile' : `**survived** (${r.against.join(', ')})`;
     return `| ${m.id} | ${m.harm} | ${verdict} |`;
   };
-  const gaps = MUTANTS.filter((m) => m.gap || results.get(m.id)?.outcome === 'survived').map((m) => {
-    const r = results.get(m.id);
-    const now = r?.outcome === 'caught' ? `Now caught by \`${r.by}\`.` : r?.identical ? 'The built contracts are byte for byte the same with it.'
-      : r?.outcome === 'survived' ? 'It still survives.' : r ? 'It doesn\'t compile on this code.' : 'Not run on this code yet.';
-    return `- **${m.id}. ${m.harm}** ${m.gap ?? 'Not judged yet.'} ${now}`;
-  });
+  const missed = MUTANTS.filter((m) => m.gap), open = MUTANTS.filter((m) => results.get(m.id)?.outcome !== 'caught');
   writeFileSync(TABLE, [
     '# Breaking the contracts on purpose',
     '',
-    'Passing tests only mean something if they fail when the code is wrong. So we put real mistakes into the contracts, one at a time, and check whether a test notices. A mistake that no test notices has "survived". It is either harmless or a missing test, and every one is listed below.',
+    'Passing tests only mean something if they fail when the code is wrong. So we put real mistakes into the contracts, one at a time, and check whether a test notices. A mistake that no test notices has "survived". It is either harmless or a missing test, and every one is named on this page.',
     '',
     '| Contract | Mistakes | Caught | Survived | Didn\'t compile | Timed out | Not run yet |',
     '|---|---|---|---|---|---|---|',
     ...all.map((s) => `| ${names[s]} | ${of(s).length} | ${count(s, 'caught')} | ${count(s, 'survived')} | ${count(s, 'invalid')} | ${count(s, 'timed out')} | ${count(s)} |`),
     '',
     ...(runs.length ? [`Run from ${runs[0].at} to ${runs.at(-1)!.at} (UTC), on commit ${commits.map((c) => `\`${c}\``).join(' and ')}, plus the tests we added for the mistakes nobody noticed at first.${plus} The raw results on the final contract code are in \`scripts/mutants/results.jsonl\`; the first core run was on an earlier round and is not in there.`, ''] : []),
-    ...(count('door') + count('switch') ? ["The mistakes in the price door and in the switch have to be put into version 2 of the door and into the present switch. Results from the versions before don't count here.", ''] : []),
+    ...(count('door') + count('switch') ? ["The mistakes in the lock and in the switch have to be put into version 2 of the lock and into the present switch. Results from the versions before don't count here.", ''] : []),
     `We picked the ${MUTANTS.length} mistakes by hand. The counts say how the tests do on these. They are not a coverage figure. A mistake that doesn\'t compile or times out doesn\'t count as caught. The named test is the first one that failed; others may fail too.`,
     '',
-    'Before any result counts, the unbroken code has to pass and a known mistake has to be caught. A mistake that gets past the native tests also has to get past the same tests on the built WASMs. Run it with `node scripts/mutants/run.ts`: it works on a copy and never changes the repo\'s contracts. The parts of the price door and of the switch run on GitHub\'s machines, with [this workflow](../../.github/workflows/mutants.yml). The list is `scripts/mutants/list.ts`, and the script writes this file.',
+    'Before any result counts, the unbroken code has to pass and a known mistake has to be caught. A mistake that gets past the native tests also has to get past the same tests on the built WASMs. Run it with `node scripts/mutants/run.ts`: it works on a copy and never changes the repo\'s contracts. The parts of the lock and of the switch run on GitHub\'s machines, with [this workflow](../../.github/workflows/mutants.yml). `scripts/mutants/list.ts` has every mistake: the line, what we put there, the harm, and why a test missed it at first. `results.jsonl` has the test that noticed it. The script writes this page. [Everything as one table](https://github.com/Dakshhhhh-ops/firebreak/blob/ab98881398de95210327efcbdd7dbcca0dccd8ae/scripts/mutants/README.md#the-rule-firebreak-core), as of 28 December 2026.',
     '',
     '## Nobody noticed at first',
     '',
-    ...(gaps.length ? [`${gaps.length} of the ${MUTANTS.length} got past the tests we had when they were first tried.`, '', ...gaps] : ['None so far.']),
+    `${missed.length} of the ${MUTANTS.length} got past the tests we had when they were first tried. Each showed a missing test, a line that nothing needs, or both.`,
     '',
-    ...all.flatMap((s) => [
-      `## ${names[s]}`, '', '| Id | What goes wrong | Result |', '|---|---|---|', ...of(s).map(row), '',
-      '<details><summary>The exact changes</summary>', '', '| Id | File | Original | Replacement |', '|---|---|---|---|',
-      ...of(s).map((m) => `| ${m.id} | ${m.file.replace('contracts/', '')} | ${code(m.from)} | ${code(m.to)} |`), '', '</details>', '',
-    ]),
+    ...missed.map((m) => `- **${m.id}.** ${m.harm}`),
+    '',
+    '## Not caught',
+    '',
+    ...(open.length ? ['| Id | What goes wrong | Result |', '|---|---|---|', ...open.map(row)] : ['None.']),
+    '',
   ].join('\n'));
 }
 

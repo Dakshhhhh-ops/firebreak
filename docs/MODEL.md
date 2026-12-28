@@ -37,7 +37,7 @@ The job also sets `FIREBREAK_PRICES` to the file with 13 months of prices, and f
 
 ## The runs
 
-**[First run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52192579496), 28 December 2026: disturbed.** 54 of the 160 parts broke off, in every job some. The fault was ours, in the part of `compare.rs` that picks the next amount or price: it multiplied a number near the largest one there is, after a request for exactly that number or after a price that is far too large. It broke off while it was choosing, before the call was made. The other 106 parts compared 1,200,743 calls and found no difference. Its lines are in [`run-1-disturbed.txt`](../eval/model-runs/run-1-disturbed.txt).
+**[First run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52192579496), 28 December 2026: disturbed.** 54 of the 160 parts broke off, in every job some. The fault was ours, in the part of `compare.rs` that picks the next amount or price: it multiplied a number near the largest one there is, after a request for exactly that number or after a price that is far too large. It broke off while it was choosing, before the call was made. The other 106 parts compared 1,200,743 calls and found no difference. Its lines are in [`run-1-disturbed.txt`](https://github.com/Dakshhhhh-ops/firebreak/blob/ab98881398de95210327efcbdd7dbcca0dccd8ae/eval/model-runs/run-1-disturbed.txt).
 
 We corrected those sums. Nothing else changed, so a part that ended must give the same counts again. The whole run was repeated with the same seeds, as rule 3 says.
 
@@ -59,7 +59,7 @@ A test that only compares refusals would say little. Of all calls, 352,155 went 
 | Failed, a loan or collateral taken beside a filled auction, with a debt left | 5,699 |
 | Failed for a reason of Blend's pool or of a token | 219,949 |
 
-The other calls went straight to the pool, or came from the owner. [`run-2-answers.txt`](../eval/model-runs/run-2-answers.txt) has every kind of call with every answer. To count again, from the saved lines of all 160 parts:
+The other calls went straight to the pool, or came from the owner. [`run-2-answers.txt`](https://github.com/Dakshhhhh-ops/firebreak/blob/ab98881398de95210327efcbdd7dbcca0dccd8ae/eval/model-runs/run-2-answers.txt) has every kind of call with every answer. To count again, from the saved lines of all 160 parts:
 
 ```
 bash scripts/count-model-run.sh eval/model-runs/run-2-native.txt

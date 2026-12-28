@@ -23,7 +23,7 @@ The rest, with every transaction that built it, is in [`deployments/testnet-atta
 
 | Version | SHA-256 of its code | Attacked | Its rounds on the branch |
 |---|---|---|---|
-| 1 | `31b70f82a398df59484f9b6ee00f681e69fde41764e39f97e17b091045a1d0b6` | from 27 December 2026, 17:00 UTC, until version 2 took over | [`version-1`](https://github.com/Dakshhhhh-ops/firebreak/tree/attack-log/version-1), with the final count. Its pools: [record](../deployments/archive/door-version-1/testnet-attack.json) |
+| 1 | `31b70f82a398df59484f9b6ee00f681e69fde41764e39f97e17b091045a1d0b6` | from 27 December 2026, 17:00 UTC, until version 2 took over | [`version-1`](https://github.com/Dakshhhhh-ops/firebreak/tree/attack-log/version-1), with the final count. Its pools: [record](https://github.com/Dakshhhhh-ops/firebreak/blob/ab98881398de95210327efcbdd7dbcca0dccd8ae/deployments/archive/door-version-1/testnet-attack.json) |
 | 2 | the one in the table above | since then | [`logs`](https://github.com/Dakshhhhh-ops/firebreak/tree/attack-log/logs) |
 
 **Why the count started again:** version 1 could keep a borrower from ending the liquidation of their own loan. While it refused a price, more collateral or paying back a part was not enough, only paying back everything. On a pool without the lock both are enough.

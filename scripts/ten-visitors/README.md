@@ -19,7 +19,7 @@ Several people may open [the site](https://firebreak-stellar.vercel.app) in the 
 
 In the next three, everybody got a true result at both buttons, but the dry run of the emergency stop stood still in Safari's engine: at 22:48 and 01:31 for three of the ten visitors, at 03:01 for one of the two who tried it. It showed the pause sign and stayed on its first picture. Pressing the button moves the picture under the resting mouse. Safari's engine reports that as a mouse move, and the page then waits, as it does when somebody points at the picture. On a real iPhone we haven't tried it.
 
-We first published the rounds of 22:48 and 01:31 as passed. That was wrong. Our check only asked if some text had changed, and the pause sign was enough. The screenshots showed the truth. The check now waits for the second picture. [A test of the cause](runs/2026-12-28-0316-dry-run-stands-still/trouble.json) shows the dry run standing still in all three visitors with Safari's engine, and moving in all three once such empty mouse moves are ignored. The page ignores them since 04:29 UTC. In both rounds since then, the two visitors with Safari's engine who tried the dry run saw it move.
+We first published the rounds of 22:48 and 01:31 as passed. That was wrong. Our check only asked if some text had changed, and the pause sign was enough. The screenshots showed the truth. The check now waits for the second picture. [A test of the cause](https://github.com/Dakshhhhh-ops/firebreak/blob/ab98881398de95210327efcbdd7dbcca0dccd8ae/scripts/ten-visitors/runs/2026-12-28-0316-dry-run-stands-still/trouble.json) shows the dry run standing still in all three visitors with Safari's engine, and moving in all three once such empty mouse moves are ignored. The page ignores them since 04:29 UTC. In both rounds since then, the two visitors with Safari's engine who tried the dry run saw it move.
 
 This is the table of the last round. The ten came 25 seconds apart, waited on the lock page, and pressed the big button within 8 seconds.
 
@@ -67,7 +67,7 @@ We ran the sleeping phone twice. The first time the browser had not really put t
 
 **Only looking.** Twice the ten walked through the next version without pressing the attack buttons, at 21:09 and 23:25 UTC. The second time they came 25 seconds apart, and nine finished every step. For Firefox on the big screen, GitHub answered 503 when the page asked for the newest count of the attack log. The page said that it couldn't read the count, and the rest of the tour worked.
 
-The logs of all rounds are in [scripts/ten-visitors/runs](runs). This counts one again, and asks the test network about every transaction: `node scripts/ten-visitors/visitors.ts table scripts/ten-visitors/runs/2026-12-28-0836-online`. An older round is one `.jsonl` file: `visitors.ts unpack <file>` makes its folder again. It needs `npm ci` in packages/sdk and in scripts/ten-visitors.
+The logs of all rounds are in [scripts/ten-visitors/runs](https://github.com/Dakshhhhh-ops/firebreak/tree/ab98881398de95210327efcbdd7dbcca0dccd8ae/scripts/ten-visitors/runs). This counts one again, and asks the test network about every transaction: `node scripts/ten-visitors/visitors.ts table scripts/ten-visitors/runs/2026-12-28-0836-online`. An older round is one `.jsonl` file: `visitors.ts unpack <file>` makes its folder again. It needs `npm ci` in packages/sdk and in scripts/ten-visitors.
 
 ## The rules, written before the first run
 
