@@ -99,8 +99,8 @@ test("the attack log shows a loss, a refused honest loan and an old count as cle
 test("the count for an earlier door stays on the page", () => {
   const lost = { ...log, ways: [{ ...log.ways[0], through_door: n(99, 3) }] };
   const h = shown({ ...log, earlier: [lost, {}] });
-  expect(h.split("earlier version of the door").length - 1).toBe(1);
-  expect(h).toContain("an earlier version of the door 199 times, until 28 Dec 2026, 05:55 UTC. It paid out $3,000, in 3 attacks.");
+  expect(h.split("earlier version of the lock").length - 1).toBe(1);
+  expect(h).toContain("an earlier version of the lock 199 times, until 28 Dec 2026, 05:55 UTC. It paid out $3,000, in 3 attacks.");
 });
 
 test("a log without attacks, or one that doesn't add up, is not shown", () => {

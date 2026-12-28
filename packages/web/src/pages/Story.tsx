@@ -12,7 +12,7 @@ const { app, copies } = story;
 const repo = "https://github.com/Dakshhhhh-ops/firebreak";
 const file = repo + "/blob/main/";
 const audiences: [string, ReactNode, string, string][] = [
-  ["You open a pool", <><code>node scripts/new-pool.ts</code> opens one with the lock, on the test network.</>, "Read how", file + "docs/DOOR.md#open-a-pool-with-the-door"],
+  ["You open a pool", <><code>node scripts/new-pool.ts</code> opens one with the lock, on the test network.</>, "Read how", file + "docs/NEW-POOL.md"],
   ["You own an open pool", "See if the lock fits, and what it would check.", "Check your pool", "#/check"],
   ["You make an app", <>Loans have to go through the lock.{app && ` Blend's own web app needed ${app.lines} lines in ${app.files} files.`}</>, "See the change", file + "examples/blend-ui/README.md"],
 ];

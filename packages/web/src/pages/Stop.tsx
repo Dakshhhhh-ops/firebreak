@@ -27,7 +27,7 @@ const records = cases.map(([prefix]) => {
   return matches.length === 1 ? matches[0] : undefined;
 });
 const questions = [
-  ["What if the loan lands first?",`A later stop cannot undo a loan. In one-on-one testnet trials, ${oneOnOne ?? "the ordering varied"}. The price door checks the price inside the loan. Where the owners can only set the pool's status, it needs a second small contract. It still fails if both of its sources report false prices.`,"Inspect the race","#/evidence/prepared"],
+  ["What if the loan lands first?",`A later stop cannot undo a loan. In one-on-one testnet trials, ${oneOnOne ?? "the ordering varied"}. The lock checks the price inside the loan. Where the owners can only set the pool's status, it needs a second small contract. It still fails if both of its sources report false prices.`,"Inspect the race","#/evidence/prepared"],
   ["Can repeated alarms lock a pool?", "A duplicate trigger cannot extend the original hold. Three openings in an hour flag a review. Persistent bad prices can still restrict borrowing, so the watcher escalates to operators instead of reopening on a timer.","Read the limits","#/limits"],
   ["What happens when a watcher goes offline?", "A second watcher can request the same check. We alternated outages across 20 cycles in one local test process. After restart the watcher fills gaps in its SQLite journal from the contract and resumes notices.","Read the recovery procedure",repo+"/blob/main/docs/OPERATIONS.md"],
   ["What if two prices agree but nobody will buy?", "Then Firebreak doesn't notice. It compares prices. It doesn't measure how much can be sold at them.","Read the limits","#/limits"],

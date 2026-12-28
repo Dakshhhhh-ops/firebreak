@@ -17,9 +17,9 @@ export function Door({ arg }: { arg: string }) {
   return (
     <div className="door">
       <header className="page-head">
-        <p className="kicker">The price door</p>
+        <p className="kicker">The lock</p>
         <h1>This pool checks the price before it lends</h1>
-        <p className="lede">To borrow, you leave something valuable with the pool, and its price decides how much you get. If that price has jumped past the owners' limit, our contract, the price door, refuses the loan. The check and the loan are one transaction, so nobody has to be faster than an attacker, and no bot has to run.</p>
+        <p className="lede">To borrow, you leave something valuable with the pool, and its price decides how much you get. If that price has jumped past the owners' limit, our contract, the lock (price door in the code), refuses the loan. The check and the loan are one transaction, so nobody has to be faster than an attacker, and no bot has to run.</p>
         <p><strong>Test network, fake money.</strong> {door?.run && <>At the same wrong price, a pool without it lent {lentIn(door.run, "open")}, and an equal pool with it lent {lentIn(door.run, "door")}. </>}No outside firm has audited it, and no real pool uses it.</p>
       </header>
       {door && <Try d={door} />}
@@ -126,7 +126,7 @@ export function February({ d, run }: { d: Record_; run: Recorded }) {
           </div>
         ))}
       </div>
-      <p className="muted">Asking the pool with Firebreak directly, past the door, fails too. All {run.loans.length} were {run.loans.every((l) => verdict(l.straight.answer, l.straight.usd) === "refused") ? "refused" : "not refused"}: {run.loans.map((l, i) => <span key={i}>{i > 0 && ", "}<Tx hash={l.straight.tx.hash} /></span>)}</p>
+      <p className="muted">Asking the pool with Firebreak directly, past the lock, fails too. All {run.loans.length} were {run.loans.every((l) => verdict(l.straight.answer, l.straight.usd) === "refused") ? "refused" : "not refused"}: {run.loans.map((l, i) => <span key={i}>{i > 0 && ", "}<Tx hash={l.straight.tx.hash} /></span>)}</p>
     </Section>
   );
 }
@@ -135,17 +135,17 @@ function OneOfEach({ d, run }: { d: Record_; run: Recorded }) {
   const refused = run.loans[1].door, { records, max_dev_bps } = d.policy;
   if (verdict(refused.answer, refused.usd) !== "refused") return null;
   return (
-    <Section id="one" title="One refused loan, one honest loan" note={<p>Both went through the door, in the same recorded run.</p>}>
+    <Section id="one" title="One refused loan, one honest loan" note={<p>Both went through the lock, in the same recorded run.</p>}>
       <div className="pair">
         <div className="answer-box held">
           <h3>Refused: {usd(d.loans[1].usd)} at the wrong price</h3>
           <p>The price had jumped past the owners' limit. It said ${d.prices.bad}. The middle of the {records} prices before it was ${d.prices.normal}, and the owners allow {max_dev_bps / 100}% more or less.</p>
-          <p>The door's answer on the ledger: <code>Refused, Abnormal</code>. <Tx hash={refused.tx.hash} /></p>
+          <p>The lock's answer on the ledger: <code>Refused, Abnormal</code>. <Tx hash={refused.tx.hash} /></p>
         </div>
         <div className="answer-box held">
           <h3>Lent: {usd(run.honest.usd)} at the normal price</h3>
-          <p>The price said ${d.prices.normal}, and a second price source agreed. So the door let the loan through.</p>
-          <p>The door's answer on the ledger: <code>Done</code>. <Tx hash={run.honest.tx.hash} /></p>
+          <p>The price said ${d.prices.normal}, and a second price source agreed. So the lock let the loan through.</p>
+          <p>The lock's answer on the ledger: <code>Done</code>. <Tx hash={run.honest.tx.hash} /></p>
         </div>
       </div>
     </Section>
@@ -170,7 +170,7 @@ export function LogTable({ s, offline, now }: { s: AttackLog; offline: boolean; 
   const money = (c: Omit<Count, "last_tx">) => <td className={c.paid ? "bad" : "good"}>{usdShort(c.usd).replace("\u00a0", " ")}</td>;
   const old = now - Date.parse(s.made_at) > 3_600_000, lost = s.honest.asked - s.honest.paid - s.honest.refused;
   return (
-    <Section id="log" title="The attack log" note={<p>A program attacks two more test pools about every five minutes, equal except for the door. Every attack is written down, whoever wins. We wrote <a href={`${REPO}/blob/main/docs/ATTACK-LOG.md`}>the rules</a> before the first round. <a href={`${REPO}/tree/attack-log`}>Every round</a> is public.</p>}>
+    <Section id="log" title="The attack log" note={<p>A program attacks two more test pools about every five minutes, equal except for the lock. Every attack is written down, whoever wins. We wrote <a href={`${REPO}/blob/main/docs/ATTACK-LOG.md`}>the rules</a> before the first round. <a href={`${REPO}/tree/attack-log`}>Every round</a> is public.</p>}>
       <div className="count">
         <p><strong>We attacked the pool with Firebreak {int(withDoor(s).attempts)} times, in {s.ways.length} different ways, with no bot running. It paid out {got(withDoor(s))}.</strong></p>
         <table className="duel">
@@ -183,18 +183,18 @@ export function LogTable({ s, offline, now }: { s: AttackLog; offline: boolean; 
         </table>
       </div>
       <details>
-        <summary>Past the door and through it, with the last transactions</summary>
+        <summary>Past the lock and through it, with the last transactions</summary>
         <Table stack label="Attacks that got money out, by place">
-          <thead><tr><th>Attack at the wrong price</th><th>{WITHOUT}</th><th>{WITH}, past the door</th><th>{WITH}, through the door</th></tr></thead>
+          <thead><tr><th>Attack at the wrong price</th><th>{WITHOUT}</th><th>{WITH}, past the lock</th><th>{WITH}, through the lock</th></tr></thead>
           <tbody>
-            {s.ways.map((w) => <tr key={w.way}><td className="lead">{w.label[0].toUpperCase() + w.label.slice(1)}</td><td data-l="Without">{last(w.open)}</td><td data-l="With, past the door">{last(w.straight)}</td><td data-l="With, through it">{last(w.through_door)}</td></tr>)}
+            {s.ways.map((w) => <tr key={w.way}><td className="lead">{w.label[0].toUpperCase() + w.label.slice(1)}</td><td data-l="Without">{last(w.open)}</td><td data-l="With, past the lock">{last(w.straight)}</td><td data-l="With, through it">{last(w.through_door)}</td></tr>)}
           </tbody>
         </Table>
         <p>Where security was taken out, it was the attacker's own. It should have stayed in the pool for the debt. {s.honest.last_tx && <>The last honest loan: <Tx hash={s.honest.last_tx} />. </>}The pools: <ContractLink id={s.open_pool} /> without Firebreak, <ContractLink id={s.door_pool} /> with it.</p>
       </details>
       <p>{offline ? "The newest count can't be read right now. This one was made" : "Counted"} on {utc(s.made_at)}{!offline && old && ", more than an hour ago, so it is behind"}. {int(s.rounds)} rounds since {utc(s.started_at)}, the last one on {utc(s.last_round_at)}. In {int(s.disturbed)} of them something got in the way, and they still count. {int(s.unfinished)} more never finished, and {int(s.not_landed)} attacks never reached the network in time.</p>
-      {s.earlier.map((e) => <p key={e.door}>Before that we attacked an earlier version of the door {int(withDoor(e).attempts)} times, until {utc(e.last_round_at)}. It paid out {got(withDoor(e))}.</p>)}
-      <p><strong>Not attacked here,</strong> because we know they get through or the door doesn't cover them: a price pushed up slowly, two price sources that are wrong together, and liquidations.</p>
+      {s.earlier.map((e) => <p key={e.door}>Before that we attacked an earlier version of the lock {int(withDoor(e).attempts)} times, until {utc(e.last_round_at)}. It paid out {got(withDoor(e))}.</p>)}
+      <p><strong>Not attacked here,</strong> because we know they get through or the lock doesn't cover them: a price pushed up slowly, two price sources that are wrong together, and liquidations.</p>
     </Section>
   );
 }
@@ -215,10 +215,10 @@ export function OpenPools({ story }: { story: unknown }) {
 
 function Limits({ loss }: { loss?: Step }) {
   const limits: [string, ReactNode][] = [
-    ["It needs full control of the pool.", "The door has to be the pool's admin. Where the owners can only set the pool's status, it needs a second contract and stops less. A pool can have the door or our emergency stop, not both."],
+    ["It needs full control of the pool.", "The lock has to be the pool's admin. Where the owners can only set the pool's status, it needs a second contract and stops less. A pool can have the lock or our emergency stop, not both."],
     ["Apps have to borrow through our contract.", "Blend's own page and other apps can't borrow from such a pool until they do."],
     ["It needs a second price source.", "If that one goes silent, nobody can borrow, and people in debt have to pay everything back before they can take their security out."],
-    ["Some wrong prices get through.", <>A price pushed up slowly, or two sources that are wrong together. Then only a limit on what may leave in an hour is left. {loss && <>We recorded that as well: with both sources wrong, the door lent {usd(loss.usd)}. <Tx hash={loss.tx.hash} /></>}</>],
+    ["Some wrong prices get through.", <>A price pushed up slowly, or two sources that are wrong together. Then only a limit on what may leave in an hour is left. {loss && <>We recorded that as well: with both sources wrong, the lock lent {usd(loss.usd)}. <Tx hash={loss.tx.hash} /></>}</>],
     ["It doesn't see liquidations.", "When a borrower's security looks too small, others may buy it at a discount. At a wrong price that still happens."],
     ["After a real crash, people in debt have to wait.", "They can't borrow more or take security out until the new price counts as normal. With the settings here that takes about 50 minutes."],
     ["Somebody can block new loans for one to two hours.", "The hourly limit counts for the whole pool. Anybody with enough security can use it up on purpose, for little more than fees."],

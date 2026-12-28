@@ -56,7 +56,7 @@ export const Limits = () => (
       <h1>What Firebreak doesn't protect you from</h1>
       <p className="lede">Read this before giving it any authority. These limits come from how the method works, and more engineering time won't remove most of them.</p>
     </header>
-    <Section id="lock" title="Limits of the lock" note={<p>The lock is our <a href="#/door">price door</a>. The full list is in <a href={`${REPO}/DOOR.md#limits`}>docs/DOOR.md</a>.</p>}>
+    <Section id="lock" title="Limits of the lock" note={<p><a href="#/door">The lock</a> is called the price door in the code. The full list is in <a href={`${REPO}/DOOR.md#limits`}>docs/DOOR.md</a>.</p>}>
       <dl className="limits">{LOCK.map(([t, d]) => <div key={t}><dt>{t}</dt><dd>{d}</dd></div>)}</dl>
     </Section>
     <Section id="limits" title="Limits of the emergency stop" note={<p>How often each one shows up in tests is on the <a href="#/evidence">evidence page</a>.</p>}>
