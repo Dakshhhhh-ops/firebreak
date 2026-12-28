@@ -1111,8 +1111,13 @@ fn memory(prices: u32, others: u32) -> [[i64; 2]; 3] {
             None if t.door.installed() => (&t.door.address, all),
             None => (&w.pool.address, all),
         };
-        // Only the built files are in the entries.
-        let fresh = wasm("firebreak_door").map_or(0, |_| on_a_new_ledger(e, at, &args));
+        // Entries hold no native code: not the source's, and not the test's backstop on Blend.
+        let files = wasm("firebreak_door").is_some() && firebreak_fixtures::on_blnt();
+        let fresh = if files {
+            on_a_new_ledger(e, at, &args)
+        } else {
+            0
+        };
         e.cost_estimate().budget().reset_unlimited();
         done(&list);
         [e.cost_estimate().resources().mem_bytes, fresh]
