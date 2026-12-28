@@ -133,7 +133,8 @@ function Opening({ own, busy, trouble }: { own: Mine; busy: boolean; trouble: st
   }, [busy]);
   const steps = PARTS.flatMap(([, ids]) => ids), done = steps.filter((id) => own.book[id]?.done).length, at = PARTS.findIndex(([, ids]) => ids.some((id) => !own.book[id]?.done)), seconds = Math.round((busy ? now : own.spent) / 1000);
   return (
-    <section className="play" ref={top} aria-label="Your pool is being opened">
+    <section className="play" ref={top} aria-labelledby="own-opening">
+      <h2 id="own-opening">Your pool is being opened</h2>
       <p className="own-big"><strong>{seconds} s</strong> <span>{done} of {steps.length} steps done</span></p>
       <p className="said" role="status">{trouble ? `${trouble} What is finished stays finished.` : busy ? (at < 0 ? "Checking your pool on the network." : `${PARTS[at][0]}.`) : "You left in the middle. What was finished is still there."}</p>
       {busy && seconds > LONG && <p>This takes longer than usual, because the test network is slow. You can leave this page open, or come back later and go on.</p>}
