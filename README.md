@@ -92,10 +92,11 @@ bash scripts/verify.sh
 
 ## What we tested
 
-- 118,800 systematic calls at a false price, on Blend's own pool code: nobody who still owed something got a loan or collateral. 425,647 random calls by five people who set both prices: no loss was larger than the ceiling counted. In [1,085,309 more](docs/MODEL.md) a second program gave the same answers. [That run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52169658305) failed, for a wrong set-up in one other test. Corrected, [all 83 tests pass](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52178293903) and catch all 61 mistakes we [planted](docs/MUTANTS.md).
+- 118,800 systematic calls at a false price, on Blend's own pool code: nobody who still owed something got a loan or collateral. 425,647 random calls by five people who set both prices: no loss was larger than the ceiling counted. GitHub marks [the run with these two counts](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52169658305) as failed, for a wrong set-up in one other test. Corrected, [all 83 tests pass](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52178293903) and catch all 61 mistakes we [planted](docs/MUTANTS.md).
+- In 1,085,309 more calls a [second program](docs/MODEL.md) gave the same answers.
 - [Ten simulated users](docs/TEN-USERS.md) on the test network, twice for four hours: all 18,366 calls were answered as the rules say, no coin was missing. While both price sources lied, one pool lent $12,493 that nothing covered.
 - A program checked the rule and the lock's arithmetic for every possible input within stated bounds: [what is proven and what isn't](docs/PROOFS.md).
-- Of 912 real loans at three pools, 17 to 27 December 2026, the price check would have passed 874. The other 38 it could not judge, and the lock would refuse those. [How](eval/real-loans/README.md).
+- Of 912 real loans at three pools, 17 to 27 December 2026, the price check would have passed 874. The other 38 it could not judge, and the lock would refuse those. 760 were repaid in the same transaction. [How](eval/real-loans/README.md).
 - Five tools of others: 185 findings. We fixed 17 and left 168, for [reasons](docs/OUTSIDE-CHECKS.md) nobody outside has checked.
 - Until 12 January 2027 a program attacks two such pools about every five minutes. [The count](https://github.com/Dakshhhhh-ops/firebreak/tree/attack-log):
 
