@@ -72,7 +72,7 @@ stellar contract invoke --id my-vault --source my-vault-tester --network testnet
 
 Now a vault of your own is on the test network, with its own copy of the check: its address is `engine` in the last answer. The two feeds are our test feeds, and anybody can make them lie: `stellar contract invoke --id <feed> --source my-vault-tester --network testnet -- stage --bad true`. Then change `src/lib.rs` into what your app does. `overflow-checks` must stay on. [GitHub runs these commands](../.github/workflows/any-app.yml) in an empty folder.
 
-The fixed commit means that nothing changes under your app unless you change it. On the main network this can't run as it is: nobody has put the code of the check there.
+The fixed commit means that nothing changes under your app unless you change it. On the main network this can't run as it is, because [something is missing there](#what-is-missing-for-the-main-network).
 
 | Error | Meaning |
 |---|---|
@@ -108,7 +108,18 @@ The same loan at both sample vaults, one after the other, as the test network me
 | Entries read | 9 | 14 | |
 | Fee, in test XLM | 0.0009 | 0.0011 | |
 
-That is for one asset with two light test feeds. A real feed needs more, and we haven't measured one here. `node scripts/any-app.ts cost` repeats it with a new wallet.
+That is for one asset with two light test feeds. `node scripts/any-app.ts cost` repeats it with a new wallet.
+
+A real feed needs more. The same second loan on [a copy of the main network's real feeds](#on-a-copy-of-the-real-feeds), counted by Stellar's test host:
+
+| | Takes the newest price | Asks the check |
+|---|---|---|
+| Instructions | 2.4 million | 12.0 million |
+| Memory | 2.9 MB | 5.6 MB |
+| Entries read | 11 | 40 |
+| Fee without storage, in XLM | 0.0019 | 0.0026 |
+
+The two tables don't compare line by line. In the second one the signatures are simulated, the tokens are stand-ins of ours, and the fee comes from the test host's price list and not from a network.
 
 ## How we tested it
 
@@ -117,6 +128,32 @@ All in [one run on GitHub](https://github.com/Dakshhhhh-ops/firebreak/actions/ru
 - **22 tests** of the library inside the two samples, on the source and again on the built file. They cover each error, a false price in both sources, one that fills the window, a silent source, a short dip and a fall that nobody shows.
 - **Random calls and prices:** 2,000 cases for each sample, on the built files. A second calculation in the test says what each call has to answer. We found no difference.
 - **40 planted mistakes,** 19 in the library, 13 in the vault and 8 in the sale. The tests noticed all 40. [The list](../scripts/mutants/any-app.ts).
-- Not tested: a real price feed, and two assets in one app.
+- **4 tests on a copy of the real feeds,** in [a later run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52389440907), job `real-feeds`. The next part has the results.
+- Not tested: a transaction on the main network, and two assets in one app.
+
+### On a copy of the real feeds
+
+The built sample vault runs on a copy of the main network's real feeds: the code and the data of Reflector's feed for Stellar's own exchange and of RedStone's contract, as they were on 27 December 2026 at 20:11 UTC ([the copy](../eval/second-sources/contracts.json), [the test](../crates/replay-lab/tests/second_sources/any_app.rs)). It lends USDC against XLM. The false prices are written into the copy. Nothing was sent to the main network.
+
+| What happens in the copy | The vault that asks the check |
+|---|---|
+| Nothing, the real prices | Lends |
+| One source is 19% too high or too low, Reflector or RedStone | Refuses, 7302 |
+| Reflector was 19% too low for one round, and is right again | **Refuses honest people** who borrow close to the limit, because `low` remembers it |
+| Both sources are 19% too high | Refuses to lend too much for 20 rounds, and still serves honest loans. **From the 21st round on it pays too much** |
+| RedStone has written no XLM price for more than ten minutes | Refuses everybody, 7304, until the next one |
+| The security is EURC instead of XLM | **Refuses everybody,** 7304 |
+
+The vault that takes the newest price paid too much at the first false high price of Reflector.
+
+**`tested_rule` doesn't work for EURC with RedStone.** RedStone writes that price when it has moved by 0.1%, or after 12 hours, and the rule takes none that is older than ten minutes. In the copy it was two hours old. **XLM has less to spare than it seems:** RedStone writes it after ten minutes at the latest, and its [longest silence](../eval/second-sources/README.md) since 10 November was 11 minutes. So the check now and then refuses XLM for a moment as well.
+
+## What is missing for the main network
+
+1. **An audit.** Nobody outside the project has checked this code, and we have no price for an audit. It comes before everything else here.
+2. **One file on the network:** the code of the check, [`firebreak_policy.wasm`](../deployments/wasm/firebreak_policy.wasm), 34,748 bytes, sha256 `52e56b1268d4677697d0d3d15fedf25517358d7c953ed31d5003216508642ec5`. On 28 December 2026 it wasn't there (ledger 66,240,256). Anybody could upload it, once for all apps, and nobody has to trust who did: `own_engine` asks for exactly this hash.
+3. **The fee for that:** the network would ask for 48.5 XLM and keep about 42, by a [dry run](../eval/install-costs.json) that signed and sent nothing. It pays for the first 120 days of storage. After that the code costs about 128 XLM a year, at the storage price of the test network. Your own contract's code comes on top.
+
+The library and `tested_rule` name no network and no address of the test network. The sample vault asks both feeds for a token by its address. Reflector's feed of outside prices uses short names instead, so an app that wants that one passes its own names to `tested_rule`.
 
 The check itself is the file that the lock uses, `52e56b1268d4677697d0d3d15fedf25517358d7c953ed31d5003216508642ec5`. Its tests are in [VERIFICATION.md](VERIFICATION.md).
