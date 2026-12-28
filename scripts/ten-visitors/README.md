@@ -67,7 +67,7 @@ We ran the sleeping phone twice. The first time the browser had not really put t
 
 **Only looking.** Twice the ten walked through the next version without pressing the attack buttons, at 21:09 and 23:25 UTC. The second time they came 25 seconds apart, and nine finished every step. For Firefox on the big screen, GitHub answered 503 when the page asked for the newest count of the attack log. The page said that it couldn't read the count, and the rest of the tour worked.
 
-The logs of all rounds are in [scripts/ten-visitors/runs](runs). This counts one again, and asks the test network about every transaction: `node scripts/ten-visitors/visitors.ts table scripts/ten-visitors/runs/2026-12-28-0836-online`. It needs `npm ci` in packages/sdk and in scripts/ten-visitors.
+The logs of all rounds are in [scripts/ten-visitors/runs](runs). This counts one again, and asks the test network about every transaction: `node scripts/ten-visitors/visitors.ts table scripts/ten-visitors/runs/2026-12-28-0836-online`. An older round is one `.jsonl` file: `visitors.ts unpack <file>` makes its folder again. It needs `npm ci` in packages/sdk and in scripts/ten-visitors.
 
 ## The rules, written before the first run
 

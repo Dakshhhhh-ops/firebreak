@@ -3,6 +3,7 @@
 //   node visitors.ts visit <a|b>        sends the visitors of this machine. PLAN holds what plan printed
 //   node visitors.ts links <folder>     opens every link the visitors saw, once
 //   node visitors.ts table <folder>     counts the saved visits again and looks up every transaction on the test network
+//   node visitors.ts unpack <file>      makes the folder of an older round again from its .jsonl, which holds one log per line
 import { appendFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium, devices, firefox, webkit, type BrowserContextOptions, type BrowserType, type LaunchOptions, type Locator, type Page } from 'playwright';
@@ -462,5 +463,13 @@ if (import.meta.main) {
   else if (command === 'visit') await visit(arg);
   else if (command === 'links') await links(arg);
   else if (command === 'table') await table(arg);
-  else throw new Error('plan, visit <a|b>, links <folder> or table <folder>');
+  else if (command === 'unpack') {
+    const folder = arg.replace(/\.jsonl$/, '');
+    if (folder === arg) throw new Error('unpack needs a .jsonl file');
+    mkdirSync(folder);
+    for (const line of readFileSync(arg, 'utf8').trimEnd().split('\n')) {
+      const { file, content } = JSON.parse(line);
+      writeFileSync(join(folder, file), JSON.stringify(content, null, 1) + '\n');
+    }
+  } else throw new Error('plan, visit <a|b>, links <folder>, table <folder> or unpack <file>');
 }
