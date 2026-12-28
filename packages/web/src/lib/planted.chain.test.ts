@@ -254,6 +254,6 @@ test("the faucet's answer counts only with a transaction in it", async () => {
   const answers = [() => Response.json({ hash: "f00" }, { status: 500 }), () => Response.json({}), () => Response.json(null), () => new Response("busy"), () => { throw new TypeError("Failed to fetch"); }];
   for (const answer of answers) {
     ask.mockImplementation(async () => answer());
-    await expect(page.fund(WHO)).rejects.toThrow(/^Friendbot, the testnet faucet, didn't answer\. Try again in a minute\.$/);
+    await expect(page.fund(WHO)).rejects.toThrow(/^Stellar's faucet, [^.]* doesn't answer right now\. [^.]*\. Try again in a minute\.$/);
   }
 });

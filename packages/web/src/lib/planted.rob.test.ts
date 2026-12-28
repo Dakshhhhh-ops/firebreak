@@ -76,7 +76,7 @@ test("each answer that is no proof has its own words", async () => {
 });
 
 test("an error that is no error object is told too, and a lost network is called that", async () => {
-  for (const [thrown, told] of [["plain words", "plain words"], [null, "null"], [new Error("x timeout y"), "The test network can't be reached right now."], [new Error("status code 503"), "The test network can't be reached right now."], [new Error("Network Error"), "The test network can't be reached right now."]] as const) {
+  for (const [thrown, told] of [["plain words", "plain words"], [null, "null"], [new Error("x timeout y"), "Stellar's test network doesn't answer right now. That has nothing to do with our lock."], [new Error("status code 503"), "Stellar's test network doesn't answer right now. That has nothing to do with our lock."], [new Error("Network Error"), "Stellar's test network doesn't answer right now. That has nothing to do with our lock."]] as const) {
     net.s = net.start();
     net.s.throws = { e: thrown };
     expect((await visit()).run.trouble).toBe(told);

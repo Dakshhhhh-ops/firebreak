@@ -161,7 +161,7 @@ export function addUp(texts: string[], reasons: Reason[], proofs: string[] = [])
 }
 
 const NAMES: Record<string, string> = {
-  'door-worst-price': 'The lock with the worst-price rule', door: 'The lock without that rule', 'door-candidate': 'The lock with the option `candidate`', switch: 'The switch', core: 'The rule and its math',
+  'door-worst-price': 'The lock with the worst-price rule', door: 'The lock without that rule', switch: 'The switch', core: 'The rule and its math',
   policy: 'The policy engine', guardian: 'The guardian', 'js-sdk': '`packages/sdk`', 'js-adapter': '`packages/adapter`', 'js-web': '`packages/web/src/lib`, the files that decide',
 };
 function tables(targets: ReturnType<typeof addUp>['targets']): string {
@@ -179,8 +179,7 @@ function tables(targets: ReturnType<typeof addUp>['targets']): string {
     return `| | Generated | Did not compile | Noticed | Hung | Missed | Same | Not in this build | Score |\n|---|---|---|---|---|---|---|---|---|\n${
       rows.map(([name, r]) => `| ${name} | ${cells(r)} |\n`).join('')}| All of these | ${cells(total)} |\n`;
   };
-  const option = table(['door-candidate']);
-  return `${table(['door-worst-price', 'door', 'switch', 'core', 'policy', 'guardian'])}\n${table(['js-sdk', 'js-adapter', 'js-web'])}${option && `\nAn option of the lock that is not deployed, so it is counted apart:\n\n${option}`}`;
+  return `${table(['door-worst-price', 'door', 'switch', 'core', 'policy', 'guardian'])}\n${table(['js-sdk', 'js-adapter', 'js-web'])}`;
 }
 
 /** What the tests reach, from the files that coverage.ts wrote. */

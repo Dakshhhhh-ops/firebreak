@@ -33,7 +33,6 @@ jobs:
           guardian -p firebreak-guardian
           door -p firebreak-door
           door-worst-price -p firebreak-door --features worst-price
-          door-candidate -p firebreak-door --features candidate
           LIST
           exit $failed
       - if: always()

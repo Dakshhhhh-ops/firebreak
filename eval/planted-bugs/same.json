@@ -16,7 +16,7 @@
  },
  {
   "target": "door-worst-price",
-  "mistake": "contracts/firebreak-door/src/lib.rs:383:28: replace > with >= in covered",
+  "mistake": "contracts/firebreak-door/src/lib.rs:535:28: replace > with >= in covered",
   "reason": "Differs only if the amount is 0, and 0 times the low or the high price is 0."
  },
  {
