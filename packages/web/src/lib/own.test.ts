@@ -185,7 +185,7 @@ test("everything a visitor can do, with the answers of the lock, and the same li
   expect(log().at(-1)).toEqual(["one", "Done", 8000]);
   expect(own.current().own!.log.at(-1)!.out).toBe(true);
   // What the page "Run it yourself" keeps.
-  expect(JSON.parse(store["firebreak.run"]).done.open).toMatchObject({ result: "Without the lock your pool paid $8,000 at a false price", txs: [expect.any(String), expect.any(String)] });
+  expect(JSON.parse(store["firebreak.run"]).done.open).toMatchObject({ result: "Without the lock your pool paid $8,000 at a false price.", txs: [expect.any(String), expect.any(String)] });
   const sent = net.s.sent.length;
   await until(own.act("out"));
   expect([own.current().trouble, net.s.sent.length]).toEqual(["The lock is out already.", sent]);
