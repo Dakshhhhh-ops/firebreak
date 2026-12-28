@@ -36,7 +36,7 @@ export function Attack({ d, run, auto }: { d: Door; run: Recorded; auto?: boolea
     setAt(still ? end : start);
     stage.current?.scrollIntoView({ block: "nearest", behavior: still ? "auto" : "smooth" });
   }
-  // "Play the recorded attack" on the start page leads here.
+  // #/replay/play plays it at once.
   useEffect(() => { if (auto) play(); }, [auto]);
 
   return (

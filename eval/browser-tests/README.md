@@ -17,6 +17,16 @@ So the same transactions also run on [soroban-env-host](https://github.com/stell
 - Prices and the insurance fund are simulated on both sides. On Stellar's side the tokens are the network's own.
 - The cases are random attacks, the page's 14 kinds of test and loans at real past prices. Something else could still differ.
 
+## The copy of a real pool
+
+The page [Copy of a real pool](../../packages/web/src/pages/RealCopy.tsx) uses the same stand-in, with two more of the network's functions, for a copy of Fixed v2.1. It has its own comparison. [One run on GitHub](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52336298833) repeated 52 stories with 919 calls on Stellar's own host: the page's four lies without and with our lock, and lies of 1 to 22 rounds at one source and at both. After every call it compared the answer, what the pool, its price contract, its admin contract, the lock, the policy engine and the contract in between have stored, and what the pool, our three contracts and the made-up people hold. There was no difference. `real-copy.json` holds the counts.
+
+- Simulated on both sides: the two price sources, the insurance fund and all signatures. On Stellar's side the tokens are the network's own.
+- Not compared: fees, limits, events, and how long data is kept.
+- It is one pool at one moment. Two earlier runs that day did report differences. Both came from the comparison program: it had not written down the first money given to a borrower, and it had not opened the borrowers' balances.
+
+Repeat it with [real-copy.yml](../../.github/workflows/real-copy.yml).
+
 ## Would it notice a difference?
 
 Every run starts with cases that are broken on purpose: one unit too much on one side, a wrong error number, and a lock with a planted mistake on one side. If one of them isn't reported, the run stops there.
