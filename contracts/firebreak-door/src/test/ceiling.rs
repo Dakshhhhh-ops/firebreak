@@ -310,6 +310,23 @@ impl Insurance {
     }
 }
 
+/// The fund, and what it pays with.
+pub fn insurance(t: &T) -> (Address, Address) {
+    let e = &t.w.e;
+    let fund = e.as_contract(&t.pool.address, || -> Address {
+        let s = e.storage().instance();
+        s.get(&Symbol::new(e, "Backstop")).unwrap()
+    });
+    // BLNT Fixed's fund is real in these tests. Its first part here is XLM.
+    if fund != t.w.backstop.address {
+        return (fund, t.w.xlm.clone());
+    }
+    let token = e.register_stellar_asset_contract_v2(t.owner.clone());
+    e.register_at(&fund, Insurance, (token.address(),));
+    StellarAssetClient::new(e, &token.address()).mint(&fund, &(1_000 * UNIT));
+    (fund, token.address())
+}
+
 /// USTRY loses 95% for real. A liquidator pays the 50 dollars that user's collateral
 /// is still worth, and the rest of the debt goes to the insurance fund, which sells
 /// it. Whoever takes that debt over and keeps it needs the door, and it counts.
@@ -317,19 +334,7 @@ impl Insurance {
 fn a_bad_debt_taken_over_counts_like_a_loan() {
     let t = setup();
     let (e, usdc, ustry, xlm) = (&t.w.e, &t.w.usdc, &t.w.ustry, &t.w.xlm);
-    let fund = &e.as_contract(&t.pool.address, || -> Address {
-        let s = e.storage().instance();
-        s.get(&Symbol::new(e, "Backstop")).unwrap()
-    });
-    // BLNT Fixed's fund is real in these tests. Its first part here is XLM.
-    let token = &if *fund != t.w.backstop.address {
-        xlm.clone()
-    } else {
-        let token = e.register_stellar_asset_contract_v2(t.owner.clone());
-        e.register_at(fund, Insurance, (token.address(),));
-        StellarAssetClient::new(e, &token.address()).mint(fund, &(1_000 * UNIT));
-        token.address()
-    };
+    let (fund, token) = &insurance(&t);
     let buyer = Account::new(e, 3, &[usdc, ustry, xlm, token], 1_000 * UNIT);
     t.direct(&buyer, &[(SUPPLY_COLLATERAL, xlm, 500)]).unwrap();
     let paid = || t.w.balance(&buyer.address, token);

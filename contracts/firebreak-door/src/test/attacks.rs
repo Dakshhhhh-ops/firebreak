@@ -676,6 +676,31 @@ fn eight_assets_at_once_still_fit_into_a_transaction() {
     assert!(r.contract_events_size_bytes < 12_288);
 }
 
+/// A LIMIT, with and without the worst-price rule. Blend lets a position pass that is worth
+/// exactly the minimum, and the lock's minimum is the largest number there is. One token at
+/// that price is worth it, if the collateral counts in full. So no asset behind the lock may
+/// have a collateral factor of 100%.
+#[test]
+fn collateral_that_counts_in_full_opens_the_pool_at_the_largest_price() {
+    if has_price_contract() {
+        return; // BLNT Fixed's price contract hands on no such number
+    }
+    for percent in [75, 99, 100] {
+        let t = setup();
+        let ustry = &t.w.ustry;
+        let mut config = t.pool.get_reserve(ustry).config;
+        config.c_factor = percent * 100_000;
+        t.door.queue_set_reserve(ustry, &config);
+        t.w.e.ledger().with_mut(|l| l.timestamp += 7 * 86_400);
+        t.pool.set_reserve(ustry);
+        t.rounds(1, i128::MAX, i128::MAX);
+        let list = [(SUPPLY_COLLATERAL, ustry, 1), (BORROW, &t.w.usdc, 100)];
+        assert_eq!(t.min(), CLOSED);
+        let got_past = t.direct(&t.spare, &list).is_ok();
+        assert_eq!(got_past, percent == 100, "{percent}%");
+    }
+}
+
 // ---- the owner's functions
 
 /// Between `propose_admin` and `install` the door does nothing by itself, and nobody

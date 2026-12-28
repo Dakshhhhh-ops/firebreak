@@ -33,6 +33,11 @@ const MISTAKES = [
   { id: 'W23', from: 'DECIMALS - feed_decimals - r.config.decimals', to: 'DECIMALS - r.config.decimals', harm: 'Prices with different decimals are added as if they were the same.' },
   { id: 'W24', from: 'sum = sum.add(&value.mul(&unit));', to: 'sum = value.mul(&unit);', harm: 'Only the last asset counts.' },
   { id: 'W25', from: 'let mut net = has * r.data.b_rate / RATE * r.config.c_factor as i128 / FACTOR;\n        if owes > 0 {', to: 'let mut net = has * r.data.b_rate / RATE * r.config.c_factor as i128 / FACTOR;\n        if owes > 0 && has == 0 {', harm: 'Who has and owes the same asset owes nothing.' },
+  { id: 'W26', from: 'let mut net = has * r.data.b_rate / RATE *', to: 'let mut net = mul_div_up(has, r.data.b_rate, RATE) *', harm: 'Collateral is rounded for the borrower.' },
+  { id: 'W27', from: 'let tokens = mul_div_up(owes, r.data.d_rate, RATE);', to: 'let tokens = owes * r.data.d_rate / RATE;', harm: 'Debt is rounded for the borrower.' },
+  { id: 'W28', from: 'sum >= I256::from_i32(e, 0)', to: 'sum >= I256::from_i128(e, -10i128.pow(35))', harm: 'Ten cents may be missing.' },
+  { id: 'W29', from: 'price_range(e, &c.address, &asset).ok_or(Why::CannotJudge)?', to: 'price_range(e, &c.address, &asset).unwrap_or((100_000_000_000_000, 100_000_000_000_000))', harm: 'Rounds that cannot be read count as one dollar.' },
+  { id: 'W30', from: 'if (0..reserves.len()).any(|i| counted', to: 'if !has(&[FILL_BAD_DEBT]) && (0..reserves.len()).any(|i| counted', harm: 'Bad debt bought from the insurance fund is not checked.' },
 ];
 
 const args = process.argv.slice(2);

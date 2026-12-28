@@ -101,7 +101,7 @@ jobs:
   # Our dry run on copies of two real pools (docs/REHEARSAL.md), with the new file in the place of the door. Real price
   # contracts, real loans: how much memory is left. The copy's sources lie for 20 rounds there, here for 22. And after a
   # lie, an honest loan of the same asset has to wait until the lie is out of the window: 20 rounds instead of 2.
-  # Three real loans at their pool's limit are refused by the rule (eval/worst-price has the same three), so the list
+  # Three real loans in each pool are refused by the rule, the six that eval/worst-price counts, so the list
   # is printed instead of compared.
   copies:
     needs: build

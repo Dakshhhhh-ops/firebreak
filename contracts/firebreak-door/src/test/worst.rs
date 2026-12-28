@@ -6,7 +6,7 @@
 
 use super::{
     attacks::{account, publish},
-    ceiling::cap,
+    ceiling::{cap, insurance},
     compare::{Quotes, QuotesClient},
     search::left_at_the_worst,
     *,
@@ -680,20 +680,118 @@ fn a_price_of_zero_or_less_is_no_price() {
     }
 }
 
-/// The owner's policy says how far back it looks.
+/// A feed whose records say more than the standard asks for.
+#[contract]
+struct Wordy;
+
+#[contracttype]
+struct Trades {
+    price: i128,
+    timestamp: u64,
+    trades: u32,
+}
+
+#[contractimpl]
+impl Wordy {
+    pub fn decimals(_e: Env) -> u32 {
+        14
+    }
+
+    pub fn resolution(_e: Env) -> u32 {
+        ROUND_SECS as u32
+    }
+
+    pub fn prices(e: Env, _asset: Asset, records: u32) -> Option<Vec<Trades>> {
+        let mut all = Vec::new(&e);
+        for i in 0..records as u64 {
+            all.push_back(Trades {
+                price: ONE,
+                timestamp: e.ledger().timestamp() - 20 - i * ROUND_SECS,
+                trades: 1,
+            });
+        }
+        Some(all)
+    }
+}
+
+/// A LIMIT. The engine can read such a feed and the rule can't. Then nobody gets a loan, and
+/// no price is made up.
+#[test]
+fn rounds_that_cannot_be_read_lend_nothing() {
+    for lock in [Deployed, New] {
+        let t = locked(lock);
+        let (ustry, feed) = (&t.w.ustry, t.w.e.register(Wordy, ()));
+        t.set_policy(ustry, &feed, true);
+        t.door.set_rule(ustry, &CAP, &100);
+        t.rounds(1, ONE, ONE);
+        let want = match lock {
+            Deployed => DONE,
+            New => refused(ustry, Why::CannotJudge),
+        };
+        assert_eq!(ask(&t, &t.user, &[(BORROW, &t.w.usdc, 1)]), want);
+    }
+}
+
+/// The insurance fund sells a bad debt while both sources lie about the buyer's collateral.
+#[test]
+fn a_bad_debt_is_not_taken_over_at_a_false_price() {
+    for lock in [Deployed, New] {
+        let t = locked(lock);
+        let (e, usdc, ustry) = (&t.w.e, &t.w.usdc, &t.w.ustry);
+        let (fund, token) = &insurance(&t);
+        let assets = [usdc, ustry, &t.w.xlm, token];
+        let buyer = Account::new(e, 3, &assets, 1_000 * UNIT);
+        t.direct(&buyer, &[(SUPPLY_COLLATERAL, ustry, 100)])
+            .unwrap();
+
+        // USTRY really loses 95%. `user` is liquidated, and half of the debt is left over.
+        let low = ONE / 20;
+        t.rounds(1, low, low);
+        let (debt, collateral) = (vec![e, usdc.clone()], vec![e, ustry.clone()]);
+        let user = &t.user.address;
+        t.pool.new_auction(&0, user, &debt, &collateral, &100);
+        t.rounds(5, low, low);
+        let whole = [
+            (FILL_LIQUIDATION, user, 100),
+            (REPAY, usdc, 60),
+            (WITHDRAW_COLLATERAL, ustry, 2_000),
+        ];
+        t.direct(&t.spare, &whole).unwrap();
+        let lot = vec![e, token.clone()];
+        t.pool.new_auction(&1, fund, &debt, &lot, &100);
+
+        t.rounds(1, 100 * low, 100 * low);
+        let before = all(&t, &buyer);
+        let said = ask(&t, &buyer, &[(FILL_BAD_DEBT, fund, 100)]);
+        if lock == Deployed {
+            assert_eq!(said, DONE);
+        } else {
+            assert_eq!(said, not_covered());
+            assert_eq!(all(&t, &buyer), before);
+        }
+    }
+}
+
+/// The owner's policy says how far back it looks. With one earlier round the second false one
+/// pays, so the 19 and the 9 of our policy belong to the rule.
 #[test]
 fn the_window_is_as_long_as_the_policy_says() {
-    let t = locked(New);
-    let (pool, ustry) = (&t.pool.address, &t.w.ustry);
-    let mut policy = t.engine.policy(pool, ustry).unwrap();
-    policy.records = 11;
-    t.engine.set_policy(pool, ustry, &policy);
-    let start = t.w.e.ledger().timestamp();
-    let first = (1..=WINDOW).find(|n| {
-        until(&t, start, *n, BAD, BAD);
-        pays(&t)
-    });
-    assert_eq!(first, Some(12));
+    for (records, min_history) in [(11, 9), (1, 1)] {
+        let t = locked(New);
+        let (pool, ustry) = (&t.pool.address, &t.w.ustry);
+        let mut policy = t.engine.policy(pool, ustry).unwrap();
+        (policy.records, policy.min_history) = (records, min_history);
+        t.engine.set_policy(pool, ustry, &policy);
+        let now = || t.w.e.ledger().timestamp();
+        let start = now();
+        loop {
+            t.rounds(1, BAD, BAD);
+            if pays(&t) {
+                break;
+            }
+        }
+        assert_eq!((now() - start) / ROUND_SECS, records as u64 + 1);
+    }
 }
 
 /// After three years a share of a deposit and a share of a debt are worth more than a token.

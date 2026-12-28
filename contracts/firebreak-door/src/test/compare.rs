@@ -1489,11 +1489,16 @@ impl<'a> Sim<'a> {
                 }
             },
         )?;
-        if done {
-            for ask in &c.asks {
-                let what = format!("{label}: done, with request type {}", ask.kind);
-                *self.seen.entry(what).or_default() += 1;
-            }
+        let not_covered = format!("{:?}", Err::<Says, _>(Some(NOT_COVERED)));
+        let last = self.log.last().unwrap();
+        let answer = match way {
+            _ if done => "done",
+            Way::Door if last.ends_with(&not_covered) => "not covered",
+            _ => return Ok(()),
+        };
+        for ask in &c.asks {
+            let what = format!("{label}: {answer}, with request type {}", ask.kind);
+            *self.seen.entry(what).or_default() += 1;
         }
         Ok(())
     }
@@ -2034,8 +2039,8 @@ fn a_debt_at_a_price_of_2_to_the_120_is_not_covered() {
     };
     sim.step(&Step::Prices(1, Some(huge))).unwrap();
     sim.step(&Step::Prices(10, None)).unwrap();
-    let book = &sim.says.sources[FEED].book[0];
-    assert_eq!(book[10].0, 1 << 120);
+    let mut window = sim.says.sources[FEED].book[0].iter().take(RECORDS + 1);
+    assert!(window.any(|(price, _)| *price == 1 << 120));
 
     let owed = [132_949_210_638_414, 38_386_250_827, 41_110_414_896_077];
     let pledged = [0, 500_687_657_856, 0];

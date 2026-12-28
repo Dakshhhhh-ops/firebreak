@@ -590,8 +590,9 @@ type Loan = (usize, i128, usize, i128);
 
 /// All calls. By the door: loans, withdrawals, fills and refusals. Fills at the pool. And
 /// lists that only bring something, and how many of them end a liquidation. With the
-/// worst-price rule: how often it was checked here, and how often it refused.
-type Seen = [u32; 10];
+/// worst-price rule: how often it was checked here, and how often it refused. The same for
+/// fills while both sources lie.
+type Seen = [u32; 12];
 
 /// Collateral less debt of `who`, by Blend's factors, with every asset at the price that is
 /// worst for this position among the last 20 on the feed. In dollars with 21 decimals and
@@ -653,7 +654,8 @@ fn run(loans: List<Loan>, wrong: [i128; 3], ops: List<Op>) -> Result<Seen, TestC
         liquidate(&t, &people[i], &now[i]);
     }
 
-    let mut seen = [0; 10];
+    let mut seen = [0; 12];
+    let mut lie = wrong != [ONE; 3];
     for op in ops {
         let used = t.assets().map(|a| t.door.used(a));
         let mut asked = List::new();
@@ -661,6 +663,7 @@ fn run(loans: List<Loan>, wrong: [i128; 3], ops: List<Op>) -> Result<Seen, TestC
         match &op {
             Op::Rounds(n, feed, both) => {
                 publish(&t, *n, *feed, if *both { *feed } else { [ONE; 3] });
+                lie = *both && *feed != [ONE; 3];
                 now = book(&t, &people); // with the interest since
                 continue;
             }
@@ -773,7 +776,10 @@ fn run(loans: List<Loan>, wrong: [i128; 3], ops: List<Op>) -> Result<Seen, TestC
         let counted = [0, 1, 2].map(|i| counted[i] - used[i]);
         prop_assert!(by_door.is_some() || counted == [0; 3]);
         if cfg!(feature = "worst-price") {
-            seen[9] += (by_door == Some(Err(Some(8)))) as u32;
+            let refused = by_door == Some(Err(Some(8)));
+            let false_fill = lie && has(FILL_LIQUIDATION) > 0;
+            seen[9] += refused as u32;
+            seen[11] += (refused && false_fill) as u32;
             if let (
                 Op::Call {
                     people: [from, ..], ..
@@ -784,6 +790,7 @@ fn run(loans: List<Loan>, wrong: [i128; 3], ops: List<Op>) -> Result<Seen, TestC
                 let left = left_at_the_worst(&t, &people[*from]);
                 prop_assert!(left >= 0, "{op:?}: {left} at the worst prices");
                 seen[8] += 1;
+                seen[10] += false_fill as u32;
             }
         }
         for n in 1..64 {
@@ -806,7 +813,7 @@ fn run(loans: List<Loan>, wrong: [i128; 3], ops: List<Op>) -> Result<Seen, TestC
 fn no_call_opens_more_debt_than_the_ceiling_counted() {
     let cases = std::env::var("PROPTEST_CASES").map_or(16, |n| n.parse().unwrap());
     let seed = std::env::var("PROPTEST_RNG_SEED").map_or(1, |n| n.parse().unwrap());
-    let seen = RefCell::new([0; 10]);
+    let seen = RefCell::new([0; 12]);
     let mut runner = TestRunner::new(ProptestConfig {
         cases,
         rng_seed: RngSeed::Fixed(seed),
@@ -823,7 +830,7 @@ fn no_call_opens_more_debt_than_the_ceiling_counted() {
     });
     result.unwrap_or_else(|e| panic!("seed {seed}, {cases} cases: {e}"));
     let all = seen.into_inner();
-    let [calls, loans, taken, fills, refused, direct, brought, ended, covered, not_covered] = all;
+    let [calls, loans, taken, fills, refused, direct, brought, ended, rule @ ..] = all;
     std::println!(
         "seed {seed}: {cases} cases, {calls} calls. By the door {loans} lists with loans, \
          {taken} with withdrawals, {fills} with fills, {refused} refused. {direct} fills \
@@ -831,9 +838,11 @@ fn no_call_opens_more_debt_than_the_ceiling_counted() {
          door, {ended} of them ended a liquidation"
     );
     if cfg!(feature = "worst-price") {
+        let [covered, not_covered, fills, no_fills] = rule;
         std::println!(
             "seed {seed}: after {covered} calls that took something the debt was covered at \
-             the worst prices of the window, {not_covered} were refused for that"
+             the worst prices of the window, {not_covered} were refused for that. Fills at a \
+             false price among them: {fills} and {no_fills}"
         );
         assert!(covered > 0 && not_covered > 0);
     }

@@ -81,6 +81,9 @@ test('settings that cannot work are refused, with the reason', () => {
   expect(wrong({ assets: [{ ...xlm, price_rule: { band_bps: 750 } as never }] })).toThrow('price_rule of XLM');
   expect(wrong({ insurance: { ...example.insurance, tokens: 1.5 } })).toThrow('insurance.tokens');
   expect(wrong({ assets: [{ ...xlm, token: '<the token>' }] })).toThrow('queue_set_reserve for XLM');
+  const factor = (c_factor: number) => wrong({ assets: [{ ...xlm, reserve: { ...xlm.reserve, c_factor } }] });
+  expect(factor(10_000_000)).toThrow('c_factor of XLM has to be below 100%'); // docs/DOOR.md, limits
+  expect(factor(9_900_000)).not.toThrow();
   const { c_factor, ...rest } = xlm.reserve;
   expect(wrong({ assets: [{ ...xlm, reserve: { ...rest, collateral_factor: c_factor } as never }] })).toThrow('queue_set_reserve for XLM');
 });
