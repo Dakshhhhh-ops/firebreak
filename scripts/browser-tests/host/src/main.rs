@@ -11,11 +11,11 @@
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use soroban_sdk::{
-    contract, contractimpl, contracttype, symbol_short,
+    contract, contractimpl, contracttype,
     testutils::{Address as _, EnvTestConfig, Ledger, LedgerInfo, MockAuth, MockAuthInvoke},
     token::{StellarAssetClient, TokenClient},
     xdr::{
-        ContractDataDurability, ContractExecutable, LedgerEntryData, LedgerKey, ScAddress, ScVal,
+        ContractDataDurability, ContractExecutable, LedgerEntryData, ScAddress, ScVal,
     },
     Address, Env, Error, IntoVal, InvokeError, Map, String as Text, Symbol, TryFromVal, Val, Vec,
 };
@@ -115,7 +115,7 @@ struct World {
     ids: HashMap<String, String>,
     names: HashMap<String, String>,
     people: std::vec::Vec<String>,
-    marks: HashMap<u64, (soroban_sdk::testutils::ledger_snapshot::LedgerSnapshot, u64)>,
+    marks: HashMap<u64, (soroban_ledger_snapshot::LedgerSnapshot, u64)>,
     codes: BTreeMap<&'static str, std::vec::Vec<u8>>,
 }
 
