@@ -78,7 +78,7 @@ jobs:
   # Whole calls instead of bytes: strange loan requests at the lock, strange price lists and settings at the engine, and the rule against its second program.
   calls:
     needs: bytes
-    if: always()
+    if: ${{ !cancelled() }} # also after a find, but a cancel ends the run
     strategy:
       fail-fast: false
       max-parallel: 1
