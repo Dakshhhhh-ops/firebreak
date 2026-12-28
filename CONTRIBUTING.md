@@ -24,7 +24,8 @@ Found a way to get money past the lock? Tell us in [issue 2](https://github.com/
 You need Rust (`rust-toolchain.toml` picks the version) and Node 22.18 or newer. The contract tests run on Blend's real pool code.
 
 ```sh
-cargo test --locked -p firebreak-door                                      # the door alone
+cargo test --locked -p firebreak-door --features worst-price               # the current lock alone
+cargo test --locked -p firebreak-door                                      # the lock before the worst-price rule
 make test-contracts                                                        # all contracts
 cargo fmt --all --check && cargo clippy --locked --workspace --all-targets -- -D warnings
 make test-rust                                                             # the bot, the evaluation and the replay
