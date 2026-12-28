@@ -73,15 +73,12 @@ npm ci --prefix packages/sdk
 |---|---|---|---|
 | **Working product** | The full lie, paid by one pool and refused by the other in the same second. A copy of Blend's own web app [borrows through the lock](packages/adapter/README.md) | `bash scripts/try-worst-price.sh` | It runs on the test network only, and nobody has audited it |
 | **Innovation** | [The switch](docs/DOOR.md#how-it-works) gives a running pool a check, though it has [no place for one](https://github.com/blend-capital/blend-contracts-v2/blob/main/pool/src/pool/submit.rs). [The look back](docs/WORST-PRICE.md) at the feed's last 20 prices happens inside the loan | [The lock's code](contracts/firebreak-door/src/lib.rs), called `door` there | A full lie that lasts gets through |
-| **Market fit** | [The first market](docs/FIRST-MARKET.md), and [pool by pool](docs/WHO-NEEDS-IT.md) | [Any pool on our site](https://firebreak-stellar.vercel.app/#/check) | Nobody uses it or has asked for it. At the two pools that lend today it checks new loans only |
+| **Market fit** | [Below](#market-fit), and [pool by pool](docs/WHO-NEEDS-IT.md) | [Use it](https://firebreak-stellar.vercel.app/#/check) on any pool | Users. At the two pools that lend today it checks new loans only |
 | **Code quality** | [Tests](contracts/firebreak-door/src/test) on Blend's own pool code. GitHub [builds and signs the contracts](docs/OUTSIDE-CHECKS.md#check-that-the-contracts-were-built-from-this-code) | `bash scripts/verify.sh` | An audit. [Open risks](SECURITY.md) |
 
 ## Market fit
 
-| | Checked on 28 December 2026 |
-|---|---|
-| Who needs it first | Teams about to open a pool on Blend v2 or BLNT V3. Four such pools opened in 2026 |
-| Is there money for this kind of check | Stellar's community fund [awarded Nectar](https://communityfund.stellar.org/submissions/recwkEB0Fv7b0cGv2) $75,000, with $8,000 of it for a stop against February's kind of attack. Nectar built its own |
+For developers whose Stellar contract pays out by a price, before they trust that price. [116 awake mainnet contracts](docs/WHO-READS-PRICES.md) rely on a price feed, 89 on one company's (28 December 2026). None asked us. Alone and free, without a wallet, sign-up or real money, anybody can [test a planned pool](https://firebreak-stellar.vercel.app/#/plan), [check an open one](https://firebreak-stellar.vercel.app/#/check) or [ask from an app](docs/FIRST-MARKET.md#ask-from-your-app). The lock is second: unaudited, test network, used by nobody. [Hard questions: better feeds, Reflector's limit, who pays](docs/FIRST-MARKET.md#hard-questions)
 
 ## What others do
 

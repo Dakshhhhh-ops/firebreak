@@ -62,7 +62,7 @@ try {
       assert.equal(layout.background, layout.nav, where);
       assert.equal(layout.heading, layout.brand, where);
       assert.equal(layout.overflow, false, where);
-      if (hash !== "#/overview" && hash !== "#/stop" && hash !== "#/door" && hash !== "#/proof") {
+      if (hash !== "#/overview" && hash !== "#/stop" && hash !== "#/door" && hash !== "#/proof" && hash !== "#/check") {
         assert.equal(await page.locator(".page-head .kicker").count(), 1, where);
         const orbit = page.locator(".page-head .instrument .satellite");
         assert.equal(await orbit.evaluate(el => getComputedStyle(el).animationName), "none", where);

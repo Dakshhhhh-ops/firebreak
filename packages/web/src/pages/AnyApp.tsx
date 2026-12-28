@@ -60,7 +60,7 @@ export function AnyApp() {
           <li><strong>It can be beaten.</strong> If every source lies for 95 minutes, the vault pays too. If prices were missing before, sooner. A slow climb of all sources also gets through, and so does a real fall that no source shows.</li>
           <li><strong>The lowest price must never be used for liquidations.</strong> A short dip stays in it for 95 minutes, and honest people would be sold out. Use it only before you pay out. These vaults never sell anybody's security.</li>
           <li><strong>If the price source dies, this vault never lends again.</strong> Nobody can change its rule. Paying back and leaving need no price.</li>
-          <li><strong>It doesn't fit every app.</strong> The main source must hand out its past prices, and there must be a second source for the same token. We have not counted how many apps have both.</li>
+          <li><strong>It doesn't fit every app.</strong> The main source must hand out its past prices, and there must be a second source for the same token. On 28 December 2026, as far as we could read, 46 of the 116 contracts have both for every token we saw. At 13 of these the second price was too old at that moment, and the check would have refused. "Could use" is not "wants to".</li>
         </ul>
       </section>
     </div>
