@@ -92,7 +92,7 @@ From a terminal, with Node 22.18 or newer:
 ```sh
 git clone https://github.com/Dakshhhhh-ops/firebreak && cd firebreak
 bash scripts/try-worst-price.sh   # the full lie, with new wallets of your own
-bash scripts/verify.sh            # our records against the network: 1667 ok, 0 failed
+bash scripts/verify.sh            # our records against the network: 1716 ok, 0 failed
 ```
 
 ## What it can't do

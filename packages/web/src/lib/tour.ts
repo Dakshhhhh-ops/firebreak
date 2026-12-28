@@ -32,6 +32,7 @@ const MORE: Stop[] = [
   { id: "limits", page: "limits", name: "See what gets through", says: "The lies that our lock did not stop, each with its proof. Open one.", seconds: 5, does: READS, button: "Show the failures" },
   { id: "check", page: "check", arg: REAL_POOL, name: "Look into a real pool", says: "See who controls a real pool, if our lock would fit it, and what it would not check there.", seconds: 20, does: READS, button: "Open a real pool" },
   { id: "plan", page: "plan", name: "Plan a pool", says: "Pick the settings of a new pool, and see what a thief gets when its price source lies. Simulated, on real prices.", seconds: 5, does: HERE, button: "Plan one" },
+  { id: "app", page: "app", name: "Rob an app", says: "Two vaults that lend money, equal but for one line of code. Rob both with the same false price.", seconds: 30, does: SENDS, button: "Rob two vaults" },
   { id: "famous", page: "famous", name: "Run a famous theft again", says: "The recorded prices of real thefts, sent to the contract that judges prices for our lock. You see which ones it refuses, and where it lets them through.", seconds: 5, does: HERE, button: "Pick a theft" },
 ];
 export const stopsOn = (pages: string[]) => TOUR.filter((s) => pages.includes(s.page));

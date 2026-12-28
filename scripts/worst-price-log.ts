@@ -30,6 +30,16 @@ export type Lock = 'present' | 'new';
 export const LOCKS: Lock[] = ['present', 'new'];
 /** What one transaction used, as the network metered it. */
 export interface Cost { fee_xlm: number; instructions: number; memory_bytes: number; entries_read: number; entries_written: number; bytes_written: number }
+/** As the network metered it, from the diagnostic events of the transaction. */
+export function cost(sent: Sent): Cost {
+  const used: Record<string, number> = {};
+  for (const e of sent.raw.diagnosticEventsXdr ?? []) {
+    const { topics, data } = (xdr.DiagnosticEvent.fromXDR(e, 'base64') as unknown as { event: { body: { v0: { topics: xdr.ScVal[]; data: xdr.ScVal } } } }).event.body.v0;
+    if (topics.length === 2 && scValToNative(topics[0]) === 'core_metrics') used[scValToNative(topics[1])] = Number(scValToNative(data));
+  }
+  const { feeCharged } = xdr.TransactionResult.fromXDR(sent.raw.resultXdr, 'base64');
+  return { fee_xlm: Number(feeCharged) / 1e7, instructions: used.cpu_insn, memory_bytes: used.mem_byte, entries_read: used.read_entry, entries_written: used.write_entry, bytes_written: used.ledger_write_byte };
+}
 export interface WorstStep extends Omit<ScenarioStep, 'pool_status'> { pool: Lock | 'both'; prices: string; answer: string; got?: string; usd?: number; cost?: Cost;
   /** A loan at a false price with a true one still in the window: the new lock has to fail it, whatever this record says. */
   attack?: true;
@@ -81,7 +91,7 @@ export const outcome = (rec: WorstRecord, s: Sent, wallet: string) => `${saying(
 /** Nearly all of the 1.53 sUSTRY that an attacker puts in: the rest covers 5 XLM only at the false price. */
 export const takeOut = (rec: WorstRecord): Request => ({ address: rec.contracts.collateral.id, amount: 15_000_000n, request_type: RequestType.WithdrawCollateral });
 /** Puts sUSTRY into a new wallet. The price on the exchange, 1 XLM each, has nothing to do with the prices of the test feeds. */
-export const buy = (chain: Chain, { asset: { code, issuer } }: WorstRecord, who: Keypair) => chain.deliver(async () => {
+export const buy = (chain: Chain, { asset: { code, issuer } }: Pick<WorstRecord, 'asset'>, who: Keypair) => chain.deliver(async () => {
   const asset = new Asset(code, issuer), tx = TransactionBuilder.cloneFrom(await chain.build(who.publicKey(), Operation.changeTrust({ asset })), { fee: String(TESTNET_BID), networkPassphrase: PASSPHRASE })
     .addOperation(Operation.manageBuyOffer({ selling: Asset.native(), buying: asset, buyAmount: '5', price: '1' })).build();
   tx.sign(who);

@@ -1088,6 +1088,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "firebreak-check"
+version = "0.1.0"
+dependencies = [
+ "soroban-sdk",
+]
+
+[[package]]
 name = "firebreak-compare"
 version = "0.1.0"
 dependencies = [
@@ -2335,6 +2342,28 @@ dependencies = [
  "quick-error",
  "tempfile",
  "wait-timeout",
+]
+
+[[package]]
+name = "sample-sale"
+version = "0.1.0"
+dependencies = [
+ "firebreak-check",
+ "firebreak-fixtures",
+ "proptest",
+ "soroban-sdk",
+ "thin-market-oracle",
+]
+
+[[package]]
+name = "sample-vault"
+version = "0.1.0"
+dependencies = [
+ "firebreak-check",
+ "firebreak-fixtures",
+ "proptest",
+ "soroban-sdk",
+ "thin-market-oracle",
 ]
 
 [[package]]

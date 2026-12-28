@@ -61,6 +61,7 @@ write("worst", worstRecord());
 write("visitors", pairRecord("deployments/testnet-worst-visitors.json"));
 write("poolsettings", json("deployments/testnet-pool-settings.json"));
 write("always", pairRecord("deployments/testnet-worst-always.json"));
+write("vaults", json("deployments/testnet-any-app.json"));
 write("own", ownPool());
 write("robruns", json("deployments/testnet-visitor-runs.json"));
 write("switch", json("deployments/testnet-switch.json")?.story ?? null);
