@@ -110,6 +110,8 @@ Three counts, all for our new lock when all sources lie, at 4,311,041 moments:
 | As the rules counted first: at most 19 false rounds, a feed that gives nothing older than 20 rounds, and a lock that asks for 9. Our guess was about this one | 3,119,974 of 982,917,348 | 120,760 (2.8%) |
 <!-- end -->
 
+At moments of the second kind we asked the contracts too: 65,782 requests for 20,000 random cases, 0 answered otherwise than the arithmetic says. So the moments that are left are real, not a slip of the copy.
+
 [The rules](RULES.md), written before the full run. All counts: [methods.json](methods.json), [loans.json](loans.json), [the pauses](results/pauses.json). To repeat it (a quarter of an hour on four cores):
 
 ```sh
