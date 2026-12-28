@@ -1,0 +1,15 @@
+{
+  "network": "testnet",
+  "note": "TEST ONLY. Unaudited, used by nobody, no owner. Sources are the any-app test feeds, which anybody can make lie.",
+  "wasm_sha256": "b04975da7788b93a8bfc19cd62e7f97abb2dd0bd9f508ee67c627752b3a52288",
+  "upload_tx": "9a478eee7b5bb7818ce96e4d0422794ebf14c00d39558a07740169d6f5bbbaf8",
+  "feed": "CCKJH44QJDOMIWCZVU3VCVD7AY6D4IFXRSIWZWPC66MZRWDVM2HKZESM",
+  "deploy_tx": "bea795b9a2413b4ab43e38e95adc6f64452f75c2bcfee7d74441020da12c8c65",
+  "sources": { "feed": "CBQITNNCED7EKX3JM6IBPSQTINL6KUNJLFXPPUZEYAUUQBQODJZHN4RD", "second": "CCZI7G4S3BZVVM62WKEKNWQOQINLUQ4K65ASHRVCPITDHJZZD5LIQOHD", "asset": "CDAVTS6MTVAR44LVVIUBOZAGSANFXH5LUJ5SRUH3OZPTZNDRF3OKXDWE" },
+  "answers": {
+    "honest_both_at_1": { "stage_txs": ["6bcfd32857f5d0f7e776a17521a78ac1748faee282a52d0994610c1cd34618fc", "c584ea2656d7104d98455370853f6bae578ce730a821d32a3a491c8de13bf1bd"], "lastprice": {"price":"100000000000000","timestamp":1798497011} },
+    "both_lie_100_at_once": { "stage_txs": ["ea48419f29fdd3259b12983335d00b2bdcdbc137139f3d0bbe9344f3103b4194", "ce905ac743b8e85ac3e5b3be6af578fc8aabdbf910291fb28f32f6a48022af80"], "lastprice": null },
+    "one_lies": { "stage_txs": ["6c83aa717d6686ea9ccbad7fd5c1249bcb493853ea5b077ea1e24c0d39aaef67"], "lastprice": null },
+    "honest_again": { "stage_txs": ["293409cf461895bb5529a1a7825bb161e31d16a34eb1171dd7a285f3a0aee43c"], "lastprice": {"price":"100000000000000","timestamp":1798497086} }
+  }
+}
