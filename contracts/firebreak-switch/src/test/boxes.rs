@@ -29,8 +29,12 @@ trait LoanBox {
 /// The box's own answers.
 const REFUSED: Code = Err(Some(201));
 const USE_THE_DOOR: Code = Err(Some(202));
-/// Something below the box failed. The host doesn't pass that code on.
+/// The host stopped something below the box, without a contract's code.
 const FAILED: Code = Err(None);
+/// The door's answer with the feature `worst-price`.
+const NOT_COVERED: Code = Err(Some(8));
+/// Blend's own: the liquidation goes on.
+const IN_AUCTION: Code = Err(Some(1212));
 /// The switch's answer, through the door.
 const NO_BOX: Answer = Err(Some(BoxError::NoBox as u32));
 
@@ -54,6 +58,15 @@ fn open(t: &T, user: &Address) -> BoxClient<'static> {
 }
 
 fn ask(t: &T, b: &BoxClient, who: &Account, way: Way, list: &Requests) -> Code {
+    let was = t.w.status();
+    let r = call(t, b, who, way, list);
+    if t.door.installed() {
+        assert!([was, t.rest].contains(&t.w.status()));
+    }
+    r
+}
+
+fn call(t: &T, b: &BoxClient, who: &Account, way: Way, list: &Requests) -> Code {
     let (e, user) = (&t.w.e, &who.address);
     let requests = t.requests(list);
     let args: Vec<Val> = (&b.address, user, user, &requests).into_val(e);
@@ -71,15 +84,11 @@ fn ask(t: &T, b: &BoxClient, who: &Account, way: Way, list: &Requests) -> Code {
         };
         e.set_auths(&[who.sign(e, &root)]);
     });
-    let was = t.w.status();
     let r = match way {
         Through => code(b.try_submit(&requests)),
         Direct => code(b.try_submit_direct(&requests)),
     };
     e.mock_all_auths();
-    if t.door.installed() {
-        assert!([was, t.rest].contains(&t.w.status()));
-    }
     r
 }
 
@@ -118,11 +127,11 @@ fn collateral_cant_leave_the_box_at_a_false_price() {
         let b = loan(&t);
         let out = [(WITHDRAW_COLLATERAL, &t.w.ustry, 990)];
         let before = look(&t, &b.address, &t.spare.address);
+        t.rounds(1, BAD, BAD); // both sources: the worst-price rule in the door
+        assert_eq!(ask(&t, &b, &t.spare, Through, &out), NOT_COVERED);
+        assert_eq!(ask(&t, &b, &t.spare, Direct, &out), USE_THE_DOOR);
         t.round(BAD);
         assert_eq!(ask(&t, &b, &t.spare, Through, &out), REFUSED);
-        assert_eq!(ask(&t, &b, &t.spare, Direct, &out), USE_THE_DOOR);
-        t.rounds(1, BAD, BAD); // both sources: the worst-price rule in the door
-        assert_eq!(ask(&t, &b, &t.spare, Through, &out), FAILED);
         assert_eq!(ask(&t, &b, &t.spare, Direct, &out), USE_THE_DOOR);
         t.w.e
             .ledger()
@@ -247,7 +256,10 @@ fn a_loan_without_a_box_is_refused() {
         // The same code with the same arguments, but not from the switch.
         let args = (&t.spare.address, &t.w.pool.address, &t.switch.address);
         let copy = BoxClient::new(e, &e.register(CODE, args));
-        assert_eq!(ask(&t, &copy, &t.spare, Through, &[bring, borrow]), FAILED);
+        assert_eq!(
+            ask(&t, &copy, &t.spare, Through, &[bring, borrow]),
+            NO_BOX.map(|_| ())
+        );
         assert_eq!(ask(&t, &copy, &t.spare, Through, &[bring]), Ok(()));
         // A real box, but somebody else pays. Here everybody signs everything.
         let requests = t.requests(&[bring, borrow]);
@@ -437,8 +449,8 @@ fn the_user_can_end_a_liquidation_of_the_box() {
             liquidate(&t, &b);
             let bring = (kind, asset, n);
             let cancel = (DELETE_AUCTION, &b.address, 0);
-            assert_eq!(ask(&t, &b, &t.spare, Direct, &[bring, cancel]), FAILED);
-            assert_eq!(ask(&t, &b, &t.spare, Through, &[bring]), FAILED);
+            assert_eq!(ask(&t, &b, &t.spare, Direct, &[bring, cancel]), NO_LOANS);
+            assert_eq!(ask(&t, &b, &t.spare, Through, &[bring]), IN_AUCTION);
             let out = (WITHDRAW_COLLATERAL, &t.w.ustry, 1);
             assert_eq!(
                 ask(&t, &b, &t.spare, Through, &[bring, cancel, out]),
@@ -490,22 +502,23 @@ fn rewards_reach_the_user() {
         let t = owned_by(w, owner, rest);
         t.hand_over();
         let b = loan(&t);
-        let pool = &t.w.pool;
-        let reward: Address = e.as_contract(&pool.address, || {
-            let at = Symbol::new(&e, "BLNDTkn");
-            e.storage().instance().get(&at).unwrap()
-        });
         // BLNT's pool runs with its real fund here, which has no rewards to give yet.
-        let rewards = !firebreak_fixtures::on_blnt();
-        if rewards {
-            let fund = &t.w.backstop.address;
+        let reward = (!firebreak_fixtures::on_blnt()).then(|| {
+            let (pool, fund) = (&t.w.pool, &t.w.backstop.address);
+            let reward: Address = e.as_contract(&pool.address, || {
+                let at = Symbol::new(&e, "BLNDTkn");
+                e.storage().instance().get(&at).unwrap()
+            });
             e.register_at(fund, Fund, ());
             StellarAssetClient::new(&e, &reward).mint(fund, &(700_000 * UNIT));
             let until = e.ledger().sequence() + 100_000;
             let token = TokenClient::new(&e, &reward);
             token.approve(fund, &pool.address, &(700_000 * UNIT), &until);
             pool.gulp_emissions();
-        }
+            let tokens = [&t.w.usdc, &t.w.ustry, &t.w.xlm, &reward];
+            Account::new(&e, 2, &tokens, 0); // `spare` may hold them now
+            reward
+        });
         t.round(BAD);
         let ids = vec![&e, 0u32, 3];
         let call = MockAuthInvoke {
@@ -514,14 +527,15 @@ fn rewards_reach_the_user() {
             args: (&ids,).into_val(&e),
             sub_invokes: &[],
         };
-        Account::new(&e, 2, &[&t.w.usdc, &t.w.ustry, &t.w.xlm, &reward], 0);
         let before = look(&t, &b.address, &t.spare.address).0;
         e.set_auths(&[t.spare.sign(&e, &call)]);
         let got = b.claim(&ids);
         e.mock_all_auths();
-        assert_eq!(got > 0, rewards);
-        assert_eq!(t.w.balance(&t.spare.address, &reward), got);
-        assert_eq!(t.w.balance(&b.address, &reward), 0);
+        assert_eq!(got > 0, reward.is_some());
+        if let Some(reward) = reward {
+            assert_eq!(t.w.balance(&t.spare.address, &reward), got);
+            assert_eq!(t.w.balance(&b.address, &reward), 0);
+        }
         assert_eq!(look(&t, &b.address, &t.spare.address).0, before);
     }
 }
@@ -694,7 +708,7 @@ fn nobody_can_use_the_boxs_consent_before_the_door_does() {
         aim(&b.address, &t.spare.address);
         assert_eq!(ask(&t, &b, &t.spare, Through, &out), REFUSED);
         assert_eq!(look(&t, &b.address, &t.spare.address), before);
-        t.rounds(1, ONE, ONE); // and at a good price the door finds the consent gone
+        t.rounds(20, ONE, ONE); // and at a good price the door finds the consent gone
         assert_eq!(
             ask(&t, &b, &t.spare, Through, &[(BORROW, &t.w.usdc, 1)]),
             Ok(())
@@ -801,7 +815,7 @@ fn a_call_from_a_box_fits_into_a_transaction() {
         let b = loan(&t);
         let measure = |name: &str, way, list: &Requests, want: Code| {
             w.e.cost_estimate().budget().reset_unlimited();
-            assert_eq!(ask(&t, &b, &t.spare, way, list), want, "{name}");
+            assert_eq!(call(&t, &b, &t.spare, way, list), want, "{name}");
             let r = w.e.cost_estimate().resources();
             let fee = w.e.cost_estimate().fee().total;
             std::println!("box at {}, {name}: {r:?}, about {fee} stroops", t.rest);
@@ -893,8 +907,11 @@ fn random_calls_take_nothing_that_covers_a_debt() {
             if r.is_err() {
                 prop_assert_eq!(&after, &before);
             }
-            let harmless = kinds.iter().all(|kind| ![3, 4].contains(kind));
-            prop_assert!(!harmless || ![REFUSED, USE_THE_DOOR].contains(&r));
+            // What only brings something is never refused for a price or sent elsewhere.
+            // The door itself asks for a price before a deposit leaves, the box doesn't.
+            let brings = kinds.iter().all(|kind| [0, 2, 5].contains(kind));
+            let harmless = kinds.iter().all(|kind| [0, 1, 2, 5].contains(kind));
+            prop_assert!(!(brings && r == REFUSED || harmless && r == USE_THE_DOOR));
             seen.borrow_mut()[if r.is_ok() { way as usize } else { 2 }] += 1;
             let touches = [&before, &after]
                 .iter()
