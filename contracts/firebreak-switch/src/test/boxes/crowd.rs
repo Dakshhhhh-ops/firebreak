@@ -93,7 +93,8 @@ fn change(was: &pool::Positions, now: &pool::Positions) -> (bool, bool) {
 fn run(rest: u32, ops: List<Op>) -> Result<[u32; 13], TestCaseError> {
     let t = setup_at(rest);
     let (e, pool) = (&t.w.e, pool::Client::new(&t.w.e, &t.w.pool.address));
-    // Who gets what is judged on every call. Those that the network would stop are counted.
+    // Who gets what is judged on every call. Those over the network's limits are counted, but
+    // that says little: see `memory` about the test's ledger.
     e.cost_estimate().disable_resource_limits();
     let fund = &ways::fund(&t);
     if *fund == t.w.backstop.address {
@@ -207,6 +208,11 @@ fn run(rest: u32, ops: List<Op>) -> Result<[u32; 13], TestCaseError> {
                 }
                 let used = e.cost_estimate().resources();
                 let over = used.instructions > LIMITS.0 || used.mem_bytes > LIMITS.1;
+                if over && seen[11] + seen[12] == 0 {
+                    let touched = e.to_ledger_snapshot().ledger_entries.len();
+                    let bytes = used.mem_bytes;
+                    std::println!("over: {bytes} bytes, {touched} entries in the test's ledger");
+                }
                 seen[11 + !boxed as usize] += over as u32;
                 if worked && (6..9).contains(&kinds[0]) {
                     seen[2 + kinds[0] as usize] += 1;

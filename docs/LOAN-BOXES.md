@@ -1,8 +1,8 @@
 # Loan boxes
 
-**For a pool whose admin can only set its status** ([why that matters](DOOR.md#what-the-switch-leaves-open)). There, debtors can take collateral out straight at the pool, at any price. With boxes, collateral can't leave the box at a false price while its owner owes money.
+**An experiment, not a part of the lock. Not audited, deployed nowhere.** It needs memory, and the network allows 41.9 MB for one transaction. On copies of two real pools, the heaviest of 83 real loans from a box needed 35.9 MB. One request about three assets took up to 24.4 MB, so two of them don't fit into one transaction.
 
-Not audited, deployed nowhere.
+It is for a pool whose admin can only set its status ([why that matters](DOOR.md#what-the-switch-leaves-open)). There, debtors can take collateral out straight at the pool, at any price. With boxes, collateral can't leave the box at a false price while its owner owes money.
 
 ## How it works
 
@@ -20,11 +20,12 @@ Not audited, deployed nowhere.
 - **Apps have to know the box's address.** Blend's own page shows nothing of it.
 - The box pays its user's own address, even if that account is frozen.
 - For `claim` the user's account needs a trustline for the reward token.
+- **No flash loans** into a box.
 - In a pool with permissions, the box's address needs them too.
 
 ## Check it
 
-Four people at three boxes made 88,604 random calls on Blend's pool code, in [this run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52290508697). We found no way past a box. A loan with three assets took 14.5 of the 41.9 MB of memory that the network allows, with light price feeds of ours. With real ones it takes more, and we haven't measured that.
+Four people at three boxes made 88,604 random calls on Blend's pool code, in [this run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52290508697). We found no way past a box.
 
 ```sh
 cargo test -p firebreak-switch -p firebreak-door --features boxes,worst-price boxes

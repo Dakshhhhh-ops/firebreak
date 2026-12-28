@@ -10,7 +10,7 @@ use soroban_sdk::{
     contractclient, symbol_short,
     testutils::storage::Instance as _,
     token::StellarAssetClient,
-    xdr,
+    xdr, TryIntoVal,
 };
 use std::cell::RefCell;
 use thin_market_oracle::PriceData;
@@ -1061,9 +1061,11 @@ fn without_boxes() -> T {
 }
 
 /// Bytes of memory for one request about three assets: at the pool alone, through the lock
-/// without a box, and from a box. Each feed keeps `prices` of each asset, and the test's
-/// ledger has touched `others` more entries before.
-fn memory(prices: u32, others: u32) -> [i64; 3] {
+/// without a box, and from a box. First on the test's ledger, which charges every call for
+/// all entries that it touched since it began, and which touched `others` more, then on a new
+/// one with the same entries: the network charges only for what the call itself touches.
+/// Each feed keeps `prices` of each asset.
+fn memory(prices: u32, others: u32) -> [[i64; 2]; 3] {
     let worlds = [(bare(), false), (without_boxes(), false), (setup(), true)];
     worlds.map(|(t, boxed)| {
         let (w, e) = (&t.w, &t.w.e);
@@ -1097,26 +1099,54 @@ fn memory(prices: u32, others: u32) -> [i64; 3] {
         for _ in 0..others {
             StellarAssetClient::new(e, &w.usdc).mint(&Address::generate(e), &1);
         }
-        e.cost_estimate().budget().reset_unlimited();
-        done(&[
+        let list = [
             (WITHDRAW_COLLATERAL, &w.ustry, 26),
             (BORROW, &w.xlm, 75),
             (WITHDRAW_COLLATERAL, &w.xlm, 25),
-        ]);
-        e.cost_estimate().resources().mem_bytes
+        ];
+        let (me, requests) = (&t.spare.address, t.requests(&list));
+        let all: Vec<Val> = (me, me, me, &requests).into_val(e);
+        let (at, args): (&Address, Vec<Val>) = match &b {
+            Some(b) => (&b.address, (&requests,).into_val(e)),
+            None if t.door.installed() => (&t.door.address, all),
+            None => (&w.pool.address, all),
+        };
+        // Only the built files are in the entries.
+        let fresh = wasm("firebreak_door").map_or(0, |_| on_a_new_ledger(e, at, &args));
+        e.cost_estimate().budget().reset_unlimited();
+        done(&list);
+        [e.cost_estimate().resources().mem_bytes, fresh]
     })
+}
+
+/// The same `submit` on an empty test ledger in front of the entries of this one.
+fn on_a_new_ledger(e: &Env, at: &Address, args: &Vec<Val>) -> i64 {
+    let mut new = Env::from_ledger_snapshot(e.to_ledger_snapshot());
+    new.set_config(soroban_sdk::testutils::EnvTestConfig {
+        capture_snapshot_at_drop: false,
+    });
+    new.mock_all_auths();
+    new.cost_estimate().budget().reset_unlimited();
+    let at: Address = xdr::ScAddress::from(at).try_into_val(&new).unwrap();
+    let args: xdr::ScVal = args.into();
+    let args: Vec<Val> = args.try_into_val(&new).unwrap();
+    new.invoke_contract::<Val>(&at, &Symbol::new(&new, "submit"), args);
+    new.cost_estimate().resources().mem_bytes
 }
 
 /// The request that went over the network's 41,943,040 bytes in the crowd, on BLNT's code.
 /// The figures mean something only on the built files.
 #[test]
 fn what_the_memory_goes_to() {
-    for (prices, others) in [(20, 0), (40, 0), (64, 0), (20, 300), (64, 300)] {
-        let [pool, lock, boxed] = memory(prices, others);
-        std::println!(
-            "memory, {prices} prices, {others} other entries: pool {pool}, lock {lock}, box {boxed}, the box itself {}",
-            boxed - lock
-        );
+    for (prices, others) in [(20, 0), (40, 0), (64, 0), (64, 1_100)] {
+        let used = memory(prices, others);
+        for (i, ledger) in ["this ledger", "a new one"].iter().enumerate() {
+            let [pool, lock, boxed] = used.map(|u| u[i]);
+            let own = boxed - lock;
+            std::println!(
+                "memory, {prices} prices, {others} more, {ledger}: pool {pool}, lock {lock}, box {boxed}, the box itself {own}"
+            );
+        }
     }
 }
 
