@@ -3,6 +3,7 @@
 //! address and counts in USDC. Second source: RedStone. A new Blend pool takes it as its price feed,
 //! and somebody borrows EURC against XLM, so the pool asks it for two prices in one transaction.
 use super::*;
+use soroban_sdk::vec;
 
 mod feed {
     soroban_sdk::contractimport!(file = "../../deployments/wasm/firebreak_feed.wasm");
