@@ -20,6 +20,7 @@ jobs:
           - { target: core, args: -p firebreak-core }
           - { target: door-worst-price, args: -p firebreak-door --features worst-price }
           - { target: door, args: -p firebreak-door }
+          - { target: door-candidate, args: -p firebreak-door --features candidate }
           - { target: switch, args: -p firebreak-switch }
           - { target: policy, args: -p firebreak-policy }
           - { target: guardian, args: -p firebreak-guardian }
