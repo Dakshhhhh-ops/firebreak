@@ -2,14 +2,15 @@
 //   node eval/big-tests/try.ts          every 1,000th five-minute mark, compared with what the Rust program found there
 //   node eval/big-tests/try.ts 100      more of them, slower
 // A second program: it shares no code with crates/backfill/src/bin/big_tests.rs. The price rule here is the one of our website.
+// Feeds hand out prices as Reflector's deployed code does, and the lock asks for 18 earlier ones. See RULES.md, the note of 12:40 UTC.
 import { existsSync, readFileSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
 import { gunzipSync } from "node:zlib";
 import { decide, type DecideCfg, type Round } from "../../packages/web/src/lib/decide.ts";
 
 const here = (f: string) => new URL(f, import.meta.url), json = (f: string) => JSON.parse(readFileSync(here(f), "utf8"));
-const every = Number(process.argv[2] ?? 1000), saved = here(`results/copy-every-${every}.json`);
-const cfg: DecideCfg = json("../thresholds.json").policy, DATA = "../../crates/backfill/data/";
+const every = Number(process.argv[2] ?? 1000), file = `results/run-every-${every}-deployed-18.json`, saved = here(file);
+const cfg: DecideCfg = { ...json("../thresholds.json").policy, min_history: 18 }, DATA = "../../crates/backfill/data/";
 const FACTORS = [11n, 12n, 15n, 20n, 100n, 1000n], SIZES = [50n, 80n, 90n, 95n, 99n, 100n];
 
 interface Slot { ledger: string; ts: number; closed: number }
@@ -47,15 +48,17 @@ const others: [Column, number | undefined][] = [
   ...["USTRY", "CETES", "TESOURO"].map((code, i): [Column, number] => [feed(issuer, 3 + i), codes.indexOf(code)]),
 ];
 const fit = new Set(json("../results.json").assets.filter((a: any) => a.suitability === "fit").map((a: any) => a.index));
-interface Series { group: number; asset?: number; column: Column; other?: Column }
+interface Series { group: number; reflector: boolean; asset?: number; column: Column; other?: Column }
 const series: Series[] = [
-  ...dex.map((column, asset) => ({ group: fit.has(asset) ? 0 : 1, asset, column, other: others.find((o) => o[1] === asset)?.[0] })),
-  ...others.map(([column, asset]) => ({ group: 2, column, other: asset === undefined ? undefined : dex[asset] })),
+  ...dex.map((column, asset) => ({ group: fit.has(asset) ? 0 : 1, reflector: true, asset, column, other: others.find((o) => o[1] === asset)?.[0] })),
+  ...others.map(([column, asset], i) => ({ group: 2, reflector: i < 3, column, other: asset === undefined ? undefined : dex[asset] })),
 ].filter((s) => s.column.price.some((p) => p !== undefined));
 
 const BAD = new Set(["13 61340315", "13 61340367", "11 61341193", "9 61342162", "1 62636193"]);
 const prices = [0, 1, 2].map(() => ({ prices: 0, differ_from_the_one_before: 0, pass: 0, refused: 0, cannot_judge: 0, refused_and_bad: 0, refused_with_another_feed_there: 0, and_it_agreed_with_the_price: 0 }));
 const lies = new Map<string, number[]>(), loans = new Map<string, number[]>(), pay = [0, 0, 0, 0];
+/** Lies that began less than 95 minutes before, by lock: [lies, paid, paid without a true price], [moments, moments without one], the largest gain with one. */
+const quick = pay.map(() => ({ lies: [0, 0, 0], moments: [0, 0], gains: [] as number[] }));
 let lieMoments = 0, loanMoments = 0;
 const add = (m: Map<string, number[]>, key: string, what: boolean[]) => { const c = m.get(key) ?? what.map(() => 0); what.forEach((w, i) => (c[i] += Number(w))); m.set(key, c); };
 
@@ -66,15 +69,18 @@ function passes(now: number, rounds: Round[]): [boolean, boolean] {
 }
 const least = (rounds: Round[]) => rounds.reduce((a, r) => (r.price < a ? r.price : a), rounds[0].price), most = (rounds: Round[]) => rounds.reduce((a, r) => (r.price > a ? r.price : a), rounds[0].price);
 
-for (const { group, asset, column: { rounds: slots, price }, other } of series) {
+for (const { group, reflector, asset, column: { rounds: slots, price }, other } of series) {
   /** The newest real price at round `i`. */
   const truth = (i: number): bigint => { while (price[i] === undefined) i--; return price[i]!; };
-  /** The last 20 periods, newest first, with a false price in the newest `k` rounds. */
+  /** What the feed hands out, newest first, with a false price in the newest `k` rounds: the last 20 periods, and Reflector then one older price. */
   const seen = (end: number, k: number, lie: (real: bigint) => bigint): Round[] => {
     const out: Round[] = [];
-    for (let i = end; i >= 0 && i > end - 20 && slots[i].ts >= slots[end].ts - 5700; i--) {
+    for (let i = end; i >= 0; i--) {
+      const age = (slots[end].ts - slots[i].ts) / 300;
+      if (age > (reflector ? 255 : 19)) break;
       const p = i > end - k ? lie(truth(i)) : price[i];
       if (p !== undefined) out.push({ price: p, ts: slots[i].ts });
+      if (p !== undefined && age > 19) break;
     }
     return out;
   };
@@ -110,16 +116,26 @@ for (const { group, asset, column: { rounds: slots, price }, other } of series) 
     // Test 2
     if (i + 25 > slots.length) continue;
     lieMoments++;
-    const short = [false, false, false, false];
+    const short = pay.map(() => false), fast = pay.map(() => [false, false]), gain = pay.map(() => 0);
     for (const f of FACTORS) for (const up of [false, true]) for (let k = 1; k <= 25; k++) {
       const end = i + k - 1, rounds = seen(end, k, (x) => (up ? (x * f) / 10n : (x * 10n) / f)), checks = passes(slots[end].closed, rounds), real = truth(end), worst = up ? least(rounds) : most(rounds);
       for (let lock = 0; lock < 4; lock++) {
         const used = lock < 2 ? rounds[0].price : worst, [got, fair] = up ? [used, real] : [real, used], passed = checks[lock % 2], paid = passed && got * 9025n > fair * 10_000n;
-        add(lies, `${lock} ${k < 20 ? "1 to 19" : "20 to 25"} rounds`, [true, !passed, passed && got * 10_000n > fair * 10_001n, paid]);
+        add(lies, `${lock} ${k < 20 ? "1 to 19" : k === 20 ? "20" : "21 to 25"} rounds`, [true, !passed, passed && got * 10_000n > fair * 10_001n, paid]);
         if (paid && k < 20) short[lock] = true;
+        if (slots[end].ts - s.ts >= 5700) continue;
+        const silent = paid && rounds.at(-1)!.ts >= s.ts;
+        [true, paid, silent].forEach((x, n) => (quick[lock].lies[n] += Number(x)));
+        fast[lock][0] ||= paid;
+        fast[lock][1] ||= silent;
+        if (paid && !silent) gain[lock] = Math.max(gain[lock], Number(got) / Number(fair));
       }
     }
     short.forEach((x, lock) => (pay[lock] += Number(x)));
+    quick.forEach((q, lock) => {
+      fast[lock].forEach((x, n) => (q.moments[n] += Number(x)));
+      if (gain[lock]) q.gains.push(gain[lock]);
+    });
   }
 }
 
@@ -128,10 +144,15 @@ console.log(`${prices.reduce((n, p) => n + p.prices, 0)} real prices, ${prices.r
 console.log(Object.fromEntries(LOCKS.map((l, i) => [`${l}: moments at which a lie of under 20 rounds pays`, pay[i]])));
 if (!existsSync(saved)) console.log(`No saved result for every ${every}th mark, so nothing to compare with.`);
 else {
-  const want = json(`results/copy-every-${every}.json`), group = want.prices.map((g: any) => g.group);
+  const want = json(file), group = want.prices.map((g: any) => g.group);
   const same = {
     prices: isDeepStrictEqual(want.prices.map(({ group: _, ...rest }: any) => rest), prices),
     lies: want.lie_moments === lieMoments && want.lies.every((r: any[]) => isDeepStrictEqual(r.slice(2), lies.get(`${LOCKS.indexOf(r[0])} ${r[1]}`))),
+    quick: want.began_less_than_95_minutes_before.every((r: any[]) => {
+      const { lies, moments, gains } = quick[LOCKS.indexOf(r[0])], at = (share: number) => (gains[Math.floor(gains.length * share)] ?? gains.at(-1))?.toFixed(2) ?? null;
+      gains.sort((a, b) => a - b);
+      return isDeepStrictEqual(r.slice(1), [...lies, ...moments, gains.length, at(0.5), at(0.99), at(1)]);
+    }),
     moments: LOCKS.every((l, i) => want.moments_at_which_a_lie_of_under_20_rounds_pays[l] === pay[i]),
     loans: want.loan_moments === loanMoments && want.loans.every((r: any[]) => isDeepStrictEqual(r.slice(3), loans.get(`${group.indexOf(r[0])} ${LOCKS.indexOf(r[1])} ${r[2]}`))),
   };

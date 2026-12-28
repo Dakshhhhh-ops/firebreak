@@ -1,2 +1,0 @@
-# What the workflow big-mistakes runs next. A push that changes this file starts it.
-jobs=["list", "core 1/1"]

@@ -98,3 +98,9 @@ Not used: RedStone's and Chainlink's prices, because they come at irregular time
 - **Test 6** gets three more kinds: all lie for 21 rounds, and a silence of 256 rounds with 10 and with 19 false ones after it.
 - **Test 4** asks the contract about both ways, half of the draws each, with at least 18 earlier prices. "Short" moments are those of the deployed way.
 - **Test 5**, and the line coverage that stood here as test 7 for half an hour, moved to their own page.
+
+**28 December 2026, 14:00 UTC. After the gap test, and after the first of the full runs.**
+
+- **A correction.** "A silence of more than 21 hours" above is wrong. Measured one by one: with 18 earlier prices, 237 missing rounds are enough, 19 hours and 45 minutes. With 9 it begins at 246, 20 and a half hours.
+- **How we count minutes, everywhere:** from the first false price to the last one. 10 rounds are 45 minutes, 19 are 90, 20 are 95, 21 are 100.
+- **The gap test got two more set-ups**, pushed before their answer: the pool and the second source read Reflector's code too, once directly and once through a price adapter that runs on mainnet. We expected the same number of false rounds. [GAPS.md](GAPS.md) has the result.

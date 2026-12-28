@@ -1,0 +1,157 @@
+{
+ "what": "Simulated lies of price sources, and how many of them each method stops. Honest loans come first: there every stopped one is a loss.",
+ "ran_on": "a copy of the arithmetic. Test 4 compares our locks' part of it with the contract",
+ "date": "28 December 2026",
+ "command": "cargo run --release -p firebreak-backfill --bin big_tests -- methods 1 deployed 18",
+ "least_earlier_prices": {
+  "old lock, second source decides": 9,
+  "every other column": 18
+ },
+ "old_lock_command": "the same command with 9 at its end",
+ "run": "https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52303952605",
+ "moments": 4303291,
+ "methods": [ "no check", "guard on one feed", "median of three", "old lock, second source decides", "new lock, second source decides", "old lock, refuses every jump", "new lock, refuses every jump" ],
+ "models": "The first three are our own models of an idea, not anybody's product.",
+ "rows": [
+  {
+   "kind": "simulated honest loans at 80% of what Blend allows",
+   "honest": true,
+   "cases": 8606582,
+   "stopped": [ 0, 916, 0, 79678, 141348, 146804, 147761 ],
+   "percent": [ "0%", "0.011%", "0%", "0.93%", "1.6%", "1.7%", "1.7%" ]
+  },
+  {
+   "kind": "simulated honest loans at 100% of what Blend allows",
+   "honest": true,
+   "cases": 8606582,
+   "stopped": [ 0, 916, 0, 79678, 5625031, 146804, 5627013 ],
+   "percent": [ "0%", "0.011%", "0%", "0.93%", "65.4%", "1.7%", "65.4%" ]
+  },
+  {
+   "kind": "simulated: A alone lies, 1 round",
+   "honest": false,
+   "cases": 43032910,
+   "stopped": [ 0, 43032434, 43032910, 43032910, 43032910, 43032910, 43032910 ],
+   "percent": [ "0%", "99.99%", "100%", "100%", "100%", "100%", "100%" ]
+  },
+  {
+   "kind": "simulated: A alone lies, 20 rounds",
+   "honest": false,
+   "cases": 43032910,
+   "stopped": [ 0, 3320, 43032910, 43032910, 43032910, 43032910, 43032910 ],
+   "percent": [ "0%", "0.0077%", "100%", "100%", "100%", "100%", "100%" ]
+  },
+  {
+   "kind": "simulated: A and B lie, 1 round",
+   "honest": false,
+   "cases": 43032910,
+   "stopped": [ 0, 43032434, 43032910, 398390, 43031975, 43031112, 43032769 ],
+   "percent": [ "0%", "99.99%", "100%", "0.93%", "99.99%", "99.99%", "99.99%" ]
+  },
+  {
+   "kind": "simulated: A and B lie, 20 rounds",
+   "honest": false,
+   "cases": 43032910,
+   "stopped": [ 0, 3320, 43032910, 4380, 38928092, 147690, 38941746 ],
+   "percent": [ "0%", "0.0077%", "100%", "0.01%", "90.5%", "0.34%", "90.5%" ]
+  },
+  {
+   "kind": "simulated: all lie, 1 round",
+   "honest": false,
+   "cases": 43032910,
+   "stopped": [ 0, 43032434, 0, 398390, 43031975, 43031112, 43032769 ],
+   "percent": [ "0%", "99.99%", "0%", "0.93%", "99.99%", "99.99%", "99.99%" ]
+  },
+  {
+   "kind": "simulated: all lie, 10 rounds",
+   "honest": false,
+   "cases": 43032910,
+   "stopped": [ 0, 3300, 0, 4380, 43022289, 43027300, 43031147 ],
+   "percent": [ "0%", "0.0077%", "0%", "0.01%", "99.97%", "99.98%", "99.99%" ]
+  },
+  {
+   "kind": "simulated: all lie, 19 rounds",
+   "honest": false,
+   "cases": 43032910,
+   "stopped": [ 0, 3300, 0, 4380, 42879995, 145977, 42891806 ],
+   "percent": [ "0%", "0.0077%", "0%", "0.01%", "99.6%", "0.34%", "99.7%" ]
+  },
+  {
+   "kind": "simulated: all lie, 20 rounds",
+   "honest": false,
+   "cases": 43032910,
+   "stopped": [ 0, 3320, 0, 4380, 38928092, 147690, 38941746 ],
+   "percent": [ "0%", "0.0077%", "0%", "0.01%", "90.5%", "0.34%", "90.5%" ]
+  },
+  {
+   "kind": "simulated: all lie, 21 rounds",
+   "honest": false,
+   "cases": 43032910,
+   "stopped": [ 0, 3300, 0, 4380, 121962, 147520, 154422 ],
+   "percent": [ "0%", "0.0077%", "0%", "0.01%", "0.28%", "0.34%", "0.36%" ]
+  },
+  {
+   "kind": "simulated: A alone climbs, 1% a round, 60 rounds",
+   "honest": false,
+   "cases": 8606582,
+   "stopped": [ 0, 648, 8606582, 8606582, 8606582, 8606582, 8606582 ],
+   "percent": [ "0%", "0.0075%", "100%", "100%", "100%", "100%", "100%" ]
+  },
+  {
+   "kind": "simulated: all climb, 1% a round, 60 rounds",
+   "honest": false,
+   "cases": 8606582,
+   "stopped": [ 0, 648, 0, 876, 23267, 8568366, 8568440 ],
+   "percent": [ "0%", "0.0075%", "0%", "0.01%", "0.27%", "99.6%", "99.6%" ]
+  },
+  {
+   "kind": "simulated: all climb, 5% a round, 20 rounds",
+   "honest": false,
+   "cases": 8606582,
+   "stopped": [ 0, 1073, 0, 876, 8597999, 8606485, 8606491 ],
+   "percent": [ "0%", "0.012%", "0%", "0.01%", "99.90%", "99.99%", "99.99%" ]
+  },
+  {
+   "kind": "simulated: all stand still, new time stamps, 60 rounds",
+   "honest": false,
+   "cases": 43032910,
+   "stopped": [ 0, 30, 0, 4380, 110650, 110650, 110650 ],
+   "percent": [ "0%", "0.00007%", "0%", "0.01%", "0.26%", "0.26%", "0.26%" ]
+  },
+  {
+   "kind": "simulated: all stop, their last price is 20 minutes old",
+   "honest": false,
+   "cases": 43032910,
+   "stopped": [ 0, 43032910, 43032910, 43032910, 43032910, 43032910, 43032910 ],
+   "percent": [ "0%", "100%", "100%", "100%", "100%", "100%", "100%" ]
+  },
+  {
+   "kind": "simulated: all silent for 10 rounds, then lie for 10",
+   "honest": false,
+   "cases": 43032910,
+   "stopped": [ 0, 3320, 0, 4380, 43032910, 43032910, 43032910 ],
+   "percent": [ "0%", "0.0077%", "0%", "0.01%", "100%", "100%", "100%" ]
+  },
+  {
+   "kind": "simulated: all silent for 20 rounds, then lie for 1",
+   "honest": false,
+   "cases": 43032910,
+   "stopped": [ 0, 43025723, 0, 43032910, 43032910, 43032910, 43032910 ],
+   "percent": [ "0%", "99.98%", "0%", "100%", "100%", "100%", "100%" ]
+  },
+  {
+   "kind": "simulated: all silent for 256 rounds, then lie for 10",
+   "honest": false,
+   "cases": 43032910,
+   "stopped": [ 0, 3340, 0, 4380, 43032910, 43032910, 43032910 ],
+   "percent": [ "0%", "0.0078%", "0%", "0.01%", "100%", "100%", "100%" ]
+  },
+  {
+   "kind": "simulated: all silent for 256 rounds, then lie for 19",
+   "honest": false,
+   "cases": 43032910,
+   "stopped": [ 0, 3290, 0, 4380, 121804, 146290, 152199 ],
+   "percent": [ "0%", "0.0076%", "0%", "0.01%", "0.28%", "0.34%", "0.35%" ]
+  }
+ ]
+}
