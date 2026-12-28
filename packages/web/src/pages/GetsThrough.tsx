@@ -1,4 +1,5 @@
 import type { MouseEvent, ReactNode } from "react";
+import { PageHead } from "../PageHead";
 import { count, date, int, usd } from "../lib/format";
 import { finish } from "../lib/done";
 import { type Answer, facts, rows, type Shown } from "../lib/lies";
@@ -139,15 +140,21 @@ const STOP: [string, string][] = [
   ["Nobody outside has audited it either.", "It has a mode in which it only watches and needs no control. Start there."],
 ];
 
+const CANDIDATE: [string, string][] = [
+  ["It limits each borrower, but one person can have several accounts.", "Together they can still use up what may leave the pool."],
+  ["It asks a third price source, and three false prices can agree.", "Different sources can also get their prices from the same place."],
+  ["If the third price is missing, honest people wait.", "Without it the lock lends nothing on that token."],
+];
+
 const small = simulated?.filter((s) => s.honest) ?? [];
 
 export const GetsThrough = () => (
   <>
-    <header className="page-head">
+    <PageHead tool="limits">
       <h1>What gets through</h1>
       <p className="lede"><strong>A fake price gets past our lock if every price source it asks has shown it for {WINDOW} minutes, if all of them climb slowly together, or if all of them go on repeating an old one.</strong> Then only a limit on how much may leave the pool in an hour is left.</p>
       <p>{HELD} Here is a loan that <a href={`https://stellar.expert/explorer/testnet/tx/${story.lost.hash}`} onClick={opened("You saw a loan that our lock paid at a false price.")}>the lock paid at a false price</a>, and one that <a href={`https://stellar.expert/explorer/testnet/tx/${story.new.hash}`}>it refused</a>.</p>
-    </header>
+    </PageHead>
     <Section id="words" title="Five words first">
       <dl className="rows">
         <div><dt>Pool</dt><dd>A program on the Stellar network that lends out people's money. Our test pools run the code of Blend, which real pools use too.</dd></div>
@@ -212,6 +219,10 @@ export const GetsThrough = () => (
       <details><summary>Of the emergency stop, our first idea</summary>
         <p>It is a button that makes a pool refuse all new loans. Anybody may press it, but it works only while the price looks false.</p>
         <dl className="limits">{STOP.map(([t, d]) => <div key={t}><dt>{t}</dt><dd>{d}</dd></div>)}</dl>
+      </details>
+      <details><summary>Of an option that we are still trying out</summary>
+        <p>It is in the code under the name <code>candidate</code>. No lock on the network has it. <a href={`${FILE}docs/PROTECTION-REPORT.md`}>The report</a>.</p>
+        <dl className="limits">{CANDIDATE.map(([t, d]) => <div key={t}><dt>{t}</dt><dd>{d}</dd></div>)}</dl>
       </details>
     </Section>
   </>

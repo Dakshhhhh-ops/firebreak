@@ -7,7 +7,7 @@
 .lies tbody th { font-size: 1rem; line-height: 1.4; }
 .lies tbody th small { display: block; font-weight: 400; margin-top: 0.25rem; }
 .lies .tag { display: inline-block; padding: 0.1rem 0.5rem; border-radius: 2px; }
-.lies .tag:is(.fill-lost, .fill-held) { color: #fff; }
+.lies .tag:is(.fill-lost, .fill-held) { color: var(--on-accent); }
 .lies .tag:not(.fill-lost, .fill-held) { font-weight: 400; padding: 0; color: var(--muted); }
 .lies td p + p { margin-top: 0.5rem; }
 .section-body > h3 { font-size: 1.125rem; margin-top: 0.75rem; }
