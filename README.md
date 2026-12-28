@@ -4,7 +4,7 @@
 
 <picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/img/press-still.png"><img src="docs/img/press.gif" width="560" alt="Every price source lies, and two equal test pools get the same request. $98.57 is taken from the pool without a lock, and $0 from the pool with it. Afterwards both pay an honest loan of 5 XLM."></picture>
 
-One press on our own page on Stellar's test network, 28 Dec 2026. Pretend money. The waiting is sped up 8 times.
+One press on our own page, on Stellar's test network, 28 Dec 2026. Waiting sped up 8 times.
 
 To borrow from a lending pool, you leave something valuable as security, called collateral. If its price is faked, the pool lends far more than it is worth. In February that took $10.87 million from one pool on Stellar.
 
@@ -16,7 +16,7 @@ It can't freeze a pool in a crash: people can always [repay, and liquidations go
 
 [![Try to steal from it](docs/img/button.svg)](https://firebreak-stellar.vercel.app/#/rob)
 
-Pretend money, no wallet. One of the lies beats the lock. Or let the page [play it all for you](https://firebreak-stellar.vercel.app/#/rob/play). [Judge guide](JUDGE.md)
+Pretend money, no wallet. One lie beats the lock. Or let the page [play it all for you](https://firebreak-stellar.vercel.app/#/rob/play). [Judge guide](JUDGE.md)
 
 <!-- numbers:start (scripts/proof-table.ts) -->
 [![$582.7 million taken by wrong prices since 2020. 57 lending protocols. $216.2 million came back](docs/img/number-1.svg)](eval/attacks-elsewhere/README.md)
@@ -30,17 +30,15 @@ In our test, with a complete price history, the lock held until every price had 
 The same attacks on an equal pool that only compares its two price sources were all paid.
 <!-- numbers:end -->
 
-**What is new:** a running pool built with Blend has [no place to add an outside check](https://github.com/blend-capital/blend-contracts-v2/blob/main/pool/src/pool/submit.rs) to its loans. Firebreak uses the pool's own minimum-collateral setting as a switch. Set out of reach, it makes the pool refuse every loan. For a loan that passes both checks it goes down and up again in one transaction. Blend's code stays as it is.
+**What is new:** a running pool built with Blend has [no place to add an outside check](https://github.com/blend-capital/blend-contracts-v2/blob/main/pool/src/pool/submit.rs) to its loans. Firebreak uses the pool's own minimum-collateral setting as a switch. Set out of reach, it makes the pool refuse every loan. For a loan that passes both checks it goes down and up in one transaction.
 
 ## Who it is for
 
 Teams about to open a lending pool on Blend v2 or BLNT V3, before the first loan, because a pool can't change its price source afterwards. Four such pools opened in 2026. They hold $107.6 million, nearly all of it in one.
 
-After February, Stellar's community fund [awarded a grant](https://communityfund.stellar.org/submissions/recwkEB0Fv7b0cGv2) with $8,000 for one such stop. That team built its own. [How big this is, and the best argument against us](docs/FIRST-MARKET.md)
+After February, Stellar's community fund [awarded another team](https://communityfund.stellar.org/submissions/recwkEB0Fv7b0cGv2) a grant with $8,000 for a stop of its own. [How big this is, and the best argument against us](docs/FIRST-MARKET.md)
 
-[Test your plan](https://firebreak-stellar.vercel.app/#/plan) in the browser. It says so if you don't need our lock. [Open a test pool](https://firebreak-stellar.vercel.app/#/open), or play [bad prices](docs/TEST-YOUR-POOL.md) against a copy. [Every call](docs/NEW-POOL.md)
-
-The Stellar Development Foundation [advises](https://stellar.org/blog/ecosystem/stellar-defi-security-standards-and-best-practices) protocols to have "price deviation guards" and "circuit breakers". It doesn't mention or endorse us.
+[Test your plan](https://firebreak-stellar.vercel.app/#/plan). [Open a test pool](https://firebreak-stellar.vercel.app/#/open), or play [bad prices](docs/TEST-YOUR-POOL.md) against a copy. [Every call](docs/NEW-POOL.md)
 
 If you lend, [the check page](https://firebreak-stellar.vercel.app/#/check) shows which of the 15 opened pools hold your money and how each checks a price.
 
@@ -79,7 +77,11 @@ In February the false price stood for 10 minutes. Had every source shown it, thi
 
 ## Try it
 
-[Run it yourself](https://firebreak-stellar.vercel.app/#/run): no wallet, no install, 3 steps, about a minute of waiting. From a terminal, with Node 22.18 or newer:
+[Run it yourself](https://firebreak-stellar.vercel.app/#/run): no wallet, no install, 4 steps, about 2 minutes of waiting.
+
+First comes [a copy of a real pool](https://firebreak-stellar.vercel.app/#/copy), whose team had no part in it. The false price is assumed, and two of the four lies get past the lock. In 52 stories with 919 calls [Stellar's own host answered the same](eval/browser-tests/README.md#the-copy-of-a-real-pool) as our copy. Prices, signatures and the insurance fund were simulated on both sides, and we didn't compare fees or limits.
+
+From a terminal, with Node 22.18 or newer:
 
 ```sh
 git clone https://github.com/Dakshhhhh-ops/firebreak && cd firebreak
@@ -92,9 +94,9 @@ bash scripts/verify.sh            # our records against the network: 1667 ok, 0 
 - A full lie that lasts gets past it, and so does a slow climb. [What makes it give way sooner](docs/WORST-PRICE.md#what-it-doesnt-stop). Then only the ceiling is left.
 - Whoever controls the first source can fake its history. Then, if the second agrees, the lock pays at once.
 - **At the two pools that lend today, people already in debt can [take collateral out](docs/DOOR.md#what-the-switch-leaves-open) at a false price.**
-- It refuses honest loans. Of 100 real ones there, from 17 to 27 December 2026, it refuses 12: six by [a ceiling of 5%](docs/REHEARSAL.md) of the deposits, [six by the second check](eval/worst-price/README.md). That check refused 6.4% of what it saw, and our target was 5%. It hits people who borrow all that the pool allows. Leaving a few per cent unused avoids most of it.
+- It refuses honest loans. Of 100 real ones there, from 17 to 27 December 2026, it refuses 12: six by [a ceiling of 5%](docs/REHEARSAL.md) of the deposits, [six by the second check](eval/worst-price/README.md). That check refused 6.4% of what it saw, and our target was 5%. Borrowing a few per cent less than the pool allows avoids most of it.
 - With a collateral factor of 100% there is a way around it, and at those two pools [if they are kept "on ice"](docs/DOOR.md#a-pool-whose-admin-can-only-set-the-status), not frozen.
-- With more than one of the 19 earlier prices missing, it lends nothing.
+- With two or more of the 19 earlier prices missing, it lends nothing.
 - Anybody can use up the ceiling. Then loans wait an hour or two.
 - If the lock breaks, nobody can borrow, and people in debt must repay in full to leave, until the pool's owners [take it out](docs/DOOR.md#for-the-pools-owner).
 - Apps have to change: 8 added lines in Blend's own web app, with [our library](packages/adapter/README.md). Blend hasn't reviewed it, and it doesn't help at those two pools.
@@ -103,10 +105,10 @@ bash scripts/verify.sh            # our records against the network: 1667 ok, 0 
 
 ## What we tested
 
-- The full lie runs again [about every ten minutes](https://github.com/Dakshhhhh-ops/firebreak/tree/worst-price-log). All lies there are sudden.
-- In [one run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52287590101) five people who choose every price made 171,691 random calls to it, on Blend's own pool code. No loan passed that its collateral doesn't cover at the worst of the last 20 prices.
+- The full lie runs again [about every ten minutes](https://github.com/Dakshhhhh-ops/firebreak/tree/worst-price-log). All are sudden.
+- In [one run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52287590101) five made-up people who choose every price made 171,691 random calls, on Blend's own pool code. No loan passed that its collateral doesn't cover at the worst of the last 20 prices.
 - We [planted](docs/WORST-PRICE.md#how-we-tested-it) 94 mistakes in its code by hand. Our tests caught all 94.
 
-Blend's [code](vendor/README.md) is real, the [prices and money](docs/DETAILS.md#testnet) on the test network are ours. [Every test, also what went wrong](docs/VERIFICATION.md#what-we-tested)
+Blend's [code](vendor/README.md) is real, the test [prices and money](docs/DETAILS.md#testnet) are ours. [Every test, also what went wrong](docs/VERIFICATION.md#what-we-tested)
 
 [All pages](docs/README.md) · [Earlier versions](docs/README.md#earlier-versions) · Built for [Stellar Hacks: Full Orbit](https://dorahacks.io/hackathon/stellar-hacks-full-orbit), [first commit](https://github.com/Dakshhhhh-ops/firebreak/compare/76d0d49...main) 15 December 2026, 22:51 UTC · MIT licence, except other teams' files in [vendor/](vendor) and eval/

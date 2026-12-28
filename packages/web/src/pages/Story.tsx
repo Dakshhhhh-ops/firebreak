@@ -30,9 +30,9 @@ export function Story() {
         <p className="deck">It can't freeze a pool in a crash: people can always repay, and liquidations go on. So a liquidation at a false price stays possible, too.</p>
         <div className="choices">
           <a className="launch" href="#/rob">Try to steal from it <Arrow/></a>
-          <a className="second" href="#/rob/play"><Play/>Play it all for me</a>
+          <a className="second" href="#/copy"><Play/>Attack a copy of a real pool</a>
         </div>
-        <p className="fine"><b>Pretend money, no wallet.</b> Test network only, unaudited, used by no pool, and <a href="#/limits">some lies get through</a>.</p>
+        <p className="fine"><b>Pretend money, no wallet.</b> Or <a href="#/rob/play">let the page play it all</a>. Test network only, unaudited, used by no pool, and <a href="#/limits">some lies get through</a>.</p>
       </div>
       <TryLie/>
       <div className="numbers"><StartNumbers/></div>

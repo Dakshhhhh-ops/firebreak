@@ -317,10 +317,12 @@ function facts(): string[] {
   const rule = (study() as { real_loans: { windows: Record<string, Record<'all' | 'loans', { asked: number; refused: number; pct: number }>> } }).real_loans.windows[95], over = 6; // scripts/market-facts.ts fails if the ceiling refused another number in the rehearsal
   const adapter = read('packages/adapter/blend-ui/app.patch').split('\n').filter((l) => /^\+(?!\+\+ )/.test(l)).length + 1; // and the one in package.json that names the library
   const patch = read('examples/blend-ui/lock.patch').split('\n');
+  const copied = json('eval/browser-tests/real-copy.json') as { stories: number; calls: number; different: number };
+  if (copied.different) throw new Error('README.md says that Stellar\'s own host gave the same answers as the copy of a real pool, and eval/browser-tests/real-copy.json says otherwise');
   const [, logEnds] = read('scripts/attack-log.ts').match(/ENDS_AT = '(.+?)'/)!;
   const stops = stopsOn([...read('packages/web/src/App.tsx').matchAll(/^  (\w+): \{ name: /gm)].map((m) => m[1])), steps = `${stops.length} steps, ${inWords(stops.reduce((n, s) => n + s.seconds, 0)).toLowerCase()}`;
   return [
-    ...marketFacts(), `no install, ${steps} of waiting`, `no install, ${steps}. The`,
+    ...marketFacts(), `no install, ${steps} of waiting`, `in ${steps} of waiting`,
     day(starts.first_bad_round.ts * 1000), `three loans in ${loan3 - loan1} seconds`, `${Math.floor((onIce - starts.first_bad_round.ts - loan3) / 60)} minutes after the last`,
     `within ${loan1 - 1} seconds blocks all three loans, ${million(borrowed)}`, `From ${loan3} seconds on it blocks none`, `${loan1} seconds before the first of the three loans`,
     `${sum('attacker_won')} of ${sum('rounds')}`,
@@ -340,7 +342,7 @@ function facts(): string[] {
     `${read('CLAIMS.md').match(/(\d+) checks, 0 failed/)![1]} ok, 0 failed`,
     `Of the ${rounds.length.toLocaleString('en-US')} rounds until ${utc(new Date(watched * 1000).toISOString())}, we saw ${rounds.filter((r) => !r.backfilled).length} live`,
     `${patch.filter((l) => /^\+(?!\+\+ )/.test(l)).length} lines in ${patch.filter((l) => l.startsWith('diff --git')).length} files`,
-    `${adapter} added lines`, `library of ${read('packages/adapter/src/index.ts').trimEnd().split('\n').length} lines`,
+    `${copied.stories} stories with ${copied.calls} calls`, `${adapter} added lines`, `library of ${read('packages/adapter/src/index.ts').trimEnd().split('\n').length} lines`,
     // Not in a file of ours. Checked by hand, and each has its link or command and its row in CLAIMS.md.
     '514 payments', '27 February 2026', '59,619,554.85 XLM', '982,541.44 USDC', '13,323.03 EURC', '59,329,560.1 XLM', '22 December 2026', '24 December 2026', '$120,000', '$42,500', 'July 2026', '9 November 2026',
     'network, 28 Dec 2026', 'sped up 8 times', '28 December, 08:36 UTC', '4 November', '10 November 2026', '27 December 2026', '15 December 2026, 22:51 UTC', 'at most 10% a round', 'after 10 to 20 minutes', 'all 69 rounds', 'all 83 tests pass', 'all 61 mistakes', '"0 failed"', 
