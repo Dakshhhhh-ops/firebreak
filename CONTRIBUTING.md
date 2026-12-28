@@ -32,6 +32,7 @@ cargo fmt --all --check && cargo clippy --locked --workspace --all-targets -- -D
 make test-rust                                                             # the bot, the evaluation and the replay
 make test-js                                                               # helpers, census and website
 node scripts/proof-table.ts --check                                        # every number in the README against its source
+npm run format --prefix packages/web                                       # the website's source in Prettier's style; ci runs format:check
 ```
 
 Without `make`, copy the command from the [Makefile](Makefile). GitHub runs all of this on every push. A change to a contract also starts [the build that compares the bytes](.github/workflows/same-code.yml), and `node scripts/mutants/run.ts door` shows whether the tests would notice [mistakes that we planted](scripts/mutants/README.md).
