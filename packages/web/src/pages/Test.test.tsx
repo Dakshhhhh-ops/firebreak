@@ -26,7 +26,7 @@ test("beaten, refused, and a loss nobody expected", () => {
 });
 test("the sentence after a run, also if a lie got through or the run broke off", () => {
   const row = { refused: 0, lost: 0, gotWithout: 0, without: 0, worst: null }, run = { stage: "over", seed: 1, limit: 10, ms: 1, workers: 1, tries: 10 } as const;
-  expect(outcome({ ...run, tally: { one: { ...row, tries: 8, got: 0 }, long: { ...row, tries: 2, got: 1 } } })).toBe("10 tries: we found none among 8 lies that got past the lock. At its known limits 1 of 2 did.");
+  expect(outcome({ ...run, tally: { one: { ...row, tries: 8, got: 0 }, long: { ...row, tries: 2, got: 1 } } })).toBe("10 tries: among 8 lies we found none that got past the lock. At its known limits 1 of 2 did.");
   expect(outcome({ ...run, tally: { one: { ...row, tries: 8, got: 1, lost: 12 } } })).toContain("1 lie got $12.00 past the lock");
   expect(short({ ...run, tally: {}, trouble: "x" })).toBe("Broke off after 10 tries");
 });

@@ -26,7 +26,7 @@ const number = (s: string, most: number, otherwise: number) => { const n = Numbe
 export function outcome(r: Run): string {
   if (r.trouble) return `This run broke off after ${count(r.tries, "try", "tries")}: ${r.trouble}`;
   const lies = sum(r.tally, LIES), limits = sum(r.tally, LIMITS);
-  return `${count(r.tries, "try", "tries")}: ${lies.got ? `${count(lies.got, "lie")} got ${money(lies.lost)} past the lock` : `we found none among ${count(lies.tries, "lie")} that got past the lock`}. At its known limits ${int(limits.got)} of ${int(limits.tries)} did.`;
+  return `${count(r.tries, "try", "tries")}: ${lies.got ? `${count(lies.got, "lie")} got ${money(lies.lost)} past the lock` : `among ${count(lies.tries, "lie")} we found none that got past the lock`}. At its known limits ${int(limits.got)} of ${int(limits.tries)} did.`;
 }
 export const short = (r: Run) => { const lies = sum(r.tally, LIES), limits = sum(r.tally, LIMITS); return r.trouble ? `Broke off after ${count(r.tries, "try", "tries")}` : `${count(r.tries, "try", "tries")}, ${int(lies.got)} past the lock, ${int(limits.got)} at its known limits`; };
 
@@ -99,9 +99,9 @@ function Kinds({ run }: { run: Run }) {
     return x && <tr key={k}>
       <td className="lead"><strong>{KINDS[k].name}</strong><small>{KINDS[k].words}</small></td>
       <td data-l="Tries">{int(x.tries)}</td>
-      <td data-l="Got money, with the lock" className={x.got ? "bad" : "good"}>{int(x.got)}</td>
-      <td data-l="Stolen, with the lock" className={x.got ? "bad" : "good"}>{money(x.lost)}{x.worst && <small>most in try {int(x.worst.n)}</small>}</td>
-      <td data-l="Stolen, without it">{money(x.without)}</td>
+      <td data-l="Got money" className={x.got ? "bad" : "good"}>{int(x.got)}</td>
+      <td data-l="Stolen" className={x.got ? "bad" : "good"}><span>{money(x.lost)}{x.worst && <small>most in try {int(x.worst.n)}</small>}</span></td>
+      <td data-l="Without lock">{money(x.without)}</td>
     </tr>;
   };
   const honest = run.tally.honest;
@@ -114,7 +114,7 @@ function Kinds({ run }: { run: Run }) {
           <tr className="part"><th colSpan={5} scope="colgroup">Known limits. Here the lock can lose money</th></tr>{LIMITS.map(row)}
         </tbody>
       </Table>
-      {honest && <p className="muted">The other {int(honest.tries)} were honest loans. The lock refused {int(honest.refused)}: each needed more than the worst of the last 20 prices covers. That is the cost of the rule, and it happens mostly right after a real price jump. Dollars are made up, like the prices.</p>}
+      {honest && <p className="muted">The other {int(honest.tries)} were honest loans. The lock refused {int(honest.refused)} of them. That is the cost of its rule: a loan has to be covered at the worst of the last 20 prices, not only at the newest. Dollars are made up, like the prices.</p>}
     </>
   );
 }

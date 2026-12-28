@@ -25,6 +25,7 @@
 .ways { list-style: none; display: grid; grid-template-columns: repeat(25, minmax(0, 1fr)); gap: 2px; }
 .ways li { height: 1.75rem; border-radius: 2px; color: var(--on-accent); font-size: 0.7rem; font-weight: 700; line-height: 1.75rem; text-align: center; }
 .ways .here { outline: 2px solid var(--paper); outline-offset: 1px; z-index: 1; }
+.tests .lead small { font-weight: 400; }
 .sums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .checks { list-style: none; border-top: 1px solid var(--line); }
 .checks li { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 0.25rem 1rem; align-items: baseline; padding: 0.7rem 0; border-bottom: 1px solid var(--line); max-width: none; }
@@ -34,6 +35,10 @@
   .tally { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .tally div:nth-child(odd) { padding-left: 0; }
   .tally div:nth-child(even) { padding-left: 1rem; }
+  .tally.sums { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .tally.sums div { padding-inline: 0.75rem 0; }
+  .tally.sums div:first-child { padding-left: 0; }
+  .ways li { font-size: 0.55rem; }
   .run-form label { flex: 1 1 7rem; }
   .run-form input { width: 100%; }
   .run-form button { flex: 1 1 100%; }

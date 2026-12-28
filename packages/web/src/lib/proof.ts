@@ -162,12 +162,12 @@ function lockClaims(r: LockRecord | null | undefined, results: Recorded["results
   const staged = async (c: Ctx, id: string, feed: string) => { const t = await readTx(c.testnet, id); return { ledger: t.ledger, bad: t.args[0] === true, ok: t.ok && t.fn === "stage" && t.contract === feed }; };
   const other = fail("One of these transactions is not the one we wrote down, or its result on the network is not our copy."), tokens = `${int(Number(loan.amount) / 1e7)} test tokens`;
   return [{
-    id: "lock-code", part: "lock", title: "The lock on testnet runs the code in our repository",
+    id: "lock-code", part: "lock", title: "Our old lock on testnet runs the code in our repository",
     how: "Downloads the contract's own code, hashes it here and compares it with deployments/testnet-door.json. Then checks that it was created directly from that code, for the right owner and pool.",
     links: [at("The lock", door.id), { label: "Published hash", href: "https://github.com/Dakshhhhh-ops/firebreak/blob/main/deployments/testnet-door.json" }],
     check: async (c) => await wrongCode(c.testnet, "lock", door, [r.accounts.dao, door_pool.id, engine.id]) ?? pass(`It owns this code and was created directly from it: ${String(door.wasm_sha256).slice(0, 12)}….`),
   }, {
-    id: "lock-closed", part: "lock", title: "The lock is in charge of its test pool now, and no loan can go past it",
+    id: "lock-closed", part: "lock", title: "The old lock is in charge of its test pool now, and no loan can go past it",
     how: "Asks the pool who its admin is, and how much a borrower's position has to be worth. While the lock is closed that is the largest number a contract can store, so the pool refuses every loan that doesn't come through the lock.",
     links: [at("The pool", door_pool.id), at("The lock", door.id)],
     check: async (c) => {
@@ -189,7 +189,7 @@ function lockClaims(r: LockRecord | null | undefined, results: Recorded["results
       return { pass: same && p.ok && p.bad && p.ledger < a.ledger && a.ledger < b.ledger && String(a.paid) === loan.amount && no && !b.moved, detail: `Without the lock, ledger ${int(a.ledger)}: ${a.paid ? `${tokens} left the pool` : "nothing left the pool"}. With it, ledger ${int(b.ledger)}: ${no ? "refused, because the price is abnormal" : "not refused for its price"}, and ${b.moved ? "tokens moved" : "nothing moved"}. The false price came at ledger ${int(p.ledger)}.${same ? "" : " The two pools ask different price sources."}` };
     },
   }, {
-    id: "lock-loss", part: "lock", title: `Our known loss: with both price sources false, the lock paid out ${usd(loan.usd)}`,
+    id: "lock-loss", part: "lock", title: `The old lock's known loss: with both price sources false, it paid out ${usd(loan.usd)}`,
     how: "Reads the loan, its result, and the calls that wrote prices into both sources before it. That those prices were false is in our record and is not checked here. \"Passed\" means that the loss happened as we say.",
     links: [tx("The loss", loss), tx("First source", both[0]), tx("Second source", both[1])],
     check: async (c) => {
