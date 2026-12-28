@@ -20,6 +20,13 @@ It writes `results.json`. [The program](../../crates/replay-lab/src/bin/rehearsa
 6. When the lock goes in and comes out at once, every field in every copied entry of the pool and its admin contract is as before. When it comes out after all loans, every setting is as before, and a loan straight at the pool works again.
 7. The program asks for no ledger entry that wasn't looked up.
 
+Added at 01:27 UTC on 28 December, before the runs with other ceilings:
+
+8. Loans that stayed open and loans repaid at once are counted apart. The second kind never meets the ceiling. If one does, the program stops.
+9. The same loans run with hourly ceilings of 5%, 10% and 20% of the deposits in the copy. We publish all three, also if one looks bad.
+10. Every price source lies at once. Somebody then borrows exactly the ceiling of one asset, and the next one gets nothing in the same hour. If the pool itself stops them before the ceiling does, `results.json` says so.
+11. With 5% of the deposits of 17 December, the door refuses the same loans as [our count without a contract](../real-loans/README.md#a-limit-per-hour).
+
 It all runs twice, because the owners choose what the closed pool shows: on ice (status 2) or frozen (status 4).
 
 ## The files
