@@ -4,7 +4,7 @@ No pool uses Firebreak, and nobody has asked us for it. This page says how often
 
 **In one minute, on 28 December 2026:**
 
-- Since 2020 wrong prices took $582.7 million from 57 lending protocols, in 62 cases. Calculated afterwards, our rule would have refused 16 of the 20 largest, if somebody had stored each price every five minutes.
+- Since 2020 wrong prices took $582.7 million from 57 lending protocols, in 62 cases, and $216.2 million came back. Calculated afterwards, our rule would have refused 16 of the 20 largest, if somebody had stored each price every five minutes.
 - Two of the 15 opened pools we found on Stellar, on Blend and its forks, lend today. They hold 88.1% of the money in all 15, and **the lock fits both, for new loans**. We tested that on copies, not on the pools: on [the test network](DOOR.md#costs-and-checks), and in [a rehearsal](REHEARSAL.md) with both pools' real settings. It repeated 842 real loans, and 836 ended as in reality. The hourly ceiling refused six. All signatures were simulated, and neither team had a part in it.
 - One command puts the new loans of those two pools through the lock's price rule, with no key. It would have refused none of the 842 loans from 17 to 27 December 2026.
 - For a pool like Fixed v2.1 it would cost about 282 XLM a year and 8 transactions.
@@ -92,7 +92,7 @@ It asks the price rule alone, not the lock's limit per hour. "Allowed" for ordin
 
 - No owner wants it yet. We found no owner of an open pool who asks in public for a lock like ours.
 - No firm has audited it, and nobody has paid for that.
-- Nobody has answered us. We asked in public on 24 December 2026: [Reflector](https://github.com/reflector-network/reflector-node/issues/13), [the author of blend-utils](https://github.com/ddombrowsky/blend-utils/issues/4) and [BLNT](https://github.com/BLNT-Protocol/blnt-contracts-v3/issues/22). On 27 December 2026 we asked [on Blend's own board](https://github.com/blend-capital/blend-contracts-v2/discussions/69) what the lock misses. By that evening there was no answer.
+- Nobody has answered us. We asked in public on 24 December 2026: [Reflector](https://github.com/reflector-network/reflector-node/issues/13), [the author of blend-utils](https://github.com/ddombrowsky/blend-utils/issues/4) and [BLNT](https://github.com/BLNT-Protocol/blnt-contracts-v3/issues/22). On 27 December 2026 we asked [on Blend's own board](https://github.com/blend-capital/blend-contracts-v2/discussions/69) what the lock misses, and [wrote there again](https://github.com/blend-capital/blend-contracts-v2/discussions/69#discussioncomment-20811939) that evening. On 28 December 2026 we [asked BLNT again](https://github.com/BLNT-Protocol/blnt-contracts-v3/issues/22#issuecomment-8135253034), now with the rehearsal and with what the lock doesn't stop there. By 01:14 UTC that day nobody had answered.
 
 ## Who builds or pays for the same thing
 

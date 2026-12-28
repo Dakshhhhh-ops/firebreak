@@ -1,4 +1,4 @@
-# Test counts and operational checks · 26 and 27 December 2026 (UTC)
+# Test counts and operational checks · 26 to 28 December 2026 (UTC)
 
 These results cover the incident journal, watcher, Resilience Lab, market evidence, risk dashboard, governance review, native adapter and the rest of the workspace. Run from the repository root on a clean checkout with the pinned Rust toolchain and Node 22.18 or newer. The table is counted from [GitHub's run of 28 December](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52195392647) on Linux. The operational checks ran on Windows with Rust 1.100.1, Stellar CLI 30.0.1 and Node 24.
 

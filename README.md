@@ -96,7 +96,7 @@ bash scripts/verify.sh
 - Its 83 tests catch all 61 mistakes that we [planted in it](docs/MUTANTS.md).
 - A program checked the rule and the door's arithmetic for every possible input within stated bounds: [what is proven and what isn't](docs/PROOFS.md).
 - Of 912 real loans at three pools, 17 to 27 December 2026, our rule would have refused 0. It could not judge 38 of them. 760 were flash loans paid back in the same transaction. [How](eval/real-loans/README.md).
-- Five checking tools made by others: 159 findings. We fixed 17 and left 142, for [reasons](docs/OUTSIDE-CHECKS.md) that nobody outside has checked.
+- Five checking tools of others: 159 findings. We fixed 17 and left 142, for [reasons](docs/OUTSIDE-CHECKS.md) that nobody outside has checked.
 - Until 12 January 2027 a program attacks two more pools like these about every five minutes. [The count](https://github.com/Dakshhhhh-ops/firebreak/tree/attack-log), whoever wins:
 
 [![How many attacks the pool with the price door has paid so far: see the branch attack-log](https://raw.githubusercontent.com/Dakshhhhh-ops/firebreak/attack-log/badge.svg)](https://github.com/Dakshhhhh-ops/firebreak/tree/attack-log)
@@ -111,7 +111,7 @@ Instead, a pool can take our **emergency stop**. Anyone can call a contract that
 
 ## Who needs it
 
-Since 2020 wrong prices took $582.7 million from 57 lending protocols, in 62 cases. [Calculated afterwards](eval/attacks-elsewhere/README.md), our rule would have refused 16 of the 20 largest, 14 of them judged at prices read from the chains. That assumes each price had been stored every five minutes.
+Since 2020 wrong prices took $582.7 million from 57 lending protocols, in 62 cases, and $216.2 million came back. [Calculated afterwards](eval/attacks-elsewhere/README.md), our rule would have refused 16 of the 20 largest, 14 of them judged at prices read from the chains. That assumes each price had been stored every five minutes.
 
 Since February new loans were switched off 17 times in the 15 opened pools we found on Blend and its forks, 12 times by a pool's admin. We don't know why. Two of the 15 lent on 28 December 2026, with 88.1% of the money, and the lock fits both, for new loans only. Anyone can watch both: `node eval/real-loans/live.ts`.
 
@@ -131,7 +131,7 @@ Nobody has asked us for the lock, and no pool uses it. For Fixed v2.1 it would c
 
 ## Read on
 
-- [CLAIMS.md](CLAIMS.md): each claim here with its source. [SECURITY.md](SECURITY.md): what our reviews found, and what is open
+- [CLAIMS.md](CLAIMS.md): each claim with its source. [SECURITY.md](SECURITY.md): what our reviews found, what is open
 - [docs/DETAILS.md](docs/DETAILS.md): commands, [how it works](docs/DETAILS.md#how-it-works), [how others compare](docs/DETAILS.md#how-this-compares)
 - [eval/README.md](eval/README.md): the rule on ten months of real prices, with its false alarms and misses
 

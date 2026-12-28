@@ -85,7 +85,7 @@ async function whoNeedsIt() {
   if (!file || !existsSync(root + script)) return null;
   const { count, checked } = (await import(new URL(`../../../${script}`, import.meta.url))).compute(), { read_at, pools } = json(dir + file);
   return {
-    usd: count.main.usd, protocols: count.main.protocols, cases: count.main.cases, largest: checked.all.cases, refused: checked.refused.cases,
+    usd: count.main.usd, returned: count.main.returned_usd, protocols: count.main.protocols, cases: count.main.cases, largest: checked.all.cases, refused: checked.refused.cases,
     read_at, pools: pools.map(({ name, lends, lock }) => ({ name, lends, lock })),
   };
 }

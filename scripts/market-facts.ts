@@ -72,6 +72,6 @@ export function marketFacts(): string[] {
     `${back.at_once} of the ${loans} were paid back`, `${back.stayed_open} stayed open`, `${through.contracts} contracts`,
     // Not in a file of ours. Checked by hand, and each has its link and its row in CLAIMS.md.
     'Since 2020', 'May 2022', 'YieldBlox in February 2026', 'since June 2026', 'all from 2026', 'more than 60% of the money', 'last 15 minutes', 'May 2026', '2% a minute, 10% a round', '22 June', '24 June', 'lose $10M', '29 June', '18 December 2026', 'Blend v2 itself', '$125,000 in prizes', '5% for its first audit', '7 to 21 weeks',
-    '10 test dollars', '11 seconds', 'about 7 days', '92 of them code', 'between 22 September', '13,159 rounds', '60% in one step', '6.9% from a second price',
+    '10 test dollars', '11 seconds', 'By 01:14 UTC', 'about 7 days', '92 of them code', 'between 22 September', '13,159 rounds', '60% in one step', '6.9% from a second price',
   ];
 }
