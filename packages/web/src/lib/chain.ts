@@ -1,6 +1,7 @@
 // Testnet access. Contract IDs always come from deployments/testnet.json.
 import { Account, Address, Asset, Contract, Keypair, Memo, nativeToScVal, Networks, Operation, rpc, scValToNative, SorobanDataBuilder, type Transaction, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
 import { explain, Refused, reported } from "./errors";
+import { sleep } from "./helpers";
 
 export { Refused };
 const RPC = import.meta.env.VITE_TESTNET_RPC ?? "https://soroban-testnet.stellar.org";
@@ -33,7 +34,7 @@ export async function ask(tx: Parameters<typeof server.simulateTransaction>[0]) 
     // -32004: too many people are asking this node right now.
     const sim = await server.simulateTransaction(tx).catch((e) => { if (e?.code !== -32004 || tries === 10) throw e; });
     if (sim && (sim.latestLedger >= seen || tries === 10)) return sim;
-    await new Promise((r) => setTimeout(r, 1000));
+    await sleep(1000);
   }
 }
 

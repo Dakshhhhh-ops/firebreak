@@ -7,6 +7,7 @@ import { finish, going } from "./done";
 import { answerOf, NOT_COVERED } from "./door";
 import { know, Refused } from "./errors";
 import { usd } from "./format";
+import { hex, sleep } from "./helpers";
 import { addressOf, Asset, bytes, call, type Call, classic, codeOf, Expired, find, type Landed, likeTiny, Operation, type Signed, struct, wouldReturn } from "./ownnet";
 
 type Token = "XLM" | "USDC";
@@ -157,7 +158,6 @@ export function places(own: Own): Places {
 }
 
 // ---------------------------------------------------------------- doing the steps
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 /** `payer`: the only key that can send it. Otherwise any free one does. `may`: a refusal is a result, not a failure. `who`: whose loan it is. */
 interface Step { id: string; needs?: string[]; payer?: string; may?: true; who?: string; go: (from: Keypair, note: (s: Signed) => void) => Promise<Landed | null> }
 /** Keys that are waiting for a ledger. An account can't send a second transaction before its first has landed. */
@@ -255,7 +255,7 @@ export const open = (set: Settings) => alone(async () => {
   if (!ceilingOk(set.ceiling) || !BANDS.includes(set.band)) throw new Error("These settings are outside the limits.");
   if (view.own?.opened) return;
   if (!view.own) {
-    const salt = [...crypto.getRandomValues(new Uint8Array(32))].map((b) => b.toString(16).padStart(2, "0")).join("");
+    const salt = hex(crypto.getRandomValues(new Uint8Array(32)));
     show({ own: { v: 1, at: new Date().toISOString(), salt, set, keys: newKeys(PAYERS), book: {}, spent: 0, parts: [], log: [], prices: { kind: "true", at: 0 }, thefts: 0, owes: 0 } });
     keep(() => ({}));
   }

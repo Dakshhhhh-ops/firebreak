@@ -2,6 +2,7 @@
 import { nativeToScVal, xdr } from "@stellar/stellar-sdk";
 import { addr, buy, dryRunLike, exists, fund, movedTo, simulate, stellarAsset, submit, throwawayKey } from "./chain";
 import { know } from "./errors";
+import { sleep } from "./helpers";
 import { isId } from "./twins";
 
 /** `plain` reads the newest price. `checked` asks firebreak_check first. */
@@ -58,7 +59,7 @@ export async function robVaults(d: Vaults, show: (news: Partial<Run>) => void): 
     await both(async (i) => {
       if (!(await exists(who[i]))) {
         await fund(who[i]);
-        for (let n = 0; n < 10 && !(await exists(who[i])); n++) await new Promise((r) => setTimeout(r, 1000));
+        for (let n = 0; n < 10 && !(await exists(who[i])); n++) await sleep(1000);
       }
       // One deposit for each try, honest or not.
       if (await held("collateral", who[i]).catch(() => 0) < d.collateral * 2 * TRIES) await buy(who[i], d.asset, String(d.collateral * 2 * TRIES), "any app");

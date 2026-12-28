@@ -2,6 +2,7 @@
 import { Address, Asset, authorizeEntry, type Keypair, Networks, Operation, rpc, scValToNative, SorobanDataBuilder, type Transaction, TransactionBuilder, hash as sha256, xdr } from "@stellar/stellar-sdk";
 import { accountOf, addr, ask, blendRequests, dryRun, dryRunLike, landedIn, onTestnet, server, type Sim } from "./chain";
 import { explain, reported } from "./errors";
+import { hex, sleep } from "./helpers";
 
 /** Stroops offered for each operation, 0.1 test XLM. A bid of 0.001 was never included on 24 Dec 2026. */
 const BID = 1_000_000;
@@ -16,11 +17,9 @@ export interface Call { on: string; fn: string; args: xdr.ScVal[]; salt?: string
 /** It ran out of time without being applied, so doing it again can't do it twice. */
 export class Expired extends Error {}
 
-export const hex = (b: Uint8Array) => [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
 /** A browser has no Buffer. */
 export const bytes = (x: string) => Uint8Array.from(x.match(/../g) ?? [], (b) => parseInt(b, 16));
 export const struct = (o: Record<string, xdr.ScVal>) => xdr.ScVal.scvMap(Object.keys(o).sort().map((k) => new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol(k), val: o[k] })));
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Where a contract will be: it follows from the wallet that makes it and the salt. */
 export function addressOf(deployer: string, salt: string): string {

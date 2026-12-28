@@ -2,6 +2,7 @@ import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { addr, blendRequests, connect, dryRun, exists, fund, isThrowaway, ledgerTime, Refused, type Sim, simulate, submit, throwawayKey } from "../lib/chain";
 import type { Sandbox as Box } from "../lib/data";
 import { count, int, price, short } from "../lib/format";
+import { sleep } from "../lib/helpers";
 import { readState, type State } from "../lib/pool";
 import { Section, Tx } from "../ui";
 import { xdr } from "@stellar/stellar-sdk";
@@ -20,7 +21,6 @@ interface Outcome { text: string; hash?: string; bad?: boolean; unsent?: true }
 const GONE = 40;
 /** Milliseconds in which a run may start over because other visitors changed the price or the pool. */
 const PATIENCE = 180_000;
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** A pool anyone may attack: its price feed, tokens and stop are open to every visitor. */
 export function Sandbox({ box, wallet, setWallet }: { box: Box; wallet: string | null; setWallet: (w: string | null) => void }) {

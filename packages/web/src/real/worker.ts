@@ -1,5 +1,6 @@
 // Runs the copy away from the page. The files come from this site, and each has to have the hash that its contract has on the network.
 import data from "../generated/realpool.json";
+import { hex } from "../lib/helpers.ts";
 import { CONTRACTS } from "../test/settings.ts";
 import type { Codes, Copy } from "./copy.ts";
 import { type Days, runAll } from "./loans.ts";
@@ -13,7 +14,7 @@ const HASHES: Record<keyof Codes, string> = { ...copy.code, engine: CONTRACTS.en
 async function file(name: string, want: string) {
   const r = await fetch(`/contracts/${name}.wasm`);
   if (!r.ok) throw new Error("A file of this page didn't arrive.");
-  const bytes = await r.arrayBuffer(), hash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)), (b) => b.toString(16).padStart(2, "0")).join("");
+  const bytes = await r.arrayBuffer(), hash = hex(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)));
   if (hash !== want) throw new Error("A contract file has another hash than the one on the network, so it is not run.");
   return WebAssembly.compile(bytes);
 }

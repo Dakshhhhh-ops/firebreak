@@ -1,6 +1,7 @@
 // A visitor's attack on two pools, with the lie of their choice. Real testnet transactions, signed with keys made in this page.
 import { xdr } from "@stellar/stellar-sdk";
 import { addr, blendRequests, buy, dryRunLike, exists, fund, ledgerTime, movedTo, simulate, stellarAsset, submit, throwawayKey } from "./chain";
+import { hex, sleep } from "./helpers";
 import { inside, type Inside } from "./inside";
 import { know, kindOf, Refused } from "./errors";
 import { answerOf, type Lock, NOT_COVERED, type Pair, sides, type Verdict, verdict } from "./door";
@@ -69,7 +70,7 @@ const REASON: Record<string, string> = {
   "Refused: EngineFailed": "the part that judges prices didn't answer",
 };
 /** Goes into the memo of both keys' purchases. So the public count of thefts can put the two loans of one visit together, and leave out ours. It is random and says nothing about the visitor. */
-export const markOf = (ours: boolean, bytes: Uint8Array) => `rob ${ours ? "us " : ""}${[...bytes].map((b) => b.toString(16).padStart(2, "0")).join("")}`;
+export const markOf = (ours: boolean, bytes: Uint8Array) => `rob ${ours ? "us " : ""}${hex(bytes)}`;
 /** Ours: an automated browser, or one that has once opened the site with "?us" in the address. */
 export function isOurs(automated: boolean, search: string, store: Pick<Storage, "getItem" | "setItem"> | undefined) {
   const asked = new URLSearchParams(search).has("us");
@@ -80,7 +81,6 @@ export function isOurs(automated: boolean, search: string, store: Pick<Storage, 
 }
 const storage = () => { try { return globalThis.localStorage; } catch { return undefined; } };
 const MARK = markOf(isOurs(globalThis.navigator?.webdriver === true, globalThis.location?.search ?? "", storage()), crypto.getRandomValues(new Uint8Array(5)));
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 /** Two things at the same time. Gives up only when both are over, because a key can't send a second transaction before its first has landed. */
 async function both<T>(job: (i: 0 | 1) => Promise<T>): Promise<[T, T]> {
   const jobs = [job(0), job(1)] as [Promise<T>, Promise<T>];
