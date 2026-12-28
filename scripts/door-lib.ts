@@ -184,11 +184,11 @@ export async function patiently<T>(ask: () => Promise<T>, tries = 3): Promise<T>
 export async function settled(chain: Chain, ledger: number): Promise<void> {
   while ((await chain.server.getLatestLedger()).sequence <= ledger) await sleep(1_000);
 }
-const short = (e: unknown) => (e instanceof SimulationError && e.code !== null ? `contract #${e.code}` : String((e as Error)?.message ?? e).split('\n')[0].slice(0, 300));
+export const short = (e: unknown) => (e instanceof SimulationError && e.code !== null ? `contract #${e.code}` : String((e as Error)?.message ?? e).split('\n')[0].slice(0, 300));
 
 /** A payout counts whatever else is known about the attack. A refusal counts only if Blend's check or the door gave it. */
-export function tally(tries: Try[]): AttackCount {
-  const met = tries.filter((t) => t.tx || t.paid), paid = met.filter((t) => t.paid), refused = met.filter((t) => !t.paid && refusal(t.answer));
+export function tally(tries: Pick<Try, 'tx' | 'paid' | 'answer' | 'usd'>[], isRefusal: (answer: string) => boolean = refusal): AttackCount {
+  const met = tries.filter((t) => t.tx || t.paid), paid = met.filter((t) => t.paid), refused = met.filter((t) => !t.paid && isRefusal(t.answer));
   return {
     attempts: met.length, paid: paid.length, refused: refused.length, other: met.length - paid.length - refused.length,
     usd: cents(paid.reduce((n, t) => n + t.usd, 0)), last_tx: met.at(-1)?.tx ?? null,
@@ -209,22 +209,23 @@ export function disturbances(tries: Try[], price_ledger: number, written: number
   ];
 }
 
-/**
- * Dollars that a wallet got out of the pools in one transaction, at normal prices, less what it paid in of the same token.
- * From the token transfers in the transaction's result alone. A flash loan reaches the wallet through the receiver.
- */
-export function paidOut(r: DoorRecord, resultMetaXdr: string, wallet: string): number {
-  const { operations } = (xdr.TransactionMeta.fromXDR(resultMetaXdr, 'base64') as unknown as { v4: { operations: { events: { contractId: { value: Uint8Array }; body: { v0: { topics: xdr.ScVal[]; data: xdr.ScVal } } }[] }[] } }).v4;
-  const { usd, amount } = r.loans[2], price: Record<string, number> = { token_usdc: 1, token_xlm: usd / Number(amount) * 1e7, collateral: r.prices.normal };
-  const pools = ['open_pool', 'door_pool', 'flash_receiver'].map((n) => r.contracts[n].id), out: Record<string, bigint> = {};
+/** What a wallet got out of `pools` in one transaction, less what it paid in, for each of `tokens`, by name. From the token transfers in the transaction's result alone. */
+export function tokensOut(pools: string[], tokens: Record<string, string>, resultMetaXdr: string, wallet: string): Record<string, bigint> {
+  const { operations } = (xdr.TransactionMeta.fromXDR(resultMetaXdr, 'base64') as unknown as { v4: { operations: { events: { contractId: { value: Uint8Array }; body: { v0: { topics: xdr.ScVal[]; data: xdr.ScVal } } }[] }[] } }).v4, out: Record<string, bigint> = {};
   for (const e of operations.flatMap((o) => o.events)) {
     const [name, from, to] = e.body.v0.topics.map((t) => scValToNative(t));
-    const token = Object.keys(price).find((n) => r.contracts[n].id === Address.contract(Buffer.from(e.contractId.value)).toString());
+    const token = Object.keys(tokens).find((n) => tokens[n] === Address.contract(Buffer.from(e.contractId.value)).toString());
     if (name !== 'transfer' || !token) continue;
     const moved = BigInt(scValToNative(e.body.v0.data));
     if (pools.includes(from) && to === wallet) out[token] = (out[token] ?? 0n) + moved;
     if (pools.includes(to) && from === wallet) out[token] = (out[token] ?? 0n) - moved;
   }
+  return out;
+}
+/** The same in dollars, at normal prices, for the pair of `r`. A flash loan reaches the wallet through the receiver. */
+export function paidOut(r: DoorRecord, resultMetaXdr: string, wallet: string): number {
+  const { usd, amount } = r.loans[2], price: Record<string, number> = { token_usdc: 1, token_xlm: usd / Number(amount) * 1e7, collateral: r.prices.normal }, id = (n: string) => r.contracts[n].id;
+  const out = tokensOut(['open_pool', 'door_pool', 'flash_receiver'].map(id), Object.fromEntries(Object.keys(price).map((n) => [n, id(n)])), resultMetaXdr, wallet);
   return cents(Object.entries(out).reduce((n, [t, a]) => n + (Math.max(0, Number(a)) / 1e7) * price[t], 0));
 }
 
@@ -266,11 +267,11 @@ export function twoPools(chain: Chain, rec: DoorRecord) {
 
   const latest = async () => (await chain.server.getLatestLedger()).sequence;
   /** New wallets with 600 XLM each. Friendbot pays the first, which pays the others in one transaction. */
-  async function wallets(count: number): Promise<Keypair[]> {
+  async function wallets(count: number, startingBalance = '600'): Promise<Keypair[]> {
     const [first, ...rest] = Array.from({ length: count }, () => Keypair.random());
     await fund(chain, first.publicKey());
     const builder = new TransactionBuilder(await chain.server.getAccount(first.publicKey()), { fee: String(TESTNET_BID), networkPassphrase: PASSPHRASE }).setTimeout(300);
-    for (const k of rest) builder.addOperation(Operation.createAccount({ destination: k.publicKey(), startingBalance: '600' }));
+    for (const k of rest) builder.addOperation(Operation.createAccount({ destination: k.publicKey(), startingBalance }));
     const tx = builder.build();
     tx.sign(first);
     const sent = await chain.submit(tx);
@@ -288,7 +289,8 @@ export function twoPools(chain: Chain, rec: DoorRecord) {
     contract: new Address(contract).toScAddress(), key: xdr.ScVal.scvVec([nativeToScVal(name, { type: 'symbol' }), of]), durability: xdr.ContractDataDurability.persistent,
   }));
   /** `since`: a node that has not seen this ledger yet is asked again, or a payout could be missed. */
-  async function entries(keys: xdr.LedgerKey[], since: number) {
+  async function entries(wanted: xdr.LedgerKey[], since: number) {
+    const keys = [...new Map(wanted.map((k) => [k.toXDR('base64'), k])).values()]; // the node takes no key twice
     for (;;) {
       const r = await chain.server.getLedgerEntries(...keys);
       if (r.latestLedger >= since) return r.entries;
@@ -418,5 +420,5 @@ export function twoPools(chain: Chain, rec: DoorRecord) {
       disturbed: why.join('; ') || null, seconds: Math.round((Date.now() - started) / 1000),
     });
   }
-  return { c, pools, submitArgs, loan, pledge, smallLoan, takeOut, tiny, worth, sign, wallets, stage, holdings, isClosed, round };
+  return { c, pools, submitArgs, loan, pledge, smallLoan, takeOut, tiny, worth, callsOf, sign, wallets, stage, holdings, isClosed, round };
 }
