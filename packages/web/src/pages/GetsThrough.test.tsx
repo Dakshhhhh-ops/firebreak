@@ -12,7 +12,7 @@ import { GetsThrough, Lies } from "./GetsThrough";
 const root = fileURLToPath(new URL("../../../../", import.meta.url));
 const text = (p: string) => (existsSync(root + p) ? readFileSync(root + p, "utf8") : null);
 const json = (p: string) => JSON.parse(text(p) ?? "null");
-const html = renderToStaticMarkup(<GetsThrough />), plain = html.replace(/<(script|style)[\s\S]*?<\/\1>/g, "").replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, " ");
+const html = renderToStaticMarkup(<GetsThrough />), plain = html.replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, " ");
 const has = (...words: string[]) => words.forEach((w) => expect(plain).toContain(w));
 
 test("the first sentence says what gets past the lock, and the main limit has its exact words", () => {
