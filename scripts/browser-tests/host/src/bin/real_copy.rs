@@ -198,7 +198,27 @@ impl World {
             w.e.register_at(&w.id(word(feed)), Feed, ());
         }
         w.e.register_at(&w.id(word(&w.case["fund"])), Fund, ());
+        // For a new balance the token would look at its issuer's account, and the saved copy holds no accounts. The pool, the first of
+        // the holders, has its balances from the copy.
+        for token in list(&w.case["tokens"]) {
+            list(&w.case["holders"])[1..].iter().for_each(|who| w.give(word(token), word(who), 0));
+        }
         w
+    }
+
+    /// Writes a balance as Stellar's own token contract keeps a contract's.
+    fn give(&self, token: &str, who: &str, amount: i128) {
+        let e = &self.e;
+        let holds: Map<Symbol, Val> = Map::from_array(
+            e,
+            [
+                (Symbol::new(e, "amount"), amount.into_val(e)),
+                (Symbol::new(e, "authorized"), true.into_val(e)),
+                (Symbol::new(e, "clawback"), false.into_val(e)),
+            ],
+        );
+        let key = (Symbol::new(e, "Balance"), self.id(who));
+        e.as_contract(&self.id(token), || e.storage().persistent().set(&key, &holds));
     }
 
     fn id(&self, s: &str) -> Address {
@@ -311,19 +331,7 @@ impl World {
                     }
                 }
             }
-            // How Stellar's own token contract keeps a contract's balance.
-            "mint" => {
-                let holds: Map<Symbol, Val> = Map::from_array(
-                    e,
-                    [
-                        (Symbol::new(e, "amount"), word(&s[3]).parse::<i128>().unwrap().into_val(e)),
-                        (Symbol::new(e, "authorized"), true.into_val(e)),
-                        (Symbol::new(e, "clawback"), false.into_val(e)),
-                    ],
-                );
-                let key = (Symbol::new(e, "Balance"), self.id(word(&s[2])));
-                e.as_contract(&self.id(word(&s[1])), || e.storage().persistent().set(&key, &holds));
-            }
+            "mint" => self.give(word(&s[1]), word(&s[2]), word(&s[3]).parse().unwrap()),
             other => panic!("no step {other}"),
         }
     }
