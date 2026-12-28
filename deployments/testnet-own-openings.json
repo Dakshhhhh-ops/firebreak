@@ -1,0 +1,107 @@
+{
+  "note": "Openings of the page \"Open your own pool\" by its own button, in a headless browser on the test network. seconds: from the press to the open pool, measured from outside the page. Openings that were interrupted on purpose leave out the interruption and do not count for the median.",
+  "counted": 11,
+  "median": 40.6,
+  "slowest": 44.2,
+  "openings": [
+    {
+      "at": "2026-12-28T14:38:43Z",
+      "width": 1440,
+      "seconds": 41.3,
+      "pool": "CBMP2Y7AA7JJ6AO2T4WQEPV4CA4TKBQID6M6GUQM2LAMTIBZOUGDTFWJ",
+      "lock": "CDS3DM57MPYQMPVQQN6ESAI77VHSWCR2EJ6OU74GG4DJGSKPP5Q3JZ4U"
+    },
+    {
+      "at": "2026-12-28T14:42:22Z",
+      "width": 360,
+      "seconds": 42.6,
+      "pool": "CCFDXODOQSNEE3XUA73HSMT24JYYW6H7AD3NXLUWNL5W5MRVQHA7KR4B",
+      "lock": "CDOTLCLSVAYAJDQA4S5XJCJG3ZZ36N6OMI672IFCYRIZGVPA5G7JGXGV"
+    },
+    {
+      "at": "2026-12-28T14:45:14Z",
+      "width": 1440,
+      "seconds": 40.6,
+      "note": "two visitors at once",
+      "pool": "CC7HE6DK5BAFMR64DNTZ6KXP4SDV4VPTIZZ26GDVH76CPAE7EENEIQIS",
+      "lock": "CD3NIKQ6DM7NYQ4XU7G6YD7MFJSHKCIOOSF33GQFDGB6HRLRMC3MFMNT"
+    },
+    {
+      "at": "2026-12-28T14:45:14Z",
+      "width": 1440,
+      "seconds": 44.2,
+      "note": "two visitors at once",
+      "pool": "CCMMKIISCOVAL3VKEKON5YDS75MWYTNPCITLSTHMFOVKS57TIKSNUP3X",
+      "lock": "CCBNGFAGJRC6E2CYDXQOLHRQORWESFUSVYPHWKMRBXO7JAMGY7HZZ32N"
+    },
+    {
+      "at": "2026-12-28T14:46:49Z",
+      "width": 1440,
+      "seconds": 39.4,
+      "pool": "CADWDBKSFWRAH6IQ5O625ZQFVQK5EK4NEX32KO425PXMOAVV2LGLEV46",
+      "lock": "CDBDYXJS4SFXXNCKSI4QQR2YKGLK6WJAAIEY3LATPJQU6TUFQY3BP3UA"
+    },
+    {
+      "at": "2026-12-28T14:47:41Z",
+      "width": 1440,
+      "seconds": 41.5,
+      "note": "two visitors at once",
+      "pool": "CAOTJEACR4WDMM7WVJ26Z47DPXQ4JCW4AXJMGCYGKDCMDX5EHMOY7ONT",
+      "lock": "CAPXIVIYA2SZ3R27ESWJIUDHHSPXTUI7ZGX7D2EGV3SEX6VNYRHHKLAL"
+    },
+    {
+      "at": "2026-12-28T14:47:41Z",
+      "width": 1440,
+      "seconds": 42.2,
+      "note": "two visitors at once",
+      "pool": "CAGMK4EN3M55REE5XR3MS2QHLKPMQLHKFOA4RVVUU2E3GLSDBKZXJLVP",
+      "lock": "CAMAYUC3QDH3FQZZBXBEZIYIKBQBI3M32YHMZZASZTFKRGNO624EYHIG"
+    },
+    {
+      "at": "2026-12-28T14:48:28Z",
+      "width": 1440,
+      "seconds": 35.2,
+      "note": "two visitors at once",
+      "pool": "CCJKAGUGPTUB6SCKCOOQ75GTRTGGSP27HU5BSFQZXMSYPTJ6HEMJ775T",
+      "lock": "CD6NPV77A7M7K2M4GGQJ6ANJUTSHA3EPDVMFUHRKGOXDKMP2W72SV2GN"
+    },
+    {
+      "at": "2026-12-28T14:48:28Z",
+      "width": 1440,
+      "seconds": 36.1,
+      "note": "two visitors at once",
+      "pool": "CCYZ5CFHSCWNKPQNPSMPPXOQ34IWMFYQSOXWQ3DOOAVEQIAO2T7QVN3D",
+      "lock": "CAIWOSCNZAF5ZXZYHBCW25S4R2PGCHAASRYCBJV2YICNPAB2M62BMUDI"
+    },
+    {
+      "at": "2026-12-28T14:49:07Z",
+      "width": 1440,
+      "seconds": 36.2,
+      "note": "the page was closed in the middle",
+      "pool": "CD7JMFBHJFLXMK6HWLOWUJRDIECHYSEUWOTCGFYNNAKSPCE3A2B7EOPA",
+      "lock": "CBI4APBE3VIBED6R4Y3R7XMS6QXDIBCIP4IUUS5T7OAEDSLZIV43UIU4"
+    },
+    {
+      "at": "2026-12-28T14:49:53Z",
+      "width": 1440,
+      "seconds": 35.5,
+      "pool": "CDQL4QWC7KQ7WFG5I5AFAOHOXROH54NH7JAS3TUCYD2OMZKXBXIHW7YI",
+      "lock": "CAZWIVJZ3RK4EBYM4DS3DYY6FY4PNDZ2KL5DSW3B7OL2LF3FNTBFH5WB"
+    },
+    {
+      "at": "2026-12-28T14:50:32Z",
+      "width": 360,
+      "seconds": 38.0,
+      "pool": "CCGXKLRL37BZCJE6S26UYVLQSSJYMOM6EQ2MN52DQXCVXS5GJY2KUCPJ",
+      "lock": "CD2LW5YYPHCI6ATR6PQYSOTHYEUJITJ472UH3LMWV3OE5SRIVCW4JNQE"
+    },
+    {
+      "at": "2026-12-28T14:51:14Z",
+      "width": 1440,
+      "seconds": 41.1,
+      "note": "the network was cut off in the middle",
+      "pool": "CB342VFMQ62JX7P5NLSOGVHIVSWX36BR2RIXW3JHVYZ5F7UWAGGCWT3Y",
+      "lock": "CBXDPTAJVQHSPUG3H2TYDVCW3IYZ6FLLZMIWY6P6RKKI6UNMJGIXGQCU"
+    }
+  ]
+}

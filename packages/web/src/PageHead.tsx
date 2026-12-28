@@ -5,6 +5,8 @@ const tools = {
   replay: ["YieldBlox replay", "M5 9a8 8 0 1 1 0 6M5 4v5h5M11 9l4 3-4 3z"],
   run: ["Run it yourself", "M4 5h9M4 12h9M4 19h9M16 5l1.8 1.8L21 3.5M16 12l1.8 1.8L21 10.5M17 17l4 2-4 2z"],
   rob: ["Try to steal", "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7v10M15 9H10.5a1.5 1.5 0 0 0 0 3h3a1.5 1.5 0 0 1 0 3H9"],
+  open: ["Open your own pool", "M3 20h12M5 20v-8h8v8M3 12l6-6 6 6M19 3v8M15 7h8"],
+  plan: ["Plan a pool", "M6 4h12v16H6zM9 4v-1h6v1M9 10l2 2 4-4M9 16h6"],
   check: ["Check a pool", "M16 16l5 5M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0M7 11l2 2 5-5"],
   live: ["Live demo", "M2 12h5l3-8 4 16 3-8h5"],
   policy: ["Policy", "M3 6h8m4 0h6M3 12h2m4 0h12M3 18h11m4 0h3M11 4v4h4V4zM5 10v4h4v-4zM14 16v4h4v-4z"],

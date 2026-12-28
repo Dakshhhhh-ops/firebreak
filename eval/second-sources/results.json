@@ -991,7 +991,8 @@
    "from": "2026-11-10T00:00:27Z",
    "to": "2026-12-27T13:35:26Z",
    "rounds": 13691,
-   "allowed": 13691,
+   "allowed": 13675,
+   "too_little_history": 16,
    "refused": [],
    "refused_if_the_median_counts_too": [
     "2026-12-04T23:10:26Z",
@@ -1004,7 +1005,8 @@
    "from": "2026-11-10T00:00:27Z",
    "to": "2026-12-27T13:35:26Z",
    "rounds": 13691,
-   "allowed": 13691,
+   "allowed": 13675,
+   "too_little_history": 16,
    "refused": [],
    "refused_if_the_median_counts_too": [],
    "furthest_from_redstone_bps": 4
@@ -1013,7 +1015,8 @@
    "from": "2026-11-10T00:00:27Z",
    "to": "2026-12-27T13:35:26Z",
    "rounds": 13691,
-   "allowed": 13691,
+   "allowed": 13675,
+   "too_little_history": 16,
    "refused": [],
    "refused_if_the_median_counts_too": [],
    "furthest_from_redstone_bps": 203

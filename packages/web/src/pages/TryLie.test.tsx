@@ -28,7 +28,7 @@ test("the page says so in words, for eyes and for screen readers", () => {
   expect(plain(show(100, true))).toContain("With Firebreak $138.27 stolen The lock pays too. All of the last 20 prices are false");
   expect(plain(show(1))).toContain("No lie yet.");
   expect(plain(show(1))).not.toContain("stolen");
-  expect(plain(show(20))).toContain("Calculated in your browser with the lock's own rule.".replace("'", "&#x27;"));
+  expect(plain(show(20))).toContain("Calculated in your browser with the lock's own rule.".replaceAll("'", "&#x27;"));
 });
 
 test("the handle is where the line ends, in the same box, so at every width", () => {
