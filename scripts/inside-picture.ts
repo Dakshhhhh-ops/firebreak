@@ -43,7 +43,7 @@ export function insidePicture(s: Inside, theme: Theme): string {
     ].filter(Boolean).join('');
   };
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" font-family="'DM Sans','Segoe UI',Helvetica,Arial,sans-serif"><rect width="640" height="640" rx="12" fill="${c.page}"/>${rows.map(row).join('')}`
-    + `<rect x="24" y="536" width="592" height="84" rx="8" fill="none" stroke="${c.no}" stroke-width="3"/>${text(48, 589, 30, c.ink, 'All undone. The thief gets', 'font-weight="700"')}${text(592, 595, 48, c.no, '$0', 'font-weight="700" text-anchor="end"')}</svg>\n`;
+    + `<rect x="24" y="536" width="592" height="84" rx="8" fill="none" stroke="${c.line}" stroke-width="3"/>${text(48, 589, 30, c.ink, 'All undone. The thief gets', 'font-weight="700"')}${text(592, 595, 48, c.line, '$0', 'font-weight="700" text-anchor="end"')}</svg>\n`;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
