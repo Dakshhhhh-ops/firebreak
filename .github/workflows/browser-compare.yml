@@ -17,9 +17,9 @@ defaults:
 env:
   # Four parts at a time, each with its own seed: <kind> <parts> <cases in a part>
   PLAN: |
-    attacks 4 50
-    checks 4 50
-    real 2 50
+    attacks 4 300
+    checks 4 300
+    real 2 100
     edge 1 50
     short 1 50
 jobs:
