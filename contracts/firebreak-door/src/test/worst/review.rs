@@ -345,6 +345,15 @@ fn no_mix_of_lies_beats_the_honest_worst_price() {
                         amount,
                     });
                 }
+                // Fills are rare by chance, so some calls take over whatever is open.
+                let open = people.iter().find(|p| {
+                    let auction = t.pool.try_get_auction(&0, &p.address);
+                    p.address != *who && matches!(auction, Ok(Ok(_)))
+                });
+                if let (Some(open), 0) = (open, dice.roll(2)) {
+                    let part = dice.of(&[100, 50, 10, 1]);
+                    list = t.requests(&[(FILL_LIQUIDATION, &open.address, part)]);
+                }
                 let was = held(&t, who);
                 let flash = dice.roll(6) == 0;
                 let r = if flash {
@@ -409,4 +418,46 @@ fn a_client_sees_the_rule_as_a_number() {
     ]);
     let said = t.door.try_submit(who, who, who, &list);
     assert_eq!(said, Err(Err(InvokeError::Contract(8))));
+}
+
+/// The insurance fund sells a bad debt while every source lies about the buyer's collateral.
+/// The only way to a debt that no test of the rule takes (planted mistake R08).
+#[test]
+fn a_bad_debt_is_not_taken_over_at_a_false_price() {
+    use super::super::ceiling::Insurance;
+    let said = [Deployed, New].map(|lock| {
+        let t = locked(lock);
+        let (e, usdc, ustry) = (&t.w.e, &t.w.usdc, &t.w.ustry);
+        let fund = &t.w.backstop.address;
+        let token = e.register_stellar_asset_contract_v2(t.owner.clone());
+        let token = token.address();
+        e.register_at(fund, Insurance, (token.clone(),));
+        StellarAssetClient::new(e, &token).mint(fund, &(1_000 * UNIT));
+        let buyer = account(&t, 3);
+        t.direct(&buyer, &[(SUPPLY_COLLATERAL, ustry, 100)])
+            .unwrap();
+
+        // USTRY really loses 95%, `user` is liquidated and half of the debt is left over.
+        let low = ONE / 20;
+        t.rounds(1, low, low);
+        let debt = vec![e, usdc.clone()];
+        let lot = vec![e, ustry.clone()];
+        t.pool.new_auction(&0, &t.user.address, &debt, &lot, &100);
+        t.rounds(5, low, low);
+        let whole = [
+            (FILL_LIQUIDATION, &t.user.address, 100),
+            (REPAY, usdc, 60),
+            (WITHDRAW_COLLATERAL, ustry, 2_000),
+        ];
+        t.direct(&t.spare, &whole).unwrap();
+        t.pool.new_auction(&1, fund, &debt, &vec![e, token], &100);
+
+        t.rounds(1, 100 * low, 100 * low);
+        let before = all(&t, &buyer);
+        let said = ask(&t, &buyer, &[(FILL_BAD_DEBT, fund, 100)]);
+        assert!(lock == Deployed || all(&t, &buyer) == before);
+        assert_eq!(t.min(), CLOSED);
+        said
+    });
+    assert_eq!(said, [DONE, not_covered()]);
 }
