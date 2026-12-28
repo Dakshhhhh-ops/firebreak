@@ -143,7 +143,12 @@ async function whoNeedsIt() {
   const dir = "packages/census/demand/", script = "eval/attacks-elsewhere/count.ts", file = existsSync(root + dir) && readdirSync(root + dir).filter((f) => f.endsWith(".fit.json")).sort().pop();
   if (!file || !existsSync(root + script)) return null;
   const { count, checked } = (await import(new URL(`../../../${script}`, import.meta.url))).compute(), { read_at, pools } = json(dir + file);
+  // Only totals: how many were open within 90 minutes of being created, and what the ones of 2026 hold on code that the whole lock fits.
+  const opened = json(dir + file.replace(".fit", "")).pools.filter((p) => p.group !== "Scheduled").map((p) => ({ ...p, at: p.writes.find((w) => w.before === 6 && w.after !== 6).time }));
+  const young = opened.filter((p) => p.at >= "2026" && p.group !== "Precept").map((p) => p.now.supplied_usd);
   return {
+    opened: opened.length, soon: opened.filter((p) => Date.parse(p.at) - Date.parse(p.writes[0].time) <= 90 * 60_000).length,
+    young: { pools: young.length, usd: young.reduce((n, x) => n + x, 0), largest_usd: Math.max(...young) },
     usd: count.main.usd, returned: count.main.returned_usd, protocols: count.main.protocols, cases: count.main.cases, largest: checked.all.cases, refused: checked.refused.cases, at_real_prices: checked.real_prices.refused.cases,
     supplied_usd: pools.filter((p) => p.lends).reduce((n, p) => n + p.supplied_usd, 0),
     // On Precept's code a small lock would fit, but docs/DOOR.md says what it costs the owners, and that we don't recommend it.
@@ -368,7 +373,7 @@ function readers() {
   const saved = json("packages/census/readers/results.json");
   if (!saved) return null;
   const awake = saved.readers.filter((r) => r.awake && r.kind !== "adapter"), n = (f) => awake.filter(f).length;
-  return { to: saved.read.to, all: awake.length, used: n((r) => r.used), one_company: n((r) => r.companies === 1), no_pool: n((r) => r.kind !== "lending pool") };
+  return { to: saved.read.to, all: awake.length, used: n((r) => r.used), one_company: n((r) => r.companies === 1), no_pool: n((r) => r.kind !== "lending pool"), pools: n((r) => r.kind === "lending pool"), pools_one_company: n((r) => r.kind === "lending pool" && r.companies === 1) };
 }
 
 /** What left the simulated pools of eval/compare at a false price, for the choice on the owners' page. The same runs as the tables that scripts/compare-table.ts writes. */

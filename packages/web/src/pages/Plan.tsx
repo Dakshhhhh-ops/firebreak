@@ -1,11 +1,12 @@
 // The quick test for somebody who plans a pool: pick how it reads its prices, and see what a lie would take and whom the check turns away.
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import choiceJson from "../generated/choice.json";
 import planJson from "../generated/plan.json";
 import thresholdsJson from "../generated/thresholds.json";
 import { recommendedRefDev } from "../../../sdk/src/policy";
 import type { Thresholds } from "../lib/data";
 import { finish } from "../lib/done";
-import { count, date, int, short, usd } from "../lib/format";
+import { count, date, int, short, usd, usdShort } from "../lib/format";
 import { type Answer, CLIMB, EVERY, EVERY_CLIMB, type Kind, L_FACTOR, LIMITS, type Lied, LONGEST, type Setup, USES } from "../lib/plan";
 import { type PlanData, settingsFile } from "../lib/plan-data";
 import type { Question } from "../lib/plan.worker";
@@ -13,6 +14,8 @@ import { PageHead } from "../PageHead";
 import { Missing, Section, Table } from "../ui";
 
 const data = planJson as PlanData | null, thresholds = thresholdsJson as unknown as Thresholds | null;
+/** Two of three sources wrong for two hours, from eval/compare. */
+const two = (choiceJson as Record<string, Record<string, { left: number }>> | null)?.two;
 const DOCS = "https://github.com/Dakshhhhh-ops/firebreak/blob/main/";
 export const KINDS: Record<Kind, [name: string, does: string]> = {
   one: ["One source", "The pool takes whatever this source says last."],
@@ -73,7 +76,9 @@ export function advice(s: Setup, all: Partial<Record<Kind, Answer>>, use: number
   if (s.kind === "three")
     return { title: "Keep this. You don't need our lock", body: <><p>One lying source gets nothing here, and honest people hardly notice.</p><p>Check one thing: do two of your sources copy each other, or read the same exchange? Then one lie makes two of them wrong, and two are enough. Only if you fear that is our lock worth a look. {alone}</p></> };
   if (s.kind === "one" || s.kind === "jump")
-    return { title: "Read three sources instead of one. You don't need our lock for that", body: <><p>With a median of three, one lying source gets nothing, and {honest.words} of 1,000 honest people would be refused. Your app doesn't have to change.</p><p>The three have to be independent. If you find only two, <a href={`${DOCS}docs/WHY-NOT-A-FEED.md`}>a feed that goes silent when they differ</a> stops one liar too.</p></> };
+    return { title: "Read three sources instead of one, and think about two that lie at once", body: <>
+      <p>{mine.one.length > 0 && `Here one lying source gets a thief ${usd(worst(mine.one)!.per100)} for each $100. `}A median of three follows two sources that lie together. That is where our lock helps{two && <>: in our simulation of two such hours, a pool lost {usdShort(two.three.left)} with such a median and {usdShort(two.lock.left)} with our first lock</>}. {alone}</p>
+      <p><strong>Against one lying source you don't need our lock.</strong> A median of three is cheaper: that source gets nothing, {honest.words} of 1,000 honest people would be refused, and your app doesn't have to change.</p><p>The three have to be independent. If you find only two, <a href={`${DOCS}docs/WHY-NOT-A-FEED.md`}>a feed that goes silent when they differ</a> stops one liar too.</p></> };
   return { title: "Start with a median of three sources. It may be all you need", body: <><p>Against one lying source it does as much as our lock, and your app doesn't have to change.</p><p>Our lock adds something when every source lies at once{after ? `: the lie has to last ${after} prices in a row instead of ${all.three!.all.at(-1)?.rounds ?? 1}` : ""}. It turns away honest people who borrow all of their limit: {refusedAt(mine, 100).words} of 1,000. At {STOP}% it is {refusedAt(mine, STOP).words}, so let your app stop there. Every app has to send its loans through the lock. {alone}</p></> };
 }
 

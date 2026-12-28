@@ -1,4 +1,4 @@
-# Use it in your app
+# Use the price check alone, in your app
 
 **Does your app pay out by a price? There are four ways to ask our rule if the price is fit to use, from a look to a line in your contract.** Only the last one can stop a payment by itself. All are free, need no permission from us, and are not audited.
 
@@ -35,7 +35,7 @@ Only `ok` means go on. An answer can be a minute old, and `time` says when it wa
 npx --yes https://firebreak-stellar.vercel.app/firebreak-price-0.1.0.tgz XLM && ./pay.sh
 ```
 
-You need Node 22 or newer. It asks Stellar's public servers from your computer, not ours, and `./pay.sh` (yours) runs only if the price is fine. It ends with 0 for `ok`, 1 for `would_stop` and 2 for `cannot_judge`. `--json` prints the same fields as the address above. [More](../packages/web/src/cli/README.md)
+You need Node 22 or newer. It asks Stellar's public servers from your computer, not ours, and `./pay.sh` (yours) runs only if the price is fine. It ends with 0 for `ok`, 1 for `would_stop` and 2 for `cannot_judge`. `--json` prints the same fields as the address above. We ran it with npx from an empty folder on [Linux, macOS and Windows](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52378291597). [More](../packages/web/src/cli/README.md)
 
 ## Build in
 

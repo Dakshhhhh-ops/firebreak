@@ -110,12 +110,6 @@ function worstPair() {
     at: `${day(at)}, ${at.slice(11, 19)} UTC`, worth: worth(worst.prices.normal), normal: `$${worst.prices.normal}`, bad: `$${worst.prices.bad}`,
   };
 }
-/** How long February's false price was the newest one, from the feed's own rounds. */
-function falseFor(): number {
-  const rounds = read('fixtures/recorded-ledgers/yieldblox-2026-02-22.jsonl').trim().split('\n').map((l) => JSON.parse(l)).filter((r) => r.kind === 'price' && r.symbol === 'USTRY');
-  const first = rounds.findIndex((r) => Number(r.raw) > 50e14), after = rounds.slice(first).find((r) => Number(r.raw) < 50e14);
-  return (after.ts - rounds[first].ts) / 60;
-}
 /** What the locks lent in the tests, from docs/WORST-PRICE.md. */
 function lieTable() {
   const page = read('docs/WORST-PRICE.md'), row = (start: string) => page.split('\n').find((l) => l.startsWith(start))!.replaceAll('*', '').split('|').slice(2, 6).map((c) => c.trim());
@@ -154,8 +148,7 @@ function pairBlock(short: boolean): string[] {
     `- **The pool with our lock [refused](${p.failed}).**`, '',
     '| With a complete price history, the lie has lasted | The lock lends on $100 | The first check alone lends |', '|---|---|---|',
     `| up to 90 minutes | ${t.short}, the honest limit | ${t.old} |`, `| 95 minutes | ${t.full} | ${t.old} |`,
-    `| 95 minutes, with a ceiling of $500 an hour | ${t.ceiling} | ${t.old_ceiling} |`, '',
-    `In February the false price stood for ${falseFor()} minutes. Had every source shown it, this lock would by our calculation have lent [${study().february[95].all_pct.toFixed(1)}% of what was taken](eval/worst-price/README.md).`,
+    `| 95 minutes, with a ceiling of $500 an hour | ${t.ceiling} | ${t.old_ceiling} |`,
   ];
 }
 
@@ -172,11 +165,6 @@ function searched(row: string, same: boolean): number {
 const testCalls = () => (searched('Every kind of request, alone and in every pair', true) + searched('Random calls by five people', false) + compared('run-2-native.txt')).toLocaleString('en-US');
 /** The lock's own log attacks two equal pools with every price source false. The other pool only compares its two sources. */
 const LIVE = 'worst-price-log';
-function liveBelow() {
-  const file = `eval/${LIVE}/summary.json`, { present } = (json(file) as { attacks: Record<'present', { paid: number; attempts: number }> }).attacks;
-  if (present.paid !== present.attempts) throw new Error(`${file}: the other pool didn't pay every attack, and README.md would say so`);
-  return 'The same attacks on an equal pool that only compares its two price sources were all paid.';
-}
 /** README.md and the site show the same four, in this order. The site reads eval/numbers.json. */
 function numbers() {
   const { main } = elsewhere(), million = (n: number, digits: number) => `$${(Math.floor(n / 10 ** (6 - digits)) / 10 ** digits).toFixed(digits)} million`; // cut, never rounded up
@@ -195,8 +183,7 @@ function numbersBlock(): string[] {
   const live = numbers()[3];
   return [
     ...still().map((n, i) => `[![${n.number.replace('→', 'to')} ${n.words}. ${capital(n.beside)}](docs/img/number-${i + 1}.svg)](${n.proof})`), '',
-    `[![Live count: ${live.words}. ${capital(live.beside)}](https://raw.githubusercontent.com/Dakshhhhh-ops/firebreak/${LIVE}/badge.svg)](${live.proof})`, '',
-    HOLDS.replace('95 minutes.', '[95 minutes](docs/WORST-PRICE.md#what-it-stops).'), '', liveBelow(),
+    `[![Live count: ${live.words}. ${capital(live.beside)}](https://raw.githubusercontent.com/Dakshhhhh-ops/firebreak/${LIVE}/badge.svg)](${live.proof})`,
   ];
 }
 /** A card with a background of its own, so that it reads the same on GitHub's light and dark pages. Three fit side by side, and the empty strip below keeps them apart on a phone. */
@@ -329,11 +316,12 @@ function facts(): string[] {
   const host = json('eval/browser-tests/results.json') as { cases: number; different: number };
   if (host.different) throw new Error('README.md says that Stellar\'s own host gave the same answers as the browser test, and eval/browser-tests/results.json says otherwise');
   const lost = (design: string) => `$${((['three', 'results'].flatMap((f) => json(`eval/compare/${f}.json`).runs) as { story: string; design: string; left_at_a_false_price_usd: number }[]).find((r) => r.story === 'February, both sources, two hours' && r.design === design)!.left_at_a_false_price_usd / 1e6).toFixed(2)} million`;
-  const feedCount = json('packages/census/readers/results.json') as { read: { to: string }; readers: { awake: boolean; kind: string; companies: number }[] }, readers = feedCount.readers.filter((r) => r.awake && r.kind !== 'adapter');
+  const feedCount = json('packages/census/readers/results.json') as { read: { to: string }; readers: { awake: boolean; kind: string; companies: number }[] }, readers = feedCount.readers.filter((r) => r.awake && r.kind !== 'adapter'), pools = readers.filter((r) => r.kind === 'lending pool');
+  const soon = all.filter((p) => Date.parse(p.opened) - Date.parse(p.writes[0].time) <= 90 * 60_000).length;
   return [
-    `${readers.length} awake`, `${readers.filter((r) => r.companies === 1).length} on one company's (${day(feedCount.read.to)})`,
+    `${pools.filter((r) => r.companies === 1).length} of ${pools.length} awake lending pools`, `${soon} of the ${all.length} opened pools were open`, 'within 90 minutes', HOLDS, `${readers.length} awake`, `${readers.filter((r) => r.companies === 1).length} on one company's (${day(feedCount.read.to)})`,
     `lost ${lost('majority feed')} with such a feed and ${lost('door')} with the lock`, `${n(seed.tries)} random tries`, `none of ${n(tried(false, 'tries'))} lies`, `${n(tried(true, 'got_through'))} of ${n(tried(true, 'tries'))} did`, `refused ${n(honest.refused)} of ${n(honest.tries)} honest loans`, `${n(host.cases)} random cases`,
-    ...marketFacts(), `no install, ${steps} of waiting`, `in ${steps} of waiting`,
+    ...marketFacts(), `no install, ${steps} of waiting`, `in ${steps} of waiting`, ...stops.filter((s) => ['proof', 'copy'].includes(s.id)).map((s) => inWords(s.seconds)),
     day(starts.first_bad_round.ts * 1000), `three loans in ${loan3 - loan1} seconds`, `${Math.floor((onIce - starts.first_bad_round.ts - loan3) / 60)} minutes after the last`,
     `within ${loan1 - 1} seconds blocks all three loans, ${million(borrowed)}`, `From ${loan3} seconds on it blocks none`, `${loan1} seconds before the first of the three loans`,
     `${sum('attacker_won')} of ${sum('rounds')}`,
@@ -358,6 +346,7 @@ function facts(): string[] {
     // Not in a file of ours. Checked by hand, and each has its link or command and its row in CLAIMS.md.
     '514 payments', '27 February 2026', '59,619,554.85 XLM', '982,541.44 USDC', '13,323.03 EURC', '59,329,560.1 XLM', '22 December 2026', '24 December 2026', '$120,000', '$42,500', 'July 2026', '9 November 2026',
     'network, 28 Dec 2026', 'sped up 8 times', '28 December, 08:36 UTC', '4 November', '10 November 2026', '27 December 2026', '15 December 2026, 22:51 UTC', 'at most 10% a round', 'after 10 to 20 minutes', 'all 69 rounds', 'all 83 tests pass', 'all 61 mistakes', '"0 failed"', 
+    '22 calls: 15 by the owner, 1 by whoever pays the insurance, 6 that anyone may send', '22. Anyone: update_status',
     'Node 22.18', '15 s', '100 s', '40 more for the install', '2 to 3 minutes', '2 minutes there', '1 s', '2 s once built',
   ];
 }

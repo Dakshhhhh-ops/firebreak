@@ -116,6 +116,9 @@
 .needs details { margin-top:18px; color:var(--dim); }
 .needs :is(th,td) { border-color:var(--rule); font-weight:400; }
 .needs th { color:var(--paper); }
+.needs .who { margin-bottom:18px; }
+.needs .who td:last-child { white-space:nowrap; }
+@media(max-width:600px) { .needs .who thead { display:none; } .needs .who :is(tr,th,td) { display:block; border:0; padding:2px 0; } .needs .who tr { border-top:1px solid var(--rule); padding:12px 0; } .needs .who td[data-l]::before { content:attr(data-l) ": "; } }
 .needs .button { color:#181422; font-weight:600; text-decoration:none; }
 .showcase .qa details { padding:0 0 20px; border:0; border-bottom:1px solid var(--rule); margin-bottom:20px; background:transparent; }
 .showcase .qa summary { display:flex; align-items:center; justify-content:space-between; font:500 1.3125rem/1.4 var(--display); cursor:pointer; gap:12px; min-height:44px; letter-spacing:-.02em; color:var(--paper); }
