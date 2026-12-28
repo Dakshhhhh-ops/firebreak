@@ -5,12 +5,14 @@ import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { Account, Networks, Operation, SorobanDataBuilder, StrKey, TransactionBuilder, xdr } from '@stellar/stellar-sdk';
+import { loadEvidence } from '../../../scripts/evidence.ts';
 import { Chain, MAINNET_RPC_BACKUP } from './chain.ts';
 import { KNOWN_V2_POOLS, SECONDS_PER_LEDGER, poolRow } from './pool.ts';
 import { liveTransport } from './transport.ts';
 
 export const root = join(import.meta.dirname, '..', '..', '..');
 export const json = (path: string) => JSON.parse(readFileSync(join(root, path), 'utf8'));
+export const evidence = loadEvidence(join(root, 'deployments/evidence'));
 const COSTS = 'eval/install-costs.json';
 export const YEAR = (365 * 86_400) / SECONDS_PER_LEDGER; // ledgers
 /** A dry run asks for 15% more than the network then keeps. The recorded transactions show it, see the test. */
@@ -32,7 +34,7 @@ interface Record_ { status_admin: { steps: Step[]; contracts: Record<string, { i
 export interface Group { calls: number; signatures: number; xlm: number }
 /** The calls, signatures and fees of recorded testnet transactions. */
 export const group = (hashes: string[]): Group => {
-  const files = hashes.map((h) => json(`deployments/evidence/${h}.json`) as { envelopeXdr: string; resultXdr: string });
+  const files = hashes.map((h) => evidence.get(h)!);
   return {
     calls: files.length,
     signatures: files.reduce((n, f) => n + TransactionBuilder.fromXDR(f.envelopeXdr, Networks.TESTNET).signatures.length, 0),
@@ -134,7 +136,7 @@ export async function codeCost(ask: ReturnType<typeof asking>, contract: string)
 export async function storedBy(ask: ReturnType<typeof asking>, contracts: string[], hashes: string[], skip: (key: string) => boolean): Promise<xdr.LedgerKey[]> {
   const ours = contracts.map((id) => Buffer.from(StrKey.decodeContract(id)).toString('hex')), keys = new Map<string, xdr.LedgerKey>();
   for (const hash of hashes) {
-    const meta: any = xdr.TransactionMeta.fromXDR(json(`deployments/evidence/${hash}.json`).resultMetaXdr, 'base64');
+    const meta: any = xdr.TransactionMeta.fromXDR(evidence.get(hash)!.resultMetaXdr, 'base64');
     for (const { created } of (meta.v4 ?? meta.v3).operations.flatMap((o: any) => o.changes)) {
       const d = created?.data?.contractData;
       if (d?.durability.name !== 'persistent' || !ours.includes(Buffer.from(d.contract.contractId?.value ?? []).toString('hex')) || skip(JSON.stringify(d.key))) continue;

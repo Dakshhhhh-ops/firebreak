@@ -52,7 +52,7 @@ function Try({ d }: { d: Record_ }) {
   return (
     <section className="play" aria-labelledby="try">
       <h2 id="try">Try to rob the pool yourself</h2>
-      <p>No wallet, about a minute. This page makes a throwaway key, gets it fake money and sends real transactions to two equal test pools.</p>
+      <p>No wallet, about a minute. This page makes a throwaway key, gets it fake money and sends real transactions to two equal test pools. Their lock is <a href={`${REPO}/blob/main/docs/ATTACK-LOG.md#versions-of-the-door`}>version 2</a>.</p>
       <button className="primary" aria-disabled={busy} onClick={start}>{busy ? "Running…" : !run ? "Try to rob both pools" : run.trouble ? "Try again" : "Do it again"}</button>
       <div ref={stage}><Scene d={d} run={run} /></div>
     </section>

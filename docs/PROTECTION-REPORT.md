@@ -2,7 +2,7 @@
 
 **Recommendation — keep V2 in use on testnet and the candidate in private trials.** The deployment check [matched the recorded binaries](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52285529255). An independent audit and agreement from a pool owner are outstanding.
 
-The integration includes [main through c359fdc](https://github.com/Dakshhhhh-ops/firebreak/tree/c359fdc), including the app adapter, loan log, public evidence and documentation moves. The [local trial record](pilot-report.json) identifies the exact candidate tested at e067994. Its deployment match flag is for the default V2 build. The candidate has its own hash.
+The integration includes [main through 6ae7619](https://github.com/Dakshhhhh-ops/firebreak/tree/6ae7619), including the app adapter, loan log, revised homepage and consolidated transaction records. The [local trial record](pilot-report.json) identifies the exact candidate tested at e067994. Its deployment match flag is for the default V2 build. The candidate has its own hash.
 
 ## P0 — capacity, price sources and review
 
@@ -27,11 +27,12 @@ The [private trial guide](PRIVATE-PILOT.md) covers deployment boundaries, operat
 
 | Area | Local result |
 |---|---|
-| Web, SDK, census and app adapter | 121, 79, 66 and 16 passing tests respectively |
+| Web, SDK, census and app adapter | 121, 80, 66 and 16 passing tests respectively |
 | Historical log, second-source checks and record locking | 20 passing Node tests |
 | Web production build and browser navigation | 12 routes at 360, 768, 961 and 1366 pixels, plus Chrome and WebKit walkthrough checks |
 | Rust | Workspace tests passed during integration. The alternate BLNT case passed separately. A test that submits a testnet transaction was skipped. |
 | Release split | Default and candidate switch tests passed. Four guard tests passed natively and the five-case local WASM trial passed. |
+| Recorded evidence | All 25 altered copies were detected by the offline verification tests. |
 | Evidence | Documentation and comparison checks passed. Mutation definitions were checked for applicability. The full mutation campaign was not repeated. |
 
 These runs overlap. Summing them would overstate the number of independent checks.

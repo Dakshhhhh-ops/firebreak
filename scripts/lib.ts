@@ -9,6 +9,7 @@ import {
   Address, Chain, Keypair, Operation, PASSPHRASE, SorobanDataBuilder, TESTNET_BID, TESTNET_HORIZON, TransactionBuilder, authorizeEntry, busy, nativeToScVal, onChainError, rpc, scValToNative, stellarAsset, xdr,
   type Args, type Sent,
 } from '../packages/sdk/src/index.ts';
+import { saveEvidence } from './evidence.ts';
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 // FIREBREAK_DEPLOYMENTS and FIREBREAK_KEYS point a trial run somewhere else.
@@ -138,11 +139,10 @@ export function creationOf(envelopeXdr: string): { id: string; wasm: string; arg
 
 /** Saves what the RPC returned for a transaction, so the evidence outlives a testnet reset. */
 export function keep(sent: Sent, note?: string): TxEntry {
-  mkdirSync(EVIDENCE, { recursive: true });
   const { status, ledger, createdAt, envelopeXdr, resultXdr, resultMetaXdr, diagnosticEventsXdr = [] } = sent.raw;
   const error = sent.ok ? null : onChainError(diagnosticEventsXdr);
   const { call, on } = callOf(envelopeXdr);
-  writeFileSync(join(EVIDENCE, `${sent.hash}.json`), JSON.stringify({ hash: sent.hash, status, ledger, createdAt, envelopeXdr, resultXdr, resultMetaXdr, diagnosticEventsXdr }, null, 2) + '\n');
+  saveEvidence(EVIDENCE, { hash: sent.hash, status, ledger, createdAt, envelopeXdr, resultXdr, resultMetaXdr, diagnosticEventsXdr });
   return { hash: sent.hash, ledger, closed_at: new Date(Number(createdAt) * 1000).toISOString(), ok: sent.ok, call, ...(on && { on }), ...(error && { error }), ...(note && { note }) };
 }
 

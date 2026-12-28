@@ -91,10 +91,13 @@ await Promise.all(RUNS.map(async (cases, i) => {
   };
   for (const [, , , change] of cases) change(rec, (hash, edit) => {
     ownCopy();
-    const f = join(dir, 'evidence', `${hash}.json`);
-    const e = JSON.parse(readFileSync(f, 'utf8'));
-    edit(e);
-    writeFileSync(f, JSON.stringify(e));
+    const f = join(dir, 'evidence', `${hash[0]}.jsonl`);
+    writeFileSync(f, readFileSync(f, 'utf8').split('\n').map((line) => {
+      if (!line.startsWith(`{"hash":"${hash}"`)) return line;
+      const e = JSON.parse(line);
+      edit(e);
+      return JSON.stringify(e);
+    }).join('\n'));
   }, door);
   if (JSON.stringify(door) !== untouched) {
     ownCopy();
