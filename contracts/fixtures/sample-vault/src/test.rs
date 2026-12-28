@@ -9,7 +9,7 @@ use proptest::prelude::*;
 use soroban_sdk::{
     testutils::{Address as _, Deployer as _, EnvTestConfig, Ledger as _},
     token::StellarAssetClient,
-    vec, Env,
+    vec, Env, IntoVal, Val,
 };
 use std::vec::Vec as List;
 use thin_market_oracle::{Asset as Name, ThinMarketOracleClient};
@@ -446,6 +446,65 @@ fn the_range_is_the_window() {
     assert_eq!(get(), price(down, down, ONE));
 }
 
+/// A feed that hands out whatever a test wrote, also what is no price at all.
+#[contract]
+struct Hand;
+
+#[contractimpl]
+impl Hand {
+    pub fn write(e: Env, rounds: soroban_sdk::Vec<Val>) {
+        e.storage().instance().set(&0, &rounds);
+    }
+    pub fn decimals(_e: Env) -> u32 {
+        14
+    }
+    pub fn resolution(_e: Env) -> u32 {
+        ROUND_SECS as u32
+    }
+    pub fn prices(e: Env, _asset: Asset, _records: u32) -> Option<soroban_sdk::Vec<Val>> {
+        e.storage().instance().get(&0)
+    }
+}
+
+/// The oldest of 20 rounds is no price. The engine has 18 others and is content.
+#[test]
+fn a_price_below_zero_is_skipped_and_an_unreadable_one_refused() {
+    let t = setup();
+    let app = AppClient::new(&t.e, &t.e.register(App, ()));
+    let hand = HandClient::new(&t.e, &t.e.register(Hand, ()));
+    let name = Asset::Stellar(t.collateral.clone());
+    let second = RefSource::Sep40(t.second.address.clone(), name.clone());
+    let rule = firebreak_check::tested_rule(&t.e, hand.address.clone(), name, second);
+    app.rule(&t.collateral, &rule);
+    let now = t.e.ledger().timestamp();
+    let get = |oldest: Val| {
+        let mut rounds = soroban_sdk::Vec::<Val>::new(&t.e);
+        for i in 0..19 {
+            let timestamp = now - i * ROUND_SECS;
+            let round = PriceData {
+                price: ONE,
+                timestamp,
+            };
+            rounds.push_back(round.into_val(&t.e));
+        }
+        rounds.push_back(oldest);
+        hand.write(&rounds);
+        ask(&t.e, &app.address, &app.engine(), &t.collateral)
+    };
+    let one = Price {
+        now: ONE,
+        low: ONE,
+        high: ONE,
+        decimals: 14,
+    };
+    let timestamp = now - 19 * ROUND_SECS;
+    for price in [-1, 0] {
+        let round = PriceData { price, timestamp };
+        assert_eq!(get(round.into_val(&t.e)), Ok(one));
+    }
+    assert_eq!(get(7u32.into()), Err(Refusal::CannotJudge));
+}
+
 // ---- random calls
 
 #[derive(Clone, Debug)]
@@ -513,8 +572,13 @@ impl Book {
     }
 }
 
+/// More with PROPTEST_CASES=<n>.
+fn cases() -> u32 {
+    std::env::var("PROPTEST_CASES").map_or(48, |n| n.parse().unwrap())
+}
+
 proptest! {
-    #![proptest_config(ProptestConfig { cases: 48, failure_persistence: None, ..ProptestConfig::default() })]
+    #![proptest_config(ProptestConfig { cases: cases(), failure_persistence: None, ..ProptestConfig::default() })]
 
     /// Three people and whoever sets both prices. After every call: the answer is the one
     /// worked out by hand, no tokens appear or vanish, and at the end everybody gets out.
