@@ -1180,6 +1180,7 @@ dependencies = [
 name = "firebreak-switch"
 version = "0.1.0"
 dependencies = [
+ "ed25519-dalek",
  "firebreak-core",
  "firebreak-door",
  "firebreak-fixtures",
