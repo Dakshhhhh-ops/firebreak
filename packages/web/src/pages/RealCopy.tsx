@@ -48,7 +48,7 @@ function run(lie: Lie): Promise<Story> {
 /** Rows of the result that are to be seen: honest loan, first false price, last one. */
 const ROWS = 3, PAUSE = 900;
 
-export function TryCopy({ heading: H = "h2" }: { heading?: "h1" | "h2" }) {
+export function TryCopy({ alone }: { /** On a page of its own, whose headline names it. */ alone?: boolean }) {
   const [lie, setLie] = useState<Lie>("one"), [got, setGot] = useState<Story | null>(null), [seen, setSeen] = useState(0), [busy, setBusy] = useState(false), [trouble, setTrouble] = useState("");
   const stage = useRef<HTMLDivElement>(null), alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
@@ -72,9 +72,9 @@ export function TryCopy({ heading: H = "h2" }: { heading?: "h1" | "h2" }) {
   };
   return (
     <section className="play copy" aria-labelledby="copy">
-      <H id="copy">Try a false price on a copy of a real pool</H>
-      <p>Fixed v2.1 is a lending pool on Stellar's main network, with ${(Math.floor(meta.supplied_usd / 1e5) / 10).toFixed(1)} million in it that day. The copy runs in your browser, with the pool's own program, settings and books of {dateTime(meta.closed_at)} UTC. <strong>Nothing is sent, and the real pool isn't touched.</strong></p>
-      <p>The false price is assumed: we found no bad price at this pool in 13 months. The pool's team had no part in this. The pool doesn't use our lock, and nobody has audited the lock.</p>
+      {!alone && <h2 id="copy">Try a false price on a copy of a real pool</h2>}
+      <p>This is a copy of Fixed v2.1, a lending pool on Stellar's main network, from {dateTime(meta.closed_at)} UTC. It runs in your browser. <strong>Nothing is sent.</strong></p>
+      <p>The false price is assumed. The pool's team had no part in this, the pool doesn't use our lock, and the lock is unaudited.</p>
       <fieldset className="lies four">
         <legend>What goes wrong?</legend>
         {ORDER.map((l) => (
@@ -100,7 +100,7 @@ export function TryCopy({ heading: H = "h2" }: { heading?: "h1" | "h2" }) {
         <dl>
           <dt>Copied from the main network</dt><dd>The programs of the pool, of its price contract and of its admin contract, all their settings, and the pool's books, from ledger {int(meta.ledger)}. One entry is changed: a made-up owner stands in for the real one.</dd>
           <dt>Ours, as on the test network</dt><dd>The files of <a href={`${FILE}docs/WORST-PRICE.md`}>the lock</a>, of its price check and of <a href="#/door/open-pools">the small contract in between</a>. They go in with the calls that the owners would have to sign.</dd>
-          <dt>Played by this page</dt><dd>The two price sources, the program of the tokens, the pool's insurance fund, every person and every signature. Before the lie the price stands still. A small program plays Stellar's network.</dd>
+          <dt>Played by this page</dt><dd>The two price sources, the program of the tokens, the pool's insurance fund, every person and every signature. Before the lie the price stands still. We found no bad price at the real pool in 13 months. A small program plays Stellar's network.</dd>
           <dt>Our settings</dt><dd>The lock compares with 19 earlier prices and wants 18 of them. Through it, 5% of a token's deposits may leave in an hour. The loan here is below that, so the ceiling doesn't stop it.</dd>
         </dl>
         <p>Run <a href={`${FILE}docs/REHEARSAL.md`}>842 real loans on copies like this one</a>, on Stellar's own program, from a terminal.</p>
@@ -145,8 +145,8 @@ export function Result({ s, seen, lie }: { s: Story | null; seen: number; lie: L
 /** Its own address, for whoever comes here for this alone. */
 export const RealCopy = () => (
   <div className="door thief">
-    <PageHead tool="copy" context="Runs in your browser"><h1>A real pool, copied for you to try</h1></PageHead>
-    <TryCopy />
+    <PageHead tool="copy" context="Runs in your browser"><h1 id="copy">Try a false price on a copy of a real pool</h1></PageHead>
+    <TryCopy alone />
     <p className="next"><a href={`#/check/${POOL}`}>See everything about this pool on the main network</a></p>
   </div>
 );

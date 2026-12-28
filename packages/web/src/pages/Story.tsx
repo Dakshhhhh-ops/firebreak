@@ -35,7 +35,7 @@ export function Story() {
         <p className="deck">Firebreak is a lock for such pools. Inside each loan it compares two price sources and looks at the last 20 prices. <a href={file + "docs/DOOR.md#limits"}>Set up as we describe</a>, the pool refuses any loan that <a href={file + "docs/DOOR-ATTACKS.md#past-the-door"}>goes around the lock</a>.</p>
         <div className="choices">
           <a className="launch" href="#/rob">Try to steal from it <Arrow/></a>
-          <a className="second" href="#/replay/play"><Play/>Play the recorded attack</a>
+          <a className="second" href="#/copy"><Play/>Attack a copy of a real pool</a>
         </div>
         <p className="fine"><b>Pretend money, no wallet.</b> Test network only, unaudited, used by no pool, and <a href="#/limits">some lies get through</a>.</p>
       </div>
