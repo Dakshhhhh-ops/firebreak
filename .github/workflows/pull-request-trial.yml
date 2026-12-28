@@ -1,0 +1,15 @@
+name: pull-request-trial
+# For one trial pull request, then removed: the three lines that docs/TEST-YOUR-POOL.md gives, on the sample that has to fail.
+on:
+  pull_request:
+    branches: [texts]
+permissions:
+  contents: read
+jobs:
+  pool:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Dakshhhhh-ops/firebreak@pool-plan
+        with: { settings: examples/pool-test/one-source.json }
