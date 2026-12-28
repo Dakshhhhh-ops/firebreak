@@ -2,6 +2,8 @@
 //! instead of loops, in 128 bits so that no time can overflow, and with no care for size or
 //! speed. For prices up to 2^127 / 10,000. The fuzz targets use this file as well.
 
+extern crate std;
+
 use super::{DecideCfg, Reason, RecoveryCfg, RefPrice, Round, Verdict};
 use std::vec::Vec;
 
