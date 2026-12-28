@@ -9,10 +9,10 @@ import { Chain, MAINNET_RPC_BACKUP } from './chain.ts';
 import { KNOWN_V2_POOLS, SECONDS_PER_LEDGER, poolRow } from './pool.ts';
 import { liveTransport } from './transport.ts';
 
-const root = join(import.meta.dirname, '..', '..', '..');
-const json = (path: string) => JSON.parse(readFileSync(join(root, path), 'utf8'));
+export const root = join(import.meta.dirname, '..', '..', '..');
+export const json = (path: string) => JSON.parse(readFileSync(join(root, path), 'utf8'));
 const COSTS = 'eval/install-costs.json';
-const YEAR = (365 * 86_400) / SECONDS_PER_LEDGER; // ledgers
+export const YEAR = (365 * 86_400) / SECONDS_PER_LEDGER; // ledgers
 /** A dry run asks for 15% more than the network then keeps. The recorded transactions show it, see the test. */
 export const CUSHION = 1.15;
 
@@ -30,17 +30,18 @@ interface Step { step: string; tx: { hash: string; closed_at: string } }
 interface Record_ { status_admin: { steps: Step[]; contracts: Record<string, { id: string; tx: string; wasm_sha256: string }> } }
 
 export interface Group { calls: number; signatures: number; xlm: number }
+/** The calls, signatures and fees of recorded testnet transactions. */
+export const group = (hashes: string[]): Group => {
+  const files = hashes.map((h) => json(`deployments/evidence/${h}.json`) as { envelopeXdr: string; resultXdr: string });
+  return {
+    calls: files.length,
+    signatures: files.reduce((n, f) => n + TransactionBuilder.fromXDR(f.envelopeXdr, Networks.TESTNET).signatures.length, 0),
+    xlm: files.reduce((n, f) => n + Number(Buffer.from(f.resultXdr, 'base64').readBigInt64BE(0)) / 1e7, 0), // the fee is the first field of a result
+  };
+};
 /** The recorded calls of the testnet hand-over, with the fee the network charged and the signatures on each. */
 export function recorded() {
   const { steps, contracts } = (json('deployments/testnet.json') as Record_).status_admin;
-  const group = (hashes: string[]): Group => {
-    const files = hashes.map((h) => json(`deployments/evidence/${h}.json`) as { envelopeXdr: string; resultXdr: string });
-    return {
-      calls: files.length,
-      signatures: files.reduce((n, f) => n + TransactionBuilder.fromXDR(f.envelopeXdr, Networks.TESTNET).signatures.length, 0),
-      xlm: files.reduce((n, f) => n + Number(Buffer.from(f.resultXdr, 'base64').readBigInt64BE(0)) / 1e7, 0), // the fee is the first field of a result
-    };
-  };
   const named = (count: number, ...starts: string[]) => {
     const hits = steps.filter((s) => starts.some((x) => s.step.startsWith(x)));
     if (hits.length !== count) throw new Error(`testnet.json has ${hits.length} steps like "${starts[0]}", not ${count}`);
@@ -102,7 +103,8 @@ export function billTable(c = json(COSTS) as Costs, r = recorded()): string {
   ].join('\n');
 }
 
-async function dryRun(): Promise<Costs> {
+/** What the networks ask for an upload, a call or a year of storage. Dry runs only, nothing is sent. */
+export function asking() {
   const t = liveTransport(), nets = { mainnet: [MAINNET_RPC_BACKUP, Networks.PUBLIC], testnet: ['https://soroban-testnet.stellar.org', Networks.TESTNET] } as const;
   type Net = keyof typeof nets;
   const rpc = (net: Net, method: string, params: unknown) => t.rpc(nets[net][0], method, params) as Promise<any>;
@@ -118,30 +120,37 @@ async function dryRun(): Promise<Costs> {
     const to = (extendTo: number) => fee(net, Operation.extendFootprintTtl({ extendTo }), new SorobanDataBuilder().setReadOnly(keys).setResources(0, 0, 0).build());
     return (((await to(3_000_000)) - (await to(2_500_000))) / 500_000) * YEAR;
   };
-  const codeKey = (hash: string) => xdr.LedgerKey.fromXDR(Buffer.concat([Buffer.from([0, 0, 0, 7]), Buffer.from(hash, 'hex')]));
-  const setting = async (id: number): Promise<any> =>
-    (xdr.LedgerEntryData.fromXDR((await rpc('mainnet', 'getLedgerEntries', { keys: [Buffer.from([0, 0, 0, 8, 0, 0, 0, id]).toString('base64')] })).entries[0].xdr, 'base64') as any).configSetting;
-
-  const code: Costs['code'] = [];
-  for (const contract of ['firebreak_guardian', 'firebreak_policy']) {
-    const wasm = readFileSync(join(root, 'deployments', 'wasm', `${contract}.wasm`)), wasm_sha256 = createHash('sha256').update(wasm).digest('hex');
-    code.push({ contract, wasm_sha256, bytes: wasm.length, upload: await fee('mainnet', Operation.uploadContractWasm({ wasm })), storage_per_year: await perYear('testnet', [codeKey(wasm_sha256)]) });
-  }
-
-  // What the recorded hand-over stored for one asset, without the records of its stops.
-  const { steps, contracts } = (json('deployments/testnet.json') as Record_).status_admin;
-  const ours = [contracts.guardian, contracts.policy_engine].map((x) => Buffer.from(StrKey.decodeContract(x.id)).toString('hex'));
-  const keys = new Map<string, xdr.LedgerKey>();
-  for (const hash of [contracts.guardian.tx, contracts.policy_engine.tx, ...steps.map((s) => s.tx?.hash).filter(Boolean)]) {
+  const setting = async (id: number, net: Net = 'mainnet'): Promise<any> =>
+    (xdr.LedgerEntryData.fromXDR((await rpc(net, 'getLedgerEntries', { keys: [Buffer.from([0, 0, 0, 8, 0, 0, 0, id]).toString('base64')] })).entries[0].xdr, 'base64') as any).configSetting;
+  return { t, rpc, fee, perYear, setting };
+}
+const codeKey = (hash: string) => xdr.LedgerKey.fromXDR(Buffer.concat([Buffer.from([0, 0, 0, 7]), Buffer.from(hash, 'hex')]));
+/** The price of one of our contracts: its upload on mainnet, and a year of its storage on testnet, where it is. */
+export async function codeCost(ask: ReturnType<typeof asking>, contract: string): Promise<Costs['code'][number]> {
+  const wasm = readFileSync(join(root, 'deployments', 'wasm', `${contract}.wasm`)), wasm_sha256 = createHash('sha256').update(wasm).digest('hex');
+  return { contract, wasm_sha256, bytes: wasm.length, upload: await ask.fee('mainnet', Operation.uploadContractWasm({ wasm })), storage_per_year: await ask.perYear('testnet', [codeKey(wasm_sha256)]) };
+}
+/** The storage entries of these contracts that the recorded transactions made and that still exist, except the ones `skip` names. */
+export async function storedBy(ask: ReturnType<typeof asking>, contracts: string[], hashes: string[], skip: (key: string) => boolean): Promise<xdr.LedgerKey[]> {
+  const ours = contracts.map((id) => Buffer.from(StrKey.decodeContract(id)).toString('hex')), keys = new Map<string, xdr.LedgerKey>();
+  for (const hash of hashes) {
     const meta: any = xdr.TransactionMeta.fromXDR(json(`deployments/evidence/${hash}.json`).resultMetaXdr, 'base64');
     for (const { created } of (meta.v4 ?? meta.v3).operations.flatMap((o: any) => o.changes)) {
       const d = created?.data?.contractData;
-      if (d?.durability.name !== 'persistent' || !ours.includes(Buffer.from(d.contract.contractId?.value ?? []).toString('hex')) || JSON.stringify(d.key).includes('Incident')) continue;
+      if (d?.durability.name !== 'persistent' || !ours.includes(Buffer.from(d.contract.contractId?.value ?? []).toString('hex')) || skip(JSON.stringify(d.key))) continue;
       const key = xdr.LedgerKey.contractData(new xdr.LedgerKeyContractData({ contract: d.contract, key: d.key, durability: d.durability }));
       keys.set(key.toXDR('hex'), key);
     }
   }
-  const live = (await rpc('testnet', 'getLedgerEntries', { keys: [...keys.values()].map((k) => k.toXDR('base64')) })).entries.map((e: { key: string }) => xdr.LedgerKey.fromXDR(e.key, 'base64'));
+  return (await ask.rpc('testnet', 'getLedgerEntries', { keys: [...keys.values()].map((k) => k.toXDR('base64')) })).entries.map((e: { key: string }) => xdr.LedgerKey.fromXDR(e.key, 'base64'));
+}
+
+async function dryRun(): Promise<Costs> {
+  const ask = asking(), { t, perYear, setting } = ask, code = [await codeCost(ask, 'firebreak_guardian'), await codeCost(ask, 'firebreak_policy')];
+
+  // What the recorded hand-over stored for one asset, without the records of its stops.
+  const { steps, contracts } = (json('deployments/testnet.json') as Record_).status_admin;
+  const live = await storedBy(ask, [contracts.guardian.id, contracts.policy_engine.id], [contracts.guardian.tx, contracts.policy_engine.tx, ...steps.map((x) => x.tx?.hash).filter(Boolean)], (key) => key.includes('Incident'));
 
   const lifetimes = (await setting(10)).stateArchivalSettings, sizes: bigint[] = (await setting(12)).liveSorobanStateSizeWindow;
   const c = new Chain(t, MAINNET_RPC_BACKUP), pool = await poolRow(c, 'FixedV2.1', KNOWN_V2_POOLS['FixedV2.1'], []);

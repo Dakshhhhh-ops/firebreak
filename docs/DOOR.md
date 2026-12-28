@@ -121,12 +121,15 @@ For how long depends on the policy. If the second source decides alone (`require
 
 ## Open a pool with the door
 
+**If you are about to open one, start with [one page for you](NEW-POOL.md):** what to decide, what it costs, and when a better price feed is enough.
+
 One command opens a new Blend pool with the door in charge, on Stellar's test network. Then it tries the door. It makes its own wallets and needs no key of ours. You need Node 22.18 or newer.
 
 ```sh
 npm ci --prefix packages/sdk
 node scripts/new-pool.ts          # 36 transactions, about 4 minutes, 0.9 test XLM in fees
 node scripts/new-pool.ts attack   # tries the door of that pool again, with new wallets. About 80 seconds
+node scripts/new-pool.ts leave    # opens another pool, and its owner takes it back from the door. About 5 minutes
 ```
 
 It prints each transaction with its link. [Our run](https://stellar.expert/explorer/testnet/contract/CBVFGP2OUVM5XPZWNY7RXURBTSTHW3C46SFCWQTJO7WJTKAKBKN5ALTQ) ended with these four requests, each with 153 XLM as collateral:
@@ -144,26 +147,26 @@ The addresses go to `deployments/new-pool.json`. No key is kept, so nobody can g
 **For the main network, `--plan` lists the calls** a real owner would make, in order, with who signs each one and every argument. It sends nothing:
 
 ```sh
-node scripts/new-pool.ts --plan                # examples/new-pool.json, a pool with XLM and USDC
+node scripts/new-pool.ts --plan                # examples/new-pool.json, a pool with XLM, USDC and EURC
 node scripts/new-pool.ts --plan my-pool.json   # your own copy of that file
 ```
 
-The example has 18 calls: 12 by the owner, one by whoever pays the insurance, and five that anyone may send. Nobody can borrow before the last one, and by then the door is in charge. The test run makes the same calls in the same order, but skips an upload if the network has the code already.
+The example has 22 calls: 15 by the owner, one by whoever pays the insurance, and six that anyone may send. Nobody can borrow before the last one, and by then the door is in charge. The test run makes the same calls in the same order, but for XLM and USDC only, and it skips an upload if the network has the code already.
 
-The file holds your accounts, the pool's price source, and for each asset a second price source, an hourly ceiling and Blend's loan rules, in Blend's names and units. We copied the loan rules from Fixed v2.1 and made the ceilings up. [Choose your own](#for-the-pools-owner). `min_collateral` is $5, written with the 14 decimals of this price source. For a source with other decimals, change it.
+The file holds your accounts, the pool's price source, and for each asset a second price source, how strict the door is with its price, an hourly ceiling and Blend's loan rules, in Blend's names and units. We copied the loan rules from Fixed v2.1 and made the ceilings up. [Choose your own](#for-the-pools-owner). `min_collateral` is $5, written with the 14 decimals of this price source. For a source with other decimals, change it.
 
 What we found on the main network on 27 December 2026:
 
 - **The insurance is the big cost.** Blend opens a pool when its insurance fund (the backstop) [holds enough for it](https://github.com/blend-capital/blend-contracts-v2/blob/0bf9b74d22affa230554c0422d29936011c61e75/pool/src/pool/status.rs#L129-L148). That was 474 shares of an exchange pool, which stand for 353,702 BLND and 640 USDC, about $3,200 together ([balances](../packages/census/snapshots/census-2026-12-27.md#backstops)). The fund pays when the pool loses money. You get shares back [17 days](https://github.com/blend-capital/blend-contracts-v2/blob/0bf9b74d22affa230554c0422d29936011c61e75/backstop/src/constants.rs#L14) after you ask for them. If too few are left, or 30% are asked back, anybody can stop the pool's loans.
 - **Take the factory of Fixed v2.1,** as the example does. Blend's older one, `CDSYOAVX...R23G4QSU`, runs the same code. But its fund takes shares of an exchange pool that [held 11 BLND and 2 cents](../packages/census/snapshots/census-2026-12-27.md#backstops), and no pool we found there has enough insurance.
-- **The same operators run both price sources in the example** ([more](../eval/README.md#second-experiment-with-a-reference-price)). One follows trades on Stellar's own exchange, the other follows outside exchanges. A second source from somebody else would be better.
+- **The two price sources in the example come from different operators:** Reflector's feed of Stellar's own exchange, and RedStone. We checked both at 13,691 rounds from 10 November to 27 December 2026, and the door's price check would have allowed every one, for all three assets ([how](../eval/second-sources/README.md#a-new-pool)). The numbers in `price_rule` come from there. [What is weak about these sources](SECOND-SOURCES.md#what-is-weak-about-it), and why a further one is better, is on their own page.
 - **The code of our two contracts has to be uploaded, and its storage costs rent.** For the engine that is [about 130 XLM a year ($15)](INSTALL.md#what-it-costs). The door's file is a quarter smaller. Anyone can pay, and all pools share the code.
 
 We have never sent these calls on the main network.
 
 ## For the pool's owner
 
-1. Deploy a policy engine whose DAO is the owner (Shadow mode is enough), and set a policy with a second source for every asset in the pool. The engine holds eight per pool.
+1. Deploy a policy engine whose DAO is the owner (Shadow mode is enough), and set a policy with a second source for every asset in the pool ([two that we tried](SECOND-SOURCES.md)). The engine holds eight per pool.
 2. Deploy the door with the owner, the pool and the engine. Call `set_rule(asset, cap, max_gap_bps)` for each asset.
 3. Let the pool's admin call `propose_admin` with the door's address, then call `install`. The door takes the role, remembers the number in force and closes. If the role was offered to anybody else, `install` fails and changes nothing.
 
@@ -281,7 +284,7 @@ Each of these has a test, in [`limits.rs`](../contracts/firebreak-switch/src/tes
 - **Blend can refuse to open the pool, or to put it on ice,** when many of those who insure it want to leave. If it doesn't open, the door lends nothing, as Blend would without it. If a pool on ice can't be closed again, no request gets through the door at all, not even a repayment. Repaying and withdrawing go on straight at the pool. The owners can end that with one call: `set_closed_status(4)`, which Blend always allows.
 - **Blend's own page and other apps can't lend from such a pool** until they call the door. If it is frozen, they can't take deposits either.
 - **It excludes the emergency stop.** Both need to own the status admin.
-- **The status admin has to serve this pool alone.** The switch takes all of it, so the owners of a second pool behind it could no longer stop that one. A status admin keeps no list of its pools, so its owners have to know this before `hand_over`. At Fixed v2.1 and at BLNT Fixed we found no second pool ([our reading of 27 December](../packages/census/demand/demand-2026-12-27.json), `now.admin`).
+- **The status admin has to serve this pool alone.** The switch takes all of it, so the owners of a second pool behind it could no longer stop that one. A status admin keeps no list of its pools, so its owners have to know this before `hand_over`. At Fixed v2.1 and at BLNT Fixed we found no second pool ([our reading of 28 December](../packages/census/demand/demand-2026-12-28.json), `now.admin`).
 - What is said below about the prices, the ceiling, the engine and lost keys holds here, too. One thing doesn't count for the ceiling: debt that somebody takes over from a liquidation or buys from the insurance fund, because neither needs the door here. No new money leaves the pool that way.
 
 ### Costs and checks
@@ -295,11 +298,13 @@ One request that deposits, borrows two assets and takes collateral out, like the
 | Ledger entries, read and written | 67 | 26 | 27 | 400 |
 | Written among them | 16 | 2 | 7 | 200 |
 
-The test is `the_whole_transaction_fits_with_room_to_spare` in [`loans.rs`](../contracts/firebreak-switch/src/test/loans.rs).
+The test is `the_whole_transaction_fits_with_room_to_spare` in [`loans.rs`](../contracts/firebreak-switch/src/test/loans.rs). Its price feeds are light ones of ours. With the real price contracts, on [copies of the two pools](REHEARSAL.md), one loan took up to 26.7 MB of memory and 74.7 million instructions. The heaviest real transaction, with everything else in it, would need 35.5 MB and 122.7 million.
 
 **On the test network** we recorded the whole story on 27 December 2026, on a pool of our own that is built like Fixed v2.1, with 4 of 7 signatures. All prices and coins are test ones. With one false price, February's second loan, 1,000.2 test dollars, was [paid](https://stellar.expert/explorer/testnet/tx/504af984c75031c4c14d72e39d3a8293efce2c29a3cf12e5ea8511d9bf8e768c) before the switch came. After that the pool [refused it](https://stellar.expert/explorer/testnet/tx/1791bd7f0f501c130f033a604614318c6ecae0327e7e8f34f36abd0f292774de), and so [did the door](https://stellar.expert/explorer/testnet/tx/03cdf0c67a6f34cfdddb93de13750b14bc2ea6565b3112a83545dc2df2017781). The owners went in with [one call](https://stellar.expert/explorer/testnet/tx/e919a35085def9a350f254f6d86717684883be875402e1f0ab37789696f3b055) and [a second](https://stellar.expert/explorer/testnet/tx/7284cfffe0fa51a8e5fa4a44fc1fb7c82792f76b57668ce0c91c0e182b03022b), and out with [one](https://stellar.expert/explorer/testnet/tx/0197421aa4848cb55c69b4d910a3cd8c2820a7522fb02bd61844fcdfbd186290). All 37 steps with their transactions are in [`testnet-switch.json`](../deployments/testnet-switch.json).
 
-The same small loan, once straight at the pool before and once through the door:
+**The same on a copy of BLNT Fixed's published code,** set up by us on the test network. It is not that pool. The pool, its price contract, its insurance fund and its status admin run the published code, byte for byte. The tokens, the prices and the owners are ours. That price contract held the first false round back, and five minutes later it let the second one through. Then the pool [paid February's second loan](https://stellar.expert/explorer/testnet/tx/f5747d1d369281f85b053662a0dd5a6ea06d73ba774bf7612903ebbd87b81acc). With the door in charge the pool [refused it](https://stellar.expert/explorer/testnet/tx/a1c7783763a13c606fffe565f8f7f35e668f3443252ec1944b4ae54918c849fa), and so [did the door](https://stellar.expert/explorer/testnet/tx/2dfe4b5511a4453bb505f45f45da20ba9cdaa468323a4273d46114f3c74da7b6). Collateral could still leave at the false price, [straight](https://stellar.expert/explorer/testnet/tx/59b8d2f1b01e779654f6a9e225fc2e707b84a2576edc057800ec46ed1ba88ede) and [through the door](https://stellar.expert/explorer/testnet/tx/7ce1e8f492de361587a2017fb8090ce3fa3e628dc6da2c26698203ee76f4126f). All 40 steps are in [`testnet-switch-blnt.json`](../deployments/testnet-switch-blnt.json).
+
+The same small loan at the first of the two pools, once straight at it before and once through the door:
 
 | One loan of 10 test dollars | [Plain pool](https://stellar.expert/explorer/testnet/tx/e1e96e059dbfa61c4f52ad76c5732ef8c9aedadb34a46bb8ce637d9d362b129e) | [Door and switch](https://stellar.expert/explorer/testnet/tx/6f7bdf55269f4b94d6187f103bb4d404c3eb34d1e7df6e3e64900a84087b8cf4) |
 |---|---|---|
@@ -314,6 +319,38 @@ cargo test -p firebreak-switch
 
 We put [39 mistakes into the switch](MUTANTS.md), one at a time, and a test noticed each one. We chose them ourselves, so this says nothing about mistakes we didn't think of.
 
+## Which opened pool can take what
+
+These are the 15 opened pools we found on Blend and its forks on 27 December 2026. We read the rights of their admins from the function lists of the admin contracts, and we tested the code of the pools on our own copies. We tried nothing on a real pool. No owner of any of them has agreed to the door or was asked to install it.
+
+| Pools | Pool code | The door alone | The door with the switch |
+|---|---|---|---|
+| **Fixed v2.1, lends today** | Blend v2 | No. Its admin can only set the status | **Yes, for new loans** |
+| **BLNT Fixed, lends today** | BLNT V3 | No, for the same reason | **Yes, for new loans** |
+| YieldBloxV2, Orbit, Forex, Etherfuse, Spectra PTs | Blend v2 | Yes | Not needed |
+| YieldBlent | BLNT V3 | Yes | Not needed |
+| Precept deJAAA, USPC, XLM | Precept | No. This code refuses `update_pool` to everybody, and the door closes a pool with it | Yes, for new loans, if the pool rests on ice (2). But the owners would first have to give up every other right at the pool, for good. We don't recommend that |
+| Precept deJAAA (old), earnUSDC, XLM (old) | Precept | No | No. They are at status 4, and [on this code nothing leads out of it](https://github.com/Templar-Protocol/precept/blob/d819beb432d196b09b4410864fba408999cb8ae3/docs/emergency-runbooks/blend/02-blend-pool-admins.md#L77-L82) |
+| FixedV2 | Blend v2 | No. Its admin can't change anything any more | No |
+
+"Yes" means that the pool's code and its admin's rights allow it. It says nothing about second price sources, which every asset needs.
+
+What we tested on each of the three codes ([GitHub's run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52195879232)):
+
+| Pool code | Opened pools | Tests of the switch with the door | One request, straight at the pool | The same through switch and door |
+|---|---|---|---|---|
+| Blend v2 | 7 | 60 of 60 | 6.6 million instructions | 33.9 million |
+| BLNT V3 | 2 | 59 of 60. One is left out, see below | 13.1 million | 62.4 million |
+| Precept | 6 | 10 of the 10 written for this code. The other 60 don't run on it | 7.0 million | 34.3 million |
+
+The request adds collateral, borrows two assets and takes collateral out, on the built contract files. The network allows 400 million instructions. Our price feeds and tokens are stand-ins. Real price contracts take more: on [copies of the two pools that lend](REHEARSAL.md) one loan took up to 74.7 million.
+
+- **The one left out on BLNT V3** is `the_emergency_stop_and_the_door_exclude_each_other`. Our emergency stop accepts one exact build of the status admin. BLNT Fixed has another build, so the stop refuses it before the test gets to its point. The run is green because it leaves this test out by name ([`second-pool.yml`](../.github/workflows/second-pool.yml)).
+- **The door alone on BLNT V3's code** passed all 83 of its tests, both when the pool reads our feed itself and with the price contract of BLNT Fixed in between. For the second, the test clock had to follow that contract, and one answer differs: when the true price comes back after hours of a bad one, loans go on one round (five minutes) later. A test of its own, [`a_price_contract_that_waits_or_lags_opens_nothing`](../contracts/firebreak-door/src/test/prices.rs), checks that nobody gets a loan while that contract has no price, or on an older price that it hands on, unless the second source is just as late. Then a price up to ten minutes old passes, as at every pool with the door.
+- **BLNT Fixed's price contract** gives no price for an asset in the first round after a jump of more than 20% (60% for XLM), with or without the door. In that round nobody who holds the asset there can borrow. If the next round says the same, the pool takes the price.
+- **On the test network** the story of the section above also ran on a copy of the published code of BLNT Fixed, set up by us. All 37 steps came out the same. Three more were needed, because of that price contract: in the first bad round the pool [paid nothing](https://stellar.expert/explorer/testnet/tx/62921eb248261e619a9e038bc16cf5fd0d175ed2653c0d811c3b36c75c17e1d1), in the second it paid February's second loan [without the door](https://stellar.expert/explorer/testnet/tx/f5747d1d369281f85b053662a0dd5a6ea06d73ba774bf7612903ebbd87b81acc), and with it the door [refused](https://stellar.expert/explorer/testnet/tx/2dfe4b5511a4453bb505f45f45da20ba9cdaa468323a4273d46114f3c74da7b6). All steps are in [`testnet-switch-blnt.json`](../deployments/testnet-switch-blnt.json).
+- **Nothing ran on Precept's code on a network.** We don't recommend the switch to these pools: what their owners would have to give up can't be taken back.
+
 ## Limits
 
 - **By itself it needs the full admin role.** We found no large open mainnet pool that could install it that way today. At Fixed v2.1 the admin is a contract that may only set the status. There it takes [the switch](#a-pool-whose-admin-can-only-set-the-status), and stops less.
@@ -324,9 +361,9 @@ We put [39 mistakes into the switch](MUTANTS.md), one at a time, and a test noti
 - **The pool's insurance fund (the backstop) sells bad debts and interest at the pool's own price, straight at the pool.** A false price can make it sell at a loss. The door doesn't stop that, and Blend has no setting that does.
 - **If the door breaks, borrowers must repay in full to leave or to end a liquidation,** until the owner calls `give_back`. When a price source goes silent, that holds for leaving.
 - **If the owner's key is lost, nobody can take the pool back.** Use an account with several signers.
-- **It is only as good as the two sources.** Two feeds that are wrong together pass. Then only the ceiling is left.
+- **It is only as good as the two sources.** Two feeds that are wrong together pass. Then only the ceiling is left. In [our test with the real price contracts](../eval/second-sources/README.md#a-feed-that-climbs-and-two-that-climb-together) both climb by 10% a round, and the door pays from the fourth round on for XLM, up to the ceiling, and two hours later the same again.
 - **Whoever moves only one of the two sources stops loans.** People in debt who touch that asset can't borrow or take collateral out for as long as the two disagree. Deposits, repayments, ending one's own liquidation and leaving without a debt go on.
-- **Eight assets at most.** The policy engine holds eight policies per pool, and the door refuses an asset without one. People in debt can't use a ninth asset. If they hold it as collateral, their only way out is to pay everything back.
+- **Eight assets at most.** The policy engine holds eight policies per pool, and the door refuses an asset without one. Eight in one request fit into a transaction with our light test feeds. We haven't measured that with real price contracts, which need more memory. People in debt can't use a ninth asset. If they hold it as collateral, their only way out is to pay everything back.
 - **Very large amounts of a token with 18 decimals don't fit.** With more than 170 million such tokens in one position the door's arithmetic fails, and that person can only repay everything and leave. Stellar's own assets have 7 decimals and don't get there.
 - **Anybody can use up the ceiling** and block others for one to two hours, for little more than fees ([above](#using-it-up-on-purpose)).
 - **Blend's own page and other apps can't borrow from such a pool** until they call the door ([what changes in an app](#for-an-app)). A contract that calls it has to read the answer: `Refused` is not an error.
@@ -337,7 +374,7 @@ We put [39 mistakes into the switch](MUTANTS.md), one at a time, and a test noti
 
 ## What it costs
 
-One request that deposits, borrows two assets and takes collateral out, in a pool with three assets, each judged on its feed and a second source. Measured on the built contract files, not on a network. We read the limits from mainnet on 27 December 2026.
+One request that deposits, borrows two assets and takes collateral out, in a pool with three assets, each judged on its feed and a second source. Measured on the built contract files with light price feeds of ours, not on a network. We read the limits from mainnet on 27 December 2026. Real price contracts need more: [measured with the switch](#costs-and-checks), one loan took up to 26.7 MB.
 
 | Per transaction | Paid | Refused | Mainnet allows |
 |---|---|---|---|

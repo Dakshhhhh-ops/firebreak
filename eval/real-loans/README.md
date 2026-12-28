@@ -1,6 +1,6 @@
 # Ten days of real loans, judged
 
-**912 real loans: 0 would have been refused, 38 couldn't be judged.**
+**912 real loans: the price check would have passed 874. The other 38 it could not judge, and the lock would refuse those.**
 
 This is our own recomputation from public on-chain data, and the teams behind these pools had no part in it. One command gives every result on this page, offline and with nothing to install (Node 22.18 or newer):
 
@@ -37,6 +37,14 @@ Our emergency stop ends new loans in the whole pool when one asset trips, so we 
 
 760 of the 771 flash loans were fully paid back in the same transaction. The other 11 left 37 XLM of debt in all.
 
+## Who borrowed, and through what
+
+At the two pools that lend today, Fixed v2.1 and BLNT Fixed, it was 842 loans to 45 accounts. **Most of them are programs that borrow and pay back at once:** 742 of the 842 were paid back inside the same transaction, and 100 stayed open.
+
+If these pools had the lock, everybody who borrows would have to call the door instead of the pool. 787 loans came through 17 other contracts, and each of those, or a contract it calls, would need the change. The other 55 went straight to the pool, from 16 accounts. We can't see which app or script prepared those, so we don't know how many programs that is.
+
+[`callers.csv`](callers.csv) has every loan with its transaction. Borrowers and contracts are numbered in the order they first appear. `node eval/real-loans/callers.ts` counts them.
+
 ## A limit per hour
 
 This idea looks at no price. Only a set share of what lenders have in an asset may leave a pool in an hour. We count new debt still owed when the transaction ends, and collateral withdrawn by somebody who still owes: 264 real requests. We counted them twice: once for any 60 minutes, and once as our door does it, the contract that has this limit built in. The door refuses more.
@@ -52,11 +60,13 @@ This idea looks at no price. Only a set share of what lenders have in an asset m
 
 The difference comes from one thing: the door's limit is a fixed number of tokens that the owner sets. Here that is the share of what lenders had when the ten days began. USDGLO on YieldBlent had 4 tokens in it then, so 23 withdrawals of it are refused at 5%. An owner has to raise the limit when an asset grows. The door also counts the clock hour and the whole one before it, so a request weighs for one to two hours. That changed nothing here.
 
+[The rehearsal](../../docs/REHEARSAL.md) refuses five at BLNT Fixed at 5%, and this table four, because it takes 5% of the deposits of 28 December and not of 17 December: EURC deposits fell from 114,778 to 73,993 in between, so the limit fell from 5,739 to 3,700 EURC an hour, and a loan of 2,348 EURC one minute after one of 2,654 no longer fits. With the 17 December numbers the real contract refuses the same loans as this table.
+
 The door has one rule for people who are leaving. Whoever pays back 30% of every debt may withdraw 30% of the collateral, and only what goes beyond that counts. We made this rule after seeing these loans, so this is no independent test of it. It changed no refusal either. One account was paying back in 19 of the door's 45, but it owed two assets and paid back one. The debt paid back least decides, because weighing one debt against another needs a price, and this limit must hold when a price is wrong.
 
 On 24 December at 22:02 UTC an account that already owed 12.3 million USDC [borrowed 11 million more](https://stellar.expert/explorer/public/tx/dcd0fb3e4d1149fc71504485b9254c38ad7ddef41214ee559de331b3c06620da), 40.9% of the USDC in Fixed v2.1. That is the one refusal there. At 5% it would have needed 9 separate hours, and at the door 17 slices two hours apart. Without it, no hour on this pool was above 4.21%.
 
-On the two pools above $100,000, 836 of 842 loans pass at 5% (99.3%). Leave out the flash loans that came back and it is 96 of 102 (94.1%), at the door 97 (95.1%). On YieldBlent, a pool of $37,577, 34 of the 36 refusals are people withdrawing collateral, 14 of them while paying back debt. So a limit like this can keep people from leaving. No pool booked a bad debt in these days, and no price we could judge was off when these requests came. Count the refusals as the cost to honest users.
+On the two pools above $100,000, 836 of 842 loans pass at 5% (99.3%). Leave out the flash loans that came back and it is 96 of 102 (94.1%), at the door 97 (95.1%). These 102 are the 100 loans that stayed open and two that came back but took collateral out. On YieldBlent, a pool of $37,577, 34 of the 36 refusals are people withdrawing collateral, 14 of them while paying back debt. So a limit like this can keep people from leaving. No pool booked a bad debt in these days, and no price we could judge was off when these requests came. Count the refusals as the cost to honest users.
 
 ## The same limit in February
 
@@ -85,6 +95,7 @@ An attacker who knows the limit asks for less at a time and gets up to 374,416 U
 ```sh
 node --test eval/real-loans/real-loans.test.ts  # offline, nothing to install: also checks the figures on this page
 node eval/real-loans/rebuild.ts <raw folder>    # raw records to requests.jsonl and supply-at-start.json, after npm ci in packages/web
+node eval/real-loans/callers.ts <raw folder>    # raw records to callers.csv, after npm ci in packages/census
 ```
 
 To add newer days, follow the steps at the top of `fetch-state.ts`.

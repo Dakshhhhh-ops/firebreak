@@ -48,7 +48,7 @@ The full field values are under `policies` in the JSON.
 - **USTRY: none.** RedStone's USTRY price can be 12 hours old. If a fresh one were required, an old one would switch the policy off, and on 22 February it was 15 hours old.
 - **CETES: none.** Same reason, and we have no recorded RedStone prices to test with.
 - **TESOURO: none.** We found no reference besides the Stellar-DEX feed, which was itself wrong for days in February (below).
-- **USDC: none.** The Stellar-DEX feed is quoted in USDC, so it can't say anything about USDC. RedStone was not checked for it.
+- **USDC: none.** The Stellar-DEX feed is quoted in USDC, so it can't say anything about USDC. RedStone was not checked for it here. We did that later, [for other pools](second-sources/README.md).
 
 ## Results on the feeds this pool reads
 

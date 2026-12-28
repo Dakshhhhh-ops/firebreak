@@ -12,7 +12,7 @@ FIREBREAK_WASM_DIR=<absolute folder with the built WASMs> cargo test -p firebrea
 ```
 
 - soroban-sdk 30 refuses to build a contract WASM with plain `cargo build`. It needs stellar-cli 30 or newer.
-- **The build is reproducible.** An earlier version of this file said the hash depends on the folder. That was wrong: my copy had its own `Cargo.lock` with soroban-sdk 30.0.0, while the repo pins 30.1.0. Rebuilds in five other folders with `--locked` gave the committed hashes. So a judge can rebuild and compare, with the same Rust version (1.100.1) and stellar-cli (30.0.1).
+- **The build is reproducible.** An earlier version of this file said the hash depends on the folder. That was wrong: my copy had its own `Cargo.lock` with soroban-sdk 30.0.0, while the repo pins 30.1.0. Rebuilds in five other folders with `--locked` gave the committed hashes. So a judge can rebuild and compare on Windows, with the same Rust version (1.100.1) and stellar-cli (30.0.1). On Linux some contracts get other bytes. [GitHub does it on Windows](https://github.com/Dakshhhhh-ops/firebreak/actions/workflows/same-code.yml) whenever a contract changes.
 - Compare the file in `--out-dir`, or the "Wasm Hash" line the command prints. After an `--out-dir` build, the file in `target/wasm32v1-none/release` is the version before optimisation, with another hash.
 - The last command runs the guardian and policy tests on the built WASMs instead of native code. It is worth a CI step.
 
@@ -361,7 +361,7 @@ Choose level 4 when one party, or a few who might act together, provide most of 
 - A stranger who triggers from deep in a call stack can make a reference that calls another contract look silent at the trip. The baseline is then the feed's median. Recovery still needs every fresh reference to agree with the price.
 - **Fresh timestamps don't prove fresh trades.** Until late February 2026 Reflector repeated the last price while an asset didn't trade; now such a round mostly has no price. `max_age` only catches a feed that stopped. One trade can fill the whole median window, and after a bad print one trade near the baseline, repeated for `normal_rounds` rounds, is enough to recover. Until someone trades, there is no new normal round and the pool stays frozen.
 - A feed or reference that panics or returns junk counts as no evidence. One that burns the whole instruction budget would still make `trigger` fail. The DAO picks these contracts.
-- The Chainlink source assumes `latest_round(data_id, decimals)` with a timestamp in seconds. It is tested only against a stand-in.
+- The Chainlink source assumes `latest_round(data_id, decimals)` with a timestamp in seconds. It is tested against a stand-in, and on a copy of Chainlink's mainnet contracts (`crates/replay-lab/tests/second_sources.rs`).
 - The tests use the real pool WASM with a stand-in backstop that reports chosen numbers.
 
 ## Requests

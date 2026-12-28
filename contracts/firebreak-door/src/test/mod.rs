@@ -30,8 +30,11 @@ use thin_market_oracle::{Asset as FeedAsset, ThinMarketOracleClient};
 
 const SUPPLY: u32 = 0;
 const DELETE_AUCTION: u32 = 9;
-/// The owner's own `min_collateral`: five dollars, at the feed's 14 decimals.
-const NORMAL: i128 = 5 * ONE;
+/// The owner's own `min_collateral`: five dollars, at the 14 decimals of the feed, or at the 7 of BLNT's price contract.
+const NORMAL: i128 = match option_env!("FIREBREAK_POOL") {
+    Some(p) if matches!(p.as_bytes(), b"blnt-v3") => 5 * UNIT,
+    _ => 5 * ONE,
+};
 /// Tokens an hour, far above what most tests move.
 const CAP: i128 = 1_000_000 * UNIT;
 

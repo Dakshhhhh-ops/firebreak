@@ -1,0 +1,19 @@
+[package]
+name = "firebreak-compare"
+description = "Three equal Blend pools in the same stories: plain, with a guarded price feed, and with the door"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+firebreak-backfill = { path = "../backfill" }
+firebreak-core = { path = "../../contracts/firebreak-core" }
+firebreak-door = { path = "../../contracts/firebreak-door" }
+firebreak-fixtures = { path = "../../contracts/fixtures" }
+firebreak-policy = { path = "../../contracts/firebreak-policy" }
+guarded-feed = { path = "../../contracts/fixtures/guarded-feed" }
+thin-market-oracle = { path = "../../contracts/fixtures/thin-market-oracle" }
+flate2 = "1"
+serde_json = "1"
+soroban-sdk = { workspace = true, features = ["testutils"] }

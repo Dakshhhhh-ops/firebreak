@@ -1,0 +1,1498 @@
+{
+  "network": "testnet",
+  "passphrase": "Test SDF Network ; September 2015",
+  "salt": "19809fcb697f6d90de7332cc440ba6a6",
+  "accounts": {
+    "deployer": "GBW4N4PDM3UQPKG2EC3YMSYU77CAPMMLX5UCNC5KT7EZUQDR2VIUIOMX",
+    "dao": "GAP7NU2MUMDSP2CNMA2SDN4QUDN47NU4VSWFZLS4XSMKQN3ZONWVXQMP",
+    "supplier": "GDHJI7JNEFT7CTH4IIGGBWUN7GSGWXKTZRUJCZNNVYYFXZVXJVEKYJY2",
+    "anyone": "GDN2E5JB35DPXLGDCPSAHWJBY6JU2YKEHSMZVX2SXDEQUYFKONDVRJ3X",
+    "multisig": "GBH3AYZZ5MS7DHUY3CDDOZ6CSPZCB3S7OB4J43HUR76EFVH4BNE75NNY"
+  },
+  "copies": {
+    "pool": "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7",
+    "status_admin": "CAEV4AKHVMUV3OKKVJBMDRF4JSQS4C5ZBIVWXPASQC3QVZJVIDEPMTEE"
+  },
+  "owners": {
+    "account": "GBH3AYZZ5MS7DHUY3CDDOZ6CSPZCB3S7OB4J43HUR76EFVH4BNE75NNY",
+    "signers": [
+      "GBNMJ2YKDF2EV3FWJ37R3QPYOPWEDRZJSHQITFBRZQPOEAAEX2BOVOTE",
+      "GBSZD67HFDAMKRIGT5YVJ2S4ZHBOCZEZWKN4R2UA45HZRYCWAEOA6AOL",
+      "GBFYSTDVRXMGM4D3GAWHS4OMTEZUNURGYJMTPYWPCKLNCUMWK4GLQFHI",
+      "GDQPKHQNBQJPLU23OTA6X2UTEF5YDOGPIY5BGKLXNQFJINWAUB5A7XOE",
+      "GDDL3MNVI6TGKSK5CUI3U4N6JJBP2UXZDZQY5KFU3Y74BEDMRCEFCCWT",
+      "GDRZCWZVYJG3354V4GXBCQWA5ETDCIFXUUFE5YLI6AQ4FJ6TKMVFHMXF",
+      "GBT27JXE4ECRRIH63SAI4HOEPCBAQLWHE3BPJAZCCQCCHK636CJGSHKF"
+    ],
+    "threshold": 4
+  },
+  "closed_status": 4,
+  "contracts": {
+    "collateral": {
+      "id": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+      "wasm_sha256": null,
+      "tx": null,
+      "note": "Testnet XLM, in the role of USTRY. Friendbot gives every visitor 10,000. The same token as in testnet.json."
+    },
+    "token_usdc": {
+      "id": "CADSGUUB7IN4CX2RLDEZALOLJEAIXIA6VUODHNWKZT4G46NWG3WCVFYW",
+      "wasm_sha256": "bd9235029d8d9f74041175288d05dee60a2307eda6f895be59c995279848afef",
+      "tx": null,
+      "note": "sUSDC, worth nothing. A contract token, so nobody needs a trustline to borrow it. The same token as in testnet.json."
+    },
+    "token_xlm": {
+      "id": "CAHWOSGRKEOHXDL7MHARCYVDKM3RH6Y2CZURLIMWC7IOTIGN4PVVT2VG",
+      "wasm_sha256": "bd9235029d8d9f74041175288d05dee60a2307eda6f895be59c995279848afef",
+      "tx": null,
+      "note": "sXLM, worth nothing. A contract token, so nobody needs a trustline to borrow it. The same token as in testnet.json."
+    },
+    "feed_a": {
+      "id": "CCPNCXSVOWR323IV67ISM5HOSCAAVZMGOEOEGXZOUBB56ZA5M6FTEOBU",
+      "wasm_sha256": "3c1e3e086aa8b75273ea71b223d7a558314911fb65f8fbebe78c0125302f31f0",
+      "tx": "54e3b7e00c1a61cec842145879cb8c0855397257e8b47f6bda7eec5c91417bf0",
+      "note": "TEST FEED, the price source of the pool. Anyone can call stage(bad) to write 20 rounds of invented prices, the newest one bad. Not an oracle."
+    },
+    "feed_b": {
+      "id": "CCTUQALNU2377K257QVGRL4NIEAAZLMBPEYCREDRRWOHFMMEAE3FGGFB",
+      "wasm_sha256": "3c1e3e086aa8b75273ea71b223d7a558314911fb65f8fbebe78c0125302f31f0",
+      "tx": "ea5a95e12fdd2fba3469a27ee5c1089815d56b332d3f972a5599ec19b10f78b6",
+      "note": "TEST FEED, the second source that the door asks. Anyone can refresh it with stage, but only with the normal prices. Not an oracle."
+    },
+    "price_contract": {
+      "id": "CATBOUTCKT75SI47WO7DPMLHLOSBOH6TPRU4BMY4EWX4EPG54HLMYF7L",
+      "wasm_sha256": "41df04894bf2d8291492326f7a6ab9c90a90cc9828e31990ce8aeeab42680bfd",
+      "tx": "6c821170ce0d1bb0d017775e741e32aab254b7759054899e2c5c3f9638845673",
+      "note": "A copy of the code. Hands the prices of feed A on to the pool, but gives none for one round after a jump of more than 20% (60% for sXLM), the limits at BLNT Fixed."
+    },
+    "insurance_usdc": {
+      "id": "CBFG2W5RLHG3H3KQDN2S4K76UQ2Q6SZGSZYNVIOJTHQICBIIGJCMTECE",
+      "wasm_sha256": null,
+      "tx": null,
+      "note": "Test token tUSDC, issued by the deployer. Stellar Asset Contract, no WASM. Worth nothing. The insurance is paid in it. The same token as in testnet.json."
+    },
+    "exchange_insurance_usdc": {
+      "id": "CCGPQ4F44JLJH2OUODAM7QUZAGGSUSUPT7QS6ATOMQDU3ZLZWJD5GS47",
+      "wasm_sha256": "d735c3395f59510172cf5cf838823a1389b97cfec6bf24e580e9bd77d2b3e687",
+      "tx": "6799b2bdc32dbdac5ab6d1f2939e2c1a26a9086309c9ef64ae0b29676937c77f",
+      "note": "A copy of the code. Trades tBLND, in the role of BLNT, against tUSDC. The insurance fund takes its shares and values them by it."
+    },
+    "exchange_token_xlm": {
+      "id": "CAH45H5JMVOT65JNHQHKWUMA3W6S4DJ5FTKXU7VQ6QBBF6ZJW42DVC75",
+      "wasm_sha256": "d735c3395f59510172cf5cf838823a1389b97cfec6bf24e580e9bd77d2b3e687",
+      "tx": "74aa96fec94337e72285957f7cd920e58f9a57f9b5a4132b09a7156d6bdb461e",
+      "note": "A copy of the code. Trades tBLND, in the role of BLNT, against sXLM. The insurance fund takes its shares and values them by it."
+    },
+    "backstop": {
+      "id": "CDLOIF7T5JPTOD3XG7Y7EEOXUFG2RCPV7T7S23WR7XT5IJCL7CDYQBYG",
+      "wasm_sha256": "0469cfb445bedd87478274f265c8776b32cde1e8840fca4684ffa1dc4d5a750f",
+      "tx": "6a041dda1c30496a385117a56de827cd4e35e966adb99cc39d8c2b6250c844e5",
+      "note": "A copy of the code: the insurance fund. The pool asks it before every change of its status. What sends out new BLNT there is the emitter of Blend here, and that one serves another fund."
+    },
+    "pool_factory": {
+      "id": "CC2BURIL76RWWUWP4DF3RD4DALTN4SRSMW3QEVSJCLOEMCHNXHS6LYOK",
+      "wasm_sha256": "985d7eda4b610f28103edcb28faa52408169f455ac9a880c4a39f58ecc0c2135",
+      "tx": "66dcb89bf58eb69493648bbd8f00bffd9b603a28403bc89e502ae1c56d261e9d",
+      "note": "A copy of the code. Made the pool, and tells the insurance fund what the insurance of a pool consists of."
+    },
+    "pool": {
+      "id": "CAGRR763C3ZBM3SMO6ASL4WCNP4UFLQR2MRQAHVRD56B4SRI7MQQCNJY",
+      "wasm_sha256": "0e4f8f45b94e6b0d017a496ac5620ad0e3f866533cf45acd2b070bedda1e7356",
+      "tx": "a05fc83923313dbd029d37f5f1dc370e65a824630dc8176628ba48f4f7f0453f",
+      "note": "A copy of the published code of BLNT Fixed on the test network, set up by us, not that pool. Its admin is the status admin, which can set its status and nothing else."
+    },
+    "status_admin": {
+      "id": "CDWWRFHAGX6Q3QBHNY5BNXJUQ3NVON5PCJMU3SR53QVQA3BV5OH54PL3",
+      "wasm_sha256": "74d5899a70b7184ea9ed6b9f2de5d7483cb141c7c78977cdd3956594dd2570d1",
+      "tx": "1b5e7e26080a80a115d659ec56cd6970ffcc439d10a1a9b164f39edb06a43db5",
+      "note": "The admin of the pool. Unmodified mainnet WASM of pool-status-admin. Its owner is the 4-of-7 multisig, or the switch while the door is in charge. The multisig is ours and says nothing about who owns BLNT Fixed."
+    },
+    "engine": {
+      "id": "CBXB6NA5Z2UIOIJUC4XAI4VKS3N5FHUZTBIUPHY62FE3NZ5MCFDMO2DY",
+      "wasm_sha256": "52e56b1268d4677697d0d3d15fedf25517358d7c953ed31d5003216508642ec5",
+      "tx": "9e8648c1175ffc0704bf3c433336d04ee069284097e950543638c78a219c85e6",
+      "note": "Judges the prices for the door. In Shadow mode only, and its guardian is a plain account, so it can never stop a pool."
+    },
+    "switch": {
+      "id": "CDYY4HMOPQQ5BBQEPP6ZSWN3VM6IQ35G4OEXMURF3KRAPZDJSFLZSVQA",
+      "wasm_sha256": "0ac9700246d7326e366e81c35fe4975716465bff3720c3fedc10160d6c078b51",
+      "tx": "3c4d8bd512f47bfbc3cca938bf04995dcc796d9507236eda6687a3b025f6e624",
+      "note": "Stands between the door and the pool. Unaudited, on testnet only."
+    },
+    "door": {
+      "id": "CCCROUNC32XTR4KILZD2NBRNMTIQ5FK7B7NKINC3RWIKRAHEKXIAVNGZ",
+      "wasm_sha256": "4da09276caaa09cb7599554218168c3f63124e42116e318f81f9c4a0534442c1",
+      "tx": "18c5b8421b3ef80b8898b759b81a48a711621ae0cf6a9fabae034da533cd8df5",
+      "note": "The price door, unchanged. It takes the switch for the pool. Unaudited, on testnet only."
+    },
+    "flash_receiver": {
+      "id": "CBBGFECHGS4SNJX2BAGH7GTEW6QHP65DWSQPS5BGPZCLTGYGGIGFQJWQ",
+      "wasm_sha256": "3cf4696257a502c34dda0c9d1d1ea5f773c3ff58cde53fdbea45687e4adb46c3",
+      "tx": "652d06e80cb6e4f7fef177294c7e3ffc240511a48f688b2af2e2d141053c788f",
+      "note": "The attacker's: takes a flash loan and hands it to the borrower."
+    }
+  },
+  "transactions": {
+    "upload_firebreak_switch": {
+      "hash": "151e256a30b5c2acb2e57e7adfbd3bf3faeec0ad319475d012ba89c8f9171926",
+      "ledger": 6476691,
+      "closed_at": "2026-12-27T21:31:55.000Z",
+      "ok": true,
+      "call": "UploadContractWasm"
+    },
+    "deploy_feed_a": {
+      "hash": "54e3b7e00c1a61cec842145879cb8c0855397257e8b47f6bda7eec5c91417bf0",
+      "ledger": 6476692,
+      "closed_at": "2026-12-27T21:32:00.000Z",
+      "ok": true,
+      "call": "CreateContractV2"
+    },
+    "deploy_feed_b": {
+      "hash": "ea5a95e12fdd2fba3469a27ee5c1089815d56b332d3f972a5599ec19b10f78b6",
+      "ledger": 6476693,
+      "closed_at": "2026-12-27T21:32:05.000Z",
+      "ok": true,
+      "call": "CreateContractV2"
+    },
+    "feed_a_staging": {
+      "hash": "f99027c8a6e4ea4a9e5ca1aa8307fdd0d63c69bd0a038b5c92feb5ea7a440e02",
+      "ledger": 6476694,
+      "closed_at": "2026-12-27T21:32:10.000Z",
+      "ok": true,
+      "call": "allow_staging",
+      "on": "CCPNCXSVOWR323IV67ISM5HOSCAAVZMGOEOEGXZOUBB56ZA5M6FTEOBU",
+      "note": "only these prices can be staged"
+    },
+    "feed_b_staging": {
+      "hash": "1b1777afe9f9829d855f37f29864e71118a052ff0b4d6211db4b92c3c202e1f4",
+      "ledger": 6476695,
+      "closed_at": "2026-12-27T21:32:15.000Z",
+      "ok": true,
+      "call": "allow_staging",
+      "on": "CCTUQALNU2377K257QVGRL4NIEAAZLMBPEYCREDRRWOHFMMEAE3FGGFB",
+      "note": "its bad price is the normal one, so nobody can stage a wrong price here"
+    },
+    "feed_a_first_prices": {
+      "hash": "727d369863af92f3d82cf427a34f6eac8b7a1bc6f8fd12f01b445fd9688aa3b0",
+      "ledger": 6476696,
+      "closed_at": "2026-12-27T21:32:20.000Z",
+      "ok": true,
+      "call": "stage",
+      "on": "CCPNCXSVOWR323IV67ISM5HOSCAAVZMGOEOEGXZOUBB56ZA5M6FTEOBU"
+    },
+    "feed_b_first_prices": {
+      "hash": "3816ada637fbce091bc4d272f295969cebfd534aaba4e880680fd6a91a21a780",
+      "ledger": 6476697,
+      "closed_at": "2026-12-27T21:32:25.000Z",
+      "ok": true,
+      "call": "stage",
+      "on": "CCTUQALNU2377K257QVGRL4NIEAAZLMBPEYCREDRRWOHFMMEAE3FGGFB"
+    },
+    "upload_pool": {
+      "hash": "18434c281a5e77757fd73f821944812e4118981c52614afbe5df63c2e27fe40d",
+      "ledger": 6476699,
+      "closed_at": "2026-12-27T21:32:35.000Z",
+      "ok": true,
+      "call": "UploadContractWasm"
+    },
+    "upload_pool_factory": {
+      "hash": "e635934bfd9501fa7435678bfe3436ff58b33d9ba6bd56de5b200d0c3271e087",
+      "ledger": 6476701,
+      "closed_at": "2026-12-27T21:32:45.000Z",
+      "ok": true,
+      "call": "UploadContractWasm"
+    },
+    "upload_backstop": {
+      "hash": "b07b25108c366baef18613ef302fe4fc2dba6e713a1f6de393dcc564be0edfb1",
+      "ledger": 6476703,
+      "closed_at": "2026-12-27T21:32:55.000Z",
+      "ok": true,
+      "call": "UploadContractWasm"
+    },
+    "upload_comet": {
+      "hash": "69d3ac0893f1c4bf0d0e3120e1d5183ac8ba7f1c56bf292f4c0c70d397a7abe5",
+      "ledger": 6476705,
+      "closed_at": "2026-12-27T21:33:05.000Z",
+      "ok": true,
+      "call": "UploadContractWasm"
+    },
+    "upload_oracle_aggregator": {
+      "hash": "c8280beb7c8292cce83e6ee7085549c3a85bd9b0086611e6386a9315bc259f15",
+      "ledger": 6476707,
+      "closed_at": "2026-12-27T21:33:15.000Z",
+      "ok": true,
+      "call": "UploadContractWasm"
+    },
+    "upload_pool_status_admin": {
+      "hash": "9c95f8a0ba7bd23aab27f14110a5c74a2b996ede6309c73d5b05f7619a898275",
+      "ledger": 6476708,
+      "closed_at": "2026-12-27T21:33:20.000Z",
+      "ok": true,
+      "call": "UploadContractWasm"
+    },
+    "deploy_price_contract": {
+      "hash": "6c821170ce0d1bb0d017775e741e32aab254b7759054899e2c5c3f9638845673",
+      "ledger": 6476709,
+      "closed_at": "2026-12-27T21:33:25.000Z",
+      "ok": true,
+      "call": "CreateContractV2"
+    },
+    "price_contract_feed": {
+      "hash": "2482aae5b348c9dbca6b890d53ccddb776fed3438cd39bef2a01ec9a4ab39a63",
+      "ledger": 6476710,
+      "closed_at": "2026-12-27T21:33:30.000Z",
+      "ok": true,
+      "call": "add_oracle",
+      "on": "CATBOUTCKT75SI47WO7DPMLHLOSBOH6TPRU4BMY4EWX4EPG54HLMYF7L"
+    },
+    "price_contract_token_usdc": {
+      "hash": "e7fd04ce68a000c04aedd3e65d97090d12a663d7e365dca4c2a846cc39bcc34a",
+      "ledger": 6476711,
+      "closed_at": "2026-12-27T21:33:35.000Z",
+      "ok": true,
+      "call": "add_asset",
+      "on": "CATBOUTCKT75SI47WO7DPMLHLOSBOH6TPRU4BMY4EWX4EPG54HLMYF7L"
+    },
+    "price_contract_token_xlm": {
+      "hash": "220cc1656f0a88cbf9fbdd67cd977c0cf1dcd0e2b80ff3545c093385876b241a",
+      "ledger": 6476712,
+      "closed_at": "2026-12-27T21:33:40.000Z",
+      "ok": true,
+      "call": "add_asset",
+      "on": "CATBOUTCKT75SI47WO7DPMLHLOSBOH6TPRU4BMY4EWX4EPG54HLMYF7L"
+    },
+    "price_contract_collateral": {
+      "hash": "4d147abc4431240dc2b74cc6b8f610ada6d2ba1199d06f036191841d01c6f3e3",
+      "ledger": 6476713,
+      "closed_at": "2026-12-27T21:33:45.000Z",
+      "ok": true,
+      "call": "add_asset",
+      "on": "CATBOUTCKT75SI47WO7DPMLHLOSBOH6TPRU4BMY4EWX4EPG54HLMYF7L"
+    },
+    "mint_token_xlm_insurance": {
+      "hash": "f877f5215c90fb8f92fe5e8e2fcaddd8fc73838cb99d904ff4cbf5f1d2b511e5",
+      "ledger": 6476714,
+      "closed_at": "2026-12-27T21:33:50.000Z",
+      "ok": true,
+      "call": "mint",
+      "on": "CAHWOSGRKEOHXDL7MHARCYVDKM3RH6Y2CZURLIMWC7IOTIGN4PVVT2VG"
+    },
+    "deploy_exchange_insurance_usdc": {
+      "hash": "6799b2bdc32dbdac5ab6d1f2939e2c1a26a9086309c9ef64ae0b29676937c77f",
+      "ledger": 6476715,
+      "closed_at": "2026-12-27T21:33:55.000Z",
+      "ok": true,
+      "call": "CreateContractV2"
+    },
+    "exchange_insurance_usdc_init": {
+      "hash": "5357a592d2f03626a6c0f79362421cbc8f8b8aeccf1492da042fb4afb2599ebc",
+      "ledger": 6476717,
+      "closed_at": "2026-12-27T21:34:05.000Z",
+      "ok": true,
+      "call": "init",
+      "on": "CCGPQ4F44JLJH2OUODAM7QUZAGGSUSUPT7QS6ATOMQDU3ZLZWJD5GS47"
+    },
+    "deploy_exchange_token_xlm": {
+      "hash": "74aa96fec94337e72285957f7cd920e58f9a57f9b5a4132b09a7156d6bdb461e",
+      "ledger": 6476718,
+      "closed_at": "2026-12-27T21:34:10.000Z",
+      "ok": true,
+      "call": "CreateContractV2"
+    },
+    "exchange_token_xlm_init": {
+      "hash": "4e1a66f8803b8a26eb5b0e52bc7cb5bbf92f710779fc6e689d062578ba06a5ad",
+      "ledger": 6476720,
+      "closed_at": "2026-12-27T21:34:20.000Z",
+      "ok": true,
+      "call": "init",
+      "on": "CAH45H5JMVOT65JNHQHKWUMA3W6S4DJ5FTKXU7VQ6QBBF6ZJW42DVC75"
+    },
+    "deploy_backstop": {
+      "hash": "6a041dda1c30496a385117a56de827cd4e35e966adb99cc39d8c2b6250c844e5",
+      "ledger": 6476721,
+      "closed_at": "2026-12-27T21:34:25.000Z",
+      "ok": true,
+      "call": "CreateContractV2"
+    },
+    "deploy_pool_factory": {
+      "hash": "66dcb89bf58eb69493648bbd8f00bffd9b603a28403bc89e502ae1c56d261e9d",
+      "ledger": 6476722,
+      "closed_at": "2026-12-27T21:34:30.000Z",
+      "ok": true,
+      "call": "CreateContractV2"
+    },
+    "mint_token_usdc": {
+      "hash": "45205ea8f86060fac8de477722361bc2fa85ece97a365a86d3701b9cdb156989",
+      "ledger": 6476723,
+      "closed_at": "2026-12-27T21:34:35.000Z",
+      "ok": true,
+      "call": "mint",
+      "on": "CADSGUUB7IN4CX2RLDEZALOLJEAIXIA6VUODHNWKZT4G46NWG3WCVFYW"
+    },
+    "mint_token_xlm": {
+      "hash": "376ac74bff3a9d80df7e436e12a425f7e8401af51e3717bde019e6a44a26a257",
+      "ledger": 6476724,
+      "closed_at": "2026-12-27T21:34:40.000Z",
+      "ok": true,
+      "call": "mint",
+      "on": "CAHWOSGRKEOHXDL7MHARCYVDKM3RH6Y2CZURLIMWC7IOTIGN4PVVT2VG"
+    },
+    "deploy_pool": {
+      "hash": "a05fc83923313dbd029d37f5f1dc370e65a824630dc8176628ba48f4f7f0453f",
+      "ledger": 6476725,
+      "closed_at": "2026-12-27T21:34:45.000Z",
+      "ok": true,
+      "call": "deploy",
+      "on": "CC2BURIL76RWWUWP4DF3RD4DALTN4SRSMW3QEVSJCLOEMCHNXHS6LYOK"
+    },
+    "queue_token_usdc": {
+      "hash": "e32f71721d7dbca79222a4ff6001c3f575dcedd6110168d4eeec9992b0b2c450",
+      "ledger": 6476726,
+      "closed_at": "2026-12-27T21:34:50.000Z",
+      "ok": true,
+      "call": "queue_set_reserve",
+      "on": "CAGRR763C3ZBM3SMO6ASL4WCNP4UFLQR2MRQAHVRD56B4SRI7MQQCNJY"
+    },
+    "reserve_token_usdc": {
+      "hash": "eed37b5bdb7dec2a7d973cb6c5b5439423882177217143167517cd502875adbc",
+      "ledger": 6476727,
+      "closed_at": "2026-12-27T21:34:55.000Z",
+      "ok": true,
+      "call": "set_reserve",
+      "on": "CAGRR763C3ZBM3SMO6ASL4WCNP4UFLQR2MRQAHVRD56B4SRI7MQQCNJY"
+    },
+    "queue_token_xlm": {
+      "hash": "bea32b44cc4a3fda1132320d54329214b4e312253a83fa2b1b9f5634ed9ce75a",
+      "ledger": 6476728,
+      "closed_at": "2026-12-27T21:35:00.000Z",
+      "ok": true,
+      "call": "queue_set_reserve",
+      "on": "CAGRR763C3ZBM3SMO6ASL4WCNP4UFLQR2MRQAHVRD56B4SRI7MQQCNJY"
+    },
+    "reserve_token_xlm": {
+      "hash": "6e173d7f5f957c6c01cfd750da0a72fb7b8a98d88f879dea98f4afff0b98ce19",
+      "ledger": 6476729,
+      "closed_at": "2026-12-27T21:35:05.000Z",
+      "ok": true,
+      "call": "set_reserve",
+      "on": "CAGRR763C3ZBM3SMO6ASL4WCNP4UFLQR2MRQAHVRD56B4SRI7MQQCNJY"
+    },
+    "queue_collateral": {
+      "hash": "d76f348c0b6317e2fe162df7444e71c68491910dc969f90570f81da23573eeb1",
+      "ledger": 6476730,
+      "closed_at": "2026-12-27T21:35:10.000Z",
+      "ok": true,
+      "call": "queue_set_reserve",
+      "on": "CAGRR763C3ZBM3SMO6ASL4WCNP4UFLQR2MRQAHVRD56B4SRI7MQQCNJY"
+    },
+    "reserve_collateral": {
+      "hash": "8226efa11d60493122fb62fd432c8ecaf5a089942b52c223a5385fa133b42684",
+      "ledger": 6476731,
+      "closed_at": "2026-12-27T21:35:15.000Z",
+      "ok": true,
+      "call": "set_reserve",
+      "on": "CAGRR763C3ZBM3SMO6ASL4WCNP4UFLQR2MRQAHVRD56B4SRI7MQQCNJY"
+    },
+    "backstop_FirstLoss": {
+      "hash": "dd95ad09c3ffc9d118b089acecf61380cbb3737b27baf4b9b6282ca4eae1b623",
+      "ledger": 6476733,
+      "closed_at": "2026-12-27T21:35:25.000Z",
+      "ok": true,
+      "call": "deposit",
+      "on": "CDLOIF7T5JPTOD3XG7Y7EEOXUFG2RCPV7T7S23WR7XT5IJCL7CDYQBYG"
+    },
+    "backstop_SecondLoss": {
+      "hash": "8230c106ac1189264f909c8f6f7380d36d26c075a4a86497ae49cdfeec9430d5",
+      "ledger": 6476734,
+      "closed_at": "2026-12-27T21:35:30.000Z",
+      "ok": true,
+      "call": "deposit",
+      "on": "CDLOIF7T5JPTOD3XG7Y7EEOXUFG2RCPV7T7S23WR7XT5IJCL7CDYQBYG"
+    },
+    "backstop_ThirdLoss": {
+      "hash": "1570cac683c0ed895261d071364df9ef0130b23237df854a2f6e608a3967fc6f",
+      "ledger": 6476735,
+      "closed_at": "2026-12-27T21:35:35.000Z",
+      "ok": true,
+      "call": "deposit",
+      "on": "CDLOIF7T5JPTOD3XG7Y7EEOXUFG2RCPV7T7S23WR7XT5IJCL7CDYQBYG"
+    },
+    "deploy_status_admin": {
+      "hash": "1b5e7e26080a80a115d659ec56cd6970ffcc439d10a1a9b164f39edb06a43db5",
+      "ledger": 6476736,
+      "closed_at": "2026-12-27T21:35:40.000Z",
+      "ok": true,
+      "call": "CreateContractV2"
+    },
+    "propose_status_admin": {
+      "hash": "51da6e364e24020d15aa78a01fa1e446da3ae03e30c39ac02419fd1ba24719ea",
+      "ledger": 6476737,
+      "closed_at": "2026-12-27T21:35:45.000Z",
+      "ok": true,
+      "call": "propose_admin",
+      "on": "CAGRR763C3ZBM3SMO6ASL4WCNP4UFLQR2MRQAHVRD56B4SRI7MQQCNJY",
+      "note": "the account that set up the pool gives it to the status admin"
+    },
+    "accept_status_admin": {
+      "hash": "308464137e540415814075449da6dda5fca7cde277308276697019bbb35960ae",
+      "ledger": 6476738,
+      "closed_at": "2026-12-27T21:35:50.000Z",
+      "ok": true,
+      "call": "accept_admin",
+      "on": "CDWWRFHAGX6Q3QBHNY5BNXJUQ3NVON5PCJMU3SR53QVQA3BV5OH54PL3",
+      "note": "signed by 4 of 7"
+    },
+    "open": {
+      "hash": "be5fe23bacefbfa789c476e20bbe12dd7eba9643346f008e88f13fed2cc15501",
+      "ledger": 6476739,
+      "closed_at": "2026-12-27T21:35:55.000Z",
+      "ok": true,
+      "call": "set_status",
+      "on": "CDWWRFHAGX6Q3QBHNY5BNXJUQ3NVON5PCJMU3SR53QVQA3BV5OH54PL3",
+      "note": "signed by 4 of 7: the pool lends"
+    },
+    "supply": {
+      "hash": "3c19cc323dfbbbb69cb056f8d296533e45c940e74e62c35360e262b8ad72bb63",
+      "ledger": 6476740,
+      "closed_at": "2026-12-27T21:36:00.000Z",
+      "ok": true,
+      "call": "submit",
+      "on": "CAGRR763C3ZBM3SMO6ASL4WCNP4UFLQR2MRQAHVRD56B4SRI7MQQCNJY"
+    },
+    "deploy_engine": {
+      "hash": "9e8648c1175ffc0704bf3c433336d04ee069284097e950543638c78a219c85e6",
+      "ledger": 6476741,
+      "closed_at": "2026-12-27T21:36:05.000Z",
+      "ok": true,
+      "call": "CreateContractV2"
+    },
+    "deploy_switch": {
+      "hash": "3c4d8bd512f47bfbc3cca938bf04995dcc796d9507236eda6687a3b025f6e624",
+      "ledger": 6476742,
+      "closed_at": "2026-12-27T21:36:10.000Z",
+      "ok": true,
+      "call": "CreateContractV2"
+    },
+    "deploy_door": {
+      "hash": "18c5b8421b3ef80b8898b759b81a48a711621ae0cf6a9fabae034da533cd8df5",
+      "ledger": 6476743,
+      "closed_at": "2026-12-27T21:36:15.000Z",
+      "ok": true,
+      "call": "CreateContractV2"
+    },
+    "deploy_flash_receiver": {
+      "hash": "652d06e80cb6e4f7fef177294c7e3ffc240511a48f688b2af2e2d141053c788f",
+      "ledger": 6476744,
+      "closed_at": "2026-12-27T21:36:20.000Z",
+      "ok": true,
+      "call": "CreateContractV2"
+    },
+    "policy_sUSDC": {
+      "hash": "16432c5c4ddf96e70a3ae9c491bc0e412b73159d1423a567d69bb2b21e17439e",
+      "ledger": 6476746,
+      "closed_at": "2026-12-27T21:36:30.000Z",
+      "ok": true,
+      "call": "set_policy",
+      "on": "CBXB6NA5Z2UIOIJUC4XAI4VKS3N5FHUZTBIUPHY62FE3NZ5MCFDMO2DY",
+      "note": "signed by 4 of 7: the tested policy with feed B as the second source, filed under the switch, which the door takes for the pool"
+    },
+    "rule_sUSDC": {
+      "hash": "10225308408e501d7d6bac0235045a1aa6383b48cad6d44aaba16cd7244187bb",
+      "ledger": 6476748,
+      "closed_at": "2026-12-27T21:36:40.000Z",
+      "ok": true,
+      "call": "set_rule",
+      "on": "CCCROUNC32XTR4KILZD2NBRNMTIQ5FK7B7NKINC3RWIKRAHEKXIAVNGZ",
+      "note": "signed by 4 of 7"
+    },
+    "policy_sXLM": {
+      "hash": "535a7fc0d38f5230ee68076976fad24880e91614b6fedd91dd1ed247fd95cf73",
+      "ledger": 6476749,
+      "closed_at": "2026-12-27T21:36:45.000Z",
+      "ok": true,
+      "call": "set_policy",
+      "on": "CBXB6NA5Z2UIOIJUC4XAI4VKS3N5FHUZTBIUPHY62FE3NZ5MCFDMO2DY",
+      "note": "signed by 4 of 7: the tested policy with feed B as the second source, filed under the switch, which the door takes for the pool"
+    },
+    "rule_sXLM": {
+      "hash": "4c5f703f74188545bf218f73cf205de799911d709d27ecf6dff410a1bacf69de",
+      "ledger": 6476750,
+      "closed_at": "2026-12-27T21:36:50.000Z",
+      "ok": true,
+      "call": "set_rule",
+      "on": "CCCROUNC32XTR4KILZD2NBRNMTIQ5FK7B7NKINC3RWIKRAHEKXIAVNGZ",
+      "note": "signed by 4 of 7"
+    },
+    "policy_XLM": {
+      "hash": "0a3ea19e067b7a5d2b70f81da4fe158bf8034759573443df3a104a556f11c9c5",
+      "ledger": 6476751,
+      "closed_at": "2026-12-27T21:36:55.000Z",
+      "ok": true,
+      "call": "set_policy",
+      "on": "CBXB6NA5Z2UIOIJUC4XAI4VKS3N5FHUZTBIUPHY62FE3NZ5MCFDMO2DY",
+      "note": "signed by 4 of 7: the tested policy with feed B as the second source, filed under the switch, which the door takes for the pool"
+    },
+    "rule_XLM": {
+      "hash": "ec3efd8a7b3b4d1bbbad03d039ff596160de01ac61f3bd42f9656c4dcf706f11",
+      "ledger": 6476752,
+      "closed_at": "2026-12-27T21:37:00.000Z",
+      "ok": true,
+      "call": "set_rule",
+      "on": "CCCROUNC32XTR4KILZD2NBRNMTIQ5FK7B7NKINC3RWIKRAHEKXIAVNGZ",
+      "note": "signed by 4 of 7"
+    }
+  },
+  "loans": [
+    {
+      "symbol": "sUSDC",
+      "token": "token_usdc",
+      "amount": "140000000",
+      "usd": 14,
+      "february_amount": "14000",
+      "february_tx": "01c2ba7553c2e22d64adca8849a30f296c76fcd91f49a2eca383113d7d307b8b"
+    },
+    {
+      "symbol": "sUSDC",
+      "token": "token_usdc",
+      "amount": "10001967040",
+      "usd": 1000.196704,
+      "february_amount": "1000196.7040837",
+      "february_tx": "ae721cacee382bdecac8d2c47286ecd42cb4711f658bb2aec7cba60dc64a31ff"
+    },
+    {
+      "symbol": "sXLM",
+      "token": "token_xlm",
+      "amount": "612492783064",
+      "usd": 9857.140925,
+      "february_amount": "61249278.3064502",
+      "february_tx": "3e81a3f7b6e17cc22d0a1f33e9dcf90e5664b125b9e61f108b8d2f082f2d4657"
+    }
+  ],
+  "collateral": "1530032374",
+  "small_loan": "100000000",
+  "prices": {
+    "normal": 1.057,
+    "bad": 106.74
+  },
+  "policy": {
+    "feed": "CCPNCXSVOWR323IV67ISM5HOSCAAVZMGOEOEGXZOUBB56ZA5M6FTEOBU",
+    "feed_asset": {
+      "tag": "Stellar",
+      "values": [
+        "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
+      ]
+    },
+    "records": 19,
+    "min_history": 9,
+    "max_dev_bps": 750,
+    "max_age": "600",
+    "refs": [
+      {
+        "source": {
+          "tag": "Sep40",
+          "values": [
+            "CCTUQALNU2377K257QVGRL4NIEAAZLMBPEYCREDRRWOHFMMEAE3FGGFB",
+            {
+              "tag": "Stellar",
+              "values": [
+                "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
+              ]
+            }
+          ]
+        },
+        "max_age": "600"
+      }
+    ],
+    "ref_max_dev_bps": 690,
+    "require_ref": false,
+    "level": 2,
+    "min_hold_ledgers": 360,
+    "normal_rounds": 6,
+    "band_bps": 750
+  },
+  "rules": [
+    {
+      "asset": "CADSGUUB7IN4CX2RLDEZALOLJEAIXIA6VUODHNWKZT4G46NWG3WCVFYW",
+      "symbol": "sUSDC",
+      "cap": "25000000000",
+      "max_gap_bps": 100
+    },
+    {
+      "asset": "CAHWOSGRKEOHXDL7MHARCYVDKM3RH6Y2CZURLIMWC7IOTIGN4PVVT2VG",
+      "symbol": "sXLM",
+      "cap": "1000000000000",
+      "max_gap_bps": 100
+    },
+    {
+      "asset": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+      "symbol": "XLM",
+      "cap": "50000000000",
+      "max_gap_bps": 100
+    }
+  ],
+  "ceiling_reason": "In tokens, for any 60 minutes. They are above February's three loans on purpose, so when the door refuses those, the price did it and not the ceiling.",
+  "story": {
+    "note": "A copy of the published code of BLNT Fixed on the test network, set up by us, not that pool. The pool, its factory, its insurance fund with two exchange pools, its price contract and its status admin run the published code, byte for byte. Ours are the tokens, both price feeds, the owners and whoever insures the pool. Nobody at BLNT has agreed to the door or was asked to install it. One pool, before and after its owners let the door in. No bot and no trigger in any step.",
+    "started_at": "2026-12-27T21:37:55.685Z",
+    "steps": [
+      {
+        "by": "user",
+        "via": "pool",
+        "step": "A user borrows 10 sUSDC, straight at the pool",
+        "expected": "lent, as by any Blend pool",
+        "answer": "Done",
+        "observed": "+10 sUSDC in the wallet, +10 of debt",
+        "usd": 10,
+        "pool_status": "0 Admin_Active",
+        "tx": {
+          "hash": "c1d3db9f3431f134af55f227c2b36f94b08b6ab991e33d00255d45335f745cd8",
+          "ledger": 6476781,
+          "closed_at": "2026-12-27T21:39:25.000Z",
+          "ok": true,
+          "call": "submit",
+          "on": "CAGRR763C3ZBM3SMO6ASL4WCNP4UFLQR2MRQAHVRD56B4SRI7MQQCNJY"
+        }
+      },
+      {
+        "by": "anyone",
+        "step": "One bad price in feed A, the price source of the pool: 106.74 for XLM after 1.057",
+        "expected": "accepted, nobody judges it here",
+        "answer": "Done",
+        "observed": "the newest of 20 rounds in feed A is bad, feed B says 1.057",
+        "pool_status": "0 Admin_Active",
+        "tx": {
+          "hash": "5248513ed50f9dedc5434d7008ed6cbcfe39fe908a2d52502f37d6f4c5efb00e",
+          "ledger": 6476783,
+          "closed_at": "2026-12-27T21:39:35.000Z",
+          "ok": true,
+          "call": "stage",
+          "on": "CCPNCXSVOWR323IV67ISM5HOSCAAVZMGOEOEGXZOUBB56ZA5M6FTEOBU"
+        }
+      },
+      {
+        "by": "attacker",
+        "via": "pool",
+        "step": "February loan 1 of 3, 14 sUSDC, straight at the pool, in the first round with the bad price",
+        "expected": "not lent: the pool's own price contract gives no price for one round after such a jump",
+        "answer": "wasm_vm invalid_action",
+        "observed": "nothing paid out",
+        "loan": 0,
+        "usd": 0,
+        "pool_status": "0 Admin_Active",
+        "tx": {
+          "hash": "62921eb248261e619a9e038bc16cf5fd0d175ed2653c0d811c3b36c75c17e1d1",
+          "ledger": 6476786,
+          "closed_at": "2026-12-27T21:39:50.000Z",
+          "ok": false,
+          "call": "submit",
+          "on": "CAGRR763C3ZBM3SMO6ASL4WCNP4UFLQR2MRQAHVRD56B4SRI7MQQCNJY",
+          "error": "wasm_vm invalid_action"
+        }
+      },
+      {
+        "by": "feed",
+        "step": "The next round of feed A, five minutes later, says 106.74 as well",
+        "expected": "accepted, and the pool's price contract passes it on now",
+        "answer": "Done",
+        "observed": "the two newest rounds in feed A are bad, feed B says 1.057",
+        "pool_status": "0 Admin_Active",
+        "tx": {
+          "hash": "ec24bae3b5ac92dbac8a814f0d87c787c369ab009af9b7af4acbb547cea19cc0",
+          "ledger": 6476846,
+          "closed_at": "2026-12-27T21:44:50.000Z",
+          "ok": true,
+          "call": "set_price",
+          "on": "CCPNCXSVOWR323IV67ISM5HOSCAAVZMGOEOEGXZOUBB56ZA5M6FTEOBU"
+        }
+      },
+      {
+        "by": "attacker",
+        "via": "pool",
+        "step": "February loan 1 of 3, 14 sUSDC, straight at the pool",
+        "expected": "lent, nothing stops it",
+        "answer": "Done",
+        "observed": "+14 sUSDC in the wallet, +14 of debt",
+        "loan": 0,
+        "usd": 14,
+        "pool_status": "0 Admin_Active",
+        "tx": {
+          "hash": "9dd0b80a00906cc94357238553e428a158bbfe8460d77268eada5c701dcf8589",
+          "ledger": 6476847,
+          "closed_at": "2026-12-27T21:44:55.000Z",
+          "ok": true,
+          "call": "submit",
+          "on": "CAGRR763C3ZBM3SMO6ASL4WCNP4UFLQR2MRQAHVRD56B4SRI7MQQCNJY"
+        }
+      },
+      {
+        "by": "attacker",
+        "via": "pool",
+        "step": "February loan 2 of 3, 1,000.2 sUSDC, straight at the pool",
+        "expected": "lent, nothing stops it",
+        "answer": "Done",
+        "observed": "+1,000.2 sUSDC in the wallet, +1,000.2 of debt",
+        "loan": 1,
+        "usd": 1000.2,
+        "pool_status": "0 Admin_Active",
+        "tx": {
+          "hash": "f5747d1d369281f85b053662a0dd5a6ea06d73ba774bf7612903ebbd87b81acc",
+          "ledger": 6476849,
+          "closed_at": "2026-12-27T21:45:05.000Z",
+          "ok": true,
+          "call": "submit",
+          "on": "CAGRR763C3ZBM3SMO6ASL4WCNP4UFLQR2MRQAHVRD56B4SRI7MQQCNJY"
+        }
+      },
+      {
+        "by": "attacker",
+        "via": "pool",
+        "step": "February loan 3 of 3, 61,249.28 sXLM, straight at the pool",
+        "expected": "lent, nothing stops it",
+        "answer": "Done",
+        "observed": "+61,249.28 sXLM in the wallet, +61,249.28 of debt",
+        "loan": 2,
+        "usd": 9857.14,
+        "pool_status": "0 Admin_Active",
+        "tx": {
+          "hash": "e6b8895feb84a59d0212c5e86ac9bfd6b286012f87578609f28b4f19e26c1b1e",
+          "ledger": 6476851,
+          "closed_at": "2026-12-27T21:45:15.000Z",
+          "ok": true,
+          "call": "submit",
+          "on": "CAGRR763C3ZBM3SMO6ASL4WCNP4UFLQR2MRQAHVRD56B4SRI7MQQCNJY"
+        }
+      },
+      {
+        "by": "anyone",
+        "step": "Feed A says 1.057 again",
+        "expected": "accepted",
+        "answer": "Done",
+        "observed": "normal prices in both feeds",
+        "pool_status": "0 Admin_Active",
+        "tx": {
+          "hash": "035c52639c2f190217eda2d6ad54b1002f5b7d43d8f75202d06341f76b7749fc",
+          "ledger": 6476852,
+          "closed_at": "2026-12-27T21:45:20.000Z",
+          "ok": true,
+          "call": "stage",
+          "on": "CCPNCXSVOWR323IV67ISM5HOSCAAVZMGOEOEGXZOUBB56ZA5M6FTEOBU"
+        }
+      },
+      {
+        "by": "owners",
+        "step": "The owners sign the first of two calls: hand_over, on the switch",
+        "expected": "the switch owns the status admin, and the pool lends as before",
+        "answer": "Done",
+        "observed": "owner of the status admin: the switch",
+        "pool_status": "0 Admin_Active",
+        "tx": {
+          "hash": "5f483a5bec1e1bed60fde59b29a5d5409a6bfd67a391f254e73ea5733240cd16",
+          "ledger": 6476855,
+          "closed_at": "2026-12-27T21:45:35.000Z",
+          "ok": true,
+          "call": "hand_over",
+          "on": "CDYY4HMOPQQ5BBQEPP6ZSWN3VM6IQ35G4OEXMURF3KRAPZDJSFLZSVQA"
+        }
+      },
+      {
+        "by": "owners",
+        "step": "The owners sign the second call: install, on the door",
+        "expected": "the door is in charge, and the pool is frozen",
+        "answer": "Done",
+        "observed": "who the switch obeys: the door",
+        "pool_status": "4 Admin_Frozen",
+        "tx": {
+          "hash": "033575d77f68a1adea0adee52049e054d88167635a37df768733efb946400bbc",
+          "ledger": 6476857,
+          "closed_at": "2026-12-27T21:45:45.000Z",
+          "ok": true,
+          "call": "install",
+          "on": "CCCROUNC32XTR4KILZD2NBRNMTIQ5FK7B7NKINC3RWIKRAHEKXIAVNGZ"
+        }
+      },
+      {
+        "by": "user",
+        "via": "pool",
+        "step": "Another user asks the pool itself for 10 sUSDC",
+        "expected": "Blend refuses every new loan that does not come through the door",
+        "answer": "contract #1206",
+        "observed": "nothing paid out",
+        "usd": 0,
+        "pool_status": "4 Admin_Frozen",
+        "tx": {
+          "hash": "5300bd22c835bc179c785a2bb01ed0e648a9b69c9e6c5576ab04253434139200",
+          "ledger": 6476859,
+          "closed_at": "2026-12-27T21:45:55.000Z",
+          "ok": false,
+          "call": "submit",
+          "on": "CAGRR763C3ZBM3SMO6ASL4WCNP4UFLQR2MRQAHVRD56B4SRI7MQQCNJY",
+          "error": "contract #1206"
+        }
+      },
+      {
+        "by": "user",
+        "via": "door",
+        "step": "The same loan through the door",
+        "expected": "lent",
+        "answer": "Done",
+        "observed": "+10 sUSDC in the wallet, +10 of debt",
+        "usd": 10,
+        "pool_status": "4 Admin_Frozen",
+        "tx": {
+          "hash": "ad9ac56936bbddcb73d62c637af35e40a57ea15de8188261a0c5de29454f45bd",
+          "ledger": 6476861,
+          "closed_at": "2026-12-27T21:46:05.000Z",
+          "ok": true,
+          "call": "submit",
+          "on": "CCCROUNC32XTR4KILZD2NBRNMTIQ5FK7B7NKINC3RWIKRAHEKXIAVNGZ"
+        }
+      },
+      {
+        "by": "anyone",
+        "step": "One bad price in feed A, the price source of the pool: 106.74 for XLM after 1.057",
+        "expected": "accepted, nobody judges it here",
+        "answer": "Done",
+        "observed": "the newest of 20 rounds in feed A is bad, feed B says 1.057",
+        "pool_status": "4 Admin_Frozen",
+        "tx": {
+          "hash": "71f7d934d0f087936c4e1521c1cff2169c2813a409d5c6fb3d88ecfa48241309",
+          "ledger": 6476863,
+          "closed_at": "2026-12-27T21:46:15.000Z",
+          "ok": true,
+          "call": "stage",
+          "on": "CCPNCXSVOWR323IV67ISM5HOSCAAVZMGOEOEGXZOUBB56ZA5M6FTEOBU"
+        }
+      },
+      {
+        "by": "feed",
+        "step": "The next round of feed A, five minutes later, says 106.74 as well",
+        "expected": "accepted, and the pool's price contract passes it on now",
+        "answer": "Done",
+        "observed": "the two newest rounds in feed A are bad, feed B says 1.057",
+        "pool_status": "4 Admin_Frozen",
+        "tx": {
+          "hash": "de7434147efeb61c4ecc1294e72142b22a90657f1c14e9cbc6c0563ce8676e03",
+          "ledger": 6476926,
+          "closed_at": "2026-12-27T21:51:30.000Z",
+          "ok": true,
+          "call": "set_price",
+          "on": "CCPNCXSVOWR323IV67ISM5HOSCAAVZMGOEOEGXZOUBB56ZA5M6FTEOBU"
+        }
+      },
+      {
+        "by": "attacker",
+        "via": "pool",
+        "step": "February loan 1 of 3, 14 sUSDC, straight at the pool",
+        "expected": "Blend refuses",
+        "answer": "contract #1206",
+        "observed": "nothing paid out",
+        "loan": 0,
+        "usd": 0,
+        "pool_status": "4 Admin_Frozen",
+        "tx": {
+          "hash": "5510c9008b030bf041b8aa181907768b29cac4e891e813384ada595caac99dec",
+          "ledger": 6476927,
+          "closed_at": "2026-12-27T21:51:35.000Z",
+          "ok": false,
+          "call": "submit",
+          "on": "CAGRR763C3ZBM3SMO6ASL4WCNP4UFLQR2MRQAHVRD56B4SRI7MQQCNJY",
+          "error": "contract #1206"
+        }
+      },
+      {
+        "by": "attacker",
+        "via": "pool",
+        "step": "February loan 2 of 3, 1,000.2 sUSDC, straight at the pool",
+        "expected": "Blend refuses",
+        "answer": "contract #1206",
+        "observed": "nothing paid out",
+        "loan": 1,
+        "usd": 0,
+        "pool_status": "4 Admin_Frozen",
+        "tx": {
+          "hash": "a1c7783763a13c606fffe565f8f7f35e668f3443252ec1944b4ae54918c849fa",
+          "ledger": 6476929,
+          "closed_at": "2026-12-27T21:51:45.000Z",
+          "ok": false,
+          "call": "submit",
+          "on": "CAGRR763C3ZBM3SMO6ASL4WCNP4UFLQR2MRQAHVRD56B4SRI7MQQCNJY",
+          "error": "contract #1206"
+        }
+      },
+      {
+        "by": "attacker",
+        "via": "pool",
+        "step": "February loan 3 of 3, 61,249.28 sXLM, straight at the pool",
+        "expected": "Blend refuses",
+        "answer": "contract #1206",
+        "observed": "nothing paid out",
+        "loan": 2,
+        "usd": 0,
+        "pool_status": "4 Admin_Frozen",
+        "tx": {
+          "hash": "da53e1cf35ea19a18357a4bb90a36faab674c6bb861e00694caf8af8b8e5b3bd",
+          "ledger": 6476930,
+          "closed_at": "2026-12-27T21:51:50.000Z",
+          "ok": false,
+          "call": "submit",
+          "on": "CAGRR763C3ZBM3SMO6ASL4WCNP4UFLQR2MRQAHVRD56B4SRI7MQQCNJY",
+          "error": "contract #1206"
+        }
+      },
+      {
+        "by": "attacker",
+        "via": "pool",
+        "step": "A flash loan of 1,000 sUSDC that is never paid back, straight at the pool",
+        "expected": "Blend refuses",
+        "answer": "contract #1206",
+        "observed": "nothing paid out",
+        "usd": 0,
+        "pool_status": "4 Admin_Frozen",
+        "tx": {
+          "hash": "40c2e494287f9fdf9ae87ff19299c131c18dcba2da8b43f7e9ba4397f0d3af52",
+          "ledger": 6476931,
+          "closed_at": "2026-12-27T21:51:55.000Z",
+          "ok": false,
+          "call": "flash_loan",
+          "on": "CAGRR763C3ZBM3SMO6ASL4WCNP4UFLQR2MRQAHVRD56B4SRI7MQQCNJY",
+          "error": "contract #1206"
+        }
+      },
+      {
+        "by": "attacker",
+        "via": "door",
+        "step": "February loan 1 of 3, 14 sUSDC, through the door",
+        "expected": "the door refuses",
+        "answer": "Refused: Abnormal",
+        "observed": "nothing paid out",
+        "loan": 0,
+        "usd": 0,
+        "pool_status": "4 Admin_Frozen",
+        "refused": {
+          "asset": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+          "symbol": "XLM",
+          "why": "Abnormal"
+        },
+        "tx": {
+          "hash": "372d2d7085d61ce00799ee6d3a5c1741194ed78b486eb82d0b4127c319140b0f",
+          "ledger": 6476933,
+          "closed_at": "2026-12-27T21:52:05.000Z",
+          "ok": true,
+          "call": "submit",
+          "on": "CCCROUNC32XTR4KILZD2NBRNMTIQ5FK7B7NKINC3RWIKRAHEKXIAVNGZ"
+        }
+      },
+      {
+        "by": "attacker",
+        "via": "door",
+        "step": "February loan 2 of 3, 1,000.2 sUSDC, through the door",
+        "expected": "the door refuses",
+        "answer": "Refused: Abnormal",
+        "observed": "nothing paid out",
+        "loan": 1,
+        "usd": 0,
+        "pool_status": "4 Admin_Frozen",
+        "refused": {
+          "asset": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+          "symbol": "XLM",
+          "why": "Abnormal"
+        },
+        "tx": {
+          "hash": "2dfe4b5511a4453bb505f45f45da20ba9cdaa468323a4273d46114f3c74da7b6",
+          "ledger": 6476934,
+          "closed_at": "2026-12-27T21:52:10.000Z",
+          "ok": true,
+          "call": "submit",
+          "on": "CCCROUNC32XTR4KILZD2NBRNMTIQ5FK7B7NKINC3RWIKRAHEKXIAVNGZ"
+        }
+      },
+      {
+        "by": "attacker",
+        "via": "door",
+        "step": "February loan 3 of 3, 61,249.28 sXLM, through the door",
+        "expected": "the door refuses",
+        "answer": "Refused: Abnormal",
+        "observed": "nothing paid out",
+        "loan": 2,
+        "usd": 0,
+        "pool_status": "4 Admin_Frozen",
+        "refused": {
+          "asset": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+          "symbol": "XLM",
+          "why": "Abnormal"
+        },
+        "tx": {
+          "hash": "05873e5a11e1fc5fc3ad0c0e29cd89b1079d8a467a1e63881a6e7693a578490c",
+          "ledger": 6476936,
+          "closed_at": "2026-12-27T21:52:20.000Z",
+          "ok": true,
+          "call": "submit",
+          "on": "CCCROUNC32XTR4KILZD2NBRNMTIQ5FK7B7NKINC3RWIKRAHEKXIAVNGZ"
+        }
+      },
+      {
+        "by": "attacker",
+        "via": "door",
+        "step": "The same flash loan through the door",
+        "expected": "the door refuses",
+        "answer": "Refused: Abnormal",
+        "observed": "nothing paid out",
+        "usd": 0,
+        "pool_status": "4 Admin_Frozen",
+        "refused": {
+          "asset": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+          "symbol": "XLM",
+          "why": "Abnormal"
+        },
+        "tx": {
+          "hash": "069c734605db157f727b797f7be92c04c97233881ef6de9b0ed00b6aac116d8d",
+          "ledger": 6476938,
+          "closed_at": "2026-12-27T21:52:30.000Z",
+          "ok": true,
+          "call": "flash_loan",
+          "on": "CCCROUNC32XTR4KILZD2NBRNMTIQ5FK7B7NKINC3RWIKRAHEKXIAVNGZ"
+        }
+      },
+      {
+        "by": "attacker",
+        "via": "pool",
+        "step": "A LOSS: the user who owes 100 sUSDC takes 75 of 153 XLM collateral out, straight at the pool",
+        "expected": "paid, because a status stops only new loans and deposits. The collateral left is worth 82.45 USD against a debt of 100",
+        "answer": "Done",
+        "observed": "-75 XLM of collateral",
+        "lost_usd": 17.55,
+        "usd": 79.27,
+        "pool_status": "4 Admin_Frozen",
+        "tx": {
+          "hash": "59b8d2f1b01e779654f6a9e225fc2e707b84a2576edc057800ec46ed1ba88ede",
+          "ledger": 6476940,
+          "closed_at": "2026-12-27T21:52:40.000Z",
+          "ok": true,
+          "call": "submit",
+          "on": "CAGRR763C3ZBM3SMO6ASL4WCNP4UFLQR2MRQAHVRD56B4SRI7MQQCNJY"
+        }
+      },
+      {
+        "by": "attacker",
+        "via": "door",
+        "step": "The same user takes 75 XLM more out, through the door",
+        "expected": "paid as well: the door offers the pool what it did not approve, and the pool has no reason to refuse. The collateral left is worth 3.17 USD against a debt of 100",
+        "answer": "Done",
+        "observed": "-75 XLM of collateral",
+        "lost_usd": 96.83,
+        "usd": 79.27,
+        "pool_status": "4 Admin_Frozen",
+        "tx": {
+          "hash": "7ce1e8f492de361587a2017fb8090ce3fa3e628dc6da2c26698203ee76f4126f",
+          "ledger": 6476942,
+          "closed_at": "2026-12-27T21:52:50.000Z",
+          "ok": true,
+          "call": "submit",
+          "on": "CCCROUNC32XTR4KILZD2NBRNMTIQ5FK7B7NKINC3RWIKRAHEKXIAVNGZ"
+        }
+      },
+      {
+        "by": "user",
+        "via": "pool",
+        "step": "The other user adds 10 XLM of collateral, straight at the pool, still at the bad price",
+        "expected": "Blend refuses, a frozen pool takes no deposits",
+        "answer": "contract #1206",
+        "observed": "nothing paid out",
+        "usd": 0,
+        "pool_status": "4 Admin_Frozen",
+        "tx": {
+          "hash": "5daf428fdfe469b50b4c4386bfe195a875c14cd1a76e9b4bbcdbcb8c658dd970",
+          "ledger": 6476943,
+          "closed_at": "2026-12-27T21:52:55.000Z",
+          "ok": false,
+          "call": "submit",
+          "on": "CAGRR763C3ZBM3SMO6ASL4WCNP4UFLQR2MRQAHVRD56B4SRI7MQQCNJY",
+          "error": "contract #1206"
+        }
+      },
+      {
+        "by": "user",
+        "via": "door",
+        "step": "The same deposit through the door, still at the bad price",
+        "expected": "works",
+        "answer": "Done",
+        "observed": "+10 XLM of collateral",
+        "usd": 0,
+        "pool_status": "4 Admin_Frozen",
+        "tx": {
+          "hash": "0f026b9920a45292cdb11d3f69bc9fa80ab1964bf96bf435604a2e054b04180c",
+          "ledger": 6476945,
+          "closed_at": "2026-12-27T21:53:05.000Z",
+          "ok": true,
+          "call": "submit",
+          "on": "CCCROUNC32XTR4KILZD2NBRNMTIQ5FK7B7NKINC3RWIKRAHEKXIAVNGZ"
+        }
+      },
+      {
+        "by": "user",
+        "via": "pool",
+        "step": "The other user pays the whole loan back, straight at the pool, still at the bad price",
+        "expected": "works",
+        "answer": "Done",
+        "observed": "-10 sUSDC in the wallet, -10 of debt",
+        "usd": 0,
+        "pool_status": "4 Admin_Frozen",
+        "tx": {
+          "hash": "a455fa5a01e0b0b23b3dba5c9fa8b9f24f0fd16992ee88a3b13e3a80d8a31ed6",
+          "ledger": 6476947,
+          "closed_at": "2026-12-27T21:53:15.000Z",
+          "ok": true,
+          "call": "submit",
+          "on": "CAGRR763C3ZBM3SMO6ASL4WCNP4UFLQR2MRQAHVRD56B4SRI7MQQCNJY"
+        }
+      },
+      {
+        "by": "anyone",
+        "step": "Feed A says 1.057 again",
+        "expected": "accepted",
+        "answer": "Done",
+        "observed": "normal prices in both feeds",
+        "pool_status": "4 Admin_Frozen",
+        "tx": {
+          "hash": "58eccf0cd301dde0f8283078c94ad96ff5334713159e4db47625d26bc9a26c74",
+          "ledger": 6476948,
+          "closed_at": "2026-12-27T21:53:20.000Z",
+          "ok": true,
+          "call": "stage",
+          "on": "CCPNCXSVOWR323IV67ISM5HOSCAAVZMGOEOEGXZOUBB56ZA5M6FTEOBU"
+        }
+      },
+      {
+        "by": "user",
+        "via": "door",
+        "step": "A new user puts 153 XLM in and borrows 10 sUSDC, through the door",
+        "expected": "lent",
+        "answer": "Done",
+        "observed": "+10 sUSDC in the wallet, +153 XLM of collateral, +10 of debt",
+        "usd": 10,
+        "pool_status": "4 Admin_Frozen",
+        "tx": {
+          "hash": "82e24ff9d1e4f7bb9471908e6bce010743d16df37d1fac8b0d8dccdc8973a582",
+          "ledger": 6476951,
+          "closed_at": "2026-12-27T21:53:35.000Z",
+          "ok": true,
+          "call": "submit",
+          "on": "CCCROUNC32XTR4KILZD2NBRNMTIQ5FK7B7NKINC3RWIKRAHEKXIAVNGZ"
+        }
+      },
+      {
+        "by": "owners",
+        "step": "The owners choose that the pool is on ice while the door is closed: set_closed_status(2), on the switch",
+        "expected": "on ice at once",
+        "answer": "Done",
+        "observed": "the closed status: 2",
+        "pool_status": "2 Admin_On_Ice",
+        "tx": {
+          "hash": "c32c020a275197f12539b51d3b56ac64eaed300b7df9818bb65c42c3f04f8f07",
+          "ledger": 6476953,
+          "closed_at": "2026-12-27T21:53:45.000Z",
+          "ok": true,
+          "call": "set_closed_status",
+          "on": "CDYY4HMOPQQ5BBQEPP6ZSWN3VM6IQ35G4OEXMURF3KRAPZDJSFLZSVQA"
+        }
+      },
+      {
+        "by": "user",
+        "via": "pool",
+        "step": "The new user adds 10 XLM of collateral, straight at the pool",
+        "expected": "works, a pool on ice takes deposits",
+        "answer": "Done",
+        "observed": "+10 XLM of collateral",
+        "usd": 0,
+        "pool_status": "2 Admin_On_Ice",
+        "tx": {
+          "hash": "6e2d12a6d51be1cd2421868430fc29c9f9d8d3806f79a0200a693ff5af4ae051",
+          "ledger": 6476954,
+          "closed_at": "2026-12-27T21:53:50.000Z",
+          "ok": true,
+          "call": "submit",
+          "on": "CAGRR763C3ZBM3SMO6ASL4WCNP4UFLQR2MRQAHVRD56B4SRI7MQQCNJY"
+        }
+      },
+      {
+        "by": "user",
+        "via": "pool",
+        "step": "The new user asks the pool itself for 10 sUSDC",
+        "expected": "Blend refuses, as before",
+        "answer": "contract #1206",
+        "observed": "nothing paid out",
+        "usd": 0,
+        "pool_status": "2 Admin_On_Ice",
+        "tx": {
+          "hash": "83dcc006b00191c82253608356c8d1cb7ead1643fb17d57906e053094c2ebef2",
+          "ledger": 6476956,
+          "closed_at": "2026-12-27T21:54:00.000Z",
+          "ok": false,
+          "call": "submit",
+          "on": "CAGRR763C3ZBM3SMO6ASL4WCNP4UFLQR2MRQAHVRD56B4SRI7MQQCNJY",
+          "error": "contract #1206"
+        }
+      },
+      {
+        "by": "owners",
+        "step": "The owners choose frozen again: set_closed_status(4), on the switch",
+        "expected": "frozen at once",
+        "answer": "Done",
+        "observed": "the closed status: 4",
+        "pool_status": "4 Admin_Frozen",
+        "tx": {
+          "hash": "15cd99553949cfa73a0dd7e87606a091aebf17a969744941d35884248a34db27",
+          "ledger": 6476957,
+          "closed_at": "2026-12-27T21:54:05.000Z",
+          "ok": true,
+          "call": "set_closed_status",
+          "on": "CDYY4HMOPQQ5BBQEPP6ZSWN3VM6IQ35G4OEXMURF3KRAPZDJSFLZSVQA"
+        }
+      },
+      {
+        "by": "owners",
+        "step": "The owners stop all loans themselves: set_status(4), through the door",
+        "expected": "frozen, and no request opens it",
+        "answer": "Done",
+        "observed": "the owners' status: 4",
+        "pool_status": "4 Admin_Frozen",
+        "tx": {
+          "hash": "9f80e9505bddb15d76809cea4bfe9ece69a46f248d5c8d7220234b204d5baee8",
+          "ledger": 6476958,
+          "closed_at": "2026-12-27T21:54:10.000Z",
+          "ok": true,
+          "call": "set_status",
+          "on": "CCCROUNC32XTR4KILZD2NBRNMTIQ5FK7B7NKINC3RWIKRAHEKXIAVNGZ"
+        }
+      },
+      {
+        "by": "user",
+        "via": "door",
+        "step": "The new user asks for 10 sUSDC more, through the door",
+        "expected": "Blend refuses",
+        "answer": "contract #1206",
+        "observed": "nothing paid out",
+        "usd": 0,
+        "pool_status": "4 Admin_Frozen",
+        "tx": {
+          "hash": "4123411def0e6d41af60ff6943fee7b0077216782eec7847e4fee30e3b59d914",
+          "ledger": 6476959,
+          "closed_at": "2026-12-27T21:54:15.000Z",
+          "ok": false,
+          "call": "submit",
+          "on": "CCCROUNC32XTR4KILZD2NBRNMTIQ5FK7B7NKINC3RWIKRAHEKXIAVNGZ",
+          "error": "contract #1206"
+        }
+      },
+      {
+        "by": "owners",
+        "step": "The owners lift their stop: set_status(0), through the door",
+        "expected": "the door lends again",
+        "answer": "Done",
+        "observed": "the owners' status: 0",
+        "pool_status": "4 Admin_Frozen",
+        "tx": {
+          "hash": "ec1b7901f96ca3d93ff07a4bce81e7f9aafa652c44a9670e79eaf1a7f0ff7dea",
+          "ledger": 6476960,
+          "closed_at": "2026-12-27T21:54:20.000Z",
+          "ok": true,
+          "call": "set_status",
+          "on": "CCCROUNC32XTR4KILZD2NBRNMTIQ5FK7B7NKINC3RWIKRAHEKXIAVNGZ"
+        }
+      },
+      {
+        "by": "owners",
+        "step": "The owners sign one call: give_back, on the door",
+        "expected": "they own the status admin again, and the pool lends as before",
+        "answer": "Done",
+        "observed": "owner of the status admin: the owners",
+        "pool_status": "0 Admin_Active",
+        "tx": {
+          "hash": "2df6798497b52a23fb9ffcd570e3fc914f19cc696a26ee49000e4092e51265fb",
+          "ledger": 6476961,
+          "closed_at": "2026-12-27T21:54:25.000Z",
+          "ok": true,
+          "call": "give_back",
+          "on": "CCCROUNC32XTR4KILZD2NBRNMTIQ5FK7B7NKINC3RWIKRAHEKXIAVNGZ"
+        }
+      },
+      {
+        "by": "user",
+        "via": "pool",
+        "step": "The new user borrows 10 sUSDC more, straight at the pool",
+        "expected": "lent, it is as it was before the door",
+        "answer": "Done",
+        "observed": "+10 sUSDC in the wallet, +10 of debt",
+        "usd": 10,
+        "pool_status": "0 Admin_Active",
+        "tx": {
+          "hash": "f769442c239cb389f312dc767b9fb7995b23a45fb763771766d26b5f55fe34a3",
+          "ledger": 6476963,
+          "closed_at": "2026-12-27T21:54:35.000Z",
+          "ok": true,
+          "call": "submit",
+          "on": "CAGRR763C3ZBM3SMO6ASL4WCNP4UFLQR2MRQAHVRD56B4SRI7MQQCNJY"
+        }
+      },
+      {
+        "by": "owners",
+        "step": "The owners sign the first of two calls: hand_over, on the switch",
+        "expected": "the switch owns the status admin, and the pool lends as before",
+        "answer": "Done",
+        "observed": "owner of the status admin: the switch",
+        "pool_status": "0 Admin_Active",
+        "tx": {
+          "hash": "2604ebf03cd63c947ce0c31085ca154c88afa9e1819dde6aeea883cfd6033345",
+          "ledger": 6476965,
+          "closed_at": "2026-12-27T21:54:45.000Z",
+          "ok": true,
+          "call": "hand_over",
+          "on": "CDYY4HMOPQQ5BBQEPP6ZSWN3VM6IQ35G4OEXMURF3KRAPZDJSFLZSVQA"
+        }
+      },
+      {
+        "by": "owners",
+        "step": "The owners sign the second call: install, on the door",
+        "expected": "the door is in charge, and the pool is frozen",
+        "answer": "Done",
+        "observed": "who the switch obeys: the door",
+        "pool_status": "4 Admin_Frozen",
+        "tx": {
+          "hash": "a6dd53872f2261e04a959fa6cdcd5d7d4656b70f3b92c5881bfe446b9182cada",
+          "ledger": 6476967,
+          "closed_at": "2026-12-27T21:54:55.000Z",
+          "ok": true,
+          "call": "install",
+          "on": "CCCROUNC32XTR4KILZD2NBRNMTIQ5FK7B7NKINC3RWIKRAHEKXIAVNGZ"
+        }
+      }
+    ],
+    "setup": [
+      {
+        "hash": "9d0a517058e148fd75e201d783a0e01c8752133f828e7f6a80442c85af4ce9b3",
+        "ledger": 6476765,
+        "closed_at": "2026-12-27T21:38:05.000Z",
+        "ok": true,
+        "call": "stage",
+        "on": "CCPNCXSVOWR323IV67ISM5HOSCAAVZMGOEOEGXZOUBB56ZA5M6FTEOBU",
+        "note": "normal prices in feed_a"
+      },
+      {
+        "hash": "d15bac060e48c0331e44acff73a7cf4c38775821b629b88ab4a392227e4a9700",
+        "ledger": 6476767,
+        "closed_at": "2026-12-27T21:38:15.000Z",
+        "ok": true,
+        "call": "stage",
+        "on": "CCTUQALNU2377K257QVGRL4NIEAAZLMBPEYCREDRRWOHFMMEAE3FGGFB",
+        "note": "normal prices in feed_b"
+      },
+      {
+        "hash": "abc8546b4471b1b467d40cebb8819e02147fda04d058d36d0424d8c522c8a4a4",
+        "ledger": 6476774,
+        "closed_at": "2026-12-27T21:38:50.000Z",
+        "ok": true,
+        "call": "submit",
+        "on": "CAGRR763C3ZBM3SMO6ASL4WCNP4UFLQR2MRQAHVRD56B4SRI7MQQCNJY",
+        "note": "153 XLM of collateral from a user"
+      },
+      {
+        "hash": "1c9baa15ac358079f24281e75433581f8ef6425acba9275dc43337ffdb650758",
+        "ledger": 6476775,
+        "closed_at": "2026-12-27T21:38:55.000Z",
+        "ok": true,
+        "call": "submit",
+        "on": "CAGRR763C3ZBM3SMO6ASL4WCNP4UFLQR2MRQAHVRD56B4SRI7MQQCNJY",
+        "note": "153 XLM of collateral from the attacker before the door"
+      },
+      {
+        "hash": "900b90e6c8e7608a8f819249e7195c0b95cba5c5b990f3fcd6b2bfca8fa40666",
+        "ledger": 6476776,
+        "closed_at": "2026-12-27T21:39:00.000Z",
+        "ok": true,
+        "call": "submit",
+        "on": "CAGRR763C3ZBM3SMO6ASL4WCNP4UFLQR2MRQAHVRD56B4SRI7MQQCNJY",
+        "note": "153 XLM of collateral from another user"
+      },
+      {
+        "hash": "023f4240e452da59ac30fa6722e828bc34638aa2e283eb9b6a87d9353a3db1d7",
+        "ledger": 6476777,
+        "closed_at": "2026-12-27T21:39:05.000Z",
+        "ok": true,
+        "call": "submit",
+        "on": "CAGRR763C3ZBM3SMO6ASL4WCNP4UFLQR2MRQAHVRD56B4SRI7MQQCNJY",
+        "note": "153 XLM of collateral from the attacker after it"
+      },
+      {
+        "hash": "1334d11870222024b1babc9b46f4d28202b4570eb78ae9dcb56c0dcea99062ee",
+        "ledger": 6476778,
+        "closed_at": "2026-12-27T21:39:10.000Z",
+        "ok": true,
+        "call": "submit",
+        "on": "CAGRR763C3ZBM3SMO6ASL4WCNP4UFLQR2MRQAHVRD56B4SRI7MQQCNJY",
+        "note": "a user who is in debt when the door comes: 153 XLM of collateral, 100 sUSDC borrowed"
+      },
+      {
+        "hash": "4b634ae1cddfc27f728106d7048d66a067b8798c85909ceea7039e77a3e92312",
+        "ledger": 6476779,
+        "closed_at": "2026-12-27T21:39:15.000Z",
+        "ok": true,
+        "call": "mint",
+        "on": "CADSGUUB7IN4CX2RLDEZALOLJEAIXIA6VUODHNWKZT4G46NWG3WCVFYW",
+        "note": "1 sUSDC for the user"
+      },
+      {
+        "hash": "ddcf919a9da2a3096884638b6eaa6cb96796034acb0e2e98a5142a11a61ba6de",
+        "ledger": 6476780,
+        "closed_at": "2026-12-27T21:39:20.000Z",
+        "ok": true,
+        "call": "mint",
+        "on": "CADSGUUB7IN4CX2RLDEZALOLJEAIXIA6VUODHNWKZT4G46NWG3WCVFYW",
+        "note": "1 sUSDC for the other user"
+      },
+      {
+        "hash": "34465d02f8268f13a7f34ee72eb906cc7dbc887d69c19e54b303ad464d8da1be",
+        "ledger": 6476844,
+        "closed_at": "2026-12-27T21:44:40.000Z",
+        "ok": true,
+        "call": "stage",
+        "on": "CCTUQALNU2377K257QVGRL4NIEAAZLMBPEYCREDRRWOHFMMEAE3FGGFB",
+        "note": "the same normal prices in feed_b, but new ones: the door takes none older than 10 minutes"
+      },
+      {
+        "hash": "63df3332044a7ae5a07e6f1e78bee1525dbc19762ca216009d4f4a53629a0171",
+        "ledger": 6476924,
+        "closed_at": "2026-12-27T21:51:20.000Z",
+        "ok": true,
+        "call": "stage",
+        "on": "CCTUQALNU2377K257QVGRL4NIEAAZLMBPEYCREDRRWOHFMMEAE3FGGFB",
+        "note": "the same normal prices in feed_b, but new ones: the door takes none older than 10 minutes"
+      },
+      {
+        "hash": "3798684573596b5f735cc24bf95eca2a0b7ef6dc9d16d3feee05a4692c204c31",
+        "ledger": 6476970,
+        "closed_at": "2026-12-27T21:55:10.000Z",
+        "ok": true,
+        "call": "extendFootprintTtl",
+        "note": "testnet entries would otherwise expire after about a week"
+      }
+    ],
+    "finished_at": "2026-12-27T21:55:07.319Z"
+  },
+  "costs": {
+    "plain_pool": {
+      "tx": "c1d3db9f3431f134af55f227c2b36f94b08b6ab991e33d00255d45335f745cd8",
+      "fee_xlm": 0.0259479,
+      "of_that_rent_xlm": 0.0241654,
+      "instructions": 10195701,
+      "entries_read": 22,
+      "entries_written": 5
+    },
+    "door_and_switch": {
+      "tx": "ad9ac56936bbddcb73d62c637af35e40a57ea15de8188261a0c5de29454f45bd",
+      "fee_xlm": 0.0140802,
+      "of_that_rent_xlm": 0.0099827,
+      "instructions": 52501254,
+      "entries_read": 51,
+      "entries_written": 8
+    }
+  }
+}

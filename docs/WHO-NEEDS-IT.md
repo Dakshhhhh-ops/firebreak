@@ -1,46 +1,146 @@
 # Who needs it
 
-No pool uses Firebreak, and nobody has asked us for it. This page holds what we found on the main network, who else writes about the same problem, and how February ended, each with its source.
+**First, whoever opens the next pool on Blend's code or BLNT's.** It can open with the whole lock. [One page](NEW-POOL.md) has the 22 calls, the price sources, the hourly ceiling, the costs and the way out, and says when a better price feed is enough. We ran every command on it once from a fresh copy, in 15 minutes on the test network. **Then the two pools that lend today,** BLNT Fixed and Fixed v2.1. There the lock fits with a small contract in between, for new loans only.
 
-## On the main network today
+No pool uses Firebreak, nobody has asked us for it, and neither of those two teams has agreed to anything. This page says how often a wrong price costs lenders their money, which pools on Stellar that concerns today, how to watch one, what the lock costs, and what nobody has said yes to.
 
-YieldBlox runs on Blend, a set of contracts for lending pools. On 27 December 2026 we read the whole history of the 15 opened pools we found on Blend and its forks. [Every pool and every change](../packages/census/demand/demand-2026-12-27.md).
+**In one minute, on 28 December 2026:**
 
-**Two of the 15 lend today, and the door alone fits neither.** It needs the pool's full admin role. Both have an admin contract that can set the pool's status and can't hand the pool over. There a second small contract, [the switch](DOOR.md#a-pool-whose-admin-can-only-set-the-status), goes in between. New loans are then checked, but people already in debt can still take collateral out at a false price, and the limit per hour only slows that. We have recorded it on a test pool of our own that is built like Fixed v2.1. Nobody at either pool has agreed to it or asked for it.
+- Since 2020 wrong prices took $582.7 million from 57 lending protocols, in 62 cases, and $216.2 million came back. In hindsight our rule would have refused 16 of the 20 largest, if somebody had stored each price every five minutes. We didn't measure how many false alarms it would have given there.
+- Two of the 15 opened pools we found on Stellar, on Blend and its forks, lend today. They hold 88.1% of the money in all 15, and **the lock fits both, for new loans**. 99.5% of that money is in Fixed v2.1, and most of that is one position: one account holds 99.7% of the XLM there and owes 99.8% of the USDC debt. We tested that on copies, not on the pools: on [the test network](DOOR.md#costs-and-checks), and in [a rehearsal](REHEARSAL.md) with both pools' real settings. It repeated 842 real loans. 742 of them were repaid in the same transaction. Of the 100 that stayed open, the hourly ceiling of 5% refused six, five of 21 at BLNT Fixed. The other 836 ended as in reality. A ceiling of 10% would have refused four, and one of 20% one. But from 10% up it added nothing in USDC and EURC that day, because the pool's own limit on lending came first. [Why we recommend 5%](REHEARSAL.md#which-hourly-ceiling). All signatures were simulated, and neither team had a part in it.
+- One command puts the new loans of those two pools through the lock's price rule, with no key. It would have refused none of those 842 loans, which are from 17 to 27 December 2026. It doesn't count the ceiling.
+- For a pool like Fixed v2.1 it would cost about 282 XLM a year and 8 transactions.
+- No owner has said yes, and it isn't ready for real money. An outside audit comes before that.
 
-**The door by itself is for new pools.** 10 of the 15 opened in 2026, 9 of them since 30 September, and two of those were replaced a day later. 8 of the 10 run a fork's own code, and we have tried the door on Blend's alone. 12 of the 15 have an admin with the full role, going by the functions of each admin contract, and new loans are off in all 12.
+## How often it happens
 
-**One open pool is worth a look for the emergency stop:** Fixed v2.1, with $108.25M supplied and $23.91M borrowed on 27 December 2026, 15:20 UTC. It would take 4 of 7 signatures of an account that stellar.expert lists as the [YieldBlox DAO Security Council](https://stellar.expert/explorer/public/account/GBCAS7XIGDRZY4BMABJMGGW7J3YTITRRV5BTEMFQE5ZZSSVWHHX2ZSS4). They have not agreed to anything. One account holds 99.7% of the XLM there and owes 99.8% of the USDC debt. We found no bad price on the pool's feed in 13 months, so we recommend that they only watch. [More on Fixed v2.1](DETAILS.md#fixed-v21), [what it costs](INSTALL.md#what-it-costs), [why four owners would sign, and the best reason not to](WHY-SIGN.md).
+Since 2020 wrong prices took $582.7 million from 57 lending protocols, in 62 cases. The same rule would have refused 16 of the 20 largest, 14 of them judged at prices we read from the chains. [Every case, its source and its prices](../eval/attacks-elsewhere/README.md):
 
-[Price Guard](https://github.com/Plutoski/price-guard), another entry in this event, covers both cases in its own way: an emergency stop for open pools, which needs the full admin role too, and a guarded price feed for new ones. [How others compare](DETAILS.md#how-this-compares), and what they do better.
+```sh
+node eval/attacks-elsewhere/count.ts
+```
 
-## How pools stop new loans today
+What that number is not:
 
-Since 22 February 2026 new loans were switched off 17 times in those pools: 12 times by a pool's admin and 5 times by Blend's own rule, which looks at the pool's insurance fund and not at prices. 8 of the 17 were on pools that hold less than $1,000 today. We don't know why anyone did it, because the ledger doesn't say.
+- We calculated it in hindsight. Nothing of ours ran there, and we didn't measure how often the rule would have stopped honest loans at those protocols.
+- It assumes that somebody had stored each price every five minutes. Outside Stellar that was not so.
+- Four of the 20 count against us. At Venus in May 2022 and at UwU Lend only a ceiling would have held money back. For Pando Rings and Loopscale we have no prices.
+- The 42 smaller cases rest on DefiLlama's public list. We checked only the 20 largest against other sources. Three cases are more than 60% of the money, and $216.2 million came back.
+- An attacker who had known the rule could have held the false price for an hour. Then the rule takes it for the normal one and lets it pass.
 
-These are public sources that see the same need. **None of them asked for Firebreak or endorses it.**
+YieldBlox in February 2026 is the one case on Stellar that we count. We designed the rule after it. Without it, it is 15 of 19.
 
-| Who | What they wrote or did |
+## Which lock fits which pool
+
+YieldBlox runs on Blend, a set of contracts for lending pools. We read the pools and their whole history on 2026-12-28 00:04 UTC. [Every pool, every reason, every change](../packages/census/demand/demand-2026-12-28.md).
+
+<!-- pools:start (scripts/proof-table.ts) -->
+| Pool | Lends today | Supplied | Borrowed | Lock that fits | Checks new loans | Checks collateral that people in debt take out | Who would sign |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Fixed v2.1 | **yes** | $107,051,948 | $23,913,140 | the lock, with a small contract in between | yes | **no** | 4 of 7 |
+| BLNT Fixed | **yes** | $532,511 | $316,271 | the lock, with a small contract in between | yes | **no** | not listed |
+| 3 of Precept | no | $6,288,000 | $2,747,304 | the lock, with a small contract in between | yes | **no** | not listed. This is no advice: they would first have to give up every right but the status, for good |
+| YieldBloxV2 | no | $113,386 | $35,220 | the lock alone | yes | yes | not listed |
+| Orbit, Forex, Etherfuse, YieldBlent, Spectra PTs | no | $241,615 | $12,525 | the lock alone | yes | yes | not listed |
+| Fixed V2 and 3 of Precept | no | $7,892,277 | $56,407 | none: new loans are off for good, or nobody can sign any more | - | - | - |
+<!-- pools:end -->
+
+The lock needs an admin with every right. At the two pools that lend, the admin can only set the pool's status. There [a small contract in between](DOOR.md#a-pool-whose-admin-can-only-set-the-status) opens the pool for one checked loan and closes it again, in the same transaction.
+
+**What it can't do there:** people already in debt can still take collateral out at a false price, because such an admin has no right that stops it. The full lock stops that. It fits new pools and the 6 open ones marked "alone", and none of those lends today.
+
+**New pools.** 10 of the 15 opened in 2026, 9 of them since 30 September, and two of those were replaced a day later. 8 of the 10 run a fork's own code: 2 run BLNT's, and 6 run Precept's, where the whole lock doesn't fit.
+
+## Check your own pool, or watch it
+
+Put a pool's address into [the check page](https://firebreak-stellar.vercel.app/#/check). It reads the pool from mainnet and says who would have to sign, where its prices come from and what they did lately. It also says whether our lock fits, and what it would not check there.
+
+The two pools that lend can be watched before anything is installed, with one command, no key and nothing but Node 22.18. It reads the new loans of the two pools from mainnet's public events and asks the lock's price rule about each:
+
+<!-- live:start (scripts/proof-table.ts) -->
+```text
+$ node eval/real-loans/live.ts --hours 168
+Fixed v2.1: 434 loans, 434 allowed, 0 refused, 0 couldn't be judged
+BLNT Fixed: 41 loans, 41 allowed, 0 refused, 0 couldn't be judged
+From 2026-12-21 02:14 to 2026-12-28 00:06 UTC. Read from mainnet's public events, which go back about 7 days. The pools don't use the lock, and nothing was sent.
+You asked for more. The server has no older events.
+```
+<!-- live:end -->
+
+That took 11 seconds. Without `--hours` it looks at the last day. The public server keeps about 7 days, and if it doesn't answer, the program says so.
+
+It asks the price rule alone, not the lock's limit per hour. "Allowed" for ordinary loans in a quiet week means no false alarm. It doesn't show that the lock stops an attack. [Those tests are here](DOOR.md).
+
+## What it asks of everyone
+
+**The owners** of a pool with three assets, like Fixed v2.1:
+
+| | |
 |---|---|
-| Templar and Zenith, who each want to build Blend's next version | Templar [wrote](https://github.com/blend-capital/blend-contracts-v2/discussions/57#discussioncomment-17399018): "Per-reserve staleness, market-depth awareness, and borrow caps are exactly the controls that would have blunted YieldBlox." Those are limits on how old a price may be, on thin markets and on borrowing. Zenith [answered](https://github.com/blend-capital/blend-contracts-v2/discussions/57#discussioncomment-17408836) that its own proposal comes "with better circuit breakers for pool operators". The door adds the first and the third of those limits to a pool on today's code, the third one per hour |
-| Templar again, whose code runs in 6 of the 15 pools | Its [emergency guide](https://github.com/Templar-Protocol/precept/blob/d819beb432d196b09b4410864fba408999cb8ae3/docs/emergency-runbooks/blend/02-blend-pool-admins.md) for whoever runs a Blend pool asks for a second way to sign, ready to freeze the pool "within minutes". About a wrong price it says: "Do not wait for confirmation." It has also written two emergency stops, `pool_pause_policy` and `oracle_tripper`, in its [release of 9 November 2026](https://github.com/Templar-Protocol/precept/releases/tag/v0.1.2). Each trusts one key, and neither looks at a price itself. The release calls both unaudited |
-| The author of [blend-utils](https://github.com/ddombrowsky/blend-utils), tools for Blend pools | Added [a script marked EMERGENCY](https://github.com/ddombrowsky/blend-utils/blob/1017121fd9a570f76d6ec9a71556cd09ca9d0852/pool/pool-status/set-status.sh) on 22 December 2026. It prepares the freeze for the owners to sign |
-| Blend's own manual | "[Pool status changes are the primary way that pools can respond to unforeseen risks.](https://github.com/blend-capital/docs-v2/blob/c6ed4348c8faf0b7b7bc41823a6d73f11cf6697e/pool-creators/pool-management.md)" |
-| BLNT, which builds pools like Blend's | Its [draft guide](https://github.com/BLNT-Protocol/blnt-contracts-v3/blob/e4d32d2b3b4aaaf8012198c0e606707742228c0a/docs/POOL_DEPLOYMENT.md) says to test manipulated markets and "define monitoring and incident procedures before enabling borrowing" |
-| Stellar Development Foundation | General advice on emergency pauses: "[build them, test them, and know who can pull the lever.](https://stellar.org/blog/ecosystem/stellar-defi-security-standards-and-best-practices)" |
+| To put it in | 8 transactions, each with 4 of 7 signatures there |
+| To take it out | one transaction with the same signatures. It asks no price |
+| A year | about 282 XLM, $32 at the $0.1142 that an XLM cost on 27 December 2026. 276 of it stores code that all pools share, so one payer is enough for all of them. A new pool needs two contracts and not three, and [costs less](NEW-POOL.md#what-it-costs): about 235 XLM in the first year |
+| Not in it | an outside audit, somebody who watches the price sources, and the changes in the apps |
+
+[The bill, line by line](../eval/lock-bill.md), from our recorded run on the test network and from dry runs. Anybody can pay for the storage, and its price can rise.
+
+**A borrower** pays about the same. The same loan of 10 test dollars cost 0.0112 XLM straight at a pool and 0.0131 XLM through the lock, which is 0.02 US cents more. It is one transaction with one signature either way. In [the rehearsal](REHEARSAL.md) the heaviest real transaction would have needed 122.7 of the 400 million instructions and 35.5 of the 41.9 MB of memory that the network allows.
+
+**Other programs** must send a loan to the lock instead of the pool, and read its answer. In a small script that is [two changed lines](DOOR.md#for-an-app). Blend's own web app needed [120 lines in 5 files](../examples/blend-ui/README.md), 92 of them code. Our changed copy works on the test network. A contract that borrows for its users makes the same call and must read the answer too, because a refusal is not an error. For that we only read code. At the two pools that lend, 787 of the 842 loans came through 17 other contracts, and 55 came straight from 16 accounts. So 17 contracts would have to change, and every page that borrows straight. [The count](../eval/real-loans/README.md#who-borrowed-and-through-what).
+
+**Most of these loans are bots:** 742 of the 842 were paid back in the same transaction, and 100 stayed open. The lock would check all of them.
+
+## What nobody has said yes to
+
+- No owner wants it yet. We found no owner of an open pool who asks in public for a lock like ours.
+- No firm has audited it, and nobody has paid for that.
+- Nobody has answered us. We asked in public on 24 December 2026: [Reflector](https://github.com/reflector-network/reflector-node/issues/13), [the author of blend-utils](https://github.com/ddombrowsky/blend-utils/issues/4) and [BLNT](https://github.com/BLNT-Protocol/blnt-contracts-v3/issues/22). On 27 December 2026 we asked [on Blend's own board](https://github.com/blend-capital/blend-contracts-v2/discussions/69) what the lock misses, and [wrote there again](https://github.com/blend-capital/blend-contracts-v2/discussions/69#discussioncomment-20811939) that evening. We [asked BLNT again](https://github.com/BLNT-Protocol/blnt-contracts-v3/issues/22#issuecomment-8135253034) on 28 December 2026, now with the rehearsal and with what the lock doesn't stop there. By 01:14 UTC that day nobody had answered.
+
+## Who builds or pays for the same thing
+
+None of them asked for Firebreak or endorses it.
+
+**Venus, a large lender on BNB Chain, checks the price inside each loan's own transaction, as our lock does.** Its contract keeps the lowest and highest price of about the last 15 minutes. When a new price strays too far from them, collateral counts at the low one and debt at the high one. Liquidations go on at the plain price. Its owners [voted this in](https://api.venus.io/governance/proposals/617) in May 2026 for one asset, and a month later for [every remaining asset of its main pool](https://api.venus.io/governance/proposals/630). [Three firms audited it](https://github.com/VenusProtocol/oracle/tree/14d62541f1c80957494650e230c629190d71b3fe/audits).
+
+Venus also has a stop. A [trusted program](https://docs-v4.venus.io/technical-reference/reference-periphery/deviation-sentinel) compares the price with the one on an exchange and stops new loans of an asset when the two are too far apart. That was [voted in](https://api.venus.io/governance/proposals/590) in February, ten days before the attack at YieldBlox, and [on Ethereum, Arbitrum and Base](https://api.venus.io/governance/proposals/616) in May. It has a cost: thin trading in DAI tripped it by mistake again and again, so [a vote of July 2026](https://api.venus.io/governance/proposals/644) switched it off there.
+
+Where ours differs: Venus built this into its own code, by its own vote. A Blend pool can't change its code, so we put the check outside. Venus goes on lending at the worse price, ours refuses. Theirs is audited, ours isn't. So a large lender wanted this kind of check and paid for its audits. **That doesn't show that any Blend pool wants ours.**
+
+| Who | What they did |
+|---|---|
+| Templar, whose code runs in 6 of the 15 pools | Built a price feed for Stellar that stops at sudden steps, and says February worked because of a single source, a weak check, and "no circuit breaker or kill switch". [Its own page](https://github.com/Templar-Protocol/contracts/blob/d5ebee0008a5eafc9b2f440e61952db9acef7142/contract/proxy-oracle/soroban/PROOF.md), since June 2026 |
+| Reflector, the feed that was wrong in February | Since 22 December 2026 its software [limits each step](https://github.com/reflector-network/reflector-node/commit/cb138a3) of a price to 2% a minute, 10% a round |
+| Parallel, which issues the dollar token USDp | [Voted](https://gov.parallel.best/t/pip-62-l-use-hypernative-for-real-time-protocol-security-monitoring/518) $42,500 for a year of automatic monitoring and pausing. The seller wrote the proposal |
 | Stellar Community Fund | Awarded $120,000 to [Stellar Oracle Shield](https://communityfund.stellar.org/project/stellar-oracle-shield-by-sun-zu-lab-vh0), which watches price feeds |
 
-<details><summary>The same need on other chains: Venus, Parallel, Aave</summary>
+**Where they are better.** A stop inside the feed, like Templar's, covers every request at once and needs no admin role. A new pool that reads such a feed needs our lock less. But an open Blend pool [can never change its feed](https://github.com/blend-capital/blend-contracts-v2/blob/main/pool/src/pool/config.rs), and while a feed gives no price, nobody can be liquidated either. [How others compare](DETAILS.md#how-this-compares).
 
-| Who | What they wrote or did |
+## What people who run or build pools say
+
+All public, all from 2026, after the attack.
+
+| Who, and when | In their words |
 |---|---|
-| Venus, on BNB Chain | Has an automatic emergency stop. Thin trading in DAI tripped it by mistake again and again, so [a vote of July 2026](https://api.venus.io/governance/proposals/644) switched it off for DAI. The same vote pays a risk manager 105,000 USDC for three months. This is why we count false alarms |
-| Parallel | [Voted](https://gov.parallel.best/t/pip-62-l-use-hypernative-for-real-time-protocol-security-monitoring/518) $42,500 for a year of automatic monitoring and pausing. The seller, Hypernative, wrote the proposal |
-| Aave | Its emergency pause is held by [a 4-of-7 group](https://governance.aave.com/t/arfc-risk-stewards-cooldown-reduction-umbrella-pauser-role-reassignment/25068), the same number of signatures as at Fixed v2.1 |
+| Templar, 22 June | "[Per-reserve staleness, market-depth awareness, and borrow caps are exactly the controls that would have blunted YieldBlox.](https://github.com/blend-capital/blend-contracts-v2/discussions/57#discussioncomment-17399018)" |
+| Templar, 24 June | "[A base primitive that lets an operator trivially configure a spot-VWAP oracle on thin liquidity with no borrow cap and no circuit breaker, and lose $10M, has a protocol-design gap, not only an operator-discipline gap.](https://github.com/blend-capital/blend-contracts-v2/discussions/57#discussioncomment-17414817)" |
+| Zenith, 29 June | "[Borrow caps, circuit breakers, better oracle configs, and hooks are coming as upgrades/hardening](https://github.com/blend-capital/blend-contracts-v2/discussions/57#discussioncomment-17476394)" |
+| BLNT, 18 December 2026, to whoever opens a pool on its code | "[test outage, stale-price, depeg, and manipulated-market scenarios; and define monitoring and incident procedures before enabling borrowing](https://github.com/BLNT-Protocol/blnt-contracts-v3/blob/e4d32d2b3b4aaaf8012198c0e606707742228c0a/docs/POOL_DEPLOYMENT.md)" |
 
-</details>
+**The other side.** After the attack the company behind Blend said that no other pool was vulnerable ([quoted by rekt.news](https://rekt.news/yieldblox-rekt), we couldn't open the post itself). Zenith's [draft of the next Blend](https://github.com/zenith-protocols/blend-v3-proposal/blob/4e664fa5e6bcbf73d8e23f063885dc66bf305334/README.md) caps how much can be borrowed at once and leaves the price to the feed.
 
-We asked in public on 24 December 2026: [Reflector](https://github.com/reflector-network/reflector-node/issues/13), [the author of blend-utils](https://github.com/ddombrowsky/blend-utils/issues/4) and [BLNT](https://github.com/BLNT-Protocol/blnt-contracts-v3/issues/22). On 27 December 2026 we asked [on Blend's own board](https://github.com/blend-capital/blend-contracts-v2/discussions/69) what the door misses. By that evening nobody had answered.
+**What owners do today.** Since 22 February 2026 new loans were switched off 17 times in those pools: 12 times by a pool's admin and 5 times by Blend's own rule, which looks at the pool's insurance fund and not at prices. 8 of the 17 were on pools that hold less than $1,000 today. We don't know why anyone did it, because the ledger doesn't say.
+
+## The way to a real pool
+
+| | Step | Who | How long, what it costs |
+|---|---|---|---|
+| 1 | Watch: judge every new loan of the pool from public data, without touching it, with [the command above](#check-your-own-pool-or-watch-it) | anyone | nothing. It needs no key and no signature |
+| 2 | Get an outside audit | an audit firm | The public contest for Blend v2 itself had [$125,000 in prizes](https://github.com/code-423n4/2025-02-blend). Stellar's [Audit Bank](https://stellar.gitbook.io/scf-handbook/supporting-programs/audit-bank/official-rules) asks a project to pay 5% for its first audit and names 7 to 21 weeks from readiness check to verified fixes. It takes only projects that the Stellar Community Fund has funded. It hasn't funded us, so that comes before it. We have no quote for our own code |
+| 3 | Choose two price sources for each asset | the owners | [RedStone and Chainlink](SECOND-SOURCES.md) both have XLM, USDC and EURC on the main network. RedStone alone is not enough: between 22 September and 9 November 2026 it would have kept loans in USDC closed for 13,159 rounds of five minutes |
+| 4 | Put the lock in with a small limit per hour, and raise it later | the owners | 8 transactions, about 282 XLM a year. One more for each asset raises its limit |
+| 5 | Every program that borrows there changes its call | 17 contracts, and the pages | before the lock goes in, or they can't borrow |
+
+**What we would tell the owners of Fixed v2.1 today: don't install it yet.** Until now our reason was that they could only take the emergency stop, and a prepared attacker won 26 of 40 races against that. The lock is no race, so that reason is gone. Two stay. It has no audit. And we found no bad price on their feed in 13 months, though [their own check lets XLM move 60% in one step](DETAILS.md#fixed-v21) and the lock, with [the numbers we propose](SECOND-SOURCES.md#the-numbers-we-propose), stops at 6.9% from a second price. So watching is right for now, and anyone can do it. An audit is what would change our answer. One account holds 99.7% of the XLM there and owes 99.8% of the USDC debt, so its owner would have a say as well. [Why four owners would sign, and the best reason not to](WHY-SIGN.md). They have not agreed to anything.
 
 ## How February ended
 

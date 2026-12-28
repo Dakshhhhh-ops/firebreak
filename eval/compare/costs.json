@@ -1,0 +1,37 @@
+[
+  {
+    "design": "plain",
+    "instructions": 5356890,
+    "ledger_entries_read": 23,
+    "ledger_entries_written": 8,
+    "memory_bytes": 3114376
+  },
+  {
+    "design": "guarded feed",
+    "instructions": 7223788,
+    "ledger_entries_read": 28,
+    "ledger_entries_written": 8,
+    "memory_bytes": 4844961
+  },
+  {
+    "design": "door",
+    "instructions": 19972396,
+    "ledger_entries_read": 33,
+    "ledger_entries_written": 10,
+    "memory_bytes": 7930609
+  },
+  {
+    "design": "door, second source decides",
+    "instructions": 19972396,
+    "ledger_entries_read": 33,
+    "ledger_entries_written": 10,
+    "memory_bytes": 7930609
+  },
+  {
+    "design": "guarded feed and door",
+    "instructions": 23526154,
+    "ledger_entries_read": 35,
+    "ledger_entries_written": 10,
+    "memory_bytes": 10284474
+  }
+]
