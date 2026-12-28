@@ -24,7 +24,7 @@ export function Door({ arg }: { arg: string }) {
         <div className="tool-copy">
           <p className="kicker">The lock · Stellar testnet</p>
           <h1>This pool checks the price before it lends</h1>
-          <p className="lede">To borrow, you leave something valuable with the pool, and its price decides how much you get. Our contract, the lock (price door in the code), asks three questions inside the loan itself. If one answer is no, no money moves. No bot has to run.</p>
+          <p className="lede">To borrow, you leave something valuable with the pool, and its price decides how much you get. Our contract, the lock, asks three questions inside the loan itself. If one answer is no, no money moves. No bot has to run.</p>
           <p><a className="button" href="#/rob">Try to steal from it</a></p>
           <p className="fine"><b>Test network, fake money.</b> No outside firm has audited it, and no real pool uses it.{worst && story.new_lock && <> The new lock would refuse <a href={`${REPO}/blob/main/eval/worst-price/README.md`}>{story.new_lock.at_ceiling + story.new_lock.by_rule} of {story.new_lock.loans} real loans</a>. {HELD}</>}</p>
         </div>
