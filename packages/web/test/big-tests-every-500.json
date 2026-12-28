@@ -1,0 +1,20 @@
+{
+ "source": "The Rust program of eval/big-tests (crates/backfill/src/bin/big_tests.rs at commit 9f9c744), run by GitHub on 28 December 2026: https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52296943867, file run-every-500-deployed-18.json. Only the rows of the 11 assets called fit, at the lock with the worst-price rule that refuses every jump.",
+ "every": 500,
+ "least_earlier_prices": 18,
+ "feeds_hand_out": "as deployed",
+ "loans_columns": [
+  "size, % of what Blend allows",
+  "simulated loans",
+  "refused by the price check",
+  "refused by the worst-price rule"
+ ],
+ "loans": [
+  [50, 4416, 36, 0],
+  [80, 4416, 36, 0],
+  [90, 4416, 36, 0],
+  [95, 4416, 36, 1],
+  [99, 4416, 36, 130],
+  [100, 4416, 36, 2606]
+ ]
+}
