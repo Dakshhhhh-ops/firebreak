@@ -1,15 +1,15 @@
 {
   "network": "testnet",
   "note": "TEST ONLY. Unaudited, used by nobody, no owner. Sources are the any-app test feeds, which anybody can make lie.",
-  "wasm_sha256": "b04975da7788b93a8bfc19cd62e7f97abb2dd0bd9f508ee67c627752b3a52288",
-  "upload_tx": "9a478eee7b5bb7818ce96e4d0422794ebf14c00d39558a07740169d6f5bbbaf8",
-  "feed": "CA4FDSXTGD2B6M4XPTWXY7RO3ZWGZQZEY22HDZ5TQS5EHO7T6VL3EOAC",
-  "deploy_tx": "1397353c678cc73d379d5e9ad8442d41277da53d6637992fd13aa82afa4d05c1",
+  "wasm_sha256": "37c01d1c89a37b25cd0745c1846c84166de319f16e59c3002ff5f0044251a366",
+  "upload_tx": "4f509265ab3874c4691e06c0adb66c229914cdff1bb2162c3e5113e51ae82bfc",
+  "feed": "CAA3OFQEJSM4BDRM4B2N5A4S7BS2FZHRH6RZMTRVNGXBUYTEIWSABMWU",
+  "deploy_tx": "57448ddd91f38a7a958d473b2efd05c63ef42a30279031bf8f15f57e34c22ebe",
   "sources": { "feed": "CBQITNNCED7EKX3JM6IBPSQTINL6KUNJLFXPPUZEYAUUQBQODJZHN4RD", "second": "CCZI7G4S3BZVVM62WKEKNWQOQINLUQ4K65ASHRVCPITDHJZZD5LIQOHD", "asset": "CDAVTS6MTVAR44LVVIUBOZAGSANFXH5LUJ5SRUH3OZPTZNDRF3OKXDWE" },
   "answers": {
-    "honest_both_at_1": { "stage_txs": ["8aa7757e45edac3b0a0f91a01b2ce9e802eef500aa50462026ecbf1770bca404", "4bd8cf827da5576893539b9a88e6793a0e93ac1252a727fb92116489ee6afbf2"], "lastprice": { "tx": "ec42cb15339efa7dddfe8973f8403ff669a3615edf5e980566317d0177cec338", "answer": {"price":"100000000000000","timestamp":1798497401} } },
-    "both_lie_100_at_once": { "stage_txs": ["b86e006abb82a6f751665e8413a292ff519ca646b3f02d452292b3aeabe48412", "45eaaf259482c955e34b0b1ab5e24226626c0ef4caf73d632b311a1ccb044dfb"], "lastprice": { "tx": "eed4e7a64a664efe684cdb643659301c6430c8874c3da615f1835e26034b9192", "answer": null } },
-    "one_lies": { "stage_txs": ["e4c789f66448a714b60ab3c358d3776cc1a311982da1193520d144b0351def72"], "lastprice": { "tx": "511e49522a3a3793b88b3f189ba9fce073e8ad654cf21023e1dd6f0b3c15ac34", "answer": null } },
-    "honest_again": { "stage_txs": ["8e0a27401b14f83e6e737de3701427ab97429d43d506d4d81dd1696542de3e5f"], "lastprice": { "tx": "ba7c665622a9c7be8e16a7a7819984f7cf3e812318de69b6482682dd2266df7a", "answer": {"price":"100000000000000","timestamp":1798497476} } }
+    "honest_both_at_1": { "stage_txs": ["dc81cf4235a41c071e3c6067464379a30e55fb6dac99e605bb059a57559d1ba9", "482019cba6b36021099bbeae3fd1946af5d9ecc7d819704c51a4b66fc82b2eca"], "lastprice": { "tx": "4dcc5307e5b1d747b6bba3930be869f98265d68ad89925a0cc8bf958e31e931e", "answer": {"price":"100000000000000","timestamp":1798499331} } },
+    "both_lie_100_at_once": { "stage_txs": ["d7c58e498bbdab3088951d67678af56e712988558fb8ba32610b4b33afb0973e", "fd1b71441f67fd6852a1d6a14299aa17e273a6fd830cab8d39a79c3eca5befe4"], "lastprice": { "tx": "6cf896d8cff5c23ad87902ec3a8bf2ea8ff06b6e137ba1262c61a9266f8422ec", "answer": null } },
+    "one_lies": { "stage_txs": ["41131f2620dbb803872b72798e42a3680f240749d5c51fbb686f25b076dc1ea3"], "lastprice": { "tx": "e08757a58873fac02445cce07b5b825ed488adb280a0c4cec9caf4b7230d08c0", "answer": null } },
+    "honest_again": { "stage_txs": ["627caf017c29f4bddf1e5234fdf029ac35294cf73d07865a0708a6fd19a336da"], "lastprice": { "tx": "f6e2f967025a4f02d6960358e2fd6ec99c2312cba4552e45b0b0055f2c4ef134", "answer": {"price":"100000000000000","timestamp":1798499406} } }
   }
 }

@@ -74,7 +74,8 @@ impl FirebreakFeed {
             return None;
         };
         let p = firebreak_check::try_price(&e, &s.engine, token).ok()?;
-        if p.high * 100 > p.low * MAX_SPREAD_PCT {
+        // A product too big to count is no price either.
+        if p.high.checked_mul(100)? > p.low.checked_mul(MAX_SPREAD_PCT)? {
             return None;
         }
         // `Price` has no time: ask the feed, and answer only if it still shows the checked price.

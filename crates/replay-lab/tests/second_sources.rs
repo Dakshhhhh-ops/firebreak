@@ -34,6 +34,7 @@ mod door {
     soroban_sdk::contractimport!(file = "../../deployments/wasm/firebreak_door.wasm");
 }
 use door::{Outcome, Why};
+#[path = "second_sources/memory_feed.rs"]
 mod memory_feed;
 
 const TOKEN: &[u8] = include_bytes!("../../../deployments/wasm/token.wasm");
