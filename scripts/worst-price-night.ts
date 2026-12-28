@@ -5,13 +5,17 @@
 //
 // A call is one request to the pool or to the lock, after which the test looked at everybody's position again;
 // new prices and time that passes are not counted.
+import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 interface Job {
   job: number; what: string;
-  /** sha256 of the lock that was called. */
+  commit: string;
+  /** sha256 of the built lock that was called. */
   lock: string;
+  /** How many earlier prices the policy asked for. */
+  min_history: number;
   seeds: string[]; cases: number; calls: number;
   /** Only the comparison with the second program: requests that the lock carried out, and the second program too. */
   accepted: number;
@@ -53,6 +57,7 @@ export function addUp(jobs: Job[], expected: number): { total: Record<string, nu
   }
   if (jobs.length !== expected) wrong.push(`${jobs.length} jobs instead of ${expected}`);
   if (new Set(jobs.map((j) => j.lock)).size !== 1) wrong.push('the jobs called different locks');
+  if (new Set(jobs.map((j) => j.min_history)).size !== 1) wrong.push('the jobs had different policies');
   for (const j of jobs) {
     if (j.failed.length) wrong.push(`job ${j.job} (${j.what}) failed with seed ${j.failed.join(', ')}`);
     if (!j.calls && !j.systematic) wrong.push(`job ${j.job} (${j.what}) made no calls`);
@@ -72,7 +77,8 @@ if (import.meta.filename === resolve(process.argv[1] ?? '')) {
   const [command, number, ...rest] = process.argv.slice(2);
   if (command === 'job') {
     const [what, folder] = rest;
-    const job: Job = { job: Number(number), what, lock: process.env.LOCK ?? '', seeds: [], cases: 0, calls: 0, accepted: 0, paid_and_covered: 0, refused_by_the_rule: 0, auctions: 0, bad_debts: 0, systematic: 0, failed: [] };
+    const lock = createHash('sha256').update(readFileSync(join(process.env.FIREBREAK_WASM_DIR!, 'firebreak_door.wasm'))).digest('hex');
+    const job: Job = { job: Number(number), what, commit: process.env.GITHUB_SHA ?? '', lock, min_history: Number(process.env.MIN_HISTORY ?? 9), seeds: [], cases: 0, calls: 0, accepted: 0, paid_and_covered: 0, refused_by_the_rule: 0, auctions: 0, bad_debts: 0, systematic: 0, failed: [] };
     for (const file of readdirSync(folder).sort()) {
       const seed = /^part-(\d+)\.txt$/.exec(file)?.[1];
       if (!seed) continue;
