@@ -67,7 +67,7 @@ The logs of all rounds are in [scripts/ten-visitors/runs](../scripts/ten-visitor
 | keyboard | Chromium, no mouse, only the keyboard |
 | large-text | Chromium, text at 200% in the browser's settings, reduced motion |
 
-**What each one does.** The tour of [JUDGE.md](../JUDGE.md): the start page, the recorded attack, the door page, "Try to rob both pools", the attack log, one pool checked by its address, the live page and its button, the claims on the proof page, the slider on the policy page, the limits. Two of them come back afterwards and press the big button again.
+**What each one does.** The tour of [JUDGE.md](../JUDGE.md): the start page, the recorded attack, the door page, "Try to rob both pools", the attack log, one pool checked by its address, the live page and its button, the claims on the proof page, the slider on the policy page, the limits. Two of them come back afterwards and press the big button again. Since 28 December the start page has a part "Who needs it?", and the check page answers about the lock before the emergency stop. A visitor now has to find that part and both answers.
 
 **The same moment.** All ten press "Try to rob both pools" within ten seconds. The first job of a run names a ledger of the test network that doesn't exist yet and waits for it. Its hash decides who presses when, and which two come back. So nobody can pick a lucky order.
 
