@@ -18,7 +18,7 @@
 #all-pages { max-height:75vh; overflow:auto; position:absolute; right:0; top:calc(100% - 6px); padding:10px 24px; background:#202022; border:1px solid #48474c; border-radius:8px; width:240px; box-shadow:0 20px 44px #0005; }
 #all-pages a { display:block; }
 @media(min-width:961px) {
-  .pool-link,#all-pages :is([href="#/overview"],[href="#/rob"],[href="#/door"],[href="#/plan"],[href="#/check"],[href="#/live"],[href="#/proof"]) { display:none; }
+  .pool-link,#all-pages :is([href="#/overview"],[href="#/rob"],[href="#/door"],[href="#/check"],[href="#/live"],[href="#/proof"]) { display:none; }
 }
 .pool-link { border:1px solid #626166; padding:12px 18px; border-radius:8px; gap:12px; }
 .pool-link[aria-current] { color:var(--lilac); border-color:var(--lilac); }

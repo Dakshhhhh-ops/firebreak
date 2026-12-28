@@ -114,20 +114,21 @@ export interface Answer {
   one: Lied[]; all: Lied[];
   /** Rounds of the slow climb, null if it never paid. */
   climb: number | null;
-  honest: { moments: number; from: number; to: number; refused: number; refused_at_full: number };
+  /** `refused`: for each of USES. */
+  honest: { moments: number; from: number; to: number; refused: number[] };
   lie_moments: number; lies: number;
 }
+/** How much of what Blend allows an honest person borrows, in percent. */
+export const USES = [80, 95, 99, 100];
 /** Every moment for honest people, every 100th for the lies, every 2,000th for the slow climb. */
 export const EVERY = 100, EVERY_CLIMB = 2_000;
 const middle = (xs: number[]) => xs.sort((a, b) => a - b)[xs.length >> 1];
 
 export function play(s: Setup, base: DecideCfg, coll: Series, debt: Series | null): Answer {
-  const n = coll.ts.length, honest = { moments: 0, from: coll.closed[LEAD], to: coll.closed[n - 1], refused: 0, refused_at_full: 0 };
+  const n = coll.ts.length, honest = { moments: 0, from: coll.closed[LEAD], to: coll.closed[n - 1], refused: USES.map(() => 0) };
   for (let i = LEAD; i < n; i++) {
-    const [most, full] = lends(s, base, coll, debt, i, [80, 100]);
     honest.moments++;
-    honest.refused += Number(!most);
-    honest.refused_at_full += Number(!full);
+    lends(s, base, coll, debt, i, USES).forEach((ok, k) => (honest.refused[k] += Number(!ok)));
   }
   const at = (every: number, room: number) => Array.from({ length: Math.ceil((n - room - LEAD) / every) }, (_, k) => LEAD + k * every);
   const moments = at(EVERY, LONGEST);

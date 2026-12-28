@@ -77,7 +77,7 @@ export function App() {
           Firebreak
         </a>
         <nav className="site-nav" aria-label="Pages">
-          {["overview","rob","door","plan","check","live","proof"].map(k =>
+          {["overview","rob","door","check","live","proof"].map(k =>
             <a key={k} href={`#/${k}`} aria-current={k === key ? "page" : undefined} onClick={() => setMenu(false)}>{pages[k].name}</a>)}
           <button ref={toggle} aria-expanded={menu} aria-controls="all-pages" onClick={() => setMenu(!menu)}>
             <span className="desktop-label">More</span><span className="phone-label">Menu</span>

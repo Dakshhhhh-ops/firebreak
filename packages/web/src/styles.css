@@ -369,7 +369,7 @@ mark { background: #463819; color: #ffe4a9; padding: 0 0.2rem; }
 
 /* Plan a pool */
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.plan .controls { margin-bottom: 1.5rem; }
+.plan .open-pool { margin-block: 1rem 1.5rem; }
 .plan .controls .grow { grid-column: 1 / -1; }
 .plan .controls input { width: 100%; min-width: 0; min-height: 2.75rem; font: 500 .96rem/1.4 var(--display); padding: .6rem; color: var(--paper); background: var(--night); border: 1px solid var(--border); border-radius: 8px; }
 .plan .controls input:hover { border-color: var(--lilac); }
@@ -379,7 +379,6 @@ mark { background: #463819; color: #ffe4a9; padding: 0 0.2rem; }
 .plan .outcome dt { font-size: 1.125rem; font-weight: 700; }
 .plan .outcome dd { display: grid; gap: .35rem; }
 .plan .outcome strong { font-size: clamp(2.5rem, 5vw, 4rem); line-height: 1.1; font-weight: 700; letter-spacing: -.03em; }
-.plan .outcome strong small { font-size: 1.125rem; letter-spacing: 0; }
 .plan .good { color: var(--held); }
 .plan .bad { color: var(--lost-ink); }
 .plan tr[aria-current] { background: var(--held-wash); }

@@ -122,7 +122,7 @@ test("the files of the page hold the last 90 days of the recorded prices, and fi
 test("a whole run: what the page shows for its first example", () => {
   const a = play(setup("one"), base, saved("PYUSD"), null);
   expect(a.honest.moments).toBe(25_920);
-  expect([a.one.at(-1)!.rounds, a.one.at(-1)!.per100, a.honest.refused]).toEqual([1, 8550, 0]);
+  expect([a.one.at(-1)!.rounds, a.one.at(-1)!.per100, a.honest.refused]).toEqual([1, 8550, [0, 0, 0, 0]]);
 }, 60_000);
 
 test("every settings file is one that the pool test takes", async () => {

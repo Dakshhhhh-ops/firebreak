@@ -223,6 +223,8 @@ function packPlan() {
     return { file, bytes: packed.length };
   };
   return {
+    // The page names the thorough test only once it is in the repository.
+    thorough: existsSync(root + "scripts/pool-test.ts") && existsSync(root + "docs/TEST-YOUR-POOL.md"),
     days: DAYS, rounds: pack("rounds", cut.map((r, i) => `${i ? r.round - cut[i - 1].round : r.round} ${r.lag}`)),
     assets: fit.map((a, k) => {
       let before = 0n;
