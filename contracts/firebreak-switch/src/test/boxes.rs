@@ -47,6 +47,9 @@ enum Way {
 }
 use Way::*;
 
+mod crowd;
+mod review;
+
 /// Nobody signs for a new box.
 fn open(t: &T, user: &Address) -> BoxClient<'static> {
     let e = &t.w.e;
@@ -582,6 +585,25 @@ fn rewards_reach_the_user() {
     }
 }
 
+/// Puts [`Fund`] where Blend's insurance fund is, with enough of `token` to pay with.
+fn stand_in(t: &T, token: &Address) {
+    let (e, fund) = (&t.w.e, &t.w.backstop.address);
+    e.register_at(fund, Fund, (token.clone(),));
+    StellarAssetClient::new(e, token).mint(fund, &(1_000_000 * UNIT));
+}
+
+/// The pool earns `n` USDC of interest for its fund: the coins, and the entry in its books.
+fn earn(t: &T, n: i128) {
+    let (e, usdc, pool) = (&t.w.e, &t.w.usdc, &t.w.pool.address);
+    StellarAssetClient::new(e, usdc).mint(pool, &(n * UNIT));
+    e.as_contract(pool, || {
+        let key = (Symbol::new(e, "ResData"), usdc.clone());
+        let mut data: pool::ReserveData = e.storage().persistent().get(&key).unwrap();
+        data.backstop_credit += n * UNIT;
+        e.storage().persistent().set(&key, &data);
+    });
+}
+
 /// `who` signs, with their own key, that `b` hands them all of `token`, and `inside`.
 fn collect(b: &BoxClient, who: &Account, token: &Address, inside: &[MockAuthInvoke]) -> Code {
     let e = &b.env;
@@ -607,8 +629,7 @@ fn what_lands_in_the_box_reaches_the_user() {
         let pool = pool::Client::new(e, &t.w.pool.address);
         let fund = &ways::fund(&t);
         if *fund == t.w.backstop.address {
-            e.register_at(fund, Fund, (xlm.clone(),)); // BLNT's pool has its real fund here
-            StellarAssetClient::new(e, xlm).mint(fund, &(100_000 * UNIT));
+            stand_in(&t, xlm); // BLNT's pool has its real fund here
         }
         let b = open(&t, user);
         let own = [(SUPPLY_COLLATERAL, xlm, 500)];
@@ -650,18 +671,17 @@ fn what_lands_in_the_box_reaches_the_user() {
 
         // The pool's interest. The box pays the fund nothing, so it waits until it is free.
         t.rounds(20, ONE, ONE);
-        e.as_contract(&pool.address, || {
-            let key = (Symbol::new(e, "ResData"), usdc.clone());
-            let mut data: pool::ReserveData = e.storage().persistent().get(&key).unwrap();
-            data.backstop_credit = 300 * UNIT;
-            e.storage().persistent().set(&key, &data);
-        });
-        sell(2, fund, xlm, usdc, 301);
+        earn(&t, 1_000);
+        let (bid, lot) = (vec![e, xlm.clone()], vec![e, usdc.clone()]);
+        let sold = pool.new_auction(&2, fund, &bid, &lot, &100).lot;
+        let sold = sold.get(usdc.clone()).unwrap();
+        assert!(sold > 200 * UNIT);
+        e.ledger().with_mut(|l| l.sequence_number += 301);
         let buy = [(FILL_LIQUIDATION + 2, fund, 100)];
         assert!(ask(&t, &b, &t.spare, Through, &buy).is_err());
         e.ledger().with_mut(|l| l.sequence_number += 100);
         assert_eq!(ask(&t, &b, &t.spare, Through, &buy), Ok(()));
-        assert_eq!(in_the_box(usdc), 300 * UNIT);
+        assert_eq!(in_the_box(usdc), sold);
         hand_out(usdc);
 
         // And what somebody sends.

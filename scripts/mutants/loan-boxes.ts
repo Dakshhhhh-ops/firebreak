@@ -44,6 +44,8 @@ const MISTAKES = [
   { id: 'S12', from: 'let own_box = *from == ', to: 'let own_box = *from != ', harm: 'Everybody but the box borrows.' },
   { id: 'S13', from: 'let args = (user, pool, e.current_contract_address());', to: 'let args = (e.current_contract_address(), pool, user);', harm: 'The box obeys the switch.' },
   { id: 'S14', from: 'requests.iter().all(|r| kinds', to: 'requests.iter().any(|r| kinds', harm: 'One harmless request covers for the rest.' },
+  { id: 'S15', from: 'only(&[0, 1, 2, 3, 5, 9])))', to: 'only(&[0, 1, 2, 3, 5, 7, 9])))', harm: 'A bad debt bought through the door needs no box.' },
+  { id: 'S16', from: 'let harmless = only(&[0, 1, 2, 5, 9]);', to: 'let harmless = only(&[0, 1, 2, 5, 7, 9]);', harm: 'A bad debt counts as harmless.' },
 ];
 
 const args = process.argv.slice(2);

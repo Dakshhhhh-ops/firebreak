@@ -84,8 +84,38 @@ jobs:
         if: ${{ !cancelled() }}
         run: PROPTEST_CASES=400 cargo test --locked -p firebreak-switch -p firebreak-door --features boxes,worst-price boxes::random -- --nocapture
 
-  before:
+  crowd:
     needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { code: source, pool: blend-v2 }
+          - { code: built, pool: blend-v2 }
+          - { code: built, pool: blnt-v3 }
+    name: a crowd at random, ${{ matrix.code }}, ${{ matrix.pool }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: loan-boxes
+          path: new
+      - run: |
+          if [ ${{ matrix.pool }} = blnt-v3 ]; then echo "FIREBREAK_POOL=blnt-v3" >> "$GITHUB_ENV"; fi
+          if [ ${{ matrix.code }} = built ]; then
+            cp -r deployments/wasm built
+            cp new/*.wasm built/
+            echo "FIREBREAK_WASM_DIR=$PWD/built" >> "$GITHUB_ENV"
+          fi
+      - run: PROPTEST_CASES=1500 PROPTEST_MAX_SHRINK_ITERS=300 cargo test --locked -p firebreak-switch -p firebreak-door --features boxes,worst-price boxes::crowd -- --nocapture
+
+  before:
+    needs: crowd
     strategy:
       fail-fast: false
       matrix:
