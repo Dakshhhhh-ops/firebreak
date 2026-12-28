@@ -17,10 +17,14 @@ pub const ENGINE_FAILED: u32 = 6;
 /// The engine's policy for every asset here: the numbers in eval/thresholds.json, and a
 /// second source that may be 6.9% off.
 pub const RECORDS: usize = 19;
-pub const MIN_HISTORY: usize = 9;
 pub const MAX_DEV_BPS: i128 = 750;
 pub const MAX_AGE: u64 = 600;
 pub const REF_MAX_DEV_BPS: i128 = 690;
+/// So many earlier prices have to be there, or nobody judges the newest: 9 in
+/// eval/thresholds.json. MIN_HISTORY=<n> runs every test with another number.
+pub fn min_history() -> usize {
+    std::env::var("MIN_HISTORY").map_or(9, |n| n.parse().unwrap())
+}
 /// Seconds between two prices of a source.
 pub const RESOLUTION: u64 = 300;
 
@@ -98,7 +102,7 @@ impl World {
             return Some(CANNOT_JUDGE);
         }
         let earlier = self.earlier(a);
-        if earlier.len() < MIN_HISTORY {
+        if earlier.len() < min_history() {
             return Some(CANNOT_JUDGE);
         }
         let jumped = distance(price, median(earlier)) > MAX_DEV_BPS;

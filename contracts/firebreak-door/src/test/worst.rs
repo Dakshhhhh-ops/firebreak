@@ -183,7 +183,13 @@ fn one_false_round_on_both_sources_buys_nothing_any_more() {
 #[test]
 fn it_pays_when_the_lie_fills_the_window_and_the_ceiling_still_holds() {
     for n in [1, 5, 19, 20, 40] {
-        let got = [(Deployed, CAP / UNIT), (New, CAP / UNIT), (New, 500)].map(|(lock, limit)| {
+        let ways = [
+            (Deployed, CAP / UNIT),
+            (Deployed, 500),
+            (New, CAP / UNIT),
+            (New, 500),
+        ];
+        let got = ways.map(|(lock, limit)| {
             let t = locked(lock);
             cap(&t, limit);
             let bring = [(SUPPLY_COLLATERAL, &t.w.ustry, 100)];
@@ -191,12 +197,60 @@ fn it_pays_when_the_lie_fills_the_window_and_the_ceiling_still_holds() {
             until(&t, t.w.e.ledger().timestamp(), n, BAD, BAD);
             most(&t, &t.spare, &t.w.usdc)
         });
-        std::println!("both false for {n} rounds: the deployed lock lends {}, the new one {}, with a ceiling of 500 an hour {}", got[0], got[1], got[2]);
-        assert!(near(got[0], 6_750));
+        std::println!("both false for {n} rounds: the deployed lock lends {}, with a ceiling of 500 an hour {}. The new one {}, with that ceiling {}", got[0], got[1], got[2], got[3]);
+        assert!(near(got[0], 6_750) && near(got[1], 500));
         if n < WINDOW {
-            assert!(near(got[1], 67) && near(got[2], 67));
+            assert!(near(got[2], 67) && near(got[3], 67));
         } else {
-            assert!(near(got[1], 6_750) && near(got[2], 500));
+            assert!(near(got[2], 6_750) && near(got[3], 500));
+        }
+    }
+}
+
+/// Fifty people ask in the same ledger while both sources lie, and `user` asks for an honest
+/// loan before, between or after them. Each of the fifty wants 90 for what is good for 67.
+/// The calls of a ledger run one after another, so here they do too. How many of them a real
+/// ledger has room for, this doesn't show.
+#[test]
+fn a_rush_in_one_ledger_gets_nothing_and_an_honest_loan_goes_through() {
+    for (lock, limit) in [
+        (Deployed, 1_000_000),
+        (Deployed, 500),
+        (New, 1_000_000),
+        (New, 500),
+    ] {
+        for place in [0, 25, 50] {
+            let t = locked(lock);
+            cap(&t, limit);
+            let thieves: List<_> = (0..50).map(|n| account(&t, 100 + n)).collect();
+            t.rounds(1, BAD, BAD);
+            let ledger = t.w.e.ledger().sequence();
+            let honest = || ask(&t, &t.user, &[(BORROW, &t.w.usdc, 100)]);
+            let (mut said, mut paid) = (None, 0);
+            for (n, thief) in thieves.iter().enumerate() {
+                if n == place {
+                    said = Some(honest());
+                }
+                let bring = (SUPPLY_COLLATERAL, &t.w.ustry, 100);
+                let answer = ask(&t, thief, &[bring, (BORROW, &t.w.usdc, 90)]);
+                let no = if lock == New {
+                    not_covered()
+                } else {
+                    over_ceiling()
+                };
+                assert!(answer == DONE || answer == no, "{answer:?}");
+                paid += (answer == DONE) as u32;
+            }
+            let said = said.unwrap_or_else(honest);
+            assert_eq!(t.w.e.ledger().sequence(), ledger);
+            std::println!("{lock:?}, ceiling {limit}, the honest one after {place}: {paid} of 50 paid, the honest one {said:?}");
+            let want = match (lock, limit) {
+                (New, _) => (0, DONE),
+                (_, 1_000_000) => (50, DONE),
+                _ if place == 0 => (4, DONE),
+                _ => (5, over_ceiling()),
+            };
+            assert_eq!((paid, said), want);
         }
     }
 }
@@ -215,6 +269,31 @@ fn a_false_low_price_of_the_debt() {
         until(&t, start, n, ONE / 100, ONE / 100);
         let got = newcomer(&t, 3, &t.w.xlm, &t.w.ustry);
         assert!(near(got, want), "{lock:?}, {n} rounds: {got}");
+    }
+}
+
+/// A LIMIT. USTRY really falls. Both sources show it for a while, or not at all, and then say
+/// the old price. If they never show it, all 20 prices are the old one and nothing helps.
+#[test]
+fn the_old_price_after_a_real_fall() {
+    for (percent, honest) in [(70, 47), (50, 33)] {
+        for shown in [0, 1, 19] {
+            for n in [1, 19, 20] {
+                let got = [Deployed, New].map(|lock| {
+                    let t = locked(lock);
+                    let bring = [(SUPPLY_COLLATERAL, &t.w.ustry, 100)];
+                    assert_eq!(ask(&t, &t.spare, &bring), DONE);
+                    let low = ONE * percent / 100;
+                    until(&t, t.w.e.ledger().timestamp(), shown, low, low);
+                    until(&t, t.w.e.ledger().timestamp(), n, ONE, ONE);
+                    most(&t, &t.spare, &t.w.usdc)
+                });
+                std::println!("100 USTRY really fall to {percent} dollars, shown for {shown} rounds, then the old price for {n}: the deployed lock lends {}, the new one {}, {honest} would be right", got[0], got[1]);
+                let forgotten = shown == 0 || n >= WINDOW;
+                let new = if forgotten { 67 } else { honest };
+                assert!(near(got[0], 67) && near(got[1], new));
+            }
+        }
     }
 }
 
@@ -596,10 +675,10 @@ fn pays(t: &T) -> bool {
     said == DONE
 }
 
-/// A feed that begins with the lie, for example a new one. The engine wants nine rounds
-/// before the newest, so the tenth pays: 45 minutes after the first.
+/// A LIMIT. A feed that begins with the lie, for example a new one. If the policy asks for
+/// nine rounds before the newest, the tenth pays: 45 minutes after the first.
 #[test]
-fn a_feed_with_nothing_before_the_lie_pays_from_the_tenth_round_on() {
+fn a_feed_with_nothing_before_the_lie_pays_as_soon_as_the_policy_allows() {
     let t = locked(New);
     let say = hand_written(&t);
     let first = (1..=WINDOW as u64).find(|n| {
@@ -607,50 +686,68 @@ fn a_feed_with_nothing_before_the_lie_pays_from_the_tenth_round_on() {
         say(&(0..*n).map(|i| (BAD, i * ROUND_SECS)).collect::<List<_>>());
         pays(&t)
     });
-    assert_eq!(first, Some(10));
+    assert_eq!(first, Some(reference::min_history() as u64 + 1));
 }
 
-/// Whoever holds the feed says nothing for a while and then lies. There are two ways for a
-/// feed to look back over a gap. One hands out what there was in the last 20 periods. Then
-/// the last true price stays in sight for all of them, and the lie needs ten rounds.
-/// Reflector's published code goes on until it finds a price that is 20 periods old, so a
-/// gap makes it look further back. With neither does it take less time than 20 rounds. But with
-/// the first, ten false rounds are enough once ten were left out.
+/// What a feed hands out for the last 20 prices if rounds are missing.
+#[derive(Clone, Copy, Debug)]
+enum Back {
+    /// Only what there was in the last 20 periods.
+    ByTime,
+    /// The last 20 prices, however old.
+    ByCount,
+    /// Reflector's code: what there was in the last 20 periods, and if that isn't 20 prices, one
+    /// older price that is at most 255 periods old.
+    Reflector,
+}
+
+/// A LIMIT. Rounds are missing just before the lie. If the feed looks back by time only, a gap
+/// makes the window shorter, down to the number of earlier prices that the policy asks for.
+/// With the other two the last true price stays in sight for 20 false rounds, at Reflector
+/// unless the gap is longer than 255 periods, about 21 hours.
 #[test]
-fn leaving_out_rounds_does_not_shorten_the_wait() {
-    for goes_on in [false, true] {
-        for silent in [0, 1, 5, 9, 10, 11, 15] {
-            let t = locked(New);
-            let say = hand_written(&t);
-            let first = (1..=60u64).find(|n| {
-                t.rounds(1, BAD, BAD);
-                // So many periods after the last true price.
-                let price = |i: u64| match i {
-                    _ if i + silent < *n => Some(BAD),
-                    _ if i >= *n => Some(ONE),
-                    _ => None,
+fn a_gap_shortens_the_lie_if_the_feed_forgets_what_was_before() {
+    for back in [Back::ByTime, Back::ByCount, Back::Reflector] {
+        for min_history in [9, 18] {
+            for missing in [0, 1, 4, 5, 7, 9, 10, 11, 15, 260] {
+                let t = locked(New);
+                let say = hand_written(&t);
+                let lies = (1..=30u64).find(|lies| {
+                    t.rounds(1, BAD, BAD);
+                    let price = |i: u64| match i {
+                        _ if i < *lies => Some((BAD, i * ROUND_SECS)),
+                        _ if i < lies + missing => None,
+                        _ => Some((ONE, i * ROUND_SECS)),
+                    };
+                    let mut list: List<_> = (0..20).filter_map(price).collect();
+                    let short = 20 - list.len();
+                    let (oldest, more) = match back {
+                        Back::ByTime => (20, 0),
+                        Back::ByCount => (1_000, short),
+                        Back::Reflector => (255, short.min(1)),
+                    };
+                    list.extend((20..=oldest).filter_map(price).take(more));
+                    say(&list);
+                    let (pool, ustry) = (&t.pool.address, &t.w.ustry);
+                    let mut policy = t.engine.policy(pool, ustry).unwrap();
+                    policy.min_history = min_history;
+                    t.engine.set_policy(pool, ustry, &policy);
+                    pays(&t)
+                });
+                let lies = lies.unwrap();
+                std::println!("{back:?}, {min_history} earlier prices asked for, {missing} rounds missing: {lies} false rounds are enough");
+                let forgets = match back {
+                    Back::ByTime => true,
+                    Back::ByCount => false,
+                    Back::Reflector => missing > 255,
                 };
-                let mut list = List::new();
-                for i in 0..100 {
-                    let old = i >= WINDOW as u64;
-                    if old && !goes_on {
-                        break;
-                    }
-                    list.extend(price(i).map(|price| (price, i * ROUND_SECS)));
-                    if old && price(i).is_some() {
-                        break;
-                    }
-                }
-                say(&list);
-                pays(&t)
-            });
-            std::println!("{silent} silent rounds, looks further back over a gap: {goes_on}. Pays {first:?} rounds after the last true price");
-            let want = if goes_on {
-                20 + silent
-            } else {
-                20.max(silent + 10)
-            };
-            assert_eq!(first, Some(want));
+                let want = if forgets {
+                    20u64.saturating_sub(missing).max(min_history as u64 + 1)
+                } else {
+                    20
+                };
+                assert_eq!(lies, want);
+            }
         }
     }
 }
