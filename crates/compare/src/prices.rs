@@ -317,7 +317,7 @@ pub fn stories(pairs: &[Pair; 3], hash: &[u8; 32]) -> Vec<Story> {
     all
 }
 
-/// The stories that came with the third source (eval/compare/RULES.md).
+/// The stories that came with the third source (eval/compare/RULES-THREE.md).
 pub fn stories_for_three(pairs: &[Pair; 3], hash: &[u8; 32]) -> Vec<Story> {
     let ustry = &pairs[USTRY - 1].a;
     let right = last(ustry, |t| t.round.ts < FALSE_FROM).unwrap().price;
