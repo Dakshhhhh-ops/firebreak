@@ -1,6 +1,6 @@
 # Price test of a planned pool: Sample pool B (invented)
 
-2026-12-28 13:26 UTC, on Stellar's test network. The pool code, the lock and the loans are real transactions there. The money, the prices and the people are made up. It is our own test copy of BLNT V3's published code, not a pool of that team. They have not agreed to anything.
+2026-12-28 13:26 UTC, on Stellar's test network. The pool code, the lock and the loans are real transactions there. The money, the prices and the people are made up. It is our own copy of BLNT V3's code, not a pool of that team. They have not agreed to anything.
 
 ## In short
 

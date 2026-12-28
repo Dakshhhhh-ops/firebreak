@@ -295,7 +295,7 @@ export function reportOf(plan: Plan, run: Run): string {
   const others = settings.assets.filter((a) => a !== c && a !== l).map((a) => a.symbol);
   return `# Price test of a planned pool: ${settings.pool.name}
 
-${run.at.slice(0, 16).replace('T', ' ')} UTC, on Stellar's test network. The pool code, the lock and the loans are real transactions there. The money, the prices and the people are made up.${test.code === 'blnt-v3' ? " It is our own test copy of BLNT V3's published code, not a pool of that team. They have not agreed to anything." : ''}
+${run.at.slice(0, 16).replace('T', ' ')} UTC, on Stellar's test network. The pool code, the lock and the loans are real transactions there. The money, the prices and the people are made up.${test.code === 'blnt-v3' ? " It is our own copy of BLNT V3's code, not a pool of that team. They have not agreed to anything." : ''}
 
 ## In short
 

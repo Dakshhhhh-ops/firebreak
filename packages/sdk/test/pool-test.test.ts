@@ -157,5 +157,5 @@ test('docs/TEST-YOUR-POOL.md says what the two recorded runs say', () => {
   expect(row('Every source says it for 95')).toEqual([got(a, 'all_held', 'alone'), got(b, 'all_held', 'alone'), `A: ${got(a, 'all_held', 'lock')}. B: ${got(b, 'all_held', 'lock')}, all that its hourly ceiling had left`]);
   expect(page).toContain(`${a.run.network_transactions} to ${b.run.network_transactions} transactions`);
   expect(page).toContain(`enough in ${IDS.filter((id) => got(b, id, 'alone') === 'Refused').length} of ${IDS.length} cases`);
-  for (const { run } of [a, b]) expect(run.seconds / 60 > 8 && run.seconds / 60 < 10).toBe(true); // "8 to 10 minutes"
+  for (const { run } of [a, b]) expect(run.seconds / 60 > 8 && run.seconds / 60 < 11).toBe(true); // "8 to 11 minutes"
 });

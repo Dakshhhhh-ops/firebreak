@@ -1,5 +1,5 @@
 // Tests a pool that you plan, before it is there: what it does when its price stops, is old, falls or lies. On the test network, with test money, for nothing.
-//   node scripts/pool-test.ts [settings.json]            opens two pools with your settings, one with our lock and one without, plays the cases on both and writes a report. 8 to 10 minutes
+//   node scripts/pool-test.ts [settings.json]            opens two pools with your settings, one with our lock and one without, plays the cases on both and writes a report. 8 to 11 minutes
 //   node scripts/pool-test.ts [settings.json] --check    only reads the file and says what it would do
 //   node scripts/pool-test.ts [settings.json] --fresh    starts over instead of going on with a run that was interrupted
 // The settings are those of new-pool.ts (examples/new-pool.json), with one part more, `test`. docs/TEST-YOUR-POOL.md explains it.
@@ -403,8 +403,8 @@ async function count(): Promise<void> {
 async function main(): Promise<void> {
   const more = Math.max(0, settings.assets.length - 3) * 15;
   console.log(`A price test of the planned pool "${settings.pool.name}", on Stellar's test network. It costs nothing and touches no real pool.
-${settings.assets.length} assets. Loans in ${test.loan} against ${test.collateral}. ${test.code === 'blend-v2' ? "Blend's own code" : "BLNT V3's code"}. The pool's price: ${feed.kind}.${plan.notes.map((n) => `\n${n}`).join('')}
-It takes ${8 + Math.round(more / 60)} to ${10 + Math.round(more / 60)} minutes. You can stop it with Ctrl+C and start it again with the same command: it goes on where it was.`);
+${settings.assets.length} assets. Loans in ${test.loan} against ${test.collateral}. ${test.code === 'blend-v2' ? "Blend's own code" : "Our own copy of BLNT V3's code"}. The pool's price: ${feed.kind}.${plan.notes.map((n) => `\n${n}`).join('')}
+It takes ${8 + Math.round(more / 60)} to ${11 + Math.round(more / 60)} minutes. You can stop it with Ctrl+C and start it again with the same command: it goes on where it was.`);
   if (args.includes('--check')) return console.log('The settings are fine. Nothing was sent.');
   await chain.assertTestnet();
   mkdirSync(FOLDER, { recursive: true });
