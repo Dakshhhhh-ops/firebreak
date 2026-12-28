@@ -30,8 +30,8 @@ export function Story() {
     <section className="intro">
       <div className="pitch">
         <p className="tour-tag"><svg width="26" height="26" viewBox="0 0 28 28" aria-hidden="true"><path stroke="currentColor" fill="none" strokeWidth="2" d="M2 16 26 4M2 24 26 12M4 15A10 10 0 0 1 19 5M24 13A10 10 0 0 1 9 23"/></svg>Stellar Hacks <span>/</span> Full Orbit</p>
-        <h1>This pool checks the price before it lends.</h1>
-        <p className="deck">Firebreak is a lock for Blend pools, which lend money on Stellar. It checks the price inside each loan. If the price has jumped past the owners' limit, nothing is lent.</p>
+        <h1>A lock that checks the price before a pool lends.</h1>
+        <p className="deck">Firebreak is a lock for Blend pools, which lend money on Stellar. It sits inside each loan. If the price has jumped past the owners' limit, nothing is lent.</p>
         <p className="deck">{history && `In February a false price let one attacker borrow about ${usdShort(history.borrowed_usd_without_firebreak)} from such a pool. `}Firebreak is for whoever opens the next one.</p>
         <div className="choices">
           <a className="launch" href="#/door">Try to rob both pools <Arrow/></a>
@@ -42,8 +42,8 @@ export function Story() {
       </div>
       <div className="device"><Breaker engaged={false}/></div>
     </section>
-    {door && <section className="comparison" aria-label="Recorded loans with and without the price door">
-        <div><p className="tour-tag">Price door · Testnet</p><h2>One attack. <br/>Two lending pools.</h2></div>
+    {door && <section className="comparison" aria-label="Recorded loans with and without the lock">
+        <div><p className="tour-tag">The lock · Testnet</p><h2>One attack. <br/>Two lending pools.</h2></div>
         <div><span>Without Firebreak</span><strong>{usd(door.without)}</strong> paid out</div>
         <div><span>With Firebreak</span><strong>{usd(door.with)}</strong> paid out</div>
         <div><p>A lock on the pool that opens only for a checked price.{!!door.both_false && <> With both of its price sources false, it paid too: {usd(door.both_false)}.</>}</p><a href="#/door">See every loan <Arrow/></a></div>
