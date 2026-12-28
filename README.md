@@ -38,7 +38,7 @@ Teams about to open a lending pool on Blend v2 or BLNT V3, before the first loan
 
 After February, Stellar's community fund [awarded another team](https://communityfund.stellar.org/submissions/recwkEB0Fv7b0cGv2) a grant with $8,000 for a stop of its own. [How big this is, and the best argument against us](docs/FIRST-MARKET.md)
 
-[Test your plan](https://firebreak-stellar.vercel.app/#/plan). [Open a test pool](https://firebreak-stellar.vercel.app/#/open), or play [bad prices](docs/TEST-YOUR-POOL.md) against a copy. [Every call](docs/NEW-POOL.md)
+[Test your plan](https://firebreak-stellar.vercel.app/#/plan). [Open a test pool](https://firebreak-stellar.vercel.app/#/open), or play [bad prices](docs/TEST-YOUR-POOL.md) against a copy, also [on every pull request](docs/TEST-YOUR-POOL.md#check-it-on-every-pull-request). [Every call](docs/NEW-POOL.md)
 
 If you lend, [the check page](https://firebreak-stellar.vercel.app/#/check) shows which of the 15 opened pools hold your money and how each checks a price.
 
