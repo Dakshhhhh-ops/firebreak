@@ -21,9 +21,16 @@ try {
   const experiments = ["#/risk", "#/resilience"];
   routes.push(...experiments);
   await page.keyboard.press("Escape");
+  // Safari doesn't focus a button that is clicked. Escape has to close the menu there too.
+  await menu.evaluate(b => b.addEventListener("mousedown", e => e.preventDefault()));
 
   for (const width of [360, 768, 961, 1366]) {
     await page.setViewportSize({ width, height: 800 });
+    await page.evaluate(() => document.activeElement.blur());
+    await menu.click();
+    assert.equal(await menu.getAttribute("aria-expanded"), "true", width + " the menu opens");
+    await page.keyboard.press("Escape");
+    assert.equal(await menu.getAttribute("aria-expanded"), "false", width + " Escape closes the menu");
     for (const hash of routes) {
       const where = width + " " + hash, before = await page.title(), from = new URL(page.url()).hash || "#/overview";
       const link = page.locator('.mast a[href="' + hash + '"]:visible').last();
