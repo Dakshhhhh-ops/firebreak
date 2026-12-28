@@ -1,0 +1,97 @@
+name: model-long
+# The long run of docs/MODEL.md: simulated users on the contracts and in the second program, always
+# with new seeds. They come from the hash of a ledger that is named here before it exists.
+on:
+  push:
+    branches: [sim-model]
+    paths: [.github/workflows/model-long.yml]
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+defaults:
+  run:
+    shell: bash # a failure on the left of a pipe counts too
+env:
+  CARGO_PROFILE_DEV_OPT_LEVEL: 2 # the tests interpret contract files, which is slow without
+  LEDGER: 66225200
+jobs:
+  run:
+    name: job ${{ matrix.job }}, ${{ matrix.code }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { job: 1, code: native }
+          - { job: 2, code: native }
+          - { job: 3, code: native }
+          - { job: 4, code: built }
+          - { job: 5, code: built }
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - run: sha256sum contracts/firebreak-door/src/lib.rs deployments/wasm/*.wasm contracts/firebreak-door/src/test/{compare,reference}.rs
+      - run: cargo test --locked -p firebreak-door --no-run
+      - name: All 13 months of prices
+        run: |
+          zcat crates/backfill/data/calibration.csv.gz crates/backfill/data/holdout.csv.gz > "$RUNNER_TEMP/prices.csv"
+          echo "FIREBREAK_PRICES=$RUNNER_TEMP/prices.csv" >> "$GITHUB_ENV"
+      - if: matrix.code == 'built'
+        run: echo "FIREBREAK_WASM_DIR=$PWD/deployments/wasm" >> "$GITHUB_ENV"
+      - name: Wait for the ledger, up to an hour
+        run: |
+          for _ in $(seq 120); do
+            hash=$(curl -s "https://horizon.stellar.org/ledgers/$LEDGER" | jq -r '.hash // empty') && [ -n "$hash" ] && break
+            sleep 30
+          done
+          [ -n "$hash" ]
+          echo "ledger $LEDGER has hash $hash"
+          echo "HASH=$hash" >> "$GITHUB_ENV"
+      # To repeat a part: its seed, the same three settings and the same code. The seed is the first 15 hexadecimal
+      # digits of the sha256 of "<hash>:<job>:<part>".
+      - name: 32 parts, four at a time
+        env:
+          PROPTEST_CASES: 100
+          MODEL_STEPS: 300
+          PROPTEST_MAX_SHRINK_TIME: 600000
+          JOB: ${{ matrix.job }}
+        run: |
+          part() {
+            seed=$((16#$(printf '%s:%s:%s' "$HASH" "$JOB" "$1" | sha256sum | cut -c1-15)))
+            PROPTEST_RNG_SEED=$seed cargo test --locked -q -p firebreak-door contracts_and_reference_agree -- --nocapture \
+              > "part-$1.txt" 2>&1 || echo "FAILED: job $JOB, part $1, seed $seed" >> "part-$1.txt"
+            grep -E '^seed|^FAILED' "part-$1.txt"
+          }
+          export -f part
+          seq 32 | xargs -P 4 -I{} bash -c 'part {}'
+      - name: Count
+        if: always()
+        run: bash scripts/count-model-run.sh part-*.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: job-${{ matrix.job }}
+          path: part-*.txt
+          retention-days: 90
+  count:
+    name: all jobs together
+    needs: run
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: job-*
+          path: jobs
+      - name: Every line, to be saved in the repo
+        run: grep -hE '^seed|^FAILED' jobs/job-*/part-*.txt | sort -V
+      - run: LEAST=1000000 bash scripts/count-model-run.sh jobs/job-*/part-*.txt

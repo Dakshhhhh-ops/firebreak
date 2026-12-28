@@ -1,0 +1,57 @@
+# A second program that must agree with the contract
+
+**The question:** is every answer of the [price door](DOOR.md) the right one, and is every balance right to the last unit?
+
+We wrote the rules of Blend's pool and of the door a second time, as a plain program: [`reference.rs`](../contracts/firebreak-door/src/test/reference.rs). Then ten simulated users act at random on Blend's own pool file with the door in charge, and in the second program at the same time. After every call both must have given the same answer, and everybody must own the same. One unit of difference stops the run: [`compare.rs`](../contracts/firebreak-door/src/test/compare.rs).
+
+**How independent is it?** The second program was written from the rules: Blend's published code, [DOOR.md](DOOR.md) and [SPEC.md](SPEC.md). Its author had read version 1 of the door's contract, and not version 2, which is the one compared here. It calls none of the contracts' functions. A rule that is wrong in the documents is wrong in both, and this test can't see it.
+
+These are simulated users, run by us. It is a test, not a sign that anybody wants this.
+
+## What happens in a run
+
+- **Users** deposit, withdraw, pledge collateral, take it back, borrow, repay, take flash loans, start and take over liquidations, and end their own. One to three requests at a time, through the door and straight at the pool. Many amounts are the largest that may pass, and up to two units more or less.
+- **Prices** are recorded ones from mainnet, 13 months of Reflector's feed. We mix in false ones: at one source or several, missing, too old, from the future, in the wrong order, and exactly at the limit of a rule.
+- **The owner** changes ceilings, policies and Blend's settings, hands the pool back and installs the door again. Sometimes the policy engine is gone.
+- **Compared after every call:** the answer with its number or reason, the recorded event, all tokens and allowances, all positions, all auctions, the pool's books and settings, its admin, the door's rules, and what counts against each ceiling.
+
+## The rules of the long run
+
+Written and committed before the run.
+
+1. At least 1,000,000 compared calls, on the native code and on the built files. The calls that set up each case are compared too, but don't count.
+2. The seeds come from the hash of mainnet ledger 66225200, which did not exist yet when this was committed. Nobody can pick a nice run.
+3. **Failure:** any difference, in any job. A job that breaks off for another reason counts as disturbed, and is listed with its reason, and runs again with the same seeds. We publish every run.
+4. The run shows nothing about an answer that never came up. So each job must meet, at the door, accepted calls, all six reasons for a refusal, a call above the ceiling, a fill that wasn't alone and a door that isn't installed. Otherwise it fails.
+5. How much: five jobs side by side, three on the native code and two on the built files, each with 32 parts of 100 cases with up to 300 steps. The mix of steps doesn't change after this commit. All 13 months of prices.
+
+[The job](../.github/workflows/model-long.yml) waits for the ledger, works out its seeds and runs. One part alone can be repeated with its seed:
+
+```
+PROPTEST_RNG_SEED=<seed> PROPTEST_CASES=100 MODEL_STEPS=300 cargo test --locked -p firebreak-door contracts_and_reference_agree -- --nocapture
+```
+
+The job also sets `FIREBREAK_PRICES` to the file with 13 months of prices, and for the built files `FIREBREAK_WASM_DIR` to `deployments/wasm`. A small version, two cases that are always the same, runs with every `cargo test`.
+
+## What it can't see
+
+- A rule that DOOR.md, SPEC.md or our reading of Blend has wrong. Both programs follow it.
+- A mistake that needs something the simulated users never do. The planted mistakes below show some of these.
+- Blend's insurance fund and the price sources are stand-ins of ours. The pool, the door and the engine are real.
+- Signatures are given or missing as a whole. What exactly a signature covers has [tests of its own](DOOR-ATTACKS.md#in-the-middle-of-a-request).
+- Left out: BLND rewards, new assets and changed settings of an asset, more than one second source per asset, costs and size limits, and data that expires.
+- When a call stops without an error number, both sides must stop, but we don't compare why.
+
+## Would it notice a mistake?
+
+We put 89 known mistakes into the code, one at a time, and let only this comparison look: 100 cases for each, about 10,800 calls. 61 are in the door, 23 in the rule library, and five in the second program itself. It found 74, all five in the second program among them ([run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52187819041), on the code of the long run). To count them again: `node scripts/mutants/compare.ts`, with `PROPTEST_CASES=100 MODEL_STEPS=300`.
+
+| Missed | Why |
+|---|---|
+| C10 to C20, without C11 | These rules reopen a pool or run the automatic stop. The door never uses them |
+| C07, C11 | They need more than one second source |
+| D37 | With Blend it changes nothing: a request can't leave somebody with an asset it doesn't name |
+| D44 | It needs amounts that these tokens can't have |
+| D51 | Chance. It shows only if the pool was offered to the owner instead of the door, just before `install`. Of four rounds, two found it |
+
+Other tests in this repo catch each of these: [MUTANTS.md](MUTANTS.md).
