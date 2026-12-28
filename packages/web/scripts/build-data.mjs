@@ -140,7 +140,7 @@ async function whoNeedsIt() {
   if (!file || !existsSync(root + script)) return null;
   const { count, checked } = (await import(new URL(`../../../${script}`, import.meta.url))).compute(), { read_at, pools } = json(dir + file);
   return {
-    usd: count.main.usd, returned: count.main.returned_usd, protocols: count.main.protocols, cases: count.main.cases, largest: checked.all.cases, refused: checked.refused.cases,
+    usd: count.main.usd, returned: count.main.returned_usd, protocols: count.main.protocols, cases: count.main.cases, largest: checked.all.cases, refused: checked.refused.cases, at_real_prices: checked.real_prices.refused.cases,
     supplied_usd: pools.filter((p) => p.lends).reduce((n, p) => n + p.supplied_usd, 0),
     // On Precept's code a small lock would fit, but docs/DOOR.md says what it costs the owners, and that we don't recommend it.
     read_at, pools: pools.map(({ name, lends, lock, code }) => ({ name, lends, lock: code === "Precept" && lock === "door+switch" ? "not advised" : lock })),

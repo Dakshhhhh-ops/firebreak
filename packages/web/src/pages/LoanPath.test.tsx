@@ -19,8 +19,8 @@ test.skipIf(!worstJson)("each recorded loan stops where its record says, and the
 });
 
 test.skipIf(!worstJson)("the frame says which lock was asked, which question said no and what left the pool", () => {
-  expect(plain(0)).toMatch(/Recorded with the new version of the lock .*Three times yes\. The pool pays \$0\.80/);
-  expect(plain(1)).toMatch(/Recorded with the first version of the lock .*\$1,000 .* \$106\.74 and \$1\.06 No .*Not asked .*Not asked Question 1 says no\. The pool pays \$0 .*without a lock paid \$1,000/);
+  expect(plain(0)).toMatch(/Recorded with today&#x27;s lock .*Three times yes\. The pool pays \$0\.80/);
+  expect(plain(1)).toMatch(/Recorded with the first lock .*\$1,000 .* \$106\.74 and \$1\.06 No .*Not asked .*Not asked Question 1 says no\. The pool pays \$0 .*without a lock paid \$1,000/);
   expect(plain(2)).toMatch(/\$98\.57 on tokens worth \$1\.62 .*Lowest: \$1\.06 No Question 3 says no\. The pool pays \$0 .*no check 3, paid \$98\.57/);
   expect(plain(3)).toMatch(/Lowest: \$106\.74 Three times yes\. The pool pays the thief \$98\.57 .*we wrote the 20 false prices faster/);
 });

@@ -29,8 +29,8 @@ export function loans(): Loan[] {
   const { sudden, held } = worst, asked = sudden.present.usd, february = run.loans[1];
   return [
     { lock: "new", name: "True price", prices: [truth, truth], low: truth, asked: honest.usd, worth, step: honest, note: "An honest loan goes through, in one transaction." },
-    { lock: "first", name: "One source lies", prices: [price(door.prices.bad), price(door.prices.normal)], asked: february.open.usd, worth: (Number(door.collateral) / 1e7) * door.prices.normal, stop: 0, lie: true, step: february.door, other: february.open, note: "The new version has the same first check. An equal pool without a lock paid" },
-    { lock: "new", name: "Both lie, suddenly", prices: [lie, lie], low: truth, asked, worth, stop: 2, lie: true, step: sudden.new, other: sudden.present, note: "An equal pool with the first version of the lock, which has no check 3, paid" },
+    { lock: "first", name: "One source lies", prices: [price(door.prices.bad), price(door.prices.normal)], asked: february.open.usd, worth: (Number(door.collateral) / 1e7) * door.prices.normal, stop: 0, lie: true, step: february.door, other: february.open, note: "Today's lock has the same first check. An equal pool without a lock paid" },
+    { lock: "new", name: "Both lie, suddenly", prices: [lie, lie], low: truth, asked, worth, stop: 2, lie: true, step: sudden.new, other: sudden.present, note: "An equal pool with the first lock, which has no check 3, paid" },
     { lock: "new", name: "Both lie for 95 minutes", prices: [lie, lie], low: lie, asked, worth, lie: true, step: held, note: "The lock pays the thief: no true price is left to compare with. For this record we wrote the 20 false prices faster." },
   ];
 }
@@ -51,7 +51,7 @@ export function LoanPath({ start = 2 }: { start?: number }) {
         {all.map((o, i) => <label key={o.name}><input type="radio" name="loan" checked={i === at} onChange={() => setAt(i)} /><span>{o.name}</span></label>)}
       </div>
       <div className={`track${bad ? " bad" : ""}`}>
-        <p className="kicker">{l.lock === "first" ? "Recorded with the first version of the lock" : "Recorded with the new version of the lock"}</p>
+        <p className="kicker">{l.lock === "first" ? "Recorded with the first lock" : "Recorded with today's lock"}</p>
         <p className="ask"><span>Somebody asks for</span> <strong>{money(l.asked)}</strong> <span>on tokens worth {money(l.worth)}</span></p>
         <ol>
           {checks.map(([question, answer], i) => {

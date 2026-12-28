@@ -69,9 +69,9 @@ export function Proof() {
           <p className="lede">Press the button and your own browser asks Stellar's public servers about each claim, now. Nothing goes through a server of ours.</p>
           <div><button className="primary" disabled={busy} onClick={() => void run(all)}>{busy ? `Checking, ${done} of ${all.length} done` : done === all.length ? "Check everything again" : `Check all ${all.length} claims now`}</button></div>
           <p role="status">{!busy && done > 0 && <><strong>{count("pass")} confirmed, {count("fail")} failed, {count("unknown")} couldn't be checked.</strong> {count("unknown") > 0 && "\"Couldn't check\" means a server didn't answer or no longer has the data. It confirms nothing."}</>}</p>
-          <p className="fine"><b>"Confirmed" means the record says what we say,</b> also about our losses. It doesn't mean Firebreak is safe: nobody outside has audited it. Each claim about the lock names its version.</p>
+          <p className="fine"><b>"Confirmed" means the record says what we say,</b> also about our losses. It doesn't mean Firebreak is safe: nobody outside has audited it. Each claim about a lock says which one: today's, or the first.</p>
           {last && <Receipt id={last} r={results[last]} />}
-          {story.calls && <Big facts={[{ n: story.calls, words: "test calls, none broke the lock's rules", beside: "Our own tests, on version 2 of the lock", href: `${REPO}/blob/main/docs/VERIFICATION.md#what-we-tested` }]} />}
+          {story.calls && <Big facts={[{ n: story.calls, words: "test calls, none broke the lock's rules", beside: "Our own tests, on the first lock", href: `${REPO}/blob/main/docs/VERIFICATION.md#what-we-tested` }]} />}
         </div>
         <section className="board" aria-labelledby="board">
           <h2 id="board">{all.length} claims. Press one, or check them all.</h2>
@@ -99,7 +99,7 @@ export function Proof() {
               </li>
             );
           })}</ol>
-          {part === "lock" && <p>We sent {int(SIMULATED.requests)} simulated loan requests to our two locks in front of Blend's own pool code, and every answer was the one our arithmetic had predicted. That shows that contract and arithmetic agree. It is not that many different attacks, and the new lock ran from its source, not from the built file. <a href={SIMULATED.run}>The run</a>.</p>}
+          {part === "lock" && <p>We sent {int(SIMULATED.requests)} simulated loan requests to our two locks in front of Blend's own pool code, and every answer was the one our arithmetic had predicted. That shows that contract and arithmetic agree. It is not that many different attacks, and today's lock ran from its source, not from the built file. <a href={SIMULATED.run}>The run</a>.</p>}
         </Section>
       ))}
       <Section id="more" title="What this page can't show">
