@@ -36,7 +36,7 @@ const NO_BOX: Answer = Err(Some(BoxError::NoBox as u32));
 /// Which of the box's two functions.
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Way {
-    Door,
+    Through,
     Direct,
 }
 use Way::*;
@@ -58,7 +58,7 @@ fn ask(t: &T, b: &BoxClient, who: &Account, way: Way, list: &Requests) -> Code {
     let args: Vec<Val> = (&b.address, user, user, &requests).into_val(e);
     let path = [&t.door.address, &t.w.pool.address];
     let (func, path) = match way {
-        Door => ("submit", &path[..]),
+        Through => ("submit", &path[..]),
         Direct => ("submit_direct", &path[1..]),
     };
     t.tree(user, path, "submit", &args, list, |inside| {
@@ -70,13 +70,14 @@ fn ask(t: &T, b: &BoxClient, who: &Account, way: Way, list: &Requests) -> Code {
         };
         e.set_auths(&[who.sign(e, &root)]);
     });
+    let was = t.w.status();
     let r = match way {
-        Door => code(b.try_submit(&requests)),
+        Through => code(b.try_submit(&requests)),
         Direct => code(b.try_submit_direct(&requests)),
     };
     e.mock_all_auths();
     if t.door.installed() {
-        assert_eq!(t.w.status(), t.rest);
+        assert!([was, t.rest].contains(&t.w.status()));
     }
     r
 }
@@ -96,7 +97,7 @@ fn loan(t: &T) -> BoxClient<'static> {
         (SUPPLY_COLLATERAL, &t.w.ustry, 1_000),
         (BORROW, &t.w.usdc, 600),
     ];
-    assert_eq!(ask(t, &b, &t.spare, Door, &start), Ok(()));
+    assert_eq!(ask(t, &b, &t.spare, Through, &start), Ok(()));
     b
 }
 
@@ -117,18 +118,41 @@ fn collateral_cant_leave_the_box_at_a_false_price() {
         let out = [(WITHDRAW_COLLATERAL, &t.w.ustry, 990)];
         let before = look(&t, &b.address, &t.spare.address);
         t.round(BAD);
-        assert_eq!(ask(&t, &b, &t.spare, Door, &out), REFUSED);
+        assert_eq!(ask(&t, &b, &t.spare, Through, &out), REFUSED);
         assert_eq!(ask(&t, &b, &t.spare, Direct, &out), USE_THE_DOOR);
         t.rounds(1, BAD, BAD); // both sources: the worst-price rule in the door
-        assert_eq!(ask(&t, &b, &t.spare, Door, &out), FAILED);
+        assert_eq!(ask(&t, &b, &t.spare, Through, &out), FAILED);
         assert_eq!(ask(&t, &b, &t.spare, Direct, &out), USE_THE_DOOR);
         t.w.e
             .ledger()
             .with_mut(|l| (l.timestamp, l.sequence_number) = (l.timestamp + 7_200, 9_000));
-        assert_ne!(ask(&t, &b, &t.spare, Door, &out), Ok(())); // no price at all
+        assert_ne!(ask(&t, &b, &t.spare, Through, &out), Ok(())); // no price at all
         assert_ne!(ask(&t, &b, &t.spare, Direct, &out), Ok(()));
         assert_eq!(look(&t, &b.address, &t.spare.address), before);
     }
+}
+
+/// Blend's own rule can make a pool on ice active again (docs/DOOR.md). The pool then
+/// lends to anybody until somebody closes it, but a box still waits for the door.
+#[test]
+fn a_box_waits_for_the_door_when_blend_lifts_the_ice() {
+    let t = setup();
+    let b = loan(&t);
+    for (queued, status) in [(80, 5), (0, 1)] {
+        t.w.backstop.set_queued(&queued);
+        assert_eq!(t.w.pool.update_status(), status);
+    }
+    t.round(BAD);
+    let before = look(&t, &b.address, &t.spare.address);
+    for list in [
+        [(BORROW, &t.w.usdc, 5_000)],
+        [(WITHDRAW_COLLATERAL, &t.w.ustry, 990)],
+    ] {
+        assert_eq!(ask(&t, &b, &t.spare, Direct, &list), USE_THE_DOOR);
+        assert_eq!(ask(&t, &b, &t.spare, Through, &list), REFUSED);
+    }
+    assert_eq!(look(&t, &b.address, &t.spare.address), before);
+    assert_eq!(t.direct(&t.user, &[(BORROW, &t.w.usdc, 1)]), Ok(()));
 }
 
 /// Every other request that could take something out, on both ways, at a false price.
@@ -152,7 +176,7 @@ fn no_request_gets_around_the_box_at_a_false_price() {
             &[(SUPPLY_COLLATERAL, ustry, 1), (BORROW, usdc, 1)],
         ];
         for list in lists {
-            for way in [Door, Direct] {
+            for way in [Through, Direct] {
                 assert_ne!(ask(&t, &b, &t.spare, way, list), Ok(()), "{way:?} {list:?}");
                 assert_eq!(look(&t, &b.address, &t.spare.address), before);
             }
@@ -186,7 +210,7 @@ fn only_the_box_itself_can_move_its_position() {
                 assert!(r.is_err(), "{path:?}");
             }
             // Somebody else can't use the box, on any way.
-            for way in [Door, Direct] {
+            for way in [Through, Direct] {
                 assert!(ask(&t, &b, &t.user, way, &leave(&t)).is_err());
             }
             e.set_auths(&[]);
@@ -222,8 +246,8 @@ fn a_loan_without_a_box_is_refused() {
         // The same code with the same arguments, but not from the switch.
         let args = (&t.spare.address, &t.w.pool.address, &t.switch.address);
         let copy = BoxClient::new(e, &e.register(CODE, args));
-        assert_eq!(ask(&t, &copy, &t.spare, Door, &[bring, borrow]), FAILED);
-        assert_eq!(ask(&t, &copy, &t.spare, Door, &[bring]), Ok(()));
+        assert_eq!(ask(&t, &copy, &t.spare, Through, &[bring, borrow]), FAILED);
+        assert_eq!(ask(&t, &copy, &t.spare, Through, &[bring]), Ok(()));
         // A real box, but somebody else pays. Here everybody signs everything.
         let requests = t.requests(&[bring, borrow]);
         let (user, spare) = (&t.user.address, &t.spare.address);
@@ -232,7 +256,7 @@ fn a_loan_without_a_box_is_refused() {
         let r = t.door.try_submit(user, spare, spare, &requests);
         assert_eq!(answer(r), NO_BOX);
         assert_eq!(t.holds(&t.spare).0, 0);
-        assert_eq!(ask(&t, &real, &t.spare, Door, &[bring, borrow]), Ok(()));
+        assert_eq!(ask(&t, &real, &t.spare, Through, &[bring, borrow]), Ok(()));
     }
 }
 
@@ -262,14 +286,14 @@ fn an_honest_loan_from_the_first_day_to_the_last() {
             let good = |way, kind, asset, n| {
                 assert_eq!(ask(&t, &b, &t.spare, way, &[(kind, asset, n)]), Ok(()));
             };
-            good(Door, SUPPLY_COLLATERAL, ustry, 100);
+            good(Through, SUPPLY_COLLATERAL, ustry, 100);
             let straight = ask(&t, &b, &t.spare, Direct, &[(SUPPLY_COLLATERAL, ustry, 1)]);
             assert_eq!(straight.is_ok(), t.rest == ON_ICE); // as without a box
             good(Direct, REPAY, usdc, 100);
-            good(Door, REPAY, usdc, 50);
-            good(Door, WITHDRAW_COLLATERAL, ustry, 200);
-            good(Door, BORROW, usdc, 50);
-            good(Door, SUPPLY, ustry, 7); // a deposit that is no collateral
+            good(Through, REPAY, usdc, 50);
+            good(Through, WITHDRAW_COLLATERAL, ustry, 200);
+            good(Through, BORROW, usdc, 50);
+            good(Through, SUPPLY, ustry, 7); // a deposit that is no collateral
             match trouble {
                 0 => {}
                 1 => t.round(BAD),
@@ -284,18 +308,18 @@ fn an_honest_loan_from_the_first_day_to_the_last() {
             good(Direct, REPAY, usdc, 10);
             good(Direct, WITHDRAW, ustry, 7);
             if trouble < 5 {
-                good(Door, REPAY, usdc, 10);
-                good(Door, SUPPLY_COLLATERAL, ustry, 10);
+                good(Through, REPAY, usdc, 10);
+                good(Through, SUPPLY_COLLATERAL, ustry, 10);
             }
             for way in if trouble < 5 {
-                &[Direct, Door][..]
+                &[Direct, Through][..]
             } else {
                 &[Direct]
             } {
-                if *way == Door {
+                if *way == Through {
                     // Again in the same box, with a deposit of collateral and no debt.
-                    good(Door, SUPPLY_COLLATERAL, ustry, 10);
-                    good(Door, WITHDRAW_COLLATERAL, ustry, 5_000);
+                    good(Through, SUPPLY_COLLATERAL, ustry, 10);
+                    good(Through, WITHDRAW_COLLATERAL, ustry, 5_000);
                 } else {
                     assert_eq!(ask(&t, &b, &t.spare, *way, &leave(&t)), Ok(()));
                 }
@@ -320,7 +344,7 @@ fn a_box_outlives_its_lock() {
         let b = loan(&t);
         t.round(BAD);
         t.door.give_back(&t.owner);
-        assert_eq!(ask(&t, &b, &t.spare, Door, &leave(&t)), FAILED);
+        assert_eq!(ask(&t, &b, &t.spare, Through, &leave(&t)), FAILED);
         assert_eq!(
             ask(&t, &b, &t.spare, Direct, &[(WITHDRAW_COLLATERAL, ustry, 1)]),
             Ok(())
@@ -378,9 +402,9 @@ fn a_box_is_liquidated_like_everybody() {
         assert_eq!(t.through(&other, &[own]), DONE);
         assert_eq!(t.through(&other, &[fill(20)]), NO_BOX);
         let theirs = open(&t, &t.user.address);
-        assert_eq!(ask(&t, &theirs, &t.user, Door, &[own]), Ok(()));
+        assert_eq!(ask(&t, &theirs, &t.user, Through, &[own]), Ok(()));
         assert_eq!(ask(&t, &theirs, &t.user, Direct, &[fill(20)]), USE_THE_DOOR);
-        assert_eq!(ask(&t, &theirs, &t.user, Door, &[fill(20)]), Ok(()));
+        assert_eq!(ask(&t, &theirs, &t.user, Through, &[fill(20)]), Ok(()));
         assert_eq!(t.direct(&other, &[fill(100)]), Ok(()));
         let p = look(&t, &b.address, &t.spare.address).0;
         assert_eq!((p.liabilities.len(), p.collateral.len()), (0, 0));
@@ -413,16 +437,19 @@ fn the_user_can_end_a_liquidation_of_the_box() {
             let bring = (kind, asset, n);
             let cancel = (DELETE_AUCTION, &b.address, 0);
             assert_eq!(ask(&t, &b, &t.spare, Direct, &[bring, cancel]), FAILED);
-            assert_eq!(ask(&t, &b, &t.spare, Door, &[bring]), FAILED);
+            assert_eq!(ask(&t, &b, &t.spare, Through, &[bring]), FAILED);
             let out = (WITHDRAW_COLLATERAL, &t.w.ustry, 1);
-            assert_eq!(ask(&t, &b, &t.spare, Door, &[bring, cancel, out]), REFUSED);
-            assert_eq!(ask(&t, &b, &t.spare, Door, &[bring, cancel]), Ok(()));
+            assert_eq!(
+                ask(&t, &b, &t.spare, Through, &[bring, cancel, out]),
+                REFUSED
+            );
+            assert_eq!(ask(&t, &b, &t.spare, Through, &[bring, cancel]), Ok(()));
             assert!(t.w.pool.try_get_auction(&0, &b.address).is_err());
             // Back to where it was, for the second way.
             t.rounds(20, ONE, ONE);
             if kind == REPAY {
                 let again = [(BORROW, &t.w.usdc, 550)];
-                assert_eq!(ask(&t, &b, &t.spare, Door, &again), Ok(()));
+                assert_eq!(ask(&t, &b, &t.spare, Through, &again), Ok(()));
             }
         }
     }
@@ -511,7 +538,7 @@ fn everybody_has_one_box_of_their_own() {
         (SUPPLY_COLLATERAL, &t.w.ustry, 100),
         (BORROW, &t.w.usdc, 50),
     ];
-    assert_eq!(ask(&t, &other, &t.user, Door, &start), Ok(()));
+    assert_eq!(ask(&t, &other, &t.user, Through, &start), Ok(()));
     assert_eq!(ask(&t, &other, &t.user, Direct, &leave(&t)), Ok(()));
     assert_eq!(look(&t, &b.address, &t.spare.address).0, before);
     // Used every 30 days it never expires, and after that anybody can bring it back.
@@ -572,7 +599,7 @@ fn a_contract_can_be_the_user() {
             let requests = t.requests(list);
             let args: Vec<Val> = (&b.address, me, me, &requests).into_val(e);
             let (func, path) = match way {
-                Door => ("submit", &[door, pool][..]),
+                Through => ("submit", &[door, pool][..]),
                 Direct => ("submit_direct", &[pool][..]),
             };
             let deeper = allows(&t, path, &args, pays, me);
@@ -589,12 +616,12 @@ fn a_contract_can_be_the_user() {
             team.runs() == vec![e, 1]
         };
         let start = [(SUPPLY_COLLATERAL, ustry, 1_000), (BORROW, usdc, 600)];
-        assert!(go(Door, &start, &[(ustry, 1_000)]));
+        assert!(go(Through, &start, &[(ustry, 1_000)]));
         assert_eq!(t.w.balance(me, usdc), 10_600 * UNIT);
         t.round(BAD);
         let before = look(&t, &b.address, me);
         let out = [(WITHDRAW_COLLATERAL, ustry, 990)];
-        assert!(!go(Door, &out, &[]) && !go(Direct, &out, &[]));
+        assert!(!go(Through, &out, &[]) && !go(Direct, &out, &[]));
         assert_eq!(look(&t, &b.address, me), before);
         assert!(go(Direct, &leave(&t), &[(usdc, 5_000)]));
         let p = look(&t, &b.address, me).0;
@@ -664,11 +691,11 @@ fn nobody_can_use_the_boxs_consent_before_the_door_does() {
 
         let before = look(&t, &b.address, &t.spare.address);
         aim(&b.address, &t.spare.address);
-        assert_eq!(ask(&t, &b, &t.spare, Door, &out), REFUSED);
+        assert_eq!(ask(&t, &b, &t.spare, Through, &out), REFUSED);
         assert_eq!(look(&t, &b.address, &t.spare.address), before);
         t.rounds(1, ONE, ONE); // and at a good price the door finds the consent gone
         assert_eq!(
-            ask(&t, &b, &t.spare, Door, &[(BORROW, &t.w.usdc, 1)]),
+            ask(&t, &b, &t.spare, Through, &[(BORROW, &t.w.usdc, 1)]),
             Ok(())
         );
         let small = [(WITHDRAW_COLLATERAL, ustry, 1)];
@@ -680,7 +707,7 @@ fn nobody_can_use_the_boxs_consent_before_the_door_does() {
         );
         sly.aim(&t.w.pool.address, &args.into_val(e));
         let before = look(&t, &b.address, &t.spare.address);
-        assert_eq!(ask(&t, &b, &t.spare, Door, &small), FAILED);
+        assert_eq!(ask(&t, &b, &t.spare, Through, &small), FAILED);
         assert_eq!(look(&t, &b.address, &t.spare.address), before);
     }
 }
@@ -791,12 +818,12 @@ fn a_call_from_a_box_fits_into_a_transaction() {
             (BORROW, &w.xlm, 1),
             (WITHDRAW_COLLATERAL, &w.ustry, 1),
         ];
-        measure("done", Door, &list, Ok(()));
+        measure("done", Through, &list, Ok(()));
         let pay = [(REPAY, &w.usdc, 1)];
-        measure("repaid through the door", Door, &pay, Ok(()));
+        measure("repaid through the door", Through, &pay, Ok(()));
         measure("repaid straight", Direct, &pay, Ok(()));
         t.round(ONE * 2);
-        measure("refused", Door, &list, REFUSED);
+        measure("refused", Through, &list, REFUSED);
     }
 }
 
@@ -859,7 +886,7 @@ fn random_calls_take_nothing_that_covers_a_debt() {
                 .iter()
                 .map(|(kind, asset, n)| (*kind, t.assets()[*asset], *n))
                 .collect();
-            let way = if door { Door } else { Direct };
+            let way = if door { Through } else { Direct };
             let r = ask(&t, &b, &t.spare, way, &list);
             let after = position();
             if r.is_err() {

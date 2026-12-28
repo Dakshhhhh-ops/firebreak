@@ -20,8 +20,8 @@ pub mod pool {
 }
 
 /// Blend's requests with which no collateral leaves and no debt comes: deposit, withdraw
-/// a deposit, add collateral, repay, cancel one's own liquidation.
-const HARMLESS: [u32; 5] = [0, 1, 2, 5, 9];
+/// a deposit, add collateral, repay.
+const HARMLESS: [u32; 4] = [0, 1, 2, 5];
 
 /// The switch shows this number while a door is in charge.
 const CLOSED: i128 = i128::MAX;
@@ -82,8 +82,7 @@ impl LoanBox {
     pub fn submit(e: Env, requests: Vec<pool::Request>) -> Result<(), Error> {
         let (me, user, pool, switch) = signed(&e);
         let door = LockClient::new(&e, &switch.get_admin());
-        // One consent, for exactly this call. If anybody else used it up, the door's own
-        // call fails and so does this one.
+        // One consent, for exactly this call. If somebody else uses it, the door's fails.
         let context = ContractContext {
             contract: pool.address,
             fn_name: symbol_short!("submit"),

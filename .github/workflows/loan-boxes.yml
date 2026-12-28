@@ -55,6 +55,7 @@ jobs:
     needs: build
     strategy:
       fail-fast: false
+      max-parallel: 3
       matrix:
         code: [source, built]
         pool: [blend-v2, blnt-v3]
@@ -84,6 +85,7 @@ jobs:
         run: PROPTEST_CASES=400 cargo test --locked -p firebreak-switch -p firebreak-door --features boxes,worst-price boxes::random -- --nocapture
 
   before:
+    needs: test
     strategy:
       fail-fast: false
       matrix:
