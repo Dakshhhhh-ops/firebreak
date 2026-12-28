@@ -1,0 +1,28 @@
+{
+  "name": "@firebreak/adapter",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Lets an app built on Blend's toolkit use pools that have the Firebreak lock",
+  "license": "MIT",
+  "engines": { "node": ">=22.18" },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": ["dist"],
+  "scripts": {
+    "prepack": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "tsc --noEmit && node --test test/adapter.test.ts"
+  },
+  "peerDependencies": {
+    "@blend-capital/blend-sdk": "^4.0.0",
+    "@stellar/stellar-sdk": "^17.4.0"
+  },
+  "devDependencies": {
+    "@blend-capital/blend-sdk": "4.0.0",
+    "@stellar/stellar-sdk": "17.4.0",
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.0"
+  },
+  "overrides": { "axios": "^1.22.0" }
+}

@@ -1,3 +1,4 @@
+import { PageHead } from "../PageHead";
 import { useState } from "react";
 import saved from "../generated/risk.json";
 import { assess, bands, initial, type Snapshot } from "./lib/risk";
@@ -10,19 +11,18 @@ const sample = saved as Snapshot | null;
 export function Risk() {
   const [settings, set] = useState(initial);
   const report = sample && assess(sample, settings);
-  if (!sample || !report) return <div className="page-head"><h1>Market risk unavailable</h1>
-    <p>Missing, stale or inconsistent evidence. Capture a new snapshot before judging this market.</p></div>;
+  if (!sample || !report) return <PageHead tool="risk"><h1>Market risk unavailable</h1>
+    <p>Missing, stale or inconsistent evidence. Capture a new snapshot before judging this market.</p></PageHead>;
   const { spread, quotes, book, curve, status } = report;
   const { band, maxGap, required } = settings;
   const total = Number(book.units) / 1e7;
   const scale = Math.max(required, ...curve.map(p => p.amount));
   return <article className="risk">
-    <div className="page-head">
-      <p className="kicker">XLM market risk · Recorded mainnet data</p>
+    <PageHead tool="risk" context="Recorded mainnet data">
       <h1>Do the prices agree, and are there enough bids?</h1>
       <p className="lede">Compare three XLM prices with the USDC bids visible on Stellar. Change the limits to see when a market would fail either check.</p>
       <small>Snapshot · {timestamp(sample.now)} · Ledger {sample.ledger} · Read-only</small>
-    </div>
+    </PageHead>
     <div className="risk-summary" aria-live="polite">
       <div className={status === "Both checks pass" ? "clear" : "warn"}><small>At capture</small><strong>{status}</strong></div>
       <div><small>Price spread</small><strong>{n(spread)} bps</strong></div>

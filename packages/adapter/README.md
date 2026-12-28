@@ -1,0 +1,27 @@
+# Adapter: an app borrows from a locked pool with 8 added lines
+
+A pool with our lock ([the price door](../../docs/DOOR.md)) lends only through the lock, so every app had to change. In Blend's own web app that took [120 lines](../../examples/blend-ui/README.md). With this library (193 lines) it takes 8, and 4 go: [7 in two files](blend-ui/app.patch), one in `package.json`.
+
+```ts
+const stellarRpc = new LockServer(network.rpc, network.opts);   // was: new rpc.Server(...)
+const operation = await stellarRpc.route(operationForThePool);  // not needed with prepareTransaction
+const metadata = await loadPoolMetadata(network, poolId);       // was: PoolMetadata.load(...)
+```
+
+- **It finds the lock on the chain:** the pool's admin, if we know its code and it serves this pool. Other calls stay untouched.
+- **Before signing,** a refusal becomes an error with the reason. It also stops if the lock asks for more rights than the request needs.
+- **The wallet shows the lock's address.**
+
+It talks only to the app's RPC server and holds no key.
+
+**Tried on the test network:** Blend's app [passed all 19 steps](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52263800144) ([log](blend-ui/run.json)): an honest loan [paid](https://stellar.expert/explorer/testnet/tx/ba0b08cecc8efc23a93785847fdf9cb9d437ca0aebb8bf13c42cba75a87f0edd), one at a false price refused before signing. So did [a script](example.ts), after one stop: we had expected a minimum with 7 decimals, and it has 14. Hostile locks we tried only in [tests](test/adapter.test.ts).
+
+## What it can't do
+
+- Show how much may still leave the pool this hour.
+- Find a lock behind [the switch](../../docs/DOOR.md#a-pool-whose-admin-can-only-set-the-status), or one with other code.
+- Agree with the network, where a refused loan counts as a success. The app is told `FAILED`.
+- Leave Blend's toolkit alone: our sentences go into its table of error names.
+- Help contracts that borrow, or wallets that build loans.
+
+It isn't on npm. We tried no real wallet. Nobody at Blend asked for this or has reviewed it.

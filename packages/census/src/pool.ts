@@ -13,6 +13,23 @@ export const KNOWN_V2_POOLS: Record<string, string> = {
   Forex: 'CBYOBT7ZCCLQCBUYYIABZLSEGDPEUWXCUXQTZYOG3YBDR7U357D5ZIRF',
   Etherfuse: 'CDMAVJPFXPADND3YRL4BSM3AKZWCTFMX27GLLXCML3PD62HEQS5FPVAI',
 };
+export type Group = 'Blend v2' | 'BLNT V3' | 'Precept' | 'Scheduled';
+// The pools that have left setup. One that is in setup now was never open: Blend's code has no way back.
+export const DEMAND_POOLS: [Group, string, string][] = [
+  ...Object.entries(KNOWN_V2_POOLS).map(([name, id]): [Group, string, string] => ['Blend v2', name, id]),
+  ['Blend v2', 'Spectra PTs', 'CDZVHCO7LDUJZSME3PJPJXAKT7F6W5IXSOXTJ2QEK3Y2X2CDUREBUMUY'],
+  ['BLNT V3', 'BLNT Fixed', 'CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7'],
+  ['BLNT V3', 'YieldBlent', 'CAUTPSQDAJEUV5XEU3EXFVYRGDJLEJGVTFJCFZCSPTDCREAMZ573VF4D'],
+  ['Precept', 'Precept deJAAA (old)', 'CBTC5WFKELBXV7DOX23IN4B3CQJHPJLJCCSNXIB4EWULKFEOIK7VQULS'],
+  ['Precept', 'Precept deJAAA', 'CBH2ITLUBJ7H5A4ZZOWCUJ6LSXSDVN3LAMKVJ3JWIQ6TT5YCYVNA2LDH'],
+  ['Precept', 'Precept earnUSDC', 'CB3EELUOCAXATRGECNKX4YBOMJ7G3GMDC6C2DFVJ6VLPFO35FHGBBULJ'],
+  ['Precept', 'Precept USPC', 'CAQUAPB65UWMBBXGLANN7PCJ5XI6W2RKNMP6EAD3BIWD2RYEU6G755NZ'],
+  ['Precept', 'Precept XLM (old)', 'CAILFZ2MT74Y6MP6ZM7W7OJ4TQJBH6M7IDRPY3UMKQRCMPBYLGUW7DPF'],
+  ['Precept', 'Precept XLM', 'CDOU4OEOBWACSNAH7T72IAR4JXJDNS4ZFVHT7TWILVKVBOR3DZT3VSK2'],
+  ['Scheduled', 'Blent Covered Pool', 'CCH3BNZWTTBB2AKX6NT5OGKQSWP4UNBIKRTRMRDKKJLPMFKULHQZC3XD'],
+];
+/** The 15 opened pools of the census, as [name, address]. The one that a script opens and closes by the clock is left out. */
+export const OPENED_POOLS: [string, string][] = DEMAND_POOLS.filter(([group]) => group !== 'Scheduled').map(([, name, id]) => [name, id]);
 // Blend's v2 backstops: backstopV2 in blend-utils, and v2.1, which is not in blend-utils; Fixed v2.1's instance names it.
 export const BACKSTOP_V2 = 'CAQQR5SWBXKIGZKPBZDH3KM5GQ5GUTPKB7JAFCINLZBC5WXPJKRG3IM7';
 export const EXTRA_BACKSTOPS = ['CCS4AZ5ORM6VLLPJTJUFRNXWBMHOO3L5WHHRPL2ZMILE35ZDMQFHOQMJ'];

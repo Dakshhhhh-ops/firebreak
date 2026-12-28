@@ -55,6 +55,7 @@ The full study is in [eval/fixed-v2.1-example.md](../eval/fixed-v2.1-example.md)
 **For people who lend in the pool.** Neither tool needs the owners, and neither stops anything.
 - [Alerts](ALERTS.md) to Discord, Telegram or a webhook, from a program you run yourself. Delivery to a real Discord or Telegram is not tested yet.
 - `curl "https://firebreak-stellar.vercel.app/api/verdict"` says `ok`, `would_stop` or `cannot_judge` for each asset, now. Add `?pool=C...` for another Blend v2 pool.
+- `curl "https://firebreak-stellar.vercel.app/api/account?address=G..."` says which of the 15 opened pools hold money of one account, or of a contract (`C...`), and how each of them checks a price. The [check page](https://firebreak-stellar.vercel.app/#/check) shows the same. Our code neither stores nor logs the address. Our host, Vercel, sees it and may log it, and public Stellar servers get it too.
 
 **The live watch.** From the repo root:
 
@@ -203,7 +204,7 @@ Compare the file in `<dir>` or the "Wasm Hash" line the command prints. The file
 
 Contract IDs, WASM hashes and every transaction are in [deployments/testnet.json](../deployments/testnet.json), with what the RPC returned for each in `deployments/evidence/`. IDs change on every fresh deploy, so read them from the file and check them with `make verify`. The price door has its own two pools, in [testnet-door.json](../deployments/testnet-door.json), and [the attack log](ATTACK-LOG.md) another two, in [testnet-attack.json](../deployments/testnet-attack.json). The pool that was open before the door came is in [testnet-switch.json](../deployments/testnet-switch.json).
 
-The recorded steps of the emergency stop, with their transactions, are in [PROOF.md](PROOF.md#the-emergency-stop-and-the-way-in-and-out). On 27 Dec 2026, 22:36 UTC, `bash scripts/verify.sh` ran 1643 checks against the network with 0 failures, the pools of the door, the switch and the attack log included. One recorded read left no transaction, so it can't be checked.
+The recorded steps of the emergency stop, with their transactions, are in [PROOF.md](PROOF.md#the-emergency-stop-and-the-way-in-and-out). On 28 Dec 2026, 11:00 UTC, `bash scripts/verify.sh` ran 1653 checks against the network with 0 failures, the pools of the door, the switch and the attack log included. One recorded read left no transaction, so it can't be checked.
 
 **The ownership route.** The Fixed v2.1 route ran on testnet around midnight UTC, 23 to 24 Dec 2026, on our own pool, with the mainnet admin contract's exact code and a real 4-of-7 multisig: a rehearsal with a spare contract, three signatures refused, the hand-over with four, a stop by an outsider, recovery, the owners overruling Firebreak, and the owners taking control back. One person holds all seven test keys. The recovery there is shortened to a hold of 3 ledgers. Every step is under `status_admin` in the file; the main ones are linked in [PROOF.md](PROOF.md#the-emergency-stop-and-the-way-in-and-out).
 

@@ -9,7 +9,7 @@
 - `scenario.bot[]`: runs of the real bot against the main pool, `{ price, trigger, response_seconds, bot_reported_seconds }`. Seconds are between ledger close times, so they come in steps of about 5.
 - `accounts.multisig` and the seven signer keys belong to `status_admin`, described below.
 - `sandbox.walkthrough[]`: a recorded visitor run, same shape as `scenario.steps`.
-- `deployments/evidence/<hash>.json`: what the RPC returned for each one (envelope, result, meta, diagnostic events).
+- `deployments/evidence/<first character of its hash>.jsonl`, one line each: what the RPC returned for each one (envelope, result, meta, diagnostic events).
 
 IDs change on every `deploy-testnet.sh --fresh`. Read them from the file.
 

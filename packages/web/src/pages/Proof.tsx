@@ -1,12 +1,15 @@
+import { PageHead } from "../PageHead";
 import { useState } from "react";
 import censusJson from "../generated/census.json";
 import deploymentJson from "../generated/deployment.json";
 import doorJson from "../generated/door.json";
 import resultsJson from "../generated/lockresults.json";
 import replayJson from "../generated/replay.json";
+import story from "../generated/story.json";
 import type { Census, Deployment, Replay } from "../lib/data";
 import { Borrowed, claims, type Finding, liveCtx, type LockRecord, type Saved } from "../lib/proof";
-import { Section } from "../ui";
+import { REPO } from "../lib/numbers";
+import { Big, Section } from "../ui";
 
 const all = claims({ deployment: deploymentJson as unknown as Deployment | null, census: censusJson as unknown as Census | null, replay: replayJson as unknown as Replay | null, lock: doorJson as unknown as LockRecord | null, results: resultsJson as unknown as Record<string, Saved> | null });
 const PARTS = {
@@ -36,12 +39,16 @@ export function Proof() {
   const done = all.length - count("none") - count("checking");
   return (
     <>
-      <header className="page-head">
+      <PageHead tool="proof" context="Network receipts">
         <h1>Don't take our word for it</h1>
-        <p className="lede">These are {all.length} of our main claims. Press the button and your own browser asks Stellar's public servers about each one, now. Nothing goes through a server of ours.</p>
+        <Big facts={[
+          { ...(done && !busy ? { n: `${count("pass")} of ${all.length}`, words: "claims passed, just now in your browser" } : { n: String(all.length), words: "claims your own browser can check" }), beside: "A pass means the record says what we say", href: `${REPO}/blob/main/CLAIMS.md` },
+          ...(story.calls ? [{ n: story.calls, words: "test calls, none broke the lock's rules", beside: "Our own tests, on version 2 of the lock", href: `${REPO}/blob/main/docs/VERIFICATION.md#what-we-tested` }] : []),
+        ]} />
+        <p className="lede">Press the button and your own browser asks Stellar's public servers about each one, now. Nothing goes through a server of ours.</p>
         <div><button className="primary" disabled={busy} onClick={() => void run(all)}>{busy ? `Checking, ${done} of ${all.length} done` : done ? "Check everything again" : `Check all ${all.length} claims now`}</button></div>
         <p role="status">{!busy && done > 0 && <><strong>{count("pass")} passed, {count("fail")} failed, {count("unknown")} couldn't be checked.</strong> {count("unknown") > 0 && "\"Couldn't check\" means a server didn't answer or no longer has the data. It is not a pass."}</>}</p>
-      </header>
+      </PageHead>
       {(["lock", "mainnet", "testnet"] as const).map((part) => (
         <Section key={part} id={part} title={PARTS[part][0]} note={<p>{PARTS[part][1]}</p>}>
           <ol className="claims">{all.filter((c) => c.part === part).map((c) => {

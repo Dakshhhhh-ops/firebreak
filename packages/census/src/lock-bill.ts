@@ -5,7 +5,7 @@ import { writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { xdr } from '@stellar/stellar-sdk';
 import { Chain, MAINNET_RPC_BACKUP } from './chain.ts';
-import { CUSHION, YEAR, asking, codeCost, group, json, root, storedBy, type Costs, type Group } from './bill.ts';
+import { CUSHION, YEAR, asking, codeCost, evidence, group, json, root, storedBy, type Costs, type Group } from './bill.ts';
 import { KNOWN_V2_POOLS, SECONDS_PER_LEDGER, poolRow } from './pool.ts';
 
 const COSTS = 'eval/lock-costs.json', RECORD = 'deployments/testnet-switch.json', PAGE = 'eval/lock-bill.md';
@@ -30,7 +30,7 @@ export function lockCalls() {
 
 /** The fee and the work of one recorded transaction. */
 export function work(hash: string) {
-  const f = json(`deployments/evidence/${hash}.json`), env: any = xdr.TransactionEnvelope.fromXDR(f.envelopeXdr, 'base64'), res = env.v1.tx.ext.sorobanData.resources;
+  const f = evidence.get(hash)!, env: any = xdr.TransactionEnvelope.fromXDR(f.envelopeXdr, 'base64'), res = env.v1.tx.ext.sorobanData.resources;
   return { xlm: group([hash]).xlm, instructions: Number(res.instructions), entries: res.footprint.readOnly.length + res.footprint.readWrite.length };
 }
 

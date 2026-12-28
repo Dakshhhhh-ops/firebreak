@@ -1,0 +1,141 @@
+{
+  "started": "2026-12-28T09:19:38.078Z",
+  "finished": "2026-12-28T09:24:28.998Z",
+  "user": "GBHEOSCEWRKQ4CIE6PU3ILWPLAAUI34SZZYMQMVUFB634FX22A7GOBHF",
+  "pool": "CASX5QWD6ZV7HCN7FA4FNZUQLY6WUUAQ7URNCOOYZTSEOCUYKTZXDH63",
+  "lock": "CARCECMN7DRBIK62HURREJA6HS7AONU2THNUXVJKPZ4S4FSPKQ2BXGAS",
+  "lock_code_sha256": "4da09276caaa09cb7599554218168c3f63124e42116e318f81f9c4a0534442c1",
+  "pool_without": "CA7A3ASKROEQUXMFL5EPOPF2DKZCMP75HAUWJIP2BYPD35ECD6PGSO3Y",
+  "steps": [
+    {
+      "copy": "as-it-is",
+      "pool": "without the lock",
+      "what": "Supply 154 XLM",
+      "says": "Transaction submitted successfully!",
+      "hash": "744da8b79e8d9a4184a9db12e11b2355622daae15160f6dd63a649552101e94d"
+    },
+    {
+      "copy": "as-it-is",
+      "pool": "without the lock",
+      "what": "Borrow 10 sUSDC, the preview says \"Your total borrowed: 0 sUSDC -> 10.00 sUSDC\"",
+      "says": "Transaction submitted successfully!",
+      "hash": "9b83790b88002bc3f0b6af75a1d17c9d428bdaf7870a0769d91b216490267da6"
+    },
+    {
+      "copy": "patched",
+      "pool": "without the lock",
+      "what": "Supply 154 XLM",
+      "says": "Transaction submitted successfully!",
+      "hash": "5ab74f65bb531c12117027853065508530c9af7a7ca65ae0513cae0f89dac7e0"
+    },
+    {
+      "copy": "patched",
+      "pool": "without the lock",
+      "what": "Borrow 10 sUSDC, the preview says \"Your total borrowed: 10.00 sUSDC -> 20.00 sUSDC\"",
+      "says": "Transaction submitted successfully!",
+      "hash": "d4d4b8d9bd3a07c7ff086f163123f9484987c909934720a25103ab0180d5950a"
+    },
+    {
+      "copy": "as-it-is",
+      "pool": "with the lock",
+      "what": "opens the page of the pool",
+      "says": "Users must have a collateral value of $1,701.41Z to borrow from this pool"
+    },
+    {
+      "copy": "patched",
+      "pool": "with the lock",
+      "what": "opens the page of the pool",
+      "says": "Users must have a collateral value of $1.00 to borrow from this pool"
+    },
+    {
+      "copy": "as-it-is",
+      "pool": "with the lock",
+      "what": "Supply 154 XLM",
+      "says": "Transaction submitted successfully!",
+      "hash": "70856ba61442db70d7bde7f9cc87ee7b2f10a1fe128256bea60dfa16ce906d96"
+    },
+    {
+      "copy": "as-it-is",
+      "pool": "with the lock",
+      "what": "Borrow 10 sUSDC, not sent",
+      "says": "MinCollateralNotMet"
+    },
+    {
+      "copy": "patched",
+      "pool": "with the lock",
+      "what": "Supply 154 XLM",
+      "says": "Transaction submitted successfully!",
+      "hash": "29f43ad940c93787936c285c6e77a98e0c4da121ef9c09939361eee4ac32c0ce"
+    },
+    {
+      "copy": "patched",
+      "pool": "with the lock",
+      "what": "Borrow 10 sUSDC, the preview says \"Your total borrowed: 0 sUSDC -> 10.00 sUSDC\"",
+      "says": "Transaction submitted successfully!",
+      "hash": "ba0b08cecc8efc23a93785847fdf9cb9d437ca0aebb8bf13c42cba75a87f0edd"
+    },
+    {
+      "copy": "patched",
+      "pool": "with the lock",
+      "what": "Borrow 1000 sUSDC, not sent",
+      "says": "Refused by the lock on this pool. No money has moved. XLM: its price has just jumped, or its two price sources disagree. Try again later."
+    },
+    {
+      "copy": "as-it-is",
+      "pool": "without the lock",
+      "what": "Borrow 1000 sUSDC, the preview says \"Your total borrowed: 20.00 sUSDC -> 1020.00 sUSDC\"",
+      "says": "Transaction submitted successfully!",
+      "hash": "9aeb6728d8903f1d0a077c5fba7d0ede2d50e0130fb8384f573b5ac913ef9c00"
+    },
+    {
+      "copy": "patched",
+      "pool": "without the lock",
+      "what": "Borrow 1000 sUSDC, the preview says \"Your total borrowed: 1020.00 sUSDC -> 2020.00 sUSDC\"",
+      "says": "Transaction submitted successfully!",
+      "hash": "3f79f459d60fe8859999447c8f65550fdf0606dbd220f44ac47e23aa81a29e57"
+    },
+    {
+      "copy": "patched",
+      "pool": "with the lock",
+      "what": "Borrow 10 sUSDC, the price turns false before the button is pressed",
+      "says": "Transaction submission failed! Stellar Error: simulation incorrect: \"Refused by the lock on this pool. No money has moved. XLM: its price has just jumped, or its two price sources disagree. Try again later.\"",
+      "hash": "",
+      "asked": false
+    },
+    {
+      "copy": "patched",
+      "pool": "with the lock",
+      "what": "Borrow 10 sUSDC, the price turns false while the wallet is open",
+      "says": "Transaction submission failed! Stellar Error: Refused by the lock on this pool. No money has moved. XLM: its price has just jumped, or its two price sources disagree. Try again later.",
+      "hash": "a37cbf6dc42616a1a9913fed4883344126e021fdfbfb58807269a414cd2f4048",
+      "asked": true
+    },
+    {
+      "copy": "patched",
+      "pool": "with the lock",
+      "what": "Repay everything, at the false price",
+      "says": "Transaction submitted successfully!",
+      "hash": "58aa3bf539bb204adbcc4088c6d09364c69b4a43cea2f00ad5b02e643fc160b3"
+    },
+    {
+      "copy": "patched",
+      "pool": "with the lock",
+      "what": "Withdraw everything, at the false price",
+      "says": "Transaction submitted successfully!",
+      "hash": "9b4d39b7f442ebd672f64dd84333537f478ea030e9551b51d25269691efcd758"
+    },
+    {
+      "copy": "patched",
+      "pool": "with the lock",
+      "what": "Supply 5000 XLM",
+      "says": "Transaction submitted successfully!",
+      "hash": "854fea07513a119c65a442ea9cdb582dd2b21af65d08bd89a39ba3dbee5f0d68"
+    },
+    {
+      "copy": "patched",
+      "pool": "with the lock",
+      "what": "Borrow 2501 sUSDC, the ceiling is 2500 per hour, not sent",
+      "says": "This is more of one asset than may leave the pool within an hour. Try less, or try again later."
+    }
+  ]
+}

@@ -27,7 +27,7 @@ const record = json('deployments/testnet.json') as {
   status_admin: { contracts: Contracts; steps: Step[] };
   twins?: Twins;
 };
-const door = json('deployments/testnet-door.json') as DoorRecord;
+const door = json('deployments/testnet-door.json') as DoorRecord, attacked = json('deployments/testnet-attack.json') as DoorRecord;
 
 const EXPLORER = 'https://stellar.expert/explorer/testnet';
 
@@ -73,19 +73,20 @@ const proof = [
 const utc = (t: string) => `${day(t)}, ${t.slice(11, 16)} UTC`;
 const link = (text: string, tx: TxEntry) => `[${text}](${EXPLORER}/tx/${tx.hash})`;
 
-/** The README's first proof: the picture and the last loan. docs/PROOF.md has every loan with its transaction. attackOf refuses a record in which one of them ended differently. */
+/** The README's first proof: the picture, and one attack of the attack log that the network itself shows (verify.ts reads its amounts and answers). docs/PROOF.md has every loan of the picture. attackOf refuses a record in which one of them ended differently. */
 function attackBlocks(d: DoorRecord): { short: string[]; loans: string[] } {
-  const run = attackOf(d), asked = d.loans.map((l) => dollars(l.usd)), honest = dollars(run.honest.door.usd), last = run.loans.at(-1)!;
+  const run = attackOf(d), asked = d.loans.map((l) => dollars(l.usd)), honest = dollars(run.honest.door.usd), pair = attacked.pair!;
+  if (!pair.open.ok || pair.straight.ok || !pair.door.ok) throw new Error('testnet-attack.json: the pair ended in another way than README.md says');
   const got = (p: 'open' | 'door') => dollars(run.loans.reduce((n, l) => n + l[p].usd, 0));
   const pool = (p: 'open' | 'door') => `[${p === 'open' ? 'Without' : 'With'} Firebreak](${EXPLORER}/contract/${d.contracts[`${p}_pool`].id})`;
-  const alt = `The same false price hits two equal lending pools. Before it, both pay an honest loan of ${honest}. Then the pool without Firebreak pays the attacker ${got('open')} in ${asked.length} loans, and the pool with it pays ${got('door')}.`, scale = `1/${Math.round(Number(d.loans[0].february_amount) / (Number(d.loans[0].amount) / 1e7))} of February's amounts`;
+  const alt = `The same false price hits two equal lending pools. The one without Firebreak pays the attacker ${got('open')} in ${asked.length} loans, and the one with it pays ${got('door')}.`, scale = `1/${Math.round(Number(d.loans[0].february_amount) / (Number(d.loans[0].amount) / 1e7))} of February's amounts`;
   const picture = `<picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/img/attack-still.svg"><img src="docs/img/attack.svg" width="700" alt="${alt}"></picture>`;
   const short = [
     picture, '',
-    `- Without the lock, the last loan, ${asked.at(-1)}, was ${link('paid', last.open.tx)}.`,
-    `- With the lock, the same loan was ${link('refused', last.door.tx)}.`,
-    `- **Two false price sources still get past it.** Then the lock ${link(`paid ${dollars(run.loss.usd)}`, run.loss.tx)} for collateral worth ${dollars(Number(d.collateral) / 1e7 * d.prices.normal)}.`, '',
-    `This is test money, at ${scale}. An explorer calls the refused loan "successful", because the lock answered "refused" and moved no money. [Our proof page](https://firebreak-stellar.vercel.app/#/proof) checks that answer against the ledger, also in January, when public servers have dropped it. [Every loan](docs/PROOF.md#the-price-door)`,
+    "The picture is [February's loans](docs/PROOF.md#the-price-door) again, made small and with test money. A second attack can be checked on the network itself. At a false price, somebody in debt asks each pool for 150 XLM of the collateral back:", '',
+    `- Without the lock, [150 XLM left the pool](${EXPLORER}/tx/${pair.open.hash}).`,
+    `- With the lock, [the transaction failed](${EXPLORER}/tx/${pair.straight.hash}).`, '',
+    `That one went straight at the pool, where every such request fails. The only way in is the lock, and it ${link('refused the same request', pair.door)} because of the price. The explorer calls that one "successful", because the lock answered instead of failing.`,
   ];
   const loans = [
     `| Who asks for how much | ${pool('open')} | ${pool('door')} |`, '|---|---|---|',
@@ -193,7 +194,6 @@ function facts(): string[] {
   const watched = 1798381200, rounds = read('eval/live-shadow-fixed-v2.1.jsonl').trim().split('\n').map((l) => JSON.parse(l)).filter((r) => 'backfilled' in r && r.ts <= watched);
   const passed = json('eval/second-sources/results.json').requests.total;
   if (passed.allowed !== passed.requests) throw new Error('the README says every request would have passed with a second source, and eval/second-sources/results.json says otherwise');
-  const [, feedLost, lockLost] = read('docs/WHY-NOT-A-FEED.md').match(/^\| Both wrong for two hours \| [^|]+ \| (\S+) \| (\S+) \|/m)!; // scripts/compare-table.ts writes that row
   const users = (JSON.parse(read('eval/ten-users/summary.json')) as { run: string; calls: number; disagreements: unknown[]; episodes: { short_usd: number }[] }[]).filter((r) => /^(history|second-source)/.test(r.run));
   if (users.length !== 4 || users.some((r) => r.disagreements.length)) throw new Error('README.md says that all calls of the ten users were answered as the rules say, and eval/ten-users/summary.json says otherwise');
   // README.md and JUDGE.md name one pool for every loan that can't be judged
@@ -206,17 +206,18 @@ function facts(): string[] {
   if (counts.filter((p) => p.lends).length !== 2) throw new Error('our pages count the lenders of two pools, and packages/census/depositors/results.json says otherwise');
   const grid = json('eval/settings/results.json') as { settings: number; region: { without_second_source: { settings: number } }; beat_ours: { settings: number }; rows: { february_refused: number }[] };
   if (grid.rows.some((r) => r.february_refused !== 3)) throw new Error('our pages say that every setting refuses February, and eval/settings/results.json says otherwise');
+  const adapter = read('packages/adapter/blend-ui/app.patch').split('\n').filter((l) => /^\+(?!\+\+ )/.test(l)).length + 1; // and the one in package.json that names the library
   const patch = read('examples/blend-ui/lock.patch').split('\n');
   const [, logEnds] = read('scripts/attack-log.ts').match(/ENDS_AT = '(.+?)'/)!;
   return [
     ...marketFacts(),
-    day(starts.first_bad_round.ts * 1000), `about ${million(borrowed)}`, `three loans in ${loan3 - loan1} seconds`, `${Math.floor((onIce - starts.first_bad_round.ts - loan3) / 60)} minutes after the last`,
+    day(starts.first_bad_round.ts * 1000), `In ${day(starts.first_bad_round.ts * 1000).replace(/^\d+ /, '')} one price`, `about ${million(borrowed)}`, `three loans in ${loan3 - loan1} seconds`, `${Math.floor((onIce - starts.first_bad_round.ts - loan3) / 60)} minutes after the last`,
     `within ${loan1 - 1} seconds blocks all three loans, ${million(borrowed)}`, `From ${loan3} seconds on it blocks none`, `${loan1} seconds before the first of the three loans`,
     `honest loan of ${dollars(run.honest.door.usd)}`, `ask each for ${dollars(door.loans[1].usd)}`, `paid ${dollars(run.loss.usd)} for collateral worth ${worth}`,
-    `${sum('attacker_won')} of ${sum('rounds')}`, `loan of ${dollars(door.loans.at(-1)!.usd)}`,
+    `${sum('attacker_won')} of ${sum('rounds')}`,
     `${judged.loans} real loans`, `${flash.fully_repaid_in_the_same_transaction} were repaid in the same transaction`, `${unjudged} of the ${blent.length} plain loans at YieldBlent, whose price contract always answers 1 for USDC`, `${[...read('eval/model-runs/run-2-native.txt').matchAll(/ (\d+) calls, no difference/g)].reduce((n, [, calls]) => n + Number(calls), 0).toLocaleString('en-US')} more`, `all ${users.reduce((n, r) => n + r.calls, 0).toLocaleString('en-US')} calls were answered`, `lent ${dollars(users.reduce((n, r) => n + r.episodes.reduce((m, e) => m + e.short_usd, 0), 0))} that nothing covered`, `${flash.fully_repaid_in_the_same_transaction} of the ${judged.loans} were repaid in the same transaction`, `${new Date(from).getUTCDate()} to ${day(to)}`, `passed ${judged.allowed}. The other ${judged["can't be judged"]} it could not judge`,
     `the losses of ${paid.lenders} accounts`, `below $${Math.round(paid.median_usd)}`, `${paid.largest_pct_of_money}% of the money. Another ${paid.too_small_to_be_paid} accounts`, `${paid.contracts} of the ${paid.lenders} are contracts`,
-    `At most ${again.lend_again} of the ${paid.lenders}`, `${again.lend_today} have any deposit`, `On ${day(counted)} at most ${again.lend_again} of the ${paid.lenders}, or ${again.lend_again_pct}%`, `${again.lend_today} have $1 or more in any of the 15 opened pools, ${again.only_in_yieldblox} of them only in YieldBlox`, `${again.lend_again} is an upper limit`,
+    `On ${day(counted)} at most ${again.lend_again} of the ${paid.lenders}, or ${again.lend_again_pct}%`, `${again.lend_today} have $1 or more in any of the 15 opened pools, ${again.only_in_yieldblox} of them only in YieldBlox`, `${again.lend_again} is an upper limit`,
     `${overOne(lenders)} accounts have deposits of more than $1`, `${lenders.contracts.over_1} of them are contracts`, `${Math.round(at('FixedV2.1').largest_pct)}% of the deposits in the larger pool`, `In all 15 opened pools it is ${overOne(anywhere)} accounts, but ${overOne(at('FixedV2'))} of those are in Fixed V2`,
     `${grid.settings} settings`, `${grid.region.without_second_source.settings} pass as many real loans as ours`, `${grid.beat_ours.settings} did better than ours there`,
     `Until ${day(logEnds)}`,
@@ -230,10 +231,10 @@ function facts(): string[] {
     `${read('CLAIMS.md').match(/(\d+) checks, 0 failed/)![1]} ok, 0 failed`,
     `Of the ${rounds.length.toLocaleString('en-US')} rounds until ${utc(new Date(watched * 1000).toISOString())}, we saw ${rounds.filter((r) => !r.backfilled).length} live`,
     `${patch.filter((l) => /^\+(?!\+\+ )/.test(l)).length} lines in ${patch.filter((l) => l.startsWith('diff --git')).length} files`,
-    `${lockLost} in two hours instead of ${feedLost}`,
+    `${adapter} added lines`, `library of ${read('packages/adapter/src/index.ts').trimEnd().split('\n').length} lines`,
     // Not in a file of ours. Checked by hand, and each has its link or command and its row in CLAIMS.md.
     '514 payments', '27 February 2026', '59,619,554.85 XLM', '982,541.44 USDC', '13,323.03 EURC', '59,329,560.1 XLM', '22 December 2026', '24 December 2026', '$120,000', '$42,500', 'July 2026', '9 November 2026',
-    '28 December, 08:36 UTC', '4 November', '10 November 2026', '27 December 2026', '15 December 2026, 22:51 UTC', 'at most 10% a round', 'after 10 to 20 minutes', 'all 69 rounds', 'all 83 tests pass', 'all 61 mistakes', '17 claims', '17 passed, 0 failed', '--hours 168', '5,000 sUSD', '1 recorded but not checked', '39 transactions',
+    '28 December, 08:36 UTC', '4 November', '10 November 2026', '27 December 2026', '15 December 2026, 22:51 UTC', 'at most 10% a round', 'after 10 to 20 minutes', 'all 69 rounds', 'all 83 tests pass', 'all 61 mistakes', '17 claims', '17 passed, 0 failed', '150 XLM of the collateral back', '150 XLM left the pool', '1 recorded but not checked', '39 transactions',
     'Node 22.18', '10 to 20 seconds', 'About 5 minutes', '1 to 2 minutes', 'then 1 to 2', '15 s', '100 s', '40 more for the install', '2 to 3 minutes', '2 minutes there', '1 s', '2 s once built',
   ];
 }

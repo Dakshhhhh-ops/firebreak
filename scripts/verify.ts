@@ -1,11 +1,13 @@
 // Run through scripts/verify.sh. Compares deployments/testnet.json with the network and with the saved evidence.
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   Address, Chain, Mode, RequestType, TESTNET_HORIZON, busy, envelopeMatches, evidenceHash, onChainError, readIncident, scValToNative, sha256, sleep, xdr, type EvidenceInput, type Incident, type Sent,
 } from '../packages/sdk/src/index.ts';
 import { DEPLOYMENTS, EVIDENCE, FIXED_V2, RECORD, ROOT, callOf, creationOf, loadRecord, type ContractEntry, type Record_, type TxEntry } from './lib.ts';
-import { BLEND_REFUSES, CLOSED, DOOR_RECORD, LOG_RECORD, WHY, answerOf, paidOut, type DoorRecord } from './door-lib.ts';
+import { loadEvidence } from './evidence.ts';
+import { LOCKS, NOT_COVERED, WORST_RECORD, gotOf, type WorstRecord } from './worst-price-log.ts';
+import { BLEND_REFUSES, CLOSED, DOOR_RECORD, LOG_RECORD, WHY, answerOf, cents, paidOut, type DoorRecord } from './door-lib.ts';
 import type { SwitchRecord } from './switch.ts'; // only the type, because switch.ts runs when it is loaded
 
 const args = process.argv.slice(2);
@@ -60,6 +62,7 @@ for (const { where, r } of pairs) {
   for (const [n, t] of Object.entries(r.transactions)) txs.push([`${where}: ${n}`, t]);
   for (const s of r.story?.steps ?? []) txs.push([`${where} story, ${s.pool}: ${s.step}`, s.tx]);
   for (const t of r.story?.setup ?? []) txs.push([`${where} story setup: ${t.note}`, t]);
+  if (r.pair) for (const k of ['price', 'open', 'straight', 'door'] as const) txs.push([`${where} pair, ${k}`, r.pair[k]]);
 }
 /** The door at a pool whose admin can only set the status: on Blend v2's code, and on a copy of BLNT V3's. One pool each, so they aren't pairs. */
 const switches = [['switch', 'testnet-switch.json'], ['switch blnt', 'testnet-switch-blnt.json']].flatMap(([where, file]) => {
@@ -72,12 +75,20 @@ for (const { where, sw } of switches) {
   for (const s of sw.story?.steps ?? []) txs.push([`${where} story: ${s.step}`, s.tx]);
   for (const t of sw.story?.setup ?? []) txs.push([`${where} story setup: ${t.note}`, t]);
 }
+/** The lock with the worst-price rule: the attack of the story in testnet-worst-price.json, the same request to the lock before and to the new one. */
+const worst = loadRecord<WorstRecord>(WORST_RECORD), attack = LOCKS.flatMap((lock) => worst?.story?.steps.find((s) => s.attack && s.pool === lock) ?? []);
+if (worst) for (const lock of LOCKS.map((l) => `${l}_lock`)) {
+  contracts.push([`worst.${lock}`, worst.contracts[lock]]);
+  txs.push([`worst: deploy_${lock}`, worst.transactions[`deploy_${lock}`]]);
+}
+for (const s of attack) txs.push([`worst story, ${s.pool} lock: ${s.step}`, s.tx]);
 const known = new Set(txs.map(([, t]) => t.hash));
 
-const files = new Map<string | null, any>();
+const files = loadEvidence(EVIDENCE);
 function saved(hash: string | null): any {
-  if (!files.has(hash)) files.set(hash, JSON.parse(readFileSync(join(EVIDENCE, `${hash}.json`), 'utf8')));
-  return files.get(hash);
+  const e = files.get(hash ?? '');
+  if (!e) throw new Error(`no saved copy of ${hash}`);
+  return e;
 }
 /** What a transaction returned, and its events. Its result holds a hash of both, so neither can be edited alone. */
 function outcomeOf(hash: string | null): { value: unknown; events: xdr.ContractEvent[] } {
@@ -144,7 +155,7 @@ for (const [name, c] of contracts) {
 }
 for (const [name, t] of txs)
   await attempt(`evidence ${name}`, async () => {
-    if (!existsSync(join(EVIDENCE, `${t.hash}.json`))) return 'file missing';
+    if (!files.has(t.hash)) return 'no saved copy';
     const e = saved(t.hash);
     if (!envelopeMatches(e.envelopeXdr, t.hash)) return 'the saved envelope has a different hash';
     if (e.ledger !== t.ledger || (e.status === 'SUCCESS') !== t.ok) return 'saved ledger or status differs from the record';
@@ -159,7 +170,7 @@ for (const [name, t] of txs)
 if (unnamed) console.log(`     ${unnamed} transactions don't say in the record what they call`);
 
 /** Every recorded call that worked, read from its signed envelope, newest first. */
-const calls = [...new Map(txs.filter(([, t]) => t.ok && existsSync(join(EVIDENCE, `${t.hash}.json`))).map(([, t]) => [t.hash, t])).values()].map((t) => ({ t, ...callOf(saved(t.hash).envelopeXdr) })).sort((a, b) => b.t.ledger - a.t.ledger);
+const calls = [...new Map(txs.filter(([, t]) => t.ok && files.has(t.hash)).map(([, t]) => [t.hash, t])).values()].map((t) => ({ t, ...callOf(saved(t.hash).envelopeXdr) })).sort((a, b) => b.t.ledger - a.t.ledger);
 
 // ---- what the triggers did, from their own return values
 const triggers = [...(rec.scenario?.steps ?? []), ...(rec.sandbox?.walkthrough ?? []), ...(rec.status_admin?.steps ?? []), ...(rec.twins?.steps ?? [])].filter((s) => s.tx.ok && s.tx.call === 'trigger');
@@ -302,6 +313,17 @@ for (const { where, r } of pairs) {
       const made = creationOf(saved(r.contracts[name].tx).envelopeXdr);
       return made?.id === id(name) && made.wasm === r.contracts[name].wasm_sha256 && JSON.stringify(made.args) === JSON.stringify(want) ? null : `it was made as ${JSON.stringify(made)}`;
     });
+  if (r.pair) await attempt(`${where} pair: after one false price the same request for 150 XLM was paid at the pool without the door, and refused straight at the other pool and by the door`, async () => {
+    const { price, open, straight, door } = r.pair!, set = callOf(saved(price.hash).envelopeXdr);
+    if (set.on !== id('feed_a') || set.call !== 'stage' || set.args![0] !== true) return `${price.hash} is no false price`;
+    for (const [t, on, answer, usd] of [[open, 'open_pool', 'Done', cents(150 * r.prices.normal)], [straight, 'door_pool', BLEND_REFUSES, 0], [door, 'door', 'Refused: Abnormal', 0]] as const) {
+      const c = callOf(saved(t.hash).envelopeXdr), [ask, ...more] = c.args![3] as { address: string; amount: bigint; request_type: number }[], value = t.ok ? returned(t.hash) : undefined;
+      if (c.on !== id(on) || c.call !== 'submit' || more.length || ask.address !== id('collateral') || ask.amount !== 1_500_000_000n || ask.request_type !== RequestType.WithdrawCollateral || t.ledger < price.ledger) return `${t.hash} is not that request at ${on}`;
+      const got = answerOf({ ok: t.ok, value, raw: saved(t.hash) } as Sent), out = t.ok ? paidOut(r, saved(t.hash).resultMetaXdr, c.args![0] as string) : 0;
+      if (got !== answer || out !== usd) return `${t.hash} came to ${got} and paid ${out}`;
+    }
+    return null;
+  });
   if (!r.story) continue;
   const { steps, setup } = r.story, bad = steps.findIndex((s) => /^One bad price/.test(s.step));
   await attempt(`${where} story: no bot, no trigger and no freeze`, async () => {
@@ -349,6 +371,20 @@ for (const { where, r } of pairs) {
     const ended = outcomeOf(end.s.tx.hash).events.some((e) => Address.contract(Buffer.from(e.contractId!.value)).toString() === id('door_pool') && (e.body as unknown as { v0: { topics: xdr.ScVal[] } }).v0.topics.map((t) => scValToNative(t)).join() === `delete_auction,0,${user}`);
     return types(end) === '2,9' && end.s.answer === 'Done' && ended && types(ask) === '4' && ask.s.answer === 'Refused: Abnormal' ? null : `${end.s.tx.hash} did not end the liquidation, or ${ask.s.tx.hash} was not refused`;
   });
+}
+
+// ---- the lock with the worst-price rule, from two signed requests and their results alone
+if (worst) {
+  await attempt(`worst story: in one ledger, with every price source false, the same request for ${Number(worst.loans[0].amount) / 1e7} XLM was paid by the lock before and failed at the new one with error 8, NotCovered`, async () => {
+    const [paid, failed] = attack.map(({ tx }) => ({ tx, raw: saved(tx.hash), ...callOf(saved(tx.hash).envelopeXdr) })), id = (n: string) => worst.contracts[n].id, wallet = String(paid.args![0]);
+    const wanted = JSON.stringify([id('token_xlm'), worst.loans[0].amount, RequestType.Borrow]), asks = (c: typeof paid) => JSON.stringify((c.args![3] as { address: string; amount: bigint; request_type: number }[]).map((r) => [r.address, String(r.amount), r.request_type]));
+    if ([paid, failed].some((c) => c.call !== 'submit' || asks(c) !== `[${wanted}]`)) return `the requests are ${asks(paid)} and ${asks(failed)}`;
+    if (paid.on !== id('present_lock') || failed.on !== id('new_lock') || paid.tx.ledger !== failed.tx.ledger) return 'not the two locks in one ledger';
+    const got = gotOf(worst, { ok: paid.tx.ok, raw: paid.raw } as Sent, wallet).xlm, error = onChainError(failed.raw.diagnosticEventsXdr);
+    returned(paid.tx.hash); // its result holds a hash of the transfers
+    return String(got) === worst.loans[0].amount && !failed.tx.ok && error === NOT_COVERED ? null : `it paid ${got}, the other one came to ${error}`;
+  });
+  console.log('     the 8 is read from our saved copy of what the network answered (deployments/evidence), because the network forgets it after 7 days. That the transaction failed stays on the ledger');
 }
 
 // ---- the door at a pool whose admin can only set the status, from the signed transactions and their results alone
