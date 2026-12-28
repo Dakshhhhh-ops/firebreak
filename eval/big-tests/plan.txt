@@ -1,8 +1,9 @@
 # What the workflow big-tests runs next. A push that changes this file starts it.
 copy=500
-jobs=
-kind=
-cases=
-parts=
-seed=
-coverage=yes
+ways=["deployed 18", "deployed 9", "last-20 9"]
+history=18
+jobs=[1, 2]
+kind=edge real
+cases=1000
+parts=10
+seed=both-ways

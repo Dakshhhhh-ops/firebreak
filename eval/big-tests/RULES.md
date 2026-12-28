@@ -88,6 +88,13 @@ Not used: RedStone's and Chainlink's prices, because they come at irregular time
 - **We expect to look bad** in some rows: the median stops two lying sources of three and our old lock doesn't. Nothing here stops sources that all lie for 20 rounds, climb slowly or stand still. We keep these rows.
 - **Runs on:** the copy, `decide()` for our locks.
 
-## 7. Line coverage
+**28 December 2026, 12:40 UTC. Added after the first results, because of them.** The first results are those of a slice, every 500th moment, and of a private count of all moments.
 
-The share of the contracts' lines that their ordinary tests run, by `cargo llvm-cov`, whatever it is. A line that runs isn't a line that is checked. Test 5 asks that.
+- **Our guess was wrong.** We wrote "far fewer than one in a hundred" moments. With the window as we had defined it, a lie of fewer than 20 rounds pays at 2.2% of the moments of the slice. Nearly all of them come from gaps: with fewer prices in the window, fewer false ones fill it. This result stays and is published.
+- **What the feed really does.** So we asked what Reflector's deployed code hands out over a gap. Before the answer we fixed what follows from it. If it gives the last 20 prices however old they are, the lock keeps asking for at least 9 earlier prices. If it gives only those of the last 20 periods, or if we can't prove it, 18. The answer was neither: it gives the prices of the last 20 periods and then one older price, if that is at most 255 periods old. One true price is enough for the lock. But after a silence of more than 21 hours there is none, and with 9 a lie of 10 rounds pays. So the number is **18**. After such a silence it takes 19 false rounds. [The test](the-feed.rs) runs Reflector's own file.
+- **New main numbers for tests 2, 3 and 6:** the feed as deployed, and at least 18 earlier prices. For the feed of the issuer, whose code we don't know, only the last 20 periods. Beside it: 9 and 19, and the first way with 9.
+- **A full feed gives 21 prices**, so here a lie has to fill 21 rounds. We show 20 and 21 to 25 apart.
+- **Also by time.** If the whole feed is silent in the middle of a lie, it can last longer than 95 minutes and still be under 20 rounds. So we also count the lies that began less than 95 minutes before the loan. For those that pay we count the two reasons: no true price was handed out, or one was and the real price had moved. For the second we give the size of the gain.
+- **Test 6** gets three more kinds: all lie for 21 rounds, and a silence of 256 rounds with 10 and with 19 false ones after it.
+- **Test 4** asks the contract about both ways, half of the draws each, with at least 18 earlier prices. "Short" moments are those of the deployed way.
+- **Test 5**, and the line coverage that stood here as test 7 for half an hour, moved to their own page.

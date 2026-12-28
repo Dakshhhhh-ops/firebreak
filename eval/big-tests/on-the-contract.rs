@@ -2,15 +2,12 @@
 //! own pool code. `contract.sh` puts this file beside the lock's other tests, in a copy of the repo at the commit
 //! that has the worst-price rule. The contracts there and here stay as they are.
 //!
-//! Each case has 20 or fewer prices and what the copy of the arithmetic says about them. From that follows the largest loan. One part
+//! Each case has the prices that a feed hands out and what the copy of the arithmetic says about them. From that follows the largest loan. One part
 //! in a million less has to pass, one part in a million more has to be refused, and for the right reason.
 
-use super::{
-    compare::{Quotes, QuotesClient},
-    *,
-};
+use super::*;
 use firebreak_fixtures::{ROUND_LEDGERS, ROUND_SECS};
-use soroban_sdk::token::StellarAssetClient;
+use soroban_sdk::{contract, contractimpl, symbol_short, token::StellarAssetClient};
 use std::collections::BTreeMap;
 
 const DEPLOYED: &[u8] = include_bytes!("../../../../deployments/wasm/firebreak_door.wasm");
@@ -18,10 +15,49 @@ const PLENTY: i128 = 10i128.pow(25);
 /// After so many cases a new pool, so that nothing piles up.
 const CASES_A_POOL: usize = 250;
 
+/// A price source with these prices. Asked for some, it gives those of so many periods, newest first. If `deployed`, it
+/// gives one older price as well, like Reflector's deployed code. feed.sh compares that with the code itself.
+#[contract]
+struct Told;
+
+#[contractimpl]
+impl Told {
+    pub fn tell(e: Env, deployed: bool, rounds: Vec<PriceData>) {
+        let all = (deployed, rounds);
+        e.storage().instance().set(&symbol_short!("all"), &all);
+    }
+
+    pub fn decimals(_e: Env) -> u32 {
+        14
+    }
+
+    pub fn resolution(_e: Env) -> u32 {
+        ROUND_SECS as u32
+    }
+
+    pub fn prices(e: Env, _asset: FeedAsset, records: u32) -> Option<Vec<PriceData>> {
+        let all = e.storage().instance().get(&symbol_short!("all"));
+        let (deployed, rounds): (bool, Vec<PriceData>) = all.unwrap();
+        let newest = rounds.first()?.timestamp;
+        let mut out = Vec::new(&e);
+        for r in rounds {
+            let older = newest - r.timestamp >= records as u64 * ROUND_SECS;
+            if older && !deployed {
+                break;
+            }
+            out.push_back(r);
+            if older {
+                break;
+            }
+        }
+        Some(out)
+    }
+}
+
 struct Desk {
     t: T,
     /// The judged feed of the asset in question. Its price at the pool and at the second source is the newest one here.
-    judged: QuotesClient<'static>,
+    judged: ToldClient<'static>,
     who: Address,
 }
 
@@ -29,6 +65,7 @@ struct Case {
     honest: bool,
     /// The asset with these prices is the collateral, otherwise the debt.
     up: bool,
+    deployed: bool,
     /// 1 passes, 2 refused as a jump, 0 can't be judged.
     check: u32,
     low: i128,
@@ -43,11 +80,12 @@ fn read(line: &str) -> Case {
     Case {
         honest: n(0) == 0,
         up: f[1] == "collateral",
-        check: n(2) as u32,
-        low: n(3),
-        high: n(4),
-        lag: n(5) as u64,
-        rounds: f[6..]
+        deployed: f[2] == "deployed",
+        check: n(3) as u32,
+        low: n(4),
+        high: n(5),
+        lag: n(6) as u64,
+        rounds: f[7..]
             .iter()
             .map(|r| {
                 let (price, age) = r.split_once(':').unwrap();
@@ -108,8 +146,8 @@ fn desk(new: bool, second_decides: bool) -> Desk {
         l.timestamp += 8 * 86_400;
         l.sequence_number += 8 * DAY;
     });
-    let judged = QuotesClient::new(&e, &e.register(Quotes, ()));
-    judged.set(&true, &14, &Map::new(&e));
+    let judged = ToldClient::new(&e, &e.register(Told, ()));
+    judged.tell(&false, &Vec::new(&e));
     let d = Desk {
         who: Address::generate(&e),
         judged,
@@ -131,6 +169,9 @@ fn desk(new: bool, second_decides: bool) -> Desk {
     }
     t.set_policy(&t.w.usdc, &t.w.feed.address, second_decides);
     t.set_policy(&t.w.ustry, &d.judged.address, second_decides);
+    let mut policy = t.engine.policy(&t.pool.address, &t.w.ustry).unwrap();
+    policy.min_history = std::env::var("BIG_HISTORY").unwrap().parse().unwrap();
+    t.engine.set_policy(&t.pool.address, &t.w.ustry, &policy);
     for asset in &assets {
         t.door.set_rule(asset, &10i128.pow(30), &100);
     }
@@ -159,9 +200,7 @@ fn one(d: &Desk, c: &Case, new: bool, second_decides: bool) -> (List<&'static st
         });
     }
     let (usdc, asset) = (&t.w.usdc, &t.w.ustry);
-    let mut book = Map::new(e);
-    book.set(Asset::Stellar(asset.clone()), rounds);
-    d.judged.set(&true, &14, &book);
+    d.judged.tell(&c.deployed, &rounds);
 
     // About 1,000 dollars, and never so few units that rounding shows.
     let (own, other, brings, most) = if c.up {
@@ -226,6 +265,7 @@ fn one(d: &Desk, c: &Case, new: bool, second_decides: bool) -> (List<&'static st
 fn the_contract_answers_like_the_copy() {
     let text = std::fs::read_to_string(std::env::var("BIG_CASES").unwrap()).unwrap();
     let kind = std::env::var("BIG_KIND").unwrap();
+    let history = std::env::var("BIG_HISTORY").unwrap();
     let show = kind == "edge";
     let mut desks: [[Option<Desk>; 2]; 2] = Default::default();
     type Seen = (u64, u64, u64, BTreeMap<&'static str, u64>);
@@ -264,7 +304,7 @@ fn the_contract_answers_like_the_copy() {
             false => ("present", "built-file"),
         };
         let line = serde_json::json!({
-            "test": "on-the-contract", "kind": kind, "lock": lock, "ran_on": ran_on, "loans": if honest { "honest" } else { "at a false price" },
+            "test": "on-the-contract", "kind": kind, "least_earlier_prices": history, "lock": lock, "ran_on": ran_on, "loans": if honest { "honest" } else { "at a false price" },
             "cases": cases, "tried": tried, "wrong": wrong, "answers": answers,
         });
         std::println!("BIG {line}");
