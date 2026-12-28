@@ -24,6 +24,7 @@ import { isConcentrated, RECORDED, type Shares, sharesLine } from "../lib/holder
 import { readShares } from "../lib/shares";
 import { Alerts, Level, OwnerCalls, PriceNow, StopFacts } from "./PoolFacts";
 import { OWNER_RECORD } from "../lib/owner-record";
+import { POOL as COPY, TryCopy } from "./RealCopy";
 
 const thresholds = thresholdsJson as unknown as Thresholds | null;
 const snapshot = censusJson as unknown as Census | null;
@@ -107,6 +108,7 @@ export function Check({ arg: id }: { arg: string }) {
           {picks.map((p) => <a key={p.id} href={`#/check/${p.id}`} aria-current={p.id === id ? "true" : undefined}>{p.name}</a>)}
         </nav></>}
       </PageHead>
+      {id === COPY && <div className="door thief"><TryCopy /></div>}
       <div role="status">
         {s.kind === "loading" && <p className="loading">Reading the pool from mainnet. This takes about ten seconds…</p>}
         {absent && absent !== "not-blend" && <div className="answer-box"><h2>{ABSENT[absent][0]}</h2><p>{ABSENT[absent][1]}</p></div>}
