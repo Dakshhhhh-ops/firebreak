@@ -95,7 +95,7 @@ export const Protect = () => (
       <div><dt><a href={`${API}verdict?pool=${COPY}`}>Are a pool's prices normal now?</a></dt><dd><code>/api/verdict?pool=C…</code> The link asks about FixedV2.1. The answer is <code>ok</code>, <code>would_stop</code> or <code>cannot_judge</code>, with the reason for each token. For pools on Blend's code.</dd></div>
       <div><dt><a href={`${API}account?address=${LENDER}`}>Where does an account lend?</a></dt><dd><code>/api/account?address=G…</code> The link asks about a public vault. The answer names each opened pool that holds its money, how much, and how that pool checks a price.</dd></div>
     </dl>
-    <p>They only warn, by the same rule.</p>
+    <p>They only read, and stop nothing. The first asks the same rule as above.</p>
   </Section>
   <Section id="protect" title="4. Protect a pool, if you need to">
     <dl className="rows">

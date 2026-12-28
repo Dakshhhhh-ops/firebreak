@@ -65,7 +65,7 @@ const fits = (s: Story) => [s.open.honest, s.lock.honest, s.open.late].every((c)
 /** Rows of the result that are to be seen: honest loan, first false price, last one. */
 const ROWS = 3, PAUSE = 900;
 
-export function TryCopy({ alone }: { /** On a page of its own, whose headline names it. */ alone?: boolean }) {
+export function TryCopy() {
   const [lie, setLie] = useState<Lie>("one"), [got, setGot] = useState<Story | null>(null), [seen, setSeen] = useState(0), [busy, setBusy] = useState(false), [trouble, setTrouble] = useState("");
   const [now, setNow] = useState<{ books: Copy; about: About } | null>(null), [back, setBack] = useState(false), pressed = useRef(false);
   const meta = now?.about ?? DATED;
@@ -102,7 +102,6 @@ export function TryCopy({ alone }: { /** On a page of its own, whose headline na
   };
   return (
     <section className="play copy" aria-labelledby="copy">
-      {!alone && <h2 id="copy">Try a false price on a copy of a real pool</h2>}
       <p>This is a copy of Fixed v2.1, a lending pool on Stellar's main network, from {dateTime(meta.closed_at)} UTC{now && ", read when you opened this page"}. It runs in your browser. <strong>Nothing is sent to the pool.</strong>{back && " With today's books the story ended differently, so these are the older ones."}</p>
       <p>The false price is assumed. The pool's team had no part in this, the pool doesn't use our lock, and the lock is unaudited.</p>
       <fieldset className="lies four">
@@ -217,7 +216,7 @@ export function TryLoans() {
 export const RealCopy = () => (
   <div className="door thief">
     <PageHead tool="copy" context="Runs in your browser"><h1 id="copy">Try a false price on a copy of a real pool</h1></PageHead>
-    <TryCopy alone />
+    <TryCopy />
     <TryLoans />
     <p className="next"><a href={`#/check/${POOL}`}>See everything about this pool on the main network</a></p>
   </div>
