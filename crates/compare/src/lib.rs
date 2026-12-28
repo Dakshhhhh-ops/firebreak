@@ -117,7 +117,7 @@ pub fn with_three_sources() -> Value {
         "seed": { "ledger": 66_222_800, "hash": SEED },
         "door_source_sha256": sha256(include_bytes!("../../../contracts/firebreak-door/src/lib.rs")),
         "runs": runs(&jobs),
-        "since_10_november": [&pairs[0], &pairs[2]].map(since_november),
+        "since_10_november": Vec::from([&pairs[0], &pairs[2]].map(since_november)),
     })
 }
 

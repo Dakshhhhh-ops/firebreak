@@ -34,7 +34,7 @@ jobs:
           cargo rustc --locked --release --package guarded-feed --crate-type cdylib --target wasm32v1-none
           stellar contract optimize --wasm target/wasm32v1-none/release/guarded_feed.wasm --wasm-out built/guarded_feed.wasm
           sha256sum built/*
-          mkdir -p new
+          mkdir -p new && cp built/guarded_feed.wasm new/
           FIREBREAK_WASM_DIR="$PWD/built" cargo run --locked --release -p firebreak-compare -- costs > new/costs.json
           cat new/costs.json
       - name: Every story in every design
