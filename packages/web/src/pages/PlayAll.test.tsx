@@ -23,7 +23,7 @@ test("if the first lie goes wrong the second one still runs, and the box at the 
   trouble = "No network.";
   await playAll(d, d, 1);
   expect(asked).toEqual(["all", "always"]);
-  expect(html()).toMatch(/Your two lies\..*When both sources suddenly lied, we got no clear answer from our lock, so it neither refused nor paid\. When they had lied all along, we got no clear answer/);
+  expect(html()).toMatch(/Your two lies\..*When both sources suddenly lied, we got no clear answer from our lock, which counts neither as refused nor as paid\. When they had lied all along, we got no clear answer/);
   expect(html()).toContain("Play it all again");
   expect(html()).not.toMatch(/our lock refused|our lock paid you|beats our lock\./);
 });

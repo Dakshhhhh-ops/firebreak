@@ -135,7 +135,7 @@ export async function rob(d: Pair, lie: Lie, show: (news: Partial<Run>) => void,
   await new Promise<void>((done) => {
     const clock = setTimeout(() => {
       const clear = run.loans?.present && run.loans.new;
-      end({ trouble: run.trouble ?? (clear ? "Stellar's test network took too long with the rest, so we stopped waiting." : `After ${limit / 1000} seconds we stopped waiting for Stellar's test network. What it has not answered stays unclear: neither refused nor paid.`) });
+      end({ trouble: run.trouble ?? (clear ? "Stellar's test network took too long with the rest, so we stopped waiting." : `After ${limit / 1000} seconds we stopped waiting for Stellar's test network. What it has not answered stays unclear, and counts neither as refused nor as paid.`) });
       spoiled++;
       done();
     }, limit);

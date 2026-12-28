@@ -32,7 +32,7 @@ const SIDES: Lock[] = ["present", "new"], names = pair && sides(pair);
 
 /** One finished try, in dollars. */
 export interface Try { lie: Lie; got: Record<Lock, number> }
-/** How one lie of "Play it all for me" ended. A lock without a clear answer is missing in `got`: it neither refused nor paid. */
+/** How one lie of "Play it all for me" ended. A lock without a clear answer is missing in `got`: that counts neither as refused nor as paid. */
 export interface End { lie: Lie; got: Partial<Record<Lock, number>> }
 /** `playing`: "Play it all for me" is running, also in the pause between its two lies. */
 /** `played`: what the two lies of "Play it all for me" came to. */
@@ -132,7 +132,7 @@ export function Rob({ arg = "" }: { arg?: string }) {
           <div className="actions">
             <button className="primary" aria-disabled={busy} onClick={start}>{busy ? "Running…" : !run ? "Try to steal" : run.trouble ? "Try again" : "Do it again"}</button>
             {always && <button disabled={busy} onClick={() => void playAll()}>Play it all for me</button>}
-            <span className="muted">{v.playing ? `Playing ${lie === "all" ? "1 of 2: a sudden lie. Then the lie that beats our lock" : "2 of 2: the lie that beats our lock"}.` : "One press, about 30 seconds. All of it, one to three minutes."}</span>
+            <span className="muted">{v.playing ? `Playing ${lie === "all" ? "1 of 2: a sudden lie. Then the lie that beats our lock" : "2 of 2: the lie that beats our lock"}.` : "One press, about 30 seconds. All of it, normally about a minute, at most about three."}</span>
           </div>
           <div ref={stage}>{v.played && !busy && lie === "always" && run && <Played tries={v.played} again={() => void playAll()} />}<Scene d={d} lie={lie} run={run} /></div>
           {run && !busy && <div className="actions"><button onClick={another}>Try another lie</button></div>}
@@ -157,11 +157,11 @@ export const CEILING = { without: "$6,749", with: "$499" };
 /** The end of "Play it all for me": both results in one line, and where to go from there. */
 export function Played({ tries, again }: { tries: End[]; again?: () => void }) {
   const ours = tries.map((t) => t.got.new), unclear = tries.some((t) => t.got.new === undefined || t.got.present === undefined);
-  const [sudden, always] = ours.map((got) => (got === undefined ? "we got no clear answer from our lock, so it neither refused nor paid" : got ? `our lock paid you ${dollars(got)}` : "our lock refused")), beaten = !!ours[1], next = stopsOn(["proof"])[0];
+  const [sudden, always] = ours.map((got) => (got === undefined ? "we got no clear answer from our lock, which counts neither as refused nor as paid" : got ? `our lock paid you ${dollars(got)}` : "our lock refused")), beaten = !!ours[1], next = stopsOn(["proof"])[0];
   return (
     <div className="answer-box">
       <p><strong>Your two lies.</strong> When both sources suddenly lied, {sudden}. When they had lied all along, {always}.{beaten && " That lie beats our lock."}</p>
-      {unclear && <p>{ours.includes(undefined) ? "" : "The pool without a lock gave no clear answer. "}The test network was too slow, or another visitor got in the way. {again && <button onClick={again}>Play it all again</button>}</p>}
+      {unclear && <p>{ours.includes(undefined) ? "" : "The pool without a lock gave no clear answer. "}The test network didn't answer in time, or another visitor got in the way. {again && <button onClick={again}>Play it all again</button>}</p>}
       {beaten && <p>What is left then is the limit on what may leave in an hour. <strong>In an earlier test of ours, not in this run,</strong> a lie like that got {CEILING.without} for security worth $100, and {CEILING.with} with a limit of $500 an hour. Over many hours that adds up. <a href="https://github.com/Dakshhhhh-ops/firebreak/blob/main/docs/WORST-PRICE.md#what-it-stops">The test</a></p>}
       <a className="button" href={linkTo(next)}>Next: {next.name}</a>
     </div>
