@@ -34,3 +34,14 @@ fn whatever_is_used_is_renewed_in_time() {
         t.p.set_policy(&t.pool, &t.w.ustry, &t.policy(&t.w.ustry));
     }
 }
+
+/// Setting Shadow again leaves an incident alone that was opened in Shadow.
+#[test]
+fn shadow_set_twice_keeps_its_open_incident() {
+    let t = setup();
+    let ustry = &t.w.ustry;
+    t.rounds(1, BAD);
+    let i = t.trigger(ustry).unwrap();
+    t.p.set_mode(&t.pool, ustry, &Mode::Shadow);
+    assert_eq!(t.p.open_incident(&t.pool, ustry), Some(i));
+}

@@ -23,5 +23,20 @@
   "target": "policy",
   "mistake": "contracts/firebreak-policy/src/lib.rs:120:26: replace > with >= in valid",
   "reason": "Differs only for a limit of 0. The last line of the same check refuses that too: the band must be at least 1 and at most the limit."
+ },
+ {
+  "target": "policy",
+  "mistake": "contracts/firebreak-policy/src/evidence.rs:27:29: replace + with *",
+  "reason": "Only makes the space for the evidence larger. Just the part that was written is hashed, so the answer stays the same."
+ },
+ {
+  "target": "policy",
+  "mistake": "contracts/firebreak-policy/src/evidence.rs:27:47: replace + with *",
+  "reason": "Only makes the space for the evidence larger. Just the part that was written is hashed, so the answer stays the same."
+ },
+ {
+  "target": "policy",
+  "mistake": "contracts/firebreak-policy/src/evidence.rs:27:51: replace + with *",
+  "reason": "Only makes the space for the evidence larger. Just the part that was written is hashed, so the answer stays the same."
  }
 ]
