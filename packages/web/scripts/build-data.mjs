@@ -80,7 +80,7 @@ copyFileSync(`${root}vendor/blend-v2/pool.wasm`, `${contracts}pool.wasm`);
 // The page with a copy of a real pool: the pool's own price and admin contracts, and our small contract in between.
 const real = realPool(json, text);
 write("realpool", real.copy);
-write("realmeta", { ledger: real.copy.ledger, closed_at: real.copy.closed_at, supplied_usd: real.supplied_usd });
+write("realmeta", { ledger: real.copy.ledger, closed_at: real.copy.closed_at, supplied_usd: real.supplied_usd, xlm: Number(real.copy.prices.XLM) / 1e14 });
 for (const [name, code] of Object.entries(real.files)) writeFileSync(`${contracts}${name}.wasm`, code);
 copyFileSync(`${root}deployments/wasm/firebreak_switch.wasm`, `${contracts}switch.wasm`);
 

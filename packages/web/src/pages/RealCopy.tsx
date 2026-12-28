@@ -9,7 +9,7 @@ import { ASKS, BRINGS, FALSE_ROUNDS, HONEST, type Lie, MINUTES, type Side, type 
 
 export const POOL = "CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO";
 const FILE = "https://github.com/Dakshhhhh-ops/firebreak/blob/main/";
-const meta = metaJson as { ledger: number; closed_at: number; supplied_usd: number };
+const meta = metaJson as { ledger: number; closed_at: number; supplied_usd: number; xlm: number };
 const LONG = (FALSE_ROUNDS.long - 1) * MINUTES;
 export const LIES: Record<Lie, [name: string, says: string]> = {
   one: ["One price source lies", "The other one still tells the truth."],
@@ -86,10 +86,15 @@ export function TryCopy({ heading: H = "h2" }: { heading?: "h1" | "h2" }) {
       </fieldset>
       <div className="actions">
         <button className="primary" aria-disabled={running} onClick={() => void press()}>{running ? "Running…" : got ? "Do it again" : "Fake the price"}</button>
-        <span className="muted">A few seconds, on your own computer.</span>
+        <span className="muted">A few seconds, on your own computer. Nothing to install.</span>
       </div>
       <div ref={stage} role="status"><p className="said">{trouble ? `${trouble} You can try again.` : got && seen >= ROWS ? verdict(got) : running ? "The copy is running." : "The same request to both. Only the lock differs."}</p></div>
       <Result s={got} seen={seen} lie={lie} />
+      <dl className="from">
+        <div><dt>Copied</dt><dd>The pool's {usd(1e5 * Math.floor(meta.supplied_usd / 1e5))}, its programs, settings and books. One XLM at {usd(meta.xlm)}.</dd></div>
+        <div><dt>Assumed</dt><dd>The false price, {TIMES} times too high. {int(BRINGS)} XLM as security, the loans of {usd(HONEST)} and {usd(ASKS)}, and {int(TAKES)} XLM taken out.</dd></div>
+        <div><dt>Worked out in your browser</dt><dd>Every yes and no, what is lent, and what is lost.</dd></div>
+      </dl>
       <details>
         <summary>What is real in this copy, and what isn't</summary>
         <dl>

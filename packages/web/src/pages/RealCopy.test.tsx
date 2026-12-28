@@ -12,6 +12,7 @@ test("the page says that it is a copy, that the price is assumed, and who had no
   const h = text(renderToStaticMarkup(<RealCopy />)), button = h.indexOf("Fake the price");
   for (const x of ["Nothing is sent, and the real pool isn't touched", "The false price is assumed", "team had no part in this", "doesn't use our lock", "nobody has audited"]) { expect(h).toContain(x); expect(h.indexOf(x)).toBeLessThan(button); }
   expect(h).toContain("This one beats our lock");
+  expect(h).toMatch(/Copied The pool's \$107,000,000.*One XLM at \$0\.1147.*Assumed The false price, 100 times too high\. 10,000 XLM as security, the loans of \$500 and \$50,000/);
   expect(h).not.toMatch(/signatures? of|of 7/);
 });
 
