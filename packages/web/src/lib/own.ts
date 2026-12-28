@@ -400,7 +400,7 @@ export const act = (kind: Kind, ceiling?: number) => alone(async () => {
     ...(what === "out" && { out: true as const }), ...(what === "ceiling" && { set: { ...o.set, ceiling: doing.ceiling! } }),
     log: [...o.log, { kind: what, at: new Date().toISOString(), hash: end.hash, answer: end.answer!, asked: doing.asked, got, ...(own.out && { out: true as const }), prices: Object.entries(others).flatMap(([id, m]) => (id.startsWith("say") && m.hash ? [m.hash] : [])), ...(what === "ceiling" && { ceiling: doing.ceiling }) }],
   }));
-  if (want && want !== "true") finish("open", got ? (own.out ? `Without the lock your pool paid ${usd(got)} at a false price` : `Your pool's lock paid ${usd(got)} at a false price`) : end.answer === OVER_CEILING ? "Your ceiling refused a loan at a false price" : "Your pool refused the false price", [own.book.go.hash, end.hash].filter((h) => h !== null));
+  if (want && want !== "true") finish("open", got ? (own.out ? `Without the lock your pool paid ${usd(got)} at a false price.` : `Your pool's lock paid ${usd(got)} at a false price.`) : end.answer === OVER_CEILING ? "Your ceiling refused a loan at a false price." : "Your pool refused the false price.", [own.book.go.hash, end.hash].filter((h) => h !== null));
   await refresh();
 });
 /** Gives up what was interrupted, unless it may still land. */
