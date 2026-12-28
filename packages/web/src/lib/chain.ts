@@ -141,7 +141,7 @@ export const ledgerTime = async () => Number((await server.getTransaction("0".re
 export async function fund(address: string): Promise<string> {
   const r = await fetch(`https://friendbot.stellar.org/?addr=${encodeURIComponent(address)}`, { signal: AbortSignal.timeout(60_000) }).catch(() => null);
   const body = await r?.json().catch(() => null);
-  if (!r?.ok || !body?.hash) throw new Error("Friendbot, the testnet faucet, didn't answer. Try again in a minute.");
+  if (!r?.ok || !body?.hash) throw new Error("Stellar's faucet, which gives out the test money, doesn't answer right now. That has nothing to do with our lock. Try again in a minute.");
   return body.hash;
 }
 

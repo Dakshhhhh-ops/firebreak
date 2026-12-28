@@ -54,6 +54,6 @@ export function settingsFile(s: Setup, coll: PlanAsset, debt: PlanAsset | null) 
     pool: { name: `${coll.name} and ${loan.name}`, oracle: FEED, backstop_take_rate: 2_000_000, max_positions: 6, min_collateral: "500000000000000" },
     insurance: { fund: "CCS4AZ5ORM6VLLPJTJUFRNXWBMHOO3L5WHHRPL2ZMILE35ZDMQFHOQMJ", from: "<the account that pays the insurance>", tokens: 500 },
     assets: [asset(coll, s.c_factor), asset(loan, 0)],
-    test: { code: "blend-v2", collateral: coll.name, loan: loan.name, prices: { [coll.name]: price(coll.last_price), [loan.name]: price(loan.last_price) }, deposits: tokens(LENT_USD, loan.last_price), feed: feed[s.kind] },
+    test: { code: "blend-v2", collateral: coll.name, loan: loan.name, prices: { [coll.name]: price(coll.last_price), [loan.name]: price(loan.last_price) }, deposits: tokens(LENT_USD, loan.last_price), feed: feed[s.kind], ...(s.kind.startsWith("lock") && { limits: { with_lock: true } }) },
   };
 }

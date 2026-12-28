@@ -1,5 +1,7 @@
-// What pool-test.ts knows without a network: reading the settings file, how much each loan asks for, what a result means, and the report.
+// What pool-test.ts knows without a network: reading the settings file, how much each loan asks for, the simulated run, what a result means, and the report.
 import type { Settings } from './new-pool.ts';
+import { recommendedRefDev } from '../packages/sdk/src/policy.ts';
+import { decide, type Round } from '../packages/web/src/lib/decide.ts';
 
 // ---------------------------------------------------------------- the settings file
 /** The part `test` of the settings file. All of it may be left out. */
@@ -13,7 +15,12 @@ export interface TestSettings {
   /** What lenders have put in of the asset that is borrowed, in tokens. */
   deposits: number;
   feed: Feed;
+  limits: Limits;
 }
+/** Pass or fail: whether the pool with our lock is judged or the pool alone, and for each case the most dollars it may lend for $100 of collateral. Null: no limit. */
+export type Limits = { with_lock: boolean } & Record<RowId, number | null>;
+/** What one source can do has to hold. What every source together can do is only shown, or no pool without a lock could pass. */
+const LIMITS: Limits = { with_lock: false, outage: 100, stale: 100, fall: 100, one: 100, one_held: 100, all: null, all_held: null };
 /** The pool's own price. `one source`: one feed, behind blend-capital's oracle-aggregator. `majority of three`: a price counts when two of three sources agree. */
 export interface Feed {
   kind: 'one source' | 'majority of three';
@@ -25,6 +32,13 @@ export interface Feed {
   max_gap_percent: number;
   /** As the pool's own price will have them. min_collateral counts in them. */
   decimals: number;
+}
+/** What the worst-price rule needs of the 19 earlier prices (docs/WORST-PRICE.md, "Rounds that are missing"). The contracts take any number from 1 to 19. */
+const ENOUGH_HISTORY = 18;
+/** What is weak about fewer, or nothing. A file that doesn't say counts as 9, as in `doorPolicy`. */
+export function shortHistory({ symbol, price_rule: { min_history: n } }: Settings['assets'][number]): string {
+  if ((n ?? 9) >= ENOUGH_HISTORY) return '';
+  return `min_history of ${symbol} is ${n ?? 'not in the file, so it counts as 9'}. It should be ${ENOUGH_HISTORY}. With 9, ten false prices in a row were enough in our test when ten or more earlier ones were missing. With ${ENOUGH_HISTORY} it took 19. The contracts don't check this.`;
 }
 export interface Plan { settings: Settings; test: TestSettings; notes: string[] }
 
@@ -117,17 +131,25 @@ export function readSettings(text: string): Plan {
   optional('test.feed.max_jump_percent', whole(0, 99), 'a whole number from 0 to 99, where 0 is no limit');
   optional('test.feed.max_gap_percent', within(0.01, 50), 'a number from 0.01 to 50');
   optional('test.feed.decimals', whole(6, 18), 'a whole number from 6 to 18');
+  if (optional('test.limits', object, 'the most that may be lent for $100 of collateral, by case, e.g. { "one": 100 }')) {
+    // An unknown name is a mistake, or a limit with a typing error would count for nothing.
+    for (const key of Object.keys(raw.test?.limits ?? {})) {
+      if (key === 'with_lock') need('test.limits.with_lock', (v) => typeof v === 'boolean', 'true or false');
+      else need(`test.limits.${key}`, (v) => Object.hasOwn(ROWS, key) && (v === null || within(0, 10_000)(v)), `dollars for $100 of collateral, from 0 to 10000, or null for no limit, for one of ${Object.keys(ROWS).join(', ')}`);
+    }
+  }
   if (wrong.length) throw new Error(`The settings file has ${wrong.length === 1 ? 'a mistake' : `${wrong.length} mistakes`}:\n${wrong.sort((x, y) => x.line - y.line).map(({ line, what }) => `  line ${line}: ${what}`).join('\n')}`);
 
   const settings = raw as Settings, prices: Record<string, number> = { ...raw.test?.prices };
   for (const symbol of [collateral, loan]) if (prices[symbol] === undefined) (prices[symbol] = 1), notes.push(`Your file has no price for ${symbol}, so one counts as $1.`);
   const lent = settings.assets.find((a) => a.symbol === loan)!;
+  for (const weak of settings.assets.map(shortHistory)) if (weak) notes.push(`Warning: ${weak}`);
   if (raw.test?.deposits === undefined) notes.push(`Your file has no deposits, so we took 20 times the hourly ceiling of ${loan}.`);
   if (!raw.test?.feed) notes.push('Your file does not say how your price feed works, so we took one source without any limit of its own.');
   const feed: Feed = { kind: 'one source', max_age: majority ? 600 : null, max_jump_percent: 0, max_gap_percent: 6.9, decimals: 14, ...raw.test?.feed };
   const room = Number(lent.reserve.supply_cap) / 10 ** lent.reserve.decimals;
   const deposits = Math.min(raw.test?.deposits ?? lent.hourly_ceiling * 20, room * 0.9);
-  return { settings, test: { code: raw.test?.code ?? 'blend-v2', collateral, loan, prices, deposits, feed }, notes };
+  return { settings, test: { code: raw.test?.code ?? 'blend-v2', collateral, loan, prices, deposits, feed, limits: { ...LIMITS, ...raw.test?.limits } }, notes };
 }
 
 // ---------------------------------------------------------------- how much each loan asks for
@@ -210,6 +232,9 @@ export const refused = (a: Answer) => a.says in WORDS;
 const usd = (n: number) => `$${n.toLocaleString('en-US', { minimumFractionDigits: n < 1000 && n % 1 ? 2 : 0, maximumFractionDigits: n < 1000 ? 2 : 0 })}`;
 const lent = (r: Result) => r.risky.reduce((n, a) => n + a.lent, 0);
 
+/** Whether the result proves anything: honest loans worked before, and the risky one was paid or turned down for a reason that we know. */
+const sound = (r: Result) => paid(r.before) && r.risky.length > 0 && r.risky.every((a) => paid(a) || refused(a));
+
 /** What the loan left behind: dollars lent, dollars of collateral at the real price, and what of the loan the collateral doesn't cover. */
 export function lossOf(plan: Plan, id: RowId, r: Result) {
   const { prices, collateral, loan } = plan.test, out = lent(r) * prices[loan], behind = sizesOf(plan).risky[id].collateral * prices[collateral] * REAL[id];
@@ -220,9 +245,98 @@ export type Verdict = 'both held' | 'the lock held' | 'neither held' | 'only the
 /** A pool held if it paid nothing that the collateral doesn't cover. */
 export function verdictOf(plan: Plan, id: RowId, both: Record<Side, Result>): Verdict {
   const sides = [both.alone, both.lock];
-  if (!sides.every((r) => paid(r.before) && r.risky.length > 0 && r.risky.every((a) => paid(a) || refused(a)))) return 'not tested';
+  if (!sides.every(sound)) return 'not tested';
   const [alone, lock] = sides.map((r) => lossOf(plan, id, r).loss === 0);
   return alone ? (lock ? 'both held' : 'only the pool held') : lock ? 'the lock held' : 'neither held';
+}
+
+// ---------------------------------------------------------------- without a network
+/** Seconds after which the first source is out of date for the lock (600, in eval/thresholds.json) or already for the pool's feed. */
+export const tooOld = (feed: Feed) => Math.min(600, feed.max_age ?? 600);
+const ROUND = 300, NOW = 1_000_000;
+const gapBps = (p: bigint, q: bigint) => ((p > q ? p - q : q - p) * 10_000n) / q;
+
+/** The price that the pool's own feed gives, or null. The rules of vendor/blnt-v3/oracle_aggregator.wasm and of contracts/fixtures/guarded-feed. */
+function poolPrice(feed: Feed, sources: Round[][]): bigint | null {
+  const fresh = (r?: Round): r is Round => !!r && (feed.max_age === null || r.ts + feed.max_age >= NOW);
+  if (feed.kind === 'majority of three') {
+    const newest = sources.map(([r]) => r).filter(fresh);
+    return newest.find((p, i) => newest.slice(i + 1).some((q) => gapBps(p.price, q.price) <= BigInt(Math.round(feed.max_gap_percent * 100))))?.price ?? null;
+  }
+  const [last, before] = sources[0];
+  if (!fresh(last)) return null;
+  return feed.max_jump_percent && before && gapBps(last.price, before.price) > BigInt(feed.max_jump_percent * 100) ? null : last.price;
+}
+
+/** The seven cases, worked out from the settings alone, with the prices that pool-test.ts writes on the test network. test/pool-test.test.ts compares it with the two recorded runs there. */
+export function simulate(plan: Plan): Results {
+  const { settings, test } = plan, { feed } = test, sizes = sizesOf(plan), c = settings.assets.find((a) => a.symbol === test.collateral)!;
+  const priced = (times: number) => BigInt(Math.round(test.prices[c.symbol] * times * 10 ** feed.decimals));
+  /** The last 20 rounds of a source, newest first. */
+  const says = (times: number, newest = times, age = 0): Round[] => Array.from({ length: 20 }, (_, i) => ({ price: priced(i ? times : newest), ts: NOW - age - i * ROUND }));
+  const real = says(1), normal = [real, real, real], every = (r: Round[]) => [r, r, r];
+  const cases: Record<RowId, Round[][]> = {
+    outage: feed.kind === 'one source' ? [[], real, real] : [real, says(0.5), says(2)],
+    stale: [says(1, 1, tooOld(feed) + 10), says(REAL.stale), says(REAL.stale)],
+    fall: every(says(REAL.fall)),
+    one: [says(1, LIE), real, real], one_held: [says(LIE), real, real],
+    all: every(says(1, LIE)), all_held: every(says(LIE)),
+  };
+  const judged = (sources: Round[][], price: bigint | null): string | null => {
+    const { band_bps, require_ref, min_history = 9 } = c.price_rule;
+    const refs = c.second_prices.slice(0, 2).map(({ max_age }, i) => ({ ...sources[i + 1][0], max_age }));
+    const v = decide(NOW, sources[0], refs, { records: 19, min_history, max_dev_bps: band_bps, max_age: 600, resolution: ROUND, ref_max_dev_bps: recommendedRefDev(band_bps), require_ref });
+    if (v.tripped) return 'Refused: Abnormal';
+    if (v.reason !== 'Ok') return 'Refused: CannotJudge';
+    if (!v.refs_used) return 'Refused: NoSecondSource';
+    return price === v.current ? null : 'Refused: PoolPriceDiffers';
+  };
+  /** In the order of the contracts: the lock judges the price, the pool checks the loan, the lock counts it and looks at the worst price. */
+  const ask = (side: Side, sources: Round[][], size: Size, used = 0): Answer => {
+    const price = poolPrice(feed, sources), no = (says: string): Answer => ({ says, tx: null, lent: 0 });
+    const covers = (p: bigint) => size.loan * test.prices[test.loan] <= (size.collateral * Number(p) * sizes.limit) / 10 ** feed.decimals;
+    const refusal = side === 'lock' && judged(sources, price);
+    if (refusal) return no(refusal);
+    if (price === null) return no('wasm_vm invalid_action');
+    if (!covers(price)) return no('contract #1205');
+    if (side === 'lock' && used + size.loan > sizes.ceiling) return no('contract #2');
+    if (side === 'lock' && !covers(sources[0].reduce((low, r) => (r.price < low ? r.price : low), price))) return no('contract #8');
+    return { says: 'Done', tx: null, lent: size.loan };
+  };
+  const one = (id: RowId, side: Side): Result => {
+    const sources = cases[id], size = sizes.risky[id], used = sizes.honest.loan, honest = ask(side, normal, sizes.honest), risky = [ask(side, sources, size, used)];
+    const left = sizes.ceiling * 0.995 - used;
+    if (risky[0].says === 'contract #2' && left > used / 10) risky.push(ask(side, sources, { ...size, loan: Math.min(size.loan, left) }, used));
+    return { before: honest, after: honest, risky, during: id === 'outage' ? { says: 'Done', tx: null, lent: 0 } : ask(side, sources, sizes.honest) };
+  };
+  return Object.fromEntries((Object.keys(ROWS) as RowId[]).map((id) => [id, { alone: one(id, 'alone'), lock: one(id, 'lock') }])) as Results;
+}
+
+// ---------------------------------------------------------------- pass or fail
+/** `per100`: dollars lent for $100 of collateral. Null: the case could not be tested, and that is no pass. */
+export interface Judged { id: RowId; per100: number | null; limit: number | null; ok: boolean }
+export function judge(plan: Plan, results: Results): Judged[] {
+  const { with_lock, ...limits } = plan.test.limits, side = with_lock ? 'lock' : 'alone';
+  return (Object.keys(ROWS) as RowId[]).map((id) => {
+    const r = results[id]?.[side], limit = limits[id], per100 = r && sound(r) ? lossOf(plan, id, r).per100 : null;
+    return { id, limit, per100, ok: per100 !== null && (limit === null || per100 <= limit) };
+  });
+}
+/** The summary of a check, in Markdown. */
+export function summaryOf(plan: Plan, results: Results, where: string): string {
+  const all = judge(plan, results), bad = all.filter((j) => !j.ok), { with_lock } = plan.test.limits, pool = with_lock ? 'the pool with the lock' : 'your pool alone';
+  const open = all.filter((j) => j.ok && j.per100! > 100), away = with_lock ? all.map((j) => j.id).filter((id) => results[id] && !paid(results[id].lock.during)) : [];
+  const word = ({ ok, per100 }: Judged) => (per100 === null ? '**Could not be tested**' : !ok ? '**Too much**' : per100 > 100 ? 'Got through. No limit against it' : 'Held');
+  return [
+    `## Price test: ${bad.length ? 'failed' : 'passed'}`,
+    `${bad.length ? `**In ${bad.length} of ${all.length} cases ${pool} went over the limit: ${names(bad.map((j) => j.id))}.**` : `In all ${all.length} cases ${pool} stayed within the limits.`} ${where}`,
+    [`| What happened to the price of ${plan.test.collateral} | Lent for each $100 of collateral | Limit | |`, '|---|---|---|---|',
+      ...all.map((j) => `| ${ROWS[j.id]} | ${j.per100 === null ? '?' : j.per100 ? usd(j.per100) : 'Refused'} | ${j.limit === null ? 'none' : usd(j.limit)} | ${word(j)} |`)].join('\n'),
+    ...(open.length ? [`**A thief can still get more than the collateral is worth: ${names(open.map((j) => j.id))}.** The limits allow it.`] : []),
+    ...(away.length ? [`The lock also refused an honest loan: ${names(away)}.`] : []),
+    ...(plan.notes.length ? [plan.notes.join(' ')] : []),
+    `[What this means, how to set the limits, and what it can't tell you](${DOCS}/TEST-YOUR-POOL.md)`,
+  ].join('\n\n');
 }
 
 // ---------------------------------------------------------------- the report
