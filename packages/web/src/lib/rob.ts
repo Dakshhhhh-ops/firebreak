@@ -1,12 +1,13 @@
 // A visitor's attack on two pools, with the lie of their choice. Real testnet transactions, signed with keys made in this page.
 import { xdr } from "@stellar/stellar-sdk";
 import { addr, blendRequests, buy, dryRunLike, exists, fund, ledgerTime, movedTo, Refused, simulate, stellarAsset, submit, throwawayKey } from "./chain";
+import { inside, type Inside } from "./inside";
 import { answerOf, type Lock, NOT_COVERED, type Pair, sides, type Verdict, verdict } from "./door";
 
 /** Which prices are false: the newest one of one source, the newest one of both, or every price of both that the locks can look back at. The last needs its own two pools, whose sources never tell the truth. */
 export type Lie = "one" | "all" | "always";
 /** `hash` is null if the answer was no before anything was sent. `got`: XLM that came out of the pool, read from the transaction. */
-export interface Loan { hash: string | null; verdict: Verdict; got: number }
+export interface Loan { hash: string | null; verdict: Verdict; got: number; /** The steps of the big loan at our lock. Null if the server left them out. */ inside?: Inside | null }
 type Both<T> = Partial<Record<Lock, T>>;
 /** What is happening now, and what has happened so far. */
 export interface Run {
@@ -16,6 +17,8 @@ export interface Run {
   loans?: Both<Loan>; honest?: Both<Loan>;
   /** XLM in each pool before the lie and after the loans. */
   before?: Both<number>; after?: Both<number>;
+  /** The faucet takes longer than usual. */
+  slow?: boolean;
   /** Why the run proves nothing, in plain words. */
   trouble?: string;
 }
@@ -74,29 +77,57 @@ async function both<T>(job: (i: 0 | 1) => Promise<T>): Promise<[T, T]> {
   return Promise.all(jobs);
 }
 
+/** Milliseconds that the faucet gets for each of two tries, and after which the visitor hears that it is slow. */
+const FAUCET = 10_000, SLOW = 8_000;
+/** Gets a new key its fake money. Whoever asks while that is under way waits for the same faucet. */
+const coming = new Map<string, Promise<void>>();
+function money(key: string): Promise<void> {
+  const get = async () => {
+    if (await exists(key)) return;
+    // A faucet that never answers may still have made the account, so we look before we ask again.
+    await fund(key, FAUCET).catch(async () => (await exists(key)) || fund(key, FAUCET)).catch(async (e) => { if (!(await exists(key))) throw e; });
+    // The node we ask can be a ledger behind the faucet.
+    for (let i = 0; i < 10 && !(await exists(key)); i++) await sleep(1000);
+  };
+  if (!coming.has(key)) coming.set(key, get().finally(() => coming.delete(key)));
+  return coming.get(key)!;
+}
+/** Asks the faucet while the visitor still chooses. Once: if it fails, the run asks again and says why. Buys nothing, because the purchase is what the public count goes by. */
+let early = false;
+export function moneyEarly() {
+  if (early) return;
+  early = true;
+  for (const role of KEYS) throwawayKey(role).then(money).catch(() => {});
+}
+
+/** What the record says, if it fits what came out of the pool. */
+function stepsOf(d: Pair, events: xdr.DiagnosticEvent[], got: number): Inside | null {
+  try {
+    const { new_lock: lock, new_pool: pool, collateral, token_xlm: token } = d.contracts, s = inside(events, { lock: lock.id, pool: pool.id, collateral: collateral.id, token: token.id });
+    return s && (s.end === "paid") === got > 0 ? s : null;
+  } catch { return null; }
+}
+
 /** Writes the false prices, asks both pools for the same loan, sets the prices back and borrows honestly from both. Never throws: what went wrong is in `trouble`. */
 export async function rob(d: Pair, lie: Lie, show: (news: Partial<Run>) => void): Promise<void> {
   const c = (n: Exclude<keyof Pair["contracts"], "open_pool">) => d.contracts[n].id;
   const start = Date.now(), at = sides(d), open = !!d.contracts.open_pool;
   /** `jumped`: when our false prices were written, in ledger time. */
-  let who: string[] = [], jumped: number[] | null = null, stuck = false;
+  let who: string[] = [], jumped: number[] | null = null, begun = false, stuck = false;
   const trouble = (e: unknown) => {
     const text = (e as Error)?.message ?? String(e);
     stuck = true;
-    show({ trouble: /fetch|network error|timeout|status code/i.test(text) ? "Stellar's test network doesn't answer right now. That has nothing to do with our lock." : text });
+    show({ trouble: /fetch|load failed|network error|timeout|status code/i.test(text) ? begun ? "Stellar's test network stopped answering in the middle of your attack. What you had already sent may still go through, but we can't see it. That has nothing to do with our lock." : "Stellar's test network doesn't answer right now. That has nothing to do with our lock." : text });
   };
 
   const held = async (token: "token_xlm" | "collateral", address: string) => Number((await simulate<bigint>(c(token), "balance", [addr(address)])).value) / 1e7;
-  /** Gets a new key its fake money. */
-  const money = async (key: string) => {
-    if (await exists(key)) return;
-    await fund(key);
-    // The node we ask can be a ledger behind the faucet.
-    for (let i = 0; i < 10 && !(await exists(key)); i++) await sleep(1000);
-  };
   /** Gets it the token to leave as security, enough for several runs. */
   const security = async (key: string) => {
     if (await held("collateral", key).catch(() => 0) < 2 * Number(d.collateral) / 1e7) await buy(key, d.asset, "20", MARK);
+  };
+  const funded = async () => {
+    const slow = setTimeout(() => show({ slow: true }), SLOW);
+    await both((i) => money(who[i])).finally(() => { clearTimeout(slow); show({ slow: false }); });
   };
   const lend = async (lender: string, lock: Lock, amount: bigint) => {
     await money(lender);
@@ -127,10 +158,10 @@ export async function rob(d: Pair, lie: Lie, show: (news: Partial<Run>) => void)
     // If both sources jump, the new lock fails the whole call, and then the network's own dry run gives nothing to send. A tiny loan goes through at either price.
     const like = async () => honest || lock === "present" || lie !== "all" ? undefined : dryRunLike(key, to, "submit", args(amount), 3, args("1000")[3]);
     const r = await like().then((sim) => submit(key, to, "submit", args(amount), () => {}, sim)).catch((e) => {
-      if (e instanceof Refused) return { hash: null, ok: false, code: e.code, events: [] };
+      if (e instanceof Refused) return { hash: null, ok: false, code: e.code, events: [], inner: [] };
       throw e;
     });
-    const got = Number(movedTo(key, c("token_xlm"), r.events)) / 1e7, answer = answerOf(r), loan = { hash: r.hash, verdict: verdict(answer, got), got };
+    const got = Number(movedTo(key, c("token_xlm"), r.events)) / 1e7, answer = answerOf(r), loan: Loan = { hash: r.hash, verdict: verdict(answer, got), got, ...(!honest && lock === "new" && r.hash && { inside: stepsOf(d, r.inner, got) }) };
     const lent = loan.verdict === "lent";
     // Each lie has its own answer. Another one means that somebody else changed a price as well. But a lock that pays at one lying source every time has failed, and that is shown.
     const expected = honest || (lock === "present" && (open || lie === "all")) ? lent
@@ -181,6 +212,7 @@ export async function rob(d: Pair, lie: Lie, show: (news: Partial<Run>) => void)
   };
   const jump = async () => {
     show({ stage: "jump" });
+    begun = true;
     // Sources that never tell the truth have nothing to set back.
     if (lie !== "always") jumped = [Infinity, Infinity];
     show({ jump: await both((i) => stage(i, lie !== "one" || i === 0)) });
@@ -191,7 +223,7 @@ export async function rob(d: Pair, lie: Lie, show: (news: Partial<Run>) => void)
     show({ stage: "money" });
     who = await Promise.all(KEYS.map((role) => throwawayKey(role)));
     // Together, so an unreachable network shows at once.
-    await Promise.all([both(newest), both((i) => money(who[i]).then(() => security(who[i])))]);
+    await Promise.all([both(newest), funded().then(() => both((i) => security(who[i])))]);
     await turn();
     show({ before: await inPools() });
     await ask("loans", jump);
@@ -204,7 +236,8 @@ export async function rob(d: Pair, lie: Lie, show: (news: Partial<Run>) => void)
     // Whoever made a price jump last sets it back: the others may still need it. If this fails, the next run waits a moment and does it first.
     const back = await both(async (i) => {
       const p = await newest(i).catch(() => null);
-      return p && p.at > ours[i] ? null : stage(i, false).catch(() => null);
+      // A network that is gone would let the visitor wait three times as long for nothing.
+      return (!p && stuck) || (p && p.at > ours[i]) ? null : stage(i, false).catch(() => null);
     });
     if (back.some(Boolean)) show({ back: back.filter((h) => h !== null) });
   }
