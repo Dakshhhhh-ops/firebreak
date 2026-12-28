@@ -14,7 +14,7 @@ export function Run({ stops }: { stops: Stop[] }) {
         <p className="lede">Everything here works in this browser. You need no wallet and no account, and the money you use is pretend.</p>
         <div className="actions">
           {next ? <a className="button" href={linkTo(next)} onClick={() => touring(true)}>{tour && mine.length ? "Go on with the tour" : "Start the tour"}</a> : <strong>You have done all {stops.length} steps.</strong>}
-          <span className="muted">{stops.length} steps. {inWords(stops.reduce((n, s) => n + s.seconds, 0))} of waiting, plus reading.</span>
+          {next && <span className="muted">{stops.length} steps. {inWords(stops.reduce((n, s) => n + s.seconds, 0))} of waiting, plus reading.</span>}
         </div>
       </PageHead>
       {mine.length > 0 && (

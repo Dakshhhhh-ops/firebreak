@@ -1,0 +1,36 @@
+name: wall-of-thieves
+# Counts what visitors of the site took out of the test pools, from the public record of Stellar's test network, and writes it to the branch wall-of-thieves.
+# One short job each time. The jobs of worst-price-log start it about once an hour, because GitHub's timer skips many of its runs.
+# Between two jobs the browser reads on by itself, so nothing is lost if one is skipped.
+# No key and no secret. Count it yourself: node scripts/wall-of-thieves.ts read --fresh --out wall.json
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, worst-price-net]
+    paths: [packages/census/src/wall.ts, scripts/wall-of-thieves.ts, .github/workflows/wall-of-thieves.yml, deployments/testnet-worst-visitors.json, deployments/testnet-worst-always.json]
+  schedule:
+    - cron: "7,37 * * * *"
+permissions: {}
+concurrency:
+  group: wall-of-thieves
+  cancel-in-progress: false
+jobs:
+  count:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write # the count goes to the branch wall-of-thieves
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+      - run: npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+        working-directory: packages/census
+      - run: node scripts/wall-of-thieves.ts read --out "$RUNNER_TEMP/wall.json"
+      - run: bash scripts/attack-job.sh publish "$RUNNER_TEMP/wall.json"
+        env:
+          ATTACK_LOG: wall-of-thieves
+          GH_TOKEN: ${{ github.token }}

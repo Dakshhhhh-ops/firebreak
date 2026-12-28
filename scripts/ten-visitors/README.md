@@ -117,10 +117,11 @@ Every run is published, also the bad ones.
 - Accessibility, with [axe-core](https://github.com/dequelabs/axe-core): WCAG 2.2, levels A and AA, and axe's own advice.
 - The keyboard alone, in Chromium and Firefox: every link and button is reached and marked, nothing holds the visitor, and the main button works.
 - No scrolling sideways at 360 pixels, with every folded part open.
+- The menu closes with the Escape key, and its links work under a finger.
 - Nothing moves if the visitor has asked for less motion.
 - No error in the console.
 
-Then it plants eight faults, one at a time, and fails if it misses one. Stellar's servers are answered from [a file](answers.json.gz), so a busy network can't fail the check.
+Then it plants nine faults, one at a time, and fails if it misses one. Stellar's servers are answered from [a file](answers.json.gz), so a busy network can't fail the check.
 
 | 28 December 2026 | Critical | Serious | Moderate | Minor |
 |---|---|---|---|---|

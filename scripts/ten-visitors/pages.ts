@@ -1,13 +1,13 @@
 // Can everybody use every page of the site? Opens each one in Chromium, in Firefox, and in WebKit (the engine of Safari) with an iPhone's size and touch.
 //   node pages.ts check     looks for barriers. Ends with code 1 if it finds one
-//   node pages.ts faults    plants eight faults, one at a time, and ends with code 1 if one of them isn't noticed
+//   node pages.ts faults    plants nine faults, one at a time, and ends with code 1 if one of them isn't noticed
 //   node pages.ts record    asks Stellar's servers once and saves their answers, which the other two use. So a busy network can't fail the check
 // SITE is a copy of the site on this machine, never the public one: `npm run build && npx vite preview --port 4173` in packages/web.
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import axe from 'axe-core';
-import { chromium, devices, firefox, webkit, type Page, type Route } from 'playwright';
+import { chromium, devices, firefox, webkit, type Locator, type Page, type Route } from 'playwright';
 import { sleep } from '../../packages/sdk/src/index.ts';
 import { callOf } from '../lib.ts';
 import { cutOrCovered, stops } from './in-page.ts';
@@ -168,12 +168,21 @@ async function look(page: Page, name: string, kind: Kind, plant?: (page: Page) =
   // The narrow window, with everything open that can be opened.
   await page.setViewportSize({ width: 360, height: 740 });
   await page.evaluate(() => { for (const d of document.querySelectorAll('details')) d.open = true; });
-  await page.locator('header button[aria-expanded=false]').click();
+  const menu = page.locator('header button[aria-expanded]'), press = (what: Locator) => (kind === 'iphone' ? what.tap() : what.click()), isOpen = async () => await menu.getAttribute('aria-expanded') === 'true';
+  await press(menu);
   await sleep(200);
   add('360 px, menu open', await barriers(page));
   await page.keyboard.press('Escape');
+  await sleep(100);
+  if (await isOpen()) add('360 px', [{ check: 'menu', impact: 'serious', what: 'Escape does not close it', where: 'the menu' }]);
   await wide('360 px');
   for (const text of new Set(console_)) add('console', [{ check: 'console', impact: 'serious', what: 'an error in the console', where: text }]);
+  // Closing before the link under the finger gets its turn is a fault as well.
+  if (!await isOpen()) await press(menu);
+  const link = page.locator('#all-pages a:not([aria-current])').last(), to = await link.getAttribute('href');
+  await press(link);
+  await sleep(200);
+  if (!page.url().endsWith(to!)) add('360 px', [{ check: 'menu', impact: 'critical', what: 'a link in it leads nowhere', where: to! }]);
   return found;
 }
 
@@ -208,6 +217,7 @@ const FAULTS: { fault: string; by: RegExp; kind: Kind; plant: (page: Page) => Pr
   { fault: 'a box that is too wide for a phone', by: /^width/, kind: 'iphone', plant: (p) => p.evaluate(() => { document.querySelector('main h1')!.insertAdjacentHTML('afterend', '<div style="width:380px">wide</div>'); }) },
   { fault: 'an error in the console', by: /^console/, kind: 'chromium', plant: (p) => p.evaluate(() => { setTimeout(() => { throw new Error('planted'); }); }) },
   { fault: 'no mark around what the keyboard has reached', by: /^keyboard/, kind: 'chromium', plant: (p) => p.addStyleTag({ content: ':focus-visible { outline: none !important; box-shadow: none !important }' }) },
+  { fault: 'the menu does not get the Escape key', by: /^menu/, kind: 'iphone', plant: (p) => p.evaluate(() => { document.querySelector('header button[aria-expanded]')!.addEventListener('focus', (e) => { setTimeout(() => (e.target as HTMLElement).blur()); }); }) },
   { fault: 'something moves although less motion is asked for', by: /^motion/, kind: 'iphone', plant: (p) => p.addStyleTag({ content: '@keyframes planted { to { transform: translateX(9px) } } main h1 { animation: planted 1s infinite alternate }' }) },
   { fault: 'a script moves something although less motion is asked for', by: /^motion/, kind: 'iphone', plant: (p) => p.evaluate(() => { let x = 0; setInterval(() => { document.querySelector<HTMLElement>('main h1')!.style.marginLeft = `${x = (x + 7) % 40}px`; }, 50); }) },
 ];

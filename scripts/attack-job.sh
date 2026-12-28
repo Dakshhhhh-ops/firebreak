@@ -76,7 +76,7 @@ start() {
 }
 
 run() {
-  local log=$RUNNER_TEMP/github-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.jsonl pause=60 waited attacker failed=0
+  local log=$RUNNER_TEMP/github-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.jsonl pause=60 waited attacker failed=0 pushes=0
   : >"$log"
   env -u GH_TOKEN -u GIT_CONFIG_VALUE_0 node "scripts/$name.ts" run --out "$log" --by "github-$GITHUB_RUN_ID" --minutes "$minutes" &
   attacker=$!
@@ -88,6 +88,10 @@ run() {
     done
     pause=$every
     publish "$log" || echo "::warning::the log was not pushed, trying again in $every s"
+    # About once an hour. The count of what visitors took is a short job of its own, and its timer skips runs too.
+    if [[ $name == worst-price-log && ${ATTACK_NEXT:-yes} == yes ]] && ((pushes++ % 6 == 0)); then
+      gh workflow run wall-of-thieves.yml -R "$GITHUB_REPOSITORY" --ref "${GITHUB_REF_NAME:-main}" || echo "::warning::could not start wall-of-thieves"
+    fi
   done
   publish "$log" || failed=1
   wait "$attacker" || failed=1
