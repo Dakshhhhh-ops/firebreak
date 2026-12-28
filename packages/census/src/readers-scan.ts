@@ -110,7 +110,7 @@ export function countCalls(b: Buffer, feeds: Set<string>, c: CallCount): void {
     if (ok) add(c.used, to);
     const asks = feeds.has(to) || ASKS.includes(fn) || NAMES.has(fn);
     // Names of functions come from strangers' contracts. The network allows only letters, digits and _ in them.
-    if (asks || /price|oracle|quote|rate$/.test(fn)) add(asks ? c.asked : c.other, `${from ? str(from) : ''} ${str(to)} ${fn} ${ok ? 1 : 0}`);
+    if (asks || /price|oracle|quote/.test(fn) || fn.endsWith('rate')) add(asks ? c.asked : c.other, `${from ? str(from) : ''} ${str(to)} ${fn} ${ok ? 1 : 0}`);
   }
   c.ledgers++; c.all += n;
   if (!n) c.silent++;

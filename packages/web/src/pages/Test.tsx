@@ -11,6 +11,7 @@ import { type ContractName, CONTRACTS } from "../test/settings";
 import { sum } from "../test/tally";
 import { say } from "../test/world";
 import { ContractLink, Table } from "../ui";
+import comparison from "../generated/comparison.json";
 import { BreakIt } from "./TestBreak";
 import "./test.css";
 
@@ -21,6 +22,17 @@ const LIES = ALL.filter((k) => KINDS[k].lie && !isLimit(k)), LIMITS = ALL.filter
 const MOST = 1_000_000, FIRST = 10_000;
 /** Dollars, with cents while they matter. */
 export const money = (n: number) => (n > 0 && n < 1000 ? `$${n.toFixed(2)}` : usd(n));
+/** Says nothing until eval/browser-tests has a large comparison without a difference. */
+export function Compared({ c }: { c: { cases: number; transactions: number; run: string } | null }) {
+  return c && (
+    <details>
+      <summary>No difference found in {int(c.cases)} cases compared with Stellar's own software</summary>
+      <p>Your browser runs the contracts on our small stand-in for Stellar's network. We ran the same {int(c.transactions)} transactions on Stellar's own host, the library that runs contracts on the network, and compared each answer, each error number, what the contracts had stored and the balances.</p>
+      <p>Not compared: fees, limits, events and how long data is kept. A missing signature and another failure without a number count as the same answer. Prices and the insurance fund are simulated on both sides. That we found no difference doesn't prove there is none.</p>
+      <p><a href={c.run}>The run on GitHub</a>, <a href={`${REPO}/tree/main/eval/browser-tests`}>its results</a></p>
+    </details>
+  );
+}
 /** Word for word from README.md, which Test.test.tsx checks. */
 export const HOLDS = "In our test, with a complete price history, the lock held until every price had been false for 95 minutes. It can give way sooner when a price has been missing for long, or right after a real, hard price move.";
 const number = (s: string, most: number, otherwise: number) => { const n = Number(s); return Number.isInteger(n) && n >= 0 && n <= most ? n : otherwise; };
@@ -53,6 +65,7 @@ export function Test({ arg }: { arg: string }) {
         <h1>Don't believe our tests. Run them</h1>
         <p className="lede">One press, and your own computer attacks the lock with random lies as fast as it can. You see every loan it refuses and every one that gets through.</p>
         <p><strong>The contract files are real.</strong> Prices, tokens, the insurance fund and signatures are simulated here in your browser. No wallet, and nothing is sent to us.</p>
+        <Compared c={comparison} />
       </PageHead>
 
       <section className="play" aria-labelledby="attack">

@@ -14,9 +14,9 @@ Our tests, reviews and attacks are our own work. So since 27 December 2026 five 
 | [cargo audit](https://rustsec.org) 0.23.0, a public list of holes in Rust packages | All packages that our Rust programs and tests are built from | 5 | 1 | 4 |
 | [cargo deny](https://github.com/EmbarkStudios/cargo-deny) 0.22.3, licences and origin | The same packages, against [our list](../deny.toml) | 0 | 0 | 0 |
 | [npm audit](https://docs.npmjs.com/cli/commands/npm-audit) 10.9.9, a public list of holes in JavaScript packages | What our two libraries, the website, the pool census, the example for apps and the test with ten simulated visitors install | 16 | 13 | 3 |
-| [CodeQL](https://codeql.github.com) 2.27.7, by GitHub | All our TypeScript, JavaScript, Python and Rust, and the GitHub workflows | 28 | 10 | 18 |
+| [CodeQL](https://codeql.github.com) 2.27.7, by GitHub | All our TypeScript, JavaScript, Python and Rust, and the GitHub workflows | 29 | 11 | 18 |
 
-That is 204 different findings, because Scout reports 7 places twice: 24 fixed, 180 left. A hole in a JavaScript package counts once for each of our own packages that installs it.
+That is 205 different findings, because Scout reports 7 places twice: 25 fixed, 180 left. A hole in a JavaScript package counts once for each of our own packages that installs it.
 
 We found no fault in the contracts on the test network among these, and changed nothing in them. That is our own reading of every finding. Nobody outside has confirmed it. Where a tool was right and it matters:
 
@@ -35,6 +35,7 @@ We found no fault in the contracts on the test network among these, and changed 
 | `actions/unpinned-tag`, 2 times, CodeQL | A helper in our test runs was named by a version that its author can move | All helpers in all workflows are named by the hash of their code |
 | `js/incomplete-sanitization`, CodeQL | A pool name with a backslash and a bar could break out of its cell in the census report | Both are escaped, with a test |
 | `js/incomplete-sanitization` and `js/incomplete-multi-character-sanitization`, CodeQL | Two of our tests cleaned the text of a page in a way that can miss a part. They read only our own pages | One now replaces every place, the other no longer needs the step |
+| `js/regex/missing-regexp-anchor`, CodeQL | The list of who reads price feeds looks for function names with "price", "oracle" or "quote" in them, or with "rate" at the end. The pattern was right, but easy to misread | "At the end" is now a step of its own. It finds the same names |
 
 The [integration review](READINESS-REVIEW.md) addressed five additional CodeQL reports. The visitor checker compares origins, the two mutation paths live under the checkout, and two record writers now serialize updates. The previous register remains available at the base revision.
 

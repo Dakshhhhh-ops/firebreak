@@ -1,0 +1,1056 @@
+{
+ "run": "https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52323246465",
+ "commit": "0680207a18907c61dc50f4bfdbc39cf0babfe16a",
+ "standIn": "1153049abb9bc3da9d715e10430ad0a277cc229964c95c007bc79e4449d1234a",
+ "cases": 102000,
+ "transactions": 408641,
+ "different": 0,
+ "kinds": {
+  "attacks": 48000,
+  "checks": 48000,
+  "real": 4000,
+  "edge": 1000,
+  "short": 1000
+ },
+ "answers": {
+  "done, lock": 121326,
+  "done, pool-locked": 66000,
+  "done, pool-open": 99741,
+  "error 1, lock": 3408,
+  "error 1, pool-open": 676,
+  "error 1205, lock": 1197,
+  "error 1205, pool-open": 548,
+  "error 1207, lock": 142,
+  "error 1210, pool-open": 83,
+  "error 1218, lock": 12,
+  "error 1220, lock": 16,
+  "error 1224, lock": 1861,
+  "error 1224, pool-locked": 4483,
+  "error 1224, pool-open": 2386,
+  "error 2, lock": 9616,
+  "error 3, lock": 1113,
+  "error 8, lock": 36031,
+  "failed, engine": 4507,
+  "failed, lock": 22535,
+  "failed, pool-locked": 9014,
+  "the lock refused, reason 2": 12415,
+  "the lock refused, reason 3": 8794,
+  "the lock refused, reason 4": 2292,
+  "the lock refused, reason 5": 445
+ },
+ "differences": [],
+ "broken": [
+  {
+   "what": "a loan above the ceiling",
+   "want": "same",
+   "was": "same"
+  },
+  {
+   "what": "broken on purpose: one unit too much on one side",
+   "want": "different",
+   "was": "different"
+  },
+  {
+   "what": "broken on purpose: the wrong error number",
+   "want": "different",
+   "was": "different"
+  },
+  {
+   "what": "broken on purpose: the lock with planted mistake D15 on one side",
+   "want": "different",
+   "was": "different"
+  },
+  {
+   "what": "after a step back one side kept old prices and an old time: mended, attacks 2026122801 from 0",
+   "want": "same",
+   "was": "same"
+  },
+  {
+   "what": "after a step back one side kept old prices and an old time: put back, attacks 2026122801 from 0",
+   "want": "different",
+   "was": "different"
+  },
+  {
+   "what": "a copied host drew a signature's number a second time: mended, checks 2026122802 from 13",
+   "want": "same",
+   "was": "same"
+  },
+  {
+   "what": "a copied host drew a signature's number a second time: put back, checks 2026122802 from 13",
+   "want": "different",
+   "was": "different"
+  },
+  {
+   "what": "a silent source failed without a number on one side: mended, attacks 2026122804 from 215",
+   "want": "same",
+   "was": "same"
+  },
+  {
+   "what": "a silent source failed without a number on one side: put back, attacks 2026122804 from 215",
+   "want": "different",
+   "was": "different"
+  }
+ ],
+ "parts": [
+  {
+   "kind": "attacks",
+   "seed": "2026122901",
+   "from": 0,
+   "to": 1000,
+   "transactions": 3411,
+   "different": 0
+  },
+  {
+   "kind": "attacks",
+   "seed": "2026122902",
+   "from": 0,
+   "to": 1000,
+   "transactions": 3364,
+   "different": 0
+  },
+  {
+   "kind": "attacks",
+   "seed": "2026122900",
+   "from": 0,
+   "to": 1000,
+   "transactions": 3327,
+   "different": 0
+  },
+  {
+   "kind": "attacks",
+   "seed": "2026122903",
+   "from": 0,
+   "to": 1000,
+   "transactions": 3474,
+   "different": 0
+  },
+  {
+   "kind": "attacks",
+   "seed": "2026122904",
+   "from": 0,
+   "to": 1000,
+   "transactions": 3328,
+   "different": 0
+  },
+  {
+   "kind": "attacks",
+   "seed": "2026122906",
+   "from": 0,
+   "to": 1000,
+   "transactions": 3419,
+   "different": 0
+  },
+  {
+   "kind": "attacks",
+   "seed": "2026122905",
+   "from": 0,
+   "to": 1000,
+   "transactions": 3402,
+   "different": 0
+  },
+  {
+   "kind": "attacks",
+   "seed": "2026122907",
+   "from": 0,
+   "to": 1000,
+   "transactions": 3448,
+   "different": 0
+  },
+  {
+   "kind": "attacks",
+   "seed": "2026122908",
+   "from": 0,
+   "to": 1000,
+   "transactions": 3291,
+   "different": 0
+  },
+  {
+   "kind": "attacks",
+   "seed": "2026122909",
+   "from": 0,
+   "to": 1000,
+   "transactions": 3392,
+   "different": 0
+  },
+  {
+   "kind": "attacks",
+   "seed": "2026122910",
+   "from": 0,
+   "to": 1000,
+   "transactions": 3374,
+   "different": 0
+  },
+  {
+   "kind": "attacks",
+   "seed": "2026122911",
+   "from": 0,
+   "to": 1000,
+   "transactions": 3405,
+   "different": 0
+  },
+  {
+   "kind": "checks",
+   "seed": "2026122901",
+   "from": 0,
+   "to": 1000,
+   "transactions": 4445,
+   "different": 0
+  },
+  {
+   "kind": "checks",
+   "seed": "2026122900",
+   "from": 0,
+   "to": 1000,
+   "transactions": 4504,
+   "different": 0
+  },
+  {
+   "kind": "checks",
+   "seed": "2026122902",
+   "from": 0,
+   "to": 1000,
+   "transactions": 4585,
+   "different": 0
+  },
+  {
+   "kind": "checks",
+   "seed": "2026122903",
+   "from": 0,
+   "to": 1000,
+   "transactions": 4551,
+   "different": 0
+  },
+  {
+   "kind": "checks",
+   "seed": "2026122904",
+   "from": 0,
+   "to": 1000,
+   "transactions": 4558,
+   "different": 0
+  },
+  {
+   "kind": "checks",
+   "seed": "2026122905",
+   "from": 0,
+   "to": 1000,
+   "transactions": 4558,
+   "different": 0
+  },
+  {
+   "kind": "checks",
+   "seed": "2026122906",
+   "from": 0,
+   "to": 1000,
+   "transactions": 4506,
+   "different": 0
+  },
+  {
+   "kind": "checks",
+   "seed": "2026122907",
+   "from": 0,
+   "to": 1000,
+   "transactions": 4499,
+   "different": 0
+  },
+  {
+   "kind": "checks",
+   "seed": "2026122909",
+   "from": 0,
+   "to": 1000,
+   "transactions": 4450,
+   "different": 0
+  },
+  {
+   "kind": "checks",
+   "seed": "2026122908",
+   "from": 0,
+   "to": 1000,
+   "transactions": 4515,
+   "different": 0
+  },
+  {
+   "kind": "checks",
+   "seed": "2026122910",
+   "from": 0,
+   "to": 1000,
+   "transactions": 4468,
+   "different": 0
+  },
+  {
+   "kind": "checks",
+   "seed": "2026122911",
+   "from": 0,
+   "to": 1000,
+   "transactions": 4436,
+   "different": 0
+  },
+  {
+   "kind": "real",
+   "seed": "2026122900",
+   "from": 0,
+   "to": 250,
+   "transactions": 1250,
+   "different": 0
+  },
+  {
+   "kind": "real",
+   "seed": "2026122901",
+   "from": 0,
+   "to": 250,
+   "transactions": 1250,
+   "different": 0
+  },
+  {
+   "kind": "real",
+   "seed": "2026122902",
+   "from": 0,
+   "to": 250,
+   "transactions": 1250,
+   "different": 0
+  },
+  {
+   "kind": "real",
+   "seed": "2026122903",
+   "from": 0,
+   "to": 250,
+   "transactions": 1250,
+   "different": 0
+  },
+  {
+   "kind": "edge",
+   "seed": "2026122900",
+   "from": 0,
+   "to": 250,
+   "transactions": 1250,
+   "different": 0
+  },
+  {
+   "kind": "short",
+   "seed": "2026122900",
+   "from": 0,
+   "to": 250,
+   "transactions": 1250,
+   "different": 0
+  },
+  {
+   "kind": "attacks",
+   "seed": "2026123001",
+   "from": 0,
+   "to": 1000,
+   "transactions": 3328,
+   "different": 0
+  },
+  {
+   "kind": "attacks",
+   "seed": "2026123000",
+   "from": 0,
+   "to": 1000,
+   "transactions": 3426,
+   "different": 0
+  },
+  {
+   "kind": "attacks",
+   "seed": "2026123003",
+   "from": 0,
+   "to": 1000,
+   "transactions": 3294,
+   "different": 0
+  },
+  {
+   "kind": "attacks",
+   "seed": "2026123002",
+   "from": 0,
+   "to": 1000,
+   "transactions": 3327,
+   "different": 0
+  },
+  {
+   "kind": "attacks",
+   "seed": "2026123006",
+   "from": 0,
+   "to": 1000,
+   "transactions": 3462,
+   "different": 0
+  },
+  {
+   "kind": "attacks",
+   "seed": "2026123004",
+   "from": 0,
+   "to": 1000,
+   "transactions": 3383,
+   "different": 0
+  },
+  {
+   "kind": "attacks",
+   "seed": "2026123005",
+   "from": 0,
+   "to": 1000,
+   "transactions": 3358,
+   "different": 0
+  },
+  {
+   "kind": "attacks",
+   "seed": "2026123007",
+   "from": 0,
+   "to": 1000,
+   "transactions": 3414,
+   "different": 0
+  },
+  {
+   "kind": "attacks",
+   "seed": "2026123008",
+   "from": 0,
+   "to": 1000,
+   "transactions": 3367,
+   "different": 0
+  },
+  {
+   "kind": "attacks",
+   "seed": "2026123009",
+   "from": 0,
+   "to": 1000,
+   "transactions": 3415,
+   "different": 0
+  },
+  {
+   "kind": "attacks",
+   "seed": "2026123010",
+   "from": 0,
+   "to": 1000,
+   "transactions": 3440,
+   "different": 0
+  },
+  {
+   "kind": "attacks",
+   "seed": "2026123011",
+   "from": 0,
+   "to": 1000,
+   "transactions": 3337,
+   "different": 0
+  },
+  {
+   "kind": "checks",
+   "seed": "2026123000",
+   "from": 0,
+   "to": 1000,
+   "transactions": 4579,
+   "different": 0
+  },
+  {
+   "kind": "checks",
+   "seed": "2026123001",
+   "from": 0,
+   "to": 1000,
+   "transactions": 4528,
+   "different": 0
+  },
+  {
+   "kind": "checks",
+   "seed": "2026123003",
+   "from": 0,
+   "to": 1000,
+   "transactions": 4558,
+   "different": 0
+  },
+  {
+   "kind": "checks",
+   "seed": "2026123002",
+   "from": 0,
+   "to": 1000,
+   "transactions": 4493,
+   "different": 0
+  },
+  {
+   "kind": "checks",
+   "seed": "2026123004",
+   "from": 0,
+   "to": 1000,
+   "transactions": 4568,
+   "different": 0
+  },
+  {
+   "kind": "checks",
+   "seed": "2026123006",
+   "from": 0,
+   "to": 1000,
+   "transactions": 4546,
+   "different": 0
+  },
+  {
+   "kind": "checks",
+   "seed": "2026123005",
+   "from": 0,
+   "to": 1000,
+   "transactions": 4527,
+   "different": 0
+  },
+  {
+   "kind": "checks",
+   "seed": "2026123007",
+   "from": 0,
+   "to": 1000,
+   "transactions": 4491,
+   "different": 0
+  },
+  {
+   "kind": "checks",
+   "seed": "2026123010",
+   "from": 0,
+   "to": 1000,
+   "transactions": 4437,
+   "different": 0
+  },
+  {
+   "kind": "checks",
+   "seed": "2026123008",
+   "from": 0,
+   "to": 1000,
+   "transactions": 4535,
+   "different": 0
+  },
+  {
+   "kind": "checks",
+   "seed": "2026123009",
+   "from": 0,
+   "to": 1000,
+   "transactions": 4506,
+   "different": 0
+  },
+  {
+   "kind": "checks",
+   "seed": "2026123011",
+   "from": 0,
+   "to": 1000,
+   "transactions": 4492,
+   "different": 0
+  },
+  {
+   "kind": "real",
+   "seed": "2026123000",
+   "from": 0,
+   "to": 250,
+   "transactions": 1250,
+   "different": 0
+  },
+  {
+   "kind": "real",
+   "seed": "2026123001",
+   "from": 0,
+   "to": 250,
+   "transactions": 1250,
+   "different": 0
+  },
+  {
+   "kind": "real",
+   "seed": "2026123002",
+   "from": 0,
+   "to": 250,
+   "transactions": 1250,
+   "different": 0
+  },
+  {
+   "kind": "real",
+   "seed": "2026123003",
+   "from": 0,
+   "to": 250,
+   "transactions": 1250,
+   "different": 0
+  },
+  {
+   "kind": "edge",
+   "seed": "2026123000",
+   "from": 0,
+   "to": 250,
+   "transactions": 1250,
+   "different": 0
+  },
+  {
+   "kind": "short",
+   "seed": "2026123000",
+   "from": 0,
+   "to": 250,
+   "transactions": 1250,
+   "different": 0
+  },
+  {
+   "kind": "attacks",
+   "seed": "2026123103",
+   "from": 0,
+   "to": 1000,
+   "transactions": 3308,
+   "different": 0
+  },
+  {
+   "kind": "attacks",
+   "seed": "2026123100",
+   "from": 0,
+   "to": 1000,
+   "transactions": 3269,
+   "different": 0
+  },
+  {
+   "kind": "attacks",
+   "seed": "2026123102",
+   "from": 0,
+   "to": 1000,
+   "transactions": 3358,
+   "different": 0
+  },
+  {
+   "kind": "attacks",
+   "seed": "2026123101",
+   "from": 0,
+   "to": 1000,
+   "transactions": 3357,
+   "different": 0
+  },
+  {
+   "kind": "attacks",
+   "seed": "2026123104",
+   "from": 0,
+   "to": 1000,
+   "transactions": 3333,
+   "different": 0
+  },
+  {
+   "kind": "attacks",
+   "seed": "2026123105",
+   "from": 0,
+   "to": 1000,
+   "transactions": 3297,
+   "different": 0
+  },
+  {
+   "kind": "attacks",
+   "seed": "2026123106",
+   "from": 0,
+   "to": 1000,
+   "transactions": 3197,
+   "different": 0
+  },
+  {
+   "kind": "attacks",
+   "seed": "2026123107",
+   "from": 0,
+   "to": 1000,
+   "transactions": 3538,
+   "different": 0
+  },
+  {
+   "kind": "attacks",
+   "seed": "2026123108",
+   "from": 0,
+   "to": 1000,
+   "transactions": 3380,
+   "different": 0
+  },
+  {
+   "kind": "attacks",
+   "seed": "2026123109",
+   "from": 0,
+   "to": 1000,
+   "transactions": 3289,
+   "different": 0
+  },
+  {
+   "kind": "attacks",
+   "seed": "2026123110",
+   "from": 0,
+   "to": 1000,
+   "transactions": 3430,
+   "different": 0
+  },
+  {
+   "kind": "attacks",
+   "seed": "2026123111",
+   "from": 0,
+   "to": 1000,
+   "transactions": 3344,
+   "different": 0
+  },
+  {
+   "kind": "checks",
+   "seed": "2026123100",
+   "from": 0,
+   "to": 1000,
+   "transactions": 4507,
+   "different": 0
+  },
+  {
+   "kind": "checks",
+   "seed": "2026123102",
+   "from": 0,
+   "to": 1000,
+   "transactions": 4467,
+   "different": 0
+  },
+  {
+   "kind": "checks",
+   "seed": "2026123101",
+   "from": 0,
+   "to": 1000,
+   "transactions": 4548,
+   "different": 0
+  },
+  {
+   "kind": "checks",
+   "seed": "2026123103",
+   "from": 0,
+   "to": 1000,
+   "transactions": 4503,
+   "different": 0
+  },
+  {
+   "kind": "checks",
+   "seed": "2026123104",
+   "from": 0,
+   "to": 1000,
+   "transactions": 4531,
+   "different": 0
+  },
+  {
+   "kind": "checks",
+   "seed": "2026123105",
+   "from": 0,
+   "to": 1000,
+   "transactions": 4558,
+   "different": 0
+  },
+  {
+   "kind": "checks",
+   "seed": "2026123106",
+   "from": 0,
+   "to": 1000,
+   "transactions": 4484,
+   "different": 0
+  },
+  {
+   "kind": "checks",
+   "seed": "2026123107",
+   "from": 0,
+   "to": 1000,
+   "transactions": 4527,
+   "different": 0
+  },
+  {
+   "kind": "checks",
+   "seed": "2026123108",
+   "from": 0,
+   "to": 1000,
+   "transactions": 4516,
+   "different": 0
+  },
+  {
+   "kind": "checks",
+   "seed": "2026123109",
+   "from": 0,
+   "to": 1000,
+   "transactions": 4472,
+   "different": 0
+  },
+  {
+   "kind": "checks",
+   "seed": "2026123110",
+   "from": 0,
+   "to": 1000,
+   "transactions": 4476,
+   "different": 0
+  },
+  {
+   "kind": "checks",
+   "seed": "2026123111",
+   "from": 0,
+   "to": 1000,
+   "transactions": 4508,
+   "different": 0
+  },
+  {
+   "kind": "real",
+   "seed": "2026123101",
+   "from": 0,
+   "to": 250,
+   "transactions": 1250,
+   "different": 0
+  },
+  {
+   "kind": "real",
+   "seed": "2026123100",
+   "from": 0,
+   "to": 250,
+   "transactions": 1250,
+   "different": 0
+  },
+  {
+   "kind": "real",
+   "seed": "2026123102",
+   "from": 0,
+   "to": 250,
+   "transactions": 1250,
+   "different": 0
+  },
+  {
+   "kind": "real",
+   "seed": "2026123103",
+   "from": 0,
+   "to": 250,
+   "transactions": 1250,
+   "different": 0
+  },
+  {
+   "kind": "edge",
+   "seed": "2026123100",
+   "from": 0,
+   "to": 250,
+   "transactions": 1250,
+   "different": 0
+  },
+  {
+   "kind": "short",
+   "seed": "2026123100",
+   "from": 0,
+   "to": 250,
+   "transactions": 1250,
+   "different": 0
+  },
+  {
+   "kind": "attacks",
+   "seed": "2026123203",
+   "from": 0,
+   "to": 1000,
+   "transactions": 3423,
+   "different": 0
+  },
+  {
+   "kind": "attacks",
+   "seed": "2026123200",
+   "from": 0,
+   "to": 1000,
+   "transactions": 3372,
+   "different": 0
+  },
+  {
+   "kind": "attacks",
+   "seed": "2026123201",
+   "from": 0,
+   "to": 1000,
+   "transactions": 3420,
+   "different": 0
+  },
+  {
+   "kind": "attacks",
+   "seed": "2026123202",
+   "from": 0,
+   "to": 1000,
+   "transactions": 3476,
+   "different": 0
+  },
+  {
+   "kind": "attacks",
+   "seed": "2026123204",
+   "from": 0,
+   "to": 1000,
+   "transactions": 3376,
+   "different": 0
+  },
+  {
+   "kind": "attacks",
+   "seed": "2026123206",
+   "from": 0,
+   "to": 1000,
+   "transactions": 3377,
+   "different": 0
+  },
+  {
+   "kind": "attacks",
+   "seed": "2026123205",
+   "from": 0,
+   "to": 1000,
+   "transactions": 3340,
+   "different": 0
+  },
+  {
+   "kind": "attacks",
+   "seed": "2026123207",
+   "from": 0,
+   "to": 1000,
+   "transactions": 3350,
+   "different": 0
+  },
+  {
+   "kind": "attacks",
+   "seed": "2026123210",
+   "from": 0,
+   "to": 1000,
+   "transactions": 3353,
+   "different": 0
+  },
+  {
+   "kind": "attacks",
+   "seed": "2026123209",
+   "from": 0,
+   "to": 1000,
+   "transactions": 3480,
+   "different": 0
+  },
+  {
+   "kind": "attacks",
+   "seed": "2026123208",
+   "from": 0,
+   "to": 1000,
+   "transactions": 3401,
+   "different": 0
+  },
+  {
+   "kind": "attacks",
+   "seed": "2026123211",
+   "from": 0,
+   "to": 1000,
+   "transactions": 3396,
+   "different": 0
+  },
+  {
+   "kind": "checks",
+   "seed": "2026123200",
+   "from": 0,
+   "to": 1000,
+   "transactions": 4537,
+   "different": 0
+  },
+  {
+   "kind": "checks",
+   "seed": "2026123201",
+   "from": 0,
+   "to": 1000,
+   "transactions": 4510,
+   "different": 0
+  },
+  {
+   "kind": "checks",
+   "seed": "2026123202",
+   "from": 0,
+   "to": 1000,
+   "transactions": 4468,
+   "different": 0
+  },
+  {
+   "kind": "checks",
+   "seed": "2026123203",
+   "from": 0,
+   "to": 1000,
+   "transactions": 4516,
+   "different": 0
+  },
+  {
+   "kind": "checks",
+   "seed": "2026123205",
+   "from": 0,
+   "to": 1000,
+   "transactions": 4487,
+   "different": 0
+  },
+  {
+   "kind": "checks",
+   "seed": "2026123206",
+   "from": 0,
+   "to": 1000,
+   "transactions": 4467,
+   "different": 0
+  },
+  {
+   "kind": "checks",
+   "seed": "2026123204",
+   "from": 0,
+   "to": 1000,
+   "transactions": 4535,
+   "different": 0
+  },
+  {
+   "kind": "checks",
+   "seed": "2026123207",
+   "from": 0,
+   "to": 1000,
+   "transactions": 4511,
+   "different": 0
+  },
+  {
+   "kind": "checks",
+   "seed": "2026123208",
+   "from": 0,
+   "to": 1000,
+   "transactions": 4502,
+   "different": 0
+  },
+  {
+   "kind": "checks",
+   "seed": "2026123210",
+   "from": 0,
+   "to": 1000,
+   "transactions": 4538,
+   "different": 0
+  },
+  {
+   "kind": "checks",
+   "seed": "2026123209",
+   "from": 0,
+   "to": 1000,
+   "transactions": 4555,
+   "different": 0
+  },
+  {
+   "kind": "checks",
+   "seed": "2026123211",
+   "from": 0,
+   "to": 1000,
+   "transactions": 4533,
+   "different": 0
+  },
+  {
+   "kind": "real",
+   "seed": "2026123200",
+   "from": 0,
+   "to": 250,
+   "transactions": 1250,
+   "different": 0
+  },
+  {
+   "kind": "real",
+   "seed": "2026123201",
+   "from": 0,
+   "to": 250,
+   "transactions": 1250,
+   "different": 0
+  },
+  {
+   "kind": "real",
+   "seed": "2026123203",
+   "from": 0,
+   "to": 250,
+   "transactions": 1250,
+   "different": 0
+  },
+  {
+   "kind": "real",
+   "seed": "2026123202",
+   "from": 0,
+   "to": 250,
+   "transactions": 1250,
+   "different": 0
+  },
+  {
+   "kind": "edge",
+   "seed": "2026123200",
+   "from": 0,
+   "to": 250,
+   "transactions": 1250,
+   "different": 0
+  },
+  {
+   "kind": "short",
+   "seed": "2026123200",
+   "from": 0,
+   "to": 250,
+   "transactions": 1250,
+   "different": 0
+  }
+ ]
+}

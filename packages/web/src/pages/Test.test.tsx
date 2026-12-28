@@ -1,11 +1,12 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { standIn } from "../../../../scripts/browser-tests/stand-in";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
 import type { Own, Verdict } from "../test/own";
-import { HOLDS, Judged, outcome, record, short, Test } from "./Test";
+import { Compared, HOLDS, Judged, outcome, record, short, Test } from "./Test";
 import { useKept } from "../lib/done";
 import type { Noticed, Planted } from "../test/planted";
-import { Found, tally } from "./TestBreak";
+import { Found } from "./TestBreak";
 import { totals } from "./TestClaims";
 
 const a: Own = { who: "both", times: 100, rounds: 20, brings: 100, asks: 5000 }, no = { answer: { ok: false, by: "error", why: 8 }, lost: 0 } as const, paid = { answer: { ok: true }, lost: 4900 } as const;
@@ -56,5 +57,13 @@ test("a broken lock: noticed, not noticed, and one that couldn't run", () => {
   expect(show({ tries: 3, test: "Nobody can steal", said: "it went through" })).toContain("Noticed after 3 tests");
   expect(show({ tries: 1400, test: null, said: null })).toMatch(/Not noticed in 1,400 tests[^]*emergency stop[^]*policy: x/);
   expect(show({ tries: 1400, test: null, said: null }, null)).toContain("Nothing wrong in 1,400 tests");
-  expect(tally({ real: { tries: 1, test: null, said: null }, A: { tries: 1, test: "x", said: "y" }, B: { tries: 9, test: null, said: null }, C: { tries: 0, test: null, said: null, trouble: "x" } })).toEqual({ tried: 2, noticed: 1 });
+});
+test("the page says what was compared with Stellar's host, its limits too, or nothing at all", () => {
+  expect(renderToStaticMarkup(<Compared c={null} />)).toBe("");
+  const html = renderToStaticMarkup(<Compared c={{ cases: 102000, transactions: 400000, run: "https://x" }} />);
+  expect(html).toContain("No difference found in 102,000 cases");
+  expect(html).toContain("A missing signature and another failure without a number count as the same answer.");
+  // If the stand-in has changed since, the comparison has to run again.
+  const f = new URL("../../../../eval/browser-tests/results.json", import.meta.url);
+  if (existsSync(f)) expect(JSON.parse(readFileSync(f, "utf8")).standIn).toBe(standIn());
 });
