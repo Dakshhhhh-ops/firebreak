@@ -55,6 +55,7 @@ The full study is in [eval/fixed-v2.1-example.md](../eval/fixed-v2.1-example.md)
 **For people who lend in the pool.** Neither tool needs the owners, and neither stops anything.
 - [Alerts](ALERTS.md) to Discord, Telegram or a webhook, from a program you run yourself. Delivery to a real Discord or Telegram is not tested yet.
 - `curl "https://firebreak-stellar.vercel.app/api/verdict"` says `ok`, `would_stop` or `cannot_judge` for each asset, now. Add `?pool=C...` for another Blend v2 pool.
+- `curl "https://firebreak-stellar.vercel.app/api/account?address=G..."` says which of the 15 opened pools hold money of one account, or of a contract (`C...`), and how each of them checks a price. The [check page](https://firebreak-stellar.vercel.app/#/check) shows the same. Our code neither stores nor logs the address. The request passes our host, Vercel, and public Stellar servers.
 
 **The live watch.** From the repo root:
 
