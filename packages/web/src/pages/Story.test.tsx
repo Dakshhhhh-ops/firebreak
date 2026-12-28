@@ -3,25 +3,33 @@ import { expect, test } from "vitest";
 import doorJson from "../generated/door.json";
 import { asDoor } from "../lib/door";
 import { usd } from "../lib/format";
+import { Stop } from "./Stop";
 import { Story } from "./Story";
 import { type Needs, WhoNeedsIt } from "./WhoNeedsIt";
 
-test("the start page begins with the price door: its headline, its button, and its recorded loans, the same as on the door page", () => {
+test("the start page is about the lock: its headline, its button, its recorded loans, how it works, who it is for, what it can't do. The stop has its own page", () => {
   const run = asDoor(doorJson)!.run!, lent = (at: "open" | "door" | "straight") => run.loans.reduce((n, l) => n + l[at].usd, 0);
-  const html = renderToStaticMarkup(<Story arg="" />), text = html.replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
-  expect(text).toMatch(/^ Stellar Hacks \/ Full Orbit This pool checks the price before it lends\. .*Try to rob both pools Play the recorded attack Testnet only/);
+  const html = renderToStaticMarkup(<Story />), plain = (h: string) => h.replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " "), text = plain(html);
+  expect(text).toMatch(/^ Stellar Hacks \/ Full Orbit This pool checks the price before it lends\. Firebreak is a lock for Blend pools, .* We built it for whoever opens the next one\. Try to rob both pools Play the recorded attack Testnet only/);
   expect(html.match(/href="#\/[^"]*"/g)!.slice(0, 2)).toEqual(['href="#/door"', 'href="#/replay/play"']);
   const door = text.indexOf(`Without Firebreak ${usd(lent("open"))} paid out With Firebreak ${usd(lent("door") + lent("straight"))} paid out A lock on the pool that opens only for a checked price. With both of its price sources false, it paid too: ${usd(run.loss!.usd)}.`);
   expect(door).toBeGreaterThan(0);
-  expect(text.indexOf("Emergency stop · Testnet")).toBeGreaterThan(door);
+  const order = ["How does it work?", "Against the last 19 prices", "Who needs it?", "Who can use it?", "120 lines in 5 files", "What can&#x27;t it do?", "742 were paid back at once. Of the 100 that stayed open it refused 6, at a ceiling of 5%", "No audit, no user.", "emergency stop"].map((x) => text.indexOf(x, door));
+  expect(order).toEqual([...order].sort((a, b) => a - b));
+  expect(order[0]).toBeGreaterThan(door);
+  expect(html).toContain('href="#/stop"');
+  expect(html).not.toContain("Play dry run");
+  const stop = plain(renderToStaticMarkup(<Stop arg="" />));
+  for (const x of ["The emergency stop, for pools that want no lock", "Play dry run", "How much time did the pool have?", "Who can stop a loan?", "What if the loan lands first?"]) expect(stop).toContain(x);
+  expect(stop).not.toContain("needs full pool administration");
 });
 
 test("who needs it: every pool is counted once, one that lends by its name, and without a record there is no block", () => {
   const pool = (name: string, lends: boolean | null, lock: Needs["pools"][number]["lock"]) => ({ name, lends, lock });
-  const needs: Needs = { usd: 582_700_000, protocols: 57, cases: 62, largest: 20, refused: 16, read_at: "2026-12-28T00:10:00Z",
+  const needs: Needs = { usd: 582_700_000, returned: 216_200_000, protocols: 57, cases: 62, largest: 20, refused: 16, read_at: "2026-12-28T00:10:00Z",
     pools: [pool("A", true, "door+switch"), pool("B", true, "door+switch"), pool("C", false, "door"), pool("D", false, "door"), pool("E", false, "none"), pool("F", null, "unknown")] };
   const show = (n: Needs | null) => renderToStaticMarkup(<WhoNeedsIt needs={n} />).replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
-  expect(show(needs)).toContain("wrong prices took $582.7 million from 57 lending protocols, in 62 cases.");
+  expect(show(needs)).toContain("wrong prices took $582.7 million from 57 lending protocols, in 62 cases. $216.2 million came back.");
   expect(show(needs)).toContain("2 pools on Blend&#x27;s code lent on 28 Dec 2026. In our tests the lock fits both.");
   expect(show(needs)).toMatch(/ A On Fits, with a small contract in between\. Checks new loans only B On .* 2 more Off Fits\. .* 1 more Off Doesn&#x27;t fit 1 more Not read We can&#x27;t tell/);
   expect(show({ ...needs, pools: [pool("A", true, "none"), ...needs.pools.slice(1)] })).toContain("the lock fits 1 of them.");

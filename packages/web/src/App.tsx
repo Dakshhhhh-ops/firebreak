@@ -7,6 +7,7 @@ const pages: Record<string, { name: string; title: string; experiment?: true; Pa
   overview: { name: "Overview", title: "Firebreak: a lending pool that checks the price before it lends", Page: Story },
   door: { name: "Price door", title: "The price door", Page: lazy(() => import("./pages/Door").then((m) => ({ default: m.Door }))) },
   check: { name: "Check a pool", title: "Check a pool", Page: lazy(() => import("./pages/Check").then((m) => ({ default: m.Check }))) },
+  stop: { name: "Emergency stop", title: "The emergency stop", Page: lazy(() => import("./pages/Stop").then((m) => ({ default: m.Stop }))) },
   live: { name: "Live", title: "Live testnet pool", Page: lazy(() => import("./pages/Live").then((m) => ({ default: m.Live }))) },
   proof: { name: "Proof", title: "Check our claims yourself", Page: lazy(() => import("./pages/Proof").then((m) => ({ default: m.Proof }))) },
   replay: { name: "Replay", title: "YieldBlox replay", Page: lazy(() => import("./pages/Home").then(m => ({ default: m.Home }))) },
@@ -23,6 +24,7 @@ const decode = (s: string) => {
 const current = () => {
   // "#/check/CB..." is the check page for that pool.
   const [key, arg = ""] = location.hash.replace(/^#\/?/, "").split("/");
+  if (key === "overview" && arg === "dry-run") return { key: "stop", arg };
   return Object.hasOwn(pages, key) ? { key, arg: decode(arg) } : { key: "overview", arg: "" };
 };
 
@@ -85,9 +87,9 @@ export function App() {
               <a key={k} href={`#/${k}`} aria-current={k === key ? "page" : undefined} onClick={() => setMenu(false)}>{k==="live"?"Live testnet":p.name}</a>)}
           </div>
         </nav>
-        <a className="pool-link" href="#/check">Check a pool <span aria-hidden="true">↗</span></a>
+        <a className="pool-link" href="#/check">Check a pool</a>
       </header>
-      <main className={key==="overview" ? "showcase" : undefined} ref={main} tabIndex={-1}>
+      <main className={key==="overview" || key==="stop" ? "showcase" : undefined} ref={main} tabIndex={-1}>
         {experiment && <p className="missing"><strong>An experiment. Not deployed, and not part of the lock.</strong></p>}
         <Boundary key={key}><Suspense fallback={<p className="loading">Loading…</p>}><Page arg={arg} /></Suspense></Boundary>
       </main>

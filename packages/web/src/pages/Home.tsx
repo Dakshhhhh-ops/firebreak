@@ -6,6 +6,7 @@ import doorJson from "../generated/door.json";
 import incidentJson from "../generated/incident.json";
 import replayJson from "../generated/replay.json";
 import resultsJson from "../generated/results.json";
+import story from "../generated/story.json";
 import { type Census, type CensusPool, type Deployment, type Incident, HAND_CHECK, handChecked, type Replay, type Results, STATUS } from "../lib/data";
 import { asDoor } from "../lib/door";
 import { clock, count, date, duration, int, price, usd, usdShort } from "../lib/format";
@@ -212,7 +213,7 @@ function Measured() {
   );
 }
 
-/** Pools that have opened. A pool nobody has insured can have left setup without ever lending. */
+/** Pools on Blend's own code that have left setup, with and without an insurance fund. */
 const running = census?.pools.filter((p) => p.status !== 6) ?? [];
 const opened = running.filter((p) => p.backstop_data.tokens > 0), empty = running.filter((p) => p.backstop_data.tokens === 0);
 const bySize = [...opened].sort((a, b) => (b.money?.supplied_usd ?? 0) - (a.money?.supplied_usd ?? 0));
@@ -221,11 +222,13 @@ const canInstall = (c: CensusPool["can_install"]) => opened.filter((p) => p.can_
 function WhoCanUse() {
   if (!census) return null;
   const lending = opened.filter((p) => p.status <= 1);
+  const lend = story.needs?.pools.filter((p) => p.lends) ?? [], own = story.needs?.picks.filter((p) => p.code === "Blend v2").length;
   return (
     <Section id="who" title="Who could use the emergency stop" note={<><p>Read from Stellar mainnet on {date(Date.parse(census.generated_at) / 1000)}, ledger {int(census.latest_ledger)}. Dollar values use each pool's own price source.</p><p>"Could" means the signatures on-chain allow it. None of these pools uses Firebreak, and their owners have not endorsed it.</p></>}>
-      <p><strong>Of the {opened.length} opened Blend pools we studied, {canInstall("yes")} could install it{canInstall("no") > 0 && ` and ${canInstall("no")} can't`}.</strong> So could a new pool, before it opens.</p>
-      {demand && <p><strong>Pools do stop new loans.</strong> On the {demand.pools} opened pools we found on Blend and its forks it happened {demand.stops} times since {date(Date.parse(demand.since) / 1000)}: {demand.admin} times by a pool's admin, {demand.rule} times by Blend's own rule, which looks at the pool's insurance fund and not at prices. <a href={`https://github.com/Dakshhhhh-ops/firebreak/blob/main/${demand.file}`}>Every change, with its transaction</a>.</p>}
-      {lending.map((p) => p.money && <p key={p.id}>When we looked, borrowing was on in {lending.length === 1 ? "only one of them" : "this one"}: {p.name}. {moneyLine(p.money, false)} {isConcentrated(p.id) && `${sharesLine(RECORDED)} `}{why(p)}</p>)}
+      {demand && story.needs && <p><strong>We found {demand.pools} opened pools on Blend and its forks. {lend.length} of them lend: {lend.map((p) => p.name).join(" and ")}.</strong> We tested the stop only for Blend's own code, which {own} of them run.</p>}
+      <p><strong>Of the {opened.length} of those that have an insurance fund, {canInstall("yes")} could install it{canInstall("no") > 0 && ` and ${canInstall("no")} can't`}.</strong> So could a new pool, before it opens.</p>
+      {demand && <p><strong>Pools do stop new loans.</strong> On the {demand.pools} pools it happened {demand.stops} times since {date(Date.parse(demand.since) / 1000)}: {demand.admin} times by a pool's admin, {demand.rule} times by Blend's own rule, which looks at the pool's insurance fund and not at prices. <a href={`https://github.com/Dakshhhhh-ops/firebreak/blob/main/${demand.file}`}>Every change, with its transaction</a>.</p>}
+      {lending.map((p) => p.money && <p key={p.id}>When we looked, borrowing was on in {lending.length === 1 ? `only one of these ${opened.length}` : "this one"}: {p.name}. {moneyLine(p.money, false)} {isConcentrated(p.id) && `${sharesLine(RECORDED)} `}{why(p)}</p>)}
       <Table stack label="Size of each opened pool and whether it could install Firebreak">
         <thead><tr><th>Pool</th><th>Supplied</th><th>Borrowed</th><th>Held</th><th>Borrowing</th><th>Install the stop</th></tr></thead>
         <tbody>{bySize.map((p) => (
@@ -269,7 +272,7 @@ function Pools() {
         {stuck.length > 0 && <p>Blend would not accept Active for {stuck.length} of the {pools.length} for now.</p>}
         <p className="muted">
           {setup > 0 && `We also found ${count(setup, "pool")} still in setup, which never opened. `}
-          {empty.map((p) => `${p.name} has left setup, but its backstop is empty and it is ${STATUS[p.status][1]}, so we don't count it as opened. ${why(p)} `)}
+          {empty.map((p) => `${p.name} has left setup, but its backstop is empty and it is ${STATUS[p.status][1]}, so we left it out here. ${why(p)} `)}
           {!census.list_complete && "This list may be incomplete: Blend has no list of all its pools."}
         </p>
       </details>

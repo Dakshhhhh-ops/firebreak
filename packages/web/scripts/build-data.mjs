@@ -46,7 +46,7 @@ write("risk", json("eval/risk-snapshot.json"));
 write("watcher", json("eval/watcher-benchmark.json"));
 write("race", countRace(json("eval/race.json")));
 write("deployment", json("deployments/testnet.json"));
-write("story", { ...storyFacts(), needs: await whoNeedsIt() });
+write("story", { ...await storyFacts(), needs: await whoNeedsIt() });
 write("door", doorRecord());
 write("switch", json("deployments/testnet-switch.json")?.story ?? null);
 write("attacklog", json("eval/attack-log/summary.json"));
@@ -67,15 +67,20 @@ function demand() {
 }
 
 /** What the start page needs of three records. Two of them whole were a quarter of its first download. */
-function storyFacts() {
+async function storyFacts() {
   const deployment = json("deployments/testnet.json"), replay = json("eval/replay-yieldblox.json"), door = json("deployments/testnet-door.json");
   const steps = door?.story?.finished_at ? door.story.steps : null;
   const lent = (...at) => steps.filter((s) => s.loan !== undefined && at.some((n) => s.tx.on === door.contracts[n].id)).reduce((n, s) => n + s.usd, 0);
+  const app = text("examples/blend-ui/README.md")?.match(/\*\*(\d+) added lines .*?, in (\d+) files/), copies = json("eval/rehearsal/results.json"), ceiling = text("docs/REHEARSAL.md")?.match(/hourly ceiling, which we set to (\d+)%/);
+  const all = (f) => Object.values(copies).reduce((n, pool) => n + f(pool), 0);
   return {
+    app: app && { lines: +app[1], files: +app[2] },
+    // Every real loan on the copies of two pools, and those that the lock refused.
+    copies: copies && ceiling && { ceiling_pct: +ceiling[1], ...(await import(new URL("../../../eval/real-loans/callers.ts", import.meta.url))).paidBack(["Fixed v2.1", "BLNT Fixed"]), loans: all((p) => p.as_recorded_without_the_lock), refused: all((p) => p.closed_status_2.refused.length) },
     deployment: deployment?.scenario && { scenario: { steps: deployment.scenario.steps.map(({ tx }) => ({ tx: tx && { hash: tx.hash, ledger: tx.ledger } })) } },
     replay: replay && { borrowed_usd_without_firebreak: replay.borrowed_usd_without_firebreak, starts: replay.starts },
     // February's loans at both pools, and the one the door paid when both of its price sources were false.
-    door: steps && { without: lent("open_pool"), with: lent("door_pool", "door"), both_false: steps.find((s) => s.step.startsWith("A LOSS"))?.usd },
+    door: steps && { without: lent("open_pool"), with: lent("door_pool", "door"), both_false: steps.find((s) => s.step.startsWith("A LOSS"))?.usd, records: door.policy.records },
   };
 }
 
@@ -85,8 +90,10 @@ async function whoNeedsIt() {
   if (!file || !existsSync(root + script)) return null;
   const { count, checked } = (await import(new URL(`../../../${script}`, import.meta.url))).compute(), { read_at, pools } = json(dir + file);
   return {
-    usd: count.main.usd, protocols: count.main.protocols, cases: count.main.cases, largest: checked.all.cases, refused: checked.refused.cases,
+    usd: count.main.usd, returned: count.main.returned_usd, protocols: count.main.protocols, cases: count.main.cases, largest: checked.all.cases, refused: checked.refused.cases,
     read_at, pools: pools.map(({ name, lends, lock }) => ({ name, lends, lock })),
+    // The check page offers these: every opened pool on Blend's own code, and any other that lends.
+    picks: pools.filter((p) => p.code === "Blend v2" || p.lends).map(({ name, id, code }) => ({ name, id, code })),
   };
 }
 
