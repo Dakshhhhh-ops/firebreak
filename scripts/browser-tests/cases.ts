@@ -35,7 +35,7 @@ class Recorder extends Host {
   private at = '';
   override add(id: string, code: WebAssembly.Module | Native) {
     super.add(id, code);
-    if (typeof code === 'function') { if (id.startsWith('1feed')) this.feeds.set(id, code); }
+    if (typeof code === 'function') { if (id.startsWith('1feed')) this.feeds.set(id, code as Native); }
     else this.steps.push(['add', id, id === ID.lock ? 'lock' : id === ID.engine ? 'engine' : 'pool']);
   }
   override mark() { const m = super.mark(); if (!this.inside) this.steps.push(['mark', m]); return m; }
@@ -95,9 +95,9 @@ if (process.env.SHOW) process.stderr.write(`${host.everything().join('\n')}\n`);
 /** One case of eval/big-tests: the prices of one asset, and which side of the loan it is on. Asks for one unit more than the worst price covers, then for the largest loan it covers. */
 function big(line: string) {
   const f = line.split(','), rounds: Round[] = f.slice(7).map((r) => r.split(':')).map(([p, age]) => [BigInt(p), w.now - Number(f[6]) - Number(age)]);
-  const t: Token = f[1] === 'collateral' ? 'collateral' : 'loan', other: Token = t === 'loan' ? 'collateral' : 'loan', dollar = 10n ** 14n;
+  const t: Token = f[1] === 'collateral' ? 'collateral' : 'loan', dollar = 10n ** 14n;
   const near = rounds.slice(0, 20), flat = Array.from({ length: 20 }, (_, i) => [dollar, w.now - 20 - i * 300] as const);
-  const feed = { [t]: near, [other]: flat } as Record<Token, readonly Round[]>;
+  const feed = (t === 'loan' ? { loan: near, collateral: flat } : { loan: flat, collateral: near }) satisfies Record<Token, readonly Round[]>;
   w.first = feed;
   w.second = { ...feed, [t]: [[near[0][0], w.now - 20]] };
   // About 1,000 dollars' worth, but never so few units that they can't be counted.
