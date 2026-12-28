@@ -11,10 +11,12 @@ const STEP = 300, DAYS = 30, MARKS = (DAYS * 86400) / STEP + 19, BATCH = 20, SID
 const NODES: Record<string, string[]> = {
   eth: ["https://eth-mainnet.public.blastapi.io", "https://rpc.mevblocker.io"], ftm: ["https://rpcapi.fantom.network", "https://rpc2.fantom.network", "https://rpc3.fantom.network"],
   arb: ["https://arbitrum-one.public.blastapi.io", "https://42161.rpc.thirdweb.com"], base: ["https://base-mainnet.public.blastapi.io", "https://8453.rpc.thirdweb.com"],
-  celo: ["https://42220.rpc.thirdweb.com", "https://forno.celo.org"], scroll: ["https://scroll-rpc.publicnode.com", "https://534352.rpc.thirdweb.com"],
-  cro: ["https://evm.cronos.org", "https://25.rpc.thirdweb.com"], avax: ["https://api.avax.network/ext/bc/C/rpc"], bsc: ["https://bsc-rpc.publicnode.com", "https://56.rpc.thirdweb.com"],
+  celo: ["https://forno.celo.org"], scroll: ["https://scroll-rpc.publicnode.com", "https://534352.rpc.thirdweb.com"],
+  cro: ["https://evm.cronos.org"], avax: ["https://avalanche-c-chain-rpc.publicnode.com"], bsc: ["https://bsc-rpc.publicnode.com", "https://56.rpc.thirdweb.com"],
 };
 const word = (h: string, i = 0) => (h && h.length >= 66 + 64 * i ? BigInt("0x" + h.slice(2 + 64 * i, 66 + 64 * i)).toString() : null), hex = (n: number) => "0x" + n.toString(16);
+/** These nodes take fewer questions at once. */
+const batchFor = (chain: string) => ({ celo: 1, cro: 10 })[chain] ?? BATCH;
 type Call = { method: string; params: unknown[] };
 
 /** Answers in the order of the calls. A price source that fails at a block gives null; a node that fails is asked again, or the next one is. */
@@ -47,25 +49,25 @@ function reader(nodes: string[]) {
     return out;
   };
 }
-async function all(read: ReturnType<typeof reader>, calls: Call[], log: string): Promise<any[]> {
-  const out = new Array(calls.length), starts = Array.from({ length: Math.ceil(calls.length / BATCH) }, (_, i) => i * BATCH);
+async function all(read: ReturnType<typeof reader>, calls: Call[], log: string, batch = BATCH): Promise<any[]> {
+  const out = new Array(calls.length), starts = Array.from({ length: Math.ceil(calls.length / batch) }, (_, i) => i * batch);
   let done = 0;
-  await Promise.all(Array.from({ length: SIDE_BY_SIDE }, async () => {
+  await Promise.all(Array.from({ length: batch === 1 ? 6 : SIDE_BY_SIDE }, async () => {
     for (let at = starts.shift(); at !== undefined; at = starts.shift()) {
-      (await read(calls.slice(at, at + BATCH))).forEach((x, i) => { out[at! + i] = x; });
-      if (++done % 50 === 0) console.error(`${log}: ${done * BATCH} of ${calls.length}`);
+      (await read(calls.slice(at, at + batch))).forEach((x, i) => { out[at! + i] = x; });
+      if (++done % 50 === 0) console.error(`${log}: ${done * batch} of ${calls.length}`);
     }
   }));
   return out;
 }
 
 /** The block at each moment, between blocks whose times we read, about two hours apart. So a mark can be some blocks off, on both sides. */
-async function blocksAt(read: ReturnType<typeof reader>, times: number[], end: { block: number; ts: number }) {
+async function blocksAt(read: ReturnType<typeof reader>, times: number[], end: { block: number; ts: number }, batch: number) {
   const ts = async (n: number) => Number((await read([{ method: "eth_getBlockByNumber", params: [hex(n), false] }]))[0].timestamp);
   let first = end.block, reach = 200_000;
   while ((await ts(first)) > times[0]) { first = Math.max(1, first - reach); reach *= 2; }
   const n = 700, grid = Array.from({ length: n + 1 }, (_, i) => Math.round(first + ((end.block - first) * i) / n));
-  const at = (await all(read, grid.map((b) => ({ method: "eth_getBlockByNumber", params: [hex(b), false] })), "blocks")).map((b) => Number(b.timestamp));
+  const at = (await all(read, grid.map((b) => ({ method: "eth_getBlockByNumber", params: [hex(b), false] })), "blocks", batch)).map((b) => Number(b.timestamp));
   return times.map((t) => { let i = 0; while (at[i + 1] < t) i++; return Math.floor(grid[i] + ((t - at[i]) / (at[i + 1] - at[i])) * (grid[i + 1] - grid[i])); });
 }
 
@@ -75,8 +77,8 @@ const TECTONIC = { chain: "cro", asset: "TONIC", asked: { contract: "0xd360d8cab
 /** The price source asked at every mark. */
 async function asked(id: string) {
   const saved = id === "tectonic-2026-08" ? TECTONIC : json(`prices/${id}.json`), [loan] = saved.loans, nodes = NODES[saved.chain], read = reader(nodes), times = marks(loan.ts);
-  const blocks = await blocksAt(read, times, loan), { contract: to, call: data } = saved.asked;
-  const prices = (await all(read, blocks.map((b) => ({ method: "eth_call", params: [{ to, data }, hex(b)] })), id)).map((h) => h && word(h));
+  const blocks = await blocksAt(read, times, loan, batchFor(saved.chain)), { contract: to, call: data } = saved.asked;
+  const prices = (await all(read, blocks.map((b) => ({ method: "eth_call", params: [{ to, data }, hex(b)] })), id, batchFor(saved.chain))).map((h) => h && word(h));
   return { case: id, chain: saved.chain, asset: saved.asset, asked: saved.asked, nodes, read_at: new Date().toISOString(), from: times[0], step: STEP, first_block: blocks[0], last_block: blocks.at(-1), prices };
 }
 /** A feed that keeps its own rounds: the last round written before every mark. */
@@ -90,7 +92,7 @@ async function rounds(id: string) {
     for (const h of got) if (h && Number(word(h, 3))) list.push({ ts: Number(word(h, 3)), price: word(h, 1)! });
   }
   list.push(...saved.rounds.map((x: any) => ({ ts: x.ts, price: x.price })));
-  return { case: id, chain: saved.chain, asset: saved.asset, feed: to, nodes, read_at: new Date().toISOString(), from: times[0], step: STEP, rounds: list.length, prices };
+  return { case: id, chain: saved.chain, asset: saved.asset, feed: to, nodes, read_at: new Date().toISOString(), from: times[0], step: STEP, rounds: list.length, prices: standing(list, times) };
 }
 
 /** Hedera: every price the oracle stored for SAUCE (its pair 425), from the public mirror node, as fetch-prices.ts reads it. */
