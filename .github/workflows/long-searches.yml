@@ -8,10 +8,12 @@ on:
         type: choice
         options: [the current lock, the earlier lock, the switch]
         default: the current lock
+  push: # a workflow that is new on a side branch can't be started by hand, so a push here runs the current lock
+    branches: [long-searches]
 permissions:
   contents: read
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.what }}
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.what || 'the current lock' }}
   cancel-in-progress: true
 defaults:
   run:
@@ -20,7 +22,7 @@ env:
   CARGO_PROFILE_DEV_OPT_LEVEL: 2 # the tests interpret contract files, which is slow without
 jobs:
   mistakes:
-    if: inputs.what == 'the current lock'
+    if: (inputs.what || 'the current lock') == 'the current lock'
     strategy:
       fail-fast: false
       matrix:
@@ -40,7 +42,7 @@ jobs:
       - run: node scripts/mutants/worst-price.ts ${{ matrix.part }}
 
   random:
-    if: inputs.what == 'the current lock'
+    if: (inputs.what || 'the current lock') == 'the current lock'
     name: random calls
     runs-on: ubuntu-latest
     timeout-minutes: 120
@@ -80,7 +82,7 @@ jobs:
           done
 
   second-program:
-    if: inputs.what == 'the current lock'
+    if: (inputs.what || 'the current lock') == 'the current lock'
     strategy:
       fail-fast: false
       matrix:
