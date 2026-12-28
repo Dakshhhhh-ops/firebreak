@@ -16,7 +16,7 @@ const hash = "a".repeat(64);
 
 test("a step whose page doesn't exist is not offered, so no button is dead", () => {
   expect(stopsOn(["overview", "proof"]).map((s) => s.id)).toEqual(["proof"]);
-  expect([...stops, ...more].map((s) => s.id)).toEqual(["rob", "beat", "proof", "copy", "open", "test", "limits", "check", "plan", "famous"]);
+  expect([...stops, ...more].map((s) => s.id)).toEqual(["rob", "beat", "proof", "copy", "plan", "open", "test", "limits", "check", "famous"]);
   expect(stops.map(linkTo)).toEqual(["#/rob", "#/rob/always", "#/proof", "#/copy"]);
 });
 

@@ -88,6 +88,13 @@ function Yours() {
         <p><strong>Your keys:</strong> made in this browser, kept in this browser, never sent anywhere. They work with pretend money only.</p>
       </div>
     </section>
+    <section className="section" aria-labelledby="own-next">
+      <div className="section-head"><h2 id="own-next">With and without the lock</h2></div>
+      <div className="section-body">
+        <p>Two test pools of ours get the same false price in the same run. Only one has the lock.</p>
+        <p><a className="button next" href="#/rob">Next: try to steal from both</a></p>
+      </div>
+    </section>
   </>;
 }
 

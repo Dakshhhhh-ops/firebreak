@@ -2,6 +2,7 @@ import type { MouseEvent, ReactNode } from "react";
 import { PageHead } from "../PageHead";
 import { count, date, int, usd } from "../lib/format";
 import { finish } from "../lib/done";
+import { HELD } from "../lib/door";
 import { type Answer, facts, rows, type Shown } from "../lib/lies";
 import { oneOnOne } from "../lib/race";
 import { WRONG } from "../lib/wrong";
@@ -20,8 +21,6 @@ const span = (c: { from: string; until: string }) => `${date(Date.parse(c.from) 
 const Test = ({ file, name }: { file: string; name: string }) => <a href={TESTS + file} title={name} aria-label={`The test: ${name.replaceAll("_", " ")}`}>The test</a>;
 
 const hours = (rounds: number) => { const m = rounds * facts.round_minutes; return `${Math.floor(m / 60)} hours and ${m % 60} minutes`; };
-/** What we may say about how long the new lock holds. */
-const HELD = `In our test, with a complete price history, the lock held until every price had been false for ${WINDOW} minutes. It can give way sooner when a price has been missing for most of a day, or right after a real, hard price move.`;
 
 const Limits = <a href={`${FILE}contracts/firebreak-switch/src/test/limits.rs`} title="collateral_still_leaves_at_a_false_price" aria-label="The test: collateral still leaves at a false price">The test</a>;
 /** The words for each row of lib/lies.ts. `tried` (left out if it never ran on the test network) and one proof stand in the row, `story` opens on a press. */

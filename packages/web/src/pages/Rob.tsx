@@ -149,12 +149,15 @@ export function Rob({ arg = "" }: { arg?: string }) {
   );
 }
 
+/** From the table in docs/WORST-PRICE.md: every source has shown 100 times the price for 95 minutes. PlayAll.test.tsx compares them. */
+export const CEILING = { without: "$6,749", with: "$499" };
 /** The end of "Play it all for me": both results in one line, and where to go from there. */
 export function Played({ tries }: { tries: Try[] }) {
   const [sudden, always] = tries.map((t) => (t.got.new ? `our lock paid you ${dollars(t.got.new)}` : "our lock refused")), next = stopsOn(["proof"])[0];
   return (
     <div className="answer-box">
       <p><strong>Your two lies.</strong> When both sources suddenly lied, {sudden}. When they had lied all along, {always}.{tries[1].got.new > 0 && " That lie beats our lock."}</p>
+      {tries[1].got.new > 0 && <p>What is left then is the limit on what may leave in an hour. <strong>In an earlier test of ours, not in this run,</strong> a lie like that got {CEILING.without} for security worth $100, and {CEILING.with} with a limit of $500 an hour. Over many hours that adds up. <a href="https://github.com/Dakshhhhh-ops/firebreak/blob/main/docs/WORST-PRICE.md#what-it-stops">The test</a></p>}
       <a className="button" href={linkTo(next)}>Next: {next.name}</a>
     </div>
   );

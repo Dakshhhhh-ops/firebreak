@@ -141,8 +141,8 @@ async function look(page: Page, name: string, kind: Kind, plant?: (page: Page) =
   const field = page.locator('main input[required], main form input').first();
   if (await field.count() && !(await field.inputValue())) await field.fill(POOL);
   pressed.add(page);
-  // The page's big button. Without one, any of the first three buttons or links has to do something.
-  const big = page.locator('main').locator('button.primary:enabled:not([aria-pressed=true]), a.button'), any = page.locator('main button:enabled:not([aria-pressed=true])').or(page.locator('main a[href^="#"]'));
+  // The page's big button, not the one that only leads to the next page. Without one, any of the first three buttons or links has to do something.
+  const big = page.locator('main').locator('button.primary:enabled:not([aria-pressed=true]), a.button:not(.next)'), any = page.locator('main button:enabled:not([aria-pressed=true])').or(page.locator('main a[href^="#"]'));
   const from = await big.count() ? big : any, tries = await big.count() ? 1 : Math.min(3, await any.count()), labels: string[] = [];
   let files = 0;
   page.on('download', () => { files++; });

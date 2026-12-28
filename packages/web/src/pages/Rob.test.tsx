@@ -113,7 +113,7 @@ test("the theft is told first: while the honest loan waits, if it never ran, and
 test("after both lies: both results, and one way on", () => {
   const html = renderToStaticMarkup(<Played tries={[{ lie: "all", got: { present: 98.57, new: 0 } }, { lie: "always", got: { present: 98.57, new: 98.57 } }]} />).replace(/<!-- -->/g, "");
   expect(html).toContain("When both sources suddenly lied, our lock refused. When they had lied all along, our lock paid you $98.57. That lie beats our lock.");
-  expect(html.match(/href="[^"]+"/g)).toEqual(['href="#/proof"']);
+  expect(html.match(/href="#[^"]+"/g)).toEqual(['href="#/proof"']);
 });
 
 test("a slow faucet changes the text", () => {
