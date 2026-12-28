@@ -6,8 +6,8 @@ import { type Lie, rob, type Run } from "./rob";
 // A small stand-in for the test network: two pools with their locks, and the two price sources that both read. Every call takes five seconds, like a ledger.
 const net = vi.hoisted(() => {
   class Refused extends Error { constructor(readonly code: number) { super(`Engine words for ${code}`); } }
-  /** `always`: no true price is left behind the newest one. `at`: when each price was written. `poor`: a key the faucet turns away. `over`: the ceiling is used up. `broken`: the new lock pays at a false price. `reachable`: false if the network was there when the page was loaded, but is gone now. `before` runs when a call lands. */
-  const start = (at = 0) => ({ bad: { A: false, B: false } as Record<string, boolean>, at: { A: at, B: at } as Record<string, number>, out: {} as Record<string, number>, holds: new Set<string>(), refills: 0, owes: new Set<string>(), funded: new Set<string>(), busy: new Set<string>(), sent: [] as string[], poor: "", over: false, broken: false, always: false, online: true, reachable: true, before: (_: string) => {} });
+  /** `empty`: pools that somebody took everything out of, `stuck`: and does it again at once. `always`: no true price is left behind the newest one. `at`: when each price was written. `poor`: a key the faucet turns away. `over`: the ceiling is used up. `broken`: the new lock pays at a false price. `reachable`: false if the network was there when the page was loaded, but is gone now. `before` runs when a call lands. */
+  const start = (at = 0) => ({ bad: { A: false, B: false } as Record<string, boolean>, at: { A: at, B: at } as Record<string, number>, out: {} as Record<string, number>, holds: new Set<string>(), refills: 0, owes: new Set<string>(), funded: new Set<string>(), busy: new Set<string>(), sent: [] as string[], poor: "", over: false, broken: false, always: false, empty: "", stuck: false, online: true, reachable: true, before: (_: string) => {} });
   return { Refused, start, s: start() };
 });
 const id = (c: string) => ({ id: `C${c.repeat(55)}` });
@@ -23,6 +23,7 @@ vi.mock("./chain", () => {
   const lock = (c: string, who: string, xlm: number): { ok: boolean; code: number | null; value?: unknown } => {
     const s = net.s, bad = c === "Z" ? 2 * Number(s.bad.A) : Number(s.bad.A) + Number(s.bad.B);
     if (s.over) return { ok: false, code: 2 };
+    if (s.empty.includes(POOL[c]) && (bad === 2 || xlm < 100)) return { ok: false, code: 1207 };
     if (bad === 1) return { ok: true, code: null, value: ["Refused", "X", 2] };
     if (!bad && (xlm > 100 || (s.owes.has(who + c) && xlm > 1))) return { ok: false, code: 1205 };
     if (c === "Q" && xlm > 100 && !s.broken && !s.always) return { ok: false, code: 8 };
@@ -51,7 +52,7 @@ vi.mock("./chain", () => {
     submit: async (who: string, c: string, fn: string, args: unknown[], _: unknown, sim?: string) => {
       const s = net.s, name = `${fn} ${c[1]}`;
       if (!s.funded.has(who)) throw new Error("This account doesn't exist on testnet yet.");
-      if ("ON".includes(c[1]) || (c[1] === "Z" && who === "Glender")) { await sleep(5000); s.out[c[1]] -= Number(args[3]) / 1e7; s.refills++; return { hash: "r", ok: true, code: null, events: [] }; }
+      if (!["Gvisitor", "Gsecond"].includes(who)) { if (/filler/.test(who) && !s.stuck) s.empty = s.empty.replace(c[1], ""); await sleep(5000); s.out[c[1]] = (s.out[c[1]] ?? 0) - Number(args[3]) / 1e7; s.refills++; return { hash: "r", ok: true, code: null, events: [] }; }
       if (!s.holds.has(who)) throw new Refused(13);
       if (s.busy.has(who)) throw new Error(`${who} sent two at once`);
       const xlm = Number(args[3]) / 1e7;
@@ -259,4 +260,20 @@ test("a pool without a lock on the left: it pays at every lie, also at one lying
   expect([one.run.trouble, net.s.refills, Math.round(one.run.after!.present!)]).toEqual([undefined, 1, 49_000 - 612]);
   net.s = net.start(now());
   expect((await visit("all", open)).sent).toEqual([...FALSE, "no lock lent 612", "new lock failed 8", ...NORMAL, "no lock lent 5", "new lock lent 5"]);
+});
+
+test("a pool that somebody has emptied is filled by a new key, and the loan asked for again", async () => {
+  const open = { ...d, contracts: { ...d.contracts, open_pool: id("Z") } };
+  net.s.empty = "Z";
+  const { run, stages, sent } = await visit("one", open);
+  expect(stages).toEqual(["money", "jump", "loans", "fill", "jump", "loans", "back", "honest", "over"]);
+  expect(sent).toEqual(["false A", "normal B", "new lock refused", "false A", "normal B", "no lock lent 612", ...NORMAL, "no lock lent 5", "new lock lent 5"]);
+  expect(run.trouble).toBeUndefined();
+  expect([...net.s.funded].filter((k) => k.startsWith("Gfiller"))).toHaveLength(1);
+
+  net.s = { ...net.start(now()), empty: "Z", stuck: true };
+  const again = await visit("one", open);
+  expect(again.run.trouble).toContain("somebody has emptied this pool, and filling it again was not enough");
+  expect(again.run.loans?.present).toBeUndefined();
+  expect(net.s.bad).toEqual({ A: false, B: false });
 });
