@@ -1,0 +1,26 @@
+{"target":"policy","part":5,"parts":8,"planted":25,"tests":61,"source":{"contracts/firebreak-policy/src/lib.rs":"4cb89e721a5836fa0c0598c5d87a84f1eea4d0b38111f6c412d19c5e774df7df"},"commit":"115d97d4a112da23823e1d7b53a4d22d6fe13066","tool":"cargo-mutants 27.1.0"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:378:29: replace < with > in PolicyEngine::trigger","fate":"noticed","test":"test::a_baseline_from_too_few_references_leaves_recovery_to_the_dao"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:378:29: replace < with <= in PolicyEngine::trigger","fate":"noticed","test":"test::a_poisoned_feed_cannot_become_the_baseline"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:378:36: delete ! in PolicyEngine::trigger","fate":"noticed","test":"test::a_baseline_from_too_few_references_leaves_recovery_to_the_dao"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:380:50: replace + with - in PolicyEngine::trigger","fate":"noticed","test":"test::a_dropped_engine_stores_nothing_and_can_still_be_resolved"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:380:50: replace + with * in PolicyEngine::trigger","fate":"noticed","test":"test::a_dropped_engine_stores_nothing_and_can_still_be_resolved"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:421:9: replace PolicyEngine::recover -> Result<Incident, Error> with Ok(Default::default())","fate":"did not compile"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:424:42: replace && with || in PolicyEngine::recover","fate":"noticed","test":"test::a_dead_reference_leaves_recovery_to_the_dao"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:424:26: replace == with != in PolicyEngine::recover","fate":"noticed","test":"test::a_pool_that_left_and_came_back_owes_nothing_to_the_old_incident"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:424:45: delete ! in PolicyEngine::recover","fate":"noticed","test":"test::a_dead_reference_leaves_recovery_to_the_dao"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:432:34: replace < with == in PolicyEngine::recover","fate":"noticed","test":"test::a_dead_reference_leaves_recovery_to_the_dao"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:432:34: replace < with > in PolicyEngine::recover","fate":"noticed","test":"test::a_dao_status_change_ends_the_incident"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:432:34: replace < with <= in PolicyEngine::recover","fate":"noticed","test":"test::a_dead_reference_leaves_recovery_to_the_dao"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:436:12: delete ! in PolicyEngine::recover","fate":"noticed","test":"test::a_dead_reference_leaves_recovery_to_the_dao"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:444:12: delete ! in PolicyEngine::recover","fate":"noticed","test":"test::a_dead_reference_leaves_recovery_to_the_dao"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:448:26: replace == with != in PolicyEngine::recover","fate":"noticed","test":"test::a_dead_reference_leaves_recovery_to_the_dao"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:457:9: replace PolicyEngine::dao -> Address with Default::default()","fate":"did not compile"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:461:9: replace PolicyEngine::guardian -> Address with Default::default()","fate":"did not compile"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:465:9: replace PolicyEngine::policy -> Option<Policy> with None","fate":"noticed","test":"test::a_dao_status_change_ends_the_incident"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:465:9: replace PolicyEngine::policy -> Option<Policy> with Some(Default::default())","fate":"did not compile"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:469:9: replace PolicyEngine::mode -> Option<Mode> with None","fate":"noticed","test":"test::a_dropped_engine_stores_nothing_and_can_still_be_resolved"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:469:9: replace PolicyEngine::mode -> Option<Mode> with Some(Default::default())","fate":"did not compile"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:473:9: replace PolicyEngine::incident -> Option<Incident> with None","fate":"noticed","test":"test::a_dao_status_change_ends_the_incident"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:473:9: replace PolicyEngine::incident -> Option<Incident> with Some(Default::default())","fate":"did not compile"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:477:9: replace PolicyEngine::open_incident -> Option<Incident> with None","fate":"noticed","test":"test::a_dropped_engine_stores_nothing_and_can_still_be_resolved"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:477:9: replace PolicyEngine::open_incident -> Option<Incident> with Some(Default::default())","fate":"did not compile"}

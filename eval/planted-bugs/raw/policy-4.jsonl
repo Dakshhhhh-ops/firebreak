@@ -1,0 +1,26 @@
+{"target":"policy","part":4,"parts":8,"planted":25,"tests":61,"source":{"contracts/firebreak-policy/src/lib.rs":"4cb89e721a5836fa0c0598c5d87a84f1eea4d0b38111f6c412d19c5e774df7df"},"commit":"115d97d4a112da23823e1d7b53a4d22d6fe13066","tool":"cargo-mutants 27.1.0"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:245:36: delete ! in PolicyEngine::set_mode","fate":"noticed","test":"test::a_dropped_engine_stores_nothing_and_can_still_be_resolved"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:245:72: replace != with == in PolicyEngine::set_mode","fate":"noticed","test":"test::a_dead_reference_leaves_recovery_to_the_dao"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:250:32: replace match guard i.mode == Mode::Active with true in PolicyEngine::set_mode","fate":"missed"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:250:32: replace match guard i.mode == Mode::Active with false in PolicyEngine::set_mode","fate":"noticed","test":"test::a_policy_change_hands_the_freeze_to_the_dao"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:250:39: replace == with != in PolicyEngine::set_mode","fate":"noticed","test":"test::a_policy_change_hands_the_freeze_to_the_dao"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:261:9: replace PolicyEngine::remove_policy with ()","fate":"noticed","test":"test::a_policy_change_hands_the_freeze_to_the_dao"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:280:9: replace PolicyEngine::resolve -> Result<Incident, Error> with Ok(Default::default())","fate":"did not compile"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:291:9: replace PolicyEngine::check -> Result<Check, Error> with Ok(Default::default())","fate":"did not compile"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:293:47: replace && with || in PolicyEngine::check","fate":"noticed","test":"test::a_poisoned_feed_cannot_become_the_baseline"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:293:33: replace == with != in PolicyEngine::check","fate":"noticed","test":"test::a_neighbour_that_needs_a_reference_must_have_a_fresh_one"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:319:9: replace PolicyEngine::trigger -> Result<Incident, Error> with Ok(Default::default())","fate":"did not compile"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:324:13: delete match arm Ok(Ok(change)) in PolicyEngine::trigger","fate":"noticed","test":"test::a_dropped_engine_stores_nothing_and_can_still_be_resolved"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:330:28: replace == with != in PolicyEngine::trigger","fate":"noticed","test":"test::backstop_holders_cannot_keep_a_frozen_pool_open"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:346:12: delete ! in PolicyEngine::trigger","fate":"noticed","test":"test::a_dao_status_change_ends_the_incident"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:349:12: delete ! in PolicyEngine::trigger","fate":"noticed","test":"test::a_dao_status_change_ends_the_incident"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:352:33: replace && with || in PolicyEngine::trigger","fate":"noticed","test":"test::a_dao_status_change_ends_the_incident"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:352:17: replace == with != in PolicyEngine::trigger","fate":"noticed","test":"test::a_dao_status_change_ends_the_incident"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:366:33: replace && with || in PolicyEngine::trigger","fate":"noticed","test":"test::a_dao_status_change_ends_the_incident"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:366:17: replace == with != in PolicyEngine::trigger","fate":"noticed","test":"test::a_false_trip_cannot_lift_a_freeze_the_dao_kept"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:366:41: replace == with != in PolicyEngine::trigger","fate":"noticed","test":"test::a_dao_status_change_ends_the_incident"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:376:72: replace <= with > in PolicyEngine::trigger","fate":"noticed","test":"test::a_baseline_from_too_few_references_leaves_recovery_to_the_dao"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:378:13: replace && with || in PolicyEngine::trigger","fate":"noticed","test":"test::a_dead_reference_leaves_recovery_to_the_dao"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:377:35: replace != with == in PolicyEngine::trigger","fate":"noticed","test":"test::a_baseline_from_too_few_references_leaves_recovery_to_the_dao"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:378:33: replace || with && in PolicyEngine::trigger","fate":"noticed","test":"test::a_baseline_from_too_few_references_leaves_recovery_to_the_dao"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:378:29: replace < with == in PolicyEngine::trigger","fate":"noticed","test":"test::a_baseline_from_too_few_references_leaves_recovery_to_the_dao"}
