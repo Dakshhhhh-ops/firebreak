@@ -86,6 +86,16 @@ describe('the wall of thieves', () => {
     for (const until of ['2026-12-28T12:50:45Z', '2026-12-28T12:51:00Z', '2026-12-28T12:52:20Z']) expect(await advance(net({ marks: VISITORS }).t, pairs, await advance(net({ marks: VISITORS, until }).t, pairs, null, { now }), { now }), until).toEqual(whole);
     expect(await advance(net({ marks: VISITORS }).t, pairs, whole, { now })).toEqual(whole);
   });
+  it('goes on without the list of our offers, and stops if the trades are missing', async () => {
+    const before = await advance(net({ marks: VISITORS, until: '2026-12-28T12:51' }).t, pairs, null, { now }), without = (path: string) => {
+      const { t } = net({ marks: VISITORS });
+      return { ...t, getJson: async (url: string) => (new URL(url).pathname === path ? { status: 500, body: { title: 'Internal Server Error' } } : t.getJson(url)) } as Transport;
+    };
+    const after = await advance(without('/offers'), pairs, before, { now });
+    expect(after.offered).toBe(before.offered);
+    expect(wall(after).visitors.attempts).toBe(3);
+    await expect(advance(without('/trades'), pairs, before, { now })).rejects.toThrow('no list');
+  });
   it('asks only for keys of the last hours, never for the wallets of the public logs, and stops if Horizon gives no list', async () => {
     const { t, asked } = net();
     await advance(t, pairs, null, { now });

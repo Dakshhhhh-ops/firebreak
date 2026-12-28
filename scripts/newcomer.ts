@@ -3,6 +3,11 @@
 //   node scripts/newcomer.ts visit --out <file.jsonl>                             one visit, one press, one line. Ends with code 1 if the site did not do what it says
 //   node scripts/newcomer.ts count --logs <folder> [--json <file>] [--md <file>]  all runs in <folder>/logs, for the branch and for the page
 // Needs no key: the site makes two throwaway keys, as for every visitor. The job is .github/workflows/newcomer.yml.
+// What it uses up, for at most 2 runs an hour from 28 Dec 2026 to 5 Jan 2027, so 400 runs, against what was there on 28 Dec 2026:
+//   the network's faucet: 3 new keys with 10,000 XLM each, 12 million of 13,259 million XLM
+//   the pool with our lock: an honest loan of 5 XLM, 2,000 of 49,425 XLM
+//   the pool without a lock: 617.49 XLM out and 1,000 back in from the page, so it grows. If the page never put anything back, the 56,767 XLM would last for 91 runs, and then the page fills the pool again
+//   our offers of the collateral: 40 sUSTRY, 16,000 of 4,997,825
 // The driver and the judge are those of the ten simulated visitors, scripts/ten-visitors.
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -46,7 +51,8 @@ async function visit(): Promise<RobotRun> {
     if (outcome === 'true result') await sleep(10_000);
   } catch (e) { run.why = met ? CHECKPOINT : late ? `no end within ${LIMIT / 1000} seconds` : words(e); }
   clearTimeout(limit);
-  await browser.close();
+  // A browser that doesn't close must not cost the result.
+  await Promise.race([browser.close(), sleep(10_000)]);
   for (const line of [...log.console, ...log.failed]) console.log(line);
   return run;
 }
@@ -66,7 +72,7 @@ if (phase === 'visit' && o.out) {
   const run = await visit();
   writeFileSync(o.out, JSON.stringify(run) + '\n');
   console.log(run);
-  if (!run.ok) process.exitCode = 1;
+  process.exit(run.ok ? 0 : 1);
 } else if (phase === 'count' && o.logs) {
   const dir = join(o.logs, 'logs'), runs = readdirSync(dir).filter((f) => f.endsWith('.jsonl')).map((f) => JSON.parse(readFileSync(join(dir, f), 'utf8')) as RobotRun).sort((a, b) => b.at.localeCompare(a.at));
   const checked: Checked = { runs: runs.length, passed: runs.filter((r) => r.ok).length, newest: runs.slice(0, 3), last_passed: runs.find((r) => r.ok) ?? null };

@@ -248,6 +248,8 @@ header.story-section { border:0; }
 .thief .amount small { font-size:.42em; letter-spacing:-.02em; }
 .why { max-width:72ch; margin:1rem 0; }
 .thief .play p.muted { font-size:.875rem; }
+/* Belongs to the pools above it, but stands outside their box: whoever checks a visitor's run reads every transaction in there. */
+.robot { margin:-1rem 0 2.5rem; }
 .score { border-top:2px solid var(--ink); padding:1.25rem 0 2.5rem; }
 .score table { margin-top:.75rem; }
 .score :is(td,th[scope=col]) { width:30%; }
