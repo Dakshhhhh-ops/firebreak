@@ -17,11 +17,11 @@ Pretend money, no wallet. One of the lies beats the lock. [Judge guide](JUDGE.md
 [![$10.87 million of it from YieldBlox on Stellar. One false price on 22 February 2026](docs/img/number-2.svg)](docs/DETAILS.md#the-incident-22-feb-2026-utc)
 [![$6,749 to $67 lent on $100 while all sources lie. Without and with our new check, in our test](docs/img/number-3.svg)](docs/WORST-PRICE.md#what-it-stops)
 
-[![Live count: attacks paid by the pool with the lock. One price source lies, old lock](https://raw.githubusercontent.com/Dakshhhhh-ops/firebreak/attack-log/badge.svg)](https://github.com/Dakshhhhh-ops/firebreak/tree/attack-log)
+[![Live count: thefts paid by our test pool with the lock. One source faked, first version of the lock](https://raw.githubusercontent.com/Dakshhhhh-ops/firebreak/attack-log/badge.svg)](https://github.com/Dakshhhhh-ops/firebreak/tree/attack-log)
 
 In our test, with a complete price history, the lock held until every price had been false for [95 minutes](docs/WORST-PRICE.md#what-it-stops). It can give way sooner when a price has been missing for long, or right after a real, hard price move.
 
-The live count is from our old lock, which has only the first of the two checks below. The same attacks on the pool without a lock were paid.
+The live count is from our old lock, the first version, with only the first check below. The same attacks on the pool without a lock were paid.
 <!-- numbers:end -->
 
 **What is new:** a running pool built with Blend has [no place to add an outside check](https://github.com/blend-capital/blend-contracts-v2/blob/main/pool/src/pool/submit.rs) to its loans. Firebreak uses the pool's own minimum-collateral setting as a switch. Set out of reach, it makes the pool refuse every loan. For a loan that passes both checks it goes down and up again in one transaction. Blend's code stays as it is.

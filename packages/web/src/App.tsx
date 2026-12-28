@@ -80,14 +80,14 @@ export function App() {
       <button className="skip" onClick={() => main.current?.focus()}>Skip to content</button>
       <header className="mast" onKeyDown={e => {
         if (e.key === "Escape" && menu) { setMenu(false); toggle.current?.focus(); }
-      }} onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setMenu(false); }}>
+      }} onBlur={e => { if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setMenu(false); }}>
         <a className="wordmark" href="#/overview" onClick={() => setMenu(false)}>
           <svg viewBox="0 0 34 34" width="32" height="32" aria-hidden="true"><path fill="currentColor" d="M6 2H18L12 32H0ZM22 2H34L28 32H16Z" /></svg>
           Firebreak
         </a>
         <nav className="site-nav" aria-label="Pages">
           {NAV.map(link)}
-          <button ref={toggle} aria-expanded={menu} aria-controls="all-pages" onClick={() => setMenu(!menu)}>
+          <button ref={toggle} aria-expanded={menu} aria-controls="all-pages" onClick={e => { setMenu(!menu); e.currentTarget.focus(); /* Safari doesn't, and then Escape wouldn't get here */ }}>
             <span className="desktop-label">More</span><span className="phone-label">Menu</span>
             <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="m3 6 5 5 5-5" stroke="currentColor" strokeWidth="1.6" fill="none"/></svg>
           </button>

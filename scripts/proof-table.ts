@@ -176,7 +176,7 @@ const testCalls = () => (searched('Every kind of request, alone and in every pai
 /** The new lock's own log takes the place of the old one's as soon as a copy of its count with 100 rounds is committed here. */
 function liveCount() {
   const file = 'eval/worst-price-log/summary.json', s = existsSync(file) ? json(file) as { rounds: number; attacks: Record<'present' | 'new', { paid: number; attempts: number }> } : null;
-  if (!s || s.rounds < 100) return { log: 'attack-log', beside: 'one price source lies, old lock', below: 'The live count is from our old lock, which has only the first of the two checks below. The same attacks on the pool without a lock were paid.' };
+  if (!s || s.rounds < 100) return { log: 'attack-log', beside: 'one source faked, first version of the lock', below: 'The live count is from our old lock, the first version, with only the first check below. The same attacks on the pool without a lock were paid.' };
   if (s.attacks.present.paid !== s.attacks.present.attempts) throw new Error(`${file}: the old lock didn't pay every attack, and README.md would say so`);
   return { log: 'worst-price-log', beside: 'every price source lies at once', below: 'The same attacks on an equal pool with our old lock were all paid. It has only the first of the two checks below.' };
 }
@@ -189,7 +189,7 @@ function numbers() {
     { number: million(json('eval/replay-yieldblox.json').borrowed_usd_without_firebreak, 2), words: 'of it from YieldBlox on Stellar', beside: 'one false price on 22 February 2026', proof: 'docs/DETAILS.md#the-incident-22-feb-2026-utc' },
     { number: `${old} → ${short}`, words: 'lent on $100 while all sources lie', beside: 'without and with our new check, in our test', proof: 'docs/WORST-PRICE.md#what-it-stops' },
     // The log counts this one after every round, on the branch in its link.
-    { number: null, words: 'attacks paid by the pool with the lock', beside: liveCount().beside, proof: `https://github.com/Dakshhhhh-ops/firebreak/tree/${liveCount().log}` },
+    { number: null, words: 'thefts paid by our test pool with the lock', beside: liveCount().beside, proof: `https://github.com/Dakshhhhh-ops/firebreak/tree/${liveCount().log}` },
   ];
 }
 const still = () => numbers().flatMap((n) => n.number ? [{ ...n, number: n.number }] : []);
