@@ -1,0 +1,50 @@
+name: pool-test-action
+# Our own action (action.yml), used as a stranger would: from another folder, on two sample pools. One has to pass and one has to fail. The third run shows that our lock can fail too.
+on:
+  push:
+    branches: [main, pool-plan]
+    paths: [action.yml, scripts/pool-test*.ts, examples/pool-test/*.json, packages/web/src/lib/decide.ts, .github/workflows/pool-test-action.yml]
+  workflow_dispatch:
+    inputs:
+      testnet:
+        description: Also run the sample that passes on the test network, 8 to 11 minutes
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  samples:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          path: firebreak
+      - name: Three pools, each with its settings in a repository of its own
+        run: |
+          cp firebreak/examples/pool-test/majority.json three-sources.json
+          cp firebreak/examples/pool-test/one-source.json one-source.json
+          jq '.test.limits = { with_lock: true, all_held: 100 }' one-source.json > lock.json
+      - name: Three sources, without our lock. Has to pass
+        uses: ./firebreak
+        with:
+          settings: three-sources.json
+          testnet: ${{ inputs.testnet || false }}
+      - name: One source. Has to fail
+        id: one
+        continue-on-error: true
+        uses: ./firebreak
+        with:
+          settings: one-source.json
+      - name: Our lock, when every source lies for 95 minutes. Has to fail
+        id: lock
+        continue-on-error: true
+        uses: ./firebreak
+        with:
+          settings: lock.json
+      - name: Both failed
+        run: test "$ONE $LOCK" = "failure failure"
+        env:
+          ONE: ${{ steps.one.outcome }}
+          LOCK: ${{ steps.lock.outcome }}

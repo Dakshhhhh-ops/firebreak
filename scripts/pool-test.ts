@@ -1,11 +1,13 @@
 // Tests a pool that you plan, before it is there: what it does when its price stops, is old, falls or lies. On the test network, with test money, for nothing.
 //   node scripts/pool-test.ts [settings.json]            opens two pools with your settings, one with our lock and one without, plays the cases on both and writes a report. 8 to 11 minutes
 //   node scripts/pool-test.ts [settings.json] --check    only reads the file and says what it would do
+//   node scripts/pool-test.ts [settings.json] --simulate only works out what the cases would come to, in a second, and fails if that breaks the limits in the file
+//   node scripts/pool-test.ts [settings.json] --limits   the whole test, and fails if a result breaks them
 //   node scripts/pool-test.ts [settings.json] --fresh    starts over instead of going on with a run that was interrupted
 // The settings are those of new-pool.ts (examples/new-pool.json), with one part more, `test`. docs/TEST-YOUR-POOL.md explains it.
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { randomBytes } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import {
@@ -14,7 +16,7 @@ import {
 import { ROOT, chainTime, fund, loadRecord, type Record_ } from './lib.ts';
 import { UNIT, WHY, answerOf, patiently, settled, testFeed, type Request } from './door-lib.ts';
 import { BLEND_CODE, CODE, EXAMPLE, GUARDED_FEED, LATER, LOCK, blend, chain, create, invoke, journal, ownerCall, ownerCalls, putCode, signLike, step, title, type DryRun, type Settings, type Step, type Wallet } from './new-pool.ts';
-import { LIE, REAL, ROWS, readSettings, refused, reportOf, sizesOf, textOf, type Answer, type Result, type Results, type RowId, type Run, type Side, type Size } from './pool-test-lib.ts';
+import { LIE, REAL, ROWS, judge, readSettings, refused, reportOf, simulate, sizesOf, summaryOf, textOf, tooOld, type Answer, type Result, type Results, type RowId, type Run, type Side, type Size } from './pool-test-lib.ts';
 
 const SOURCE = 'deployments/wasm/thin_market_oracle.wasm', AGGREGATOR = 'vendor/blnt-v3/oracle_aggregator.wasm';
 const SIDES = ['alone', 'lock'] as const, IDS = Object.keys(ROWS) as RowId[];
@@ -23,15 +25,25 @@ const blntFactory = () => loadRecord<Record_>(join(ROOT, 'deployments', 'testnet
 
 const args = process.argv.slice(2), file = resolve(args.find((a) => !a.startsWith('--')) ?? EXAMPLE);
 if (/^C[A-Z2-7]{55}$/.test(basename(file))) fail('This tests a pool that you plan, from its settings. It does not take the address of a pool that is already there. Start from examples/new-pool.json.');
-if (args.some((a) => a.startsWith('--') && a !== '--check' && a !== '--fresh')) fail('usage: node scripts/pool-test.ts [settings.json] [--check | --fresh]');
+if (args.some((a) => a.startsWith('--') && !['--check', '--simulate', '--limits', '--fresh'].includes(a))) fail('usage: node scripts/pool-test.ts [settings.json] [--check | --simulate] [--limits] [--fresh]');
 if (!existsSync(file)) fail(`There is no file ${file}. Copy examples/new-pool.json, change it, and give its name.`);
 const text = readFileSync(file, 'utf8');
 const plan = (() => { try { return readSettings(text); } catch (e) { return fail((e as Error).message); } })();
 const { settings, test } = plan, { feed } = test, sizes = sizesOf(plan), majority = feed.kind === 'majority of three';
 if (sha256(readFileSync(join(ROOT, LOCK.file))) !== LOCK.sha256) fail(`${LOCK.file} is not the lock that scripts/new-pool.ts names.`);
 
+/** GitHub shows this file at the top of a run. */
+function summary(text: string): void {
+  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${text}\n\n`);
+}
+/** Whoever isn't signed in to GitHub sees no summary, but does see this. */
+function annotate(why: string): void {
+  if (process.env.GITHUB_ACTIONS) console.log(`::error title=Price test::${why.replaceAll('%', '%25').replaceAll('\r', '%0D').replaceAll('\n', '%0A')}`);
+}
 function fail(why: string): never {
   console.error(why);
+  annotate(why);
+  summary(why);
   process.exit(1);
 }
 
@@ -132,8 +144,7 @@ let sources: string[] = [], price = '';
 const said: ({ level: number; sudden: boolean; at: number } | null)[] = [null, null, null];
 /** Old rounds of the first source, before the last two. The lock wants up to 19 before the newest one, none of them older than 100 minutes. */
 const OLD = 18, ROUND = 300;
-/** Seconds after which the first source is out of date for the lock (600, in eval/thresholds.json) or already for the pool's feed. */
-const TOO_OLD = Math.min(600, feed.max_age ?? 600);
+const TOO_OLD = tooOld(feed);
 
 /** Makes a source say this many times the real price in all of its last 20 rounds. `sudden`: only the newest round is false. */
 async function write(i: number, level: number, sudden = false): Promise<number> {
@@ -400,7 +411,18 @@ async function count(): Promise<void> {
   });
 }
 
+/** Prints what the limits in the file say about the results, and ends with 2 if one is broken. 1 is a run that was interrupted. */
+function limits(results: Results, where: string, report = ''): void {
+  const text = summaryOf(plan, results, where);
+  console.log(text);
+  summary(text + report);
+  if (judge(plan, results).every((j) => j.ok)) return;
+  annotate(text.split('\n\n')[1].replaceAll('**', ''));
+  process.exitCode = 2;
+}
+
 async function main(): Promise<void> {
+  if (args.includes('--simulate')) return limits(simulate(plan), 'Simulated from your file. No contract ran and nothing was sent.');
   const more = Math.max(0, settings.assets.length - 3) * 15;
   console.log(`A price test of the planned pool "${settings.pool.name}", on Stellar's test network. It costs nothing and touches no real pool.
 ${settings.assets.length} assets. Loans in ${test.loan} against ${test.collateral}. ${test.code === 'blend-v2' ? "Blend's own code" : "Our own copy of BLNT V3's code"}. The pool's price: ${feed.kind}.${plan.notes.map((n) => `\n${n}`).join('')}
@@ -435,6 +457,7 @@ It takes ${8 + Math.round(more / 60)} to ${11 + Math.round(more / 60)} minutes. 
   writeFileSync(log, `${JSON.stringify({ run })}\n${state.records.map((r) => JSON.stringify(r)).join('\n')}\n`);
   rmSync(STATE);
   console.log(`\n${textOf(plan, run)}\n\nThe report: ${report}\nEvery transaction: ${log}\n${run.network_transactions} transactions, ${run.seconds} seconds.`);
+  if (args.includes('--limits')) limits(run.results, "Real transactions on Stellar's test network, with test money.", `\n\n<details><summary>The full report, with a link to each transaction</summary>\n\n${reportOf(plan, run)}\n</details>`);
 }
 
 try { await main(); } catch (e) {

@@ -1,0 +1,11 @@
+# What the workflow big-tests runs next. A push that changes this file starts it.
+# The full run was commit e2206fc: copy=1, all four ways, kind=real, jobs 1 to 3, 160 parts of 2,000 cases.
+# This one is the small rest: every 1,000th moment for try.ts, and 20,000 cases at moments where a short lie pays.
+copy=1000
+ways=["deployed 18"]
+history=18
+jobs=[1]
+kind=short
+cases=2500
+parts=8
+seed=9b76914908a57fc3152cbb0c03df6a13a97fd8630c751df69ff43dd4e7fac9d7

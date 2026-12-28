@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { describe, expect, test } from 'vitest';
 import { LOCK } from '../../../scripts/new-pool.ts';
 import {
-  LIE, REAL, ROWS, inShort, linesOf, lossOf, readSettings, reportOf, sizesOf, textOf, verdictOf, type Answer, type Result, type Results, type RowId, type Run, type Side,
+  LIE, REAL, ROWS, inShort, judge, linesOf, lossOf, readSettings, reportOf, simulate, sizesOf, summaryOf, textOf, verdictOf, type Answer, type Result, type Results, type RowId, type Run, type Side,
 } from '../../../scripts/pool-test-lib.ts';
 import { envelopeMatches, onChainError } from '../src/index.ts';
 
@@ -147,6 +147,65 @@ test.each(SAMPLES)('the recorded run of %s: the report follows from the transact
       if (line.diagnosticEventsXdr) expect(onChainError(line.diagnosticEventsXdr)).toBe(a.says);
     }
   }
+});
+
+const recordedRun = (name: string) => JSON.parse(file(`${name}.transactions.jsonl`).split('\n')[0]).run as Run;
+test.each(SAMPLES)('the simulated run of %s says what the contracts said', (name) => {
+  const p = readSettings(file(`${name}.json`)), real = recordedRun(name).results, ours = simulate(p);
+  for (const id of IDS) for (const side of ['alone', 'lock'] as const) {
+    const [a, b] = [ours[id]![side], real[id]![side]], at = `${id} ${side}`;
+    expect([...a.risky, a.during, a.before].map((x) => x.says), at).toEqual([...b.risky, b.during, b.before].map((x) => x.says));
+    const [mine, theirs] = [lossOf(p, id, a).per100, lossOf(p, id, b).per100];
+    // What is left under the ceiling depends on the honest loans of the hour before: 3% here.
+    expect(Math.abs(mine - theirs), at).toBeLessThanOrEqual(theirs * 0.03);
+  }
+  expect(judge(p, ours).map((j) => j.ok)).toEqual(judge(p, real).map((j) => j.ok));
+});
+
+describe('the limits', () => {
+  const with_ = (limits: object, name = SAMPLES[0], more: (o: any) => void = () => {}) => readSettings(change((o) => { o.test.limits = limits; more(o); }, file(`${name}.json`)));
+  const over = (p: typeof plan) => judge(p, simulate(p)).filter((j) => !j.ok).map((j) => j.id);
+  test('without any in the file: three sources pass without our lock, one source fails, one source with our lock passes', () => {
+    expect(over(readSettings(file(`${SAMPLES[1]}.json`)))).toEqual([]);
+    expect(over(plan)).toEqual(['stale', 'one', 'one_held']);
+    expect(over(with_({ with_lock: true }))).toEqual([]);
+  });
+  test('our lock fails too: when every source lies for 95 minutes, with a rule that is too wide, or when honest loans fail', () => {
+    for (const name of SAMPLES) expect(over(with_({ with_lock: true, all: 100, all_held: 100 }, name))).toEqual(['all_held']);
+    expect(over(with_({ with_lock: true, all_held: 2_600 }, SAMPLES[1]))).toEqual([]); // the ceiling made it smaller
+    expect(over(with_({ with_lock: true }, SAMPLES[0], (o) => { o.assets[0].hourly_ceiling = 1; o.assets[1].hourly_ceiling = 1; o.pool.min_collateral = String(500n * 10n ** 14n); }))).toEqual(IDS);
+  });
+  test('a limit for jumps helps for one round only, and an age limit against an old price', () => {
+    const p = with_({}, SAMPLES[0], (o) => { o.test.feed = { kind: 'one source', max_age: 600, max_jump_percent: 10 }; });
+    expect(over(p)).toEqual(['one_held']);
+  });
+  test('a limit that nobody can read is a mistake', () => {
+    expect(mistakes(change((o) => { o.test.limits = { onne: 100, one: 'none', with_lock: 1 }; })).split('\n')).toHaveLength(4);
+    expect(mistakes(change((o) => { o.test.limits = { toString: 100 }; }))).toContain('for one of outage, stale');
+    expect(mistakes(change((o) => { o.test.limits = [100]; }))).toContain('test.limits is [100]');
+  });
+  test('a case that could not be tested is no pass, whatever the limit', () => {
+    const { all, ...rest } = simulate(plan), p = with_({ outage: null, stale: null, one: null, one_held: null });
+    expect(judge(p, { ...rest, all }).every((j) => j.ok)).toBe(true);
+    expect(judge(p, rest).filter((j) => !j.ok).map((j) => j.id)).toEqual(['all']);
+    expect(summaryOf(p, rest, '')).toContain('**Could not be tested**');
+  });
+  test('the summary', () => {
+    const text = summaryOf(plan, simulate(plan), 'Simulated.');
+    expect(text).toMatch(/^## Price test: failed\n\n\*\*In 3 of 7 cases your pool alone went over the limit: stale price, one source false, one source false for 95 minutes\.\*\* Simulated\./);
+    expect(text).toContain('| $8,294 | $100 | **Too much** |');
+    expect(text).toContain('**A thief can still get more than the collateral is worth: every source false, every source false for 95 minutes.**');
+    const lock = with_({ with_lock: true });
+    expect(summaryOf(lock, simulate(lock), '')).toContain('The lock also refused an honest loan: stale price, one source false, one source false for 95 minutes.');
+    expect(text).not.toMatch(/undefined|NaN|null|—/);
+  });
+});
+
+test('the action, the page and the guide give the same lines to copy', () => {
+  const lines = '- uses: actions/checkout@v4\n- uses: Dakshhhhh-ops/firebreak@main\n  with: { settings: my-pool.json }';
+  expect(file('docs/TEST-YOUR-POOL.md').replaceAll('\r', '')).toContain(lines);
+  expect(file('packages/web/src/pages/Plan.tsx')).toContain(JSON.stringify(lines).slice(1, -1).replace('my-pool.json', '${NAME}'));
+  expect(file('action.yml')).toMatch(/settings:\s+description:.*\s+required: true/);
 });
 
 test('docs/TEST-YOUR-POOL.md says what the two recorded runs say', () => {

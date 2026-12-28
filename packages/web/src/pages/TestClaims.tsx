@@ -60,9 +60,9 @@ export function TestClaims() {
       <div className="actions">
         {busy ? <button className="primary" onClick={() => halt.current?.abort()}>Stop</button> : <button className="primary" onClick={() => void run()}>{ran ? "Check everything again" : "Check everything"}</button>}
       </div>
-      <p className="said short" role="status">{busy ? "Checking. The numbers below are counting." : ran ? `${count(t.passed, "check")} passed, ${int(t.failed)} failed, ${int(t.unreachable)} could not be reached.` : ""}</p>
+      <p className="said short" role="status">{busy ? "Checking. The numbers below are counting." : ran ? `${count(t.passed, "check")} confirmed, ${int(t.failed)} failed, ${int(t.unreachable)} could not be reached.` : ""}</p>
       {begun && <dl className="tally sums">
-        <div><dt>passed</dt><dd className="good">{int(t.passed)}</dd></div>
+        <div><dt>confirmed</dt><dd className="good">{int(t.passed)}</dd></div>
         <div><dt>failed</dt><dd className={t.failed ? "bad" : undefined}>{int(t.failed)}</dd></div>
         <div><dt>not reachable</dt><dd>{int(t.unreachable)}</dd></div>
       </dl>}

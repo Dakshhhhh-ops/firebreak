@@ -1,0 +1,13 @@
+[package]
+name = "firebreak-check"
+description = "One line for any contract that pays out by a price: ask its own copy of the policy engine first"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }

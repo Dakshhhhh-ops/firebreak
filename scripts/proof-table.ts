@@ -9,7 +9,7 @@ import { attackOf, attackPicture, day, dollars } from './attack-picture.ts';
 import type { DoorRecord } from './door-lib.ts';
 import { liveBlock, marketFacts, poolsTable } from './market-facts.ts';
 import type { TwinPool, Twins, TwinStep, TxEntry } from './lib.ts';
-import { count as elsewhere } from '../eval/attacks-elsewhere/count.ts';
+import { compute, count as elsewhere } from '../eval/attacks-elsewhere/count.ts';
 import { inWords, stopsOn } from '../packages/web/src/lib/tour.ts';
 import type { WorstRecord } from './worst-price-log.ts'; // only the type, because that program runs when it is loaded
 
@@ -186,7 +186,7 @@ function numbers() {
     { number: million(json('eval/replay-yieldblox.json').borrowed_usd_without_firebreak, 2), words: 'of it from YieldBlox on Stellar', beside: 'one false price on 22 February 2026', proof: 'docs/DETAILS.md#the-incident-22-feb-2026-utc' },
     { number: `${old} → ${short}`, words: 'lent on $100 while all sources lie', beside: 'without and with our second check, in our test', proof: 'docs/WORST-PRICE.md#what-it-stops' },
     // The log counts this one after every round, on the branch in its link.
-    { number: null, words: 'thefts paid by our test pool with the lock', beside: 'every price source lies at once', proof: `https://github.com/Dakshhhhh-ops/firebreak/tree/${LIVE}` },
+    { number: null, words: 'thefts our test pool paid', beside: 'with the lock, while every source lies', proof: `https://github.com/Dakshhhhh-ops/firebreak/tree/${LIVE}` },
   ];
 }
 const still = () => numbers().flatMap((n) => n.number ? [{ ...n, number: n.number }] : []);
@@ -319,9 +319,18 @@ function facts(): string[] {
   const patch = read('examples/blend-ui/lock.patch').split('\n');
   const copied = json('eval/browser-tests/real-copy.json') as { stories: number; calls: number; different: number };
   if (copied.different) throw new Error('README.md says that Stellar\'s own host gave the same answers as the copy of a real pool, and eval/browser-tests/real-copy.json says otherwise');
+  const thefts = compute().rows, replayed = thefts.filter((r) => r.v.loans), stopped = replayed.filter((r) => r.v.answer === 'refused by the jump rule');
+  const [, predicted] = read('eval/big-tests/README.md').match(/^\| ([\d,]+) \| One request to the contracts/m)!; // eval/big-tests/count.ts --check adds it up from the saved lines
   const [, logEnds] = read('scripts/attack-log.ts').match(/ENDS_AT = '(.+?)'/)!;
   const stops = stopsOn([...read('packages/web/src/App.tsx').matchAll(/^  (\w+): \{ name: /gm)].map((m) => m[1])), steps = `${stops.length} steps, ${inWords(stops.reduce((n, s) => n + s.seconds, 0)).toLowerCase()}`;
+  const seed = json('eval/browser-tests/seed-2026.json') as { tries: number; kinds: Record<string, { limit: boolean; tries: number; refused: number; got_through: number }> }, { honest, ...lies } = seed.kinds;
+  const tried = (limit: boolean, k: 'tries' | 'got_through') => Object.values(lies).filter((x) => x.limit === limit).reduce((n, x) => n + x[k], 0), n = (x: number) => x.toLocaleString('en-US');
+  if (tried(false, 'got_through')) throw new Error('README.md says that none of those lies got through, and eval/browser-tests/seed-2026.json says otherwise');
+  const host = json('eval/browser-tests/results.json') as { cases: number; different: number };
+  if (host.different) throw new Error('README.md says that Stellar\'s own host gave the same answers as the browser test, and eval/browser-tests/results.json says otherwise');
+  const lost = (design: string) => `$${((['three', 'results'].flatMap((f) => json(`eval/compare/${f}.json`).runs) as { story: string; design: string; left_at_a_false_price_usd: number }[]).find((r) => r.story === 'February, both sources, two hours' && r.design === design)!.left_at_a_false_price_usd / 1e6).toFixed(2)} million`;
   return [
+    `lost ${lost('majority feed')} with such a feed and ${lost('door')} with the lock`, `${n(seed.tries)} random tries`, `none of ${n(tried(false, 'tries'))} lies`, `${n(tried(true, 'got_through'))} of ${n(tried(true, 'tries'))} did`, `refused ${n(honest.refused)} of ${n(honest.tries)} honest loans`, `${n(host.cases)} random cases`,
     ...marketFacts(), `no install, ${steps} of waiting`, `in ${steps} of waiting`,
     day(starts.first_bad_round.ts * 1000), `three loans in ${loan3 - loan1} seconds`, `${Math.floor((onIce - starts.first_bad_round.ts - loan3) / 60)} minutes after the last`,
     `within ${loan1 - 1} seconds blocks all three loans, ${million(borrowed)}`, `From ${loan3} seconds on it blocks none`, `${loan1} seconds before the first of the three loans`,
@@ -331,7 +340,7 @@ function facts(): string[] {
     `On ${day(counted)} at most ${again.lend_again} of the ${paid.lenders}, or ${again.lend_again_pct}%`, `${again.lend_today} have $1 or more in any of the 15 opened pools, ${again.only_in_yieldblox} of them only in YieldBlox`, `${again.lend_again} is an upper limit`,
     `${overOne(lenders)} accounts have deposits of more than $1`, `${lenders.contracts.over_1} of them are contracts`, `${Math.round(at('FixedV2.1').largest_pct)}% of the deposits in the larger pool`, `In all 15 opened pools it is ${overOne(anywhere)} accounts, but ${overOne(at('FixedV2'))} of those are in Fixed V2`,
     `${grid.settings} settings`, `${grid.region.without_second_source.settings} pass as many real loans as ours`, `${grid.beat_ours.settings} did better than ours there`,
-    `Until ${day(logEnds)}`, `Of ${over + rule.loans.asked} real ones`, `Of ${over + rule.loans.asked} real loans`,  `a ceiling of ${share}`, `${testCalls()} test calls`, ...tested(), `Four such pools opened in ${next[0].opened.slice(0, 4)}`, `about 0.02 US cents more`, `it refuses ${over + rule.loans.refused}`, `That check refused ${rule.loans.pct}% of what it saw, and our target was ${share}`, `among ${rule.loans.asked} new loans`,  `${rule.all.refused} of ${rule.all.asked} real requests`, 'last 20 prices', 'two or more of the 19 earlier prices', `took ${numbers()[1].number} from one pool on Stellar`, 'a collateral factor of 100%', `which of the ${json('packages/census/demand/demand-2026-12-28.fit.json').pools.length} opened pools`, ...[json('packages/census/demand/demand-2026-12-28.fit.json').now.supplied_usd, next.reduce((n, p) => n + p.now.supplied_usd, 0), next.find((p) => p.name === 'FixedV2.1')!.now.supplied_usd].map((usd) => `$${(Math.floor(usd / 1e5) / 10).toFixed(1)} million`), 'with $8,000 for a stop', '$75,000, with $8,000 of it', 'Budgeted $8,000 for a stop', 'of $75,000 from the same fund', 'Blend v2 or BLNT V3', 'four pools that opened in 2026', '29 November 2026', 'the Feb 2026 YieldBlox exploit',
+    `Until ${day(logEnds)}`, `Of ${over + rule.loans.asked} real ones`, `Of ${over + rule.loans.asked} real loans`,  `a ceiling of ${share}`, `${testCalls()} test calls`, ...tested(), `Four such pools opened in ${next[0].opened.slice(0, 4)}`, `about 0.02 US cents more`, `it refuses ${over + rule.loans.refused}`, `That check refused ${rule.loans.pct}% of what it saw, and our target was ${share}`, `among ${rule.loans.asked} new loans`,  `${rule.all.refused} of ${rule.all.asked} real requests`, 'last 20 prices', `took ${numbers()[1].number} from one pool on Stellar`, 'a collateral factor of 100%', `which of the ${json('packages/census/demand/demand-2026-12-28.fit.json').pools.length} opened pools`, ...[json('packages/census/demand/demand-2026-12-28.fit.json').now.supplied_usd, next.reduce((n, p) => n + p.now.supplied_usd, 0), next.find((p) => p.name === 'FixedV2.1')!.now.supplied_usd].map((usd) => `$${(Math.floor(usd / 1e5) / 10).toFixed(1)} million`), 'with $8,000 for a stop', '$75,000, with $8,000 of it', 'Budgeted $8,000 for a stop', 'of $75,000 from the same fund', 'Blend v2 or BLNT V3', 'four pools that opened in 2026', '29 November 2026', 'the Feb 2026 YieldBlox exploit',
     `At ${share} of what lenders had`, `refused ${ceiling.requests} of ${requests}`,
     signatures, `${xlm}% of the XLM`, `${debt}% of the USDC debt`, `${Math.floor((later.to_ts - earlier.from_ts) / (365.25 * 7200))} months`,
     `${young.length} of the ${all.length} opened in 2026`, `${young.filter((p) => p.opened >= '2026-09-30').length} of them since 30 September`, `${other} of the ${young.length} run a fork's own code`,
@@ -342,6 +351,7 @@ function facts(): string[] {
     `${read('CLAIMS.md').match(/(\d+) checks, 0 failed/)![1]} ok, 0 failed`,
     `Of the ${rounds.length.toLocaleString('en-US')} rounds until ${utc(new Date(watched * 1000).toISOString())}, we saw ${rounds.filter((r) => !r.backfilled).length} live`,
     `${patch.filter((l) => /^\+(?!\+\+ )/.test(l)).length} lines in ${patch.filter((l) => l.startsWith('diff --git')).length} files`,
+    `${replayed.length} of the ${thefts.length} largest have prices to replay`, `refuses ${stopped.length}, ${stopped.filter((r) => !r.v.loans!.every((l) => l.refused)).length} of them only in part, and lets ${replayed.length - stopped.length} through`, `${predicted} simulated loan requests`,
     `${copied.stories} stories with ${copied.calls} calls`, `${adapter} added lines`, `library of ${read('packages/adapter/src/index.ts').trimEnd().split('\n').length} lines`,
     // Not in a file of ours. Checked by hand, and each has its link or command and its row in CLAIMS.md.
     '514 payments', '27 February 2026', '59,619,554.85 XLM', '982,541.44 USDC', '13,323.03 EURC', '59,329,560.1 XLM', '22 December 2026', '24 December 2026', '$120,000', '$42,500', 'July 2026', '9 November 2026',

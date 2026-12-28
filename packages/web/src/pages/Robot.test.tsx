@@ -12,7 +12,7 @@ const show = (all: RobotRun[]) => {
   const c: Checked = { runs: all.length, passed: 0, newest: all.slice(0, 3), last_passed: all.find((r) => r.ok) ?? null, last_fault: all.find((r) => r.cause === "site") ?? null };
   return renderToStaticMarkup(<LastCheck c={c} now={NOW} />);
 };
-const text = (html: string) => html.replace(/<[^>]+>/g, "").replaceAll("&#x27;", "'");
+const text = (html: string) => html.split(/<[^>]+>/).join("").replaceAll("&#x27;", "'");
 
 test("a fresh check that passed is told with both transactions", () => {
   const html = show([run(0.2), run(1, "site")]);

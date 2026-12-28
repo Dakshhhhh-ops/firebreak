@@ -139,6 +139,12 @@ test("every settings file is one that the pool test takes", async () => {
   expect(files.every((f) => f.test.feed && f.assets.length === 2)).toBe(true);
   // The pool test is on its own branch until both are merged.
   if (!existsSync(lib)) return;
-  const { readSettings } = await import(/* @vite-ignore */ lib.href);
-  for (const f of files) expect(readSettings(JSON.stringify(f, null, 2)).notes).toEqual([]);
+  const { readSettings, simulate, judge } = await import(/* @vite-ignore */ lib.href);
+  const kinds = Object.keys(LIMITS);
+  for (const [i, f] of files.entries()) {
+    const p = readSettings(JSON.stringify(f, null, 2)), kind = kinds[i % kinds.length];
+    expect(p.notes).toEqual([]);
+    // The check for pull requests: only what gives way to one lying source fails. The lock is judged where somebody chose it.
+    expect(judge(p, simulate(p)).every((j: { ok: boolean }) => j.ok), `${f.pool.name}, ${kind}`).toBe(kind !== "one" && kind !== "jump");
+  }
 });
