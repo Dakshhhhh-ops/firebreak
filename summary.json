@@ -1,14 +1,14 @@
 {
- "made_at": "2026-12-28T17:10:22.308Z",
+ "made_at": "2026-12-28T17:20:25.361Z",
  "started_at": "2026-12-27T22:55:00.008Z",
  "ends_at": "2027-01-12T20:00:00Z",
- "last_round_at": "2026-12-28T17:10:00.097Z",
+ "last_round_at": "2026-12-28T17:20:00.100Z",
  "door": "CAIP3IP3UWT5NZHXKGCUKQHDZXZEDN6DYRY46QCQ7ZM527623TI7M5YO",
  "wasm_sha256": "4da09276caaa09cb7599554218168c3f63124e42116e318f81f9c4a0534442c1",
  "open_pool": "CANN2ODJA6V3QWCG3CB3WBSJM2ZQWQSPWQWQQ3SCR4VXJ25WBVJTKY6T",
  "door_pool": "CDSEHZ2JKNZACV5FURR34VRMVM52YWXPZBWCZDBFI3TTN7PENLO47TJK",
- "rounds": 215,
- "disturbed": 5,
+ "rounds": 217,
+ "disturbed": 7,
  "unfinished": 0,
  "price_tx": "c1bfc4115db75d0e6afbcb80c12423bbb06660c877aba3eff30951fd8f39b43c",
  "ways": [
@@ -176,6 +176,14 @@
   {
    "at": "2026-12-28T17:10:00.097Z",
    "why": "stopped early: horizon 500 for GC4PUGTQGGXJFLJFUW3QX3Z2J6DHLBZJKYAUMRIBD5ELNOELFXFM25ZB"
+  },
+  {
+   "at": "2026-12-28T17:15:00.097Z",
+   "why": "stopped early: horizon 500 for GB4J654F3P6JBRPJHEQ3SEZIYKUJSBQRC2J44SQRX6JDQPYLBQLMTIAA"
+  },
+  {
+   "at": "2026-12-28T17:20:00.100Z",
+   "why": "stopped early: horizon 500 for GDLX2BWN77YXW7RZIN5SX3NVFDTC6GRL7BHIURWBHT2VY6VZ2XCF7K4O"
   }
  ],
  "notes": [
@@ -186,7 +194,7 @@
  ],
  "earlier": [
   {
-   "made_at": "2026-12-28T17:10:22.308Z",
+   "made_at": "2026-12-28T17:20:25.361Z",
    "started_at": "2026-12-27T17:00:00.012Z",
    "ends_at": "2027-01-12T20:00:00Z",
    "last_round_at": "2026-12-27T22:50:00.023Z",
