@@ -66,6 +66,8 @@ it('reads from a code what it offers and what it asks for', () => {
     exported('submit', 'lastprice', '_'), section(10, [1, ...loads('lastprice'), 0x0b]), section(11, [...Buffer.from(`read_price_data_for_feed ${written}`)]),
     section(0, [...text('contractspecv0'), ...Buffer.from('max_age median_of')]), section(0, [...text('contractmetav0'), ...Buffer.from('source_repo\0\0\0\x1cgithub:some-team/some.repo\0\0')]),
   ))).toEqual({ functions: ['lastprice', 'submit'], offers: ['lastprice'], asks: ['lastprice', 'read_price_data_for_feed', 'read_price_data', 'read_price'], checks: ['median'], written: [written], repo: 'some-team/some.repo' });
+  // Some compilers write a short name as text.
+  expect(readCode(wasm(exported('borrow'), section(11, [...Buffer.from('pricetimestamplastprice')]))).asks).toEqual(['lastprice']);
   // Offering a function isn't asking for it, and a code without a description tells us nothing about checks.
   expect(readCode(wasm(exported('lastprice'), section(10, [0x0b]), section(11, [...Buffer.from('price twap')])))).toEqual({ functions: ['lastprice'], offers: ['lastprice'], asks: [], checks: ['?'], written: [], repo: null });
 });

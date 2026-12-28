@@ -48,3 +48,10 @@ We name no project next to a missing check. We say nothing about accounts or peo
 ## What the result doesn't mean
 
 A contract that reads a feed isn't a customer. None of them asked us. A copy isn't a second project. And reading one feed isn't a mistake in itself.
+
+## Changes
+
+**1, 28 December 2026, 12:45 UTC, after the first round.** B did its job and showed two holes in A.
+
+- Some compilers keep the name `lastprice` in the code as plain text and not as a number. Our reader looked only for the number, so it called contracts silent that had asked for a price that week. Now it looks for both. Common words like `price` still count only as a number, because as text they stand there for other reasons too.
+- Some adapters give their price under names of their own, such as `get_asset_price`. The contracts behind them read a feed all the same, and the first rule didn't see them. So we read the names in every code that reads a feed. If a code does nothing but give a price and let its owner set it up, it is now an adapter as well. [`adapters.json`](adapters.json) has each such code with the functions that give the price. The page says how many readers come only from this change.

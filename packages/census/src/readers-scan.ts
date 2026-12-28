@@ -13,7 +13,10 @@ import { ARCHIVE, bytes } from './depositors.ts';
 import { liveLedgers } from './history.ts';
 
 export interface Feed { address: string; operator: string; what: string; source: string }
-export const FEED_LIST: Feed[] = JSON.parse(readFileSync(join(import.meta.dirname, '..', 'readers', 'feeds.json'), 'utf8'));
+const list = (file: string) => JSON.parse(readFileSync(join(import.meta.dirname, '..', 'readers', file), 'utf8'));
+export const FEED_LIST: Feed[] = list('feeds.json');
+/** Codes of adapters whose functions have names of their own, by the hash of the code: the functions that give a price. Found by reading the first round. */
+export const OWN_NAMES: Record<string, string[]> = list('adapters.json');
 
 /** Asking for a price. RULES.md has the list. `verify` counts only at Chainlink's checker of signed prices. */
 export const ASKS = ['lastprice', 'price', 'prices', 'twap', 'x_last_price', 'x_price', 'x_prices', 'x_twap', 'read_price_data_for_feed', 'read_price_data',
@@ -41,7 +44,10 @@ export function loads(name: string): Buffer {
     out.push(b | 0x80);
   }
 }
-const SHORT = ASKS.concat('verify').filter((n) => n.length <= 9).map((n): [string, Buffer] => [n, loads(n)]);
+const REQUESTS = [...new Set([...ASKS, 'verify', ...Object.values(OWN_NAMES).flat()])];
+const SHORT = REQUESTS.filter((n) => n.length <= 9).map((n): [string, Buffer] => [n, loads(n)]);
+// Some compilers keep a short name as text like the long ones. Common words such as `price` stand there for other reasons too, so they don't count as text.
+const AS_TEXT = REQUESTS.filter((n) => n.includes('_') || n === 'lastprice');
 
 export interface Code { offers: string[]; asks: string[]; functions: string[]; checks: string[]; written: string[]; repo: string | null }
 export function readCode(wasm: Buffer): Code {
@@ -64,7 +70,7 @@ export function readCode(wasm: Buffer): Code {
   const all = Buffer.concat([...data, spec]).toString('latin1'), strings = Buffer.concat(data);
   return {
     functions: [...functions].sort(), offers: OFFERS.filter((f) => functions.has(f)),
-    asks: [...SHORT.filter(([, b]) => code.includes(b)).map(([n]) => n), ...ASKS.filter((n) => n.length > 9 && strings.includes(n))],
+    asks: [...new Set([...SHORT.filter(([, b]) => code.includes(b)).map(([n]) => n), ...AS_TEXT.filter((n) => strings.includes(n))])],
     checks: spec.length ? [...new Set((all.match(CHECKS) ?? []).map((s) => s.toLowerCase()))].sort() : ['?'],
     written: [...new Set(wasm.toString('latin1').match(/C[A-Z2-7]{55}/g) ?? [])].filter((s) => StrKey.isValidContract(s)),
     repo: meta.match(/github(?:\.com\/|:)([\w.-]+\/[\w.-]+?)(?:\.git)?(?=[^\w.-]|$)/)?.[1] ?? null,
@@ -91,12 +97,13 @@ interface CallCount { used: Map<string, number>; asked: Map<string, number>; oth
 const none = (): CallCount => ({ used: new Map(), asked: new Map(), other: new Map(), ledgers: 0, silent: 0, all: 0 });
 const add = (m: Map<string, number>, k: string, n = 1) => m.set(k, (m.get(k) ?? 0) + n);
 
+const NAMES = new Set(Object.values(OWN_NAMES).flat());
 export function countCalls(b: Buffer, feeds: Set<string>, c: CallCount): void {
   let n = 0;
   for (const { from, to, fn, ok } of calls(b)) {
     n++;
     if (ok) add(c.used, to);
-    const asks = feeds.has(to) || ASKS.includes(fn);
+    const asks = feeds.has(to) || ASKS.includes(fn) || NAMES.has(fn);
     // Names of functions come from strangers' contracts. The network allows only letters, digits and _ in them.
     if (asks || /price|oracle|quote|rate$/.test(fn)) add(asks ? c.asked : c.other, `${from ? str(from) : ''} ${str(to)} ${fn} ${ok ? 1 : 0}`);
   }
@@ -226,7 +233,7 @@ async function scanState(dir: string, asked: Set<string>, files = Infinity): Pro
   const contracts = new Map<string, { archived: boolean; wasm: string }>();
   for (const [i, m] of own.entries()) for (const [id, x] of m) if (!x.gone && !contracts.has(id)) contracts.set(id, { archived: i === 1, wasm: x.wasm });
   const listed = new Set(FEED_LIST.map((f) => bin(f.address)));
-  const prices = new Map([...contracts].filter(([id, x]) => !listed.has(id) && codes.get(x.wasm)?.offers.length).map(([id, x]) => [id, x.wasm]));
+  const prices = new Map([...contracts].filter(([id, x]) => !listed.has(id) && (codes.get(x.wasm)?.offers.length || x.wasm in OWN_NAMES)).map(([id, x]) => [id, x.wasm]));
   const targets = new Set([...listed, ...prices.keys()]);
   console.error(`${contracts.size} contracts, ${codes.size} codes, ${prices.size} price contracts`);
 
