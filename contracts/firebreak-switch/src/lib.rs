@@ -189,7 +189,7 @@ impl Switch {
         // sha256 of contracts/firebreak-box/firebreak_box.wasm
         let code = bytesn!(
             &e,
-            0x09e2ec8cda0797461c22c8255ed40db90d8f893a73a65db6ce3c67d281768ee5
+            0x41e7c9d60dd84deda54cf20180ff43443f3d987de1ba7a32bd0ea5f69fd5e4eb
         );
         let pool: Address = get(&e, Key::Pool);
         let args = (user, pool, e.current_contract_address());
