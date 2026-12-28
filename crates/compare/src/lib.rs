@@ -2,6 +2,7 @@
 //! The rules, written before the first run: eval/compare/RULES.md, and RULES-THREE.md for a feed of
 //! three sources. The answer: docs/WHY-NOT-A-FEED.md.
 //! All people in here are simulated.
+pub mod past;
 pub mod prices;
 pub mod world;
 
@@ -26,18 +27,21 @@ pub const PLAIN: Design = Design {
     feed: 0,
     door: None,
     seconds: 0,
+    judges_the_feed: false,
 };
 pub const GUARDED: Design = Design {
     name: "guarded feed",
     feed: 2,
     door: None,
     seconds: 0,
+    judges_the_feed: false,
 };
 pub const DOOR: Design = Design {
     name: "door",
     feed: 0,
     door: Some(false),
     seconds: 1,
+    judges_the_feed: false,
 };
 pub const DESIGNS: [Design; 5] = [
     PLAIN,
@@ -48,12 +52,14 @@ pub const DESIGNS: [Design; 5] = [
         feed: 0,
         door: Some(true),
         seconds: 1,
+        judges_the_feed: false,
     },
     Design {
         name: "guarded feed and door",
         feed: 2,
         door: Some(false),
         seconds: 1,
+        judges_the_feed: false,
     },
 ];
 /// The same two ideas with a third source.
@@ -62,6 +68,7 @@ pub const MAJORITY: Design = Design {
     feed: 3,
     door: None,
     seconds: 0,
+    judges_the_feed: false,
 };
 pub const THREE: [Design; 3] = [
     MAJORITY,
@@ -70,14 +77,22 @@ pub const THREE: [Design; 3] = [
         feed: 0,
         door: Some(false),
         seconds: 2,
+        judges_the_feed: false,
     },
     Design {
         name: "majority feed and door",
         feed: 3,
         door: Some(false),
         seconds: 2,
+        judges_the_feed: false,
     },
 ];
+/// Added after the first results were seen (eval/compare/RULES-PAST.md).
+pub const JUDGES_THE_FEED: Design = Design {
+    name: "majority feed, and the door judges the feed",
+    judges_the_feed: true,
+    ..THREE[2]
+};
 /// Since then RedStone writes a price for XLM every ten minutes or sooner. 10 November 2026, 00:00 UTC.
 const FRESH_SINCE: u64 = 1_794_268_800;
 
@@ -120,6 +135,20 @@ pub fn with_three_sources() -> Value {
         "door_source_sha256": sha256(include_bytes!("../../../contracts/firebreak-door/src/lib.rs")),
         "runs": runs(&jobs),
         "since_10_november": Vec::from([&pairs[0], &pairs[2]].map(since_november)),
+    })
+}
+
+/// That pool in all twelve stories of the test with three sources.
+pub fn where_the_door_judges_the_feed() -> Value {
+    let pairs = recorded();
+    let mut stories = stories(&pairs, &seed());
+    stories.retain(|s| !s.name.contains("fall"));
+    stories.extend(stories_for_three(&pairs, &seed()));
+    let jobs: Vec<(&Story, &Design)> = stories.iter().map(|s| (s, &JUDGES_THE_FEED)).collect();
+    json!({
+        "seed": { "ledger": 66_222_800, "hash": SEED },
+        "door_source_sha256": sha256(include_bytes!("../../../contracts/firebreak-door/src/lib.rs")),
+        "runs": runs(&jobs),
     })
 }
 
@@ -295,7 +324,7 @@ mod test {
     use super::*;
     use firebreak_fixtures::{ONE, REPAY, SUPPLY_COLLATERAL, UNIT, WITHDRAW_COLLATERAL};
     use guarded_feed::{Asset, GuardedFeedClient};
-    use prices::{USTRY, WARM_UP};
+    use prices::{USTRY, WARM_UP, XLM};
     use soroban_sdk::testutils::Ledger as _;
     use thin_market_oracle::Asset as Name;
     use world::{World, ALL, FILL_LIQUIDATION, NO_CODE, USDC};
@@ -442,6 +471,26 @@ mod test {
         assert_eq!(say([right, 0, wrong]), None);
         assert_eq!(say([0, 0, right]), None);
         assert_eq!(say([right, 2 * right, 3 * right]), None);
+    }
+
+    /// The door hears the past of the source that the feed follows: A's, and B's once A is gone.
+    #[test]
+    fn a_door_that_judges_the_feed_goes_on_when_the_first_source_ends() {
+        let week = stories_for_three(&recorded(), &seed()).remove(1);
+        let gone = week
+            .moments
+            .iter()
+            .position(|m| m.a[XLM].is_none())
+            .unwrap();
+        let (mut w, _) = World::new(&JUDGES_THE_FEED, &week, &seed());
+        let (mut old, _) = World::new(&THREE[2], &week, &seed());
+        for m in &week.moments[WARM_UP + 1..gone + 6] {
+            w.publish(m);
+            old.publish(m);
+        }
+        let borrow = |w: &World| w.ask().into_iter().find(|a| a.0 == "borrow").unwrap().1;
+        assert_eq!(borrow(&w), Ok(()));
+        assert_eq!(borrow(&old), Err(103)); // CannotJudge: A's price is too old
     }
 
     #[test]

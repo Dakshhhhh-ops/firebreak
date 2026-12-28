@@ -1,4 +1,5 @@
 //! One pool, its people, and the rounds they live through. All people are simulated.
+use crate::past::FeedWithPast;
 use crate::prices::{draw, Moment, Story, USTRY, WARM_UP, XLM};
 use firebreak_core::Round;
 use firebreak_door::{Door, DoorClient, Outcome};
@@ -58,6 +59,8 @@ pub struct Design {
     pub door: Option<bool>,
     /// So many second sources the door asks. One that agrees is enough.
     pub seconds: usize,
+    /// The door's first source is the pool's guarded feed instead of source A.
+    pub judges_the_feed: bool,
 }
 
 type List<'a> = [(u32, &'a Address, i128)];
@@ -240,7 +243,11 @@ impl World {
         let oracle = if design.feed > 0 {
             let read = sources[..design.feed].iter().map(|s| s.address.clone());
             let args = (SVec::from_iter(&e, read), GAP_BPS, MAX_AGE);
-            deploy(&e, "guarded_feed", GuardedFeed, args)
+            let feed = deploy(&e, "guarded_feed", GuardedFeed, args.clone());
+            match design.judges_the_feed {
+                true => e.register(FeedWithPast, (feed, args.0)),
+                false => feed,
+            }
         } else {
             sources[0].address.clone()
         };
@@ -345,7 +352,7 @@ impl World {
         w.submit(&w.attacker, &ustry).unwrap();
         let percent = w.percent(&w.on_sale, USDC, asset);
         w.sell(&w.on_sale, USDC, asset, percent).unwrap();
-        w.door = design.door.map(|strict| w.install(strict, design.seconds));
+        w.door = design.door.map(|_| w.install(design));
         let watched = late[2..][..BORROWERS as usize].iter();
         let loans = watched.map(|p| w.loan(&p.0)).collect();
         (w, loans)
@@ -365,7 +372,11 @@ impl World {
 
     /// The door with the numbers from eval/thresholds.json, source B or B and C as its second
     /// sources, and a ceiling of 5% of the deposits.
-    fn install(&self, require_ref: bool, seconds: usize) -> Address {
+    fn install(&self, design: &Design) -> Address {
+        let first = match design.judges_the_feed {
+            true => &self.oracle,
+            false => &self.sources[0].address,
+        };
         let (e, pool) = (&self.e, &self.pool.address);
         let (owner, guardian) = (Address::generate(e), Address::generate(e)); // Shadow needs no guardian
         let engine = deploy(e, "firebreak_policy", PolicyEngine, (&owner, guardian));
@@ -376,13 +387,13 @@ impl World {
         );
         for (token, deposits) in self.tokens.iter().zip(DEPOSITS) {
             let name = Name::Stellar(token.clone());
-            let refs = self.sources[1..][..seconds].iter().map(|s| RefCfg {
+            let refs = self.sources[1..][..design.seconds].iter().map(|s| RefCfg {
                 source: RefSource::Sep40(s.address.clone(), name.clone()),
                 max_age: MAX_AGE,
             });
             let refs = SVec::from_iter(e, refs);
             let policy = Policy {
-                feed: self.sources[0].address.clone(),
+                feed: first.clone(),
                 feed_asset: name,
                 records: 19,
                 min_history: 9,
@@ -390,7 +401,7 @@ impl World {
                 max_age: MAX_AGE,
                 refs,
                 ref_max_dev_bps: GAP_BPS,
-                require_ref,
+                require_ref: design.door.unwrap(),
                 level: 2,
                 min_hold_ledgers: 360,
                 normal_rounds: 6,

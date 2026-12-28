@@ -1,4 +1,4 @@
-.PHONY: demo test test-contracts test-rust test-js verify census eval replay compare compare-three web
+.PHONY: demo test test-contracts test-rust test-js verify census eval replay compare compare-three compare-past web
 
 # Offline: replays the February 2026 YieldBlox price feed through the trigger bot.
 demo:
@@ -40,6 +40,10 @@ compare:
 # The same for a feed of three sources: eval/compare/three.json.
 compare-three:
 	CARGO_PROFILE_RELEASE_PANIC=unwind cargo run --locked --release -p firebreak-compare -- three > eval/compare/three.json
+
+# The pool whose door judges the majority feed: eval/compare/past.json.
+compare-past:
+	CARGO_PROFILE_RELEASE_PANIC=unwind cargo run --locked --release -p firebreak-compare -- past > eval/compare/past.json
 
 web:
 	cd packages/web && npm ci && npm run dev
