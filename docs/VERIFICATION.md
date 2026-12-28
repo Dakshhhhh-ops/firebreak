@@ -47,19 +47,19 @@ The best are in the [judge guide](../JUDGE.md#claims-to-check). These need the s
 
 ## Test counts · 26 to 28 December 2026 (UTC)
 
-These results cover the incident journal, watcher, Resilience Lab, market evidence, risk dashboard, governance review, native adapter and the rest of the workspace. Run from the repository root on a clean checkout with the pinned Rust toolchain and Node 22.18 or newer. The table is counted from [GitHub's run of 28 December](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52332367996) on Linux. The operational checks ran on Windows with Rust 1.100.1, Stellar CLI 30.0.1 and Node 24.
+These results cover the incident journal, watcher, Resilience Lab, market evidence, risk dashboard, governance review, native adapter and the rest of the workspace. Run from the repository root on a clean checkout with the pinned Rust toolchain and Node 22.18 or newer. The table is counted from [GitHub's run of 28 December](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52376506280) on Linux. The operational checks ran on Windows with Rust 1.100.1, Stellar CLI 30.0.1 and Node 24.
 
 | Suite | Passed | Other |
 |---|---:|---|
-| Rust workspace | 394 | Two are ignored on purpose: one sends a testnet transaction, one needs the price contract of BLNT Fixed and runs in [second pool](https://github.com/Dakshhhhh-ops/firebreak/actions/workflows/second-pool.yml) |
-| Studies in eval | 57 | Their saved results are what their saved data gives |
-| TypeScript SDK | 140 | Type check passed |
-| Pool census | 83 | Type check passed |
-| Web | 218 | Type check and production build passed |
-| Library for apps | 17 | Type check passed |
-| Total | 909 | Zero test failures |
+| Rust workspace | 405 | Two are ignored on purpose: one sends a testnet transaction, one needs the price contract of BLNT Fixed and runs in [second pool](https://github.com/Dakshhhhh-ops/firebreak/actions/workflows/second-pool.yml) |
+| Studies in eval, and one script | 58 | Their saved results are what their saved data gives |
+| TypeScript SDK | 180 | Type check passed |
+| Pool census | 84 | Type check passed |
+| Web | 336 | Type check and production build passed |
+| Library for apps | 24 | Type check passed |
+| Total | 1,087 | Zero test failures |
 
-Of the Rust tests, 86 are the lock's and 70 the switch's. The operational checks below are from 26 December. Six adapter tests and one governance review test also passed against compiled Soroban WASM. These seven left with [two experiments](https://github.com/Dakshhhhh-ops/firebreak/tree/aebbbaa34e61de1b685cf588ef6af30bef524036/experiments) after that run, so the workspace has 387 now. Each test counts once in the total. The browser checks, offline demo and read-only RPC checks are separate. Rust formatting and Clippy with warnings denied both passed.
+Of the Rust tests, 91 are the lock's and 71 the switch's. The lock with the worst-price rule runs those 91 and 26 more, 117 in all. The table leaves these 26 out. The operational checks below are from 26 December. Six adapter tests and one governance review test also passed against compiled Soroban WASM. These seven left with [two experiments](https://github.com/Dakshhhhh-ops/firebreak/tree/aebbbaa34e61de1b685cf588ef6af30bef524036/experiments) on 28 December and are not in the table. Each test counts once in the total. The browser checks, offline demo and read-only RPC checks are separate. Rust formatting and Clippy with warnings denied both passed.
 
 ## Reproduce
 
