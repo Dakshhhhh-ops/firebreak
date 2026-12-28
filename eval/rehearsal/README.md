@@ -24,7 +24,7 @@ Added at 01:27 UTC on 28 December, before the runs with other ceilings:
 
 8. Loans that stayed open and loans repaid at once are counted apart. The second kind never meets the ceiling. If one does, the program stops.
 9. The same loans run with hourly ceilings of 5%, 10% and 20% of the deposits in the copy. We publish all three, also if one looks bad.
-10. Every price source lies at once. Somebody then borrows exactly the ceiling of one asset, and the next one gets nothing in the same hour. If the pool itself stops them before the ceiling does, `results.json` says so.
+10. Every price source lies at once, on a new copy for each asset. Somebody then borrows exactly the ceiling of one asset, and the next one gets nothing in the same hour. If the pool itself stops them before the ceiling does, `results.json` says so.
 11. With 5% of the deposits of 17 December, the door refuses the same loans as [our count without a contract](../real-loans/README.md#a-limit-per-hour).
 
 It all runs twice, because the owners choose what the closed pool shows: on ice (status 2) or frozen (status 4).

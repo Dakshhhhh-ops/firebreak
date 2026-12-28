@@ -938,13 +938,14 @@ fn trick(w: &World) -> Vec<String> {
 /// Every price source lies: the feed that the pool reads, and RedStone. Chainlink's copied price is too old by
 /// then and doesn't count. After 100 minutes the door believes them. Somebody brings a tenth of what a
 /// loan is worth, and it counts for ten times the loan. Says for each asset what ends it: the ceiling, or what
-/// the pool itself lets out.
-fn every_source_lies(w: &World, ceilings: Prices) -> Value {
-    let (real, _) = w.newest();
-    let start = (w.now() + 30 * HOUR) / ROUND * ROUND;
-    w.publish(start, start + 20, real);
-    let rounds = |n: usize, prices| (0..n).for_each(|_| w.next(prices, prices));
+/// the pool itself lets out. Each asset on a copy of its own, because what one attacker brings can be lent out.
+fn every_source_lies(name: &str, ceilings: Prices) -> Value {
     let ends = |i: usize| {
+        let w = World::with_lock(name, 4, ceilings);
+        let (real, _) = w.newest();
+        let start = (w.now() + 30 * HOUR) / ROUND * ROUND;
+        w.publish(start, start + 20, real);
+        let rounds = |n: usize, prices| (0..n).for_each(|_| w.next(prices, prices));
         let (asset, most) = (ASSETS[i].0, ceilings[i]);
         let other = if asset == "USDC" { "XLM" } else { "USDC" };
         let mut wrong = real;
@@ -959,7 +960,8 @@ fn every_source_lies(w: &World, ceilings: Prices) -> Value {
         ];
         let answer = w.ask(&w.somebody(), None, &list);
         if answer != DONE {
-            return format!("the pool itself: {answer}");
+            assert_eq!(answer, "pool error 1207"); // InvalidUtilRate
+            return "the pool's own limit on lending".into();
         }
         // The next one gets nothing in the same 60 minutes, but does after two clock hours.
         let more = [(SUPPLY_COLLATERAL, other, UNIT), (BORROW, asset, UNIT)];
@@ -969,6 +971,7 @@ fn every_source_lies(w: &World, ceilings: Prices) -> Value {
         }
         rounds(16, wrong);
         assert_eq!(w.ask(&w.somebody(), None, &more), DONE);
+        w.complete();
         "the ceiling".into()
     };
     let ends = (0..ASSETS.len()).map(|i| (ASSETS[i].0, ends(i)));
@@ -1102,8 +1105,7 @@ fn with_ceilings(name: &str, loans: &[Value], ceilings: Prices) -> Value {
     let mut w = World::with_lock(name, 4, ceilings);
     let mut out = split_up(&replay(&mut w, loans));
     w.complete();
-    let w = World::with_lock(name, 4, ceilings);
-    out["when_every_price_source_lies_a_loan_stops_at"] = every_source_lies(&w, ceilings);
+    out["when_every_price_source_lies_a_loan_stops_at"] = every_source_lies(name, ceilings);
     out
 }
 
