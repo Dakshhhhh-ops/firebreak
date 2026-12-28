@@ -1,0 +1,61 @@
+// The numbers of the page "What gets through", each read from the file that proves it. If a file or its sentence is gone, the build stops:
+// a page about our own failures must not lose one quietly. Only the big count may be missing, and the page then says so.
+
+/** Kinds of simulated lies, in eval/big-tests/methods.json, and what each lock did to them. `null` until the whole count is there. */
+export function simulated(m) {
+  if (!m) return null;
+  const { every, complete, columns, stopped } = m, at = (name) => columns.findIndex((c) => c === name);
+  const all = at("all"), old = at("old lock, second source decides"), fresh = at("new lock, second source decides");
+  if (all < 0 || old < 0 || fresh < 0 || !stopped.every((r) => r.length === columns.length + 1)) throw new Error("eval/big-tests/methods.json has another shape than the page expects");
+  if (every !== 1 || !complete) return null;
+  // The first cell of each row is its name, so the numbers start one place later.
+  return stopped.map((r) => ({ kind: r[0], honest: r[0].startsWith("honest"), all: r[all + 1], old_stopped: r[old + 1], new_stopped: r[fresh + 1] }));
+}
+
+export function getsThrough(text, json) {
+  const need = (value, what) => { if (value === null || value === undefined) throw new Error(`The page "What gets through" needs ${what}`); return value; };
+  const file = (p) => need(json(p), p);
+  /** The numbers in one sentence of a page. */
+  const says = (p, pattern) => need(need(text(p), p).match(pattern), `${pattern} in ${p}`).slice(1).map((n) => Number(n.replace(/,/g, "")));
+
+  const attacks = file("eval/attack-log/summary.json"), sudden = file("eval/worst-price-log/summary.json");
+  const story = file("deployments/testnet-worst-price.json"), before = file("deployments/testnet-door.json").story.steps;
+  const real = file("eval/worst-price/results.json").real_loans, window = real.windows["95"];
+  const add = (counts) => counts.reduce((n, c) => ({ attempts: n.attempts + c.attempts, paid: n.paid + c.paid, usd: n.usd + c.usd }), { attempts: 0, paid: 0, usd: 0 });
+  const step = (what, which) => need(which, `the step "${what}"`);
+  const at = (pool, prices, answer) => step(`${pool}, ${prices}, ${answer}`, story.story.steps.find((s) => s.pool === pool && s.prices === prices && s.answer === answer && s.tx.call === "submit" && (s.attack || prices !== "every source suddenly false")));
+  const tx = ({ got, usd, tx: { hash } }) => ({ got: got ?? null, usd, hash });
+  const lost = at("new", "the whole window false", "Done");
+  const allFalse = before.findIndex((s) => s.step.startsWith("The bad price stays"));
+  const out = attacks.ways.find((w) => w.way === "collateral_out"), worst = "docs/WORST-PRICE.md";
+
+  return {
+    records: story.policy.records, min_history: story.policy.min_history, round_minutes: 5, max_age_minutes: Number(story.policy.max_age) / 60, second_source_pct: story.policy.ref_max_dev_bps / 100,
+    one_source: { from: attacks.started_at, until: attacks.last_round_at, open: { ...add(attacks.ways.map((w) => w.open)), tx: attacks.ways[0].open.last_tx }, lock: { ...add(attacks.ways.flatMap((w) => [w.straight, w.through_door ?? { attempts: 0, paid: 0, usd: 0 }])), tx: attacks.ways[0].through_door.last_tx }, out: { attempts: out.open.attempts, paid: out.open.paid, tx: out.open.last_tx } },
+    all_sources: { from: sudden.started_at, until: sudden.last_round_at, old: sudden.attacks.present, new: sudden.attacks.new },
+    story: {
+      lost: { ...tx(lost), security_usd: Number(need(lost.step.match(/worth \$([\d.]+)$/), "the security's worth in the lost step")[1]) }, next: tx(at("new", "the whole window false", "contract #2")),
+      old: tx(at("present", "every source suddenly false", "Done")), new: tx(at("new", "every source suddenly false", "contract #8")),
+      /** One source false for all of its rounds, the other honest. */
+      held: tx(step("all rounds of one source false", before.slice(allFalse).find((s) => s.answer === "Refused: Abnormal"))),
+      old_lost: tx(step("A LOSS", before.find((s) => s.step.startsWith("A LOSS")))),
+    },
+    test: {
+      short: says(worst, /\| (\d+), (\d+) or (\d+) rounds \|/), long: [...says(worst, /\| \*\*(\d+) rounds, \d+ minutes/), ...says(worst, /\| (\d+) rounds \| \$/)],
+      climb: says(worst, /at ([\d.]+)% a round, a loan is worth more than its collateral after (\d+) rounds instead of (\d+)/),
+      new_feed_minutes: says(worst, /the tenth round pays, after (\d+) minutes/)[0],
+      // Only the feed climbs: the pool without the lock, and the one with it.
+      one_climbs: says("eval/second-sources/README.md", /(\d+)% a round for 49 rounds, then stand still/).concat(says("eval/second-sources/README.md", /RedStone and Chainlink \| pays from round (\d+) on \| refuses all (\d+) rounds/)),
+      tolerance: says("docs/DOOR-ATTACKS.md", /The loan is larger, (\d+) dollars instead of (\d+) against ([\d,]+)\./),
+    },
+    honest: {
+      loans: real.stopped_by_todays_lock.loans + window.loans.asked, by_limit: real.stopped_by_todays_lock.loans, by_rule: window.loans.refused, past_limit: window.loans.asked, pct: window.loans.pct,
+      requests: window.all.asked, requests_refused: window.all.refused, requests_pct: window.all.pct, target_pct: says("eval/worst-price/RULES.md", /Below (\d+)% at 95 minutes/)[0],
+      largest_usd: window.loans.largest_refused_usd, if_smaller: window.loans.would_pass_if_smaller_by_pct["at most 1"], days: says("eval/worst-price/RULES.md", /Real loans, (\d+) to (\d+) December 2026/),
+      less: says("eval/worst-price/README.md", /can borrow ([\d.]+)% less on a normal day\.\*\* One time in (\d+) it is ([\d.]+)%/),
+      after_rise: says(worst, /really rises to (\d+)%.*?\| (\d+) \| (\d+) \|/), after_lie: says(worst, /shows the collateral at (\d+)%.*?for one round \| (\d+) \| (\d+) \|/),
+      unjudged: says("eval/real-loans/README.md", /\*\*(\d+) real loans: .* The other (\d+) it could not judge/), thin: says("eval/README.md", /(\d+) of (\d+) assets fail/),
+    },
+    simulated: simulated(json("eval/big-tests/methods.json")),
+  };
+}

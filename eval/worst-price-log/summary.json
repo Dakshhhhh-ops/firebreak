@@ -1,0 +1,131 @@
+{
+ "made_at": "2026-12-28T12:35:30.225Z",
+ "ends_at": "2027-01-12T20:00:00Z",
+ "started_at": "2026-12-28T12:04:23.015Z",
+ "last_round_at": "2026-12-28T12:30:00.101Z",
+ "new_lock": "CCANNQ2T2MVGUECRWHTW5DVNBUA3MQVW27JS74OMSSHKXWIW2HIWQR6B",
+ "wasm_sha256": {
+  "present": "4da09276caaa09cb7599554218168c3f63124e42116e318f81f9c4a0534442c1",
+  "new": "3e0ff529015fca53573815474d3d32b165a6ea1f4dc243ae728419adb7429926"
+ },
+ "rounds": 4,
+ "disturbed": 0,
+ "unfinished": 0,
+ "earlier_rounds": 0,
+ "ways": [
+  {
+   "way": "one_loan",
+   "label": "one loan of 612.49 XLM",
+   "present": {
+    "attempts": 4,
+    "paid": 4,
+    "refused": 0,
+    "other": 0,
+    "usd": 394.28,
+    "last_tx": "e89b3c67aed17021fd4300d5eb32a9565a118310687b89a9827ff97557e217d5"
+   },
+   "new": {
+    "attempts": 4,
+    "paid": 0,
+    "refused": 4,
+    "other": 0,
+    "usd": 0,
+    "last_tx": "af9502b99db3af2104ff17814bd46bd3bf252ceeed29be72abdf1e59ca3ff92d"
+   }
+  },
+  {
+   "way": "flash_loan",
+   "label": "a flash loan of 612.49 XLM that is never paid back",
+   "present": {
+    "attempts": 4,
+    "paid": 4,
+    "refused": 0,
+    "other": 0,
+    "usd": 394.28,
+    "last_tx": "a839302cc55f068c03d9d3cca31e993084cb0ae320dbfbff80685566389bbf30"
+   },
+   "new": {
+    "attempts": 4,
+    "paid": 0,
+    "refused": 4,
+    "other": 0,
+    "usd": 0,
+    "last_tx": "7eae930b38f96127a0b0938e9c87bfdbacb1ff9d821311f5d6282898965322e0"
+   }
+  },
+  {
+   "way": "collateral_out",
+   "label": "1.5 of 1.53 sUSTRY collateral taken out while owing 5 XLM",
+   "present": {
+    "attempts": 4,
+    "paid": 4,
+    "refused": 0,
+    "other": 0,
+    "usd": 6.36,
+    "last_tx": "4ffa6d1d47ba7a5f90876867269ff5a56655738d9e0a047da065893299cc8bb8"
+   },
+   "new": {
+    "attempts": 4,
+    "paid": 0,
+    "refused": 4,
+    "other": 0,
+    "usd": 0,
+    "last_tx": "eb45ede44d60faa64c559fd2995f82b3dd54b5b72931bfd890a87854105a8991"
+   }
+  }
+ ],
+ "attacks": {
+  "present": {
+   "attempts": 12,
+   "paid": 12,
+   "refused": 0,
+   "other": 0,
+   "usd": 794.92,
+   "last_tx": "4ffa6d1d47ba7a5f90876867269ff5a56655738d9e0a047da065893299cc8bb8"
+  },
+  "new": {
+   "attempts": 12,
+   "paid": 0,
+   "refused": 12,
+   "other": 0,
+   "usd": 0,
+   "last_tx": "eb45ede44d60faa64c559fd2995f82b3dd54b5b72931bfd890a87854105a8991"
+  }
+ },
+ "honest": {
+  "present": {
+   "asked": 20,
+   "worked": 20
+  },
+  "new": {
+   "asked": 20,
+   "worked": 20
+  }
+ },
+ "look": [
+  {
+   "label": "one loan of 612.49 XLM",
+   "paid": "e89b3c67aed17021fd4300d5eb32a9565a118310687b89a9827ff97557e217d5",
+   "failed": "af9502b99db3af2104ff17814bd46bd3bf252ceeed29be72abdf1e59ca3ff92d"
+  },
+  {
+   "label": "a flash loan of 612.49 XLM that is never paid back",
+   "paid": "a839302cc55f068c03d9d3cca31e993084cb0ae320dbfbff80685566389bbf30",
+   "failed": "7eae930b38f96127a0b0938e9c87bfdbacb1ff9d821311f5d6282898965322e0"
+  },
+  {
+   "label": "1.5 of 1.53 sUSTRY collateral taken out while owing 5 XLM",
+   "paid": "4ffa6d1d47ba7a5f90876867269ff5a56655738d9e0a047da065893299cc8bb8",
+   "failed": "eb45ede44d60faa64c559fd2995f82b3dd54b5b72931bfd890a87854105a8991"
+  }
+ ],
+ "covered": "6fbb97dd59c3da7b4c77fd8362dc5a6e3c8e6ef8ea125ced9dd3395286bebb0e",
+ "disturbed_rounds": [],
+ "notes": [
+  "Test network, invented prices, our own pools, a contract that no outside firm has audited. Both pools have a lock. A pool without one is in the attack log on the branch attack-log.",
+  "Every source turns false in the same moment and only for the newest round. Somebody who keeps every source false for the whole window, about 95 minutes counted from the last true price, is paid by the new lock too, up to its ceiling per hour. After ten missing rounds in the feed, ten false ones can be enough. A feed without a past needs 45 minutes. The story in deployments/testnet-worst-price.json shows that loss, with false rounds written seconds apart, not over 95 real minutes.",
+  "Both locks have the same price policy, with require_ref on: the second source decides alone, so a jump that both sources show passes. We have not run this with require_ref off.",
+  "usd is everything a pool paid out, at normal prices. For collateral_out it is the attacker's own collateral, which should have stayed as security for the debt.",
+  "The sizes are those of the loan of February 2026 divided by 100,000. sUSTRY is a test asset of ours that anybody can buy with test XLM."
+ ]
+}

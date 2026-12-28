@@ -13,7 +13,7 @@ const pages: Record<string, { name: string; title: string; experiment?: true; Pa
   replay: { name: "Replay", title: "YieldBlox replay", Page: lazy(() => import("./pages/Home").then(m => ({ default: m.Home }))) },
   policy: { name: "Policy", title: "Try a policy", Page: lazy(() => import("./pages/Policy").then((m) => ({ default: m.Policy }))) },
   evidence: { name: "Evidence", title: "Evidence", Page: lazy(() => import("./pages/Evidence").then((m) => ({ default: m.Evidence }))) },
-  limits: { name: "Limits", title: "Limits", Page: lazy(() => import("./pages/Limits").then((m) => ({ default: m.Limits }))) },
+  limits: { name: "What gets through", title: "What gets through", Page: lazy(() => import("./pages/GetsThrough").then((m) => ({ default: m.GetsThrough }))) },
   // Nothing links to these two. Their addresses stay, for old links.
   risk: { name: "Risk", title: "Market risk", experiment: true, Page: lazy(() => import("./experiments/Risk").then((m) => ({ default: m.Risk }))) },
   resilience: { name: "Resilience Lab", title: "Resilience Lab", experiment: true, Page: lazy(() => import("./experiments/Resilience").then((m) => ({ default: m.Resilience }))) },

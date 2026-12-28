@@ -1,0 +1,28 @@
+/* The page "What gets through" */
+.section.wide { grid-template-columns: minmax(0, 1fr); }
+.lies caption { text-align: left; font-size: 0.9375rem; padding-bottom: 0.75rem; color: var(--muted); }
+.lies { table-layout: fixed; }
+.lies thead th:first-child { width: 27%; }
+.lies thead th:nth-child(n + 2):nth-child(-n + 4) { width: 10.5%; }
+.lies tbody th { font-size: 1rem; line-height: 1.4; }
+.lies tbody th small { display: block; font-weight: 400; margin-top: 0.25rem; }
+.lies .tag { display: inline-block; padding: 0.1rem 0.5rem; border-radius: 2px; }
+.lies .tag:is(.fill-lost, .fill-held) { color: #fff; }
+.lies .tag:not(.fill-lost, .fill-held) { font-weight: 400; padding: 0; color: var(--muted); }
+.lies td p + p { margin-top: 0.5rem; }
+.section-body > h3 { font-size: 1.125rem; margin-top: 0.75rem; }
+.wrong { list-style: none; }
+.wrong li { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: 0.25rem 1.5rem; padding: 1rem 0; border-top: 1px solid var(--line); max-width: none; }
+.wrong li:first-child { border-top: 0; padding-top: 0; }
+.wrong time { color: var(--muted); }
+.wrong h3 { margin: 0 0 0.25rem; }
+@media (max-width: 48rem) {
+  .wrong li { grid-template-columns: minmax(0, 1fr); }
+  .lies, .lies caption, .lies tbody { display: block; }
+  /* Out of sight, not gone: each cell shows its own heading, and a screen reader still finds these. */
+  .lies thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .lies tbody tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; padding: 1.25rem 0; border-bottom: 1px solid var(--line); }
+  .lies tbody :is(th, td) { padding: 0; border: 0; }
+  .lies tbody :is(th, td:last-child) { grid-column: 1 / -1; }
+  .lies td[data-l]::before { content: attr(data-l) / ""; display: block; font-size: 0.8125rem; color: var(--muted); }
+}
