@@ -88,7 +88,7 @@ export function Stop({arg}:{arg:string}) {
       onKeyDown={e=>{if(e.key==="ArrowLeft" || e.key==="ArrowRight") {e.preventDefault(); seek(step+(e.key==="ArrowLeft"?-1:1));}}}
       onFocus={e=>{if(e.target!==tour.current && !e.target.closest(".transport")) setPlay(false);}}>
       <div className="tour-strip"><span className="tour-tag">Emergency stop dry run</span><span>Recorded testnet · No transactions sent</span></div>
-      <div className="scene" onPointerMove={e=>{if(e.pointerType==="mouse") setHover(true);}} onPointerLeave={()=>setHover(false)}
+      <div className="scene" onPointerMove={e=>{if(e.pointerType==="mouse" && (e.movementX || e.movementY)) setHover(true);}} onPointerLeave={()=>setHover(false)}
         onPointerDown={e=>{drag.current=e.clientX; if (!(e.target as Element).closest("a")) e.currentTarget.setPointerCapture(e.pointerId);}}
         onPointerCancel={()=>{drag.current=null;}}
         onPointerUp={e=>{if(drag.current!==null && Math.abs(e.clientX-drag.current)>50) seek(step+(e.clientX<drag.current?1:-1));drag.current=null;}}>
