@@ -7,7 +7,6 @@ const tools = {
   rob: ["Try to steal", "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7v10M15 9H10.5a1.5 1.5 0 0 0 0 3h3a1.5 1.5 0 0 1 0 3H9"],
   check: ["Check a pool", "M16 16l5 5M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0M7 11l2 2 5-5"],
   live: ["Live demo", "M2 12h5l3-8 4 16 3-8h5"],
-  proof: ["Proof", "M12 2l8 3v6q0 7-8 11-8-4-8-11V5zM8 11l3 3 5-5"],
   policy: ["Policy", "M3 6h8m4 0h6M3 12h2m4 0h12M3 18h11m4 0h3M11 4v4h4V4zM5 10v4h4v-4zM14 16v4h4v-4z"],
   resilience: ["Resilience Lab", "M12 3v3m0 12v3M3 12h3m12 0h3M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0M9 15l2-4 4-2-2 4z"],
   risk: ["XLM market risk", "M3 20h18M5 16v-4m5 4V8m5 8v-6m5 6V4"],

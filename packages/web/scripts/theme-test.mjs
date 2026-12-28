@@ -53,10 +53,14 @@ try {
       assert.equal(layout.background, layout.nav, where);
       assert.equal(layout.heading, layout.brand, where);
       assert.equal(layout.overflow, false, where);
-      if (hash !== "#/overview" && hash !== "#/stop" && hash !== "#/door") {
+      if (hash !== "#/overview" && hash !== "#/stop" && hash !== "#/door" && hash !== "#/proof") {
         assert.equal(await page.locator(".page-head .kicker").count(), 1, where);
         const orbit = page.locator(".page-head .instrument .satellite");
         assert.equal(await orbit.evaluate(el => getComputedStyle(el).animationName), "none", where);
+      }
+      if (hash === "#/proof") {
+        // The button is on the first screen, and so is the first claim.
+        for (const what of [".tool-copy button.primary", ".board li"]) assert(await page.locator(what).first().evaluate(el => el.getBoundingClientRect().bottom <= innerHeight), where + " " + what);
       }
       if (hash === "#/door") {
         // The answer to the picked loan is on the first screen, and the arrow keys go through all four.

@@ -366,10 +366,10 @@ html:has(.tour-bar) { scroll-padding-bottom:96px; }
 }
 
 /* The lock's page: a recorded loan on its way through the three checks */
-.lock-head { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.05fr); gap:clamp(28px,4vw,64px); align-items:start; padding:28px 0 32px; }
-.lock-copy { display:grid; gap:18px; }
-.lock-copy h1 { font-size:clamp(2.25rem,3.75vw,3.5rem); }
-.lock-copy .fine { margin:0; font-size:.9375rem; line-height:1.5; text-wrap:pretty; }
+.tool-head { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.05fr); gap:clamp(28px,4vw,64px); align-items:start; padding:28px 0 32px; }
+.tool-copy { display:grid; gap:18px; }
+.tool-copy h1 { font-size:clamp(2.25rem,3.75vw,3.5rem); }
+.tool-copy .fine { margin:0; font-size:.9375rem; line-height:1.5; text-wrap:pretty; }
 .path h2 { font-size:1.3125rem; font-weight:500; letter-spacing:-.02em; margin:0 0 12px; }
 .sends { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
 .sends label { position:relative; display:grid; place-items:center; min-height:56px; padding:6px 8px; border:1px solid #626166; border-radius:8px; font-weight:500; font-size:.9375rem; line-height:1.25; text-align:center; text-wrap:balance; cursor:pointer; transition:border-color .18s,background .18s; }
@@ -402,13 +402,13 @@ html:has(.tour-bar) { scroll-padding-bottom:96px; }
 .end strong { grid-row:span 2; grid-column:2; grid-row:1/3; font-size:clamp(2.5rem,4.2vw,3.75rem); font-weight:500; letter-spacing:-.055em; line-height:1.1; color:var(--go); }
 .end p:last-child { color:var(--dim); font-size:.9375rem; }
 .path .fine { margin-top:10px; min-height:3em; }
-.lock-head + .big { border-top:1px solid var(--rule); padding:24px 0 36px; }
-.lock-head + .big strong { font-size:clamp(2.5rem,3.9vw,3.5rem); }
+.tool-head + .big { border-top:1px solid var(--rule); padding:24px 0 36px; }
+.tool-head + .big strong { font-size:clamp(2.5rem,3.9vw,3.5rem); }
 @media(max-width:960px) {
   /* The headline, then the loan. What explains it comes after it. */
-  .lock-head { grid-template-columns:minmax(0,1fr); padding-top:16px; gap:16px; }
-  .lock-copy { display:contents; }
-  .lock-copy .kicker,.lock-copy h1 { order:-2; margin:0; min-height:0; }
+  .tool-head { grid-template-columns:minmax(0,1fr); padding-top:16px; gap:16px; }
+  .tool-copy { display:contents; }
+  .tool-copy .kicker,.tool-copy h1 { order:-2; margin:0; min-height:0; }
   .path { order:-1; }
 }
 @media(max-width:740px) {
@@ -436,4 +436,48 @@ html:has(.tour-bar) { scroll-padding-bottom:96px; }
 .folds details[open] summary::after { content:"\2212"; }
 .folds summary:hover { color:var(--lilac); }
 .folds p { margin:0; padding:0 0 18px; }
-.lock-head + .big p { max-width:44ch; }
+.tool-head + .big p { max-width:44ch; }
+
+/* The proof page: every claim, and what the network just said about it */
+.board { min-width:0; }
+.board h2 { font-size:1.3125rem; font-weight:500; letter-spacing:-.02em; margin:0 0 6px; }
+.board h3 { font:400 .75rem/1.5 var(--mono); text-transform:uppercase; letter-spacing:.05em; color:var(--dim); margin:10px 0 2px; }
+.board ul { list-style:none; margin:0; padding:0; border-top:1px solid var(--rule); }
+.board li { max-width:none; margin:0; border-bottom:1px solid var(--rule); }
+.board button { display:grid; grid-template-columns:20px minmax(0,1fr) auto; gap:12px; align-items:center; width:100%; min-height:30px; padding:3px 8px 3px 2px; border:0; border-radius:0; background:none; color:var(--paper); font:500 .9375rem/1.3 var(--display); text-align:left; }
+.board button:hover:not(:disabled) { background:#242329; color:var(--paper); }
+.board button:disabled { opacity:1; cursor:default; }
+.board small { font:400 .8125rem/1.3 var(--mono); color:var(--dim); }
+.board i { display:grid; place-items:center; width:18px; height:18px; border:2px dotted #77737f; border-radius:50%; font:700 .75rem/1 var(--display); }
+.board .checking i { border:2px solid var(--lilac); border-right-color:transparent; animation:orbit 1s linear infinite; }
+.board .pass i { border:0; background:var(--lilac); color:var(--on-accent); }
+.board .pass i::before { content:"\2713"; }
+.board .pass small { color:var(--lilac); }
+.board .fail i { border:0; background:var(--lost); color:var(--on-accent); }
+.board .fail i::before { content:"\2715"; }
+.board .fail small { color:var(--lost); }
+.board .unknown i { border:2px solid var(--late); color:var(--late); }
+.board .unknown i::before { content:"?"; }
+.board .unknown small { color:var(--late); }
+.receipt { padding:14px 18px; border:1px solid var(--lilac); background:#1c1b20; display:grid; gap:6px; overflow-wrap:anywhere; }
+.receipt.fail { border-color:var(--lost); }
+.receipt.unknown { border-color:var(--late); }
+.receipt .kicker { min-height:0; margin:0; }
+.receipt .kicker::before { content:none; }
+.receipt.fail .kicker { color:var(--lost); }
+.receipt.unknown .kicker { color:var(--late); }
+.receipt h3,.board .receipt h3 { margin:0; font:500 1.0625rem/1.35 var(--display); text-transform:none; letter-spacing:-.01em; color:var(--paper); }
+.receipt p { font-size:.9375rem; line-height:1.45; }
+.board .receipt { display:none; }
+.proof-head .fine b { white-space:normal; }
+.proof-head .big strong { font-size:clamp(2.5rem,3.9vw,3.5rem); }
+@media(max-width:1200px) { .board .none small { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden; } }
+@media(max-width:960px) {
+  .proof-head .tool-copy > * { order:-1; }
+  .proof-head .board { order:0; }
+  .proof-head .tool-copy > .big { order:1; }
+  .tool-copy .receipt { display:none; }
+  .board .receipt { display:grid; margin:4px 0 12px; }
+}
+@media(max-width:740px) { .board button { min-height:44px; } }
+@media(prefers-reduced-motion:reduce) { .board .checking i { animation:none; } }

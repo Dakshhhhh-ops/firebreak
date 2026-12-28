@@ -125,13 +125,14 @@ function withoutBuilding(file) {
 /** The same loan at the lock without the worst-price rule and at the one with it, and the loss that is left. */
 function worstRecord() {
   const d = json("deployments/testnet-worst-price.json");
-  return d?.story ? { contracts: d.contracts, collateral: d.collateral, prices: d.prices, story: { finished_at: d.story.finished_at, steps: d.story.steps.filter((s) => s.attack || /^(A LOSS|An honest loan)/.test(s.step)) } } : null;
+  return d?.story ? { accounts: d.accounts, contracts: d.contracts, loans: d.loans, collateral: d.collateral, prices: d.prices, story: { finished_at: d.story.finished_at, steps: d.story.steps.filter((s) => s.attack || s.pool === "both" || /^(A LOSS|An honest loan)/.test(s.step)) } } : null;
 }
 
-/** What February's largest loan returned and moved: without the lock, with it, and when both price sources were false. The proof page compares it with the network's hash. */
+/** What the recorded loans returned and moved: February's largest at the first version of the lock, and at the new one the sudden lie, which only the first version paid, and the loss. The proof page compares it with the network's hash. */
 function lockResults() {
   const d = json("deployments/testnet-door.json"), last = d && d.loans.length - 1, pools = d && ["open_pool", "door"].map((n) => d.contracts[n].id);
   const steps = d?.story?.steps.filter((s) => (s.loan === last && pools.includes(s.tx.on)) || s.step.startsWith("A LOSS"));
+  steps?.push(...(json("deployments/testnet-worst-price.json")?.story?.steps ?? []).filter((s) => s.tx.ok && (s.step.startsWith("THE ATTACK") || s.step.startsWith("A LOSS"))));
   const saved = steps && loadEvidence(`${root}deployments/evidence`);
   return steps ? Object.fromEntries(steps.map(({ tx: { hash } }) => {
     const { operations, sorobanMeta } = xdr.TransactionMeta.fromXDR(saved.get(hash).resultMetaXdr, "base64").v4;

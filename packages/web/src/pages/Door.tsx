@@ -20,8 +20,8 @@ export function Door({ arg }: { arg: string }) {
   useEffect(() => { document.getElementById(arg)?.scrollIntoView(); }, [arg]);
   return (
     <div className="door">
-      <header className="lock-head">
-        <div className="lock-copy">
+      <header className="tool-head">
+        <div className="tool-copy">
           <p className="kicker">The lock · Stellar testnet</p>
           <h1>This pool checks the price before it lends</h1>
           <p className="lede">To borrow, you leave something valuable with the pool, and its price decides how much you get. Our contract, the lock (price door in the code), asks three questions inside the loan itself. If one answer is no, no money moves. No bot has to run.</p>
