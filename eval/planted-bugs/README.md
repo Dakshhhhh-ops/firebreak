@@ -21,3 +21,26 @@ Tests that pass say little until you know that they fail when the code is wrong.
 - **Score:** noticed, out of all changes that were compiled.
 
 The lock's rows are the same file built in different ways, so most of their mistakes are the same ones. These counts are also apart from the mistakes that we planted **by hand** ([`scripts/mutants`](../../scripts/mutants), [the list](../../docs/MUTANTS.md)). Those were chosen because of the harm they would do. Don't add the two up.
+
+## Lines and branches that the tests reach
+
+Measured with [cargo-llvm-cov](https://github.com/taiki-e/cargo-llvm-cov). A line that runs isn't a line that is checked, so this says less than the table above. The files in [`coverage/`](coverage) name every place that no test reaches.
+
+<!-- coverage:start -->
+<!-- coverage:end -->
+
+## Do it again
+
+```
+node scripts/planted-bugs/count.ts check
+```
+
+This adds up the raw results again, one line for each mistake in [`raw/`](raw), and fails if this page or [`results.json`](results.json) says anything else, or if the code has changed since. It needs Node 24 and nothing else.
+
+To plant the mistakes again yourself, for example in the switch, with cargo-mutants 27.1.0 and cargo-nextest 0.9.154:
+
+```
+cargo mutants -p firebreak-switch --test-tool nextest -C=--locked
+```
+
+For the lock, add `-p firebreak-door --features worst-price`. It takes hours on one machine. The workflows [`planted-bugs`](../../.github/workflows/planted-bugs.yml) and [`planted-bugs-js`](../../.github/workflows/planted-bugs-js.yml) split it up.

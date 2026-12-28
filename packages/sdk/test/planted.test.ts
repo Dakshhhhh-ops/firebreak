@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Account, Address, Keypair, Operation, SorobanDataBuilder, contract, nativeToScVal, xdr } from '@stellar/stellar-sdk';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { loadEvidence } from '../../../scripts/evidence.ts';
 import {
   Chain, LostTransaction, PASSPHRASE, SimulationError, TESTNET_HORIZON, busy, deployOp, evidenceHash, isContractId, onChainError, sleep,
 } from '../src/chain.ts';
@@ -295,12 +296,12 @@ describe('a busy node', () => {
 
 it('finds the error among the events, and none where there is none', () => {
   const event = (...topics: xdr.ScVal[]) => {
-    const { diagnosticEventsXdr } = JSON.parse(readFileSync(join(root, 'deployments', 'evidence', failed), 'utf8'));
+    const { diagnosticEventsXdr } = loadEvidence(join(root, 'deployments', 'evidence')).get(failed)!;
     const json = xdr.DiagnosticEvent.fromXDR(diagnosticEventsXdr[0], 'base64').toJson() as any;
     json.event.body.v0.topics = topics.map((t) => t.toJson());
     return (xdr.DiagnosticEvent as any).fromJson(json).toXDR('base64');
   };
-  const failed = `${JSON.parse(readFileSync(join(root, 'deployments', 'testnet.json'), 'utf8')).scenario.steps.find((s: any) => !s.tx.ok).tx.hash}.json`;
+  const failed = JSON.parse(readFileSync(join(root, 'deployments', 'testnet.json'), 'utf8')).scenario.steps.find((s: any) => !s.tx.ok).tx.hash;
   const symbol = (s: string) => xdr.ScVal.scvSymbol(s);
   const error = xdr.ScVal.scvError(xdr.ScError.sceContract(6));
   expect(onChainError([event()])).toBeNull();

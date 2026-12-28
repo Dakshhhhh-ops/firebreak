@@ -35,15 +35,16 @@ jobs:
           curl -fsSL https://github.com/rust-fuzz/cargo-fuzz/releases/download/0.13.2/cargo-fuzz-0.13.2-x86_64-unknown-linux-musl.tar.gz -o tool.tgz
           echo "b5b704018b63e0f151c17a057ac53b5111e1db545d1b9f72fee79f08a545931c  tool.tgz" | sha256sum -c
           tar -xzf tool.tgz -C ~/.cargo/bin && rm tool.tgz
-      - run: cargo fuzz build ${{ matrix.target }}
+      - run: cargo fuzz build --target x86_64-unknown-linux-gnu ${{ matrix.target }}
         working-directory: contracts/firebreak-core
+      # The tool is linked with musl and would build for that by itself, which has no sanitizer.
       # Four programs side by side, each with its own seed. One that finds something ends with an error.
       - name: Forty minutes
         working-directory: contracts/firebreak-core
         run: |
           for seed in 1 2 3 4; do
             mkdir -p found/$seed
-            cargo fuzz run ${{ matrix.target }} found/$seed -- -seed=$seed -max_total_time=2400 -max_len=1200 -print_final_stats=1 > $seed.log 2>&1 &
+            cargo fuzz run --target x86_64-unknown-linux-gnu ${{ matrix.target }} found/$seed -- -seed=$seed -max_total_time=2400 -max_len=1200 -print_final_stats=1 > $seed.log 2>&1 &
           done
           failed=0; for job in $(jobs -p); do wait "$job" || failed=1; done
           tail -n 25 [1-4].log
@@ -57,7 +58,7 @@ jobs:
             grep -qF "$2" "src/$1" || { echo "the code has changed: $2"; exit 1; }
             cp "src/$1" kept; python3 -c "import sys; p, a, b = sys.argv[1:]; s = open(p).read(); open(p, 'w').write(s.replace(a, b, 1))" "src/$1" "$2" "$3"
             if [ "$4" = "${{ matrix.target }}" ]; then
-              cargo fuzz run "$4" -- -seed=1 -max_total_time=300 -max_len=1200 > hole.log 2>&1 && { echo "not found: $3"; exit 1; }
+              cargo fuzz run --target x86_64-unknown-linux-gnu "$4" -- -seed=1 -max_total_time=300 -max_len=1200 > hole.log 2>&1 && { echo "not found: $3"; exit 1; }
               grep -q 'panicked at' hole.log || { tail -20 hole.log; exit 1; }
               echo "found: $3 after $(grep -c . hole.log) lines"
             fi
