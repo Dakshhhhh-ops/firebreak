@@ -1,0 +1,21 @@
+{"target":"switch","part":0,"parts":3,"planted":20,"tests":71,"source":{"contracts/firebreak-switch/src/lib.rs":"4957c2ba13e82df04587fdb6c006b7db3da339c61723cb87e6effabb5796b2d4"},"commit":"1bf5ff9dd501f2e581d73aeabee0bf2bd04604b8","tool":"cargo-mutants 27.1.0"}
+{"mistake":"contracts/firebreak-switch/src/lib.rs:42:25: replace * with +","fate":"noticed","test":"test::attacks::a_request_through_the_door_renews_the_switch"}
+{"mistake":"contracts/firebreak-switch/src/lib.rs:42:25: replace * with /","fate":"noticed","test":"test::attacks::a_request_through_the_door_renews_the_switch"}
+{"mistake":"contracts/firebreak-switch/src/lib.rs:43:26: replace * with +","fate":"noticed","test":"test::attacks::a_request_through_the_door_renews_the_switch"}
+{"mistake":"contracts/firebreak-switch/src/lib.rs:43:26: replace * with /","fate":"noticed","test":"test::attacks::a_request_through_the_door_renews_the_switch"}
+{"mistake":"contracts/firebreak-switch/src/lib.rs:85:5: replace get -> T with Default::default()","fate":"did not compile"}
+{"mistake":"contracts/firebreak-switch/src/lib.rs:89:5: replace set with ()","fate":"noticed","test":"test::attacks::a_hand_over_with_an_impossible_date_changes_nothing"}
+{"mistake":"contracts/firebreak-switch/src/lib.rs:94:5: replace require_admin with ()","fate":"noticed","test":"test::attacks::a_request_through_the_door_renews_the_switch"}
+{"mistake":"contracts/firebreak-switch/src/lib.rs:99:5: replace pool_client -> pool::Client<'_> with Default::default()","fate":"did not compile"}
+{"mistake":"contracts/firebreak-switch/src/lib.rs:103:5: replace status_admin_client -> status_admin::Client<'_> with Default::default()","fate":"did not compile"}
+{"mistake":"contracts/firebreak-switch/src/lib.rs:109:5: replace owner -> Address with Default::default()","fate":"did not compile"}
+{"mistake":"contracts/firebreak-switch/src/lib.rs:111:13: replace == with != in owner","fate":"noticed","test":"test::attacks::between_two_doors_nobody_borrows_if_the_owners_stop_the_pool_first"}
+{"mistake":"contracts/firebreak-switch/src/lib.rs:119:5: replace set_rest with ()","fate":"noticed","test":"test::attacks::a_frozen_pool_stays_frozen_whatever_the_insurance_does"}
+{"mistake":"contracts/firebreak-switch/src/lib.rs:119:8: delete ! in set_rest","fate":"noticed","test":"test::attacks::a_request_through_the_door_renews_the_switch"}
+{"mistake":"contracts/firebreak-switch/src/lib.rs:131:5: replace settle with ()","fate":"noticed","test":"test::attacks::a_door_of_another_pool_can_be_named_and_takes_nothing"}
+{"mistake":"contracts/firebreak-switch/src/lib.rs:133:15: replace == with != in settle","fate":"noticed","test":"test::attacks::a_door_of_another_pool_can_be_named_and_takes_nothing"}
+{"mistake":"contracts/firebreak-switch/src/lib.rs:139:22: replace == with != in settle","fate":"noticed","test":"test::owners::blends_own_rule_decides_if_the_owners_want_that"}
+{"mistake":"contracts/firebreak-switch/src/lib.rs:153:9: replace Switch::__constructor with ()","fate":"noticed","test":"test::attacks::a_hand_over_with_an_impossible_date_changes_nothing"}
+{"mistake":"contracts/firebreak-switch/src/lib.rs:171:9: replace Switch::hand_over -> Result<(), Error> with Ok(())","fate":"noticed","test":"test::attacks::a_hand_over_with_an_impossible_date_changes_nothing"}
+{"mistake":"contracts/firebreak-switch/src/lib.rs:177:28: replace || with && in Switch::hand_over","fate":"noticed","test":"test::attacks::an_offer_to_a_strange_door_can_be_taken_back_until_it_is_used"}
+{"mistake":"contracts/firebreak-switch/src/lib.rs:177:19: replace != with == in Switch::hand_over","fate":"noticed","test":"test::attacks::a_frozen_pool_stays_frozen_whatever_the_insurance_does"}

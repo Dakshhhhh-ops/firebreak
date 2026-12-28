@@ -2,6 +2,7 @@ name: planted-bugs
 # Puts every mistake that cargo-mutants can think of into the contracts, one at a time, and checks that a test notices it.
 # What it means and the results: eval/planted-bugs/README.md. Which contracts, in how many parts: scripts/planted-bugs/runs.json
 # Each part keeps its own result. If a run stops, `gh run rerun <id> --failed` does the parts that are missing.
+# Parts whose results are in eval/planted-bugs/raw already, for the same code, are not done again.
 on:
   workflow_dispatch:
   push:
@@ -29,6 +30,7 @@ jobs:
         run: echo "list=$(node scripts/planted-bugs/count.ts parts)" >> "$GITHUB_OUTPUT"
   plant:
     needs: parts
+    if: needs.parts.outputs.list != '[]'
     strategy:
       fail-fast: false
       max-parallel: 4 # and one for the other checks of this page
@@ -62,7 +64,10 @@ jobs:
           cargo mutants --version && cargo nextest --version
       # Exit code 2: a mistake was missed. 3: the tests hung with one. Both are results. Anything else means that the run broke.
       - name: Plant them
+        env:
+          CASES: ${{ matrix.cases }}
         run: |
+          [ -z "$CASES" ] || export PROPTEST_CASES=$CASES
           code=0
           cargo mutants ${{ matrix.args }} --shard ${{ matrix.part }}/${{ matrix.parts }} --in-place --no-shuffle \
             --test-tool nextest --timeout-multiplier 4 --minimum-test-timeout 180 -C=--locked -o "$RUNNER_TEMP" \

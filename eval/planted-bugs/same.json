@@ -1,0 +1,17 @@
+[
+ {
+  "target": "core",
+  "mistake": "contracts/firebreak-core/src/decide.rs:173:34: replace < with <= in decide",
+  "reason": "If two second prices are equally far away, it writes down the same distance again."
+ },
+ {
+  "target": "core",
+  "mistake": "contracts/firebreak-core/src/decide.rs:180:20: replace > with >= in decide",
+  "reason": "Differs only without any second price. Then there is no middle one to take, and the middle of the rounds stays, as before."
+ },
+ {
+  "target": "core",
+  "mistake": "contracts/firebreak-core/src/decide.rs:185:32: replace > with >= in decide",
+  "reason": "Differs only without any second price. Then the distance is still 0, and 0 is above no limit."
+ }
+]

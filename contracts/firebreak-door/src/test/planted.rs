@@ -3,7 +3,7 @@
 
 use super::{ceiling::cap, *};
 use firebreak_fixtures::reserve_config;
-use soroban_sdk::{testutils::storage::Instance as _, token::StellarAssetClient};
+use soroban_sdk::testutils::storage::Instance as _;
 
 /// What the door remembers expires when nobody uses it for a month, and anybody can bring it
 /// back then. Every loan and every call of the owner puts that off to 30 days from now, as soon
@@ -89,8 +89,8 @@ fn an_asset_that_nobody_can_borrow_is_good_collateral() {
     t.set_policy(&only_collateral, &t.w.feed.address, false);
     t.door.set_rule(&only_collateral, &CAP, &100);
 
-    let who = &t.spare.address;
-    StellarAssetClient::new(e, &only_collateral).mint(who, &(1_000 * UNIT));
+    let tokens = [&t.w.usdc, &only_collateral];
+    let who = &signed::Account::new(e, 9, &tokens, 1_000 * UNIT).address;
     let ask = |list: &Requests| answer(t.door.try_submit(who, who, who, &t.requests(list)));
     // 1,000 dollars are good for 675.
     let list = |n| {

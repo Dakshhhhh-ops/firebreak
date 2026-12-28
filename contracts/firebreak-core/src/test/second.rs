@@ -52,7 +52,8 @@ prop_compose! {
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(20_000))]
+    // More of them with PROPTEST_CASES=<n>.
+    #![proptest_config(ProptestConfig::with_cases(ProptestConfig::default().cases.max(20_000)))]
 
     #[test]
     fn both_programs_judge_alike(rounds in feed_of(26), refs in some_refs(), cfg in some_cfg()) {

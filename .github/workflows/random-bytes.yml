@@ -1,5 +1,5 @@
 name: random-bytes
-# Random bytes as prices and settings against the rule and its math (cargo-fuzz). The results: eval/planted-bugs/README.md
+# Random bytes as prices and settings against the rule and its math (cargo-fuzz), and random calls against the contracts. The results: eval/planted-bugs/README.md
 on:
   workflow_dispatch:
   push:
@@ -73,4 +73,46 @@ jobs:
           path: |
             contracts/firebreak-core/*.log
             contracts/firebreak-core/fuzz/artifacts
+          overwrite: true
+  # Whole calls instead of bytes: strange loan requests at the lock, strange price lists and settings at the engine, and the rule against its second program.
+  calls:
+    needs: bytes
+    if: always()
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        include:
+          - { name: lock-worst-price, args: -p firebreak-door --features worst-price --lib, filter: "test::odd", cases: 100 }
+          - { name: lock, args: -p firebreak-door --lib, filter: "test::odd", cases: 100 }
+          - { name: engine, args: -p firebreak-policy --lib, filter: "test::odd", cases: 5000 }
+          - { name: rule, args: -p firebreak-core --lib, filter: "test::second", cases: 1000000 }
+    name: calls ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      CARGO_PROFILE_DEV_OPT_LEVEL: 2
+      PROPTEST_DISABLE_FAILURE_PERSISTENCE: 1
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      # Every round has its own seed, so any of them can be repeated.
+      - name: Forty minutes
+        run: |
+          cargo test --locked ${{ matrix.args }} --no-run
+          end=$((SECONDS + 2400)) seed=0
+          while [ $SECONDS -lt $end ]; do
+            seed=$((seed + 1))
+            PROPTEST_RNG_SEED=$seed PROPTEST_CASES=${{ matrix.cases }} cargo test --locked ${{ matrix.args }} -- --nocapture "${{ matrix.filter }}" > $seed.log 2>&1 \
+              || { tail -c 20000 $seed.log; echo "seed $seed found something" | tee -a "$GITHUB_STEP_SUMMARY"; exit 1; }
+          done
+          { echo "${{ matrix.name }}: seeds 1 to $seed, ${{ matrix.cases }} cases of each kind with every seed. Nothing found."
+            sed -n 's/.*strange calls: \([0-9]*\)\. Done \([0-9]*\), \([0-9]*\) .*/\1 \2 \3/p' *.log | awk '{a+=$1; b+=$2; c+=$3} END {if (a) print a " strange calls, " b " done, " c " of them took something and left a debt"}'
+          } | tee found.txt >> "$GITHUB_STEP_SUMMARY"; cat found.txt
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: calls-${{ matrix.name }}
+          path: "*.log"
           overwrite: true

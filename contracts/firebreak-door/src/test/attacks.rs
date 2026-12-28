@@ -724,7 +724,9 @@ fn collateral_that_counts_in_full_opens_the_pool() {
                 assert_eq!(straight, opens, "{amount} at {percent}%");
                 match through {
                     Ok(Outcome::Refused(..)) if !opens => {}
-                    Ok(Outcome::Done) if opens => {}
+                    // The option `candidate` takes it back: error 8, UnsafeExit.
+                    Err(Some(8)) if opens && cfg!(feature = "candidate") => {}
+                    Ok(Outcome::Done) if opens && !cfg!(feature = "candidate") => {}
                     _ => panic!("{amount} at {percent}%: {through:?}"),
                 }
             }

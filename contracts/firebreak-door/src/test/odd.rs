@@ -182,6 +182,7 @@ fn run(ops: List<Op>) -> Result<Seen, TestCaseError> {
         require_ref: false,
     };
 
+    let mut said_at = now;
     let mut seen = [0; 6];
     for op in ops {
         let ([from, payer, to], flash, list) = match &op {
@@ -191,7 +192,8 @@ fn run(ops: List<Op>) -> Result<Seen, TestCaseError> {
                 say(&judged, &told);
                 say(&second, last.as_slice());
                 let feed = FeedAsset::Stellar(ustry.clone());
-                t.w.feed.set_price(&feed, &used, &(now - 20));
+                said_at += 1; // this feed takes only newer rounds
+                t.w.feed.set_price(&feed, &used, &said_at);
                 continue;
             }
             Op::Ask(who, flash, list) => (who.map(|i| &people[i]), flash, list),

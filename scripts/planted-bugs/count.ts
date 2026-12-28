@@ -6,10 +6,11 @@
 //   node scripts/planted-bugs/count.ts part <target> <number> <mutants.out>   one part of a contract, a line for each mistake
 //   node scripts/planted-bugs/count.ts js <package> <report>       the same from Stryker's report
 import { createHash } from 'node:crypto';
-import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 
-export interface Run { target: string; package: string; features?: string; parts: number; only?: string }
+/** `only`: just these mistakes, with `cases` random questions for each property. That is how a "same" is proven. */
+export interface Run { target: string; package: string; features?: string; parts: number; only?: string; cases?: number }
 /** `noticed`: a test failed. `hung`: the tests didn't come to an end in time. `missed`: every test passed. */
 export type Fate = 'noticed' | 'missed' | 'did not compile' | 'hung';
 export interface Line { mistake: string; fate: Fate; test?: string }
@@ -76,33 +77,69 @@ function js(name: string, report: string): string[] {
 // ---- adding up
 
 const folder = join(root, 'eval/planted-bugs');
-/** Why a mistake that no test noticed changes nothing. `like` is a pattern for its name. */
-interface Reason { target: string; like: string; reason: string; built?: false }
+/** Why a mistake that no test noticed changes nothing. */
+interface Reason { target: string; mistake: string; reason: string }
+
+/** The lines of a Rust file that a build with these features leaves out, from `#[cfg(feature = "x")]` and `#[cfg(not(feature = "x"))]`. */
+export function leftOut(source: string, features: string[]): Set<number> {
+  // Only brackets, commas and semicolons count, so texts and comments go first. Line ends stay.
+  const code = source.replace(/\/\/[^\n]*|\/\*[^]*?\*\/|"(?:\\[^]|[^"\\])*"|'(?:\\.|[^'\\\n])'/g, (t) => t.replace(/[^\n]/g, ' '));
+  const out = new Set<number>(), line = (at: number) => source.slice(0, at).split('\n').length;
+  for (const m of source.matchAll(/#\[cfg\((not\()?feature = "([\w-]+)"\)?\)\]/g)) {
+    if (code[m.index] !== '#' || features.includes(m[2]) === !m[1]) continue;
+    let at = m.index + m[0].length, depth = 0;
+    for (; at < code.length; at++) {
+      if ('([{'.includes(code[at])) depth++;
+      if (')]}'.includes(code[at])) depth--;
+      // The end of what the attribute stands on: a line of code, a block, or the last thing in a list.
+      if (depth < 0 || (depth === 0 && (code[at] === ';' || code[at] === ',' || (code[at] === '}' && !/^\s*(else|\.|\?|;|\))/.test(code.slice(at + 1)))))) break;
+    }
+    for (let l = line(m.index); l <= line(at); l++) out.add(l);
+  }
+  return out;
+}
+/** Whether a build has the code that a mistake was planted in. */
+function built(target: string, mistake: string): boolean {
+  const run = runs.find((r) => r.target === target), [, file, at] = mistake.match(/^(.*?):(\d+):/)!;
+  if (!run || !file.endsWith('.rs')) return true;
+  const features = run.features?.split(',') ?? [], text = (f: string) => readFileSync(join(root, f), 'utf8').replaceAll('\r\n', '\n');
+  if (leftOut(text(file), features).has(Number(at))) return false;
+  const parent = join(dirname(file), 'lib.rs'), mod = file.match(/(\w+)\.rs$/)![1];
+  if (mod === 'lib' || !existsSync(join(root, parent))) return true;
+  const lib = text(parent), i = lib.split('\n').findIndex((l) => new RegExp(`^(pub )?mod ${mod};`).test(l));
+  return !leftOut(lib, features).has(i + 1);
+}
 interface Row { planted: number; noticed: number; hung: number; same: number; not_in_this_build: number; did_not_compile: number; missed: number }
 
-export function addUp(texts: string[], reasons: Reason[]) {
+/** `proofs`: the same mistakes once more, against far more random questions. Those too must have been missed. */
+export function addUp(texts: string[], reasons: Reason[], proofs: string[] = []) {
   const wrong: string[] = [], used = new Set<Reason>();
   const targets: Record<string, Row & { tests: number; source: Head['source']; commits: string[]; tool: string; explained: { mistake: string; reason: string }[]; nobody_noticed: string[] }> = {};
-  const parts = texts.map((t) => t.trim().split('\n').map((l) => JSON.parse(l)) as [Head, ...Line[]]);
+  const parse = (t: string) => t.trim().split('\n').map((l) => JSON.parse(l)) as [Head, ...Line[]];
+  const parts = texts.map(parse), proven = proofs.map(parse);
   for (const name of [...new Set(parts.map(([h]) => h.target))].sort()) {
     const own = parts.filter(([h]) => h.target === name), [first] = own[0];
     const numbers = own.map(([h]) => h.part).sort((a, b) => a - b).join();
     if (numbers !== Array.from({ length: first.parts }, (_, i) => i).join()) wrong.push(`${name}: parts ${numbers} of ${first.parts}`);
     const row: Row = { planted: 0, noticed: 0, hung: 0, same: 0, not_in_this_build: 0, did_not_compile: 0, missed: 0 };
-    const explained: { mistake: string; reason: string }[] = [], nobody: string[] = [], seen = new Set<string>();
+    const explained: { mistake: string; reason: string }[] = [], nobody: string[] = [], seen = new Set<string>(), source: Head['source'] = {};
     for (const [head, ...lines] of own) {
       if (lines.length !== head.planted) wrong.push(`${name} ${head.part}: ${lines.length} results for ${head.planted} mistakes`);
-      if (JSON.stringify(head.source) !== JSON.stringify(first.source)) wrong.push(`${name}: the parts were run on different code`);
+      if (Object.entries(head.source).some(([f, hash]) => (source[f] ??= hash) !== hash)) wrong.push(`${name}: the parts were run on different code`);
       for (const l of lines) {
         if (seen.has(l.mistake)) wrong.push(`${name}: twice: ${l.mistake}`);
         seen.add(l.mistake);
         row.planted++;
         if (l.fate === 'missed') {
-          const why = reasons.find((r) => r.target === name && new RegExp(r.like).test(l.mistake));
-          if (why) {
+          const why = reasons.find((r) => r.target === name && r.mistake === l.mistake);
+          if (!built(name, l.mistake)) row.not_in_this_build++;
+          else if (why) {
             used.add(why);
-            row[why.built === false ? 'not_in_this_build' : 'same']++;
+            row.same++;
             explained.push({ mistake: l.mistake, reason: why.reason });
+            const proof = proven.find(([h, ...all]) => h.target === `same-${name}` && all.some((x) => x.mistake === l.mistake && x.fate === 'missed'));
+            if (!proof) wrong.push(`${name}: no proof that this changes nothing: ${l.mistake}`);
+            else if (Object.entries(proof[0].source).some(([f, hash]) => source[f] !== hash)) wrong.push(`${name}: the proof is about other code: ${l.mistake}`);
           } else {
             row.missed++;
             nobody.push(l.mistake);
@@ -111,15 +148,15 @@ export function addUp(texts: string[], reasons: Reason[]) {
       }
     }
     targets[name] = {
-      ...row, tests: first.tests, source: first.source, commits: [...new Set(own.map(([h]) => h.commit))].sort(), tool: first.tool, explained, nobody_noticed: nobody,
+      ...row, tests: first.tests, source, commits: [...new Set(own.map(([h]) => h.commit))].sort(), tool: first.tool, explained, nobody_noticed: nobody,
     };
   }
-  for (const r of reasons) if (!used.has(r)) wrong.push(`a reason for nothing: ${r.target} ${r.like}`);
+  for (const r of reasons) if (!used.has(r)) wrong.push(`a reason for nothing: ${r.target} ${r.mistake}`);
   return { targets, wrong };
 }
 
 const NAMES: Record<string, string> = {
-  'door-worst-price': 'The lock with the worst-price rule', door: 'The lock as it is on testnet, without that rule', switch: 'The switch', core: 'The rule and its math',
+  'door-worst-price': 'The lock with the worst-price rule', door: 'The lock without that rule', 'door-candidate': 'The lock with the option `candidate`', switch: 'The switch', core: 'The rule and its math',
   policy: 'The policy engine', guardian: 'The guardian', 'js-sdk': '`packages/sdk`', 'js-adapter': '`packages/adapter`', 'js-web': '`packages/web/src/lib`, the files that decide',
 };
 function tables(targets: ReturnType<typeof addUp>['targets']): string {
@@ -128,8 +165,8 @@ function tables(targets: ReturnType<typeof addUp>['targets']): string {
     if (!rows.length) return '';
     const cells = (r: Row) => {
       const counts = [r.planted, r.did_not_compile, r.noticed, r.hung, r.missed, r.same, r.not_in_this_build].map((n) => n.toLocaleString('en-US'));
-      // Everything that compiled counts, also what no test can notice. Rounded down.
-      const compiled = r.planted - r.did_not_compile;
+      // Everything that was compiled counts, also what no test can notice. Rounded down.
+      const compiled = r.planted - r.did_not_compile - r.not_in_this_build;
       return [...counts, `**${r.noticed} of ${compiled}** (${(Math.floor((r.noticed / compiled) * 1000) / 10).toFixed(1)}%)`].join(' | ');
     };
     const total = rows.reduce((sum, [, r]) => Object.fromEntries(Object.keys(sum).map((k) => [k, sum[k as keyof Row] + r[k as keyof Row]])) as unknown as Row,
@@ -137,15 +174,23 @@ function tables(targets: ReturnType<typeof addUp>['targets']): string {
     return `| | Generated | Did not compile | Noticed | Hung | Missed | Same | Not in this build | Score |\n|---|---|---|---|---|---|---|---|---|\n${
       rows.map(([name, r]) => `| ${name} | ${cells(r)} |\n`).join('')}| All of these | ${cells(total)} |\n`;
   };
-  return `${table(['door-worst-price', 'door', 'switch', 'core', 'policy', 'guardian'])}\n${table(['js-sdk', 'js-adapter', 'js-web'])}`;
+  const option = table(['door-candidate']);
+  return `${table(['door-worst-price', 'door', 'switch', 'core', 'policy', 'guardian'])}\n${table(['js-sdk', 'js-adapter', 'js-web'])}${option && `\nAn option of the lock that is not deployed, so it is counted apart:\n\n${option}`}`;
 }
 
 if (import.meta.main) {
   const [command, ...args] = process.argv.slice(2);
   if (command === 'parts') {
+    // A part whose result is saved already, for the code as it is now, isn't done twice.
+    const done = (name: string) => {
+      const path = join(folder, 'raw', `${name}.jsonl`);
+      if (!existsSync(path)) return false;
+      const { source, parts }: Head = JSON.parse(readFileSync(path, 'utf8').split('\n')[0]);
+      return parts === runs.find((r) => name.startsWith(`${r.target}-`) && /^\d+$/.test(name.slice(r.target.length + 1)))!.parts && Object.entries(source).every(([f, hash]) => sha256(f) === hash);
+    };
     const parts = runs.flatMap((r) => Array.from({ length: r.parts }, (_, i) => ({
-      ...r, part: i, args: [`-p ${r.package}`, r.features && `--features ${r.features}`].filter(Boolean).join(' '),
-    })));
+      ...r, part: i, args: [`-p ${r.package}`, r.features && `--features ${r.features}`, r.only && `--re '${r.only}'`].filter(Boolean).join(' '),
+    }))).filter((p) => !done(`${p.target}-${p.part}`));
     console.log(JSON.stringify(parts));
   } else if (command === 'part') {
     console.log(part(args[0], Number(args[1]), args[2]).join('\n'));
@@ -153,7 +198,8 @@ if (import.meta.main) {
     console.log(js(args[0], args[1]).join('\n'));
   } else if (command === 'table' || command === 'check') {
     const raw = join(folder, 'raw'), read = (name: string) => readFileSync(join(folder, name), 'utf8').replaceAll('\r\n', '\n');
-    const { targets, wrong } = addUp(readdirSync(raw).sort().map((f) => read(`raw/${f}`)), JSON.parse(read('same.json')));
+    const all = readdirSync(raw).sort(), texts = (same: boolean) => all.filter((f) => f.startsWith('same-') === same).map((f) => read(`raw/${f}`));
+    const { targets, wrong } = addUp(texts(false), JSON.parse(read('same.json')), texts(true));
     // The results are about the code as it is now, or they count for nothing.
     for (const [name, { source }] of Object.entries(targets)) {
       for (const [file, hash] of Object.entries(source)) if (sha256(file) !== hash) wrong.push(`${name}: ${file} has changed since`);
