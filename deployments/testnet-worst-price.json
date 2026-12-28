@@ -464,6 +464,42 @@
       "ok": true,
       "call": "extendFootprintTtl",
       "note": "testnet entries would otherwise expire after about a week"
+    },
+    "present_policy_XLM_min_history_18": {
+      "hash": "9e25c1c91cbf78c86724a3e1c717a7060d4a5a6bf68607e63af554ca5dccebfc",
+      "ledger": 6487657,
+      "closed_at": "2026-12-28T12:45:46.000Z",
+      "ok": true,
+      "call": "set_policy",
+      "on": "CD2F5TFR4XXEZZVSPHRZ2FTGM2MMCRDMHRGTG5G4GI5TZGZZDTVYRHD7",
+      "note": "min_history 9 became 18, nothing else changed"
+    },
+    "new_policy_XLM_min_history_18": {
+      "hash": "e06f173d8d57ee5a1a0c14aa596ac1211f88eeb4cc235268402823ff27ff8a78",
+      "ledger": 6487660,
+      "closed_at": "2026-12-28T12:46:01.000Z",
+      "ok": true,
+      "call": "set_policy",
+      "on": "CD2F5TFR4XXEZZVSPHRZ2FTGM2MMCRDMHRGTG5G4GI5TZGZZDTVYRHD7",
+      "note": "min_history 9 became 18, nothing else changed"
+    },
+    "present_policy_sUSTRY_min_history_18": {
+      "hash": "c62fdedd74bb3f6f719e427eb99680d4bed8c1a80ce45cd450a2418766a93f73",
+      "ledger": 6487663,
+      "closed_at": "2026-12-28T12:46:16.000Z",
+      "ok": true,
+      "call": "set_policy",
+      "on": "CD2F5TFR4XXEZZVSPHRZ2FTGM2MMCRDMHRGTG5G4GI5TZGZZDTVYRHD7",
+      "note": "min_history 9 became 18, nothing else changed"
+    },
+    "new_policy_sUSTRY_min_history_18": {
+      "hash": "98af07a3e1d68326d5f614d48df9b1976dc08fea8dae8edebd2df67013cca700",
+      "ledger": 6487666,
+      "closed_at": "2026-12-28T12:46:31.000Z",
+      "ok": true,
+      "call": "set_policy",
+      "on": "CD2F5TFR4XXEZZVSPHRZ2FTGM2MMCRDMHRGTG5G4GI5TZGZZDTVYRHD7",
+      "note": "min_history 9 became 18, nothing else changed"
     }
   },
   "loans": [
@@ -491,7 +527,7 @@
       ]
     },
     "records": 19,
-    "min_history": 9,
+    "min_history": 18,
     "max_dev_bps": 750,
     "max_age": "600",
     "refs": [
@@ -1640,6 +1676,7 @@
         "note": "the owner sets the ceiling of the new lock to 20,000 XLM in 60 minutes"
       }
     ],
-    "finished_at": "2026-12-28T11:45:47.992Z"
+    "finished_at": "2026-12-28T11:45:47.992Z",
+    "min_history": 9
   }
 }
