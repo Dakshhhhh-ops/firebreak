@@ -62,7 +62,9 @@ A test that only compares refusals would say little. Of all calls, 352,155 went 
 The other calls went straight to the pool, or came from the owner. [`run-2-answers.txt`](../eval/model-runs/run-2-answers.txt) has every kind of call with every answer. To count again, from the saved lines of all 160 parts:
 
 ```
-bash scripts/count-model-run.sh eval/model-runs/run-2.txt
+bash scripts/count-model-run.sh eval/model-runs/run-2-native.txt
+bash scripts/count-model-run.sh eval/model-runs/run-2-built.txt
+bash scripts/count-model-run.sh eval/model-runs/run-2-{native,built}.txt
 ```
 
 **Whose mistakes did it find?** None in the contracts, none in our reading of Blend and none in the second program. Only two sums in the test itself, the ones above, and one of the same kind on the first day. Before the long run we ran many short ones while we wrote the test, with a fixed seed. They showed no difference either. We don't count them.
