@@ -1,6 +1,6 @@
 name: mutants
 # Takes the mistakes in scripts/mutants/list.ts that have no result on the present code, puts them into the contracts one
-# at a time, and checks that a test notices each. What it means: docs/MUTANTS.md
+# at a time, and checks that a test notices each. What it means: scripts/mutants/README.md
 on:
   workflow_dispatch:
   push:
@@ -60,13 +60,13 @@ jobs:
           { cat scripts/mutants/results.jsonl; sort "$RUNNER_TEMP"/parts/*/results.jsonl; } | awk '!seen[$0]++' > "$RUNNER_TEMP/all"
           mv "$RUNNER_TEMP/all" scripts/mutants/results.jsonl
           node scripts/mutants/run.ts --table
-          cat docs/MUTANTS.md >> "$GITHUB_STEP_SUMMARY"
+          cat scripts/mutants/README.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: mutants
           path: |
             scripts/mutants/results.jsonl
-            docs/MUTANTS.md
+            scripts/mutants/README.md
           overwrite: true
       - name: Every mistake has a result that counts for this code
-        run: '! grep -i "not run on this code yet" docs/MUTANTS.md'
+        run: '! grep -i "not run on this code yet" scripts/mutants/README.md'

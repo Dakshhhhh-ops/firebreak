@@ -52,7 +52,7 @@ export async function liveFault(hashes: string[]): Promise<string> {
 /** Words that mean something to us and nothing to a visitor. */
 const RAW = /it answered "|Error\(|TypeError|undefined|null|NaN|HTTP \d|\{|status code|not a function|has not shown up in a ledger/;
 
-/** What one press came to, by the rules in docs/TEN-VISITORS.md. */
+/** What one press came to, by the rules in scripts/ten-visitors/README.md. */
 export async function judge(p: { label: string; seen: Seen | null; seconds: number }): Promise<Pick<Judged, 'outcome' | 'why' | 'facts'>> {
   if (!p.seen || /no end/.test(p.label)) return { outcome: 'failure', why: `${p.label}. The page last said: ${p.seen?.said ?? 'nothing'}`, facts: [] };
   let facts: Fact[];
