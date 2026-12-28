@@ -4,6 +4,8 @@ The [README](../README.md) is the short version. You need the pages below only f
 
 | Your question | Page |
 |---|---|
+| What changed in the integration branch? | [Protection report](PROTECTION-REPORT.md) |
+| Can I rehearse the candidate privately? | [Private trial and audit handoff](PRIVATE-PILOT.md) |
 | Can I try it in five minutes? | [Judge guide](../JUDGE.md) |
 | Where does a number come from, and how do I check it? | [CLAIMS.md](../CLAIMS.md) |
 | What is open or unsafe? | [SECURITY.md](../SECURITY.md) |
@@ -18,6 +20,7 @@ The [README](../README.md) is the short version. You need the pages below only f
 | How does it work, and what are all its limits? | [DOOR.md](DOOR.md) |
 | Isn't a better price feed enough? | [WHY-NOT-A-FEED.md](WHY-NOT-A-FEED.md) |
 | Which second price source? | [eval/second-sources/README.md](../eval/second-sources/README.md) |
+| What if every price source lies at once? | [WORST-PRICE.md](WORST-PRICE.md), a rule that isn't live yet |
 | What would it do to the two pools that lend? | [REHEARSAL.md](REHEARSAL.md) |
 | My app borrows from a pool. What changes? | [DOOR.md, for an app](DOOR.md#for-an-app), and [our library](../packages/adapter/README.md) |
 

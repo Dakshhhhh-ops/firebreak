@@ -97,7 +97,7 @@ export function Stop({arg}:{arg:string}) {
           <h2>{title}</h2><p>{copy}</p>
           {record ? <a href={"https://stellar.expert/explorer/testnet/tx/"+record.tx.hash} target="_blank" rel="noreferrer">Ledger {record.tx.ledger.toLocaleString("en-US")} · {record.tx.hash.slice(0,8)} ↗</a> : <span>Recorded receipt unavailable</span>}
         </div>
-        <div className={"flow"+(step===3 || step===2?" braking":"")} aria-label="Decision flow">
+        <div role="group" className={"flow"+(step===3 || step===2?" braking":"")} aria-label="Decision flow">
           <div className="route" key={step}><b>{input}</b><i/><b>{output}</b></div>
           <Breaker engaged={stopped}/>
           <strong>{decision}</strong>

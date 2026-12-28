@@ -1,10 +1,10 @@
 import { Component, type ComponentType, lazy, type ReactNode, Suspense, useEffect, useRef, useState } from "react";
 import { Story } from "./pages/Story";
-import "@fontsource-variable/dm-sans";
 import "./story.css";
 
 const pages: Record<string, { name: string; title: string; experiment?: true; Page: ComponentType<{ arg: string }> }> = {
   overview: { name: "Overview", title: "Firebreak: a lock for Blend pools that checks the price inside each loan", Page: Story },
+  rob: { name: "Try to steal", title: "Try to steal from it", Page: lazy(() => import("./pages/Rob").then((m) => ({ default: m.Rob }))) },
   door: { name: "The lock", title: "The lock", Page: lazy(() => import("./pages/Door").then((m) => ({ default: m.Door }))) },
   check: { name: "Check a pool", title: "Check a pool", Page: lazy(() => import("./pages/Check").then((m) => ({ default: m.Check }))) },
   stop: { name: "Emergency stop", title: "The emergency stop", Page: lazy(() => import("./pages/Stop").then((m) => ({ default: m.Stop }))) },
@@ -34,7 +34,7 @@ class Boundary extends Component<{ children: ReactNode }> {
   static getDerivedStateFromError = () => ({ failed: true });
   render() {
     if (!this.state.failed) return this.props.children;
-    return <div className="page-head">
+    return <div className="page-copy">
       <h1>This page didn't load</h1>
       <p>The connection dropped, or a newer version of the site has just gone online.</p>
       <p><button className="primary" onClick={() => location.reload()}>Load it again</button></p>
@@ -75,8 +75,8 @@ export function App() {
           <svg viewBox="0 0 34 34" width="32" height="32" aria-hidden="true"><path fill="currentColor" d="M6 2H18L12 32H0ZM22 2H34L28 32H16Z" /></svg>
           Firebreak
         </a>
-        <nav className="links" aria-label="Pages">
-          {["overview","door","check","live","proof"].map(k =>
+        <nav className="site-nav" aria-label="Pages">
+          {["overview","rob","door","check","live","proof"].map(k =>
             <a key={k} href={`#/${k}`} aria-current={k === key ? "page" : undefined} onClick={() => setMenu(false)}>{pages[k].name}</a>)}
           <button ref={toggle} aria-expanded={menu} aria-controls="all-pages" onClick={() => setMenu(!menu)}>
             <span className="desktop-label">More</span><span className="phone-label">Menu</span>
@@ -87,11 +87,11 @@ export function App() {
               <a key={k} href={`#/${k}`} aria-current={k === key ? "page" : undefined} onClick={() => setMenu(false)}>{k==="live"?"Live testnet":p.name}</a>)}
           </div>
         </nav>
-        <a className="pool-link" href="#/check">Check a pool</a>
+        <a className="pool-link" aria-current={key === "check" ? "page" : undefined} href="#/check">Check a pool</a>
       </header>
       <main className={key==="overview" || key==="stop" ? "showcase" : undefined} ref={main} tabIndex={-1}>
         {experiment && <p className="missing"><strong>An experiment. Not deployed, and not part of the lock.</strong></p>}
-        <Boundary key={key}><Suspense fallback={<p className="loading">Loading…</p>}><Page arg={arg} /></Suspense></Boundary>
+        <Boundary key={key}><Suspense fallback={<p className="loading" style={{ minHeight: "100vh" }}>Loading…</p>}><Page arg={arg} /></Suspense></Boundary>
       </main>
       <footer>
         <p>Firebreak is unaudited and runs only on Stellar's test network. The mainnet pools named here don't use it, and their owners have not endorsed it. It is not the other Stellar project called Firebreak, which protects single loans from issuer clawbacks. Every measured figure on this site is read from a file in the repository or from the chain.</p>

@@ -2,8 +2,10 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Contract, Keypair, xdr } from '@stellar/stellar-sdk';
 import { expect, it } from 'vitest';
+import type { Positions, ReserveNow } from '../src/account.ts';
 import { addr } from '../src/chain.ts';
-import { addUp, countPool, OPENED_POOLS, poolEntries, tables, type Entry, type Positions, type ReserveNow } from '../src/depositors.ts';
+import { addUp, countPool, poolEntries, tables, type Entry } from '../src/depositors.ts';
+import { OPENED_POOLS } from '../src/pool.ts';
 
 const [A, B, C] = [1, 2, 3].map((n) => Keypair.fromRawEd25519Seed(Buffer.alloc(32, n)).publicKey()), VAULT = OPENED_POOLS[5][1];
 
@@ -26,7 +28,7 @@ it('finds the users of our pools in a state file, whatever pieces it arrives in,
 });
 
 it('counts by size, keeps contracts apart, and says what is missing from the total', () => {
-  const reserve = (index: number, price: number | null, supplied: bigint): ReserveNow => ({ index, symbol: `T${index}`, rate: 2n * 10n ** 12n, scalar: 10n, supplied, price });
+  const reserve = (index: number, price: number | null, supplied: bigint): ReserveNow => ({ asset: `T${index}`, index, symbol: `T${index}`, rate: 2n * 10n ** 12n, debt_rate: 10n ** 12n, scalar: 10n, supplied, price });
   const none: Positions = { supply: {}, collateral: {}, liabilities: {} };
   const c = countPool('test', true, new Map<string, Positions>([
     [A, { ...none, supply: { 0: 5000n }, collateral: { 0: 2500n }, liabilities: { 0: 1n } }], // 1,500 tokens of $1

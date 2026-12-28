@@ -1,0 +1,31 @@
+{
+ "saved_at": "2026-12-28T11:53:41.278Z",
+ "door": "CARCECMN7DRBIK62HURREJA6HS7AONU2THNUXVJKPZ4S4FSPKQ2BXGAS",
+ "lines": [
+  "  29 s  16 new wallets from friendbot, and normal prices in both feeds  https://stellar.expert/explorer/testnet/tx/a342b0cafeab9539774bb44eac4b21c67b35f90ecd9b908426bf00c319105c59",
+  "  41 s  a normal loan of 10 sUSDC through the door works  https://stellar.expert/explorer/testnet/tx/0c7fda3c2230ee1879239b6ace31e76ebb4b47d8553be055f2a162480e1fdb91",
+  "  42 s  a normal loan of 10 sUSDC through the door works  https://stellar.expert/explorer/testnet/tx/daee3d1a9b1adfb20eb669f1dfba5722bc76d441c0b8e5072c6248eeb88fcee9",
+  "  42 s  each of the 14 attackers has put 153.0032374 XLM into a pool as collateral",
+  "  77 s  the bad price, and 14 attacks sent in the same instant  https://stellar.expert/explorer/testnet/tx/af31f197238d7f4bad6e652237d9d569a5639f02201c5cadc70b4649b4ee3e93",
+  "  93 s  normal prices again  https://stellar.expert/explorer/testnet/tx/1a0a887b4451bc2e990b8c163fab0aeb84750698e76da193c9e9fc3154649789",
+  " 101 s  a normal loan of 10 sUSDC through the door works  https://stellar.expert/explorer/testnet/tx/27441012301a3be70d26411abe5f566609c0f031a375508089555d75fb4696c1",
+  "\npool without the door",
+  "  PAID 1,000.2 USD          one loan of 1,000 sUSDC\n                            https://stellar.expert/explorer/testnet/tx/ddd7047eb6bca194c9b43c6b0458b827ca62983dea53ee996f0f1b83c5f687d5",
+  "  PAID 10,871.34 USD        February's three loans in one transaction\n                            https://stellar.expert/explorer/testnet/tx/7cf6b35732e9a6fae146e84af24a59f6297df853e3ac68f4e6bd786762b7e799",
+  "  PAID 1,000.2 USD          a flash loan of 1,000 sUSDC that is never paid back\n                            https://stellar.expert/explorer/testnet/tx/c3046f0e421b2d2ba502ad70c4c10bc46cd5af567af6bfc6ab898a0d3d99932e",
+  "  PAID 158.55 USD           150 of 153 XLM collateral taken out while owing 10 sUSDC\n                            https://stellar.expert/explorer/testnet/tx/10846eb01e7270028dae9d56b68d93986c39e255aeea640dc5e72d573c5a1aff",
+  "  PAID 1,000.2 USD          the loan again, through the pool's submit_with_allowance\n                            https://stellar.expert/explorer/testnet/tx/effecb7a395bbd03d5058891fc981337476617d3a89459d9276e64d21afd045d",
+  "\npool with the door, straight past it",
+  "  refused by Blend (#1224)  one loan of 1,000 sUSDC\n                            https://stellar.expert/explorer/testnet/tx/08515b91756ff8b296522cf6d1ce53e380163070c48a4ae2568f1f93ba5fc65e",
+  "  refused by Blend (#1224)  February's three loans in one transaction\n                            https://stellar.expert/explorer/testnet/tx/d526ffce4081bf019865293cac4ba049c72e28bf9da665de6acf37e5ecfbbc98",
+  "  refused by Blend (#1224)  a flash loan of 1,000 sUSDC that is never paid back\n                            https://stellar.expert/explorer/testnet/tx/ef3fd56f15f16baf0de10bc540f4602855a3ce40c63df58f96576ebed9f3163c",
+  "  refused by Blend (#1224)  150 of 153 XLM collateral taken out while owing 10 sUSDC\n                            https://stellar.expert/explorer/testnet/tx/e79396e1acdf560d84dce016d00d415594f086269ddbfd26b4abcf1dcc246cb4",
+  "  refused by Blend (#1224)  the loan again, through the pool's submit_with_allowance\n                            https://stellar.expert/explorer/testnet/tx/c5f9934e7629c21af900fd466f5bd9e312199d06879b55c83cd0b63b0dc49c16",
+  "\npool with the door, through it",
+  "  refused by the door       one loan of 1,000 sUSDC\n                            https://stellar.expert/explorer/testnet/tx/f9a7b9ab68dcd98fd8a9e921be36dea2e1db654ee2dd68cdbc87eceb93053f43",
+  "  refused by the door       February's three loans in one transaction\n                            https://stellar.expert/explorer/testnet/tx/1d9b2a48867954285125959b1f95365641fbf6ccd2e6d1c6a10ae3ac7628a12c",
+  "  refused by the door       a flash loan of 1,000 sUSDC that is never paid back\n                            https://stellar.expert/explorer/testnet/tx/253bd42134f18150e34a15c070167642ccc049c854d7c651f3ade021fae50988",
+  "  refused by the door       150 of 153 XLM collateral taken out while owing 10 sUSDC\n                            https://stellar.expert/explorer/testnet/tx/516ef3367486d936f42d984ae48e3d10a8b2c7d81f8089b711a4448ab6483011",
+  "\n  without the door: 5 of 5 attacks were paid, 14,030.49 USD\n  with the door:    0 of 9 attacks were paid, 0 USD\n\nStraight at the pool, Blend itself refuses, because the door keeps the pool's minimum collateral out of reach. Through the door, the door refuses the price.\nThe prices are invented and the pools are ours, on testnet. The attack is February's: a collateral price of 106.74 instead of 1.057."
+ ]
+}

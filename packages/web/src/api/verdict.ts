@@ -1,5 +1,4 @@
 // GET /api/verdict?pool=C...: what the frozen rule says about a mainnet pool's prices right now. Reads only. No key, no secret, nothing is sent.
-import type { IncomingMessage, ServerResponse } from "node:http";
 import { nativeToScVal, StrKey, xdr } from "@stellar/stellar-sdk";
 import { addr, Chain, MAINNET_RPC_BACKUP } from "../../../census/src/chain";
 import { BACKSTOP_V2, EXTRA_BACKSTOPS, KNOWN_V2_POOLS, type PoolRow, type Reserve, STATUS_NAMES, usablePrice } from "../../../census/src/pool";
@@ -10,12 +9,11 @@ import thresholdsJson from "../generated/thresholds.json";
 import type { FixedExample, Thresholds } from "../lib/data";
 import { decide, type RefPrice, rescale, type Round } from "../lib/decide";
 import { poolPolicies, reserveName } from "../lib/policies";
+import { type Answer, inTime, Late, serve } from "./serve";
 
 const thresholds = thresholdsJson as unknown as Thresholds & { sha256: string };
 const fixed = fixedJson as unknown as FixedExample | null;
 export const DEFAULT_POOL = KNOWN_V2_POOLS["FixedV2.1"];
-/** Vercel stops the function at 30 s (scripts/build-output.mjs). This leaves time to say so. */
-const DEADLINE_MS = 22_000;
 /** A public node further behind than this can't say what is happening now. */
 const MAX_LAG_SECS = 90;
 
@@ -27,10 +25,8 @@ interface AssetVerdict {
   second_source: { contract: string; name: string | null; price: number | null; required: boolean } | null;
   distance_from_median_pct: number | null; distance_from_second_source_pct: number | null;
 }
-export interface Answer { status: number; body: Record<string, unknown>; cache?: boolean; headers?: Record<string, string> }
 
 class NotAPool extends Error {}
-class Late extends Error {}
 
 const assetVal = ([kind, id]: FeedAsset) => xdr.ScVal.scvVec([xdr.ScVal.scvSymbol(kind), kind === "Stellar" ? addr(id) : xdr.ScVal.scvSymbol(id)]);
 const pct = (bps: number) => bps / 100;
@@ -148,30 +144,16 @@ export async function answer(method: string, url: string, o: { transport?: Trans
   if ([...q.keys()].some((k) => k !== "pool") || q.getAll("pool").length > 1) return failed(400, "bad_request", "The only parameter is pool, given once.");
   const pool = q.get("pool") ?? DEFAULT_POOL;
   if (pool.length !== 56 || !StrKey.isValidContract(pool)) return failed(400, "bad_address", "pool must be a contract address: C and 55 more letters and digits.");
-  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    const late = new Promise<never>((_, no) => { timer = setTimeout(() => no(new Late()), o.deadlineMs ?? DEADLINE_MS); });
     const c = new Chain(o.transport ?? liveTransport({}, 4, MAINNET_RPC_BACKUP));
-    return { status: 200, cache: true, body: await Promise.race([judgeAll(c, pool, o.clock ?? (() => Date.now() / 1000)), late]) };
+    return { status: 200, cache: true, body: await inTime(judgeAll(c, pool, o.clock ?? (() => Date.now() / 1000)), o.deadlineMs) };
   } catch (e) {
     if (e instanceof NotAPool) return failed(404, "not_a_pool", "No Blend v2 pool factory says it made this contract.");
     if (e instanceof Late) return failed(504, "timeout", "Mainnet took too long to answer. Try again.");
     // The cause goes to the log, not to the caller: it can hold a node's own error text.
     console.error("verdict:", (e as Error)?.message);
     return failed(503, "read_failed", "Mainnet could not be read, so nothing was judged. Try again.");
-  } finally {
-    clearTimeout(timer);
   }
 }
 
-export default async function handler(req: IncomingMessage, res: ServerResponse) {
-  const a = await answer(req.method ?? "GET", req.url ?? "/");
-  res.statusCode = a.status;
-  const headers: Record<string, string> = {
-    "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS", "Content-Type": "application/json; charset=utf-8", "X-Content-Type-Options": "nosniff",
-    // Vercel's network keeps a good answer for a minute. A failure is never kept.
-    "Cache-Control": a.cache ? "public, max-age=0, s-maxage=60" : "no-store", ...a.headers,
-  };
-  for (const [k, v] of Object.entries(headers)) res.setHeader(k, v);
-  res.end(a.status === 204 || req.method === "HEAD" ? undefined : JSON.stringify(a.body, null, 2));
-}
+export default serve(answer);

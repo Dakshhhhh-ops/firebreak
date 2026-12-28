@@ -12,6 +12,7 @@ The question: was the rule built to fit the attack it is shown on? Partly. The m
 | `real-loans/` | Every loan three mainnet pools gave from 17 to 27 December 2026, judged by the rule, and a test of a limit per hour. |
 | `attacks-elsewhere/` | How often a wrong price cost a lending protocol money since 2020, and what the rule says to the 20 largest cases. |
 | `lenders/` | How many of the lenders who were paid back in February 2026 lend on Blend-type pools again. |
+| `worst-price/` | What it costs and stops if a loan must also be covered at the worst prices of the last 95 minutes: the same real loans, and 16 of the attacks elsewhere. |
 | `settings/` | The same rule with 98 settings on data we already knew. Many do better there than ours. No new evidence that the rule works. |
 
 ```sh

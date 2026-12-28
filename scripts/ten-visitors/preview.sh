@@ -7,7 +7,7 @@ here=$(git rev-parse --show-toplevel) there=${RUNNER_TEMP:-/tmp}/preview
 if [ -z "$1" ]; then
   mkdir -p "$there"
   git fetch -q --depth 1 origin refs/heads/main
-  for f in testnet-door testnet; do git show "FETCH_HEAD:deployments/$f.json" > "$there/$f.json"; done
+  for f in testnet-worst-visitors testnet-door testnet; do git show "FETCH_HEAD:deployments/$f.json" > "$there/$f.json"; done
   [ -z "${GITHUB_ENV:-}" ] || echo "FIREBREAK_DEPLOYMENTS=$there" >> "$GITHUB_ENV"
   exit
 fi
@@ -18,7 +18,7 @@ echo "The site at $(git log -1 --format='%H %s')"
 version="branch $1, commit $(git rev-parse --short HEAD), not online yet"
 if [ -n "${2:-}" ]; then
   git fetch -q --depth 1 origin "refs/heads/$2"
-  git show FETCH_HEAD:deployments/testnet-door.json > deployments/testnet-door.json
+  for f in testnet-worst-visitors testnet-door; do git show "FETCH_HEAD:deployments/$f.json" > "deployments/$f.json"; done
   version="$version, with the test pools of branch $2, commit $(git rev-parse --short FETCH_HEAD)"
 fi
 npm ci --no-audit --no-fund --ignore-scripts --prefix packages/sdk
