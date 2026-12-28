@@ -9,7 +9,7 @@ import { attackOf, attackPicture, day, dollars } from './attack-picture.ts';
 import type { DoorRecord } from './door-lib.ts';
 import { liveBlock, marketFacts, poolsTable } from './market-facts.ts';
 import type { TwinPool, Twins, TwinStep, TxEntry } from './lib.ts';
-import { count as elsewhere } from '../eval/attacks-elsewhere/count.ts';
+import { compute, count as elsewhere } from '../eval/attacks-elsewhere/count.ts';
 import { inWords, stopsOn } from '../packages/web/src/lib/tour.ts';
 import type { WorstRecord } from './worst-price-log.ts'; // only the type, because that program runs when it is loaded
 
@@ -319,6 +319,8 @@ function facts(): string[] {
   const patch = read('examples/blend-ui/lock.patch').split('\n');
   const copied = json('eval/browser-tests/real-copy.json') as { stories: number; calls: number; different: number };
   if (copied.different) throw new Error('README.md says that Stellar\'s own host gave the same answers as the copy of a real pool, and eval/browser-tests/real-copy.json says otherwise');
+  const thefts = compute().rows, replayed = thefts.filter((r) => r.v.loans), stopped = replayed.filter((r) => r.v.answer === 'refused by the jump rule');
+  const [, predicted] = read('eval/big-tests/README.md').match(/^\| ([\d,]+) \| One request to the contracts/m)!; // eval/big-tests/count.ts --check adds it up from the saved lines
   const [, logEnds] = read('scripts/attack-log.ts').match(/ENDS_AT = '(.+?)'/)!;
   const stops = stopsOn([...read('packages/web/src/App.tsx').matchAll(/^  (\w+): \{ name: /gm)].map((m) => m[1])), steps = `${stops.length} steps, ${inWords(stops.reduce((n, s) => n + s.seconds, 0)).toLowerCase()}`;
   return [
@@ -342,6 +344,7 @@ function facts(): string[] {
     `${read('CLAIMS.md').match(/(\d+) checks, 0 failed/)![1]} ok, 0 failed`,
     `Of the ${rounds.length.toLocaleString('en-US')} rounds until ${utc(new Date(watched * 1000).toISOString())}, we saw ${rounds.filter((r) => !r.backfilled).length} live`,
     `${patch.filter((l) => /^\+(?!\+\+ )/.test(l)).length} lines in ${patch.filter((l) => l.startsWith('diff --git')).length} files`,
+    `${replayed.length} of the ${thefts.length} largest have prices to replay`, `refuses ${stopped.length}, ${stopped.filter((r) => !r.v.loans!.every((l) => l.refused)).length} of them only in part, and lets ${replayed.length - stopped.length} through`, `${predicted} simulated loan requests`,
     `${copied.stories} stories with ${copied.calls} calls`, `${adapter} added lines`, `library of ${read('packages/adapter/src/index.ts').trimEnd().split('\n').length} lines`,
     // Not in a file of ours. Checked by hand, and each has its link or command and its row in CLAIMS.md.
     '514 payments', '27 February 2026', '59,619,554.85 XLM', '982,541.44 USDC', '13,323.03 EURC', '59,329,560.1 XLM', '22 December 2026', '24 December 2026', '$120,000', '$42,500', 'July 2026', '9 November 2026',
