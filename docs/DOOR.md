@@ -18,6 +18,21 @@ Blend has a setting called `min_collateral`: the least collateral that somebody 
 4. If the prices pass, or none has to, it sets the owner's normal number, passes the request on, and sets the largest number again. All of this is one transaction. If any part fails, all of it is undone.
 5. If a price doesn't pass, the number stays where it is. The door still offers the request to the pool, because a request that ends without debt works anyway. If the pool refuses it, the door answers `Refused` with the asset and the reason, and records an event. The transaction itself succeeds, so the record stays on the ledger.
 
+```mermaid
+sequenceDiagram
+    participant B as Borrower
+    participant D as The lock
+    participant P as Blend pool
+    Note over P: Closed. A loan straight<br/>at the pool fails.
+    B->>D: ask for a loan
+    Note over D: Do both price sources agree?<br/>Is there room under the ceiling?
+    D->>P: lower the number: open
+    D->>P: pass the loan on
+    P->>B: the money
+    D->>P: raise it again: closed
+    Note over B,P: One transaction. If any step fails, all of it is undone.
+```
+
 Nobody can slip in between steps 3 and 4. Soroban, Stellar's contract system, refuses any call back into a contract that is still running, and both the pool and the door are. Blend makes its own check before the receiver of a flash loan gets control, so a borrower can't change a price in between either.
 
 | Request | Straight to the pool | Through the door |

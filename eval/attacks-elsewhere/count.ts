@@ -32,19 +32,19 @@ export function count() {
 }
 
 /** The frozen rule on the 19 five-minute marks before a loan and the price read for the loan. */
-function ask(at: number, marks: (string | null)[], read: string, tx: string, size: number): Loan {
-  const row: Round[] = [read, ...marks].map((p, k) => ({ price: BigInt(p ?? 0), ts: at - STEP * k })), v = decide(at, row, [], frozen);
+function ask(at: number, marks: (string | null)[], read: string, tx: string, size: number, rule = decide): Loan {
+  const row: Round[] = [read, ...marks].map((p, k) => ({ price: BigInt(p ?? 0), ts: at - STEP * k })), v = rule(at, row, [], frozen);
   return { at, tx, size, refused: v.reason !== "Ok", reason: v.reason, before: Number(v.median), read: Number(v.current) };
 }
 const nearer = (a: string, b: string, m: string) => { const d = (x: string) => Math.abs(Number(x) / Number(m) - 1); return d(a) < d(b) ? a : b; };
 
-/** Every loan of a case at the prices we read from the chain, saved in prices/. */
-export function loansOf(id: string): Loan[] {
+/** Every loan of a case at the prices we read from the chain, saved in prices/. eval/settings asks another `rule` than ours, and gives the prices before the 19 marks with `older`. */
+export function loansOf(id: string, rule = decide, older: (at: number) => string[] = () => []): Loan[] {
   if (id === "yieldblox-2026-02") {
     // Stellar's feed keeps its own five-minute rounds, so nothing has to be rebuilt.
     const rounds = text("../../fixtures/recorded-ledgers/yieldblox-2026-02-22.jsonl").trim().split("\n").map((l) => JSON.parse(l)).filter((r) => r.kind === "price" && r.symbol === "USTRY"), feb = february();
     return feb.list.map((l) => {
-      const v = decide(l.at, rounds.filter((r) => r.closed_at < l.at).map((r) => ({ price: BigInt(r.raw), ts: r.ts })).sort((a, b) => b.ts - a.ts), [], frozen), [p] = l.parts;
+      const v = rule(l.at, rounds.filter((r) => r.closed_at < l.at).map((r) => ({ price: BigInt(r.raw), ts: r.ts })).sort((a, b) => b.ts - a.ts), [], frozen), [p] = l.parts;
       return { at: l.at, tx: l.tx, size: (p.amount / 1e7) * (p.asset === "XLM" ? feb.xlm : 1), refused: v.reason !== "Ok", reason: v.reason, before: Number(v.median), read: Number(v.current) };
     });
   }
@@ -52,15 +52,15 @@ export function loansOf(id: string): Loan[] {
   if (p.rounds) {
     const at = (t: number) => p.rounds.filter((r: any) => r.ts <= t).at(-1)?.price ?? null;
     // Hedera's two loans are in USDC and WHBAR; the report has $6.6 and $2.4 million.
-    return p.loans.filter((l: any) => !own(id, l.pool)).map((l: any) => ask(l.ts, marksAt(l.ts).map(at), at(l.ts), l.tx, p.supply_before ? usd(p, l) : l.pool === "USDC" ? 6.6 : 2.4));
+    return p.loans.filter((l: any) => !own(id, l.pool)).map((l: any) => ask(l.ts, [...marksAt(l.ts).map(at), ...older(l.ts)], at(l.ts), l.tx, p.supply_before ? usd(p, l) : l.pool === "USDC" ? 6.6 : 2.4, rule));
   }
   return p.loans.flatMap((l: any) => {
-    const marks = l.marks.map((m: any) => m.price);
+    const marks = [...l.marks.map((m: any) => m.price), ...older(l.ts)];
     // In one transaction we don't weigh the loans against each other. CREAM's loans of the collateral itself, put back at once, are left out.
-    if (l.prices_in_the_transaction) return l.prices_in_the_transaction.filter((x: any) => !own(id, x.loan)).map((x: any) => ask(l.ts, marks, x.price, l.tx, 1));
+    if (l.prices_in_the_transaction) return l.prices_in_the_transaction.filter((x: any) => !own(id, x.loan)).map((x: any) => ask(l.ts, marks, x.price, l.tx, 1, rule));
     // A loan in a block: the source just before the block or just after it, whichever is nearer to the right price. In one transaction with the wrong price it is the one after.
     const read = id === "lodestar-2022-12" ? l.after_block : nearer(l.before_block, l.after_block, marks[9]);
-    return [ask(l.ts, marks, read, l.tx, Number(l.amount) * Number(l.price_of_borrowed))];
+    return [ask(l.ts, marks, read, l.tx, Number(l.amount) * Number(l.price_of_borrowed), rule)];
   });
 }
 const marksAt = (t: number) => Array.from({ length: 19 }, (_, k) => t - STEP * (k + 1));

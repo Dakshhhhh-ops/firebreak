@@ -8,13 +8,15 @@ import { cases, loansOf } from "./count.ts";
 const file = (f: string) => new URL(f, import.meta.url), zipped = (f: string) => gunzipSync(readFileSync(file(f))).toString();
 const frozen: DecideCfg = JSON.parse(readFileSync(file("../thresholds.json"), "utf8")).policy, STEP = 300, EARLIER = 19, DAY = 86400 / STEP;
 
-/** The rule at every mark but the first 19. Null where it can't judge. Newest price last. */
-export function refusals(prices: (string | null)[], cfg = frozen): (boolean | null)[] {
+/** The rule at every mark but the first 19. Newest price last. eval/settings asks another `rule` than ours, with more `earlier` prices. */
+export function verdicts(prices: (string | null)[], cfg = frozen, rule = decide, earlier = EARLIER) {
   return prices.slice(EARLIER).map((_, i) => {
-    const row: Round[] = prices.slice(i, i + EARLIER + 1).reverse().map((p, k) => ({ price: BigInt(p ?? 0), ts: -STEP * k })), { reason } = decide(0, row, [], cfg);
-    return reason === "Ok" ? false : reason === "Deviation" ? true : null;
+    const row: Round[] = prices.slice(Math.max(0, i + EARLIER - earlier), i + EARLIER + 1).reverse().map((p, k) => ({ price: BigInt(p ?? 0), ts: -STEP * k }));
+    return rule(0, row, [], cfg);
   });
 }
+/** Whether it refuses. Null where it can't judge. */
+export const refusals = (prices: (string | null)[]) => verdicts(prices).map(({ reason }) => (reason === "Ok" ? false : reason === "Deviation" ? true : null));
 /** Refused marks in a row are one time that the rule closed. A mark that can't be judged ends it. */
 export function summary(marks: (boolean | null)[]) {
   const judged = marks.filter((m) => m !== null).length, refused = marks.filter(Boolean).length, times: number[] = [];
