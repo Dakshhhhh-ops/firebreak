@@ -169,7 +169,7 @@ const TRIES = 5;
 const plain = (e: unknown) => {
   // The words of chain.ts for these numbers are about the engine. Here a number can come from any contract.
   const text = e instanceof Refused ? `The network answered with error ${e.code}. That was not refused by our rule.` : (e as Error)?.message ?? String(e);
-  return /fetch|network error|timeout|status code|aborted/i.test(text) ? "The test network can't be reached right now." : text;
+  return /fetch|network error|timeout|status code|aborted/i.test(text) ? "Stellar's test network doesn't answer right now. That has nothing to do with our lock." : text;
 };
 
 /** Does every step that isn't done, each as soon as what it needs is there. `book`: where the marks are kept. If one fails for good, the others that are on their way are waited for. */

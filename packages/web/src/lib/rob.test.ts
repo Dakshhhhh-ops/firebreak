@@ -36,7 +36,7 @@ vi.mock("./chain", () => {
     buy: async (who: string, asset: { code: string }, amount: string, memo: string) => { expect([asset.code, amount]).toEqual(["sUSTRY", "20"]); net.s.marks.push(memo); await sleep(5000); net.s.holds.add(who); },
     throwawayKey: async (role: string) => { if (!net.s.online) throw new TypeError("Failed to fetch"); return `G${role}`; },
     exists: async (who: string) => net.s.reachable && net.s.funded.has(who),
-    fund: async (who: string) => { if (who === net.s.poor) throw new Error("Friendbot, the testnet faucet, didn't answer. Try again in a minute."); await sleep(5000); net.s.funded.add(who); return "f"; },
+    fund: async (who: string) => { if (who === net.s.poor) throw new Error("Stellar's faucet, which gives out the test money, doesn't answer right now. That has nothing to do with our lock. Try again in a minute."); await sleep(5000); net.s.funded.add(who); return "f"; },
     ledgerTime: async () => now(),
     simulate: async (c: string, fn: string, args: string[]) => {
       if (!net.s.reachable) throw new TypeError("Failed to fetch");
@@ -201,7 +201,7 @@ test("without a faucet or a network nothing is sent, and the reason is there", a
   const offline = await visit();
   net.s = { ...net.start(), reachable: false };
   const lost = await visit();
-  for (const x of [offline, lost]) expect(x.run).toMatchObject({ stage: "over", trouble: "The test network can't be reached right now." });
+  for (const x of [offline, lost]) expect(x.run).toMatchObject({ stage: "over", trouble: "Stellar's test network doesn't answer right now. That has nothing to do with our lock." });
   expect([...dry.sent, ...offline.sent, ...lost.sent]).toEqual([]);
 });
 

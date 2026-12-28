@@ -5,6 +5,7 @@ name: newcomer
 # Test network only. No key and no secret: the site makes two throwaway keys, as for every visitor.
 on:
   workflow_dispatch:
+  workflow_call: # for the trial on a side branch
   schedule:
     - cron: "52 * * * *"
 permissions: {}
@@ -33,7 +34,7 @@ jobs:
       # Also when something above has failed: a run that broke off is a failure in the list.
       - if: always()
         run: |
-          [ -s "$LOG" ] || printf '{"at":"%s","ok":false,"why":"the robot could not start or did not finish","seconds":0,"open":null,"locked":null,"site":"unknown","job":"%s"}\n' "$(date -u +%FT%TZ)" "$JOB" > "$LOG"
+          [ -s "$LOG" ] || printf '{"at":"%s","ok":false,"cause":"robot","why":"the robot could not start or did not finish","seconds":0,"open":null,"locked":null,"site":"unknown","job":"%s"}\n' "$(date -u +%FT%TZ)" "$JOB" > "$LOG"
           bash scripts/attack-job.sh publish "$LOG"
         env:
           ATTACK_LOG: newcomer

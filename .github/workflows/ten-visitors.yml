@@ -8,7 +8,7 @@ on:
     inputs:
       what:
         type: choice
-        options: [round, trouble]
+        options: [round, trouble, newcomer]
         default: round
       branch:
         description: Try this branch's site before it goes online
@@ -28,6 +28,11 @@ env:
   MINUTES: 15 # until the big button: installing three browsers and building a site takes up to eight, and the visitors come one after another
   LOOK: ${{ contains(github.event.head_commit.message, '[look]') }}
 jobs:
+  newcomer: # for the trial on a side branch
+    if: inputs.what == 'newcomer'
+    permissions:
+      contents: write
+    uses: ./.github/workflows/newcomer.yml
   # [one request] in the message: asks for the start page a single time and says what came back.
   one-request:
     if: contains(github.event.head_commit.message, '[one request]')
