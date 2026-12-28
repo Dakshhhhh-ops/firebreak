@@ -64,6 +64,8 @@ For XLM, USDC and EURC there are sources we have tested. For any other asset you
 - The second price comes from RedStone. At all 13,691 rounds from 10 November to 27 December 2026 the lock would have allowed all three assets. Before that, RedStone wrote USDC's price too rarely. The limits in the file come from this test, and `node eval/second-sources/recompute.ts` repeats it.
 - Better take Chainlink as a further one. If RedStone falls silent, the lock stays open. But then one source that agrees is enough, so a cheat can choose the weaker one. The script takes one second source. [`policies.json`](../eval/second-sources/policies.json) has both, as the call `set_policy` takes them.
 
+One setting is a real choice, `require_ref`. The file has it on for XLM and off for the other two. On, the second price decides alone. In [a test with ten simulated users](https://github.com/Dakshhhhh-ops/firebreak/blob/a0865e6/docs/TEN-USERS.md#the-two-long-runs), that refused 0 of 1,389 honest requests while both prices were right, and off it refused 165 of 1,562. But on, the lock believes two lying sources at once. Off, their lie has to last a while first.
+
 **Know this about the pool's own price before you sign call 3.** It comes from trades on Stellar's exchange, the kind of source that was wrong in February. If somebody pushes it, the lock refuses the loans. A liquidation at that price can still start, because the lock doesn't see liquidations.
 
 **And for this feed a USDC is always worth 1,** because it counts in USDC. If USDC really fell to $0.90, RedStone would say so, and the lock would stop loans, and taking out collateral, for everybody in debt who holds or owes USDC there. It would not correct the price. The pool would still value USDC at 1 and wouldn't liquidate loans that USDC no longer covers. The lenders would carry that loss. If that is too much for you, give the pool another price from the start, for example a guarded feed, and put the lock on top.
@@ -76,7 +78,9 @@ For XLM, USDC and EURC there are sources we have tested. For any other asset you
 
 In ten days of real requests, 5% would have let 97 of 102 loans pass on the two pools above $100,000. On a pool of $37,577 it would have refused 40 requests, most of them people taking out collateral. So a small pool needs more, at least the largest loan you want to give. `node eval/real-loans/recompute.ts` counts this again, also for 2% and 10%.
 
-The ceiling doesn't grow with your pool. Raise it with `set_rule`, which counts at once. That is also your way out if somebody [uses it up on purpose](DOOR.md#using-it-up-on-purpose), which costs them almost nothing and blocks new loans for one to two hours.
+The ceiling doesn't grow with your pool. Raise it with `set_rule`, which counts at once. That also ends a blockade: anybody can [use the ceiling up on purpose](DOOR.md#using-it-up-on-purpose), for almost nothing, and block new loans for one to two hours.
+
+**But a higher ceiling raises what you can lose by the same amount.** In [the same test](https://github.com/Dakshhhhh-ops/firebreak/blob/a0865e6/docs/TEN-USERS.md#what-went-wrong), honest loans had used up a ceiling of 10,000 sEURC, and the owner raised it to 24,842. Then both sources lied, and an attacker took 12,590. So look at both prices yourself before you raise it, and lower it again afterwards.
 
 ## What it costs
 
