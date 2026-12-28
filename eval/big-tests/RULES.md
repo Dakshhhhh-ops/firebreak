@@ -1,0 +1,61 @@
+# Big tests: the rules, written before the first result
+
+Written on 28 December 2026 and pushed before any of these tests ran. A change after that gets a dated note at the end.
+
+**The questions.** On every price that we have saved, how often would the lock's price rule refuse, and how often wrongly? Was there a moment in 13 months at which a sudden lie of every price source would have paid? What do honest people lose? Do our tests notice a mistake in the contracts that nobody chose by hand?
+
+**What we knew before.** We chose the rule and its numbers, and had already counted [its refusals](../README.md) on most of these prices. We knew from [98 settings](../settings/README.md) that looser ones close less often. From the tests of the [worst-price rule](https://github.com/Dakshhhhh-ops/firebreak/blob/worst-price/docs/WORST-PRICE.md) we expect that a lie which fills its whole window of 20 rounds pays. So these tests are not blind. New is that they leave out no moment.
+
+## The prices
+
+Every price in `crates/backfill/data`, November 2025 to December 2026: Reflector's feed of Stellar's exchange, its feed of large exchanges, and the feed of one issuer for its own three tokens. A **moment** is one asset on one feed in one round, five minutes long, with a price. About 4.3 million. Until late February 2026 the first feed repeated the last price when nothing traded, so we also say how many differ from the one before. Neighbouring moments are alike. They are not independent samples, and we give no error margins that pretend it.
+
+Not used: RedStone's and Chainlink's prices, because they come at irregular times and the rule wants five-minute rounds.
+
+## 1. Every saved price
+
+- **One unit:** one real price, judged by the rule with the prices before it. No second source.
+- **Runs on:** `decide()` from `firebreak-core`, the function that the contract calls, built natively.
+- **Counts:** passes, refused, can't be judged. Then the same for the 98 settings of [eval/settings](../settings/RULES.md). For 25 and 38 earlier prices a wrapper picks the middle one, as there.
+- **A wrong refusal:** the four bad prices that we had checked by hand are right refusals. **Every other refusal counts as wrong**, although some were surely right. Where the same asset had a price on another feed at that moment, we also say how often it agreed with the refused price within 6.9%. Those are wrong for certain.
+- **The other side:** for each setting also a lie on the judged feed alone, for one round, at every moment: 1.05, 1.1, 1.2, 1.5 and 2 times too high or too low. How often does it pass?
+- **If it goes badly:** if more than 1 in 100 prices is refused, or another setting is better on both sides, the page says so in its first lines. We don't change the setting.
+
+## 2. A sudden lie at every moment
+
+- **One unit:** one simulated lie: one moment, one false factor, one number of rounds. **Every** source shows the true price times 1.1, 1.2, 1.5, 2, 10 or 100 for 1 to 25 rounds, or divided by it, for a token that is borrowed. In the last of these rounds somebody asks for the largest loan. 300 lies at each moment that has 20 earlier rounds and enough after it, about 1.3 billion.
+- This is a grid. A thousand million sounds like more than it is: lies next to each other mostly give the same answer. So we always give the number of moments beside it.
+- **Four locks:** the present one and the one with the worst-price rule, each with a policy that refuses every jump, and with one that lets the second source decide, as in our pool on testnet.
+- **What we count:** the loan, against what the collateral was truly worth at that moment. The truth is the newest real price of the same feed. We use Blend's factors most friendly to a thief that we have seen in a real pool, 0.95 and 0.95. A lie **pays** if the loan is worth more than the collateral.
+- **Failure:** with the worst-price rule, a lie of fewer than 20 rounds pays. We say at how many moments, and why. For the present lock we expect that nearly every large lie pays when the second source decides, and we show that number beside it.
+- **Window:** the last 20 five-minute periods. If a price is missing there, the window is shorter. Reflector's published code looks further back over a gap, which helps the lock. We take the case that is worse for it.
+- **Runs on:** `decide()` as above, and for the worst-price rule on a copy of its arithmetic. Test 4 compares the copy with the contract.
+- No amounts for real pools, and no asset by name. A list of moments at which a lie would have paid is a list for thieves. Totals only.
+
+## 3. An honest loan at every moment
+
+- **One unit:** one simulated honest loan at true prices: at every moment of test 2, against the asset and of the asset, with 50, 80, 90, 95, 99 and 100% of what Blend allows. Twelve loans at each moment, about 50 million. The second source agrees.
+- **Failure:** every refusal is one. There is no limit that we call good. The page shows the share for each size and lock, the largest beside the smallest.
+- **Runs on:** the same as test 2.
+
+## 4. The same on the contract itself
+
+- **One unit:** one request for a loan, sent to the lock in front of Blend's own pool code, and answered. Set-up, prices and repayments don't count.
+- **What:** moments, factors, rounds and policies of tests 2 and 3, drawn at random. The copy names the largest loan that must pass. The contract is asked for one part in a million less, which has to pass, and one part in a million more, which has to be refused. The present lock is its deployed file. The lock with the worst-price rule is its contract source at commit `5055ffd`, built natively, since only that runs fast enough here.
+- **At least 1,000,000 requests.** Moments at which test 2 found that a short lie pays are asked as well, up to 20,000 of them, and counted apart.
+- **Seed:** from the hash of mainnet ledger 66234500, which doesn't exist yet.
+- **Failure:** one answer that differs from the copy. Then tests 2 and 3 are wrong until we know why. We publish the case.
+
+## 5. Mistakes that nobody chose
+
+- **One unit:** one small mistake that the public tool `cargo-mutants` makes by itself in the rule library, the policy engine, the guardian, the lock, and the new lines of the worst-price rule. For example `<` becomes `<=`, or a function returns nothing.
+- **Failure:** our tests stay green with the mistake in. Each such miss is listed, with a reason or with "a gap in our tests". Mistakes that don't compile don't count. Endless loops are noticed, but counted apart.
+- The contracts stay as they are, whatever comes out.
+
+## For all of them
+
+1. Numbers of different tests are never added up.
+2. A job that breaks off is listed, and runs again with the same input. The counting script fails if one is missing.
+3. A failure is published with its exact case, unless the case would name a real asset. Then without the name.
+4. "Simulated" stands next to every attack and every loan.
+5. If a test can't finish by 29 December 2026, 08:00 UTC, we say how far it came.
