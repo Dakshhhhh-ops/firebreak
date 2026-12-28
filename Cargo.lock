@@ -1148,6 +1148,7 @@ version = "0.1.0"
 dependencies = [
  "firebreak-core",
  "firebreak-fixtures",
+ "firebreak-policy",
  "soroban-sdk",
  "thin-market-oracle",
 ]
@@ -1898,15 +1899,6 @@ dependencies = [
  "ctutils",
  "hybrid-array",
  "num-traits",
-]
-
-[[package]]
-name = "not-a-pool"
-version = "0.1.0"
-dependencies = [
- "firebreak-policy",
- "soroban-sdk",
- "thin-market-oracle",
 ]
 
 [[package]]

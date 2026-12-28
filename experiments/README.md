@@ -6,7 +6,7 @@ Earlier ideas, kept because their tests still pass. **None of this is deployed, 
 |---|---|
 | [firebreak-native](firebreak-native/src/lib.rs) | A price source for a new Blend pool. It gives no price when two feeds disagree or when too little can be sold. [Six tests](firebreak-native/src/test.rs) with Blend's own pool code. |
 | [firebreak-review](firebreak-review/src/lib.rs) | A book in which a pool's owners record their decision about one incident, tied to the original evidence. |
-| [not-a-pool](not-a-pool/src/lib.rs) | A toy contract that is no lending pool and asks our price rule before it creates tokens. It is the example for [who reads prices](../docs/WHO-READS-PRICES.md). |
+| [not_a_pool](firebreak-native/tests/not_a_pool.rs) | A test with a toy contract that is no lending pool and asks our price rule before it creates tokens. It is the example for [who reads prices](../docs/WHO-READS-PRICES.md). |
 | [RISK-AND-NATIVE.md](RISK-AND-NATIVE.md) | The data and the reasoning behind the first one, and the [Risk page](https://firebreak-stellar.vercel.app/#/risk) that shows it. |
 
 What we use instead is the [lock](../docs/DOOR.md): it checks the price inside the loan and needs no price source of its own.
