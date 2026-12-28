@@ -10,6 +10,7 @@ const tools = {
   plan: ["Plan a pool", "M6 4h12v16H6zM9 4v-1h6v1M9 10l2 2 4-4M9 16h6"],
   check: ["Check a pool", "M16 16l5 5M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0M7 11l2 2 5-5"],
   app: ["For any app", "M4 4h7v7H4zM13 13h7v7h-7zM17 4v7M13.5 7.5h7M4 17h7M8 13.5l3 3.5-3 3.5"],
+  copy: ["A copy of a real pool", "M4 8h11v12H4zM9 8V4h11v12h-5M7 12h5M7 16h5"],
   live: ["Live demo", "M2 12h5l3-8 4 16 3-8h5"],
   proof: ["Proof", "M12 2l8 3v6q0 7-8 11-8-4-8-11V5zM8 11l3 3 5-5"],
   test: ["Run our tests", "M9 3h6M10 3v6L4.5 18.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3M7.5 15h9"],
@@ -17,6 +18,7 @@ const tools = {
   resilience: ["Resilience Lab", "M12 3v3m0 12v3M3 12h3m12 0h3M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0M9 15l2-4 4-2-2 4z"],
   risk: ["XLM market risk", "M3 20h18M5 16v-4m5 4V8m5 8v-6m5 6V4"],
   evidence: ["Evidence", "M3 7l9-4 9 4-9 4zM3 12l9 4 9-4M3 17l9 4 9-4"],
+  earlier: ["Earlier versions", "M4 6v5h5M4.6 11a8 8 0 1 1-.4 4M12 8v5l3 2"],
   limits: ["What gets through", "M12 3L2 20h20zM12 10v4m0 3v.1"],
 };
 

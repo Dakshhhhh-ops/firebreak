@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, expect, test, vi } from "vitest";
-import { inWords, linkTo, nextStop, stopAt, stopsOn } from "../lib/tour";
+import { inWords, linkTo, moreOn, nextStop, stopAt, stopsOn } from "../lib/tour";
 
 const kept = new Map<string, string>();
 vi.stubGlobal("localStorage", { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v) });
@@ -9,20 +9,24 @@ const { Run, TourBar } = await import("./Run");
 const { stepOf } = await import("./Rob");
 beforeEach(() => forget());
 
-const stops = stopsOn(["rob", "proof", "check"]), [rob, beat, proof, check] = stops;
+const PAGES = ["copy", "check", "plan", "open", "limits", "proof", "rob", "test"], stops = stopsOn(PAGES), more = moreOn(PAGES), [rob, beat, proof, copy] = stops;
 const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
-const hub = () => renderToStaticMarkup(<Run stops={stops} />), bar = (page: string, arg = "") => renderToStaticMarkup(<TourBar stops={stops} page={page} arg={arg} />);
+const hub = () => renderToStaticMarkup(<Run stops={stops} more={more} />), bar = (page: string, arg = "") => renderToStaticMarkup(<TourBar stops={stops} page={page} arg={arg} />);
 const hash = "a".repeat(64);
 
 test("a step whose page doesn't exist is not offered, so no button is dead", () => {
   expect(stopsOn(["overview", "proof"]).map((s) => s.id)).toEqual(["proof"]);
-  expect(stopsOn(["check", "plan", "open", "limits", "proof", "rob", "test"]).map((s) => s.id)).toEqual(["rob", "beat", "open", "test", "limits", "proof", "check", "plan"]);
-  expect(stops.map(linkTo)).toEqual(["#/rob", "#/rob/always", "#/proof", `#/check/${check.arg}`]);
+  expect([...stops, ...more].map((s) => s.id)).toEqual(["rob", "beat", "proof", "copy", "open", "test", "limits", "check", "plan"]);
+  expect(stops.map(linkTo)).toEqual(["#/rob", "#/rob/always", "#/proof", "#/copy"]);
+});
+
+test("the tour stays short", () => {
+  expect(stops.length).toBeLessThanOrEqual(4);
 });
 
 test("a newcomer sees every step with its time and what it sends, and nothing is marked", () => {
   const html = hub();
-  for (const s of stops) for (const x of [s.name, s.does, inWords(s.seconds), linkTo(s)]) expect(html).toContain(x);
+  for (const s of [...stops, ...more]) for (const x of [s.name, s.does, inWords(s.seconds), linkTo(s)]) expect(html).toContain(x);
   expect(html).toContain("Start the tour");
   expect(html).not.toMatch(/Done|What you did|again/);
 });
@@ -48,14 +52,15 @@ test("the tour's bar leads from step to step and ends at the list", () => {
   finish("rob", "You stole $98.57.");
   expect(text(bar("rob"))).toMatch(/^Step 1 of 4 You stole \$98\.57\. Next : Beat our lock/);
   expect(bar("rob", "always")).toContain('href="#/proof"');
-  expect(text(bar("check", "CELSEWHERE"))).toContain("Step 4 of 4");
-  expect(bar("check")).toContain('href="#/run"');
+  expect(text(bar("copy"))).toContain("Step 4 of 4");
+  expect(bar("copy")).toContain('href="#/run"');
+  expect(text(bar("check"))).toMatch(/^Your tour is waiting/);
   expect(bar("run")).toBe("");
   expect(text(bar("door"))).toMatch(/^Your tour is waiting Next : Beat our lock/);
 });
 
 test("the next step, and the step of an address", () => {
-  expect([nextStop(stops, rob, {}), nextStop(stops, check, {}), nextStop(stops, undefined, { rob: 1, beat: 1 })]).toEqual([beat, undefined, proof]);
+  expect([nextStop(stops, rob, {}), nextStop(stops, proof, {}), nextStop(stops, undefined, { rob: 1, beat: 1 }), nextStop(stops, copy, {}), nextStop(stops, rob, { beat: 1 })]).toEqual([beat, copy, proof, undefined, proof]);
   expect([stopAt(stops, "rob", "all"), stopAt(stops, "rob", "always"), stopAt(stops, "door", "")]).toEqual([rob, beat, undefined]);
 });
 

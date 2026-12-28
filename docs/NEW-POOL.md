@@ -4,7 +4,7 @@
 
 **First the limits.** We have run it only on the test network and on copies of real pools. Nobody outside the project has audited it. No pool uses it, and nobody has asked us for it. We have never sent these calls on the main network. Don't put other people's money behind it before an audit.
 
-**Try your own settings first:** [one command](TEST-YOUR-POOL.md) plays outage, stale, falling and false prices on a test copy of the pool you plan, with and without the lock.
+**Try your own settings first.** [The quick test](https://firebreak-stellar.vercel.app/#/plan) runs in your browser, and [another page](https://firebreak-stellar.vercel.app/#/open) opens a test pool with the lock in under a minute. [One command](TEST-YOUR-POOL.md) plays outage, stale, falling and false prices on a test copy of the pool you plan, with and without the lock.
 
 The lock is a contract, [`firebreak-door`](DOOR.md), in its build with the worst-price rule. The long tests that this page quotes, with ten users and with two wrong sources, ran with the lock before that rule. It becomes the admin of your pool, and you own the lock.
 

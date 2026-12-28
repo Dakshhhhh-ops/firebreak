@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
-  Address, Chain, Mode, RequestType, TESTNET_HORIZON, busy, envelopeMatches, evidenceHash, onChainError, readIncident, scValToNative, sha256, sleep, xdr, type EvidenceInput, type Incident, type Sent,
+  Address, Chain, Keypair, Mode, RequestType, TESTNET_HORIZON, busy, envelopeMatches, evidenceHash, onChainError, readIncident, scValToNative, sha256, sleep, xdr, type EvidenceInput, type Incident, type Sent,
 } from '../packages/sdk/src/index.ts';
 import { DEPLOYMENTS, EVIDENCE, FIXED_V2, RECORD, ROOT, callOf, creationOf, loadRecord, type ContractEntry, type Record_, type TxEntry } from './lib.ts';
 import { loadEvidence } from './evidence.ts';
@@ -503,11 +503,12 @@ else {
       return got === want ? null : `${view} is ${got}`;
     });
     await attempt('status_admin: the owner needs 4 of 7 signatures', async () => {
-      const a = await (await busy(() => fetch(`${TESTNET_HORIZON}/accounts/${multisig.account}`))).json() as { thresholds: Record<string, number>; signers: { key: string; weight: number }[] };
+      // From the ledger itself, by the RPC server: Horizon's page for accounts answered 500 for hours on 28 December 2026.
+      const a = await busy(() => chain.server.getAccountEntry(multisig.account)), [own, low, med, high] = a.thresholds.value;
+      const raw = (key: Uint8Array) => Buffer.from(key).toString('hex'), known = new Set(multisig.signers.map((k: string) => raw(Keypair.fromPublicKey(k).rawPublicKey())));
       const able = a.signers.filter((s) => s.weight > 0);
-      const { low_threshold: low, med_threshold: med, high_threshold: high } = a.thresholds;
-      const same = able.length === 7 && able.every((s) => s.weight === 1 && multisig.signers.includes(s.key));
-      return same && low === 4 && med === 4 && high === 4 ? null : `thresholds ${low}/${med}/${high}, signers ${able.map((s) => s.weight)}`;
+      const same = own === 0 && able.length === 7 && able.every((s) => s.weight === 1 && s.key.type === 'signerKeyTypeEd25519' && known.has(raw(s.key.ed25519.value)));
+      return same && low === 4 && med === 4 && high === 4 ? null : `thresholds ${low}/${med}/${high}, own key ${own}, signers ${able.map((s) => s.weight)}`;
     });
   }
   if (rec.twins) {

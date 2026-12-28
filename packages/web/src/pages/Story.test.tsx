@@ -1,26 +1,19 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
-import doorJson from "../generated/door.json";
-import worstJson from "../generated/worst.json";
-import { asDoor, worstStory } from "../lib/door";
-import { usd } from "../lib/format";
 import { Stop } from "./Stop";
 import { Story } from "./Story";
 import { type Needs, WhoNeedsIt } from "./WhoNeedsIt";
 
-test("the start page is about the lock: its headline, its button, its recorded loans, how it works, who it is for, what it can't do. The stop has its own page", () => {
-  const run = asDoor(doorJson)!.run!, worst = worstStory(worstJson), lent = (at: "open" | "door" | "straight") => run.loans.reduce((n, l) => n + l[at].usd, 0);
-  const html = renderToStaticMarkup(<Story />), plain = (h: string) => h.replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " "), text = plain(html);
+test("the start page is about the present lock: what it is, its buttons, what is new, what it can't do. Earlier versions are one link", () => {
+  const html = renderToStaticMarkup(<Story />), plain = (h: string) => h.replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " "), text = plain(html);
   // The words are the README's too.
-  expect(text).toContain(" Thieves fake a price to borrow millions. Firebreak checks it before the money leaves. To borrow from a lending pool, you leave something valuable as security, called collateral. If its price is faked, the pool lends far more than it is worth. In February that took $10.87 million from one pool on Stellar. Firebreak is a lock for such pools. Inside each loan it compares two price sources and looks at the last 20 prices. Set up as we describe , the pool refuses any loan that goes around the lock . Try to steal from it Play the recorded attack Pretend money, no wallet. Test network only, unaudited, used by no pool, and some lies get through . ");
-  expect(html.match(/href="#\/[^"]*"/g)!.slice(0, 3)).toEqual(['href="#/rob"', 'href="#/replay/play"', 'href="#/limits"']);
-  const door = text.indexOf(`Without Firebreak ${usd(lent("open"))} paid out With Firebreak ${usd(lent("door") + lent("straight"))} paid out A lock on the pool that opens only for a checked price.${worst ? " In our test both price sources suddenly lied, and the new lock paid nothing. When the lie lasted, it paid." : ` With both of its price sources false, it paid too: ${usd(run.loss!.usd)}.`} See every loan`);
-  expect(door).toBeGreaterThan(0);
-  const order = ["How does it work?", "minimum-collateral setting as a switch", "Against the 19 prices before it", "One attack.", "Without Firebreak", "Who needs it?", "Who can use it?", "With our library of 201 lines Blend&#x27;s own web app needed 8 more, without it 120 lines in 5 files.", "What can&#x27;t it do?", worst ? "Two price sources that keep lying get through." : "Two wrong price sources get through.", "742 were paid back at once. Of the 100 that stayed open it refused 6, at a ceiling of 5%", "No audit, no user.", "emergency stop"].map((x) => text.indexOf(x));
+  expect(text).toContain(" Thieves fake a price to borrow millions. Firebreak checks it before the money leaves. To borrow from a lending pool, you leave something valuable as security, called collateral. If its price is faked, the pool lends far more than it is worth. In February that took $10.87 million from one pool on Stellar. Firebreak is a lock for such pools. Inside each loan it compares two price sources and looks at the last 20 prices. Set up as we describe , the pool refuses any loan that goes around the lock . It can't freeze a pool in a crash: people can always repay, and liquidations go on. So a liquidation at a false price stays possible, too. Try to steal from it Play it all for me Pretend money, no wallet. Or attack a copy of a real pool . Test network only, unaudited, used by no pool, and some lies get through . ");
+  expect(html.match(/href="#\/[^"]*"/g)!.slice(0, 4)).toEqual(['href="#/rob"', 'href="#/rob/play"', 'href="#/copy"', 'href="#/limits"']);
+  const order = ["How does it work?", "minimum-collateral setting as a switch", "Against the 19 prices before it", "Who needs it?", "What can't it do?", "Two price sources that keep lying get through.", "Of 100 real loans, repeated on copies of two pools without their teams, it refuses 12: 6 at a ceiling of 5%", "No audit, no user.", "Test your plan", "Earlier versions"].map((x) => text.indexOf(x));
   expect(order).toEqual([...order].sort((a, b) => a - b));
   expect(order[0]).toBeGreaterThan(0);
-  expect(html).toContain('href="#/stop"');
-  expect(html).not.toContain("Play dry run");
+  expect(html).toContain('href="#/earlier"');
+  expect(text).not.toMatch(/old lock|new lock|first version|emergency stop|\bdoor\b/i);
   const stop = plain(renderToStaticMarkup(<Stop arg="" />));
   for (const x of ["The emergency stop, for pools that want no lock", "Play dry run", "How much time did the pool have?", "Who can stop a loan?", "What if the loan lands first?"]) expect(stop).toContain(x);
   expect(stop).not.toContain("needs full pool administration");

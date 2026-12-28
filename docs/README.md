@@ -1,6 +1,6 @@
 # Which page answers which question
 
-The [README](../README.md) is the short version. You need the pages below only for a closer look. In the detailed pages the lock is called the door, after its contract `firebreak-door`. The switch is its helper contract for pools that are already open. The emergency stop is an older, separate tool: it ends new loans after a bad price, and a prepared attacker [can be faster](RACE.md). We are not the other Stellar project called Firebreak.
+The [README](../README.md) is the short version. You need the pages below only for a closer look. In the code, and in file names, the lock is called `door`, after its contract `firebreak-door`. The switch is its helper contract for pools that are already open. The emergency stop is an older, separate tool: it ends new loans after a bad price, and a prepared attacker [can be faster](RACE.md). We are not the other Stellar project called Firebreak.
 
 | Your question | Page |
 |---|---|
@@ -15,8 +15,8 @@ The [README](../README.md) is the short version. You need the pages below only f
 
 | Your question | Page |
 |---|---|
-| I am opening a pool. What do I do? | [NEW-POOL.md](NEW-POOL.md) |
-| What would the pool I plan do at a missing, old or false price, with or without the lock? | [TEST-YOUR-POOL.md](TEST-YOUR-POOL.md), one command |
+| I am opening a pool. What do I do? | [Test your plan](https://firebreak-stellar.vercel.app/#/plan) in the browser, then [NEW-POOL.md](NEW-POOL.md) |
+| What would the pool I plan do at a missing, old or false price, with or without the lock? | [The quick test](https://firebreak-stellar.vercel.app/#/plan) in the browser, or [TEST-YOUR-POOL.md](TEST-YOUR-POOL.md), one command |
 | Who is it for first, and what speaks against it? | [FIRST-MARKET.md](FIRST-MARKET.md) |
 | Who needs it, and does it fit my open pool? | [WHO-NEEDS-IT.md](WHO-NEEDS-IT.md) |
 | How does it work, and what are all its limits? | [DOOR.md](DOOR.md) |
@@ -45,7 +45,9 @@ The [README](../README.md) is the short version. You need the pages below only f
 | What did you test, with what result, and how do I repeat it? | [VERIFICATION.md](VERIFICATION.md) |
 | How often is the price rule wrong? | [eval/README.md](../eval/README.md) |
 
-**The emergency stop**
+## Earlier versions
+
+The first lock compared the newest price with the ones before it and with a second source. When both sources told the same lie, it paid. [Its loans](PROOF.md#the-lock) and [the count of attacks on it](ATTACK-LOG.md) stay public. Before it came the emergency stop:
 
 | Your question | Page |
 |---|---|

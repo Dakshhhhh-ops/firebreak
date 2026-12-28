@@ -23,7 +23,7 @@ The four of 2026 hold $107.6 million, and one of them, Fixed v2.1, holds $107.0 
 
 ## The way in
 
-BLNT's guide tells teams to ["test outage, stale-price, depeg, and manipulated-market scenarios"](https://github.com/BLNT-Protocol/blnt-contracts-v3/blob/e4d32d2b3b4aaaf8012198c0e606707742228c0a/docs/POOL_DEPLOYMENT.md#3-pool-oracle) before anybody can borrow. [One command](TEST-YOUR-POOL.md) plays these four cases on a test copy of the pool you plan. [One page of ours](NEW-POOL.md) has every call for a new pool with the lock, on the test network. It also says when a better price source is enough.
+BLNT's guide tells teams to ["test outage, stale-price, depeg, and manipulated-market scenarios"](https://github.com/BLNT-Protocol/blnt-contracts-v3/blob/e4d32d2b3b4aaaf8012198c0e606707742228c0a/docs/POOL_DEPLOYMENT.md#3-pool-oracle) before anybody can borrow. [Test your plan](https://firebreak-stellar.vercel.app/#/plan) in the browser first. Then [one command](TEST-YOUR-POOL.md) plays these four cases on a test copy of the pool you plan. [One page of ours](NEW-POOL.md) has every call for a new pool with the lock, on the test network. It also says when a better price source is enough.
 
 Later come the two pools that lend today. There the lock checks new loans only, and [we tell their owners to wait for an audit](WHY-SIGN.md).
 
