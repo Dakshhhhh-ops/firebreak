@@ -11,7 +11,10 @@ use prices::{last, recorded, stories, stories_for_three, Pair, Story};
 use serde_json::{json, Value};
 use std::{
     collections::BTreeMap,
-    sync::atomic::{AtomicUsize, Ordering},
+    sync::{
+        atomic::{AtomicUsize, Ordering},
+        LazyLock,
+    },
 };
 use world::{cost, env, run, Design, GAP_BPS, MAX_AGE};
 
@@ -219,6 +222,9 @@ fn listed(names: &[&str], refusals: &[Refusals]) -> Vec<Value> {
     names.iter().zip(refusals).map(design).collect()
 }
 
+/// Read once: the file is opened and parsed each time.
+static FROZEN: LazyLock<DecideCfg> = LazyLock::new(|| frozen_policy().cfg);
+
 /// Why the door would refuse, with these second prices, each with the seconds for which it counts.
 fn door(
     now: u64,
@@ -229,7 +235,7 @@ fn door(
     let cfg = DecideCfg {
         ref_max_dev_bps: GAP_BPS,
         require_ref: strict,
-        ..frozen_policy().cfg
+        ..*FROZEN
     };
     let price = |&(Round { price, ts }, max_age): &(Round, u64)| RefPrice { price, ts, max_age };
     let seconds: Vec<RefPrice> = seconds.iter().map(price).collect();
