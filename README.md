@@ -94,7 +94,7 @@ bash scripts/verify.sh
 ## What we tested
 
 - 118,800 systematic calls at a false price, on Blend's own pool code: nobody who still owed something got a loan or collateral. 425,647 random calls by five people who set both prices: no loss was larger than the ceiling counted. Both ran on version 2 of the door. [What we tried](docs/DOOR-ATTACKS.md).
-- That version passes its 80 tests, and they catch all 61 mistakes that we [planted in it](docs/MUTANTS.md).
+- That version passes its 83 tests, and they catch all 61 mistakes that we [planted in it](docs/MUTANTS.md).
 - A program checked the rule and the door's arithmetic for every possible input within stated bounds: [what is proven and what isn't](docs/PROOFS.md).
 - 912 real loans, 760 of them flash loans paid back in the same transaction, from three pools on the main network, 17 to 27 December 2026: our rule would have refused 0. It could not judge 38 of them. [How](eval/real-loans/README.md). With RedStone or Chainlink as the second price, [all 910 requests](eval/second-sources/README.md) of the two pools that lend today would have passed.
 - Five checking tools made by others: 159 findings. We fixed 17 and left 142, for [reasons](docs/OUTSIDE-CHECKS.md) that nobody outside has checked.
