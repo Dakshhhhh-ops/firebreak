@@ -978,3 +978,5 @@ fn random_calls_take_nothing_that_covers_a_debt() {
     std::println!("{door} through the door, {direct} straight, {failed} failed, {left} left");
     assert!(door > 0 && direct > 0 && failed > 0 && left > 0); // or this shows nothing
 }
+
+mod review;

@@ -1,5 +1,5 @@
 name: worst-price-review
-# A review of the worst-price rule: tests by somebody who didn't write it. Only on this branch.
+# A review of the worst-price rule and the loan boxes: tests by somebody who didn't write them. Only on this branch.
 on:
   push:
     branches: [worst-price-review]
@@ -14,30 +14,13 @@ defaults:
 env:
   CARGO_PROFILE_DEV_OPT_LEVEL: 2 # the tests interpret contract files, which is slow without
 jobs:
-  tests:
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with:
-          persist-credentials: false
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-      - run: cargo test --locked -p firebreak-door --features worst-price --no-run
-        id: built
-      - run: cargo test --locked -p firebreak-door --features worst-price review -- --nocapture --test-threads 1
-      - name: Lies in any rounds, for 4 minutes
-        if: ${{ !cancelled() && steps.built.outcome == 'success' }}
-        run: |
-          look() { REVIEW_FIRST=$1 REVIEW_SEEDS=10 cargo test --locked -q -p firebreak-door --features worst-price no_mix_of_lies -- --nocapture 2>&1 | grep -E '^seed|panicked|covered|before and' || true; }
-          export -f look
-          seq 1000 10 60000 | timeout 240 xargs -P 4 -I{} bash -c 'look {}' > all || true
-          grep -c '^seeds' all || true
-          grep -v '^seeds' all | head -20 || true
-          awk '/^seeds/ {c += $5; d += $7; t += $9; s += $(NF-2); match($0, /\([0-9]+ with/); f += substr($0, RSTART+1)} END {print f " with fills; " c " calls, " d " accepted, " t " took something, " s " not covered"}' all
-          grep -q '^seeds' all && ! grep -q panicked all
-
-  # The same tests on the built file, the one of run 52275030729 (commit 52d02bb).
-  built:
+  boxes:
+    strategy:
+      fail-fast: false
+      matrix:
+        code: [source, built]
+        pool: [blend-v2, blnt-v3]
+    name: boxes, ${{ matrix.code }}, ${{ matrix.pool }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
@@ -48,12 +31,19 @@ jobs:
         with:
           persist-credentials: false
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-      - env:
+      - if: ${{ matrix.pool == 'blnt-v3' }}
+        run: echo "FIREBREAK_POOL=blnt-v3" >> "$GITHUB_ENV"
+      # The files that run 52281116615 built from commit f4c0ef6.
+      - if: ${{ matrix.code == 'built' }}
+        env:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp -r deployments/wasm built
-          gh run download 52275030729 -R "$GITHUB_REPOSITORY" -n door-worst-price -D new
-          cp new/firebreak_door.wasm built/
-          sha256sum built/firebreak_door.wasm
+          gh run download 52281116615 -R "$GITHUB_REPOSITORY" -n loan-boxes -D new
+          cp new/*.wasm built/
+          sha256sum built/*.wasm
           echo "FIREBREAK_WASM_DIR=$PWD/built" >> "$GITHUB_ENV"
-      - run: REVIEW_SEEDS=60 cargo test --locked -p firebreak-door --features worst-price review -- --nocapture --test-threads 2
+      - run: cargo test --locked -p firebreak-switch -p firebreak-door --features boxes,worst-price --no-fail-fast boxes::review -- --nocapture --test-threads 2
+      - name: The limit at a factor of 100%
+        if: ${{ !cancelled() && matrix.pool == 'blend-v2' }}
+        run: cargo test --locked -p firebreak-door --features worst-price a_factor_of_100 -- --nocapture

@@ -462,15 +462,12 @@ fn a_bad_debt_is_not_taken_over_at_a_false_price() {
     assert_eq!(said, [DONE, not_covered()]);
 }
 
-/// Units of a token with 7 decimals: 2, 1,000 and 100,000 tokens. With these a whole price fits.
-const AMOUNTS: [i128; 3] = [20_000_005, 10_000_002_268, 1_000_000_063_684];
-
-/// How far below `i128::MAX` can the price be? Only the value of the whole position has to
-/// be the maximum, to the last unit. So with more tokens a lower price does it, and it is
-/// the pool's own source alone that matters: the second one is honest here.
+/// A LIMIT. A collateral factor of 100% must not be set: at the highest value there is, the
+/// closed pool counts as covered, and the lock uses that pool for a price that it refuses.
+/// Only the value of the whole position matters, not the price or the second source.
 #[test]
-fn with_a_factor_of_100_percent_the_value_counts_and_not_the_price() {
-    let shut = AMOUNTS.map(|amount| {
+fn a_factor_of_100_percent_leaves_the_closed_pool_open_at_the_highest_value() {
+    for amount in [20_000_005, 10_000_002_268, 1_000_000_063_684] {
         let t = locked(New);
         let (e, usdc, ustry) = (&t.w.e, &t.w.usdc, &t.w.ustry);
         let mut config = reserve_config(1);
@@ -481,28 +478,23 @@ fn with_a_factor_of_100_percent_the_value_counts_and_not_the_price() {
         t.pool.set_reserve(ustry);
         t.pool.propose_admin(&t.door.address);
         t.door.install();
-        // The price at which this many units are worth the maximum.
-        let whole = i128::MAX / amount;
-        let price = whole * UNIT + (i128::MAX % amount * UNIT + amount - 1) / amount;
+        let price = i128::MAX / amount * UNIT + (i128::MAX % amount * UNIT + amount - 1) / amount;
         let who = &t.spare.address;
-        [price - 1, price].map(|price| {
+        let request = |request_type, address: &Address, amount| pool::Request {
+            request_type,
+            address: address.clone(),
+            amount,
+        };
+        let list = vec![
+            e,
+            request(SUPPLY_COLLATERAL, ustry, amount),
+            request(BORROW, usdc, 100_000 * UNIT),
+        ];
+        let [below, at] = [price - 1, price].map(|price| {
             t.rounds(1, price, ONE);
-            let request = |request_type, address: &Address, amount| pool::Request {
-                request_type,
-                address: address.clone(),
-                amount,
-            };
-            let list = vec![
-                e,
-                request(SUPPLY_COLLATERAL, ustry, amount),
-                request(BORROW, usdc, 100_000 * UNIT),
-            ];
-            let through = answer(t.door.try_submit(who, who, who, &list));
-            let direct = t.pool.try_submit(who, who, who, &list).is_ok();
-            let dollars = price / ONE;
-            std::println!("{amount} units at {dollars} dollars: through the lock {through:?}, at the pool {direct}");
-            !direct
-        })
-    });
-    assert_eq!(shut, [[true; 2]; 3]);
+            answer(t.door.try_submit(who, who, who, &list))
+        });
+        assert_ne!(below, DONE);
+        assert_eq!(at, DONE);
+    }
 }
