@@ -13,5 +13,5 @@ export function asRows(x: unknown): Row[] {
   return Array.isArray(rows) && rows.every((r) => r && (r.number === null || (text(r.number) && /\d/.test(r.number))) && text(r.words) && text(r.beside) && text(r.proof)) && rows.filter((r) => r.number === null).length === 1 ? rows : [];
 }
 export const rows = asRows(json);
-export const live: Row = rows.find((r) => r.number === null) ?? { number: null, words: "attacks paid by the pool with the lock", beside: "one false price source, our own test pools", proof: `${REPO}/tree/attack-log` };
+export const live: Row = rows.find((r) => r.number === null) ?? { number: null, words: "thefts paid by our test pool with the lock", beside: "one source faked, first version of the lock", proof: `${REPO}/tree/attack-log` };
 export const fact = (r: Row, n = r.number!): Fact => ({ n, words: r.words, beside: r.beside, href: /^https:/.test(r.proof) ? r.proof : `${REPO}/blob/main/${r.proof}` });

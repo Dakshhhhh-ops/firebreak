@@ -265,6 +265,40 @@ header.story-section { border:0; }
   .moves { grid-auto-flow:row; gap:4px; }
   .moves li { border-top:0; border-left:3px solid var(--line); padding:0 0 0 .625rem; }
 }
+
+/* The hub "Run it yourself", and the bar of the guided tour */
+.stops { list-style:none; padding:0; border-top:1px solid var(--line); counter-reset:stop; }
+.stops li { max-width:none; margin:0; display:grid; grid-template-columns:3rem minmax(0,1fr) auto; gap:8px 24px; align-items:center; padding:24px 0; border-bottom:1px solid var(--line); counter-increment:stop; }
+.stops li::before { content:counter(stop); display:grid; place-items:center; width:3rem; height:3rem; border:2px solid var(--held); border-radius:50%; font-size:1.25rem; font-weight:600; color:var(--held); }
+.stops li.done::before { content:"\2713"; background:var(--held); color:var(--on-accent); }
+.stops h2 small { color:var(--held); }
+.stops p { margin-top:4px; }
+.button.again { background:none; border:1px solid var(--border); color:var(--ink); }
+.did { background:var(--held-wash); border-radius:8px; padding:24px; margin-bottom:24px; }
+.did ul { list-style:none; padding:0; margin:12px 0; }
+.did li { max-width:none; margin:0; padding:8px 0; display:flex; flex-wrap:wrap; gap:4px 16px; align-items:baseline; }
+.tour-bar { position:sticky; bottom:0; z-index:2; display:flex; align-items:center; gap:12px 20px; padding:12px 0; background:var(--night); }
+.tour-bar::before { content:""; position:absolute; z-index:-1; inset:0 calc((100% - 100vw) / 2); background:var(--night); border-top:1px solid var(--held); }
+.tour-bar p { flex:1; min-width:0; max-width:none; font-size:.9375rem; line-height:1.4; }
+.tour-bar p strong { color:var(--held); margin-right:8px; }
+.tour-bar a { flex:none; }
+html:has(.tour-bar) { scroll-padding-bottom:96px; }
+@media(max-width:740px) {
+  .stops li { grid-template-columns:2rem minmax(0,1fr); padding:20px 0; }
+  .stops li::before { width:2rem; height:2rem; font-size:1rem; align-self:start; }
+  .stops .button { grid-column:2; justify-self:start; }
+  .did { padding:16px; }
+  .tour-bar p { font-size:.8125rem; }
+  .tour-bar p strong { display:block; }
+  .tour-bar :is(a,button) span { display:none; }
+}
+/* On the pages where the visitor does something, the button comes before the bottom of the first screen. */
+@media(min-width:741px) {
+  :is(.run,.thief) .page-head { grid-template-columns:minmax(0,1fr) 19%; padding-block:20px 24px; }
+  :is(.run,.thief) .page-copy { gap:12px; }
+  .stops li { padding:18px 0; }
+}
+
 /* The first screen: the visitor drags the newest price */
 .lie { padding-left:clamp(20px,2.4vw,36px); min-width:0; }
 .lie h2 { font-size:1.3125rem; font-weight:500; letter-spacing:-.02em; }
@@ -289,8 +323,8 @@ header.story-section { border:0; }
 .pull b { position:absolute; right:14px; width:36px; height:36px; margin-bottom:-18px; border:3px solid #fff; border-radius:50%; background:var(--lost); }
 .pull b svg { inset:6px; width:18px; height:18px; }
 .pull b path { stroke:#181422; stroke-width:2.2; }
-.pull .ask { animation:ask 1.8s ease-out infinite; }
-@keyframes ask { from { box-shadow:0 0 0 0 #ff967e99; } 70%,to { box-shadow:0 0 0 18px #ff967e00; } }
+.pull .ask { animation:pulse 1.8s ease-out infinite; }
+@keyframes pulse { from { box-shadow:0 0 0 0 #ff967e99; } 70%,to { box-shadow:0 0 0 18px #ff967e00; } }
 .feed input:focus-visible + .pull b { animation:none; box-shadow:0 0 0 3px var(--night),0 0 0 6px var(--lilac); }
 .outcome { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:14px; }
 .outcome > div { position:relative; padding:8px 16px 13px; border:1px solid #444248; background:#1c1b20; min-width:0; }
@@ -332,38 +366,51 @@ header.story-section { border:0; }
 @media(prefers-reduced-motion:reduce) { .bolt path,.lasted input,.lasted input::before { transition:none; } .pull .ask { animation:none; } }
 @media(forced-colors:active) { .pull b,.lasted input,.lasted input::before { forced-color-adjust:none; } }
 
-/* The hub "Run it yourself", and the bar of the guided tour */
-.stops { list-style:none; padding:0; border-top:1px solid var(--line); counter-reset:stop; }
-.stops li { max-width:none; margin:0; display:grid; grid-template-columns:3rem minmax(0,1fr) auto; gap:8px 24px; align-items:center; padding:24px 0; border-bottom:1px solid var(--line); counter-increment:stop; }
-.stops li::before { content:counter(stop); display:grid; place-items:center; width:3rem; height:3rem; border:2px solid var(--held); border-radius:50%; font-size:1.25rem; font-weight:600; color:var(--held); }
-.stops li.done::before { content:"\2713"; background:var(--held); color:var(--on-accent); }
-.stops h2 small { color:var(--held); }
-.stops p { margin-top:4px; }
-.button.again { background:none; border:1px solid var(--border); color:var(--ink); }
-.did { background:var(--held-wash); border-radius:8px; padding:24px; margin-bottom:24px; }
-.did ul { list-style:none; padding:0; margin:12px 0; }
-.did li { max-width:none; margin:0; padding:8px 0; display:flex; flex-wrap:wrap; gap:4px 16px; align-items:baseline; }
-.tour-bar { position:sticky; bottom:0; z-index:2; display:flex; align-items:center; gap:12px 20px; padding:12px 0; background:var(--night); }
-.tour-bar::before { content:""; position:absolute; z-index:-1; inset:0 calc((100% - 100vw) / 2); background:var(--night); border-top:1px solid var(--held); }
-.tour-bar p { flex:1; min-width:0; max-width:none; font-size:.9375rem; line-height:1.4; }
-.tour-bar p strong { color:var(--held); margin-right:8px; }
-.tour-bar a { flex:none; }
-html:has(.tour-bar) { scroll-padding-bottom:96px; }
-@media(max-width:740px) {
-  .stops li { grid-template-columns:2rem minmax(0,1fr); padding:20px 0; }
-  .stops li::before { width:2rem; height:2rem; font-size:1rem; align-self:start; }
-  .stops .button { grid-column:2; justify-self:start; }
-  .did { padding:16px; }
-  .tour-bar p { font-size:.8125rem; }
-  .tour-bar p strong { display:block; }
-  .tour-bar :is(a,button) span { display:none; }
+/* The two pools of the thief page: coins leave, or the shutters close */
+.dial { display:block; width:min(100%,250px); overflow:visible; }
+.dial .ring { stroke:#6b5d92; transition:stroke .18s ease-out; }
+.dial .well { fill:#17171b; stroke:var(--line); }
+.dial .coins { fill:#d9d6e2; stroke:#4a4854; stroke-width:1.5; }
+.dial .coins path { fill:#8f8c9b; }
+.dial .leaf { transition:transform .52s cubic-bezier(.2,.8,.2,1); }
+.dial .left { transform:translateX(-66px); }
+.dial .right { transform:translateX(66px); }
+.dial .mark { fill:#f5ecff; stroke:none; opacity:0; }
+.dial .loot { transition:transform .9s cubic-bezier(.2,.8,.2,1); }
+.dial.asking .ring { stroke:var(--held); }
+.dial.paid .ring { stroke:var(--lost); }
+.dial.paid .loot { transform:translate(92px,-56px); fill:var(--lost); stroke:#5e2a1f; }
+.dial.paid .loot path { fill:#c4634d; }
+.dial.refused .ring { stroke:var(--held); }
+.dial.refused .leaf { transform:none; }
+.dial.refused .mark { opacity:1; }
+@media(prefers-reduced-motion:no-preference) {
+  .dial.asking .ring { animation:ask 2.4s linear infinite; transform-origin:120px 100px; }
 }
-/* On the pages where the visitor does something, the button comes before the bottom of the first screen. */
-@media(min-width:741px) {
-  :is(.run,.thief) .page-head { grid-template-columns:minmax(0,1fr) 19%; padding-block:20px 24px; }
-  :is(.run,.thief) .page-copy { gap:12px; }
-  .stops li { padding:18px 0; }
-}
+@media(prefers-reduced-motion:reduce) { .dial :is(.leaf,.loot,.ring) { transition:none; } }
+@keyframes ask { to { transform:rotate(30deg); } }
+.thief .dials td { height:auto; }
+.thief .dials .dial { margin:0 auto; max-width:min(100%,220px); }
+.till { font-size:.875rem; text-align:center; margin-top:.5rem; max-width:none; }
+.till strong { font-size:1.0625rem; font-weight:600; white-space:nowrap; }
+.till s { color:var(--muted); }
+@media(max-width:740px) { .thief .dials .dial { max-width:120px; } .till strong { font-size:.9375rem; display:block; } }
+@media(prefers-reduced-motion:no-preference) { .thief .amount { animation:land .52s cubic-bezier(.2,.8,.2,1); } }
+@keyframes land { from { opacity:0; transform:translateY(12px) scale(.96); } }
+.thief .duel :is(th,td) { text-align:center; }
+.thief .duel .see { margin-inline:auto; }
+.thief .duel thead th:first-child { border-radius:10px 10px 0 0; }
+.thief .duel .dials td { border:0; }
+.thief .duel .got td { border-radius:0; }
+.thief .duel tbody tr:last-child td { border-bottom:0; }
+.thief .duel tbody tr:last-child td:first-child { border-radius:0 0 10px 10px; }
+.thief .duel tbody tr:last-child td:last-child { border-radius:0 0 10px 10px; }
+@media(min-width:741px) { .thief .duel .got td { height:12.5rem; } }
+.wall { display:grid; gap:1rem; grid-template-columns:minmax(0,1fr); }
+.wall table { margin:0; }
+.wall :is(td,th[scope=col]) { width:auto; }
+.wall .big strong { font-size:clamp(2.5rem,6vw,4.5rem); }
+.invite { display:flex; flex-wrap:wrap; gap:.75rem 1.5rem; align-items:center; font-size:clamp(1.25rem,2.4vw,1.75rem); }
 
 /* The lock's page: a recorded loan on its way through the three checks */
 .tool-head { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.05fr); gap:clamp(28px,4vw,64px); align-items:start; padding:28px 0 32px; }

@@ -16,7 +16,7 @@ const pages: Record<string, { name: string; title: string; experiment?: true; Pa
   replay: { name: "Replay", title: "YieldBlox replay", Page: lazy(() => import("./pages/Home").then(m => ({ default: m.Home }))) },
   policy: { name: "Policy", title: "Try a policy", Page: lazy(() => import("./pages/Policy").then((m) => ({ default: m.Policy }))) },
   evidence: { name: "Evidence", title: "Evidence", Page: lazy(() => import("./pages/Evidence").then((m) => ({ default: m.Evidence }))) },
-  limits: { name: "What gets through", title: "What gets through", Page: lazy(() => import("./pages/Limits").then((m) => ({ default: m.Limits }))) },
+  limits: { name: "What gets through", title: "What gets through", Page: lazy(() => import("./pages/GetsThrough").then((m) => ({ default: m.GetsThrough }))) },
   // Nothing links to these two. Their addresses stay, for old links.
   risk: { name: "Risk", title: "Market risk", experiment: true, Page: lazy(() => import("./experiments/Risk").then((m) => ({ default: m.Risk }))) },
   resilience: { name: "Resilience Lab", title: "Resilience Lab", experiment: true, Page: lazy(() => import("./experiments/Resilience").then((m) => ({ default: m.Resilience }))) },
@@ -80,14 +80,14 @@ export function App() {
       <button className="skip" onClick={() => main.current?.focus()}>Skip to content</button>
       <header className="mast" onKeyDown={e => {
         if (e.key === "Escape" && menu) { setMenu(false); toggle.current?.focus(); }
-      }} onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setMenu(false); }}>
+      }} onBlur={e => { if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setMenu(false); }}>
         <a className="wordmark" href="#/overview" onClick={() => setMenu(false)}>
           <svg viewBox="0 0 34 34" width="32" height="32" aria-hidden="true"><path fill="currentColor" d="M6 2H18L12 32H0ZM22 2H34L28 32H16Z" /></svg>
           Firebreak
         </a>
         <nav className="site-nav" aria-label="Pages">
           {NAV.map(link)}
-          <button ref={toggle} aria-expanded={menu} aria-controls="all-pages" onClick={() => setMenu(!menu)}>
+          <button ref={toggle} aria-expanded={menu} aria-controls="all-pages" onClick={e => { setMenu(!menu); e.currentTarget.focus(); /* Safari doesn't, and then Escape wouldn't get here */ }}>
             <span className="desktop-label">More</span><span className="phone-label">Menu</span>
             <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="m3 6 5 5 5-5" stroke="currentColor" strokeWidth="1.6" fill="none"/></svg>
           </button>
