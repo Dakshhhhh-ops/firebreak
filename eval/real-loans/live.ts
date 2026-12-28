@@ -5,15 +5,15 @@ import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { liveTransport } from "../../packages/census/src/transport.ts";
 import { type Answer, judge, type Judged, POOLS, SYMBOLS, together } from "./recompute.ts";
-import { decode, type Val } from "./scval.ts";
+import { decode } from "./scval.ts";
 
-export interface RpcEvent { contractId: string; ledger: number; ledgerClosedAt: string; txHash: string; topic: string[]; value: string }
+export interface RpcEvent { id: string; contractId: string; ledger: number; ledgerClosedAt: string; txHash: string; topic: string[]; value: string }
 
-const [RPC, BACKUP] = ["https://rpc.lightsail.network", "https://soroban-rpc.mainnet.stellar.gateway.fm"];
-const FEEDS = { CALI2BYU2JE6WVRUFYTS6MSBNEHGJ35P4AVCZYF3B6QOE3QKOB2PLE6M: "dex", CAFJZQWSED6YAWZU3GWRTOCNPPCGBN32L7QV43XX5LZLFTK6JLN34DLN: "exchanges" } as const;
-const LENDING = Object.keys(POOLS).filter((id) => POOLS[id].name !== "YieldBlent");
+export const SERVERS = ["https://rpc.lightsail.network", "https://soroban-rpc.mainnet.stellar.gateway.fm"];
+export const FEEDS = { CALI2BYU2JE6WVRUFYTS6MSBNEHGJ35P4AVCZYF3B6QOE3QKOB2PLE6M: "dex", CAFJZQWSED6YAWZU3GWRTOCNPPCGBN32L7QV43XX5LZLFTK6JLN34DLN: "exchanges" } as const;
+export const LENDING = Object.keys(POOLS).filter((id) => POOLS[id].name !== "YieldBlent");
 /** The rule looks at 20 rounds of five minutes. Two hours leave room for a missing one. */
-const HISTORY = 7200;
+export const HISTORY = 7200;
 type Feeds = Parameters<typeof judge>[0];
 
 /** Every asset of the pool at that moment. The lock looks only at what the borrower holds, owes and asks for, so this is at least as strict. */
@@ -22,10 +22,11 @@ export function judgePool(feeds: Feeds, pool: string, ledger: number, at: number
   return { answer: together(each), each };
 }
 
-export interface NewLoan { pool: string; tx: string; ledger: number; at: number; asset: string; kind: string; amount: number; answer: Answer; why: string }
+/** `id`: the event's own number on the network. `open`: some of its debt was still there when the transaction ended. */
+export interface NewLoan { id: string; open: boolean; pool: string; tx: string; ledger: number; at: number; asset: string; kind: string; amount: number; answer: Answer; why: string }
 export function newLoans(events: RpcEvent[], since: number): NewLoan[] {
   const feeds: Feeds = { dex: [], exchanges: [] };
-  const out: NewLoan[] = [];
+  const out: NewLoan[] = [], owed = new Map<string, bigint>(), debts: string[] = [];
   for (const e of events) {
     if (!(e.contractId in FEEDS)) continue;
     const [from, kind, time] = e.topic.map(decode);
@@ -37,16 +38,23 @@ export function newLoans(events: RpcEvent[], since: number): NewLoan[] {
     const at = Date.parse(e.ledgerClosedAt) / 1000;
     if (!(e.contractId in POOLS) || at < since) continue;
     const kind = decode(e.topic[0]);
-    if (kind !== "borrow" && kind !== "flash_loan") continue;
-    const asset = decode(e.topic[1]) as string, amount = Number((decode(e.value) as Val[])[0]) / 1e7, pool = POOLS[e.contractId].name, { answer, each } = judgePool(feeds, pool, e.ledger, at);
+    if (kind !== "borrow" && kind !== "flash_loan" && kind !== "repay") continue;
+    const asset = decode(e.topic[1]) as string, [tokens, shares] = decode(e.value) as bigint[], debt = [e.txHash, e.contractId, ...e.topic.slice(1, 3)].join();
+    owed.set(debt, (owed.get(debt) ?? 0n) + (kind === "repay" ? -shares : shares));
+    if (kind === "repay") continue;
+    const { name: pool, reserves } = POOLS[e.contractId], { each } = judgePool(feeds, pool, e.ledger, at), symbol = SYMBOLS[asset] ?? asset;
+    // An asset that the pool took in after we wrote down its list: we don't know where its price comes from.
+    if (!reserves.includes(symbol)) each.push({ asset: symbol, answer: "can't be judged", reason: "no_feed", verdict: null });
     const why = each.filter((x) => x.answer !== "allowed").map((x) => `${x.asset} ${x.reason}`).join(", ");
-    out.push({ pool, tx: e.txHash, ledger: e.ledger, at, asset: SYMBOLS[asset] ?? asset, kind, amount, answer, why });
+    out.push({ id: e.id, open: true, pool, tx: e.txHash, ledger: e.ledger, at, asset: symbol, kind, amount: Number(tokens) / 1e7, answer: together(each), why });
+    debts.push(debt);
   }
-  return out;
+  return out.map((l, i) => ({ ...l, open: owed.get(debts[i])! > 0n }));
 }
 
-async function fetchEvents(back: number): Promise<{ events: RpcEvent[]; from: number }> {
-  const t = liveTransport({}, 4, BACKUP), call = (method: string, params: object) => t.rpc(RPC, method, params) as Promise<any>;
+/** `last`: the newest ledger that was read whole. The second server is asked when the first one doesn't answer. */
+export async function fetchEvents(back: number, [server, backup]: string[] = SERVERS): Promise<{ events: RpcEvent[]; from: number; last: number }> {
+  const t = liveTransport({}, 4, backup), call = (method: string, params: object) => t.rpc(server, method, params) as Promise<any>;
   const { latestLedger, oldestLedger } = await call("getHealth", {}), events: RpcEvent[] = [];
   const contractIds = [...LENDING, ...Object.keys(FEEDS)], filters = [{ type: "contract", contractIds }];
   // A ledger takes 5 seconds or a little more, so this reaches back far enough. The margin keeps clear of the oldest ledger, which moves.
@@ -54,7 +62,11 @@ async function fetchEvents(back: number): Promise<{ events: RpcEvent[]; from: nu
   for (let before = ""; ;) {
     const r = await call("getEvents", params);
     events.push(...r.events);
-    if (Number(BigInt(r.cursor.split("-")[0]) >> 32n) + 1 >= latestLedger) return { events, from: Date.parse(events[0].ledgerClosedAt) / 1000 };
+    const at = Number(BigInt(r.cursor.split("-")[0]) >> 32n);
+    if (at + 1 >= latestLedger) {
+      if (!events.length) throw new Error("getEvents: the node has no events, not even prices");
+      return { events, from: Date.parse(events[0].ledgerClosedAt) / 1000, last: at - 1 };
+    }
     if (r.cursor === before) throw new Error("getEvents: the node does not move on");
     before = r.cursor;
     params = { filters, pagination: { limit: 1000, cursor: before } };

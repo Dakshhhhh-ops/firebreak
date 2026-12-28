@@ -88,7 +88,7 @@ All of this holds only while the second price itself is right. If it is wrong to
 
 ## A feed that climbs, and two that climb together
 
-Since [22 December 2026](https://github.com/reflector-network/reflector-node/commit/cb138a3c942c1a431ebc69c04d53ec382b9cdb31) Reflector's software moves a published price by at most 10% per round of five minutes. February's false price, 101 times the real one, would now take 49 rounds. **But an attacker needn't go that far.** In a pool without the door, a loan is worth more than its collateral after 2 to 4 rounds, which is 10 to 20 minutes.
+Since [22 December 2026](https://github.com/reflector-network/reflector-node/commit/cb138a3c942c1a431ebc69c04d53ec382b9cdb31) Reflector, by its public code, moves a published price by at most 10% per round of five minutes. We don't know if that limit is on at every feed. February's false price, 101 times the real one, would now take 49 rounds. **But an attacker needn't go that far.** In a pool without the door, a loan is worth more than its collateral after 2 to 4 rounds, which is 10 to 20 minutes.
 
 The test lets the feed climb by 10% a round for 49 rounds, then stand still for 20 more, so that the false price is the feed's own median. In every round somebody asks for a loan worth 1% more than its collateral.
 

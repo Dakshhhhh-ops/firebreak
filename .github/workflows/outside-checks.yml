@@ -71,8 +71,8 @@ jobs:
       - name: npm audit, every finding has an answer
         if: ${{ !cancelled() }}
         run: |
-          for p in packages/{sdk,census,web} examples scripts/ten-visitors; do (cd $p && npm audit --omit=dev --json > audit.json) || true; done
-          node scripts/outside-checks.ts "npm audit" {packages/{sdk,census,web},examples,scripts/ten-visitors}/audit.json
+          for p in packages/{sdk,census,web,adapter} examples scripts/ten-visitors; do (cd $p && npm audit --omit=dev --json > audit.json) || true; done
+          node scripts/outside-checks.ts "npm audit" {packages/{sdk,census,web,adapter},examples,scripts/ten-visitors}/audit.json
 
   # Known kinds of mistakes in the bot, the scripts, the website and these workflows.
   codeql:

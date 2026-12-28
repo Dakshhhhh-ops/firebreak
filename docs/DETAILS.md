@@ -41,7 +41,7 @@ Firebreak gets no power over the pool's reserves, oracle or other settings.
 - The feed this pool reads had no bad price we could find in 13 months. Nothing shows that a live policy would have helped, which is why we recommend Shadow only.
 - The gap is in the pool's own price check: it accepts one XLM step of up to 60%. A wrong price inside that limit reaches the pool in the same round in which Firebreak can first trip, so it would be a race, and a prepared attacker [often wins those](#against-a-prepared-attacker). A bigger step is refused for one round, and Firebreak can use that round.
 - We made up 1,427 XLM price attacks to test this. In 1,267 a harmful price got past the pool's check at some point. Our rule was a full round ahead in 907 of those, level in 240, and too late or silent in 120. [Those are shapes we drew, not probabilities](../eval/fixed-v2.1-example.md).
-- This may be getting easier. Since 22 Dec 2026 [Reflector's own node software](https://github.com/reflector-network/reflector-node/commit/cb138a3) moves a published price by at most 10% per 5-minute round. On the Stellar-DEX feed two prices of that day moved by exactly 10%: [one](https://stellar.expert/explorer/public/tx/d0129015e20c13b17c403439749febc0c4be7182e8a613a2c33a2641ef6e13b6), [two](https://stellar.expert/explorer/public/tx/36d59cee6c4af169327e44a0d7c624d0c769837ff4d9b5cdb2f9e62673f87a6c). On the feed Fixed v2.1 reads we have seen no such step, so we don't know whether the limit is on there. Where it is, our 7.5% limit should trip on the first step, some rounds before the price is harmful. We have not tested that, and Reflector can change it.
+- This may be getting easier. Since 22 Dec 2026, [by its public code](https://github.com/reflector-network/reflector-node/commit/cb138a3), Reflector moves a published price by at most 10% per 5-minute round. On the Stellar-DEX feed two prices of that day moved by exactly 10%: [one](https://stellar.expert/explorer/public/tx/d0129015e20c13b17c403439749febc0c4be7182e8a613a2c33a2641ef6e13b6), [two](https://stellar.expert/explorer/public/tx/36d59cee6c4af169327e44a0d7c624d0c769837ff4d9b5cdb2f9e62673f87a6c). On the feed Fixed v2.1 reads we have seen no such step, so we don't know whether the limit is on there. Where it is, our 7.5% limit should trip on the first step, some rounds before the price is harmful. We have not tested that, and Reflector can change it.
 - The XLM rule we chose trips only when a required second price disagrees. It had 0 false alarms in the later 303 days, against 4 without the second price. The same idea failed for EURC, so only XLM uses it.
 
 The full study is in [eval/fixed-v2.1-example.md](../eval/fixed-v2.1-example.md).
@@ -79,6 +79,12 @@ On 22 Feb 2026 a bad USTRY price let an attacker borrow about $10.87M from the Y
 | 00:24:27 | 61340408 | Borrow 3: 61,249,278 XLM |
 | 01:35:08 | 61341139 | The YieldBlox DAO Security Council asks to take its deposit out of the pool's insurance fund |
 | 01:35:38 | 61341144 | The pool goes on ice through Blend's backstop rules, not through its admin |
+
+<!-- checked:start. scripts/proof-table.ts looks for the source of every number up to the end mark. -->
+**How much time there was in February.** The attacker took three loans in 217 seconds. Open [the replay](https://firebreak-stellar.vercel.app/#/replay), scroll down to the slider, choose "the first bad price" and drag. A stop within 327 seconds blocks all three loans, $10.87M. From 545 seconds on it blocks none. This is a reconstruction on Blend's own code. A prepared attacker is much faster: [we counted those races](RACE.md).
+
+**The same council** switched new loans at Fixed v2.1 on again, on [4 November](https://stellar.expert/explorer/public/tx/64c0d59f73b0c8fa428692347022037356cd235a6b2cee3a276a7c64009f0bbe) and [10 November 2026](https://stellar.expert/explorer/public/tx/5dd362339f74f52ecbb6415d81a072a7c4c0943127c1a8c77823559ad524bb06). The emergency stop there would take 4 of 7 signatures, so four of that council's.
+<!-- checked:end -->
 
 Five days later the lenders were paid back from outside the pool, in 514 payments: [how February ended](WHO-NEEDS-IT.md#how-february-ended).
 
@@ -141,8 +147,8 @@ Rules, costs, and what we didn't test: [RACE.md](RACE.md). Every round: [eval/ra
 
 **[Price Guard](https://github.com/Plutoski/price-guard/tree/99f2b27)** is another entry in this event and starts from the same night in February. We read it at commit `99f2b27` and did not run it. It has a part for new pools and one for open ones.
 
-Its **Guard Oracle** is a price feed for new pools. It asks several price sources and gives no price unless enough of them agree.
-- **What it does better:** the pool's owners keep the admin role, no app has to change, and there is nothing to race. It reads three live oracle networks on testnet. Its replay of February's two large loans at full size shows $10.86M lost without it and nothing with it, each loan linked.
+Its **Guard Oracle** is a price feed for new pools. It reads several price sources, drops one that is far from the median, and gives a price if enough of the rest agree, at least a strict majority. With that minimum, one of three sources can be wrong or silent.
+- **What it does better:** the pool's owners keep the admin role, no app has to change, and there is nothing to race. It goes on when one source is wrong. It reads three live oracle networks on testnet. Its replay of February's two large loans at full size shows $10.86M lost without it and nothing with it, each loan linked.
 - **What differs:** a Blend pool can never change its feed. So a pool has it from its first day or not at all, and can't take it out again. While it gives no price, a pool can't do anything that needs one. Its own README says that this includes liquidations. With our [price door](DOOR.md) liquidations go on, also at a wrong price. The owners can take the door out with one call, and its ceiling per hour is left when every price source is false.
 
 Its **Pool Breaker** is an emergency stop for open pools that anyone can trip.

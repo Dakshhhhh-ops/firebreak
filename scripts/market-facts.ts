@@ -74,21 +74,21 @@ export function marketFacts(): string[] {
   const WORDS = ['none', 'one', 'two', 'three', 'four', 'five', 'six'], ceilings = Object.values(JSON.parse(read('eval/rehearsal/results.json')) as Record<string, { ceilings: Record<string, Ceiling> }>);
   const at = (pct: number) => WORDS[ceilings.reduce((n, c) => n + c.ceilings[`${pct}% of the deposits`].refused.length, 0)];
   return [
-    `A ceiling of 10% would have refused ${at(10)}, and one of 20% ${at(20)}`, 'from 10% up', 'Of the other 100, an hourly ceiling of 5% refused six', 'has the 22 calls', 'about 235 XLM in the first year', `At 20% it would be ${at(20)}`, 'Why we recommend 5%',
+    `A ceiling of 10% would have refused ${at(10)}, and one of 20% ${at(20)}`, 'from 10% up', 'Of the other 100, an hourly ceiling of 5% refused six', 'has the 22 calls', 'about 235 XLM in the first year', 'Why we recommend 5%',
     `${calm.without_any} of the ${calm.cases} cases with data`, `${loansAt('inverse-2022-04')} real loans`, `closed ${luna} of the time`, 'in the 30 days before each attack', 'In the 30 days before each attack',
     `closed ${share('tectonic-2026-08')} to ${share('moola-2022-10')} of the time`, `at Venus and Blizz ${luna}`, `${loansAt('inverse-2022-04')} at Inverse, ${loansAt('moonwell-2026-08')} at Moonwell and ${loansAt('tectonic-2026-08')} at Tectonic`,
     `${back.at_once} were repaid in the same transaction`, `${back.at_once} of them were repaid in the same transaction`, `Of the ${back.stayed_open} that stayed open, the hourly ceiling of 5% refused six, five of ${paidBack(['BLNT Fixed']).stayed_open} at BLNT Fixed`,
     `${((100 * largest.supplied_usd) / fit.now.supplied_usd).toFixed(1)}% of that money`, `none of those ${loans} loans`,
     `repeated ${sum((c) => c.loans)} real loans`, `${same} ended as in reality`, `${heaviest('most_instructions')} of the 400 million instructions`, `${heaviest('most_memory')} of the 41.9 MB`,
-    `${million(main.usd)} from ${main.protocols} lending protocols`, `since 2020 wrong prices took ${million(main.usd)} from lending protocols`, `${fit.now.supplied_pct}% of the money in all opened pools`, `about ${dollars} a year`, `in ${main.cases} cases`, `${million(main.returned_usd)} came back`, `The ${main.cases - all.cases} smaller cases`, `${real_prices.refused.cases} of them judged at prices`,
+    `${million(main.usd)} from ${main.protocols} lending protocols`, `in ${main.cases} cases`, `${million(main.returned_usd)} came back`, `The ${main.cases - all.cases} smaller cases`, `${real_prices.refused.cases} of them judged at prices`,
     `refused ${refused.cases} of the ${all.cases} largest`, `Four of the ${all.cases} count`, `only the ${all.cases} largest`, `${without_february.refused.cases} of 19`,
     `${fit.now.supplied_pct}% of the money in all ${fit.pools.length}`, `${fit.read_at.slice(0, 10)} ${fit.read_at.slice(11, 16)} UTC`, `the ${alone} open ones marked "alone"`,
-    `${calls} transactions, each with 4 of 7 signatures`, `about ${year} XLM`, `about ${year} XLM a year and ${calls} transactions`, `${calls} transactions, about ${year} XLM`, `${dollars} at the ${price}`, `${Math.round(Number(code))} of it stores code`, `(${dollars}) a year and ${calls} transactions`,
+    `${calls} transactions, each with 4 of 7 signatures`, `about ${year} XLM`, `about ${year} XLM a year and ${calls} transactions`, `${calls} transactions, about ${year} XLM`, `${dollars} at the ${price}`, `${Math.round(Number(code))} of it stores code`, `about ${year} XLM (${dollars}) a year`,
     `${plain} XLM straight at a pool`, `${locked} XLM through the lock`, `${cents} US cents more`,
     `Two of the ${fit.pools.length} opened pools`, `on ${Number(fit.read_at.slice(8, 10))} December 2026`, `${through.loans} of the ${loans} loans came through ${through.contracts} other contracts`, `${straight.loans} came straight from ${straight.borrowers} accounts`,
     `${back.at_once} of the ${loans} were paid back`, `${back.stayed_open} stayed open`, `${through.contracts} contracts`,
     // Not in a file of ours. Checked by hand, and each has its link and its row in CLAIMS.md.
-    'Since 2020', 'May 2022', 'YieldBlox in February 2026', 'since June 2026', 'all from 2026', 'more than 60% of the money', 'last 15 minutes', 'May 2026', '2% a minute, 10% a round', '22 June', '24 June', 'lose $10M', '29 June', '18 December 2026', 'Blend v2 itself', '$125,000 in prizes', '5% for its first audit', '7 to 21 weeks',
+    'Since 2020', 'May 2022', 'YieldBlox in February 2026', 'since June 2026', 'all from 2026', 'more than 60% of the money', 'last 15 minutes', 'May 2026', '2% a minute, 10% a round', 'YieldBloxV2 (for USDC, USDGLO and PYUSD)', 'a fixed price of 1 with no feed', '22 June', '24 June', 'lose $10M', '29 June', '18 December 2026', 'Blend v2 itself', '$125,000 in prizes', '5% for its first audit', '7 to 21 weeks',
     '10 test dollars', '11 seconds', 'By 01:14 UTC', 'about 7 days', '92 of them code', 'between 22 September', '13,159 rounds', '60% in one step', '6.9% from a second price',
   ];
 }

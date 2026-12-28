@@ -18,6 +18,21 @@ Blend has a setting called `min_collateral`: the least collateral that somebody 
 4. If the prices pass, or none has to, it sets the owner's normal number, passes the request on, and sets the largest number again. All of this is one transaction. If any part fails, all of it is undone.
 5. If a price doesn't pass, the number stays where it is. The door still offers the request to the pool, because a request that ends without debt works anyway. If the pool refuses it, the door answers `Refused` with the asset and the reason, and records an event. The transaction itself succeeds, so the record stays on the ledger.
 
+```mermaid
+sequenceDiagram
+    participant B as Borrower
+    participant D as The lock
+    participant P as Blend pool
+    Note over P: Closed. A loan straight<br/>at the pool fails.
+    B->>D: ask for a loan
+    Note over D: Do both price sources agree?<br/>Is there room under the ceiling?
+    D->>P: lower the number: open
+    D->>P: pass the loan on
+    P->>B: the money
+    D->>P: raise it again: closed
+    Note over B,P: One transaction. If any step fails, all of it is undone.
+```
+
 Nobody can slip in between steps 3 and 4. Soroban, Stellar's contract system, refuses any call back into a contract that is still running, and both the pool and the door are. Blend makes its own check before the receiver of a flash loan gets control, so a borrower can't change a price in between either.
 
 | Request | Straight to the pool | Through the door |
@@ -54,7 +69,7 @@ The engine refuses a second source that is the same contract as the feed. It can
 
 An asset can have up to four second sources, and **one that agrees is enough:** the engine takes the one closest to the feed. So another source keeps the door working when one goes silent. It also gives an attacker one more to choose from: two are only as good as the weaker one.
 
-`require_ref` in the policy decides what happens after an attack or after a real jump. If it is on, the door passes as soon as both sources agree. If it is off, the feed's own history has to be normal again too. That takes 50 minutes more, and it also stops honest borrowers after a real jump.
+`require_ref` in the policy decides what happens after an attack or after a real jump. If it is on, the door passes as soon as both sources agree. If it is off, the feed's own history has to be normal again too. That takes 50 minutes more, and it also stops honest borrowers after a real jump. In [our test with ten simulated users](TEN-USERS.md#the-four-long-runs), off refused 454 of 3,394 honest loans while both prices were right, and lent $16,771 that nothing covered while both sources lied. On refused 0 of 2,929 and lent $23,175.
 
 ## The ceiling
 
@@ -202,7 +217,7 @@ From step 2 to step 4 nobody in debt can borrow or withdraw collateral. The pool
 
 ## For an app
 
-Blend has a toolkit for apps, [`@blend-capital/blend-sdk`](https://www.npmjs.com/package/@blend-capital/blend-sdk). We tried version 4.0.0. The loan it builds goes through the door as it is. **In a small script two lines change, and there is one new case. A whole web app needs [more](#blends-own-web-app).**
+Blend has a toolkit for apps, [`@blend-capital/blend-sdk`](https://www.npmjs.com/package/@blend-capital/blend-sdk). We tried version 4.0.0. The loan it builds goes through the door as it is. **In a small script two lines change, and there is one new case. A whole web app needs [more](#blends-own-web-app), or our library.**
 
 | | Pool without the door | Pool with the door |
 |---|---|---|
@@ -235,7 +250,14 @@ A test compares the arguments in both contract files, so we notice if they drift
 
 ### Blend's own web app
 
-**It took 120 added lines in 5 files,** 92 of them code. We changed a copy of [Blend's open-source app](https://github.com/blend-capital/blend-ui/tree/eea41c0cedc734ac23e7746c691b6633d9acd166) of 10 December 2026. With only the address changed, its loan form was still loading after 45 seconds. [The change, the run and pictures of the app as it is and changed](../examples/blend-ui/README.md).
+**With [our library](../packages/adapter/README.md) it takes 8 added lines, and 4 go.** The library has 193 lines. It reads from the chain whether a pool has our lock, sends the loan there, and turns a refusal into an error with the reason. On the test network [all 19 steps passed](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52263800144): an honest loan was paid, and one at a false price was refused before signing.
+
+- It doesn't find a door behind [the switch](#a-pool-whose-admin-can-only-set-the-status), so it doesn't help at Fixed v2.1 or BLNT Fixed.
+- It doesn't help contracts that borrow, or wallets that build loans.
+- We tried false locks against it only in unit tests, not on a network.
+- It isn't on npm. Nobody at Blend asked for it or has reviewed it.
+
+**Without the library it took 120 added lines in 5 files,** 92 of them code. We changed a copy of [Blend's open-source app](https://github.com/blend-capital/blend-ui/tree/eea41c0cedc734ac23e7746c691b6633d9acd166) of 10 December 2026. With only the address changed, its loan form was still loading after 45 seconds. [The change, the run and pictures of the app as it is and changed](../examples/blend-ui/README.md).
 
 On the test network a program played the user, with a stand-in for the wallet, and [all 20 steps passed](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52173912711). The changed app got an honest loan paid. At a false price it showed the lock's reason and left the button off. When the price turned false while the wallet was open, the transaction lent nothing, and the app said so.
 

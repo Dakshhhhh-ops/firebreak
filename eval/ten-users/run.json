@@ -86,7 +86,7 @@
     },
     {
       "name": "history-2",
-      "go": true,
+      "go": false,
       "seed_ledger": 6480827,
       "require_ref": false,
       "rounds": 240,
@@ -108,7 +108,7 @@
     },
     {
       "name": "second-source-2",
-      "go": true,
+      "go": false,
       "seed_ledger": 6480828,
       "require_ref": true,
       "rounds": 240,

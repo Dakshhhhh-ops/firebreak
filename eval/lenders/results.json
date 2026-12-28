@@ -1,0 +1,143 @@
+{
+ "read_at": "2026-12-28T08:35:11.624Z",
+ "ledger": 66231086,
+ "list": "https://raw.githubusercontent.com/script3/yieldblox-incident-remediation/269e7014b0c9a5757f242082855dd8e76a5e735e",
+ "last_payment": {
+  "ledger": 61426606,
+  "time": "2026-02-27T19:08:03Z"
+ },
+ "paid_back": {
+  "lenders": 430,
+  "ordinary_accounts": 416,
+  "contracts": 14,
+  "payments": 514,
+  "addresses_paid": 421,
+  "total_usd": 10563437,
+  "quarter_got_less_than_usd": 6.21,
+  "median_usd": 252.9,
+  "quarter_got_more_than_usd": 1725.38,
+  "less_than_1_usd": 63,
+  "less_than_100_usd": 188,
+  "less_than_1000_usd": 294,
+  "less_than_10000_usd": 388,
+  "largest_pct_of_money": 80.7,
+  "ten_largest_pct_of_money": 91.1,
+  "left_out": 0,
+  "too_small_to_be_paid": 129,
+  "price": {
+   "USDC": 1,
+   "XLM": 0.1604368,
+   "EURC": 1.1802816
+  }
+ },
+ "lend_today": {
+  "all": {
+   "of": 430,
+   "lend_today": 132,
+   "lend_today_pct": 30.7,
+   "lend_again": 63,
+   "lend_again_pct": 14.7,
+   "in_a_pool_opened_after_the_payment": 31,
+   "only_in_yieldblox": 59,
+   "elsewhere_but_untouched_since": 10,
+   "without_a_position": {
+    "all": 298,
+    "only_without_a_price": 5,
+    "only_dust": 117,
+    "only_empty_entries": 176,
+    "no_entry": 0
+   }
+  },
+  "paid_100_usd_or_more": {
+   "of": 242,
+   "lend_today": 61,
+   "lend_today_pct": 25.2,
+   "lend_again": 43,
+   "lend_again_pct": 17.8,
+   "in_a_pool_opened_after_the_payment": 24,
+   "only_in_yieldblox": 17,
+   "elsewhere_but_untouched_since": 1,
+   "without_a_position": {
+    "all": 181,
+    "only_without_a_price": 2,
+    "only_dust": 56,
+    "only_empty_entries": 123,
+    "no_entry": 0
+   }
+  },
+  "ordinary_accounts": {
+   "of": 416,
+   "lend_today": 122,
+   "lend_today_pct": 29.3,
+   "lend_again": 60,
+   "lend_again_pct": 14.4,
+   "in_a_pool_opened_after_the_payment": 31,
+   "only_in_yieldblox": 52,
+   "elsewhere_but_untouched_since": 10,
+   "without_a_position": {
+    "all": 294,
+    "only_without_a_price": 5,
+    "only_dust": 113,
+    "only_empty_entries": 176,
+    "no_entry": 0
+   }
+  },
+  "contracts": {
+   "of": 14,
+   "lend_today": 10,
+   "lend_today_pct": 71.4,
+   "lend_again": 3,
+   "lend_again_pct": 21.4,
+   "in_a_pool_opened_after_the_payment": 0,
+   "only_in_yieldblox": 7,
+   "elsewhere_but_untouched_since": 0,
+   "without_a_position": {
+    "all": 4,
+    "only_without_a_price": 0,
+    "only_dust": 4,
+    "only_empty_entries": 0,
+    "no_entry": 0
+   }
+  },
+  "with_the_address_that_got_the_payment": {
+   "of": 430,
+   "lend_today": 132,
+   "lend_today_pct": 30.7,
+   "lend_again": 63,
+   "lend_again_pct": 14.7,
+   "in_a_pool_opened_after_the_payment": 31,
+   "only_in_yieldblox": 59,
+   "elsewhere_but_untouched_since": 10,
+   "without_a_position": {
+    "all": 298,
+    "only_without_a_price": 5,
+    "only_dust": 117,
+    "only_empty_entries": 176,
+    "no_entry": 0
+   }
+  },
+  "entries": {
+   "asked": 6525,
+   "found": 924,
+   "archived": 710,
+   "archived_with_1_usd_or_more": 107
+  },
+  "by_pool": {
+   "FixedV2": 40,
+   "FixedV2.1": 20,
+   "YieldBloxV2": 78,
+   "Orbit": 4,
+   "Forex": 1,
+   "Etherfuse": 7,
+   "Spectra PTs": 0,
+   "BLNT Fixed": 10,
+   "YieldBlent": 5,
+   "Precept deJAAA (old)": 0,
+   "Precept deJAAA": 0,
+   "Precept earnUSDC": 0,
+   "Precept USPC": 0,
+   "Precept XLM (old)": 0,
+   "Precept XLM": 0
+  }
+ }
+}
