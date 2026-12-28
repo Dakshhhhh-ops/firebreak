@@ -10,13 +10,13 @@
 //
 // Each mutant meets the native tests of its own crate, then those of the crates built on it, then the same tests on
 // the built WASMs, until one fails. Every result is added to results.jsonl at once, so a stopped run goes on where it
-// was. The repo's contracts are only read: the work happens in MUTANTS_DIR (default: a temp folder), with a build
+// was. The repo's contracts are only read: the work happens in MUTANTS_DIR (default: target/mutants), with a build
 // cache of its own that no other checkout writes to. MUTANT_JOBS (default 2) mutants are tested at a time, but only
 // one build runs. Stops when the disk has less than MIN_FREE_MB (default 700) left. The WASMs need stellar-cli.
 import { type ChildProcess, execFileSync, spawn } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
 import { appendFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statfsSync, utimesSync, writeFileSync } from 'node:fs';
-import { availableParallelism, tmpdir } from 'node:os';
+import { availableParallelism } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import { MUTANTS, type Mutant } from './list.ts';
 
@@ -44,7 +44,7 @@ type Result = Verdict & {
 };
 
 const ROOT = resolve(import.meta.dirname, '../..');
-const DIR = resolve(process.env.MUTANTS_DIR ?? join(tmpdir(), 'firebreak-mutants'));
+const DIR = resolve(process.env.MUTANTS_DIR ?? join(ROOT, 'target', 'mutants'));
 const [MARKER, COPY, BIN, TARGET] = ['.firebreak-mutants', 'src', 'bin', 'target'].map((f) => join(DIR, f));
 const MIN_FREE_MB = Number(process.env.MIN_FREE_MB ?? 700);
 const JOBS = Number(process.env.MUTANT_JOBS ?? 2);
