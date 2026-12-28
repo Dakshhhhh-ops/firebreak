@@ -37,6 +37,9 @@ const LOCK: Record<Fit["lock"], string> = {
   unknown: "We can't tell if our lock fits this pool",
 };
 
+/** FixedV2.1 and BLNT Fixed: eval/rehearsal ran the lock on a copy of each. */
+const COPIED = ["CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO", "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7"];
+
 type Prices = PriceSource[] | "failed" | null;
 type State = { kind: "idle" | "loading" } | { kind: "error"; message: string } | { kind: "done"; check: PoolCheck; ledger: number; at: number };
 
@@ -134,6 +137,7 @@ export function Report({ row: p, ledger, at, prices, locks, shares, retry }: { r
           <div><dt>Signatures it takes</dt><dd>{fit.signatures}</dd></div>
         </dl>
         {fit.lock.startsWith("door") && <p>"Fits" means the code and the rights on-chain allow it. It doesn't mean the pool's owners know of Firebreak, use it or plan to.</p>}
+        {COPIED.includes(p.id) && <p>We ran the lock on <a href="https://github.com/Dakshhhhh-ops/firebreak/blob/main/docs/REHEARSAL.md">a copy of this pool</a>, on a test machine, with simulated signatures. The pool's team was not involved.</p>}
         {p.errors.length > 0 && <div className="missing"><p><strong>Some of the pool couldn't be read.</strong></p><p className="mono">{p.errors.join("; ")}</p><button onClick={retry}>Read it again</button></div>}
       </Section>
 

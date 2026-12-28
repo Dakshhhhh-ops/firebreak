@@ -17,6 +17,8 @@ test("the answer names the lock and, right below, what it would not check", () =
   expect(h.indexOf("can still take collateral out at a false price")).toBeLessThan(h.indexOf("Is borrowing on now?"));
   expect(h).toContain("4 of 7 signatures.");
   expect(h).toContain("Could it install the emergency stop?");
+  expect(h).toMatch(/a copy of this pool<\/a>, on a test machine, with simulated signatures\. The pool&#x27;s team was not involved\./);
+  expect(show({ id: "another pool" })).not.toContain("a copy of this pool");
 });
 
 test("for a pool on a fork's code nothing says who can sign, and there are no steps for the stop we didn't test there", () => {
