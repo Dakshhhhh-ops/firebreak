@@ -1,6 +1,6 @@
 # Ten simulated visitors at the same moment
 
-Several people may open [the site](https://firebreak-stellar.vercel.app) in the same hour and attack the same two test pools. So we send ten simulated visitors at once and look at what each of them gets. They are programs that we run, in real browsers on GitHub's machines. This is a test of the site. It doesn't show that anybody wants it.
+Several people may open [the site](https://firebreak-stellar.vercel.app) in the same hour and attack the same two test pools. So we send ten simulated visitors at once and look at what each of them gets. They are programs that we run, on browser engines on GitHub's Linux machines. The phones are screen sizes and settings, not real phones. This is a test of the site. It doesn't show that anybody wants it.
 
 ## What came out
 
@@ -68,7 +68,7 @@ The logs of all rounds are in [scripts/ten-visitors/runs](../scripts/ten-visitor
 | keyboard | Chromium, no mouse, only the keyboard |
 | large-text | Chromium, text at 200% in the browser's settings, reduced motion |
 
-**What each one does.** The tour of [JUDGE.md](../JUDGE.md): the start page, the recorded attack, the door page, "Try to rob both pools", the attack log, one pool checked by its address, the live page and its button, the claims on the proof page, the slider on the policy page, the limits. Two of them come back afterwards and press the big button again. Since 28 December the start page has a part "Who needs it?", and the check page answers about the lock before the emergency stop. A visitor now has to find that part and both answers.
+**What each one does.** The tour of [JUDGE.md](../JUDGE.md): the start page, the recorded attack, the door page, "Try to rob both pools", the attack log, one pool checked by its address, the live page and its button, the claims on the proof page, the slider on the policy page, the limits. Two of them come back afterwards and press the big button again. Since 28 December the start page has a part "Who needs it?", and the check page answers about the lock before the emergency stop. A visitor now has to find that part and both answers. Two of them, chrome and iphone, also press "BLNT Fixed" on the check page and wait for the whole answer. At the end they open the emergency stop's page from the last line of the start page and play its dry run.
 
 **The same moment.** All ten press "Try to rob both pools" within ten seconds. The first job of a run names a ledger of the test network that doesn't exist yet and waits for it. Its hash decides who presses when, and which two come back. So nobody can pick a lucky order.
 
