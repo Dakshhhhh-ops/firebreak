@@ -41,7 +41,7 @@ test("the live number stays hidden until the log was read. The saved copy and an
 
 test("without a log or without the file only what is known shows, and a broken file shows nothing", () => {
   expect(plain(row(null))).toBe("$1.5 million made up the other side");
-  expect(plain(row(log, { all: [] }))).toMatch(/^0 of 240 thefts paid by our test pool with the lock/);
+  expect(plain(row(log, { all: [] }))).toMatch(/^0 of 240 thefts our test pool paid/);
   expect(asRows(all)).toEqual(all);
   for (const bad of [null, {}, [], [all[0]], [all[1], all[1]], [{ ...all[0], number: "" }, all[1]], [{ ...all[0], number: "many" }, all[1]], [{ ...all[0], beside: "" }, all[1]], [{ ...all[0], number: 5 }, all[1]]]) expect(asRows(bad)).toEqual([]);
 });

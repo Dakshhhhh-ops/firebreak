@@ -10,7 +10,9 @@ To borrow from a lending pool, you leave something valuable as security, called 
 
 Firebreak is a lock for such pools. Inside each loan it compares two price sources and looks at the last 20 prices. [Set up as we describe](docs/DOOR.md#limits), the pool refuses any loan that goes [around the lock](docs/DOOR-ATTACKS.md#past-the-lock).
 
-It can't freeze a pool in a crash: people can always [repay, and liquidations go on](docs/DOOR.md#when-a-price-really-crashes). So a liquidation at a false price stays possible, too.
+It can't freeze a pool in a crash: [repaying and liquidations go on](docs/DOOR.md#when-a-price-really-crashes), also at a false price.
+
+Against one wrong price source, a feed that reads three is enough. It is cheaper, and no app has to change. The lock is for the day two are wrong at once. In [our simulation](docs/WHY-NOT-A-FEED.md#with-three-sources) of two such hours, a pool lost $11.46 million with such a feed and $1.34 million with the lock, there without its second check.
 
 **Test network only, unaudited, used by no pool, and [some lies get through](https://firebreak-stellar.vercel.app/#/limits).**
 
@@ -23,7 +25,7 @@ Pretend money, no wallet. One lie beats the lock. Or let the page [play it all f
 [![$10.87 million of it from YieldBlox on Stellar. One false price on 22 February 2026](docs/img/number-2.svg)](docs/DETAILS.md#the-incident-22-feb-2026-utc)
 [![$6,749 to $67 lent on $100 while all sources lie. Without and with our second check, in our test](docs/img/number-3.svg)](docs/WORST-PRICE.md#what-it-stops)
 
-[![Live count: thefts paid by our test pool with the lock. Every price source lies at once](https://raw.githubusercontent.com/Dakshhhhh-ops/firebreak/worst-price-log/badge.svg)](https://github.com/Dakshhhhh-ops/firebreak/tree/worst-price-log)
+[![Live count: thefts our test pool paid. With the lock, while every source lies](https://raw.githubusercontent.com/Dakshhhhh-ops/firebreak/worst-price-log/badge.svg)](https://github.com/Dakshhhhh-ops/firebreak/tree/worst-price-log)
 
 In our test, with a complete price history, the lock held until every price had been false for [95 minutes](docs/WORST-PRICE.md#what-it-stops). It can give way sooner when a price has been missing for long, or right after a real, hard price move.
 
@@ -83,6 +85,8 @@ In February the false price stood for 10 minutes. Had every source shown it, thi
 
 The last step attacks [a copy of a real pool](https://firebreak-stellar.vercel.app/#/copy). The false price there is assumed, the pool's team had no part in it, and two of the four lies get past the lock.
 
+[Run our tests](https://firebreak-stellar.vercel.app/#/test): your own browser makes 10,000 random tries at the lock's real contract file. In [our run](https://firebreak-stellar.vercel.app/#/test/2026-10000) none of 4,545 lies that the lock should stop got through. At its known limits 598 of 1,364 did, and it refused 94 of 4,091 honest loans.
+
 From a terminal, with Node 22.18 or newer:
 
 ```sh
@@ -93,23 +97,20 @@ bash scripts/verify.sh            # our records against the network: 1667 ok, 0 
 
 ## What it can't do
 
-- A full lie that lasts gets past it, and so does a slow climb. [What makes it give way sooner](docs/WORST-PRICE.md#what-it-doesnt-stop). Then only the ceiling is left.
-- Whoever controls the first source can fake its history. Then, if the second agrees, the lock pays at once.
-- **At the two pools that lend today, people already in debt can [take collateral out](docs/DOOR.md#what-the-switch-leaves-open) at a false price.**
-- It refuses honest loans. Of 100 real ones there, from 17 to 27 December 2026, it refuses 12: six by [a ceiling of 5%](docs/REHEARSAL.md) of the deposits, [six by the second check](eval/worst-price/README.md). That check refused 6.4% of what it saw, and our target was 5%. Borrowing a few per cent less than the pool allows avoids most of it.
-- With a collateral factor of 100% there is a way around it, and at those two pools [if they are kept "on ice"](docs/DOOR.md#a-pool-whose-admin-can-only-set-the-status), not frozen.
-- With two or more of the 19 earlier prices missing, it lends nothing.
-- Anybody can use up the ceiling. Then loans wait an hour or two.
-- If the lock breaks, nobody can borrow, and people in debt must repay in full to leave, until the pool's owners [take it out](docs/DOOR.md#for-the-pools-owner).
-- Apps have to change: 8 added lines in Blend's own web app, with [our library](packages/adapter/README.md). Blend hasn't reviewed it, and it doesn't help at those two pools.
+- A full lie that lasts gets past it, and so does a slow climb. Then only the ceiling is left. [What makes it give way sooner](docs/WORST-PRICE.md#what-it-doesnt-stop)
+- It refuses honest loans. Of 100 real ones at the two pools that lend today, from 17 to 27 December 2026, it refuses 12: six by [a ceiling of 5%](docs/REHEARSAL.md) of the deposits, [six by the second check](eval/worst-price/README.md). That check refused 6.4% of what it saw, and our target was 5%.
+- **At those two pools it checks new loans only. People already in debt can [take collateral out](docs/DOOR.md#what-the-switch-leaves-open) at a false price.**
+- It doesn't see liquidations. A false price can still sell somebody's collateral.
+- There is a way around it with a collateral factor of 100%, and at those two pools [if they are kept "on ice"](docs/DOOR.md#a-pool-whose-admin-can-only-set-the-status), not frozen.
 
 [Every limit](docs/DOOR.md#limits) · [How to beat it](docs/HOW-TO-BEAT-FIREBREAK.md)
 
 ## What we tested
 
-- The full lie runs again [about every ten minutes](https://github.com/Dakshhhhh-ops/firebreak/tree/worst-price-log). All are sudden.
-- Five made-up people who choose every price made 171,691 random calls [in one run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52287590101), on Blend's own pool code. No loan passed that its collateral doesn't cover at the worst of the last 20 prices.
-- We [planted](docs/WORST-PRICE.md#how-we-tested-it) 94 mistakes in its code by hand. Our tests caught all 94.
+- The full lie runs again [about every ten minutes](https://github.com/Dakshhhhh-ops/firebreak/tree/worst-price-log). Those lies are all sudden.
+- In [one run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52287590101) five made-up people who choose every price made 171,691 random calls, on Blend's own pool code. No loan passed that its collateral doesn't cover at the worst of the last 20 prices.
+- The browser test gave the same answers as [Stellar's own host](eval/browser-tests/README.md) in 102,000 random cases. Fees and limits weren't compared.
+- We [planted](docs/WORST-PRICE.md#how-we-tested-it) 94 mistakes in its code by hand, and our tests caught all 94.
 - [Big tests](eval/big-tests/README.md): 3,511,634 simulated loan requests, and every answer was the one our arithmetic had predicted. That shows that contract and arithmetic agree. It is not that many different attacks, and the new lock ran from its source, not from the built file.
 - [Famous thefts, run again](https://firebreak-stellar.vercel.app/#/famous): 16 of the 20 largest have prices to replay. The contract that judges prices, not the whole lock, refuses 14, 4 of them only in part, and lets 2 through.
 - About once an hour [a robot of ours](https://github.com/Dakshhhhh-ops/firebreak/tree/newcomer) tries the site as a newcomer would. We never count it as a visitor.
