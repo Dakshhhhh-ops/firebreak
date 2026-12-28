@@ -161,6 +161,64 @@ fn what_the_deployed_feed_hands_out() {
 /// too much, and when an honest loan passes. Every lie shows twice the price.
 #[test]
 fn how_long_a_lie_needs_after_a_gap() {
+    let history: u32 = std::env::var("BIG_HISTORY").unwrap().parse().unwrap();
+    // What happened before: (rounds, what they show). `S` silence, `T` the true price, `F` the false one.
+    let gap = |n: usize| std::vec![(n, 'S')];
+    let sides = |lies: usize, silent: usize| std::vec![(lies, 'F'), (silent, 'S')];
+    let mut before: List<(std::string::String, List<(usize, char)>)> = std::vec![
+        ("nothing missing".into(), std::vec![]),
+        // Many rounds make every call dearer in a test ledger. This one is there to compare with.
+        (
+            "nothing missing, 300 rounds longer".into(),
+            std::vec![(300, 'T')]
+        ),
+        (
+            "1 missing, 5 rounds ago".into(),
+            std::vec![(1, 'S'), (5, 'T')]
+        ),
+        (
+            "10 missing in the middle".into(),
+            std::vec![(10, 'S'), (5, 'T')]
+        ),
+    ];
+    for n in [
+        1, 2, 10, 19, 20, 100, 200, 235, 236, 245, 246, 250, 254, 255, 256, 300,
+    ] {
+        before.push((std::format!("{n} missing at the newest end"), gap(n)));
+    }
+    for (lies, silent) in [
+        (1, 10),
+        (5, 10),
+        (9, 10),
+        (1, 18),
+        (1, 19),
+        (1, 30),
+        (10, 5),
+        (10, 19),
+        (5, 245),
+        (5, 300),
+    ] {
+        before.push((
+            std::format!("{lies} false, {silent} missing"),
+            sides(lies, silent),
+        ));
+    }
+    // Each gap has a world of its own. Four at a time.
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    std::thread::scope(|s| {
+        for _ in 0..4 {
+            s.spawn(|| {
+                while let Some((name, before)) =
+                    before.get(next.fetch_add(1, std::sync::atomic::Ordering::Relaxed))
+                {
+                    one_gap(history, name, before);
+                }
+            });
+        }
+    });
+}
+
+fn one_gap(history: u32, name: &str, before: &[(usize, char)]) {
     let t = setup();
     let e = t.w.e.clone();
     // What a loan costs is measured below, and never stops it here.
@@ -170,7 +228,6 @@ fn how_long_a_lie_needs_after_a_gap() {
         .with_mut(|l| l.timestamp = l.timestamp / 300 * 300 + 320);
     let asset = t.w.ustry.clone();
     let (mut f, mut dollar) = (feed(&e, &asset), feed(&e, &t.w.usdc));
-    let history = std::env::var("BIG_HISTORY").unwrap().parse().unwrap();
     for (token, f) in [(&asset, &f), (&t.w.usdc, &dollar)] {
         t.set_policy(token, &f.c.address, true);
         let mut policy = t.engine.policy(&t.pool.address, token).unwrap();
@@ -231,98 +288,58 @@ fn how_long_a_lie_needs_after_a_gap() {
             _ => "something else",
         }
     };
-    // What happened before: (rounds, what they show). `S` silence, `T` the true price, `F` the false one.
-    let gap = |n: usize| std::vec![(n, 'S')];
-    let sides = |lies: usize, silent: usize| std::vec![(lies, 'F'), (silent, 'S')];
-    let mut before: List<(std::string::String, List<(usize, char)>)> = std::vec![
-        ("nothing missing".into(), std::vec![]),
-        (
-            "1 missing, 5 rounds ago".into(),
-            std::vec![(1, 'S'), (5, 'T')]
-        ),
-        (
-            "10 missing in the middle".into(),
-            std::vec![(10, 'S'), (5, 'T')]
-        ),
-    ];
-    for n in [
-        1, 2, 10, 19, 20, 100, 200, 235, 236, 245, 246, 250, 254, 255, 256, 300,
-    ] {
-        before.push((std::format!("{n} missing at the newest end"), gap(n)));
-    }
-    for (lies, silent) in [
-        (1, 10),
-        (5, 10),
-        (9, 10),
-        (1, 18),
-        (1, 19),
-        (1, 30),
-        (10, 5),
-        (10, 19),
-        (5, 245),
-        (5, 300),
-    ] {
-        before.push((
-            std::format!("{lies} false, {silent} missing"),
-            sides(lies, silent),
-        ));
-    }
-    let mut short = List::new();
-    for (name, before) in before {
-        let mut play = |honest: bool| {
-            for _ in 0..25 {
-                round(Some(ONE));
-            }
-            let mut out = std::string::String::new();
-            for (n, what) in &before {
-                for _ in 0..*n {
-                    out = round(match what {
-                        'S' => None,
-                        'F' if !honest => Some(TWICE),
-                        _ => Some(ONE),
-                    });
-                }
-            }
-            (out, loan(if honest { 600 } else { 1_200 }))
-        };
-        // The honest side: a loan right after the gap, and the round from which one passes again.
-        cost.set((0, 0));
-        let (handed, at_once) = play(true);
-        let at_first = cost.get();
-        let mut rounds = 0;
-        while loan(600) != "lent" {
+    let mut play = |honest: bool| {
+        for _ in 0..25 {
             round(Some(ONE));
-            rounds += 1;
-            assert!(rounds < 40);
         }
-        // The lie, one more round at a time.
-        let mut play = |list: &[(usize, char)]| {
-            for _ in 0..25 {
-                round(Some(ONE));
+        let mut out = std::string::String::new();
+        for (n, what) in before {
+            for _ in 0..*n {
+                out = round(match what {
+                    'S' => None,
+                    'F' if !honest => Some(TWICE),
+                    _ => Some(ONE),
+                });
             }
-            for (n, what) in list {
-                for _ in 0..*n {
-                    round((*what != 'S').then_some(if *what == 'F' { TWICE } else { ONE }));
-                }
-            }
-        };
-        play(&before);
-        let (mut lies, mut now) = (0, std::string::String::new());
-        while loan(1_200) != "lent" {
-            now = round(Some(TWICE));
-            lies += 1;
-            assert!(lies < 40);
         }
-        // From the first false price to the last one.
-        let earlier: usize = match before.first() {
-            Some((n, 'F')) => n + before[1].0,
-            _ => 0,
-        };
-        let minutes = (earlier + lies - 1) * 5;
-        std::println!("GAP asks for {history}, {name}: feed gives {handed}. Honest loan at once: {at_once}, passes after {rounds} rounds. Lie: {lies} more false rounds, {minutes} minutes since its first price, then {now}. Memory in bytes and instructions, at once {at_first:?}, the most {:?}", cost.get());
-        if minutes < 95 {
-            short.push((name, lies, minutes));
-        }
+        (out, loan(if honest { 600 } else { 1_200 }))
+    };
+    // The honest side: a loan right after the gap, and the round from which one passes again.
+    cost.set((0, 0));
+    let (handed, at_once) = play(true);
+    let at_first = cost.get();
+    let mut rounds = 0;
+    while loan(600) != "lent" {
+        round(Some(ONE));
+        rounds += 1;
+        assert!(rounds < 40);
     }
-    std::println!("GAP asks for {history}, pays before 95 minutes: {short:?}");
+    // The lie, one more round at a time.
+    let mut play = |list: &[(usize, char)]| {
+        for _ in 0..25 {
+            round(Some(ONE));
+        }
+        for (n, what) in list {
+            for _ in 0..*n {
+                round((*what != 'S').then_some(if *what == 'F' { TWICE } else { ONE }));
+            }
+        }
+    };
+    play(before);
+    let (mut lies, mut now) = (0, std::string::String::new());
+    while loan(1_200) != "lent" {
+        now = round(Some(TWICE));
+        lies += 1;
+        assert!(lies < 40);
+    }
+    // From the first false price to the last one.
+    let earlier: usize = match before.first() {
+        Some((n, 'F')) => n + before[1].0,
+        _ => 0,
+    };
+    let minutes = (earlier + lies - 1) * 5;
+    std::println!("GAP asks for {history}, {name}: feed gives {handed}. Honest loan at once: {at_once}, passes after {rounds} rounds. Lie: {lies} more false rounds, {minutes} minutes since its first price, then {now}. Memory in bytes and instructions, at once {at_first:?}, the most {:?}", cost.get());
+    if minutes < 95 {
+        std::println!("GAP asks for {history}, {name}: PAYS BEFORE 95 MINUTES, after {minutes}");
+    }
 }

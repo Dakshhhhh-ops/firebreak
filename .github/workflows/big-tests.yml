@@ -39,7 +39,7 @@ jobs:
     if: needs.plan.outputs.copy != ''
     strategy:
       fail-fast: false
-      max-parallel: 4 # the others need machines too
+      max-parallel: 1 # the others need machines too
       matrix:
         way: ${{ fromJSON(needs.plan.outputs.ways) }} # how feeds hand out prices, and the least number of earlier ones
     name: tests 1 to 3 and 6, every ${{ needs.plan.outputs.copy }}, ${{ matrix.way }}
