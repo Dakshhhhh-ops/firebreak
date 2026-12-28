@@ -11,7 +11,7 @@ permissions:
   contents: read
 concurrency:
   group: planted-bugs
-  cancel-in-progress: false # a second run waits, so that never more than five machines work on this
+  cancel-in-progress: false # a second run waits, so that two runs never share the machines
 jobs:
   parts:
     runs-on: ubuntu-latest
@@ -31,7 +31,7 @@ jobs:
     needs: parts
     strategy:
       fail-fast: false
-      max-parallel: 5
+      max-parallel: 4 # and one for the other checks of this page
       matrix:
         include: ${{ fromJSON(needs.parts.outputs.list) }}
     name: ${{ matrix.target }} ${{ matrix.part }}
