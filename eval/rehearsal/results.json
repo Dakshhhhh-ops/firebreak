@@ -1,7 +1,7 @@
 {
   "blnt-fixed": {
     "as_recorded_without_the_lock": 48,
-    "closed_at": 1798408415,
+    "closed_at": 1798416201,
     "closed_status_2": {
       "calls_in": [
         "engine: set_policy for XLM",
@@ -145,7 +145,7 @@
       "settings": 57
     },
     "flash_loans_among_them": 27,
-    "ledger": 66223387,
+    "ledger": 66224944,
     "loans": 48,
     "most_that_one_loan_uses_without_the_lock": {
       "1 assets": {
@@ -191,7 +191,7 @@
   },
   "fixed-v2.1": {
     "as_recorded_without_the_lock": 794,
-    "closed_at": 1798408415,
+    "closed_at": 1798416201,
     "closed_status_2": {
       "calls_in": [
         "engine: set_policy for XLM",
@@ -209,28 +209,28 @@
       "most_that_one_loan_uses": {
         "1 assets": {
           "entries": 81,
-          "instructions": 29173694,
+          "instructions": 29173454,
           "loans": 713,
           "memory": 12854165,
           "written": 11
         },
         "2 assets": {
           "entries": 96,
-          "instructions": 62762752,
+          "instructions": 62762272,
           "loans": 72,
           "memory": 26696615,
           "written": 13
         },
         "3 assets": {
           "entries": 92,
-          "instructions": 60713168,
+          "instructions": 60712928,
           "loans": 9,
           "memory": 19060230,
           "written": 9
         }
       },
       "real_transactions_with_the_lock": {
-        "most_instructions": 122701598,
+        "most_instructions": 122701358,
         "most_memory": 35482980,
         "over_the_limit": 0
       },
@@ -259,28 +259,28 @@
       "most_that_one_loan_uses": {
         "1 assets": {
           "entries": 81,
-          "instructions": 29173694,
+          "instructions": 29173454,
           "loans": 713,
           "memory": 12854165,
           "written": 11
         },
         "2 assets": {
           "entries": 96,
-          "instructions": 62762752,
+          "instructions": 62762272,
           "loans": 72,
           "memory": 26696615,
           "written": 13
         },
         "3 assets": {
           "entries": 92,
-          "instructions": 60713168,
+          "instructions": 60712928,
           "loans": 9,
           "memory": 19060230,
           "written": 9
         }
       },
       "real_transactions_with_the_lock": {
-        "most_instructions": 122701598,
+        "most_instructions": 122701358,
         "most_memory": 35482980,
         "over_the_limit": 0
       },
@@ -303,7 +303,7 @@
       "settings": 53
     },
     "flash_loans_among_them": 726,
-    "ledger": 66223387,
+    "ledger": 66224944,
     "loans": 794,
     "most_that_one_loan_uses_without_the_lock": {
       "1 assets": {
