@@ -20,6 +20,7 @@ On Stellar's test network, with new wallets and no key of ours.
 | Script | What it checks |
 |---|---|
 | [verify.sh](verify.sh) | Every contract, file and transaction we recorded, against the network. The checks are in [verify.ts](verify.ts) and [verify/](verify) |
+| [newcomer.ts](newcomer.ts) | A robot opens the site as a newcomer, attacks the two test pools, and asks the network whether the page told the truth |
 | [verify-tamper.ts](verify-tamper.ts) | That `verify.ts` notices false changes in the records |
 | [proof-table.ts](proof-table.ts) | Every number of README and JUDGE against its source, and every link between our pages. Without `--check` it writes the tables |
 | [compare-table.ts](compare-table.ts) | The tables that compare the lock with a feed |

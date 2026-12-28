@@ -26,6 +26,7 @@ What still gets through, or can go wrong ([the full list](docs/DOOR.md#limits)):
 - **Ending a liquidation that was right.** At a false high price a borrower can do that, as at every Blend pool. The false price buys no loan, and anybody can start the liquidation again ([more](docs/DOOR.md#limits)).
 - **Blocking others.** Anybody with collateral can use up the limit per hour and keep new loans out for one to two hours, for little more than fees. The owner can raise the limit at once.
 - **People in debt can be stuck.** If a price source goes silent, or is wrong, they can't borrow, and they get collateral back only by repaying in full. If the lock itself breaks, they also have to repay in full to end a liquidation. Both last until the prices are right again or the owner calls `give_back`.
+- **Bad settings.** Whoever sets the pool up can choose badly, and the contracts don't stop it. The policy engine takes a `min_history` from 1 to 19, and with fewer than 18 fewer false prices can be enough: ten in our test, with 9 and earlier prices missing. The lock doesn't refuse a collateral factor of 100% either, and then a high enough false price gets past it. Our script `new-pool.ts --plan` refuses both, the first unless a flag accepts it. Whoever calls the contracts without it gets no warning ([more](docs/DOOR.md#limits)).
 - **The owner's key.** Whoever has it has the pool. If it is lost, nobody can take the pool back.
 
 ### A pool whose owners can only set the status

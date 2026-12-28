@@ -9,7 +9,8 @@ import { loadEvidence } from "../../../scripts/evidence.ts";
 import { reducePoolLog } from "./pool-log.mjs";
 import { getsThrough } from "./gets-through.mjs";
 import { countRace } from "./race-counts.mjs";
-import { realPool } from "./real-pool.mjs";
+import { runAll } from "../src/real/loans.ts";
+import { realDays, realPool } from "./real-pool.mjs";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 const out = fileURLToPath(new URL("../src/generated/", import.meta.url));
@@ -71,6 +72,7 @@ write("getsthrough", getsThrough(text, json));
 write("shadow", reduceShadow());
 write("history", packHistory());
 write("plan", packPlan());
+write("famous", existsSync(root + "eval/attacks-elsewhere/count.ts") ? (await import("./famous.mjs")).famous(thresholds.policy) : null);
 write("incident", incident());
 write("demand", demand());
 write("numbers", json("eval/numbers.json"));
@@ -80,9 +82,16 @@ copyFileSync(`${root}vendor/blend-v2/pool.wasm`, `${contracts}pool.wasm`);
 // The page with a copy of a real pool: the pool's own price and admin contracts, and our small contract in between.
 const real = realPool(json, text);
 write("realpool", real.copy);
+const days = realDays(text, gunzipSync(readFileSync(`${root}eval/real-loans/prices-exchanges.csv.gz`)).toString());
 write("realmeta", { ledger: real.copy.ledger, closed_at: real.copy.closed_at, supplied_usd: real.supplied_usd, xlm: Number(real.copy.prices.XLM) / 1e14 });
 for (const [name, code] of Object.entries(real.files)) writeFileSync(`${contracts}${name}.wasm`, code);
 copyFileSync(`${root}deployments/wasm/firebreak_switch.wasm`, `${contracts}switch.wasm`);
+// All its real loans run here. The page gets the totals, and only the loans that the lock lets through: what the refused people did isn't on the site.
+const codes = Object.fromEntries(["pool", "price", "admin", "engine", "switch", "lock"].map((n) => [n, new WebAssembly.Module(readFileSync(`${contracts}${n}.wasm`))]));
+const plain = runAll(codes, real.copy, days, false), locked = runAll(codes, real.copy, days, true), no = new Set(locked.refused.map((r) => r.n)), why = (a) => locked.refused.filter((r) => r.answer === a).length;
+if (why("error 2") + why("error 8") !== no.size || locked.repaidThrough !== locked.repaid) throw new Error("the page has no words for how the real loans end now");
+write("realtotals", { from: days.loans[0].at, to: days.loans.at(-1).at, all: plain.all, same: plain.same, stayed: plain.stayed, repaid: plain.repaid, ceiling: why("error 2"), worst: why("error 8") });
+write("realloans", { ...days, loans: days.loans.flatMap(({ tx, ...l }, n) => (no.has(n) ? [] : [l])) });
 
 /** With the ledger of the pool without a lock: the wall of thieves counts from there. */
 function pairRecord(file) {
@@ -160,13 +169,14 @@ function ownPool() {
 /** The same loan at the lock without the worst-price rule and at the one with it, and the loss that is left. */
 function worstRecord() {
   const d = json("deployments/testnet-worst-price.json");
-  return d?.story ? { accounts: d.accounts, contracts: d.contracts, loans: d.loans, story: { finished_at: d.story.finished_at, steps: d.story.steps.filter((s) => s.attack || s.step.startsWith("A LOSS")) } } : null;
+  return d?.story ? { accounts: d.accounts, contracts: d.contracts, loans: d.loans, collateral: d.collateral, prices: d.prices, story: { finished_at: d.story.finished_at, steps: d.story.steps.filter((s) => s.attack || s.pool === "both" || /^(A LOSS|An honest loan)/.test(s.step)) } } : null;
 }
 
-/** What February's largest loan returned and moved: without the lock, with it, and when both price sources were false. Then the same for the loans that the old and the new lock paid. The proof page compares it with the network's hash. */
+/** What the recorded loans returned and moved: February's largest at the first version of the lock, and at the new one the sudden lie, which only the first version paid, and the loss. The proof page compares it with the network's hash. */
 function lockResults() {
   const d = json("deployments/testnet-door.json"), last = d && d.loans.length - 1, pools = d && ["open_pool", "door"].map((n) => d.contracts[n].id);
-  const steps = d?.story?.steps.filter((s) => (s.loan === last && pools.includes(s.tx.on)) || s.step.startsWith("A LOSS")).concat(worstRecord()?.story.steps.filter((s) => s.tx.ok) ?? []);
+  const steps = d?.story?.steps.filter((s) => (s.loan === last && pools.includes(s.tx.on)) || s.step.startsWith("A LOSS"));
+  steps?.push(...(json("deployments/testnet-worst-price.json")?.story?.steps ?? []).filter((s) => s.tx.ok && (s.step.startsWith("THE ATTACK") || s.step.startsWith("A LOSS"))));
   const saved = steps && loadEvidence(`${root}deployments/evidence`);
   return steps ? Object.fromEntries(steps.map(({ tx: { hash } }) => {
     const { operations, sorobanMeta } = xdr.TransactionMeta.fromXDR(saved.get(hash).resultMetaXdr, "base64").v4;

@@ -92,6 +92,20 @@ test('settings that cannot work are refused, with the reason', () => {
   expect(wrong({ assets: [{ ...xlm, reserve: { ...rest, collateral_factor: c_factor } as never }] })).toThrow('queue_set_reserve for XLM');
 });
 
+test('fewer than 18 earlier prices are refused, also when the file says nothing, unless the user accepts it', () => {
+  const [xlm, ...others] = example.assets, { min_history: _, ...silent } = xlm.price_rule;
+  const last = (price_rule: typeof xlm.price_rule): Settings => ({ ...example, assets: [...others, { ...xlm, price_rule }] });
+  for (const [rule, says] of [[{ ...silent, min_history: 17 }, 'min_history of XLM is 17. It should be 18'], [{ ...silent, min_history: 1 }, 'is 1. It'], [silent, 'counts as 9. It should be 18']] as const) {
+    expect(() => checkSettings(last(rule))).toThrow(says);
+    expect(() => checkSettings(last(rule))).toThrow('--accept-short-history');
+    expect(() => checkSettings(last(rule), true)).not.toThrow();
+  }
+  for (const min_history of [18, 19]) expect(() => checkSettings(last({ ...silent, min_history }))).not.toThrow();
+  // The flag accepts nothing else.
+  expect(() => checkSettings(last({ ...silent, min_history: 20 }), true)).toThrow('has to be 1 to 19');
+  expect(() => checkSettings({ ...example, assets: [{ ...xlm, reserve: { ...xlm.reserve, c_factor: 10_000_000 } }] }, true)).toThrow('below 100%');
+});
+
 test('with a guarded feed as the price of the pool, the door judges the source that keeps older prices', () => {
   const guarded: Settings = { ...example, judged_feed: example.pool.oracle, pool: { ...example.pool, oracle: example.pool_factory } }; // any other contract will do
   expect(() => checkSettings(guarded)).not.toThrow();

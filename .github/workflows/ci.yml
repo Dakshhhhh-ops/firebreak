@@ -39,6 +39,8 @@ jobs:
         run: node scripts/outside-checks.ts read
       - name: Every number in the comparison with a feed matches its run
         run: node scripts/compare-table.ts --check
+      - name: Every number of the big tests matches its saved lines
+        run: node eval/big-tests/count.ts --check && node eval/big-tests/gaps.ts
       - run: make test-js
       - run: npm ci --ignore-scripts --prefix scripts/ten-visitors
       - name: Types of the SDK and of scripts/

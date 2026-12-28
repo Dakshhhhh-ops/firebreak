@@ -67,7 +67,7 @@ The addresses go to `deployments/new-pool.json`. No key is kept, so nobody can g
 
 ## What to prepare
 
-Copy [`examples/new-pool.json`](../examples/new-pool.json) to `my-pool.json`, change it, and run `node scripts/new-pool.ts --plan my-pool.json`. It checks the file and lists your calls with every argument. The loan rules in it are those of Fixed v2.1, in Blend's names and units, and the ceilings are made up. `min_collateral` is $5, written with the 14 decimals of this price source. For a source with other decimals, change it.
+Copy [`examples/new-pool.json`](../examples/new-pool.json) to `my-pool.json`, change it, and run `node scripts/new-pool.ts --plan my-pool.json`. It checks the file and lists your calls with every argument. It refuses two settings that the contracts take: [Limits](DOOR.md#limits), "can choose badly". The loan rules in it are those of Fixed v2.1, in Blend's names and units, and the ceilings are made up. `min_collateral` is $5, written with the 14 decimals of this price source. For a source with other decimals, change it.
 
 1. An owner account with several signers. If its key is lost, nobody can take the pool back.
 2. Up to eight assets, and Blend's loan rules for each. Once the pool is open, a change takes a week.

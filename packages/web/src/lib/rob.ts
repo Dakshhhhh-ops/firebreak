@@ -83,7 +83,7 @@ export async function rob(d: Pair, lie: Lie, show: (news: Partial<Run>) => void)
   const trouble = (e: unknown) => {
     const text = (e as Error)?.message ?? String(e);
     stuck = true;
-    show({ trouble: /fetch|network error|timeout|status code/i.test(text) ? "The test network can't be reached right now." : text });
+    show({ trouble: /fetch|network error|timeout|status code/i.test(text) ? "Stellar's test network doesn't answer right now. That has nothing to do with our lock." : text });
   };
 
   const held = async (token: "token_xlm" | "collateral", address: string) => Number((await simulate<bigint>(c(token), "balance", [addr(address)])).value) / 1e7;

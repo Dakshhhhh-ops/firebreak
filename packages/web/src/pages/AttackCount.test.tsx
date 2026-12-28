@@ -36,7 +36,7 @@ test("the live number stays hidden until the log was read. The saved copy and an
   expect(row(log, { hidden: true }).match(/<li style="visibility:hidden">/g)).toHaveLength(1);
   expect(plain(row(log, { offline: true }))).toContain("Counted on 28 Dec 2026, 06:00 UTC. The newest count can&#x27;t be read right now.");
   expect(plain(row(log, { at: "2026-12-28T09:00:00Z" }))).toContain("Counted on 28 Dec 2026, 06:00 UTC. See");
-  expect(plain(renderToStaticMarkup(<LockRow s={tally(log)} offline />))).toMatch(/^0 of 240 .* counted on 28 Dec 2026, 06:00 UTC 159 of 160 same attacks paid without the lock/);
+  expect(plain(renderToStaticMarkup(<LockRow s={tally(log)} offline />))).toMatch(/^0 of 240 .* one source faked, first version of the lock, counted on 28 Dec 2026, 06:00 UTC 159 of 160 paid without the lock, in the same rounds .* Fewer, because with the lock most attacks are tried twice/);
 });
 
 test("without a log or without the file only what is known shows, and a broken file shows nothing", () => {
