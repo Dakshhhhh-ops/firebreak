@@ -2,7 +2,6 @@ import { Component, type ComponentType, lazy, type ReactNode, Suspense, useEffec
 import { stopsOn } from "./lib/tour";
 import { TourBar } from "./pages/Run";
 import { Story } from "./pages/Story";
-import "@fontsource-variable/dm-sans";
 import "./story.css";
 
 const pages: Record<string, { name: string; title: string; experiment?: true; Page: ComponentType<{ arg: string }> }> = {
@@ -44,7 +43,7 @@ class Boundary extends Component<{ children: ReactNode }> {
   static getDerivedStateFromError = () => ({ failed: true });
   render() {
     if (!this.state.failed) return this.props.children;
-    return <div className="page-head">
+    return <div className="page-copy">
       <h1>This page didn't load</h1>
       <p>The connection dropped, or a newer version of the site has just gone online.</p>
       <p><button className="primary" onClick={() => location.reload()}>Load it again</button></p>
@@ -86,7 +85,7 @@ export function App() {
           <svg viewBox="0 0 34 34" width="32" height="32" aria-hidden="true"><path fill="currentColor" d="M6 2H18L12 32H0ZM22 2H34L28 32H16Z" /></svg>
           Firebreak
         </a>
-        <nav className="links" aria-label="Pages">
+        <nav className="site-nav" aria-label="Pages">
           {NAV.map(link)}
           <button ref={toggle} aria-expanded={menu} aria-controls="all-pages" onClick={() => setMenu(!menu)}>
             <span className="desktop-label">More</span><span className="phone-label">Menu</span>
@@ -96,11 +95,11 @@ export function App() {
             {menu && <>{MENU.map(link)}<p>Our first try, an emergency stop</p>{OLDER.map(link)}</>}
           </div>
         </nav>
-        <a className="pool-link" href="#/run">Run it yourself</a>
+        <a className="pool-link" aria-current={key === "run" ? "page" : undefined} href="#/run">Run it yourself</a>
       </header>
       <main className={key==="overview" || key==="stop" ? "showcase" : undefined} ref={main} tabIndex={-1}>
         {experiment && <p className="missing"><strong>An experiment. Not deployed, and not part of the lock.</strong></p>}
-        <Boundary key={key}><Suspense fallback={<p className="loading">Loading…</p>}><Page arg={arg} /></Suspense></Boundary>
+        <Boundary key={key}><Suspense fallback={<p className="loading" style={{ minHeight: "100vh" }}>Loading…</p>}><Page arg={arg} /></Suspense></Boundary>
       </main>
       <TourBar stops={stops} page={key} arg={arg} />
       <footer>

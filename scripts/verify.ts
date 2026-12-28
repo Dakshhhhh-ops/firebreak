@@ -6,6 +6,7 @@ import {
 } from '../packages/sdk/src/index.ts';
 import { DEPLOYMENTS, EVIDENCE, FIXED_V2, RECORD, ROOT, callOf, creationOf, loadRecord, type ContractEntry, type Record_, type TxEntry } from './lib.ts';
 import { loadEvidence } from './evidence.ts';
+import { LOCKS, NOT_COVERED, WORST_RECORD, gotOf, type WorstRecord } from './worst-price-log.ts';
 import { BLEND_REFUSES, CLOSED, DOOR_RECORD, LOG_RECORD, WHY, answerOf, cents, paidOut, type DoorRecord } from './door-lib.ts';
 import type { SwitchRecord } from './switch.ts'; // only the type, because switch.ts runs when it is loaded
 
@@ -74,6 +75,13 @@ for (const { where, sw } of switches) {
   for (const s of sw.story?.steps ?? []) txs.push([`${where} story: ${s.step}`, s.tx]);
   for (const t of sw.story?.setup ?? []) txs.push([`${where} story setup: ${t.note}`, t]);
 }
+/** The lock with the worst-price rule: the attack of the story in testnet-worst-price.json, the same request to the lock before and to the new one. */
+const worst = loadRecord<WorstRecord>(WORST_RECORD), attack = LOCKS.flatMap((lock) => worst?.story?.steps.find((s) => s.attack && s.pool === lock) ?? []);
+if (worst) for (const lock of LOCKS.map((l) => `${l}_lock`)) {
+  contracts.push([`worst.${lock}`, worst.contracts[lock]]);
+  txs.push([`worst: deploy_${lock}`, worst.transactions[`deploy_${lock}`]]);
+}
+for (const s of attack) txs.push([`worst story, ${s.pool} lock: ${s.step}`, s.tx]);
 const known = new Set(txs.map(([, t]) => t.hash));
 
 const files = loadEvidence(EVIDENCE);
@@ -363,6 +371,20 @@ for (const { where, r } of pairs) {
     const ended = outcomeOf(end.s.tx.hash).events.some((e) => Address.contract(Buffer.from(e.contractId!.value)).toString() === id('door_pool') && (e.body as unknown as { v0: { topics: xdr.ScVal[] } }).v0.topics.map((t) => scValToNative(t)).join() === `delete_auction,0,${user}`);
     return types(end) === '2,9' && end.s.answer === 'Done' && ended && types(ask) === '4' && ask.s.answer === 'Refused: Abnormal' ? null : `${end.s.tx.hash} did not end the liquidation, or ${ask.s.tx.hash} was not refused`;
   });
+}
+
+// ---- the lock with the worst-price rule, from two signed requests and their results alone
+if (worst) {
+  await attempt(`worst story: in one ledger, with every price source false, the same request for ${Number(worst.loans[0].amount) / 1e7} XLM was paid by the lock before and failed at the new one with error 8, NotCovered`, async () => {
+    const [paid, failed] = attack.map(({ tx }) => ({ tx, raw: saved(tx.hash), ...callOf(saved(tx.hash).envelopeXdr) })), id = (n: string) => worst.contracts[n].id, wallet = String(paid.args![0]);
+    const wanted = JSON.stringify([id('token_xlm'), worst.loans[0].amount, RequestType.Borrow]), asks = (c: typeof paid) => JSON.stringify((c.args![3] as { address: string; amount: bigint; request_type: number }[]).map((r) => [r.address, String(r.amount), r.request_type]));
+    if ([paid, failed].some((c) => c.call !== 'submit' || asks(c) !== `[${wanted}]`)) return `the requests are ${asks(paid)} and ${asks(failed)}`;
+    if (paid.on !== id('present_lock') || failed.on !== id('new_lock') || paid.tx.ledger !== failed.tx.ledger) return 'not the two locks in one ledger';
+    const got = gotOf(worst, { ok: paid.tx.ok, raw: paid.raw } as Sent, wallet).xlm, error = onChainError(failed.raw.diagnosticEventsXdr);
+    returned(paid.tx.hash); // its result holds a hash of the transfers
+    return String(got) === worst.loans[0].amount && !failed.tx.ok && error === NOT_COVERED ? null : `it paid ${got}, the other one came to ${error}`;
+  });
+  console.log('     the 8 is read from our saved copy of what the network answered (deployments/evidence), because the network forgets it after 7 days. That the transaction failed stays on the ledger');
 }
 
 // ---- the door at a pool whose admin can only set the status, from the signed transactions and their results alone

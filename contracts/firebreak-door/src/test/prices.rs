@@ -218,8 +218,8 @@ fn missing_stale_or_too_little_history_is_refused() {
     t.set_policy(ustry, &young.address, false);
     assert_eq!(ask(&t), cannot); // no price at all
     let name = FeedAsset::Stellar(ustry.clone());
-    for n in 0..10 {
-        assert_eq!(ask(&t), cannot, "{n} rounds"); // needs nine older ones
+    for n in 0..=reference::min_history() {
+        assert_eq!(ask(&t), cannot, "{n} rounds"); // needs nine older ones, or MIN_HISTORY
         t.round(ONE);
         young.set_price(&name, &ONE, &(t.w.e.ledger().timestamp() - 20));
     }

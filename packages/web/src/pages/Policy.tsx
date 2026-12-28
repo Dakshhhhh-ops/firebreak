@@ -1,3 +1,4 @@
+import { PageHead } from "../PageHead";
 import { type PointerEvent, useEffect, useMemo, useRef, useState } from "react";
 import ruleUrl from "../../rule/rule.wasm?url";
 import historyJson from "../generated/history.json";
@@ -18,10 +19,10 @@ const results = resultsJson as unknown as Results | null;
 export function Policy() {
   return (
     <>
-      <header className="page-head">
+      <PageHead tool="policy" context="Historical simulation">
         <h1>See what a policy would have done before you give it any power</h1>
         <p className="lede">Pick an asset from the YieldBlox pool and set the rule. The page runs it over every price we recorded from the Reflector feed, with the contract's own rule code, compiled for the browser.</p>
-      </header>
+      </PageHead>
       {history && thresholds ? <Builder h={history} th={thresholds} /> : <Missing file={history ? "eval/thresholds.json" : "crates/backfill/data"}>The price history or the thresholds are missing.</Missing>}
     </>
   );
@@ -125,7 +126,7 @@ function Outcome({ d, freezes, split, level, busy }: { d: Loaded; freezes: Freez
       <History t={t} asset={d.asset} rows={rows} split={split} />
       <Section id="modes" title="Shadow and Active" note={<p>This assumes somebody triggers at every bad price straight away and the stop lands before any loan. <a href="#/evidence/prepared">A prepared attacker can win that race</a>. {int(before)} of the incidents fall before {date(split)}, the period we used to choose our thresholds.</p>}>
         <Table label="Shadow compared with Active">
-          <thead><tr><th scope="col" /><th scope="col">Shadow</th><th scope="col">Active</th></tr></thead>
+          <thead><tr><td style={{ borderBottom: "1.5px solid var(--ink)" }} /><th scope="col">Shadow</th><th scope="col">Active</th></tr></thead>
           <tbody aria-live="polite">
             <tr><th scope="row">Incidents recorded</th><td>{int(rows.length)}</td><td>{int(rows.length)}</td></tr>
             <tr><th scope="row">Times {what} stopped</th><td>0</td><td>{int(rows.length)}</td></tr>
