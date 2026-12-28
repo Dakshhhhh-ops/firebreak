@@ -116,7 +116,7 @@ None of these four packages is in the contracts. The list for the tool is [.carg
 
 ## CodeQL: findings that stay
 
-21 findings stay: 13 from the [last full run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52310987127), 3 from [CodeQL's next one](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52324863039), 2 from [the one after it](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52336742443), 1 from [the next](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52343187955) 1 from [the wall of thieves](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52347949413) and 1 from [the newest](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52360022202). All are in our TypeScript and JavaScript, and none in Rust, Python or the workflows. For Rust that says little: CodeQL's rules for it look for the mistakes of web servers and know nothing about contracts.
+21 findings stay: 13 from the [last full run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52310987127), 3 from [CodeQL's next one](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52324863039), 2 from [the one after it](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52336742443), 1 from [the next](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52343187955), 1 from [the wall of thieves](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52347949413) and 1 from [the newest](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52360022202). All are in our TypeScript and JavaScript, and none in Rust, Python or the workflows. For Rust that says little: CodeQL's rules for it look for the mistakes of web servers and know nothing about contracts.
 
 | Rule | Where, and how many | Our answer |
 |---|---|---|

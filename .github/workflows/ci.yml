@@ -36,6 +36,8 @@ jobs:
         run: node scripts/proof-table.ts --check
       - name: Every contract is the one that the outside tools have read
         run: node scripts/outside-checks.ts read
+      - name: Every number in the comparison with a feed matches its run
+        run: node scripts/compare-table.ts --check
       - name: Every number of the big tests matches its saved lines
         run: node eval/big-tests/count.ts --check && node eval/big-tests/gaps.ts
       - run: make test-js
@@ -45,5 +47,3 @@ jobs:
         working-directory: packages/sdk
       - run: npm run build
         working-directory: packages/web
-      - name: Every number in the comparison with a feed matches its run
-        run: node scripts/compare-table.ts --check
