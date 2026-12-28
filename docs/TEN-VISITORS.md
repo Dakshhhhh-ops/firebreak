@@ -11,23 +11,39 @@ Several people may open [the site](https://firebreak-stellar.vercel.app) in the 
 | 27 Dec 2026, 21:51 UTC | next version, before it went online, with new test pools | 10 of 10 | 10 of 10 |
 | 27 Dec 2026, 22:48 UTC | the same, one small repair later | 10 of 10 | 10 of 10 |
 | 28 Dec 2026, 01:31 UTC | online since 01:12 UTC, commit d86ba5d | 10 of 10 | 10 of 10 |
+| 28 Dec 2026, 03:01 UTC | online since 02:31 UTC, commit 6d38dcd | 10 of 10 | 10 of 10 |
 
-By our own rules the first two rounds failed. In the third, one visitor's Firefox couldn't read the main network, on the check page and for three claims on the proof page. The fault was in our test, which handed Firefox an answer it had failed to unpack. By the rules that round failed too. The fourth passed: every visitor finished every step. So did the fifth, on the site that is online. This is its table. The ten came 25 seconds apart, waited on the door page, and pressed the big button within 8 seconds.
+**None of these rounds passed by our own rules.** In the first two, the big button or the live page failed. In the third, one visitor's Firefox couldn't read the main network. That fault was in our test, which handed Firefox an answer it had failed to unpack.
+
+In the last three, everybody got a true result at both buttons, but the dry run of the emergency stop stood still in Safari's engine: at 22:48 and 01:31 for three of the ten visitors, at 03:01 for one of the two who tried it. It showed the pause sign and stayed on its first picture. Pressing the button moves the picture under the resting mouse. Safari's engine reports that as a mouse move, and the page then waits, as it does when somebody points at the picture. On a real iPhone we haven't tried it.
+
+We first published the rounds of 22:48 and 01:31 as passed. That was wrong. Our check only asked if some text had changed, and the pause sign was enough. The screenshots showed the truth. The check now waits for the second picture. [A test of the cause](../scripts/ten-visitors/runs/2026-12-28-0316-dry-run-stands-still/trouble.json) shows the dry run standing still in all three visitors with Safari's engine, and moving in all three once such empty mouse moves are ignored.
+
+This is the table of the last round. The ten came 25 seconds apart, waited on the door page, and pressed the big button within 8 seconds.
 
 | Visitor | Steps passed | Start page usable after | Big button: from the press to the true result | Of that, waiting for a turn | Errors in the console |
 |---|---|---|---|---|---|
-| Chromium, big screen | 10 of 10 | 0.3 s | 56 s | 15 s | 0 |
-| Firefox, big screen | 11 of 11 | 0.5 s | 33 s | 0 s | 0 |
-| Chromium, Pixel 7 | 10 of 10 | 0.2 s | 33 s | 0 s | 0 |
-| Chromium, phone on slow 3G | 10 of 10 | 6.9 s | 128 s | 10 s | 0 |
-| Chromium, keyboard only | 10 of 10 | 0.2 s | 51 s | 15 s | 0 |
-| WebKit, big screen | 10 of 10 | 0.6 s | 55 s | 15 s | 0 |
-| WebKit, iPhone 15 | 10 of 10 | 0.6 s | 51 s | 15 s | 0 |
-| WebKit, iPad | 11 of 11 | 0.3 s | 52 s | 15 s | 0 |
-| Firefox, small laptop | 10 of 10 | 0.4 s | 34 s | 0 s | 0 |
-| Chromium, text at 200%, reduced motion | 10 of 10 | 0.2 s | 51 s | 15 s | 0 |
+| Chromium, big screen | 12 of 12 | 0.4 s | 60 s | 21 s | 0 |
+| Firefox, big screen | 10 of 10 | 0.5 s | 27 s | 0 s | 0 |
+| Chromium, Pixel 7 | 10 of 10 | 0.2 s | 55 s | 22 s | 0 |
+| Chromium, phone on slow 3G | 10 of 10 | 6.9 s | 145 s | 26 s | 0 |
+| Chromium, keyboard only | 10 of 10 | 0.2 s | 27 s | 0 s | 0 |
+| WebKit, big screen | 11 of 11 | 0.7 s | 30 s | 0 s | 0 |
+| WebKit, iPhone 15 | 11 of 12 | 0.5 s | 58 s | 22 s | 0 |
+| WebKit, iPad | 10 of 10 | 0.2 s | 35 s | 0 s | 0 |
+| Firefox, small laptop | 10 of 10 | 0.3 s | 60 s | 22 s | 0 |
+| Chromium, text at 200%, reduced motion | 11 of 11 | 0.2 s | 29 s | 0 s | 0 |
 
-Two of them came back and pressed again, also with a true result. No text was cut off or covered, no link that we checked was dead, and the Tab key reached everything.
+The saved log says 12 of 12 for the iPhone, because the weak check wrote it. Two visitors came back and pressed again, also with a true result. No text was cut off or covered, no link that we checked was dead, and the Tab key reached everything.
+
+After that we looked at our other checks for the same weakness.
+
+- *The slider on the policy page.* We only knew that the slider moved, not that the rule ran again. The check now compares the results below it. In the rounds above, this step is not proven. In a walk through our own copy of the site at 03:35 UTC, without the attack buttons, the rule found two incidents instead of one for all ten visitors.
+- *The live page.* We believed its sentence that all steps ran. Now the test network is asked too. For the last three rounds it confirms the bad price and the refused loan of all ten visitors.
+- *The limits page.* The check could have taken the heading of the page before it. It now waits for the new one.
+- *The proof page.* The check now also counts the answers that the networks' servers gave: at least 41 for each visitor on that walk.
+
+On the same walk the stricter check found the dry run standing still for both visitors with Safari's engine who tried it, as it should.
 
 **Broken on purpose.** One simulated visitor at a time, while something around the site fails.
 
@@ -49,7 +65,7 @@ We ran the sleeping phone twice. The first time the browser had not really put t
 
 **Only looking.** Twice the ten walked through the next version without pressing the attack buttons, at 21:09 and 23:25 UTC. The second time they came 25 seconds apart, and nine finished every step. For Firefox on the big screen, GitHub answered 503 when the page asked for the newest count of the attack log. The page said that it couldn't read the count, and the rest of the tour worked.
 
-The logs of all rounds are in [scripts/ten-visitors/runs](../scripts/ten-visitors/runs). This counts one again, and asks the test network about every transaction: `node scripts/ten-visitors/visitors.ts table scripts/ten-visitors/runs/2026-12-28-0131-online`. It needs `npm ci` in packages/sdk and in scripts/ten-visitors.
+The logs of all rounds are in [scripts/ten-visitors/runs](../scripts/ten-visitors/runs). This counts one again, and asks the test network about every transaction: `node scripts/ten-visitors/visitors.ts table scripts/ten-visitors/runs/2026-12-28-0301-online`. It needs `npm ci` in packages/sdk and in scripts/ten-visitors.
 
 ## The rules, written before the first run
 
@@ -68,7 +84,7 @@ The logs of all rounds are in [scripts/ten-visitors/runs](../scripts/ten-visitor
 | keyboard | Chromium, no mouse, only the keyboard |
 | large-text | Chromium, text at 200% in the browser's settings, reduced motion |
 
-**What each one does.** The tour of [JUDGE.md](../JUDGE.md): the start page, the recorded attack, the door page, "Try to rob both pools", the attack log, one pool checked by its address, the live page and its button, the claims on the proof page, the slider on the policy page, the limits. Two of them come back afterwards and press the big button again. Since 28 December the start page has a part "Who needs it?", and the check page answers about the lock before the emergency stop. A visitor now has to find that part and both answers.
+**What each one does.** The tour of [JUDGE.md](../JUDGE.md): the start page, the recorded attack, the door page, "Try to rob both pools", the attack log, one pool checked by its address, the live page and its button, the claims on the proof page, the slider on the policy page, the limits. Two of them come back afterwards and press the big button again. Since 28 December the start page has a part "Who needs it?", and the check page answers about the lock before the emergency stop. A visitor now has to find that part and both answers. Two of them, chrome and iphone, also press "BLNT Fixed" on the check page and wait for the whole answer. At the end chrome, iphone and safari open the emergency stop's page from the last line of the start page and play its dry run, which has to reach the second picture by itself.
 
 **The same moment.** All ten press "Try to rob both pools" within ten seconds. The first job of a run names a ledger of the test network that doesn't exist yet and waits for it. Its hash decides who presses when, and which two come back. So nobody can pick a lucky order.
 

@@ -7,7 +7,7 @@ here=$(git rev-parse --show-toplevel) there=${RUNNER_TEMP:-/tmp}/preview
 if [ -z "$1" ]; then
   mkdir -p "$there"
   git fetch -q --depth 1 origin refs/heads/main
-  git show FETCH_HEAD:deployments/testnet-door.json > "$there/testnet-door.json"
+  for f in testnet-door testnet; do git show "FETCH_HEAD:deployments/$f.json" > "$there/$f.json"; done
   [ -z "${GITHUB_ENV:-}" ] || echo "FIREBREAK_DEPLOYMENTS=$there" >> "$GITHUB_ENV"
   exit
 fi

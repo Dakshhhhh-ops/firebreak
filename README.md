@@ -63,9 +63,9 @@ Recorded on 27 December 2026, 20:43 to 20:49 UTC, on Stellar's test network, whe
 
 ## Would it have stopped February?
 
-In a test afterwards, yes. The token's issuer seems to write its own price on Stellar every five minutes. With that as the second price, the lock refuses at the two false rounds, when all three loans came, and [lends again five minutes later](eval/second-sources/README.md#the-token-of-february). We chose that source after the event, and a single key writes it.
+In a test afterwards, yes. The token's issuer seems to write its own price on Stellar every five minutes. With that as the second price, the lock refuses at the two false rounds and [lends again five minutes later](eval/second-sources/README.md#the-token-of-february). We chose that source after the event, and a single key writes it.
 
-The feed that YieldBlox read was Reflector's. Since 22 December 2026, by its public code, a price [moves by at most 10% a round](https://github.com/reflector-network/reflector-node/commit/cb138a3). In our test a plain pool still paid too much [after 10 to 20 minutes](eval/second-sources/README.md#a-feed-that-climbs-and-two-that-climb-together), and the lock with an honest second price refused all 69 rounds.
+YieldBlox read Reflector's feed. Since 22 December 2026, by its public code, a price [moves by at most 10% a round](https://github.com/reflector-network/reflector-node/commit/cb138a3). In our test a plain pool still paid too much [after 10 to 20 minutes](eval/second-sources/README.md#a-feed-that-climbs-and-two-that-climb-together), and the lock with an honest second price refused all 69 rounds.
 
 ## Why not just a better price feed?
 
@@ -92,10 +92,12 @@ bash scripts/verify.sh
 
 ## What we tested
 
-- 118,800 systematic calls at a false price, on Blend's own pool code: nobody who still owed something got a loan or collateral. 425,647 random calls by five people who set both prices: no loss was larger than the ceiling counted. GitHub marks [that run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52169658305) failed, for a wrong set-up in one other test. Corrected, [all 83 tests pass](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52178293903), and they catch all 61 mistakes that we [planted](docs/MUTANTS.md). [What we tried](docs/DOOR-ATTACKS.md).
+- 118,800 systematic calls at a false price, on Blend's own pool code: nobody who still owed something got a loan or collateral. 425,647 random calls by five people who set both prices: no loss was larger than the ceiling counted. GitHub marks [the run with these two counts](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52169658305) as failed, for a wrong set-up in one other test. Corrected, [all 83 tests pass](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52178293903) and catch all 61 mistakes we [planted](docs/MUTANTS.md).
+- In 1,085,309 more calls a [second program](docs/MODEL.md) gave the same answers.
+- [Ten simulated users](docs/TEN-USERS.md) on the test network, twice for four hours: all 18,366 calls were answered as the rules say, no coin was missing. While both price sources lied, one pool lent $12,493 that nothing covered.
 - A program checked the rule and the lock's arithmetic for every possible input within stated bounds: [what is proven and what isn't](docs/PROOFS.md).
 - Of 912 real loans at three pools, 17 to 27 December 2026, the price check would have passed 874. The other 38 it could not judge, and the lock would refuse those. 760 were repaid in the same transaction. [How](eval/real-loans/README.md).
-- Five tools of others: 159 findings. We fixed 17 and left 142, for [reasons](docs/OUTSIDE-CHECKS.md) nobody outside has checked. They read our code before the lock's present version.
+- Five tools of others: 185 findings. We fixed 17 and left 168, for [reasons](docs/OUTSIDE-CHECKS.md) nobody outside has checked.
 - Until 12 January 2027 a program attacks two such pools about every five minutes. [The count](https://github.com/Dakshhhhh-ops/firebreak/tree/attack-log):
 
 [![How many attacks the pool with the lock has paid so far: see the branch attack-log](https://raw.githubusercontent.com/Dakshhhhh-ops/firebreak/attack-log/badge.svg)](https://github.com/Dakshhhhh-ops/firebreak/tree/attack-log)
@@ -104,19 +106,19 @@ bash scripts/verify.sh
 
 Where the admin has every right, the lock goes in whole. At the two that lend today the owners can only set the pool's status. There [a small helper contract](docs/DOOR.md#a-pool-whose-admin-can-only-set-the-status), `firebreak-switch`, goes in between and has every new loan checked: a false price was [paid](https://stellar.expert/explorer/testnet/tx/504af984c75031c4c14d72e39d3a8293efce2c29a3cf12e5ea8511d9bf8e768c) before, and [refused](https://stellar.expert/explorer/testnet/tx/1791bd7f0f501c130f033a604614318c6ecae0327e7e8f34f36abd0f292774de) after. **People already in debt can still [take collateral out](docs/DOOR.md#what-the-switch-leaves-open) at a false price,** and the ceiling only slows that.
 
-We put the lock into copies of both and repeated 842 real loans. 742 were repaid in the same transaction. Of the other 100, an hourly ceiling of 5% refused six, five from one account within eight minutes at BLNT Fixed. At 20% it would be one, but then the ceiling adds little when every price source lies. At a false price the lock refused every asset. [The rehearsal](docs/REHEARSAL.md) ran on a test machine with simulated signatures, and neither team had a part in it. [Check yours](https://firebreak-stellar.vercel.app/#/check).
+We put the lock into copies of both and repeated 842 real loans. 742 were repaid in the same transaction. Of the other 100, an hourly ceiling of 5% refused six. At 20% it would be one, but then the ceiling adds little when every price source lies. At a false price the lock refused every asset. [The rehearsal](docs/REHEARSAL.md) ran on a test machine with simulated signatures, and neither team had a part in it. [Check yours](https://firebreak-stellar.vercel.app/#/check).
 
 Or a pool takes our **emergency stop**: after a bad price [anyone's bot](docs/handoff/bot.md) can end new loans, unpaid. That is a race, and a prepared attacker won [26 of 40](docs/RACE.md).
 
 ## Who needs it
 
-Since 2020 wrong prices took $582.7 million from 57 lending protocols, in 62 cases, and $216.2 million came back. In hindsight [our rule would have refused 16 of the 20 largest](eval/attacks-elsewhere/README.md), 14 of them judged at prices read from the chains, if each price had been stored every five minutes. We didn't measure its false alarms there.
+Since 2020 wrong prices took $582.7 million from 57 lending protocols, and $216.2 million came back. In hindsight [our rule would have refused 16 of the 20 largest](eval/attacks-elsewhere/README.md), if each price had been stored every five minutes. In the 30 days before each attack it gave no false alarm in 10 of the 15 cases with data. But at Inverse it would have refused 4 of 131 real loans, and in LUNA's crash it was closed 4.9% of the time. For five we have no data.
 
-**First for the next pool.** On Blend's or BLNT's code it can open with the whole lock. Of the 15 opened pools we found, 10 opened in 2026, 6 of them on Precept's code, where it doesn't fit whole. Since February, new loans in the opened pools were switched off 17 times, 12 times by a pool's admin. We don't know why.
+**First for the next pool.** On Blend's or BLNT's code it can open with the whole lock. Of the 15 opened pools we found, 10 opened in 2026, 6 of them on Precept's code, where it doesn't fit whole.
 
-**Then for the two that lend.** They hold 88.1% of the money in all 15, and the lock fits both, for new loans only. 99.5% of that money is in Fixed v2.1, where one account holds 99.7% of the XLM and owes 99.8% of the USDC debt. Watch both: `node eval/real-loans/live.ts`.
+**Then for the two that lend.** They hold 88.1% of the money in all 15, and the lock fits both, for new loans only. 99.5% of that money is in Fixed v2.1, where one account holds 99.7% of the XLM and owes 99.8% of the USDC debt.
 
-Nobody has asked for the lock, and no pool uses it. For Fixed v2.1 it would cost about 282 XLM ($32) a year and 8 transactions, and we tell its owners to wait for an audit. [Pool by pool](docs/WHO-NEEDS-IT.md).
+Nobody has asked for the lock. For Fixed v2.1 it would cost about 282 XLM ($32) a year and 8 transactions, and we tell its owners to wait for an audit. [Pool by pool](docs/WHO-NEEDS-IT.md).
 
 ## Real, stand-in, missing
 

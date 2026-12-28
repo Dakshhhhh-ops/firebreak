@@ -92,7 +92,7 @@ export function Check({ arg: id }: { arg: string }) {
     <>
       <header className="page-head">
         <h1>Which lock fits your pool?</h1>
-        <p className="lede">Paste a pool's address. This page reads it from Stellar's main network and says if our lock, the <a href="#/door">price door</a>, fits, and what it would check. It needs no wallet and sends nothing.</p>
+        <p className="lede">Paste a pool's address. This page reads it from Stellar's main network and says if <a href="#/door">our lock</a> fits, and what it would check. It needs no wallet and sends nothing.</p>
         <form className="check" onSubmit={submit}>
           <label htmlFor="pool">Pool address</label>
           <input id="pool" className="mono" value={text} onChange={(e) => setText(e.target.value)} placeholder="C…" required autoComplete="off" autoCapitalize="characters" spellCheck={false} />

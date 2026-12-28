@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { Chain, PASSPHRASE, TransactionBuilder } from '../../packages/sdk/src/index.ts';
 import { BLEND_REFUSES, DOOR_RECORD, answerOf, paidOut, type DoorRecord } from '../door-lib.ts';
-import { callOf, loadRecord } from '../lib.ts';
+import { callOf, loadRecord, RECORD } from '../lib.ts';
 
 /** What stood in the box around the big button at the end. */
 export interface Seen { said: string; rows: { text: string; tx: string[] }[][]; links: string[] }
@@ -32,6 +32,21 @@ function fact(hash: string): Promise<Fact> {
   };
   if (!known.has(hash)) known.set(hash, ask());
   return known.get(hash)!;
+}
+
+/** What the test network says about the links a visitor's live page showed at the end. '' if the bad price went in and the loan after it was refused by the stopped pool. */
+export async function liveFault(hashes: string[]): Promise<string> {
+  const box = loadRecord(RECORD)!.sandbox!.contracts, mine: { call: string; on?: string; bad: boolean; ok: boolean; ledger: number; who: string; answer: string }[] = [];
+  for (const hash of hashes) {
+    const sent = await chain.lookup(hash).catch(() => null);
+    if (!sent) return `the network doesn't have ${hash}`;
+    const { call, on, args = [] } = callOf(sent.raw.envelopeXdr);
+    mine.push({ call, on, bad: args[0] === true, ok: sent.ok, ledger: sent.ledger, who: (TransactionBuilder.fromXDR(sent.raw.envelopeXdr, PASSPHRASE) as { source: string }).source, answer: answerOf(sent) });
+  }
+  const price = mine.find((t) => t.call === 'stage' && t.on === box.feed.id && t.bad && t.ok), loan = mine.find((t) => t.call === 'submit' && t.on === box.pool.id);
+  if (!price) return 'the network has no bad price from it';
+  if (!loan || loan.who !== price.who || loan.ledger < price.ledger) return 'the network has no loan from it after the bad price';
+  return !loan.ok && /1206/.test(loan.answer) ? '' : `the network says about the loan: ${loan.answer}`;
 }
 
 /** Words that mean something to us and nothing to a visitor. */

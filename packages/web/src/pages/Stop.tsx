@@ -27,7 +27,7 @@ const records = cases.map(([prefix]) => {
   return matches.length === 1 ? matches[0] : undefined;
 });
 const questions = [
-  ["What if the loan lands first?",`A later stop cannot undo a loan. In one-on-one testnet trials, ${oneOnOne ?? "the ordering varied"}. The price door checks the price inside the loan. Where the owners can only set the pool's status, it needs a second small contract. It still fails if both of its sources report false prices.`,"Inspect the race","#/evidence/prepared"],
+  ["What if the loan lands first?",`A later stop cannot undo a loan. In one-on-one testnet trials, ${oneOnOne ?? "the ordering varied"}. The lock checks the price inside the loan. Where the owners can only set the pool's status, it needs a second small contract. It still fails if both of its sources report false prices.`,"Inspect the race","#/evidence/prepared"],
   ["Can repeated alarms lock a pool?", "A duplicate trigger cannot extend the original hold. Three openings in an hour flag a review. Persistent bad prices can still restrict borrowing, so the watcher escalates to operators instead of reopening on a timer.","Read the limits","#/limits"],
   ["What happens when a watcher goes offline?", "A second watcher can request the same check. We alternated outages across 20 cycles in one local test process. After restart the watcher fills gaps in its SQLite journal from the contract and resumes notices.","Read the recovery procedure",repo+"/blob/main/docs/OPERATIONS.md"],
   ["What if two prices agree but nobody will buy?", "Then Firebreak doesn't notice. It compares prices. It doesn't measure how much can be sold at them.","Read the limits","#/limits"],
@@ -88,7 +88,7 @@ export function Stop({arg}:{arg:string}) {
       onKeyDown={e=>{if(e.key==="ArrowLeft" || e.key==="ArrowRight") {e.preventDefault(); seek(step+(e.key==="ArrowLeft"?-1:1));}}}
       onFocus={e=>{if(e.target!==tour.current && !e.target.closest(".transport")) setPlay(false);}}>
       <div className="tour-strip"><span className="tour-tag">Emergency stop dry run</span><span>Recorded testnet · No transactions sent</span></div>
-      <div className="scene" onPointerMove={e=>{if(e.pointerType==="mouse") setHover(true);}} onPointerLeave={()=>setHover(false)}
+      <div className="scene" onPointerMove={e=>{if(e.pointerType==="mouse" && (e.movementX || e.movementY)) setHover(true);}} onPointerLeave={()=>setHover(false)}
         onPointerDown={e=>{drag.current=e.clientX; if (!(e.target as Element).closest("a")) e.currentTarget.setPointerCapture(e.pointerId);}}
         onPointerCancel={()=>{drag.current=null;}}
         onPointerUp={e=>{if(drag.current!==null && Math.abs(e.clientX-drag.current)>50) seek(step+(e.clientX<drag.current?1:-1));drag.current=null;}}>

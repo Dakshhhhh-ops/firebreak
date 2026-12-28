@@ -7,7 +7,7 @@ import { appendFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } f
 import { join } from 'node:path';
 import { chromium, devices, firefox, webkit, type BrowserContextOptions, type BrowserType, type LaunchOptions, type Locator, type Page } from 'playwright';
 import { cutOrCovered, stops, watch } from './in-page.ts';
-import { judge, rec, type Judged, type Seen } from './judge.ts';
+import { judge, liveFault, rec, type Judged, type Seen } from './judge.ts';
 
 export const SITE = process.env.SITE ?? 'https://firebreak-stellar.vercel.app';
 const OUT = process.env.OUT ?? 'out';
@@ -122,6 +122,14 @@ export async function live(v: Visitor, page: Page): Promise<{ text: string; why:
   return { text: await end.innerText(), why: (await page.locator('.try p.bad').allInnerTexts()).join(' | ') };
 }
 
+/** On the emergency stop's page: the dry run has to reach its second picture by itself. */
+export async function dryRun(v: Visitor, page: Page): Promise<string> {
+  await press(v, page, page.getByRole('button', { name: /^play dry run/i }));
+  const at = Date.now(), picture = page.locator('.story-copy .tour-tag');
+  await picture.filter({ hasText: /^\s*02/ }).waitFor({ timeout: 15_000 }).catch(async () => { throw new Error(`the dry run stands still at ${(await picture.innerText()).replace(/\s+/g, ' ')}`); });
+  return `picture 2 after ${secs(at)} s`;
+}
+
 /** Two at a time on each machine ask the main network: its public servers limit how much one address may ask. */
 let asking = 0;
 async function inTurn<T>(job: () => Promise<T>): Promise<T> {
@@ -202,8 +210,11 @@ async function tour(v: Visitor, plan: Plan): Promise<Visit> {
     } catch (e) { visit.layout.push(`${name}: could not be looked at: ${words(e)}`); }
   };
   const go = async (hash: string) => {
-    const at = Date.now();
+    const at = Date.now(), name = (h = '') => h.split('/')[1] ?? '', from = page.url().split('#')[1];
+    // From one page to another inside the site, the old heading must be gone first.
+    const old = from !== undefined && name(from) !== name(hash) ? await page.locator('main h1').first().innerText().catch(() => '') : '';
     await page.goto(`${SITE}/${hash}`, { timeout: 120_000, waitUntil: 'commit' });
+    if (old) await page.locator('main h1').filter({ hasNotText: old }).first().waitFor({ timeout: 90_000 });
     await heading();
     return at;
   };
@@ -227,12 +238,6 @@ async function tour(v: Visitor, plan: Plan): Promise<Visit> {
     await page.getByRole('button').or(page.getByRole('link')).first().waitFor();
     visit.usable['start page'] = secs(at);
     await page.getByRole('heading', { name: 'Who needs it?' }).waitFor();
-    const play = button(/^play/i), main = page.locator('main');
-    if (!(await play.count())) return 'nothing to play here';
-    const before = await main.innerText();
-    await press(v, page, play);
-    await sleep(8_000);
-    if ((await main.innerText()) === before && !v.screen.reducedMotion) throw new Error('the play button changed nothing');
   });
   await step('recorded attack', async () => {
     // The new start page has a link that plays it at once.
@@ -275,6 +280,20 @@ async function tour(v: Visitor, plan: Plan): Promise<Visit> {
     await page.getByText(/^This pool could install the emergency stop/).first().waitFor({ timeout: 10_000 });
     return text;
   }));
+  if (v.name === 'chrome' || v.name === 'iphone') await step('BLNT Fixed', () => inTurn(async () => {
+    await go('#/check');
+    const at = Date.now();
+    await press(v, page, page.getByRole('link', { name: 'BLNT Fixed', exact: true }));
+    // The section that names this pool: the answer about the pool before it must not count.
+    const section = page.locator('section[aria-labelledby=answer]', { has: page.locator('a[href*="CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7"]') });
+    await section.or(page.getByText("We couldn't read mainnet")).first().waitFor({ timeout: 90_000 });
+    await page.getByText('Reading the price sources').waitFor({ state: 'hidden', timeout: 60_000 });
+    const text = await page.locator('main').innerText(), missing = text.match(/Some of the pool couldn't be read|We couldn't read .*|The price sources didn't load/)?.[0];
+    if (missing) throw new Error(missing);
+    const lock = (await section.innerText()).match(/^Our lock .*|^We can't tell .*/m)?.[0] ?? '';
+    if (!/^Our lock fits this pool/.test(lock)) throw new Error(lock || 'no answer about the lock');
+    return `${lock} (whole answer after ${secs(at)} s)`;
+  }));
   await step('live page', async () => {
     const at = await go('#/live');
     await button(LIVE).waitFor({ timeout: 60_000 });
@@ -293,31 +312,43 @@ async function tour(v: Visitor, plan: Plan): Promise<Visit> {
     const all = button(/check all/i);
     await all.waitFor({ timeout: 60_000 });
     visit.usable['proof page'] = secs(at);
+    let answers = 0;
+    const count = (r: { request(): { method(): string }; ok(): boolean }) => { if (r.request().method() === 'POST' && r.ok()) answers++; };
+    page.on('response', count);
     await press(v, page, all);
     const end = page.getByText(/\d+ passed, \d+ failed/).first();
     await end.waitFor({ timeout: 240_000 });
-    const text = await end.innerText();
+    page.off('response', count);
+    const text = `${await end.innerText()} ${answers} answers from the networks' servers`;
+    if (!answers) throw new Error(`${text}: it asked nobody`);
     if (!/ 0 failed, 0 /.test(text)) throw new Error(`${text} ${(await page.locator('.claims li', { has: page.locator('.badge.fail, .badge.unknown') }).allInnerTexts()).join(' | ').replace(/\s+/g, ' ').slice(0, 500)}`);
     return text;
   }));
   await spare(v, page, false);
   await step('policy slider', async () => {
     const at = await go('#/policy');
-    const slider = page.getByRole('slider').first(), table = page.getByRole('row', { name: /incidents recorded/i }).first();
-    await table.waitFor({ timeout: 90_000 });
+    const slider = page.getByRole('slider').first(), result = page.locator('section[aria-labelledby=modes], section[aria-labelledby=list]');
+    await result.last().waitFor({ timeout: 90_000 });
     visit.usable['policy slider'] = secs(at);
-    const read = async () => `${await slider.getAttribute('aria-valuetext')}: ${(await table.innerText()).replace(/\s+/g, ' ')}`, before = await read();
-    if (v.keyboard) { await tabTo(page, slider); for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowLeft'); } else {
+    // The number at the slider changes by itself. What counts is that the rule ran again and found something else.
+    const read = async () => (await result.allInnerTexts()).join('\n'), before = await read();
+    const row = (t: string) => ['Incidents recorded', 'Time stopped in total'].map((r) => t.match(new RegExp(`${r}.*`))?.[0].replace(/\s+/g, ' ')).join(', ');
+    if (v.keyboard) { await tabTo(page, slider); await page.keyboard.press('Home'); } else {
       await slider.scrollIntoViewIfNeeded();
       const b = (await slider.boundingBox())!, y = b.height / 2;
-      if (v.screen.hasTouch) await slider.tap({ position: { x: b.width * 0.15, y } }); else { await page.mouse.move(b.x + b.width / 2, b.y + y); await page.mouse.down(); await page.mouse.move(b.x + b.width * 0.15, b.y + y, { steps: 5 }); await page.mouse.up(); }
+      if (v.screen.hasTouch) await slider.tap({ position: { x: 2, y } }); else { await page.mouse.move(b.x + b.width / 2, b.y + y); await page.mouse.down(); await page.mouse.move(b.x + 2, b.y + y, { steps: 5 }); await page.mouse.up(); }
     }
     await sleep(1_000);
-    const after = await read();
-    if (after === before) throw new Error(`nothing changed: ${before}`);
-    return `${before} -> ${after}`;
+    const after = await read(), at1 = await slider.getAttribute('aria-valuetext');
+    if (after === before) throw new Error(`the slider stands at ${at1}, the result is the same: ${row(before)}`);
+    return `${row(before)} -> at ${at1}: ${row(after)}`;
   });
   await step('limits', async () => { visit.usable.limits = secs(await go('#/limits')); });
+  if (['chrome', 'safari', 'iphone'].includes(v.name)) await step('emergency stop', async () => {
+    await go('#/overview');
+    await press(v, page, page.locator('main').getByRole('link', { name: 'emergency stop', exact: true }));
+    return dryRun(v, page);
+  });
   if (!LOOK && plan.twice.includes(v.name)) await step('second visit', async () => {
     await page.goto('about:blank');
     visit.usable['start page, second time'] = secs(await go(''));
@@ -406,7 +437,16 @@ async function table(folder: string) {
   say(`${judged.length} presses: ${count('true result')} ended with a true result, ${count('told to try again')} with a sentence that says to try again, ${count('failure')} with a failure. Of the ${visits.length} first presses ${judged.filter((j) => j.press === 1 && j.outcome === 'true result').length} gave one.`);
   const ran = visits.flatMap((v) => v.steps.filter((s) => s.step === 'live page' && s.ok && /^press/.test(s.note)));
   say();
-  say(`Live page: ${ran.length} of ${visits.length} finished within ${PRESSES} presses, ${ran.filter((s) => s.note.startsWith('press 1:')).length} at the first one.`);
+  // The page's own sentence is not enough: the loan it says was refused has to be on the test network.
+  // The page also links its own recorded transactions. Those stand on everybody's page, a visitor's own on one.
+  const shown = (v: Visit) => [...new Set(v.links.filter(([page, href]) => page === 'live page' && href.includes('/testnet/tx/')).map(([, href]) => href.split('/tx/')[1]))];
+  const everywhere = visits.flatMap(shown);
+  let confirmed = 0;
+  for (const v of visits.filter((v) => ran.some((s) => v.steps.includes(s)))) {
+    const why = await liveFault(shown(v).filter((h) => everywhere.filter((e) => e === h).length === 1));
+    if (why) faults.push(`${v.visitor}, live page: it says that all steps ran, but ${why}`); else confirmed++;
+  }
+  say(`Live page: ${ran.length} of ${visits.length} finished within ${PRESSES} presses, ${ran.filter((s) => s.note.startsWith('press 1:')).length} at the first one. The test network confirms the bad price and the refused loan of ${confirmed}.`);
   say();
   if (met.length) say(`${met.join(', ')} ${CHECKPOINT}. What they missed is not counted.\n`);
   for (const f of faults) say(`- ${f}`);

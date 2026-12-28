@@ -29,6 +29,8 @@ The [README](../README.md) is the short version. You need the pages below only f
 | Is it attacked all the time? | [ATTACK-LOG.md](ATTACK-LOG.md) |
 | What did you try against it? | [DOOR-ATTACKS.md](DOOR-ATTACKS.md) |
 | Do the tests notice a mistake in the code? | [MUTANTS.md](MUTANTS.md) |
+| What happens when ten people use a pool for hours? | [TEN-USERS.md](TEN-USERS.md) |
+| Does a second program give the same answers? | [MODEL.md](MODEL.md) |
 | What is proven for every input? | [PROOFS.md](PROOFS.md) |
 | What do other people's tools say? | [OUTSIDE-CHECKS.md](OUTSIDE-CHECKS.md) |
 | Does the website hold up with ten people on it? | [TEN-VISITORS.md](TEN-VISITORS.md) |

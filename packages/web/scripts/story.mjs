@@ -1,7 +1,7 @@
 // Run after the production build. The capture uses only the local, recorded walkthrough.
 import assert from "node:assert/strict";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { chromium } from "playwright";
+import { chromium, webkit } from "playwright";
 import { preview } from "vite";
 
 const server = await preview({ preview: { host: "127.0.0.1", port: 0 } });
@@ -81,6 +81,26 @@ try {
   await walk.waitFor();
   assert(await walk.evaluate(el => el.getBoundingClientRect().top < innerHeight));
   assert.deepEqual(errors, []);
+  // WebKit, Safari's engine, reports a mouse move when the page scrolls under a resting pointer. That must not hold the dry run.
+  const safari = await webkit.launch();
+  try {
+    // At this size the scene stops right under the pointer.
+    const p = await safari.newPage({ viewport: { width: 820, height: 1180 } });
+    await p.route("**/*", route => route.request().url().startsWith(base) ? route.continue() : route.abort());
+    await p.goto(base + "#/stop");
+    await p.evaluate(() => document.fonts.ready);
+    await p.getByRole("button", { name: "Play dry run", exact: true }).click();
+    const second = p.locator(".walk [aria-current=step]").filter({ hasText: "Shadow" });
+    await second.waitFor({ timeout: 10_000 });
+    assert(await p.evaluate(() => document.querySelector(".scene").matches(":hover")), "the pointer has to rest on the scene, or this checks nothing");
+    // A real move still holds it.
+    const { x, y } = await p.locator(".scene").boundingBox();
+    await p.mouse.move(x + 200, y + 100);
+    await p.mouse.move(x + 230, y + 120);
+    await p.waitForTimeout(6_000);
+    assert.equal(await second.count(), 1);
+  } finally { await safari.close(); }
+  console.log("Dry run plays under a resting pointer in WebKit");
   if (process.argv.includes("--gif")) {
     // Use Chrome for PNG decoding, keeping GIF tooling out of the application bundle.
     await page.setViewportSize({ width: 1100, height: 840 });
