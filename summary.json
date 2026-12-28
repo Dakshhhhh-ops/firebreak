@@ -1,7 +1,17 @@
 {
- "runs": 1,
- "passed": 1,
+ "runs": 2,
+ "passed": 2,
  "newest": [
+  {
+   "at": "2026-12-28T16:57:38.702Z",
+   "ok": true,
+   "why": "The pool without a lock paid you $98.57. The pool with our lock refused. Both paid the honest 5 XLM.",
+   "seconds": 27.5,
+   "open": "85f5d7392dedc561d5580e7cb0bedd804f3339d149848f3fa12a1e6fdccf883e",
+   "locked": "f3f301e0425393a85735b156cd29a3fd67f34dc5cd9beb2f892752b3c847b7b0",
+   "site": "index-BAM96UB-.js",
+   "job": "https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52341915149"
+  },
   {
    "at": "2026-12-28T16:54:34.979Z",
    "ok": true,
@@ -14,13 +24,13 @@
   }
  ],
  "last_passed": {
-  "at": "2026-12-28T16:54:34.979Z",
+  "at": "2026-12-28T16:57:38.702Z",
   "ok": true,
   "why": "The pool without a lock paid you $98.57. The pool with our lock refused. Both paid the honest 5 XLM.",
-  "seconds": 32,
-  "open": "93d836f875992073d75c4953c61d5e92c9e1462dfd16fee9a00b450d1777c1aa",
-  "locked": "bb50a55489d97a201bc8343d4189755091fe1cdfd61363c8da7780471c5124ba",
+  "seconds": 27.5,
+  "open": "85f5d7392dedc561d5580e7cb0bedd804f3339d149848f3fa12a1e6fdccf883e",
+  "locked": "f3f301e0425393a85735b156cd29a3fd67f34dc5cd9beb2f892752b3c847b7b0",
   "site": "index-BAM96UB-.js",
-  "job": "https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52341540256"
+  "job": "https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52341915149"
  }
 }
