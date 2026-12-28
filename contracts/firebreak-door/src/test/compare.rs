@@ -7,13 +7,13 @@
 
 use super::{
     reference::{
-        crash_if, down, median, rescale, up, Answer as Says, Ask, At, Auction, Call,
+        crash_if, down, median, min_history, rescale, up, Answer as Says, Ask, At, Auction, Call,
         Door as DoorBook, Position, Res, Reserve, Rule as RuleBook, Source, Terms,
         World as Reference, ASSETS, BAD_DEBT, BORROW, CANCEL, CLOSED, DOOR, EVERYBODY, FEED,
         FILL_ALONE, FILL_LIQUIDATION, FUND, FUND_TOKEN, LIQUIDATION, MAX_AGE, MAX_DEV_BPS,
-        MIN_HISTORY, NOT_COVERED, NOT_INSTALLED, ONE12, ONE7, ORACLE, OVER_CEILING, OWNER, PLEDGE,
-        POOL, RECEIVER, RECORDS, REF_MAX_DEV_BPS, REPAY, RESOLUTION, SECOND, SUPPLY, TAKE_BACK,
-        USERS, WITHDRAW,
+        NOT_COVERED, NOT_INSTALLED, ONE12, ONE7, ORACLE, OVER_CEILING, OWNER, PLEDGE, POOL,
+        RECEIVER, RECORDS, REF_MAX_DEV_BPS, REPAY, RESOLUTION, SECOND, SUPPLY, TAKE_BACK, USERS,
+        WITHDRAW,
     },
     *,
 };
@@ -1940,7 +1940,7 @@ impl<'a> Sim<'a> {
             feed: self.quotes[FEED].address.clone(),
             feed_asset: name,
             records: RECORDS as u32,
-            min_history: MIN_HISTORY as u32,
+            min_history: min_history() as u32,
             max_dev_bps: MAX_DEV_BPS as u32,
             max_age: MAX_AGE,
             refs: vec![&self.e, second],

@@ -79,6 +79,10 @@ test('settings that cannot work are refused, with the reason', () => {
   expect(seconds(redstone, { ...chainlink, source: { Chainlink: [example.pool.oracle.replace('CALI', 'CALJ'), '017b'] } })).toThrow('set_policy for XLM');
   expect(wrong({ assets: [{ ...xlm, hourly_ceiling: 0.5 }] })).toThrow('hourly_ceiling of XLM');
   expect(wrong({ assets: [{ ...xlm, price_rule: { band_bps: 750 } as never }] })).toThrow('price_rule of XLM');
+  const history = (min_history?: number) => ({ ...example, assets: [{ ...xlm, price_rule: { ...xlm.price_rule, min_history } }] });
+  expect(() => checkSettings(history(20))).toThrow('min_history of XLM');
+  const asked = (min_history?: number) => (ownerCalls(history(min_history)).find((s) => s.call === 'set_policy')!.args.policy as PolicyJson).min_history;
+  expect([asked(), asked(18)]).toEqual([9, 18]);
   expect(wrong({ insurance: { ...example.insurance, tokens: 1.5 } })).toThrow('insurance.tokens');
   expect(wrong({ assets: [{ ...xlm, token: '<the token>' }] })).toThrow('queue_set_reserve for XLM');
   const factor = (c_factor: number) => wrong({ assets: [{ ...xlm, reserve: { ...xlm.reserve, c_factor } }] });
