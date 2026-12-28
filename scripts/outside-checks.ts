@@ -1,8 +1,10 @@
 // Holds what a tool found against the answers in docs/OUTSIDE-CHECKS.md. The two must agree:
 // a finding without an answer fails, and so does an answer to a finding that is gone.
 //   node scripts/outside-checks.ts <part of that page: Scout, npm audit or CodeQL> <result file>...
+//   node scripts/outside-checks.ts read     fails when a contract is not the one that the tools have read
 // shortcut: counts findings per rule and file, so one that replaces another in the same file goes unnoticed. Compare the source lines if that ever matters.
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 
@@ -10,7 +12,7 @@ type Finding = { rule: string; at: string; line?: number; text: string };
 type Counts = Map<string, number>;
 
 /** The page writes `policy` for contracts/firebreak-policy/src/lib.rs, and `policy/evidence.rs` for the file next to it. */
-const short = (path: string) => path.replace(/^contracts\/(?:fixtures\/)?(?:firebreak-)?([^/]+)\/src(?:\/lib\.rs)?/, '$1');
+const short = (path: string) => path.replace(/^(?:contracts|experiments)\/(?:fixtures\/)?(?:firebreak-)?([^/]+)\/src(?:\/lib\.rs)?/, '$1');
 
 function read(file: string): Finding[] {
   const result = JSON.parse(readFileSync(file, 'utf8'));
@@ -34,11 +36,24 @@ const differ = (a: Counts, b: Counts) => [...new Set([...a.keys(), ...b.keys()])
 assert.deepEqual(differ(new Map([['same', 1], ['more', 2], ['new', 1]]), new Map([['same', 1], ['more', 1], ['gone', 1]])), ['more', 'new', 'gone']);
 
 const [part, ...files] = process.argv.slice(2);
+const page = readFileSync('docs/OUTSIDE-CHECKS.md', 'utf8');
+
+if (part === 'read') {
+  const git = (...args: string[]) => execFileSync('git', args, { encoding: 'utf8' }).trim().split('\n');
+  const sources = git('ls-files', 'contracts', 'experiments').filter((f) => /\/src\/(?!test\b).*\.rs$/.test(f));
+  const now = git('hash-object', ...sources).map((hash, i) => `| \`${sources[i]}\` | \`${hash}\` |`);
+  const read = page.match(/^\| `[^`]+\.rs` \| `[0-9a-f]{40}` \|$/gm) ?? [];
+  const wrong = [...now.filter((row) => !read.includes(row)), ...read.filter((row) => !now.includes(row)).map((row) => `${row} is only on the page`)];
+  if (wrong.length) console.log(`::error::The outside tools have not read this code. Run outside-checks.yml, answer what it finds in docs/OUTSIDE-CHECKS.md, and put these lines there:\n${wrong.join('\n')}`);
+  else console.log(`The outside tools have read all ${now.length} source files of the contracts as they are now.`);
+  process.exit(wrong.length ? 1 : 0);
+}
+
 const found = files.flatMap(read);
 for (const f of found) console.log(`${f.rule} ${f.at}${f.line ? `:${f.line}` : ''} ${f.text.split('\n')[0]}`);
 
 // A row of the page: | `rule`, how bad | `file` count, `file` count | our answer |
-const text = readFileSync('docs/OUTSIDE-CHECKS.md', 'utf8').split(/^## /m).find((s) => s.startsWith(part!))!;
+const text = page.split(/^## /m).find((s) => s.startsWith(part!))!;
 const answered = count([...text.matchAll(/^\| `([^`]+)`[^|]*\|([^|]+)\|/gm)].flatMap(([, rule, where]) =>
   [...where!.matchAll(/`([^`]+)` (\d+)/g)].map(([, at, n]): [string, number] => [`${rule} in ${at}`, Number(n)])));
 const counts = count(found.map((f) => [`${f.rule} in ${f.at}`, 1]));
