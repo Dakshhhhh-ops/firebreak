@@ -45,7 +45,7 @@ You need Node 22 or newer. It asks Stellar's public servers from your computer, 
 let price = firebreak_check::price(&e, &engine, &token);
 ```
 
-If the price can't be trusted, the whole call fails and nothing is paid. Your app has its own copy of the check, and we can't change it. [What else you need, the commands to start with, and ten things to know first](https://github.com/Dakshhhhh-ops/firebreak/blob/main/docs/ANY-APP.md)
+If the price can't be trusted, the whole call fails and nothing is paid. Your app has its own copy of the check, and we can't change it. [What else you need, the commands to start with, and ten things to know first](ANY-APP.md)
 
 ## You plan a lending pool
 
