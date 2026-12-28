@@ -68,6 +68,13 @@ if (worst) for (const lock of LOCKS.map((l) => `${l}_lock`)) {
 }
 for (const s of worstAttack) txs.push(...steps(`worst story, ${s.pool} lock`, [s]));
 
+/** The two sample vaults of the page #/app, and their test feeds. */
+export const app = loadRecord<{ contracts: Record<string, ContractEntry>; transactions: Record<string, TxEntry> }>(join(DEPLOYMENTS, 'testnet-any-app.json'));
+if (app) {
+  contracts.push(...inside('app', app.contracts));
+  for (const [n, t] of Object.entries(app.transactions)) txs.push([`app: ${n}`, t]);
+}
+
 /** The hashes of all of them. */
 export const known = new Set(txs.map(([, t]) => t.hash));
 

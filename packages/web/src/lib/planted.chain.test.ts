@@ -67,7 +67,7 @@ const signedBy = (tx: Transaction, key: string) => tx.signatures.length === 1 &&
 test("the wallet is asked for the visitor's own request, on testnet, and exactly that is sent", async () => {
   const requests = [{ address: TOKEN, amount: 10n ** 20n, request_type: 2 }, { address: POOL, amount: 5n, request_type: 4 }];
   const r = await page.submit(WHO, POOL, "submit", page.blendRequests(WHO, requests), say);
-  expect(r).toEqual({ hash: "abc", ok: true, code: null, value: 7, events: ["paid", "lent"] });
+  expect(r).toEqual({ hash: "abc", ok: true, code: null, value: 7, inner: [], events: ["paid", "lent"] });
   expect(kit.init.mock.calls).toEqual([[{ modules: ["the wallets"], network: "the kit's name for testnet" }]]);
   expect(kit.signTransaction).toHaveBeenCalledTimes(1);
   expect(kit.signTransaction.mock.calls[0][1]).toEqual({ networkPassphrase: Networks.TESTNET, address: WHO });
@@ -122,16 +122,16 @@ test("connecting gives the address that the visitor picked", async () => {
 
 test("a failed transaction is not ok, and its error is named", async () => {
   const event = (code: number) => ({ toJson: () => ({ event: { body: { v0: { topics: [{ symbol: "error" }, { error: { contract: code } }] } } } }) });
-  const outcome = async (r: object) => { node.pollTransaction.mockResolvedValue({ ledger: 1, events: EVENTS, ...r }); return page.submit(WHO, POOL, "submit", [], say); };
-  expect(await outcome({ status: "FAILED", returnValue: seven, diagnosticEventsXdr: [event(1206)] })).toEqual({ hash: "abc", ok: false, code: 1206, value: undefined, events: [] });
-  expect(await outcome({ status: "FAILED", diagnosticEventsXdr: [] })).toEqual({ hash: "abc", ok: false, code: null, value: undefined, events: [] });
-  expect(await outcome({ status: "FAILED" })).toEqual({ hash: "abc", ok: false, code: null, value: undefined, events: [] });
-  expect(await outcome({ status: "SUCCESS", diagnosticEventsXdr: [event(1206)] })).toEqual({ hash: "abc", ok: true, code: null, value: undefined, events: ["paid", "lent"] });
+  const refused = event(1206), outcome = async (r: object) => { node.pollTransaction.mockResolvedValue({ ledger: 1, events: EVENTS, ...r }); return page.submit(WHO, POOL, "submit", [], say); };
+  expect(await outcome({ status: "FAILED", returnValue: seven, diagnosticEventsXdr: [refused] })).toEqual({ hash: "abc", ok: false, code: 1206, value: undefined, inner: [refused], events: [] });
+  expect(await outcome({ status: "FAILED", diagnosticEventsXdr: [] })).toEqual({ hash: "abc", ok: false, code: null, value: undefined, inner: [], events: [] });
+  expect(await outcome({ status: "FAILED" })).toEqual({ hash: "abc", ok: false, code: null, value: undefined, inner: [], events: [] });
+  expect(await outcome({ status: "SUCCESS", diagnosticEventsXdr: [refused] })).toEqual({ hash: "abc", ok: true, code: null, value: undefined, inner: [refused], events: ["paid", "lent"] });
 
   const send = () => page.send(WHO, POOL, "submit", [], say);
   node.pollTransaction.mockResolvedValue({ status: "SUCCESS", ledger: 1, events: EVENTS });
   expect(await send()).toBe("abc");
-  node.pollTransaction.mockResolvedValue({ status: "FAILED", ledger: 1, diagnosticEventsXdr: [event(1206)] });
+  node.pollTransaction.mockResolvedValue({ status: "FAILED", ledger: 1, diagnosticEventsXdr: [refused] });
   await expect(send()).rejects.toThrow(/^Transaction abc failed on the network with error 1206\.$/);
   node.pollTransaction.mockResolvedValue({ status: "FAILED", ledger: 1 });
   await expect(send()).rejects.toThrow(/^Transaction abc failed on the network\.$/);
