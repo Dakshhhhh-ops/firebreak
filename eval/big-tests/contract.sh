@@ -28,8 +28,8 @@ ask)
   started=$(date +%s)
   # A failure shows only what the test itself prints.
   if out=$(cd "$2" && BIG_CASES=$cases BIG_KIND=$5 cargo test --locked -q -p firebreak-door --features worst-price the_contract_answers_like_the_copy -- --nocapture 2>&1); then ok=true; else ok=false; fi
-  grep '^BIG ' <<< "$out" | sed "s/^BIG {/{\"seed\":\"$3\",\"seconds\":$(($(date +%s) - started)),\"complete\":$ok,/"
-  $ok || { tail -c 3000 <<< "$out" >&2; exit 1; }
+  { grep '^BIG ' <<< "$out" || true; } | sed "s/^BIG {/{\"seed\":\"$3\",\"seconds\":$(($(date +%s) - started)),\"complete\":$ok,/"
+  $ok || { grep -v '^BIG ' <<< "$out" | tail -c 3000 >&2; exit 1; }
   ;;
 *) sed -n 2,5p "$0"; exit 1 ;;
 esac

@@ -1,7 +1,7 @@
 # What the workflow big-tests runs next. A push that changes this file starts it.
-copy=100
+copy=
 jobs=["small"]
 kind=edge real
 cases=500
 parts=4
-seed=trial2
+seed=trial3
