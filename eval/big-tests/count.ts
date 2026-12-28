@@ -144,6 +144,20 @@ tables.push(cells(methods.slice(0, 5), "Simulated lies **stopped**", pick(main, 
 // Our new lock in the other ways and with the other policy, row by row. All ways count the same cases.
 const names = ["18, refuses every jump", "asks for 9", "asks for 19", "asks for 9, a feed that loses gaps"];
 tables.push(cells(["the same: asks for 18", ...names], "Our new lock", main.stopped.map(([name, x]: [string, number[]], i: number) => [name, x[0], [x[5], x[7], ...others.map((o) => o.stopped[i][1][5])]])));
+// The three counts of moments that a reader meets, each with its definition.
+const count_of = (way: string) => {
+  const c = JSON.parse(text(`results/run-${way}.json`)), lock = "worst-price, second source decides", all = c.lies.find((r: any[]) => r[0] === lock && r[1] === "1 to 19 rounds"), quick = c.began_less_than_95_minutes_before.find((r: any[]) => r[0] === lock);
+  const row = (of: number, lies: number, moments: number) => `${say(lies)} of ${say(of)} | ${say(moments)} (${share(moments, c.lie_moments)}) |`;
+  return { quick: row(quick[1], quick[2], quick[4]), all: row(all[2], all[5], c.moments_at_which_a_lie_of_under_20_rounds_pays[lock]) };
+};
+tables.push(["| What we count | Simulated lies that pay | Moments with at least one |", "|---|---:|---:|",
+  `| **Our main number.** The first false price came less than 95 minutes before the loan. The feed hands out prices as Reflector's code does, the lock asks for 18 | ${count_of(WAYS[0]).quick}`,
+  `| The same, but every lie of at most 19 false rounds. Sometimes the feed skipped rounds for all assets, and then 19 rounds took 95 or 100 minutes | ${count_of(WAYS[0]).all}`,
+  `| As the rules counted first: at most 19 false rounds, a feed that gives nothing older than 20 rounds, and a lock that asks for 9. Our guess was about this one | ${count_of(WAYS[3]).all}`].join("\n"));
+// How long the stricter policy stays shut, from try.ts. It has to have refused as many prices as the Rust program did.
+const pauses = JSON.parse(text("results/pauses.json"));
+if (pauses.prices_refused !== sum(JSON.parse(text(`results/run-${WAYS[0]}.json`)).prices.map((g: any) => g.refused)) || pauses.unfinished) wrong.push("results/pauses.json doesn't fit the full run");
+for (const n of [pauses.all.pauses, `${pauses.all.median_minutes} minutes`, `${pauses.all.longest_minutes} minutes`]) if (existsSync(here("METHODS.md")) && !text("METHODS.md").includes(`${n}`)) wrong.push(`METHODS.md doesn't say ${n}, the pauses do`);
 fact("moments at which every method was asked", say(main.moments));
 fact("simulated lies at each method", say(sum(pick(main, [], false).map((r) => r[1]))));
 for (const [name, [n, ...x]] of main.stopped) fact(`${name}, stopped of ${say(n)}`, methods.map((m, i) => `${m} ${share(x[i], n)}`).join("; "));

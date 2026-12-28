@@ -1,0 +1,25 @@
+{
+ "what": "How long our price check stays shut after a jump of more than 7.5%, if a policy refuses every jump. From the first refused price to the next one that passes. Real prices, on a copy of the rule, not on the contract.",
+ "command": "node eval/big-tests/try.ts pauses",
+ "least_earlier_prices": 18,
+ "prices_refused": 3607,
+ "judged_all_the_time": {
+  "pauses": 514,
+  "median_minutes": 45,
+  "one_in_ten_longer_than_minutes": 55,
+  "longest_minutes": 100
+ },
+ "with_a_gap_that_no_policy_can_judge": {
+  "pauses": 3,
+  "median_minutes": 150,
+  "one_in_ten_longer_than_minutes": 165,
+  "longest_minutes": 165
+ },
+ "all": {
+  "pauses": 517,
+  "median_minutes": 45,
+  "one_in_ten_longer_than_minutes": 55,
+  "longest_minutes": 165
+ },
+ "unfinished": 0
+}

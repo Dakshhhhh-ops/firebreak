@@ -96,9 +96,21 @@ The first column is the one from above. The others came later, after we had seen
 | All silent for 256 rounds, then lie for 19 | 0.28% | 0.35% | 0.034% | 100% | 0.034% | 43,032,910 |
 <!-- end -->
 
-**Refusing every jump** also stops the slow climb, and here it refuses hardly more honest loans. Its price: after a real jump of more than 7.5% it lends to nobody until the older prices have followed.
+**A stricter choice for a pool's owner: refuse every jump.** It stops 99.6% of the slow climbs. It refuses 1.7% of the honest loans at 80% of the limit instead of 1.6%. And after a real jump of more than 7.5% nobody can borrow until the older prices have followed. In 13 months of saved prices, jumps made 517 such pauses, over all assets together. The middle one lasted 45 minutes, the longest 165 minutes. With our setting a second source that confirms the jump ends such a pause at once. We saw this result on prices that we already knew, so we don't change our setting because of it.
 
-[The rules](RULES.md), written before the full run. All counts: [methods.json](methods.json), [loans.json](loans.json). To repeat it (a quarter of an hour on four cores):
+## How many moments are left
+
+Three counts, all for our new lock when all sources lie, at 4,311,041 moments:
+
+<!-- table -->
+| What we count | Simulated lies that pay | Moments with at least one |
+|---|---:|---:|
+| **Our main number.** The first false price came less than 95 minutes before the loan. The feed hands out prices as Reflector's code does, the lock asks for 18 | 211,093 of 981,468,420 | 6,074 (0.14%) |
+| The same, but every lie of at most 19 false rounds. Sometimes the feed skipped rounds for all assets, and then 19 rounds took 95 or 100 minutes | 339,790 of 982,917,348 | 18,915 (0.44%) |
+| As the rules counted first: at most 19 false rounds, a feed that gives nothing older than 20 rounds, and a lock that asks for 9. Our guess was about this one | 3,119,974 of 982,917,348 | 120,760 (2.8%) |
+<!-- end -->
+
+[The rules](RULES.md), written before the full run. All counts: [methods.json](methods.json), [loans.json](loans.json), [the pauses](results/pauses.json). To repeat it (a quarter of an hour on four cores):
 
 ```sh
 cargo run --release -p firebreak-backfill --bin big_tests -- methods 1 deployed 18

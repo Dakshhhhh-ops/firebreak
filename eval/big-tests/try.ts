@@ -1,9 +1,10 @@
 // Tests 1 to 3 again on a part of the moments, in about a minute, offline and with nothing to install (Node 22.18 or newer):
 //   node eval/big-tests/try.ts          every 1,000th five-minute mark, compared with what the Rust program found there
 //   node eval/big-tests/try.ts 100      more of them, slower
+//   node eval/big-tests/try.ts pauses   how long the policy that refuses every jump stays shut, at every moment: results/pauses.json
 // A second program: it shares no code with crates/backfill/src/bin/big_tests.rs. The price rule here is the one of our website.
 // Feeds hand out prices as Reflector's deployed code does, and the lock asks for 18 earlier ones. See RULES.md, the note of 12:40 UTC.
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
 import { gunzipSync } from "node:zlib";
 import { decide, type DecideCfg, type Round } from "../../packages/web/src/lib/decide.ts";
@@ -53,6 +54,35 @@ const series: Series[] = [
   ...dex.map((column, asset) => ({ group: fit.has(asset) ? 0 : 1, reflector: true, asset, column, other: others.find((o) => o[1] === asset)?.[0] })),
   ...others.map(([column, asset], i) => ({ group: 2, reflector: i < 3, column, other: asset === undefined ? undefined : dex[asset] })),
 ].filter((s) => s.column.price.some((p) => p !== undefined));
+
+if (process.argv[2] === "pauses") {
+  // A pause begins with the first price refused as a jump and ends with the next one that passes. While the asset has too few
+  // prices, no policy can judge, so pauses with such a gap inside are counted apart. One still open at the end counts as unfinished.
+  const whole: number[] = [], with_gap: number[] = [];
+  let refused = 0, unfinished = 0;
+  for (const { column: { rounds: slots, price } } of series) {
+    let from = 0, gap = false;
+    const row: Round[] = []; // newest first, the last 20 prices
+    for (const [i, s] of slots.entries()) {
+      if (price[i] === undefined) continue;
+      row.unshift({ price: price[i]!, ts: s.ts });
+      row.length = Math.min(row.length, 20);
+      const { reason } = decide(s.closed, row, [], cfg);
+      if (reason === "Deviation") { refused++; from ||= s.ts; }
+      else if (reason !== "Ok") gap ||= from > 0;
+      else if (from) { (gap ? with_gap : whole).push((s.ts - from) / 60); from = 0; gap = false; }
+    }
+    unfinished += Number(from > 0);
+  }
+  const say = (minutes: number[]) => { minutes.sort((a, b) => a - b); return { pauses: minutes.length, median_minutes: minutes[Math.floor(minutes.length / 2)], one_in_ten_longer_than_minutes: minutes[Math.floor(minutes.length * 0.9)], longest_minutes: minutes.at(-1) }; };
+  const out = {
+    what: "How long our price check stays shut after a jump of more than 7.5%, if a policy refuses every jump. From the first refused price to the next one that passes. Real prices, on a copy of the rule, not on the contract.",
+    command: "node eval/big-tests/try.ts pauses", least_earlier_prices: 18, prices_refused: refused, judged_all_the_time: say(whole), with_a_gap_that_no_policy_can_judge: say(with_gap), all: say([...whole, ...with_gap]), unfinished,
+  };
+  writeFileSync(here("results/pauses.json"), `${JSON.stringify(out, null, 1)}\n`);
+  console.log(out);
+  process.exit();
+}
 
 const BAD = new Set(["13 61340315", "13 61340367", "11 61341193", "9 61342162", "1 62636193"]);
 const prices = [0, 1, 2].map(() => ({ prices: 0, differ_from_the_one_before: 0, pass: 0, refused: 0, cannot_judge: 0, refused_and_bad: 0, refused_with_another_feed_there: 0, and_it_agreed_with_the_price: 0 }));
