@@ -9,7 +9,7 @@ import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
-import { Asset, Chain, Keypair, Operation, PASSPHRASE, RequestType, contract, deployOp, onChainError, readOpenIncident, sha256, sleep, stellarAsset, xdr, type Args, type Sent } from '../packages/sdk/src/index.ts';
+import { Chain, Keypair, Operation, RequestType, contract, deployOp, onChainError, readOpenIncident, sha256, sleep, stellarAsset, xdr, type Args, type Sent } from '../packages/sdk/src/index.ts';
 import { DEPLOYMENTS, ROOT, allowanceLike, chainTime, fund, loadKeys, loadRecord, policyFor, signWith, type Allowance } from './lib.ts';
 
 if (!process.env.FIREBREAK_DEPLOYMENTS) throw new Error('the lab only runs on a trial deployment: set FIREBREAK_DEPLOYMENTS');

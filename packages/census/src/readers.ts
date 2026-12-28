@@ -73,7 +73,7 @@ export function find(scan: Pick<Scan, 'asked' | 'held' | 'prices' | 'codes' | 'u
   const asks = (id: string) => { const c = code(id), to = [...(now.a.get(id) ?? [])].filter((t) => feeds.has(t) || now.of(t).size > 0); return !!c && to.some((t) => names(t).some((n) => c.asks.includes(n))); };
 
   const readers: (Omit<Reader, 'code'> & { wasm: string })[] = [], silent: string[] = [], own: string[] = [];
-  for (const id of new Set([...now.both.keys()])) {
+  for (const id of new Set(now.both.keys())) {
     if (feeds.has(id) || !scan.held[id]) continue;
     const h = scan.held[id], adapter = priceContracts.has(id), stores = reachesFeed(now, now.a, id), asked = reachesFeed(now, now.b, id);
     if (!stores && !asked) { if (!adapter) own.push(id); continue; }

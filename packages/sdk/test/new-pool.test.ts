@@ -68,7 +68,7 @@ test("the example puts in enough insurance, going by the fund's exchange pool on
 });
 
 test('settings that cannot work are refused, with the reason', () => {
-  const [xlm, usdc] = example.assets, wrong = (more: Partial<Settings>) => () => checkSettings({ ...example, ...more });
+  const [xlm] = example.assets, wrong = (more: Partial<Settings>) => () => checkSettings({ ...example, ...more });
   expect(wrong({ assets: Array(9).fill(xlm) })).toThrow('1 to 8 assets');
   expect(wrong({ assets: [] })).toThrow('1 to 8 assets');
   const [redstone, chainlink] = xlm.second_prices, seconds = (...second_prices: typeof xlm.second_prices) => wrong({ assets: [{ ...xlm, second_prices }] });

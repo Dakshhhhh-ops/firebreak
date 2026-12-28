@@ -50,7 +50,7 @@ const status = (entry: any) => {
 function* envelopes(set: any): Generator<any> {
   if (Array.isArray(set)) for (const x of set) yield* envelopes(x);
   else if (set && typeof set === 'object' && !(set instanceof Uint8Array)) {
-    if (/^envelopeType/.test(set.type ?? '')) yield set;
+    if (String(set.type ?? '').startsWith('envelopeType')) yield set;
     else for (const k of Object.keys(set)) yield* envelopes(set[k]);
   }
 }
