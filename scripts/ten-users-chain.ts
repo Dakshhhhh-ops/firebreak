@@ -129,14 +129,13 @@ export class Testnet implements Network {
     const example = JSON.parse(readFileSync(join(ROOT, 'examples', 'new-pool.json'), 'utf8')) as Opening;
     const opening = (name: string): Opening => ({
       ...example, owner: key(owner), pool_factory: c.factory, pool: { ...example.pool, name, oracle: c['feed A'] }, insurance: { fund: c.fund, from: key(helper), tokens: 50 },
-      assets: ASSETS.map((i) => ({ ...example.assets[i], symbol: SYMBOLS[i], token: this.tokens[i], second_price_source: [c['feed B'], { Other: SYMBOLS[i] }], hourly_ceiling: Number(caps[i] / UNIT) })),
+      assets: ASSETS.map((i) => ({ ...example.assets[i], symbol: SYMBOLS[i], token: this.tokens[i], second_price_source: [c['feed B'], { Other: SYMBOLS[i] }], price_rule: { second_price_max_age: 600, band_bps: 750, require_ref: this.settings.require_ref }, hourly_ceiling: Number(caps[i] / UNIT) })),
     });
     const locked = opening('ten users locked'), made = { ...LATER, salt: randomBytes(32) }, signer = { owner, anyone: helper, insurer: helper };
     for (const n of ownerCalls(locked, made).keys()) {
       const s = ownerCalls(locked, made)[n]; // asked again each time, because the call before may have made an address
       if (s.call === 'upload') continue;
       if (s.call === 'create') { made[s.on as 'engine' | 'door'] = await this.create(signer[s.who], CODE[s.on], s.args); continue; }
-      if (s.call === 'set_policy') (s.args.policy as Args).require_ref = this.settings.require_ref;
       const { value } = await this.invoke(signer[s.who], { ...made, factory: c.factory, fund: c.fund }[s.on], s.call, s.args);
       if (s.on === 'factory') made.pool = String(value);
     }

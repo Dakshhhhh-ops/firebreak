@@ -244,7 +244,7 @@ async function short(net: Network, s: Settings, start: World, plan: Plan, log: L
 const example = JSON.parse(readFileSync(join(ROOT, 'examples', 'new-pool.json'), 'utf8'));
 /** The pool of examples/new-pool.json. Its USDC is sEURC here, with the same loan rules, as in Blend's Fixed pool. */
 export const settingsOf = (run: Run): Settings => ({
-  terms: example.assets.map(({ reserve: r }: { reserve: Record<string, number | string> }) => Object.fromEntries(['c_factor', 'l_factor', 'util', 'max_util', 'r_base', 'r_one', 'r_two', 'r_three', 'reactivity', 'supply_cap'].map((k) => [k, BigInt(r[k])]))),
+  terms: example.assets.slice(0, 2).map(({ reserve: r }: { reserve: Record<string, number | string> }) => Object.fromEntries(['c_factor', 'l_factor', 'util', 'max_util', 'r_base', 'r_one', 'r_two', 'r_three', 'reactivity', 'supply_cap'].map((k) => [k, BigInt(r[k])]))),
   minimum: BigInt(example.pool.min_collateral), insurance: BigInt(example.pool.backstop_take_rate), resolution: 60, require_ref: run.require_ref,
 });
 export const capsOf = (run: Run) => run.caps.map((c) => BigInt(c) * 10_000_000n) as Pair;

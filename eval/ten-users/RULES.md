@@ -9,7 +9,7 @@ These are simulated users. We run all ten. This is a test, not proof that anybod
 ## What runs
 
 - Stellar's test network. New wallets for every run, paid by the network's faucet. No key of ours, no real money.
-- Two pools with the same settings, opened with the calls of [scripts/new-pool.ts](../../scripts/new-pool.ts): the **locked** one has the price door, the **open** one doesn't. The settings are the ones of [examples/new-pool.json](../../examples/new-pool.json). The money is XLM and a test token, sEURC, with the loan rules of the USDC in that file.
+- Two pools with the same settings, opened with the calls of [scripts/new-pool.ts](../../scripts/new-pool.ts): the **locked** one has the price door, the **open** one doesn't. The loan rules are the ones of XLM and USDC in [examples/new-pool.json](../../examples/new-pool.json). The money is XLM and a test token, sEURC, which has the rules of the USDC. The price rule is the same for both: 7.5%, and a second price that is at most ten minutes old.
 - The door is version 2, the file with the SHA-256 `4da09276caaa09cb7599554218168c3f63124e42116e318f81f9c4a0534442c1`. **What is different from version 1:** a request that only brings something (deposit, collateral, repayment, the end of one's own liquidation) meets no price check. So somebody whose loan is being liquidated while a price is refused can add collateral or pay back a part, and end it. Version 1 let them do that only by paying back everything.
 - Two runs of 240 rounds, side by side, each with its own pools and its own seed. A round is about 60 seconds.
   - `history`: `require_ref` is off, as our scripts set it. A price has to fit the feed's own last 19 rounds and the second source.
