@@ -15,7 +15,7 @@ const NAMES: [&str; 11] = [
     "worked at a box",
     "loans from a box",
     "collateral out of a box with a debt",
-    "of these three refused: price, straight, uncovered",
+    "refused at a box for a price, as uncovered, or straight",
     "liquidations bought",
     "bad debt bought",
     "interest bought",
