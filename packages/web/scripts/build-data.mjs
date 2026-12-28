@@ -9,6 +9,7 @@ import { loadEvidence } from "../../../scripts/evidence.ts";
 import { reducePoolLog } from "./pool-log.mjs";
 import { getsThrough } from "./gets-through.mjs";
 import { countRace } from "./race-counts.mjs";
+import { realPool } from "./real-pool.mjs";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 const out = fileURLToPath(new URL("../src/generated/", import.meta.url));
@@ -75,6 +76,12 @@ write("numbers", json("eval/numbers.json"));
 // The page "Run our tests" takes the contract files from the network. These are for when it doesn't answer.
 copyFileSync(`${root}deployments/wasm/firebreak_policy.wasm`, `${contracts}engine.wasm`);
 copyFileSync(`${root}vendor/blend-v2/pool.wasm`, `${contracts}pool.wasm`);
+// The page with a copy of a real pool: the pool's own price and admin contracts, and our small contract in between.
+const real = realPool(json, text);
+write("realpool", real.copy);
+write("realmeta", { ledger: real.copy.ledger, closed_at: real.copy.closed_at, supplied_usd: real.supplied_usd });
+for (const [name, code] of Object.entries(real.files)) writeFileSync(`${contracts}${name}.wasm`, code);
+copyFileSync(`${root}deployments/wasm/firebreak_switch.wasm`, `${contracts}switch.wasm`);
 
 /** With the ledger of the pool without a lock: the wall of thieves counts from there. */
 function pairRecord(file) {
