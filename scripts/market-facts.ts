@@ -5,6 +5,7 @@ import { compute } from '../eval/attacks-elsewhere/count.ts';
 import { count, paidBack } from '../eval/real-loans/callers.ts';
 
 type Pool = { name: string; lends: boolean; lock: 'door' | 'door+switch' | 'none' | 'unknown'; signatures: string; supplied_usd: number; borrowed_usd: number };
+type Copy = { through: number; refused: { why: string }[]; real_transactions_with_the_lock: { most_instructions: number; most_memory: number } };
 type Fit = { read_at: string; now: { pools: number; supplied_pct: number; borrowed_pct: number }; pools: Pool[] };
 const DEMAND = 'packages/census/demand/', read = (path: string) => readFileSync(path, 'utf8');
 const newest = (): Fit => JSON.parse(read(DEMAND + readdirSync(DEMAND).filter((f) => f.endsWith('.fit.json')).sort().pop()));
@@ -56,16 +57,21 @@ export function marketFacts(): string[] {
   if (fit.now.pools !== 2 || fit.pools.some((p) => p.lends && p.lock !== 'door+switch')) throw new Error('docs/WHO-NEEDS-IT.md says two pools lend and take the lock with a small contract in between, and the reading says otherwise');
   const { count: { main }, checked: { all, refused, real_prices, without_february } } = compute(), million = (n: number) => `$${(n / 1e6).toFixed(1)} million`;
   if (all.cases - refused.cases !== 4 || without_february.all.cases !== 19) throw new Error('docs/WHO-NEEDS-IT.md names four cases that the rule does not refuse, and eval/attacks-elsewhere says otherwise');
+  const copies = Object.values(JSON.parse(read('eval/rehearsal/results.json')) as Record<string, { loans: number; closed_status_2: Copy; closed_status_4: Copy }>), sum = (n: (c: (typeof copies)[number]) => number) => copies.reduce((s, c) => s + n(c), 0);
+  const over = copies.flatMap((c) => [c.closed_status_2, c.closed_status_4]).flatMap((c) => c.refused), same = sum((c) => c.closed_status_2.through);
+  if (sum((c) => c.closed_status_2.refused.length) !== 6 || same !== sum((c) => c.closed_status_4.through) || over.some((r) => r.why !== 'OverCeiling')) throw new Error('our pages say that the hourly ceiling refused six loans in the rehearsal, and eval/rehearsal/results.json says otherwise');
+  const heaviest = (k: 'most_instructions' | 'most_memory') => (Math.max(...copies.map((c) => c.closed_status_2.real_transactions_with_the_lock[k])) / 1e6).toFixed(1);
   return [
+    `repeated ${sum((c) => c.loans)} real loans`, `${same} ended as in reality`, `${heaviest('most_instructions')} of the 400 million instructions`, `${heaviest('most_memory')} of the 41.9 MB`,
     `${million(main.usd)} from ${main.protocols} lending protocols`, `in ${main.cases} cases`, `${million(main.returned_usd)} came back`, `The ${main.cases - all.cases} smaller cases`, `${real_prices.refused.cases} of them judged at prices`,
     `refused ${refused.cases} of the ${all.cases} largest`, `refuses ${refused.cases} of the ${all.cases} largest`, `Four of the ${all.cases} count`, `only the ${all.cases} largest`, `${without_february.refused.cases} of 19`,
     `${fit.now.supplied_pct}% of the money in all ${fit.pools.length}`, `${fit.now.supplied_pct}% of the money`, `${fit.read_at.slice(0, 10)} ${fit.read_at.slice(11, 16)} UTC`, `the ${alone} open ones marked "alone"`,
     `${calls} transactions, each with 4 of 7 signatures`, `about ${year} XLM`, `about ${year} XLM a year and ${calls} transactions`, `${calls} transactions, about ${year} XLM`, `${dollars} at the ${price}`, `${Math.round(Number(code))} of it stores code`, `(${dollars}) a year and ${calls} transactions`,
     `${plain} XLM straight at a pool`, `${locked} XLM through the lock`, `${cents} US cents more`,
-    `Two of the ${fit.pools.length} opened pools`, `on ${Number(fit.read_at.slice(8, 10))} December 2026`, `${loans} loans`, `${through.loans} of the ${loans} loans came through ${through.contracts} other contracts`, `${straight.loans} came straight from ${straight.borrowers} accounts`,
+    `Two of the ${fit.pools.length} opened pools`, `Two of the ${fit.pools.length} lent on ${Number(fit.read_at.slice(8, 10))} December 2026`, `in the ${fit.pools.length} opened pools`, `on ${Number(fit.read_at.slice(8, 10))} December 2026`, `${loans} loans`, `${through.loans} of the ${loans} loans came through ${through.contracts} other contracts`, `${straight.loans} came straight from ${straight.borrowers} accounts`,
     `${back.at_once} of the ${loans} were paid back`, `${back.stayed_open} stayed open`, `${through.contracts} contracts`,
     // Not in a file of ours. Checked by hand, and each has its link and its row in CLAIMS.md.
     'Since 2020', 'May 2022', 'YieldBlox in February 2026', 'since June 2026', 'all from 2026', 'more than 60% of the money', 'last 15 minutes', 'May 2026', '2% a minute, 10% a round', '22 June', '24 June', 'lose $10M', '29 June', '18 December 2026', 'Blend v2 itself', '$125,000 in prizes', '5% for its first audit', '7 to 21 weeks',
-    '10 test dollars', '63.2 of the 400 million instructions', '11 seconds', 'about 7 days', '92 of them code', 'between 22 September', '13,159 rounds', '60% in one step', '6.9% from a second price',
+    '10 test dollars', '11 seconds', 'about 7 days', '92 of them code', 'between 22 September', '13,159 rounds', '60% in one step', '6.9% from a second price',
   ];
 }

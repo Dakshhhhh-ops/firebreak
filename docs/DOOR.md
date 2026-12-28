@@ -281,7 +281,7 @@ Each of these has a test, in [`limits.rs`](../contracts/firebreak-switch/src/tes
 - **Blend can refuse to open the pool, or to put it on ice,** when many of those who insure it want to leave. If it doesn't open, the door lends nothing, as Blend would without it. If a pool on ice can't be closed again, no request gets through the door at all, not even a repayment. Repaying and withdrawing go on straight at the pool. The owners can end that with one call: `set_closed_status(4)`, which Blend always allows.
 - **Blend's own page and other apps can't lend from such a pool** until they call the door. If it is frozen, they can't take deposits either.
 - **It excludes the emergency stop.** Both need to own the status admin.
-- **The status admin has to serve this pool alone.** The switch takes all of it, so the owners of a second pool behind it could no longer stop that one. A status admin keeps no list of its pools, so its owners have to know this before `hand_over`. At Fixed v2.1 and at BLNT Fixed we found no second pool ([our reading of 27 December](../packages/census/demand/demand-2026-12-28.json), `now.admin`).
+- **The status admin has to serve this pool alone.** The switch takes all of it, so the owners of a second pool behind it could no longer stop that one. A status admin keeps no list of its pools, so its owners have to know this before `hand_over`. At Fixed v2.1 and at BLNT Fixed we found no second pool ([our reading of 28 December](../packages/census/demand/demand-2026-12-28.json), `now.admin`).
 - What is said below about the prices, the ceiling, the engine and lost keys holds here, too. One thing doesn't count for the ceiling: debt that somebody takes over from a liquidation or buys from the insurance fund, because neither needs the door here. No new money leaves the pool that way.
 
 ### Costs and checks
@@ -295,7 +295,7 @@ One request that deposits, borrows two assets and takes collateral out, like the
 | Ledger entries, read and written | 67 | 26 | 27 | 400 |
 | Written among them | 16 | 2 | 7 | 200 |
 
-The test is `the_whole_transaction_fits_with_room_to_spare` in [`loans.rs`](../contracts/firebreak-switch/src/test/loans.rs).
+The test is `the_whole_transaction_fits_with_room_to_spare` in [`loans.rs`](../contracts/firebreak-switch/src/test/loans.rs). Its price feeds are light ones of ours. With the real price contracts, on [copies of the two pools](REHEARSAL.md), one loan took up to 26.7 MB of memory and 74.7 million instructions. The heaviest real transaction, with everything else in it, would need 35.5 MB and 122.7 million.
 
 **On the test network** we recorded the whole story on 27 December 2026, on a pool of our own that is built like Fixed v2.1, with 4 of 7 signatures. All prices and coins are test ones. With one false price, February's second loan, 1,000.2 test dollars, was [paid](https://stellar.expert/explorer/testnet/tx/504af984c75031c4c14d72e39d3a8293efce2c29a3cf12e5ea8511d9bf8e768c) before the switch came. After that the pool [refused it](https://stellar.expert/explorer/testnet/tx/1791bd7f0f501c130f033a604614318c6ecae0327e7e8f34f36abd0f292774de), and so [did the door](https://stellar.expert/explorer/testnet/tx/03cdf0c67a6f34cfdddb93de13750b14bc2ea6565b3112a83545dc2df2017781). The owners went in with [one call](https://stellar.expert/explorer/testnet/tx/e919a35085def9a350f254f6d86717684883be875402e1f0ab37789696f3b055) and [a second](https://stellar.expert/explorer/testnet/tx/7284cfffe0fa51a8e5fa4a44fc1fb7c82792f76b57668ce0c91c0e182b03022b), and out with [one](https://stellar.expert/explorer/testnet/tx/0197421aa4848cb55c69b4d910a3cd8c2820a7522fb02bd61844fcdfbd186290). All 37 steps with their transactions are in [`testnet-switch.json`](../deployments/testnet-switch.json).
 
@@ -328,7 +328,7 @@ We put [39 mistakes into the switch](MUTANTS.md), one at a time, and a test noti
 - **If the owner's key is lost, nobody can take the pool back.** Use an account with several signers.
 - **It is only as good as the two sources.** Two feeds that are wrong together pass. Then only the ceiling is left. In [our test with the real price contracts](../eval/second-sources/README.md#a-feed-that-climbs-and-two-that-climb-together) both climb by 10% a round, and the door pays from the fourth round on for XLM, up to the ceiling, and two hours later the same again.
 - **Whoever moves only one of the two sources stops loans.** People in debt who touch that asset can't borrow or take collateral out for as long as the two disagree. Deposits, repayments, ending one's own liquidation and leaving without a debt go on.
-- **Eight assets at most.** The policy engine holds eight policies per pool, and the door refuses an asset without one. People in debt can't use a ninth asset. If they hold it as collateral, their only way out is to pay everything back.
+- **Eight assets at most.** The policy engine holds eight policies per pool, and the door refuses an asset without one. Eight in one request fit into a transaction with our light test feeds. We haven't measured that with real price contracts, which need more memory. People in debt can't use a ninth asset. If they hold it as collateral, their only way out is to pay everything back.
 - **Very large amounts of a token with 18 decimals don't fit.** With more than 170 million such tokens in one position the door's arithmetic fails, and that person can only repay everything and leave. Stellar's own assets have 7 decimals and don't get there.
 - **Anybody can use up the ceiling** and block others for one to two hours, for little more than fees ([above](#using-it-up-on-purpose)).
 - **Blend's own page and other apps can't borrow from such a pool** until they call the door ([what changes in an app](#for-an-app)). A contract that calls it has to read the answer: `Refused` is not an error.
@@ -339,7 +339,7 @@ We put [39 mistakes into the switch](MUTANTS.md), one at a time, and a test noti
 
 ## What it costs
 
-One request that deposits, borrows two assets and takes collateral out, in a pool with three assets, each judged on its feed and a second source. Measured on the built contract files, not on a network. We read the limits from mainnet on 27 December 2026.
+One request that deposits, borrows two assets and takes collateral out, in a pool with three assets, each judged on its feed and a second source. Measured on the built contract files with light price feeds of ours, not on a network. We read the limits from mainnet on 27 December 2026. Real price contracts need more: [measured with the switch](#costs-and-checks), one loan took up to 26.7 MB.
 
 | Per transaction | Paid | Refused | Mainnet allows |
 |---|---|---|---|

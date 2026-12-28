@@ -289,12 +289,20 @@ impl Relay {
         Self::run(e);
     }
 
-    pub fn lastprice(e: Env, _asset: Asset) -> Option<PriceData> {
-        Self::run(e.clone());
-        Some(PriceData {
-            price: ONE,
-            timestamp: e.ledger().timestamp(),
-        })
+    pub fn lastprice(e: Env, asset: Asset) -> Option<PriceData> {
+        let now = e.ledger().timestamp();
+        Self::price(e, asset, now)
+    }
+
+    /// BLNT's price contract asks for this one, round by round.
+    pub fn price(e: Env, _asset: Asset, timestamp: u64) -> Option<PriceData> {
+        Self::run(e);
+        let price = ONE;
+        Some(PriceData { price, timestamp })
+    }
+
+    pub fn last_timestamp(e: Env) -> u64 {
+        e.ledger().timestamp()
     }
 
     pub fn decimals(_e: Env) -> u32 {
