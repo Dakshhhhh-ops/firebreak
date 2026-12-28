@@ -43,6 +43,7 @@ They only read, and most need no network.
 | [one-position.ts](one-position.ts) | How much of Fixed v2.1 belongs to one account |
 | [feed-repeats.ts](feed-repeats.ts) | How often a feed repeated its last price |
 | [missing-rounds.ts](missing-rounds.ts) | How long a feed would have been short of earlier prices |
+| [inside-picture.ts](inside-picture.ts) | The README's picture of one refused loan from the inside |
 | [race-report.ts](race-report.ts) | The races in docs/RACE.md, from the rounds of [race-lab.ts](race-lab.ts) |
 | [forward-score.ts](forward-score.ts) | The score of the test in eval/forward |
 | [measure-watcher.mjs](measure-watcher.mjs) | The local measurement of the emergency stop's bot |
@@ -56,6 +57,7 @@ These write to `deployments` or to a log. You don't need them.
 |---|---|
 | [door.ts](door.ts), [switch.ts](switch.ts), [worst-price.ts](worst-price.ts) | The pools with the lock, with the lock and the switch, and with the current lock |
 | [deploy-testnet.sh](deploy-testnet.sh), [deploy.ts](deploy.ts), [scenario-testnet.sh](scenario-testnet.sh), [scenario.ts](scenario.ts), [twins.ts](twins.ts) | The pools with the emergency stop |
+| [any-app.ts](any-app.ts) | Two sample vaults for the page `#/app`, one with our price check |
 | [own-pool.ts](own-pool.ts), [pool-settings.ts](pool-settings.ts), [fresh-prices.ts](fresh-prices.ts) | What the site's test pools share, their settings, and their prices |
 | [attack-log.ts](attack-log.ts), [worst-price-log.ts](worst-price-log.ts), [wall-of-thieves.ts](wall-of-thieves.ts), [attack-job.sh](attack-job.sh) | The logs of attacks, and their job |
 | [forward-anchor.ts](forward-anchor.ts), [forward-record.ts](forward-record.ts), [forward-job.sh](forward-job.sh) | The record of real prices for eval/forward |
