@@ -1,19 +1,14 @@
 # Judge guide
 
-**Thieves fake a price to borrow millions. Firebreak checks it before the money leaves.**
+**Firebreak checks the price before money moves, and refuses when it looks false.**
 
-**One false price, on 22 February 2026, took $10.87 million from one pool on Stellar.**
+**The way in is one line in your contract, after a short setup.** Where it pays out, it [asks our check first](docs/ANY-APP.md). If the price has just jumped, is too old, or has no second source that agrees, the payment fails. [Look at a price now](https://firebreak-stellar.vercel.app/#/price), without a wallet: that page only reads and warns.
 
-Firebreak is a lock for pools built with Blend. It uses the pool's own minimum-collateral setting as a switch. While that minimum is out of reach, the pool refuses every loan. The lock lowers it for one loan at a time, after two checks:
+**The strongest example is our lock for lending pools.** One false price, on 22 February 2026, took $10.87 million from one pool on Stellar. The lock asks the same check inside each loan, and counts at the worst of the last 20 prices. [Test your pool plan](https://firebreak-stellar.vercel.app/#/plan): free, simulated, no wallet.
 
-1. Do two price sources agree?
-2. Would the collateral cover the loan at the worst of the feed's last 20 prices?
+**For whoever writes a contract that pays out by a price.** A team that opens a lending pool is the example we built out furthest.
 
-Blend's code stays as it is. The lock can't freeze a pool in a crash: [repaying and liquidations go on](docs/DOOR.md#when-a-price-really-crashes), also at a false price.
-
-**For the team about to open a lending pool on Blend's code.** [Test your plan](https://firebreak-stellar.vercel.app/#/plan) today: free, simulated, no wallet.
-
-**Nobody outside uses it, and nobody has asked for it. The lock is unaudited, on the test network only, and [some lies get through](https://firebreak-stellar.vercel.app/#/limits).**
+**Nobody outside uses it, and nobody has asked for it. It is unaudited, its contracts are on the test network only, and [some lies get through](https://firebreak-stellar.vercel.app/#/limits).**
 
 ## Three minutes, three presses
 
@@ -26,6 +21,15 @@ No wallet, no install. [Run it yourself](https://firebreak-stellar.vercel.app/#/
 | 3 | ["Fake the price"](https://firebreak-stellar.vercel.app/#/copy) | A copy of a real pool, asked for the same loan with and without our lock. Two of the four lies get past the lock | What it would do there. The false price is assumed, and the pool's team had no part in it | About 5 seconds | Nothing |
 
 The test pools are shared, so a page may wait. If it stops, press again.
+
+## How the lock works
+
+It uses the pool's own minimum-collateral setting as a switch. While that minimum is out of reach, the pool refuses every loan. The lock lowers it for one loan at a time, after two checks:
+
+1. Do two price sources agree?
+2. Would the collateral cover the loan at the worst of the feed's last 20 prices?
+
+Blend's code stays as it is. The lock can't freeze a pool in a crash: [repaying and liquidations go on](docs/DOOR.md#when-a-price-really-crashes), also at a false price.
 
 ## The proof: a full lie
 
@@ -42,7 +46,11 @@ In our test, with a complete price history, the lock held until every price had 
 
 ## Market fit
 
-**For the team about to open a lending pool on Blend's code.** The whole lock fits there, and its first step works today: [test your plan](https://firebreak-stellar.vercel.app/#/plan).
+**For whoever writes a contract that pays out by a price.** [116 awake contracts](docs/WHO-READS-PRICES.md) rely on a price feed, 89 on one company's (28 December 2026). None asked us. [Look at a price](https://firebreak-stellar.vercel.app/#/price), or [rob two sample vaults](https://firebreak-stellar.vercel.app/#/app) that differ by one line of code.
+
+On [a copy of the main network's real feeds](docs/ANY-APP.md#on-a-copy-of-the-real-feeds), our sample vault with the check lent at the real XLM prices and refused when one source was false. When both had lied long enough, it paid too much. With EURC it refuses everybody.
+
+The team about to open a pool on Blend's code is the example we built out furthest. The whole lock fits there, and its first step works today: [test your plan](https://firebreak-stellar.vercel.app/#/plan).
 
 - **We found on 28 December 2026:** 10 of the 15 opened pools were open [within 90 minutes](packages/census/demand/demand-2026-12-28.md) of being created, on Blend's code or a copy of it. 21 of 42 awake lending pools with a price feed [rely on one company's](docs/WHO-READS-PRICES.md). That alone doesn't make a pool weak.
 - **How often:** Since 2020 wrong prices took [$582.7 million from 57 lending protocols](eval/attacks-elsewhere/README.md).
@@ -52,7 +60,7 @@ In our test, with a complete price history, the lock held until every price had 
 
 **Why not just a better price feed?** A feed that reads three sources follows two that lie. In [our simulation](docs/WHY-NOT-A-FEED.md#with-three-sources) of two such hours, a pool lost $11.46 million with such a feed and $1.34 million with the lock, there without its second check. The lock's hourly ceiling kept the loss smaller. Use a feed with three sources as well: it stops a single lie more cheaply, and no app has to change.
 
-Also usable alone: the [price check](https://firebreak-stellar.vercel.app/#/price) for any app, and [a look](https://firebreak-stellar.vercel.app/#/check) at an open pool. [116 awake contracts](docs/WHO-READS-PRICES.md) rely on a price feed, 89 on one company's (28 December 2026). None asked us. [Who pays, and why not wait for an audit](docs/FIRST-MARKET.md#hard-questions)
+[A look](https://firebreak-stellar.vercel.app/#/check) at an open pool · [Who pays, and why not wait for an audit](docs/FIRST-MARKET.md#hard-questions)
 
 ## Claims to check
 
@@ -87,7 +95,7 @@ npm ci --prefix packages/sdk
 |---|---|---|---|
 | **Working product** | The full lie, paid by one pool and refused by the other in the same second. A copy of Blend's own web app [borrows through the lock](packages/adapter/README.md) | `bash scripts/try-worst-price.sh` | It runs on the test network only, and nobody has audited it |
 | **Innovation** | [The switch](docs/DOOR.md#how-it-works) gives a running pool a check, though it has [no place for one](https://github.com/blend-capital/blend-contracts-v2/blob/main/pool/src/pool/submit.rs). [The look back](docs/WORST-PRICE.md) at the feed's last 20 prices happens inside the loan. In [this refused loan](https://stellar.expert/explorer/testnet/tx/9fd322c7c6a81a630dfb8b6a34ad2e586e2efb334a7118d40993a1914d5e491e) Blend's pool had already sent 612.49 XLM. Then our lock looked at the lowest of the last 20 prices, and the whole transaction was undone. | [The lock's code](contracts/firebreak-door/src/lib.rs), called `door` there | A full lie that lasts gets through |
-| **Market fit** | [Below](#market-fit), and [pool by pool](docs/WHO-NEEDS-IT.md) | [Test a plan](https://firebreak-stellar.vercel.app/#/plan) | Users: nobody outside. At the two pools that lend today it checks new loans only |
+| **Market fit** | [Below](#market-fit), and [pool by pool](docs/WHO-NEEDS-IT.md) | [Check a price](https://firebreak-stellar.vercel.app/#/price), [test a plan](https://firebreak-stellar.vercel.app/#/plan) | Users: nobody outside. At the two pools that lend today it checks new loans only |
 | **Code quality** | [Tests](contracts/firebreak-door/src/test) on Blend's own pool code. GitHub [builds and signs the contracts](docs/OUTSIDE-CHECKS.md#check-that-the-contracts-were-built-from-this-code) | `bash scripts/verify.sh` | An audit. [Open risks](SECURITY.md) |
 
 ## What others do

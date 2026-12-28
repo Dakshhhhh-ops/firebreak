@@ -31,13 +31,13 @@ export function Story() {
     <section className="intro">
       <div className="pitch">
         <p className="tour-tag"><svg width="26" height="26" viewBox="0 0 28 28" aria-hidden="true"><path stroke="currentColor" fill="none" strokeWidth="2" d="M2 16 26 4M2 24 26 12M4 15A10 10 0 0 1 19 5M24 13A10 10 0 0 1 9 23"/></svg>Stellar Hacks <span>/</span> Full Orbit</p>
-        <h1>Thieves fake a price to borrow millions. Firebreak checks it before the money leaves.</h1>
-        <p className="deck"><b>One false price, on 22 February 2026, took {usdShort(story.replay!.borrowed_usd_without_firebreak)} from one pool on Stellar.</b> To borrow from a lending pool, you leave something valuable as security, called collateral. If its price is faked, the pool lends far more than it is worth.</p>
-        <p className="deck">Firebreak is a lock for such pools. Inside each loan it compares two price sources and looks at the last 20 prices. <a href={file + "docs/DOOR.md#limits"}>Set up as we describe</a>, the pool refuses any loan that <a href={file + "docs/DOOR-ATTACKS.md#past-the-lock"}>goes around the lock</a>.</p>
-        <p className="deck"><b>For the team about to open a lending pool on Blend's code.</b></p>
+        <h1>Firebreak checks the price before money moves, and refuses when it looks false.</h1>
+        <p className="deck"><b>The way in is one line in your contract, after a short setup.</b> Where it pays out, it <a href="#/app">asks our check first</a>. If the price has just jumped, is too old, or has no second source that agrees, the payment fails.</p>
+        <p className="deck"><b>The strongest example is our lock for lending pools.</b> One false price, on 22 February 2026, took {usdShort(story.replay!.borrowed_usd_without_firebreak)} from one pool on Stellar. The lock asks inside each loan. <a href="#/plan">Test your pool plan</a></p>
+        <p className="deck"><b>For whoever writes a contract that pays out by a price.</b> A team that opens a lending pool is the example we built out furthest.</p>
         <div className="choices">
-          <a className="launch" href="#/plan">Test your pool plan <Arrow/></a>
-          <a className="second" href="#/rob">Try to steal from it <Arrow/></a>
+          <a className="launch" href="#/rob">Try to steal from it <Arrow/></a>
+          <a className="second" href="#/price">Check a price <Arrow/></a>
         </div>
         <p className="fine"><b>Pretend money, no wallet.</b> <a href="#/rob/play">Play it all for me</a>, or <a href="#/copy">attack a copy of a real pool</a>. Nobody outside uses it, and nobody has asked for it. Test network only, unaudited, and <a href="#/limits">some lies get through</a>.</p>
       </div>
@@ -45,7 +45,8 @@ export function Story() {
       <div className="numbers"><StartNumbers/></div>
     </section>
     {door && <section className="story-section how"><p className="tour-tag">The lock</p><h2>How does it work?</h2>
-      <p>What is new: Firebreak uses the pool's own minimum-collateral setting as a switch. So a running pool gets a price check it was never built for, and Blend's code stays as it is. It can't freeze a pool: repaying and liquidations go on, also at a false price.</p>
+      <p>To borrow from a lending pool, you leave something valuable as security, called collateral. If its price is faked, the pool lends far more than it is worth. The lock compares two price sources and looks at the last 20 prices. <a href={file + "docs/DOOR.md#limits"}>Set up as we describe</a>, the pool refuses any loan that <a href={file + "docs/DOOR-ATTACKS.md#past-the-lock"}>goes around it</a>.</p>
+      <p>What is new: Firebreak uses the pool's own minimum-collateral setting as a switch. So a running pool gets a price check it was never built for, and Blend's code stays as it is. It can't freeze a pool: repaying and liquidations go on, also at a false price. <a href="#/door">Every step</a></p>
       <div className="one-tx"><p className="tour-tag">One transaction</p>
         <ol>
           <li><h3>A borrower asks the lock</h3><p>The pool itself turns loans away.</p></li>
@@ -63,7 +64,7 @@ export function Story() {
     <section className="story-section qa"><div><p className="tour-tag">Before you ask</p><h2>Hard questions</h2></div>
       <div>{HARD.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}</div>
     </section>
-    <section className="story-section last"><div className="choices"><a className="second" href="#/plan">Test your pool plan <Arrow/></a><a className="second" href="#/run">Run it yourself <Arrow/></a></div>
-      <p className="fine">We tried other things first. <a href="#/earlier">Earlier versions</a></p></section>
+    <section className="story-section last"><div className="choices"><a className="second" href="#/price">Check a price <Arrow/></a><a className="second" href="#/plan">Test your pool plan <Arrow/></a><a className="second" href="#/run">Run it yourself <Arrow/></a></div>
+      <p className="fine">We tried other things first. <a href="#/earlier">Earlier versions</a>. Every other page is in the <a href="#/archive">archive</a>.</p></section>
   </>;
 }

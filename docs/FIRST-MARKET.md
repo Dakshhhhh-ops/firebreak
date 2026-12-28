@@ -1,10 +1,14 @@
 # The first market
 
-**For the team about to open a lending pool on Blend's code.** The whole lock fits there. It isn't audited, so the first step is the test of your plan. That works today: free, simulated, no wallet, no sign-up.
+**For whoever writes a contract that pays out by a price.** The way in is [one line in your contract](ANY-APP.md), after a short setup. Without any code you can [look at a price](https://firebreak-stellar.vercel.app/#/price) today.
+
+A team that opens a lending pool is the example we built out furthest. The whole lock fits on Blend's code. It isn't audited, so the first step there is the [test of your plan](https://firebreak-stellar.vercel.app/#/plan): free, simulated, no wallet, no sign-up.
 
 **Nobody outside uses any of this yet, as far as we know, and nobody has asked for the lock.** It runs on the test network only, and some lies get through.
 
 ## The need
+
+116 awake contracts on Stellar's main network rely on a price feed, and 89 of them get their prices from one company only. 74 are no lending pools. That is [our count](WHO-READS-PRICES.md) of 28 December 2026. It says who reads a price, not who wants our work. The rest of this part is about lending pools, where we know most.
 
 **On 22 February 2026 one false price took $10.87 million from one pool on Stellar.** We sent a request like that to two equal test pools of ours, with every price source false: [the one that only compares its two sources paid $98.57, the one with our lock $0](../README.md#the-full-lie-every-price-source-is-false).
 
@@ -23,12 +27,12 @@ One team has set money aside for such protection: $8,000 of [Nectar's grant](htt
 
 | Who | When | What you get alone, today | Free, no wallet |
 |---|---|---|---|
-| **You open a pool on Blend's code** | Before you create it. It keeps its price source for good | Which false prices would empty it, simulated | [Test your plan](https://firebreak-stellar.vercel.app/#/plan) |
+| **Your contract or app pays out by a price** | Before you trust it | If that price is fit to use now | [Check it](https://firebreak-stellar.vercel.app/#/price) |
+| You open a pool on Blend's code | Before you create it. It keeps its price source for good | Which false prices would empty it, simulated | [Test your plan](https://firebreak-stellar.vercel.app/#/plan) |
 | You open a pool on Blend's code | Before you decide on the lock | A pool of your own behind the lock, on the test network | [Open one](https://firebreak-stellar.vercel.app/#/open) |
 | You lend | Before a deposit | Which pools hold your money, and how each checks a price | [Look it up](https://firebreak-stellar.vercel.app/#/check) |
-| Your contract or app pays out by a price | Before you trust it | If that price is fit to use now. Also usable alone, without the lock | [Check it](https://firebreak-stellar.vercel.app/#/price) |
 
-The code is open. A contract can also ask in each payment, with [one line](ANY-APP.md): test network only, unaudited.
+The code is open. The line for a contract runs on the test network only, and nobody has audited it.
 
 ## Test a pool before you open it
 
@@ -83,7 +87,7 @@ We don't know yet which of these is true. We asked in public, and [by 01:14 UTC 
 
 ## Ask from your app
 
-This part is usable alone, by any app. 116 awake contracts on Stellar's main network rely on a price feed. 41 were used in the 7 days before 28 December 2026, 89 get their prices from one company only, and 74 are no lending pools. That is [our count](WHO-READS-PRICES.md) of who reads a price, not of who wants our work. By their feeds, [46 of the 116 could use](WHO-READS-PRICES.md#how-many-could-use-the-check) our check: a second company has a price for every token we could see. We didn't check the 46 by hand.
+This part needs no lock and no pool. 116 awake contracts on Stellar's main network rely on a price feed. 41 were used in the 7 days before 28 December 2026, 89 get their prices from one company only, and 74 are no lending pools. That is [our count](WHO-READS-PRICES.md) of who reads a price, not of who wants our work. By their feeds, [46 of the 116 could use](WHO-READS-PRICES.md#how-many-could-use-the-check) our check: a second company has a price for every token we could see. We didn't check the 46 by hand.
 
 Three addresses answer in JSON, without a key, to any website. They read the main network and only warn. On our free plan they can be slow or down.
 
