@@ -3,7 +3,7 @@ import { Address, RequestType, onChainError, scValToNative, xdr, type Sent } fro
 import { BLEND_REFUSES, WHY, answerOf, cents, paidOut, type DoorRecord } from '../door-lib.ts';
 import { creationOf, type ContractEntry, type TxEntry } from '../lib.ts';
 import { NOT_COVERED, gotOf } from '../worst-price-log.ts';
-import { calls, outcomeOf, pairs, returned, saved, signed, worst, worstAttack, type Ask } from './record.ts';
+import { calls, headline, outcomeOf, pairs, raised, returned, saved, signed, worst, worstAttack, type Ask } from './record.ts';
 import { attempt, report } from './report.ts';
 
 type Pair = (typeof pairs)[number];
@@ -124,18 +124,30 @@ async function checkLiquidation({ where, r }: Pair, { steps }: Story): Promise<v
 }
 const topicsOf = ({ body }: xdr.ContractEvent) => (body as unknown as { v0: { topics: xdr.ScVal[] } }).v0.topics.map((t) => scValToNative(t)).join();
 
-/** The lock with the worst-price rule, from two requests. */
+/** The lock with the worst-price rule, from two requests: once in its story, and once in the round of the first page. */
 export async function checkWorstPrice(): Promise<void> {
   if (!worst) return;
   const [loan] = worst.loans, id = (n: string) => worst!.contracts[n].id;
-  await attempt(`worst story: in one ledger, with every price source false, the same request for ${Number(loan.amount) / 1e7} XLM was paid by the lock before and failed at the new one with error 8, NotCovered`, async () => {
-    const [paid, failed] = worstAttack.map(({ tx }) => ({ tx, raw: saved(tx.hash), ...signed(tx) }));
+  const rounds: [string, TxEntry[]][] = [['story', worstAttack.map((s) => s.tx)], ...(headline ? [['headline', [headline.paid, headline.refused]] as [string, TxEntry[]]] : [])];
+  for (const [where, pair] of rounds) await attempt(`worst ${where}: in one ledger, with every price source false, the same request for ${Number(loan.amount) / 1e7} XLM was paid by the lock before and failed at the new one with error 8, NotCovered`, async () => {
+    const [paid, failed] = pair.map((tx) => ({ tx, raw: saved(tx.hash), ...signed(tx) }));
     const wanted = JSON.stringify([[id('token_xlm'), loan.amount, RequestType.Borrow]]), asks = (c: typeof paid) => JSON.stringify((c.args![3] as Ask[]).map((r) => [r.address, String(r.amount), r.request_type]));
     if ([paid, failed].some((c) => c.call !== 'submit' || asks(c) !== wanted)) return `the requests are ${asks(paid)} and ${asks(failed)}`;
     if (paid.on !== id('present_lock') || failed.on !== id('new_lock') || paid.tx.ledger !== failed.tx.ledger) return 'not the two locks in one ledger';
     const got = gotOf(worst!, { ok: paid.tx.ok, raw: paid.raw } as Sent, String(paid.args![0])).xlm, error = onChainError(failed.raw.diagnosticEventsXdr);
     returned(paid.tx.hash); // its result holds a hash of the transfers
     return String(got) === loan.amount && !failed.tx.ok && error === NOT_COVERED ? null : `it paid ${got}, the other one came to ${error}`;
+  });
+  if (headline) await attempt('worst headline: both locks had been set to 18 earlier prices, both feeds had turned false, and the refused wallet then got its covered loan', async () => {
+    const h = headline!, honest = signed(h.honest), wallet = String(honest.args![0]);
+    if (raised.length !== 4 || raised.some(([, t]) => !JSON.stringify(signed(t).args, (_k, v) => (typeof v === 'bigint' ? String(v) : v)).includes('"min_history":18') || t.ledger >= h.feed_a.ledger)) return 'the four settings were not 18 before this round';
+    for (const f of ['feed_a', 'feed_b'] as const) {
+      const c = signed(h[f]);
+      if (c.on !== id(f) || c.call !== 'stage' || c.args![0] !== true || h[f].ledger >= h.paid.ledger) return `${f} did not turn false before the two requests`;
+    }
+    const got = gotOf(worst!, { ok: h.honest.ok, raw: saved(h.honest.hash) } as Sent, wallet).xlm;
+    returned(h.honest.hash);
+    return honest.on === id('new_lock') && wallet === String(signed(h.refused).args![0]) && h.honest.ledger > h.refused.ledger && String(got) === worst!.small_loan ? null : `the honest loan brought ${got}`;
   });
   console.log('     the 8 is read from our saved copy of what the network answered (deployments/evidence), because the network forgets it after 7 days. That the transaction failed stays on the ledger');
 }

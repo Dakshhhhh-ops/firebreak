@@ -1,6 +1,7 @@
 import type { MouseEvent, ReactNode } from "react";
 import { PageHead } from "../PageHead";
 import { count, date, int, usd } from "../lib/format";
+import { NINE } from "../lib/door";
 import { finish } from "../lib/done";
 import { HELD } from "../lib/door";
 import { type Answer, facts, rows, type Shown } from "../lib/lies";
@@ -28,7 +29,7 @@ const WORDS: Record<string, { name: string; tried?: string; proof: ReactNode; st
   "all-long": {
     name: `Every price source lies, for ${WINDOW} minutes or longer`, tried: "At all three on the test network", proof: <Tx hash={story.lost.hash} />,
     story: <>
-      <p>Then the lock has no true price left to compare with. Today's lock paid out {story.lost.got!.replace(/(\.\d\d)\d+/, "$1")}, worth {cents(story.lost.usd)}, for security worth {cents(story.lost.security_usd)}. The next loan met the hourly limit and was refused: <Tx hash={story.next.hash} />.</p>
+      <p>Then the lock has no true price left to compare with. Today's lock paid out {story.lost.got!.replace(/(\.\d\d)\d+/, "$1")}, worth {cents(story.lost.usd)}, for security worth {cents(story.lost.security_usd)}. The next loan met the hourly limit and was refused: <Tx hash={story.next.hash} />. {NINE}</p>
       <p>We wrote the false prices seconds apart, not over {WINDOW} real minutes. At Reflector, the price source that both real pools read, it would take {ours.reflector[1]} minutes, because it hands out one more old price.</p>
       <p>The first lock paid {usd(story.old_lost.usd)} of test money this way: <Tx hash={story.old_lost.hash} />. A pool without a lock paid too: <Tx hash={facts.no_lock.always} />. <Test file="worst.rs" name="it_pays_when_the_lie_fills_the_window_and_the_ceiling_still_holds" /> tries lies of {ours.long.join(" and ")} rounds.</p>
       <p><a href="#/rob/always">Tell this lie yourself</a>, and see both pools pay.</p>
@@ -66,7 +67,7 @@ const WORDS: Record<string, { name: string; tried?: string; proof: ReactNode; st
     name: `Every price source lies suddenly, for less than ${WINDOW} minutes`, tried: `${count(all.old.attempts, "time")} at the first lock, ${int(all.new.attempts)} at today's`, proof: <Tx hash={story.new.hash} />,
     story: <>
       <p>Today's lock still sees true prices from before the lie, and counts with those. In the simulation it paid at some moments all the same, for example right after a real, hard price move. From {span(all)}, the first lock paid in {int(all.old.paid)} of {count(all.old.attempts, "attack")} on the test network, today's in {int(all.new.paid)} of {int(all.new.attempts)}. <a href={`${REPO}/tree/worst-price-log`}>The log goes on</a>.</p>
-      <p>The same request at both: <Tx hash={story.old.hash} /> paid, the one above was refused. A pool without a lock paid this lie: <Tx hash={facts.no_lock.all} />. <Test file="worst.rs" name="it_pays_when_the_lie_fills_the_window_and_the_ceiling_still_holds" /> tries {ours.short.slice(0, -1).join(", ")} and {ours.short.at(-1)} rounds.</p>
+      <p>The same request at both: <Tx hash={story.old.hash} /> paid, the one above was refused. {NINE} A pool without a lock paid this lie: <Tx hash={facts.no_lock.all} />. <Test file="worst.rs" name="it_pays_when_the_lie_fills_the_window_and_the_ceiling_still_holds" /> tries {ours.short.slice(0, -1).join(", ")} and {ours.short.at(-1)} rounds.</p>
     </>,
   },
   "one-short": {

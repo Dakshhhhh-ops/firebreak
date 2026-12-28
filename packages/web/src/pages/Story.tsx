@@ -34,8 +34,7 @@ export function Story() {
         <h1>Thieves fake a price to borrow millions. Firebreak checks it before the money leaves.</h1>
         <p className="deck"><b>One false price, on 22 February 2026, took {usdShort(story.replay!.borrowed_usd_without_firebreak)} from one pool on Stellar.</b> To borrow from a lending pool, you leave something valuable as security, called collateral. If its price is faked, the pool lends far more than it is worth.</p>
         <p className="deck">Firebreak is a lock for such pools. Inside each loan it compares two price sources and looks at the last 20 prices. <a href={file + "docs/DOOR.md#limits"}>Set up as we describe</a>, the pool refuses any loan that <a href={file + "docs/DOOR-ATTACKS.md#past-the-lock"}>goes around the lock</a>.</p>
-        <p className="deck">It can't freeze a pool: repaying and liquidations go on, also at a false price.</p>
-        <p className="deck"><b>For the team about to open a lending pool on Blend's code.</b> Test your plan today.</p>
+        <p className="deck"><b>For the team about to open a lending pool on Blend's code.</b></p>
         <div className="choices">
           <a className="launch" href="#/plan">Test your pool plan <Arrow/></a>
           <a className="second" href="#/rob">Try to steal from it <Arrow/></a>
@@ -46,7 +45,7 @@ export function Story() {
       <div className="numbers"><StartNumbers/></div>
     </section>
     {door && <section className="story-section how"><p className="tour-tag">The lock</p><h2>How does it work?</h2>
-      <p>What is new: Firebreak uses the pool's own minimum-collateral setting as a switch. So a running pool gets a price check it was never built for, and Blend's code stays as it is.</p>
+      <p>What is new: Firebreak uses the pool's own minimum-collateral setting as a switch. So a running pool gets a price check it was never built for, and Blend's code stays as it is. It can't freeze a pool: repaying and liquidations go on, also at a false price.</p>
       <div className="one-tx"><p className="tour-tag">One transaction</p>
         <ol>
           <li><h3>A borrower asks the lock</h3><p>The pool itself turns loans away.</p></li>

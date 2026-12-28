@@ -21,10 +21,10 @@ Pretend money, no wallet. One lie beats the lock. Or [watch it play](https://fir
 ## The full lie: every price source is false
 
 <!-- pair:start (scripts/proof-table.ts) -->
-Two equal test pools got the same request in the same second: 612.49 XLM ($98.57) for collateral worth $1.62. Every price source lied.
+Two equal test pools got the same request in the same second: 612.49 XLM ($98.57) for collateral worth $1.62. Every price source lied. This is the first recorded round after we set both locks to want at least 18 of the 19 earlier prices.
 
-- **The pool with only the first check [paid](https://stellar.expert/explorer/testnet/tx/bdefbda7e2a2f066fe9924cbac849ed11f0d011bcd45f1802ed5354aa5f75e5f).**
-- **The pool with our lock [refused](https://stellar.expert/explorer/testnet/tx/cdccba06465bc77434c38d345cdb8fee49ad70efec9aca6395652b47176fd533).**
+- **The pool with only the first check [paid](https://stellar.expert/explorer/testnet/tx/b26e44930513c435e0aecd574f53bfd38be869d59c7c5268b34dd751ed038b36).**
+- **The pool with our lock [refused](https://stellar.expert/explorer/testnet/tx/9fd322c7c6a81a630dfb8b6a34ad2e586e2efb334a7118d40993a1914d5e491e).**
 
 | With a complete price history, the lie has lasted | The lock lends on $100 | The first check alone lends |
 |---|---|---|

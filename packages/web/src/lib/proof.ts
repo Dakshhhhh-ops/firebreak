@@ -7,7 +7,7 @@ import { checkPool, KNOWN_V2_POOLS, type PoolRow } from "../../../census/src/poo
 import { signersNeeded } from "../../../census/src/signers";
 import { liveTransport, type Transport } from "../../../census/src/transport";
 import type { Census, Deployment, Replay, Tx } from "./data";
-import { asDoor } from "./door";
+import { asDoor, NINE } from "./door";
 import { reported } from "./errors";
 import { dateTime, int, usd, usdShort } from "./format";
 import { hex } from "./helpers";
@@ -184,7 +184,7 @@ function newLockClaims(r: LockRecord | null | undefined, results: Recorded["resu
     check: async (c) => await wrongCode(c.testnet, "today's lock", new_lock, [r.accounts.dao, new_pool.id, engine.id]) ?? pass(`It owns this code and was created directly from it: ${String(new_lock.wasm_sha256).slice(0, 12)}….`),
   }, {
     id: "new-refused", part: "lock", short: "Today's lock: refused when both sources lied suddenly", title: `Both price sources lied suddenly: the first lock paid ${dollars}, today's lock refused the same loan`,
-    how: "Reads the calls that turned both sources false, the two equal requests and how they ended. That the 19 prices before were true is in our record and is not checked here.",
+    how: `Reads the calls that turned both sources false, the two equal requests and how they ended. That the 19 prices before were true is in our record and is not checked here. ${NINE}`,
     links: [tx("Refused by today's lock", refused), tx("Paid by the first lock", paid), tx("First source", lieA), tx("Second source", lieB)],
     check: async (c) => {
       const [a, b, no, code] = await Promise.all([readTx(c.testnet, lieA), readTx(c.testnet, lieB), readTx(c.testnet, refused), errorCode(c.testnet, refused)]);
@@ -197,7 +197,7 @@ function newLockClaims(r: LockRecord | null | undefined, results: Recorded["resu
     },
   }, {
     id: "new-loss", part: "lock", short: "Today's lock, our known loss: every price false, it paid", title: `Our known loss: with every one of the last 20 prices false, today's lock paid out ${dollars}`,
-    how: "Reads the loan and its result. That all 20 prices of both sources were false is in our record and is not checked here. \"Confirmed\" means that the loss happened as we say.",
+    how: `Reads the loan and its result. That all 20 prices of both sources were false is in our record and is not checked here. "Confirmed" means that the loss happened as we say. ${NINE}`,
     links: [tx("The loss", loss)],
     check: async (c) => {
       const l = await askedFor(c, loss, new_lock.id, new_pool.id, token, loan.amount, results);

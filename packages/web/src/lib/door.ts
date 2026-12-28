@@ -83,6 +83,9 @@ export function sides({ contracts: c }: Pair): Record<Lock, { name: string; pool
 /** What we may say about how long the lock holds. No page promises more. */
 export const HELD = "In our test, with a complete price history, the lock held until every price had been false for 95 minutes. It can give way sooner when a price has been missing for long, or right after a real, hard price move.";
 
+/** Stands wherever the site shows a loan from the story in testnet-worst-price.json. */
+export const NINE = "When this was recorded, the lock wanted at least 9 earlier prices. Today it wants 18.";
+
 interface WorstStep extends Step { pool: Lock | "both"; step: string; attack?: true }
 /** deployments/testnet-worst-price.json: the same loan at both locks while every price source suddenly lies, and what the new lock pays after 95 minutes of that. Null if it ended another way, like a rehearsal, where both pools have the same lock. */
 export function worstStory(x: unknown): { sudden: Record<Lock, Step>; held: Step } | null {

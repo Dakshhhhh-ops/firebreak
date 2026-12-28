@@ -4,7 +4,7 @@ import story from "../generated/story.json";
 import switchJson from "../generated/switch.json";
 import worstJson from "../generated/worst.json";
 import { useAttackLog, withDoor, without } from "../lib/attacklog";
-import { asDoor, type AttackLog, type Count, type Door as Record_, openPool, type Recorded, type Step, sum, TAG, verdict, worstStory, HELD } from "../lib/door";
+import { asDoor, type AttackLog, type Count, type Door as Record_, openPool, type Recorded, type Step, sum, TAG, verdict, worstStory, HELD, NINE } from "../lib/door";
 import { count, date, dateTime, int, usd, usdShort } from "../lib/format";
 import { ContractLink, Section, Table, Tx } from "../ui";
 import { LockNumbers } from "./AttackCount";
@@ -146,7 +146,7 @@ function Limits({ loss }: { loss?: Step }) {
     ["It needs full control of the pool.", "The lock has to be the pool's admin. Where the owners can only set the pool's status, it needs a second contract and stops less. A pool can have the lock or our emergency stop, not both."],
     ["Apps have to borrow through our contract.", "Blend's own page and other apps can't borrow from such a pool until they do."],
     ["It needs a second price source.", "If that one goes silent, nobody can borrow, and people in debt have to pay everything back before they can take their security out."],
-    ["Some wrong prices get through.", <>A price pushed up slowly, or two sources that keep lying together. {HELD} Then only a limit on what may leave in an hour is left. {loss && <>We recorded that as well, with the false prices written faster: today's lock paid. <Tx hash={loss.tx.hash} /></>}</>],
+    ["Some wrong prices get through.", <>A price pushed up slowly, or two sources that keep lying together. {HELD} Then only a limit on what may leave in an hour is left. {loss && <>We recorded that as well, with the false prices written faster: today's lock paid. <Tx hash={loss.tx.hash} /> {NINE}</>}</>],
     ["It doesn't see liquidations.", "When a borrower's security looks too small, others may buy it at a discount. At a wrong price that still happens."],
     ["After a real jump, people have to wait.", "Nobody in debt can borrow more or take security out until the new price counts as normal, about 50 minutes here. And today's lock counts at the worst of the last 20 prices, so people can borrow less until the jump is no longer among them."],
     ["Somebody can block new loans for one to two hours.", "The hourly limit counts for the whole pool. Anybody with enough security can use it up on purpose, for little more than fees."],
