@@ -54,32 +54,32 @@ While the pool's own source is silent, the plain pool and the one with only the 
 The feed above goes silent when its two sources disagree. Others take the majority of three, so we built that kind too, again from the idea alone ([the rules](../eval/compare/RULES-THREE.md)). It gives the price of the first source that agrees with a later one. Source A is the one that was wrong in February, B is the token's issuer, or for XLM Reflector's feed of outside exchanges, and C is RedStone. We also gave the door both B and C, where one that agrees is enough.
 
 <!-- three:start (scripts/compare-table.ts) -->
-|  | Feed of two | Majority feed of three | Door | Door, two second sources | Majority feed and that door |
-|---|---|---|---|---|---|
-| **Money that left at a false price** |  |  |  |  |  |
-| February as it was: A wrong for 10 minutes | $0 | $0. $138,500 lent on enough collateral | $40,000, no loan | $40,000, no loan | $0 |
-| A and B wrong for 10 minutes | $11.30M | $11.30M | $40,000, no loan | $40,000, no loan | $40,000, no loan |
-| A and B wrong for two hours | $11.46M | $11.46M | $1.34M | $1.34M | $1.34M |
-| B and C wrong for 10 minutes | $0 | $11.30M | $0 | $0 | $40,000, no loan |
-| A climbs 10% a round, then stays up | $0 | $0. $138,500 lent on enough collateral | $40,000, no loan | $40,000, no loan | $0 |
-| A and B climb like that | $11.35M | $11.35M | $1.32M | $1.32M | $1.32M |
-| **No borrowing, no taking collateral out while in debt** |  |  |  |  |  |
-| February as it was: A wrong for 10 minutes | 10 min | 0 min | 10 min | 10 min | 10 min |
-| A silent for an hour | 55 min | 0 min | 100 min | 100 min | 100 min |
-| B silent for an hour | 60 min | 0 min | 60 min | 0 min | 0 min |
-| **A ends for good. The first 48 hours, and nobody reacts** |  |  |  |  |  |
-| No borrowing, no taking collateral out while in debt | 48 hours | 0 min | 48 hours | 48 hours | 48 hours |
-| No new liquidation can start | 48 hours | 0 min | 24 hours | 24 hours | 0 min |
-| **B ends for good, the same** |  |  |  |  |  |
-| No borrowing, no taking collateral out while in debt | 48 hours | 0 min | 48 hours | 0 min | 0 min |
-| No new liquidation can start | 48 hours | 0 min | 0 min | 0 min | 0 min |
-| **Honest days** |  |  |  |  |  |
-| XLM loses 15.7% in 22 hours: no borrowing | 0 min | 0 min | 15 min | 15 min | 15 min |
-| The same fall: no new liquidation | 0 min | 0 min | 0 min | 0 min | 0 min |
-| A quiet week: no borrowing against USTRY | 15 min | 0 min | 15 min | 0 min | 0 min |
-| 10 November to 21 December: part of the time in which the price is refused | XLM 0.00%, EURC 0.00% | XLM 0.00%, EURC 0.00% | XLM 0.03%, EURC 0.00% | XLM 0.03%, EURC 0.00% | not counted |
-| **What it takes** |  |  |  |  |  |
-| Instructions for one loan | 7.5 million | 8.6 million | 20.3 million | 22.4 million | 28.4 million |
+|  | Feed of two | Majority feed of three | Door | Door, two second sources | Majority feed and that door | The same, and the door judges the feed (added later) |
+|---|---|---|---|---|---|---|
+| **Money that left at a false price** |  |  |  |  |  |  |
+| February as it was: A wrong for 10 minutes | $0 | $0. $138,500 lent on enough collateral | $40,000, no loan | $40,000, no loan | $0 | $0. $138,500 lent on enough collateral |
+| A and B wrong for 10 minutes | $11.30M | $11.30M | $40,000, no loan | $40,000, no loan | $40,000, no loan | $40,000, no loan |
+| A and B wrong for two hours | $11.46M | $11.46M | $1.34M | $1.34M | $1.34M | $1.34M |
+| B and C wrong for 10 minutes | $0 | $11.30M | $0 | $0 | $40,000, no loan | $40,000, no loan |
+| A climbs 10% a round, then stays up | $0 | $0. $138,500 lent on enough collateral | $40,000, no loan | $40,000, no loan | $0 | $0. $138,500 lent on enough collateral |
+| A and B climb like that | $11.35M | $11.35M | $1.32M | $1.32M | $1.32M | $1.32M |
+| **No borrowing, no taking collateral out while in debt** |  |  |  |  |  |  |
+| February as it was: A wrong for 10 minutes | 10 min | 0 min | 10 min | 10 min | 10 min | 0 min |
+| A silent for an hour | 55 min | 0 min | 100 min | 100 min | 100 min | 45 min |
+| B silent for an hour | 60 min | 0 min | 60 min | 0 min | 0 min | 0 min |
+| **A ends for good. The first 48 hours, and nobody reacts** |  |  |  |  |  |  |
+| No borrowing, no taking collateral out while in debt | 48 hours | 0 min | 48 hours | 48 hours | 48 hours | 0 min |
+| No new liquidation can start | 48 hours | 0 min | 24 hours | 24 hours | 0 min | 0 min |
+| **B ends for good, the same** |  |  |  |  |  |  |
+| No borrowing, no taking collateral out while in debt | 48 hours | 0 min | 48 hours | 0 min | 0 min | 0 min |
+| No new liquidation can start | 48 hours | 0 min | 0 min | 0 min | 0 min | 0 min |
+| **Honest days** |  |  |  |  |  |  |
+| XLM loses 15.7% in 22 hours: no borrowing | 0 min | 0 min | 15 min | 15 min | 15 min | 15 min |
+| The same fall: no new liquidation | 0 min | 0 min | 0 min | 0 min | 0 min | 0 min |
+| A quiet week: no borrowing against USTRY | 15 min | 0 min | 15 min | 0 min | 0 min | 0 min |
+| 10 November to 21 December: part of the time in which the price is refused | XLM 0.00%, EURC 0.00% | XLM 0.00%, EURC 0.00% | XLM 0.03%, EURC 0.00% | XLM 0.03%, EURC 0.00% | not counted | not counted |
+| **What it takes** |  |  |  |  |  |  |
+| Instructions for one loan | 7.5 million | 8.6 million | 20.3 million | 22.4 million | 28.4 million | not measured |
 <!-- three:end -->
 
 "Lent on enough collateral" is a normal loan. The attacker asked for it while A was wrong, and the feed gave the right price of the two others. So nobody lost that money.
@@ -88,8 +88,10 @@ The feed above goes silent when its two sources disagree. Others take the majori
 - **It doesn't help when two of three are wrong.** With A and B wrong for two hours the pool lost $11.46M, as much as with the feed of two. The door's limits held at $1.34M.
 - **A third source counts only if it is independent.** For this token RedStone passes on the issuer's own number, so one mistake there makes B and C wrong at once. The majority feed then lost $11.30M in ten minutes. The feed of two and the door lost nothing there, because they also listen to A.
 - **Both together** lost nothing with A wrong, and with A and B wrong as little as the door alone. With B and C wrong they lost $40,000 through a false liquidation, and the door alone nothing. They refuse honest loans as often as the door does. If A ends, liquidations go on, but loans stop until the owners point the door to another source that keeps older prices. They can do that at any time, because it is a setting of the door.
+- **The door can also judge the feed itself instead of A.** That is the last column. We added it on 28 December after the first results were seen, with [its own rules](../eval/compare/RULES-PAST.md) before its run. With A wrong for ten minutes, or gone for good, it refused no honest loan. With A silent for an hour it refused them for 45 minutes instead of 100, and in A's climb for 50 instead of 415. With two wrong sources it lost as much as the column before it, also the $40,000 with B and C wrong.
+- **What speaks against that last pool.** By the letter of our rules one thing does: with only A wrong, more money left than from the pool before it, the $138,500 lent on enough collateral. That is a normal loan, so the pool did not lose it. B and C count twice there, in the feed and as the second sources of the door. It also needs a small extra contract that gives the door older prices, and it needs A and B to keep theirs. We have that contract only in this simulation. We didn't put it on a network or measure what a loan costs with it.
 
-`node scripts/new-pool.ts --with-feed` opens such a pool on the test network, with this feed as its own price and the door in front ([a run](DOOR.md#open-a-pool-with-the-door)). The feed is our test version. Nobody has audited it, so don't use it for real money. The sources and the 6.9% are those of the last column. Two settings differ: for XLM that script lets the second prices decide alone, and its hourly limits are other numbers.
+`node scripts/new-pool.ts --with-feed` opens such a pool on the test network, with this feed as its own price and the door in front ([a run](DOOR.md#open-a-pool-with-the-door)). The feed is our test version. Nobody has audited it, so don't use it for real money. The door there judges A. The sources and the 6.9% are those of the column "Majority feed and that door". Two settings differ: for XLM that script lets the second prices decide alone, and its hourly limits are other numbers.
 
 ## When you should take the feed alone
 
@@ -116,11 +118,12 @@ Two feeds by other people, both entries in the same event: [Price Guard](https:/
 
 The [rules](../eval/compare/RULES.md) were public before the run, and a ledger that closed later drew the borrowers and the silent hour. Every pool and story, also those not in the table: [results.json](../eval/compare/results.json). [A second run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52179570754) gave the same numbers.
 
-The test with three sources has [its own rules](../eval/compare/RULES-THREE.md), also public before the run, and its own file: [three.json](../eval/compare/three.json). After a first run we corrected one story, and the rules say which and why. [A second run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52225590909) of the corrected stories gave the same numbers as [the one before it](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52221768776).
+The test with three sources has [its own rules](../eval/compare/RULES-THREE.md), also public before the run, and its own file: [three.json](../eval/compare/three.json). After a first run we corrected one story, and the rules say which and why. [A second run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52225590909) of the corrected stories gave the same numbers as [the one before it](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52221768776). The last column comes from that second run too: [past.json](../eval/compare/past.json).
 
 ```sh
 cargo test --locked --release -p firebreak-compare   # what a pool without a price refuses, and February
 make compare                                         # every story of the first table again, about an hour. git diff must stay empty
 make compare-three                                   # the same for the second table
+make compare-past                                    # the same for its last column
 node scripts/compare-table.ts --check                # the numbers on this page
 ```

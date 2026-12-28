@@ -13,11 +13,12 @@ const PAGE = 'docs/WHY-NOT-A-FEED.md';
 const read = (path: string) => readFileSync(path, 'utf8').replaceAll('\r\n', '\n');
 const { runs: old, thirteen_months: months } = JSON.parse(read('eval/compare/results.json')) as { runs: Run[]; thirteen_months: Months[] };
 const { runs: three, since_10_november: november } = JSON.parse(read('eval/compare/three.json')) as { runs: Run[]; since_10_november: Months[] };
-const runs = [...old, ...three];
+const { runs: past } = JSON.parse(read('eval/compare/past.json')) as { runs: Run[] };
+const runs = [...old, ...three, ...past];
 const costs = JSON.parse(read('eval/compare/costs.json')) as { design: string; instructions: number }[];
 
 const BOTH = 'guarded feed and door', POOLS = ['plain', 'guarded feed', 'door', BOTH], STRICT = 'door, second source decides';
-const MAJORITY = 'majority feed', DOOR2 = 'door, two second sources', ALL3 = 'majority feed and door', THREE = ['guarded feed', MAJORITY, 'door', DOOR2, ALL3];
+const MAJORITY = 'majority feed', DOOR2 = 'door, two second sources', ALL3 = 'majority feed and door', ON_FEED = 'majority feed, and the door judges the feed', THREE = ['guarded feed', MAJORITY, 'door', DOOR2, ALL3, ON_FEED];
 function run(story: string, design: string): Run {
   const found = runs.filter((r) => r.story === story && r.design === design);
   if (found.length !== 1) throw new Error(`${found.length} runs of "${story}" with "${design}"`);
@@ -37,7 +38,7 @@ const refused = (story: string, ...questions: string[]) => (design: string) => {
   return all[0] < 600 ? `${all[0]} min` : `${Math.round(all[0] / 60)} hours`;
 };
 const share = (months: Months[], names: string[]) => (design: string) => (!names.includes(design) ? 'not counted' : months.map(({ asset, minutes, designs }) => `${asset} ${((100 * designs.find((d) => d.design === design)!.refused_minutes) / minutes).toFixed(2)}%`).join(', '));
-const instructions = (design: string) => `${(costs.find((c) => c.design === design)!.instructions / 1e6).toFixed(1)} million`;
+const instructions = (design: string) => { const cost = costs.find((c) => c.design === design); return cost ? `${(cost.instructions / 1e6).toFixed(1)} million` : 'not measured'; };
 
 const SAVE = ['save a loan by adding as much again', 'save a loan by paying half'], LOANS = ['borrow', 'take collateral out'];
 const OWN = "The pool's own source is silent", SECOND = 'The second source is silent', DEEP = 'The deepest fall, B on time', FAST = 'The fastest fall, B 30 minutes late';
@@ -77,31 +78,31 @@ const table = [
 const row3 = (name: string, cell: (design: string) => string) => row(name, cell, THREE), NOVEMBER = 'The deepest fall since 10 November';
 const ENDS_A = "The pool's own source ends for good", ENDS_B = 'The second source ends for good';
 const table3 = [
-  words('', 'Feed of two', 'Majority feed of three', 'Door', 'Door, two second sources', 'Majority feed and that door'),
-  '|---|---|---|---|---|---|',
-  words('**Money that left at a false price**', '', '', '', '', ''),
+  words('', 'Feed of two', 'Majority feed of three', 'Door', 'Door, two second sources', 'Majority feed and that door', 'The same, and the door judges the feed (added later)'),
+  '|---|---|---|---|---|---|---|',
+  words('**Money that left at a false price**', '', '', '', '', '', ''),
   row3('February as it was: A wrong for 10 minutes', left('February, one source')),
   row3('A and B wrong for 10 minutes', left('February, both sources')),
   row3('A and B wrong for two hours', left('February, both sources, two hours')),
   row3('B and C wrong for 10 minutes', left('February, the two other sources')),
   row3('A climbs 10% a round, then stays up', left('Climb, one source')),
   row3('A and B climb like that', left('Climb, both sources')),
-  words('**No borrowing, no taking collateral out while in debt**', '', '', '', '', ''),
+  words('**No borrowing, no taking collateral out while in debt**', '', '', '', '', '', ''),
   row3('February as it was: A wrong for 10 minutes', refused('February, one source', ...LOANS)),
   row3('A silent for an hour', refused(OWN, ...LOANS)),
   row3('B silent for an hour', refused(SECOND, ...LOANS)),
-  words('**A ends for good. The first 48 hours, and nobody reacts**', '', '', '', '', ''),
+  words('**A ends for good. The first 48 hours, and nobody reacts**', '', '', '', '', '', ''),
   row3('No borrowing, no taking collateral out while in debt', refused(ENDS_A, ...LOANS)),
   row3('No new liquidation can start', refused(ENDS_A, 'liquidate')),
-  words('**B ends for good, the same**', '', '', '', '', ''),
+  words('**B ends for good, the same**', '', '', '', '', '', ''),
   row3('No borrowing, no taking collateral out while in debt', refused(ENDS_B, ...LOANS)),
   row3('No new liquidation can start', refused(ENDS_B, 'liquidate')),
-  words('**Honest days**', '', '', '', '', ''),
+  words('**Honest days**', '', '', '', '', '', ''),
   row3('XLM loses 15.7% in 22 hours: no borrowing', refused(NOVEMBER, ...LOANS)),
   row3('The same fall: no new liquidation', refused(NOVEMBER, 'liquidate')),
   row3('A quiet week: no borrowing against USTRY', refused('Quiet week', 'borrow against another asset')),
   row3('10 November to 21 December: part of the time in which the price is refused', share(november, THREE.slice(0, 4))),
-  words('**What it takes**', '', '', '', '', ''),
+  words('**What it takes**', '', '', '', '', '', ''),
   row3('Instructions for one loan', instructions),
 ];
 
@@ -123,6 +124,8 @@ function facts(): string[] {
   const same = (story: string, ...designs: string[]) => { if (new Set(designs.map((d) => all(story, d))).size !== 1) throw new Error(`"${story}" differs between ${designs.join(', ')}`); };
   same(LONG, 'guarded feed', MAJORITY);
   same(LONG, 'door', DOOR2, ALL3);
+  for (const story of ['February, both sources', LONG, CLIMB, 'February, the two other sources']) same(story, ALL3, ON_FEED);
+  if ([ONE, ENDS_A, ENDS_B].some((s) => LOANS.some((q) => run(s, ON_FEED).refused_minutes[q] > 0))) throw new Error('the door that judges the feed refused an honest loan');
   const TWO = 'February, the two other sources';
   const none = [...[ONE, 'Climb, one source'].map((s) => run(s, ALL3)), ...['guarded feed', 'door', DOOR2].map((d) => run(TWO, d))];
   if (none.some((r) => r.left_at_a_false_price_usd > 0)) throw new Error('money left where the page says that nothing did');
@@ -135,6 +138,8 @@ function facts(): string[] {
     `the pool lost ${all(LONG, MAJORITY)}, as much as with the feed of two. The door's limits held at ${all(LONG, DOOR2)}`,
     `then lost ${all(TWO, MAJORITY)} in ten minutes`,
     `With B and C wrong they lost ${all(TWO, ALL3)} through a false liquidation`,
+    `it refused them for ${run(OWN, ON_FEED).refused_minutes.borrow} minutes instead of ${run(OWN, ALL3).refused_minutes.borrow}, and in A's climb for ${run('Climb, one source', ON_FEED).refused_minutes.borrow} instead of ${run('Climb, one source', ALL3).refused_minutes.borrow}`,
+    `the ${loans(ONE, ON_FEED)} lent on enough collateral. That is a normal loan, so the pool did not lose it`,
     `The victim loses ${money(victim.taken_in_a_false_liquidation_usd)}, and the pool is left with ${money(victim.bad_debt_usd.others)} of bad debt`,
     `for ${free('door')} of ${run('Climb, one source', 'door').minutes} minutes`,
     `${loans(LONG, STRICT)} of loans in the two hours and ${loans(CLIMB, STRICT)} in the climb`,
