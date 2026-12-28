@@ -30,12 +30,12 @@ The test pools are shared, so a page may wait. If it stops, press again.
 ## The proof: a full lie
 
 <!-- pair:start (scripts/proof-table.ts) -->
-On 28 December 2026, 11:41:56 UTC, two equal test pools got the same request in the same second: 612.49 XLM ($98.57) for collateral worth $1.62. Both price sources, which are ours, said $106.74 for a token worth $1.057.
+On 28 December 2026, 12:54:56 UTC, two equal test pools got the same request in the same second: 612.49 XLM ($98.57) for collateral worth $1.62. Both price sources, which are ours, said $106.74 for a token worth $1.057.
 
-- **The pool with only the first check [paid](https://stellar.expert/explorer/testnet/tx/bdefbda7e2a2f066fe9924cbac849ed11f0d011bcd45f1802ed5354aa5f75e5f),** because the two sources agreed.
-- **The pool with our lock [refused](https://stellar.expert/explorer/testnet/tx/cdccba06465bc77434c38d345cdb8fee49ad70efec9aca6395652b47176fd533)** with error 8, "not covered".
+- **The pool with only the first check [paid](https://stellar.expert/explorer/testnet/tx/b26e44930513c435e0aecd574f53bfd38be869d59c7c5268b34dd751ed038b36),** because the two sources agreed.
+- **The pool with our lock [refused](https://stellar.expert/explorer/testnet/tx/9fd322c7c6a81a630dfb8b6a34ad2e586e2efb334a7118d40993a1914d5e491e)** with error 8, "not covered".
 
-Ten seconds later, while the lie went on, the refused person [got an honest loan](https://stellar.expert/explorer/testnet/tx/5c73f780cd243191d6391957c250d7d24ac38dc05d8bfffabb98efdb8594c34f) of 5 XLM from the same lock. That lock wanted at least 9 earlier prices. Since then the setting is 18.
+15 seconds later, while the lie went on, the refused person [got an honest loan](https://stellar.expert/explorer/testnet/tx/5d84e6ed8801ca738c5ae03cc7d64139c9039bc7e673eaead5e0b0cacd3f445f) of 5 XLM from the same lock. This is the first recorded round after we set both locks to want at least 18 of the 19 earlier prices.
 
 In our test, with a complete price history, the lock held until every price had been false for 95 minutes. It can give way sooner when a price has been missing for long, or right after a real, hard price move.
 <!-- pair:end -->
@@ -55,13 +55,13 @@ npm ci --prefix packages/sdk
 | It goes on refusing it | ![Attacks with every price source false that the lock has paid so far](https://raw.githubusercontent.com/Dakshhhhh-ops/firebreak/worst-price-log/badge.svg) | `node scripts/worst-price-log.ts check` |
 | It costs honest people something | Of 100 real loans it refuses 12: six by a ceiling of 5%, six by the second check. That check refused 6.4% of what it saw, and our target was 5% | `node eval/worst-price/worst-price.ts` |
 | Our tests notice mistakes | We planted 94 in the lock by hand, and they caught all 94 | [The list](scripts/mutants/worst-price.ts), [the run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52287590101) |
-| Our records match the network | 1716 ok, 0 failed | `bash scripts/verify.sh` |
+| Our records match the network | 1737 ok, 0 failed | `bash scripts/verify.sh` |
 
 [More commands](docs/VERIFICATION.md#more-commands)
 
 ## Where it loses
 
-- When the false price filled the feed's whole history, the lock [paid too](https://stellar.expert/explorer/testnet/tx/434620f3166db46c70635432839d88005c714161e9f06f06ff9c461a9dff55d3). We wrote those rounds seconds apart. Then only the hourly ceiling is left.
+- When the false price filled the feed's whole history, the lock [paid too](https://stellar.expert/explorer/testnet/tx/434620f3166db46c70635432839d88005c714161e9f06f06ff9c461a9dff55d3). We wrote those rounds seconds apart. That lock wanted at least 9 earlier prices, today it wants 18. Then only the hourly ceiling is left.
 - Whoever controls the first source can fake its history. Then, if the second agrees, the lock pays at once.
 - At a pool built like the two that lend today, somebody in debt [took collateral out](https://stellar.expert/explorer/testnet/tx/22afc3a18155221133a864e61d705b907412e2a27cdd862a523af6aab3554588) at a false price.
 
@@ -72,7 +72,7 @@ npm ci --prefix packages/sdk
 | | Where to look | Check it | What is missing |
 |---|---|---|---|
 | **Working product** | The full lie, paid by one pool and refused by the other in the same second. A copy of Blend's own web app [borrows through the lock](packages/adapter/README.md) | `bash scripts/try-worst-price.sh` | It runs on the test network only, and nobody has audited it |
-| **Innovation** | [The switch](docs/DOOR.md#how-it-works) gives a running pool a check, though it has [no place for one](https://github.com/blend-capital/blend-contracts-v2/blob/main/pool/src/pool/submit.rs). [The look back](docs/WORST-PRICE.md) at the feed's last 20 prices happens inside the loan. In [this refused loan](https://stellar.expert/explorer/testnet/tx/cdccba06465bc77434c38d345cdb8fee49ad70efec9aca6395652b47176fd533) Blend's pool had already sent 612.49 XLM. Then our lock looked at the lowest of the last 20 prices, and the whole transaction was undone. | [The lock's code](contracts/firebreak-door/src/lib.rs), called `door` there | A full lie that lasts gets through |
+| **Innovation** | [The switch](docs/DOOR.md#how-it-works) gives a running pool a check, though it has [no place for one](https://github.com/blend-capital/blend-contracts-v2/blob/main/pool/src/pool/submit.rs). [The look back](docs/WORST-PRICE.md) at the feed's last 20 prices happens inside the loan. In [this refused loan](https://stellar.expert/explorer/testnet/tx/9fd322c7c6a81a630dfb8b6a34ad2e586e2efb334a7118d40993a1914d5e491e) Blend's pool had already sent 612.49 XLM. Then our lock looked at the lowest of the last 20 prices, and the whole transaction was undone. | [The lock's code](contracts/firebreak-door/src/lib.rs), called `door` there | A full lie that lasts gets through |
 | **Market fit** | [Below](#market-fit), and [pool by pool](docs/WHO-NEEDS-IT.md) | [Use it](https://firebreak-stellar.vercel.app/#/check) on any pool | Users. At the two pools that lend today it checks new loans only |
 | **Code quality** | [Tests](contracts/firebreak-door/src/test) on Blend's own pool code. GitHub [builds and signs the contracts](docs/OUTSIDE-CHECKS.md#check-that-the-contracts-were-built-from-this-code) | `bash scripts/verify.sh` | An audit. [Open risks](SECURITY.md) |
 

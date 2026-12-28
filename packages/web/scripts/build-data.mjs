@@ -180,7 +180,7 @@ function worstRecord() {
 /** The steps inside each recorded loan at one of our locks, from what the network kept of it. Loans that went another way than the pages can show are left out, and so are those that the first version paid: it didn't look at the lowest price. */
 function insideLoans() {
   const door = json("deployments/testnet-door.json"), worst = json("deployments/testnet-worst-price.json"), saved = loadEvidence(`${root}deployments/evidence`);
-  const of = (d, lock, pool, token) => (d?.story?.steps ?? []).filter((s) => s.tx?.on === d.contracts[lock].id && saved.has(s.tx.hash)).map(({ tx: { hash } }) => {
+  const of = (d, lock, pool, token) => [...(d?.story?.steps ?? []), ...(d?.headline ? [{ tx: d.headline.refused }] : [])].filter((s) => s.tx?.on === d.contracts[lock].id && saved.has(s.tx.hash)).map(({ tx: { hash } }) => {
     const id = (n) => d.contracts[n].id, events = saved.get(hash).diagnosticEventsXdr.map((e) => xdr.DiagnosticEvent.fromXDR(e, "base64"));
     return [hash, inside(events, { lock: id(lock), pool: id(pool), collateral: id("collateral"), token: id(token) })];
   });

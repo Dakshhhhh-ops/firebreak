@@ -36,7 +36,7 @@ The same attacks on an equal pool that only compares its two price sources were 
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/inside-dark.svg"><img src="docs/img/inside-light.svg" width="340" alt="One refused loan in five steps. Two price sources agree, both lie. Our lock opens the pool, the pool sends 612.49 XLM, our lock closes the pool. The loan is not covered at the lowest of the last 20 prices, so all of it is undone and the thief gets $0."></picture>
 
-In [this refused loan](https://stellar.expert/explorer/testnet/tx/cdccba06465bc77434c38d345cdb8fee49ad70efec9aca6395652b47176fd533) Blend's pool had already sent 612.49 XLM. Then our lock looked at the lowest of the last 20 prices, and the whole transaction was undone.
+In [this refused loan](https://stellar.expert/explorer/testnet/tx/9fd322c7c6a81a630dfb8b6a34ad2e586e2efb334a7118d40993a1914d5e491e) Blend's pool had already sent 612.49 XLM. Then our lock looked at the lowest of the last 20 prices, and the whole transaction was undone.
 
 ## Who it is for
 
@@ -69,10 +69,10 @@ Behind both stands a ceiling: how much may leave the pool in an hour, whatever t
 ## The full lie: every price source is false
 
 <!-- pair:start (scripts/proof-table.ts) -->
-Two equal test pools got the same request in the same second: 612.49 XLM ($98.57) for collateral worth $1.62. Every price source lied.
+Two equal test pools got the same request in the same second: 612.49 XLM ($98.57) for collateral worth $1.62. Every price source lied. This is the first recorded round after we set both locks to want at least 18 of the 19 earlier prices.
 
-- **The pool with only the first check [paid](https://stellar.expert/explorer/testnet/tx/bdefbda7e2a2f066fe9924cbac849ed11f0d011bcd45f1802ed5354aa5f75e5f).**
-- **The pool with our lock [refused](https://stellar.expert/explorer/testnet/tx/cdccba06465bc77434c38d345cdb8fee49ad70efec9aca6395652b47176fd533).**
+- **The pool with only the first check [paid](https://stellar.expert/explorer/testnet/tx/b26e44930513c435e0aecd574f53bfd38be869d59c7c5268b34dd751ed038b36).**
+- **The pool with our lock [refused](https://stellar.expert/explorer/testnet/tx/9fd322c7c6a81a630dfb8b6a34ad2e586e2efb334a7118d40993a1914d5e491e).**
 
 | With a complete price history, the lie has lasted | The lock lends on $100 | The first check alone lends |
 |---|---|---|
@@ -96,7 +96,7 @@ From a terminal, with Node 22.18 or newer:
 ```sh
 git clone https://github.com/Dakshhhhh-ops/firebreak && cd firebreak
 bash scripts/try-worst-price.sh   # the full lie, with new wallets of your own
-bash scripts/verify.sh            # our records against the network: 1716 ok, 0 failed
+bash scripts/verify.sh            # our records against the network: 1737 ok, 0 failed
 ```
 
 ## What it can't do
