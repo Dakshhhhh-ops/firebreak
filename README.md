@@ -46,13 +46,15 @@ Behind both stands a ceiling: how much may leave the pool in an hour, whatever t
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/inside-dark.svg"><img src="docs/img/inside-light.svg" width="340" alt="One refused loan in five steps. Two price sources agree, both lie. Our lock opens the pool, the pool sends 612.49 XLM, our lock closes the pool. The loan is not covered at the lowest of the last 20 prices, so all of it is undone and the thief gets $0."></picture>
 
-In the refused loan above, Blend's pool had already sent 612.49 XLM. Our lock looked back, and all of it was undone.
-
 The lock can't freeze a pool in a crash: [repaying and liquidations go on](docs/DOOR.md#when-a-price-really-crashes), also at a false price. The code calls it `door`. [Every step](docs/DOOR.md#how-it-works)
 
 ## Who it is for
 
-[116 awake contracts](docs/WHO-READS-PRICES.md) rely on a price feed, 89 on one company's (28 December 2026). None asked us. The whole lock fits a new pool on Blend's code:
+[116 awake contracts](docs/WHO-READS-PRICES.md) rely on a price feed, 89 on one company's (28 December 2026). None asked us.
+
+On [a copy of the main network's real feeds](docs/ANY-APP.md#on-a-copy-of-the-real-feeds), our sample vault with the check lent at the real XLM prices and refused when one source was false. When both had lied long enough, it paid too much. With EURC it refuses everybody.
+
+The whole lock fits a new pool on Blend's code:
 
 - **We found on 28 December 2026:** 10 of the 15 opened pools were open [within 90 minutes](packages/census/demand/demand-2026-12-28.md) of being created, on Blend's code or a copy of it. 21 of 42 awake lending pools with a price feed [rely on one company's](docs/WHO-READS-PRICES.md). That alone doesn't make a pool weak.
 - **Why now:** a Blend pool [keeps its price source for good](https://github.com/blend-capital/blend-contracts-v2/blob/main/pool/src/pool/config.rs), so you choose before opening. The [four pools that opened in 2026](docs/WHO-NEEDS-IT.md#which-lock-fits-which-pool) on code that the whole lock fits hold $107.6 million, $107.0 million of it in one.

@@ -48,6 +48,8 @@ In our test, with a complete price history, the lock held until every price had 
 
 **For whoever writes a contract that pays out by a price.** [116 awake contracts](docs/WHO-READS-PRICES.md) rely on a price feed, 89 on one company's (28 December 2026). None asked us. [Look at a price](https://firebreak-stellar.vercel.app/#/price), or [rob two sample vaults](https://firebreak-stellar.vercel.app/#/app) that differ by one line of code.
 
+On [a copy of the main network's real feeds](docs/ANY-APP.md#on-a-copy-of-the-real-feeds), our sample vault with the check lent at the real XLM prices and refused when one source was false. When both had lied long enough, it paid too much. With EURC it refuses everybody.
+
 The team about to open a pool on Blend's code is the example we built out furthest. The whole lock fits there, and its first step works today: [test your plan](https://firebreak-stellar.vercel.app/#/plan).
 
 - **We found on 28 December 2026:** 10 of the 15 opened pools were open [within 90 minutes](packages/census/demand/demand-2026-12-28.md) of being created, on Blend's code or a copy of it. 21 of 42 awake lending pools with a price feed [rely on one company's](docs/WHO-READS-PRICES.md). That alone doesn't make a pool weak.
