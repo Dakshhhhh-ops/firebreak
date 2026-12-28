@@ -226,7 +226,7 @@ fn a_slow_climb_that_fools_both_sources_meets_the_ceiling() {
         taken[i] = loans.iter().map(|(_, n)| n).sum();
     }
     std::println!("USDC lent against 1,000 USTRY in eight hours: {taken:?}");
-    assert!(taken[0] <= 500 && taken[1] > 1_100);
+    assert!(taken[0] <= 500 && taken[1] > 1_000);
 }
 
 /// The case the ceiling is made for: both sources say that USTRY is worth a

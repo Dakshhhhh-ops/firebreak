@@ -1,0 +1,72 @@
+// Do the tests of the worst-price rule find a mistake in it? The list in list.ts is for the door without that rule.
+//   node scripts/mutants/worst-price.ts 2/4       puts the second quarter of the mistakes below into this checkout,
+//                                                 one at a time, and puts them out again
+//   node scripts/mutants/worst-price.ts W07 W12   only these
+// First the rule's own tests, then all tests of the door. Prints one line per mistake, then the count.
+import { spawnSync } from 'node:child_process';
+import { readFileSync, writeFileSync } from 'node:fs';
+
+const file = 'contracts/firebreak-door/src/lib.rs';
+const MISTAKES = [
+  { id: 'W01', from: '&& !covered(e, &c, &reserves, &after, &ranges)', to: '&& !covered(e, &c, &reserves, &after, &ranges) && false', harm: 'The rule never refuses anything.' },
+  { id: 'W02', from: 'counted(&before, &after, owed, i) != (0, 0)', to: 'counted(&before, &after, owed, i).0 != 0', harm: 'Collateral that leaves is not checked.' },
+  { id: 'W03', from: 'counted(&before, &after, owed, i) != (0, 0)', to: 'counted(&before, &after, owed, i).1 != 0', harm: 'New debt is not checked.' },
+  { id: 'W04', from: 'if (0..reserves.len()).any(|i| counted', to: 'if (1..reserves.len()).any(|i| counted', harm: 'A loan of the pool\'s first asset is not checked.' },
+  { id: 'W05', from: 'if (0..reserves.len()).any(|i| counted(&before, &after, owed, i) != (0, 0))', to: 'if true', harm: 'People who only pay back or add collateral are stopped after a move.' },
+  { id: 'W06', from: '&& !covered(e, &c, &reserves, &after, &ranges)', to: '&& !covered(e, &c, &reserves, &before, &ranges)', harm: 'The rule looks at the position before the call.' },
+  { id: 'W07', from: '(low.min(price), high.max(price))', to: '(price, high.max(price))', harm: 'Collateral counts at the oldest price, whatever came later.' },
+  { id: 'W08', from: '(low.min(price), high.max(price))', to: '(low.min(price), price)', harm: 'Debt counts at the oldest price, whatever came later.' },
+  { id: 'W09', from: '(low.min(price), high.max(price))', to: '(low.max(price).min(price), high.max(price))', harm: 'The lowest price is forgotten at the next round.' },
+  { id: 'W10', from: 'if net > 0 { low } else { high }', to: 'if net > 0 { high } else { low }', harm: 'Every asset counts at its best price.' },
+  { id: 'W11', from: 'if net > 0 { low } else { high }', to: 'low', harm: 'A debt counts at the lowest price.' },
+  { id: 'W12', from: 'if net > 0 { low } else { high }', to: 'high', harm: 'Collateral counts at the highest price.' },
+  { id: 'W13', from: '&(policy.records + 1)', to: '&policy.records', harm: 'The window is one round shorter than the engine\'s.' },
+  { id: 'W14', from: '        if price > 0 {\n            (low', to: '        if price >= 0 {\n            (low', harm: 'One price of zero stops everybody with that collateral for 95 minutes.' },
+  { id: 'W15', from: '        if price > 0 {\n            (low', to: '        if price != 0 {\n            (low', harm: 'A price below zero counts.' },
+  { id: 'W16', from: 'r.config.c_factor as i128 / FACTOR', to: 'FACTOR / FACTOR', harm: 'Collateral counts in full, not with the pool\'s factor.' },
+  { id: 'W17', from: 'net -= mul_div_up(tokens, FACTOR, r.config.l_factor as i128);', to: 'net -= tokens;', harm: 'Debt counts without the pool\'s factor.' },
+  { id: 'W18', from: 'let mut net = has * r.data.b_rate / RATE', to: 'let mut net = has', harm: 'Interest on the collateral is forgotten.' },
+  { id: 'W19', from: 'let tokens = mul_div_up(owes, r.data.d_rate, RATE);', to: 'let tokens = owes;', harm: 'Interest on the debt is forgotten.' },
+  { id: 'W20', from: 'if owes == 0 && has == 0 {', to: 'if has == 0 {', harm: 'A debt without collateral of the same asset is forgotten.' },
+  { id: 'W21', from: 'if owes == 0 && has == 0 {', to: 'if owes == 0 {', harm: 'Collateral is forgotten, so nobody gets a loan.' },
+  { id: 'W22', from: 'DECIMALS - feed_decimals - r.config.decimals', to: 'DECIMALS - feed_decimals', harm: 'Tokens with different decimals are added as if they were the same.' },
+  { id: 'W23', from: 'DECIMALS - feed_decimals - r.config.decimals', to: 'DECIMALS - r.config.decimals', harm: 'Prices with different decimals are added as if they were the same.' },
+  { id: 'W24', from: 'sum = sum.add(&value.mul(&unit));', to: 'sum = value.mul(&unit);', harm: 'Only the last asset counts.' },
+  { id: 'W25', from: 'let mut net = has * r.data.b_rate / RATE * r.config.c_factor as i128 / FACTOR;\n        if owes > 0 {', to: 'let mut net = has * r.data.b_rate / RATE * r.config.c_factor as i128 / FACTOR;\n        if owes > 0 && has == 0 {', harm: 'Who has and owes the same asset owes nothing.' },
+];
+
+const args = process.argv.slice(2);
+const [share, of] = (args.find((a) => a.includes('/')) ?? '1/1').split('/').map(Number);
+const ids = args.filter((a) => !a.includes('/'));
+const mine = ids.length ? MISTAKES.filter((m) => ids.includes(m.id)) : MISTAKES.filter((_, i) => i % of === share - 1);
+const code = readFileSync(file, 'utf8').replaceAll('\r\n', '\n');
+for (const m of MISTAKES) if (code.split(m.from).length !== 2 || m.from === m.to) throw new Error(`${m.id} doesn't apply`);
+if (args.includes('--check')) process.exit();
+
+/** The first test that fails, an empty text if all pass, or null if it doesn't compile. */
+function look(only: string[]): string | null {
+  const test = ['test', '--locked', '-p', 'firebreak-door', '--features', 'worst-price', '--lib'];
+  const built = spawnSync('cargo', [...test, '--no-run'], { encoding: 'utf8', maxBuffer: 1 << 28 });
+  if (built.status !== 0) {
+    console.log(built.stderr.slice(-1_500));
+    return null;
+  }
+  const run = spawnSync('cargo', [...test, ...only], { encoding: 'utf8', maxBuffer: 1 << 28, env: { ...process.env, PROPTEST_MAX_SHRINK_ITERS: '0' } });
+  if (run.status === 0) return '';
+  return /^test test::(\S+).* \.\.\. FAILED$/m.exec(run.stdout)?.[1] ?? '(the test program crashes)';
+}
+
+// The unbroken code first: tests that always fail would find everything.
+const clean = look([]);
+if (clean !== '') throw new Error(`the unbroken code fails: ${clean}`);
+const count = { FOUND: 0, MISSED: 0, 'NOT TESTED': 0 };
+for (const m of mine) {
+  writeFileSync(file, code.replace(m.from, () => m.to));
+  const by = look(['worst']) || look([]);
+  writeFileSync(file, code);
+  const word = by === null ? 'NOT TESTED' : by ? 'FOUND' : 'MISSED';
+  count[word]++;
+  console.log(`${word} ${m.id}: ${m.harm}${by ? ` <- ${by}` : ''}`);
+}
+console.log(`${mine.length} mistakes: ${count.FOUND} found, ${count.MISSED} missed, ${count['NOT TESTED']} not tested`);
+if (count.MISSED || count['NOT TESTED']) process.exitCode = 1;

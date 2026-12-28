@@ -8,6 +8,7 @@ use super::{
     attacks::{account, publish},
     ceiling::cap,
     compare::{Quotes, QuotesClient},
+    search::left_at_the_worst,
     *,
 };
 use firebreak_fixtures::{reserve_config, ROUND_SECS};
@@ -592,29 +593,47 @@ fn a_feed_with_nothing_before_the_lie_pays_from_the_tenth_round_on() {
     assert_eq!(first, Some(10));
 }
 
-/// Whoever holds the feed says nothing for a while and then lies. A feed that looks back
-/// 20 periods, whether or not there was a price, then has less to show. But the last true
-/// price stays in sight for the same 20 periods, and the lie needs ten rounds. So silence
-/// never makes it faster.
+/// Whoever holds the feed says nothing for a while and then lies. There are two ways for a
+/// feed to look back over a gap. One hands out what there was in the last 20 periods. Then
+/// the last true price stays in sight for all of them, and the lie needs ten rounds.
+/// Reflector's published code goes on until it finds a price that is 20 periods old, so a
+/// gap makes it look further back. With neither does silence make it faster.
 #[test]
 fn leaving_out_rounds_does_not_shorten_the_wait() {
-    for silent in [0, 1, 5, 9, 10, 11, 15] {
-        let t = locked(New);
-        let say = hand_written(&t);
-        let first = (1..=40u64).find(|n| {
-            t.rounds(1, BAD, BAD);
-            // `n` periods after the last true one.
-            let price = |i: u64| match n.checked_sub(i + silent) {
-                Some(1..) => Some(BAD),
-                _ if i >= *n => Some(ONE),
-                _ => None,
+    for goes_on in [false, true] {
+        for silent in [0, 1, 5, 9, 10, 11, 15] {
+            let t = locked(New);
+            let say = hand_written(&t);
+            let first = (1..=60u64).find(|n| {
+                t.rounds(1, BAD, BAD);
+                // So many periods after the last true price.
+                let price = |i: u64| match i {
+                    _ if i + silent < *n => Some(BAD),
+                    _ if i >= *n => Some(ONE),
+                    _ => None,
+                };
+                let mut list = List::new();
+                for i in 0..100 {
+                    let old = i >= WINDOW as u64;
+                    if old && !goes_on {
+                        break;
+                    }
+                    list.extend(price(i).map(|price| (price, i * ROUND_SECS)));
+                    if old && price(i).is_some() {
+                        break;
+                    }
+                }
+                say(&list);
+                pays(&t)
+            });
+            std::println!("{silent} silent rounds, looks further back over a gap: {goes_on}. Pays {first:?} rounds after the last true price");
+            let want = if goes_on {
+                21 + silent
+            } else {
+                20.max(silent + 10)
             };
-            let list = (0..WINDOW as u64).filter_map(|i| Some((price(i)?, i * ROUND_SECS)));
-            say(&list.collect::<List<_>>());
-            pays(&t)
-        });
-        std::println!("{silent} silent rounds: pays {first:?} rounds after the last true price");
-        assert_eq!(first, Some(20.max(silent + 10)));
+            assert_eq!(first, Some(want));
+        }
     }
 }
 
@@ -657,6 +676,28 @@ fn the_window_is_as_long_as_the_policy_says() {
         pays(&t)
     });
     assert_eq!(first, Some(12));
+}
+
+/// After three years a share of a deposit and a share of a debt are worth more than a token.
+/// Another count of the same position, in search.rs, finds the limit at the same dollar.
+#[test]
+fn interest_counts_on_both_sides() {
+    let t = locked(New);
+    let (usdc, ustry, xlm) = (&t.w.usdc, &t.w.ustry, &t.w.xlm);
+    let large = account(&t, 3);
+    let lend = [(SUPPLY_COLLATERAL, xlm, 900_000), (BORROW, ustry, 600_000)];
+    assert_eq!(ask(&t, &large, &lend), DONE);
+    let own = [(SUPPLY_COLLATERAL, ustry, 1_000), (BORROW, usdc, 100)];
+    assert_eq!(ask(&t, &t.spare, &own), DONE);
+    t.w.e.ledger().with_mut(|l| l.timestamp += 3 * 365 * 86_400);
+    t.rounds(WINDOW, ONE, ONE);
+    t.rounds(1, ONE * 85 / 100, ONE * 85 / 100);
+    t.rounds(1, ONE, ONE);
+    let rates = [ustry, usdc].map(|asset| t.pool.get_reserve(asset).data);
+    assert!(rates[0].b_rate > RATE * 105 / 100 && rates[1].d_rate > RATE * 102 / 100);
+    assert!(most(&t, &t.spare, usdc) > 400);
+    let left = left_at_the_worst(&t, &t.spare.address);
+    assert!((0..2 * ONE * UNIT).contains(&left), "{left}"); // one more dollar doesn't fit
 }
 
 /// Two prices for one collateral are worst for a loan one way and for the debt the other

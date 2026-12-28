@@ -11,9 +11,9 @@ use super::{
         Door as DoorBook, Position, Res, Reserve, Rule as RuleBook, Source, Terms,
         World as Reference, ASSETS, BAD_DEBT, BORROW, CANCEL, CLOSED, DOOR, EVERYBODY, FEED,
         FILL_ALONE, FILL_LIQUIDATION, FUND, FUND_TOKEN, LIQUIDATION, MAX_AGE, MAX_DEV_BPS,
-        MIN_HISTORY, NOT_INSTALLED, ONE12, ONE7, ORACLE, OVER_CEILING, OWNER, PLEDGE, POOL,
-        RECEIVER, RECORDS, REF_MAX_DEV_BPS, REPAY, RESOLUTION, SECOND, SUPPLY, TAKE_BACK, USERS,
-        WITHDRAW,
+        MIN_HISTORY, NOT_COVERED, NOT_INSTALLED, ONE12, ONE7, ORACLE, OVER_CEILING, OWNER, PLEDGE,
+        POOL, RECEIVER, RECORDS, REF_MAX_DEV_BPS, REPAY, RESOLUTION, SECOND, SUPPLY, TAKE_BACK,
+        USERS, WITHDRAW,
     },
     *,
 };
@@ -1996,6 +1996,11 @@ fn contracts_and_reference_agree_after_every_step() {
         "seed {seed}, users at the door: {accepted} accepted, refused by reason {refused:?}, \
          not installed, over the ceiling, fill not alone {own:?}"
     );
+    if cfg!(feature = "worst-price") {
+        let not_covered = by_door(&format!("fails, {NOT_COVERED}"));
+        std::println!("seed {seed}, not covered at the worst prices: {not_covered}");
+        assert!(calls < 100_000 || not_covered > 0);
+    }
     // A long run that never met one of these shows nothing about it.
     let all = refused.iter().chain(&own).chain([&accepted]);
     assert!(calls < 100_000 || all.into_iter().all(|n| *n > 0));

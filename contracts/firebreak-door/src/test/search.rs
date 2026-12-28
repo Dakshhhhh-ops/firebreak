@@ -596,7 +596,7 @@ type Seen = [u32; 10];
 /// Collateral less debt of `who`, by Blend's factors, with every asset at the price that is
 /// worst for this position among the last 20 on the feed. In dollars with 21 decimals and
 /// rounded for the borrower, so below zero is a debt that the rule should have stopped.
-fn left_at_the_worst(t: &T, who: &Address) -> i128 {
+pub fn left_at_the_worst(t: &T, who: &Address) -> i128 {
     let p = t.pool.get_positions(who);
     let of = |m: &Map<u32, i128>, i| m.get(i).unwrap_or(0);
     let worst = (0..).zip(t.assets()).map(|(i, asset)| {

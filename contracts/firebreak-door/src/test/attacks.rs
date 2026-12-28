@@ -69,8 +69,9 @@ fn fooled() -> Fooled {
     for who in &friends {
         t.direct(who, &[(SUPPLY_COLLATERAL, ustry, 5)]).unwrap();
     }
-    t.rounds(13, ONE, ONE);
-    t.rounds(11, BAD, BAD);
+    // Two hours: none of these loans counts any more. The lie fills the worst-price window.
+    t.rounds(4, ONE, ONE);
+    t.rounds(20, BAD, BAD);
     cap(&t, 100);
     let debts = vec![e, usdc.clone(), ustry.clone()];
     for who in &borrowers {
@@ -200,11 +201,12 @@ fn the_count_lives_longer_than_it_is_needed() {
 /// Two honest sources, almost as far apart as the rule allows (6.9%), both times in
 /// the borrower's favour: the collateral too dear and the debt too cheap. At true
 /// prices 1,000 dollars are good for a loan of 675. Now it is more, and still covered.
+/// They differ for 20 rounds, so the worst price of the window is the same one.
 #[test]
 fn honest_sources_that_differ_leave_no_debt_open() {
     let t = setup();
     let feed = [ONE * 932 / 1_000, ONE, ONE * 1_068 / 1_000];
-    publish(&t, 1, feed, [ONE; 3]);
+    publish(&t, 20, feed, [ONE; 3]);
     let loan = |n| {
         let list = [(SUPPLY_COLLATERAL, &t.w.xlm, 1_000), (BORROW, &t.w.usdc, n)];
         t.through(&t.spare, &list)
