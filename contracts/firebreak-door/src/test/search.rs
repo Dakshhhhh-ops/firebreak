@@ -465,6 +465,9 @@ enum Op {
     },
     /// Rounds with these prices on the feed, and on the second source as well or not.
     Rounds(u32, [i128; 3], bool),
+    /// So many rounds in which both sources move one asset a little further each time, by
+    /// hundredths of a percent.
+    Climb(u32, usize, i128),
     /// So many hours without a price. Blend uses none that is older than a day.
     Silence(u64),
     /// Anybody can start a liquidation, and can make the other calls of the last kind.
@@ -477,7 +480,9 @@ fn prices() -> impl Strategy<Value = [i128; 3]> {
     [percent(), percent(), percent()].prop_map(|p| p.map(|n: i128| ONE * n / 100))
 }
 
-fn ops() -> impl Strategy<Value = Op> {
+/// `climbs` is how often both sources climb or fall slowly. At 0 the calls are the same as
+/// before there were any.
+fn ops(climbs: u32) -> impl Strategy<Value = Op> {
     let asks = |kinds: &'static [u32], n| {
         let amount = prop_oneof![
             20 => (1..150i128).prop_map(|n| n * UNIT),
@@ -496,6 +501,7 @@ fn ops() -> impl Strategy<Value = Op> {
     let percent = prop_oneof![1..=12i128, 1..=100i128];
     let beside = (asks(some, 0..2), asks(some, 0..3));
     let list = prop_oneof![2 => asks(all, 1..4), 1 => asks(bring, 1..4)];
+    let step = prop::sample::select(std::vec![-500i128, -100, 60, 100, 200, 500]);
     prop_oneof![
         12 => (0..5u32, who(), any::<bool>(), who(), who(), list).prop_map(
             |(way, from, alone, payer, to, before)| Op::Call {
@@ -532,6 +538,7 @@ fn ops() -> impl Strategy<Value = Op> {
         1 => (1..36u64).prop_map(Op::Silence),
         4 => (0..BORROWERS).prop_map(Op::Liquidate),
         2 => (0..3u32, who()).prop_map(|(call, who)| Op::Anyone(call, who)),
+        climbs => (1..30u32, 0..3usize, step).prop_map(|(n, asset, by)| Op::Climb(n, asset, by)),
     ]
 }
 
@@ -656,6 +663,7 @@ fn run(loans: List<Loan>, wrong: [i128; 3], ops: List<Op>) -> Result<Seen, TestC
 
     let mut seen = [0; 12];
     let mut lie = wrong != [ONE; 3];
+    let mut last = wrong;
     for op in ops {
         let used = t.assets().map(|a| t.door.used(a));
         let mut asked = List::new();
@@ -664,7 +672,18 @@ fn run(loans: List<Loan>, wrong: [i128; 3], ops: List<Op>) -> Result<Seen, TestC
             Op::Rounds(n, feed, both) => {
                 publish(&t, *n, *feed, if *both { *feed } else { [ONE; 3] });
                 lie = *both && *feed != [ONE; 3];
+                last = *feed;
                 now = book(&t, &people); // with the interest since
+                continue;
+            }
+            Op::Climb(n, asset, by) => {
+                for _ in 0..*n {
+                    let next = last[*asset] * (10_000 + by) / 10_000;
+                    last[*asset] = next.clamp(ONE / 1_000, ONE * 1_000);
+                    publish(&t, 1, last, last);
+                }
+                lie = true;
+                now = book(&t, &people);
                 continue;
             }
             Op::Silence(hours) => {
@@ -808,11 +827,12 @@ fn run(loans: List<Loan>, wrong: [i128; 3], ops: List<Op>) -> Result<Seen, TestC
 }
 
 /// Always the same calls, unless PROPTEST_RNG_SEED=<n> asks for others. More of them
-/// with PROPTEST_CASES=<n>.
+/// with PROPTEST_CASES=<n>, and slow climbs among them with DOOR_CLIMBS=<weight>.
 #[test]
 fn no_call_opens_more_debt_than_the_ceiling_counted() {
     let cases = std::env::var("PROPTEST_CASES").map_or(16, |n| n.parse().unwrap());
     let seed = std::env::var("PROPTEST_RNG_SEED").map_or(1, |n| n.parse().unwrap());
+    let climbs = std::env::var("DOOR_CLIMBS").map_or(0, |n| n.parse().unwrap());
     let seen = RefCell::new([0; 12]);
     let mut runner = TestRunner::new(ProptestConfig {
         cases,
@@ -821,7 +841,7 @@ fn no_call_opens_more_debt_than_the_ceiling_counted() {
     });
     let loan = (0..3usize, 20..1_000i128, 0..2usize, 5..99i128);
     let loans = prop::collection::vec(loan, BORROWERS + 1);
-    let calls = prop::collection::vec(ops(), 1..40);
+    let calls = prop::collection::vec(ops(climbs), 1..40);
     let result = runner.run(&(loans, prices(), calls), |(loans, wrong, ops)| {
         let these = run(loans, wrong, ops)?;
         let mut all = seen.borrow_mut();

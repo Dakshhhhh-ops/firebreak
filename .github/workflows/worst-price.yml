@@ -6,6 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: [worst-price]
+    paths-ignore: [.github/workflows/worst-price-night.yml]
 permissions:
   contents: read
 concurrency:

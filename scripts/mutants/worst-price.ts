@@ -3,7 +3,7 @@
 //                                                 one at a time, and puts them out again
 //   node scripts/mutants/worst-price.ts W07 W12   only these
 // First the rule's own tests, then all tests of the door. Prints one line per mistake, then the count.
-// W26 to W30 come from a reviewer who hadn't written the rule.
+// W26 to W33 come from a reviewer who hadn't written the rule.
 import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 
@@ -39,6 +39,9 @@ const MISTAKES = [
   { id: 'W28', from: 'sum >= I256::from_i32(e, 0)', to: 'sum >= I256::from_i128(e, -10i128.pow(35))', harm: 'Ten cents may be missing.' },
   { id: 'W29', from: 'price_range(e, &c.address, &asset).ok_or(Why::CannotJudge)?', to: 'price_range(e, &c.address, &asset).unwrap_or((100_000_000_000_000, 100_000_000_000_000))', harm: 'Rounds that cannot be read count as one dollar.' },
   { id: 'W30', from: 'if (0..reserves.len()).any(|i| counted', to: 'if !has(&[FILL_BAD_DEBT]) && (0..reserves.len()).any(|i| counted', harm: 'Bad debt bought from the insurance fund is not checked.' },
+  { id: 'W31', from: 'mul_div_up(tokens, FACTOR, r.config.l_factor as i128)', to: 'mul_div_up(tokens, r.config.l_factor as i128, FACTOR)', harm: 'The factor of the debt works the wrong way round.' },
+  { id: 'W32', from: 'RoundsClient::new(e, &policy.feed)', to: 'RoundsClient::new(e, &pool_client(e).get_config().oracle)', harm: 'The rounds come from the pool\'s own source, not from the judged feed.' },
+  { id: 'W33', from: 'if (0..reserves.len()).any(|i| counted', to: 'if loan.is_none() && (0..reserves.len()).any(|i| counted', harm: 'Flash loans are not checked.' },
 ];
 
 const args = process.argv.slice(2);

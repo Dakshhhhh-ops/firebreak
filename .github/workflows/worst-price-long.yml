@@ -39,7 +39,7 @@ jobs:
   random:
     name: random calls
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -47,10 +47,10 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - run: cargo test --locked -p firebreak-door --features worst-price --no-run
       # To repeat a failure: the seed and the number of cases from its message, PROPTEST_RNG_SEED and PROPTEST_CASES.
-      - name: Four at a time for 45 minutes, always with a new seed
+      - name: Four at a time for 45 minutes, always with a new seed. Both sources climb slowly at every second one
         run: |
           search() {
-            [ "$(date +%s)" -ge "$end" ] || PROPTEST_RNG_SEED=$1 cargo test --locked -q -p firebreak-door --features worst-price no_call_opens_more_debt -- --nocapture || exit 255
+            [ "$(date +%s)" -ge "$end" ] || DOOR_CLIMBS=$(($1 % 2 * 8)) PROPTEST_RNG_SEED=$1 cargo test --locked -q -p firebreak-door --features worst-price no_call_opens_more_debt -- --nocapture || exit 255
           }
           export -f search
           export end=$(($(date +%s) + 45 * 60)) PROPTEST_CASES=50 PROPTEST_MAX_SHRINK_TIME=300000
@@ -59,6 +59,21 @@ jobs:
           grep '^seed' all | tee log
           awk '/ cases, / {cases += $3; calls += $5} / calls that took something/ {covered += $4} END {print cases " cases, " calls " calls, none failed. " covered " took something and were covered at the worst prices."}' log
           grep -o '[0-9]* were refused for that' log | awk '{n += $1} END {print n " were refused by the rule."}'
+      # The random calls and the second program have to find a hole when there is one.
+      - name: Two holes, a rule that never refuses and a debt at the lowest price
+        if: ${{ !cancelled() }}
+        run: |
+          f=contracts/firebreak-door/src/lib.rs
+          for hole in 's/&& !covered(/\&\& false \&\& !covered(/' 's/if net > 0 { low } else { high }/low/'; do
+            sed -i "$hole" $f && git --no-pager diff --stat --exit-code && exit 1
+            for look in "0 no_call_opens_more_debt" "8 no_call_opens_more_debt" "0 contracts_and_reference_agree"; do
+              read -r climbs test <<< "$look"
+              DOOR_CLIMBS=$climbs PROPTEST_CASES=200 MODEL_STEPS=300 PROPTEST_MAX_SHRINK_TIME=60000 \
+                cargo test --locked -p firebreak-door --features worst-price "$test" > log 2>&1 && { echo "$look finds nothing: $hole"; exit 1; }
+              grep -m 1 -o 'cases: Test failed: .\{0,160\}' log
+            done
+            git checkout $f
+          done
 
   second-program:
     strategy:

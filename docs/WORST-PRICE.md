@@ -67,8 +67,8 @@ Demanding a full window would close the gap of a feed without a past, and stop l
 
 - **Every test of the door runs in both forms,** also on BLNT Fixed's code. Three needed a longer lie. They pass without the rule too.
 - **[182 requests](../eval/worst-price/cases.json), 170 of them real,** get the answers that another program found.
-- **Random calls** by people who choose both prices, each debt counted again another way ([long run](../.github/workflows/worst-price-long.yml)).
-- **33 [planted mistakes](../scripts/mutants/worst-price.ts):** the long run fails if one goes unnoticed.
+- **Random calls** by people who choose both prices, each debt counted again another way. In [one run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52273805404) of 45 minutes, 164,473 calls, we found no uncovered one that passed. The rule refused 3,602.
+- **33 [planted mistakes](../scripts/mutants/worst-price.ts):** [the long run](../.github/workflows/worst-price-long.yml) fails if one goes unnoticed. Eight come from a reviewer who hadn't written the rule.
 - **The [second program](MODEL.md)** agreed in 89,836 calls. Before that it disagreed once, at a debt price of 2^120: the contract said `NotCovered`, the program's numbers were too small. We changed the program, not the contract. A test gives that input to both.
 
 ## Build it
