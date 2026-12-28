@@ -3,7 +3,7 @@
 //! have given the same answer, and everybody must own the same, to the last unit.
 //!
 //! The prices are recorded ones from mainnet, with false ones mixed in. `cargo test` runs a
-//! small part. The long runs: .github/workflows/model-runs.yml and docs/MODEL.md
+//! small part. The long runs: docs/MODEL.md
 
 use super::{
     reference::{

@@ -19,7 +19,7 @@ The forms for supply, borrow, repay, withdraw and auctions are unchanged. So is 
 
 ## What happened on the test network
 
-A program played the user, with a new wallet and test money, in a browser without a window. The rules are the `assert` lines in [`run.ts`](run.ts), written before the run. All 20 steps passed ([the run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52173912711), [its log](run.json)).
+A program played the user, with a new wallet and test money, in a browser without a window. The rules are the `assert` lines in [`run.ts`](https://github.com/Dakshhhhh-ops/firebreak/blob/aebbbaa34e61de1b685cf588ef6af30bef524036/examples/blend-ui/run.ts), written before the run. All 20 steps passed ([the run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52173912711), [its log](run.json)).
 
 | | Pool without the lock | Pool with the lock |
 |---|---|---|
@@ -72,4 +72,4 @@ In `.env.testnet`, set `NEXT_PUBLIC_BACKSTOP_V2_1` to `contracts.backstop.id` fr
 NEXT_PUBLIC_LOCKS='{"<door_pool>":"<door>"}'
 ```
 
-Then `npm run build:testnet` writes the app to `out`. The simulated user compares three copies: as it is, only the address changed, and patched. [`app-patch.yml`](../../.github/workflows/app-patch.yml) has every command, and needs no key. It sets a false price in a test feed that everybody shares, for a few minutes, and then sets it back.
+Then `npm run build:testnet` writes the app to `out`. The simulated user compared three copies: as it is, only the address changed, and patched. [Its program](https://github.com/Dakshhhhh-ops/firebreak/blob/aebbbaa34e61de1b685cf588ef6af30bef524036/examples/blend-ui/run.ts) and [the job with every command](https://github.com/Dakshhhhh-ops/firebreak/blob/aebbbaa34e61de1b685cf588ef6af30bef524036/.github/workflows/app-patch.yml) stand at the commit where they last ran, and need no key. What still runs is [the same walk with our library](../../packages/adapter/blend-ui/run.ts), by [`app-adapter.yml`](../../.github/workflows/app-adapter.yml). It sets a false price in a test feed that everybody shares, for a few minutes, and then sets it back.

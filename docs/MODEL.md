@@ -27,13 +27,13 @@ Written and committed before the run.
 4. The run shows nothing about an answer that never came up. So each job must meet, at the lock, accepted calls, all six reasons for a refusal, a call above the ceiling, a fill that wasn't alone and a lock that isn't installed. Otherwise it fails.
 5. How much: five jobs side by side, three on the native code and two on the built files, each with 32 parts of 100 cases with up to 300 steps. The mix of steps doesn't change after this commit. All 13 months of prices.
 
-[The job](../.github/workflows/model-long.yml) waits for the ledger, works out its seeds and runs. One part alone can be repeated with its seed:
+[The job](https://github.com/Dakshhhhh-ops/firebreak/blob/aebbbaa34e61de1b685cf588ef6af30bef524036/.github/workflows/model-long.yml), gone since because it ran for this one test, waited for the ledger, worked out its seeds and ran. One part alone can be repeated with its seed:
 
 ```
 PROPTEST_RNG_SEED=<seed> PROPTEST_CASES=100 MODEL_STEPS=300 cargo test --locked -p firebreak-door contracts_and_reference_agree -- --nocapture
 ```
 
-The job also sets `FIREBREAK_PRICES` to the file with 13 months of prices, and for the built files `FIREBREAK_WASM_DIR` to `deployments/wasm`. A small version, two cases that are always the same, runs with every `cargo test`.
+The job also set `FIREBREAK_PRICES` to the file with 13 months of prices, and for the built files `FIREBREAK_WASM_DIR` to `deployments/wasm`. A small version, two cases that are always the same, runs with every `cargo test`.
 
 ## The runs
 
