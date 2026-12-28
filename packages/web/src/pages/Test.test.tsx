@@ -2,10 +2,10 @@ import { existsSync, readFileSync } from "node:fs";
 import { standIn } from "../../../../scripts/browser-tests/stand-in";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
-import type { Own, Verdict } from "../test/own";
+import type { Own, Verdict } from "../lab/own";
 import { Compared, HOLDS, Judged, outcome, record, short, Test } from "./Test";
 import { useKept } from "../lib/done";
-import type { Noticed, Planted } from "../test/planted";
+import type { Noticed, Planted } from "../lab/planted";
 import { Found } from "./TestBreak";
 import { totals } from "./TestClaims";
 

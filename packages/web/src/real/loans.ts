@@ -1,7 +1,7 @@
 // The real loans of the copied pool from 17 to 27 December 2026, asked again on the copy, in their order and at the prices of their time.
 // Before each one the pool gets back what it held just before it on the main network. That is what crates/replay-lab/src/bin/rehearsal.rs
 // does on Stellar's own host. The lock keeps its hourly count from one loan to the next.
-import { address, type Host, HostError, i128v, int, keyOf, name, type Native, Obj, struct, sym, u32v, u64v, type V, vec, VOID } from "../test/host.ts";
+import { address, type Host, HostError, i128v, int, keyOf, name, type Native, Obj, struct, sym, u32v, u64v, type V, vec, VOID } from "../lab/host.ts";
 import { type Asset, ASSETS, type Codes, type Copy, holder, holding, RealCopy } from "./copy.ts";
 
 type Shares = Record<string, string>;

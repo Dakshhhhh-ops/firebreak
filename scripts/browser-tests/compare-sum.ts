@@ -2,7 +2,7 @@
 //   node scripts/browser-tests/compare-sum.ts <run id on GitHub> <commit> <folder with the run's artifacts>
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { CONTRACTS } from '../../packages/web/src/test/settings.ts';
+import { CONTRACTS } from '../../packages/web/src/lab/settings.ts';
 import { standIn } from './stand-in.ts';
 
 interface Part { kind: string; seed: string; from: number; to: number; cases: number; transactions: number; different: number; answers: Record<string, number>; differences: unknown[]; files: Record<string, string> }

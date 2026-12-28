@@ -8,7 +8,9 @@ import { signersNeeded } from "../../../census/src/signers";
 import { liveTransport, type Transport } from "../../../census/src/transport";
 import type { Census, Deployment, Replay, Tx } from "./data";
 import { asDoor, NINE } from "./door";
+import { reported } from "./errors";
 import { dateTime, int, usd, usdShort } from "./format";
+import { hex } from "./helpers";
 import { OWNER_RECORD } from "./owner-record";
 import { borrowsOf } from "./replay";
 
@@ -29,7 +31,6 @@ export const liveCtx = (main: Transport = liveTransport({}, TRIES, MAINNET_RPC_B
   mainnet: new Chain(main), testnet: testnetChain(test),
 });
 
-const toHex = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
 const explorer = (net: "public" | "testnet", kind: "tx" | "contract" | "account", id: string) => `https://stellar.expert/explorer/${net}/${kind}/${id}`;
 const FIXED = KNOWN_V2_POOLS["FixedV2.1"];
 const fail = (detail: string): Finding => ({ pass: false, detail });
@@ -42,7 +43,7 @@ async function fetchTx(c: Chain, id: string) {
   const { status, body } = (await c.t.getJson(`${c.horizonUrl}/transactions/${id}`)) as { status: number; body: HorizonTx };
   if (status !== 200) throw new Error("The network no longer has this transaction. Test networks are wiped from time to time.");
   const tx = TransactionBuilder.fromXDR(body.envelope_xdr, c.passphrase), digest = tx.hash();
-  if (toHex(digest) !== id) throw new Error("The answer is about another transaction.");
+  if (hex(digest) !== id) throw new Error("The answer is about another transaction.");
   return { tx, body, digest };
 }
 
@@ -58,7 +59,7 @@ export async function readCreation(c: Chain, id: string): Promise<{ ok: boolean;
   const preimage = xdr.HashIdPreimage.envelopeTypeContractId(new xdr.HashIdPreimageContractId({ networkId: hash(c.passphrase), contractIdPreimage: made.contractIdPreimage }));
   return {
     ok: body.successful, contract: StrKey.encodeContract(hash(preimage.toXDR())), args: made.constructorArgs.map(scValToNative),
-    wasm: made.executable.type === "contractExecutableWasm" ? toHex(made.executable.wasmHash.value) : null,
+    wasm: made.executable.type === "contractExecutableWasm" ? hex(made.executable.wasmHash.value) : null,
   };
 }
 
@@ -91,7 +92,7 @@ export function outcomeOf(t: Seen, saved: Saved | undefined): { value: unknown; 
   if (!saved) throw new Error("The page has no copy of this result.");
   const returnValue = xdr.ScVal.fromXDR(saved.value, "base64"), events = saved.events.map((e) => xdr.ContractEvent.fromXDR(e, "base64"));
   const { result } = xdr.TransactionResult.fromXDR(t.result, "base64").toJson() as { result: { tx_success?: { op_inner?: { invoke_host_function?: { success?: string } } }[] } };
-  if (result.tx_success?.[0].op_inner?.invoke_host_function?.success !== toHex(hash(new xdr.InvokeHostFunctionSuccessPreImage({ returnValue, events }).toXDR()))) return null;
+  if (result.tx_success?.[0].op_inner?.invoke_host_function?.success !== hex(hash(new xdr.InvokeHostFunctionSuccessPreImage({ returnValue, events }).toXDR()))) return null;
   const moved = events.flatMap((e) => {
     const { topics, data } = (e.body as unknown as { v0: { topics: xdr.ScVal[]; data: xdr.ScVal } }).v0, [name, from, to] = topics.map(scValToNative);
     return name === "transfer" ? [{ token: StrKey.encodeContract((e.contractId as unknown as { value: Uint8Array }).value), from, to, amount: BigInt(scValToNative(data)) }] : [];
@@ -111,7 +112,7 @@ async function codeOf(c: Chain, id: string) {
   const r = (await c.t.rpc(c.rpcUrl, "getLedgerEntries", { keys: [btoa(String.fromCharCode(...key))] })) as { entries?: { xdr: string }[] };
   const entry = r.entries?.[0] && (xdr.LedgerEntryData.fromXDR(r.entries[0].xdr, "base64") as unknown as { contractCode?: { code: Uint8Array } }).contractCode;
   if (!entry) throw new Error("The network did not return the contract's code.");
-  const bytes = new Uint8Array(entry.code), sha = toHex(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)));
+  const bytes = new Uint8Array(entry.code), sha = hex(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)));
   return { sha, bytes };
 }
 
@@ -137,7 +138,7 @@ const keysOf = async (c: Chain, account: string) => {
 async function errorCode(c: Chain, id: string): Promise<string | null> {
   try {
     const r = (await c.t.rpc(c.rpcUrl, "getTransaction", { hash: id })) as { diagnosticEventsXdr?: string[] };
-    return JSON.stringify(r.diagnosticEventsXdr?.map((e) => xdr.DiagnosticEvent.fromXDR(e, "base64").toJson()) ?? "").match(/"contract":(\d+)/)?.[1] ?? null;
+    return reported((r.diagnosticEventsXdr ?? []).map((e) => xdr.DiagnosticEvent.fromXDR(e, "base64")))?.code.toString() ?? null;
   } catch {
     return null;
   }

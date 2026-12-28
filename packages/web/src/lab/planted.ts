@@ -1,4 +1,5 @@
 // Our tests against a lock with a mistake that we planted: scripts/browser-tests/build-planted.ts builds them, pack-planted.ts packs them.
+import { hex } from "../lib/helpers.ts";
 import { gotCodes, Hand, words } from "./run.ts";
 import type { Codes } from "./world.ts";
 
@@ -19,7 +20,7 @@ export async function broken(p: Planted): Promise<WebAssembly.Module> {
   let bytes = await r.arrayBuffer();
   // Some servers say that the file is packed. Then the browser has unpacked it already.
   if (new DataView(bytes).getUint16(0) === 0x1f8b) bytes = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
-  const sha = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)), (x) => x.toString(16).padStart(2, "0")).join("");
+  const sha = hex(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)));
   if (sha !== p.sha256) throw new Error("This broken file is not the one in our list.");
   return WebAssembly.compile(bytes);
 }
