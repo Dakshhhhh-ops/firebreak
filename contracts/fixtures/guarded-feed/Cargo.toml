@@ -1,13 +1,12 @@
 [package]
 name = "guarded-feed"
-description = "A guarded price feed we wrote ourselves for one comparison (docs/WHY-NOT-A-FEED.md): no price unless two of its sources agree"
+description = "A guarded price feed we wrote ourselves for one comparison (docs/WHY-NOT-A-FEED.md): no price unless two sources agree"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 publish = false
 
 [lib]
-crate-type = ["cdylib", "rlib"]
 doctest = false
 
 [dependencies]
