@@ -675,8 +675,9 @@ fn pays(t: &T) -> bool {
     said == DONE
 }
 
-/// A LIMIT. A feed that begins with the lie, for example a new one. If the policy asks for
-/// nine rounds before the newest, the tenth pays: 45 minutes after the first.
+/// A LIMIT. A feed that begins with the lie, for example a new one, or after a long silence.
+/// If the policy asks for nine rounds before the newest, the tenth pays, 45 minutes after the
+/// first. At 18 it is the 19th, after 90 minutes.
 #[test]
 fn a_feed_with_nothing_before_the_lie_pays_as_soon_as_the_policy_allows() {
     let t = locked(New);
@@ -686,7 +687,12 @@ fn a_feed_with_nothing_before_the_lie_pays_as_soon_as_the_policy_allows() {
         say(&(0..*n).map(|i| (BAD, i * ROUND_SECS)).collect::<List<_>>());
         pays(&t)
     });
-    assert_eq!(first, Some(reference::min_history() as u64 + 1));
+    let asked = reference::min_history() as u64;
+    std::println!(
+        "The policy asks for {asked} earlier prices, false round {} is the first that pays",
+        first.unwrap()
+    );
+    assert_eq!(first, Some(asked + 1));
 }
 
 /// What a feed hands out for the last 20 prices if rounds are missing.

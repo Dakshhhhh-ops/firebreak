@@ -49,7 +49,15 @@ export function countPart(text: string) {
   };
 }
 
-export function addUp(jobs: Job[], expected: number): { total: Record<string, number>; wrong: string[] } {
+const sumUp = (jobs: Job[]) => {
+  const total: Record<string, number> = { jobs: jobs.length, seeds: jobs.reduce((sum, j) => sum + j.seeds.length + j.failed.length, 0) };
+  for (const key of SUMS) total[key] = jobs.reduce((sum, j) => sum + j[key], 0);
+  total.checked_by_the_rule = total.paid_and_covered + total.refused_by_the_rule;
+  return total;
+};
+
+/** `total` has a sum for each number of earlier prices that the policies asked for, and one for all. */
+export function addUp(jobs: Job[], expected: number): { total: Record<string, Record<string, number>>; wrong: string[] } {
   const wrong: string[] = [];
   for (let n = 1; n <= expected; n++) {
     const found = jobs.filter((j) => j.job === n).length;
@@ -57,7 +65,6 @@ export function addUp(jobs: Job[], expected: number): { total: Record<string, nu
   }
   if (jobs.length !== expected) wrong.push(`${jobs.length} jobs instead of ${expected}`);
   if (new Set(jobs.map((j) => j.lock)).size !== 1) wrong.push('the jobs called different locks');
-  if (new Set(jobs.map((j) => j.min_history)).size !== 1) wrong.push('the jobs had different policies');
   for (const j of jobs) {
     if (j.failed.length) wrong.push(`job ${j.job} (${j.what}) failed with seed ${j.failed.join(', ')}`);
     if (!j.calls && !j.systematic) wrong.push(`job ${j.job} (${j.what}) made no calls`);
@@ -67,10 +74,9 @@ export function addUp(jobs: Job[], expected: number): { total: Record<string, nu
     if (seen.has(seed)) wrong.push(`seed ${seed} was used twice`);
     seen.add(seed);
   }
-  const total: Record<string, number> = { jobs: jobs.length, seeds: seen.size };
-  for (const key of SUMS) total[key] = jobs.reduce((sum, j) => sum + j[key], 0);
-  total.checked_by_the_rule = total.paid_and_covered + total.refused_by_the_rule;
-  return { total, wrong };
+  const asked = [...new Set(jobs.map((j) => j.min_history))].sort((a, b) => a - b);
+  const total = Object.fromEntries(asked.map((n) => [`min_history ${n}`, sumUp(jobs.filter((j) => j.min_history === n))]));
+  return { total: { ...total, all: sumUp(jobs) }, wrong };
 }
 
 if (import.meta.filename === resolve(process.argv[1] ?? '')) {

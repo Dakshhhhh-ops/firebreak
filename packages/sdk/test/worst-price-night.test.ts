@@ -25,11 +25,12 @@ test('both kinds of parts are read', () => {
 test('a missing job, a failure, other code and a seed used twice are named', () => {
   const job = (n: number, seeds: string[]) => ({ job: n, what: 'x', commit: 'c', lock: 'a', min_history: 9, seeds, cases: 1, calls: 10, accepted: 1, paid_and_covered: 1, refused_by_the_rule: 1, auctions: 1, bad_debts: 1, systematic: 0, failed: [] as string[] });
   const good = [job(1, ['1', '2']), job(2, ['3'])];
-  expect(addUp(good, 2)).toEqual({ total: { jobs: 2, seeds: 3, cases: 2, calls: 20, accepted: 2, paid_and_covered: 2, refused_by_the_rule: 2, auctions: 2, bad_debts: 2, systematic: 0, checked_by_the_rule: 4 }, wrong: [] });
+  const both = { jobs: 2, seeds: 3, cases: 2, calls: 20, accepted: 2, paid_and_covered: 2, refused_by_the_rule: 2, auctions: 2, bad_debts: 2, systematic: 0, checked_by_the_rule: 4 };
+  expect(addUp(good, 2)).toEqual({ total: { 'min_history 9': both, all: both }, wrong: [] });
+  expect(addUp([good[0], { ...good[1], min_history: 18 }], 2)).toMatchObject({ total: { 'min_history 9': { calls: 10, seeds: 2 }, 'min_history 18': { calls: 10, seeds: 1 }, all: { calls: 20 } }, wrong: [] });
   expect(addUp(good, 3).wrong).toHaveLength(2);
   expect(addUp([good[0], { ...good[1], failed: ['4'] }], 2).wrong).toEqual(['job 2 (x) failed with seed 4']);
   expect(addUp([good[0], { ...good[1], lock: 'b' }], 2).wrong).toHaveLength(1);
-  expect(addUp([good[0], { ...good[1], min_history: 18 }], 2).wrong).toHaveLength(1);
   expect(addUp([good[0], job(2, ['2'])], 2).wrong).toEqual(['seed 2 was used twice']);
   expect(addUp([good[0], { ...good[1], calls: 0 }], 2).wrong).toHaveLength(1);
 });
