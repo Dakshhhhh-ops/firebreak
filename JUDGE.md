@@ -2,37 +2,41 @@
 
 **Thieves fake a price to borrow millions. Firebreak checks it before the money leaves.**
 
-Firebreak is a lock for lending pools built with Blend on Stellar. It uses the pool's own minimum-collateral setting as a switch. While that minimum is out of reach, the pool refuses every loan. The lock lowers it for one loan at a time, after two checks:
+In February a false price took $10.87 million from one pool on Stellar.
+
+Firebreak is a lock for such pools, built with Blend. It uses the pool's own minimum-collateral setting as a switch. While that minimum is out of reach, the pool refuses every loan. The lock lowers it for one loan at a time, after two checks:
 
 1. Do two price sources agree?
 2. Would the collateral cover the loan at the worst of the feed's last 20 prices?
 
-So a running pool gets a price check it was never built for, and Blend's code stays as it is. The lock runs on the test network, unaudited, and no pool uses it.
+So a running pool gets a price check it was never built for, and Blend's code stays as it is. It can't freeze a pool in a crash: people can always [repay, and liquidations go on](docs/DOOR.md#when-a-price-really-crashes). So a liquidation at a false price stays possible, too.
+
+The lock runs on the test network, unaudited, and no pool uses it.
+
+## Three minutes, three presses
+
+Start at [Run it yourself](https://firebreak-stellar.vercel.app/#/run): no wallet, no install, 3 steps, about a minute. The rest of the three minutes is reading.
+
+| | Press | What you see | What it proves |
+|---|---|---|---|
+| 1 | ["Try to steal"](https://firebreak-stellar.vercel.app/#/rob) | Every price source suddenly lies. The pool without a lock pays you, ours refuses. Then both pay an honest loan | The lock stops the theft inside the loan, and honest people still borrow |
+| 2 | ["Try to steal", with the last lie](https://firebreak-stellar.vercel.app/#/rob/always) | Every source has lied for the whole price history, and our lock pays you, too | Where it ends. We show it before you find it |
+| 3 | ["Check all"](https://firebreak-stellar.vercel.app/#/proof) | "0 failed". Your browser asks Stellar's servers, not us | The transactions behind our claims exist, and ended as we say |
+
+["Play it all for me"](https://firebreak-stellar.vercel.app/#/rob/play) does the first two. Everybody shares the test pools, so a page may wait. If one stops, press again.
 
 ## The proof: a full lie
 
 <!-- pair:start (scripts/proof-table.ts) -->
 On 28 December 2026, 11:41:56 UTC, two equal test pools got the same request in the same second: 612.49 XLM ($98.57) for collateral worth $1.62. Both price sources, which are ours, said $106.74 for a token worth $1.057.
 
-- **Our old lock [paid](https://stellar.expert/explorer/testnet/tx/bdefbda7e2a2f066fe9924cbac849ed11f0d011bcd45f1802ed5354aa5f75e5f).** It has the first check only, and the two sources agreed.
-- **The lock [refused](https://stellar.expert/explorer/testnet/tx/cdccba06465bc77434c38d345cdb8fee49ad70efec9aca6395652b47176fd533)** with error 8, "not covered".
+- **The pool with only the first check [paid](https://stellar.expert/explorer/testnet/tx/bdefbda7e2a2f066fe9924cbac849ed11f0d011bcd45f1802ed5354aa5f75e5f),** because the two sources agreed.
+- **The pool with our lock [refused](https://stellar.expert/explorer/testnet/tx/cdccba06465bc77434c38d345cdb8fee49ad70efec9aca6395652b47176fd533)** with error 8, "not covered".
 
 Ten seconds later, while the lie went on, the refused person [got an honest loan](https://stellar.expert/explorer/testnet/tx/5c73f780cd243191d6391957c250d7d24ac38dc05d8bfffabb98efdb8594c34f) of 5 XLM from the same lock. That lock wanted at least 9 earlier prices. Since then the setting is 18.
 
 In our test, with a complete price history, the lock held until every price had been false for 95 minutes. It can give way sooner when a price has been missing for long, or right after a real, hard price move.
 <!-- pair:end -->
-
-## Three minutes in your browser
-
-Start at [Run it yourself](https://firebreak-stellar.vercel.app/#/run): no wallet, no install, five steps, about two minutes. One of them shows [what gets through](https://firebreak-stellar.vercel.app/#/limits). The others:
-
-| | Do this | What you see |
-|---|---|---|
-| 1 | Open [this page](https://firebreak-stellar.vercel.app/#/rob) and choose a lie. A minute | One source lies, or every source suddenly lies: the lock refuses. Every source has lied for the whole price history: it pays |
-| 2 | Open [the proof page](https://firebreak-stellar.vercel.app/#/proof) and press "Check all 17 claims now". Half a minute | "17 passed, 0 failed", about the old lock and older tools. Your browser asks Stellar's servers, not us |
-| 3 | Open [Fixed v2.1](https://firebreak-stellar.vercel.app/#/check/CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO), a real pool. 10 to 20 seconds | "Our lock fits this pool, with a small contract in between", and what it would not check there. Its owners haven't agreed to anything, and we tell them to wait for an audit |
-
-Everybody shares the test pools, so a page may wait. If one stops, press again. [This picture](docs/img/dry-run.gif) works offline.
 
 ## Claims to check
 
@@ -55,7 +59,7 @@ npm ci --prefix packages/sdk
 
 ## Where it loses
 
-- When the false price filled the feed's whole history, the lock [paid too](https://stellar.expert/explorer/testnet/tx/434620f3166db46c70635432839d88005c714161e9f06f06ff9c461a9dff55d3). We wrote those rounds seconds apart. Then only a ceiling is left: how much may leave the pool in an hour, set by its owners.
+- When the false price filled the feed's whole history, the lock [paid too](https://stellar.expert/explorer/testnet/tx/434620f3166db46c70635432839d88005c714161e9f06f06ff9c461a9dff55d3). We wrote those rounds seconds apart. Then only a ceiling is left: how much may leave in an hour.
 - Whoever controls the first source can fake its history. Then, if the second agrees, the lock pays at once.
 - At a pool built like the two that lend today, somebody in debt [took collateral out](https://stellar.expert/explorer/testnet/tx/22afc3a18155221133a864e61d705b907412e2a27cdd862a523af6aab3554588) at a false price. There the lock checks new loans only.
 
@@ -76,12 +80,12 @@ npm ci --prefix packages/sdk
 |---|---|
 | Who needs it first | Teams about to open a pool on Blend v2 or BLNT V3. Four such pools opened in 2026 |
 | Is there money for this kind of check | Stellar's community fund [awarded Nectar](https://communityfund.stellar.org/submissions/recwkEB0Fv7b0cGv2) $75,000, with $8,000 of it for a stop against February's kind of attack. Nectar built its own |
-| The way in | [One page with every call](docs/NEW-POOL.md) for a new pool with the lock, on the test network |
+| The way in | [Test a plan in the browser](https://firebreak-stellar.vercel.app/#/plan), then [open a test pool](https://firebreak-stellar.vercel.app/#/open). [Every call](docs/NEW-POOL.md) |
 | Best argument against us | They can put the check [into their price source](docs/WHY-NOT-A-FEED.md) instead |
 
 ## What others do
 
-Venus on BNB Chain and Inverse's FiRM have rules like our second check, built into their own code. Other entries here have price sources that compare several feeds, such as [Price Guard](https://github.com/Plutoski/price-guard), which we only read. For a new pool such a source can be [better](docs/WHY-NOT-A-FEED.md#with-three-sources). A running pool [can't change its source](https://github.com/blend-capital/blend-contracts-v2/blob/main/pool/src/pool/config.rs).
+Venus on BNB Chain and Inverse's FiRM have rules like our second check, built into their own code. Other entries here have price sources that compare several feeds, such as [Price Guard](https://github.com/Plutoski/price-guard), which we only read. For a new pool such a source can be [better](docs/WHY-NOT-A-FEED.md#with-three-sources).
 
 New here, as far as we found: at a Blend pool, each new loan is checked against the lowest and highest of the feed's last 20 prices, inside the loan itself, with no change to the pool's code.
 

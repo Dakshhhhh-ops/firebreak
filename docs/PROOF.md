@@ -1,12 +1,16 @@
 # Recorded transactions
 
-Every link opens a transaction on Stellar's test network, on our own copy of Blend with the pool code of the main network. "Refused" means that the network recorded the attempt and rejected it. Only the price door's own answer, `Refused: Abnormal`, is a transaction that went through, and it moved no money. The prices are ours, and the tokens are worth nothing.
+Every link opens a transaction on Stellar's test network, on our own copy of Blend with the pool code of the main network. "Refused" means that the network recorded the attempt and rejected it. Only the lock's own answer, `Refused: Abnormal`, is a transaction that went through, and it moved no money. The prices are ours, and the tokens are worth nothing.
 
 The tables are written by `node scripts/proof-table.ts` from [deployments/testnet-door.json](../deployments/testnet-door.json) and, for the emergency stop, [deployments/testnet.json](../deployments/testnet.json). `bash scripts/verify.sh` looks up everything in these files on the network. `node scripts/race-report.ts` does the same for the [counted races](RACE.md).
 
-## The price door
+## The lock
 
-Two equal pools read the same price source, and one of them has the [price door](DOOR.md). After one false price both get February's three loans at 1/1000 of the amounts. Test XLM stands in for USTRY, the token whose price was false in February. No bot ran, and nobody sent a stop. `contract #1224` is the pool's own refusal, for requests that go past the door.
+Two equal pools read the same price source, and one of them has the [lock](DOOR.md). After one false price both get February's three loans at 1/1000 of the amounts. Test XLM stands in for USTRY, the token whose price was false in February. No bot ran, and nobody sent a stop. `contract #1224` is the pool's own refusal, for requests that go past the lock.
+
+<!-- attack:start (scripts/proof-table.ts) -->
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="img/attack-still.svg"><img src="img/attack.svg" width="700" alt="The same false price hits two equal lending pools. The one without Firebreak pays the attacker $10,871 in 3 loans, and the one with it pays $0."></picture>
+<!-- attack:end -->
 
 <!-- loans:start (scripts/proof-table.ts) -->
 | Who asks for how much | [Without Firebreak](https://stellar.expert/explorer/testnet/contract/CA7A3ASKROEQUXMFL5EPOPF2DKZCMP75HAUWJIP2BYPD35ECD6PGSO3Y) | [With Firebreak](https://stellar.expert/explorer/testnet/contract/CASX5QWD6ZV7HCN7FA4FNZUQLY6WUUAQ7URNCOOYZTSEOCUYKTZXDH63) |
@@ -21,53 +25,53 @@ Two equal pools read the same price source, and one of them has the [price door]
 Recorded on 27 December 2026, 20:43 to 20:49 UTC, on Stellar's test network, where tokens are worth nothing, at 1/1000 of February's amounts. We [set the false price](https://stellar.expert/explorer/testnet/tx/c6d0013abb8cfcd72e76f0e43dcd92f3ca9f79d1287868a04764412e614fc0e7). No bot was running, and nobody sent a stop. "Refused" is the lock's own answer: the transaction went through and moved no money. Straight at the pool, past the lock, the same loans failed ([1](https://stellar.expert/explorer/testnet/tx/3cf2058e7490d7ae613a52e5403dc3c7fdcc47be0e6a87361603cd93d9343af9), [2](https://stellar.expert/explorer/testnet/tx/81bf343cd48894c73e8138704691f37390d9e72fa559437f6ca4289f289fc258), [3](https://stellar.expert/explorer/testnet/tx/695e7c916a402ea20d3a033928b98291796e2ae254c30205103e2b46f6897daa)).
 <!-- loans:end -->
 
-**One step is a loss.** When both of its price sources said the same false price, the door lent. Its ceiling per hour refused the next loan (`contract #2`).
+**One step is a loss.** When both of its price sources said the same false price, the lock lent. Its ceiling per hour refused the next loan (`contract #2`).
 
 <!-- door:start (scripts/proof-table.ts) -->
 | Pool | What happens | Answer | What the network shows afterwards |
 |---|---|---|---|
 | with | A user puts 153 XLM into the pool as collateral, straight at the pool | [Done](https://stellar.expert/explorer/testnet/tx/96268fa1ea7e41a7e43406cba83738d9f8df63204036d3adbb02736210cf7b4b) | +153 XLM of collateral |
 | with | The user asks the pool itself for a loan of 10 sUSDC | [contract #1224](https://stellar.expert/explorer/testnet/tx/58c918994e55623b154960fbcbfa17a7a03fe364375a5dfddb51eaa258be5c3b) | nothing paid out |
-| with | The same loan through the door | [Done](https://stellar.expert/explorer/testnet/tx/331e87f6378bb51149fae2a2610be3e1545282758eaf07930b3f43b8921fbbfe) | +10 sUSDC in the wallet, +10 of debt |
+| with | The same loan through the lock | [Done](https://stellar.expert/explorer/testnet/tx/331e87f6378bb51149fae2a2610be3e1545282758eaf07930b3f43b8921fbbfe) | +10 sUSDC in the wallet, +10 of debt |
 | both | One bad price in feed A, the price source of both pools: 106.74 for XLM after 1.057 | [Done](https://stellar.expert/explorer/testnet/tx/c6d0013abb8cfcd72e76f0e43dcd92f3ca9f79d1287868a04764412e614fc0e7) | the newest of 20 rounds in feed A is bad, feed B says 1.057 |
 | without | February loan 1 of 3, 14 sUSDC | [Done](https://stellar.expert/explorer/testnet/tx/6be5a98fcd8f32dac511f7136a9e90e98da2c21c595dd6eb827260f87bb2054f) | +14 sUSDC in the wallet, +14 of debt |
 | without | February loan 2 of 3, 1,000.2 sUSDC | [Done](https://stellar.expert/explorer/testnet/tx/5d40c4ef9f8679fda36c2dd10f0a732773e42f95686df8323ddfc4914cfe0d3f) | +1,000.2 sUSDC in the wallet, +1,000.2 of debt |
 | without | February loan 3 of 3, 61,249.28 sXLM | [Done](https://stellar.expert/explorer/testnet/tx/e57a6a0de818134a61cf9461459e6d64036d441f9ee1ca487d1d26c950a4b403) | +61,249.28 sXLM in the wallet, +61,249.28 of debt |
-| with | February loan 1 of 3, 14 sUSDC, straight at the pool, past the door | [contract #1224](https://stellar.expert/explorer/testnet/tx/3cf2058e7490d7ae613a52e5403dc3c7fdcc47be0e6a87361603cd93d9343af9) | nothing paid out |
-| with | February loan 2 of 3, 1,000.2 sUSDC, straight at the pool, past the door | [contract #1224](https://stellar.expert/explorer/testnet/tx/81bf343cd48894c73e8138704691f37390d9e72fa559437f6ca4289f289fc258) | nothing paid out |
-| with | February loan 3 of 3, 61,249.28 sXLM, straight at the pool, past the door | [contract #1224](https://stellar.expert/explorer/testnet/tx/695e7c916a402ea20d3a033928b98291796e2ae254c30205103e2b46f6897daa) | nothing paid out |
-| with | February loan 1 of 3, 14 sUSDC, through the door | [Refused: Abnormal](https://stellar.expert/explorer/testnet/tx/91f1f377f0b9b914525e589d1464693b55e98ca63eeef4234c87ee826bf7fbdb) | nothing paid out |
-| with | February loan 2 of 3, 1,000.2 sUSDC, through the door | [Refused: Abnormal](https://stellar.expert/explorer/testnet/tx/c83e0beae864ed33bad05e3f6e1663eae7ff2ac2c5030236bd1e452d03897e5b) | nothing paid out |
-| with | February loan 3 of 3, 61,249.28 sXLM, through the door | [Refused: Abnormal](https://stellar.expert/explorer/testnet/tx/0044d3a6eaa2a97571fea3c5c56b501686b94031ab69486d3e5bde2b57413285) | nothing paid out |
+| with | February loan 1 of 3, 14 sUSDC, straight at the pool, past the lock | [contract #1224](https://stellar.expert/explorer/testnet/tx/3cf2058e7490d7ae613a52e5403dc3c7fdcc47be0e6a87361603cd93d9343af9) | nothing paid out |
+| with | February loan 2 of 3, 1,000.2 sUSDC, straight at the pool, past the lock | [contract #1224](https://stellar.expert/explorer/testnet/tx/81bf343cd48894c73e8138704691f37390d9e72fa559437f6ca4289f289fc258) | nothing paid out |
+| with | February loan 3 of 3, 61,249.28 sXLM, straight at the pool, past the lock | [contract #1224](https://stellar.expert/explorer/testnet/tx/695e7c916a402ea20d3a033928b98291796e2ae254c30205103e2b46f6897daa) | nothing paid out |
+| with | February loan 1 of 3, 14 sUSDC, through the lock | [Refused: Abnormal](https://stellar.expert/explorer/testnet/tx/91f1f377f0b9b914525e589d1464693b55e98ca63eeef4234c87ee826bf7fbdb) | nothing paid out |
+| with | February loan 2 of 3, 1,000.2 sUSDC, through the lock | [Refused: Abnormal](https://stellar.expert/explorer/testnet/tx/c83e0beae864ed33bad05e3f6e1663eae7ff2ac2c5030236bd1e452d03897e5b) | nothing paid out |
+| with | February loan 3 of 3, 61,249.28 sXLM, through the lock | [Refused: Abnormal](https://stellar.expert/explorer/testnet/tx/0044d3a6eaa2a97571fea3c5c56b501686b94031ab69486d3e5bde2b57413285) | nothing paid out |
 | without | A user who owes 10 sUSDC takes 150 XLM of the collateral out | [Done](https://stellar.expert/explorer/testnet/tx/95e3183681e844aa35167ee60b14090727af9e494580e1fdbaebd5aca5feb72a) | -150 XLM of collateral |
-| with | A user who owes 10 sUSDC takes 150 XLM of the collateral out, straight at the pool, past the door | [contract #1224](https://stellar.expert/explorer/testnet/tx/da2eeca60253d2d03c95d38a77fa454eeb67ca6c51edd2167c7326ab64218cd0) | nothing paid out |
-| with | A user who owes 10 sUSDC takes 150 XLM of the collateral out, through the door | [Refused: Abnormal](https://stellar.expert/explorer/testnet/tx/cac88c4b3996a81caf104f5c9d4b642fda54be8b60ae710a96abd8753743979b) | nothing paid out |
+| with | A user who owes 10 sUSDC takes 150 XLM of the collateral out, straight at the pool, past the lock | [contract #1224](https://stellar.expert/explorer/testnet/tx/da2eeca60253d2d03c95d38a77fa454eeb67ca6c51edd2167c7326ab64218cd0) | nothing paid out |
+| with | A user who owes 10 sUSDC takes 150 XLM of the collateral out, through the lock | [Refused: Abnormal](https://stellar.expert/explorer/testnet/tx/cac88c4b3996a81caf104f5c9d4b642fda54be8b60ae710a96abd8753743979b) | nothing paid out |
 | with | The user puts 10 XLM more into the pool, still at the bad price | [Done](https://stellar.expert/explorer/testnet/tx/6692175a199a107969236f9c8663507015167b64c4057f84a9603757dc1052a4) | +10 XLM of collateral |
 | with | The user pays the whole loan back, still at the bad price | [Done](https://stellar.expert/explorer/testnet/tx/e2e05d6e2ed599a9f6c0db0a5857eb52a03859ad3bf48d4e322c7b5e0e90242d) | -10 sUSDC in the wallet, -10 of debt |
 | with | The user, now without debt, takes everything out, still at the bad price | [Done](https://stellar.expert/explorer/testnet/tx/ce67ac6656f3167349810f7be1eacb26eab6b5b878031ab268673e6dcbf2bb78) | -163 XLM of collateral |
 | both | The bad price stays: all 20 rounds of feed A say 106.74, so for this feed alone it is the normal price | [Done](https://stellar.expert/explorer/testnet/tx/5a7d872323d76c256d7eac9efe561b72c84656520ed97008e7f80b746e2efbb8) | 20 of 20 rounds in feed A say 106.74, feed B says 1.057 |
-| with | February loan 2 of 3, 1,000.2 sUSDC, through the door | [Refused: Abnormal](https://stellar.expert/explorer/testnet/tx/aa93209c3b7d812439628bab7d86ad648e52f21fa93330c16f25c6825a3fe57c) | nothing paid out |
+| with | February loan 2 of 3, 1,000.2 sUSDC, through the lock | [Refused: Abnormal](https://stellar.expert/explorer/testnet/tx/aa93209c3b7d812439628bab7d86ad648e52f21fa93330c16f25c6825a3fe57c) | nothing paid out |
 | both | Both sources are wrong: all 20 rounds of feed B say 106.74 too | [Done](https://stellar.expert/explorer/testnet/tx/a6b252a78235b824b36c8fd1519dbc9df397333e767551dd720b816a6e237b09) | the two sources agree on a false price |
-| with | A LOSS: February loan 3 of 3, 61,249.28 sXLM, through the door | [Done](https://stellar.expert/explorer/testnet/tx/55112faef1d4f6d0ba111ab5fe905a880d3ea5e3c44a87d7572d05d437efd873) | +61,249.28 sXLM in the wallet, +61,249.28 of debt |
+| with | A LOSS: February loan 3 of 3, 61,249.28 sXLM, through the lock | [Done](https://stellar.expert/explorer/testnet/tx/55112faef1d4f6d0ba111ab5fe905a880d3ea5e3c44a87d7572d05d437efd873) | +61,249.28 sXLM in the wallet, +61,249.28 of debt |
 | with | The same loan once more, from the attacker's second wallet | [contract #2](https://stellar.expert/explorer/testnet/tx/7a451ef813124b10905cc7a6e34a42b1a5f76a83feb09736d3250bc3d8e7440e) | nothing paid out |
 | both | Both feeds say 1.057 again | [Done](https://stellar.expert/explorer/testnet/tx/4397ddf46176450e7656cdf1d57c836d95647e7574a66198c5e3e807f6621381) | normal prices in both feeds |
-| with | A new user puts 153 XLM in and borrows 10 sUSDC, through the door | [Done](https://stellar.expert/explorer/testnet/tx/346f0893bac27075a764ec50dad8650f81c6fe35dc05be76f4293bef33c9b42f) | +10 sUSDC in the wallet, +153 XLM of collateral, +10 of debt |
+| with | A new user puts 153 XLM in and borrows 10 sUSDC, through the lock | [Done](https://stellar.expert/explorer/testnet/tx/346f0893bac27075a764ec50dad8650f81c6fe35dc05be76f4293bef33c9b42f) | +10 sUSDC in the wallet, +153 XLM of collateral, +10 of debt |
 | both | One source is wrong again, this time too low: feed A says 0.53 for XLM after 1.057 | [Done](https://stellar.expert/explorer/testnet/tx/1134103d6220f4335e9f12ce715f8dfeff71dfd9f42796766b1f9bc6acddbcdf) | the newest of 20 rounds in feed A is bad, feed B says 1.057 |
 | with | A stranger starts to liquidate a borrower who owes 100 sUSDC against 153 XLM, straight at the pool | [Done](https://stellar.expert/explorer/testnet/tx/539850d9a5a8138c31642719d4d575b47bd2ae1c0313b351caf43931ab7c7155) | the whole loan is up for auction |
-| with | The borrower puts 100 XLM more in and ends the liquidation, in one transaction through the door | [Done](https://stellar.expert/explorer/testnet/tx/28194e6cbe2a575df4028f7c455f23e4d410c0aa00969ba851ba125098a3e2ac) | +100 XLM of collateral |
-| with | At the same false price the borrower asks for 10 sUSDC more, through the door | [Refused: Abnormal](https://stellar.expert/explorer/testnet/tx/1d692774d02a023922cc69cd54bf429c758a48f69ef1a9c5e9ea9df5ded7697d) | nothing paid out |
+| with | The borrower puts 100 XLM more in and ends the liquidation, in one transaction through the lock | [Done](https://stellar.expert/explorer/testnet/tx/28194e6cbe2a575df4028f7c455f23e4d410c0aa00969ba851ba125098a3e2ac) | +100 XLM of collateral |
+| with | At the same false price the borrower asks for 10 sUSDC more, through the lock | [Refused: Abnormal](https://stellar.expert/explorer/testnet/tx/1d692774d02a023922cc69cd54bf429c758a48f69ef1a9c5e9ea9df5ded7697d) | nothing paid out |
 | with | The owner takes the pool back with one call, give_back | [Done](https://stellar.expert/explorer/testnet/tx/22b8c9e6513dd715d0a8b00c3d982c12dc1f298da4b7e8977f6665747aaf9d10) | admin: the owner. min_collateral: 1 dollar |
 | with | The new user borrows 10 sUSDC more, straight at the pool | [Done](https://stellar.expert/explorer/testnet/tx/7551e40db9be6762b9695c538723b38fca0556dd7623dd5e796ac62170ff47f4) | +10 sUSDC in the wallet, +10 of debt |
-| with | The owner installs the door again | [Done](https://stellar.expert/explorer/testnet/tx/2a494fdd1ad383952d962d423b9ad5cc74032a751f618a9c91650e5c48244cd6) | admin: the door. min_collateral: the largest number there is |
+| with | The owner installs the lock again | [Done](https://stellar.expert/explorer/testnet/tx/2a494fdd1ad383952d962d423b9ad5cc74032a751f618a9c91650e5c48244cd6) | admin: the lock. min_collateral: the largest number there is |
 
 | Contract on testnet | Address |
 |---|---|
-| Pool without the door | [CA7A3ASKROEQUXMFL5EPOPF2DKZCMP75HAUWJIP2BYPD35ECD6PGSO3Y](https://stellar.expert/explorer/testnet/contract/CA7A3ASKROEQUXMFL5EPOPF2DKZCMP75HAUWJIP2BYPD35ECD6PGSO3Y) |
-| Pool with the door | [CASX5QWD6ZV7HCN7FA4FNZUQLY6WUUAQ7URNCOOYZTSEOCUYKTZXDH63](https://stellar.expert/explorer/testnet/contract/CASX5QWD6ZV7HCN7FA4FNZUQLY6WUUAQ7URNCOOYZTSEOCUYKTZXDH63) |
-| The door | [CARCECMN7DRBIK62HURREJA6HS7AONU2THNUXVJKPZ4S4FSPKQ2BXGAS](https://stellar.expert/explorer/testnet/contract/CARCECMN7DRBIK62HURREJA6HS7AONU2THNUXVJKPZ4S4FSPKQ2BXGAS) |
+| Pool without the lock | [CA7A3ASKROEQUXMFL5EPOPF2DKZCMP75HAUWJIP2BYPD35ECD6PGSO3Y](https://stellar.expert/explorer/testnet/contract/CA7A3ASKROEQUXMFL5EPOPF2DKZCMP75HAUWJIP2BYPD35ECD6PGSO3Y) |
+| Pool with the lock | [CASX5QWD6ZV7HCN7FA4FNZUQLY6WUUAQ7URNCOOYZTSEOCUYKTZXDH63](https://stellar.expert/explorer/testnet/contract/CASX5QWD6ZV7HCN7FA4FNZUQLY6WUUAQ7URNCOOYZTSEOCUYKTZXDH63) |
+| The lock | [CARCECMN7DRBIK62HURREJA6HS7AONU2THNUXVJKPZ4S4FSPKQ2BXGAS](https://stellar.expert/explorer/testnet/contract/CARCECMN7DRBIK62HURREJA6HS7AONU2THNUXVJKPZ4S4FSPKQ2BXGAS) |
 | Its policy engine | [CCXYBBROWCC6ECYA6U67QAAB6NMACR7C5MHWBBT6K5RGOSC5JZIGNLWE](https://stellar.expert/explorer/testnet/contract/CCXYBBROWCC6ECYA6U67QAAB6NMACR7C5MHWBBT6K5RGOSC5JZIGNLWE) |
 | Price source A, which both pools use | [CCLOHC2RTJL4MP356JZ6UO7NZPIG3ATYAMHISLKENFAINDEKT5FPSBCM](https://stellar.expert/explorer/testnet/contract/CCLOHC2RTJL4MP356JZ6UO7NZPIG3ATYAMHISLKENFAINDEKT5FPSBCM) |
-| Price source B, the door's second source | [CACBR3N6Q3JGQTEY6UAP6E7CF22YG2WEZMZZWQMPR666I4M62H3GUA7R](https://stellar.expert/explorer/testnet/contract/CACBR3N6Q3JGQTEY6UAP6E7CF22YG2WEZMZZWQMPR666I4M62H3GUA7R) |
+| Price source B, the lock's second source | [CACBR3N6Q3JGQTEY6UAP6E7CF22YG2WEZMZZWQMPR666I4M62H3GUA7R](https://stellar.expert/explorer/testnet/contract/CACBR3N6Q3JGQTEY6UAP6E7CF22YG2WEZMZZWQMPR666I4M62H3GUA7R) |
 <!-- door:end -->
 
 Attack both pools yourself, with new wallets and no key: `bash scripts/try-door.sh`. Two more pools like these are attacked about every five minutes, in [the attack log](ATTACK-LOG.md).

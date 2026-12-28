@@ -69,6 +69,17 @@ describe('the count', () => {
     expect(s).toMatchObject({ rounds: 1, min_history: 18, earlier_rounds: 2, earlier_new: { attempts: 6, paid: 0 }, missing: 0 });
     expect(page(s)).toContain('2 rounds with an earlier lock or setting are not in this count');
   });
+  test('rounds that broke off before the attack change neither the setting nor the count, wherever they stand, and are shown', () => {
+    const at = (minute: number) => new Date(Date.parse(first) + minute * 60_000).toISOString(), full = (m: number, min_history?: number) => ({ ...round(at(m)), min_history }), broken = (m: number) => ({ ...round(at(m)), attacks: [], honest: [], disturbed: 'stopped early: horizon 500' });
+    const end = count(file(full(0, 18), full(10, 18), broken(20), broken(30), broken(40)), late)!;
+    expect(end).toMatchObject({ rounds: 2, disturbed: 0, stopped: 3, min_history: 18, earlier_rounds: 0, missing: 0, last_round_at: at(10), attacks: { new: { attempts: 6, paid: 0 } } });
+    expect(end.disturbed_rounds).toHaveLength(3);
+    expect(page(end)).toContain('3 more broke off before the first attack');
+    expect(count(file(broken(0), full(10, 18), broken(20), full(30, 18)), late)).toMatchObject({ rounds: 2, stopped: 2, min_history: 18, missing: 0, started_at: at(10) });
+    // A real change of the setting, with the network down in between.
+    expect(count(file(full(0), full(10), broken(20), full(30, 18)), late)).toMatchObject({ rounds: 1, stopped: 1, min_history: 18, earlier_rounds: 2, earlier_new: { attempts: 6 } });
+    expect(count(file(broken(0)), late)).toBeNull();
+  });
   test('a round whose job was stopped is shown, a half-written line is not read, and an empty log says nothing', () => {
     expect(count(file(start(first), start(second), round(second)), late)).toMatchObject({ rounds: 1, unfinished: 1, disturbed_rounds: [{ at: first }] });
     expect(count([{ name: 'log', text: file(round())[0].text + '{"type":"rou' }], late)!.rounds).toBe(1);

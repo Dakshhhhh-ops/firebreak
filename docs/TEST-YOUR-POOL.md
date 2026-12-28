@@ -2,6 +2,8 @@
 
 **Before you open a lending pool on Blend v2 or BLNT V3: this opens a copy of it on Stellar's test network and shows what it lends when its price stops, gets old, falls or lies.**
 
+[A quick, simulated version](https://firebreak-stellar.vercel.app/#/plan) runs in your browser, and gives you the settings file for this one.
+
 ```sh
 git clone https://github.com/Dakshhhhh-ops/firebreak && cd firebreak && npm ci --prefix packages/sdk
 node scripts/pool-test.ts examples/pool-test/one-source.json

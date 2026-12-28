@@ -1,12 +1,12 @@
 # Working on Firebreak
 
-Found a way to get money past the price door? Tell us in [issue 2](https://github.com/Dakshhhhh-ops/firebreak/issues/2). [SECURITY.md](SECURITY.md) says what we already know.
+Found a way to get money past the lock? Tell us in [issue 2](https://github.com/Dakshhhhh-ops/firebreak/issues/2). [SECURITY.md](SECURITY.md) says what we already know.
 
 ## Where things are
 
 | Folder | What is in it |
 |---|---|
-| `contracts/firebreak-door` | The price door |
+| `contracts/firebreak-door` | The lock |
 | `contracts/firebreak-switch` | The same lock for pools that are already open. It stops less there. On the test network only |
 | `contracts/firebreak-core` | The rule for a bad price. A library that the contracts, the bot and the evaluation share |
 | `contracts/firebreak-policy`, `contracts/firebreak-guardian` | The owners' rules, and the emergency stop's hold on a pool |
@@ -15,10 +15,10 @@ Found a way to get money past the price door? Tell us in [issue 2](https://githu
 | `packages` | The TypeScript helpers (`sdk`), the reader of Blend's pools on the main network (`census`) and the website (`web`) |
 | `scripts`, `deployments` | What we run on the test network, and what came of it |
 | `eval` | Results, with the data and the command behind each |
-| `examples` | An app that borrows through the door, and the settings of a new pool |
+| `examples` | An app that borrows through the lock, and the settings of a new pool |
 | `experiments` | Earlier ideas. Tested on every push, not deployed, and not part of the lock |
 
-[docs/SPEC.md](docs/SPEC.md) has the full rules of the emergency stop, [docs/DOOR.md](docs/DOOR.md) those of the door. [docs/VERIFICATION.md](docs/VERIFICATION.md) counts the tests.
+[docs/SPEC.md](docs/SPEC.md) has the full rules of the emergency stop, [docs/DOOR.md](docs/DOOR.md) those of the lock. [docs/VERIFICATION.md](docs/VERIFICATION.md) counts the tests.
 
 ## Test a change
 

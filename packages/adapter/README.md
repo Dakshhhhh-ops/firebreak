@@ -1,6 +1,6 @@
 # Adapter: an app borrows from a locked pool with 8 added lines
 
-A pool with our lock ([the price door](../../docs/DOOR.md)) lends only through the lock, so every app had to change. In Blend's own web app that took [120 lines](../../examples/blend-ui/README.md). With this library (201 lines) it takes 8, and 4 go: [7 in two files](blend-ui/app.patch), one in `package.json`.
+A pool with [our lock](../../docs/DOOR.md) lends only through the lock, so every app had to change. In Blend's own web app that took [120 lines](../../examples/blend-ui/README.md). With this library (201 lines) it takes 8, and 4 go: [7 in two files](blend-ui/app.patch), one in `package.json`.
 
 ```ts
 const stellarRpc = new LockServer(network.rpc, network.opts);   // was: new rpc.Server(...)

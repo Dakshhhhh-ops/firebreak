@@ -16,6 +16,7 @@ const tools = {
   resilience: ["Resilience Lab", "M12 3v3m0 12v3M3 12h3m12 0h3M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0M9 15l2-4 4-2-2 4z"],
   risk: ["XLM market risk", "M3 20h18M5 16v-4m5 4V8m5 8v-6m5 6V4"],
   evidence: ["Evidence", "M3 7l9-4 9 4-9 4zM3 12l9 4 9-4M3 17l9 4 9-4"],
+  earlier: ["Earlier versions", "M4 6v5h5M4.6 11a8 8 0 1 1-.4 4M12 8v5l3 2"],
   limits: ["What gets through", "M12 3L2 20h20zM12 10v4m0 3v.1"],
 };
 

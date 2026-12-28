@@ -1,40 +1,40 @@
 # Security
 
-Firebreak is **unaudited**. The testnet deployment runs on our own copy of Blend v2 with a test price feed we write by hand. Do not use it to protect real deposits. It has two parts, the [price door](#the-price-door) and the emergency stop. The review rounds and the limits further down are about the stop. If you want to try the stop on a real pool, use Shadow mode first: it needs no authority over the pool and only records what it would have done. The door has no such mode.
+Firebreak is **unaudited**. The testnet deployment runs on our own copy of Blend v2 with a test price feed we write by hand. Do not use it to protect real deposits. It has two parts, the [lock](#the-lock) and the emergency stop. The review rounds and the limits further down are about the stop. If you want to try the stop on a real pool, use Shadow mode first: it needs no authority over the pool and only records what it would have done. The lock has no such mode.
 
-Five checking tools made by other people read this code last on 28 December 2026, with version 2 of the door and the switch, and every point they raised has [our answer in public](docs/OUTSIDE-CHECKS.md). They are no audit.
+Five checking tools made by other people read this code last on 28 December 2026, with version 2 of the lock and the switch, and every point they raised has [our answer in public](docs/OUTSIDE-CHECKS.md). They are no audit.
 
-## The price door
+## The lock
 
-[The door](docs/DOOR.md) is a contract that takes the pool's whole admin role, so it can do what the stop can't: people in debt need it to take collateral out. On a pool whose owners can only set the status, [the switch](docs/DOOR.md#a-pool-whose-admin-can-only-set-the-status) goes in between, and [less is protected](#a-pool-whose-owners-can-only-set-the-status). The door's owner can change every pool setting through it, and can take the pool back or give it away. It has no upgrade function.
+[The lock](docs/DOOR.md) is a contract that takes the pool's whole admin role, so it can do what the stop can't: people in debt need it to take collateral out. On a pool whose owners can only set the status, [the switch](docs/DOOR.md#a-pool-whose-admin-can-only-set-the-status) goes in between, and [less is protected](#a-pool-whose-owners-can-only-set-the-status). The lock's owner can change every pool setting through it, and can take the pool back or give it away. It has no upgrade function.
 
 We attacked it ourselves before anything was released. [DOOR-ATTACKS.md](docs/DOOR-ATTACKS.md) lists what we tried and what held. Four things worked against earlier versions:
 
 | Finding | Status |
 |---|---|
-| A debt taken over from a liquidation didn't count against the door's limit per hour. With both price sources false, any debt could move onto worthless collateral at once | Fixed. It counts like a loan |
-| `install` believed it had the pool when the admin role had been offered to the wrong address. The pool was then closed, and the door had no power to open it | Fixed. `install` fails and changes nothing |
-| For the time between two doors we had advised the pool's status 2. It stops loans, but not collateral that leaves at a wrong price | Fixed in [the steps](docs/DOOR.md#for-the-pools-owner) |
+| A debt taken over from a liquidation didn't count against the lock's limit per hour. With both price sources false, any debt could move onto worthless collateral at once | Fixed. It counts like a loan |
+| `install` believed it had the pool when the admin role had been offered to the wrong address. The pool was then closed, and the lock had no power to open it | Fixed. `install` fails and changes nothing |
+| For the time between two locks we had advised the pool's status 2. It stops loans, but not collateral that leaves at a wrong price | Fixed in [the steps](docs/DOOR.md#for-the-pools-owner) |
 | One wrong price source could keep a borrower from ending a liquidation, except by paying back everything, until the collateral was gone for nothing | Fixed in version 2. More collateral or a smaller debt ends it at any price, as at every Blend pool |
 
-A program has also checked the price rule and the door's arithmetic for every possible input within stated bounds: [15 statements](crates/firebreak-proofs/README.md), for example that in any 60 minutes no more than the ceiling leaves, as the door counts it. That covers the source of the rule and the door's counting. It doesn't cover Blend, the price feeds, how the contracts call each other, who may call what, or the built files.
+A program has also checked the price rule and the lock's arithmetic for every possible input within stated bounds: [15 statements](crates/firebreak-proofs/README.md), for example that in any 60 minutes no more than the ceiling leaves, as the lock counts it. That covers the source of the rule and the lock's counting. It doesn't cover Blend, the price feeds, how the contracts call each other, who may call what, or the built files.
 
 What still gets through, or can go wrong ([the full list](docs/DOOR.md#limits)):
 
-- **Price sources that are false together,** or that climb slowly together. With [the worst-price rule](docs/WORST-PRICE.md) such a lie paid after 95 minutes in our test with a complete price history. It can pay sooner when a price has been missing for long, at a feed without a past, or right after a real, hard price move. Without the rule a moment is enough. Then only the limit per hour is left, for each asset: [paid with the rule](https://stellar.expert/explorer/testnet/tx/434620f3166db46c70635432839d88005c714161e9f06f06ff9c461a9dff55d3). In [our recorded run without it](docs/PROOF.md#the-price-door) the door paid $9,857 that way, against collateral worth $162. The contract can't tell whether two sources read the same thin market. Adding another second source doesn't help against that: one that agrees is enough, so two are only as good as the weaker one.
-- **Liquidations, and the sales of the pool's insurance fund.** They run straight at the pool, also at a false price, and Blend has no setting that stops them. The borrower can end one with more collateral or a smaller debt, at any price, if the pool then finds the loan covered. That request has to go through the door.
+- **Price sources that are false together,** or that climb slowly together. With [the worst-price rule](docs/WORST-PRICE.md) such a lie paid after 95 minutes in our test with a complete price history. It can pay sooner when a price has been missing for long, at a feed without a past, or right after a real, hard price move. Without the rule a moment is enough. Then only the limit per hour is left, for each asset: [paid with the rule](https://stellar.expert/explorer/testnet/tx/434620f3166db46c70635432839d88005c714161e9f06f06ff9c461a9dff55d3). In [our recorded run without it](docs/PROOF.md#the-lock) the lock paid $9,857 that way, against collateral worth $162. The contract can't tell whether two sources read the same thin market. Adding another second source doesn't help against that: one that agrees is enough, so two are only as good as the weaker one.
+- **Liquidations, and the sales of the pool's insurance fund.** They run straight at the pool, also at a false price, and Blend has no setting that stops them. The borrower can end one with more collateral or a smaller debt, at any price, if the pool then finds the loan covered. That request has to go through the lock.
 - **Ending a liquidation that was right.** At a false high price a borrower can do that, as at every Blend pool. The false price buys no loan, and anybody can start the liquidation again ([more](docs/DOOR.md#limits)).
 - **Blocking others.** Anybody with collateral can use up the limit per hour and keep new loans out for one to two hours, for little more than fees. The owner can raise the limit at once.
-- **People in debt can be stuck.** If a price source goes silent, or is wrong, they can't borrow, and they get collateral back only by repaying in full. If the door itself breaks, they also have to repay in full to end a liquidation. Both last until the prices are right again or the owner calls `give_back`.
+- **People in debt can be stuck.** If a price source goes silent, or is wrong, they can't borrow, and they get collateral back only by repaying in full. If the lock itself breaks, they also have to repay in full to end a liquidation. Both last until the prices are right again or the owner calls `give_back`.
 - **The owner's key.** Whoever has it has the pool. If it is lost, nobody can take the pool back.
 
 ### A pool whose owners can only set the status
 
-With [the switch](contracts/firebreak-switch/src/lib.rs) in between, the door checks new loans there and nothing else. Most of the list above holds there as well. This comes on top ([the full list](docs/DOOR.md#what-the-switch-leaves-open)):
+With [the switch](contracts/firebreak-switch/src/lib.rs) in between, the lock checks new loans there and nothing else. Most of the list above holds there as well. This comes on top ([the full list](docs/DOOR.md#what-the-switch-leaves-open)):
 
-- **Collateral can leave at a false price,** straight at the pool and through the door. The lenders can lose all that this person owes by then. The limit per hour slows down how that debt grows, and is no limit in total.
+- **Collateral can leave at a false price,** straight at the pool and through the lock. The lenders can lose all that this person owes by then. The limit per hour slows down how that debt grows, and is no limit in total.
 - **The switch takes the whole status admin.** If a second pool hangs on the same one, its owners can no longer stop that pool. The contract can't see this, so the owners have to know it before they sign.
-- **At status 2 Blend's own rule can open the pool.** It can lift status 2 when most of those who insure the pool queue to leave, and somebody with enough money can bring that about. Then the pool lends without the door until somebody closes it, and anybody can. At status 4 that can't happen, but deposits have to go through the door too.
+- **At status 2 Blend's own rule can open the pool.** It can lift status 2 when most of those who insure the pool queue to leave, and somebody with enough money can bring that about. Then the pool lends without the lock until somebody closes it, and anybody can. At status 4 that can't happen, but deposits have to go through the lock too.
 - **It is new.** So far our own tests are all that has checked it. Three things worked against earlier versions and are fixed, one of them a loan at a false price after Blend's own rule had opened the pool ([what we tried](docs/DOOR-ATTACKS.md#the-switch)). It has run on the test network only, and no pool's owners have agreed to it or asked for it.
 
 ## What the emergency stop can't do, even if every caller is hostile
@@ -108,7 +108,7 @@ The tests for every fix are in `contracts/firebreak-policy/src/test.rs` and `con
 
 ## Remaining limits
 
-These are the limits of the emergency stop. The door's are [above](#the-price-door). The full list, with numbers, is under "Limits" and "Level 2 or level 4" in [docs/handoff/contracts.md](docs/handoff/contracts.md). In short:
+These are the limits of the emergency stop. The lock's are [above](#the-lock). The full list, with numbers, is under "Limits" and "Level 2 or level 4" in [docs/handoff/contracts.md](docs/handoff/contracts.md). In short:
 
 - **It is reactive, and on its own it doesn't reliably beat a prepared attacker.** Nothing makes a trigger land before a borrow in the same ledger. In counted races on testnet the attacker won 26 of 40 with one trigger against one attack, 3 of 20 against four triggers, and 13 of 20 when it sent four attacks too. Use it together with a price check in the pool: the check refuses a big jump for one round, and Firebreak uses that round. A bad price small enough to pass the check gives no head start. See [docs/RACE.md](docs/RACE.md).
 - **Level 2 can be lifted once per incident.** Blend's own rule can lift status 2 when most of those who insure the pool queue to leave, and somebody with enough money can bring that about. Choose level 4 if a few parties could do that. Then nobody can add deposits or collateral during a stop.
