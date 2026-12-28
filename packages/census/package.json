@@ -13,6 +13,7 @@
     "bill": "node src/bill.ts",
     "lock-bill": "node src/lock-bill.ts",
     "readers": "node src/readers.ts",
+    "readers-check": "node src/readers-check.ts",
     "test": "vitest run --testTimeout=30000",
     "typecheck": "tsc --noEmit"
   },
