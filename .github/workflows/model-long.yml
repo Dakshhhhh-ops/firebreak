@@ -15,7 +15,7 @@ defaults:
     shell: bash # a failure on the left of a pipe counts too
 env:
   CARGO_PROFILE_DEV_OPT_LEVEL: 2 # the tests interpret contract files, which is slow without
-  LEDGER: 66225200
+  LEDGER: 66225200 # the same for the first run, which was disturbed, and for its repetition
 jobs:
   run:
     name: job ${{ matrix.job }}, ${{ matrix.code }}

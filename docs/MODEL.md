@@ -33,6 +33,12 @@ PROPTEST_RNG_SEED=<seed> PROPTEST_CASES=100 MODEL_STEPS=300 cargo test --locked 
 
 The job also sets `FIREBREAK_PRICES` to the file with 13 months of prices, and for the built files `FIREBREAK_WASM_DIR` to `deployments/wasm`. A small version, two cases that are always the same, runs with every `cargo test`.
 
+## The runs
+
+**[First run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52192579496), 28 December 2026: disturbed.** 54 of the 160 parts broke off, in every job some. The fault was ours, in the part of `compare.rs` that picks the next amount or price: it multiplied a number near the largest one there is, after a request for exactly that number or after a price that is far too large. It broke off before the call was made, so neither the contracts nor the second program had been asked. The other 106 parts compared 1,200,743 calls and found no difference. Its lines are in [`run-1-disturbed.txt`](../eval/model-runs/run-1-disturbed.txt).
+
+We corrected those sums. Nothing else changed, so a part that ended must give the same counts again. The whole run is repeated with the same seeds, as rule 3 says.
+
 ## What it can't see
 
 - A rule that DOOR.md, SPEC.md or our reading of Blend has wrong. Both programs follow it.
