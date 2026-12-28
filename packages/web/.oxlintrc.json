@@ -9,5 +9,5 @@
     "react/purity": "off"
   },
   // Files whose bytes are fixed: src/frozen.test.ts
-  "ignorePatterns": ["src/generated/", "src/lib/decide.ts", "src/lab/attack.ts", "src/test/checks.ts", "src/test/host.ts", "src/test/settings.ts", "src/test/world.ts"]
+  "ignorePatterns": ["src/generated/", "src/lib/decide.ts", "src/lab/attack.ts", "src/lab/checks.ts", "src/lab/host.ts", "src/lab/settings.ts", "src/lab/world.ts"]
 }
