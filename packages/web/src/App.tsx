@@ -5,7 +5,7 @@ import { Story } from "./pages/Story";
 import "./story.css";
 
 const pages: Record<string, { name: string; title: string; experiment?: true; Page: ComponentType<{ arg: string }> }> = {
-  overview: { name: "Overview", title: "Firebreak: a lock for Blend pools that checks the price inside each loan", Page: Story },
+  overview: { name: "Overview", title: "Firebreak: checks the price before the money leaves", Page: Story },
   run: { name: "Run it yourself", title: "Run it yourself", Page: lazy(() => import("./pages/Run").then((m) => ({ default: () => <m.Run stops={stops} /> }))) },
   rob: { name: "Try to steal", title: "Try to steal from it", Page: lazy(() => import("./pages/Rob").then((m) => ({ default: m.Rob }))) },
   door: { name: "How it works", title: "How the lock works", Page: lazy(() => import("./pages/Door").then((m) => ({ default: m.Door }))) },
