@@ -1,6 +1,6 @@
 // Testnet access. Contract IDs always come from deployments/testnet.json.
 import { POLICY_ERROR } from "../../../sdk/src/firebreak";
-import { Account, Address, Asset, Contract, Keypair, nativeToScVal, Networks, Operation, rpc, scValToNative, SorobanDataBuilder, type Transaction, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
+import { Account, Address, Asset, Contract, Keypair, Memo, nativeToScVal, Networks, Operation, rpc, scValToNative, SorobanDataBuilder, type Transaction, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
 
 const RPC = import.meta.env.VITE_TESTNET_RPC ?? "https://soroban-testnet.stellar.org";
 /** Stroops offered to get into the next ledger: 0.1 test XLM, as in packages/sdk. A bid of 0.001 was never included on 24 Dec 2026. */
@@ -166,9 +166,9 @@ export async function submit(address: string, contract: string, fn: string, args
 }
 
 /** Lets a throwaway key hold a classic test asset and buys some with its XLM, from an offer on the network's own exchange. */
-export async function buy(address: string, { code, issuer }: { code: string; issuer: string }, amount: string) {
+export async function buy(address: string, { code, issuer }: { code: string; issuer: string }, amount: string, memo: string) {
   const asset = new Asset(code, issuer), tx = new TransactionBuilder(await accountOf(address), { fee: FEE, networkPassphrase: Networks.TESTNET })
-    .addOperation(Operation.changeTrust({ asset })).addOperation(Operation.manageBuyOffer({ selling: Asset.native(), buying: asset, buyAmount: amount, price: "1" })).setTimeout(120).build();
+    .addOperation(Operation.changeTrust({ asset })).addOperation(Operation.manageBuyOffer({ selling: Asset.native(), buying: asset, buyAmount: amount, price: "1" })).addMemo(Memo.text(memo)).setTimeout(120).build();
   if (!(await land(address, tx, () => {})).ok) throw new Error("The test asset could not be bought.");
 }
 
