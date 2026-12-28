@@ -226,6 +226,7 @@ async function tour(v: Visitor, plan: Plan): Promise<Visit> {
     const at = await go('');
     await page.getByRole('button').or(page.getByRole('link')).first().waitFor();
     visit.usable['start page'] = secs(at);
+    await page.getByRole('heading', { name: 'Who needs it?' }).waitFor();
     const play = button(/^play/i), main = page.locator('main');
     if (!(await play.count())) return 'nothing to play here';
     const before = await main.innerText();
@@ -266,11 +267,12 @@ async function tour(v: Visitor, plan: Plan): Promise<Visit> {
     const field = page.getByRole('textbox').first();
     visit.usable['check a pool'] = secs(at);
     if (v.keyboard) { await tabTo(page, field); await page.keyboard.type(POOL); await page.keyboard.press('Enter'); } else { await field.fill(POOL); await press(v, page, button(/^check$/i)); }
-    const answer = page.getByText(/^This pool (could|can't) install|We can't tell if this pool|We couldn't read mainnet/).first();
+    const answer = page.getByText(/^(Our lock|We can't tell if our lock|We couldn't read mainnet)/).first();
     await answer.waitFor({ timeout: 90_000 });
     await page.getByText('Reading the price sources').waitFor({ state: 'hidden', timeout: 60_000 });
     const text = (await answer.innerText()).split('\n')[0];
-    if (!/^This pool could install/.test(text)) throw new Error(text);
+    if (!/^Our lock fits this pool/.test(text)) throw new Error(text);
+    await page.getByText(/^This pool could install the emergency stop/).first().waitFor({ timeout: 10_000 });
     return text;
   }));
   await step('live page', async () => {
