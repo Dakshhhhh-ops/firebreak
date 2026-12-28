@@ -1,4 +1,4 @@
-name: worst-price-long
+name: by hand - worst-price-long
 # The longer looks at the worst-price rule: known mistakes put into the door with it, random calls by five people who hold both price
 # sources in their hands, and the comparison with the second program. docs/WORST-PRICE.md
 on:

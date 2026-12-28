@@ -1,4 +1,4 @@
-name: browser-compare
+name: by hand - browser-compare
 # The page "Run our tests" runs the deployed contract files on a stand-in for Stellar's network. Here the same transactions run on
 # Stellar's own host, and every answer, every error number and everything stored has to be the same: scripts/browser-tests/compare.sh
 on:

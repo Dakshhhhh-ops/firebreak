@@ -1,4 +1,4 @@
-name: rehearsal
+name: by hand - rehearsal
 # Repeats the lock on copies of two real pools, from the public ledger entries in eval/rehearsal. Offline.
 on:
   workflow_dispatch:

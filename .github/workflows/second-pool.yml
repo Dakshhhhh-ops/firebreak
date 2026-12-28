@@ -1,4 +1,4 @@
-name: second pool
+name: by hand - second pool
 # The price door and the switch on the deployed code of mainnet's second lending pool, BLNT Fixed,
 # together with its status admin, its backstop and its price contract (vendor/README.md).
 # The switch's tests on the code of Precept's pools (precept.rs, random.rs) run each time.

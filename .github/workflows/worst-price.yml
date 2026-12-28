@@ -5,8 +5,8 @@ name: worst-price
 on:
   workflow_dispatch:
   push:
-    branches: [worst-price]
-    paths-ignore: [.github/workflows/worst-price-night.yml]
+    branches: [main]
+    paths: [contracts/**, crates/**, Cargo.lock, .github/workflows/worst-price.yml]
 permissions:
   contents: read
 concurrency:

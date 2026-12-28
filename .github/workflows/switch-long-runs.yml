@@ -1,4 +1,4 @@
-name: switch-long-runs
+name: by hand - switch-long-runs
 # Longer searches for a way past the switch than in `cargo test`: docs/DOOR-ATTACKS.md, "The switch"
 # Once with the native code, and once with the built files in deployments/wasm.
 on:
