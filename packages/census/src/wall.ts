@@ -98,7 +98,7 @@ export async function advance(net: Transport, pairs: Pairs, was: State | null, {
   const { code, issuer } = pairs.visitors.asset, first = Math.min(...Object.values(pairs).map((p) => p.transactions.deploy_open_pool.ledger));
   const [{ records, cursor }, offers] = await Promise.all([
     all<Trade>(net, `/trades?base_asset_type=credit_alphanum12&base_asset_code=${code}&base_asset_issuer=${issuer}&counter_asset_type=native`, was?.trades ?? String(BigInt(first) << 32n)),
-    page<{ amount: string }>(net, `/offers?seller=${issuer}&selling_asset_type=credit_alphanum12&selling_asset_code=${code}&selling_asset_issuer=${issuer}&limit=200`),
+    page<{ amount: string }>(net, `/offers?seller=${issuer}&selling_asset_type=credit_alphanum12&selling_asset_code=${code}&selling_asset_issuer=${issuer}&limit=200`).catch((e) => { if (!was) throw e; return null; }), // only for the warning that they run low, so the last number will do
   ]);
   const bought = new Map<string, { who: string; at: string; op: string; amount: number }>();
   // One purchase can take from several of our offers.
@@ -131,7 +131,7 @@ export async function advance(net: Transport, pairs: Pairs, was: State | null, {
   // An answer that doesn't come is asked for again next time, as long as the RPC has it.
   await some(loans.filter((l) => !l.ok && l.error === undefined && now - Date.parse(l.at) < 7 * 86_400_000), async (l) => { l.error = await errorOf(net, l.tx); });
   // Keys that nobody will ask for again are forgotten. Their loans stay.
-  return { made_at: new Date(now).toISOString(), trades: cursor, offered: offers.reduce((sum, o) => sum + Number(o.amount), 0), keys: Object.fromEntries(young), loans: loans.sort((a, b) => a.at.localeCompare(b.at)) };
+  return { made_at: new Date(now).toISOString(), trades: cursor, offered: offers ? offers.reduce((sum, o) => sum + Number(o.amount), 0) : was!.offered, keys: Object.fromEntries(young), loans: loans.sort((a, b) => a.at.localeCompare(b.at)) };
 }
 
 const apart = (a: { at: string }, b: { at: string }) => Math.abs(Date.parse(a.at) - Date.parse(b.at)) / 1000;
