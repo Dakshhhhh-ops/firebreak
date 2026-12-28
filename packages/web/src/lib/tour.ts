@@ -25,6 +25,7 @@ const STOPS: Stop[] = [
   { id: "proof", page: "proof", name: "Check what we claim", says: "Your browser asks Stellar's public servers about each of our claims. We can't change the answers.", seconds: 30, does: READS, button: "Check our claims" },
   { id: "copy", page: "copy", name: "Try a copy of a real pool", says: "A real lending pool from Stellar's main network, copied into your browser. Fake a price, and see what it pays without our lock and with it.", seconds: 5, does: HERE, button: "Fake a price" },
   { id: "plan", page: "plan", name: "Plan a pool", says: "Pick the settings of a new pool, and see what a thief gets when its price source lies. Simulated, on real prices.", seconds: 5, does: HERE, button: "Plan one" },
+  { id: "famous", page: "famous", name: "Run a famous theft again", says: "The recorded prices of real thefts, sent to the contract that judges prices for our lock. You see which ones it refuses, and where it lets them through.", seconds: 5, does: HERE, button: "Pick a theft" },
 ];
 export const stopsOn = (pages: string[]) => STOPS.filter((s) => pages.includes(s.page));
 export const linkTo = (s: Stop) => `#/${s.page}${s.arg ? `/${s.arg}` : ""}`;
