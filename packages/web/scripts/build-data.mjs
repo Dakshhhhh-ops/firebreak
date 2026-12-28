@@ -71,6 +71,7 @@ write("getsthrough", getsThrough(text, json));
 write("shadow", reduceShadow());
 write("history", packHistory());
 write("plan", packPlan());
+write("famous", existsSync(root + "eval/attacks-elsewhere/count.ts") ? (await import("./famous.mjs")).famous(thresholds.policy) : null);
 write("incident", incident());
 write("demand", demand());
 write("numbers", json("eval/numbers.json"));
