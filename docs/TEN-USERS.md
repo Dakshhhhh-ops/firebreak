@@ -2,7 +2,7 @@
 
 **The question of a pool owner:** if ten people use a pool with the [price door](DOOR.md) at the same time for hours, does everybody get the right answer, and does everybody get their money back?
 
-**What came out:** in two runs of four hours, 18,366 calls all ended as our second program had worked out from the rules, and no coin is missing. While one of the two price sources was right, everybody could leave. **When both sources lied for 12 to 14 minutes, an attacker took $4,014 from one pool and $12,493 from the other, and the last lender could not get that money out.**
+**What came out:** in two runs of four hours, 18,366 calls all ended as our second program had worked out from the rules, and no coin is missing. While one of the two price sources was right, everybody could leave. **When both sources lied for 12 to 14 minutes, the pools lent $4,014 and $12,493 that no collateral covered afterwards, most of it to the attacker. As long as the attacker didn't pay back, the last lender could not get everything out.**
 
 These are simulated users. We run all ten, on Stellar's test network, with test money. It is a test, not proof that anybody wants this. The [rules](../eval/ten-users/RULES.md) and what counts as a failure were on GitHub before the runs. All choices come from the hash of a ledger that we had named before it closed.
 
