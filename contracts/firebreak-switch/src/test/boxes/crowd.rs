@@ -29,6 +29,7 @@ enum Op {
     /// tokens.
     Ask(usize, bool, bool, List3),
     /// The same with a purchase at whatever auction there is: 6, 7 or 8, and a percentage.
+    /// Bad debt goes on sale just before.
     Buy(usize, bool, bool, u32, i128),
     /// A thief, whose box, and which way.
     Steal(usize, usize, u32, List3),
@@ -39,8 +40,8 @@ enum Op {
     Liquidate(usize, u32, u32),
     /// USTRY really falls to this percentage, on both sources, and a liquidation starts.
     Crash(usize, i128, u32),
-    /// The fund sells its bad debt (1) or its interest (2).
-    Sell(u32, u32),
+    /// The pool earns interest, and the fund sells it.
+    Earn(u32),
     /// Rounds with USTRY at these percentages of its price, feed and second source.
     Rounds(u32, i128, i128),
     Wait(u64),
@@ -48,25 +49,25 @@ enum Op {
 
 fn ops() -> impl Strategy<Value = Op> {
     let list = || {
-        let kind = prop::sample::select(std::vec![0, 1, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 9]);
-        prop::collection::vec((kind, 0..3usize, 1..700i128), 1..4)
+        let kind = prop::sample::select(std::vec![0, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5]);
+        prop::collection::vec((kind, 0..3usize, 1..300i128), 1..4)
     };
     let percent = || prop::sample::select(std::vec![1, 14, 95, 100, 100, 100, 103, 200, 10_000]);
-    let share = prop::sample::select(std::vec![10, 50, 100, 100, 100]);
+    let share = prop::sample::select(std::vec![10, 50, 100, 100, 100, 100]);
     let ledgers = || prop::sample::select(std::vec![1, 100, 201, 301, 401]);
-    let (who, boxes, any) = (|| 0..PEOPLE, || 0..BOXES, any::<bool>);
+    let (who, boxes, any) = (|| 0..PEOPLE, || 0..BOXES, || prop::bool::weighted(0.7));
     prop_oneof![
         20 => (who(), any(), any(), list()).prop_map(|(p, b, d, l)| Op::Ask(p, b, d, l)),
         8 => (who(), any(), any(), 6..9u32, share).prop_map(|(p, b, d, k, n)| Op::Buy(p, b, d, k, n)),
         6 => (who(), boxes(), 0..5u32, list()).prop_map(|(p, b, how, l)| Op::Steal(p, b, how, l)),
         2 => (boxes(), 0..3usize).prop_map(|(b, a)| Op::Collect(b, a)),
-        1 => (who(), boxes(), 0..3usize, 1..50i128).prop_map(|(p, b, a, n)| Op::Gift(p, b, a, n)),
+        2 => (who(), boxes(), 0..3usize, 1..50i128).prop_map(|(p, b, a, n)| Op::Gift(p, b, a, n)),
         2 => (0..PEOPLE + BOXES, 1..=100u32, ledgers()).prop_map(|(h, n, l)| Op::Liquidate(h, n, l)),
-        2 => (0..PEOPLE + BOXES, 3..60i128, ledgers()).prop_map(|(h, n, l)| Op::Crash(h, n, l)),
-        3 => (1..3u32, ledgers()).prop_map(|(kind, l)| Op::Sell(kind, l)),
-        8 => prop_oneof![
+        4 => (0..PEOPLE + BOXES, 3..80i128, ledgers()).prop_map(|(h, n, l)| Op::Crash(h, n, l)),
+        1 => ledgers().prop_map(Op::Earn),
+        10 => prop_oneof![
             3 => (1..12u32, percent(), percent()).prop_map(|(n, a, b)| Op::Rounds(n, a, b)),
-            5 => (6..15u32).prop_map(|n| Op::Rounds(n, 100, 100)),
+            7 => (6..15u32).prop_map(|n| Op::Rounds(n, 100, 100)),
         ],
         1 => (1..2_000u64).prop_map(Op::Wait),
     ]
@@ -99,11 +100,16 @@ fn run(rest: u32, ops: List<Op>) -> Result<[u32; 11], TestCaseError> {
         .iter()
         .map(|who| open(&t, &who.address))
         .collect();
+    // Loans near the limit in the boxes, and enough beside them to buy what is liquidated.
     let own = [(SUPPLY_COLLATERAL, &t.w.xlm, 2_000)];
+    let start = [
+        (SUPPLY_COLLATERAL, &t.w.ustry, 1_000),
+        (BORROW, &t.w.usdc, 600),
+    ];
     for (i, who) in people.iter().enumerate() {
         assert_eq!(t.through(who, &own), DONE);
         if i < BOXES {
-            assert_eq!(ask(&t, &boxes[i], who, Through, &own), Ok(()));
+            assert_eq!(ask(&t, &boxes[i], who, Through, &start), Ok(()));
         }
     }
     let holders: List<Address> = (people.iter().map(|who| who.address.clone()))
@@ -116,13 +122,20 @@ fn run(rest: u32, ops: List<Op>) -> Result<[u32; 11], TestCaseError> {
             .map(|who| t.assets().map(|asset| t.w.balance(who, asset)));
         All(positions, coins.collect())
     };
-    let name = |list: &List3, whose: usize| -> List<_> {
-        list.iter()
-            .map(|(kind, asset, n)| match *kind {
-                DELETE_AUCTION => (*kind, holders[whose].clone(), 0),
-                _ => (*kind, t.assets()[*asset].clone(), *n),
-            })
-            .collect()
+    // What leaves, and what is paid back, is something that the position has, if possible.
+    let name = |list: &List3, p: &pool::Positions| -> List<_> {
+        let one = |(kind, asset, n): &(u32, usize, i128)| {
+            let held = match *kind {
+                WITHDRAW => p.supply.keys(),
+                WITHDRAW_COLLATERAL => p.collateral.keys(),
+                REPAY => p.liabilities.keys(),
+                _ => Vec::new(e),
+            };
+            let i = held.get(*asset as u32 % held.len().max(1));
+            let asset = i.map_or(*asset, |i| i as usize);
+            (*kind, t.assets()[asset].clone(), *n)
+        };
+        list.iter().map(one).collect()
     };
     // The test's own prices of USTRY, and when they came.
     let mut price = (100i128, 100i128, e.ledger().timestamp());
@@ -145,12 +158,16 @@ fn run(rest: u32, ops: List<Op>) -> Result<[u32; 11], TestCaseError> {
                     Op::Ask(who, boxed, door, list) => {
                         let boxed = *boxed && *who < BOXES;
                         let own = if boxed { PEOPLE + who } else { *who };
-                        (*who, boxed, *door, name(list, own))
+                        (*who, boxed, *door, name(list, &before.0[own]))
                     }
                     Op::Buy(who, boxed, door, kind, n) => {
                         let of = |i: &usize| pool.try_get_auction(&0, &holders[*i]).is_ok();
                         let one = (0..holders.len()).rfind(|i| *kind == 6 && of(i));
                         sold = one;
+                        if *kind == 7 {
+                            auction(&t, 1, fund, 100);
+                            e.ledger().with_mut(|l| l.sequence_number += 101);
+                        }
                         let whose = one.map_or(fund, |i| &holders[i]).clone();
                         let boxed = *boxed && *who < BOXES;
                         (*who, boxed, *door, std::vec![(*kind, whose, *n)])
@@ -183,7 +200,7 @@ fn run(rest: u32, ops: List<Op>) -> Result<[u32; 11], TestCaseError> {
                 }
                 seen[2] += 1;
                 let (thief, b) = (people[*thief], &boxes[*whose]);
-                let list = name(list, PEOPLE + whose);
+                let list = name(list, &before.0[PEOPLE + whose]);
                 let list: List<_> = list.iter().map(|(k, a, n)| (*k, a, *n)).collect();
                 let me = &thief.address;
                 let requests = t.requests(&list);
@@ -206,6 +223,8 @@ fn run(rest: u32, ops: List<Op>) -> Result<[u32; 11], TestCaseError> {
                 prop_assert!(failed, "a thief: {:?}", op);
             }
             Op::Collect(whose, asset) => {
+                let there = before.1[PEOPLE + whose].iter().position(|n| *n > 0);
+                let asset = &there.unwrap_or(*asset);
                 let r = collect(&boxes[*whose], people[*whose], t.assets()[*asset], &[]);
                 prop_assert_eq!(r, Ok(()));
                 seen[3] += (before.1[PEOPLE + whose][*asset] > 0) as u32;
@@ -232,11 +251,9 @@ fn run(rest: u32, ops: List<Op>) -> Result<[u32; 11], TestCaseError> {
                 auction(&t, 0, &holders[*whose], 100);
                 e.ledger().with_mut(|l| l.sequence_number += ledgers);
             }
-            Op::Sell(kind, ledgers) => {
-                if *kind == 2 {
-                    earn(&t, 1_000);
-                }
-                auction(&t, *kind, fund, 100);
+            Op::Earn(ledgers) => {
+                earn(&t, 1_000);
+                auction(&t, 2, fund, 100);
                 e.ledger().with_mut(|l| l.sequence_number += ledgers);
             }
             Op::Rounds(n, a, b) => {
