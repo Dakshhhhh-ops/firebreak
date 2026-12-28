@@ -281,7 +281,7 @@ cargo test -p firebreak-door
 
 This runs Blend's deployed pool code, our policy engine and the lock together. The calls of borrowers and liquidators carry real signatures. One test makes random calls in random order and checks after each that the number reads closed, that nobody in debt borrowed or withdrew collateral at an abnormal price, and that no hour went above the ceiling.
 
-We also put 61 mistakes into the lock, one at a time, and a test catches each one. Some got past our first tests, so we added tests. [Every mistake](../scripts/mutants/README.md#the-lock).
+We also put 61 mistakes into the lock, one at a time, and a test catches each one. They go into the earlier lock, the build without `worst-price`; [worst-price.ts](../scripts/mutants/worst-price.ts) puts them and the new rule's own into the current lock. Some got past our first tests, so we added tests. [Every mistake](../scripts/mutants/README.md#the-lock).
 
 The same tests on the built contract files:
 

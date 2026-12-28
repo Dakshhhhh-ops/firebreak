@@ -10,11 +10,11 @@ Passing tests only mean something if they fail when the code is wrong. So we put
 | The lock | 61 | 61 | 0 | 0 | 0 | 0 |
 | The switch | 39 | 39 | 0 | 0 | 0 | 0 |
 
-Run from 2026-12-24T01:31Z to 2026-12-27T20:52Z (UTC), on commit `aaf1fa2` and `c7da9e7`, plus the tests we added for the mistakes nobody noticed at first. The raw results on the final contract code are in `scripts/mutants/results.jsonl`; the first core run was on an earlier round and is not in there.
+Run from 2026-12-24T01:31Z to 2026-12-28T22:27Z (UTC), on commit `aaf1fa2` and `259c488`, plus the tests we added for the mistakes nobody noticed at first. The raw results on the final contract code are in `scripts/mutants/results.jsonl`; the first core run was on an earlier round and is not in there.
 
 We picked the 154 mistakes by hand. The counts say how the tests do on these. They are not a coverage figure. A mistake that doesn't compile or times out doesn't count as caught. The named test is the first one that failed; others may fail too.
 
-Before any result counts, the unbroken code has to pass and a known mistake has to be caught. A mistake that gets past the native tests also has to get past the same tests on the built WASMs. Run it with `node scripts/mutants/run.ts`: it works on a copy and never changes the repo's contracts. The parts of the lock and of the switch run on GitHub's machines, with [this workflow](../../.github/workflows/mutants.yml). The list is `scripts/mutants/list.ts`, and the script writes this file.
+Before any result counts, the unbroken code has to pass and a known mistake has to be caught. A mistake that gets past the native tests also has to get past the same tests on the built WASMs. Run it with `node scripts/mutants/run.ts`: it works on a copy and never changes the repo's contracts. The parts of the lock and of the switch run on GitHub's machines, with [this workflow](../../.github/workflows/mutants.yml). The lock's go into the earlier lock, the build without `worst-price` (`--no-default-features`). The current lock gets them too, with its own rule's mistakes, from [worst-price.ts](worst-price.ts). The list is `scripts/mutants/list.ts`, and the script writes this file.
 
 ## Nobody noticed at first
 
@@ -35,8 +35,8 @@ Before any result counts, the unbroken code has to pass and a known mistake has 
 - **D09. The asset of a flash loan that stays as a debt is not judged.** A missing test. New collateral, new loans and old debts were tried with a bad price, the asset of a flash loan was not. Now caught by `door: prices::every_asset_held_or_asked_for_counts_and_no_other`.
 - **D37. A borrower may end up with an asset that nobody judged.** With Blend it changes nothing. Blend gives nobody a debt or collateral that the request does not name, and the lock judges all of those before it opens. The line is a second lock, for a pool that behaves in another way. A test with a made-up pool now checks it. Now caught by `door: prices::a_debt_that_the_request_does_not_name_fails`.
 - **D46. A flash loan beside an auction goes unseen.** A missing test. A loan and a withdrawal beside an auction were tried, a flash loan was not. Now caught by `door: blend::a_liquidator_who_keeps_the_debt_needs_the_door`.
-- **S33. Anybody can send requests past the lock.** A missing test, but no way to a loan: the switch closes the pool before it passes anything on. The test tried strangers, and nobody who had signed for all that the pool itself asks. Now caught by `switch: owners::only_the_door_gets_in`.
-- **S35. Anybody can ask for a flash loan past the lock.** The same missing test, and no way to a loan either: the switch closes the pool first. Now caught by `switch: owners::only_the_door_gets_in`.
+- **S33. Anybody can send requests past the door.** A missing test, but no way to a loan: the switch closes the pool before it passes anything on. The test tried strangers, and nobody who had signed for all that the pool itself asks. Now caught by `switch: owners::only_the_door_gets_in`.
+- **S35. Anybody can ask for a flash loan past the door.** The same missing test, and no way to a loan either: the switch closes the pool first. Now caught by `switch: owners::only_the_door_gets_in`.
 
 ## The rule (firebreak-core)
 
@@ -190,16 +190,16 @@ Before any result counts, the unbroken code has to pass and a known mistake has 
 | D02 | The pool may use a price that nobody judged. | caught by `door: prices::decimals_are_converted` |
 | D03 | A gap of exactly the allowed size is refused. | caught by `door: prices::the_price_the_pool_uses_must_be_the_judged_one` |
 | D04 | One feed alone is enough, so a bad price that is held for 50 minutes gets through. | caught by `door: prices::the_engines_rule_alone_would_let_the_patient_attacker_through` |
-| D05 | When a required second source is silent, the refusal names the wrong reason. | caught by `door: prices::without_a_second_source_nothing_passes` |
+| D05 | When a required second source is silent, the refusal names the wrong reason. | caught by `door: compare::contracts_and_reference_agree_after_every_step` |
 | D06 | What the borrower already holds or owes is not judged. | caught by `door: attacks::a_blocker_can_borrow_the_collateral` |
 | D07 | Collateral that a request brings is not judged. | caught by `door: attacks::a_failure_that_is_caught_leaves_the_door_closed` |
 | D08 | The asset that is borrowed is not judged. | caught by `door: attacks::a_failure_that_is_caught_leaves_the_door_closed` |
 | D09 | The asset of a flash loan that stays as a debt is not judged. | caught by `door: prices::every_asset_held_or_asked_for_counts_and_no_other` |
 | D10 | The collateral that an auction brings is not judged. | caught by `door: blend::a_fill_is_judged_by_what_it_brings` |
-| D11 | A loan passes on an old price or on too little history. | caught by `door: prices::missing_stale_or_too_little_history_is_refused` |
+| D11 | A loan passes on an old price or on too little history. | caught by `door: attacks::collateral_that_counts_in_full_opens_the_pool` |
 | D12 | An abnormal price is reported as one that could not be judged. | caught by `door: attacks::a_false_high_price_ends_a_right_liquidation` |
-| D13 | A bad price also stops people who end without debt. | caught by `door: prices::a_request_that_ends_without_debt_is_never_refused` |
-| D14 | A refusal leaves no record on the ledger. | caught by `door: prices::a_bad_price_is_refused_and_recorded` |
+| D13 | A bad price also stops people who end without debt. | caught by `door: attacks::collateral_that_counts_in_full_opens_the_pool` |
+| D14 | A refusal leaves no record on the ledger. | caught by `door: compare::contracts_and_reference_agree_after_every_step` |
 | D15 | What left in the hour before is forgotten, so twice the limit per hour can leave within 60 minutes. | caught by `door: ceiling::a_blocker_pays_almost_nothing_and_the_owner_can_end_it` |
 | D16 | The hours never roll on, so a limit that was used up stays used up for about a day. | caught by `door: attacks::a_repayment_hides_no_debt_taken_over` |
 | D17 | New debt does not count against the limit per hour. | caught by `door: attacks::a_blocker_can_borrow_the_collateral` |
@@ -209,18 +209,18 @@ Before any result counts, the unbroken code has to pass and a known mistake has 
 | D21 | A debt taken over from an auction does not count, so with two false sources any debt moves onto worthless collateral at once. Our first version had this hole, and our own attack found it. | caught by `door: attacks::a_repayment_hides_no_debt_taken_over` |
 | D22 | A request that uses up exactly the limit is refused. | caught by `door: ceiling::the_ceiling_itself_is_allowed` |
 | D23 | Giving the pool back leaves it closed. | caught by `door: attacks::a_false_high_price_ends_a_right_liquidation` |
-| D24 | After giving the pool back, the lock still acts as if it were in charge. | caught by `door: attacks::giving_the_pool_back_to_the_door_itself_locks_nothing` |
+| D24 | After giving the pool back, the door still acts as if it were in charge. | caught by `door: attacks::giving_the_pool_back_to_the_door_itself_locks_nothing` |
 | D25 | Giving the pool back only offers the role, although the new admin signed too. | caught by `door: attacks::giving_the_pool_back_to_the_door_itself_locks_nothing` |
 | D26 | Installing again leaves an old offer open, so somebody can take over a closed pool later. | caught by `door: owner::installing_again_withdraws_an_open_offer` |
-| D27 | A pool that is already closed can be installed, and the number to go back to is lost. | caught by `door: owner::a_pool_that_is_already_closed_cannot_be_installed` |
+| D27 | A pool that is already closed can be installed, and the number to go back to is lost. | caught by `door: compare::contracts_and_reference_agree_after_every_step` |
 | D28 | Changing the number opens the pool for everybody. | caught by `door: owner::between_two_doors_the_pool_stays_closed` |
 | D29 | The new number of the owner is forgotten. | caught by `door: owner::between_two_doors_the_pool_stays_closed` |
 | D30 | Anybody can use the functions of the owner. | caught by `door: attacks::giving_the_pool_back_to_the_door_itself_locks_nothing` |
-| D31 | The borrower signs only the call to the pool, so that signature also works outside the lock. | caught by `door: attacks::a_blocker_can_borrow_the_collateral` |
-| D32 | The payer signs only the call to the pool, so that signature also works outside the lock. | caught by `door: attacks::a_repayment_hides_no_debt_taken_over` |
+| D31 | The borrower signs only the call to the pool, so that signature also works outside the door. | caught by `door: attacks::a_blocker_can_borrow_the_collateral` |
+| D32 | The payer signs only the call to the pool, so that signature also works outside the door. | caught by `door: attacks::a_repayment_hides_no_debt_taken_over` |
 | D33 | The owner can set a rule that never lets anything pass, because the asset has no second source. | caught by `door: owner::a_rule_needs_a_policy_with_a_second_source` |
-| D34 | Decimals are not converted, so a true price looks wrong. | caught by `door: prices::decimals_are_converted` |
-| D35 | A lock that is not in charge fails without saying why. | caught by `door: owner::before_installation_the_pool_is_as_it_was` |
+| D34 | Decimals are not converted, so a true price looks wrong. | caught by `door: compare::contracts_and_reference_agree_after_every_step` |
+| D35 | A door that is not in charge fails without saying why. | caught by `door: owner::before_installation_the_pool_is_as_it_was` |
 | D36 | An asset without a rule passes. | caught by `door: prices::an_asset_without_a_rule_or_a_policy_is_refused` |
 | D37 | A borrower may end up with an asset that nobody judged. | caught by `door: prices::a_debt_that_the_request_does_not_name_fails` |
 | D38 | Amounts are rounded down, so each loan can count up to one smallest unit less than its shares are worth. | caught by `door: attacks::a_repayment_hides_no_debt_taken_over` |
@@ -236,13 +236,13 @@ Before any result counts, the unbroken code has to pass and a known mistake has 
 | D48 | The limit is checked against this hour only, not together with the hour before. | caught by `door: ceiling::a_blocker_pays_almost_nothing_and_the_owner_can_end_it` |
 | D49 | A loan can hide behind a bad debt taken over from the insurance fund. | caught by `door: ceiling::a_bad_debt_taken_over_counts_like_a_loan` |
 | D50 | What a bad debt from the insurance fund brings is not judged. | caught by `door: ceiling::a_bad_debt_taken_over_counts_like_a_loan` |
-| D51 | If the role was offered to the owner by mistake, the lock closes a pool that it has no power over. Our own attack found this one, too. | caught by `door: owner::install_fails_if_the_role_was_offered_to_the_owner` |
+| D51 | If the role was offered to the owner by mistake, the door closes a pool that it has no power over. Our own attack found this one, too. | caught by `door: owner::install_fails_if_the_role_was_offered_to_the_owner` |
 | D52 | A loan at a false price passes if it comes with a deposit. | caught by `door: attacks::a_false_high_price_ends_a_right_liquidation` |
 | D53 | A flash loan at a false price passes. | caught by `door: attacks::one_loan_or_withdrawal_anywhere_in_a_list_is_judged` |
 | D54 | A loan counts as something that is brought in, so it passes at any price. | caught by `door: attacks::a_false_high_price_ends_a_right_liquidation` |
 | D55 | Collateral taken out counts as something that is brought in, so it leaves at any price. | caught by `door: attacks::one_loan_or_withdrawal_anywhere_in_a_list_is_judged` |
 | D56 | A debt can be taken over from an auction at any price. | caught by `door: blend::a_fill_is_judged_by_what_it_brings` |
-| D57 | While one source is wrong, a borrower can't end a liquidation, until the collateral is gone. An earlier version of the lock did that. | caught by `door: attacks::a_false_high_price_ends_a_right_liquidation` |
+| D57 | While one source is wrong, a borrower can't end a liquidation, until the collateral is gone. An earlier version of the door did that. | caught by `door: attacks::a_false_high_price_ends_a_right_liquidation` |
 | D58 | While a price is refused, a borrower can't end a liquidation by paying back. | caught by `door: attacks::a_liquidation_ends_at_any_price_as_without_the_door` |
 | D59 | While a price is refused, a borrower can't end a liquidation with more collateral. | caught by `door: attacks::a_liquidation_ends_at_any_price_as_without_the_door` |
 | D60 | While a price is refused, a list with a plain deposit in it needs more than the pool itself asks. | caught by `door: search::what_only_brings_something_passes_as_without_the_door` |
@@ -320,45 +320,45 @@ Before any result counts, the unbroken code has to pass and a known mistake has 
 
 | Id | What goes wrong | Result |
 |---|---|---|
-| S01 | The lock closes and the pool stays open, so anybody can borrow straight at the pool. | caught by `switch: limits::a_false_liquidation_is_cancelled_through_the_door` |
-| S02 | A pool that its owners froze rests on ice, where Blend's own rule can open it. | caught by `switch: owners::a_pool_that_was_never_opened_stays_shut` |
-| S03 | When Blend refuses to close the pool, the lock leaves it open and says nothing. | caught by `switch: limits::update_status_at_a_pool_on_ice` |
+| S01 | The door closes and the pool stays open, so anybody can borrow straight at the pool. | caught by `switch: attacks::a_door_of_another_pool_can_be_named_and_takes_nothing` |
+| S02 | A pool that its owners froze rests on ice, where Blend's own rule can open it. | caught by `switch: attacks::between_two_doors_nobody_borrows_if_the_owners_stop_the_pool_first` |
+| S03 | When Blend refuses to close the pool, the door leaves it open and says nothing. | caught by `switch: attacks::the_insurance_cannot_keep_the_pool_open_from_the_middle_of_a_loan` |
 | S04 | When Blend refuses to open a frozen pool, its owners get it back frozen, and nobody can deposit. | caught by `switch: owners::the_way_out_does_not_depend_on_the_insurance` |
-| S05 | While many of those who insure the pool want to leave, its owners can't take it back from the lock. | caught by `switch: limits::update_status_at_a_frozen_pool` |
+| S05 | While many of those who insure the pool want to leave, its owners can't take it back from the door. | caught by `switch: attacks::no_request_opens_the_frozen_pool_or_adds_debt_at_a_bad_price` |
 | S06 | A pool whose owners leave the status to Blend's own rule lends nothing any more. | caught by `switch: owners::blends_own_rule_decides_if_the_owners_want_that` |
 | S07 | The closed pool can rest at status 0, where anybody can borrow. | caught by `switch: owners::a_switch_never_rests_open` |
 | S08 | A switch can be deployed with any status for the closed pool, also an open one. | caught by `switch: owners::a_switch_never_rests_open` |
-| S09 | Anybody can replace the offer that the owners made. | caught by `switch: limits::a_false_liquidation_is_cancelled_through_the_door` |
-| S10 | Owners who sign the hand-over at somebody else's switch lose their status admin. | caught by `switch: owners::nothing_is_handed_over_halfway` |
-| S11 | A pool that its owners froze opens with the first request through the lock. | caught by `switch: owners::a_stop_by_the_owners_holds` |
-| S12 | The first request through the lock opens a pool that its owners never opened. | caught by `switch: owners::a_pool_that_was_never_opened_stays_shut` |
+| S09 | Anybody can replace the offer that the owners made. | caught by `switch: attacks::a_door_of_another_pool_can_be_named_and_takes_nothing` |
+| S10 | Owners who sign the hand-over at somebody else's switch lose their status admin. | caught by `switch: attacks::of_two_switches_only_one_is_in_charge` |
+| S11 | A pool that its owners froze opens with the first request through the door. | caught by `switch: attacks::between_two_doors_nobody_borrows_if_the_owners_stop_the_pool_first` |
+| S12 | The first request through the door opens a pool that its owners never opened. | caught by `switch: owners::a_pool_that_was_never_opened_stays_shut` |
 | S13 | A pool that Blend's own rule governs is held open from now on. | caught by `switch: owners::blends_own_rule_decides_if_the_owners_want_that` |
-| S14 | When a successor hands the pool to a lock, the former owners stay in command of it. | caught by `switch: owners::a_former_owner_has_no_say_left` |
-| S15 | Anybody can take the status admin, and with it the pool. | caught by `switch: owners::a_former_owner_has_no_say_left` |
-| S16 | Former owners can still choose where the pool rests, until the successor's lock is in charge. | caught by `switch: owners::a_former_owner_has_no_say_left` |
-| S17 | While the lock is in charge, the owners can't choose where the pool rests. | caught by `switch: owners::a_former_owner_has_no_say_left` |
-| S18 | Anybody can choose where the pool rests. | caught by `switch: others::a_token_or_a_receiver_finds_everything_busy` |
+| S14 | When a successor hands the pool to a door, the former owners stay in command of it. | caught by `switch: owners::a_former_owner_has_no_say_left` |
+| S15 | Anybody can take the status admin, and with it the pool. | caught by `switch: attacks::a_signature_that_covers_too_little_loses_nothing` |
+| S16 | Former owners can still choose where the pool rests, until the successor's door is in charge. | caught by `switch: attacks::between_two_doors_nobody_borrows_if_the_owners_stop_the_pool_first` |
+| S17 | While the door is in charge, the owners can't choose where the pool rests. | caught by `switch: attacks::between_two_doors_nobody_borrows_if_the_owners_stop_the_pool_first` |
+| S18 | Anybody can choose where the pool rests. | caught by `switch: attacks::between_two_doors_nobody_borrows_if_the_owners_stop_the_pool_first` |
 | S19 | The owners' choice where the pool rests counts only from the next request on. | caught by `switch: owners::the_owners_choose_where_the_pool_rests` |
-| S20 | A call of `close` says that it worked, although no lock is in charge and nothing is closed. | caught by `switch: owners::nothing_is_handed_over_halfway` |
+| S20 | A call of `close` says that it worked, although no door is in charge and nothing is closed. | caught by `switch: attacks::of_two_switches_only_one_is_in_charge` |
 | S21 | After Blend's own rule opened the pool, nobody can close it with a call. | caught by `switch: limits::update_status_at_a_pool_on_ice` |
-| S22 | Anybody can offer the role to themselves and take the pool. | caught by `switch: owners::only_the_door_gets_in` |
-| S23 | The role moves to somebody who has not agreed. | caught by `switch: owners::a_former_owner_has_no_say_left` |
-| S24 | A lock can close a pool whose status admin it didn't get, and never open it again. | caught by `switch: owners::nothing_is_handed_over_halfway` |
-| S25 | Somebody who was offered the status admin before the lock came can take it afterwards. | caught by `switch: owners::the_status_admin_waits_for_a_new_owner_who_has_not_signed` |
-| S26 | The owners get the role back, but not the status admin. | caught by `switch: owners::a_former_owner_has_no_say_left` |
+| S22 | Anybody can offer the role to themselves and take the pool. | caught by `switch: attacks::two_owners_pass_the_pool_on_in_any_order` |
+| S23 | The role moves to somebody who has not agreed. | caught by `switch: attacks::a_signature_that_covers_too_little_loses_nothing` |
+| S24 | A door can close a pool whose status admin it didn't get, and never open it again. | caught by `switch: attacks::of_two_switches_only_one_is_in_charge` |
+| S25 | Somebody who was offered the status admin before the door came can take it afterwards. | caught by `switch: owners::the_status_admin_waits_for_a_new_owner_who_has_not_signed` |
+| S26 | The owners get the role back, but not the status admin. | caught by `switch: attacks::a_second_pool_on_the_same_status_admin_loses_its_stop` |
 | S27 | Anybody can open the pool with one call. | caught by `switch: owners::only_the_door_gets_in` |
 | S28 | A change of another pool setting is reported as done, and nothing happened. | caught by `switch: owners::everything_but_the_status_is_refused` |
 | S29 | Any other number opens the pool, also one that is meant to keep it closed. | caught by `switch: owners::everything_but_the_status_is_refused` |
 | S30 | Anybody can stop the pool, or lift a stop by its owners. | caught by `switch: owners::only_the_door_gets_in` |
-| S31 | A stop by the owners ends at once. | caught by `switch: owners::a_pool_that_was_never_opened_stays_shut` |
-| S32 | When the owners end their stop, the pool stands open until the next request. | caught by `switch: owners::blends_own_rule_decides_if_the_owners_want_that` |
-| S33 | Anybody can send requests past the lock. | caught by `switch: owners::only_the_door_gets_in` |
-| S34 | After Blend's own rule opened the pool, the lock pays a loan at a false price. | caught by `switch: limits::update_status_at_a_pool_on_ice` |
-| S35 | Anybody can ask for a flash loan past the lock. | caught by `switch: owners::only_the_door_gets_in` |
-| S36 | After Blend's own rule opened the pool, the lock pays a flash loan at a false price. | caught by `switch: limits::update_status_at_a_pool_on_ice` |
+| S31 | A stop by the owners ends at once. | caught by `switch: attacks::between_two_doors_nobody_borrows_if_the_owners_stop_the_pool_first` |
+| S32 | When the owners end their stop, the pool stands open until the next request. | caught by `switch: attacks::a_frozen_pool_stays_frozen_whatever_the_insurance_does` |
+| S33 | Anybody can send requests past the door. | caught by `switch: owners::only_the_door_gets_in` |
+| S34 | After Blend's own rule opened the pool, the door pays a loan at a false price. | caught by `switch: attacks::no_request_opens_the_pool_on_ice_or_adds_debt_at_a_bad_price` |
+| S35 | Anybody can ask for a flash loan past the door. | caught by `switch: owners::only_the_door_gets_in` |
+| S36 | After Blend's own rule opened the pool, the door pays a flash loan at a false price. | caught by `switch: limits::update_status_at_a_pool_on_ice` |
 | S37 | A change that a status admin can't make is reported as done. | caught by `switch: owners::everything_but_the_status_is_refused` |
-| S38 | Owners who name somebody else's lock by mistake give their pool away. | caught by `switch: owners::nothing_is_handed_over_halfway` |
-| S39 | If the old lock gives the pool straight to a successor's lock, the former owners can still choose where it rests. | caught by `switch: owners::a_former_owner_has_no_say_left` |
+| S38 | Owners who name somebody else's door by mistake give their pool away. | caught by `switch: attacks::an_offer_to_a_strange_door_can_be_taken_back_until_it_is_used` |
+| S39 | If the old door gives the pool straight to a successor's door, the former owners can still choose where it rests. | caught by `switch: attacks::between_two_doors_nobody_borrows_if_the_owners_stop_the_pool_first` |
 
 <details><summary>The exact changes</summary>
 

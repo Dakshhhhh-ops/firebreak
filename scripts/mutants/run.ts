@@ -351,7 +351,7 @@ function proven(what: Suite | OnWasm): Promise<void> {
 
 function writeTable() {
   const results = loadResults();
-  const names: Record<Suite, string> = { core: 'The rule (firebreak-core)', guardian: 'The guardian', policy: 'The policy engine', door: 'The price door', switch: 'The switch' };
+  const names: Record<Suite, string> = { core: 'The rule (firebreak-core)', guardian: 'The guardian', policy: 'The policy engine', door: 'The lock', switch: 'The switch' };
   const all = Object.keys(names) as Suite[];
   const of = (s: Suite) => MUTANTS.filter((m) => m.suite === s);
   const count = (s: Suite, o?: Verdict['outcome']) => of(s).filter((m) => results.get(m.id)?.outcome === o).length;
@@ -382,10 +382,10 @@ function writeTable() {
     ...all.map((s) => `| ${names[s]} | ${of(s).length} | ${count(s, 'caught')} | ${count(s, 'survived')} | ${count(s, 'invalid')} | ${count(s, 'timed out')} | ${count(s)} |`),
     '',
     ...(runs.length ? [`Run from ${runs[0].at} to ${runs.at(-1)!.at} (UTC), on commit ${commits.map((c) => `\`${c}\``).join(' and ')}, plus the tests we added for the mistakes nobody noticed at first.${plus} The raw results on the final contract code are in \`scripts/mutants/results.jsonl\`; the first core run was on an earlier round and is not in there.`, ''] : []),
-    ...(count('door') + count('switch') ? ["The mistakes in the price door and in the switch have to be put into version 2 of the door and into the present switch. Results from the versions before don't count here.", ''] : []),
+    ...(count('door') + count('switch') ? ["The mistakes in the lock and in the switch have to be put into version 2 of the door and into the present switch. Results from the versions before don't count here.", ''] : []),
     `We picked the ${MUTANTS.length} mistakes by hand. The counts say how the tests do on these. They are not a coverage figure. A mistake that doesn\'t compile or times out doesn\'t count as caught. The named test is the first one that failed; others may fail too.`,
     '',
-    'Before any result counts, the unbroken code has to pass and a known mistake has to be caught. A mistake that gets past the native tests also has to get past the same tests on the built WASMs. Run it with `node scripts/mutants/run.ts`: it works on a copy and never changes the repo\'s contracts. The parts of the price door and of the switch run on GitHub\'s machines, with [this workflow](../../.github/workflows/mutants.yml). The list is `scripts/mutants/list.ts`, and the script writes this file.',
+    'Before any result counts, the unbroken code has to pass and a known mistake has to be caught. A mistake that gets past the native tests also has to get past the same tests on the built WASMs. Run it with `node scripts/mutants/run.ts`: it works on a copy and never changes the repo\'s contracts. The parts of the lock and of the switch run on GitHub\'s machines, with [this workflow](../../.github/workflows/mutants.yml). The lock\'s go into the earlier lock, the build without `worst-price` (`--no-default-features`). The current lock gets them too, with its own rule\'s mistakes, from [worst-price.ts](worst-price.ts). The list is `scripts/mutants/list.ts`, and the script writes this file.',
     '',
     '## Nobody noticed at first',
     '',
