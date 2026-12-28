@@ -1,6 +1,6 @@
 [package]
 name = "firebreak-proofs"
-description = "Machine-checked proofs about the rule and the price door's arithmetic. Empty without Kani, see docs/PROOFS.md"
+description = "Machine-checked proofs about the rule and the price door's arithmetic. Empty without Kani, see crates/firebreak-proofs/README.md"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

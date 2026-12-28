@@ -29,11 +29,11 @@ The pool in February was YieldBlox. New loans [stopped](https://stellar.expert/e
 
 ## How it works
 
-The lock keeps the pool closed with one of Blend's own settings. It opens the pool for one loan at a time, after two price sources agree. Check and loan are one transaction, so no bot has to be faster than the attacker. The owners also set a ceiling: how much may leave in an hour, whatever the price says. [Step by step](docs/DOOR.md#how-it-works)
+The lock keeps the pool closed with one of Blend's own settings. It [opens the pool for one loan at a time](docs/DOOR.md#how-it-works), after two price sources agree. Check and loan are one transaction, so no bot has to be faster than the attacker. The owners also set a ceiling: how much may leave in an hour, whatever the price says.
 
 ## What it can't do
 
-- It doesn't replace a better price feed. In a new pool that [comes first](docs/WHY-NOT-A-FEED.md), because it costs less and no app has to change. The lock then limits the loss when most of its sources are wrong together. An open pool can't change its feed.
+- It doesn't replace a better price feed. In a new pool that [comes first](docs/WHY-NOT-A-FEED.md), because it costs less and no app has to change. The lock then limits the loss when most of its sources are wrong. An open pool can't change its feed.
 - Two false price sources get past it, up to the ceiling. The ceiling stops honest people too. Anybody can use it up, and then new loans wait an hour or two.
 - Apps have to change. With [our library of 193 lines](packages/adapter/README.md) Blend's own web app needs 8 added lines. It isn't on npm, and nobody at Blend asked for it or reviewed it. It doesn't help at the two pools that lend today, where [17 contracts](eval/real-loans/README.md#who-borrowed-and-through-what) would have to change.
 - At those two pools it checks new loans only. **People already in debt can still [take collateral out](docs/DOOR.md#what-the-switch-leaves-open) at a false price.**
@@ -55,8 +55,9 @@ bash scripts/verify.sh     # our records: 1643 ok, 0 failed
 
 - February again, in a test: with the token issuer's own price as second source, the lock [refuses both false prices of that night](eval/second-sources/README.md#the-token-of-february). We chose that source afterwards.
 - 118,800 systematic calls at a false price, on Blend's own pool code: no new loan stayed open, and nobody in debt got collateral out. GitHub marks [that run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52169658305) as failed, for a wrong set-up in one other test.
-- About every hour a program runs our price check on each new loan at the two pools that lend, and [shows the answers](https://firebreak-stellar.vercel.app/#/door/real-loans). Nobody there uses the lock. The loans were made without it.
-- Until 12 January 2027 a program attacks two such pools about every five minutes:
+- 912 real loans: the price check would have passed 874. The other 38 it could not judge, and the lock would refuse those. 760 were repaid in the same transaction.
+- About every hour a program runs that check on [each new loan](https://firebreak-stellar.vercel.app/#/door/real-loans) at the two pools that lend. They don't use the lock.
+- Until 12 January 2027 a program attacks two of our test pools about every five minutes:
 
 [![Attacks that the pool with the lock has paid so far](https://raw.githubusercontent.com/Dakshhhhh-ops/firebreak/attack-log/badge.svg)](https://github.com/Dakshhhhh-ops/firebreak/tree/attack-log)
 
@@ -68,12 +69,11 @@ bash scripts/verify.sh     # our records: 1643 ok, 0 failed
 
 **Then the two that lend,** BLNT Fixed and Fixed v2.1, with a small helper contract. Neither has agreed to anything. We tell the owners of Fixed v2.1 to wait for an audit. [Pool by pool](docs/WHO-NEEDS-IT.md)
 
-## Real, stand-in, missing
+## Real and stand-in
 
 | | |
 |---|---|
 | Real | February's [prices, loans and times](docs/DETAILS.md#the-incident-22-feb-2026-utc), the pools' [code](vendor/README.md), and every [test transaction](docs/PROOF.md) |
 | Stand-in | [Prices and money](docs/DETAILS.md#testnet) are ours. We play lender, attacker and bot |
-| Missing | An outside audit, and a pool on the main network that uses Firebreak |
 
 [All pages](docs/README.md) · Built for [Stellar Hacks: Full Orbit](https://dorahacks.io/hackathon/stellar-hacks-full-orbit), [first commit](https://github.com/Dakshhhhh-ops/firebreak/compare/76d0d49...main) 15 December 2026, 22:51 UTC · MIT licence, except other teams' files in [vendor/](vendor) and eval/
