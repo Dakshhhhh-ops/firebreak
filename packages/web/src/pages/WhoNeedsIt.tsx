@@ -15,13 +15,14 @@ const LOCK: Record<Pool["lock"], string> = {
 export function WhoNeedsIt({ needs: n }: { needs: Needs | null }) {
   if (!n) return null;
   const lending = n.pools.filter((p) => p.lends), fits = lending.filter((p) => p.lock.startsWith("door")).length;
+  const day = date(Date.parse(n.read_at) / 1000);
   const others = [false, null].flatMap((lends) => (Object.keys(LOCK) as Pool["lock"][]).map((lock) => ({ lends, lock, k: n.pools.filter((p) => p.lends === lends && p.lock === lock).length }))).filter((x) => x.k > 0);
   return (
     <section className="story-section lead-story needs">
-      <div><p className="tour-tag">Stellar mainnet · {date(Date.parse(n.read_at) / 1000)}</p><h2>Who needs it?</h2></div>
+      <div><p className="tour-tag">Stellar mainnet · {day}</p><h2>Who needs it?</h2></div>
       <div>
         <p>Since 2020 wrong prices took ${(n.usd / 1e6).toFixed(1)} million from {n.protocols} lending protocols, in {n.cases} cases. Calculated afterwards, and if each price had been stored every five minutes, our rule would have refused {n.refused} of the {n.largest} largest. <a href={`${REPO}eval/attacks-elsewhere/README.md`}>Every case</a></p>
-        <p>On Stellar {count(lending.length, "pool")} of this kind {lending.length === 1 ? "lends" : "lend"} today. In our tests on their code the lock fits {fits === lending.length && fits === 2 ? "both" : `${fits} of them`}. No pool uses it. <a href={`${REPO}docs/WHO-NEEDS-IT.md`}>Pool by pool</a></p>
+        <p>On Stellar {count(lending.length, "pool")} on Blend's code lent on {day}. In our tests the lock fits {fits === lending.length && fits === 2 ? "both" : `${fits} of them`}. No pool uses it. <a href={`${REPO}docs/WHO-NEEDS-IT.md`}>Pool by pool</a></p>
         <table>
           <thead><tr><th scope="col">Pool</th><th scope="col">New loans</th><th scope="col">Our lock</th></tr></thead>
           <tbody>
