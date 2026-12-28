@@ -81,14 +81,14 @@ function attackBlock(d: DoorRecord): string[] {
   const alt = `The same false price hits two equal lending pools. Before it, both pay an honest loan of ${honest}. At the false price the pool without Firebreak pays the attacker's loans of ${asked.join(', ')}, together ${got('open')}. The pool with Firebreak refuses all of them, so the attacker gets ${got('door')}. The last loan is transaction ${last.open.tx.hash} on the pool without it and ${last.door.tx.hash} on the pool with it.`;
   return [
     `<picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/img/attack-still.svg"><img src="docs/img/attack.svg" width="700" alt="${alt}"></picture>`, '',
-    `The last loan, ${asked.at(-1)}: ${link('paid', last.open.tx)} without Firebreak, ${link('refused', last.door.tx)} with it. **What still gets past the door:** once its second price source was false too, it ${link(`paid ${dollars(run.loss.usd)}`, run.loss.tx)} for collateral worth ${dollars(Number(d.collateral) / 1e7 * d.prices.normal)}.`, '',
+    `The last loan, ${asked.at(-1)}: ${link('paid', last.open.tx)} without Firebreak, ${link('refused', last.door.tx)} with it. **What still gets past the lock:** once its second price source was false too, it ${link(`paid ${dollars(run.loss.usd)}`, run.loss.tx)} for collateral worth ${dollars(Number(d.collateral) / 1e7 * d.prices.normal)}.`, '',
     '<details><summary>Every loan with its transaction</summary>', '',
     `| Who asks for how much | ${pool('open')} | ${pool('door')} |`, '|---|---|---|',
     `| An honest user, ${honest} at the normal price | ${link('paid', run.honest.open)} | ${link('paid', run.honest.door.tx)} |`,
     ...run.loans.map((l, i) => `| The attacker, ${asked[i]} at the false price | ${link('paid', l.open.tx)} | ${link('refused', l.door.tx)} |`),
     `| **The attacker got** | **${got('open')}** | **${got('door')}** |`,
-    `| What still gets past the door: ${dollars(run.loss.usd)} for collateral worth ${dollars(Number(d.collateral) / 1e7 * d.prices.normal)}, once its second price source is false too | not asked | **${link('paid', run.loss.tx)}** |`, '',
-    `Recorded on ${day(run.from)}, ${run.from.slice(11, 16)} to ${run.to.slice(11, 16)} UTC, on Stellar's test network, where tokens are worth nothing, at 1/${Math.round(Number(d.loans[0].february_amount) / (Number(d.loans[0].amount) / 1e7))} of February's amounts. We ${link('set the false price', run.false_price)}. No bot was running, and nobody sent a stop. "Refused" is the door's own answer: the transaction went through and moved no money. Straight at the pool, past the door, the same loans failed (${run.loans.map((l, i) => link(`${i + 1}`, l.straight.tx)).join(', ')}).`, '',
+    `| What still gets past the lock: ${dollars(run.loss.usd)} for collateral worth ${dollars(Number(d.collateral) / 1e7 * d.prices.normal)}, once its second price source is false too | not asked | **${link('paid', run.loss.tx)}** |`, '',
+    `Recorded on ${day(run.from)}, ${run.from.slice(11, 16)} to ${run.to.slice(11, 16)} UTC, on Stellar's test network, where tokens are worth nothing, at 1/${Math.round(Number(d.loans[0].february_amount) / (Number(d.loans[0].amount) / 1e7))} of February's amounts. We ${link('set the false price', run.false_price)}. No bot was running, and nobody sent a stop. "Refused" is the lock's own answer: the transaction went through and moved no money. Straight at the pool, past the lock, the same loans failed (${run.loans.map((l, i) => link(`${i + 1}`, l.straight.tx)).join(', ')}).`, '',
     '</details>',
   ];
 }
@@ -206,7 +206,7 @@ function facts(): string[] {
     // Not in a file of ours. Checked by hand, and each has its link or command and its row in CLAIMS.md.
     '514 payments', '27 February 2026', '59,619,554.85 XLM', '982,541.44 USDC', '13,323.03 EURC', '59,329,560.1 XLM', '22 December 2026', '24 December 2026', '$120,000', '$42,500', 'July 2026', '9 November 2026',
     '28 December, 01:31 UTC', '4 November', '10 November 2026', '27 December 2026', '15 December 2026, 22:51 UTC', 'at most 10% a round', 'after 10 to 20 minutes', 'all 69 rounds', 'all 83 tests pass', 'all 61 mistakes', '13 claims', '13 passed, 0 failed', '5,000 sUSD', '1 recorded but not checked', '36 transactions',
-    'Node 22.18', '10 to 20 seconds', 'About 4 minutes', '75 s', '15 s', '100 s', '2 to 3 minutes', '2 minutes there', '1 s', '2 s once built',
+    'Node 22.18', '10 to 20 seconds', 'About 4 minutes', '1 to 2 minutes', 'then 1 to 2', '15 s', '100 s', '40 more for the install', 'within 8 seconds', '2 to 3 minutes', '2 minutes there', '1 s', '2 s once built',
   ];
 }
 /** Without the blocks that this script writes. They are compared as a whole. */
