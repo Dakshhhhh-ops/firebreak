@@ -1,15 +1,19 @@
-// Counts what became of the mistakes that cargo-mutants planted in the contracts: eval/planted-bugs/README.md
-//   node scripts/planted-bugs/count.ts parts                       the list of jobs, for the workflow
-//   node scripts/planted-bugs/count.ts part <target> <number> <mutants.out>   one part's results, a line for each mistake
+// Counts what became of the mistakes that two tools planted in our code: eval/planted-bugs/README.md
+//   node scripts/planted-bugs/count.ts table                       adds up eval/planted-bugs/raw/ into results.json and the README
+//   node scripts/planted-bugs/count.ts check                       fails if those two say anything else than the raw results
+// For the workflows:
+//   node scripts/planted-bugs/count.ts parts                       the list of jobs
+//   node scripts/planted-bugs/count.ts part <target> <number> <mutants.out>   one part of a contract, a line for each mistake
+//   node scripts/planted-bugs/count.ts js <package> <report>       the same from Stryker's report
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 export interface Run { target: string; package: string; features?: string; parts: number; only?: string }
 /** `noticed`: a test failed. `hung`: the tests didn't come to an end in time. `missed`: every test passed. */
 export type Fate = 'noticed' | 'missed' | 'did not compile' | 'hung';
 export interface Line { mistake: string; fate: Fate; test?: string }
-export interface Head { target: string; part: number; tests: number; source: Record<string, string>; commit: string; tool: string }
+export interface Head { target: string; part: number; parts: number; planted: number; tests: number; source: Record<string, string>; commit: string; tool: string }
 
 const FATE: Record<string, Fate> = {
   CaughtMutant: 'noticed', MissedMutant: 'missed', Unviable: 'did not compile', Timeout: 'hung',
@@ -39,12 +43,96 @@ function part(target: string, number: number, dir: string): string[] {
   const missing = planted.filter((m) => !lines.some((l: Line) => l.mistake === m.name));
   if (missing.length || lines.length !== planted.length) throw new Error(`${missing.length} of ${planted.length} have no result`);
   const head: Head = {
-    target, part: number,
+    target, part: number, parts: runs.find((r) => r.target === target)!.parts, planted: planted.length,
     tests: Number(log(first).match(/Summary \[[^\]]*\]\s+(\d+) tests? run: \1 passed/)![1]),
     source: Object.fromEntries([...new Set(planted.map((m) => m.file))].sort().map((f) => [f, sha256(f)])),
     commit: process.env.GITHUB_SHA ?? 'local', tool: `cargo-mutants ${cargo_mutants_version}`,
   };
   return [head, ...lines].map((l) => JSON.stringify(l));
+}
+
+/** Stryker's names. Code that no test runs is `missed`, like code whose tests all pass. */
+const JS_FATE: Record<string, Fate> = {
+  Killed: 'noticed', Survived: 'missed', NoCoverage: 'missed', Timeout: 'hung', CompileError: 'did not compile', RuntimeError: 'did not compile',
+};
+function js(name: string, report: string): string[] {
+  const { files, testFiles = {}, framework } = JSON.parse(readFileSync(report, 'utf8'));
+  const names = new Map(Object.values<any>(testFiles).flatMap((f) => f.tests.map((t: any) => [t.id, t.name])));
+  const lines = Object.entries<any>(files).flatMap(([file, { mutants }]) => mutants.map((m: any): Line => {
+    const { line, column } = m.location.start, fate = JS_FATE[m.status];
+    if (!fate) throw new Error(`unknown outcome ${m.status}: ${m.statusReason}`);
+    const instead = m.replacement.replace(/\s+/g, ' ').slice(0, 120);
+    const end = `${m.location.end.line}:${m.location.end.column}`;
+    return { mistake: `packages/${name}/${file}:${line}:${column}-${end}: ${m.mutatorName}: ${instead}`, fate, test: fate === 'noticed' ? names.get(m.killedBy?.[0]) : undefined };
+  }));
+  const head: Head = {
+    target: `js-${name}`, part: 0, parts: 1, planted: lines.length, tests: names.size,
+    source: Object.fromEntries(Object.keys(files).sort().map((f) => [`packages/${name}/${f}`, sha256(`packages/${name}/${f}`)])),
+    commit: process.env.GITHUB_SHA ?? 'local', tool: `Stryker ${framework?.version ?? '10.3.0'}`,
+  };
+  return [head, ...lines].map((l) => JSON.stringify(l));
+}
+
+// ---- adding up
+
+const folder = join(root, 'eval/planted-bugs');
+/** Why a mistake that no test noticed changes nothing. `like` is a pattern for its name. */
+interface Reason { target: string; like: string; reason: string; built?: false }
+interface Row { planted: number; noticed: number; hung: number; same: number; not_in_this_build: number; did_not_compile: number; missed: number }
+
+export function addUp(texts: string[], reasons: Reason[]) {
+  const wrong: string[] = [], used = new Set<Reason>();
+  const targets: Record<string, Row & { tests: number; source: Head['source']; commits: string[]; tool: string; explained: { mistake: string; reason: string }[]; nobody_noticed: string[] }> = {};
+  const parts = texts.map((t) => t.trim().split('\n').map((l) => JSON.parse(l)) as [Head, ...Line[]]);
+  for (const name of [...new Set(parts.map(([h]) => h.target))].sort()) {
+    const own = parts.filter(([h]) => h.target === name), [first] = own[0];
+    const numbers = own.map(([h]) => h.part).sort((a, b) => a - b).join();
+    if (numbers !== Array.from({ length: first.parts }, (_, i) => i).join()) wrong.push(`${name}: parts ${numbers} of ${first.parts}`);
+    const row: Row = { planted: 0, noticed: 0, hung: 0, same: 0, not_in_this_build: 0, did_not_compile: 0, missed: 0 };
+    const explained: { mistake: string; reason: string }[] = [], nobody: string[] = [], seen = new Set<string>();
+    for (const [head, ...lines] of own) {
+      if (lines.length !== head.planted) wrong.push(`${name} ${head.part}: ${lines.length} results for ${head.planted} mistakes`);
+      if (JSON.stringify(head.source) !== JSON.stringify(first.source)) wrong.push(`${name}: the parts were run on different code`);
+      for (const l of lines) {
+        if (seen.has(l.mistake)) wrong.push(`${name}: twice: ${l.mistake}`);
+        seen.add(l.mistake);
+        row.planted++;
+        if (l.fate === 'missed') {
+          const why = reasons.find((r) => r.target === name && new RegExp(r.like).test(l.mistake));
+          if (why) {
+            used.add(why);
+            row[why.built === false ? 'not_in_this_build' : 'same']++;
+            explained.push({ mistake: l.mistake, reason: why.reason });
+          } else {
+            row.missed++;
+            nobody.push(l.mistake);
+          }
+        } else row[l.fate.replaceAll(' ', '_') as 'noticed']++;
+      }
+    }
+    targets[name] = {
+      ...row, tests: first.tests, source: first.source, commits: [...new Set(own.map(([h]) => h.commit))].sort(), tool: first.tool, explained, nobody_noticed: nobody,
+    };
+  }
+  for (const r of reasons) if (!used.has(r)) wrong.push(`a reason for nothing: ${r.target} ${r.like}`);
+  return { targets, wrong };
+}
+
+const NAMES: Record<string, string> = {
+  'door-worst-price': 'The lock with the worst-price rule', door: 'The lock as it is on testnet, without that rule', switch: 'The switch', core: 'The rule and its math',
+  policy: 'The policy engine', guardian: 'The guardian', 'js-sdk': '`packages/sdk`', 'js-adapter': '`packages/adapter`', 'js-web': '`packages/web/src/lib`, the files that decide',
+};
+function tables(targets: ReturnType<typeof addUp>['targets']): string {
+  const table = (names: string[]) => {
+    const rows = names.filter((n) => targets[n]).map((n) => [NAMES[n], targets[n]] as const);
+    if (!rows.length) return '';
+    const cells = (r: Row) => [r.planted, r.noticed, r.hung, r.same, r.not_in_this_build, r.did_not_compile, r.missed].map((n) => n.toLocaleString('en-US')).join(' | ');
+    const total = rows.reduce((sum, [, r]) => Object.fromEntries(Object.keys(sum).map((k) => [k, sum[k as keyof Row] + r[k as keyof Row]])) as unknown as Row,
+      { planted: 0, noticed: 0, hung: 0, same: 0, not_in_this_build: 0, did_not_compile: 0, missed: 0 });
+    return `| | Planted | A test failed | The tests hung | Changes nothing | Not in this build | Did not compile | **Missed** |\n|---|---|---|---|---|---|---|---|\n${
+      rows.map(([name, r]) => `| ${name} | ${cells(r)} |\n`).join('')}| All of these | ${cells(total)} |\n`;
+  };
+  return `${table(['door-worst-price', 'door', 'switch', 'core', 'policy', 'guardian'])}\n${table(['js-sdk', 'js-adapter', 'js-web'])}`;
 }
 
 if (import.meta.main) {
@@ -56,5 +144,28 @@ if (import.meta.main) {
     console.log(JSON.stringify(parts));
   } else if (command === 'part') {
     console.log(part(args[0], Number(args[1]), args[2]).join('\n'));
+  } else if (command === 'js') {
+    console.log(js(args[0], args[1]).join('\n'));
+  } else if (command === 'table' || command === 'check') {
+    const raw = join(folder, 'raw'), read = (name: string) => readFileSync(join(folder, name), 'utf8').replaceAll('\r\n', '\n');
+    const { targets, wrong } = addUp(readdirSync(raw).sort().map((f) => read(`raw/${f}`)), JSON.parse(read('same.json')));
+    // The results are about the code as it is now, or they count for nothing.
+    for (const [name, { source }] of Object.entries(targets)) {
+      for (const [file, hash] of Object.entries(source)) if (sha256(file) !== hash) wrong.push(`${name}: ${file} has changed since`);
+    }
+    const results = `${JSON.stringify(targets, null, 1)}\n`;
+    const readme = read('README.md').replace(/(<!-- table:start -->\n)[^]*?(<!-- table:end -->)/, (_, a, b) => a + tables(targets) + b);
+    if (command === 'table') {
+      writeFileSync(join(folder, 'results.json'), results);
+      writeFileSync(join(folder, 'README.md'), readme);
+    } else {
+      if (read('results.json') !== results) wrong.push('results.json says something else than the raw results');
+      if (read('README.md') !== readme) wrong.push('the tables in the README say something else than the raw results');
+    }
+    console.log(tables(targets));
+    for (const w of wrong) console.error(`WRONG: ${w}`);
+    if (wrong.length) process.exit(1);
+  } else {
+    throw new Error('table, check, parts, part or js');
   }
 }

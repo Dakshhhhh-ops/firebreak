@@ -1,3 +1,5 @@
 [
-  { "target": "door-worst-price", "package": "firebreak-door", "features": "worst-price", "parts": 10 }
+  { "target": "switch", "package": "firebreak-switch", "parts": 3 },
+  { "target": "core", "package": "firebreak-core", "parts": 2 },
+  { "target": "door", "package": "firebreak-door", "parts": 10 }
 ]

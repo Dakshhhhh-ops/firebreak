@@ -102,3 +102,51 @@ fn an_asset_that_nobody_can_borrow_is_good_collateral() {
     assert_eq!(ask(&list(676)), Err(Some(INVALID_HF)));
     assert_eq!(ask(&list(674)), DONE);
 }
+
+/// Answers only whoever asks for at least 20 rounds, and with an empty list everybody else.
+#[cfg(feature = "worst-price")]
+#[contract]
+struct Fussy;
+
+#[cfg(feature = "worst-price")]
+#[contractimpl]
+impl Fussy {
+    pub fn decimals(_e: Env) -> u32 {
+        14
+    }
+
+    pub fn resolution(_e: Env) -> u32 {
+        300
+    }
+
+    pub fn prices(e: Env, _asset: Asset, records: u32) -> Option<Vec<PriceData>> {
+        let mut all = Vec::new(&e);
+        for i in 0..if records < 20 { 0 } else { 20 } {
+            all.push_back(PriceData {
+                price: ONE,
+                timestamp: e.ledger().timestamp() - 20 - i * 300,
+            });
+        }
+        Some(all)
+    }
+}
+
+/// The engine may ask for more rounds than the lock does. A feed that has none for the lock
+/// leaves it without a worst price, so nothing is lent. An empty list is not a high price.
+#[cfg(feature = "worst-price")]
+#[test]
+fn a_feed_with_nothing_for_the_lock_stops_loans() {
+    let t = setup();
+    let ustry = &t.w.ustry;
+    t.set_policy(ustry, &t.w.e.register(Fussy, ()), false);
+    let mut policy = t.engine.policy(&t.pool.address, ustry).unwrap();
+    policy.normal_rounds = 20;
+    t.engine.set_policy(&t.pool.address, ustry, &policy);
+    t.door.set_rule(ustry, &CAP, &100);
+    let loan = [(BORROW, &t.w.usdc, 1)];
+    assert_eq!(t.through(&t.user, &loan), DONE); // 20 for both
+    (policy.records, policy.min_history) = (9, 9);
+    t.engine.set_policy(&t.pool.address, ustry, &policy);
+    assert_eq!(t.engine.check(&t.pool.address, ustry).reason, 0);
+    assert_eq!(t.through(&t.user, &loan), refused(ustry, Why::CannotJudge));
+}

@@ -11,7 +11,7 @@ permissions:
   contents: read
 concurrency:
   group: planted-bugs
-  cancel-in-progress: true
+  cancel-in-progress: false # a second run waits, so that never more than five machines work on this
 jobs:
   parts:
     runs-on: ubuntu-latest
