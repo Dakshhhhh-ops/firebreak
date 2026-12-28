@@ -961,7 +961,7 @@ fn every_source_lies(name: &str, ceilings: Prices) -> Value {
         let answer = w.ask(&w.somebody(), None, &list);
         if answer != DONE {
             assert_eq!(answer, "pool error 1207"); // InvalidUtilRate
-            return "the pool's own limit on lending".into();
+            return "the pool's own limit on lending";
         }
         // The next one gets nothing in the same 60 minutes, but does after two clock hours.
         let more = [(SUPPLY_COLLATERAL, other, UNIT), (BORROW, asset, UNIT)];
@@ -972,7 +972,7 @@ fn every_source_lies(name: &str, ceilings: Prices) -> Value {
         rounds(16, wrong);
         assert_eq!(w.ask(&w.somebody(), None, &more), DONE);
         w.complete();
-        "the ceiling".into()
+        "the ceiling"
     };
     let ends = (0..ASSETS.len()).map(|i| (ASSETS[i].0, ends(i)));
     ends.collect::<BTreeMap<_, _>>().into_iter().collect()
