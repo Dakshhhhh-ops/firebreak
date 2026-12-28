@@ -58,7 +58,7 @@ export function Answer({ id, state: s, retry }: { id: string; state: State; retr
       {s.kind === "done" && <Section id="api" title="Use it in your app" note={<p>Free, no key, open to any website. It runs on a free plan, so it can be slow or unavailable.</p>}>
         <p>The same answer as JSON, for wallets and explorers:</p>
         <pre tabIndex={0}>{`curl "https://firebreak-stellar.vercel.app/api/account?address=${id}"`}</pre>
-        <p className="muted">Our code doesn't log the address. It is in the web address of the request, so our host, Vercel, sees it, and keeps a good answer for up to a minute.</p>
+        <p className="muted">Our code doesn't log the address. It is in the web address of the request, so our host, Vercel, sees it and may log it. It also keeps a good answer for up to a minute.</p>
       </Section>}
     </>
   );
