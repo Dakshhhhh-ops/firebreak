@@ -1,7 +1,8 @@
 // What the census found out about a pool, in plain words. The logic is in packages/census/src/pool.ts; this file only words it.
 import type { AccountInfo, Controller, Money, PoolRow } from "../../../census/src/pool";
+import { NOT_LISTED } from "../../../census/src/fit";
 import { signersNeeded } from "../../../census/src/signers";
-import { count, int, short, usdShort } from "./format";
+import { count, short, usdShort } from "./format";
 
 /** The party that has to agree: who runs the pool's admin, or who owns the contract that sets its status. */
 export function controlOf(p: PoolRow): { id: string; who: Controller } | null {
@@ -9,19 +10,17 @@ export function controlOf(p: PoolRow): { id: string; who: Controller } | null {
   return p.admin && p.admin_type !== "unknown" ? { id: p.admin, who: { admin_type: p.admin_type, account: p.account, governor: p.governor } } : null;
 }
 
-const quorum = (bps: number) => `${bps / 100}%`;
 const keys = (a: AccountInfo) => {
   const n = signersNeeded(a);
   if (!n) return "The keys listed for this account don't carry enough weight to sign.";
   return n.signers === 1 ? "1 signature. Only one key can sign for this account." : `${n.needed} signatures, from the ${n.signers} keys that can sign for this account.`;
 };
-/** How many signatures or votes it takes. */
+/** How many signatures it takes. Counted out only for the pool whose status admin is the example; for the others we say that we don't list them. */
 export function whoSigns(p: PoolRow): string {
   if (p.install_route === "none") return "Nobody can. No key is left that could sign.";
   const c = controlOf(p);
-  if (c?.who.account) return keys(c.who.account);
-  const g = c?.who.governor;
-  if (g) return `Token holders, by vote. There is no fixed list of signers. A vote needs a turnout of ${quorum(g.quorum_bps)} and ${quorum(g.vote_threshold_bps)} in favour, and takes about ${int(g.approx_hours)} hours with its waiting periods.`;
+  if (c?.who.account) return p.install_route === "status-admin-ownership" ? keys(c.who.account) : NOT_LISTED;
+  if (c?.who.governor) return "Token holders, by vote.";
   return "We can't tell. The admin is a contract, and we didn't check who can make it act.";
 }
 
@@ -38,7 +37,7 @@ export function why(p: PoolRow): string {
   switch (p.install_route) {
     case null: return "A Firebreak emergency stop can already set this pool's status.";
     case "none": return p.account?.locked ? "The admin key is locked. No key can sign for it, so the admin can never change." : "The admin contract has no owner who can sign any more, so nobody can set the pool's status.";
-    case "governor-vote": return `By a vote. With its waiting periods that takes about ${int(p.governor!.approx_hours)} hours.`;
+    case "governor-vote": return "By a vote of its token holders.";
     case "admin-key": return "With its admin keys, if someone still holds them.";
     case "status-admin-ownership": {
       const a = p.contract!.owner_control?.account, n = a && signersNeeded(a);

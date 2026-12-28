@@ -3,17 +3,25 @@ import { expect, test } from "vitest";
 import doorJson from "../generated/door.json";
 import { asDoor } from "../lib/door";
 import { usd } from "../lib/format";
+import { Stop } from "./Stop";
 import { Story } from "./Story";
 import { type Needs, WhoNeedsIt } from "./WhoNeedsIt";
 
-test("the start page begins with the price door: its headline, its button, and its recorded loans, the same as on the door page", () => {
+test("the start page is about the lock: its headline, its button, its recorded loans, how it works, who it is for, what it can't do. The stop has its own page", () => {
   const run = asDoor(doorJson)!.run!, lent = (at: "open" | "door" | "straight") => run.loans.reduce((n, l) => n + l[at].usd, 0);
-  const html = renderToStaticMarkup(<Story arg="" />), text = html.replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
-  expect(text).toMatch(/^ Stellar Hacks \/ Full Orbit This pool checks the price before it lends\. .*Try to rob both pools Play the recorded attack Testnet only/);
+  const html = renderToStaticMarkup(<Story />), plain = (h: string) => h.replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " "), text = plain(html);
+  expect(text).toMatch(/^ Stellar Hacks \/ Full Orbit This pool checks the price before it lends\. Firebreak is a lock for Blend pools, .* Firebreak is for whoever opens the next one\. Try to rob both pools Play the recorded attack Testnet only/);
   expect(html.match(/href="#\/[^"]*"/g)!.slice(0, 2)).toEqual(['href="#/door"', 'href="#/replay/play"']);
   const door = text.indexOf(`Without Firebreak ${usd(lent("open"))} paid out With Firebreak ${usd(lent("door") + lent("straight"))} paid out A lock on the pool that opens only for a checked price. With both of its price sources false, it paid too: ${usd(run.loss!.usd)}.`);
   expect(door).toBeGreaterThan(0);
-  expect(text.indexOf("Emergency stop · Testnet")).toBeGreaterThan(door);
+  const order = ["How does it work?", "Against the last 19 prices", "Who needs it?", "Who can use it?", "120 lines in 5 files", "What can&#x27;t it do?", "742 were paid back at once. Of the 100 that stayed open it refused 6, at a ceiling of 5%", "No audit, no user.", "emergency stop"].map((x) => text.indexOf(x, door));
+  expect(order).toEqual([...order].sort((a, b) => a - b));
+  expect(order[0]).toBeGreaterThan(door);
+  expect(html).toContain('href="#/stop"');
+  expect(html).not.toContain("Play dry run");
+  const stop = plain(renderToStaticMarkup(<Stop arg="" />));
+  for (const x of ["The emergency stop, for pools that want no lock", "Play dry run", "How much time did the pool have?", "Who can stop a loan?", "What if the loan lands first?"]) expect(stop).toContain(x);
+  expect(stop).not.toContain("needs full pool administration");
 });
 
 test("who needs it: every pool is counted once, one that lends by its name, and without a record there is no block", () => {

@@ -1,12 +1,13 @@
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { Chain, MAINNET_RPC_BACKUP } from "../../../census/src/chain";
-import { checkPool, KNOWN_V2_POOLS, type PoolCheck, type PoolRow } from "../../../census/src/pool";
+import { checkPool, type PoolCheck, type PoolRow } from "../../../census/src/pool";
 import { FEEDS, type PriceSource, priceSources } from "../../../census/src/prices";
 import { jumps, type Locks, priceLocks } from "../../../census/src/lock";
 import { type Fit, lockFit } from "../../../census/src/fit";
 import { liveTransport } from "../../../census/src/transport";
 import { MAX_POLICIES } from "../../../sdk/src/policy";
 import censusJson from "../generated/census.json";
+import story from "../generated/story.json";
 import thresholdsJson from "../generated/thresholds.json";
 import { type Census, STATUS, type Thresholds } from "../lib/data";
 import { count, dateTime, duration, int, pct, usd } from "../lib/format";
@@ -39,6 +40,8 @@ const LOCK: Record<Fit["lock"], string> = {
 
 /** FixedV2.1 and BLNT Fixed: eval/rehearsal ran the lock on a copy of each. */
 const COPIED = ["CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO", "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7"];
+
+const picks = story.needs?.picks ?? [], own = picks.filter((p) => p.code === "Blend v2").length;
 
 type Prices = PriceSource[] | "failed" | null;
 type State = { kind: "idle" | "loading" } | { kind: "error"; message: string } | { kind: "done"; check: PoolCheck; ledger: number; at: number };
@@ -95,9 +98,9 @@ export function Check({ arg: id }: { arg: string }) {
           <input id="pool" className="mono" value={text} onChange={(e) => setText(e.target.value)} placeholder="C…" required autoComplete="off" autoCapitalize="characters" spellCheck={false} />
           <button className="primary" disabled={s.kind === "loading"}>Check</button>
         </form>
-        <nav className="picks" aria-label="Blend's opened pools">
-          <span>Or pick one of the six pools that have opened:</span>
-          {Object.entries(KNOWN_V2_POOLS).map(([name, pool]) => <a key={pool} href={`#/check/${pool}`} aria-current={pool === id ? "true" : undefined}>{name}</a>)}
+        <nav className="picks" aria-label="Opened pools">
+          <span>Or pick one: the {own} opened pools we found on Blend's own code, and {picks.filter((p) => p.code !== "Blend v2").map((p) => p.name).join(", ")}, which lends too but on a changed copy of that code.</span>
+          {picks.map((p) => <a key={p.id} href={`#/check/${p.id}`} aria-current={p.id === id ? "true" : undefined}>{p.name}</a>)}
         </nav>
       </header>
       <div role="status">
@@ -176,7 +179,7 @@ export function Report({ row: p, ledger, at, prices, locks, shares, retry }: { r
         <p className="status">{{ yes: "This pool could install the emergency stop", no: "This pool can't install the emergency stop", unclear: "We can't tell if this pool could install the emergency stop" }[p.can_install]}<small>{why(p)}</small></p>
         <dl className="rows">
           {p.install_route && <div><dt>Route</dt><dd>{ROUTE[p.install_route]}.</dd></div>}
-          <div><dt>Who has to sign</dt><dd>{whoSigns(p)}{c && p.can_install === "yes" && <> <small>{votes ? "Governor" : "Account"} <AccountLink id={c.id} /></small></>}</dd></div>
+          <div><dt>Who has to sign</dt><dd>{whoSigns(p)}{c && byHand && <> <small>Account <AccountLink id={c.id} /></small></>}</dd></div>
           {on === false && p.can_install === "yes" && <div><dt>What that means today</dt><dd>Borrowing is already off, so there is nothing to stop. Installing it would not reopen the pool. The use is that when borrowing comes back, it comes back with an emergency stop.</dd></div>}
         </dl>
         {p.can_install === "yes" && <p>"Could" means the signatures on-chain allow it. It doesn't mean the pool's owners know of Firebreak, use it or plan to{!byHand && ", or that someone still holds the keys"}.</p>}
@@ -215,11 +218,11 @@ export function Report({ row: p, ledger, at, prices, locks, shares, retry }: { r
       {blend && p.can_install === "yes" && p.install_route && <>
         <Section id="steps" title="How it would be installed" note={<>
           <p>Addresses in full are real. <mark>&lt;Marked&gt;</mark> ones don't exist yet, or are yours to choose.</p>
-          {c && <p>The owners here are {votes ? "the voters of governor" : "the signers of account"} <AccountLink id={c.id} />.</p>}
+          {c && (votes || byHand) && <p>The owners here are {votes ? "the voters of governor" : "the signers of account"} <AccountLink id={c.id} />.</p>}
         </>}>
           <div className="missing"><p><strong>Don't do this with real deposits yet.</strong> Firebreak is unaudited and has no contracts on mainnet. This list shows what it would take.{example && " For this pool we recommend stopping at the Shadow step."}</p></div>
           {out && <>
-            <p>The owners make {ownerCalls(steps, out.policies.length)} in total.{votes && ` Each one is a vote of about ${int(votes.approx_hours)} hours.`}</p>
+            <p>The owners make {ownerCalls(steps, out.policies.length)} in total.{votes && " Each one is a vote."}</p>
             <ol className="try calls">{steps.map((s, i) => (
               <li key={i}>
                 <h3>{s.title ?? <>{s.who}: <code>{s.call}</code> on the {s.on}</>}</h3>

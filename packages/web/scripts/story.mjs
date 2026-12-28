@@ -13,7 +13,7 @@ try {
   const errors = [];
   page.on("pageerror", e => errors.push(e.message));
   await page.route("**/*", route => route.request().url().startsWith(base) ? route.continue() : route.abort());
-  await page.goto(base);
+  await page.goto(base + "#/stop");
   const walk = page.locator(".walk");
   await walk.waitFor();
   await page.evaluate(() => document.fonts.ready);
@@ -69,6 +69,7 @@ try {
   await walk.locator("[aria-current=step]").filter({hasText:"Shadow"}).waitFor({timeout:8000});
   await action("Pause dry run").click();
   assert.equal(await action("Play steps").count(),1);
+  await page.goto(base + "#/overview");
   await page.getByRole("link", {name:"Play the recorded attack"}).click();
   await page.locator("#delay").waitFor();
   // It plays by itself until all six answers are there.

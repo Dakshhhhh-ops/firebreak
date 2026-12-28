@@ -5,7 +5,7 @@ import type { PoolRow } from "../../../census/src/pool";
 import censusJson from "../generated/census.json";
 import type { Census } from "../lib/data";
 import { RECORDED } from "../lib/holders";
-import { Report } from "./Check";
+import { Check, Report } from "./Check";
 
 const fixed = (censusJson as unknown as Census).pools.find((p) => p.name === "FixedV2.1")!;
 const code = (name: string) => Object.keys(POOL_CODES).find((k) => POOL_CODES[k] === name)!;
@@ -18,6 +18,9 @@ test("the answer names the lock and, right below, what it would not check", () =
   expect(h).toContain("4 of 7 signatures.");
   expect(h).toContain("Could it install the emergency stop?");
   expect(h).toMatch(/a copy of this pool<\/a>, on a test machine, with simulated signatures\. The pool&#x27;s team was not involved\./);
+  const page = renderToStaticMarkup(<Check arg="" />).replace(/<!-- -->/g, "");
+  expect(page).toContain("the 7 opened pools we found on Blend&#x27;s own code, and BLNT Fixed, which lends too");
+  expect(page.match(/href="#\/check\/C[A-Z2-7]{55}"/g)).toHaveLength(8);
   expect(show({ id: "another pool" })).not.toContain("a copy of this pool");
 });
 
