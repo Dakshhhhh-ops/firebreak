@@ -121,12 +121,15 @@ For how long depends on the policy. If the second source decides alone (`require
 
 ## Open a pool with the door
 
+**If you are about to open one, start with [one page for you](NEW-POOL.md):** what to decide, what it costs, and when a better price feed is enough.
+
 One command opens a new Blend pool with the door in charge, on Stellar's test network. Then it tries the door. It makes its own wallets and needs no key of ours. You need Node 22.18 or newer.
 
 ```sh
 npm ci --prefix packages/sdk
 node scripts/new-pool.ts          # 36 transactions, about 4 minutes, 0.9 test XLM in fees
 node scripts/new-pool.ts attack   # tries the door of that pool again, with new wallets. About 80 seconds
+node scripts/new-pool.ts leave    # opens another pool, and its owner takes it back from the door. About 5 minutes
 ```
 
 It prints each transaction with its link. [Our run](https://stellar.expert/explorer/testnet/contract/CBVFGP2OUVM5XPZWNY7RXURBTSTHW3C46SFCWQTJO7WJTKAKBKN5ALTQ) ended with these four requests, each with 153 XLM as collateral:
@@ -315,6 +318,38 @@ cargo test -p firebreak-switch
 ```
 
 We put [39 mistakes into the switch](MUTANTS.md), one at a time, and a test noticed each one. We chose them ourselves, so this says nothing about mistakes we didn't think of.
+
+## Which opened pool can take what
+
+These are the 15 opened pools we found on Blend and its forks on 27 December 2026. We read the rights of their admins from the function lists of the admin contracts, and we tested the code of the pools on our own copies. We tried nothing on a real pool. No owner of any of them has agreed to the door or was asked to install it.
+
+| Pools | Pool code | The door alone | The door with the switch |
+|---|---|---|---|
+| **Fixed v2.1, lends today** | Blend v2 | No. Its admin can only set the status | **Yes, for new loans** |
+| **BLNT Fixed, lends today** | BLNT V3 | No, for the same reason | **Yes, for new loans** |
+| YieldBloxV2, Orbit, Forex, Etherfuse, Spectra PTs | Blend v2 | Yes | Not needed |
+| YieldBlent | BLNT V3 | Yes | Not needed |
+| Precept deJAAA, USPC, XLM | Precept | No. This code refuses `update_pool` to everybody, and the door closes a pool with it | Yes, for new loans, if the pool rests on ice (2). But the owners would first have to give up every other right at the pool, for good. We don't recommend that |
+| Precept deJAAA (old), earnUSDC, XLM (old) | Precept | No | No. They are at status 4, and [on this code nothing leads out of it](https://github.com/Templar-Protocol/precept/blob/d819beb432d196b09b4410864fba408999cb8ae3/docs/emergency-runbooks/blend/02-blend-pool-admins.md#L77-L82) |
+| FixedV2 | Blend v2 | No. Its admin can't change anything any more | No |
+
+"Yes" means that the pool's code and its admin's rights allow it. It says nothing about second price sources, which every asset needs.
+
+What we tested on each of the three codes ([GitHub's run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52195879232)):
+
+| Pool code | Opened pools | Tests of the switch with the door | One request, straight at the pool | The same through switch and door |
+|---|---|---|---|---|
+| Blend v2 | 7 | 60 of 60 | 6.6 million instructions | 33.9 million |
+| BLNT V3 | 2 | 59 of 60. One is left out, see below | 13.1 million | 62.4 million |
+| Precept | 6 | 10 of the 10 written for this code. The other 60 don't run on it | 7.0 million | 34.3 million |
+
+The request adds collateral, borrows two assets and takes collateral out, on the built contract files. The network allows 400 million instructions. Our price feeds and tokens are stand-ins. Real price contracts take more: on [copies of the two pools that lend](REHEARSAL.md) one loan took up to 74.7 million.
+
+- **The one left out on BLNT V3** is `the_emergency_stop_and_the_door_exclude_each_other`. Our emergency stop accepts one exact build of the status admin. BLNT Fixed has another build, so the stop refuses it before the test gets to its point. The run is green because it leaves this test out by name ([`second-pool.yml`](../.github/workflows/second-pool.yml)).
+- **The door alone on BLNT V3's code** passed all 83 of its tests, both when the pool reads our feed itself and with the price contract of BLNT Fixed in between. For the second, the test clock had to follow that contract, and one answer differs: when the true price comes back after hours of a bad one, loans go on one round (five minutes) later. A test of its own, [`a_price_contract_that_waits_or_lags_opens_nothing`](../contracts/firebreak-door/src/test/prices.rs), checks that nobody gets a loan while that contract has no price, or on an older price that it hands on, unless the second source is just as late. Then a price up to ten minutes old passes, as at every pool with the door.
+- **BLNT Fixed's price contract** gives no price for an asset in the first round after a jump of more than 20% (60% for XLM), with or without the door. In that round nobody who holds the asset there can borrow. If the next round says the same, the pool takes the price.
+- **On the test network** the story of the section above also ran on a copy of the published code of BLNT Fixed, set up by us. All 37 steps came out the same. Three more were needed, because of that price contract: in the first bad round the pool [paid nothing](https://stellar.expert/explorer/testnet/tx/62921eb248261e619a9e038bc16cf5fd0d175ed2653c0d811c3b36c75c17e1d1), in the second it paid February's second loan [without the door](https://stellar.expert/explorer/testnet/tx/f5747d1d369281f85b053662a0dd5a6ea06d73ba774bf7612903ebbd87b81acc), and with it the door [refused](https://stellar.expert/explorer/testnet/tx/2dfe4b5511a4453bb505f45f45da20ba9cdaa468323a4273d46114f3c74da7b6). All steps are in [`testnet-switch-blnt.json`](../deployments/testnet-switch-blnt.json).
+- **Nothing ran on Precept's code on a network.** We don't recommend the switch to these pools: what their owners would have to give up can't be taken back.
 
 ## Limits
 

@@ -225,7 +225,7 @@ export function compute() {
 
   return {
     results: {
-      headline: `${total.loans} real loans: ${total.refused} would have been refused, ${total["can't be judged"]} couldn't be judged`,
+      headline: `${total.loans} real loans: the price check would have passed ${total.allowed}. The other ${total["can't be judged"]} it could not judge, and the lock would refuse those`,
       from: iso(requests[0].at), to: iso(requests.at(-1)!.at), transactions: new Set(loans.map((x) => x.r.tx)).size,
       total, by_kind: groups((x) => x.l.kind), by_pool: groups((x) => `${x.r.pool}, ${x.l.kind}`), by_pool_and_asset: groups((x) => `${x.r.pool}, ${x.l.asset}`),
       cannot_judge_reasons: tally(loans.filter((x) => x.answer === "can't be judged"), (x) => `${x.r.pool}: ${x.reason}`),

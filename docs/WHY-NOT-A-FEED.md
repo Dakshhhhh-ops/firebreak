@@ -56,6 +56,8 @@ While the pool's own source is silent, the plain pool and the one with only the 
 - You are sure enough that your two sources are never wrong together. Then nothing limits the loss.
 - You can live with a feed that can't be repaired. A Blend pool never changes its feed. If one of the two sources ends for good, the pool has no price from then on. A feed with an admin could be repaired, but then you trust that admin with every price. With the door, the owners can replace the second source, but not the pool's own one.
 
+What opening a pool with the door takes, on one page: [NEW-POOL.md](NEW-POOL.md).
+
 **Take the door alone** if the pool is already open, because it keeps its feed, or if liquidations have to go on while a source is silent.
 
 ## The nearest thing we know of

@@ -99,7 +99,7 @@ describe('the snapshot of 28 Dec 2026', () => {
 
   it('leaves out how many signed where it doesn\'t list who would', () => {
     const hidden = SNAPSHOT.pools.filter((p) => fitOf(p.now).signatures === NOT_LISTED);
-    expect(hidden.length).toBeGreaterThanOrEqual(10);
+    expect(hidden).toHaveLength(SNAPSHOT.pools.length - 1); // all but Fixed v2.1
     for (const p of hidden) expect(p.writes.every((w) => w.signatures === null)).toBe(true);
   });
 });
@@ -131,9 +131,7 @@ describe('which lock fits', () => {
   });
 
   it('gives no number of signatures where we don\'t list them', () => {
-    for (const name of ['BLNT Fixed', 'YieldBlent', 'Spectra PTs', 'Precept USPC', 'Precept XLM']) {
-      expect([poolNamed(name).now.signers, named(name).signatures]).toEqual([null, NOT_LISTED]);
-    }
+    for (const p of t.pools.filter((x) => x.name !== 'FixedV2.1')) expect([p.name, poolNamed(p.name).now.signers, p.signatures]).toEqual([p.name, null, NOT_LISTED]);
     expect(named('FixedV2.1').signatures).toBe('4 of 7 signatures.');
   });
 });

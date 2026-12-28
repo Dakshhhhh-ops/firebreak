@@ -86,3 +86,13 @@ We don't change this file after the count. If a definition doesn't work, a dated
 
 - In four cases (Drift, Fortress, Magnate, Defrost) somebody first took over the right to change the protocol's own list of assets, limits or price sources, by stolen keys, bought votes, or because it was the team itself. Then they wrote the price they wanted. By the words of part 2 these count. But whoever can change the rules of a protocol can also remove a check, so they say little about prices. We keep them apart as "stolen rights" and show the count both ways. Cases in which only the price source was broken into stay in the main count.
 - Drift alone is $295 million. With it, our main number would be half as large again, and most of the difference would be one theft that our rule doesn't stop.
+
+**28 December 2026, a second count: false alarms.** Written before we ran the rule on these prices. We had only seen for which cases a price can be read, and since when.
+
+- **The question.** The table shows what the rule says to an attack. How often would it have refused honest people at the same places, in the 30 days before?
+- **The prices.** For each of the 20 cases, what the protocol's own price source said at every five-minute mark, in the 30 days that end one hour before the first loan. That is 8,640 marks, and 19 more to fill the rule's first row. The same source and asset as in the table, read from free public nodes, or for Stellar from the rounds we stored.
+- **The rule.** `decide.ts` with `eval/thresholds.json`, unchanged: no second source, refused above 7.5% from the median of the 19 marks before. Every mark stands for somebody who asks for a loan at that moment.
+- **What counts as a false alarm.** Every refusal, also when the price was wrong or the market really crashed. We don't look for excuses.
+- **What can't be judged.** A mark at which the source gave no price, or with fewer than nine earlier ones. It is not counted as allowed. A case with less than one day that can be judged is listed as "no data".
+- **What we show.** For each case the share of marks refused, how many separate times the rule closed, and the longest. All cases with data, whatever the numbers are, and those without.
+- **What this isn't.** Marks, not loans: we don't count who really borrowed then. A source that a contract computes only when asked would have needed somebody to store it every five minutes, as in the first count.
