@@ -4,7 +4,7 @@ import worstJson from "../generated/worst.json";
 import { HELD, worstStory } from "../lib/door";
 import { int, usd, usdShort } from "../lib/format";
 import { StartNumbers } from "./AttackCount";
-import { Breaker } from "./Breaker";
+import { TryLie } from "./TryLie";
 import { type Needs, WhoNeedsIt } from "./WhoNeedsIt";
 
 const door = story.door as { without: number; with: number; both_false?: number; records: number } | null;
@@ -39,7 +39,7 @@ export function Story() {
         </div>
         <p className="fine"><b>Pretend money, no wallet.</b> Test network only, unaudited, used by no pool, and <a href="#/limits">some lies get through</a>.</p>
       </div>
-      <div className="device"><Breaker engaged={false}/></div>
+      <TryLie/>
       <div className="numbers"><StartNumbers/></div>
     </section>
     {door && <section className="story-section how"><p className="tour-tag">The lock</p><h2>How does it work?</h2>

@@ -48,6 +48,8 @@ async function send(operation: string) {
   const tx = new TransactionBuilder(account, { fee: '1000000', networkPassphrase: network.passphrase }).addOperation(xdr.Operation.fromXDR(operation, 'base64')).setTimeout(120).build();
   // Not `server.prepareTransaction`. It drops the answer, so the user would sign a loan that is already known to be refused.
   const simulated = await server.simulateTransaction(tx);
+  // The door with the worst-price rule (docs/WORST-PRICE.md) has an error 8. Blend's parser takes it for an amount below zero, and this script sends none.
+  if (rpc.Api.isSimulationError(simulated) && door.wasm_sha256.startsWith('3e0ff529') && simulated.error.startsWith('HostError: Error(Contract, #8)')) throw new Error('NOT COVERED: at the worst of the recent prices, the collateral would not cover the debt. Ask for a little less, or bring more collateral.');
   if (rpc.Api.isSimulationError(simulated)) throw new Error(`${ContractErrorType[parseError(simulated).type]}: ${simulated.error.split('\n')[0]}`);
   const ready = rpc.assembleTransaction(tx, simulated).build();
   ready.sign(wallet);

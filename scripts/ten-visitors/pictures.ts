@@ -12,6 +12,13 @@ for (const width of [1440, 360]) {
     await page.evaluate(() => document.fonts.ready);
     await page.waitForTimeout(1500); // the page after the first is loaded in place
     await page.screenshot({ path: join(OUT, `${name}-${width}.png`), fullPage: true });
+    if (name !== 'rob') continue;
+    // The page after a result. Without a network it shows the run that we recorded, so this sends nothing.
+    await page.route((url) => url.origin !== SITE, (r) => r.abort());
+    await page.locator('main button.primary').click();
+    await page.getByText('as we ran it with this page').waitFor({ timeout: 90_000 });
+    await page.screenshot({ path: join(OUT, `rob-result-${width}.png`), fullPage: true });
+    await page.unrouteAll();
   }
   await page.close();
 }

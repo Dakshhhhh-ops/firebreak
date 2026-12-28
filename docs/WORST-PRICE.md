@@ -17,6 +17,8 @@ After the pool has answered, the door takes the newest price and the 19 before i
 2. What is left over counts at the **lowest** of the 20 prices. What is missing counts at the **highest**.
 3. If the sum is below zero, the call fails with `NotCovered` (error 8), and nothing has happened.
 
+**For an app:** Blend's pool has an error 8 of its own, for an amount below zero, and the door passes it on. So say "not covered" only if the door's code is this build and no amount in the request is below zero. [Our library](../packages/adapter/README.md) does that.
+
 It applies to new debt, and to collateral that leaves out of step with repaid debt. Everything else passes without it: deposits, repayments, leaving. Venus on BNB Chain and Inverse's FiRM have similar rules.
 
 ## What it stops

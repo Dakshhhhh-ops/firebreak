@@ -12,6 +12,7 @@
     "depositors": "node src/depositors.ts",
     "bill": "node src/bill.ts",
     "lock-bill": "node src/lock-bill.ts",
+    "readers": "node src/readers.ts",
     "test": "vitest run --testTimeout=30000",
     "typecheck": "tsc --noEmit"
   },

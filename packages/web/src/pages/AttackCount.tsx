@@ -31,7 +31,7 @@ function Below({ s, offline, now, hidden, two }: { s: Tally; offline: boolean; n
     <p className="fine" style={hidden ? { visibility: "hidden" } : undefined}>
       {two && <>{HELD} <a href={`${REPO}/blob/main/contracts/firebreak-door/src/test/worst.rs`}>The test</a>. </>}{fresh
         ? <>The same attacks on an equal pool with our old lock, which only compares the two price sources: {all ? "all" : some} paid.</>
-        : <>{worst && "The live count is from our old lock, which has no second check. "}{all ? "The same attacks on the pool without a lock were paid." : `Of the same attacks on the pool without a lock, ${some} were paid.`}{!worst && " Two price sources that lie together get past this lock."}</>}
+        : <>{worst && "The live count is from our own test pool with the first version of the lock. "}{all ? "The same attacks on the pool without a lock were paid." : `Of the same attacks on the pool without a lock, ${some} were paid.`}{!worst && " Two price sources that lie together get past this lock."}</>}
       {(offline || now - made > 3_600_000) && ` Counted on ${dateTime(made / 1000)} UTC.`}{offline && " The newest count can't be read right now."} <a href={live.proof}>See every round</a>
     </p>
   );
