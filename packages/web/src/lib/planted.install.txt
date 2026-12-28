@@ -1,0 +1,1085 @@
+Answers:
+- yes = Could
+- no = Can't
+- unclear = Unclear
+Ways:
+- admin-key = The pool's admin account hands its role to Firebreak
+- governor-vote = The pool's voters hand the admin role to Firebreak
+- status-admin-ownership = The owner of the pool's admin contract hands that ownership to Firebreak
+- none = None
+- unclear = We can't tell
+
+======== In charge: a contract, owned by three keys of which two sign
+Why: The admin is a contract that can only set the pool's status. Its owner could pass that ownership to Firebreak, with 2 of 3 signatures.
+Who signs: 2 signatures, from the 3 keys that can sign for this account.
+In control: "GOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO"
+---- 1 asset(s): 13 calls
+1. - | The owners | emergency stop's contract | null | deploy
+     dao = GOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO
+     policy_engine = none
+   Creates the emergency stop's contract, called guardian in these calls, from the published code. Someone else may do it, but then the owners have to check how it was created, see below. Only the pool's current owners can command it, and that can never be changed.
+2. - | The owners | Firebreak policy engine | null | deploy
+     dao = GOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO
+     guardian = <your emergency stop's address>
+   Creates the contract that reads prices and decides, in the same way.
+3. - | The owners | Firebreak policy engine | null | set_policy
+     pool = CPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+     asset = CXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+     policy = <from the policy file below>
+   Writes the rule. It starts in Shadow: it keeps a record and can't touch the pool.  Watch it for some weeks before you go on.
+4. - | The owners | emergency stop's contract | null | set_policy_engine
+     engine = <your policy engine's address>
+   Tells the emergency stop which engine to listen to. Do the check of both contracts, described below, before this call too.
+5. - | The owners | emergency stop's contract | null | set_status_admin
+     pool = CPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+     status_admin = CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+   Tells the emergency stop to set this pool's status through the pool's admin contract. It refuses a contract whose code it doesn't know (error 7, UnknownStatusAdmin), because it might not be able to give that one back. If that contract runs other pools too, do the same for each of them.
+6. - | The owners | emergency stop's contract | null | set_target
+     pool = CPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+     enabled = true
+   Lets the engine stop this pool, once the emergency stop is in charge of it.
+7. Check everything before anyone signs a hand-over | Anyone | emergency stop's contract | null | check
+     guardian.dao() = GOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO
+     engine.dao() = GOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO
+     guardian.policy_engine() = <your policy engine's address>
+     engine.guardian() = <your emergency stop's address>
+     guardian.status_admin(pool) = CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+     admin contract's entry = wasm abababababababababababababababababababababababababababababababab
+     emergency stop's entry = <wasm and the published hash>
+     engine's entry = <wasm and the published hash>
+     both created by = the owners themselves, or else checked: directly from the published hash
+   All of this has to match. These are reads and cost nothing. Read each contract's ledger entry with the commands below. It has to say "wasm" with the right hash. If it says "external_ref", the contract runs code that someone else can swap: don't use it, even if the hash matches today. The right hash says nothing about the past, though. Whoever deployed a contract could have run other code first and left something hidden in it, which no other check here shows. So unless the owners deployed the emergency stop and the engine themselves, someone they trust also has to check the transaction that created each one. The five points are under "Planted storage" in docs/handoff/contracts.md.
+stellar ledger entry fetch contract-data --contract CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA --instance --output json-formatted \
+  --rpc-url https://mainnet.sorobanrpc.com --network-passphrase "Public Global Stellar Network ; September 2015"
+stellar ledger entry fetch contract-data --contract <your emergency stop's address> --instance --output json-formatted \
+  --rpc-url https://mainnet.sorobanrpc.com --network-passphrase "Public Global Stellar Network ; September 2015"
+stellar ledger entry fetch contract-data --contract <your policy engine's address> --instance --output json-formatted \
+  --rpc-url https://mainnet.sorobanrpc.com --network-passphrase "Public Global Stellar Network ; September 2015"
+8. Rehearse with a throwaway contract | The owners | emergency stop's contract | null | rehearse | 4 signatures
+     anyone = deploy a copy of the admin contract from the same code, with owner GOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO
+     owners = copy.transfer_ownership(guardian, live_until_ledger)
+     owners = guardian.accept_status_admin(copy)
+     owners = guardian.return_status_admin(copy, owner, live_until_ledger)
+     owners = copy.accept_ownership()
+     anyone = copy.get_owner() must be the owner again
+   Hand over a copy that runs no pool, to this same emergency stop, and take it back. Nothing is at stake. It proves that the owners really command it and that the way back works. If any part fails, stop here.
+9. - | The owners | pool's admin contract | CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA | transfer_ownership
+     new_owner = <your emergency stop's address>
+     live_until_ledger = <last ledger the offer is open>
+   Offers the ownership to the emergency stop. A genuine one made for another owner refuses it (error 8, WrongOwner). But a wrong address can still be final: an account, or a contract with other code, doesn't check and can accept at once. So right before signing, read guardian.dao() and the emergency stop's ledger entry again, and copy the exact address whose creation you checked and that you rehearsed with. The rehearsal alone doesn't show hidden data. The account that signs has to be the admin contract's owner at that moment. The offer covers every pool that contract runs. About a week, 120,960 ledgers, is a sensible time limit. Until someone accepts, the owners can withdraw it by making the same call with ledger 0.
+10. - | The owners | emergency stop's contract | null | accept_status_admin
+     status_admin = CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+   The emergency stop takes the ownership. From here on, only it can set the pool's status.
+11. - | Anyone | emergency stop's contract | null | is_ready
+     pool = CPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+     engine = <your policy engine's address>
+   A read. It has to answer true before you go on.
+12. - | The owners | Firebreak policy engine | null | set_mode
+     pool = CPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+     asset = CXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+     mode = 1 (Active)
+   Switches the emergency stop from Shadow to Active. From now on it can stop this pool. 
+---- 2 asset(s): 15 calls
+1. - | The owners | emergency stop's contract | null | deploy
+     dao = GOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO
+     policy_engine = none
+   Creates the emergency stop's contract, called guardian in these calls, from the published code. Someone else may do it, but then the owners have to check how it was created, see below. Only the pool's current owners can command it, and that can never be changed.
+2. - | The owners | Firebreak policy engine | null | deploy
+     dao = GOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO
+     guardian = <your emergency stop's address>
+   Creates the contract that reads prices and decides, in the same way.
+3. - | The owners | Firebreak policy engine | null | set_policy
+     pool = CPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+     asset = <each asset in the policy file>
+     policy = <from the policy file below>
+   Writes the rule. It starts in Shadow: it keeps a record and can't touch the pool. Once for each of the 2 assets in the policy file. Watch it for some weeks before you go on.
+4. - | The owners | emergency stop's contract | null | set_policy_engine
+     engine = <your policy engine's address>
+   Tells the emergency stop which engine to listen to. Do the check of both contracts, described below, before this call too.
+5. - | The owners | emergency stop's contract | null | set_status_admin
+     pool = CPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+     status_admin = CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+   Tells the emergency stop to set this pool's status through the pool's admin contract. It refuses a contract whose code it doesn't know (error 7, UnknownStatusAdmin), because it might not be able to give that one back. If that contract runs other pools too, do the same for each of them.
+6. - | The owners | emergency stop's contract | null | set_target
+     pool = CPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+     enabled = true
+   Lets the engine stop this pool, once the emergency stop is in charge of it.
+7. Check everything before anyone signs a hand-over | Anyone | emergency stop's contract | null | check
+     guardian.dao() = GOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO
+     engine.dao() = GOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO
+     guardian.policy_engine() = <your policy engine's address>
+     engine.guardian() = <your emergency stop's address>
+     guardian.status_admin(pool) = CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+     admin contract's entry = wasm abababababababababababababababababababababababababababababababab
+     emergency stop's entry = <wasm and the published hash>
+     engine's entry = <wasm and the published hash>
+     both created by = the owners themselves, or else checked: directly from the published hash
+   All of this has to match. These are reads and cost nothing. Read each contract's ledger entry with the commands below. It has to say "wasm" with the right hash. If it says "external_ref", the contract runs code that someone else can swap: don't use it, even if the hash matches today. The right hash says nothing about the past, though. Whoever deployed a contract could have run other code first and left something hidden in it, which no other check here shows. So unless the owners deployed the emergency stop and the engine themselves, someone they trust also has to check the transaction that created each one. The five points are under "Planted storage" in docs/handoff/contracts.md.
+stellar ledger entry fetch contract-data --contract CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA --instance --output json-formatted \
+  --rpc-url https://mainnet.sorobanrpc.com --network-passphrase "Public Global Stellar Network ; September 2015"
+stellar ledger entry fetch contract-data --contract <your emergency stop's address> --instance --output json-formatted \
+  --rpc-url https://mainnet.sorobanrpc.com --network-passphrase "Public Global Stellar Network ; September 2015"
+stellar ledger entry fetch contract-data --contract <your policy engine's address> --instance --output json-formatted \
+  --rpc-url https://mainnet.sorobanrpc.com --network-passphrase "Public Global Stellar Network ; September 2015"
+8. Rehearse with a throwaway contract | The owners | emergency stop's contract | null | rehearse | 4 signatures
+     anyone = deploy a copy of the admin contract from the same code, with owner GOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO
+     owners = copy.transfer_ownership(guardian, live_until_ledger)
+     owners = guardian.accept_status_admin(copy)
+     owners = guardian.return_status_admin(copy, owner, live_until_ledger)
+     owners = copy.accept_ownership()
+     anyone = copy.get_owner() must be the owner again
+   Hand over a copy that runs no pool, to this same emergency stop, and take it back. Nothing is at stake. It proves that the owners really command it and that the way back works. If any part fails, stop here.
+9. - | The owners | pool's admin contract | CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA | transfer_ownership
+     new_owner = <your emergency stop's address>
+     live_until_ledger = <last ledger the offer is open>
+   Offers the ownership to the emergency stop. A genuine one made for another owner refuses it (error 8, WrongOwner). But a wrong address can still be final: an account, or a contract with other code, doesn't check and can accept at once. So right before signing, read guardian.dao() and the emergency stop's ledger entry again, and copy the exact address whose creation you checked and that you rehearsed with. The rehearsal alone doesn't show hidden data. The account that signs has to be the admin contract's owner at that moment. The offer covers every pool that contract runs. About a week, 120,960 ledgers, is a sensible time limit. Until someone accepts, the owners can withdraw it by making the same call with ledger 0.
+10. - | The owners | emergency stop's contract | null | accept_status_admin
+     status_admin = CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+   The emergency stop takes the ownership. From here on, only it can set the pool's status.
+11. - | Anyone | emergency stop's contract | null | is_ready
+     pool = CPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+     engine = <your policy engine's address>
+   A read. It has to answer true before you go on.
+12. - | The owners | Firebreak policy engine | null | set_mode
+     pool = CPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+     asset = <each asset in the policy file>
+     mode = 1 (Active)
+   Switches the emergency stop from Shadow to Active. From now on it can stop this pool. Once for each of the 2 assets in the policy file.
+Keep:
+- They can still stop or reopen the pool, within Blend's rules. But while the price evidence still trips, anyone can freeze it again right after they reopen it. To overrule Firebreak they first shut it out, as shown below.
+- They can change the rule, switch it back to Shadow or replace the engine.
+- They can take control back and remove Firebreak.
+- Loan rules, interest and emissions stay as fixed as they are today. The admin contract can't change them, and neither could Firebreak.
+Give:
+- Account GOOO…OOOO is no longer the direct owner of the pool's admin contract. The emergency stop is, and that account commands the emergency stop. Tools that call the admin contract directly have to change.
+- The hand-over covers every pool that admin contract runs, not only this one.
+- They can't give up the ownership for good while the emergency stop holds it. They would take it back first.
+- They can't move it straight from one emergency stop to another. It goes back to them first, then they offer it again. In between they set the status directly.
+- The emergency stop obeys the owner address it was created with, and that can never be changed. For another owner they would take control back and use a new one.
+- Their calls go through the emergency stop's contract from then on, not straight to the pool.
+- The engine may stop new borrowing by their rule without asking them first. It may lift only a stop it made.
+- They rely on Firebreak's code. It is unaudited, and a bug in the emergency stop would be a bug in the pool's control.
+Overrule:
+- guardian.set_target(pool, false), or guardian.set_policy_engine(none) for every pool of this emergency stop
+- guardian.set_status(pool, status)
+- When the price is normal again: guardian.set_target(pool, true), or set the engine again
+Take back:
+- guardian.set_policy_engine(none), so the engine can't make a new freeze
+- guardian.return_status_admin(admin contract, owner, live_until_ledger)
+- admin contract.accept_ownership(), signed by the owner
+- admin contract.set_status(pool, status), if the pool is still frozen
+
+======== In charge: a contract, owned by one key
+Why: The admin is a contract that can only set the pool's status. Its owner could pass that ownership to Firebreak, with 1 of 1 signatures.
+Who signs: 1 signature. Only one key can sign for this account.
+In control: "GOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO"
+---- 1 asset(s): 13 calls
+1. - | The owners | emergency stop's contract | null | deploy
+     dao = GOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO
+     policy_engine = none
+   Creates the emergency stop's contract, called guardian in these calls, from the published code. Someone else may do it, but then the owners have to check how it was created, see below. Only the pool's current owners can command it, and that can never be changed.
+2. - | The owners | Firebreak policy engine | null | deploy
+     dao = GOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO
+     guardian = <your emergency stop's address>
+   Creates the contract that reads prices and decides, in the same way.
+3. - | The owners | Firebreak policy engine | null | set_policy
+     pool = CPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+     asset = CXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+     policy = <from the policy file below>
+   Writes the rule. It starts in Shadow: it keeps a record and can't touch the pool.  Watch it for some weeks before you go on.
+4. - | The owners | emergency stop's contract | null | set_policy_engine
+     engine = <your policy engine's address>
+   Tells the emergency stop which engine to listen to. Do the check of both contracts, described below, before this call too.
+5. - | The owners | emergency stop's contract | null | set_status_admin
+     pool = CPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+     status_admin = CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+   Tells the emergency stop to set this pool's status through the pool's admin contract. It refuses a contract whose code it doesn't know (error 7, UnknownStatusAdmin), because it might not be able to give that one back. If that contract runs other pools too, do the same for each of them.
+6. - | The owners | emergency stop's contract | null | set_target
+     pool = CPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+     enabled = true
+   Lets the engine stop this pool, once the emergency stop is in charge of it.
+7. Check everything before anyone signs a hand-over | Anyone | emergency stop's contract | null | check
+     guardian.dao() = GOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO
+     engine.dao() = GOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO
+     guardian.policy_engine() = <your policy engine's address>
+     engine.guardian() = <your emergency stop's address>
+     guardian.status_admin(pool) = CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+     admin contract's entry = wasm abababababababababababababababababababababababababababababababab
+     emergency stop's entry = <wasm and the published hash>
+     engine's entry = <wasm and the published hash>
+     both created by = the owners themselves, or else checked: directly from the published hash
+   All of this has to match. These are reads and cost nothing. Read each contract's ledger entry with the commands below. It has to say "wasm" with the right hash. If it says "external_ref", the contract runs code that someone else can swap: don't use it, even if the hash matches today. The right hash says nothing about the past, though. Whoever deployed a contract could have run other code first and left something hidden in it, which no other check here shows. So unless the owners deployed the emergency stop and the engine themselves, someone they trust also has to check the transaction that created each one. The five points are under "Planted storage" in docs/handoff/contracts.md.
+stellar ledger entry fetch contract-data --contract CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA --instance --output json-formatted \
+  --rpc-url https://mainnet.sorobanrpc.com --network-passphrase "Public Global Stellar Network ; September 2015"
+stellar ledger entry fetch contract-data --contract <your emergency stop's address> --instance --output json-formatted \
+  --rpc-url https://mainnet.sorobanrpc.com --network-passphrase "Public Global Stellar Network ; September 2015"
+stellar ledger entry fetch contract-data --contract <your policy engine's address> --instance --output json-formatted \
+  --rpc-url https://mainnet.sorobanrpc.com --network-passphrase "Public Global Stellar Network ; September 2015"
+8. Rehearse with a throwaway contract | The owners | emergency stop's contract | null | rehearse | 4 signatures
+     anyone = deploy a copy of the admin contract from the same code, with owner GOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO
+     owners = copy.transfer_ownership(guardian, live_until_ledger)
+     owners = guardian.accept_status_admin(copy)
+     owners = guardian.return_status_admin(copy, owner, live_until_ledger)
+     owners = copy.accept_ownership()
+     anyone = copy.get_owner() must be the owner again
+   Hand over a copy that runs no pool, to this same emergency stop, and take it back. Nothing is at stake. It proves that the owners really command it and that the way back works. If any part fails, stop here.
+9. - | The owners | pool's admin contract | CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA | transfer_ownership
+     new_owner = <your emergency stop's address>
+     live_until_ledger = <last ledger the offer is open>
+   Offers the ownership to the emergency stop. A genuine one made for another owner refuses it (error 8, WrongOwner). But a wrong address can still be final: an account, or a contract with other code, doesn't check and can accept at once. So right before signing, read guardian.dao() and the emergency stop's ledger entry again, and copy the exact address whose creation you checked and that you rehearsed with. The rehearsal alone doesn't show hidden data. The account that signs has to be the admin contract's owner at that moment. The offer covers every pool that contract runs. About a week, 120,960 ledgers, is a sensible time limit. Until someone accepts, the owners can withdraw it by making the same call with ledger 0.
+10. - | The owners | emergency stop's contract | null | accept_status_admin
+     status_admin = CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+   The emergency stop takes the ownership. From here on, only it can set the pool's status.
+11. - | Anyone | emergency stop's contract | null | is_ready
+     pool = CPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+     engine = <your policy engine's address>
+   A read. It has to answer true before you go on.
+12. - | The owners | Firebreak policy engine | null | set_mode
+     pool = CPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+     asset = CXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+     mode = 1 (Active)
+   Switches the emergency stop from Shadow to Active. From now on it can stop this pool. 
+---- 2 asset(s): 15 calls
+1. - | The owners | emergency stop's contract | null | deploy
+     dao = GOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO
+     policy_engine = none
+   Creates the emergency stop's contract, called guardian in these calls, from the published code. Someone else may do it, but then the owners have to check how it was created, see below. Only the pool's current owners can command it, and that can never be changed.
+2. - | The owners | Firebreak policy engine | null | deploy
+     dao = GOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO
+     guardian = <your emergency stop's address>
+   Creates the contract that reads prices and decides, in the same way.
+3. - | The owners | Firebreak policy engine | null | set_policy
+     pool = CPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+     asset = <each asset in the policy file>
+     policy = <from the policy file below>
+   Writes the rule. It starts in Shadow: it keeps a record and can't touch the pool. Once for each of the 2 assets in the policy file. Watch it for some weeks before you go on.
+4. - | The owners | emergency stop's contract | null | set_policy_engine
+     engine = <your policy engine's address>
+   Tells the emergency stop which engine to listen to. Do the check of both contracts, described below, before this call too.
+5. - | The owners | emergency stop's contract | null | set_status_admin
+     pool = CPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+     status_admin = CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+   Tells the emergency stop to set this pool's status through the pool's admin contract. It refuses a contract whose code it doesn't know (error 7, UnknownStatusAdmin), because it might not be able to give that one back. If that contract runs other pools too, do the same for each of them.
+6. - | The owners | emergency stop's contract | null | set_target
+     pool = CPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+     enabled = true
+   Lets the engine stop this pool, once the emergency stop is in charge of it.
+7. Check everything before anyone signs a hand-over | Anyone | emergency stop's contract | null | check
+     guardian.dao() = GOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO
+     engine.dao() = GOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO
+     guardian.policy_engine() = <your policy engine's address>
+     engine.guardian() = <your emergency stop's address>
+     guardian.status_admin(pool) = CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+     admin contract's entry = wasm abababababababababababababababababababababababababababababababab
+     emergency stop's entry = <wasm and the published hash>
+     engine's entry = <wasm and the published hash>
+     both created by = the owners themselves, or else checked: directly from the published hash
+   All of this has to match. These are reads and cost nothing. Read each contract's ledger entry with the commands below. It has to say "wasm" with the right hash. If it says "external_ref", the contract runs code that someone else can swap: don't use it, even if the hash matches today. The right hash says nothing about the past, though. Whoever deployed a contract could have run other code first and left something hidden in it, which no other check here shows. So unless the owners deployed the emergency stop and the engine themselves, someone they trust also has to check the transaction that created each one. The five points are under "Planted storage" in docs/handoff/contracts.md.
+stellar ledger entry fetch contract-data --contract CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA --instance --output json-formatted \
+  --rpc-url https://mainnet.sorobanrpc.com --network-passphrase "Public Global Stellar Network ; September 2015"
+stellar ledger entry fetch contract-data --contract <your emergency stop's address> --instance --output json-formatted \
+  --rpc-url https://mainnet.sorobanrpc.com --network-passphrase "Public Global Stellar Network ; September 2015"
+stellar ledger entry fetch contract-data --contract <your policy engine's address> --instance --output json-formatted \
+  --rpc-url https://mainnet.sorobanrpc.com --network-passphrase "Public Global Stellar Network ; September 2015"
+8. Rehearse with a throwaway contract | The owners | emergency stop's contract | null | rehearse | 4 signatures
+     anyone = deploy a copy of the admin contract from the same code, with owner GOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO
+     owners = copy.transfer_ownership(guardian, live_until_ledger)
+     owners = guardian.accept_status_admin(copy)
+     owners = guardian.return_status_admin(copy, owner, live_until_ledger)
+     owners = copy.accept_ownership()
+     anyone = copy.get_owner() must be the owner again
+   Hand over a copy that runs no pool, to this same emergency stop, and take it back. Nothing is at stake. It proves that the owners really command it and that the way back works. If any part fails, stop here.
+9. - | The owners | pool's admin contract | CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA | transfer_ownership
+     new_owner = <your emergency stop's address>
+     live_until_ledger = <last ledger the offer is open>
+   Offers the ownership to the emergency stop. A genuine one made for another owner refuses it (error 8, WrongOwner). But a wrong address can still be final: an account, or a contract with other code, doesn't check and can accept at once. So right before signing, read guardian.dao() and the emergency stop's ledger entry again, and copy the exact address whose creation you checked and that you rehearsed with. The rehearsal alone doesn't show hidden data. The account that signs has to be the admin contract's owner at that moment. The offer covers every pool that contract runs. About a week, 120,960 ledgers, is a sensible time limit. Until someone accepts, the owners can withdraw it by making the same call with ledger 0.
+10. - | The owners | emergency stop's contract | null | accept_status_admin
+     status_admin = CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+   The emergency stop takes the ownership. From here on, only it can set the pool's status.
+11. - | Anyone | emergency stop's contract | null | is_ready
+     pool = CPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+     engine = <your policy engine's address>
+   A read. It has to answer true before you go on.
+12. - | The owners | Firebreak policy engine | null | set_mode
+     pool = CPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+     asset = <each asset in the policy file>
+     mode = 1 (Active)
+   Switches the emergency stop from Shadow to Active. From now on it can stop this pool. Once for each of the 2 assets in the policy file.
+Keep:
+- They can still stop or reopen the pool, within Blend's rules. But while the price evidence still trips, anyone can freeze it again right after they reopen it. To overrule Firebreak they first shut it out, as shown below.
+- They can change the rule, switch it back to Shadow or replace the engine.
+- They can take control back and remove Firebreak.
+- Loan rules, interest and emissions stay as fixed as they are today. The admin contract can't change them, and neither could Firebreak.
+Give:
+- Account GOOO…OOOO is no longer the direct owner of the pool's admin contract. The emergency stop is, and that account commands the emergency stop. Tools that call the admin contract directly have to change.
+- The hand-over covers every pool that admin contract runs, not only this one.
+- They can't give up the ownership for good while the emergency stop holds it. They would take it back first.
+- They can't move it straight from one emergency stop to another. It goes back to them first, then they offer it again. In between they set the status directly.
+- The emergency stop obeys the owner address it was created with, and that can never be changed. For another owner they would take control back and use a new one.
+- Their calls go through the emergency stop's contract from then on, not straight to the pool.
+- The engine may stop new borrowing by their rule without asking them first. It may lift only a stop it made.
+- They rely on Firebreak's code. It is unaudited, and a bug in the emergency stop would be a bug in the pool's control.
+Overrule:
+- guardian.set_target(pool, false), or guardian.set_policy_engine(none) for every pool of this emergency stop
+- guardian.set_status(pool, status)
+- When the price is normal again: guardian.set_target(pool, true), or set the engine again
+Take back:
+- guardian.set_policy_engine(none), so the engine can't make a new freeze
+- guardian.return_status_admin(admin contract, owner, live_until_ledger)
+- admin contract.accept_ownership(), signed by the owner
+- admin contract.set_status(pool, status), if the pool is still frozen
+
+======== In charge: a contract, owned by an account without enough keys
+Why: The admin is a contract that can only set the pool's status. Its owner could pass that ownership to Firebreak, by a vote.
+Who signs: The keys listed for this account don't carry enough weight to sign.
+In control: "GOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO"
+---- 1 asset(s): 13 calls
+1. - | The owners | emergency stop's contract | null | deploy
+     dao = GOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO
+     policy_engine = none
+   Creates the emergency stop's contract, called guardian in these calls, from the published code. Someone else may do it, but then the owners have to check how it was created, see below. Only the pool's current owners can command it, and that can never be changed.
+2. - | The owners | Firebreak policy engine | null | deploy
+     dao = GOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO
+     guardian = <your emergency stop's address>
+   Creates the contract that reads prices and decides, in the same way.
+3. - | The owners | Firebreak policy engine | null | set_policy
+     pool = CPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+     asset = CXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+     policy = <from the policy file below>
+   Writes the rule. It starts in Shadow: it keeps a record and can't touch the pool.  Watch it for some weeks before you go on.
+4. - | The owners | emergency stop's contract | null | set_policy_engine
+     engine = <your policy engine's address>
+   Tells the emergency stop which engine to listen to. Do the check of both contracts, described below, before this call too.
+5. - | The owners | emergency stop's contract | null | set_status_admin
+     pool = CPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+     status_admin = CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+   Tells the emergency stop to set this pool's status through the pool's admin contract. It refuses a contract whose code it doesn't know (error 7, UnknownStatusAdmin), because it might not be able to give that one back. If that contract runs other pools too, do the same for each of them.
+6. - | The owners | emergency stop's contract | null | set_target
+     pool = CPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+     enabled = true
+   Lets the engine stop this pool, once the emergency stop is in charge of it.
+7. Check everything before anyone signs a hand-over | Anyone | emergency stop's contract | null | check
+     guardian.dao() = GOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO
+     engine.dao() = GOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO
+     guardian.policy_engine() = <your policy engine's address>
+     engine.guardian() = <your emergency stop's address>
+     guardian.status_admin(pool) = CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+     admin contract's entry = wasm abababababababababababababababababababababababababababababababab
+     emergency stop's entry = <wasm and the published hash>
+     engine's entry = <wasm and the published hash>
+     both created by = the owners themselves, or else checked: directly from the published hash
+   All of this has to match. These are reads and cost nothing. Read each contract's ledger entry with the commands below. It has to say "wasm" with the right hash. If it says "external_ref", the contract runs code that someone else can swap: don't use it, even if the hash matches today. The right hash says nothing about the past, though. Whoever deployed a contract could have run other code first and left something hidden in it, which no other check here shows. So unless the owners deployed the emergency stop and the engine themselves, someone they trust also has to check the transaction that created each one. The five points are under "Planted storage" in docs/handoff/contracts.md.
+stellar ledger entry fetch contract-data --contract CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA --instance --output json-formatted \
+  --rpc-url https://mainnet.sorobanrpc.com --network-passphrase "Public Global Stellar Network ; September 2015"
+stellar ledger entry fetch contract-data --contract <your emergency stop's address> --instance --output json-formatted \
+  --rpc-url https://mainnet.sorobanrpc.com --network-passphrase "Public Global Stellar Network ; September 2015"
+stellar ledger entry fetch contract-data --contract <your policy engine's address> --instance --output json-formatted \
+  --rpc-url https://mainnet.sorobanrpc.com --network-passphrase "Public Global Stellar Network ; September 2015"
+8. Rehearse with a throwaway contract | The owners | emergency stop's contract | null | rehearse | 4 signatures
+     anyone = deploy a copy of the admin contract from the same code, with owner GOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO
+     owners = copy.transfer_ownership(guardian, live_until_ledger)
+     owners = guardian.accept_status_admin(copy)
+     owners = guardian.return_status_admin(copy, owner, live_until_ledger)
+     owners = copy.accept_ownership()
+     anyone = copy.get_owner() must be the owner again
+   Hand over a copy that runs no pool, to this same emergency stop, and take it back. Nothing is at stake. It proves that the owners really command it and that the way back works. If any part fails, stop here.
+9. - | The owners | pool's admin contract | CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA | transfer_ownership
+     new_owner = <your emergency stop's address>
+     live_until_ledger = <last ledger the offer is open>
+   Offers the ownership to the emergency stop. A genuine one made for another owner refuses it (error 8, WrongOwner). But a wrong address can still be final: an account, or a contract with other code, doesn't check and can accept at once. So right before signing, read guardian.dao() and the emergency stop's ledger entry again, and copy the exact address whose creation you checked and that you rehearsed with. The rehearsal alone doesn't show hidden data. The account that signs has to be the admin contract's owner at that moment. The offer covers every pool that contract runs. About a week, 120,960 ledgers, is a sensible time limit. Until someone accepts, the owners can withdraw it by making the same call with ledger 0.
+10. - | The owners | emergency stop's contract | null | accept_status_admin
+     status_admin = CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+   The emergency stop takes the ownership. From here on, only it can set the pool's status.
+11. - | Anyone | emergency stop's contract | null | is_ready
+     pool = CPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+     engine = <your policy engine's address>
+   A read. It has to answer true before you go on.
+12. - | The owners | Firebreak policy engine | null | set_mode
+     pool = CPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+     asset = CXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+     mode = 1 (Active)
+   Switches the emergency stop from Shadow to Active. From now on it can stop this pool. 
+---- 2 asset(s): 15 calls
+1. - | The owners | emergency stop's contract | null | deploy
+     dao = GOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO
+     policy_engine = none
+   Creates the emergency stop's contract, called guardian in these calls, from the published code. Someone else may do it, but then the owners have to check how it was created, see below. Only the pool's current owners can command it, and that can never be changed.
+2. - | The owners | Firebreak policy engine | null | deploy
+     dao = GOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO
+     guardian = <your emergency stop's address>
+   Creates the contract that reads prices and decides, in the same way.
+3. - | The owners | Firebreak policy engine | null | set_policy
+     pool = CPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+     asset = <each asset in the policy file>
+     policy = <from the policy file below>
+   Writes the rule. It starts in Shadow: it keeps a record and can't touch the pool. Once for each of the 2 assets in the policy file. Watch it for some weeks before you go on.
+4. - | The owners | emergency stop's contract | null | set_policy_engine
+     engine = <your policy engine's address>
+   Tells the emergency stop which engine to listen to. Do the check of both contracts, described below, before this call too.
+5. - | The owners | emergency stop's contract | null | set_status_admin
+     pool = CPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+     status_admin = CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+   Tells the emergency stop to set this pool's status through the pool's admin contract. It refuses a contract whose code it doesn't know (error 7, UnknownStatusAdmin), because it might not be able to give that one back. If that contract runs other pools too, do the same for each of them.
+6. - | The owners | emergency stop's contract | null | set_target
+     pool = CPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+     enabled = true
+   Lets the engine stop this pool, once the emergency stop is in charge of it.
+7. Check everything before anyone signs a hand-over | Anyone | emergency stop's contract | null | check
+     guardian.dao() = GOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO
+     engine.dao() = GOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO
+     guardian.policy_engine() = <your policy engine's address>
+     engine.guardian() = <your emergency stop's address>
+     guardian.status_admin(pool) = CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+     admin contract's entry = wasm abababababababababababababababababababababababababababababababab
+     emergency stop's entry = <wasm and the published hash>
+     engine's entry = <wasm and the published hash>
+     both created by = the owners themselves, or else checked: directly from the published hash
+   All of this has to match. These are reads and cost nothing. Read each contract's ledger entry with the commands below. It has to say "wasm" with the right hash. If it says "external_ref", the contract runs code that someone else can swap: don't use it, even if the hash matches today. The right hash says nothing about the past, though. Whoever deployed a contract could have run other code first and left something hidden in it, which no other check here shows. So unless the owners deployed the emergency stop and the engine themselves, someone they trust also has to check the transaction that created each one. The five points are under "Planted storage" in docs/handoff/contracts.md.
+stellar ledger entry fetch contract-data --contract CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA --instance --output json-formatted \
+  --rpc-url https://mainnet.sorobanrpc.com --network-passphrase "Public Global Stellar Network ; September 2015"
+stellar ledger entry fetch contract-data --contract <your emergency stop's address> --instance --output json-formatted \
+  --rpc-url https://mainnet.sorobanrpc.com --network-passphrase "Public Global Stellar Network ; September 2015"
+stellar ledger entry fetch contract-data --contract <your policy engine's address> --instance --output json-formatted \
+  --rpc-url https://mainnet.sorobanrpc.com --network-passphrase "Public Global Stellar Network ; September 2015"
+8. Rehearse with a throwaway contract | The owners | emergency stop's contract | null | rehearse | 4 signatures
+     anyone = deploy a copy of the admin contract from the same code, with owner GOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO
+     owners = copy.transfer_ownership(guardian, live_until_ledger)
+     owners = guardian.accept_status_admin(copy)
+     owners = guardian.return_status_admin(copy, owner, live_until_ledger)
+     owners = copy.accept_ownership()
+     anyone = copy.get_owner() must be the owner again
+   Hand over a copy that runs no pool, to this same emergency stop, and take it back. Nothing is at stake. It proves that the owners really command it and that the way back works. If any part fails, stop here.
+9. - | The owners | pool's admin contract | CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA | transfer_ownership
+     new_owner = <your emergency stop's address>
+     live_until_ledger = <last ledger the offer is open>
+   Offers the ownership to the emergency stop. A genuine one made for another owner refuses it (error 8, WrongOwner). But a wrong address can still be final: an account, or a contract with other code, doesn't check and can accept at once. So right before signing, read guardian.dao() and the emergency stop's ledger entry again, and copy the exact address whose creation you checked and that you rehearsed with. The rehearsal alone doesn't show hidden data. The account that signs has to be the admin contract's owner at that moment. The offer covers every pool that contract runs. About a week, 120,960 ledgers, is a sensible time limit. Until someone accepts, the owners can withdraw it by making the same call with ledger 0.
+10. - | The owners | emergency stop's contract | null | accept_status_admin
+     status_admin = CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+   The emergency stop takes the ownership. From here on, only it can set the pool's status.
+11. - | Anyone | emergency stop's contract | null | is_ready
+     pool = CPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+     engine = <your policy engine's address>
+   A read. It has to answer true before you go on.
+12. - | The owners | Firebreak policy engine | null | set_mode
+     pool = CPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+     asset = <each asset in the policy file>
+     mode = 1 (Active)
+   Switches the emergency stop from Shadow to Active. From now on it can stop this pool. Once for each of the 2 assets in the policy file.
+Keep:
+- They can still stop or reopen the pool, within Blend's rules. But while the price evidence still trips, anyone can freeze it again right after they reopen it. To overrule Firebreak they first shut it out, as shown below.
+- They can change the rule, switch it back to Shadow or replace the engine.
+- They can take control back and remove Firebreak.
+- Loan rules, interest and emissions stay as fixed as they are today. The admin contract can't change them, and neither could Firebreak.
+Give:
+- Account GOOO…OOOO is no longer the direct owner of the pool's admin contract. The emergency stop is, and that account commands the emergency stop. Tools that call the admin contract directly have to change.
+- The hand-over covers every pool that admin contract runs, not only this one.
+- They can't give up the ownership for good while the emergency stop holds it. They would take it back first.
+- They can't move it straight from one emergency stop to another. It goes back to them first, then they offer it again. In between they set the status directly.
+- The emergency stop obeys the owner address it was created with, and that can never be changed. For another owner they would take control back and use a new one.
+- Their calls go through the emergency stop's contract from then on, not straight to the pool.
+- The engine may stop new borrowing by their rule without asking them first. It may lift only a stop it made.
+- They rely on Firebreak's code. It is unaudited, and a bug in the emergency stop would be a bug in the pool's control.
+Overrule:
+- guardian.set_target(pool, false), or guardian.set_policy_engine(none) for every pool of this emergency stop
+- guardian.set_status(pool, status)
+- When the price is normal again: guardian.set_target(pool, true), or set the engine again
+Take back:
+- guardian.set_policy_engine(none), so the engine can't make a new freeze
+- guardian.return_status_admin(admin contract, owner, live_until_ledger)
+- admin contract.accept_ownership(), signed by the owner
+- admin contract.set_status(pool, status), if the pool is still frozen
+
+======== In charge: a contract, owned by voters
+Why: The admin is a contract that can only set the pool's status. Its owner could pass that ownership to Firebreak, by a vote.
+Who signs: Token holders, by vote.
+In control: "GOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO"
+---- 1 asset(s): 11 calls
+1. - | Someone the voters trust | emergency stop's contract | null | deploy
+     dao = GOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO
+     policy_engine = none
+   Creates the emergency stop's contract, called guardian in these calls, from the published code. The voters then need its creation transaction checked, see below. Only the pool's current owners can command it, and that can never be changed.
+2. - | Someone the voters trust | Firebreak policy engine | null | deploy
+     dao = GOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO
+     guardian = <your emergency stop's address>
+   Creates the contract that reads prices and decides, in the same way.
+3. - | The voters | Firebreak policy engine | null | set_policy
+     pool = CPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+     asset = CXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+     policy = <from the policy file below>
+   Writes the rule. It starts in Shadow: it keeps a record and can't touch the pool.  Watch it for some weeks before you go on.
+4. - | The voters | emergency stop's contract | null | set_policy_engine
+     engine = <your policy engine's address>
+   Tells the emergency stop which engine to listen to. Do the check of both contracts, described below, before this call too.
+5. - | The voters | emergency stop's contract | null | set_status_admin
+     pool = CPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+     status_admin = CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+   Tells the emergency stop to set this pool's status through the pool's admin contract. It refuses a contract whose code it doesn't know (error 7, UnknownStatusAdmin), because it might not be able to give that one back. If that contract runs other pools too, do the same for each of them.
+6. - | The voters | emergency stop's contract | null | set_target
+     pool = CPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+     enabled = true
+   Lets the engine stop this pool, once the emergency stop is in charge of it.
+7. Check everything before anyone signs a hand-over | Anyone | emergency stop's contract | null | check
+     guardian.dao() = GOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO
+     engine.dao() = GOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO
+     guardian.policy_engine() = <your policy engine's address>
+     engine.guardian() = <your emergency stop's address>
+     guardian.status_admin(pool) = CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+     admin contract's entry = wasm abababababababababababababababababababababababababababababababab
+     emergency stop's entry = <wasm and the published hash>
+     engine's entry = <wasm and the published hash>
+     both created by = the owners themselves, or else checked: directly from the published hash
+   All of this has to match. These are reads and cost nothing. Read each contract's ledger entry with the commands below. It has to say "wasm" with the right hash. If it says "external_ref", the contract runs code that someone else can swap: don't use it, even if the hash matches today. The right hash says nothing about the past, though. Whoever deployed a contract could have run other code first and left something hidden in it, which no other check here shows. So unless the owners deployed the emergency stop and the engine themselves, someone they trust also has to check the transaction that created each one. The five points are under "Planted storage" in docs/handoff/contracts.md.
+stellar ledger entry fetch contract-data --contract CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA --instance --output json-formatted \
+  --rpc-url https://mainnet.sorobanrpc.com --network-passphrase "Public Global Stellar Network ; September 2015"
+stellar ledger entry fetch contract-data --contract <your emergency stop's address> --instance --output json-formatted \
+  --rpc-url https://mainnet.sorobanrpc.com --network-passphrase "Public Global Stellar Network ; September 2015"
+stellar ledger entry fetch contract-data --contract <your policy engine's address> --instance --output json-formatted \
+  --rpc-url https://mainnet.sorobanrpc.com --network-passphrase "Public Global Stellar Network ; September 2015"
+8. Rehearse with a throwaway contract | The voters | emergency stop's contract | null | rehearse | 4 signatures
+     anyone = deploy a copy of the admin contract from the same code, with owner GOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO
+     owners = copy.transfer_ownership(guardian, live_until_ledger)
+     owners = guardian.accept_status_admin(copy)
+     owners = guardian.return_status_admin(copy, owner, live_until_ledger)
+     owners = copy.accept_ownership()
+     anyone = copy.get_owner() must be the owner again
+   Hand over a copy that runs no pool, to this same emergency stop, and take it back. Nothing is at stake. It proves that the owners really command it and that the way back works. If any part fails, stop here.
+9. - | The voters | pool's admin contract | CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA | transfer_ownership
+     new_owner = <your emergency stop's address>
+     live_until_ledger = <last ledger the offer is open>
+   Offers the ownership to the emergency stop. A genuine one made for another owner refuses it (error 8, WrongOwner). But a wrong address can still be final: an account, or a contract with other code, doesn't check and can accept at once. So right before signing, read guardian.dao() and the emergency stop's ledger entry again, and copy the exact address whose creation you checked and that you rehearsed with. The rehearsal alone doesn't show hidden data. The account that signs has to be the admin contract's owner at that moment. The offer covers every pool that contract runs. About a week, 120,960 ledgers, is a sensible time limit. Until someone accepts, the owners can withdraw it by making the same call with ledger 0.
+10. - | The voters | emergency stop's contract | null | accept_status_admin
+     status_admin = CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+   The emergency stop takes the ownership. From here on, only it can set the pool's status.
+11. - | Anyone | emergency stop's contract | null | is_ready
+     pool = CPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+     engine = <your policy engine's address>
+   A read. It has to answer true before you go on.
+12. - | The voters | Firebreak policy engine | null | set_mode
+     pool = CPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+     asset = CXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+     mode = 1 (Active)
+   Switches the emergency stop from Shadow to Active. From now on it can stop this pool. 
+---- 2 asset(s): 13 calls
+1. - | Someone the voters trust | emergency stop's contract | null | deploy
+     dao = GOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO
+     policy_engine = none
+   Creates the emergency stop's contract, called guardian in these calls, from the published code. The voters then need its creation transaction checked, see below. Only the pool's current owners can command it, and that can never be changed.
+2. - | Someone the voters trust | Firebreak policy engine | null | deploy
+     dao = GOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO
+     guardian = <your emergency stop's address>
+   Creates the contract that reads prices and decides, in the same way.
+3. - | The voters | Firebreak policy engine | null | set_policy
+     pool = CPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+     asset = <each asset in the policy file>
+     policy = <from the policy file below>
+   Writes the rule. It starts in Shadow: it keeps a record and can't touch the pool. Once for each of the 2 assets in the policy file. Watch it for some weeks before you go on.
+4. - | The voters | emergency stop's contract | null | set_policy_engine
+     engine = <your policy engine's address>
+   Tells the emergency stop which engine to listen to. Do the check of both contracts, described below, before this call too.
+5. - | The voters | emergency stop's contract | null | set_status_admin
+     pool = CPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+     status_admin = CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+   Tells the emergency stop to set this pool's status through the pool's admin contract. It refuses a contract whose code it doesn't know (error 7, UnknownStatusAdmin), because it might not be able to give that one back. If that contract runs other pools too, do the same for each of them.
+6. - | The voters | emergency stop's contract | null | set_target
+     pool = CPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+     enabled = true
+   Lets the engine stop this pool, once the emergency stop is in charge of it.
+7. Check everything before anyone signs a hand-over | Anyone | emergency stop's contract | null | check
+     guardian.dao() = GOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO
+     engine.dao() = GOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO
+     guardian.policy_engine() = <your policy engine's address>
+     engine.guardian() = <your emergency stop's address>
+     guardian.status_admin(pool) = CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+     admin contract's entry = wasm abababababababababababababababababababababababababababababababab
+     emergency stop's entry = <wasm and the published hash>
+     engine's entry = <wasm and the published hash>
+     both created by = the owners themselves, or else checked: directly from the published hash
+   All of this has to match. These are reads and cost nothing. Read each contract's ledger entry with the commands below. It has to say "wasm" with the right hash. If it says "external_ref", the contract runs code that someone else can swap: don't use it, even if the hash matches today. The right hash says nothing about the past, though. Whoever deployed a contract could have run other code first and left something hidden in it, which no other check here shows. So unless the owners deployed the emergency stop and the engine themselves, someone they trust also has to check the transaction that created each one. The five points are under "Planted storage" in docs/handoff/contracts.md.
+stellar ledger entry fetch contract-data --contract CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA --instance --output json-formatted \
+  --rpc-url https://mainnet.sorobanrpc.com --network-passphrase "Public Global Stellar Network ; September 2015"
+stellar ledger entry fetch contract-data --contract <your emergency stop's address> --instance --output json-formatted \
+  --rpc-url https://mainnet.sorobanrpc.com --network-passphrase "Public Global Stellar Network ; September 2015"
+stellar ledger entry fetch contract-data --contract <your policy engine's address> --instance --output json-formatted \
+  --rpc-url https://mainnet.sorobanrpc.com --network-passphrase "Public Global Stellar Network ; September 2015"
+8. Rehearse with a throwaway contract | The voters | emergency stop's contract | null | rehearse | 4 signatures
+     anyone = deploy a copy of the admin contract from the same code, with owner GOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO
+     owners = copy.transfer_ownership(guardian, live_until_ledger)
+     owners = guardian.accept_status_admin(copy)
+     owners = guardian.return_status_admin(copy, owner, live_until_ledger)
+     owners = copy.accept_ownership()
+     anyone = copy.get_owner() must be the owner again
+   Hand over a copy that runs no pool, to this same emergency stop, and take it back. Nothing is at stake. It proves that the owners really command it and that the way back works. If any part fails, stop here.
+9. - | The voters | pool's admin contract | CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA | transfer_ownership
+     new_owner = <your emergency stop's address>
+     live_until_ledger = <last ledger the offer is open>
+   Offers the ownership to the emergency stop. A genuine one made for another owner refuses it (error 8, WrongOwner). But a wrong address can still be final: an account, or a contract with other code, doesn't check and can accept at once. So right before signing, read guardian.dao() and the emergency stop's ledger entry again, and copy the exact address whose creation you checked and that you rehearsed with. The rehearsal alone doesn't show hidden data. The account that signs has to be the admin contract's owner at that moment. The offer covers every pool that contract runs. About a week, 120,960 ledgers, is a sensible time limit. Until someone accepts, the owners can withdraw it by making the same call with ledger 0.
+10. - | The voters | emergency stop's contract | null | accept_status_admin
+     status_admin = CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+   The emergency stop takes the ownership. From here on, only it can set the pool's status.
+11. - | Anyone | emergency stop's contract | null | is_ready
+     pool = CPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+     engine = <your policy engine's address>
+   A read. It has to answer true before you go on.
+12. - | The voters | Firebreak policy engine | null | set_mode
+     pool = CPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+     asset = <each asset in the policy file>
+     mode = 1 (Active)
+   Switches the emergency stop from Shadow to Active. From now on it can stop this pool. Once for each of the 2 assets in the policy file.
+Keep:
+- They can still stop or reopen the pool, within Blend's rules. But while the price evidence still trips, anyone can freeze it again right after they reopen it. To overrule Firebreak they first shut it out, as shown below.
+- They can change the rule, switch it back to Shadow or replace the engine.
+- They can take control back and remove Firebreak.
+- Loan rules, interest and emissions stay as fixed as they are today. The admin contract can't change them, and neither could Firebreak.
+Give:
+- Account GOOO…OOOO is no longer the direct owner of the pool's admin contract. The emergency stop is, and that account commands the emergency stop. Tools that call the admin contract directly have to change.
+- The hand-over covers every pool that admin contract runs, not only this one.
+- They can't give up the ownership for good while the emergency stop holds it. They would take it back first.
+- They can't move it straight from one emergency stop to another. It goes back to them first, then they offer it again. In between they set the status directly.
+- The emergency stop obeys the owner address it was created with, and that can never be changed. For another owner they would take control back and use a new one.
+- Their calls go through the emergency stop's contract from then on, not straight to the pool.
+- The engine may stop new borrowing by their rule without asking them first. It may lift only a stop it made.
+- They rely on Firebreak's code. It is unaudited, and a bug in the emergency stop would be a bug in the pool's control.
+Overrule:
+- guardian.set_target(pool, false), or guardian.set_policy_engine(none) for every pool of this emergency stop
+- guardian.set_status(pool, status)
+- When the price is normal again: guardian.set_target(pool, true), or set the engine again
+Take back:
+- guardian.set_policy_engine(none), so the engine can't make a new freeze
+- guardian.return_status_admin(admin contract, owner, live_until_ledger)
+- admin contract.accept_ownership(), signed by the owner
+- admin contract.set_status(pool, status), if the pool is still frozen
+
+======== In charge: an account
+Why: With its admin keys, if someone still holds them.
+Who signs: We don't list them for this pool.
+In control: "GOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO"
+---- 1 asset(s): 8 calls
+1. - | The owners | emergency stop's contract | null | deploy
+     dao = GOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO
+     policy_engine = none
+   Creates the emergency stop's contract, called guardian in these calls, from the published code. Someone else may do it, but then the owners have to check how it was created, see below. Only the pool's current owners can command it, and that can never be changed.
+2. - | The owners | Firebreak policy engine | null | deploy
+     dao = GOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO
+     guardian = <your emergency stop's address>
+   Creates the contract that reads prices and decides, in the same way.
+3. - | The owners | Firebreak policy engine | null | set_policy
+     pool = CPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+     asset = CXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+     policy = <from the policy file below>
+   Writes the rule. It starts in Shadow: it keeps a record and can't touch the pool.  Watch it for some weeks before you go on.
+4. - | The owners | emergency stop's contract | null | set_policy_engine
+     engine = <your policy engine's address>
+   Tells the emergency stop which engine to listen to. Do the check of both contracts, described below, before this call too.
+5. Check everything before anyone signs a hand-over | Anyone | emergency stop's contract | null | check
+     guardian.dao() = GOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO
+     engine.dao() = GOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO
+     guardian.policy_engine() = <your policy engine's address>
+     engine.guardian() = <your emergency stop's address>
+     emergency stop's entry = <wasm and the published hash>
+     engine's entry = <wasm and the published hash>
+     both created by = the owners themselves, or else checked: directly from the published hash
+   All of this has to match. These are reads and cost nothing. Read each contract's ledger entry with the commands below. It has to say "wasm" with the right hash. If it says "external_ref", the contract runs code that someone else can swap: don't use it, even if the hash matches today. The right hash says nothing about the past, though. Whoever deployed a contract could have run other code first and left something hidden in it, which no other check here shows. So unless the owners deployed the emergency stop and the engine themselves, someone they trust also has to check the transaction that created each one. The five points are under "Planted storage" in docs/handoff/contracts.md.
+stellar ledger entry fetch contract-data --contract <your emergency stop's address> --instance --output json-formatted \
+  --rpc-url https://mainnet.sorobanrpc.com --network-passphrase "Public Global Stellar Network ; September 2015"
+stellar ledger entry fetch contract-data --contract <your policy engine's address> --instance --output json-formatted \
+  --rpc-url https://mainnet.sorobanrpc.com --network-passphrase "Public Global Stellar Network ; September 2015"
+6. - | The owners | Blend pool | CPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP | propose_admin
+     new_admin = <your emergency stop's address>
+   Offers the admin role to the emergency stop. A wrong address, or one made for another owner, can't be undone once the offer is accepted. Nothing in the contracts stops that on this route. So right before signing, read guardian.dao() and the emergency stop's ledger entry again, and copy the exact address you checked.
+7. - | The owners | emergency stop's contract | null | accept_pool_admin
+     pool = CPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+   The emergency stop becomes the pool's admin.
+8. - | The owners | emergency stop's contract | null | set_target
+     pool = CPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+     enabled = true
+   Lets the engine stop this pool.
+9. - | Anyone | emergency stop's contract | null | is_ready
+     pool = CPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+     engine = <your policy engine's address>
+   A read. It has to answer true before you go on.
+10. - | The owners | Firebreak policy engine | null | set_mode
+     pool = CPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+     asset = CXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+     mode = 1 (Active)
+   Switches the emergency stop from Shadow to Active. From now on it can stop this pool. 
+---- 2 asset(s): 10 calls
+1. - | The owners | emergency stop's contract | null | deploy
+     dao = GOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO
+     policy_engine = none
+   Creates the emergency stop's contract, called guardian in these calls, from the published code. Someone else may do it, but then the owners have to check how it was created, see below. Only the pool's current owners can command it, and that can never be changed.
+2. - | The owners | Firebreak policy engine | null | deploy
+     dao = GOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO
+     guardian = <your emergency stop's address>
+   Creates the contract that reads prices and decides, in the same way.
+3. - | The owners | Firebreak policy engine | null | set_policy
+     pool = CPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+     asset = <each asset in the policy file>
+     policy = <from the policy file below>
+   Writes the rule. It starts in Shadow: it keeps a record and can't touch the pool. Once for each of the 2 assets in the policy file. Watch it for some weeks before you go on.
+4. - | The owners | emergency stop's contract | null | set_policy_engine
+     engine = <your policy engine's address>
+   Tells the emergency stop which engine to listen to. Do the check of both contracts, described below, before this call too.
+5. Check everything before anyone signs a hand-over | Anyone | emergency stop's contract | null | check
+     guardian.dao() = GOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO
+     engine.dao() = GOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO
+     guardian.policy_engine() = <your policy engine's address>
+     engine.guardian() = <your emergency stop's address>
+     emergency stop's entry = <wasm and the published hash>
+     engine's entry = <wasm and the published hash>
+     both created by = the owners themselves, or else checked: directly from the published hash
+   All of this has to match. These are reads and cost nothing. Read each contract's ledger entry with the commands below. It has to say "wasm" with the right hash. If it says "external_ref", the contract runs code that someone else can swap: don't use it, even if the hash matches today. The right hash says nothing about the past, though. Whoever deployed a contract could have run other code first and left something hidden in it, which no other check here shows. So unless the owners deployed the emergency stop and the engine themselves, someone they trust also has to check the transaction that created each one. The five points are under "Planted storage" in docs/handoff/contracts.md.
+stellar ledger entry fetch contract-data --contract <your emergency stop's address> --instance --output json-formatted \
+  --rpc-url https://mainnet.sorobanrpc.com --network-passphrase "Public Global Stellar Network ; September 2015"
+stellar ledger entry fetch contract-data --contract <your policy engine's address> --instance --output json-formatted \
+  --rpc-url https://mainnet.sorobanrpc.com --network-passphrase "Public Global Stellar Network ; September 2015"
+6. - | The owners | Blend pool | CPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP | propose_admin
+     new_admin = <your emergency stop's address>
+   Offers the admin role to the emergency stop. A wrong address, or one made for another owner, can't be undone once the offer is accepted. Nothing in the contracts stops that on this route. So right before signing, read guardian.dao() and the emergency stop's ledger entry again, and copy the exact address you checked.
+7. - | The owners | emergency stop's contract | null | accept_pool_admin
+     pool = CPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+   The emergency stop becomes the pool's admin.
+8. - | The owners | emergency stop's contract | null | set_target
+     pool = CPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+     enabled = true
+   Lets the engine stop this pool.
+9. - | Anyone | emergency stop's contract | null | is_ready
+     pool = CPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+     engine = <your policy engine's address>
+   A read. It has to answer true before you go on.
+10. - | The owners | Firebreak policy engine | null | set_mode
+     pool = CPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+     asset = <each asset in the policy file>
+     mode = 1 (Active)
+   Switches the emergency stop from Shadow to Active. From now on it can stop this pool. Once for each of the 2 assets in the policy file.
+Keep:
+- They keep every power Blend gives an admin, such as loan rules and emissions.
+- They can still stop or reopen the pool, within Blend's rules. But while the price evidence still trips, anyone can freeze it again right after they reopen it. To overrule Firebreak they first shut it out, as shown below.
+- They can change the rule, switch it back to Shadow or replace the engine.
+- They can take control back and remove Firebreak.
+Give:
+- The pool's admin is the emergency stop's contract, no longer them directly.
+- The emergency stop obeys the owner address it was created with, and that can never be changed. For another owner they would take control back and use a new one.
+- Their calls go through the emergency stop's contract from then on, not straight to the pool.
+- The engine may stop new borrowing by their rule without asking them first. It may lift only a stop it made.
+- They rely on Firebreak's code. It is unaudited, and a bug in the emergency stop would be a bug in the pool's control.
+Overrule:
+- guardian.set_target(pool, false), or guardian.set_policy_engine(none) for every pool of this emergency stop
+- guardian.set_status(pool, status)
+- When the price is normal again: guardian.set_target(pool, true), or set the engine again
+Take back:
+- guardian.set_policy_engine(none), so the engine can't make a new freeze
+- guardian.return_admin(pool, new admin)
+- pool.accept_admin(), signed by the new admin
+- pool.set_status(status), if the pool is still frozen
+
+======== In charge: voters
+Why: By a vote of its token holders.
+Who signs: Token holders, by vote.
+In control: "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+---- 1 asset(s): 6 calls
+1. - | Someone the voters trust | emergency stop's contract | null | deploy
+     dao = CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+     policy_engine = none
+   Creates the emergency stop's contract, called guardian in these calls, from the published code. The voters then need its creation transaction checked, see below. Only the pool's current owners can command it, and that can never be changed.
+2. - | Someone the voters trust | Firebreak policy engine | null | deploy
+     dao = CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+     guardian = <your emergency stop's address>
+   Creates the contract that reads prices and decides, in the same way.
+3. - | The voters | Firebreak policy engine | null | set_policy
+     pool = CPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+     asset = CXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+     policy = <from the policy file below>
+   Writes the rule. It starts in Shadow: it keeps a record and can't touch the pool.  Watch it for some weeks before you go on.
+4. - | The voters | emergency stop's contract | null | set_policy_engine
+     engine = <your policy engine's address>
+   Tells the emergency stop which engine to listen to. Do the check of both contracts, described below, before this call too.
+5. Check everything before anyone signs a hand-over | Anyone | emergency stop's contract | null | check
+     guardian.dao() = CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+     engine.dao() = CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+     guardian.policy_engine() = <your policy engine's address>
+     engine.guardian() = <your emergency stop's address>
+     emergency stop's entry = <wasm and the published hash>
+     engine's entry = <wasm and the published hash>
+     both created by = the owners themselves, or else checked: directly from the published hash
+   All of this has to match. These are reads and cost nothing. Read each contract's ledger entry with the commands below. It has to say "wasm" with the right hash. If it says "external_ref", the contract runs code that someone else can swap: don't use it, even if the hash matches today. The right hash says nothing about the past, though. Whoever deployed a contract could have run other code first and left something hidden in it, which no other check here shows. So unless the owners deployed the emergency stop and the engine themselves, someone they trust also has to check the transaction that created each one. The five points are under "Planted storage" in docs/handoff/contracts.md.
+stellar ledger entry fetch contract-data --contract <your emergency stop's address> --instance --output json-formatted \
+  --rpc-url https://mainnet.sorobanrpc.com --network-passphrase "Public Global Stellar Network ; September 2015"
+stellar ledger entry fetch contract-data --contract <your policy engine's address> --instance --output json-formatted \
+  --rpc-url https://mainnet.sorobanrpc.com --network-passphrase "Public Global Stellar Network ; September 2015"
+6. - | The voters | Blend pool | CPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP | propose_admin
+     new_admin = <your emergency stop's address>
+   Offers the admin role to the emergency stop. A wrong address, or one made for another owner, can't be undone once the offer is accepted. Nothing in the contracts stops that on this route. So right before signing, read guardian.dao() and the emergency stop's ledger entry again, and copy the exact address you checked.
+7. - | The voters | emergency stop's contract | null | accept_pool_admin
+     pool = CPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+   The emergency stop becomes the pool's admin.
+8. - | The voters | emergency stop's contract | null | set_target
+     pool = CPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+     enabled = true
+   Lets the engine stop this pool.
+9. - | Anyone | emergency stop's contract | null | is_ready
+     pool = CPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+     engine = <your policy engine's address>
+   A read. It has to answer true before you go on.
+10. - | The voters | Firebreak policy engine | null | set_mode
+     pool = CPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+     asset = CXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+     mode = 1 (Active)
+   Switches the emergency stop from Shadow to Active. From now on it can stop this pool. 
+---- 2 asset(s): 8 calls
+1. - | Someone the voters trust | emergency stop's contract | null | deploy
+     dao = CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+     policy_engine = none
+   Creates the emergency stop's contract, called guardian in these calls, from the published code. The voters then need its creation transaction checked, see below. Only the pool's current owners can command it, and that can never be changed.
+2. - | Someone the voters trust | Firebreak policy engine | null | deploy
+     dao = CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+     guardian = <your emergency stop's address>
+   Creates the contract that reads prices and decides, in the same way.
+3. - | The voters | Firebreak policy engine | null | set_policy
+     pool = CPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+     asset = <each asset in the policy file>
+     policy = <from the policy file below>
+   Writes the rule. It starts in Shadow: it keeps a record and can't touch the pool. Once for each of the 2 assets in the policy file. Watch it for some weeks before you go on.
+4. - | The voters | emergency stop's contract | null | set_policy_engine
+     engine = <your policy engine's address>
+   Tells the emergency stop which engine to listen to. Do the check of both contracts, described below, before this call too.
+5. Check everything before anyone signs a hand-over | Anyone | emergency stop's contract | null | check
+     guardian.dao() = CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+     engine.dao() = CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+     guardian.policy_engine() = <your policy engine's address>
+     engine.guardian() = <your emergency stop's address>
+     emergency stop's entry = <wasm and the published hash>
+     engine's entry = <wasm and the published hash>
+     both created by = the owners themselves, or else checked: directly from the published hash
+   All of this has to match. These are reads and cost nothing. Read each contract's ledger entry with the commands below. It has to say "wasm" with the right hash. If it says "external_ref", the contract runs code that someone else can swap: don't use it, even if the hash matches today. The right hash says nothing about the past, though. Whoever deployed a contract could have run other code first and left something hidden in it, which no other check here shows. So unless the owners deployed the emergency stop and the engine themselves, someone they trust also has to check the transaction that created each one. The five points are under "Planted storage" in docs/handoff/contracts.md.
+stellar ledger entry fetch contract-data --contract <your emergency stop's address> --instance --output json-formatted \
+  --rpc-url https://mainnet.sorobanrpc.com --network-passphrase "Public Global Stellar Network ; September 2015"
+stellar ledger entry fetch contract-data --contract <your policy engine's address> --instance --output json-formatted \
+  --rpc-url https://mainnet.sorobanrpc.com --network-passphrase "Public Global Stellar Network ; September 2015"
+6. - | The voters | Blend pool | CPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP | propose_admin
+     new_admin = <your emergency stop's address>
+   Offers the admin role to the emergency stop. A wrong address, or one made for another owner, can't be undone once the offer is accepted. Nothing in the contracts stops that on this route. So right before signing, read guardian.dao() and the emergency stop's ledger entry again, and copy the exact address you checked.
+7. - | The voters | emergency stop's contract | null | accept_pool_admin
+     pool = CPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+   The emergency stop becomes the pool's admin.
+8. - | The voters | emergency stop's contract | null | set_target
+     pool = CPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+     enabled = true
+   Lets the engine stop this pool.
+9. - | Anyone | emergency stop's contract | null | is_ready
+     pool = CPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+     engine = <your policy engine's address>
+   A read. It has to answer true before you go on.
+10. - | The voters | Firebreak policy engine | null | set_mode
+     pool = CPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+     asset = <each asset in the policy file>
+     mode = 1 (Active)
+   Switches the emergency stop from Shadow to Active. From now on it can stop this pool. Once for each of the 2 assets in the policy file.
+Keep:
+- They keep every power Blend gives an admin, such as loan rules and emissions.
+- They can still stop or reopen the pool, within Blend's rules. But while the price evidence still trips, anyone can freeze it again right after they reopen it. To overrule Firebreak they first shut it out, as shown below.
+- They can change the rule, switch it back to Shadow or replace the engine.
+- They can take control back and remove Firebreak.
+Give:
+- The pool's admin is the emergency stop's contract, no longer them directly.
+- The emergency stop obeys the owner address it was created with, and that can never be changed. For another owner they would take control back and use a new one.
+- Their calls go through the emergency stop's contract from then on, not straight to the pool.
+- The engine may stop new borrowing by their rule without asking them first. It may lift only a stop it made.
+- They rely on Firebreak's code. It is unaudited, and a bug in the emergency stop would be a bug in the pool's control.
+Overrule:
+- guardian.set_target(pool, false), or guardian.set_policy_engine(none) for every pool of this emergency stop
+- guardian.set_status(pool, status)
+- When the price is normal again: guardian.set_target(pool, true), or set the engine again
+Take back:
+- guardian.set_policy_engine(none), so the engine can't make a new freeze
+- guardian.return_admin(pool, new admin)
+- pool.accept_admin(), signed by the new admin
+- pool.set_status(status), if the pool is still frozen
+
+======== In charge: Firebreak itself
+Why: A Firebreak emergency stop can already set this pool's status.
+Who signs: We can't tell. The admin is a contract, and we didn't check who can make it act.
+In control: "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+---- 1 asset(s): 0 calls
+---- 2 asset(s): 0 calls
+Keep:
+- They keep every power Blend gives an admin, such as loan rules and emissions.
+- They can still stop or reopen the pool, within Blend's rules. But while the price evidence still trips, anyone can freeze it again right after they reopen it. To overrule Firebreak they first shut it out, as shown below.
+- They can change the rule, switch it back to Shadow or replace the engine.
+- They can take control back and remove Firebreak.
+Give:
+- The pool's admin is the emergency stop's contract, no longer them directly.
+- The emergency stop obeys the owner address it was created with, and that can never be changed. For another owner they would take control back and use a new one.
+- Their calls go through the emergency stop's contract from then on, not straight to the pool.
+- The engine may stop new borrowing by their rule without asking them first. It may lift only a stop it made.
+- They rely on Firebreak's code. It is unaudited, and a bug in the emergency stop would be a bug in the pool's control.
+Overrule:
+- guardian.set_target(pool, false), or guardian.set_policy_engine(none) for every pool of this emergency stop
+- guardian.set_status(pool, status)
+- When the price is normal again: guardian.set_target(pool, true), or set the engine again
+Take back:
+- guardian.set_policy_engine(none), so the engine can't make a new freeze
+- guardian.return_admin(pool, new admin)
+- pool.accept_admin(), signed by the new admin
+- pool.set_status(status), if the pool is still frozen
+
+======== In charge: an account that is locked
+Why: The admin key is locked. No key can sign for it, so the admin can never change.
+Who signs: Nobody can. No key is left that could sign.
+In control: "GOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO"
+---- 1 asset(s): 0 calls
+---- 2 asset(s): 0 calls
+Keep:
+- They keep every power Blend gives an admin, such as loan rules and emissions.
+- They can still stop or reopen the pool, within Blend's rules. But while the price evidence still trips, anyone can freeze it again right after they reopen it. To overrule Firebreak they first shut it out, as shown below.
+- They can change the rule, switch it back to Shadow or replace the engine.
+- They can take control back and remove Firebreak.
+Give:
+- The pool's admin is the emergency stop's contract, no longer them directly.
+- The emergency stop obeys the owner address it was created with, and that can never be changed. For another owner they would take control back and use a new one.
+- Their calls go through the emergency stop's contract from then on, not straight to the pool.
+- The engine may stop new borrowing by their rule without asking them first. It may lift only a stop it made.
+- They rely on Firebreak's code. It is unaudited, and a bug in the emergency stop would be a bug in the pool's control.
+Overrule:
+- guardian.set_target(pool, false), or guardian.set_policy_engine(none) for every pool of this emergency stop
+- guardian.set_status(pool, status)
+- When the price is normal again: guardian.set_target(pool, true), or set the engine again
+Take back:
+- guardian.set_policy_engine(none), so the engine can't make a new freeze
+- guardian.return_admin(pool, new admin)
+- pool.accept_admin(), signed by the new admin
+- pool.set_status(status), if the pool is still frozen
+
+======== In charge: a contract that nobody owns
+Why: The admin contract has no owner who can sign any more, so nobody can set the pool's status.
+Who signs: Nobody can. No key is left that could sign.
+In control: "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+---- 1 asset(s): 0 calls
+---- 2 asset(s): 0 calls
+Keep:
+- They keep every power Blend gives an admin, such as loan rules and emissions.
+- They can still stop or reopen the pool, within Blend's rules. But while the price evidence still trips, anyone can freeze it again right after they reopen it. To overrule Firebreak they first shut it out, as shown below.
+- They can change the rule, switch it back to Shadow or replace the engine.
+- They can take control back and remove Firebreak.
+Give:
+- The pool's admin is the emergency stop's contract, no longer them directly.
+- The emergency stop obeys the owner address it was created with, and that can never be changed. For another owner they would take control back and use a new one.
+- Their calls go through the emergency stop's contract from then on, not straight to the pool.
+- The engine may stop new borrowing by their rule without asking them first. It may lift only a stop it made.
+- They rely on Firebreak's code. It is unaudited, and a bug in the emergency stop would be a bug in the pool's control.
+Overrule:
+- guardian.set_target(pool, false), or guardian.set_policy_engine(none) for every pool of this emergency stop
+- guardian.set_status(pool, status)
+- When the price is normal again: guardian.set_target(pool, true), or set the engine again
+Take back:
+- guardian.set_policy_engine(none), so the engine can't make a new freeze
+- guardian.return_admin(pool, new admin)
+- pool.accept_admin(), signed by the new admin
+- pool.set_status(status), if the pool is still frozen
+
+======== In charge: a contract that we can't read
+Why: The admin is a contract. We didn't check whether it can hand the pool over.
+Who signs: We can't tell. The admin is a contract, and we didn't check who can make it act.
+In control: "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+---- 1 asset(s): 0 calls
+---- 2 asset(s): 0 calls
+Keep:
+- They keep every power Blend gives an admin, such as loan rules and emissions.
+- They can still stop or reopen the pool, within Blend's rules. But while the price evidence still trips, anyone can freeze it again right after they reopen it. To overrule Firebreak they first shut it out, as shown below.
+- They can change the rule, switch it back to Shadow or replace the engine.
+- They can take control back and remove Firebreak.
+Give:
+- The pool's admin is the emergency stop's contract, no longer them directly.
+- The emergency stop obeys the owner address it was created with, and that can never be changed. For another owner they would take control back and use a new one.
+- Their calls go through the emergency stop's contract from then on, not straight to the pool.
+- The engine may stop new borrowing by their rule without asking them first. It may lift only a stop it made.
+- They rely on Firebreak's code. It is unaudited, and a bug in the emergency stop would be a bug in the pool's control.
+Overrule:
+- guardian.set_target(pool, false), or guardian.set_policy_engine(none) for every pool of this emergency stop
+- guardian.set_status(pool, status)
+- When the price is normal again: guardian.set_target(pool, true), or set the engine again
+Take back:
+- guardian.set_policy_engine(none), so the engine can't make a new freeze
+- guardian.return_admin(pool, new admin)
+- pool.accept_admin(), signed by the new admin
+- pool.set_status(status), if the pool is still frozen
+
+======== In charge: an account whose keys are too weak
+Why: The keys on the admin account don't carry enough weight to sign.
+Who signs: We don't list them for this pool.
+In control: "GOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO"
+---- 1 asset(s): 0 calls
+---- 2 asset(s): 0 calls
+Keep:
+- They keep every power Blend gives an admin, such as loan rules and emissions.
+- They can still stop or reopen the pool, within Blend's rules. But while the price evidence still trips, anyone can freeze it again right after they reopen it. To overrule Firebreak they first shut it out, as shown below.
+- They can change the rule, switch it back to Shadow or replace the engine.
+- They can take control back and remove Firebreak.
+Give:
+- The pool's admin is the emergency stop's contract, no longer them directly.
+- The emergency stop obeys the owner address it was created with, and that can never be changed. For another owner they would take control back and use a new one.
+- Their calls go through the emergency stop's contract from then on, not straight to the pool.
+- The engine may stop new borrowing by their rule without asking them first. It may lift only a stop it made.
+- They rely on Firebreak's code. It is unaudited, and a bug in the emergency stop would be a bug in the pool's control.
+Overrule:
+- guardian.set_target(pool, false), or guardian.set_policy_engine(none) for every pool of this emergency stop
+- guardian.set_status(pool, status)
+- When the price is normal again: guardian.set_target(pool, true), or set the engine again
+Take back:
+- guardian.set_policy_engine(none), so the engine can't make a new freeze
+- guardian.return_admin(pool, new admin)
+- pool.accept_admin(), signed by the new admin
+- pool.set_status(status), if the pool is still frozen
+
+======== In charge: nothing that we know
+Why: The keys on the admin account don't carry enough weight to sign.
+Who signs: We can't tell. The admin is a contract, and we didn't check who can make it act.
+In control: null
+---- 1 asset(s): 0 calls
+---- 2 asset(s): 0 calls
+Keep:
+- They keep every power Blend gives an admin, such as loan rules and emissions.
+- They can still stop or reopen the pool, within Blend's rules. But while the price evidence still trips, anyone can freeze it again right after they reopen it. To overrule Firebreak they first shut it out, as shown below.
+- They can change the rule, switch it back to Shadow or replace the engine.
+- They can take control back and remove Firebreak.
+Give:
+- The pool's admin is the emergency stop's contract, no longer them directly.
+- The emergency stop obeys the owner address it was created with, and that can never be changed. For another owner they would take control back and use a new one.
+- Their calls go through the emergency stop's contract from then on, not straight to the pool.
+- The engine may stop new borrowing by their rule without asking them first. It may lift only a stop it made.
+- They rely on Firebreak's code. It is unaudited, and a bug in the emergency stop would be a bug in the pool's control.
+Overrule:
+- guardian.set_target(pool, false), or guardian.set_policy_engine(none) for every pool of this emergency stop
+- guardian.set_status(pool, status)
+- When the price is normal again: guardian.set_target(pool, true), or set the engine again
+Take back:
+- guardian.set_policy_engine(none), so the engine can't make a new freeze
+- guardian.return_admin(pool, new admin)
+- pool.accept_admin(), signed by the new admin
+- pool.set_status(status), if the pool is still frozen
+
+======== In charge: nobody
+Why: The keys on the admin account don't carry enough weight to sign.
+Who signs: We can't tell. The admin is a contract, and we didn't check who can make it act.
+In control: null
+---- 1 asset(s): 0 calls
+---- 2 asset(s): 0 calls
+Keep:
+- They keep every power Blend gives an admin, such as loan rules and emissions.
+- They can still stop or reopen the pool, within Blend's rules. But while the price evidence still trips, anyone can freeze it again right after they reopen it. To overrule Firebreak they first shut it out, as shown below.
+- They can change the rule, switch it back to Shadow or replace the engine.
+- They can take control back and remove Firebreak.
+Give:
+- The pool's admin is the emergency stop's contract, no longer them directly.
+- The emergency stop obeys the owner address it was created with, and that can never be changed. For another owner they would take control back and use a new one.
+- Their calls go through the emergency stop's contract from then on, not straight to the pool.
+- The engine may stop new borrowing by their rule without asking them first. It may lift only a stop it made.
+- They rely on Firebreak's code. It is unaudited, and a bug in the emergency stop would be a bug in the pool's control.
+Overrule:
+- guardian.set_target(pool, false), or guardian.set_policy_engine(none) for every pool of this emergency stop
+- guardian.set_status(pool, status)
+- When the price is normal again: guardian.set_target(pool, true), or set the engine again
+Take back:
+- guardian.set_policy_engine(none), so the engine can't make a new freeze
+- guardian.return_admin(pool, new admin)
+- pool.accept_admin(), signed by the new admin
+- pool.set_status(status), if the pool is still frozen
