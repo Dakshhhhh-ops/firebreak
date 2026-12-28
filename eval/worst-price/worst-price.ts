@@ -1,5 +1,5 @@
 // What the worst-price rule costs honest people, and what it stops. The plan is RULES.md. Offline, nothing to install:
-//   node eval/worst-price/worst-price.ts   writes results.json
+//   node eval/worst-price/worst-price.ts   writes results.json and cases.json
 import { readFileSync, writeFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { cases, loansOf } from "../attacks-elsewhere/count.ts";
@@ -100,7 +100,7 @@ export function realLoans(own = 0) {
     const now = sides(p.after, at(1, true), true), loan = r.loans.length > 0;
     const price = loan ? !stopped.has(p.tx) : together(assets.map((a) => judge(feeds, p.pool, a, p.ledger, p.at))) === "allowed" && !capped.has(p.tx);
     const usd = r.loans.reduce((n, l) => n + (l.amount / 1e7) * (Number(prices[l.asset][0].price) / 1e14), 0);
-    return { p, r, kind, loan, usd, today: price, assets, earlier_rounds: Math.min(...assets.map((a) => windowOf(prices[a], 20).length)) - 1, health: Number(now.covers) / Number(now.owes), by: Object.fromEntries(Object.entries(WINDOWS).map(([w, n]) => [w, look(n)])) };
+    return { p, r, kind, loan, usd, prices, of: at(20, false), today: price, assets, earlier_rounds: Math.min(...assets.map((a) => windowOf(prices[a], 20).length)) - 1, health: Number(now.covers) / Number(now.owes), by: Object.fromEntries(Object.entries(WINDOWS).map(([w, n]) => [w, look(n)])) };
   });
   const missing = judged.filter((x) => x.kind === "missing").length, rows = judged.filter((x): x is Exclude<typeof x, { kind: "missing" }> => x.kind !== "missing");
   return { requests, rows, missing, stopped, capped, feeds };
@@ -214,6 +214,8 @@ function months() {
   for (const list of [...Object.values(pools), ...Object.values(stellar)]) list.forEach((r, i) => { if (i && r.ts <= list[i - 1].ts) throw new Error("the rounds are not in order"); });
   return { pools, stellar };
 }
+/** Only the range, without names: a list could point to the asset whose price is easiest to move. */
+const range = (xs: ReturnType<typeof odd>[]) => ({ assets: xs.length, ...Object.fromEntries((["outside", "alone"] as const).map((k) => [k, { fewest: Math.min(...xs.map((x) => x[k])), most: Math.max(...xs.map((x) => x[k])) }])) });
 export function quiet({ requests, feeds }: ReturnType<typeof realLoans>) {
   const feed = feeds.exchanges.filter((r) => r.ledger >= requests[0].ledger), ten = Object.fromEntries(["XLM", "USDC", "EURC"].map((a) => [a, feed.map((r): Round => ({ ts: r.ts, price: r.prices[a] }))])), { pools, stellar } = months();
   const each = <T>(f: (n: number) => T) => Object.fromEntries(Object.entries(WINDOWS).map(([w, n]) => [w, f(n)]));
@@ -221,8 +223,27 @@ export function quiet({ requests, feeds }: ReturnType<typeof realLoans>) {
   const pair = (all: Record<string, Round[]>) => each((n) => { const debt = new Map(moves(all.USDC, n).map((m) => [m.ts, m.above])); return spread(moves(all.XLM, n).flatMap((m) => { const up = debt.get(m.ts); return up === undefined ? [] : [1 - (1 - m.below) / (1 + up)]; })); });
   return {
     ten_days: table(ten), thirteen_months: table(pools), borrow_less_pct_with_XLM_as_collateral_and_USDC_as_debt: { ten_days: pair(ten), thirteen_months: pair(pools) },
-    odd_rounds: { the_pools_feed_ten_days: Object.fromEntries(Object.entries(ten).map(([a, l]) => [a, odd(l)])), the_pools_feed_thirteen_months: Object.fromEntries(Object.entries(pools).map(([a, l]) => [a, odd(l)])), stellars_own_exchange_thirteen_months: Object.fromEntries(Object.entries(stellar).map(([a, l]) => [a, odd(l)])) },
+    odd_rounds: { the_pools_feed_ten_days: Object.fromEntries(Object.entries(ten).map(([a, l]) => [a, odd(l)])), the_pools_feed_thirteen_months: Object.fromEntries(Object.entries(pools).map(([a, l]) => [a, odd(l)])), stellars_own_exchange_thirteen_months: range(Object.values(stellar).map(odd)) },
   };
+}
+
+// ---- A table for the contract's own test ----
+/** One case for `covered` in contracts/firebreak-door, 95 minutes. Shares, rates and factors as Blend keeps them, prices newest first with 14 decimals. No transaction and no person. */
+export interface Case { real: boolean; counts: "loan" | "withdrawal" | null; answer: "passes" | "refused" | "not looked at"; assets: { before: { collateral: string; debt: string }; after: { collateral: string; debt: string }; b_rate: string; d_rate: string; c_factor: number; l_factor: number; prices: string[] }[] }
+/** Every rebuilt request, and for each refused one the largest debt that passes and the same with one share more. Where a rate lies between two known ones, the one worse for the borrower. */
+export function table(): Case[] {
+  const { rows } = realLoans(), one = (x: Row, after: Position, real: boolean): Case => ({
+    real, counts: x.kind, answer: !x.kind ? "not looked at" : holds(after, x.of) ? "passes" : "refused",
+    assets: x.assets.map((a) => { const o = x.of(a), side = (p: Position) => ({ collateral: p.collateral[a] ?? "0", debt: p.debts[a] ?? "0" }); return { before: side(x.p.before), after: side(after), b_rate: String(o.b_rate), d_rate: String(o.d_rate), c_factor: Number(o.c_factor), l_factor: Number(o.l_factor), prices: windowOf(x.prices[a], 20).map((r) => String(r.price)) }; }),
+  });
+  const edges = rows.filter((x) => x.today && x.by["95"].answer === "refused").flatMap((x) => {
+    const asset = Object.keys(x.p.after.debts).find((a) => BigInt(x.p.after.debts[a]) > BigInt(x.p.before.debts[a] ?? 0))!, owing = (n: bigint): Position => ({ ...x.p.after, debts: { ...x.p.after.debts, [asset]: String(n) } });
+    let lo = 0n, hi = BigInt(x.p.after.debts[asset]);
+    while (hi - lo > 1n) { const mid = (lo + hi) / 2n; if (holds(owing(mid), x.of)) lo = mid; else hi = mid; }
+    // A smaller debt than before would not count for the lock, so nothing before it.
+    return [lo, hi].map((n) => one({ ...x, p: { ...x.p, before: { debts: {}, collateral: x.p.after.collateral } } }, owing(n), false));
+  });
+  return [...rows.map((x) => one(x, x.p.after, true)), ...edges];
 }
 
 export function compute() {
@@ -236,5 +257,10 @@ if (import.meta.main) {
   console.table(Object.entries(r.february).map(([w, x]) => ({ minutes: w, "of what was borrowed in February, %": x.all_pct })));
   console.table(r.elsewhere.rows.map((x) => ({ case: x.case, "price read": x.read_price_as_a_multiple_of_the_usual, "false marks": x.false_marks_before_a_loan_at_most, ...x.gains_nothing, "as planned, 95": x.gains_nothing_as_planned["95"] })));
   console.table(r.quiet_days.borrow_less_pct_with_XLM_as_collateral_and_USDC_as_debt.thirteen_months);
-  for (const x of Object.values(r.quiet_days.odd_rounds)) console.table(x);
+  const { stellars_own_exchange_thirteen_months: other, ...ours } = r.quiet_days.odd_rounds;
+  for (const x of Object.values(ours)) console.table(x);
+  console.log("Odd rounds per asset on Stellar's own exchange:", JSON.stringify(other));
+  const list = table();
+  writeFileSync(new URL("cases.json", import.meta.url), `[\n${list.map((c) => JSON.stringify(c)).join(",\n")}\n]\n`);
+  console.log(`cases.json: ${list.length} cases, ${list.filter((c) => c.answer === "refused").length} refused`);
 }

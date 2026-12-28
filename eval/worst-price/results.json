@@ -1478,68 +1478,14 @@
     }
    },
    "stellars_own_exchange_thirteen_months": {
-    "XLM": {
-     "rounds": 116324,
-     "outside": 9,
-     "alone": 4,
-     "fewer_than_19_before": 673,
-     "fewer_than_9_before": 9
+    "assets": 9,
+    "outside": {
+     "fewest": 0,
+     "most": 56
     },
-    "EURC": {
-     "rounds": 116302,
-     "outside": 56,
-     "alone": 12,
-     "fewer_than_19_before": 747,
-     "fewer_than_9_before": 9
-    },
-    "AQUA": {
-     "rounds": 116320,
-     "outside": 4,
-     "alone": 1,
-     "fewer_than_19_before": 709,
-     "fewer_than_9_before": 9
-    },
-    "USDGLO": {
-     "rounds": 116301,
-     "outside": 3,
-     "alone": 1,
-     "fewer_than_19_before": 747,
-     "fewer_than_9_before": 9
-    },
-    "USTRY": {
-     "rounds": 116305,
-     "outside": 2,
-     "alone": 0,
-     "fewer_than_19_before": 739,
-     "fewer_than_9_before": 9
-    },
-    "CETES": {
-     "rounds": 116326,
-     "outside": 8,
-     "alone": 1,
-     "fewer_than_19_before": 673,
-     "fewer_than_9_before": 9
-    },
-    "PYUSD": {
-     "rounds": 31090,
-     "outside": 0,
-     "alone": 0,
-     "fewer_than_19_before": 54,
-     "fewer_than_9_before": 0
-    },
-    "USDT0": {
-     "rounds": 27603,
-     "outside": 2,
-     "alone": 2,
-     "fewer_than_19_before": 39,
-     "fewer_than_9_before": 0
-    },
-    "SolvBTC": {
-     "rounds": 31090,
-     "outside": 3,
-     "alone": 0,
-     "fewer_than_19_before": 54,
-     "fewer_than_9_before": 0
+    "alone": {
+     "fewest": 0,
+     "most": 12
     }
    }
   }
