@@ -1,6 +1,7 @@
 // Opens a new Blend pool with the price door in charge.
 //   node scripts/new-pool.ts                 on the test network, with new wallets and no key of ours: opens a pool and tries the door. 36 transactions, about 4 minutes
 //   node scripts/new-pool.ts attack          tries the door of that pool again, with new wallets. About 80 seconds
+//   node scripts/new-pool.ts leave           opens a pool, tries the door, and then the owner takes the pool back. About 4 minutes
 //   node scripts/new-pool.ts --plan [file]   sends nothing: the calls for the main network, from examples/new-pool.json or your own copy of it
 // The test run makes the calls of the plan for XLM and USDC, in the same order. Only the addresses and the insurance money are others.
 import { randomBytes } from 'node:crypto';
@@ -174,7 +175,7 @@ async function standIns(helper: Wallet, publisher: Wallet) {
   return { ...a, ...b, xlm, usdc };
 }
 
-async function open(): Promise<void> {
+async function open(leaves: boolean): Promise<void> {
   console.log(`A new Blend pool with the price door in charge, on Stellar's test network. It takes about 4 minutes.
 
 Real:       the code of Blend's pool, pool factory and insurance fund, byte for byte as on the main network, and our door and policy engine.
@@ -212,8 +213,18 @@ What the main network has already`);
   const save = () => saveRecord({ network: 'testnet', opened_at: new Date(started).toISOString(), seconds: seconds(), fees_xlm: fees / 1e7, owner: owner.address, usdc_issuer: helper.address, contracts, transactions } satisfies Opened, RECORD);
   save(); // the pool is open, so `attack` can go on from here if the network fails now
   await tryDoor(contracts, helper.address);
+  if (leaves) await leave(owner, contracts, BigInt(example.pool.min_collateral));
   save();
-  console.log(`${transactions.length} transactions, ${seconds()} seconds, ${(fees / 1e7).toFixed(2)} test XLM in fees.\nThe addresses are in ${RECORD}. Nobody kept the keys. To try the door again: node scripts/new-pool.ts attack`);
+  console.log(`${transactions.length} transactions, ${seconds()} seconds, ${(fees / 1e7).toFixed(2)} test XLM in fees.\nThe addresses are in ${RECORD}. Nobody kept the keys.${leaves ? '' : ' To try the door again: node scripts/new-pool.ts attack'}`);
+}
+
+/** The way out. It asks no price: the last one written is the false one. */
+async function leave(owner: Wallet, { pool, door }: Opened['contracts'], minimum: bigint): Promise<void> {
+  console.log('\nThe owner takes the pool back');
+  await settled(chain, (await invoke(owner, 'give_back on the door', door, 'give_back', { to: owner.address })).ledger);
+  const { min_collateral } = await chain.view<{ min_collateral: bigint }>(pool, 'get_config'), admin = await chain.view<string>(pool, 'get_admin');
+  check(admin === owner.address && min_collateral === minimum, `the pool's admin is ${admin} and its min_collateral ${min_collateral}`);
+  console.log("The owner is the pool's admin again, and min_collateral is the owner's own number. The pool lends without the door now, also at a false price.");
 }
 
 /** The same loans straight at the pool and through the door, at a normal price and at a false one. */
@@ -266,11 +277,11 @@ async function tryDoor(c: Opened['contracts'], issuer: string): Promise<void> {
 if (import.meta.filename === resolve(process.argv[1] ?? '')) {
   const [mode, file = EXAMPLE] = process.argv.slice(2);
   if (mode === '--plan') plan(file);
-  else if (mode === undefined || mode === 'attack') {
+  else if (mode === undefined || mode === 'attack' || mode === 'leave') {
     await chain.assertTestnet();
-    const last = mode && loadRecord<Opened>(RECORD);
+    const last = mode === 'attack' && loadRecord<Opened>(RECORD);
     if (last) await tryDoor(last.contracts, last.usdc_issuer);
-    else if (mode) throw new Error('there is no pool yet, so run it without "attack" first');
-    else await open();
-  } else throw new Error('usage: new-pool.ts | new-pool.ts attack | new-pool.ts --plan [settings.json]');
+    else if (mode === 'attack') throw new Error('there is no pool yet, so run it without "attack" first');
+    else await open(mode === 'leave');
+  } else throw new Error('usage: new-pool.ts | new-pool.ts attack | new-pool.ts leave | new-pool.ts --plan [settings.json]');
 }
