@@ -66,7 +66,7 @@ const WORDS: Record<string, { name: string; tried?: string; proof: ReactNode; st
   "all-short": {
     name: `Every price source lies suddenly, for less than ${WINDOW} minutes`, tried: `${count(all.old.attempts, "time")} at the old lock, ${int(all.new.attempts)} at the new one`, proof: <Tx hash={story.new.hash} />,
     story: <>
-      <p>The new lock still sees true prices from before the lie, and counts with those. From {span(all)}, the old lock paid in {int(all.old.paid)} of {count(all.old.attempts, "attack")} on the test network, the new one in {int(all.new.paid)} of {int(all.new.attempts)}. <a href={`${REPO}/tree/worst-price-log`}>The log goes on</a>.</p>
+      <p>The new lock still sees true prices from before the lie, and counts with those. In the simulation it paid at some moments all the same, for example right after a real, hard price move. From {span(all)}, the old lock paid in {int(all.old.paid)} of {count(all.old.attempts, "attack")} on the test network, the new one in {int(all.new.paid)} of {int(all.new.attempts)}. <a href={`${REPO}/tree/worst-price-log`}>The log goes on</a>.</p>
       <p>The same request at both: <Tx hash={story.old.hash} /> paid, the one above was refused. A pool without a lock paid this lie: <Tx hash={facts.no_lock.all} />. <Test file="worst.rs" name="it_pays_when_the_lie_fills_the_window_and_the_ceiling_still_holds" /> tries {ours.short.slice(0, -1).join(", ")} and {ours.short.at(-1)} rounds.</p>
     </>,
   },
@@ -164,7 +164,7 @@ export const GetsThrough = () => (
       <h2 id="lies">Every kind of lie we tried</h2>
       <p>Our old lock stands in front of a pool that lends money. It lends only if two price sources agree. The new one also asks if the borrower's security would cover the loan at the worst of the last {facts.records + 1} prices.</p>
       <Lies list={rows(simulated)} />
-      {simulated ? <p><strong>The simulated lies</strong> are false prices put into 13 months of real ones, five at every moment, and nobody sent them. "Paid" there means that a loan was worth more than its security. <a href={`${FILE}eval/big-tests/RULES.md`}>How we counted</a>.</p>
+      {simulated ? <p><strong>The simulated lies</strong> are false prices put into 13 months of real ones, at every moment. Nobody sent them to a network. "Paid" there means that a loan was worth more than its security. <a href={`${FILE}eval/big-tests/RULES.md`}>How we counted</a>.</p>
         : <div className="missing"><p><strong>Not here yet: the big count.</strong> A program is trying these lies at every moment of 13 months of real prices. We expect it to find more that get through. This page will show the counts in the same rows, good or bad.</p></div>}
       <p>A pool without a lock takes whatever price it is told. The new lock makes every check of the old one and adds one more. So the old lock pays wherever the new one pays, and the new one refuses wherever the old one refuses.</p>
       <p><strong>Not in the table:</strong> the lock does nothing for liquidations. A liquidation is the forced sale of somebody's security when their debt looks too large.</p>
