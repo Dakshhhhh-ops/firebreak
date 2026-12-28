@@ -50,3 +50,63 @@ jobs:
       - name: The box is the committed file
         if: ${{ !cancelled() }}
         run: cmp built/firebreak_box.wasm contracts/firebreak-box/firebreak_box.wasm
+
+  test:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        code: [source, built]
+        pool: [blend-v2, blnt-v3]
+    name: boxes, ${{ matrix.code }}, ${{ matrix.pool }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: loan-boxes
+          path: new
+      - run: |
+          if [ ${{ matrix.pool }} = blnt-v3 ]; then echo "FIREBREAK_POOL=blnt-v3" >> "$GITHUB_ENV"; fi
+          if [ ${{ matrix.code }} = built ]; then
+            cp -r deployments/wasm built
+            cp new/*.wasm built/
+            sha256sum built/*.wasm
+            echo "FIREBREAK_WASM_DIR=$PWD/built" >> "$GITHUB_ENV"
+          fi
+      - run: cargo test --locked -p firebreak-switch -p firebreak-door --features boxes,worst-price --no-fail-fast boxes -- --nocapture
+      - name: More random calls
+        if: ${{ !cancelled() }}
+        run: PROPTEST_CASES=400 cargo test --locked -p firebreak-switch -p firebreak-door --features boxes,worst-price boxes::random -- --nocapture
+
+  before:
+    strategy:
+      fail-fast: false
+      matrix:
+        pool: [blend-v2, blnt-v3]
+    name: the tests from before, ${{ matrix.pool }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - run: cargo fmt --all --check
+      - if: ${{ !cancelled() }}
+        run: cargo clippy --locked -p firebreak-switch -p firebreak-box --all-targets -- -D warnings
+      - if: ${{ !cancelled() }}
+        run: cargo clippy --locked -p firebreak-switch -p firebreak-door -p firebreak-box --all-targets --features boxes,worst-price -- -D warnings
+      - name: The switch without the feature
+        if: ${{ !cancelled() }}
+        run: |
+          skip=()
+          if [ ${{ matrix.pool }} = blnt-v3 ]; then # as in second-pool.yml, which says why
+            export FIREBREAK_POOL=blnt-v3
+            skip=(--skip the_emergency_stop_and_the_door_exclude_each_other)
+          fi
+          cargo test --locked -p firebreak-switch --no-fail-fast -- "${skip[@]}"

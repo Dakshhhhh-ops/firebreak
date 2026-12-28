@@ -186,9 +186,15 @@ impl Switch {
     /// Makes the box of `user`, once. Anybody may pay for it, and nobody can change it.
     pub fn open_box(e: Env, user: Address) -> Address {
         let salt = e.crypto().sha256(&user.clone().to_xdr(&e));
-        let args = (user, get::<Address>(&e, Key::Pool), e.current_contract_address());
+        // sha256 of contracts/firebreak-box/firebreak_box.wasm
+        let code = bytesn!(
+            &e,
+            0x73f58b1898dcc28c034224909b32e56bb22b3765be6302caf497a563f243a47c
+        );
+        let pool: Address = get(&e, Key::Pool);
+        let args = (user, pool, e.current_contract_address());
         let to = e.deployer().with_current_contract(salt);
-        to.deploy_contract(ContractExecutable::Wasm(bytesn!(&e, 0x0000000000000000000000000000000000000000000000000000000000000000)), args)
+        to.deploy_contract(ContractExecutable::Wasm(code), args)
     }
 }
 
