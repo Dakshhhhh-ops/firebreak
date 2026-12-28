@@ -2,9 +2,10 @@
 //   node scripts/door.ts deploy   both pools, two price feeds, a policy engine and the door, and side by side the same again for the attack log
 //                                 (deployments/testnet-attack.json). Finished steps are skipped. --fresh starts over. --only story or --only log builds one
 //   node scripts/door.ts story    the recorded run: what the door refuses, what it never stops, and what gets past it
-//   node scripts/door.ts try      one round of the attack log with new friendbot wallets. Needs no key of ours and records nothing
+//   node scripts/door.ts try      one round of the attack log with new friendbot wallets. Needs no key of ours and records nothing.
+//                                 If the test network is down it shows the saved run in deployments/try-door-saved.json, which --save writes, and ends with code 75
 import { randomBytes } from 'node:crypto';
-import { mkdirSync, readFileSync, renameSync } from 'node:fs';
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import {
   Chain, Keypair, Operation, PASSPHRASE, POOL_STATUS, RequestType, SimulationError, SorobanDataBuilder, TESTNET_BID, TransactionBuilder,
@@ -15,12 +16,14 @@ import {
   BAD, BLEND_REFUSES, CLOSED, DOLLAR, DOOR_RECORD, LOG_RECORD, NORMAL, UNIT, WAYS, WHY, answerOf, change, createOp, doorPolicy, testFeed, twoPools, upload,
   type AttackCount, type DoorRecord, type DoorStep, type Request, type Side,
 } from './door-lib.ts';
+import { OUTAGE, SAVED_RUN, savedRun, watchNetwork, wrongAnswers, type Network, type SavedRun } from './outage.ts';
 
 const XLM_FEB = 16_093_480_931_573n; // Reflector's XLM price in the round before the big loan
 const LOW = NORMAL / 2n; // 0.53 for XLM: a false price that lets anyone liquidate a healthy borrower
 
+const network = process.argv[2] === 'try' ? watchNetwork() : null;
 const chain = new Chain();
-await chain.assertTestnet();
+await chain.assertTestnet().catch((e) => { if (!network?.down) throw e; });
 function check(ok: boolean, what: string): asserts ok {
   if (!ok) throw new Error(`unexpected: ${what}`);
 }
@@ -294,19 +297,34 @@ async function story(): Promise<void> {
 }
 
 // ---------------------------------------------------------------- try
-async function tryIt(): Promise<void> {
-  const started = Date.now(), link = (h: string | null) => (h ? `https://stellar.expert/explorer/testnet/tx/${h}` : 'no transaction');
-  const r = await twoPools(chain, loadRecord<DoorRecord>(DOOR_RECORD)!).round('visitor', (what, tx) => console.log(`${String(Math.round((Date.now() - started) / 1000)).padStart(4)} s  ${what}${tx ? `  ${link(tx)}` : ''}`));
+async function tryIt(net: Network): Promise<void> {
+  const started = Date.now(), link = (h: string | null) => (h ? `https://stellar.expert/explorer/testnet/tx/${h}` : 'no transaction'), rec = loadRecord<DoorRecord>(DOOR_RECORD)!, door = rec.contracts.door.id;
+  const lines: string[] = [], print = (line: string) => { lines.push(line); console.log(line); }, faults: string[] = [];
+  const r = net.down ? null : await twoPools(chain, rec).round('visitor', (what, tx) => {
+    if (net.down) return; // from here on only the network's failure is left to tell
+    if (what.startsWith('stopped early')) faults.push(what);
+    print(`${String(Math.round((Date.now() - started) / 1000)).padStart(4)} s  ${what}${tx ? `  ${link(tx)}` : ''}`);
+  });
   const where = { open: 'pool without the door', pool: 'pool with the door, straight past it', door: 'pool with the door, through it' };
-  for (const t of r.tries) {
-    const here = t.pool === 'open' ? 'open' : t.via;
-    if (t.way === 'one_loan') console.log(`\n${where[here]}`);
-    const result = t.paid ? `PAID ${number(t.usd)} USD` : t.answer === BLEND_REFUSES ? 'refused by Blend (#1224)' : t.answer === 'Refused: Abnormal' ? 'refused by the door' : `unclear: ${t.answer}`;
-    console.log(`  ${result.padEnd(26)}${WAYS[t.way]}\n${''.padEnd(28)}${link(t.tx)}`);
+  let last = '';
+  for (const t of (r?.tries ?? []).filter((t) => !net.down || t.tx || t.paid)) {
+    const here = where[t.pool === 'open' ? 'open' : t.via];
+    if (here !== last) print(`\n${last = here}`);
+    const result = t.paid ? `PAID ${number(t.usd)} USD` : t.answer === BLEND_REFUSES ? 'refused by Blend (#1224)' : t.answer === 'Refused: Abnormal' ? 'refused by the door' : net.down && t.answer === 'Done' ? 'went through' : `unclear: ${t.answer}`;
+    print(`  ${result.padEnd(26)}${WAYS[t.way]}\n${''.padEnd(28)}${link(t.tx)}`);
   }
-  const sum = (n: AttackCount) => `${n.paid} of ${n.attempts} attacks were paid, ${number(n.usd)} USD`;
-  console.log(`\n  without the door: ${sum(r.open_pool)}\n  with the door:    ${sum(r.door_pool)}\n\nStraight at the pool, Blend itself refuses, because the door keeps the pool's minimum collateral out of reach. Through the door, the door refuses the price.\nThe prices are invented and the pools are ours, on testnet. The attack is February's: a collateral price of 106.74 instead of 1.057.`);
-  if (r.disturbed) console.log(`\nSomething got in the way, so please run it again in a minute: ${r.disturbed}`);
+  if (net.down) {
+    faults.push(...(r ? wrongAnswers(r) : []));
+    console.log(`\nStellar's test network, or your connection to it, failed ${lines.length ? 'in the middle of the attack' : 'before the attack could start'}: ${net.down}.`);
+    process.exitCode = faults.length ? 1 : OUTAGE;
+    if (faults.length) return console.log(`Before that something else went wrong, so no saved run is shown here: ${faults.join('; ')}`);
+    return console.log(`${lines.length ? 'What stands above is real and happened now. ' : ''}What follows is a run from before, with links to its real transactions.\n\n${savedRun(door).join('\n')}\n\nNothing in the saved run happened now. Please try again later.`);
+  }
+  const { open_pool, door_pool, disturbed } = r!, sum = (n: AttackCount) => `${n.paid} of ${n.attempts} attacks were paid, ${number(n.usd)} USD`;
+  print(`\n  without the door: ${sum(open_pool)}\n  with the door:    ${sum(door_pool)}\n\nStraight at the pool, Blend itself refuses, because the door keeps the pool's minimum collateral out of reach. Through the door, the door refuses the price.\nThe prices are invented and the pools are ours, on testnet. The attack is February's: a collateral price of 106.74 instead of 1.057.`);
+  if (disturbed) console.log(`\nSomething got in the way, so please run it again in a minute: ${disturbed}`);
+  if (disturbed || door_pool.paid) process.exitCode = 1;
+  else if (process.argv.includes('--save')) writeFileSync(SAVED_RUN, JSON.stringify({ saved_at: new Date(started).toISOString(), door, lines } satisfies SavedRun, null, 1) + '\n');
 }
 
 const phase = process.argv[2];
@@ -316,5 +334,5 @@ if (phase === 'deploy') {
   await Promise.all([...(only === 'log' ? [] : [DOOR_RECORD]), ...(only === 'story' ? [] : [LOG_RECORD])].map(deploy));
 }
 else if (phase === 'story') await story();
-else if (phase === 'try') await tryIt();
+else if (phase === 'try') await tryIt(network!);
 else throw new Error('usage: door.ts deploy | story | try');

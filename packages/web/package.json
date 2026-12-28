@@ -16,6 +16,7 @@
     "test:wallet": "node scripts/wallet-test.mjs",
     "test:resilience": "node scripts/resilience-test.mjs",
     "test:lie": "node scripts/lie-test.mjs",
+    "test:theme": "node scripts/theme-test.mjs",
     "test:story": "node scripts/story.mjs",
     "capture:story": "node scripts/story.mjs --gif",
     "screenshots": "node scripts/screenshots.mjs",

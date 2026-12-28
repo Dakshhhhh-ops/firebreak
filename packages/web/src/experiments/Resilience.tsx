@@ -1,3 +1,4 @@
+import { PageHead } from "../PageHead";
 import { useState } from "react";
 import { defaults, scenarios, simulate, type Scenario, type Settings } from "./lib/resilience";
 import "./resilience.css";
@@ -13,8 +14,7 @@ export function Resilience() {
         aria-label={label} onChange={e => set({ ...cfg, [key]: e.target.valueAsNumber })} />
     </label>;
   return <>
-    <div className="page-head">
-      <p className="kicker">Resilience Lab · {mode}</p>
+    <PageHead tool="resilience" context={mode}>
       <h1>When can borrowing resume?</h1>
       <div className="lab-modes" role="group" aria-label="Evidence type">
         {["Simulation", "Historical replay", "Local failover"].map(m => <button key={m}
@@ -22,7 +22,7 @@ export function Resilience() {
       </div>
       {mode === "Simulation" && <p className="lede">A teaching model over 90 simulated minutes, with made-up prices and shorter waits than our real policy.
         Our testnet policy waits for 6 normal prices and about 30 minutes. It sends no transactions.</p>}
-    </div>
+    </PageHead>
     {mode === "Historical replay" ? <Historical /> : mode === "Local failover" ? <LocalRun /> : (
     <section className="section lab">
       <div className="section-head">

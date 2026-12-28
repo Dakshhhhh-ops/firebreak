@@ -1,3 +1,4 @@
+import { PageHead } from "../PageHead";
 import { type ReactNode, useEffect } from "react";
 import doorJson from "../generated/door.json";
 import story from "../generated/story.json";
@@ -19,13 +20,12 @@ export function Door({ arg }: { arg: string }) {
   useEffect(() => { document.getElementById(arg)?.scrollIntoView(); }, [arg]);
   return (
     <div className="door">
-      <header className="page-head">
-        <p className="kicker">The lock</p>
+      <PageHead tool="door" context="Stellar testnet">
         <h1>This pool checks the price before it lends</h1>
         <LockNumbers />
         <p className="lede">To borrow, you leave something valuable with the pool, and its price decides how much you get. If that price has jumped past the owners' limit, our contract, the lock (price door in the code), refuses the loan in the same transaction. No bot has to run.</p>
         <p><strong>Test network, fake money.</strong> No outside firm has audited it, and no real pool uses it.{worst && story.new_lock && <> The new lock would refuse <a href={`${REPO}/blob/main/eval/worst-price/README.md`}>{story.new_lock.at_ceiling + story.new_lock.by_rule} of {story.new_lock.loans} real loans</a>. {HELD}</>}</p>
-      </header>
+      </PageHead>
       {pair && <p><a className="button" href="#/rob">Try to steal from it</a> Pretend money, no wallet.</p>}
       {door?.run && <February d={door} run={door.run} />}
       {door?.run && <OneOfEach d={door} run={door.run} />}

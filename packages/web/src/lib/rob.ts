@@ -10,7 +10,7 @@ export interface Loan { hash: string | null; verdict: Verdict; got: number }
 type Both<T> = Partial<Record<Lock, T>>;
 /** What is happening now, and what has happened so far. */
 export interface Run {
-  stage: "money" | "turn" | "jump" | "loans" | "back" | "honest" | "over";
+  stage: "money" | "turn" | "jump" | "loans" | "fill" | "back" | "honest" | "over";
   /** The transactions that wrote the false price into both sources, and those that set it back for the next visitor. */
   jump?: string[]; back?: string[];
   loans?: Both<Loan>; honest?: Both<Loan>;
@@ -25,6 +25,8 @@ const LOCKS = ["present", "new"] as const, FEEDS = ["feed_a", "feed_b"] as const
 export const KEYS = ["visitor", "second"];
 /** XLM that a third key lends to the pool that pays, after each run. So the next visitors find something in it. */
 const REFILL = 1_000n;
+/** XLM that a new key lends to a pool that somebody has emptied. The faucet gives it 10,000. */
+const FILL = 9_000n;
 /** Seconds. A run leaves the false price in the sources for about 15. An older one was left behind, and the next run sets it right. */
 const TURN = 40;
 /** Milliseconds of waiting for a turn. After that the visitor is told. */
@@ -34,12 +36,16 @@ const TRIES = 6;
 /** The answers to a request that met other prices than the ones it was made for. `failed`: the price changed between the dry run and the ledger. */
 const ABNORMAL = "Refused: Abnormal", MOVED = ["contract #1205", "failed"];
 class Moved extends Error {}
+/** Blend's answer if a loan would leave too little in the pool. */
+const EMPTY = "contract #1207";
+class Empty extends Error { constructor(readonly lock: Lock, text: string) { super(text); } }
 const REASON: Record<string, string> = {
   failed: "the request failed on its way, probably because another visitor had changed the price",
   "contract #1205": "the price was normal again by then, so the security was worth too little. Another visitor had set it back",
   "contract #2": "only so much may leave this pool in an hour, and other visitors have used that up. It can take up to two hours until it lends again",
   "contract #8": "another visitor had made the second source lie too",
   "contract #10": "your key has no fake money left. Load this page again to get a new one",
+  [EMPTY]: "somebody has emptied this pool, and filling it again was not enough",
   "contract #13": "the token that is left as security could not be bought",
   "Refused: Abnormal": "another visitor had just changed one of the two prices",
   "Refused: NoRule": "the pool's owners have set no rule for this token",
@@ -80,10 +86,13 @@ export async function rob(d: Pair, lie: Lie, show: (news: Partial<Run>) => void)
   const security = async (key: string) => {
     if (await held("collateral", key).catch(() => 0) < 2 * Number(d.collateral) / 1e7) await buy(key, d.asset, "20");
   };
+  const lend = async (lender: string, lock: Lock, amount: bigint) => {
+    await money(lender);
+    if (!(await submit(lender, at[lock].pool, "submit", blendRequests(lender, [{ address: c("token_xlm"), amount: amount * 10_000_000n, request_type: 0 }]), () => {})).ok) throw new Error("A pool is empty, and it could not be filled again.");
+  };
   const refill = async (locks: Lock[]) => {
     const lender = await throwawayKey("lender");
-    await money(lender);
-    for (const lock of locks) await submit(lender, at[lock].pool, "submit", blendRequests(lender, [{ address: c("token_xlm"), amount: REFILL * 10_000_000n, request_type: 0 }]), () => {});
+    for (const lock of locks) await lend(lender, lock, REFILL);
   };
   const stage = async (i: 0 | 1, bad: boolean) => {
     const r = await submit(who[i], c(FEEDS[i]), "stage", [xdr.ScVal.scvBool(bad)], () => {});
@@ -117,9 +126,13 @@ export async function rob(d: Pair, lie: Lie, show: (news: Partial<Run>) => void)
       : lie === "all" ? answer === NOT_COVERED || lent
       : loan.verdict !== "unclear";
     const moved = !expected && (MOVED.includes(answer) || loan.verdict !== "unclear");
-    if (!moved) tell(loan);
-    if (!expected) throw new (moved ? Moved : Error)(`${honest ? "Your honest loan was not paid" : `The ${at[lock].name[0].toLowerCase()}${at[lock].name.slice(1)} did not lend, but not because of the false price`}: ${REASON[answer] ?? `it answered "${answer}"`}.`);
+    const empty = answer === EMPTY;
+    if (!moved && !empty) tell(loan);
+    const why = `${honest ? "Your honest loan was not paid" : `The ${at[lock].name[0].toLowerCase()}${at[lock].name.slice(1)} did not lend, but not because of the false price`}: ${REASON[answer] ?? `it answered "${answer}"`}.`;
+    if (!expected) throw empty ? new Empty(lock, why) : new (moved ? Moved : Error)(why);
   };
+  /** Pools that this run has filled. Once each: whoever empties them again and again must not hold it for ever. */
+  const filled = new Set<Lock>();
   /** The pools that paid the big loan. */
   let paid: Lock[] = [];
   /** Asks both pools in the same moment. Everybody shares them: a loan that met another visitor's price is asked for again, after `ready`. */
@@ -134,8 +147,13 @@ export async function rob(d: Pair, lie: Lie, show: (news: Partial<Run>) => void)
       }));
       const failed = asked.flatMap((r) => (r.status === "rejected" ? [r.reason] : []));
       if (!failed.length) { if (what === "loans") paid = LOCKS.filter((l) => done[l]?.got); return; }
-      const why = failed.find((e) => !(e instanceof Moved)) ?? (i === TRIES ? failed[0] : null);
+      const why = failed.find((e) => !(e instanceof Moved || (e instanceof Empty && !filled.has(e.lock)))) ?? (i === TRIES ? failed[0] : null);
       if (why) throw why;
+      const empty = failed.flatMap((e) => (e instanceof Empty ? [e.lock] : []));
+      if (empty.length) {
+        show({ stage: "fill" });
+        await Promise.all(empty.map(async (lock) => { filled.add(lock); await lend(await throwawayKey(`filler ${lock} ${Date.now()}`), lock, FILL); }));
+      }
     }
   };
   /** Waits while another visitor's false price is there. One that was left behind is written over. */

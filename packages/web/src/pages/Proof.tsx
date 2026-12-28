@@ -1,3 +1,4 @@
+import { PageHead } from "../PageHead";
 import { useState } from "react";
 import censusJson from "../generated/census.json";
 import deploymentJson from "../generated/deployment.json";
@@ -38,7 +39,7 @@ export function Proof() {
   const done = all.length - count("none") - count("checking");
   return (
     <>
-      <header className="page-head">
+      <PageHead tool="proof" context="Network receipts">
         <h1>Don't take our word for it</h1>
         <Big facts={[
           { ...(done && !busy ? { n: `${count("pass")} of ${all.length}`, words: "claims passed, just now in your browser" } : { n: String(all.length), words: "claims your own browser can check" }), beside: "A pass means the record says what we say", href: `${REPO}/blob/main/CLAIMS.md` },
@@ -47,7 +48,7 @@ export function Proof() {
         <p className="lede">Press the button and your own browser asks Stellar's public servers about each one, now. Nothing goes through a server of ours.</p>
         <div><button className="primary" disabled={busy} onClick={() => void run(all)}>{busy ? `Checking, ${done} of ${all.length} done` : done ? "Check everything again" : `Check all ${all.length} claims now`}</button></div>
         <p role="status">{!busy && done > 0 && <><strong>{count("pass")} passed, {count("fail")} failed, {count("unknown")} couldn't be checked.</strong> {count("unknown") > 0 && "\"Couldn't check\" means a server didn't answer or no longer has the data. It is not a pass."}</>}</p>
-      </header>
+      </PageHead>
       {(["lock", "mainnet", "testnet"] as const).map((part) => (
         <Section key={part} id={part} title={PARTS[part][0]} note={<p>{PARTS[part][1]}</p>}>
           <ol className="claims">{all.filter((c) => c.part === part).map((c) => {
