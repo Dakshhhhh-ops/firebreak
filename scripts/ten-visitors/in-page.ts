@@ -24,6 +24,9 @@ export function cutOrCovered(): string[] {
     const by = [...document.querySelectorAll('body *')].filter((e) => e.getBoundingClientRect().right > width + 0.5 && free(e.parentElement)).at(-1);
     faults.add(`the page is ${wide} px too wide${by ? `, up to ${Math.round(by.getBoundingClientRect().right)} px by <${by.tagName.toLowerCase()} class="${by.getAttribute('class') ?? ''}">` : ''}`);
   }
+  // What sticks to the edge of the window covers only what the visitor can scroll out from under it. So it is judged in its own place, at the end of what it belongs to.
+  const stuck = [...document.querySelectorAll<HTMLElement>('body *')].filter((e) => getComputedStyle(e).position === 'sticky').map((e) => [e, e.style.position] as const);
+  for (const [e] of stuck) e.style.position = 'static';
   const boxes: { x1: number; x2: number; y1: number; y2: number; node: Text; text: string }[] = [];
   const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   while (walk.nextNode()) {
@@ -54,6 +57,7 @@ export function cutOrCovered(): string[] {
     const a = boxes[i], b = boxes[j];
     if (a.node !== b.node && Math.min(a.x2, b.x2) - Math.max(a.x1, b.x1) > 3) faults.add(`"${a.text}" lies on "${b.text}"`);
   }
+  for (const [e, was] of stuck) e.style.position = was;
   return [...faults].slice(0, 20);
 }
 
