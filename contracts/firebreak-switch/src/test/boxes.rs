@@ -24,6 +24,7 @@ trait LoanBox {
     fn submit(e: Env, requests: Vec<pool::Request>);
     fn submit_direct(e: Env, requests: Vec<pool::Request>);
     fn claim(e: Env, reserve_token_ids: Vec<u32>) -> i128;
+    fn collect(e: Env, token: Address);
 }
 
 /// The box's own answers.
@@ -80,7 +81,7 @@ fn call(t: &T, b: &BoxClient, who: &Account, way: Way, list: &Requests) -> Code 
             contract: &b.address,
             fn_name: func,
             args: (&requests,).into_val(e),
-            sub_invokes: &[inside.clone()],
+            sub_invokes: std::slice::from_ref(inside),
         };
         e.set_auths(&[who.sign(e, &root)]);
     });
@@ -491,12 +492,30 @@ fn the_user_can_end_a_liquidation_of_the_box() {
     }
 }
 
-/// Stands where the insurance fund is, and hands out rewards.
+/// Stands where the insurance fund is, hands out rewards and sells bad debt.
 #[contract]
 pub struct Fund;
 
 #[contractimpl]
 impl Fund {
+    pub fn __constructor(e: Env, token: Address) {
+        e.storage().instance().set(&symbol_short!("token"), &token);
+    }
+
+    pub fn backstop_token(e: Env) -> Address {
+        e.storage().instance().get(&symbol_short!("token")).unwrap()
+    }
+
+    pub fn donate(_e: Env, from: Address, _pool: Address, _amount: i128) {
+        from.require_auth();
+    }
+
+    pub fn draw(e: Env, pool: Address, amount: i128, to: Address) {
+        pool.require_auth();
+        let token = TokenClient::new(&e, &Self::backstop_token(e.clone()));
+        token.transfer(&e.current_contract_address(), &to, &amount);
+    }
+
     pub fn gulp_emissions(_e: Env, _pool: Address) -> i128 {
         700_000 * UNIT
     }
@@ -532,7 +551,7 @@ fn rewards_reach_the_user() {
                 let at = Symbol::new(&e, "BLNDTkn");
                 e.storage().instance().get(&at).unwrap()
             });
-            e.register_at(fund, Fund, ());
+            e.register_at(fund, Fund, (reward.clone(),));
             StellarAssetClient::new(&e, &reward).mint(fund, &(700_000 * UNIT));
             let until = e.ledger().sequence() + 100_000;
             let token = TokenClient::new(&e, &reward);
@@ -560,6 +579,129 @@ fn rewards_reach_the_user() {
             assert_eq!(t.w.balance(&b.address, &reward), 0);
         }
         assert_eq!(look(&t, &b.address, &t.spare.address).0, before);
+    }
+}
+
+/// `who` signs, with their own key, that `b` hands them all of `token`, and `inside`.
+fn collect(b: &BoxClient, who: &Account, token: &Address, inside: &[MockAuthInvoke]) -> Code {
+    let e = &b.env;
+    let call = MockAuthInvoke {
+        contract: &b.address,
+        fn_name: "collect",
+        args: (token,).into_val(e),
+        sub_invokes: inside,
+    };
+    e.set_auths(&[who.sign(e, &call)]);
+    let r = code(b.try_collect(token));
+    e.mock_all_auths();
+    r
+}
+
+/// Blend pays the buyer of a bad debt, or of the pool's interest, at the address that holds
+/// the position. That is the box, and it hands the tokens to its user and to nobody else.
+#[test]
+fn what_lands_in_the_box_reaches_the_user() {
+    for t in both() {
+        let (e, user) = (&t.w.e, &t.spare.address);
+        let (usdc, ustry, xlm) = (&t.w.usdc, &t.w.ustry, &t.w.xlm);
+        let pool = pool::Client::new(e, &t.w.pool.address);
+        let fund = &ways::fund(&t);
+        if *fund == t.w.backstop.address {
+            e.register_at(fund, Fund, (xlm.clone(),)); // BLNT's pool has its real fund here
+            StellarAssetClient::new(e, xlm).mint(fund, &(100_000 * UNIT));
+        }
+        let b = open(&t, user);
+        let own = [(SUPPLY_COLLATERAL, xlm, 500)];
+        assert_eq!(ask(&t, &b, &t.spare, Through, &own), Ok(()));
+        let sell = |kind, whose: &Address, bid: &Address, lot: &Address, ledgers| {
+            let (bid, lot) = (vec![e, bid.clone()], vec![e, lot.clone()]);
+            pool.new_auction(&kind, whose, &bid, &lot, &100);
+            e.ledger().with_mut(|l| l.sequence_number += ledgers);
+        };
+        let in_the_box = |token: &Address| t.w.balance(&b.address, token);
+        let hand_out = |token: &Address| {
+            let (n, had) = (in_the_box(token), t.w.balance(user, token));
+            assert!(n > 0);
+            let position = pool.get_positions(&b.address);
+            assert!(collect(&b, &t.user, token, &[]).is_err()); // somebody else
+            assert_eq!((in_the_box(token), t.w.balance(user, token)), (n, had));
+            assert_eq!(collect(&b, &t.spare, token, &[]), Ok(()));
+            assert_eq!((in_the_box(token), t.w.balance(user, token)), (0, had + n));
+            assert_eq!(pool.get_positions(&b.address), position);
+        };
+
+        // USTRY falls for real. What nobody pays back becomes a debt of the fund.
+        t.rounds(20, ONE / 20, ONE / 20);
+        sell(0, &t.user.address, usdc, ustry, 301);
+        let whole = [
+            (FILL_LIQUIDATION, &t.user.address, 100),
+            (REPAY, usdc, 100),
+            (WITHDRAW_COLLATERAL, ustry, 2_000),
+        ];
+        let other = Account::new(e, 3, &[usdc, ustry, xlm], 1_000 * UNIT);
+        assert_eq!(t.direct(&other, &whole), Ok(()));
+        sell(1, fund, usdc, xlm, 101);
+        let buy = [(FILL_LIQUIDATION + 1, fund, 40)];
+        assert_eq!(ask(&t, &b, &t.spare, Direct, &buy), USE_THE_DOOR);
+        assert_eq!(ask(&t, &b, &t.spare, Through, &buy), Ok(()));
+        t.round(BAD);
+        hand_out(xlm);
+        assert_eq!(pool.get_positions(&b.address).liabilities.len(), 1);
+
+        // The pool's interest. The box pays the fund nothing, so it waits until it is free.
+        t.rounds(20, ONE, ONE);
+        e.as_contract(&pool.address, || {
+            let key = (Symbol::new(e, "ResData"), usdc.clone());
+            let mut data: pool::ReserveData = e.storage().persistent().get(&key).unwrap();
+            data.backstop_credit = 300 * UNIT;
+            e.storage().persistent().set(&key, &data);
+        });
+        sell(2, fund, xlm, usdc, 301);
+        let buy = [(FILL_LIQUIDATION + 2, fund, 100)];
+        assert!(ask(&t, &b, &t.spare, Through, &buy).is_err());
+        e.ledger().with_mut(|l| l.sequence_number += 100);
+        assert_eq!(ask(&t, &b, &t.spare, Through, &buy), Ok(()));
+        assert_eq!(in_the_box(usdc), 300 * UNIT);
+        hand_out(usdc);
+
+        // And what somebody sends.
+        TokenClient::new(e, ustry).transfer(&t.user.address, &b.address, &(7 * UNIT));
+        hand_out(ustry);
+    }
+}
+
+/// `collect` calls whatever the user names. A made-up token gets nothing from the box: it
+/// tries to take the collateral at the pool, and what the box really holds.
+#[test]
+fn a_made_up_token_gets_nothing_from_the_box() {
+    for t in both() {
+        let (e, user, ustry) = (&t.w.e, &t.spare.address, &t.w.ustry);
+        let (b, pool) = (loan(&t), &t.w.pool.address);
+        TokenClient::new(e, ustry).transfer(&t.user.address, &b.address, &UNIT);
+        t.round(BAD);
+        let sly = SlyClient::new(e, &e.register(Sly, ()));
+        let requests = t.requests(&[(WITHDRAW_COLLATERAL, ustry, 990)]);
+        let take: Vec<Val> = (&b.address, user, user, &requests).into_val(e);
+        let steal = |from| -> Vec<Val> { (from, &t.user.address, UNIT).into_val(e) };
+        let list = [
+            (pool, "submit", take, 0),
+            (ustry, "transfer", steal(&b.address), 0),
+            (ustry, "transfer", steal(user), UNIT), // the user's own, as at any address
+        ];
+        for (at, func, args, lost) in list {
+            let (p, mut held) = look(&t, &b.address, user);
+            sly.aim(at, &Symbol::new(e, func), &args);
+            let inside = MockAuthInvoke {
+                contract: at,
+                fn_name: func,
+                args,
+                sub_invokes: &[],
+            };
+            // The user signs that too, and the made-up token goes on when it fails.
+            held[7] -= lost; // USTRY at the user's address
+            assert_eq!(collect(&b, &t.spare, &sly.address, &[inside]), Ok(()));
+            assert_eq!(look(&t, &b.address, user), (p, held));
+        }
     }
 }
 
@@ -667,15 +809,16 @@ fn a_contract_can_be_the_user() {
     }
 }
 
-/// A second price source that makes one call whenever somebody asks it for a price.
+/// A second price source, or a token, that makes one call whenever somebody asks it for a
+/// price or a transfer.
 #[contract]
 pub struct Sly;
 
 #[contractimpl]
 impl Sly {
-    pub fn aim(e: Env, pool: Address, args: Vec<Val>) {
+    pub fn aim(e: Env, to: Address, func: Symbol, args: Vec<Val>) {
         let at = symbol_short!("aim");
-        e.storage().instance().set(&at, &(pool, args));
+        e.storage().instance().set(&at, &(to, func, args));
     }
 
     pub fn set_price(_e: Env, _asset: FeedAsset, _price: i128, _timestamp: u64) {}
@@ -684,20 +827,29 @@ impl Sly {
         14
     }
 
+    pub fn balance(_e: Env, _id: Address) -> i128 {
+        1
+    }
+
+    pub fn transfer(e: Env, _from: Address, _to: Address, _amount: i128) {
+        strike(&e);
+    }
+
     pub fn lastprice(e: Env, _asset: FeedAsset) -> Option<PriceData> {
-        let aim: Option<(Address, Vec<Val>)> = e.storage().instance().get(&symbol_short!("aim"));
-        if let Some((pool, args)) = aim {
-            let _ = e.try_invoke_contract::<Val, soroban_sdk::Error>(
-                &pool,
-                &symbol_short!("submit"),
-                args,
-            );
-        }
+        strike(&e);
         let timestamp = e.ledger().timestamp();
         Some(PriceData {
             price: ONE,
             timestamp,
         })
+    }
+}
+
+fn strike(e: &Env) {
+    let aim: Option<(Address, Symbol, Vec<Val>)> =
+        e.storage().instance().get(&symbol_short!("aim"));
+    if let Some((to, func, args)) = aim {
+        let _ = e.try_invoke_contract::<Val, soroban_sdk::Error>(&to, &func, args);
     }
 }
 
@@ -714,13 +866,15 @@ fn nobody_can_use_the_boxs_consent_before_the_door_does() {
         let second = ThinMarketOracleClient::new(e, &sly.address);
         let t = T { second, ..t };
         let (e, ustry) = (&t.w.e, &t.w.ustry);
-        t.assets().map(|asset| t.set_policy(asset));
+        for asset in t.assets() {
+            t.set_policy(asset);
+        }
         t.round(BAD);
         let out = [(WITHDRAW_COLLATERAL, ustry, 800)];
         let requests = t.requests(&out);
         let aim = |from: &Address, user: &Address| {
             let args = (from, user, user, &requests).into_val(e);
-            sly.aim(&t.w.pool.address, &args);
+            sly.aim(&t.w.pool.address, &symbol_short!("submit"), &args);
         };
         let held = t.holds(&t.user).1;
         aim(&t.user.address, &t.user.address);
@@ -743,7 +897,8 @@ fn nobody_can_use_the_boxs_consent_before_the_door_does() {
             &t.spare.address,
             &t.requests(&small),
         );
-        sly.aim(&t.w.pool.address, &args.into_val(e));
+        let submit = symbol_short!("submit");
+        sly.aim(&t.w.pool.address, &submit, &args.into_val(e));
         let before = look(&t, &b.address, &t.spare.address);
         assert_eq!(ask(&t, &b, &t.spare, Through, &small), FAILED);
         assert_eq!(look(&t, &b.address, &t.spare.address), before);
@@ -816,7 +971,7 @@ fn an_account_with_its_own_code_gets_nothing_out() {
             entry(&b.address, &own, &[]),
             entry(&t.door.address, &args, std::slice::from_ref(&at_the_pool)),
         ];
-        let whole = [entry(&b.address, &own, &[at_the_door.clone()])];
+        let whole = [entry(&b.address, &own, std::slice::from_ref(&at_the_door))];
         for signed in [&apart[..], &halves[..], &whole[..]] {
             e.set_auths(signed);
             assert!(b.try_submit(&requests).is_err());
@@ -849,6 +1004,10 @@ fn a_call_from_a_box_fits_into_a_transaction() {
             assert!(r.disk_read_bytes < 150_000 && r.write_bytes < 99_072);
             assert!(r.contract_events_size_bytes < 12_288);
         };
+        w.e.cost_estimate().budget().reset_unlimited();
+        t.switch.open_box(&t.user.address);
+        let (r, fee) = (w.e.cost_estimate().resources(), w.e.cost_estimate().fee());
+        std::println!("a new box: {r:?}, about {} stroops", fee.total);
         let bring = (SUPPLY_COLLATERAL, &w.xlm, 20);
         let list = [
             bring,

@@ -4,13 +4,15 @@
 //! The pool asks the owner of a position for consent, and the owner of this one is this
 //! contract. It obeys its user alone, and while they owe something it lets collateral out
 //! only through the price door. The switch makes the boxes and lends to nobody else.
-//! Tokens never stay here: the user pays and receives. See docs/LOAN-BOXES.md.
+//! The user pays and receives. Tokens that land here all the same are theirs with
+//! `collect`. See docs/LOAN-BOXES.md.
 #![no_std]
 
 use soroban_sdk::{
     auth::{ContractContext, InvokerContractAuthEntry, SubContractInvocation},
-    contract, contractclient, contracterror, contractimpl, contracttype, symbol_short, vec,
-    Address, Env, IntoVal, Symbol, Vec,
+    contract, contractclient, contracterror, contractimpl, contracttype, symbol_short,
+    token::TokenClient,
+    vec, Address, Env, IntoVal, Symbol, Vec,
 };
 
 /// Client and types from the deployed Blend v2 pool WASM (see vendor/README.md).
@@ -115,5 +117,13 @@ impl LoanBox {
     pub fn claim(e: Env, reserve_token_ids: Vec<u32>) -> i128 {
         let (me, user, pool, _) = signed(&e);
         pool.claim(&me, &reserve_token_ids, &user)
+    }
+
+    /// All of one token that is in the box, to the user. Blend pays the buyer of a bad debt
+    /// here, and anybody can send something.
+    pub fn collect(e: Env, token: Address) {
+        let (me, user, ..) = signed(&e);
+        let token = TokenClient::new(&e, &token);
+        token.transfer(&me, &user, &token.balance(&me));
     }
 }

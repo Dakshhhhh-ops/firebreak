@@ -210,7 +210,7 @@ fn a_round_without_a_price_holds_nobody() {
 }
 
 /// The insurance fund that the pool asks. In some tests another contract stands before it.
-fn fund(t: &T) -> Address {
+pub fn fund(t: &T) -> Address {
     t.w.e.as_contract(&t.w.pool.address, || {
         let s = t.w.e.storage().instance();
         s.get(&Symbol::new(&t.w.e, "Backstop")).unwrap()

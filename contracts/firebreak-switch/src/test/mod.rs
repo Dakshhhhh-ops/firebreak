@@ -234,7 +234,7 @@ impl T {
         let mut v = Vec::new(&self.w.e);
         for (kind, address, n) in list {
             // Auctions count in percent, everything else in whole tokens here.
-            let auction = [FILL_LIQUIDATION, DELETE_AUCTION].contains(kind);
+            let auction = (FILL_LIQUIDATION..=DELETE_AUCTION).contains(kind);
             v.push_back(pool::Request {
                 request_type: *kind,
                 address: (*address).clone(),
