@@ -17,7 +17,13 @@ const has = (...words: string[]) => words.forEach((w) => expect(plain).toContain
 
 test("the first sentence says what gets past the lock, and the main limit has its exact words", () => {
   expect(html.indexOf("A fake price gets past our lock if every price source it asks has shown it for 95 minutes")).toBeLessThan(html.indexOf("<h2"));
-  has("In our test, with a complete price history, the lock held until every price had been false for 95 minutes. It can give way sooner when the feed has missing rounds, or right after a real, hard price fall.");
+  has("In our test, with a complete price history, the lock held until every price had been false for 95 minutes. It can give way sooner when a price has been missing for long, or right after a real, hard price move.");
+});
+
+test("the lock's own setting and its tests tell the same story", () => {
+  // The locks on the test network ask for 18 earlier prices, so the 19th false one pays at a new source.
+  expect([facts.min_history, facts.test.new_feed, facts.test.silence[3]]).toEqual([18, 19, 19]);
+  has("it paid after 90 minutes", "both locks lent $67. $33 would have been right", "1,050 rounds in 13 months, together 3.6 days");
 });
 
 test("the five parts come in this order, and the sentence about liquidations is there", () => {
@@ -45,7 +51,7 @@ test("no number stands on the page that isn't in its files", () => {
   const known = new Set([JSON.stringify(facts, null, 1), JSON.stringify(raceJson, null, 1), ...WRONG.map((w) => w.says)].flatMap((x) => x.match(/\d[\d,]*(\.\d+)?/g) ?? []).map((n) => Number(n.replace(/,/g, ""))));
   const { records, round_minutes, one_source: one, test: ours, honest } = facts;
   // Sums, and roundings that the page makes itself.
-  for (const n of [records + 1, records * round_minutes, honest.loans - honest.by_limit - honest.by_rule, honest.by_limit + honest.by_rule, honest.after_rise[0] - 100, Math.round(one.open.usd), Math.round(facts.story.old_lost.usd), Math.floor(parseFloat(facts.story.lost.got!) * 100) / 100, ...ours.tolerance]) known.add(n);
+  for (const n of [records + 1, records * round_minutes, (ours.new_feed - 1) * round_minutes, (ours.silence[3] - 1) * round_minutes, honest.loans - honest.by_limit - honest.by_rule, honest.by_limit + honest.by_rule, honest.after_rise[0] - 100, Math.round(one.open.usd), Math.round(facts.story.old_lost.usd), Math.floor(parseFloat(facts.story.lost.got!) * 100) / 100, ...ours.tolerance]) known.add(n);
   // "100% of its worth", the thousand dollars and the 1% of the examples, 13 months of saved prices, version 2, and the first count of the new rule.
   for (const n of [100, 1000, 1, 13, 2, 7, 158, 6, 2026]) known.add(n);
   for (const { all, old_stopped, new_stopped } of facts.simulated ?? []) for (const n of [old_stopped, new_stopped, all - old_stopped, all - new_stopped]) known.add(Number(((100 * n) / all).toPrecision(2)));
@@ -80,25 +86,24 @@ const order = (list: ReturnType<typeof rows>) => list.map((r) => r.new);
 
 test("where the lock pays the thief comes first, today and with the big count", () => {
   expect(rows(null).filter((r) => r.new === "paid").length).toBeGreaterThan(5);
-  const rank = (r: ReturnType<typeof rows>) => order(r).map((a) => ["paid", "some", "not counted yet", "not run", "refused"].indexOf(a));
+  const rank = (r: ReturnType<typeof rows>) => order(r).map((a) => ["paid", "some", "not run", "refused"].indexOf(a));
   for (const list of [rows(null), rows(kinds(() => [0, 0])), rows(kinds((k) => (k === "all lie, 19 rounds" ? [1_000_000, 12] : [1_000_000, 0])))]) expect(rank(list)).toEqual([...rank(list)].sort());
 });
 
 test("the count can turn a win into a loss, and never a loss into a win", () => {
-  expect([answer("refused", 0, 10), answer("refused", 1, 10), answer("paid", 0, 10), answer("not counted yet", 10, 10), answer("not run", 0, 10), answer("not counted yet", 0, 0)]).toEqual(["refused", "some", "paid", "paid", "refused", "not counted yet"]);
+  expect([answer("refused", 0, 10), answer("refused", 1, 10), answer("paid", 0, 10), answer("not run", 10, 10), answer("not run", 0, 10), answer("not run", 0, 0)]).toEqual(["refused", "some", "paid", "paid", "refused", "not run"]);
   const list = rows(kinds((k) => (k === "all lie, 19 rounds" ? [1_000_000, 12] : [1_000_000, 0]))), short = list.find((r) => r.id === "all-short")!;
   expect(short.new).toBe("some");
   const shown = renderToStaticMarkup(<Lies list={list} />);
   expect(shown).toContain("Simulated, all lie, 19 rounds: 1,000,000 lies. The old lock paid in 100%, the new one in under 0.01%.");
   expect(shown).toContain("Paid at times");
-  expect(shown).not.toContain("Not counted yet");
 });
 
-test("the big count: a file that isn't whole shows nothing, one with another shape stops the build", () => {
-  const file = { every: 1, complete: true, columns: ["all", "no check", "old lock, second source decides", "new lock, second source decides"], stopped: [["honest loans at 80% of what Blend allows", 10, 0, 0, 1], ["all lie, 1 round", 10, 0, 0, 9]] };
+test("the big count: no file shows nothing, one with another shape stops the build", () => {
+  const file = { methods: ["no check", "old lock, second source decides", "new lock, second source decides"], rows: [{ kind: "simulated honest loans at 80% of what Blend allows", honest: true, cases: 10, stopped: [0, 0, 1] }, { kind: "simulated: all lie, 1 round", honest: false, cases: 10, stopped: [0, 0, 9] }] };
   expect(simulated(file)).toEqual([{ kind: "honest loans at 80% of what Blend allows", honest: true, all: 10, old_stopped: 0, new_stopped: 1 }, { kind: "all lie, 1 round", honest: false, all: 10, old_stopped: 0, new_stopped: 9 }]);
-  expect([simulated(null), simulated({ ...file, every: 100 }), simulated({ ...file, complete: false })]).toEqual([null, null, null]);
-  expect(() => simulated({ ...file, columns: ["all"] })).toThrow();
+  expect(simulated(null)).toBeNull();
+  for (const other of [{}, { ...file, methods: ["no check"] }, { ...file, rows: [{ ...file.rows[0], stopped: [1] }] }]) expect(() => simulated(other)).toThrow();
 });
 
 test("once the big count is there, each of its kinds of lies has a row", () => {

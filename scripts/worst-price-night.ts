@@ -5,13 +5,17 @@
 //
 // A call is one request to the pool or to the lock, after which the test looked at everybody's position again;
 // new prices and time that passes are not counted.
+import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 interface Job {
   job: number; what: string;
-  /** sha256 of the lock that was called. */
+  commit: string;
+  /** sha256 of the built lock that was called. */
   lock: string;
+  /** How many earlier prices the policy asked for. */
+  min_history: number;
   seeds: string[]; cases: number; calls: number;
   /** Only the comparison with the second program: requests that the lock carried out, and the second program too. */
   accepted: number;
@@ -45,7 +49,15 @@ export function countPart(text: string) {
   };
 }
 
-export function addUp(jobs: Job[], expected: number): { total: Record<string, number>; wrong: string[] } {
+const sumUp = (jobs: Job[]) => {
+  const total: Record<string, number> = { jobs: jobs.length, seeds: jobs.reduce((sum, j) => sum + j.seeds.length + j.failed.length, 0) };
+  for (const key of SUMS) total[key] = jobs.reduce((sum, j) => sum + j[key], 0);
+  total.checked_by_the_rule = total.paid_and_covered + total.refused_by_the_rule;
+  return total;
+};
+
+/** `total` has a sum for each number of earlier prices that the policies asked for, and one for all. */
+export function addUp(jobs: Job[], expected: number): { total: Record<string, Record<string, number>>; wrong: string[] } {
   const wrong: string[] = [];
   for (let n = 1; n <= expected; n++) {
     const found = jobs.filter((j) => j.job === n).length;
@@ -62,17 +74,17 @@ export function addUp(jobs: Job[], expected: number): { total: Record<string, nu
     if (seen.has(seed)) wrong.push(`seed ${seed} was used twice`);
     seen.add(seed);
   }
-  const total: Record<string, number> = { jobs: jobs.length, seeds: seen.size };
-  for (const key of SUMS) total[key] = jobs.reduce((sum, j) => sum + j[key], 0);
-  total.checked_by_the_rule = total.paid_and_covered + total.refused_by_the_rule;
-  return { total, wrong };
+  const asked = [...new Set(jobs.map((j) => j.min_history))].sort((a, b) => a - b);
+  const total = Object.fromEntries(asked.map((n) => [`min_history ${n}`, sumUp(jobs.filter((j) => j.min_history === n))]));
+  return { total: { ...total, all: sumUp(jobs) }, wrong };
 }
 
 if (import.meta.filename === resolve(process.argv[1] ?? '')) {
   const [command, number, ...rest] = process.argv.slice(2);
   if (command === 'job') {
     const [what, folder] = rest;
-    const job: Job = { job: Number(number), what, lock: process.env.LOCK ?? '', seeds: [], cases: 0, calls: 0, accepted: 0, paid_and_covered: 0, refused_by_the_rule: 0, auctions: 0, bad_debts: 0, systematic: 0, failed: [] };
+    const lock = createHash('sha256').update(readFileSync(join(process.env.FIREBREAK_WASM_DIR!, 'firebreak_door.wasm'))).digest('hex');
+    const job: Job = { job: Number(number), what, commit: process.env.GITHUB_SHA ?? '', lock, min_history: Number(process.env.MIN_HISTORY ?? 9), seeds: [], cases: 0, calls: 0, accepted: 0, paid_and_covered: 0, refused_by_the_rule: 0, auctions: 0, bad_debts: 0, systematic: 0, failed: [] };
     for (const file of readdirSync(folder).sort()) {
       const seed = /^part-(\d+)\.txt$/.exec(file)?.[1];
       if (!seed) continue;

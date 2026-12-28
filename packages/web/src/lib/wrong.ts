@@ -4,6 +4,14 @@ export interface Mistake { date: string; what: string; did: string; file: string
 /** Newest first. The date is the UTC day on which it went into the repository. `commit`: the change itself, where it is on main. */
 export const WRONG: Mistake[] = [
   {
+    date: "2026-12-28", what: "Our new lock asked for too few earlier prices.", did: "It was content with 9 of 19. After a long gap in the prices, ten false ones were enough to fool it. Our own simulation showed us. Now it asks for 18.",
+    file: "docs/WORST-PRICE.md", anchor: "rounds-that-are-missing", says: "We chose 18 on 28 December, after our own large simulation had shown what 9 means",
+  },
+  {
+    date: "2026-12-28", what: "One of our outside checks was blind to the new rule.", did: "The tool passed the new lock without having read the rule, because it reads only what is built. Now it reads the lock twice, with the rule and without.",
+    file: "docs/OUTSIDE-CHECKS.md", says: "Scout passed the new lock without having read its new rule",
+  },
+  {
     date: "2026-12-28", what: "We changed the new lock's rule after we had seen a first result.", did: "At first it refused 7 of 158 real requests. The changed one refuses 6. The plan says when we changed it, and why.",
     file: "eval/worst-price/RULES.md", says: "it refused 7 of 158 requests",
   },

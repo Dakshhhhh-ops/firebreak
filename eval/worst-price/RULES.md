@@ -75,3 +75,5 @@ We don't change this file after the first run. If something doesn't work, a date
 - **The second count** asks what the rule itself would have used: the lowest price of the window (the highest, if the lie was too low a price for the debt). The case counts if for every loan that price is at most 7.5% from the usual one in the borrower's favour. **Held for** becomes the marks in a row before the loan that are more than 7.5% away.
 
 **28 December 2026, 10:04 UTC.** For the feed from Stellar's own exchange we save only the range of odd rounds, without names. A list could point to the asset whose price is easiest to move. The planned count of part 3, 12 of 16, is the number we quote. The second one stands beside it.
+
+**28 December 2026, 12:55 UTC, with all results known.** The lock with this rule now asks for 18 of the 19 earlier rounds instead of 9 ([why](../../docs/WORST-PRICE.md#rounds-that-are-missing)). A request with fewer counts as refused, in part 1 and in part 2. The run was repeated with 18, and `results.json` names the number. No count changed, because every one of these requests had all 19.

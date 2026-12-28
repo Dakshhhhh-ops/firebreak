@@ -6,20 +6,20 @@ export interface Simulated { kind: string; honest: boolean; all: number; old_sto
 export const facts = json as Omit<typeof json, "simulated"> & { simulated: Simulated[] | null };
 
 /** `some`: refused in our own test, but the big count found moments at which it paid. */
-export type Answer = "paid" | "some" | "refused" | "not run" | "not counted yet";
+export type Answer = "paid" | "some" | "refused" | "not run";
 /** `kinds`: the names of the same lie in eval/big-tests/methods.json. */
 export interface Lie { id: string; none: Answer; old: Answer; new: Answer; kinds: string[] }
 
 /** What our own runs showed. A pool without a lock takes the price it gets, so "not run" there means that we saw no need. */
 export const TRIED: Lie[] = [
-  { id: "all-long", none: "not run", old: "paid", new: "paid", kinds: ["A and B lie, 20 rounds", "all lie, 20 rounds"] },
+  { id: "all-long", none: "not run", old: "paid", new: "paid", kinds: ["A and B lie, 20 rounds", "all lie, 20 rounds", "all lie, 21 rounds"] },
   { id: "all-climb", none: "not run", old: "paid", new: "paid", kinds: ["all climb, 1% a round, 60 rounds", "all climb, 5% a round, 20 rounds"] },
-  { id: "silent", none: "not run", old: "not run", new: "paid", kinds: ["all silent for 10 rounds, then lie for 10", "all silent for 20 rounds, then lie for 1"] },
+  { id: "silent", none: "not run", old: "not run", new: "paid", kinds: ["all silent for 10 rounds, then lie for 10", "all silent for 20 rounds, then lie for 1", "all silent for 256 rounds, then lie for 10", "all silent for 256 rounds, then lie for 19"] },
   { id: "new-feed", none: "not run", old: "not run", new: "paid", kinds: [] },
   { id: "own-past", none: "not run", old: "not run", new: "paid", kinds: [] },
   { id: "take-out", none: "paid", old: "paid", new: "paid", kinds: [] },
   { id: "small", none: "not run", old: "paid", new: "paid", kinds: [] },
-  { id: "still", none: "not counted yet", old: "not counted yet", new: "not counted yet", kinds: ["all stand still, new time stamps, 60 rounds"] },
+  { id: "still", none: "not run", old: "paid", new: "paid", kinds: ["all stand still, new time stamps, 60 rounds"] },
   { id: "all-short", none: "not run", old: "paid", new: "refused", kinds: ["A and B lie, 1 round", "all lie, 1 round", "all lie, 10 rounds", "all lie, 19 rounds"] },
   { id: "one-short", none: "paid", old: "refused", new: "refused", kinds: ["A alone lies, 1 round"] },
   { id: "one-long", none: "not run", old: "refused", new: "refused", kinds: ["A alone lies, 20 rounds"] },
@@ -34,7 +34,7 @@ export function answer(own: Answer, paid: number, all: number): Answer {
   return paid === all ? "paid" : paid ? "some" : "refused";
 }
 
-const PLACE: Answer[] = ["paid", "some", "not counted yet", "not run", "refused"];
+const PLACE: Answer[] = ["paid", "some", "not run", "refused"];
 export interface Shown extends Lie { counts: Simulated[] }
 /** The rows as the page shows them: where the new lock pays the thief comes first. */
 export function rows(simulated: Simulated[] | null): Shown[] {

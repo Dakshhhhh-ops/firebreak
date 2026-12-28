@@ -27,9 +27,10 @@ export const BAD = (10_674n * DOLLAR) / 100n; // 106.74, the February print
 export const testFeed = (admin: string): Args => ({ admin, base: { tag: 'Other', values: ['USD'] }, decimals: 14, resolution: 300 });
 const variant = (name: AssetJson) => ({ tag: Object.keys(name)[0], values: Object.values(name) });
 /** The policy the door asks for: the tested numbers, plus second sources, of which one has to agree. `seconds`: as in a policy's JSON.
- * `band_bps`: how far a price may be from its own median. `require_ref`: the second price decides alone. */
-export const doorPolicy = (feed: string, asset: string, seconds: PolicyJson['refs'], { band_bps = 750, require_ref = false } = {}) => ({
-  ...policyFor(feed, asset), refs: seconds.map(({ source: s, max_age }) => ({ source: 'Sep40' in s ? { tag: 'Sep40', values: [s.Sep40[0], variant(s.Sep40[1])] } : { tag: 'Chainlink', values: [s.Chainlink[0], Buffer.from(s.Chainlink[1], 'hex')] }, max_age: BigInt(max_age) })), max_dev_bps: band_bps, band_bps, ref_max_dev_bps: recommendedRefDev(band_bps), require_ref,
+ * `band_bps`: how far a price may be from its own median. `require_ref`: the second price decides alone.
+ * `min_history`: how many earlier prices have to be there. 9 if nothing is said. With the worst-price rule it should be 18 (docs/WORST-PRICE.md). */
+export const doorPolicy = (feed: string, asset: string, seconds: PolicyJson['refs'], { band_bps = 750, require_ref = false, min_history }: { band_bps?: number; require_ref?: boolean; min_history?: number } = {}) => ({
+  ...policyFor(feed, asset), ...(min_history && { min_history }), refs: seconds.map(({ source: s, max_age }) => ({ source: 'Sep40' in s ? { tag: 'Sep40', values: [s.Sep40[0], variant(s.Sep40[1])] } : { tag: 'Chainlink', values: [s.Chainlink[0], Buffer.from(s.Chainlink[1], 'hex')] }, max_age: BigInt(max_age) })), max_dev_bps: band_bps, band_bps, ref_max_dev_bps: recommendedRefDev(band_bps), require_ref,
 });
 /** Creates a contract from code that is on the network. */
 export function createOp(deployer: string, code: Buffer, salt: Uint8Array, args: Args): xdr.Operation {

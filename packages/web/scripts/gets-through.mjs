@@ -1,15 +1,12 @@
 // The numbers of the page "What gets through", each read from the file that proves it. If a file or its sentence is gone, the build stops:
 // a page about our own failures must not lose one quietly. Only the big count may be missing, and the page then says so.
 
-/** Kinds of simulated lies, in eval/big-tests/methods.json, and what each lock did to them. `null` until the whole count is there. */
+/** Kinds of simulated lies, in eval/big-tests/methods.json, and what each lock did to them. `null` until the file is there: it is written only after the whole count. */
 export function simulated(m) {
   if (!m) return null;
-  const { every, complete, columns, stopped } = m, at = (name) => columns.findIndex((c) => c === name);
-  const all = at("all"), old = at("old lock, second source decides"), fresh = at("new lock, second source decides");
-  if (all < 0 || old < 0 || fresh < 0 || !stopped.every((r) => r.length === columns.length + 1)) throw new Error("eval/big-tests/methods.json has another shape than the page expects");
-  if (every !== 1 || !complete) return null;
-  // The first cell of each row is its name, so the numbers start one place later.
-  return stopped.map((r) => ({ kind: r[0], honest: r[0].startsWith("honest"), all: r[all + 1], old_stopped: r[old + 1], new_stopped: r[fresh + 1] }));
+  const old = m.methods?.indexOf("old lock, second source decides") ?? -1, fresh = m.methods?.indexOf("new lock, second source decides") ?? -1;
+  if (old < 0 || fresh < 0 || !m.rows?.every((r) => r.cases > 0 && r.stopped.length === m.methods.length)) throw new Error("eval/big-tests/methods.json has another shape than the page expects");
+  return m.rows.map((r) => ({ kind: r.kind.replace(/^simulated:? /, ""), honest: r.honest, all: r.cases, old_stopped: r.stopped[old], new_stopped: r.stopped[fresh] }));
 }
 
 export function getsThrough(text, json) {
@@ -42,8 +39,13 @@ export function getsThrough(text, json) {
     },
     test: {
       short: says(worst, /\| (\d+), (\d+) or (\d+) rounds \|/), long: [...says(worst, /\| \*\*(\d+) rounds, \d+ minutes/), ...says(worst, /\| (\d+) rounds \| \$/)],
+      // At Reflector, whose feed hands out one more price: false rounds, and minutes after the first.
+      reflector: says(worst, /it takes (\d+) there, (\d+) minutes after the first/),
       climb: says(worst, /at ([\d.]+)% a round, a loan is worth more than its collateral after (\d+) rounds instead of (\d+)/),
-      new_feed_minutes: says(worst, /the tenth round pays, after (\d+) minutes/)[0],
+      // False rounds that are enough at a new source. Then: rounds missing before the lie, about how many hours, and the false rounds that are enough if the lock asks for 9 earlier prices, and for 18.
+      new_feed: says(worst, /Nothing, the feed is new \| \| \*\*\d+\*\* \| (\d+) \|/)[0], silence: says(worst, /\| (\d+), about (\d+) hours \| \*\*(\d+)\*\* \| (\d+) \|/),
+      // Tokens, what they still get, and what would be right.
+      old_price: says(worst, /Then (\d+) tokens still get \$(\d+), as at the deployed door\. \$(\d+) would be right/),
       // Only the feed climbs: the pool without the lock, and the one with it.
       one_climbs: says("eval/second-sources/README.md", /(\d+)% a round for 49 rounds, then stand still/).concat(says("eval/second-sources/README.md", /RedStone and Chainlink \| pays from round (\d+) on \| refuses all (\d+) rounds/)),
       tolerance: says("docs/DOOR-ATTACKS.md", /The loan is larger, (\d+) dollars instead of (\d+) against ([\d,]+)\./),
@@ -54,6 +56,7 @@ export function getsThrough(text, json) {
       largest_usd: window.loans.largest_refused_usd, if_smaller: window.loans.would_pass_if_smaller_by_pct["at most 1"], days: says("eval/worst-price/RULES.md", /Real loans, (\d+) to (\d+) December 2026/),
       less: says("eval/worst-price/README.md", /can borrow ([\d.]+)% less on a normal day\.\*\* One time in (\d+) it is ([\d.]+)%/),
       after_rise: says(worst, /really rises to (\d+)%.*?\| (\d+) \| (\d+) \|/), after_lie: says(worst, /shows the collateral at (\d+)%.*?for one round \| (\d+) \| (\d+) \|/),
+      gaps: says(worst, /it is ([\d,]+) rounds, ([\d.]+) days, instead of (\d+) rounds/),
       unjudged: says("eval/real-loans/README.md", /\*\*(\d+) real loans: .* The other (\d+) it could not judge/), thin: says("eval/README.md", /(\d+) of (\d+) assets fail/),
     },
     simulated: simulated(json("eval/big-tests/methods.json")),

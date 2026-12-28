@@ -12,18 +12,20 @@ const { story, test: ours, honest, one_source: one, all_sources: all, simulated 
 const cents = (n: number) => `$${n.toFixed(2)}`;
 /** Minutes until every price that the lock looks back at is false: the newest and those before it, one every five minutes. */
 const WINDOW = facts.records * facts.round_minutes;
+/** At a new source: minutes from the first false price to the one that pays. Honest people wait as long. */
+const NEW_FEED = (ours.new_feed - 1) * facts.round_minutes;
 const span = (c: { from: string; until: string }) => `${date(Date.parse(c.from) / 1000)}, ${c.from.slice(11, 16)}, to ${date(Date.parse(c.until) / 1000)}, ${c.until.slice(11, 16)} UTC`;
 const Test = ({ file, name }: { file: string; name: string }) => <a href={TESTS + file} title={name} aria-label={`The test: ${name.replaceAll("_", " ")}`}>The test</a>;
 
 /** What we may say about how long the new lock holds. */
-const HELD = `In our test, with a complete price history, the lock held until every price had been false for ${WINDOW} minutes. It can give way sooner when the feed has missing rounds, or right after a real, hard price fall.`;
+const HELD = `In our test, with a complete price history, the lock held until every price had been false for ${WINDOW} minutes. It can give way sooner when a price has been missing for long, or right after a real, hard price move.`;
 
 // The words for each row of lib/lies.ts.
 const WORDS: Record<string, { name: string; about: string; proof: ReactNode }> = {
   "all-long": {
     name: `Every price source lies, for ${WINDOW} minutes or longer`, about: "Then the lock has no true price left to compare with.",
     proof: <>
-      <p>On the test network the new lock paid out {story.lost.got!.replace(/(\.\d\d)\d+/, "$1")}, worth {cents(story.lost.usd)}, for security worth {cents(story.lost.security_usd)}: <Tx hash={story.lost.hash} />. We wrote the false prices seconds apart, not over {WINDOW} real minutes. The next loan met the hourly limit and was refused: <Tx hash={story.next.hash} />.</p>
+      <p>On the test network the new lock paid out {story.lost.got!.replace(/(\.\d\d)\d+/, "$1")}, worth {cents(story.lost.usd)}, for security worth {cents(story.lost.security_usd)}: <Tx hash={story.lost.hash} />. We wrote the false prices seconds apart, not over {WINDOW} real minutes. At Reflector, the price source that both real pools read, it would take {ours.reflector[1]} minutes, because it hands out one more old price. The next loan met the hourly limit and was refused: <Tx hash={story.next.hash} />.</p>
       <p>The old lock paid {usd(story.old_lost.usd)} of test money this way: <Tx hash={story.old_lost.hash} />. <Test file="worst.rs" name="it_pays_when_the_lie_fills_the_window_and_the_ceiling_still_holds" /> tries lies of {ours.long.join(" and ")} rounds.</p>
     </>,
   },
@@ -32,12 +34,12 @@ const WORDS: Record<string, { name: string; about: string; proof: ReactNode }> =
     proof: <p>In our test the price rose by {ours.climb[0]}% a round. After {ours.climb[2]} rounds the old lock lent more than the security was worth, after {ours.climb[1]} the new one did. <Test file="worst.rs" name="a_climb_of_both_sources_waits_19_rounds_longer" />.</p>,
   },
   silent: {
-    name: "Every price source goes silent, then lies", about: "With prices missing, fewer false ones are enough.",
-    proof: <p>In our test, after ten missing rounds, ten false ones were enough instead of {facts.records + 1}. <Test file="worst.rs" name="leaving_out_rounds_does_not_shorten_the_wait" />.</p>,
+    name: "Every price source goes silent, then lies", about: "After a long silence the lock no longer sees a true price.",
+    proof: <p>In our test, after {ours.silence[0]} missing rounds, about {ours.silence[1]} hours, {ours.silence[3]} false ones were enough. That is {(ours.silence[3] - 1) * facts.round_minutes} minutes. Before we changed a setting on 28 December, {ours.silence[2]} were enough. <Test file="worst.rs" name="a_gap_shortens_the_lie_if_the_feed_forgets_what_was_before" />.</p>,
   },
   "new-feed": {
     name: "A new price source lies from its first price on", about: "There never was a true price to compare with.",
-    proof: <p>It paid after {ours.new_feed_minutes} minutes, when the lock had the {facts.min_history} earlier prices that it asks for. <Test file="worst.rs" name="a_feed_with_nothing_before_the_lie_pays_from_the_tenth_round_on" />.</p>,
+    proof: <p>In our test it paid after {NEW_FEED} minutes, when the lock had the {facts.min_history} earlier prices that it asks for. <Test file="worst.rs" name="a_feed_with_nothing_before_the_lie_pays_as_soon_as_the_policy_allows" />.</p>,
   },
   "own-past": {
     name: "A price source makes up its own past", about: "Its program hands out a whole row of old prices that never existed, and the second source agrees.",
@@ -51,7 +53,10 @@ const WORDS: Record<string, { name: string; about: string; proof: ReactNode }> =
     name: "A small lie that stays inside the tolerance", about: `The two price sources may be ${facts.second_source_pct}% apart, or honest people would be refused all day.`,
     proof: <p>In our test the loan came to {usd(ours.tolerance[0])} instead of {usd(ours.tolerance[1])}, against security worth {usd(ours.tolerance[2])}. The security still covered it. <Test file="attacks.rs" name="honest_sources_that_differ_leave_no_debt_open" />.</p>,
   },
-  still: { name: "Every price source repeats an old price while the real one moves", about: "Nothing jumps, so nothing looks wrong. We expect both locks to pay.", proof: null },
+  still: {
+    name: "Every price source repeats an old price while the real one moves", about: "Nothing jumps, so nothing looks wrong.",
+    proof: <p>In our test the real price of a token halved, and both sources went on with the old one. For {ours.old_price[0]} tokens both locks lent {usd(ours.old_price[1])}. {usd(ours.old_price[2])} would have been right. <Test file="worst.rs" name="the_old_price_after_a_real_fall" />.</p>,
+  },
   "all-short": {
     name: `Every price source lies suddenly, for less than ${WINDOW} minutes`, about: "The new lock still sees true prices from before the lie, and counts with those.",
     proof: <>
@@ -77,7 +82,7 @@ const WORDS: Record<string, { name: string; about: string; proof: ReactNode }> =
   },
 };
 
-const LABEL: Record<Answer, [string, string]> = { paid: ["Paid", "lost"], some: ["Paid at times", "lost"], refused: ["Refused", "held"], "not run": ["Not run", ""], "not counted yet": ["Not counted yet", ""] };
+const LABEL: Record<Answer, [string, string]> = { paid: ["Paid", "lost"], some: ["Paid at times", "lost"], refused: ["Refused", "held"], "not run": ["Not run", ""] };
 const Said = ({ a }: { a: Answer }) => <span className={`tag ${LABEL[a][1] && `fill-${LABEL[a][1]}`}`}>{LABEL[a][0]}</span>;
 const share = (n: number, of: number) => { const p = (100 * n) / of; return p === 0 || p === 100 ? `${p}%` : p > 99.9 ? "over 99.9%" : p < 0.01 ? "under 0.01%" : `${p.toPrecision(2)}%`; };
 
@@ -96,7 +101,6 @@ export function Lies({ list }: { list: Shown[] }) {
             <td role="cell">
               {proof}
               {lie.counts.map((s) => <p key={s.kind}>Simulated, {s.kind.replace(/^A alone/, "one source alone").replace(/^A and B/, "two of three sources")}: {int(s.all)} lies. The old lock paid in {share(s.all - s.old_stopped, s.all)}, the new one in {share(s.all - s.new_stopped, s.all)}.</p>)}
-              {!proof && !lie.counts.length && <p>It is part of the big count, which isn't finished.</p>}
             </td>
           </tr>
         );
@@ -131,7 +135,7 @@ export const GetsThrough = () => (
   <>
     <header className="page-head">
       <h1>What gets through</h1>
-      <p className="lede"><strong>A fake price gets past our lock if every price source it asks has shown it for {WINDOW} minutes, or if all of them climb slowly together.</strong> Then only a limit on how much may leave the pool in an hour is left.</p>
+      <p className="lede"><strong>A fake price gets past our lock if every price source it asks has shown it for {WINDOW} minutes, if all of them climb slowly together, or if all of them go on repeating an old one.</strong> Then only a limit on how much may leave the pool in an hour is left.</p>
       <p>{HELD} Here is a loan that <a href={`https://stellar.expert/explorer/testnet/tx/${story.lost.hash}`}>the lock paid at a false price</a>, and one that <a href={`https://stellar.expert/explorer/testnet/tx/${story.new.hash}`}>it refused</a>.</p>
     </header>
     <Section id="words" title="Five words first">
@@ -174,7 +178,8 @@ export const GetsThrough = () => (
       {small.length > 0 && <ul className="plain">{small.map((s) => <li key={s.kind}>Simulated {s.kind}: the new lock refused {share(s.new_stopped, s.all)} of {int(s.all)}, the old one {share(s.old_stopped, s.all)}.</li>)}</ul>}
       <h3>Price sources without enough history</h3>
       <dl className="limits">
-        <div><dt>A new token waits</dt><dd>The lock asks for at least {facts.min_history} earlier prices. With a new source nobody gets a loan for the first {ours.new_feed_minutes} minutes.</dd></div>
+        <div><dt>A new token waits</dt><dd>The lock asks for {facts.min_history} of the last {facts.records} earlier prices. With a new source nobody gets a loan for the first {NEW_FEED} minutes.</dd></div>
+        <div><dt>After a gap everybody waits</dt><dd>When prices were missing, there are no loans on that token until enough of them are back, and people who owe it can't take security out. At the price source that both real pools read, that would have been {int(honest.gaps[0])} rounds in 13 months, together {honest.gaps[1]} days. With the setting we had before it would have been {honest.gaps[2]} rounds.</dd></div>
         <div><dt>A token without a real price source gets no loan</dt><dd>In another count, of {honest.unjudged[0]} real loans at three pools, the lock couldn't judge {honest.unjudged[1]} and would have refused them. One token there always had the same made-up price. <a href={`${FILE}eval/real-loans/README.md`}>The count</a>.</dd></div>
         <div><dt>Tokens with little trading don't fit</dt><dd>For {honest.thin[0]} of {honest.thin[1]} tokens our price check isn't usable with its present numbers. Their prices jump or go missing too often. <a href={`${FILE}eval/README.md#which-assets-the-rule-fits`}>Token by token</a>.</dd></div>
       </dl>
