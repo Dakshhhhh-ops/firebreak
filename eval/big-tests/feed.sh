@@ -12,4 +12,13 @@ rm "$lock/big.rs"
 curl -sSfL -o "$1/feed.wasm" "https://github.com/reflector-network/reflector-contract/releases/download/v7.1.0_reflector-pulse-contract_cli28.1.0/reflector-pulse-contract_v7.1.0.wasm"
 sha256sum "$1/feed.wasm"
 cd "$1"
-cargo test --locked -p firebreak-door --features worst-price the_feed -- --nocapture --test-threads=1
+test=(cargo test --locked -p firebreak-door --features worst-price)
+"${test[@]}" the_feed -- --nocapture --test-threads=1
+# Once more on built files, because only they cost what a real loan costs.
+rustup target add wasm32v1-none
+cargo build --locked --release --target wasm32v1-none -p firebreak-door --features worst-price
+mkdir built
+cp deployments/wasm/*.wasm built/
+cp target/wasm32v1-none/release/firebreak_door.wasm built/
+sha256sum built/firebreak_door.wasm
+FIREBREAK_WASM_DIR=$PWD/built "${test[@]}" the_feed::how_long -- --nocapture
