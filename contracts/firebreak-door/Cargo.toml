@@ -6,14 +6,12 @@ edition.workspace = true
 license.workspace = true
 publish = false
 
-[features]
-candidate = []
-
 [lib]
 crate-type = ["cdylib", "rlib"]
 doctest = false
 
 [features]
+candidate = []
 # One more rule, so another contract. The deployed one is built without it.
 worst-price = []
 
