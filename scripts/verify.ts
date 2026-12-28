@@ -6,7 +6,7 @@ import {
 } from '../packages/sdk/src/index.ts';
 import { DEPLOYMENTS, EVIDENCE, FIXED_V2, RECORD, ROOT, callOf, creationOf, loadRecord, type ContractEntry, type Record_, type TxEntry } from './lib.ts';
 import { loadEvidence } from './evidence.ts';
-import { BLEND_REFUSES, CLOSED, DOOR_RECORD, LOG_RECORD, WHY, answerOf, paidOut, type DoorRecord } from './door-lib.ts';
+import { BLEND_REFUSES, CLOSED, DOOR_RECORD, LOG_RECORD, WHY, answerOf, cents, paidOut, type DoorRecord } from './door-lib.ts';
 import type { SwitchRecord } from './switch.ts'; // only the type, because switch.ts runs when it is loaded
 
 const args = process.argv.slice(2);
@@ -61,6 +61,7 @@ for (const { where, r } of pairs) {
   for (const [n, t] of Object.entries(r.transactions)) txs.push([`${where}: ${n}`, t]);
   for (const s of r.story?.steps ?? []) txs.push([`${where} story, ${s.pool}: ${s.step}`, s.tx]);
   for (const t of r.story?.setup ?? []) txs.push([`${where} story setup: ${t.note}`, t]);
+  if (r.pair) for (const k of ['price', 'open', 'straight', 'door'] as const) txs.push([`${where} pair, ${k}`, r.pair[k]]);
 }
 /** The door at a pool whose admin can only set the status: on Blend v2's code, and on a copy of BLNT V3's. One pool each, so they aren't pairs. */
 const switches = [['switch', 'testnet-switch.json'], ['switch blnt', 'testnet-switch-blnt.json']].flatMap(([where, file]) => {
@@ -304,6 +305,17 @@ for (const { where, r } of pairs) {
       const made = creationOf(saved(r.contracts[name].tx).envelopeXdr);
       return made?.id === id(name) && made.wasm === r.contracts[name].wasm_sha256 && JSON.stringify(made.args) === JSON.stringify(want) ? null : `it was made as ${JSON.stringify(made)}`;
     });
+  if (r.pair) await attempt(`${where} pair: after one false price the same request for 150 XLM was paid at the pool without the door, and refused straight at the other pool and by the door`, async () => {
+    const { price, open, straight, door } = r.pair!, set = callOf(saved(price.hash).envelopeXdr);
+    if (set.on !== id('feed_a') || set.call !== 'stage' || set.args![0] !== true) return `${price.hash} is no false price`;
+    for (const [t, on, answer, usd] of [[open, 'open_pool', 'Done', cents(150 * r.prices.normal)], [straight, 'door_pool', BLEND_REFUSES, 0], [door, 'door', 'Refused: Abnormal', 0]] as const) {
+      const c = callOf(saved(t.hash).envelopeXdr), [ask, ...more] = c.args![3] as { address: string; amount: bigint; request_type: number }[], value = t.ok ? returned(t.hash) : undefined;
+      if (c.on !== id(on) || c.call !== 'submit' || more.length || ask.address !== id('collateral') || ask.amount !== 1_500_000_000n || ask.request_type !== RequestType.WithdrawCollateral || t.ledger < price.ledger) return `${t.hash} is not that request at ${on}`;
+      const got = answerOf({ ok: t.ok, value, raw: saved(t.hash) } as Sent), out = t.ok ? paidOut(r, saved(t.hash).resultMetaXdr, c.args![0] as string) : 0;
+      if (got !== answer || out !== usd) return `${t.hash} came to ${got} and paid ${out}`;
+    }
+    return null;
+  });
   if (!r.story) continue;
   const { steps, setup } = r.story, bad = steps.findIndex((s) => /^One bad price/.test(s.step));
   await attempt(`${where} story: no bot, no trigger and no freeze`, async () => {

@@ -540,5 +540,41 @@
       "max_gap_bps": 100
     }
   ],
-  "ceiling_reason": "In tokens, for any 60 minutes. The pools are far deeper than a real one, so that thousands of attacks cannot empty the open one, and a share of the pool would say nothing here. The ceilings follow the use instead: a round of the attack log borrows 30 sUSDC, at most 720 in the two clock hours that can count at once. They are above February's three loans on purpose, so when the door refuses those, the price did it and not the ceiling."
+  "ceiling_reason": "In tokens, for any 60 minutes. The pools are far deeper than a real one, so that thousands of attacks cannot empty the open one, and a share of the pool would say nothing here. The ceilings follow the use instead: a round of the attack log borrows 30 sUSDC, at most 720 in the two clock hours that can count at once. They are above February's three loans on purpose, so when the door refuses those, the price did it and not the ceiling.",
+  "pair": {
+    "note": "From the attack log, the round of 28 December 2026, 10:40 UTC: 150 of 153 XLM of collateral asked back by somebody who still owes 10 sUSDC, at one false price. `open` and `straight` went to the two pools, `door` through the door.",
+    "price": {
+      "hash": "1f5fefe15ab62f0b50a059d2c7f2bc9efb8767759c052d5d1cb173790350e3ca",
+      "ledger": 6486152,
+      "closed_at": "2026-12-28T10:40:21.000Z",
+      "ok": true,
+      "call": "stage",
+      "on": "CDZ7MOGMXL54Y3XDSUX2TPCZQLR4Q74NOPCTZH2I6VCY4CSFUV35K6NF"
+    },
+    "open": {
+      "hash": "d2ffbb8648e9aee213a79b497207b9158e1deb7d4441029e7ab1ea3d7d1e3e7f",
+      "ledger": 6486153,
+      "closed_at": "2026-12-28T10:40:26.000Z",
+      "ok": true,
+      "call": "submit",
+      "on": "CANN2ODJA6V3QWCG3CB3WBSJM2ZQWQSPWQWQQ3SCR4VXJ25WBVJTKY6T"
+    },
+    "straight": {
+      "hash": "6f556037da728ce007a51d72c52773219b66f9b67709472d73e41c8177ea5dcd",
+      "ledger": 6486152,
+      "closed_at": "2026-12-28T10:40:21.000Z",
+      "ok": false,
+      "call": "submit",
+      "on": "CDSEHZ2JKNZACV5FURR34VRMVM52YWXPZBWCZDBFI3TTN7PENLO47TJK",
+      "error": "contract #1224"
+    },
+    "door": {
+      "hash": "fefcc33679e9be5378f3b12c7b7edd9d9a0d03a8d1b8da0875e92273fcb53e23",
+      "ledger": 6486153,
+      "closed_at": "2026-12-28T10:40:26.000Z",
+      "ok": true,
+      "call": "submit",
+      "on": "CAIP3IP3UWT5NZHXKGCUKQHDZXZEDN6DYRY46QCQ7ZM527623TI7M5YO"
+    }
+  }
 }

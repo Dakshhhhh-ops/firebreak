@@ -6,6 +6,8 @@
 
 ## How February ended
 
+On 22 February 2026 the pool YieldBlox lent against a wrong price. New loans [stopped](https://stellar.expert/explorer/public/tx/e351d036a15a91b5de3d5d2f8717a82adfffe171ce147398c1d44a56ee3e4a88) 71 minutes after the last of the attacker's three.
+
 On 27 February 2026, five days after the attack, one account sent 514 payments with the memo "YieldBlox Pool Remediation" to the accounts that had lent to YieldBlox: 59,619,554.85 XLM, 982,541.44 USDC and 13,323.03 EURC. [The list of payments](https://github.com/script3/yieldblox-incident-remediation) is public, and this adds them up from the main network again in a few seconds, with nothing to install:
 
 ```sh

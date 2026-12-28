@@ -72,6 +72,8 @@ export interface DoorRecord {
   rules: { asset: string; symbol: string; cap: string; max_gap_bps: number }[];
   ceiling_reason: string;
   story?: { note: string; started_at: string; finished_at?: string; steps: DoorStep[]; setup: TxEntry[] };
+  /** One attack of the attack log that README.md shows: the false price, then one request at the open pool, straight at the pool with the door, and through the door. */
+  pair?: { note: string; price: TxEntry; open: TxEntry; straight: TxEntry; door: TxEntry };
 }
 
 export type Request = { address: string; amount: bigint; request_type: number };
@@ -168,7 +170,7 @@ export function answerOf(sent: Sent): string {
 }
 /** Both answers are possible only at the bad price. At the normal one these attacks fail Blend's health check, #1205. */
 const refusal = (answer: string) => answer === BLEND_REFUSES || answer === 'Refused: Abnormal';
-const cents = (usd: number) => Math.round(usd * 100) / 100;
+export const cents = (usd: number) => Math.round(usd * 100) / 100;
 export const orderOf = (s: Sent) => (s.raw as unknown as { applicationOrder: number }).applicationOrder;
 /** Asks up to three times: a node that is a ledger behind doesn't know yet what a wallet has just put in. */
 export async function patiently<T>(ask: () => Promise<T>, tries = 3): Promise<T> {
