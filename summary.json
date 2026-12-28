@@ -1,20 +1,20 @@
 {
- "made_at_utc": "2026-12-28T11:14:20Z",
+ "made_at_utc": "2026-12-28T11:23:02Z",
  "rehearsal": false,
  "void_because_changed": [],
  "status": "running",
  "start_utc": "2026-12-27T15:00:00Z",
  "end_utc": "2026-12-29T16:00:00Z",
- "counted_until_utc": "2026-12-28T10:54Z",
- "hours": 19.9,
+ "counted_until_utc": "2026-12-28T11:03Z",
+ "hours": 20.1,
  "rounds": {
-  "possible": 478,
-  "live": 478,
+  "possible": 482,
+  "live": 482,
   "late": 0,
   "missing": 0,
   "live_pct": 100,
   "live_by": {
-   "github": 478,
+   "github": 482,
    "laptop": 0
   },
   "bar_pct": 95,
@@ -22,7 +22,7 @@
  },
  "prices": {
   "live": {
-   "judged": 2629,
+   "judged": 2651,
    "trips": 0,
    "unjudgeable": {}
   },
@@ -35,8 +35,8 @@
  "alarms": [],
  "gaps": [],
  "recorded_verdicts": {
-  "compared": 5214,
+  "compared": 5258,
   "different": 0
  },
- "newest_round_utc": "2026-12-28T11:10Z"
+ "newest_round_utc": "2026-12-28T11:20Z"
 }
