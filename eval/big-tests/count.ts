@@ -1,6 +1,7 @@
 // Adds every number of the README up again from the saved lines of all jobs. Offline, one second:
 //   node eval/big-tests/count.ts           prints the totals
 //   node eval/big-tests/count.ts --check   also fails if the README says something else
+//   node eval/big-tests/count.ts --pack <lines of all parts>...   one line for each job, kind, lock and kind of loan, with the parts it holds
 // Fails if a job or a part is missing, broke off, or counts twice. Numbers of different tests are never added up.
 import { existsSync, readFileSync } from "node:fs";
 
@@ -8,6 +9,26 @@ const here = (f: string) => new URL(f, import.meta.url), text = (f: string) => r
 const rows = (f: string): any[] => text(f).trim().split("\n").map((l) => JSON.parse(l));
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0), say = (n: number) => n.toLocaleString("en-US");
 const share = (n: number, of: number) => { const p = (100 * n) / of; return `${p === 0 || p >= 10 ? p.toFixed(1) : p.toPrecision(2)}%`; };
+const words = ["job", "kind", "lock", "loans"], key = (l: any) => words.map((w) => l[w]).join(" ");
+if (process.argv[2] === "--pack") {
+  const packed = new Map<string, any>();
+  for (const l of process.argv.slice(3).flatMap((f) => readFileSync(f, "utf8").trim().split("\n").map((x) => JSON.parse(x)))) {
+    const p = packed.get(key(l)) ?? { job: String(l.job), kind: l.kind, lock: l.lock, ran_on: l.ran_on, loans: l.loans, broke_off: 0, parts: [], cases: 0, tried: 0, wrong: 0, seconds: 0, answers: {} };
+    packed.set(key(l), p);
+    p.broke_off += Number(!l.complete);
+    p.parts.push(l.part);
+    for (const n of ["cases", "tried", "wrong", "seconds"]) p[n] += l[n];
+    for (const [a, n] of Object.entries<number>(l.answers)) p.answers[a] = (p.answers[a] ?? 0) + n;
+  }
+  for (const k of [...packed.keys()].sort()) {
+    const p = packed.get(k);
+    p.parts.sort((a: number, b: number) => a - b);
+    // 1, 2, 3 and 4 become "1-4", so that the file stays readable. A part that is there twice stays twice.
+    if (p.parts.every((n: number, i: number) => n === i + 1)) p.parts = `1-${p.parts.length}`;
+    console.log(JSON.stringify(p));
+  }
+  process.exit();
+}
 const plan = JSON.parse(text("results/jobs.json")), wrong: string[] = [], facts: [string, string][] = [];
 const fact = (name: string, value: string) => facts.push([name, value]);
 
@@ -45,13 +66,13 @@ for (const lock of [...new Set(c.loans.map((r: any[]) => r[1]))]) for (const siz
 for (const [name, run] of Object.entries<any>(plan.contract)) {
   const file = `results/${name}.jsonl`;
   if (!existsSync(here(file))) { wrong.push(`${file} is missing`); continue; }
-  const lines = rows(file), key = (l: any) => [l.kind, l.job, l.part, l.lock, l.loans].join(" "), seen = new Set(lines.map(key));
-  if (seen.size !== lines.length) wrong.push(`${file}: a part counts twice`);
-  for (const kind of run.kinds) for (const job of run.jobs) for (let part = 1; part <= run.parts; part++) {
-    const of = lines.filter((l) => l.kind === kind && l.job === String(job) && l.part === part);
-    if (!of.length || !of.every((l) => l.complete)) wrong.push(`${file}: ${kind}, job ${job}, part ${part} is missing or broke off`);
-    for (const lock of ["present", "worst-price"]) if (sum(of.filter((l) => l.lock === lock).map((l) => l.cases)) !== run.cases) wrong.push(`${file}: ${kind}, job ${job}, part ${part} has not all cases at the lock ${lock}`);
-    for (const l of of) if (sum(Object.values<number>(l.answers)) !== l.tried) wrong.push(`${file}: the answers of ${key(l)} don't add up`);
+  const lines = rows(file);
+  if (new Set(lines.map(key)).size !== lines.length) wrong.push(`${file}: a line counts twice`);
+  for (const kind of run.kinds) for (const job of run.jobs) for (const lock of ["present", "worst-price"]) {
+    const of = lines.filter((l) => l.kind === kind && l.job === String(job) && l.lock === lock), name = `${file}: ${kind}, job ${job}, ${lock} lock`;
+    if (!of.length || of.some((l) => l.broke_off || l.parts !== `1-${run.parts}`)) wrong.push(`${name}: a part is missing, broke off, or counts twice`);
+    if (sum(of.map((l) => l.cases)) !== run.parts * run.cases) wrong.push(`${name}: not all cases`);
+    for (const l of of) if (sum(Object.values<number>(l.answers)) !== l.tried) wrong.push(`${name}: the answers don't add up`);
   }
   for (const kind of run.kinds) for (const lock of ["present", "worst-price"]) {
     const of = lines.filter((l) => l.kind === kind && l.lock === lock);

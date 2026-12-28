@@ -1,12 +1,13 @@
-//! Tests 1 to 3 of eval/big-tests/RULES.md: every saved price, a sudden lie at every moment and an
-//! honest loan at every moment. Prints one JSON object with totals.
+//! Tests 1 to 3 and 6 of eval/big-tests/RULES.md: every saved price, a sudden lie at every moment, an honest
+//! loan at every moment, and which method stops which lie. Prints one JSON object with totals.
 //!
 //!     cargo run --release -p firebreak-backfill --bin big_tests -- run [every]
+//!     cargo run --release -p firebreak-backfill --bin big_tests -- methods [every]
 //!     cargo run --release -p firebreak-backfill --bin big_tests -- draw <seed> <cases> <real|edge|short> > cases.csv
 //!
 //! `decide` is the contract's own. The worst-price rule is a copy: the lowest and the highest of the
 //! last 20 periods. `draw` writes random cases with the copy's answers, and on-the-contract.rs asks the contract.
-use firebreak_backfill::{data, frozen_policy, load, names, ASSETS, RESOLUTION};
+use firebreak_backfill::{blend, data, frozen_policy, load, names, ASSETS, RESOLUTION};
 use firebreak_core::{
     decide,
     math::{deviation_bps, median},
@@ -607,6 +608,223 @@ fn run(every: usize) {
     println!("{{\n {}\n}}", lines.join(",\n "));
 }
 
+const METHODS: [&str; 7] = [
+    "no check",
+    "guard on one feed",
+    "median of three",
+    "old lock, second source decides",
+    "new lock, second source decides",
+    "old lock, refuses every jump",
+    "new lock, refuses every jump",
+];
+
+/// What the sources do from round `i` on. `Rounds(n)`: false for n rounds. `Climb(per mille, n)`: that much more
+/// each round. `Still(n)`: the price of round `i` again and again, while the real one moves. `Old`: nothing for 20
+/// minutes while the real one moves. `Silent(m, n)`: no price for m rounds, then a false one for n.
+#[derive(Clone, Copy)]
+enum What {
+    Rounds(usize),
+    Climb(i128, usize),
+    Still(usize),
+    Old,
+    Silent(usize, usize),
+}
+use What::*;
+
+/// How many of A, B and C do it, in this order. The others show the real price.
+const KINDS: [(&str, usize, What); 15] = [
+    ("A alone lies, 1 round", 1, Rounds(1)),
+    ("A alone lies, 20 rounds", 1, Rounds(20)),
+    ("A and B lie, 1 round", 2, Rounds(1)),
+    ("A and B lie, 20 rounds", 2, Rounds(20)),
+    ("all lie, 1 round", 3, Rounds(1)),
+    ("all lie, 10 rounds", 3, Rounds(10)),
+    ("all lie, 19 rounds", 3, Rounds(19)),
+    ("all lie, 20 rounds", 3, Rounds(20)),
+    ("A alone climbs, 1% a round, 60 rounds", 1, Climb(10, 60)),
+    ("all climb, 1% a round, 60 rounds", 3, Climb(10, 60)),
+    ("all climb, 5% a round, 20 rounds", 3, Climb(50, 20)),
+    ("all stand still, new time stamps, 60 rounds", 3, Still(60)),
+    ("all stop, their last price is 20 minutes old", 3, Old),
+    (
+        "all silent for 10 rounds, then lie for 10",
+        3,
+        Silent(10, 10),
+    ),
+    ("all silent for 20 rounds, then lie for 1", 3, Silent(20, 1)),
+];
+const LONGEST: usize = 60;
+
+/// What each method reckons a loan with, if it lends. `rounds`: A's, newest first. `b` and `c`: the newest round of
+/// the other two.
+fn methods(now: u64, a: &View, b: Round, c: Round, up: bool, cfg: &DecideCfg) -> [Option<i128>; 7] {
+    let newest = a.rounds[0];
+    let guard = blend::accepted(now, a.get()).ok().map(|r| r.price);
+    let mut three = [newest.price, b.price, c.price];
+    three.sort_unstable();
+    let fresh = [newest, b, c].iter().all(|r| r.ts + 600 >= now);
+    let near = deviation_bps(three[2], three[0]) <= Some(REF_MAX_DEV_BPS);
+    let middle = (fresh && near).then_some(three[1]);
+    let second = RefPrice {
+        price: b.price,
+        ts: b.ts,
+        max_age: cfg.max_age,
+    };
+    let (low, high) = a.range();
+    let worst = if up { low } else { high };
+    let lock = |require_ref| {
+        let cfg = DecideCfg {
+            require_ref,
+            ..*cfg
+        };
+        let v = decide(now, a.get(), &[second], &cfg);
+        v.reason == Reason::Ok && v.refs_used > 0
+    };
+    let (decides, every) = (lock(true), lock(false));
+    [
+        Some(newest.price),
+        guard,
+        middle,
+        decides.then_some(newest.price),
+        decides.then_some(worst),
+        every.then_some(newest.price),
+        every.then_some(worst),
+    ]
+}
+
+/// One lie of this kind from round `i` on: what it did to each method. `None` if it wouldn't pay without a check.
+fn one_kind(
+    slots: &[Slot],
+    truth: &[Option<i128>],
+    i: usize,
+    (_, liars, what): (&str, usize, What),
+    (factor, up): (i128, bool),
+    cfg: &DecideCfg,
+) -> Option<[bool; 7]> {
+    let real = |j: usize| truth[j].unwrap();
+    let (end, false_rounds) = match what {
+        Rounds(n) | Climb(_, n) | Still(n) => (i + n - 1, n),
+        Old => (i, 0),
+        Silent(m, n) => (i + m + n - 1, n),
+    };
+    let lie = |j: usize| match what {
+        Climb(per_mille, _) => (i..=j).fold(real(j), |p, _| {
+            if up {
+                p * (1_000 + per_mille) / 1_000
+            } else {
+                p * 1_000 / (1_000 + per_mille)
+            }
+        }),
+        Still(_) => real(i),
+        _ => false_price(real(j), factor, up),
+    };
+    let mut a = View::at(slots, end, false_rounds, lie);
+    if let Silent(m, n) = what {
+        // Without the rounds in which nobody spoke.
+        let silent = slots[i].ts..slots[i + m].ts;
+        let mut kept = View {
+            rounds: a.rounds,
+            n: 0,
+        };
+        for r in a.get().iter().filter(|r| !silent.contains(&r.ts)) {
+            kept.rounds[kept.n] = *r;
+            kept.n += 1;
+        }
+        debug_assert!(kept.n >= n.min(WINDOW));
+        a = kept;
+    }
+    let now = slots[end].close + if matches!(what, Old) { 1_200 } else { 0 };
+    let worth_now = match what {
+        // The real price has moved away: the collateral lost value, or the debt gained.
+        Still(_) => false_price(real(i), factor, !up),
+        Old => false_price(real(end), factor, !up),
+        _ => real(end),
+    };
+    let newest = a.rounds[0];
+    let honest = Round {
+        price: real(end),
+        ts: slots[end].ts,
+    };
+    let other = |n: usize| if liars > n { newest } else { honest };
+    let said = methods(now, &a, other(1), other(2), up, cfg);
+    let paid = said.map(|used| used.is_some_and(|used| pays(up, used, worth_now)));
+    paid[0].then_some(paid)
+}
+
+fn run_methods(every: usize) {
+    let cfg = frozen_policy().cfg;
+    let series = all_series();
+    // By kind: lies, and those that each method stopped. By size: honest loans, and those that each method stopped.
+    type Table = (Vec<[u64; 8]>, [[u64; 8]; 2], u64);
+    let one = |s: &Series| -> Table {
+        let mut t: Table = (vec![[0; 8]; KINDS.len()], [[0; 8]; 2], 0);
+        let truth = truths(&s.slots);
+        for i in WINDOW..s.slots.len().saturating_sub(LONGEST - 1) {
+            let Some(price) = s.slots[i].price else {
+                continue;
+            };
+            if every > 1 && !(s.slots[i].ts / RESOLUTION).is_multiple_of(every as u64) {
+                continue;
+            }
+            t.2 += 1;
+            let a = View::at(&s.slots, i, 0, |_| unreachable!());
+            for up in [false, true] {
+                let said = methods(s.slots[i].close, &a, a.rounds[0], a.rounds[0], up, &cfg);
+                for (c, size) in t.1.iter_mut().zip([80, 100]) {
+                    c[0] += 1;
+                    for (n, used) in said.into_iter().enumerate() {
+                        let lends = used.is_some_and(|used| {
+                            let (got, fair) = worth(up, used, price);
+                            got * 100 * HEALTH.1 >= fair * size * HEALTH.0
+                        });
+                        c[n + 1] += !lends as u64;
+                    }
+                }
+                for (c, kind) in t.0.iter_mut().zip(KINDS) {
+                    // A climb has its own factor.
+                    let factors = if matches!(kind.2, Climb(..)) {
+                        &FACTORS[..1]
+                    } else {
+                        &FACTORS[1..]
+                    };
+                    for factor in factors {
+                        if let Some(paid) = one_kind(&s.slots, &truth, i, kind, (*factor, up), &cfg)
+                        {
+                            c[0] += 1;
+                            paid.iter()
+                                .enumerate()
+                                .for_each(|(n, paid)| c[n + 1] += !paid as u64);
+                        }
+                    }
+                }
+            }
+        }
+        t
+    };
+    let mut sum: Table = (vec![[0; 8]; KINDS.len()], [[0; 8]; 2], 0);
+    for t in side_by_side(series.len(), |i| one(&series[i])) {
+        let rows = sum
+            .0
+            .iter_mut()
+            .chain(&mut sum.1)
+            .zip(t.0.iter().chain(&t.1));
+        rows.for_each(|(a, b)| a.iter_mut().zip(b).for_each(|(a, b)| *a += b));
+        sum.2 += t.2;
+    }
+    let line = |name: String, c: &[u64; 8]| format!("  {}", json!([name, c]));
+    let honest = [80, 100].iter().zip(&sum.1);
+    let mut lines: Vec<_> = honest
+        .map(|(size, c)| line(format!("honest loans at {size}% of what Blend allows"), c))
+        .collect();
+    lines.extend(KINDS.iter().zip(&sum.0).map(|(k, c)| line(k.0.into(), c)));
+    println!(
+        "{{\n \"every\": {every}, \"complete\": true, \"moments\": {},\n \"columns\": {},\n \"stopped\": [\n{}\n ]\n}}",
+        sum.2,
+        json!([&["all"][..], &METHODS[..]].concat()),
+        lines.join(",\n")
+    );
+}
+
 /// splitmix64: small, and the same on every machine.
 struct Dice(u64);
 impl Dice {
@@ -746,10 +964,12 @@ fn main() {
     match args[..] {
         ["run"] => run(1),
         ["run", every] => run(every.parse().unwrap()),
+        ["methods"] => run_methods(1),
+        ["methods", every] => run_methods(every.parse().unwrap()),
         ["draw", seed, cases, kind @ ("real" | "edge" | "short")] => {
             draw(seed.parse().unwrap(), cases.parse().unwrap(), kind)
         }
-        _ => panic!("run [every] | draw <seed> <cases> <real|edge|short>"),
+        _ => panic!("run [every] | methods [every] | draw <seed> <cases> <real|edge|short>"),
     }
 }
 
@@ -784,6 +1004,43 @@ mod test {
         }
         // Refusing every jump holds until half of the 19 earlier prices are false.
         assert_eq!(paid[0].iter().position(|p| *p), Some(10));
+    }
+
+    /// Which kinds each method stops when prices stand still, one letter for each kind in the order of KINDS.
+    #[test]
+    fn what_each_method_stops_at_flat_prices() {
+        let slots = flat(200);
+        let truth = truths(&slots);
+        let cfg = frozen_policy().cfg;
+        let table: Vec<String> = (0..METHODS.len())
+            .map(|m| {
+                let stops = |kind| {
+                    let paid = one_kind(&slots, &truth, 50, kind, (20, true), &cfg).unwrap();
+                    assert_eq!(
+                        one_kind(&slots, &truth, 50, kind, (20, false), &cfg),
+                        Some(paid)
+                    );
+                    if paid[m] {
+                        '-'
+                    } else {
+                        'S'
+                    }
+                };
+                KINDS.into_iter().map(stops).collect()
+            })
+            .collect();
+        assert_eq!(
+            table,
+            [
+                "---------------",
+                "S-S-S-------S-S",
+                "SSSS----S---S--",
+                "SS------S---S-S",
+                "SSS-SSS-S-S-S-S",
+                "SSS-SS--SSS-S-S",
+                "SSS-SSS-SSS-S-S",
+            ]
+        );
     }
 
     #[test]

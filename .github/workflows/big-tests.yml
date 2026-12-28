@@ -25,6 +25,7 @@ jobs:
       cases: ${{ steps.plan.outputs.cases }}
       parts: ${{ steps.plan.outputs.parts }}
       seed: ${{ steps.plan.outputs.seed }}
+      coverage: ${{ steps.plan.outputs.coverage }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -35,7 +36,7 @@ jobs:
   copy:
     needs: plan
     if: needs.plan.outputs.copy != ''
-    name: tests 1 to 3, every ${{ needs.plan.outputs.copy }}
+    name: tests 1 to 3 and 6, every ${{ needs.plan.outputs.copy }}
     runs-on: ubuntu-latest
     timeout-minutes: 330
     steps:
@@ -47,10 +48,11 @@ jobs:
       - run: cargo test --locked -p firebreak-backfill --bin big_tests
       - run: cargo build --locked --release -p firebreak-backfill --bin big_tests
       - run: time target/release/big_tests run ${{ needs.plan.outputs.copy }} > "$RUNNER_TEMP/copy-every-${{ needs.plan.outputs.copy }}.json"
+      - run: time target/release/big_tests methods ${{ needs.plan.outputs.copy }} > "$RUNNER_TEMP/methods-every-${{ needs.plan.outputs.copy }}.json"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: copy-every-${{ needs.plan.outputs.copy }}
-          path: ${{ runner.temp }}/copy-every-*.json
+          path: ${{ runner.temp }}/*-every-*.json
 
   contract:
     needs: plan
@@ -101,3 +103,22 @@ jobs:
         with:
           name: contract-${{ matrix.job }}
           path: ${{ runner.temp }}/contract-*.jsonl
+
+  coverage:
+    needs: plan
+    if: needs.plan.outputs.coverage != ''
+    name: test 7, line coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # the commit with the worst-price rule is on another branch
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - run: rustup component add llvm-tools-preview && cargo install --locked cargo-llvm-cov@0.9.4
+      - run: bash eval/big-tests/coverage.sh "$RUNNER_TEMP/lock" | tee "$RUNNER_TEMP/coverage.txt"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: coverage
+          path: ${{ runner.temp }}/coverage.txt

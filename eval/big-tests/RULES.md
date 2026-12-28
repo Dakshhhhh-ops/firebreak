@@ -71,3 +71,23 @@ Not used: RedStone's and Chainlink's prices, because they come at irregular time
 - **Groups:** tests 1 and 3 also show three groups: the 11 assets that [the published table](../README.md#which-assets-the-rule-fits) calls "fit", the others on that feed, and the two other feeds. Test 2 shows none.
 - The four bad prices that count as right refusals include a round that repeats the same bad price.
 - If time runs short, test 2 gets smaller first, and test 4 never.
+
+**28 December 2026, 12:10 UTC, before the first run of test 6.** Asked for later, so written later. A small slice of tests 1 to 3 had run by then, and we knew it.
+
+## 6. Which method stops which lie
+
+- **One unit:** one simulated lie at one moment, against one method. Every kind below at every moment with 20 earlier rounds and 60 after it, with a false price 1.2, 1.5, 2, 10 or 100 times too high (the collateral) or too low (the debt). The climbs have one factor.
+- **Stopped** means refused, or lent no more than the collateral is truly worth at the factors kindest to a thief (test 2). Without a check every one of these lies pays, or it doesn't count.
+- **The methods. The first three are our own models of an idea, not anybody's product:**
+  - *No check:* the newest price of source A.
+  - *A guard on one feed:* A's newest price, refused if it is older than 15 minutes or more than 10% from the round before ([our port](../../crates/backfill/src/blend.rs)).
+  - *A median of three:* the middle one of the newest prices of A, B and C. Refused if one is older than 10 minutes, or if the highest and the lowest are more than 6.9% apart, the limit that our lock has for its second source. It looks at no earlier price.
+  - *Our old lock:* A is judged, B is the second source. *Our new lock:* the same with the worst-price rule. Both as in our pool on testnet, where the second source decides after a jump. The other policy, which refuses every jump, stands below the table.
+- **The kinds:** A alone lies for 1 round, and for 20. A and B lie, C doesn't, for 1 and for 20. All lie for 1, 10, 19 and 20. All climb by 1% a round for 60 rounds, and by 5% for 20. A alone climbs by 1% for 60. All stand still with new time stamps while the real price moves by the factor within 60 rounds. All stop, and 20 minutes later somebody uses the last price, after the real price has moved by the factor. All are silent for 10 rounds and then lie for 10. All are silent for 20 and then lie once.
+- **Honest loans** stand in the first rows, at 80% and at 100% of what Blend allows. B and C then say the same as A. Real sources differ a little, so the median and our locks would refuse a few more than this shows.
+- **We expect to look bad** in some rows: the median stops two lying sources of three and our old lock doesn't. Nothing here stops sources that all lie for 20 rounds, climb slowly or stand still. We keep these rows.
+- **Runs on:** the copy, `decide()` for our locks.
+
+## 7. Line coverage
+
+The share of the contracts' lines that their ordinary tests run, by `cargo llvm-cov`, whatever it is. A line that runs isn't a line that is checked. Test 5 asks that.
