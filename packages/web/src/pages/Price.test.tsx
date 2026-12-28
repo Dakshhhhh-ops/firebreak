@@ -30,5 +30,5 @@ test("a contract names a feed, which is no proof that it uses it, and nothing se
 test("the page starts with a token of its own and lists no asset as weak", () => {
   const h = renderToStaticMarkup(<Price arg="" />);
   expect(h).toContain("about XLM");
-  expect(h.match(/href="#\/price\/[^"]+"/g)).toHaveLength(6);
+  expect(h.match(/href="#\/price\/[^"]+"/g)).toHaveLength(2);
 });

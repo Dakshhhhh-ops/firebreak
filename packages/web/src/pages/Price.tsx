@@ -13,7 +13,8 @@ import { ContractLink, Section, Table } from "../ui";
 
 const TRIES = 5;
 const DOCS = "https://github.com/Dakshhhhh-ops/firebreak/blob/main/docs/";
-const PICKS = ["XLM", "USDC", "EURC", "BTC", "ETH"], POOL = "CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO";
+// Only tokens that two companies price often enough, as we saw on 28 December 2026. We point at no app or token whose price looks bad.
+const PICKS = ["XLM", "USDC"];
 const TONE: Record<Answer, string> = { ok: "held", jumped: "lost", sources_differ: "lost", too_old: "late", no_second_source: "late", cannot_judge: "late" };
 const SHORT: Record<Answer, string> = { ok: "Would pass", jumped: "Has just jumped", sources_differ: "Two sources disagree", too_old: "Too old", no_second_source: "No fresh second source", cannot_judge: "Can't judge" };
 
@@ -61,7 +62,6 @@ export function Price({ arg }: { arg: string }) {
         <nav className="picks" aria-label="Examples">
           <span>Or pick one:</span>
           {PICKS.map((p) => <a key={p} href={`#/price/${p}`} aria-current={p === asked ? "true" : undefined}>{p}</a>)}
-          <a href={`#/price/${POOL}`} aria-current={POOL === asked ? "true" : undefined}>A lending pool</a>
         </nav>
       </PageHead>
       <div role="status">
