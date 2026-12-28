@@ -30,7 +30,7 @@ test("who needs it: every pool is counted once, one that lends by its name, and 
     pools: [pool("A", true, "door+switch"), pool("B", true, "door+switch"), pool("C", false, "door"), pool("D", false, "door"), pool("E", false, "none"), pool("F", null, "unknown")] };
   const show = (n: Needs | null) => renderToStaticMarkup(<WhoNeedsIt needs={n} />).replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
   expect(show(needs)).toContain("wrong prices took $582.7 million from 57 lending protocols, in 62 cases. $216.2 million came back.");
-  expect(show(needs)).toContain("2 pools on Blend&#x27;s code lent on 28 Dec 2026. In our tests the lock fits both.");
+  expect(show(needs)).toContain("2 pools on Blend or a copy of it lent on 28 Dec 2026. In our tests the lock fits both.");
   expect(show(needs)).toMatch(/ A On Fits, with a small contract in between\. Checks new loans only B On .* 2 more Off Fits\. .* 1 more Off Doesn&#x27;t fit 1 more Not read We can&#x27;t tell/);
   expect(show({ ...needs, pools: [pool("A", true, "none"), ...needs.pools.slice(1)] })).toContain("the lock fits 1 of them.");
   expect(show(null)).toBe("");
