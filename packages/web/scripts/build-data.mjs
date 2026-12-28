@@ -54,6 +54,7 @@ write("story", { ...await storyFacts(), needs: await whoNeedsIt() });
 write("door", withoutBuilding("deployments/testnet-door.json"));
 write("lockresults", lockResults());
 write("receipts", receipts());
+write("comparison", comparison());
 write("worst", worstRecord());
 write("visitors", pairRecord("deployments/testnet-worst-visitors.json"));
 write("poolsettings", json("deployments/testnet-pool-settings.json"));
@@ -319,6 +320,14 @@ function packHistory() {
       return { name: a.name, pool: a.pool, file, rounds: n, bytes: packed.length };
     }),
   };
+}
+
+/** What the comparison of the stand-in with Stellar's own host found. Null, so that the page says nothing, unless it was large and found no difference. */
+function comparison() {
+  const f = `${root}eval/browser-tests/results.json`;
+  if (!existsSync(f)) return null;
+  const { cases, transactions, different, run } = JSON.parse(readFileSync(f, "utf8"));
+  return cases >= 100_000 && different === 0 ? { cases, transactions, run } : null;
 }
 
 /** Every recorded transaction of the test network: who sent it, in which ledger, whether it worked, and a hash of what was signed and of the result. The page "Run our tests" compares them with Stellar's servers. */

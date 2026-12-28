@@ -17,7 +17,7 @@ try {
   const menu = page.locator(".site-nav button");
   await menu.click();
   const routes = await page.locator("#all-pages a").evaluateAll(links => links.map(a => a.hash));
-  assert.equal(new Set(routes).size, 14);
+  assert.equal(new Set(routes).size, 15);
   const experiments = ["#/risk", "#/resilience"];
   routes.push(...experiments);
   await page.keyboard.press("Escape");
