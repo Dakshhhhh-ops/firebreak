@@ -14,18 +14,19 @@ const NODES: Record<string, string[]> = {
   celo: ["https://forno.celo.org"], scroll: ["https://scroll-rpc.publicnode.com", "https://534352.rpc.thirdweb.com"],
   cro: ["https://evm.cronos.org"], avax: ["https://avalanche-c-chain-rpc.publicnode.com"], bsc: ["https://bsc-rpc.publicnode.com", "https://56.rpc.thirdweb.com"],
 };
-const word = (h: string, i = 0) => (h && h.length >= 66 + 64 * i ? BigInt("0x" + h.slice(2 + 64 * i, 66 + 64 * i)).toString() : null), hex = (n: number) => "0x" + n.toString(16);
+export const word = (h: string, i = 0) => (h && h.length >= 66 + 64 * i ? BigInt("0x" + h.slice(2 + 64 * i, 66 + 64 * i)).toString() : null);
+export const hex = (n: number) => "0x" + n.toString(16);
 /** These nodes take fewer questions at once. */
 const batchFor = (chain: string) => ({ celo: 1, cro: 10 })[chain] ?? BATCH;
-type Call = { method: string; params: unknown[] };
+export type Call = { method: string; params: unknown[] };
 
 /** Answers in the order of the calls. A price source that fails at a block gives null; a node that fails is asked again, or the next one is. */
-function reader(nodes: string[]) {
-  let turn = 0;
+export function reader(nodes: string[]) {
+  let turn = 0, last = "";
   const failed = new Map<string, number>(), skip = new Set<string>(); // a node that fails five times in a row is left alone
   return async (calls: Call[]): Promise<any[]> => {
     const out = new Array(calls.length).fill(undefined);
-    for (let round = 0; round < 40 && out.includes(undefined); round++) {
+    for (let round = 0; round < 60 && out.includes(undefined); round++) {
       const open = nodes.filter((n) => !skip.has(n)), node = open[turn++ % open.length], left = calls.flatMap((c, id) => (out[id] === undefined ? [{ jsonrpc: "2.0", id, ...c }] : []));
       if (!node) throw new Error("no node is left that has these blocks");
       try {
@@ -36,8 +37,9 @@ function reader(nodes: string[]) {
         for (const a of list) {
           if (a.result !== undefined && a.result !== null) out[a.id] = a.result;
           else if (/revert|execution|invalid opcode/i.test(a.error?.message ?? "") && !/timeout|limit/i.test(a.error.message)) out[a.id] = null;
+          else if (/block not found/i.test(a.error?.message ?? "") && calls[a.id].method === "eth_call") calls[a.id].params[1] = hex(Number(calls[a.id].params[1]) - 12); // Celo's node lacks some blocks: a minute earlier then
           else if (/missing trie|archive|pruned|not available|historical/i.test(a.error?.message ?? "") && open.length > 1) { skip.add(node); console.error(`${node}: ${a.error.message.slice(0, 80)}`); break; }
-          else if (a.error) await new Promise((ok) => setTimeout(ok, 100)); // over its limit: slower
+          else if (a.error && (last = JSON.stringify([a.error, calls[a.id].params]))) await new Promise((ok) => setTimeout(ok, 100)); // over its limit: slower
         }
       } catch (e) {
         failed.set(node, (failed.get(node) ?? 0) + 1);
@@ -45,14 +47,14 @@ function reader(nodes: string[]) {
       }
       if (out.includes(undefined)) await new Promise((ok) => setTimeout(ok, 500 * Math.min(round + 1, 10)));
     }
-    if (out.includes(undefined)) throw new Error("the nodes did not answer");
+    if (out.includes(undefined)) throw new Error(`the nodes did not answer: ${last.slice(0, 300)}`);
     return out;
   };
 }
-async function all(read: ReturnType<typeof reader>, calls: Call[], log: string, batch = BATCH): Promise<any[]> {
+export async function all(read: ReturnType<typeof reader>, calls: Call[], log: string, batch = BATCH): Promise<any[]> {
   const out = new Array(calls.length), starts = Array.from({ length: Math.ceil(calls.length / batch) }, (_, i) => i * batch);
   let done = 0;
-  await Promise.all(Array.from({ length: batch === 1 ? 6 : SIDE_BY_SIDE }, async () => {
+  await Promise.all(Array.from({ length: batch === 1 ? 2 : SIDE_BY_SIDE }, async () => {
     for (let at = starts.shift(); at !== undefined; at = starts.shift()) {
       (await read(calls.slice(at, at + batch))).forEach((x, i) => { out[at! + i] = x; });
       if (++done % 50 === 0) console.error(`${log}: ${done * batch} of ${calls.length}`);
@@ -71,6 +73,19 @@ async function blocksAt(read: ReturnType<typeof reader>, times: number[], end: {
   return times.map((t) => { let i = 0; while (at[i + 1] < t) i++; return Math.floor(grid[i] + ((t - at[i]) / (at[i + 1] - at[i])) * (grid[i + 1] - grid[i])); });
 }
 
+/** Celo's free node needs seconds for an answer. Its price is stored and stands for hours, with 14 digits or more, so two equal answers two hours apart mean that it stood still. */
+async function sparse(ask: (marks: number[]) => Promise<(string | null)[]>, n: number, gap = 24) {
+  const known = new Map<number, string | null>(), learn = async (marks: number[]) => { (await ask(marks)).forEach((p, i) => known.set(marks[i], p)); };
+  let spans = Array.from({ length: Math.ceil((n - 1) / gap) }, (_, i) => [i * gap, Math.min((i + 1) * gap, n - 1)]);
+  await learn([0, ...spans.map(([, b]) => b)]);
+  while ((spans = spans.filter(([a, b]) => b - a > 1 && known.get(a) !== known.get(b))).length) {
+    await learn(spans.map(([a, b]) => (a + b) >> 1));
+    spans = spans.flatMap(([a, b]) => [[a, (a + b) >> 1], [(a + b) >> 1, b]]);
+  }
+  let last: string | null = null;
+  return Array.from({ length: n }, (_, i) => (known.has(i) ? (last = known.get(i)!) : last));
+}
+
 const marks = (loan: number) => Array.from({ length: MARKS }, (_, i) => loan - 3600 - (MARKS - 1 - i) * STEP);
 /** Tectonic's attack was wound back with its chain, the 30 days before it were not. The lender's own price contract and its market for TONIC, at a block an hour before the first loan. */
 const TECTONIC = { chain: "cro", asset: "TONIC", asked: { contract: "0xd360d8cabc1b2e56ecf348bff00d2bd9f658754a", call: "0xfc57d4df000000000000000000000000fe6934fdf050854749945921faa83191bccf20ad" }, loans: [{ block: 90_891_181, ts: Date.parse("2026-08-30T12:49:39Z") / 1000 }] };
@@ -78,8 +93,9 @@ const TECTONIC = { chain: "cro", asset: "TONIC", asked: { contract: "0xd360d8cab
 async function asked(id: string) {
   const saved = id === "tectonic-2026-08" ? TECTONIC : json(`prices/${id}.json`), [loan] = saved.loans, nodes = NODES[saved.chain], read = reader(nodes), times = marks(loan.ts);
   const blocks = await blocksAt(read, times, loan, batchFor(saved.chain)), { contract: to, call: data } = saved.asked;
-  const prices = (await all(read, blocks.map((b) => ({ method: "eth_call", params: [{ to, data }, hex(b)] })), id, batchFor(saved.chain))).map((h) => h && word(h));
-  return { case: id, chain: saved.chain, asset: saved.asset, asked: saved.asked, nodes, read_at: new Date().toISOString(), from: times[0], step: STEP, first_block: blocks[0], last_block: blocks.at(-1), prices };
+  const ask = async (marks: number[]) => (await all(read, marks.map((i) => ({ method: "eth_call", params: [{ to, data }, hex(blocks[i])] })), id, batchFor(saved.chain))).map((h) => h && word(h));
+  const every = blocks.map((_, i) => i), filled = saved.chain === "celo", prices = filled ? await sparse(ask, every.length) : await ask(every);
+  return { case: id, chain: saved.chain, asset: saved.asset, asked: saved.asked, nodes, read_at: new Date().toISOString(), from: times[0], step: STEP, first_block: blocks[0], last_block: blocks.at(-1), ...(filled && { filled: "asked every two hours, and in between only where two answers differ" }), prices };
 }
 /** A feed that keeps its own rounds: the last round written before every mark. */
 async function rounds(id: string) {
@@ -126,12 +142,14 @@ function standing(list: { ts: number; price: string }[], times: number[]) {
   return times.map((t) => { while (list[i + 1]?.ts <= t) i++; return list[i].ts <= t ? list[i].price : null; });
 }
 
-mkdirSync(here("quiet/"), { recursive: true });
-const ASKED = ["cream-2021-10", "uwu-2024-06", "inverse-2022-04", "inverse-2022-06", "resupply-2025-06", "warp-2020-12", "deus-2022-04", "polter-2024-11", "lodestar-2022-12", "moonwell-2026-08", "moola-2022-10", "rho-2024-07", "tectonic-2026-08"], FEEDS = ["venus-2022-05", "blizz-2022-05"];
-const wanted = process.argv.slice(2);
-for (const id of wanted.length ? wanted : [...ASKED, ...FEEDS, "bonzo-2026-07"]) {
-  try {
-    writeFileSync(here(`quiet/${id}.json.gz`), gzipSync(JSON.stringify(await (id === "bonzo-2026-07" ? bonzo() : FEEDS.includes(id) ? rounds(id) : asked(id)), null, 1)));
-    console.log(`${id}: saved`);
-  } catch (e) { console.error(`${id}: ${e}`); }
+if (import.meta.main) {
+  mkdirSync(here("quiet/"), { recursive: true });
+  const ASKED = ["cream-2021-10", "uwu-2024-06", "inverse-2022-04", "inverse-2022-06", "resupply-2025-06", "warp-2020-12", "deus-2022-04", "polter-2024-11", "lodestar-2022-12", "moonwell-2026-08", "moola-2022-10", "rho-2024-07", "tectonic-2026-08"], FEEDS = ["venus-2022-05", "blizz-2022-05"];
+  const wanted = process.argv.slice(2);
+  for (const id of wanted.length ? wanted : [...ASKED, ...FEEDS, "bonzo-2026-07"]) {
+    try {
+      writeFileSync(here(`quiet/${id}.json.gz`), gzipSync(JSON.stringify(await (id === "bonzo-2026-07" ? bonzo() : FEEDS.includes(id) ? rounds(id) : asked(id)), null, 1)));
+      console.log(`${id}: saved`);
+    } catch (e) { console.error(`${id}: ${e}`); }
+  }
 }

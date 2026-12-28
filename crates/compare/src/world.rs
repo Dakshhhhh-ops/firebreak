@@ -9,7 +9,7 @@ use firebreak_fixtures::{
 use firebreak_policy::{
     Asset as Name, Policy, PolicyEngine, PolicyEngineClient, RefCfg, RefSource,
 };
-use guarded_feed::GuardedFeed;
+use guarded_feed::{Asset as Wanted, GuardedFeed, SourceClient};
 use serde_json::{json, Value};
 use soroban_sdk::{
     contract, contractimpl,
@@ -52,10 +52,12 @@ pub const NO_CODE: u32 = 901;
 #[derive(Clone, Copy)]
 pub struct Design {
     pub name: &'static str,
-    /// The pool reads the guarded feed instead of source A.
-    pub guarded: bool,
+    /// The pool reads a guarded feed of so many sources. With 0 it reads source A.
+    pub feed: usize,
     /// The door stands in front, with this `require_ref`.
     pub door: Option<bool>,
+    /// So many second sources the door asks. One that agrees is enough.
+    pub seconds: usize,
 }
 
 type List<'a> = [(u32, &'a Address, i128)];
@@ -188,12 +190,14 @@ pub struct World {
     pub e: Env,
     pub pool: pool::Client<'static>,
     door: Option<Address>,
-    /// Source A and source B.
-    pub sources: [ThinMarketOracleClient<'static>; 2],
+    /// Source A, B and C.
+    pub sources: [ThinMarketOracleClient<'static>; 3],
+    /// Where the pool reads its prices.
+    oracle: Address,
     trial: Address,
     /// USDC, XLM and USTRY.
     pub tokens: [Address; 3],
-    /// The newest prices of source A.
+    /// The newest prices that the pool could read.
     heard: [i128; 3],
     /// What one share of a deposit and of a debt is worth in tokens, at 12 decimals.
     rates: [[i128; 2]; 3],
@@ -232,9 +236,10 @@ impl World {
                 .address()
         };
         let (tokens, blnd) = ([token(), token(), token()], token());
-        let sources = [deploy_feed(&e, 14), deploy_feed(&e, 14)];
-        let oracle = if design.guarded {
-            let args = (&sources[0].address, &sources[1].address, GAP_BPS, MAX_AGE);
+        let sources = [(); 3].map(|_| deploy_feed(&e, 14));
+        let oracle = if design.feed > 0 {
+            let read = sources[..design.feed].iter().map(|s| s.address.clone());
+            let args = (SVec::from_iter(&e, read), GAP_BPS, MAX_AGE);
             deploy(&e, "guarded_feed", GuardedFeed, args)
         } else {
             sources[0].address.clone()
@@ -275,6 +280,7 @@ impl World {
             backstop,
             pool,
             sources,
+            oracle,
             tokens: tokens.clone(),
             e: e.clone(),
         };
@@ -318,6 +324,7 @@ impl World {
                 ..r
             })
         });
+        first.c = first.b;
         w.publish(&first);
         let mut rest = DEPOSITS;
         rest[USTRY] -= ATTACKERS_USTRY;
@@ -338,7 +345,7 @@ impl World {
         w.submit(&w.attacker, &ustry).unwrap();
         let percent = w.percent(&w.on_sale, USDC, asset);
         w.sell(&w.on_sale, USDC, asset, percent).unwrap();
-        w.door = design.door.map(|require_ref| w.install(require_ref));
+        w.door = design.door.map(|strict| w.install(strict, design.seconds));
         let watched = late[2..][..BORROWERS as usize].iter();
         let loans = watched.map(|p| w.loan(&p.0)).collect();
         (w, loans)
@@ -356,9 +363,9 @@ impl World {
         }
     }
 
-    /// The door with the numbers from eval/thresholds.json, source B as its second source and a
-    /// ceiling of 5% of the deposits.
-    fn install(&self, require_ref: bool) -> Address {
+    /// The door with the numbers from eval/thresholds.json, source B or B and C as its second
+    /// sources, and a ceiling of 5% of the deposits.
+    fn install(&self, require_ref: bool, seconds: usize) -> Address {
         let (e, pool) = (&self.e, &self.pool.address);
         let (owner, guardian) = (Address::generate(e), Address::generate(e)); // Shadow needs no guardian
         let engine = deploy(e, "firebreak_policy", PolicyEngine, (&owner, guardian));
@@ -369,7 +376,11 @@ impl World {
         );
         for (token, deposits) in self.tokens.iter().zip(DEPOSITS) {
             let name = Name::Stellar(token.clone());
-            let second = RefSource::Sep40(self.sources[1].address.clone(), name.clone());
+            let refs = self.sources[1..][..seconds].iter().map(|s| RefCfg {
+                source: RefSource::Sep40(s.address.clone(), name.clone()),
+                max_age: MAX_AGE,
+            });
+            let refs = SVec::from_iter(e, refs);
             let policy = Policy {
                 feed: self.sources[0].address.clone(),
                 feed_asset: name,
@@ -377,13 +388,7 @@ impl World {
                 min_history: 9,
                 max_dev_bps: 750,
                 max_age: MAX_AGE,
-                refs: vec![
-                    e,
-                    RefCfg {
-                        source: second,
-                        max_age: MAX_AGE,
-                    },
-                ],
+                refs,
                 ref_max_dev_bps: GAP_BPS,
                 require_ref,
                 level: 2,
@@ -399,22 +404,23 @@ impl World {
         door
     }
 
-    /// The next round: time passes, and both sources say what they have to say.
+    /// The next round: time passes, and all sources say what they have to say.
     pub fn publish(&mut self, m: &Moment) {
         self.e.ledger().with_mut(|l| {
             l.timestamp = m.now;
             l.sequence_number = m.ledger;
         });
-        for (source, rounds) in self.sources.iter().zip([&m.a, &m.b]) {
+        for (source, rounds) in self.sources.iter().zip([&m.a, &m.b, &m.c]) {
             for (token, round) in self.tokens.iter().zip(rounds) {
                 if let Some(r) = round {
                     source.set_price(&Asset::Stellar(token.clone()), &r.price, &r.ts);
                 }
             }
         }
+        let oracle = SourceClient::new(&self.e, &self.oracle);
         for (i, token) in self.tokens.iter().enumerate() {
-            if let Some(r) = m.a[i] {
-                self.heard[i] = r.price;
+            if let Some(p) = oracle.lastprice(&Wanted::Stellar(token.clone())) {
+                self.heard[i] = p.price;
             }
             let r = self.pool.get_reserve(token).data;
             self.rates[i] = [r.b_rate, r.d_rate];
