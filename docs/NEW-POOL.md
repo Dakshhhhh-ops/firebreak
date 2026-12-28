@@ -85,13 +85,16 @@ We would start at 5% of the deposits, because we know what that costs. In ten da
 
 | | |
 |---|---|
-| Uploading the code of both contracts, once | about 87 XLM |
-| Storing it | about 265 XLM a year ($30) |
-| Your settings | about 3 XLM a year |
+| Uploading the code of both contracts, once | 76 XLM |
+| Storing it, every year | 230 XLM |
+| Your settings, every year | 2.5 XLM |
+| The other 20 calls, once | about 1 XLM. The 18 in our walk, for two assets, took 0.59 |
 | A borrower, for each loan | 0.0019 XLM more, 0.02 US cents |
 | Insurance | about $3,200, see above |
 
-All pools share the code, so only the first one has to pay for it. The prices are from [dry runs](../eval/lock-costs.json) on 27 December 2026, the borrower's from [the test network](WHO-NEEDS-IT.md). An audit isn't in the table. We don't have a price for one.
+**That is about 235 XLM ($27) in the first year and 233 in a later one, plus the insurance.** The upload already pays for the first 120 days of storage. This is what the network keeps. It asks for 15% more at first, so have 90 XLM ready for the uploads.
+
+All pools share the code, so only the first one has to pay for it. The uploads and the storage are from [dry runs](../eval/lock-costs.json) on 27 December 2026, the calls and the borrower's cost from the test network. [The bill for a pool that is already open](../eval/lock-bill.md) is higher, because it needs a third contract. An audit isn't in the table. We don't have a price for one.
 
 ## What apps must change
 
