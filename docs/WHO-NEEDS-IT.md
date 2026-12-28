@@ -5,7 +5,7 @@ No pool uses Firebreak, and nobody has asked us for it. This page says how often
 **In one minute, on 28 December 2026:**
 
 - Since 2020 wrong prices took $582.7 million from 57 lending protocols, in 62 cases. Calculated afterwards, our rule would have refused 16 of the 20 largest, if somebody had stored each price every five minutes.
-- Two of the 15 opened pools we found on Stellar, on Blend and its forks, lend today. They hold 88.1% of the money in all 15, and **the lock fits both, for new loans**. We tested that on our own copies of each pool's code, [also on the test network](DOOR.md#costs-and-checks), not on the pools.
+- Two of the 15 opened pools we found on Stellar, on Blend and its forks, lend today. They hold 88.1% of the money in all 15, and **the lock fits both, for new loans**. We tested that on copies, not on the pools: on [the test network](DOOR.md#costs-and-checks), and in [a rehearsal](REHEARSAL.md) with both pools' real settings. It repeated 842 real loans, and 836 ended as in reality. The hourly ceiling refused six. All signatures were simulated, and neither team had a part in it.
 - One command puts the new loans of those two pools through the lock's price rule, with no key. It would have refused none of the 842 loans from 17 to 27 December 2026.
 - For a pool like Fixed v2.1 it would cost about 282 XLM a year and 8 transactions.
 - No owner has said yes, and it isn't ready for real money. An outside audit comes before that.
@@ -51,7 +51,7 @@ The lock needs an admin with every right. At the two pools that lend, the admin 
 
 ## Check your own pool, or watch it
 
-Put a pool's address into [the check page](https://firebreak-stellar.vercel.app/#/check). It reads the pool from mainnet and says who would have to sign, where its prices come from and what they did lately. Which lock fits is in the table above.
+Put a pool's address into [the check page](https://firebreak-stellar.vercel.app/#/check). It reads the pool from mainnet and says who would have to sign, where its prices come from and what they did lately. It also says whether our lock fits, and what it would not check there.
 
 The two pools that lend can be watched before anything is installed, with one command, no key and nothing but Node 22.18. It reads the new loans of the two pools from mainnet's public events and asks the lock's price rule about each:
 
@@ -82,7 +82,7 @@ It asks the price rule alone, not the lock's limit per hour. "Allowed" for ordin
 
 [The bill, line by line](../eval/lock-bill.md), from our recorded run on the test network and from dry runs. Anybody can pay for the storage, and its price can rise.
 
-**A borrower** pays about the same. The same loan of 10 test dollars cost 0.0112 XLM straight at a pool and 0.0131 XLM through the lock, which is 0.02 US cents more. It is one transaction with one signature either way. The dearest loan we measured took 63.2 of the 400 million instructions that the network allows.
+**A borrower** pays about the same. The same loan of 10 test dollars cost 0.0112 XLM straight at a pool and 0.0131 XLM through the lock, which is 0.02 US cents more. It is one transaction with one signature either way. In [the rehearsal](REHEARSAL.md) the heaviest real transaction would have needed 122.7 of the 400 million instructions and 35.5 of the 41.9 MB of memory that the network allows.
 
 **Other programs** must send a loan to the lock instead of the pool, and read its answer. In a small script that is [two changed lines](DOOR.md#for-an-app). Blend's own web app needed [120 lines in 5 files](../examples/blend-ui/README.md), 92 of them code. Our changed copy works on the test network. A contract that borrows for its users makes the same call and must read the answer too, because a refusal is not an error. For that we only read code. At the two pools that lend, 787 of the 842 loans came through 17 other contracts, and 55 came straight from 16 accounts. So 17 contracts would have to change, and every page that borrows straight. [The count](../eval/real-loans/README.md#who-borrowed-and-through-what).
 
