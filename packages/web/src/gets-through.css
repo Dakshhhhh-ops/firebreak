@@ -5,7 +5,7 @@
 .kinds thead th:first-child { width: 36%; }
 .kinds thead th:nth-child(n + 2):nth-child(-n + 4) { width: 9.5%; }
 .kinds tbody th { font-size: 1rem; line-height: 1.4; padding-right: 2rem; }
-.kinds .tag { display: inline-block; padding: 0.1rem 0.5rem; border-radius: 2px; }
+.kinds .tag { display: inline-block; white-space: nowrap; padding: 0.1rem 0.5rem; border-radius: 2px; }
 .kinds .tag:is(.fill-lost, .fill-held) { color: var(--on-accent); }
 .kinds .tag:not(.fill-lost, .fill-held) { font-weight: 400; padding: 0; color: var(--muted); }
 .kinds details { border: 0; padding: 0; }

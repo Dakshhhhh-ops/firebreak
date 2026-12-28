@@ -27,6 +27,11 @@ export function getsThrough(text, json) {
   const open = (lie) => step(`a pool without a lock pays, ${lie}`, runs[lie].run.loans.present.verdict === "lent" && runs[lie].run.loans.present.hash);
   const lost = at("new", "the whole window false", "Done");
   const allFalse = before.findIndex((s) => s.step.startsWith("The bad price stays"));
+  // What Reflector's own code hands out when prices are missing, and what the lock does then.
+  const silence = file("eval/big-tests/gaps.json"), gap = (what, which) => step(`gaps.json: ${what}`, silence.table.find(which));
+  const short = gap("a silence after which a lie takes fewest rounds", (g) => g.false_rounds_needed === Math.min(...silence.table.map((t) => t.false_rounds_needed)) && /^The newest \d+ to/.test(g.missing));
+  const long = gap("the longest silence that changes nothing", (g) => g.false_rounds_needed === silence.table[0].false_rounds_needed && /^The newest \d+ to/.test(g.missing));
+  const ten = gap("ten missing", (g) => g.missing.startsWith("The newest 10,"));
   const out = attacks.ways.find((w) => w.way === "collateral_out"), worst = "docs/WORST-PRICE.md";
 
   return {
@@ -46,8 +51,10 @@ export function getsThrough(text, json) {
       // At Reflector, whose feed hands out one more price: false rounds, and minutes after the first.
       reflector: says(worst, /it takes (\d+) there, (\d+) minutes after the first/),
       climb: says(worst, /at ([\d.]+)% a round, a loan is worth more than its collateral after (\d+) rounds instead of (\d+)/),
-      // False rounds that are enough at a new source. Then, after a long silence: the false rounds that are enough if the lock asks for 9 earlier prices, and for 18.
-      new_feed: says(worst, /Nothing, the feed is new \| \| \*\*\d+\*\* \| (\d+) \|/)[0], silence: says(worst, /\| \d+, about \d+ hours \| \*\*(\d+)\*\* \| (\d+) \|/),
+      // False rounds that are enough at a new source.
+      new_feed: says(worst, /Nothing, the feed is new \| \| \*\*\d+\*\* \| (\d+) \|/)[0], 
+      // `from`: so many missing rounds make it easier, `until`: so many still don't. `before_minutes`: enough with the setting of 9.
+      silence: { from: Number(short.missing.match(/\d+/)[0]), rounds: short.false_rounds_needed, minutes: short.minutes_from_first_to_last_false_price, until: Number(long.missing.match(/to (\d+)/)[1]), full_minutes: long.minutes_from_first_to_last_false_price, before_minutes: says("eval/big-tests/GAPS.md", /a lie of (\d+) minutes would be enough\. We fixed how to choose/)[0] },
       // Tokens, what they still get, and what would be right.
       old_price: says(worst, /Then (\d+) tokens still get \$(\d+), as at the deployed door\. \$(\d+) would be right/),
       // Only the feed climbs: the pool without the lock, and the one with it.
@@ -60,9 +67,11 @@ export function getsThrough(text, json) {
       largest_usd: window.loans.largest_refused_usd, if_smaller: window.loans.would_pass_if_smaller_by_pct["at most 1"], days: says("eval/worst-price/RULES.md", /Real loans, (\d+) to (\d+) December 2026/),
       less: says("eval/worst-price/README.md", /can borrow ([\d.]+)% less on a normal day\.\*\* One time in (\d+) it is ([\d.]+)%/),
       after_rise: says(worst, /really rises to (\d+)%.*?\| (\d+) \| (\d+) \|/), after_lie: says(worst, /shows the collateral at (\d+)%.*?for one round \| (\d+) \| (\d+) \|/),
+      // Rounds until an honest loan passes again after ten missing ones, and the minutes it took with the setting of 9.
+      after_ten: [Math.max(...ten.honest_loan_passes_after_rounds), says("eval/big-tests/GAPS.md", /honest people would wait only (\d+) minutes after ten missing prices/)[0]],
       gaps: says(worst, /it is ([\d,]+) rounds, ([\d.]+) days, instead of (\d+) rounds/),
       unjudged: says("eval/real-loans/README.md", /\*\*(\d+) real loans: .* The other (\d+) it could not judge/), thin: says("eval/README.md", /(\d+) of (\d+) assets fail/),
     },
-    simulated: simulated(json("eval/big-tests/methods.json")),
+    simulated: simulated(json("eval/big-tests/methods.json")), moments: json("eval/big-tests/methods.json")?.moments ?? null,
   };
 }

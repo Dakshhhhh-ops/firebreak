@@ -8,6 +8,10 @@ export const WRONG: Mistake[] = [
     file: "docs/WORST-PRICE.md", anchor: "rounds-that-are-missing", says: "We chose 18 on 28 December, after our own large simulation had shown what 9 means",
   },
   {
+    date: "2026-12-28", what: "We gave a wrong length for the silence that weakens the new lock.", did: "We had written more than 21 hours, without trying every length. Measured one by one it is 19 hours and 45 minutes.",
+    file: "eval/big-tests/RULES.md", says: "\"A silence of more than 21 hours\" above is wrong. Measured one by one: with 18 earlier prices, 237 missing rounds are enough, 19 hours and 45 minutes.",
+  },
+  {
     date: "2026-12-28", what: "One of our outside checks was blind to the new rule.", did: "The tool passed the new lock without having read the rule, because it reads only what is built. Now it reads the lock twice, with the rule and without.",
     file: "docs/OUTSIDE-CHECKS.md", says: "Scout passed the new lock without having read its new rule",
   },

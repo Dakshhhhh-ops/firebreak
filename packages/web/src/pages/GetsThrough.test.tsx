@@ -22,7 +22,7 @@ test("the first sentence says what gets past the lock, and the main limit has it
 
 test("the lock's own setting and its tests tell the same story", () => {
   // The locks on the test network ask for 18 earlier prices, so the 19th false one pays at a new source.
-  expect([facts.min_history, facts.test.new_feed, facts.test.silence[1]]).toEqual([18, 19, 19]);
+  expect([facts.min_history, facts.test.new_feed, facts.test.silence.rounds]).toEqual([18, 19, 19]);
   has("it paid after 90 minutes", "both locks lent $67. $33 would have been right", "1,050 rounds in 13 months, together 3.6 days");
 });
 
@@ -54,14 +54,15 @@ test("no number stands on the page that isn't in its files", () => {
   const known = new Set([JSON.stringify(facts, null, 1), JSON.stringify(raceJson, null, 1), ...WRONG.map((w) => w.says)].flatMap((x) => x.match(/\d[\d,]*(\.\d+)?/g) ?? []).map((n) => Number(n.replace(/,/g, ""))));
   const { records, round_minutes, one_source: one, test: ours, honest } = facts;
   // Sums, and roundings that the page makes itself.
-  for (const n of [records + 1, records * round_minutes, (ours.new_feed - 1) * round_minutes, (ours.silence[1] - 1) * round_minutes, honest.loans - honest.by_limit - honest.by_rule, honest.by_limit + honest.by_rule, honest.after_rise[0] - 100, Math.round(one.open.usd), Math.round(facts.story.old_lost.usd), Math.floor(parseFloat(facts.story.lost.got!) * 100) / 100, ...ours.tolerance]) known.add(n);
+  for (const n of [records + 1, records * round_minutes, (ours.new_feed - 1) * round_minutes, honest.after_ten[0] * round_minutes, ...[ours.silence.from, ours.silence.until].flatMap((n) => [Math.floor((n * round_minutes) / 60), (n * round_minutes) % 60]), honest.loans - honest.by_limit - honest.by_rule, honest.by_limit + honest.by_rule, honest.after_rise[0] - 100, Math.round(one.open.usd), Math.round(facts.story.old_lost.usd), Math.floor(parseFloat(facts.story.lost.got!) * 100) / 100, ...ours.tolerance]) known.add(n);
   // "100% of its worth", the thousand dollars and the 1% of the examples, 13 months of saved prices, version 2, and the first count of the new rule.
   for (const n of [100, 1000, 1, 13, 2, 7, 158, 6, 2026]) known.add(n);
-  for (const { all, old_stopped, new_stopped } of facts.simulated ?? []) for (const n of [old_stopped, new_stopped, all - old_stopped, all - new_stopped]) known.add(Number(((100 * n) / all).toPrecision(2)));
+  for (const { all, old_stopped, new_stopped } of facts.simulated ?? []) for (const n of [old_stopped, new_stopped, all - old_stopped, all - new_stopped]) known.add(Number(n / all < 0.1 ? ((100 * n) / all).toPrecision(2) : ((100 * n) / all).toFixed(1)));
   for (const n of [0.01, 99.9]) known.add(n); // "under 0.01%", "over 99.9%"
   const words = plain.replace(/\b[0-9A-Z]{4}…[0-9A-Z]{4}\b|\b[0-9a-f]{4}…[0-9a-f]{4}\b/g, "").replace(/\d\d:\d\d/g, "").replace(/\b\w+_\w+\b/g, "").replace(/\d+ (Dec|December) 2026/g, "");
   const strange = (words.match(/\d[\d,]*(\.\d+)?/g) ?? []).map((n) => Number(n.replace(/,$/, "").replace(/,/g, ""))).filter((n) => !known.has(n));
   expect(strange).toEqual([]);
+  expect(plain).not.toMatch(/\de[+-]\d|NaN|undefined|Infinity/);
 });
 
 test("every mistake on the list stands in the file that it links to", () => {
@@ -99,7 +100,7 @@ test("the count can turn a win into a loss, and never a loss into a win", () => 
   expect(short.new).toBe("some");
   const shown = renderToStaticMarkup(<Lies list={list} />);
   expect(shown).toContain("Simulated, all lie, 19 rounds: 1,000,000 lies. The old lock paid in 100%, the new one in under 0.01%.");
-  expect(shown).toContain("Paid at times");
+  expect(shown).toContain(">At times<");
 });
 
 test("the big count: no file shows nothing, one with another shape stops the build", () => {
