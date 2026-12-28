@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { lockBill, lockBillTable, type LockCosts } from '../src/lock-bill.ts';
+import { lockBill, lockBillPage, type LockCosts } from '../src/lock-bill.ts';
 
 const root = join(import.meta.dirname, '..', '..', '..');
 const COSTS = JSON.parse(readFileSync(join(root, 'eval', 'lock-costs.json'), 'utf8')) as LockCosts;
@@ -30,6 +30,10 @@ describe('what the lock costs', () => {
     expect(b.later).toBeCloseTo(sum('storage_per_year') + COSTS.data.storage_per_year / 1.15, 6);
     // The upload pays for the first 120 days of a year.
     expect(b.first).toBeCloseTo(sum('upload') + (sum('storage_per_year') * 245) / 365 + b.data + b.calls.create.xlm + b.calls.settings.xlm + b.calls.hand_over.xlm, 6);
-    expect(lockBillTable(COSTS)).toContain(`about ${Math.round(b.a_year)} XLM`);
+    expect(lockBillPage()).toContain(`about ${Math.round(b.a_year)} XLM`);
+  });
+
+  it('matches the page that shows it', () => {
+    expect(readFileSync(join(root, 'eval', 'lock-bill.md'), 'utf8').replaceAll('\r\n', '\n')).toBe(lockBillPage());
   });
 });

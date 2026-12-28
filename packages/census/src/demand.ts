@@ -1,5 +1,6 @@
 // Every real use of the stop on the opened Blend-type pools: when, from what to what, by whom, and how long until it was undone.
 import { Chain, MAINNET_RPC_BACKUP } from './chain.ts';
+import { NOT_LISTED, factsOf, fitOf, type Fit, type FitFacts } from './fit.ts';
 import { LEDGER_ARCHIVE, poolHistory, type LedgerSource, type PoolWrite } from './history.ts';
 import { KNOWN_V2_POOLS, STATUS_NAMES, poolRow, type PoolRow } from './pool.ts';
 import type { Transport } from './transport.ts';
@@ -27,14 +28,11 @@ export const DEMAND_POOLS: [Group, string, string][] = [
   ['Scheduled', 'Blent Covered Pool', 'CCH3BNZWTTBB2AKX6NT5OGKQSWP4UNBIKRTRMRDKKJLPMFKULHQZC3XD'],
 ];
 
-// What the table shows of a pool today, and nothing about who holds which key.
-export interface PoolNow extends Pick<PoolRow, 'status' | 'admin' | 'admin_type' | 'can_install' | 'install_route'> {
+// What the tables need of a pool today, and nothing about who holds which key.
+export interface PoolNow extends FitFacts, Pick<PoolRow, 'admin'> {
   supplied_usd: number | null; borrowed_usd: number | null; not_priced: string[]; ledger: number | null;
-  admin_code: string | null; // the code hash of a contract admin
 }
 export interface DemandPool { group: Group; name: string; id: string; now: PoolNow; writes: PoolWrite[] }
-// The signatures of this pool's transactions are not listed. Each one is on the transaction that its row links to.
-const UNCOUNTED = 'CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7';
 export interface DemandSnapshot { generated_at: string; network: 'mainnet'; rpc: string; latest_ledger: number; sources: string[]; pools: DemandPool[] }
 
 export async function runDemand(t: Transport, ledgers: LedgerSource, log: (s: string) => void = () => {}): Promise<DemandSnapshot> {
@@ -43,15 +41,18 @@ export async function runDemand(t: Transport, ledgers: LedgerSource, log: (s: st
   const read = async ([group, name, id]: [Group, string, string]): Promise<DemandPool> => {
     const last = await c.lastWrite(id);
     if (last === null) throw new Error(`${name}: no pool at ${id}`);
-    const p = await poolRow(c, name, id, []);
+    const p = { ...(await poolRow(c, name, id, [])), wasm: (await c.instance(id))!.wasm };
     const writes = await poolHistory(id, last, ledgers);
     checkWrites(name, writes, p.status);
     log(`${name}: ${writes.length} writes since ${writes[0].time.slice(0, 10)}`);
+    const facts = factsOf(p);
+    // Where we don't list who would sign, we don't list how many signed either. Each count is on the transaction that its row links to.
+    const hide = fitOf(facts).signatures === NOT_LISTED;
     const now: PoolNow = {
-      status: p.status, supplied_usd: p.money?.supplied_usd ?? null, borrowed_usd: p.money?.borrowed_usd ?? null, not_priced: p.money?.not_priced ?? [], ledger: p.money?.ledger ?? null,
-      admin: p.admin, admin_type: p.admin_type, admin_code: p.contract?.wasm ?? null, can_install: p.can_install, install_route: p.install_route,
+      ...facts, supplied_usd: p.money?.supplied_usd ?? null, borrowed_usd: p.money?.borrowed_usd ?? null, not_priced: p.money?.not_priced ?? [], ledger: p.money?.ledger ?? null,
+      admin: p.admin, ...(hide ? { signers: null } : {}),
     };
-    return { group, name, id, now, writes: id === UNCOUNTED ? writes.map((w) => ({ ...w, signatures: null })) : writes };
+    return { group, name, id, now, writes: hide ? writes.map((w) => ({ ...w, signatures: null })) : writes };
   };
   // Four at a time: each walk holds a whole ledger in memory.
   for (let i = 0; i < DEMAND_POOLS.length; i += 4) pools.push(...(await Promise.all(DEMAND_POOLS.slice(i, i + 4).map(read))));
@@ -105,6 +106,28 @@ export function totals(s: DemandSnapshot): DemandTotals {
     stops_undone: n((x) => x.kind === 'stop' && !!x.undone), pools_stopped: new Set(c.filter((x) => x.kind === 'stop').map((x) => x.pool)).size,
     no_change: pools.flatMap((p) => p.writes).filter((w) => w.by && w.before === w.after).length,
     first: times[0], last: times.at(-1)!, shortest_stop: Math.min(...lengths), longest_stop: Math.max(...lengths),
+  };
+}
+
+export interface PoolFit extends Fit { name: string; id: string; supplied_usd: number; borrowed_usd: number }
+export interface FitTable {
+  read_at: string; ledger: number; supplied_usd: number; borrowed_usd: number;
+  // The pools that lend today and have a lock that fits.
+  now: { pools: number; supplied_usd: number; borrowed_usd: number; supplied_pct: number; borrowed_pct: number };
+  pools: PoolFit[];
+}
+/** Which lock fits each opened pool, most money first, and how much of all the money is in pools that lend today and have one. */
+export function fitTable(s: DemandSnapshot): FitTable {
+  const pools = s.pools.filter((p) => p.group !== 'Scheduled').map((p): PoolFit => ({
+    name: p.name, id: p.id, supplied_usd: p.now.supplied_usd ?? 0, borrowed_usd: p.now.borrowed_usd ?? 0, ...fitOf(p.now),
+  })).sort((a, b) => b.supplied_usd - a.supplied_usd);
+  const sum = (list: PoolFit[], k: 'supplied_usd' | 'borrowed_usd') => list.reduce((n, p) => n + p[k], 0);
+  const open = pools.filter((p) => p.lends && p.lock.startsWith('door'));
+  const pct = (k: 'supplied_usd' | 'borrowed_usd') => Math.round((sum(open, k) / sum(pools, k)) * 1000) / 10;
+  return {
+    read_at: s.generated_at, ledger: s.latest_ledger, supplied_usd: sum(pools, 'supplied_usd'), borrowed_usd: sum(pools, 'borrowed_usd'),
+    now: { pools: open.length, supplied_usd: sum(open, 'supplied_usd'), borrowed_usd: sum(open, 'borrowed_usd'), supplied_pct: pct('supplied_usd'), borrowed_pct: pct('borrowed_usd') },
+    pools,
   };
 }
 

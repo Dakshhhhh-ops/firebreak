@@ -6,7 +6,7 @@ Fixed v2.1 is the largest opened Blend pool we found. Installing Firebreak there
 
 ## What they gain
 
-- **A stop that looks at the price.** Fixed v2.1 can already be stopped without its owners: anyone may call Blend's `update_status`, and that rule stopped new loans there [on 3 and 10 November 2026](../packages/census/demand/demand-2026-12-27.md). But it looks at the pool's insurance fund, not at prices. Firebreak adds the price.
+- **A stop that looks at the price.** Fixed v2.1 can already be stopped without its owners: anyone may call Blend's `update_status`, and that rule stopped new loans there [on 3 and 10 November 2026](../packages/census/demand/demand-2026-12-28.md). But it looks at the pool's insurance fund, not at prices. Firebreak adds the price.
 - **Time.** In February all three loans against the bad price at YieldBlox were out [9 minutes](DETAILS.md#the-incident-22-feb-2026-utc) after it appeared. New loans stopped 80 minutes after that price, 71 after the last loan. It took the same account that would have to sign here, listed as the [YieldBlox DAO Security Council](https://stellar.expert/explorer/public/account/GBCAS7XIGDRZY4BMABJMGGW7J3YTITRRV5BTEMFQE5ZZSSVWHHX2ZSS4). With four signatures it [asked](https://stellar.expert/explorer/public/tx/3612b6b1913c62744e6a3a9bc9fc237e01580f128229a550732de3cd31033453) to take its deposit out of that pool's insurance fund, and Blend's rule then let anyone stop new loans. The vote of that pool's owners took effect after 8 days. In our five testnet runs of 23 December the bot's stop landed 5 seconds after the price.
 - **A second line behind the pool's own price check.** That check refuses a bad price once and accepts it when it is repeated. We played that case 20 times on testnet against a prepared attacker. The pool with only the check paid 20 times, the pool with both never. [All races](RACE.md).
 - **They keep the last word.** They can overrule a stop or take everything back at any time, with three transactions and no waiting period. [How](INSTALL.md#how-you-get-out).
@@ -31,7 +31,7 @@ Fixed v2.1 is the largest opened Blend pool we found. Installing Firebreak there
 
 **Nothing shows that it would have helped them.** We went through 13 months of prices on the feed their pool reads and [found no bad one](../eval/fixed-v2.1-example.md). That feed takes its prices from exchanges, not from one thin market like the feed in February. So they would put new, unaudited code in charge of the status of a pool with $108M in it, against a danger we have not seen there. And without the pool's own check in front, one trigger lost 26 of 40 races against a prepared attacker.
 
-That is why we say Shadow only. What would change our advice: an audit, and a long record in Shadow without a false stop.
+That is why we say Shadow only. The lock for open pools is no race, so that part of the reason is gone. It has no audit either, so our advice stays the same. What would change our advice: an audit, and a long record in Shadow without a false stop.
 
 ## What our data changed
 
