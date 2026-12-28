@@ -59,3 +59,15 @@ Not used: RedStone's and Chainlink's prices, because they come at irregular time
 3. A failure is published with its exact case, unless the case would name a real asset. Then without the name.
 4. "Simulated" stands next to every attack and every loan.
 5. If a test can't finish by 29 December 2026, 08:00 UTC, we say how far it came.
+
+---
+
+**28 December 2026, 11:35 UTC, before the first run.**
+
+- **Our guess for test 2:** with the worst-price rule, a lie of fewer than 20 rounds pays at some moments, at far fewer than one in a hundred. We expect to publish a number above zero.
+- **The ugly number we expect in test 3:** with the worst-price rule, most loans at 100% of what Blend allows are refused, because the price was almost always a trace lower once in the last 95 minutes. At 80% and less we expect well under 1 in 100.
+- **First a small slice.** Every 100th moment goes through tests 1 to 3, and at least 100,000 random cases go through the copy and the contract, before anything runs in full. Among them are cases made up for the edges: gaps, fewer than 9 and fewer than 19 earlier prices, lies of exactly 19 and 20 rounds, very small and very large prices. One disagreement stops everything until it is explained. These cases are counted apart from test 4.
+- **Test 2 publishes totals only.** At which moments a lie would have paid, and why, goes to the owner and into no file or log here. This replaces "and why" in the rules above. If test 4 finds a difference, its log names only the number of the draw.
+- **Groups:** tests 1 and 3 also show three groups: the 11 assets that [the published table](../README.md#which-assets-the-rule-fits) calls "fit", the others on that feed, and the two other feeds. Test 2 shows none.
+- The four bad prices that count as right refusals include a round that repeats the same bad price.
+- If time runs short, test 2 gets smaller first, and test 4 never.
