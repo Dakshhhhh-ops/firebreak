@@ -99,7 +99,8 @@ jobs:
         run: FIREBREAK_POOL=blnt-v3 cargo test --locked -p firebreak-door $RULE --no-fail-fast -- --include-ignored
 
   # Our dry run on copies of two real pools (docs/REHEARSAL.md), with the new file in the place of the door. Real price
-  # contracts, real loans: how much memory is left. The copy's sources lie for 20 rounds there, here for 22.
+  # contracts, real loans: how much memory is left. The copy's sources lie for 20 rounds there, here for 22. And after a
+  # lie, an honest loan of the same asset has to wait until the lie is out of the window: 20 rounds instead of 2.
   copies:
     needs: build
     runs-on: ubuntu-latest
@@ -121,7 +122,10 @@ jobs:
           path: new
       - run: |
           cp new/firebreak_door.wasm deployments/wasm/firebreak_door.wasm
-          sed -i 's/rounds(20, wrong);/rounds(22, wrong);/' crates/replay-lab/src/bin/rehearsal.rs
+          file=crates/replay-lab/src/bin/rehearsal.rs
+          sed -i 's/rounds(20, wrong);/rounds(22, wrong);/' "$file"
+          sed -i '/The price is right again/{n;s/w.next(real, real);/for _ in 0..20 { w.next(real, real); }/}' "$file"
+          git --no-pager diff "$file"
           git --no-pager diff --stat
       - run: cargo run --locked --release -p firebreak-replay-lab --bin rehearsal
       - if: ${{ !cancelled() }}

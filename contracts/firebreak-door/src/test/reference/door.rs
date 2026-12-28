@@ -210,7 +210,10 @@ impl World {
     /// for this position, the collateral still covers the debt, by the pool's own factors.
     /// This tries all 20.
     fn covered_at_the_worst(&self, p: &Position) -> Res<bool> {
-        let (mut whole, mut rest) = (0, 0); // the sum, and what is left of it below 1 / ONE12
+        // A price can be any number. In two halves its products stay small enough to add up.
+        const HALF: i128 = 10_000_000_000_000_000_000;
+        let times = |net: i128, price: i128| -> Res<i128> { net.checked_mul(price).ok_or(None) };
+        let (mut upper, mut lower) = (0, 0);
         for a in (0..ASSETS).filter(|a| p.pledged[*a] > 0 || p.owed[*a] > 0) {
             let (r, t) = (self.grown(a)?, &self.terms[a]);
             let good = down(down(p.pledged[a], r.b_rate, ONE12)?, t.c_factor, ONE7)?;
@@ -218,15 +221,15 @@ impl World {
             let last = self.sources[FEED].book[a].iter().take(RECORDS + 1);
             let mut worst = None;
             for (price, _) in last.filter(|(price, _)| *price > 0) {
-                let (w, r) = divide((good - bad).abs(), *price, ONE12)?;
-                let value = if good < bad { (-w, -r) } else { (w, r) };
+                let net = good - bad;
+                let value = (times(net, price / HALF)?, times(net, price % HALF)?);
                 worst = Some(worst.map_or(value, |so_far| value.min(so_far)));
             }
-            let (w, r) = worst.ok_or(None)?;
-            whole = plus(whole, w)?;
-            rest += r;
+            let (u, l) = worst.ok_or(None)?;
+            upper = plus(upper, u)?;
+            lower = plus(lower, l)?;
         }
-        Ok(plus(whole, rest.div_euclid(ONE12))? >= 0)
+        Ok(plus(upper, lower.div_euclid(HALF))? >= 0)
     }
 
     /// "The ceiling": new debt counts, and so does collateral that left out of step with

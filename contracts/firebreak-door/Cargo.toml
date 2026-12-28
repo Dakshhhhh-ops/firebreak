@@ -25,3 +25,4 @@ firebreak-policy = { path = "../firebreak-policy" }
 thin-market-oracle = { path = "../fixtures/thin-market-oracle" }
 ed25519-dalek = "2"
 proptest = "1"
+serde_json = "1"

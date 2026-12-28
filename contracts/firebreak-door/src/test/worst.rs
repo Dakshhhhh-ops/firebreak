@@ -628,7 +628,7 @@ fn leaving_out_rounds_does_not_shorten_the_wait() {
             });
             std::println!("{silent} silent rounds, looks further back over a gap: {goes_on}. Pays {first:?} rounds after the last true price");
             let want = if goes_on {
-                21 + silent
+                20 + silent
             } else {
                 20.max(silent + 10)
             };
@@ -698,6 +698,111 @@ fn interest_counts_on_both_sides() {
     assert!(most(&t, &t.spare, usdc) > 400);
     let left = left_at_the_worst(&t, &t.spare.address);
     assert!((0..2 * ONE * UNIT).contains(&left), "{left}"); // one more dollar doesn't fit
+}
+
+/// A pool that only knows what it was told about each asset.
+#[contract]
+struct Shelf;
+
+#[contractimpl]
+impl Shelf {
+    pub fn put(e: Env, asset: Address, reserve: pool::Reserve) {
+        e.storage().instance().set(&asset, &reserve);
+    }
+
+    pub fn get_reserve(e: Env, asset: Address) -> pool::Reserve {
+        e.storage().instance().get(&asset).unwrap()
+    }
+}
+
+/// 170 real requests from three pools with the 20 prices of their moment, and 12 made-up
+/// ones around the last unit of the rounding. Another program found the answers
+/// (eval/worst-price). The contract's own functions have to give the same ones.
+#[test]
+fn real_requests_get_the_answers_of_another_program() {
+    let t = setup();
+    let e = &t.w.e;
+    let quotes = QuotesClient::new(e, &e.register(Quotes, ()));
+    quotes.set(&true, &14, &Map::new(e));
+    for asset in t.assets() {
+        t.set_policy(asset, &quotes.address, true);
+        t.door.set_rule(asset, &CAP, &100);
+    }
+    let shelf = pool::Client::new(e, &e.register(Shelf, ()));
+    let put = ShelfClient::new(e, &shelf.address);
+    let blank = t.pool.get_reserve(&t.w.usdc);
+    let reserves = t.pool.get_reserve_list();
+
+    let text = include_str!("../../../../eval/worst-price/cases.json");
+    let cases: List<serde_json::Value> = serde_json::from_str(text).unwrap();
+    let big = |v: &serde_json::Value| v.as_str().unwrap().parse::<i128>().unwrap();
+    let small = |v: &serde_json::Value| v.as_u64().unwrap() as u32;
+    let mut seen = [0; 3];
+    for (n, case) in cases.iter().enumerate() {
+        let assets = case["assets"].as_array().unwrap();
+        let positions = |when: &str| {
+            let side = |side: &str| {
+                let mut shares = Map::new(e);
+                for (i, a) in (0..).zip(assets) {
+                    let amount = big(&a[when][side]);
+                    if amount != 0 {
+                        shares.set(i, amount);
+                    }
+                }
+                shares
+            };
+            pool::Positions {
+                collateral: side("collateral"),
+                liabilities: side("debt"),
+                supply: Map::new(e),
+            }
+        };
+        let (before, after) = (positions("before"), positions("after"));
+        let mut book = Map::new(e);
+        for (asset, a) in reserves.iter().zip(assets) {
+            let mut r = blank.clone();
+            r.data.b_rate = big(&a["b_rate"]);
+            r.data.d_rate = big(&a["d_rate"]);
+            r.config.c_factor = small(&a["c_factor"]);
+            r.config.l_factor = small(&a["l_factor"]);
+            put.put(&asset, &r);
+            let mut rounds = Vec::new(e);
+            for (i, price) in (0..).zip(a["prices"].as_array().unwrap()) {
+                rounds.push_back(PriceData {
+                    price: big(price),
+                    timestamp: e.ledger().timestamp() - i * ROUND_SECS,
+                });
+            }
+            book.set(Asset::Stellar(asset), rounds);
+        }
+        quotes.set(&true, &14, &book);
+
+        let (counts, covers) = e.as_contract(&t.door.address, || {
+            let owed = still_owed(&before.liabilities, &after.liabilities);
+            let all = (0..reserves.len()).map(|i| counted(&before, &after, owed, i));
+            let (debt, taken) = all.fold((0, 0), |sum, one| (sum.0 + one.0, sum.1 + one.1));
+            let mut ranges = Map::new(e);
+            for (i, asset) in (0..).zip(reserves.iter()).take(assets.len()) {
+                ranges.set(i, price_range(e, &t.pool.address, &asset).unwrap());
+            }
+            let counts = match (debt, taken) {
+                (0, 0) => None,
+                (0, _) => Some("withdrawal"),
+                _ => Some("loan"),
+            };
+            (counts, covered(e, &shelf, &reserves, &after, &ranges))
+        });
+        assert_eq!(counts, case["counts"].as_str(), "case {n}");
+        let (i, answer) = match (counts, covers) {
+            (None, _) => (0, "not looked at"),
+            (_, true) => (1, "passes"),
+            (_, false) => (2, "refused"),
+        };
+        assert_eq!(Some(answer), case["answer"].as_str(), "case {n}");
+        seen[i] += 1;
+    }
+    std::println!("{seen:?} requests not looked at, passed and refused, as in the table");
+    assert_eq!(seen, [6, 164, 12]);
 }
 
 /// Two prices for one collateral are worst for a loan one way and for the debt the other

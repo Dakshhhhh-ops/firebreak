@@ -5,12 +5,9 @@ on:
   workflow_dispatch:
   push:
     branches: [worst-price]
-    paths: [.github/workflows/worst-price-long.yml, scripts/mutants/worst-price.ts]
+    paths: [.github/workflows/worst-price-long.yml, scripts/mutants/worst-price.ts, 'contracts/firebreak-door/**']
 permissions:
   contents: read
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
 defaults:
   run:
     shell: bash # a failure on the left of a pipe counts too
