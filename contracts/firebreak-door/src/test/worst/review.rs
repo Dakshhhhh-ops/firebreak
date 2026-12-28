@@ -433,7 +433,7 @@ fn a_bad_debt_is_not_taken_over_at_a_false_price() {
         let token = token.address();
         e.register_at(fund, Insurance, (token.clone(),));
         StellarAssetClient::new(e, &token).mint(fund, &(1_000 * UNIT));
-        let buyer = account(&t, 3);
+        let buyer = Account::new(e, 3, &[usdc, ustry, &t.w.xlm, &token], 1_000 * UNIT);
         t.direct(&buyer, &[(SUPPLY_COLLATERAL, ustry, 100)])
             .unwrap();
 
@@ -460,4 +460,49 @@ fn a_bad_debt_is_not_taken_over_at_a_false_price() {
         said
     });
     assert_eq!(said, [DONE, not_covered()]);
+}
+
+/// Units of a token with 7 decimals: 2, 1,000 and 100,000 tokens. With these a whole price fits.
+const AMOUNTS: [i128; 3] = [20_000_005, 10_000_002_268, 1_000_000_063_684];
+
+/// How far below `i128::MAX` can the price be? Only the value of the whole position has to
+/// be the maximum, to the last unit. So with more tokens a lower price does it, and it is
+/// the pool's own source alone that matters: the second one is honest here.
+#[test]
+fn with_a_factor_of_100_percent_the_value_counts_and_not_the_price() {
+    let shut = AMOUNTS.map(|amount| {
+        let t = locked(New);
+        let (e, usdc, ustry) = (&t.w.e, &t.w.usdc, &t.w.ustry);
+        let mut config = reserve_config(1);
+        config.c_factor = 10_000_000;
+        t.door.give_back(&t.w.admin);
+        t.w.pool.queue_set_reserve(ustry, &config);
+        e.ledger().with_mut(|l| l.timestamp += 7 * 86_400);
+        t.pool.set_reserve(ustry);
+        t.pool.propose_admin(&t.door.address);
+        t.door.install();
+        // The price at which this many units are worth the maximum.
+        let whole = i128::MAX / amount;
+        let price = whole * UNIT + (i128::MAX % amount * UNIT + amount - 1) / amount;
+        let who = &t.spare.address;
+        [price - 1, price].map(|price| {
+            t.rounds(1, price, ONE);
+            let request = |request_type, address: &Address, amount| pool::Request {
+                request_type,
+                address: address.clone(),
+                amount,
+            };
+            let list = vec![
+                e,
+                request(SUPPLY_COLLATERAL, ustry, amount),
+                request(BORROW, usdc, 100_000 * UNIT),
+            ];
+            let through = answer(t.door.try_submit(who, who, who, &list));
+            let direct = t.pool.try_submit(who, who, who, &list).is_ok();
+            let dollars = price / ONE;
+            std::println!("{amount} units at {dollars} dollars: through the lock {through:?}, at the pool {direct}");
+            !direct
+        })
+    });
+    assert_eq!(shut, [[true; 2]; 3]);
 }

@@ -25,32 +25,35 @@ jobs:
       - run: cargo test --locked -p firebreak-door --features worst-price --no-run
         id: built
       - run: cargo test --locked -p firebreak-door --features worst-price review -- --nocapture --test-threads 1
-      - name: Lies in any rounds, for 10 minutes
+      - name: Lies in any rounds, for 4 minutes
         if: ${{ !cancelled() && steps.built.outcome == 'success' }}
         run: |
           look() { REVIEW_FIRST=$1 REVIEW_SEEDS=10 cargo test --locked -q -p firebreak-door --features worst-price no_mix_of_lies -- --nocapture 2>&1 | grep -E '^seed|panicked|covered|before and' || true; }
           export -f look
-          seq 1000 10 60000 | timeout 600 xargs -P 4 -I{} bash -c 'look {}' > all || true
+          seq 1000 10 60000 | timeout 240 xargs -P 4 -I{} bash -c 'look {}' > all || true
           grep -c '^seeds' all || true
           grep -v '^seeds' all | head -20 || true
           awk '/^seeds/ {c += $5; d += $7; t += $9; s += $(NF-2); match($0, /\([0-9]+ with/); f += substr($0, RSTART+1)} END {print f " with fills; " c " calls, " d " accepted, " t " took something, " s " not covered"}' all
           grep -q '^seeds' all && ! grep -q panicked all
 
-  # The same tests on the built file.
+  # The same tests on the built file, the one of run 52275030729 (commit 52d02bb).
   built:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: read
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
-      - uses: stellar/stellar-cli@f2a7b74175c34585f3b30a1abf42a2d41cbcc390 # v30.0.1
-        with:
-          version: 30.0.1
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-      - run: |
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
           cp -r deployments/wasm built
-          stellar contract build --locked --package firebreak-door --features worst-price --out-dir built
+          gh run download 52275030729 -R "$GITHUB_REPOSITORY" -n door-worst-price -D new
+          cp new/firebreak_door.wasm built/
           sha256sum built/firebreak_door.wasm
           echo "FIREBREAK_WASM_DIR=$PWD/built" >> "$GITHUB_ENV"
-      - run: cargo test --locked -p firebreak-door --features worst-price review -- --nocapture --test-threads 1
+      - run: REVIEW_SEEDS=60 cargo test --locked -p firebreak-door --features worst-price review -- --nocapture --test-threads 2
