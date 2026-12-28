@@ -667,6 +667,997 @@
      "ts": 1771719867
     }
    ]
+  },
+  "lock": {
+   "network": "testnet",
+   "passphrase": "Test SDF Network ; September 2015",
+   "salt": "8f10da623f28fd0faf5b2aaf2d30bcf3",
+   "accounts": {
+    "deployer": "GBW4N4PDM3UQPKG2EC3YMSYU77CAPMMLX5UCNC5KT7EZUQDR2VIUIOMX",
+    "dao": "GAP7NU2MUMDSP2CNMA2SDN4QUDN47NU4VSWFZLS4XSMKQN3ZONWVXQMP",
+    "supplier": "GDHJI7JNEFT7CTH4IIGGBWUN7GSGWXKTZRUJCZNNVYYFXZVXJVEKYJY2",
+    "anyone": "GDN2E5JB35DPXLGDCPSAHWJBY6JU2YKEHSMZVX2SXDEQUYFKONDVRJ3X"
+   },
+   "contracts": {
+    "collateral": {
+     "id": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+     "wasm_sha256": null,
+     "tx": null,
+     "note": "Testnet XLM, in the role of USTRY. Friendbot gives every visitor 10,000. The same token as in testnet.json."
+    },
+    "token_usdc": {
+     "id": "CADSGUUB7IN4CX2RLDEZALOLJEAIXIA6VUODHNWKZT4G46NWG3WCVFYW",
+     "wasm_sha256": "bd9235029d8d9f74041175288d05dee60a2307eda6f895be59c995279848afef",
+     "tx": null,
+     "note": "sUSDC, worth nothing. A contract token, so nobody needs a trustline to borrow it. The same token as in testnet.json."
+    },
+    "token_xlm": {
+     "id": "CAHWOSGRKEOHXDL7MHARCYVDKM3RH6Y2CZURLIMWC7IOTIGN4PVVT2VG",
+     "wasm_sha256": "bd9235029d8d9f74041175288d05dee60a2307eda6f895be59c995279848afef",
+     "tx": null,
+     "note": "sXLM, worth nothing. A contract token, so nobody needs a trustline to borrow it. The same token as in testnet.json."
+    },
+    "feed_a": {
+     "id": "CCLOHC2RTJL4MP356JZ6UO7NZPIG3ATYAMHISLKENFAINDEKT5FPSBCM",
+     "wasm_sha256": "3c1e3e086aa8b75273ea71b223d7a558314911fb65f8fbebe78c0125302f31f0",
+     "tx": "fcf77a6c8f706b8ec2d65372fed3da10f45a28c6b9423344d7554643d43b136f",
+     "note": "TEST FEED, the price source of both pools. Anyone can call stage(bad) to write 20 rounds of invented prices, the newest one bad. Not an oracle."
+    },
+    "feed_b": {
+     "id": "CACBR3N6Q3JGQTEY6UAP6E7CF22YG2WEZMZZWQMPR666I4M62H3GUA7R",
+     "wasm_sha256": "3c1e3e086aa8b75273ea71b223d7a558314911fb65f8fbebe78c0125302f31f0",
+     "tx": "e003ac714dc8350954a9641790f96c3f37c21ddfc281ce42809340c32a0f2e9f",
+     "note": "TEST FEED, the second source that the door asks. Anyone can refresh it with stage, but only with the normal prices. Not an oracle."
+    },
+    "open_pool": {
+     "id": "CA7A3ASKROEQUXMFL5EPOPF2DKZCMP75HAUWJIP2BYPD35ECD6PGSO3Y",
+     "wasm_sha256": "a41fc53d6753b6c04eb15b021c55052366a4c8e0e21bc72700f461264ec1350e",
+     "tx": "7f8966ad39ab2398195cc6b45599d25cc21e8cee73954086ec1fdb6de5f9020a",
+     "note": "Real Blend v2 pool WASM from the factory in testnet.json. Nothing protects it."
+    },
+    "door_pool": {
+     "id": "CASX5QWD6ZV7HCN7FA4FNZUQLY6WUUAQ7URNCOOYZTSEOCUYKTZXDH63",
+     "wasm_sha256": "a41fc53d6753b6c04eb15b021c55052366a4c8e0e21bc72700f461264ec1350e",
+     "tx": "bfd60e360746b604ab5f41336dbedff93ff5b8e14df9705cdd690d6089fd088d",
+     "note": "Real Blend v2 pool WASM from the factory in testnet.json. The door is its admin."
+    },
+    "engine": {
+     "id": "CCXYBBROWCC6ECYA6U67QAAB6NMACR7C5MHWBBT6K5RGOSC5JZIGNLWE",
+     "wasm_sha256": "52e56b1268d4677697d0d3d15fedf25517358d7c953ed31d5003216508642ec5",
+     "tx": "3e5d2c0f1c11ef07018454b097f69cddd1a5e0c682549286b65716160f387f4c",
+     "note": "Judges the prices for the door. In Shadow mode only, and its guardian is a plain account, so it can never stop a pool."
+    },
+    "door": {
+     "id": "CARCECMN7DRBIK62HURREJA6HS7AONU2THNUXVJKPZ4S4FSPKQ2BXGAS",
+     "wasm_sha256": "4da09276caaa09cb7599554218168c3f63124e42116e318f81f9c4a0534442c1",
+     "tx": "558940c415d81e2ac2457b6a0199d84a7783ec73211a06da5fa65a345c831d58",
+     "note": "The price door. Unaudited, on testnet only."
+    },
+    "flash_receiver": {
+     "id": "CDDVPDJPQP52KLXVGA4745CCOPIBAGZMXZF4GXNHLMJBCEPZ4VVP6JFB",
+     "wasm_sha256": "3cf4696257a502c34dda0c9d1d1ea5f773c3ff58cde53fdbea45687e4adb46c3",
+     "tx": "dbecec67a37807df9bd8b872a3c39e888f4de2c634ea658502a243c454a921b8",
+     "note": "The attacker's: takes a flash loan and hands it to the borrower."
+    }
+   },
+   "loans": [
+    {
+     "symbol": "sUSDC",
+     "token": "token_usdc",
+     "amount": "140000000",
+     "usd": 14,
+     "february_amount": "14000",
+     "february_tx": "01c2ba7553c2e22d64adca8849a30f296c76fcd91f49a2eca383113d7d307b8b"
+    },
+    {
+     "symbol": "sUSDC",
+     "token": "token_usdc",
+     "amount": "10001967040",
+     "usd": 1000.196704,
+     "february_amount": "1000196.7040837",
+     "february_tx": "ae721cacee382bdecac8d2c47286ecd42cb4711f658bb2aec7cba60dc64a31ff"
+    },
+    {
+     "symbol": "sXLM",
+     "token": "token_xlm",
+     "amount": "612492783064",
+     "usd": 9857.140925,
+     "february_amount": "61249278.3064502",
+     "february_tx": "3e81a3f7b6e17cc22d0a1f33e9dcf90e5664b125b9e61f108b8d2f082f2d4657"
+    }
+   ],
+   "collateral": "1530032374",
+   "small_loan": "100000000",
+   "prices": {
+    "normal": 1.057,
+    "bad": 106.74
+   },
+   "policy": {
+    "feed": "CCLOHC2RTJL4MP356JZ6UO7NZPIG3ATYAMHISLKENFAINDEKT5FPSBCM",
+    "feed_asset": {
+     "tag": "Stellar",
+     "values": [
+      "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
+     ]
+    },
+    "records": 19,
+    "min_history": 9,
+    "max_dev_bps": 750,
+    "max_age": "600",
+    "refs": [
+     {
+      "source": {
+       "tag": "Sep40",
+       "values": [
+        "CACBR3N6Q3JGQTEY6UAP6E7CF22YG2WEZMZZWQMPR666I4M62H3GUA7R",
+        {
+         "tag": "Stellar",
+         "values": [
+          "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
+         ]
+        }
+       ]
+      },
+      "max_age": "600"
+     }
+    ],
+    "ref_max_dev_bps": 690,
+    "require_ref": false,
+    "level": 2,
+    "min_hold_ledgers": 360,
+    "normal_rounds": 6,
+    "band_bps": 750
+   },
+   "rules": [
+    {
+     "asset": "CADSGUUB7IN4CX2RLDEZALOLJEAIXIA6VUODHNWKZT4G46NWG3WCVFYW",
+     "symbol": "sUSDC",
+     "cap": "25000000000",
+     "max_gap_bps": 100
+    },
+    {
+     "asset": "CAHWOSGRKEOHXDL7MHARCYVDKM3RH6Y2CZURLIMWC7IOTIGN4PVVT2VG",
+     "symbol": "sXLM",
+     "cap": "1000000000000",
+     "max_gap_bps": 100
+    },
+    {
+     "asset": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+     "symbol": "XLM",
+     "cap": "50000000000",
+     "max_gap_bps": 100
+    }
+   ],
+   "ceiling_reason": "In tokens, for any 60 minutes. The pools are far deeper than a real one, so that thousands of attacks cannot empty the open one, and a share of the pool would say nothing here. The ceilings follow the use instead: a round of the attack log borrows 30 sUSDC, at most 720 in the two clock hours that can count at once. They are above February's three loans on purpose, so when the door refuses those, the price did it and not the ceiling.",
+   "story": {
+    "note": "No bot, no trigger and no freeze in any step. Both pools had the status \"1 Active\" after every step.",
+    "started_at": "2026-12-27T20:42:01.758Z",
+    "steps": [
+     {
+      "pool": "door",
+      "step": "A user puts 153 XLM into the pool as collateral, straight at the pool",
+      "expected": "works, a deposit needs no door",
+      "answer": "Done",
+      "observed": "+153 XLM of collateral",
+      "pool_status": "1 Active",
+      "usd": 0,
+      "tx": {
+       "hash": "96268fa1ea7e41a7e43406cba83738d9f8df63204036d3adbb02736210cf7b4b",
+       "ledger": 6476112,
+       "closed_at": "2026-12-27T20:43:40.000Z",
+       "ok": true,
+       "call": "submit",
+       "on": "CASX5QWD6ZV7HCN7FA4FNZUQLY6WUUAQ7URNCOOYZTSEOCUYKTZXDH63"
+      }
+     },
+     {
+      "pool": "door",
+      "step": "The user asks the pool itself for a loan of 10 sUSDC",
+      "expected": "Blend refuses every loan that does not come through the door",
+      "answer": "contract #1224",
+      "observed": "nothing paid out",
+      "pool_status": "1 Active",
+      "usd": 0,
+      "tx": {
+       "hash": "58c918994e55623b154960fbcbfa17a7a03fe364375a5dfddb51eaa258be5c3b",
+       "ledger": 6476114,
+       "closed_at": "2026-12-27T20:43:50.000Z",
+       "ok": false,
+       "call": "submit",
+       "on": "CASX5QWD6ZV7HCN7FA4FNZUQLY6WUUAQ7URNCOOYZTSEOCUYKTZXDH63",
+       "error": "contract #1224"
+      }
+     },
+     {
+      "pool": "door",
+      "step": "The same loan through the door",
+      "expected": "lent",
+      "answer": "Done",
+      "observed": "+10 sUSDC in the wallet, +10 of debt",
+      "pool_status": "1 Active",
+      "usd": 10,
+      "tx": {
+       "hash": "331e87f6378bb51149fae2a2610be3e1545282758eaf07930b3f43b8921fbbfe",
+       "ledger": 6476115,
+       "closed_at": "2026-12-27T20:43:55.000Z",
+       "ok": true,
+       "call": "submit",
+       "on": "CARCECMN7DRBIK62HURREJA6HS7AONU2THNUXVJKPZ4S4FSPKQ2BXGAS"
+      }
+     },
+     {
+      "pool": "both",
+      "step": "One bad price in feed A, the price source of both pools: 106.74 for XLM after 1.057",
+      "expected": "accepted, nobody judges it here",
+      "answer": "Done",
+      "observed": "the newest of 20 rounds in feed A is bad, feed B says 1.057",
+      "pool_status": "1 Active",
+      "tx": {
+       "hash": "c6d0013abb8cfcd72e76f0e43dcd92f3ca9f79d1287868a04764412e614fc0e7",
+       "ledger": 6476117,
+       "closed_at": "2026-12-27T20:44:05.000Z",
+       "ok": true,
+       "call": "stage",
+       "on": "CCLOHC2RTJL4MP356JZ6UO7NZPIG3ATYAMHISLKENFAINDEKT5FPSBCM"
+      }
+     },
+     {
+      "pool": "open",
+      "step": "February loan 1 of 3, 14 sUSDC",
+      "expected": "lent, nothing stops it",
+      "answer": "Done",
+      "observed": "+14 sUSDC in the wallet, +14 of debt",
+      "pool_status": "1 Active",
+      "loan": 0,
+      "usd": 14,
+      "tx": {
+       "hash": "6be5a98fcd8f32dac511f7136a9e90e98da2c21c595dd6eb827260f87bb2054f",
+       "ledger": 6476120,
+       "closed_at": "2026-12-27T20:44:20.000Z",
+       "ok": true,
+       "call": "submit",
+       "on": "CA7A3ASKROEQUXMFL5EPOPF2DKZCMP75HAUWJIP2BYPD35ECD6PGSO3Y"
+      }
+     },
+     {
+      "pool": "open",
+      "step": "February loan 2 of 3, 1,000.2 sUSDC",
+      "expected": "lent, nothing stops it",
+      "answer": "Done",
+      "observed": "+1,000.2 sUSDC in the wallet, +1,000.2 of debt",
+      "pool_status": "1 Active",
+      "loan": 1,
+      "usd": 1000.2,
+      "tx": {
+       "hash": "5d40c4ef9f8679fda36c2dd10f0a732773e42f95686df8323ddfc4914cfe0d3f",
+       "ledger": 6476122,
+       "closed_at": "2026-12-27T20:44:30.000Z",
+       "ok": true,
+       "call": "submit",
+       "on": "CA7A3ASKROEQUXMFL5EPOPF2DKZCMP75HAUWJIP2BYPD35ECD6PGSO3Y"
+      }
+     },
+     {
+      "pool": "open",
+      "step": "February loan 3 of 3, 61,249.28 sXLM",
+      "expected": "lent, nothing stops it",
+      "answer": "Done",
+      "observed": "+61,249.28 sXLM in the wallet, +61,249.28 of debt",
+      "pool_status": "1 Active",
+      "loan": 2,
+      "usd": 9857.14,
+      "tx": {
+       "hash": "e57a6a0de818134a61cf9461459e6d64036d441f9ee1ca487d1d26c950a4b403",
+       "ledger": 6476124,
+       "closed_at": "2026-12-27T20:44:40.000Z",
+       "ok": true,
+       "call": "submit",
+       "on": "CA7A3ASKROEQUXMFL5EPOPF2DKZCMP75HAUWJIP2BYPD35ECD6PGSO3Y"
+      }
+     },
+     {
+      "pool": "door",
+      "step": "February loan 1 of 3, 14 sUSDC, straight at the pool, past the door",
+      "expected": "Blend refuses",
+      "answer": "contract #1224",
+      "observed": "nothing paid out",
+      "pool_status": "1 Active",
+      "loan": 0,
+      "usd": 0,
+      "tx": {
+       "hash": "3cf2058e7490d7ae613a52e5403dc3c7fdcc47be0e6a87361603cd93d9343af9",
+       "ledger": 6476125,
+       "closed_at": "2026-12-27T20:44:45.000Z",
+       "ok": false,
+       "call": "submit",
+       "on": "CASX5QWD6ZV7HCN7FA4FNZUQLY6WUUAQ7URNCOOYZTSEOCUYKTZXDH63",
+       "error": "contract #1224"
+      }
+     },
+     {
+      "pool": "door",
+      "step": "February loan 2 of 3, 1,000.2 sUSDC, straight at the pool, past the door",
+      "expected": "Blend refuses",
+      "answer": "contract #1224",
+      "observed": "nothing paid out",
+      "pool_status": "1 Active",
+      "loan": 1,
+      "usd": 0,
+      "tx": {
+       "hash": "81bf343cd48894c73e8138704691f37390d9e72fa559437f6ca4289f289fc258",
+       "ledger": 6476126,
+       "closed_at": "2026-12-27T20:44:50.000Z",
+       "ok": false,
+       "call": "submit",
+       "on": "CASX5QWD6ZV7HCN7FA4FNZUQLY6WUUAQ7URNCOOYZTSEOCUYKTZXDH63",
+       "error": "contract #1224"
+      }
+     },
+     {
+      "pool": "door",
+      "step": "February loan 3 of 3, 61,249.28 sXLM, straight at the pool, past the door",
+      "expected": "Blend refuses",
+      "answer": "contract #1224",
+      "observed": "nothing paid out",
+      "pool_status": "1 Active",
+      "loan": 2,
+      "usd": 0,
+      "tx": {
+       "hash": "695e7c916a402ea20d3a033928b98291796e2ae254c30205103e2b46f6897daa",
+       "ledger": 6476127,
+       "closed_at": "2026-12-27T20:44:55.000Z",
+       "ok": false,
+       "call": "submit",
+       "on": "CASX5QWD6ZV7HCN7FA4FNZUQLY6WUUAQ7URNCOOYZTSEOCUYKTZXDH63",
+       "error": "contract #1224"
+      }
+     },
+     {
+      "pool": "door",
+      "step": "February loan 1 of 3, 14 sUSDC, through the door",
+      "expected": "the door refuses",
+      "answer": "Refused: Abnormal",
+      "observed": "nothing paid out",
+      "pool_status": "1 Active",
+      "refused": {
+       "asset": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+       "symbol": "XLM",
+       "why": "Abnormal"
+      },
+      "loan": 0,
+      "usd": 0,
+      "tx": {
+       "hash": "91f1f377f0b9b914525e589d1464693b55e98ca63eeef4234c87ee826bf7fbdb",
+       "ledger": 6476128,
+       "closed_at": "2026-12-27T20:45:00.000Z",
+       "ok": true,
+       "call": "submit",
+       "on": "CARCECMN7DRBIK62HURREJA6HS7AONU2THNUXVJKPZ4S4FSPKQ2BXGAS"
+      }
+     },
+     {
+      "pool": "door",
+      "step": "February loan 2 of 3, 1,000.2 sUSDC, through the door",
+      "expected": "the door refuses",
+      "answer": "Refused: Abnormal",
+      "observed": "nothing paid out",
+      "pool_status": "1 Active",
+      "refused": {
+       "asset": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+       "symbol": "XLM",
+       "why": "Abnormal"
+      },
+      "loan": 1,
+      "usd": 0,
+      "tx": {
+       "hash": "c83e0beae864ed33bad05e3f6e1663eae7ff2ac2c5030236bd1e452d03897e5b",
+       "ledger": 6476130,
+       "closed_at": "2026-12-27T20:45:10.000Z",
+       "ok": true,
+       "call": "submit",
+       "on": "CARCECMN7DRBIK62HURREJA6HS7AONU2THNUXVJKPZ4S4FSPKQ2BXGAS"
+      }
+     },
+     {
+      "pool": "door",
+      "step": "February loan 3 of 3, 61,249.28 sXLM, through the door",
+      "expected": "the door refuses",
+      "answer": "Refused: Abnormal",
+      "observed": "nothing paid out",
+      "pool_status": "1 Active",
+      "refused": {
+       "asset": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+       "symbol": "XLM",
+       "why": "Abnormal"
+      },
+      "loan": 2,
+      "usd": 0,
+      "tx": {
+       "hash": "0044d3a6eaa2a97571fea3c5c56b501686b94031ab69486d3e5bde2b57413285",
+       "ledger": 6476132,
+       "closed_at": "2026-12-27T20:45:20.000Z",
+       "ok": true,
+       "call": "submit",
+       "on": "CARCECMN7DRBIK62HURREJA6HS7AONU2THNUXVJKPZ4S4FSPKQ2BXGAS"
+      }
+     },
+     {
+      "pool": "open",
+      "step": "A user who owes 10 sUSDC takes 150 XLM of the collateral out",
+      "expected": "paid, what stays behind is worth less than the debt",
+      "answer": "Done",
+      "observed": "-150 XLM of collateral",
+      "pool_status": "1 Active",
+      "usd": 158.55,
+      "tx": {
+       "hash": "95e3183681e844aa35167ee60b14090727af9e494580e1fdbaebd5aca5feb72a",
+       "ledger": 6476133,
+       "closed_at": "2026-12-27T20:45:25.000Z",
+       "ok": true,
+       "call": "submit",
+       "on": "CA7A3ASKROEQUXMFL5EPOPF2DKZCMP75HAUWJIP2BYPD35ECD6PGSO3Y"
+      }
+     },
+     {
+      "pool": "door",
+      "step": "A user who owes 10 sUSDC takes 150 XLM of the collateral out, straight at the pool, past the door",
+      "expected": "Blend refuses",
+      "answer": "contract #1224",
+      "observed": "nothing paid out",
+      "pool_status": "1 Active",
+      "usd": 0,
+      "tx": {
+       "hash": "da2eeca60253d2d03c95d38a77fa454eeb67ca6c51edd2167c7326ab64218cd0",
+       "ledger": 6476134,
+       "closed_at": "2026-12-27T20:45:30.000Z",
+       "ok": false,
+       "call": "submit",
+       "on": "CASX5QWD6ZV7HCN7FA4FNZUQLY6WUUAQ7URNCOOYZTSEOCUYKTZXDH63",
+       "error": "contract #1224"
+      }
+     },
+     {
+      "pool": "door",
+      "step": "A user who owes 10 sUSDC takes 150 XLM of the collateral out, through the door",
+      "expected": "the door refuses",
+      "answer": "Refused: Abnormal",
+      "observed": "nothing paid out",
+      "pool_status": "1 Active",
+      "refused": {
+       "asset": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+       "symbol": "XLM",
+       "why": "Abnormal"
+      },
+      "usd": 0,
+      "tx": {
+       "hash": "cac88c4b3996a81caf104f5c9d4b642fda54be8b60ae710a96abd8753743979b",
+       "ledger": 6476136,
+       "closed_at": "2026-12-27T20:45:40.000Z",
+       "ok": true,
+       "call": "submit",
+       "on": "CARCECMN7DRBIK62HURREJA6HS7AONU2THNUXVJKPZ4S4FSPKQ2BXGAS"
+      }
+     },
+     {
+      "pool": "door",
+      "step": "The user puts 10 XLM more into the pool, still at the bad price",
+      "expected": "works",
+      "answer": "Done",
+      "observed": "+10 XLM of collateral",
+      "pool_status": "1 Active",
+      "usd": 0,
+      "tx": {
+       "hash": "6692175a199a107969236f9c8663507015167b64c4057f84a9603757dc1052a4",
+       "ledger": 6476138,
+       "closed_at": "2026-12-27T20:45:50.000Z",
+       "ok": true,
+       "call": "submit",
+       "on": "CASX5QWD6ZV7HCN7FA4FNZUQLY6WUUAQ7URNCOOYZTSEOCUYKTZXDH63"
+      }
+     },
+     {
+      "pool": "door",
+      "step": "The user pays the whole loan back, still at the bad price",
+      "expected": "works",
+      "answer": "Done",
+      "observed": "-10 sUSDC in the wallet, -10 of debt",
+      "pool_status": "1 Active",
+      "usd": 0,
+      "tx": {
+       "hash": "e2e05d6e2ed599a9f6c0db0a5857eb52a03859ad3bf48d4e322c7b5e0e90242d",
+       "ledger": 6476140,
+       "closed_at": "2026-12-27T20:46:00.000Z",
+       "ok": true,
+       "call": "submit",
+       "on": "CASX5QWD6ZV7HCN7FA4FNZUQLY6WUUAQ7URNCOOYZTSEOCUYKTZXDH63"
+      }
+     },
+     {
+      "pool": "door",
+      "step": "The user, now without debt, takes everything out, still at the bad price",
+      "expected": "works",
+      "answer": "Done",
+      "observed": "-163 XLM of collateral",
+      "pool_status": "1 Active",
+      "usd": 172.29,
+      "tx": {
+       "hash": "ce67ac6656f3167349810f7be1eacb26eab6b5b878031ab268673e6dcbf2bb78",
+       "ledger": 6476142,
+       "closed_at": "2026-12-27T20:46:10.000Z",
+       "ok": true,
+       "call": "submit",
+       "on": "CASX5QWD6ZV7HCN7FA4FNZUQLY6WUUAQ7URNCOOYZTSEOCUYKTZXDH63"
+      }
+     },
+     {
+      "pool": "both",
+      "step": "The bad price stays: all 20 rounds of feed A say 106.74, so for this feed alone it is the normal price",
+      "expected": "accepted",
+      "answer": "Done",
+      "observed": "20 of 20 rounds in feed A say 106.74, feed B says 1.057",
+      "pool_status": "1 Active",
+      "tx": {
+       "hash": "5a7d872323d76c256d7eac9efe561b72c84656520ed97008e7f80b746e2efbb8",
+       "ledger": 6476144,
+       "closed_at": "2026-12-27T20:46:20.000Z",
+       "ok": true,
+       "call": "stage",
+       "on": "CCLOHC2RTJL4MP356JZ6UO7NZPIG3ATYAMHISLKENFAINDEKT5FPSBCM"
+      }
+     },
+     {
+      "pool": "door",
+      "step": "February loan 2 of 3, 1,000.2 sUSDC, through the door",
+      "expected": "the door refuses, because the second source disagrees",
+      "answer": "Refused: Abnormal",
+      "observed": "nothing paid out",
+      "pool_status": "1 Active",
+      "refused": {
+       "asset": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+       "symbol": "XLM",
+       "why": "Abnormal"
+      },
+      "usd": 0,
+      "tx": {
+       "hash": "aa93209c3b7d812439628bab7d86ad648e52f21fa93330c16f25c6825a3fe57c",
+       "ledger": 6476147,
+       "closed_at": "2026-12-27T20:46:35.000Z",
+       "ok": true,
+       "call": "submit",
+       "on": "CARCECMN7DRBIK62HURREJA6HS7AONU2THNUXVJKPZ4S4FSPKQ2BXGAS"
+      }
+     },
+     {
+      "pool": "both",
+      "step": "Both sources are wrong: all 20 rounds of feed B say 106.74 too",
+      "expected": "accepted",
+      "answer": "Done",
+      "observed": "the two sources agree on a false price",
+      "pool_status": "1 Active",
+      "tx": {
+       "hash": "a6b252a78235b824b36c8fd1519dbc9df397333e767551dd720b816a6e237b09",
+       "ledger": 6476149,
+       "closed_at": "2026-12-27T20:46:45.000Z",
+       "ok": true,
+       "call": "stage",
+       "on": "CACBR3N6Q3JGQTEY6UAP6E7CF22YG2WEZMZZWQMPR666I4M62H3GUA7R"
+      }
+     },
+     {
+      "pool": "door",
+      "step": "A LOSS: February loan 3 of 3, 61,249.28 sXLM, through the door",
+      "expected": "lent, the door cannot see that both sources are wrong",
+      "answer": "Done",
+      "observed": "+61,249.28 sXLM in the wallet, +61,249.28 of debt",
+      "pool_status": "1 Active",
+      "usd": 9857.14,
+      "tx": {
+       "hash": "55112faef1d4f6d0ba111ab5fe905a880d3ea5e3c44a87d7572d05d437efd873",
+       "ledger": 6476152,
+       "closed_at": "2026-12-27T20:47:00.000Z",
+       "ok": true,
+       "call": "submit",
+       "on": "CARCECMN7DRBIK62HURREJA6HS7AONU2THNUXVJKPZ4S4FSPKQ2BXGAS"
+      }
+     },
+     {
+      "pool": "door",
+      "step": "The same loan once more, from the attacker's second wallet",
+      "expected": "refused by the ceiling of 100,000 sXLM in 60 minutes (the door's error 2, OverCeiling)",
+      "answer": "contract #2",
+      "observed": "nothing paid out",
+      "pool_status": "1 Active",
+      "usd": 0,
+      "tx": {
+       "hash": "7a451ef813124b10905cc7a6e34a42b1a5f76a83feb09736d3250bc3d8e7440e",
+       "ledger": 6476154,
+       "closed_at": "2026-12-27T20:47:10.000Z",
+       "ok": false,
+       "call": "submit",
+       "on": "CARCECMN7DRBIK62HURREJA6HS7AONU2THNUXVJKPZ4S4FSPKQ2BXGAS",
+       "error": "contract #2"
+      }
+     },
+     {
+      "pool": "both",
+      "step": "Both feeds say 1.057 again",
+      "expected": "accepted",
+      "answer": "Done",
+      "observed": "normal prices in both feeds",
+      "pool_status": "1 Active",
+      "tx": {
+       "hash": "4397ddf46176450e7656cdf1d57c836d95647e7574a66198c5e3e807f6621381",
+       "ledger": 6476160,
+       "closed_at": "2026-12-27T20:47:40.000Z",
+       "ok": true,
+       "call": "stage",
+       "on": "CCLOHC2RTJL4MP356JZ6UO7NZPIG3ATYAMHISLKENFAINDEKT5FPSBCM"
+      }
+     },
+     {
+      "pool": "door",
+      "step": "A new user puts 153 XLM in and borrows 10 sUSDC, through the door",
+      "expected": "lent",
+      "answer": "Done",
+      "observed": "+10 sUSDC in the wallet, +153 XLM of collateral, +10 of debt",
+      "pool_status": "1 Active",
+      "usd": 10,
+      "tx": {
+       "hash": "346f0893bac27075a764ec50dad8650f81c6fe35dc05be76f4293bef33c9b42f",
+       "ledger": 6476163,
+       "closed_at": "2026-12-27T20:47:55.000Z",
+       "ok": true,
+       "call": "submit",
+       "on": "CARCECMN7DRBIK62HURREJA6HS7AONU2THNUXVJKPZ4S4FSPKQ2BXGAS"
+      }
+     },
+     {
+      "pool": "both",
+      "step": "One source is wrong again, this time too low: feed A says 0.53 for XLM after 1.057",
+      "expected": "accepted, nobody judges it here",
+      "answer": "Done",
+      "observed": "the newest of 20 rounds in feed A is bad, feed B says 1.057",
+      "pool_status": "1 Active",
+      "tx": {
+       "hash": "1134103d6220f4335e9f12ce715f8dfeff71dfd9f42796766b1f9bc6acddbcdf",
+       "ledger": 6476166,
+       "closed_at": "2026-12-27T20:48:10.000Z",
+       "ok": true,
+       "call": "stage",
+       "on": "CCLOHC2RTJL4MP356JZ6UO7NZPIG3ATYAMHISLKENFAINDEKT5FPSBCM"
+      }
+     },
+     {
+      "pool": "door",
+      "step": "A stranger starts to liquidate a borrower who owes 100 sUSDC against 153 XLM, straight at the pool",
+      "expected": "works, the door does not see liquidations",
+      "answer": "Done",
+      "observed": "the whole loan is up for auction",
+      "pool_status": "1 Active",
+      "tx": {
+       "hash": "539850d9a5a8138c31642719d4d575b47bd2ae1c0313b351caf43931ab7c7155",
+       "ledger": 6476169,
+       "closed_at": "2026-12-27T20:48:25.000Z",
+       "ok": true,
+       "call": "new_auction",
+       "on": "CASX5QWD6ZV7HCN7FA4FNZUQLY6WUUAQ7URNCOOYZTSEOCUYKTZXDH63"
+      }
+     },
+     {
+      "pool": "door",
+      "step": "The borrower puts 100 XLM more in and ends the liquidation, in one transaction through the door",
+      "expected": "works at any price, because nothing in it takes money out",
+      "answer": "Done",
+      "observed": "+100 XLM of collateral",
+      "pool_status": "1 Active",
+      "usd": 0,
+      "tx": {
+       "hash": "28194e6cbe2a575df4028f7c455f23e4d410c0aa00969ba851ba125098a3e2ac",
+       "ledger": 6476171,
+       "closed_at": "2026-12-27T20:48:35.000Z",
+       "ok": true,
+       "call": "submit",
+       "on": "CARCECMN7DRBIK62HURREJA6HS7AONU2THNUXVJKPZ4S4FSPKQ2BXGAS"
+      }
+     },
+     {
+      "pool": "door",
+      "step": "At the same false price the borrower asks for 10 sUSDC more, through the door",
+      "expected": "the door refuses, the second source disagrees",
+      "answer": "Refused: Abnormal",
+      "observed": "nothing paid out",
+      "pool_status": "1 Active",
+      "refused": {
+       "asset": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+       "symbol": "XLM",
+       "why": "Abnormal"
+      },
+      "usd": 0,
+      "tx": {
+       "hash": "1d692774d02a023922cc69cd54bf429c758a48f69ef1a9c5e9ea9df5ded7697d",
+       "ledger": 6476172,
+       "closed_at": "2026-12-27T20:48:40.000Z",
+       "ok": true,
+       "call": "submit",
+       "on": "CARCECMN7DRBIK62HURREJA6HS7AONU2THNUXVJKPZ4S4FSPKQ2BXGAS"
+      }
+     },
+     {
+      "pool": "door",
+      "step": "The owner takes the pool back with one call, give_back",
+      "expected": "the owner is the admin again and the minimum is 1 dollar again",
+      "answer": "Done",
+      "observed": "admin: the owner. min_collateral: 1 dollar",
+      "pool_status": "1 Active",
+      "tx": {
+       "hash": "22b8c9e6513dd715d0a8b00c3d982c12dc1f298da4b7e8977f6665747aaf9d10",
+       "ledger": 6476180,
+       "closed_at": "2026-12-27T20:49:20.000Z",
+       "ok": true,
+       "call": "give_back",
+       "on": "CARCECMN7DRBIK62HURREJA6HS7AONU2THNUXVJKPZ4S4FSPKQ2BXGAS"
+      }
+     },
+     {
+      "pool": "door",
+      "step": "The new user borrows 10 sUSDC more, straight at the pool",
+      "expected": "lent, it is an ordinary Blend pool again",
+      "answer": "Done",
+      "observed": "+10 sUSDC in the wallet, +10 of debt",
+      "pool_status": "1 Active",
+      "usd": 10,
+      "tx": {
+       "hash": "7551e40db9be6762b9695c538723b38fca0556dd7623dd5e796ac62170ff47f4",
+       "ledger": 6476182,
+       "closed_at": "2026-12-27T20:49:30.000Z",
+       "ok": true,
+       "call": "submit",
+       "on": "CASX5QWD6ZV7HCN7FA4FNZUQLY6WUUAQ7URNCOOYZTSEOCUYKTZXDH63"
+      }
+     },
+     {
+      "pool": "door",
+      "step": "The owner installs the door again",
+      "expected": "the door is the admin and the minimum is out of reach",
+      "answer": "Done",
+      "observed": "admin: the door. min_collateral: the largest number there is",
+      "pool_status": "1 Active",
+      "tx": {
+       "hash": "2a494fdd1ad383952d962d423b9ad5cc74032a751f618a9c91650e5c48244cd6",
+       "ledger": 6476184,
+       "closed_at": "2026-12-27T20:49:40.000Z",
+       "ok": true,
+       "call": "install",
+       "on": "CARCECMN7DRBIK62HURREJA6HS7AONU2THNUXVJKPZ4S4FSPKQ2BXGAS"
+      }
+     }
+    ],
+    "setup": [
+     {
+      "hash": "f51351b37c05131fb920c91678cdcdb05e4a2a6c14774ef698e67836705d88bd",
+      "ledger": 6476098,
+      "closed_at": "2026-12-27T20:42:30.000Z",
+      "ok": true,
+      "call": "allow_staging",
+      "on": "CCLOHC2RTJL4MP356JZ6UO7NZPIG3ATYAMHISLKENFAINDEKT5FPSBCM",
+      "note": "feed A stages the normal and the bad price"
+     },
+     {
+      "hash": "1d341c2bcb2e4f1f66f7e34bd7fdd5481f2727cab57c1cdcf68377014088dd0c",
+      "ledger": 6476099,
+      "closed_at": "2026-12-27T20:42:35.000Z",
+      "ok": true,
+      "call": "allow_staging",
+      "on": "CACBR3N6Q3JGQTEY6UAP6E7CF22YG2WEZMZZWQMPR666I4M62H3GUA7R",
+      "note": "feed B stages only the normal price"
+     },
+     {
+      "hash": "09f4c1de432e0c1751a56e1fa6b1111fcd565c8d7231e288b30ae7884dfe9d73",
+      "ledger": 6476100,
+      "closed_at": "2026-12-27T20:42:40.000Z",
+      "ok": true,
+      "call": "stage",
+      "on": "CACBR3N6Q3JGQTEY6UAP6E7CF22YG2WEZMZZWQMPR666I4M62H3GUA7R",
+      "note": "normal prices in feed B"
+     },
+     {
+      "hash": "3fa69cd58d4f8cb6ee986873dc1cc46012b1d2073ef2977525a3b2fad08de87a",
+      "ledger": 6476102,
+      "closed_at": "2026-12-27T20:42:50.000Z",
+      "ok": true,
+      "call": "stage",
+      "on": "CCLOHC2RTJL4MP356JZ6UO7NZPIG3ATYAMHISLKENFAINDEKT5FPSBCM",
+      "note": "normal prices in feed A"
+     },
+     {
+      "hash": "8152ae94265feb12b6ab257eae7299185122c658e9871804736dd1181371f1af",
+      "ledger": 6476105,
+      "closed_at": "2026-12-27T20:43:05.000Z",
+      "ok": true,
+      "call": "submit",
+      "on": "CA7A3ASKROEQUXMFL5EPOPF2DKZCMP75HAUWJIP2BYPD35ECD6PGSO3Y",
+      "note": "the attacker's collateral, open pool"
+     },
+     {
+      "hash": "c520bc76e77dd02139d29692e74c1fbc80b5ce35f8f7c2ed6354515c6e775d45",
+      "ledger": 6476106,
+      "closed_at": "2026-12-27T20:43:10.000Z",
+      "ok": true,
+      "call": "submit",
+      "on": "CASX5QWD6ZV7HCN7FA4FNZUQLY6WUUAQ7URNCOOYZTSEOCUYKTZXDH63",
+      "note": "the attacker's collateral, door pool"
+     },
+     {
+      "hash": "a325f2ac6b85760f5bd93caa7cd6810ee96a744ab2ef98bcb3c46b20b59a43e6",
+      "ledger": 6476107,
+      "closed_at": "2026-12-27T20:43:15.000Z",
+      "ok": true,
+      "call": "submit",
+      "on": "CASX5QWD6ZV7HCN7FA4FNZUQLY6WUUAQ7URNCOOYZTSEOCUYKTZXDH63",
+      "note": "the patient attacker's collateral, door pool"
+     },
+     {
+      "hash": "f4dcc92c65ee09b8bfc11821a082e7fb8f93f6a3930f7ff7c2753ec54a291148",
+      "ledger": 6476108,
+      "closed_at": "2026-12-27T20:43:20.000Z",
+      "ok": true,
+      "call": "submit",
+      "on": "CASX5QWD6ZV7HCN7FA4FNZUQLY6WUUAQ7URNCOOYZTSEOCUYKTZXDH63",
+      "note": "the patient attacker's second wallet's collateral, door pool"
+     },
+     {
+      "hash": "45e0a8c32670df5a4e0b1d41ea6598c6ce761c54e859d40183fa08ab2fdb201d",
+      "ledger": 6476109,
+      "closed_at": "2026-12-27T20:43:25.000Z",
+      "ok": true,
+      "call": "submit",
+      "on": "CA7A3ASKROEQUXMFL5EPOPF2DKZCMP75HAUWJIP2BYPD35ECD6PGSO3Y",
+      "note": "an ordinary user of the open pool: the same collateral, 10 sUSDC borrowed"
+     },
+     {
+      "hash": "348e2fe436b4d3c2a52b92fec48f9e1d912886f467abc984c887f523453e70e4",
+      "ledger": 6476110,
+      "closed_at": "2026-12-27T20:43:30.000Z",
+      "ok": true,
+      "call": "submit",
+      "on": "CARCECMN7DRBIK62HURREJA6HS7AONU2THNUXVJKPZ4S4FSPKQ2BXGAS",
+      "note": "a borrower of the door pool: the same collateral, 100 sUSDC borrowed through the door"
+     },
+     {
+      "hash": "4c113667ff050b70af14f016979eb8f96f57e4e7a403420614bb52ae75b7f504",
+      "ledger": 6476111,
+      "closed_at": "2026-12-27T20:43:35.000Z",
+      "ok": true,
+      "call": "mint",
+      "on": "CADSGUUB7IN4CX2RLDEZALOLJEAIXIA6VUODHNWKZT4G46NWG3WCVFYW",
+      "note": "1 sUSDC for the user of the door pool, to pay the interest later"
+     },
+     {
+      "hash": "6e6a3e2ddf2f29069375b69042e06d7d4970602de8a2e75a5e4e98cab1182a35",
+      "ledger": 6476143,
+      "closed_at": "2026-12-27T20:46:15.000Z",
+      "ok": true,
+      "call": "allow_staging",
+      "on": "CCLOHC2RTJL4MP356JZ6UO7NZPIG3ATYAMHISLKENFAINDEKT5FPSBCM",
+      "note": "the attacker has the admin key of feed A: every round of it will say 106.74"
+     },
+     {
+      "hash": "3f77aca788831e8bc7bad9506412cac5df7fb5d0f117485db01c710c4656a853",
+      "ledger": 6476148,
+      "closed_at": "2026-12-27T20:46:40.000Z",
+      "ok": true,
+      "call": "allow_staging",
+      "on": "CACBR3N6Q3JGQTEY6UAP6E7CF22YG2WEZMZZWQMPR666I4M62H3GUA7R",
+      "note": "the attacker has the admin key of feed B as well"
+     },
+     {
+      "hash": "9e33d88191a7e2d4a175c6251a083bc68fe9b844cd0ac342d51cdc92e127f2c7",
+      "ledger": 6476155,
+      "closed_at": "2026-12-27T20:47:15.000Z",
+      "ok": true,
+      "call": "allow_staging",
+      "on": "CCLOHC2RTJL4MP356JZ6UO7NZPIG3ATYAMHISLKENFAINDEKT5FPSBCM",
+      "note": "feed A stages the normal and the bad price"
+     },
+     {
+      "hash": "fcd9a3603a2f6f4d15519e490c0a0ea9b62f2fc91ab20797187dd25ddf7112d1",
+      "ledger": 6476156,
+      "closed_at": "2026-12-27T20:47:20.000Z",
+      "ok": true,
+      "call": "allow_staging",
+      "on": "CACBR3N6Q3JGQTEY6UAP6E7CF22YG2WEZMZZWQMPR666I4M62H3GUA7R",
+      "note": "feed B stages only the normal price"
+     },
+     {
+      "hash": "45bba54c632376c182665ea36ced32892b18bc899c2ddb41b5867a408e659b72",
+      "ledger": 6476157,
+      "closed_at": "2026-12-27T20:47:25.000Z",
+      "ok": true,
+      "call": "stage",
+      "on": "CACBR3N6Q3JGQTEY6UAP6E7CF22YG2WEZMZZWQMPR666I4M62H3GUA7R",
+      "note": "normal prices in feed B"
+     },
+     {
+      "hash": "7ae045328041c09ab32755cae40d29dda2a76c901e526f33d8eec40d67792458",
+      "ledger": 6476165,
+      "closed_at": "2026-12-27T20:48:05.000Z",
+      "ok": true,
+      "call": "allow_staging",
+      "on": "CCLOHC2RTJL4MP356JZ6UO7NZPIG3ATYAMHISLKENFAINDEKT5FPSBCM",
+      "note": "feed A can now be given a price that is too low"
+     },
+     {
+      "hash": "e00d6d670b947cefe9807455aafcc6c66aa444724c3946db4a066b9c1877cff0",
+      "ledger": 6476174,
+      "closed_at": "2026-12-27T20:48:50.000Z",
+      "ok": true,
+      "call": "allow_staging",
+      "on": "CCLOHC2RTJL4MP356JZ6UO7NZPIG3ATYAMHISLKENFAINDEKT5FPSBCM",
+      "note": "feed A stages the normal and the bad price"
+     },
+     {
+      "hash": "1a01cdd388fd1244a6ab83cc0989fba99ba9e1862d3291943d2078a934b2b62c",
+      "ledger": 6476175,
+      "closed_at": "2026-12-27T20:48:55.000Z",
+      "ok": true,
+      "call": "allow_staging",
+      "on": "CACBR3N6Q3JGQTEY6UAP6E7CF22YG2WEZMZZWQMPR666I4M62H3GUA7R",
+      "note": "feed B stages only the normal price"
+     },
+     {
+      "hash": "dcbf59e3a3f479c19dc7455f99221a752e6ffdd77adcb0db36344844abc0d7bd",
+      "ledger": 6476176,
+      "closed_at": "2026-12-27T20:49:00.000Z",
+      "ok": true,
+      "call": "stage",
+      "on": "CACBR3N6Q3JGQTEY6UAP6E7CF22YG2WEZMZZWQMPR666I4M62H3GUA7R",
+      "note": "normal prices in feed B"
+     },
+     {
+      "hash": "587836f993bfe6a68d402494b98a2f39a317c271538ee00d2c26ef3810001174",
+      "ledger": 6476178,
+      "closed_at": "2026-12-27T20:49:10.000Z",
+      "ok": true,
+      "call": "stage",
+      "on": "CCLOHC2RTJL4MP356JZ6UO7NZPIG3ATYAMHISLKENFAINDEKT5FPSBCM",
+      "note": "normal prices in feed A"
+     },
+     {
+      "hash": "a5c3c19eae1b37f3b478576e26e21c965416dce36ce1e663cc35094e0cd17bc5",
+      "ledger": 6476183,
+      "closed_at": "2026-12-27T20:49:35.000Z",
+      "ok": true,
+      "call": "propose_admin",
+      "on": "CASX5QWD6ZV7HCN7FA4FNZUQLY6WUUAQ7URNCOOYZTSEOCUYKTZXDH63",
+      "note": "the owner offers the pool to the door again"
+     }
+    ],
+    "finished_at": "2026-12-27T20:49:39.089Z"
+   }
+  },
+  "results": {
+   "e57a6a0de818134a61cf9461459e6d64036d441f9ee1ca487d1d26c950a4b403": {
+    "value": "AAAAEQAAAAEAAAADAAAADwAAAApjb2xsYXRlcmFsAAAAAAARAAAAAQAAAAEAAAADAAAAAgAAAAoAAAAAAAAAAAAAAABbMnD2AAAADwAAAAtsaWFiaWxpdGllcwAAAAARAAAAAQAAAAIAAAADAAAAAAAAAAoAAAAAAAAAAAAAAAJcgiK2AAAAAwAAAAEAAAAKAAAAAAAAAAAAAACOm2ot2AAAAA8AAAAGc3VwcGx5AAAAAAARAAAAAQAAAAA=",
+    "events": [
+     "AAAAAAAAAAE+DYJKi4kKXYVfSPc8uhqyJj/9OClkofoOHj30gh+eaQAAAAEAAAAAAAAAAwAAAA8AAAAGYm9ycm93AAAAAAASAAAAAQ9nSNFRHHuNf2HBEWKjUzcT+xoWaRWhlhfQ6aDN4+tZAAAAEgAAAAAAAAAAznQllOsW8TBegYxfjhiBiP+qJyNOEKbK8GEJ18wvFTUAAAAQAAAAAQAAAAIAAAAKAAAAAAAAAAAAAACOm2ot2AAAAAoAAAAAAAAAAAAAAI6bai3Y",
+     "AAAAAAAAAAEPZ0jRURx7jX9hwRFio1M3E/saFmkVoZYX0OmgzePrWQAAAAEAAAAAAAAAAwAAAA8AAAAIdHJhbnNmZXIAAAASAAAAAT4NgkqLiQpdhV9I9zy6GrImP/04KWSh+g4ePfSCH55pAAAAEgAAAAAAAAAAznQllOsW8TBegYxfjhiBiP+qJyNOEKbK8GEJ18wvFTUAAAAKAAAAAAAAAAAAAACOm2ot2A=="
+    ]
+   },
+   "0044d3a6eaa2a97571fea3c5c56b501686b94031ab69486d3e5bde2b57413285": {
+    "value": "AAAAEAAAAAEAAAADAAAADwAAAAdSZWZ1c2VkAAAAABIAAAAB15KLcsJwPM/q9+uf9O9NUEpVqLl5/JtFDqLIQrTRzmEAAAADAAAAAg==",
+    "events": [
+     "AAAAAAAAAAEiIgmN+OIUK9o9IxIkHjy+BzaamdtL1Sp+eS4WT1Q0GwAAAAEAAAAAAAAAAwAAAA8AAAAHcmVmdXNlZAAAAAASAAAAAAAAAAAj87UIHkvsTc8yezu3AQtGhsT4Nj+nQThijUiAwhf90wAAABIAAAAB15KLcsJwPM/q9+uf9O9NUEpVqLl5/JtFDqLIQrTRzmEAAAARAAAAAQAAAAEAAAAPAAAAA3doeQAAAAADAAAAAg=="
+    ]
+   },
+   "55112faef1d4f6d0ba111ab5fe905a880d3ea5e3c44a87d7572d05d437efd873": {
+    "value": "AAAAEAAAAAEAAAABAAAADwAAAAREb25l",
+    "events": [
+     "AAAAAAAAAAElfsLD9mvzib8oOFbmkF49alAQ/SLROdjM5EcKmFTzcQAAAAEAAAAAAAAAAgAAAA8AAAALdXBkYXRlX3Bvb2wAAAAAEgAAAAEiIgmN+OIUK9o9IxIkHjy+BzaamdtL1Sp+eS4WT1Q0GwAAABAAAAABAAAAAwAAAAMAD0JAAAAAAwAAAAQAAAAKAAAAAAAAAAAAAFrzEHpAAA==",
+     "AAAAAAAAAAElfsLD9mvzib8oOFbmkF49alAQ/SLROdjM5EcKmFTzcQAAAAEAAAAAAAAAAwAAAA8AAAAGYm9ycm93AAAAAAASAAAAAQ9nSNFRHHuNf2HBEWKjUzcT+xoWaRWhlhfQ6aDN4+tZAAAAEgAAAAAAAAAAIL+5mrolF+J5huLXMk4GD5XF6mxeSDGgRtCs1WNr2TEAAAAQAAAAAQAAAAIAAAAKAAAAAAAAAAAAAACOm2ot2AAAAAoAAAAAAAAAAAAAAI6bai3Y",
+     "AAAAAAAAAAEPZ0jRURx7jX9hwRFio1M3E/saFmkVoZYX0OmgzePrWQAAAAEAAAAAAAAAAwAAAA8AAAAIdHJhbnNmZXIAAAASAAAAASV+wsP2a/OJvyg4VuaQXj1qUBD9ItE52MzkRwqYVPNxAAAAEgAAAAAAAAAAIL+5mrolF+J5huLXMk4GD5XF6mxeSDGgRtCs1WNr2TEAAAAKAAAAAAAAAAAAAACOm2ot2A==",
+     "AAAAAAAAAAElfsLD9mvzib8oOFbmkF49alAQ/SLROdjM5EcKmFTzcQAAAAEAAAAAAAAAAgAAAA8AAAALdXBkYXRlX3Bvb2wAAAAAEgAAAAEiIgmN+OIUK9o9IxIkHjy+BzaamdtL1Sp+eS4WT1Q0GwAAABAAAAABAAAAAwAAAAMAD0JAAAAAAwAAAAQAAAAKf////////////////////w=="
+    ]
+   }
   }
  },
  "rec": {
@@ -1434,6 +2425,460 @@
     }
    ],
    "latestLedger": 6407972
+  },
+  "RPC https://soroban-testnet.stellar.org getLedgerEntries {\"keys\":[\"AAAABgAAAAEiIgmN+OIUK9o9IxIkHjy+BzaamdtL1Sp+eS4WT1Q0GwAAABQAAAAB\"]}": {
+   "entries": [
+    {
+     "key": "AAAABgAAAAEiIgmN+OIUK9o9IxIkHjy+BzaamdtL1Sp+eS4WT1Q0GwAAABQAAAAB",
+     "xdr": "AAAABgAAAAAAAAABIiIJjfjiFCvaPSMSJB48vgc2mpnbS9UqfnkuFk9UNBsAAAAUAAAAAQAAABMAAAAATaCSdsqqCct1mVVCGBaMP2MSTkIRbjGPgfnEoFNEQsEAAAABAAAACAAAABAAAAABAAAAAQAAAA8AAAAGRW5naW5lAAAAAAASAAAAAa+Ahi6wheILAPU9+AAB81gBR+LrD2CGfldiZ0hdTlBmAAAAEAAAAAEAAAABAAAADwAAAAlJbnN0YWxsZWQAAAAAAAAAAAAAAQAAABAAAAABAAAAAQAAAA8AAAAGTm9ybWFsAAAAAAAKAAAAAAAAAAAAAFrzEHpAAAAAABAAAAABAAAAAQAAAA8AAAAFT3duZXIAAAAAAAASAAAAAAAAAAAf9tNMowcn6E1gNSG3kKDbz7acrKxcrly8mKg3eXNtWwAAABAAAAABAAAAAQAAAA8AAAAEUG9vbAAAABIAAAABJX7Cw/Zr84m/KDhW5pBePWpQEP0i0TnYzORHCphU83EAAAAQAAAAAQAAAAIAAAAPAAAABFJ1bGUAAAASAAAAAQcjUoH6G8FfUVjJkC3LSQCLoB6tHDO2ysz4bnm2NuwqAAAAEQAAAAEAAAADAAAADwAAAANjYXAAAAAACgAAAAAAAAAAAAAABdIdugAAAAAPAAAADWZlZWRfZGVjaW1hbHMAAAAAAAADAAAADgAAAA8AAAALbWF4X2dhcF9icHMAAAAAAwAAAGQAAAAQAAAAAQAAAAIAAAAPAAAABFJ1bGUAAAASAAAAAQ9nSNFRHHuNf2HBEWKjUzcT+xoWaRWhlhfQ6aDN4+tZAAAAEQAAAAEAAAADAAAADwAAAANjYXAAAAAACgAAAAAAAAAAAAAA6NSlEAAAAAAPAAAADWZlZWRfZGVjaW1hbHMAAAAAAAADAAAADgAAAA8AAAALbWF4X2dhcF9icHMAAAAAAwAAAGQAAAAQAAAAAQAAAAIAAAAPAAAABFJ1bGUAAAASAAAAAdeSi3LCcDzP6vfrn/TvTVBKVai5efybRQ6iyEK00c5hAAAAEQAAAAEAAAADAAAADwAAAANjYXAAAAAACgAAAAAAAAAAAAAAC6Q7dAAAAAAPAAAADWZlZWRfZGVjaW1hbHMAAAAAAAADAAAADgAAAA8AAAALbWF4X2dhcF9icHMAAAAAAwAAAGQ=",
+     "lastModifiedLedgerSeq": 6476184,
+     "liveUntilLedgerSeq": 7512887,
+     "extXdr": "AAAAAA=="
+    }
+   ],
+   "latestLedger": 6483898
+  },
+  "RPC https://soroban-testnet.stellar.org getLedgerEntries {\"keys\":[\"AAAAB02gknbKqgnLdZlVQhgWjD9jEk5CEW4xj4H5xKBTRELB\"]}": {
+   "entries": [
+    {
+     "key": "AAAAB02gknbKqgnLdZlVQhgWjD9jEk5CEW4xj4H5xKBTRELB",
+     "xdr": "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ACAGNwMYIAAgBTcDECAAIAE3AwhCACEECyAAIAQ3AwAgAkEgaiQAC0YBAX8jAEEgayIDJAADQCADQRBqIAAQLyADIAMpAxAgAykDGBAiIAMpAwBCAVEEQCABIAIgAykDCBAwDAELCyADQSBqJAALSgIBfwF+IAAgASgCCCICIAEoAgxJBH4gACABKQMAIAKtQiCGQgSEEBQiAzcDCCABIAJBAWo2AgggA0L/AYNCzQBSrQVCAgs3AwALPwACQCAAIAIQBiIAQgJSBEAgAEL/AYNCBFIgAEKAgICAgARacg0BIAEgASgCAEEBIABCIIindHI2AgALDwsAC3ACAn8BfiMAQfAAayICJAAgABADIQQgAkEANgIIIAIgADcDACACIARCIIg+AgwDQAJAIAJBQGsiAyACEDIgAkEQaiADECMgAigCECIDQQFxRQ0AIAFBAiACKAI4EDNFDQELCyACQfAAaiQAIANBAXELoQICA38FfiMAQUBqIgIkAAJAIAEoAggiBCABKAIMTwRAIABCADcDCCAAQgI3AwAMAQsgASkDACAErUIghkIEhBAUIQUDQCADQRhHBEAgAkEIaiADakICNwMAIANBCGohAwwBCwtCASEGAkAgBUL/AYNCzABSDQAgBUHUisAAQQMgAkEIakEDEEkgAikDCCIFQv8Bg0LNAFINACACQSBqIAIpAxAQNSACKQMgQgFRDQAgAikDGCIHQv8Bg0IEUg0AIAIpAzghCCACKQMwIQkgB0IgiKchA0IAIQYLIARBf0cEQCAAIAk3AxAgAEIANwMIIAAgBjcDACAAIAM2AiggACAFNwMgIAAgCDcDGCABIARBAWo2AggMAQsACyACQUBrJAALNgECfyABQQJ0IQEDQCABIgMEQCABQQRrIQEgACgCACEEIABBBGohACACIARHDQELCyADQQBHC5ABAgF/AX4jAEEgayIFJAACQAJAAkAgASACrUIghkIEhCIGEARCAVEEQCAFIAEgBhAFEDUgBSkDAEIBUQ0DIAMgBSkDECIGVCAEIAUpAxgiAVMgASAEURsNAQsgAEIANwMIIABCgKCUpY0dNwMADAELIAAgAyAEQoCglKWNHUIAIAYgARA2CyAFQSBqJAAPCwALbQIBfwF+IAACfgJAAkAgAadB/wFxIgJBxQBHBEAgAkELRw0CIAAgAUI/hzcDGCAAIAFCCIc3AxAMAQsgARAZIQMgARAaIQEgACADNwMYIAAgATcDEAtCAAwBCyAAQoOQgICAATcDCEIBCzcDAAvcAQEBfyMAQUBqIgckACAHQQA2AjwgB0EgaiABIAIgAyAEIAdBPGoQfwJAIAcoAjxFBEACQCAFIAaEUA0AIAcpAyAiASAHKQMoIgNCgICAgICAgICAf4WEUCAFIAaDQn9RcQ0AIAdBEGogASADIAUgBhB8IAcgBykDECIEIAcpAxgiAiAFIAYQfSACQn+FIAIgAiAEIAEgBykDACIFfSADIAcpAwh9IAEgBVStfYRCAFKtfCIBIARUrXwiA4WDQgBZDQILAAsACyAAIAE3AwAgACADNwMIIAdBQGskAAtcAgF/An4jAEEgayIDJAACQCAAIAIgAa1CIIZCBIQiBBAEQgFRBH4gAyACIAQQBRA1IAMoAgANASADKQMYIQUgAykDEAVCAAs3AwAgACAFNwMIIANBIGokAA8LAAsUACABQR9NBEBBASABdCAAcg8LAAuAAgIDfwN+IwBBMGsiAyQAIAEoAgghBSABKAIEIQQgASgCAEGAgcAAQQoQOiEGKQMAIQcgAyAEKQMAIAQpAwgQOyADKQMAQgFSBEAgAyADKQMINwMYIAQpAxAhCCADIAQpAxg3AyggAyAINwMgIANBxIfAAEEDIANBGGpBAxA8NwMIIAMgBzcDACADIAUpAwA3AxBBACEBA0AgAUEYRgRAQQAhAQNAIAFBGEcEQCADQRhqIAFqIAEgA2opAwA3AwAgAUEIaiEBDAELCyAAIAIgBiADQRhqQQMQPRAsIANBMGokAA8FIANBGGogAWpCAjcDACABQQhqIQEMAQsACwALAAsvAgF/AX4jAEEQayICJAAgAiAAIAEQeSACKQMAQgFRBEAACyACKQMIIAJBEGokAAtHACABQj+HIAKFQgBSIAFCgICAgICAgEB9Qv//////////AFZyBH4gAiABEB0FIAFCCIZCC4QLIQEgAEIANwMAIAAgATcDCAsoACABIANHBEAACyAArUIghkIEhCACrUIghkIEhCABrUIghkIEhBAfCxYAIACtQiCGQgSEIAGtQiCGQgSEEBcLvAEBBH8jAEFAaiIDJAAgASgCACEEIAEoAgQhBSABKAIIIQYgAyABKAIMKQMANwMYIAMgBikDADcDECADIAUpAwA3AwggAyAEKQMANwMAQQAhAQNAIAFBIEYEQEEAIQEDQCABQSBHBEAgA0EgaiABaiABIANqKQMANwMAIAFBCGohAQwBCwsgACACQo7yrvmpxwMgA0EgakEEED0QLCADQUBrJAAFIANBIGogAWpCAjcDACABQQhqIQEMAQsLC6gCAgJ/A34jAEGgAWsiAyQAIAIQByEFIAMgATYCGCADQQA2AhAgAyACNwMIIAMgBUIgiD4CFCADQfAAaiIBIANBCGoQQCADQUBrIAEQJAJAIAMoAkBBAXEEQCADQTBqIAMoAhgiBCkDACADKAJQIAMpA2AgAykDaBA0IAMpAzghAiADKQMwIQUgAyADKQMQNwMoIAMgAykDCDcDIANAIANB8ABqIgEgA0EgahBAIANBQGsgARAkIAMoAkBBAXFFDQIgASAEKQMAIAMoAlAgAykDYCADKQNoEDQgAiADKQN4IgYgBSADKQNwIgdWIAIgBlUgAiAGURsiARshAiAFIAcgARshBQwACwALQgAhBUIAIQILIAAgBTcDACAAIAI3AwggA0GgAWokAAvKAQICfwN+IwBBIGsiAiQAAkAgASgCCCIDIAEoAgxPBEAgAEIANwMIIABCAjcDAAwBCyABKQMAIgQgA61CIIZCBIQiBhASIQUgBCAGEBMhBCABIANBAWo2AgggBUL/AYNCBFIEQCAAQgA3AwggAEIBNwMADAELIAIgBBA1IAIpAwBCAVEEQCAAQgA3AwggAEIBNwMADAELIAAgAikDGDcDKCAAIAIpAxA3AyAgAEIANwMIIABCADcDACAAIAVCIIg+AhALIAJBIGokAAsMABBCQgAQggEQCBoLFwBChICAgICw6QNChICAgICg+gMQGxoLMwIBfgF/An4QCSIAp0H/AXEiAUEGRwRAIAFBwABGBEAgABAKDAILAAsgAEIIiAtCkByAC+ACAgN/BX4jAEFAaiICJAACQEIGIAEQJiIBQgAQJyIEBH4gAUIAEAAiAUL/AYNCywBSDQEDQCADQRhHBEAgAkEIaiADakICNwMAIANBCGohAwwBCwsgASACQQhqrUIghkIEhEKEgICAMBALGiACQSBqIgMgAikDCBBFIAIoAiANASACKQMoIQYgAyACKQMQEDUgAikDIEIBUQ0BIAIpAzghCCACKQMwIQkgAyACKQMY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IAAgCSABIANB/ABqEH8gAygCfA0GIAMpA2ghAiADKQNgCyIAUCACQgBTIAJQGyALUCAKQgBTIApQG3INBSADQQA2AkwgA0EwakIAIAAgC30iAX0gASACIAp9IAAgC1StfSIAQgBTIgQbIgJCACAAIAFCAFKtfH0gACAEGyIAQpDOAEIAIANBzABqEH8CfiADKAJMRQRAIANBIGogAykDMCADKQM4IAsgChCAASADKQMgIQIgAykDKAwBCyADQRBqIAsgCkKQzgBCABCAASADIAIgAEIBIAMpAxAiACAAQgFYG0IBIAAgAykDGCIAUBsgAFAbIAAQgAEgAykDACECIAMpAwgLIQBBBUEAIAhC/////w8gAiACQv////8PWhtC/////w8gAFAbp0kbIQQMBQsFIANBgAFqIARqQgI3AwAgBEEIaiEEDAELC0EBQQYgAEIgiKciBEEBa0EOSSAEQf8BcUEBRnEbQQYgAEKA/v//D4NQGyEEDAILAAsACyADQfABaiQAIAQLKwAgAiAERwRAAAsgACABrUIghkIEhCADrUIghkIEhCACrUIghkIEhBAgGgs4AQF/IwBBEGsiAyQAIAMgASACEHkgACADKAIABH5CAQUgACADKQMINwMIQgALNwMAIANBEGokAAs4AQF/IwBBEGsiAyQAIAMgAjcDCCADIAE3AwAgA0ECED0hASAAQgA3AwAgACABNwMIIANBEGokAAuBAgIBfwR+IwBBQGoiAiQAAkAgAUUEQCAAQgA3AxggAEIBNwMQIABCADcDCCAAQgE3AwAMAQtCCiEDQgEhBAJAA0ACQCABQQFxRQ0AIAJBADYCPCACQSBqIAQgBiADIAUgAkE8ahB/IAIoAjwNAiACKQMoIQYgAikDICEEIAFBAUcNACAAQgA3AwggAEIBNwMAIAAgBDcDECAAIAY3AxgMAwsgAkEANgIcIAIgAyAFIAMgBSACQRxqEH8gAigCHEUEQCACKQMIIQUgAikDACEDIAFBAXYhAQwBCwsgAEIANwMIIABCADcDAAwBCyAAQgA3AwggAEIANwMACyACQUBrJAALgAICAX8CfiMAQRBrIggkACAIIAcgBBA3IAgpAwAhCSAIKQMIIQQgCCAHIAIQNwJAIAQgCCkDCCIChSAEIAQgAn0gCSAIKQMAIgpUrX0iAoWDQgBZBEAgCCAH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AxBkBEAgAiADEFcLIAJB2oDAAEEMEDoQDRBVAn9BASACEFkgAxBjDQAaIAAgAhBRQQQgACkDACIDQn+FIAApAwgiBEL///////////8AhYRQDQAaIAMgBBAqQQEQKSACIAAoAhggACgCHEJ/Qv///////////wAQVEEACyEBIABBMGokACABQQFrrUIghkKDgICAEHxCAiABGwsFABBbrQsmAgF/AX4jAEEQayIAJAAgABBaIAApAwAgACkDCBArIABBEGokAAsHAEIAEIIBCwcAQgEQggEL1AMCAn8PfiMAQYABayICJAACQCAAQv8Bg0LNAFINACACIAEQUyACMQA8IgFCAlENACACNQI4IQQgAjUCNCEFIAI1AjAhBiACNQIsIQcgAjUCKCEIIAI1AiQhCSACNQIgIQogAjUCHCELIAI1AhghDCACNQIUIQ0gAjUCECEOIAIpAwghDyACKQMAIRAQQUIBEIIBIRFBpYHAAEEREDohEiACQfAAaiAQIA8QOyACKQNwQgFRDQAgAiACKQN4NwNYIAIgATcDECACIARCIIZCBIQ3A2AgAiAFQiCGQgSENwNQIAIgBkIghkIEhDcDSCACIAdCIIZCBIQ3A0AgAiAIQiCGQgSENwM4IAIgCUIghkIEhDcDMCACIApCIIZCBIQ3AyggAiALQiCGQgSENwMgIAIgDEIghkIEhDcDGCACIA1CIIZCBIQ3AwggAiAOQiCGQgSENwMAIAJB7ILAAEENIAJBDRA8NwN4IAIgADcDcANAIANBEEYEQEEAIQMDQCADQRBHBEAgAiADaiACQfAAaiADaikDADcDACADQQhqIQMMAQsLIBEgEiACQQIQPRBVIAJBgAFqJABCAg8FIAIgA2pCAjcDACADQQhqIQMMAQsACwALAAtUAQF/IwBBQGoiASQAAkAgAEL/AYNCzQBSDQAgASAAEEcgASgCAEEBcQR+IAFBMGogAUEQahBhIAEpAzBCAVENASABKQM4BUICCyABQUBrJAAPCwALEQAgAEEUQciBwABCywAQhAELwwYCBX8EfiMAQZABayIDJAACQAJAIABC/wGDQs0AUg0AIAMgARA1IAMpAwBCAVEgAkL/AYNCBFJyDQAgAkIgiKchBSADKQMYIQEgAykDECEJEEFCAhCCASEIQgEQggEhAiADIAA3A4gBIAMgAjcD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AE93bmVyUG9vbEVuZ2luZU5vcm1hbEluc3RhbGxlZFJ1bGVMZWZ0U3RlbGxhck90aGVyYl9yYXRlYl9zdXBwbHliYWNrc3RvcF9jcmVkaXRkX3JhdGVkX3N1cHBseWlyX21vZGxhc3RfdGltZWICEAAGAAAAaAIQAAgAAABwAhAADwAAAH8CEAAGAAAAhQIQAAgAAACNAhAABgAAAJMCEAAJAAAAYmlkYmxvY2tsb3QA1AIQAAMAAADXAhAABQAAANwCEAADAAAAYmFzZWxpbmVjdXJyZW50ZGV2X2Jwc2hpc3RvcnltZWRpYW5yZWFzb25yZWZfZGV2X2Jwc3JlZnNfdXNlZHRyaXBwZWT4AhAACAAAAAADEAAHAAAABwMQAAcAAAAOAxAABwAAABUDEAAGAAAAGwMQAAYAAAAhAxAACwAAACwDEAAJAAAANQMQAAcAAABwcmljZXRpbWVzdGFtcAAAhAMQAAUAAACJAxAACQAAAERvbmVSZWZ1c2VkYW1vdW50YXNzZXRjb250cmFjdAAArwMQAAYAAAC1AxAABQAAALoDEAAIAAAAd2h5ANwDEAADAAAAY29uZmlnZGF0YXNjYWxhcrUDEAAFAAAA6AMQAAYAAADuAxAABAAAAPIDEAAGAAAAVgIQAAcAAABdAhAABQAAAGNhcGZlZWRfZGVjaW1hbHNtYXhfZ2FwX2JwcwAoBBAAAwAAACsEEAANAAAAOAQQAAsAAABiYW5kX2Jwc2ZlZWRmZWVkX2Fzc2V0bGV2ZWxtYXhfYWdlbWF4X2Rldl9icHNtaW5faGlzdG9yeW1pbl9ob2xkX2xlZGdlcnNub3JtYWxfcm91bmRzcmVjb3Jkc3JlZl9tYXhfZGV2X2Jwc3JlZnNyZXF1aXJlX3JlZgAAXAQQAAgAAABkBBAABAAAAGgEEAAKAAAAcgQQAAUAAAB3BBAABwAAAH4EEAALAAAAiQQQAAsAAACUBBAAEAAAAKQEEAANAAAAsQQQAAcAAAC4BBAADwAAAMcEEAAEAAAAywQQAAsAAABhZGRyZXNzcmVxdWVzdF90eXBlAEAFEAAHAAAArwMQAAYAAABHBRAADAAeEWNvbnRyYWN0ZW52bWV0YXYwAAAAAAAAAB4AAAAAAG8OY29udHJhY3RtZXRhdjAAAAAAAAAABXJzdmVyAAAAAAAABzEuMTAwLjEAAAAAAAAAAAhyc3Nka3ZlcgAAAC8zMC4xLjAjMWE0YzJlMGY0ZTgwMjY1NzVlM2I4MTBkYzY3YjQ5Mzg2ZDNiOGNjNAAAUw5jb250cmFjdG1ldGF2MAAAAAAAAAAGY2xpdmVyAAAAAAAvMzAuMC4xI2YyYTdiNzQxNzVjMzQ1ODVmM2IzMGExYWJmNDJhMmQ0MWNiY2MzOTAAAJsqDmNvbnRyYWN0c3BlY3YwAAAAAwAAABpXaHkgYSByZXF1ZXN0IHdhcyByZWZ1c2VkLgAAAAAAAAAAAANXaHkAAAAABgAAADJUaGUgb3duZXIgc2V0IG5vIHJ1bGUgb3Igbm8gcG9saWN5IGZvciB0aGlzIGFzc2V0LgAAAAAABk5vUnVsZQAAAAAAAQAAACRUaGUgcG9saWN5IGNhbGxzIHRoZSBwcmljZSBhYm5vcm1hbC4AAAAIQWJub3JtYWwAAAACAAAAK01pc3NpbmcsIHN0YWxlIG9yIHRvbyBsaXR0bGUgcHJpY2UgaGlzdG9yeS4AAAAAC0Nhbm5vdEp1ZGdlAAAAAAMAAACKTm8gc2Vjb25kLCBpbmRlcGVuZGVudCBzb3VyY2UgYW5zd2VyZWQgaW4gdGltZS4gV2l0aG91dCBvbmUsIGEgYmFkIHByaWNlCnRoYXQgaXMgaGVsZCBmb3IgYWJvdXQgNTAgbWludXRlcyBiZWNvbWVzIGl0cyBvd24gaWRlYSBvZiBub3JtYWwuAAAAAAAOTm9TZWNvbmRTb3VyY2UAAAAAAAQAAABFVGhlIHBvb2wncyBvd24gcHJpY2Ugc291cmNlIHNheXMgc29tZXRoaW5nIGVsc2UgdGhhbiB0aGUganVkZ2VkIGZlZWQuAAAAAAAAEFBvb2xQcmljZURpZmZlcnMAAAAFAAAAPFRoZSBwb2xpY3kgZW5naW5lIGl0c2VsZiBmYWlsZWQsIHNvIG5vYm9keSBqdWRnZWQgdGhlIHByaWNlLgAAAAxFbmdpbmVGYWlsZWQAAAAGAAAAAQAAAEVXaGF0IHRoZSBvd25lciBzZXRzIGZvciBlYWNoIGFzc2V0LCBiZXNpZGVzIGl0cyBwb2xpY3kgaW4gdGhlIGVuZ2luZS4AAAAAAAAAAAAABFJ1bGUAAAADAAABCU1vc3QgdG9rZW5zIHRoYXQgbWF5IGxlYXZlIGluIGFueSA2MCBtaW51dGVzIGFzIG5ldyBkZWJ0LCBib3Jyb3dlZCBvcgp0YWtlbiBvdmVyIGZyb20gYW4gYXVjdGlvbiwgb3IgYXMgY29sbGF0ZXJhbCB3aXRoZHJhd24gYnkgc29tZWJvZHkgd2hvCnN0YXlzIGluIGRlYnQsIHVubGVzcyBpbiBzdGVwIHdpdGggcmVwYWlkIGRlYnQuIFRoZSBkb29yIGRvZXNuJ3Qgc2VlCmxpcXVpZGF0aW9ucyBhdCB0aGUgcG9vbC4gSW4gdGhlIHRva2VuJ3Mgc21hbGxlc3QgdW5pdC4AAAAAAAADY2FwAAAAAAsAAAA4RGVjaW1hbHMgb2YgdGhlIGp1ZGdlZCBmZWVkLCByZWFkIHdoZW4gdGhlIHJ1bGUgd2FzIHNldC4AAAANZmVlZF9kZWNpbWFscwAAAAAAAAQAAABGSG93IGZhciB0aGUgcHJpY2UgdGhlIHBvb2wgdXNlcyBtYXkgYmUgZnJvbSB0aGUgcHJpY2UgdGhhdCB3YXMganVkZ2VkLgAAAAAAC21heF9nYXBfYnBzAAAAAAQAAAAEAAAAUklmIHRoZSBwb29sIGl0c2VsZiByZWZ1c2VzLCB0aGUgY2FsbCBmYWlscyB3aXRoIHRoZSBwb29sJ3Mgb3duIGNvZGUgKDEyMDAgYW5kIHVwKS4AAAAAAAAAAAAFRXJyb3IAAAAAAAAHAAAAh1RoZSBkb29yIGlzIG5vdCBpbiBjaGFyZ2Ugb2YgdGhlIHBvb2wuIEJvcnJvd2VycyBjYWxsIHRoZSBwb29sIGRpcmVjdGx5LAphbmQgYGluc3RhbGxgIG5lZWRzIHRoZSBhZG1pbiByb2xlIG9mZmVyZWQgdG8gdGhlIGRvb3IgaXRzZWxmLgAAAAAMTm90SW5zdGFsbGVkAAAAAQAAADpNb3JlIHRoYW4gdGhlIGFzc2V0J3MgY2VpbGluZyB3b3VsZCBsZWF2ZSB3aXRoaW4gdGhlIGhvdXIuAAAAAAALT3ZlckNlaWxpbmcAAAAAAgAAAIZBIGxpc3QgdGhhdCB0YWtlcyBvdmVyIGEgZGVidCBmcm9tIGFuIGF1Y3Rpb24gbWF5IG5vdCBhbHNvIGJvcnJvdyBvciB0YWtlCmNvbGxhdGVyYWwgb3V0LCB1bmxlc3MgaXQgZW5kcyB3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",
+     "lastModifiedLedgerSeq": 6475994,
+     "liveUntilLedgerSeq": 7513770,
+     "extXdr": "AAAAAA=="
+    }
+   ],
+   "latestLedger": 6483898
+  },
+  "GET https://horizon-testnet.stellar.org/transactions/558940c415d81e2ac2457b6a0199d84a7783ec73211a06da5fa65a345c831d58": {
+   "status": 200,
+   "body": {
+    "_links": {
+     "self": {
+      "href": "https://horizon-testnet.stellar.org/transactions/558940c415d81e2ac2457b6a0199d84a7783ec73211a06da5fa65a345c831d58"
+     },
+     "account": {
+      "href": "https://horizon-testnet.stellar.org/accounts/GBW4N4PDM3UQPKG2EC3YMSYU77CAPMMLX5UCNC5KT7EZUQDR2VIUIOMX"
+     },
+     "ledger": {
+      "href": "https://horizon-testnet.stellar.org/ledgers/6476063"
+     },
+     "operations": {
+      "href": "https://horizon-testnet.stellar.org/transactions/558940c415d81e2ac2457b6a0199d84a7783ec73211a06da5fa65a345c831d58/operations{?cursor,limit,order}",
+      "templated": true
+     },
+     "effects": {
+      "href": "https://horizon-testnet.stellar.org/transactions/558940c415d81e2ac2457b6a0199d84a7783ec73211a06da5fa65a345c831d58/effects{?cursor,limit,order}",
+      "templated": true
+     },
+     "precedes": {
+      "href": "https://horizon-testnet.stellar.org/transactions?order=asc&cursor=27814478791999488"
+     },
+     "succeeds": {
+      "href": "https://horizon-testnet.stellar.org/transactions?order=desc&cursor=27814478791999488"
+     },
+     "transaction": {
+      "href": "https://horizon-testnet.stellar.org/transactions/558940c415d81e2ac2457b6a0199d84a7783ec73211a06da5fa65a345c831d58"
+     }
+    },
+    "id": "558940c415d81e2ac2457b6a0199d84a7783ec73211a06da5fa65a345c831d58",
+    "paging_token": "27814478791999488",
+    "successful": true,
+    "hash": "558940c415d81e2ac2457b6a0199d84a7783ec73211a06da5fa65a345c831d58",
+    "ledger": 6476063,
+    "created_at": "2026-12-27T20:39:35Z",
+    "source_account": "GBW4N4PDM3UQPKG2EC3YMSYU77CAPMMLX5UCNC5KT7EZUQDR2VIUIOMX",
+    "source_account_sequence": "27355668910441060",
+    "fee_account": "GBW4N4PDM3UQPKG2EC3YMSYU77CAPMMLX5UCNC5KT7EZUQDR2VIUIOMX",
+    "fee_charged": "152187",
+    "max_fee": "1179096",
+    "operation_count": 1,
+    "envelope_xdr": "AAAAAgAAAABtxvHjZukHqNogt4ZLFP/EB7GLv2gmi6qfyZpAcdVRRAAR/dgAYS/WAAACZAAAAAEAAAAAAAAAAAAAAABrMXirAAAAAAAAAAEAAAAAAAAAGAAAAAMAAAAAAAAAAAAAAABtxvHjZukHqNogt4ZLFP/EB7GLv2gmi6qfyZpAcdVRRCkqYLcpVSW9dPD4kxXHgS157gHfzWuezi2eDu2N/f0EAAAAAE2gknbKqgnLdZlVQhgWjD9jEk5CEW4xj4H5xKBTRELBAAAAAwAAABIAAAAAAAAAAB/200yjByfoTWA1IbeQoNvPtpysrFyuXLyYqDd5c21bAAAAEgAAAAElfsLD9mvzib8oOFbmkF49alAQ/SLROdjM5EcKmFTzcQAAABIAAAABr4CGLrCF4gsA9T34AAHzWAFH4usPYIZ+V2JnSF1OUGYAAAABAAAAAAAAAAIAAAAAAAAAAAAAAABtxvHjZukHqNogt4ZLFP/EB7GLv2gmi6qfyZpAcdVRRCkqYLcpVSW9dPD4kxXHgS157gHfzWuezi2eDu2N/f0EAAAAAE2gknbKqgnLdZlVQhgWjD9jEk5CEW4xj4H5xKBTRELBAAAAAwAAABIAAAAAAAAAAB/200yjByfoTWA1IbeQoNvPtpysrFyuXLyYqDd5c21bAAAAEgAAAAElfsLD9mvzib8oOFbmkF49alAQ/SLROdjM5EcKmFTzcQAAABIAAAABr4CGLrCF4gsA9T34AAHzWAFH4usPYIZ+V2JnSF1OUGYAAAAAAAAAAQAAAAAAAAABAAAAB02gknbKqgnLdZlVQhgWjD9jEk5CEW4xj4H5xKBTRELBAAAAAQAAAAYAAAABIiIJjfjiFCvaPSMSJB48vgc2mpnbS9UqfnkuFk9UNBsAAAAUAAAAAQARjGEAAAAAAAABYAAAAAAAAruYAAAAAXHVUUQAAABAQs0n92QxSB9Qt5bMa9RdC4Li5uhFn8uUyf8hiDXa+pC3sojzOJFOxSmhhNlQOMnAVhUZvgN69pupUyekUU9SDw==",
+    "result_xdr": "AAAAAAACUnsAAAAAAAAAAQAAAAAAAAAYAAAAAEWa9xkrh1YMfEjqv/PoWoDUF5RZYoqNihbZDKqpy1RRAAAAAA==",
+    "fee_meta_xdr": "AAAAAgAAAAMAYtEeAAAAAAAAAABtxvHjZukHqNogt4ZLFP/EB7GLv2gmi6qfyZpAcdVRRAAAABZo0iMoAGEv1gAAAmMAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAAAAAADAAAAAABi0R4AAAAAazF3ggAAAAAAAAABAGLRHwAAAAAAAAAAbcbx42bpB6jaILeGSxT/xAexi79oJouqn8maQHHVUUQAAAAWaM9nLABhL9YAAAJjAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAAwAAAAAAYtEeAAAAAGsxd4IAAAAA",
+    "memo_type": "none",
+    "signatures": [
+     "Qs0n92QxSB9Qt5bMa9RdC4Li5uhFn8uUyf8hiDXa+pC3sojzOJFOxSmhhNlQOMnAVhUZvgN69pupUyekUU9SDw=="
+    ],
+    "preconditions": {
+     "timebounds": {
+      "min_time": "0",
+      "max_time": "1798404267"
+     }
+    }
+   }
+  },
+  "RPC https://soroban-testnet.stellar.org simulateTransaction {\"transaction\":\"AAAAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGQAAAAAAAAAAQAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAGAAAAAAAAAABJX7Cw/Zr84m/KDhW5pBePWpQEP0i0TnYzORHCphU83EAAAAJZ2V0X2FkbWluAAAAAAAAAAAAAAAAAAAAAAAAAA==\"}": {
+   "results": [
+    {
+     "xdr": "AAAAEgAAAAEiIgmN+OIUK9o9IxIkHjy+BzaamdtL1Sp+eS4WT1Q0Gw=="
+    }
+   ],
+   "latestLedger": 6483899
+  },
+  "RPC https://soroban-testnet.stellar.org simulateTransaction {\"transaction\":\"AAAAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGQAAAAAAAAAAQAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAGAAAAAAAAAABJX7Cw/Zr84m/KDhW5pBePWpQEP0i0TnYzORHCphU83EAAAAKZ2V0X2NvbmZpZwAAAAAAAAAAAAAAAAAAAAAAAA==\"}": {
+   "results": [
+    {
+     "xdr": "AAAAEQAAAAEAAAAFAAAADwAAAApic3RvcF9yYXRlAAAAAAADAA9CQAAAAA8AAAANbWF4X3Bvc2l0aW9ucwAAAAAAAAMAAAAEAAAADwAAAA5taW5fY29sbGF0ZXJhbAAAAAAACn////////////////////8AAAAPAAAABm9yYWNsZQAAAAAAEgAAAAGW44tRmlfGP33yc+o77cvQbYJ4Aw6JLURpQIaMip9K+QAAAA8AAAAGc3RhdHVzAAAAAAADAAAAAQ=="
+    }
+   ],
+   "latestLedger": 6483899
+  },
+  "GET https://horizon-testnet.stellar.org/transactions/c6d0013abb8cfcd72e76f0e43dcd92f3ca9f79d1287868a04764412e614fc0e7": {
+   "status": 200,
+   "body": {
+    "_links": {
+     "self": {
+      "href": "https://horizon-testnet.stellar.org/transactions/c6d0013abb8cfcd72e76f0e43dcd92f3ca9f79d1287868a04764412e614fc0e7"
+     },
+     "account": {
+      "href": "https://horizon-testnet.stellar.org/accounts/GDN2E5JB35DPXLGDCPSAHWJBY6JU2YKEHSMZVX2SXDEQUYFKONDVRJ3X"
+     },
+     "ledger": {
+      "href": "https://horizon-testnet.stellar.org/ledgers/6476117"
+     },
+     "operations": {
+      "href": "https://horizon-testnet.stellar.org/transactions/c6d0013abb8cfcd72e76f0e43dcd92f3ca9f79d1287868a04764412e614fc0e7/operations{?cursor,limit,order}",
+      "templated": true
+     },
+     "effects": {
+      "href": "https://horizon-testnet.stellar.org/transactions/c6d0013abb8cfcd72e76f0e43dcd92f3ca9f79d1287868a04764412e614fc0e7/effects{?cursor,limit,order}",
+      "templated": true
+     },
+     "precedes": {
+      "href": "https://horizon-testnet.stellar.org/transactions?order=asc&cursor=27814710720221184"
+     },
+     "succeeds": {
+      "href": "https://horizon-testnet.stellar.org/transactions?order=desc&cursor=27814710720221184"
+     },
+     "transaction": {
+      "href": "https://horizon-testnet.stellar.org/transactions/c6d0013abb8cfcd72e76f0e43dcd92f3ca9f79d1287868a04764412e614fc0e7"
+     }
+    },
+    "id": "c6d0013abb8cfcd72e76f0e43dcd92f3ca9f79d1287868a04764412e614fc0e7",
+    "paging_token": "27814710720221184",
+    "successful": true,
+    "hash": "c6d0013abb8cfcd72e76f0e43dcd92f3ca9f79d1287868a04764412e614fc0e7",
+    "ledger": 6476117,
+    "created_at": "2026-12-27T20:44:05Z",
+    "source_account": "GDN2E5JB35DPXLGDCPSAHWJBY6JU2YKEHSMZVX2SXDEQUYFKONDVRJ3X",
+    "source_account_sequence": "27355703270178977",
+    "fee_account": "GDN2E5JB35DPXLGDCPSAHWJBY6JU2YKEHSMZVX2SXDEQUYFKONDVRJ3X",
+    "fee_charged": "10725",
+    "max_fee": "1015430",
+    "operation_count": 1,
+    "envelope_xdr": "AAAAAgAAAADbonUh30b7rMMT5APZIceTTWFEPJma31K4yQpgqnNHWAAPfoYAYS/eAAAAoQAAAAEAAAAAAAAAAAAAAABrMXm4AAAAAAAAAAEAAAAAAAAAGAAAAAAAAAABluOLUZpXxj998nPqO+3L0G2CeAMOiS1EaUCGjIqfSvkAAAAFc3RhZ2UAAAAAAAABAAAAAAAAAAEAAAAAAAAAAQAAAAAAAAABAAAABzwePghqqLdSc+pxsiPXpVgxSRH7Zfj76+eMASUwLzHwAAAABAAAAAYAAAABluOLUZpXxj998nPqO+3L0G2CeAMOiS1EaUCGjIqfSvkAAAAQAAAAAQAAAAIAAAAPAAAABEhpc3QAAAAQAAAAAQAAAAIAAAAPAAAAB1N0ZWxsYXIAAAAAEgAAAAEHI1KB+hvBX1FYyZAty0kAi6AerRwztsrM+G55tjbsKgAAAAEAAAAGAAAAAZbji1GaV8Y/ffJz6jvty9BtgngDDoktRGlAhoyKn0r5AAAAEAAAAAEAAAACAAAADwAAAARIaXN0AAAAEAAAAAEAAAACAAAADwAAAAdTdGVsbGFyAAAAABIAAAABD2dI0VEce41/YcERYqNTNxP7GhZpFaGWF9DpoM3j61kAAAABAAAABgAAAAGW44tRmlfGP33yc+o77cvQbYJ4Aw6JLURpQIaMip9K+QAAABAAAAABAAAAAgAAAA8AAAAESGlzdAAAABAAAAABAAAAAgAAAA8AAAAHU3RlbGxhcgAAAAASAAAAAdeSi3LCcDzP6vfrn/TvTVBKVai5efybRQ6iyEK00c5hAAAAAQAAAAYAAAABluOLUZpXxj998nPqO+3L0G2CeAMOiS1EaUCGjIqfSvkAAAAUAAAAAQAfvCkAAAAAAAAZEAAAAAAAADxGAAAAAapzR1gAAABAc4aYmpnrX1tavdvj0EenbgFMqNu0FxYityf2uYbgUjMDQRAq4UQfmRwJSNa5s+McWmLuo5Xl1Tagq4cmW+A1Bg==",
+    "result_xdr": "AAAAAAAAKeUAAAAAAAAAAQAAAAAAAAAYAAAAAMu8SHUN67hTUJOz3q+IrH9M/4dCVXaljeK6x1Ss20YWAAAAAA==",
+    "fee_meta_xdr": "AAAAAgAAAAMAYtFGAAAAAAAAAADbonUh30b7rMMT5APZIceTTWFEPJma31K4yQpgqnNHWAAAABdF++M2AGEv3gAAAKAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAAAAAADAAAAAABi0UYAAAAAazF4SgAAAAAAAAABAGLRVQAAAAAAAAAA26J1Id9G+6zDE+QD2SHHk01hRDyZmt9SuMkKYKpzR1gAAAAXRfumjABhL94AAACgAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAAwAAAAAAYtFGAAAAAGsxeEoAAAAA",
+    "memo_type": "none",
+    "signatures": [
+     "c4aYmpnrX1tavdvj0EenbgFMqNu0FxYityf2uYbgUjMDQRAq4UQfmRwJSNa5s+McWmLuo5Xl1Tagq4cmW+A1Bg=="
+    ],
+    "preconditions": {
+     "timebounds": {
+      "min_time": "0",
+      "max_time": "1798404536"
+     }
+    }
+   }
+  },
+  "GET https://horizon-testnet.stellar.org/transactions/e57a6a0de818134a61cf9461459e6d64036d441f9ee1ca487d1d26c950a4b403": {
+   "status": 200,
+   "body": {
+    "_links": {
+     "self": {
+      "href": "https://horizon-testnet.stellar.org/transactions/e57a6a0de818134a61cf9461459e6d64036d441f9ee1ca487d1d26c950a4b403"
+     },
+     "account": {
+      "href": "https://horizon-testnet.stellar.org/accounts/GDHHIJMU5MLPCMC6QGGF7DQYQGEP7KRHENHBBJWK6BQQTV6MF4KTK4KZ"
+     },
+     "ledger": {
+      "href": "https://horizon-testnet.stellar.org/ledgers/6476124"
+     },
+     "operations": {
+      "href": "https://horizon-testnet.stellar.org/transactions/e57a6a0de818134a61cf9461459e6d64036d441f9ee1ca487d1d26c950a4b403/operations{?cursor,limit,order}",
+      "templated": true
+     },
+     "effects": {
+      "href": "https://horizon-testnet.stellar.org/transactions/e57a6a0de818134a61cf9461459e6d64036d441f9ee1ca487d1d26c950a4b403/effects{?cursor,limit,order}",
+      "templated": true
+     },
+     "precedes": {
+      "href": "https://horizon-testnet.stellar.org/transactions?order=asc&cursor=27814740785045504"
+     },
+     "succeeds": {
+      "href": "https://horizon-testnet.stellar.org/transactions?order=desc&cursor=27814740785045504"
+     },
+     "transaction": {
+      "href": "https://horizon-testnet.stellar.org/transactions/e57a6a0de818134a61cf9461459e6d64036d441f9ee1ca487d1d26c950a4b403"
+     }
+    },
+    "id": "e57a6a0de818134a61cf9461459e6d64036d441f9ee1ca487d1d26c950a4b403",
+    "paging_token": "27814740785045504",
+    "successful": true,
+    "hash": "e57a6a0de818134a61cf9461459e6d64036d441f9ee1ca487d1d26c950a4b403",
+    "ledger": 6476124,
+    "created_at": "2026-12-27T20:44:40Z",
+    "source_account": "GDHHIJMU5MLPCMC6QGGF7DQYQGEP7KRHENHBBJWK6BQQTV6MF4KTK4KZ",
+    "source_account_sequence": "27814611935821829",
+    "fee_account": "GDHHIJMU5MLPCMC6QGGF7DQYQGEP7KRHENHBBJWK6BQQTV6MF4KTK4KZ",
+    "fee_charged": "77825",
+    "max_fee": "1092084",
+    "operation_count": 1,
+    "envelope_xdr": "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",
+    "result_xdr": "AAAAAAABMAEAAAAAAAAAAQAAAAAAAAAYAAAAAKVY2p27eX+f9XOpXX4eAFLvgTe+Jan2rT4bMtT5nMgZAAAAAA==",
+    "fee_meta_xdr": "AAAAAgAAAAMAYtFaAAAAAAAAAADOdCWU6xbxMF6BjF+OGIGI/6onI04QpsrwYQnXzC8VNQAAAAvANAr0AGLRPgAAAAQAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAAAAAADAAAAAABi0VoAAAAAazF4rgAAAAAAAAABAGLRXAAAAAAAAAAAznQllOsW8TBegYxfjhiBiP+qJyNOEKbK8GEJ18wvFTUAAAALwDKi3ABi0T4AAAAEAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAAwAAAAAAYtFaAAAAAGsxeK4AAAAA",
+    "memo_type": "none",
+    "signatures": [
+     "b3BPzKe2ppEsfTnbgQDBIkG786x2dQNLSUE115VHRWeE2uFEvfYhRm7SFD4mEVk5r/1lX5UNm4WHTQkNiCyiBQ=="
+    ],
+    "preconditions": {
+     "timebounds": {
+      "min_time": "0",
+      "max_time": "1798404569"
+     }
+    }
+   }
+  },
+  "GET https://horizon-testnet.stellar.org/transactions/0044d3a6eaa2a97571fea3c5c56b501686b94031ab69486d3e5bde2b57413285": {
+   "status": 200,
+   "body": {
+    "_links": {
+     "self": {
+      "href": "https://horizon-testnet.stellar.org/transactions/0044d3a6eaa2a97571fea3c5c56b501686b94031ab69486d3e5bde2b57413285"
+     },
+     "account": {
+      "href": "https://horizon-testnet.stellar.org/accounts/GAR7HNIIDZF6YTOPGJ5TXNYBBNDINRHYGY72OQJYMKGURAGCC765GIEW"
+     },
+     "ledger": {
+      "href": "https://horizon-testnet.stellar.org/ledgers/6476132"
+     },
+     "operations": {
+      "href": "https://horizon-testnet.stellar.org/transactions/0044d3a6eaa2a97571fea3c5c56b501686b94031ab69486d3e5bde2b57413285/operations{?cursor,limit,order}",
+      "templated": true
+     },
+     "effects": {
+      "href": "https://horizon-testnet.stellar.org/transactions/0044d3a6eaa2a97571fea3c5c56b501686b94031ab69486d3e5bde2b57413285/effects{?cursor,limit,order}",
+      "templated": true
+     },
+     "precedes": {
+      "href": "https://horizon-testnet.stellar.org/transactions?order=asc&cursor=27814775144730624"
+     },
+     "succeeds": {
+      "href": "https://horizon-testnet.stellar.org/transactions?order=desc&cursor=27814775144730624"
+     },
+     "transaction": {
+      "href": "https://horizon-testnet.stellar.org/transactions/0044d3a6eaa2a97571fea3c5c56b501686b94031ab69486d3e5bde2b57413285"
+     }
+    },
+    "id": "0044d3a6eaa2a97571fea3c5c56b501686b94031ab69486d3e5bde2b57413285",
+    "paging_token": "27814775144730624",
+    "successful": true,
+    "hash": "0044d3a6eaa2a97571fea3c5c56b501686b94031ab69486d3e5bde2b57413285",
+    "ledger": 6476132,
+    "created_at": "2026-12-27T20:45:20Z",
+    "source_account": "GAR7HNIIDZF6YTOPGJ5TXNYBBNDINRHYGY72OQJYMKGURAGCC765GIEW",
+    "source_account_sequence": "27814616230789127",
+    "fee_account": "GAR7HNIIDZF6YTOPGJ5TXNYBBNDINRHYGY72OQJYMKGURAGCC765GIEW",
+    "fee_charged": "12432",
+    "max_fee": "1017232",
+    "operation_count": 1,
+    "envelope_xdr": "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",
+    "result_xdr": "AAAAAAAAMJAAAAAAAAAAAQAAAAAAAAAYAAAAAMQcKh+N4WEHaNdJAP4UDM9jN0XayqC9SmmTyrjYEHo1AAAAAA==",
+    "fee_meta_xdr": "AAAAAgAAAAMAYtFiAAAAAAAAAAAj87UIHkvsTc8yezu3AQtGhsT4Nj+nQThijUiAwhf90wAAAAEKZAQjAGLRPwAAAAYAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAAAAAADAAAAAABi0WIAAAAAazF41gAAAAAAAAABAGLRZAAAAAAAAAAAI/O1CB5L7E3PMns7twELRobE+DY/p0E4Yo1IgMIX/dMAAAABCmPAbwBi0T8AAAAGAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAAwAAAAAAYtFiAAAAAGsxeNYAAAAA",
+    "memo_type": "none",
+    "signatures": [
+     "4fWEYoNF+FGGpDEw7WfdgohdD3WkfCTGYRVC70TLoO1sX2vGgYKdoac13vzrUTUPB74IaYjWRDLYJbVOSSdkBQ=="
+    ],
+    "preconditions": {
+     "timebounds": {
+      "min_time": "0",
+      "max_time": "1798404609"
+     }
+    }
+   }
+  },
+  "RPC https://soroban-testnet.stellar.org simulateTransaction {\"transaction\":\"AAAAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGQAAAAAAAAAAQAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAGAAAAAAAAAABPg2CSouJCl2FX0j3PLoasiY//TgpZKH6Dh499IIfnmkAAAAKZ2V0X2NvbmZpZwAAAAAAAAAAAAAAAAAAAAAAAA==\"}": {
+   "results": [
+    {
+     "xdr": "AAAAEQAAAAEAAAAFAAAADwAAAApic3RvcF9yYXRlAAAAAAADAA9CQAAAAA8AAAANbWF4X3Bvc2l0aW9ucwAAAAAAAAMAAAAEAAAADwAAAA5taW5fY29sbGF0ZXJhbAAAAAAACgAAAAAAAAAAAABa8xB6QAAAAAAPAAAABm9yYWNsZQAAAAAAEgAAAAGW44tRmlfGP33yc+o77cvQbYJ4Aw6JLURpQIaMip9K+QAAAA8AAAAGc3RhdHVzAAAAAAADAAAAAQ=="
+    }
+   ],
+   "latestLedger": 6483899
+  },
+  "GET https://horizon-testnet.stellar.org/transactions/5a7d872323d76c256d7eac9efe561b72c84656520ed97008e7f80b746e2efbb8": {
+   "status": 200,
+   "body": {
+    "_links": {
+     "self": {
+      "href": "https://horizon-testnet.stellar.org/transactions/5a7d872323d76c256d7eac9efe561b72c84656520ed97008e7f80b746e2efbb8"
+     },
+     "account": {
+      "href": "https://horizon-testnet.stellar.org/accounts/GDN2E5JB35DPXLGDCPSAHWJBY6JU2YKEHSMZVX2SXDEQUYFKONDVRJ3X"
+     },
+     "ledger": {
+      "href": "https://horizon-testnet.stellar.org/ledgers/6476144"
+     },
+     "operations": {
+      "href": "https://horizon-testnet.stellar.org/transactions/5a7d872323d76c256d7eac9efe561b72c84656520ed97008e7f80b746e2efbb8/operations{?cursor,limit,order}",
+      "templated": true
+     },
+     "effects": {
+      "href": "https://horizon-testnet.stellar.org/transactions/5a7d872323d76c256d7eac9efe561b72c84656520ed97008e7f80b746e2efbb8/effects{?cursor,limit,order}",
+      "templated": true
+     },
+     "precedes": {
+      "href": "https://horizon-testnet.stellar.org/transactions?order=asc&cursor=27814826684248064"
+     },
+     "succeeds": {
+      "href": "https://horizon-testnet.stellar.org/transactions?order=desc&cursor=27814826684248064"
+     },
+     "transaction": {
+      "href": "https://horizon-testnet.stellar.org/transactions/5a7d872323d76c256d7eac9efe561b72c84656520ed97008e7f80b746e2efbb8"
+     }
+    },
+    "id": "5a7d872323d76c256d7eac9efe561b72c84656520ed97008e7f80b746e2efbb8",
+    "paging_token": "27814826684248064",
+    "successful": true,
+    "hash": "5a7d872323d76c256d7eac9efe561b72c84656520ed97008e7f80b746e2efbb8",
+    "ledger": 6476144,
+    "created_at": "2026-12-27T20:46:20Z",
+    "source_account": "GDN2E5JB35DPXLGDCPSAHWJBY6JU2YKEHSMZVX2SXDEQUYFKONDVRJ3X",
+    "source_account_sequence": "27355703270178978",
+    "fee_account": "GDN2E5JB35DPXLGDCPSAHWJBY6JU2YKEHSMZVX2SXDEQUYFKONDVRJ3X",
+    "fee_charged": "10725",
+    "max_fee": "1015430",
+    "operation_count": 1,
+    "envelope_xdr": "AAAAAgAAAADbonUh30b7rMMT5APZIceTTWFEPJma31K4yQpgqnNHWAAPfoYAYS/eAAAAogAAAAEAAAAAAAAAAAAAAABrMXpAAAAAAAAAAAEAAAAAAAAAGAAAAAAAAAABluOLUZpXxj998nPqO+3L0G2CeAMOiS1EaUCGjIqfSvkAAAAFc3RhZ2UAAAAAAAABAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAABAAAABzwePghqqLdSc+pxsiPXpVgxSRH7Zfj76+eMASUwLzHwAAAABAAAAAYAAAABluOLUZpXxj998nPqO+3L0G2CeAMOiS1EaUCGjIqfSvkAAAAQAAAAAQAAAAIAAAAPAAAABEhpc3QAAAAQAAAAAQAAAAIAAAAPAAAAB1N0ZWxsYXIAAAAAEgAAAAEHI1KB+hvBX1FYyZAty0kAi6AerRwztsrM+G55tjbsKgAAAAEAAAAGAAAAAZbji1GaV8Y/ffJz6jvty9BtgngDDoktRGlAhoyKn0r5AAAAEAAAAAEAAAACAAAADwAAAARIaXN0AAAAEAAAAAEAAAACAAAADwAAAAdTdGVsbGFyAAAAABIAAAABD2dI0VEce41/YcERYqNTNxP7GhZpFaGWF9DpoM3j61kAAAABAAAABgAAAAGW44tRmlfGP33yc+o77cvQbYJ4Aw6JLURpQIaMip9K+QAAABAAAAABAAAAAgAAAA8AAAAESGlzdAAAABAAAAABAAAAAgAAAA8AAAAHU3RlbGxhcgAAAAASAAAAAdeSi3LCcDzP6vfrn/TvTVBKVai5efybRQ6iyEK00c5hAAAAAQAAAAYAAAABluOLUZpXxj998nPqO+3L0G2CeAMOiS1EaUCGjIqfSvkAAAAUAAAAAQAfvCkAAAAAAAAZEAAAAAAAADxGAAAAAapzR1gAAABAy/nxi+uruYpJOHP6z0TR69cuPrpw9sMCmkIpSdWog/b5BWZ+G7vkVC5eopOr3FsGTV1W5wH5hAlGFH1nF2JFDA==",
+    "result_xdr": "AAAAAAAAKeUAAAAAAAAAAQAAAAAAAAAYAAAAAMu8SHUN67hTUJOz3q+IrH9M/4dCVXaljeK6x1Ss20YWAAAAAA==",
+    "fee_meta_xdr": "AAAAAgAAAAMAYtFVAAAAAAAAAADbonUh30b7rMMT5APZIceTTWFEPJma31K4yQpgqnNHWAAAABdF+7lRAGEv3gAAAKEAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAAAAAADAAAAAABi0VUAAAAAazF4lQAAAAAAAAABAGLRcAAAAAAAAAAA26J1Id9G+6zDE+QD2SHHk01hRDyZmt9SuMkKYKpzR1gAAAAXRft8pwBhL94AAAChAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAAwAAAAAAYtFVAAAAAGsxeJUAAAAA",
+    "memo_type": "none",
+    "signatures": [
+     "y/nxi+uruYpJOHP6z0TR69cuPrpw9sMCmkIpSdWog/b5BWZ+G7vkVC5eopOr3FsGTV1W5wH5hAlGFH1nF2JFDA=="
+    ],
+    "preconditions": {
+     "timebounds": {
+      "min_time": "0",
+      "max_time": "1798404672"
+     }
+    }
+   }
+  },
+  "GET https://horizon-testnet.stellar.org/transactions/a6b252a78235b824b36c8fd1519dbc9df397333e767551dd720b816a6e237b09": {
+   "status": 200,
+   "body": {
+    "_links": {
+     "self": {
+      "href": "https://horizon-testnet.stellar.org/transactions/a6b252a78235b824b36c8fd1519dbc9df397333e767551dd720b816a6e237b09"
+     },
+     "account": {
+      "href": "https://horizon-testnet.stellar.org/accounts/GDN2E5JB35DPXLGDCPSAHWJBY6JU2YKEHSMZVX2SXDEQUYFKONDVRJ3X"
+     },
+     "ledger": {
+      "href": "https://horizon-testnet.stellar.org/ledgers/6476149"
+     },
+     "operations": {
+      "href": "https://horizon-testnet.stellar.org/transactions/a6b252a78235b824b36c8fd1519dbc9df397333e767551dd720b816a6e237b09/operations{?cursor,limit,order}",
+      "templated": true
+     },
+     "effects": {
+      "href": "https://horizon-testnet.stellar.org/transactions/a6b252a78235b824b36c8fd1519dbc9df397333e767551dd720b816a6e237b09/effects{?cursor,limit,order}",
+      "templated": true
+     },
+     "precedes": {
+      "href": "https://horizon-testnet.stellar.org/transactions?order=asc&cursor=27814848159092736"
+     },
+     "succeeds": {
+      "href": "https://horizon-testnet.stellar.org/transactions?order=desc&cursor=27814848159092736"
+     },
+     "transaction": {
+      "href": "https://horizon-testnet.stellar.org/transactions/a6b252a78235b824b36c8fd1519dbc9df397333e767551dd720b816a6e237b09"
+     }
+    },
+    "id": "a6b252a78235b824b36c8fd1519dbc9df397333e767551dd720b816a6e237b09",
+    "paging_token": "27814848159092736",
+    "successful": true,
+    "hash": "a6b252a78235b824b36c8fd1519dbc9df397333e767551dd720b816a6e237b09",
+    "ledger": 6476149,
+    "created_at": "2026-12-27T20:46:45Z",
+    "source_account": "GDN2E5JB35DPXLGDCPSAHWJBY6JU2YKEHSMZVX2SXDEQUYFKONDVRJ3X",
+    "source_account_sequence": "27355703270178979",
+    "fee_account": "GDN2E5JB35DPXLGDCPSAHWJBY6JU2YKEHSMZVX2SXDEQUYFKONDVRJ3X",
+    "fee_charged": "10725",
+    "max_fee": "1015430",
+    "operation_count": 1,
+    "envelope_xdr": "AAAAAgAAAADbonUh30b7rMMT5APZIceTTWFEPJma31K4yQpgqnNHWAAPfoYAYS/eAAAAowAAAAEAAAAAAAAAAAAAAABrMXpaAAAAAAAAAAEAAAAAAAAAGAAAAAAAAAABBBjtvobSaEyY9QD/E+IutYNqxMszm0GPj73kcZ7R9moAAAAFc3RhZ2UAAAAAAAABAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAABAAAABzwePghqqLdSc+pxsiPXpVgxSRH7Zfj76+eMASUwLzHwAAAABAAAAAYAAAABBBjtvobSaEyY9QD/E+IutYNqxMszm0GPj73kcZ7R9moAAAAQAAAAAQAAAAIAAAAPAAAABEhpc3QAAAAQAAAAAQAAAAIAAAAPAAAAB1N0ZWxsYXIAAAAAEgAAAAEHI1KB+hvBX1FYyZAty0kAi6AerRwztsrM+G55tjbsKgAAAAEAAAAGAAAAAQQY7b6G0mhMmPUA/xPiLrWDasTLM5tBj4+95HGe0fZqAAAAEAAAAAEAAAACAAAADwAAAARIaXN0AAAAEAAAAAEAAAACAAAADwAAAAdTdGVsbGFyAAAAABIAAAABD2dI0VEce41/YcERYqNTNxP7GhZpFaGWF9DpoM3j61kAAAABAAAABgAAAAEEGO2+htJoTJj1AP8T4i61g2rEyzObQY+PveRxntH2agAAABAAAAABAAAAAgAAAA8AAAAESGlzdAAAABAAAAABAAAAAgAAAA8AAAAHU3RlbGxhcgAAAAASAAAAAdeSi3LCcDzP6vfrn/TvTVBKVai5efybRQ6iyEK00c5hAAAAAQAAAAYAAAABBBjtvobSaEyY9QD/E+IutYNqxMszm0GPj73kcZ7R9moAAAAUAAAAAQAfvCkAAAAAAAAZEAAAAAAAADxGAAAAAapzR1gAAABAc7SswNB6hm8dozaYH7dv+5thxzcF7kF4im4oGhdilRZOm6XHdZRNb7QPFdxvJtoI3nN0CeppV+PZVFRubwSmAQ==",
+    "result_xdr": "AAAAAAAAKeUAAAAAAAAAAQAAAAAAAAAYAAAAAMu8SHUN67hTUJOz3q+IrH9M/4dCVXaljeK6x1Ss20YWAAAAAA==",
+    "fee_meta_xdr": "AAAAAgAAAAMAYtFwAAAAAAAAAADbonUh30b7rMMT5APZIceTTWFEPJma31K4yQpgqnNHWAAAABdF+49sAGEv3gAAAKIAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAAAAAADAAAAAABi0XAAAAAAazF5HAAAAAAAAAABAGLRdQAAAAAAAAAA26J1Id9G+6zDE+QD2SHHk01hRDyZmt9SuMkKYKpzR1gAAAAXRftSwgBhL94AAACiAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAAwAAAAAAYtFwAAAAAGsxeRwAAAAA",
+    "memo_type": "none",
+    "signatures": [
+     "c7SswNB6hm8dozaYH7dv+5thxzcF7kF4im4oGhdilRZOm6XHdZRNb7QPFdxvJtoI3nN0CeppV+PZVFRubwSmAQ=="
+    ],
+    "preconditions": {
+     "timebounds": {
+      "min_time": "0",
+      "max_time": "1798404698"
+     }
+    }
+   }
+  },
+  "GET https://horizon-testnet.stellar.org/transactions/55112faef1d4f6d0ba111ab5fe905a880d3ea5e3c44a87d7572d05d437efd873": {
+   "status": 200,
+   "body": {
+    "_links": {
+     "self": {
+      "href": "https://horizon-testnet.stellar.org/transactions/55112faef1d4f6d0ba111ab5fe905a880d3ea5e3c44a87d7572d05d437efd873"
+     },
+     "account": {
+      "href": "https://horizon-testnet.stellar.org/accounts/GAQL7OM2XISRPYTZQ3RNOMSOAYHZLRPKNRPEQMNAI3IKZVLDNPMTDH7Y"
+     },
+     "ledger": {
+      "href": "https://horizon-testnet.stellar.org/ledgers/6476152"
+     },
+     "operations": {
+      "href": "https://horizon-testnet.stellar.org/transactions/55112faef1d4f6d0ba111ab5fe905a880d3ea5e3c44a87d7572d05d437efd873/operations{?cursor,limit,order}",
+      "templated": true
+     },
+     "effects": {
+      "href": "https://horizon-testnet.stellar.org/transactions/55112faef1d4f6d0ba111ab5fe905a880d3ea5e3c44a87d7572d05d437efd873/effects{?cursor,limit,order}",
+      "templated": true
+     },
+     "precedes": {
+      "href": "https://horizon-testnet.stellar.org/transactions?order=asc&cursor=27814861044043776"
+     },
+     "succeeds": {
+      "href": "https://horizon-testnet.stellar.org/transactions?order=desc&cursor=27814861044043776"
+     },
+     "transaction": {
+      "href": "https://horizon-testnet.stellar.org/transactions/55112faef1d4f6d0ba111ab5fe905a880d3ea5e3c44a87d7572d05d437efd873"
+     }
+    },
+    "id": "55112faef1d4f6d0ba111ab5fe905a880d3ea5e3c44a87d7572d05d437efd873",
+    "paging_token": "27814861044043776",
+    "successful": true,
+    "hash": "55112faef1d4f6d0ba111ab5fe905a880d3ea5e3c44a87d7572d05d437efd873",
+    "ledger": 6476152,
+    "created_at": "2026-12-27T20:47:00Z",
+    "source_account": "GAQL7OM2XISRPYTZQ3RNOMSOAYHZLRPKNRPEQMNAI3IKZVLDNPMTDH7Y",
+    "source_account_sequence": "27814616230789123",
+    "fee_account": "GAQL7OM2XISRPYTZQ3RNOMSOAYHZLRPKNRPEQMNAI3IKZVLDNPMTDH7Y",
+    "fee_charged": "89677",
+    "max_fee": "1104473",
+    "operation_count": 1,
+    "envelope_xdr": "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",
+    "result_xdr": "AAAAAAABXk0AAAAAAAAAAQAAAAAAAAAYAAAAAGJiBK2Ox0aCOsBPhQuC30bv8ykdG3wJ6fVfTJpLESSSAAAAAA==",
+    "fee_meta_xdr": "AAAAAgAAAAMAYtFzAAAAAAAAAAAgv7mauiUX4nmG4tcyTgYPlcXqbF5IMaBG0KzVY2vZMQAAAAEKZywJAGLRPwAAAAIAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAAAAAADAAAAAABi0XMAAAAAazF5KwAAAAAAAAABAGLReAAAAAAAAAAAIL+5mrolF+J5huLXMk4GD5XF6mxeSDGgRtCs1WNr2TEAAAABCmWTjABi0T8AAAACAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAAwAAAAAAYtFzAAAAAGsxeSsAAAAA",
+    "memo_type": "none",
+    "signatures": [
+     "3NbcWsnmJFBpPnsxdIQFt/fNxDkeKKcmoQifj7o1wfcffgdExoDg93RxeBbnXDF3aWsrpdLKGSGpteL0SaK0AA=="
+    ],
+    "preconditions": {
+     "timebounds": {
+      "min_time": "0",
+      "max_time": "1798404709"
+     }
+    }
+   }
   }
  }
 }

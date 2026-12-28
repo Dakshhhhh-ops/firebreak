@@ -7,15 +7,21 @@ import { checkPool, KNOWN_V2_POOLS, type PoolRow } from "../../../census/src/poo
 import { signersNeeded } from "../../../census/src/signers";
 import { liveTransport, type Transport } from "../../../census/src/transport";
 import type { Census, Deployment, Replay, Tx } from "./data";
-import { dateTime, int, usdShort } from "./format";
+import { asDoor } from "./door";
+import { dateTime, int, usd, usdShort } from "./format";
 import { OWNER_RECORD } from "./owner-record";
 import { borrowsOf } from "./replay";
 
 export interface Finding { pass: boolean; detail: string }
 export interface Link { label: string; href: string }
-export interface Claim { id: string; net: "mainnet" | "testnet"; title: string; how: string; links: Link[]; check: (c: Ctx) => Promise<Finding> }
+export interface Claim { id: string; part: "lock" | "mainnet" | "testnet"; title: string; how: string; links: Link[]; check: (c: Ctx) => Promise<Finding> }
 export interface Ctx { mainnet: Chain; testnet: Chain }
-export interface Recorded { deployment: Deployment | null; census: Census | null; replay: Replay | null }
+/** What a transaction returned and the events it wrote, as XDR. Made by lockResults in scripts/build-data.mjs from deployments/evidence. */
+export interface Saved { value: string; events: string[] }
+/** deployments/testnet-door.json as scripts/build-data.mjs leaves it. */
+export interface LockRecord { accounts: { dao: string }; contracts: Record<string, Made>; loans: { token: string; amount: string; usd: number }[]; story?: { steps: { step: string; tx: { hash: string } }[] } }
+interface Made { id: string; wasm_sha256: string | null; tx?: string | null }
+export interface Recorded { deployment: Deployment | null; census: Census | null; replay: Replay | null; lock?: LockRecord | null; results?: Record<string, Saved> | null }
 
 const TRIES = 4;
 export const testnetChain = (t: Transport = liveTransport({}, TRIES)) => new Chain(t, "https://soroban-testnet.stellar.org", "https://horizon-testnet.stellar.org", Networks.TESTNET);
@@ -29,8 +35,8 @@ const FIXED = KNOWN_V2_POOLS["FixedV2.1"];
 const fail = (detail: string): Finding => ({ pass: false, detail });
 const pass = (detail: string): Finding => ({ pass: true, detail });
 
-interface HorizonTx { hash: string; successful: boolean; ledger: number; created_at: string; source_account: string; envelope_xdr: string; signatures: string[] }
-export interface Seen { ok: boolean; ledger: number; at: string; source: string; contract: string; fn: string; args: unknown[]; envelopeSigners: (keys: string[]) => string[]; authSigners: (keys: string[]) => string[] }
+interface HorizonTx { hash: string; successful: boolean; ledger: number; created_at: string; source_account: string; envelope_xdr: string; result_xdr: string; signatures: string[] }
+export interface Seen { ok: boolean; result: string; ledger: number; at: string; source: string; contract: string; fn: string; args: unknown[]; envelopeSigners: (keys: string[]) => string[]; authSigners: (keys: string[]) => string[] }
 
 async function fetchTx(c: Chain, id: string) {
   const { status, body } = (await c.t.getJson(`${c.horizonUrl}/transactions/${id}`)) as { status: number; body: HorizonTx };
@@ -64,7 +70,7 @@ export async function readTx(c: Chain, id: string): Promise<Seen> {
   const call = op.func.invokeContract;
   const valid = (keys: string[], signed: Uint8Array, signatures: Uint8Array[]) => keys.filter((k) => signatures.some((s) => Keypair.fromPublicKey(k).verify(signed as Buffer, s as Buffer)));
   return {
-    ok: body.successful, ledger: body.ledger, at: body.created_at, source: body.source_account,
+    ok: body.successful, result: body.result_xdr, ledger: body.ledger, at: body.created_at, source: body.source_account,
     contract: Address.fromScAddress(call.contractAddress).toString(), fn: String(call.functionName), args: call.args.map(scValToNative),
     envelopeSigners: (keys) => valid(keys, digest, body.signatures.map((s) => Uint8Array.from(atob(s), (x) => x.charCodeAt(0)))),
     authSigners: (keys) => [...new Set((op.auth ?? []).flatMap((a) => {
@@ -76,6 +82,22 @@ export async function readTx(c: Chain, id: string): Promise<Seen> {
   };
 }
 interface Cred { signatureExpirationLedger: number; signature: xdr.ScVal }
+
+/**
+ * What a call returned and which tokens it moved. The RPC forgets both after about a week, but the ledger keeps a hash of them for good.
+ * So the page brings a copy, and the copy counts only if its hash is the one in the network's result. Null if it isn't.
+ */
+export function outcomeOf(t: Seen, saved: Saved | undefined): { value: unknown; moved: { token: string; from: string; to: string; amount: bigint }[] } | null {
+  if (!saved) throw new Error("The page has no copy of this result.");
+  const returnValue = xdr.ScVal.fromXDR(saved.value, "base64"), events = saved.events.map((e) => xdr.ContractEvent.fromXDR(e, "base64"));
+  const { result } = xdr.TransactionResult.fromXDR(t.result, "base64").toJson() as { result: { tx_success?: { op_inner?: { invoke_host_function?: { success?: string } } }[] } };
+  if (result.tx_success?.[0].op_inner?.invoke_host_function?.success !== toHex(hash(new xdr.InvokeHostFunctionSuccessPreImage({ returnValue, events }).toXDR()))) return null;
+  const moved = events.flatMap((e) => {
+    const { topics, data } = (e.body as unknown as { v0: { topics: xdr.ScVal[]; data: xdr.ScVal } }).v0, [name, from, to] = topics.map(scValToNative);
+    return name === "transfer" ? [{ token: StrKey.encodeContract((e.contractId as unknown as { value: Uint8Array }).value), from, to, amount: BigInt(scValToNative(data)) }] : [];
+  });
+  return { value: scValToNative(returnValue), moved };
+}
 
 /** Runs code that another contract's entry names. That one can be swapped, so a claim about its hash fails. */
 export class Borrowed extends Error {}
@@ -109,7 +131,74 @@ async function errorCode(c: Chain, id: string): Promise<string | null> {
   }
 }
 
-export function claims({ deployment: d, census, replay }: Recorded): Claim[] {
+/** Null if a contract owns the recorded code and was created directly from it with these arguments. Otherwise what is wrong. */
+async function wrongCode(c: Chain, name: string, x: Made, args: readonly unknown[]): Promise<Finding | null> {
+  const { sha } = await codeOf(c, x.id);
+  if (sha !== x.wasm_sha256) return fail(`The ${name} ${x.id.slice(0, 5)}… runs ${sha.slice(0, 12)}…, not ${String(x.wasm_sha256).slice(0, 12)}….`);
+  if (!x.tx) throw new Error("The record doesn't name the transaction that created it.");
+  const made = await readCreation(c, x.tx);
+  return made.ok && made.contract === x.id && made.wasm === sha && String(made.args) === String(args) ? null : fail(`The ${name} ${x.id.slice(0, 5)}… was not created directly from this code for the right owner.`);
+}
+
+/** `min_collateral` of a pool while the lock is closed: the largest number a contract can store. */
+const CLOSED = 2n ** 127n - 1n;
+
+/** The lock, on its recorded pair of test pools. None if the record or one of the transactions is missing. */
+function lockClaims(r: LockRecord | null | undefined, results: Recorded["results"]): Claim[] {
+  const run = asDoor(r)?.run, both = ["The bad price stays", "Both sources are wrong"].map((s) => r?.story?.steps.find((x) => x.step.startsWith(s))?.tx.hash);
+  if (!r || !run?.loss || !both[0] || !both[1]) return [];
+  const { feed_a, feed_b, open_pool, door_pool, engine, door } = r.contracts, big = r.loans.length - 1, loan = r.loans[big], token = r.contracts[loan.token].id;
+  const tx = (label: string, id: string): Link => ({ label, href: explorer("testnet", "tx", id) }), at = (label: string, id: string): Link => ({ label, href: explorer("testnet", "contract", id) });
+  const open = run.loans[big].open.tx.hash, refused = run.loans[big].door.tx.hash, loss = run.loss.tx.hash, jump = run.jump.tx.hash;
+  /** Reads one request for the recorded loan. `paid` is what left the pool for the borrower. Null if it was another request, or if the network's result isn't ours. */
+  const ask = async (c: Ctx, id: string, on: string, pool: string) => {
+    const t = await readTx(c.testnet, id), o = outcomeOf(t, results?.[id]), asked = t.args[3] as { address: string; amount: bigint; request_type: number }[] | undefined;
+    // Blend's request type 4 is a loan.
+    if (!o || !t.ok || t.contract !== on || t.fn !== "submit" || asked?.length !== 1 || asked[0].address !== token || String(asked[0].amount) !== loan.amount || asked[0].request_type !== 4) return null;
+    return { ledger: t.ledger, value: o.value as unknown[], moved: o.moved.length, paid: o.moved.filter((m) => m.token === token && m.from === pool && m.to === t.args[0]).reduce((n, m) => n + m.amount, 0n) };
+  };
+  const staged = async (c: Ctx, id: string, feed: string) => { const t = await readTx(c.testnet, id); return { ledger: t.ledger, bad: t.args[0] === true, ok: t.ok && t.fn === "stage" && t.contract === feed }; };
+  const other = fail("One of these transactions is not the one we wrote down, or its result on the network is not our copy."), tokens = `${int(Number(loan.amount) / 1e7)} test tokens`;
+  return [{
+    id: "lock-code", part: "lock", title: "The lock on testnet runs the code in our repository",
+    how: "Downloads the contract's own code, hashes it here and compares it with deployments/testnet-door.json. Then checks that it was created directly from that code, for the right owner and pool.",
+    links: [at("The lock", door.id), { label: "Published hash", href: "https://github.com/Dakshhhhh-ops/firebreak/blob/main/deployments/testnet-door.json" }],
+    check: async (c) => await wrongCode(c.testnet, "lock", door, [r.accounts.dao, door_pool.id, engine.id]) ?? pass(`It owns this code and was created directly from it: ${String(door.wasm_sha256).slice(0, 12)}….`),
+  }, {
+    id: "lock-closed", part: "lock", title: "The lock is in charge of its test pool now, and no loan can go past it",
+    how: "Asks the pool who its admin is, and how much a borrower's position has to be worth. While the lock is closed that is the largest number a contract can store, so the pool refuses every loan that doesn't come through the lock.",
+    links: [at("The pool", door_pool.id), at("The lock", door.id)],
+    check: async (c) => {
+      const [admin, config] = [await c.testnet.call(door_pool.id, "get_admin"), await c.testnet.call(door_pool.id, "get_config")];
+      if (!admin.ok || !config.ok) throw new Error("The pool did not answer.");
+      const mine = admin.value === door.id, closed = (config.value as { min_collateral: bigint }).min_collateral === CLOSED;
+      return { pass: mine && closed, detail: `Admin: ${mine ? "the lock" : String(admin.value).slice(0, 5) + "…"}. ${closed ? "To borrow past it, a position would have to be worth the largest number there is" : "The pool lends past it: the minimum is not at the largest number"}.` };
+    },
+  }, {
+    id: "lock-refused", part: "lock", title: `At the same false price, a loan of ${usd(loan.usd)} was paid without the lock and refused with it`,
+    how: "Reads the false price, the two equal requests and their results, and checks that both pools ask the same price source. The dollars count test tokens at normal prices. That nobody changed the price between the two loans is in our record and is not checked here.",
+    links: [tx("Paid without it", open), tx("Refused with it", refused), tx("The false price", jump)],
+    check: async (c) => {
+      const p = await staged(c, jump, feed_a.id), a = await ask(c, open, open_pool.id, open_pool.id), b = await ask(c, refused, door.id, door_pool.id);
+      if (!a || !b) return other;
+      const configs = [await c.testnet.call(open_pool.id, "get_config"), await c.testnet.call(door_pool.id, "get_config")];
+      if (!configs.every((x) => x.ok)) throw new Error("One of the pools did not answer.");
+      const same = configs.every((x) => x.ok && (x.value as { oracle: string }).oracle === feed_a.id), no = b.value[0] === "Refused" && b.value[2] === 2;
+      return { pass: same && p.ok && p.bad && p.ledger < a.ledger && a.ledger < b.ledger && String(a.paid) === loan.amount && no && !b.moved, detail: `Without the lock, ledger ${int(a.ledger)}: ${a.paid ? `${tokens} left the pool` : "nothing left the pool"}. With it, ledger ${int(b.ledger)}: ${no ? "refused, because the price is abnormal" : "not refused for its price"}, and ${b.moved ? "tokens moved" : "nothing moved"}. The false price came at ledger ${int(p.ledger)}.${same ? "" : " The two pools ask different price sources."}` };
+    },
+  }, {
+    id: "lock-loss", part: "lock", title: `Our known loss: with both price sources false, the lock paid out ${usd(loan.usd)}`,
+    how: "Reads the loan, its result, and the calls that wrote prices into both sources before it. That those prices were false is in our record and is not checked here. \"Passed\" means that the loss happened as we say.",
+    links: [tx("The loss", loss), tx("First source", both[0]), tx("Second source", both[1])],
+    check: async (c) => {
+      const a = await staged(c, both[0]!, feed_a.id), b = await staged(c, both[1]!, feed_b.id), l = await ask(c, loss, door.id, door_pool.id);
+      if (!l || !a.ok || !b.ok) return other;
+      return { pass: a.ledger < l.ledger && b.ledger < l.ledger && l.value[0] === "Done" && String(l.paid) === loan.amount, detail: `${l.paid ? `${tokens} left the pool` : "Nothing left the pool"} through the lock at ledger ${int(l.ledger)}. The two sources were written at ledgers ${int(a.ledger)} and ${int(b.ledger)}.` };
+    },
+  }];
+}
+
+export function claims({ deployment: d, census, replay, lock, results }: Recorded): Claim[] {
   // Several claims are about one read of the same pool.
   let read: Promise<PoolRow> | undefined;
   const fixed = (c: Ctx) => (read ??= checkPool(c.mainnet, FIXED, []).then((r) => {
@@ -119,10 +208,10 @@ export function claims({ deployment: d, census, replay }: Recorded): Claim[] {
   const then = census?.pools.find((p) => p.id === FIXED)?.money;
   const tx = (label: string, hash: string, net: "public" | "testnet" = "testnet"): Link => ({ label, href: explorer(net, "tx", hash) });
   const at = (label: string, id: string, net: "public" | "testnet" = "testnet"): Link => ({ label, href: explorer(net, id.startsWith("C") ? "contract" : "account", id) });
-  const out: Claim[] = [];
+  const out = lockClaims(lock, results);
 
   if (then) out.push({
-    id: "size", net: "mainnet", title: `The largest working Blend pool, FixedV2.1, has borrowing on and about ${usdShort(then.supplied_usd)} supplied`,
+    id: "size", part: "mainnet", title: `The largest working Blend pool, FixedV2.1, has borrowing on and about ${usdShort(then.supplied_usd)} supplied`,
     how: `Reads the pool now. Passes if borrowing is on and the amount is within 20% of what we wrote down at ledger ${int(then.ledger)}. "Largest" is from our census and is not checked here.`,
     links: [at("The pool", FIXED, "public")],
     check: async (c) => {
@@ -132,7 +221,7 @@ export function claims({ deployment: d, census, replay }: Recorded): Claim[] {
       return { pass: p.status <= 1 && Math.abs(p.money.supplied_usd / then.supplied_usd - 1) <= 0.2, detail: text };
     },
   }, {
-    id: "route", net: "mainnet", title: "4 of its owners' 7 signatures could install Firebreak",
+    id: "route", part: "mainnet", title: "4 of its owners' 7 signatures could install Firebreak",
     how: "Reads the pool's admin contract, the hash of its code, who owns it, and that account's keys. It shows what is possible, not that the owners want it.",
     links: [at("The admin contract", "CDGQFAOSQXRZEEVAXL4CIWNJZJINYOHYRGFRUCWSNIMW2LBOVLUC3CPK", "public"), at("Its owner", "GBCAS7XIGDRZY4BMABJMGGW7J3YTITRRV5BTEMFQE5ZZSSVWHHX2ZSS4", "public")],
     check: async (c) => {
@@ -143,7 +232,7 @@ export function claims({ deployment: d, census, replay }: Recorded): Claim[] {
   });
 
   out.push({
-    id: "byhand", net: "mainnet", title: "Its owners set the pool's status by hand twice in November 2026",
+    id: "byhand", part: "mainnet", title: "Its owners set the pool's status by hand twice in November 2026",
     how: "Reads both transactions, checks what they call, and checks each signature against the owner account's keys.",
     links: OWNER_RECORD.calls.map((x) => tx(dateTime(Date.parse(x.at) / 1000), x.hash, "public")),
     check: async (c) => {
@@ -156,7 +245,7 @@ export function claims({ deployment: d, census, replay }: Recorded): Claim[] {
       return pass(`${said.join(". ")}. Status 0 is Active, which allows borrowing. Why they did it is not in the record. By our history of the pool, Blend's own rule had stopped new loans hours before each call. This check doesn't look at that.`);
     },
   }, {
-    id: "oracle", net: "mainnet", title: "A Blend pool's price source can't be changed after it is created",
+    id: "oracle", part: "mainnet", title: "A Blend pool's price source can't be changed after it is created",
     how: "Downloads the code of FixedV2.1, hashes it here, and lists what each function takes. That update_pool leaves the price source alone inside is from Blend's source code, which this check can't run.",
     links: [at("The pool", FIXED, "public"), { label: "Blend's source", href: "https://github.com/blend-capital/blend-contracts-v2/blob/main/pool/src/pool/config.rs" }],
     check: async (c) => {
@@ -172,7 +261,7 @@ export function claims({ deployment: d, census, replay }: Recorded): Claim[] {
   if (replay) {
     const loans = borrowsOf(replay);
     out.push({
-      id: "february", net: "mainnet", title: `On 22 February 2026 three loans took about ${usdShort(replay.borrowed_usd_without_firebreak)} from the YieldBlox pool`,
+      id: "february", part: "mainnet", title: `On 22 February 2026 three loans took about ${usdShort(replay.borrowed_usd_without_firebreak)} from the YieldBlox pool`,
       how: "Reads the three transactions and the amounts that left the pool. The dollar value uses the pool's prices of that night and is ours.",
       links: loans.map((l, i) => tx(`Loan ${i + 1}`, l.tx, "public")),
       check: async (c) => {
@@ -205,22 +294,19 @@ export function claims({ deployment: d, census, replay }: Recorded): Claim[] {
   };
 
   out.push({
-    id: "code", net: "testnet", title: "The emergency stop on testnet runs the code in our repository",
+    id: "code", part: "testnet", title: "The emergency stop on testnet runs the code in our repository",
     how: "For both emergency stops and their policy engines: downloads the contract's own code, hashes it here and compares it with deployments/testnet.json. Fails if a contract borrows its code. Then checks that each one was created directly from that code, with the right owner, so nobody could hide anything in it first.",
     links: [at("Emergency stop", k.guardian.id), at("Policy engine", k.policy_engine.id), { label: "Published hashes", href: "https://github.com/Dakshhhhh-ops/firebreak/blob/main/deployments/testnet.json" }],
     check: async (c) => {
       const dao = d.accounts.dao;
       for (const [name, x, args] of [["emergency stop", d.contracts.guardian, [dao, null]], ["engine", d.contracts.policy_engine, [dao, d.contracts.guardian.id]], ["emergency stop", k.guardian, [multisig.account, null]], ["engine", k.policy_engine, [multisig.account, k.guardian.id]]] as const) {
-        const { sha } = await codeOf(c.testnet, x.id);
-        if (sha !== x.wasm_sha256) return fail(`The ${name} ${x.id.slice(0, 5)}… runs ${sha.slice(0, 12)}…, not ${String(x.wasm_sha256).slice(0, 12)}….`);
-        if (!x.tx) throw new Error("The record doesn't name the transaction that created it.");
-        const made = await readCreation(c.testnet, x.tx);
-        if (!made.ok || made.contract !== x.id || made.wasm !== sha || String(made.args) !== String(args)) return fail(`The ${name} ${x.id.slice(0, 5)}… was not created directly from this code for the right owner.`);
+        const wrong = await wrongCode(c.testnet, name, x, args);
+        if (wrong) return wrong;
       }
       return pass(`All four own this code and were created directly from it: emergency stop ${String(k.guardian.wasm_sha256).slice(0, 12)}…, engine ${String(k.policy_engine.wasm_sha256).slice(0, 12)}….`);
     },
   }, {
-    id: "same", net: "testnet", title: "Our test pool and its admin contract run the same code as FixedV2.1 and its admin contract",
+    id: "same", part: "testnet", title: "Our test pool and its admin contract run the same code as FixedV2.1 and its admin contract",
     how: "Reads each contract's own entry on both networks and compares the code hashes. Fails if one of them borrows its code.",
     links: [at("Test pool", k.pool.id), at("Test admin contract", k.status_admin.id), at("FixedV2.1", FIXED, "public")],
     check: async (c) => {
@@ -231,7 +317,7 @@ export function claims({ deployment: d, census, replay }: Recorded): Claim[] {
     },
   });
   needs({ calm: find(main, /^Trigger at a normal price/) }, (x) => ({
-    id: "calm", net: "testnet", title: "At a normal price, pulling the emergency stop was refused",
+    id: "calm", part: "testnet", title: "At a normal price, pulling the emergency stop was refused",
     how: "Reads the transaction: someone called trigger, and it failed.", links: [tx("The refused call", x.calm)],
     check: async (c) => {
       const t = await readTx(c.testnet, x.calm), code = await errorCode(c.testnet, x.calm);
@@ -239,7 +325,7 @@ export function claims({ deployment: d, census, replay }: Recorded): Claim[] {
     },
   }));
   needs({ freeze: h.freeze }, (x) => ({
-    id: "outsider", net: "testnet", title: "Someone who is not an owner stopped the pool",
+    id: "outsider", part: "testnet", title: "Someone who is not an owner stopped the pool",
     how: "Reads the transaction and checks that neither the owner account nor any of its 7 keys sent or signed it. That the price was bad at that moment is in our record and is not checked here.", links: [tx("The stop", x.freeze)],
     check: async (c) => {
       const t = await readTx(c.testnet, x.freeze), { keys } = await keysOf(c.testnet, multisig.account), owners = [...t.envelopeSigners(keys), ...t.authSigners(keys)];
@@ -247,7 +333,7 @@ export function claims({ deployment: d, census, replay }: Recorded): Claim[] {
     },
   }));
   needs({ freeze: h.freeze, loan: h.loan, recover: h.recover }, (x) => ({
-    id: "loan", net: "testnet", title: "While the pool was stopped, a new loan was refused",
+    id: "loan", part: "testnet", title: "While the pool was stopped, a new loan was refused",
     how: "Reads the loan request and checks that it failed between the stop and the reopening.", links: [tx("The refused loan", x.loan), tx("The stop", x.freeze)],
     check: async (c) => {
       const [a, t, b, code] = await Promise.all([readTx(c.testnet, x.freeze), readTx(c.testnet, x.loan), readTx(c.testnet, x.recover), errorCode(c.testnet, x.loan)]);
@@ -256,7 +342,7 @@ export function claims({ deployment: d, census, replay }: Recorded): Claim[] {
     },
   }));
   needs({ freeze: h.freeze, withdraw: h.withdraw, repay: h.repay, recover: h.recover }, (x) => ({
-    id: "exit", net: "testnet", title: "While it was stopped, people could still withdraw and repay",
+    id: "exit", part: "testnet", title: "While it was stopped, people could still withdraw and repay",
     how: "Reads both transactions and checks that they went through between the stop and the reopening.", links: [tx("Withdrawal", x.withdraw), tx("Repayment", x.repay)],
     check: async (c) => {
       const [a, w, r, b] = await Promise.all([x.freeze, x.withdraw, x.repay, x.recover].map((id) => readTx(c.testnet, id)));
@@ -266,7 +352,7 @@ export function claims({ deployment: d, census, replay }: Recorded): Claim[] {
     },
   }));
   needs({ three: h.three, four: h.four }, (x) => ({
-    id: "signatures", net: "testnet", title: "Three owner signatures can't hand over control. Four can",
+    id: "signatures", part: "testnet", title: "Three owner signatures can't hand over control. Four can",
     how: "Reads the same hand-over sent twice and counts the owner signatures in each one that are really valid.", links: [tx("With three, refused", x.three), tx("With four, accepted", x.four)],
     check: async (c) => {
       const { keys, needed } = await keysOf(c.testnet, multisig.account), a = await readTx(c.testnet, x.three), b = await readTx(c.testnet, x.four);
@@ -276,7 +362,7 @@ export function claims({ deployment: d, census, replay }: Recorded): Claim[] {
     },
   }));
   needs({ back: h.back }, (x) => ({
-    id: "back", net: "testnet", title: "The owners took control back, and have it now",
+    id: "back", part: "testnet", title: "The owners took control back, and have it now",
     how: "Reads the transaction, then asks the admin contract who owns it at this moment.", links: [tx("Taking it back", x.back), at("The admin contract", k.status_admin.id)],
     check: async (c) => {
       const t = await readTx(c.testnet, x.back), now = await c.testnet.call(k.status_admin.id, "get_owner");

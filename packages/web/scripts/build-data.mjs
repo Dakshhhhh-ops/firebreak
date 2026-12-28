@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { fileURLToPath } from "node:url";
+import { xdr } from "@stellar/stellar-sdk";
 import { reducePoolLog } from "./pool-log.mjs";
 import { countRace } from "./race-counts.mjs";
 
@@ -48,6 +49,7 @@ write("race", countRace(json("eval/race.json")));
 write("deployment", json("deployments/testnet.json"));
 write("story", { ...await storyFacts(), needs: await whoNeedsIt() });
 write("door", doorRecord());
+write("lockresults", lockResults());
 write("switch", json("deployments/testnet-switch.json")?.story ?? null);
 write("attacklog", json("eval/attack-log/summary.json"));
 write("census", latest ? { file: snapshots + latest, ...json(snapshots + latest) } : null);
@@ -91,7 +93,8 @@ async function whoNeedsIt() {
   const { count, checked } = (await import(new URL(`../../../${script}`, import.meta.url))).compute(), { read_at, pools } = json(dir + file);
   return {
     usd: count.main.usd, returned: count.main.returned_usd, protocols: count.main.protocols, cases: count.main.cases, largest: checked.all.cases, refused: checked.refused.cases,
-    read_at, pools: pools.map(({ name, lends, lock }) => ({ name, lends, lock })),
+    // On Precept's code a small lock would fit, but docs/DOOR.md says what it costs the owners, and that we don't recommend it.
+    read_at, pools: pools.map(({ name, lends, lock, code }) => ({ name, lends, lock: code === "Precept" && lock === "door+switch" ? "not advised" : lock })),
     // The check page offers these: every opened pool on Blend's own code, and any other that lends.
     picks: pools.filter((p) => p.code === "Blend v2" || p.lends).map(({ name, id, code }) => ({ name, id, code })),
   };
@@ -101,6 +104,16 @@ async function whoNeedsIt() {
 function doorRecord() {
   const d = json("deployments/testnet-door.json");
   return d && { ...d, transactions: undefined };
+}
+
+/** What February's largest loan returned and moved: without the lock, with it, and when both price sources were false. The proof page compares it with the network's hash. */
+function lockResults() {
+  const d = json("deployments/testnet-door.json"), last = d && d.loans.length - 1, pools = d && ["open_pool", "door"].map((n) => d.contracts[n].id);
+  const steps = d?.story?.steps.filter((s) => (s.loan === last && pools.includes(s.tx.on)) || s.step.startsWith("A LOSS"));
+  return steps ? Object.fromEntries(steps.map(({ tx: { hash } }) => {
+    const { operations, sorobanMeta } = xdr.TransactionMeta.fromXDR(json(`deployments/evidence/${hash}.json`).resultMetaXdr, "base64").v4;
+    return [hash, { value: sorobanMeta.returnValue.toXDR("base64"), events: operations.flatMap((o) => o.events).map((e) => e.toXDR("base64")) }];
+  })) : null;
 }
 
 /** The facts of 22 February that the replay file doesn't hold: the purchase that moved the price, and when borrowing stopped. */

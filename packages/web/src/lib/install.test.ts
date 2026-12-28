@@ -4,6 +4,7 @@ import { Chain } from "../../../census/src/chain";
 import { type PriceSource, priceSources } from "../../../census/src/prices";
 import { replayTransport } from "../../../census/src/transport";
 import { policyProblems } from "../../../sdk/src/policy";
+import { NO_FEED } from "../pages/WhoNeedsIt";
 import censusJson from "../generated/census.json";
 import thresholdsJson from "../generated/thresholds.json";
 import fixedJson from "../generated/fixed.json";
@@ -32,6 +33,15 @@ test("exports a policy the contract takes for every asset it can read", async ()
     }
   }
   expect(names).toEqual({ FixedV2: "XLM USDC EURC", "FixedV2.1": "XLM USDC EURC", YieldBloxV2: "XLM EURC AQUA USTRY CETES", Orbit: "XLM USTRY CETES", Forex: "XLM", Etherfuse: "XLM USDC CETES USTRY TESOURO" });
+});
+
+test("the start page names every pool that lends a token with a fixed price", async () => {
+  const names = [...readFileSync(new URL("../../../../eval/real-loans/recompute.ts", import.meta.url), "utf8").matchAll(/name: "([^"]+)",.* fixed: \["/g)].map((m) => m[1]);
+  for (const p of census.pools.slice(0, 6)) {
+    const fixed = (await priceSources(recorded, p.oracle!, p.reserves)).filter((s) => s.kind === "fixed").map((s) => s.asset);
+    if (p.reserves.some((r) => fixed.includes(r.asset) && r.l_factor! > 0)) names.push(p.name);
+  }
+  expect(names.sort()).toEqual([...NO_FEED].sort());
 });
 
 test("FixedV2.1 gets a second price for XLM only, at 690", async () => {
