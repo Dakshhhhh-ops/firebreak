@@ -97,11 +97,11 @@ export function page(s: AttackSummary): string {
   ].join('\n');
 }
 
-/** `door_total` as a picture for the README, so that its first screen waits for no other website. */
-export const badge = (s: AttackSummary) => `<svg xmlns="http://www.w3.org/2000/svg" width="422" height="26" role="img" aria-label="Attacks on the pool with the price door: ${s.door_total}">
+/** A count as a picture for the README, so that its first screen waits for no other website. */
+export const badge = (what: string, count: string) => `<svg xmlns="http://www.w3.org/2000/svg" width="422" height="26" role="img" aria-label="${what}: ${count}">
   <rect width="422" height="26" rx="4" fill="#4d5d6c"/>
   <path d="M264 0h154a4 4 0 0 1 4 4v18a4 4 0 0 1-4 4H264z" fill="#13212e"/>
-  <g fill="#fff" font-family="Segoe UI,Helvetica Neue,Helvetica,Arial,sans-serif" font-size="14" text-anchor="middle"><text x="132" y="18">Attacks on the pool with the price door</text><text x="343" y="18" font-weight="700">${s.door_total}</text></g>
+  <g fill="#fff" font-family="Segoe UI,Helvetica Neue,Helvetica,Arial,sans-serif" font-size="14" text-anchor="middle"><text x="132" y="18">${what}</text><text x="343" y="18" font-weight="700">${count}</text></g>
 </svg>
 `;
 
@@ -206,7 +206,7 @@ async function main(): Promise<void> {
   if (!s) return console.log('no round in the log yet');
   if (o.json) writeFileSync(o.json, JSON.stringify(s, null, 1) + '\n');
   if (o.md) writeFileSync(o.md, page(s));
-  if (o.svg) writeFileSync(o.svg, badge(s));
+  if (o.svg) writeFileSync(o.svg, badge('Attacks on the pool with the price door', s.door_total));
   console.log(page(s));
 }
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();

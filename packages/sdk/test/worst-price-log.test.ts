@@ -7,16 +7,18 @@ const ways = ['one_loan', 'flash_loan', 'collateral_out'] as const, id = (name: 
 /** A round as it should go: the present lock pays all three, the new one fails them with its error 8. */
 const round = (at = '2026-12-28T15:00:00Z', change: (a: Attack) => Partial<Attack> = () => ({})): Round => ({
   type: 'round', at, by: 'test', new_lock: 'NEW_LOCK', wasm_sha256: { present: 'old', new: 'new' }, ledgers: [1, 9], seconds: 60, disturbed: null,
-  prices: { normal: [], false: ['falseA', 'falseB'], restored: ['trueA', 'trueB'] },
-  attacks: LOCKS.flatMap((lock) => ways.map((way): Attack => { const a = { lock, way, wallet: `${lock} ${way}`, tx: `${lock}-${way}`, answer: lock === 'present' ? 'Done' : 'contract #8', paid: lock === 'present', usd: lock === 'present' ? 1000 : 0 }; return { ...a, ...change(a) }; })),
+  prices: { normal: ['honestA', 'honestB'], false: ['falseA', 'falseB'], restored: ['trueA', 'trueB'] },
+  past: { rounds: 19, honest: 19, minutes: 95 },
+  attacks: LOCKS.flatMap((lock) => ways.map((way): Attack => { const a = { lock, way, wallet: `${lock} ${way}`, tx: `${lock}-${way}`, answer: lock === 'present' ? 'Done' : 'contract #8', paid: lock === 'present', got: lock === 'present' ? '612.49 XLM' : '', usd: lock === 'present' ? 1000 : 0 }; return { ...a, ...change(a) }; })),
   honest: [{ lock: 'new', what: 'leaves while the prices are false', wallet: 'user', tx: 'leave', answer: 'Done', worked: true }],
-  balances: LOCKS.flatMap((lock) => (['token_usdc', 'collateral'] as const).flatMap((token) => (['before', 'after'] as const).map((when): Balance => ({ lock, token, when, tx: `${lock} ${token} ${when}`, amount: '' })))),
+  balances: LOCKS.flatMap((lock) => (['token_xlm', 'collateral'] as const).flatMap((token) => (['before', 'after'] as const).map((when): Balance => ({ lock, token, when, tx: `${lock} ${token} ${when}`, amount: '' })))),
 });
-const sudden = [BAD, ...Array<bigint>(19).fill(NORMAL)];
-const call = (on: string, at: number, more: Partial<Seen> = {}): Seen => ({ wallet: '', on, asked: '', ok: true, answer: 'Done', at, usd: 0, wrote: [], ...more });
+const rounds = (...prices: bigint[]) => prices.map((price, i) => ({ price, timestamp: BigInt(100_000 - 300 * i) })), honest = Array<bigint>(19).fill(NORMAL), sudden = rounds(BAD, ...honest);
+const call = (on: string, at: number, more: Partial<Seen> = {}): Seen => ({ wallet: '', on, asked: '', ok: true, answer: 'Done', at, got: '', usd: 0, wrote: [], ...more });
 const network = (r: Round) => new Map<string, Seen | null>([
+  ['honestA', call('FEED_A', 5, { wrote: rounds(NORMAL, ...honest) })], ['honestB', call('FEED_B', 6, { wrote: rounds(NORMAL, ...honest) })],
   ['falseA', call('FEED_A', 20, { asked: 'stage [true]', wrote: sudden })], ['falseB', call('FEED_B', 21, { asked: 'stage [true]', wrote: sudden })], ['trueA', call('FEED_A', 50)], ['trueB', call('FEED_B', 51)],
-  ...r.attacks.map((a): [string, Seen] => [a.tx!, call(id(`${a.lock}_lock`), 30, { wallet: a.wallet, asked: a.way, ok: a.paid, answer: a.answer, usd: a.usd })]),
+  ...r.attacks.map((a): [string, Seen] => [a.tx!, call(id(`${a.lock}_lock`), 30, { wallet: a.wallet, asked: a.way, ok: a.paid, answer: a.answer, got: a.got, usd: a.usd })]),
   ['leave', call('NEW_LOCK', 40, { wallet: 'user' })],
   ...r.balances.map((b): [string, Seen] => [b.tx, call(id(b.token), b.when === 'before' ? 10 : 35, { wallet: id(`${b.lock}_pool`), asked: 'balance [..]', value: b.lock === 'present' && b.when === 'after' ? 400n : 1000n })]),
 ]);
@@ -25,23 +27,24 @@ describe('the check', () => {
   const after = (hash: string, change: Partial<Seen> | null) => { const r = round(), seen = network(r); return differences(r, seen.set(hash, change && { ...seen.get(hash)!, ...change }), id); };
   test('agrees with an honest log', () => { expect(differences(round(), network(round()), id)).toEqual([]); });
   test('fails if the new lock paid, also if the log says so itself', () => {
-    const r = round(undefined, (a) => (a.lock === 'new' && a.way === 'one_loan' ? { paid: true, usd: 1000, answer: 'Done' } : {}));
+    const r = round(undefined, (a) => (a.lock === 'new' && a.way === 'one_loan' ? { paid: true, got: '612.49 XLM', usd: 1000, answer: 'Done' } : {}));
     expect(differences(r, network(r), id)).toEqual(['LOSS: the new lock paid 1000 USD at a sudden false price, one_loan, new lock, new-one_loan']);
     expect(after('new-one_loan', { usd: 7 })).toContain('LOSS: the new lock paid 7 USD at a sudden false price, one_loan, new lock, new-one_loan');
   });
   test.each([
-    ['falseB', { wrote: Array<bigint>(20).fill(BAD) }, 'feed B was not suddenly false'], ['falseA', { asked: 'stage [false]' }, 'did not turn feed A false'],
+    ['falseB', { wrote: rounds(...Array<bigint>(20).fill(BAD)) }, 'feed B was not suddenly false'], ['falseA', { asked: 'stage [false]' }, 'did not turn feed A false'],
+    ['honestA', { wrote: rounds(NORMAL) }, 'did not give feed A 20 honest rounds before the attack'], ['falseA', { wrote: rounds(BAD, ...honest.slice(9)) }, "about the feed's past"],
     ['new-one_loan', { asked: 'a smaller loan' }, 'is not the same request'], ['new-one_loan', { ok: true }, 'is not a failed transaction'], ['new-one_loan', { answer: 'contract #1205' }, 'the log says "contract #8"'],
     ['new-flash_loan', { at: 19 }, 'did not come while every source was false'], ['new-flash_loan', { at: 55 }, 'did not come while every source was false'], ['new-flash_loan', { on: 'PRESENT_LOCK' }, 'to PRESENT_LOCK'], ['present-one_loan', null, 'is not on the ledger'],
-    ['new token_usdc after', { value: 999n }, 'held 1 units less of token_usdc'], ['new collateral before', { at: 33 }, 'does not say what the pool with the new lock held before'], ['leave', { at: 60 }, 'did not come while every source was false'],
+    ['new token_xlm after', { value: 999n }, 'held 1 units less of token_xlm'], ['present-one_loan', { got: '5 XLM' }, 'the token transfers say "5 XLM"'], ['new collateral before', { at: 33 }, 'does not say what the pool with the new lock held before'], ['leave', { at: 60 }, 'did not come while every source was false'],
   ] as const)('sees that %s is not what the log says: %o', (hash, change, found) => { expect(after(hash, change).join()).toContain(found); });
 });
 
 test('a debt that the collateral does not cover at the true price is a loss, whoever has it', () => {
-  const rec = { loans: [{}, {}, { usd: 160, amount: '10000000000' }], prices: { normal: 1.057, bad: 106.74 } } as unknown as Parameters<typeof shortfall>[0], units = (x: number) => BigInt(x * 1e7);
-  expect(shortfall(rec, { collateral: [[2, units(153)]], liabilities: [[0, units(10)]] })).toBeLessThan(0);
-  expect(shortfall(rec, { collateral: [[2, units(153)]], liabilities: [[0, units(1000)]] })).toBeGreaterThan(900);
-  expect(shortfall(rec, { collateral: [[2, units(3)]], liabilities: [[1, units(100)]] })).toBeGreaterThan(10);
+  const rec = { loans: [{ usd: 160, amount: '10000000000' }], prices: { normal: 1.057, bad: 106.74 } } as unknown as Parameters<typeof shortfall>[0], units = (x: number) => BigInt(x * 1e7);
+  expect(shortfall(rec, { collateral: [[1, units(1.53)]], liabilities: [[0, units(8)]] })).toBeLessThan(0);
+  expect(shortfall(rec, { collateral: [[1, units(1.53)]], liabilities: [[0, units(612)]] })).toBeGreaterThan(90);
+  expect(shortfall(rec, { collateral: [[1, units(0.03)]], liabilities: [[0, units(5)]] })).toBeGreaterThan(0.5);
   expect(shortfall(rec, { collateral: [], liabilities: [] })).toBe(0);
 });
 
@@ -52,7 +55,7 @@ describe('the count', () => {
     expect(s.ways.map((w) => [w.present.paid, w.new.paid, w.new.refused, w.new.other])).toEqual([[2, 1, 1, 0], [2, 0, 1, 1], [2, 0, 2, 0]]);
     expect(s).toMatchObject({ rounds: 2, unfinished: 0, honest: { new: { asked: 2, worked: 2 } } });
     // The links are those of the round in which all three were refused.
-    expect(page(s)).toContain('tx/present-one_loan) | [failed, error 8](https://stellar.expert/explorer/testnet/tx/new-one_loan)');
+    expect(page(s)).toContain('tx/present-one_loan) ([on Horizon](https://horizon-testnet.stellar.org/transactions/present-one_loan/effects)) | [failed](https://stellar.expert/explorer/testnet/tx/new-one_loan)');
   });
   test('a round whose job was stopped is shown, a half-written line is not read, and an empty log says nothing', () => {
     expect(count(file(start(first), start(second), round(second)), late)).toMatchObject({ rounds: 1, unfinished: 1, disturbed_rounds: [{ at: first }] });

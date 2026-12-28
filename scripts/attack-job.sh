@@ -8,8 +8,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 export GIT_TERMINAL_PROMPT=0
 minutes=${ATTACK_MINUTES:-330} every=${ATTACK_PUBLISH_SECONDS:-600}
-# The workflow and the script have the same name, and so has the branch, unless ATTACK_BRANCH names another one for a trial. ATTACK_NEXT=no: start no other job.
-name=${ATTACK_LOG:-attack-log} branch=${ATTACK_BRANCH:-${ATTACK_LOG:-attack-log}}
+# The workflow, the script and the branch have the same name. ATTACK_NEXT=no: start no other job.
+name=${ATTACK_LOG:-attack-log} branch=${ATTACK_LOG:-attack-log}
 remote=${ATTACK_REMOTE:-https://github.com/${GITHUB_REPOSITORY:-}}
 # The token goes to git through the environment, so it is in no command line and no file.
 if [[ $remote == https://github.com/* ]]; then
@@ -34,8 +34,7 @@ needed() {
 
 # Starts from the branch as it is now, adds this job's file, counts all files again and pushes.
 put() {
-  local log=$1 dir=$2 found=0 badge=()
-  if [[ $name == attack-log ]]; then badge=(--svg "$dir/badge.svg"); fi
+  local log=$1 dir=$2 found=0
   git init -q -b "$branch" "$dir" || return 1
   git ls-remote --exit-code --heads "$remote" "$branch" >/dev/null || found=$?
   if ((found == 0)); then
@@ -46,7 +45,7 @@ put() {
   mkdir -p "$dir/logs" && cp eval/forward/live-log/.gitattributes eval/forward/live-log/vercel.json "$dir" || return 1
   # Whole lines only: the next one may be half written.
   head -n "$(wc -l <"$log")" "$log" >"$dir/logs/$(basename "$log")" || return 1
-  env -u GH_TOKEN -u GIT_CONFIG_VALUE_0 node "scripts/$name.ts" count --logs "$dir" --json "$dir/summary.json" --md "$dir/README.md" "${badge[@]}" >/dev/null || echo "::warning::the count was not updated" >&2
+  env -u GH_TOKEN -u GIT_CONFIG_VALUE_0 node "scripts/$name.ts" count --logs "$dir" --json "$dir/summary.json" --md "$dir/README.md" --svg "$dir/badge.svg" >/dev/null || echo "::warning::the count was not updated" >&2
   git -C "$dir" add -A || return 1
   if git -C "$dir" diff --cached --quiet; then return 0; fi
   git -C "$dir" -c user.name="${ATTACK_AUTHOR:-github-actions[bot]}" -c user.email="${ATTACK_EMAIL:-41898282+github-actions[bot]@users.noreply.github.com}" \
