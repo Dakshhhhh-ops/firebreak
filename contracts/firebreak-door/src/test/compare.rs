@@ -1948,6 +1948,10 @@ impl<'a> Sim<'a> {
 /// PROPTEST_CASES=<n> and MODEL_STEPS=<n>, the most steps in a case.
 #[test]
 fn contracts_and_reference_agree_after_every_step() {
+    // The second program has the rules of Blend's own pool, not those of its forks.
+    if std::env::var_os("FIREBREAK_POOL").is_some() {
+        return;
+    }
     let number = |name, other| std::env::var(name).map_or(other, |n| n.parse().unwrap());
     let seed: u64 = number("PROPTEST_RNG_SEED", 1);
     let (count, steps) = (number("PROPTEST_CASES", 2), number("MODEL_STEPS", 60));

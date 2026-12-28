@@ -78,7 +78,9 @@ bash scripts/count-model-run.sh eval/model-runs/run-2.txt
 
 ## Would it notice a mistake?
 
-We put 89 known mistakes into the code, one at a time, and let only this comparison look: 100 cases for each, about 10,800 calls. 61 are in the door, 23 in the rule library, and five in the second program itself. It found 74, all five in the second program among them ([run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52187819041), on the code of the long run). To count them again: `node scripts/mutants/compare.ts`, with `PROPTEST_CASES=100 MODEL_STEPS=300`.
+We put 89 known mistakes into the code, one at a time, and let only this comparison look. 61 are in the door, 23 in the rule library, and five in the second program itself. With 100 cases for each, about 10,800 calls, it found 74, all five in the second program among them. It found the same 74 with [one seed](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52187819041) and with [another](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52210947960). A 75th, D51, needs a longer look: it was found with 1,000 cases. Earlier rounds, while the test did fewer different things, found 59, 71 and 74.
+
+The 14 others it can't find:
 
 | Missed | Why |
 |---|---|
@@ -86,6 +88,5 @@ We put 89 known mistakes into the code, one at a time, and let only this compari
 | C07, C11 | They need more than one second source |
 | D37 | With Blend it changes nothing: a request can't leave somebody with an asset it doesn't name |
 | D44 | It needs amounts that these tokens can't have |
-| D51 | Chance. It shows only if the pool was offered to the owner instead of the door, just before `install`. Of four rounds, two found it |
 
-Other tests in this repo catch each of these: [MUTANTS.md](MUTANTS.md).
+Other tests in this repo catch each of these: [MUTANTS.md](MUTANTS.md). To count again, on a copy, because it changes the code while it runs: `PROPTEST_CASES=100 MODEL_STEPS=300 node scripts/mutants/compare.ts`. With `PROPTEST_RNG_SEED=2` it is the other seed.
