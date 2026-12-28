@@ -59,3 +59,10 @@ From pages of this project: about 100 loans stayed open, 6 of them are refused b
 We don't change this file after the first run. If something doesn't work, a dated note goes below this line.
 
 ---
+
+**28 December 2026, 09:50 UTC, a change after we had seen one result.** Part 1 had run once with the line above: at 30, 60 and 95 minutes it refused 7 of 158 requests, at 15 minutes 5, all of them new loans by people at the very limit. Parts 2 to 4 had not run. Then the people who build the rule found a better form of it, for a reason that has nothing to do with this count: whoever lends and owes the same asset shouldn't be punished for its price.
+
+- **The rule now.** For each asset, first `net = collateral × collateral factor − debt ÷ liability factor`, in tokens. A surplus counts at the asset's lowest price of the window, a shortfall at its highest. The sum must not be below zero. That is the same as "covered at every mix of prices in the window". It never refuses more than the first form. `results.json` keeps the count for both, and the line that decides (5%) stays as it was.
+- **The window is what the engine reads:** at most 19 rounds before the newest, none older than 20 times five minutes. If the feed skipped rounds, there are fewer, and the lock accepts 9. We count how often there were fewer than 19. The shorter windows work in the same way.
+- **One more question.** One odd round lowers what honest people can borrow for the next 95 minutes, and today it stops loans for that round only. So we count, for each asset in the stored prices, the rounds more than 7.5% from the median of those before, and how many of them stood alone, which means that the rounds before and after it were within 7.5%.
+- **A price that climbs slowly** is only delayed by one window and not limited. Part 3 says so for each case.
