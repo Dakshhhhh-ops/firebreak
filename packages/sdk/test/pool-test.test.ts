@@ -21,6 +21,11 @@ describe('the settings file', () => {
     expect(t).toMatchObject({ code: 'blend-v2', collateral: 'XLM', loan: 'USDC', prices: { XLM: 1, USDC: 1 }, deposits: 200_000, feed: { kind: 'one source', max_age: null, max_jump_percent: 0 } });
     expect(notes).toHaveLength(4); // whatever we filled in is said
   });
+  test('fewer than 18 earlier prices are allowed here, with a warning', () => {
+    const notes = (min_history?: number) => readSettings(change((o) => { o.assets[0].price_rule.min_history = min_history; })).notes;
+    expect([notes(18), notes(17).length, notes().length]).toEqual([[], 1, 1]);
+    expect(notes()[0]).toMatch(/^Warning: min_history of XLM is not in the file, so it counts as 9. It should be 18/);
+  });
   test('every value has its line', () => {
     const text = '{\n  "a": { "b": [1,\n    { "c": "x, {y}: \\" ]" }\n  ] },\n  "d":\n    2\n}', lines = linesOf(text);
     expect(Object.fromEntries(lines)).toEqual({ '': 1, a: 2, 'a.b': 2, 'a.b.0': 2, 'a.b.1': 3, 'a.b.1.c': 3, d: 6 });

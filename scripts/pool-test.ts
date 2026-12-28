@@ -405,7 +405,7 @@ async function main(): Promise<void> {
   console.log(`A price test of the planned pool "${settings.pool.name}", on Stellar's test network. It costs nothing and touches no real pool.
 ${settings.assets.length} assets. Loans in ${test.loan} against ${test.collateral}. ${test.code === 'blend-v2' ? "Blend's own code" : "Our own copy of BLNT V3's code"}. The pool's price: ${feed.kind}.${plan.notes.map((n) => `\n${n}`).join('')}
 It takes ${8 + Math.round(more / 60)} to ${11 + Math.round(more / 60)} minutes. You can stop it with Ctrl+C and start it again with the same command: it goes on where it was.`);
-  if (args.includes('--check')) return console.log('The settings are fine. Nothing was sent.');
+  if (args.includes('--check')) return console.log('The file has no mistake. Nothing was sent.');
   await chain.assertTestnet();
   mkdirSync(FOLDER, { recursive: true });
   if (earlier) say('going on with the run that was interrupted');

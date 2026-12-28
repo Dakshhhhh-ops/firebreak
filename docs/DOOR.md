@@ -179,7 +179,7 @@ The addresses go to `deployments/new-pool.json`. No key is kept, so nobody can g
 
 ```sh
 node scripts/new-pool.ts --plan                # examples/new-pool.json, a pool with XLM, USDC and EURC
-node scripts/new-pool.ts --plan my-pool.json   # your own copy of that file
+node scripts/new-pool.ts --plan my-pool.json   # your own copy of that file. It refuses two settings that the contracts take, see Limits
 ```
 
 The example has 22 calls: 15 by the owner, one by whoever pays the insurance, and six that anyone may send. Nobody can borrow before the last one, and by then the lock is in charge. The test run makes the same calls in the same order, but for XLM and USDC only, and it skips an upload if the network has the code already.
@@ -402,6 +402,11 @@ The request adds collateral, borrows two assets and takes collateral out, on the
 - **It is only as good as the two sources.** Two feeds that are wrong together pass. Then only the ceiling is left. In [our test with the real price contracts](../eval/second-sources/README.md#a-feed-that-climbs-and-two-that-climb-together) both climb by 10% a round, and the lock pays from the fourth round on for XLM, up to the ceiling, and two hours later the same again.
 - **Whoever moves only one of the two sources stops loans.** People in debt who touch that asset can't borrow or take collateral out for as long as the two disagree. Deposits, repayments, ending one's own liquidation and leaving without a debt go on.
 - **Eight assets at most.** The policy engine holds eight policies per pool, and the lock refuses an asset without one. Eight in one request fit into a transaction with our light test feeds. We haven't measured that with real price contracts, which need more memory. People in debt can't use a ninth asset. If they hold it as collateral, their only way out is to pay everything back.
+- **Whoever sets the pool up can choose badly, and the contracts don't stop it.** Two settings matter most, and neither the lock nor the policy engine enforces them:
+  - **`min_history` should be 18.** It says how many of the 19 earlier prices have to be there before the lock judges. The engine takes any number from 1 to 19. With 9, ten false prices in a row were enough in our test when ten or more earlier ones were missing, with 18 it took 19 ([the table](WORST-PRICE.md#rounds-that-are-missing)).
+  - **The collateral factor has to be below 100%.** The next point says why.
+
+  Only our tools look at them. `new-pool.ts --plan` refuses both, the first unless you add `--accept-short-history`. `pool-test.ts` refuses the second and warns about the first. Whoever calls the contracts without these tools gets no warning. Anybody can read both numbers on the network: `policy` on the engine, and `get_reserve` on the pool.
 - **Never set a collateral factor of 100% with the lock.** Then a high enough false price of the pool's own source lets anybody borrow, straight at the pool and through the lock. The second source, the ceiling and [the worst-price rule](WORST-PRICE.md) don't stop it. The more tokens somebody brings, the lower that price can be: with 100,000 of them it was about 17 quintillion dollars each. At 75% and 99% the same prices got nothing. The lock doesn't look at this number, neither at `install` nor at `set_rule`. **So before you install it on a pool that is already open, check the factor of every asset.** The highest we found on mainnet was 95%, on [27 December 2026](../packages/census/snapshots/census-2026-12-27.json). `new-pool.ts` refuses 100%. The test is [`collateral_that_counts_in_full_opens_the_pool`](../contracts/firebreak-door/src/test/attacks.rs).
 - **Very large amounts of a token with 18 decimals don't fit.** With more than 170 million such tokens in one position the lock's arithmetic fails, and that person can only repay everything and leave. Stellar's own assets have 7 decimals and don't get there.
 - **Anybody can use up the ceiling** and block others for one to two hours, for little more than fees ([above](#using-it-up-on-purpose)).

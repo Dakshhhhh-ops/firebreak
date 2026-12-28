@@ -26,6 +26,13 @@ export interface Feed {
   /** As the pool's own price will have them. min_collateral counts in them. */
   decimals: number;
 }
+/** What the worst-price rule needs of the 19 earlier prices (docs/WORST-PRICE.md, "Rounds that are missing"). The contracts take any number from 1 to 19. */
+const ENOUGH_HISTORY = 18;
+/** What is weak about fewer, or nothing. A file that doesn't say counts as 9, as in `doorPolicy`. */
+export function shortHistory({ symbol, price_rule: { min_history: n } }: Settings['assets'][number]): string {
+  if ((n ?? 9) >= ENOUGH_HISTORY) return '';
+  return `min_history of ${symbol} is ${n ?? 'not in the file, so it counts as 9'}. It should be ${ENOUGH_HISTORY}. With 9, ten false prices in a row were enough in our test when ten or more earlier ones were missing. With ${ENOUGH_HISTORY} it took 19. The contracts don't check this.`;
+}
 export interface Plan { settings: Settings; test: TestSettings; notes: string[] }
 
 /** The line on which each value of a JSON text stands, by its path, e.g. `assets.0.reserve`. */
@@ -122,6 +129,7 @@ export function readSettings(text: string): Plan {
   const settings = raw as Settings, prices: Record<string, number> = { ...raw.test?.prices };
   for (const symbol of [collateral, loan]) if (prices[symbol] === undefined) (prices[symbol] = 1), notes.push(`Your file has no price for ${symbol}, so one counts as $1.`);
   const lent = settings.assets.find((a) => a.symbol === loan)!;
+  for (const weak of settings.assets.map(shortHistory)) if (weak) notes.push(`Warning: ${weak}`);
   if (raw.test?.deposits === undefined) notes.push(`Your file has no deposits, so we took 20 times the hourly ceiling of ${loan}.`);
   if (!raw.test?.feed) notes.push('Your file does not say how your price feed works, so we took one source without any limit of its own.');
   const feed: Feed = { kind: 'one source', max_age: majority ? 600 : null, max_jump_percent: 0, max_gap_percent: 6.9, decimals: 14, ...raw.test?.feed };
