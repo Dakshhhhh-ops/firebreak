@@ -132,14 +132,19 @@ export function addUp(texts: string[], reasons: Reason[], proofs: string[] = [])
         row.planted++;
         if (l.fate === 'missed') {
           const why = reasons.find((r) => r.target === name && r.mistake === l.mistake);
-          if (!built(name, l.mistake)) row.not_in_this_build++;
-          else if (why) {
+          // Without its proof a "same" is a miss like any other.
+          const proof = proven.find(([h, ...all]) => h.target === `same-${name}` && all.some((x) => x.mistake === l.mistake && x.fate === 'missed'));
+          if (why && !proof) { used.add(why); wrong.push(`${name}: no proof that this changes nothing, so it counts as missed: ${l.mistake}`); }
+          if (!built(name, l.mistake)) {
+            row.not_in_this_build++;
+            // Some other build has to have it, or nobody would ever count it.
+            if (!parts.some(([h, ...all]) => h.target !== name && all.some((x) => x.mistake === l.mistake && built(h.target, x.mistake)))) wrong.push(`${name}: in no build that was counted: ${l.mistake}`);
+          }
+          else if (why && proof) {
             used.add(why);
             row.same++;
             explained.push({ mistake: l.mistake, reason: why.reason });
-            const proof = proven.find(([h, ...all]) => h.target === `same-${name}` && all.some((x) => x.mistake === l.mistake && x.fate === 'missed'));
-            if (!proof) wrong.push(`${name}: no proof that this changes nothing: ${l.mistake}`);
-            else if (Object.entries(proof[0].source).some(([f, hash]) => source[f] !== hash)) wrong.push(`${name}: the proof is about other code: ${l.mistake}`);
+            if (Object.entries(proof[0].source).some(([f, hash]) => source[f] !== hash)) wrong.push(`${name}: the proof is about other code: ${l.mistake}`);
           } else {
             row.missed++;
             nobody.push(l.mistake);

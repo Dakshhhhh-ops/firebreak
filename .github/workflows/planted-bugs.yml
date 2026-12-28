@@ -72,7 +72,11 @@ jobs:
           cargo mutants ${{ matrix.args }} --shard ${{ matrix.part }}/${{ matrix.parts }} --in-place --no-shuffle \
             --test-tool nextest --timeout-multiplier 4 --minimum-test-timeout 180 -C=--locked -o "$RUNNER_TEMP" \
             --caught --unviable || code=$?
-          case $code in 0|2|3) ;; *) exit $code ;; esac
+          case $code in
+            0|2|3) ;;
+            4) echo "BROKEN, not a result: the tests fail without any mistake. No mistake was planted." | tee -a "$GITHUB_STEP_SUMMARY"; exit 4 ;;
+            *) echo "BROKEN, not a result: the tool stopped with code $code." | tee -a "$GITHUB_STEP_SUMMARY"; exit $code ;;
+          esac
           git --no-pager diff --stat --exit-code # every mistake is out again
           node scripts/planted-bugs/count.ts part ${{ matrix.target }} ${{ matrix.part }} "$RUNNER_TEMP/mutants.out" > part.jsonl
           grep -c '"noticed"' part.jsonl | sed 's/$/ noticed/' >> "$GITHUB_STEP_SUMMARY"

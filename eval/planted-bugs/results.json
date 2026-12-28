@@ -3,10 +3,10 @@
   "planted": 143,
   "noticed": 137,
   "hung": 0,
-  "same": 3,
+  "same": 0,
   "not_in_this_build": 0,
   "did_not_compile": 3,
-  "missed": 0,
+  "missed": 3,
   "tests": 30,
   "source": {
    "contracts/firebreak-core/src/decide.rs": "d374b16ebdb5df9e591ba2a2018eb11f4cc519f80bab825ef39722b5aecd525b",
@@ -17,21 +17,12 @@
    "1bf5ff9dd501f2e581d73aeabee0bf2bd04604b8"
   ],
   "tool": "cargo-mutants 27.1.0",
-  "explained": [
-   {
-    "mistake": "contracts/firebreak-core/src/decide.rs:173:34: replace < with <= in decide",
-    "reason": "If two second prices are equally far away, it writes down the same distance again."
-   },
-   {
-    "mistake": "contracts/firebreak-core/src/decide.rs:180:20: replace > with >= in decide",
-    "reason": "Differs only without any second price. Then there is no middle one to take, and the middle of the rounds stays, as before."
-   },
-   {
-    "mistake": "contracts/firebreak-core/src/decide.rs:185:32: replace > with >= in decide",
-    "reason": "Differs only without any second price. Then the distance is still 0, and 0 is above no limit."
-   }
-  ],
-  "nobody_noticed": []
+  "explained": [],
+  "nobody_noticed": [
+   "contracts/firebreak-core/src/decide.rs:173:34: replace < with <= in decide",
+   "contracts/firebreak-core/src/decide.rs:180:20: replace > with >= in decide",
+   "contracts/firebreak-core/src/decide.rs:185:32: replace > with >= in decide"
+  ]
  },
  "switch": {
   "planted": 59,

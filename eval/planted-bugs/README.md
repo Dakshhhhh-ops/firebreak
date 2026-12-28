@@ -6,8 +6,8 @@ Tests that pass say little until you know that they fail when the code is wrong.
 | | Generated | Did not compile | Noticed | Hung | Missed | Same | Not in this build | Score |
 |---|---|---|---|---|---|---|---|---|
 | The switch | 59 | 16 | 43 | 0 | 0 | 0 | 0 | **43 of 43** (100.0%) |
-| The rule and its math | 143 | 3 | 137 | 0 | 0 | 3 | 0 | **137 of 140** (97.8%) |
-| All of these | 202 | 19 | 180 | 0 | 0 | 3 | 0 | **180 of 183** (98.3%) |
+| The rule and its math | 143 | 3 | 137 | 0 | 3 | 0 | 0 | **137 of 140** (97.8%) |
+| All of these | 202 | 19 | 180 | 0 | 3 | 0 | 0 | **180 of 183** (98.3%) |
 
 <!-- table:end -->
 
@@ -17,7 +17,7 @@ Tests that pass say little until you know that they fail when the code is wrong.
 - **Hung:** the change made something run forever, and the time limit ended it. A person would see that, but no test said what was wrong, so it doesn't count as noticed.
 - **Missed:** all tests passed. These are holes in our tests.
 - **Same:** all tests passed, and none can fail, because the changed code gives the same answers. Each one has its reason in [`same.json`](same.json), and a run that asked the right and the changed code the same questions, up to millions of them, without finding a difference (the files `raw/same-*`). They still count against us in the score.
-- **Not in this build:** the lock is built with and without some options. The tool also changes the lines that a build leaves out, and no test of that build can see them. They count in the build that has them.
+- **Not in this build:** the lock is built with and without some options. The tool also changes the lines that a build leaves out, and no test of that build can see them. They count in the build that has them, and the check fails if one of them is in no build that we counted.
 - **Score:** noticed, out of all changes that were compiled.
 
 The lock's rows are the same file built in different ways, so most of their mistakes are the same ones. These counts are also apart from the mistakes that we planted **by hand** ([`scripts/mutants`](../../scripts/mutants), [the list](../../docs/MUTANTS.md)). Those were chosen because of the harm they would do. Don't add the two up.
