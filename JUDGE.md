@@ -71,7 +71,7 @@ npm ci --prefix packages/sdk
 | Command | What you see | Time |
 |---|---|---|
 | `bash scripts/try-door.sh` | Five attacks on two equal pools, every answer linked | 1 to 2 minutes |
-| `node scripts/new-pool.ts`, then `node scripts/new-pool.ts attack` | A Blend pool of your own with the lock, in 39 transactions, and five attacks on it | About 5 minutes, then 1 to 2 |
+| `node scripts/new-pool.ts`, then `node scripts/new-pool.ts attack` | A Blend pool of your own with the lock, in 42 transactions, and the four loans that it or Blend refuses | About 5 minutes, then 1 to 2 |
 | `bash scripts/verify.sh` | Our records against the network: `1653 ok, 0 failed, 1 recorded but not checked` | About a minute |
 
 [Seven more commands](docs/VERIFICATION.md#more-commands)

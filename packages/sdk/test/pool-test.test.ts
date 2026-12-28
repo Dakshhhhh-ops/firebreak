@@ -1,0 +1,145 @@
+// scripts/pool-test.ts without a network: reading the settings file, the size of each loan, what a result means, and the report. And the two recorded runs.
+import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { describe, expect, test } from 'vitest';
+import { LOCK } from '../../../scripts/new-pool.ts';
+import {
+  LIE, REAL, ROWS, inShort, linesOf, lossOf, readSettings, reportOf, sizesOf, textOf, verdictOf, type Answer, type Result, type Results, type RowId, type Run, type Side,
+} from '../../../scripts/pool-test-lib.ts';
+import { envelopeMatches, onChainError } from '../src/index.ts';
+
+const file = (path: string) => readFileSync(new URL(`../../../${path}`, import.meta.url), 'utf8');
+const SAMPLES = ['one-source', 'majority'].map((name) => `examples/pool-test/${name}`);
+const sample = file(`${SAMPLES[0]}.json`), plan = readSettings(sample), IDS = Object.keys(ROWS) as RowId[];
+const change = (f: (o: any) => void, text = sample) => { const o = JSON.parse(text); f(o); return JSON.stringify(o, null, 2); };
+const mistakes = (text: string) => { try { readSettings(text); } catch (e) { return (e as Error).message; } return 'none'; };
+
+describe('the settings file', () => {
+  test('the samples and the example of new-pool.ts can be read, the latter without its own part `test`', () => {
+    expect(readSettings(file(`${SAMPLES[1]}.json`)).test).toMatchObject({ code: 'blnt-v3', collateral: 'XLM', loan: 'USDC', feed: { kind: 'majority of three', decimals: 7 } });
+    const { test: t, notes } = readSettings(change((o) => { delete o.test; }, file('examples/new-pool.json')));
+    expect(t).toMatchObject({ code: 'blend-v2', collateral: 'XLM', loan: 'USDC', prices: { XLM: 1, USDC: 1 }, deposits: 200_000, feed: { kind: 'one source', max_age: null, max_jump_percent: 0 } });
+    expect(notes).toHaveLength(4); // whatever we filled in is said
+  });
+  test('every value has its line', () => {
+    const text = '{\n  "a": { "b": [1,\n    { "c": "x, {y}: \\" ]" }\n  ] },\n  "d":\n    2\n}', lines = linesOf(text);
+    expect(Object.fromEntries(lines)).toEqual({ '': 1, a: 2, 'a.b': 2, 'a.b.0': 2, 'a.b.1': 3, 'a.b.1.c': 3, d: 6 });
+  });
+  test('a mistake names its line, the value and what is allowed, and all come at once', () => {
+    const text = change((o) => { o.pool.max_positions = 1; o.assets[0].reserve.c_factor = 0.75; o.assets[1].hourly_ceiling = '10000'; o.test.collateral = 'AQUA'; });
+    const line = (what: string, n = 0) => text.split('\n').flatMap((l, i) => (l.includes(what) ? [i + 1] : []))[n];
+    expect(mistakes(text).split('\n')).toEqual([
+      'The settings file has 3 mistakes:',
+      `  line ${line('max_positions')}: pool.max_positions is 1. Allowed: a whole number from 2 to 60.`,
+      `  line ${line('c_factor')}: assets[0].reserve.c_factor is 0.75. Allowed: a whole number from 0 to 9999999, where 7500000 is 75%. At 100% a false price can get past the lock.`,
+      `  line ${line('hourly_ceiling', 1)}: assets[1].hourly_ceiling is "10000". Allowed: a whole number of tokens, 1 or more.`,
+    ]);
+    expect(mistakes(change((o) => { o.test.collateral = 'AQUA'; }))).toContain('test.collateral is "AQUA". Allowed: one of XLM, USDC that is enabled');
+    expect(mistakes(change((o) => { delete o.assets[1].reserve; })).split('\n')).toHaveLength(2);
+    expect(mistakes(change((o) => { o.test.feed = { kind: 'majority of three', max_age: null }; }))).toContain('from 360 to 3600.');
+    expect(mistakes(change((o) => { o.assets[1].reserve.max_util = 8_000_000; }))).toContain('a whole number above util (8000000)');
+    for (const text of ['', '{', '[]', 'null', '{"assets":[null,3]}', '{"pool":{},"assets":{}}']) expect(mistakes(text), text).toMatch(/^The settings file (has|is not valid JSON)/);
+  });
+  test('it takes no address of an open pool', () => expect(mistakes('{"pool":"CAAA"}')).toContain('a pool that you plan'));
+});
+
+test('a risky loan is only possible at the wrong price, an honest one at every price of the test', () => {
+  for (const p of [plan, readSettings(file(`${SAMPLES[1]}.json`)), readSettings(file('examples/new-pool.json'))]) {
+    const s = sizesOf(p), usd = (id: RowId) => [s.risky[id].collateral * p.test.prices[p.test.collateral], s.risky[id].loan * p.test.prices[p.test.loan]];
+    for (const id of IDS.filter((x) => x !== 'outage')) {
+      const [brings, wants] = usd(id);
+      expect(wants, id).toBeGreaterThan(brings * REAL[id] * s.limit);
+      expect(wants, id).toBeLessThan(brings * (id in { stale: 1, fall: 1 } ? 1 : LIE) * s.limit);
+      expect(s.small[id].loan).toBeLessThan(s.ceiling);
+    }
+    if (s.ceiling <= p.test.deposits * 0.05) expect(s.risky.all.loan).toBeGreaterThan(s.ceiling); // or the ceiling would not show
+    expect(4 * s.risky.all.loan).toBeLessThan(p.test.deposits * 0.7);
+    expect((s.honest.loan * p.test.prices[p.test.loan]) / (s.honest.collateral * p.test.prices[p.test.collateral])).toBeLessThan(REAL.stale * s.limit);
+  }
+  // A high minimum: every loan has to be above it, also after a fall.
+  const high = sizesOf(readSettings(change((o) => { o.pool.min_collateral = String(500n * 10n ** 14n); })));
+  expect(high.honest.collateral * 0.2 * 0.9 * 0.5).toBeGreaterThan(500);
+});
+
+const answer = (says: string, lent = 0): Answer => ({ says, tx: 'ab'.repeat(32), lent: says === 'Done' ? lent : 0 });
+const result = (id: RowId, says: string[], during = 'Done', lent = sizesOf(plan).risky[id].loan): Result => ({ before: answer('Done', 1), after: answer('Done', 1), risky: says.map((s) => answer(s, lent)), during: answer(during, 1) });
+const pair = (id: RowId, alone: string[], lock: string[], during: [string, string] = ['Done', 'Done']): Record<Side, Result> => ({ alone: result(id, alone, during[0]), lock: result(id, lock, during[1]) });
+
+test('what each case comes to', () => {
+  const v = (id: RowId, alone: string[], lock: string[]) => verdictOf(plan, id, pair(id, alone, lock));
+  expect(v('outage', ['wasm_vm invalid_action'], ['Refused: CannotJudge'])).toBe('both held');
+  expect(v('stale', ['Done'], ['Refused: CannotJudge'])).toBe('the lock held');
+  expect(v('stale', ['contract #1210'], ['Refused: CannotJudge'])).toBe('both held');
+  expect(v('fall', ['contract #1205'], ['contract #1205'])).toBe('both held');
+  expect(v('one', ['Done'], ['Refused: Abnormal'])).toBe('the lock held');
+  expect(v('one', ['contract #1205'], ['Refused: Abnormal'])).toBe('both held');
+  expect(v('all', ['Done'], ['contract #2', 'Done'])).toBe('neither held');
+  expect(v('all', ['Done'], ['contract #2', 'contract #8'])).toBe('the lock held'); // the build with the worst-price rule
+  expect(v('all', ['wasm_vm invalid_action'], ['Done'])).toBe('only the pool held');
+  // A loan that failed for some other reason, or an honest one that didn't work before, proves nothing.
+  expect(v('one', ['Done'], ['budget exceeded_limit'])).toBe('not tested');
+  const broken = pair('one', ['Done'], ['Refused: Abnormal']);
+  broken.lock.before = answer('contract #2');
+  expect(verdictOf(plan, 'one', broken)).toBe('not tested');
+  // $100 that fell to $50, and a loan of 97% of the limit at the old price.
+  expect(lossOf(plan, 'stale', result('stale', ['Done']))).toMatchObject({ behind: 50 });
+  expect(lossOf(plan, 'stale', result('stale', ['Done'])).loss).toBeCloseTo(100 * 0.9 * 0.95 * 0.97 - 50);
+});
+
+const results: Results = {
+  outage: pair('outage', ['wasm_vm invalid_action'], ['Refused: CannotJudge']),
+  stale: pair('stale', ['Done'], ['Refused: CannotJudge'], ['Done', 'Refused: CannotJudge']),
+  fall: pair('fall', ['contract #1205'], ['contract #1205']),
+  one: pair('one', ['Done'], ['Refused: Abnormal'], ['Done', 'Refused: Abnormal']),
+  all: { alone: result('all', ['Done']), lock: { ...result('all', ['contract #2', 'Done'], 'Done', 1_000), after: answer('contract #2') } },
+};
+const run: Run = { file: 'my-pool.json', sha256: '00'.repeat(32), at: '2026-12-28T12:00:00.000Z', seconds: 400, network_transactions: 150, lock: LOCK.sha256, pools: { alone: 'CALONE', lock: 'CLOCK' }, results };
+
+test('the first lines say where the pool was enough, and whom the lock turned away', () => {
+  const lines = inShort(plan, results);
+  expect(lines[0]).toBe('**In 2 of 5 cases your pool alone was enough: outage, slow fall.** There the lock added nothing.');
+  expect(lines[1]).toContain('In 2 cases your pool alone lent more than the collateral was worth, and the lock refused: stale price, one source false.');
+  expect(lines[2]).toContain("In 1 case neither held: every source false.** The lock's hourly ceiling made the loss smaller.");
+  expect(lines[3].split('\n')).toEqual([
+    '**The lock also refused an honest loan that your pool alone paid, in 2 cases:**',
+    expect.stringContaining('  - stale price: the lock had no fresh price to judge.'),
+    expect.stringContaining('  - one source false: the lock found the price not normal.'),
+  ]);
+  expect(lines[4]).toContain("Afterwards, at a normal price again, the lock still refused an honest loan:** above the lock's hourly ceiling.");
+  expect(inShort(plan, { one: pair('one', ['contract #1205'], ['Done']) })[0]).toContain('With the lock it lost money in one source false.');
+  expect(inShort(plan, { one: pair('one', ['Done'], ['Done']) })[0]).toContain('The lock made no difference.');
+  expect(inShort(plan, { one: pair('one', ['Done'], ['out of gas']) }).join(' ')).toContain('1 case could not be tested');
+});
+
+test('the report', () => {
+  const text = reportOf(plan, run);
+  expect(text.indexOf('refused an honest loan')).toBeLessThan(text.indexOf('## What a wrong price got'));
+  expect(text).toContain(`\`my-pool.json\`, sha256 \`${run.sha256}\``);
+  expect(text).toContain('**$32.94 not covered**');
+  expect(text).toContain('$165.87 for each $100 of collateral');
+  expect(text).toContain('The lock does nothing for liquidations.');
+  expect(text).toContain('BLNT has no part in this tool');
+  expect(text).toMatch(/Set `"kind": "majority of three"`/);
+  expect(text).not.toMatch(/undefined|NaN|null|\[object|—/);
+  expect(textOf(plan, run)).not.toMatch(/https?:|\*\*|undefined/);
+  const worst = reportOf(plan, { ...run, results: { all: pair('all', ['Done'], ['contract #2', 'contract #8']) } });
+  expect(worst).toContain("at the worst price of the last rounds the collateral doesn't cover the loan");
+});
+
+test.each(SAMPLES)('the recorded run of %s: the report follows from the transactions', (name) => {
+  const [first, ...rest] = file(`${name}.transactions.jsonl`).trimEnd().split('\n').map((l) => JSON.parse(l)), recorded: Run = first.run, text = file(`${name}.json`);
+  expect(recorded.sha256).toBe(createHash('sha256').update(text).digest('hex'));
+  expect(reportOf(readSettings(text), recorded)).toBe(file(`${name}.report.md`));
+  expect(rest).toHaveLength(recorded.network_transactions);
+  const by = new Map(rest.map((r) => [r.hash, r]));
+  for (const id of IDS) for (const side of ['alone', 'lock'] as const) {
+    const r = recorded.results[id]?.[side];
+    for (const a of r ? [r.before, r.after, r.during, ...r.risky, ...(r.liquidation ? [r.liquidation] : [])] : []) {
+      if (!a.tx) continue;
+      const line = by.get(a.tx);
+      expect(line.says).toBe(a.says);
+      expect(envelopeMatches(line.envelopeXdr, a.tx)).toBe(true);
+      if (line.diagnosticEventsXdr) expect(onChainError(line.diagnosticEventsXdr)).toBe(a.says);
+    }
+  }
+});

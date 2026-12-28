@@ -43,7 +43,7 @@ test("the arguments are the contracts' own, in their order", () => {
 
 test('a ceiling is in the smallest unit of its token, and the engine would take every policy', () => {
   expect(steps[at('set_rule', 'door', 'USDC')].args).toMatchObject({ cap: 100_000_000_000n, max_gap_bps: 100 }); // 10,000 USDC
-  // The policies tried on real prices and against the real contracts, in eval/second-sources. There the pools have another feed.
+  // The policies tried on real prices and against the real contracts, in eval/second-sources. There the pools have another feed, and a lock without the worst-price rule, which needs 9 earlier prices.
   const tried = JSON.parse(readFileSync(new URL('../../../eval/second-sources/policies.json', import.meta.url), 'utf8'));
   for (const { symbol, token } of example.assets) {
     const { policy } = steps[at('set_policy', 'engine', symbol)].args as any, [redstone, chainlink] = policy.refs, name = { Stellar: token };
@@ -52,7 +52,7 @@ test('a ceiling is in the smallest unit of its token, and the engine would take 
       { source: { Chainlink: [chainlink.source.values[0], chainlink.source.values[1].toString('hex')] }, max_age: Number(chainlink.max_age) },
     ] } as PolicyJson;
     expect(redstone.source.values[1]).toEqual({ tag: 'Stellar', values: [token] });
-    expect(asJson).toEqual({ ...tried[symbol].policy, feed: example.pool.oracle, feed_asset: name });
+    expect(asJson).toEqual({ ...tried[symbol].policy, min_history: 18, feed: example.pool.oracle, feed_asset: name });
     expect(policyProblems(asJson)).toEqual([]);
     expect([redstone, chainlink].every((r) => isContractId(r.source.values[0]))).toBe(true);
   }
@@ -79,8 +79,15 @@ test('settings that cannot work are refused, with the reason', () => {
   expect(seconds(redstone, { ...chainlink, source: { Chainlink: [example.pool.oracle.replace('CALI', 'CALJ'), '017b'] } })).toThrow('set_policy for XLM');
   expect(wrong({ assets: [{ ...xlm, hourly_ceiling: 0.5 }] })).toThrow('hourly_ceiling of XLM');
   expect(wrong({ assets: [{ ...xlm, price_rule: { band_bps: 750 } as never }] })).toThrow('price_rule of XLM');
+  const history = (min_history?: number) => ({ ...example, assets: [{ ...xlm, price_rule: { ...xlm.price_rule, min_history } }] });
+  expect(() => checkSettings(history(20))).toThrow('min_history of XLM');
+  const asked = (min_history?: number) => (ownerCalls(history(min_history)).find((s) => s.call === 'set_policy')!.args.policy as PolicyJson).min_history;
+  expect([asked(), asked(18)]).toEqual([9, 18]);
   expect(wrong({ insurance: { ...example.insurance, tokens: 1.5 } })).toThrow('insurance.tokens');
   expect(wrong({ assets: [{ ...xlm, token: '<the token>' }] })).toThrow('queue_set_reserve for XLM');
+  const factor = (c_factor: number) => wrong({ assets: [{ ...xlm, reserve: { ...xlm.reserve, c_factor } }] });
+  expect(factor(10_000_000)).toThrow('c_factor of XLM has to be below 100%'); // docs/DOOR.md, limits
+  expect(factor(9_900_000)).not.toThrow();
   const { c_factor, ...rest } = xlm.reserve;
   expect(wrong({ assets: [{ ...xlm, reserve: { ...rest, collateral_factor: c_factor } as never }] })).toThrow('queue_set_reserve for XLM');
 });
