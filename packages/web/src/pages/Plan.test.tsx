@@ -12,6 +12,8 @@ const says = (kind: Kind, limit: number, c_factor = 90) => { const a = advice({ 
 
 test("the advice says so when our lock isn't needed", () => {
   for (const k of ["one", "jump", "three"] as const) expect(says(k, k === "one" ? 0 : 5)).toMatch(/You don't need our lock|don&#x27;t need our lock/);
+  // Whoever opens a pool reads first what the lock adds, and still that one liar doesn't need it.
+  expect(says("one", 0)).toMatch(/two that lie at once.*two sources that lie together.*our simulation.*\$11\.46.million.*\$1\.34.million with our first lock.*not audited.*Against one lying source you don&#x27;t need our lock\.<\/strong> A median of three is cheaper/);
   for (const k of ["lock", "lock2"] as const) expect(says(k, 7.5)).toMatch(/^Start with a median of three sources.*21 prices in a row instead of 1.*borrow all of their limit: about 500 of 1,000.*At 95% it is about 1.*not audited/);
   expect(advice({ kind: "one", limit: 0, c_factor: 90 }, { one: all.one }, 95)).toBe(null); // not before it can compare
 });

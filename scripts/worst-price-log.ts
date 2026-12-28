@@ -46,11 +46,14 @@ export interface WorstStep extends Omit<ScenarioStep, 'pool_status'> { pool: Loc
   past?: Past;
   /** What the pool holds of XLM, as the token answered in this transaction. In the smallest unit. */
   balance?: string }
+export const HEADLINE = ['feed_a', 'feed_b', 'paid', 'refused', 'honest'] as const;
 export interface WorstRecord extends Omit<DoorRecord, 'story'> {
   /** The collateral. Anybody can buy it with test XLM, from an offer of ours on the network's own exchange. */
   asset: { code: string; issuer: string };
   /** `min_history`: the setting of both locks during the story. */
   story?: { note: string; min_history: number; limits: Record<string, number>; started_at: string; finished_at?: string; steps: WorstStep[]; setup: TxEntry[] };
+  /** The pair that README.md and JUDGE.md show: the first round of the log after `min_history` became 18. `honest` is the refused wallet's covered loan while the prices are false. */
+  headline?: { note: string; round: string; min_history: number } & Record<(typeof HEADLINE)[number], TxEntry>;
 }
 /** One of the two pools with its lock, in the shape that `twoPools` takes. These pools have no sUSDC and only one size of loan. */
 export const pairOf = (rec: WorstRecord, lock: Lock) => ({
@@ -321,7 +324,7 @@ export function page(s: Summary): string {
 
 // ---------------------------------------------------------------- the check
 /** What the network says about one transaction. `asked`: the call without the wallet's own address. `usd`: what its token transfers brought the wallet. `at`: its place on the chain. `wrote`: the rounds of XLM that it wrote, newest first. */
-export interface Seen { wallet: string; on: string; asked: string; ok: boolean; answer: string; at: number; got: string; usd: number; wrote: { price: bigint; timestamp: bigint }[];
+export interface Seen { wallet: string; on: string; asked: string; ok: boolean; answer: string; at: number; got: string; usd: number; xlm?: bigint; wrote: { price: bigint; timestamp: bigint }[];
   /** What a contract answered to `balance`. */
   value?: unknown }
 /** Where a round of the log and the network differ, and every loan that the new lock paid at the false price. */
@@ -408,6 +411,15 @@ async function check(files: LogFile[] | null, many: number, RECORD = WORST_RECOR
 
   let shown = 0, asked = 0, refusals = 0;
   if (files === null) {
+    const h = rec.headline;
+    if (h && h.paid.ledger >= oldestLedger) {
+      const [feedA, feedB, paid, refused, honest] = await Promise.all(HEADLINE.map((k) => look(h[k].hash)));
+      [feedA, feedB].forEach((s, i) => say(!!s?.ok && s.on === id(['feed_a', 'feed_b'][i]) && s.asked === 'stage [true]' && s.at < paid!.at && s.wrote.length === 20 && s.wrote[0].price === BAD && s.wrote.slice(1).every((x) => x.price === NORMAL), `the pair in README.md: feed ${'AB'[i]} did not turn false after 19 true prices`));
+      say(paid?.on === id('present_lock') && paid.ok && paid.xlm === BigInt(rec.loans[0].amount), `the pair in README.md: ${h.paid.hash} did not pay the loan`);
+      say(refused?.on === id('new_lock') && !refused.ok && refused.answer === NOT_COVERED && refused.asked === paid?.asked && h.refused.ledger === h.paid.ledger, `LOSS: the pair in README.md: ${h.refused.hash} is not the same request, refused in the same ledger`);
+      say(honest?.on === id('new_lock') && honest.wallet === refused?.wallet && honest.xlm === BigInt(rec.small_loan) && honest.at > refused.at, `the pair in README.md: ${h.honest.hash} is not the refused wallet's honest loan`);
+      console.log(`The pair in README.md and JUDGE.md, while the locks needed ${h.min_history} of the 19 rounds:\n${([['the lock before', h.paid, paid], ['the new lock', h.refused, refused], ['the refused wallet, a covered loan', h.honest, honest]] as const).map(([who, t, s]) => `  ${who}: ${s ? saying(s.ok, s.answer, s.got, t.hash) : 'not on the ledger'}`).join('\n')}\n`);
+    }
     if (rec.story && rec.story.min_history !== minHistory(rec)) console.log(`This story was recorded while the locks needed only ${rec.story.min_history} of the 19 rounds. They were changed afterwards.\n`);
     for (const s of rec.story?.steps ?? []) {
       if (s.tx.ledger < oldestLedger) { console.log(`too old to look up: ${s.step}`); continue; }

@@ -1678,5 +1678,56 @@
     ],
     "finished_at": "2026-12-28T11:45:47.992Z",
     "min_history": 9
+  },
+  "headline": {
+    "note": "The first recorded round of the public log after the setting min_history of both locks became 18. The log runs on these two pools. Every source had 19 true earlier prices.",
+    "round": "2026-12-28T12:53:40.737Z",
+    "min_history": 18,
+    "feed_a": {
+      "hash": "b5f89a77e1a6e1c5772922b9ec3c265a0824c96972c4a7c4c0c931348afeb652",
+      "ledger": 6487765,
+      "closed_at": "2026-12-28T12:54:46.000Z",
+      "ok": true,
+      "call": "stage",
+      "on": "CDP3M5B4D7IPYSDLE7U2UGP2LW3J46FKE7UVU3JNNTEG2ZQAZCE7VZOX",
+      "note": "feed A turns false"
+    },
+    "feed_b": {
+      "hash": "d446cbda140a1afc4a46e315d5011e83c810bb82efcda894fbe82c0bd8554fb3",
+      "ledger": 6487765,
+      "closed_at": "2026-12-28T12:54:46.000Z",
+      "ok": true,
+      "call": "stage",
+      "on": "CBFGOYP6MS22DG3QQYAIRE3WM56RXB32BGQ3EEULQYCNDQOLTRXQRODY",
+      "note": "feed B turns false"
+    },
+    "paid": {
+      "hash": "b26e44930513c435e0aecd574f53bfd38be869d59c7c5268b34dd751ed038b36",
+      "ledger": 6487767,
+      "closed_at": "2026-12-28T12:54:56.000Z",
+      "ok": true,
+      "call": "submit",
+      "on": "CDWJGBDW2GOEYVARZ7Z2MPBU2KE52XAESBU7NRQXU5T4EEB6TV3A6QT6",
+      "note": "612.49 XLM at the lock before, whose two sources agree"
+    },
+    "refused": {
+      "hash": "9fd322c7c6a81a630dfb8b6a34ad2e586e2efb334a7118d40993a1914d5e491e",
+      "ledger": 6487767,
+      "closed_at": "2026-12-28T12:54:56.000Z",
+      "ok": false,
+      "call": "submit",
+      "on": "CCANNQ2T2MVGUECRWHTW5DVNBUA3MQVW27JS74OMSSHKXWIW2HIWQR6B",
+      "error": "contract #8",
+      "note": "the same request at the new lock"
+    },
+    "honest": {
+      "hash": "5d84e6ed8801ca738c5ae03cc7d64139c9039bc7e673eaead5e0b0cacd3f445f",
+      "ledger": 6487770,
+      "closed_at": "2026-12-28T12:55:11.000Z",
+      "ok": true,
+      "call": "submit",
+      "on": "CCANNQ2T2MVGUECRWHTW5DVNBUA3MQVW27JS74OMSSHKXWIW2HIWQR6B",
+      "note": "the refused wallet borrows 5 XLM, which its collateral covers at the honest price too, while the prices are false"
+    }
   }
 }

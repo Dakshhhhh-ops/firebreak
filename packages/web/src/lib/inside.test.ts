@@ -10,13 +10,13 @@ import { inside, type Inside } from "./inside";
 const c = worst.contracts, places = { lock: c.new_lock.id, pool: c.new_pool.id, collateral: c.collateral.id, token: c.token_xlm.id };
 const saved = [...loadEvidence("../../deployments/evidence").values()];
 const events = (start: string) => saved.find((e) => e.hash.startsWith(start))!.diagnosticEventsXdr.map((e) => xdr.DiagnosticEvent.fromXDR(e, "base64"));
-const sudden = events("cdccba06"), topic = (e: xdr.DiagnosticEvent) => JSON.stringify(e.toJson());
+const sudden = events("9fd322c7"), topic = (e: xdr.DiagnosticEvent) => JSON.stringify(e.toJson());
 /** Where the pool says that its minimum was changed: first down, then up. */
 const [down, up] = sudden.flatMap((e, i) => (e.event.type.name === "contract" && topic(e).includes('"update_pool"') ? [i] : []));
 
 test("four saved loans: an honest one, the sudden lie, the lie that beats the lock, and one that never asked the lock", () => {
   const usual = [[1.057, 19], [106.74, 1]], lie = { newest: 106.74, second: 106.74 };
-  expect(inside(events("5c73f780"), places)).toEqual({ prices: usual, ...lie, sent: 5, end: "paid" });
+  expect(inside(events("5d84e6ed"), places)).toEqual({ prices: usual, ...lie, sent: 5, end: "paid" });
   expect(inside(sudden, places)).toEqual({ prices: usual, ...lie, sent: 612.492783, end: "undone" });
   expect(inside(events("434620f3"), places)).toEqual({ prices: [[106.74, 20]], ...lie, sent: 612.492783, end: "paid" });
   expect(inside(events("1791bd7f"), places)).toBeNull();
