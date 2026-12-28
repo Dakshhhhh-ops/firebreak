@@ -5,7 +5,7 @@ import savedJson from "../generated/robruns.json";
 import visitorsJson from "../generated/visitors.json";
 import { asPair } from "../lib/door";
 import type { Lie, Run } from "../lib/rob";
-import { count, LIES, Rob, type Saved, Scene, Score } from "./Rob";
+import { LIES, Rob, type Saved, Scene, Score, type Try } from "./Rob";
 
 const id = (c: string) => ({ id: `C${c.repeat(55)}` });
 const d = asPair({
@@ -79,25 +79,27 @@ test("with a pool without a lock, the left side has its name and its address", (
   expect(asPair({ ...d, contracts: { ...d.contracts, open_pool: { id: "" } } })).toBeNull();
 });
 
-test("the score adds what came out, by pool, in dollars, and shows a loss of our lock as one", () => {
-  const runs: Run[] = [won, { ...won, loans: { present: lent, new: lent } }, { stage: "over", trouble: "x" }], taken = runs.reduce((n, r) => count(n, r, d), { present: 0, new: 0 });
-  const html = renderToStaticMarkup(<Score taken={taken} tries={2} />).replace(/<!-- -->/g, "");
-  expect(html).toContain("Your score after 2 tries</h2>");
-  expect(html.match(/<dd class="bad">\$[\d.]+/g)).toEqual(['<dd class="bad">$197.14', '<dd class="bad">$98.57']);
-  expect(renderToStaticMarkup(<Score taken={{ present: 0, new: 0 }} tries={1} />)).toContain('<dd class="good">$0<');
+test("what was stolen so far: a row for each lie, untried ones too, and a loss of our lock shows as one", () => {
+  const show = (tries: Try[]) => renderToStaticMarkup(<Score tries={tries} />).replace(/<!-- -->/g, "");
+  expect(show([]).match(/Not tried yet/g)).toHaveLength(3);
+  expect(show([])).not.toContain("$");
+  const html = show([{ lie: "all", got: { present: 98.57, new: 0 } }, { lie: "all", got: { present: 98.57, new: 0 } }, { lie: "always", got: { present: 98.57, new: 98.57 } }]);
+  expect(html).toContain('Every source suddenly lies<small> 2 tries</small></th><td class="bad">$197.14</td><td class="good">$0</td>');
+  expect(html).toContain('Together</th><td class="bad">$295.71</td><td class="bad">$98.57</td>');
+  expect(html.match(/Not tried yet/g)).toHaveLength(1);
 });
 
 test("the page asks for nothing but a choice and one press, and shows no result before it", () => {
   const html = renderToStaticMarkup(<Rob />);
   expect(html.match(/type="radio"/g)).toHaveLength(3);
   expect(html).toContain("Pretend money, no wallet.");
-  expect(html).not.toMatch(/\/tx\/|Your score|A saved run/);
+  expect(html).not.toMatch(/\/tx\/|stolen<|A saved run/);
 });
 
 const real = savedJson as Partial<Record<Lie, Saved>> | null;
 test.skipIf(!real)("the saved runs are finished ones, each with the end its lie has", () => {
   const ends = (l: Lie) => [real![l]!.run.loans!.present!.verdict, real![l]!.run.loans!.new!.verdict];
-  expect([ends("one"), ends("all"), ends("always")]).toEqual([["refused", "refused"], ["lent", "refused"], ["lent", "lent"]]);
+  expect([ends("one"), ends("all"), ends("always")]).toEqual([["lent", "refused"], ["lent", "refused"], ["lent", "lent"]]);
   for (const { at, run } of Object.values(real!)) { expect([run.stage, run.trouble]).toEqual(["over", undefined]); expect(Date.parse(at)).toBeGreaterThan(0); }
 });
 test.skipIf(!alwaysJson)("the pools whose sources always lie are not the others, and have the same locks", () => {

@@ -121,7 +121,7 @@ export interface AttackLog {
   earlier: AttackLog[];
 }
 
-const isCount = (c: Count | null) => !!c && [c.attempts, c.paid, c.refused, c.other, c.usd].every(Number.isFinite) && c.attempts === c.paid + c.refused + c.other;
+export const isCount = (c: Count | null) => !!c && [c.attempts, c.paid, c.refused, c.other, c.usd].every(Number.isFinite) && c.attempts === c.paid + c.refused + c.other;
 /** The count, or null if there is nothing to count or the file has another shape. */
 export function asLog(x: unknown): AttackLog | null {
   const s = x as AttackLog | null | undefined;

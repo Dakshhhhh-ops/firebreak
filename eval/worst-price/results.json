@@ -1,4 +1,5 @@
 {
+ "min_history": 18,
  "real_loans": {
   "never_touched": {
    "repaid_in_the_same_transaction_no_debt_left": 740,
@@ -11,6 +12,7 @@
    "withdrawals": 0,
    "ceiling_agrees_with_the_rehearsal": true
   },
+  "fewer_than_18_earlier_rounds": 0,
   "fewer_than_19_earlier_rounds": 0,
   "fail_blends_own_test_at_the_newest_price": 0,
   "windows": {
@@ -1437,6 +1439,7 @@
      "outside": 0,
      "alone": 0,
      "fewer_than_19_before": 0,
+     "fewer_than_18_before": 0,
      "fewer_than_9_before": 0
     },
     "USDC": {
@@ -1444,6 +1447,7 @@
      "outside": 0,
      "alone": 0,
      "fewer_than_19_before": 0,
+     "fewer_than_18_before": 0,
      "fewer_than_9_before": 0
     },
     "EURC": {
@@ -1451,6 +1455,7 @@
      "outside": 0,
      "alone": 0,
      "fewer_than_19_before": 0,
+     "fewer_than_18_before": 0,
      "fewer_than_9_before": 0
     }
    },
@@ -1460,6 +1465,7 @@
      "outside": 11,
      "alone": 3,
      "fewer_than_19_before": 2811,
+     "fewer_than_18_before": 1050,
      "fewer_than_9_before": 26
     },
     "USDC": {
@@ -1467,6 +1473,7 @@
      "outside": 0,
      "alone": 0,
      "fewer_than_19_before": 2811,
+     "fewer_than_18_before": 1050,
      "fewer_than_9_before": 26
     },
     "EURC": {
@@ -1474,6 +1481,7 @@
      "outside": 0,
      "alone": 0,
      "fewer_than_19_before": 2811,
+     "fewer_than_18_before": 1050,
      "fewer_than_9_before": 26
     }
    },

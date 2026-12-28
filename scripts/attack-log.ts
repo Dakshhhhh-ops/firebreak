@@ -74,7 +74,7 @@ export function count(files: LogFile[], now = Date.now()): AttackSummary | null 
 }
 
 const n = (x: number) => x.toLocaleString('en-US', { maximumFractionDigits: 0 });
-const minute = (at: string | null) => (at ? `${at.slice(0, 10)} ${at.slice(11, 16)}` : '-');
+export const minute = (at: string | null) => (at ? `${at.slice(0, 10)} ${at.slice(11, 16)}` : '-');
 /** What `count` prints, and the page of the branch. */
 export function page(s: AttackSummary): string {
   const cell = (c: AttackCount | null) => (c ? `paid ${n(c.paid)} of ${n(c.attempts)}${c.other ? `, ${n(c.other)} unclear` : ''}` : 'the door has no such function');
@@ -97,18 +97,18 @@ export function page(s: AttackSummary): string {
   ].join('\n');
 }
 
-/** `door_total` as a picture for the README, so that its first screen waits for no other website. */
-export const badge = (s: AttackSummary) => `<svg xmlns="http://www.w3.org/2000/svg" width="422" height="26" role="img" aria-label="Attacks on the pool with the price door: ${s.door_total}">
+/** A count as a picture for the README, so that its first screen waits for no other website. */
+export const badge = (what: string, count: string) => `<svg xmlns="http://www.w3.org/2000/svg" width="422" height="26" role="img" aria-label="${what}: ${count}">
   <rect width="422" height="26" rx="4" fill="#4d5d6c"/>
   <path d="M264 0h154a4 4 0 0 1 4 4v18a4 4 0 0 1-4 4H264z" fill="#13212e"/>
-  <g fill="#fff" font-family="Segoe UI,Helvetica Neue,Helvetica,Arial,sans-serif" font-size="14" text-anchor="middle"><text x="132" y="18">Attacks on the pool with the price door</text><text x="343" y="18" font-weight="700">${s.door_total}</text></g>
+  <g fill="#fff" font-family="Segoe UI,Helvetica Neue,Helvetica,Arial,sans-serif" font-size="14" text-anchor="middle"><text x="132" y="18">${what}</text><text x="343" y="18" font-weight="700">${count}</text></g>
 </svg>
 `;
 
 /** The log on the branch, without touching the working copy. */
-function fromBranch(): LogFile[] {
+export function fromBranch(branch = 'attack-log'): LogFile[] {
   const git = (...a: string[]) => execFileSync('git', a, { cwd: fileURLToPath(new URL('..', import.meta.url)), encoding: 'utf8', maxBuffer: 1 << 28 });
-  git('fetch', '-q', '--depth', '1', 'origin', 'attack-log');
+  git('fetch', '-q', '--depth', '1', 'origin', branch);
   return git('ls-tree', '-r', '--name-only', 'FETCH_HEAD').split('\n').filter((f) => f.endsWith('.jsonl')).map((f) => ({ name: f, text: git('show', `FETCH_HEAD:${f}`) }));
 }
 
@@ -206,7 +206,7 @@ async function main(): Promise<void> {
   if (!s) return console.log('no round in the log yet');
   if (o.json) writeFileSync(o.json, JSON.stringify(s, null, 1) + '\n');
   if (o.md) writeFileSync(o.md, page(s));
-  if (o.svg) writeFileSync(o.svg, badge(s));
+  if (o.svg) writeFileSync(o.svg, badge('Attacks on the pool with the price door', s.door_total));
   console.log(page(s));
 }
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();
