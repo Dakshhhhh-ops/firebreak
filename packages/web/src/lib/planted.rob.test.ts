@@ -4,7 +4,10 @@ import { Networks, Operation, rpc, Account, Asset, StrKey, type Transaction } fr
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import doorJson from "../generated/door.json";
 import { asPair, openPool, type Pair, sides, worstStory } from "./door";
-import { rob, type Run } from "./rob";
+import type { Run } from "./rob";
+
+/** Loaded again for each test: after a run that hit its time limit, rob.ts takes new keys for the rest of the page's life. */
+let rob: typeof import("./rob").rob;
 
 const net = vi.hoisted(() => {
   class Refused extends Error { constructor(readonly code: number) { super(`words for ${code}`); } }
@@ -41,7 +44,7 @@ const d: Pair = {
   contracts: { collateral: id("X"), token_xlm: id("U"), feed_a: id("A"), feed_b: id("B"), present_pool: id("O"), new_pool: id("N"), present_lock: id("P"), new_lock: id("Q") },
   loans: [{ symbol: "XLM", amount: "600", usd: 1 }], collateral: "15", small_loan: "50", asset: { code: "T", issuer: "G" }, prices: { normal: 1, bad: 100 },
 };
-beforeEach(() => { vi.useFakeTimers({ now: 1_798_000_000_000 }); net.s = net.start(); });
+beforeEach(async () => { vi.useFakeTimers({ now: 1_798_000_000_000 }); net.s = net.start(); vi.resetModules(); ({ rob } = await import("./rob")); });
 afterEach(() => { vi.useRealTimers(); });
 async function visit(lie: "one" | "all" | "always" = "one") {
   let run = {} as Run;
@@ -57,7 +60,7 @@ const failed = (code: number | null, by: string | null = null) => ({ ok: false, 
 test("each answer that is no proof has its own words", async () => {
   const said = async (answer: ReturnType<typeof net.start>["loan"]) => { net.s = net.start(); net.s.loan = answer; return (await visit()).run.trouble; };
   const both = (a: ReturnType<typeof failed>) => said(() => a);
-  const no = "The pool with our first lock did not lend, but not because of the false price: ";
+  const no = "The pool with our earlier lock did not lend, but not because of the false price: ";
   expect(await both(failed(null))).toBe(`${no}the request failed on its way, probably because another visitor had changed the price.`);
   expect(await both(failed(1205, "O"))).toBe(`${no}the price was normal again by then, so the security was worth too little. Another visitor had set it back.`);
   expect(await both(failed(2, "P"))).toBe(`${no}only so much may leave this pool in an hour, and other visitors have used that up. It can take up to two hours until it lends again.`);
@@ -70,8 +73,8 @@ test("each answer that is no proof has its own words", async () => {
   expect(await both(refused(4))).toBe(`${no}the second price source had no fresh price.`);
   expect(await both(refused(5))).toBe(`${no}the pool read another price than the one that was checked.`);
   expect(await both(refused(6))).toBe(`${no}the part that judges prices didn't answer.`);
-  // Only today's lock's answer is no proof.
-  expect(await said((c) => (c === "Q" ? failed(2, "Q") : refused(2)))).toMatch(/^The pool with today's lock did not lend, but/);
+  // Only the current lock's answer is no proof.
+  expect(await said((c) => (c === "Q" ? failed(2, "Q") : refused(2)))).toMatch(/^The pool with the current lock did not lend, but/);
   // The big loans were refused as they should be, and the honest ones as well.
   expect(await said(() => refused(2))).toBe("Your honest loan was not paid: another visitor had just changed one of the two prices.");
 });
@@ -151,9 +154,9 @@ test("a record of two pools has every contract, a loan and an asset that exists"
   for (const x of [null, undefined]) expect(asPair(x)).toBeNull();
 });
 
-test("the left pool is the open one if there is one, and else the one with the first lock", () => {
+test("the left pool is the open one if there is one, and else the one with the earlier lock", () => {
   const pair = record() as Pair, c = pair.contracts;
-  expect(sides(pair)).toEqual({ present: { name: "Pool with our first lock", pool: c.present_pool.id, ask: c.present_lock.id }, new: { name: "Pool with today's lock", pool: c.new_pool.id, ask: c.new_lock.id } });
+  expect(sides(pair)).toEqual({ present: { name: "Pool with our earlier lock", pool: c.present_pool.id, ask: c.present_lock.id }, new: { name: "Pool with the current lock", pool: c.new_pool.id, ask: c.new_lock.id } });
   const open = { ...pair, contracts: { ...c, open_pool: { id: C(9) } } };
   expect(sides(open)).toEqual({ present: { name: "Pool without a lock", pool: C(9), ask: C(9) }, new: { name: "Pool with our lock", pool: c.new_pool.id, ask: c.new_lock.id } });
 });
