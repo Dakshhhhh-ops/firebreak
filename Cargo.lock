@@ -2345,6 +2345,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "sample-sale"
+version = "0.1.0"
+dependencies = [
+ "firebreak-check",
+ "firebreak-fixtures",
+ "proptest",
+ "soroban-sdk",
+ "thin-market-oracle",
+]
+
+[[package]]
 name = "sample-vault"
 version = "0.1.0"
 dependencies = [

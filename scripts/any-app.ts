@@ -1,28 +1,41 @@
 // Two sample vaults on the test network, for the page #/app: one asks contracts/firebreak-check before it pays, the other
 // reads the newest price. Everything is recorded in deployments/testnet-any-app.json.
 //   node scripts/any-app.ts            creates two test feeds and the vaults, from code in deployments/wasm. Refuses if there is a record already
+//   node scripts/any-app.ts cost       a new wallet takes the same two loans from each vault, and the record gets what the network metered
 // Its two keys are made here and forgotten at the end. The vaults have no owner. The feeds' admin could write other prices, so nobody can now.
 import { createHash, randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Chain, Keypair, Operation, PASSPHRASE, SorobanDataBuilder, TESTNET_BID, TransactionBuilder, rpc, sha256, stellarAsset, xdr, type Args, type Sent } from '../packages/sdk/src/index.ts';
 import { createOp, testFeed, upload } from './door-lib.ts';
-import { DEPLOYMENTS, fund, keep, loadRecord, saveRecord, type ContractEntry, type TxEntry } from './lib.ts';
+import { buy, cost, type Cost } from './worst-price-log.ts';
+import { DEPLOYMENTS, keep, loadRecord, saveRecord, type ContractEntry, type TxEntry } from './lib.ts';
 
+interface AppRecord {
+  network: 'testnet'; passphrase: string; salt: string; accounts: Record<string, string>; asset: { code: string; issuer: string };
+  prices: { normal: number; bad: number }; collateral: number; loan: number; small_loan: number;
+  contracts: Record<string, ContractEntry>; transactions: Record<string, TxEntry>;
+  /** What the same loan used at each vault, written by the command cost. */
+  costs?: Record<string, Cost>;
+}
 const FILE = join(DEPLOYMENTS, 'testnet-any-app.json');
-if (loadRecord(FILE)) throw new Error(`${FILE} is there already`);
 const wasm = (name: string) => readFileSync(join(DEPLOYMENTS, 'wasm', name));
 const chain = new Chain(), [maker, second] = [Keypair.random(), Keypair.random()], me = maker.publicKey();
 await chain.assertTestnet();
-for (const k of [maker, second]) await fund(chain, k.publicKey());
+if (process.argv[2] === 'cost') {
+  await measure(loadRecord<AppRecord>(FILE)!);
+  process.exit();
+}
+if (loadRecord(FILE)) throw new Error(`${FILE} is there already`);
+for (const k of [maker, second]) await chain.server.fundAddress(k.publicKey());
 
 const { contracts: shared, asset } = loadRecord<{ contracts: Record<string, ContractEntry>; asset: { code: string; issuer: string } }>(join(DEPLOYMENTS, 'testnet-worst-visitors.json'))!;
 const { collateral, token_xlm } = shared;
-const rec = {
+const rec: AppRecord = {
   network: 'testnet', passphrase: PASSPHRASE, salt: randomBytes(16).toString('hex'), accounts: { maker: me, second: second.publicKey() }, asset,
   // One sUSTRY costs 1 test XLM on the network's own exchange, so that is its true price here.
   prices: { normal: 1, bad: 100 }, collateral: 10, loan: 500, small_loan: 5,
-  contracts: { collateral, token_xlm } as Record<string, ContractEntry>, transactions: {} as Record<string, TxEntry>,
+  contracts: { collateral, token_xlm }, transactions: {},
 };
 const step = async (name: string, run: Promise<Sent>, note?: string) => {
   const sent = await run;
@@ -72,3 +85,18 @@ await step('extend_ttl', chain.deliver(async () => {
   return ready;
 }, 'extend_ttl'), 'keeps the feeds, the vaults and the check for 60 days');
 console.log(JSON.stringify(rec.contracts, null, 2));
+
+async function measure(r: AppRecord): Promise<void> {
+  await chain.server.fundAddress(me);
+  await buy(chain, r, maker);
+  for (const f of ['feed_a', 'feed_b']) await chain.invoke(maker, r.contracts[f].id, 'stage', { bad: false });
+  r.costs = {};
+  // The first loan of a wallet also writes its entry.
+  for (const [name, collateral] of [['first loan', 2n], ['second loan', 0n]] as const) for (const vault of ['plain', 'checked']) {
+    const sent = await chain.invoke(maker, r.contracts[vault].id, 'borrow', { who: me, collateral: collateral * 10n ** 7n, amount: 10n ** 6n });
+    r.transactions[`${name}, ${vault}`] = keep(sent, 'measured, see costs');
+    r.costs[`${name}, ${vault}`] = cost(sent);
+  }
+  saveRecord(r, FILE);
+  console.log(r.costs);
+}

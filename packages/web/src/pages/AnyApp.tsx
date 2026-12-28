@@ -36,28 +36,28 @@ export function AnyApp() {
       <PageHead tool="app" context="Stellar testnet">
         <h1>One line, and an app checks the price before it pays</h1>
         <p className="lede">Two vaults lend XLM against a token. You make every price source lie, and ask both for the same loan.</p>
-        <p><strong>Unaudited, test network, used by nobody.</strong> Pretend money, no wallet. Your attempts are public there and hold nothing about you.</p>
+        <p><strong>Unaudited, test network, used by nobody.</strong> Your attempts are public there and hold nothing about you.</p>
       </PageHead>
       <section className="play" aria-label="Your attack">
         {vaults ? <>
           <div className="actions">
             <button className="primary" aria-disabled={busy} onClick={() => { if (!busy) void press(vaults); }}>{busy ? "Running…" : r ? "Do it again" : "Rob both vaults"}</button>
-            <span className="muted">One press, about 40 seconds.</span>
+            <span className="muted">One press, about 30 seconds. Free to try: no wallet, no real money. The code is open, and any app can copy it.</span>
           </div>
           <div><Duel d={vaults} run={r} /></div>
         </> : <Missing file="deployments/testnet-any-app.json">The two vaults are not on the test network yet.</Missing>}
       </section>
       <section className="play" aria-labelledby="line">
         <h2 id="line">The line that makes the difference</h2>
-        <pre><code>{LINE}</code></pre>
+        <pre style={{ whiteSpace: "pre-wrap", fontSize: "1.125rem" }}><code>{LINE}</code></pre>
         <p>If the price can't be trusted, the whole call fails and nothing is paid. If it can, the vault counts your token at <code>price.low</code>, the lowest price of the last 95 minutes. The line runs before every loan. Once, at the start, the app also makes its own copy of our check and sets the rule, and it owns that copy. It doesn't depend on us, and no pool's owner has to agree.</p>
         <p><a href={`${REPO}docs/ANY-APP.md`}>How an app builds it in</a> · <a href={`${REPO}contracts/fixtures/sample-vault/src/lib.rs`}>The vault's code</a></p>
       </section>
       <section className="play" aria-labelledby="not">
         <h2 id="not">What it does not do</h2>
-        <ul>
+        <ul style={{ paddingLeft: "1.25rem" }}>
           <li><strong>It can be beaten.</strong> If every source lies for 95 minutes, the vault pays too. If prices were missing before, sooner. A slow climb of all sources also gets through, and so does a real fall that no source shows.</li>
-          <li><strong>It is not for selling people out.</strong> A short dip stays in the lowest price for 95 minutes. So use that price only before you pay out. These vaults never sell anybody's security.</li>
+          <li><strong>The lowest price must never be used for liquidations.</strong> A short dip stays in it for 95 minutes, and honest people would be sold out. Use it only before you pay out. These vaults never sell anybody's security.</li>
           <li><strong>If the price source dies, this vault never lends again.</strong> Nobody can change its rule. Paying back and leaving need no price.</li>
           <li><strong>It doesn't fit every app.</strong> The main source must hand out its past prices, and there must be a second source for the same token. We have not counted how many apps have both.</li>
         </ul>

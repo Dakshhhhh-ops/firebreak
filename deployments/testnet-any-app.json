@@ -1,0 +1,231 @@
+{
+  "network": "testnet",
+  "passphrase": "Test SDF Network ; September 2015",
+  "salt": "30718b2373fbd5b77d89fe78b4e4edcd",
+  "accounts": {
+    "maker": "GACMU7FT6TC4K3MMAD4RBXYRX3AVFDPB6XAQUZF7OTAGXBGHILALE4M6",
+    "second": "GDM5XZR6EIPO2PCDUHJ33RPWNALP3TUPPBTZYZF3CSCMJWVBEMDQUH5Q"
+  },
+  "asset": {
+    "code": "sUSTRY",
+    "issuer": "GBW4N4PDM3UQPKG2EC3YMSYU77CAPMMLX5UCNC5KT7EZUQDR2VIUIOMX"
+  },
+  "prices": {
+    "normal": 1,
+    "bad": 100
+  },
+  "collateral": 10,
+  "loan": 500,
+  "small_loan": 5,
+  "contracts": {
+    "collateral": {
+      "id": "CDAVTS6MTVAR44LVVIUBOZAGSANFXH5LUJ5SRUH3OZPTZNDRF3OKXDWE",
+      "wasm_sha256": null,
+      "tx": null,
+      "note": "sUSTRY, worth nothing: a classic asset of ours in the role of USTRY. Anybody can buy it for 1 test XLM."
+    },
+    "token_xlm": {
+      "id": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+      "wasm_sha256": null,
+      "tx": null,
+      "note": "The test network's own XLM, the token that the pools lend."
+    },
+    "feed_a": {
+      "id": "CBQITNNCED7EKX3JM6IBPSQTINL6KUNJLFXPPUZEYAUUQBQODJZHN4RD",
+      "wasm_sha256": "3c1e3e086aa8b75273ea71b223d7a558314911fb65f8fbebe78c0125302f31f0",
+      "tx": "1d89a86d0cc97cce86bcb3dc9fafd21aadfd25fa9b65c10c4a761534eaaf58f8",
+      "note": "TEST FEED. Anyone can call stage(bad) to write 20 rounds of invented prices, the newest one false. Not an oracle."
+    },
+    "feed_b": {
+      "id": "CCZI7G4S3BZVVM62WKEKNWQOQINLUQ4K65ASHRVCPITDHJZZD5LIQOHD",
+      "wasm_sha256": "3c1e3e086aa8b75273ea71b223d7a558314911fb65f8fbebe78c0125302f31f0",
+      "tx": "d01ed5439d94ae2880528b8d8b803e80f902fc9b47a517ff46805f091fd65766",
+      "note": "TEST FEED. Anyone can call stage(bad) to write 20 rounds of invented prices, the newest one false. Not an oracle."
+    },
+    "plain": {
+      "id": "CA5C5BXCA65HZL77GUFOFZMEM2KWJ53DEF6LNEEJXVTRFHHJMOSGYEMO",
+      "wasm_sha256": "3b31703d5296b30fd40bbcedec021eed34af32e13cbff545c85d27f61f7a9618",
+      "tx": "ab31d06b79d4e36fcd8476080a3089b6f7b0a97e16ff6cd087bdcba88429ea68",
+      "note": "SAMPLE VAULT. The same code, but reads the newest price of feed_a. No owner. Unaudited, used by nobody."
+    },
+    "checked": {
+      "id": "CCWH36U6UOGNETR6JF7KVIINCMFEBGDWUMCQMKFW2Z6GOHOZTLQVVGYH",
+      "wasm_sha256": "3b31703d5296b30fd40bbcedec021eed34af32e13cbff545c85d27f61f7a9618",
+      "tx": "40d023beb3ff5ed594e63825ba3ccea7ddce1a66bbe64c58f633be7e65605145",
+      "note": "SAMPLE VAULT. Asks firebreak_check::price before it pays, with an engine of its own. No owner. Unaudited, used by nobody."
+    },
+    "engine": {
+      "id": "CA23DVCHCCOXTMDTXGBSDSFCFSNA2AWBBDKHVS7BJIEDXRRAHERJFEX3",
+      "wasm_sha256": "52e56b1268d4677697d0d3d15fedf25517358d7c953ed31d5003216508642ec5",
+      "tx": null,
+      "note": "Our price check, unchanged. The checked vault made it when it was created, and is its owner."
+    }
+  },
+  "transactions": {
+    "deploy_feed_a": {
+      "hash": "1d89a86d0cc97cce86bcb3dc9fafd21aadfd25fa9b65c10c4a761534eaaf58f8",
+      "ledger": 6491668,
+      "closed_at": "2026-12-28T18:20:01.000Z",
+      "ok": true,
+      "call": "CreateContractV2"
+    },
+    "feed_a_staging": {
+      "hash": "e68985ac539ed03552a23acf9211ee77f543ee3f97b6fcca1aecb03cf873b53c",
+      "ledger": 6491669,
+      "closed_at": "2026-12-28T18:20:06.000Z",
+      "ok": true,
+      "call": "allow_staging",
+      "on": "CBQITNNCED7EKX3JM6IBPSQTINL6KUNJLFXPPUZEYAUUQBQODJZHN4RD",
+      "note": "only these prices can be staged"
+    },
+    "feed_a_first_prices": {
+      "hash": "1b80517fe7242ad6998a23b2779c4ca5321ea7e7a7d046bdc21c70a2333a6a08",
+      "ledger": 6491670,
+      "closed_at": "2026-12-28T18:20:11.000Z",
+      "ok": true,
+      "call": "stage",
+      "on": "CBQITNNCED7EKX3JM6IBPSQTINL6KUNJLFXPPUZEYAUUQBQODJZHN4RD"
+    },
+    "deploy_feed_b": {
+      "hash": "d01ed5439d94ae2880528b8d8b803e80f902fc9b47a517ff46805f091fd65766",
+      "ledger": 6491671,
+      "closed_at": "2026-12-28T18:20:16.000Z",
+      "ok": true,
+      "call": "CreateContractV2"
+    },
+    "feed_b_staging": {
+      "hash": "2a2624ae1c6269d3db1a0933172dc13cd8e90f7c59fc13de411cefbb245b8c98",
+      "ledger": 6491673,
+      "closed_at": "2026-12-28T18:20:26.000Z",
+      "ok": true,
+      "call": "allow_staging",
+      "on": "CCZI7G4S3BZVVM62WKEKNWQOQINLUQ4K65ASHRVCPITDHJZZD5LIQOHD",
+      "note": "only these prices can be staged"
+    },
+    "feed_b_first_prices": {
+      "hash": "2ac02c744da9ba58f55e1c4c34b0285bdbdd33ec24100f720d17810c49d90e53",
+      "ledger": 6491674,
+      "closed_at": "2026-12-28T18:20:31.000Z",
+      "ok": true,
+      "call": "stage",
+      "on": "CCZI7G4S3BZVVM62WKEKNWQOQINLUQ4K65ASHRVCPITDHJZZD5LIQOHD"
+    },
+    "upload_vault": {
+      "hash": "0bfdcb2281f797bb66ca36c4e9ae6a0bcaf136f29384041398b52375f0bab67a",
+      "ledger": 6491675,
+      "closed_at": "2026-12-28T18:20:36.000Z",
+      "ok": true,
+      "call": "UploadContractWasm"
+    },
+    "deploy_plain": {
+      "hash": "ab31d06b79d4e36fcd8476080a3089b6f7b0a97e16ff6cd087bdcba88429ea68",
+      "ledger": 6491676,
+      "closed_at": "2026-12-28T18:20:41.000Z",
+      "ok": true,
+      "call": "CreateContractV2"
+    },
+    "fill_plain": {
+      "hash": "ba59cc87b1aad4297ce6ad0427447e3c03e845f86f8e522a20ed21c5ea873647",
+      "ledger": 6491677,
+      "closed_at": "2026-12-28T18:20:46.000Z",
+      "ok": true,
+      "call": "transfer",
+      "on": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+      "note": "XLM to lend"
+    },
+    "deploy_checked": {
+      "hash": "40d023beb3ff5ed594e63825ba3ccea7ddce1a66bbe64c58f633be7e65605145",
+      "ledger": 6491678,
+      "closed_at": "2026-12-28T18:20:51.000Z",
+      "ok": true,
+      "call": "CreateContractV2"
+    },
+    "fill_checked": {
+      "hash": "04c0014d32b2eebb94391b68ac637c50be1e506b985a6a547ec5f4b9e41bbfd6",
+      "ledger": 6491679,
+      "closed_at": "2026-12-28T18:20:56.000Z",
+      "ok": true,
+      "call": "transfer",
+      "on": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+      "note": "XLM to lend"
+    },
+    "extend_ttl": {
+      "hash": "4aeaa04167c6d2c89305e35e0b11037c6b279c9b08c53e1532a1546373d8cbb8",
+      "ledger": 6491682,
+      "closed_at": "2026-12-28T18:21:11.000Z",
+      "ok": true,
+      "call": "extendFootprintTtl",
+      "note": "keeps the feeds, the vaults and the check for 60 days"
+    },
+    "first loan, plain": {
+      "hash": "a65847439227caccfb9d1fcfc545f459c67056245c05dd4aefffe31095e53ea9",
+      "ledger": 6491821,
+      "closed_at": "2026-12-28T18:32:46.000Z",
+      "ok": true,
+      "call": "borrow",
+      "on": "CA5C5BXCA65HZL77GUFOFZMEM2KWJ53DEF6LNEEJXVTRFHHJMOSGYEMO",
+      "note": "measured, see costs"
+    },
+    "first loan, checked": {
+      "hash": "7708d064b0341a74581e801bd58385851f8a6a3539eba87eabcff6cef85a8c24",
+      "ledger": 6491822,
+      "closed_at": "2026-12-28T18:32:51.000Z",
+      "ok": true,
+      "call": "borrow",
+      "on": "CCWH36U6UOGNETR6JF7KVIINCMFEBGDWUMCQMKFW2Z6GOHOZTLQVVGYH",
+      "note": "measured, see costs"
+    },
+    "second loan, plain": {
+      "hash": "3590818646b165f224e9a73164c290338069f0e8c706da7325f907838d30b767",
+      "ledger": 6491823,
+      "closed_at": "2026-12-28T18:32:56.000Z",
+      "ok": true,
+      "call": "borrow",
+      "on": "CA5C5BXCA65HZL77GUFOFZMEM2KWJ53DEF6LNEEJXVTRFHHJMOSGYEMO",
+      "note": "measured, see costs"
+    },
+    "second loan, checked": {
+      "hash": "cd2ba83b15c2fab478422762c7247f4624f0f7c6e32ddd7d225ec3fa89d94d0d",
+      "ledger": 6491824,
+      "closed_at": "2026-12-28T18:33:01.000Z",
+      "ok": true,
+      "call": "borrow",
+      "on": "CCWH36U6UOGNETR6JF7KVIINCMFEBGDWUMCQMKFW2Z6GOHOZTLQVVGYH",
+      "note": "measured, see costs"
+    }
+  },
+  "costs": {
+    "first loan, plain": {
+      "fee_xlm": 0.0167753,
+      "instructions": 2062540,
+      "memory_bytes": 2628754,
+      "entries_read": 12,
+      "entries_written": 5,
+      "bytes_written": 928
+    },
+    "first loan, checked": {
+      "fee_xlm": 0.0170029,
+      "instructions": 6402776,
+      "memory_bytes": 4297943,
+      "entries_read": 17,
+      "entries_written": 5,
+      "bytes_written": 928
+    },
+    "second loan, plain": {
+      "fee_xlm": 0.000899,
+      "instructions": 1864945,
+      "memory_bytes": 2622129,
+      "entries_read": 9,
+      "entries_written": 3,
+      "bytes_written": 580
+    },
+    "second loan, checked": {
+      "fee_xlm": 0.0011264,
+      "instructions": 6194775,
+      "memory_bytes": 4288851,
+      "entries_read": 14,
+      "entries_written": 3,
+      "bytes_written": 580
+    }
+  }
+}

@@ -1,11 +1,11 @@
-// Do the tests of the price check for any app find a mistake in it? L are mistakes in the library, V in the sample vault.
+// Do the tests of the price check for any app find a mistake in it? L are mistakes in the library, V in the sample vault, S in the sample sale.
 //   node scripts/mutants/any-app.ts          puts them into this checkout, one at a time, and puts them out again
 //   node scripts/mutants/any-app.ts L07 V03  only these
 //   node scripts/mutants/any-app.ts --check  only looks whether each still fits
 import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 
-const lib = 'contracts/firebreak-check/src/lib.rs', vault = 'contracts/fixtures/sample-vault/src/lib.rs';
+const lib = 'contracts/firebreak-check/src/lib.rs', vault = 'contracts/fixtures/sample-vault/src/lib.rs', sale = 'contracts/fixtures/sample-sale/src/lib.rs';
 const MISTAKES = [
   { id: 'L01', file: lib, from: 'if check.tripped {', to: 'if false {', harm: 'An abnormal price passes.' },
   { id: 'L02', file: lib, from: 'if check.reason == NO_REFERENCE || (check.reason == NORMAL && check.refs_used == 0) {', to: 'if check.reason == NO_REFERENCE {', harm: 'A rule without a second source is accepted.' },
@@ -39,16 +39,24 @@ const MISTAKES = [
   { id: 'V11', file: vault, from: 'collateral >= 0 && amount > 0', to: 'collateral >= 0', harm: 'A loan of nothing, or of less.' },
   { id: 'V12', file: vault, from: 'pub fn borrow(e: Env, who: Address, collateral: i128, amount: i128) {\n        who.require_auth();', to: 'pub fn borrow(e: Env, who: Address, collateral: i128, amount: i128) {', harm: 'A stranger puts debt on somebody.' },
   { id: 'V13', file: vault, from: 'pub fn withdraw(e: Env, who: Address, amount: i128) {\n        who.require_auth();', to: 'pub fn withdraw(e: Env, who: Address, amount: i128) {', harm: 'A stranger moves somebody\'s security.' },
+  { id: 'S01', file: sale, from: 'checked_mul(price.low)', to: 'checked_mul(price.now)', harm: 'Two lying sources buy tokens for nothing.' },
+  { id: 'S02', file: sale, from: 'checked_mul(price.low)', to: 'checked_mul(price.high)', harm: 'The money counts at the highest price.' },
+  { id: 'S03', file: sale, from: 'if amount <= 0 {', to: 'if false {', harm: 'Somebody pays nothing, or less.' },
+  { id: 'S04', file: sale, from: 'if bought < least.max(1) {', to: 'if bought < 1 {', harm: 'The buyer gets less than agreed.' },
+  { id: 'S05', file: sale, from: 'if bought < least.max(1) {', to: 'if bought < least {', harm: 'The buyer pays and gets nothing.' },
+  { id: 'S06', file: sale, from: '        who.require_auth();\n', to: '', harm: 'A stranger spends somebody\'s money.' },
+  { id: 'S07', file: sale, from: '.transfer(&who, &s.seller, &amount)', to: '.transfer(&who, &s.seller, &bought)', harm: 'The buyer pays the wrong amount.' },
+  { id: 'S08', file: sale, from: 'if price <= 0 {', to: 'if false {', harm: 'A sale without a price.' },
 ];
 
-const code = Object.fromEntries([lib, vault].map((f) => [f, readFileSync(f, 'utf8').replaceAll('\r\n', '\n')]));
+const code = Object.fromEntries([lib, vault, sale].map((f) => [f, readFileSync(f, 'utf8').replaceAll('\r\n', '\n')]));
 for (const m of MISTAKES) if (code[m.file].split(m.from).length !== 2 || m.from === m.to) throw new Error(`${m.id} doesn't fit`);
 const args = process.argv.slice(2);
 if (args.includes('--check')) process.exit();
 
 /** The first test that fails, an empty text if all pass, or null if it doesn't compile. */
-function look(): string | null {
-  const test = ['test', '--locked', '-p', 'sample-vault', '--lib'], options = { encoding: 'utf8', maxBuffer: 1 << 28, env: { ...process.env, PROPTEST_MAX_SHRINK_ITERS: '0' } } as const;
+function look(app: string): string | null {
+  const test = ['test', '--locked', '-p', app, '--lib'], options = { encoding: 'utf8', maxBuffer: 1 << 28, env: { ...process.env, PROPTEST_MAX_SHRINK_ITERS: '0' } } as const;
   const built = spawnSync('cargo', [...test, '--no-run'], options);
   if (built.status !== 0) {
     console.log(built.stderr.slice(-1_500));
@@ -59,12 +67,14 @@ function look(): string | null {
 }
 
 // The unbroken code first: tests that always fail would find everything.
-const clean = look();
-if (clean !== '') throw new Error(`the unbroken code fails: ${clean}`);
+for (const app of ['sample-vault', 'sample-sale']) {
+  const clean = look(app);
+  if (clean !== '') throw new Error(`the unbroken code of ${app} fails: ${clean}`);
+}
 const count = { FOUND: 0, MISSED: 0, 'NOT TESTED': 0 };
 for (const m of MISTAKES.filter((m) => !args.length || args.includes(m.id))) {
   writeFileSync(m.file, code[m.file].replace(m.from, () => m.to));
-  const by = look();
+  const by = look(m.file === sale ? 'sample-sale' : 'sample-vault');
   writeFileSync(m.file, code[m.file]);
   const word = by === null ? 'NOT TESTED' : by ? 'FOUND' : 'MISSED';
   count[word]++;
