@@ -8,6 +8,19 @@ The tables are written by `node scripts/proof-table.ts` from [deployments/testne
 
 Two equal pools read the same price source, and one of them has the [price door](DOOR.md). After one false price both get February's three loans at 1/1000 of the amounts. Test XLM stands in for USTRY, the token whose price was false in February. No bot ran, and nobody sent a stop. `contract #1224` is the pool's own refusal, for requests that go past the door.
 
+<!-- loans:start (scripts/proof-table.ts) -->
+| Who asks for how much | [Without Firebreak](https://stellar.expert/explorer/testnet/contract/CA7A3ASKROEQUXMFL5EPOPF2DKZCMP75HAUWJIP2BYPD35ECD6PGSO3Y) | [With Firebreak](https://stellar.expert/explorer/testnet/contract/CASX5QWD6ZV7HCN7FA4FNZUQLY6WUUAQ7URNCOOYZTSEOCUYKTZXDH63) |
+|---|---|---|
+| An honest user, $10 at the normal price | [paid](https://stellar.expert/explorer/testnet/tx/45e0a8c32670df5a4e0b1d41ea6598c6ce761c54e859d40183fa08ab2fdb201d) | [paid](https://stellar.expert/explorer/testnet/tx/331e87f6378bb51149fae2a2610be3e1545282758eaf07930b3f43b8921fbbfe) |
+| The attacker, $14 at the false price | [paid](https://stellar.expert/explorer/testnet/tx/6be5a98fcd8f32dac511f7136a9e90e98da2c21c595dd6eb827260f87bb2054f) | [refused](https://stellar.expert/explorer/testnet/tx/91f1f377f0b9b914525e589d1464693b55e98ca63eeef4234c87ee826bf7fbdb) |
+| The attacker, $1,000 at the false price | [paid](https://stellar.expert/explorer/testnet/tx/5d40c4ef9f8679fda36c2dd10f0a732773e42f95686df8323ddfc4914cfe0d3f) | [refused](https://stellar.expert/explorer/testnet/tx/c83e0beae864ed33bad05e3f6e1663eae7ff2ac2c5030236bd1e452d03897e5b) |
+| The attacker, $9,857 at the false price | [paid](https://stellar.expert/explorer/testnet/tx/e57a6a0de818134a61cf9461459e6d64036d441f9ee1ca487d1d26c950a4b403) | [refused](https://stellar.expert/explorer/testnet/tx/0044d3a6eaa2a97571fea3c5c56b501686b94031ab69486d3e5bde2b57413285) |
+| **The attacker got** | **$10,871** | **$0** |
+| What still gets past the lock: $9,857 for collateral worth $162, once its second price source is false too | not asked | **[paid](https://stellar.expert/explorer/testnet/tx/55112faef1d4f6d0ba111ab5fe905a880d3ea5e3c44a87d7572d05d437efd873)** |
+
+Recorded on 27 December 2026, 20:43 to 20:49 UTC, on Stellar's test network, where tokens are worth nothing, at 1/1000 of February's amounts. We [set the false price](https://stellar.expert/explorer/testnet/tx/c6d0013abb8cfcd72e76f0e43dcd92f3ca9f79d1287868a04764412e614fc0e7). No bot was running, and nobody sent a stop. "Refused" is the lock's own answer: the transaction went through and moved no money. Straight at the pool, past the lock, the same loans failed ([1](https://stellar.expert/explorer/testnet/tx/3cf2058e7490d7ae613a52e5403dc3c7fdcc47be0e6a87361603cd93d9343af9), [2](https://stellar.expert/explorer/testnet/tx/81bf343cd48894c73e8138704691f37390d9e72fa559437f6ca4289f289fc258), [3](https://stellar.expert/explorer/testnet/tx/695e7c916a402ea20d3a033928b98291796e2ae254c30205103e2b46f6897daa)).
+<!-- loans:end -->
+
 **One step is a loss.** When both of its price sources said the same false price, the door lent. Its ceiling per hour refused the next loan (`contract #2`).
 
 <!-- door:start (scripts/proof-table.ts) -->

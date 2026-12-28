@@ -2,6 +2,8 @@
 
 **People who lend through Blend.** They lose when a pool lends against a wrong price, and they can't install a lock. Only a pool's owners can. Nobody has asked for ours, and no pool uses it.
 
+**How many that is.** In the two pools that lend today, 102 accounts have deposits of more than $1. Accounts aren't people: 13 of them are contracts, and one vault can stand for many. One account holds 73% of the deposits in the larger pool, and it also owes most of the money that is borrowed there. In all 15 opened pools it is 4,448 accounts, but 4,210 of those are in Fixed V2, where new loans are off for good. [The count](../packages/census/depositors/README.md).
+
 ## How February ended
 
 On 27 February 2026, five days after the attack, one account sent 514 payments with the memo "YieldBlox Pool Remediation" to the accounts that had lent to YieldBlox: 59,619,554.85 XLM, 982,541.44 USDC and 13,323.03 EURC. [The list of payments](https://github.com/script3/yieldblox-incident-remediation) is public, and this adds them up from the main network again in a few seconds, with nothing to install:
@@ -12,7 +14,9 @@ node scripts/february-repaid.ts
 
 The pool didn't pay for it. 59,329,560.1 XLM had reached that account the day before in [one payment](https://stellar.expert/explorer/public/tx/ea07a7f13e1d9f1fe11406dc7aeed41cc76d03b7943222c390225b005d94a4f5), from an account that stellar.expert's directory calls "SDF Product and Innovation Hot". SDF is the Stellar Development Foundation. No pool can count on that.
 
-[GAP lenders: how many accounts that was, the typical amount, and how many of them lend on such pools today]. An account isn't a person: one person can have several, and one vault can stand for many.
+The payments made up the losses of 430 accounts. At that day's prices half of these losses were below $253, and one account got 80.7% of the money. Another 129 accounts had lost too little to be paid. An account isn't a person: one person can have several, and 14 of the 430 are contracts, some with many savers behind them.
+
+**Few lend there again.** On 28 December 2026 at most 63 of the 430, or 14.7%, lend again in a pool other than YieldBlox, and 132 have $1 or more in any of the 15 opened pools, 59 of them only in YieldBlox itself. 63 is an upper limit, because the last change of a deposit can also be a withdrawal. We don't know why the others don't, and people leave pools without an attack too. [The count, and its rules](../eval/lenders/README.md), which were public before we counted.
 
 ## Who can put the lock in
 

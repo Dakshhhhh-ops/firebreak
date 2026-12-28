@@ -34,7 +34,7 @@ The [README](../README.md) is the short version. You need the pages below only f
 | What is proven for every input? | [PROOFS.md](PROOFS.md) |
 | What do other people's tools say? | [OUTSIDE-CHECKS.md](OUTSIDE-CHECKS.md) |
 | Does the website hold up with ten people on it? | [TEN-VISITORS.md](TEN-VISITORS.md) |
-| How many tests are there? | [VERIFICATION.md](VERIFICATION.md) |
+| What did you test, with what result, and how do I repeat it? | [VERIFICATION.md](VERIFICATION.md) |
 | How often is the price rule wrong? | [eval/README.md](../eval/README.md) |
 
 **The emergency stop**

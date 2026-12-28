@@ -1,6 +1,6 @@
 # The lenders of February
 
-**430 accounts lent to YieldBlox and were paid back. Half got less than $253. Ten months later, 63 of them (14.7%) lend again on Blend-type pools.**
+**430 accounts lent to YieldBlox and were paid back. Half got less than $253. Ten months later, at most 63 of them (14.7%) lend again on Blend-type pools.**
 
 [The rules](RULES.md) were public before we counted that. [The list](https://github.com/script3/yieldblox-incident-remediation) is too.
 
@@ -17,7 +17,7 @@
 | Elsewhere, untouched | 10 |
 | Only in YieldBlox | 59 |
 
-Few lend there again. Of those paid $100 or more, it is 43 of 242. 31 of the 63 are in pools that opened later. 117 have only dust.
+Few lend there again. (The rules had the sentence "Few of them lend there today" ready. We changed "today" to "again" after the count, because the 63 are those who lend again, and 132 still have a deposit.) Of those paid $100 or more, it is 43 of 242. 31 of the 63 are in pools that opened later. 117 have only dust.
 
 ## What it doesn't show
 
