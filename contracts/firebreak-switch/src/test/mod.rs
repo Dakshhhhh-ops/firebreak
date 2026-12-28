@@ -6,6 +6,8 @@
 extern crate std;
 
 mod attacks;
+#[cfg(feature = "boxes")]
+mod boxes;
 mod limits;
 mod loans;
 mod others;

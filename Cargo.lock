@@ -1088,6 +1088,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "firebreak-box"
+version = "0.1.0"
+dependencies = [
+ "soroban-sdk",
+]
+
+[[package]]
 name = "firebreak-compare"
 version = "0.1.0"
 dependencies = [
