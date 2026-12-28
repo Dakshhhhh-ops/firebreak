@@ -1,6 +1,6 @@
 # The worst-price rule
 
-**One more rule for [the lock](DOOR.md), against a false price that every source shows at once.** It is a second build of the same contract, only on the test network, and not audited.
+**One more rule for [the lock](DOOR.md), against a false price that every source shows at once.** It is a second build of the same contract, only on the test network, and not audited. It is today's lock. "The deployed lock" on this page means [the first one](DOOR.md), without the rule.
 
 The deployed lock accepts a sudden jump if the second source shows it too. On testnet we made both of our sources lie and got [$9,857 for collateral worth $162](https://stellar.expert/explorer/testnet/tx/55112faef1d4f6d0ba111ab5fe905a880d3ea5e3c44a87d7572d05d437efd873). With the rule, a sudden lie gets what the collateral is really good for.
 
