@@ -107,7 +107,7 @@ async function deploy(file: string): Promise<void> {
   await create('engine', 'firebreak_policy.wasm', { dao: pub('dao'), guardian: pub('dao') }, 'Judges the prices for the door. In Shadow mode only, and its guardian is a plain account, so it can never stop a pool.');
   await create('door', 'firebreak_door.wasm', { owner: pub('dao'), pool: id('door_pool'), engine: id('engine') }, 'The price door. Unaudited, on testnet only.');
   await create('flash_receiver', 'flash_receiver.wasm', {}, "The attacker's: takes a flash loan and hands it to the borrower.");
-  const policyOf = (asset: string) => doorPolicy(id('feed_a'), asset, [id('feed_b'), stellarAsset(asset)]);
+  const policyOf = (asset: string) => doorPolicy(id('feed_a'), asset, [{ source: { Sep40: [id('feed_b'), { Stellar: asset }] }, max_age: 600 }]);
   rec.policy = policyOf(id('collateral'));
   rec.ceiling_reason = 'In tokens, for any 60 minutes. The pools are far deeper than a real one, so that thousands of attacks cannot empty the open one, and a share of the pool would say nothing here. '
     + 'The ceilings follow the use instead: a round of the attack log borrows 30 sUSDC, at most 720 in the two clock hours that can count at once. '

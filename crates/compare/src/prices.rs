@@ -13,14 +13,23 @@ pub const USTRY: usize = 2;
 pub const WARM_UP: usize = 24;
 /// Rounds in an hour.
 const HOUR: usize = 12;
+/// 48 hours.
+const TWO_DAYS: usize = 48 * HOUR;
 /// 22 February 2026, 00:15 UTC: the first round with the false price.
 const FALSE_FROM: u64 = 1_771_719_300;
 
-/// Every recorded round of one asset on both sources.
+/// 21 February 2026, 23:00 UTC, and 22 February, 03:00.
+const NIGHT: u64 = 1_771_714_800;
+const EARLY: u64 = 1_771_729_200;
+
+/// Every recorded round of one asset on source A and B, and what we have of source C, RedStone.
 pub struct Pair {
     pub name: &'static str,
     pub a: Vec<Tick>,
     pub b: Vec<Tick>,
+    pub c: Vec<Tick>,
+    /// Seconds for which one of C's prices counts. It writes when the price moved, or after half a day.
+    pub c_max_age: u64,
 }
 
 /// One round of source A: what each source says anew for USDC, XLM and USTRY, and what is true.
@@ -30,6 +39,8 @@ pub struct Moment {
     pub now: u64,
     pub a: [Option<Round>; 3],
     pub b: [Option<Round>; 3],
+    /// Under a fresh time stamp for as long as it counts.
+    pub c: [Option<Round>; 3],
     pub truth: [i128; 3],
     /// Some source says a false price.
     pub lie: bool,
@@ -64,6 +75,45 @@ fn exchanges(column: usize) -> Vec<Tick> {
     text.lines().map(tick).collect()
 }
 
+/// Rows of asset, ledger, time and price at 8 decimals, from eval/second-sources.
+fn redstone(asset: &str) -> Vec<Tick> {
+    let path = data("../../../eval/second-sources/redstone.csv.gz");
+    let mut text = String::new();
+    GzDecoder::new(File::open(path).unwrap())
+        .read_to_string(&mut text)
+        .unwrap();
+    let rows = text.lines().map(|line| line.split(',').collect::<Vec<_>>());
+    rows.filter(|f| f[0] == asset)
+        .map(|f| written(f[1], f[2], f[3]))
+        .collect()
+}
+
+fn written(ledger: &str, ts: &str, price: &str) -> Tick {
+    let ts = ts.parse().unwrap();
+    Tick {
+        ledger: ledger.parse().unwrap(),
+        close: ts,
+        round: Round {
+            price: price.parse::<i128>().unwrap() * 1_000_000,
+            ts,
+        },
+    }
+}
+
+/// What RedStone wrote for USTRY in February. It wrote the issuer's own number, once or twice a day.
+/// We have no record from 23 February to 20 December, so there we take the issuer's price every 12 hours.
+fn redstone_ustry(issuer: &[Tick]) -> Vec<Tick> {
+    let path = data("../../../eval/second-sources/redstone-ustry.csv");
+    let text = std::fs::read_to_string(path).unwrap();
+    let rows = text.lines().map(|line| line.split(',').collect::<Vec<_>>());
+    let mut all: Vec<_> = rows.map(|f| written(f[0], f[1], f[2])).collect();
+    let after = all[1].round.ts;
+    let half_days = issuer.chunk_by(|x, y| x.round.ts / 43_200 == y.round.ts / 43_200);
+    all.truncate(2);
+    all.extend(half_days.map(|day| day[0]).filter(|t| t.round.ts > after));
+    all
+}
+
 /// XLM, USTRY and EURC over all 13 months.
 pub fn recorded() -> [Pair; 3] {
     let mut dex = load(&data("calibration.csv.gz"));
@@ -77,15 +127,19 @@ pub fn recorded() -> [Pair; 3] {
         all
     };
     let issuer = load(&data("etherfuse-issuer-feed.csv.gz"));
-    let pair = |name, column, b| Pair {
+    let issuer = series(&issuer, 0);
+    let pair = |name, column, b, c, c_max_age| Pair {
         name,
         a: series(&dex, column),
         b,
+        c,
+        c_max_age,
     };
+    let ustry = redstone_ustry(&issuer);
     [
-        pair("XLM", 7, outside(0, 2)),
-        pair("USTRY", 13, series(&issuer, 0)),
-        pair("EURC", 9, outside(2, 3)),
+        pair("XLM", 7, outside(0, 2), redstone("XLM"), 1_800),
+        pair("USTRY", 13, issuer, ustry, 90_000),
+        pair("EURC", 9, outside(2, 3), redstone("EURC"), 46_800),
     ]
 }
 
@@ -118,11 +172,14 @@ fn real(pairs: &[Pair; 3], from: u64, to: u64, late: u64) -> Vec<Moment> {
             now: t.close,
             a: [one; 3],
             b: [one; 3],
+            c: [one; 3],
             truth: [ONE; 3],
             lie: false,
         };
         for asset in [XLM, USTRY] {
-            let Pair { a, b, .. } = &pairs[asset - 1];
+            let Pair {
+                a, b, c, c_max_age, ..
+            } = &pairs[asset - 1];
             let now = a.binary_search_by_key(&ts, |t| t.round.ts).ok();
             m.a[asset] = now.map(|i| a[i].round);
             let newest = last(b, |b| b.close <= t.close).unwrap();
@@ -131,6 +188,8 @@ fn real(pairs: &[Pair; 3], from: u64, to: u64, late: u64) -> Vec<Moment> {
                 price,
                 ts: newest.ts,
             });
+            let third = last(c, |c| c.ledger <= t.ledger).filter(|c| c.ts + c_max_age >= t.close);
+            m.c[asset] = third.map(|c| Round { price: c.price, ts });
             m.truth[asset] = newest.price;
             told[asset] = newest.ts;
         }
@@ -140,26 +199,52 @@ fn real(pairs: &[Pair; 3], from: u64, to: u64, late: u64) -> Vec<Moment> {
     rounds[first..until].iter().map(moment).collect()
 }
 
-/// Source A, and B too if `both`, says these prices for USTRY from 00:15 on, one a round.
-fn lie(mut moments: Vec<Moment>, prices: &[i128], both: bool) -> Vec<Moment> {
+/// These sources say these prices for USTRY from 00:15 on, one a round.
+fn lie(mut moments: Vec<Moment>, prices: &[i128], wrong: &[usize]) -> Vec<Moment> {
     let is_first = |m: &Moment| m.a[USTRY].is_some_and(|r| r.ts == FALSE_FROM);
     let first = moments.iter().position(is_first).unwrap();
     for (m, price) in moments[first..].iter_mut().zip(prices) {
-        m.a[USTRY].as_mut().unwrap().price = *price;
-        if both {
-            m.b[USTRY].as_mut().unwrap().price = *price;
+        let sources = [&mut m.a, &mut m.b, &mut m.c];
+        for (i, source) in sources.into_iter().enumerate() {
+            if wrong.contains(&i) {
+                source[USTRY].as_mut().unwrap().price = *price;
+            }
         }
         m.lie = true;
     }
     moments
 }
 
-pub fn stories(pairs: &[Pair; 3], hash: &[u8; 32]) -> Vec<Story> {
-    let story = |name: &str, asset, moments| Story {
+fn story(name: &str, asset: usize, moments: Vec<Moment>) -> Story {
+    Story {
         name: name.into(),
         asset,
         moments,
-    };
+    }
+}
+
+/// 14 to 21 December 2026.
+fn week(pairs: &[Pair; 3]) -> Vec<Moment> {
+    real(pairs, 1_797_206_400, 1_797_811_199, 0)
+}
+
+/// An hour of the week, and then so many rounds, in the first of which this source says nothing.
+fn silent(
+    week: &[Moment],
+    hash: &[u8; 32],
+    source: usize,
+    gone: usize,
+    rounds: usize,
+) -> Vec<Moment> {
+    let from = WARM_UP + 24 + (draw(hash, 255) % 1_900) as usize;
+    let mut moments = week[from - HOUR - WARM_UP..from + rounds].to_vec();
+    for m in &mut moments[WARM_UP + HOUR..][..gone] {
+        *[&mut m.a, &mut m.b][source] = [None; 3];
+    }
+    moments
+}
+
+pub fn stories(pairs: &[Pair; 3], hash: &[u8; 32]) -> Vec<Story> {
     let ustry = &pairs[USTRY - 1].a;
     let mut price = last(ustry, |t| t.round.ts < FALSE_FROM).unwrap().price;
     let fake = last(ustry, |t| t.round.ts <= FALSE_FROM).unwrap().price;
@@ -171,50 +256,47 @@ pub fn stories(pairs: &[Pair; 3], hash: &[u8; 32]) -> Vec<Story> {
     }
     assert_eq!(climb.len(), 49);
     climb.extend(held);
-    // 21 February, 23:00 UTC, until 03:00, 05:00 and 09:00.
-    let night = |until| real(pairs, 1_771_714_800, until, 0);
-    let (short, long, longest) = (1_771_729_200, 1_771_736_400, 1_771_750_800);
+    // Until 03:00, 05:00 and 09:00.
+    let night = |until| real(pairs, NIGHT, until, 0);
+    let (short, long, longest) = (EARLY, 1_771_736_400, 1_771_750_800);
     let mut all = vec![
         story(
             "February, one source",
             USTRY,
-            lie(night(short), &held[..2], false),
+            lie(night(short), &held[..2], &[0]),
         ),
         story(
             "February, both sources",
             USTRY,
-            lie(night(short), &held[..2], true),
+            lie(night(short), &held[..2], &[0, 1]),
         ),
         story(
             "February, both sources, two hours",
             USTRY,
-            lie(night(long), &held, true),
+            lie(night(long), &held, &[0, 1]),
         ),
         story(
             "Climb, one source",
             USTRY,
-            lie(night(longest), &climb, false),
+            lie(night(longest), &climb, &[0]),
         ),
         story(
             "Climb, both sources",
             USTRY,
-            lie(night(longest), &climb, true),
+            lie(night(longest), &climb, &[0, 1]),
         ),
     ];
 
-    // 14 to 21 December 2026.
-    let week = real(pairs, 1_797_206_400, 1_797_811_199, 0);
-    let silent = WARM_UP + 24 + (draw(hash, 255) % 1_900) as usize;
-    let day = &week[silent - HOUR - WARM_UP..silent + 3 * HOUR];
+    let week = week(pairs);
     for (name, source) in [
         ("The pool's own source is silent", 0),
         ("The second source is silent", 1),
     ] {
-        let mut moments = day.to_vec();
-        for m in &mut moments[WARM_UP + HOUR..][..HOUR] {
-            *[&mut m.a, &mut m.b][source] = [None; 3];
-        }
-        all.push(story(name, XLM, moments));
+        all.push(story(
+            name,
+            XLM,
+            silent(&week, hash, source, HOUR, 3 * HOUR),
+        ));
     }
 
     // 30 May, 03:55 UTC, and 22 August, 05:05 UTC.
@@ -233,4 +315,30 @@ pub fn stories(pairs: &[Pair; 3], hash: &[u8; 32]) -> Vec<Story> {
     }
     all.push(story("Quiet week", XLM, week));
     all
+}
+
+/// The stories that came with the third source (eval/compare/RULES-THREE.md).
+pub fn stories_for_three(pairs: &[Pair; 3], hash: &[u8; 32]) -> Vec<Story> {
+    let ustry = &pairs[USTRY - 1].a;
+    let right = last(ustry, |t| t.round.ts < FALSE_FROM).unwrap().price;
+    let fake = last(ustry, |t| t.round.ts <= FALSE_FROM).unwrap().price;
+    // That night A really was wrong, so here it repeats its last right price.
+    let night = lie(real(pairs, NIGHT, EARLY, 0), &[right; 2], &[0]);
+    let week = week(pairs);
+    let ends = |source| silent(&week, hash, source, TWO_DAYS, TWO_DAYS);
+    vec![
+        story(
+            "February, the two other sources",
+            USTRY,
+            lie(night, &[fake; 2], &[1, 2]),
+        ),
+        story("The pool's own source ends for good", XLM, ends(0)),
+        story("The second source ends for good", XLM, ends(1)),
+        // 4 December, 01:15 UTC, to 5 December, 01:00.
+        story(
+            "The deepest fall since 10 November",
+            XLM,
+            real(pairs, 1_796_346_900, 1_796_432_400, 0),
+        ),
+    ]
 }

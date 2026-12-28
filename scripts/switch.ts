@@ -173,7 +173,7 @@ async function deploy(): Promise<void> {
   await create('door', 'firebreak_door.wasm', { owner: pub('multisig'), pool: id('switch'), engine: id('engine') }, 'The price door, unchanged. It takes the switch for the pool. Unaudited, on testnet only.');
   await create('flash_receiver', 'flash_receiver.wasm', {}, "The attacker's: takes a flash loan and hands it to the borrower.");
   // The tested numbers, plus the second source.
-  const policyOf = (asset: string) => doorPolicy(id('feed_a'), asset, [id('feed_b'), stellarAsset(asset)]);
+  const policyOf = (asset: string) => doorPolicy(id('feed_a'), asset, [{ source: { Sep40: [id('feed_b'), { Stellar: asset }] }, max_age: 600 }]);
   rec.policy = policyOf(id('collateral'));
   rec.ceiling_reason = "In tokens, for any 60 minutes. They are above February's three loans on purpose, so when the door refuses those, the price did it and not the ceiling.";
   rec.rules = [['token_usdc', 'sUSDC', 2_500n], ['token_xlm', 'sXLM', 100_000n], ['collateral', 'XLM', 5_000n]].map(([t, symbol, cap]) => ({ asset: id(t as string), symbol: symbol as string, cap: String((cap as bigint) * UNIT), max_gap_bps: 100 }));
