@@ -41,7 +41,7 @@ test("the live number stays hidden until the log was read. The saved copy and an
 
 test("without a log or without the file only what is known shows, and a broken file shows nothing", () => {
   expect(plain(row(null))).toBe("$1.5 million made up the other side");
-  expect(plain(row(log, { all: [] }))).toMatch(/^0 of 240 thefts paid by our test pool with the lock/);
+  expect(plain(row(log, { all: [] }))).toMatch(/^0 of 240 thefts our test pool paid/);
   expect(asRows(all)).toEqual(all);
   for (const bad of [null, {}, [], [all[0]], [all[1], all[1]], [{ ...all[0], number: "" }, all[1]], [{ ...all[0], number: "many" }, all[1]], [{ ...all[0], beside: "" }, all[1]], [{ ...all[0], number: 5 }, all[1]]]) expect(asRows(bad)).toEqual([]);
 });
@@ -55,8 +55,9 @@ test("what $100 borrows at both locks never stands without its limit", () => {
 test("the new lock's own log: its count, and beside it what the old lock paid. A loss shows as one, and a file that doesn't add up shows nothing", () => {
   const file = { made_at: "2026-12-28T06:00:00Z", attacks: { present: n(300, 300), new: n(300) } }, html = plain(row(newTally(file)));
   expect(html).toContain("0 of 300 attacks paid");
-  expect(html).toContain("The same attacks on an equal pool with our old lock, which only compares the two price sources: all paid.");
-  expect(html).not.toContain("The live count is from our old lock");
+  expect(html).toContain("The same attacks on an equal pool that only compares its two price sources: all paid.");
+  expect(html).not.toContain("broke off");
+  expect(plain(row(newTally({ ...file, stopped: 3 })))).toContain("3 rounds broke off before the attack.");
   expect(row(newTally({ ...file, attacks: { ...file.attacks, new: n(300, 1) } }))).toContain('class="bad"');
   expect(plain(renderToStaticMarkup(<LockRow s={newTally(file)!} offline={false} />))).toContain("300 of 300 same attacks paid with our old lock");
   for (const x of [null, {}, { ...file, made_at: "x" }, { ...file, attacks: { present: n(3) } }, { ...file, attacks: { ...file.attacks, new: { ...n(300), paid: 5 } } }, { ...file, attacks: { ...file.attacks, new: n(0) } }]) expect(newTally(x)).toBeNull();

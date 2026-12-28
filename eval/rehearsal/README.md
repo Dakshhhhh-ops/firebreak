@@ -15,7 +15,7 @@ It writes `results.json`. [The program](../../crates/replay-lab/src/bin/rehearsa
 1. Without the lock, every loan ends on the copy as it did on the main network. The borrower's position, the pool's books and its tokens are the same to the last digit. Otherwise the copy would prove nothing.
 2. With the lock, a loan that goes through ends the same way, and a refused loan changes nothing. `results.json` lists each refused loan with its reason.
 3. No loan uses more than the main network allows for one transaction. We also add what the lock costs to what the network counted for each whole real transaction, and `results.json` says how many would be over.
-4. The price of each asset in turn becomes a hundred times too high. Somebody asks for ten times what their collateral is worth. Without the lock the copy pays. With the lock the door refuses, and so does the pool when somebody asks it directly. When the price is right again, an ordinary loan goes through.
+4. The price of each asset in turn becomes a hundred times too high. Somebody asks for ten times what their collateral is worth. Without the lock the copy pays. With the lock the lock refuses, and so does the pool when somebody asks it directly. When the price is right again, an ordinary loan goes through.
 5. Deposit, collateral, loan, repayment, withdrawal, leaving, liquidation: after each step everybody has the same with the lock as without it.
 6. When the lock goes in and comes out at once, every field in every copied entry of the pool and its admin contract is as before. When it comes out after all loans, every setting is as before, and a loan straight at the pool works again.
 7. The program asks for no ledger entry that wasn't looked up.
@@ -25,7 +25,7 @@ Added at 01:27 UTC on 28 December, before the runs with other ceilings:
 8. Loans that stayed open and loans repaid at once are counted apart. The second kind never meets the ceiling. If one does, the program stops.
 9. The same loans run with hourly ceilings of 5%, 10% and 20% of the deposits in the copy. We publish all three, also if one looks bad.
 10. Every price source lies at once, on a new copy for each asset. Somebody then borrows exactly the ceiling of one asset, and the next one gets nothing in the same hour. If the pool itself stops them before the ceiling does, `results.json` says so.
-11. With 5% of the deposits of 17 December, the door refuses the same loans as [our count without a contract](../real-loans/README.md#a-limit-per-hour).
+11. With 5% of the deposits of 17 December, the lock refuses the same loans as [our count without a contract](../real-loans/README.md#a-limit-per-hour).
 
 It all runs twice, because the owners choose what the closed pool shows: on ice (status 2) or frozen (status 4).
 
@@ -43,7 +43,7 @@ It all runs twice, because the owners choose what the closed pool shows: on ice 
 - `fixed-v2.1.json` and `blnt-fixed.json`: public ledger entries, all from one ledger. The pool, its admin contract, the backstop, the price contracts and the tokens, with code and data. No lender or borrower is in them, and a made-up address stands for the owner of the admin contract.
 - `results.json`: the runs with 5% under `closed_status_2` and `closed_status_4`, all three ceilings under `ceilings`.
 - `loans.jsonl`: the 842 requests with a new loan at these two pools from 17 to 27 December, out of [these 912](../real-loans/README.md). Each has the borrower's position, the pool's books and its tokens before and after, from the public record of the transaction.
-- `policies.json`: what the door checks for each asset. Reflector's newest price against the 19 before it, and against RedStone or Chainlink.
+- `policies.json`: what the lock checks for each asset. Reflector's newest price against the 19 before it, and against RedStone or Chainlink.
 - `fetch.py`: made the copies and the loans. It reads public servers and records, needs no key and sends nothing.
 
 ## What is not as on the main network
@@ -51,7 +51,7 @@ It all runs twice, because the owners choose what the closed pool shows: on ice 
 - **Signatures, owner and borrowers are made up.** A made-up borrower starts with the position that the real one had.
 - **Prices after the copy.** The program writes the rounds that Reflector and RedStone had at the time of each loan, moved by whole hours. Chainlink's are too old by then and don't count.
 - **The pool's books are put back to the real ones before each loan.** So nothing that other people did between two loans is missing, but no loan follows from the one before.
-- **The rest of a borrower's transaction is left out,** for example a trade with the borrowed money. Many loans came through somebody else's contract. Such a contract would have to call the door.
+- **The rest of a borrower's transaction is left out,** for example a trade with the borrowed money. Many loans came through somebody else's contract. Such a contract would have to call the lock.
 - **The counts of work are close, not exact.** For one loan of the 842 the program counted 0.6 MB more memory than the network did for the whole transaction. The limit is 41.9 MB.
 
 ## Licences

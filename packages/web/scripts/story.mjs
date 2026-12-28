@@ -70,13 +70,13 @@ try {
   await action("Pause dry run").click();
   assert.equal(await action("Play steps").count(),1);
   await page.goto(base + "#/overview");
-  await page.getByRole("link", {name:"Attack a copy of a real pool"}).click();
+  await page.getByRole("link", {name:"attack a copy of a real pool"}).click();
   await page.getByRole("button", {name:"Fake the price"}).waitFor();
   await page.goto(base + "#/replay/play");
   await page.locator("#delay").waitFor();
   // It plays by itself until all six answers are there.
   await page.locator(".duel .tag").nth(5).waitFor({ timeout: 60_000 });
-  await page.route("**/assets/Limits-*.js", route => route.abort());
+  await page.route("**/assets/GetsThrough-*.js", route => route.abort());
   await page.goto(base + "#/limits");
   await page.getByRole("button", {name:"Load it again"}).waitFor();
   await page.goto(base + "#/overview/dry-run");

@@ -14,13 +14,13 @@
   {
     "number": "$6,749 → $67",
     "words": "lent on $100 while all sources lie",
-    "beside": "without and with our new check, in our test",
+    "beside": "without and with our second check, in our test",
     "proof": "docs/WORST-PRICE.md#what-it-stops"
   },
   {
     "number": null,
-    "words": "thefts paid by our test pool with the lock",
-    "beside": "one source faked, first version of the lock",
-    "proof": "https://github.com/Dakshhhhh-ops/firebreak/tree/attack-log"
+    "words": "thefts our test pool paid",
+    "beside": "with the lock, while every source lies",
+    "proof": "https://github.com/Dakshhhhh-ops/firebreak/tree/worst-price-log"
   }
 ]

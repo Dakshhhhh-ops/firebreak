@@ -226,6 +226,8 @@ async function run(out: string, by: string, minutes: number, once: boolean): Pro
 export interface Summary {
   made_at: string; ends_at: string; started_at: string; last_round_at: string; new_lock: string; wasm_sha256: Record<Lock, string>;
   rounds: number; disturbed: number;
+  /** Rounds that broke off before the first attack, for example because the test network was down. Not in `rounds`. */
+  stopped: number;
   /** Rounds that started and never wrote a result, because their job was stopped. */
   unfinished: number;
   /** Ten-minute marks between the start and the last round at which no round began, for example while one job took over from another. */
@@ -269,17 +271,17 @@ export function lines(files: LogFile[], now = Date.now()): { rounds: Round[]; lo
   return { rounds: rounds.sort((a, b) => a.at.localeCompare(b.at)), lost };
 }
 const refused = (answer: string) => answer === NOT_COVERED;
-/** For the newest pair of pools. Every round is in it, also the disturbed ones. */
+/** For the newest pair of pools, and the setting that its last round with an attack read. A round that broke off before has often not read the setting, so it says nothing about it and stands apart. */
 export function count(files: LogFile[], now = Date.now()): Summary | null {
-  const { rounds, lost } = lines(files, now), last = rounds.at(-1);
+  const { rounds: all, lost } = lines(files, now), rounds = all.filter((r) => r.attacks.length), last = rounds.at(-1);
   if (!last) return null;
-  const least = (r: Round) => r.min_history ?? 9, mine = rounds.filter((r) => r.new_lock === last.new_lock && least(r) === least(last)), gone = lost.filter((l) => l.new_lock === last.new_lock), attacks = mine.flatMap((r) => r.attacks), honest = mine.flatMap((r) => r.honest);
+  const least = (r: Round) => r.min_history ?? 9, mine = rounds.filter((r) => r.new_lock === last.new_lock && least(r) === least(last)), gone = lost.filter((l) => l.new_lock === last.new_lock), stopped = all.filter((r) => !r.attacks.length && r.new_lock === last.new_lock), between = (l: { at: string }) => l.at >= mine[0].at && l.at <= last.at, attacks = mine.flatMap((r) => r.attacks), honest = mine.flatMap((r) => r.honest);
   const clear = mine.findLast((r) => r.attacks.length && r.attacks.every((a) => a.tx && (a.lock === 'present' ? a.paid : !a.paid && refused(a.answer)))), hashOf = (way: Way, lock: Lock) => clear!.attacks.find((a) => a.way === way && a.lock === lock)!.tx!;
   const cell = (way: Way, lock: Lock) => tally(attacks.filter((a) => a.way === way && a.lock === lock), refused), calls = (lock: Lock) => honest.filter((h) => h.lock === lock);
   return {
     made_at: new Date(now).toISOString(), ends_at: ENDS_AT, started_at: mine[0].at, last_round_at: last.at, new_lock: last.new_lock, wasm_sha256: last.wasm_sha256,
-    rounds: mine.length, disturbed: mine.filter((r) => r.disturbed).length, unfinished: gone.length,
-    missing: Math.max(0, Math.round((Date.parse(last.at) - Date.parse(mine[0].at)) / EVERY) + 1 - mine.length - gone.length),
+    rounds: mine.length, disturbed: mine.filter((r) => r.disturbed).length, stopped: stopped.length, unfinished: gone.length,
+    missing: Math.max(0, Math.round((Date.parse(last.at) - Date.parse(mine[0].at)) / EVERY) + 1 - mine.length - [...gone, ...stopped].filter(between).length),
     not_landed: { present: attacks.filter((a) => a.lock === 'present' && !a.tx).length, new: attacks.filter((a) => a.lock === 'new' && !a.tx).length },
     min_history: least(last), earlier_rounds: rounds.length - mine.length, earlier_new: tally(rounds.filter((r) => !mine.includes(r)).flatMap((r) => r.attacks).filter((a) => a.lock === 'new'), refused),
     ways: ways.map((way) => ({ way, label: WAYS[way], present: cell(way, 'present'), new: cell(way, 'new') })),
@@ -287,7 +289,7 @@ export function count(files: LogFile[], now = Date.now()): Summary | null {
     honest: { present: { asked: calls('present').length, worked: calls('present').filter((h) => h.worked).length }, new: { asked: calls('new').length, worked: calls('new').filter((h) => h.worked).length } },
     look: clear ? ways.map((way) => ({ label: WAYS[way], paid: hashOf(way, 'present'), failed: hashOf(way, 'new') })) : [],
     covered: clear?.honest.find((h) => h.lock === 'new' && h.what === 'covered loan while the prices are false' && h.worked)?.tx ?? null,
-    disturbed_rounds: [...mine.filter((r) => r.disturbed).map((r) => ({ at: r.at, why: r.disturbed! })), ...gone.map(({ at }) => ({ at, why: 'the job was stopped in the middle, so there is no result' }))], notes: NOTES,
+    disturbed_rounds: [...[...mine, ...stopped].filter((r) => r.disturbed || !r.attacks.length).map((r) => ({ at: r.at, why: r.disturbed ?? 'broke off before the first attack' })), ...gone.map(({ at }) => ({ at, why: 'the job was stopped in the middle, so there is no result' }))], notes: NOTES,
   };
 }
 const n = (x: number) => x.toLocaleString('en-US', { maximumFractionDigits: 0 });
@@ -296,13 +298,13 @@ export function page(s: Summary): string {
   return [
     '# When every price source lies at once', '',
     'Every ten minutes all price sources of two like pools suddenly give the same false price, 106.74 dollars instead of 1.057 for the collateral. The same attacks go to both, through their locks.', '',
-    `**${n(s.rounds)} rounds** from ${minute(s.started_at)} to ${minute(s.last_round_at)} UTC, ${n(s.disturbed)} of them disturbed. ${n(s.unfinished)} more never finished, and ${n(s.missing)} times the ten minutes passed without a round. ${n(s.not_landed.present)} attacks on the lock before and ${n(s.not_landed.new)} on the new one never reached the ledger. At least ${s.min_history} of the 19 rounds before the newest had to be there for a loan.${s.earlier_rounds ? ` ${n(s.earlier_rounds)} rounds with an earlier lock or setting are not in this count. In them the new lock ${cell(s.earlier_new)}.` : ''} The log ends on ${minute(s.ends_at)} UTC.`, '',
+    `**${n(s.rounds)} rounds** from ${minute(s.started_at)} to ${minute(s.last_round_at)} UTC, ${n(s.disturbed)} of them disturbed. ${n(s.stopped)} more broke off before the first attack, ${n(s.unfinished)} never finished, and ${n(s.missing)} times the ten minutes passed without a round. ${n(s.not_landed.present)} attacks on the lock before and ${n(s.not_landed.new)} on the new one never reached the ledger. At least ${s.min_history} of the 19 rounds before the newest had to be there for a loan.${s.earlier_rounds ? ` ${n(s.earlier_rounds)} rounds with an earlier lock or setting are not in this count. In them the new lock ${cell(s.earlier_new)}.` : ''} The log ends on ${minute(s.ends_at)} UTC.`, '',
     '| Attack while every source is false | The lock before | The lock with the worst-price rule |', '|---|---|---|', ...s.ways.map((w) => `| ${w.label} | ${cell(w.present)} | ${cell(w.new)} |`), '',
     ...(s.look.length ? ['## See it yourself', '', 'The same request to both pools in the same round. The refused one stands on the chain as a **failed** transaction with error 8, NotCovered. An explorer shows that it failed. To see the number, open the link on it, press Submit and look for "error" in the answer. The network keeps that answer for seven days.', '', '| Attack | The lock before | The new lock |', '|---|---|---|', ...s.look.map((l) => `| ${l.label} | [successful, paid](${link(l.paid)}) ([on Horizon](${horizon(l.paid)})) | [failed](${link(l.failed)}), [error 8](${lab(l.failed)}) ([on Horizon](${horizon(l.failed)})) |`), '',
       ...(s.covered ? [`Why it failed: in the same false minutes the new lock lent the wallet of the first line 5 XLM, which its collateral covers at the honest price too: [successful, paid](${link(s.covered)}) ([on Horizon](${horizon(s.covered)})).`, ''] : [])] : []),
     `Honest calls that worked: ${n(s.honest.present.worked)} of ${n(s.honest.present.asked)} at the lock before, ${n(s.honest.new.worked)} of ${n(s.honest.new.asked)} at the new one. They are loans at the normal price, and while the prices are false: a loan that the honest price covers too, paying back, and leaving.`, '',
     `Code of the lock before: \`${s.wasm_sha256.present}\`. Code of the new one: \`${s.wasm_sha256.new}\`, at \`${s.new_lock}\`.`, '', ...s.notes.map((x) => `- ${x}`), '',
-    ...(s.disturbed_rounds.length ? ['## Disturbed and unfinished rounds', '', ...s.disturbed_rounds.map((r) => `- ${minute(r.at)}: ${r.why}`), ''] : []),
+    ...(s.disturbed_rounds.length ? ['## Disturbed, broken off and unfinished rounds', '', ...s.disturbed_rounds.map((r) => `- ${minute(r.at)}: ${r.why}`), ''] : []),
     'Every round is a line in `logs/`, with every transaction. **You need not believe the lines:** `node scripts/worst-price-log.ts check` on `main` looks the last rounds up on the public test network.', '',
   ].join('\n');
 }

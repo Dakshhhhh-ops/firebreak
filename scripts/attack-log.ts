@@ -92,7 +92,7 @@ export function page(s: AttackSummary): string {
     `The same attack on two equal pools about every five minutes, one of them with the price door. The rules were written before the first round: [docs/ATTACK-LOG.md](${GITHUB}/docs/ATTACK-LOG.md). The log ends on ${minute(s.ends_at)} UTC.`, '',
     ...one(s), ...s.notes.map((x) => `- ${x}`), '',
     ...(s.disturbed_rounds.length ? ['## Disturbed and unfinished rounds', '', ...s.disturbed_rounds.map((r) => `- ${minute(r.at)}: ${r.why}`), ''] : []),
-    ...(s.earlier.length ? ['## Earlier doors', '', `Why the count started again: [docs/ATTACK-LOG.md](${GITHUB}/docs/ATTACK-LOG.md#versions-of-the-door).`, '', ...s.earlier.flatMap(one)] : []),
+    ...(s.earlier.length ? ['## Earlier doors', '', `Why the count started again: [docs/ATTACK-LOG.md](${GITHUB}/docs/ATTACK-LOG.md#versions-of-the-lock).`, '', ...s.earlier.flatMap(one)] : []),
     `Every round is a line in \`logs/\`, with every transaction.${s.earlier.length ? ' The rounds of earlier doors have folders of their own.' : ''} \`summary.json\` is this count for the site. To count again, run \`node scripts/attack-log.ts count\` on \`main\`.`, '',
   ].join('\n');
 }
