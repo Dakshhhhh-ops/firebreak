@@ -120,10 +120,11 @@ fn leave(t: &T) -> [(u32, &Address, i128); 2] {
 }
 
 /// The case of docs/DOOR.md. `collateral_still_leaves_at_a_false_price` in limits.rs shows
-/// the same request without a box: it works on both ways.
+/// the same request without a box: it works on both ways. The third pool runs the code of
+/// Precept's pools.
 #[test]
 fn collateral_cant_leave_the_box_at_a_false_price() {
-    for t in both() {
+    for t in both().into_iter().chain([precept::setup_at(ON_ICE)]) {
         let b = loan(&t);
         let out = [(WITHDRAW_COLLATERAL, &t.w.ustry, 990)];
         let before = look(&t, &b.address, &t.spare.address);
@@ -140,6 +141,7 @@ fn collateral_cant_leave_the_box_at_a_false_price() {
         assert_ne!(ask(&t, &b, &t.spare, Through, &out), Ok(())); // no price at all
         assert_ne!(ask(&t, &b, &t.spare, Direct, &out), Ok(()));
         assert_eq!(look(&t, &b.address, &t.spare.address), before);
+        assert_eq!(ask(&t, &b, &t.spare, Direct, &leave(&t)), Ok(()));
     }
 }
 
@@ -385,6 +387,26 @@ fn a_box_outlives_its_lock() {
         assert_eq!(ask(&t, &b, &t.spare, Direct, &leave(&t)), Ok(()));
         let p = look(&t, &b.address, user).0;
         assert_eq!((p.liabilities.len(), p.collateral.len()), (0, 0));
+    }
+}
+
+/// The next door at the same switch serves the same boxes.
+#[test]
+fn a_box_finds_the_next_door() {
+    for t in both() {
+        let b = loan(&t);
+        let next = deploy_door(&t.w.e, &t.owner, &t.switch.address, &t.engine.address);
+        for asset in t.assets() {
+            next.set_rule(asset, &CAP, &100);
+        }
+        t.door.give_back(&next.address);
+        next.install();
+        let t = T { door: next, ..t };
+        let one = [(WITHDRAW_COLLATERAL, &t.w.ustry, 1)];
+        assert_eq!(ask(&t, &b, &t.spare, Through, &one), Ok(()));
+        t.round(BAD);
+        assert_eq!(ask(&t, &b, &t.spare, Through, &one), REFUSED);
+        assert_eq!(ask(&t, &b, &t.spare, Direct, &one), USE_THE_DOOR);
     }
 }
 
