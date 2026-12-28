@@ -88,9 +88,11 @@ run() {
     done
     pause=$every
     publish "$log" || echo "::warning::the log was not pushed, trying again in $every s"
-    # About once an hour. The count of what visitors took is a short job of its own, and its timer skips runs too.
+    # About once an hour. The count of what visitors took and the robot that tries the site are short jobs of their own, and their timers skip runs too.
     if [[ $name == worst-price-log && ${ATTACK_NEXT:-yes} == yes ]] && ((pushes++ % 6 == 0)); then
-      gh workflow run wall-of-thieves.yml -R "$GITHUB_REPOSITORY" --ref "${GITHUB_REF_NAME:-main}" || echo "::warning::could not start wall-of-thieves"
+      for short in wall-of-thieves newcomer; do
+        gh workflow run "$short.yml" -R "$GITHUB_REPOSITORY" --ref "${GITHUB_REF_NAME:-main}" || echo "::warning::could not start $short"
+      done
     fi
   done
   publish "$log" || failed=1

@@ -12,6 +12,7 @@ import { dateTime, xlm } from "../lib/format";
 import { KEYS, type Lie, rob, type Run } from "../lib/rob";
 import { ContractLink, Tx } from "../ui";
 import { Dial, type Told } from "./Dial";
+import { Robot } from "./Robot";
 import { WallOfThieves } from "./Wall";
 
 const pair = asPair(visitorsJson), always = asPair(alwaysJson), held = worstStory(worstJson)?.held;
@@ -110,6 +111,7 @@ export function Rob({ arg = "" }: { arg?: string }) {
           {run && !busy && <div className="actions"><button onClick={another}>Try another lie</button></div>}
         </> : <Recorded />}
       </section>
+      <Robot />
       <Score tries={v.tries} />
       <WallOfThieves tries={v.tries.length} again={() => { choice.current?.querySelector<HTMLInputElement>(":checked")?.focus({ preventScroll: true }); go(choice.current, "center"); }} />
       {stuck && old && d && (

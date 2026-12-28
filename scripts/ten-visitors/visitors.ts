@@ -46,7 +46,7 @@ export interface Saved { machine: string; site: string; script: string; started:
 
 export const sleep = (ms: number) => new Promise((r) => setTimeout(r, Math.max(0, ms)));
 const utc = (ms = Date.now()) => `${new Date(ms).toISOString().slice(0, 19).replace('T', ' ')} UTC`;
-const words = (e: unknown) => String((e as Error)?.message ?? e).split('\n')[0].slice(0, 300);
+export const words = (e: unknown) => String((e as Error)?.message ?? e).split('\n')[0].slice(0, 300);
 const secs = (since: number) => Math.round((Date.now() - since) / 100) / 10;
 
 async function plan() {
@@ -180,7 +180,7 @@ export async function listen(page: Page, visit: Pick<Visit, 'console' | 'failed'
 const LOOK = process.env.LOOK === 'true';
 
 /** The site's host can put a page of its own in front that checks for robots. We don't try to pass it: the visitor leaves, nobody else on this machine starts, and the visit says nothing about our site. */
-const CHECKPOINT = "met the host's checkpoint for robots", stopped = (r: { headers(): Record<string, string> }) => 'x-vercel-mitigated' in r.headers();
+export const CHECKPOINT = "met the host's checkpoint for robots", stopped = (r: { headers(): Record<string, string> }) => 'x-vercel-mitigated' in r.headers();
 let closed = false;
 
 async function tour(v: Visitor, plan: Plan): Promise<Visit> {
