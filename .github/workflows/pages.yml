@@ -42,7 +42,7 @@ jobs:
         run: npx playwright install --only-shell chromium && npm run test:theme && npm run test:lie
       - name: Pictures of the first page, the thief's before and after, the steps, the failures, a plan and an own pool
         if: ${{ !cancelled() }}
-        run: node scripts/ten-visitors/pictures.ts overview rob run limits plan open famous door proof copy
+        run: node scripts/ten-visitors/pictures.ts overview rob run limits plan open famous door proof copy price
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:

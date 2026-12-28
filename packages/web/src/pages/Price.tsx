@@ -51,7 +51,7 @@ export function Price({ arg }: { arg: string }) {
   return (
     <>
       <PageHead tool="price" context="Read-only mainnet">
-        <h1>Is the price your app reads safe to use?</h1>
+        <h1>Is the price your app reads fit to use now?</h1>
         <p className="lede">Pick a token, or paste the address of a contract, a token or a price feed. Your browser asks Stellar's main network for the price as it is now, and tells you what our check would say. Free, no wallet, nothing is sent.</p>
         <form className="check" onSubmit={submit}>
           <label htmlFor="what">Token or address</label>
