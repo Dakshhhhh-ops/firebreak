@@ -1,6 +1,6 @@
 import { Pilot } from "./Pilot";
 import { PageHead } from "../PageHead";
-import { type FormEvent, useCallback, useEffect, useState } from "react";
+import { type FormEvent, type ReactNode, useCallback, useEffect, useState } from "react";
 import { Chain, MAINNET_RPC_BACKUP } from "../../../census/src/chain";
 import { checkPool, type PoolCheck, type PoolRow } from "../../../census/src/pool";
 import { FEEDS, type PriceSource, priceSources } from "../../../census/src/prices";
@@ -24,6 +24,7 @@ import { isConcentrated, RECORDED, type Shares, sharesLine } from "../lib/holder
 import { readShares } from "../lib/shares";
 import { Alerts, Level, OwnerCalls, PriceNow, StopFacts } from "./PoolFacts";
 import { OWNER_RECORD } from "../lib/owner-record";
+import { Owners, Protect } from "./Owners";
 import { POOL as COPY, TryCopy } from "./RealCopy";
 
 const thresholds = thresholdsJson as unknown as Thresholds | null;
@@ -91,10 +92,12 @@ export function Check({ arg: id }: { arg: string }) {
   };
   const s = state, absent = s.kind === "done" && s.id === id && !s.check.found && s.check.why;
   const account = isAccount(id) || absent === "not-blend"; // another contract, a vault for example, can have a deposit too
+  const Head = id ? PoolHead : OpenHead;
   return (
     <>
-      <PageHead tool="check" context="Read-only mainnet">
-        <h1>{account ? "Who checks the price where you lend?" : "Which lock fits your pool?"}</h1>
+      {!id && <Owners />}
+      <Head>
+        {!id ? <h2>2. Check a pool that is open, or where you lend</h2> : <h1>{account ? "Who checks the price where you lend?" : "Which lock fits your pool?"}</h1>}
         {!id && lending && <Big facts={[{ n: `$${(Math.floor(lending.usd / 1e5) / 10).toFixed(1)} million`, words: `supplied to the ${lending.pools} pools that lend`, beside: `This is the size of the pools, not an amount at risk. Read from Stellar's main network on ${lending.day}. None uses our lock`, href: "https://github.com/Dakshhhhh-ops/firebreak/blob/main/docs/WHO-NEEDS-IT.md" }]} />}
         <p className="lede">Paste a pool's address, and see if <a href="#/door">our lock</a> fits and what it would check. Or paste the address you lend from, and see which pools hold your money and what they check. We read Stellar's main network. It needs no wallet and sends no transaction.</p>
         <form className="check" onSubmit={submit}>
@@ -107,7 +110,8 @@ export function Check({ arg: id }: { arg: string }) {
           <span>Or pick one: the {own} opened pools we found on Blend's own code, and {picks.filter((p) => p.code !== "Blend v2").map((p) => p.name).join(", ")}, which lends too but on a changed copy of that code.</span>
           {picks.map((p) => <a key={p.id} href={`#/check/${p.id}`} aria-current={p.id === id ? "true" : undefined}>{p.name}</a>)}
         </nav></>}
-      </PageHead>
+      </Head>
+      {!id && <Protect />}
       {id === COPY && <div className="door thief"><TryCopy /></div>}
       <div role="status">
         {s.kind === "loading" && <p className="loading">Reading the pool from mainnet. This takes about ten seconds…</p>}
@@ -120,6 +124,9 @@ export function Check({ arg: id }: { arg: string }) {
     </>
   );
 }
+
+const PoolHead = ({ children }: { children: ReactNode }) => <PageHead tool="check" context="Read-only mainnet">{children}</PageHead>;
+const OpenHead = ({ children }: { children: ReactNode }) => <section className="open-already">{children}</section>;
 
 export function Report({ row: p, ledger, at, prices, locks, shares, retry }: { row: PoolRow; ledger: number; at: number; prices: Prices; locks: Locks | null; shares: Shares; retry: () => void }) {
   const list = Array.isArray(prices) ? prices : null;
