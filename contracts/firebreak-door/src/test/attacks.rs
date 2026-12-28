@@ -677,27 +677,58 @@ fn eight_assets_at_once_still_fit_into_a_transaction() {
 }
 
 /// A LIMIT, with and without the worst-price rule. Blend lets a position pass that is worth
-/// exactly the minimum, and the lock's minimum is the largest number there is. One token at
-/// that price is worth it, if the collateral counts in full. So no asset behind the lock may
-/// have a collateral factor of 100%.
+/// exactly the minimum, and the lock's minimum is the largest number there is. If collateral
+/// counts in full, a false price can make it worth that: the more tokens, the lower the price.
+/// The pool's own source alone has to lie. The loan goes straight at the pool, and through
+/// the lock, which asks the closed pool when a price fails. The ceiling doesn't see it either.
+/// The lock takes over a pool with such an asset, so its owner has to look before.
 #[test]
-fn collateral_that_counts_in_full_opens_the_pool_at_the_largest_price() {
+fn collateral_that_counts_in_full_opens_the_pool() {
     if has_price_contract() {
         return; // BLNT Fixed's price contract hands on no such number
     }
-    for percent in [75, 99, 100] {
-        let t = setup();
-        let ustry = &t.w.ustry;
-        let mut config = t.pool.get_reserve(ustry).config;
-        config.c_factor = percent * 100_000;
-        t.door.queue_set_reserve(ustry, &config);
-        t.w.e.ledger().with_mut(|l| l.timestamp += 7 * 86_400);
-        t.pool.set_reserve(ustry);
-        t.rounds(1, i128::MAX, i128::MAX);
-        let list = [(SUPPLY_COLLATERAL, ustry, 1), (BORROW, &t.w.usdc, 100)];
-        assert_eq!(t.min(), CLOSED);
-        let got_past = t.direct(&t.spare, &list).is_ok();
-        assert_eq!(got_past, percent == 100, "{percent}%");
+    // Units of a token with 7 decimals. A whole price makes exactly the largest number of them.
+    for amount in [UNIT, 20_000_005, 10_000_002_268, 1_000_000_063_684] {
+        for percent in [75, 99, 100] {
+            let t = setup();
+            let ustry = &t.w.ustry;
+            let mut config = reserve_config(1);
+            config.c_factor = percent * 100_000;
+            t.door.give_back(&t.w.admin);
+            t.w.pool.queue_set_reserve(ustry, &config);
+            t.w.e.ledger().with_mut(|l| l.timestamp += 7 * 86_400);
+            t.pool.set_reserve(ustry);
+            t.pool.propose_admin(&t.door.address);
+            t.door.install();
+            cap(&t, 50);
+
+            let request = |request_type, address: &Address, amount| pool::Request {
+                request_type,
+                address: address.clone(),
+                amount,
+            };
+            let list = vec![
+                &t.w.e,
+                request(SUPPLY_COLLATERAL, ustry, amount),
+                request(BORROW, &t.w.usdc, 100 * UNIT),
+            ];
+            let (one, other) = (&t.spare.address, &account(&t, 3).address);
+            let largest =
+                i128::MAX / amount * UNIT + (i128::MAX % amount * UNIT + amount - 1) / amount;
+            for price in [largest - 1, largest] {
+                t.rounds(1, price, ONE);
+                assert_eq!(t.min(), CLOSED);
+                let through = answer(t.door.try_submit(one, one, one, &list));
+                let straight = t.pool.try_submit(other, other, other, &list).is_ok();
+                let opens = percent == 100 && price == largest;
+                assert_eq!(straight, opens, "{amount} at {percent}%");
+                match through {
+                    Ok(Outcome::Refused(..)) if !opens => {}
+                    Ok(Outcome::Done) if opens => {}
+                    _ => panic!("{amount} at {percent}%: {through:?}"),
+                }
+            }
+        }
     }
 }
 

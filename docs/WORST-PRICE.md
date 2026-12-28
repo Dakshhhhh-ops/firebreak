@@ -28,7 +28,9 @@ On Blend's own pool code. The collateral is worth $100, an honest loan is $67, a
 
 - **A lie on every source that fills the window.** Then the ceiling is what is left, and over many hours it adds up.
 - **A slow climb of every source.** It takes 19 rounds longer: at 0.6% a round, a loan is worth more than its collateral after 85 rounds instead of 66.
-- **A feed without a past.** If a feed's very first price was false, the tenth round pays, after 45 minutes. Leaving out rounds makes it no faster.
+- **A feed without a past.** If a feed's very first price was false, the tenth round pays, after 45 minutes.
+- **A gap in a feed.** Counted from the last true price, the lie takes as long as without one. But after ten rounds without a price, ten false ones can be enough instead of 20.
+- **A collateral factor of 100%.** [Never set it](DOOR.md#limits), with or without this rule.
 - **A short policy.** The window is what the owner's policy says. Ours has 19 records, at least 9 of them there. With 1 and 1, the second false round pays.
 - **A feed whose own code lies.** If it makes up 20 old rounds and the second source agrees, it pays at once.
 - **Liquidations.** They run at the pool, also at a false price.
@@ -59,14 +61,14 @@ Demanding a full window would close the gap of a feed without a past, and stop l
 | Request with three assets, light test feeds | 27.2 million instructions, 8.2 MB | 33.8 million, 9.6 MB | 400 million, 41.9 MB |
 | Heaviest real transaction, on [copies of two pools](REHEARSAL.md) (simulated signatures, neither team involved) | 122.7 million, 35.5 MB | 125.9 million, **36.2 MB** | |
 
-**Memory gets short.** Eight assets in one request need 35.1 MB on BLNT Fixed's code with its price contract. Our test's line was three quarters of the limit, and we raised it to nine tenths for this case. With every real price contract it isn't measured.
+**Memory gets short.** Eight assets in one request need 35.1 MB on BLNT Fixed's code with its price contract. Our test's line was three quarters of the limit, and we raised it to nine tenths for this case. With real price contracts eight may not fit. We haven't measured it.
 
 ## How we tested it
 
 - **Every test of the door runs in both forms,** also on BLNT Fixed's code. Three needed a longer lie. They pass without the rule too.
 - **[182 requests](../eval/worst-price/cases.json), 170 of them real,** get the answers that another program found.
 - **Random calls** by people who choose both prices, each debt counted again another way ([long run](../.github/workflows/worst-price-long.yml)).
-- **30 [planted mistakes](../scripts/mutants/worst-price.ts):** the long run fails if one goes unnoticed.
+- **33 [planted mistakes](../scripts/mutants/worst-price.ts):** the long run fails if one goes unnoticed.
 - **The [second program](MODEL.md)** agreed in 89,836 calls. Before that it disagreed once, at a debt price of 2^120: the contract said `NotCovered`, the program's numbers were too small. We changed the program, not the contract. A test gives that input to both.
 
 ## Build it

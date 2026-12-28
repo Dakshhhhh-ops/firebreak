@@ -614,7 +614,8 @@ fn a_feed_with_nothing_before_the_lie_pays_from_the_tenth_round_on() {
 /// feed to look back over a gap. One hands out what there was in the last 20 periods. Then
 /// the last true price stays in sight for all of them, and the lie needs ten rounds.
 /// Reflector's published code goes on until it finds a price that is 20 periods old, so a
-/// gap makes it look further back. With neither does silence make it faster.
+/// gap makes it look further back. With neither does it take less time than 20 rounds. But with
+/// the first, ten false rounds are enough once ten were left out.
 #[test]
 fn leaving_out_rounds_does_not_shorten_the_wait() {
     for goes_on in [false, true] {
@@ -732,7 +733,7 @@ impl Odd {
 #[test]
 fn a_round_that_cannot_be_read_stops_loans() {
     for lock in [Deployed, New] {
-        for (newest, junk) in [(ONE, 99), (BAD, 99), (ONE, 12), (BAD, 12), (ONE, 0)] {
+        for (newest, junk) in [(ONE, 99u32), (BAD, 99), (ONE, 12), (BAD, 12), (ONE, 0)] {
             let t = locked(lock);
             let (ustry, feed) = (&t.w.ustry, t.w.e.register(Odd, (newest, junk)));
             t.set_policy(ustry, &feed, true);
