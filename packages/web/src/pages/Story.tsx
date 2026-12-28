@@ -17,7 +17,7 @@ const audiences: [string, ReactNode, string, string][] = [
   ["You make an app", <>Loans have to go through the lock.{app && ` Blend's own web app needed ${app.lines} lines in ${app.files} files.`}</>, "See the change", file + "examples/blend-ui/README.md"],
 ];
 const cant: [string, ReactNode][] = [
-  ["Two wrong price sources get through.", "So does a price pushed up slowly. Then only a ceiling on what may leave in an hour is left. If anybody would buy at a price, the lock can't tell."],
+  ["Two wrong price sources get through.", "So does a price pushed up slowly. Then only a ceiling on what may leave in an hour is left. And the lock can't tell if anybody would buy at that price."],
   ["The hourly ceiling hits honest people.", copies && <>We repeated {int(copies.loans)} real loans on <a href={file + "docs/REHEARSAL.md"}>copies of two pools</a>, with simulated signatures and without their teams. {int(copies.at_once)} were paid back at once. Of the {copies.stayed_open} that stayed open it refused {copies.refused}, at a ceiling of {copies.ceiling_pct}% of an asset's deposits.</>],
   ["Liquidations go on.", "Also at a wrong price."],
   ["At pools already open, collateral can leave.", "Where the owners can only set the pool's status, people in debt can still take it out at a false price."],
@@ -32,7 +32,7 @@ export function Story() {
         <p className="tour-tag"><svg width="26" height="26" viewBox="0 0 28 28" aria-hidden="true"><path stroke="currentColor" fill="none" strokeWidth="2" d="M2 16 26 4M2 24 26 12M4 15A10 10 0 0 1 19 5M24 13A10 10 0 0 1 9 23"/></svg>Stellar Hacks <span>/</span> Full Orbit</p>
         <h1>This pool checks the price before it lends.</h1>
         <p className="deck">Firebreak is a lock for Blend pools, which lend money on Stellar. It checks the price inside each loan. If the price has jumped past the owners' limit, nothing is lent.</p>
-        <p className="deck">{history && `In February a false price let one attacker borrow about ${usdShort(history.borrowed_usd_without_firebreak)} from such a pool. `}We built it for whoever opens the next one.</p>
+        <p className="deck">{history && `In February a false price let one attacker borrow about ${usdShort(history.borrowed_usd_without_firebreak)} from such a pool. `}Firebreak is for whoever opens the next one.</p>
         <div className="choices">
           <a className="launch" href="#/door">Try to rob both pools <Arrow/></a>
           <a className="second" href="#/replay/play"><Play/>Play the recorded attack</a>

@@ -122,7 +122,7 @@ body:has(.showcase) { background:var(--night); }
 header.story-section { border:0; }
 .showcase :is(p,dd) a { display:inline; min-height:0; font:inherit; text-decoration:underline; }
 .cant dl>div { border-bottom:1px solid var(--rule); padding-bottom:16px; margin-bottom:16px; }
-.cant dt { color:var(--paper); font-size:1.1875rem; font-weight:500; letter-spacing:-.02em; }
+.cant dt { color:var(--paper); font-size:1.1875rem; line-height:1.35; font-weight:500; letter-spacing:-.02em; }
 .cant dd { color:var(--dim); line-height:1.5; margin:4px 0 0; }
 .one-tx { margin-top:32px; padding:24px 28px 32px; background:#1c1b20; border:1px solid #444248; border-radius:16px; }
 .how ol { display:grid; grid-template-columns:1fr 1fr 1fr; gap:20px 64px; margin-top:18px; padding:0; list-style:none; }
