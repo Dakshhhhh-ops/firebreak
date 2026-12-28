@@ -74,7 +74,7 @@ try {
   await page.locator("#delay").waitFor();
   // It plays by itself until all six answers are there.
   await page.locator(".duel .tag").nth(5).waitFor({ timeout: 60_000 });
-  await page.route("**/assets/Limits-*.js", route => route.abort());
+  await page.route("**/assets/GetsThrough-*.js", route => route.abort());
   await page.goto(base + "#/limits");
   await page.getByRole("button", {name:"Load it again"}).waitFor();
   await page.goto(base + "#/overview/dry-run");
