@@ -1,13 +1,13 @@
 import { scValToNative, type xdr } from "@stellar/stellar-sdk";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { Pair } from "./door";
-import { isOurs, type Lie, markOf, rob, type Run } from "./rob";
+import { isOurs, type Lie, markOf, moneyEarly, rob, type Run } from "./rob";
 
 // A small stand-in for the test network: two pools with their locks, and the two price sources that both read. Every call takes five seconds, like a ledger.
 const net = vi.hoisted(() => {
   class Refused extends Error { constructor(readonly code: number) { super(`Engine words for ${code}`); } }
-  /** `empty`: pools that somebody took everything out of, `stuck`: and does it again at once. `always`: no true price is left behind the newest one. `at`: when each price was written. `poor`: a key the faucet turns away. `over`: the ceiling is used up. `broken`: the new lock pays at a false price. `reachable`: false if the network was there when the page was loaded, but is gone now. `before` runs when a call lands. */
-  const start = (at = 0) => ({ bad: { A: false, B: false } as Record<string, boolean>, at: { A: at, B: at } as Record<string, number>, out: {} as Record<string, number>, holds: new Set<string>(), refills: 0, owes: new Set<string>(), funded: new Set<string>(), busy: new Set<string>(), sent: [] as string[], marks: [] as string[], poor: "", over: false, broken: false, always: false, empty: "", stuck: false, online: true, reachable: true, before: (_: string) => {} });
+  /** `empty`: pools that somebody took everything out of, `stuck`: and does it again at once. `always`: no true price is left behind the newest one. `at`: when each price was written. `poor`: a key the faucet turns away, `hangs`: one it never answers, `mute`: one it pays without an answer. `over`: the ceiling is used up. `broken`: the new lock pays at a false price. `reachable`: false if the network was there when the page was loaded, but is gone now. `before` runs when a call lands. */
+  const start = (at = 0) => ({ bad: { A: false, B: false } as Record<string, boolean>, at: { A: at, B: at } as Record<string, number>, out: {} as Record<string, number>, holds: new Set<string>(), refills: 0, owes: new Set<string>(), funded: new Set<string>(), busy: new Set<string>(), sent: [] as string[], marks: [] as string[], faucet: [] as string[], poor: "", hangs: "", mute: "", over: false, broken: false, always: false, empty: "", stuck: false, online: true, reachable: true, before: (_: string) => {} });
   return { Refused, start, s: start() };
 });
 const id = (c: string) => ({ id: `C${c.repeat(55)}` });
@@ -36,7 +36,7 @@ vi.mock("./chain", () => {
     buy: async (who: string, asset: { code: string }, amount: string, memo: string) => { expect([asset.code, amount]).toEqual(["sUSTRY", "20"]); net.s.marks.push(memo); await sleep(5000); net.s.holds.add(who); },
     throwawayKey: async (role: string) => { if (!net.s.online) throw new TypeError("Failed to fetch"); return `G${role}`; },
     exists: async (who: string) => net.s.reachable && net.s.funded.has(who),
-    fund: async (who: string) => { if (who === net.s.poor) throw new Error("Stellar's faucet, which gives out the test money, doesn't answer right now. That has nothing to do with our lock. Try again in a minute."); await sleep(5000); net.s.funded.add(who); return "f"; },
+    fund: async (who: string, limit: number) => { net.s.faucet.push(who); if (who === net.s.mute) net.s.funded.add(who); if ([net.s.hangs, net.s.mute].includes(who)) await sleep(limit); if ([net.s.poor, net.s.hangs, net.s.mute].includes(who)) throw new Error("Stellar's faucet, which gives out the test money, doesn't answer right now. That has nothing to do with our lock. Try again in a minute."); await sleep(5000); net.s.funded.add(who); return "f"; },
     ledgerTime: async () => now(),
     simulate: async (c: string, fn: string, args: string[]) => {
       if (!net.s.reachable) throw new TypeError("Failed to fetch");
@@ -52,7 +52,7 @@ vi.mock("./chain", () => {
     submit: async (who: string, c: string, fn: string, args: unknown[], _: unknown, sim?: string) => {
       const s = net.s, name = `${fn} ${c[1]}`;
       if (!s.funded.has(who)) throw new Error("This account doesn't exist on testnet yet.");
-      if (!["Gvisitor", "Gsecond"].includes(who)) { if (/filler/.test(who) && !s.stuck) s.empty = s.empty.replace(c[1], ""); await sleep(5000); s.out[c[1]] = (s.out[c[1]] ?? 0) - Number(args[3]) / 1e7; s.refills++; return { hash: "r", ok: true, code: null, events: [] }; }
+      if (!["Gvisitor", "Gsecond"].includes(who)) { if (/filler/.test(who) && !s.stuck) s.empty = s.empty.replace(c[1], ""); await sleep(5000); s.out[c[1]] = (s.out[c[1]] ?? 0) - Number(args[3]) / 1e7; s.refills++; return { hash: "r", ok: true, code: null, events: [], inner: [] }; }
       if (!s.holds.has(who)) throw new Refused(13);
       if (s.busy.has(who)) throw new Error(`${who} sent two at once`);
       const xlm = Number(args[3]) / 1e7;
@@ -65,12 +65,12 @@ vi.mock("./chain", () => {
           s.bad[c[1]] = scValToNative(args[0] as xdr.ScVal) as boolean;
           s.at[c[1]] = now();
           s.sent.push(`${s.bad[c[1]] ? "false" : "normal"} ${c[1]}`);
-          return { hash: `${s.sent.length}`, ok: true, code: null, events: [] };
+          return { hash: `${s.sent.length}`, ok: true, code: null, events: [], inner: [] };
         }
         const r = lock(c[1], who, xlm), paid = r.ok && (r.value as string[])[0] === "Done", which = c[1] === "Z" ? "no lock" : `${c[1] === "Q" ? "new" : "old"} lock`;
         if (paid) { s.out[POOL[c[1]]] = (s.out[POOL[c[1]]] ?? 0) + xlm; if (xlm > 100) s.owes.add(who + c[1]); }
         s.sent.push(`${which} ${paid ? `lent ${Math.round(xlm)}` : r.ok ? "refused" : `failed ${r.code}`}`);
-        return { hash: `${s.sent.length}`, ...r, events: paid ? [[who, `C${"U".repeat(55)}`, args[3]]] : [] };
+        return { hash: `${s.sent.length}`, ...r, inner: [], events: paid ? [[who, `C${"U".repeat(55)}`, args[3]]] : [] };
       } finally { s.busy.delete(who); }
     },
   };
@@ -81,12 +81,12 @@ beforeEach(() => { vi.useFakeTimers({ now: new Date("2026-12-28T16:00:00Z") }); 
 afterEach(() => { vi.useRealTimers(); });
 
 async function visit(lie: Lie = "all", pair = d) {
-  const stages: string[] = [], start = now();
+  const stages: string[] = [], slow: number[] = [], start = now();
   let run = {} as Run, seconds = 0;
-  const done = rob(pair, lie, (news) => { run = { ...run, ...news }; if (news.stage) stages.push(news.stage); }).then(() => { seconds = now() - start; });
+  const done = rob(pair, lie, (news) => { run = { ...run, ...news }; if (news.stage) stages.push(news.stage); if (news.slow) slow.push(now() - start); }).then(() => { seconds = now() - start; });
   await vi.runAllTimersAsync();
   await done;
-  return { run, stages, seconds, sent: net.s.sent };
+  return { run, stages, slow, seconds, sent: net.s.sent };
 }
 /** Another visitor writes both prices, a ledger after ours. */
 const other = (bad: boolean) => { for (const f of ["A", "B"]) { net.s.bad[f] = bad; net.s.at[f] = now() + 5; } };
@@ -205,6 +205,25 @@ test("without a faucet or a network nothing is sent, and the reason is there", a
   expect([...dry.sent, ...offline.sent, ...lost.sent]).toEqual([]);
 });
 
+test("a faucet that never answers is asked twice and given up after 20 seconds, and the visitor hears before that it is slow", async () => {
+  net.s.hangs = "Gsecond";
+  const { run, sent, slow, seconds } = await visit();
+  expect(run).toMatchObject({ stage: "over", slow: false, trouble: expect.stringContaining("faucet") });
+  expect([net.s.faucet, sent, slow]).toEqual([["Gvisitor", "Gsecond", "Gsecond"], [], [8]]);
+  expect(seconds).toBeLessThan(23);
+  // It paid, and only the answer got lost.
+  net.s = { ...net.start(), mute: "Gsecond" };
+  expect((await visit()).run.trouble).toBeUndefined();
+  expect(net.s.faucet).toEqual(["Gvisitor", "Gsecond", "Glender"]);
+});
+
+test("a network that dies in the middle of the attack: what was sent may still count, and nothing more is tried", async () => {
+  net.s.before = (call) => { if (call.startsWith("submit")) { net.s.reachable = false; throw new TypeError("Load failed"); } }; // Safari's words
+  const { run, sent } = await visit();
+  expect(run).toMatchObject({ stage: "over", trouble: expect.stringMatching(/in the middle of your attack\. What you had already sent may still go through/) });
+  expect([run.loans, run.back, sent]).toEqual([undefined, undefined, FALSE]);
+});
+
 test("does not claim that the prices are back if that failed", async () => {
   net.s.before = (call) => { if (call.startsWith("stage") && net.s.sent.length >= 4) throw new Error("The network did not take the transaction (TRY_AGAIN_LATER). Try again."); };
   const { run } = await visit();
@@ -294,4 +313,17 @@ test("an automated browser is ours, and so is one that once opened the site with
   expect([isOurs(false, "?us", store), isOurs(false, "", store)]).toEqual([true, true]);
   const shut = { getItem: () => { throw new Error("off"); }, setItem: () => { throw new Error("off"); } };
   expect([isOurs(false, "", shut), isOurs(false, "?us", shut)]).toEqual([false, true]);
+});
+
+test("the faucet is asked while the visitor chooses, once for each key, also if they press at once, and nothing is bought", async () => {
+  moneyEarly(); moneyEarly();
+  await vi.advanceTimersByTimeAsync(1000);
+  expect([net.s.faucet, net.s.marks]).toEqual([["Gvisitor", "Gsecond"], []]);
+  const { run, seconds } = await visit();
+  expect(run.trouble).toBeUndefined();
+  expect(net.s.faucet).toEqual(["Gvisitor", "Gsecond", "Glender"]);
+  expect(net.s.marks).toHaveLength(2);
+  expect(seconds).toBeLessThan(45);
+  // The server gave no steps, so none are told. The other pool has no lock of ours, so nothing is said about it.
+  expect([run.loans!.new!.inside, run.loans!.present!.inside]).toEqual([null, undefined]);
 });

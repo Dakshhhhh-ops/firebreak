@@ -83,7 +83,7 @@ try {
           assert(await picked.evaluate(el => el === document.activeElement), where);
           answers.push(await answer.innerText());
         }
-        for (const [i, says] of ["pays the thief", "Three times yes", "Question 1 says no", "Question 3 says no"].entries()) assert(answers[i].includes(says), where + ": " + answers[i]);
+        for (const [i, says] of ["pays the thief", "The loan stands", "never opened", "whole transaction failed"].entries()) assert(answers[i].includes(says), where + ": " + answers[i]);
       }
       if (hash === "#/resilience") {
         const rows = await page.locator(".lab-modes button").evaluateAll(buttons => buttons.map(b => b.offsetTop));
