@@ -23,6 +23,8 @@ export const rec = loadRecord<DoorRecord>([SAVED, VISITORS_RECORD, DOOR_RECORD].
 const LOCKS = 'new_lock' in rec.contracts;
 const chain = new Chain();
 const id = (n: string) => rec.contracts[n].id;
+/** The pool on the left: one without a lock, which takes the request itself, or the one with the old lock. */
+const LEFT = LOCKS ? (rec.contracts.open_pool ? { pool: id('open_pool'), ask: id('open_pool') } : { pool: id('present_pool'), ask: id('present_lock') }) : null;
 const known = new Map<string, Promise<Fact>>();
 
 /** XLM that the transaction moved from one of the two pools to `who`. */
@@ -30,7 +32,7 @@ function lentXlm(resultMetaXdr: string, who: string): number {
   const { operations } = (xdr.TransactionMeta.fromXDR(resultMetaXdr, 'base64') as unknown as { v4: { operations: { events: { contractId: { value: Uint8Array }; body: { v0: { topics: xdr.ScVal[]; data: xdr.ScVal } } }[] }[] } }).v4;
   return operations.flatMap((o) => o.events).reduce((sum, e) => {
     const [name, from, to] = e.body.v0.topics.map((t) => scValToNative(t));
-    return name === 'transfer' && Address.contract(Buffer.from(e.contractId.value)).toString() === id('token_xlm') && [id('present_pool'), id('new_pool')].includes(from) && to === who ? sum + Number(scValToNative(e.body.v0.data)) / 1e7 : sum;
+    return name === 'transfer' && Address.contract(Buffer.from(e.contractId.value)).toString() === id('token_xlm') && [LEFT!.pool, id('new_pool')].includes(from) && to === who ? sum + Number(scValToNative(e.body.v0.data)) / 1e7 : sum;
   }, 0);
 }
 
@@ -42,7 +44,7 @@ function fact(hash: string): Promise<Fact> {
     const asked = call === 'submit' ? (args[3] as { amount: bigint; request_type: number }[]).find((r) => r.request_type === 4)?.amount : undefined;
     const what = call === 'stage' && (on === id('feed_a') || (LOCKS && on === id('feed_b'))) ? (args[0] ? 'price jump' : 'price back')
       : call !== 'submit' ? 'something else'
-      : LOCKS ? (![id('present_lock'), id('new_lock')].includes(on!) ? 'something else' : asked === BigInt(rec.small_loan) ? 'honest loan' : on === id('new_lock') ? 'loan at the new lock' : 'loan at the old lock')
+      : LOCKS ? (![LEFT!.ask, id('new_lock')].includes(on!) ? 'something else' : asked === BigInt(rec.small_loan) ? 'honest loan' : on === id('new_lock') ? 'loan at the new lock' : 'loan at the old lock')
       : on === id('door') ? (asked === BigInt(rec.small_loan) ? 'honest loan' : 'loan with the door')
       : on === id('open_pool') ? 'loan without the door' : 'something else';
     return { hash, what, on: on ?? '', who, ledger: sent.ledger, ok: sent.ok, answer: answerOf(sent), usd: !sent.ok ? 0 : LOCKS ? lentXlm(sent.raw.resultMetaXdr, who) : paidOut(rec, sent.raw.resultMetaXdr, who) };
@@ -87,7 +89,8 @@ export async function judge(p: { label: string; seen: Seen | null; seconds: numb
   if (wrong.length) return { outcome: 'failure', why: wrong.join('; '), facts };
   if (/try again/i.test(p.label)) return RAW.test(said) ? { outcome: 'failure', why: `a sentence nobody can use: ${said}`, facts } : { outcome: 'told to try again', why: said, facts };
 
-  const sums = p.seen.rows.find((r) => /got away with/i.test(r[0]?.text ?? ''))?.slice(1).map((c) => Number(c.text.replace(/[^\d.]/g, '')));
+  const sums = p.seen.rows.find((r) => r.some((c) => /\bstolen/.test(c.text)))?.map((c) => Number(c.text.match(/([\d,.]+)\sXLM/)?.[1].replaceAll(',', '')))
+    ?? p.seen.rows.find((r) => /got away with/i.test(r[0]?.text ?? ''))?.slice(1).map((c) => Number(c.text.replace(/[^\d.]/g, '')));
   if (LOCKS) {
     const all = (what: Fact['what']) => facts.filter((f) => f.what === what), old = one('loan at the old lock'), fresh = one('loan at the new lock'), big = Number(rec.loans[0].amount) / 1e7;
     is(new Set(all('price jump').filter((f) => f.ok).map((f) => f.on)).size === 2, 'not both price sources have lied');

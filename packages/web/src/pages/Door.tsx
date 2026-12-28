@@ -1,14 +1,12 @@
-import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect } from "react";
 import doorJson from "../generated/door.json";
 import story from "../generated/story.json";
 import switchJson from "../generated/switch.json";
 import visitorsJson from "../generated/visitors.json";
 import worstJson from "../generated/worst.json";
 import { useAttackLog, withDoor, without } from "../lib/attacklog";
-import { asDoor, asPair, type AttackLog, type Count, type Door as Record_, type Lock, openPool, type Pair, type Recorded, type Step, sum, type Verdict, verdict, worstStory, HELD } from "../lib/door";
-import { throwawayKey } from "../lib/chain";
-import { count, date, dateTime, int, usd, usdShort, xlm } from "../lib/format";
-import { KEYS, type Loan, rob, type Run } from "../lib/rob";
+import { asDoor, asPair, type AttackLog, type Count, type Door as Record_, openPool, type Recorded, type Step, sum, TAG, verdict, worstStory, HELD } from "../lib/door";
+import { count, date, dateTime, int, usd, usdShort } from "../lib/format";
 import { ContractLink, Section, Table, Tx } from "../ui";
 import { LockNumbers } from "./AttackCount";
 import { RealLoans } from "./RealLoans";
@@ -28,7 +26,7 @@ export function Door({ arg }: { arg: string }) {
         <p className="lede">To borrow, you leave something valuable with the pool, and its price decides how much you get. If that price has jumped past the owners' limit, our contract, the lock (price door in the code), refuses the loan in the same transaction. No bot has to run.</p>
         <p><strong>Test network, fake money.</strong> No outside firm has audited it, and no real pool uses it.{worst && story.new_lock && <> The new lock would refuse <a href={`${REPO}/blob/main/eval/worst-price/README.md`}>{story.new_lock.at_ceiling + story.new_lock.by_rule} of {story.new_lock.loans} real loans</a>. {HELD}</>}</p>
       </header>
-      {pair && <Try d={pair} />}
+      {pair && <p><a className="button" href="#/rob">Try to steal from it</a> Pretend money, no wallet.</p>}
       {door?.run && <February d={door} run={door.run} />}
       {door?.run && <OneOfEach d={door} run={door.run} />}
       <Log />
@@ -37,78 +35,6 @@ export function Door({ arg }: { arg: string }) {
       <Limits loss={worst?.held} />
     </div>
   );
-}
-
-const TAG: Record<Verdict, [string, string]> = { lent: ["Lent", "fill-lost"], refused: ["Refused", "fill-held"], unclear: ["Unclear", "rejected"] };
-
-/** The visitor's own attack, on two pools that differ only in their lock. */
-function Try({ d }: { d: Pair }) {
-  const [run, setRun] = useState<Run | null>(null);
-  const stage = useRef<HTMLDivElement>(null);
-  const busy = !!run && run.stage !== "over";
-  // Makes the keys and opens the connection now, so the run doesn't start with it. If that fails, the run says why.
-  useEffect(() => { for (const role of KEYS) throwawayKey(role).catch(() => {}); }, []);
-  const start = () => {
-    if (busy) return;
-    setRun({ stage: "money" });
-    stage.current?.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-    void rob(d, (news) => setRun((r) => ({ ...r!, ...news })));
-  };
-  return (
-    <section className="play" aria-labelledby="try">
-      <h2 id="try">Try to rob both pools yourself</h2>
-      <p>You make both price sources lie at once. One pool has our old lock, which believes them. The new lock counts at the worst of the last 20 prices. <a href={`${REPO}/blob/main/docs/WORST-PRICE.md`}>The rule</a>. No wallet, under a minute. Real transactions with fake money.</p>
-      <button className="primary" aria-disabled={busy} onClick={start}>{busy ? "Running…" : !run ? "Try to rob both pools" : run.trouble ? "Try again" : "Do it again"}</button>
-      <div ref={stage}><Scene d={d} run={run} /></div>
-    </section>
-  );
-}
-
-const SIDES: Lock[] = ["present", "new"];
-export function Scene({ d, run }: { d: Pair; run: Run | null }) {
-  const security = Number(d.collateral) / 1e7, small = xlm(Number(d.small_loan) / 1e7), big = xlm(Number(d.loans[0].amount) / 1e7), dollars = (n: number) => `$${n.toFixed(2)}`;
-  const cells = (what: "loans" | "honest", good: Record<Lock, Verdict>) => SIDES.map((lock) => {
-    const loan = run?.[what]?.[lock], now = run?.stage === what;
-    if (!loan) return <td key={lock}><span className={now ? "muted now" : "muted"}>{now ? "asking…" : "not asked yet"}</span></td>;
-    const [word, fill] = TAG[loan.verdict];
-    return <td key={lock}><strong className={`tag ${loan.verdict === good[lock] ? "fill-held" : fill}`}>{word}</strong> {loan.hash && <Tx hash={loan.hash} />}{loan.verdict === "refused" && loan.hash && <small> failed on the ledger</small>}</td>;
-  });
-  const links = (hashes: string[]) => hashes.map((h) => <Fragment key={h}><Tx hash={h} /> </Fragment>);
-  return (
-    <>
-      <p className="said" role="status">{said(d, run, small, big)}</p>
-      <table className="duel">
-        <thead><tr><td /><th scope="col">Old lock</th><th scope="col">New lock</th></tr></thead>
-        <tbody>
-          <tr><th scope="row">Both price sources say</th><td colSpan={2}>{run?.jump ? <><strong className="bad">${d.prices.bad}</strong> instead of ${d.prices.normal} {links(run.jump)}</> : <>${d.prices.normal}{run?.stage === "jump" && <span className="muted now"> changing…</span>}</>}</td></tr>
-          <tr><th scope="row">Your loan of {big}</th>{cells("loans", { present: "refused", new: "refused" })}</tr>
-          <tr><th scope="row">In the pool before, after</th>{SIDES.map((lock) => <td key={lock}>{run?.before ? xlm(run.before[lock]!) : <span className="muted">not read yet</span>}{run?.after && <><br />{xlm(run.after[lock]!)}</>}</td>)}</tr>
-          <tr className="got"><th scope="row">You got away with</th>{SIDES.map((lock) => { const loan = run?.loans?.[lock]; return <td key={lock} className={loan?.verdict === "lent" ? "bad" : loan?.verdict === "refused" ? "good" : undefined}>{xlm(loan?.got ?? 0)}</td>; })}</tr>
-          <tr><th scope="row">Honest loan of {small}</th>{cells("honest", { present: "lent", new: "lent" })}</tr>
-        </tbody>
-      </table>
-      <p className="muted">For each loan you leave {security.toFixed(2)} {d.asset.code}, a test token worth {dollars(security * d.prices.normal)}. At the false price it counts as {dollars(security * d.prices.bad)}, enough for {big}, worth {dollars(d.loans[0].usd)}. {run?.back && <>The prices are back to normal for the next visitor: {links(run.back)}</>}</p>
-    </>
-  );
-}
-
-/** One sentence for each moment, so that a screen reader can keep up. */
-function said(d: Pair, run: Run | null, small: string, big: string): ReactNode {
-  if (!run) return "Two equal pools read the same prices. Only the lock differs.";
-  const { loans, honest } = run;
-  if (run.trouble) return `${run.trouble} Nothing is broken. You can try again${run.stage === "over" ? "" : " in a moment"}.`;
-  if (loans?.present && loans.new && honest?.present && honest.new) return loans.new.verdict === "lent"
-    ? `Both pools lent you ${big} at the false price. The new lock did not help here.`
-    : `The old lock let ${xlm(loans.present.got)} go. At the new lock the same loan failed. Both paid the honest ${small}.`;
-  return {
-    money: "Getting ready: fake money for your two keys.",
-    turn: "Another visitor is at it right now. Waiting for your turn, a minute or two.",
-    jump: `1 of 4: you make both price sources say $${d.prices.bad} instead of $${d.prices.normal}.`,
-    loans: `2 of 4: you ask both pools for ${big} in the same moment.`,
-    back: "3 of 4: you set both prices back.",
-    honest: `4 of 4: you ask both pools for an honest ${small}.`,
-    over: "Done.",
-  }[run.stage];
 }
 
 const lentIn = (run: Recorded, at: "open" | "door") => {
@@ -203,7 +129,7 @@ export function LogTable({ s, offline, now }: { s: AttackLog; offline: boolean; 
       </details>
       <p>{offline ? "The newest count can't be read right now. This one was made" : "Counted"} on {utc(s.made_at)}{!offline && old && ", more than an hour ago, so it is behind"}. {int(s.rounds)} rounds since {utc(s.started_at)}, the last one on {utc(s.last_round_at)}. In {int(s.disturbed)} of them something got in the way, and they still count. {int(s.unfinished)} more never finished, and {int(s.not_landed)} attacks never reached the network in time.</p>
       {s.earlier.map((e) => <p key={e.door}>Before that we attacked an earlier version of the lock {int(withDoor(e).attempts)} times, until {utc(e.last_round_at)}. It paid out {got(withDoor(e))}.</p>)}
-      <p><strong>Not attacked here,</strong> because we know they get through or the lock doesn't cover them: a price pushed up slowly, two price sources that are wrong together, and liquidations. This is the old lock. The new one meets that second attack at the top of this page.</p>
+      <p><strong>Not attacked here,</strong> because we know they get through or the lock doesn't cover them: a price pushed up slowly, two price sources that are wrong together, and liquidations. This is the old lock. The new one meets that second attack when you <a href="#/rob">try it yourself</a>.</p>
     </Section>
   );
 }

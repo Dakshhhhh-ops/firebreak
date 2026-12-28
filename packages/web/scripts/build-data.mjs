@@ -53,6 +53,8 @@ write("door", withoutBuilding("deployments/testnet-door.json"));
 write("lockresults", lockResults());
 write("worst", worstRecord());
 write("visitors", withoutBuilding("deployments/testnet-worst-visitors.json"));
+write("always", withoutBuilding("deployments/testnet-worst-always.json"));
+write("robruns", json("deployments/testnet-visitor-runs.json"));
 write("switch", json("deployments/testnet-switch.json")?.story ?? null);
 write("attacklog", json("eval/attack-log/summary.json"));
 write("census", latest ? { file: snapshots + latest, ...json(snapshots + latest) } : null);

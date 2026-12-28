@@ -88,7 +88,7 @@ export function Check({ arg: id }: { arg: string }) {
     <>
       <header className="page-head">
         <h1>{account ? "Who checks the price where you lend?" : "Which lock fits your pool?"}</h1>
-        {!id && lending && <Big facts={[{ n: `$${(lending.usd / 1e6).toFixed(1)} million`, words: `supplied to the ${lending.pools} pools that lend`, beside: `This is the size of the pools, not an amount at risk. Read from Stellar's main network on ${lending.day}. None uses our lock`, href: "https://github.com/Dakshhhhh-ops/firebreak/blob/main/docs/WHO-NEEDS-IT.md" }]} />}
+        {!id && lending && <Big facts={[{ n: `$${(Math.floor(lending.usd / 1e5) / 10).toFixed(1)} million`, words: `supplied to the ${lending.pools} pools that lend`, beside: `This is the size of the pools, not an amount at risk. Read from Stellar's main network on ${lending.day}. None uses our lock`, href: "https://github.com/Dakshhhhh-ops/firebreak/blob/main/docs/WHO-NEEDS-IT.md" }]} />}
         <p className="lede">Paste a pool's address, and see if <a href="#/door">our lock</a> fits and what it would check. Or paste the address you lend from, and see which pools hold your money and what they check. We read Stellar's main network. It needs no wallet and sends no transaction.</p>
         <form className="check" onSubmit={submit}>
           <label htmlFor="pool">Address of a pool or an account</label>
