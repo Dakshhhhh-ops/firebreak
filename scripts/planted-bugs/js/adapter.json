@@ -22,7 +22,7 @@
   "plugins": [],
   "coverageAnalysis": "off",
   "commandRunner": {
-    "command": "node --test test/adapter.test.ts"
+    "command": "node --test test/*.test.ts"
   },
   "mutate": [
     "src/index.ts"
