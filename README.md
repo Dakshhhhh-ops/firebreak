@@ -38,6 +38,7 @@ The same attacks on an equal pool that only compares its two price sources were 
 
 **For developers whose Stellar contract pays out by a price, before they trust that price.** [116 awake contracts](docs/WHO-READS-PRICES.md) rely on a price feed, 89 on one company's (28 December 2026). None asked us.
 
+- **Reading a price?** [Check it now](https://firebreak-stellar.vercel.app/#/price).
 - **Planning a pool?** [Test it](https://firebreak-stellar.vercel.app/#/plan).
 - **Lending?** [See where your money is](https://firebreak-stellar.vercel.app/#/check).
 - **Building an app?** [Ask by one address](docs/FIRST-MARKET.md#ask-from-your-app).
