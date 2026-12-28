@@ -9,7 +9,11 @@ const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const tag = (name: string) => html.match(new RegExp(`"${name}" content="([^"]+)"`))?.[1];
 
 test("a shared link has the page's own words, and a picture of the recorded run", () => {
-  expect(tag("og:title")).toBe(html.match(/<title>(.+)<\/title>/)![1]);
+  const title = html.match(/<title>(.+)<\/title>/)![1];
+  expect(tag("og:title")).toBe(title);
+  // One name everywhere: the README's headline, and the tab after the page has started.
+  expect(readFileSync(new URL("../../../README.md", import.meta.url), "utf8")).toContain(`# ${title}\n`);
+  expect(readFileSync(new URL("App.tsx", import.meta.url), "utf8")).toContain(`title: "${title}"`);
   expect(tag("og:description")).toBe(tag("description"));
   const got = (at: "open" | "door") => usd(asDoor(doorJson)!.run!.loans.reduce((n, l) => n + l[at].usd, 0));
   // If this fails, the run has changed: `npm run share` draws the picture and writes this text.

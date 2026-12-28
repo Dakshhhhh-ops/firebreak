@@ -107,7 +107,9 @@ test("the hand-over is checked and rehearsed first, and the way out shuts the en
 test("says who has to sign", () => {
   expect(whoSigns(pool("FixedV2.1"))).toBe("4 signatures, from the 7 keys that can sign for this account.");
   expect(whoSigns(pool("FixedV2"))).toMatch(/^Nobody can/);
-  expect(whoSigns(pool("YieldBloxV2"))).toContain("turnout of 5% and 51% in favour");
+  expect(whoSigns(pool("YieldBloxV2"))).toBe("Token holders, by vote.");
+  for (const name of ["Orbit", "Forex", "Etherfuse"]) expect(whoSigns(pool(name))).toBe("We don't list them for this pool.");
+  for (const p of census.pools) if (p.name !== "FixedV2.1") expect(whoSigns(p) + why(p)).not.toMatch(/\d+ (hours|signatures?|keys)|\d of \d/);
   expect(why(pool("FixedV2.1"))).toContain("with 4 of 7 signatures");
 });
 

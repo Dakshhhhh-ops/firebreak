@@ -255,7 +255,7 @@ function Pools() {
       <p>Installing the emergency stop would not reopen a pool. Where borrowing is off, the use is that when it comes back, it comes back with a stop.</p>
       <details>
         <summary>Status, insurance fund and reason for each of the {pools.length} pools</summary>
-        <p>Read from Stellar mainnet on {date(Date.parse(census.generated_at) / 1000)}, ledger {int(census.latest_ledger)}. A pool's <dfn>backstop</dfn> is its insurance fund. Blend limits which status a pool may have by how much of the fund is waiting to be withdrawn. On Ice stops new borrowing. Frozen also stops deposits.</p>
+        <p>Read from Stellar mainnet on {date(Date.parse(census.generated_at) / 1000)}, ledger {int(census.latest_ledger)} (<code>{census.file}</code>). A pool's <dfn>backstop</dfn> is its insurance fund. Blend limits which status a pool may have by how much of the fund is waiting to be withdrawn. On Ice stops new borrowing. Frozen also stops deposits.</p>
         <Table stack label="Blend pools on mainnet">
           <thead><tr><th>Pool</th><th>When we looked</th><th>Blend would accept now</th><th>Install Firebreak</th><th>Why</th></tr></thead>
           <tbody>{pools.map((p) => (
@@ -275,11 +275,6 @@ function Pools() {
           {empty.map((p) => `${p.name} has left setup, but its backstop is empty and it is ${STATUS[p.status][1]}, so we left it out here. ${why(p)} `)}
           {!census.list_complete && "This list may be incomplete: Blend has no list of all its pools."}
         </p>
-      </details>
-      <details>
-        <summary>The exact reasons in the census</summary>
-        <dl className="limits">{[...pools, ...empty].map((p) => <div key={p.id}><dt>{p.name}</dt><dd>{p.can_install_reason}</dd></div>)}</dl>
-        <p>From <code>{census.file}</code></p>
       </details>
     </Section>
   );

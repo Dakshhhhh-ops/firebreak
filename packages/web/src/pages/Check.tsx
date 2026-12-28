@@ -179,7 +179,7 @@ export function Report({ row: p, ledger, at, prices, locks, shares, retry }: { r
         <p className="status">{{ yes: "This pool could install the emergency stop", no: "This pool can't install the emergency stop", unclear: "We can't tell if this pool could install the emergency stop" }[p.can_install]}<small>{why(p)}</small></p>
         <dl className="rows">
           {p.install_route && <div><dt>Route</dt><dd>{ROUTE[p.install_route]}.</dd></div>}
-          <div><dt>Who has to sign</dt><dd>{whoSigns(p)}{c && p.can_install === "yes" && <> <small>{votes ? "Governor" : "Account"} <AccountLink id={c.id} /></small></>}</dd></div>
+          <div><dt>Who has to sign</dt><dd>{whoSigns(p)}{c && byHand && <> <small>Account <AccountLink id={c.id} /></small></>}</dd></div>
           {on === false && p.can_install === "yes" && <div><dt>What that means today</dt><dd>Borrowing is already off, so there is nothing to stop. Installing it would not reopen the pool. The use is that when borrowing comes back, it comes back with an emergency stop.</dd></div>}
         </dl>
         {p.can_install === "yes" && <p>"Could" means the signatures on-chain allow it. It doesn't mean the pool's owners know of Firebreak, use it or plan to{!byHand && ", or that someone still holds the keys"}.</p>}
@@ -218,11 +218,11 @@ export function Report({ row: p, ledger, at, prices, locks, shares, retry }: { r
       {blend && p.can_install === "yes" && p.install_route && <>
         <Section id="steps" title="How it would be installed" note={<>
           <p>Addresses in full are real. <mark>&lt;Marked&gt;</mark> ones don't exist yet, or are yours to choose.</p>
-          {c && <p>The owners here are {votes ? "the voters of governor" : "the signers of account"} <AccountLink id={c.id} />.</p>}
+          {c && (votes || byHand) && <p>The owners here are {votes ? "the voters of governor" : "the signers of account"} <AccountLink id={c.id} />.</p>}
         </>}>
           <div className="missing"><p><strong>Don't do this with real deposits yet.</strong> Firebreak is unaudited and has no contracts on mainnet. This list shows what it would take.{example && " For this pool we recommend stopping at the Shadow step."}</p></div>
           {out && <>
-            <p>The owners make {ownerCalls(steps, out.policies.length)} in total.{votes && ` Each one is a vote of about ${int(votes.approx_hours)} hours.`}</p>
+            <p>The owners make {ownerCalls(steps, out.policies.length)} in total.{votes && " Each one is a vote."}</p>
             <ol className="try calls">{steps.map((s, i) => (
               <li key={i}>
                 <h3>{s.title ?? <>{s.who}: <code>{s.call}</code> on the {s.on}</>}</h3>
