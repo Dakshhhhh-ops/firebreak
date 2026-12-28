@@ -51,6 +51,11 @@ If both sources jump together, there is no error. Then `now` is the new price, a
 
 ## How we tested it
 
-TESTED
+All in [one run on GitHub](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52345020288), and [the workflow](../.github/workflows/any-app.yml) repeats it.
+
+- **14 tests** of the library inside the sample vault, on the source and again on the built file. They cover each error, a false price in both sources, one that fills the window, a silent source, a short dip and a fall that nobody shows.
+- **Random calls and prices:** 2,000 cases of up to 80 steps on the built file. A second calculation in the test says what each call has to answer. We found no difference.
+- **32 planted mistakes,** 19 in the library and 13 in the vault. The tests noticed all 32. [The list](../scripts/mutants/any-app.ts).
+- Not tested: a real price feed, a second app, two assets in one app, and what a call costs.
 
 The check itself is the file that the lock uses, `52e56b1268d4677697d0d3d15fedf25517358d7c953ed31d5003216508642ec5`. Its tests are in [VERIFICATION.md](VERIFICATION.md).

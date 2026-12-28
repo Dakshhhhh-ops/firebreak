@@ -82,6 +82,12 @@ if (worst) for (const lock of LOCKS.map((l) => `${l}_lock`)) {
   txs.push([`worst: deploy_${lock}`, worst.transactions[`deploy_${lock}`]]);
 }
 for (const s of attack) txs.push([`worst story, ${s.pool} lock: ${s.step}`, s.tx]);
+/** The two sample vaults of the page #/app, and their test feeds. */
+const app = loadRecord<{ contracts: Record<string, ContractEntry>; transactions: Record<string, TxEntry> }>(join(DEPLOYMENTS, 'testnet-any-app.json'));
+if (app) {
+  contracts.push(...inside('app', app.contracts));
+  for (const [n, t] of Object.entries(app.transactions)) txs.push([`app: ${n}`, t]);
+}
 const known = new Set(txs.map(([, t]) => t.hash));
 
 const files = loadEvidence(EVIDENCE);
@@ -124,6 +130,11 @@ const BLNT_WASM = { ...SWITCH_WASM, ...Object.fromEntries(Object.entries({
   pool: 'pool', status_admin: 'pool_status_admin', pool_factory: 'pool_factory', backstop: 'backstop', price_contract: 'oracle_aggregator', exchange_insurance_usdc: 'comet', exchange_token_xlm: 'comet',
 }).map(([n, f]) => [n, `vendor/blnt-v3/${f}.wasm`])) };
 for (const { where, blnt } of switches) for (const [n, f] of Object.entries(blnt ? BLNT_WASM : SWITCH_WASM)) REPO_WASM[`${where}.${n}`] = f;
+for (const [n, f] of Object.entries({ feed_a: 'thin_market_oracle.wasm', feed_b: 'thin_market_oracle.wasm', plain: 'sample_vault.wasm', checked: 'sample_vault.wasm', engine: 'firebreak_policy.wasm' })) REPO_WASM[`app.${n}`] = f;
+if (app) await attempt('app: both vaults got the same settings, but only one asks our check', async () => {
+  const [plain, checked] = ['plain', 'checked'].map((n) => creationOf(saved(app.contracts[n].tx).envelopeXdr)!.args);
+  return JSON.stringify([...plain.slice(0, 4), false, true]) === JSON.stringify([...checked.slice(0, 4), plain[4], checked[4]]) ? null : JSON.stringify([plain, checked]);
+});
 for (const [name, c] of contracts)
   if (REPO_WASM[name])
     await attempt(`${name} is deployed from ${REPO_WASM[name]}`, async () => {

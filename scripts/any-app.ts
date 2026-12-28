@@ -5,7 +5,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { Chain, Keypair, PASSPHRASE, sha256, stellarAsset, type Args, type Sent } from '../packages/sdk/src/index.ts';
+import { Chain, Keypair, Operation, PASSPHRASE, SorobanDataBuilder, TESTNET_BID, TransactionBuilder, rpc, sha256, stellarAsset, xdr, type Args, type Sent } from '../packages/sdk/src/index.ts';
 import { createOp, testFeed, upload } from './door-lib.ts';
 import { DEPLOYMENTS, fund, keep, loadRecord, saveRecord, type ContractEntry, type TxEntry } from './lib.ts';
 
@@ -53,6 +53,22 @@ for (const checked of [false, true]) {
   await step(`fill_${name}`, chain.invoke(second, token_xlm.id, 'transfer', { from: second.publicKey(), to: rec.contracts[name].id, amount: 4_500n * 10n ** 7n }), 'XLM to lend');
 }
 const { engine } = await chain.view<{ engine: string }>(rec.contracts.checked.id, 'setup');
-rec.contracts.engine = { id: engine, wasm_sha256: await chain.wasmHash(engine), tx: rec.contracts.checked.tx, note: 'Our price check, unchanged. The checked vault made it and is its owner.' };
-saveRecord(rec, FILE);
+rec.contracts.engine = { id: engine, wasm_sha256: await chain.wasmHash(engine), tx: null, note: 'Our price check, unchanged. The checked vault made it when it was created, and is its owner.' };
+
+// New entries live only about 7 days on testnet, and 30 once somebody has used them. This keeps what a loan reads for 60. After that a visitor's own transaction restores it.
+const id = (n: string) => rec.contracts[n].id, entries = new Map<string, xdr.LedgerKey>();
+for (const [on, fn, args] of [
+  ['feed_a', 'stage', { bad: false }], ['feed_b', 'stage', { bad: false }], ['plain', 'setup', {}], ['checked', 'setup', {}], ['engine', 'check', { pool: id('checked'), asset: collateral.id }],
+  ['token_xlm', 'balance', { id: id('plain') }], ['token_xlm', 'balance', { id: id('checked') }],
+] as [string, string, Args][]) {
+  const { transactionData } = await chain.simulate(await chain.build(me, await chain.callOp(id(on), fn, args)), fn);
+  for (const k of [...transactionData.getReadOnly(), ...transactionData.getReadWrite()]) if (k.type === 'contractData' || k.type === 'contractCode') entries.set(k.toXDR('base64'), k);
+}
+await step('extend_ttl', chain.deliver(async () => {
+  const bare = await chain.build(me, Operation.extendFootprintTtl({ extendTo: 60 * 17_280 }));
+  const tx = TransactionBuilder.cloneFrom(bare, { fee: String(TESTNET_BID), sorobanData: new SorobanDataBuilder().setReadOnly([...entries.values()]).build() }).build();
+  const ready = rpc.assembleTransaction(tx, await chain.simulate(tx, 'extend_ttl')).build();
+  ready.sign(maker);
+  return ready;
+}, 'extend_ttl'), 'keeps the feeds, the vaults and the check for 60 days');
 console.log(JSON.stringify(rec.contracts, null, 2));

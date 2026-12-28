@@ -58,8 +58,11 @@ export async function robVaults(d: Vaults, show: (news: Partial<Run>) => void): 
         await fund(who[i]);
         for (let n = 0; n < 10 && !(await exists(who[i])); n++) await new Promise((r) => setTimeout(r, 1000));
       }
-      // One deposit for the honest loan, and one for each try to steal.
-      if (await held("collateral", who[i]).catch(() => 0) < d.collateral * (TRIES + 1)) await buy(who[i], d.asset, String(d.collateral * (TRIES + 1)), "any app");
+      // One deposit for each try, honest or not.
+      if (await held("collateral", who[i]).catch(() => 0) < d.collateral * 2 * TRIES) await buy(who[i], d.asset, String(d.collateral * 2 * TRIES), "any app");
+    });
+    /** Whoever emptied a vault must not spoil it for the next visitor. */
+    const fill = () => both(async (i) => {
       if (await held("token_xlm", c(SIDES[i])) < LOW && !(await submit(who[i], c("token_xlm"), "transfer", [addr(who[i]), addr(c(SIDES[i])), units(FILL)], quiet)).ok) throw new Error("A vault is empty, and it could not be filled again.");
     });
     const stage = (bad: boolean) => both(async (i) => {
@@ -80,12 +83,16 @@ export async function robVaults(d: Vaults, show: (news: Partial<Run>) => void): 
     };
 
     show({ stage: "honest" });
-    await stage(false);
-    // The keys swap places: the one that steals from the plain vault owes too much there for another honest loan.
-    const [atChecked, atPlain] = await both((i) => borrow(who[i], i ? "plain" : "checked", d.small_loan, false));
-    if (!atChecked.got || !atPlain.got) throw new Error("An honest loan was not paid. Perhaps another visitor was changing the prices.");
-    show({ honest: { plain: atPlain, checked: atChecked } });
     for (let n = 1; ; n++) {
+      await fill();
+      await stage(false);
+      // The keys swap places: the one that steals from the plain vault owes too much there for another honest loan.
+      const paid = await both((i) => borrow(who[i], i ? "plain" : "checked", d.small_loan, false)).catch(() => null);
+      if (paid?.every((l) => l.got)) { show({ honest: { plain: paid[1], checked: paid[0] } }); break; }
+      if (n === TRIES) throw new Error("An honest loan was not paid. Perhaps other visitors kept changing the prices.");
+    }
+    for (let n = 1; ; n++) {
+      await fill();
       show({ stage: "lie" });
       show({ lie: await stage(true) });
       show({ stage: "loans" });
