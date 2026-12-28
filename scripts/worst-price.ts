@@ -1,7 +1,9 @@
 // Two like Blend pools on testnet, one with the lock as it was and one with the worst-price rule. Everything is recorded in deployments/testnet-worst-price.json.
 //   node scripts/worst-price.ts deploy --code <wasm>   two new pools, two price feeds, an engine and both locks. <wasm> is the lock with the rule, and no other code is taken.
-//                                                      Then the same again for the button on the site, in deployments/testnet-worst-visitors.json. --only story or --only visitors makes one of the two
+//                                                      Then the same again for the button on the site, in deployments/testnet-worst-visitors.json, and in
+//                                                      deployments/testnet-worst-always.json, where both price sources never tell the truth. --only story, visitors or always makes one of the three
 //                                                      Finished steps are skipped. --fresh starts over. --rehearsal instead of --code: both pools get the lock as it was
+//   node scripts/worst-price.ts settings               gives the locks of all three pairs the price policy below, where they still have another. --only as above. Run it between two rounds of the log
 //   node scripts/worst-price.ts story                  the recorded run: every source suddenly false, honest calls, and what gets past the new lock
 // Afterwards anybody can check it, without a key: node scripts/worst-price-log.ts check story
 import { randomBytes } from 'node:crypto';
@@ -15,6 +17,8 @@ import { DEPLOYMENTS, ROOT, fund, keep, loadKeys, loadRecord, saveRecord, type R
 import { BAD, CLOSED, DOLLAR, NORMAL, UNIT, answerOf, change, createOp, doorPolicy, settled, testFeed, twoPools, upload, type Request } from './door-lib.ts';
 import { LOCKS, NOT_COVERED, VISITORS_RECORD, WORST_RECORD, buy, gotOf, outcome, pairOf, pastOf, settings, takeOut, type Cost, type Lock, type Past, type WorstRecord, type WorstStep } from './worst-price-log.ts';
 
+/** A third pair for the site, whose price sources never tell the truth. There the new lock pays too: it shows its limit. Nobody has to set a price back. */
+const ALWAYS_RECORD = join(DEPLOYMENTS, 'testnet-worst-always.json');
 /** The code of the lock without the rule, version 2 in docs/ATTACK-LOG.md. It is read from the network, where its pools are. */
 const PRESENT = '4da09276caaa09cb7599554218168c3f63124e42116e318f81f9c4a0534442c1';
 /** The code of the lock with the rule: contracts/firebreak-door with the feature worst-price, built by the workflow same-code. */
@@ -27,13 +31,17 @@ function check(ok: boolean, what: string): asserts ok {
   if (!ok) throw new Error(`unexpected: ${what}`);
 }
 /** What `stage` may write into both feeds. Only the collateral's price is ever false. */
-const staged = (id: (n: string) => string) => [
-  { asset: stellarAsset(id('collateral')), normal: NORMAL, bad: BAD }, { asset: stellarAsset(id('token_xlm')), normal: XLM_FEB, bad: XLM_FEB },
+const staged = (id: (n: string) => string, normal = NORMAL) => [
+  { asset: stellarAsset(id('collateral')), normal, bad: BAD }, { asset: stellarAsset(id('token_xlm')), normal: XLM_FEB, bad: XLM_FEB },
 ];
+
+/** With require_ref the second source decides alone, as in examples/new-pool.json for XLM. So the lock without the rule pays as soon as both sources lie, not only 50 minutes later.
+ * min_history 18: with more than one of the 19 rounds missing, the locks lend nothing. It was 9 until 28 December 2026, also in the recorded story. */
+const policyFor = (rec: WorstRecord) => (asset: string) => ({ ...doorPolicy(rec.contracts.feed_a.id, asset, [{ source: { Sep40: [rec.contracts.feed_b.id, { Stellar: asset }] }, max_age: 600 }], { require_ref: true }), min_history: 18 });
 
 // ---------------------------------------------------------------- deploy
 async function deploy(FILE: string, file: string | null, fresh: boolean): Promise<void> {
-  const visitors = FILE === VISITORS_RECORD;
+  const always = FILE === ALWAYS_RECORD, visitors = always || FILE === VISITORS_RECORD;
   const shared = loadRecord()!, presentCode = Buffer.from(await chain.server.getContractWasmByHash(Buffer.from(PRESENT, 'hex'))), newCode = file ? readFileSync(file) : presentCode;
   check(!file || sha256(newCode) === RULE, `${file} has the SHA-256 ${sha256(newCode)}, not ${RULE}`);
   check(sha256(presentCode) === PRESENT, 'the network gave other code for the present lock');
@@ -86,10 +94,11 @@ async function deploy(FILE: string, file: string | null, fresh: boolean): Promis
   // The code of everything else is on testnet already, from deploy.ts and door.ts.
   await step('upload_new_lock', () => upload(chain, keys.deployer, 'the new lock', newCode));
   const feed = testFeed(pub('deployer')), feedCode = wasm('thin_market_oracle.wasm');
-  await create('feed_a', feedCode, feed, 'TEST FEED, the price source of both pools and the judged feed of both locks. Anyone can call stage(bad) to write 20 rounds of invented prices, the newest one false. Not an oracle.');
-  await create('feed_b', feedCode, feed, 'TEST FEED, the second source of both locks, and their only one. Anyone can turn it false in the same way. Not an oracle.');
+  const lies = always ? 'Anyone can call stage to write 20 rounds of invented prices, and every one of them is false. It never tells the true price of sUSTRY, 1.057. Not an oracle.' : null;
+  await create('feed_a', feedCode, feed, `TEST FEED, the price source of both pools and the judged feed of both locks. ${lies ?? 'Anyone can call stage(bad) to write 20 rounds of invented prices, the newest one false. Not an oracle.'}`);
+  await create('feed_b', feedCode, feed, `TEST FEED, the second source of both locks, and their only one. ${lies ?? 'Anyone can turn it false in the same way. Not an oracle.'}`);
   for (const f of ['feed_a', 'feed_b']) {
-    await call(`${f}_staging`, 'deployer', f, 'allow_staging', { prices: staged(id) }, 'only these prices can be staged');
+    await call(`${f}_staging`, 'deployer', f, 'allow_staging', { prices: staged(id, always ? BAD : NORMAL) }, 'only these prices can be staged');
     await call(`${f}_first_prices`, 'anyone', f, 'stage', { bad: false });
   }
 
@@ -103,16 +112,15 @@ async function deploy(FILE: string, file: string | null, fresh: boolean): Promis
   await create('flash_receiver', wasm('flash_receiver.wasm'), {}, "The attacker's: takes a flash loan and hands it to the borrower.");
 
   const reserve = { decimals: 7, c_factor: 0, l_factor: 9_500_000, util: 5_000_000, max_util: 9_500_000, r_base: 5_000, r_one: 300_000, r_two: 2_000_000, r_three: 10_000_000, reactivity: 50, supply_cap: 10n ** 20n, enabled: true };
-  // With require_ref the second source decides alone, as in examples/new-pool.json for XLM. So the lock without the rule pays as soon as both sources lie, not only 50 minutes later.
-  const policyOf = (asset: string) => doorPolicy(id('feed_a'), asset, [{ source: { Sep40: [id('feed_b'), { Stellar: asset }] }, max_age: 600 }], { require_ref: true });
+  const policyOf = policyFor(rec);
   rec.policy = policyOf(id('collateral'));
-  rec.ceiling_reason = visitors ? 'In tokens, for any 60 minutes, the same for both locks. Every visitor of the site takes 612.49 XLM from the pool with the present lock, so the ceiling leaves room for more than a thousand of them.' : 'In tokens, for any 60 minutes, the same for both locks. The log takes about 1,240 XLM from the pool with the present lock every ten minutes, at most 16,120 in the two clock hours that can count at once. So the ceiling never decides an attack of the log. During the story the owner sets it to 1,000 XLM at both locks, and there it decides, once.';
+  rec.ceiling_reason = always ? 'In tokens, for any 60 minutes, the same for both locks. Every visitor of the site takes 612.49 XLM from each of the two pools, so the ceiling leaves room for more than a thousand of them.' : visitors ? 'In tokens, for any 60 minutes, the same for both locks. Every visitor of the site takes 612.49 XLM from the pool with the present lock, so the ceiling leaves room for more than a thousand of them.' : 'In tokens, for any 60 minutes, the same for both locks. The log takes about 1,240 XLM from the pool with the present lock every ten minutes, at most 16,120 in the two clock hours that can count at once. So the ceiling never decides an attack of the log. During the story the owner sets it to 1,000 XLM at both locks, and there it decides, once.';
   rec.rules = ([['token_xlm', 'XLM', visitors ? 1_000_000n : 20_000n], ['collateral', 'sUSTRY', 5_000n]] as const).map(([t, symbol, cap]) => ({ asset: id(t), symbol, cap: String(cap * UNIT), max_gap_bps: 100 }));
-  for (const lock of LOCKS) {
-    const pool = `${lock}_pool`, door = `${lock}_lock`;
-    rec.contracts[pool] ??= { id: '', wasm_sha256: sha256(readFileSync(join(ROOT, 'vendor/blend-v2/pool.wasm'))), tx: null, note: `Real Blend v2 pool WASM from the factory in testnet.json. ${lock === 'present' ? 'Its admin is the lock as it was.' : 'Its admin is the lock with the worst-price rule.'}` };
+  /** A pool of real Blend code that reads feed A, active and with money in it. All pools of a record are made here, so they have the same settings. */
+  const makePool = async (pool: string, name: string, admin: string) => {
+    rec.contracts[pool] ??= { id: '', wasm_sha256: sha256(readFileSync(join(ROOT, 'vendor/blend-v2/pool.wasm'))), tx: null, note: `Real Blend v2 pool WASM from the factory in testnet.json. ${admin}` };
     await step(`deploy_${pool}`, () => chain.invoke(keys.dao, id('pool_factory'), 'deploy', {
-      admin: pub('dao'), name: lock === 'present' ? 'Lock before the rule' : 'Worst-price rule', salt: salt(pool), oracle: id('feed_a'), backstop_take_rate: 1_000_000, max_positions: 4, min_collateral: DOLLAR,
+      admin: pub('dao'), name, salt: salt(pool), oracle: id('feed_a'), backstop_take_rate: 1_000_000, max_positions: 4, min_collateral: DOLLAR,
     }));
     for (const [index, [t, more]] of ([['token_xlm', {}], ['collateral', { c_factor: 9_000_000, l_factor: 9_000_000 }]] as const).entries()) {
       await call(`${pool}_queue_${t}`, 'dao', pool, 'queue_set_reserve', { asset: id(t), metadata: { ...reserve, ...more, index } });
@@ -127,6 +135,10 @@ async function deploy(FILE: string, file: string | null, fresh: boolean): Promis
       await fund(chain, who);
       return chain.invoke(lender, id(pool), 'submit', { from: who, spender: who, to: who, requests: [{ address: id('token_xlm'), amount: 9_900n * UNIT, request_type: RequestType.Supply }] });
     });
+  };
+  for (const lock of LOCKS) {
+    const pool = `${lock}_pool`, door = `${lock}_lock`;
+    await makePool(pool, lock === 'present' ? 'Lock before the rule' : 'Worst-price rule', lock === 'present' ? 'Its admin is the lock as it was.' : 'Its admin is the lock with the worst-price rule.');
     await create(door, lock === 'present' ? presentCode : newCode, { owner: pub('dao'), pool: id(pool), engine: id('engine') }, `The ${lock === 'present' ? 'price lock as it was' : 'price lock with the worst-price rule'}. Unaudited, on testnet only.`);
     for (const { asset, symbol, cap, max_gap_bps } of rec.rules) {
       await call(`${lock}_policy_${symbol}`, 'dao', 'engine', 'set_policy', { pool: id(pool), asset, policy: policyOf(asset) }, 'feed B is the second source. A new policy starts in Shadow, and stays there');
@@ -137,28 +149,34 @@ async function deploy(FILE: string, file: string | null, fresh: boolean): Promis
   }
 
   // New entries live only about 7 days on testnet. This keeps everything the calls read alive for 60.
-  await step('extend_ttl', async () => {
-    const who = pub('deployer'), take = (t: string, request_type: number): Args => ({ from: who, spender: who, to: who, requests: [{ address: id(t), amount: UNIT, request_type }] });
-    const reads: [string, string, Args][] = [
-      ...LOCKS.flatMap((lock): [string, string, Args][] => [
-        [`${lock}_pool`, 'submit', take('token_xlm', RequestType.Supply)], [`${lock}_pool`, 'submit', take('collateral', RequestType.SupplyCollateral)],
-        ...rec.rules.map(({ asset }): [string, string, Args] => ['engine', 'check', { pool: id(`${lock}_pool`), asset }]), [`${lock}_lock`, 'submit', take('collateral', RequestType.SupplyCollateral)],
-      ]),
-      ['feed_a', 'stage', { bad: false }], ['feed_b', 'stage', { bad: false }], ['flash_receiver', 'exec_op', { caller: who, token: id('token_xlm'), amount: 0n, fee: 0n }],
-    ];
+  const who = pub('deployer'), take = (t: string, request_type: number): Args => ({ from: who, spender: who, to: who, requests: [{ address: id(t), amount: UNIT, request_type }] });
+  const extend = (name: string, reads: [string, string, Args][]) => step(name, async () => {
     const entries = new Map<string, xdr.LedgerKey>();
     for (const [on, fn, args] of reads) {
       const { transactionData } = await chain.simulate(await chain.build(who, await chain.callOp(id(on), fn, args)), fn);
       for (const k of [...transactionData.getReadOnly(), ...transactionData.getReadWrite()]) if (k.type === 'contractData' || k.type === 'contractCode') entries.set(k.toXDR('base64'), k);
     }
-    const bare = await chain.build(pub('deployer'), Operation.extendFootprintTtl({ extendTo: 60 * 17_280 }));
+    const bare = await chain.build(who, Operation.extendFootprintTtl({ extendTo: 60 * 17_280 }));
     const tx = TransactionBuilder.cloneFrom(bare, { fee: String(TESTNET_BID), sorobanData: new SorobanDataBuilder().setReadOnly([...entries.values()]).build() }).build();
-    const ready = rpc.assembleTransaction(tx, await chain.simulate(tx, 'extend_ttl')).build();
+    const ready = rpc.assembleTransaction(tx, await chain.simulate(tx, name)).build();
     ready.sign(keys.deployer);
     const sent = await chain.submit(ready);
-    check(sent.ok, `extend_ttl failed: ${sent.hash}`);
+    check(sent.ok, `${name} failed: ${sent.hash}`);
     return sent;
   }, 'testnet entries would otherwise expire after about a week');
+  await extend('extend_ttl', [
+    ...LOCKS.flatMap((lock): [string, string, Args][] => [
+      [`${lock}_pool`, 'submit', take('token_xlm', RequestType.Supply)], [`${lock}_pool`, 'submit', take('collateral', RequestType.SupplyCollateral)],
+      ...rec.rules.map(({ asset }): [string, string, Args] => ['engine', 'check', { pool: id(`${lock}_pool`), asset }]), [`${lock}_lock`, 'submit', take('collateral', RequestType.SupplyCollateral)],
+    ]),
+    ['feed_a', 'stage', { bad: false }], ['feed_b', 'stage', { bad: false }], ['flash_receiver', 'exec_op', { caller: who, token: id('token_xlm'), amount: 0n, fee: 0n }],
+  ]);
+  // For people who don't know what a lock is: the same pool without one. Whoever asks gets what the newest price allows.
+  if (visitors) {
+    await call('comet_join_open', 'deployer', 'comet', 'join_pool', { pool_amount_out: LP, max_amounts_in: [21n * LP, LP], user: pub('deployer') });
+    await makePool('open_pool', 'No lock', 'It has no price lock. Its admin is a plain account of ours.');
+    await extend('extend_ttl_open', [['open_pool', 'submit', take('token_xlm', RequestType.Supply)], ['open_pool', 'submit', take('collateral', RequestType.SupplyCollateral)]]);
+  }
   saveRecord(rec, FILE);
   const wrong = await settings(chain, rec);
   check(!wrong.length, wrong.join('; '));
@@ -167,6 +185,29 @@ async function deploy(FILE: string, file: string | null, fresh: boolean): Promis
     check(status === 1 && min_collateral === CLOSED && admin === id(`${lock}_lock`), `the ${lock} pool has status ${status}, min_collateral ${min_collateral} and the admin ${admin}`);
     console.log(`${lock} lock ${admin}, pool ${id(`${lock}_pool`)}: Active, and every loan has to go through the lock`);
   }
+}
+
+// ---------------------------------------------------------------- settings
+async function setPolicies(FILE: string): Promise<void> {
+  const rec = loadRecord<WorstRecord>(FILE)!, policyOf = policyFor(rec), engine = rec.contracts.engine.id, wanted = policyOf(rec.contracts.collateral.id).min_history;
+  const plain = (p: object) => JSON.stringify({ ...p, min_history: 0 }, (_k, v) => (typeof v === 'bigint' ? String(v) : v));
+  for (const { asset, symbol } of rec.rules) for (const lock of LOCKS) {
+    const pool = rec.contracts[`${lock}_pool`].id, now = () => chain.view<{ min_history: number }>(engine, 'policy', { pool, asset }), was = await now();
+    if (was.min_history === wanted) continue;
+    const sent = await chain.invoke(keys.dao, engine, 'set_policy', { pool, asset, policy: policyOf(asset) });
+    check(sent.ok, `set_policy failed: ${sent.hash}`);
+    await settled(chain, sent.ledger);
+    const is = await now(), mode = await chain.view(engine, 'mode', { pool, asset });
+    check(is.min_history === wanted && plain(is) === plain(was), `the policy of the ${lock} lock for ${symbol} is now ${plain(is)}, it was ${plain(was)}`);
+    rec.transactions[`${lock}_policy_${symbol}_min_history_${wanted}`] = keep(sent, `min_history ${was.min_history} became ${wanted}, nothing else changed`);
+    saveRecord(rec, FILE);
+    console.log(`  ${basename(FILE)}, ${lock} lock, ${symbol}: min_history ${was.min_history} -> ${is.min_history}, mode ${JSON.stringify(mode)}  ${sent.hash}`);
+  }
+  if (rec.story) rec.story.min_history ??= 9;
+  rec.policy = policyOf(rec.contracts.collateral.id);
+  saveRecord(rec, FILE);
+  const wrong = await settings(chain, loadRecord<WorstRecord>(FILE)!);
+  check(!wrong.length, wrong.join('; '));
 }
 
 // ---------------------------------------------------------------- story
@@ -203,7 +244,7 @@ async function story(): Promise<void> {
     const used = await chain.view<bigint>(pair[lock].c('door'), 'used', { asset: c('token_xlm') });
     check(used === 0n && big <= cap && 2n * big > cap, `the ${lock} lock still counts ${used / UNIT} XLM from an earlier run against its ceiling; run this again after two full hours`);
   }
-  rec.story = { note: `${rehearsal ? 'REHEARSAL: both pools have the same lock. ' : ''}Every request goes to both pools in the same moment. No bot, no trigger and no freeze in any step. The attack asks for 612.49 XLM, the step with one true round left for 300. The false rounds that fill the window are written seconds apart, not over 95 real minutes.`, limits: await limits(), started_at: new Date().toISOString(), steps: [], setup: [] };
+  rec.story = { note: `${rehearsal ? 'REHEARSAL: both pools have the same lock. ' : ''}Every request goes to both pools in the same moment. No bot, no trigger and no freeze in any step. The attack asks for 612.49 XLM, the step with one true round left for 300. The false rounds that fill the window are written seconds apart, not over 95 real minutes.`, min_history: (rec.policy as { min_history: number }).min_history, limits: await limits(), started_at: new Date().toISOString(), steps: [], setup: [] };
   const setup = async (sending: Promise<Sent>, why: string) => {
     const sent = await sending;
     check(answerOf(sent) === 'Done', `${why}: ${sent.hash} came to "${answerOf(sent)}"`);
@@ -322,10 +363,9 @@ async function story(): Promise<void> {
 }
 
 const { values: o, positionals: [phase] } = parseArgs({ allowPositionals: true, options: { code: { type: 'string' }, rehearsal: { type: 'boolean', default: false }, only: { type: 'string' }, fresh: { type: 'boolean', default: false } } });
-if (phase === 'deploy' && !!o.code !== o.rehearsal && [undefined, 'story', 'visitors'].includes(o.only)) {
-  // One after the other: they share the signing accounts.
-  if (o.only !== 'visitors') await deploy(WORST_RECORD, o.code ?? null, o.fresh);
-  if (o.only !== 'story') await deploy(VISITORS_RECORD, o.code ?? null, o.fresh);
-}
+// One after the other: they share the signing accounts.
+const PAIRS = [['story', WORST_RECORD], ['visitors', VISITORS_RECORD], ['always', ALWAYS_RECORD]] as const, chosen = PAIRS.filter(([name]) => !o.only || o.only === name).map(([, file]) => file);
+if (phase === 'deploy' && !!o.code !== o.rehearsal && chosen.length) for (const file of chosen) await deploy(file, o.code ?? null, o.fresh);
+else if (phase === 'settings' && chosen.length) for (const file of chosen) await setPolicies(file);
 else if (phase === 'story') await story();
-else throw new Error('usage: worst-price.ts deploy --code <wasm> | --rehearsal [--fresh] [--only story | visitors] | story');
+else throw new Error('usage: worst-price.ts deploy --code <wasm> | --rehearsal [--fresh] [--only story | visitors | always] | settings [--only ...] | story');

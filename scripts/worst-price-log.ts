@@ -39,7 +39,8 @@ export interface WorstStep extends Omit<ScenarioStep, 'pool_status'> { pool: Loc
 export interface WorstRecord extends Omit<DoorRecord, 'story'> {
   /** The collateral. Anybody can buy it with test XLM, from an offer of ours on the network's own exchange. */
   asset: { code: string; issuer: string };
-  story?: { note: string; limits: Record<string, number>; started_at: string; finished_at?: string; steps: WorstStep[]; setup: TxEntry[] };
+  /** `min_history`: the setting of both locks during the story. */
+  story?: { note: string; min_history: number; limits: Record<string, number>; started_at: string; finished_at?: string; steps: WorstStep[]; setup: TxEntry[] };
 }
 /** One of the two pools with its lock, in the shape that `twoPools` takes. These pools have no sUSDC and only one size of loan. */
 export const pairOf = (rec: WorstRecord, lock: Lock) => ({
@@ -393,6 +394,7 @@ async function check(files: LogFile[] | null, many: number, RECORD = WORST_RECOR
 
   let shown = 0, asked = 0, refusals = 0;
   if (files === null) {
+    if (rec.story && rec.story.min_history !== minHistory(rec)) console.log(`This story was recorded while the locks needed only ${rec.story.min_history} of the 19 rounds. They were changed afterwards.\n`);
     for (const s of rec.story?.steps ?? []) {
       if (s.tx.ledger < oldestLedger) { console.log(`too old to look up: ${s.step}`); continue; }
       const seen = await look(s.tx.hash);

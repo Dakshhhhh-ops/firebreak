@@ -512,6 +512,42 @@
       "ok": true,
       "call": "extendFootprintTtl",
       "note": "testnet entries would otherwise expire after about a week"
+    },
+    "present_policy_XLM_min_history_18": {
+      "hash": "1b4dce4e1d3833f86fccdd23dcaf9f6874bf004d6fff18c079249bb2a18ef243",
+      "ledger": 6487601,
+      "closed_at": "2026-12-28T12:41:06.000Z",
+      "ok": true,
+      "call": "set_policy",
+      "on": "CA4BSBAD3FD3TULR3STKRGSYYZU3QFG2GFVN4KIIAPPGO2T6JXZFWHK4",
+      "note": "min_history 9 became 18, nothing else changed"
+    },
+    "new_policy_XLM_min_history_18": {
+      "hash": "3a7ed0b591782054ea1e626ee45b77b4351cd93b00e63be625cb02a617e563b8",
+      "ledger": 6487604,
+      "closed_at": "2026-12-28T12:41:21.000Z",
+      "ok": true,
+      "call": "set_policy",
+      "on": "CA4BSBAD3FD3TULR3STKRGSYYZU3QFG2GFVN4KIIAPPGO2T6JXZFWHK4",
+      "note": "min_history 9 became 18, nothing else changed"
+    },
+    "present_policy_sUSTRY_min_history_18": {
+      "hash": "aea3553a3cac23284b7888a76ecebb88fc2923bfc85a45f259e35ac2b1678757",
+      "ledger": 6487606,
+      "closed_at": "2026-12-28T12:41:31.000Z",
+      "ok": true,
+      "call": "set_policy",
+      "on": "CA4BSBAD3FD3TULR3STKRGSYYZU3QFG2GFVN4KIIAPPGO2T6JXZFWHK4",
+      "note": "min_history 9 became 18, nothing else changed"
+    },
+    "new_policy_sUSTRY_min_history_18": {
+      "hash": "09b2a566ee5b10afb6ac38b1da3454783414d5580e0c6250cc78ee52c62b9ead",
+      "ledger": 6487608,
+      "closed_at": "2026-12-28T12:41:41.000Z",
+      "ok": true,
+      "call": "set_policy",
+      "on": "CA4BSBAD3FD3TULR3STKRGSYYZU3QFG2GFVN4KIIAPPGO2T6JXZFWHK4",
+      "note": "min_history 9 became 18, nothing else changed"
     }
   },
   "loans": [
@@ -539,7 +575,7 @@
       ]
     },
     "records": 19,
-    "min_history": 9,
+    "min_history": 18,
     "max_dev_bps": 750,
     "max_age": "600",
     "refs": [
