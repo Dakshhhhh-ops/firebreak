@@ -1,5 +1,5 @@
 {
- "made_at": "2026-12-28T23:52:04.240Z",
+ "made_at": "2026-12-28T23:53:27.239Z",
  "ends_at": "2027-01-12T20:00:00Z",
  "started_at": "2026-12-28T12:53:40.737Z",
  "last_round_at": "2026-12-28T23:50:00.068Z",
@@ -10,14 +10,15 @@
  },
  "rounds": 60,
  "disturbed": 0,
+ "stopped": 8,
  "unfinished": 0,
- "missing": 7,
+ "missing": 0,
  "not_landed": {
   "present": 0,
   "new": 0
  },
  "min_history": 18,
- "earlier_rounds": 13,
+ "earlier_rounds": 5,
  "earlier_new": {
   "attempts": 15,
   "paid": 0,
@@ -134,7 +135,40 @@
   }
  ],
  "covered": "df9c64bd4a72984b2f5768b930d4bcd3aec10b7fe8ae28b67dca53e852c06602",
- "disturbed_rounds": [],
+ "disturbed_rounds": [
+  {
+   "at": "2026-12-28T17:00:00.079Z",
+   "why": "stopped early: horizon 500 for GBEOJCN2W253VXZNR3LESGNSCV6JFJTNV5R7A4IDI5PCID5AW7VC4LQF"
+  },
+  {
+   "at": "2026-12-28T17:10:00.086Z",
+   "why": "stopped early: horizon 500 for GB3LAHCVE6FMY64LWKTL2GMTKI7HFTNUORQCCVSM4TCSNSBNKF632MWL"
+  },
+  {
+   "at": "2026-12-28T17:20:00.098Z",
+   "why": "stopped early: horizon 500 for GA6G2MOF3AS3KUBS55AJDH25RPEJNWKHOSQLM6HK5CQA4QE54JSGRBD3"
+  },
+  {
+   "at": "2026-12-28T17:30:00.093Z",
+   "why": "stopped early: horizon 500 for GDUFJKGEWMSMWXXJN6IPQDS4EAY5C3CCYGLZS37SNOEJU7ZFSYVOPDIP"
+  },
+  {
+   "at": "2026-12-28T17:40:00.096Z",
+   "why": "stopped early: horizon 500 for GAVD7SIKOHXWBAEYM55MIXM7VTWJ3E6DFWFQFHXTJGYMLFDBQ4KF5BVY"
+  },
+  {
+   "at": "2026-12-28T17:50:00.099Z",
+   "why": "stopped early: horizon 500 for GB2EU35T525WD7JCUTR7OIZ2W4NWZXE6BLD6ZCANHWEOI5FENVZPWUDH"
+  },
+  {
+   "at": "2026-12-28T18:00:00.094Z",
+   "why": "stopped early: horizon 500 for GAT7P6BQY5DHUUJ3CKEYAF3XWAWZPLAQSVAUC5VTEB2LZUSDV42U4UBS"
+  },
+  {
+   "at": "2026-12-28T18:10:00.089Z",
+   "why": "stopped early: horizon 500 for GBICOLMQ5GYS5XF5DOZQOZ4QODA4EB4ALYHTC7UL3DVQVJEYTL4LAARY"
+  }
+ ],
  "notes": [
   "Test network, invented prices, our own pools, a contract that no outside firm has audited. Both pools have a lock. A pool without one is in the attack log on the branch attack-log.",
   "Every source turns false in the same moment and only for the newest round. Somebody who keeps every source false for the whole window, 95 minutes from the first false price to the last, is paid by the new lock too, up to its ceiling per hour. After missing rounds in the feed, or in a feed without a past, 19 false ones in a row are enough, 90 minutes. Until the setting became 18 on 28 December it was ten, 45 minutes. The story in deployments/testnet-worst-price.json shows that loss, with false rounds written seconds apart, not over 95 real minutes.",
