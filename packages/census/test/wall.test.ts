@@ -69,13 +69,15 @@ describe('the wall of thieves', () => {
       'a negative amount of collateral': [[i128(BigInt(collateral)), i128(-1n)]], 'a negative loan': [[i128(BigInt(loans[0].amount)), i128(-1n)]], 'another amount': [[i128(BigInt(loans[0].amount)), i128(1n)]],
       'a repayment instead of the collateral': [['0000000300000002', '0000000300000005']],
     };
-    const { t } = net({ marks: VISITORS }), send = (from: string, to: string): Transport => ({ ...t, async getJson(url) {
+    const { t } = net({ marks: VISITORS }), send = (from: string, to: string, keys = [ONE[1], ALL[1]]): Transport => ({ ...t, async getJson(url) {
       const a = structuredClone(await t.getJson(url)) as { body: { _embedded: { records: { parameters?: { value: string }[] }[] } } };
-      for (const r of a.body._embedded.records) if (r.parameters?.length === 6 && [ONE[1], ALL[1]].some((k) => url.includes(k))) r.parameters[5].value = Buffer.from(Buffer.from(r.parameters[5].value, 'base64').toString('hex').replace(from, to), 'hex').toString('base64');
+      for (const r of a.body._embedded.records) if (r.parameters?.length === 6 && keys.some((k) => url.includes(k))) r.parameters[5].value = Buffer.from(Buffer.from(r.parameters[5].value, 'base64').toString('hex').replace(from, to), 'hex').toString('base64');
       return a;
     } });
     expect(wall(await advance(t, pairs, null, { now })).visitors).toMatchObject({ attempts: 3, refused: 2, failed: 0 });
     for (const [what, [[from, to]]] of Object.entries(changed)) expect(wall(await advance(send(from, to), pairs, null, { now })).visitors, what).toMatchObject({ refused: 0, failed: 2, paid: 1 });
+    // Another amount from the pool without a lock: what it gave is in the sum, but it is no attempt, and the loan at our lock beside it proves nothing.
+    expect(wall(await advance(send(i128(BigInt(loans[0].amount)), i128(1n), [ONE[0]]), pairs, null, { now })).visitors).toMatchObject({ attempts: 2, refused: 1, incomplete: 3, taken_open: 1837.48 });
     // The same request at a lock with other code shows nothing about ours.
     expect(wall(await advance(t, { ...pairs, visitors: { ...pairs.visitors, contracts: { ...contracts, new_lock: { ...contracts.new_lock, wasm_sha256: '4da0' } } } }, null, { now })).visitors).toMatchObject({ refused: 0, failed: 2 });
   });

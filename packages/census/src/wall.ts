@@ -37,7 +37,7 @@ export interface State { made_at: string; trades: string; offered: number; keys:
 /** `refused`: the lock said no, because the price looked wrong or, with error 8, because the worst price of the window doesn't cover the loan. `failed`: no loan for another reason, or for one we don't know, or of a request that the page doesn't make. Never counted as a refusal. */
 export type Result = 'paid' | 'refused' | 'failed';
 export interface Side { who: string; tx: string; at: string; result: Result; error: number | null; taken: number; tries: number }
-/** `open`: the pool without a lock. `locked`: the one with ours. `lie`: null if the record doesn't show it. `complete`: both pools were asked and the one without a lock paid. Anything else shows nothing about the lock. */
+/** `open`: the pool without a lock. `locked`: the one with ours. `lie`: null if the record doesn't show it. `complete`: both pools were asked, as the page asks, and the one without a lock paid. Anything else shows nothing about the lock. */
 export interface Attempt { at: string; lie: Lie | null; by_us: boolean; complete: boolean; open: Side | null; locked: Side | null }
 /** `attempts`: the complete ones. `refused`, `paid` and `failed` are what the pool with our lock did in them. What was taken counts always, also in an incomplete attempt. */
 export interface Count { attempts: number; refused: number; paid: number; failed: number; incomplete: number; taken_open: number; taken_locked: number }
@@ -154,7 +154,8 @@ export function wall(state: State, many = 20): Wall {
   };
   const left = new Set(runs.filter(([l]) => l.pool === 'locked')), attempts: Attempt[] = [];
   for (const open of runs) if (open[0].pool === 'open') {
-    const [other = null] = [...left].filter(([l]) => l.mark === open[0].mark && l.pair === open[0].pair && apart(l, open[0]) <= APART).sort((a, b) => apart(a[0], open[0]) - apart(b[0], open[0]));
+    // Whoever asked the pool without a lock for something else did not make an attempt of the page. What they took is counted, on its own.
+    const [other = null] = [...left].filter(([l]) => open.at(-1)!.exact && l.mark === open[0].mark && l.pair === open[0].pair && apart(l, open[0]) <= APART).sort((a, b) => apart(a[0], open[0]) - apart(b[0], open[0]));
     if (other) left.delete(other);
     attempts.push(attempt(open, other));
   }
