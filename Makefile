@@ -1,4 +1,4 @@
-.PHONY: demo test test-contracts test-rust test-js verify census eval replay compare web
+.PHONY: demo test test-contracts test-rust test-js verify census eval replay compare compare-three compare-past web
 
 # Offline: replays the February 2026 YieldBlox price feed through the trigger bot.
 demo:
@@ -13,7 +13,7 @@ test-rust:
 	cargo test --locked --release -p firebreak-watcher -p firebreak-backfill -p firebreak-replay-lab -p firebreak-compare
 
 test-js:
-	node --test eval/real-loans/real-loans.test.ts eval/second-sources/second-sources.test.ts eval/attacks-elsewhere/count.test.ts
+	node --test eval/real-loans/real-loans.test.ts eval/second-sources/second-sources.test.ts eval/attacks-elsewhere/count.test.ts eval/attacks-elsewhere/quiet.test.ts
 	for p in sdk census web; do (cd packages/$$p && npm ci && npm test) || exit 1; done
 
 # Online: checks every testnet ID, transaction hash and WASM hash we publish.
@@ -36,6 +36,14 @@ replay:
 # report an error by unwinding, which the release profile switches off.
 compare:
 	CARGO_PROFILE_RELEASE_PANIC=unwind cargo run --locked --release -p firebreak-compare > eval/compare/results.json
+
+# The same for a feed of three sources: eval/compare/three.json.
+compare-three:
+	CARGO_PROFILE_RELEASE_PANIC=unwind cargo run --locked --release -p firebreak-compare -- three > eval/compare/three.json
+
+# The pool whose door judges the majority feed: eval/compare/past.json.
+compare-past:
+	CARGO_PROFILE_RELEASE_PANIC=unwind cargo run --locked --release -p firebreak-compare -- past > eval/compare/past.json
 
 web:
 	cd packages/web && npm ci && npm run dev

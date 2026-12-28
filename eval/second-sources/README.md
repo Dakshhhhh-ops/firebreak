@@ -142,7 +142,7 @@ cargo test --locked -p firebreak-replay-lab --test second_sources februarys_nigh
 
 ## A new pool
 
-[`examples/new-pool.json`](../../examples/new-pool.json) is a pool with XLM, USDC and EURC for [`scripts/new-pool.ts`](../../docs/DOOR.md#open-a-pool-with-the-door). It reads Reflector's feed of Stellar's own exchange, because Blend can ask that one directly, and RedStone as the second price, with the limits above. At all 13,691 rounds of that feed from 10 November to 27 December 2026 the door would have allowed each of the three. The furthest from RedStone was XLM with 5.08%, on a limit of 6.9%. That feed counts in USDC and always says 1 for it. So for USDC the door compares RedStone's price with 1, and stops loans if it is more than 2.88% away.
+[`examples/new-pool.json`](../../examples/new-pool.json) is a pool with XLM, USDC and EURC for [`scripts/new-pool.ts`](../../docs/DOOR.md#open-a-pool-with-the-door). It reads Reflector's feed of Stellar's own exchange, because Blend can ask that one directly, and RedStone and Chainlink as second prices, with the limits above. At all 13,691 rounds of that feed from 10 November to 27 December 2026, and with RedStone alone, the door would have allowed each of the three. With Chainlink as well it closes no more often, because one that agrees is enough. The furthest from RedStone was XLM with 5.08%, on a limit of 6.9%. That feed counts in USDC and always says 1 for it. So for USDC the door compares RedStone's price with 1, and stops loans if it is more than 2.88% away.
 
 If XLM's own median had to be normal too, three rounds on 4 December would have been refused. RedStone agreed with the feed at those rounds, so we take them for real moves. That is why the second price decides alone for XLM.
 

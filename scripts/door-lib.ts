@@ -2,7 +2,7 @@
 import { join } from 'node:path';
 import {
   Address, Chain, Keypair, Operation, PASSPHRASE, RequestType, SimulationError, TESTNET_BID, TransactionBuilder, contract, deployOp, nativeToScVal, onChainError, recommendedRefDev, scValToNative, sha256, sleep, stellarAsset, xdr,
-  type Args, type Sent,
+  type Args, type AssetJson, type PolicyJson, type Sent,
 } from '../packages/sdk/src/index.ts';
 import { DEPLOYMENTS, allowanceLike, fund, policyFor, signWith, type ContractEntry, type ScenarioStep, type Twins, type TxEntry } from './lib.ts';
 
@@ -25,10 +25,11 @@ export const NORMAL = (1_057n * DOLLAR) / 1000n; // 1.057, the last trade before
 export const BAD = (10_674n * DOLLAR) / 100n; // 106.74, the February print
 /** The constructor of our test feeds. */
 export const testFeed = (admin: string): Args => ({ admin, base: { tag: 'Other', values: ['USD'] }, decimals: 14, resolution: 300 });
-/** The policy the door asks for: the tested numbers, plus a second source. `second`: its contract, and what it calls the asset.
+const variant = (name: AssetJson) => ({ tag: Object.keys(name)[0], values: Object.values(name) });
+/** The policy the door asks for: the tested numbers, plus second sources, of which one has to agree. `seconds`: as in a policy's JSON.
  * `band_bps`: how far a price may be from its own median. `require_ref`: the second price decides alone. */
-export const doorPolicy = (feed: string, asset: string, second: [contract: string, name: { tag: string; values: string[] }], { second_price_max_age = 600, band_bps = 750, require_ref = false } = {}) => ({
-  ...policyFor(feed, asset), refs: [{ source: { tag: 'Sep40', values: second }, max_age: BigInt(second_price_max_age) }], max_dev_bps: band_bps, band_bps, ref_max_dev_bps: recommendedRefDev(band_bps), require_ref,
+export const doorPolicy = (feed: string, asset: string, seconds: PolicyJson['refs'], { band_bps = 750, require_ref = false } = {}) => ({
+  ...policyFor(feed, asset), refs: seconds.map(({ source: s, max_age }) => ({ source: 'Sep40' in s ? { tag: 'Sep40', values: [s.Sep40[0], variant(s.Sep40[1])] } : { tag: 'Chainlink', values: [s.Chainlink[0], Buffer.from(s.Chainlink[1], 'hex')] }, max_age: BigInt(max_age) })), max_dev_bps: band_bps, band_bps, ref_max_dev_bps: recommendedRefDev(band_bps), require_ref,
 });
 /** Creates a contract from code that is on the network. */
 export function createOp(deployer: string, code: Buffer, salt: Uint8Array, args: Args): xdr.Operation {

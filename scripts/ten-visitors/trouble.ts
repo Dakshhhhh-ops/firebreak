@@ -6,7 +6,7 @@ import type { BrowserContext, Page, Route } from 'playwright';
 import { nativeToScVal, scValToNative, TransactionBuilder, xdr } from '../../packages/sdk/src/index.ts';
 import { callOf } from '../lib.ts';
 import { judge, type Judged } from './judge.ts';
-import { listen, live, open, rob, ROB, SITE, sleep, type Press, type Visitor, VISITORS } from './visitors.ts';
+import { dryRun, listen, live, open, rob, ROB, SITE, sleep, type Press, type Visitor, VISITORS } from './visitors.ts';
 
 const OUT = process.env.OUT ?? 'out';
 const FAUCET = 'https://friendbot.stellar.org/**', TESTNET = 'https://soroban-testnet.stellar.org/**';
@@ -126,6 +126,11 @@ const CASES: Case[] = [
     await sleep(5_000);
     return { note: (await text(g.page)).slice(0, 300) || 'an empty page' };
   } },
+  // Not a trouble. In Safari's engine the dry run once stood still, because the page moved under the resting mouse.
+  ...['iphone', 'tablet', 'safari'].map((name): Case => ({ name: `the dry run plays by itself: ${name}`, lane: 'none', ok: (r) => /^picture 2/.test(r.note!), run: async (come) => {
+    const g = await come('#/stop', name);
+    return { note: await dryRun(g.v, g.page) };
+  } })),
 ];
 
 async function run(c: Case) {

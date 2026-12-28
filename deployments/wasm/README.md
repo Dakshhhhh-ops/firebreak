@@ -11,3 +11,5 @@ Built from `contracts/` by `deploy-testnet.sh` with stellar-cli 30 and rustc 1.1
 Built the same way for `node scripts/door.ts deploy`: `firebreak_door.wasm` (the price door, **not audited, on testnet only**) and `flash_receiver.wasm` (the attacker's helper from `contracts/fixtures/flash-receiver`: it takes a flash loan and hands it to the borrower). Their hashes are in `deployments/testnet-door.json` and `deployments/testnet-attack.json`.
 
 Built the same way for `node scripts/switch.ts deploy`: `firebreak_switch.wasm`, which stands between the price door and a pool whose admin can only set the status (**not audited, on testnet only**). Its hash is in `deployments/testnet-switch.json`.
+
+Built the same way for `node scripts/new-pool.ts --with-feed`: `guarded_feed.wasm`, our own **test version** of a price feed that gives a price only if two of its sources agree (`contracts/fixtures/guarded-feed`, **not audited, on testnet only**). [GitHub builds it again](../../.github/workflows/same-code.yml) from the source and compares the bytes. SHA-256 `b45610b9e0c72f0850ee83693bb0a4c04c8fd80497bdcd50cee02fb2cbfb7f82`.

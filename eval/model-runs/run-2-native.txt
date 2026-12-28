@@ -1,0 +1,192 @@
+seed 4737754214359333, users at the door: 688 accepted, refused by reason [245, 129, 471, 215, 211, 274], not installed, over the ceiling, fill not alone [539, 122, 51]
+seed 4737754214359333: 100 cases, 10593 calls, no difference
+seed 22469881155521963, users at the door: 759 accepted, refused by reason [193, 173, 568, 249, 275, 218], not installed, over the ceiling, fill not alone [396, 138, 46]
+seed 22469881155521963: 100 cases, 10955 calls, no difference
+seed 35313830918393766, users at the door: 794 accepted, refused by reason [267, 232, 508, 287, 237, 136], not installed, over the ceiling, fill not alone [601, 110, 45]
+seed 35313830918393766: 100 cases, 11526 calls, no difference
+seed 42289997419235511, users at the door: 730 accepted, refused by reason [313, 187, 582, 383, 244, 176], not installed, over the ceiling, fill not alone [489, 101, 35]
+seed 42289997419235511: 100 cases, 11597 calls, no difference
+seed 61364557093966513, users at the door: 801 accepted, refused by reason [127, 239, 676, 375, 241, 143], not installed, over the ceiling, fill not alone [341, 119, 40]
+seed 61364557093966513: 100 cases, 12166 calls, no difference
+seed 61390946736057231, users at the door: 715 accepted, refused by reason [247, 187, 496, 268, 186, 107], not installed, over the ceiling, fill not alone [529, 125, 54]
+seed 61390946736057231: 100 cases, 10747 calls, no difference
+seed 86994935945184652, users at the door: 731 accepted, refused by reason [204, 227, 635, 295, 322, 256], not installed, over the ceiling, fill not alone [523, 75, 30]
+seed 86994935945184652: 100 cases, 11799 calls, no difference
+seed 88820792681515103, users at the door: 681 accepted, refused by reason [293, 157, 497, 254, 263, 142], not installed, over the ceiling, fill not alone [499, 106, 33]
+seed 88820792681515103: 100 cases, 10623 calls, no difference
+seed 111073313320852532, users at the door: 764 accepted, refused by reason [330, 174, 524, 318, 219, 203], not installed, over the ceiling, fill not alone [516, 128, 28]
+seed 111073313320852532: 100 cases, 11769 calls, no difference
+seed 116614873081489123, users at the door: 663 accepted, refused by reason [219, 152, 549, 323, 157, 65], not installed, over the ceiling, fill not alone [521, 96, 41]
+seed 116614873081489123: 100 cases, 10076 calls, no difference
+seed 118008799776885487, users at the door: 776 accepted, refused by reason [173, 183, 597, 207, 205, 197], not installed, over the ceiling, fill not alone [699, 125, 44]
+seed 118008799776885487: 100 cases, 11348 calls, no difference
+seed 139917058824585187, users at the door: 757 accepted, refused by reason [297, 203, 590, 319, 190, 183], not installed, over the ceiling, fill not alone [356, 99, 35]
+seed 139917058824585187: 100 cases, 11449 calls, no difference
+seed 142803378768032381, users at the door: 687 accepted, refused by reason [298, 244, 583, 204, 250, 166], not installed, over the ceiling, fill not alone [427, 94, 30]
+seed 142803378768032381: 100 cases, 10847 calls, no difference
+seed 169786124634384690, users at the door: 746 accepted, refused by reason [200, 214, 597, 265, 233, 290], not installed, over the ceiling, fill not alone [464, 128, 21]
+seed 169786124634384690: 100 cases, 11453 calls, no difference
+seed 182388315970103263, users at the door: 757 accepted, refused by reason [327, 211, 568, 259, 311, 185], not installed, over the ceiling, fill not alone [339, 130, 29]
+seed 182388315970103263: 100 cases, 11457 calls, no difference
+seed 186881224800273914, users at the door: 821 accepted, refused by reason [266, 192, 830, 366, 272, 119], not installed, over the ceiling, fill not alone [525, 109, 47]
+seed 186881224800273914: 100 cases, 12736 calls, no difference
+seed 188617628348804640, users at the door: 743 accepted, refused by reason [297, 236, 492, 295, 191, 241], not installed, over the ceiling, fill not alone [671, 122, 44]
+seed 188617628348804640: 100 cases, 11807 calls, no difference
+seed 212321021804927517, users at the door: 727 accepted, refused by reason [371, 154, 565, 241, 298, 168], not installed, over the ceiling, fill not alone [415, 103, 31]
+seed 212321021804927517: 100 cases, 11173 calls, no difference
+seed 232753618224644792, users at the door: 795 accepted, refused by reason [224, 184, 597, 289, 194, 154], not installed, over the ceiling, fill not alone [420, 152, 40]
+seed 232753618224644792: 100 cases, 11168 calls, no difference
+seed 253168807632561716, users at the door: 760 accepted, refused by reason [226, 210, 538, 378, 312, 80], not installed, over the ceiling, fill not alone [528, 123, 28]
+seed 253168807632561716: 100 cases, 11677 calls, no difference
+seed 265947756969535099, users at the door: 722 accepted, refused by reason [266, 159, 475, 277, 291, 128], not installed, over the ceiling, fill not alone [314, 104, 52]
+seed 265947756969535099: 100 cases, 10367 calls, no difference
+seed 267979578862002488, users at the door: 684 accepted, refused by reason [159, 194, 632, 356, 162, 89], not installed, over the ceiling, fill not alone [662, 96, 31]
+seed 267979578862002488: 100 cases, 11389 calls, no difference
+seed 311332836413140949, users at the door: 723 accepted, refused by reason [270, 163, 592, 330, 162, 17], not installed, over the ceiling, fill not alone [530, 116, 32]
+seed 311332836413140949: 100 cases, 10777 calls, no difference
+seed 313190668931777443, users at the door: 726 accepted, refused by reason [259, 209, 495, 232, 330, 133], not installed, over the ceiling, fill not alone [432, 149, 40]
+seed 313190668931777443: 100 cases, 11501 calls, no difference
+seed 349834931350343507, users at the door: 701 accepted, refused by reason [173, 209, 584, 370, 365, 85], not installed, over the ceiling, fill not alone [377, 127, 26]
+seed 349834931350343507: 100 cases, 11098 calls, no difference
+seed 361563613898426231, users at the door: 778 accepted, refused by reason [317, 180, 593, 239, 241, 250], not installed, over the ceiling, fill not alone [452, 116, 30]
+seed 361563613898426231: 100 cases, 11808 calls, no difference
+seed 414692376505663174, users at the door: 751 accepted, refused by reason [188, 222, 557, 302, 183, 342], not installed, over the ceiling, fill not alone [480, 129, 36]
+seed 414692376505663174: 100 cases, 11556 calls, no difference
+seed 428028813850201025, users at the door: 736 accepted, refused by reason [166, 166, 442, 384, 233, 187], not installed, over the ceiling, fill not alone [736, 108, 34]
+seed 428028813850201025: 100 cases, 11411 calls, no difference
+seed 441066063261578481, users at the door: 842 accepted, refused by reason [236, 278, 545, 445, 257, 207], not installed, over the ceiling, fill not alone [434, 137, 34]
+seed 441066063261578481: 100 cases, 12659 calls, no difference
+seed 443809033267703790, users at the door: 670 accepted, refused by reason [223, 149, 602, 270, 267, 102], not installed, over the ceiling, fill not alone [574, 118, 33]
+seed 443809033267703790: 100 cases, 10903 calls, no difference
+seed 444146776930944105, users at the door: 664 accepted, refused by reason [168, 140, 406, 355, 158, 155], not installed, over the ceiling, fill not alone [405, 95, 15]
+seed 444146776930944105: 100 cases, 9684 calls, no difference
+seed 448060038965367151, users at the door: 750 accepted, refused by reason [413, 169, 606, 388, 320, 169], not installed, over the ceiling, fill not alone [485, 82, 24]
+seed 448060038965367151: 100 cases, 11821 calls, no difference
+seed 449504400474827933, users at the door: 718 accepted, refused by reason [302, 162, 642, 338, 230, 78], not installed, over the ceiling, fill not alone [467, 95, 23]
+seed 449504400474827933: 100 cases, 10760 calls, no difference
+seed 462214772306175429, users at the door: 814 accepted, refused by reason [255, 169, 581, 288, 221, 194], not installed, over the ceiling, fill not alone [737, 128, 38]
+seed 462214772306175429: 100 cases, 11930 calls, no difference
+seed 476123794743142903, users at the door: 744 accepted, refused by reason [420, 168, 724, 227, 195, 99], not installed, over the ceiling, fill not alone [386, 112, 43]
+seed 476123794743142903: 100 cases, 11408 calls, no difference
+seed 508035313634995977, users at the door: 730 accepted, refused by reason [313, 209, 509, 369, 225, 69], not installed, over the ceiling, fill not alone [435, 125, 35]
+seed 508035313634995977: 100 cases, 11414 calls, no difference
+seed 536962801865159280, users at the door: 672 accepted, refused by reason [177, 137, 454, 246, 219, 129], not installed, over the ceiling, fill not alone [608, 104, 46]
+seed 536962801865159280: 100 cases, 10633 calls, no difference
+seed 538804328373251490, users at the door: 669 accepted, refused by reason [371, 191, 592, 243, 318, 125], not installed, over the ceiling, fill not alone [393, 82, 35]
+seed 538804328373251490: 100 cases, 10873 calls, no difference
+seed 553357248117225325, users at the door: 737 accepted, refused by reason [146, 201, 584, 398, 220, 143], not installed, over the ceiling, fill not alone [594, 100, 23]
+seed 553357248117225325: 100 cases, 11319 calls, no difference
+seed 559630462753756606, users at the door: 754 accepted, refused by reason [115, 227, 466, 382, 225, 129], not installed, over the ceiling, fill not alone [483, 140, 41]
+seed 559630462753756606: 100 cases, 11022 calls, no difference
+seed 573689833876717866, users at the door: 793 accepted, refused by reason [223, 224, 620, 339, 381, 139], not installed, over the ceiling, fill not alone [536, 118, 24]
+seed 573689833876717866: 100 cases, 12320 calls, no difference
+seed 581579711880709088, users at the door: 712 accepted, refused by reason [181, 203, 595, 211, 311, 295], not installed, over the ceiling, fill not alone [405, 85, 29]
+seed 581579711880709088: 100 cases, 10992 calls, no difference
+seed 588621917371531489, users at the door: 742 accepted, refused by reason [263, 195, 638, 341, 251, 151], not installed, over the ceiling, fill not alone [415, 110, 35]
+seed 588621917371531489: 100 cases, 11511 calls, no difference
+seed 591284094875831378, users at the door: 762 accepted, refused by reason [212, 181, 632, 302, 216, 241], not installed, over the ceiling, fill not alone [322, 129, 44]
+seed 591284094875831378: 100 cases, 11282 calls, no difference
+seed 596024442381025503, users at the door: 806 accepted, refused by reason [265, 167, 588, 294, 275, 291], not installed, over the ceiling, fill not alone [389, 129, 55]
+seed 596024442381025503: 100 cases, 11866 calls, no difference
+seed 597079303662906569, users at the door: 718 accepted, refused by reason [290, 169, 538, 323, 316, 218], not installed, over the ceiling, fill not alone [442, 109, 32]
+seed 597079303662906569: 100 cases, 11603 calls, no difference
+seed 615510437628489705, users at the door: 674 accepted, refused by reason [282, 172, 676, 287, 213, 115], not installed, over the ceiling, fill not alone [575, 77, 26]
+seed 615510437628489705: 100 cases, 10542 calls, no difference
+seed 622218101227670702, users at the door: 780 accepted, refused by reason [232, 159, 597, 326, 198, 191], not installed, over the ceiling, fill not alone [411, 114, 52]
+seed 622218101227670702: 100 cases, 11136 calls, no difference
+seed 622802564080275127, users at the door: 773 accepted, refused by reason [181, 175, 540, 357, 334, 165], not installed, over the ceiling, fill not alone [348, 133, 34]
+seed 622802564080275127: 100 cases, 11249 calls, no difference
+seed 629865669879183207, users at the door: 742 accepted, refused by reason [263, 186, 549, 265, 201, 69], not installed, over the ceiling, fill not alone [574, 123, 34]
+seed 629865669879183207: 100 cases, 11414 calls, no difference
+seed 635606289517700951, users at the door: 772 accepted, refused by reason [239, 220, 508, 326, 225, 108], not installed, over the ceiling, fill not alone [481, 125, 37]
+seed 635606289517700951: 100 cases, 10987 calls, no difference
+seed 657486070009959973, users at the door: 748 accepted, refused by reason [198, 222, 587, 380, 239, 180], not installed, over the ceiling, fill not alone [527, 115, 35]
+seed 657486070009959973: 100 cases, 11886 calls, no difference
+seed 672766526271245305, users at the door: 691 accepted, refused by reason [121, 206, 501, 268, 258, 187], not installed, over the ceiling, fill not alone [394, 124, 47]
+seed 672766526271245305: 100 cases, 10573 calls, no difference
+seed 702313343031661389, users at the door: 727 accepted, refused by reason [225, 200, 562, 327, 260, 121], not installed, over the ceiling, fill not alone [470, 85, 25]
+seed 702313343031661389: 100 cases, 10540 calls, no difference
+seed 702860849207168635, users at the door: 691 accepted, refused by reason [306, 166, 430, 268, 246, 103], not installed, over the ceiling, fill not alone [750, 93, 31]
+seed 702860849207168635: 100 cases, 11179 calls, no difference
+seed 705807223637839325, users at the door: 746 accepted, refused by reason [305, 183, 525, 276, 283, 222], not installed, over the ceiling, fill not alone [361, 88, 29]
+seed 705807223637839325: 100 cases, 11476 calls, no difference
+seed 708279116936659571, users at the door: 733 accepted, refused by reason [277, 208, 472, 377, 239, 208], not installed, over the ceiling, fill not alone [618, 105, 27]
+seed 708279116936659571: 100 cases, 11668 calls, no difference
+seed 723028490151034867, users at the door: 749 accepted, refused by reason [237, 150, 505, 343, 247, 197], not installed, over the ceiling, fill not alone [530, 122, 36]
+seed 723028490151034867: 100 cases, 11359 calls, no difference
+seed 725514560974844277, users at the door: 682 accepted, refused by reason [184, 194, 551, 294, 261, 162], not installed, over the ceiling, fill not alone [561, 122, 25]
+seed 725514560974844277: 100 cases, 11165 calls, no difference
+seed 758212980114829893, users at the door: 762 accepted, refused by reason [222, 198, 497, 290, 265, 103], not installed, over the ceiling, fill not alone [698, 108, 46]
+seed 758212980114829893: 100 cases, 11485 calls, no difference
+seed 760794339318802104, users at the door: 765 accepted, refused by reason [185, 226, 509, 273, 324, 189], not installed, over the ceiling, fill not alone [448, 111, 44]
+seed 760794339318802104: 100 cases, 11287 calls, no difference
+seed 772300214408285270, users at the door: 682 accepted, refused by reason [194, 216, 569, 213, 160, 295], not installed, over the ceiling, fill not alone [691, 84, 29]
+seed 772300214408285270: 100 cases, 11208 calls, no difference
+seed 783120658206679993, users at the door: 751 accepted, refused by reason [243, 177, 609, 217, 274, 205], not installed, over the ceiling, fill not alone [408, 95, 24]
+seed 783120658206679993: 100 cases, 11312 calls, no difference
+seed 796515837946463545, users at the door: 652 accepted, refused by reason [124, 163, 382, 199, 289, 262], not installed, over the ceiling, fill not alone [657, 104, 45]
+seed 796515837946463545: 100 cases, 10447 calls, no difference
+seed 804159995570188336, users at the door: 615 accepted, refused by reason [243, 146, 485, 274, 171, 306], not installed, over the ceiling, fill not alone [534, 86, 31]
+seed 804159995570188336: 100 cases, 10231 calls, no difference
+seed 819229373018296739, users at the door: 764 accepted, refused by reason [230, 254, 565, 401, 217, 304], not installed, over the ceiling, fill not alone [406, 124, 32]
+seed 819229373018296739: 100 cases, 12198 calls, no difference
+seed 819861865895473575, users at the door: 784 accepted, refused by reason [302, 201, 505, 331, 264, 149], not installed, over the ceiling, fill not alone [326, 115, 21]
+seed 819861865895473575: 100 cases, 11065 calls, no difference
+seed 838990187346568558, users at the door: 749 accepted, refused by reason [142, 207, 479, 471, 271, 188], not installed, over the ceiling, fill not alone [579, 116, 48]
+seed 838990187346568558: 100 cases, 12042 calls, no difference
+seed 906744760256706236, users at the door: 658 accepted, refused by reason [356, 189, 419, 325, 156, 144], not installed, over the ceiling, fill not alone [504, 92, 25]
+seed 906744760256706236: 100 cases, 10546 calls, no difference
+seed 914365938675714291, users at the door: 682 accepted, refused by reason [202, 179, 511, 246, 173, 194], not installed, over the ceiling, fill not alone [260, 107, 38]
+seed 914365938675714291: 100 cases, 9802 calls, no difference
+seed 925294617770005700, users at the door: 708 accepted, refused by reason [244, 135, 583, 300, 256, 123], not installed, over the ceiling, fill not alone [596, 90, 40]
+seed 925294617770005700: 100 cases, 11717 calls, no difference
+seed 940617769733458184, users at the door: 737 accepted, refused by reason [226, 151, 508, 376, 229, 167], not installed, over the ceiling, fill not alone [388, 120, 31]
+seed 940617769733458184: 100 cases, 10802 calls, no difference
+seed 948249119636609720, users at the door: 792 accepted, refused by reason [338, 200, 584, 341, 325, 156], not installed, over the ceiling, fill not alone [298, 95, 22]
+seed 948249119636609720: 100 cases, 11300 calls, no difference
+seed 964458263103240396, users at the door: 752 accepted, refused by reason [293, 244, 679, 324, 260, 165], not installed, over the ceiling, fill not alone [656, 102, 25]
+seed 964458263103240396: 100 cases, 12476 calls, no difference
+seed 968987419164773830, users at the door: 748 accepted, refused by reason [204, 171, 640, 276, 259, 226], not installed, over the ceiling, fill not alone [537, 101, 41]
+seed 968987419164773830: 100 cases, 11359 calls, no difference
+seed 973378842570222731, users at the door: 804 accepted, refused by reason [233, 202, 704, 330, 273, 162], not installed, over the ceiling, fill not alone [458, 145, 49]
+seed 973378842570222731: 100 cases, 12227 calls, no difference
+seed 983318417284489546, users at the door: 738 accepted, refused by reason [177, 165, 518, 299, 291, 121], not installed, over the ceiling, fill not alone [438, 104, 34]
+seed 983318417284489546: 100 cases, 11036 calls, no difference
+seed 988248538568558248, users at the door: 727 accepted, refused by reason [229, 250, 558, 270, 293, 131], not installed, over the ceiling, fill not alone [603, 124, 32]
+seed 988248538568558248: 100 cases, 11617 calls, no difference
+seed 997235363915849018, users at the door: 762 accepted, refused by reason [255, 208, 649, 312, 254, 100], not installed, over the ceiling, fill not alone [740, 108, 33]
+seed 997235363915849018: 100 cases, 12212 calls, no difference
+seed 1003011607167351123, users at the door: 680 accepted, refused by reason [106, 167, 616, 242, 174, 129], not installed, over the ceiling, fill not alone [541, 120, 37]
+seed 1003011607167351123: 100 cases, 10431 calls, no difference
+seed 1008082398287379843, users at the door: 732 accepted, refused by reason [183, 161, 553, 316, 256, 180], not installed, over the ceiling, fill not alone [492, 92, 42]
+seed 1008082398287379843: 100 cases, 11176 calls, no difference
+seed 1021419433788313175, users at the door: 624 accepted, refused by reason [243, 172, 411, 221, 218, 131], not installed, over the ceiling, fill not alone [592, 128, 44]
+seed 1021419433788313175: 100 cases, 10213 calls, no difference
+seed 1024636237280094305, users at the door: 741 accepted, refused by reason [253, 187, 550, 399, 223, 176], not installed, over the ceiling, fill not alone [510, 132, 38]
+seed 1024636237280094305: 100 cases, 11620 calls, no difference
+seed 1029640266427292770, users at the door: 712 accepted, refused by reason [290, 228, 600, 323, 323, 327], not installed, over the ceiling, fill not alone [424, 109, 36]
+seed 1029640266427292770: 100 cases, 12281 calls, no difference
+seed 1035715954813238000, users at the door: 802 accepted, refused by reason [120, 168, 702, 335, 228, 227], not installed, over the ceiling, fill not alone [229, 141, 52]
+seed 1035715954813238000: 100 cases, 11391 calls, no difference
+seed 1038585413023041813, users at the door: 689 accepted, refused by reason [319, 174, 597, 276, 312, 219], not installed, over the ceiling, fill not alone [515, 86, 27]
+seed 1038585413023041813: 100 cases, 11569 calls, no difference
+seed 1040950010563352116, users at the door: 823 accepted, refused by reason [290, 155, 607, 319, 349, 104], not installed, over the ceiling, fill not alone [469, 141, 58]
+seed 1040950010563352116: 100 cases, 12450 calls, no difference
+seed 1041362965798002963, users at the door: 746 accepted, refused by reason [145, 182, 632, 220, 188, 217], not installed, over the ceiling, fill not alone [549, 122, 39]
+seed 1041362965798002963: 100 cases, 11054 calls, no difference
+seed 1072105125863837569, users at the door: 756 accepted, refused by reason [234, 180, 694, 332, 227, 149], not installed, over the ceiling, fill not alone [387, 112, 33]
+seed 1072105125863837569: 100 cases, 11631 calls, no difference
+seed 1072317455380143784, users at the door: 682 accepted, refused by reason [435, 121, 471, 279, 187, 151], not installed, over the ceiling, fill not alone [400, 112, 23]
+seed 1072317455380143784: 100 cases, 10545 calls, no difference
+seed 1082315737540978175, users at the door: 789 accepted, refused by reason [246, 173, 671, 370, 303, 147], not installed, over the ceiling, fill not alone [410, 92, 30]
+seed 1082315737540978175: 100 cases, 11453 calls, no difference
+seed 1085537600009478971, users at the door: 741 accepted, refused by reason [189, 232, 553, 436, 233, 71], not installed, over the ceiling, fill not alone [495, 124, 40]
+seed 1085537600009478971: 100 cases, 11570 calls, no difference
+seed 1106712119744672813, users at the door: 732 accepted, refused by reason [383, 134, 575, 291, 222, 30], not installed, over the ceiling, fill not alone [448, 108, 40]
+seed 1106712119744672813: 100 cases, 10866 calls, no difference
+seed 1109018693162661453, users at the door: 767 accepted, refused by reason [367, 180, 608, 286, 261, 155], not installed, over the ceiling, fill not alone [370, 140, 42]
+seed 1109018693162661453: 100 cases, 11851 calls, no difference
+seed 1126283601861157062, users at the door: 749 accepted, refused by reason [282, 206, 522, 282, 215, 293], not installed, over the ceiling, fill not alone [448, 107, 39]
+seed 1126283601861157062: 100 cases, 11511 calls, no difference
+seed 1127096581557233601, users at the door: 762 accepted, refused by reason [125, 172, 598, 392, 167, 168], not installed, over the ceiling, fill not alone [554, 121, 27]
+seed 1127096581557233601: 100 cases, 11281 calls, no difference

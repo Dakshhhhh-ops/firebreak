@@ -123,6 +123,10 @@ A status stops less than the door's own number. The first two lines say what tha
 
 The first three counts are from [a run that prints and checks the totals](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52186826272). They are the same on both, and only the random ones differ. Of the lists, 39,500 fail, with the same answer without the switch. We found no other way past the switch in any of them. The run also put three holes in, two of them ones that the switch had had, and the tests found each. The attacks also ran on the pool code of BLNT, a fork of Blend, all but the one with eight assets, and without the pairs. All of them passed.
 
+## A second program with the same rules
+
+Is every answer right, also the refusals? Ten simulated users acted at random on the pool with the door in charge, and in a second program with the same rules at the same time: 1,085,309 calls on the native build and 720,697 on the built files. We found no difference. Whoever wrote the second program had read version 1 of the door, not version 2, which is the one compared. The first long run was disturbed by an overflow in the test itself. [MODEL.md](MODEL.md) has both runs, and what the comparison can't see.
+
 ## Open, and not tried
 
 **Open by Blend's own design:** liquidations, and the sales of the pool's insurance fund, run straight at the pool, also at a wrong price. The door doesn't see them, and Blend has no setting that stops them. A pool with the door still needs somebody who bids, as every Blend pool does.

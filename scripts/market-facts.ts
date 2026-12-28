@@ -2,6 +2,7 @@
 // scripts/proof-table.ts writes the one and checks the other. Offline, needs nothing installed.
 import { readFileSync, readdirSync } from 'node:fs';
 import { compute } from '../eval/attacks-elsewhere/count.ts';
+import { LENT, compute as quiet, loansThen } from '../eval/attacks-elsewhere/quiet.ts';
 import { count, paidBack } from '../eval/real-loans/callers.ts';
 
 type Pool = { name: string; lends: boolean; lock: 'door' | 'door+switch' | 'none' | 'unknown'; signatures: string; supplied_usd: number; borrowed_usd: number };
@@ -11,6 +12,9 @@ type Fit = { read_at: string; now: { pools: number; supplied_usd: number; suppli
 const DEMAND = 'packages/census/demand/', read = (path: string) => readFileSync(path, 'utf8');
 const newest = (): Fit => JSON.parse(read(DEMAND + readdirSync(DEMAND).filter((f) => f.endsWith('.fit.json')).sort().pop()));
 const usd = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
+
+/** Counted once: this takes two seconds, and the check asks for the facts again for every one of them. */
+const { rows: before, all: calm } = quiet(), then = Object.fromEntries(LENT.map((id) => [id, loansThen(id)]));
 
 const LOCK = { door: 'the lock alone', 'door+switch': 'the lock, with a small contract in between', none: 'none: new loans are off for good, or nobody can sign any more' };
 const ROWS: [label: string, names: string[], signs: string][] = [
@@ -58,6 +62,9 @@ export function marketFacts(): string[] {
   if (fit.now.pools !== 2 || fit.pools.some((p) => p.lends && p.lock !== 'door+switch')) throw new Error('docs/WHO-NEEDS-IT.md says two pools lend and take the lock with a small contract in between, and the reading says otherwise');
   const { count: { main }, checked: { all, refused, real_prices, without_february } } = compute(), million = (n: number) => `$${(n / 1e6).toFixed(1)} million`;
   if (all.cases - refused.cases !== 4 || without_february.all.cases !== 19) throw new Error('docs/WHO-NEEDS-IT.md names four cases that the rule does not refuse, and eval/attacks-elsewhere says otherwise');
+  const loansAt = (id: string) => `${then[id].refused.length || 'none'} of ${then[id].judged}`;
+  const share = (id: string, digits = 1) => { const r = before.find((b) => b.id === id)!; if ('no_data' in r) throw new Error(`${id} has no data`); return `${(r.share * 100).toFixed(digits)}%`; }, luna = share('venus-2022-05');
+  if (share('blizz-2022-05') !== luna || before.filter((r) => 'no_data' in r).map((r) => r.id.split('-')[0]).sort().join() !== 'loopscale,mango,pando,polter') throw new Error('our pages give Venus and Blizz one share and name four cases without data, and eval/attacks-elsewhere/quiet says otherwise');
   const copies = Object.values(JSON.parse(read('eval/rehearsal/results.json')) as Record<string, { loans: number; closed_status_2: Copy; closed_status_4: Copy }>), sum = (n: (c: (typeof copies)[number]) => number) => copies.reduce((s, c) => s + n(c), 0);
   const over = copies.flatMap((c) => [c.closed_status_2, c.closed_status_4]).flatMap((c) => c.refused), same = sum((c) => c.closed_status_2.through);
   if (sum((c) => c.closed_status_2.refused.length) !== 6 || same !== sum((c) => c.closed_status_4.through) || over.some((r) => r.why !== 'OverCeiling')) throw new Error('our pages say that the hourly ceiling refused six loans in the rehearsal, and eval/rehearsal/results.json says otherwise');
@@ -67,7 +74,9 @@ export function marketFacts(): string[] {
   const WORDS = ['none', 'one', 'two', 'three', 'four', 'five', 'six'], ceilings = Object.values(JSON.parse(read('eval/rehearsal/results.json')) as Record<string, { ceilings: Record<string, Ceiling> }>);
   const at = (pct: number) => WORDS[ceilings.reduce((n, c) => n + c.ceilings[`${pct}% of the deposits`].refused.length, 0)];
   return [
-    `A ceiling of 10% would have refused ${at(10)}, and one of 20% ${at(20)}`, 'from 10% up', 'Of the other 100, an hourly ceiling of 5% refused six', 'has the 22 calls', 'about 235 XLM in the first year', 'in 15 minutes', `At 20% it would be ${at(20)}`, 'Why we recommend 5%',
+    `A ceiling of 10% would have refused ${at(10)}, and one of 20% ${at(20)}`, 'from 10% up', 'Of the other 100, an hourly ceiling of 5% refused six', 'has the 22 calls', 'about 235 XLM in the first year', `At 20% it would be ${at(20)}`, 'Why we recommend 5%',
+    `${calm.without_any} of the ${calm.cases} cases with data`, `${loansAt('inverse-2022-04')} real loans`, `closed ${luna} of the time`, 'in the 30 days before each attack', 'In the 30 days before each attack',
+    `closed ${share('tectonic-2026-08')} to ${share('moola-2022-10')} of the time`, `at Venus and Blizz ${luna}`, `${loansAt('inverse-2022-04')} at Inverse, ${loansAt('moonwell-2026-08')} at Moonwell and ${loansAt('tectonic-2026-08')} at Tectonic`,
     `${back.at_once} were repaid in the same transaction`, `${back.at_once} of them were repaid in the same transaction`, `Of the ${back.stayed_open} that stayed open, the hourly ceiling of 5% refused six, five of ${paidBack(['BLNT Fixed']).stayed_open} at BLNT Fixed`,
     `${((100 * largest.supplied_usd) / fit.now.supplied_usd).toFixed(1)}% of that money`, `none of those ${loans} loans`,
     `repeated ${sum((c) => c.loans)} real loans`, `${same} ended as in reality`, `${heaviest('most_instructions')} of the 400 million instructions`, `${heaviest('most_memory')} of the 41.9 MB`,

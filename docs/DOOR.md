@@ -104,6 +104,8 @@ Anybody can borrow up to the ceiling and so block others for one to two hours. *
 
 Meanwhile deposits, repayments, leaving without debt and leaving in step with repaid debt all work. New loans, and other withdrawals of people in debt, don't. **The way out is the owner's:** `set_rule` with a higher ceiling counts at once. Our test shows the block and the way out.
 
+**A higher ceiling also raises what can be lost if both sources are wrong, by the same amount.** In [our test with ten simulated users](TEN-USERS.md#what-went-wrong), honest loans had used up a ceiling of 10,000 sEURC, and the owner raised it to 24,842. Then both sources lied, and an attacker took 12,590. So look at both prices yourself before you raise it, and lower it again afterwards.
+
 ## When a price really crashes
 
 That is when liquidations matter most, and liquidators don't need the door. In our test USTRY falls 20% in one round, for real and on both sources. A borrower owes 600 USDC against 1,000 USTRY, which is now too little by Blend's rules. A stranger starts the liquidation at the pool. Fifteen minutes later a liquidator takes over 360 USDC of the debt, pays it back in the same request and leaves with 468 USTRY worth $374, straight at the pool, while the door still refuses USTRY's price.
@@ -127,12 +129,13 @@ One command opens a new Blend pool with the door in charge, on Stellar's test ne
 
 ```sh
 npm ci --prefix packages/sdk
-node scripts/new-pool.ts          # 36 transactions, about 4 minutes, 0.9 test XLM in fees
+node scripts/new-pool.ts          # 39 transactions, about 5 minutes, 1.1 test XLM in fees
+node scripts/new-pool.ts --with-feed   # the same with a guarded price feed as the pool's own price, see below
 node scripts/new-pool.ts attack   # tries the door of that pool again, with new wallets. 1 to 2 minutes
 node scripts/new-pool.ts leave    # opens another pool, and its owner takes it back from the door. 4 to 6 minutes
 ```
 
-It prints each transaction with its link. [Our run](https://stellar.expert/explorer/testnet/contract/CBVFGP2OUVM5XPZWNY7RXURBTSTHW3C46SFCWQTJO7WJTKAKBKN5ALTQ) ended with these four requests, each with 153 XLM as collateral:
+It prints each transaction with its link. [A run of ours](https://stellar.expert/explorer/testnet/contract/CBVFGP2OUVM5XPZWNY7RXURBTSTHW3C46SFCWQTJO7WJTKAKBKN5ALTQ) ended with these four requests, each with 153 XLM as collateral:
 
 | Price of an XLM | Loan | Straight to the pool | Through the door |
 |---|---|---|---|
@@ -140,7 +143,16 @@ It prints each transaction with its link. [Our run](https://stellar.expert/explo
 | $106.74, a false one | 1,000 sUSDC | [Refused](https://stellar.expert/explorer/testnet/tx/da45508dbc0d7955583be0729a1c62b02dc6904b5df64e1c5b9b53e74abbaffe) | [Refused](https://stellar.expert/explorer/testnet/tx/82efadbfe138a5791932f70ebc7b37f015396a03cb53ac31b2aaf738cb5e5f84): `Abnormal` |
 
 - **Real:** the code of Blend's pool, pool factory and insurance fund, [the same files as on the main network](../vendor/README.md), and our door and policy engine.
-- **Stand-ins:** our own copies of that factory and fund, the exchange pool whose shares the fund takes, the money, both price sources and the prices. Those are USTRY's from [February's attack](DETAILS.md#the-incident-22-feb-2026-utc).
+- **Stand-ins:** our own copies of that factory and fund, the exchange pool whose shares the fund takes, the money, all three price sources and the prices. Those are USTRY's from [February's attack](DETAILS.md#the-incident-22-feb-2026-utc).
+
+**With a guarded feed as well.** `--with-feed` gives the new pool another price of its own: a feed that reads three sources and gives a price only if two agree. It is [our own test version](../contracts/fixtures/guarded-feed/src/lib.rs), nobody has audited it, and the script uses it on the test network only. Then the door judges the first source, because the feed keeps no older prices, and compares the pool's price with it. [Our run](https://stellar.expert/explorer/testnet/contract/CDP3EOKES3OGOYYQDXEB2WVAUH6PSRFBWPZFQYCNMOZOOEFK3XSRN7SP) of 28 December 2026 took 40 transactions, with 153 XLM as collateral each time:
+
+| Price of an XLM at the first source | Loan | Straight to the pool | Through the door |
+|---|---|---|---|
+| $1.057, the normal one | 10 sUSDC | [Refused](https://stellar.expert/explorer/testnet/tx/3f4001b886bd8cfbd15d16801a3a5a69b1bb588a18c846bff53fce4e545397c8) | [Lent](https://stellar.expert/explorer/testnet/tx/f7e1be79d26dd675d50537732bbb7c0d4bc6f99e0d26da1bc74ba243ebc41024) |
+| $106.74, a false one | 1,000 sUSDC | [Refused](https://stellar.expert/explorer/testnet/tx/aa9b41a10806d8e8501a214c0805523e7a652e2964ee2603a78e4b0f6cdb4666) by Blend itself: the feed still says $1.057, so the collateral is worth too little (error 1205) | [Refused](https://stellar.expert/explorer/testnet/tx/0dfdb07de11e02d0b602f58c514fdf5360cd75c5cbf9f3823a29e40d1a0a2eea): `Abnormal` |
+
+The false price stops honest loans too while it lasts, because the door judges that one source. [What each of the two adds](WHY-NOT-A-FEED.md).
 
 The addresses go to `deployments/new-pool.json`. No key is kept, so nobody can give orders to that pool later.
 
@@ -153,13 +165,13 @@ node scripts/new-pool.ts --plan my-pool.json   # your own copy of that file
 
 The example has 22 calls: 15 by the owner, one by whoever pays the insurance, and six that anyone may send. Nobody can borrow before the last one, and by then the door is in charge. The test run makes the same calls in the same order, but for XLM and USDC only, and it skips an upload if the network has the code already.
 
-The file holds your accounts, the pool's price source, and for each asset a second price source, how strict the door is with its price, an hourly ceiling and Blend's loan rules, in Blend's names and units. We copied the loan rules from Fixed v2.1 and made the ceilings up. [Choose your own](#for-the-pools-owner). `min_collateral` is $5, written with the 14 decimals of this price source. For a source with other decimals, change it.
+The file holds your accounts, the pool's price source, and for each asset one to four second price sources, how strict the door is with its price, an hourly ceiling and Blend's loan rules, in Blend's names and units. We copied the loan rules from Fixed v2.1 and made the ceilings up. [Choose your own](#for-the-pools-owner). `min_collateral` is $5, written with the 14 decimals of this price source. For a source with other decimals, change it.
 
 What we found on the main network on 27 December 2026:
 
 - **The insurance is the big cost.** Blend opens a pool when its insurance fund (the backstop) [holds enough for it](https://github.com/blend-capital/blend-contracts-v2/blob/0bf9b74d22affa230554c0422d29936011c61e75/pool/src/pool/status.rs#L129-L148). That was 474 shares of an exchange pool, which stand for 353,702 BLND and 640 USDC, about $3,200 together ([balances](../packages/census/snapshots/census-2026-12-27.md#backstops)). The fund pays when the pool loses money. You get shares back [17 days](https://github.com/blend-capital/blend-contracts-v2/blob/0bf9b74d22affa230554c0422d29936011c61e75/backstop/src/constants.rs#L14) after you ask for them. If too few are left, or 30% are asked back, anybody can stop the pool's loans.
 - **Take the factory of Fixed v2.1,** as the example does. Blend's older one, `CDSYOAVX...R23G4QSU`, runs the same code. But its fund takes shares of an exchange pool that [held 11 BLND and 2 cents](../packages/census/snapshots/census-2026-12-27.md#backstops), and no pool we found there has enough insurance.
-- **The two price sources in the example come from different operators:** Reflector's feed of Stellar's own exchange, and RedStone. We checked both at 13,691 rounds from 10 November to 27 December 2026, and the door's price check would have allowed every one, for all three assets ([how](../eval/second-sources/README.md#a-new-pool)). The numbers in `price_rule` come from there. [What is weak about these sources](SECOND-SOURCES.md#what-is-weak-about-it), and why a further one is better, is on their own page.
+- **The three price sources in the example come from different operators:** Reflector's feed of Stellar's own exchange, RedStone and Chainlink. We checked the first two at 13,691 rounds from 10 November to 27 December 2026, and the door's price check would have allowed every one, for all three assets ([how](../eval/second-sources/README.md#a-new-pool)). Chainlink can only add rounds to that, because one second source that agrees is enough. The numbers in the file [come from there too](SECOND-SOURCES.md#the-numbers-we-propose). [What is weak about these sources](SECOND-SOURCES.md#what-is-weak-about-it) is on the same page.
 - **The code of our two contracts has to be uploaded, and its storage costs rent.** For the engine that is [about 130 XLM a year ($15)](INSTALL.md#what-it-costs). The door's file is a quarter smaller. Anyone can pay, and all pools share the code.
 
 We have never sent these calls on the main network.
@@ -409,6 +421,6 @@ On Stellar's test network, with new wallets and without a key of ours:
 
 ```sh
 bash scripts/try-door.sh           # February's attack in five ways on two equal pools, one with the door. 1 to 2 minutes
-node scripts/new-pool.ts           # opens a new pool with the door and tries it. About 4 minutes
+node scripts/new-pool.ts           # opens a new pool with the door and tries it. About 5 minutes
 node scripts/attack-log.ts count   # recounts the attack log
 ```

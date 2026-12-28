@@ -2,7 +2,7 @@
 
 **Since 2020 wrong prices took $582.7 million from 57 lending protocols, in 62 cases. The same rule would have refused 16 of the 20 largest, 14 of them judged at prices we read from the chains.** By money, that is $480.0 million of $536.3 million. $216.2 million came back, half of it because one chain was wound back.
 
-This is a calculation after the fact. Nothing of ours ran on these protocols, and their teams had no part in it. It assumes that somebody had stored each price every five minutes, which outside Stellar was not so. We didn't measure how many honest loans the rule would have stopped there. We published [the definition](RULES.md) before we counted. One command gives every number here, offline and with nothing to install (Node 22.18 or newer):
+This is a calculation after the fact. Nothing of ours ran on these protocols, and their teams had no part in it. It assumes that somebody had stored each price every five minutes, which outside Stellar was not so. How often the rule would have refused honest people there is [a count of its own](#false-alarms-in-the-30-days-before). We published [the definition](RULES.md) before we counted. One command gives every number here, offline and with nothing to install (Node 22.18 or newer):
 
 ```sh
 node eval/attacks-elsewhere/count.ts
@@ -48,6 +48,51 @@ One refusal is luck. Most of Blizz's money left when LUNA's feed was moving agai
 
 YieldBlox is the only case on Stellar in the list that fits the definition. Our rule was designed after it. Without February's attack, it is 15 of 19. The rule refuses 14 of the 16 cases with real prices. None of the 16 refusals in the table needed a second source. [`cases.json`](cases.json) has the other sources, where each price came from, what moved it and what we know about a second one.
 
+## False alarms in the 30 days before
+
+The table above looks back at attacks. So we also asked what the same rule would have said at the same places before them, at every five-minute mark of the 30 days that end an hour before the first loan. [The definition](RULES.md) was public before this count. Every refusal counts as a false alarm, also when the price really crashed.
+
+**10 of 16** cases with data had no false alarm. At Tectonic, Moonwell, Inverse and Moola the rule would have closed for 0.1% to 0.8% of the time, once to six times in 30 days. At Venus and Blizz it was 4.9%, all of it in LUNA's crash.
+
+**5 of 1,023 real loans** by people with that asset at Inverse, Moonwell and Tectonic would have been refused, 4 of them at Inverse.
+
+| Protocol | Asset | Marks judged | Refused | Share | Times it closed | Longest, minutes |
+|---|---|---|---|---|---|---|
+| CREAM <!-- cream-2021-10 --> | yUSD | 8,640 | 0 | 0.00% | 0 | 0 |
+| Tectonic <!-- tectonic-2026-08 --> | TONIC | 8,640 | 9 | 0.10% | 1 | 45 |
+| UwU Lend <!-- uwu-2024-06 --> | sUSDe | 8,640 | 0 | 0.00% | 0 | 0 |
+| Inverse Finance <!-- inverse-2022-04 --> | INV | 8,640 | 67 | 0.78% | 6 | 105 |
+| DEUS Finance <!-- deus-2022-04 --> | USDC-DEI pool token | 1,877 | 0 | 0.00% | 0 | 0 |
+| Venus <!-- venus-2022-05 --> | LUNA | 8,640 | 422 | 4.88% | 46 | 355 |
+| YieldBlox <!-- yieldblox-2026-02 --> | USTRY | 8,598 | 0 | 0.00% | 0 | 0 |
+| Resupply <!-- resupply-2025-06 --> | cvcrvUSD share | 8,640 | 0 | 0.00% | 0 | 0 |
+| Bonzo Lend <!-- bonzo-2026-07 --> | SAUCE | 8,640 | 0 | 0.00% | 0 | 0 |
+| Moonwell <!-- moonwell-2026-08 --> | MAMO | 8,640 | 21 | 0.24% | 2 | 55 |
+| Moola Market <!-- moola-2022-10 --> | MOO | 8,640 | 68 | 0.79% | 4 | 135 |
+| Blizz Finance <!-- blizz-2022-05 --> | LUNA | 8,640 | 422 | 4.88% | 49 | 345 |
+| Warp Finance <!-- warp-2020-12 --> | DAI-ETH pool token | 472 | 0 | 0.00% | 0 | 0 |
+| Rho Markets <!-- rho-2024-07 --> | ETH | 7,440 | 0 | 0.00% | 0 | 0 |
+| Lodestar <!-- lodestar-2022-12 --> | plvGLP | 1,299 | 0 | 0.00% | 0 | 0 |
+| Inverse Finance <!-- inverse-2022-06 --> | yvCrv3Crypto | 4,095 | 0 | 0.00% | 0 | 0 |
+
+<!-- no data: mango-2022-10, pando-2022-11, polter-2024-11, loopscale-2025-04 -->
+No data in 4 of the 20 cases. Mango's price service had no history for us, Loopscale's own contracts worked out the price, and for Pando Rings we found no prices. Polter's price source had existed for less than four hours.
+
+- LUNA was a real crash. All refusals at Venus and Blizz fall on 9 to 12 May 2022, when LUNA lost nearly everything. Before that there was none. In such days the rule closes again and again.
+- At Moola most refusals fall on 13 October 2022, five days before the attack. MOO lost about 80% of its price in CELO in four hours, by the same price source. We didn't find out why, and count it as a false alarm.
+- People borrow when prices move, so marks say too little. At three of the four other places where it closed we also looked up the real loans. Of the loans by people who had the asset as a deposit or a debt there, it would have refused 4 of 131 at Inverse ([1](https://etherscan.io/tx/0xc7b5034872291681d587e9649d2885f70019ad5df922026070b4d2d2c213a96d), [2](https://etherscan.io/tx/0x482f67e83621abf4738703d51020be30a02f1596ff303f4b15ea306e2fe040bb), [3](https://etherscan.io/tx/0xd9ac72d237534e57bb1270b7b00655d86d255108ce98b348e8006f2057a082f4), [4](https://etherscan.io/tx/0xd894d031ad4b154788ea0149456c9eea1693a7d1573d0811b078332c705f00ca)), [1](https://basescan.org/tx/0x9f7df4da1175ae24d2011587b4b9d381539414e1c6ea2326c57fd28d64b8f695) of 216 at Moonwell and none of 676 at Tectonic. So at Inverse 3.1% of the real loans, but 0.8% of the marks. For Venus, Blizz and Moola we didn't look up loans.
+- Deposits, repayments and leaving without a debt don't ask the rule. What it refuses are loans, and taking out collateral while in debt. We counted only the loans.
+- A short record. Five sources were younger than 30 days or gave no price at first: Warp (1.6 days judged), Lodestar (4.5), DEUS (6.5), Inverse in June (14) and Rho (26).
+- Some of these prices can hardly move, such as a vault's share price. Resupply's was the same at every mark. No refusals there say little.
+- At YieldBlox the 30 days belong to the 101 days of prices from which we chose the rule's limit. So the 0 there is no test.
+- 30 days are short, and this is hindsight too. For 13 months of prices on Stellar see [the main test](../README.md).
+
+```sh
+node eval/attacks-elsewhere/quiet.ts     # offline, two seconds
+```
+
+The prices are in `quiet/`, read by `fetch-quiet.ts`. The block at each mark is worked out between blocks one to two hours apart whose times we read, so a mark can be off by some blocks. Moola's price is stored and stands for hours. We asked for it every two hours, and in between where two answers differ. The real loans are in `quiet-loans.json`, read by `fetch-quiet-loans.ts`. A loan is judged at the last mark before it. We count a borrower who has the asset as a deposit there, owes it or borrows it.
+
 ## The count
 
 DefiLlama's [public list of thefts](https://api.llama.fi/hacks), read on 27 December 2026 at 20:21:56 UTC: 1,452 entries. We read the 409 that have to do with prices or loans, or say nothing about their cause. Each has its group and a reason in `cases.json`.
@@ -78,7 +123,7 @@ Three cases (CREAM, Tectonic, Mango) are more than 60% of the sum, and two of th
 - **The row of earlier prices is an assumption in our favour.** The rule needs prices that were stored before the loan. Stellar's Reflector stores them every five minutes. On the other chains somebody would have had to do that, also for prices that a contract only computes when asked.
 - **Attackers adapt.** We judge what happened. Somebody who knew the rule would have held the price longer or moved it less.
 - **The list has mistakes.** It counts Venus in 2021 as a theft of $100 million, calls Rho's wrong setting a stolen key and has two events twice. We checked the 20 largest against other sources and took the lower number. The 42 smaller ones rest on the list, with a few corrections named in `cases.json`. Thefts that nobody reported are missing.
-- **How often the rule refuses honest loans** is another question. On Stellar we tested that with [ten days of real loans](../real-loans/README.md). For these protocols we didn't.
-- **Not read:** the third UwU transaction, Tectonic's prices (the chain was wound back), Mango's prices (the price service had no history for us). For Lodestar no free node replays the transaction, so we took the price before and after it.
+- **How often the rule refuses honest loans** is a question of its own: [the part above](#false-alarms-in-the-30-days-before) for these protocols, and [ten days of real loans](../real-loans/README.md) for Stellar.
+- **Not read:** the third UwU transaction, Tectonic's prices during the attack (the chain was wound back), Mango's prices (the price service had no history for us). For Lodestar no free node replays the transaction, so we took the price before and after it.
 
 `fetch-prices.ts` reads the prices again from free public nodes. `count.test.ts` runs in `make test-js` and checks the numbers on this page.

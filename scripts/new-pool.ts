@@ -1,14 +1,15 @@
 // Opens a new Blend pool with the price door in charge.
-//   node scripts/new-pool.ts                 on the test network, with new wallets and no key of ours: opens a pool and tries the door. 36 transactions, about 4 minutes
+//   node scripts/new-pool.ts                 on the test network, with new wallets and no key of ours: opens a pool and tries the door. 39 transactions, about 5 minutes
 //   node scripts/new-pool.ts attack          tries the door of that pool again, with new wallets. 1 to 2 minutes
 //   node scripts/new-pool.ts leave           opens a pool, tries the door, and then the owner takes the pool back. 4 to 6 minutes
+//   node scripts/new-pool.ts --with-feed     the first or the third with a guarded price feed as the pool's own price, and the door in front. The feed is our test version, and nobody has audited it
 //   node scripts/new-pool.ts --plan [file]   sends nothing: the calls for the main network, from examples/new-pool.json or your own copy of it
 // The test run makes the calls of the plan for XLM and USDC, in the same order. Only the addresses and the insurance money are others.
 import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import {
-  Asset, Chain, Keypair, MAX_POLICIES, Operation, PASSPHRASE, POOL_STATUS, RequestType, contract, deployOp, sha256, stellarAsset, xdr, type Args, type AssetJson, type Sent,
+  Asset, Chain, Keypair, MAX_POLICIES, MAX_REFS, Operation, PASSPHRASE, POOL_STATUS, RequestType, contract, deployOp, sha256, stellarAsset, xdr, type Args, type PolicyJson, type Sent,
 } from '../packages/sdk/src/index.ts';
 import { DEPLOYMENTS, ROOT, allowanceLike, creationOf, fund, loadRecord, saveRecord, signWith } from './lib.ts';
 import { BAD, BLEND_REFUSES, CLOSED, DOLLAR, NORMAL, UNIT, answerOf, createOp, doorPolicy, patiently, settled, testFeed, upload } from './door-lib.ts';
@@ -20,11 +21,13 @@ const wasm = (path: string) => readFileSync(join(ROOT, path));
 export interface Settings {
   owner: string;
   pool_factory: string;
+  /** Only for a pool whose own price source keeps no older prices, as a guarded feed. Then the door judges this feed, and compares the pool's price with it. */
+  judged_feed?: string;
   pool: { name: string; oracle: string; backstop_take_rate: number; max_positions: number; min_collateral: string };
   /** `tokens`: shares of the BLND and USDC exchange pool, which is what Blend's insurance fund takes. */
   insurance: { fund: string; from: string; tokens: number };
-  /** `price_rule`: how old the second price may be, in seconds. How far a price may be from its own median. Whether the second price decides alone. `hourly_ceiling`: in whole tokens. */
-  assets: { symbol: string; token: string; second_price_source: [contract: string, name: AssetJson]; price_rule: { second_price_max_age: number; band_bps: number; require_ref: boolean }; hourly_ceiling: number; reserve: Args & { decimals: number } }[];
+  /** `second_prices`: one that agrees is enough. `max_age`: how old its price may be, in seconds. `price_rule`: how far a price may be from its own median. Whether the second prices decide alone. `hourly_ceiling`: in whole tokens. */
+  assets: { symbol: string; token: string; second_prices: PolicyJson['refs']; price_rule: { band_bps: number; require_ref: boolean }; hourly_ceiling: number; reserve: Args & { decimals: number } }[];
 }
 export const EXAMPLE = join(ROOT, 'examples', 'new-pool.json');
 
@@ -32,6 +35,10 @@ export const CODE = {
   factory: 'vendor/blend-v2/pool_factory.wasm', pool: 'vendor/blend-v2/pool.wasm', fund: 'vendor/blend-v2/backstop.wasm',
   engine: 'deployments/wasm/firebreak_policy.wasm', door: 'deployments/wasm/firebreak_door.wasm',
 };
+/** Our own test version of a guarded price feed (contracts/fixtures/guarded-feed), only for the test network. */
+export const GUARDED_FEED = 'deployments/wasm/guarded_feed.wasm';
+/** Blend's own check of a loan against its collateral. It comes before the check of the minimum. */
+const TOO_LITTLE = 'contract #1205';
 const NAMES = { factory: "Blend's pool factory", pool: 'the pool', fund: "Blend's insurance fund", engine: 'the policy engine', door: 'the door' };
 const WHO = { owner: 'The owner', anyone: 'Anyone', insurer: 'Whoever pays the insurance' };
 /** `call`: a function of the contract, or `upload` for its code and `create` for the contract itself. */
@@ -52,8 +59,8 @@ export function ownerCalls(s: Settings, { salt, pool, engine, door } = LATER): S
     ]),
     { who: 'owner', on: 'engine', call: 'create', args: { dao: owner, guardian: owner }, what: 'Your own policy engine. The door asks it about prices. It has no power over the pool.' },
     { who: 'owner', on: 'door', call: 'create', args: { owner, pool, engine }, what: 'Your own door. It does nothing until it is installed.' },
-    ...assets.flatMap(({ symbol, token, second_price_source: [second, called], price_rule, hourly_ceiling, reserve }): Step[] => [
-      { who: 'owner', on: 'engine', call: 'set_policy', asset: symbol, args: { pool, asset: token, policy: doorPolicy(oracle, token, [second, { tag: Object.keys(called)[0], values: Object.values(called) }], price_rule) }, what: `When a price of ${symbol} is normal: the numbers we tested, and a second price source that has to agree.` },
+    ...assets.flatMap(({ symbol, token, second_prices, price_rule, hourly_ceiling, reserve }): Step[] => [
+      { who: 'owner', on: 'engine', call: 'set_policy', asset: symbol, args: { pool, asset: token, policy: doorPolicy(s.judged_feed ?? oracle, token, second_prices, price_rule) }, what: `When a price of ${symbol} is normal: the numbers we tested, and ${second_prices.length === 1 ? 'a second price source that has to agree' : `${second_prices.length} further price sources, of which one has to agree`}.` },
       { who: 'owner', on: 'door', call: 'set_rule', asset: symbol, args: { asset: token, cap: BigInt(hourly_ceiling) * 10n ** BigInt(reserve.decimals), max_gap_bps: 100 }, what: `At most ${hourly_ceiling.toLocaleString('en-US')} ${symbol} may leave in any 60 minutes, as loans or as collateral of people in debt, whatever the prices say.` },
     ]),
     { who: 'owner', on: 'pool', call: 'propose_admin', args: { new_admin: door }, what: 'Offers the pool to the door. Before you sign, compare the address with the door you created.' },
@@ -71,9 +78,13 @@ export function checkSettings(s: Settings): void {
   const need = (ok: boolean, why: string) => { if (!ok) throw new Error(`these settings can't work: ${why}`); };
   need(s.assets.length > 0 && s.assets.length <= MAX_POLICIES, `the policy engine takes 1 to ${MAX_POLICIES} assets`);
   need(Number.isSafeInteger(s.insurance.tokens) && s.insurance.tokens > 0, 'insurance.tokens has to be a whole number');
-  for (const { symbol, second_price_source: [second], price_rule: rule, hourly_ceiling } of s.assets) {
-    need([rule?.second_price_max_age, rule?.band_bps].every((n) => Number.isSafeInteger(n) && n > 0) && typeof rule.require_ref === 'boolean', `price_rule of ${symbol} needs second_price_max_age, band_bps and require_ref`);
-    need(second !== s.pool.oracle, `the second price source of ${symbol} is the first one again`);
+  const above0 = (n: number) => Number.isSafeInteger(n) && n > 0;
+  for (const { symbol, second_prices: seconds, price_rule: rule, hourly_ceiling } of s.assets) {
+    need(seconds?.length > 0 && seconds.length <= MAX_REFS, `second_prices of ${symbol} needs 1 to ${MAX_REFS} sources`);
+    need(seconds.every((r) => above0(r.max_age)), `every second price of ${symbol} needs a max_age`);
+    need(above0(rule?.band_bps) && typeof rule.require_ref === 'boolean', `price_rule of ${symbol} needs band_bps and require_ref`);
+    const contracts = [s.pool.oracle, s.judged_feed, ...seconds.map(({ source }) => ('Sep40' in source ? source.Sep40 : source.Chainlink)[0])].filter(Boolean);
+    need(new Set(contracts).size === contracts.length, `a price source of ${symbol} is there twice`);
     need(Number.isSafeInteger(hourly_ceiling) && hourly_ceiling >= 0, `hourly_ceiling of ${symbol} has to be a whole number of tokens`);
   }
   // Any address will do for what is still to be filled in or made.
@@ -89,6 +100,7 @@ export function checkSettings(s: Settings): void {
 /** An argument in one line. */
 const show = (v: any): string => {
   if (typeof v !== 'object') return String(v);
+  if (Buffer.isBuffer(v)) return v.toString('hex');
   if (v.tag) return `${v.tag}(${v.values.map(show).join(', ')})`;
   return Array.isArray(v) ? `[${v.map(show).join(', ')}]` : `{ ${Object.entries(v).map(([k, x]) => `${k}: ${show(x)}`).join(', ')} }`;
 };
@@ -110,7 +122,7 @@ ${steps.length} calls: ${by('owner')} by the owner, ${by('insurer')} by whoever 
 const RECORD = join(DEPLOYMENTS, 'new-pool.json');
 interface Opened {
   network: 'testnet'; opened_at: string; seconds: number; fees_xlm: number; owner: string; usdc_issuer: string;
-  contracts: Record<'pool' | 'door' | 'engine' | 'pool_factory' | 'insurance_fund' | 'price_source' | 'second_price_source' | 'xlm' | 'usdc', string>;
+  contracts: Record<'pool' | 'door' | 'engine' | 'pool_factory' | 'insurance_fund' | 'price_source' | 'second_price_source' | 'third_price_source' | 'xlm' | 'usdc', string> & { guarded_feed?: string };
   transactions: { by: string; what: string; hash: string }[];
 }
 interface Wallet { name: string; key: Keypair; address: string }
@@ -145,7 +157,7 @@ async function putCode(by: Wallet, what: string, path: string): Promise<void> {
   else await step(by, what, () => upload(chain, by.key, path, code));
 }
 
-/** What a new pool finds on the main network: money, two price sources, and Blend's factory with its insurance fund. */
+/** What a new pool finds on the main network: money, three price sources, and Blend's factory with its insurance fund. */
 async function standIns(helper: Wallet, publisher: Wallet) {
   const [USDC, BLND] = ['sUSDC', 'sBLND'].map((code) => new Asset(code, helper.address)), [xlm, usdc, blnd] = [Asset.native(), USDC, BLND].map((a) => a.contractId(PASSPHRASE));
   for (const path of [CODE.factory, CODE.fund, CODE.pool, 'deployments/wasm/comet.wasm', 'deployments/wasm/thin_market_oracle.wasm']) await putCode(helper, `upload ${path.split('/').at(-1)}`, path);
@@ -161,7 +173,7 @@ async function standIns(helper: Wallet, publisher: Wallet) {
     check(insurance_fund === backstop, `the fund is ${insurance_fund}, but the factory was told ${backstop}`);
     return { pool_factory, insurance_fund };
   };
-  /** Anyone may then write normal prices into both sources, and the false one into the first. */
+  /** Anyone may then write normal prices into every source, and the false one into the first. */
   const source = async (name: string, bad: bigint, assets: object[]) => {
     const id = await create(publisher, `create the ${name}`, 'deployments/wasm/thin_market_oracle.wasm', testFeed(publisher.address));
     await invoke(publisher, `set what the ${name} may say`, id, 'allow_staging', { prices: [{ asset: assets[0], normal: NORMAL, bad }, { asset: assets[1], normal: DOLLAR, bad: DOLLAR }] });
@@ -170,27 +182,36 @@ async function standIns(helper: Wallet, publisher: Wallet) {
   const sources = async () => ({
     price_source: await source('price source', BAD, [xlm, usdc].map(stellarAsset)),
     second_price_source: await source('second price source', NORMAL, [xlm, usdc].map(stellarAsset)),
+    third_price_source: await source('third price source', NORMAL, [xlm, usdc].map(stellarAsset)),
   });
   const [a, b] = await Promise.all([blend(), sources()]);
   return { ...a, ...b, xlm, usdc };
 }
 
-async function open(leaves: boolean): Promise<void> {
-  console.log(`A new Blend pool with the price door in charge, on Stellar's test network. It takes about 4 minutes.
+async function open(leaves: boolean, withFeed: boolean): Promise<void> {
+  console.log(`A new Blend pool with the price door in charge${withFeed ? ' and a guarded price feed as its own price' : ''}, on Stellar's test network. It takes about 5 minutes.
 
 Real:       the code of Blend's pool, pool factory and insurance fund, byte for byte as on the main network, and our door and policy engine.
-Stand-ins:  our own copy of that factory and fund, the exchange pool for the insurance, the money (sUSDC and sBLND), both price sources,
-            and the prices: 1.057 dollars for an XLM, and 106.74 as the false one, as for another token in February's attack.
+Stand-ins:  our own copy of that factory and fund, the exchange pool for the insurance, the money (sUSDC and sBLND), all three price sources,
+            and the prices: 1.057 dollars for an XLM, and 106.74 as the false one, as for another token in February's attack.${withFeed ? `
+The feed:   our own test version of a guarded price feed. Nobody has audited it. It gives a price only if two of the three sources agree.` : ''}
 Wallets:    all new. The owner opens the pool. The helper and the publisher play the rest of the network.
 
 What the main network has already`);
   const [owner, helper, publisher] = await Promise.all(['owner', 'helper', 'publisher'].map(wallet));
   const there = await standIns(helper, publisher), example: Settings = JSON.parse(readFileSync(EXAMPLE, 'utf8'));
-  const token: Record<string, string> = { XLM: there.xlm, USDC: there.usdc };
+  const token: Record<string, string> = { XLM: there.xlm, USDC: there.usdc }, further = [there.second_price_source, there.third_price_source];
+  let guarded_feed: string | undefined;
+  if (withFeed) {
+    console.log("\nThe pool's own price: a guarded feed, our test version, not audited. It has no admin");
+    await putCode(helper, 'upload guarded_feed.wasm', GUARDED_FEED);
+    // The numbers of our comparison (eval/compare/RULES-THREE.md): 6.9% apart at most, no older than 10 minutes.
+    guarded_feed = await create(owner, 'create the guarded feed', GUARDED_FEED, { sources: [there.price_source, ...further], max_gap_bps: 690, max_age: 600n });
+  }
   const mine: Settings = {
-    ...example, owner: owner.address, pool_factory: there.pool_factory, pool: { ...example.pool, oracle: there.price_source }, insurance: { fund: there.insurance_fund, from: helper.address, tokens: 100 },
+    ...example, owner: owner.address, pool_factory: there.pool_factory, pool: { ...example.pool, oracle: guarded_feed ?? there.price_source }, judged_feed: guarded_feed && there.price_source, insurance: { fund: there.insurance_fund, from: helper.address, tokens: 100 },
     // shortcut: XLM and USDC only. Another asset needs its own test money in standIns.
-    assets: example.assets.filter((a) => token[a.symbol]).map((a) => ({ ...a, token: token[a.symbol], second_price_source: [there.second_price_source, { Stellar: token[a.symbol] }] })),
+    assets: example.assets.filter((a) => token[a.symbol]).map((a) => ({ ...a, token: token[a.symbol], second_prices: a.second_prices.map(({ max_age }, i) => ({ source: { Sep40: [further[i], { Stellar: token[a.symbol] }] }, max_age })) })),
   };
 
   console.log('\nThe calls that --plan lists, for XLM and USDC');
@@ -205,7 +226,7 @@ What the main network has already`);
       if (s.on === 'factory') made.pool = String(value);
     }
   }
-  const { pool, door, engine } = made, contracts = { pool, door, engine, ...there };
+  const { pool, door, engine } = made, contracts = { pool, door, engine, ...there, guarded_feed };
   console.log('\nSomebody lends');
   await invoke(helper, 'lend 10,000 sUSDC to the pool', pool, 'submit', {
     from: helper.address, spender: helper.address, to: helper.address, requests: [{ address: there.usdc, amount: 10_000n * UNIT, request_type: RequestType.Supply }],
@@ -245,6 +266,7 @@ async function tryDoor(c: Opened['contracts'], issuer: string): Promise<void> {
     invoke(borrower, 'write normal prices into the price source', c.price_source, 'stage', { bad: false }),
     invoke(attacker, 'write normal prices into the second one', c.second_price_source, 'stage', { bad: false }),
   ]);
+  normal.push(await invoke(attacker, 'write normal prices into the third one', c.third_price_source, 'stage', { bad: false }));
   await settled(chain, Math.max(...normal.map((s) => s.ledger)));
 
   /** 153 XLM as collateral and a loan, in one request. */
@@ -252,7 +274,7 @@ async function tryDoor(c: Opened['contracts'], issuer: string): Promise<void> {
     from: address, spender: address, to: address,
     requests: [{ address: c.xlm, amount: 153n * UNIT, request_type: RequestType.SupplyCollateral }, { address: c.usdc, amount: usdc * UNIT, request_type: RequestType.Borrow }],
   });
-  const SAYS = { Done: 'lent', [BLEND_REFUSES]: "refused by Blend: less collateral than the pool's minimum (#1224)", 'Refused: Abnormal': 'refused by the door: the price of XLM is not normal' };
+  const SAYS = { Done: 'lent', [BLEND_REFUSES]: "refused by Blend: less collateral than the pool's minimum (#1224)", 'Refused: Abnormal': 'refused by the door: the price of XLM is not normal', [TOO_LITTLE]: 'refused by Blend: at 1.057, the price from the guarded feed, the collateral is worth too little for this loan (#1205)' };
   const expect = async (by: Wallet, what: string, wanted: keyof typeof SAYS, send: () => Promise<Sent>) => {
     const sent = await step(by, what, send), answer = answerOf(sent);
     check(answer === wanted, `${what}: ${sent.hash} came to "${answer}", not "${wanted}"`);
@@ -265,9 +287,14 @@ async function tryDoor(c: Opened['contracts'], issuer: string): Promise<void> {
   await expect(borrower, 'ask the pool for 10 sUSDC, past the door', BLEND_REFUSES, async () => chain.submit(await signWith(chain, borrower.key, c.pool, 'submit', loan(borrower, 10n), cost)));
   await expect(borrower, 'ask the door for 10 sUSDC', 'Done', () => chain.invoke(borrower.key, c.door, 'submit', loan(borrower, 10n)));
   await settled(chain, (await invoke(attacker, 'write the false price: 106.74 for an XLM', c.price_source, 'stage', { bad: true })).ledger);
+  if (c.guarded_feed) {
+    const { price } = await chain.view<{ price: bigint }>(c.guarded_feed, 'lastprice', { asset: stellarAsset(c.xlm) });
+    check(price === NORMAL, `the guarded feed says ${price}`);
+    console.log(`${''.padEnd(19)}the guarded feed still says 1.057, because the two other sources agree. So the pool itself counts with 1.057`);
+  }
   const refused = await expect(attacker, 'ask the door for 1,000 sUSDC', 'Refused: Abnormal', () => chain.invoke(attacker.key, c.door, 'submit', loan(attacker, 1_000n)));
   check((refused.value as string[])[1] === c.xlm, `${refused.hash} names another asset than XLM`);
-  const last = await expect(attacker, 'ask the pool for 1,000 sUSDC, past the door', BLEND_REFUSES, async () => chain.submit(await signWith(chain, attacker.key, c.pool, 'submit', loan(attacker, 1_000n), attackerCost)));
+  const last = await expect(attacker, 'ask the pool for 1,000 sUSDC, past the door', c.guarded_feed ? TOO_LITTLE : BLEND_REFUSES, async () => chain.submit(await signWith(chain, attacker.key, c.pool, 'submit', loan(attacker, 1_000n), attackerCost)));
   await settled(chain, last.ledger);
   const [lent, stolen] = await Promise.all([borrower, attacker].map((w) => chain.view<bigint>(c.usdc, 'balance', { id: w.address })));
   check(lent === 10n * UNIT && stolen === 0n, `the borrower has ${lent} and the attacker ${stolen}`);
@@ -275,13 +302,13 @@ async function tryDoor(c: Opened['contracts'], issuer: string): Promise<void> {
 }
 
 if (import.meta.filename === resolve(process.argv[1] ?? '')) {
-  const [mode, file = EXAMPLE] = process.argv.slice(2);
-  if (mode === '--plan') plan(file);
-  else if (mode === undefined || mode === 'attack' || mode === 'leave') {
+  const args = process.argv.slice(2), [mode, file = EXAMPLE] = args.filter((a) => a !== '--with-feed'), withFeed = args.includes('--with-feed');
+  if (mode === '--plan' && !withFeed) plan(file);
+  else if (mode === undefined || (mode === 'attack' && !withFeed) || mode === 'leave') {
     await chain.assertTestnet();
     const last = mode === 'attack' && loadRecord<Opened>(RECORD);
     if (last) await tryDoor(last.contracts, last.usdc_issuer);
     else if (mode === 'attack') throw new Error('there is no pool yet, so run it without "attack" first');
-    else await open(mode === 'leave');
-  } else throw new Error('usage: new-pool.ts | new-pool.ts attack | new-pool.ts leave | new-pool.ts --plan [settings.json]');
+    else await open(mode === 'leave', withFeed);
+  } else throw new Error('usage: new-pool.ts [--with-feed] | new-pool.ts attack | new-pool.ts leave [--with-feed] | new-pool.ts --plan [settings.json]');
 }
