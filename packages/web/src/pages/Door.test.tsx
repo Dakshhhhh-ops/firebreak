@@ -114,6 +114,7 @@ test("a log without attacks, or one that doesn't add up, is not shown", () => {
 test("without data the page explains the door and shows no result", async () => {
   vi.doMock("../generated/door.json", () => ({ default: null }));
   vi.doMock("../generated/attacklog.json", () => ({ default: null }));
+  vi.doMock("../generated/newlog.json", () => ({ default: null }));
   vi.doMock("../generated/switch.json", () => ({ default: null }));
   vi.doMock("../generated/visitors.json", () => ({ default: null }));
   vi.doMock("../generated/worst.json", () => ({ default: null }));

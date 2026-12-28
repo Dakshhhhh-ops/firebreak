@@ -2,7 +2,7 @@
 
 A test tries examples. A proof covers every input at once. [Kani](https://github.com/model-checking/kani), Amazon's checker for Rust code, turns our code into one large formula and asks a solver for any input that breaks a statement. "Proven" on this page means that there is none, within the bounds in the table.
 
-[This run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52178288225) took 13 minutes on GitHub's computers, and [anybody can repeat it](#run-it-yourself). The proofs run on the source lines of the contracts, not on a copy or a model of them. For the price door that is version 2, whose file `lib.rs` has the SHA-256 hash `55fd5a2a765ee1f2ee8abc768f98de2464dc9e7c6e032ced258243cebf4c1c28`. The run prints the hashes of all four files.
+[This run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52178288225) took 13 minutes on GitHub's computers, and [anybody can repeat it](#run-it-yourself). The proofs run on the source lines of the contracts, not on a copy or a model of them. For the lock that is version 2, whose file `lib.rs` has the SHA-256 hash `55fd5a2a765ee1f2ee8abc768f98de2464dc9e7c6e032ced258243cebf4c1c28`. The run prints the hashes of all four files.
 
 This page is about logic and arithmetic. [PROOF.md](../../docs/PROOF.md) lists recorded transactions, and [scripts/mutants/README.md](../../scripts/mutants/README.md) the mistakes we planted to test our tests.
 
@@ -27,15 +27,15 @@ Data is "usable" if the newest price is above zero, dated at most 60 seconds ahe
 | **There is a distance exactly when both prices are above zero.** | All pairs of 128-bit numbers | [`the_distance_needs_two_real_prices`](src/math.rs#L97) |
 | **Changing the number of decimals is exact, rounded toward zero**, or gives no answer if the result doesn't fit in 128 bits or there are more than 38 decimals. | All prices, any decimals | [`changing_decimals_is_exact_or_refused`](src/math.rs#L135), [`the_table_of_powers_is_right`](src/math.rs#L127) |
 
-## The price door
+## The lock
 
-The door counts what leaves the pool in each asset and compares it with a ceiling that the owners set.
+The lock counts what leaves the pool in each asset and compares it with a ceiling that the owners set.
 
 | What is proven | For which inputs | Proof |
 |---|---|---|
-| **In any 60 minutes at most the ceiling leaves**, as the door counts it. If the owners change the ceiling, the one at the latest request holds. | Any number of requests, any amounts, times and ceilings. The network's clock never goes back. | [`two_clock_hours_never_pass_more_than_the_cap`](src/door.rs#L251), [`sixty_minutes_touch_two_clock_hours_at_most`](src/door.rs#L224) |
+| **In any 60 minutes at most the ceiling leaves**, as the lock counts it. If the owners change the ceiling, the one at the latest request holds. | Any number of requests, any amounts, times and ceilings. The network's clock never goes back. | [`two_clock_hours_never_pass_more_than_the_cap`](src/door.rs#L251), [`sixty_minutes_touch_two_clock_hours_at_most`](src/door.rs#L224) |
 | **Whatever leaves out of step counts in full.** New debt counts. Collateral may leave only in step with the debt that was paid back, measured by the debt that is paid back least, and the rest counts. | Up to 8 assets, amounts up to 1.7 x 10^26, counted in the smallest unit of Blend's shares. Larger amounts are not covered. | [`whatever_leaves_out_of_step_counts`](src/door.rs#L193) |
-| **Nothing counts for an asset if its debt didn't grow and its collateral didn't shrink**, whatever happens in the other assets. Version 2 of the door relies on this. | The same | [`adding_and_paying_back_never_count`](src/door.rs#L176) |
+| **Nothing counts for an asset if its debt didn't grow and its collateral didn't shrink**, whatever happens in the other assets. Version 2 of the lock relies on this. | The same | [`adding_and_paying_back_never_count`](src/door.rs#L176) |
 | **Rounding goes up, by less than one unit.** | All amounts whose product fits in 128 bits. Otherwise the call fails. | [`rounding_up_is_exact`](src/door.rs#L132) |
 
 ## One thing we found
@@ -47,12 +47,12 @@ The comment above `deviation_bps` in [math.rs](../../contracts/firebreak-core/sr
 - That Kani and its solvers (cvc5 and Bitwuzla) work. Kani's translator has a fault that makes true statements about multiplication fail with Bitwuzla. [prove.sh](prove.sh) repairs it with one line.
 - That the deployed files do what the source says. The proofs look at the source. [Another job](../../.github/workflows/same-code.yml) checks that the deployed files are built from it.
 - That Rust's own sorting works, and that Rust keeps code without `unsafe` inside its memory. Our contracts have no `unsafe`.
-- Small stand-ins. The proofs of the rule replace the price math by "any answer it could give", and the price math has its own proofs. The proofs of the door replace Stellar's lists, storage and clock.
+- Small stand-ins. The proofs of the rule replace the price math by "any answer it could give", and the price math has its own proofs. The proofs of the lock replace Stellar's lists, storage and clock.
 
 ## What is not proven
 
 - The contracts' storage, who may call what, and calls between contracts.
-- The rest of the price door: which requests it lets pass, and turning Blend's shares into tokens.
+- The rest of the lock: which requests it lets pass, and turning Blend's shares into tokens.
 - Blend itself. That supplying, repaying or cancelling a liquidation never grows a debt or takes collateral is Blend's behaviour. We test it and don't prove it.
 - The price feeds and the network.
 - That the owners' limits are good ones, or that a stop comes in time.

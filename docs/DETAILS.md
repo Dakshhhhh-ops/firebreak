@@ -2,7 +2,7 @@
 
 What the [README](../README.md) leaves out: the longer explanations, conditions and commands.
 
-Firebreak has two parts. The [price door](DOOR.md) checks the prices inside each loan. It fits new pools best, and stops less on open pools whose owners [can only set the status](DOOR.md#a-pool-whose-admin-can-only-set-the-status). The emergency stop is for pools that are already open. **This page is about the stop,** unless it says otherwise. The stop never holds back a withdrawal. The door does: in a pool with it, people in debt need it to take collateral out.
+Firebreak has two parts. The [lock](DOOR.md) checks the prices inside each loan. It fits new pools best, and stops less on open pools whose owners [can only set the status](DOOR.md#a-pool-whose-admin-can-only-set-the-status). The emergency stop is for pools that are already open. **This page is about the stop,** unless it says otherwise. The stop never holds back a withdrawal. The lock does: in a pool with it, people in debt need it to take collateral out.
 
 ## How it works
 
@@ -130,7 +130,7 @@ What this means for a pool:
 - **Only Firebreak:** a slow attacker is stopped. A prepared one often wins.
 - **Both:** the check buys one round, and Firebreak uses it. This needs a jump big enough for the check to refuse.
 - **A price source that refuses the bad price for as long as it lasts:** there is no race. That is stronger than an emergency stop.
-- **Our price door:** no race either, because the price is checked inside the loan ([DOOR.md](DOOR.md)).
+- **Our lock:** no race either, because the price is checked inside the loan ([DOOR.md](DOOR.md)).
 
 February's case has a price check in front, with the same code and the same 10% limit. There Firebreak stopped the loan in 20 of 20 rounds. A second pool with only the check paid in 20 of 20. The trigger landed 45 to 60 s before the second bad round. Our rounds were about 60 s apart, February's about 300 s.
 
@@ -150,11 +150,11 @@ Rules, costs, and what we didn't test: [RACE.md](RACE.md). Every round: [eval/ra
 
 Its **Guard Oracle** is a price feed for new pools. It reads several price sources, drops one that is far from the median, and gives a price if enough of the rest agree, at least a strict majority. With that minimum, one of three sources can be wrong or silent.
 - **What it does better:** the pool's owners keep the admin role, no app has to change, and there is nothing to race. It goes on when one source is wrong. It reads three live oracle networks on testnet. Its replay of February's two large loans at full size shows $10.86M lost without it and nothing with it, each loan linked.
-- **What differs:** a Blend pool can never change its feed. So a pool has it from its first day or not at all, and can't take it out again. While it gives no price, a pool can't do anything that needs one. Its own README says that this includes liquidations. With our [price door](DOOR.md) liquidations go on, also at a wrong price. The owners can take the door out with one call, and its ceiling per hour is left when every price source is false.
+- **What differs:** a Blend pool can never change its feed. So a pool has it from its first day or not at all, and can't take it out again. While it gives no price, a pool can't do anything that needs one. Its own README says that this includes liquidations. With our [lock](DOOR.md) liquidations go on, also at a wrong price. The owners can take the lock out with one call, and its ceiling per hour is left when every price source is false.
 
 Its **Pool Breaker** is an emergency stop for open pools that anyone can trip.
 - **What it does better:** it checks the price the pool is really using, so it also catches a broken price adapter.
-- **What differs:** it becomes the pool's admin, so it can't be installed where the admin is a status-only contract, like Fixed v2.1's. Our price door alone has the same limit. With [the switch](DOOR.md#a-pool-whose-admin-can-only-set-the-status) in between it can check new loans there, but not collateral that leaves. It needs at least two price sources. Firebreak's stop can judge a feed by its own history alone, and take a second price where one exists. Firebreak's owners also keep their other Blend powers while it is installed.
+- **What differs:** it becomes the pool's admin, so it can't be installed where the admin is a status-only contract, like Fixed v2.1's. Our lock alone has the same limit. With [the switch](DOOR.md#a-pool-whose-admin-can-only-set-the-status) in between it can check new loans there, but not collateral that leaves. It needs at least two price sources. Firebreak's stop can judge a feed by its own history alone, and take a second price where one exists. Firebreak's owners also keep their other Blend powers while it is installed.
 
 **[Hatch](https://github.com/HarK-github/hatch)** gets single depositors out of a pool that shows signs of trouble. It needs nothing from the pool's owners. Firebreak stops new loans for everybody in the pool, but only where the owners install it.
 
@@ -202,9 +202,9 @@ Compare the file in `<dir>` or the "Wasm Hash" line the command prints. The file
 
 ## Testnet
 
-Contract IDs, WASM hashes and every transaction are in [deployments/testnet.json](../deployments/testnet.json), with what the RPC returned for each in `deployments/evidence/`. IDs change on every fresh deploy, so read them from the file and check them with `make verify`. The price door has its own two pools, in [testnet-door.json](../deployments/testnet-door.json), and [the attack log](ATTACK-LOG.md) another two, in [testnet-attack.json](../deployments/testnet-attack.json). The pool that was open before the door came is in [testnet-switch.json](../deployments/testnet-switch.json).
+Contract IDs, WASM hashes and every transaction are in [deployments/testnet.json](../deployments/testnet.json), with what the RPC returned for each in `deployments/evidence/`. IDs change on every fresh deploy, so read them from the file and check them with `make verify`. The lock has its own two pools, in [testnet-door.json](../deployments/testnet-door.json), and [the attack log](ATTACK-LOG.md) another two, in [testnet-attack.json](../deployments/testnet-attack.json). The pool that was open before the lock came is in [testnet-switch.json](../deployments/testnet-switch.json).
 
-The recorded steps of the emergency stop, with their transactions, are in [PROOF.md](PROOF.md#the-emergency-stop-and-the-way-in-and-out). On 28 Dec 2026, 13:59 UTC, `bash scripts/verify.sh` ran 1667 checks against the network with 0 failures, the pools of the door, the switch and the attack log included. One recorded read left no transaction, so it can't be checked.
+The recorded steps of the emergency stop, with their transactions, are in [PROOF.md](PROOF.md#the-emergency-stop-and-the-way-in-and-out). On 28 Dec 2026, 13:59 UTC, `bash scripts/verify.sh` ran 1667 checks against the network with 0 failures, the pools of the lock, the switch and the attack log included. One recorded read left no transaction, so it can't be checked.
 
 **The ownership route.** The Fixed v2.1 route ran on testnet around midnight UTC, 23 to 24 Dec 2026, on our own pool, with the mainnet admin contract's exact code and a real 4-of-7 multisig: a rehearsal with a spare contract, three signatures refused, the hand-over with four, a stop by an outsider, recovery, the owners overruling Firebreak, and the owners taking control back. One person holds all seven test keys. The recovery there is shortened to a hold of 3 ledgers. Every step is under `status_admin` in the file; the main ones are linked in [PROOF.md](PROOF.md#the-emergency-stop-and-the-way-in-and-out).
 

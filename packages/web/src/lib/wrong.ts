@@ -29,15 +29,15 @@ export const WRONG: Mistake[] = [
   },
   {
     date: "2026-12-27", what: "The old lock trusted two price sources that agree. Both can lie.", did: "Then it lent $9,857 of test money against security worth $162. The new lock is our answer. It stops a sudden lie, not a lasting one.",
-    file: "SECURITY.md", anchor: "the-price-door", says: "the door paid $9,857 that way, against collateral worth $162", commit: "56c6a7c",
+    file: "SECURITY.md", anchor: "the-lock", says: "the lock paid $9,857 that way, against collateral worth $162", commit: "56c6a7c",
   },
   {
     date: "2026-12-27", what: "One wrong price source could cost a borrower everything.", did: "It kept them from ending the forced sale of their security, until that was gone for nothing. In version 2 of the lock they can end it at any price.",
-    file: "SECURITY.md", anchor: "the-price-door", says: "One wrong price source could keep a borrower from ending a liquidation", commit: "5deebc7",
+    file: "SECURITY.md", anchor: "the-lock", says: "One wrong price source could keep a borrower from ending a liquidation", commit: "5deebc7",
   },
   {
     date: "2026-12-27", what: "Our limit per hour had a hole.", did: "A debt taken over from somebody else didn't count. Now it counts like a loan.",
-    file: "SECURITY.md", anchor: "the-price-door", says: "A debt taken over from a liquidation didn't count against the door's limit per hour", commit: "acb800a",
+    file: "SECURITY.md", anchor: "the-lock", says: "A debt taken over from a liquidation didn't count against the lock's limit per hour", commit: "acb800a",
   },
   {
     date: "2026-12-27", what: "We told the story of the February theft wrongly.", did: "We had written that the owners needed about seven days to change anything. In fact new loans stopped 71 minutes after the last stolen one. We corrected it.",
