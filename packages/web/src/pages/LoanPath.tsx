@@ -3,7 +3,7 @@ import { useState } from "react";
 import doorJson from "../generated/door.json";
 import insideJson from "../generated/inside.json";
 import worstJson from "../generated/worst.json";
-import { asDoor, type Step, worstStory } from "../lib/door";
+import { asDoor, NINE, type Step, worstStory } from "../lib/door";
 import { usd } from "../lib/format";
 import type { Inside } from "../lib/inside";
 import { Tx } from "../ui";
@@ -47,7 +47,7 @@ export function LoanPath({ start = 2 }: { start?: number }) {
       <p className="kicker">{l.lock === "first" ? "Recorded with the first lock" : "Recorded with today's lock"}</p>
       <p className="ask"><span>A loan of</span> <strong>{money(l.asked)}</strong> <span>on tokens worth {money(l.worth)}</span></p>
       <Steps s={l.inside} lie={l.lie} amount={l.step.usd ? money(l.step.usd) : "$0"}><p>Transaction <Tx hash={l.step.tx.hash} /></p></Steps>
-      <p className="fine">{l.note}{l.other && <> {money(l.other.usd)}: <Tx hash={l.other.tx.hash} /></>}{l.inside.end !== "shut" && " Before the last question the lock also counts what has left the pool this hour. That was below the limit."}</p>
+      <p className="fine">{l.note}{l.other && <> {money(l.other.usd)}: <Tx hash={l.other.tx.hash} /></>}{l.inside.end !== "shut" && " Before the last question the lock also counts what has left the pool this hour. That was below the limit."} {NINE}</p>
     </section>
   );
 }

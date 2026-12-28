@@ -96,17 +96,12 @@ function attackBlocks(d: DoorRecord): { picture: string[]; loans: string[] } {
 
 /** The attack with every price source false, at the lock without and with its second check. Refuses a record that ended in another way than README.md and JUDGE.md say. */
 function worstPair() {
-  const find = (pool: 'present' | 'new', name: string, answer: string) => {
-    const s = worst.story?.steps.find((x) => x.pool === pool && x.step.startsWith(name));
-    if (s?.answer !== answer || s.tx.ok !== (answer === 'Done')) throw new Error(`testnet-worst-price.json: "${name}" at the ${pool} lock came to "${s?.answer}", and README.md says otherwise`);
-    return s;
-  };
-  const url = (s: { tx: TxEntry }) => `${EXPLORER}/tx/${s.tx.hash}`, worth = (price: number) => `$${(Number(worst.collateral) / 1e7 * price).toFixed(2)}`;
-  const paid = find('present', 'THE ATTACK', 'Done'), failed = find('new', 'THE ATTACK', 'contract #8'), during = find('new', 'The same wallet in the same false minutes', 'Done');
-  if (paid.tx.ledger !== failed.tx.ledger) throw new Error('testnet-worst-price.json: README.md says that both requests came in the same second, and their ledgers differ');
-  const [, xlm, usd] = failed.step.match(/([\d.]+) XLM worth (\$[\d.]+)/)!, at = new Date(failed.tx.closed_at).toISOString();
+  const h = worst.headline;
+  if (h?.min_history !== HISTORY || !h.paid.ok || h.refused.ok || h.refused.error !== 'contract #8' || !h.honest.ok) throw new Error('testnet-worst-price.json: its headline pair ended in another way than README.md says');
+  if (h.paid.ledger !== h.refused.ledger) throw new Error('testnet-worst-price.json: README.md says that both requests came in the same second, and their ledgers differ');
+  const url = (t: TxEntry) => `${EXPLORER}/tx/${t.hash}`, worth = (price: number) => `$${(Number(worst.collateral) / 1e7 * price).toFixed(2)}`, at = new Date(h.refused.closed_at).toISOString();
   return {
-    paid: url(paid), failed: url(failed), during: url(during), held: url(find('new', 'A LOSS', 'Done')), xlm, usd, honest: during.step.match(/(\d+) XLM/)![1], later: (Date.parse(during.tx.closed_at) - Date.parse(at)) / 1000,
+    paid: url(h.paid), failed: url(h.refused), during: url(h.honest), xlm: (Number(worst.loans[0].amount) / 1e7).toFixed(2), usd: `$${worst.loans[0].usd.toFixed(2)}`, honest: Number(worst.small_loan) / 1e7, later: (Date.parse(h.honest.closed_at) - Date.parse(at)) / 1000,
     at: `${day(at)}, ${at.slice(11, 19)} UTC`, worth: worth(worst.prices.normal), normal: `$${worst.prices.normal}`, bad: `$${worst.prices.bad}`,
   };
 }
@@ -135,15 +130,15 @@ function study() {
 }
 /** That attack in words: README.md has the two results and how long a lie has to last, JUDGE.md the details. The table comes from docs/WORST-PRICE.md, whose tests fail if the contract answers otherwise. */
 function pairBlock(short: boolean): string[] {
-  const p = worstPair(), t = lieTable(), asked = json('deployments/testnet-worst-price.json').story.min_history;
+  const p = worstPair(), t = lieTable(), chosen = `This is the first recorded round after we set both locks to want at least ${HISTORY} of the 19 earlier prices.`;
   if (!short) return [
     `On ${p.at}, two equal test pools got the same request in the same second: ${p.xlm} XLM (${p.usd}) for collateral worth ${p.worth}. Both price sources, which are ours, said ${p.bad} for a token worth ${p.normal}.`, '',
     `- **The pool with only the first check [paid](${p.paid}),** because the two sources agreed.`,
     `- **The pool with our lock [refused](${p.failed})** with error 8, "not covered".`, '',
-    `${p.later === 10 ? 'Ten' : p.later} seconds later, while the lie went on, the refused person [got an honest loan](${p.during}) of ${p.honest} XLM from the same lock.${asked === HISTORY ? '' : ` That lock wanted at least ${asked} earlier prices. Since then the setting is ${HISTORY}.`}`, '', HOLDS,
+    `${p.later} seconds later, while the lie went on, the refused person [got an honest loan](${p.during}) of ${p.honest} XLM from the same lock. ${chosen}`, '', HOLDS,
   ];
   return [
-    `Two equal test pools got the same request in the same second: ${p.xlm} XLM (${p.usd}) for collateral worth ${p.worth}. Every price source lied.`, '',
+    `Two equal test pools got the same request in the same second: ${p.xlm} XLM (${p.usd}) for collateral worth ${p.worth}. Every price source lied. ${chosen}`, '',
     `- **The pool with only the first check [paid](${p.paid}).**`,
     `- **The pool with our lock [refused](${p.failed}).**`, '',
     '| With a complete price history, the lie has lasted | The lock lends on $100 | The first check alone lends |', '|---|---|---|',
@@ -337,7 +332,7 @@ function facts(): string[] {
     `Of the ${all.length} opened pools we found, ${young.length} opened in 2026, ${ran('Precept')} of them on Precept's code`, `${ran('BLNT V3')} run BLNT's, and ${ran('Precept')} run Precept's`,
     `in ${all.filter((p) => p.group === 'Precept').length} of the ${all.length} pools`,
     `Since ${day(off.map((w) => w.time).sort()[0])} new loans were switched off ${off.length} times`, `${by('admin')} times by a pool`, `${by('rule')} times by Blend`, `${small} of the ${off.length} were on pools that hold less than $1,000 today`,
-    `${calls('Every kind of request, alone and in every pair', true)} systematic`, `${calls('Random calls by five people', false)} random calls`, `${found - twice} findings`, `fixed ${fixed} and left ${left - twice}`,
+    `${calls('Every kind of request, alone and in every pair', true)} systematic`, `${calls('Random calls by five people', false)} random calls`, `wanted at least ${worst.story!.min_history} earlier prices, today it wants ${(worst.policy as { min_history: number }).min_history}`, `${found - twice} findings`, `fixed ${fixed} and left ${left - twice}`,
     `${read('CLAIMS.md').match(/(\d+) checks, 0 failed/)![1]} ok, 0 failed`,
     `Of the ${rounds.length.toLocaleString('en-US')} rounds until ${utc(new Date(watched * 1000).toISOString())}, we saw ${rounds.filter((r) => !r.backfilled).length} live`,
     `${patch.filter((l) => /^\+(?!\+\+ )/.test(l)).length} lines in ${patch.filter((l) => l.startsWith('diff --git')).length} files`,
