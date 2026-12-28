@@ -406,12 +406,12 @@ async function count(): Promise<void> {
   });
 }
 
-/** Prints what the limits in the file say about the results, and makes the command fail if one is broken. */
+/** Prints what the limits in the file say about the results, and ends with 2 if one is broken. 1 is a run that was interrupted. */
 function limits(results: Results, where: string, report = ''): void {
   const text = summaryOf(plan, results, where);
   console.log(text);
   summary(text + report);
-  if (!judge(plan, results).every((j) => j.ok)) process.exitCode = 1;
+  if (!judge(plan, results).every((j) => j.ok)) process.exitCode = 2;
 }
 
 async function main(): Promise<void> {

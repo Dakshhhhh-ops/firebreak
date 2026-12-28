@@ -20,7 +20,14 @@ runs:
       env:
         SETTINGS: ${{ inputs.settings }}
     - if: inputs.testnet == 'true'
-      run: node "$GITHUB_ACTION_PATH/scripts/pool-test.ts" "$SETTINGS" --limits
+      # The network is busy at times. The same command goes on where it was. 2 means that it finished and a limit is broken.
+      run: |
+        for wait in 20 60 120 0; do
+          code=0; node "$GITHUB_ACTION_PATH/scripts/pool-test.ts" "$SETTINGS" --limits || code=$?
+          if [ $code != 1 ]; then exit $code; fi
+          sleep $wait
+        done
+        exit 1
       shell: bash
       env:
         SETTINGS: ${{ inputs.settings }}
