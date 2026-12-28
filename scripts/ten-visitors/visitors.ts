@@ -315,13 +315,14 @@ async function tour(v: Visitor, plan: Plan): Promise<Visit> {
     let answers = 0;
     const count = (r: { request(): { method(): string }; ok(): boolean }) => { if (r.request().method() === 'POST' && r.ok()) answers++; };
     page.on('response', count);
+    const claims = (await all.innerText()).match(/\d+/)?.[0];
     await press(v, page, all);
     const end = page.getByText(/\d+ passed, \d+ failed/).first();
     await end.waitFor({ timeout: 240_000 });
     page.off('response', count);
     const text = `${await end.innerText()} ${answers} answers from the networks' servers`;
     if (!answers) throw new Error(`${text}: it asked nobody`);
-    if (!/ 0 failed, 0 /.test(text)) throw new Error(`${text} ${(await page.locator('.claims li', { has: page.locator('.badge.fail, .badge.unknown') }).allInnerTexts()).join(' | ').replace(/\s+/g, ' ').slice(0, 500)}`);
+    if (!text.startsWith(`${claims} passed, 0 failed, 0 `)) throw new Error(`${text} ${(await page.locator('.claims li', { has: page.locator('.badge.fail, .badge.unknown') }).allInnerTexts()).join(' | ').replace(/\s+/g, ' ').slice(0, 500)}`);
     return text;
   }));
   await spare(v, page, false);

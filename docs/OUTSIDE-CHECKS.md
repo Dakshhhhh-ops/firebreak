@@ -12,9 +12,9 @@ Our tests, reviews and attacks are our own work. So since 27 December 2026 five 
 | [cargo audit](https://rustsec.org) 0.23.0, a public list of holes in Rust packages | All packages that our Rust programs and tests are built from | 5 | 1 | 4 |
 | [cargo deny](https://github.com/EmbarkStudios/cargo-deny) 0.22.3, licences and origin | The same packages, against [our list](../deny.toml) | 0 | 0 | 0 |
 | [npm audit](https://docs.npmjs.com/cli/commands/npm-audit) 10.9.9, a public list of holes in JavaScript packages | What our library, the website, the pool census, the example for apps and the test with ten simulated visitors install | 16 | 13 | 3 |
-| [CodeQL](https://codeql.github.com) 2.27.7, by GitHub | All our TypeScript, JavaScript, Python and Rust, and the GitHub workflows | 22 | 3 | 19 |
+| [CodeQL](https://codeql.github.com) 2.27.7, by GitHub | All our TypeScript, JavaScript, Python and Rust, and the GitHub workflows | 23 | 3 | 20 |
 
-That is 189 different findings, because Scout reports 7 places twice: 17 fixed, 172 left. A hole in a JavaScript package counts once for each of our own packages that installs it.
+That is 190 different findings, because Scout reports 7 places twice: 17 fixed, 173 left. A hole in a JavaScript package counts once for each of our own packages that installs it.
 
 We found no fault in the contracts on the test network among these, and changed nothing in them. That is our own reading of every finding. Nobody outside has confirmed it. Where a tool was right and it matters:
 
@@ -111,7 +111,7 @@ In Rust, Python and the workflows nothing is left. It read all 77 Rust files, th
 |---|---|---|
 | `js/insufficient-password-hash` | `scripts/lib.ts` 1 | It took the test network's public name for a password |
 | `js/file-access-to-http` | `eval/attacks-elsewhere/fetch-prices.ts` 1, `eval/attacks-elsewhere/fetch-quiet.ts` 1, `eval/real-loans/fetch-february.ts` 1, `scripts/race-report.ts` 1, `scripts/ten-users-chain.ts` 1, `scripts/verify.ts` 1 | What we ask a server depends on a file. Yes: these look up public transactions, blocks and prices that are listed in this repository. One of them also takes the server's address from there |
-| `js/http-to-file-access` | `packages/census/src/capture-risk.mjs` 1, `scripts/attack-log.ts` 1, `scripts/forward-record.ts` 1, `scripts/ten-users.ts` 1, `scripts/ten-visitors/visitors.ts` 3 | An answer from the internet is written to a file. Yes: these are there to record prices, answers, and what simulated users and visitors did and saw. They write data, and nothing runs it |
+| `js/http-to-file-access` | `packages/census/src/capture-risk.mjs` 1, `packages/census/src/depositors.ts` 1, `scripts/attack-log.ts` 1, `scripts/forward-record.ts` 1, `scripts/ten-users.ts` 1, `scripts/ten-visitors/visitors.ts` 3 | An answer from the internet is written to a file. Yes: these are there to record prices, answers, and what simulated users and visitors did and saw. They write data, and nothing runs it. `depositors.ts` keeps the public addresses that have a deposit. The name of its file is fixed, git ignores the file, and its addresses are used only to ask a public server about them |
 | `js/incomplete-url-substring-sanitization` | `scripts/ten-visitors/visitors.ts` 1 | A link that only begins like our address could belong to somebody else. True. The answer decides just one thing: whether our link check says that it is a link check. The links come from our own site |
 | `js/insecure-temporary-file` | `scripts/mutants/run.ts` 2 | Another user of the same computer could guess the name of a temporary folder. The name is fixed so that a second run is faster. It runs on one developer's computer, and on GitHub's machines, which are thrown away after each run |
 | `js/file-system-race` | `eval/attacks-elsewhere/fetch-quiet-loans.ts` 1, `scripts/lib.ts` 1 | Two runs at the same moment could both make new keys, or one could undo what the other has just saved. True. They are keys for the test network and lists of public loans, and one person runs these |

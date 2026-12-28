@@ -1,0 +1,813 @@
+{
+ "read_at": "2026-12-28T09:14:39.586Z",
+ "ledger": 66231580,
+ "listed": {
+  "ledger": 66231295,
+  "put_aside": 14475,
+  "reserves": 53,
+  "deposits_exact": 53,
+  "debts_exact": 53
+ },
+ "all_15": {
+  "ordinary": {
+   "over_1": 4385,
+   "over_100": 1047,
+   "over_1000": 361
+  },
+  "contracts": {
+   "over_1": 63,
+   "over_100": 17,
+   "over_1000": 9
+  }
+ },
+ "that_lend": {
+  "ordinary": {
+   "over_1": 89,
+   "over_100": 65,
+   "over_1000": 50
+  },
+  "contracts": {
+   "over_1": 13,
+   "over_100": 3,
+   "over_1000": 3
+  }
+ },
+ "pools": [
+  {
+   "pool": "FixedV2",
+   "lends": false,
+   "accounts": 15325,
+   "ordinary": {
+    "over_1": 4183,
+    "over_100": 949,
+    "over_1000": 302
+   },
+   "contracts": {
+    "over_1": 27,
+    "over_100": 9,
+    "over_1000": 5
+   },
+   "plain_over_1": 42,
+   "collateral_over_1": 4168,
+   "owe_nothing_over_1": 4140,
+   "only_without_price": 0,
+   "usd": 7813860.110574715,
+   "contracts_usd": 3912418.7369034267,
+   "plain_usd": 3956862.3370900955,
+   "median_usd": 10.877416039409852,
+   "largest_pct": 49.82340267098861,
+   "ten_largest_pct": 79.19361503876736,
+   "reserves": [
+    {
+     "symbol": "XLM",
+     "counted": "6013482065267",
+     "pool_says": "6013482065267",
+     "missing_pct": 0,
+     "priced": true
+    },
+    {
+     "symbol": "USDC",
+     "counted": "65995775597024",
+     "pool_says": "65995775568007",
+     "missing_pct": 0,
+     "priced": true
+    },
+    {
+     "symbol": "EURC",
+     "counted": "586333116865",
+     "pool_says": "586333116865",
+     "missing_pct": 0,
+     "priced": true
+    }
+   ]
+  },
+  {
+   "pool": "FixedV2.1",
+   "lends": true,
+   "accounts": 105,
+   "ordinary": {
+    "over_1": 66,
+    "over_100": 50,
+    "over_1000": 42
+   },
+   "contracts": {
+    "over_1": 13,
+    "over_100": 3,
+    "over_1000": 3
+   },
+   "plain_over_1": 7,
+   "collateral_over_1": 73,
+   "owe_nothing_over_1": 51,
+   "only_without_price": 0,
+   "usd": 104969969.40358019,
+   "contracts_usd": 26763105.56756162,
+   "plain_usd": 26753113.573113546,
+   "median_usd": 1503.4798524681407,
+   "largest_pct": 73.39289422578939,
+   "ten_largest_pct": 99.77802934897778,
+   "reserves": [
+    {
+     "symbol": "XLM",
+     "counted": "7000594714692044",
+     "pool_says": "7000594714692044",
+     "missing_pct": 0,
+     "priced": true
+    },
+    {
+     "symbol": "USDC",
+     "counted": "272538246194261",
+     "pool_says": "272538246194261",
+     "missing_pct": 0,
+     "priced": true
+    },
+    {
+     "symbol": "EURC",
+     "counted": "483217703220",
+     "pool_says": "483217703220",
+     "missing_pct": 0,
+     "priced": true
+    }
+   ]
+  },
+  {
+   "pool": "YieldBloxV2",
+   "lends": false,
+   "accounts": 390,
+   "ordinary": {
+    "over_1": 104,
+    "over_100": 34,
+    "over_1000": 14
+   },
+   "contracts": {
+    "over_1": 11,
+    "over_100": 2,
+    "over_1000": 0
+   },
+   "plain_over_1": 7,
+   "collateral_over_1": 108,
+   "owe_nothing_over_1": 91,
+   "only_without_price": 0,
+   "usd": 111944.69242363157,
+   "contracts_usd": 537.8928915046001,
+   "plain_usd": 322.0893148754123,
+   "median_usd": 25.9587476,
+   "largest_pct": 39.99203508175887,
+   "ten_largest_pct": 86.87809144631909,
+   "reserves": [
+    {
+     "symbol": "XLM",
+     "counted": "10818749971193",
+     "pool_says": "10818749971193",
+     "missing_pct": 0,
+     "priced": true
+    },
+    {
+     "symbol": "USDC",
+     "counted": "502530112236",
+     "pool_says": "502530112236",
+     "missing_pct": 0,
+     "priced": true
+    },
+    {
+     "symbol": "EURC",
+     "counted": "8263853735",
+     "pool_says": "8263853735",
+     "missing_pct": 0,
+     "priced": true
+    },
+    {
+     "symbol": "AQUA",
+     "counted": "14896037748605",
+     "pool_says": "14896037748605",
+     "missing_pct": 0,
+     "priced": true
+    },
+    {
+     "symbol": "USDGLO",
+     "counted": "5518073046",
+     "pool_says": "5518073046",
+     "missing_pct": 0,
+     "priced": true
+    },
+    {
+     "symbol": "USTRY",
+     "counted": "357398709",
+     "pool_says": "357398709",
+     "missing_pct": 0,
+     "priced": true
+    },
+    {
+     "symbol": "CETES",
+     "counted": "266213793012",
+     "pool_says": "266213793012",
+     "missing_pct": 0,
+     "priced": true
+    },
+    {
+     "symbol": "PYUSD",
+     "counted": "11552396305",
+     "pool_says": "11552396305",
+     "missing_pct": 0,
+     "priced": true
+    }
+   ]
+  },
+  {
+   "pool": "Orbit",
+   "lends": false,
+   "accounts": 20,
+   "ordinary": {
+    "over_1": 9,
+    "over_100": 0,
+    "over_1000": 0
+   },
+   "contracts": {
+    "over_1": 1,
+    "over_100": 1,
+    "over_1000": 1
+   },
+   "plain_over_1": 1,
+   "collateral_over_1": 9,
+   "owe_nothing_over_1": 7,
+   "only_without_price": 0,
+   "usd": 190100.66018315358,
+   "contracts_usd": 190000.09350558405,
+   "plain_usd": 190000.09350558405,
+   "median_usd": 9.9396589973463,
+   "largest_pct": 99.94709807779905,
+   "ten_largest_pct": 99.99872766936164,
+   "reserves": [
+    {
+     "symbol": "XLM",
+     "counted": "2313144997",
+     "pool_says": "2313144997",
+     "missing_pct": 0,
+     "priced": true
+    },
+    {
+     "symbol": "USTRY",
+     "counted": "352388289",
+     "pool_says": "352388289",
+     "missing_pct": 0,
+     "priced": true
+    },
+    {
+     "symbol": "CETES",
+     "counted": "6108424579",
+     "pool_says": "6108424579",
+     "missing_pct": 0,
+     "priced": true
+    },
+    {
+     "symbol": "oUSD",
+     "counted": "1899914741775",
+     "pool_says": "1899914741775",
+     "missing_pct": 0,
+     "priced": true
+    }
+   ]
+  },
+  {
+   "pool": "Forex",
+   "lends": false,
+   "accounts": 16,
+   "ordinary": {
+    "over_1": 5,
+    "over_100": 1,
+    "over_1000": 0
+   },
+   "contracts": {
+    "over_1": 0,
+    "over_100": 0,
+    "over_1000": 0
+   },
+   "plain_over_1": 0,
+   "collateral_over_1": 5,
+   "owe_nothing_over_1": 3,
+   "only_without_price": 11,
+   "usd": 300.52220036439167,
+   "contracts_usd": 0,
+   "plain_usd": 0,
+   "median_usd": 11.02937485000896,
+   "largest_pct": 87.71898267795855,
+   "ten_largest_pct": 100,
+   "reserves": [
+    {
+     "symbol": "XLM",
+     "counted": "27246006347",
+     "pool_says": "27246006347",
+     "missing_pct": 0,
+     "priced": true
+    },
+    {
+     "symbol": "USDx",
+     "counted": "52362783699",
+     "pool_says": "52362783699",
+     "missing_pct": 0,
+     "priced": false
+    },
+    {
+     "symbol": "EURx",
+     "counted": "313810229",
+     "pool_says": "313810229",
+     "missing_pct": 0,
+     "priced": false
+    },
+    {
+     "symbol": "GBPx",
+     "counted": "416729128",
+     "pool_says": "416729128",
+     "missing_pct": 0,
+     "priced": false
+    }
+   ]
+  },
+  {
+   "pool": "Etherfuse",
+   "lends": false,
+   "accounts": 46,
+   "ordinary": {
+    "over_1": 26,
+    "over_100": 6,
+    "over_1000": 3
+   },
+   "contracts": {
+    "over_1": 5,
+    "over_100": 0,
+    "over_1000": 0
+   },
+   "plain_over_1": 6,
+   "collateral_over_1": 25,
+   "owe_nothing_over_1": 20,
+   "only_without_price": 0,
+   "usd": 13876.67405719445,
+   "contracts_usd": 140.07947011147115,
+   "plain_usd": 101.67440925618722,
+   "median_usd": 15.005572412760237,
+   "largest_pct": 36.639808986718684,
+   "ten_largest_pct": 98.40911845000043,
+   "reserves": [
+    {
+     "symbol": "XLM",
+     "counted": "81297242506",
+     "pool_says": "81297242506",
+     "missing_pct": 0,
+     "priced": true
+    },
+    {
+     "symbol": "USDC",
+     "counted": "53843543490",
+     "pool_says": "53843543490",
+     "missing_pct": 0,
+     "priced": true
+    },
+    {
+     "symbol": "CETES",
+     "counted": "1066929777106",
+     "pool_says": "1066929777106",
+     "missing_pct": 0,
+     "priced": true
+    },
+    {
+     "symbol": "USTRY",
+     "counted": "5041330913",
+     "pool_says": "5041330913",
+     "missing_pct": 0,
+     "priced": true
+    },
+    {
+     "symbol": "TESOURO",
+     "counted": "22051527588",
+     "pool_says": "22051527588",
+     "missing_pct": 0,
+     "priced": true
+    }
+   ]
+  },
+  {
+   "pool": "Spectra PTs",
+   "lends": false,
+   "accounts": 1,
+   "ordinary": {
+    "over_1": 1,
+    "over_100": 0,
+    "over_1000": 0
+   },
+   "contracts": {
+    "over_1": 0,
+    "over_100": 0,
+    "over_1000": 0
+   },
+   "plain_over_1": 0,
+   "collateral_over_1": 1,
+   "owe_nothing_over_1": 1,
+   "only_without_price": 0,
+   "usd": 10,
+   "contracts_usd": 0,
+   "plain_usd": 0,
+   "median_usd": 10,
+   "largest_pct": 100,
+   "ten_largest_pct": 100,
+   "reserves": [
+    {
+     "symbol": "wPT-steakUSDC(USDC)-2026/11/02",
+     "counted": "100000000",
+     "pool_says": "100000000",
+     "missing_pct": 0,
+     "priced": true
+    }
+   ]
+  },
+  {
+   "pool": "BLNT Fixed",
+   "lends": true,
+   "accounts": 29,
+   "ordinary": {
+    "over_1": 27,
+    "over_100": 18,
+    "over_1000": 9
+   },
+   "contracts": {
+    "over_1": 0,
+    "over_100": 0,
+    "over_1000": 0
+   },
+   "plain_over_1": 0,
+   "collateral_over_1": 27,
+   "owe_nothing_over_1": 14,
+   "only_without_price": 0,
+   "usd": 528626.7566603386,
+   "contracts_usd": 0,
+   "plain_usd": 0,
+   "median_usd": 266.1512042171883,
+   "largest_pct": 47.50627194252312,
+   "ten_largest_pct": 99.5206567312434,
+   "reserves": [
+    {
+     "symbol": "XLM",
+     "counted": "12719241107768",
+     "pool_says": "12719241107768",
+     "missing_pct": 0,
+     "priced": true
+    },
+    {
+     "symbol": "USDC",
+     "counted": "3077381683175",
+     "pool_says": "3077381683175",
+     "missing_pct": 0,
+     "priced": true
+    },
+    {
+     "symbol": "EURC",
+     "counted": "732654173198",
+     "pool_says": "732654173198",
+     "missing_pct": 0,
+     "priced": true
+    }
+   ]
+  },
+  {
+   "pool": "YieldBlent",
+   "lends": false,
+   "accounts": 13,
+   "ordinary": {
+    "over_1": 11,
+    "over_100": 6,
+    "over_1000": 3
+   },
+   "contracts": {
+    "over_1": 0,
+    "over_100": 0,
+    "over_1000": 0
+   },
+   "plain_over_1": 0,
+   "collateral_over_1": 11,
+   "owe_nothing_over_1": 6,
+   "only_without_price": 0,
+   "usd": 36903.33554359676,
+   "contracts_usd": 0.0000153639432,
+   "plain_usd": 0,
+   "median_usd": 146.2545560770366,
+   "largest_pct": 68.29385674757711,
+   "ten_largest_pct": 99.99179559101204,
+   "reserves": [
+    {
+     "symbol": "XLM",
+     "counted": "1273120000000",
+     "pool_says": "1273120000000",
+     "missing_pct": 0,
+     "priced": true
+    },
+    {
+     "symbol": "USDC",
+     "counted": "149967079056",
+     "pool_says": "149967079056",
+     "missing_pct": 0,
+     "priced": true
+    },
+    {
+     "symbol": "EURC",
+     "counted": "261585750",
+     "pool_says": "261585750",
+     "missing_pct": 0,
+     "priced": true
+    },
+    {
+     "symbol": "AQUA",
+     "counted": "2891919459953",
+     "pool_says": "2891919459953",
+     "missing_pct": 0,
+     "priced": true
+    },
+    {
+     "symbol": "USDGLO",
+     "counted": "18900846",
+     "pool_says": "18900846",
+     "missing_pct": 0,
+     "priced": true
+    },
+    {
+     "symbol": "USTRY",
+     "counted": "1072745434",
+     "pool_says": "1072745434",
+     "missing_pct": 0,
+     "priced": true
+    },
+    {
+     "symbol": "CETES",
+     "counted": "1994800",
+     "pool_says": "1994800",
+     "missing_pct": 0,
+     "priced": true
+    },
+    {
+     "symbol": "PYUSD",
+     "counted": "18474193875",
+     "pool_says": "18474193875",
+     "missing_pct": 0,
+     "priced": true
+    },
+    {
+     "symbol": "USDT0",
+     "counted": "48604702496",
+     "pool_says": "48604702496",
+     "missing_pct": 0,
+     "priced": true
+    },
+    {
+     "symbol": "SolvBTC",
+     "counted": "1918705",
+     "pool_says": "1918705",
+     "missing_pct": 0,
+     "priced": true
+    }
+   ]
+  },
+  {
+   "pool": "Precept deJAAA (old)",
+   "lends": false,
+   "accounts": 0,
+   "ordinary": {
+    "over_1": 0,
+    "over_100": 0,
+    "over_1000": 0
+   },
+   "contracts": {
+    "over_1": 0,
+    "over_100": 0,
+    "over_1000": 0
+   },
+   "plain_over_1": 0,
+   "collateral_over_1": 0,
+   "owe_nothing_over_1": 0,
+   "only_without_price": 0,
+   "usd": 0,
+   "contracts_usd": 0,
+   "plain_usd": 0,
+   "median_usd": 0,
+   "largest_pct": 0,
+   "ten_largest_pct": 0,
+   "reserves": [
+    {
+     "symbol": "USDC",
+     "counted": "0",
+     "pool_says": "0",
+     "missing_pct": 0,
+     "priced": true
+    },
+    {
+     "symbol": "deJAAA",
+     "counted": "0",
+     "pool_says": "0",
+     "missing_pct": 0,
+     "priced": true
+    }
+   ]
+  },
+  {
+   "pool": "Precept deJAAA",
+   "lends": false,
+   "accounts": 8,
+   "ordinary": {
+    "over_1": 4,
+    "over_100": 0,
+    "over_1000": 0
+   },
+   "contracts": {
+    "over_1": 2,
+    "over_100": 1,
+    "over_1000": 0
+   },
+   "plain_over_1": 3,
+   "collateral_over_1": 4,
+   "owe_nothing_over_1": 3,
+   "only_without_price": 0,
+   "usd": 149.08458612189025,
+   "contracts_usd": 137.02560082725185,
+   "plain_usd": 138.01531957380803,
+   "median_usd": 4.103352069376364,
+   "largest_pct": 81.85599547395901,
+   "ten_largest_pct": 100,
+   "reserves": [
+    {
+     "symbol": "USDC",
+     "counted": "1378500500",
+     "pool_says": "1378500500",
+     "missing_pct": 0,
+     "priced": true
+    },
+    {
+     "symbol": "deJAAA",
+     "counted": "10438310352832820867",
+     "pool_says": "10438310352832820867",
+     "missing_pct": 0,
+     "priced": true
+    }
+   ]
+  },
+  {
+   "pool": "Precept earnUSDC",
+   "lends": false,
+   "accounts": 2,
+   "ordinary": {
+    "over_1": 0,
+    "over_100": 0,
+    "over_1000": 0
+   },
+   "contracts": {
+    "over_1": 2,
+    "over_100": 0,
+    "over_1000": 0
+   },
+   "plain_over_1": 2,
+   "collateral_over_1": 0,
+   "owe_nothing_over_1": 2,
+   "only_without_price": 0,
+   "usd": 13.522386259498319,
+   "contracts_usd": 13.522386259498319,
+   "plain_usd": 13.522386259498319,
+   "median_usd": 6.761193129749159,
+   "largest_pct": 73.99776671556513,
+   "ten_largest_pct": 100,
+   "reserves": [
+    {
+     "symbol": "USDC",
+     "counted": "134875507",
+     "pool_says": "134875507",
+     "missing_pct": 0,
+     "priced": true
+    },
+    {
+     "symbol": "earnUSDC",
+     "counted": "0",
+     "pool_says": "0",
+     "missing_pct": 0,
+     "priced": true
+    }
+   ]
+  },
+  {
+   "pool": "Precept USPC",
+   "lends": false,
+   "accounts": 2,
+   "ordinary": {
+    "over_1": 2,
+    "over_100": 2,
+    "over_1000": 2
+   },
+   "contracts": {
+    "over_1": 0,
+    "over_100": 0,
+    "over_1000": 0
+   },
+   "plain_over_1": 1,
+   "collateral_over_1": 1,
+   "owe_nothing_over_1": 1,
+   "only_without_price": 0,
+   "usd": 6287626.218240669,
+   "contracts_usd": 0,
+   "plain_usd": 3051727.961788062,
+   "median_usd": 3143813.1091203345,
+   "largest_pct": 51.46454550789181,
+   "ten_largest_pct": 100,
+   "reserves": [
+    {
+     "symbol": "USDC",
+     "counted": "30450329920780",
+     "pool_says": "30450329920780",
+     "missing_pct": 0,
+     "priced": true
+    },
+    {
+     "symbol": "USPC",
+     "counted": "31009587941420",
+     "pool_says": "31009587941420",
+     "missing_pct": 0,
+     "priced": true
+    }
+   ]
+  },
+  {
+   "pool": "Precept XLM (old)",
+   "lends": false,
+   "accounts": 1,
+   "ordinary": {
+    "over_1": 1,
+    "over_100": 0,
+    "over_1000": 0
+   },
+   "contracts": {
+    "over_1": 0,
+    "over_100": 0,
+    "over_1000": 0
+   },
+   "plain_over_1": 0,
+   "collateral_over_1": 0,
+   "owe_nothing_over_1": 1,
+   "only_without_price": 0,
+   "usd": 1.552574,
+   "contracts_usd": 0,
+   "plain_usd": 0.552804,
+   "median_usd": 1.552574,
+   "largest_pct": 100,
+   "ten_largest_pct": 100,
+   "reserves": [
+    {
+     "symbol": "USDC",
+     "counted": "10000000",
+     "pool_says": "10000000",
+     "missing_pct": 0,
+     "priced": true
+    },
+    {
+     "symbol": "XLM",
+     "counted": "50000000",
+     "pool_says": "50000000",
+     "missing_pct": 0,
+     "priced": true
+    }
+   ]
+  },
+  {
+   "pool": "Precept XLM",
+   "lends": false,
+   "accounts": 8,
+   "ordinary": {
+    "over_1": 2,
+    "over_100": 0,
+    "over_1000": 0
+   },
+   "contracts": {
+    "over_1": 2,
+    "over_100": 1,
+    "over_1000": 0
+   },
+   "plain_over_1": 2,
+   "collateral_over_1": 2,
+   "owe_nothing_over_1": 2,
+   "only_without_price": 0,
+   "usd": 447.63924726042836,
+   "contracts_usd": 438.775007831661,
+   "plain_usd": 439.085105592768,
+   "median_usd": 4.2770708338302,
+   "largest_pct": 97.57396032935262,
+   "ten_largest_pct": 100,
+   "reserves": [
+    {
+     "symbol": "USDC",
+     "counted": "4400721131",
+     "pool_says": "4400721131",
+     "missing_pct": 0,
+     "priced": true
+    },
+    {
+     "symbol": "XLM",
+     "counted": "773704755",
+     "pool_says": "773704755",
+     "missing_pct": 0,
+     "priced": true
+    }
+   ]
+  }
+ ]
+}

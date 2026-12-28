@@ -80,6 +80,12 @@ On 22 Feb 2026 a bad USTRY price let an attacker borrow about $10.87M from the Y
 | 01:35:08 | 61341139 | The YieldBlox DAO Security Council asks to take its deposit out of the pool's insurance fund |
 | 01:35:38 | 61341144 | The pool goes on ice through Blend's backstop rules, not through its admin |
 
+<!-- checked:start. scripts/proof-table.ts looks for the source of every number up to the end mark. -->
+**How much time there was in February.** The attacker took three loans in 217 seconds. Open [the replay](https://firebreak-stellar.vercel.app/#/replay), scroll down to the slider, choose "the first bad price" and drag. A stop within 327 seconds blocks all three loans, $10.87M. From 545 seconds on it blocks none. This is a reconstruction on Blend's own code. A prepared attacker is much faster: [we counted those races](RACE.md).
+
+**The same council** switched new loans at Fixed v2.1 on again, on [4 November](https://stellar.expert/explorer/public/tx/64c0d59f73b0c8fa428692347022037356cd235a6b2cee3a276a7c64009f0bbe) and [10 November 2026](https://stellar.expert/explorer/public/tx/5dd362339f74f52ecbb6415d81a072a7c4c0943127c1a8c77823559ad524bb06). The emergency stop there would take 4 of 7 signatures, so four of that council's.
+<!-- checked:end -->
+
 Five days later the lenders were paid back from outside the pool, in 514 payments: [how February ended](WHO-NEEDS-IT.md#how-february-ended).
 
 Sources: [stellarindex.io incident page](https://stellarindex.io/incidents/2026-02-22-yieldblox-pool-oracle-exploit/) and the transactions in `fixtures/yieldblox-2026-02`.

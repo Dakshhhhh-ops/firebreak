@@ -73,24 +73,29 @@ const proof = [
 const utc = (t: string) => `${day(t)}, ${t.slice(11, 16)} UTC`;
 const link = (text: string, tx: TxEntry) => `[${text}](${EXPLORER}/tx/${tx.hash})`;
 
-/** The README's first screen: the picture, then the same loans with their transactions. attackOf refuses a record in which one of them ended differently. */
-function attackBlock(d: DoorRecord): string[] {
+/** The README's first proof: the picture and the last loan. docs/PROOF.md has every loan with its transaction. attackOf refuses a record in which one of them ended differently. */
+function attackBlocks(d: DoorRecord): { short: string[]; loans: string[] } {
   const run = attackOf(d), asked = d.loans.map((l) => dollars(l.usd)), honest = dollars(run.honest.door.usd), last = run.loans.at(-1)!;
   const got = (p: 'open' | 'door') => dollars(run.loans.reduce((n, l) => n + l[p].usd, 0));
   const pool = (p: 'open' | 'door') => `[${p === 'open' ? 'Without' : 'With'} Firebreak](${EXPLORER}/contract/${d.contracts[`${p}_pool`].id})`;
-  const alt = `The same false price hits two equal lending pools. Before it, both pay an honest loan of ${honest}. At the false price the pool without Firebreak pays the attacker's loans of ${asked.join(', ')}, together ${got('open')}. The pool with Firebreak refuses all of them, so the attacker gets ${got('door')}. The last loan is transaction ${last.open.tx.hash} on the pool without it and ${last.door.tx.hash} on the pool with it.`;
-  return [
-    `<picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/img/attack-still.svg"><img src="docs/img/attack.svg" width="700" alt="${alt}"></picture>`, '',
-    `The last loan, ${asked.at(-1)}: ${link('paid', last.open.tx)} without Firebreak, ${link('refused', last.door.tx)} with it. **What still gets past the lock:** once its second price source was false too, it ${link(`paid ${dollars(run.loss.usd)}`, run.loss.tx)} for collateral worth ${dollars(Number(d.collateral) / 1e7 * d.prices.normal)}.`, '',
-    '<details><summary>Every loan with its transaction</summary>', '',
+  const alt = `The same false price hits two equal lending pools. Before it, both pay an honest loan of ${honest}. Then the pool without Firebreak pays the attacker ${got('open')} in ${asked.length} loans, and the pool with it pays ${got('door')}.`, scale = `1/${Math.round(Number(d.loans[0].february_amount) / (Number(d.loans[0].amount) / 1e7))} of February's amounts`;
+  const picture = `<picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/img/attack-still.svg"><img src="docs/img/attack.svg" width="700" alt="${alt}"></picture>`;
+  const short = [
+    picture, '',
+    `- Without the lock, the last loan, ${asked.at(-1)}, was ${link('paid', last.open.tx)}.`,
+    `- With the lock, the same loan was ${link('refused', last.door.tx)}.`,
+    `- **Two false price sources still get past it.** Then the lock ${link(`paid ${dollars(run.loss.usd)}`, run.loss.tx)} for collateral worth ${dollars(Number(d.collateral) / 1e7 * d.prices.normal)}.`, '',
+    `This is test money, at ${scale}. An explorer calls the refused loan "successful", because the lock answered "refused" and moved no money. [Our proof page](https://firebreak-stellar.vercel.app/#/proof) checks that answer against the ledger, also in January, when public servers have dropped it. [Every loan](docs/PROOF.md#the-price-door)`,
+  ];
+  const loans = [
     `| Who asks for how much | ${pool('open')} | ${pool('door')} |`, '|---|---|---|',
     `| An honest user, ${honest} at the normal price | ${link('paid', run.honest.open)} | ${link('paid', run.honest.door.tx)} |`,
     ...run.loans.map((l, i) => `| The attacker, ${asked[i]} at the false price | ${link('paid', l.open.tx)} | ${link('refused', l.door.tx)} |`),
     `| **The attacker got** | **${got('open')}** | **${got('door')}** |`,
     `| What still gets past the lock: ${dollars(run.loss.usd)} for collateral worth ${dollars(Number(d.collateral) / 1e7 * d.prices.normal)}, once its second price source is false too | not asked | **${link('paid', run.loss.tx)}** |`, '',
-    `Recorded on ${day(run.from)}, ${run.from.slice(11, 16)} to ${run.to.slice(11, 16)} UTC, on Stellar's test network, where tokens are worth nothing, at 1/${Math.round(Number(d.loans[0].february_amount) / (Number(d.loans[0].amount) / 1e7))} of February's amounts. We ${link('set the false price', run.false_price)}. No bot was running, and nobody sent a stop. "Refused" is the lock's own answer: the transaction went through and moved no money. Straight at the pool, past the lock, the same loans failed (${run.loans.map((l, i) => link(`${i + 1}`, l.straight.tx)).join(', ')}).`, '',
-    '</details>',
+    `Recorded on ${day(run.from)}, ${run.from.slice(11, 16)} to ${run.to.slice(11, 16)} UTC, on Stellar's test network, where tokens are worth nothing, at ${scale}. We ${link('set the false price', run.false_price)}. No bot was running, and nobody sent a stop. "Refused" is the lock's own answer: the transaction went through and moved no money. Straight at the pool, past the lock, the same loans failed (${run.loans.map((l, i) => link(`${i + 1}`, l.straight.tx)).join(', ')}).`,
   ];
+  return { short, loans };
 }
 
 /** Every step of the door's recorded story, also the loan it lost. */
@@ -143,6 +148,13 @@ if (!record.twins) throw new Error('testnet.json has no twins');
 
 // ---- the numbers in the sentences of the pages that most people read
 const PAGES = ['README.md', 'JUDGE.md', 'docs/WHO-NEEDS-IT.md'];
+/** Parts of other pages that are checked in the same way: what stands between their `checked` marks. */
+const PARTS = ['docs/VERIFICATION.md', 'docs/DETAILS.md'];
+function checkedPart(path: string): string {
+  const parts = [...read(path).matchAll(/<!-- checked:start[^>]*-->([^]*?)<!-- checked:end -->/g)].map((m) => m[1]);
+  if (!parts.length) throw new Error(`${path} has no part between checked marks`);
+  return parts.join('\n');
+}
 /**
  * Every one of them, worked out again from its file, in the words these pages use. A number that is not in here has no source, and the check fails.
  * No count may hold the same thing twice. Where a file does that, this takes it out again.
@@ -187,6 +199,13 @@ function facts(): string[] {
   // README.md and JUDGE.md name one pool for every loan that can't be judged
   const blent = read('eval/real-loans/verdicts.csv').split('\n').filter((l) => l.includes(',YieldBlent,borrow,')), unjudged = blent.filter((l) => l.includes(",can't be judged,")).length;
   if (unjudged !== judged["can't be judged"]) throw new Error(`eval/real-loans/verdicts.csv has ${unjudged} loans at YieldBlent that can't be judged, and results.json has ${judged["can't be judged"]} in all`);
+  const { read_at: counted, paid_back: paid, lend_today: { all: again } } = json('eval/lenders/results.json');
+  type Sizes = Record<'ordinary' | 'contracts', { over_1: number }>;
+  const { that_lend: lenders, all_15: anywhere, pools: counts } = json('packages/census/depositors/results.json') as { that_lend: Sizes; all_15: Sizes; pools: (Sizes & { pool: string; lends: boolean; largest_pct: number })[] };
+  const overOne = (s: Sizes) => (s.ordinary.over_1 + s.contracts.over_1).toLocaleString('en-US'), at = (name: string) => counts.find((p) => p.pool === name)!;
+  if (counts.filter((p) => p.lends).length !== 2) throw new Error('our pages count the lenders of two pools, and packages/census/depositors/results.json says otherwise');
+  const grid = json('eval/settings/results.json') as { settings: number; region: { without_second_source: { settings: number } }; beat_ours: { settings: number }; rows: { february_refused: number }[] };
+  if (grid.rows.some((r) => r.february_refused !== 3)) throw new Error('our pages say that every setting refuses February, and eval/settings/results.json says otherwise');
   const patch = read('examples/blend-ui/lock.patch').split('\n');
   const [, logEnds] = read('scripts/attack-log.ts').match(/ENDS_AT = '(.+?)'/)!;
   return [
@@ -194,8 +213,12 @@ function facts(): string[] {
     day(starts.first_bad_round.ts * 1000), `about ${million(borrowed)}`, `three loans in ${loan3 - loan1} seconds`, `${Math.floor((onIce - starts.first_bad_round.ts - loan3) / 60)} minutes after the last`,
     `within ${loan1 - 1} seconds blocks all three loans, ${million(borrowed)}`, `From ${loan3} seconds on it blocks none`, `${loan1} seconds before the first of the three loans`,
     `honest loan of ${dollars(run.honest.door.usd)}`, `ask each for ${dollars(door.loans[1].usd)}`, `paid ${dollars(run.loss.usd)} for collateral worth ${worth}`,
-    `${sum('attacker_won')} of ${sum('rounds')}`, 
+    `${sum('attacker_won')} of ${sum('rounds')}`, `loan of ${dollars(door.loans.at(-1)!.usd)}`,
     `${judged.loans} real loans`, `${flash.fully_repaid_in_the_same_transaction} were repaid in the same transaction`, `${unjudged} of the ${blent.length} plain loans at YieldBlent, whose price contract always answers 1 for USDC`, `${[...read('eval/model-runs/run-2-native.txt').matchAll(/ (\d+) calls, no difference/g)].reduce((n, [, calls]) => n + Number(calls), 0).toLocaleString('en-US')} more`, `all ${users.reduce((n, r) => n + r.calls, 0).toLocaleString('en-US')} calls were answered`, `lent ${dollars(users.reduce((n, r) => n + r.episodes.reduce((m, e) => m + e.short_usd, 0), 0))} that nothing covered`, `${flash.fully_repaid_in_the_same_transaction} of the ${judged.loans} were repaid in the same transaction`, `${new Date(from).getUTCDate()} to ${day(to)}`, `passed ${judged.allowed}. The other ${judged["can't be judged"]} it could not judge`,
+    `the losses of ${paid.lenders} accounts`, `below $${Math.round(paid.median_usd)}`, `${paid.largest_pct_of_money}% of the money. Another ${paid.too_small_to_be_paid} accounts`, `${paid.contracts} of the ${paid.lenders} are contracts`,
+    `At most ${again.lend_again} of the ${paid.lenders}`, `${again.lend_today} have any deposit`, `On ${day(counted)} at most ${again.lend_again} of the ${paid.lenders}, or ${again.lend_again_pct}%`, `${again.lend_today} have $1 or more in any of the 15 opened pools, ${again.only_in_yieldblox} of them only in YieldBlox`, `${again.lend_again} is an upper limit`,
+    `${overOne(lenders)} accounts have deposits of more than $1`, `${lenders.contracts.over_1} of them are contracts`, `${Math.round(at('FixedV2.1').largest_pct)}% of the deposits in the larger pool`, `In all 15 opened pools it is ${overOne(anywhere)} accounts, but ${overOne(at('FixedV2'))} of those are in Fixed V2`,
+    `${grid.settings} settings`, `${grid.region.without_second_source.settings} pass as many real loans as ours`, `${grid.beat_ours.settings} did better than ours there`,
     `Until ${day(logEnds)}`,
     `At ${share} of what lenders had`, `refused ${ceiling.requests} of ${requests}`,
     signatures, `${xlm}% of the XLM`, `${debt}% of the USDC debt`, `${Math.floor((later.to_ts - earlier.from_ts) / (365.25 * 7200))} months`,
@@ -210,7 +233,7 @@ function facts(): string[] {
     `${lockLost} in two hours instead of ${feedLost}`,
     // Not in a file of ours. Checked by hand, and each has its link or command and its row in CLAIMS.md.
     '514 payments', '27 February 2026', '59,619,554.85 XLM', '982,541.44 USDC', '13,323.03 EURC', '59,329,560.1 XLM', '22 December 2026', '24 December 2026', '$120,000', '$42,500', 'July 2026', '9 November 2026',
-    '28 December, 04:49 UTC', '4 November', '10 November 2026', '27 December 2026', '15 December 2026, 22:51 UTC', 'at most 10% a round', 'after 10 to 20 minutes', 'all 69 rounds', 'all 83 tests pass', 'all 61 mistakes', '17 claims', '17 passed, 0 failed', '5,000 sUSD', '1 recorded but not checked', '39 transactions',
+    '28 December, 08:36 UTC', '4 November', '10 November 2026', '27 December 2026', '15 December 2026, 22:51 UTC', 'at most 10% a round', 'after 10 to 20 minutes', 'all 69 rounds', 'all 83 tests pass', 'all 61 mistakes', '17 claims', '17 passed, 0 failed', '--hours 168', '5,000 sUSD', '1 recorded but not checked', '39 transactions',
     'Node 22.18', '10 to 20 seconds', 'About 5 minutes', '1 to 2 minutes', 'then 1 to 2', '15 s', '100 s', '40 more for the install', '2 to 3 minutes', '2 minutes there', '1 s', '2 s once built',
   ];
 }
@@ -226,7 +249,7 @@ function wrongNumbers(pages: string): string[] {
     if (!fact.match(/[$\d][\d.,/:]*(?<=\d)[%M]?/g)!.every((n) => claims.includes(n))) problems.push(`CLAIMS.md has no row for "${fact}"`);
     text = text.replaceAll(fact, ' ');
   }
-  return [...problems, ...(text.match(/\S*\d\S*/g) ?? []).map((n) => `${n} is in ${PAGES.join(' or ')}, and scripts/proof-table.ts knows no source for it`)];
+  return [...problems, ...(text.match(/\S*\d\S*/g) ?? []).map((n) => `${n} is in ${[...PAGES, ...PARTS].join(' or ')}, and scripts/proof-table.ts knows no source for it`)];
 }
 
 // ---- the links between our pages
@@ -256,11 +279,11 @@ function fill(text: string, name: string, lines: string[]): string {
   if (from < 0 || to < from) throw new Error(`no ${name} markers`);
   return text.slice(0, from) + [start, ...lines, end].join('\n') + text.slice(to + end.length);
 }
-const readme = read('README.md');
+const readme = read('README.md'), attack = attackBlocks(door);
 const files: Record<string, string> = {
-  'README.md': fill(readme, 'attack', attackBlock(door)),
+  'README.md': fill(readme, 'attack', attack.short),
   'docs/WHO-NEEDS-IT.md': fill(fill(read('docs/WHO-NEEDS-IT.md'), 'pools', poolsTable()), 'live', liveBlock()),
-  'docs/PROOF.md': fill(fill(fill(read('docs/PROOF.md'), 'proof', proof), 'twins', twinsBlock(record.twins)), 'door', doorBlock(door)),
+  'docs/PROOF.md': fill(fill(fill(fill(read('docs/PROOF.md'), 'loans', attack.loans), 'proof', proof), 'twins', twinsBlock(record.twins)), 'door', doorBlock(door)),
   'docs/img/attack.svg': attackPicture(door, true),
   'docs/img/attack-still.svg': attackPicture(door, false),
 };
@@ -269,13 +292,13 @@ if (process.argv.includes('--check')) {
   const left = readme.match(/\b[A-Z_]*PLACEHOLDER\b|\bTODO\b/);
   if (left) throw new Error(`README.md still contains ${left[0]}`);
   if (stale.length) throw new Error(`out of date: ${stale.join(', ')}. Run node scripts/proof-table.ts`);
-  const pages = PAGES.map(read).join('\n'), markdown = execFileSync('git', ['ls-files', '*.md'], { encoding: 'utf8' }).trim().split('\n').filter((path) => existsSync(path));
+  const pages = [...PAGES.map(read), ...PARTS.map(checkedPart)].join('\n'), markdown = execFileSync('git', ['ls-files', '*.md'], { encoding: 'utf8' }).trim().split('\n').filter((path) => existsSync(path));
   const wrong = [...wrongNumbers(pages), ...markdown.flatMap((path) => deadLinks(path, read(path)))];
   if (wrong.length) throw new Error(wrong.join('\n'));
   // The check checks itself: with one digit changed, any of the numbers must be caught, and so must a link to nowhere.
   for (const fact of facts()) if (!wrongNumbers(prose(pages).replaceAll(fact, fact.replace(/\d/, (d) => `${(+d + 1) % 10}`))).length) throw new Error(`a wrong "${fact}" would go unnoticed`);
   if (deadLinks('README.md', '[a](docs/NONE.md) [b](JUDGE.md#none) [c](JUDGE.md#judge-guide)').length !== 2) throw new Error('a dead link would go unnoticed');
-  console.log(`README.md, docs/PROOF.md and the picture match the recorded runs. Every number in ${PAGES.join(', ')} matches its source, and every link between our ${markdown.length} pages leads somewhere`);
+  console.log(`README.md, docs/PROOF.md and the picture match the recorded runs. Every number in ${PAGES.join(', ')} and in the checked parts of ${PARTS.join(' and ')} matches its source, and every link between our ${markdown.length} pages leads somewhere`);
 } else {
   for (const path of stale) writeFileSync(path, files[path]);
   console.log(stale.length ? `updated ${stale.join(', ')}` : 'nothing to update');
