@@ -3,6 +3,7 @@
 //                                                 one at a time, and puts them out again
 //   node scripts/mutants/worst-price.ts W07 W12   only these
 // First the rule's own tests, then all tests of the door. Prints one line per mistake, then the count.
+// W26 to W30 come from a reviewer who hadn't written the rule.
 import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 

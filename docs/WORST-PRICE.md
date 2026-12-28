@@ -48,7 +48,7 @@ Somebody brings 1,000 of one asset and wants the other:
 - **One false round of the judged feed holds up loans for 95 minutes.** At the deployed door it does so for that round.
 - **It refuses 6 of 158 real requests** that the deployed door lets through (3.8%), all of them new loans within 0.04% of the pool's own limit. The built contract refuses the same six on copies of both pools.
 - Whoever borrows or takes out a little more is judged on the whole position. "In step" is exact to the last unit, so an app should round down.
-- No loan passes if the decimals of feed and token together are above 36, if somebody has more than 170 million tokens with 18 decimals (as at the deployed door), or if the feed's records have more fields than the standard.
+- No loan passes if the decimals of feed and token together are above 36, if somebody brings more than 170 million tokens with 18 decimals, or if one of the 20 rounds can't be read.
 
 Demanding a full window would close the gap of a feed without a past, and stop loans about seven days a year. We didn't.
 

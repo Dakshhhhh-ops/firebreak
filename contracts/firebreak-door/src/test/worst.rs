@@ -12,7 +12,7 @@ use super::{
     *,
 };
 use firebreak_fixtures::{blnt, has_price_contract, reserve_config, ROUND_SECS};
-use soroban_sdk::token::StellarAssetClient;
+use soroban_sdk::{symbol_short, token::StellarAssetClient};
 
 /// The lock on testnet.
 const DEPLOYED: &[u8] = include_bytes!("../../../../deployments/wasm/firebreak_door.wasm");
@@ -680,9 +680,10 @@ fn a_price_of_zero_or_less_is_no_price() {
     }
 }
 
-/// A feed whose records say more than the standard asks for.
+/// A feed whose records say more than the standard asks for. Its newest price is `newest`, the
+/// others are 1, and from place `junk` on there is something else than a record.
 #[contract]
-struct Wordy;
+struct Odd;
 
 #[contracttype]
 struct Trades {
@@ -692,7 +693,12 @@ struct Trades {
 }
 
 #[contractimpl]
-impl Wordy {
+impl Odd {
+    pub fn __constructor(e: Env, newest: i128, junk: u32) {
+        let kept = e.storage().instance();
+        kept.set(&symbol_short!("kept"), &(newest, junk));
+    }
+
     pub fn decimals(_e: Env) -> u32 {
         14
     }
@@ -701,34 +707,53 @@ impl Wordy {
         ROUND_SECS as u32
     }
 
-    pub fn prices(e: Env, _asset: Asset, records: u32) -> Option<Vec<Trades>> {
+    pub fn prices(e: Env, _asset: Asset, records: u32) -> Option<Vec<Val>> {
+        let kept = e.storage().instance().get(&symbol_short!("kept"));
+        let (newest, junk): (i128, u32) = kept.unwrap();
         let mut all = Vec::new(&e);
-        for i in 0..records as u64 {
-            all.push_back(Trades {
-                price: ONE,
-                timestamp: e.ledger().timestamp() - 20 - i * ROUND_SECS,
+        for i in 0..records {
+            let round = Trades {
+                price: if i == 0 { newest } else { ONE },
+                timestamp: e.ledger().timestamp() - 20 - i as u64 * ROUND_SECS,
                 trades: 1,
+            };
+            all.push_back(if i < junk {
+                round.into_val(&e)
+            } else {
+                0u32.into_val(&e)
             });
         }
         Some(all)
     }
 }
 
-/// A LIMIT. The engine can read such a feed and the rule can't. Then nobody gets a loan, and
-/// no price is made up.
+/// More fields are fine, and the prices in such records count. The engine is content with the
+/// eleven earlier rounds before junk. The rule isn't: it doesn't go on with a shorter window.
 #[test]
-fn rounds_that_cannot_be_read_lend_nothing() {
+fn a_round_that_cannot_be_read_stops_loans() {
     for lock in [Deployed, New] {
-        let t = locked(lock);
-        let (ustry, feed) = (&t.w.ustry, t.w.e.register(Wordy, ()));
-        t.set_policy(ustry, &feed, true);
-        t.door.set_rule(ustry, &CAP, &100);
-        t.rounds(1, ONE, ONE);
-        let want = match lock {
-            Deployed => DONE,
-            New => refused(ustry, Why::CannotJudge),
-        };
-        assert_eq!(ask(&t, &t.user, &[(BORROW, &t.w.usdc, 1)]), want);
+        for (newest, junk) in [(ONE, 99), (BAD, 99), (ONE, 12), (BAD, 12), (ONE, 0)] {
+            let t = locked(lock);
+            let (ustry, feed) = (&t.w.ustry, t.w.e.register(Odd, (newest, junk)));
+            t.set_policy(ustry, &feed, true);
+            t.door.set_rule(ustry, &CAP, &100);
+            t.rounds(1, newest, newest);
+            let loan = |tokens| {
+                let list = [(SUPPLY_COLLATERAL, ustry, 100), (BORROW, &t.w.usdc, tokens)];
+                ask(&t, &t.spare, &list)
+            };
+            let unread = refused(ustry, Why::CannotJudge);
+            // What a true price allows, and then what only the false one does.
+            let want = match (lock, junk) {
+                (_, 0) => [unread.clone(), unread],
+                (New, 12) => [unread.clone(), unread],
+                (Deployed, _) if newest == BAD => [DONE, DONE],
+                (New, _) if newest == BAD => [DONE, not_covered()],
+                _ => [DONE, Err(Some(INVALID_HF))],
+            };
+            let said = [loan(60), loan(5_000)];
+            assert_eq!(said, want, "{lock:?}, newest {newest}, junk from {junk} on");
+        }
     }
 }
 
