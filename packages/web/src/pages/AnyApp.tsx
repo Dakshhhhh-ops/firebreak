@@ -35,8 +35,8 @@ export function AnyApp() {
     <div className="door thief">
       <PageHead tool="app" context="Stellar testnet">
         <h1>One line, and an app checks the price before it pays</h1>
-        <p className="lede">Two vaults lend XLM against a token. You make every price source lie, and ask both for the same loan.</p>
-        <p><strong>Unaudited, test network, used by nobody.</strong> Your attempts are public there and hold nothing about you.</p>
+        <p className="lede">For contracts that pay out by a price, such as vaults, exchanges and token sales. Here two vaults lend XLM against a token. You make every price source lie, and ask both for the same loan.</p>
+        <p><strong>Unaudited, test network, used by nobody.</strong> On 28 December 2026 we counted <a href={`${REPO}docs/WHO-READS-PRICES.md`}>116 awake contracts on Stellar's main network that rely on a price feed</a>, and 74 are no lending pools. None of them asked us. Your attempts are public there and hold nothing about you.</p>
       </PageHead>
       <section className="play" aria-label="Your attack">
         {vaults ? <>
@@ -48,10 +48,11 @@ export function AnyApp() {
         </> : <Missing file="deployments/testnet-any-app.json">The two vaults are not on the test network yet.</Missing>}
       </section>
       <section className="play" aria-labelledby="line">
-        <h2 id="line">The line that makes the difference</h2>
+        <h2 id="line">Use it in your own contract</h2>
         <pre style={{ whiteSpace: "pre-wrap", fontSize: "1.125rem" }}><code>{LINE}</code></pre>
         <p>If the price can't be trusted, the whole call fails and nothing is paid. If it can, the vault counts your token at <code>price.low</code>, the lowest price of the last 95 minutes. The line runs before every loan. Once, at the start, the app also makes its own copy of our check and sets the rule, and it owns that copy. It doesn't depend on us, and no pool's owner has to agree.</p>
-        <p><a href={`${REPO}docs/ANY-APP.md`}>How an app builds it in</a> · <a href={`${REPO}contracts/fixtures/sample-vault/src/lib.rs`}>The vault's code</a></p>
+        <p>You can start alone, today: <a href={`${REPO}docs/ANY-APP.md#start-your-own`}>copy these commands</a> into an empty folder, and a vault of your own runs on the test network. On our test feeds the check made a loan's fee 0.0011 test XLM instead of 0.0009.</p>
+        <p><a href={`${REPO}docs/ANY-APP.md`}>Ten things to know first</a> · <a href={`${REPO}contracts/fixtures/sample-vault/src/lib.rs`}>The vault's code</a> · <a href={`${REPO}contracts/fixtures/sample-sale/src/lib.rs`}>A token sale that does the same</a></p>
       </section>
       <section className="play" aria-labelledby="not">
         <h2 id="not">What it does not do</h2>
