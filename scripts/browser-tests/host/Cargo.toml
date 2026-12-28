@@ -1,0 +1,17 @@
+[package]
+name = "firebreak-browser-compare"
+description = "Repeats on Stellar's own host what the browser's stand-in did, and compares every answer and everything stored"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+serde_json = "1"
+sha2 = "0.10"
+soroban-sdk = { version = "=30.0.0", features = ["testutils"] }
+
+[profile.release]
+debug-assertions = false
+overflow-checks = true
+
+[workspace]
