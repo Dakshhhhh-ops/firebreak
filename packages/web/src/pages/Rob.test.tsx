@@ -24,7 +24,7 @@ const got = (html: string) => [...html.match(/<tr class="got">(.*?)<\/tr>/)![1].
 
 test("before the press: the two pools' names, and nothing that looks like a result", () => {
   const html = at(null);
-  for (const x of [NAMES.left, NAMES.right.replace("'", "&#x27;"), "Press the button to find out."]) expect(html).toContain(x);
+  for (const x of [NAMES.left, NAMES.right.replaceAll("'", "&#x27;"), "Press the button to find out."]) expect(html).toContain(x);
   expect(html).not.toMatch(/\/tx\/|stolen|\?<|class="moves"/);
   expect(html).toContain("you leave 1.53 sUSTRY, a test token worth $1.62. At the false price it counts as $163.32, enough for 612.49 XLM, worth $98.57.");
 });
