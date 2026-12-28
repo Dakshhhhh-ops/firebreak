@@ -2,7 +2,7 @@
 
 **Since 2020 wrong prices took $582.7 million from 57 lending protocols, in 62 cases. The same rule would have refused 16 of the 20 largest, 14 of them judged at prices we read from the chains.** By money, that is $480.0 million of $536.3 million. $216.2 million came back, half of it because one chain was wound back.
 
-This is a calculation after the fact. Nothing of ours ran on these protocols, and their teams had no part in it. It assumes that somebody had stored each price every five minutes, which outside Stellar was not so. We published [the definition](RULES.md) before we counted. One command gives every number here, offline and with nothing to install (Node 22.18 or newer):
+This is a calculation after the fact. Nothing of ours ran on these protocols, and their teams had no part in it. It assumes that somebody had stored each price every five minutes, which outside Stellar was not so. We didn't measure how many honest loans the rule would have stopped there. We published [the definition](RULES.md) before we counted. One command gives every number here, offline and with nothing to install (Node 22.18 or newer):
 
 ```sh
 node eval/attacks-elsewhere/count.ts

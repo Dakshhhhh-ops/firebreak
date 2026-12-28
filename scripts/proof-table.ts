@@ -168,7 +168,7 @@ function facts(): string[] {
   const young = all.filter((p) => p.opened >= '2026');
   if (full.some((p) => p.now.status < 2)) throw new Error('docs/WHO-NEEDS-IT.md says new loans are off in every pool whose admin has the full role, and the census says otherwise');
   const off = all.flatMap((p) => p.writes.filter((w) => w.before < 2 && w.after >= 2 && w.after < 6).map((w) => ({ ...w, holds: p.now.supplied_usd }))), by = (who: string) => off.filter((w) => w.by === who).length;
-  const other = young.filter((p) => p.group !== 'Blend v2').length, small = off.filter((w) => w.holds < 1000).length;
+  const other = young.filter((p) => p.group !== 'Blend v2').length, small = off.filter((w) => w.holds < 1000).length, ran = (code: string) => young.filter((p) => p.group === code).length;
   /** Native code and built files, from the table under "Run it yourself". The systematic search makes the same calls on both, so they count once. The random one starts from other seeds, so they add up. */
   const calls = (row: string, same: boolean) => {
     const [native, built] = [...read('docs/DOOR-ATTACKS.md').split('\n').find((l) => l.startsWith(`| ${row} |`))!.matchAll(/([\d,]+) calls/g)].map((m) => Number(m[1].replaceAll(',', '')));
@@ -190,11 +190,12 @@ function facts(): string[] {
     `within ${loan1 - 1} seconds blocks all three loans, ${million(borrowed)}`, `From ${loan3} seconds on it blocks none`, `${loan1} seconds before the first of the three loans`,
     `honest loan of ${dollars(run.honest.door.usd)}`, `ask each for ${dollars(door.loans[1].usd)}`, `paid ${dollars(run.loss.usd)} for collateral worth ${worth}`,
     `${sum('attacker_won')} of ${sum('rounds')}`, 
-    `${judged.loans} real loans`, `${flash.fully_repaid_in_the_same_transaction} were flash loans paid back in the same transaction`, `${new Date(from).getUTCDate()} to ${day(to)}`, `refused ${judged.refused}`, `could not judge ${judged["can't be judged"]} of them`,
-    `${judged.refused} would have been refused, ${judged["can't be judged"]} couldn't be judged`, `Until ${day(logEnds)}`,
+    `${judged.loans} real loans`, `${flash.fully_repaid_in_the_same_transaction} were repaid in the same transaction`, `${flash.fully_repaid_in_the_same_transaction} of the ${judged.loans} were repaid in the same transaction`, `${new Date(from).getUTCDate()} to ${day(to)}`, `passed ${judged.allowed}. The other ${judged["can't be judged"]} it could not judge`,
+    `Until ${day(logEnds)}`,
     `At ${share} of what lenders had`, `refused ${ceiling.requests} of ${requests}`,
     signatures, `${xlm}% of the XLM`, `${debt}% of the USDC debt`, `${Math.floor((later.to_ts - earlier.from_ts) / (365.25 * 7200))} months`,
     `${young.length} of the ${all.length} opened in 2026`, `${young.filter((p) => p.opened >= '2026-09-30').length} of them since 30 September`, `${other} of the ${young.length} run a fork's own code`,
+    `Of the ${all.length} opened pools we found, ${young.length} opened in 2026, ${ran('Precept')} of them on Precept's code`, `${ran('BLNT V3')} run BLNT's, and ${ran('Precept')} run Precept's`,
     `in ${all.filter((p) => p.group === 'Precept').length} of the ${all.length} pools`,
     `Since ${day(off.map((w) => w.time).sort()[0])} new loans were switched off ${off.length} times`, `switched off ${off.length} times`, `${by('admin')} times by a pool`, `${by('rule')} times by Blend`, `${small} of the ${off.length} were on pools that hold less than $1,000 today`,
     `${calls('Every kind of request, alone and in every pair', true)} systematic`, `${calls('Random calls by five people', false)} random calls`, `${found - twice} findings`, `fixed ${fixed} and left ${left - twice}`,
@@ -204,7 +205,7 @@ function facts(): string[] {
     `${lockLost} in two hours instead of ${feedLost}`,
     // Not in a file of ours. Checked by hand, and each has its link or command and its row in CLAIMS.md.
     '514 payments', '27 February 2026', '59,619,554.85 XLM', '982,541.44 USDC', '13,323.03 EURC', '59,329,560.1 XLM', '22 December 2026', '24 December 2026', '$120,000', '$42,500', 'July 2026', '9 November 2026',
-    '4 November', '10 November 2026', '27 December 2026', '15 December 2026, 22:51 UTC', 'at most 10% a round', 'after 10 to 20 minutes', 'all 69 rounds', 'version 2 of the door', 'Its 83 tests', 'all 61 mistakes', '13 claims', '13 passed, 0 failed', '5,000 sUSD', '1 recorded but not checked', '36 transactions',
+    '28 December, 01:31 UTC', '4 November', '10 November 2026', '27 December 2026', '15 December 2026, 22:51 UTC', 'at most 10% a round', 'after 10 to 20 minutes', 'all 69 rounds', 'all 83 tests pass', 'all 61 mistakes', '13 claims', '13 passed, 0 failed', '5,000 sUSD', '1 recorded but not checked', '36 transactions',
     'Node 22.18', '10 to 20 seconds', 'About 4 minutes', '75 s', '15 s', '100 s', '2 to 3 minutes', '2 minutes there', '1 s', '2 s once built',
   ];
 }

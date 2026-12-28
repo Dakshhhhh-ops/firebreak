@@ -1,15 +1,15 @@
-# Test counts and operational checks · 26 and 27 December 2026 (UTC)
+# Test counts and operational checks · 26 to 28 December 2026 (UTC)
 
-These results cover the incident journal, watcher, Resilience Lab, market evidence, risk dashboard, governance review, native adapter and the rest of the workspace. Run from the repository root on a clean checkout with the pinned Rust toolchain and Node 22.18 or newer. The table is counted from [GitHub's run of 27 December](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52187906709) on Linux. The operational checks ran on Windows with Rust 1.100.1, Stellar CLI 30.0.1 and Node 24.
+These results cover the incident journal, watcher, Resilience Lab, market evidence, risk dashboard, governance review, native adapter and the rest of the workspace. Run from the repository root on a clean checkout with the pinned Rust toolchain and Node 22.18 or newer. The table is counted from [GitHub's run of 28 December](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52195392647) on Linux. The operational checks ran on Windows with Rust 1.100.1, Stellar CLI 30.0.1 and Node 24.
 
 | Suite | Passed | Other |
 |---|---:|---|
 | Rust workspace | 386 | Two are ignored on purpose: one sends a testnet transaction, one needs the price contract of BLNT Fixed and runs in [second pool](https://github.com/Dakshhhhh-ops/firebreak/actions/workflows/second-pool.yml) |
 | Studies in eval | 24 | Their saved results are what their saved data gives |
 | TypeScript SDK | 66 | Type check passed |
-| Pool census | 58 | Type check passed |
-| Web | 108 | Type check and production build passed |
-| Total | 642 | Zero test failures |
+| Pool census | 62 | Type check passed |
+| Web | 112 | Type check and production build passed |
+| Total | 650 | Zero test failures |
 
 Of the Rust tests, 83 are the price door's and 70 the switch's. The operational checks below are from 26 December. Six adapter tests and one governance review test also passed against compiled Soroban WASM. Each test counts once in the workspace total. The browser checks, offline demo and read-only RPC checks are separate. Rust formatting and Clippy with warnings denied both passed.
 

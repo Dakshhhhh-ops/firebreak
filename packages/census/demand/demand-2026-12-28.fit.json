@@ -35,7 +35,7 @@
    "lock": "none",
    "why": "Nobody can sign for its admin any more, so nothing can be installed there.",
    "checks": "Nothing.",
-   "signatures": "Nobody can sign."
+   "signatures": "We don't list them for this pool."
   },
   {
    "name": "Precept USPC",
@@ -74,7 +74,7 @@
    "lock": "door",
    "why": "It runs Blend's own code. Its admin has every right, which the lock needs. New loans are off there today, so the lock would matter once they are on again.",
    "checks": "New loans, and collateral that people in debt take out.",
-   "signatures": "2 of 3 signatures."
+   "signatures": "We don't list them for this pool."
   },
   {
    "name": "YieldBloxV2",
@@ -87,7 +87,7 @@
    "lock": "door",
    "why": "It runs Blend's own code. Its admin has every right, which the lock needs. New loans are off there today, so the lock would matter once they are on again.",
    "checks": "New loans, and collateral that people in debt take out.",
-   "signatures": "A vote of its governor, about 168 hours."
+   "signatures": "We don't list them for this pool."
   },
   {
    "name": "YieldBlent",
@@ -113,7 +113,7 @@
    "lock": "door",
    "why": "It runs Blend's own code. Its admin has every right, which the lock needs. New loans are off there today, so the lock would matter once they are on again.",
    "checks": "New loans, and collateral that people in debt take out.",
-   "signatures": "1 signature."
+   "signatures": "We don't list them for this pool."
   },
   {
    "name": "Precept XLM",
@@ -139,7 +139,7 @@
    "lock": "door",
    "why": "It runs Blend's own code. Its admin has every right, which the lock needs. New loans are off there today, so the lock would matter once they are on again.",
    "checks": "New loans, and collateral that people in debt take out.",
-   "signatures": "1 signature."
+   "signatures": "We don't list them for this pool."
   },
   {
    "name": "Precept deJAAA",

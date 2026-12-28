@@ -64,7 +64,7 @@ export function demandMarkdown(s: DemandSnapshot): string {
     ...changeTable(changes), '',
     '- **Undone:** a later change gave back what this one took away, or closed again what this one opened.',
     '- **Signatures:** the different keys that signed, on the transaction or on an authorization inside it. "Not listed" means that we leave the number out for that pool.',
-    '- **YieldBloxV2 votes.** Its admin has been a governor contract since 2025, so the two admin changes of 2026 were decided by a vote. Their one signature belongs to whoever carried the vote out.', '',
+    '- **YieldBloxV2 votes.** Its admin has been a governor contract since 2025, so the two admin changes of 2026 were decided by a vote.', '',
     ...scheduled.flatMap((p) => [
       `## ${p.name}: opened and closed by the clock`, '',
       `[A public script](${COVER_SCRIPT}) names this small pool and opens and closes it by New York trading hours. The changes match those hours, so all ${statusChanges(p).length} are listed here and not counted above. Status when read: ${statusText(p.now.status)}, ${usd(p.now.supplied_usd)} supplied.`, '',

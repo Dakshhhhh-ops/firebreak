@@ -1,6 +1,6 @@
 # Ten days of real loans, judged
 
-**912 real loans: 0 would have been refused, 38 couldn't be judged.**
+**912 real loans: the price check would have passed 874. The other 38 it could not judge, and the lock would refuse those.**
 
 This is our own recomputation from public on-chain data, and the teams behind these pools had no part in it. One command gives every result on this page, offline and with nothing to install (Node 22.18 or newer):
 

@@ -21,7 +21,6 @@
     "install_route": "none",
     "admin_code": null,
     "signers": null,
-    "vote_hours": null,
     "supplied_usd": 7892261.94223691,
     "borrowed_usd": 56406.69877156496,
     "not_priced": [],
@@ -40,7 +39,7 @@
      "called": [
       "CDSYOAVXFY7SM5S64IZPPPYB4GVGGLMQVFREPSQQEZVIWXX5R23G4QSU.deploy"
      ],
-     "signatures": 1,
+     "signatures": null,
      "restored": false,
      "previous": null
     },
@@ -55,7 +54,7 @@
      "called": [
       "CAJJZSGMMM3PD7N33TAPHGBUGTB43OC73HVIK2L2G6BNGGGYOSSYBXBD.set_status"
      ],
-     "signatures": 1,
+     "signatures": null,
      "restored": false,
      "previous": 56615475
     },
@@ -70,7 +69,7 @@
      "called": [
       "CAJJZSGMMM3PD7N33TAPHGBUGTB43OC73HVIK2L2G6BNGGGYOSSYBXBD.update_status"
      ],
-     "signatures": 1,
+     "signatures": null,
      "restored": false,
      "previous": 56615483
     },
@@ -85,7 +84,7 @@
      "called": [
       "CB3RZXVPG36QWNQZ35NWEIBT4GHPMFFRZXE5PFZB4JT4JZB72V3QZVAA.a"
      ],
-     "signatures": 1,
+     "signatures": null,
      "restored": false,
      "previous": 56660701
     },
@@ -100,7 +99,7 @@
      "called": [
       "CB3RZXVPG36QWNQZ35NWEIBT4GHPMFFRZXE5PFZB4JT4JZB72V3QZVAA.a"
      ],
-     "signatures": 1,
+     "signatures": null,
      "restored": false,
      "previous": 61438368
     },
@@ -115,7 +114,7 @@
      "called": [
       "CB3RZXVPG36QWNQZ35NWEIBT4GHPMFFRZXE5PFZB4JT4JZB72V3QZVAA.a"
      ],
-     "signatures": 1,
+     "signatures": null,
      "restored": false,
      "previous": 61441385
     },
@@ -130,7 +129,7 @@
      "called": [
       "CB3RZXVPG36QWNQZ35NWEIBT4GHPMFFRZXE5PFZB4JT4JZB72V3QZVAA.a"
      ],
-     "signatures": 1,
+     "signatures": null,
      "restored": false,
      "previous": 61441899
     },
@@ -145,7 +144,7 @@
      "called": [
       "CB3RZXVPG36QWNQZ35NWEIBT4GHPMFFRZXE5PFZB4JT4JZB72V3QZVAA.a"
      ],
-     "signatures": 1,
+     "signatures": null,
      "restored": false,
      "previous": 61442258
     },
@@ -160,7 +159,7 @@
      "called": [
       "CB3RZXVPG36QWNQZ35NWEIBT4GHPMFFRZXE5PFZB4JT4JZB72V3QZVAA.a"
      ],
-     "signatures": 1,
+     "signatures": null,
      "restored": false,
      "previous": 61443722
     },
@@ -175,7 +174,7 @@
      "called": [
       "CB3RZXVPG36QWNQZ35NWEIBT4GHPMFFRZXE5PFZB4JT4JZB72V3QZVAA.a"
      ],
-     "signatures": 1,
+     "signatures": null,
      "restored": false,
      "previous": 61443724
     },
@@ -190,7 +189,7 @@
      "called": [
       "CB3RZXVPG36QWNQZ35NWEIBT4GHPMFFRZXE5PFZB4JT4JZB72V3QZVAA.a"
      ],
-     "signatures": 1,
+     "signatures": null,
      "restored": false,
      "previous": 61443731
     },
@@ -205,7 +204,7 @@
      "called": [
       "CB3RZXVPG36QWNQZ35NWEIBT4GHPMFFRZXE5PFZB4JT4JZB72V3QZVAA.a"
      ],
-     "signatures": 1,
+     "signatures": null,
      "restored": false,
      "previous": 61452933
     },
@@ -220,7 +219,7 @@
      "called": [
       "CB3RZXVPG36QWNQZ35NWEIBT4GHPMFFRZXE5PFZB4JT4JZB72V3QZVAA.a"
      ],
-     "signatures": 1,
+     "signatures": null,
      "restored": false,
      "previous": 61482054
     },
@@ -235,7 +234,7 @@
      "called": [
       "CB3RZXVPG36QWNQZ35NWEIBT4GHPMFFRZXE5PFZB4JT4JZB72V3QZVAA.a"
      ],
-     "signatures": 1,
+     "signatures": null,
      "restored": false,
      "previous": 61488233
     },
@@ -250,7 +249,7 @@
      "called": [
       "CB3RZXVPG36QWNQZ35NWEIBT4GHPMFFRZXE5PFZB4JT4JZB72V3QZVAA.a"
      ],
-     "signatures": 1,
+     "signatures": null,
      "restored": false,
      "previous": 61499826
     },
@@ -265,7 +264,7 @@
      "called": [
       "CB3RZXVPG36QWNQZ35NWEIBT4GHPMFFRZXE5PFZB4JT4JZB72V3QZVAA.a"
      ],
-     "signatures": 1,
+     "signatures": null,
      "restored": false,
      "previous": 61501036
     },
@@ -280,7 +279,7 @@
      "called": [
       "CB3RZXVPG36QWNQZ35NWEIBT4GHPMFFRZXE5PFZB4JT4JZB72V3QZVAA.a"
      ],
-     "signatures": 1,
+     "signatures": null,
      "restored": false,
      "previous": 61501044
     },
@@ -295,7 +294,7 @@
      "called": [
       "CB3RZXVPG36QWNQZ35NWEIBT4GHPMFFRZXE5PFZB4JT4JZB72V3QZVAA.a"
      ],
-     "signatures": 1,
+     "signatures": null,
      "restored": false,
      "previous": 61501160
     },
@@ -310,7 +309,7 @@
      "called": [
       "CB3RZXVPG36QWNQZ35NWEIBT4GHPMFFRZXE5PFZB4JT4JZB72V3QZVAA.a"
      ],
-     "signatures": 1,
+     "signatures": null,
      "restored": false,
      "previous": 61501266
     },
@@ -325,7 +324,7 @@
      "called": [
       "CAJJZSGMMM3PD7N33TAPHGBUGTB43OC73HVIK2L2G6BNGGGYOSSYBXBD.update_status"
      ],
-     "signatures": 1,
+     "signatures": null,
      "restored": false,
      "previous": 61501424
     },
@@ -340,7 +339,7 @@
      "called": [
       "CAJJZSGMMM3PD7N33TAPHGBUGTB43OC73HVIK2L2G6BNGGGYOSSYBXBD.update_status"
      ],
-     "signatures": 1,
+     "signatures": null,
      "restored": false,
      "previous": 61962028
     },
@@ -355,7 +354,7 @@
      "called": [
       "CAJJZSGMMM3PD7N33TAPHGBUGTB43OC73HVIK2L2G6BNGGGYOSSYBXBD.update_status"
      ],
-     "signatures": 2,
+     "signatures": null,
      "restored": false,
      "previous": 64432715
     }
@@ -375,7 +374,6 @@
      "signers": 7,
      "needed": 4
     },
-    "vote_hours": null,
     "supplied_usd": 107051948.41397871,
     "borrowed_usd": 23913139.63124804,
     "not_priced": [],
@@ -546,7 +544,6 @@
     "install_route": "governor-vote",
     "admin_code": null,
     "signers": null,
-    "vote_hours": 168,
     "supplied_usd": 113385.90703454902,
     "borrowed_usd": 35220.1434914755,
     "not_priced": [],
@@ -565,7 +562,7 @@
      "called": [
       "CDSYOAVXFY7SM5S64IZPPPYB4GVGGLMQVFREPSQQEZVIWXX5R23G4QSU.deploy"
      ],
-     "signatures": 4,
+     "signatures": null,
      "restored": false,
      "previous": null
     },
@@ -580,7 +577,7 @@
      "called": [
       "CCCCIQSDILITHMM7PBSLVDT5MISSY7R26MNZXCX4H7J5JQ5FPIYOGYFS.set_status"
      ],
-     "signatures": 4,
+     "signatures": null,
      "restored": false,
      "previous": 56658268
     },
@@ -595,7 +592,7 @@
      "called": [
       "CCCCIQSDILITHMM7PBSLVDT5MISSY7R26MNZXCX4H7J5JQ5FPIYOGYFS.update_status"
      ],
-     "signatures": 1,
+     "signatures": null,
      "restored": false,
      "previous": 56660444
     },
@@ -610,7 +607,7 @@
      "called": [
       "CCCCIQSDILITHMM7PBSLVDT5MISSY7R26MNZXCX4H7J5JQ5FPIYOGYFS.update_status"
      ],
-     "signatures": 1,
+     "signatures": null,
      "restored": false,
      "previous": 56660649
     },
@@ -625,7 +622,7 @@
      "called": [
       "CANSYFVMIP7JVYEZQ463Y2I2VLEVNLDJJ4QNZTDBGLOOGKURPTW4A6FQ.execute"
      ],
-     "signatures": 1,
+     "signatures": null,
      "restored": false,
      "previous": 56660719
     },
@@ -640,7 +637,7 @@
      "called": [
       "CCCCIQSDILITHMM7PBSLVDT5MISSY7R26MNZXCX4H7J5JQ5FPIYOGYFS.update_status"
      ],
-     "signatures": 1,
+     "signatures": null,
      "restored": false,
      "previous": 56781928
     },
@@ -655,7 +652,7 @@
      "called": [
       "CCCCIQSDILITHMM7PBSLVDT5MISSY7R26MNZXCX4H7J5JQ5FPIYOGYFS.update_status"
      ],
-     "signatures": 1,
+     "signatures": null,
      "restored": false,
      "previous": 61341144
     },
@@ -670,7 +667,7 @@
      "called": [
       "CANSYFVMIP7JVYEZQ463Y2I2VLEVNLDJJ4QNZTDBGLOOGKURPTW4A6FQ.execute"
      ],
-     "signatures": 1,
+     "signatures": null,
      "restored": false,
      "previous": 61343065
     },
@@ -685,7 +682,7 @@
      "called": [
       "CANSYFVMIP7JVYEZQ463Y2I2VLEVNLDJJ4QNZTDBGLOOGKURPTW4A6FQ.execute"
      ],
-     "signatures": 1,
+     "signatures": null,
      "restored": false,
      "previous": 61466043
     },
@@ -700,7 +697,7 @@
      "called": [
       "CCCCIQSDILITHMM7PBSLVDT5MISSY7R26MNZXCX4H7J5JQ5FPIYOGYFS.update_status"
      ],
-     "signatures": 1,
+     "signatures": null,
      "restored": false,
      "previous": 62610412
     },
@@ -715,7 +712,7 @@
      "called": [
       "CANSYFVMIP7JVYEZQ463Y2I2VLEVNLDJJ4QNZTDBGLOOGKURPTW4A6FQ.execute"
      ],
-     "signatures": 1,
+     "signatures": null,
      "restored": false,
      "previous": 63175421
     },
@@ -730,7 +727,7 @@
      "called": [
       "CCCCIQSDILITHMM7PBSLVDT5MISSY7R26MNZXCX4H7J5JQ5FPIYOGYFS.update_status"
      ],
-     "signatures": 1,
+     "signatures": null,
      "restored": false,
      "previous": 64281086
     }
@@ -746,11 +743,7 @@
     "admin_type": "account",
     "install_route": "admin-key",
     "admin_code": null,
-    "signers": {
-     "signers": 3,
-     "needed": 2
-    },
-    "vote_hours": null,
+    "signers": null,
     "supplied_usd": 190101.39991599685,
     "borrowed_usd": 188.8339801,
     "not_priced": [],
@@ -769,7 +762,7 @@
      "called": [
       "CDSYOAVXFY7SM5S64IZPPPYB4GVGGLMQVFREPSQQEZVIWXX5R23G4QSU.deploy"
      ],
-     "signatures": 1,
+     "signatures": null,
      "restored": false,
      "previous": null
     },
@@ -784,7 +777,7 @@
      "called": [
       "CAE7QVOMBLZ53CDRGK3UNRRHG5EZ5NQA7HHTFASEMYBWHG6MDFZTYHXC.set_status"
      ],
-     "signatures": 1,
+     "signatures": null,
      "restored": false,
      "previous": 56875363
     },
@@ -799,7 +792,7 @@
      "called": [
       "CAE7QVOMBLZ53CDRGK3UNRRHG5EZ5NQA7HHTFASEMYBWHG6MDFZTYHXC.update_pool"
      ],
-     "signatures": 1,
+     "signatures": null,
      "restored": false,
      "previous": 57282978
     },
@@ -814,7 +807,7 @@
      "called": [
       "CAE7QVOMBLZ53CDRGK3UNRRHG5EZ5NQA7HHTFASEMYBWHG6MDFZTYHXC.accept_admin"
      ],
-     "signatures": 2,
+     "signatures": null,
      "restored": false,
      "previous": 57820364
     },
@@ -829,7 +822,7 @@
      "called": [
       "CAE7QVOMBLZ53CDRGK3UNRRHG5EZ5NQA7HHTFASEMYBWHG6MDFZTYHXC.set_status"
      ],
-     "signatures": 2,
+     "signatures": null,
      "restored": false,
      "previous": 60905658
     },
@@ -844,7 +837,7 @@
      "called": [
       "CAE7QVOMBLZ53CDRGK3UNRRHG5EZ5NQA7HHTFASEMYBWHG6MDFZTYHXC.set_status"
      ],
-     "signatures": 2,
+     "signatures": null,
      "restored": false,
      "previous": 61366176
     },
@@ -859,7 +852,7 @@
      "called": [
       "CAE7QVOMBLZ53CDRGK3UNRRHG5EZ5NQA7HHTFASEMYBWHG6MDFZTYHXC.claim"
      ],
-     "signatures": 1,
+     "signatures": null,
      "restored": true,
      "previous": null
     }
@@ -875,11 +868,7 @@
     "admin_type": "account",
     "install_route": "admin-key",
     "admin_code": null,
-    "signers": {
-     "signers": 1,
-     "needed": 1
-    },
-    "vote_hours": null,
+    "signers": null,
     "supplied_usd": 308.5994444019427,
     "borrowed_usd": 0,
     "not_priced": [
@@ -902,7 +891,7 @@
      "called": [
       "CDSYOAVXFY7SM5S64IZPPPYB4GVGGLMQVFREPSQQEZVIWXX5R23G4QSU.deploy"
      ],
-     "signatures": 1,
+     "signatures": null,
      "restored": false,
      "previous": null
     },
@@ -917,7 +906,7 @@
      "called": [
       "CBYOBT7ZCCLQCBUYYIABZLSEGDPEUWXCUXQTZYOG3YBDR7U357D5ZIRF.set_status"
      ],
-     "signatures": 1,
+     "signatures": null,
      "restored": false,
      "previous": 57992199
     },
@@ -932,7 +921,7 @@
      "called": [
       "CBYOBT7ZCCLQCBUYYIABZLSEGDPEUWXCUXQTZYOG3YBDR7U357D5ZIRF.set_status"
      ],
-     "signatures": 1,
+     "signatures": null,
      "restored": false,
      "previous": 57992339
     },
@@ -947,7 +936,7 @@
      "called": [
       "CBYOBT7ZCCLQCBUYYIABZLSEGDPEUWXCUXQTZYOG3YBDR7U357D5ZIRF.set_status"
      ],
-     "signatures": 1,
+     "signatures": null,
      "restored": false,
      "previous": 57993278
     },
@@ -962,7 +951,7 @@
      "called": [
       "CBYOBT7ZCCLQCBUYYIABZLSEGDPEUWXCUXQTZYOG3YBDR7U357D5ZIRF.update_status"
      ],
-     "signatures": 1,
+     "signatures": null,
      "restored": false,
      "previous": 61430486
     },
@@ -977,7 +966,7 @@
      "called": [
       "CBYOBT7ZCCLQCBUYYIABZLSEGDPEUWXCUXQTZYOG3YBDR7U357D5ZIRF.submit"
      ],
-     "signatures": 1,
+     "signatures": null,
      "restored": true,
      "previous": null
     }
@@ -993,11 +982,7 @@
     "admin_type": "account",
     "install_route": "admin-key",
     "admin_code": null,
-    "signers": {
-     "signers": 1,
-     "needed": 1
-    },
-    "vote_hours": null,
+    "signers": null,
     "supplied_usd": 13913.402356800778,
     "borrowed_usd": 1205.6903701441386,
     "not_priced": [],
@@ -1016,7 +1001,7 @@
      "called": [
       "CDSYOAVXFY7SM5S64IZPPPYB4GVGGLMQVFREPSQQEZVIWXX5R23G4QSU.deploy"
      ],
-     "signatures": 1,
+     "signatures": null,
      "restored": false,
      "previous": null
     },
@@ -1031,7 +1016,7 @@
      "called": [
       "CDMAVJPFXPADND3YRL4BSM3AKZWCTFMX27GLLXCML3PD62HEQS5FPVAI.set_status"
      ],
-     "signatures": 1,
+     "signatures": null,
      "restored": false,
      "previous": 60001490
     },
@@ -1046,7 +1031,7 @@
      "called": [
       "CDMAVJPFXPADND3YRL4BSM3AKZWCTFMX27GLLXCML3PD62HEQS5FPVAI.update_status"
      ],
-     "signatures": 1,
+     "signatures": null,
      "restored": false,
      "previous": 60032710
     },
@@ -1061,7 +1046,7 @@
      "called": [
       "CDMAVJPFXPADND3YRL4BSM3AKZWCTFMX27GLLXCML3PD62HEQS5FPVAI.set_status"
      ],
-     "signatures": 1,
+     "signatures": null,
      "restored": false,
      "previous": 60032753
     },
@@ -1076,7 +1061,7 @@
      "called": [
       "CBMERS7MJHO6TGKUVWWU34ZSKWCFOWPG2ZCIRIT75IC3YDWBIPBMV5LB.report"
      ],
-     "signatures": 1,
+     "signatures": null,
      "restored": true,
      "previous": null
     }
@@ -1093,7 +1078,6 @@
     "install_route": "unclear",
     "admin_code": "ce84b965f3fdbf4ff9ea4c28813a7a30d6dd65c69d0d1bc19834d907a5e0d27b",
     "signers": null,
-    "vote_hours": null,
     "supplied_usd": 10,
     "borrowed_usd": 0,
     "not_priced": [],
@@ -1159,7 +1143,6 @@
     "install_route": "unclear",
     "admin_code": "74d5899a70b7184ea9ed6b9f2de5d7483cb141c7c78977cdd3956594dd2570d1",
     "signers": null,
-    "vote_hours": null,
     "supplied_usd": 532510.60164674,
     "borrowed_usd": 316271.12849485746,
     "not_priced": [],
@@ -2530,7 +2513,6 @@
     "install_route": "admin-key",
     "admin_code": null,
     "signers": null,
-    "vote_hours": null,
     "supplied_usd": 37281.603402114146,
     "borrowed_usd": 11130.088636431112,
     "not_priced": [],
@@ -3346,7 +3328,6 @@
     "install_route": "unclear",
     "admin_code": "c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1",
     "signers": null,
-    "vote_hours": null,
     "supplied_usd": 0,
     "borrowed_usd": 0,
     "not_priced": [],
@@ -3427,7 +3408,6 @@
     "install_route": "unclear",
     "admin_code": "c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1",
     "signers": null,
-    "vote_hours": null,
     "supplied_usd": 148.72513090374403,
     "borrowed_usd": 4.234388472065279,
     "not_priced": [],
@@ -3538,7 +3518,6 @@
     "install_route": "admin-key",
     "admin_code": null,
     "signers": null,
-    "vote_hours": null,
     "supplied_usd": 13.5218020750632,
     "borrowed_usd": 0,
     "not_priced": [],
@@ -3649,7 +3628,6 @@
     "install_route": "admin-key",
     "admin_code": null,
     "signers": null,
-    "vote_hours": null,
     "supplied_usd": 6287403.416041923,
     "borrowed_usd": 2747293.752272059,
     "not_priced": [],
@@ -3730,7 +3708,6 @@
     "install_route": "unclear",
     "admin_code": "c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1",
     "signers": null,
-    "vote_hours": null,
     "supplied_usd": 1.5656236,
     "borrowed_usd": 0,
     "not_priced": [],
@@ -3811,7 +3788,6 @@
     "install_route": "unclear",
     "admin_code": "c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1",
     "signers": null,
-    "vote_hours": null,
     "supplied_usd": 447.6866554981695,
     "borrowed_usd": 5.6147090729088,
     "not_priced": [],
@@ -3922,7 +3898,6 @@
     "install_route": "unclear",
     "admin_code": "db025cf4badff632cae84c30328b3671057179895537ad94973c41038eb8b86a",
     "signers": null,
-    "vote_hours": null,
     "supplied_usd": 69.55327588994615,
     "borrowed_usd": 37.6649504,
     "not_priced": [],
