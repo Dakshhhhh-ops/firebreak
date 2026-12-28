@@ -26,6 +26,7 @@ The [README](../README.md) is the short version. You need the pages below only f
 | Which second price source? | [eval/second-sources/README.md](../eval/second-sources/README.md) |
 | What if every price source lies at once? | [WORST-PRICE.md](WORST-PRICE.md), and [what that rule costs](../eval/worst-price/README.md) |
 | What would it do to the two pools that lend? | [REHEARSAL.md](REHEARSAL.md) |
+| My app or script pays out by a price. How do I ask your rule first? | [USE-IT.md, four ways](USE-IT.md) |
 | My app borrows from a pool. What changes? | [DOOR.md, for an app](DOOR.md#for-an-app), and [our library](../packages/adapter/README.md) |
 
 **How it was tested**
