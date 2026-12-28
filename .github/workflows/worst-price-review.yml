@@ -47,3 +47,28 @@ jobs:
       - name: The limit at a factor of 100%
         if: ${{ !cancelled() && matrix.pool == 'blend-v2' }}
         run: cargo test --locked -p firebreak-door --features worst-price a_factor_of_100 -- --nocapture
+
+  # Two mistakes that nobody planted: a bad debt bought through the door needs no box. Do the builder's tests notice?
+  mistakes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - run: |
+          lock=contracts/firebreak-switch/src/lib.rs
+          t() { cargo test --locked -p firebreak-switch -p firebreak-door --features boxes,worst-price --lib -- "$@" 2>&1; }
+          t boxes > /dev/null || true # compiles
+          cp $lock right.rs
+          for m in 'only(&\[0, 1, 2, 3, 5, 9\])|only(\&[0, 1, 2, 3, 5, 7, 9])' 'only(&\[0, 1, 2, 5, 9\]);|only(\&[0, 1, 2, 5, 7, 9]);'; do
+            sed "s/${m%%|*}/${m##*|}/" right.rs > $lock
+            ! cmp -s right.rs $lock
+            diff right.rs $lock | grep '^>'
+            t boxes --skip review > theirs || true
+            echo "the builder's tests: $(grep -E '^test result' theirs || echo 'did not run')"; grep -E 'FAILED$|^error' theirs || true
+            t boxes::review > mine || true
+            echo "the review's tests: $(grep -E '^test result' mine || echo 'did not run')"; grep -E 'FAILED$|^error' mine || true
+          done
+          cp right.rs $lock

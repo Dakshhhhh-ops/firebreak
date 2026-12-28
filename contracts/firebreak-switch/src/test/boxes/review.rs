@@ -60,7 +60,7 @@ fn buy(t: &T, kind: u32, fund: &Address, percent: i128) -> Vec<pool::Request> {
 }
 
 /// Who takes over a bad debt is paid by the insurance fund. The payment has to end up with
-/// the user, because the box has no way to pass it on.
+/// the user, at the latest with `collect`.
 #[test]
 fn the_payment_for_a_bad_debt_reaches_the_user() {
     let left = both().map(|t| {
@@ -68,7 +68,10 @@ fn the_payment_for_a_bad_debt_reaches_the_user() {
         let (fund, token) = fund(&t);
         let user = Account::new(e, 3, &[usdc, ustry, xlm, &token], 10_000 * UNIT);
         let b = open(&t, &user.address);
-        b.submit(&t.requests(&[(SUPPLY_COLLATERAL, xlm, 500)]));
+        let own = t.requests(&[(SUPPLY_COLLATERAL, xlm, 500)]);
+        b.submit(&own);
+        let me = &user.address;
+        assert_eq!(answer(t.door.try_submit(me, me, me, &own)), DONE);
 
         // USTRY really loses 95%, `t.user` is liquidated and half of the debt is left over.
         let low = ONE / 20;
@@ -87,10 +90,16 @@ fn the_payment_for_a_bad_debt_reaches_the_user() {
             .new_auction(&1, &fund, &debt, &vec![e, token.clone()], &100);
         e.ledger().with_mut(|l| l.sequence_number += 101);
 
+        // Through the door it needs the box, like a loan.
+        let beside = t
+            .door
+            .try_submit(me, me, me, &buy(&t, FILL_BAD_DEBT, &fund, 100));
+        assert_eq!(answer(beside), NO_BOX);
         let had = t.w.balance(&user.address, &token);
         b.submit(&buy(&t, FILL_BAD_DEBT, &fund, 100));
         let p = look(&t, &b.address, &user.address).0;
         assert_eq!(p.liabilities.len(), 1);
+        b.collect(&token);
         let to_the_user = t.w.balance(&user.address, &token) - had;
         let left = t.w.balance(&b.address, &token);
         std::println!(
@@ -126,6 +135,7 @@ fn the_interest_that_a_box_buys_reaches_the_user() {
         let b = open(&t, &t.user.address);
         let had = t.w.balance(&t.user.address, usdc);
         b.submit_direct(&buy(&t, FILL_INTEREST, &fund, 100));
+        b.collect(usdc);
         let to_the_user = t.w.balance(&t.user.address, usdc) - had;
         let left = t.w.balance(&b.address, usdc);
         std::println!("interest, rest {rest}: {to_the_user} to the user, {left} in the box");
@@ -192,13 +202,12 @@ fn a_token_inside_an_open_call_moves_nothing_else() {
         assert!(now.0 > ours.0 && now.0 - ours.0 <= 10 * UNIT && now.1 == ours.1);
         assert_eq!(t.w.status(), rest);
 
-        // Afterwards some of the same calls work, so they were aimed right.
+        // Afterwards some of the same calls work, so they were aimed right. All of them in
+        // one transaction are too much for the network, which doesn't matter here.
+        e.cost_estimate().disable_resource_limits();
         sly.go();
         let last = sly.runs().last().unwrap();
-        std::println!(
-            "rest {rest}: {} calls inside, {last} work outside",
-            runs.len()
-        );
+        std::println!("rest {rest}: {last} calls work outside");
         assert!(last > 0);
         e.mock_all_auths();
     }
