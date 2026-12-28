@@ -21,6 +21,7 @@ The [README](../README.md) is the short version. You need the pages below only f
 | Who needs it, and does it fit my open pool? | [WHO-NEEDS-IT.md](WHO-NEEDS-IT.md) |
 | How does it work, and what are all its limits? | [DOOR.md](DOOR.md) |
 | Isn't a better price feed enough? | [WHY-NOT-A-FEED.md](WHY-NOT-A-FEED.md) |
+| Who else on Stellar relies on a price feed? | [WHO-READS-PRICES.md](WHO-READS-PRICES.md) |
 | Which second price source? | [eval/second-sources/README.md](../eval/second-sources/README.md) |
 | What if every price source lies at once? | [WORST-PRICE.md](WORST-PRICE.md), and [what that rule costs](../eval/worst-price/README.md) |
 | What would it do to the two pools that lend? | [REHEARSAL.md](REHEARSAL.md) |

@@ -1149,6 +1149,7 @@ version = "0.1.0"
 dependencies = [
  "firebreak-core",
  "firebreak-fixtures",
+ "firebreak-policy",
  "soroban-sdk",
  "thin-market-oracle",
 ]
