@@ -2,10 +2,12 @@
 
 One source, two builds on the test network:
 
-| Lock | Build | sha256 of the file |
-|---|---|---|
-| **Today's lock**, with the [worst-price rule](WORST-PRICE.md) | the default | `3e0ff529015fca53573815474d3d32b165a6ea1f4dc243ae728419adb7429926` |
-| The first lock, without that rule. When both price sources tell the same lie, it pays | `--no-default-features` | `4da09276caaa09cb7599554218168c3f63124e42116e318f81f9c4a0534442c1` |
+| Lock | Build | sha256 of the file | Address, in the pools of the [public log](https://github.com/Dakshhhhh-ops/firebreak/tree/worst-price-log) |
+|---|---|---|---|
+| **Today's lock**, with the [worst-price rule](WORST-PRICE.md) | the default | `3e0ff529015fca53573815474d3d32b165a6ea1f4dc243ae728419adb7429926` | `CCANNQ2T2MVGUECRWHTW5DVNBUA3MQVW27JS74OMSSHKXWIW2HIWQR6B` |
+| The first lock, without that rule. When both price sources tell the same lie, it pays | `--no-default-features` | `4da09276caaa09cb7599554218168c3f63124e42116e318f81f9c4a0534442c1` | `CDWJGBDW2GOEYVARZ7Z2MPBU2KE52XAESBU7NRQXU5T4EEB6TV3A6QT6` |
+
+Every pool has a lock of its own, with the same code. `new-pool.ts` and the site put in the first row's.
 
 **A separate, optional product.** It is not part of the emergency stop. The stop never holds back a withdrawal. The lock does: in a pool that uses it, people in debt need this contract to withdraw collateral. It has not been audited, and no mainnet pool uses it.
 
@@ -246,7 +248,7 @@ It is the same lock, to the byte. It has not been audited, it runs on the test n
   - **`min_history` should be 18.** It says how many of the 19 earlier prices have to be there before the lock judges. The engine takes any number from 1 to 19. With 9, ten false prices in a row were enough in our test when ten or more earlier ones were missing, with 18 it took 19 ([the table](WORST-PRICE.md#rounds-that-are-missing)).
   - **The collateral factor has to be below 100%.** The next point says why.
 
-  Only our tools look at them. `new-pool.ts --plan` refuses both, the first unless you add `--accept-short-history`. `pool-test.ts` refuses the second and warns about the first. Whoever calls the contracts without these tools gets no warning. Anybody can read both numbers on the network: `policy` on the engine, and `get_reserve` on the pool.
+  Only our tools look at them. `new-pool.ts --plan` refuses both, the first unless you add `--accept-short-history`. `pool-test.ts` refuses the second and warns about the first. Whoever calls the contracts without these tools gets no warning, so a pool team has to check both numbers itself. Anybody can read both numbers on the network: `policy` on the engine, and `get_reserve` on the pool.
 - **Never set a collateral factor of 100% with the lock.** Then a high enough false price of the pool's own source lets anybody borrow, straight at the pool and through the lock. The second source, the ceiling and [the worst-price rule](WORST-PRICE.md) don't stop it. The more tokens somebody brings, the lower that price can be: with 100,000 of them it was about 17 quintillion dollars each. At 75% and 99% the same prices got nothing. The lock doesn't look at this number, neither at `install` nor at `set_rule`. **So before you install it on a pool that is already open, check the factor of every asset.** The highest we found on mainnet was 95%, on [27 December 2026](../packages/census/snapshots/census-2026-12-27.json). `new-pool.ts` refuses 100%. The test is [`collateral_that_counts_in_full_opens_the_pool`](../contracts/firebreak-door/src/test/attacks.rs).
 - **Very large amounts of a token with 18 decimals don't fit.** With more than 170 million such tokens in one position the lock's arithmetic fails, and that person can only repay everything and leave. Stellar's own assets have 7 decimals and don't get there.
 - **Anybody can use up the ceiling** and block others for one to two hours, for little more than fees ([above](#using-it-up-on-purpose)).
