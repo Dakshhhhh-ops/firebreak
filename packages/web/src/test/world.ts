@@ -36,6 +36,9 @@ export type Answer =
   | { ok: false; by: "lock"; why: number }
   /** The number of a contract's error. Up to 99 the lock's, from 1200 the pool's. Null: failed without a number. */
   | { ok: false; by: "error"; why: number | null };
+const REASON: Record<number, string> = { 1: "no rule", 2: "the price is abnormal", 3: "the price can't be judged", 4: "no second source", 5: "the pool uses another price", 6: "the engine failed" };
+const ERROR: Record<number, string> = { 1: "not in charge", 2: "over the ceiling", 8: "not covered at the worst price", 1205: "the pool's own limit", 1224: "the pool is shut" };
+export const say = (a: Answer) => (a.ok ? "it went through" : a.by === "lock" ? `refused: ${REASON[a.why] ?? a.why}` : `refused: ${a.why === null ? "failed without a number" : (ERROR[a.why] ?? `error ${a.why}`)}`);
 
 export class World {
   readonly host: Host;

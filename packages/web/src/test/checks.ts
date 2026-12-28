@@ -1,15 +1,12 @@
 // The tests that a visitor runs against a lock with a mistake in it. Each says what has to be true, tries it with random numbers, and
 // answers with what went wrong, or with null. None of them knows which mistake was planted.
 import { attempt, between, KINDS, market, price, type Random, random, series, spread, units, walk, whole, worth } from "./attack.ts";
-import { type Answer, BORROW, BRING, DEBTOR, END_AUCTION, type Feed, LIQUIDATE, LIMIT, REPAY, type Settings, STANDING, TAKE_OUT, THIEF, type Token, UNIT, type World } from "./world.ts";
+import { type Answer, BORROW, BRING, DEBTOR, END_AUCTION, type Feed, LIQUIDATE, LIMIT, REPAY, say, type Settings, STANDING, TAKE_OUT, THIEF, type Token, UNIT, type World } from "./world.ts";
 
 export interface Check { id: string; name: string; run: (w: World, r: Random, s: Settings, at: [seed: number, n: number]) => string | null }
 const RATE = 10n ** 12n, SEVEN = 10n ** 7n;
 const up = (a: bigint, b: bigint, c: bigint) => (a * b + c - 1n) / c;
 
-const REASON: Record<number, string> = { 1: "no rule", 2: "the price is abnormal", 3: "the price can't be judged", 4: "no second source", 5: "the pool uses another price", 6: "the engine failed" };
-const ERROR: Record<number, string> = { 1: "not in charge", 2: "over the ceiling", 8: "not covered at the worst price", 1205: "the pool's own limit", 1224: "the pool is shut" };
-export const say = (a: Answer) => (a.ok ? "it went through" : a.by === "lock" ? `refused: ${REASON[a.why] ?? a.why}` : `refused: ${a.why === null ? "failed without a number" : (ERROR[a.why] ?? `error ${a.why}`)}`);
 const same = (a: Answer, b: string) => (b === "ok" ? a.ok : !a.ok && `${a.by}${a.why}` === b);
 /** Null if the answer is the one that is right here. */
 const want = (what: string, a: Answer, b: string) => (same(a, b) ? null : `${what}: ${say(a)}`);

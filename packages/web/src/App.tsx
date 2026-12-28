@@ -10,6 +10,7 @@ const pages: Record<string, { name: string; title: string; experiment?: true; Pa
   stop: { name: "Emergency stop", title: "The emergency stop", Page: lazy(() => import("./pages/Stop").then((m) => ({ default: m.Stop }))) },
   live: { name: "Live", title: "Live testnet pool", Page: lazy(() => import("./pages/Live").then((m) => ({ default: m.Live }))) },
   proof: { name: "Proof", title: "Check our claims yourself", Page: lazy(() => import("./pages/Proof").then((m) => ({ default: m.Proof }))) },
+  test: { name: "Run our tests", title: "Run our tests in your browser", Page: lazy(() => import("./pages/Test").then((m) => ({ default: m.Test }))) },
   replay: { name: "Replay", title: "YieldBlox replay", Page: lazy(() => import("./pages/Home").then(m => ({ default: m.Home }))) },
   policy: { name: "Policy", title: "Try a policy", Page: lazy(() => import("./pages/Policy").then((m) => ({ default: m.Policy }))) },
   evidence: { name: "Evidence", title: "Evidence", Page: lazy(() => import("./pages/Evidence").then((m) => ({ default: m.Evidence }))) },

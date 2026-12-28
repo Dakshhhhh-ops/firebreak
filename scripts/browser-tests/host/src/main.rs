@@ -115,6 +115,8 @@ struct World {
     ids: HashMap<String, String>,
     names: HashMap<String, String>,
     people: std::vec::Vec<String>,
+    /// What the host said about the last call that failed.
+    last: String,
     marks: HashMap<u64, (soroban_ledger_snapshot::LedgerSnapshot, u64)>,
     codes: BTreeMap<&'static str, std::vec::Vec<u8>>,
 }
@@ -153,6 +155,7 @@ impl World {
             ids: HashMap::new(),
             names: HashMap::new(),
             people,
+            last: String::new(),
             marks: HashMap::new(),
             codes,
         };
@@ -359,12 +362,14 @@ impl World {
         if exact {
             e.mock_all_auths_allowing_non_root_auth();
         }
+        self.last = format!("{said:?}");
         match said {
             Ok(Ok(v)) => {
                 if !exact && asked.iter().any(|a| !signers.contains(&a.as_str())) {
                     self.marks.insert(u64::MAX, (before.unwrap(), 0));
                     self.copy(u64::MAX);
-                    return "not signed".into();
+                    self.last = "somebody did not sign".into();
+                    return "failed".into();
                 }
                 format!("ok {}", self.show(&ScVal::try_from_val(&e, &v).unwrap()))
             }
@@ -460,7 +465,7 @@ fn main() {
             if answer != s[5].as_str().unwrap() || hash != s[6].as_str().unwrap() {
                 wrong += 1;
                 if differ.len() < 20 {
-                    differ.push(json!({ "case": case["case"], "call": format!("{id} {func}"), "stand_in": s[5], "stellar": answer, "stored": if hash == s[6].as_str().unwrap() { "the same" } else { "different" } }));
+                    differ.push(json!({ "case": case["case"], "call": format!("{id} {func}"), "stand_in": s[5], "stellar": answer, "host": w.last, "stored": if hash == s[6].as_str().unwrap() { "the same" } else { "different" } }));
                 }
                 if show {
                     eprintln!("{}\n{}", case["case"], all.join("\n"));

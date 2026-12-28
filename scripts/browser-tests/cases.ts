@@ -39,7 +39,8 @@ class Recorder extends Host {
     else this.steps.push(['add', id, id === ID.lock ? 'lock' : id === ID.engine ? 'engine' : 'pool']);
   }
   override mark() { const m = super.mark(); if (!this.inside) this.steps.push(['mark', m]); return m; }
-  override rollback(m: number) { super.rollback(m); if (!this.inside) this.steps.push(['back', m]); }
+  /** The other side goes back to the time and the prices of that moment too, so they are told again. */
+  override rollback(m: number) { super.rollback(m); if (this.inside) return; this.steps.push(['back', m]); this.told.clear(); this.at = ''; }
   override write(id: string, k: V, v: V | undefined, type = 1) {
     if (!this.inside) this.steps.push(['mint', id, (k as Obj).s, String(amount(v) - amount(this.read(id, k)))]);
     super.write(id, k, v, type);
@@ -70,7 +71,7 @@ class Recorder extends Host {
       step.push(`ok ${keyOf(v)}`);
       return v;
     } catch (e) {
-      if (e instanceof HostError) step.push(e.type === 0 ? `error ${e.code}` : e.type === 9 ? 'not signed' : 'failed');
+      if (e instanceof HostError) step.push(e.type === 0 ? `error ${e.code}` : 'failed');
       throw e;
     } finally {
       this.inside = false;

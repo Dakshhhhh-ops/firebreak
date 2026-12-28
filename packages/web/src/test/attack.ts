@@ -105,7 +105,7 @@ export function attempt(w: World, seed: number, n: number): Result {
   switch (kind) {
     case "one": {
       const t: Token = r() < 0.7 ? "collateral" : "loan", good = t === "collateral", factor = r() < 0.85 === good ? up : 1 / up, k = whole(r, 1, 40);
-      const lie = m.feed({ [t]: (p, i) => (i < k ? p * factor : p) }), honest = m.feed({}, noise);
+      const lie = m.feed({ [t]: (p: number, i: number) => (i < k ? p * factor : p) }), honest = m.feed({}, noise);
       if (r() < 0.75) both(lie, honest); else both(honest, lie);
       break;
     }

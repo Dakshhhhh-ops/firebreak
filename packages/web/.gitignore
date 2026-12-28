@@ -3,3 +3,5 @@ dist/
 src/generated/
 public/history/
 .output/
+public/contracts/engine.wasm
+public/contracts/pool.wasm

@@ -1,10 +1,10 @@
 // Copies the repo's data files into src/generated and public/history, reduced to what the pages need.
 // Runs before dev, test and build. A missing file becomes null, and the page then says so.
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { fileURLToPath } from "node:url";
-import { xdr } from "@stellar/stellar-sdk";
+import { Networks, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
 import { loadEvidence } from "../../../scripts/evidence.ts";
 import { reducePoolLog } from "./pool-log.mjs";
 import { countRace } from "./race-counts.mjs";
@@ -12,6 +12,7 @@ import { countRace } from "./race-counts.mjs";
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 const out = fileURLToPath(new URL("../src/generated/", import.meta.url));
 const history = fileURLToPath(new URL("../public/history/", import.meta.url));
+const contracts = fileURLToPath(new URL("../public/contracts/", import.meta.url));
 for (const d of [out, history]) {
   rmSync(d, { recursive: true, force: true });
   mkdirSync(d, { recursive: true });
@@ -51,6 +52,7 @@ write("deployment", json("deployments/testnet.json"));
 write("story", { ...await storyFacts(), needs: await whoNeedsIt() });
 write("door", withoutBuilding("deployments/testnet-door.json"));
 write("lockresults", lockResults());
+write("receipts", receipts());
 write("worst", worstRecord());
 write("visitors", withoutBuilding("deployments/testnet-worst-visitors.json"));
 write("always", withoutBuilding("deployments/testnet-worst-always.json"));
@@ -65,6 +67,9 @@ write("history", packHistory());
 write("incident", incident());
 write("demand", demand());
 write("numbers", json("eval/numbers.json"));
+// The page "Run our tests" takes the contract files from the network. These are for when it doesn't answer.
+copyFileSync(`${root}deployments/wasm/firebreak_policy.wasm`, `${contracts}engine.wasm`);
+copyFileSync(`${root}vendor/blend-v2/pool.wasm`, `${contracts}pool.wasm`);
 
 /** How often pools stopped new loans. The .md is made from the .json next to it, and a test in packages/census compares the two. */
 function demand() {
@@ -124,13 +129,13 @@ function withoutBuilding(file) {
 /** The same loan at the lock without the worst-price rule and at the one with it, and the loss that is left. */
 function worstRecord() {
   const d = json("deployments/testnet-worst-price.json");
-  return d?.story ? { contracts: d.contracts, story: { finished_at: d.story.finished_at, steps: d.story.steps.filter((s) => s.attack || s.step.startsWith("A LOSS")) } } : null;
+  return d?.story ? { accounts: d.accounts, contracts: d.contracts, loans: d.loans, story: { finished_at: d.story.finished_at, steps: d.story.steps.filter((s) => s.attack || s.step.startsWith("A LOSS")) } } : null;
 }
 
-/** What February's largest loan returned and moved: without the lock, with it, and when both price sources were false. The proof page compares it with the network's hash. */
+/** What February's largest loan returned and moved: without the lock, with it, and when both price sources were false. Then the same for the loans that the old and the new lock paid. The proof page compares it with the network's hash. */
 function lockResults() {
   const d = json("deployments/testnet-door.json"), last = d && d.loans.length - 1, pools = d && ["open_pool", "door"].map((n) => d.contracts[n].id);
-  const steps = d?.story?.steps.filter((s) => (s.loan === last && pools.includes(s.tx.on)) || s.step.startsWith("A LOSS"));
+  const steps = d?.story?.steps.filter((s) => (s.loan === last && pools.includes(s.tx.on)) || s.step.startsWith("A LOSS")).concat(worstRecord()?.story.steps.filter((s) => s.tx.ok) ?? []);
   const saved = steps && loadEvidence(`${root}deployments/evidence`);
   return steps ? Object.fromEntries(steps.map(({ tx: { hash } }) => {
     const { operations, sorobanMeta } = xdr.TransactionMeta.fromXDR(saved.get(hash).resultMetaXdr, "base64").v4;
@@ -253,4 +258,15 @@ function packHistory() {
       return { name: a.name, pool: a.pool, file, rounds: n, bytes: packed.length };
     }),
   };
+}
+
+/** Every recorded transaction of the test network: who sent it, in which ledger, whether it worked, and a hash of what was signed and of the result. The page "Run our tests" compares them with Stellar's servers. */
+function receipts() {
+  if (!existsSync(`${root}deployments/evidence`)) return null;
+  const sources = [], txs = [...loadEvidence(`${root}deployments/evidence`).values()].map((e) => {
+    const { source } = TransactionBuilder.fromXDR(e.envelopeXdr, Networks.TESTNET);
+    if (!sources.includes(source)) sources.push(source);
+    return [e.hash, sources.indexOf(source), e.ledger, e.status === "SUCCESS" ? 1 : 0, createHash("sha256").update(e.envelopeXdr + e.resultXdr).digest("hex").slice(0, 16)];
+  });
+  return { sources, txs };
 }

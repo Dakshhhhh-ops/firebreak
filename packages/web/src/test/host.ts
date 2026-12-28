@@ -151,7 +151,7 @@ export class Host {
 
   /** `code` runs as it is. A `Native` is played by the page. */
   add(id: string, code: WebAssembly.Module | Native) {
-    const native = typeof code === "function" ? code : null;
+    const native = typeof code === "function" ? (code as Native) : null;
     const c: Contract = { id, native, module: native ? null : (code as WebAssembly.Module), exports: {}, memory: null, bytes: new Uint8Array(0), view: new DataView(new ArrayBuffer(0)), failed: 0, fixed: 0, texts: new Map() };
     if (c.module) {
       // A function that this file doesn't have stops everything here, before anything runs. It never gets a made-up answer.
