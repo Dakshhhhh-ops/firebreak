@@ -57,13 +57,19 @@ type Kind = 'chromium' | 'firefox' | 'iphone';
 const desk = { viewport: { width: 1280, height: 800 } };
 const KINDS = { chromium: { type: chromium, screen: desk }, firefox: { type: firefox, screen: desk }, iphone: { type: webkit, screen: devices['iPhone 15'] } };
 
+/** What axe-core can't judge by itself, such as text on a picture. Printed for a person to look at, never counted as fine. */
+const unsure = new Set<string>();
 /** With axe-core, by the rules of WCAG 2.2, levels A and AA, and axe's own advice. */
 async function barriers(page: Page): Promise<Omit<Finding, 'page' | 'seen'>[]> {
   await page.evaluate(axe.source);
   const found = await page.evaluate(() => (window as never as { axe: typeof axe }).axe.run(document, {
-    resultTypes: ['violations'], runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'],
-  }).then((r) => r.violations.flatMap((v) => v.nodes.map((n) => ({ check: `axe: ${v.id}`, impact: n.impact ?? 'minor', what: v.help, where: `${n.target.join(' ')} ${n.any[0]?.message ?? ''}` })))));
-  return found;
+    resultTypes: ['violations', 'incomplete'], runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'],
+  }).then((r) => ({
+    unsure: r.incomplete.flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.target.join(' ')} ${n.any[0]?.message ?? ''}`)),
+    found: r.violations.flatMap((v) => v.nodes.map((n) => ({ check: `axe: ${v.id}`, impact: n.impact ?? 'minor', what: v.help, where: `${n.target.join(' ')} ${n.any[0]?.message ?? ''}` }))),
+  })));
+  for (const u of found.unsure) unsure.add(u);
+  return found.found;
 }
 const words = (page: Page) => page.locator('main').innerText();
 /** Pictures one after the other. What a visitor without a wish for less motion sees moving must stand still here. Text that changes is news, not motion. */
@@ -213,6 +219,7 @@ if (command === 'faults') {
   const found = (await visit(jobs, recording ? 1 : Number(process.env.AT_ONCE ?? 4))).flat();
   for (const impact of ['critical', 'serious', 'moderate', 'minor']) for (const f of found.filter((g) => g.impact === impact)) say(`- **${impact}** ${f.page} (${f.seen}): ${f.check}, ${f.what}: \`${f.where.replace(/\s+/g, ' ').slice(0, 260)}\``);
   say(`\n${pages.length} pages, ${jobs.length} visits: ${['critical', 'serious', 'moderate', 'minor'].map((i) => `${found.filter((f) => f.impact === i).length} ${i}`).join(', ')}. ${Math.round((Date.now() - at) / 1000)} s`);
+  if (unsure.size) say(`\naxe-core can't judge ${unsure.size} places, so a person has to:\n${[...unsure].map((k) => `    ${k.replace(/\s+/g, ' ').slice(0, 250)}`).join('\n')}`);
   if (unsaved.size) say(`\nNo saved answer for ${unsaved.size} requests, so those parts were seen without data:\n${[...unsaved].map((k) => `    ${k}`).join('\n')}`);
   writeFileSync(join(OUT, 'pages.json'), JSON.stringify(found, null, 1) + '\n');
   if (recording) writeFileSync(ANSWERS, gzipSync(JSON.stringify(saved), { level: 9 }));

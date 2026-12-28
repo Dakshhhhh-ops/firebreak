@@ -231,7 +231,7 @@ details dt { font-weight: 700; margin-top: 0.5rem; }
   nav a { font-size: 0.875rem; }
   .verdict { grid-template-columns: 1fr; gap: 0.75rem; }
   .said { min-height: 4.35em; margin-bottom: 0.25rem; }
-  .duel { border-spacing: 0.375rem 0; margin: 0 -0.375rem; width: calc(100% + 0.75rem); font-size: 0.875rem; }
+  .duel { border-spacing: 0.375rem 0; margin: 0 0 0 -0.375rem; width: calc(100% + 0.75rem); font-size: 0.875rem; }
   .duel th, .duel td { padding: 0.3rem 0.5rem; height: 3.75rem; }
   .duel thead > tr > * { font-size: 0.9375rem; }
   .duel .mono { display: block; margin: 0; }
