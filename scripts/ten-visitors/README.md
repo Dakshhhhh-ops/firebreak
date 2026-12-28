@@ -109,3 +109,38 @@ The logs of all rounds are in [scripts/ten-visitors/runs](runs). This counts one
 **What is not like real life.** The ten share two internet addresses, so a server that limits each address may turn them away sooner than ten people. Eight of the ten read the main network from another public server than usual, because other programs of ours need that one. WebKit is Safari's engine, not Safari.
 
 Every run is published, also the bad ones.
+
+## Every page, for everybody
+
+[pages.ts](pages.ts) opens every page of the site, also the two that nothing links to, in three browser engines: Chromium, Firefox, and WebKit, the engine of Safari, with an iPhone's size and touch. It runs [on GitHub](../../.github/workflows/pages.yml) at every push to main, against a copy of the site built there. It looks at five things:
+
+- Accessibility, with [axe-core](https://github.com/dequelabs/axe-core): WCAG 2.2, levels A and AA, and axe's own advice.
+- The keyboard alone, in Chromium and Firefox: every link and button is reached and marked, nothing holds the visitor, and the main button works.
+- No scrolling sideways at 360 pixels, with every folded part open.
+- Nothing moves if the visitor has asked for less motion.
+- No error in the console.
+
+Then it plants eight faults, one at a time, and fails if it misses one. Stellar's servers are answered from [a file](answers.json.gz), so a busy network can't fail the check.
+
+| 28 December 2026 | Critical | Serious | Moderate | Minor |
+|---|---|---|---|---|
+| [First run, 12:03 UTC](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52290855150), without Firefox | 9 | 406 | 1 | 2 |
+| [After the repairs, 12:49 UTC](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52298422685), with Firefox | 0 | 0 | 0 | 0 |
+
+The nine critical ones were faults of the check itself: it could not take a picture of a very long page, and it did not see what some buttons do. Of the serious ones, 370 had one cause: links to the block explorer had a name for screen readers without the text that is on the screen. Another 35 were two pages that became too wide on a phone when a folded part was opened, one of them by 939 pixels. The last one was a drawing difference that nobody can see. Firefox then showed five pages that were 2 pixels too wide.
+
+axe-core could not judge the contrast of about 65 places, where something lies behind the text. So we measured every visible text of the twelve pages once in Chromium, at two widths, against the pixels behind it. The lowest contrast was 4.55 to 1, and 4.5 is needed.
+
+**Not checked:** a real iPhone, Safari itself, a screen reader, and the pages after a finished attack, because the saved answers can't lend money.
+
+**Speed.** [lighthouse.ts](lighthouse.ts) measures the five main pages with Lighthouse 13.9.1 as an emulated phone, three runs each, on the same copy, whose files are not compressed. Lowest value first, then all three.
+
+| Page | Performance before | Performance after | Accessibility, both times | Best practices, both times | SEO before | SEO after |
+|---|---|---|---|---|---|---|
+| overview | **100** (100, 100, 100) | **73** (73, 100, 100) | **100** (100, 100, 100) | **100** (100, 100, 100) | **91** (91, 91, 91) | **100** (100, 100, 100) |
+| door | **78** (78, 78, 78) | **90** (90, 91, 92) | **100** (100, 100, 100) | **100** (100, 100, 100) | **91** (91, 91, 91) | **100** (100, 100, 100) |
+| check | **86** (86, 86, 86) | **94** (94, 94, 94) | **100** (100, 100, 100) | **100** (100, 100, 100) | **91** (91, 91, 91) | **100** (100, 100, 100) |
+| live | **73** (73, 74, 74) | **86** (86, 88, 86) | **100** (100, 100, 100) | **100** (100, 100, 100) | **91** (91, 91, 91) | **100** (100, 100, 100) |
+| proof | **85** (85, 86, 85) | **94** (94, 94, 94) | **100** (100, 100, 100) | **100** (100, 100, 100) | **91** (91, 91, 91) | **100** (100, 100, 100) |
+
+[Before](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52294740134), [after](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52296634389). The 73 of the start page came from the very first load on that machine, whose processor was busy for 1.7 seconds. The two changes: the foot of the page no longer jumps while a page loads, and there is a robots.txt.

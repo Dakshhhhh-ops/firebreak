@@ -8,9 +8,9 @@ import { join } from 'node:path';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import axe from 'axe-core';
 import { chromium, devices, firefox, webkit, type Page, type Route } from 'playwright';
+import { sleep } from '../../packages/sdk/src/index.ts';
 import { callOf } from '../lib.ts';
 import { cutOrCovered, stops } from './in-page.ts';
-import { sleep } from './visitors.ts';
 
 const SITE = process.env.SITE ?? 'http://localhost:4173', OUT = process.env.OUT ?? 'out', ANSWERS = join(import.meta.dirname, 'answers.json.gz');
 if (!/^http:\/\/(localhost|127\.0\.0\.1):/.test(SITE)) throw new Error('only a copy of the site on this machine');
