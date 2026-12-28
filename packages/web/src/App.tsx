@@ -13,7 +13,7 @@ const pages: Record<string, { name: string; title: string; experiment?: true; Pa
   open: { name: "Open your own pool", title: "Open your own pool", Page: lazy(() => import("./pages/Own").then((m) => ({ default: m.Own }))) },
   door: { name: "How it works", title: "How the lock works", Page: lazy(() => import("./pages/Door").then((m) => ({ default: m.Door }))) },
   check: { name: "Use it", title: "Test or check a pool", Page: lazy(() => import("./pages/Check").then((m) => ({ default: m.Check }))) },
-  plan: { name: "Plan a pool", title: "Plan a pool", Page: lazy(() => import("./pages/Plan").then((m) => ({ default: m.Plan }))) },
+  plan: { name: "Plan a pool", title: "Plan a pool", Page: lazy(() => import("./pages/Plan").then((m) => ({ default: ({ arg }: { arg: string }) => <m.Plan key={arg} arg={arg} /> }))) },
   price: { name: "Check a price", title: "Is the price your app reads fit to use now?", Page: lazy(() => import("./pages/Price").then((m) => ({ default: m.Price }))) },
   app: { name: "For any app", title: "The price check for any app", Page: lazy(() => import("./pages/AnyApp").then((m) => ({ default: m.AnyApp }))) },
   copy: { name: "Copy of a real pool", title: "Try a false price on a copy of a real pool", Page: lazy(() => import("./pages/RealCopy").then((m) => ({ default: m.RealCopy }))) },
@@ -33,7 +33,12 @@ const pages: Record<string, { name: string; title: string; experiment?: true; Pa
 const stops = stopsOn(Object.keys(pages)), more = moreOn(Object.keys(pages));
 /** Five questions of a newcomer. All other pages are in the menu. */
 const NAV = ["run", "door", "limits", "proof", "check"];
-const MENU = [...new Set(["overview", ...NAV.slice(0, 1), ...[...stops, ...more].map((s) => s.page).filter((p) => !NAV.includes(p)), ...NAV, "earlier"])];
+const GROUPS: [name: string, pages: string[]][] = [
+  ["The lock", ["overview", "run", "plan", "open", "rob", "copy", "door", "limits"]],
+  ["Also usable alone", ["check", "price", "app"]],
+  ["Behind it", ["proof", "test", "famous", "earlier"]],
+];
+const MENU = GROUPS.flatMap(([, keys]) => keys);
 /** What belongs to our first try, the emergency stop. The page "Earlier versions" links to it. */
 const OLDER = Object.keys(pages).filter((k) => !MENU.includes(k) && !pages[k].experiment);
 const decode = (s: string) => {
@@ -116,7 +121,7 @@ export function App() {
             <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="m3 6 5 5 5-5" stroke="currentColor" strokeWidth="1.6" fill="none"/></svg>
           </button>
           <div id="all-pages" hidden={!menu}>
-            {menu && MENU.map(link)}
+            {menu && GROUPS.map(([name, keys]) => <div key={name} role="group" aria-label={name}><p aria-hidden="true">{name}</p>{keys.map(link)}</div>)}
           </div>
         </nav>
         <a className="pool-link" aria-current={key === "run" ? "page" : undefined} href="#/run">Run it yourself</a>

@@ -55,11 +55,31 @@ At the two pools that lend today it would check new loans only, and [we tell the
 
 **Doesn't Reflector limit jumps now?** Yes. Since 22 December 2026, by its public code, a price moves [by at most 10% a round](https://github.com/reflector-network/reflector-node/commit/cb138a3). So February's single jump is less likely, though we don't know if every feed has that limit. In [our test](../eval/second-sources/README.md#a-feed-that-climbs-and-two-that-climb-together) a false price climbed at that pace, and a pool without the lock still paid too much after 10 to 20 minutes. The lock with an honest second price refused all 69 rounds. If both sources climb together, it pays too, up to its limit per hour.
 
-**Who pays?** Nobody yet. For the lock of a new pool the network would keep [about 235 XLM, or $27](NEW-POOL.md#what-it-costs), in the first year. Blend's insurance and an audit come on top. Nobody has paid for the audit.
+**Who pays?** Nobody yet. For the lock of a new pool the network would keep [about 235 XLM, or $27](NEW-POOL.md#what-it-costs), in the first year. We measured that with our older lock. Today's file is larger, so expect about 11 XLM more a year. Blend's insurance and an audit come on top. Nobody has paid for the audit.
 
 **Why not wait for an audit?** Do wait, with real money. But test your plan now: that touches no pool, and the price source can't be changed later.
 
 **What comes before real money?** The owner's agreement, because the lock needs the pool's admin role. An outside audit, a second price for each token, and a change in every app that borrows there.
+
+## What would prove us wrong
+
+We have no user and no income, and we name no price. This is what the choice looks like for the team that opens a pool:
+
+| | Without the lock | With the lock |
+|---|---|---|
+| When every price source lies for a short time | The pool lends against the false price | It refuses, in our test with a complete price history |
+| When the lie lasts, or climbs slowly | It lends too much | It lends too much too, up to its limit per hour |
+| What the network keeps | Nothing more | About 235 XLM in the first year, measured with our older lock. About 11 XLM more a year with today's |
+| Each loan | As now | About 0.02 US cents more, measured on the test network |
+| What else it takes | Nothing | An audit, the pool's admin role, and a change in every app. Some honest loans are refused |
+
+Any of these would prove us wrong:
+
+- **Pool teams find a feed with three sources enough.** Then they need our test, not our lock.
+- **Apps won't send their loans through the lock.** Then nobody can borrow at such a pool.
+- **Nobody pays for the audit.** Then the lock stays on the test network.
+
+We don't know yet which of these is true. We asked in public, and [by 01:14 UTC on 28 December 2026 nobody had answered](WHO-NEEDS-IT.md#what-nobody-has-said-yes-to).
 
 ## Ask from your app
 

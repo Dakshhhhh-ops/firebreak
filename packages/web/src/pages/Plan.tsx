@@ -35,7 +35,7 @@ const FACTOR = { min: 10, max: 98, step: 1 };
 
 interface Form { coll: string; debt: string; c_factor: number; kind: Kind; limit: number }
 const form = (coll: string, c_factor: number, kind: Kind): Form => ({ coll, debt: "USDC", c_factor, kind, limit: LIMITS[kind] });
-const EXAMPLES: [string, Form][] = [
+export const EXAMPLES: [string, Form][] = [
   ["Dollar token, one source", form("PYUSD", 90, "one")],
   ["Volatile token, jump limit", form("XRP", 70, "jump")],
   ["Euro token, three sources", form("EURC", 90, "three")],
@@ -82,8 +82,9 @@ export function advice(s: Setup, all: Partial<Record<Kind, Answer>>, use: number
   return { title: "Start with a median of three sources. It may be all you need", body: <><p>Against one lying source it does as much as our lock, and your app doesn't have to change.</p><p>Our lock adds something when every source lies at once{after ? `: the lie has to last ${after} prices in a row instead of ${all.three!.all.at(-1)?.rounds ?? 1}` : ""}. It turns away honest people who borrow all of their limit: {refusedAt(mine, 100).words} of 1,000. At {STOP}% it is {refusedAt(mine, STOP).words}, so let your app stop there. Every app has to send its loans through the lock. {alone}</p></> };
 }
 
-export function Plan() {
-  const [f, setForm] = useState<Form>(EXAMPLES[0][1]);
+/** "#/plan/three" opens the page with the example that reads its prices that way. */
+export function Plan({ arg = "" }: { arg?: string }) {
+  const [f, setForm] = useState<Form>((EXAMPLES.find(([, x]) => x.kind === arg) ?? EXAMPLES[0])[1]);
   const [done, setDone] = useState<{ of: string; answers: Partial<Record<Kind, Answer>>; secs?: number }>({ of: "", answers: {} });
   const [use, setUse] = useState(STOP);
   const [error, setError] = useState<string | null>(null);
@@ -180,6 +181,10 @@ export function Plan() {
           <p><strong>The price moves too suddenly for that:</strong> {listed(data.others.jumps)}.</p>
           <p>Any other token isn't in our records.{data.thorough && " The thorough test above takes every token, because it uses prices of its own."}</p>
         </details>
+      </Section>
+      <Section id="after" title="See the lock at work">
+        <p>Open a pool on the test network with our lock in charge, and try to rob it. Do that whatever our advice above says: you may not need the lock. That pool uses our own settings, not the ones you picked here.</p>
+        <p><a className="button next" href="#/open">Next: open a pool with the lock</a></p>
       </Section>
     </div>
   );

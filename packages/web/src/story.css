@@ -18,6 +18,7 @@
 #all-pages { max-height:75vh; overflow:auto; position:absolute; right:0; top:calc(100% - 6px); padding:10px 24px; background:#202022; border:1px solid #48474c; border-radius:8px; width:240px; box-shadow:0 20px 44px #0005; }
 #all-pages a { display:block; }
 #all-pages p { margin-top:8px; padding:12px 0 4px; border-top:1px solid #48474c; font-size:.8125rem; color:#aaa8b0; }
+#all-pages div:first-child p { margin-top:0; padding-top:4px; border-top:0; }
 @media(min-width:961px) {
   .pool-link,#all-pages :is([href="#/overview"],[href="#/run"],[href="#/door"],[href="#/limits"],[href="#/proof"],[href="#/check"]) { display:none; }
 }
