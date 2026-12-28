@@ -387,7 +387,7 @@ async function links(folder: string) {
   const bad: string[] = [], outside = [...all.keys()].filter((h) => /^https?:/.test(h)), inside = [...all.keys()].filter((h) => h.startsWith('#')), files = [...all.keys()].filter((h) => h.startsWith('/'));
   const get = async (url: string) => {
     for (let i = 1; ; i++) {
-      const status = await fetch(url, { signal: AbortSignal.timeout(20_000), headers: url.startsWith(SITE) ? {} : { 'user-agent': 'Mozilla/5.0 (link check)' } }).then((r) => r.status, () => 0);
+      const status = await fetch(url, { signal: AbortSignal.timeout(20_000), headers: new URL(url).origin === new URL(SITE).origin ? {} : { 'user-agent': 'Mozilla/5.0 (link check)' } }).then((r) => r.status, () => 0);
       if (status && status !== 429 && status < 500) return status;
       if (i === 4) return status;
       await sleep(5_000 * i);

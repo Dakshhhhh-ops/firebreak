@@ -19,6 +19,11 @@
 //! the built file stays the deployed one, byte for byte. See docs/WORST-PRICE.md.
 #![no_std]
 
+#[cfg(feature = "candidate")]
+mod guard;
+#[cfg(feature = "candidate")]
+pub use guard::{Guard, GuardError};
+
 use firebreak_core::{
     math::{deviation_bps, rescale},
     Reason,
@@ -293,6 +298,26 @@ fn judge(e: &Env, pool: &Address, oracle: &FeedClient, asset: &Address) -> Resul
     if !ok {
         return Err(Why::CannotJudge);
     }
+    #[cfg(feature = "candidate")]
+    if let Some(guard) = Door::guard(e.clone(), asset.clone()) {
+        // Recheck after any engine policy or pool oracle change.
+        let Ok(Ok(Some(policy))) = engine.try_policy(pool, asset) else {
+            return Err(Why::CannotJudge);
+        };
+        if guard.max_age > policy.max_age
+            || guard.gap_bps > policy.ref_max_dev_bps
+            || !guard.distinct(&policy, &oracle.address)
+        {
+            return Err(Why::NoSecondSource);
+        }
+        let Ok(Ok(scale)) = FeedClient::new(e, &policy.feed).try_decimals() else {
+            return Err(Why::CannotJudge);
+        };
+        if scale != rule.feed_decimals {
+            return Err(Why::CannotJudge);
+        }
+        guard.verify(e, asset, check.current, scale)?;
+    }
     // The pool may read its price elsewhere, or one round later than the feed.
     let Ok(Ok(Some(used))) = oracle.try_lastprice(&Asset::Stellar(asset.clone())) else {
         return Err(Why::CannotJudge);
@@ -403,7 +428,26 @@ fn forward(
         if let Err(why) = verdict {
             // The door stays closed. Blend still lets through what ends without
             // debt, so the price stops nobody who doesn't depend on it.
+            #[cfg(not(feature = "candidate"))]
             if matches!(call(&c), Ok(Ok(_))) {
+                return Ok(Outcome::Done);
+            }
+            #[cfg(feature = "candidate")]
+            if let Ok(Ok(end)) = call(&c) {
+                // A status-only pool may permit an exit even with debt. Revert
+                // its transfers atomically instead of recording a false refusal.
+                if !end.liabilities.is_empty()
+                    && (end
+                        .liabilities
+                        .iter()
+                        .any(|(i, n)| n > before.liabilities.get(i).unwrap_or(0))
+                        || before
+                            .collateral
+                            .iter()
+                            .any(|(i, n)| n > end.collateral.get(i).unwrap_or(0)))
+                {
+                    panic_with_error!(e, GuardError::UnsafeExit);
+                }
                 return Ok(Outcome::Done);
             }
             Refused {
@@ -444,6 +488,10 @@ fn forward(
             let r = c.get_reserve(&asset).data;
             // Rounded up: a ceiling may count one unit too many, never too few.
             let tokens = (debt * r.d_rate + taken * r.b_rate + RATE - 1) / RATE;
+            #[cfg(feature = "candidate")]
+            if let Some(guard) = Door::guard(e.clone(), asset.clone()) {
+                guard.charge(e, &asset, from, tokens)?;
+            }
             count(e, asset, tokens)?;
         }
     }
@@ -461,8 +509,16 @@ fn forward(
 fn count(e: &Env, asset: Address, tokens: i128) -> Result<(), Error> {
     let cap = Door::rule(e.clone(), asset.clone()).map_or(0, |r| r.cap);
     let (earlier, now) = left(e, &asset);
+    #[cfg(not(feature = "candidate"))]
     let now = now + tokens;
+    #[cfg(not(feature = "candidate"))]
     if earlier + now > cap {
+        return Err(Error::OverCeiling);
+    }
+    #[cfg(feature = "candidate")]
+    let now = now.checked_add(tokens).ok_or(Error::OverCeiling)?;
+    #[cfg(feature = "candidate")]
+    if now > cap.saturating_sub(earlier) {
         return Err(Error::OverCeiling);
     }
     let (k, s) = (Key::Left(asset), e.storage().temporary());
@@ -590,6 +646,12 @@ impl Door {
         if cap < 0 || max_gap_bps >= 10_000 || policy.refs.is_empty() {
             return Err(Error::InvalidRule);
         }
+        #[cfg(feature = "candidate")]
+        if let Some(guard) = Self::guard(e.clone(), asset.clone()) {
+            if cap > 0 && (guard.five_minutes >= cap || guard.per_borrower >= cap) {
+                return Err(Error::InvalidRule);
+            }
+        }
         let rule = Rule {
             cap,
             max_gap_bps,
@@ -664,6 +726,49 @@ impl Door {
     pub fn used(e: Env, asset: Address) -> i128 {
         let (earlier, now) = left(&e, &asset);
         earlier + now
+    }
+}
+
+#[cfg(feature = "candidate")]
+#[contractimpl]
+impl Door {
+    /// Enables or replaces stricter limits. Changing a guard never clears usage.
+    pub fn set_guard(e: Env, asset: Address, guard: Guard) -> Result<(), Error> {
+        require_owner(&e);
+        let rule = Self::rule(e.clone(), asset.clone()).ok_or(Error::InvalidRule)?;
+        let engine = engine::Client::new(&e, &Self::engine(e.clone()));
+        let policy = engine
+            .policy(&Self::pool(e.clone()), &asset)
+            .ok_or(Error::InvalidRule)?;
+        if guard.five_minutes <= 0
+            || guard.five_minutes >= rule.cap
+            || guard.per_borrower <= 0
+            || guard.per_borrower >= rule.cap
+            || guard.max_age == 0
+            || guard.max_age > policy.max_age
+            || guard.gap_bps > policy.ref_max_dev_bps
+            || !guard.distinct(&policy, &pool_client(&e).get_config().oracle)
+        {
+            return Err(Error::InvalidRule);
+        }
+        e.storage()
+            .instance()
+            .set(&guard::Setting::Guard(asset), &guard);
+        Ok(())
+    }
+
+    pub fn guard(e: Env, asset: Address) -> Option<Guard> {
+        e.storage().instance().get(&guard::Setting::Guard(asset))
+    }
+
+    /// Headroom in charge units. A quote cannot reserve capacity or predict Blend rounding.
+    pub fn headroom(e: Env, asset: Address, from: Address) -> i128 {
+        let cap = Self::rule(e.clone(), asset.clone()).map_or(0, |r| r.cap);
+        let left = cap
+            .saturating_sub(Self::used(e.clone(), asset.clone()))
+            .max(0);
+        Self::guard(e.clone(), asset.clone())
+            .map_or(left, |g| left.min(g.remaining(&e, asset, from)))
     }
 }
 

@@ -1,4 +1,5 @@
 // Play the thief: the visitor picks a lie, one press sends the same request to two test pools that differ only in their lock.
+import { PageHead } from "../PageHead";
 import { Fragment, type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import alwaysJson from "../generated/always.json";
 import savedJson from "../generated/robruns.json";
@@ -75,11 +76,11 @@ export function Rob() {
   const old = saved?.[lie], open = !!pair?.contracts.open_pool, stuck = !!run?.trouble || late || run?.stage === "turn";
   return (
     <div className="door thief">
-      <header className="page-head">
+      <PageHead tool="rob" context="Stellar testnet">
         <h1>Try to steal from our test pools</h1>
         <p className="lede">You are the thief. You leave a token worth {pair ? dollars(worth(pair)) : "little"} as security, lie about its price, and ask two test pools for the same big loan. {open ? "One has no lock, the other has ours." : "One has our old lock, which only compares the two price sources. The new one also looks back at the last 20 prices."}</p>
         <p><strong>Pretend money, no wallet.</strong> Real transactions on Stellar's test network. Unaudited, used by no pool.</p>
-      </header>
+      </PageHead>
       <section className="play" aria-label="Your attack">
         <fieldset className="lies" ref={choice}>
           <legend>Choose your lie</legend>

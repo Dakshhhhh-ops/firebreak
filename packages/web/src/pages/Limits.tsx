@@ -1,3 +1,4 @@
+import { PageHead } from "../PageHead";
 import type { ReactNode } from "react";
 import incidentJson from "../generated/incident.json";
 import worstJson from "../generated/worst.json";
@@ -51,10 +52,10 @@ const CANT: [string, string][] = [
 
 export const Limits = () => (
   <>
-    <header className="page-head">
+    <PageHead tool="limits">
       <h1>What Firebreak doesn't protect you from</h1>
       <p className="lede">Read this before giving it any authority. These limits come from how the method works, and more engineering time won't remove most of them.</p>
-    </header>
+    </PageHead>
     <Section id="lock" title="Limits of the lock" note={<p><a href="#/door">The lock</a> is called the price door in the code. The full list is in <a href={`${REPO}/DOOR.md#limits`}>docs/DOOR.md</a>.</p>}>
       <dl className="limits">{LOCK.map(([t, d]) => <div key={t}><dt>{t}</dt><dd>{d}</dd></div>)}</dl>
     </Section>
