@@ -1,5 +1,5 @@
 {
- "made_at": "2026-12-28T12:45:32.671Z",
+ "made_at": "2026-12-28T12:54:40.498Z",
  "ends_at": "2027-01-12T20:00:00Z",
  "started_at": "2026-12-28T12:04:23.015Z",
  "last_round_at": "2026-12-28T12:40:00.057Z",
@@ -11,6 +11,12 @@
  "rounds": 5,
  "disturbed": 0,
  "unfinished": 0,
+ "missing": 0,
+ "not_landed": {
+  "present": 0,
+  "new": 0
+ },
+ "min_history": 9,
  "earlier_rounds": 0,
  "ways": [
   {

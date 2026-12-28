@@ -2,7 +2,7 @@
 
 Every ten minutes all price sources of two like pools suddenly give the same false price, 106.74 dollars instead of 1.057 for the collateral. The same attacks go to both, through their locks.
 
-**5 rounds** from 2026-12-28 12:04 to 2026-12-28 12:40 UTC, 0 of them disturbed. 0 more never finished. The log ends on 2027-01-12 20:00 UTC.
+**5 rounds** from 2026-12-28 12:04 to 2026-12-28 12:40 UTC, 0 of them disturbed. 0 more never finished, and 0 times the ten minutes passed without a round. 0 attacks on the lock before and 0 on the new one never reached the ledger. At least 9 of the 19 rounds before the newest had to be there for a loan. The log ends on 2027-01-12 20:00 UTC.
 
 | Attack while every source is false | The lock before | The lock with the worst-price rule |
 |---|---|---|
