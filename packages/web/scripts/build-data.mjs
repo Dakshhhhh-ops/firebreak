@@ -5,6 +5,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { gunzipSync, gzipSync } from "node:zlib";
 import { fileURLToPath } from "node:url";
 import { xdr } from "@stellar/stellar-sdk";
+import { loadEvidence } from "../../../scripts/evidence.ts";
 import { reducePoolLog } from "./pool-log.mjs";
 import { countRace } from "./race-counts.mjs";
 
@@ -110,8 +111,9 @@ function doorRecord() {
 function lockResults() {
   const d = json("deployments/testnet-door.json"), last = d && d.loans.length - 1, pools = d && ["open_pool", "door"].map((n) => d.contracts[n].id);
   const steps = d?.story?.steps.filter((s) => (s.loan === last && pools.includes(s.tx.on)) || s.step.startsWith("A LOSS"));
+  const saved = steps && loadEvidence(`${root}deployments/evidence`);
   return steps ? Object.fromEntries(steps.map(({ tx: { hash } }) => {
-    const { operations, sorobanMeta } = xdr.TransactionMeta.fromXDR(json(`deployments/evidence/${hash}.json`).resultMetaXdr, "base64").v4;
+    const { operations, sorobanMeta } = xdr.TransactionMeta.fromXDR(saved.get(hash).resultMetaXdr, "base64").v4;
     return [hash, { value: sorobanMeta.returnValue.toXDR("base64"), events: operations.flatMap((o) => o.events).map((e) => e.toXDR("base64")) }];
   })) : null;
 }

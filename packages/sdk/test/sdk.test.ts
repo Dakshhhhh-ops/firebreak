@@ -6,6 +6,7 @@ import { Account } from '@stellar/stellar-sdk';
 import { Chain, PASSPHRASE, busy, envelopeMatches, evidenceHash, onChainError } from '../src/chain.ts';
 import { GUARDIAN_ERROR, Mode, Outcome, POLICY_ERROR, policyErrorName } from '../src/firebreak.ts';
 import { handOverSteps } from '../src/proposal.ts';
+import { loadEvidence } from '../../../scripts/evidence.ts';
 
 const root = join(import.meta.dirname, '..', '..', '..');
 const wasm = (p: string) => readFileSync(join(root, p));
@@ -36,8 +37,9 @@ it('an envelope matches only its own hash', () => {
 
 it('reports the error a recorded transaction failed with', () => {
   const { scenario } = JSON.parse(readFileSync(join(root, 'deployments', 'testnet.json'), 'utf8'));
+  const evidence = loadEvidence(join(root, 'deployments', 'evidence'));
   const codes = scenario.steps.filter((s: { tx: { ok: boolean } }) => !s.tx.ok).map((s: { tx: { hash: string } }) =>
-    onChainError(JSON.parse(readFileSync(join(root, 'deployments', 'evidence', `${s.tx.hash}.json`), 'utf8')).diagnosticEventsXdr));
+    onChainError(evidence.get(s.tx.hash)!.diagnosticEventsXdr));
   expect(codes).toEqual(['contract #3', 'contract #1206', expect.stringMatching(/^auth /)]);
 });
 
