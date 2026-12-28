@@ -4,6 +4,8 @@
 
 We wrote the rules of Blend's pool and of the door a second time, as a plain program: [`reference.rs`](../contracts/firebreak-door/src/test/reference.rs). Then ten simulated users act at random on Blend's own pool file with the door in charge, and in the second program at the same time. After every call both must have given the same answer, and everybody must own the same. One unit of difference stops the run: [`compare.rs`](../contracts/firebreak-door/src/test/compare.rs).
 
+**Result, 28 December 2026: 1,806,006 calls compared, and we found no difference.** The run before it was disturbed by a fault in the test itself. Both are [below](#the-runs).
+
 **How independent is it?** The second program was written from the rules: Blend's published code, [DOOR.md](DOOR.md) and [SPEC.md](SPEC.md). Its author had read version 1 of the door's contract, and not version 2, which is the one compared here. It calls none of the contracts' functions. A rule that is wrong in the documents is wrong in both, and this test can't see it.
 
 These are simulated users, run by us. It is a test, not a sign that anybody wants this.
@@ -35,9 +37,35 @@ The job also sets `FIREBREAK_PRICES` to the file with 13 months of prices, and f
 
 ## The runs
 
-**[First run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52192579496), 28 December 2026: disturbed.** 54 of the 160 parts broke off, in every job some. The fault was ours, in the part of `compare.rs` that picks the next amount or price: it multiplied a number near the largest one there is, after a request for exactly that number or after a price that is far too large. It broke off before the call was made, so neither the contracts nor the second program had been asked. The other 106 parts compared 1,200,743 calls and found no difference. Its lines are in [`run-1-disturbed.txt`](../eval/model-runs/run-1-disturbed.txt).
+**[First run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52192579496), 28 December 2026: disturbed.** 54 of the 160 parts broke off, in every job some. The fault was ours, in the part of `compare.rs` that picks the next amount or price: it multiplied a number near the largest one there is, after a request for exactly that number or after a price that is far too large. It broke off while it was choosing, before the call was made. The other 106 parts compared 1,200,743 calls and found no difference. Its lines are in [`run-1-disturbed.txt`](../eval/model-runs/run-1-disturbed.txt).
 
-We corrected those sums. Nothing else changed, so a part that ended must give the same counts again. The whole run is repeated with the same seeds, as rule 3 says.
+We corrected those sums. Nothing else changed, so a part that ended must give the same counts again. The whole run was repeated with the same seeds, as rule 3 says.
+
+**[Second run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52204374915), the same day: no difference.** All 160 parts ended. The 106 that had ended before gave exactly the same counts. 1,085,309 calls ran on the native code and 720,697 on the built files. The door's file is the one with sha256 `4da09276…`.
+
+A test that only compares refusals would say little. Of all calls, 352,155 went through. These are the 714,629 requests that simulated users sent through the door:
+
+| Answer, the same in both | Calls |
+|---|---|
+| Done | 117,735 |
+| Refused, `NoRule` | 39,099 |
+| Refused, `Abnormal` | 30,222 |
+| Refused, `CannotJudge` | 89,263 |
+| Refused, `NoSecondSource` | 48,658 |
+| Refused, `PoolPriceDiffers` | 39,401 |
+| Refused, `EngineFailed` | 28,868 |
+| Failed, the door isn't installed | 77,478 |
+| Failed, above the ceiling | 18,257 |
+| Failed, a loan or collateral taken beside a filled auction, with a debt left | 5,699 |
+| Failed for a reason of Blend's pool or of a token | 219,949 |
+
+The other calls went straight to the pool, or came from the owner. [`run-2-answers.txt`](../eval/model-runs/run-2-answers.txt) has every kind of call with every answer. To count again, from the saved lines of all 160 parts:
+
+```
+bash scripts/count-model-run.sh eval/model-runs/run-2.txt
+```
+
+**Whose mistakes did it find?** None in the contracts, none in our reading of Blend and none in the second program. Only two sums in the test itself, the ones above, and one of the same kind on the first day. Before the long run we ran many short ones while we wrote the test, with a fixed seed. They showed no difference either. We don't count them.
 
 ## What it can't see
 

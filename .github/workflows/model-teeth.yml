@@ -18,11 +18,11 @@ env:
   CARGO_PROFILE_DEV_OPT_LEVEL: 2 # the tests interpret contract files, which is slow without
 jobs:
   teeth:
-    name: known mistakes, part ${{ matrix.part }} of 4
+    name: known mistakes, ${{ matrix.which }}
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4]
+        which: [1/4, 2/4, 3/4, 4/4, D51] # D51 shows seldom, so it gets a longer look
     runs-on: ubuntu-latest
     timeout-minutes: 180
     steps:
@@ -36,6 +36,7 @@ jobs:
       - run: sha256sum contracts/firebreak-door/src/lib.rs
       - name: One mistake at a time, only the comparison looks
         env:
-          PROPTEST_CASES: 100
+          PROPTEST_CASES: ${{ matrix.which == 'D51' && 1000 || 100 }}
           MODEL_STEPS: 300
-        run: node scripts/mutants/compare.ts ${{ matrix.part }}/4
+          PROPTEST_RNG_SEED: 2
+        run: node scripts/mutants/compare.ts ${{ matrix.which }}
