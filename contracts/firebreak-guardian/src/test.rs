@@ -4,6 +4,8 @@
 //! `FIREBREAK_WASM_DIR=<dir>` runs the same tests on the built guardian WASM.
 extern crate std;
 
+mod planted;
+
 use super::*;
 use crate::pool;
 use firebreak_core::severity;

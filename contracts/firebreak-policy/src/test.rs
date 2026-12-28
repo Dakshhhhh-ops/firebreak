@@ -4,6 +4,9 @@
 //! instead of the native code.
 extern crate std;
 
+mod odd;
+mod planted;
+
 use super::*;
 use firebreak_fixtures::{
     deploy_feed, deploy_status_admin, status_admin, wasm, World, BORROW, ONE, REPAY, ROUND_LEDGERS,
