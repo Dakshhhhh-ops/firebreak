@@ -17,7 +17,7 @@ export function pilotPlan(pool: PoolRow, ledger: number, prices: PriceSource[] |
       asset: r.asset, symbol: reserveName(r.symbol), history,
       rawFeed: source?.feed ?? null, referenceCandidate: source?.second?.feed ?? null,
       needsReference: !source?.second?.price || source.second.feed === source.feed,
-      witness: null, hourly: null, five_minutes: null, per_borrower: null,
+      hourly: null,
     };
   });
   return {
@@ -47,12 +47,13 @@ export function Pilot({ pool, ledger, prices, recorded = false }: {
   }
   return <Section id="pilot" title="Plan a private trial" note={<p>{recorded ? "Recorded example" : "Read-only snapshot"} · {pool.name} · Ledger {ledger}</p>}>
     <p>Review the permissions and price history for each reserve. The draft leaves unverified sources and limits blank. It cannot submit a transaction.</p>
+    <p>This is for a pool that is already there. If yours isn't open yet, <a href="#/plan">Plan a pool</a> tests your settings before you open it.</p>
     <button aria-expanded={open} aria-controls="pilot-plan" onClick={() => setOpen(!open)}>{open ? "Hide trial plan" : "Review trial plan"}</button>
     <div id="pilot-plan" hidden={!open}>
       <ul className="plain">{plan.blockers.map(b => <li key={b}>{b}</li>)}</ul>
       <ul className="claims">{plan.assets.map(a => <li key={a.asset}>
         <strong>{a.symbol}</strong><code>{a.asset}</code>
-        <span>{a.history}. {a.needsReference ? "Find an independent reference." : "Verify the suggested reference."} Confirm a separate witness.</span>
+        <span>{a.history}. {a.needsReference ? "Find an independent reference." : "Verify the suggested reference."}</span>
       </li>)}</ul>
       <p>For a fixed quote, use a separate feed with real history. Keep the pool quote comparison enabled. If data is missing, leave borrowing disabled for that asset.</p>
       <button className="primary" onClick={download}>Download trial plan</button>

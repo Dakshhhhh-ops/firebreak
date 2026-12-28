@@ -112,6 +112,6 @@ Not used: RedStone's and Chainlink's prices, because they come at irregular time
 
 **28 December 2026, 15:03 UTC. A correction to test 6, found while somebody else read the code.**
 
-- **Which moments count.** Section 6 says "20 earlier rounds and 60 after it". That was right for the first slice, where the 60 included the moment itself. Since 12:40 UTC the program asks for 274 rounds after the moment, because the longest of the added kinds needs them: 256 silent rounds and 19 false ones. We changed the program then and forgot to say it here.
+- **Which moments count.** Section 6 says "20 earlier rounds and 60 after it". That was right for the first slice, where the 60 included the moment itself. Since 12:40 UTC the program asks for 274 rounds after the moment, because the longest of the added kinds needs them: 256 silent rounds and 19 false ones. The program changed then, this page did not.
 - **What we had seen by then:** the results of the first slice of test 6, 8,628 moments, but nothing of the added kinds.
 - **What it changes:** test 6 counts 4,303,291 moments, test 2 counts 4,311,041. The difference is 7,750: 31 of the 50 price series lose their last 250 moments. The other 19 had no price there. With the old rule test 6 would have counted 4,309,956. All kinds of lies and all methods in it use the same moments.

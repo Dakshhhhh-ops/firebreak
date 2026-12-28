@@ -29,9 +29,6 @@ test("the lock's own setting and its tests tell the same story", () => {
 test("the five parts come in this order, and the sentence about liquidations is there", () => {
   const at = ["What gets through", "Every kind of lie we tried", "the lock does nothing for liquidations", "Honest people we refuse", "Where we were wrong", "Beat it yourself", 'href="#/rob"', ">How to beat Firebreak<"].map((x) => html.indexOf(x));
   expect(at[0]).toBeGreaterThan(0);
-  // The option that isn't deployed: its limits are the ones in the report.
-  expect(text("docs/PROTECTION-REPORT.md")).toMatch(/Multiple accounts .* can still consume capacity[^]*Three bad quotes can still agree\. A missing witness can also delay an honest loan/);
-  has("No lock on the network has it");
   expect(at).toEqual([...at].sort((a, b) => a - b));
 });
 

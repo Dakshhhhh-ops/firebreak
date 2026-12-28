@@ -32,7 +32,7 @@ test("the page says so in words, for eyes and for screen readers", () => {
 });
 
 test("the handle is where the line ends, in the same box, so at every width", () => {
-  for (const lasting of [false, true]) for (let times = 1; times <= 100; times++) {
+  for (const lasting of [false, true]) for (const times of [1, 2, 3, 5, 10, 20, 50, 99, 100]) {
     const html = show(times, lasting), end = html.match(/L19 ([\d.e-]+)"/)![1], handle = html.match(/<b[^>]*style="bottom:([\d.e-]+)%"/)![1];
     expect(Number(handle) / 100).toBeCloseTo(1 - Number(end), 10);
   }

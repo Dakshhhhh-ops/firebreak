@@ -43,7 +43,7 @@ test("the arguments are the contracts' own, in their order", () => {
 
 test('a ceiling is in the smallest unit of its token, and the engine would take every policy', () => {
   expect(steps[at('set_rule', 'door', 'USDC')].args).toMatchObject({ cap: 100_000_000_000n, max_gap_bps: 100 }); // 10,000 USDC
-  // The policies tried on real prices and against the real contracts, in eval/second-sources. There the pools have another feed.
+  // The policies tried on real prices and against the real contracts, in eval/second-sources. There the pools have another feed, and a lock without the worst-price rule, which needs 9 earlier prices.
   const tried = JSON.parse(readFileSync(new URL('../../../eval/second-sources/policies.json', import.meta.url), 'utf8'));
   for (const { symbol, token } of example.assets) {
     const { policy } = steps[at('set_policy', 'engine', symbol)].args as any, [redstone, chainlink] = policy.refs, name = { Stellar: token };
@@ -52,7 +52,7 @@ test('a ceiling is in the smallest unit of its token, and the engine would take 
       { source: { Chainlink: [chainlink.source.values[0], chainlink.source.values[1].toString('hex')] }, max_age: Number(chainlink.max_age) },
     ] } as PolicyJson;
     expect(redstone.source.values[1]).toEqual({ tag: 'Stellar', values: [token] });
-    expect(asJson).toEqual({ ...tried[symbol].policy, feed: example.pool.oracle, feed_asset: name });
+    expect(asJson).toEqual({ ...tried[symbol].policy, min_history: 18, feed: example.pool.oracle, feed_asset: name });
     expect(policyProblems(asJson)).toEqual([]);
     expect([redstone, chainlink].every((r) => isContractId(r.source.values[0]))).toBe(true);
   }
@@ -64,7 +64,7 @@ test("the example puts in enough insurance, going by the fund's exchange pool on
   expect(pool_factory).toBe(example.pool_factory);
   // Blend's rule, in whole tokens: BLND^4 * USDC has to reach 100,000^5 (pool/src/pool/status.rs).
   const enough = (shares: number) => Math.floor((shares * lp.blnd) / lp.total_supply) ** 4 * Math.floor((shares * lp.usdc) / lp.total_supply) >= 1e25;
-  expect([473, 474, example.insurance.tokens].map(enough)).toEqual([false, true, true]); // docs/DOOR.md says 474
+  expect([473, 474, example.insurance.tokens].map(enough)).toEqual([false, true, true]); // docs/NEW-POOL.md says 474
 });
 
 test('settings that cannot work are refused, with the reason', () => {
@@ -90,6 +90,20 @@ test('settings that cannot work are refused, with the reason', () => {
   expect(factor(9_900_000)).not.toThrow();
   const { c_factor, ...rest } = xlm.reserve;
   expect(wrong({ assets: [{ ...xlm, reserve: { ...rest, collateral_factor: c_factor } as never }] })).toThrow('queue_set_reserve for XLM');
+});
+
+test('fewer than 18 earlier prices are refused, also when the file says nothing, unless the user accepts it', () => {
+  const [xlm, ...others] = example.assets, { min_history: _, ...silent } = xlm.price_rule;
+  const last = (price_rule: typeof xlm.price_rule): Settings => ({ ...example, assets: [...others, { ...xlm, price_rule }] });
+  for (const [rule, says] of [[{ ...silent, min_history: 17 }, 'min_history of XLM is 17. It should be 18'], [{ ...silent, min_history: 1 }, 'is 1. It'], [silent, 'counts as 9. It should be 18']] as const) {
+    expect(() => checkSettings(last(rule))).toThrow(says);
+    expect(() => checkSettings(last(rule))).toThrow('--accept-short-history');
+    expect(() => checkSettings(last(rule), true)).not.toThrow();
+  }
+  for (const min_history of [18, 19]) expect(() => checkSettings(last({ ...silent, min_history }))).not.toThrow();
+  // The flag accepts nothing else.
+  expect(() => checkSettings(last({ ...silent, min_history: 20 }), true)).toThrow('has to be 1 to 19');
+  expect(() => checkSettings({ ...example, assets: [{ ...xlm, reserve: { ...xlm.reserve, c_factor: 10_000_000 } }] }, true)).toThrow('below 100%');
 });
 
 test('with a guarded feed as the price of the pool, the door judges the source that keeps older prices', () => {

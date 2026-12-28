@@ -449,6 +449,26 @@ fn whoever_takes_nothing_never_meets_the_rule() {
     assert_eq!(new, run(Deployed));
 }
 
+/// Blend's pool has an error 8 of its own, for an amount below zero, and both locks pass it
+/// on. So whoever explains error 8 has to look at the amounts too.
+#[test]
+fn error_8_is_also_the_pools_own_for_an_amount_below_zero() {
+    let below_zero = Err(Some(8));
+    assert_eq!(not_covered(), below_zero);
+    for lock in [Deployed, New] {
+        let t = locked(lock);
+        let list = [(BORROW, &t.w.usdc, -1)];
+        assert_eq!(t.direct(&t.user, &list), Err(Some(8)), "{lock:?}");
+        assert_eq!(ask(&t, &t.user, &list), below_zero, "{lock:?}");
+        // The same request above zero is an honest loan that the rule lets through.
+        assert_eq!(
+            ask(&t, &t.user, &[(BORROW, &t.w.usdc, 1)]),
+            DONE,
+            "{lock:?}"
+        );
+    }
+}
+
 /// The same borrower, one step further each time. This is the price of the rule: a loan of
 /// one dollar and a withdrawal a little out of step fail until the dip is out of the
 /// window. More collateral makes room at once.

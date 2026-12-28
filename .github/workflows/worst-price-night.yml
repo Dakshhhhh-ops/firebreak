@@ -1,4 +1,4 @@
-name: worst-price-night
+name: by hand - worst-price-night
 # A night of random calls against the built lock with the worst-price rule: docs/WORST-PRICE.md
 # Twelve jobs of about five hours, four at a time, each with its own seeds, and two that try every pair of requests. The
 # policy asks for 18 earlier prices in nine of the jobs and for 9 in five, and both are counted apart. Each

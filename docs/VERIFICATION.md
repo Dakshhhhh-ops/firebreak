@@ -14,7 +14,8 @@ The [README](../README.md#what-we-tested) names some results. These are all of t
 - About every hour a program judges each new loan at the two pools that lend with the lock's price rule, and publishes the answer: [the log](https://github.com/Dakshhhhh-ops/firebreak/tree/mainnet-log), [how it works](../eval/real-loans/README.md#the-public-log-of-new-loans). The pools don't use the lock, and each loan is judged after it happened. Quiet hours show only that honest loans pass. `node eval/real-loans/log.ts count` counts it again, and `node eval/real-loans/log.ts check` judges the last loans again.
 - We ran the price rule with [98 settings](../eval/settings/README.md) on data we already knew. All refuse February's three loans, and 93 pass as many real loans as ours. 53 did better than ours there, because they are closed less. This is no new evidence that the rule works.
 - On 28 December, 08:36 UTC, ten simulated visitors finished every step that the judge guide had then. They are browser programs on Linux, run by us, not real phones. Two rounds passed by our own rules, [the six before did not](../scripts/ten-visitors/README.md).
-- Five tools of others: 204 findings. We fixed 24 and left 180, for [reasons](OUTSIDE-CHECKS.md) nobody outside has checked.
+- Our [copy of a real pool](https://firebreak-stellar.vercel.app/#/copy) in the browser and Stellar's own host gave the same answers in [52 stories with 919 calls](../eval/browser-tests/README.md#the-copy-of-a-real-pool). Prices, signatures and the insurance fund were simulated on both sides. We didn't compare fees, limits or events.
+- Five tools of others: 189 findings. We fixed 28 and left 161, for [reasons](OUTSIDE-CHECKS.md) nobody outside has checked.
 - Until 12 January 2027 a program attacks two test pools, with and without the lock, about every five minutes. [The count](https://github.com/Dakshhhhh-ops/firebreak/tree/attack-log), [how it works](ATTACK-LOG.md).
 
 **Would it have stopped February?** In a test afterwards, yes. The token's issuer seems to write its own price on Stellar every five minutes. With that as the second price, the lock refuses at the two false rounds and [lends again five minutes later](../eval/second-sources/README.md#the-token-of-february). We chose that source after the event, and a single key writes it.
@@ -34,7 +35,7 @@ The best are in the [judge guide](../JUDGE.md#claims-to-check). These need the s
 | Command | What you see | Time |
 |---|---|---|
 | `node scripts/attack-log.ts count`, then `node scripts/attack-log.ts check` | Every round of [the attack log](https://github.com/Dakshhhhh-ops/firebreak/tree/attack-log) counted again, then the last three compared with the network | 15 s |
-| `cd examples && npm ci && node borrow-through-the-door.ts` | Blend's own toolkit borrows at both pools. This script changes in two lines. Blend's own web app needs [120 lines in 5 files](../examples/blend-ui/README.md), or 8 added lines with [our library of 193 lines](../packages/adapter/README.md) | About 100 s, and 40 more for the install |
+| `cd examples && npm ci && node borrow-through-the-door.ts` | Blend's own toolkit borrows at both pools. This script changes in two lines. Blend's own web app needs [120 lines in 5 files](../examples/blend-ui/README.md), or 8 added lines with [our library of 201 lines](../packages/adapter/README.md) | About 100 s, and 40 more for the install |
 | `node eval/real-loans/recompute.ts` | `912 real loans: the price check would have passed 874. The other 38 it could not judge, and the lock would refuse those.` 760 of the 912 were repaid in the same transaction. The ones it could not judge are 38 of the 52 plain loans at YieldBlent, whose price contract always answers 1 for USDC. [How it was done](../eval/real-loans/README.md) | 1 s |
 | `cargo test --locked -p firebreak-door` | The lock's tests, on Blend's pool code from the main network. [What we tried](DOOR-ATTACKS.md) | 2 to 3 minutes on GitHub's machines, once built |
 | `cargo test --locked -p firebreak-core -p firebreak-guardian -p firebreak-policy -p thin-market-oracle` | The same for the emergency stop | 2 minutes there, with the build |
@@ -46,19 +47,19 @@ The best are in the [judge guide](../JUDGE.md#claims-to-check). These need the s
 
 ## Test counts · 26 to 28 December 2026 (UTC)
 
-These results cover the incident journal, watcher, Resilience Lab, market evidence, risk dashboard, governance review, native adapter and the rest of the workspace. Run from the repository root on a clean checkout with the pinned Rust toolchain and Node 22.18 or newer. The table is counted from [GitHub's run of 28 December](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52311788520) on Linux. The operational checks ran on Windows with Rust 1.100.1, Stellar CLI 30.0.1 and Node 24.
+These results cover the incident journal, watcher, Resilience Lab, market evidence, risk dashboard, governance review, native adapter and the rest of the workspace. Run from the repository root on a clean checkout with the pinned Rust toolchain and Node 22.18 or newer. The table is counted from [GitHub's run of 28 December](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52332367996) on Linux. The operational checks ran on Windows with Rust 1.100.1, Stellar CLI 30.0.1 and Node 24.
 
 | Suite | Passed | Other |
 |---|---:|---|
-| Rust workspace | 393 | Two are ignored on purpose: one sends a testnet transaction, one needs the price contract of BLNT Fixed and runs in [second pool](https://github.com/Dakshhhhh-ops/firebreak/actions/workflows/second-pool.yml) |
+| Rust workspace | 394 | Two are ignored on purpose: one sends a testnet transaction, one needs the price contract of BLNT Fixed and runs in [second pool](https://github.com/Dakshhhhh-ops/firebreak/actions/workflows/second-pool.yml) |
 | Studies in eval | 57 | Their saved results are what their saved data gives |
-| TypeScript SDK | 129 | Type check passed |
-| Pool census | 66 | Type check passed |
-| Web | 163 | Type check and production build passed |
-| Library for apps | 16 | Type check passed. Counted from [the library's own run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52265827679) |
-| Total | 824 | Zero test failures |
+| TypeScript SDK | 140 | Type check passed |
+| Pool census | 83 | Type check passed |
+| Web | 218 | Type check and production build passed |
+| Library for apps | 17 | Type check passed |
+| Total | 909 | Zero test failures |
 
-Of the Rust tests, 86 are the price door's and 70 the switch's. The operational checks below are from 26 December. Six adapter tests and one governance review test also passed against compiled Soroban WASM. Each test counts once in the workspace total. The browser checks, offline demo and read-only RPC checks are separate. Rust formatting and Clippy with warnings denied both passed.
+Of the Rust tests, 86 are the lock's and 70 the switch's. The operational checks below are from 26 December. Six adapter tests and one governance review test also passed against compiled Soroban WASM. These seven left with [two experiments](https://github.com/Dakshhhhh-ops/firebreak/tree/aebbbaa34e61de1b685cf588ef6af30bef524036/experiments) after that run, so the workspace has 387 now. Each test counts once in the total. The browser checks, offline demo and read-only RPC checks are separate. Rust formatting and Clippy with warnings denied both passed.
 
 ## Reproduce
 
@@ -89,6 +90,6 @@ The checks of the [six-step walkthrough](https://firebreak-stellar.vercel.app/#/
 
 - **Restart and reconciliation.** Two read-only processes used the same SQLite file. The first stored seven testnet incidents. The second reached checkpoint 7 without repeating notices. The offline report listed seven closed incidents and zero pending notices. [Repeat the restart check](OPERATIONS.md#inspect-testnet-without-a-signing-key).
 - **Watcher failover.** Two watcher instances alternated outages for 20 local cycles. The test checked restrictions, duplicate suppression, recovery and borrowing after recovery with Blend WASM. [Reproduce the measurements](OPERATIONS.md#reproduce-historical-and-local-evidence). The instances shared a single test process.
-- **Review and isolation.** The review test rejected unauthorized writes and preserved the incident. An adapter-configured test pool refused the USTRY-backed loan while another borrower received 10 USDC against XLM. [Repeat the compiled WASM tests](../experiments/README.md#how-they-work-and-how-to-run-them).
+- **Review and isolation.** The review test rejected unauthorized writes and preserved the incident. An adapter-configured test pool refused the USTRY-backed loan while another borrower received 10 USDC against XLM. Both were experiments that never ran on a network. [Their code and tests](https://github.com/Dakshhhhh-ops/firebreak/tree/aebbbaa34e61de1b685cf588ef6af30bef524036/experiments) left this repository on 28 December 2026.
 
 The recorded mainnet market capture was a separate read-only operation at ledger 66205231. No wallet signing, deployments, public load tests, or live governance actions were performed. Tests do not establish production throughput, audit status or coverage of every possible Blend operation.

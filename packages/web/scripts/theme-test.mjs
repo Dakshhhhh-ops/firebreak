@@ -17,24 +17,33 @@ try {
   const menu = page.locator(".site-nav button");
   await menu.click();
   const routes = await page.locator("#all-pages a").evaluateAll(links => links.map(a => a.hash));
-  assert.equal(new Set(routes).size, 12);
+  assert.equal(new Set(routes).size, 13);
   const experiments = ["#/risk", "#/resilience"];
-  routes.push(...experiments);
+  // Reached from the page "Earlier versions", not from the menu.
+  const older = ["#/stop", "#/live", "#/replay", "#/policy", "#/evidence"];
+  routes.push(...older, ...experiments);
   await page.keyboard.press("Escape");
+  // Safari doesn't focus a button that is clicked. Escape has to close the menu there too.
+  await menu.evaluate(b => b.addEventListener("mousedown", e => e.preventDefault()));
 
   for (const width of [360, 768, 961, 1366]) {
     await page.setViewportSize({ width, height: 800 });
+    await page.evaluate(() => document.activeElement.blur());
+    await menu.click();
+    assert.equal(await menu.getAttribute("aria-expanded"), "true", width + " the menu opens");
+    await page.keyboard.press("Escape");
+    assert.equal(await menu.getAttribute("aria-expanded"), "false", width + " Escape closes the menu");
     for (const hash of routes) {
-      const where = width + " " + hash, before = await page.title();
+      const where = width + " " + hash, before = await page.title(), from = new URL(page.url()).hash || "#/overview";
       const link = page.locator('.mast a[href="' + hash + '"]:visible').last();
-      if (experiments.includes(hash)) await page.goto(base + hash);
+      if (experiments.includes(hash) || older.includes(hash)) await page.goto(base + hash);
       else {
         if (!await link.isVisible()) await menu.click();
         await link.click();
       }
       await page.waitForURL(base + hash);
       // The address changes first. The title changes once the page before has gone.
-      if (hash !== "#/overview") await page.waitForFunction(title => document.title !== title, before);
+      if (hash !== from) await page.waitForFunction(title => document.title !== title, before);
       await page.locator("main h1").waitFor();
       await page.evaluate(() => document.fonts.ready);
       assert.equal(await menu.getAttribute("aria-expanded"), "false", where);
@@ -53,10 +62,28 @@ try {
       assert.equal(layout.background, layout.nav, where);
       assert.equal(layout.heading, layout.brand, where);
       assert.equal(layout.overflow, false, where);
-      if (hash !== "#/overview" && hash !== "#/stop") {
+      if (hash !== "#/overview" && hash !== "#/stop" && hash !== "#/door" && hash !== "#/proof") {
         assert.equal(await page.locator(".page-head .kicker").count(), 1, where);
         const orbit = page.locator(".page-head .instrument .satellite");
         assert.equal(await orbit.evaluate(el => getComputedStyle(el).animationName), "none", where);
+      }
+      if (hash === "#/proof") {
+        // The button is on the first screen, and so is the first claim.
+        for (const what of [".tool-copy button.primary", ".board li"]) assert(await page.locator(what).first().evaluate(el => el.getBoundingClientRect().bottom <= innerHeight), where + " " + what);
+      }
+      if (hash === "#/door") {
+        // The answer to the picked loan is on the first screen, and the arrow keys go through all four.
+        const picked = page.locator(".sends input:checked"), answer = page.locator(".end[role=status]");
+        assert(await answer.evaluate(el => el.getBoundingClientRect().bottom <= innerHeight), where);
+        assert.equal(await page.locator(".sends label").first().evaluate(el => getComputedStyle(el).transitionDuration), "0s", where);
+        await picked.focus();
+        const answers = [];
+        for (let i = 0; i < 4; i++) {
+          await page.keyboard.press("ArrowRight");
+          assert(await picked.evaluate(el => el === document.activeElement), where);
+          answers.push(await answer.innerText());
+        }
+        for (const [i, says] of ["pays the thief", "Three times yes", "Question 1 says no", "Question 3 says no"].entries()) assert(answers[i].includes(says), where + ": " + answers[i]);
       }
       if (hash === "#/resilience") {
         const rows = await page.locator(".lab-modes button").evaluateAll(buttons => buttons.map(b => b.offsetTop));

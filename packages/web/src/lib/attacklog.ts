@@ -21,11 +21,11 @@ export const without = (...logs: AttackLog[]) => sum(logs.flatMap((l) => l.ways.
 export const withDoor = (...logs: AttackLog[]) => sum(logs.flatMap((l) => l.ways.flatMap((w) => [w.straight, w.through_door])));
 
 /** The big number: what the pool with the lock paid, and what the pool beside it paid for the same attacks. That one has no lock, or in the new lock's log (`fresh`) the old one. */
-export interface Tally { made_at: string; lock: Omit<Count, "last_tx">; other: Omit<Count, "last_tx">; fresh: boolean }
+export interface Tally { made_at: string; lock: Omit<Count, "last_tx">; other: Omit<Count, "last_tx">; fresh: boolean; /** Rounds that broke off before the first attack. */ stopped?: number }
 export const tally = (s: AttackLog): Tally => ({ made_at: s.made_at, lock: withDoor(s), other: without(s), fresh: false });
 export function newTally(x: unknown): Tally | null {
-  const s = x as { made_at?: string; attacks?: { present?: Count; new?: Count } } | null, { present, new: ours } = s?.attacks ?? {};
-  return s?.made_at && !Number.isNaN(Date.parse(s.made_at)) && present && ours && isCount(present) && isCount(ours) && ours.attempts > 0 ? { made_at: s.made_at, lock: ours, other: present, fresh: true } : null;
+  const s = x as { made_at?: string; stopped?: number; attacks?: { present?: Count; new?: Count } } | null, { present, new: ours } = s?.attacks ?? {};
+  return s?.made_at && !Number.isNaN(Date.parse(s.made_at)) && present && ours && isCount(present) && isCount(ours) && ours.attempts > 0 ? { made_at: s.made_at, lock: ours, other: present, fresh: true, stopped: s.stopped } : null;
 }
 const NEW = "worst-price-log";
 /** `proof`: the log that the shared numbers name. It changes there, once the new lock's log is long enough. */

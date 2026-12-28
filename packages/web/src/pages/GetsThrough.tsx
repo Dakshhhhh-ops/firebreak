@@ -145,12 +145,6 @@ const STOP: [string, string][] = [
   ["Nobody outside has audited it either.", "It has a mode in which it only watches and needs no control. Start there."],
 ];
 
-const CANDIDATE: [string, string][] = [
-  ["It limits each borrower, but one person can have several accounts.", "Together they can still use up what may leave the pool."],
-  ["It asks a third price source, and three false prices can agree.", "Different sources can also get their prices from the same place."],
-  ["If the third price is missing, honest people wait.", "Without it the lock lends nothing on that token."],
-];
-
 const small = simulated?.filter((s) => s.honest) ?? [];
 
 export const GetsThrough = () => (
@@ -231,10 +225,6 @@ export const GetsThrough = () => (
       <details><summary>Of the emergency stop, our first idea</summary>
         <p>It is a button that makes a pool refuse all new loans. Anybody may press it, but it works only while the price looks false.</p>
         <dl className="limits">{STOP.map(([t, d]) => <div key={t}><dt>{t}</dt><dd>{d}</dd></div>)}</dl>
-      </details>
-      <details><summary>Of an option that we are still trying out</summary>
-        <p>It is in the code under the name <code>candidate</code>. No lock on the network has it. <a href={`${FILE}docs/PROTECTION-REPORT.md`}>The report</a>.</p>
-        <dl className="limits">{CANDIDATE.map(([t, d]) => <div key={t}><dt>{t}</dt><dd>{d}</dd></div>)}</dl>
       </details>
     </Section>
   </>

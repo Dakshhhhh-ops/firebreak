@@ -180,6 +180,28 @@ test("the lock's own errors get their own words, the pool's keep Blend's", async
   simulation = simulated.unhealthy;
   assert.equal(shown((await simulate()) as rpc.Api.SimulateTransactionErrorResponse), 'InvalidHf');
 });
+test('error 8 is explained only for the lock with the worst-price rule, and never for an amount below zero', async () => {
+  const [OLD, NEW, UNKNOWN] = ['4da09276caaa09cb7599554218168c3f63124e42116e318f81f9c4a0534442c1', '3e0ff529015fca53573815474d3d32b165a6ea1f4dc243ae728419adb7429926', 'ca'.repeat(32)];
+  const [request] = requests, below = { ...request, amount: -1n }, none = { ...request, request_type: RequestType.DeleteLiquidationAuction, amount: 0n };
+  const loan = (amount: bigint, list = requests) => (to: string) => xdr.Operation.fromXdr(new PoolContractV2(to).flashLoan({ from: user, flash_loan: { contract: HOSTILE, asset: token_usdc.id, amount }, requests: list }), 'base64');
+  const ask = (list: typeof requests) => (to: string) => xdr.Operation.fromXdr(new PoolContractV2(to).submit({ from: user, spender: user, to: user, requests: list }), 'base64');
+  const COVER = /^At the worst of the recent prices, .* Ask for a little less, or bring more collateral\.$/, BLEND = /^NegativeAmountError$/;
+  simulation = { error: 'HostError: Error(Contract, #8)', latestLedger: 1 };
+  for (const [name, code, make, says] of [
+    ['old lock', OLD, submit, BLEND], ['old lock, flash loan', OLD, loan(1n), BLEND],
+    ['new lock', NEW, submit, COVER], ['new lock, flash loan', NEW, loan(1n), COVER], ['new lock, zero is not below zero', NEW, ask([none, request]), COVER],
+    ['new lock, below zero', NEW, ask([request, below]), BLEND], ['new lock, flash loan below zero', NEW, loan(-1n), BLEND], ['new lock, below zero beside a flash loan', NEW, loan(1n, [below]), BLEND],
+  ] as const) {
+    ledger[footprint(lock)] = lockWith({ code });
+    const routed = await server.route(make(pool));
+    assert.equal(xdrOf(routed), xdrOf(make(lock)), `${name}: goes to the lock`);
+    assert.match(shown((await server.simulateTransaction(build(routed))) as rpc.Api.SimulateTransactionErrorResponse), says, name);
+  }
+  // Its 8 can mean anything.
+  ledger[footprint(lock)] = lockWith({ code: UNKNOWN });
+  await untouched(submit(pool), 'a lock we do not know');
+  for (const to of [pool, HOSTILE]) assert.deepEqual(await server.simulateTransaction(build(submit(to))), await new rpc.Server(network.rpc).simulateTransaction(build(submit(to))), 'its answer stays as it was');
+});
 test('two different sentences on the screen at once stay apart', async () => {
   simulation = refusal();
   const first = await simulate();

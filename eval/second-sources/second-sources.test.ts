@@ -20,7 +20,7 @@ test("the README shows what recompute.ts gives", () => {
   const later = now.every_round, none = (x: Record<string, { no_second_price: number }>) => ASSETS.every((a) => !x[a].no_second_price);
   assert(none(later["RedStone and Chainlink"]) && none(later["RedStone alone"]) && Object.values(all3.every_round).every((x) => ASSETS.every((a) => !x[a].refused.length && !x[a].other_reasons)), "the text about the older weeks no longer holds");
   assert.deepEqual([both.XLM.last_time_without!.slice(0, 10), u.refused.map((t) => t.slice(0, 16)), u.next_round_after.slice(0, 16)], ["2026-11-01", ["2026-02-22T00:15", "2026-02-22T00:20"], "2026-02-22T00:25"]);
-  assert(ASSETS.every((a) => new_pool[a].allowed === new_pool[a].rounds && new_pool[a].rounds === new_pool.XLM.rounds) && new_pool.XLM.refused_if_the_median_counts_too.every((t: string) => t.startsWith("2026-12-04")) && new_pool.XLM.refused_if_the_median_counts_too.length === 3);
+  assert(ASSETS.every((a) => new_pool[a].allowed + new_pool[a].too_little_history === new_pool[a].rounds && new_pool[a].allowed === new_pool.XLM.allowed && new_pool[a].rounds === new_pool.XLM.rounds) && new_pool.XLM.refused_if_the_median_counts_too.every((t: string) => t.startsWith("2026-12-04")) && new_pool.XLM.refused_if_the_median_counts_too.length === 3);
   const say = {
     "README.md": [
       ...Object.entries(q.by_source).map(([k, { all: x, need_the_door: d }]) => `| ${k} | ${x.requests} | ${x.allowed} | ${x.refused} | ${x["can't be judged"]} | ${d.requests} | ${d.allowed} |`),
@@ -31,7 +31,7 @@ test("the README shows what recompute.ts gives", () => {
       `than ${ASSETS.map((a) => `${all3.sources.RedStone[a].off_from_the_feed_pct.max}% (${a})`).join(", ").replace(/, ([^,]*)$/, " or $1")}`, `In the ${n(now.rounds)} rounds since 10 November`, `closed for ${n(alone.USDC.no_second_price)} rounds`,
       `| ${n(u.rounds)} | ${n(u.allowed)} | ${u.refused.length} | ${u.no_second_price} | ${u.too_little_history} |`, `was ${u.off_from_the_issuers_price_pct["without the refused ones"].max}% off, half of them less than ${u.off_from_the_issuers_price_pct["without the refused ones"].median}%`,
       `${u.issuer.at_the_first_false_round.price}, [12 seconds old]`, `${u.redstone.its_price_then.price}, [${(u.redstone.its_price_then.age_at_the_first_false_round_s / 3600).toFixed(1)} hours old]`, `In all ${u.redstone.compared} pairs`, `silent for ${u.issuer.longest_silence_s / 3600} hours`, `last week: ${n(u.redstone.december.longest_gap_s)} seconds`,
-      `At all ${n(new_pool.XLM.rounds)} rounds`, `XLM with ${pct(new_pool.XLM.furthest_from_redstone_bps)}`,
+      `At ${n(new_pool.XLM.allowed)} of the ${n(new_pool.XLM.rounds)} rounds`, `At the other ${new_pool.XLM.too_little_history} the feed had missed rounds`, `XLM with ${pct(new_pool.XLM.furthest_from_redstone_bps)}`,
       ASSETS.map((a) => `${a} ${signed(w.pass_between_pct[a])}`).join(", "),
       ...Object.entries(w.two_together).map(([k, x]) => `| ${k} | ${[x.worth_up_to, stood["21600 s"].pairs[k].worth_up_to, stood["90000 s"].pairs[k].worth_up_to, x.pays_from].map((v) => v.toFixed(2)).join(" | ")} |`),
       `all ${q.total.requests} real requests`,
@@ -39,7 +39,7 @@ test("the README shows what recompute.ts gives", () => {
       `| Furthest from the pools' feed since 22 September | ${Object.values(all3.sources).map((x) => ASSETS.map((a) => `${a} ${x[a].off_from_the_feed_pct.max}%`).join(", ")).join(" | ")} |`,
       `${((100 * chain.no_second_price) / chain.rounds).toFixed(1)}% of the time`, `closed at ${n(alone.USDC.no_second_price)} of ${n(all3.rounds)} rounds`, `no second price at ${both.XLM.no_second_price} rounds`,
     ],
-    "../../docs/DOOR.md": [`at ${n(new_pool.XLM.rounds)} rounds`],
+    "../../docs/NEW-POOL.md": [`At ${n(new_pool.XLM.allowed)} of ${n(new_pool.XLM.rounds)} rounds`, `the first two at ${n(new_pool.XLM.rounds)} rounds`],
   };
   const missing = Object.entries(say).flatMap(([file, lines]) => lines.filter((s) => !text(file).includes(s)).map((s) => `${file} should say: ${s}`));
   assert(!missing.length, missing.join("\n"));

@@ -1,18 +1,21 @@
 // Copies the repo's data files into src/generated and public/history, reduced to what the pages need.
 // Runs before dev, test and build. A missing file becomes null, and the page then says so.
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { fileURLToPath } from "node:url";
-import { xdr } from "@stellar/stellar-sdk";
+import { Networks, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
 import { loadEvidence } from "../../../scripts/evidence.ts";
 import { reducePoolLog } from "./pool-log.mjs";
 import { getsThrough } from "./gets-through.mjs";
 import { countRace } from "./race-counts.mjs";
+import { runAll } from "../src/real/loans.ts";
+import { realDays, realPool } from "./real-pool.mjs";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 const out = fileURLToPath(new URL("../src/generated/", import.meta.url));
 const history = fileURLToPath(new URL("../public/history/", import.meta.url));
+const contracts = fileURLToPath(new URL("../public/contracts/", import.meta.url));
 for (const d of [out, history]) {
   rmSync(d, { recursive: true, force: true });
   mkdirSync(d, { recursive: true });
@@ -52,10 +55,13 @@ write("deployment", json("deployments/testnet.json"));
 write("story", { ...await storyFacts(), needs: await whoNeedsIt() });
 write("door", withoutBuilding("deployments/testnet-door.json"));
 write("lockresults", lockResults());
+write("receipts", receipts());
+write("comparison", comparison());
 write("worst", worstRecord());
 write("visitors", pairRecord("deployments/testnet-worst-visitors.json"));
 write("poolsettings", json("deployments/testnet-pool-settings.json"));
 write("always", pairRecord("deployments/testnet-worst-always.json"));
+write("own", ownPool());
 write("robruns", json("deployments/testnet-visitor-runs.json"));
 write("switch", json("deployments/testnet-switch.json")?.story ?? null);
 write("attacklog", json("eval/attack-log/summary.json"));
@@ -65,9 +71,27 @@ write("thresholds", thresholds && { sha256: thresholdsSha(), calibration: thresh
 write("getsthrough", getsThrough(text, json));
 write("shadow", reduceShadow());
 write("history", packHistory());
+write("plan", packPlan());
+write("famous", existsSync(root + "eval/attacks-elsewhere/count.ts") ? (await import("./famous.mjs")).famous(thresholds.policy) : null);
 write("incident", incident());
 write("demand", demand());
 write("numbers", json("eval/numbers.json"));
+// The page "Run our tests" takes the contract files from the network. These are for when it doesn't answer.
+copyFileSync(`${root}deployments/wasm/firebreak_policy.wasm`, `${contracts}engine.wasm`);
+copyFileSync(`${root}vendor/blend-v2/pool.wasm`, `${contracts}pool.wasm`);
+// The page with a copy of a real pool: the pool's own price and admin contracts, and our small contract in between.
+const real = realPool(json, text);
+write("realpool", real.copy);
+const days = realDays(text, gunzipSync(readFileSync(`${root}eval/real-loans/prices-exchanges.csv.gz`)).toString());
+write("realmeta", { ledger: real.copy.ledger, closed_at: real.copy.closed_at, supplied_usd: real.supplied_usd, xlm: Number(real.copy.prices.XLM) / 1e14 });
+for (const [name, code] of Object.entries(real.files)) writeFileSync(`${contracts}${name}.wasm`, code);
+copyFileSync(`${root}deployments/wasm/firebreak_switch.wasm`, `${contracts}switch.wasm`);
+// All its real loans run here. The page gets the totals, and only the loans that the lock lets through: what the refused people did isn't on the site.
+const codes = Object.fromEntries(["pool", "price", "admin", "engine", "switch", "lock"].map((n) => [n, new WebAssembly.Module(readFileSync(`${contracts}${n}.wasm`))]));
+const plain = runAll(codes, real.copy, days, false), locked = runAll(codes, real.copy, days, true), no = new Set(locked.refused.map((r) => r.n)), why = (a) => locked.refused.filter((r) => r.answer === a).length;
+if (why("error 2") + why("error 8") !== no.size || locked.repaidThrough !== locked.repaid) throw new Error("the page has no words for how the real loans end now");
+write("realtotals", { from: days.loans[0].at, to: days.loans.at(-1).at, all: plain.all, same: plain.same, stayed: plain.stayed, repaid: plain.repaid, ceiling: why("error 2"), worst: why("error 8") });
+write("realloans", { ...days, loans: days.loans.flatMap(({ tx, ...l }, n) => (no.has(n) ? [] : [l])) });
 
 /** With the ledger of the pool without a lock: the wall of thieves counts from there. */
 function pairRecord(file) {
@@ -130,16 +154,29 @@ function withoutBuilding(file) {
   return d && { ...d, transactions: undefined };
 }
 
+/** For the page on which a visitor opens a pool: what all of them share, and the settings that scripts/new-pool.ts uses too. */
+function ownPool() {
+  const shared = json("deployments/testnet-own.json"), { pool, assets } = json("examples/new-pool.json"), sha = (p) => createHash("sha256").update(readFileSync(root + p)).digest("hex");
+  if (!shared) return null;
+  const { transactions: _, ...rest } = shared;
+  return {
+    ...rest, pool, policy: thresholds.policy,
+    assets: Object.fromEntries(assets.filter((a) => ["XLM", "USDC"].includes(a.symbol)).map(({ symbol, second_prices, price_rule, hourly_ceiling, reserve }) => [symbol, { max_age: second_prices[0].max_age, price_rule, hourly_ceiling, reserve }])),
+    code: { pool: sha("vendor/blend-v2/pool.wasm"), engine: sha("deployments/wasm/firebreak_policy.wasm"), feed: sha("deployments/wasm/thin_market_oracle.wasm"), lock: json("deployments/testnet-worst-visitors.json").contracts.new_lock.wasm_sha256 },
+  };
+}
+
 /** The same loan at the lock without the worst-price rule and at the one with it, and the loss that is left. */
 function worstRecord() {
   const d = json("deployments/testnet-worst-price.json");
-  return d?.story ? { contracts: d.contracts, story: { finished_at: d.story.finished_at, steps: d.story.steps.filter((s) => s.attack || s.step.startsWith("A LOSS")) } } : null;
+  return d?.story ? { accounts: d.accounts, contracts: d.contracts, loans: d.loans, collateral: d.collateral, prices: d.prices, story: { finished_at: d.story.finished_at, steps: d.story.steps.filter((s) => s.attack || s.pool === "both" || /^(A LOSS|An honest loan)/.test(s.step)) } } : null;
 }
 
-/** What February's largest loan returned and moved: without the lock, with it, and when both price sources were false. The proof page compares it with the network's hash. */
+/** What the recorded loans returned and moved: February's largest at the first version of the lock, and at the new one the sudden lie, which only the first version paid, and the loss. The proof page compares it with the network's hash. */
 function lockResults() {
   const d = json("deployments/testnet-door.json"), last = d && d.loans.length - 1, pools = d && ["open_pool", "door"].map((n) => d.contracts[n].id);
   const steps = d?.story?.steps.filter((s) => (s.loan === last && pools.includes(s.tx.on)) || s.step.startsWith("A LOSS"));
+  steps?.push(...(json("deployments/testnet-worst-price.json")?.story?.steps ?? []).filter((s) => s.tx.ok && (s.step.startsWith("THE ATTACK") || s.step.startsWith("A LOSS"))));
   const saved = steps && loadEvidence(`${root}deployments/evidence`);
   return steps ? Object.fromEntries(steps.map(({ tx: { hash } }) => {
     const { operations, sorobanMeta } = xdr.TransactionMeta.fromXDR(saved.get(hash).resultMetaXdr, "base64").v4;
@@ -213,6 +250,44 @@ function reduceShadow() {
   return s;
 }
 
+/** For the page "Plan a pool": the last 90 days of the assets that eval/README.md calls "fit", and why the others are not offered. One gzipped file for each asset, a line for each round: the price minus the one before, empty without a price. The rounds have their own file. Read in src/lib/plan-data.ts. */
+function packPlan() {
+  const dir = "crates/backfill/data/", files = ["calibration.csv.gz", "holdout.csv.gz"], judged = json("eval/results.json")?.assets;
+  const big = json("eval/big-tests/results/run-deployed-18.json");
+  if (!judged || !big || !files.every((f) => existsSync(root + dir + f))) return null;
+  // The feed hands out prices that are up to 255 rounds old, so the first moment needs 256 rounds before it.
+  const DAYS = 90, LEAD = 256, fit = judged.filter((a) => a.suitability === "fit"), others = judged.filter((a) => a.suitability !== "fit"), last = [], rows = [];
+  const list = json(`${dir}assets.json`), short = (a) => (list[a.index].name ?? a.asset).split(":")[0].replace(" ", "");
+  for (const f of files) for (const line of gunzipSync(readFileSync(root + dir + f)).toString().trim().split("\n")) {
+    const c = line.split(",");
+    rows.push({ round: c[2] / 300, lag: c[1], prices: fit.map((a, k) => { const x = c[3 + a.index]; return x === "=" ? last[k] : x ? (last[k] = BigInt(x)) : null; }) });
+  }
+  const cut = rows.slice(-DAYS * 288 - LEAD);
+  const pack = (name, lines) => {
+    const file = `plan-${name}.bin`, packed = gzipSync(lines.join("\n"), { level: 9 });
+    writeFileSync(history + file, packed);
+    return { file, bytes: packed.length };
+  };
+  return {
+    // The page names the thorough test only once it is in the repository.
+    thorough: existsSync(root + "scripts/pool-test.ts") && existsSync(root + "docs/TEST-YOUR-POOL.md"),
+    // Honest loans of the big count, over all 13 months: by our lock as we set it, on every price history and on the assets offered here.
+    big: { histories: big.series, loans: [80, 95, 99, 100].map((size) => {
+      const rows = big.loans.filter((r) => r[1] === "worst-price, second source decides" && r[2] === size);
+      const sum = (rs) => ({ loans: rs.reduce((n, r) => n + r[3], 0), refused: rs.reduce((n, r) => n + r[4] + r[5], 0) });
+      return { size, all: sum(rows), here: sum(rows.filter((r) => r[0] === "11 assets called fit")) };
+    }) },
+    days: DAYS, rounds: pack("rounds", cut.map((r, i) => `${i ? r.round - cut[i - 1].round : r.round} ${r.lag}`)),
+    assets: fit.map((a, k) => {
+      let before = 0n;
+      const lines = cut.map(({ prices: { [k]: p } }) => { if (p === null) return ""; const d = p - before; before = p; return String(d); });
+      return { name: short(a), token: list[a.index].contract, last_price: Number(before) / 1e14, ...pack(short(a), lines) };
+    }),
+    // The second limit is the one of eval/README.md: no recent price at more than 5% of the rounds.
+    others: { silent: others.filter((a) => a.blind_pct > 5).map((a) => a.asset), jumps: others.filter((a) => a.blind_pct <= 5).map((a) => a.asset) },
+  };
+}
+
 /** One file per asset: gzipped columns of n ticks. Decoded in src/lib/rule.ts. */
 function packHistory() {
   const dir = "crates/backfill/data/";
@@ -262,4 +337,23 @@ function packHistory() {
       return { name: a.name, pool: a.pool, file, rounds: n, bytes: packed.length };
     }),
   };
+}
+
+/** What the comparison of the stand-in with Stellar's own host found. Null, so that the page says nothing, unless it was large and found no difference. */
+function comparison() {
+  const f = `${root}eval/browser-tests/results.json`;
+  if (!existsSync(f)) return null;
+  const { cases, transactions, different, run } = JSON.parse(readFileSync(f, "utf8"));
+  return cases >= 100_000 && different === 0 ? { cases, transactions, run } : null;
+}
+
+/** Every recorded transaction of the test network: who sent it, in which ledger, whether it worked, and a hash of what was signed and of the result. The page "Run our tests" compares them with Stellar's servers. */
+function receipts() {
+  if (!existsSync(`${root}deployments/evidence`)) return null;
+  const sources = [], txs = [...loadEvidence(`${root}deployments/evidence`).values()].map((e) => {
+    const { source } = TransactionBuilder.fromXDR(e.envelopeXdr, Networks.TESTNET);
+    if (!sources.includes(source)) sources.push(source);
+    return [e.hash, sources.indexOf(source), e.ledger, e.status === "SUCCESS" ? 1 : 0, createHash("sha256").update(e.envelopeXdr + e.resultXdr).digest("hex").slice(0, 16)];
+  });
+  return { sources, txs };
 }

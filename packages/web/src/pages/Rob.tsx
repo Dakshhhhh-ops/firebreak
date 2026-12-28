@@ -12,6 +12,7 @@ import { dateTime, xlm } from "../lib/format";
 import { KEYS, type Lie, rob, type Run } from "../lib/rob";
 import { ContractLink, Tx } from "../ui";
 import { Dial, type Told } from "./Dial";
+import { Robot } from "./Robot";
 import { WallOfThieves } from "./Wall";
 
 const pair = asPair(visitorsJson), always = asPair(alwaysJson), held = worstStory(worstJson)?.held;
@@ -28,16 +29,17 @@ const SIDES: Lock[] = ["present", "new"], names = pair && sides(pair);
 
 /** One finished try, in dollars. */
 export interface Try { lie: Lie; got: Record<Lock, number> }
-interface Visit { lie: Lie; run: Run | null; since: number; tries: Try[] }
+/** `playing`: "Play it all for me" is running, also in the pause between its two lies. */
+interface Visit { lie: Lie; run: Run | null; since: number; tries: Try[]; playing?: boolean }
 /** Outlives the page: whoever looks elsewhere in the middle of a run finds it here again, and the score too. Gone on reload. */
 let visit: Visit = { lie: "all", run: null, since: 0, tries: [] };
 const watching = new Set<() => void>();
 const set = (news: Partial<Visit>) => { visit = { ...visit, ...news }; watching.forEach((f) => f()); };
 const subscribe = (f: () => void) => { watching.add(f); return () => { watching.delete(f); }; };
-const isBusy = ({ run }: Visit) => !!run && run.stage !== "over";
+const running = ({ run }: Visit) => !!run && run.stage !== "over", isBusy = (v: Visit) => !!v.playing || running(v);
 
 async function press(d: Pair) {
-  if (isBusy(visit)) return;
+  if (running(visit)) return;
   const { lie } = visit;
   set({ run: { stage: "money" }, since: Date.now() });
   await rob(d, lie, (news) => {
@@ -48,6 +50,20 @@ async function press(d: Pair) {
     const step = mine && stepOf(mine);
     if (step) finish(...step, SIDES.flatMap((lock) => run.loans![lock]!.hash ?? []));
   });
+}
+/** Milliseconds to read the first result, before the second lie starts. */
+const READ = 8_000;
+/** The lie that the lock refuses, with an honest loan after it, and then the one that beats it. A first run that went wrong ends it, so that the visitor sees why. */
+export async function playAll(first = pair, second = always, wait = READ) {
+  if (!first || !second || isBusy(visit)) return;
+  set({ playing: true, lie: "all", run: null });
+  await press(first);
+  if (!visit.run?.trouble) {
+    await new Promise((r) => setTimeout(r, wait));
+    set({ lie: "always", run: null });
+    await press(second);
+  }
+  set({ playing: false });
 }
 /** What a try counts for on the page "Run it yourself". Somebody who got nothing out of our lock has not beaten it. */
 export function stepOf({ lie, got: { present, new: ours } }: Try): [step: string, result: string] | null {
@@ -73,6 +89,8 @@ export function Rob({ arg = "" }: { arg?: string }) {
   }, [busy, v.since]);
   // "#/rob/always" opens the page with that lie chosen.
   useEffect(() => { if (Object.hasOwn(LIES, arg) && !isBusy(visit) && visit.lie !== arg) set({ lie: arg as Lie, run: null }); }, [arg]);
+  // "#/rob/play" is the button "Play it all for me" on the start page. The address goes, so that loading the page again doesn't play again.
+  useEffect(() => { if (arg === "play") { history.replaceState(null, "", "#/rob"); void playAll(); } }, [arg]);
   const go = (to: HTMLElement | null, block: ScrollLogicalPosition) => to?.scrollIntoView({ block, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   const start = () => { if (d && !busy) void press(d); };
   // The result builds up here, so the page goes there once, when the run starts.
@@ -104,12 +122,14 @@ export function Rob({ arg = "" }: { arg?: string }) {
         {d ? <>
           <div className="actions">
             <button className="primary" aria-disabled={busy} onClick={start}>{busy ? "Running…" : !run ? "Try to steal" : run.trouble ? "Try again" : "Do it again"}</button>
-            <span className="muted">One press, about 30 seconds.</span>
+            {always && <button disabled={busy} onClick={() => void playAll()}>Play it all for me</button>}
+            <span className="muted">{v.playing ? `Playing ${lie === "all" ? "1 of 2: a sudden lie. Then the lie that beats our lock" : "2 of 2: the lie that beats our lock"}.` : "One press, about 30 seconds. All of it, about a minute."}</span>
           </div>
           <div ref={stage}><Scene d={d} lie={lie} run={run} /></div>
           {run && !busy && <div className="actions"><button onClick={another}>Try another lie</button></div>}
         </> : <Recorded />}
       </section>
+      <Robot />
       <Score tries={v.tries} />
       <WallOfThieves tries={v.tries.length} again={() => { choice.current?.querySelector<HTMLInputElement>(":checked")?.focus({ preventScroll: true }); go(choice.current, "center"); }} />
       {stuck && old && d && (

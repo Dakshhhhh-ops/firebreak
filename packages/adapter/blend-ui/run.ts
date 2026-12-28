@@ -1,4 +1,4 @@
-// The same steps as examples/blend-ui/run.ts, with this library and app.patch in place of lock.patch. Two copies of Blend's web app, from the same commit:
+// A simulated user goes through the forms of Blend's web app, on the test network. Two copies of the app, built from the same commit:
 //   as-it-is       nothing changed
 //   patched        with the library and app.patch
 //   node blend-ui/run.ts <folder with the two copies> <folder for the pictures and the log>      the commands before this one are in .github/workflows/app-adapter.yml
@@ -99,7 +99,7 @@ async function type(copy: Copy, form: Form, pool: string, asset: string, amount:
   const app = await show(copy, form.toLowerCase(), pool, asset);
   await app.getByPlaceholder('0', { exact: true }).fill(String(amount));
   const message = app.locator('.MuiAlert-message');
-  const says = async () => ((await message.count()) ? (await message.first().innerText()).trim() : '');
+  const says = async () => ((await message.allInnerTexts())[0] ?? '').trim(); // in one go: the message can vanish at any moment
   for (let i = 0; i < seconds && (await says()) === 'Loading estimate...'; i++) await sleep(1_000);
   await quiet();
   const answer = await says();

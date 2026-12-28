@@ -1,4 +1,4 @@
-name: door-long-runs
+name: by hand - door-long-runs
 # Longer searches for a way past the price door than in `cargo test`: docs/DOOR-ATTACKS.md
 # Once with the native code, and once with the built files in deployments/wasm.
 on:

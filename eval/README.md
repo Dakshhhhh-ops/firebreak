@@ -13,6 +13,8 @@ The question: was the rule built to fit the attack it is shown on? Partly. The m
 | `attacks-elsewhere/` | How often a wrong price cost a lending protocol money since 2020, and what the rule says to the 20 largest cases. |
 | `lenders/` | How many of the lenders who were paid back in February 2026 lend on Blend-type pools again. |
 | `worst-price/` | What it costs and stops if a loan must also be covered at the worst prices of the last 95 minutes: the same real loans, and 16 of the attacks elsewhere. |
+| `browser-tests/` | The page "Run our tests" against Stellar's own host: the same transactions, every answer and everything stored compared. |
+| `big-tests/` | [What a price feed hands out](big-tests/GAPS.md) when prices were missing, and how long a lie then has to last. Also the rules of larger counts, written before their first result. |
 | `settings/` | The same rule with 98 settings on data we already knew. Many do better there than ours. No new evidence that the rule works. |
 
 ```sh
@@ -288,7 +290,7 @@ Chainlink is also live on Stellar, with XLM, USDC and EURC. [We tried it with Re
 | USTRY, CETES | RedStone, 13-hour limit, in shadow mode first | false. A stale reference would switch protection off. A lasting gap of more than 6.9% between RedStone and the market would freeze the pool until the DAO acts |
 | USDGLO, AQUA | none exists | false. Expect a false alarm on AQUA when the market moves fast |
 
-**Adding one reference is a trade.** It catches the slow attacks, and in return some freezes wait for the DAO. A pool whose DAO needs days to act should use two references that agree, or none. For XLM, EURC, USTRY and CETES we found at most two that Firebreak can read: Reflector external and RedStone for XLM and EURC, RedStone alone for USTRY and CETES. Chainlink is a further one for XLM and EURC. We have since run the price door's rule with RedStone, with Chainlink and with both on three months of prices for XLM, USDC and EURC: [second price sources](second-sources/README.md).
+**Adding one reference is a trade.** It catches the slow attacks, and in return some freezes wait for the DAO. A pool whose DAO needs days to act should use two references that agree, or none. For XLM, EURC, USTRY and CETES we found at most two that Firebreak can read: Reflector external and RedStone for XLM and EURC, RedStone alone for USTRY and CETES. Chainlink is a further one for XLM and EURC. We have since run the lock's rule with RedStone, with Chainlink and with both on three months of prices for XLM, USDC and EURC: [second price sources](second-sources/README.md).
 
 The recommendation comes from the same ten months it is judged on. XLM's four false alarms are a small sample, and no bad XLM print occurred, so the holdout can't show what `require_ref` costs there. The USTRY and CETES row is a judgement: we have not run RedStone's prices over the holdout. For USTRY we ran the issuer's own feed over [13 months](second-sources/README.md#the-token-of-february). Both references are in USD while the DEX feed is in USDC, so a USDC depeg beyond 6.9% would trip every asset that has a reference.
 

@@ -20,7 +20,7 @@ import {
 } from './ten-users-plan.ts';
 
 export const FOLDER = join(ROOT, 'eval', 'ten-users');
-/** One run in eval/ten-users/run.json. `go`: .github/workflows/ten-users.yml starts it. `seed_ledger`: a ledger of the test network that did not exist when the file was committed. */
+/** One run in eval/ten-users/run.json. `go`: the job for the long runs, gone since, started it. `seed_ledger`: a ledger of the test network that did not exist when the file was committed. */
 export interface Run { name: string; go: boolean; seed_ledger: number; require_ref: boolean; rounds: number; pace: number; prices_from: string; caps: [number, number]; rushes: number; episodes: HowMany }
 
 /** Everything that is sent. Only `call` is something the ten users do. */

@@ -6,7 +6,7 @@ const RPC = import.meta.env.VITE_TESTNET_RPC ?? "https://soroban-testnet.stellar
 /** Stroops offered to get into the next ledger: 0.1 test XLM, as in packages/sdk. A bid of 0.001 was never included on 24 Dec 2026. */
 const FEE = "1000000";
 /** Without a time limit, a node that never answers would leave the page waiting for ever. */
-const server = new rpc.Server(RPC, { timeout: 20_000 });
+export const server = new rpc.Server(RPC, { timeout: 20_000 });
 
 export const addr = (id: string) => new Address(id).toScVal();
 export const u32 = (n: number) => xdr.ScVal.scvU32(n);
@@ -41,7 +41,7 @@ export class Refused extends Error {
     return `${name ?? "Contract error"} (error ${this.code})`;
   }
 }
-function explain(detail: string): Error {
+export function explain(detail: string): Error {
   const m = detail.match(/Error\(Contract, #(\d+)\)/);
   return m ? new Refused(Number(m[1])) : new Error(detail.split("\n")[0].slice(0, 200));
 }
@@ -60,7 +60,9 @@ function build(source: Account, contract: string, fn: string, args: xdr.ScVal[])
 /** The newest ledger with a transaction of this page, and the last sequence number each address used up. A node that is behind would answer from before it. */
 let seen = 0;
 const used = new Map<string, string>();
-async function ask(tx: Parameters<typeof server.simulateTransaction>[0]) {
+/** Tells later calls about a transaction that didn't go through `submit`. */
+export const landedIn = (ledger: number, address: string, sequence: string) => { seen = Math.max(seen, ledger); used.set(address, sequence); };
+export async function ask(tx: Parameters<typeof server.simulateTransaction>[0]) {
   for (let tries = 0; ; tries++) {
     // -32004: too many people are asking this node right now.
     const sim = await server.simulateTransaction(tx).catch((e) => { if (e?.code !== -32004 || tries === 10) throw e; });
@@ -105,7 +107,7 @@ export async function assertTestnet(s: { getNetwork: () => Promise<{ passphrase:
 }
 /** Asked once: the address can't change while the page is open. After a failure it is asked again. */
 let testnet: Promise<void> | undefined;
-const onTestnet = () => (testnet ??= assertTestnet(server).catch((e) => { testnet = undefined; throw e; }));
+export const onTestnet = () => (testnet ??= assertTestnet(server).catch((e) => { testnet = undefined; throw e; }));
 
 export const connect = async () => (await (await wallet()).authModal()).address;
 
@@ -139,12 +141,12 @@ export const ledgerTime = async () => Number((await server.getTransaction("0".re
 export async function fund(address: string): Promise<string> {
   const r = await fetch(`https://friendbot.stellar.org/?addr=${encodeURIComponent(address)}`, { signal: AbortSignal.timeout(60_000) }).catch(() => null);
   const body = await r?.json().catch(() => null);
-  if (!r?.ok || !body?.hash) throw new Error("Friendbot, the testnet faucet, didn't answer. Try again in a minute.");
+  if (!r?.ok || !body?.hash) throw new Error("Stellar's faucet, which gives out the test money, doesn't answer right now. That has nothing to do with our lock. Try again in a minute.");
   return body.hash;
 }
 
 /** The account with the newest sequence number that we know of. */
-async function accountOf(address: string): Promise<Account> {
+export async function accountOf(address: string): Promise<Account> {
   const account: Account = await server.getAccount(address).catch(async () => {
     // The SDK gives this answer for every failure. If the network can't be reached, this call says so.
     await ledgerTime();
@@ -186,8 +188,7 @@ async function land(address: string, ready: Transaction, onStage: (s: string) =>
   onStage("Sent. Waiting for the next ledger");
   const r = await server.pollTransaction(sent.hash, { attempts: 40 });
   if (r.status === "NOT_FOUND") throw new Error(`Transaction ${sent.hash} has not shown up in a ledger yet.`);
-  seen = Math.max(seen, r.ledger);
-  used.set(address, ready.sequence);
+  landedIn(r.ledger, address, ready.sequence);
   // The contract error a failed call reported, e.g. 1206.
   const code = r.status === "FAILED" ? JSON.stringify(r.diagnosticEventsXdr?.map((e) => e.toJson()) ?? "").match(/"contract":(\d+)/)?.[1] : undefined;
   const value: unknown = r.status === "SUCCESS" && r.returnValue ? scValToNative(r.returnValue) : undefined;

@@ -1,0 +1,90 @@
+name: by hand - browser-compare
+# The page "Run our tests" runs the deployed contract files on a stand-in for Stellar's network. Here the same transactions run on
+# Stellar's own host, and every answer, every error number and everything stored has to be the same: scripts/browser-tests/compare.sh
+on:
+  workflow_dispatch:
+  push:
+    branches: [browser-tests]
+    paths: [packages/web/src/test/*.ts, scripts/browser-tests/cases.ts, scripts/browser-tests/compare*.sh, scripts/browser-tests/host/**, .github/workflows/browser-compare.yml]
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+defaults:
+  run:
+    shell: bash # a failure on the left of a pipe counts too
+env:
+  BIG: ${{ github.workspace }}/big/target/release/big_tests
+jobs:
+  # First: would a difference be seen at all? And the cases of 28 December that did differ, again.
+  again:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - &code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - &big
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          ref: 01004f342772ff0c08858fe10c08e9277ca6e430 # eval/big-tests, whose cases are used again here
+          path: big
+      - &node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+      - &cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: browser-compare
+          workspaces: |
+            scripts/browser-tests/host
+            big
+      - &host
+        run: cargo build --release --manifest-path scripts/browser-tests/host/Cargo.toml
+      - &draws
+        run: cargo build --release --locked -p firebreak-backfill --bin big_tests
+        working-directory: big
+      - name: Would a difference be seen?
+        run: bash scripts/browser-tests/compare-broken.sh | tee "$RUNNER_TEMP/broken.jsonl"
+      - name: The cases that differed, again
+        if: ${{ !cancelled() }}
+        run: |
+          bash scripts/browser-tests/compare-plan.sh 2026122801 <<< 'attacks 4 300
+          checks 4 300' | tee "$RUNNER_TEMP/again.jsonl"
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: again
+          path: ${{ runner.temp }}/*.jsonl
+  # Then 102,000 other cases, on four machines, each with its own seeds.
+  compare:
+    needs: again
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: [1, 2, 3, 4]
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - *code
+      - *big
+      - *node
+      - *cache
+      - *host
+      - *draws
+      - name: Compare
+        run: |
+          bash scripts/browser-tests/compare-plan.sh $((2026122800 + 100 * ${{ matrix.machine }})) <<< 'attacks 12 1000
+          checks 12 1000
+          real 4 250
+          edge 1 250
+          short 1 250' | tee "$RUNNER_TEMP/compare.jsonl"
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: compare-${{ matrix.machine }}
+          path: ${{ runner.temp }}/*.jsonl
