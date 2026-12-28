@@ -6,8 +6,10 @@ import { isOurs, type Lie, markOf, moneyEarly, rob, type Run } from "./rob";
 // A small stand-in for the test network: two pools with their locks, and the two price sources that both read. Every call takes five seconds, like a ledger.
 const net = vi.hoisted(() => {
   /** `empty`: pools that somebody took everything out of, `stuck`: and does it again at once. `always`: no true price is left behind the newest one. `at`: when each price was written. `poor`: keys the faucet turns away, by how their names begin, `hangs`: one it never answers, `mute`: one it pays without an answer. `over`: the ceiling is used up, `stranger`: but that error comes from this contract. `broken`: the new lock pays at a false price. `reachable`: false if the network was there when the page was loaded, but is gone now. `cash`: XLM that a key has left, `gift`: what the faucet gives it. `before` runs when a call lands. */
-  const start = (at = 0) => ({ bad: { A: false, B: false } as Record<string, boolean>, at: { A: at, B: at } as Record<string, number>, out: {} as Record<string, number>, holds: new Set<string>(), refills: 0, owes: new Set<string>(), funded: new Set<string>(), busy: new Set<string>(), sent: [] as string[], marks: [] as string[], faucet: [] as string[], cash: {} as Record<string, number>, gift: 10_000, poor: "", hangs: "", mute: "", over: false, stranger: "", broken: false, always: false, empty: "", stuck: false, online: true, reachable: true, before: (_: string) => {} });
-  return { start, s: start() };
+  const start = (at = 0) => ({ bad: { A: false, B: false } as Record<string, boolean>, at: { A: at, B: at } as Record<string, number>, out: {} as Record<string, number>, holds: new Set<string>(), refills: 0, owes: new Set<string>(), funded: new Set<string>(), busy: new Set<string>(), sent: [] as string[], marks: [] as string[], faucet: [] as string[], cash: {} as Record<string, number>, gift: 10_000, poor: "", hangs: "", mute: "", over: false, stranger: "", broken: false, always: false, empty: "", stuck: false, online: true, reachable: true, before: (_: string): void | Promise<void> => {} });
+  /** A thief's key without the number that a run with new keys gives it. */
+  const name = (key: string) => key.replace(/^(G(?:visitor|second)) \d+$/, "$1");
+  return { start, name, s: start() };
 });
 const id = (c: string) => ({ id: `C${c.repeat(55)}` });
 const d: Pair = {
@@ -36,7 +38,7 @@ vi.mock("./chain", async (actual) => {
     buy: async (who: string, asset: { code: string }, amount: string, memo: string) => { expect([asset.code, amount]).toEqual(["sUSTRY", "20"]); net.s.marks.push(memo); await sleep(5000); net.s.holds.add(who); },
     throwawayKey: async (role: string) => { if (!net.s.online) throw new TypeError("Failed to fetch"); return `G${role}`; },
     exists: async (who: string) => net.s.reachable && net.s.funded.has(who),
-    fund: async (who: string, limit: number) => { net.s.faucet.push(who); const poor = !!net.s.poor && who.startsWith(net.s.poor); if (who === net.s.mute) net.s.funded.add(who); if ([net.s.hangs, net.s.mute].includes(who)) await sleep(limit); if (poor || [net.s.hangs, net.s.mute].includes(who)) throw new Error("Stellar's faucet, which gives out the test money, doesn't answer right now. That has nothing to do with our lock. Try again in a minute."); await sleep(5000); net.s.funded.add(who); return "f"; },
+    fund: async (who: string, limit: number) => { net.s.faucet.push(who); const poor = !!net.s.poor && who.startsWith(net.s.poor); if (net.name(who) === net.s.mute) net.s.funded.add(who); if ([net.s.hangs, net.s.mute].includes(net.name(who))) await sleep(limit); if (poor || [net.s.hangs, net.s.mute].includes(net.name(who))) throw new Error("Stellar's faucet, which gives out the test money, doesn't answer right now. That has nothing to do with our lock. Try again in a minute."); await sleep(5000); net.s.funded.add(who); return "f"; },
     ledgerTime: async () => now(),
     simulate: async (c: string, fn: string, args: string[]) => {
       if (!net.s.reachable) throw new TypeError("Failed to fetch");
@@ -52,7 +54,7 @@ vi.mock("./chain", async (actual) => {
     submit: async (who: string, c: string, fn: string, args: unknown[], _: unknown, sim?: string) => {
       const s = net.s, name = `${fn} ${c[1]}`;
       if (!s.funded.has(who)) throw new Error("This account doesn't exist on testnet yet.");
-      if (!["Gvisitor", "Gsecond"].includes(who)) { const left = (s.cash[who] ?? s.gift) - Number(args[3]) / 1e7; if (left < 1) throw new Refused(10, `C${"U".repeat(55)}`); s.cash[who] = left; if (/filler/.test(who) && !s.stuck) s.empty = s.empty.replace(c[1], ""); await sleep(5000); s.out[c[1]] = (s.out[c[1]] ?? 0) - Number(args[3]) / 1e7; s.refills++; return { hash: "r", ok: true, code: null, events: [], inner: [] }; }
+      if (!["Gvisitor", "Gsecond"].includes(net.name(who))) { const left = (s.cash[who] ?? s.gift) - Number(args[3]) / 1e7; if (left < 1) throw new Refused(10, `C${"U".repeat(55)}`); s.cash[who] = left; if (/filler/.test(who) && !s.stuck) s.empty = s.empty.replace(c[1], ""); await sleep(5000); s.out[c[1]] = (s.out[c[1]] ?? 0) - Number(args[3]) / 1e7; s.refills++; return { hash: "r", ok: true, code: null, events: [], inner: [] }; }
       if (!s.holds.has(who)) throw new Refused(13, `C${"X".repeat(55)}`);
       if (s.busy.has(who)) throw new Error(`${who} sent two at once`);
       const xlm = Number(args[3]) / 1e7;
@@ -60,7 +62,7 @@ vi.mock("./chain", async (actual) => {
       s.busy.add(who);
       try {
         await sleep(5000);
-        s.before(name);
+        await s.before(name);
         if (fn === "stage") {
           s.bad[c[1]] = scValToNative(args[0] as xdr.ScVal) as boolean;
           s.at[c[1]] = now();
@@ -80,10 +82,10 @@ const now = () => Math.floor(Date.now() / 1000);
 beforeEach(() => { vi.useFakeTimers({ now: new Date("2026-12-28T16:00:00Z") }); net.s = net.start(now()); });
 afterEach(() => { vi.useRealTimers(); });
 
-async function visit(lie: Lie = "all", pair = d) {
+async function visit(lie: Lie = "all", pair = d, limit?: number) {
   const stages: string[] = [], slow: number[] = [], start = now();
   let run = {} as Run, seconds = 0;
-  const done = rob(pair, lie, (news) => { run = { ...run, ...news }; if (news.stage) stages.push(news.stage); if (news.slow) slow.push(now() - start); }).then(() => { seconds = now() - start; });
+  const done = rob(pair, lie, (news) => { run = { ...run, ...news }; if (news.stage) stages.push(news.stage); if (news.slow) slow.push(now() - start); }, limit).then(() => { seconds = now() - start; });
   await vi.runAllTimersAsync();
   await done;
   return { run, stages, slow, seconds, sent: net.s.sent };
@@ -102,7 +104,7 @@ test("both sources lie: the old lock pays, the new one fails on the ledger, and 
   // Money for the keys, the security, and four ledgers.
   expect(seconds).toBeLessThan(45);
   // A third key puts something back into the pool that paid. Neither attacker does, so the ledger shows what they got.
-  expect([net.s.refills, [...net.s.funded]]).toEqual([1, ["Gvisitor", "Gsecond", expect.stringMatching(/^Glender/)]]);
+  expect([net.s.refills, [...net.s.funded].map(net.name)]).toEqual([1, ["Gvisitor", "Gsecond", expect.stringMatching(/^Glender/)]]);
   // The same visitor again, with the same two keys.
   expect((await visit()).run.trouble).toBeUndefined();
 });
@@ -225,12 +227,12 @@ test("a faucet that never answers is asked twice and given up after 20 seconds, 
   net.s.hangs = "Gsecond";
   const { run, sent, slow, seconds } = await visit();
   expect(run).toMatchObject({ stage: "over", slow: false, trouble: expect.stringContaining("faucet") });
-  expect([net.s.faucet, sent, slow]).toEqual([["Gvisitor", "Gsecond", "Gsecond"], [], [8]]);
+  expect([net.s.faucet.map(net.name), sent, slow]).toEqual([["Gvisitor", "Gsecond", "Gsecond"], [], [8]]);
   expect(seconds).toBeLessThan(23);
   // It paid, and only the answer got lost.
   net.s = { ...net.start(), mute: "Gsecond" };
   expect((await visit()).run.trouble).toBeUndefined();
-  expect(net.s.faucet).toEqual(["Gvisitor", "Gsecond", expect.stringMatching(/^Glender/)]);
+  expect(net.s.faucet.map(net.name)).toEqual(["Gvisitor", "Gsecond", expect.stringMatching(/^Glender/)]);
 });
 
 test("a network that dies in the middle of the attack: what was sent may still count, and nothing more is tried", async () => {
@@ -238,6 +240,47 @@ test("a network that dies in the middle of the attack: what was sent may still c
   const { run, sent } = await visit();
   expect(run).toMatchObject({ stage: "over", trouble: expect.stringMatching(/in the middle of your attack\. What you had already sent may still go through/) });
   expect([run.loans, run.back, sent]).toEqual([undefined, undefined, FALSE]);
+});
+
+/** An answer that never comes. */
+const never = () => new Promise<void>(() => {});
+test("a loan whose answer never comes: the run ends in time, says so, and counts it neither as refused nor as paid", async () => {
+  net.s.before = (call) => { if (call === "submit Q" && net.s.sent.length < 5) return never(); };
+  const { run, seconds, sent } = await visit("all", d, 90_000);
+  expect(seconds).toBeLessThanOrEqual(90);
+  expect(run).toMatchObject({ stage: "over", loans: { present: { verdict: "lent" } }, trouble: expect.stringContaining("stays unclear") });
+  expect([run.loans!.new, run.honest]).toEqual([undefined, undefined]);
+  // Nothing more is asked with keys that may still have a request on its way. The next run takes new ones.
+  net.s.before = () => {};
+  const next = await visit("all", d, 90_000);
+  expect(next.run.trouble).toBeUndefined();
+  expect(next.run.loans!.new!.verdict).toBe("refused");
+  expect(new Set(net.s.faucet.filter((k) => net.name(k) !== k || /^G(visitor|second)$/.test(k))).size).toBe(4);
+  expect(sent.slice(0, 3)).toEqual([...FALSE, "old lock lent 612"]);
+});
+
+test("whatever stops answering, and however busy it is, a run ends in time, and what comes later is not shown any more", async () => {
+  for (const what of ["stage A", "submit P", "submit Q"]) for (const from of [0, 4, 6]) {
+    net.s = net.start(now());
+    net.s.before = (call) => { if (call === what && net.s.sent.length >= from) return never(); };
+    const { run, seconds, stages } = await visit("all", d, 90_000);
+    expect([what, from, run.stage, seconds <= 90, stages.at(-1), stages.filter((s) => s === "over").length]).toEqual([what, from, "over", true, "over", 1]);
+  }
+  // Others change the prices all the time, for ten minutes.
+  net.s = net.start(now());
+  const busy = setInterval(() => other(true), 20_000);
+  setTimeout(() => clearInterval(busy), 600_000);
+  other(true);
+  const { run, seconds } = await visit("all", d, 90_000);
+  expect([run.trouble, seconds <= 90]).toEqual(["Many visitors are using these two pools right now.", true]);
+});
+
+test("an answer that comes after the end changes nothing", async () => {
+  net.s.before = (call) => { if (call === "submit Q" && net.s.sent.length < 5) return new Promise((r) => setTimeout(r, 200_000)); };
+  const { run, stages } = await visit("all", d, 90_000);
+  expect([run.loans!.new, stages.at(-1)]).toEqual([undefined, "over"]);
+  // The false prices were ours, so they are set back all the same.
+  expect(net.s.bad).toEqual({ A: false, B: false });
 });
 
 test("does not claim that the prices are back if that failed", async () => {
@@ -358,10 +401,10 @@ test("an automated browser is ours, and so is one that once opened the site with
 test("the faucet is asked while the visitor chooses, once for each key, also if they press at once, and nothing is bought", async () => {
   moneyEarly(); moneyEarly();
   await vi.advanceTimersByTimeAsync(1000);
-  expect([net.s.faucet, net.s.marks]).toEqual([["Gvisitor", "Gsecond"], []]);
+  expect([net.s.faucet.map(net.name), net.s.marks]).toEqual([["Gvisitor", "Gsecond"], []]);
   const { run, seconds } = await visit();
   expect(run.trouble).toBeUndefined();
-  expect(net.s.faucet).toEqual(["Gvisitor", "Gsecond", expect.stringMatching(/^Glender/)]);
+  expect(net.s.faucet.map(net.name)).toEqual(["Gvisitor", "Gsecond", expect.stringMatching(/^Glender/)]);
   expect(net.s.marks).toHaveLength(2);
   expect(seconds).toBeLessThan(45);
   // The server gave no steps, so none are told. The other pool has no lock of ours, so nothing is said about it.

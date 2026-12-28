@@ -50,7 +50,7 @@ test("both sources lie: says what each pool paid, in dollars first, with every t
 test("a run that went wrong claims nothing", () => {
   const stuck: Run = { ...won, honest: undefined, loans: { new: { hash: null, verdict: "unclear", got: 0 } }, trouble: "Somebody was faster." };
   expect(said(stuck)).toBe("Somebody was faster. Nothing is broken. You can try again.");
-  expect(got(at(stuck))).toEqual(["Not asked", "Unclear No money, but not because of the lie"]);
+  expect(got(at(stuck))).toEqual(["No clear answer", "Unclear No money, but not because of the lie"]);
   expect(at(stuck)).not.toMatch(/ledger|class="done"|good/);
   expect(at({ stage: "over", trouble: "No network." })).toBe('<p class="said" role="status">No network. Nothing is broken. You can try again.</p>');
 });
