@@ -1,0 +1,26 @@
+name: Price test of a planned Blend pool
+description: Fails when the settings of a lending pool on Blend v2 or BLNT V3 would let a thief drain it with a false or old price. docs/TEST-YOUR-POOL.md
+inputs:
+  settings:
+    description: Your settings file, as in examples/pool-test. Its part test.limits decides what fails
+    required: true
+  testnet:
+    description: "true: also open the pool on Stellar's test network and try real loans there. 8 to 11 minutes"
+    default: "false"
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      with:
+        node-version: 24
+    - run: npm ci --omit=dev --ignore-scripts --no-audit --no-fund --prefix "$GITHUB_ACTION_PATH/packages/sdk"
+      shell: bash
+    - run: node "$GITHUB_ACTION_PATH/scripts/pool-test.ts" "${SETTINGS:?give the name of your settings file}" --simulate
+      shell: bash
+      env:
+        SETTINGS: ${{ inputs.settings }}
+    - if: inputs.testnet == 'true'
+      run: node "$GITHUB_ACTION_PATH/scripts/pool-test.ts" "$SETTINGS" --limits
+      shell: bash
+      env:
+        SETTINGS: ${{ inputs.settings }}

@@ -45,6 +45,32 @@ The file is the one for [opening a pool](NEW-POOL.md#what-to-prepare), with one 
 | `prices`, `deposits` | Dollars for one token, and what lenders put in, in tokens |
 | `feed` | `"one source"`, with `max_age` in seconds and `max_jump_percent`, or `"majority of three"`, with `max_age` and `max_gap_percent` |
 
+## Check it on every pull request
+
+Put your settings file into your own repository on GitHub, and these three lines under `steps:` of a workflow that runs on `pull_request`:
+
+```yaml
+- uses: actions/checkout@v4
+- uses: Dakshhhhh-ops/firebreak@main
+  with: { settings: my-pool.json }
+```
+
+The check turns red when the file has a mistake, or when its settings would let a thief get more than your limits allow. The top of the run shows a table of what got through. Nobody outside our project uses it yet.
+
+- **It is simulated.** It works the seven cases out from your file in under a minute. No contract runs and nothing is sent. [A test of ours](../packages/sdk/test/pool-test.test.ts) compares it with the two recorded runs above: the same answer to every loan, and amounts within 3%.
+- **The real run is a switch:** `with: { settings: my-pool.json, testnet: true }` also opens both pools on the test network and holds the results against the same limits. That takes 8 to 11 minutes, and the network can be busy or down.
+- **You set the limits,** in the part `limits` of `test`. Each is the most dollars that may be lent for $100 of collateral, or `null` for no limit:
+
+| `limits` | If you leave it out |
+|---|---|
+| `outage`, `stale`, `fall`, `one`, `one_held` | 100: never more than the collateral is worth, with no price, an old one, a slow real fall, or one source that lies for one round or for 95 minutes |
+| `all`, `all_held` | `null`. If every source lies, a pool without a lock can lend all it has. The table shows it, but it doesn't turn the check red |
+| `with_lock` | `false`: your pool alone is judged. `true`: your pool with our lock |
+
+- **A pool without our lock can pass.** [Three sources](../examples/pool-test/majority.json) do, [one source](../examples/pool-test/one-source.json) doesn't. **Our lock can fail:** with `"with_lock": true, "all_held": 100` both files turn red, because it gives way when every source lies for 95 minutes. [Our own workflow](../.github/workflows/pool-test-action.yml) checks these answers.
+- It sets Node 24 for the rest of the job. To stay on one version of it, write the hash of a commit in place of `main`.
+- On your own computer: `node scripts/pool-test.ts my-pool.json --simulate`, or `--limits` for the real run.
+
 ## What it can't tell you
 
 - It tries new loans in one pair of assets, at a price of the collateral that is too high. The lock does nothing for liquidations.
