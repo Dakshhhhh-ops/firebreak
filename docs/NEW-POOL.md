@@ -108,7 +108,7 @@ The ceiling doesn't grow with your pool. Raise it with `set_rule`, which counts 
 
 ## What apps must change
 
-**No app can lend from your pool until it calls the lock, also not Blend's own page.** So ask the apps that you count on first. Deposits and repayments work as before. In a small script it is two lines and one new answer, `Refused`: the transaction succeeds and nothing was lent. [Blend's web app](../examples/blend-ui/README.md) took 120 added lines in five files. With [our library](../packages/adapter/README.md), which has 193 lines, it takes 8. The library isn't on npm, nobody at Blend asked for it or has reviewed it, and it doesn't help contracts that borrow. We tried false locks against it only in unit tests. [What an app has to get right](DOOR.md#for-an-app). This sends a loan both ways, at a normal and at a false price:
+**No app can lend from your pool until it calls the lock, also not Blend's own page.** So ask the apps that you count on first. Deposits and repayments work as before. In a small script it is two lines and one new answer, `Refused`: the transaction succeeds and nothing was lent. [Blend's web app](../examples/blend-ui/README.md) took 120 added lines in five files. With [our library](../packages/adapter/README.md), which has 201 lines, it takes 8. The library isn't on npm, nobody at Blend asked for it or has reviewed it, and it doesn't help contracts that borrow. We tried false locks against it only in unit tests. [What an app has to get right](DOOR.md#for-an-app). This sends a loan both ways, at a normal and at a false price:
 
 ```sh
 cd examples && npm ci && node borrow-through-the-door.ts     # about 100 seconds, and 40 more for the install

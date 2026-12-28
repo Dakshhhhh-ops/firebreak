@@ -4,7 +4,7 @@ name: app-patch
 # Then a simulated user goes through its forms on the test network. No window, no key of ours, no secret. See examples/blend-ui/README.md.
 on:
   push:
-    branches: [app-patch, main]
+    branches: [app-patch, main, worst-price]
     paths: [examples/blend-ui/lock.patch, examples/blend-ui/run.ts, deployments/testnet-door.json]
   workflow_dispatch:
 permissions:
