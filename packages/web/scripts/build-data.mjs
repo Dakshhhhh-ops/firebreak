@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { xdr } from "@stellar/stellar-sdk";
 import { loadEvidence } from "../../../scripts/evidence.ts";
 import { reducePoolLog } from "./pool-log.mjs";
+import { getsThrough } from "./gets-through.mjs";
 import { countRace } from "./race-counts.mjs";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
@@ -61,6 +62,7 @@ write("attacklog", json("eval/attack-log/summary.json"));
 write("newlog", json("eval/worst-price-log/summary.json"));
 write("census", latest ? { file: snapshots + latest, ...json(snapshots + latest) } : null);
 write("thresholds", thresholds && { sha256: thresholdsSha(), calibration: thresholds.calibration, known_bias: thresholds.known_bias, policy: thresholds.policy, rule: thresholds.rule });
+write("getsthrough", getsThrough(text, json));
 write("shadow", reduceShadow());
 write("history", packHistory());
 write("incident", incident());
