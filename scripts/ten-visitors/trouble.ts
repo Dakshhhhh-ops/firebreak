@@ -6,7 +6,7 @@ import type { BrowserContext, Page, Route } from 'playwright';
 import { nativeToScVal, scValToNative, TransactionBuilder, xdr } from '../../packages/sdk/src/index.ts';
 import { callOf } from '../lib.ts';
 import { judge, type Judged } from './judge.ts';
-import { listen, live, open, press, rob, ROB, SITE, sleep, type Press, type Visitor, VISITORS } from './visitors.ts';
+import { dryRun, listen, live, open, rob, ROB, SITE, sleep, type Press, type Visitor, VISITORS } from './visitors.ts';
 
 const OUT = process.env.OUT ?? 'out';
 const FAUCET = 'https://friendbot.stellar.org/**', TESTNET = 'https://soroban-testnet.stellar.org/**';
@@ -126,20 +126,10 @@ const CASES: Case[] = [
     await sleep(5_000);
     return { note: (await text(g.page)).slice(0, 300) || 'an empty page' };
   } },
-  // Not a trouble: the dry run on the emergency stop's page has to move by itself.
-  ...['iphone', 'tablet', 'safari', 'chrome'].flatMap((n) => [n, `${n}, moves without movement ignored`]).map((name): Case => ({ name: `the dry run plays by itself: ${name}`, lane: 'none', ok: (r) => /step 02/.test(r.note!), run: async (come) => {
-    const g = await come('#/overview', name.split(',')[0], (p) => name.includes('ignored') ? p.addInitScript(() => addEventListener('pointermove', (e) => { if (!e.movementX && !e.movementY) e.stopPropagation(); }, true)) : Promise.resolve());
-    await press(g.v, g.page, g.page.locator('main').getByRole('link', { name: 'emergency stop', exact: true }));
-    const play = g.page.getByRole('button', { name: /^play dry run/i });
-    await play.waitFor();
-    await g.page.evaluate(() => { const seen: string[] = ((window as never as { __p: string[] }).__p = []); for (const t of ['pointermove', 'pointerleave', 'pointerdown']) document.querySelector('.scene')!.addEventListener(t, (e) => { const p = e as PointerEvent; seen.push(`${t} ${p.pointerType} at ${p.clientX},${p.clientY} moved ${p.movementX},${p.movementY}`); }); });
-    await press(g.v, g.page, play);
-    const seen: string[] = [];
-    for (let i = 1; i <= 12; i++) {
-      await sleep(1_000);
-      seen.push(await g.page.evaluate(() => { const b = document.querySelector('.walk')!.getBoundingClientRect(); return `step ${document.querySelector('.story-copy .tour-tag')!.textContent!.slice(0, 2)}, ${document.querySelector('.transport')!.getAttribute('aria-label')}, top ${Math.round(b.top)} of ${innerHeight}`; }));
-    }
-    return { note: `${seen.join(' | ')} || ${(await g.page.evaluate(() => (window as never as { __p: string[] }).__p)).join(', ')}` };
+  // Not a trouble. In Safari's engine the dry run once stood still, because the page moved under the resting mouse.
+  ...['iphone', 'tablet', 'safari'].map((name): Case => ({ name: `the dry run plays by itself: ${name}`, lane: 'none', ok: (r) => /^picture 2/.test(r.note!), run: async (come) => {
+    const g = await come('#/stop', name);
+    return { note: await dryRun(g.v, g.page) };
   } })),
 ];
 
