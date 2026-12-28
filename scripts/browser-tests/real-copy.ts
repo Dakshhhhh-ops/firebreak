@@ -1,6 +1,7 @@
 // Writes down what the page "Copy of a real pool" does, for a comparison with Stellar's own host: every transaction, what it answered, and
 // a hash of everything that the six contracts hold afterwards. scripts/browser-tests/host/src/bin/real_copy.rs does the same there.
 //   (cd packages/web && npm run data) && node scripts/browser-tests/real-copy.ts     one JSON list for each story
+// BOOKS=<file> takes other books than the dated ones, see newest-books.mjs.
 // Besides the page's four stories: every length of a lie from 1 to 22 rounds, at one source and at both.
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -10,7 +11,7 @@ import { PoolHost } from '../../packages/web/src/real/host.ts';
 import { ASKS, BRINGS, HONEST, type Lie, story, TIMES } from '../../packages/web/src/real/scene.ts';
 
 const web = (f: string) => readFileSync(new URL(`../../packages/web/${f}`, import.meta.url));
-const copy = JSON.parse(web('src/generated/realpool.json').toString()) as Copy, { ids, made, tokens } = copy;
+const copy = JSON.parse((process.env.BOOKS ? readFileSync(process.env.BOOKS) : web('src/generated/realpool.json')).toString()) as Copy, { ids, made, tokens } = copy;
 const NAMES = ['pool', 'price', 'admin', 'engine', 'switch', 'lock'] as const;
 const codes = Object.fromEntries(NAMES.map((n) => [n, new WebAssembly.Module(web(`public/contracts/${n}.wasm`))])) as Codes;
 const COMPARED = [ids.pool, ids.price, ids.admin, made.engine, made.switch, made.lock], HOLDERS = [ids.pool, ...Object.values(made)];

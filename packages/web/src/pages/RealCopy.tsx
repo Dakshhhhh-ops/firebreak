@@ -188,7 +188,7 @@ export function LoansTold({ t = TOTALS }: { t?: Totals }) {
     <p>Elsewhere we say {int(BOTH.refused)} of {int(BOTH.stayed)}. That counts two pools: these {int(no)} of {int(t.stayed)}, and {int(BOTH.refused - no)} of {int(BOTH.stayed - t.stayed)} at BLNT Fixed.</p>
   </>;
 }
-export const loansSaid = ({ without: a, locked: b }: Loans) => `Without our lock: ${ends(a.same, a.all)} as on the main network. With it: ${b.refused.length ? `${int(b.refused.length)} refused` : "all go through"}.`;
+export const loansSaid = ({ without: a, locked: b }: Loans) => `Without our lock: ${ends(a.same, a.all)} as on the main network. With it: ${b.refused.length ? `${int(b.refused.length)} refused` : "all go through"}. The ${int(LEFT_OUT)} loans that it refuses were left out.`;
 export function TryLoans() {
   const [got, setGot] = useState<Loans | null>(null), [busy, setBusy] = useState(false), [trouble, setTrouble] = useState("");
   const press = async () => {

@@ -44,8 +44,8 @@ test("the real loans: what the lock costs is said, and a loan that ends differen
   const t = { from: 1797479461, to: 1798378701, all: 794, same: 793, stayed: 79, repaid: 715, ceiling: 1, worst: 3 }, h = text(renderToStaticMarkup(<LoansTold t={t} />));
   for (const x of ["gave 794 loans from 17 Dec 2026 to 27 Dec 2026", "team had no part", "793 of 794 end as on the main network", "4 of the 79 loans that stayed open are refused", "these 4 of 79, and 8 of 21 at BLNT Fixed"]) expect(h).toContain(x);
   const all = { all: 790, same: 790, stayed: 75, repaid: 715, repaidThrough: 715, refused: [] };
-  expect(loansSaid({ without: all, locked: all })).toBe("Without our lock: all 790 end as on the main network. With it: all go through.");
-  expect(loansSaid({ without: { ...all, same: 789 }, locked: { ...all, refused: [{ n: 3, answer: "failed" }] } })).toBe("Without our lock: 789 of 790 end as on the main network. With it: 1 refused.");
+  expect(loansSaid({ without: all, locked: all })).toBe("Without our lock: all 790 end as on the main network. With it: all go through. The 4 loans that it refuses were left out.");
+  expect(loansSaid({ without: { ...all, same: 789 }, locked: { ...all, refused: [{ n: 3, answer: "failed" }] } })).toBe("Without our lock: 789 of 790 end as on the main network. With it: 1 refused. The 4 loans that it refuses were left out.");
 });
 
 test("12 of 100 is what the two published records give together", () => {
