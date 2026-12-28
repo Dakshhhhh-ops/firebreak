@@ -10,23 +10,24 @@ Several people may open [the site](https://firebreak-stellar.vercel.app) in the 
 | 27 Dec 2026, 21:32 UTC | online then | 9 of 10 | 2 of 10 |
 | 27 Dec 2026, 21:51 UTC | next version, before it went online, with new test pools | 10 of 10 | 10 of 10 |
 | 27 Dec 2026, 22:48 UTC | the same, one small repair later | 10 of 10 | 10 of 10 |
+| 28 Dec 2026, 01:31 UTC | online since 01:12 UTC, commit d86ba5d | 10 of 10 | 10 of 10 |
 
-By our own rules the first two rounds failed. In the third, one visitor's Firefox couldn't read the main network, on the check page and for three claims on the proof page. The fault was in our test, which handed Firefox an answer it had failed to unpack. By the rules that round failed too. The fourth passed: every visitor finished every step. This is its table.
+By our own rules the first two rounds failed. In the third, one visitor's Firefox couldn't read the main network, on the check page and for three claims on the proof page. The fault was in our test, which handed Firefox an answer it had failed to unpack. By the rules that round failed too. The fourth passed: every visitor finished every step. So did the fifth, on the site that is online. This is its table. The ten came 25 seconds apart, waited on the door page, and pressed the big button within 8 seconds.
 
 | Visitor | Steps passed | Start page usable after | Big button: from the press to the true result | Of that, waiting for a turn | Errors in the console |
 |---|---|---|---|---|---|
-| Chromium, big screen | 10 of 10 | 0.2 s | 34 s | 0 s | 0 |
-| Firefox, big screen | 10 of 10 | 0.4 s | 55 s | 16 s | 8 |
-| Chromium, Pixel 7 | 11 of 11 | 0.2 s | 50 s | 16 s | 0 |
-| Chromium, phone on slow 3G | 10 of 10 | 6.9 s | 141 s | 21 s | 0 |
-| Chromium, keyboard only | 10 of 10 | 0.2 s | 50 s | 16 s | 0 |
-| WebKit, big screen | 10 of 10 | 0.3 s | 51 s | 16 s | 21 |
-| WebKit, iPhone 15 | 10 of 10 | 0.2 s | 34 s | 0 s | 0 |
-| WebKit, iPad | 10 of 10 | 0.5 s | 50 s | 16 s | 0 |
-| Firefox, small laptop | 10 of 10 | 0.5 s | 56 s | 16 s | 0 |
-| Chromium, text at 200%, reduced motion | 11 of 11 | 0.4 s | 51 s | 16 s | 0 |
+| Chromium, big screen | 10 of 10 | 0.3 s | 56 s | 15 s | 0 |
+| Firefox, big screen | 11 of 11 | 0.5 s | 33 s | 0 s | 0 |
+| Chromium, Pixel 7 | 10 of 10 | 0.2 s | 33 s | 0 s | 0 |
+| Chromium, phone on slow 3G | 10 of 10 | 6.9 s | 128 s | 10 s | 0 |
+| Chromium, keyboard only | 10 of 10 | 0.2 s | 51 s | 15 s | 0 |
+| WebKit, big screen | 10 of 10 | 0.6 s | 55 s | 15 s | 0 |
+| WebKit, iPhone 15 | 10 of 10 | 0.6 s | 51 s | 15 s | 0 |
+| WebKit, iPad | 11 of 11 | 0.3 s | 52 s | 15 s | 0 |
+| Firefox, small laptop | 10 of 10 | 0.4 s | 34 s | 0 s | 0 |
+| Chromium, text at 200%, reduced motion | 10 of 10 | 0.2 s | 51 s | 15 s | 0 |
 
-The errors in the console all come from one public server of the main network, which refused these two because of too many requests from GitHub's address. The page then asked its spare server and got its answer. No text was cut off or covered, no link was dead, and the Tab key reached everything.
+Two of them came back and pressed again, also with a true result. No text was cut off or covered, no link that we checked was dead, and the Tab key reached everything.
 
 **Broken on purpose.** One simulated visitor at a time, while something around the site fails.
 
@@ -48,7 +49,7 @@ We ran the sleeping phone twice. The first time the browser had not really put t
 
 **Only looking.** Twice the ten walked through the next version without pressing the attack buttons, at 21:09 and 23:25 UTC. The second time they came 25 seconds apart, and nine finished every step. For Firefox on the big screen, GitHub answered 503 when the page asked for the newest count of the attack log. The page said that it couldn't read the count, and the rest of the tour worked.
 
-The logs of all rounds are in [scripts/ten-visitors/runs](../scripts/ten-visitors/runs). This counts one again, and asks the test network about every transaction: `node scripts/ten-visitors/visitors.ts table scripts/ten-visitors/runs/2026-12-27-2248-next-version`. It needs `npm ci` in packages/sdk and in scripts/ten-visitors.
+The logs of all rounds are in [scripts/ten-visitors/runs](../scripts/ten-visitors/runs). This counts one again, and asks the test network about every transaction: `node scripts/ten-visitors/visitors.ts table scripts/ten-visitors/runs/2026-12-28-0131-online`. It needs `npm ci` in packages/sdk and in scripts/ten-visitors.
 
 ## The rules, written before the first run
 
