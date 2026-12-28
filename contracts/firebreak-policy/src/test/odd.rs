@@ -260,3 +260,38 @@ fn edge(most: u32) -> impl Strategy<Value = u32> {
 fn some(usual: u32) -> impl Strategy<Value = u32> {
     prop_oneof![20 => Just(usual), 2 => Just(usual + 1), 2 => Just(usual - 1), 3 => 1u32..10_000, 1 => any::<u32>()]
 }
+
+/// An incident closes only on a full answer: with the rounds, and with how far apart they are.
+#[test]
+fn half_an_answer_of_the_feed_closes_no_incident() {
+    let t = setup();
+    let (e, ustry) = (&t.w.e, &t.w.ustry);
+    let now = e.ledger().timestamp();
+    let feed = OddClient::new(e, &e.register(Odd, ()));
+    let mut p = t.policy(ustry);
+    p.feed = feed.address.clone();
+    t.p.set_policy(&t.pool, ustry, &p);
+
+    let rounds = |newest: i128| -> Val {
+        let mut all = Vec::<Val>::new(e);
+        for i in 0..20 {
+            let price = if i == 0 { newest } else { ONE };
+            all.push_back(record(e, &Some((price, now - 20 * i))));
+        }
+        all.into_val(e)
+    };
+    let (nothing, junk): (Val, Val) = (().into_val(e), 7u32.into_val(e));
+    let (decimals, apart): (Val, Val) = (14u32.into_val(e), 20u32.into_val(e));
+    let say = |prices: &Val, resolution: &Val| feed.say(prices, &nothing, &decimals, resolution);
+
+    say(&rounds(BAD), &apart);
+    t.trigger(ustry).unwrap();
+    e.ledger()
+        .with_mut(|l| l.sequence_number += p.min_hold_ledgers);
+    say(&junk, &apart);
+    assert_eq!(t.recover(ustry), Err(Error::EvidenceUnusable));
+    say(&rounds(ONE), &nothing);
+    assert_eq!(t.recover(ustry), Err(Error::EvidenceUnusable));
+    say(&rounds(ONE), &apart);
+    assert_eq!(t.recover(ustry).unwrap().outcome, Outcome::Recovered);
+}
