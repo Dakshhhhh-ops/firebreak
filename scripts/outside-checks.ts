@@ -35,6 +35,23 @@ function count(entries: [string, number][]): Counts {
 const differ = (a: Counts, b: Counts) => [...new Set([...a.keys(), ...b.keys()])].filter((key) => a.get(key) !== b.get(key));
 assert.deepEqual(differ(new Map([['same', 1], ['more', 2], ['new', 1]]), new Map([['same', 1], ['more', 1], ['gone', 1]])), ['more', 'new', 'gone']);
 
+/** Scout reads the door twice, with and without its worst-price rule. What both scans find at one place counts once. */
+function once(scans: Finding[][]): Finding[] {
+  const most = new Map<string, number>();
+  return scans.flatMap((scan) => {
+    const seen = new Map<string, number>();
+    return scan.filter(({ rule, at, line }) => {
+      const key = `${rule} ${at}:${line}`, n = (seen.get(key) ?? 0) + 1;
+      seen.set(key, n);
+      return n > (most.get(key) ?? 0) && !!most.set(key, n);
+    });
+  });
+}
+{
+  const f = (line: number) => ({ rule: 'r', at: 'door', line, text: '' });
+  assert.deepEqual(once([[f(1), f(1), f(2)], [f(1), f(1), f(1), f(3)]]).map((x) => x.line), [1, 1, 2, 1, 3]);
+}
+
 const [part, ...files] = process.argv.slice(2);
 const page = readFileSync('docs/OUTSIDE-CHECKS.md', 'utf8');
 
@@ -49,7 +66,7 @@ if (part === 'read') {
   process.exit(wrong.length ? 1 : 0);
 }
 
-const found = files.flatMap(read);
+const found = once(files.map(read));
 for (const f of found) console.log(`${f.rule} ${f.at}${f.line ? `:${f.line}` : ''} ${f.text.split('\n')[0]}`);
 
 // A row of the page: | `rule`, how bad | `file` count, `file` count | our answer |

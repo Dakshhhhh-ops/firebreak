@@ -1,3 +1,4 @@
+import { PageHead } from "../PageHead";
 import { useState } from "react";
 import censusJson from "../generated/census.json";
 import demandJson from "../generated/demand.json";
@@ -35,7 +36,7 @@ function february(replay: Replay, { stopped_ts }: Incident) {
 export function Home({ arg }: { arg: string }) {
   return (
     <>
-      <header className="page-head home">
+      <PageHead tool="replay" context="Recorded testnet">
         <h1>One attack, two lending pools. One paid, one refused.</h1>
         <p className="lede">
           {replay && incident
@@ -44,7 +45,7 @@ export function Home({ arg }: { arg: string }) {
           Five days later the lenders were paid back, <a href="https://github.com/Dakshhhhh-ops/firebreak/blob/main/docs/WHO-NEEDS-IT.md#how-february-ended">from outside the pool</a>.
         </p>
         <p className="lede">With Firebreak, a pool's owners decide in advance how far a price may jump. The pool can check that inside every loan. A pool that is already open, with owners who can only set its status, needs a second small contract for it, and <a href="#/door/open-pools">it stops less there</a>. Or it installs our emergency stop, which anyone can pull when a price jumps.</p>
-      </header>
+      </PageHead>
       {door?.run ? <Attack d={door} run={door.run} auto={arg === "play"} /> : <Missing file="deployments/testnet-door.json">The recorded attack on two pools is not there.</Missing>}
       {replay ? <Simulator replay={replay} /> : <Missing file="eval/replay-yieldblox.json">The replay of the attack has not been produced yet.</Missing>}
       <WhoCanUse />

@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
 import worstJson from "../generated/worst.json";
 import { type AttackLog, type Count, HELD, worstStory } from "../lib/door";
+import { newTally, tally } from "../lib/attacklog";
 import { asRows, type Row } from "../lib/numbers";
 import { LockRow, NumberRow } from "./AttackCount";
 
@@ -14,7 +15,7 @@ const log: AttackLog = {
 };
 const all: Row[] = [{ number: "$1.5 million", words: "made up", beside: "the other side", proof: "docs/X.md" }, { number: null, words: "attacks paid", beside: "old lock", proof: "https://example.org/log" }];
 const plain = (html: string) => html.replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
-const row = (s: AttackLog | null, x: { all?: Row[]; offline?: boolean; hidden?: boolean; at?: string } = {}) => renderToStaticMarkup(<NumberRow all={x.all ?? all} s={s} offline={!!x.offline} hidden={x.hidden} now={Date.parse(x.at ?? "2026-12-28T06:10:00Z")} />);
+const row = (s: AttackLog | ReturnType<typeof tally> | null, x: { all?: Row[]; offline?: boolean; hidden?: boolean; at?: string } = {}) => renderToStaticMarkup(<NumberRow all={x.all ?? all} s={s && (("lock" in s) ? s : tally(s))} offline={!!x.offline} hidden={x.hidden} now={Date.parse(x.at ?? "2026-12-28T06:10:00Z")} />);
 
 test("the row shows the file's numbers and the live count of this version of the lock, each with its other side and its proof", () => {
   const html = row({ ...log, earlier: [{ ...log, started_at: "2026-12-26T17:00:00Z" }] });
@@ -35,7 +36,7 @@ test("the live number stays hidden until the log was read. The saved copy and an
   expect(row(log, { hidden: true }).match(/<li style="visibility:hidden">/g)).toHaveLength(1);
   expect(plain(row(log, { offline: true }))).toContain("Counted on 28 Dec 2026, 06:00 UTC. The newest count can&#x27;t be read right now.");
   expect(plain(row(log, { at: "2026-12-28T09:00:00Z" }))).toContain("Counted on 28 Dec 2026, 06:00 UTC. See");
-  expect(plain(renderToStaticMarkup(<LockRow s={log} offline />))).toMatch(/^0 of 240 .* counted on 28 Dec 2026, 06:00 UTC 159 of 160 same attacks paid without the lock/);
+  expect(plain(renderToStaticMarkup(<LockRow s={tally(log)} offline />))).toMatch(/^0 of 240 .* counted on 28 Dec 2026, 06:00 UTC 159 of 160 same attacks paid without the lock/);
 });
 
 test("without a log or without the file only what is known shows, and a broken file shows nothing", () => {
@@ -49,4 +50,14 @@ test("what $100 borrows at both locks never stands without its limit", () => {
   const limit = `${HELD} The test`;
   expect(plain(row(log, { all: [{ ...all[0], number: "$900 → $6" }, all[1]] }))).toContain(limit);
   expect(plain(row(log))).not.toContain(limit);
+});
+
+test("the new lock's own log: its count, and beside it what the old lock paid. A loss shows as one, and a file that doesn't add up shows nothing", () => {
+  const file = { made_at: "2026-12-28T06:00:00Z", attacks: { present: n(300, 300), new: n(300) } }, html = plain(row(newTally(file)));
+  expect(html).toContain("0 of 300 attacks paid");
+  expect(html).toContain("The same attacks on an equal pool with our old lock, which only compares the two price sources: all paid.");
+  expect(html).not.toContain("The live count is from our old lock");
+  expect(row(newTally({ ...file, attacks: { ...file.attacks, new: n(300, 1) } }))).toContain('class="bad"');
+  expect(plain(renderToStaticMarkup(<LockRow s={newTally(file)!} offline={false} />))).toContain("300 of 300 same attacks paid with our old lock");
+  for (const x of [null, {}, { ...file, made_at: "x" }, { ...file, attacks: { present: n(3) } }, { ...file, attacks: { ...file.attacks, new: { ...n(300), paid: 5 } } }, { ...file, attacks: { ...file.attacks, new: n(0) } }]) expect(newTally(x)).toBeNull();
 });
