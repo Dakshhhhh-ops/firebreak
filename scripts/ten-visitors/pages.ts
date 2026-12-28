@@ -141,48 +141,6 @@ async function look(page: Page, name: string, kind: Kind, plant?: (page: Page) =
   }
   await page.locator('main h1').first().waitFor({ timeout: 30_000 });
   await idle();
-  await page.getByText(/^(Loading|Reading the price sources)/).first().waitFor({ state: 'hidden', timeout: 30_000 });
-  // Some parts only show up when the visitor gets there.
-  await page.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += innerHeight) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 30)); } scrollTo(0, 0); await document.fonts.ready; });
-};
-
-async function look(page: Page, name: string, kind: Kind, plant?: (page: Page) => Promise<unknown>): Promise<Finding[]> {
-  const found: Finding[] = [], console_: string[] = [];
-  const add = (seen: string, list: Omit<Finding, 'page' | 'seen'>[]) => { for (const f of list) if (!found.some((g) => g.check === f.check && g.where === f.where)) found.push({ page: name, seen: `${kind}, ${seen}`, ...f }); };
-  const wide = async (seen: string) => add(seen, (await page.evaluate(cutOrCovered)).map((w) => ({ check: 'width', impact: 'serious', what: 'cut off, covered or too wide', where: w })));
-  const still = async (seen: string) => { const m = await moves(page); if (m) add(seen, [{ check: 'motion', impact: 'serious', what: 'moves although the visitor asked for less motion', where: m }]); };
-  // An address without a saved answer fails on purpose. Its line in the console is ours.
-  page.on('console', (m) => m.type() === 'error' && !(/^Failed to load resource/.test(m.text()) && !m.location().url.startsWith(SITE)) && console_.push(m.text().slice(0, 300)));
-  page.on('pageerror', (e) => console_.push(e.message.slice(0, 300)));
-  await page.route((url) => url.origin !== SITE && /^https?:$/.test(url.protocol), network);
-  const idle = answered(page);
-  await page.goto(`${SITE}/#/${name}`);
-  await quiet(page, idle);
-  await plant?.(page);
-
-  if (!recording) {
-    await still('first look');
-    await wide('first look');
-    add('first look', await barriers(page));
-  }
-  // The page's big button, or the first one that isn't already pressed, or the first link to another part of the site.
-  let main = page.locator('main').locator('button.primary:enabled:not([aria-pressed=true]), a.button').first();
-  for (const next of ['main button:enabled:not([aria-pressed=true])', 'main a[href^="#"]']) if (!(await main.count())) main = page.locator(next).first();
-  if (kind === 'chromium' && !recording) add('keyboard', (await stops(page)).map((where) => ({ check: 'keyboard', impact: 'critical', what: 'by keyboard alone', where })));
-  // The check page wants an address before its button does anything.
-  const field = page.locator('main input[required], main form input').first(), v = kind === 'chromium' ? keyboard : finger;
-  if (await field.count() && !(await field.inputValue())) await field.fill(POOL);
-  // Some buttons only lead the visitor to another place on the page.
-  const state = () => page.evaluate(() => location.href + document.querySelector('main')!.innerHTML + (document.activeElement?.closest('main, button, a')?.matches('main') ? document.activeElement.className : '')), was = await state();
-  const label = (await main.innerText()).slice(0, 40);
-  try {
-    await main.waitFor({ timeout: 5_000 });
-    await page.evaluate(() => { (document.activeElement as HTMLElement | null)?.blur(); scrollTo(0, 0); });
-    await press(v, page, main);
-    for (let i = 0; await state() === was; i++) { if (i === 30) throw new Error('nothing happened'); await sleep(100); }
-  } catch (e) { add('main button', [{ check: 'main button', impact: 'critical', what: `"${label}" can't be used`, where: String((e as Error).message).split('\n')[0] }]); }
-  await page.locator('main h1').first().waitFor({ timeout: 30_000 });
-  await idle();
   if (recording) return found;
   await still('after the main button');
   add('after the main button', await barriers(page));
