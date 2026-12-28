@@ -15,6 +15,8 @@ mod reference;
 mod search;
 mod signed;
 mod twins;
+#[cfg(feature = "worst-price")]
+mod worst;
 
 use crate::*;
 use firebreak_fixtures::{deploy_feed, wasm, World, ONE, REPAY, UNIT, WITHDRAW};

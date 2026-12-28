@@ -1,0 +1,674 @@
+//! The worst-price rule, on Blend's own pool code: docs/WORST-PRICE.md. Most tests run the
+//! deployed lock, which doesn't have the rule, next to the new one.
+//!
+//! The second source decides alone after a jump (`require_ref`), as in our own pool on
+//! testnet. So one false round on both sources is enough to pass the lock's other checks.
+
+use super::{
+    attacks::{account, publish},
+    ceiling::cap,
+    compare::{Quotes, QuotesClient},
+    *,
+};
+use firebreak_fixtures::{reserve_config, ROUND_SECS};
+use soroban_sdk::token::StellarAssetClient;
+
+/// The lock on testnet.
+const DEPLOYED: &[u8] = include_bytes!("../../../../deployments/wasm/firebreak_door.wasm");
+const BAD: i128 = ONE * 100;
+/// The rounds in the window: the newest and 19 before it.
+const WINDOW: u32 = 20;
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Lock {
+    /// Without the rule.
+    Deployed,
+    New,
+}
+use Lock::*;
+
+fn not_covered() -> Answer {
+    Err(Some(WorstPrice::NotCovered as u32))
+}
+
+/// The usual pool behind one of the two locks, with a million of each asset to lend.
+fn locked(lock: Lock) -> T {
+    let mut t = setup();
+    for asset in t.assets() {
+        t.set_policy(asset, &t.w.feed.address, true);
+        t.w.submit(&t.w.lender, SUPPLY, asset, 1_000_000).unwrap();
+    }
+    if lock == Deployed {
+        t.door.give_back(&t.w.admin);
+        let args = (&t.owner, &t.pool.address, &t.engine.address);
+        t.door = DoorClient::new(&t.w.e, &t.w.e.register(DEPLOYED, args));
+        cap(&t, CAP / UNIT);
+        t.pool.propose_admin(&t.door.address);
+        t.door.install();
+    }
+    t
+}
+
+fn ask(t: &T, who: &Account, list: &Requests) -> Answer {
+    let (who, list) = (&who.address, t.requests(list));
+    answer(t.door.try_submit(who, who, who, &list))
+}
+
+/// All that `who` gets as further debt, in whole tokens.
+fn most(t: &T, who: &Account, asset: &Address) -> i128 {
+    let mut sum = 0;
+    for step in [10_000, 3_000, 1_000, 300, 100, 30, 10, 3, 1] {
+        while ask(t, who, &[(BORROW, asset, step)]) == DONE {
+            sum += step;
+        }
+    }
+    sum
+}
+
+/// What a newcomer with 1,000 of `own` gets of `other`.
+fn newcomer(t: &T, seed: u8, own: &Address, other: &Address) -> i128 {
+    let who = account(t, seed);
+    let bring = [(SUPPLY_COLLATERAL, own, 1_000)];
+    assert_eq!(ask(t, &who, &bring), DONE);
+    most(t, &who, other)
+}
+
+/// Exactly at the edge, the last token may fail for a trace of interest.
+fn near(got: i128, want: i128) -> bool {
+    got == want || got == want - 1
+}
+
+/// Everything that a refused call could have changed.
+fn all(t: &T, who: &Account) -> (Look, i128, [i128; 3], [i128; 6]) {
+    let p = t.pool.get_positions(&who.address);
+    let of = |m: &Map<u32, i128>, i| m.get(i).unwrap_or(0);
+    let look = [0, 1, 2].map(|i| {
+        (
+            of(&p.liabilities, i),
+            of(&p.collateral, i),
+            of(&p.supply, i),
+        )
+    });
+    let [a, b, c] = t.assets();
+    let has = |who: &Address, asset| t.w.balance(who, asset);
+    let (me, pool) = (&who.address, &t.pool.address);
+    let money = [
+        has(me, a),
+        has(me, b),
+        has(me, c),
+        has(pool, a),
+        has(pool, b),
+        has(pool, c),
+    ];
+    (look, t.min(), t.assets().map(|a| t.door.used(a)), money)
+}
+type Look = [(i128, i128, i128); 3];
+
+// ---- 1. what the deployed lock pays
+
+/// Our own loss on testnet, 9,857 dollars for collateral worth 162, and the other ways to
+/// use the same lie: collateral that leaves, a flash loan, and a debt from an auction.
+#[test]
+fn one_false_round_on_both_sources_buys_nothing_any_more() {
+    for lock in [Deployed, New] {
+        let t = locked(lock);
+        let (e, usdc, ustry, xlm) = (&t.w.e, &t.w.usdc, &t.w.ustry, &t.w.xlm);
+        let friend = account(&t, 3);
+        t.direct(&friend, &[(SUPPLY_COLLATERAL, ustry, 30)])
+            .unwrap();
+        // Spare owes 500 USDC against real XLM, and 10 USTRY that will look like 1,000 dollars.
+        let honest = [
+            (SUPPLY_COLLATERAL, xlm, 1_000),
+            (BORROW, usdc, 500),
+            (BORROW, ustry, 10),
+        ];
+        assert_eq!(ask(&t, &t.spare, &honest), DONE);
+        t.rounds(24, ONE, ONE);
+        t.rounds(1, BAD, BAD);
+
+        let thief = account(&t, 4);
+        let loan = [(SUPPLY_COLLATERAL, ustry, 162), (BORROW, usdc, 9_857)];
+        let out = [(WITHDRAW_COLLATERAL, ustry, 980)];
+        let debt = vec![e, usdc.clone(), ustry.clone()];
+        t.pool
+            .new_auction(&0, &t.spare.address, &debt, &vec![e, xlm.clone()], &100);
+        e.ledger().with_mut(|l| l.sequence_number += 1);
+        let fill = [(FILL_LIQUIDATION, &t.spare.address, 100)];
+        let flash = pool::FlashLoan {
+            amount: 9_857 * UNIT,
+            asset: usdc.clone(),
+            contract: t.w.flash_receiver.clone(),
+        };
+        let bring = t.requests(&loan[..1]);
+        TokenClient::new(e, ustry).approve(&thief.address, &t.pool.address, &CAP, &100_000);
+
+        type Try<'a> = (&'a Account, &'a dyn Fn() -> Answer);
+        let ways: [Try; 4] = [
+            (&thief, &|| {
+                answer(t.door.try_flash_loan(&thief.address, &flash, &bring))
+            }),
+            (&thief, &|| ask(&t, &thief, &loan)),
+            (&t.user, &|| ask(&t, &t.user, &out)),
+            (&friend, &|| ask(&t, &friend, &fill)),
+        ];
+        for (n, (who, way)) in ways.into_iter().enumerate() {
+            let before = all(&t, who);
+            let said = way();
+            if lock == Deployed {
+                assert_eq!(said, DONE, "way {n}");
+                assert!(all(&t, who) != before);
+            } else {
+                assert_eq!(said, not_covered(), "way {n}");
+                assert_eq!(all(&t, who), before, "way {n}");
+            }
+            assert_eq!(t.min(), CLOSED);
+        }
+        // Straight at the pool the door is shut as before.
+        assert_eq!(t.direct(&thief, &loan), Err(Some(MIN_COLLATERAL)));
+    }
+}
+
+// ---- 2. a lie that lasts
+
+/// 100 USTRY are worth a loan of 67 dollars. Both sources say a hundred times that.
+#[test]
+fn it_pays_when_the_lie_fills_the_window_and_the_ceiling_still_holds() {
+    for n in [1, 5, 19, 20, 40] {
+        let got = [(Deployed, CAP / UNIT), (New, CAP / UNIT), (New, 500)].map(|(lock, limit)| {
+            let t = locked(lock);
+            cap(&t, limit);
+            let bring = [(SUPPLY_COLLATERAL, &t.w.ustry, 100)];
+            assert_eq!(ask(&t, &t.spare, &bring), DONE);
+            t.rounds(n, BAD, BAD);
+            most(&t, &t.spare, &t.w.usdc)
+        });
+        std::println!("both false for {n} rounds: the deployed lock lends {}, the new one {}, with a ceiling of 500 an hour {}", got[0], got[1], got[2]);
+        assert!(near(got[0], 6_750));
+        if n < WINDOW {
+            assert!(near(got[1], 67) && near(got[2], 67));
+        } else {
+            assert!(near(got[1], 6_750) && near(got[2], 500));
+        }
+    }
+}
+
+/// The other side of the same lie: the debt looks a hundred times cheaper than it is.
+#[test]
+fn a_false_low_price_of_the_debt() {
+    for (lock, n, want) in [
+        (Deployed, 1, 67_500),
+        (New, 1, 675),
+        (New, 19, 675),
+        (New, 20, 67_500),
+    ] {
+        let t = locked(lock);
+        t.rounds(n, ONE / 100, ONE / 100);
+        let got = newcomer(&t, 3, &t.w.xlm, &t.w.ustry);
+        assert!(near(got, want), "{lock:?}, {n} rounds: {got}");
+    }
+}
+
+// ---- 3. a slow climb
+
+/// The rule only makes it wait. As soon as the oldest price of the window is false enough,
+/// 1,000 USTRY get more than they are worth, 19 rounds later than without the rule. Then
+/// only the ceiling is left.
+#[test]
+fn a_climb_of_both_sources_waits_19_rounds_longer() {
+    for (per_mille, limit) in [(6, CAP / UNIT), (50, CAP / UNIT), (50, 300)] {
+        let first = [Deployed, New].map(|lock| {
+            let t = locked(lock);
+            cap(&t, limit);
+            let bring = [(SUPPLY_COLLATERAL, &t.w.ustry, 1_000)];
+            assert_eq!(ask(&t, &t.spare, &bring), DONE);
+            let (mut price, mut sum) = (ONE, 0);
+            (1..200)
+                .find(|_| {
+                    price += price * per_mille / 1_000;
+                    t.rounds(1, price, price);
+                    let more = most(&t, &t.spare, &t.w.usdc);
+                    assert!(more <= limit);
+                    sum += more;
+                    sum > 1_000
+                })
+                .unwrap()
+        });
+        let [deployed, new] = first;
+        std::println!("{per_mille} per mille a round, ceiling {limit}: more than it is worth after {deployed} rounds, with the rule after {new}");
+        // With the low ceiling the hours decide as well.
+        assert!(limit < 1_000 && new >= deployed || new == deployed + WINDOW - 1);
+    }
+}
+
+// ---- 4. what it costs honest people
+
+/// USTRY moves for real, and both sources show it at once. What a newcomer with 1,000
+/// tokens of collateral gets, so many rounds later: with USTRY as the collateral, and as
+/// the debt.
+#[test]
+fn after_a_real_move_people_get_the_worse_of_both_prices_for_95_minutes() {
+    // (the new price in percent, against USTRY before and after, of USTRY before and after)
+    for (percent, against, of) in [
+        (80, [540, 540], [675, 843]),
+        (125, [675, 843], [540, 540]),
+        (102, [675, 688], [661, 661]),
+    ] {
+        for lock in [Deployed, New] {
+            let t = locked(lock);
+            let price = ONE * percent / 100;
+            let mut got = List::new();
+            for n in 1..=WINDOW {
+                t.rounds(1, price, price);
+                if ![1, 10, 19, 20].contains(&n) {
+                    continue;
+                }
+                let seed = 2 * n as u8;
+                let a = newcomer(&t, seed + 3, &t.w.ustry, &t.w.usdc);
+                let b = newcomer(&t, seed + 4, &t.w.xlm, &t.w.ustry);
+                let now = (lock == Deployed || n == WINDOW) as usize;
+                assert!(near(a, against[now]) && near(b, of[now]), "{n}: {a}, {b}");
+                got.push((n, a, b));
+            }
+            std::println!(
+                "USTRY at {percent}%, {lock:?}: (rounds since, against USTRY, of USTRY) {got:?}"
+            );
+        }
+    }
+}
+
+/// Only the judged feed is wrong, and only once. That round is refused as ever. After it
+/// the new lock goes on counting with the false price for 19 rounds, if it is the worse one.
+#[test]
+fn one_false_round_of_the_judged_feed_alone_costs_95_minutes() {
+    for (percent, against, of) in [
+        (1, 6, 675),
+        (50, 337, 675),
+        (200, 675, 337),
+        (10_000, 675, 6),
+    ] {
+        for lock in [Deployed, New] {
+            let t = locked(lock);
+            let (usdc, ustry, xlm) = (&t.w.usdc, &t.w.ustry, &t.w.xlm);
+            t.rounds(1, ONE * percent / 100, ONE);
+            let loan = [(BORROW, usdc, 1)];
+            assert_eq!(ask(&t, &t.user, &loan), refused(ustry, Why::Abnormal));
+            for n in 1..=WINDOW {
+                t.rounds(1, ONE, ONE);
+                if ![1, 19, 20].contains(&n) {
+                    continue;
+                }
+                let normal = lock == Deployed || n == WINDOW;
+                let want = if normal { [675; 2] } else { [against, of] };
+                let seed = 2 * n as u8;
+                let got = [
+                    newcomer(&t, seed + 3, ustry, usdc),
+                    newcomer(&t, seed + 4, xlm, ustry),
+                ];
+                std::println!("one round at {percent}%, {lock:?}, {n} rounds later: {got:?}");
+                assert!(near(got[0], want[0]) && near(got[1], want[1]));
+            }
+        }
+    }
+}
+
+// ---- 5. what stays as it was
+
+/// `user` owes 600 USDC against 1,000 USTRY, and a real dip to 0.85 is over. The dip is
+/// still in the window, so the loan is not covered at its worst price. Everything that
+/// takes nothing from the pool goes on, and gives exactly the same.
+#[test]
+fn whoever_takes_nothing_never_meets_the_rule() {
+    let run = |lock| {
+        let t = locked(lock);
+        let (usdc, ustry, xlm) = (&t.w.usdc, &t.w.ustry, &t.w.xlm);
+        assert_eq!(ask(&t, &t.user, &[(BORROW, usdc, 500)]), DONE);
+        t.approve(&t.user);
+        t.approve(&t.spare);
+        let dip = ONE * 85 / 100;
+        t.rounds(1, dip, dip);
+        t.rounds(1, ONE, ONE);
+        let mut said = List::new();
+        let mut go = |who, list: &Requests| {
+            said.push(ask(&t, who, list));
+        };
+        go(&t.user, &[(SUPPLY, xlm, 5)]);
+        go(&t.user, &[(SUPPLY_COLLATERAL, ustry, 5)]);
+        go(&t.user, &[(REPAY, usdc, 5)]);
+        go(&t.user, &[(WITHDRAW, xlm, 5)]);
+        // In step: half of the debt, and a little less than half of the collateral.
+        go(
+            &t.user,
+            &[(REPAY, usdc, 298), (WITHDRAW_COLLATERAL, ustry, 500)],
+        );
+        // There and back in one list.
+        go(&t.user, &[(BORROW, usdc, 300), (REPAY, usdc, 301)]);
+        go(&t.spare, &[(SUPPLY_COLLATERAL, ustry, 10)]);
+        go(&t.spare, &[(WITHDRAW_COLLATERAL, ustry, 4)]);
+        let flash = t.flash(&t.spare, &t.w.flash_receiver, 500, 501);
+        assert_eq!(flash, (Ok(()), DONE));
+        let states = [all(&t, &t.user), all(&t, &t.spare)];
+        // Whoever pays everything back leaves with everything.
+        let leave = [(REPAY, usdc, 700), (WITHDRAW_COLLATERAL, ustry, 2_000)];
+        go(&t.user, &leave);
+        assert_eq!(t.holds(&t.user), (0, 0));
+        (said, states)
+    };
+    let new = run(New);
+    assert!(new.0.iter().all(|said| *said == DONE), "{:?}", new.0);
+    assert_eq!(new, run(Deployed));
+}
+
+/// The same borrower, one step further each time. This is the price of the rule: a loan of
+/// one dollar and a withdrawal a little out of step fail until the dip is out of the
+/// window. More collateral makes room at once.
+#[test]
+fn whoever_takes_a_little_has_to_be_covered_as_a_whole() {
+    for lock in [Deployed, New] {
+        let t = locked(lock);
+        let (usdc, ustry) = (&t.w.usdc, &t.w.ustry);
+        assert_eq!(ask(&t, &t.user, &[(BORROW, usdc, 500)]), DONE);
+        let dip = ONE * 85 / 100;
+        t.rounds(1, dip, dip);
+        t.rounds(1, ONE, ONE);
+        let little = [(BORROW, usdc, 1)];
+        let out = [(REPAY, usdc, 60), (WITHDRAW_COLLATERAL, ustry, 101)];
+        let more = [(SUPPLY_COLLATERAL, ustry, 100), (BORROW, usdc, 1)];
+        if lock == New {
+            for list in [&little[..], &out[..]] {
+                let before = all(&t, &t.user);
+                assert_eq!(ask(&t, &t.user, list), not_covered());
+                assert_eq!(all(&t, &t.user), before);
+            }
+            assert_eq!(ask(&t, &t.user, &more), DONE);
+        }
+        for _ in 0..WINDOW - 1 {
+            t.rounds(1, ONE, ONE);
+        }
+        for list in [&little[..], &out[..]] {
+            assert_eq!(ask(&t, &t.user, list), DONE, "{lock:?}");
+        }
+    }
+}
+
+/// Who has and owes the same asset loses nothing when its price moves. The two sides of
+/// one asset never count at different prices.
+#[test]
+fn the_same_asset_on_both_sides_has_one_price() {
+    let t = locked(New);
+    let ustry = &t.w.ustry;
+    t.rounds(1, 3 * ONE, 3 * ONE);
+    let loop_it = |n| [(SUPPLY_COLLATERAL, ustry, 1_000), (BORROW, ustry, n)];
+    // 1,000 x 75% x 90% = 675, whatever the price is.
+    assert_eq!(ask(&t, &t.spare, &loop_it(676)), Err(Some(INVALID_HF)));
+    assert_eq!(ask(&t, &t.spare, &loop_it(674)), DONE);
+    // One more kind of debt has to fit into the rest, at the lowest price.
+    let two = [(BORROW, &t.w.usdc, 2)];
+    assert_eq!(ask(&t, &t.spare, &two), not_covered());
+    assert_eq!(ask(&t, &t.spare, &[(REPAY, ustry, 5)]), DONE);
+    assert_eq!(ask(&t, &t.spare, &two), DONE);
+}
+
+// ---- 7. and 8. numbers
+
+/// A token with 2 decimals judged by a feed with 7, one with 18 by a feed with 18, and one
+/// with 7 by the pool's own feed with 14.
+#[test]
+fn tokens_and_feeds_with_different_decimals() {
+    for lock in [Deployed, New] {
+        let t = locked(lock);
+        let e = &t.w.e;
+        let feeds = [7, 18].map(|decimals| deploy_feed(e, decimals));
+        let tokens = [(3, 2), (4, 18)].map(|(index, decimals)| {
+            let token = e
+                .register_stellar_asset_contract_v2(t.w.admin.clone())
+                .address();
+            let mut config = reserve_config(index);
+            config.decimals = decimals;
+            config.supply_cap = i128::MAX;
+            t.door.give_back(&t.w.admin);
+            t.w.pool.queue_set_reserve(&token, &config);
+            e.ledger().with_mut(|l| l.timestamp += 7 * 86_400);
+            t.pool.set_reserve(&token);
+            t.pool.propose_admin(&t.door.address);
+            t.door.install();
+            token
+        });
+        let [a, b] = &tokens;
+        // A is worth 2 dollars and B half a dollar.
+        let round = |of_a: i128| {
+            t.rounds(1, ONE, ONE);
+            let now = e.ledger().timestamp() - 20;
+            for (i, (token, price)) in [(a, of_a), (b, ONE / 2)].into_iter().enumerate() {
+                let name = FeedAsset::Stellar(token.clone());
+                let own = [price / 10_000_000, price * 10_000][i];
+                t.w.feed.set_price(&name, &price, &now);
+                t.second.set_price(&name, &price, &now);
+                feeds[i].set_price(&name, &own, &now);
+            }
+        };
+        for _ in 0..WINDOW {
+            round(2 * ONE);
+        }
+        t.door.update_pool(&1_000_000, &6, &NORMAL);
+        for (token, feed) in tokens.iter().zip(&feeds) {
+            t.set_policy(token, &feed.address, true);
+            t.door.set_rule(token, &10i128.pow(30), &100);
+        }
+        let (a1, b1) = (100, 10i128.pow(18)); // one token of each
+        let mint = |token, who: &Address, n: &i128| StellarAssetClient::new(e, token).mint(who, n);
+        let ask = |who: &Address, list: &[(u32, &Address, i128)]| {
+            let mut all = Vec::new(e);
+            for (request_type, address, amount) in list {
+                all.push_back(pool::Request {
+                    request_type: *request_type,
+                    address: (*address).clone(),
+                    amount: *amount,
+                });
+            }
+            answer(t.door.try_submit(who, who, who, &all))
+        };
+        let lender = Address::generate(e);
+        mint(b, &lender, &(1_000_000 * b1));
+        mint(&t.w.usdc, &lender, &(1_000_000 * UNIT));
+        assert_eq!(ask(&lender, &[(SUPPLY, b, 1_000_000 * b1)]), DONE);
+
+        // 1,000 A and 100 USTRY are 2,100 dollars, good for 1,417.50. 100 USDC are part of
+        // it, which leaves 2,635 B.
+        let loan = |n: i128| {
+            let who = Address::generate(e);
+            mint(a, &who, &(1_000 * a1));
+            mint(&t.w.ustry, &who, &(100 * UNIT));
+            let list = [
+                (SUPPLY_COLLATERAL, a, 1_000 * a1),
+                (SUPPLY_COLLATERAL, &t.w.ustry, 100 * UNIT),
+                (BORROW, &t.w.usdc, 100 * UNIT),
+                (BORROW, b, n),
+            ];
+            ask(&who, &list)
+        };
+        assert_eq!(loan(2_634 * b1), DONE);
+        assert_eq!(loan(2_636 * b1), Err(Some(INVALID_HF)));
+        round(200 * ONE); // A a hundred times too high
+        assert_eq!(loan(2_634 * b1), DONE);
+        let more = if lock == Deployed {
+            DONE
+        } else {
+            not_covered()
+        };
+        assert_eq!(loan(2_636 * b1), more);
+    }
+}
+
+/// The largest numbers that a price can be, for a round. As long as it is there or behind
+/// it in the window, nobody gets more than at the true price, and nobody else is stopped.
+#[test]
+fn absurd_prices_never_count_for_the_borrower() {
+    for price in [i128::MAX, i128::MAX / 2, 1 << 100, 1] {
+        let t = locked(New);
+        let (usdc, ustry, xlm) = (&t.w.usdc, &t.w.ustry, &t.w.xlm);
+        t.rounds(1, price, price);
+        let against = [(SUPPLY_COLLATERAL, ustry, 1_000), (BORROW, usdc, 676)];
+        let of = [(SUPPLY_COLLATERAL, xlm, 1_000), (BORROW, ustry, 676)];
+        for seed in [3, 4] {
+            let who = account(&t, seed);
+            let before = all(&t, &who);
+            for list in [&against, &of] {
+                assert!(ask(&t, &who, list).is_err(), "{price}");
+                assert_eq!(all(&t, &who), before);
+            }
+            t.rounds(1, ONE, ONE);
+        }
+        let high = price > ONE;
+        let got = [
+            newcomer(&t, 5, ustry, usdc),
+            newcomer(&t, 6, xlm, ustry),
+            newcomer(&t, 7, xlm, usdc),
+        ];
+        let want = if high { [675, 0, 675] } else { [0, 675, 675] };
+        assert!((0..3).all(|i| near(got[i], want[i]) || got[i] == want[i]));
+        if high {
+            // Still with the rule's own number, not a crash.
+            let little = [of[0], (BORROW, ustry, 10)];
+            assert_eq!(ask(&t, &t.spare, &little), not_covered());
+        }
+    }
+}
+
+// ---- the window
+
+/// Behind the lock the judged feed of USTRY is one that says whatever this test wants.
+/// Prices with their age in rounds.
+fn hand_written(t: &T) -> impl Fn(&[(i128, u64)]) + '_ {
+    let e = &t.w.e;
+    let quotes = QuotesClient::new(e, &e.register(Quotes, ()));
+    let say = move |list: &[(i128, u64)]| {
+        let now = e.ledger().timestamp() - 20;
+        let mut rounds = Vec::new(e);
+        for (price, seconds) in list {
+            rounds.push_back(PriceData {
+                price: *price,
+                timestamp: now - seconds,
+            });
+        }
+        let mut book = Map::new(e);
+        book.set(Asset::Stellar(t.w.ustry.clone()), rounds);
+        quotes.set(&true, &14, &book);
+        t.set_policy(&t.w.ustry, &quotes.address, true);
+    };
+    say(&[(ONE, 0)]);
+    t.door.set_rule(&t.w.ustry, &CAP, &100);
+    say
+}
+
+/// A loan at the false price, tried without keeping it.
+fn pays(t: &T) -> bool {
+    let list = [
+        (SUPPLY_COLLATERAL, &t.w.ustry, 100),
+        (BORROW, &t.w.usdc, 5_000),
+    ];
+    let said = ask(t, &t.spare, &list);
+    assert!(said != DONE || t.min() == CLOSED);
+    let left = [
+        (REPAY, &t.w.usdc, 6_000),
+        (WITHDRAW_COLLATERAL, &t.w.ustry, 1_000),
+    ];
+    if said == DONE {
+        assert_eq!(ask(t, &t.spare, &left), DONE);
+    }
+    said == DONE
+}
+
+/// A feed that begins with the lie, for example a new one. The engine wants nine rounds
+/// before the newest, so the tenth pays: 45 minutes after the first.
+#[test]
+fn a_feed_with_nothing_before_the_lie_pays_from_the_tenth_round_on() {
+    let t = locked(New);
+    let say = hand_written(&t);
+    let first = (1..=WINDOW as u64).find(|n| {
+        t.rounds(1, BAD, BAD);
+        say(&(0..*n).map(|i| (BAD, i * ROUND_SECS)).collect::<List<_>>());
+        pays(&t)
+    });
+    assert_eq!(first, Some(10));
+}
+
+/// Whoever holds the feed says nothing for a while and then lies. A feed that looks back
+/// 20 periods, whether or not there was a price, then has less to show. But the last true
+/// price stays in sight for the same 20 periods, and the lie needs ten rounds. So silence
+/// never makes it faster.
+#[test]
+fn leaving_out_rounds_does_not_shorten_the_wait() {
+    for silent in [0, 1, 5, 9, 10, 11, 15] {
+        let t = locked(New);
+        let say = hand_written(&t);
+        let first = (1..=40u64).find(|n| {
+            t.rounds(1, BAD, BAD);
+            // `n` periods after the last true one.
+            let price = |i: u64| match n.checked_sub(i + silent) {
+                Some(1..) => Some(BAD),
+                _ if i >= *n => Some(ONE),
+                _ => None,
+            };
+            let list = (0..WINDOW as u64).filter_map(|i| Some((price(i)?, i * ROUND_SECS)));
+            say(&list.collect::<List<_>>());
+            pays(&t)
+        });
+        std::println!("{silent} silent rounds: pays {first:?} rounds after the last true price");
+        assert_eq!(first, Some(20.max(silent + 10)));
+    }
+}
+
+/// A LIMIT. A feed contract that writes its own past needs no time at all: here 20 rounds
+/// one second apart. The rule is made for false prices, not for a feed whose code lies.
+#[test]
+fn a_feed_that_makes_up_its_past_pays_at_once() {
+    let t = locked(New);
+    let say = hand_written(&t);
+    t.rounds(1, BAD, BAD);
+    say(&(0..WINDOW as u64).map(|i| (BAD, i)).collect::<List<_>>());
+    assert!(pays(&t));
+}
+
+/// As in the engine, zero and less are no prices. They neither help nor stop anybody.
+#[test]
+fn a_price_of_zero_or_less_is_no_price() {
+    let t = locked(New);
+    let say = hand_written(&t);
+    for odd in [0, -1, i128::MIN] {
+        t.rounds(1, ONE, ONE);
+        let price = |i| if i == 7 { odd } else { ONE };
+        let list = (0..WINDOW as u64).map(|i| (price(i), i * ROUND_SECS));
+        say(&list.collect::<List<_>>());
+        assert_eq!(ask(&t, &t.user, &[(BORROW, &t.w.usdc, 1)]), DONE);
+        assert!(!pays(&t));
+    }
+}
+
+/// The owner's policy says how far back it looks.
+#[test]
+fn the_window_is_as_long_as_the_policy_says() {
+    let t = locked(New);
+    let (pool, ustry) = (&t.pool.address, &t.w.ustry);
+    let mut policy = t.engine.policy(pool, ustry).unwrap();
+    policy.records = 11;
+    t.engine.set_policy(pool, ustry, &policy);
+    let first = (1..=WINDOW).find(|_| {
+        t.rounds(1, BAD, BAD);
+        pays(&t)
+    });
+    assert_eq!(first, Some(12));
+}
+
+/// Two prices for one collateral are worst for a loan one way and for the debt the other
+/// way. Both assets of a loan count at their own worst price, not at the same moment's.
+#[test]
+fn each_asset_counts_at_its_own_worst_moment() {
+    let t = locked(New);
+    let (usdc, ustry, xlm) = (&t.w.usdc, &t.w.ustry, &t.w.xlm);
+    publish(&t, 1, [ONE, ONE / 2, ONE], [ONE, ONE / 2, ONE]);
+    publish(&t, 1, [ONE, ONE, 2 * ONE], [ONE, ONE, 2 * ONE]);
+    publish(&t, 1, [ONE; 3], [ONE; 3]);
+    let got = newcomer(&t, 3, ustry, xlm);
+    assert!(near(got, 168), "{got}"); // 1,000 x 0.50 x 67.5% / 2
+    assert!(near(newcomer(&t, 4, ustry, usdc), 337));
+}

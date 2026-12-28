@@ -589,14 +589,34 @@ fn liquidate(t: &T, who: &Address, [held, owed]: &Position) {
 type Loan = (usize, i128, usize, i128);
 
 /// All calls. By the door: loans, withdrawals, fills and refusals. Fills at the pool. And
-/// lists that only bring something, and how many of them end a liquidation.
-type Seen = [u32; 8];
+/// lists that only bring something, and how many of them end a liquidation. With the
+/// worst-price rule: how often it was checked here, and how often it refused.
+type Seen = [u32; 10];
+
+/// Collateral less debt of `who`, by Blend's factors, with every asset at the price that is
+/// worst for this position among the last 20 on the feed. In dollars with 21 decimals and
+/// rounded for the borrower, so below zero is a debt that the rule should have stopped.
+fn left_at_the_worst(t: &T, who: &Address) -> i128 {
+    let p = t.pool.get_positions(who);
+    let of = |m: &Map<u32, i128>, i| m.get(i).unwrap_or(0);
+    let worst = (0..).zip(t.assets()).map(|(i, asset)| {
+        let r = t.pool.get_reserve(asset).data;
+        let net = of(&p.collateral, i) * r.b_rate / RATE * 3 / 4
+            - of(&p.liabilities, i) * r.d_rate / RATE * 10 / 9;
+        let prices = t.w.feed.prices(&FeedAsset::Stellar(asset.clone()), &20);
+        prices.unwrap().iter().map(|round| net * round.price).min()
+    });
+    worst.map(|value| value.unwrap()).sum()
+}
 
 /// Nobody but the test knows the true prices, so it looks at every call with 63 of
 /// them. Whatever they are, no call makes the debt that nobody's collateral covers
 /// grow by more than the ceiling counted. Left out are the people whose auction is
 /// being filled: what it takes from them is Blend's own rule. What only brings something
 /// has to do the same without the door.
+///
+/// With the worst-price rule more has to hold: right after every call that lent something or
+/// let collateral go, the caller's whole debt is covered at the worst prices of the window.
 fn run(loans: List<Loan>, wrong: [i128; 3], ops: List<Op>) -> Result<Seen, TestCaseError> {
     let t = setup();
     let e = &t.w.e;
@@ -633,7 +653,7 @@ fn run(loans: List<Loan>, wrong: [i128; 3], ops: List<Op>) -> Result<Seen, TestC
         liquidate(&t, &people[i], &now[i]);
     }
 
-    let mut seen = [0; 8];
+    let mut seen = [0; 10];
     for op in ops {
         let used = t.assets().map(|a| t.door.used(a));
         let mut asked = List::new();
@@ -752,6 +772,20 @@ fn run(loans: List<Loan>, wrong: [i128; 3], ops: List<Op>) -> Result<Seen, TestC
         let counted = t.assets().map(|a| t.door.used(a));
         let counted = [0, 1, 2].map(|i| counted[i] - used[i]);
         prop_assert!(by_door.is_some() || counted == [0; 3]);
+        if cfg!(feature = "worst-price") {
+            seen[9] += (by_door == Some(Err(Some(8)))) as u32;
+            if let (
+                Op::Call {
+                    people: [from, ..], ..
+                },
+                true,
+            ) = (&op, counted != [0; 3])
+            {
+                let left = left_at_the_worst(&t, &people[*from]);
+                prop_assert!(left >= 0, "{op:?}: {left} at the worst prices");
+                seen[8] += 1;
+            }
+        }
         for n in 1..64 {
             let price = [n % 4, n / 4 % 4, n / 16].map(|k| [0, 1, 7, 100][k]);
             let grown = open_debt(&then, price, &victims) - open_debt(&now, price, &victims);
@@ -772,7 +806,7 @@ fn run(loans: List<Loan>, wrong: [i128; 3], ops: List<Op>) -> Result<Seen, TestC
 fn no_call_opens_more_debt_than_the_ceiling_counted() {
     let cases = std::env::var("PROPTEST_CASES").map_or(16, |n| n.parse().unwrap());
     let seed = std::env::var("PROPTEST_RNG_SEED").map_or(1, |n| n.parse().unwrap());
-    let seen = RefCell::new([0; 8]);
+    let seen = RefCell::new([0; 10]);
     let mut runner = TestRunner::new(ProptestConfig {
         cases,
         rng_seed: RngSeed::Fixed(seed),
@@ -789,13 +823,20 @@ fn no_call_opens_more_debt_than_the_ceiling_counted() {
     });
     result.unwrap_or_else(|e| panic!("seed {seed}, {cases} cases: {e}"));
     let all = seen.into_inner();
-    let [calls, loans, taken, fills, refused, direct, brought, ended] = all;
+    let [calls, loans, taken, fills, refused, direct, brought, ended, covered, not_covered] = all;
     std::println!(
         "seed {seed}: {cases} cases, {calls} calls. By the door {loans} lists with loans, \
          {taken} with withdrawals, {fills} with fills, {refused} refused. {direct} fills \
          at the pool. {brought} lists only brought something and did the same without the \
          door, {ended} of them ended a liquidation"
     );
+    if cfg!(feature = "worst-price") {
+        std::println!(
+            "seed {seed}: after {covered} calls that took something the debt was covered at \
+             the worst prices of the window, {not_covered} were refused for that"
+        );
+        assert!(covered > 0 && not_covered > 0);
+    }
     // Few of 50 cases end a liquidation, and sometimes none. The comparison above asserts that.
     assert!(cases < 50 || all[..7].iter().all(|n| *n > 0)); // or this shows nothing
 }
