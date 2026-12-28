@@ -421,6 +421,8 @@ html:has(.tour-bar) { scroll-padding-bottom:96px; }
 .copy .duel .got td { height:11rem; }
 .copy .duel tbody.last tr:last-child td { border-radius:10px; }
 .copy .duel td > span.muted { margin-top:.5rem; font-size:.875rem; }
+.copy [role=status] > * + * { margin-top:1rem; }
+.copy [role=status] li + li { margin-top:.5rem; }
 .copy .from { margin:1.25rem 0; font-size:.9375rem; }
 .copy .from div { display:grid; grid-template-columns:13rem 1fr; gap:0 1rem; padding:.375rem 0; }
 .copy .from dt { margin:0; }

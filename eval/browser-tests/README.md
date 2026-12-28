@@ -23,6 +23,7 @@ The page [Copy of a real pool](../../packages/web/src/pages/RealCopy.tsx) uses t
 
 - Simulated on both sides: the two price sources, the insurance fund and all signatures. On Stellar's side the tokens are the network's own.
 - Not compared: fees, limits, events, and how long data is kept.
+- The page reads the pool's newest books when it opens, if the network answers. The comparison ran on the saved ones of 28 December 2026, 00:03 UTC.
 - It is one pool at one moment. Two earlier runs that day did report differences. Both came from the comparison program: it had not written down the first money given to a borrower, and it had not opened the borrowers' balances.
 
 Repeat it with [real-copy.yml](../../.github/workflows/real-copy.yml).
