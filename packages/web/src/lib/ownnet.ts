@@ -16,18 +16,20 @@ export interface Call { on: string; fn: string; args: xdr.ScVal[]; salt?: string
 export class Expired extends Error {}
 
 export const hex = (b: Uint8Array) => [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
+/** A browser has no Buffer. */
+export const bytes = (x: string) => Uint8Array.from(x.match(/../g) ?? [], (b) => parseInt(b, 16));
 export const struct = (o: Record<string, xdr.ScVal>) => xdr.ScVal.scvMap(Object.keys(o).sort().map((k) => new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol(k), val: o[k] })));
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Where a contract will be: it follows from the wallet that makes it and the salt. */
 export function addressOf(deployer: string, salt: string): string {
-  const contractIdPreimage = xdr.ContractIdPreimage.contractIdPreimageFromAddress(new xdr.ContractIdPreimageFromAddress({ address: new Address(deployer).toScAddress(), salt: Buffer.from(salt, "hex") }));
-  const whole = xdr.HashIdPreimage.envelopeTypeContractId(new xdr.HashIdPreimageContractId({ networkId: sha256(Buffer.from(Networks.TESTNET)), contractIdPreimage }));
-  return Address.contract(sha256(Buffer.from(whole.toXDR()))).toString();
+  const contractIdPreimage = xdr.ContractIdPreimage.contractIdPreimageFromAddress(new xdr.ContractIdPreimageFromAddress({ address: new Address(deployer).toScAddress(), salt: bytes(salt) }));
+  const whole = xdr.HashIdPreimage.envelopeTypeContractId(new xdr.HashIdPreimageContractId({ networkId: sha256(new TextEncoder().encode(Networks.TESTNET)), contractIdPreimage }));
+  return Address.contract(sha256(whole.toXDR())).toString();
 }
 
 const op = (as: string, { on, fn, args, salt }: Call, auth?: xdr.SorobanAuthorizationEntry[]) => salt
-  ? Operation.createCustomContract({ address: new Address(as), wasmHash: Buffer.from(on, "hex"), salt: Buffer.from(salt, "hex"), constructorArgs: args, auth })
+  ? Operation.createCustomContract({ address: new Address(as), wasmHash: bytes(on), salt: bytes(salt), constructorArgs: args, auth })
   : Operation.invokeContractFunction({ contract: on, function: fn, args, auth });
 
 /** Room to spare: calls that land in the same ledger make each other's entries larger, and a dry run leaves out the check of a signature. */

@@ -88,6 +88,8 @@ function Yours() {
   </>;
 }
 
+/** From deployments/testnet-own-openings.json (Own.test.tsx compares them). */
+export const OUR_TESTS = { counted: 11, usual: 41, slowest: 44 };
 function Start({ busy, trouble }: { busy: boolean; trouble: string | null }) {
   const [ceiling, setCeiling] = useState(String(DEFAULTS.ceiling)), [band, setBand] = useState(DEFAULTS.band), id = useId(), ok = ceilingOk(Number(ceiling));
   const go = () => { if (ok) void open({ ceiling: Number(ceiling), band } satisfies Settings); };
@@ -103,7 +105,7 @@ function Start({ busy, trouble }: { busy: boolean; trouble: string | null }) {
         </fieldset>
         <button className="primary" aria-disabled={busy || !ok}>{busy ? "Starting…" : "Open my pool"}</button>
       </form>
-      <p className="said" role="status">{trouble ?? "It takes about a minute. 24 transactions go out, and you can watch each one."}</p>
+      <p className="said" role="status">{trouble ?? `It takes about ${OUR_TESTS.usual} seconds. The slowest of our ${OUR_TESTS.counted} tests took ${OUR_TESTS.slowest}. 24 transactions go out, and you can watch each one.`}</p>
     </section>
   );
 }
@@ -166,7 +168,7 @@ function Pool({ own, busy, trouble, state }: { own: Mine; busy: boolean; trouble
   const steps = doing && Object.entries(doing.book).filter(([, m]) => m.hash), said = last && tell(last, own.set.ceiling);
   return <>
     <section className="play" aria-label="Your pool" ref={result}>
-      <Facts pool={p.pool} lock={p.lock} state={state} out={own.out} />
+      <Facts pool={p.pool} lock={p.lock} state={state} yours />
       <div className={`answer-box ${!doing && !trouble && said?.tone ? said.tone : ""}`}>
         <div role="status">
           {trouble ? <h2>{trouble}</h2> : doing ? <h2>{busy ? `${doing.kind === "ceiling" ? "Changing the ceiling" : DO[doing.kind][0]}…` : `You left in the middle of "${doing.kind === "ceiling" ? "Change the ceiling" : DO[doing.kind][0]}".`}</h2>
@@ -211,9 +213,9 @@ function Summary({ text, link }: { text: string; link: string }) {
 }
 
 /** A pool in numbers, from the ledger. */
-function Facts({ pool, lock, state: s, out }: { pool: string; lock: string; state: State | null; out?: true }) {
+function Facts({ pool, lock, state: s, yours }: { pool: string; lock: string; state: State | null; yours?: true }) {
   return <>
-    <p className="own-big"><strong>{s ? usd(s.cash) : "…"}</strong> <span>in {out === undefined ? "the" : "your"} pool now</span></p>
+    <p className="own-big"><strong>{s ? usd(s.cash) : "…"}</strong> <span>in {yours ? "your" : "the"} pool now</span></p>
     <dl className="own-facts">
       <div><dt>Lent out</dt><dd>{s ? usd(s.owed) : "…"}</dd></div>
       <div><dt>Prices of an XLM</dt><dd>{s ? <><span className={Math.abs(s.prices.a - TRUE_PRICE) > 0.01 ? "bad" : undefined}>{money(s.prices.a)}</span> and <span className={Math.abs(s.prices.b - TRUE_PRICE) > 0.01 ? "bad" : undefined}>{money(s.prices.b)}</span></> : "…"}</dd></div>

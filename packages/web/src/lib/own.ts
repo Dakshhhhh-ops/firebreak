@@ -6,7 +6,7 @@ import { addr, blendRequests, exists, fund, movedTo, Refused, simulate, stellarA
 import { finish } from "./done";
 import { answerOf, NOT_COVERED } from "./door";
 import { usd } from "./format";
-import { addressOf, Asset, call, type Call, classic, codeOf, Expired, find, type Landed, likeTiny, Operation, type Signed, struct, wouldReturn } from "./ownnet";
+import { addressOf, Asset, bytes, call, type Call, classic, codeOf, Expired, find, type Landed, likeTiny, Operation, type Signed, struct, wouldReturn } from "./ownnet";
 
 type Token = "XLM" | "USDC";
 /** src/generated/own.json: what all visitors share (deployments/testnet-own.json), and the settings of examples/new-pool.json. */
@@ -55,7 +55,7 @@ export function openingCalls(s: Shared, set: Settings, p: Places, salt: string) 
   };
   const feed = { on: s.code.feed, fn: "", args: [addr(owner), vec([sym("Other"), sym("USD")]), u32(14), u32(300)] };
   return {
-    pool: { on: pool_factory, fn: "deploy", args: [addr(owner), xdr.ScVal.scvString(s.pool.name), xdr.ScVal.scvBytes(Buffer.from(salt, "hex")), addr(p.feedA), u32(s.pool.backstop_take_rate), u32(s.pool.max_positions), i128(s.pool.min_collateral)] },
+    pool: { on: pool_factory, fn: "deploy", args: [addr(owner), xdr.ScVal.scvString(s.pool.name), xdr.ScVal.scvBytes(bytes(salt)), addr(p.feedA), u32(s.pool.backstop_take_rate), u32(s.pool.max_positions), i128(s.pool.min_collateral)] },
     engine: { on: s.code.engine, fn: "", args: [addr(owner), addr(owner)], salt: saltFor(salt, "engine") },
     lock: { on: s.code.lock, fn: "", args: [addr(owner), addr(pool), addr(engine)], salt: saltFor(salt, "lock") },
     feedA: { ...feed, salt: saltFor(salt, "feedA") },

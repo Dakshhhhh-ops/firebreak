@@ -2,7 +2,8 @@ import { Keypair } from "@stellar/stellar-sdk";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
 import type { Entry, Own as Mine } from "../lib/own";
-import { DO, linkTo, Own, summary, tell } from "./Own";
+import openings from "../../../../deployments/testnet-own-openings.json";
+import { DO, linkTo, OUR_TESTS, Own, summary, tell } from "./Own";
 import { LIES } from "./Rob";
 
 const POOL = `C${"A".repeat(55)}`, h = (c: string) => c.repeat(64);
@@ -43,4 +44,9 @@ test("the first look says what it is, and a broken link opens nothing", () => {
   for (const x of ["Your pool, your lock. Pretend money, on Stellar&#x27;s test network.", "No wallet, nothing to install.", "Unaudited.", "the lock pays too", "Open my pool", "never sent anywhere"]) expect(html).toContain(x);
   for (const bad of ["nonsense", `${POOL}.`, `${POOL}.<b>`]) expect(renderToStaticMarkup(<Own arg={bad} />)).toContain("This link is not complete.");
   expect(renderToStaticMarkup(<Own arg={linkTo(POOL, POOL).split("#/open/")[1]} />)).toContain("Reading it from the network.");
+});
+
+test("the seconds on the page are the measured ones", () => {
+  const counted = openings.openings.filter((o) => !o.note?.includes("middle")).map((o) => o.seconds).sort((a, b) => a - b);
+  expect(OUR_TESTS).toEqual({ counted: counted.length, usual: Math.round(counted[counted.length >> 1]), slowest: Math.round(counted.at(-1)!) });
 });

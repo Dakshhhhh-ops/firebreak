@@ -1,11 +1,11 @@
 import { readFileSync } from "node:fs";
 import type { xdr } from "@stellar/stellar-sdk";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import example from "../../../../examples/new-pool.json";
 import { LATER, ownerCalls, type Settings as Script } from "../../../../scripts/new-pool.ts";
 import { contract } from "../../../sdk/src/index.ts";
 import { openingCalls, shared } from "./own";
-import type { Call } from "./ownnet";
+import { addressOf, type Call } from "./ownnet";
 
 test("the page sends the same arguments as scripts/new-pool.ts for the same settings, byte for byte", () => {
   const s = shared!, id = (n: keyof typeof s.contracts) => s.contracts[n], p = { owner: s.issuer, pool: id("pool_factory"), lock: id("insurance_fund"), engine: id("insurance_shares"), feedA: id("xlm"), feedB: id("blnd") };
@@ -27,4 +27,13 @@ test("the page sends the same arguments as scripts/new-pool.ts for the same sett
     if (c.call === "deposit") expect(xdrOf(ours.insure.args)[0]).toBe(theirs[1]);
     else expect([name(c), xdrOf(ours[name(c)].args)]).toEqual([name(c), theirs]);
   }
+});
+
+test("the calls can be made in a browser, which has no Buffer", () => {
+  const { issuer, contracts: c } = shared!, places = { owner: issuer, pool: c.pool_factory, lock: c.usdc, engine: c.usdc, feedA: c.usdc, feedB: c.usdc };
+  vi.stubGlobal("Buffer", undefined);
+  try {
+    expect(Object.keys(openingCalls(shared!, { ceiling: 5_000, band: 750 }, places, "ab".repeat(32)))).toHaveLength(23);
+    expect(addressOf(issuer, "ab".repeat(32))).toMatch(/^C[A-Z2-7]{55}$/);
+  } finally { vi.unstubAllGlobals(); }
 });
