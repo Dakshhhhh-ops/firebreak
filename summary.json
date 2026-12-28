@@ -1,0 +1,144 @@
+{
+ "made_at": "2026-12-28T10:34:13.030Z",
+ "first_round_at": "2026-12-28T10:33:59.004Z",
+ "last_round_at": "2026-12-28T10:33:59.004Z",
+ "rounds": 1,
+ "one_server_rounds": 0,
+ "failed_rounds": [],
+ "longest_pause_minutes": 0,
+ "covered_from": "2026-12-21T12:41:01Z",
+ "covered_until": "2026-12-28T10:33:49Z",
+ "gaps": [],
+ "live": {
+  "judged": 10,
+  "allowed": 10,
+  "refused": 0,
+  "couldnt_judge": 0,
+  "repaid_at_once": {
+   "judged": 10,
+   "allowed": 10,
+   "refused": 0,
+   "couldnt_judge": 0
+  },
+  "stayed_open": {
+   "judged": 0,
+   "allowed": 0,
+   "refused": 0,
+   "couldnt_judge": 0
+  }
+ },
+ "read_back": {
+  "judged": 503,
+  "allowed": 503,
+  "refused": 0,
+  "couldnt_judge": 0,
+  "repaid_at_once": {
+   "judged": 412,
+   "allowed": 412,
+   "refused": 0,
+   "couldnt_judge": 0
+  },
+  "stayed_open": {
+   "judged": 91,
+   "allowed": 91,
+   "refused": 0,
+   "couldnt_judge": 0
+  }
+ },
+ "pools": [
+  {
+   "pool": "Fixed v2.1",
+   "live": {
+    "judged": 9,
+    "allowed": 9,
+    "refused": 0,
+    "couldnt_judge": 0,
+    "repaid_at_once": {
+     "judged": 9,
+     "allowed": 9,
+     "refused": 0,
+     "couldnt_judge": 0
+    },
+    "stayed_open": {
+     "judged": 0,
+     "allowed": 0,
+     "refused": 0,
+     "couldnt_judge": 0
+    }
+   },
+   "read_back": {
+    "judged": 460,
+    "allowed": 460,
+    "refused": 0,
+    "couldnt_judge": 0,
+    "repaid_at_once": {
+     "judged": 386,
+     "allowed": 386,
+     "refused": 0,
+     "couldnt_judge": 0
+    },
+    "stayed_open": {
+     "judged": 74,
+     "allowed": 74,
+     "refused": 0,
+     "couldnt_judge": 0
+    }
+   }
+  },
+  {
+   "pool": "BLNT Fixed",
+   "live": {
+    "judged": 1,
+    "allowed": 1,
+    "refused": 0,
+    "couldnt_judge": 0,
+    "repaid_at_once": {
+     "judged": 1,
+     "allowed": 1,
+     "refused": 0,
+     "couldnt_judge": 0
+    },
+    "stayed_open": {
+     "judged": 0,
+     "allowed": 0,
+     "refused": 0,
+     "couldnt_judge": 0
+    }
+   },
+   "read_back": {
+    "judged": 43,
+    "allowed": 43,
+    "refused": 0,
+    "couldnt_judge": 0,
+    "repaid_at_once": {
+     "judged": 26,
+     "allowed": 26,
+     "refused": 0,
+     "couldnt_judge": 0
+    },
+    "stayed_open": {
+     "judged": 17,
+     "allowed": 17,
+     "refused": 0,
+     "couldnt_judge": 0
+    }
+   }
+  }
+ ],
+ "not_allowed": [],
+ "last_loan": {
+  "at": "2026-12-28T09:59:09Z",
+  "pool": "Fixed v2.1",
+  "asset": "XLM",
+  "answer": "allowed",
+  "judged": "live",
+  "tx": "6c8b17555d9c3b9d861751dfadefd57bee3100dfcba937e17ce0940958924744"
+ },
+ "notes": [
+  "The pools don't use the lock. Each loan is judged after it happened, and nothing is sent.",
+  "Only the price rule is asked. The lock's ceiling for each hour isn't counted here.",
+  "While prices are normal, this shows only that the rule lets honest loans pass. It doesn't show that an attack is stopped.",
+  "\"Couldn't be judged\" means that the lock would refuse the loan.",
+  "Live: judged within 70 minutes of the loan. Read back: judged later, from the same public events. The two are never added up."
+ ]
+}
