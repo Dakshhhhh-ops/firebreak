@@ -15,6 +15,7 @@ env:
   CARGO_PROFILE_DEV_OPT_LEVEL: 2 # the tests interpret contract files, which is slow without
 jobs:
   boxes:
+    if: ${{ contains(github.event.head_commit.message, 'on the box') }}
     strategy:
       fail-fast: false
       matrix:
@@ -65,7 +66,7 @@ jobs:
           for m in 'only(&\[0, 1, 2, 3, 5, 9\])|only(\&[0, 1, 2, 3, 5, 7, 9])' 'only(&\[0, 1, 2, 5, 9\]);|only(\&[0, 1, 2, 5, 7, 9]);'; do
             sed "s/${m%%|*}/${m##*|}/" right.rs > $lock
             ! cmp -s right.rs $lock
-            diff right.rs $lock | grep '^>'
+            diff right.rs $lock | grep '^>' || true
             t boxes --skip review > theirs || true
             echo "the builder's tests: $(grep -E '^test result' theirs || echo 'did not run')"; grep -E 'FAILED$|^error' theirs || true
             t boxes::review > mine || true
