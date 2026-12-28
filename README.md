@@ -47,7 +47,7 @@ The door was closed again after 245 of 264 rounds: the pool's minimum collateral
 
 ## Earlier doors
 
-Why the count started again: [docs/ATTACK-LOG.md](https://github.com/Dakshhhhh-ops/firebreak/blob/main/docs/ATTACK-LOG.md#versions-of-the-door).
+Why the count started again: [docs/ATTACK-LOG.md](https://github.com/Dakshhhhh-ops/firebreak/blob/main/docs/ATTACK-LOG.md#versions-of-the-lock).
 
 **71 rounds** from 2026-12-27 17:00 to 2026-12-27 22:50 UTC, 0 of them disturbed. 0 more never finished. Door `CBRUZ2UIRPVJRWL7LNPVROPX6PTYPRKFW3U5XQN2GEN77CG7OIUJMH6B`, code `31b70f82a398df59484f9b6ee00f681e69fde41764e39f97e17b091045a1d0b6`.
 
