@@ -33,6 +33,8 @@ function Instrument({ s, collateral, normal, times: start = START, lasting = fal
     const { bottom, height } = e.currentTarget.parentElement!.getBoundingClientRect();
     move(1 + ((bottom - e.clientY) / height) * (TOP - 1));
   };
+  // Safari's engine can swallow the last move before the release, so the release counts too.
+  const follow = (e: PointerEvent<HTMLElement>) => { if (e.currentTarget.hasPointerCapture(e.pointerId)) pull(e); };
   const { claim, worth, open, locked, honest } = attack(s, collateral, normal, times, lasted), lying = times > 1, truth = cents(normal);
   const up = (times - 1) / (TOP - 1), at = (i: number) => (i === ROUNDS - 1 || lasted ? up : 0);
   const line = Array.from({ length: ROUNDS }, (_, i) => `${i ? "L" : "M"}${i} ${1 - at(i)}`).join("");
@@ -50,7 +52,7 @@ function Instrument({ s, collateral, normal, times: start = START, lasting = fal
             aria-valuetext={`${cents(claim)}, ${rate}. The pool without a lock lends ${cents(open)}. The pool with Firebreak lends ${cents(locked)}.`}
           />
           <div
-            className="pull" aria-hidden="true" onPointerMove={(e) => e.currentTarget.hasPointerCapture(e.pointerId) && pull(e)}
+            className="pull" aria-hidden="true" onPointerMove={follow} onPointerUp={follow}
             onPointerDown={(e) => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); slider.current?.focus({ preventScroll: true }); pull(e); }}
           >
             <b className={pulled ? undefined : "ask"} style={{ bottom: `${100 * up}%` }}><svg viewBox="0 0 18 18"><path d="m5 7 4-4 4 4M5 11l4 4 4-4" /></svg></b>

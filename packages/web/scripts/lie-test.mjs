@@ -1,10 +1,11 @@
 // The price that visitors drag on the start page, in a real browser: the handle has to be where the line ends, inside the chart, at every price and width.
-//   npm run build && npm run preview, then: node scripts/lie-test.mjs [address] [folder for pictures]
+//   npm run build, then: node scripts/lie-test.mjs [folder for pictures] [address of a running site]
 // ENGINE=firefox or webkit takes another browser.
 import assert from "node:assert/strict";
 import * as engines from "playwright";
+import { preview } from "vite";
 
-const [base = "http://localhost:4173", pictures] = process.argv.slice(2);
+const [pictures, address] = process.argv.slice(2), server = address ? null : await preview({ preview: { host: "127.0.0.1", port: 0 } }), base = address ?? server.resolvedUrls.local[0];
 const browser = await engines[process.env.ENGINE ?? "chromium"].launch();
 for (const [width, height] of [[1440, 900], [1024, 768], [360, 780]]) {
   const page = await browser.newPage({ viewport: { width, height }, hasTouch: width === 360, reducedMotion: "reduce" });
@@ -74,3 +75,4 @@ for (const [width, height] of [[1440, 900], [1024, 768], [360, 780]]) {
   await page.close();
 }
 await browser.close();
+await server?.close();

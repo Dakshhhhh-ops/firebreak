@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import { type Asset, covered, largest, lockLends, poolLends, range, type Settings } from "./loan";
 
@@ -42,9 +42,8 @@ test("one lying source of two is enough for a refusal, and so is one true price 
   expect(lockLends(s, security, greedy, rounds(20))).toBe(true);
 });
 
-const cases = new URL("eval/worst-price/cases.json", root);
-test.skipIf(!existsSync(cases))("the worst-price rule answers every case of contracts/firebreak-door as the contract does", () => {
-  const all = JSON.parse(readFileSync(cases, "utf8")) as { answer: string; assets: { after: { collateral: string; debt: string }; b_rate: string; d_rate: string; c_factor: number; l_factor: number; prices: string[] }[] }[];
+test("the worst-price rule answers every case of contracts/firebreak-door as the contract does", () => {
+  const all = json("eval/worst-price/cases.json") as { answer: string; assets: { after: { collateral: string; debt: string }; b_rate: string; d_rate: string; c_factor: number; l_factor: number; prices: string[] }[] }[];
   expect(all.length).toBeGreaterThan(0);
   for (const { answer, assets } of all) {
     // Nothing left the pool there, so the contract didn't ask.
