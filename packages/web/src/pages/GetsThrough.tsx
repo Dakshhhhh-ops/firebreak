@@ -24,94 +24,100 @@ const SILENCE = "most of a day";
 /** What we may say about how long the new lock holds. */
 const HELD = `In our test, with a complete price history, the lock held until every price had been false for ${WINDOW} minutes. It can give way sooner when a price has been missing for ${SILENCE}, or right after a real, hard price move.`;
 
-// The words for each row of lib/lies.ts.
-const WORDS: Record<string, { name: string; about: string; proof: ReactNode }> = {
+const Limits = <a href={`${FILE}contracts/firebreak-switch/src/test/limits.rs`} title="collateral_still_leaves_at_a_false_price" aria-label="The test: collateral still leaves at a false price">The test</a>;
+/** The words for each row of lib/lies.ts. `tried` and one proof stand in the row, `story` opens on a press. */
+const WORDS: Record<string, { name: string; tried: string; proof: ReactNode; story: ReactNode }> = {
   "all-long": {
-    name: `Every price source lies, for ${WINDOW} minutes or longer`, about: "Then the lock has no true price left to compare with.",
-    proof: <>
-      <p>On the test network the new lock paid out {story.lost.got!.replace(/(\.\d\d)\d+/, "$1")}, worth {cents(story.lost.usd)}, for security worth {cents(story.lost.security_usd)}: <Tx hash={story.lost.hash} />. We wrote the false prices seconds apart, not over {WINDOW} real minutes. At Reflector, the price source that both real pools read, it would take {ours.reflector[1]} minutes, because it hands out one more old price. The next loan met the hourly limit and was refused: <Tx hash={story.next.hash} />.</p>
+    name: `Every price source lies, for ${WINDOW} minutes or longer`, tried: "At all three on the test network", proof: <Tx hash={story.lost.hash} />,
+    story: <>
+      <p>Then the lock has no true price left to compare with. The new one paid out {story.lost.got!.replace(/(\.\d\d)\d+/, "$1")}, worth {cents(story.lost.usd)}, for security worth {cents(story.lost.security_usd)}. The next loan met the hourly limit and was refused: <Tx hash={story.next.hash} />.</p>
+      <p>We wrote the false prices seconds apart, not over {WINDOW} real minutes. At Reflector, the price source that both real pools read, it would take {ours.reflector[1]} minutes, because it hands out one more old price.</p>
       <p>The old lock paid {usd(story.old_lost.usd)} of test money this way: <Tx hash={story.old_lost.hash} />. A pool without a lock paid too: <Tx hash={facts.no_lock.always} />. <Test file="worst.rs" name="it_pays_when_the_lie_fills_the_window_and_the_ceiling_still_holds" /> tries lies of {ours.long.join(" and ")} rounds.</p>
       <p><a href="#/rob/always">Tell this lie yourself</a>, and see both pools pay.</p>
     </>,
   },
   "all-climb": {
-    name: "Every price source climbs slowly, at the same time", about: "No single step looks odd. The new lock only makes it take longer.",
-    proof: <p>In our test the price rose by {ours.climb[0]}% a round. After {ours.climb[2]} rounds the old lock lent more than the security was worth, after {ours.climb[1]} the new one did. <Test file="worst.rs" name="a_climb_of_both_sources_waits_19_rounds_longer" />.</p>,
+    name: "Every price source climbs slowly, at the same time", tried: "Not on the test network", proof: <Test file="worst.rs" name="a_climb_of_both_sources_waits_19_rounds_longer" />,
+    story: <p>No single step looks odd. In our test the price rose by {ours.climb[0]}% a round. After {ours.climb[2]} rounds the old lock lent more than the security was worth. The new lock only makes it take longer: there it was after {ours.climb[1]}.</p>,
   },
   silent: {
-    name: "Every price source goes silent, then lies", about: "After a long silence the lock no longer sees a true price.",
-    proof: <p>In our test the price had been missing for {SILENCE}. Then {ours.silence[1]} false rounds were enough. That is {(ours.silence[1] - 1) * facts.round_minutes} minutes from the first false price to the last. Before we changed a setting on 28 December, {ours.silence[0]} were enough. <Test file="worst.rs" name="a_gap_shortens_the_lie_if_the_feed_forgets_what_was_before" />.</p>,
+    name: "Every price source goes silent, then lies", tried: "Not on the test network", proof: <Test file="worst.rs" name="a_gap_shortens_the_lie_if_the_feed_forgets_what_was_before" />,
+    story: <p>After a long silence the lock no longer sees a true price. In our test the price had been missing for {SILENCE}. Then {ours.silence[1]} false rounds were enough. That is {(ours.silence[1] - 1) * facts.round_minutes} minutes from the first false price to the last. Before we changed a setting on 28 December, {ours.silence[0]} were enough.</p>,
   },
   "new-feed": {
-    name: "A new price source lies from its first price on", about: "There never was a true price to compare with.",
-    proof: <p>In our test it paid after {NEW_FEED} minutes, when the lock had the {facts.min_history} earlier prices that it asks for. <Test file="worst.rs" name="a_feed_with_nothing_before_the_lie_pays_as_soon_as_the_policy_allows" />.</p>,
+    name: "A new price source lies from its first price on", tried: "Not on the test network", proof: <Test file="worst.rs" name="a_feed_with_nothing_before_the_lie_pays_as_soon_as_the_policy_allows" />,
+    story: <p>There never was a true price to compare with. In our test it paid after {NEW_FEED} minutes, when the lock had the {facts.min_history} earlier prices that it asks for.</p>,
   },
   "own-past": {
-    name: "A price source makes up its own past", about: "Its program hands out a whole row of old prices that never existed, and the second source agrees.",
-    proof: <p>It paid at once. <Test file="worst.rs" name="a_feed_that_makes_up_its_past_pays_at_once" />.</p>,
+    name: "A price source makes up its own past", tried: "Not on the test network", proof: <Test file="worst.rs" name="a_feed_that_makes_up_its_past_pays_at_once" />,
+    story: <p>Its program hands out a whole row of old prices that never existed, and the second source agrees. It paid at once.</p>,
   },
   "take-out": {
-    name: "Somebody in debt takes their security out, where the owners can only switch new loans on or off", about: "At such a pool this request doesn't have to pass the lock.",
-    proof: <p>The pool without a lock let it go in {one.out.paid} of {one.out.attempts} tries on the test network, the last one: <Tx hash={one.out.tx} />. We ran it with the old lock. The new one can't help, because the request never reaches it. Where the lock runs the whole pool, it refused this while one source lied. <a href={`${FILE}contracts/firebreak-switch/src/test/limits.rs`} title="collateral_still_leaves_at_a_false_price" aria-label="The test: collateral still leaves at a false price">The test</a>.</p>,
+    name: "Somebody in debt takes their security out, where the lock can't see it", tried: `${count(one.out.attempts, "time")} without a lock, in a test with the old one`, proof: Limits,
+    story: <p>That is so at pools whose owners can only switch new loans on or off. There this request doesn't have to pass the lock. We ran it with the old lock. The new one can't help, because the request never reaches it. The pool without a lock let it go in {one.out.paid} of {one.out.attempts} tries on the test network, the last one: <Tx hash={one.out.tx} />. Where the lock runs the whole pool, it refused this while one source lied.</p>,
   },
   small: {
-    name: "A small lie that stays inside the tolerance", about: `The two price sources may be ${facts.second_source_pct}% apart, or honest people would be refused all day.`,
-    proof: <p>In our test the loan came to {usd(ours.tolerance[0])} instead of {usd(ours.tolerance[1])}, against security worth {usd(ours.tolerance[2])}. The security still covered it. <Test file="attacks.rs" name="honest_sources_that_differ_leave_no_debt_open" />.</p>,
+    name: "A small lie that stays inside the tolerance", tried: "Not on the test network", proof: <Test file="attacks.rs" name="honest_sources_that_differ_leave_no_debt_open" />,
+    story: <p>The two price sources may be {facts.second_source_pct}% apart, or honest people would be refused all day. In our test the loan came to {usd(ours.tolerance[0])} instead of {usd(ours.tolerance[1])}, against security worth {usd(ours.tolerance[2])}. The security still covered it.</p>,
   },
   still: {
-    name: "Every price source repeats an old price while the real one moves", about: "Nothing jumps, so nothing looks wrong.",
-    proof: <p>In our test the real price of a token halved, and both sources went on with the old one. For {ours.old_price[0]} tokens both locks lent {usd(ours.old_price[1])}. {usd(ours.old_price[2])} would have been right. <Test file="worst.rs" name="the_old_price_after_a_real_fall" />.</p>,
+    name: "Every price source repeats an old price while the real one moves", tried: "Not on the test network", proof: <Test file="worst.rs" name="the_old_price_after_a_real_fall" />,
+    story: <p>Nothing jumps, so nothing looks wrong. In our test the real price of a token halved, and both sources went on with the old one. For {ours.old_price[0]} tokens both locks lent {usd(ours.old_price[1])}. {usd(ours.old_price[2])} would have been right.</p>,
   },
   "all-short": {
-    name: `Every price source lies suddenly, for less than ${WINDOW} minutes`, about: "The new lock still sees true prices from before the lie, and counts with those.",
-    proof: <>
-      <p>From {span(all)}, the old lock paid in {int(all.old.paid)} of {count(all.old.attempts, "attack")} on the test network, the new one in {int(all.new.paid)} of {int(all.new.attempts)}. <a href={`${REPO}/tree/worst-price-log`}>The log goes on</a>.</p>
-      <p>The same request at both: <Tx hash={story.old.hash} /> paid, <Tx hash={story.new.hash} /> refused. A pool without a lock paid this lie: <Tx hash={facts.no_lock.all} />. <Test file="worst.rs" name="it_pays_when_the_lie_fills_the_window_and_the_ceiling_still_holds" /> tries {ours.short.slice(0, -1).join(", ")} and {ours.short.at(-1)} rounds.</p>
+    name: `Every price source lies suddenly, for less than ${WINDOW} minutes`, tried: `${count(all.old.attempts, "time")} at the old lock, ${int(all.new.attempts)} at the new one`, proof: <Tx hash={story.new.hash} />,
+    story: <>
+      <p>The new lock still sees true prices from before the lie, and counts with those. From {span(all)}, the old lock paid in {int(all.old.paid)} of {count(all.old.attempts, "attack")} on the test network, the new one in {int(all.new.paid)} of {int(all.new.attempts)}. <a href={`${REPO}/tree/worst-price-log`}>The log goes on</a>.</p>
+      <p>The same request at both: <Tx hash={story.old.hash} /> paid, the one above was refused. A pool without a lock paid this lie: <Tx hash={facts.no_lock.all} />. <Test file="worst.rs" name="it_pays_when_the_lie_fills_the_window_and_the_ceiling_still_holds" /> tries {ours.short.slice(0, -1).join(", ")} and {ours.short.at(-1)} rounds.</p>
     </>,
   },
   "one-short": {
-    name: "One price source lies, for one round", about: `A round is ${facts.round_minutes} minutes. The other source tells the truth.`,
-    proof: <p>From {span(one)}, the pool without a lock paid in {int(one.open.paid)} of {count(one.open.attempts, "attack")} on the test network, {usd(one.open.usd)} of test money. The old lock paid in {int(one.lock.paid)} of {int(one.lock.attempts)}. For example <Tx hash={one.open.tx} /> paid and <Tx hash={one.lock.tx} /> refused. <a href={`${REPO}/tree/attack-log`}>The log goes on</a>. <Test file="prices.rs" name="a_bad_price_is_refused_and_recorded" />.</p>,
+    name: "One price source lies, for one round", tried: `${count(one.open.attempts, "time")} without a lock, ${int(one.lock.attempts)} at the old one`, proof: <Tx hash={one.lock.tx} />,
+    story: <p>A round is {facts.round_minutes} minutes. The other source tells the truth. From {span(one)}, the pool without a lock paid in {int(one.open.paid)} of {count(one.open.attempts, "attack")} on the test network, {usd(one.open.usd)} of test money. For example <Tx hash={one.open.tx} />. The old lock paid in {int(one.lock.paid)} of {int(one.lock.attempts)}. <a href={`${REPO}/tree/attack-log`}>The log goes on</a>. The new lock: <Test file="prices.rs" name="a_bad_price_is_refused_and_recorded" />.</p>,
   },
   "one-long": {
-    name: "One price source lies for hours", about: "After a while its own past looks normal. The other source still disagrees.",
-    proof: <p>On the test network the old lock refused, with every price of one source false: <Tx hash={story.held.hash} />. <Test file="prices.rs" name="a_bad_price_held_for_hours_never_passes" />.</p>,
+    name: "One price source lies for hours", tried: "On the test network and in a test", proof: <Tx hash={story.held.hash} />,
+    story: <p>After a while its own past looks normal. The other source still disagrees. On the test network the old lock refused, with every price of one source false. For the new one there is <Test file="prices.rs" name="a_bad_price_held_for_hours_never_passes" />.</p>,
   },
   "one-climb": {
-    name: "One price source climbs step by step", about: "The other source tells the truth.",
-    proof: <p>In our test one source rose by {ours.one_climbs[0]}% a round. The pool without a lock paid too much from round {ours.one_climbs[1]} on. The old lock refused in all {ours.one_climbs[2]} rounds. <a href={`${FILE}eval/second-sources/README.md#a-feed-that-climbs-and-two-that-climb-together`} aria-label="The test: a feed that climbs">The test</a>.</p>,
+    name: "One price source climbs step by step", tried: `${ours.one_climbs[2]} rounds in a test`, proof: <a href={`${FILE}eval/second-sources/README.md#a-feed-that-climbs-and-two-that-climb-together`} aria-label="The test: a feed that climbs">The test</a>,
+    story: <p>The other source tells the truth. In our test one source rose by {ours.one_climbs[0]}% a round. The pool without a lock paid too much from round {ours.one_climbs[1]} on. The old lock refused in all {ours.one_climbs[2]} rounds.</p>,
   },
   missing: {
-    name: "A price is missing or too old", about: `Older than ${facts.max_age_minutes} minutes counts as missing.`,
-    proof: <p><Test file="prices.rs" name="missing_stale_or_too_little_history_is_refused" />.</p>,
+    name: "A price is missing or too old", tried: "Not on the test network", proof: <Test file="prices.rs" name="missing_stale_or_too_little_history_is_refused" />,
+    story: <p>Older than {facts.max_age_minutes} minutes counts as missing.</p>,
   },
 };
 
 const LABEL: Record<Answer, [string, string]> = { paid: ["Paid", "lost"], some: ["Paid at times", "lost"], refused: ["Refused", "held"], "not run": ["Not run", ""] };
 const PAYS: Answer[] = ["paid", "some"];
 const Said = ({ a }: { a: Answer }) => <span className={`tag ${LABEL[a][1] && `fill-${LABEL[a][1]}`}`}>{LABEL[a][0]}</span>;
-/** A visitor who has opened the proof of a loss has finished this page. */
+/** A visitor who has opened a loss, its story or its proof, has finished this page. */
 const opened = (what: string) => ({ target }: MouseEvent) => {
-  const link = (target as Element).closest("a");
-  if (link) finish("limits", what, link.href.match(/\b[0-9a-f]{64}$/)?.slice() ?? []);
+  const link = (target as Element).closest<HTMLAnchorElement>("a, summary");
+  if (link) finish("limits", what, link.href?.match(/\b[0-9a-f]{64}$/)?.slice() ?? []);
 };
 const share = (n: number, of: number) => { const p = (100 * n) / of; return p === 0 || p === 100 ? `${p}%` : p > 99.9 ? "over 99.9%" : p < 0.01 ? "under 0.01%" : `${p.toPrecision(2)}%`; };
 
 /** Roles are named because on phones the rows are laid out as blocks, and some browsers then forget that it is a table. */
 export function Lies({ list }: { list: Shown[] }) {
   return (
-    <table role="table" className="lies">
-      <caption>The thief's best kinds come first. "Paid" means that the thief got more than they should have.</caption>
-      <thead role="rowgroup"><tr role="row">{["The lie", "No lock", "Old lock", "New lock", "How often we tried it, and proof"].map((h) => <th role="columnheader" scope="col" key={h}>{h}</th>)}</tr></thead>
+    <table role="table" className="kinds">
+      <caption>The lies that beat us come first. "Paid": the thief got more than they should have. "Not run": we didn't try it there.</caption>
+      <thead role="rowgroup"><tr role="row">{["The lie", "No lock", "Old lock", "New lock", "How often we tried it, and a proof"].map((h) => <th role="columnheader" scope="col" key={h}>{h}</th>)}</tr></thead>
       <tbody role="rowgroup">{list.map((lie) => {
-        const { name, about, proof } = WORDS[lie.id];
+        const { name, tried, proof, story } = WORDS[lie.id], many = lie.counts.reduce((n, s) => n + s.all, 0);
         return (
           <tr role="row" key={lie.id} onClick={PAYS.includes(lie.new) ? opened(`You saw a lie that gets paid: ${name.replace(/^./, (a) => a.toLowerCase())}.`) : undefined}>
-            <th role="rowheader" scope="row">{name}<small>{about}</small></th>
+            <th role="rowheader" scope="row">{name}</th>
             {([["No lock", lie.none], ["Old lock", lie.old], ["New lock", lie.new]] as const).map(([h, a]) => <td role="cell" data-l={h} key={h}><Said a={a} /></td>)}
             <td role="cell">
-              {proof}
-              {lie.counts.map((s) => <p key={s.kind}>Simulated, {s.kind.replace(/^A alone/, "one source alone").replace(/^A and B/, "two of three sources")}: {int(s.all)} lies. The old lock paid in {share(s.all - s.old_stopped, s.all)}, the new one in {share(s.all - s.new_stopped, s.all)}.</p>)}
+              <p>{tried}{many > 0 && `, and ${int(many)} simulated`}. {proof}</p>
+              <details>
+                <summary aria-label={`The story: ${name}`}>The story</summary>
+                {story}
+                {lie.counts.map((s) => <p key={s.kind}>Simulated, {s.kind.replace(/^A alone/, "one source alone").replace(/^A and B/, "two of three sources")}: {int(s.all)} lies. The old lock paid in {share(s.all - s.old_stopped, s.all)}, the new one in {share(s.all - s.new_stopped, s.all)}.</p>)}
+              </details>
             </td>
           </tr>
         );
@@ -155,7 +161,16 @@ export const GetsThrough = () => (
       <p className="lede"><strong>A fake price gets past our lock if every price source it asks has shown it for {WINDOW} minutes, if all of them climb slowly together, or if all of them go on repeating an old one.</strong> Then only a limit on how much may leave the pool in an hour is left.</p>
       <p>{HELD} Here is a loan that <a href={`https://stellar.expert/explorer/testnet/tx/${story.lost.hash}`} onClick={opened("You saw a loan that our lock paid at a false price.")}>the lock paid at a false price</a>, and one that <a href={`https://stellar.expert/explorer/testnet/tx/${story.new.hash}`}>it refused</a>.</p>
     </PageHead>
-    <Section id="words" title="Five words first">
+    <section className="section wide" aria-labelledby="lies">
+      <h2 id="lies">Every kind of lie we tried</h2>
+      <p>Our old lock stands in front of a pool that lends money. It lends only if two price sources agree. The new one also asks if the borrower's security would cover the loan at the worst of the last {facts.records + 1} prices.</p>
+      <Lies list={rows(simulated)} />
+      {simulated ? <p>The simulated lies are false prices put into 13 months of real ones, at every moment. "Paid" there means that a loan was worth more than its security. <a href={`${FILE}eval/big-tests/RULES.md`}>How we counted</a>.</p>
+        : <div className="missing"><p><strong>Not here yet: the big count.</strong> A program is trying these lies at every moment of 13 months of real prices. We expect it to find more that get through. This page will show the counts in the same rows, good or bad.</p></div>}
+      <p>A pool without a lock takes whatever price it is told. The new lock makes every check of the old one and adds one more. So the old lock pays wherever the new one pays, and the new one refuses wherever the old one refuses.</p>
+      <p><strong>Not in the table:</strong> the lock does nothing for liquidations. A liquidation is the forced sale of somebody's security when their debt looks too large.</p>
+    </section>
+    <Section id="words" title="What the words mean">
       <dl className="rows">
         <div><dt>Pool</dt><dd>A program on the Stellar network that lends out people's money. Our test pools run the code of Blend, which real pools use too.</dd></div>
         <div><dt>Security</dt><dd>What a borrower leaves in the pool until the loan is repaid. Others call it collateral.</dd></div>
@@ -165,14 +180,6 @@ export const GetsThrough = () => (
       </dl>
       <p>Both locks run on Stellar's test network only, where money is worth nothing. No real pool uses them, and nobody outside has audited them.</p>
     </Section>
-    <section className="section wide" aria-labelledby="lies">
-      <h2 id="lies">Every kind of lie we tried</h2>
-      <p>"Not run" means that we didn't try it with that one. A pool without a lock takes whatever price it is told. The new lock makes every check of the old one and adds one more. So the old lock pays wherever the new one pays, and the new one refuses wherever the old one refuses.</p>
-      <Lies list={rows(simulated)} />
-      {simulated ? <p>The simulated lies are false prices put into 13 months of real ones, at every moment. "Paid" there means that a loan was worth more than its security. <a href={`${FILE}eval/big-tests/RULES.md`}>How we counted</a>.</p>
-        : <div className="missing"><p><strong>Not here yet: the big count.</strong> A program is trying these lies at every moment of 13 months of real prices. We expect it to find more that get through. This page will show the counts in the same rows, good or bad.</p></div>}
-      <p><strong>Not in the table:</strong> the lock does nothing for liquidations. A liquidation is the forced sale of somebody's security when their debt looks too large.</p>
-    </section>
     <Section id="honest" title="Honest people we refuse" note={<p>Real loans from {honest.days[0]} to {honest.days[1]} December 2026 at the two real pools that lend. They don't use the lock. We worked out afterwards what it would have said. Loans repaid in the same moment aren't counted, because the lock lets them pass. <a href={`${FILE}eval/worst-price/README.md`}>The study</a>.</p>}>
       <p className="status">Of {honest.loans} real loans, the new lock would have refused {honest.by_limit + honest.by_rule}.</p>
       <table>
