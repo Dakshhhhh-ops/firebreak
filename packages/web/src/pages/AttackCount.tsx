@@ -42,9 +42,9 @@ export function LockNumbers() {
   return s && <LockRow s={s} offline={offline} hidden={!read} />;
 }
 export function LockRow({ s, offline, hidden }: { s: Tally; offline: boolean; hidden?: boolean }) {
-  const { other } = s, when = offline ? `counted on ${dateTime(Date.parse(s.made_at) / 1000)} UTC` : null;
+  const { other, fresh } = s, beside = fresh ? live.beside : "one source faked, first version of the lock", when = offline ? `counted on ${dateTime(Date.parse(s.made_at) / 1000)} UTC` : null;
   return <Big facts={[
-    { ...paid(s), hidden, ...(when && { beside: `${live.beside}, ${when}` }) },
-    { n: `${int(other.paid)} of ${int(other.attempts)}`, words: `same attacks paid ${s.fresh ? "with our old lock" : "without the lock"}`, beside: `${usd(other.usd)} of test money`, href: live.proof, tone: "bad", hidden },
+    { ...paid(s), beside, hidden, ...(when && { beside: `${beside}, ${when}` }) },
+    { n: `${int(other.paid)} of ${int(other.attempts)}`, words: fresh ? "same attacks paid with our old lock" : "paid without the lock, in the same rounds", beside: `${usd(other.usd)} of test money.${fresh || other.attempts >= s.lock.attempts ? "" : " Fewer, because with the lock most attacks are tried twice: straight at the pool, and through the lock"}`, href: live.proof, tone: "bad", hidden },
   ]} />;
 }

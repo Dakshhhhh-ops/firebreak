@@ -53,10 +53,24 @@ try {
       assert.equal(layout.background, layout.nav, where);
       assert.equal(layout.heading, layout.brand, where);
       assert.equal(layout.overflow, false, where);
-      if (hash !== "#/overview" && hash !== "#/stop") {
+      if (hash !== "#/overview" && hash !== "#/stop" && hash !== "#/door") {
         assert.equal(await page.locator(".page-head .kicker").count(), 1, where);
         const orbit = page.locator(".page-head .instrument .satellite");
         assert.equal(await orbit.evaluate(el => getComputedStyle(el).animationName), "none", where);
+      }
+      if (hash === "#/door") {
+        // The answer to the picked loan is on the first screen, and the arrow keys go through all four.
+        const picked = page.locator(".sends input:checked"), answer = page.locator(".end[role=status]");
+        assert(await answer.evaluate(el => el.getBoundingClientRect().bottom <= innerHeight), where);
+        assert.equal(await page.locator(".sends label").first().evaluate(el => getComputedStyle(el).transitionDuration), "0s", where);
+        await picked.focus();
+        const answers = [];
+        for (let i = 0; i < 4; i++) {
+          await page.keyboard.press("ArrowRight");
+          assert(await picked.evaluate(el => el === document.activeElement), where);
+          answers.push(await answer.innerText());
+        }
+        for (const [i, says] of ["pays the thief", "Three times yes", "Question 1 says no", "Question 3 says no"].entries()) assert(answers[i].includes(says), where + ": " + answers[i]);
       }
       if (hash === "#/resilience") {
         const rows = await page.locator(".lab-modes button").evaluateAll(buttons => buttons.map(b => b.offsetTop));
