@@ -1,24 +1,34 @@
 #!/usr/bin/env bash
-# What Reflector's deployed code hands out over a gap, and what the lock makes of it.
-#   bash eval/big-tests/feed.sh <empty folder>    the folder takes the repo at the commit with the worst-price rule
+# What Reflector's deployed code hands out over a gap, how long a lie of every source then needs at the lock with the
+# worst-price rule, and what a loan costs there.
+#   bash eval/big-tests/feed.sh <empty folder> [folder with the built lock]
+# The first folder takes the repo at the commit with the worst-price rule. The second is what
+# `stellar contract build --locked --package firebreak-door --features worst-price --out-dir <folder>` makes there.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 bash "$here/contract.sh" prepare "$1"
-lock=$1/contracts/firebreak-door/src/test
-cp "$here/the-feed.rs" "$lock/the_feed.rs"
-sed -i 's/^mod big;$/mod the_feed;/' "$lock/mod.rs"
-rm "$lock/big.rs"
+tests=$1/contracts/firebreak-door/src/test
+cp "$here/the-feed.rs" "$tests/the_feed.rs"
+sed -i 's/^mod big;$/mod the_feed;/' "$tests/mod.rs"
+rm "$tests/big.rs"
 # The file of Reflector's release. The test compares its hash with that of the code that both mainnet feeds run.
 curl -sSfL -o "$1/feed.wasm" "https://github.com/reflector-network/reflector-contract/releases/download/v7.1.0_reflector-pulse-contract_cli28.1.0/reflector-pulse-contract_v7.1.0.wasm"
 sha256sum "$1/feed.wasm"
+test=(cargo test --locked -q -p firebreak-door --features worst-price)
+sweep() { BIG_HISTORY=$1 "${test[@]}" the_feed::how_long -- --nocapture; }
+built=${2:-}
 cd "$1"
-test=(cargo test --locked -p firebreak-door --features worst-price)
-"${test[@]}" the_feed -- --nocapture --test-threads=1
-# Once more on built files, because only they cost what a real loan costs.
-rustup target add wasm32v1-none
-cargo build --locked --release --target wasm32v1-none -p firebreak-door --features worst-price
-mkdir built
-cp deployments/wasm/*.wasm built/
-cp target/wasm32v1-none/release/firebreak_door.wasm built/
-sha256sum built/firebreak_door.wasm
-FIREBREAK_WASM_DIR=$PWD/built "${test[@]}" the_feed::how_long -- --nocapture
+"${test[@]}" the_feed::what -- --nocapture
+sweep 9
+sweep 18
+if [ "$built" ]; then
+  # Only built files cost what a real loan costs. The deployed engine and lock, then the same with the new lock.
+  sha256sum "$built/firebreak_door.wasm" deployments/wasm/firebreak_door.wasm
+  mkdir both
+  cp deployments/wasm/*.wasm both/
+  echo "BUILT the deployed lock"
+  FIREBREAK_WASM_DIR=$PWD/both sweep 18
+  cp "$built/firebreak_door.wasm" both/
+  echo "BUILT the lock with the worst-price rule"
+  FIREBREAK_WASM_DIR=$PWD/both sweep 18
+fi

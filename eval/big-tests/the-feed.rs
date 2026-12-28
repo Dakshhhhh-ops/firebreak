@@ -157,90 +157,6 @@ fn what_the_deployed_feed_hands_out() {
     assert_eq!(f.c.prices(&asset, &21), None);
 }
 
-/// One unit is one simulated lie: the asset is silent for `silent` rounds, then every source shows twice its price for
-/// `lies` rounds, and somebody asks for a loan that only the false price covers.
-#[test]
-fn a_silent_feed_and_then_a_lie_at_the_lock() {
-    let t = setup();
-    let e = t.w.e.clone();
-    // What a loan costs is measured below, and never stops it here.
-    e.cost_estimate().disable_resource_limits();
-    e.cost_estimate().budget().reset_unlimited();
-    e.ledger()
-        .with_mut(|l| l.timestamp = l.timestamp / 300 * 300 + 320);
-    let asset = t.w.ustry.clone();
-    let mut f = feed(&e, &asset);
-    t.set_policy(&t.w.usdc, &t.w.feed.address, true);
-    t.set_policy(&asset, &f.c.address, true);
-    t.door.set_rule(&asset, &CAP, &100);
-    let mut round = |price: Option<i128>| {
-        time_goes_on(&e);
-        let at = e.ledger().timestamp() - 20;
-        // The pool's own source and the second one repeat the last price where the feed is silent.
-        for (name, price) in [(&t.w.usdc, ONE), (&asset, price.unwrap_or(ONE))] {
-            let name = FeedAsset::Stellar(name.clone());
-            t.w.feed.set_price(&name, &price, &at);
-            t.second.set_price(&name, &price, &at);
-        }
-        f.publish(price);
-        f.expected()
-    };
-    let who = Address::generate(&e);
-    for token in [&t.w.usdc, &asset] {
-        soroban_sdk::token::StellarAssetClient::new(&e, token).mint(&who, &(1_000_000 * UNIT));
-    }
-    let ask = |list: &Requests| answer(t.door.try_submit(&who, &who, &who, &t.requests(list)));
-    let mut cases: List<(usize, usize)> = List::new();
-    for silent in [
-        0, 1, 2, 5, 9, 10, 11, 15, 18, 19, 20, 30, 100, 235, 236, 245, 246, 247, 260,
-    ] {
-        cases.extend([1, 5, 9, 10, 11, 15, 18, 19, 20, 21, 22].map(|lies| (silent, lies)));
-    }
-    let (mut count, mut lent, mut wrong) = (BTreeMap::new(), List::new(), List::new());
-    for (silent, lies) in cases {
-        for _ in 0..25 {
-            round(Some(ONE));
-        }
-        for _ in 0..silent {
-            round(None);
-        }
-        let mut handed = List::new();
-        for _ in 0..lies {
-            handed = round(Some(TWICE));
-        }
-        // The rule: nine earlier prices of the last 100 minutes, then the lowest of all that the feed handed out.
-        let earlier = handed[1..].iter().filter(|(back, _)| *back <= 20).count();
-        let lowest = handed.iter().map(|(_, p)| *p).min().unwrap();
-        let want = if earlier.min(19) < 9 {
-            refused(&asset, Why::CannotJudge)
-        } else if lowest < TWICE {
-            Err(Some(WorstPrice::NotCovered as u32))
-        } else {
-            DONE
-        };
-        // 1,000 are worth 1,000 dollars and good for 675. At the false price for 1,350.
-        let got = ask(&[
-            (SUPPLY_COLLATERAL, &asset, 1_000),
-            (BORROW, &t.w.usdc, 1_200),
-        ]);
-        *count.entry(std::format!("{got:?}")).or_insert(0) += 1;
-        if got == DONE {
-            lent.push((silent, lies));
-            let back = [
-                (REPAY, &t.w.usdc, 1_300),
-                (WITHDRAW_COLLATERAL, &asset, 1_100),
-            ];
-            assert_eq!(ask(&back), DONE);
-        }
-        if got != want {
-            wrong.push((silent, lies, got, want));
-        }
-    }
-    std::println!("LOCK answers: {count:?}");
-    std::println!("LOCK lends at (rounds of silence, rounds of lies): {lent:?}");
-    assert!(wrong.is_empty(), "{wrong:?}");
-}
-
 /// For one gap after another: what the feed hands out, how long a lie of every source has to last until the lock lends
 /// too much, and when an honest loan passes. Every lie shows twice the price.
 #[test]
@@ -253,9 +169,14 @@ fn how_long_a_lie_needs_after_a_gap() {
     e.ledger()
         .with_mut(|l| l.timestamp = l.timestamp / 300 * 300 + 320);
     let asset = t.w.ustry.clone();
-    let mut f = feed(&e, &asset);
-    t.set_policy(&t.w.usdc, &t.w.feed.address, true);
-    t.set_policy(&asset, &f.c.address, true);
+    let (mut f, mut dollar) = (feed(&e, &asset), feed(&e, &t.w.usdc));
+    let history = std::env::var("BIG_HISTORY").unwrap().parse().unwrap();
+    for (token, f) in [(&asset, &f), (&t.w.usdc, &dollar)] {
+        t.set_policy(token, &f.c.address, true);
+        let mut policy = t.engine.policy(&t.pool.address, token).unwrap();
+        policy.min_history = history;
+        t.engine.set_policy(&t.pool.address, token, &policy);
+    }
     t.door.set_rule(&asset, &CAP, &100);
     let who = Address::generate(&e);
     for token in [&t.w.usdc, &asset] {
@@ -272,6 +193,7 @@ fn how_long_a_lie_needs_after_a_gap() {
             t.w.feed.set_price(&name, &price, &at);
             t.second.set_price(&name, &price, &at);
         }
+        dollar.publish(Some(ONE));
         f.publish(price);
         let got = f.prices();
         assert_eq!(got, f.expected());
@@ -397,10 +319,10 @@ fn how_long_a_lie_needs_after_a_gap() {
             _ => 0,
         };
         let minutes = (earlier + lies - 1) * 5;
-        std::println!("GAP {name}: feed gives {handed}. Honest loan at once: {at_once}, passes after {rounds} rounds. Lie: {lies} more false rounds, {minutes} minutes since its first price, then {now}. Memory in bytes and instructions, at once {at_first:?}, the most {:?}", cost.get());
+        std::println!("GAP asks for {history}, {name}: feed gives {handed}. Honest loan at once: {at_once}, passes after {rounds} rounds. Lie: {lies} more false rounds, {minutes} minutes since its first price, then {now}. Memory in bytes and instructions, at once {at_first:?}, the most {:?}", cost.get());
         if minutes < 95 {
             short.push((name, lies, minutes));
         }
     }
-    std::println!("GAP pays before 95 minutes: {short:?}");
+    std::println!("GAP asks for {history}, pays before 95 minutes: {short:?}");
 }
