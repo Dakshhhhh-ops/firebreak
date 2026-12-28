@@ -1,5 +1,7 @@
 // For somebody whose app pays out by a price: is that price fit to use now? Read from the public network, for one token or one contract at a time.
 import { type FormEvent, useEffect, useState } from "react";
+import moves from "../../../../eval/price-board/moves.json";
+import { board, type Row, tokens, twoFresh } from "../lib/board";
 import { Chain, MAINNET_RPC_BACKUP } from "../../../census/src/chain";
 import type { Reader } from "../../../census/src/readers";
 import { liveTransport } from "../../../census/src/transport";
@@ -55,7 +57,70 @@ const inShort = (r: Result) =>
       : null;
 
 export function Price({ arg }: { arg: string }) {
-  const asked = arg || PICKS[0];
+  return arg ? <OneLookUp arg={arg} /> : <Board />;
+}
+
+const GH = "https://github.com/Dakshhhhh-ops/firebreak/blob/main/";
+const day = (ts: number) => new Date(ts * 1000).toISOString().slice(0, 10);
+
+/** The front of #/price: findings from saved data, then every listed token read now. Only those with two fresh companies are named. */
+function Board() {
+  const [rows, setRows] = useState<Row[]>([]);
+  const [total, setTotal] = useState<number | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    let stale = false;
+    setRows([]); setTotal(null); setFailed(null);
+    const s = new Sources(new Chain(liveTransport({}, TRIES, MAINNET_RPC_BACKUP)));
+    tokens(s).then((list) => {
+      if (stale) return;
+      setTotal(list.length);
+      return board(s, (r) => { if (!stale) setRows((x) => [...x, r]); }, list);
+    }).catch((e) => { if (!stale) setFailed((e as Error).message); });
+    return () => { stale = true; };
+  }, [attempt]);
+  const a = moves.after, c = moves.calibration, two = rows.filter((r) => twoFresh(r.checked)), unread = rows.filter((r) => r.error).length;
+  return <>
+    <PageHead tool="price" context="Read-only mainnet">
+      <h1>{a.moved} of {a.tokens} tokens in our saved market feed moved over 15% within 100 minutes at least once</h1>
+      <p className="lede">Reflector's feed of trades on the Stellar exchange, {day(a.from)} to {day(a.to)}, {int(a.rounds)} rounds. Many of these tokens trade little, so this says they moved, not that anybody attacked them. Below, your browser reads every token that the public feeds list, now. Free, no wallet, nothing is sent.</p>
+      <form className="check" onSubmit={(e) => { e.preventDefault(); const v = typed(new FormData(e.currentTarget).get("what") as string); if (v) location.hash = `#/price/${encodeURIComponent(v)}`; }}>
+        <label htmlFor="what">Token or address</label>
+        <input id="what" name="what" className="mono" placeholder="XLM or C…" required autoComplete="off" spellCheck={false} />
+        <button className="primary">Check</button>
+      </form>
+    </PageHead>
+    <Section id="findings" title="What the saved prices say">
+      <ul className="plain">
+        <li>{a.moved} of {a.tokens} tokens moved over 15% within 100 minutes at least once, {day(a.from)} to {day(a.to)}. In the part before, which set our check's numbers ({day(c.from)} to {day(c.to)}): {c.moved} of {c.tokens}.</li>
+        <li>XLM {a.xlm_moved || c.xlm_moved ? "did too" : "never did"}, in about {int(Math.round((a.rounds + c.rounds) / 1000) * 1000)} rounds.</li>
+      </ul>
+      <p className="muted">Counted by a script from the saved rounds, not by hand. <a href={`${GH}eval/price-board/moves.mjs`}>The script</a>, <a href={`${GH}eval/price-board/moves.json`}>its answer</a>, <a href={`${GH}crates/backfill/data`}>the data</a>.</p>
+    </Section>
+    <Section id="board" title="Read now" note={<p><button onClick={() => setAttempt((n) => n + 1)} disabled={total !== null && rows.length < total && !failed}>Read again</button></p>}>
+      <div role="status">
+        {failed ? <div className="missing"><p><strong>We couldn't read the network.</strong> This says nothing about any token.</p><p className="mono">{failed}</p></div>
+          : total === null ? <p className="loading">Asking the feeds which tokens they list…</p>
+          : <p>{rows.length < total ? `Read ${rows.length} of ${total} tokens…` : `All ${total} read.`} {two.length} {two.length === 1 ? "has" : "have"} two companies with a price at most 10 minutes old, which our check needs to let a price through.{unread > 0 && ` ${unread} couldn't be read.`}</p>}
+      </div>
+      {two.length > 0 && <Table stack label="Tokens with two fresh prices">
+        <thead><tr><th>Token</th><th>Feed</th><th>Price now</th><th>Age</th><th>Second company</th><th>Our check</th></tr></thead>
+        <tbody>{two.map(({ token, checked: k }) => <tr key={keyOf(token)}>
+          <td className="lead"><a href={`#/price/${encodeURIComponent(keyOf(token))}`}>{nameOf(token)}</a></td>
+          <td data-l="Feed"><div>{feedName(k!.feed)}</div></td>
+          <td data-l="Price now">{price(Number(k!.judged.now) / 10 ** k!.decimals)} {k!.unit}</td>
+          <td data-l="Age">{duration(k!.judged.age_seconds!)}</td>
+          <td data-l="Second company">{k!.second!.feed.operator}, {k!.second!.apart_pct! < 0.01 ? "under 0.01" : k!.second!.apart_pct!.toFixed(2)}% apart</td>
+          <td data-l="Our check">{SHORT[k!.judged.answer]}</td></tr>)}</tbody>
+      </Table>}
+      <p className="muted">Press a token: your browser reads it again on its own page, with every number. For any other token, type it above.</p>
+    </Section>
+  </>;
+}
+
+function OneLookUp({ arg }: { arg: string }) {
+  const asked = arg;
   const [text, setText] = useState(arg);
   const [state, setState] = useState<State>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);

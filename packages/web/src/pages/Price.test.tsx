@@ -91,8 +91,8 @@ test("a contract names a feed, which is no proof that it uses it, and nothing se
     ),
   ).toContain("this page can&#x27;t read its prices");
 });
-test("the page starts with a token of its own and lists no asset as weak", () => {
+test("the page starts with the counted headline and lists no asset as weak", () => {
   const h = renderToStaticMarkup(<Price arg="" />);
-  expect(h).toContain("about XLM");
-  expect(h.match(/href="#\/price\/[^"]+"/g)).toHaveLength(2);
+  expect(h).toContain("28 of 44 tokens in our saved market feed moved over 15% within 100 minutes at least once");
+  expect(h).not.toMatch(/href="#\/price\/[^"]+"/);
 });
