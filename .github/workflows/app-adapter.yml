@@ -4,7 +4,7 @@ name: app-adapter
 # A simulated user goes through its forms on the test network. No window, no key of ours, no secret. See packages/adapter/README.md.
 on:
   push:
-    branches: [app-adapter, main, worst-price]
+    branches: [app-adapter, main]
     paths: [packages/adapter/src/**, packages/adapter/example.ts, packages/adapter/blend-ui/app.patch, packages/adapter/blend-ui/run.ts, deployments/testnet-door.json]
   workflow_dispatch:
 permissions:
