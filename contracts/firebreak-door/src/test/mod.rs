@@ -9,6 +9,7 @@ mod blend;
 mod ceiling;
 mod compare;
 mod owner;
+mod planted;
 mod prices;
 mod random;
 mod reference;
