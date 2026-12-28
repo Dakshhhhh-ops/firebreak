@@ -67,7 +67,7 @@ export function marketFacts(): string[] {
   const WORDS = ['none', 'one', 'two', 'three', 'four', 'five', 'six'], ceilings = Object.values(JSON.parse(read('eval/rehearsal/results.json')) as Record<string, { ceilings: Record<string, Ceiling> }>);
   const at = (pct: number) => WORDS[ceilings.reduce((n, c) => n + c.ceilings[`${pct}% of the deposits`].refused.length, 0)];
   return [
-    `A ceiling of 10% would have refused ${at(10)}, and one of 20% ${at(20)}`, 'from 10% up', 'Why we recommend 5%',
+    `A ceiling of 10% would have refused ${at(10)}, and one of 20% ${at(20)}`, 'from 10% up', 'Of the other 100, an hourly ceiling of 5% refused six', 'has the 22 calls', 'in 15 minutes', `At 20% it would be ${at(20)}`, 'Why we recommend 5%',
     `${back.at_once} were repaid in the same transaction`, `${back.at_once} of them were repaid in the same transaction`, `Of the ${back.stayed_open} that stayed open, the hourly ceiling of 5% refused six, five of ${paidBack(['BLNT Fixed']).stayed_open} at BLNT Fixed`,
     `${((100 * largest.supplied_usd) / fit.now.supplied_usd).toFixed(1)}% of that money`, `none of those ${loans} loans`,
     `repeated ${sum((c) => c.loans)} real loans`, `${same} ended as in reality`, `${heaviest('most_instructions')} of the 400 million instructions`, `${heaviest('most_memory')} of the 41.9 MB`,

@@ -2,7 +2,7 @@
 # Firebreak: a lock for Blend pools that checks the price inside each loan
 <!-- headline:end -->
 
-For whoever opens the next pool on Blend, a set of lending contracts on Stellar. BLNT Fixed and Fixed v2.1, which lend today, could get [part of it](#if-your-pool-is-already-open). Neither has agreed to anything. **Test network only, unaudited, used by no pool.**
+For whoever [opens the next pool](docs/NEW-POOL.md) on Blend, a set of lending contracts on Stellar. BLNT Fixed and Fixed v2.1, which lend today, could get [part of it](#if-your-pool-is-already-open). Neither has agreed to anything. **Test network only, unaudited, used by no pool.**
 
 [**Try to rob both pools**](https://firebreak-stellar.vercel.app/#/door) · [Judge guide](JUDGE.md) · [How to beat it](docs/HOW-TO-BEAT-FIREBREAK.md)
 
@@ -104,7 +104,7 @@ bash scripts/verify.sh
 
 Where the admin has every right, the lock goes in whole. At the two that lend today the owners can only set the pool's status. There [a second small contract](docs/DOOR.md#a-pool-whose-admin-can-only-set-the-status) goes in between and has every new loan checked: a false price was [paid](https://stellar.expert/explorer/testnet/tx/504af984c75031c4c14d72e39d3a8293efce2c29a3cf12e5ea8511d9bf8e768c) before, and [refused](https://stellar.expert/explorer/testnet/tx/1791bd7f0f501c130f033a604614318c6ecae0327e7e8f34f36abd0f292774de) after. **People already in debt can still [take collateral out](docs/DOOR.md#what-the-switch-leaves-open) at a false price,** and the ceiling only slows that.
 
-On copies of both pools, with their real code and settings, we put the lock in and repeated 842 real loans. 742 were repaid in the same transaction. Of the 100 that stayed open, the hourly ceiling of 5% refused six, five of 21 at BLNT Fixed. The other 836 ended as in reality. At a false price the lock refused, whichever asset it was. The copies run on a test machine, all signatures are simulated, and neither team had a part in it: [the rehearsal](docs/REHEARSAL.md). [Check yours](https://firebreak-stellar.vercel.app/#/check).
+We put the lock into copies of both and repeated 842 real loans. 742 were repaid in the same transaction. Of the other 100, an hourly ceiling of 5% refused six, five from one account within eight minutes at BLNT Fixed. At 20% it would be one, but then the ceiling adds little when every price source lies. At a false price the lock refused every asset. [The rehearsal](docs/REHEARSAL.md) ran on a test machine with simulated signatures, and neither team had a part in it. [Check yours](https://firebreak-stellar.vercel.app/#/check).
 
 Or a pool takes our **emergency stop**: after a bad price [anyone's bot](docs/handoff/bot.md) can end new loans, unpaid. That is a race, and a prepared attacker won [26 of 40](docs/RACE.md).
 
@@ -112,7 +112,7 @@ Or a pool takes our **emergency stop**: after a bad price [anyone's bot](docs/ha
 
 Since 2020 wrong prices took $582.7 million from 57 lending protocols, in 62 cases, and $216.2 million came back. In hindsight [our rule would have refused 16 of the 20 largest](eval/attacks-elsewhere/README.md), 14 of them judged at prices read from the chains, if each price had been stored every five minutes. We didn't measure its false alarms there.
 
-**First for the next pool.** On Blend's or BLNT's code it can open with the whole lock. Of the 15 opened pools we found, 10 opened in 2026, 6 of them on Precept's code, where it doesn't fit whole. Since February new loans were switched off 17 times there, 12 times by a pool's admin. We don't know why.
+**First for the next pool.** On Blend's or BLNT's code it can open with the whole lock. Of the 15 opened pools we found, 10 opened in 2026, 6 of them on Precept's code, where it doesn't fit whole. Since February, new loans in the opened pools were switched off 17 times, 12 times by a pool's admin. We don't know why.
 
 **Then for the two that lend.** They hold 88.1% of the money in all 15, and the lock fits both, for new loans only. 99.5% of that money is in Fixed v2.1, where one account holds 99.7% of the XLM and owes 99.8% of the USDC debt. Watch both: `node eval/real-loans/live.ts`.
 

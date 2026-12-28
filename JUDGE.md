@@ -38,7 +38,7 @@ npm ci --prefix packages/sdk
 |---|---|---|---|
 | A | `bash scripts/verify.sh` | Our records against the network: `1643 ok, 0 failed, 1 recorded but not checked` | About a minute |
 | B | `bash scripts/try-door.sh` | Five attacks on two equal pools, from new wallets, with every answer linked | 75 s |
-| C | `node scripts/new-pool.ts`, then `node scripts/new-pool.ts attack` | A Blend pool of your own with the door, in 36 transactions, and five attacks on it | About 4 minutes, then 75 s |
+| C | `node scripts/new-pool.ts`, then `node scripts/new-pool.ts attack` | A Blend pool of your own with the door, in 36 transactions, and five attacks on it. [One page](docs/NEW-POOL.md) says what an owner has to decide | About 4 minutes, then 75 s |
 | D | `node scripts/attack-log.ts count`, then `node scripts/attack-log.ts check` | Every round of [the attack log](https://github.com/Dakshhhhh-ops/firebreak/tree/attack-log) counted again, then the last three compared with the network | 15 s |
 | E | `cd examples && npm ci && node borrow-through-the-door.ts` | Blend's own toolkit borrows at both pools. This script changes in two lines. Blend's own web app needs [120 lines in 5 files](examples/blend-ui/README.md) | 100 s, plus the install |
 | F | `node eval/real-loans/recompute.ts` | `912 real loans: the price check would have passed 874. The other 38 it could not judge, and the lock would refuse those.` 760 of the 912 were repaid in the same transaction. [How it was done](eval/real-loans/README.md) | 1 s |
