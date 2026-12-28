@@ -110,9 +110,11 @@ Instead, a pool can take our **emergency stop**. Anyone can call a contract that
 
 ## Who needs it
 
-Nobody has asked us for it. Since 22 February 2026 new loans were switched off 17 times on the 15 opened pools we found on Blend and its forks: 12 times by a pool's admin and 5 times by Blend's own rule, which looks at the pool's insurance fund and not at prices. We don't know why. 8 of the 17 were on pools that hold less than $1,000 today.
+Since 2020 wrong prices took $582.7 million from 57 lending protocols, in 62 cases on DefiLlama's list. [Calculated afterwards](eval/attacks-elsewhere/README.md), if each price had been stored every five minutes, our rule would have refused 16 of the 20 largest.
 
-10 of the 15 opened in 2026, but 8 of those run other code, and we have tried the door on Blend's alone. Fixed v2.1 has $108.25M supplied. Its owner is the [YieldBlox DAO Security Council](https://stellar.expert/explorer/public/account/GBCAS7XIGDRZY4BMABJMGGW7J3YTITRRV5BTEMFQE5ZZSSVWHHX2ZSS4), whose request made February's stop possible. We recommend that they only watch for now. [Pool by pool, and who else sees the need](docs/WHO-NEEDS-IT.md).
+Two of the 15 opened pools we found on Blend and forks lent on 28 December 2026, with 88.1% of the money. In our tests on copies the lock fits both, for new loans. Watch both: `node eval/real-loans/live.ts`.
+
+For Fixed v2.1 it costs about 282 XLM ($32) a year and 8 transactions. Nobody has asked us for it. We tell its owners to wait for an audit. [Pool by pool](docs/WHO-NEEDS-IT.md).
 
 ## What is real, what is a stand-in, what is missing
 

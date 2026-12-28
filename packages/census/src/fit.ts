@@ -59,7 +59,7 @@ export function fitOf(f: FitFacts): Fit {
   if (role === 'unknown') return unknown("We don't know what its admin can do. It is a contract we have not studied, or it could not be read.");
   if (code === 'Precept' && f.status === 6) return unknown('This pool has not opened yet. On its code we tested the lock only on pools that had.');
 
-  const tested = code === 'Blend v2' ? "It runs Blend's own code." : `It runs ${code === 'BLNT V3' ? "BLNT's" : "Precept's"} version of Blend. The lock passed our tests on our own copies of that code.`;
+  const tested = code === 'Blend v2' ? "It runs Blend's own code." : `It runs ${code === 'BLNT V3' ? "BLNT's" : "Precept's"} version of Blend. The lock passed ${code === 'BLNT V3' ? 'our tests' : 'a short series of our tests'} on our own copies of that code.`;
   const idle = lends ? '' : f.status === 6 ? ' It has not opened yet.' : ' New loans are off there today, so the lock would matter once they are on again.';
   if (code === 'Precept') {
     return answer('door+switch', `${tested} It needs a small contract in between, and the owners would first have to give up every right but the pool's status, for good.${idle}`,
@@ -71,9 +71,10 @@ export function fitOf(f: FitFacts): Fit {
 }
 const NEW_LOANS = 'New loans. People already in debt can still take collateral out at a false price,';
 
+export const NOT_LISTED = "We don't list them for this pool.";
 function signatures(f: FitFacts, code: PoolCode | null, role: Fit['role']): string {
   if (role === 'nobody') return 'Nobody can sign.';
-  if (code !== 'Blend v2' || ANY_CALL.includes(f.admin_code!)) return "We don't list them for this pool.";
+  if (code !== 'Blend v2' || ANY_CALL.includes(f.admin_code!)) return NOT_LISTED;
   if (f.vote_hours !== null) return `A vote of its governor, about ${Math.round(f.vote_hours)} hours.`;
   if (!f.signers) return "We couldn't tell.";
   return f.signers.signers === 1 ? '1 signature.' : `${f.signers.needed} of ${f.signers.signers} signatures.`;

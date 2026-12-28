@@ -65,7 +65,7 @@ You don't hand over money, loan rules or the price source. Your admin contract c
 - **The code is stored once for everyone who uses it.** A second pool would add only its own settings, about 1 XLM a year.
 - **Nobody pays the storage for you yet, and our bot doesn't either.** It can be paid at most 180 days ahead, so someone has to do it twice a year, see [Commands](#commands). If it runs out, the next call has to pay to bring the code back. We expect about the price of the upload, and have not tested a stop in that state.
 - **The small amounts are from testnet.** Mainnet charges a new entry for its first 120 days at once. In the record ours paid for 30. From their sizes we expect a stop to cost about 0.16 XLM there, and all the small amounts together to stay below 1 XLM a year. That is worked out, not measured.
-- **Time.** On testnet a script that had all the keys did rows 1 to 11 in 2 min 25 s, and the way out in 15 s. How long real owners need is unknown. For comparison: when Fixed v2.1 was stopped on 3 and 10 Nov 2026, its owners' call with four signatures came [4 h 9 min and 5 h 19 min later](../packages/census/demand/demand-2026-12-27.md). We don't know when they began to sign.
+- **Time.** On testnet a script that had all the keys did rows 1 to 11 in 2 min 25 s, and the way out in 15 s. How long real owners need is unknown. For comparison: when Fixed v2.1 was stopped on 3 and 10 Nov 2026, its owners' call with four signatures came [4 h 9 min and 5 h 19 min later](../packages/census/demand/demand-2026-12-28.md). We don't know when they began to sign.
 
 ## How you get out
 

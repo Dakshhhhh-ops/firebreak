@@ -4,7 +4,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { runDemand, type DemandSnapshot } from './demand.ts';
+import { fitTable, runDemand, type DemandSnapshot } from './demand.ts';
 import { demandMarkdown } from './demand-report.ts';
 import { liveLedgers } from './history.ts';
 import { liveTransport } from './transport.ts';
@@ -18,7 +18,8 @@ else {
   const file = resolve(a.out!, `demand-${s.generated_at.slice(0, 10)}`);
   mkdirSync(a.out!, { recursive: true });
   writeFileSync(`${file}.json`, JSON.stringify(s, null, 1) + '\n');
+  writeFileSync(`${file}.fit.json`, JSON.stringify(fitTable(s), null, 1) + '\n'); // for the start page
   writeFileSync(`${file}.md`, demandMarkdown(s));
   console.log(demandMarkdown(s));
-  console.log(`wrote ${file}.json (+ .md)`);
+  console.log(`wrote ${file}.json (+ .fit.json, .md)`);
 }

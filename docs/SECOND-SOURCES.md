@@ -2,7 +2,7 @@
 
 **[The price door](DOOR.md) lends only if a second price source agrees with the feed that the pool reads. For XLM, USDC and EURC we found two on Stellar's main network that it can read as they are: RedStone and Chainlink.** With either of them it would have allowed all 910 real requests that Fixed v2.1 and BLNT Fixed had from 17 to 27 December 2026 ([how we counted](../eval/second-sources/README.md)).
 
-This page is for somebody who runs a pool with these three assets. Those two pools have no others, and they are [the only ones on Blend and its forks that lend today](../packages/census/demand/demand-2026-12-27.md).
+This page is for somebody who runs a pool with these three assets. Those two pools have no others, and they are [the only ones on Blend and its forks that lend today](../packages/census/demand/demand-2026-12-28.md).
 
 **The door alone can't go in there,** because their admin can only set the status (read at ledger 66,221,967, 27 December 2026, 19:55 UTC). [With a small contract in between](DOOR.md#a-pool-whose-admin-can-only-set-the-status) it can, for new loans. And nobody asked us for this page. The pools, RedStone and Chainlink had no part in it.
 

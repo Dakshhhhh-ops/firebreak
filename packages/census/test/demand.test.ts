@@ -3,13 +3,14 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { Chain } from '../src/chain.ts';
-import { checkWrites, statusChanges, totals, type DemandPool, type DemandSnapshot } from '../src/demand.ts';
-import { demandMarkdown, duration, fit } from '../src/demand-report.ts';
+import { checkWrites, fitTable, statusChanges, totals, type DemandSnapshot } from '../src/demand.ts';
+import { demandMarkdown, duration } from '../src/demand-report.ts';
+import { NOT_LISTED, fitOf } from '../src/fit.ts';
 import { ledgerUrl, poolHistory, poolWrites, type PoolWrite } from '../src/history.ts';
 import { poolRow } from '../src/pool.ts';
 
 const read = (...path: string[]) => readFileSync(join(import.meta.dirname, ...path));
-const SNAPSHOT = JSON.parse(read('..', 'demand', 'demand-2026-12-27.json').toString()) as DemandSnapshot;
+const SNAPSHOT = JSON.parse(read('..', 'demand', 'demand-2026-12-28.json').toString()) as DemandSnapshot;
 const poolNamed = (name: string) => SNAPSHOT.pools.find((p) => p.name === name)!;
 // Mainnet ledger 65408539 of 10 Nov 2026, as the public data set stores it. Four owners of Fixed v2.1 set its status from 3 to 0 there.
 const LEDGER = read('fixtures', 'ledger-65408539.xdr.zst');
@@ -69,9 +70,10 @@ describe('statusChanges', () => {
   });
 });
 
-describe('the snapshot of 27 Dec 2026', () => {
+describe('the snapshot of 28 Dec 2026', () => {
   it('gives the committed tables again', () => {
-    expect(demandMarkdown(SNAPSHOT)).toBe(read('..', 'demand', 'demand-2026-12-27.md').toString().replaceAll('\r\n', '\n'));
+    expect(demandMarkdown(SNAPSHOT)).toBe(read('..', 'demand', 'demand-2026-12-28.md').toString().replaceAll('\r\n', '\n'));
+    expect(fitTable(SNAPSHOT)).toEqual(JSON.parse(read('..', 'demand', 'demand-2026-12-28.fit.json').toString()));
   });
 
   it('has the whole history of each pool, and knows who made each change', () => {
@@ -95,8 +97,10 @@ describe('the snapshot of 27 Dec 2026', () => {
     ]);
   });
 
-  it('leaves out the signatures of BLNT Fixed', () => {
-    expect(poolNamed('BLNT Fixed').writes.every((w) => w.signatures === null)).toBe(true);
+  it('leaves out how many signed where it doesn\'t list who would', () => {
+    const hidden = SNAPSHOT.pools.filter((p) => fitOf(p.now).signatures === NOT_LISTED);
+    expect(hidden.length).toBeGreaterThanOrEqual(10);
+    for (const p of hidden) expect(p.writes.every((w) => w.signatures === null)).toBe(true);
   });
 });
 
@@ -104,11 +108,33 @@ it('writes a duration the way a person would', () => {
   expect([59, 3600, 13_200, 200_000].map(duration)).toEqual(['1 min', '1 h 0 min', '3 h 40 min', '2 d 7 h']);
 });
 
-describe('whether Firebreak could go in', () => {
-  const answer = (name: string) => fit(poolNamed(name) as DemandPool).split('**')[1];
-  it('says yes only for Blend\'s own code with an admin who can sign', () => {
-    expect(['FixedV2.1', 'FixedV2', 'YieldBloxV2', 'Orbit', 'Spectra PTs', 'BLNT Fixed', 'YieldBlent', 'Precept XLM'].map(answer))
-      .toEqual(['Yes,', 'No.', 'Yes,', 'Yes,', 'Unclear.', 'Not today.', 'Not tested.', 'Not tested.']);
+describe('which lock fits', () => {
+  const t = fitTable(SNAPSHOT), named = (name: string) => t.pools.find((p) => p.name === name)!;
+  it('fits both pools that lend today, with the small contract in between and for new loans alone', () => {
+    const open = t.pools.filter((p) => p.lends);
+    expect(open.map((p) => [p.name, p.lock])).toEqual([['FixedV2.1', 'door+switch'], ['BLNT Fixed', 'door+switch']]);
+    for (const p of open) expect(p.checks).toMatch(/^New loans\. People already in debt can still take collateral out at a false price/);
+  });
+
+  it('adds up the money', () => {
+    const add = (list: typeof t.pools) => list.reduce((n, p) => n + p.supplied_usd, 0);
+    expect(t.pools).toHaveLength(15);
+    expect(t.supplied_usd).toBeCloseTo(add(t.pools), 4);
+    expect(t.now.supplied_usd).toBeCloseTo(add(t.pools.filter((p) => p.lends)), 4);
+    expect(t.now.supplied_pct).toBeCloseTo((100 * t.now.supplied_usd) / t.supplied_usd, 1);
+  });
+
+  it('says which pools can take none, and doesn\'t guess at an unknown contract', () => {
+    expect(t.pools.filter((p) => p.lock === 'none').map((p) => p.name).sort()).toEqual(['FixedV2', 'Precept XLM (old)', 'Precept deJAAA (old)', 'Precept earnUSDC']);
+    expect(['full', 'status', 'nobody', 'unknown'].map((role) => t.pools.filter((p) => p.role === role).length)).toEqual([12, 2, 1, 0]);
+    expect(fitOf(poolNamed('Blent Covered Pool').now).lock).toBe('unknown');
+  });
+
+  it('gives no number of signatures where we don\'t list them', () => {
+    for (const name of ['BLNT Fixed', 'YieldBlent', 'Spectra PTs', 'Precept USPC', 'Precept XLM']) {
+      expect([poolNamed(name).now.signers, named(name).signatures]).toEqual([null, NOT_LISTED]);
+    }
+    expect(named('FixedV2.1').signatures).toBe('4 of 7 signatures.');
   });
 });
 
