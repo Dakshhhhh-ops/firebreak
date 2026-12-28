@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: [planted-bugs]
-    paths: [scripts/planted-bugs/runs.json]
+    paths: [scripts/planted-bugs/runs.json, .github/workflows/planted-bugs.yml]
 permissions:
   contents: read
 concurrency:
@@ -44,7 +44,6 @@ jobs:
       PROPTEST_RNG_SEED: 28122026
       PROPTEST_DISABLE_FAILURE_PERSISTENCE: 1
       PROPTEST_MAX_SHRINK_ITERS: 0
-      OUT: ${{ runner.temp }}/mutants.out
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -70,7 +69,7 @@ jobs:
             --caught --unviable || code=$?
           case $code in 0|2|3) ;; *) exit $code ;; esac
           git --no-pager diff --stat --exit-code # every mistake is out again
-          node scripts/planted-bugs/count.ts part ${{ matrix.target }} ${{ matrix.part }} "$OUT" > part.jsonl
+          node scripts/planted-bugs/count.ts part ${{ matrix.target }} ${{ matrix.part }} "$RUNNER_TEMP/mutants.out" > part.jsonl
           grep -c '"noticed"' part.jsonl | sed 's/$/ noticed/' >> "$GITHUB_STEP_SUMMARY"
           grep -E '"(missed|hung)"' part.jsonl >> "$GITHUB_STEP_SUMMARY" || true
       - if: always()
@@ -79,5 +78,5 @@ jobs:
           name: ${{ matrix.target }}-${{ matrix.part }}
           path: |
             part.jsonl
-            ${{ env.OUT }}
+            ${{ runner.temp }}/mutants.out
           overwrite: true
