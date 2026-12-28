@@ -281,7 +281,7 @@ function facts(): string[] {
   const census = json(`packages/census/snapshots/${readdirSync('packages/census/snapshots').filter((f) => f.endsWith('.json')).sort().pop()}`);
   const { contract: { owner_control: { account } } } = (census.pools as CensusPool[]).find((p) => p.can_install === 'yes' && p.status <= 1)!, million = (n: number) => `$${(n / 1e6).toFixed(2)}M`;
   const signatures = `${account.thresholds.med} of ${account.signers.filter((s) => s.weight > 0).length} signatures`;
-  const [, xlm, debt] = read('packages/web/src/lib/holders.ts').match(/xlm: ([\d.]+), usdc_debt: ([\d.]+)/)!;
+  const [, xlm, debt] = read('packages/web/src/lib/holders.ts').match(/xlm: ([\d.]+),\s*usdc_debt: ([\d.]+)/)!;
   const { earlier, later } = json('eval/fixed-v2.1-example.json').reserves[0].periods;
   const share = '5%', { from, to, total: judged, flash_loans: flash, hourly_limit: { door: { requests, refused: { [share]: ceiling } } } } = json('eval/real-loans/results.json');
   const demand = readdirSync('packages/census/demand').filter((f) => f.endsWith('.json')).sort().pop();
@@ -321,7 +321,7 @@ function facts(): string[] {
   const thefts = compute().rows, replayed = thefts.filter((r) => r.v.loans), stopped = replayed.filter((r) => r.v.answer === 'refused by the jump rule');
   const [, predicted] = read('eval/big-tests/README.md').match(/^\| ([\d,]+) \| One request to the contracts/m)!; // eval/big-tests/count.ts --check adds it up from the saved lines
   const [, logEnds] = read('scripts/attack-log.ts').match(/ENDS_AT = '(.+?)'/)!;
-  const stops = stopsOn([...read('packages/web/src/App.tsx').matchAll(/^  (\w+): \{ name: /gm)].map((m) => m[1])), steps = `${stops.length} steps, ${inWords(stops.reduce((n, s) => n + s.seconds, 0)).toLowerCase()}`;
+  const stops = stopsOn([...read('packages/web/src/App.tsx').matchAll(/^ {2,4}(\w+): \{\s*name: /gm)].map((m) => m[1])), steps = `${stops.length} steps, ${inWords(stops.reduce((n, s) => n + s.seconds, 0)).toLowerCase()}`;
   const seed = json('eval/browser-tests/seed-2026.json') as { tries: number; kinds: Record<string, { limit: boolean; tries: number; refused: number; got_through: number }> }, { honest, ...lies } = seed.kinds;
   const tried = (limit: boolean, k: 'tries' | 'got_through') => Object.values(lies).filter((x) => x.limit === limit).reduce((n, x) => n + x[k], 0), n = (x: number) => x.toLocaleString('en-US');
   if (tried(false, 'got_through')) throw new Error('README.md says that none of those lies got through, and eval/browser-tests/seed-2026.json says otherwise');
