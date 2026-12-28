@@ -84,7 +84,7 @@ function attackBlocks(d: DoorRecord): { short: string[]; loans: string[] } {
   const picture = `<picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/img/attack-still.svg"><img src="docs/img/attack.svg" width="700" alt="${alt}"></picture>`;
   const short = [
     picture, '',
-    `[February's three loans](docs/PROOF.md#the-price-door) from YieldBlox again, at ${scale}, with test money. The first check is enough here, so our old lock refuses too.`,
+    `[February's three loans](docs/PROOF.md#the-price-door) again, at ${scale}, with test money. The first check is enough here.`,
   ];
   const loans = [
     `| Who asks for how much | ${pool('open')} | ${pool('door')} |`, '|---|---|---|',
@@ -154,7 +154,7 @@ function pairBlock(short: boolean): string[] {
   return [
     `Two equal test pools got the same request in the same second: ${p.xlm} XLM (${p.usd}) for collateral worth ${p.worth}. Every price source lied.`, '',
     `- **Our old lock [paid](${p.paid}).** It has the first check only.`,
-    `- **The lock [refused](${p.failed}).** [The details](JUDGE.md#the-proof-a-full-lie)`, '',
+    `- **The lock [refused](${p.failed}).**`, '',
     '| With a complete price history, the lie has lasted | The lock lends on $100 | The old lock lends |', '|---|---|---|',
     `| up to 90 minutes | ${t.short}, the honest limit | ${t.old} |`, `| 95 minutes | ${t.full} | ${t.old} |`,
     `| 95 minutes, with a ceiling of $500 an hour | ${t.ceiling} | ${t.old_ceiling} |`, '',
@@ -176,7 +176,7 @@ const testCalls = () => (searched('Every kind of request, alone and in every pai
 /** The new lock's own log takes the place of the old one's as soon as a copy of its count with 100 rounds is committed here. */
 function liveCount() {
   const file = 'eval/worst-price-log/summary.json', s = existsSync(file) ? json(file) as { rounds: number; attacks: Record<'present' | 'new', { paid: number; attempts: number }> } : null;
-  if (!s || s.rounds < 100) return { log: 'attack-log', beside: 'one price source lies, old lock', below: 'The live count is from our old lock, which has only the first of the two checks below. The same attacks on the pool without a lock were paid.' };
+  if (!s || s.rounds < 100) return { log: 'attack-log', beside: 'one source faked, first version of the lock', below: 'The live count is from the first version of our lock, with only the first check below. The same attacks on the pool without a lock were paid.' };
   if (s.attacks.present.paid !== s.attacks.present.attempts) throw new Error(`${file}: the old lock didn't pay every attack, and README.md would say so`);
   return { log: 'worst-price-log', beside: 'every price source lies at once', below: 'The same attacks on an equal pool with our old lock were all paid. It has only the first of the two checks below.' };
 }
@@ -189,7 +189,7 @@ function numbers() {
     { number: million(json('eval/replay-yieldblox.json').borrowed_usd_without_firebreak, 2), words: 'of it from YieldBlox on Stellar', beside: 'one false price on 22 February 2026', proof: 'docs/DETAILS.md#the-incident-22-feb-2026-utc' },
     { number: `${old} → ${short}`, words: 'lent on $100 while all sources lie', beside: 'without and with our new check, in our test', proof: 'docs/WORST-PRICE.md#what-it-stops' },
     // The log counts this one after every round, on the branch in its link.
-    { number: null, words: 'attacks paid by the pool with the lock', beside: liveCount().beside, proof: `https://github.com/Dakshhhhh-ops/firebreak/tree/${liveCount().log}` },
+    { number: null, words: 'thefts paid by our test pool with the lock', beside: liveCount().beside, proof: `https://github.com/Dakshhhhh-ops/firebreak/tree/${liveCount().log}` },
   ];
 }
 const still = () => numbers().flatMap((n) => n.number ? [{ ...n, number: n.number }] : []);
@@ -344,7 +344,7 @@ function facts(): string[] {
     `${adapter} added lines`, `library of ${read('packages/adapter/src/index.ts').trimEnd().split('\n').length} lines`,
     // Not in a file of ours. Checked by hand, and each has its link or command and its row in CLAIMS.md.
     '514 payments', '27 February 2026', '59,619,554.85 XLM', '982,541.44 USDC', '13,323.03 EURC', '59,329,560.1 XLM', '22 December 2026', '24 December 2026', '$120,000', '$42,500', 'July 2026', '9 November 2026',
-    '28 December, 08:36 UTC', '4 November', '10 November 2026', '27 December 2026', '15 December 2026, 22:51 UTC', 'at most 10% a round', 'after 10 to 20 minutes', 'all 69 rounds', 'all 83 tests pass', 'all 61 mistakes', '17 claims', '17 passed, 0 failed', 
+    'network, 28 Dec 2026', 'sped up 8 times', '28 December, 08:36 UTC', '4 November', '10 November 2026', '27 December 2026', '15 December 2026, 22:51 UTC', 'at most 10% a round', 'after 10 to 20 minutes', 'all 69 rounds', 'all 83 tests pass', 'all 61 mistakes', '17 claims', '17 passed, 0 failed', 
     'Node 22.18', '10 to 20 seconds', '15 s', '100 s', '40 more for the install', '2 to 3 minutes', '2 minutes there', '1 s', '2 s once built',
   ];
 }
