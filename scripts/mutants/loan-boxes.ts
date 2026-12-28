@@ -29,6 +29,7 @@ const MISTAKES = [
   { id: 'B14', from: 'pool.submit(&me, &user, &user, &requests)', to: 'pool.submit(&me, &user, &me, &requests)', harm: 'What leaves the pool stays in the box for good.' },
   { id: 'B15', from: 'pool.claim(&me, &reserve_token_ids, &user)', to: 'pool.claim(&me, &reserve_token_ids, &me)', harm: 'Rewards stay in the box for good.' },
   { id: 'B16', from: '    s.extend_ttl(29 * DAY, 30 * DAY);\n', to: '', harm: 'A box in use expires.' },
+  { id: 'B17', from: 'token.transfer(&me, &user, ', to: 'token.transfer(&me, &me, ', harm: 'What Blend pays into the box stays there for good.' },
   { id: 'S01', from: '            check(&e, &from, spender, &requests);\n', to: '', harm: 'The switch lends to anybody.' },
   { id: 'S02', from: 'if !after.liabilities.is_empty() {\n            check(', to: 'if true {\n            check(', harm: 'Nobody can leave through the door at a bad price.' },
   { id: 'S03', from: 'if !after.liabilities.is_empty() {\n            panic', to: 'if false {\n            panic', harm: 'A flash loan can be kept without a box.' },
