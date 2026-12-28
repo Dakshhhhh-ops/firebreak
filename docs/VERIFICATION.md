@@ -50,15 +50,15 @@ These results cover the incident journal, watcher, Resilience Lab, market eviden
 
 | Suite | Passed | Other |
 |---|---:|---|
-| Rust workspace | 392 | Two are ignored on purpose: one sends a testnet transaction, one needs the price contract of BLNT Fixed and runs in [second pool](https://github.com/Dakshhhhh-ops/firebreak/actions/workflows/second-pool.yml) |
+| Rust workspace | 393 | Two are ignored on purpose: one sends a testnet transaction, one needs the price contract of BLNT Fixed and runs in [second pool](https://github.com/Dakshhhhh-ops/firebreak/actions/workflows/second-pool.yml) |
 | Studies in eval | 57 | Their saved results are what their saved data gives |
 | TypeScript SDK | 129 | Type check passed |
 | Pool census | 66 | Type check passed |
 | Web | 163 | Type check and production build passed |
 | Library for apps | 16 | Type check passed. Counted from [the library's own run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52265827679) |
-| Total | 823 | Zero test failures |
+| Total | 824 | Zero test failures |
 
-Of the Rust tests, 85 are the price door's and 70 the switch's. The operational checks below are from 26 December. Six adapter tests and one governance review test also passed against compiled Soroban WASM. Each test counts once in the workspace total. The browser checks, offline demo and read-only RPC checks are separate. Rust formatting and Clippy with warnings denied both passed.
+Of the Rust tests, 86 are the price door's and 70 the switch's. The operational checks below are from 26 December. Six adapter tests and one governance review test also passed against compiled Soroban WASM. Each test counts once in the workspace total. The browser checks, offline demo and read-only RPC checks are separate. Rust formatting and Clippy with warnings denied both passed.
 
 ## Reproduce
 
