@@ -1,0 +1,87 @@
+// Run against the production build. Keep network and wallet actions offline.
+import { readFile } from "node:fs/promises";
+import assert from "node:assert/strict";
+import { chromium } from "playwright";
+import { preview } from "vite";
+
+const server = await preview({ preview: { host: "127.0.0.1", port: 0 } });
+const base = server.resolvedUrls.local[0];
+let browser;
+try {
+  browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || undefined });
+  const page = await browser.newPage({ reducedMotion: "reduce" });
+  const errors = [];
+  page.on("pageerror", e => errors.push(e.message));
+  await page.route("**/*", r => r.request().url().startsWith(base) ? r.continue() : r.abort());
+  await page.goto(base);
+  const menu = page.locator(".site-nav button");
+  await menu.click();
+  const routes = await page.locator("#all-pages a").evaluateAll(links => links.map(a => a.hash));
+  assert.equal(new Set(routes).size, 10);
+  const experiments = ["#/risk", "#/resilience"];
+  routes.push(...experiments);
+  await page.keyboard.press("Escape");
+
+  for (const width of [360, 768, 961, 1366]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const hash of routes) {
+      const where = width + " " + hash;
+      const link = page.locator('.mast a[href="' + hash + '"]:visible').last();
+      if (experiments.includes(hash)) await page.goto(base + hash);
+      else {
+        if (!await link.isVisible()) await menu.click();
+        await link.click();
+      }
+      await page.waitForURL(base + hash);
+      await page.locator("main h1").waitFor();
+      await page.evaluate(() => document.fonts.ready);
+      assert.equal(await menu.getAttribute("aria-expanded"), "false", where);
+      const layout = await page.evaluate(() => {
+        const style = selector => getComputedStyle(document.querySelector(selector));
+        return {
+          scheme: style("html").colorScheme,
+          background: style("body").backgroundColor,
+          nav: style(".mast").backgroundColor,
+          heading: style("main h1").fontFamily,
+          brand: style(".wordmark").fontFamily,
+          overflow: document.documentElement.scrollWidth > innerWidth,
+        };
+      });
+      assert.equal(layout.scheme, "dark", where);
+      assert.equal(layout.background, layout.nav, where);
+      assert.equal(layout.heading, layout.brand, where);
+      assert.equal(layout.overflow, false, where);
+      if (hash !== "#/overview" && hash !== "#/stop") {
+        const orbit = page.locator(".page-head .instrument .satellite");
+        assert.equal(await orbit.evaluate(el => getComputedStyle(el).animationName), "none", where);
+      }
+      if (hash === "#/resilience") {
+        const rows = await page.locator(".lab-modes button").evaluateAll(buttons => buttons.map(b => b.offsetTop));
+        assert.equal(new Set(rows).size, 1, where);
+      }
+      if (hash === "#/check") {
+        await page.getByRole("button", { name: "Review trial plan" }).click();
+        const saving = page.waitForEvent("download");
+        await page.getByRole("button", { name: "Download trial plan" }).click();
+        const file = await saving;
+        assert.equal(file.suggestedFilename(), "firebreak-pilot.json");
+        const plan = JSON.parse(await readFile(await file.path(), "utf8"));
+        assert.equal(plan.mode, "offline-review");
+        assert(plan.assets.length > 0 && plan.assets.every(a => a.hourly === null));
+        await page.getByRole("button", { name: "Hide trial plan" }).click();
+      }
+      if (hash === "#/policy") {
+        const selects = page.locator(".controls select");
+        await selects.first().waitFor();
+        assert(await selects.evaluateAll(fields => fields.every(el => el.clientWidth >= 220)), where);
+        await selects.last().selectOption("4");
+        await page.getByRole("button", { name: "Back to our thresholds" }).click();
+      }
+    }
+    console.log(routes.length + " routes passed navigation, theme and layout checks at " + width);
+  }
+  assert.deepEqual(errors, []);
+} finally {
+  await browser?.close();
+  server.httpServer.close();
+}

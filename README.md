@@ -76,4 +76,4 @@ bash scripts/verify.sh     # our records on the network: 1643 ok, 0 failed
 | Stand-in | [Prices and money](docs/DETAILS.md#testnet) are ours. We play lender, attacker and bot |
 | Missing | An outside audit, and a pool on the main network that uses Firebreak |
 
-[All pages](docs/README.md) · Built for [Stellar Hacks: Full Orbit](https://dorahacks.io/hackathon/stellar-hacks-full-orbit), [first commit](https://github.com/Dakshhhhh-ops/firebreak/compare/76d0d49...main) 15 December 2026, 22:51 UTC · MIT licence, except other teams' files in [vendor/](vendor) and eval/
+[All pages](docs/README.md) · [First commit](https://github.com/Dakshhhhh-ops/firebreak/compare/76d0d49...main) 15 December 2026, 22:51 UTC · MIT licence, except other teams' files in [vendor/](vendor) and eval/

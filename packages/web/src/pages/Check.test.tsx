@@ -1,3 +1,4 @@
+import { pilotPlan } from "./Pilot";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
 import { POOL_CODES } from "../../../census/src/lock";
@@ -33,4 +34,19 @@ test("for a pool on a fork's code nothing says who can sign, and there are no st
 
 test("an unknown code gets no answer instead of a guess", () => {
   expect(show({ wasm: "0".repeat(64) })).toContain("We can&#x27;t tell if our lock fits this pool");
+});
+
+test("an offline pilot keeps unknown limits blank and names the withdrawal gap", () => {
+  const unknown = pilotPlan({ ...fixed, wasm: "0".repeat(64) }, 99, null);
+  expect(unknown.blockers).toContain("No verified installation route");
+  const plan = pilotPlan({ ...fixed, wasm: code("Blend v2") }, 99, null);
+  expect(plan.directWithdrawalCheck).toBe("unavailable");
+  expect(plan.blockers).toContain("Direct collateral withdrawals bypass this adapter");
+  expect(plan.assets.length).toBeGreaterThan(0);
+  expect(plan.assets.every(a => a.needsReference && a.witness === null && a.hourly === null)).toBe(true);
+  const asset = fixed.reserves[0]!.asset;
+  const flat = pilotPlan(fixed, 100, [{ asset, kind: "fixed", feed: null, feed_asset: null,
+    max_dev_pct: null, rounds: null, newest_ts: null, price: 1, second: null }]);
+  expect(flat.assets[0]?.history).toContain("separate raw history");
+  expect(flat.mode).toBe("offline-review");
 });

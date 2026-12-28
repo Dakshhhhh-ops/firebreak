@@ -1,3 +1,5 @@
+import { Pilot } from "./Pilot";
+import { PageHead } from "../PageHead";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { Chain, MAINNET_RPC_BACKUP } from "../../../census/src/chain";
 import { checkPool, type PoolCheck, type PoolRow } from "../../../census/src/pool";
@@ -21,6 +23,8 @@ import { Alerts, Level, OwnerCalls, PriceNow, StopFacts } from "./PoolFacts";
 import { OWNER_RECORD } from "../lib/owner-record";
 
 const thresholds = thresholdsJson as unknown as Thresholds | null;
+const snapshot = censusJson as unknown as Census | null;
+const sample = snapshot?.pools.find(p => p.name === "FixedV2.1");
 const guardians = (censusJson as unknown as Census | null)?.guardians_known ?? [];
 /** Shared between two public servers, with about 15 seconds of waiting in all, before the page says it can't reach the network. */
 const TRIES = 5;
@@ -90,7 +94,7 @@ export function Check({ arg: id }: { arg: string }) {
   const s = state;
   return (
     <>
-      <header className="page-head">
+      <PageHead tool="check" context="Read-only mainnet">
         <h1>Which lock fits your pool?</h1>
         <p className="lede">Paste a pool's address. This page reads it from Stellar's main network and says if <a href="#/door">our lock</a> fits, and what it would check. It needs no wallet and sends nothing.</p>
         <form className="check" onSubmit={submit}>
@@ -102,12 +106,13 @@ export function Check({ arg: id }: { arg: string }) {
           <span>Or pick one: the {own} opened pools we found on Blend's own code, and {picks.filter((p) => p.code !== "Blend v2").map((p) => p.name).join(", ")}, which lends too but on a changed copy of that code.</span>
           {picks.map((p) => <a key={p.id} href={`#/check/${p.id}`} aria-current={p.id === id ? "true" : undefined}>{p.name}</a>)}
         </nav>
-      </header>
+      </PageHead>
       <div role="status">
         {s.kind === "loading" && <p className="loading">Reading the pool from mainnet. This takes about ten seconds…</p>}
         {s.kind === "done" && !s.check.found && <div className="answer-box"><h2>{ABSENT[s.check.why][0]}</h2><p>{ABSENT[s.check.why][1]}</p></div>}
         {s.kind === "error" && <div className="missing"><p><strong>We couldn't read mainnet.</strong> We tried {TRIES} times. This says nothing about the pool.</p><p className="mono">{s.message}</p><button onClick={retry}>Try again</button></div>}
       </div>
+      {!id && snapshot && sample && <Pilot pool={sample} ledger={snapshot.latest_ledger} prices={null} recorded />}
       {s.kind === "done" && s.check.found && <Report row={s.check.row} ledger={s.ledger} at={s.at} prices={prices} locks={locks} shares={shares} retry={retry} />}
     </>
   );
@@ -144,6 +149,7 @@ export function Report({ row: p, ledger, at, prices, locks, shares, retry }: { r
         {p.errors.length > 0 && <div className="missing"><p><strong>Some of the pool couldn't be read.</strong></p><p className="mono">{p.errors.join("; ")}</p><button onClick={retry}>Read it again</button></div>}
       </Section>
 
+      <Pilot key={p.id} pool={p} ledger={ledger} prices={list} />
       <Section id="money" title="How much is in it" note={p.money && <p>Read at ledger {int(p.money.ledger)}, {dateTime(p.money.time)} UTC. Dollar values use the pool's own price source.</p>}>
         {p.money ? <>
           <p>{moneyLine(p.money)}</p>
