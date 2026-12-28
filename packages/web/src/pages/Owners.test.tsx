@@ -25,7 +25,7 @@ test("the page starts with who needs it and the test, says once that it is free,
   expect(h.indexOf("Test my pool")).toBeLessThan(h.indexOf("Address of a pool or an account"));
   const [, all, used, company] = who.match(/we found (\d+) contracts.*? (\d+) were used in the last 7 days.*? (\d+) get their prices from one company only/)!, [, others] = who.match(/(\d+) of the \d+ are something else/)!;
   for (const x of [`${all} contracts on Stellar rely`, `${company} of the ${all} get theirs from one company only`, `${used} were used in the 7 days`, `${others} are no lending pools`, "None of them asked us, and none is a customer"]) expect(h).toContain(x);
-  expect(["Test my pool", "1. Test", "2. Check", "3. Ask", "4. Protect"].map((x) => h.indexOf(x)).every((at, i, all) => at > (all[i - 1] ?? 0))).toBe(true);
+  expect(["Check my price", "Test my pool", "1. Check the price", "2. Test", "3. Check", "4. Protect"].map((x) => h.indexOf(x)).every((at, i, all) => at > (all[i - 1] ?? 0))).toBe(true);
   expect(h.match(/no real money\./g)).toHaveLength(1);
   for (const x of ["Nobody outside has audited it, no pool uses it, and no real money has gone through it", "cost a pool something", "also where the lock is worse"]) expect(h).toContain(x);
   expect(plain(<Check arg="CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO" />)).not.toContain("Test my pool");

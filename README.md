@@ -18,7 +18,7 @@ Against one wrong price source, a feed that reads three is enough. It is cheaper
 
 [![Try to steal from it](docs/img/button.svg)](https://firebreak-stellar.vercel.app/#/rob)
 
-Pretend money, no wallet. One lie beats the lock. Or let the page [play it all for you](https://firebreak-stellar.vercel.app/#/rob/play). [Judge guide](JUDGE.md)
+Pretend money, no wallet. One lie beats the lock. Or [watch it play](https://firebreak-stellar.vercel.app/#/rob/play). [Judge guide](JUDGE.md)
 
 <!-- numbers:start (scripts/proof-table.ts) -->
 [![$582.7 million taken by wrong prices since 2020. 57 lending protocols. $216.2 million came back](docs/img/number-1.svg)](eval/attacks-elsewhere/README.md)
@@ -42,9 +42,9 @@ In [this refused loan](https://stellar.expert/explorer/testnet/tx/cdccba06465bc7
 
 **For developers whose Stellar contract pays out by a price, before they trust that price.** [116 awake contracts](docs/WHO-READS-PRICES.md) rely on a price feed, 89 on one company's (28 December 2026). None asked us.
 
+- **Reading a price?** [Check it now](https://firebreak-stellar.vercel.app/#/price), or [ask from your app](docs/FIRST-MARKET.md#ask-from-your-app).
 - **Planning a pool?** [Test it](https://firebreak-stellar.vercel.app/#/plan).
 - **Lending?** [See where your money is](https://firebreak-stellar.vercel.app/#/check).
-- **Building an app?** [Ask by one address](docs/FIRST-MARKET.md#ask-from-your-app).
 
 Three lines on GitHub [check your pool's settings](docs/TEST-YOUR-POOL.md#check-it-on-every-pull-request) in every pull request, simulated. Nobody outside uses it yet.
 
