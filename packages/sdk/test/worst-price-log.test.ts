@@ -57,6 +57,11 @@ describe('the count', () => {
     // The links are those of the round in which all three were refused.
     expect(page(s)).toContain('tx/present-one_loan) ([on Horizon](https://horizon-testnet.stellar.org/transactions/present-one_loan/effects)) | [failed](https://stellar.expert/explorer/testnet/tx/new-one_loan)');
   });
+  test('rounds that are missing and attacks that never landed are counted openly', () => {
+    const s = count(file(round(first), round('2026-12-28T15:40:00Z', (a) => (a.lock === 'new' && a.way === 'one_loan' ? { tx: null, answer: 'not sent' } : {}))), late)!;
+    expect(s).toMatchObject({ rounds: 2, missing: 3, not_landed: { present: 0, new: 1 }, attacks: { present: { attempts: 6, paid: 6 }, new: { attempts: 5, refused: 5 } } });
+    expect(page(s)).toContain('3 times the ten minutes passed without a round');
+  });
   test('a round whose job was stopped is shown, a half-written line is not read, and an empty log says nothing', () => {
     expect(count(file(start(first), start(second), round(second)), late)).toMatchObject({ rounds: 1, unfinished: 1, disturbed_rounds: [{ at: first }] });
     expect(count([{ name: 'log', text: file(round())[0].text + '{"type":"rou' }], late)!.rounds).toBe(1);

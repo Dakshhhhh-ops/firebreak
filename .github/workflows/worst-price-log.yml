@@ -2,13 +2,14 @@ name: worst-price-log
 # Every ten minutes until 12 January 2027 all price sources of two like test pools suddenly lie, one with the worst-price rule and one without.
 # It writes down every result on the branch worst-price-log. Check it yourself: node scripts/worst-price-log.ts check
 # It starts when new pools arrive on main or on the side branch worst-price-net. There it makes one job of 5.5 hours and starts no other.
+# A push while a job runs doesn't disturb it: the new run waits for its turn.
 # Test network only. No key and no secret: every wallet is new, from the network's own faucet.
 # How one job hands over to the next: scripts/attack-job.sh
 on:
   workflow_dispatch:
   push:
     branches: [main, worst-price-net]
-    paths: [deployments/testnet-worst-price.json]
+    paths: [deployments/testnet-worst-price.json, .github/workflows/worst-price-log.yml]
   schedule:
     - cron: "19,49 * * * *"
 permissions: {}

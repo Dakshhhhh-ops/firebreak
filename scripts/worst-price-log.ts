@@ -220,6 +220,10 @@ export interface Summary {
   rounds: number; disturbed: number;
   /** Rounds that started and never wrote a result, because their job was stopped. */
   unfinished: number;
+  /** Ten-minute marks between the start and the last round at which no round began, for example while one job took over from another. */
+  missing: number;
+  /** Attacks that never reached the ledger. In no other count. */
+  not_landed: Record<Lock, number>;
   /** Rounds with an earlier new lock, in no count here. */
   earlier_rounds: number;
   ways: { way: Way; label: string; present: AttackCount; new: AttackCount }[];
@@ -262,7 +266,9 @@ export function count(files: LogFile[], now = Date.now()): Summary | null {
   const cell = (way: Way, lock: Lock) => tally(attacks.filter((a) => a.way === way && a.lock === lock), refused), calls = (lock: Lock) => honest.filter((h) => h.lock === lock);
   return {
     made_at: new Date(now).toISOString(), ends_at: ENDS_AT, started_at: mine[0].at, last_round_at: last.at, new_lock: last.new_lock, wasm_sha256: last.wasm_sha256,
-    rounds: mine.length, disturbed: mine.filter((r) => r.disturbed).length, unfinished: gone.length, earlier_rounds: rounds.length - mine.length,
+    rounds: mine.length, disturbed: mine.filter((r) => r.disturbed).length, unfinished: gone.length,
+    missing: Math.max(0, Math.round((Date.parse(last.at) - Date.parse(mine[0].at)) / EVERY) + 1 - mine.length - gone.length),
+    not_landed: { present: attacks.filter((a) => a.lock === 'present' && !a.tx).length, new: attacks.filter((a) => a.lock === 'new' && !a.tx).length }, earlier_rounds: rounds.length - mine.length,
     ways: ways.map((way) => ({ way, label: WAYS[way], present: cell(way, 'present'), new: cell(way, 'new') })),
     attacks: { present: tally(attacks.filter((a) => a.lock === 'present'), refused), new: tally(attacks.filter((a) => a.lock === 'new'), refused) },
     honest: { present: { asked: calls('present').length, worked: calls('present').filter((h) => h.worked).length }, new: { asked: calls('new').length, worked: calls('new').filter((h) => h.worked).length } },
@@ -277,7 +283,7 @@ export function page(s: Summary): string {
   return [
     '# When every price source lies at once', '',
     'Every ten minutes all price sources of two like pools suddenly give the same false price, 106.74 dollars instead of 1.057 for the collateral. The same attacks go to both, through their locks.', '',
-    `**${n(s.rounds)} rounds** from ${minute(s.started_at)} to ${minute(s.last_round_at)} UTC, ${n(s.disturbed)} of them disturbed. ${n(s.unfinished)} more never finished. The log ends on ${minute(s.ends_at)} UTC.`, '',
+    `**${n(s.rounds)} rounds** from ${minute(s.started_at)} to ${minute(s.last_round_at)} UTC, ${n(s.disturbed)} of them disturbed. ${n(s.unfinished)} more never finished, and ${n(s.missing)} times the ten minutes passed without a round. ${n(s.not_landed.present)} attacks on the lock before and ${n(s.not_landed.new)} on the new one never reached the ledger. The log ends on ${minute(s.ends_at)} UTC.`, '',
     '| Attack while every source is false | The lock before | The lock with the worst-price rule |', '|---|---|---|', ...s.ways.map((w) => `| ${w.label} | ${cell(w.present)} | ${cell(w.new)} |`), '',
     ...(s.look.length ? ['## See it yourself', '', 'The same request to both pools in the same round. The refused one stands on the chain as a **failed** transaction with error 8, NotCovered. An explorer shows that it failed. To see the number, open the link on it, press Submit and look for "error" in the answer. The network keeps that answer for seven days.', '', '| Attack | The lock before | The new lock |', '|---|---|---|', ...s.look.map((l) => `| ${l.label} | [successful, paid](${link(l.paid)}) ([on Horizon](${horizon(l.paid)})) | [failed](${link(l.failed)}), [error 8](${lab(l.failed)}) ([on Horizon](${horizon(l.failed)})) |`), '',
       ...(s.covered ? [`Why it failed: in the same false minutes the new lock lent the wallet of the first line 5 XLM, which its collateral covers at the honest price too: [successful, paid](${link(s.covered)}) ([on Horizon](${horizon(s.covered)})).`, ''] : [])] : []),
@@ -414,7 +420,7 @@ async function check(files: LogFile[] | null, many: number, RECORD = WORST_RECOR
       }
     }
   }
-  console.log(wrong.length ? `\nFAILED, ${wrong.length} findings:\n  ${wrong.join('\n  ')}` : shown ? `\nNo difference in ${shown} ${files ? 'rounds. The new lock paid nothing at a sudden false price' : 'steps'}.` : '\nNothing to look up, so nothing is shown.');
+  console.log(wrong.length ? `\nFAILED, ${wrong.length} findings:\n  ${wrong.join('\n  ')}` : shown ? `\nNo difference in ${shown} ${files ? `round${shown === 1 ? '' : 's'}. The new lock paid nothing at a sudden false price` : 'steps'}.` : '\nNothing to look up, so nothing is shown.');
   if (wrong.length || !shown) process.exitCode = 1;
 }
 interface Positions { collateral: [index: number, shares: bigint][]; liabilities: [index: number, shares: bigint][] }
