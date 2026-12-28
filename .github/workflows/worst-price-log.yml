@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main, worst-price-net]
-    paths: [deployments/testnet-worst-price.json, .github/workflows/worst-price-log.yml]
+    paths: [deployments/testnet-worst-price.json, scripts/worst-price-log.ts, .github/workflows/worst-price-log.yml]
   schedule:
     - cron: "19,49 * * * *"
 permissions: {}

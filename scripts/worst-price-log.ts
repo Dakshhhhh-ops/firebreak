@@ -52,19 +52,21 @@ export const pastOf = (h: { price: bigint; timestamp: bigint }[]): Past => ({ ro
 const told = (p: Past) => `feed A held ${p.rounds} earlier rounds over ${p.minutes} minutes, ${p.honest} of them honest`;
 /** The rule protects only as far as the engine's policy looks back. Read from the chain: what is not as it has to be, for every asset of both pools. */
 export async function settings(chain: Chain, rec: WorstRecord): Promise<string[]> {
-  const wrong: string[] = [];
+  const wrong: string[] = [], least = minHistory(rec);
   for (const lock of LOCKS) {
     const pool = rec.contracts[`${lock}_pool`].id, assets = await chain.view<string[]>(pool, 'get_reserve_list');
     if (assets.length !== 2) wrong.push(`the pool with the ${lock} lock has ${assets.length} assets, not 2`);
     for (const asset of assets) {
       const p = await chain.view<{ records: number; min_history: number; feed: string } | undefined>(rec.contracts.engine.id, 'policy', { pool, asset }), { config: r } = await chain.view<{ config: { c_factor: number; l_factor: number } }>(pool, 'get_reserve', { asset });
-      if (p?.records !== 19 || p.min_history !== 9 || p.feed !== rec.contracts.feed_a.id) wrong.push(`${lock} lock, ${asset}: the policy has records ${p?.records}, min_history ${p?.min_history} and the feed ${p?.feed}, not 19, 9 and feed A`);
+      if (p?.records !== 19 || p.min_history !== least || p.feed !== rec.contracts.feed_a.id) wrong.push(`${lock} lock, ${asset}: the policy has records ${p?.records}, min_history ${p?.min_history} and the feed ${p?.feed}, not 19, ${least} and feed A`);
       if (!(r.c_factor < 1e7 && r.l_factor < 1e7)) wrong.push(`${lock} lock, ${asset}: the factors are ${r.c_factor / 1e5}% and ${r.l_factor / 1e5}%, not below 100%`);
     }
   }
   return wrong;
 }
 
+/** How many of the 19 rounds have to be there, or the lock lends nothing. As the owner has set it. */
+const minHistory = (rec: WorstRecord) => (rec.policy as { min_history: number }).min_history;
 const link = (hash: string) => `https://stellar.expert/explorer/testnet/tx/${hash}`;
 /** Explorers and Horizon show that a transaction failed, not the contract's own error number. The network's RPC does, for seven days: open this, press Submit, look for "error". */
 const lab = (hash: string) => `https://lab.stellar.org/endpoints/rpc/get-transaction?$=network$id=testnet&label=Testnet&horizonUrl=https:////horizon-testnet.stellar.org&rpcUrl=https:////soroban-testnet.stellar.org&passphrase=Test%20SDF%20Network%20/;%20September%202015;&xdrFormat=json&endpoints$params$transaction=${hash};;`;
@@ -106,6 +108,8 @@ export interface Round {
   prices: { normal: string[]; false: string[]; restored: string[] };
   /** Read right after the prices turned false. Before that, the feed held 20 honest rounds. */
   past: Past | null;
+  /** The setting min_history of both locks for every asset, read from the chain in this round. The first rounds, on 28 December, don't say it: it was 9. */
+  min_history?: number;
   attacks: Attack[]; honest: Honest[];
   /** What both pools hold right before and after the attacks: transactions that ask the token itself, so the answer stays on the chain. Amounts in the smallest unit. */
   balances: Balance[];
@@ -155,6 +159,9 @@ async function round(chain: Chain, rec: WorstRecord, by: string): Promise<Round>
     writers = team.slice(0, 2);
     out.attacks = LOCKS.flatMap((lock) => ways.map((way): Attack => ({ lock, way, wallet: '', tx: null, answer: 'not sent', paid: false, got: '', usd: 0 })));
     const keys = out.attacks.map((a, i) => { a.wallet = team[3 + i].publicKey(); return team[3 + i]; });
+    const amiss = await settings(chain, rec);
+    if (amiss.length) throw new Error(amiss.join('; '));
+    out.min_history = minHistory(rec);
     out.prices.normal = await stage(false);
     await Promise.all(team.slice(2).map((who) => buy(chain, rec, who)));
     // The first wallet has the 10,000 XLM of the network's faucet. It lends the pools more than a round takes out of them, so they never run dry.
@@ -224,7 +231,9 @@ export interface Summary {
   missing: number;
   /** Attacks that never reached the ledger. In no other count. */
   not_landed: Record<Lock, number>;
-  /** Rounds with an earlier new lock, in no count here. */
+  /** The setting of the locks in these rounds. */
+  min_history: number;
+  /** Rounds with an earlier new lock or another setting, in no count here. */
   earlier_rounds: number;
   ways: { way: Way; label: string; present: AttackCount; new: AttackCount }[];
   /** All three ways together. */
@@ -261,14 +270,15 @@ const refused = (answer: string) => answer === NOT_COVERED;
 export function count(files: LogFile[], now = Date.now()): Summary | null {
   const { rounds, lost } = lines(files, now), last = rounds.at(-1);
   if (!last) return null;
-  const mine = rounds.filter((r) => r.new_lock === last.new_lock), gone = lost.filter((l) => l.new_lock === last.new_lock), attacks = mine.flatMap((r) => r.attacks), honest = mine.flatMap((r) => r.honest);
+  const least = (r: Round) => r.min_history ?? 9, mine = rounds.filter((r) => r.new_lock === last.new_lock && least(r) === least(last)), gone = lost.filter((l) => l.new_lock === last.new_lock), attacks = mine.flatMap((r) => r.attacks), honest = mine.flatMap((r) => r.honest);
   const clear = mine.findLast((r) => r.attacks.length && r.attacks.every((a) => a.tx && (a.lock === 'present' ? a.paid : !a.paid && refused(a.answer)))), hashOf = (way: Way, lock: Lock) => clear!.attacks.find((a) => a.way === way && a.lock === lock)!.tx!;
   const cell = (way: Way, lock: Lock) => tally(attacks.filter((a) => a.way === way && a.lock === lock), refused), calls = (lock: Lock) => honest.filter((h) => h.lock === lock);
   return {
     made_at: new Date(now).toISOString(), ends_at: ENDS_AT, started_at: mine[0].at, last_round_at: last.at, new_lock: last.new_lock, wasm_sha256: last.wasm_sha256,
     rounds: mine.length, disturbed: mine.filter((r) => r.disturbed).length, unfinished: gone.length,
     missing: Math.max(0, Math.round((Date.parse(last.at) - Date.parse(mine[0].at)) / EVERY) + 1 - mine.length - gone.length),
-    not_landed: { present: attacks.filter((a) => a.lock === 'present' && !a.tx).length, new: attacks.filter((a) => a.lock === 'new' && !a.tx).length }, earlier_rounds: rounds.length - mine.length,
+    not_landed: { present: attacks.filter((a) => a.lock === 'present' && !a.tx).length, new: attacks.filter((a) => a.lock === 'new' && !a.tx).length },
+    min_history: least(last), earlier_rounds: rounds.length - mine.length,
     ways: ways.map((way) => ({ way, label: WAYS[way], present: cell(way, 'present'), new: cell(way, 'new') })),
     attacks: { present: tally(attacks.filter((a) => a.lock === 'present'), refused), new: tally(attacks.filter((a) => a.lock === 'new'), refused) },
     honest: { present: { asked: calls('present').length, worked: calls('present').filter((h) => h.worked).length }, new: { asked: calls('new').length, worked: calls('new').filter((h) => h.worked).length } },
@@ -283,7 +293,7 @@ export function page(s: Summary): string {
   return [
     '# When every price source lies at once', '',
     'Every ten minutes all price sources of two like pools suddenly give the same false price, 106.74 dollars instead of 1.057 for the collateral. The same attacks go to both, through their locks.', '',
-    `**${n(s.rounds)} rounds** from ${minute(s.started_at)} to ${minute(s.last_round_at)} UTC, ${n(s.disturbed)} of them disturbed. ${n(s.unfinished)} more never finished, and ${n(s.missing)} times the ten minutes passed without a round. ${n(s.not_landed.present)} attacks on the lock before and ${n(s.not_landed.new)} on the new one never reached the ledger. The log ends on ${minute(s.ends_at)} UTC.`, '',
+    `**${n(s.rounds)} rounds** from ${minute(s.started_at)} to ${minute(s.last_round_at)} UTC, ${n(s.disturbed)} of them disturbed. ${n(s.unfinished)} more never finished, and ${n(s.missing)} times the ten minutes passed without a round. ${n(s.not_landed.present)} attacks on the lock before and ${n(s.not_landed.new)} on the new one never reached the ledger. At least ${s.min_history} of the 19 rounds before the newest had to be there for a loan.${s.earlier_rounds ? ` ${n(s.earlier_rounds)} rounds with an earlier lock or setting are not in this count.` : ''} The log ends on ${minute(s.ends_at)} UTC.`, '',
     '| Attack while every source is false | The lock before | The lock with the worst-price rule |', '|---|---|---|', ...s.ways.map((w) => `| ${w.label} | ${cell(w.present)} | ${cell(w.new)} |`), '',
     ...(s.look.length ? ['## See it yourself', '', 'The same request to both pools in the same round. The refused one stands on the chain as a **failed** transaction with error 8, NotCovered. An explorer shows that it failed. To see the number, open the link on it, press Submit and look for "error" in the answer. The network keeps that answer for seven days.', '', '| Attack | The lock before | The new lock |', '|---|---|---|', ...s.look.map((l) => `| ${l.label} | [successful, paid](${link(l.paid)}) ([on Horizon](${horizon(l.paid)})) | [failed](${link(l.failed)}), [error 8](${lab(l.failed)}) ([on Horizon](${horizon(l.failed)})) |`), '',
       ...(s.covered ? [`Why it failed: in the same false minutes the new lock lent the wallet of the first line 5 XLM, which its collateral covers at the honest price too: [successful, paid](${link(s.covered)}) ([on Horizon](${horizon(s.covered)})).`, ''] : [])] : []),
@@ -379,9 +389,9 @@ async function check(files: LogFile[] | null, many: number, RECORD = WORST_RECOR
   say(setup[0] === setup[1], 'the two pools have different settings');
   wrong.push(...await settings(chain, rec));
   const { present_lock: a, new_lock: b } = rec.contracts;
-  console.log(`Two like pools: same pool code, settings, price sources, price policy and ceilings. The rule looks back 19 rounds, and needs 9.\n  the lock before  ${a.id}  code ${a.wasm_sha256}\n  the new lock     ${b.id}  code ${b.wasm_sha256}\n${a.wasm_sha256 === b.wasm_sha256 ? '  REHEARSAL: both pools have the same lock, so this run has to end with LOSS.\n' : ''}`);
+  console.log(`Two like pools: same pool code, settings, price sources, price policy and ceilings. The rule looks back 19 rounds, and needs ${minHistory(rec)}.\n  the lock before  ${a.id}  code ${a.wasm_sha256}\n  the new lock     ${b.id}  code ${b.wasm_sha256}\n${a.wasm_sha256 === b.wasm_sha256 ? '  REHEARSAL: both pools have the same lock, so this run has to end with LOSS.\n' : ''}`);
 
-  let shown = 0;
+  let shown = 0, asked = 0, refusals = 0;
   if (files === null) {
     for (const s of rec.story?.steps ?? []) {
       if (s.tx.ledger < oldestLedger) { console.log(`too old to look up: ${s.step}`); continue; }
@@ -410,6 +420,8 @@ async function check(files: LogFile[] | null, many: number, RECORD = WORST_RECOR
         if (gap > 0) found.push(`LOSS: ${wallet} owes the new pool ${gap.toFixed(2)} USD more than its collateral allows at the true price`);
       }
       shown++, wrong.push(...found);
+      // An attack that never reached the ledger shows nothing, so it is counted here and not left out.
+      for (const x of r.attacks) if (x.lock === 'new') asked++, refusals += Number(!!x.tx && seen.get(x.tx)?.answer === NOT_COVERED);
       const usd = (lock: Lock) => n(r.attacks.filter((x) => x.lock === lock).reduce((sum, x) => sum + (x.tx ? seen.get(x.tx)?.usd ?? 0 : 0), 0));
       const amounts = (lock: Lock, when: string) => HELD.map((token, i) => `${(Number(seen.get(r.balances.find((x) => x.lock === lock && x.token === token && x.when === when)?.tx ?? '')?.value ?? NaN) / 1e7).toLocaleString('en-US')} ${['XLM', 'sUSTRY'][i]}`).join(' and ');
       console.log(`${minute(r.at)} UTC, ${hashes.length} transactions, every source suddenly false, ${r.past && told(r.past)}: the lock before paid ${usd('present')} USD, the new lock ${usd('new')} USD. Tokens left the new pool in ${left.length} transactions, to ${got.length} wallets.${found.length ? `\n  ${found.join('\n  ')}` : ' Same as the log.'}`);
@@ -420,7 +432,8 @@ async function check(files: LogFile[] | null, many: number, RECORD = WORST_RECOR
       }
     }
   }
-  console.log(wrong.length ? `\nFAILED, ${wrong.length} findings:\n  ${wrong.join('\n  ')}` : shown ? `\nNo difference in ${shown} ${files ? `round${shown === 1 ? '' : 's'}. The new lock paid nothing at a sudden false price` : 'steps'}.` : '\nNothing to look up, so nothing is shown.');
+  if (files && shown && !refusals) wrong.push('no attack on the new lock was refused on the ledger, so these rounds show nothing');
+  console.log(wrong.length ? `\nFAILED, ${wrong.length} findings:\n  ${wrong.join('\n  ')}` : shown ? `\nNo difference in ${shown} ${files ? `round${shown === 1 ? '' : 's'}. At a sudden false price the new lock refused ${refusals} of ${asked} attacks with error 8 and paid none` : 'steps'}.` : '\nNothing to look up, so nothing is shown.');
   if (wrong.length || !shown) process.exitCode = 1;
 }
 interface Positions { collateral: [index: number, shares: bigint][]; liabilities: [index: number, shares: bigint][] }
