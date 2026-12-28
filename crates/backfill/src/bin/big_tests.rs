@@ -550,23 +550,21 @@ fn run(every: usize) {
             ])
         })
         .collect();
-    let lies: Vec<_> = t
-        .lies
-        .chunks(LIE_CELL)
-        .enumerate()
-        .map(|(i, c)| {
-            let (up, i) = (i % 2 == 1, i / 2);
-            let (f, i) = (i % FACTORS.len(), i / FACTORS.len());
-            json!([
-                LOCKS[i / ROUNDS],
-                i % ROUNDS + 1,
-                FACTORS[f] as f64 / 10.0,
-                if up { "collateral" } else { "debt" },
-                c[0],
-                c[1],
-                c[2],
-                c[3]
-            ])
+    // Totals only: which length or factor pays at which lock stays out of this file.
+    let lies: Vec<_> = (0..LOCKS.len() * 2)
+        .map(|i| {
+            let (lock, long) = (i / 2, i % 2 == 1);
+            let (from, to, name) = if long {
+                (WINDOW - 1, ROUNDS, "20 to 25 rounds")
+            } else {
+                (0, WINDOW - 1, "1 to 19 rounds")
+            };
+            let cells = lie_cell(lock, from, 0, false)..lie_cell(lock, to, 0, false);
+            let mut sum = [0; LIE_CELL];
+            for c in t.lies[cells].chunks(LIE_CELL) {
+                sum.iter_mut().zip(c).for_each(|(a, b)| *a += b);
+            }
+            json!([LOCKS[lock], name, sum[0], sum[1], sum[2], sum[3]])
         })
         .collect();
     let loans: Vec<_> = t
@@ -591,7 +589,7 @@ fn run(every: usize) {
         "settings_columns": ["earlier prices", "limit, bps", "judged", "refused", "of 10 lies on one feed at each, passed"], "settings": settings,
         "lie_moments": t.lie_moments,
         "moments_at_which_a_lie_of_under_20_rounds_pays": LOCKS.iter().zip(&t.moments_that_pay).collect::<std::collections::BTreeMap<_, _>>(),
-        "lies_columns": ["lock", "false rounds", "factor", "false price of the", "simulated lies", "refused by the price check", "lent more than the honest loan", "paid: lent more than the collateral is worth"], "lies": lies,
+        "lies_columns": ["lock", "false rounds", "simulated lies", "refused by the price check", "lent more than the honest loan", "paid: lent more than the collateral is worth"], "lies": lies,
         "loan_moments": t.loan_moments,
         "loans_columns": ["group", "lock", "size, % of what Blend allows", "simulated loans", "refused by the price check", "refused by the worst-price rule"], "loans": loans,
     });

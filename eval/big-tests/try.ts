@@ -56,7 +56,7 @@ function passes(now: number, rounds: Round[]): [boolean, boolean] {
 }
 const least = (rounds: Round[]) => rounds.reduce((a, r) => (r.price < a ? r.price : a), rounds[0].price), most = (rounds: Round[]) => rounds.reduce((a, r) => (r.price > a ? r.price : a), rounds[0].price);
 
-for (const { group, asset, slots, other, } of series) {
+for (const { group, asset, slots, other } of series) {
   const truth: (bigint | undefined)[] = [];
   slots.forEach((s, i) => truth.push(s.price ?? truth[i - 1]));
   /** The last 20 periods, newest first, with a false price in the newest `k` rounds. */
@@ -101,7 +101,7 @@ for (const { group, asset, slots, other, } of series) {
       const end = i + k - 1, rounds = seen(end, k, (x) => (up ? (x * f) / 10n : (x * 10n) / f)), checks = passes(slots[end].closed, rounds), real = truth[end]!, worst = up ? least(rounds) : most(rounds);
       for (let lock = 0; lock < 4; lock++) {
         const used = lock < 2 ? rounds[0].price : worst, [got, fair] = up ? [used, real] : [real, used], passed = checks[lock % 2], paid = passed && got * 9025n > fair * 10_000n;
-        add(lies, `${lock} ${k} ${Number(f) / 10} ${up ? "collateral" : "debt"}`, [true, !passed, passed && got * 10_000n > fair * 10_001n, paid]);
+        add(lies, `${lock} ${k < 20 ? "1 to 19" : "20 to 25"} rounds`, [true, !passed, passed && got * 10_000n > fair * 10_001n, paid]);
         if (paid && k < 20) short[lock] = true;
       }
     }
@@ -117,7 +117,7 @@ else {
   const want = json(`results/copy-every-${every}.json`), group = want.prices.map((g: any) => g.group);
   const same = {
     prices: isDeepStrictEqual(want.prices.map(({ group: _, ...rest }: any) => rest), prices),
-    lies: want.lie_moments === lieMoments && want.lies.every((r: any[]) => isDeepStrictEqual(r.slice(4), lies.get(`${LOCKS.indexOf(r[0])} ${r[1]} ${r[2]} ${r[3]}`))),
+    lies: want.lie_moments === lieMoments && want.lies.every((r: any[]) => isDeepStrictEqual(r.slice(2), lies.get(`${LOCKS.indexOf(r[0])} ${r[1]}`))),
     moments: LOCKS.every((l, i) => want.moments_at_which_a_lie_of_under_20_rounds_pays[l] === pay[i]),
     loans: want.loan_moments === loanMoments && want.loans.every((r: any[]) => isDeepStrictEqual(r.slice(3), loans.get(`${group.indexOf(r[0])} ${LOCKS.indexOf(r[1])} ${r[2]}`))),
   };

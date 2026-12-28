@@ -167,13 +167,13 @@ fn one(d: &Desk, c: &Case, new: bool, second_decides: bool) -> (List<&'static st
     let (own, other, brings, most) = if c.up {
         let brings = (1_000 * UNIT * ONE / c.low).max(10 * UNIT);
         let at = |price: i128| allows(brings * price / ONE);
-        let pool = at(newest) / 100_001 * 100_000;
+        let pool = at(newest) * 100_000 / 100_001;
         let worst = if new { at(c.low) } else { pool };
         (asset, usdc, brings, pool.min(worst))
     } else {
         let brings = (1_000 * UNIT).max(20 * UNIT * (c.high / ONE + 1));
         let at = |price: i128| allows(brings * 1_000) * (ONE / 1_000) / price;
-        let pool = at(newest) / 100_001 * 100_000;
+        let pool = at(newest) * 100_000 / 100_001;
         let worst = if new { at(c.high) } else { pool };
         (usdc, asset, brings, pool.min(worst))
     };
@@ -193,28 +193,33 @@ fn one(d: &Desk, c: &Case, new: bool, second_decides: bool) -> (List<&'static st
         let said = ask(d, &[give, (BORROW, other, most / 2)]);
         return (std::vec![name], said == refused(asset, why));
     }
-    let too_much = ask(d, &[give, (BORROW, other, most + ppm)]);
-    let name = match too_much {
-        Err(Some(8)) => "refused, NotCovered",
-        Err(Some(INVALID_HF)) => "refused by Blend's own limit",
-        _ => "something else",
-    };
-    // At the edge between the two limits either may answer. Without the new rule only Blend's can.
-    let ok = name == "refused by Blend's own limit" || new && name == "refused, NotCovered";
-    let enough = ask(d, &[give, (BORROW, other, most - ppm)]);
-    let lent = enough == DONE;
-    if lent {
+    // Pays back and leaves, so that the next question starts from nothing.
+    let leave = || {
         let back = [
             (REPAY, other, 2 * most),
             (WITHDRAW_COLLATERAL, own, 2 * brings),
         ];
         assert_eq!(ask(d, &back), DONE);
         assert_eq!(d.t.pool.get_positions(&d.who).collateral.len(), 0);
+    };
+    let too_much = ask(d, &[give, (BORROW, other, most + ppm)]);
+    let name = match too_much {
+        Ok(Outcome::Done) => {
+            leave();
+            "lent too much"
+        }
+        Err(Some(8)) => "refused, NotCovered",
+        Err(Some(INVALID_HF)) => "refused by Blend's own limit",
+        _ => "something else",
+    };
+    // At the edge between the two limits either may answer. Without the new rule only Blend's can.
+    let ok = name == "refused by Blend's own limit" || new && name == "refused, NotCovered";
+    let lent = ask(d, &[give, (BORROW, other, most - ppm)]) == DONE;
+    if lent {
+        leave();
     }
-    (
-        std::vec![if lent { "lent" } else { "something else" }, name],
-        ok && lent,
-    )
+    let first = if lent { "lent" } else { "refused too much" };
+    (std::vec![first, name], ok && lent)
 }
 
 #[test]
