@@ -26,6 +26,7 @@ const TOUR: Stop[] = [
   { id: "copy", page: "copy", name: "Attack a copy of a real pool", says: "A real lending pool from Stellar's main network, copied into your browser. Fake a price, and see what it pays without our lock and with it.", seconds: 5, does: HERE, button: "Fake a price" },
 ];
 const MORE: Stop[] = [
+  { id: "price", page: "price", arg: "XLM", name: "Check a price", says: "Pick a token or paste a contract, and see if the price it reads is safe to use right now.", seconds: 5, does: READS, button: "Check it" },
   { id: "open", page: "open", name: "Open your own pool", says: "One press opens a pool of your own with our lock in charge. Then lend, and try to rob it.", seconds: 65, does: SENDS, button: "Open a pool" },
   { id: "test", page: "test", name: "Run our tests", says: "Your computer attacks the lock with random lies, as fast as it can. You see what it refuses and what gets through.", seconds: 30, does: HERE, button: "Attack the lock" },
   { id: "limits", page: "limits", name: "See what gets through", says: "The lies that our lock did not stop, each with its proof. Open one.", seconds: 5, does: READS, button: "Show the failures" },
