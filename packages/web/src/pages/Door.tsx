@@ -35,7 +35,7 @@ export function Door({ arg }: { arg: string }) {
       <Limits loss={worst?.held} />
       {door?.run && <>
         <Section id="first-lock" title="The first lock">
-          <p>It asked only the first two questions above. We tested it for longer than today's lock, and everything below comes from it, unless a number says otherwise.</p>
+          <p>It asked if two price sources agree, and how much has left the pool this hour. It didn't look at the last 20 prices. We tested it for longer than today's lock, and everything below comes from it, unless a number says otherwise.</p>
         </Section>
         <February d={door} run={door.run} />
       </>}
