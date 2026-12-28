@@ -119,6 +119,15 @@ test("the files of the page hold the last 90 days of the recorded prices, and fi
   expect(data.rounds.bytes + a + b).toBeLessThan(400_000);
 }, 60_000);
 
+test("the big count on the page is that of eval/big-tests/methods.json, at the sizes that both have", () => {
+  const methods = JSON.parse(read("eval/big-tests/methods.json").toString()), pct = (x: { refused: number; loans: number }) => `${Math.round((1000 * x.refused) / x.loans) / 10}%`;
+  const said = JSON.stringify(methods), of = (size: number) => data.big.loans.find((l) => l.size === size)!;
+  expect(data.big.loans.map((l) => l.all.loans)).toEqual([8_623_570, 8_623_570, 8_623_570, 8_623_570]);
+  for (const size of [80, 100]) expect(said).toContain(`"${pct(of(size).all)}"`);
+  // The tokens offered here are the calmer ones, so their numbers have to be lower.
+  for (const l of data.big.loans) expect(l.here.refused / l.here.loans).toBeLessThan(l.all.refused / l.all.loans);
+});
+
 test("a whole run: what the page shows for its first example", () => {
   const a = play(setup("one"), base, saved("PYUSD"), null);
   expect(a.honest.moments).toBe(25_920);

@@ -4,7 +4,8 @@ import { L_FACTOR, MAX_AGE, MIN_HISTORY } from "./plan";
 
 /** packPlan() in scripts/build-data.mjs writes it. */
 export interface PlanAsset { name: string; issuer: string | null; token: string; last_price: number; file: string; bytes: number }
-export interface PlanData { thorough: boolean; days: number; rounds: { file: string; bytes: number }; assets: PlanAsset[]; others: Record<"silent" | "jumps", string[]> }
+interface Count { loans: number; refused: number }
+export interface PlanData { thorough: boolean; big: { histories: number; loans: { size: number; all: Count; here: Count }[] }; days: number; rounds: { file: string; bytes: number }; assets: PlanAsset[]; others: Record<"silent" | "jumps", string[]> }
 
 /** Reads two files of packPlan(): the rounds, and one asset's prices in them. */
 export function series(rounds: string, prices: string): Series {

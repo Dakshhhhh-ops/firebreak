@@ -230,7 +230,8 @@ function reduceShadow() {
 /** For the page "Plan a pool": the last 90 days of the assets that eval/README.md calls "fit", and why the others are not offered. One gzipped file for each asset, a line for each round: the price minus the one before, empty without a price. The rounds have their own file. Read in src/lib/plan-data.ts. */
 function packPlan() {
   const dir = "crates/backfill/data/", files = ["calibration.csv.gz", "holdout.csv.gz"], judged = json("eval/results.json")?.assets;
-  if (!judged || !files.every((f) => existsSync(root + dir + f))) return null;
+  const big = json("eval/big-tests/results/run-deployed-18.json");
+  if (!judged || !big || !files.every((f) => existsSync(root + dir + f))) return null;
   // The feed hands out prices that are up to 255 rounds old, so the first moment needs 256 rounds before it.
   const DAYS = 90, LEAD = 256, fit = judged.filter((a) => a.suitability === "fit"), others = judged.filter((a) => a.suitability !== "fit"), last = [], rows = [];
   const list = json(`${dir}assets.json`), short = (a) => (list[a.index].name ?? a.asset).split(":")[0].replace(" ", "");
@@ -247,6 +248,12 @@ function packPlan() {
   return {
     // The page names the thorough test only once it is in the repository.
     thorough: existsSync(root + "scripts/pool-test.ts") && existsSync(root + "docs/TEST-YOUR-POOL.md"),
+    // Honest loans of the big count, over all 13 months: by our lock as we set it, on every price history and on the assets offered here.
+    big: { histories: big.series, loans: [80, 95, 99, 100].map((size) => {
+      const rows = big.loans.filter((r) => r[1] === "worst-price, second source decides" && r[2] === size);
+      const sum = (rs) => ({ loans: rs.reduce((n, r) => n + r[3], 0), refused: rs.reduce((n, r) => n + r[4] + r[5], 0) });
+      return { size, all: sum(rows), here: sum(rows.filter((r) => r[0] === "11 assets called fit")) };
+    }) },
     days: DAYS, rounds: pack("rounds", cut.map((r, i) => `${i ? r.round - cut[i - 1].round : r.round} ${r.lag}`)),
     assets: fit.map((a, k) => {
       let before = 0n;

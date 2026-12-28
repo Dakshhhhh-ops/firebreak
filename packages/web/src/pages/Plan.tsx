@@ -3,7 +3,6 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import planJson from "../generated/plan.json";
 import thresholdsJson from "../generated/thresholds.json";
 import { recommendedRefDev } from "../../../sdk/src/policy";
-import rust from "../../test/big-tests-every-500.json";
 import type { Thresholds } from "../lib/data";
 import { finish } from "../lib/done";
 import { count, date, int, short, usd } from "../lib/format";
@@ -221,7 +220,7 @@ function Lie({ title, lied, kind, all }: { title: string; lied: Lied[]; kind: Ki
 }
 
 function Results({ f, mine, answers, use }: { f: Form; mine: Answer; answers: Partial<Record<Kind, Answer>>; use: number }) {
-  const at = refusedAt(mine, use), full = refusedAt(mine, 100), tip = advice(f, answers, use);
+  const { big } = data!, at = refusedAt(mine, use), full = refusedAt(mine, 100), tip = advice(f, answers, use);
   const cell = (lied: Lied[]) => { const w = worst(lied); return w ? <span><strong className="bad">{usd(w.per100)}</strong> after {count(w.rounds, "price")}</span> : <strong className="good">$0</strong>; };
   return (
     <>
@@ -254,14 +253,15 @@ function Results({ f, mine, answers, use }: { f: Form; mine: Answer; answers: Pa
           })}</tbody>
         </Table>
         <p className="muted">The last two rows differ only while a source is silent. We don't play that.</p>
-        <p>These 90 days were quiet. Over all 13 months that we recorded, our lock refused this many of 1,000 people: {USES.map((u) => `${long(u)} at ${u}%`).join(", ")} of their limit. That is simulated too: {int(rust.loans[0][1])} loans of each size, all {data!.assets.length} tokens together, at our own setting of {LIMITS.lock}%.</p>
+        <p>These 90 days were quiet. Our big count covers all 13 months that we recorded: {int(big.loans[0].all.loans)} simulated loans of each size, on {big.histories} price histories, at our own setting of {LIMITS.lock}%. There our lock refused {long("all")} of their limit.</p>
+        <p>On the {data!.assets.length} tokens of this page alone it was {long("here")}. The other tokens have more gaps and jumps in their prices.</p>
       </Section>
     </>
   );
 }
 
-/** The Rust code's result over all 13 months, from test/big-tests-every-500.json. */
-const long = (size: number) => { const [, n, check, worst] = rust.loans.find((l) => l[0] === size)!; return ofThousand(check + worst, n).words; };
+/** The big count of eval/big-tests, for people who borrow this much of their limit. */
+const long = (of: "all" | "here") => data!.big.loans.map((l) => `${ofThousand(l[of].refused, l[of].loans).pct} at ${l.size}%`).join(", ").replace(/, ([^,]*)$/, " and $1");
 
 function Limits({ kind, climb }: { kind: Kind; climb?: number | null }) {
   const hours = climb && Math.round((climb * 5) / 6) / 10, lock = kind.startsWith("lock");
