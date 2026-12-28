@@ -1,0 +1,51 @@
+{
+  "network": "testnet",
+  "made_at": "2026-12-28T14:04:13.282Z",
+  "issuer": "GDITTLD4PFCSMNEKTCSMP3JYYDO4NBFD4TFTG2YZTUVSIBVSWEYZU6FC",
+  "note": "Test tokens, worth nothing, and our own copy of Blend's factory and insurance fund. The key that made them has no rights any more (weight 0 on the ledger).",
+  "contracts": {
+    "xlm": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+    "usdc": "CADJ4A5GFHFBPF334L7UONG5H6WV6VBZLGXMBD5SXPXEC7C6RWWK36KL",
+    "blnd": "CAT7HVE6ICJPIVR57VKORHWM3BJLZUXWWCEJODRXARXHJEULRM5O3DJI",
+    "pool_factory": "CAJ7KRYFUN4FCBYLZERQVPS5DAPIIIGBPLVIQCTT75UX56VHBWDMFJHJ",
+    "insurance_fund": "CDDTCBRQEIV6D2HL22KHTTQ6JRQAHU54XG4VGW2U53O272CQBP4WZKIQ",
+    "insurance_shares": "CCYXGEKATWX3HXYWGNXG2ILXI4DDG2DMQXXLYRZDPSQT7YLJ35N4NPOB"
+  },
+  "insurance": {
+    "shares": "10000",
+    "needs": {
+      "sBLND": 373103,
+      "sUSDC": 675
+    }
+  },
+  "transactions": [
+    {
+      "what": "issue sUSDC",
+      "hash": "b2fa9cd0ec75394ab0ca704a13c896aed2a102862c6b0505ba993122346ea5a2"
+    },
+    {
+      "what": "issue sBLND",
+      "hash": "2d5e41fcd3c45096bbf0af14fc28c2ab4dff24c92a9700e3ea334bbf3d689a84"
+    },
+    {
+      "what": "create the exchange pool for the insurance",
+      "hash": "39ed37cc59bf20e1799b4531be7d6ba0a70663b2018a9340b32d6313110d7ad2"
+    },
+    {
+      "what": "put sBLND and sUSDC in, for 100 shares",
+      "hash": "998889246784f7c2982dba1ebb57394feb7c4152c4f5e985518580728e40f37e"
+    },
+    {
+      "what": "create Blend's pool factory",
+      "hash": "d89aa59c8e0f012b7a203d751e8f07cd52bebc2ef0929ebeacdf358deec9d886"
+    },
+    {
+      "what": "create Blend's insurance fund",
+      "hash": "734ecdb0de8e7cb5b556ebbb04f9459a51f5abd29a5c144d427aff765648774f"
+    },
+    {
+      "what": "offer both tokens for sale, lock the key",
+      "hash": "ed9f142b338c4e9361edad0a862c51003772a5fba6a52258fd4dc60c00cba117"
+    }
+  ]
+}

@@ -21,7 +21,7 @@ const REAL_POOL = "CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO";
 const STOPS: Stop[] = [
   { id: "rob", page: "rob", name: "Steal from two pools", says: "Fake a price and ask two test pools for the same loan. Only one has our lock. See which one pays you.", seconds: 30, does: SENDS, button: "Try to steal" },
   { id: "beat", page: "rob", arg: "always", name: "Beat our lock", says: "Take the lie that works: price sources that have lied all along. Our lock pays you too.", seconds: 20, does: SENDS, button: "Beat it" },
-  { id: "open", page: "open", name: "Open your own pool", says: "A lending pool of your own on Stellar's test network, with our lock on it. Then try to rob it.", seconds: 60, does: SENDS, button: "Open a pool" },
+  { id: "open", page: "open", name: "Open your own pool", says: "One press opens a pool of your own with our lock in charge. Then lend, and try to rob it.", seconds: 65, does: SENDS, button: "Open a pool" },
   { id: "test", page: "test", name: "Run our tests", says: "Your computer attacks the lock with random lies, as fast as it can. You see what it refuses and what gets through.", seconds: 30, does: HERE, button: "Attack the lock" },
   { id: "limits", page: "limits", name: "See what gets through", says: "The lies that our lock did not stop, each with its proof. Open one.", seconds: 5, does: READS, button: "Show the failures" },
   { id: "proof", page: "proof", name: "Check what we claim", says: "Your browser asks Stellar's public servers about each of our claims. We can't change the answers.", seconds: 30, does: READS, button: "Check our claims" },

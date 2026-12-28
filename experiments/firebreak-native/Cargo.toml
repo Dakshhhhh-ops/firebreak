@@ -16,5 +16,6 @@ firebreak-core = { path = "../../contracts/firebreak-core" }
 
 [dev-dependencies]
 soroban-sdk = { workspace = true, features = ["testutils"] }
+firebreak-policy = { path = "../../contracts/firebreak-policy" }
 firebreak-fixtures = { path = "../../contracts/fixtures" }
 thin-market-oracle = { path = "../../contracts/fixtures/thin-market-oracle" }

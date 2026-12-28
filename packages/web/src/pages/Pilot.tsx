@@ -47,6 +47,7 @@ export function Pilot({ pool, ledger, prices, recorded = false }: {
   }
   return <Section id="pilot" title="Plan a private trial" note={<p>{recorded ? "Recorded example" : "Read-only snapshot"} · {pool.name} · Ledger {ledger}</p>}>
     <p>Review the permissions and price history for each reserve. The draft leaves unverified sources and limits blank. It cannot submit a transaction.</p>
+    <p>This is for a pool that is already there. If yours isn't open yet, <a href="#/plan">Plan a pool</a> tests your settings before you open it.</p>
     <button aria-expanded={open} aria-controls="pilot-plan" onClick={() => setOpen(!open)}>{open ? "Hide trial plan" : "Review trial plan"}</button>
     <div id="pilot-plan" hidden={!open}>
       <ul className="plain">{plan.blockers.map(b => <li key={b}>{b}</li>)}</ul>
