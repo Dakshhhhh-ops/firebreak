@@ -15,6 +15,8 @@ const FOLDER = `${REPO}/tree/main/eval/attacks-elsewhere`;
 const SHOWS = 3000;
 export const millions = (usd: number) => `$${(usd / 1e6).toFixed(1)} million`;
 const day = (iso: string) => date(Date.parse(iso) / 1000);
+/** Refused by RULES.md, but some of it got through. */
+const inPart = (s: ReturnType<typeof sumUp>) => s.verdict === "refused" && s.refused < s.n;
 const isCrash = (c: Case) => c.id === "crash";
 const thing = (c: Case, n: number) => count(n, c.reads ? "price check" : isCrash(c) ? "honest loan" : "loan");
 /** Prices from a fraction of a cent to a one with 18 zeros. */
@@ -53,7 +55,7 @@ export const Famous = ({ arg = "" }: { arg?: string }) => DATA ? <Page d={DATA} 
 
 function Page({ d, arg }: { d: Data; arg: string }) {
   // The list is calculated when the page opens. The button asks the contract file.
-  const all = useMemo(() => [...d.cases, crashOf(d)].map((c) => ({ c, s: sumUp(c.asks, calculated(c.asks, d.policy)) })), [d]);
+  const all = useMemo(() => [...d.cases].sort((a, b) => b.loss_usd - a.loss_usd).concat(crashOf(d)).map((c) => ({ c, s: sumUp(c.asks, calculated(c.asks, d.policy)) })), [d]);
   const known = (id: string) => all.some(({ c }) => c.id === id);
   const [id, setId] = useState(known(arg) ? arg : all[0].c.id), [ran, setRan] = useState<Ran | "asking" | null>(null), [part, setPart] = useState(0);
   const c = all.find((x) => x.c.id === id)!.c, title = useRef<HTMLHeadingElement>(null), stage = useRef<HTMLElement>(null), turn = useRef(0);
@@ -86,20 +88,20 @@ function Page({ d, arg }: { d: Data; arg: string }) {
     const s = sumUp(c.asks, r.answers);
     finish("famous", isCrash(c) ? `LUNA's crash: our lock refused ${int(s.refused)} of ${thing(c, s.n)}.` : `${c.protocol}: our lock ${s.verdict === "paid" ? "paid too" : `refused ${int(s.refused)} of ${thing(c, s.n)}`}.`);
   };
-  const thefts = all.filter((x) => !isCrash(x.c)), n = (v: string) => thefts.filter((x) => x.s.verdict === v).length, crash = all.at(-1)!;
+  const thefts = all.filter((x) => !isCrash(x.c)), n = (v: string) => thefts.filter((x) => x.s.verdict === v).length, crash = all.at(-1)!, partly = thefts.filter((x) => inPart(x.s)).length;
   const busy = ran === "asking" || (!!ran && part < 1), over = !!ran && ran !== "asking" && part >= 1;
   const row = ({ c: x, s }: (typeof all)[number]) => (
     <li key={x.id}><button aria-current={x.id === id || undefined} onClick={() => pick(x.id)}>
       <span><strong>{isCrash(x) ? "LUNA's crash" : x.protocol}</strong> <small>{isCrash(x) ? "9 to 12 May 2022, no theft" : day(x.date)}</small></span>
       <span className="lost">{isCrash(x) ? `${int(s.n)} honest loans` : millions(x.loss_usd)}</span>
-      <span className={`badge ${{ refused: "pass", paid: "fail", none: "unknown" }[isCrash(x) ? "paid" : s.verdict]}`}>{isCrash(x) ? `${int(s.refused)} refused` : { refused: "Refused", paid: "Lock paid", none: "No prices found" }[s.verdict]}</span>
+      <span className={`badge ${{ refused: "pass", paid: "fail", none: "unknown" }[isCrash(x) ? "paid" : s.verdict]}`}>{isCrash(x) ? `${int(s.refused)} refused` : inPart(s) ? `${s.refused} of ${s.n} refused` : { refused: "Refused", paid: "Lock paid", none: "No prices found" }[s.verdict]}</span>
     </button></li>
   );
   return (
     <div className="door thief famous">
       <PageHead tool="famous" context="Calculated afterwards">
         <h1>Famous thefts, run again</h1>
-        <p className="lede">Pick a real theft that a wrong price made possible. One press sends the prices of that day through our lock, beside a pool without one. It refuses {n("refused")} and pays in {n("paid")}.</p>
+        <p className="lede">Pick a real theft that a wrong price made possible. One press sends the prices of that day to the contract that judges prices for our lock. It is not the whole lock. It refuses {n("refused")}, {partly} of them only in part, and lets {n("paid")} through.</p>
         <p><strong>None of these protocols used our lock.</strong> Only YieldBlox was on Stellar. We assume that somebody had stored each price every five minutes, which elsewhere was not so. And a thief who knew our rule would have acted differently.</p>
       </PageHead>
       <div className="again">
@@ -117,7 +119,7 @@ function Page({ d, arg }: { d: Data; arg: string }) {
         </section>
         <section className="cases" aria-labelledby="cases">
           <h2 id="cases">The {thefts.length} largest since 2020</h2>
-          <p className="muted">{n("refused")} refused, {n("paid")} where our lock paid, {n("none")} without prices.</p>
+          <p className="muted">{n("refused")} refused, {partly} of them only in part. {n("paid")} where our lock paid, {n("none")} without prices.</p>
           <ul>{thefts.map(row)}</ul>
           <h2>Honest loans in a real crash</h2>
           <ul>{row(crash)}</ul>
@@ -161,7 +163,7 @@ export function Picture({ c, answers, part }: { c: Case; answers: Answer[] | nul
     const good = (i: number) => (locked ? answers![i].refused !== crash : crash);
     return <Squares n={c.asks.length} shown={shown} good={good} label={!over ? "Not run yet" : locked ? `${int(s!.refused)} of ${thing(c, s!.n)} refused` : `${int(s!.n)} of ${thing(c, s!.n)} paid`} />;
   };
-  const result = !s || !over ? null : crash ? { open: "Lent", ours: `${int(s.refused)} refused`, bad: true } : { open: "Paid", ours: s.verdict === "paid" ? "Paid" : "Refused", bad: s.verdict === "paid" };
+  const result = !s || !over ? null : crash ? { open: "Lent", ours: `${int(s.refused)} refused`, bad: true } : { open: "Paid", ours: s.verdict === "paid" ? "Paid" : inPart(s) ? "Mostly refused" : "Refused", bad: s.verdict === "paid" };
   return (
     <>
       <figure className="history">
