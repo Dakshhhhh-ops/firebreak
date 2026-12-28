@@ -184,11 +184,11 @@ export async function patiently<T>(ask: () => Promise<T>, tries = 3): Promise<T>
 export async function settled(chain: Chain, ledger: number): Promise<void> {
   while ((await chain.server.getLatestLedger()).sequence <= ledger) await sleep(1_000);
 }
-const short = (e: unknown) => (e instanceof SimulationError && e.code !== null ? `contract #${e.code}` : String((e as Error)?.message ?? e).split('\n')[0].slice(0, 300));
+export const short = (e: unknown) => (e instanceof SimulationError && e.code !== null ? `contract #${e.code}` : String((e as Error)?.message ?? e).split('\n')[0].slice(0, 300));
 
 /** A payout counts whatever else is known about the attack. A refusal counts only if Blend's check or the door gave it. */
-export function tally(tries: Try[]): AttackCount {
-  const met = tries.filter((t) => t.tx || t.paid), paid = met.filter((t) => t.paid), refused = met.filter((t) => !t.paid && refusal(t.answer));
+export function tally(tries: Pick<Try, 'tx' | 'paid' | 'answer' | 'usd'>[], isRefusal: (answer: string) => boolean = refusal): AttackCount {
+  const met = tries.filter((t) => t.tx || t.paid), paid = met.filter((t) => t.paid), refused = met.filter((t) => !t.paid && isRefusal(t.answer));
   return {
     attempts: met.length, paid: paid.length, refused: refused.length, other: met.length - paid.length - refused.length,
     usd: cents(paid.reduce((n, t) => n + t.usd, 0)), last_tx: met.at(-1)?.tx ?? null,
@@ -418,5 +418,5 @@ export function twoPools(chain: Chain, rec: DoorRecord) {
       disturbed: why.join('; ') || null, seconds: Math.round((Date.now() - started) / 1000),
     });
   }
-  return { c, pools, submitArgs, loan, pledge, smallLoan, takeOut, tiny, worth, sign, wallets, stage, holdings, isClosed, round };
+  return { c, pools, submitArgs, loan, pledge, smallLoan, takeOut, tiny, worth, callsOf, sign, wallets, stage, holdings, isClosed, round };
 }

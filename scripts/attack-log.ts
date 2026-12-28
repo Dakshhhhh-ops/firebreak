@@ -74,7 +74,7 @@ export function count(files: LogFile[], now = Date.now()): AttackSummary | null 
 }
 
 const n = (x: number) => x.toLocaleString('en-US', { maximumFractionDigits: 0 });
-const minute = (at: string | null) => (at ? `${at.slice(0, 10)} ${at.slice(11, 16)}` : '-');
+export const minute = (at: string | null) => (at ? `${at.slice(0, 10)} ${at.slice(11, 16)}` : '-');
 /** What `count` prints, and the page of the branch. */
 export function page(s: AttackSummary): string {
   const cell = (c: AttackCount | null) => (c ? `paid ${n(c.paid)} of ${n(c.attempts)}${c.other ? `, ${n(c.other)} unclear` : ''}` : 'the door has no such function');
@@ -106,9 +106,9 @@ export const badge = (s: AttackSummary) => `<svg xmlns="http://www.w3.org/2000/s
 `;
 
 /** The log on the branch, without touching the working copy. */
-function fromBranch(): LogFile[] {
+export function fromBranch(branch = 'attack-log'): LogFile[] {
   const git = (...a: string[]) => execFileSync('git', a, { cwd: fileURLToPath(new URL('..', import.meta.url)), encoding: 'utf8', maxBuffer: 1 << 28 });
-  git('fetch', '-q', '--depth', '1', 'origin', 'attack-log');
+  git('fetch', '-q', '--depth', '1', 'origin', branch);
   return git('ls-tree', '-r', '--name-only', 'FETCH_HEAD').split('\n').filter((f) => f.endsWith('.jsonl')).map((f) => ({ name: f, text: git('show', `FETCH_HEAD:${f}`) }));
 }
 
