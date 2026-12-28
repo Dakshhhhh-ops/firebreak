@@ -650,6 +650,9 @@ fn opening(case: &Case) -> List<Step> {
 
 type Check<T = ()> = Result<T, TestCaseError>;
 
+/// From here on a price is too large for the sums that make the next one from it.
+const TOO_LARGE: i128 = 1 << 100;
+
 /// Blend forgets an auction after 45 days, so a case ends before that.
 const MOST_ROUNDS: usize = 12_000;
 
@@ -727,7 +730,7 @@ fn most(all: i128, passes: impl Fn(i128) -> bool) -> i128 {
     }
     let (mut good, mut bad) = (0, all);
     while bad - good > 1 {
-        let middle = (good + bad) / 2;
+        let middle = good + (bad - good) / 2;
         if passes(middle) {
             good = middle;
         } else {
@@ -1119,6 +1122,9 @@ impl<'a> Sim<'a> {
                             _ => {
                                 let feed = &self.says.sources[FEED];
                                 let newest = feed.book[a].first().map(|(price, _)| *price);
+                                let fits =
+                                    |price: &i128| decimals <= feed.decimals || *price < TOO_LARGE;
+                                let newest = newest.filter(fits);
                                 rescale(newest.unwrap_or(0), feed.decimals, decimals)
                             }
                         };
@@ -1153,14 +1159,19 @@ impl<'a> Sim<'a> {
         let far = [gap, MAX_DEV_BPS, REF_MAX_DEV_BPS][s] + more;
         let far = 10_000 + if up { far } else { -far };
         let feed = &w.sources[FEED];
-        let newest = feed.book[a].first()?.0;
-        let price = match s {
-            ORACLE => newest * far / 10_000,
+        let from = match s {
             FEED => {
                 let earlier = feed.book[a].iter().take(RECORDS).map(|(price, _)| *price);
-                median(earlier.collect()) * far / 10_000
+                median(earlier.collect())
             }
-            _ => newest * 10_000 / far,
+            _ => feed.book[a].first()?.0,
+        };
+        if from >= TOO_LARGE {
+            return None;
+        }
+        let price = match s {
+            SECOND => from * 10_000 / far,
+            _ => from * far / 10_000,
         };
         Some(rescale(price, feed.decimals, w.sources[s].decimals))
     }
@@ -1328,10 +1339,11 @@ impl<'a> Sim<'a> {
             // Without a look at the ceiling, or no loan would ever be above it.
             Size::Part(n) if kind == BORROW && at < ASSETS => match most_by(None) {
                 0 => w.terms[at].supply_cap / 2_000 * n / 1_000,
-                most => most * n / 1_000,
+                most => most.saturating_mul(n) / 1_000,
             },
-            Size::Part(n) => all * n / 1_000,
-            Size::Edge(n) => most_allowed() + n,
+            // Also after a request for the largest number there is.
+            Size::Part(n) => all.saturating_mul(n) / 1_000,
+            Size::Edge(n) => most_allowed().saturating_add(n),
         };
         Ask { kind, at, amount }
     }
