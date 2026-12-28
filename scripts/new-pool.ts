@@ -4,6 +4,7 @@
 //   node scripts/new-pool.ts leave           opens a pool, tries the door, and then the owner takes the pool back. 4 to 6 minutes
 //   node scripts/new-pool.ts --with-feed     the first or the third with a guarded price feed as the pool's own price, and the door in front. The feed is our test version, and nobody has audited it
 //   node scripts/new-pool.ts --plan [file]   sends nothing: the calls for the main network, from examples/new-pool.json or your own copy of it
+//     --accept-short-history              with --plan: takes a min_history below 18, or none, which counts as 9. Without it the plan is refused
 // The test run makes the calls of the plan for XLM and USDC, in the same order. Only the addresses and the insurance money are others.
 import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -13,6 +14,7 @@ import {
 } from '../packages/sdk/src/index.ts';
 import { DEPLOYMENTS, ROOT, allowanceLike, creationOf, fund, loadRecord, saveRecord, signWith } from './lib.ts';
 import { BAD, BLEND_REFUSES, CLOSED, DOLLAR, NORMAL, UNIT, answerOf, createOp, doorPolicy, patiently, settled, testFeed, upload } from './door-lib.ts';
+import { shortHistory } from './pool-test-lib.ts';
 
 const wasm = (path: string) => readFileSync(join(ROOT, path));
 
@@ -26,7 +28,7 @@ export interface Settings {
   pool: { name: string; oracle: string; backstop_take_rate: number; max_positions: number; min_collateral: string };
   /** `tokens`: shares of the BLND and USDC exchange pool, which is what Blend's insurance fund takes. */
   insurance: { fund: string; from: string; tokens: number };
-  /** `second_prices`: one that agrees is enough. `max_age`: how old its price may be, in seconds. `price_rule`: how far a price may be from its own median. Whether the second prices decide alone. How many of the 19 earlier prices have to be there, 9 if it isn't said. `hourly_ceiling`: in whole tokens. */
+  /** `second_prices`: one that agrees is enough. `max_age`: how old its price may be, in seconds. `price_rule`: how far a price may be from its own median. Whether the second prices decide alone. How many of the 19 earlier prices have to be there, 9 if it isn't said, and `checkSettings` refuses fewer than 18. `hourly_ceiling`: in whole tokens. */
   assets: { symbol: string; token: string; second_prices: PolicyJson['refs']; price_rule: { band_bps: number; require_ref: boolean; min_history?: number }; hourly_ceiling: number; reserve: Args & { decimals: number } }[];
 }
 export const EXAMPLE = join(ROOT, 'examples', 'new-pool.json');
@@ -77,18 +79,21 @@ export function ownerCalls(s: Settings, { salt, pool, engine, door } = LATER): S
 export const title = ({ on, call, asset }: Step) => (call === 'upload' ? `upload the code of ${NAMES[on]}` : call === 'create' ? `create ${NAMES[on]}` : `${call}${asset ? ` for ${asset}` : ''} on ${NAMES[on]}`);
 const addresses = (s: Settings, made: typeof LATER) => ({ ...made, factory: s.pool_factory, fund: s.insurance.fund });
 
-/** Throws if the contracts would not even take these settings. Whether the numbers are good ones is another question. */
-export function checkSettings(s: Settings): void {
+/** Throws if the contracts would not take these settings, and for two that they take and that open the pool to a false price: a collateral factor of 100%, and a short history unless `acceptShort`. Whether the other numbers are good ones is another question. */
+export function checkSettings(s: Settings, acceptShort = false): void {
   const need = (ok: boolean, why: string) => { if (!ok) throw new Error(`these settings can't work: ${why}`); };
   need(s.assets.length > 0 && s.assets.length <= MAX_POLICIES, `the policy engine takes 1 to ${MAX_POLICIES} assets`);
   need(Number.isSafeInteger(s.insurance.tokens) && s.insurance.tokens > 0, 'insurance.tokens has to be a whole number');
   const above0 = (n: number) => Number.isSafeInteger(n) && n > 0;
-  for (const { symbol, second_prices: seconds, price_rule: rule, hourly_ceiling, reserve } of s.assets) {
+  for (const asset of s.assets) {
+    const { symbol, second_prices: seconds, price_rule: rule, hourly_ceiling, reserve } = asset;
     need(!(Number(reserve.c_factor) >= 10_000_000), `c_factor of ${symbol} has to be below 100%, or a false price of the pool's own source can get past the door`);
     need(seconds?.length > 0 && seconds.length <= MAX_REFS, `second_prices of ${symbol} needs 1 to ${MAX_REFS} sources`);
     need(seconds.every((r) => above0(r.max_age)), `every second price of ${symbol} needs a max_age`);
     need(above0(rule?.band_bps) && typeof rule.require_ref === 'boolean', `price_rule of ${symbol} needs band_bps and require_ref`);
     need(rule.min_history === undefined || (above0(rule.min_history) && rule.min_history <= 19), `min_history of ${symbol} has to be 1 to 19`);
+    const weak = shortHistory(asset);
+    if (weak && !acceptShort) throw new Error(`${weak} If you want it all the same, add --accept-short-history.`);
     const contracts = [s.pool.oracle, s.judged_feed, ...seconds.map(({ source }) => ('Sep40' in source ? source.Sep40 : source.Chainlink)[0])].filter(Boolean);
     need(new Set(contracts).size === contracts.length, `a price source of ${symbol} is there twice`);
     need(Number.isSafeInteger(hourly_ceiling) && hourly_ceiling >= 0, `hourly_ceiling of ${symbol} has to be a whole number of tokens`);
@@ -110,9 +115,9 @@ const show = (v: any): string => {
   if (v.tag) return `${v.tag}(${v.values.map(show).join(', ')})`;
   return Array.isArray(v) ? `[${v.map(show).join(', ')}]` : `{ ${Object.entries(v).map(([k, x]) => `${k}: ${show(x)}`).join(', ')} }`;
 };
-function plan(file: string): void {
+function plan(file: string, acceptShort: boolean): void {
   const s: Settings = JSON.parse(readFileSync(file, 'utf8'));
-  checkSettings(s);
+  checkSettings(s, acceptShort);
   const steps = ownerCalls(s), by = (who: Step['who']) => steps.filter((x) => x.who === who).length;
   console.log(`How to open a Blend pool with the price door on Stellar's main network, with the settings in ${file}
 ${steps.length} calls: ${by('owner')} by the owner, ${by('insurer')} by whoever pays the insurance, ${by('anyone')} that anyone may send. Nothing was sent. The door has not been audited.`);
@@ -364,13 +369,14 @@ async function tryDoor(c: Opened['contracts'], issuer: string): Promise<void> {
 }
 
 if (import.meta.filename === resolve(process.argv[1] ?? '')) {
-  const args = process.argv.slice(2), [mode, file = EXAMPLE] = args.filter((a) => a !== '--with-feed'), withFeed = args.includes('--with-feed');
-  if (mode === '--plan' && !withFeed) plan(file);
+  const args = process.argv.slice(2), [mode, file = EXAMPLE] = args.filter((a) => a !== '--with-feed' && a !== '--accept-short-history'), withFeed = args.includes('--with-feed'), acceptShort = args.includes('--accept-short-history');
+  if (mode === '--plan' && !withFeed) plan(file, acceptShort);
+  else if (acceptShort) throw new Error('--accept-short-history goes with --plan only');
   else if (mode === undefined || (mode === 'attack' && !withFeed) || mode === 'leave') {
     await chain.assertTestnet();
     const last = mode === 'attack' && loadRecord<Opened>(RECORD);
     if (last) await tryDoor(last.contracts, last.usdc_issuer);
     else if (mode === 'attack') throw new Error('there is no pool yet, so run it without "attack" first');
     else await open(mode === 'leave', withFeed);
-  } else throw new Error('usage: new-pool.ts [--with-feed] | new-pool.ts attack | new-pool.ts leave [--with-feed] | new-pool.ts --plan [settings.json]');
+  } else throw new Error('usage: new-pool.ts [--with-feed] | new-pool.ts attack | new-pool.ts leave [--with-feed] | new-pool.ts --plan [settings.json] [--accept-short-history]');
 }
