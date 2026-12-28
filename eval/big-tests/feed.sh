@@ -22,6 +22,12 @@ cd "$1"
 echo "NATIVE the lock with the worst-price rule"
 sweep 18
 sweep 9
+# The pool and the second source read Reflector's code as well. Then with a price adapter of mainnet between the feed and
+# the pool, and with that pool's code.
+echo "NATIVE all Reflector"
+BIG_ALL_REFLECTOR=1 sweep 18
+echo "NATIVE all Reflector, through an adapter"
+FIREBREAK_POOL=blnt-v3 BIG_ALL_REFLECTOR=1 sweep 18
 if [ "$built" ]; then
   # Only built files cost what a real loan costs. The deployed engine, with each of the two locks.
   sha256sum "$built/firebreak_door.wasm" deployments/wasm/firebreak_door.wasm
@@ -30,6 +36,10 @@ if [ "$built" ]; then
   cp "$built/firebreak_door.wasm" both/
   echo "BUILT the lock with the worst-price rule"
   FIREBREAK_WASM_DIR=$PWD/both sweep 18
+  echo "BUILT all Reflector"
+  BIG_ALL_REFLECTOR=1 FIREBREAK_WASM_DIR=$PWD/both sweep 18
+  echo "BUILT all Reflector, through an adapter"
+  FIREBREAK_POOL=blnt-v3 BIG_ALL_REFLECTOR=1 FIREBREAK_WASM_DIR=$PWD/both sweep 18
   cp deployments/wasm/firebreak_door.wasm both/
   echo "BUILT the lock without it"
   BIG_OLD_LOCK=1 FIREBREAK_WASM_DIR=$PWD/both sweep 18

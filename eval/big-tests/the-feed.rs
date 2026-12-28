@@ -27,14 +27,19 @@ struct Feed {
 }
 
 /// The deployed code with the settings that both mainnet feeds have: rounds of five minutes, kept for a day, two in its cache.
-fn feed(e: &Env, asset: &Address) -> Feed {
-    let c = reflector::Client::new(e, &e.register(reflector::WASM, ()));
+/// The second asset always costs 1, so that the feed goes on when the first one has no price.
+fn feed(e: &Env, asset: &Address, second: Option<&Address>, at: Option<&Address>) -> Feed {
+    let id = match at {
+        Some(at) => e.register_at(at, reflector::WASM, ()),
+        None => e.register(reflector::WASM, ()),
+    };
+    let c = reflector::Client::new(e, &id);
     let other = |name: &str| reflector::Asset::Other(Symbol::new(e, name));
+    let second = second.map_or(other("BUSY"), |s| reflector::Asset::Stellar(s.clone()));
     c.config(&reflector::ConfigData {
         admin: Address::generate(e),
         history_retention_period: 86_400_000,
-        // The second asset always has a price, so that the feed goes on when the first one has none.
-        assets: vec![e, reflector::Asset::Stellar(asset.clone()), other("BUSY")],
+        assets: vec![e, reflector::Asset::Stellar(asset.clone()), second],
         base_asset: other("USD"),
         decimals: 14,
         resolution: 300_000,
@@ -110,7 +115,7 @@ fn what_the_deployed_feed_hands_out() {
         l.min_persistent_entry_ttl = 5_000_000;
         l.max_entry_ttl = 6_000_000;
     });
-    let mut f = feed(&e, &Address::generate(&e));
+    let mut f = feed(&e, &Address::generate(&e), None, None);
     // How long the asset has a price and then has none, by turns. In between, every second or third round.
     let mut plan: List<(usize, usize)> = (1..=40).map(|silent| (45, silent)).collect();
     plan.extend([
@@ -231,9 +236,22 @@ fn one_gap(history: u32, name: &str, before: &[(usize, char)]) {
     e.ledger()
         .with_mut(|l| l.timestamp = l.timestamp / 300 * 300 + 320);
     let asset = t.w.ustry.clone();
-    let (mut f, mut dollar) = (feed(&e, &asset), feed(&e, &t.w.usdc));
-    for (token, f) in [(&asset, &f), (&t.w.usdc, &dollar)] {
-        t.set_policy(token, &f.c.address, true);
+    // Either the pool's price source and the second source are stand-ins that never fall silent, and each asset is judged
+    // by a feed of its own. Or they are Reflector's code as well: one feed for the pool and the lock, and another one as
+    // the second source, both silent at the same time. They take the addresses at which the stand-ins were.
+    let all = std::env::var("BIG_ALL_REFLECTOR").is_ok();
+    let both = |at: &Address| feed(&e, &asset, Some(&t.w.usdc), Some(at));
+    let (mut f, mut second) = if all {
+        (both(&t.w.feed.address), both(&t.second.address))
+    } else {
+        (
+            feed(&e, &asset, None, None),
+            feed(&e, &t.w.usdc, None, None),
+        )
+    };
+    for (token, own) in [(&asset, &f), (&t.w.usdc, &second)] {
+        let judged = if all { &f } else { own };
+        t.set_policy(token, &judged.c.address, true);
         let mut policy = t.engine.policy(&t.pool.address, token).unwrap();
         policy.min_history = history;
         t.engine.set_policy(&t.pool.address, token, &policy);
@@ -248,13 +266,17 @@ fn one_gap(history: u32, name: &str, before: &[(usize, char)]) {
     let mut round = |price: Option<i128>| {
         last = price.unwrap_or(last);
         time_goes_on(&e);
-        let at = e.ledger().timestamp() - 20;
-        for (name, price) in [(&t.w.usdc, ONE), (&asset, last)] {
-            let name = FeedAsset::Stellar(name.clone());
-            t.w.feed.set_price(&name, &price, &at);
-            t.second.set_price(&name, &price, &at);
+        if all {
+            second.publish(price);
+        } else {
+            let at = e.ledger().timestamp() - 20;
+            for (name, price) in [(&t.w.usdc, ONE), (&asset, last)] {
+                let name = FeedAsset::Stellar(name.clone());
+                t.w.feed.set_price(&name, &price, &at);
+                t.second.set_price(&name, &price, &at);
+            }
+            second.publish(Some(ONE)); // here it is the dollar's own feed
         }
-        dollar.publish(Some(ONE));
         f.publish(price);
         let got = f.prices();
         assert_eq!(got, f.expected());
