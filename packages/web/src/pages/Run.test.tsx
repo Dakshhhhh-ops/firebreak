@@ -9,15 +9,15 @@ const { Run, TourBar } = await import("./Run");
 const { stepOf } = await import("./Rob");
 beforeEach(() => forget());
 
-const PAGES = ["copy", "check", "plan", "open", "limits", "proof", "rob", "test"], stops = stopsOn(PAGES), more = moreOn(PAGES), [, rob, beat, proof] = stops;
+const PAGES = ["copy", "check", "plan", "open", "limits", "proof", "rob", "test"], stops = stopsOn(PAGES), more = moreOn(PAGES), [rob, beat, proof, copy] = stops;
 const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 const hub = () => renderToStaticMarkup(<Run stops={stops} more={more} />), bar = (page: string, arg = "") => renderToStaticMarkup(<TourBar stops={stops} page={page} arg={arg} />);
 const hash = "a".repeat(64);
 
 test("a step whose page doesn't exist is not offered, so no button is dead", () => {
   expect(stopsOn(["overview", "proof"]).map((s) => s.id)).toEqual(["proof"]);
-  expect([...stops, ...more].map((s) => s.id)).toEqual(["copy", "rob", "beat", "proof", "open", "test", "limits", "check", "plan"]);
-  expect(stops.map(linkTo)).toEqual(["#/copy", "#/rob", "#/rob/always", "#/proof"]);
+  expect([...stops, ...more].map((s) => s.id)).toEqual(["rob", "beat", "proof", "copy", "open", "test", "limits", "check", "plan"]);
+  expect(stops.map(linkTo)).toEqual(["#/rob", "#/rob/always", "#/proof", "#/copy"]);
 });
 
 test("the tour stays short", () => {
@@ -48,19 +48,19 @@ test("whatever stands in the browser's storage, the page opens", () => {
 test("the tour's bar leads from step to step and ends at the list", () => {
   expect(bar("rob")).toBe("");
   touring(true);
-  expect(text(bar("rob"))).toMatch(/^Step 2 of 4 Steal from two pools Skip : Beat our lock/);
+  expect(text(bar("rob"))).toMatch(/^Step 1 of 4 Steal from two pools Skip : Beat our lock/);
   finish("rob", "You stole $98.57.");
-  expect(text(bar("rob"))).toMatch(/^Step 2 of 4 You stole \$98\.57\. Next : Beat our lock/);
+  expect(text(bar("rob"))).toMatch(/^Step 1 of 4 You stole \$98\.57\. Next : Beat our lock/);
   expect(bar("rob", "always")).toContain('href="#/proof"');
-  expect(text(bar("proof"))).toContain("Step 4 of 4");
-  expect(bar("proof")).toContain('href="#/run"');
+  expect(text(bar("copy"))).toContain("Step 4 of 4");
+  expect(bar("copy")).toContain('href="#/run"');
   expect(text(bar("check"))).toMatch(/^Your tour is waiting/);
   expect(bar("run")).toBe("");
-  expect(text(bar("door"))).toMatch(/^Your tour is waiting Next : Attack a copy/);
+  expect(text(bar("door"))).toMatch(/^Your tour is waiting Next : Beat our lock/);
 });
 
 test("the next step, and the step of an address", () => {
-  expect([nextStop(stops, rob, {}), nextStop(stops, proof, {}), nextStop(stops, undefined, { copy: 1, rob: 1, beat: 1 }), nextStop(stops, rob, { beat: 1 })]).toEqual([beat, undefined, proof, proof]);
+  expect([nextStop(stops, rob, {}), nextStop(stops, proof, {}), nextStop(stops, undefined, { rob: 1, beat: 1 }), nextStop(stops, copy, {}), nextStop(stops, rob, { beat: 1 })]).toEqual([beat, copy, proof, undefined, proof]);
   expect([stopAt(stops, "rob", "all"), stopAt(stops, "rob", "always"), stopAt(stops, "door", "")]).toEqual([rob, beat, undefined]);
 });
 

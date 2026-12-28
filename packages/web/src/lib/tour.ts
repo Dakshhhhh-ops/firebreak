@@ -20,10 +20,10 @@ const REAL_POOL = "CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO";
 
 /** The guided tour. Four steps, no more: the rest belongs under MORE. */
 const TOUR: Stop[] = [
-  { id: "copy", page: "copy", name: "Attack a copy of a real pool", says: "A real lending pool from Stellar's main network, copied into your browser. Fake a price, and see what it pays without our lock and with it.", seconds: 5, does: HERE, button: "Fake a price" },
   { id: "rob", page: "rob", name: "Steal from two pools", says: "Fake a price and ask two test pools for the same loan. Only one has our lock. See which one pays you.", seconds: 30, does: SENDS, button: "Try to steal" },
   { id: "beat", page: "rob", arg: "always", name: "Beat our lock", says: "Take the lie that works: price sources that have lied all along. Our lock pays you too.", seconds: 20, does: SENDS, button: "Beat it" },
   { id: "proof", page: "proof", name: "Check what we claim", says: "Your browser asks Stellar's public servers about each of our claims. We can't change the answers.", seconds: 30, does: READS, button: "Check our claims" },
+  { id: "copy", page: "copy", name: "Attack a copy of a real pool", says: "A real lending pool from Stellar's main network, copied into your browser. Fake a price, and see what it pays without our lock and with it.", seconds: 5, does: HERE, button: "Fake a price" },
 ];
 const MORE: Stop[] = [
   { id: "open", page: "open", name: "Open your own pool", says: "One press opens a pool of your own with our lock in charge. Then lend, and try to rob it.", seconds: 65, does: SENDS, button: "Open a pool" },
