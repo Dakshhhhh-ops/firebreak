@@ -1,3 +1,4 @@
+import { PageHead } from "../PageHead";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import deploymentJson from "../generated/deployment.json";
 import { addr, connect, Refused, send, simulate, u32 } from "../lib/chain";
@@ -7,6 +8,7 @@ import { clock, count, dateTime, duration, int, pct, price, short } from "../lib
 import { readState, SHOWN, type State } from "../lib/pool";
 import { ContractLink, Missing, Section, Table, Tx } from "../ui";
 import { asTwins } from "../lib/twins";
+import { LiveNumbers } from "./ForwardTest";
 import { Evidence } from "./EvidenceCheck";
 import { Sandbox } from "./Sandbox";
 import { Twins } from "./Twins";
@@ -26,13 +28,14 @@ export function Live() {
   const twins = asTwins(d?.twins);
   return (
     <>
-      <header className="page-head">
+      <PageHead tool="live" context="Stellar testnet">
         <h1>Attack a test pool, then pull the emergency stop yourself</h1>
+        <LiveNumbers />
         <p className="lede">
           These are lending pools on Stellar's test network with our emergency stop as admin. They run the same Blend contract code as the real pools. The
           tokens are worth nothing, the prices are invented, and the owners' vote is replaced by one ordinary account. You need no wallet.
         </p>
-      </header>
+      </PageHead>
       {d?.sandbox && <Sandbox box={d.sandbox} wallet={wallet} setWallet={setWallet} />}
       {twins && <Twins t={twins} />}
       <Recorded d={d} />

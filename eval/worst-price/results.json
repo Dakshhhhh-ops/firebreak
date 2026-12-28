@@ -1,0 +1,1501 @@
+{
+ "min_history": 18,
+ "real_loans": {
+  "never_touched": {
+   "repaid_in_the_same_transaction_no_debt_left": 740,
+   "debt_left_but_nothing_counts": 6
+  },
+  "looked_at": 164,
+  "position_missing": 0,
+  "stopped_by_todays_lock": {
+   "loans": 6,
+   "withdrawals": 0,
+   "ceiling_agrees_with_the_rehearsal": true
+  },
+  "fewer_than_18_earlier_rounds": 0,
+  "fewer_than_19_earlier_rounds": 0,
+  "fail_blends_own_test_at_the_newest_price": 0,
+  "windows": {
+   "15": {
+    "all": {
+     "asked": 158,
+     "refused": 3,
+     "refused_by_the_first_form": 5,
+     "cannot_tell": 0,
+     "pct": 1.9,
+     "people": 21,
+     "people_refused": 2,
+     "largest_refused_usd": 7,
+     "closest_to_the_limit_of_those_that_pass": 1.00001,
+     "furthest_from_the_limit_of_the_refused": 1.00009,
+     "would_pass_if_smaller_by_pct": {
+      "at most 1": 2,
+      "at most 5": 2,
+      "at most 20": 2,
+      "nothing would pass": 0
+     }
+    },
+    "loans": {
+     "asked": 94,
+     "refused": 3,
+     "refused_by_the_first_form": 5,
+     "cannot_tell": 0,
+     "pct": 3.2,
+     "people": 19,
+     "people_refused": 2,
+     "largest_refused_usd": 7,
+     "closest_to_the_limit_of_those_that_pass": 1.00001,
+     "furthest_from_the_limit_of_the_refused": 1.00009,
+     "would_pass_if_smaller_by_pct": {
+      "at most 1": 2,
+      "at most 5": 2,
+      "at most 20": 2,
+      "nothing would pass": 0
+     }
+    },
+    "withdrawals": {
+     "asked": 64,
+     "refused": 0,
+     "refused_by_the_first_form": 0,
+     "cannot_tell": 0,
+     "pct": 0,
+     "people": 8,
+     "people_refused": 0,
+     "largest_refused_usd": 0,
+     "closest_to_the_limit_of_those_that_pass": 1.0535,
+     "furthest_from_the_limit_of_the_refused": null,
+     "would_pass_if_smaller_by_pct": {
+      "at most 1": 0,
+      "at most 5": 0,
+      "at most 20": 0,
+      "nothing would pass": 0
+     }
+    },
+    "by_pool": {
+     "Fixed v2.1": {
+      "asked": 132,
+      "refused": 2,
+      "refused_by_the_first_form": 2,
+      "cannot_tell": 0,
+      "pct": 1.5,
+      "people": 14,
+      "people_refused": 1,
+      "largest_refused_usd": 7,
+      "closest_to_the_limit_of_those_that_pass": 1.00001,
+      "furthest_from_the_limit_of_the_refused": 1.00009,
+      "would_pass_if_smaller_by_pct": {
+       "at most 1": 2,
+       "at most 5": 2,
+       "at most 20": 2,
+       "nothing would pass": 0
+      }
+     },
+     "BLNT Fixed": {
+      "asked": 26,
+      "refused": 1,
+      "refused_by_the_first_form": 3,
+      "cannot_tell": 0,
+      "pct": 3.8,
+      "people": 8,
+      "people_refused": 1,
+      "largest_refused_usd": 1,
+      "closest_to_the_limit_of_those_that_pass": 1.00001,
+      "furthest_from_the_limit_of_the_refused": 1.00002,
+      "would_pass_if_smaller_by_pct": {
+       "at most 1": 0,
+       "at most 5": 0,
+       "at most 20": 0,
+       "nothing would pass": 0
+      }
+     }
+    },
+    "could_owe_less_pct": {
+     "median": 0.111,
+     "p95": 0.74,
+     "largest": 1.238
+    }
+   },
+   "30": {
+    "all": {
+     "asked": 158,
+     "refused": 6,
+     "refused_by_the_first_form": 7,
+     "cannot_tell": 0,
+     "pct": 3.8,
+     "people": 21,
+     "people_refused": 3,
+     "largest_refused_usd": 121,
+     "closest_to_the_limit_of_those_that_pass": 1.00001,
+     "furthest_from_the_limit_of_the_refused": 1.0004,
+     "would_pass_if_smaller_by_pct": {
+      "at most 1": 5,
+      "at most 5": 5,
+      "at most 20": 5,
+      "nothing would pass": 0
+     }
+    },
+    "loans": {
+     "asked": 94,
+     "refused": 6,
+     "refused_by_the_first_form": 7,
+     "cannot_tell": 0,
+     "pct": 6.4,
+     "people": 19,
+     "people_refused": 3,
+     "largest_refused_usd": 121,
+     "closest_to_the_limit_of_those_that_pass": 1.00001,
+     "furthest_from_the_limit_of_the_refused": 1.0004,
+     "would_pass_if_smaller_by_pct": {
+      "at most 1": 5,
+      "at most 5": 5,
+      "at most 20": 5,
+      "nothing would pass": 0
+     }
+    },
+    "withdrawals": {
+     "asked": 64,
+     "refused": 0,
+     "refused_by_the_first_form": 0,
+     "cannot_tell": 0,
+     "pct": 0,
+     "people": 8,
+     "people_refused": 0,
+     "largest_refused_usd": 0,
+     "closest_to_the_limit_of_those_that_pass": 1.0535,
+     "furthest_from_the_limit_of_the_refused": null,
+     "would_pass_if_smaller_by_pct": {
+      "at most 1": 0,
+      "at most 5": 0,
+      "at most 20": 0,
+      "nothing would pass": 0
+     }
+    },
+    "by_pool": {
+     "Fixed v2.1": {
+      "asked": 132,
+      "refused": 3,
+      "refused_by_the_first_form": 3,
+      "cannot_tell": 0,
+      "pct": 2.3,
+      "people": 14,
+      "people_refused": 2,
+      "largest_refused_usd": 8,
+      "closest_to_the_limit_of_those_that_pass": 1.04389,
+      "furthest_from_the_limit_of_the_refused": 1.00009,
+      "would_pass_if_smaller_by_pct": {
+       "at most 1": 3,
+       "at most 5": 3,
+       "at most 20": 3,
+       "nothing would pass": 0
+      }
+     },
+     "BLNT Fixed": {
+      "asked": 26,
+      "refused": 3,
+      "refused_by_the_first_form": 4,
+      "cannot_tell": 0,
+      "pct": 11.5,
+      "people": 8,
+      "people_refused": 1,
+      "largest_refused_usd": 121,
+      "closest_to_the_limit_of_those_that_pass": 1.00001,
+      "furthest_from_the_limit_of_the_refused": 1.0004,
+      "would_pass_if_smaller_by_pct": {
+       "at most 1": 2,
+       "at most 5": 2,
+       "at most 20": 2,
+       "nothing would pass": 0
+      }
+     }
+    },
+    "could_owe_less_pct": {
+     "median": 0.198,
+     "p95": 1.384,
+     "largest": 2.073
+    }
+   },
+   "60": {
+    "all": {
+     "asked": 158,
+     "refused": 6,
+     "refused_by_the_first_form": 7,
+     "cannot_tell": 0,
+     "pct": 3.8,
+     "people": 21,
+     "people_refused": 3,
+     "largest_refused_usd": 121,
+     "closest_to_the_limit_of_those_that_pass": 1.00001,
+     "furthest_from_the_limit_of_the_refused": 1.0004,
+     "would_pass_if_smaller_by_pct": {
+      "at most 1": 5,
+      "at most 5": 5,
+      "at most 20": 5,
+      "nothing would pass": 1
+     }
+    },
+    "loans": {
+     "asked": 94,
+     "refused": 6,
+     "refused_by_the_first_form": 7,
+     "cannot_tell": 0,
+     "pct": 6.4,
+     "people": 19,
+     "people_refused": 3,
+     "largest_refused_usd": 121,
+     "closest_to_the_limit_of_those_that_pass": 1.00001,
+     "furthest_from_the_limit_of_the_refused": 1.0004,
+     "would_pass_if_smaller_by_pct": {
+      "at most 1": 5,
+      "at most 5": 5,
+      "at most 20": 5,
+      "nothing would pass": 1
+     }
+    },
+    "withdrawals": {
+     "asked": 64,
+     "refused": 0,
+     "refused_by_the_first_form": 0,
+     "cannot_tell": 0,
+     "pct": 0,
+     "people": 8,
+     "people_refused": 0,
+     "largest_refused_usd": 0,
+     "closest_to_the_limit_of_those_that_pass": 1.0535,
+     "furthest_from_the_limit_of_the_refused": null,
+     "would_pass_if_smaller_by_pct": {
+      "at most 1": 0,
+      "at most 5": 0,
+      "at most 20": 0,
+      "nothing would pass": 0
+     }
+    },
+    "by_pool": {
+     "Fixed v2.1": {
+      "asked": 132,
+      "refused": 3,
+      "refused_by_the_first_form": 3,
+      "cannot_tell": 0,
+      "pct": 2.3,
+      "people": 14,
+      "people_refused": 2,
+      "largest_refused_usd": 8,
+      "closest_to_the_limit_of_those_that_pass": 1.04389,
+      "furthest_from_the_limit_of_the_refused": 1.00009,
+      "would_pass_if_smaller_by_pct": {
+       "at most 1": 3,
+       "at most 5": 3,
+       "at most 20": 3,
+       "nothing would pass": 0
+      }
+     },
+     "BLNT Fixed": {
+      "asked": 26,
+      "refused": 3,
+      "refused_by_the_first_form": 4,
+      "cannot_tell": 0,
+      "pct": 11.5,
+      "people": 8,
+      "people_refused": 1,
+      "largest_refused_usd": 121,
+      "closest_to_the_limit_of_those_that_pass": 1.00001,
+      "furthest_from_the_limit_of_the_refused": 1.0004,
+      "would_pass_if_smaller_by_pct": {
+       "at most 1": 2,
+       "at most 5": 2,
+       "at most 20": 2,
+       "nothing would pass": 1
+      }
+     }
+    },
+    "could_owe_less_pct": {
+     "median": 0.341,
+     "p95": 1.872,
+     "largest": 2.463
+    }
+   },
+   "95": {
+    "all": {
+     "asked": 158,
+     "refused": 6,
+     "refused_by_the_first_form": 7,
+     "cannot_tell": 0,
+     "pct": 3.8,
+     "people": 21,
+     "people_refused": 3,
+     "largest_refused_usd": 121,
+     "closest_to_the_limit_of_those_that_pass": 1.00001,
+     "furthest_from_the_limit_of_the_refused": 1.0004,
+     "would_pass_if_smaller_by_pct": {
+      "at most 1": 5,
+      "at most 5": 5,
+      "at most 20": 5,
+      "nothing would pass": 1
+     }
+    },
+    "loans": {
+     "asked": 94,
+     "refused": 6,
+     "refused_by_the_first_form": 7,
+     "cannot_tell": 0,
+     "pct": 6.4,
+     "people": 19,
+     "people_refused": 3,
+     "largest_refused_usd": 121,
+     "closest_to_the_limit_of_those_that_pass": 1.00001,
+     "furthest_from_the_limit_of_the_refused": 1.0004,
+     "would_pass_if_smaller_by_pct": {
+      "at most 1": 5,
+      "at most 5": 5,
+      "at most 20": 5,
+      "nothing would pass": 1
+     }
+    },
+    "withdrawals": {
+     "asked": 64,
+     "refused": 0,
+     "refused_by_the_first_form": 0,
+     "cannot_tell": 0,
+     "pct": 0,
+     "people": 8,
+     "people_refused": 0,
+     "largest_refused_usd": 0,
+     "closest_to_the_limit_of_those_that_pass": 1.0535,
+     "furthest_from_the_limit_of_the_refused": null,
+     "would_pass_if_smaller_by_pct": {
+      "at most 1": 0,
+      "at most 5": 0,
+      "at most 20": 0,
+      "nothing would pass": 0
+     }
+    },
+    "by_pool": {
+     "Fixed v2.1": {
+      "asked": 132,
+      "refused": 3,
+      "refused_by_the_first_form": 3,
+      "cannot_tell": 0,
+      "pct": 2.3,
+      "people": 14,
+      "people_refused": 2,
+      "largest_refused_usd": 8,
+      "closest_to_the_limit_of_those_that_pass": 1.04389,
+      "furthest_from_the_limit_of_the_refused": 1.00009,
+      "would_pass_if_smaller_by_pct": {
+       "at most 1": 3,
+       "at most 5": 3,
+       "at most 20": 3,
+       "nothing would pass": 0
+      }
+     },
+     "BLNT Fixed": {
+      "asked": 26,
+      "refused": 3,
+      "refused_by_the_first_form": 4,
+      "cannot_tell": 0,
+      "pct": 11.5,
+      "people": 8,
+      "people_refused": 1,
+      "largest_refused_usd": 121,
+      "closest_to_the_limit_of_those_that_pass": 1.00001,
+      "furthest_from_the_limit_of_the_refused": 1.0004,
+      "would_pass_if_smaller_by_pct": {
+       "at most 1": 2,
+       "at most 5": 2,
+       "at most 20": 2,
+       "nothing would pass": 1
+      }
+     }
+    },
+    "could_owe_less_pct": {
+     "median": 0.462,
+     "p95": 2.443,
+     "largest": 2.974
+    }
+   }
+  },
+  "refused_with_a_round_from_the_requests_own_ledger": {
+   "15": 3,
+   "30": 6,
+   "60": 6,
+   "95": 6
+  }
+ },
+ "february": {
+  "15": {
+   "each": [
+    {
+     "tx": "01c2ba7553c2e22d64adca8849a30f296c76fcd91f49a2eca383113d7d307b8b",
+     "asset": "USDC",
+     "pct_of_the_real_loan": 1.04
+    },
+    {
+     "tx": "ae721cacee382bdecac8d2c47286ecd42cb4711f658bb2aec7cba60dc64a31ff",
+     "asset": "USDC",
+     "pct_of_the_real_loan": 1.175
+    },
+    {
+     "tx": "3e81a3f7b6e17cc22d0a1f33e9dcf90e5664b125b9e61f108b8d2f082f2d4657",
+     "asset": "XLM",
+     "pct_of_the_real_loan": 1.013
+    }
+   ],
+   "all_pct": 1.028,
+   "all_pct_if_every_factor_were_1": 1.489
+  },
+  "30": {
+   "each": [
+    {
+     "tx": "01c2ba7553c2e22d64adca8849a30f296c76fcd91f49a2eca383113d7d307b8b",
+     "asset": "USDC",
+     "pct_of_the_real_loan": 1.04
+    },
+    {
+     "tx": "ae721cacee382bdecac8d2c47286ecd42cb4711f658bb2aec7cba60dc64a31ff",
+     "asset": "USDC",
+     "pct_of_the_real_loan": 1.175
+    },
+    {
+     "tx": "3e81a3f7b6e17cc22d0a1f33e9dcf90e5664b125b9e61f108b8d2f082f2d4657",
+     "asset": "XLM",
+     "pct_of_the_real_loan": 1.012
+    }
+   ],
+   "all_pct": 1.027,
+   "all_pct_if_every_factor_were_1": 1.488
+  },
+  "60": {
+   "each": [
+    {
+     "tx": "01c2ba7553c2e22d64adca8849a30f296c76fcd91f49a2eca383113d7d307b8b",
+     "asset": "USDC",
+     "pct_of_the_real_loan": 1.04
+    },
+    {
+     "tx": "ae721cacee382bdecac8d2c47286ecd42cb4711f658bb2aec7cba60dc64a31ff",
+     "asset": "USDC",
+     "pct_of_the_real_loan": 1.175
+    },
+    {
+     "tx": "3e81a3f7b6e17cc22d0a1f33e9dcf90e5664b125b9e61f108b8d2f082f2d4657",
+     "asset": "XLM",
+     "pct_of_the_real_loan": 1.01
+    }
+   ],
+   "all_pct": 1.026,
+   "all_pct_if_every_factor_were_1": 1.485
+  },
+  "95": {
+   "each": [
+    {
+     "tx": "01c2ba7553c2e22d64adca8849a30f296c76fcd91f49a2eca383113d7d307b8b",
+     "asset": "USDC",
+     "pct_of_the_real_loan": 1.04
+    },
+    {
+     "tx": "ae721cacee382bdecac8d2c47286ecd42cb4711f658bb2aec7cba60dc64a31ff",
+     "asset": "USDC",
+     "pct_of_the_real_loan": 1.175
+    },
+    {
+     "tx": "3e81a3f7b6e17cc22d0a1f33e9dcf90e5664b125b9e61f108b8d2f082f2d4657",
+     "asset": "XLM",
+     "pct_of_the_real_loan": 1.009
+    }
+   ],
+   "all_pct": 1.024,
+   "all_pct_if_every_factor_were_1": 1.483
+  }
+ },
+ "elsewhere": {
+  "cases": 16,
+  "gains_nothing": {
+   "15": 12,
+   "30": 14,
+   "60": 14,
+   "95": 14
+  },
+  "gains_nothing_as_planned": {
+   "15": 11,
+   "30": 12,
+   "60": 12,
+   "95": 12
+  },
+  "rows": [
+   {
+    "case": "cream-2021-10",
+    "loans": 15,
+    "usual_price_from_the_day_before": true,
+    "read_price_as_a_multiple_of_the_usual": 2.092,
+    "right_price_in_no_round": false,
+    "false_marks_before_a_loan_at_most": 0,
+    "gains_nothing": {
+     "15": true,
+     "30": true,
+     "60": true,
+     "95": true
+    },
+    "left_pct_at_most": {
+     "15": 4.6,
+     "30": 4.6,
+     "60": 4.6,
+     "95": 4.6
+    },
+    "pct_of_the_money_that_gains_nothing": {
+     "15": 100,
+     "30": 100,
+     "60": 100,
+     "95": 100
+    },
+    "gains_nothing_as_planned": {
+     "15": true,
+     "30": true,
+     "60": true,
+     "95": true
+    }
+   },
+   {
+    "case": "uwu-2024-06",
+    "loans": 21,
+    "usual_price_from_the_day_before": true,
+    "read_price_as_a_multiple_of_the_usual": 0.9585,
+    "right_price_in_no_round": false,
+    "false_marks_before_a_loan_at_most": 0,
+    "gains_nothing": {
+     "15": true,
+     "30": true,
+     "60": true,
+     "95": true
+    },
+    "left_pct_at_most": {
+     "15": 0.1,
+     "30": 0.1,
+     "60": 0,
+     "95": 0
+    },
+    "pct_of_the_money_that_gains_nothing": {
+     "15": 100,
+     "30": 100,
+     "60": 100,
+     "95": 100
+    },
+    "gains_nothing_as_planned": {
+     "15": true,
+     "30": true,
+     "60": true,
+     "95": true
+    }
+   },
+   {
+    "case": "inverse-2022-04",
+    "loans": 4,
+    "usual_price_from_the_day_before": true,
+    "read_price_as_a_multiple_of_the_usual": 53.4,
+    "right_price_in_no_round": false,
+    "false_marks_before_a_loan_at_most": 0,
+    "gains_nothing": {
+     "15": true,
+     "30": true,
+     "60": true,
+     "95": true
+    },
+    "left_pct_at_most": {
+     "15": 0.5,
+     "30": 0.5,
+     "60": 0.5,
+     "95": 0.2
+    },
+    "pct_of_the_money_that_gains_nothing": {
+     "15": 100,
+     "30": 100,
+     "60": 100,
+     "95": 100
+    },
+    "gains_nothing_as_planned": {
+     "15": true,
+     "30": true,
+     "60": true,
+     "95": true
+    }
+   },
+   {
+    "case": "deus-2022-04",
+    "loans": 1,
+    "usual_price_from_the_day_before": true,
+    "read_price_as_a_multiple_of_the_usual": 10.46,
+    "right_price_in_no_round": false,
+    "false_marks_before_a_loan_at_most": 0,
+    "gains_nothing": {
+     "15": true,
+     "30": true,
+     "60": true,
+     "95": true
+    },
+    "left_pct_at_most": {
+     "15": 0,
+     "30": 0,
+     "60": 0,
+     "95": 0
+    },
+    "pct_of_the_money_that_gains_nothing": {
+     "15": 100,
+     "30": 100,
+     "60": 100,
+     "95": 100
+    },
+    "gains_nothing_as_planned": {
+     "15": true,
+     "30": true,
+     "60": true,
+     "95": true
+    }
+   },
+   {
+    "case": "venus-2022-05",
+    "loans": 141,
+    "usual_price_from_the_day_before": true,
+    "read_price_as_a_multiple_of_the_usual": 0.09651,
+    "right_price_in_no_round": true,
+    "false_marks_before_a_loan_at_most": null,
+    "gains_nothing": {
+     "15": false,
+     "30": false,
+     "60": false,
+     "95": false
+    },
+    "left_pct_at_most": null,
+    "pct_of_the_money_that_gains_nothing": {
+     "15": 0,
+     "30": 0,
+     "60": 0,
+     "95": 0
+    },
+    "gains_nothing_as_planned": {
+     "15": false,
+     "30": false,
+     "60": false,
+     "95": false
+    }
+   },
+   {
+    "case": "yieldblox-2026-02",
+    "loans": 3,
+    "usual_price_from_the_day_before": true,
+    "read_price_as_a_multiple_of_the_usual": 100.9,
+    "right_price_in_no_round": false,
+    "false_marks_before_a_loan_at_most": 1,
+    "gains_nothing": {
+     "15": true,
+     "30": true,
+     "60": true,
+     "95": true
+    },
+    "left_pct_at_most": {
+     "15": -0.1,
+     "30": -0.1,
+     "60": -0.1,
+     "95": -0.1
+    },
+    "pct_of_the_money_that_gains_nothing": {
+     "15": 100,
+     "30": 100,
+     "60": 100,
+     "95": 100
+    },
+    "gains_nothing_as_planned": {
+     "15": true,
+     "30": true,
+     "60": true,
+     "95": true
+    }
+   },
+   {
+    "case": "resupply-2025-06",
+    "loans": 1,
+    "usual_price_from_the_day_before": true,
+    "read_price_as_a_multiple_of_the_usual": 2e+21,
+    "right_price_in_no_round": false,
+    "false_marks_before_a_loan_at_most": 0,
+    "gains_nothing": {
+     "15": true,
+     "30": true,
+     "60": true,
+     "95": true
+    },
+    "left_pct_at_most": {
+     "15": 0,
+     "30": 0,
+     "60": 0,
+     "95": 0
+    },
+    "pct_of_the_money_that_gains_nothing": {
+     "15": 100,
+     "30": 100,
+     "60": 100,
+     "95": 100
+    },
+    "gains_nothing_as_planned": {
+     "15": true,
+     "30": true,
+     "60": true,
+     "95": true
+    }
+   },
+   {
+    "case": "bonzo-2026-07",
+    "loans": 2,
+    "usual_price_from_the_day_before": true,
+    "read_price_as_a_multiple_of_the_usual": 5087000000000,
+    "right_price_in_no_round": false,
+    "false_marks_before_a_loan_at_most": 0,
+    "gains_nothing": {
+     "15": true,
+     "30": true,
+     "60": true,
+     "95": true
+    },
+    "left_pct_at_most": {
+     "15": 0.1,
+     "30": 0.1,
+     "60": 0.1,
+     "95": 0.1
+    },
+    "pct_of_the_money_that_gains_nothing": {
+     "15": 100,
+     "30": 100,
+     "60": 100,
+     "95": 100
+    },
+    "gains_nothing_as_planned": {
+     "15": true,
+     "30": true,
+     "60": true,
+     "95": true
+    }
+   },
+   {
+    "case": "polter-2024-11",
+    "loans": 8,
+    "usual_price_from_the_day_before": true,
+    "read_price_as_a_multiple_of_the_usual": 1169000000000000000,
+    "right_price_in_no_round": false,
+    "false_marks_before_a_loan_at_most": 0,
+    "gains_nothing": {
+     "15": true,
+     "30": true,
+     "60": true,
+     "95": true
+    },
+    "left_pct_at_most": {
+     "15": 1,
+     "30": 0.8,
+     "60": -0.2,
+     "95": -1.1
+    },
+    "pct_of_the_money_that_gains_nothing": {
+     "15": 100,
+     "30": 100,
+     "60": 100,
+     "95": 100
+    },
+    "gains_nothing_as_planned": {
+     "15": true,
+     "30": true,
+     "60": true,
+     "95": true
+    }
+   },
+   {
+    "case": "moonwell-2026-08",
+    "loans": 18,
+    "usual_price_from_the_day_before": true,
+    "read_price_as_a_multiple_of_the_usual": 38.4,
+    "right_price_in_no_round": false,
+    "false_marks_before_a_loan_at_most": 3,
+    "gains_nothing": {
+     "15": false,
+     "30": true,
+     "60": true,
+     "95": true
+    },
+    "left_pct_at_most": {
+     "15": 54.8,
+     "30": 0.6,
+     "60": 0.6,
+     "95": 0
+    },
+    "pct_of_the_money_that_gains_nothing": {
+     "15": 65,
+     "30": 100,
+     "60": 100,
+     "95": 100
+    },
+    "gains_nothing_as_planned": {
+     "15": false,
+     "30": false,
+     "60": false,
+     "95": false
+    }
+   },
+   {
+    "case": "moola-2022-10",
+    "loans": 28,
+    "usual_price_from_the_day_before": true,
+    "read_price_as_a_multiple_of_the_usual": 202.5,
+    "right_price_in_no_round": false,
+    "false_marks_before_a_loan_at_most": 3,
+    "gains_nothing": {
+     "15": false,
+     "30": true,
+     "60": true,
+     "95": true
+    },
+    "left_pct_at_most": {
+     "15": 248.7,
+     "30": 0,
+     "60": 0,
+     "95": -0.1
+    },
+    "pct_of_the_money_that_gains_nothing": {
+     "15": 63.7,
+     "30": 100,
+     "60": 100,
+     "95": 100
+    },
+    "gains_nothing_as_planned": {
+     "15": false,
+     "30": false,
+     "60": false,
+     "95": false
+    }
+   },
+   {
+    "case": "blizz-2022-05",
+    "loans": 187,
+    "usual_price_from_the_day_before": true,
+    "read_price_as_a_multiple_of_the_usual": 0.0006215,
+    "right_price_in_no_round": true,
+    "false_marks_before_a_loan_at_most": null,
+    "gains_nothing": {
+     "15": false,
+     "30": false,
+     "60": false,
+     "95": false
+    },
+    "left_pct_at_most": null,
+    "pct_of_the_money_that_gains_nothing": {
+     "15": 0,
+     "30": 0,
+     "60": 0,
+     "95": 0
+    },
+    "gains_nothing_as_planned": {
+     "15": false,
+     "30": false,
+     "60": false,
+     "95": false
+    }
+   },
+   {
+    "case": "warp-2020-12",
+    "loans": 5,
+    "usual_price_from_the_day_before": true,
+    "read_price_as_a_multiple_of_the_usual": 2.304,
+    "right_price_in_no_round": false,
+    "false_marks_before_a_loan_at_most": 0,
+    "gains_nothing": {
+     "15": true,
+     "30": true,
+     "60": true,
+     "95": true
+    },
+    "left_pct_at_most": {
+     "15": 0,
+     "30": 0,
+     "60": 0,
+     "95": 0
+    },
+    "pct_of_the_money_that_gains_nothing": {
+     "15": 100,
+     "30": 100,
+     "60": 100,
+     "95": 100
+    },
+    "gains_nothing_as_planned": {
+     "15": false,
+     "30": true,
+     "60": true,
+     "95": true
+    }
+   },
+   {
+    "case": "rho-2024-07",
+    "loans": 11,
+    "usual_price_from_the_day_before": true,
+    "read_price_as_a_multiple_of_the_usual": 18.69,
+    "right_price_in_no_round": false,
+    "false_marks_before_a_loan_at_most": 1,
+    "gains_nothing": {
+     "15": true,
+     "30": true,
+     "60": true,
+     "95": true
+    },
+    "left_pct_at_most": {
+     "15": -1.1,
+     "30": -1.1,
+     "60": -1.1,
+     "95": -1.1
+    },
+    "pct_of_the_money_that_gains_nothing": {
+     "15": 100,
+     "30": 100,
+     "60": 100,
+     "95": 100
+    },
+    "gains_nothing_as_planned": {
+     "15": true,
+     "30": true,
+     "60": true,
+     "95": true
+    }
+   },
+   {
+    "case": "lodestar-2022-12",
+    "loans": 7,
+    "usual_price_from_the_day_before": true,
+    "read_price_as_a_multiple_of_the_usual": 1.681,
+    "right_price_in_no_round": false,
+    "false_marks_before_a_loan_at_most": 0,
+    "gains_nothing": {
+     "15": true,
+     "30": true,
+     "60": true,
+     "95": true
+    },
+    "left_pct_at_most": {
+     "15": -0.5,
+     "30": -0.6,
+     "60": -0.8,
+     "95": -0.8
+    },
+    "pct_of_the_money_that_gains_nothing": {
+     "15": 100,
+     "30": 100,
+     "60": 100,
+     "95": 100
+    },
+    "gains_nothing_as_planned": {
+     "15": true,
+     "30": true,
+     "60": true,
+     "95": true
+    }
+   },
+   {
+    "case": "inverse-2022-06",
+    "loans": 1,
+    "usual_price_from_the_day_before": true,
+    "read_price_as_a_multiple_of_the_usual": 2.894,
+    "right_price_in_no_round": false,
+    "false_marks_before_a_loan_at_most": 0,
+    "gains_nothing": {
+     "15": true,
+     "30": true,
+     "60": true,
+     "95": true
+    },
+    "left_pct_at_most": {
+     "15": 0.1,
+     "30": -0.4,
+     "60": -0.4,
+     "95": -0.4
+    },
+    "pct_of_the_money_that_gains_nothing": {
+     "15": 100,
+     "30": 100,
+     "60": 100,
+     "95": 100
+    },
+    "gains_nothing_as_planned": {
+     "15": true,
+     "30": true,
+     "60": true,
+     "95": true
+    }
+   }
+  ]
+ },
+ "quiet_days": {
+  "ten_days": {
+   "XLM": {
+    "15": {
+     "lowest_below_newest_pct": {
+      "median": 0.064,
+      "p95": 0.517,
+      "p99.9": 1.485,
+      "largest": 1.868
+     },
+     "highest_above_newest_pct": {
+      "median": 0.072,
+      "p95": 0.478,
+      "p99.9": 1.475,
+      "largest": 1.507
+     }
+    },
+    "30": {
+     "lowest_below_newest_pct": {
+      "median": 0.132,
+      "p95": 0.764,
+      "p99.9": 2.047,
+      "largest": 2.147
+     },
+     "highest_above_newest_pct": {
+      "median": 0.137,
+      "p95": 0.723,
+      "p99.9": 2.078,
+      "largest": 2.177
+     }
+    },
+    "60": {
+     "lowest_below_newest_pct": {
+      "median": 0.23,
+      "p95": 1.157,
+      "p99.9": 2.716,
+      "largest": 2.791
+     },
+     "highest_above_newest_pct": {
+      "median": 0.237,
+      "p95": 1.121,
+      "p99.9": 3.13,
+      "largest": 3.256
+     }
+    },
+    "95": {
+     "lowest_below_newest_pct": {
+      "median": 0.317,
+      "p95": 1.505,
+      "p99.9": 3.635,
+      "largest": 3.913
+     },
+     "highest_above_newest_pct": {
+      "median": 0.335,
+      "p95": 1.584,
+      "p99.9": 3.158,
+      "largest": 3.256
+     }
+    }
+   },
+   "USDC": {
+    "15": {
+     "lowest_below_newest_pct": {
+      "median": 0.002,
+      "p95": 0.031,
+      "p99.9": 0.068,
+      "largest": 0.092
+     },
+     "highest_above_newest_pct": {
+      "median": 0.002,
+      "p95": 0.027,
+      "p99.9": 0.091,
+      "largest": 0.096
+     }
+    },
+    "30": {
+     "lowest_below_newest_pct": {
+      "median": 0.003,
+      "p95": 0.035,
+      "p99.9": 0.069,
+      "largest": 0.092
+     },
+     "highest_above_newest_pct": {
+      "median": 0.003,
+      "p95": 0.029,
+      "p99.9": 0.093,
+      "largest": 0.096
+     }
+    },
+    "60": {
+     "lowest_below_newest_pct": {
+      "median": 0.005,
+      "p95": 0.041,
+      "p99.9": 0.069,
+      "largest": 0.103
+     },
+     "highest_above_newest_pct": {
+      "median": 0.006,
+      "p95": 0.032,
+      "p99.9": 0.103,
+      "largest": 0.104
+     }
+    },
+    "95": {
+     "lowest_below_newest_pct": {
+      "median": 0.007,
+      "p95": 0.045,
+      "p99.9": 0.069,
+      "largest": 0.103
+     },
+     "highest_above_newest_pct": {
+      "median": 0.007,
+      "p95": 0.034,
+      "p99.9": 0.104,
+      "largest": 0.105
+     }
+    }
+   },
+   "EURC": {
+    "15": {
+     "lowest_below_newest_pct": {
+      "median": 0.005,
+      "p95": 0.049,
+      "p99.9": 0.152,
+      "largest": 0.183
+     },
+     "highest_above_newest_pct": {
+      "median": 0.005,
+      "p95": 0.047,
+      "p99.9": 0.219,
+      "largest": 0.256
+     }
+    },
+    "30": {
+     "lowest_below_newest_pct": {
+      "median": 0.01,
+      "p95": 0.071,
+      "p99.9": 0.212,
+      "largest": 0.227
+     },
+     "highest_above_newest_pct": {
+      "median": 0.01,
+      "p95": 0.071,
+      "p99.9": 0.267,
+      "largest": 0.272
+     }
+    },
+    "60": {
+     "lowest_below_newest_pct": {
+      "median": 0.016,
+      "p95": 0.102,
+      "p99.9": 0.254,
+      "largest": 0.256
+     },
+     "highest_above_newest_pct": {
+      "median": 0.018,
+      "p95": 0.109,
+      "p99.9": 0.269,
+      "largest": 0.272
+     }
+    },
+    "95": {
+     "lowest_below_newest_pct": {
+      "median": 0.022,
+      "p95": 0.133,
+      "p99.9": 0.31,
+      "largest": 0.314
+     },
+     "highest_above_newest_pct": {
+      "median": 0.024,
+      "p95": 0.144,
+      "p99.9": 0.307,
+      "largest": 0.312
+     }
+    }
+   }
+  },
+  "thirteen_months": {
+   "XLM": {
+    "15": {
+     "lowest_below_newest_pct": {
+      "median": 0.069,
+      "p95": 0.647,
+      "p99.9": 2.435,
+      "largest": 7.099
+     },
+     "highest_above_newest_pct": {
+      "median": 0.083,
+      "p95": 0.64,
+      "p99.9": 2.324,
+      "largest": 12.013
+     }
+    },
+    "30": {
+     "lowest_below_newest_pct": {
+      "median": 0.144,
+      "p95": 0.98,
+      "p99.9": 3.634,
+      "largest": 9.323
+     },
+     "highest_above_newest_pct": {
+      "median": 0.164,
+      "p95": 0.979,
+      "p99.9": 3.42,
+      "largest": 12.013
+     }
+    },
+    "60": {
+     "lowest_below_newest_pct": {
+      "median": 0.255,
+      "p95": 1.439,
+      "p99.9": 5.41,
+      "largest": 9.588
+     },
+     "highest_above_newest_pct": {
+      "median": 0.285,
+      "p95": 1.438,
+      "p99.9": 4.805,
+      "largest": 12.013
+     }
+    },
+    "95": {
+     "lowest_below_newest_pct": {
+      "median": 0.352,
+      "p95": 1.848,
+      "p99.9": 6.84,
+      "largest": 11.182
+     },
+     "highest_above_newest_pct": {
+      "median": 0.395,
+      "p95": 1.869,
+      "p99.9": 6.077,
+      "largest": 13.638
+     }
+    }
+   },
+   "USDC": {
+    "15": {
+     "lowest_below_newest_pct": {
+      "median": 0.002,
+      "p95": 0.051,
+      "p99.9": 0.088,
+      "largest": 0.132
+     },
+     "highest_above_newest_pct": {
+      "median": 0.002,
+      "p95": 0.049,
+      "p99.9": 0.085,
+      "largest": 0.135
+     }
+    },
+    "30": {
+     "lowest_below_newest_pct": {
+      "median": 0.004,
+      "p95": 0.056,
+      "p99.9": 0.093,
+      "largest": 0.132
+     },
+     "highest_above_newest_pct": {
+      "median": 0.004,
+      "p95": 0.053,
+      "p99.9": 0.088,
+      "largest": 0.135
+     }
+    },
+    "60": {
+     "lowest_below_newest_pct": {
+      "median": 0.005,
+      "p95": 0.06,
+      "p99.9": 0.098,
+      "largest": 0.134
+     },
+     "highest_above_newest_pct": {
+      "median": 0.005,
+      "p95": 0.055,
+      "p99.9": 0.091,
+      "largest": 0.139
+     }
+    },
+    "95": {
+     "lowest_below_newest_pct": {
+      "median": 0.007,
+      "p95": 0.062,
+      "p99.9": 0.104,
+      "largest": 0.134
+     },
+     "highest_above_newest_pct": {
+      "median": 0.006,
+      "p95": 0.057,
+      "p99.9": 0.094,
+      "largest": 0.139
+     }
+    }
+   },
+   "EURC": {
+    "15": {
+     "lowest_below_newest_pct": {
+      "median": 0.004,
+      "p95": 0.046,
+      "p99.9": 0.177,
+      "largest": 1.496
+     },
+     "highest_above_newest_pct": {
+      "median": 0.005,
+      "p95": 0.046,
+      "p99.9": 0.169,
+      "largest": 1.507
+     }
+    },
+    "30": {
+     "lowest_below_newest_pct": {
+      "median": 0.009,
+      "p95": 0.07,
+      "p99.9": 0.265,
+      "largest": 1.496
+     },
+     "highest_above_newest_pct": {
+      "median": 0.009,
+      "p95": 0.07,
+      "p99.9": 0.262,
+      "largest": 1.52
+     }
+    },
+    "60": {
+     "lowest_below_newest_pct": {
+      "median": 0.014,
+      "p95": 0.105,
+      "p99.9": 0.371,
+      "largest": 1.496
+     },
+     "highest_above_newest_pct": {
+      "median": 0.015,
+      "p95": 0.107,
+      "p99.9": 0.383,
+      "largest": 1.531
+     }
+    },
+    "95": {
+     "lowest_below_newest_pct": {
+      "median": 0.02,
+      "p95": 0.139,
+      "p99.9": 0.451,
+      "largest": 1.496
+     },
+     "highest_above_newest_pct": {
+      "median": 0.021,
+      "p95": 0.141,
+      "p99.9": 0.575,
+      "largest": 1.531
+     }
+    }
+   }
+  },
+  "borrow_less_pct_with_XLM_as_collateral_and_USDC_as_debt": {
+   "ten_days": {
+    "15": {
+     "median": 0.069,
+     "p95": 0.519,
+     "p99.9": 1.486,
+     "largest": 1.868
+    },
+    "30": {
+     "median": 0.141,
+     "p95": 0.767,
+     "p99.9": 2.048,
+     "largest": 2.148
+    },
+    "60": {
+     "median": 0.238,
+     "p95": 1.17,
+     "p99.9": 2.722,
+     "largest": 2.804
+    },
+    "95": {
+     "median": 0.329,
+     "p95": 1.518,
+     "p99.9": 3.659,
+     "largest": 3.936
+    }
+   },
+   "thirteen_months": {
+    "15": {
+     "median": 0.078,
+     "p95": 0.656,
+     "p99.9": 2.442,
+     "largest": 7.141
+    },
+    "30": {
+     "median": 0.156,
+     "p95": 0.991,
+     "p99.9": 3.65,
+     "largest": 9.323
+    },
+    "60": {
+     "median": 0.268,
+     "p95": 1.452,
+     "p99.9": 5.426,
+     "largest": 9.592
+    },
+    "95": {
+     "median": 0.366,
+     "p95": 1.862,
+     "p99.9": 6.862,
+     "largest": 11.186
+    }
+   }
+  },
+  "odd_rounds": {
+   "the_pools_feed_ten_days": {
+    "XLM": {
+     "rounds": 2997,
+     "outside": 0,
+     "alone": 0,
+     "fewer_than_19_before": 0,
+     "fewer_than_18_before": 0,
+     "fewer_than_9_before": 0
+    },
+    "USDC": {
+     "rounds": 2997,
+     "outside": 0,
+     "alone": 0,
+     "fewer_than_19_before": 0,
+     "fewer_than_18_before": 0,
+     "fewer_than_9_before": 0
+    },
+    "EURC": {
+     "rounds": 2997,
+     "outside": 0,
+     "alone": 0,
+     "fewer_than_19_before": 0,
+     "fewer_than_18_before": 0,
+     "fewer_than_9_before": 0
+    }
+   },
+   "the_pools_feed_thirteen_months": {
+    "XLM": {
+     "rounds": 115210,
+     "outside": 11,
+     "alone": 3,
+     "fewer_than_19_before": 2811,
+     "fewer_than_18_before": 1050,
+     "fewer_than_9_before": 26
+    },
+    "USDC": {
+     "rounds": 115210,
+     "outside": 0,
+     "alone": 0,
+     "fewer_than_19_before": 2811,
+     "fewer_than_18_before": 1050,
+     "fewer_than_9_before": 26
+    },
+    "EURC": {
+     "rounds": 114960,
+     "outside": 0,
+     "alone": 0,
+     "fewer_than_19_before": 2811,
+     "fewer_than_18_before": 1050,
+     "fewer_than_9_before": 26
+    }
+   },
+   "stellars_own_exchange_thirteen_months": {
+    "assets": 9,
+    "outside": {
+     "fewest": 0,
+     "most": 56
+    },
+    "alone": {
+     "fewest": 0,
+     "most": 12
+    }
+   }
+  }
+ }
+}

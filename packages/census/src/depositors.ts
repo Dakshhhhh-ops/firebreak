@@ -7,55 +7,13 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import { createGunzip } from 'node:zlib';
-import { Contract, StrKey, scValToNative, xdr } from '@stellar/stellar-sdk';
-import { addr, Chain, MAINNET_RPC_BACKUP } from './chain.ts';
-import { DEMAND_POOLS } from './demand.ts';
-import { usablePrice } from './pool.ts';
+import { StrKey, scValToNative, xdr } from '@stellar/stellar-sdk';
+import { depositOf, isDeposit, poolNow, positionKey, readPositions, type Positions, type ReserveNow } from './account.ts';
+import { Chain, MAINNET_RPC_BACKUP } from './chain.ts';
+import { OPENED_POOLS } from './pool.ts';
 import { liveTransport } from './transport.ts';
 
 const ARCHIVE = 'https://history.stellar.org/prd/core-live/core_live_001';
-
-/** The 15 opened pools of the census, as [name, address]. The one that a script opens and closes by the clock is left out. */
-export const OPENED_POOLS: [string, string][] = DEMAND_POOLS.filter(([group]) => group !== 'Scheduled').map(([, name, id]) => [name, id]);
-
-/** A pool keeps one entry for each user. The numbers are shares, by the reserve's index. A plain deposit is `supply`. */
-export type Positions = Record<'supply' | 'collateral' | 'liabilities', Record<string, bigint>>;
-export const isDeposit = (p: Positions) => [p.supply, p.collateral].some((m) => Object.values(m).some((n) => n > 0n));
-
-/** What one share of a reserve is worth now. price is null if the pool's price feed gives none, or one Blend would refuse as too old. */
-export interface ReserveNow { index: number; symbol: string | null; rate: bigint; scalar: bigint; supplied: bigint; price: number | null }
-
-async function poolNow(c: Chain, pool: string): Promise<{ lends: boolean; reserves: ReserveNow[] }> {
-  const ask = async (id: string, fn: string, ...args: xdr.ScVal[]) => {
-    const r = await c.call(id, fn, ...args);
-    if (!r.ok) throw new Error(`${id} ${fn}: ${r.error}`);
-    return r.value as any;
-  };
-  const [{ oracle, status }, list] = await Promise.all([ask(pool, 'get_config'), ask(pool, 'get_reserve_list')]);
-  const decimals = await c.call(oracle, 'decimals');
-  const reserves = await Promise.all((list as string[]).map(async (asset) => {
-    const [r, symbol, quote] = await Promise.all([
-      ask(pool, 'get_reserve', addr(asset)), c.call(asset, 'symbol'),
-      c.call(oracle, 'lastprice', xdr.ScVal.scvVec([xdr.ScVal.scvSymbol('Stellar'), addr(asset)])),
-    ]);
-    return {
-      index: r.config.index, symbol: symbol.ok ? String(symbol.value).replace(/^native$/, 'XLM') : null, rate: r.data.b_rate, scalar: r.scalar, supplied: r.data.b_supply,
-      price: quote.ok && decimals.ok ? usablePrice(quote.value, Number(decimals.value), Number(r.data.last_time)) : null,
-    };
-  }));
-  return { lends: status < 2, reserves };
-}
-
-/** What somebody has put in, with interest. Debt is not taken off. usd leaves out what has no price. */
-export function depositOf(p: Pick<Positions, 'supply' | 'collateral'>, reserves: ReserveNow[]): { usd: number; no_price: boolean } {
-  let usd = 0, no_price = false;
-  for (const r of reserves) {
-    const shares = (p.supply[r.index] ?? 0n) + (p.collateral[r.index] ?? 0n);
-    if (shares && r.price === null) no_price = true;
-    usd += (Number((shares * r.rate) / 10n ** 12n) / Number(r.scalar)) * (r.price ?? 0);
-  }
-  return { usd, no_price };
-}
 
 /** A download that goes on where it broke off. */
 async function* bytes(url: string): AsyncGenerator<Uint8Array> {
@@ -195,15 +153,13 @@ export function tables({ pools }: Result): string {
 
 /** The entries of these addresses in one pool as they are now, 200 to a request. */
 async function positions(c: Chain, pool: string, who: string[]): Promise<Map<string, Positions>> {
-  const out = new Map<string, Positions>(), contract = new Contract(pool).address().toScAddress();
+  const out = new Map<string, Positions>();
   const starts = Array.from({ length: Math.ceil(who.length / 200) }, (_, i) => i * 200);
   // Four requests at a time.
   await Promise.all([1, 2, 3, 4].map(async () => { for (let i; (i = starts.shift()) !== undefined;) {
-    const keys = who.slice(i, i + 200).map((a) => xdr.LedgerKey.contractData(new xdr.LedgerKeyContractData({
-      contract, key: xdr.ScVal.scvVec([xdr.ScVal.scvSymbol('Positions'), addr(a)]), durability: xdr.ContractDataDurability.persistent,
-    })).toXDR('base64'));
+    const keys = who.slice(i, i + 200).map((a) => positionKey(pool, a));
     for (const e of ((await c.t.rpc(c.rpcUrl, 'getLedgerEntries', { keys })) as { entries?: { key: string; xdr: string }[] }).entries ?? [])
-      out.set(who[i + keys.indexOf(e.key)], scValToNative((xdr.LedgerEntryData.fromXDR(e.xdr, 'base64') as any).contractData.val) as Positions);
+      out.set(who[i + keys.indexOf(e.key)], readPositions(e.xdr));
   } }));
   return out;
 }
@@ -219,7 +175,7 @@ if (import.meta.main) {
   const c = new Chain(liveTransport(), MAINNET_RPC_BACKUP), pools: PoolCount[] = [], read_at = new Date().toISOString();
   const worth = new Map<string, { all: number; lend: number }>(); // by address, over several pools
   for (const [name, id] of OPENED_POOLS) {
-    const now = await positions(c, id, users[id]), { lends, reserves } = await poolNow(c, id);
+    const now = await positions(c, id, users[id]), { status, reserves } = await poolNow(c, id), lends = status < 2;
     pools.push(countPool(name, lends, now, reserves));
     for (const [who, p] of now) {
       const { usd } = depositOf(p, reserves), w = worth.get(who) ?? { all: 0, lend: 0 };

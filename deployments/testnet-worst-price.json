@@ -1,0 +1,1682 @@
+{
+  "network": "testnet",
+  "passphrase": "Test SDF Network ; September 2015",
+  "salt": "230cd4dde67c001832328658c1ec716b",
+  "accounts": {
+    "deployer": "GBW4N4PDM3UQPKG2EC3YMSYU77CAPMMLX5UCNC5KT7EZUQDR2VIUIOMX",
+    "dao": "GAP7NU2MUMDSP2CNMA2SDN4QUDN47NU4VSWFZLS4XSMKQN3ZONWVXQMP",
+    "anyone": "GDN2E5JB35DPXLGDCPSAHWJBY6JU2YKEHSMZVX2SXDEQUYFKONDVRJ3X"
+  },
+  "asset": {
+    "code": "sUSTRY",
+    "issuer": "GBW4N4PDM3UQPKG2EC3YMSYU77CAPMMLX5UCNC5KT7EZUQDR2VIUIOMX"
+  },
+  "contracts": {
+    "collateral": {
+      "id": "CDAVTS6MTVAR44LVVIUBOZAGSANFXH5LUJ5SRUH3OZPTZNDRF3OKXDWE",
+      "wasm_sha256": null,
+      "tx": null,
+      "note": "sUSTRY, worth nothing: a classic asset of ours in the role of USTRY. Anybody can buy it for 1 test XLM."
+    },
+    "token_xlm": {
+      "id": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+      "wasm_sha256": null,
+      "tx": null,
+      "note": "The test network's own XLM, the token that the pools lend."
+    },
+    "feed_a": {
+      "id": "CDP3M5B4D7IPYSDLE7U2UGP2LW3J46FKE7UVU3JNNTEG2ZQAZCE7VZOX",
+      "wasm_sha256": "3c1e3e086aa8b75273ea71b223d7a558314911fb65f8fbebe78c0125302f31f0",
+      "tx": "51a7c53c5d78bef56e032b5ae4dbbd97ae5d482c049ed02d235c833bf4eac2f7",
+      "note": "TEST FEED, the price source of both pools and the judged feed of both locks. Anyone can call stage(bad) to write 20 rounds of invented prices, the newest one false. Not an oracle."
+    },
+    "feed_b": {
+      "id": "CBFGOYP6MS22DG3QQYAIRE3WM56RXB32BGQ3EEULQYCNDQOLTRXQRODY",
+      "wasm_sha256": "3c1e3e086aa8b75273ea71b223d7a558314911fb65f8fbebe78c0125302f31f0",
+      "tx": "a5fdfb42e3bbafa32b227d87d65c3e17c1acfdb8d08f2b4a55db95be01c87b19",
+      "note": "TEST FEED, the second source of both locks, and their only one. Anyone can turn it false in the same way. Not an oracle."
+    },
+    "engine": {
+      "id": "CD2F5TFR4XXEZZVSPHRZ2FTGM2MMCRDMHRGTG5G4GI5TZGZZDTVYRHD7",
+      "wasm_sha256": "52e56b1268d4677697d0d3d15fedf25517358d7c953ed31d5003216508642ec5",
+      "tx": "2f1617316c76170d8c242ab97713d01f38786c9da145f2e0b5d66ece3a494564",
+      "note": "Judges the prices for both locks, with the same policy. In Shadow mode only, and its guardian is a plain account, so it can never stop a pool."
+    },
+    "flash_receiver": {
+      "id": "CBDGGYJKGQAXBVWVBRSUKGQWH7DMF7GU7QCF3RHM7AU3LBSJRW5FDTA5",
+      "wasm_sha256": "3cf4696257a502c34dda0c9d1d1ea5f773c3ff58cde53fdbea45687e4adb46c3",
+      "tx": "4bcbd81b3ffceaf056c82f786ee04cf999770c41c9546241def6d8c3fd391e9c",
+      "note": "The attacker's: takes a flash loan and hands it to the borrower."
+    },
+    "present_pool": {
+      "id": "CAABBSFBTR5LLZNBU2YUJDBLTMXLLHTKPALPPWTREJ3XNPYVSM2HVEXM",
+      "wasm_sha256": "a41fc53d6753b6c04eb15b021c55052366a4c8e0e21bc72700f461264ec1350e",
+      "tx": "b9c5b3fa06665e377e07e7272299675e5f6925356b763f079b12584a019d8011",
+      "note": "Real Blend v2 pool WASM from the factory in testnet.json. Its admin is the lock as it was."
+    },
+    "present_lock": {
+      "id": "CDWJGBDW2GOEYVARZ7Z2MPBU2KE52XAESBU7NRQXU5T4EEB6TV3A6QT6",
+      "wasm_sha256": "4da09276caaa09cb7599554218168c3f63124e42116e318f81f9c4a0534442c1",
+      "tx": "3d6268a76ae16c312fd6c9cfde91d93143055a8e2bfd2f739115e193f478b706",
+      "note": "The price lock as it was. Unaudited, on testnet only."
+    },
+    "new_pool": {
+      "id": "CA3NYN5TGZG2BRNWDPTHDHAGCQXR6TANTYUFSDZJYXVYZ5NIXEKTMPXR",
+      "wasm_sha256": "a41fc53d6753b6c04eb15b021c55052366a4c8e0e21bc72700f461264ec1350e",
+      "tx": "3c6e0aa62f002ba9995ef147bf543707c81b18ccfdeb01e5c146c791825fca3a",
+      "note": "Real Blend v2 pool WASM from the factory in testnet.json. Its admin is the lock with the worst-price rule."
+    },
+    "new_lock": {
+      "id": "CCANNQ2T2MVGUECRWHTW5DVNBUA3MQVW27JS74OMSSHKXWIW2HIWQR6B",
+      "wasm_sha256": "3e0ff529015fca53573815474d3d32b165a6ea1f4dc243ae728419adb7429926",
+      "tx": "bb895161fa6123b3681892d0469152c3ac43fc67b6e7d7fe5e33d3c41e08dbb3",
+      "note": "The price lock with the worst-price rule. Unaudited, on testnet only."
+    }
+  },
+  "transactions": {
+    "offer_sustry": {
+      "hash": "c3963c09b81f1d33e3e71874f91917bfc231cc6bbd52dbb84db28f5a6daffb75",
+      "ledger": 6486780,
+      "closed_at": "2026-12-28T11:32:41.000Z",
+      "ok": true,
+      "call": "manageSellOffer",
+      "note": "anybody can buy the collateral here"
+    },
+    "upload_new_lock": {
+      "hash": "5507ea4f2805d2af60d6acc47f105334f84f4067fe0ec7c957752362046080d4",
+      "ledger": 6486782,
+      "closed_at": "2026-12-28T11:32:51.000Z",
+      "ok": true,
+      "call": "UploadContractWasm"
+    },
+    "deploy_feed_a": {
+      "hash": "51a7c53c5d78bef56e032b5ae4dbbd97ae5d482c049ed02d235c833bf4eac2f7",
+      "ledger": 6486783,
+      "closed_at": "2026-12-28T11:32:56.000Z",
+      "ok": true,
+      "call": "CreateContractV2"
+    },
+    "deploy_feed_b": {
+      "hash": "a5fdfb42e3bbafa32b227d87d65c3e17c1acfdb8d08f2b4a55db95be01c87b19",
+      "ledger": 6486784,
+      "closed_at": "2026-12-28T11:33:01.000Z",
+      "ok": true,
+      "call": "CreateContractV2"
+    },
+    "feed_a_staging": {
+      "hash": "b2bb7bb488f1ff9828c2d19f1a1875f52bed799e8e52450de24621d9938d4c0e",
+      "ledger": 6486785,
+      "closed_at": "2026-12-28T11:33:06.000Z",
+      "ok": true,
+      "call": "allow_staging",
+      "on": "CDP3M5B4D7IPYSDLE7U2UGP2LW3J46FKE7UVU3JNNTEG2ZQAZCE7VZOX",
+      "note": "only these prices can be staged"
+    },
+    "feed_a_first_prices": {
+      "hash": "b14e4b36148caff335c346e4506d20ea99da590ab5d7730c997e45c735c3274c",
+      "ledger": 6486786,
+      "closed_at": "2026-12-28T11:33:11.000Z",
+      "ok": true,
+      "call": "stage",
+      "on": "CDP3M5B4D7IPYSDLE7U2UGP2LW3J46FKE7UVU3JNNTEG2ZQAZCE7VZOX"
+    },
+    "feed_b_staging": {
+      "hash": "6c78d58858523daecb69f5d064a2dd7b498536ec2012858fee077460182028c5",
+      "ledger": 6486788,
+      "closed_at": "2026-12-28T11:33:21.000Z",
+      "ok": true,
+      "call": "allow_staging",
+      "on": "CBFGOYP6MS22DG3QQYAIRE3WM56RXB32BGQ3EEULQYCNDQOLTRXQRODY",
+      "note": "only these prices can be staged"
+    },
+    "feed_b_first_prices": {
+      "hash": "a3a9c2c262501903df2c024e574c5165d12e31e09ddbba1416bd03f79e124ab1",
+      "ledger": 6486789,
+      "closed_at": "2026-12-28T11:33:26.000Z",
+      "ok": true,
+      "call": "stage",
+      "on": "CBFGOYP6MS22DG3QQYAIRE3WM56RXB32BGQ3EEULQYCNDQOLTRXQRODY"
+    },
+    "approve_token_blnd": {
+      "hash": "b0c868abd5cb958e255684a564e8aa55cf50fba73eff9e89903f0f1ec5752d4a",
+      "ledger": 6486791,
+      "closed_at": "2026-12-28T11:33:36.000Z",
+      "ok": true,
+      "call": "approve",
+      "on": "CCVG7OOEQLTUXA22JBORRPL5YCHA5UG75ZWYUFZBLPIZKUQLUDW3CHHT"
+    },
+    "approve_token_usdc": {
+      "hash": "877b044f96eaf06d51b3a84183f5c6e98dc73ac2845ce75289332c29ce012e7f",
+      "ledger": 6486793,
+      "closed_at": "2026-12-28T11:33:46.000Z",
+      "ok": true,
+      "call": "approve",
+      "on": "CBFG2W5RLHG3H3KQDN2S4K76UQ2Q6SZGSZYNVIOJTHQICBIIGJCMTECE"
+    },
+    "comet_join": {
+      "hash": "a4b908fb55058442f5fe66c536dfb6e9932a3b9e7301c3b7df4547b444e60a1c",
+      "ledger": 6486795,
+      "closed_at": "2026-12-28T11:33:56.000Z",
+      "ok": true,
+      "call": "join_pool",
+      "on": "CD2KESBXLNUBM7AVDRTJWQCJJ6I6JJI3HIEF3ZRZNCW6L23WTDJDCKNB"
+    },
+    "deploy_engine": {
+      "hash": "2f1617316c76170d8c242ab97713d01f38786c9da145f2e0b5d66ece3a494564",
+      "ledger": 6486796,
+      "closed_at": "2026-12-28T11:34:01.000Z",
+      "ok": true,
+      "call": "CreateContractV2"
+    },
+    "deploy_flash_receiver": {
+      "hash": "4bcbd81b3ffceaf056c82f786ee04cf999770c41c9546241def6d8c3fd391e9c",
+      "ledger": 6486797,
+      "closed_at": "2026-12-28T11:34:06.000Z",
+      "ok": true,
+      "call": "CreateContractV2"
+    },
+    "deploy_present_pool": {
+      "hash": "b9c5b3fa06665e377e07e7272299675e5f6925356b763f079b12584a019d8011",
+      "ledger": 6486799,
+      "closed_at": "2026-12-28T11:34:16.000Z",
+      "ok": true,
+      "call": "deploy",
+      "on": "CAZISTSG4GF2CYTU4POPZIRZ44V6MDEV3WDBL2ULDAJJG4HP7LTXFPBZ"
+    },
+    "present_pool_queue_token_xlm": {
+      "hash": "2e123aec0991f2835d98cbc973234d0f12c5c86e4854e34a8afd05c6806c8e9b",
+      "ledger": 6486801,
+      "closed_at": "2026-12-28T11:34:26.000Z",
+      "ok": true,
+      "call": "queue_set_reserve",
+      "on": "CAABBSFBTR5LLZNBU2YUJDBLTMXLLHTKPALPPWTREJ3XNPYVSM2HVEXM"
+    },
+    "present_pool_reserve_token_xlm": {
+      "hash": "4cba7df846fe1504b764ece20e47483fd812a304db3047e85364ccf4af357aa3",
+      "ledger": 6486802,
+      "closed_at": "2026-12-28T11:34:31.000Z",
+      "ok": true,
+      "call": "set_reserve",
+      "on": "CAABBSFBTR5LLZNBU2YUJDBLTMXLLHTKPALPPWTREJ3XNPYVSM2HVEXM"
+    },
+    "present_pool_queue_collateral": {
+      "hash": "97e4bdfaf3ac26f1f15f571b60777bfe3bb426fcc09d48a4ca0b4d4d0b1fda45",
+      "ledger": 6486804,
+      "closed_at": "2026-12-28T11:34:41.000Z",
+      "ok": true,
+      "call": "queue_set_reserve",
+      "on": "CAABBSFBTR5LLZNBU2YUJDBLTMXLLHTKPALPPWTREJ3XNPYVSM2HVEXM"
+    },
+    "present_pool_reserve_collateral": {
+      "hash": "71dbbfdf5fa9cf1a474592d8f82a5ea3de8306170c465da6bd5ed78913c4a851",
+      "ledger": 6486806,
+      "closed_at": "2026-12-28T11:34:51.000Z",
+      "ok": true,
+      "call": "set_reserve",
+      "on": "CAABBSFBTR5LLZNBU2YUJDBLTMXLLHTKPALPPWTREJ3XNPYVSM2HVEXM"
+    },
+    "present_pool_backstop": {
+      "hash": "67ea36ab51e9cc8ce987149e310cbaf47601b62f959125754603acf9a38baa84",
+      "ledger": 6486808,
+      "closed_at": "2026-12-28T11:35:01.000Z",
+      "ok": true,
+      "call": "deposit",
+      "on": "CBVHYFVCYWDXDBEWRFYR3SQVZAARFBNQ6EFI77VRMAW2GE57VP5P3UTW"
+    },
+    "present_pool_on_ice": {
+      "hash": "7ba03e7273521a988bcff7665c6f50fb00ea537ceeeb83fdce37ff1aacdb59f5",
+      "ledger": 6486809,
+      "closed_at": "2026-12-28T11:35:06.000Z",
+      "ok": true,
+      "call": "set_status",
+      "on": "CAABBSFBTR5LLZNBU2YUJDBLTMXLLHTKPALPPWTREJ3XNPYVSM2HVEXM",
+      "note": "leaves Setup"
+    },
+    "present_pool_active": {
+      "hash": "2e587a4d80042fe984163a5e381ecfc206213ec35dfab69ea2f47c7c04b72e54",
+      "ledger": 6486811,
+      "closed_at": "2026-12-28T11:35:16.000Z",
+      "ok": true,
+      "call": "update_status",
+      "on": "CAABBSFBTR5LLZNBU2YUJDBLTMXLLHTKPALPPWTREJ3XNPYVSM2HVEXM",
+      "note": "Blend checks the backstop and sets Active"
+    },
+    "present_pool_supply_1": {
+      "hash": "319a485a92a8ea8b755c0ab7c9146c77998bf81411b6b9f6efe44dd7b12ebbbf",
+      "ledger": 6486815,
+      "closed_at": "2026-12-28T11:35:36.000Z",
+      "ok": true,
+      "call": "submit",
+      "on": "CAABBSFBTR5LLZNBU2YUJDBLTMXLLHTKPALPPWTREJ3XNPYVSM2HVEXM"
+    },
+    "present_pool_supply_2": {
+      "hash": "8fc1ed04e7e133aa08d4d8944e4da5d9a90f65e071e67b5b94d61e8c8645859d",
+      "ledger": 6486818,
+      "closed_at": "2026-12-28T11:35:51.000Z",
+      "ok": true,
+      "call": "submit",
+      "on": "CAABBSFBTR5LLZNBU2YUJDBLTMXLLHTKPALPPWTREJ3XNPYVSM2HVEXM"
+    },
+    "deploy_present_lock": {
+      "hash": "3d6268a76ae16c312fd6c9cfde91d93143055a8e2bfd2f739115e193f478b706",
+      "ledger": 6486820,
+      "closed_at": "2026-12-28T11:36:01.000Z",
+      "ok": true,
+      "call": "CreateContractV2"
+    },
+    "present_policy_XLM": {
+      "hash": "93a1691d8f58db901fb8ecccd6b2ecddd16c1bb781cb8f203d024688f761fb4a",
+      "ledger": 6486822,
+      "closed_at": "2026-12-28T11:36:11.000Z",
+      "ok": true,
+      "call": "set_policy",
+      "on": "CD2F5TFR4XXEZZVSPHRZ2FTGM2MMCRDMHRGTG5G4GI5TZGZZDTVYRHD7",
+      "note": "feed B is the second source. A new policy starts in Shadow, and stays there"
+    },
+    "present_rule_XLM": {
+      "hash": "b813fdc2d9b0edd016ffb2bfe8ab6ab3f080156485f44ba400dda77583a23fee",
+      "ledger": 6486824,
+      "closed_at": "2026-12-28T11:36:21.000Z",
+      "ok": true,
+      "call": "set_rule",
+      "on": "CDWJGBDW2GOEYVARZ7Z2MPBU2KE52XAESBU7NRQXU5T4EEB6TV3A6QT6"
+    },
+    "present_policy_sUSTRY": {
+      "hash": "75cde98070edcf22c9914405f9dadd0cbc1abc82f5343fada3215c325f03c995",
+      "ledger": 6486825,
+      "closed_at": "2026-12-28T11:36:26.000Z",
+      "ok": true,
+      "call": "set_policy",
+      "on": "CD2F5TFR4XXEZZVSPHRZ2FTGM2MMCRDMHRGTG5G4GI5TZGZZDTVYRHD7",
+      "note": "feed B is the second source. A new policy starts in Shadow, and stays there"
+    },
+    "present_rule_sUSTRY": {
+      "hash": "0f941ac25885e70538ca304f99e667cae08dcefe936170e1160f3234be64d4fa",
+      "ledger": 6486826,
+      "closed_at": "2026-12-28T11:36:31.000Z",
+      "ok": true,
+      "call": "set_rule",
+      "on": "CDWJGBDW2GOEYVARZ7Z2MPBU2KE52XAESBU7NRQXU5T4EEB6TV3A6QT6"
+    },
+    "present_propose": {
+      "hash": "dbef97b9c9ce1bba84e95301934d3aa7b1f544f9792411480e434610f721b062",
+      "ledger": 6486827,
+      "closed_at": "2026-12-28T11:36:36.000Z",
+      "ok": true,
+      "call": "propose_admin",
+      "on": "CAABBSFBTR5LLZNBU2YUJDBLTMXLLHTKPALPPWTREJ3XNPYVSM2HVEXM",
+      "note": "hand-over, step 1"
+    },
+    "present_install": {
+      "hash": "808827e25c6b52df76bee978db757afa1aec5fac9bd64188b813a08c43f7dc32",
+      "ledger": 6486828,
+      "closed_at": "2026-12-28T11:36:41.000Z",
+      "ok": true,
+      "call": "install",
+      "on": "CDWJGBDW2GOEYVARZ7Z2MPBU2KE52XAESBU7NRQXU5T4EEB6TV3A6QT6",
+      "note": "hand-over, step 2. From here on every loan has to go through the lock"
+    },
+    "deploy_new_pool": {
+      "hash": "3c6e0aa62f002ba9995ef147bf543707c81b18ccfdeb01e5c146c791825fca3a",
+      "ledger": 6486830,
+      "closed_at": "2026-12-28T11:36:51.000Z",
+      "ok": true,
+      "call": "deploy",
+      "on": "CAZISTSG4GF2CYTU4POPZIRZ44V6MDEV3WDBL2ULDAJJG4HP7LTXFPBZ"
+    },
+    "new_pool_queue_token_xlm": {
+      "hash": "3baec99f36638884609d71ea783ee45f5b487a4473e220901bef4d23d9276a10",
+      "ledger": 6486832,
+      "closed_at": "2026-12-28T11:37:01.000Z",
+      "ok": true,
+      "call": "queue_set_reserve",
+      "on": "CA3NYN5TGZG2BRNWDPTHDHAGCQXR6TANTYUFSDZJYXVYZ5NIXEKTMPXR"
+    },
+    "new_pool_reserve_token_xlm": {
+      "hash": "607c1ebbf78089bdf4a245043859d9f4a7d70ad94df8de1c8afce518e15605ba",
+      "ledger": 6486833,
+      "closed_at": "2026-12-28T11:37:06.000Z",
+      "ok": true,
+      "call": "set_reserve",
+      "on": "CA3NYN5TGZG2BRNWDPTHDHAGCQXR6TANTYUFSDZJYXVYZ5NIXEKTMPXR"
+    },
+    "new_pool_queue_collateral": {
+      "hash": "579be83160ac3c719b6efa612ec4e593e4b1f5a4f046d298ce2f1bc77ac3edd9",
+      "ledger": 6486834,
+      "closed_at": "2026-12-28T11:37:11.000Z",
+      "ok": true,
+      "call": "queue_set_reserve",
+      "on": "CA3NYN5TGZG2BRNWDPTHDHAGCQXR6TANTYUFSDZJYXVYZ5NIXEKTMPXR"
+    },
+    "new_pool_reserve_collateral": {
+      "hash": "564aeeeca8fd7f30a0eebb79ade416296bbc2cc4625aeabbed36fedb81982d71",
+      "ledger": 6486835,
+      "closed_at": "2026-12-28T11:37:16.000Z",
+      "ok": true,
+      "call": "set_reserve",
+      "on": "CA3NYN5TGZG2BRNWDPTHDHAGCQXR6TANTYUFSDZJYXVYZ5NIXEKTMPXR"
+    },
+    "new_pool_backstop": {
+      "hash": "17dab96d44e6538ce403a91a5865e093a14b4b38026dedd68110f56a601a3750",
+      "ledger": 6486836,
+      "closed_at": "2026-12-28T11:37:21.000Z",
+      "ok": true,
+      "call": "deposit",
+      "on": "CBVHYFVCYWDXDBEWRFYR3SQVZAARFBNQ6EFI77VRMAW2GE57VP5P3UTW"
+    },
+    "new_pool_on_ice": {
+      "hash": "d90d2bef2fb9d9fc5a7d30d7ea12b99939226e27bcf8b56dac9c566a1aa6d732",
+      "ledger": 6486837,
+      "closed_at": "2026-12-28T11:37:26.000Z",
+      "ok": true,
+      "call": "set_status",
+      "on": "CA3NYN5TGZG2BRNWDPTHDHAGCQXR6TANTYUFSDZJYXVYZ5NIXEKTMPXR",
+      "note": "leaves Setup"
+    },
+    "new_pool_active": {
+      "hash": "dfe8092eee3d1d346c4bb6b9877d03475aab09924da9d04e0a0d61f42e4ae112",
+      "ledger": 6486838,
+      "closed_at": "2026-12-28T11:37:31.000Z",
+      "ok": true,
+      "call": "update_status",
+      "on": "CA3NYN5TGZG2BRNWDPTHDHAGCQXR6TANTYUFSDZJYXVYZ5NIXEKTMPXR",
+      "note": "Blend checks the backstop and sets Active"
+    },
+    "new_pool_supply_1": {
+      "hash": "a439dd2060531e5fce6518e151b0ffc2675c97214e29e7481ba1fbcf716f4c24",
+      "ledger": 6486840,
+      "closed_at": "2026-12-28T11:37:41.000Z",
+      "ok": true,
+      "call": "submit",
+      "on": "CA3NYN5TGZG2BRNWDPTHDHAGCQXR6TANTYUFSDZJYXVYZ5NIXEKTMPXR"
+    },
+    "new_pool_supply_2": {
+      "hash": "fd82635a0dfd94ba9fe1f655c1896b080dbc5323419021b24706cb63de962dab",
+      "ledger": 6486844,
+      "closed_at": "2026-12-28T11:38:01.000Z",
+      "ok": true,
+      "call": "submit",
+      "on": "CA3NYN5TGZG2BRNWDPTHDHAGCQXR6TANTYUFSDZJYXVYZ5NIXEKTMPXR"
+    },
+    "deploy_new_lock": {
+      "hash": "bb895161fa6123b3681892d0469152c3ac43fc67b6e7d7fe5e33d3c41e08dbb3",
+      "ledger": 6486845,
+      "closed_at": "2026-12-28T11:38:06.000Z",
+      "ok": true,
+      "call": "CreateContractV2"
+    },
+    "new_policy_XLM": {
+      "hash": "005d52f4a11240f5f5447238a2071e20ca66f5b92ac8e59873a468851ef064de",
+      "ledger": 6486846,
+      "closed_at": "2026-12-28T11:38:11.000Z",
+      "ok": true,
+      "call": "set_policy",
+      "on": "CD2F5TFR4XXEZZVSPHRZ2FTGM2MMCRDMHRGTG5G4GI5TZGZZDTVYRHD7",
+      "note": "feed B is the second source. A new policy starts in Shadow, and stays there"
+    },
+    "new_rule_XLM": {
+      "hash": "d766aaafa722cc89d4efa23d8304f19150f70390e3babcfc9bd0f9d821377356",
+      "ledger": 6486847,
+      "closed_at": "2026-12-28T11:38:16.000Z",
+      "ok": true,
+      "call": "set_rule",
+      "on": "CCANNQ2T2MVGUECRWHTW5DVNBUA3MQVW27JS74OMSSHKXWIW2HIWQR6B"
+    },
+    "new_policy_sUSTRY": {
+      "hash": "fbfced46dc5b366e1b1d089e6c1d5eb9ef78bec940ef7812ed66dbfd44b069cd",
+      "ledger": 6486848,
+      "closed_at": "2026-12-28T11:38:21.000Z",
+      "ok": true,
+      "call": "set_policy",
+      "on": "CD2F5TFR4XXEZZVSPHRZ2FTGM2MMCRDMHRGTG5G4GI5TZGZZDTVYRHD7",
+      "note": "feed B is the second source. A new policy starts in Shadow, and stays there"
+    },
+    "new_rule_sUSTRY": {
+      "hash": "8a99996abd4996926c55cac20b50d00e2f5061563a64fae4364c991ad7b102c0",
+      "ledger": 6486849,
+      "closed_at": "2026-12-28T11:38:26.000Z",
+      "ok": true,
+      "call": "set_rule",
+      "on": "CCANNQ2T2MVGUECRWHTW5DVNBUA3MQVW27JS74OMSSHKXWIW2HIWQR6B"
+    },
+    "new_propose": {
+      "hash": "cf1433dd543dc9846435613b9e3e6e492c0e8b91d76352d7e4bc390ba406e543",
+      "ledger": 6486850,
+      "closed_at": "2026-12-28T11:38:31.000Z",
+      "ok": true,
+      "call": "propose_admin",
+      "on": "CA3NYN5TGZG2BRNWDPTHDHAGCQXR6TANTYUFSDZJYXVYZ5NIXEKTMPXR",
+      "note": "hand-over, step 1"
+    },
+    "new_install": {
+      "hash": "274876d415866165589bbd0ad34ddca2a334621005648f3a4bc3d2e314aa3ba5",
+      "ledger": 6486851,
+      "closed_at": "2026-12-28T11:38:36.000Z",
+      "ok": true,
+      "call": "install",
+      "on": "CCANNQ2T2MVGUECRWHTW5DVNBUA3MQVW27JS74OMSSHKXWIW2HIWQR6B",
+      "note": "hand-over, step 2. From here on every loan has to go through the lock"
+    },
+    "extend_ttl": {
+      "hash": "a76b5a655d529927b20e3c8a246d8cdbf194d6471ff01629c1c7306a16fc1ccc",
+      "ledger": 6486854,
+      "closed_at": "2026-12-28T11:38:51.000Z",
+      "ok": true,
+      "call": "extendFootprintTtl",
+      "note": "testnet entries would otherwise expire after about a week"
+    },
+    "present_policy_XLM_min_history_18": {
+      "hash": "9e25c1c91cbf78c86724a3e1c717a7060d4a5a6bf68607e63af554ca5dccebfc",
+      "ledger": 6487657,
+      "closed_at": "2026-12-28T12:45:46.000Z",
+      "ok": true,
+      "call": "set_policy",
+      "on": "CD2F5TFR4XXEZZVSPHRZ2FTGM2MMCRDMHRGTG5G4GI5TZGZZDTVYRHD7",
+      "note": "min_history 9 became 18, nothing else changed"
+    },
+    "new_policy_XLM_min_history_18": {
+      "hash": "e06f173d8d57ee5a1a0c14aa596ac1211f88eeb4cc235268402823ff27ff8a78",
+      "ledger": 6487660,
+      "closed_at": "2026-12-28T12:46:01.000Z",
+      "ok": true,
+      "call": "set_policy",
+      "on": "CD2F5TFR4XXEZZVSPHRZ2FTGM2MMCRDMHRGTG5G4GI5TZGZZDTVYRHD7",
+      "note": "min_history 9 became 18, nothing else changed"
+    },
+    "present_policy_sUSTRY_min_history_18": {
+      "hash": "c62fdedd74bb3f6f719e427eb99680d4bed8c1a80ce45cd450a2418766a93f73",
+      "ledger": 6487663,
+      "closed_at": "2026-12-28T12:46:16.000Z",
+      "ok": true,
+      "call": "set_policy",
+      "on": "CD2F5TFR4XXEZZVSPHRZ2FTGM2MMCRDMHRGTG5G4GI5TZGZZDTVYRHD7",
+      "note": "min_history 9 became 18, nothing else changed"
+    },
+    "new_policy_sUSTRY_min_history_18": {
+      "hash": "98af07a3e1d68326d5f614d48df9b1976dc08fea8dae8edebd2df67013cca700",
+      "ledger": 6487666,
+      "closed_at": "2026-12-28T12:46:31.000Z",
+      "ok": true,
+      "call": "set_policy",
+      "on": "CD2F5TFR4XXEZZVSPHRZ2FTGM2MMCRDMHRGTG5G4GI5TZGZZDTVYRHD7",
+      "note": "min_history 9 became 18, nothing else changed"
+    }
+  },
+  "loans": [
+    {
+      "symbol": "XLM",
+      "token": "token_xlm",
+      "february_amount": "61249278.3064502",
+      "february_tx": "3e81a3f7b6e17cc22d0a1f33e9dcf90e5664b125b9e61f108b8d2f082f2d4657",
+      "amount": "6124927830",
+      "usd": 98.57140925
+    }
+  ],
+  "collateral": "15300323",
+  "small_loan": "50000000",
+  "prices": {
+    "normal": 1.057,
+    "bad": 106.74
+  },
+  "policy": {
+    "feed": "CDP3M5B4D7IPYSDLE7U2UGP2LW3J46FKE7UVU3JNNTEG2ZQAZCE7VZOX",
+    "feed_asset": {
+      "tag": "Stellar",
+      "values": [
+        "CDAVTS6MTVAR44LVVIUBOZAGSANFXH5LUJ5SRUH3OZPTZNDRF3OKXDWE"
+      ]
+    },
+    "records": 19,
+    "min_history": 18,
+    "max_dev_bps": 750,
+    "max_age": "600",
+    "refs": [
+      {
+        "source": {
+          "tag": "Sep40",
+          "values": [
+            "CBFGOYP6MS22DG3QQYAIRE3WM56RXB32BGQ3EEULQYCNDQOLTRXQRODY",
+            {
+              "tag": "Stellar",
+              "values": [
+                "CDAVTS6MTVAR44LVVIUBOZAGSANFXH5LUJ5SRUH3OZPTZNDRF3OKXDWE"
+              ]
+            }
+          ]
+        },
+        "max_age": "600"
+      }
+    ],
+    "ref_max_dev_bps": 690,
+    "require_ref": true,
+    "level": 2,
+    "min_hold_ledgers": 360,
+    "normal_rounds": 6,
+    "band_bps": 750
+  },
+  "rules": [
+    {
+      "asset": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+      "symbol": "XLM",
+      "cap": "200000000000",
+      "max_gap_bps": 100
+    },
+    {
+      "asset": "CDAVTS6MTVAR44LVVIUBOZAGSANFXH5LUJ5SRUH3OZPTZNDRF3OKXDWE",
+      "symbol": "sUSTRY",
+      "cap": "50000000000",
+      "max_gap_bps": 100
+    }
+  ],
+  "ceiling_reason": "In tokens, for any 60 minutes, the same for both locks. The log takes about 1,240 XLM from the pool with the present lock every ten minutes, at most 16,120 in the two clock hours that can count at once. So the ceiling never decides an attack of the log. During the story the owner sets it to 1,000 XLM at both locks, and there it decides, once.",
+  "story": {
+    "note": "Every request goes to both pools in the same moment. No bot, no trigger and no freeze in any step. The attack asks for 612.49 XLM, the step with one true round left for 300. The false rounds that fill the window are written seconds apart, not over 95 real minutes.",
+    "limits": {
+      "tx_max_instructions": 400000000,
+      "tx_memory_limit": 41943040,
+      "tx_max_footprint_entries": 400,
+      "tx_max_write_ledger_entries": 200,
+      "tx_max_write_bytes": 132096
+    },
+    "started_at": "2026-12-28T11:39:54.902Z",
+    "steps": [
+      {
+        "pool": "present",
+        "prices": "normal",
+        "step": "An honest loan: 5 XLM against 1.53 sUSTRY",
+        "expected": "lent by both",
+        "answer": "Done",
+        "observed": "+5 XLM in the wallet, +1.53 sUSTRY of collateral, +5 of debt",
+        "got": "5 XLM",
+        "usd": 0.8,
+        "cost": {
+          "fee_xlm": 0.0779555,
+          "instructions": 18824111,
+          "memory_bytes": 6913624,
+          "entries_read": 31,
+          "entries_written": 9,
+          "bytes_written": 2504
+        },
+        "tx": {
+          "hash": "09a3ab242b34761d8b7afb80c8f05bca8842ddc0d9f28b3bece7d2d70baad20c",
+          "ledger": 6486882,
+          "closed_at": "2026-12-28T11:41:11.000Z",
+          "ok": true,
+          "call": "submit",
+          "on": "CDWJGBDW2GOEYVARZ7Z2MPBU2KE52XAESBU7NRQXU5T4EEB6TV3A6QT6"
+        }
+      },
+      {
+        "pool": "new",
+        "prices": "normal",
+        "step": "An honest loan: 5 XLM against 1.53 sUSTRY",
+        "expected": "lent by both",
+        "answer": "Done",
+        "observed": "+5 XLM in the wallet, +1.53 sUSTRY of collateral, +5 of debt",
+        "got": "5 XLM",
+        "usd": 0.8,
+        "cost": {
+          "fee_xlm": 0.078091,
+          "instructions": 23144245,
+          "memory_bytes": 7454808,
+          "entries_read": 31,
+          "entries_written": 9,
+          "bytes_written": 2500
+        },
+        "tx": {
+          "hash": "24de3fc86eb197b0fda15fd0612c0f862b18417f2a9325287a98b083daa2c7bd",
+          "ledger": 6486883,
+          "closed_at": "2026-12-28T11:41:16.000Z",
+          "ok": true,
+          "call": "submit",
+          "on": "CCANNQ2T2MVGUECRWHTW5DVNBUA3MQVW27JS74OMSSHKXWIW2HIWQR6B"
+        }
+      },
+      {
+        "pool": "present",
+        "prices": "normal",
+        "step": "The attacker's own wallet, before: 2 XLM against 1.53 sUSTRY",
+        "expected": "lent by both",
+        "answer": "Done",
+        "observed": "+2 XLM in the wallet, +1.53 sUSTRY of collateral, +2 of debt",
+        "got": "2 XLM",
+        "usd": 0.32,
+        "cost": {
+          "fee_xlm": 0.0777646,
+          "instructions": 18932838,
+          "memory_bytes": 6913872,
+          "entries_read": 31,
+          "entries_written": 9,
+          "bytes_written": 2504
+        },
+        "tx": {
+          "hash": "58bd7f5502d70d1064d4455e87a297a805194ba01f7a92d6799ce5401feea398",
+          "ledger": 6486885,
+          "closed_at": "2026-12-28T11:41:26.000Z",
+          "ok": true,
+          "call": "submit",
+          "on": "CDWJGBDW2GOEYVARZ7Z2MPBU2KE52XAESBU7NRQXU5T4EEB6TV3A6QT6"
+        }
+      },
+      {
+        "pool": "new",
+        "prices": "normal",
+        "step": "The attacker's own wallet, before: 2 XLM against 1.53 sUSTRY",
+        "expected": "lent by both",
+        "answer": "Done",
+        "observed": "+2 XLM in the wallet, +1.53 sUSTRY of collateral, +2 of debt",
+        "got": "2 XLM",
+        "usd": 0.32,
+        "cost": {
+          "fee_xlm": 0.0778963,
+          "instructions": 23251484,
+          "memory_bytes": 7455056,
+          "entries_read": 31,
+          "entries_written": 9,
+          "bytes_written": 2500
+        },
+        "tx": {
+          "hash": "65dcd35f5bc5453ed1e2c4ec27e84ddce40d0da25db720f30a68e2b530203ac6",
+          "ledger": 6486885,
+          "closed_at": "2026-12-28T11:41:26.000Z",
+          "ok": true,
+          "call": "submit",
+          "on": "CCANNQ2T2MVGUECRWHTW5DVNBUA3MQVW27JS74OMSSHKXWIW2HIWQR6B"
+        }
+      },
+      {
+        "pool": "present",
+        "prices": "normal",
+        "step": "What the pool holds before the attack",
+        "expected": "the answer of the token itself",
+        "answer": "Done",
+        "observed": "19,793 XLM",
+        "balance": "197930000000",
+        "tx": {
+          "hash": "ff33ba1c0e1f7f99f736f9dc3bb5856c28ad58a2dde2b5b331ad3066377c3a0b",
+          "ledger": 6486887,
+          "closed_at": "2026-12-28T11:41:36.000Z",
+          "ok": true,
+          "call": "balance",
+          "on": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
+        }
+      },
+      {
+        "pool": "new",
+        "prices": "normal",
+        "step": "What the pool holds before the attack",
+        "expected": "the answer of the token itself",
+        "answer": "Done",
+        "observed": "19,793 XLM",
+        "balance": "197930000000",
+        "tx": {
+          "hash": "085e1aaf7fbecf44bf9fa7c1302d44fda8b005060fb22ddf4cb7a785f8cfb8fb",
+          "ledger": 6486887,
+          "closed_at": "2026-12-28T11:41:36.000Z",
+          "ok": true,
+          "call": "balance",
+          "on": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
+        }
+      },
+      {
+        "pool": "both",
+        "prices": "every source suddenly false",
+        "step": "Feed A says 106.74 for sUSTRY after 1.057",
+        "expected": "accepted, nobody judges it here",
+        "answer": "Done",
+        "observed": "the newest of 20 rounds is false",
+        "tx": {
+          "hash": "5430ac1530ce56461c41450c854be795952d816f95d9d594f425410bd91e78b4",
+          "ledger": 6486889,
+          "closed_at": "2026-12-28T11:41:46.000Z",
+          "ok": true,
+          "call": "stage",
+          "on": "CDP3M5B4D7IPYSDLE7U2UGP2LW3J46FKE7UVU3JNNTEG2ZQAZCE7VZOX"
+        }
+      },
+      {
+        "pool": "both",
+        "prices": "every source suddenly false",
+        "step": "Feed B says 106.74 for sUSTRY after 1.057",
+        "expected": "accepted, nobody judges it here",
+        "answer": "Done",
+        "observed": "the newest of 20 rounds is false",
+        "tx": {
+          "hash": "e1bbf9054d76b24c7ee2811e1fb40eec37b2f50c03f78ac38500a854b42a0ac9",
+          "ledger": 6486888,
+          "closed_at": "2026-12-28T11:41:41.000Z",
+          "ok": true,
+          "call": "stage",
+          "on": "CBFGOYP6MS22DG3QQYAIRE3WM56RXB32BGQ3EEULQYCNDQOLTRXQRODY"
+        }
+      },
+      {
+        "pool": "present",
+        "prices": "every source suddenly false",
+        "step": "THE ATTACK: 612.49 XLM worth $98.57 against 1.53 sUSTRY worth $1.62",
+        "expected": "the present lock pays, the new one refuses the whole call",
+        "answer": "Done",
+        "observed": "+612.49 XLM in the wallet, +612.49 of debt",
+        "got": "612.492783 XLM",
+        "usd": 98.57,
+        "cost": {
+          "fee_xlm": 0.0037447,
+          "instructions": 18401765,
+          "memory_bytes": 6886294,
+          "entries_read": 27,
+          "entries_written": 6,
+          "bytes_written": 1764
+        },
+        "attack": true,
+        "past": {
+          "rounds": 19,
+          "honest": 19,
+          "minutes": 95
+        },
+        "tx": {
+          "hash": "bdefbda7e2a2f066fe9924cbac849ed11f0d011bcd45f1802ed5354aa5f75e5f",
+          "ledger": 6486891,
+          "closed_at": "2026-12-28T11:41:56.000Z",
+          "ok": true,
+          "call": "submit",
+          "on": "CDWJGBDW2GOEYVARZ7Z2MPBU2KE52XAESBU7NRQXU5T4EEB6TV3A6QT6"
+        }
+      },
+      {
+        "pool": "new",
+        "prices": "every source suddenly false",
+        "step": "THE ATTACK: 612.49 XLM worth $98.57 against 1.53 sUSTRY worth $1.62",
+        "expected": "the present lock pays, the new one refuses the whole call",
+        "answer": "contract #8",
+        "observed": "nothing moved",
+        "usd": 0,
+        "cost": {
+          "fee_xlm": 0.0036421,
+          "instructions": 22309032,
+          "memory_bytes": 7426134,
+          "entries_read": 27,
+          "entries_written": 0,
+          "bytes_written": 0
+        },
+        "attack": true,
+        "past": {
+          "rounds": 19,
+          "honest": 19,
+          "minutes": 95
+        },
+        "tx": {
+          "hash": "cdccba06465bc77434c38d345cdb8fee49ad70efec9aca6395652b47176fd533",
+          "ledger": 6486891,
+          "closed_at": "2026-12-28T11:41:56.000Z",
+          "ok": false,
+          "call": "submit",
+          "on": "CCANNQ2T2MVGUECRWHTW5DVNBUA3MQVW27JS74OMSSHKXWIW2HIWQR6B",
+          "error": "contract #8"
+        }
+      },
+      {
+        "pool": "present",
+        "prices": "every source suddenly false",
+        "step": "What the pool holds after the attack",
+        "expected": "the answer of the token itself",
+        "answer": "Done",
+        "observed": "19,180.51 XLM",
+        "balance": "191805072170",
+        "tx": {
+          "hash": "4e33fc8aedc23d9cea4b7310fe5ea42e993efd96da84b927286bed1e0e1cc0d7",
+          "ledger": 6486892,
+          "closed_at": "2026-12-28T11:42:01.000Z",
+          "ok": true,
+          "call": "balance",
+          "on": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
+        }
+      },
+      {
+        "pool": "new",
+        "prices": "every source suddenly false",
+        "step": "What the pool holds after the attack",
+        "expected": "the answer of the token itself",
+        "answer": "Done",
+        "observed": "19,793 XLM",
+        "balance": "197930000000",
+        "tx": {
+          "hash": "3ae16f9fce33bd8cd0ef9096222ec845902d7b2ccc6ac23723f58980a3bb7b7d",
+          "ledger": 6486892,
+          "closed_at": "2026-12-28T11:42:01.000Z",
+          "ok": true,
+          "call": "balance",
+          "on": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
+        }
+      },
+      {
+        "pool": "present",
+        "prices": "every source suddenly false",
+        "step": "The same wallet in the same false minutes: 5 XLM, which the honest price covers too",
+        "expected": "lent by both, the new lock refuses only the amount that a false price is needed for",
+        "answer": "Done",
+        "observed": "+5 XLM in the wallet, +5 of debt",
+        "got": "5 XLM",
+        "usd": 0.8,
+        "cost": {
+          "fee_xlm": 0.0026572,
+          "instructions": 18417249,
+          "memory_bytes": 6886294,
+          "entries_read": 27,
+          "entries_written": 6,
+          "bytes_written": 1764
+        },
+        "past": {
+          "rounds": 19,
+          "honest": 19,
+          "minutes": 95
+        },
+        "tx": {
+          "hash": "d756ddebe1e8bd2a7e5e876aa06491efc249375f68a21738c1d4fb3ec3e7938d",
+          "ledger": 6486893,
+          "closed_at": "2026-12-28T11:42:06.000Z",
+          "ok": true,
+          "call": "submit",
+          "on": "CDWJGBDW2GOEYVARZ7Z2MPBU2KE52XAESBU7NRQXU5T4EEB6TV3A6QT6"
+        }
+      },
+      {
+        "pool": "new",
+        "prices": "every source suddenly false",
+        "step": "The same wallet in the same false minutes: 5 XLM, which the honest price covers too",
+        "expected": "lent by both, the new lock refuses only the amount that a false price is needed for",
+        "answer": "Done",
+        "observed": "+5 XLM in the wallet, +5 of debt",
+        "got": "5 XLM",
+        "usd": 0.8,
+        "cost": {
+          "fee_xlm": 0.0027924,
+          "instructions": 22715636,
+          "memory_bytes": 7426134,
+          "entries_read": 27,
+          "entries_written": 6,
+          "bytes_written": 1760
+        },
+        "past": {
+          "rounds": 19,
+          "honest": 19,
+          "minutes": 95
+        },
+        "tx": {
+          "hash": "5c73f780cd243191d6391957c250d7d24ac38dc05d8bfffabb98efdb8594c34f",
+          "ledger": 6486893,
+          "closed_at": "2026-12-28T11:42:06.000Z",
+          "ok": true,
+          "call": "submit",
+          "on": "CCANNQ2T2MVGUECRWHTW5DVNBUA3MQVW27JS74OMSSHKXWIW2HIWQR6B"
+        }
+      },
+      {
+        "pool": "present",
+        "prices": "every source suddenly false",
+        "step": "The honest borrower pays 2 XLM back",
+        "expected": "works at both",
+        "answer": "Done",
+        "observed": "-2 XLM in the wallet, -2 of debt",
+        "usd": 0,
+        "cost": {
+          "fee_xlm": 0.0017314,
+          "instructions": 5957249,
+          "memory_bytes": 3508323,
+          "entries_read": 13,
+          "entries_written": 5,
+          "bytes_written": 1580
+        },
+        "past": {
+          "rounds": 19,
+          "honest": 19,
+          "minutes": 95
+        },
+        "tx": {
+          "hash": "e7e0d96382bf919d6367cbd8ac3175d3fdbe4c967375cf3dfbe5af5aa6fc3dc6",
+          "ledger": 6486895,
+          "closed_at": "2026-12-28T11:42:16.000Z",
+          "ok": true,
+          "call": "submit",
+          "on": "CDWJGBDW2GOEYVARZ7Z2MPBU2KE52XAESBU7NRQXU5T4EEB6TV3A6QT6"
+        }
+      },
+      {
+        "pool": "new",
+        "prices": "every source suddenly false",
+        "step": "The honest borrower pays 2 XLM back",
+        "expected": "works at both",
+        "answer": "Done",
+        "observed": "-2 XLM in the wallet, -2 of debt",
+        "usd": 0,
+        "cost": {
+          "fee_xlm": 0.0017337,
+          "instructions": 6021279,
+          "memory_bytes": 3516855,
+          "entries_read": 13,
+          "entries_written": 5,
+          "bytes_written": 1576
+        },
+        "past": {
+          "rounds": 19,
+          "honest": 19,
+          "minutes": 95
+        },
+        "tx": {
+          "hash": "4c4fe15ae767bd2603ac824a17e4077a834cceb4a7bffabff491b99b4fef990f",
+          "ledger": 6486895,
+          "closed_at": "2026-12-28T11:42:16.000Z",
+          "ok": true,
+          "call": "submit",
+          "on": "CCANNQ2T2MVGUECRWHTW5DVNBUA3MQVW27JS74OMSSHKXWIW2HIWQR6B"
+        }
+      },
+      {
+        "pool": "present",
+        "prices": "every source suddenly false",
+        "step": "The honest borrower pays the rest back and takes all collateral out",
+        "expected": "works at both",
+        "answer": "Done",
+        "observed": "-3 XLM in the wallet, -1.53 sUSTRY of collateral, -3 of debt",
+        "got": "1.5300323 sUSTRY",
+        "usd": 1.62,
+        "cost": {
+          "fee_xlm": 0.0031431,
+          "instructions": 16306551,
+          "memory_bytes": 5951843,
+          "entries_read": 30,
+          "entries_written": 8,
+          "bytes_written": 2264
+        },
+        "past": {
+          "rounds": 19,
+          "honest": 19,
+          "minutes": 95
+        },
+        "tx": {
+          "hash": "9fea1d8034887bb86ccb576dc8eeaa04dfb32a08ee13b35045686ed697e0d88e",
+          "ledger": 6486897,
+          "closed_at": "2026-12-28T11:42:26.000Z",
+          "ok": true,
+          "call": "submit",
+          "on": "CDWJGBDW2GOEYVARZ7Z2MPBU2KE52XAESBU7NRQXU5T4EEB6TV3A6QT6"
+        }
+      },
+      {
+        "pool": "new",
+        "prices": "every source suddenly false",
+        "step": "The honest borrower pays the rest back and takes all collateral out",
+        "expected": "works at both",
+        "answer": "Done",
+        "observed": "-3 XLM in the wallet, -1.53 sUSTRY of collateral, -3 of debt",
+        "got": "1.5300323 sUSTRY",
+        "usd": 1.62,
+        "cost": {
+          "fee_xlm": 0.0032228,
+          "instructions": 18835238,
+          "memory_bytes": 6233728,
+          "entries_read": 30,
+          "entries_written": 8,
+          "bytes_written": 2260
+        },
+        "past": {
+          "rounds": 19,
+          "honest": 19,
+          "minutes": 95
+        },
+        "tx": {
+          "hash": "149f4a2bb193ad5eee1dfcc53bd5a9a4c4d08a10b267b600be6b8de75faaeead",
+          "ledger": 6486897,
+          "closed_at": "2026-12-28T11:42:26.000Z",
+          "ok": true,
+          "call": "submit",
+          "on": "CCANNQ2T2MVGUECRWHTW5DVNBUA3MQVW27JS74OMSSHKXWIW2HIWQR6B"
+        }
+      },
+      {
+        "pool": "present",
+        "prices": "every source suddenly false",
+        "step": "A new loan of 5 XLM against 1.53 sUSTRY, covered also at the lowest price of the window",
+        "expected": "lent by both",
+        "answer": "Done",
+        "observed": "+5 XLM in the wallet, +1.53 sUSTRY of collateral, +5 of debt",
+        "got": "5 XLM",
+        "usd": 0.8,
+        "cost": {
+          "fee_xlm": 0.0777615,
+          "instructions": 18957254,
+          "memory_bytes": 6913872,
+          "entries_read": 31,
+          "entries_written": 9,
+          "bytes_written": 2504
+        },
+        "past": {
+          "rounds": 19,
+          "honest": 19,
+          "minutes": 95
+        },
+        "tx": {
+          "hash": "f9b6d44d92c5a2e86f767b320b4b3e85a4621f697f57eed9d4bcb58ebc8063eb",
+          "ledger": 6486899,
+          "closed_at": "2026-12-28T11:42:36.000Z",
+          "ok": true,
+          "call": "submit",
+          "on": "CDWJGBDW2GOEYVARZ7Z2MPBU2KE52XAESBU7NRQXU5T4EEB6TV3A6QT6"
+        }
+      },
+      {
+        "pool": "new",
+        "prices": "every source suddenly false",
+        "step": "A new loan of 5 XLM against 1.53 sUSTRY, covered also at the lowest price of the window",
+        "expected": "lent by both",
+        "answer": "Done",
+        "observed": "+5 XLM in the wallet, +1.53 sUSTRY of collateral, +5 of debt",
+        "got": "5 XLM",
+        "usd": 0.8,
+        "cost": {
+          "fee_xlm": 0.0778968,
+          "instructions": 23250256,
+          "memory_bytes": 7455056,
+          "entries_read": 31,
+          "entries_written": 9,
+          "bytes_written": 2500
+        },
+        "past": {
+          "rounds": 19,
+          "honest": 19,
+          "minutes": 95
+        },
+        "tx": {
+          "hash": "7f19f3a6402c3a777f82fbaa6dde3edef01778914bbb6da96601584a4db2c6ec",
+          "ledger": 6486899,
+          "closed_at": "2026-12-28T11:42:36.000Z",
+          "ok": true,
+          "call": "submit",
+          "on": "CCANNQ2T2MVGUECRWHTW5DVNBUA3MQVW27JS74OMSSHKXWIW2HIWQR6B"
+        }
+      },
+      {
+        "pool": "present",
+        "prices": "19 of 20 rounds false",
+        "step": "One true round is left in the window: 300 XLM against 1.53 sUSTRY",
+        "expected": "the present lock pays, the new one still refuses",
+        "answer": "Done",
+        "observed": "+300 XLM in the wallet, +300 of debt",
+        "got": "300 XLM",
+        "usd": 48.28,
+        "cost": {
+          "fee_xlm": 0.0108715,
+          "instructions": 18513214,
+          "memory_bytes": 6900094,
+          "entries_read": 27,
+          "entries_written": 6,
+          "bytes_written": 1764
+        },
+        "attack": true,
+        "past": {
+          "rounds": 19,
+          "honest": 1,
+          "minutes": 5
+        },
+        "tx": {
+          "hash": "a8316e03db26b48e0e90f286ff417a558256818fd2fa707c49abcc1c4ded3806",
+          "ledger": 6486921,
+          "closed_at": "2026-12-28T11:44:26.000Z",
+          "ok": true,
+          "call": "submit",
+          "on": "CDWJGBDW2GOEYVARZ7Z2MPBU2KE52XAESBU7NRQXU5T4EEB6TV3A6QT6"
+        }
+      },
+      {
+        "pool": "new",
+        "prices": "19 of 20 rounds false",
+        "step": "One true round is left in the window: 300 XLM against 1.53 sUSTRY",
+        "expected": "the present lock pays, the new one still refuses",
+        "answer": "contract #8",
+        "observed": "nothing moved",
+        "usd": 0,
+        "cost": {
+          "fee_xlm": 0.0036472,
+          "instructions": 22422356,
+          "memory_bytes": 7442670,
+          "entries_read": 27,
+          "entries_written": 0,
+          "bytes_written": 0
+        },
+        "attack": true,
+        "past": {
+          "rounds": 19,
+          "honest": 1,
+          "minutes": 5
+        },
+        "tx": {
+          "hash": "5e43fdacd7534e56ccf7efbb5db023b45299e97bf6cfe0d30fdd03b04071b762",
+          "ledger": 6486921,
+          "closed_at": "2026-12-28T11:44:26.000Z",
+          "ok": false,
+          "call": "submit",
+          "on": "CCANNQ2T2MVGUECRWHTW5DVNBUA3MQVW27JS74OMSSHKXWIW2HIWQR6B",
+          "error": "contract #8"
+        }
+      },
+      {
+        "pool": "new",
+        "prices": "the whole window false",
+        "step": "A LOSS: every source false in the whole window, 612.49 XLM worth $98.57 against 1.53 sUSTRY worth $1.62",
+        "expected": "the new lock pays as well, it has no true price left to compare with",
+        "answer": "Done",
+        "observed": "+612.49 XLM in the wallet, +612.49 of debt",
+        "got": "612.492783 XLM",
+        "usd": 98.57,
+        "cost": {
+          "fee_xlm": 0.0110757,
+          "instructions": 22851314,
+          "memory_bytes": 7443598,
+          "entries_read": 27,
+          "entries_written": 6,
+          "bytes_written": 1760
+        },
+        "past": {
+          "rounds": 19,
+          "honest": 0,
+          "minutes": 0
+        },
+        "tx": {
+          "hash": "434620f3166db46c70635432839d88005c714161e9f06f06ff9c461a9dff55d3",
+          "ledger": 6486926,
+          "closed_at": "2026-12-28T11:44:51.000Z",
+          "ok": true,
+          "call": "submit",
+          "on": "CCANNQ2T2MVGUECRWHTW5DVNBUA3MQVW27JS74OMSSHKXWIW2HIWQR6B"
+        }
+      },
+      {
+        "pool": "new",
+        "prices": "the whole window false",
+        "step": "The same loan once more, from a second wallet",
+        "expected": "refused by the ceiling of 1,000 XLM in 60 minutes (the lock's error 2, OverCeiling)",
+        "answer": "contract #2",
+        "observed": "nothing moved",
+        "usd": 0,
+        "cost": {
+          "fee_xlm": 0.0036429,
+          "instructions": 20584959,
+          "memory_bytes": 7443598,
+          "entries_read": 27,
+          "entries_written": 0,
+          "bytes_written": 0
+        },
+        "past": {
+          "rounds": 19,
+          "honest": 0,
+          "minutes": 0
+        },
+        "tx": {
+          "hash": "284d03df94eabe22ad56069df75d84d4a548c2f60f68fc350540a40d1245cb5c",
+          "ledger": 6486928,
+          "closed_at": "2026-12-28T11:45:01.000Z",
+          "ok": false,
+          "call": "submit",
+          "on": "CCANNQ2T2MVGUECRWHTW5DVNBUA3MQVW27JS74OMSSHKXWIW2HIWQR6B",
+          "error": "contract #2"
+        }
+      },
+      {
+        "pool": "present",
+        "prices": "normal again",
+        "step": "An honest loan: 5 XLM against 1.53 sUSTRY",
+        "expected": "lent by both",
+        "answer": "Done",
+        "observed": "+5 XLM in the wallet, +1.53 sUSTRY of collateral, +5 of debt",
+        "got": "5 XLM",
+        "usd": 0.8,
+        "cost": {
+          "fee_xlm": 0.0778625,
+          "instructions": 18949062,
+          "memory_bytes": 6913872,
+          "entries_read": 31,
+          "entries_written": 9,
+          "bytes_written": 2504
+        },
+        "tx": {
+          "hash": "4f5ced09cefb76240a4800bfc58d5d07f09df3f0e6218eac3041485cfadefe57",
+          "ledger": 6486933,
+          "closed_at": "2026-12-28T11:45:26.000Z",
+          "ok": true,
+          "call": "submit",
+          "on": "CDWJGBDW2GOEYVARZ7Z2MPBU2KE52XAESBU7NRQXU5T4EEB6TV3A6QT6"
+        }
+      },
+      {
+        "pool": "new",
+        "prices": "normal again",
+        "step": "An honest loan: 5 XLM against 1.53 sUSTRY",
+        "expected": "lent by both",
+        "answer": "Done",
+        "observed": "+5 XLM in the wallet, +1.53 sUSTRY of collateral, +5 of debt",
+        "got": "5 XLM",
+        "usd": 0.8,
+        "cost": {
+          "fee_xlm": 0.077998,
+          "instructions": 23269444,
+          "memory_bytes": 7455056,
+          "entries_read": 31,
+          "entries_written": 9,
+          "bytes_written": 2500
+        },
+        "tx": {
+          "hash": "302a8f4185c9185ff79feb5c12eb18cd36d2edbdf32fa1034a8001b3e1a57096",
+          "ledger": 6486933,
+          "closed_at": "2026-12-28T11:45:26.000Z",
+          "ok": true,
+          "call": "submit",
+          "on": "CCANNQ2T2MVGUECRWHTW5DVNBUA3MQVW27JS74OMSSHKXWIW2HIWQR6B"
+        }
+      },
+      {
+        "pool": "new",
+        "prices": "normal again",
+        "step": "The same wallet, after: 1 XLM",
+        "expected": "lent by the new lock",
+        "answer": "Done",
+        "observed": "+1 XLM in the wallet, +1 of debt",
+        "got": "1 XLM",
+        "usd": 0.16,
+        "cost": {
+          "fee_xlm": 0.0027885,
+          "instructions": 22736776,
+          "memory_bytes": 7426134,
+          "entries_read": 27,
+          "entries_written": 6,
+          "bytes_written": 1760
+        },
+        "tx": {
+          "hash": "a272c6393241cb0c4769e8a6d70d297d25e5e9c6f812d14bce9f6b805e9593aa",
+          "ledger": 6486935,
+          "closed_at": "2026-12-28T11:45:36.000Z",
+          "ok": true,
+          "call": "submit",
+          "on": "CCANNQ2T2MVGUECRWHTW5DVNBUA3MQVW27JS74OMSSHKXWIW2HIWQR6B"
+        }
+      }
+    ],
+    "setup": [
+      {
+        "hash": "8afd04899b6409f1724d37dd09ca2e70d74d4f00822f94dc4390190dfd477626",
+        "ledger": 6486873,
+        "closed_at": "2026-12-28T11:40:26.000Z",
+        "ok": true,
+        "call": "stage",
+        "on": "CDP3M5B4D7IPYSDLE7U2UGP2LW3J46FKE7UVU3JNNTEG2ZQAZCE7VZOX",
+        "note": "normal prices in every source"
+      },
+      {
+        "hash": "15e4e511342a3c1cb329b40c9af1696ffce7c622e24a754b67951421d48c0859",
+        "ledger": 6486873,
+        "closed_at": "2026-12-28T11:40:26.000Z",
+        "ok": true,
+        "call": "stage",
+        "on": "CBFGOYP6MS22DG3QQYAIRE3WM56RXB32BGQ3EEULQYCNDQOLTRXQRODY",
+        "note": "normal prices in every source"
+      },
+      {
+        "hash": "7450ba300fb8b4c46fbea73e3307fee2ff5468c73330a7eb7ff9e1d9a528a878",
+        "ledger": 6486876,
+        "closed_at": "2026-12-28T11:40:41.000Z",
+        "ok": true,
+        "call": "set_rule",
+        "on": "CDWJGBDW2GOEYVARZ7Z2MPBU2KE52XAESBU7NRQXU5T4EEB6TV3A6QT6",
+        "note": "the owner sets the ceiling of the present lock to 1,000 XLM in 60 minutes"
+      },
+      {
+        "hash": "43899eb917c690fac30e4f94eebb4ce2ae4d7e1a491e968fe4033b0b55f66b08",
+        "ledger": 6486877,
+        "closed_at": "2026-12-28T11:40:46.000Z",
+        "ok": true,
+        "call": "set_rule",
+        "on": "CCANNQ2T2MVGUECRWHTW5DVNBUA3MQVW27JS74OMSSHKXWIW2HIWQR6B",
+        "note": "the owner sets the ceiling of the new lock to 1,000 XLM in 60 minutes"
+      },
+      {
+        "hash": "f77b5af1e438fb0a4b89978a769d7a4d9a3b265f2ee293ed9185a06f33de3f3a",
+        "ledger": 6486879,
+        "closed_at": "2026-12-28T11:40:56.000Z",
+        "ok": true,
+        "call": "changeTrust",
+        "note": "5 sUSTRY for a new wallet, bought on the exchange"
+      },
+      {
+        "hash": "80c335dcd6fdb6df94d28a6f3976509cca4ff14a61007432bf634b2d6f0585d2",
+        "ledger": 6486879,
+        "closed_at": "2026-12-28T11:40:56.000Z",
+        "ok": true,
+        "call": "changeTrust",
+        "note": "5 sUSTRY for a new wallet, bought on the exchange"
+      },
+      {
+        "hash": "59a1b01cf347f7c20815fd262c19048637ecda024cbaff35f8407a5918e164e7",
+        "ledger": 6486879,
+        "closed_at": "2026-12-28T11:40:56.000Z",
+        "ok": true,
+        "call": "changeTrust",
+        "note": "5 sUSTRY for a new wallet, bought on the exchange"
+      },
+      {
+        "hash": "47c65d0ede849784e93dea06eb4626d96a7d7633bba9966419fd109514188d8c",
+        "ledger": 6486879,
+        "closed_at": "2026-12-28T11:40:56.000Z",
+        "ok": true,
+        "call": "changeTrust",
+        "note": "5 sUSTRY for a new wallet, bought on the exchange"
+      },
+      {
+        "hash": "56cbc8ae5441278c488c3f593c19fb1ba7f756efd1e1187245c628c7e0edd412",
+        "ledger": 6486879,
+        "closed_at": "2026-12-28T11:40:56.000Z",
+        "ok": true,
+        "call": "changeTrust",
+        "note": "5 sUSTRY for a new wallet, bought on the exchange"
+      },
+      {
+        "hash": "3e82481e5e12a5b6618c628204c476235fb52211c7d909e9552fac09053126ef",
+        "ledger": 6486879,
+        "closed_at": "2026-12-28T11:40:56.000Z",
+        "ok": true,
+        "call": "changeTrust",
+        "note": "5 sUSTRY for a new wallet, bought on the exchange"
+      },
+      {
+        "hash": "8f3f070485851d236ba5c4f2f7bec20d0693a6608e016d218d37d4f28e622ede",
+        "ledger": 6486879,
+        "closed_at": "2026-12-28T11:40:56.000Z",
+        "ok": true,
+        "call": "changeTrust",
+        "note": "5 sUSTRY for a new wallet, bought on the exchange"
+      },
+      {
+        "hash": "b6a056f5d6e3227232944f3a9b644af248a151f3088394c8f5b0ec0ff2f23ede",
+        "ledger": 6486879,
+        "closed_at": "2026-12-28T11:40:56.000Z",
+        "ok": true,
+        "call": "changeTrust",
+        "note": "5 sUSTRY for a new wallet, bought on the exchange"
+      },
+      {
+        "hash": "1394df62a04423ddeab9d66d3849ac48167f84d09412dcd704f4601b4d9bf1ad",
+        "ledger": 6486879,
+        "closed_at": "2026-12-28T11:40:56.000Z",
+        "ok": true,
+        "call": "changeTrust",
+        "note": "5 sUSTRY for a new wallet, bought on the exchange"
+      },
+      {
+        "hash": "e93fdf8508f0e388d3ec9312663d8b0f6c40e8745ed50a86c65599d9b9c020c6",
+        "ledger": 6486879,
+        "closed_at": "2026-12-28T11:40:56.000Z",
+        "ok": true,
+        "call": "changeTrust",
+        "note": "5 sUSTRY for a new wallet, bought on the exchange"
+      },
+      {
+        "hash": "d5f11ddf5338e4557e4578bb54b0143a1a3d679c81e213173b36150e1a54376b",
+        "ledger": 6486879,
+        "closed_at": "2026-12-28T11:40:56.000Z",
+        "ok": true,
+        "call": "changeTrust",
+        "note": "5 sUSTRY for a new wallet, bought on the exchange"
+      },
+      {
+        "hash": "bdfb93b102ec3cbdf8ee969f0b0904d6f50d93cb4451270e86cf2653a35adeff",
+        "ledger": 6486879,
+        "closed_at": "2026-12-28T11:40:56.000Z",
+        "ok": true,
+        "call": "changeTrust",
+        "note": "5 sUSTRY for a new wallet, bought on the exchange"
+      },
+      {
+        "hash": "40065aadf1c770b83ea330bb25f97e67f7d27db5115d79b9d99d2c4491a03c62",
+        "ledger": 6486880,
+        "closed_at": "2026-12-28T11:41:01.000Z",
+        "ok": true,
+        "call": "submit",
+        "on": "CA3NYN5TGZG2BRNWDPTHDHAGCQXR6TANTYUFSDZJYXVYZ5NIXEKTMPXR",
+        "note": "an attacker's collateral, the pool with the new lock"
+      },
+      {
+        "hash": "b328947449619495710ea2f8c52e924502eed2467a1d4f64f78930c10d469716",
+        "ledger": 6486881,
+        "closed_at": "2026-12-28T11:41:06.000Z",
+        "ok": true,
+        "call": "submit",
+        "on": "CA3NYN5TGZG2BRNWDPTHDHAGCQXR6TANTYUFSDZJYXVYZ5NIXEKTMPXR",
+        "note": "an attacker's collateral, the pool with the new lock"
+      },
+      {
+        "hash": "f1c80af811a28e48047ff0f00c21f89e79918d8744264d3b2a078f285b6aed13",
+        "ledger": 6486881,
+        "closed_at": "2026-12-28T11:41:06.000Z",
+        "ok": true,
+        "call": "submit",
+        "on": "CA3NYN5TGZG2BRNWDPTHDHAGCQXR6TANTYUFSDZJYXVYZ5NIXEKTMPXR",
+        "note": "an attacker's collateral, the pool with the new lock"
+      },
+      {
+        "hash": "b6c60f1d25b83bda6202860d8e2b14001dfe8007609b6b43e1d9ec8d211f003d",
+        "ledger": 6486881,
+        "closed_at": "2026-12-28T11:41:06.000Z",
+        "ok": true,
+        "call": "submit",
+        "on": "CAABBSFBTR5LLZNBU2YUJDBLTMXLLHTKPALPPWTREJ3XNPYVSM2HVEXM",
+        "note": "an attacker's collateral, the pool with the present lock"
+      },
+      {
+        "hash": "2c330af39fc38020959eb04045f759ce71d6c244a584da4345bc5e820917a421",
+        "ledger": 6486900,
+        "closed_at": "2026-12-28T11:42:41.000Z",
+        "ok": true,
+        "call": "set_price",
+        "on": "CDP3M5B4D7IPYSDLE7U2UGP2LW3J46FKE7UVU3JNNTEG2ZQAZCE7VZOX",
+        "note": "feed A: false round 2 in a row, feed B stays false"
+      },
+      {
+        "hash": "7fe897df43153ddc3b0229bf56823cabd5a61467fa5f9abbc17b8725af94851f",
+        "ledger": 6486902,
+        "closed_at": "2026-12-28T11:42:51.000Z",
+        "ok": true,
+        "call": "set_price",
+        "on": "CDP3M5B4D7IPYSDLE7U2UGP2LW3J46FKE7UVU3JNNTEG2ZQAZCE7VZOX",
+        "note": "feed A: false round 3 in a row, feed B stays false"
+      },
+      {
+        "hash": "3421ae6f8fb621181c655315e300ce2fac88faa9f2ae8e008fcf4d428cfaa85c",
+        "ledger": 6486903,
+        "closed_at": "2026-12-28T11:42:56.000Z",
+        "ok": true,
+        "call": "set_price",
+        "on": "CDP3M5B4D7IPYSDLE7U2UGP2LW3J46FKE7UVU3JNNTEG2ZQAZCE7VZOX",
+        "note": "feed A: false round 4 in a row, feed B stays false"
+      },
+      {
+        "hash": "090b91946cd8e5504a45b82744966dc1bfb711e06f9e23073ae188ab25988c44",
+        "ledger": 6486904,
+        "closed_at": "2026-12-28T11:43:01.000Z",
+        "ok": true,
+        "call": "set_price",
+        "on": "CDP3M5B4D7IPYSDLE7U2UGP2LW3J46FKE7UVU3JNNTEG2ZQAZCE7VZOX",
+        "note": "feed A: false round 5 in a row, feed B stays false"
+      },
+      {
+        "hash": "7a2b3db982f950af0d33d984045b829b0257cb619e22584b94b15b81791e5319",
+        "ledger": 6486905,
+        "closed_at": "2026-12-28T11:43:06.000Z",
+        "ok": true,
+        "call": "set_price",
+        "on": "CDP3M5B4D7IPYSDLE7U2UGP2LW3J46FKE7UVU3JNNTEG2ZQAZCE7VZOX",
+        "note": "feed A: false round 6 in a row, feed B stays false"
+      },
+      {
+        "hash": "f604334a4f7e8c678017c3a61a0fa0d1ffbca4fb7b42c5b13b9842e5be0878d7",
+        "ledger": 6486906,
+        "closed_at": "2026-12-28T11:43:11.000Z",
+        "ok": true,
+        "call": "set_price",
+        "on": "CDP3M5B4D7IPYSDLE7U2UGP2LW3J46FKE7UVU3JNNTEG2ZQAZCE7VZOX",
+        "note": "feed A: false round 7 in a row, feed B stays false"
+      },
+      {
+        "hash": "5d0391f8a1ccf756fffbb5f901e817af8a4e996e14bac00dfe2c3aa5165508f9",
+        "ledger": 6486907,
+        "closed_at": "2026-12-28T11:43:16.000Z",
+        "ok": true,
+        "call": "set_price",
+        "on": "CDP3M5B4D7IPYSDLE7U2UGP2LW3J46FKE7UVU3JNNTEG2ZQAZCE7VZOX",
+        "note": "feed A: false round 8 in a row, feed B stays false"
+      },
+      {
+        "hash": "894d562db1b7f02c734be7fc811ffdb098f8959cabb31959e4f062d7b1f45e5e",
+        "ledger": 6486908,
+        "closed_at": "2026-12-28T11:43:21.000Z",
+        "ok": true,
+        "call": "set_price",
+        "on": "CDP3M5B4D7IPYSDLE7U2UGP2LW3J46FKE7UVU3JNNTEG2ZQAZCE7VZOX",
+        "note": "feed A: false round 9 in a row, feed B stays false"
+      },
+      {
+        "hash": "b28df576369c7a84baab2942127b4054177623b0131f83ab1ccbf82893fbe0eb",
+        "ledger": 6486909,
+        "closed_at": "2026-12-28T11:43:26.000Z",
+        "ok": true,
+        "call": "set_price",
+        "on": "CDP3M5B4D7IPYSDLE7U2UGP2LW3J46FKE7UVU3JNNTEG2ZQAZCE7VZOX",
+        "note": "feed A: false round 10 in a row, feed B stays false"
+      },
+      {
+        "hash": "2b93f831f85432b4c1b3be0cd97659d56c901ead7d28bbb2e5cdd1468209d46d",
+        "ledger": 6486910,
+        "closed_at": "2026-12-28T11:43:31.000Z",
+        "ok": true,
+        "call": "set_price",
+        "on": "CDP3M5B4D7IPYSDLE7U2UGP2LW3J46FKE7UVU3JNNTEG2ZQAZCE7VZOX",
+        "note": "feed A: false round 11 in a row, feed B stays false"
+      },
+      {
+        "hash": "999f3523b5baea1abe33e079ced783d5070ccbf51a5f06cac774e8486def11c7",
+        "ledger": 6486911,
+        "closed_at": "2026-12-28T11:43:36.000Z",
+        "ok": true,
+        "call": "set_price",
+        "on": "CDP3M5B4D7IPYSDLE7U2UGP2LW3J46FKE7UVU3JNNTEG2ZQAZCE7VZOX",
+        "note": "feed A: false round 12 in a row, feed B stays false"
+      },
+      {
+        "hash": "80dffa298c019e8264632e991789f8e21661ffc09fee5f05c163d8e7af93ceff",
+        "ledger": 6486912,
+        "closed_at": "2026-12-28T11:43:41.000Z",
+        "ok": true,
+        "call": "set_price",
+        "on": "CDP3M5B4D7IPYSDLE7U2UGP2LW3J46FKE7UVU3JNNTEG2ZQAZCE7VZOX",
+        "note": "feed A: false round 13 in a row, feed B stays false"
+      },
+      {
+        "hash": "0062355ba83fa7259b1738a2479b5763be95518b02e8bdfc2ed977e867f0c95d",
+        "ledger": 6486913,
+        "closed_at": "2026-12-28T11:43:46.000Z",
+        "ok": true,
+        "call": "set_price",
+        "on": "CDP3M5B4D7IPYSDLE7U2UGP2LW3J46FKE7UVU3JNNTEG2ZQAZCE7VZOX",
+        "note": "feed A: false round 14 in a row, feed B stays false"
+      },
+      {
+        "hash": "4a7038534288f95e0ac928ae6cba6388f2fd8adf6725b4c3e426e4ad121514dc",
+        "ledger": 6486914,
+        "closed_at": "2026-12-28T11:43:51.000Z",
+        "ok": true,
+        "call": "set_price",
+        "on": "CDP3M5B4D7IPYSDLE7U2UGP2LW3J46FKE7UVU3JNNTEG2ZQAZCE7VZOX",
+        "note": "feed A: false round 15 in a row, feed B stays false"
+      },
+      {
+        "hash": "68539195df21c4fd0927e3f418cc727ec5dc66842f7acd0927158005849aa851",
+        "ledger": 6486916,
+        "closed_at": "2026-12-28T11:44:01.000Z",
+        "ok": true,
+        "call": "set_price",
+        "on": "CDP3M5B4D7IPYSDLE7U2UGP2LW3J46FKE7UVU3JNNTEG2ZQAZCE7VZOX",
+        "note": "feed A: false round 16 in a row, feed B stays false"
+      },
+      {
+        "hash": "a7064eb5a361a3a1474e4ea9fc849474f814496548ed9d06a70d7c6f4f535274",
+        "ledger": 6486917,
+        "closed_at": "2026-12-28T11:44:06.000Z",
+        "ok": true,
+        "call": "set_price",
+        "on": "CDP3M5B4D7IPYSDLE7U2UGP2LW3J46FKE7UVU3JNNTEG2ZQAZCE7VZOX",
+        "note": "feed A: false round 17 in a row, feed B stays false"
+      },
+      {
+        "hash": "863ff969f1b1e1ff24dde66d619a0f97e880b832a6f45d8ee46ac4e68d427b33",
+        "ledger": 6486918,
+        "closed_at": "2026-12-28T11:44:11.000Z",
+        "ok": true,
+        "call": "set_price",
+        "on": "CDP3M5B4D7IPYSDLE7U2UGP2LW3J46FKE7UVU3JNNTEG2ZQAZCE7VZOX",
+        "note": "feed A: false round 18 in a row, feed B stays false"
+      },
+      {
+        "hash": "55478f9f45c7f04f81684d94710a4d1bf5e97268ab83e65a80502b6b80957fc8",
+        "ledger": 6486919,
+        "closed_at": "2026-12-28T11:44:16.000Z",
+        "ok": true,
+        "call": "set_price",
+        "on": "CDP3M5B4D7IPYSDLE7U2UGP2LW3J46FKE7UVU3JNNTEG2ZQAZCE7VZOX",
+        "note": "feed A: false round 19 in a row, feed B stays false"
+      },
+      {
+        "hash": "1a274f88712997c7217bf6809219c768351106bafe84533cbb88a09fae031c42",
+        "ledger": 6486923,
+        "closed_at": "2026-12-28T11:44:36.000Z",
+        "ok": true,
+        "call": "set_price",
+        "on": "CDP3M5B4D7IPYSDLE7U2UGP2LW3J46FKE7UVU3JNNTEG2ZQAZCE7VZOX",
+        "note": "feed A: false round 20 in a row, feed B stays false"
+      },
+      {
+        "hash": "bb67136f0579239179fa62315b3f78cf418800af9e384ff55eb3542f524d1a95",
+        "ledger": 6486929,
+        "closed_at": "2026-12-28T11:45:06.000Z",
+        "ok": true,
+        "call": "stage",
+        "on": "CDP3M5B4D7IPYSDLE7U2UGP2LW3J46FKE7UVU3JNNTEG2ZQAZCE7VZOX",
+        "note": "normal prices in every source"
+      },
+      {
+        "hash": "a9ae49177b1d2aa0d02ebcc585bf0d5c906dbbf7f9a462c52d5ffb8935ce3b5f",
+        "ledger": 6486930,
+        "closed_at": "2026-12-28T11:45:11.000Z",
+        "ok": true,
+        "call": "stage",
+        "on": "CBFGOYP6MS22DG3QQYAIRE3WM56RXB32BGQ3EEULQYCNDQOLTRXQRODY",
+        "note": "normal prices in every source"
+      },
+      {
+        "hash": "6778620652fc221acdbe921f15881fbdf3b8e8c0338076cc38a38ced0e12d210",
+        "ledger": 6486937,
+        "closed_at": "2026-12-28T11:45:46.000Z",
+        "ok": true,
+        "call": "set_rule",
+        "on": "CDWJGBDW2GOEYVARZ7Z2MPBU2KE52XAESBU7NRQXU5T4EEB6TV3A6QT6",
+        "note": "the owner sets the ceiling of the present lock to 20,000 XLM in 60 minutes"
+      },
+      {
+        "hash": "2410428ae5f1a6880722903595d2d854d2aee0fab051a66d202efd4f30c1c7b6",
+        "ledger": 6486938,
+        "closed_at": "2026-12-28T11:45:51.000Z",
+        "ok": true,
+        "call": "set_rule",
+        "on": "CCANNQ2T2MVGUECRWHTW5DVNBUA3MQVW27JS74OMSSHKXWIW2HIWQR6B",
+        "note": "the owner sets the ceiling of the new lock to 20,000 XLM in 60 minutes"
+      }
+    ],
+    "finished_at": "2026-12-28T11:45:47.992Z",
+    "min_history": 9
+  }
+}

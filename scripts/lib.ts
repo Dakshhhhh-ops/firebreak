@@ -1,4 +1,5 @@
 // Shared by deploy.ts, scenario.ts and verify.ts: the record file, evidence files, and throwaway testnet keys.
+import { updateJson } from './update-json.ts';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -146,14 +147,12 @@ export function keep(sent: Sent, note?: string): TxEntry {
 }
 
 export function loadKeys(): Record<Role, Keypair> {
-  const saved: Partial<Record<Role, string>> = existsSync(KEYS) ? JSON.parse(readFileSync(KEYS, 'utf8')) : {};
   const all = [...ROLES, ...SIGNERS];
-  const missing = all.filter((r) => !saved[r]);
-  for (const r of missing) saved[r] = Keypair.random().secret();
-  if (missing.length) {
-    mkdirSync(dirname(KEYS), { recursive: true });
-    writeFileSync(KEYS, JSON.stringify(saved, null, 2) + '\n', { mode: 0o600 });
-  }
+  const saved = updateJson<Partial<Record<Role, string>>>(KEYS, data => {
+    const missing = all.filter(r => !data[r]);
+    for (const r of missing) data[r] = Keypair.random().secret();
+    return missing.length > 0;
+  });
   return Object.fromEntries(all.map((r) => [r, Keypair.fromSecret(saved[r]!)])) as Record<Role, Keypair>;
 }
 

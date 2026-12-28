@@ -1,19 +1,19 @@
+import { PageHead } from "../PageHead";
 import type { ReactNode } from "react";
-import doorJson from "../generated/door.json";
 import incidentJson from "../generated/incident.json";
+import worstJson from "../generated/worst.json";
 import type { Incident } from "../lib/data";
-import { asDoor } from "../lib/door";
-import { usd } from "../lib/format";
+import { HELD, worstStory } from "../lib/door";
 import { oneOnOne } from "../lib/race";
 import { Section, Tx } from "../ui";
 
 const incident = incidentJson as Incident | null;
-const loss = asDoor(doorJson)?.run?.loss;
+const loss = worstStory(worstJson)?.held;
 const REPO = "https://github.com/Dakshhhhh-ops/firebreak/blob/main/docs";
 
 // Plain-word versions of "Limits", "The ceiling" and "For the pool's owner" in docs/DOOR.md.
 const LOCK: [string, ReactNode][] = [
-  ["Two wrong price sources at once get through.", <>Then only the limit per hour is left, which the owners set. {loss && <>In our own test the pool paid out {usd(loss.usd)} of test money that way. <Tx hash={loss.tx.hash} /></>}</>],
+  ["Two price sources that keep lying together get through.", <>{HELD} Then only the limit per hour is left, which the owners set. {loss && <>In our own test, with the false prices written faster, the pool paid. <Tx hash={loss.tx.hash} /></>}</>],
   ["A price pushed up slowly gets through.", "If it rises a little at a time on both sources, nothing looks unusual. The same limit per hour is what is left."],
   ["Whoever makes one source wrong can stop new loans.", "Adding collateral, repaying and leaving without a debt go on."],
   ["Liquidations at a wrong price go on.", "Anybody can start one straight at the pool, and Blend has no setting against it. Borrowers can end their own at any price, by adding collateral or repaying through the lock. The other side of it: at a price that is wrongly high, they can also end one that was right, as in every Blend pool."],
@@ -52,10 +52,10 @@ const CANT: [string, string][] = [
 
 export const Limits = () => (
   <>
-    <header className="page-head">
+    <PageHead tool="limits">
       <h1>What Firebreak doesn't protect you from</h1>
       <p className="lede">Read this before giving it any authority. These limits come from how the method works, and more engineering time won't remove most of them.</p>
-    </header>
+    </PageHead>
     <Section id="lock" title="Limits of the lock" note={<p><a href="#/door">The lock</a> is called the price door in the code. The full list is in <a href={`${REPO}/DOOR.md#limits`}>docs/DOOR.md</a>.</p>}>
       <dl className="limits">{LOCK.map(([t, d]) => <div key={t}><dt>{t}</dt><dd>{d}</dd></div>)}</dl>
     </Section>

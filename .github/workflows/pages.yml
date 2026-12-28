@@ -1,0 +1,58 @@
+name: pages
+# Can everybody use every page? Accessibility, keyboard, small screens, reduced motion and console errors, on a copy of the site built here. scripts/ten-visitors/pages.ts
+# Never opens the public site. Stellar's servers are answered from a file, so a busy network can't turn it red.
+on:
+  push:
+    branches: [main, texts]
+  pull_request:
+  workflow_dispatch: # also measures with Lighthouse, as does [lighthouse] in the message
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  pages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      OUT: ${{ github.workspace }}/out
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/ten-visitors
+        with:
+          browsers: --with-deps --only-shell chromium firefox webkit
+      - name: Build the site and serve it here
+        working-directory: packages/web
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          nohup npx vite preview --port 4173 --strictPort > "$RUNNER_TEMP/preview.log" 2>&1 &
+          curl -sf --retry 30 --retry-delay 1 --retry-all-errors -o /dev/null http://localhost:4173
+      - name: Every page, for everybody
+        run: node scripts/ten-visitors/pages.ts check
+      - name: The check notices faults that we plant
+        if: ${{ !cancelled() }}
+        run: node scripts/ten-visitors/pages.ts faults
+      - name: One look on every page, and the trial plan
+        if: ${{ !cancelled() }}
+        working-directory: packages/web
+        run: npx playwright install --only-shell chromium && npm run test:theme
+      - name: Pictures of the first page and of the thief's
+        if: ${{ !cancelled() }}
+        run: node scripts/ten-visitors/pictures.ts overview rob
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: pictures
+          path: out/*.png
+      - name: Lighthouse, three runs for each main page
+        if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[lighthouse]')) }}
+        run: node scripts/ten-visitors/lighthouse.ts
+      - if: ${{ failure() || contains(github.event.head_commit.message, '[lighthouse]') }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: pages
+          path: out
