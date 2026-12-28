@@ -28,11 +28,12 @@ jobs:
             cmp "built/${p//-/_}.wasm" "deployments/wasm/${p//-/_}.wasm"
             echo "$p: same bytes"
           done
-      # The door with the worst-price rule isn't in deployments/wasm. Its hash is also in docs/WORST-PRICE.md
+      # The door with the worst-price rule, which new-pool.ts puts in. Its hash is also in docs/WORST-PRICE.md
       - run: |
           stellar contract build --locked --package firebreak-door --features worst-price --out-dir built/worst-price
           mv built/worst-price/firebreak_door.wasm built/firebreak_door_worst_price.wasm
           echo "3e0ff529015fca53573815474d3d32b165a6ea1f4dc243ae728419adb7429926 *built/firebreak_door_worst_price.wasm" | sha256sum -c
+          cmp built/firebreak_door_worst_price.wasm deployments/wasm/firebreak_door_worst_price.wasm
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:

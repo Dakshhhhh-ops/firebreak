@@ -13,10 +13,10 @@ import { Chain, MAINNET_RPC_BACKUP } from './chain.ts';
 import { OPENED_POOLS } from './pool.ts';
 import { liveTransport } from './transport.ts';
 
-const ARCHIVE = 'https://history.stellar.org/prd/core-live/core_live_001';
+export const ARCHIVE = 'https://history.stellar.org/prd/core-live/core_live_001';
 
 /** A download that goes on where it broke off. */
-async function* bytes(url: string): AsyncGenerator<Uint8Array> {
+export async function* bytes(url: string): AsyncGenerator<Uint8Array> {
   for (let at = 0, failed = 0; ;) {
     try {
       const res = await fetch(url, at ? { headers: { range: `bytes=${at}-` } } : {});

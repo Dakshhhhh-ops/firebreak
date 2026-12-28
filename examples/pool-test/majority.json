@@ -1,0 +1,133 @@
+{
+  "owner": "<your account>",
+  "pool_factory": "CACUXRNBUFV7BFPKUDLVJFQI6H7EHHNSJPOFJSCWJCYUUYMORM6C63AL",
+  "pool": {
+    "name": "Sample pool B (invented)",
+    "oracle": "CALI2BYU2JE6WVRUFYTS6MSBNEHGJ35P4AVCZYF3B6QOE3QKOB2PLE6M",
+    "backstop_take_rate": 2000000,
+    "max_positions": 6,
+    "min_collateral": "50000000"
+  },
+  "insurance": { "fund": "CCS4AZ5ORM6VLLPJTJUFRNXWBMHOO3L5WHHRPL2ZMILE35ZDMQFHOQMJ", "from": "<the account that pays the insurance>", "tokens": 500 },
+  "assets": [
+    {
+      "symbol": "XLM",
+      "token": "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA",
+      "second_prices": [
+        {
+          "source": {
+            "Sep40": [
+              "CBMGLKUQZVSAIL5CPDDAWSUY7MAKXISHMOZEVLMBUWBMFGHRJSR4WYRF",
+              { "Stellar": "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA" }
+            ]
+          },
+          "max_age": 1800
+        },
+        {
+          "source": {
+            "Chainlink": ["CDQBHEUGLDHMSUHG4IH33RJBUTMNCZOT4JIAQR4WZFRDZW6DR6S32ZLZ", "017be2f55a000332000000000000000000000000000000000000000000000000"]
+          },
+          "max_age": 21600
+        }
+      ],
+      "price_rule": { "band_bps": 750, "require_ref": true, "min_history": 18 },
+      "hourly_ceiling": 50000,
+      "reserve": {
+        "decimals": 7,
+        "c_factor": 7000000,
+        "l_factor": 8000000,
+        "util": 4000000,
+        "max_util": 7000000,
+        "r_base": 300000,
+        "r_one": 400000,
+        "r_two": 1200000,
+        "r_three": 50000000,
+        "reactivity": 20,
+        "supply_cap": "100000000000000000",
+        "enabled": true
+      }
+    },
+    {
+      "symbol": "USDC",
+      "token": "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+      "second_prices": [
+        {
+          "source": {
+            "Sep40": [
+              "CBMGLKUQZVSAIL5CPDDAWSUY7MAKXISHMOZEVLMBUWBMFGHRJSR4WYRF",
+              { "Stellar": "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75" }
+            ]
+          },
+          "max_age": 1800
+        },
+        {
+          "source": {
+            "Chainlink": ["CDQBHEUGLDHMSUHG4IH33RJBUTMNCZOT4JIAQR4WZFRDZW6DR6S32ZLZ", "01a80ff216000332000000000000000000000000000000000000000000000000"]
+          },
+          "max_age": 90000
+        }
+      ],
+      "price_rule": { "band_bps": 300, "require_ref": false, "min_history": 18 },
+      "hourly_ceiling": 10000,
+      "reserve": {
+        "decimals": 7,
+        "c_factor": 9000000,
+        "l_factor": 9500000,
+        "util": 8000000,
+        "max_util": 9000000,
+        "r_base": 300000,
+        "r_one": 400000,
+        "r_two": 1200000,
+        "r_three": 50000000,
+        "reactivity": 20,
+        "supply_cap": "10000000000000000",
+        "enabled": true
+      }
+    },
+    {
+      "symbol": "EURC",
+      "token": "CDTKPWPLOURQA2SGTKTUQOWRCBZEORB4BWBOMJ3D3ZTQQSGE5F6JBQLV",
+      "second_prices": [
+        {
+          "source": {
+            "Sep40": [
+              "CBMGLKUQZVSAIL5CPDDAWSUY7MAKXISHMOZEVLMBUWBMFGHRJSR4WYRF",
+              { "Stellar": "CDTKPWPLOURQA2SGTKTUQOWRCBZEORB4BWBOMJ3D3ZTQQSGE5F6JBQLV" }
+            ]
+          },
+          "max_age": 46800
+        },
+        {
+          "source": {
+            "Chainlink": ["CDQBHEUGLDHMSUHG4IH33RJBUTMNCZOT4JIAQR4WZFRDZW6DR6S32ZLZ", "01962615c3000332000000000000000000000000000000000000000000000000"]
+          },
+          "max_age": 90000
+        }
+      ],
+      "price_rule": { "band_bps": 300, "require_ref": false, "min_history": 18 },
+      "hourly_ceiling": 10000,
+      "reserve": {
+        "decimals": 7,
+        "c_factor": 9000000,
+        "l_factor": 9500000,
+        "util": 8000000,
+        "max_util": 9000000,
+        "r_base": 300000,
+        "r_one": 400000,
+        "r_two": 1200000,
+        "r_three": 50000000,
+        "reactivity": 20,
+        "supply_cap": "10000000000000000",
+        "enabled": true
+      }
+    }
+  ],
+  "test": {
+    "code": "blnt-v3",
+    "collateral": "XLM",
+    "loan": "USDC",
+    "prices": { "XLM": 0.2, "USDC": 1 },
+    "deposits": 200000,
+    "feed": { "kind": "majority of three", "max_age": 600, "max_gap_percent": 6.9, "decimals": 7 }
+  }
+}

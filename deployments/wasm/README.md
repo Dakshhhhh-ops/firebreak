@@ -12,4 +12,6 @@ Built the same way for `node scripts/door.ts deploy`: `firebreak_door.wasm` (the
 
 Built the same way for `node scripts/switch.ts deploy`: `firebreak_switch.wasm`, which stands between the price door and a pool whose admin can only set the status (**not audited, on testnet only**). Its hash is in `deployments/testnet-switch.json`.
 
+`firebreak_door_worst_price.wasm` is the same door with the worst-price rule (`--features worst-price`, **not audited, on testnet only**). `node scripts/new-pool.ts` and `node scripts/pool-test.ts` put it in. GitHub built this file from the source and [signed it](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52296940194). SHA-256 `3e0ff529015fca53573815474d3d32b165a6ea1f4dc243ae728419adb7429926`.
+
 Built the same way for `node scripts/new-pool.ts --with-feed`: `guarded_feed.wasm`, our own **test version** of a price feed that gives a price only if two of its sources agree (`contracts/fixtures/guarded-feed`, **not audited, on testnet only**). [GitHub builds it again](../../.github/workflows/same-code.yml) from the source and compares the bytes. SHA-256 `b45610b9e0c72f0850ee83693bb0a4c04c8fd80497bdcd50cee02fb2cbfb7f82`.

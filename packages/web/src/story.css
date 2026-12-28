@@ -38,7 +38,6 @@
 .pitch h1 { text-wrap:balance; font-size:clamp(2.5rem,3.75vw,3.5rem); letter-spacing:-.055em; line-height:1.05; font-weight:500; margin:20px 0 18px; }
 .deck { color:#c8c7cd; font-size:clamp(1.0625rem,1.3vw,1.1875rem); line-height:1.5; max-width:56ch; letter-spacing:-.01em; }
 .deck+.deck { margin-top:.6em; }
-.device { margin:-4% -2% -4% -4%; }
 .breaker { display:block; width:100%; height:auto; overflow:visible; }
 .orbital { transform-origin:310px 290px; animation:orbit 18s linear infinite; }
 .relay { transition:transform .52s cubic-bezier(.2,.8,.2,1); }
@@ -64,11 +63,11 @@
 .big a:hover b { text-decoration-thickness:2px; }
 .big p { margin-top:.25rem; font-weight:400; font-size:.875rem; line-height:1.4; color:var(--muted); max-width:40ch; text-wrap:balance; }
 .big .good { color:var(--held); }
-.numbers { grid-column:1/-1; margin-top:6px; border-top:1px solid var(--rule); padding-top:16px; }
-.numbers .big { grid-template-columns:repeat(4,auto); justify-content:space-between; gap:24px 28px; }
-.numbers .big strong { font-size:clamp(2.75rem,5.2vw,5rem); }
+.numbers { grid-column:1/-1; margin-top:24px; border-top:1px solid var(--rule); padding-top:24px; }
+.numbers .big { grid-template-columns:repeat(4,auto); justify-content:space-between; gap:24px 40px; }
+.numbers .big strong { font-size:clamp(2.5rem,3.9vw,3.5rem); }
 .numbers .big p { color:var(--dim); }
-.numbers .fine { max-width:none; margin-top:10px; }
+.numbers .fine { max-width:100ch; margin-top:40px; }
 .comparison { display:grid; grid-template-columns:.95fr 1.35fr .75fr 1.1fr; align-items:center; border-block:1px solid var(--rule); padding:35px 0; color:var(--dim); font-size:.9375rem; }
 .comparison>div+div { padding-left:clamp(20px,2.5vw,42px); border-left:1px solid var(--rule); }
 .comparison+.fine { margin:20px 0; }
@@ -169,7 +168,6 @@ header.story-section { border:0; }
   .pitch h1 { font-size:clamp(2rem,9.2vw,3.75rem); margin:16px 0 14px; }
   .tour-tag { font-size:.6875rem; gap:8px; }
   .deck { font-size:1rem; }
-  .device { order:1; width:min(96%,410px); margin:20px auto -10px; }
   .choices { margin-top:20px; gap:12px; }
   .choices a { font-size:.875rem; gap:7px; }
   .choices .launch,.choices .second { padding:14px; }
@@ -300,3 +298,116 @@ html:has(.tour-bar) { scroll-padding-bottom:96px; }
   :is(.run,.thief) .page-copy { gap:12px; }
   .stops li { padding:18px 0; }
 }
+
+/* The first screen: the visitor drags the newest price */
+.lie { padding-left:clamp(20px,2.4vw,36px); min-width:0; }
+.lie h2 { font-size:1.3125rem; font-weight:500; letter-spacing:-.02em; }
+.lie h2 span { color:var(--lost); }
+.feed { position:relative; height:184px; margin-top:10px; border-bottom:1px solid var(--rule); }
+.feed::before { content:""; position:absolute; inset:0; background:radial-gradient(#50436e 1.2px,transparent 1.6px) 0 0/18px 18px; opacity:.55; }
+.feed .inner { position:absolute; inset:20px 32px 20px 6px; }
+.feed svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
+.feed path { fill:none; stroke:#77737f; stroke-width:2; vector-effect:non-scaling-stroke; }
+.feed i { position:absolute; width:9px; height:9px; margin:0 0 -4.5px -4.5px; border-radius:50%; background:#c8c7cd; }
+.feed i.false { background:var(--lost); }
+.feed p { position:absolute; font:400 .8125rem/1.4 var(--mono); color:var(--dim); white-space:nowrap; pointer-events:none; background:var(--night); }
+.feed .before { left:0; bottom:12px; }
+.feed .claim { right:calc(100% / 19 + 16px); bottom:clamp(38px,calc(var(--up) * 100% - 34px),calc(100% - 50px)); text-align:right; }
+.feed .claim strong { display:block; font-family:var(--display); font-size:2.25rem; line-height:1.1; font-weight:500; letter-spacing:-.04em; color:var(--lost); }
+.feed.level .claim { bottom:calc(var(--up) * 100% + 12px); }
+.feed.level.top .claim { bottom:calc(var(--up) * 100% - 78px); }
+.feed input { position:absolute; right:-22px; bottom:0; width:44px; height:100%; opacity:0; pointer-events:none; }
+.pull { position:absolute; right:-32px; top:0; bottom:0; width:76px; touch-action:none; cursor:ns-resize; }
+.pull::before { content:""; position:absolute; right:31px; top:0; bottom:0; border-left:2px dashed var(--lost); opacity:.45; }
+.pull::after { content:""; position:absolute; inset:-20px 0; }
+.pull b { position:absolute; right:14px; width:36px; height:36px; margin-bottom:-18px; border:3px solid #fff; border-radius:50%; background:var(--lost); }
+.pull b svg { inset:6px; width:18px; height:18px; }
+.pull b path { stroke:#181422; stroke-width:2.2; }
+.pull .ask { animation:pulse 1.8s ease-out infinite; }
+@keyframes pulse { from { box-shadow:0 0 0 0 #ff967e99; } 70%,to { box-shadow:0 0 0 18px #ff967e00; } }
+.feed input:focus-visible + .pull b { animation:none; box-shadow:0 0 0 3px var(--night),0 0 0 6px var(--lilac); }
+.outcome { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:14px; }
+.outcome > div { position:relative; padding:8px 16px 13px; border:1px solid #444248; background:#1c1b20; min-width:0; }
+.outcome .ours { border-color:var(--lilac); }
+.outcome h3 { display:flex; align-items:center; min-height:46px; font-size:1rem; font-weight:500; }
+.outcome strong { display:block; font-size:clamp(2.5rem,4.2vw,3.75rem); font-weight:500; letter-spacing:-.055em; line-height:1.1; font-variant-numeric:tabular-nums; }
+.outcome p { font-size:.9375rem; line-height:1.3; color:var(--dim); }
+.outcome .bad { color:var(--lost); }
+.outcome .good { color:var(--lilac); }
+.bolt { position:absolute; right:12px; top:8px; width:46px; color:var(--lost); }
+.bolt circle { fill:var(--lilac); }
+.bolt .false { fill:var(--lost); }
+.bolt path { transform:translateY(-6px); transition:transform .52s cubic-bezier(.2,.8,.2,1); }
+.bolt.shut { color:var(--lilac); }
+.bolt.shut path { transform:none; }
+.says { margin-top:12px; min-height:2.8em; font-size:1rem; line-height:1.4; color:#d8d7dc; }
+.lasted { display:flex; align-items:center; gap:12px; min-height:44px; width:fit-content; font-size:1rem; font-weight:500; cursor:pointer; }
+.lasted input { appearance:none; flex:none; width:44px; height:26px; margin:0; border-radius:13px; background:#626166; cursor:pointer; position:relative; transition:background .15s; }
+.lasted input::before { content:""; position:absolute; left:3px; top:3px; width:20px; height:20px; border-radius:50%; background:#fff; transition:translate .15s; }
+.lasted input:checked { background:var(--lost); }
+.lasted input:checked::before { translate:18px 0; }
+.lie .fine { margin-top:4px; }
+@media(max-width:740px) {
+  /* The headline, the button, then the control. What explains it comes after it. */
+  .pitch,.pitch .choices { display:contents; }
+  .pitch > .tour-tag,.pitch h1,.launch { order:-2; }
+  .choices .launch { width:100%; justify-content:center; }
+  .lie { padding:0; margin-top:22px; order:-1; }
+  .lie .fine { margin-bottom:20px; }
+  .choices .second { margin-top:20px; }
+  .outcome { gap:8px; }
+  .outcome > div { padding:6px 12px 10px; }
+  .outcome strong { font-size:clamp(2rem,10.5vw,3.25rem); }
+  .outcome h3 { min-height:38px; }
+  .outcome h3,.outcome p { font-size:.875rem; }
+  .bolt { width:38px; right:8px; top:6px; }
+  .feed .claim strong { font-size:2rem; }
+}
+@media(prefers-reduced-motion:reduce) { .bolt path,.lasted input,.lasted input::before { transition:none; } .pull .ask { animation:none; } }
+@media(forced-colors:active) { .pull b,.lasted input,.lasted input::before { forced-color-adjust:none; } }
+
+/* The two pools of the thief page: coins leave, or the shutters close */
+.dial { display:block; width:min(100%,250px); overflow:visible; }
+.dial .ring { stroke:#6b5d92; transition:stroke .18s ease-out; }
+.dial .well { fill:#17171b; stroke:var(--line); }
+.dial .coins { fill:#d9d6e2; stroke:#4a4854; stroke-width:1.5; }
+.dial .coins path { fill:#8f8c9b; }
+.dial .leaf { transition:transform .52s cubic-bezier(.2,.8,.2,1); }
+.dial .left { transform:translateX(-66px); }
+.dial .right { transform:translateX(66px); }
+.dial .mark { fill:#f5ecff; stroke:none; opacity:0; }
+.dial .loot { transition:transform .9s cubic-bezier(.2,.8,.2,1); }
+.dial.asking .ring { stroke:var(--held); }
+.dial.paid .ring { stroke:var(--lost); }
+.dial.paid .loot { transform:translate(92px,-56px); fill:var(--lost); stroke:#5e2a1f; }
+.dial.paid .loot path { fill:#c4634d; }
+.dial.refused .ring { stroke:var(--held); }
+.dial.refused .leaf { transform:none; }
+.dial.refused .mark { opacity:1; }
+@media(prefers-reduced-motion:no-preference) {
+  .dial.asking .ring { animation:ask 2.4s linear infinite; transform-origin:120px 100px; }
+}
+@media(prefers-reduced-motion:reduce) { .dial :is(.leaf,.loot,.ring) { transition:none; } }
+@keyframes ask { to { transform:rotate(30deg); } }
+.thief .dials td { height:auto; }
+.thief .dials .dial { margin:0 auto; max-width:min(100%,220px); }
+.till { font-size:.875rem; text-align:center; margin-top:.5rem; max-width:none; }
+.till strong { font-size:1.0625rem; font-weight:600; white-space:nowrap; }
+.till s { color:var(--muted); }
+@media(max-width:740px) { .thief .dials .dial { max-width:120px; } .till strong { font-size:.9375rem; display:block; } }
+@media(prefers-reduced-motion:no-preference) { .thief .amount { animation:land .52s cubic-bezier(.2,.8,.2,1); } }
+@keyframes land { from { opacity:0; transform:translateY(12px) scale(.96); } }
+.thief .duel :is(th,td) { text-align:center; }
+.thief .duel .see { margin-inline:auto; }
+.thief .duel thead th:first-child { border-radius:10px 10px 0 0; }
+.thief .duel .dials td { border:0; }
+.thief .duel .got td { border-radius:0; }
+.thief .duel tbody tr:last-child td { border-bottom:0; }
+.thief .duel tbody tr:last-child td:first-child { border-radius:0 0 10px 10px; }
+.thief .duel tbody tr:last-child td:last-child { border-radius:0 0 10px 10px; }
+@media(min-width:741px) { .thief .duel .got td { height:12.5rem; } }
+.wall { display:grid; gap:1rem; grid-template-columns:minmax(0,1fr); }
+.wall table { margin:0; }
+.wall :is(td,th[scope=col]) { width:auto; }
+.wall .big strong { font-size:clamp(2.5rem,6vw,4.5rem); }
+.invite { display:flex; flex-wrap:wrap; gap:.75rem 1.5rem; align-items:center; font-size:clamp(1.25rem,2.4vw,1.75rem); }

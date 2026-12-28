@@ -39,7 +39,7 @@ jobs:
       - name: One look on every page, and the trial plan
         if: ${{ !cancelled() }}
         working-directory: packages/web
-        run: npx playwright install --only-shell chromium && npm run test:theme
+        run: npx playwright install --only-shell chromium && npm run test:theme && npm run test:lie
       - name: Pictures of the first page, the thief's and the four steps
         if: ${{ !cancelled() }}
         run: node scripts/ten-visitors/pictures.ts overview rob run

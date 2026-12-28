@@ -1,0 +1,118 @@
+{
+ "what": "How many rounds a simulated lie of every price source needs after a gap in the feed, until the lock lends more than the collateral is worth. All prices are made up. Every lie shows twice the true price.",
+ "minutes": "from the first false price to the last one: 10 rounds are 45 minutes, 19 are 90, 20 are 95, 21 are 100",
+ "set_ups": [
+  {
+   "ran_on": "source",
+   "pool_price": "a stand-in that never falls silent"
+  },
+  {
+   "ran_on": "source",
+   "pool_price": "Reflector's code, the same feed that the lock judges"
+  },
+  {
+   "ran_on": "source",
+   "pool_price": "the same, through a price adapter of mainnet, and with that pool's code"
+  },
+  {
+   "ran_on": "built file",
+   "pool_price": "a stand-in that never falls silent"
+  },
+  {
+   "ran_on": "built file",
+   "pool_price": "Reflector's code, the same feed that the lock judges"
+  },
+  {
+   "ran_on": "built file",
+   "pool_price": "the same, through a price adapter of mainnet, and with that pool's code"
+  }
+ ],
+ "least_earlier_prices": 18,
+ "from": "https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52307428192, commit 01004f3, 28 December 2026",
+ "command": "bash eval/big-tests/feed.sh <empty folder> <folder with the built lock>",
+ "all_rows": "results/gaps.txt",
+ "table": [
+  {
+   "missing": "None",
+   "false_rounds_needed": 21,
+   "minutes_from_first_to_last_false_price": 100,
+   "honest_loan_passes_after_rounds": [0],
+   "rows": 12
+  },
+  {
+   "missing": "1, five rounds ago",
+   "false_rounds_needed": 21,
+   "minutes_from_first_to_last_false_price": 100,
+   "honest_loan_passes_after_rounds": [0],
+   "rows": 6
+  },
+  {
+   "missing": "10, up to five rounds ago",
+   "false_rounds_needed": 21,
+   "minutes_from_first_to_last_false_price": 100,
+   "honest_loan_passes_after_rounds": [14],
+   "rows": 6
+  },
+  {
+   "missing": "The newest one",
+   "false_rounds_needed": 21,
+   "minutes_from_first_to_last_false_price": 100,
+   "honest_loan_passes_after_rounds": [0, 1],
+   "rows": 6
+  },
+  {
+   "missing": "The newest 2",
+   "false_rounds_needed": 21,
+   "minutes_from_first_to_last_false_price": 100,
+   "honest_loan_passes_after_rounds": [1],
+   "rows": 6
+  },
+  {
+   "missing": "The newest 10, 19, 20, 100 or 200",
+   "false_rounds_needed": 21,
+   "minutes_from_first_to_last_false_price": 100,
+   "honest_loan_passes_after_rounds": [19],
+   "rows": 30
+  },
+  {
+   "missing": "The newest 226 to 235, each tried",
+   "false_rounds_needed": 21,
+   "minutes_from_first_to_last_false_price": 100,
+   "honest_loan_passes_after_rounds": [19],
+   "rows": 60
+  },
+  {
+   "missing": "The newest 236",
+   "false_rounds_needed": 20,
+   "minutes_from_first_to_last_false_price": 95,
+   "honest_loan_passes_after_rounds": [19],
+   "rows": 6
+  },
+  {
+   "missing": "The newest 237 to 256, each tried, and 300",
+   "false_rounds_needed": 19,
+   "minutes_from_first_to_last_false_price": 90,
+   "honest_loan_passes_after_rounds": [19],
+   "rows": 126
+  }
+ ],
+ "lie_before_and_after_the_gap_minutes_at_least": 145,
+ "memory": {
+  "limit_bytes": 41943040,
+  "most_of_all_rows_on_built_files_bytes": 26812850,
+  "ordinary_loan_on_built_files_bytes": [
+   {
+    "pool_price": "a stand-in that never falls silent",
+    "bytes": 8540661
+   },
+   {
+    "pool_price": "Reflector's code, the same feed that the lock judges",
+    "bytes": 8348154
+   },
+   {
+    "pool_price": "the same, through a price adapter of mainnet, and with that pool's code",
+    "bytes": 10783603
+   }
+  ]
+ }
+}

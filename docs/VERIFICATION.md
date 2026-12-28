@@ -34,7 +34,7 @@ The best are in the [judge guide](../JUDGE.md#claims-to-check). These need the s
 | Command | What you see | Time |
 |---|---|---|
 | `node scripts/attack-log.ts count`, then `node scripts/attack-log.ts check` | Every round of [the attack log](https://github.com/Dakshhhhh-ops/firebreak/tree/attack-log) counted again, then the last three compared with the network | 15 s |
-| `cd examples && npm ci && node borrow-through-the-door.ts` | Blend's own toolkit borrows at both pools. This script changes in two lines. Blend's own web app needs [120 lines in 5 files](../examples/blend-ui/README.md), or 8 added lines with [our library of 193 lines](../packages/adapter/README.md) | About 100 s, and 40 more for the install |
+| `cd examples && npm ci && node borrow-through-the-door.ts` | Blend's own toolkit borrows at both pools. This script changes in two lines. Blend's own web app needs [120 lines in 5 files](../examples/blend-ui/README.md), or 8 added lines with [our library of 201 lines](../packages/adapter/README.md) | About 100 s, and 40 more for the install |
 | `node eval/real-loans/recompute.ts` | `912 real loans: the price check would have passed 874. The other 38 it could not judge, and the lock would refuse those.` 760 of the 912 were repaid in the same transaction. The ones it could not judge are 38 of the 52 plain loans at YieldBlent, whose price contract always answers 1 for USDC. [How it was done](../eval/real-loans/README.md) | 1 s |
 | `cargo test --locked -p firebreak-door` | The lock's tests, on Blend's pool code from the main network. [What we tried](DOOR-ATTACKS.md) | 2 to 3 minutes on GitHub's machines, once built |
 | `cargo test --locked -p firebreak-core -p firebreak-guardian -p firebreak-policy -p thin-market-oracle` | The same for the emergency stop | 2 minutes there, with the build |
@@ -50,15 +50,15 @@ These results cover the incident journal, watcher, Resilience Lab, market eviden
 
 | Suite | Passed | Other |
 |---|---:|---|
-| Rust workspace | 392 | Two are ignored on purpose: one sends a testnet transaction, one needs the price contract of BLNT Fixed and runs in [second pool](https://github.com/Dakshhhhh-ops/firebreak/actions/workflows/second-pool.yml) |
+| Rust workspace | 393 | Two are ignored on purpose: one sends a testnet transaction, one needs the price contract of BLNT Fixed and runs in [second pool](https://github.com/Dakshhhhh-ops/firebreak/actions/workflows/second-pool.yml) |
 | Studies in eval | 57 | Their saved results are what their saved data gives |
 | TypeScript SDK | 129 | Type check passed |
 | Pool census | 66 | Type check passed |
 | Web | 163 | Type check and production build passed |
 | Library for apps | 16 | Type check passed. Counted from [the library's own run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52265827679) |
-| Total | 823 | Zero test failures |
+| Total | 824 | Zero test failures |
 
-Of the Rust tests, 85 are the price door's and 70 the switch's. The operational checks below are from 26 December. Six adapter tests and one governance review test also passed against compiled Soroban WASM. Each test counts once in the workspace total. The browser checks, offline demo and read-only RPC checks are separate. Rust formatting and Clippy with warnings denied both passed.
+Of the Rust tests, 86 are the price door's and 70 the switch's. The operational checks below are from 26 December. Six adapter tests and one governance review test also passed against compiled Soroban WASM. Each test counts once in the workspace total. The browser checks, offline demo and read-only RPC checks are separate. Rust formatting and Clippy with warnings denied both passed.
 
 ## Reproduce
 

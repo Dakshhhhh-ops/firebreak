@@ -70,7 +70,7 @@ const table = [
   row('13 months: part of the time in which the price is refused', share(months, ['guarded feed', 'door'])),
   words('**What it takes**', '', '', '', ''),
   row('Instructions for one loan', instructions),
-  words('Who has to change something', 'Nobody', 'Nobody. Whoever opens the pool names the feed', 'The pool gives the door its admin role. Every app that borrows there has to change: [120 added lines in Blend\'s own web app](DOOR.md#blends-own-web-app), or 8 with our library of 193 lines', 'As with the door'),
+  words('Who has to change something', 'Nobody', 'Nobody. Whoever opens the pool names the feed', 'The pool gives the door its admin role. Every app that borrows there has to change: [120 added lines in Blend\'s own web app](DOOR.md#blends-own-web-app), or 8 with our library of 201 lines', 'As with the door'),
   words('A pool that is already open', '', 'Never. A Blend pool keeps its feed', 'Yes, whole if its admin has the full role. We found [no large open pool](DOOR.md#limits) where that is so. If the owners can only set the status, [for new loans only](DOOR.md#what-the-switch-leaves-open)', 'Never, because of the feed'),
   words('What the owners must trust', 'One source', 'Two sources, and the code of the feed', 'Two sources, the code of the door and its engine (not audited), and their own key', 'All of that'),
 ];

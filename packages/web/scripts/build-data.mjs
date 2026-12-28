@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { Networks, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
 import { loadEvidence } from "../../../scripts/evidence.ts";
 import { reducePoolLog } from "./pool-log.mjs";
+import { getsThrough } from "./gets-through.mjs";
 import { countRace } from "./race-counts.mjs";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
@@ -54,22 +55,32 @@ write("door", withoutBuilding("deployments/testnet-door.json"));
 write("lockresults", lockResults());
 write("receipts", receipts());
 write("worst", worstRecord());
-write("visitors", withoutBuilding("deployments/testnet-worst-visitors.json"));
-write("always", withoutBuilding("deployments/testnet-worst-always.json"));
+write("visitors", pairRecord("deployments/testnet-worst-visitors.json"));
+write("poolsettings", json("deployments/testnet-pool-settings.json"));
+write("always", pairRecord("deployments/testnet-worst-always.json"));
+write("own", ownPool());
 write("robruns", json("deployments/testnet-visitor-runs.json"));
 write("switch", json("deployments/testnet-switch.json")?.story ?? null);
 write("attacklog", json("eval/attack-log/summary.json"));
 write("newlog", json("eval/worst-price-log/summary.json"));
 write("census", latest ? { file: snapshots + latest, ...json(snapshots + latest) } : null);
 write("thresholds", thresholds && { sha256: thresholdsSha(), calibration: thresholds.calibration, known_bias: thresholds.known_bias, policy: thresholds.policy, rule: thresholds.rule });
+write("getsthrough", getsThrough(text, json));
 write("shadow", reduceShadow());
 write("history", packHistory());
+write("plan", packPlan());
 write("incident", incident());
 write("demand", demand());
 write("numbers", json("eval/numbers.json"));
 // The page "Run our tests" takes the contract files from the network. These are for when it doesn't answer.
 copyFileSync(`${root}deployments/wasm/firebreak_policy.wasm`, `${contracts}engine.wasm`);
 copyFileSync(`${root}vendor/blend-v2/pool.wasm`, `${contracts}pool.wasm`);
+
+/** With the ledger of the pool without a lock: the wall of thieves counts from there. */
+function pairRecord(file) {
+  const record = withoutBuilding(file), deploy_open_pool = json(file)?.transactions?.deploy_open_pool;
+  return record && { ...record, ...(deploy_open_pool && { transactions: { deploy_open_pool } }) };
+}
 
 /** How often pools stopped new loans. The .md is made from the .json next to it, and a test in packages/census compares the two. */
 function demand() {
@@ -124,6 +135,18 @@ async function whoNeedsIt() {
 function withoutBuilding(file) {
   const d = json(file);
   return d && { ...d, transactions: undefined };
+}
+
+/** For the page on which a visitor opens a pool: what all of them share, and the settings that scripts/new-pool.ts uses too. */
+function ownPool() {
+  const shared = json("deployments/testnet-own.json"), { pool, assets } = json("examples/new-pool.json"), sha = (p) => createHash("sha256").update(readFileSync(root + p)).digest("hex");
+  if (!shared) return null;
+  const { transactions: _, ...rest } = shared;
+  return {
+    ...rest, pool, policy: thresholds.policy,
+    assets: Object.fromEntries(assets.filter((a) => ["XLM", "USDC"].includes(a.symbol)).map(({ symbol, second_prices, price_rule, hourly_ceiling, reserve }) => [symbol, { max_age: second_prices[0].max_age, price_rule, hourly_ceiling, reserve }])),
+    code: { pool: sha("vendor/blend-v2/pool.wasm"), engine: sha("deployments/wasm/firebreak_policy.wasm"), feed: sha("deployments/wasm/thin_market_oracle.wasm"), lock: json("deployments/testnet-worst-visitors.json").contracts.new_lock.wasm_sha256 },
+  };
 }
 
 /** The same loan at the lock without the worst-price rule and at the one with it, and the loss that is left. */
@@ -207,6 +230,44 @@ function reduceShadow() {
     }
   }
   return s;
+}
+
+/** For the page "Plan a pool": the last 90 days of the assets that eval/README.md calls "fit", and why the others are not offered. One gzipped file for each asset, a line for each round: the price minus the one before, empty without a price. The rounds have their own file. Read in src/lib/plan-data.ts. */
+function packPlan() {
+  const dir = "crates/backfill/data/", files = ["calibration.csv.gz", "holdout.csv.gz"], judged = json("eval/results.json")?.assets;
+  const big = json("eval/big-tests/results/run-deployed-18.json");
+  if (!judged || !big || !files.every((f) => existsSync(root + dir + f))) return null;
+  // The feed hands out prices that are up to 255 rounds old, so the first moment needs 256 rounds before it.
+  const DAYS = 90, LEAD = 256, fit = judged.filter((a) => a.suitability === "fit"), others = judged.filter((a) => a.suitability !== "fit"), last = [], rows = [];
+  const list = json(`${dir}assets.json`), short = (a) => (list[a.index].name ?? a.asset).split(":")[0].replace(" ", "");
+  for (const f of files) for (const line of gunzipSync(readFileSync(root + dir + f)).toString().trim().split("\n")) {
+    const c = line.split(",");
+    rows.push({ round: c[2] / 300, lag: c[1], prices: fit.map((a, k) => { const x = c[3 + a.index]; return x === "=" ? last[k] : x ? (last[k] = BigInt(x)) : null; }) });
+  }
+  const cut = rows.slice(-DAYS * 288 - LEAD);
+  const pack = (name, lines) => {
+    const file = `plan-${name}.bin`, packed = gzipSync(lines.join("\n"), { level: 9 });
+    writeFileSync(history + file, packed);
+    return { file, bytes: packed.length };
+  };
+  return {
+    // The page names the thorough test only once it is in the repository.
+    thorough: existsSync(root + "scripts/pool-test.ts") && existsSync(root + "docs/TEST-YOUR-POOL.md"),
+    // Honest loans of the big count, over all 13 months: by our lock as we set it, on every price history and on the assets offered here.
+    big: { histories: big.series, loans: [80, 95, 99, 100].map((size) => {
+      const rows = big.loans.filter((r) => r[1] === "worst-price, second source decides" && r[2] === size);
+      const sum = (rs) => ({ loans: rs.reduce((n, r) => n + r[3], 0), refused: rs.reduce((n, r) => n + r[4] + r[5], 0) });
+      return { size, all: sum(rows), here: sum(rows.filter((r) => r[0] === "11 assets called fit")) };
+    }) },
+    days: DAYS, rounds: pack("rounds", cut.map((r, i) => `${i ? r.round - cut[i - 1].round : r.round} ${r.lag}`)),
+    assets: fit.map((a, k) => {
+      let before = 0n;
+      const lines = cut.map(({ prices: { [k]: p } }) => { if (p === null) return ""; const d = p - before; before = p; return String(d); });
+      return { name: short(a), token: list[a.index].contract, last_price: Number(before) / 1e14, ...pack(short(a), lines) };
+    }),
+    // The second limit is the one of eval/README.md: no recent price at more than 5% of the rounds.
+    others: { silent: others.filter((a) => a.blind_pct > 5).map((a) => a.asset), jumps: others.filter((a) => a.blind_pct <= 5).map((a) => a.asset) },
+  };
 }
 
 /** One file per asset: gzipped columns of n ticks. Decoded in src/lib/rule.ts. */
