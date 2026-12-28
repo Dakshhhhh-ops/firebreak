@@ -19,7 +19,7 @@ async function file(name: string, want: string) {
 let codes: Promise<Codes> | undefined;
 const getCodes = () => (codes ??= Promise.all(Object.entries(HASHES).map(async ([n, h]) => [n, await file(n, h)])).then((all) => Object.fromEntries(all) as Codes).catch((e) => { codes = undefined; throw e; }));
 
-const page = self as unknown as { onmessage: (e: MessageEvent<Lie>) => void; postMessage: (x: unknown) => void };
-page.onmessage = async ({ data: lie }) => {
-  try { page.postMessage({ story: story(await getCodes(), copy, lie) }); } catch (e) { page.postMessage({ trouble: e instanceof Error ? e.message : String(e) }); }
+const page = self as unknown as { onmessage: (e: MessageEvent<{ lie: Lie; books?: Copy }>) => void; postMessage: (x: unknown) => void };
+page.onmessage = async ({ data: { lie, books } }) => {
+  try { page.postMessage({ story: story(await getCodes(), books ?? copy, lie) }); } catch (e) { page.postMessage({ trouble: e instanceof Error ? e.message : String(e) }); }
 };

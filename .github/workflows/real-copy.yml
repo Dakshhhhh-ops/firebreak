@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [real-pool]
-    paths: [packages/web/src/real/*.ts, packages/web/src/test/host.ts, packages/web/scripts/real-pool.mjs, scripts/browser-tests/real-copy.ts, scripts/browser-tests/host/**, .github/workflows/real-copy.yml]
+    paths: [packages/web/src/real/copy.ts, packages/web/src/real/entries.ts, packages/web/src/real/host.ts, packages/web/src/real/scene.ts, packages/web/src/real/xdr.ts, packages/web/src/test/host.ts, packages/web/scripts/real-pool.mjs, scripts/browser-tests/real-copy.ts, scripts/browser-tests/host/**]
 permissions:
   contents: read
 concurrency:

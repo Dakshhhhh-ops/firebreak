@@ -4,12 +4,13 @@ import metaJson from "../generated/realmeta.json";
 import { finish } from "../lib/done";
 import { dateTime, int } from "../lib/format";
 import { PageHead } from "../PageHead";
-import type { Came } from "../real/copy";
+import type { Came, Copy } from "../real/copy";
 import { ASKS, BRINGS, FALSE_ROUNDS, HONEST, type Lie, MINUTES, type Side, type Story, TAKES, TIMES } from "../real/scene";
 
 export const POOL = "CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO";
 const FILE = "https://github.com/Dakshhhhh-ops/firebreak/blob/main/";
-const meta = metaJson as { ledger: number; closed_at: number; supplied_usd: number; xlm: number };
+interface About { ledger: number; closed_at: number; supplied_usd: number; xlm: number }
+const DATED = metaJson as About;
 const LONG = (FALSE_ROUNDS.long - 1) * MINUTES;
 export const LIES: Record<Lie, [name: string, says: string]> = {
   one: ["One price source lies", "The other one still tells the truth."],
@@ -34,24 +35,33 @@ export const lost = (s: Story, { honest, late }: Side) => (s.lie === "out" ? Mat
 
 /** One worker for the page. It keeps the files, so a second try starts at once. */
 let worker: Worker | undefined;
-function run(lie: Lie): Promise<Story> {
+function run(lie: Lie, books?: Copy): Promise<Story> {
   worker ??= new Worker(new URL("../real/worker.ts", import.meta.url), { type: "module" });
   const w = worker;
   return new Promise((yes, no) => {
     const fail = (m: string) => { w.terminate(); worker = undefined; no(new Error(m)); };
     w.onmessage = ({ data }: MessageEvent<{ story?: Story; trouble?: string }>) => (data.story ? yes(data.story) : fail(data.trouble!));
     w.onerror = (e) => { e.preventDefault(); fail("This browser could not run the copy."); };
-    w.postMessage(lie);
+    w.postMessage({ lie, books });
   });
 }
+
+/** The page tells a story: an honest loan, then a false price that the pool itself falls for. */
+const fits = (s: Story) => [s.open.honest, s.lock.honest, s.open.late].every((c) => c.answer.ok);
 
 /** Rows of the result that are to be seen: honest loan, first false price, last one. */
 const ROWS = 3, PAUSE = 900;
 
 export function TryCopy({ alone }: { /** On a page of its own, whose headline names it. */ alone?: boolean }) {
   const [lie, setLie] = useState<Lie>("one"), [got, setGot] = useState<Story | null>(null), [seen, setSeen] = useState(0), [busy, setBusy] = useState(false), [trouble, setTrouble] = useState("");
+  const [now, setNow] = useState<{ books: Copy; about: About } | null>(null), [back, setBack] = useState(false), pressed = useRef(false);
+  const meta = now?.about ?? DATED;
   const stage = useRef<HTMLDivElement>(null), alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
+  // The books as they are now. If they don't come, or come after the button was pressed, the dated copy stays.
+  useEffect(() => {
+    import("../real/fresh").then(async (f) => { const books = await f.readNow(); if (alive.current && !pressed.current) setNow({ books, about: f.about(books) }); }).catch(() => {});
+  }, []);
   useEffect(() => {
     if (!got || seen >= ROWS) return;
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return setSeen(ROWS);
@@ -61,11 +71,18 @@ export function TryCopy({ alone }: { /** On a page of its own, whose headline na
   const running = busy || (!!got && seen < ROWS);
   const press = async () => {
     if (running) return;
+    pressed.current = true;
     setBusy(true); setTrouble(""); setGot(null); setSeen(0);
     stage.current?.scrollIntoView({ block: "nearest" });
     try {
-      const s = await run(lie);
+      let s = await (now ? run(lie, now.books).catch(() => null) : run(lie));
       if (!alive.current) return;
+      if (now && !(s && fits(s))) {
+        setNow(null); setBack(true);
+        s = await run(lie);
+        if (!alive.current) return;
+      }
+      if (!s) return;
       setGot(s); setSeen(1);
       finish("copy", `On a copy of a real pool the lenders lost ${usd(lost(s, s.open))} without our lock, and ${usd(lost(s, s.lock))} with it.`);
     } catch (e) { if (alive.current) setTrouble(e instanceof Error ? e.message : String(e)); } finally { if (alive.current) setBusy(false); }
@@ -73,7 +90,7 @@ export function TryCopy({ alone }: { /** On a page of its own, whose headline na
   return (
     <section className="play copy" aria-labelledby="copy">
       {!alone && <h2 id="copy">Try a false price on a copy of a real pool</h2>}
-      <p>This is a copy of Fixed v2.1, a lending pool on Stellar's main network, from {dateTime(meta.closed_at)} UTC. It runs in your browser. <strong>Nothing is sent.</strong></p>
+      <p>This is a copy of Fixed v2.1, a lending pool on Stellar's main network, from {dateTime(meta.closed_at)} UTC{now && ", read when you opened this page"}. It runs in your browser. <strong>Nothing is sent to the pool.</strong>{back && " With today's books the story ended differently, so these are the older ones."}</p>
       <p>The false price is assumed. The pool's team had no part in this, the pool doesn't use our lock, and the lock is unaudited.</p>
       <fieldset className="lies four">
         <legend>What goes wrong?</legend>
