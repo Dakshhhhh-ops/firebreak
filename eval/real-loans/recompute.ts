@@ -60,9 +60,9 @@ export function known(feed: { ledger: number }[], ledger: number): number {
   return lo;
 }
 /** The newest 20 prices of one asset, newest first, as the recorder keeps them. */
-export function rounds(feed: Row[], asset: string, ledger: number): Round[] {
+export function rounds(feed: Row[], asset: string, ledger: number, keep = 20): Round[] {
   const out: Round[] = [];
-  for (let i = known(feed, ledger) - 1; i >= 0 && out.length < 20; i--) if (asset in feed[i].prices) out.push({ price: feed[i].prices[asset], ts: feed[i].ts });
+  for (let i = known(feed, ledger) - 1; i >= 0 && out.length < keep; i--) if (asset in feed[i].prices) out.push({ price: feed[i].prices[asset], ts: feed[i].ts });
   return out;
 }
 
@@ -76,8 +76,8 @@ export type Answer = "allowed" | "refused" | "can't be judged";
 export interface Judged { asset: string; answer: Answer; reason: Reason | "no_feed" | "second_source_missing"; verdict: Verdict | null; second?: bigint }
 type Feeds = Record<FeedName, Row[]>;
 
-/** Same answers as judgeAll in packages/web/src/api/verdict.ts, for a moment in the past. */
-export function judge(feeds: Feeds, pool: string, asset: string, ledger: number, at: number, plain = false): Judged {
+/** Same answers as judgeAll in packages/web/src/api/verdict.ts, for a moment in the past. eval/settings asks another `rule` than ours, with more prices. */
+export function judge(feeds: Feeds, pool: string, asset: string, ledger: number, at: number, plain = false, rule = decide, keep = 20): Judged {
   const p = poolNamed(pool), policy = !plain && pool === "Fixed v2.1" ? watched[asset] : { ...frozen, reference: null };
   if (p.fixed.includes(asset)) return { asset, answer: "can't be judged", reason: "no_feed", verdict: null };
   const refs: RefPrice[] = [];
@@ -85,7 +85,7 @@ export function judge(feeds: Feeds, pool: string, asset: string, ledger: number,
     const newest = feeds.dex[known(feeds.dex, ledger) - 1];
     if (newest && asset in newest.prices) refs.push({ price: newest.prices[asset], ts: newest.ts, max_age: policy.reference.max_age });
   }
-  const verdict = decide(at, rounds(feeds[p.feed], asset, ledger), refs, policy);
+  const verdict = rule(at, rounds(feeds[p.feed], asset, ledger, keep), refs, policy);
   const say = (answer: Answer, reason: Judged["reason"] = verdict.reason) => ({ asset, answer, reason, verdict, second: refs[0]?.price });
   if (verdict.tripped) return say("refused");
   if (verdict.reason !== "Ok") return say("can't be judged");
