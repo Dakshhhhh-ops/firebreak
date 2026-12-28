@@ -34,4 +34,6 @@ The ceiling refused all six. It limits how much of an asset's deposits may leave
 - **Still open:** collateral can leave [at a false price](DOOR.md#what-the-switch-leaves-open), at any ceiling.
 - **Apps** must call the door. The heaviest transaction needs 35.5 of 41.9 MB.
 
+[In your browser](https://firebreak-stellar.vercel.app/#/copy) the loans of Fixed v2.1 run with the lock of now. It refuses 4 of the 79 that stayed open: one by the ceiling, as here, and three that the [worst price](WORST-PRICE.md) doesn't cover.
+
 Repeat it: `cargo run --locked --release -p firebreak-replay-lab --bin rehearsal`. [Rules and files](../eval/rehearsal/README.md), [results](../eval/rehearsal/results.json).

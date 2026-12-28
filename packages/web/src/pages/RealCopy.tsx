@@ -1,10 +1,12 @@
 // A false price on a copy of a real pool, without and with our lock. The copy runs in the visitor's browser: ../real.
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import metaJson from "../generated/realmeta.json";
+import totalsJson from "../generated/realtotals.json";
 import { finish } from "../lib/done";
-import { dateTime, int } from "../lib/format";
+import { date, dateTime, int } from "../lib/format";
 import { PageHead } from "../PageHead";
 import type { Came, Copy } from "../real/copy";
+import type { Days, Tally } from "../real/loans";
 import { ASKS, BRINGS, FALSE_ROUNDS, HONEST, type Lie, MINUTES, type Side, type Story, TAKES, TIMES } from "../real/scene";
 
 export const POOL = "CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO";
@@ -35,14 +37,25 @@ export const lost = (s: Story, { honest, late }: Side) => (s.lie === "out" ? Mat
 
 /** One worker for the page. It keeps the files, so a second try starts at once. */
 let worker: Worker | undefined;
-function run(lie: Lie, books?: Copy): Promise<Story> {
+const run = (lie: Lie, books?: Copy) => ask<{ story: Story }>({ lie, books }).then((r) => r.story);
+export interface Loans { without: Tally; locked: Tally }
+const runLoans = async () => ask<Loans>({ days: (await import("../generated/realloans.json")).default as unknown as Days });
+
+/** One question at a time: the page has two buttons and one worker. */
+let turn: Promise<unknown> = Promise.resolve();
+function ask<T>(message: unknown): Promise<T> {
+  const mine = turn.then(() => send<T>(message));
+  turn = mine.catch(() => {});
+  return mine;
+}
+function send<T>(message: unknown): Promise<T> {
   worker ??= new Worker(new URL("../real/worker.ts", import.meta.url), { type: "module" });
   const w = worker;
   return new Promise((yes, no) => {
     const fail = (m: string) => { w.terminate(); worker = undefined; no(new Error(m)); };
-    w.onmessage = ({ data }: MessageEvent<{ story?: Story; trouble?: string }>) => (data.story ? yes(data.story) : fail(data.trouble!));
+    w.onmessage = ({ data }: MessageEvent<T & { trouble?: string }>) => (data.trouble === undefined ? yes(data) : fail(data.trouble));
     w.onerror = (e) => { e.preventDefault(); fail("This browser could not run the copy."); };
-    w.postMessage({ lie, books });
+    w.postMessage(message);
   });
 }
 
@@ -159,11 +172,53 @@ export function Result({ s, seen, lie }: { s: Story | null; seen: number; lie: L
   );
 }
 
+/** Our own run of all the loans, made when this site is built. */
+export interface Totals { from: number; to: number; all: number; same: number; stayed: number; repaid: number; ceiling: number; worst: number }
+const TOTALS = totalsJson as Totals, LEFT_OUT = TOTALS.ceiling + TOTALS.worst;
+/** What eval/rehearsal and eval/worst-price publish for two pools together. A test holds the two against each other. */
+export const BOTH = { refused: 12, stayed: 100 };
+const ends = (same: number, all: number) => (same === all ? `all ${int(all)} end` : `${int(same)} of ${int(all)} end`);
+
+export function LoansTold({ t = TOTALS }: { t?: Totals }) {
+  const no = t.ceiling + t.worst;
+  return <>
+    <p>Fixed v2.1 gave {int(t.all)} loans from {date(t.from)} to {date(t.to)}. We ran them again on our copy, each at the prices of its time. The pool's team had no part in it.</p>
+    <p><strong>Without our lock: {ends(t.same, t.all)} as on the main network.</strong> That means: what the borrower owes and holds in the pool, the pool's books for the loan's tokens, and the pool's own balance are equal to the last digit. We don't compare the borrower's wallet, rewards, fees or events.</p>
+    <p><strong>With today's lock: {int(no)} of the {int(t.stayed)} loans that stayed open are refused.</strong> For {int(t.worst)} the security didn't cover the loan at the worst of the last prices. For {int(t.ceiling)}, more than 5% of a token's deposits would have left in an hour. We know of no false price in those days, so this is what the lock costs honest people. The other {int(t.repaid)} were repaid in the same transaction, and all of those go through.</p>
+    <p>Elsewhere we say {int(BOTH.refused)} of {int(BOTH.stayed)}. That counts two pools: these {int(no)} of {int(t.stayed)}, and {int(BOTH.refused - no)} of {int(BOTH.stayed - t.stayed)} at BLNT Fixed.</p>
+  </>;
+}
+export const loansSaid = ({ without: a, locked: b }: Loans) => `Without our lock: ${ends(a.same, a.all)} as on the main network. With it: ${b.refused.length ? `${int(b.refused.length)} refused` : "all go through"}.`;
+export function TryLoans() {
+  const [got, setGot] = useState<Loans | null>(null), [busy, setBusy] = useState(false), [trouble, setTrouble] = useState("");
+  const press = async () => {
+    if (busy) return;
+    setBusy(true); setTrouble(""); setGot(null);
+    try { setGot(await runLoans()); } catch (e) { setTrouble(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
+  };
+  return (
+    <section className="play copy" aria-labelledby="real-loans">
+      <h2 id="real-loans">This pool's real loans, run again</h2>
+      <LoansTold />
+      <div className="actions">
+        <button className="primary" aria-disabled={busy} onClick={() => void press()}>{busy ? "Running…" : got ? "Run them again" : `Run ${int(TOTALS.all - LEFT_OUT)} of them yourself`}</button>
+        <span className="muted">Loads about 200 KB, then runs on your own computer.</span>
+      </div>
+      <div role="status"><p className="said">{trouble ? `${trouble} You can try again.` : got ? loansSaid(got) : busy ? "The loans are running." : `The ${int(LEFT_OUT)} refused ones aren't in the file, so this page shows nothing about the people who took them.`}</p></div>
+      <details>
+        <summary>What is played in this run</summary>
+        <p>The tokens, the allowances, the pool's insurance fund, every person and every signature. The two price sources give the prices they really gave. Before each loan the pool gets back what it held then, and all times are moved by the same number of hours. The lock wasn't at this pool when these loans were made. <a href={`${FILE}docs/REHEARSAL.md`}>We did the same on Stellar's own program</a>, with the lock before this one.</p>
+      </details>
+    </section>
+  );
+}
+
 /** Its own address, for whoever comes here for this alone. */
 export const RealCopy = () => (
   <div className="door thief">
     <PageHead tool="copy" context="Runs in your browser"><h1 id="copy">Try a false price on a copy of a real pool</h1></PageHead>
     <TryCopy alone />
+    <TryLoans />
     <p className="next"><a href={`#/check/${POOL}`}>See everything about this pool on the main network</a></p>
   </div>
 );

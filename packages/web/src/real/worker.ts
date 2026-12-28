@@ -2,6 +2,7 @@
 import data from "../generated/realpool.json";
 import { CONTRACTS } from "../test/settings.ts";
 import type { Codes, Copy } from "./copy.ts";
+import { type Days, runAll } from "./loans.ts";
 import { type Lie, story } from "./scene.ts";
 
 const copy = data as unknown as Copy;
@@ -19,7 +20,11 @@ async function file(name: string, want: string) {
 let codes: Promise<Codes> | undefined;
 const getCodes = () => (codes ??= Promise.all(Object.entries(HASHES).map(async ([n, h]) => [n, await file(n, h)])).then((all) => Object.fromEntries(all) as Codes).catch((e) => { codes = undefined; throw e; }));
 
-const page = self as unknown as { onmessage: (e: MessageEvent<{ lie: Lie; books?: Copy }>) => void; postMessage: (x: unknown) => void };
-page.onmessage = async ({ data: { lie, books } }) => {
-  try { page.postMessage({ story: story(await getCodes(), books ?? copy, lie) }); } catch (e) { page.postMessage({ trouble: e instanceof Error ? e.message : String(e) }); }
+const page = self as unknown as { onmessage: (e: MessageEvent<{ lie: Lie; books?: Copy } | { days: Days }>) => void; postMessage: (x: unknown) => void };
+page.onmessage = async ({ data: m }) => {
+  try {
+    const codes = await getCodes();
+    // The real loans always run on the dated copy: they are from the days before it.
+    page.postMessage("days" in m ? { without: runAll(codes, copy, m.days, false), locked: runAll(codes, copy, m.days, true) } : { story: story(codes, m.books ?? copy, m.lie) });
+  } catch (e) { page.postMessage({ trouble: e instanceof Error ? e.message : String(e) }); }
 };

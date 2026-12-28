@@ -40,3 +40,14 @@ export function realPool(json, text) {
     },
   };
 }
+
+/** The real loans of that pool, as eval/rehearsal has them, and every round of its feed in those days: when it closed, its own time, and the prices of XLM, USDC and EURC. */
+export function realDays(text, prices) {
+  const loans = text("eval/rehearsal/loans.jsonl").trimEnd().split("\n").map((l) => JSON.parse(l)).filter((l) => l.pool === NAME).map(({ tx, at, calls, second, before, after }) => ({ tx, at, calls, second, before, after }));
+  const last = [], all = prices.trim().split("\n").map((l) => l.split(","));
+  // "=" repeats the price before it.
+  const rounds = all.map(([, lag, ts, ...p]) => [Number(ts) + Number(lag), Number(ts), ...p.map((x, i) => (x === "=" ? last[i] : (last[i] = x)))]);
+  if (rounds.some((r) => r.length !== 5 || r.some((x) => !x))) throw new Error("a round of the feed has no price");
+  // The lock looks 20 rounds back, and the replay starts three hours before the first loan.
+  return { loans, rounds: rounds.filter(([close]) => close > loans[0].at - 5 * 3600 && close < loans.at(-1).at + 600) };
+}
