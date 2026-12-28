@@ -112,7 +112,7 @@ Or a pool takes our **emergency stop**: after a bad price [anyone's bot](docs/ha
 
 ## Who needs it
 
-Since 2020 wrong prices took $582.7 million from 57 lending protocols, and $216.2 million came back. In hindsight [our rule would have refused 16 of the 20 largest](eval/attacks-elsewhere/README.md), if each price had been stored every five minutes. In the 30 days before each attack it gave no false alarm in 10 of the 15 cases with data. But at Inverse it would have refused 4 of 131 real loans, and in LUNA's crash it was closed 4.9% of the time. For five we have no data.
+Since 2020 wrong prices took $582.7 million from 57 lending protocols, and $216.2 million came back. In hindsight [our rule would have refused 16 of the 20 largest](eval/attacks-elsewhere/README.md), if each price had been stored every five minutes. In the 30 days before each attack it gave no false alarm in 10 of the 16 cases with data. But at Inverse it would have refused 4 of 131 real loans, and in LUNA's crash it was closed 4.9% of the time. For four we have no data.
 
 **First for the next pool.** On Blend's or BLNT's code it can open with the whole lock. Of the 15 opened pools we found, 10 opened in 2026, 6 of them on Precept's code, where it doesn't fit whole.
 

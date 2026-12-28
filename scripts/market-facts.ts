@@ -64,7 +64,7 @@ export function marketFacts(): string[] {
   if (all.cases - refused.cases !== 4 || without_february.all.cases !== 19) throw new Error('docs/WHO-NEEDS-IT.md names four cases that the rule does not refuse, and eval/attacks-elsewhere says otherwise');
   const loansAt = (id: string) => `${then[id].refused.length || 'none'} of ${then[id].judged}`;
   const share = (id: string, digits = 1) => { const r = before.find((b) => b.id === id)!; if ('no_data' in r) throw new Error(`${id} has no data`); return `${(r.share * 100).toFixed(digits)}%`; }, luna = share('venus-2022-05');
-  if (share('blizz-2022-05') !== luna || before.filter((r) => 'no_data' in r).map((r) => r.id.split('-')[0]).sort().join() !== 'loopscale,mango,moola,pando,polter') throw new Error('our pages give Venus and Blizz one share and name five cases without data, and eval/attacks-elsewhere/quiet says otherwise');
+  if (share('blizz-2022-05') !== luna || before.filter((r) => 'no_data' in r).map((r) => r.id.split('-')[0]).sort().join() !== 'loopscale,mango,pando,polter') throw new Error('our pages give Venus and Blizz one share and name four cases without data, and eval/attacks-elsewhere/quiet says otherwise');
   const copies = Object.values(JSON.parse(read('eval/rehearsal/results.json')) as Record<string, { loans: number; closed_status_2: Copy; closed_status_4: Copy }>), sum = (n: (c: (typeof copies)[number]) => number) => copies.reduce((s, c) => s + n(c), 0);
   const over = copies.flatMap((c) => [c.closed_status_2, c.closed_status_4]).flatMap((c) => c.refused), same = sum((c) => c.closed_status_2.through);
   if (sum((c) => c.closed_status_2.refused.length) !== 6 || same !== sum((c) => c.closed_status_4.through) || over.some((r) => r.why !== 'OverCeiling')) throw new Error('our pages say that the hourly ceiling refused six loans in the rehearsal, and eval/rehearsal/results.json says otherwise');
@@ -76,7 +76,7 @@ export function marketFacts(): string[] {
   return [
     `A ceiling of 10% would have refused ${at(10)}, and one of 20% ${at(20)}`, 'from 10% up', 'Of the other 100, an hourly ceiling of 5% refused six', 'has the 22 calls', 'about 235 XLM in the first year', 'in 15 minutes', `At 20% it would be ${at(20)}`, 'Why we recommend 5%',
     `${calm.without_any} of the ${calm.cases} cases with data`, `${loansAt('inverse-2022-04')} real loans`, `closed ${luna} of the time`, 'in the 30 days before each attack', 'In the 30 days before each attack',
-    `closed ${share('tectonic-2026-08')} to ${share('inverse-2022-04')} of the time`, `at Venus and Blizz ${luna}`, `${loansAt('inverse-2022-04')} at Inverse, ${loansAt('moonwell-2026-08')} at Moonwell and ${loansAt('tectonic-2026-08')} at Tectonic`,
+    `closed ${share('tectonic-2026-08')} to ${share('moola-2022-10')} of the time`, `at Venus and Blizz ${luna}`, `${loansAt('inverse-2022-04')} at Inverse, ${loansAt('moonwell-2026-08')} at Moonwell and ${loansAt('tectonic-2026-08')} at Tectonic`,
     `${back.at_once} were repaid in the same transaction`, `${back.at_once} of them were repaid in the same transaction`, `Of the ${back.stayed_open} that stayed open, the hourly ceiling of 5% refused six, five of ${paidBack(['BLNT Fixed']).stayed_open} at BLNT Fixed`,
     `${((100 * largest.supplied_usd) / fit.now.supplied_usd).toFixed(1)}% of that money`, `none of those ${loans} loans`,
     `repeated ${sum((c) => c.loans)} real loans`, `${same} ended as in reality`, `${heaviest('most_instructions')} of the 400 million instructions`, `${heaviest('most_memory')} of the 41.9 MB`,
