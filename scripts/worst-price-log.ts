@@ -236,6 +236,8 @@ export interface Summary {
   min_history: number;
   /** Rounds with an earlier new lock or another setting, in no count here. */
   earlier_rounds: number;
+  /** What the new lock of those rounds did, so that a change can't hide a loss. */
+  earlier_new: AttackCount;
   ways: { way: Way; label: string; present: AttackCount; new: AttackCount }[];
   /** All three ways together. */
   attacks: Record<Lock, AttackCount>;
@@ -279,7 +281,7 @@ export function count(files: LogFile[], now = Date.now()): Summary | null {
     rounds: mine.length, disturbed: mine.filter((r) => r.disturbed).length, unfinished: gone.length,
     missing: Math.max(0, Math.round((Date.parse(last.at) - Date.parse(mine[0].at)) / EVERY) + 1 - mine.length - gone.length),
     not_landed: { present: attacks.filter((a) => a.lock === 'present' && !a.tx).length, new: attacks.filter((a) => a.lock === 'new' && !a.tx).length },
-    min_history: least(last), earlier_rounds: rounds.length - mine.length,
+    min_history: least(last), earlier_rounds: rounds.length - mine.length, earlier_new: tally(rounds.filter((r) => !mine.includes(r)).flatMap((r) => r.attacks).filter((a) => a.lock === 'new'), refused),
     ways: ways.map((way) => ({ way, label: WAYS[way], present: cell(way, 'present'), new: cell(way, 'new') })),
     attacks: { present: tally(attacks.filter((a) => a.lock === 'present'), refused), new: tally(attacks.filter((a) => a.lock === 'new'), refused) },
     honest: { present: { asked: calls('present').length, worked: calls('present').filter((h) => h.worked).length }, new: { asked: calls('new').length, worked: calls('new').filter((h) => h.worked).length } },
@@ -294,7 +296,7 @@ export function page(s: Summary): string {
   return [
     '# When every price source lies at once', '',
     'Every ten minutes all price sources of two like pools suddenly give the same false price, 106.74 dollars instead of 1.057 for the collateral. The same attacks go to both, through their locks.', '',
-    `**${n(s.rounds)} rounds** from ${minute(s.started_at)} to ${minute(s.last_round_at)} UTC, ${n(s.disturbed)} of them disturbed. ${n(s.unfinished)} more never finished, and ${n(s.missing)} times the ten minutes passed without a round. ${n(s.not_landed.present)} attacks on the lock before and ${n(s.not_landed.new)} on the new one never reached the ledger. At least ${s.min_history} of the 19 rounds before the newest had to be there for a loan.${s.earlier_rounds ? ` ${n(s.earlier_rounds)} rounds with an earlier lock or setting are not in this count.` : ''} The log ends on ${minute(s.ends_at)} UTC.`, '',
+    `**${n(s.rounds)} rounds** from ${minute(s.started_at)} to ${minute(s.last_round_at)} UTC, ${n(s.disturbed)} of them disturbed. ${n(s.unfinished)} more never finished, and ${n(s.missing)} times the ten minutes passed without a round. ${n(s.not_landed.present)} attacks on the lock before and ${n(s.not_landed.new)} on the new one never reached the ledger. At least ${s.min_history} of the 19 rounds before the newest had to be there for a loan.${s.earlier_rounds ? ` ${n(s.earlier_rounds)} rounds with an earlier lock or setting are not in this count. In them the new lock ${cell(s.earlier_new)}.` : ''} The log ends on ${minute(s.ends_at)} UTC.`, '',
     '| Attack while every source is false | The lock before | The lock with the worst-price rule |', '|---|---|---|', ...s.ways.map((w) => `| ${w.label} | ${cell(w.present)} | ${cell(w.new)} |`), '',
     ...(s.look.length ? ['## See it yourself', '', 'The same request to both pools in the same round. The refused one stands on the chain as a **failed** transaction with error 8, NotCovered. An explorer shows that it failed. To see the number, open the link on it, press Submit and look for "error" in the answer. The network keeps that answer for seven days.', '', '| Attack | The lock before | The new lock |', '|---|---|---|', ...s.look.map((l) => `| ${l.label} | [successful, paid](${link(l.paid)}) ([on Horizon](${horizon(l.paid)})) | [failed](${link(l.failed)}), [error 8](${lab(l.failed)}) ([on Horizon](${horizon(l.failed)})) |`), '',
       ...(s.covered ? [`Why it failed: in the same false minutes the new lock lent the wallet of the first line 5 XLM, which its collateral covers at the honest price too: [successful, paid](${link(s.covered)}) ([on Horizon](${horizon(s.covered)})).`, ''] : [])] : []),

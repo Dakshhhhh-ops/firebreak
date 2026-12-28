@@ -66,7 +66,7 @@ describe('the count', () => {
     const r = (at: string, min_history?: number) => ({ ...round(at), min_history });
     expect(count(file(r(first), r(second, 9)), late)).toMatchObject({ rounds: 2, min_history: 9, earlier_rounds: 0 });
     const s = count(file(r(first), r(second, 9), r('2026-12-28T15:20:00Z', 18)), late)!;
-    expect(s).toMatchObject({ rounds: 1, min_history: 18, earlier_rounds: 2, missing: 0 });
+    expect(s).toMatchObject({ rounds: 1, min_history: 18, earlier_rounds: 2, earlier_new: { attempts: 6, paid: 0 }, missing: 0 });
     expect(page(s)).toContain('2 rounds with an earlier lock or setting are not in this count');
   });
   test('a round whose job was stopped is shown, a half-written line is not read, and an empty log says nothing', () => {
