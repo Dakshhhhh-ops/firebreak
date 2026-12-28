@@ -7,6 +7,7 @@ import { posix } from 'node:path';
 import { countRace } from '../packages/web/scripts/race-counts.mjs';
 import { attackOf, attackPicture, day, dollars } from './attack-picture.ts';
 import type { DoorRecord } from './door-lib.ts';
+import { liveBlock, marketFacts, poolsTable } from './market-facts.ts';
 import type { TwinPool, Twins, TwinStep, TxEntry } from './lib.ts';
 
 type Step = { step: string; tx?: { hash: string; ok: boolean; error?: string } };
@@ -155,19 +156,19 @@ function facts(): string[] {
   if (feb.paid_with_firebreak || feb.paid_with_check_only !== feb.rounds) throw new Error('the README says the stop always won behind the pool\'s own check, and eval/race.json says otherwise');
   const run = attackOf(door), worth = dollars(Number(door.collateral) / 1e7 * door.prices.normal);
   const census = json(`packages/census/snapshots/${readdirSync('packages/census/snapshots').filter((f) => f.endsWith('.json')).sort().pop()}`);
-  const { money, contract: { owner_control: { account } } } = (census.pools as CensusPool[]).find((p) => p.can_install === 'yes' && p.status <= 1)!, million = (n: number) => `$${(n / 1e6).toFixed(2)}M`;
+  const { contract: { owner_control: { account } } } = (census.pools as CensusPool[]).find((p) => p.can_install === 'yes' && p.status <= 1)!, million = (n: number) => `$${(n / 1e6).toFixed(2)}M`;
   const signatures = `${account.thresholds.med} of ${account.signers.filter((s) => s.weight > 0).length} signatures`;
   const [, xlm, debt] = read('packages/web/src/lib/holders.ts').match(/xlm: ([\d.]+), usdc_debt: ([\d.]+)/)!;
   const { earlier, later } = json('eval/fixed-v2.1-example.json').reserves[0].periods;
-  const share = '5%', { from, to, total: judged, by_kind: { flash_loan }, hourly_limit: { door: { requests, refused: { [share]: ceiling } } } } = json('eval/real-loans/results.json');
+  const share = '5%', { from, to, total: judged, flash_loans: flash, hourly_limit: { door: { requests, refused: { [share]: ceiling } } } } = json('eval/real-loans/results.json');
   const demand = readdirSync('packages/census/demand').filter((f) => f.endsWith('.json')).sort().pop();
   const all = (json(`packages/census/demand/${demand}`).pools as DemandPool[]).filter((p) => p.group !== 'Scheduled').map((p) => ({ ...p, opened: p.writes.find((w) => w.before === 6 && w.after !== 6)!.time }));
   // An account that can sign, a vote, or a contract whose function list has a call to anything: `invoke` at ce84b965, `execute` at c514d35e.
   const full = all.filter((p) => ['admin-key', 'governor-vote'].includes(p.now.install_route) || /^(ce84b965|c514d35e)/.test(p.now.admin_code ?? ''));
-  const young = all.filter((p) => p.opened >= '2026'), lending = all.filter((p) => p.now.status < 2);
+  const young = all.filter((p) => p.opened >= '2026');
   if (full.some((p) => p.now.status < 2)) throw new Error('docs/WHO-NEEDS-IT.md says new loans are off in every pool whose admin has the full role, and the census says otherwise');
   const off = all.flatMap((p) => p.writes.filter((w) => w.before < 2 && w.after >= 2 && w.after < 6).map((w) => ({ ...w, holds: p.now.supplied_usd }))), by = (who: string) => off.filter((w) => w.by === who).length;
-  const other = young.filter((p) => p.group !== 'Blend v2').length, small = off.filter((w) => w.holds < 1000).length, word = (n: number) => ['None', 'One', 'Two', 'Three'][n];
+  const other = young.filter((p) => p.group !== 'Blend v2').length, small = off.filter((w) => w.holds < 1000).length;
   /** Native code and built files, from the table under "Run it yourself". The systematic search makes the same calls on both, so they count once. The random one starts from other seeds, so they add up. */
   const calls = (row: string, same: boolean) => {
     const [native, built] = [...read('docs/DOOR-ATTACKS.md').split('\n').find((l) => l.startsWith(`| ${row} |`))!.matchAll(/([\d,]+) calls/g)].map((m) => Number(m[1].replaceAll(',', '')));
@@ -184,16 +185,17 @@ function facts(): string[] {
   const patch = read('examples/blend-ui/lock.patch').split('\n');
   const [, logEnds] = read('scripts/attack-log.ts').match(/ENDS_AT = '(.+?)'/)!;
   return [
+    ...marketFacts(),
     day(starts.first_bad_round.ts * 1000), `about ${million(borrowed)}`, `three loans in ${loan3 - loan1} seconds`, `${Math.floor((onIce - starts.first_bad_round.ts - loan3) / 60)} minutes after the last`,
     `within ${loan1 - 1} seconds blocks all three loans, ${million(borrowed)}`, `From ${loan3} seconds on it blocks none`, `${loan1} seconds before the first of the three loans`,
     `honest loan of ${dollars(run.honest.door.usd)}`, `ask each for ${dollars(door.loans[1].usd)}`, `paid ${dollars(run.loss.usd)} for collateral worth ${worth}`,
     `${sum('attacker_won')} of ${sum('rounds')}`, `won ${feb.rounds - feb.paid_with_firebreak} of ${feb.rounds}`,
-    `${judged.loans} real loans`, `${flash_loan.loans} of them flash loans`, `${new Date(from).getUTCDate()} to ${day(to)}`, `refused ${judged.refused}`, `could not judge ${judged["can't be judged"]} of them`,
+    `${judged.loans} real loans`, `${flash.fully_repaid_in_the_same_transaction} of them flash loans paid back in the same transaction`, `${new Date(from).getUTCDate()} to ${day(to)}`, `refused ${judged.refused}`, `could not judge ${judged["can't be judged"]} of them`,
     `${judged.refused} would have been refused, ${judged["can't be judged"]} couldn't be judged`, `Until ${day(logEnds)}`,
     `At ${share} of what lenders had`, `refused ${ceiling.requests} of ${requests}`,
-    utc(census.generated_at), `${million(money.supplied_usd)} supplied`, `${million(money.borrowed_usd)} borrowed`, signatures, `${xlm}% of the XLM`, `${debt}% of the USDC debt`, `${Math.floor((later.to_ts - earlier.from_ts) / (365.25 * 7200))} months`,
-    `${all.length} opened pools we found`, `${young.length} of the ${all.length} opened in 2026`, `${young.filter((p) => p.opened >= '2026-09-30').length} of them since 30 September`, `${other} of those run`, `${other} of the ${young.length} run a fork's own code`,
-    `${word(lending.length)} of the ${all.length} lend today`, `${full.length} of the ${all.length} have an admin`, `off in all ${full.length}`, `in ${all.filter((p) => p.group === 'Precept').length} of the ${all.length} pools`,
+    signatures, `${xlm}% of the XLM`, `${debt}% of the USDC debt`, `${Math.floor((later.to_ts - earlier.from_ts) / (365.25 * 7200))} months`,
+    `${young.length} of the ${all.length} opened in 2026`, `${young.filter((p) => p.opened >= '2026-09-30').length} of them since 30 September`, `${other} of the ${young.length} run a fork's own code`,
+    `in ${all.filter((p) => p.group === 'Precept').length} of the ${all.length} pools`,
     `Since ${day(off.map((w) => w.time).sort()[0])} new loans were switched off ${off.length} times`, `${by('admin')} times by a pool`, `${by('rule')} times by Blend`, `${small} of the ${off.length} were on pools that hold less than $1,000 today`,
     `${calls('Every kind of request, alone and in every pair', true)} systematic`, `${calls('Random calls by five people', false)} random calls`, `${found - twice} findings`, `fixed ${fixed} and left ${left - twice}`,
     `${read('CLAIMS.md').match(/(\d+) checks, 0 failed/)![1]} ok, 0 failed`,
@@ -201,13 +203,13 @@ function facts(): string[] {
     `${patch.filter((l) => /^\+(?!\+\+ )/.test(l)).length} lines in ${patch.filter((l) => l.startsWith('diff --git')).length} files`,
     `all ${passed.requests} requests`, `${lockLost} in two hours instead of ${feedLost}`,
     // Not in a file of ours. Checked by hand, and each has its link or command and its row in CLAIMS.md.
-    '514 payments', '27 February 2026', '59,619,554.85 XLM', '982,541.44 USDC', '13,323.03 EURC', '59,329,560.1 XLM', '22 December 2026', '24 December 2026', '$120,000', '105,000 USDC', '$42,500', '4-of-7 group', 'July 2026', '9 November 2026',
+    '514 payments', '27 February 2026', '59,619,554.85 XLM', '982,541.44 USDC', '13,323.03 EURC', '59,329,560.1 XLM', '22 December 2026', '24 December 2026', '$120,000', '$42,500', 'July 2026', '9 November 2026',
     '4 November', '10 November 2026', '27 December 2026', '15 December 2026, 22:51 UTC', 'at most 10% a round', 'after 10 to 20 minutes', 'all 69 rounds', 'version 2 of the door', 'its 80 tests', 'all 61 mistakes', '13 claims', '13 passed, 0 failed', '5,000 sUSD', '1 recorded but not checked', '36 transactions',
     'Node 22.18', '10 to 20 seconds', 'About 4 minutes', '75 s', '15 s', '100 s', '2 to 3 minutes', '2 minutes there', '1 s', '2 s once built',
   ];
 }
-/** Without the block that this script writes. It is compared as a whole. */
-const prose = (page: string) => page.replace(/<!-- attack:start[^]*?attack:end -->/, '');
+/** Without the blocks that this script writes. They are compared as a whole. */
+const prose = (page: string) => page.replace(/<!-- (attack|live|pools):start[^]*?\1:end -->/g, '');
 function wrongNumbers(pages: string): string[] {
   // Names, links and the numbers of steps are not claims about a number.
   let text = prose(pages).replace(/<!--[^]*?-->|\]\([^)]*\)|<img[^>]*>|^\| \d \||v2\.1/gm, ' ');
@@ -251,6 +253,7 @@ function fill(text: string, name: string, lines: string[]): string {
 const readme = read('README.md');
 const files: Record<string, string> = {
   'README.md': fill(readme, 'attack', attackBlock(door)),
+  'docs/WHO-NEEDS-IT.md': fill(fill(read('docs/WHO-NEEDS-IT.md'), 'pools', poolsTable()), 'live', liveBlock()),
   'docs/PROOF.md': fill(fill(fill(read('docs/PROOF.md'), 'proof', proof), 'twins', twinsBlock(record.twins)), 'door', doorBlock(door)),
   'docs/img/attack.svg': attackPicture(door, true),
   'docs/img/attack-still.svg': attackPicture(door, false),

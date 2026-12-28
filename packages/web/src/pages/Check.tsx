@@ -3,6 +3,7 @@ import { Chain, MAINNET_RPC_BACKUP } from "../../../census/src/chain";
 import { checkPool, KNOWN_V2_POOLS, type PoolCheck, type PoolRow } from "../../../census/src/pool";
 import { FEEDS, type PriceSource, priceSources } from "../../../census/src/prices";
 import { jumps, type Locks, priceLocks } from "../../../census/src/lock";
+import { type Fit, lockFit } from "../../../census/src/fit";
 import { liveTransport } from "../../../census/src/transport";
 import { MAX_POLICIES } from "../../../sdk/src/policy";
 import censusJson from "../generated/census.json";
@@ -26,8 +27,15 @@ const TRIES = 5;
 const ABSENT = {
   "bad-address": ["That isn't a contract address", "A pool's address starts with C and has 56 letters and digits. Check that you copied all of it."],
   "no-contract": ["There is no contract at this address", "We looked on Stellar's main network. If your pool is on a test network, this page can't read it."],
-  "not-blend": ["This is not a Blend v2 pool we recognise", "The contract exists, but no Blend v2 pool factory says it made it. Blend v1 pools and other lending contracts are not covered."],
+  "not-blend": ["We don't know this kind of pool", "The contract exists, but it is neither Blend v2 nor one of the two forks we know. Blend v1 pools and other lending contracts are not covered."],
 } as const;
+
+const LOCK: Record<Fit["lock"], string> = {
+  door: "Our lock fits this pool",
+  "door+switch": "Our lock fits this pool, with a small contract in between",
+  none: "Our lock doesn't fit this pool",
+  unknown: "We can't tell if our lock fits this pool",
+};
 
 type Prices = PriceSource[] | "failed" | null;
 type State = { kind: "idle" | "loading" } | { kind: "error"; message: string } | { kind: "done"; check: PoolCheck; ledger: number; at: number };
@@ -77,8 +85,8 @@ export function Check({ arg: id }: { arg: string }) {
   return (
     <>
       <header className="page-head">
-        <h1>Could your pool install the emergency stop?</h1>
-        <p className="lede">Paste the address of a Blend v2 pool. This page reads it from Stellar's main network and tells you who would have to sign, and what for. It only reads. It needs no wallet and sends nothing.</p>
+        <h1>Which lock fits your pool?</h1>
+        <p className="lede">Paste a pool's address. This page reads it from Stellar's main network and says if our lock, the <a href="#/door">price door</a>, fits, and what it would check. It needs no wallet and sends nothing.</p>
         <form className="check" onSubmit={submit}>
           <label htmlFor="pool">Pool address</label>
           <input id="pool" className="mono" value={text} onChange={(e) => setText(e.target.value)} placeholder="C…" required autoComplete="off" autoCapitalize="characters" spellCheck={false} />
@@ -99,7 +107,7 @@ export function Check({ arg: id }: { arg: string }) {
   );
 }
 
-function Report({ row: p, ledger, at, prices, locks, shares, retry }: { row: PoolRow; ledger: number; at: number; prices: Prices; locks: Locks | null; shares: Shares; retry: () => void }) {
+export function Report({ row: p, ledger, at, prices, locks, shares, retry }: { row: PoolRow; ledger: number; at: number; prices: Prices; locks: Locks | null; shares: Shares; retry: () => void }) {
   const list = Array.isArray(prices) ? prices : null;
   const example = fixed?.pool === p.id ? fixed : null;
   const second = Object.fromEntries(example?.reserves.flatMap((r) => (r.second_price ? [[r.asset, r.second_price]] : [])) ?? []);
@@ -107,6 +115,9 @@ function Report({ row: p, ledger, at, prices, locks, shares, retry }: { row: Poo
   const out = list && thresholds ? poolPolicies(p, list, thresholds.policy, second) : null;
   const withSecond = out?.policies.filter((x) => x.policy.refs.length) ?? [];
   const c = controlOf(p);
+  const fit = lockFit(p);
+  // Who can sign for a fork's pool, and how, is not ours to publish. The emergency stop was not tested there either.
+  const blend = fit.code === "Blend v2";
   const [status, blendName] = p.status === null ? [null, null] : STATUS[p.status] ?? [`Unknown status ${p.status}`, ""];
   const on = p.status === null ? null : p.status <= 1;
   const steps = installSteps(p, out?.policies.map((x) => x.asset) ?? []);
@@ -116,14 +127,13 @@ function Report({ row: p, ledger, at, prices, locks, shares, retry }: { row: Poo
   return (
     <>
       <Section id="answer" title={p.name} note={<><p><ContractLink id={p.id} net="public" /></p><p>Read from mainnet at ledger {int(ledger)}.</p></>}>
-        <p className="status">{{ yes: "This pool could install the emergency stop", no: "This pool can't install the emergency stop", unclear: "We can't tell if this pool could install the emergency stop" }[p.can_install]}<small>{why(p)}</small></p>
+        <p className="status">{LOCK[fit.lock]}<small>{fit.why}{fit.lock === "door+switch" && <> <a href="#/door/open-pools">How that works</a>.</>}</small></p>
         <dl className="rows">
+          <div><dt>What it would check</dt><dd>{fit.checks}</dd></div>
           <div><dt>Is borrowing on now?</dt><dd>{on === null ? "We couldn't read it." : <><strong>{on ? "Yes" : "No"}.</strong> {status}. <small>Blend calls this {blendName}.</small></>}</dd></div>
-          {p.install_route && <div><dt>Route</dt><dd>{ROUTE[p.install_route]}.</dd></div>}
-          <div><dt>Who has to sign</dt><dd>{whoSigns(p)}{c && p.can_install === "yes" && <> <small>{votes ? "Governor" : "Account"} <AccountLink id={c.id} /></small></>}</dd></div>
-          {on === false && p.can_install === "yes" && <div><dt>What that means today</dt><dd>Borrowing is already off, so there is nothing to stop. Installing it would not reopen the pool. The use is that when borrowing comes back, it comes back with an emergency stop.</dd></div>}
+          <div><dt>Signatures it takes</dt><dd>{fit.signatures}</dd></div>
         </dl>
-        {p.can_install === "yes" && <p>"Could" means the signatures on-chain allow it. It doesn't mean the pool's owners know of Firebreak, use it or plan to{!byHand && ", or that someone still holds the keys"}.</p>}
+        {fit.lock.startsWith("door") && <p>"Fits" means the code and the rights on-chain allow it. It doesn't mean the pool's owners know of Firebreak, use it or plan to.</p>}
         {p.errors.length > 0 && <div className="missing"><p><strong>Some of the pool couldn't be read.</strong></p><p className="mono">{p.errors.join("; ")}</p><button onClick={retry}>Read it again</button></div>}
       </Section>
 
@@ -158,9 +168,19 @@ function Report({ row: p, ledger, at, prices, locks, shares, retry }: { row: Poo
         {list && <PriceNow row={p} prices={list} />}
       </Section>
 
-      {list && locks && <StopFacts row={p} locks={locks} jumps={jumps(p.reserves, list)} />}
+      {blend && <Section id="stop-fit" title="Could it install the emergency stop?" note={<p>The other tool: it can't refuse one loan, it stops new borrowing for everyone. A pool can have one of the two, not both.</p>}>
+        <p className="status">{{ yes: "This pool could install the emergency stop", no: "This pool can't install the emergency stop", unclear: "We can't tell if this pool could install the emergency stop" }[p.can_install]}<small>{why(p)}</small></p>
+        <dl className="rows">
+          {p.install_route && <div><dt>Route</dt><dd>{ROUTE[p.install_route]}.</dd></div>}
+          <div><dt>Who has to sign</dt><dd>{whoSigns(p)}{c && p.can_install === "yes" && <> <small>{votes ? "Governor" : "Account"} <AccountLink id={c.id} /></small></>}</dd></div>
+          {on === false && p.can_install === "yes" && <div><dt>What that means today</dt><dd>Borrowing is already off, so there is nothing to stop. Installing it would not reopen the pool. The use is that when borrowing comes back, it comes back with an emergency stop.</dd></div>}
+        </dl>
+        {p.can_install === "yes" && <p>"Could" means the signatures on-chain allow it. It doesn't mean the pool's owners know of Firebreak, use it or plan to{!byHand && ", or that someone still holds the keys"}.</p>}
+      </Section>}
+
+      {blend && list && locks && <StopFacts row={p} locks={locks} jumps={jumps(p.reserves, list)} />}
       {byHand && <OwnerCalls />}
-      {p.can_install !== "no" && <Level level={level} />}
+      {blend && p.can_install !== "no" && <Level level={level} />}
 
       <Section id="today" title="What you can do today, without asking anyone" note={<p>Shadow means the rule keeps a record and does nothing else.</p>}>
         <p>You can watch what the emergency stop would have done. This touches nothing: the pool never hears from Firebreak, and nobody has to agree or sign.</p>
@@ -188,7 +208,7 @@ function Report({ row: p, ledger, at, prices, locks, shares, retry }: { row: Poo
 
       {example && <FixedV21 e={example} />}
 
-      {p.can_install === "yes" && p.install_route && <>
+      {blend && p.can_install === "yes" && p.install_route && <>
         <Section id="steps" title="How it would be installed" note={<>
           <p>Addresses in full are real. <mark>&lt;Marked&gt;</mark> ones don't exist yet, or are yours to choose.</p>
           {c && <p>The owners here are {votes ? "the voters of governor" : "the signers of account"} <AccountLink id={c.id} />.</p>}
@@ -220,7 +240,7 @@ function Report({ row: p, ledger, at, prices, locks, shares, retry }: { row: Poo
         </Section>
       </>}
 
-      {out && thresholds && <Section id="file" title="A policy file for this pool" note={<p>Checked here with the same rules the contract applies when a policy is set.</p>}>
+      {blend && out && thresholds && <Section id="file" title="A policy file for this pool" note={<p>Checked here with the same rules the contract applies when a policy is set.</p>}>
         {out.policies.length === 0 ? <p>None of this pool's price sources can be read by the emergency stop, so there is nothing to write a policy for.</p> : <>
           <p>
             {count(out.policies.length, "policy", "policies")}, one per asset, with our tested numbers: stop when a price is more than {pct(thresholds.policy.max_dev_bps)} from the median of the last {thresholds.policy.records}.

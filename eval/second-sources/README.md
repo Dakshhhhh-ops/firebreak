@@ -2,7 +2,7 @@
 
 **910 real requests, with RedStone, with Chainlink or with both as the second price: 0 would have been refused, 0 couldn't be judged.**
 
-[The price door](../../docs/DOOR.md) lends only if a second price source agrees with the feed that the pool reads. [This page for pool owners](../../docs/SECOND-SOURCES.md) says which sources there are for XLM, USDC and EURC, what we propose and what is weak about it. Here is how we tried them on Fixed v2.1 and BLNT Fixed, [the two pools on Blend and its forks that lend today](../../packages/census/demand/demand-2026-12-27.md), and on [the token whose price was false in February](#the-token-of-february).
+[The price door](../../docs/DOOR.md) lends only if a second price source agrees with the feed that the pool reads. [This page for pool owners](../../docs/SECOND-SOURCES.md) says which sources there are for XLM, USDC and EURC, what we propose and what is weak about it. Here is how we tried them on Fixed v2.1 and BLNT Fixed, [the two pools on Blend and its forks that lend today](../../packages/census/demand/demand-2026-12-28.md), and on [the token whose price was false in February](#the-token-of-february).
 
 This is our own recomputation from public on-chain data. The teams behind the pools and the price sources had no part in it, and none of them asked for it. One command gives every result on this page that has no other source next to it, offline and with nothing to install (Node 22.18 or newer), in about 15 seconds:
 

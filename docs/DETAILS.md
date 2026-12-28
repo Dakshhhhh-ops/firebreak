@@ -16,7 +16,7 @@ Each incident stores a [hash of the exact prices and settings](handoff/contracts
 
 ## Fixed v2.1
 
-**Its owners already set the status by hand.** They did it on [4 November](https://stellar.expert/explorer/public/tx/64c0d59f73b0c8fa428692347022037356cd235a6b2cee3a276a7c64009f0bbe) and [10 November 2026](https://stellar.expert/explorer/public/tx/5dd362339f74f52ecbb6415d81a072a7c4c0943127c1a8c77823559ad524bb06), with four signatures each time. Both calls set it to Active, which allows borrowing. The record doesn't show why. Each time, Blend's own rule had stopped new loans before, 4 h 9 min and 5 h 19 min earlier. That rule looks at the pool's insurance fund, not at prices. [Every status change of 15 pools](../packages/census/demand/demand-2026-12-27.md).
+**Its owners already set the status by hand.** They did it on [4 November](https://stellar.expert/explorer/public/tx/64c0d59f73b0c8fa428692347022037356cd235a6b2cee3a276a7c64009f0bbe) and [10 November 2026](https://stellar.expert/explorer/public/tx/5dd362339f74f52ecbb6415d81a072a7c4c0943127c1a8c77823559ad524bb06), with four signatures each time. Both calls set it to Active, which allows borrowing. The record doesn't show why. Each time, Blend's own rule had stopped new loans before, 4 h 9 min and 5 h 19 min earlier. That rule looks at the pool's insurance fund, not at prices. [Every status change of 15 pools](../packages/census/demand/demand-2026-12-28.md).
 
 **Nobody there has agreed to Firebreak** or been shown to use it. This is what each step would take:
 

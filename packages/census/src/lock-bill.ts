@@ -1,5 +1,5 @@
 // What the lock costs a pool like Fixed v2.1 (three assets, an admin that can only set the status, 4 of 7 signatures), and what it costs a borrower.
-//   node src/lock-bill.ts            offline, from the testnet record deployments/testnet-switch.json and the stored dry runs in eval/lock-costs.json
+//   node src/lock-bill.ts            offline, from the testnet record deployments/testnet-switch.json and the stored dry runs in eval/lock-costs.json. Writes eval/lock-bill.md
 //   node src/lock-bill.ts --dry-run  asks the networks again and stores that. Sends nothing
 import { writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -8,7 +8,7 @@ import { Chain, MAINNET_RPC_BACKUP } from './chain.ts';
 import { CUSHION, YEAR, asking, codeCost, group, json, root, storedBy, type Costs, type Group } from './bill.ts';
 import { KNOWN_V2_POOLS, SECONDS_PER_LEDGER, poolRow } from './pool.ts';
 
-const COSTS = 'eval/lock-costs.json', RECORD = 'deployments/testnet-switch.json';
+const COSTS = 'eval/lock-costs.json', RECORD = 'deployments/testnet-switch.json', PAGE = 'eval/lock-bill.md';
 const CONTRACTS = ['engine', 'switch', 'door'];
 interface Tx { hash: string; call: string }
 interface SwitchRecord { contracts: Record<string, { id: string }>; transactions: Record<string, Tx>; story: { steps: { by: string; via?: string; answer: string; usd?: number; tx?: Tx }[] } }
@@ -66,6 +66,13 @@ export function lockBillTable(c = json(COSTS) as LockCosts): string {
   ].join('\n');
 }
 
+export const lockBillPage = () => `# What the lock costs a pool like Fixed v2.1, and a borrower
+
+Written by \`npm run lock-bill\` in \`packages/census\`: three assets, an admin that can only set the pool's status, 4 of 7 signatures. Nothing was sent to the main network. Not in it: an outside audit, somebody who watches the price sources, and the changes in the apps.
+
+${lockBillTable()}
+`;
+
 async function dryRun(): Promise<LockCosts> {
   const ask = asking(), r = lockCalls(), code: Costs['code'] = [];
   for (const contract of ['firebreak_policy', 'firebreak_switch', 'firebreak_door']) code.push(await codeCost(ask, contract));
@@ -88,5 +95,6 @@ async function dryRun(): Promise<LockCosts> {
 
 if (import.meta.filename === resolve(process.argv[1] ?? '')) {
   if (process.argv.includes('--dry-run')) writeFileSync(join(root, COSTS), JSON.stringify(await dryRun(), null, 2) + '\n');
+  writeFileSync(join(root, PAGE), lockBillPage());
   console.log(lockBillTable());
 }
