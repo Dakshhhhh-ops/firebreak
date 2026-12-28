@@ -1,4 +1,4 @@
-// Packs the built site and the two functions of src/api in Vercel's Build Output format (v3), so each function is one plain file with nothing left to install.
+// Packs the built site and the three functions of src/api in Vercel's Build Output format (v3), so each function is one plain file with nothing left to install.
 // On Vercel it goes where Vercel looks for it, .vercel/output in the repo root. Anywhere else it goes to packages/web/.output, which is ignored.
 // https://vercel.com/docs/build-output-api
 import { cpSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
@@ -9,7 +9,7 @@ const web = fileURLToPath(new URL("..", import.meta.url));
 const out = process.env.VERCEL ? fileURLToPath(new URL("../../../.vercel/output/", import.meta.url)) : `${web}.output/`;
 rmSync(out, { recursive: true, force: true });
 
-for (const name of ["verdict", "account"]) {
+for (const name of ["verdict", "account", "price"]) {
   const fn = `${out}functions/api/${name}.func/`;
   mkdirSync(fn, { recursive: true });
   await build({

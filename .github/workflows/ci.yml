@@ -45,5 +45,8 @@ jobs:
         working-directory: packages/sdk
       - run: npm run build
         working-directory: packages/web
+      - name: The package that the site serves is this code
+        run: node scripts/build-package.mjs --check
+        working-directory: packages/web
       - name: Every number in the comparison with a feed matches its run
         run: node scripts/compare-table.ts --check
