@@ -23,9 +23,10 @@ jobs:
           persist-credentials: false
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - run: cargo test --locked -p firebreak-door --features worst-price --no-run
+        id: built
       - run: cargo test --locked -p firebreak-door --features worst-price review -- --nocapture --test-threads 1
       - name: Lies in any rounds, for 20 minutes
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.built.outcome == 'success' }}
         run: |
           look() { REVIEW_FIRST=$1 REVIEW_SEEDS=10 cargo test --locked -q -p firebreak-door --features worst-price no_mix_of_lies -- --nocapture 2>&1 | grep -E '^seed|panicked|covered|before and' || true; }
           export -f look
@@ -33,7 +34,7 @@ jobs:
           grep -c '^seeds' all || true
           grep -v '^seeds' all | head -20 || true
           awk '/^seeds/ {c += $5; d += $7; t += $9; s += $(NF-2)} END {print c " calls, " d " accepted, " t " took something, " s " not covered"}' all
-          ! grep -q panicked all
+          grep -q '^seeds' all && ! grep -q panicked all
 
   mistakes:
     strategy:

@@ -174,7 +174,7 @@ fn many_cheap_tokens_with_18_decimals_can_be_collateral() {
         said[0],
         said[1]
     );
-    assert_eq!(said, [[DONE; 2]; 2]);
+    assert!(said.iter().flatten().all(|said| *said == DONE));
 }
 
 // ---- after a failure
