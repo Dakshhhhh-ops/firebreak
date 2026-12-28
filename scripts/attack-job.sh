@@ -92,8 +92,9 @@ run() {
   # After a failure the workflow's job `again` starts the next one, after a pause, so that a job that can't work doesn't start itself over and over.
   if ((failed == 0)) && ! is_over; then
     start attack-log.yml || failed=1
-    # The timer of test-pools.yml skips runs too, so every job of ours starts it.
+    # The timers of these two skip runs too, so every job of ours starts them.
     start test-pools.yml || echo "::warning::could not start test-pools"
+    start mainnet-log.yml || echo "::warning::could not start mainnet-log"
   fi
   return "$failed"
 }

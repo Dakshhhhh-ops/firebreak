@@ -11,7 +11,7 @@ Our tests, reviews and attacks are our own work. So since 27 December 2026 five 
 | [Scout](https://github.com/CoinFabrik/scout-audit) 0.3.19, made for Stellar contracts | All ten of our contract packages, not the code of our tests | 153 | 0 | 153 |
 | [cargo audit](https://rustsec.org) 0.23.0, a public list of holes in Rust packages | All packages that our Rust programs and tests are built from | 5 | 1 | 4 |
 | [cargo deny](https://github.com/EmbarkStudios/cargo-deny) 0.22.3, licences and origin | The same packages, against [our list](../deny.toml) | 0 | 0 | 0 |
-| [npm audit](https://docs.npmjs.com/cli/commands/npm-audit) 10.9.9, a public list of holes in JavaScript packages | What our library, the website, the pool census, the example for apps and the test with ten simulated visitors install | 16 | 13 | 3 |
+| [npm audit](https://docs.npmjs.com/cli/commands/npm-audit) 10.9.9, a public list of holes in JavaScript packages | What our two libraries, the website, the pool census, the example for apps and the test with ten simulated visitors install | 16 | 13 | 3 |
 | [CodeQL](https://codeql.github.com) 2.27.7, by GitHub | All our TypeScript, JavaScript, Python and Rust, and the GitHub workflows | 23 | 3 | 20 |
 
 That is 190 different findings, because Scout reports 7 places twice: 17 fixed, 173 left. A hole in a JavaScript package counts once for each of our own packages that installs it.
