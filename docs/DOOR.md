@@ -4,8 +4,8 @@ One source, two builds on the test network:
 
 | Lock | Build | sha256 of the file |
 |---|---|---|
-| **Today's lock**, with the [worst-price rule](WORST-PRICE.md) | `--features worst-price` | `3e0ff529015fca53573815474d3d32b165a6ea1f4dc243ae728419adb7429926` |
-| The first lock, without that rule. When both price sources tell the same lie, it pays | no feature | `4da09276caaa09cb7599554218168c3f63124e42116e318f81f9c4a0534442c1` |
+| **Today's lock**, with the [worst-price rule](WORST-PRICE.md) | the default | `3e0ff529015fca53573815474d3d32b165a6ea1f4dc243ae728419adb7429926` |
+| The first lock, without that rule. When both price sources tell the same lie, it pays | `--no-default-features` | `4da09276caaa09cb7599554218168c3f63124e42116e318f81f9c4a0534442c1` |
 
 **A separate, optional product.** It is not part of the emergency stop. The stop never holds back a withdrawal. The lock does: in a pool that uses it, people in debt need this contract to withdraw collateral. It has not been audited, and no mainnet pool uses it.
 

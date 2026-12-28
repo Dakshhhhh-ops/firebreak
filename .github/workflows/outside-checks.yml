@@ -40,7 +40,7 @@ jobs:
             sed -i "s/\.arg(\"--force\")/.arg(\"--force\").arg(\"--locked\")/" /scout-audit/apps/cargo-scout-audit/crates/cargo-scout-audit/build.rs
             scout() { cargo scout-audit --local-detectors /scout-audit/nightly --scout-source /scout-audit --output-format raw-single-json --output-path "$@"; }
             scout scout-contracts.json -- --locked
-            scout scout-worst-price.json -- --locked --package firebreak-door --features worst-price
+            scout scout-first-lock.json -- --locked --package firebreak-door --no-default-features
             sed -i "s/crate-type = \[\"rlib\"\]/crate-type = [\"cdylib\", \"rlib\"]/" contracts/firebreak-core/Cargo.toml
             scout scout-core.json -- --locked --package firebreak-core --features contract
             sed -i "s/^\[lib\]/[lib]\ncrate-type = [\"cdylib\", \"rlib\"]/" contracts/firebreak-check/Cargo.toml

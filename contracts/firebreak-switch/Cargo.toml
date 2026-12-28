@@ -16,7 +16,7 @@ firebreak-core = { path = "../firebreak-core" }
 
 [dev-dependencies]
 soroban-sdk = { workspace = true, features = ["testutils"] }
-firebreak-door = { path = "../firebreak-door" }
+firebreak-door = { path = "../firebreak-door", default-features = false } # the first lock, which stands behind the deployed switch
 firebreak-fixtures = { path = "../fixtures" }
 firebreak-guardian = { path = "../firebreak-guardian" }
 firebreak-policy = { path = "../firebreak-policy" }

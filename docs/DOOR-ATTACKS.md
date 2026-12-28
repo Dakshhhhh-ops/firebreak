@@ -143,7 +143,7 @@ This runs all of the above, with every kind of request alone and 16 cases of ran
 
 It takes about 7 minutes on GitHub's machines ([a run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52166437985)). They also did a longer search, by [`door-long-runs.yml`](../.github/workflows/door-long-runs.yml): [the run of 27 December 2026](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52169658305). It did everything twice, on the contract's native code and on the built files in [`deployments/wasm`](../deployments/wasm), which are the ones on the test network.
 
-These counts are for the present version of the lock, and for no other. The first characters of each file's SHA-256 stand beside them. An earlier version had a longer search, and its counts are not added here.
+These counts are for the first lock, and for no other. The first characters of each file's SHA-256 stand beside them. An earlier version had a longer search, and its counts are not added here.
 
 | Search | Native code | Built files |
 |---|---|---|
@@ -163,7 +163,7 @@ The log of the run names the seed of every 50 random cases, so each of them can 
 
 ```sh
 export CARGO_PROFILE_DEV_OPT_LEVEL=2 # faster, because the tests interpret contract files
-DOOR_PAIRS=1 cargo test --locked -p firebreak-door -- --skip no_call_opens_more_debt # about an hour
-PROPTEST_CASES=50 PROPTEST_RNG_SEED=20000 cargo test --locked -p firebreak-door no_call_opens_more_debt
-FIREBREAK_WASM_DIR=$PWD/deployments/wasm cargo test --locked -p firebreak-door # on the built files
+DOOR_PAIRS=1 cargo test --locked -p firebreak-door --no-default-features -- --skip no_call_opens_more_debt # about an hour
+PROPTEST_CASES=50 PROPTEST_RNG_SEED=20000 cargo test --locked -p firebreak-door --no-default-features no_call_opens_more_debt
+FIREBREAK_WASM_DIR=$PWD/deployments/wasm cargo test --locked -p firebreak-door --no-default-features # on the built files
 ```

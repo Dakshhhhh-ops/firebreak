@@ -6,8 +6,8 @@ A Blend pool that gives this contract its admin role lends only through it, and 
 
 | Build | Is | sha256 of the file |
 |---|---|---|
-| `--features worst-price` | **Today's lock.** The tests in [`worst.rs`](src/test/worst.rs) belong to it | `3e0ff529015fca53573815474d3d32b165a6ea1f4dc243ae728419adb7429926` |
-| no feature | The first lock, before the [worst-price rule](../../docs/WORST-PRICE.md) | `4da09276caaa09cb7599554218168c3f63124e42116e318f81f9c4a0534442c1` |
+| the default | **Today's lock.** The tests in [`worst.rs`](src/test/worst.rs) belong to it | `3e0ff529015fca53573815474d3d32b165a6ea1f4dc243ae728419adb7429926` |
+| `--no-default-features` | The first lock, before the [worst-price rule](../../docs/WORST-PRICE.md) | `4da09276caaa09cb7599554218168c3f63124e42116e318f81f9c4a0534442c1` |
 
 ## Where to read
 
@@ -46,6 +46,7 @@ If the pool runs Blend v2's code and no collateral counts at 100%:
 | One false round of the first source gives honest people a worse price for 95 minutes | `one_false_round_of_the_judged_feed_alone_costs_95_minutes` |
 | With a collateral factor of 100% a false price opens the pool | `collateral_that_counts_in_full_opens_the_pool` |
 | Anybody can use up the ceiling, almost for free | `a_blocker_pays_almost_nothing_and_the_owner_can_end_it` |
+| `install`, `give_back`, `set_rule` and `update_pool` leave no event of the lock. They are only in the transactions | The only event in [`src/lib.rs`](src/lib.rs) is `Refused` |
 | It doesn't see liquidations | `a_liquidator_who_repays_at_once_is_not_held_up` |
 
-[Every limit](../../docs/DOOR.md#limits), [what we tried against it](../../docs/DOOR-ATTACKS.md), [the proofs and their bounds](../../crates/firebreak-proofs/README.md). To run the tests: `cargo test --locked -p firebreak-door --features worst-price`.
+[Every limit](../../docs/DOOR.md#limits), [what we tried against it](../../docs/DOOR-ATTACKS.md), [the proofs and their bounds](../../crates/firebreak-proofs/README.md). To test and build today's lock: `make lock`, or its two lines in the [Makefile](../../Makefile).

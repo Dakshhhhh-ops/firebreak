@@ -1,5 +1,5 @@
 //! The worst-price rule, on Blend's own pool code: docs/WORST-PRICE.md. Most tests run the
-//! deployed lock, which doesn't have the rule, next to the new one.
+//! first lock, which doesn't have the rule, next to the new one.
 //!
 //! The second source decides alone after a jump (`require_ref`), as in our own pool on
 //! testnet. So one false round on both sources is enough to pass the lock's other checks.
@@ -113,7 +113,7 @@ fn all(t: &T, who: &Account) -> (Look, i128, [i128; 3], [i128; 6]) {
 }
 type Look = [(i128, i128, i128); 3];
 
-// ---- 1. what the deployed lock pays
+// ---- 1. what the first lock pays
 
 /// Our own loss on testnet, 9,857 dollars for collateral worth 162, and the other ways to
 /// use the same lie: collateral that leaves, a flash loan, and a debt from an auction.
@@ -197,7 +197,7 @@ fn it_pays_when_the_lie_fills_the_window_and_the_ceiling_still_holds() {
             until(&t, t.w.e.ledger().timestamp(), n, BAD, BAD);
             most(&t, &t.spare, &t.w.usdc)
         });
-        std::println!("both false for {n} rounds: the deployed lock lends {}, with a ceiling of 500 an hour {}. The new one {}, with that ceiling {}", got[0], got[1], got[2], got[3]);
+        std::println!("both false for {n} rounds: the first lock lends {}, with a ceiling of 500 an hour {}. The new one {}, with that ceiling {}", got[0], got[1], got[2], got[3]);
         assert!(near(got[0], 6_750) && near(got[1], 500));
         if n < WINDOW {
             assert!(near(got[2], 67) && near(got[3], 67));
@@ -288,7 +288,7 @@ fn the_old_price_after_a_real_fall() {
                     until(&t, t.w.e.ledger().timestamp(), n, ONE, ONE);
                     most(&t, &t.spare, &t.w.usdc)
                 });
-                std::println!("100 USTRY really fall to {percent} dollars, shown for {shown} rounds, then the old price for {n}: the deployed lock lends {}, the new one {}, {honest} would be right", got[0], got[1]);
+                std::println!("100 USTRY really fall to {percent} dollars, shown for {shown} rounds, then the old price for {n}: the first lock lends {}, the new one {}, {honest} would be right", got[0], got[1]);
                 let forgotten = shown == 0 || n >= WINDOW;
                 let new = if forgotten { 67 } else { honest };
                 assert!(near(got[0], 67) && near(got[1], new));

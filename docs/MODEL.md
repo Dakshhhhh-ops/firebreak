@@ -30,7 +30,7 @@ Written and committed before the run.
 [The job](https://github.com/Dakshhhhh-ops/firebreak/blob/aebbbaa34e61de1b685cf588ef6af30bef524036/.github/workflows/model-long.yml), gone since because it ran for this one test, waited for the ledger, worked out its seeds and ran. One part alone can be repeated with its seed:
 
 ```
-PROPTEST_RNG_SEED=<seed> PROPTEST_CASES=100 MODEL_STEPS=300 cargo test --locked -p firebreak-door contracts_and_reference_agree -- --nocapture
+PROPTEST_RNG_SEED=<seed> PROPTEST_CASES=100 MODEL_STEPS=300 cargo test --locked -p firebreak-door --no-default-features contracts_and_reference_agree -- --nocapture
 ```
 
 The job also set `FIREBREAK_PRICES` to the file with 13 months of prices, and for the built files `FIREBREAK_WASM_DIR` to `deployments/wasm`. A small version, two cases that are always the same, runs with every `cargo test`.
