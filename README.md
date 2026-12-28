@@ -1,24 +1,26 @@
 # Firebreak
 
-**Thieves fake a price to borrow millions. Firebreak checks it before the money leaves.**
+**Firebreak checks the price before money moves, and refuses when it looks false.**
 
 <picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/img/press-still.png"><img src="docs/img/press.gif" width="560" alt="Every price source lies, and two equal test pools get the same request. $98.57 is taken from the pool without a lock, and $0 from the pool with it. Afterwards both pay an honest loan of 5 XLM."></picture>
 
 One press on our page, on Stellar's test network, 28 Dec 2026. Waiting sped up 8 times.
 
-**One false price, on 22 February 2026, took $10.87 million from one pool on Stellar.** To borrow from a lending pool, you leave something valuable as security, called collateral. If its price is faked, the pool lends far more than it is worth.
+**The way in is one line in your contract, after a short setup.** Where it pays out, it [asks our check first](docs/ANY-APP.md). If the price has just jumped, is too old, or has no second source that agrees, the payment fails. [Look at a price now](https://firebreak-stellar.vercel.app/#/price), without a wallet: that page only reads and warns.
 
-Firebreak is a lock for such pools. Inside each loan it compares two price sources and looks at the last 20 prices. [Set up as we describe](docs/DOOR.md#limits), the pool refuses any loan that goes [around the lock](docs/DOOR-ATTACKS.md#past-the-lock).
+**The strongest example is our lock for lending pools.** One false price, on 22 February 2026, took $10.87 million from one pool on Stellar. The lock asks the same check inside each loan, and counts at the worst of the last 20 prices. [Test your pool plan](https://firebreak-stellar.vercel.app/#/plan): free, simulated, no wallet.
 
-**For the team about to open a lending pool on Blend's code.** [Test your plan](https://firebreak-stellar.vercel.app/#/plan) today: free, simulated, no wallet.
+**For whoever writes a contract that pays out by a price.** A team that opens a lending pool is the example we built out furthest.
 
-**Nobody outside uses it, and nobody has asked for it. The lock is unaudited, on the test network only, and [some lies get through](https://firebreak-stellar.vercel.app/#/limits).**
+**Nobody outside uses it, and nobody has asked for it. It is unaudited, its contracts are on the test network only, and [some lies get through](https://firebreak-stellar.vercel.app/#/limits).**
 
 [![Try to steal from it](docs/img/button.svg)](https://firebreak-stellar.vercel.app/#/rob)
 
 Pretend money, no wallet. One lie beats the lock. Or [watch it play](https://firebreak-stellar.vercel.app/#/rob/play). [Judge guide](JUDGE.md)
 
 ## The full lie: every price source is false
+
+A borrower leaves something valuable as security, called collateral. If its price is faked, the pool lends far more than it is worth. [Set up as we describe](docs/DOOR.md#limits), a pool refuses loans [around the lock](docs/DOOR-ATTACKS.md#past-the-lock).
 
 <!-- pair:start (scripts/proof-table.ts) -->
 Two equal test pools got the same request in the same second: 612.49 XLM ($98.57) for collateral worth $1.62. Every price source lied. This is the first recorded round after we set both locks to want at least 18 of the 19 earlier prices.
@@ -50,11 +52,11 @@ The lock can't freeze a pool in a crash: [repaying and liquidations go on](docs/
 
 ## Who it is for
 
-The team about to open a lending pool on Blend's code. The whole lock fits there.
+[116 awake contracts](docs/WHO-READS-PRICES.md) rely on a price feed, 89 on one company's (28 December 2026). None asked us. The whole lock fits a new pool on Blend's code:
 
 - **We found on 28 December 2026:** 10 of the 15 opened pools were open [within 90 minutes](packages/census/demand/demand-2026-12-28.md) of being created, on Blend's code or a copy of it. 21 of 42 awake lending pools with a price feed [rely on one company's](docs/WHO-READS-PRICES.md). That alone doesn't make a pool weak.
 - **Why now:** a Blend pool [keeps its price source for good](https://github.com/blend-capital/blend-contracts-v2/blob/main/pool/src/pool/config.rs), so you choose before opening. The [four pools that opened in 2026](docs/WHO-NEEDS-IT.md#which-lock-fits-which-pool) on code that the whole lock fits hold $107.6 million, $107.0 million of it in one.
-- **Others say it too,** though not about us. The Stellar Development Foundation advises "[multi-source consensus, and circuit breakers](https://stellar.org/blog/ecosystem/stellar-defi-security-standards-and-best-practices)". BLNT's draft guide tells whoever opens a pool to test "[manipulated-market scenarios](https://github.com/BLNT-Protocol/blnt-contracts-v3/blob/e4d32d2b3b4aaaf8012198c0e606707742228c0a/docs/POOL_DEPLOYMENT.md)".
+- **Others say it too,** though not about us. [Stellar's foundation and BLNT's draft guide](docs/FIRST-MARKET.md#the-need).
 
 <!-- numbers:start (scripts/proof-table.ts) -->
 [![$582.7 million taken by wrong prices since 2020. 57 lending protocols. $216.2 million came back](docs/img/number-1.svg)](eval/attacks-elsewhere/README.md)
@@ -66,11 +68,9 @@ The team about to open a lending pool on Blend's code. The whole lock fits there
 
 | Who | When | What you get | Free, no wallet |
 |---|---|---|---|
-| **You open a pool on Blend's code** | Before you create it | Which false prices would empty it, simulated | [Test your plan](https://firebreak-stellar.vercel.app/#/plan) |
+| **Your contract pays out by a price** | Before you trust it | If that price is fit to use now | [Check it](https://firebreak-stellar.vercel.app/#/price) |
+| You open a pool on Blend's code | Before you create it | Which false prices would empty it, simulated | [Test your plan](https://firebreak-stellar.vercel.app/#/plan) |
 | You lend | Before a deposit | Which pools hold your money, and how each checks a price | [Look it up](https://firebreak-stellar.vercel.app/#/check) |
-| Your app reads a price | Before you trust it | If that price is fit to use now | [Check it](https://firebreak-stellar.vercel.app/#/price) |
-
-The price check is also usable alone. [116 awake contracts](docs/WHO-READS-PRICES.md) rely on a price feed, 89 on one company's (28 December 2026). None asked us.
 
 ## Hard questions
 
@@ -78,11 +78,11 @@ The price check is also usable alone. [116 awake contracts](docs/WHO-READS-PRICE
 
 **Who pays?** Nobody yet. On the main network the lock would cost a new pool [about 235 XLM in the first year](docs/NEW-POOL.md#what-it-costs), without insurance and audit. A loan costs [about 0.02 US cents more](eval/lock-bill.md), measured on the test network.
 
-**Why not wait for an audit?** Do wait, with real money. But test your plan now: that touches no pool, and the price source can't be changed later. [More](docs/FIRST-MARKET.md#hard-questions)
+[Why not wait for an audit?](docs/FIRST-MARKET.md#hard-questions)
 
 ## Try it
 
-[Run it yourself](https://firebreak-stellar.vercel.app/#/run): no wallet, no install, 4 steps, about 2 minutes of waiting. The last one attacks [a copy of a real pool](https://firebreak-stellar.vercel.app/#/copy), without its team and at an assumed price. Two of its four lies get past the lock.
+[Run it yourself](https://firebreak-stellar.vercel.app/#/run): no install, 4 steps, about 2 minutes of waiting. The last attacks [a copy of a real pool](https://firebreak-stellar.vercel.app/#/copy), without its team and at an assumed price. Two of its four lies get past the lock.
 
 [Run our tests](https://firebreak-stellar.vercel.app/#/test): your own browser makes 10,000 random tries at the lock's real contract file. [What got through in ours](docs/VERIFICATION.md#what-we-tested)
 
