@@ -46,7 +46,7 @@ write("risk", json("eval/risk-snapshot.json"));
 write("watcher", json("eval/watcher-benchmark.json"));
 write("race", countRace(json("eval/race.json")));
 write("deployment", json("deployments/testnet.json"));
-write("story", storyFacts());
+write("story", { ...storyFacts(), needs: await whoNeedsIt() });
 write("door", doorRecord());
 write("switch", json("deployments/testnet-switch.json")?.story ?? null);
 write("attacklog", json("eval/attack-log/summary.json"));
@@ -76,6 +76,17 @@ function storyFacts() {
     replay: replay && { borrowed_usd_without_firebreak: replay.borrowed_usd_without_firebreak, starts: replay.starts },
     // February's loans at both pools, and the one the door paid when both of its price sources were false.
     door: steps && { without: lent("open_pool"), with: lent("door_pool", "door"), both_false: steps.find((s) => s.step.startsWith("A LOSS"))?.usd },
+  };
+}
+
+/** What wrong prices took elsewhere, and which pools the lock fits. Null until both records are there. */
+async function whoNeedsIt() {
+  const dir = "packages/census/demand/", script = "eval/attacks-elsewhere/count.ts", file = existsSync(root + dir) && readdirSync(root + dir).filter((f) => f.endsWith(".fit.json")).sort().pop();
+  if (!file || !existsSync(root + script)) return null;
+  const { count, checked } = (await import(new URL(`../../../${script}`, import.meta.url))).compute(), { read_at, pools } = json(dir + file);
+  return {
+    usd: count.main.usd, protocols: count.main.protocols, cases: count.main.cases, largest: checked.all.cases, refused: checked.refused.cases,
+    read_at, pools: pools.map(({ name, lends, lock }) => ({ name, lends, lock })),
   };
 }
 

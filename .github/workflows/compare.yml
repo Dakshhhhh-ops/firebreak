@@ -1,5 +1,5 @@
 name: compare
-# The door against a guarded price feed: three equal Blend pools in the same stories.
+# The door against a guarded price feed: four equal Blend pools in the same stories.
 # Rules: eval/compare/RULES.md. Runs everything again and compares it with the saved numbers.
 on:
   push:
@@ -10,9 +10,6 @@ permissions:
 concurrency:
   group: compare-${{ github.ref }}
   cancel-in-progress: true
-env:
-  # Version 2 of the door. Not needed any more once it is in this branch.
-  DOOR: 684f3b8
 jobs:
   compare:
     runs-on: ubuntu-latest
@@ -21,8 +18,6 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
-          fetch-depth: 0
-      - run: git checkout "$DOOR" -- contracts/firebreak-door/src/lib.rs deployments/wasm
       - uses: stellar/stellar-cli@f2a7b74175c34585f3b30a1abf42a2d41cbcc390 # v30.0.1
         with:
           version: 30.0.1

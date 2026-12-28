@@ -159,7 +159,7 @@ function facts(): string[] {
   const signatures = `${account.thresholds.med} of ${account.signers.filter((s) => s.weight > 0).length} signatures`;
   const [, xlm, debt] = read('packages/web/src/lib/holders.ts').match(/xlm: ([\d.]+), usdc_debt: ([\d.]+)/)!;
   const { earlier, later } = json('eval/fixed-v2.1-example.json').reserves[0].periods;
-  const share = '5%', { from, to, total: judged, by_kind: { flash_loan }, hourly_limit: { door: { requests, refused: { [share]: ceiling } } } } = json('eval/real-loans/results.json');
+  const share = '5%', { from, to, total: judged, flash_loans: flash, hourly_limit: { door: { requests, refused: { [share]: ceiling } } } } = json('eval/real-loans/results.json');
   const demand = readdirSync('packages/census/demand').filter((f) => f.endsWith('.json')).sort().pop();
   const all = (json(`packages/census/demand/${demand}`).pools as DemandPool[]).filter((p) => p.group !== 'Scheduled').map((p) => ({ ...p, opened: p.writes.find((w) => w.before === 6 && w.after !== 6)!.time }));
   // An account that can sign, a vote, or a contract whose function list has a call to anything: `invoke` at ce84b965, `execute` at c514d35e.
@@ -188,7 +188,7 @@ function facts(): string[] {
     `within ${loan1 - 1} seconds blocks all three loans, ${million(borrowed)}`, `From ${loan3} seconds on it blocks none`, `${loan1} seconds before the first of the three loans`,
     `honest loan of ${dollars(run.honest.door.usd)}`, `ask each for ${dollars(door.loans[1].usd)}`, `paid ${dollars(run.loss.usd)} for collateral worth ${worth}`,
     `${sum('attacker_won')} of ${sum('rounds')}`, `won ${feb.rounds - feb.paid_with_firebreak} of ${feb.rounds}`,
-    `${judged.loans} real loans`, `${flash_loan.loans} of them flash loans`, `${new Date(from).getUTCDate()} to ${day(to)}`, `refused ${judged.refused}`, `could not judge ${judged["can't be judged"]} of them`,
+    `${judged.loans} real loans`, `${flash.fully_repaid_in_the_same_transaction} of them flash loans paid back in the same transaction`, `${new Date(from).getUTCDate()} to ${day(to)}`, `refused ${judged.refused}`, `could not judge ${judged["can't be judged"]} of them`,
     `${judged.refused} would have been refused, ${judged["can't be judged"]} couldn't be judged`, `Until ${day(logEnds)}`,
     `At ${share} of what lenders had`, `refused ${ceiling.requests} of ${requests}`,
     utc(census.generated_at), `${million(money.supplied_usd)} supplied`, `${million(money.borrowed_usd)} borrowed`, signatures, `${xlm}% of the XLM`, `${debt}% of the USDC debt`, `${Math.floor((later.to_ts - earlier.from_ts) / (365.25 * 7200))} months`,

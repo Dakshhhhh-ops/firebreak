@@ -70,9 +70,9 @@ Since 22 December 2026 the feed that was wrong then [moves a price by at most 10
 
 ## Why not just a better price feed?
 
-With one wrong source, a feed that refuses it stops false loans too, and also false liquidations, which the lock doesn't. It is cheaper, and no app has to change. [Price Guard](https://github.com/Plutoski/price-guard), another entry in this event, builds one.
+A new pool can open with a feed that gives no price when its sources disagree. [Price Guard](https://github.com/Plutoski/price-guard), another entry in this event, builds one. We wrote our own and ran it next to the door. With one wrong source it stops false loans too, and also false liquidations, which the door doesn't. It is cheaper, and no app has to change. If both sources are wrong, only the door limits the loss: $1.34M in two hours instead of $11.46M. While a feed is silent, no new liquidation can start. Both together lost least: [the numbers](docs/WHY-NOT-A-FEED.md).
 
-But a pool that is already open [can't change its feed](https://github.com/blend-capital/blend-contracts-v2/blob/main/pool/src/pool/config.rs), and while a feed is silent, no new liquidation can start. If both sources are wrong, only the lock limits what leaves per hour: $1.34M in two hours instead of $11.46M, [in our comparison](docs/WHY-NOT-A-FEED.md) with a feed that we wrote ourselves. A new pool can take both.
+An open pool [can never change its feed](https://github.com/blend-capital/blend-contracts-v2/blob/main/pool/src/pool/config.rs).
 
 ## Run it
 
@@ -96,7 +96,7 @@ bash scripts/verify.sh
 - 118,800 systematic calls at a false price, on Blend's own pool code: nobody who still owed something got a loan or collateral. 425,647 random calls by five people who set both prices: no loss was larger than the ceiling counted. Both ran on version 2 of the door. [What we tried](docs/DOOR-ATTACKS.md).
 - That version passes its 80 tests, and they catch all 61 mistakes that we [planted in it](docs/MUTANTS.md).
 - A program checked the rule and the door's arithmetic for every possible input within stated bounds: [what is proven and what isn't](docs/PROOFS.md).
-- 912 real loans, 771 of them flash loans, from three pools on the main network, 17 to 27 December 2026: our rule would have refused 0. It could not judge 38 of them. [How](eval/real-loans/README.md). With RedStone or Chainlink as the second price, [all 910 requests](eval/second-sources/README.md) of the two pools that lend today would have passed.
+- 912 real loans, 760 of them flash loans paid back in the same transaction, from three pools on the main network, 17 to 27 December 2026: our rule would have refused 0. It could not judge 38 of them. [How](eval/real-loans/README.md). With RedStone or Chainlink as the second price, [all 910 requests](eval/second-sources/README.md) of the two pools that lend today would have passed.
 - Five checking tools made by others: 159 findings. We fixed 17 and left 142, for [reasons](docs/OUTSIDE-CHECKS.md) that nobody outside has checked.
 - Until 12 January 2027 a program attacks two more pools like these about every five minutes. [The count so far](https://github.com/Dakshhhhh-ops/firebreak/tree/attack-log), whoever wins:
 
@@ -104,7 +104,7 @@ bash scripts/verify.sh
 
 ## If your pool is already open
 
-Where the admin has every right, the lock goes in whole. At the two pools that lend today, Fixed v2.1 and BLNT Fixed, the owners can only set the pool's status. There [a second small contract](docs/DOOR.md#a-pool-whose-admin-can-only-set-the-status) goes in between and has every new loan checked. **People already in debt can still take collateral out at a false price,** and the ceiling only slows that. On [our own copies](docs/DOOR.md#costs-and-checks) of both, one loan at one false price was [paid](https://stellar.expert/explorer/testnet/tx/504af984c75031c4c14d72e39d3a8293efce2c29a3cf12e5ea8511d9bf8e768c) before and [refused](https://stellar.expert/explorer/testnet/tx/1791bd7f0f501c130f033a604614318c6ecae0327e7e8f34f36abd0f292774de) after. Nobody at either pool has agreed or asked.
+Where the admin has every right, the lock goes in whole. At the two pools that lend today, Fixed v2.1 and BLNT Fixed, the owners can only set the pool's status. There [a second small contract](docs/DOOR.md#a-pool-whose-admin-can-only-set-the-status) goes in between and has every new loan checked. **People already in debt can still take collateral out at a false price,** and the ceiling only slows that. On [our own copies](docs/DOOR.md#costs-and-checks) of both, one loan at one false price was [paid](https://stellar.expert/explorer/testnet/tx/504af984c75031c4c14d72e39d3a8293efce2c29a3cf12e5ea8511d9bf8e768c) before and [refused](https://stellar.expert/explorer/testnet/tx/1791bd7f0f501c130f033a604614318c6ecae0327e7e8f34f36abd0f292774de) after. Nobody at either pool has agreed or asked. [Which lock fits your pool?](https://firebreak-stellar.vercel.app/#/check)
 
 Instead, a pool can take our **emergency stop**. Anyone can call a contract that checks the price by the owners' rules and stops new loans. It is a race, and somebody has to [run a bot](docs/handoff/bot.md), unpaid. A prepared attacker won [26 of 40](docs/RACE.md). Behind a price check like YieldBlox's, the stop won 20 of 20. [Walk through it](https://firebreak-stellar.vercel.app/#/overview/dry-run) · [How it works](docs/DETAILS.md#how-it-works)
 
