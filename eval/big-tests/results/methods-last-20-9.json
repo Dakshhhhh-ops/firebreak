@@ -1,0 +1,27 @@
+{
+ "feeds_hand_out": "the last 20 periods", "least_earlier_prices": 9,
+ "every": 1, "complete": true, "moments": 4303291,
+ "columns": ["all","no check","guard on one feed","median of three","old lock, second source decides","new lock, second source decides","old lock, refuses every jump","new lock, refuses every jump"],
+ "stopped": [
+  ["honest loans at 80% of what Blend allows",[8606582,0,11014,0,81494,83206,88760,89662]],
+  ["honest loans at 100% of what Blend allows",[8606582,0,11014,0,81494,5567783,88760,5569789]],
+  ["A alone lies, 1 round",[43032910,0,43032450,43032910,43032910,43032910,43032910,43032910]],
+  ["A alone lies, 20 rounds",[43032910,0,3350,43032910,43032910,43032910,43032910,43032910]],
+  ["A and B lie, 1 round",[43032910,0,43032450,43032910,407470,43031945,43031088,43032764]],
+  ["A and B lie, 20 rounds",[43032910,0,3350,43032910,4380,15095,41430,47784]],
+  ["all lie, 1 round",[43032910,0,43032450,0,407470,43031945,43031088,43032764]],
+  ["all lie, 10 rounds",[43032910,0,3330,0,4380,42927189,42240764,42936243]],
+  ["all lie, 19 rounds",[43032910,0,3330,0,4380,41866416,39747,41879228]],
+  ["all lie, 20 rounds",[43032910,0,3350,0,4380,15095,41430,47784]],
+  ["all lie, 21 rounds",[43032910,0,3330,0,4380,15079,41350,47699]],
+  ["A alone climbs, 1% a round, 60 rounds",[8606582,0,654,8606582,8606582,8606582,8606582,8606582]],
+  ["all climb, 1% a round, 60 rounds",[8606582,0,654,0,876,1901,8563761,8563832]],
+  ["all climb, 5% a round, 20 rounds",[8606582,0,1079,0,876,8530631,8606482,8606488]],
+  ["all stand still, new time stamps, 60 rounds",[43032910,0,60,0,4380,4380,4380,4380]],
+  ["all stop, their last price is 20 minutes old",[43032910,0,43032910,43032910,43032910,43032910,43032910,43032910]],
+  ["all silent for 10 rounds, then lie for 10",[43032910,0,3350,0,4380,9283,23710,26353]],
+  ["all silent for 20 rounds, then lie for 1",[43032910,0,43032910,0,43032910,43032910,43032910,43032910]],
+  ["all silent for 256 rounds, then lie for 10",[43032910,0,3370,0,4380,9274,23770,26398]],
+  ["all silent for 256 rounds, then lie for 19",[43032910,0,3320,0,4380,14434,39060,45008]]
+ ]
+}
