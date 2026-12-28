@@ -46,6 +46,9 @@ jobs:
         working-directory: packages/sdk
       - run: npm run build
         working-directory: packages/web
+      - name: The website's source keeps Prettier's style
+        run: npm run format:check
+        working-directory: packages/web
       - name: The package that the site serves is this code
         run: node scripts/build-package.mjs --check
         working-directory: packages/web
