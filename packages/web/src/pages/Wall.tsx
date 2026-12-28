@@ -1,5 +1,5 @@
 // What people have taken out of the two test pools with the page "Try to steal". Read from Stellar's test network by this browser.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { liveTransport } from "../../../census/src/transport";
 import { advance, type Attempt, type Count, type Pairs, type Side, type State, wall, type Wall } from "../../../census/src/wall";
 import alwaysJson from "../generated/always.json";
@@ -13,8 +13,8 @@ import { dollars, inDollars, LIES } from "./Rob";
 const pair = asPair(visitorsJson), PAIRS = { visitors: visitorsJson, always: alwaysJson } as unknown as Pairs;
 /** A job writes down what it has read so far. The browser reads on from there. */
 const SO_FAR = "https://raw.githubusercontent.com/Dakshhhhh-ops/firebreak/wall-of-thieves/logs/wall.json";
-/** Hours. Keys that bought their collateral longer ago are not asked for again. */
-const YOUNG = 2;
+/** Milliseconds. An attempt that was under way when the list was written is over by then. Only keys that bought their collateral after that are asked for, because the server is a public one. The job looks further back. */
+const UNDER_WAY = 300_000;
 /** Milliseconds until a new attempt has reached the server that lists transactions. */
 const LANDED = 6000;
 /** All of them, so that one of a visitor isn't hidden behind many of ours. The page shows a few. */
@@ -28,22 +28,29 @@ async function news(show: (s: State) => void) {
     state = (await r.json()) as State;
     show(state);
   }
-  state = await advance(liveTransport({}, 3), PAIRS, state, { hours: YOUNG });
+  state = await advance(liveTransport({}, 3), PAIRS, state, { hours: (Date.now() - Date.parse(state.made_at) + UNDER_WAY) / 3_600_000 });
   show(state);
 }
 
-/** `tries`: how many attempts the visitor has finished. After each one the list is read again. */
+/** `tries`: how many attempts the visitor has finished. After each one the list is read again. Nothing is read before the wall comes into view. */
 export function WallOfThieves({ tries, again }: { tries: number; again: () => void }) {
-  const [w, setW] = useState<Wall | null>(() => state && wall(state, MANY)), [failed, setFailed] = useState(false);
+  const [w, setW] = useState<Wall | null>(() => state && wall(state, MANY)), [failed, setFailed] = useState(false), [seen, setSeen] = useState(false), at = useRef<HTMLElement>(null);
   useEffect(() => {
+    if (!at.current) return;
+    const o = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setSeen(true); o.disconnect(); } });
+    o.observe(at.current);
+    return () => o.disconnect();
+  }, []);
+  useEffect(() => {
+    if (!seen) return;
     let gone = false;
     const read = () => news((s) => { if (!gone) setW(wall(s, MANY)); }).then(() => { if (!gone) setFailed(false); }, () => { if (!gone) setFailed(true); });
     const t = setTimeout(read, tries ? LANDED : 0);
     return () => { gone = true; clearTimeout(t); };
-  }, [tries]);
+  }, [tries, seen]);
   if (!pair || !PAIRS.always) return null;
   return (
-    <section className="score wall" aria-labelledby="wall">
+    <section ref={at} className="score wall" aria-labelledby="wall">
       <h2 id="wall">Wall of thieves</h2>
       {w ? <Thieves w={w} again={again} /> : <p className="muted">{failed ? "The list can't be read right now. Your own attempt still works." : "Reading the attempts so far…"}</p>}
       {w && failed && <p className="muted">Newer attempts can't be read right now.</p>}
@@ -55,21 +62,31 @@ const money = (xlm: number) => dollars(inDollars(pair!, xlm));
 /** What our lock did in the complete attempts. */
 const inWords = (c: Count) => [c.refused && `${c.refused} refused`, c.paid && `${c.paid} paid`, c.failed && `${c.failed} failed for another reason`].filter(Boolean).join(", ");
 
+/** What these attempts took from one pool. */
+const took = (of: Attempt[], pool: "open" | "locked") => of.reduce((sum, a) => sum + (a[pool]?.taken ?? 0), 0);
+/** The sums above cover the complete attempts, so that they fit the count. The rest is said here, never left out. */
+const notCounted = (rest: Attempt[], emptied = "") => {
+  const paid = rest.filter((a) => a.locked?.result === "paid").length;
+  return rest.length ? ` Not counted above: ${count(rest.length, "attempt")} that stopped halfway. ${rest.length === 1 ? "It" : "They"} took ${money(took(rest, "open"))} from the pool without a lock${emptied}. Our lock ${paid ? `paid in ${paid} of them, ${money(took(rest, "locked"))}` : "paid nothing"}.` : "";
+};
+
 export function Thieves({ w: { visitors: v, us, newest, made_at }, again }: { w: Wall; again: () => void }) {
-  const came = v.attempts + v.incomplete > 0, href = `${REPO}/tree/wall-of-thieves`, rows = newest.filter((a) => a.by_us !== came).slice(0, SHOWN);
+  const came = v.attempts + v.incomplete > 0, href = `${REPO}/tree/wall-of-thieves`, theirs = newest.filter((a) => !a.by_us), mine = newest.filter((a) => a.by_us), rows = (came ? theirs : mine).slice(0, SHOWN);
+  const full = theirs.filter((a) => a.complete), ours = mine.filter((a) => a.complete), locked = took(full, "locked");
   return (
     <>
       {came ? <Big facts={[
-        { n: String(v.attempts), words: `${v.attempts === 1 ? "attempt" : "attempts"} by visitors`, beside: `At the pool with our lock: ${inWords(v) || "none finished"}.${v.incomplete ? ` Another ${v.incomplete} stopped halfway.` : ""}`, href },
-        { n: money(v.taken_open), words: "taken from the pool without a lock", tone: "bad", href },
-        { n: money(v.taken_locked), words: "taken from the pool with our lock", tone: v.taken_locked ? "bad" : "good", href },
+        { n: String(v.attempts), words: `${v.attempts === 1 ? "attempt" : "attempts"} by visitors`, beside: `At the pool with our lock: ${inWords(v) || "none finished"}.`, href },
+        { n: money(took(full, "open")), words: "taken from the pool without a lock", tone: "bad", href },
+        { n: money(locked), words: "taken from the pool with our lock", tone: took(theirs, "locked") ? "bad" : "good", href },
       ]} /> : <div className="invite"><p><strong>No visitor has tried yet. Be the first.</strong></p><button onClick={again}>Choose a lie</button></div>}
+      {v.incomplete > 0 && <p>{notCounted(theirs.filter((a) => !a.complete))}</p>}
       <h3>{came ? "Newest attempts" : "Until then, our own test runs"}</h3>
       <Table stack label={came ? "Newest attempts by visitors" : "Newest attempts by us"}>
         <thead><tr><th>When, in UTC</th><th>The lie</th><th>Pool without a lock</th><th>Pool with our lock</th></tr></thead>
         <tbody>{rows.map((a) => <Row key={(a.open ?? a.locked)!.tx} a={a} />)}</tbody>
       </Table>
-      <p className="muted">Our own test runs are counted apart: {count(us.attempts, "attempt")}{us.attempts > 0 && ` (at our lock: ${inWords(us)})`} and {us.incomplete} that stopped halfway. They took {money(us.taken_open)} from the pool without a lock, which one test emptied, and {money(us.taken_locked)} from ours. Read from Stellar's test network on {dateTime(Date.parse(made_at) / 1000)} UTC. <a href={href}>The whole list</a></p>
+      <p className="muted">Our own test runs are counted apart. {count(us.attempts, "attempt")} took {money(took(ours, "open"))} from the pool without a lock and {money(took(ours, "locked"))} from ours{us.attempts > 0 && ` (at our lock: ${inWords(us)})`}.{notCounted(mine.filter((a) => !a.complete), ", which one test emptied with large loans")} Read from Stellar's test network on {dateTime(Date.parse(made_at) / 1000)} UTC. <a href={href}>The whole list</a></p>
     </>
   );
 }
