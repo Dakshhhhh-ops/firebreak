@@ -30,7 +30,7 @@ jobs:
         with:
           persist-credentials: false
       - id: plan
-        run: grep -E '^[a-z]+=[A-Za-z0-9 ,"\[\]-]*$' eval/big-tests/plan.txt | tee -a "$GITHUB_OUTPUT"
+        run: grep -E '^[a-z]+=[][A-Za-z0-9 ,"-]*$' eval/big-tests/plan.txt | tee -a "$GITHUB_OUTPUT"
 
   copy:
     needs: plan

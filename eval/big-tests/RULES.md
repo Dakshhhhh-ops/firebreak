@@ -62,7 +62,7 @@ Not used: RedStone's and Chainlink's prices, because they come at irregular time
 
 ---
 
-**28 December 2026, 11:35 UTC, before the first run.**
+**28 December 2026, 11:30 UTC, before the first run.**
 
 - **Our guess for test 2:** with the worst-price rule, a lie of fewer than 20 rounds pays at some moments, at far fewer than one in a hundred. We expect to publish a number above zero.
 - **The ugly number we expect in test 3:** with the worst-price rule, most loans at 100% of what Blend allows are refused, because the price was almost always a trace lower once in the last 95 minutes. At 80% and less we expect well under 1 in 100.

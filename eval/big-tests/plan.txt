@@ -4,4 +4,4 @@ jobs=["small"]
 kind=edge real
 cases=500
 parts=4
-seed=trial
+seed=trial2
