@@ -10,6 +10,8 @@ import { decide, type DecideCfg, type Round } from "../../packages/web/src/lib/d
 const text = (f: string) => readFileSync(new URL(f, import.meta.url), "utf8"), json = (f: string) => JSON.parse(text(f)), lines = (f: string) => text(f).trim().split("\n").map((l) => JSON.parse(l));
 /** Rounds in a window, the newest one included. A round is five minutes. */
 export const WINDOWS: Record<string, number> = { "15": 4, "30": 7, "60": 13, "95": 20 };
+/** So many of the 19 earlier rounds must be there, or the lock can't judge and refuses. The first runs, on 28 December, counted with 9. */
+export const MIN_HISTORY = 18;
 const RATE = 10n ** 12n, FACTOR = 10n ** 7n, up = (a: bigint, b: bigint) => (a + b - 1n) / b;
 const min = (xs: bigint[]) => xs.reduce((a, b) => (b < a ? b : a)), max = (xs: bigint[]) => xs.reduce((a, b) => (b > a ? b : a));
 const round = (x: number, n = 3) => Number(x.toFixed(n));
@@ -89,7 +91,8 @@ export function realLoans(own = 0) {
       const k = `${p.pool} ${a}`, w = written[`${p.tx} ${a}`], list = rates[k], next = list.findIndex((x) => x.at >= p.at), lo = w ?? list[Math.max(0, next - 1)], hi = w ?? list[next], row = windowOf(prices[a], n).map((x) => x.price);
       return { ...factors[k], b_rate: (kind_to_them ? hi : lo).b_rate, d_rate: (kind_to_them ? lo : hi).d_rate, low: min(row), high: max(row) };
     };
-    const answer = (n: number, first_form: boolean) => (holds(p.after, at(n, false), first_form) ? "passes" : holds(p.after, at(n, true), first_form) ? "can't tell" : "refused");
+    const earlier_rounds = Math.min(...assets.map((a) => windowOf(prices[a], 20).length)) - 1;
+    const answer = (n: number, first_form: boolean) => (earlier_rounds < MIN_HISTORY ? "refused" : holds(p.after, at(n, false), first_form) ? "passes" : holds(p.after, at(n, true), first_form) ? "can't tell" : "refused");
     // The same request with only a part of the new debt, or of the collateral taken out.
     const made = (part: number): Position => {
       const back = (now: Shares, was: Shares, sign: bigint) => Object.fromEntries([...new Set([...Object.keys(now), ...Object.keys(was)])].map((a) => { const n = BigInt(now[a] ?? 0), w = BigInt(was[a] ?? 0), moved = (n - w) * sign; return [a, String(moved > 0n ? n - sign * BigInt(times({ x: String(moved) }, 1 - part).x) : n)]; }));
@@ -100,7 +103,7 @@ export function realLoans(own = 0) {
     const now = sides(p.after, at(1, true), true), loan = r.loans.length > 0;
     const price = loan ? !stopped.has(p.tx) : together(assets.map((a) => judge(feeds, p.pool, a, p.ledger, p.at))) === "allowed" && !capped.has(p.tx);
     const usd = r.loans.reduce((n, l) => n + (l.amount / 1e7) * (Number(prices[l.asset][0].price) / 1e14), 0);
-    return { p, r, kind, loan, usd, prices, of: at(20, false), today: price, assets, earlier_rounds: Math.min(...assets.map((a) => windowOf(prices[a], 20).length)) - 1, health: Number(now.covers) / Number(now.owes), by: Object.fromEntries(Object.entries(WINDOWS).map(([w, n]) => [w, look(n)])) };
+    return { p, r, kind, loan, usd, prices, of: at(20, false), today: price, assets, earlier_rounds, health: Number(now.covers) / Number(now.owes), by: Object.fromEntries(Object.entries(WINDOWS).map(([w, n]) => [w, look(n)])) };
   });
   const missing = judged.filter((x) => x.kind === "missing").length, rows = judged.filter((x): x is Exclude<typeof x, { kind: "missing" }> => x.kind !== "missing");
   return { requests, rows, missing, stopped, capped, feeds };
@@ -118,7 +121,7 @@ export function costs({ requests, rows, missing, stopped, capped }: ReturnType<t
   return {
     never_touched: { repaid_in_the_same_transaction_no_debt_left: requests.filter((r) => r.loans.length && !r.owed_after).length, debt_left_but_nothing_counts: rows.length - looked.length },
     looked_at: looked.length, position_missing: missing, stopped_by_todays_lock: { loans: looked.filter((x) => !x.today && x.kind === "loan").length, withdrawals: looked.filter((x) => !x.today && x.kind === "withdrawal").length, ceiling_agrees_with_the_rehearsal: [...stopped].every((t) => capped.has(t)) },
-    fewer_than_19_earlier_rounds: looked.filter((x) => x.earlier_rounds < 19).length, fail_blends_own_test_at_the_newest_price: looked.filter((x) => x.health < 1).length,
+    [`fewer_than_${MIN_HISTORY}_earlier_rounds`]: looked.filter((x) => x.earlier_rounds < MIN_HISTORY).length, fewer_than_19_earlier_rounds: looked.filter((x) => x.earlier_rounds < 19).length, fail_blends_own_test_at_the_newest_price: looked.filter((x) => x.health < 1).length,
     windows: Object.fromEntries(Object.keys(WINDOWS).map((w) => [w, { all: line(passing, w), loans: line(of("loan"), w), withdrawals: line(of("withdrawal"), w), by_pool: Object.fromEntries(Object.keys(FILES).map((n) => [n, line(passing.filter((x) => x.p.pool === n), w)])),
       could_owe_less_pct: Object.fromEntries([["median", 0.5], ["p95", 0.95], ["largest", 1]].map(([n, q]) => [n, round(100 * quantile(passing.map((x) => x.by[w].less), q as number))])) }])),
   };
@@ -141,7 +144,8 @@ export function february() {
       const step = steps.find((s: any) => s.tx === l.tx), row = windowOf<{ ts: number; raw: string }>(xlm.filter((r) => r.closed_at < l.at), n).map((r) => BigInt(r.raw)), high: Record<string, bigint> = { USDC: ONE, XLM: max(row) };
       const collateral = steps.filter((s: any) => s.kind === "supply_collateral" && s.ledger < step.ledger).reduce((sum: bigint, s: any) => sum + BigInt(s.amount), 0n);
       const { covers, owes } = sides({ collateral: { USTRY: String(collateral) }, debts: Object.fromEntries(Object.entries(debts).map(([a, d]) => [a, String(d)])) }, (a) => ({ b_rate: RATE, d_rate: RATE, c_factor: factors[a], l_factor: factors[a], low: min(windowOf(l.row, n).map((r) => r.price)), high: high[a] ?? 0n }));
-      const most = ((covers - owes) * factors[step.asset]) / FACTOR / high[step.asset], usd = step.asset === "XLM" ? Number(row[0]) / 1e14 : 1;
+      const enough = [l.row, xlm.filter((r) => r.closed_at < l.at)].every((rounds) => windowOf<{ ts: number }>(rounds, 20).length > MIN_HISTORY);
+      const most = !enough ? 0n : ((covers - owes) * factors[step.asset]) / FACTOR / high[step.asset], usd = step.asset === "XLM" ? Number(row[0]) / 1e14 : 1;
       debts[step.asset] = (debts[step.asset] ?? 0n) + most;
       lent += Number(most) * usd;
       real += Number(step.amount) * usd;
@@ -194,7 +198,7 @@ const frozen: DecideCfg = json("../thresholds.json").policy;
 /** Rounds more than 7.5% from the median of those before, and those with fewer than 19 before them, judged by the lock's own rule. */
 export function odd(prices: Round[]) {
   const said = prices.map((r, i) => decide(r.ts, prices.slice(Math.max(0, i - 19), i + 1).reverse(), [], frozen)), out = said.map((v) => v.dev_bps > frozen.max_dev_bps);
-  return { rounds: prices.length, outside: out.filter(Boolean).length, alone: out.filter((x, i) => x && !out[i - 1] && !out[i + 1]).length, fewer_than_19_before: said.filter((v, i) => i >= 19 && v.history < 19).length, fewer_than_9_before: said.filter((v, i) => i >= 19 && v.history < 9).length };
+  return { rounds: prices.length, outside: out.filter(Boolean).length, alone: out.filter((x, i) => x && !out[i - 1] && !out[i + 1]).length, fewer_than_19_before: said.filter((v, i) => i >= 19 && v.history < 19).length, [`fewer_than_${MIN_HISTORY}_before`]: said.filter((v, i) => i >= 19 && v.history < MIN_HISTORY).length, fewer_than_9_before: said.filter((v, i) => i >= 19 && v.history < 9).length };
 }
 const spread = (xs: number[]) => ({ median: round(100 * quantile(xs, 0.5)), p95: round(100 * quantile(xs, 0.95)), "p99.9": round(100 * quantile(xs, 0.999)), largest: round(100 * xs.reduce((a, b) => Math.max(a, b))) });
 const zipped = (f: string) => gunzipSync(readFileSync(new URL(`../../crates/backfill/data/${f}.csv.gz`, import.meta.url))).toString().trim().split("\n").map((l) => l.split(","));
@@ -248,7 +252,7 @@ export function table(): Case[] {
 
 export function compute() {
   const real = realLoans();
-  return { real_loans: { ...costs(real), refused_with_a_round_from_the_requests_own_ledger: Object.fromEntries(Object.entries(costs(realLoans(1)).windows).map(([w, x]) => [w, x.all.refused])) }, february: february(), elsewhere: elsewhere(), quiet_days: quiet(real) };
+  return { min_history: MIN_HISTORY, real_loans: { ...costs(real), refused_with_a_round_from_the_requests_own_ledger: Object.fromEntries(Object.entries(costs(realLoans(1)).windows).map(([w, x]) => [w, x.all.refused])) }, february: february(), elsewhere: elsewhere(), quiet_days: quiet(real) };
 }
 if (import.meta.main) {
   const r = compute();

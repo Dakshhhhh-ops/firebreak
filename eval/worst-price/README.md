@@ -29,5 +29,6 @@ Collateral counts at its lowest price of the last 95 minutes, debt at its highes
 - The attacks are calculated afterwards, as if somebody had stored every price.
 - One odd round lowers borrowing for 95 minutes. In 13 months XLM had 11 rounds more than 7.5% off, 3 of them alone. USDC and EURC had none.
 - Feed gaps shorten the window in 2.4% of rounds.
+- The lock asks for 18 of the 19 earlier prices. In 13 months 0.9% of the rounds had fewer, 1,050 in all, and there it lends nothing. None of the 164 requests here fell into such a gap, so every number above is the same as with the 9 we counted with first.
 
 `node eval/worst-price/worst-price.ts` repeats it offline. All numbers: [results.json](results.json).

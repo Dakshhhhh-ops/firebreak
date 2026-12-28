@@ -55,6 +55,12 @@ test("the page says what the results say", () => {
   assert.deepEqual([r.real_loans.position_missing, r.real_loans.fail_blends_own_test_at_the_newest_price, all.cannot_tell], [0, 0, 0]);
 });
 
+test("a request with too short a past counts as refused, and there was none", () => {
+  const months = r.quiet_days.odd_rounds.the_pools_feed_thirteen_months.XLM as Record<string, number>, real = r.real_loans as Record<string, unknown>;
+  assert.deepEqual([r.min_history, real.fewer_than_18_earlier_rounds, r.real_loans.looked_at], [18, 0, 164]);
+  assert(page.includes(`${((100 * months.fewer_than_18_before) / months.rounds).toFixed(1)}% of the rounds had fewer, ${months.fewer_than_18_before.toLocaleString("en")} in all`));
+});
+
 test("cases.json is what the script gives, and its numbers alone lead to its answers", () => {
   const list: Case[] = JSON.parse(text("cases.json")), { all } = r.real_loans.windows["95"], real = list.filter((c) => c.real), edges = list.filter((c) => !c.real);
   assert.deepEqual(list, JSON.parse(JSON.stringify(table())));
