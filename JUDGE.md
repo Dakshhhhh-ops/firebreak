@@ -4,7 +4,7 @@ Firebreak checks the price before a lending pool pays out a loan. It runs on Ste
 
 ## Three minutes in your browser
 
-No wallet and no install. Everybody shares the same test pools, so a page may wait for its turn. On 28 December, 01:31 UTC, we sent [ten simulated visitors](docs/TEN-VISITORS.md) to this site. They pressed the button within 8 seconds of each other, and each got a true result at the first press. They are browser programs that we run on Linux, not real phones. If a step still stops halfway, press the button again.
+No wallet and no install. Everybody shares the same test pools, so a page may wait for its turn. On 28 December, 03:01 UTC, we sent [ten simulated visitors](docs/TEN-VISITORS.md) to this site. Each got a true result at the first press, here and on the live page. The emergency stop's dry run stood still in Safari's engine, and we have repaired that since. They are browser programs that we run on Linux, not real phones. If a step still stops halfway, press the button again.
 
 | | Do this | What you see | What it shows |
 |---|---|---|---|

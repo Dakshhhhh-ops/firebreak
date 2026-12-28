@@ -42,7 +42,7 @@ if (part === 'read') {
   const git = (...args: string[]) => execFileSync('git', args, { encoding: 'utf8' }).trim().split('\n');
   const sources = git('ls-files', 'contracts', 'experiments').filter((f) => /\/src\/(?!test\b).*\.rs$/.test(f));
   const now = git('hash-object', ...sources).map((hash, i) => `| \`${sources[i]}\` | \`${hash}\` |`);
-  const read = page.match(/^\| `[^`]+\.rs` \| `[0-9a-f]{40}` \|$/gm) ?? [];
+  const read: string[] = page.match(/^\| `[^`]+\.rs` \| `[0-9a-f]{40}` \|$/gm) ?? [];
   const wrong = [...now.filter((row) => !read.includes(row)), ...read.filter((row) => !now.includes(row)).map((row) => `${row} is only on the page`)];
   if (wrong.length) console.log(`::error::The outside tools have not read this code. Run outside-checks.yml, answer what it finds in docs/OUTSIDE-CHECKS.md, and put these lines there:\n${wrong.join('\n')}`);
   else console.log(`The outside tools have read all ${now.length} source files of the contracts as they are now.`);

@@ -34,7 +34,7 @@ npm run test:story --prefix packages/web
 node scripts/proof-table.ts --check
 ```
 
-For the browser commands use Playwright Chromium or set BROWSER_CHANNEL to chrome for an installed Google Chrome. The browser suite starts the built site on loopback and blocks external requests. It exercised all ten lab scenarios, timing and reset, the three price rows, six depth bands, limits, source details, evidence download, historical replay and local failover at widths of 1280 and 375 pixels.
+For the browser commands use Playwright Chromium or set BROWSER_CHANNEL to chrome for an installed Google Chrome. `test:story` also needs Safari's engine: run `npx playwright install webkit` in packages/web. The browser suite starts the built site on loopback and blocks external requests. It exercised all ten lab scenarios, timing and reset, the three price rows, six depth bands, limits, source details, evidence download, historical replay and local failover at widths of 1280 and 375 pixels.
 
 The checks of the [six-step walkthrough](https://firebreak-stellar.vercel.app/#/stop) (`test:story`) go through six recorded chapters at widths of 360, 390, 768, 1024, 1440 and 1920 pixels. They check keyboard navigation, reduced motion, playback, the receipt URLs and responsive controls. They use only local files. `npm run capture:story --prefix packages/web` runs them and records [the picture](img/dry-run.gif) again. The separate proof table check compares the numbers of the README, the judge guide and [WHO-NEEDS-IT.md](WHO-NEEDS-IT.md) with their sources, and follows every link between our pages.
 

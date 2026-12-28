@@ -64,7 +64,7 @@ For XLM, USDC and EURC there are sources we have tested. For any other asset you
 - The second price comes from RedStone. At all 13,691 rounds from 10 November to 27 December 2026 the lock would have allowed all three assets. Before that, RedStone wrote USDC's price too rarely. The limits in the file come from this test, and `node eval/second-sources/recompute.ts` repeats it.
 - Better take Chainlink as a further one. If RedStone falls silent, the lock stays open. But then one source that agrees is enough, so a cheat can choose the weaker one. The script takes one second source. [`policies.json`](../eval/second-sources/policies.json) has both, as the call `set_policy` takes them.
 
-One setting is a real choice, `require_ref`. The file has it on for XLM and off for the other two. On, the second price decides alone. In [a test with ten simulated users](https://github.com/Dakshhhhh-ops/firebreak/blob/a0865e6/docs/TEN-USERS.md#the-two-long-runs), that refused 0 of 1,389 honest requests while both prices were right, and off it refused 165 of 1,562. But on, the lock believes two lying sources at once. Off, their lie has to last a while first.
+One setting is a real choice, `require_ref`. The file has it on for XLM and off for the other two. On, the second price decides alone. In [a test with ten simulated users](TEN-USERS.md#the-two-long-runs), that refused 0 of 1,389 honest requests while both prices were right, and off it refused 165 of 1,562. But on, the lock believes two lying sources at once. Off, their lie has to last a while first.
 
 **Know this about the pool's own price before you sign call 3.** It comes from trades on Stellar's exchange, the kind of source that was wrong in February. If somebody pushes it, the lock refuses the loans. A liquidation at that price can still start, because the lock doesn't see liquidations.
 
@@ -80,7 +80,7 @@ In ten days of real requests, 5% would have let 97 of 102 loans pass on the two 
 
 The ceiling doesn't grow with your pool. Raise it with `set_rule`, which counts at once. That also ends a blockade: anybody can [use the ceiling up on purpose](DOOR.md#using-it-up-on-purpose), for almost nothing, and block new loans for one to two hours.
 
-**But a higher ceiling raises what you can lose by the same amount.** In [the same test](https://github.com/Dakshhhhh-ops/firebreak/blob/a0865e6/docs/TEN-USERS.md#what-went-wrong), honest loans had used up a ceiling of 10,000 sEURC, and the owner raised it to 24,842. Then both sources lied, and an attacker took 12,590. So look at both prices yourself before you raise it, and lower it again afterwards.
+**But a higher ceiling raises what you can lose by the same amount.** In [the same test](TEN-USERS.md#what-went-wrong), honest loans had used up a ceiling of 10,000 sEURC, and the owner raised it to 24,842. Then both sources lied, and an attacker took 12,590. So look at both prices yourself before you raise it, and lower it again afterwards.
 
 ## What it costs
 
