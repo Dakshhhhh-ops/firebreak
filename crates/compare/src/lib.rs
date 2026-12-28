@@ -1,5 +1,5 @@
 //! Three equal Blend pools in the same stories: plain, with a guarded price feed, and with our door.
-//! The rules, written before the first run: eval/compare/RULES.md, and RULES-THREE.md for a feed of
+//! The rules, written before the first run: eval/compare/RULES.md, also for a feed of
 //! three sources. The answer: docs/WHY-NOT-A-FEED.md.
 //! All people in here are simulated.
 pub mod past;
@@ -87,7 +87,7 @@ pub const THREE: [Design; 3] = [
         judges_the_feed: false,
     },
 ];
-/// Added after the first results were seen (eval/compare/RULES-PAST.md).
+/// Added after the first results were seen (eval/compare/RULES.md).
 pub const JUDGES_THE_FEED: Design = Design {
     name: "majority feed, and the door judges the feed",
     judges_the_feed: true,

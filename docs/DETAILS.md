@@ -1,6 +1,6 @@
 # Details
 
-What the [README](../README.md) leaves out: the longer explanations, conditions and commands.
+What the [README](../README.md) leaves out. [The long version](https://github.com/Dakshhhhh-ops/firebreak/blob/ab98881398de95210327efcbdd7dbcca0dccd8ae/docs/DETAILS.md), as of 28 December 2026.
 
 Firebreak has two parts. The [lock](DOOR.md) checks the prices inside each loan. It fits new pools best, and stops less on open pools whose owners [can only set the status](DOOR.md#a-pool-whose-admin-can-only-set-the-status). The emergency stop is for pools that are already open. **This page is about the stop,** unless it says otherwise. The stop never holds back a withdrawal. The lock does: in a pool with it, people in debt need it to take collateral out.
 
@@ -27,7 +27,7 @@ Each incident stores a [hash of the exact prices and settings](handoff/contracts
 | Switch on | Four of seven | Anyone can freeze the pool when the owners' rule is met |
 | Take back | Four of seven | Direct control again, also in the middle of a freeze |
 
-**The route.** The pool's admin is a contract that can set the pool's status and can't hand the pool over. That contract has an owner, a 4-of-7 multisig, and the owner can change. So the guardian contract becomes the owner, and the multisig becomes the guardian's DAO. The guardian tests run this, and the way back, on the mainnet code of both the pool and its admin contract, with mocked signatures and a stand-in backstop. The steps are in [docs/handoff/contracts.md](handoff/contracts.md#a-pool-whose-admin-is-a-status-admin-contract).
+**The route.** The guardian contract becomes the owner of the pool's admin contract, and the 4-of-7 multisig becomes the guardian's DAO. The guardian tests run this, and the way back, on the mainnet code of both, with mocked signatures and a stand-in backstop. The steps are in [docs/handoff/contracts.md](handoff/contracts.md#a-pool-whose-admin-is-a-status-admin-contract).
 
 **What the owners give up.**
 - They are no longer the only ones who set the status. The engine may also put the pool on ice or freeze it, and lift its own freeze.
@@ -41,7 +41,7 @@ Firebreak gets no power over the pool's reserves, oracle or other settings.
 - The feed this pool reads had no bad price we could find in 13 months. Nothing shows that a live policy would have helped, which is why we recommend Shadow only.
 - The gap is in the pool's own price check: it accepts one XLM step of up to 60%. A wrong price inside that limit reaches the pool in the same round in which Firebreak can first trip, so it would be a race, and a prepared attacker [often wins those](#against-a-prepared-attacker). A bigger step is refused for one round, and Firebreak can use that round.
 - We made up 1,427 XLM price attacks to test this. In 1,267 a harmful price got past the pool's check at some point. Our rule was a full round ahead in 907 of those, level in 240, and too late or silent in 120. [Those are shapes we drew, not probabilities](../eval/fixed-v2.1-example.md).
-- This may be getting easier. Since 22 Dec 2026, [by its public code](https://github.com/reflector-network/reflector-node/commit/cb138a3), Reflector moves a published price by at most 10% per 5-minute round. On the Stellar-DEX feed two prices of that day moved by exactly 10%: [one](https://stellar.expert/explorer/public/tx/d0129015e20c13b17c403439749febc0c4be7182e8a613a2c33a2641ef6e13b6), [two](https://stellar.expert/explorer/public/tx/36d59cee6c4af169327e44a0d7c624d0c769837ff4d9b5cdb2f9e62673f87a6c). On the feed Fixed v2.1 reads we have seen no such step, so we don't know whether the limit is on there. Where it is, our 7.5% limit should trip on the first step, some rounds before the price is harmful. We have not tested that, and Reflector can change it.
+- Since 22 Dec 2026, [by its public code](https://github.com/reflector-network/reflector-node/commit/cb138a3), Reflector moves a published price by at most 10% per round. On the Stellar-DEX feed two prices of that day moved by exactly 10%. On the feed Fixed v2.1 reads we have seen no such step, so we don't know whether the limit is on there. Where it is, our 7.5% limit should trip on the first step. We have not tested that, and Reflector can change it.
 - The XLM rule we chose trips only when a required second price disagrees. It had 0 false alarms in the later 303 days, against 4 without the second price. The same idea failed for EURC, so only XLM uses it.
 
 The full study is in [eval/fixed-v2.1-example.md](../eval/fixed-v2.1-example.md).
@@ -92,7 +92,7 @@ Five days later the lenders were paid back from outside the pool, in 514 payment
 
 Sources: [stellarindex.io incident page](https://stellarindex.io/incidents/2026-02-22-yieldblox-pool-oracle-exploit/) and the transactions in `fixtures/yieldblox-2026-02`.
 
-**Where it helps.** Blend's own price check refuses a single bad print as well as Firebreak does. The two work together when the bad price is published again (as on 22 Feb): the check refuses it for one round, and Firebreak uses that round to stop borrowing. Firebreak can also trip when the price moves in steps or a fast ramp, and when the check is switched off (YieldBlox had it off for XLM and AQUA). Then there may be no head start, and it is a race. In the replay of 22 Feb on Blend's own code, a `trigger` within 327 s of the first bad round blocks all three borrows, $10.87M.
+**Where it helps.** Blend's own price check refuses a single bad print as well as Firebreak does. When the bad price is published again (as on 22 Feb), the check refuses it for one round, and Firebreak uses that round. When the price moves in steps or a fast ramp, or when the check is switched off (YieldBlox had it off for XLM and AQUA), there may be no head start, and it is a race.
 
 ## Results
 
@@ -102,29 +102,11 @@ All numbers come from `eval/`. [eval/README.md](../eval/README.md) explains each
 
 **Ten months of holdout, the six YieldBlox reserves.** 9 freezes: the known incident, 3 other bad prints (one was AQUA published 94 times too high on 19 May) and 5 false alarms, 4 of them on XLM. New borrowing would have been off for 33 asset-hours in ten months, 27 of them from one XLM freeze.
 
-**Replay of 22 Feb on Blend's own WASM.** Two identical pools, one with Firebreak. The seconds are how long whoever calls `trigger` takes.
-
-| After the first bad round (00:15:22) | After the accepted round (00:20:27) | Blocked |
-|---|---|---|
-| 0 to 327 s | 0 to 22 s | All three borrows, $10.87M |
-| 328 to 406 s | 23 to 101 s | Borrows 2 and 3, $10.86M |
-| 407 to 544 s | 102 to 239 s | Borrow 3, $9.86M |
-| 545 s and later | 240 s and later | Nothing |
-
-This is a reconstruction. Real: the pool and adapter WASM as deployed, every recorded USTRY and XLM round, the attacker's 12 pool requests with amounts and order. Reconstructed: pool liquidity, the USTRY collateral factor (0.90), the backstop and the feed contract. Assumed: the attacker keeps the same timing and order, and the trigger lands at the chosen second. It is not a replay of the full ledger state.
+**Replay of 22 Feb on Blend's own WASM.** A trigger within 327 s of the first bad round blocks all three borrows, $10.87M; up to 406 s borrows 2 and 3, $10.86M; up to 544 s borrow 3, $9.86M; from 545 s nothing. It is a reconstruction, not a replay of the full ledger state: [what is real, reconstructed and assumed](../eval/README.md#replay-of-22-feb-2026).
 
 ### Against a prepared attacker
 
-We counted races on testnet on 23 Dec 2026 (UTC): one bad price, then attacker and bot race for the next ledger, 20 rounds for each setup, on pools with no price check in front.
-
-| Triggers | Attacks | Attacker won | 95% range | Expected by chance |
-|---|---|---|---|---|
-| 1, older bot | 1 | 10 of 20 | 30% to 70% | 50% |
-| 1, new bot | 1 | 16 of 20 | 58% to 92% | 50% |
-| 4, new bot | 1 | 3 of 20 | 5% to 36% | 12.5% |
-| 4, new bot | 4 | 13 of 20 | 43% to 82% | 50% |
-
-All 340 attacks and triggers landed in the first ledger after the price, so only the order inside that ledger decided. The new bot is not better with one trigger. More triggers help, until the attacker sends more too.
+We counted races on testnet on 23 Dec 2026 (UTC), on pools with no price check in front, 20 rounds for each setup. With 1 trigger against 1 attack the attacker won 10 of 20 against the older bot and 16 of 20 against the new one, with 4 triggers against 1 attack 3 of 20, and with 4 against 4 13 of 20. All 340 attacks and triggers landed in the first ledger after the price, so only the order inside that ledger decided. The new bot is not better with one trigger. [Rules, table, costs, and what we didn't test](RACE.md).
 
 What this means for a pool:
 - **Only a price check:** it holds for one round. If the second round is just as wrong, the pool pays.
@@ -135,11 +117,10 @@ What this means for a pool:
 
 February's case has a price check in front, with the same code and the same 10% limit. There Firebreak stopped the loan in 20 of 20 rounds. A second pool with only the check paid in 20 of 20. The trigger landed 45 to 60 s before the second bad round. Our rounds were about 60 s apart, February's about 300 s.
 
-Rules, costs, and what we didn't test: [RACE.md](RACE.md). Every round: [eval/race.json](../eval/race.json).
 
 **An example for Etherfuse's pool,** not endorsed by Etherfuse and made after we had seen the prices: in ten months on the feeds that pool reads there was no sudden bad price to catch. Our rule froze once, a false alarm. [The study](../eval/etherfuse-example.md).
 
-**Compared with Blend's own check.** On single bad prints Blend's previous-round check does as well: it refused the first bad round of all four bad prints and had no false alarms. Firebreak does not beat it there. Firebreak helps most when the bad price is published again, because the check has then bought it one round.
+**Compared with Blend's own check.** It refused the first bad round of all four bad prints and had no false alarms. Firebreak does not beat it on single bad prints. It helps most when the bad price is published again.
 
 **Generated attacks.** We drew 12 shapes in 3 sizes from 40 starting points on each reserve. The rule catches single spikes, double prints, fast ramps and fast staircases in time, which still leaves a race in most of them. It misses slow ramps, 7% steps every 55 minutes (caught in about a fifth of runs) and a jump after 100 minutes of silence. [All results, misses included](../eval/README.md).
 
@@ -147,25 +128,16 @@ Rules, costs, and what we didn't test: [RACE.md](RACE.md). Every round: [eval/ra
 
 ## How this compares
 
-**[Price Guard](https://github.com/Plutoski/price-guard/tree/99f2b27)** is another entry in this event and starts from the same night in February. We read it at commit `99f2b27` and did not run it. It has a part for new pools and one for open ones.
+**[Price Guard](https://github.com/Plutoski/price-guard/tree/99f2b27)** is another entry in this event and starts from the same night in February. We read it at commit `99f2b27` and did not run it.
 
-Its **Guard Oracle** is a price feed for new pools. It reads several price sources, drops one that is far from the median, and gives a price if enough of the rest agree, at least a strict majority. With that minimum, one of three sources can be wrong or silent.
-- **What it does better:** the pool's owners keep the admin role, no app has to change, and there is nothing to race. It goes on when one source is wrong. It reads three live oracle networks on testnet. Its replay of February's two large loans at full size shows $10.86M lost without it and nothing with it, each loan linked.
-- **What differs:** a Blend pool can never change its feed. So a pool has it from its first day or not at all, and can't take it out again. While it gives no price, a pool can't do anything that needs one. Its own README says that this includes liquidations. With our [lock](DOOR.md) liquidations go on, also at a wrong price. The owners can take the lock out with one call, and its ceiling per hour is left when every price source is false.
-
-Its **Pool Breaker** is an emergency stop for open pools that anyone can trip.
-- **What it does better:** it checks the price the pool is really using, so it also catches a broken price adapter.
-- **What differs:** it becomes the pool's admin, so it can't be installed where the admin is a status-only contract, like Fixed v2.1's. Our lock alone has the same limit. With [the switch](DOOR.md#a-pool-whose-admin-can-only-set-the-status) in between it can check new loans there, but not collateral that leaves. It needs at least two price sources. Firebreak's stop can judge a feed by its own history alone, and take a second price where one exists. Firebreak's owners also keep their other Blend powers while it is installed.
+- Its **Guard Oracle** is a price feed for new pools that needs a strict majority of its sources. **What it does better:** the pool's owners keep the admin role, no app has to change, there is nothing to race, and it goes on when one source is wrong. Its replay of February's two large loans at full size shows $10.86M lost without it and nothing with it. **What differs:** a pool has it from its first day or not at all, and while it gives no price, nothing that needs one works, liquidations included. With our [lock](DOOR.md) liquidations go on, also at a wrong price, the owners can take the lock out with one call, and a ceiling per hour is left when every source is false.
+- Its **Pool Breaker** is an emergency stop for open pools that anyone can trip. **What it does better:** it checks the price the pool is really using, so it also catches a broken price adapter. **What differs:** it becomes the pool's admin, so it can't be installed at Fixed v2.1. Our lock alone has the same limit, and with [the switch](DOOR.md#a-pool-whose-admin-can-only-set-the-status) it checks new loans there, but not collateral that leaves. Pool Breaker needs at least two price sources, and Firebreak's stop can judge a feed by its own history alone.
 
 **[Hatch](https://github.com/HarK-github/hatch)** gets single depositors out of a pool that shows signs of trouble. It needs nothing from the pool's owners. Firebreak stops new loans for everybody in the pool, but only where the owners install it.
 
 **[RWA Guard](https://github.com/Khalid-000-ME/RWA-Guard)** becomes a Blend pool's admin and freezes it when the issuer of an asset freezes it or claws it back. It answers the issuer's powers, not a wrong price.
 
-**Stellar Oracle Shield, by Sun Zu Lab.** It was awarded $120,000 in round 43 of the Stellar Community Fund (SCF #43). [Its public page](https://communityfund.stellar.org/project/stellar-oracle-shield-by-sun-zu-lab-vh0) describes "an oracle risk monitoring and circuit-breaker infrastructure layer" that "protocols can query before accepting oracle-dependent transactions", "returning a status such as healthy, degraded, or unsafe".
-
-[Its code](https://github.com/sunzu-lab/stellar-oracle-shield/tree/b8a2b3d479825b89ea423815d4d16ada8e730ff0) has been public since 6 July 2026. Operators chosen by an admin publish a score from 0 to 100 for each price pair, and a contract answers Healthy, Degraded or Unsafe. It is a warning light for any protocol: the protocol has to ask, and decides itself what follows.
-
-Firebreak acts on a Blend pool itself, and nobody publishes a score: the contract judges the prices. We have not run Oracle Shield or tested the two together.
+**[Stellar Oracle Shield](https://communityfund.stellar.org/project/stellar-oracle-shield-by-sun-zu-lab-vh0), by Sun Zu Lab,** was awarded $120,000 in round 43 of the Stellar Community Fund. By [its public code](https://github.com/sunzu-lab/stellar-oracle-shield/tree/b8a2b3d479825b89ea423815d4d16ada8e730ff0), operators chosen by an admin publish a score for each price pair, and a contract answers Healthy, Degraded or Unsafe. The protocol has to ask, and decides itself what follows. Firebreak acts on a Blend pool itself, and its contract judges the prices. We have not run Oracle Shield or tested the two together.
 
 ## Run it yourself
 
@@ -193,13 +165,7 @@ cargo run --locked --release -p firebreak-replay-lab                        # re
 
 `bash scripts/verify.sh --offline` checks the saved transaction envelopes without the network, for use after a testnet reset.
 
-The contract build is reproducible. With the pinned Rust and stellar-cli, building the deployed commit gives the WASM hashes listed in `deployments/testnet.json` (copies of the deployed WASMs are in `deployments/wasm/`). [A GitHub job](../.github/workflows/same-code.yml) builds them again and compares the bytes:
-
-```sh
-stellar contract build --locked --package <name> --out-dir <dir>
-```
-
-Compare the file in `<dir>` or the "Wasm Hash" line the command prints. The file left in `target/wasm32v1-none/release` is the unoptimised one and has a different hash.
+The contract build is reproducible with the pinned tools: [how to build and compare](handoff/contracts.md#build-and-test), and [a GitHub job](../.github/workflows/same-code.yml) that does it.
 
 ## Testnet
 
@@ -207,15 +173,15 @@ Contract IDs, WASM hashes and every transaction are in [deployments/testnet.json
 
 The recorded steps of the emergency stop, with their transactions, are in [PROOF.md](PROOF.md#the-emergency-stop-and-the-way-in-and-out). On 28 Dec 2026, 13:59 UTC, `bash scripts/verify.sh` ran 1667 checks against the network with 0 failures, the pools of the lock, the switch and the attack log included. One recorded read left no transaction, so it can't be checked.
 
-**The ownership route.** The Fixed v2.1 route ran on testnet around midnight UTC, 23 to 24 Dec 2026, on our own pool, with the mainnet admin contract's exact code and a real 4-of-7 multisig: a rehearsal with a spare contract, three signatures refused, the hand-over with four, a stop by an outsider, recovery, the owners overruling Firebreak, and the owners taking control back. One person holds all seven test keys. The recovery there is shortened to a hold of 3 ledgers. Every step is under `status_admin` in the file; the main ones are linked in [PROOF.md](PROOF.md#the-emergency-stop-and-the-way-in-and-out).
+**The ownership route.** The Fixed v2.1 route ran on testnet on 23 to 24 Dec 2026, on our own pool, with the mainnet admin contract's exact code and a real 4-of-7 multisig, from rehearsal to taking control back. One person holds all seven test keys, and the recovery hold is 3 ledgers.
 
 **The bot.** `firebreak-watcher run` was pointed at the main pool and a bad price was published five times. The bot's `trigger` landed 5 s (1 ledger) after the bad price in all five runs of 23 Dec 2026 (UTC). In the run before it, on 22 Dec, the first of five took 40 s: the price was already bad before the bot started looking. These are five runs on testnet with no attacker racing it, not a guarantee. The bot in these runs was built before three later fixes, for empty accounts, dropped transactions and rent that grows. Those have not been timed on testnet. The records are in `scenario.bot`. The bot signs testnet transactions only, by design. On mainnet it runs as `firebreak-watcher shadow`, which only reads Reflector's feed and records what it would have done in `eval/live-shadow.jsonl`; it sends nothing.
 
-**Cost.** The heaviest call is a `recover` on a pool with the maximum of 8 Active policies, each with its own feed and four references. Measured on the built WASMs: 57M instructions, 118 ledger entries and 26 MB of memory. Mainnet allows 400M, 400 and 40 MiB per transaction (read on 22 Dec 2026). `trigger` used 11M instructions and 30 entries. The test is `the_costliest_calls_fit_in_a_transaction`, run with `FIREBREAK_WASM_DIR=deployments/wasm`.
+**Cost.** The heaviest call, a `recover` with 8 Active policies and four references each, took 57M instructions, 118 ledger entries and 26 MB on the built files. Mainnet allowed 400M, 400 and 40 MiB on 22 Dec 2026. The test is `the_costliest_calls_fit_in_a_transaction`.
 
 **The sandbox.** A second pool, with its own contracts and test feed, has the policy already Active. A visitor needs a test wallet and no key of ours. The recovery hold is 3 ledgers there instead of 360, and visitors share the pool, so they see each other's prices and freezes. [The calls, step by step](handoff/chain-tools.md).
 
-**Stale prices.** Blend treats a test feed price older than 24 hours as stale, and borrows then fail with error 1210. `bash scripts/scenario-testnet.sh price` publishes fresh normal prices on all four test feeds and then simulates one loan on every pool. It needs no key. [A GitHub job](../.github/workflows/test-pools.yml) does the same, and until 12 January 2027 the jobs of [the attack log](ATTACK-LOG.md) start it. On the main feed only the deployer can write a bad price; since 27 December 2026 anyone can write its normal one ([transaction](https://stellar.expert/explorer/testnet/tx/e090b2b8dfdf0def5a1bb4ac76dfc31a4f5d870086d4924140cc1d3b6cc2e2b9)). The sandbox and the twins do not depend on the job, because anyone can write their prices; 10 minutes after the last write, `trigger` there refuses the price as stale until someone writes again.
+**Stale prices.** Blend treats a test price older than 24 hours as stale (error 1210). [A GitHub job](../.github/workflows/test-pools.yml) publishes fresh ones, until 12 January 2027. Anyone can too, without a key: `bash scripts/scenario-testnet.sh price`. On the main feed only the deployer can write a bad price.
 
 What it runs on:
 - Our own deployment of Blend v2 on testnet, using the mainnet Blend pool WASM.

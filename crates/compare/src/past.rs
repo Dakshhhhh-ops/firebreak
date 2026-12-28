@@ -1,6 +1,6 @@
 //! The majority feed with older prices, so that the door can take it as its first source. Only for
 //! this simulation: `contracts/fixtures/guarded-feed` has none, and nothing deploys this.
-//! Rules: eval/compare/RULES-PAST.md.
+//! Rules: eval/compare/RULES.md.
 use guarded_feed::{Asset, PriceData, SourceClient};
 use soroban_sdk::{contract, contractclient, contractimpl, Address, Env, Vec};
 

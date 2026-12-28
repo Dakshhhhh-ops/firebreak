@@ -12,22 +12,9 @@ It writes `results.json`. [The program](../../crates/replay-lab/src/bin/rehearsa
 
 ## Rules, written before the copies of 28 December were made
 
-1. Without the lock, every loan ends on the copy as it did on the main network. The borrower's position, the pool's books and its tokens are the same to the last digit. Otherwise the copy would prove nothing.
-2. With the lock, a loan that goes through ends the same way, and a refused loan changes nothing. `results.json` lists each refused loan with its reason.
-3. No loan uses more than the main network allows for one transaction. We also add what the lock costs to what the network counted for each whole real transaction, and `results.json` says how many would be over.
-4. The price of each asset in turn becomes a hundred times too high. Somebody asks for ten times what their collateral is worth. Without the lock the copy pays. With the lock the lock refuses, and so does the pool when somebody asks it directly. When the price is right again, an ordinary loan goes through.
-5. Deposit, collateral, loan, repayment, withdrawal, leaving, liquidation: after each step everybody has the same with the lock as without it.
-6. When the lock goes in and comes out at once, every field in every copied entry of the pool and its admin contract is as before. When it comes out after all loans, every setting is as before, and a loan straight at the pool works again.
-7. The program asks for no ledger entry that wasn't looked up.
+Without the lock every loan must end as on the main network, to the last digit. With it, a loan that goes through ends the same way and a refused one changes nothing. A price a hundred times too high must be refused, by the lock and by the pool itself. Deposits, repayments, withdrawals and liquidations stay as they were, and so does every setting after the lock comes out. No loan may need more than one transaction may use. The program stops when one of these is broken. All of it runs twice, with the closed pool on ice (status 2) and frozen (status 4).
 
-Added at 01:27 UTC on 28 December, before the runs with other ceilings:
-
-8. Loans that stayed open and loans repaid at once are counted apart. The second kind never meets the ceiling. If one does, the program stops.
-9. The same loans run with hourly ceilings of 5%, 10% and 20% of the deposits in the copy. We publish all three, also if one looks bad.
-10. Every price source lies at once, on a new copy for each asset. Somebody then borrows exactly the ceiling of one asset, and the next one gets nothing in the same hour. If the pool itself stops them before the ceiling does, `results.json` says so.
-11. With 5% of the deposits of 17 December, the lock refuses the same loans as [our count without a contract](../real-loans/README.md#a-limit-per-hour).
-
-It all runs twice, because the owners choose what the closed pool shows: on ice (status 2) or frozen (status 4).
+Three more were added at 01:27 UTC on 28 December, before the runs with other ceilings: loans repaid at once are counted apart, all three ceilings are published even if one looks bad, and the ceiling is tried with every price source lying at once. [All eleven, word for word](https://github.com/Dakshhhhh-ops/firebreak/blob/ab98881398de95210327efcbdd7dbcca0dccd8ae/eval/rehearsal/README.md#rules-written-before-the-copies-of-28-december-were-made).
 
 ## The ceiling, and what these runs don't show
 

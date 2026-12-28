@@ -73,35 +73,15 @@ One account can have one contract transaction per ledger, so N triggers need N a
 - **Not tested: crowding out.** Everything that touches one pool in one ledger shares a limit of 580 million instructions. From the source, an attacker who reserves that much and bids more than the bot could keep the triggers out of the ledger.
 - **Nothing here helps if the loan lands in the same ledger as the bad price, or before it.** The bot can only react to a price it has seen.
 
-## What changed in the bot
+## The rules, and the bot
 
-- It looks every 0.25 s instead of every second and sends in the first ledger that has the price. On average it takes 0.4 s to simulate and 0.5 s until the network has accepted the transaction.
-- `FIREBREAK_BOT_SECRET` takes several keys, separated by commas. Each sends its own trigger.
-- It bids 1,000,000 stroops (0.1 XLM) at most on testnet. A transaction is valid for 3 ledgers. If none got in, the bot looks at the chain again and decides anew.
+The rules were fixed on 23 December 2026, 21:48 UTC. **No commit from before the first round proves this time. You have to take our word for it.**
 
-The new bot in the races (the sha256 of the binary starts with `18bedf9fa4a8d4ca`) was built just before commit 23a52e9, from the same source, and later commits changed how it handles failures.
+- Real Blend pools on the test network, with 1/1000 of February's amounts. One bad price (106.74 instead of 1.057) starts four races at once.
+- The attacker is a separate program that only reads the chain. It signs its loans before the price comes, looks about every 0.1 s and sends on sight. The bot looks every 0.25 s. Both bid the same.
+- 20 rounds for each setup. The attacker wins if any of its loans is paid out. A bot that is late or silent has lost. A round is void only if a program, the network or the price publisher broke down.
+- Nothing was changed or run again after the first counted round. Pilot rounds before it are marked and not counted. They showed a bug: the new bot sometimes sent one trigger instead of all.
+- In February's case both pools have the February pool's own price check, which refuses the first bad round and accepts the second. Rounds were about 60 s apart here and about 300 s in February.
+- The new bot was built just before commit 23a52e9 from the same source. Later commits changed how it handles failures.
 
-## Rules, fixed on 23 Dec 2026, 21:48 UTC
-
-No commit from before the first round proves this time. You have to take our word for it.
-
-**Where:** Stellar testnet, a trial deployment. Real Blend pools, 1/1000 of February's amounts. One bad price (106.74 instead of 1.057) starts four races at once, one per pool.
-
-**The attacker** is a separate process that only reads the chain. It has signed all three loans as one transaction before the price comes, looks about every 0.1 s, and sends on sight. That is the attacker of the first trial, which won 4 of 5. In no setup is it weaker.
-
-**The bot** is a separate process too. Bot and attacker bid the same.
-
-| Setup | Bot | Triggers | Attack transactions | Attacker should win |
-|---|---|---|---|---|
-| today | the bot before this work (`83f1214bd4f0a45d`) | 1 | 1 | 50% |
-| fast1 | the new bot (`18bedf9fa4a8d4ca`) | 1 | 1 | 50% |
-| fast4 | the new bot | 4, spread | 1 | 12.5% |
-| duel4 | the new bot | 4, spread | 4, spread, each with its own collateral | 50% |
-
-- 20 rounds for each setup. The attacker wins a round if any of its loans is paid out.
-- A bot that is late or silent has lost. That is a result, not a failure.
-- A round is void only if the attacker or the price publisher could not act, or a program or the network broke down. Void rounds are listed with the reason and replaced.
-- Nothing is changed and nothing is run again after the first counted round. Pilot rounds before it are marked and not counted.
-- What the pilots changed: the new bot sometimes sent one trigger instead of all of them, which was a bug and is fixed. In February's case the publisher left out XLM, so the adapter gave no price and the attack crashed. Now every asset gets a price in each round, as on the real feed.
-
-**February's case:** two pools behind the real price adapter of the February pool (same code, same 10% limit against the round before). It refuses the first bad round and accepts the second. One pool has only that check, the other also has Firebreak with one trigger. The attacker sends its loan in every ledger from the first bad round on. 20 rounds. Rounds are about 60 s apart here and were about 300 s apart in February.
+[The full rules and what changed in the bot](https://github.com/Dakshhhhh-ops/firebreak/blob/ab98881398de95210327efcbdd7dbcca0dccd8ae/docs/RACE.md#what-changed-in-the-bot).

@@ -272,7 +272,7 @@ What the main network has already`);
   if (withFeed) {
     console.log("\nThe pool's own price: a guarded feed, our test version, not audited. It has no admin");
     await putCode(helper, 'upload guarded_feed.wasm', GUARDED_FEED);
-    // The numbers of our comparison (eval/compare/RULES-THREE.md): 6.9% apart at most, no older than 10 minutes.
+    // The numbers of our comparison (eval/compare/RULES.md): 6.9% apart at most, no older than 10 minutes.
     guarded_feed = await create(owner, 'create the guarded feed', GUARDED_FEED, { sources: [there.price_source, ...further], max_gap_bps: 690, max_age: 600n });
   }
   const mine: Settings = {
