@@ -7,7 +7,7 @@ import visitorsJson from "../generated/visitors.json";
 import worstJson from "../generated/worst.json";
 import { throwawayKey } from "../lib/chain";
 import { finish, going } from "../lib/done";
-import { asPair, HELD, type Lock, type Pair, sides, worstStory } from "../lib/door";
+import { asPair, HELD, NINE, type Lock, type Pair, sides, worstStory } from "../lib/door";
 import { dateTime, xlm } from "../lib/format";
 import { sleep } from "../lib/helpers";
 import { KEYS, type Lie, moneyEarly, rob, type Run } from "../lib/rob";
@@ -180,7 +180,7 @@ const Recorded = () => held && (
   <div className="answer-box lost">
     <p>Recorded on {dateTime(Date.parse(held.tx.closed_at) / 1000)} UTC. You can't run this one yourself.</p>
     <h3>{dollars(held.usd)} stolen from the pool with today's lock</h3>
-    <p><a href={`https://stellar.expert/explorer/testnet/tx/${held.tx.hash}`} target="_blank" rel="noreferrer">See it on Stellar</a></p>
+    <p><a href={`https://stellar.expert/explorer/testnet/tx/${held.tx.hash}`} target="_blank" rel="noreferrer">See it on Stellar</a> {NINE}</p>
     <Why />
   </div>
 );

@@ -17,8 +17,7 @@ export const fileOf = (theme: Theme) => `docs/img/inside-${theme}.svg`;
 
 /** The loan with both price sources false that the lock refused. Throws if its record says anything else. */
 export function refusedLoan(steps: Record<string, Inside>): Inside {
-  const story = json('deployments/testnet-worst-price.json').story.steps as { pool: string; step: string; tx: { hash: string } }[];
-  const s = steps[story.find((x) => x.pool === 'new' && x.step.startsWith('THE ATTACK'))!.tx.hash];
+  const s = steps[json('deployments/testnet-worst-price.json').headline.refused.hash];
   if (s?.end !== 'undone') throw new Error('The record of the refused loan does not have the five steps that the picture shows');
   return s;
 }
