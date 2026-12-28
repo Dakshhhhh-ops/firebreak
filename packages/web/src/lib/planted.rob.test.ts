@@ -10,7 +10,7 @@ const net = vi.hoisted(() => {
   class Refused extends Error { constructor(readonly code: number) { super(`words for ${code}`); } }
   type Answer = { ok: boolean; code: number | null; value?: unknown };
   /** `loan` is what a pool answers, `bad` what the feeds say, `calls` everything that was sent or asked. */
-  const start = () => ({ loan: (_c: string, _big: boolean): Answer => ({ ok: false, code: null }), bad: { A: false, B: false } as Record<string, boolean>, at: 0, stage: true, has: 20, ledgersBehind: 0, asked: 0, calls: [] as unknown[][], throws: null as { e: unknown } | null });
+  const start = () => ({ loan: (_c: string, _big: boolean): Answer => ({ ok: false, code: null }), bad: { A: false, B: false } as Record<string, boolean>, at: 0, stage: true, has: 20, ledgersBehind: 0, asked: 0, calls: [] as unknown[][], memos: new Set<unknown>(), throws: null as { e: unknown } | null });
   return { Refused, s: start(), start };
 });
 vi.mock("./chain", () => {
@@ -21,7 +21,7 @@ vi.mock("./chain", () => {
     movedTo: () => 0n, throwawayKey: async (role: string) => `G${role}`, ledgerTime: async () => now(),
     exists: async (who: string) => { net.s.calls.push(["exists", who]); return ++net.s.asked > net.s.ledgersBehind; },
     fund: async (who: string) => { net.s.calls.push(["fund", who]); },
-    buy: async (...a: unknown[]) => { net.s.calls.push(["buy", ...a]); },
+    buy: async (...a: unknown[]) => { net.s.calls.push(["buy", ...a.slice(0, 3)]); net.s.memos.add(a[3]); },
     dryRunLike: async (...a: unknown[]) => { net.s.calls.push(["like", ...a]); },
     simulate: async (c: string, fn: string, args: string[]) => {
       if (net.s.throws) throw net.s.throws.e;
@@ -97,6 +97,8 @@ test("it asks the feeds and the token for the right things, and each key lends f
   expect(of("lastprice")).toEqual(['["A","asset X"]', '["B","asset X"]']);
   expect(of("balance")).toEqual(['["U","addr N"]', '["U","addr O"]', '["X","addr Gsecond"]', '["X","addr Gvisitor"]']);
   expect(of("buy")).toEqual(['["Gsecond",{"code":"T","issuer":"G"},"20"]', '["Gvisitor",{"code":"T","issuer":"G"},"20"]']);
+  // Both keys of a visit carry the same random mark.
+  expect([...net.s.memos]).toEqual([expect.stringMatching(/^rob [0-9a-f]{10}$/)]);
   const list = (n: number) => `[{"address":"X","amount":"15n","request_type":2},{"address":"U","amount":"${n}n","request_type":4}]`;
   const ask = (who: string, lock: string, n: number) => `["${who}","${lock}","${who}","${who}","${who}",${list(n)}]`;
   // The honest loans go the other way round.
@@ -179,12 +181,12 @@ test("buys exactly the asked token with test XLM, at one for one, on testnet", a
   const send = spy("sendTransaction", { status: "PENDING", hash: "h" });
   const poll = spy("pollTransaction", { status: "SUCCESS", ledger: 1, events: { contractEventsXdr: [] } });
   const who = await real.throwawayKey(), issuer = await real.throwawayKey("issuer"), offered = vi.spyOn(Operation, "manageBuyOffer"), trust = vi.spyOn(Operation, "changeTrust");
-  await real.buy(who, { code: "T", issuer }, "20");
+  await real.buy(who, { code: "T", issuer }, "20", "rob 00ff");
   const asset = new Asset("T", issuer), tx = send.mock.calls[0][0] as unknown as Transaction;
-  expect([tx.source, tx.networkPassphrase, tx.fee, tx.operations.map((o) => o.type)]).toEqual([who, Networks.TESTNET, "2000000", ["changeTrust", "manageBuyOffer"]]);
+  expect([tx.source, tx.networkPassphrase, tx.fee, Buffer.from(tx.memo.value as Uint8Array).toString(), tx.operations.map((o) => o.type)]).toEqual([who, Networks.TESTNET, "2000000", "rob 00ff", ["changeTrust", "manageBuyOffer"]]);
   expect([trust.mock.calls, offered.mock.calls]).toEqual([[[{ asset }]], [[{ selling: Asset.native(), buying: asset, buyAmount: "20", price: "1" }]]]);
   poll.mockResolvedValue({ status: "FAILED", ledger: 1 } as never);
-  await expect(real.buy(who, { code: "T", issuer }, "20")).rejects.toThrow(/^The test asset could not be bought\.$/);
+  await expect(real.buy(who, { code: "T", issuer }, "20", "rob 00ff")).rejects.toThrow(/^The test asset could not be bought\.$/);
   const asked = spy("getTransaction", { latestLedgerCloseTime: "5" });
   expect([await real.ledgerTime(), asked.mock.calls]).toEqual([5, [["0".repeat(64)]]]);
   vi.restoreAllMocks();

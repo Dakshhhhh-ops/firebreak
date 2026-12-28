@@ -33,7 +33,7 @@ jobs:
     if: needs.parts.outputs.list != '[]'
     strategy:
       fail-fast: false
-      max-parallel: 4 # and one for the other checks of this page
+      max-parallel: 2 # and one or more for the other checks of this page
       matrix:
         include: ${{ fromJSON(needs.parts.outputs.list) }}
     name: ${{ matrix.target }} ${{ matrix.part }}
