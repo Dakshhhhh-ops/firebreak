@@ -31,7 +31,7 @@ It all runs twice, because the owners choose what the closed pool shows: on ice 
 
 ## The ceiling, and what these runs don't show
 
-- **Two pools, ten days.** At BLNT Fixed one account borrowed six times in nine minutes, together 16% of the EURC deposits. A ceiling that lets all of it through is as large as what that pool still had to lend in EURC.
+- **Two pools, ten days.** At BLNT Fixed one account borrowed six times in nine minutes, together 16% of the EURC deposits. That is more than the pool in our copy could still lend in EURC, so a ceiling that lets all of it through would limit nothing there.
 - **A refused loan is not lost.** The ceiling is free again after one to two hours. At 5% that account would have needed about six hours, and the 11 million USDC at Fixed v2.1 eight slices over about 14 hours.
 - **With "the pool's own limit on lending"** Blend refuses the loan (error 1207), because too much of the asset would be lent out. That limit moves every day: when more money lies free in a pool, the ceiling is what counts. So a ceiling should be smaller than what the pool still has to lend.
 - **The ceiling is per hour, and it counts each asset apart.** Whoever keeps every source wrong for longer gets it again about every two hours.
