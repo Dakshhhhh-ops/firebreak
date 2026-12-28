@@ -13,7 +13,7 @@ test-rust:
 	cargo test --locked --release -p firebreak-watcher -p firebreak-backfill -p firebreak-replay-lab -p firebreak-compare
 
 test-js:
-	node --test eval/real-loans/real-loans.test.ts eval/second-sources/second-sources.test.ts eval/attacks-elsewhere/count.test.ts eval/attacks-elsewhere/quiet.test.ts
+	node --test eval/real-loans/real-loans.test.ts eval/second-sources/second-sources.test.ts eval/attacks-elsewhere/count.test.ts eval/attacks-elsewhere/quiet.test.ts eval/settings/settings.test.ts
 	for p in sdk census web; do (cd packages/$$p && npm ci && npm test) || exit 1; done
 	node --test eval/lenders/count.test.ts
 
