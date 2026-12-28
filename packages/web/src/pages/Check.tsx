@@ -12,6 +12,7 @@ import censusJson from "../generated/census.json";
 import story from "../generated/story.json";
 import thresholdsJson from "../generated/thresholds.json";
 import { type Census, STATUS, type Thresholds } from "../lib/data";
+import { finish } from "../lib/done";
 import { count, date, dateTime, duration, int, pct, usd } from "../lib/format";
 import { controlOf, exits, installSteps, isPlaceholder, keepAndGive, moneyLine, ownerCalls, ROUTE, whoSigns, why } from "../lib/install";
 import { isAccount, LOCK, typed } from "../lib/lookup";
@@ -67,6 +68,7 @@ export function Check({ arg: id }: { arg: string }) {
       const check = await checkPool(c, id, guardians);
       if (stale) return;
       setState({ kind: "done", id, check, ledger: c.latestLedger, at: Date.now() / 1000 });
+      if (check.found) finish("check", `You looked into ${check.row.name}. ${LOCK[lockFit(check.row).lock]}.`);
       if (!check.found || !check.row.oracle) return;
       const p = await priceSources(c, check.row.oracle, check.row.reserves).catch(() => "failed" as const);
       if (stale) return;

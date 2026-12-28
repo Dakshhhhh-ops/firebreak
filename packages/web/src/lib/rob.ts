@@ -54,6 +54,18 @@ const REASON: Record<string, string> = {
   "Refused: PoolPriceDiffers": "the pool read another price than the one that was checked",
   "Refused: EngineFailed": "the part that judges prices didn't answer",
 };
+/** Goes into the memo of both keys' purchases. So the public count of thefts can put the two loans of one visit together, and leave out ours. It is random and says nothing about the visitor. */
+export const markOf = (ours: boolean, bytes: Uint8Array) => `rob ${ours ? "us " : ""}${[...bytes].map((b) => b.toString(16).padStart(2, "0")).join("")}`;
+/** Ours: an automated browser, or one that has once opened the site with "?us" in the address. */
+export function isOurs(automated: boolean, search: string, store: Pick<Storage, "getItem" | "setItem"> | undefined) {
+  const asked = new URLSearchParams(search).has("us");
+  try {
+    if (asked) store?.setItem("firebreak.us", "1");
+    return automated || asked || store?.getItem("firebreak.us") === "1";
+  } catch { return automated || asked; }
+}
+const storage = () => { try { return globalThis.localStorage; } catch { return undefined; } };
+const MARK = markOf(isOurs(globalThis.navigator?.webdriver === true, globalThis.location?.search ?? "", storage()), crypto.getRandomValues(new Uint8Array(5)));
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 /** Two things at the same time. Gives up only when both are over, because a key can't send a second transaction before its first has landed. */
 async function both<T>(job: (i: 0 | 1) => Promise<T>): Promise<[T, T]> {
@@ -84,7 +96,7 @@ export async function rob(d: Pair, lie: Lie, show: (news: Partial<Run>) => void)
   };
   /** Gets it the token to leave as security, enough for several runs. */
   const security = async (key: string) => {
-    if (await held("collateral", key).catch(() => 0) < 2 * Number(d.collateral) / 1e7) await buy(key, d.asset, "20");
+    if (await held("collateral", key).catch(() => 0) < 2 * Number(d.collateral) / 1e7) await buy(key, d.asset, "20", MARK);
   };
   const lend = async (lender: string, lock: Lock, amount: bigint) => {
     await money(lender);

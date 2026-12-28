@@ -40,9 +40,9 @@ jobs:
         if: ${{ !cancelled() }}
         working-directory: packages/web
         run: npx playwright install --only-shell chromium && npm run test:theme
-      - name: Pictures of the first page and of the thief's
+      - name: Pictures of the first page, the thief's and the four steps
         if: ${{ !cancelled() }}
-        run: node scripts/ten-visitors/pictures.ts overview rob
+        run: node scripts/ten-visitors/pictures.ts overview rob run
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:

@@ -24,7 +24,7 @@ In our test, with a complete price history, the lock held until every price had 
 
 ## Three minutes in your browser
 
-No wallet and no install. Pools, prices and money in the first two steps are ours.
+Start at [Run it yourself](https://firebreak-stellar.vercel.app/#/run): no wallet, no install, four steps, about two minutes of waiting. One by one, on our pools and prices:
 
 | | Do this | What you see |
 |---|---|---|
