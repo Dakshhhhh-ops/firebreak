@@ -1,0 +1,21 @@
+[package]
+name = "sample-vault"
+description = "Test fixture: a small lending vault that asks for a checked price, or doesn't"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+firebreak-check = { path = "../../firebreak-check" }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+firebreak-fixtures = { path = ".." }
+thin-market-oracle = { path = "../thin-market-oracle" }
+proptest = "1"

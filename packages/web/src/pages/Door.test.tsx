@@ -4,7 +4,7 @@ import doorJson from "../generated/door.json";
 import visitorsJson from "../generated/visitors.json";
 import worstJson from "../generated/worst.json";
 import { answerOf, asDoor, asLog, asPair, sum, verdict, worstStory } from "../lib/door";
-import { February, LogTable, OpenPools } from "./Door";
+import { Door, February, LogTable, OpenPools } from "./Door";
 
 // Made up, in the shape scripts/door.ts and scripts/attack-log.ts write. The real files are deployments/testnet-door.json and summary.json on the branch attack-log.
 const id = (c: string) => `C${c.repeat(55)}`;
@@ -62,6 +62,12 @@ test("says so when the door paid one of February's loans", () => {
   expect(h).toContain("<p>With Firebreak</p><h3>Lent $1,000</h3><p>1 of 3 loans went through</p>");
   expect(words(h, "Lent", "Refused")).toEqual([4, 2]);
   expect(h).not.toContain("answer-box held");
+});
+
+test.skipIf(!doorJson)("today's lock comes first, and what only the first one did stands under its own heading", () => {
+  const h = renderToStaticMarkup(<Door arg="" />), at = ['id="open-pools"', 'id="limits"', 'id="first-lock"', "<strong>Same price, same loans."].map((x) => h.indexOf(x));
+  expect(at[0]).toBeGreaterThan(0);
+  expect(at).toEqual([...at].sort((a, b) => a - b));
 });
 
 test("a record that visitors can't use gives nothing, and one with a gap in its story gives no story", () => {
@@ -170,7 +176,7 @@ test.skipIf(!real?.run)("the recorded run: three loans lent without the door, no
 test("a pool that is already open: shows the same loan paid and refused, with what stays open beside it, and nothing if one of the two is missing", () => {
   const steps = [step("1", C.open_pool, "Done", 14, 0), step("2", C.open_pool, "Done", 1000.2, 1), step("3", C.open_pool, "contract #1206", 0, 1), step("4", C.door, "Refused: Abnormal", 0, 1)];
   const show = (s: typeof steps) => renderToStaticMarkup(<OpenPools story={{ finished_at: "2026-12-28T00:10:00.000Z", steps: s }} />);
-  expect(show(steps)).toMatch(/got \$1,000(\.20)? before the lock was in .*tx\/2{64}.* nothing after .*tx\/4{64}/);
+  expect(show(steps)).toMatch(/got \$1,000(\.20)? before the first lock was in .*tx\/2{64}.* nothing after .*tx\/4{64}/);
   expect(show(steps)).toContain("People already in debt can still take collateral out at a false price.");
   expect([show(steps.slice(2)), show(steps.slice(0, 3)), renderToStaticMarkup(<OpenPools story={null} />)]).toEqual(["", "", ""]);
 });

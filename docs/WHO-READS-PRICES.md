@@ -24,6 +24,25 @@ An adapter only passes a price on. Another 94 contracts are asleep: nobody paid 
 - **One company isn't a mistake.** Many have limits of their own. Words such as `deviation`, `tolerance` or `circuit` stand in the code of 87, or of an adapter they use. Names prove nothing, though.
 - **Our lock as it is fits pools on Blend's or BLNT's code,** and nobody else.
 - **Our price rule fits more.** Any contract can ask it with one call, `check`, before it uses a price. [In a test, a toy contract that is no pool](../contracts/firebreak-policy/tests/not_a_pool.rs) does that, and refuses at 100 times the price and when the feed is silent. A vault, an exchange or a token sale could do the same, if its own code makes the call, it runs its own copy of the rule, and its main price comes from a feed like Reflector's. 72 of the 116 read Reflector. We know of no project that does this today.
+- **[Look up a contract of your own choice](https://firebreak-stellar.vercel.app/#/price):** which feeds it names, and what the rule would say about their prices now.
+
+## How many could use the check
+
+The rule needs a feed that hands out its past prices, one every five minutes, and a second company with a price for the same token. We counted that on 28 December 2026.
+
+| Of the 116 | Contracts |
+|---|---:|
+| Their feeds have no past prices every five minutes: they can't use it as it is | 47 |
+| Their feed has them, and a second company has a price for every token we could see | 46 |
+| The same, but only for some of the tokens | 13 |
+| The same, but for none of the tokens | 2 |
+| Their feed has them, but we couldn't see for which tokens they ask | 8 |
+
+**So 46 of the 116 could use it for all their tokens we can see, and 15 of those were used in the 7 days.** That is about the feeds. Whether a team wants the check, or can still change its code, isn't in the data.
+
+- **"Has a price" isn't "has a fresh one".** When we counted, the second price was at most ten minutes old for every token at 33 of the 46. Ten minutes is what our tested numbers ask. At the other 13 the check would have refused at that moment. RedStone writes some tokens only every 12 or 24 hours.
+- **How:** which feed a contract reaches comes from the saved round of the count. That round didn't keep the tokens. So we read the entries of these 69 contracts, and of the price contracts on their way to the feed, once more. We looked for tokens on the list of Reflector's feed, and then for the same tokens on RedStone's list. The totals are in [check.json](../packages/census/readers/check.json).
+- **What the data can't tell:** a contract can name a token that it only gets paid in, or keep its tokens in entries that we didn't read. Then the number is too high or too low. We didn't check these by hand. BTC and ETH count as "no second company", because the rule can't read RedStone's separate contracts for them without an adapter. Chainlink wasn't counted as a second company either.
 
 ## How we counted
 
@@ -39,4 +58,5 @@ In `packages/census`, `npm ci` and `npm run readers` count [the saved list](../p
 ```sh
 node --max-old-space-size=12000 src/readers-scan.ts out/readers
 npm run readers -- make out/readers/scan.json
+npm run readers-check -- out/readers/scan.json
 ```

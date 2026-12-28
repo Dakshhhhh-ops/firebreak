@@ -9,7 +9,7 @@ test: test-contracts test-rust test-js
 # The current lock is the door with the feature worst-price. The second line tests the lock before it, which is on the test network too.
 test-contracts:
 	cargo test --locked -p firebreak-door --features worst-price
-	cargo test --locked -p firebreak-core -p firebreak-guardian -p firebreak-policy -p thin-market-oracle -p firebreak-door -p firebreak-switch
+	cargo test --locked -p firebreak-core -p firebreak-guardian -p firebreak-policy -p thin-market-oracle -p firebreak-door -p firebreak-switch -p sample-vault -p sample-sale
 
 test-rust:
 	cargo test --locked --release -p firebreak-watcher -p firebreak-backfill -p firebreak-replay-lab -p firebreak-compare

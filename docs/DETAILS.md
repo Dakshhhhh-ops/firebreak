@@ -56,6 +56,7 @@ The full study is in [eval/fixed-v2.1-example.md](../eval/fixed-v2.1-example.md)
 - [Alerts](ALERTS.md) to Discord, Telegram or a webhook, from a program you run yourself. Delivery to a real Discord or Telegram is not tested yet.
 - `curl "https://firebreak-stellar.vercel.app/api/verdict"` says `ok`, `would_stop` or `cannot_judge` for each asset, now. Add `?pool=C...` for another Blend v2 pool.
 - `curl "https://firebreak-stellar.vercel.app/api/account?address=G..."` says which of the 15 opened pools hold money of one account, or of a contract (`C...`), and how each of them checks a price. The [check page](https://firebreak-stellar.vercel.app/#/check) shows the same. Our code neither stores nor logs the address. Our host, Vercel, sees it and may log it, and public Stellar servers get it too.
+- `curl "https://firebreak-stellar.vercel.app/api/price?asset=XLM"` says if the price of one token is fit to use now, by name or by contract address. `npx https://firebreak-stellar.vercel.app/firebreak-price-0.1.0.tgz XLM` does the same from your own computer, without our server, and ends with 0 only if the price is fine. [More, and what it isn't](../packages/web/src/cli/README.md). The file's SHA-256 is beside it, at the same address with `.sha256` at the end.
 
 **The live watch.** From the repo root:
 

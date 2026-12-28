@@ -36,10 +36,10 @@ test("the page's numbers are the ones in the files", () => {
   // Read again here, not from the generated copy, and not in the way the page's own script does it.
   const { real_loans: real } = json("eval/worst-price/results.json"), attacks = json("eval/attack-log/summary.json"), sudden = json("eval/worst-price-log/summary.json");
   const limit = real.stopped_by_todays_lock.loans, loans = real.windows["95"].loans, all = real.windows["95"].all;
-  has(`Of ${limit + loans.asked} real loans, the new lock would have refused ${limit + loans.refused}`, `refused ${loans.refused} of the ${loans.asked} loans that it saw, or ${loans.pct}%`, `${all.refused} of ${all.asked}, or ${all.pct}%`, `$${loans.largest_refused_usd}`);
+  has(`Of ${limit + loans.asked} real loans, today's lock would have refused ${limit + loans.refused}`, `refused ${loans.refused} of the ${loans.asked} loans that it saw, or ${loans.pct}%`, `${all.refused} of ${all.asked}, or ${all.pct}%`, `$${loans.largest_refused_usd}`);
   const paid = attacks.ways.reduce((n: number, w: { open: { paid: number } }) => n + w.open.paid, 0);
-  has(`paid in ${paid} of ${attacks.ways.length * attacks.rounds} attacks`, `The old lock paid in 0 of ${attacks.door_total.match(/of (\d+)/)[1]}`);
-  has(`the old lock paid in ${sudden.attacks.present.paid} of ${sudden.attacks.present.attempts} attacks on the test network, the new one in ${sudden.attacks.new.paid} of ${sudden.attacks.new.attempts}`);
+  has(`paid in ${paid} of ${attacks.ways.length * attacks.rounds} attacks`, `The first lock paid in 0 of ${attacks.door_total.match(/of (\d+)/)[1]}`);
+  has(`the first lock paid in ${sudden.attacks.present.paid} of ${sudden.attacks.present.attempts} attacks on the test network, today's in ${sudden.attacks.new.paid} of ${sudden.attacks.new.attempts}`);
   const steps = json("deployments/testnet-worst-price.json").story.steps as { step: string; tx: { hash: string; ok: boolean } }[];
   const step = (hash: string) => { expect(html).toContain(`/tx/${hash}`); return steps.find((s) => s.tx.hash === hash)!; };
   expect(step("434620f3166db46c70635432839d88005c714161e9f06f06ff9c461a9dff55d3").tx.ok).toBe(true);
@@ -98,8 +98,17 @@ test("the count can turn a win into a loss, and never a loss into a win", () => 
   const list = rows(kinds((k) => (k === "all lie, 19 rounds" ? [1_000_000, 12] : [1_000_000, 0]))), short = list.find((r) => r.id === "all-short")!;
   expect(short.new).toBe("some");
   const shown = renderToStaticMarkup(<Lies list={list} />);
-  expect(shown).toContain("Simulated, all lie, 19 rounds: 1,000,000 lies. The old lock paid in 100%, the new one in under 0.01%.");
+  expect(shown).toContain("Simulated, all lie, 19 rounds: 1,000,000 lies. The first lock paid in 100%, today&#x27;s in under 0.01%.");
   expect(shown).toContain(">At times<");
+});
+
+test.skipIf(!facts.simulated)("the one row in which the first lock looks better: it refused one of four lies, and paid the others nearly always", () => {
+  const odd = rows(facts.simulated).filter((r) => r.old === "some" && r.new === "paid");
+  expect(odd).toHaveLength(1);
+  const share = odd[0].counts.map((s) => s.old_stopped / s.all).sort();
+  expect([share.length, share[2] < 0.001, share[3]]).toEqual([4, true, 1]);
+  expect(odd[0].counts.every((s) => s.old_stopped < s.all || s.new_stopped === s.all)).toBe(true);
+  has("It refused one of the four lies that we simulated there, as today's did, and paid the three others at nearly every moment");
 });
 
 test("the big count: no file shows nothing, one with another shape stops the build", () => {

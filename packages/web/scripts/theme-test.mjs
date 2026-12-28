@@ -17,7 +17,7 @@ try {
   const menu = page.locator(".site-nav button");
   await menu.click();
   const routes = await page.locator("#all-pages a").evaluateAll(links => links.map(a => a.hash));
-  assert.equal(new Set(routes).size, 13);
+  assert.equal(new Set(routes).size, 15);
   const experiments = ["#/risk", "#/resilience"];
   // Reached from the page "Earlier versions", not from the menu.
   const older = ["#/stop", "#/live", "#/replay", "#/policy", "#/evidence"];
@@ -62,7 +62,7 @@ try {
       assert.equal(layout.background, layout.nav, where);
       assert.equal(layout.heading, layout.brand, where);
       assert.equal(layout.overflow, false, where);
-      if (hash !== "#/overview" && hash !== "#/stop" && hash !== "#/door" && hash !== "#/proof") {
+      if (hash !== "#/overview" && hash !== "#/stop" && hash !== "#/door" && hash !== "#/proof" && hash !== "#/check") {
         assert.equal(await page.locator(".page-head .kicker").count(), 1, where);
         const orbit = page.locator(".page-head .instrument .satellite");
         assert.equal(await orbit.evaluate(el => getComputedStyle(el).animationName), "none", where);
@@ -83,7 +83,7 @@ try {
           assert(await picked.evaluate(el => el === document.activeElement), where);
           answers.push(await answer.innerText());
         }
-        for (const [i, says] of ["pays the thief", "Three times yes", "Question 1 says no", "Question 3 says no"].entries()) assert(answers[i].includes(says), where + ": " + answers[i]);
+        for (const [i, says] of ["pays the thief", "The loan stands", "never opened", "whole transaction failed"].entries()) assert(answers[i].includes(says), where + ": " + answers[i]);
       }
       if (hash === "#/resilience") {
         const rows = await page.locator(".lab-modes button").evaluateAll(buttons => buttons.map(b => b.offsetTop));
@@ -111,6 +111,35 @@ try {
     console.log(routes.length + " routes passed navigation, theme and layout checks at " + width);
   }
   assert.deepEqual(errors, []);
+
+  // After a new version the old page files give 404. The site loads itself again once, never for ever, and never while a run of the visitor goes on.
+  const visit = async (missing, running) => {
+    const p = await (await browser.newContext({ viewport: { width: 360, height: 740 } })).newPage();
+    let loads = 0, asked = 0;
+    // The test network doesn't answer at all, so a run that has started stays open.
+    await p.route("**/*", r => r.request().url().startsWith(base) ? r.continue() : undefined);
+    await p.route(/\/assets\/Proof-[^/]*\.js$/, r => ++asked > missing ? r.continue() : r.fulfill({ status: 404 }));
+    p.on("load", () => loads++);
+    await p.goto(base + (running ? "#/rob" : ""));
+    if (running) await p.getByRole("button", { name: "Try to steal", exact: true }).click();
+    await p.evaluate(() => { location.hash = "#/proof"; });
+    return { p, loads: () => loads, heading: text => p.getByRole("heading", { level: 1, name: text }).waitFor() };
+  };
+  const once = await visit(1);
+  await once.heading("Don't take our word for it");
+  assert.equal(once.loads(), 2);
+  assert.equal(new URL(once.p.url()).hash, "#/proof");
+  const never = await visit(Infinity);
+  await never.heading("This page didn't load");
+  await never.p.waitForTimeout(3000);
+  assert.equal(never.loads(), 2);
+  const run = await visit(1, true);
+  await run.heading("This page didn't load");
+  assert.equal(run.loads(), 1);
+  await run.p.getByRole("link", { name: "Go back to it" }).click();
+  await run.p.getByRole("button", { name: "Running…" }).waitFor();
+  assert.equal(run.loads(), 1);
+  console.log("A page file that is gone: loads the site again once, no loop, and a run is not lost");
 } finally {
   await browser?.close();
   server.httpServer.close();

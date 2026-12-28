@@ -15,7 +15,7 @@ import {
 } from '../packages/sdk/src/index.ts';
 import { DEPLOYMENTS, ROOT, fund, keep, loadKeys, loadRecord, saveRecord, type Role } from './lib.ts';
 import { BAD, CLOSED, DOLLAR, NORMAL, UNIT, answerOf, change, createOp, doorPolicy, settled, testFeed, twoPools, upload, type Request } from './door-lib.ts';
-import { LOCKS, NOT_COVERED, VISITORS_RECORD, WORST_RECORD, buy, gotOf, outcome, pairOf, pastOf, settings, takeOut, type Cost, type Lock, type Past, type WorstRecord, type WorstStep } from './worst-price-log.ts';
+import { LOCKS, NOT_COVERED, VISITORS_RECORD, WORST_RECORD, buy, cost, gotOf, outcome, pairOf, pastOf, settings, takeOut, type Lock, type Past, type WorstRecord, type WorstStep } from './worst-price-log.ts';
 
 /** A third pair for the site, whose price sources never tell the truth. There the new lock pays too: it shows its limit. Nobody has to set a price back. */
 const ALWAYS_RECORD = join(DEPLOYMENTS, 'testnet-worst-always.json');
@@ -213,16 +213,6 @@ async function setPolicies(FILE: string): Promise<void> {
 // ---------------------------------------------------------------- story
 const number = (n: number) => n.toLocaleString('en-US', { maximumFractionDigits: 2 });
 
-/** As the network metered it, from the diagnostic events of the transaction. */
-function cost(sent: Sent): Cost {
-  const used: Record<string, number> = {};
-  for (const e of sent.raw.diagnosticEventsXdr ?? []) {
-    const { topics, data } = (xdr.DiagnosticEvent.fromXDR(e, 'base64') as unknown as { event: { body: { v0: { topics: xdr.ScVal[]; data: xdr.ScVal } } } }).event.body.v0;
-    if (topics.length === 2 && scValToNative(topics[0]) === 'core_metrics') used[scValToNative(topics[1])] = Number(scValToNative(data));
-  }
-  const { feeCharged } = xdr.TransactionResult.fromXDR(sent.raw.resultXdr, 'base64');
-  return { fee_xlm: Number(feeCharged) / 1e7, instructions: used.cpu_insn, memory_bytes: used.mem_byte, entries_read: used.read_entry, entries_written: used.write_entry, bytes_written: used.ledger_write_byte };
-}
 /** What one transaction may use on this network. Stellar's settings 1, 2 and 15 (ConfigSettingId). */
 async function limits(): Promise<Record<string, number>> {
   const all: Record<string, unknown> = {};

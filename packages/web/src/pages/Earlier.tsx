@@ -14,13 +14,13 @@ export function Earlier({ pages }: { pages: [key: string, name: string][] }) {
     <div className="run">
       <PageHead tool="earlier">
         <h1>Earlier versions</h1>
-        <p className="lede">Everything else on this site is about the lock as it is now. These came before it, and their tests and records stay public.</p>
+        <p className="lede">These came before the lock as it is now. Their tests and records stay public. Where another page shows them, it says so.</p>
       </PageHead>
       <section aria-labelledby="first-lock">
         <h2 id="first-lock">The first lock</h2>
-        <p>It compared the newest price with the ones before it and with a second source. When both sources told the same lie, it paid. The present lock also counts at the worst of the last 20 prices.</p>
+        <p>It compared the newest price with the ones before it and with a second source. When both sources told the same lie, it paid. Today's lock also counts at the worst of the last 20 prices.</p>
         <ul className="more">
-          <li><a href="#/door">Its loans, and the count of attacks on it</a></li>
+          <li><a href="#/door/first-lock">Its loans, and the count of attacks on it</a></li>
           <li><a href={`${REPO}/tree/attack-log`}>Every round of that count</a> <span>A program attacks it about every five minutes, with one false source.</span></li>
           <li><a href={`${REPO}/blob/main/docs/PROOF.md#the-lock`}>February's three loans, tried on it</a></li>
         </ul>
