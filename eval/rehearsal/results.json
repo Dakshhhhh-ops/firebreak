@@ -1,6 +1,99 @@
 {
   "blnt-fixed": {
     "as_recorded_without_the_lock": 48,
+    "ceiling_of_5_percent_of_the_deposits_on_17_december": {
+      "refused": [
+        "f3525f92fa9d894ceed0adf6cf801dc25a11dce847a1bb6314c365eb29960e67",
+        "456c88303b31a8896ef9b5d2ef60256eb7b3a7c524342e68611f00860cdd9c7a",
+        "f4ec6c0dfabf10ae3c534517d727e14e719cab5415753c79243693405ca2c754",
+        "7c65264903ca1e712348490ac1a6e950eb85e816b7e93b5f5a3228ed0d3e2a40"
+      ],
+      "the_same_as_in_eval_real_loans": true
+    },
+    "ceilings": {
+      "10% of the deposits": {
+        "refused": [
+          {
+            "tx": "456c88303b31a8896ef9b5d2ef60256eb7b3a7c524342e68611f00860cdd9c7a",
+            "why": "OverCeiling"
+          },
+          {
+            "tx": "f4ec6c0dfabf10ae3c534517d727e14e719cab5415753c79243693405ca2c754",
+            "why": "OverCeiling"
+          },
+          {
+            "tx": "7c65264903ca1e712348490ac1a6e950eb85e816b7e93b5f5a3228ed0d3e2a40",
+            "why": "OverCeiling"
+          }
+        ],
+        "repaid_at_once": {
+          "loans": 27,
+          "through": 27
+        },
+        "stayed_open": {
+          "loans": 21,
+          "through": 18
+        },
+        "when_every_price_source_lies_a_loan_stops_at": {
+          "EURC": "the pool's own limit on lending",
+          "USDC": "the pool's own limit on lending",
+          "XLM": "the ceiling"
+        }
+      },
+      "20% of the deposits": {
+        "refused": [],
+        "repaid_at_once": {
+          "loans": 27,
+          "through": 27
+        },
+        "stayed_open": {
+          "loans": 21,
+          "through": 21
+        },
+        "when_every_price_source_lies_a_loan_stops_at": {
+          "EURC": "the pool's own limit on lending",
+          "USDC": "the pool's own limit on lending",
+          "XLM": "the ceiling"
+        }
+      },
+      "5% of the deposits": {
+        "refused": [
+          {
+            "tx": "bd4fa32fe8eb20732000e869a1aa7410d560971ae71459bec1e3cb1e792c97b3",
+            "why": "OverCeiling"
+          },
+          {
+            "tx": "f3525f92fa9d894ceed0adf6cf801dc25a11dce847a1bb6314c365eb29960e67",
+            "why": "OverCeiling"
+          },
+          {
+            "tx": "456c88303b31a8896ef9b5d2ef60256eb7b3a7c524342e68611f00860cdd9c7a",
+            "why": "OverCeiling"
+          },
+          {
+            "tx": "f4ec6c0dfabf10ae3c534517d727e14e719cab5415753c79243693405ca2c754",
+            "why": "OverCeiling"
+          },
+          {
+            "tx": "7c65264903ca1e712348490ac1a6e950eb85e816b7e93b5f5a3228ed0d3e2a40",
+            "why": "OverCeiling"
+          }
+        ],
+        "repaid_at_once": {
+          "loans": 27,
+          "through": 27
+        },
+        "stayed_open": {
+          "loans": 21,
+          "through": 16
+        },
+        "when_every_price_source_lies_a_loan_stops_at": {
+          "EURC": "the ceiling",
+          "USDC": "the ceiling",
+          "XLM": "the ceiling"
+        }
+      }
+    },
     "closed_at": 1798416201,
     "closed_status_2": {
       "calls_in": [
@@ -66,6 +159,14 @@
           "why": "OverCeiling"
         }
       ],
+      "repaid_at_once": {
+        "loans": 27,
+        "through": 27
+      },
+      "stayed_open": {
+        "loans": 21,
+        "through": 16
+      },
       "through": 43
     },
     "closed_status_4": {
@@ -132,6 +233,14 @@
           "why": "OverCeiling"
         }
       ],
+      "repaid_at_once": {
+        "loans": 27,
+        "through": 27
+      },
+      "stayed_open": {
+        "loans": 21,
+        "through": 16
+      },
       "through": 43
     },
     "false_price_with_the_lock": "refused",
@@ -145,8 +254,10 @@
       "settings": 57
     },
     "flash_loans_among_them": 27,
+    "flash_loans_that_stayed_open": 0,
     "ledger": 66224944,
     "loans": 48,
+    "loans_that_stayed_open": 21,
     "most_that_one_loan_uses_without_the_lock": {
       "1 assets": {
         "entries": 28,
@@ -191,6 +302,77 @@
   },
   "fixed-v2.1": {
     "as_recorded_without_the_lock": 794,
+    "ceiling_of_5_percent_of_the_deposits_on_17_december": {
+      "refused": [
+        "dcd0fb3e4d1149fc71504485b9254c38ad7ddef41214ee559de331b3c06620da"
+      ],
+      "the_same_as_in_eval_real_loans": true
+    },
+    "ceilings": {
+      "10% of the deposits": {
+        "refused": [
+          {
+            "tx": "dcd0fb3e4d1149fc71504485b9254c38ad7ddef41214ee559de331b3c06620da",
+            "why": "OverCeiling"
+          }
+        ],
+        "repaid_at_once": {
+          "loans": 715,
+          "through": 715
+        },
+        "stayed_open": {
+          "loans": 79,
+          "through": 78
+        },
+        "when_every_price_source_lies_a_loan_stops_at": {
+          "EURC": "the pool's own limit on lending",
+          "USDC": "the pool's own limit on lending",
+          "XLM": "the ceiling"
+        }
+      },
+      "20% of the deposits": {
+        "refused": [
+          {
+            "tx": "dcd0fb3e4d1149fc71504485b9254c38ad7ddef41214ee559de331b3c06620da",
+            "why": "OverCeiling"
+          }
+        ],
+        "repaid_at_once": {
+          "loans": 715,
+          "through": 715
+        },
+        "stayed_open": {
+          "loans": 79,
+          "through": 78
+        },
+        "when_every_price_source_lies_a_loan_stops_at": {
+          "EURC": "the pool's own limit on lending",
+          "USDC": "the pool's own limit on lending",
+          "XLM": "the ceiling"
+        }
+      },
+      "5% of the deposits": {
+        "refused": [
+          {
+            "tx": "dcd0fb3e4d1149fc71504485b9254c38ad7ddef41214ee559de331b3c06620da",
+            "why": "OverCeiling"
+          }
+        ],
+        "repaid_at_once": {
+          "loans": 715,
+          "through": 715
+        },
+        "stayed_open": {
+          "loans": 79,
+          "through": 78
+        },
+        "when_every_price_source_lies_a_loan_stops_at": {
+          "EURC": "the ceiling",
+          "USDC": "the pool's own limit on lending",
+          "XLM": "the ceiling"
+        }
+      }
+    },
     "closed_at": 1798416201,
     "closed_status_2": {
       "calls_in": [
@@ -240,6 +422,14 @@
           "why": "OverCeiling"
         }
       ],
+      "repaid_at_once": {
+        "loans": 715,
+        "through": 715
+      },
+      "stayed_open": {
+        "loans": 79,
+        "through": 78
+      },
       "through": 793
     },
     "closed_status_4": {
@@ -290,6 +480,14 @@
           "why": "OverCeiling"
         }
       ],
+      "repaid_at_once": {
+        "loans": 715,
+        "through": 715
+      },
+      "stayed_open": {
+        "loans": 79,
+        "through": 78
+      },
       "through": 793
     },
     "false_price_with_the_lock": "refused",
@@ -303,8 +501,10 @@
       "settings": 53
     },
     "flash_loans_among_them": 726,
+    "flash_loans_that_stayed_open": 11,
     "ledger": 66224944,
     "loans": 794,
+    "loans_that_stayed_open": 79,
     "most_that_one_loan_uses_without_the_lock": {
       "1 assets": {
         "entries": 26,
