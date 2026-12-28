@@ -35,7 +35,7 @@ It all runs twice, because the owners choose what the closed pool shows: on ice 
 - **A refused loan is not lost.** The ceiling is free again after one to two hours. At 5% that account would have needed about six hours, and the 11 million USDC at Fixed v2.1 eight slices over about 14 hours.
 - **With "the pool's own limit on lending"** Blend refuses the loan (error 1207), because too much of the asset would be lent out. That limit moves every day: when more money lies free in a pool, the ceiling is what counts. So a ceiling should be smaller than what the pool still has to lend.
 - **The ceiling is per hour, and it counts each asset apart.** Whoever keeps every source wrong for longer gets it again about every two hours.
-- **It doesn't count collateral that people in debt take straight out of these pools.** [That stays open](../../docs/DOOR.md#what-the-switch-leaves-open) at any ceiling, and needs one false price and not two.
+- **It doesn't count collateral that people in debt take straight out of these pools.** [That stays open](../../docs/SWITCH.md#what-the-switch-leaves-open) at any ceiling, and needs one false price and not two.
 - 11 of the 79 loans that stayed open at Fixed v2.1 were flash loans that left 37 XLM of debt in all. All 11 went through.
 
 ## The files

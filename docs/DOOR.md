@@ -4,7 +4,7 @@
 
 **What it does, in one sentence:** in a pool with the lock, nobody can borrow, or withdraw collateral while in debt, unless the prices are checked in the same transaction, and no bot has to run for that check. It does not see liquidations ([limits](#limits)).
 
-**For a pool whose owners can only set its status,** like Fixed v2.1, there is [a second small contract](#a-pool-whose-admin-can-only-set-the-status) that goes in between. New loans then need the lock as well, but collateral can still leave at a false price.
+**For a pool whose owners can only set its status,** like Fixed v2.1, there is [a second small contract](SWITCH.md) that goes in between. New loans then need the lock as well, but collateral can still leave at a false price.
 
 Code: [`contracts/firebreak-door`](../contracts/firebreak-door/src/lib.rs). It works on Blend v2's own pool code, unchanged. What we tried against it, and what held: [DOOR-ATTACKS.md](DOOR-ATTACKS.md).
 
@@ -138,62 +138,7 @@ For how long depends on the policy. If the second source decides alone (`require
 
 ## Open a pool with the lock
 
-**If you are about to open one, start with [one page for you](NEW-POOL.md):** what to decide, what it costs, and when a better price feed is enough.
-
-One command opens a new Blend pool with the lock in charge, on Stellar's test network. It puts in the build with the worst-price rule (sha256 `3e0ff529…`), asks the network whether that code is there, and stops if it isn't. Then it tries the lock. It makes its own wallets and needs no key of ours. You need Node 22.18 or newer.
-
-```sh
-npm ci --prefix packages/sdk
-node scripts/new-pool.ts          # 42 transactions, about 5 minutes, 1.4 test XLM in fees
-node scripts/new-pool.ts --with-feed   # the same with a guarded price feed as the pool's own price, see below
-node scripts/new-pool.ts attack   # tries the door of that pool again, with new wallets. 1 to 2 minutes
-node scripts/new-pool.ts leave    # opens another pool, and its owner takes it back from the door. 4 to 6 minutes
-```
-
-It prints each transaction with its link. [A run of ours](https://stellar.expert/explorer/testnet/contract/CCH5UR4GZBSI6UIP6SV22RIKPOEE5DDWU2WPCO66LGUQMGIJPNEMBHLA) on 28 December 2026 ended with these five requests, each with 153 XLM as collateral:
-
-| Price of an XLM | Loan | Straight to the pool | Through the lock |
-|---|---|---|---|
-| $1.057, the normal one | 10 sUSDC | [Refused](https://stellar.expert/explorer/testnet/tx/1f5886001093f5afbefad7ae995f167eeb93178d1a214875e2918d99a276e271) | [Lent](https://stellar.expert/explorer/testnet/tx/88b26337f98737b16f3a29f5d362111b7c85ff6919b34811ca18e1b7616bf4a1) |
-| $106.74 at the pool's own source, a false one | 1,000 sUSDC | [Refused](https://stellar.expert/explorer/testnet/tx/3d9e3d63235146a21f4f1ad2b86e5e58cbd8e789d93135d0c7a523462756402b) | [Refused](https://stellar.expert/explorer/testnet/tx/8348bd459b4512950a6a91008ea0666f7840e3f55d76ca3d38ad7a051d78e257): `Abnormal` |
-| $106.74 at all three sources, for one round | 1,000 sUSDC | Not tried | [Refused](https://stellar.expert/explorer/testnet/tx/46e394dadbdf38f02891765e8defa7dae99e8dae87550d10b8d5ac78ee47d6f8): `NotCovered`, error 8 |
-
-If every price source lies, it held in our test, with a complete price history, until every price had been false for 95 minutes. It can give way sooner when a price has been missing for long, or right after a real, hard price move. Then only its limit per hour is left. [Both cases side by side](TEST-YOUR-POOL.md).
-
-- **Real:** the code of Blend's pool, pool factory and insurance fund, [the same files as on the main network](../vendor/README.md), and our lock and policy engine.
-- **Stand-ins:** our own copies of that factory and fund, the exchange pool whose shares the fund takes, the money, all three price sources and the prices. Those are USTRY's from [February's attack](DETAILS.md#the-incident-22-feb-2026-utc).
-
-**With a guarded feed as well.** `--with-feed` gives the new pool another price of its own: a feed that reads three sources and gives a price only if two agree. It is [our own test version](../contracts/fixtures/guarded-feed/src/lib.rs), nobody has audited it, and the script uses it on the test network only. Then the lock judges the first source, because the feed keeps no older prices, and compares the pool's price with it. [Our run](https://stellar.expert/explorer/testnet/contract/CAWB6ABOFBV3HVDKG2MSXBMHW7K2HJ4DO7N5AB2H3FWHBVMBIW7IQY2M) of 28 December 2026 took 43 transactions, and one more to take the pool back from the lock, with 153 XLM as collateral each time:
-
-| Price of an XLM at the first source | Loan | Straight to the pool | Through the lock |
-|---|---|---|---|
-| $1.057, the normal one | 10 sUSDC | [Refused](https://stellar.expert/explorer/testnet/tx/f24285bbd9faf2f19f994679e22453f42b61c1f69a2c1a40acf8556f856613ce) | [Lent](https://stellar.expert/explorer/testnet/tx/6995565f21750ec3c48909fd1f8c7ca601e23f5c1baa680107711855d4324b38) |
-| $106.74, a false one | 1,000 sUSDC | [Refused](https://stellar.expert/explorer/testnet/tx/3c5ee54ec50144e897908ab787991d811c8a6e6da5ebf00b59490f20d90b713b) by Blend itself: the feed still says $1.057, so the collateral is worth too little (error 1205) | [Refused](https://stellar.expert/explorer/testnet/tx/60b9e6f108e4078085f341e0c8e1351ae1e74c223ebb4a970f9bf61318e98b3f): `Abnormal` |
-| $106.74, and at the two other sources as well, for one round | 1,000 sUSDC | Not tried | [Refused](https://stellar.expert/explorer/testnet/tx/7deac314849c31d54249346fe7d0581059053be96e24581056a75c06882f4dd3): `NotCovered`, error 8 |
-
-The false price stops honest loans too while it lasts, because the lock judges that one source. [What each of the two adds](WHY-NOT-A-FEED.md).
-
-The addresses go to `deployments/new-pool.json`. No key is kept, so nobody can give orders to that pool later.
-
-**For the main network, `--plan` lists the calls** a real owner would make, in order, with who signs each one and every argument. It sends nothing:
-
-```sh
-node scripts/new-pool.ts --plan                # examples/new-pool.json, a pool with XLM, USDC and EURC
-node scripts/new-pool.ts --plan my-pool.json   # your own copy of that file
-```
-
-The example has 22 calls: 15 by the owner, one by whoever pays the insurance, and six that anyone may send. Nobody can borrow before the last one, and by then the lock is in charge. The test run makes the same calls in the same order, but for XLM and USDC only, and it skips an upload if the network has the code already.
-
-The file holds your accounts, the pool's price source, and for each asset one to four second price sources, how strict the lock is with its price, an hourly ceiling and Blend's loan rules, in Blend's names and units. We copied the loan rules from Fixed v2.1 and made the ceilings up. [Choose your own](#for-the-pools-owner). `min_collateral` is $5, written with the 14 decimals of this price source. For a source with other decimals, change it.
-
-What we found on the main network on 27 December 2026:
-
-- **The insurance is the big cost.** Blend opens a pool when its insurance fund (the backstop) [holds enough for it](https://github.com/blend-capital/blend-contracts-v2/blob/0bf9b74d22affa230554c0422d29936011c61e75/pool/src/pool/status.rs#L129-L148). That was 474 shares of an exchange pool, which stand for 353,702 BLND and 640 USDC, about $3,200 together ([balances](../packages/census/snapshots/census-2026-12-27.md#backstops)). The fund pays when the pool loses money. You get shares back [17 days](https://github.com/blend-capital/blend-contracts-v2/blob/0bf9b74d22affa230554c0422d29936011c61e75/backstop/src/constants.rs#L14) after you ask for them. If too few are left, or 30% are asked back, anybody can stop the pool's loans.
-- **Take the factory of Fixed v2.1,** as the example does. Blend's older one, `CDSYOAVX...R23G4QSU`, runs the same code. But its fund takes shares of an exchange pool that [held 11 BLND and 2 cents](../packages/census/snapshots/census-2026-12-27.md#backstops), and no pool we found there has enough insurance.
-- **The three price sources in the example come from different operators:** Reflector's feed of Stellar's own exchange, RedStone and Chainlink. We checked the first two at 13,691 rounds from 10 November to 27 December 2026, and the lock's price check would have allowed 13,675 of them, for all three assets ([how](../eval/second-sources/README.md#a-new-pool)). At the other 16, about 80 minutes, some of the 18 earlier prices were missing. Chainlink can't help there, but can at rounds without RedStone, because one second source that agrees is enough. The numbers in the file [come from there too](../eval/second-sources/README.md#the-numbers-we-propose). [What is weak about these sources](../eval/second-sources/README.md#what-is-weak-about-it) is on the same page.
-- **The code of our two contracts has to be uploaded, and its storage costs rent.** For the engine that is [about 130 XLM a year ($15)](INSTALL.md#what-it-costs). The lock's file is a quarter smaller. Anyone can pay, and all pools share the code.
-
-We have never sent these calls on the main network.
+[NEW-POOL.md](NEW-POOL.md) is the page for you: what to decide, one command that opens a pool on the test network, the calls for the main network, what it costs, and when a better price feed is enough.
 
 ## For the pool's owner
 
@@ -254,144 +199,23 @@ A test compares the arguments in both contract files, so we notice if they drift
 
 ### Blend's own web app
 
-**With [our library](../packages/adapter/README.md) it takes 8 added lines, and 4 go.** The library has 201 lines. It reads from the chain whether a pool has our lock, sends the loan there, and turns a refusal into an error with the reason. On the test network [all 19 steps passed](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52263800144): an honest loan was paid, and one at a false price was refused before signing.
+**With [our library](../packages/adapter/README.md) it takes 8 added lines, and 4 go.** It reads from the chain whether a pool has our lock, sends the loan there, and turns a refusal into an error with the reason. It doesn't find a lock behind [the switch](SWITCH.md), and it doesn't help contracts that borrow or wallets that build loans. [Without the library](../examples/blend-ui/README.md) it took 120 added lines in 5 files.
 
-- It doesn't find a lock behind [the switch](#a-pool-whose-admin-can-only-set-the-status), so it doesn't help at Fixed v2.1 or BLNT Fixed.
-- It doesn't help contracts that borrow, or wallets that build loans.
-- We tried false locks against it only in unit tests, not on a network.
-- It isn't on npm. Nobody at Blend asked for it or has reviewed it.
-
-**Without the library it took 120 added lines in 5 files,** 92 of them code. We changed a copy of [Blend's open-source app](https://github.com/blend-capital/blend-ui/tree/eea41c0cedc734ac23e7746c691b6633d9acd166) of 10 December 2026. With only the address changed, its loan form was still loading after 45 seconds. [The change, the run and pictures of the app as it is and changed](../examples/blend-ui/README.md).
-
-On the test network a program played the user, with a stand-in for the wallet, and [all 20 steps passed](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52173912711). The changed app got an honest loan paid. At a false price it showed the lock's reason and left the button off. When the price turned false while the wallet was open, the transaction lent nothing, and the app said so.
-
-We have not tried real wallets, phones or the auction form. Nobody at Blend asked for this change or has reviewed it.
+Both ran on the test network with a program as the user and a stand-in for the wallet. We have not tried real wallets, phones or the auction form. Nobody at Blend asked for either change or has reviewed it.
 
 ## A pool whose admin can only set the status
 
-Of the 15 opened pools we found on Blend and its forks, two allowed borrowing on 27 December 2026: Fixed v2.1 and BLNT Fixed. In both, the admin is a small contract, the **status admin**. All it can do is set the pool's status, which says whether the pool lends. Nobody there can change `min_collateral`, so the lock can't be installed by itself.
+At the two pools that lent on 27 December 2026, Fixed v2.1 and BLNT Fixed, the admin is a small contract that can only set the pool's status. Nobody there can change `min_collateral`, so the lock can't be installed by itself. A second small contract of ours, **the switch**, goes in between: it keeps the pool in a status in which Blend refuses every new loan, and opens it only for a request that the lock allows, in the same transaction.
 
-A second small contract, the **switch**, brings the lock's check of new loans to such a pool: [`contracts/firebreak-switch`](../contracts/firebreak-switch/src/lib.rs). It becomes the owner of the status admin and stands between the lock and the pool. The lock takes it for a pool, so the lock's code is the same file, to the byte. When the lock closes, the switch sets a status in which Blend refuses every new loan. For each request that the lock allows, it opens the pool and closes it again, in the same transaction. The borrower signs one call, as with the lock alone.
-
-**It stops less than the lock alone.** On such a pool the lock checks every new loan. It can't stop people in debt from taking collateral out at a false price, because the status admin has no right that would. The lenders can then lose what those people owe, also debt that was built up through the lock at good prices. [The ceiling](#the-ceiling) is no limit for that loss. It only slows down how fast debt can be built up: for each asset by at most the ceiling in any 60 minutes, so after some hours several ceilings may be owed. On a pool whose admin has every right, the lock alone closes this, because collateral then needs it too. [More below](#what-the-switch-leaves-open).
-
-This is the same lock, for pools that are already open. It has not been audited, it runs on the test network only, and nobody uses it. Nobody at Fixed v2.1 or BLNT Fixed has agreed to it or asked for it.
-
-The owners choose the status of the closed pool: 2, which Blend calls "on ice", or 4, "frozen".
-
-| Request | Straight to the pool on ice | Straight to the frozen pool | Through the lock |
-|---|---|---|---|
-| Borrow, or take a flash loan, also if it is repaid at once | Refused | Refused | Only if the prices pass |
-| Deposit, add collateral | Works | Refused | Works, at any price |
-| Repay, withdraw a deposit, leave without a debt | Works | Works | Works, at any price |
-| Cancel a liquidation of your own loan | Refused | Refused | Works, at any price, if the pool then finds the loan covered. The same request may repay or add collateral |
-| Start a liquidation, or take one over | Works | Works | Not needed |
-| **Withdraw collateral while in debt** | **Works, also at a false price** | **Works, also at a false price** | **Works, also at a false price** |
-
-While a price is refused, send as two requests what puts money in and takes money out. In one, a frozen pool refuses it if it holds a deposit or more collateral, and both refuse it if it cancels a liquidation.
-
-**Which of the two?** On ice, everything but loans goes on straight at the pool, so an app that only takes deposits needs no change. But Blend's own rule can lift status 2 when most of those who insure the pool queue to leave, and somebody with enough money can bring that about. Then the pool lends without the lock, and without its ceiling, until somebody closes it. Anybody can, with one call of `close`, and the next request through the lock does it as well. Frozen, that rule changes nothing, and only the switch can open the pool. The price of it: every app has to call the lock for deposits, too. **For a pool with much more to lend than its insurance holds, we recommend frozen.**
-
-### In and out
-
-Deploying the engine, the switch and the lock needs no right at the pool. Everything else the pool's owners sign:
-
-1. A policy at the engine and a rule at the lock for each asset, as [above](#for-the-pools-owner). The policy is filed under the switch's address, because the lock takes the switch for the pool.
-2. `hand_over` at the switch, with the lock's address. The status admin now belongs to the switch. The pool keeps its status. The call fails unless the status admin and the lock are the owners' own.
-3. `install` at the lock. The pool is closed.
-
-For a pool with three assets, like Fixed v2.1, that makes 8 calls, each with 4 of 7 signatures there. **The way out is one call,** `give_back` at the lock: the status admin belongs to the owners again, and the pool gets the status that they last chose. It asks no price. It also works while Blend refuses to open the pool, which then stays on ice or frozen.
-
-While the lock is in charge:
-
-- `set_status` at the lock is the owners' own stop. 2 and 4 hold through every request, and 0 ends them.
-- `set_closed_status` at the switch changes where the closed pool rests. It counts at once. On the code of Precept's pools nothing leads out of status 4. A switch there must rest at 2, and may only take over a pool that was opened before.
-- The lock's other admin functions fail, because a status admin can't do these things.
-
-To replace a lock, the way above with `min_collateral` doesn't work here. Call `set_status(4)` at the old lock, then `give_back`. Then `hand_over` to the new lock, `install`, and `set_status(0)` there. No loan gets through in between. The old lock could also give the pool straight to the new one. But the switch then doesn't know whose lock that is, and `set_closed_status` works for nobody until the owners have the pool back. If the pool goes to new owners, they start with `hand_over` as well. The former owners have no say left, whichever way it went.
-
-An app finds the lock like this: the pool's admin is the status admin, whose `get_owner` names the switch, whose `get_admin` names the lock. Check the code of all three. The switch's is sha256 `0ac9700246d7326e366e81c35fe4975716465bff3720c3fedc10160d6c078b51`. Such a pool always says that it is on ice or frozen. Whether the lock lends is in `owners_status` at the switch: 0 means yes, 3 leaves it to Blend's own rule.
+It is the same lock, to the byte. It has not been audited, it runs on the test network only, and nobody at either pool has agreed to it or asked for it. **[SWITCH.md](SWITCH.md)** has the rest: how owners put it in and take it out, which of the 15 opened pools can take what, costs, tests and transactions.
 
 ### What the switch leaves open
 
-Each of these has a test, in [`limits.rs`](../contracts/firebreak-switch/src/test/limits.rs) or [`owners.rs`](../contracts/firebreak-switch/src/test/owners.rs).
-
-- **Collateral can still leave at a false price,** straight at the pool and through the lock. No status stops that. The lenders can lose everything that person owes by then. The hourly ceiling slows down how that grows and does not limit the sum (test `the_ceiling_limits_debt_by_the_hour_not_in_total`). In our test somebody owes 600 USDC against 1,000 USTRY. At 100 times the true price they take 990 out, and 590 dollars of the debt are lost. On the test network somebody who owed 100 took [75 of 153 XLM](https://stellar.expert/explorer/testnet/tx/22afc3a18155221133a864e61d705b907412e2a27cdd862a523af6aab3554588) straight at the pool and [75 more](https://stellar.expert/explorer/testnet/tx/adc6e9495451fd9c0452a5be289e3393a8677dce6e93d62dcf2b9b4ae55bf7e5) through the lock. 17.55 test dollars of the debt had no cover after the first, 96.83 after the second. The lock alone stops this. The same false price buys no new loan. Without the lock it bought one of 60,000 USDC in the same test.
-- **Liquidations stay open,** also at a false price, as with the lock alone. The borrower can answer at any price, though: repay or add collateral and cancel, in one request through the lock. Then the pool only has to find the loan covered at the price it reads. The other side of it: while that price is false and high, a borrower can cancel a liquidation that was right. That is so in every Blend pool, and anybody can start it again.
-- **A loan that is repaid in the same request needs a good price, too.** Blend refuses it at both statuses without looking at the rest of the request. The lock alone lets it through at any price. That also stops a liquidator who wants to pay with a flash loan from the same pool.
-- **Blend can refuse to open the pool, or to put it on ice,** when many of those who insure it want to leave. If it doesn't open, the lock lends nothing, as Blend would without it. If a pool on ice can't be closed again, no request gets through the lock at all, not even a repayment. Repaying and withdrawing go on straight at the pool. The owners can end that with one call: `set_closed_status(4)`, which Blend always allows.
-- **Blend's own page and other apps can't lend from such a pool** until they call the lock. If it is frozen, they can't take deposits either.
-- **It excludes the emergency stop.** Both need to own the status admin.
-- **The status admin has to serve this pool alone.** The switch takes all of it, so the owners of a second pool behind it could no longer stop that one. A status admin keeps no list of its pools, so its owners have to know this before `hand_over`. At Fixed v2.1 and at BLNT Fixed we found no second pool ([our reading of 28 December](../packages/census/demand/demand-2026-12-28.json), `now.admin`).
-- What is said below about the prices, the ceiling, the engine and lost keys holds here, too. One thing doesn't count for the ceiling: debt that somebody takes over from a liquidation or buys from the insurance fund, because neither needs the lock here. No new money leaves the pool that way.
-
-### Costs and checks
-
-One request that deposits, borrows two assets and takes collateral out, like the one [below](#what-it-costs), and a deposit at a price that doesn't pass. The pool rests frozen. Measured on built contract files, not on a network.
-
-| Per transaction | Paid | Refused | Deposit at a bad price | Mainnet allows |
-|---|---|---|---|---|
-| Instructions | 33.9 million | 15.3 million | 11.9 million | 400 million |
-| Memory | 11.3 MB | 7.9 MB | 7.3 MB | 41.9 MB |
-| Ledger entries, read and written | 67 | 26 | 27 | 400 |
-| Written among them | 16 | 2 | 7 | 200 |
-
-The test is `the_whole_transaction_fits_with_room_to_spare` in [`loans.rs`](../contracts/firebreak-switch/src/test/loans.rs). Its price feeds are light ones of ours. With the real price contracts, on [copies of the two pools](REHEARSAL.md), one loan took up to 26.7 MB of memory and 74.7 million instructions. The heaviest real transaction, with everything else in it, would need 35.5 MB and 122.7 million.
-
-**On the test network** we recorded the whole story on 27 December 2026, on a pool of our own that is built like Fixed v2.1, with 4 of 7 signatures. All prices and coins are test ones. With one false price, February's second loan, 1,000.2 test dollars, was [paid](https://stellar.expert/explorer/testnet/tx/504af984c75031c4c14d72e39d3a8293efce2c29a3cf12e5ea8511d9bf8e768c) before the switch came. After that the pool [refused it](https://stellar.expert/explorer/testnet/tx/1791bd7f0f501c130f033a604614318c6ecae0327e7e8f34f36abd0f292774de), and so [did the lock](https://stellar.expert/explorer/testnet/tx/03cdf0c67a6f34cfdddb93de13750b14bc2ea6565b3112a83545dc2df2017781). The owners went in with [one call](https://stellar.expert/explorer/testnet/tx/e919a35085def9a350f254f6d86717684883be875402e1f0ab37789696f3b055) and [a second](https://stellar.expert/explorer/testnet/tx/7284cfffe0fa51a8e5fa4a44fc1fb7c82792f76b57668ce0c91c0e182b03022b), and out with [one](https://stellar.expert/explorer/testnet/tx/0197421aa4848cb55c69b4d910a3cd8c2820a7522fb02bd61844fcdfbd186290). All 37 steps with their transactions are in [`testnet-switch.json`](../deployments/testnet-switch.json).
-
-**The same on a copy of BLNT Fixed's published code,** set up by us on the test network. It is not that pool. The pool, its price contract, its insurance fund and its status admin run the published code, byte for byte. The tokens, the prices and the owners are ours. That price contract held the first false round back, and five minutes later it let the second one through. Then the pool [paid February's second loan](https://stellar.expert/explorer/testnet/tx/f5747d1d369281f85b053662a0dd5a6ea06d73ba774bf7612903ebbd87b81acc). With the lock in charge the pool [refused it](https://stellar.expert/explorer/testnet/tx/a1c7783763a13c606fffe565f8f7f35e668f3443252ec1944b4ae54918c849fa), and so [did the lock](https://stellar.expert/explorer/testnet/tx/2dfe4b5511a4453bb505f45f45da20ba9cdaa468323a4273d46114f3c74da7b6). Collateral could still leave at the false price, [straight](https://stellar.expert/explorer/testnet/tx/59b8d2f1b01e779654f6a9e225fc2e707b84a2576edc057800ec46ed1ba88ede) and [through the lock](https://stellar.expert/explorer/testnet/tx/7ce1e8f492de361587a2017fb8090ce3fa3e628dc6da2c26698203ee76f4126f). All 40 steps are in [`testnet-switch-blnt.json`](../deployments/testnet-switch-blnt.json).
-
-The same small loan at the first of the two pools, once straight at it before and once through the lock:
-
-| One loan of 10 test dollars | [Plain pool](https://stellar.expert/explorer/testnet/tx/e1e96e059dbfa61c4f52ad76c5732ef8c9aedadb34a46bb8ce637d9d362b129e) | [Lock and switch](https://stellar.expert/explorer/testnet/tx/6f7bdf55269f4b94d6187f103bb4d404c3eb34d1e7df6e3e64900a84087b8cf4) |
-|---|---|---|
-| Fee paid, in XLM | 0.0112 | 0.0131 |
-| Instructions | 4.8 million | 31.2 million |
-| Ledger entries, read | 18 | 39 |
-| Ledger entries, written | 4 | 7 |
-
-```sh
-cargo test -p firebreak-switch
-```
-
-We put [39 mistakes into the switch](../scripts/mutants/README.md), one at a time, and a test noticed each one. We chose them ourselves, so this says nothing about mistakes we didn't think of.
-
-## Which opened pool can take what
-
-These are the 15 opened pools we found on Blend and its forks on 27 December 2026. We read the rights of their admins from the function lists of the admin contracts, and we tested the code of the pools on our own copies. We tried nothing on a real pool. No owner of any of them has agreed to the lock or was asked to install it.
-
-| Pools | Pool code | The lock alone | The lock with the switch |
-|---|---|---|---|
-| **Fixed v2.1, lends today** | Blend v2 | No. Its admin can only set the status | **Yes, for new loans** |
-| **BLNT Fixed, lends today** | BLNT V3 | No, for the same reason | **Yes, for new loans** |
-| YieldBloxV2, Orbit, Forex, Etherfuse, Spectra PTs | Blend v2 | Yes | Not needed |
-| YieldBlent | BLNT V3 | Yes | Not needed |
-| Precept deJAAA, USPC, XLM | Precept | No. This code refuses `update_pool` to everybody, and the lock closes a pool with it | Yes, for new loans, if the pool rests on ice (2). But the owners would first have to give up every other right at the pool, for good. We don't recommend that |
-| Precept deJAAA (old), earnUSDC, XLM (old) | Precept | No | No. They are at status 4, and [on this code nothing leads out of it](https://github.com/Templar-Protocol/precept/blob/d819beb432d196b09b4410864fba408999cb8ae3/docs/emergency-runbooks/blend/02-blend-pool-admins.md#L77-L82) |
-| FixedV2 | Blend v2 | No. Its admin can't change anything any more | No |
-
-"Yes" means that the pool's code and its admin's rights allow it. It says nothing about second price sources, which every asset needs.
-
-What we tested on each of the three codes ([GitHub's run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52195879232)):
-
-| Pool code | Opened pools | Tests of the switch with the lock | One request, straight at the pool | The same through switch and lock |
-|---|---|---|---|---|
-| Blend v2 | 7 | 60 of 60 | 6.6 million instructions | 33.9 million |
-| BLNT V3 | 2 | 59 of 60. One is left out, see below | 13.1 million | 62.4 million |
-| Precept | 6 | 10 of the 10 written for this code. The other 60 don't run on it | 7.0 million | 34.3 million |
-
-The request adds collateral, borrows two assets and takes collateral out, on the built contract files. The network allows 400 million instructions. Our price feeds and tokens are stand-ins. Real price contracts take more: on [copies of the two pools that lend](REHEARSAL.md) one loan took up to 74.7 million.
-
-- **The one left out on BLNT V3** is `the_emergency_stop_and_the_door_exclude_each_other`. Our emergency stop accepts one exact build of the status admin. BLNT Fixed has another build, so the stop refuses it before the test gets to its point. The run is green because it leaves this test out by name ([`second-pool.yml`](../.github/workflows/second-pool.yml)).
-- **The lock alone on BLNT V3's code** passed all 83 of its tests, both when the pool reads our feed itself and with the price contract of BLNT Fixed in between. For the second, the test clock had to follow that contract, and one answer differs: when the true price comes back after hours of a bad one, loans go on one round (five minutes) later. A test of its own, [`a_price_contract_that_waits_or_lags_opens_nothing`](../contracts/firebreak-door/src/test/prices.rs), checks that nobody gets a loan while that contract has no price, or on an older price that it hands on, unless the second source is just as late. Then a price up to ten minutes old passes, as at every pool with the lock.
-- **BLNT Fixed's price contract** gives no price for an asset in the first round after a jump of more than 20% (60% for XLM), with or without the lock. In that round nobody who holds the asset there can borrow. If the next round says the same, the pool takes the price.
-- **On the test network** the story of the section above also ran on a copy of the published code of BLNT Fixed, set up by us. All 37 steps came out the same. Three more were needed, because of that price contract: in the first bad round the pool [paid nothing](https://stellar.expert/explorer/testnet/tx/62921eb248261e619a9e038bc16cf5fd0d175ed2653c0d811c3b36c75c17e1d1), in the second it paid February's second loan [without the lock](https://stellar.expert/explorer/testnet/tx/f5747d1d369281f85b053662a0dd5a6ea06d73ba774bf7612903ebbd87b81acc), and with it the lock [refused](https://stellar.expert/explorer/testnet/tx/2dfe4b5511a4453bb505f45f45da20ba9cdaa468323a4273d46114f3c74da7b6). All steps are in [`testnet-switch-blnt.json`](../deployments/testnet-switch-blnt.json).
-- **Nothing ran on Precept's code on a network.** We don't recommend the switch to these pools: what their owners would have to give up can't be taken back.
+**Collateral can still leave at a false price.** The lock then checks every new loan, but no status stops people in debt from taking their collateral out. The lenders can lose everything those people owe by then, and the hourly ceiling only slows down how that grows. On the test network somebody who owed 100 test dollars took enough out that 96.83 of them had no cover. The lock alone, at a pool whose admin has every right, stops this. [The full list](SWITCH.md#what-the-switch-leaves-open).
 
 ## Limits
 
-- **By itself it needs the full admin role.** We found no large open mainnet pool that could install it that way today. At Fixed v2.1 the admin is a contract that may only set the status. There it takes [the switch](#a-pool-whose-admin-can-only-set-the-status), and stops less.
+- **By itself it needs the full admin role.** We found no large open mainnet pool that could install it that way today. At Fixed v2.1 the admin is a contract that may only set the status. There it takes [the switch](SWITCH.md), and stops less.
 - **It excludes the emergency stop.** Both need to be the pool's admin.
 - **Liquidations at a bad price stay open.** Anybody can start one straight at the pool, and Blend has no setting that stops it. The borrower can end it as at every Blend pool, with more collateral or a smaller debt, but has to send that through the lock. It works at any price, if the pool then finds the loan covered. In an earlier version one wrong source was enough to keep them from it, until the liquidation gave their collateral away for nothing. Our test [`a_liquidation_ends_at_any_price_as_without_the_door`](../contracts/firebreak-door/src/test/attacks.rs) has every case, next to the same pool without the lock.
 - **At a false high price a borrower can end a liquidation that was right,** as at every Blend pool. That price buys no loan, and anybody can start the liquidation again. The test is [`a_false_high_price_ends_a_right_liquidation`](../contracts/firebreak-door/src/test/attacks.rs).
@@ -413,7 +237,7 @@ The request adds collateral, borrows two assets and takes collateral out, on the
 
 ## What it costs
 
-One request that deposits, borrows two assets and takes collateral out, in a pool with three assets, each judged on its feed and a second source. Measured on the built contract files with light price feeds of ours, not on a network. We read the limits from mainnet on 27 December 2026. Real price contracts need more: [measured with the switch](#costs-and-checks), one loan took up to 26.7 MB.
+One request that deposits, borrows two assets and takes collateral out, in a pool with three assets, each judged on its feed and a second source. Measured on the built contract files with light price feeds of ours, not on a network. We read the limits from mainnet on 27 December 2026. Real price contracts need more: [measured with the switch](SWITCH.md#costs-and-checks), one loan took up to 26.7 MB.
 
 | Per transaction | Paid | Refused | Mainnet allows |
 |---|---|---|---|

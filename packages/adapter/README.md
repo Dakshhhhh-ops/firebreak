@@ -20,7 +20,7 @@ It talks only to the app's RPC server and holds no key.
 ## What it can't do
 
 - Show how much may still leave the pool this hour.
-- Find a lock behind [the switch](../../docs/DOOR.md#a-pool-whose-admin-can-only-set-the-status), or one with other code.
+- Find a lock behind [the switch](../../docs/SWITCH.md), or one with other code.
 - Agree with the network, where a refused loan counts as a success. The app is told `FAILED`.
 - Leave Blend's toolkit alone: our sentences go into its table of error names.
 - Help contracts that borrow, or wallets that build loans.

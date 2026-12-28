@@ -40,7 +40,7 @@ On Blend's own pool code. The collateral is worth $100, an honest loan is $67, a
 - **A short policy.** The window is what the owner's policy says. With one record, the second false round pays.
 - **A feed whose own code lies.** If it makes up 20 old rounds and the second source agrees, it pays at once.
 - **Liquidations.** They run at the pool, also at a false price.
-- **Collateral in a pool whose admin can only set the status.** With [the helper contract](DOOR.md#a-pool-whose-admin-can-only-set-the-status) new loans meet the rule, but collateral can still leave straight at the pool.
+- **Collateral in a pool whose admin can only set the status.** With [the helper contract](SWITCH.md) new loans meet the rule, but collateral can still leave straight at the pool.
 
 ### Rounds that are missing
 

@@ -2,7 +2,7 @@
 
 What the [README](../README.md) leaves out: the longer explanations, conditions and commands.
 
-Firebreak has two parts. The [lock](DOOR.md) checks the prices inside each loan. It fits new pools best, and stops less on open pools whose owners [can only set the status](DOOR.md#a-pool-whose-admin-can-only-set-the-status). The emergency stop is for pools that are already open. **This page is about the stop,** unless it says otherwise. The stop never holds back a withdrawal. The lock does: in a pool with it, people in debt need it to take collateral out.
+Firebreak has two parts. The [lock](DOOR.md) checks the prices inside each loan. It fits new pools best, and stops less on open pools whose owners [can only set the status](SWITCH.md). The emergency stop is for pools that are already open. **This page is about the stop,** unless it says otherwise. The stop never holds back a withdrawal. The lock does: in a pool with it, people in debt need it to take collateral out.
 
 ## How it works
 
@@ -154,7 +154,7 @@ Its **Guard Oracle** is a price feed for new pools. It reads several price sourc
 
 Its **Pool Breaker** is an emergency stop for open pools that anyone can trip.
 - **What it does better:** it checks the price the pool is really using, so it also catches a broken price adapter.
-- **What differs:** it becomes the pool's admin, so it can't be installed where the admin is a status-only contract, like Fixed v2.1's. Our lock alone has the same limit. With [the switch](DOOR.md#a-pool-whose-admin-can-only-set-the-status) in between it can check new loans there, but not collateral that leaves. It needs at least two price sources. Firebreak's stop can judge a feed by its own history alone, and take a second price where one exists. Firebreak's owners also keep their other Blend powers while it is installed.
+- **What differs:** it becomes the pool's admin, so it can't be installed where the admin is a status-only contract, like Fixed v2.1's. Our lock alone has the same limit. With [the switch](SWITCH.md) in between it can check new loans there, but not collateral that leaves. It needs at least two price sources. Firebreak's stop can judge a feed by its own history alone, and take a second price where one exists. Firebreak's owners also keep their other Blend powers while it is installed.
 
 **[Hatch](https://github.com/HarK-github/hatch)** gets single depositors out of a pool that shows signs of trouble. It needs nothing from the pool's owners. Firebreak stops new loans for everybody in the pool, but only where the owners install it.
 

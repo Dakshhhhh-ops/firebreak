@@ -30,7 +30,7 @@ What still gets through, or can go wrong ([the full list](docs/DOOR.md#limits)):
 
 ### A pool whose owners can only set the status
 
-With [the switch](contracts/firebreak-switch/src/lib.rs) in between, the lock checks new loans there and nothing else. Most of the list above holds there as well. This comes on top ([the full list](docs/DOOR.md#what-the-switch-leaves-open)):
+With [the switch](contracts/firebreak-switch/src/lib.rs) in between, the lock checks new loans there and nothing else. Most of the list above holds there as well. This comes on top ([the full list](docs/SWITCH.md#what-the-switch-leaves-open)):
 
 - **Collateral can leave at a false price,** straight at the pool and through the lock. The lenders can lose all that this person owes by then. The limit per hour slows down how that debt grows, and is no limit in total.
 - **The switch takes the whole status admin.** If a second pool hangs on the same one, its owners can no longer stop that pool. The contract can't see this, so the owners have to know it before they sign.

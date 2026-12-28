@@ -203,7 +203,7 @@ cargo test --locked -p firebreak-replay-lab --test second_sources februarys_nigh
 
 ## A new pool
 
-The two pools above can use it only for new loans. A new pool can start with the full lock. [`examples/new-pool.json`](../../examples/new-pool.json) has these three assets with RedStone, Chainlink and the numbers above, and `node scripts/new-pool.ts --plan` lists the calls ([how](../../docs/DOOR.md#open-a-pool-with-the-lock)). To take one source only, delete the other from the file.
+The two pools above can use it only for new loans. A new pool can start with the full lock. [`examples/new-pool.json`](../../examples/new-pool.json) has these three assets with RedStone, Chainlink and the numbers above, and `node scripts/new-pool.ts --plan` lists the calls ([how](../../docs/NEW-POOL.md)). To take one source only, delete the other from the file.
 
 That pool reads Reflector's feed of Stellar's own exchange, because Blend can ask that one directly, and RedStone and Chainlink as second prices, with the limits above. At 13,675 of the 13,691 rounds of that feed from 10 November to 27 December 2026, and with RedStone alone, the lock would have allowed each of the three. At the other 16 the feed had missed rounds before, and the file asks for 18 of the 19 earlier prices (`min_history`). With 9, as in the policies above, it would have been all of them. With Chainlink as well it closes no more often, because one that agrees is enough. The furthest from RedStone was XLM with 5.08%, on a limit of 6.9%. That feed counts in USDC and always says 1 for it. So for USDC the lock compares RedStone's price with 1, and stops loans if it is more than 2.88% away.
 
@@ -227,5 +227,5 @@ If XLM's own median had to be normal too, three rounds on 4 December would have 
 - Liquidations aren't in here. The two pools had seven in those days ([the list](../real-loans/liquidations.csv)). Five paid the debt back at once and would not have asked the lock. Two, on BLNT Fixed, kept it. We didn't judge those two, but all three prices passed at every round of those days.
 - We judged when a round of the feed came in and when a request came. A source can be too old in between.
 - That a source stands still at the worst moment and somebody moves the feed as well has not happened in this data. The table above only says what it could have cost.
-- BLNT Fixed runs a fork's pool code. These counts say nothing about that code. [The lock has since run on a copy of it](../../docs/DOOR.md#costs-and-checks).
+- BLNT Fixed runs a fork's pool code. These counts say nothing about that code. [The lock has since run on a copy of it](../../docs/SWITCH.md#costs-and-checks).
 - `contracts.json` holds the compiled contracts of others for that test, under their own licenses, not ours. RedStone and Chainlink: Business Source License 1.1 (`LICENSE-redstone.txt`, `LICENSE-chainlink.txt`). Reflector's feed, the issuer's copy of it and the pools' price contract: MIT (`LICENSE-mit.txt`).
