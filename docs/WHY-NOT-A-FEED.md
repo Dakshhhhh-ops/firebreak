@@ -1,8 +1,8 @@
 # "I open a new pool. Why not just a better price feed?"
 
-**With one wrong price source, a feed that refuses it stops the false loans as well as our door, it is cheaper, and no app has to change. If both sources are wrong for two hours, the pool lost $11.46M with the guarded feed and $1.34M with the door, because the door also judges a price by its own past and limits how much may leave per hour. For a new pool we advise both, because they stop different things: the price is more instructions, and no new liquidation while a source is silent.**
+**Yes, start there. A feed that reads three sources, and takes the price that two agree on, stops the false loans when one source is wrong and goes on when one ends. It is cheaper than our door, and no app has to change. With one bad source it was better for honest people than the door. The door adds a limit for the day two sources are wrong together: in two such hours the pool lost $11.46M with either kind of feed and $1.34M with the door. If you want that limit, take both. The price: while the first source is wrong or silent, the door refuses honest loans too.**
 
-We ran four equal pools on Blend's real pool code through the same stories. One is plain. One has a **guarded feed we wrote ourselves for this comparison**: it reads two sources and gives a price only if both are fresh and at most 6.9% apart. We wrote it from the idea alone. It is nobody's product, and no other team was involved. One pool has [our door](DOOR.md), version 2, with the same two sources and the same limit. The last one has both. All people in it are simulated, by us. Nothing here ran on a network.
+We ran equal pools on Blend's real pool code through the same stories. This first table has two price sources, [the second one](#with-three-sources) three. One pool is plain. One has a **guarded feed we wrote ourselves for this comparison**: it reads two sources and gives a price only if both are fresh and at most 6.9% apart. We wrote it from the idea alone. It is nobody's product, and no other team was involved. Another has [our door](DOOR.md), version 2, with the same two sources and the same limit. The last one has both. All people in it are simulated, by us. Nothing here ran on a network.
 
 <!-- table:start (scripts/compare-table.ts) -->
 |  | Plain pool | Guarded feed | Our door | Feed and door |
@@ -29,7 +29,7 @@ We ran four equal pools on Blend's real pool code through the same stories. One 
 | A quiet week: no borrowing against USTRY | 0 min | 15 min | 15 min | 15 min |
 | 13 months: part of the time in which the price is refused | not counted | XLM 0.21%, USTRY 0.13%, EURC 0.23% | XLM 0.23%, USTRY 0.13%, EURC 0.24% | not counted |
 | **What it takes** |  |  |  |  |
-| Instructions for one loan | 5.4 million | 7.2 million | 20.0 million | 23.5 million |
+| Instructions for one loan | 5.5 million | 7.5 million | 20.3 million | 24.1 million |
 | Who has to change something | Nobody | Nobody. Whoever opens the pool names the feed | The pool gives the door its admin role. Every app that borrows there has to change: [120 added lines in Blend's own web app](DOOR.md#blends-own-web-app) | As with the door |
 | A pool that is already open |  | Never. A Blend pool keeps its feed | Yes, whole if its admin has the full role. We found [no large open pool](DOOR.md#limits) where that is so. If the owners can only set the status, [for new loans only](DOOR.md#what-the-switch-leaves-open) | Never, because of the feed |
 | What the owners must trust | One source | Two sources, and the code of the feed | Two sources, the code of the door and its engine (not audited), and their own key | All of that |
@@ -42,23 +42,65 @@ While the pool's own source is silent, the plain pool and the one with only the 
 ## What the table means
 
 - **A feed would have stopped February too.** In that night the token's issuer published a right price every five minutes. A guarded feed with that second source gives no price in the two bad rounds.
-- **Together they lost the least.** With one wrong source nothing left, not even through a false liquidation. With both wrong the door's limits still held: $1.34M in the two hours and $1.32M in the climb. But a silent source stops new liquidations again, and one loan takes 23.5 million instructions.
+- **Together they lost the least.** With one wrong source nothing left, not even through a false liquidation. With both wrong the door's limits still held: $1.34M in the two hours and $1.32M in the climb. But a silent source stops new liquidations again, and one loan takes 24.1 million instructions.
 - **The feed is better at false liquidations.** Without a price nobody can start one. The door doesn't see liquidations, so a false price can sell somebody's loan, as in every Blend pool. We took the worst case: nobody else bids and the borrower sleeps. The victim loses $40,000, and the pool is left with $10,600 of bad debt.
 - **A Blend pool without a price refuses less than we thought.** It refuses loans, taking collateral out while in debt, starting a liquidation, and ending one while in debt. A liquidation that already runs can still be finished by somebody who keeps no debt.
 - **No fall left bad debt, in any pool.** In the deepest one every pool finished 5 of 5 liquidations. So the feed's silence cost nothing in our real falls. It is a risk that we didn't see come true.
 - **A false high price lets a borrower end a liquidation that was right, and pay nothing.** While one source climbed, that was open for 365 of 600 minutes in the plain pool and with the door. The guarded feed closes it.
 - **The door's limit is per hour, not in total.** With the setting that lets the second source decide alone, both sources wrong cost $2.61M of loans in the two hours and $3.78M in the climb.
 
+## With three sources
+
+The feed above goes silent when its two sources disagree. Others take the majority of three, so we built that kind too, again from the idea alone ([the rules](../eval/compare/RULES-THREE.md)). It gives the price of the first source that agrees with a later one. Source A is the one that was wrong in February, B is the token's issuer, or for XLM Reflector's feed of outside exchanges, and C is RedStone. We also gave the door both B and C, where one that agrees is enough.
+
+<!-- three:start (scripts/compare-table.ts) -->
+|  | Feed of two | Majority feed of three | Door | Door, two second sources | Majority feed and that door |
+|---|---|---|---|---|---|
+| **Money that left at a false price** |  |  |  |  |  |
+| February as it was: A wrong for 10 minutes | $0 | $0. $138,500 lent on enough collateral | $40,000, no loan | $40,000, no loan | $0 |
+| A and B wrong for 10 minutes | $11.30M | $11.30M | $40,000, no loan | $40,000, no loan | $40,000, no loan |
+| A and B wrong for two hours | $11.46M | $11.46M | $1.34M | $1.34M | $1.34M |
+| B and C wrong for 10 minutes | $0 | $11.30M | $0 | $0 | $40,000, no loan |
+| A climbs 10% a round, then stays up | $0 | $0. $138,500 lent on enough collateral | $40,000, no loan | $40,000, no loan | $0 |
+| A and B climb like that | $11.35M | $11.35M | $1.32M | $1.32M | $1.32M |
+| **No borrowing, no taking collateral out while in debt** |  |  |  |  |  |
+| February as it was: A wrong for 10 minutes | 10 min | 0 min | 10 min | 10 min | 10 min |
+| A silent for an hour | 55 min | 0 min | 100 min | 100 min | 100 min |
+| B silent for an hour | 60 min | 0 min | 60 min | 0 min | 0 min |
+| **A ends for good. The first 48 hours, and nobody reacts** |  |  |  |  |  |
+| No borrowing, no taking collateral out while in debt | 48 hours | 0 min | 48 hours | 48 hours | 48 hours |
+| No new liquidation can start | 48 hours | 0 min | 24 hours | 24 hours | 0 min |
+| **B ends for good, the same** |  |  |  |  |  |
+| No borrowing, no taking collateral out while in debt | 48 hours | 0 min | 48 hours | 0 min | 0 min |
+| No new liquidation can start | 48 hours | 0 min | 0 min | 0 min | 0 min |
+| **Honest days** |  |  |  |  |  |
+| XLM loses 15.7% in 22 hours: no borrowing | 0 min | 0 min | 15 min | 15 min | 15 min |
+| The same fall: no new liquidation | 0 min | 0 min | 0 min | 0 min | 0 min |
+| A quiet week: no borrowing against USTRY | 15 min | 0 min | 15 min | 0 min | 0 min |
+| 10 November to 21 December: part of the time in which the price is refused | XLM 0.00%, EURC 0.00% | XLM 0.00%, EURC 0.00% | XLM 0.03%, EURC 0.00% | XLM 0.03%, EURC 0.00% | not counted |
+| **What it takes** |  |  |  |  |  |
+| Instructions for one loan | 7.5 million | 8.6 million | 20.3 million | 22.4 million | 28.4 million |
+<!-- three:end -->
+
+"Lent on enough collateral" is a normal loan. The attacker asked for it while A was wrong, and the feed gave the right price of the two others. So nobody lost that money.
+
+- **As long as at most one source was wrong or silent, the majority feed was better for honest people than the door, or as good, in every line.** It never refused a price. When A ended, the door lent nothing for the whole 48 hours, and that goes on until its owners change its settings.
+- **It doesn't help when two of three are wrong.** With A and B wrong for two hours the pool lost $11.46M, as much as with the feed of two. The door's limits held at $1.34M.
+- **A third source counts only if it is independent.** For this token RedStone passes on the issuer's own number, so one mistake there makes B and C wrong at once. The majority feed then lost $11.30M in ten minutes. The feed of two and the door lost nothing there, because they also listen to A.
+- **Both together** lost nothing with A wrong, and with A and B wrong as little as the door alone. With B and C wrong they lost $40,000 through a false liquidation, and the door alone nothing. They refuse honest loans as often as the door does. If A ends, liquidations go on, but loans stop until the owners point the door to another source that keeps older prices. They can do that at any time, because it is a setting of the door.
+
+`node scripts/new-pool.ts --with-feed` opens such a pool on the test network, with this feed as its own price and the door in front ([a run](DOOR.md#open-a-pool-with-the-door)). The feed is our test version. Nobody has audited it, so don't use it for real money. The sources and the 6.9% are those of the last column. Two settings differ: for XLM that script lets the second prices decide alone, and its hourly limits are other numbers.
+
 ## When you should take the feed alone
 
 - You open a new pool, and every app must work with it unchanged.
 - Nobody should hold an admin role, not even a contract.
-- You are sure enough that your two sources are never wrong together. Then nothing limits the loss.
-- You can live with a feed that can't be repaired. A Blend pool never changes its feed. If one of the two sources ends for good, the pool has no price from then on. A feed with an admin could be repaired, but then you trust that admin with every price. With the door, the owners can replace the second source, but not the pool's own one.
+- You are sure enough that two of your sources are never wrong together. If they are, nothing limits the loss.
+- You can live with a feed that can't be repaired. A Blend pool never changes its feed. If one source ends for good, a feed of two gives no price from then on. A feed of three goes on with the two that are left, as long as they agree. A feed with an admin could be repaired, but then you trust that admin with every price. With the door, the owners can replace the sources it judges by, but not the price of the pool.
 
 What opening a pool with the door takes, on one page: [NEW-POOL.md](NEW-POOL.md).
 
-**Take the door alone** if the pool is already open, because it keeps its feed, or if liquidations have to go on while a source is silent.
+**Take the door alone** if the pool is already open, because it keeps its feed.
 
 ## The nearest thing we know of
 
@@ -66,14 +108,19 @@ Venus, a lending protocol on BNB Chain, [voted in a price check](https://api.ven
 
 ## What we did not test
 
-Other guarded feeds, for example one that answers with its last good price. Real liquidators, real borrowers, or a fall deeper than those in our 13 months of prices. We picked the two falls from those prices before the run.
+Other guarded feeds, for example one that answers with its last good price, or a plain median, which also answers when all three sources disagree. Real liquidators, real borrowers, or a fall deeper than those in our 13 months of prices. We picked the falls from those prices before the runs.
+
+Two feeds by other people, both entries in the same event: [Price Guard](https://github.com/Plutoski/price-guard) and the price guard of [Veil](https://github.com/Miracle656/veil#price-guard). By their READMEs of 28 December 2026 each reads Reflector, RedStone and Chainlink and gives no price if too few agree. We haven't run either.
 
 ## Check it
 
 The [rules](../eval/compare/RULES.md) were public before the run, and a ledger that closed later drew the borrowers and the silent hour. Every pool and story, also those not in the table: [results.json](../eval/compare/results.json). [A second run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52179570754) gave the same numbers.
 
+The test with three sources has [its own rules](../eval/compare/RULES-THREE.md), also public before the run, and its own file: [three.json](../eval/compare/three.json). After a first run we corrected one story, and the rules say which and why. [A second run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52225590909) of the corrected stories gave the same numbers as [the one before it](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52221768776).
+
 ```sh
 cargo test --locked --release -p firebreak-compare   # what a pool without a price refuses, and February
-make compare                                         # every story again, about 45 minutes. git diff must stay empty
+make compare                                         # every story of the first table again, about an hour. git diff must stay empty
+make compare-three                                   # the same for the second table
 node scripts/compare-table.ts --check                # the numbers on this page
 ```

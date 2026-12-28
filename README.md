@@ -69,7 +69,7 @@ Since 22 December 2026 that feed [moves a price by at most 10% a round](https://
 
 ## Why not just a better price feed?
 
-A new pool can open with a feed that gives no price when its sources disagree. [Price Guard](https://github.com/Plutoski/price-guard), another entry in this event, builds one. We wrote our own. With one wrong source it stops false loans too, and also false liquidations, which the door doesn't. It is cheaper, and no app has to change. If both sources are wrong, only the door limits the loss: $1.34M in two hours instead of $11.46M. Both together lost least: [the numbers](docs/WHY-NOT-A-FEED.md).
+A new pool can open with a feed that gives no price when its sources disagree. [Price Guard](https://github.com/Plutoski/price-guard), another entry in this event, builds one. We wrote our own. With one wrong source it stops false loans too, and also false liquidations, which the lock doesn't. It is cheaper, and no app has to change. A feed that takes the majority of three also goes on when one source is wrong or gone, and there it was better for honest people than the lock. If two sources are wrong together, only the lock limits the loss: $1.34M in two hours instead of $11.46M. [All the numbers](docs/WHY-NOT-A-FEED.md), and [a pool with both](docs/DOOR.md#open-a-pool-with-the-door).
 
 An open pool [can't change its feed](https://github.com/blend-capital/blend-contracts-v2/blob/main/pool/src/pool/config.rs).
 

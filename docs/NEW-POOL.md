@@ -8,13 +8,15 @@ The lock is a contract, [`firebreak-door`](DOOR.md). It becomes the admin of you
 
 ## Is a better price feed enough for you?
 
-Maybe. A feed that reads two sources, and gives no price when they disagree, stops the same false loans when one source is wrong. It costs less and no app has to change. Take the feed alone if one of these is true:
+Maybe, so look there first. A feed that reads three sources, and takes the price that two agree on, stops the same false loans when one source is wrong. It goes on when one ends. It costs less than the lock, and no app has to change. In our test it was better for honest people than the lock, as long as at most one source was bad. Take the feed alone if one of these is true:
 
 - Every app must work with your pool as it is, from the first day.
 - Nobody should hold an admin role, not even a contract.
-- You are sure enough that your two sources are never wrong together. When both were wrong for two hours, our test pool lost $11.46 million with the feed and $1.34 million with the lock.
+- You are sure enough that two of your sources are never wrong together. When two were wrong for two hours, our test pool lost $11.46 million with the feed and $1.34 million with the lock.
 
-A Blend pool can never change its feed. If one of the feed's sources ends for good, the pool has no price from then on. Behind the lock you can replace the second source. For a new pool we would take both: [the comparison](WHY-NOT-A-FEED.md).
+**Take both if you want that limit.** The price: while the lock's first source is wrong or silent, the lock refuses honest loans too. If that source ends, no loan goes out until you give the lock another one.
+
+A Blend pool can never change its feed. If one source ends for good, a feed of two sources gives no price from then on. A feed of three goes on as long as the other two agree. All the numbers: [the comparison](WHY-NOT-A-FEED.md#with-three-sources). `node scripts/new-pool.ts --with-feed` tries both together, with our test version of such a feed, which nobody has audited. In your own settings file the feed goes into `oracle`, and the source that the lock judges into `judged_feed`.
 
 Two feeds by other people, both entries in the same event as ours: [Price Guard](https://github.com/Plutoski/price-guard) and the price guard of [Veil](https://github.com/Miracle656/veil#price-guard). By their READMEs of 28 December 2026 each reads Reflector, RedStone and Chainlink and gives no price if too few agree. We haven't tested them, and neither team had a part in this page.
 
@@ -26,7 +28,7 @@ You need Git and Node 22.18 or newer, no wallet and no money. We ran every comma
 git clone https://github.com/Dakshhhhh-ops/firebreak && cd firebreak
 npm ci --prefix packages/sdk             # 38 seconds
 node scripts/new-pool.ts                 # about 5 minutes. Opens a pool with the lock, then tries a loan at a normal and at a false price
-node scripts/new-pool.ts --with-feed     # 5 to 6 minutes. The same with a guarded feed as the pool's own price: our test version, not audited
+node scripts/new-pool.ts --with-feed     # 4 to 6 minutes. The same with a guarded feed as the pool's own price: our test version, not audited
 node scripts/new-pool.ts attack          # 1 to 2 minutes. New wallets try the same pool again
 node scripts/new-pool.ts leave           # 4 to 6 minutes. Opens another one, and its owner takes the pool back
 node scripts/new-pool.ts --plan          # 4 seconds. Lists your calls for the main network and sends nothing
@@ -69,7 +71,7 @@ One setting is a real choice, `require_ref`. The file has it on for XLM and off 
 
 **Know this about the pool's own price before you sign call 3.** It comes from trades on Stellar's exchange, the kind of source that was wrong in February. If somebody pushes it, the lock refuses the loans. A liquidation at that price can still start, because the lock doesn't see liquidations.
 
-**And for this feed a USDC is always worth 1,** because it counts in USDC. If USDC really fell to $0.90, RedStone would say so, and the lock would stop loans, and taking out collateral, for everybody in debt who holds or owes USDC there. It would not correct the price. The pool would still value USDC at 1 and wouldn't liquidate loans that USDC no longer covers. The lenders would carry that loss. If that is too much for you, give the pool another price from the start, for example a guarded feed, and put the lock on top.
+**And for this feed a USDC is always worth 1,** because it counts in USDC. If USDC really fell to $0.90, RedStone and Chainlink should say so, and the lock would then stop loans, and taking out collateral, for everybody in debt who holds or owes USDC there. If one of the two still said 1, that one would be enough and loans would go on. Chainlink's price of USDC counts for 25 hours. The lock would not correct the price either. The pool would still value USDC at 1 and wouldn't liquidate loans that USDC no longer covers. The lenders would carry that loss. If that is too much for you, give the pool another price from the start, for example a guarded feed, and put the lock on top.
 
 [What else is weak about these sources](SECOND-SOURCES.md#what-is-weak-about-it).
 
