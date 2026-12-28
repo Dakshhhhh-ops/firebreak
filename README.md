@@ -2,7 +2,7 @@
 
 Every ten minutes all price sources of two like pools suddenly give the same false price, 106.74 dollars instead of 1.057 for the collateral. The same attacks go to both, through their locks.
 
-**6 rounds** from 2026-12-28 12:04 to 2026-12-28 17:00 UTC, 1 of them disturbed. 0 more never finished, and 25 times the ten minutes passed without a round. 0 attacks on the lock before and 0 on the new one never reached the ledger. At least 9 of the 19 rounds before the newest had to be there for a loan. 25 rounds with an earlier lock or setting are not in this count. The log ends on 2027-01-12 20:00 UTC.
+**7 rounds** from 2026-12-28 12:04 to 2026-12-28 17:10 UTC, 2 of them disturbed. 0 more never finished, and 25 times the ten minutes passed without a round. 0 attacks on the lock before and 0 on the new one never reached the ledger. At least 9 of the 19 rounds before the newest had to be there for a loan. 25 rounds with an earlier lock or setting are not in this count. The log ends on 2027-01-12 20:00 UTC.
 
 | Attack while every source is false | The lock before | The lock with the worst-price rule |
 |---|---|---|
@@ -35,5 +35,6 @@ Code of the lock before: `4da09276caaa09cb7599554218168c3f63124e42116e318f81f9c4
 ## Disturbed and unfinished rounds
 
 - 2026-12-28 17:00: stopped early: horizon 500 for GBEOJCN2W253VXZNR3LESGNSCV6JFJTNV5R7A4IDI5PCID5AW7VC4LQF
+- 2026-12-28 17:10: stopped early: horizon 500 for GB3LAHCVE6FMY64LWKTL2GMTKI7HFTNUORQCCVSM4TCSNSBNKF632MWL
 
 Every round is a line in `logs/`, with every transaction. **You need not believe the lines:** `node scripts/worst-price-log.ts check` on `main` looks the last rounds up on the public test network.
