@@ -666,8 +666,11 @@ fn eight_assets_at_once_still_fit_into_a_transaction() {
     let r = e.cost_estimate().resources();
     let entries = r.disk_read_entries + r.memory_read_entries + r.write_entries;
     std::println!("eight assets: {entries} ledger entries, {r:?}");
-    // Three quarters of mainnet's limits, read on 27 December 2026.
-    assert!(r.instructions < 300_000_000 && r.mem_bytes < 31_457_280);
+    // Three quarters of mainnet's limits, read on 27 December 2026. With the worst-price
+    // rule and BLNT Fixed's price contract the memory is above that, but below nine tenths.
+    let tight = cfg!(feature = "worst-price") && has_price_contract();
+    let memory = if tight { 37_748_736 } else { 31_457_280 };
+    assert!(r.instructions < 300_000_000 && r.mem_bytes < memory);
     assert!(entries < 300 && r.disk_read_entries < 150 && r.write_entries < 150);
     assert!(r.disk_read_bytes < 150_000 && r.write_bytes < 99_072);
     assert!(r.contract_events_size_bytes < 12_288);

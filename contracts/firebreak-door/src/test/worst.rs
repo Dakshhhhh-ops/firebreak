@@ -11,7 +11,7 @@ use super::{
     search::left_at_the_worst,
     *,
 };
-use firebreak_fixtures::{reserve_config, ROUND_SECS};
+use firebreak_fixtures::{blnt, has_price_contract, reserve_config, ROUND_SECS};
 use soroban_sdk::token::StellarAssetClient;
 
 /// The lock on testnet.
@@ -48,6 +48,14 @@ fn locked(lock: Lock) -> T {
         t.door.install();
     }
     t
+}
+
+/// Goes on until `n` rounds after `start`. BLNT Fixed's price contract shows a jump only
+/// after a second round, so there the first round after one is already two.
+fn until(t: &T, start: u64, n: u32, price: i128, second: i128) {
+    while t.w.e.ledger().timestamp() < start + n as u64 * ROUND_SECS {
+        t.rounds(1, price, second);
+    }
 }
 
 fn ask(t: &T, who: &Account, list: &Requests) -> Answer {
@@ -180,7 +188,7 @@ fn it_pays_when_the_lie_fills_the_window_and_the_ceiling_still_holds() {
             cap(&t, limit);
             let bring = [(SUPPLY_COLLATERAL, &t.w.ustry, 100)];
             assert_eq!(ask(&t, &t.spare, &bring), DONE);
-            t.rounds(n, BAD, BAD);
+            until(&t, t.w.e.ledger().timestamp(), n, BAD, BAD);
             most(&t, &t.spare, &t.w.usdc)
         });
         std::println!("both false for {n} rounds: the deployed lock lends {}, the new one {}, with a ceiling of 500 an hour {}", got[0], got[1], got[2]);
@@ -203,7 +211,8 @@ fn a_false_low_price_of_the_debt() {
         (New, 20, 67_500),
     ] {
         let t = locked(lock);
-        t.rounds(n, ONE / 100, ONE / 100);
+        let start = t.w.e.ledger().timestamp();
+        until(&t, start, n, ONE / 100, ONE / 100);
         let got = newcomer(&t, 3, &t.w.xlm, &t.w.ustry);
         assert!(near(got, want), "{lock:?}, {n} rounds: {got}");
     }
@@ -257,9 +266,10 @@ fn after_a_real_move_people_get_the_worse_of_both_prices_for_95_minutes() {
         for lock in [Deployed, New] {
             let t = locked(lock);
             let price = ONE * percent / 100;
+            let start = t.w.e.ledger().timestamp();
             let mut got = List::new();
             for n in 1..=WINDOW {
-                t.rounds(1, price, price);
+                until(&t, start, n, price, price);
                 if ![1, 10, 19, 20].contains(&n) {
                     continue;
                 }
@@ -293,8 +303,9 @@ fn one_false_round_of_the_judged_feed_alone_costs_95_minutes() {
             t.rounds(1, ONE * percent / 100, ONE);
             let loan = [(BORROW, usdc, 1)];
             assert_eq!(ask(&t, &t.user, &loan), refused(ustry, Why::Abnormal));
+            let start = t.w.e.ledger().timestamp();
             for n in 1..=WINDOW {
-                t.rounds(1, ONE, ONE);
+                until(&t, start, n, ONE, ONE);
                 if ![1, 19, 20].contains(&n) {
                     continue;
                 }
@@ -450,6 +461,10 @@ fn tokens_and_feeds_with_different_decimals() {
         for _ in 0..WINDOW {
             round(2 * ONE);
         }
+        if has_price_contract() {
+            let oracle = t.pool.get_config().oracle;
+            blnt::list(e, &oracle, &t.w.feed.address, &[(a, 20), (b, 20)]);
+        }
         t.door.update_pool(&1_000_000, &6, &NORMAL);
         for (token, feed) in tokens.iter().zip(&feeds) {
             t.set_policy(token, &feed.address, true);
@@ -489,7 +504,9 @@ fn tokens_and_feeds_with_different_decimals() {
         };
         assert_eq!(loan(2_634 * b1), DONE);
         assert_eq!(loan(2_636 * b1), Err(Some(INVALID_HF)));
-        round(200 * ONE); // A a hundred times too high
+        for _ in 0..1 + has_price_contract() as u32 {
+            round(200 * ONE); // A a hundred times too high
+        }
         assert_eq!(loan(2_634 * b1), DONE);
         let more = if lock == Deployed {
             DONE
@@ -514,7 +531,7 @@ fn absurd_prices_never_count_for_the_borrower() {
             let who = account(&t, seed);
             let before = all(&t, &who);
             for list in [&against, &of] {
-                assert!(ask(&t, &who, list).is_err(), "{price}");
+                assert_ne!(ask(&t, &who, list), DONE, "{price}");
                 assert_eq!(all(&t, &who), before);
             }
             t.rounds(1, ONE, ONE);
@@ -671,8 +688,9 @@ fn the_window_is_as_long_as_the_policy_says() {
     let mut policy = t.engine.policy(pool, ustry).unwrap();
     policy.records = 11;
     t.engine.set_policy(pool, ustry, &policy);
-    let first = (1..=WINDOW).find(|_| {
-        t.rounds(1, BAD, BAD);
+    let start = t.w.e.ledger().timestamp();
+    let first = (1..=WINDOW).find(|n| {
+        until(&t, start, *n, BAD, BAD);
         pays(&t)
     });
     assert_eq!(first, Some(12));

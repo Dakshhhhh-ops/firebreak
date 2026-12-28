@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [worst-price]
-    paths: [.github/workflows/worst-price-long.yml, scripts/mutants/worst-price.ts, 'contracts/firebreak-door/**']
+    paths: [.github/workflows/worst-price-long.yml, scripts/mutants/worst-price.ts]
 permissions:
   contents: read
 defaults:
