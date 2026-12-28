@@ -39,7 +39,7 @@ function secondFeed(asset: string, first: string): [string, FeedAsset] | null {
 const unknown = (asset: string): PriceSource => ({ asset, kind: 'unknown', feed: null, feed_asset: null, max_dev_pct: null, rounds: null, newest_ts: null, price: null, second: null });
 const fixed = (asset: string): PriceSource => ({ ...unknown(asset), kind: 'fixed' });
 const from = (asset: string, feed: string, feed_asset: FeedAsset, max_dev_pct: number | null): PriceSource => ({ ...unknown(asset), kind: 'feed', feed, feed_asset, max_dev_pct });
-const assetVal = ([kind, id]: FeedAsset) => xdr.ScVal.scvVec([xdr.ScVal.scvSymbol(kind), kind === 'Stellar' ? addr(id) : xdr.ScVal.scvSymbol(id)]);
+export const assetVal = ([kind, id]: FeedAsset) => xdr.ScVal.scvVec([xdr.ScVal.scvSymbol(kind), kind === 'Stellar' ? addr(id) : xdr.ScVal.scvSymbol(id)]);
 
 /** Fewest rounds a policy with our thresholds needs: 9 earlier ones and the newest. */
 export const ROUNDS_NEEDED = 10;
