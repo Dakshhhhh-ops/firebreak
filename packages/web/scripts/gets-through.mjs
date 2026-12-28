@@ -73,5 +73,7 @@ export function getsThrough(text, json) {
       unjudged: says("eval/real-loans/README.md", /\*\*(\d+) real loans: .* The other (\d+) it could not judge/), thin: says("eval/README.md", /(\d+) of (\d+) assets fail/),
     },
     simulated: simulated(json("eval/big-tests/methods.json")), moments: json("eval/big-tests/methods.json")?.moments ?? null,
+    // The count of sudden lies alone. Its longest lie is shorter, so more moments have room for it.
+    sudden_moments: file("eval/big-tests/results/run-deployed-18.json").lie_moments,
   };
 }

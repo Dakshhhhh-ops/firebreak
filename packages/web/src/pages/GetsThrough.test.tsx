@@ -47,6 +47,8 @@ test("the page's numbers are the ones in the files", () => {
   const step = (hash: string) => { expect(html).toContain(`/tx/${hash}`); return steps.find((s) => s.tx.hash === hash)!; };
   expect(step("434620f3166db46c70635432839d88005c714161e9f06f06ff9c461a9dff55d3").tx.ok).toBe(true);
   expect(step("cdccba06465bc77434c38d345cdb8fee49ad70efec9aca6395652b47176fd533").tx.ok).toBe(false);
+  const [most, sudden_only] = [json("eval/big-tests/methods.json").moments, json("eval/big-tests/results/run-deployed-18.json").lie_moments].map((n: number) => n.toLocaleString("en-US"));
+  has(`imulated at ${most} moments`, `a few more moments, ${sudden_only}:`);
   expect(getsThrough(text, json)).toEqual(facts);
 });
 
