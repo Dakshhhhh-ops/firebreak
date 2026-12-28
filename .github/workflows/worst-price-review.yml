@@ -33,13 +33,13 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - if: ${{ matrix.pool == 'blnt-v3' }}
         run: echo "FIREBREAK_POOL=blnt-v3" >> "$GITHUB_ENV"
-      # The files that run 52281116615 built from commit f4c0ef6.
+      # The files that run 52283941627 built from commit b7d632e.
       - if: ${{ matrix.code == 'built' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp -r deployments/wasm built
-          gh run download 52281116615 -R "$GITHUB_REPOSITORY" -n loan-boxes -D new
+          for i in $(seq 40); do gh run download 52283941627 -R "$GITHUB_REPOSITORY" -n loan-boxes -D new && break; sleep 20; done
           cp new/*.wasm built/
           sha256sum built/*.wasm
           echo "FIREBREAK_WASM_DIR=$PWD/built" >> "$GITHUB_ENV"
