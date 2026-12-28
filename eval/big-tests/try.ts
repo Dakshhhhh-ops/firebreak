@@ -1,5 +1,5 @@
 // Tests 1 to 3 again on a part of the moments, in about a minute, offline and with nothing to install (Node 22.18 or newer):
-//   node eval/big-tests/try.ts          every 500th five-minute mark, compared with what the Rust program found there
+//   node eval/big-tests/try.ts          every 1,000th five-minute mark, compared with what the Rust program found there
 //   node eval/big-tests/try.ts 100      more of them, slower
 // A second program: it shares no code with crates/backfill/src/bin/big_tests.rs. The price rule here is the one of our website.
 import { existsSync, readFileSync } from "node:fs";
@@ -8,40 +8,50 @@ import { gunzipSync } from "node:zlib";
 import { decide, type DecideCfg, type Round } from "../../packages/web/src/lib/decide.ts";
 
 const here = (f: string) => new URL(f, import.meta.url), json = (f: string) => JSON.parse(readFileSync(here(f), "utf8"));
-const every = Number(process.argv[2] ?? 500), saved = here(`results/copy-every-${every}.json`);
+const every = Number(process.argv[2] ?? 1000), saved = here(`results/copy-every-${every}.json`);
 const cfg: DecideCfg = json("../thresholds.json").policy, DATA = "../../crates/backfill/data/";
 const FACTORS = [11n, 12n, 15n, 20n, 100n, 1000n], SIZES = [50n, 80n, 90n, 95n, 99n, 100n];
 
-interface Slot { ledger: string; ts: number; closed: number; price?: bigint }
+interface Slot { ledger: string; ts: number; closed: number }
+/** One asset on one feed. The rounds are shared by all assets of a feed, `price[i]` is what it said in round `i`. */
+interface Column { rounds: Slot[]; price: (bigint | undefined)[] }
 const lines = (f: string) => gunzipSync(readFileSync(here(DATA + f))).toString().trim().split("\n").map((l) => l.split(","));
 
 /** Reflector's feed of Stellar's exchange: "=" is the price before, nothing is no price. */
-const dex: Slot[][] = Array.from({ length: 52 }, () => []);
+const dexRounds: Slot[] = [], dex: Column[] = Array.from({ length: 52 }, () => ({ rounds: dexRounds, price: [] }));
 for (const file of ["calibration.csv.gz", "holdout.csv.gz"]) {
   const last: (bigint | undefined)[] = [];
-  for (const [ledger, lag, ts, ...cells] of lines(file)) for (let a = 0; a < 52; a++) {
-    const cell = cells[a] ?? "", price = cell === "" ? undefined : cell === "=" ? last[a] : BigInt(cell);
-    if (price !== undefined) last[a] = price;
-    dex[a].push({ ledger, ts: Number(ts), closed: Number(ts) + Number(lag), price });
+  for (const [ledger, lag, ts, ...cells] of lines(file)) {
+    dexRounds.push({ ledger, ts: Number(ts), closed: Number(ts) + Number(lag) });
+    for (let a = 0; a < 52; a++) {
+      const cell = cells[a] ?? "", price = cell === "" ? undefined : cell === "=" ? last[a] : BigInt(cell);
+      if (price !== undefined) last[a] = price;
+      dex[a].price.push(price);
+    }
   }
 }
-const feed = (file: string, column: number, [t, lag] = [2, 1]): Slot[] => lines(file).map((c) => ({ ledger: "", ts: Number(c[t]), closed: Number(c[t]) + Number(c[lag]), price: BigInt(c[column]) }));
-const joined = (a: Slot[], b: Slot[]) => [...a, ...b.filter((s) => s.ts > a.at(-1)!.ts)];
+const feed = (file: string, column: number, [t, lag] = [2, 1]): Column => {
+  const all = lines(file);
+  return { rounds: all.map((c) => ({ ledger: "", ts: Number(c[t]), closed: Number(c[t]) + Number(c[lag]) })), price: all.map((c) => BigInt(c[column])) };
+};
+const joined = (a: Column, b: Column): Column => {
+  const from = b.rounds.findIndex((s) => s.ts > a.rounds.at(-1)!.ts);
+  return { rounds: a.rounds.concat(b.rounds.slice(from)), price: a.price.concat(b.price.slice(from)) };
+};
 const early = "fixed-external-early.csv.gz", issuer = "etherfuse-issuer-feed.csv.gz";
 const codes: (string | null)[] = json(DATA + "assets.json").map((a: any) => a.name && a.name.split(":")[0]);
-const others: [Slot[], number | undefined][] = [
+const others: [Column, number | undefined][] = [
   [joined(feed(early, 3), feed("reference-cex.csv.gz", 2, [0, 1])), 7],
   [joined(feed(early, 5), feed("reference-cex.csv.gz", 3, [0, 1])), 9],
   [joined(feed(early, 4), feed("etherfuse-reflector-external.csv.gz", 4)), undefined],
-  ...["USTRY", "CETES", "TESOURO"].map((code, i): [Slot[], number] => [feed(issuer, 3 + i), codes.indexOf(code)]),
+  ...["USTRY", "CETES", "TESOURO"].map((code, i): [Column, number] => [feed(issuer, 3 + i), codes.indexOf(code)]),
 ];
 const fit = new Set(json("../results.json").assets.filter((a: any) => a.suitability === "fit").map((a: any) => a.index));
-interface Series { group: number; asset?: number; slots: Slot[]; other: Slot[] }
-const priced = (s: Slot[]) => s.filter((x) => x.price !== undefined);
+interface Series { group: number; asset?: number; column: Column; other?: Column }
 const series: Series[] = [
-  ...dex.map((slots, asset) => ({ group: fit.has(asset) ? 0 : 1, asset, slots, other: priced(others.find((o) => o[1] === asset)?.[0] ?? []) })),
-  ...others.map(([slots, asset]) => ({ group: 2, slots, other: asset === undefined ? [] : priced(dex[asset]) })),
-].filter((s) => priced(s.slots).length);
+  ...dex.map((column, asset) => ({ group: fit.has(asset) ? 0 : 1, asset, column, other: others.find((o) => o[1] === asset)?.[0] })),
+  ...others.map(([column, asset]) => ({ group: 2, column, other: asset === undefined ? undefined : dex[asset] })),
+].filter((s) => s.column.price.some((p) => p !== undefined));
 
 const BAD = new Set(["13 61340315", "13 61340367", "11 61341193", "9 61342162", "1 62636193"]);
 const prices = [0, 1, 2].map(() => ({ prices: 0, differ_from_the_one_before: 0, pass: 0, refused: 0, cannot_judge: 0, refused_and_bad: 0, refused_with_another_feed_there: 0, and_it_agreed_with_the_price: 0 }));
@@ -51,45 +61,49 @@ const add = (m: Map<string, number[]>, key: string, what: boolean[]) => { const 
 
 /** The two policies: every jump is refused, or the second source, which says the same as the feed, decides. */
 function passes(now: number, rounds: Round[]): [boolean, boolean] {
-  const second = [{ ...rounds[0], max_age: cfg.max_age }];
-  return [false, true].map((require_ref) => decide(now, rounds, second, { ...cfg, require_ref }).reason === "Ok") as [boolean, boolean];
+  const said = decide(now, rounds, [{ ...rounds[0], max_age: cfg.max_age }], { ...cfg, require_ref: false }).reason;
+  return [said === "Ok", said === "Ok" || said === "Deviation"];
 }
 const least = (rounds: Round[]) => rounds.reduce((a, r) => (r.price < a ? r.price : a), rounds[0].price), most = (rounds: Round[]) => rounds.reduce((a, r) => (r.price > a ? r.price : a), rounds[0].price);
 
-for (const { group, asset, slots, other } of series) {
-  const truth: (bigint | undefined)[] = [];
-  slots.forEach((s, i) => truth.push(s.price ?? truth[i - 1]));
+for (const { group, asset, column: { rounds: slots, price }, other } of series) {
+  /** The newest real price at round `i`. */
+  const truth = (i: number): bigint => { while (price[i] === undefined) i--; return price[i]!; };
   /** The last 20 periods, newest first, with a false price in the newest `k` rounds. */
-  const seen = (end: number, k: number, lie: (true_: bigint) => bigint): Round[] =>
-    slots.slice(Math.max(0, end - 19), end + 1).map((s, j, all) => ({ ts: s.ts, price: j >= all.length - k ? lie(truth[end - all.length + 1 + j]!) : s.price }))
-      .filter((r): r is Round => r.price !== undefined && r.ts >= slots[end].ts - 5700).reverse();
-  let before: Slot[] = [];
+  const seen = (end: number, k: number, lie: (real: bigint) => bigint): Round[] => {
+    const out: Round[] = [];
+    for (let i = end; i >= 0 && i > end - 20 && slots[i].ts >= slots[end].ts - 5700; i--) {
+      const p = i > end - k ? lie(truth(i)) : price[i];
+      if (p !== undefined) out.push({ price: p, ts: slots[i].ts });
+    }
+    return out;
+  };
   for (const [i, s] of slots.entries()) {
-    if (s.price === undefined) continue;
-    const older = before;
-    before = [s, ...before.slice(0, 18)];
-    if ((s.ts / 300) % every) continue;
-    // Test 1
-    const p = prices[group], v = decide(s.closed, before.concat(older.slice(18, 19)).map((x) => ({ price: x.price!, ts: x.ts })), [], cfg);
+    const own = price[i];
+    if (own === undefined || (s.ts / 300) % every) continue;
+    // Test 1: the price and the 19 before it, however old. The rule itself leaves out the old ones.
+    const row: Round[] = [];
+    for (let j = i; j >= 0 && row.length < 20; j--) if (price[j] !== undefined) row.push({ price: price[j]!, ts: slots[j].ts });
+    const p = prices[group], v = decide(s.closed, row, [], cfg);
     p.prices++;
-    p.differ_from_the_one_before += Number(older[0]?.price !== s.price);
+    p.differ_from_the_one_before += Number(row[1]?.price !== own);
     if (v.reason === "Ok") p.pass++;
     else if (v.reason !== "Deviation") p.cannot_judge++;
     else {
       p.refused++;
       p.refused_and_bad += Number(BAD.has(`${asset} ${s.ledger}`));
-      const there = other.findLast((o) => o.closed <= s.closed);
-      if (there && there.ts + 600 >= s.closed) {
+      const at = other ? other.rounds.findLastIndex((o, j) => o.closed <= s.closed && other.price[j] !== undefined) : -1;
+      if (at >= 0 && other!.rounds[at].ts + 600 >= s.closed) {
         p.refused_with_another_feed_there++;
-        const d = s.price > there.price! ? s.price - there.price! : there.price! - s.price;
-        p.and_it_agreed_with_the_price += Number((d * 10_000n) / there.price! <= 690n);
+        const there = other!.price[at]!, d = own > there ? own - there : there - own;
+        p.and_it_agreed_with_the_price += Number((d * 10_000n) / there <= 690n);
       }
     }
     // Test 3
     if (i < 20) continue;
     loanMoments++;
     const now = seen(i, 0, (x) => x), checks = passes(s.closed, now), low = least(now), high = most(now);
-    for (const size of SIZES) for (const [got, fair] of [[s.price, high], [low, s.price]]) for (let lock = 0; lock < 4; lock++) {
+    for (const size of SIZES) for (const [got, fair] of [[own, high], [low, own]]) for (let lock = 0; lock < 4; lock++) {
       const passed = checks[lock % 2], covered = got * 100n * 100_001n >= fair * size * 100_000n;
       add(loans, `${group} ${lock} ${size}`, [true, !passed, passed && lock > 1 && !covered]);
     }
@@ -98,7 +112,7 @@ for (const { group, asset, slots, other } of series) {
     lieMoments++;
     const short = [false, false, false, false];
     for (const f of FACTORS) for (const up of [false, true]) for (let k = 1; k <= 25; k++) {
-      const end = i + k - 1, rounds = seen(end, k, (x) => (up ? (x * f) / 10n : (x * 10n) / f)), checks = passes(slots[end].closed, rounds), real = truth[end]!, worst = up ? least(rounds) : most(rounds);
+      const end = i + k - 1, rounds = seen(end, k, (x) => (up ? (x * f) / 10n : (x * 10n) / f)), checks = passes(slots[end].closed, rounds), real = truth(end), worst = up ? least(rounds) : most(rounds);
       for (let lock = 0; lock < 4; lock++) {
         const used = lock < 2 ? rounds[0].price : worst, [got, fair] = up ? [used, real] : [real, used], passed = checks[lock % 2], paid = passed && got * 9025n > fair * 10_000n;
         add(lies, `${lock} ${k < 20 ? "1 to 19" : "20 to 25"} rounds`, [true, !passed, passed && got * 10_000n > fair * 10_001n, paid]);

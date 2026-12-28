@@ -3,6 +3,7 @@
 #   bash eval/big-tests/contract.sh prepare <empty folder>                        the repo at the commit with the worst-price rule
 #   bash eval/big-tests/contract.sh build <that folder>
 #   bash eval/big-tests/contract.sh ask <that folder> <seed> <cases> <real|edge|short>   prints one JSON line for each kind of loan and lock
+#   bash eval/big-tests/contract.sh teeth <that folder>                          whether it notices two mistakes put into the contract
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 commit=5055ffdc30c01d3b8b185a365f22a86a9ddceda1
@@ -31,5 +32,19 @@ ask)
   { grep '^BIG ' <<< "$out" || true; } | sed "s/^BIG {/{\"seed\":\"$3\",\"seconds\":$(($(date +%s) - started)),\"complete\":$ok,/"
   $ok || { grep -v '^BIG ' <<< "$out" | tail -c 3000 >&2; exit 1; }
   ;;
-*) sed -n 2,5p "$0"; exit 1 ;;
+teeth)
+  # The window one round shorter, and a factor of the debt left out: the comparison has to see both, in made-up and in real cases.
+  lock=$2/contracts/firebreak-door/src/lib.rs
+  cp "$lock" "$2/right"
+  for mistake in 's/&(policy.records + 1)/\&policy.records/' 's/let price = if net > 0 { low } else { high };/let price = low;/'; do
+    sed -i "$mistake" "$lock"
+    ! cmp -s "$lock" "$2/right"
+    for kind in edge real; do
+      if bash "$0" ask "$2" 1 500 "$kind" > "$2/out" 2> "$2/err" || ! grep -q ' differ: ' "$2/err"; then echo "NOT noticed in $kind cases: $mistake"; exit 1; fi
+      echo "noticed in $kind cases, $(jq -s 'map(.wrong) | add' "$2/out") of $(jq -s 'map(.cases) | add' "$2/out") answered otherwise: $mistake"
+    done
+    cp "$2/right" "$lock"
+  done
+  ;;
+*) sed -n 2,6p "$0"; exit 1 ;;
 esac
