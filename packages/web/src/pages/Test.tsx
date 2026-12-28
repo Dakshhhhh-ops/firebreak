@@ -1,5 +1,5 @@
 // Our tests, run by the visitor: random attacks on the deployed contract files, an attack of their own, and a check of everything we wrote down.
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { finish } from "../lib/done";
 import { count, int, usd } from "../lib/format";
 import { REPO } from "../lib/numbers";
@@ -138,13 +138,11 @@ function Files({ files }: { files: ReturnType<typeof useRun>["files"] }) {
 
 const WHO: Record<Own["who"], string> = { first: "Only the first source, which the pool reads too", second: "Only the second source", both: "Both sources" };
 const START: Own = { who: "both", times: 100, rounds: 19, brings: 100, asks: 5_000 };
-/** The slider goes from 1.1 to 1,000 times, with as much room for small lies as for big ones. */
-const toTimes = (x: number) => { const t = 1.1 * (1000 / 1.1) ** (x / 100); return t < 10 ? Math.round(t * 10) / 10 : Math.round(t); };
+const TIMES = [1.05, 1.1, 1.2, 1.3, 1.5, 2, 3, 5, 10, 20, 50, 100, 200, 500, 1000];
 
 function OwnAttack() {
-  const [a, setA] = useState(START), [slide, setSlide] = useState(66), [seen, setSeen] = useState<{ a: Own; v: Verdict } | { trouble: string } | "busy" | null>(null);
+  const [a, setA] = useState(START), [seen, setSeen] = useState<{ a: Own; v: Verdict } | { trouble: string } | "busy" | null>(null);
   const change = (news: Partial<Own>) => { setA({ ...a, ...news }); setSeen(null); };
-  useEffect(() => setA((x) => ({ ...x, times: toTimes(66) })), []);
   const go = async () => {
     if (seen === "busy") return;
     setSeen("busy");
@@ -157,10 +155,10 @@ function OwnAttack() {
       <form className="own" onSubmit={(e) => { e.preventDefault(); void go(); }}>
         <fieldset className="choice"><legend>Who lies?</legend>{(Object.keys(WHO) as Own["who"][]).map((w) => <label key={w}><input type="radio" name="who" checked={a.who === w} onChange={() => change({ who: w })} />{WHO[w]}</label>)}</fieldset>
         <div className="controls">
-          <label>The false price<output>{a.times} times too high</output><input type="range" min={0} max={100} value={slide} aria-valuetext={`${a.times} times too high`} onChange={(e) => { setSlide(+e.target.value); change({ times: toTimes(+e.target.value) }); }} /></label>
-          <label>For how long?<output>{count(a.rounds, "price")} in a row</output><input type="range" min={1} max={25} value={a.rounds} aria-valuetext={`${count(a.rounds, "price")} in a row, one every 5 minutes`} onChange={(e) => change({ rounds: +e.target.value })} /></label>
-          <label>You bring<output>{usd(a.brings)}</output><input type="range" min={10} max={1000} step={10} value={a.brings} aria-valuetext={usd(a.brings)} onChange={(e) => change({ brings: +e.target.value })} /></label>
-          <label>You ask for<output>{usd(a.asks)}</output><input type="range" min={100} max={25000} step={100} value={a.asks} aria-valuetext={usd(a.asks)} onChange={(e) => change({ asks: +e.target.value })} /></label>
+          <label>The false price<output>{a.times.toLocaleString("en-US")} times too high</output><input type="range" aria-label="The false price" min={0} max={TIMES.length - 1} value={TIMES.indexOf(a.times)} aria-valuetext={`${a.times} times too high`} onChange={(e) => change({ times: TIMES[+e.target.value] })} /></label>
+          <label>For how long?<output>{count(a.rounds, "price")} in a row</output><input type="range" aria-label="For how long?" min={1} max={25} value={a.rounds} aria-valuetext={`${count(a.rounds, "price")} in a row, one every 5 minutes`} onChange={(e) => change({ rounds: +e.target.value })} /></label>
+          <label>You bring<output>{usd(a.brings)}</output><input type="range" aria-label="You bring" min={10} max={1000} step={10} value={a.brings} aria-valuetext={usd(a.brings)} onChange={(e) => change({ brings: +e.target.value })} /></label>
+          <label>You ask for<output>{usd(a.asks)}</output><input type="range" aria-label="You ask for" min={100} max={25000} step={100} value={a.asks} aria-valuetext={usd(a.asks)} onChange={(e) => change({ asks: +e.target.value })} /></label>
         </div>
         <button className="primary" aria-disabled={seen === "busy"}>{seen === "busy" ? "Trying…" : "Try my attack"}</button>
       </form>
