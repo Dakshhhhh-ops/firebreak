@@ -11,9 +11,9 @@ use super::{
         Door as DoorBook, Position, Res, Reserve, Rule as RuleBook, Source, Terms,
         World as Reference, ASSETS, BAD_DEBT, BORROW, CANCEL, CLOSED, DOOR, EVERYBODY, FEED,
         FILL_ALONE, FILL_LIQUIDATION, FUND, FUND_TOKEN, LIQUIDATION, MAX_AGE, MAX_DEV_BPS,
-        MIN_HISTORY, NOT_INSTALLED, ONE12, ONE7, ORACLE, OVER_CEILING, OWNER, PLEDGE, POOL,
-        RECEIVER, RECORDS, REF_MAX_DEV_BPS, REPAY, RESOLUTION, SECOND, SUPPLY, TAKE_BACK, USERS,
-        WITHDRAW,
+        MIN_HISTORY, NOT_COVERED, NOT_INSTALLED, ONE12, ONE7, ORACLE, OVER_CEILING, OWNER, PLEDGE,
+        POOL, RECEIVER, RECORDS, REF_MAX_DEV_BPS, REPAY, RESOLUTION, SECOND, SUPPLY, TAKE_BACK,
+        USERS, WITHDRAW,
     },
     *,
 };
@@ -1463,6 +1463,7 @@ impl<'a> Sim<'a> {
             (Way::Allowance, None) => "pool, submit_with_allowance",
             (_, Some(_)) => "pool, flash_loan",
         };
+        let counted = self.says.door.left.len();
         let done = self.both(
             (label, format!("{c:?}")),
             c.from,
@@ -1489,11 +1490,20 @@ impl<'a> Sim<'a> {
                 }
             },
         )?;
-        if done {
-            for ask in &c.asks {
-                let what = format!("{label}: done, with request type {}", ask.kind);
-                *self.seen.entry(what).or_default() += 1;
-            }
+        if self.says.door.left.len() > counted {
+            // Something was lent or let go, so the worst-price rule had to agree as well.
+            *self.seen.entry(LEFT.into()).or_default() += 1;
+        }
+        let not_covered = format!("{:?}", Err::<Says, _>(Some(NOT_COVERED)));
+        let last = self.log.last().unwrap();
+        let answer = match way {
+            _ if done => "done",
+            Way::Door if last.ends_with(&not_covered) => "not covered",
+            _ => return Ok(()),
+        };
+        for ask in &c.asks {
+            let what = format!("{label}: {answer}, with request type {}", ask.kind);
+            *self.seen.entry(what).or_default() += 1;
         }
         Ok(())
     }
@@ -1944,6 +1954,9 @@ impl<'a> Sim<'a> {
     }
 }
 
+/// In the counts: requests at the door after which something counted against a ceiling.
+const LEFT: &str = "door: something left";
+
 /// Always the same steps, unless PROPTEST_RNG_SEED=<n> asks for others. More of them with
 /// PROPTEST_CASES=<n> and MODEL_STEPS=<n>, the most steps in a case.
 #[test]
@@ -1996,7 +2009,76 @@ fn contracts_and_reference_agree_after_every_step() {
         "seed {seed}, users at the door: {accepted} accepted, refused by reason {refused:?}, \
          not installed, over the ceiling, fill not alone {own:?}"
     );
+    if cfg!(feature = "worst-price") {
+        let not_covered = by_door(&format!("fails, {NOT_COVERED}"));
+        let covered = seen.get(LEFT).unwrap_or(&0);
+        std::println!("seed {seed}, covered at the worst prices: {covered}");
+        std::println!("seed {seed}, not covered at the worst prices: {not_covered}");
+        assert!(calls < 100_000 || not_covered > 0);
+    }
     // A long run that never met one of these shows nothing about it.
     let all = refused.iter().chain(&own).chain([&accepted]);
     assert!(calls < 100_000 || all.into_iter().all(|n| *n > 0));
+}
+
+/// The one answer in which the two differed, in a run of 400 cases: 2^120 as the price of a
+/// debt, ten rounds ago. The contract said "not covered". The reference said that the call
+/// breaks off, because it counted with numbers too small for that. It has been changed since,
+/// the contract hasn't. The whole run is repeated in worst-price-long.yml, with seed 1.
+#[cfg(feature = "worst-price")]
+#[test]
+fn a_debt_at_a_price_of_2_to_the_120_is_not_covered() {
+    use proptest::strategy::ValueTree;
+    if std::env::var_os("FIREBREAK_POOL").is_some() {
+        return; // the reference knows Blend's own pool, not its forks
+    }
+
+    let rounds = recorded();
+    let any = cases(1).new_tree(&mut TestRunner::deterministic()).unwrap();
+    let case = Case {
+        decimals: [14, 18, 9],
+        without: None,
+        ..any.current()
+    };
+    let mut sim = Sim::new(&case, &rounds);
+    for step in opening(&case) {
+        sim.step(&step).unwrap();
+    }
+    let huge = Lie {
+        sources: 7,
+        asset: 0,
+        what: What::Huge,
+        held: false,
+    };
+    sim.step(&Step::Prices(1, Some(huge))).unwrap();
+    sim.step(&Step::Prices(10, None)).unwrap();
+    let mut window = sim.says.sources[FEED].book[0].iter().take(RECORDS + 1);
+    assert!(window.any(|(price, _)| *price == 1 << 120));
+
+    let owed = [132_949_210_638_414, 38_386_250_827, 41_110_414_896_077];
+    let pledged = [0, 500_687_657_856, 0];
+    let p = Position {
+        owed,
+        pledged,
+        lent: [0; ASSETS],
+    };
+    assert!(matches!(sim.says.covered_at_the_worst(&p), Ok(false)));
+
+    let e = &sim.e;
+    let mut p = pool::Positions {
+        liabilities: Map::new(e),
+        collateral: Map::new(e),
+        supply: Map::new(e),
+    };
+    (0..).zip(owed).for_each(|(i, n)| p.liabilities.set(i, n));
+    p.collateral.set(1, pledged[1]);
+    let reserves = sim.pool.get_reserve_list();
+    let covers = e.as_contract(&sim.door.address, || {
+        let mut ranges = Map::new(e);
+        for (i, asset) in (0..).zip(reserves.iter()) {
+            ranges.set(i, price_range(e, &sim.pool.address, &asset).unwrap());
+        }
+        covered(e, &sim.pool, &reserves, &p, &ranges)
+    });
+    assert!(!covers);
 }

@@ -137,6 +137,8 @@ pub const OVER_CEILING: u32 = 2;
 pub const FILL_ALONE: u32 = 3;
 pub const ALREADY_CLOSED: u32 = 4;
 pub const INVALID_RULE: u32 = 5;
+/// Only with the worst-price rule: docs/WORST-PRICE.md
+pub const NOT_COVERED: u32 = 8;
 
 /// These never make a debt and never free collateral.
 pub const HARMLESS: [u32; 4] = [SUPPLY, PLEDGE, REPAY, CANCEL];
@@ -196,15 +198,46 @@ impl World {
             let takes = c.loan.is_some() || asks_for(&[BORROW, TAKE_BACK]);
             let fills = asks_for(&[FILL_LIQUIDATION, FILL_BAD_DEBT]);
             stop_if(takes && fills, FILL_ALONE)?;
-            self.count_what_left(&before, &after)?;
+            let counts = self.count_what_left(&before, &after)?;
+            if cfg!(feature = "worst-price") && counts {
+                stop_if(!self.covered_at_the_worst(&after)?, NOT_COVERED)?;
+            }
         }
         Ok(Answer::Done)
     }
 
+    /// "The worst-price rule": with every asset at the price of the last 20 that is worst
+    /// for this position, the collateral still covers the debt, by the pool's own factors.
+    /// This tries all 20.
+    pub fn covered_at_the_worst(&self, p: &Position) -> Res<bool> {
+        // A price can be any number. In two halves its products stay small enough to add up.
+        const HALF: i128 = 10_000_000_000_000_000_000;
+        let times = |net: i128, price: i128| -> Res<i128> { net.checked_mul(price).ok_or(None) };
+        let (mut upper, mut lower) = (0, 0);
+        for a in (0..ASSETS).filter(|a| p.pledged[*a] > 0 || p.owed[*a] > 0) {
+            let (r, t) = (self.grown(a)?, &self.terms[a]);
+            let good = down(down(p.pledged[a], r.b_rate, ONE12)?, t.c_factor, ONE7)?;
+            let bad = up(up(p.owed[a], r.d_rate, ONE12)?, ONE7, t.l_factor)?;
+            let last = self.sources[FEED].book[a].iter().take(RECORDS + 1);
+            let mut worst = None;
+            for (price, _) in last.filter(|(price, _)| *price > 0) {
+                let net = good - bad;
+                let value = (times(net, price / HALF)?, times(net, price % HALF)?);
+                worst = Some(worst.map_or(value, |so_far| value.min(so_far)));
+            }
+            let (u, l) = worst.ok_or(None)?;
+            upper = plus(upper, u)?;
+            lower = plus(lower, l)?;
+        }
+        Ok(plus(upper, lower.div_euclid(HALF))? >= 0)
+    }
+
     /// "The ceiling": new debt counts, and so does collateral that left out of step with
     /// repaid debt. If 70% of a debt is still owed, 70% of the collateral must still be
-    /// there. The debt that shrank least decides. Every rounding counts too much.
-    fn count_what_left(&mut self, before: &Position, after: &Position) -> Res<()> {
+    /// there. The debt that shrank least decides. Every rounding counts too much. Answers
+    /// whether anything counted.
+    fn count_what_left(&mut self, before: &Position, after: &Position) -> Res<bool> {
+        let mut any = false;
         let mut still_owed = 0;
         for a in 0..ASSETS {
             let (was, is) = (before.owed[a], after.owed[a]);
@@ -218,6 +251,7 @@ impl World {
             let should_stay = up(before.pledged[a], still_owed, ONE12)?;
             let taken = (should_stay - after.pledged[a]).max(0);
             if debt > 0 || taken > 0 {
+                any = true;
                 let r = self.grown(a)?;
                 let tokens = up(debt * r.d_rate + taken * r.b_rate, 1, ONE12)?;
                 let cap = self.door.rules[a].map_or(0, |rule| rule.cap);
@@ -225,7 +259,7 @@ impl World {
                 self.door.left.push((self.now / 3600, a, tokens));
             }
         }
-        Ok(())
+        Ok(any)
     }
 
     /// What counts now: this clock hour and the one before it.

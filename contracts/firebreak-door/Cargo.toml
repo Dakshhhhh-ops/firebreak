@@ -10,6 +10,10 @@ publish = false
 crate-type = ["cdylib", "rlib"]
 doctest = false
 
+[features]
+# One more rule, so another contract. The deployed one is built without it.
+worst-price = []
+
 [dependencies]
 soroban-sdk = { workspace = true }
 firebreak-core = { path = "../firebreak-core" }
@@ -21,3 +25,4 @@ firebreak-policy = { path = "../firebreak-policy" }
 thin-market-oracle = { path = "../fixtures/thin-market-oracle" }
 ed25519-dalek = "2"
 proptest = "1"
+serde_json = "1"

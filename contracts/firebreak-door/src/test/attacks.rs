@@ -69,8 +69,9 @@ fn fooled() -> Fooled {
     for who in &friends {
         t.direct(who, &[(SUPPLY_COLLATERAL, ustry, 5)]).unwrap();
     }
-    t.rounds(13, ONE, ONE);
-    t.rounds(11, BAD, BAD);
+    // Two hours: none of these loans counts any more. The lie fills the worst-price window.
+    t.rounds(4, ONE, ONE);
+    t.rounds(20, BAD, BAD);
     cap(&t, 100);
     let debts = vec![e, usdc.clone(), ustry.clone()];
     for who in &borrowers {
@@ -200,11 +201,12 @@ fn the_count_lives_longer_than_it_is_needed() {
 /// Two honest sources, almost as far apart as the rule allows (6.9%), both times in
 /// the borrower's favour: the collateral too dear and the debt too cheap. At true
 /// prices 1,000 dollars are good for a loan of 675. Now it is more, and still covered.
+/// They differ for 20 rounds, so the worst price of the window is the same one.
 #[test]
 fn honest_sources_that_differ_leave_no_debt_open() {
     let t = setup();
     let feed = [ONE * 932 / 1_000, ONE, ONE * 1_068 / 1_000];
-    publish(&t, 1, feed, [ONE; 3]);
+    publish(&t, 20, feed, [ONE; 3]);
     let loan = |n| {
         let list = [(SUPPLY_COLLATERAL, &t.w.xlm, 1_000), (BORROW, &t.w.usdc, n)];
         t.through(&t.spare, &list)
@@ -664,11 +666,70 @@ fn eight_assets_at_once_still_fit_into_a_transaction() {
     let r = e.cost_estimate().resources();
     let entries = r.disk_read_entries + r.memory_read_entries + r.write_entries;
     std::println!("eight assets: {entries} ledger entries, {r:?}");
-    // Three quarters of mainnet's limits, read on 27 December 2026.
-    assert!(r.instructions < 300_000_000 && r.mem_bytes < 31_457_280);
+    // Three quarters of mainnet's limits, read on 27 December 2026. With the worst-price
+    // rule and BLNT Fixed's price contract the memory is above that, but below nine tenths.
+    let tight = cfg!(feature = "worst-price") && has_price_contract();
+    let memory = if tight { 37_748_736 } else { 31_457_280 };
+    assert!(r.instructions < 300_000_000 && r.mem_bytes < memory);
     assert!(entries < 300 && r.disk_read_entries < 150 && r.write_entries < 150);
     assert!(r.disk_read_bytes < 150_000 && r.write_bytes < 99_072);
     assert!(r.contract_events_size_bytes < 12_288);
+}
+
+/// A LIMIT, with and without the worst-price rule. Blend lets a position pass that is worth
+/// exactly the minimum, and the lock's minimum is the largest number there is. If collateral
+/// counts in full, a false price can make it worth that: the more tokens, the lower the price.
+/// The pool's own source alone has to lie. The loan goes straight at the pool, and through
+/// the lock, which asks the closed pool when a price fails. The ceiling doesn't see it either.
+/// The lock takes over a pool with such an asset, so its owner has to look before.
+#[test]
+fn collateral_that_counts_in_full_opens_the_pool() {
+    if has_price_contract() {
+        return; // BLNT Fixed's price contract hands on no such number
+    }
+    // Units of a token with 7 decimals. A whole price makes exactly the largest number of them.
+    for amount in [UNIT, 20_000_005, 10_000_002_268, 1_000_000_063_684] {
+        for percent in [75, 99, 100] {
+            let t = setup();
+            let ustry = &t.w.ustry;
+            let mut config = reserve_config(1);
+            config.c_factor = percent * 100_000;
+            t.door.give_back(&t.w.admin);
+            t.w.pool.queue_set_reserve(ustry, &config);
+            t.w.e.ledger().with_mut(|l| l.timestamp += 7 * 86_400);
+            t.pool.set_reserve(ustry);
+            t.pool.propose_admin(&t.door.address);
+            t.door.install();
+            cap(&t, 50);
+
+            let request = |request_type, address: &Address, amount| pool::Request {
+                request_type,
+                address: address.clone(),
+                amount,
+            };
+            let list = vec![
+                &t.w.e,
+                request(SUPPLY_COLLATERAL, ustry, amount),
+                request(BORROW, &t.w.usdc, 100 * UNIT),
+            ];
+            let (one, other) = (&t.spare.address, &account(&t, 3).address);
+            let largest =
+                i128::MAX / amount * UNIT + (i128::MAX % amount * UNIT + amount - 1) / amount;
+            for price in [largest - 1, largest] {
+                t.rounds(1, price, ONE);
+                assert_eq!(t.min(), CLOSED);
+                let through = answer(t.door.try_submit(one, one, one, &list));
+                let straight = t.pool.try_submit(other, other, other, &list).is_ok();
+                let opens = percent == 100 && price == largest;
+                assert_eq!(straight, opens, "{amount} at {percent}%");
+                match through {
+                    Ok(Outcome::Refused(..)) if !opens => {}
+                    Ok(Outcome::Done) if opens => {}
+                    _ => panic!("{amount} at {percent}%: {through:?}"),
+                }
+            }
+        }
+    }
 }
 
 // ---- the owner's functions

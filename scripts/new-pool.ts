@@ -79,7 +79,8 @@ export function checkSettings(s: Settings): void {
   need(s.assets.length > 0 && s.assets.length <= MAX_POLICIES, `the policy engine takes 1 to ${MAX_POLICIES} assets`);
   need(Number.isSafeInteger(s.insurance.tokens) && s.insurance.tokens > 0, 'insurance.tokens has to be a whole number');
   const above0 = (n: number) => Number.isSafeInteger(n) && n > 0;
-  for (const { symbol, second_prices: seconds, price_rule: rule, hourly_ceiling } of s.assets) {
+  for (const { symbol, second_prices: seconds, price_rule: rule, hourly_ceiling, reserve } of s.assets) {
+    need(!(Number(reserve.c_factor) >= 10_000_000), `c_factor of ${symbol} has to be below 100%, or a false price of the pool's own source can get past the door`);
     need(seconds?.length > 0 && seconds.length <= MAX_REFS, `second_prices of ${symbol} needs 1 to ${MAX_REFS} sources`);
     need(seconds.every((r) => above0(r.max_age)), `every second price of ${symbol} needs a max_age`);
     need(above0(rule?.band_bps) && typeof rule.require_ref === 'boolean', `price_rule of ${symbol} needs band_bps and require_ref`);

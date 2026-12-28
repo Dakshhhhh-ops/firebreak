@@ -13,12 +13,18 @@
 //! running contract, so nobody meets an open door.
 //!
 //! The rule for prices is the policy engine's `check`. See docs/DOOR.md.
+//!
+//! The feature `worst-price` adds one rule, for the day on which every source lies: what
+//! leaves must also be covered at the worst prices of the last rounds. Without the feature
+//! the built file stays the deployed one, byte for byte. See docs/WORST-PRICE.md.
 #![no_std]
 
 use firebreak_core::{
     math::{deviation_bps, rescale},
     Reason,
 };
+#[cfg(feature = "worst-price")]
+use soroban_sdk::I256;
 use soroban_sdk::{
     contract, contractclient, contracterror, contractevent, contractimpl, contracttype,
     panic_with_error, Address, ConversionError, Env, InvokeError, Map, Symbol, Vec,
@@ -77,6 +83,13 @@ pub struct PriceData {
 pub trait Feed {
     fn lastprice(e: Env, asset: Asset) -> Option<PriceData>;
     fn decimals(e: Env) -> u32;
+}
+
+/// The rounds behind the newest price.
+#[cfg(feature = "worst-price")]
+#[contractclient(name = "RoundsClient")]
+pub trait Rounds {
+    fn prices(e: Env, asset: engine::Asset, records: u32) -> Option<Vec<PriceData>>;
 }
 
 /// What the owner sets for each asset, besides its policy in the engine.
@@ -153,6 +166,16 @@ pub enum Error {
     PoolFailed = 6,
     /// The user ended up with an asset whose price was not judged.
     Unjudged = 7,
+}
+
+/// Goes on after the numbers of [`Error`], which has to stay as it is without the feature.
+#[cfg(feature = "worst-price")]
+#[contracterror]
+#[derive(Copy, Clone, Debug, Eq, PartialEq)]
+#[repr(u32)]
+pub enum WorstPrice {
+    /// At the worst prices of the last rounds the collateral doesn't cover the debt.
+    NotCovered = 8,
 }
 
 #[contracttype]
@@ -285,6 +308,63 @@ fn judge(e: &Env, pool: &Address, oracle: &FeedClient, asset: &Address) -> Resul
     }
 }
 
+/// The lowest and the highest price in the rounds that the engine has judged, with the
+/// newest one. As in the engine, a price that isn't above zero is no price.
+#[cfg(feature = "worst-price")]
+fn price_range(e: &Env, pool: &Address, asset: &Address) -> Option<(i128, i128)> {
+    let engine = engine::Client::new(e, &Door::engine(e.clone()));
+    let policy = engine.try_policy(pool, asset).ok()?.ok()??;
+    let feed = RoundsClient::new(e, &policy.feed);
+    let rounds = feed.try_prices(&policy.feed_asset, &(policy.records + 1));
+    let (mut low, mut high) = (i128::MAX, 0);
+    for round in rounds.ok()?.ok()??.try_iter() {
+        let price = round.ok()?.price;
+        if price > 0 {
+            (low, high) = (low.min(price), high.max(price));
+        }
+    }
+    (high > 0).then_some((low, high))
+}
+
+/// Whether the collateral covers the debt, by Blend's own factors, at every mix of prices
+/// from these ranges. What somebody has and owes of the same asset has the same price, so
+/// only the difference counts: at the lowest price if it is theirs, else at the highest.
+#[cfg(feature = "worst-price")]
+fn covered(
+    e: &Env,
+    c: &pool::Client,
+    reserves: &Vec<Address>,
+    p: &pool::Positions,
+    ranges: &Map<u32, (i128, i128)>,
+) -> bool {
+    /// Blend's factors have 7 decimals.
+    const FACTOR: i128 = 10_000_000;
+    /// Room for 18 of the feed and 18 of the token. With more of them no loan passes.
+    const DECIMALS: u32 = 36;
+    let mut sum = I256::from_i32(e, 0);
+    for (i, asset) in (0..).zip(reserves.iter()) {
+        let of = |m: &Map<u32, i128>| m.get(i).unwrap_or(0);
+        let (owes, has) = (of(&p.liabilities), of(&p.collateral));
+        if owes == 0 && has == 0 {
+            continue;
+        }
+        let r = c.get_reserve(&asset);
+        let mut net = has * r.data.b_rate / RATE * r.config.c_factor as i128 / FACTOR;
+        if owes > 0 {
+            let tokens = mul_div_up(owes, r.data.d_rate, RATE);
+            net -= mul_div_up(tokens, FACTOR, r.config.l_factor as i128);
+        }
+        let (low, high) = ranges.get_unchecked(i);
+        let price = if net > 0 { low } else { high };
+        // The feeds of two assets may count in different decimals.
+        let feed_decimals = Door::rule(e.clone(), asset).unwrap().feed_decimals;
+        let unit = I256::from_i32(e, 10).pow(DECIMALS - feed_decimals - r.config.decimals);
+        let value = I256::from_i128(e, net).mul(&I256::from_i128(e, price));
+        sum = sum.add(&value.mul(&unit));
+    }
+    sum >= I256::from_i32(e, 0)
+}
+
 /// Judges, opens, passes `call` on, closes and counts.
 fn forward(
     e: &Env,
@@ -307,11 +387,20 @@ fn forward(
     let brings = loan.is_none() && requests.iter().all(|r| BRINGS.contains(&r.request_type));
 
     let oracle = FeedClient::new(e, &cfg.oracle);
+    #[cfg(feature = "worst-price")]
+    let mut ranges = Map::new(e);
     for (i, asset) in (0..).zip(reserves.iter()) {
         if brings || bits & (1 << i) == 0 {
             continue;
         }
-        if let Err(why) = judge(e, &c.address, &oracle, &asset) {
+        let verdict = judge(e, &c.address, &oracle, &asset);
+        #[cfg(feature = "worst-price")]
+        let verdict = verdict.and_then(|()| {
+            let range = price_range(e, &c.address, &asset).ok_or(Why::CannotJudge)?;
+            ranges.set(i, range);
+            Ok(())
+        });
+        if let Err(why) = verdict {
             // The door stays closed. Blend still lets through what ends without
             // debt, so the price stops nobody who doesn't depend on it.
             if matches!(call(&c), Ok(Ok(_))) {
@@ -357,6 +446,12 @@ fn forward(
             let tokens = (debt * r.d_rate + taken * r.b_rate + RATE - 1) / RATE;
             count(e, asset, tokens)?;
         }
+    }
+    #[cfg(feature = "worst-price")]
+    if (0..reserves.len()).any(|i| counted(&before, &after, owed, i) != (0, 0))
+        && !covered(e, &c, &reserves, &after, &ranges)
+    {
+        panic_with_error!(e, WorstPrice::NotCovered);
     }
     Ok(Outcome::Done)
 }
