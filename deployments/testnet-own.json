@@ -1,15 +1,15 @@
 {
   "network": "testnet",
-  "made_at": "2026-12-28T13:16:28.161Z",
-  "issuer": "GBY7OL6SFZEUG6IVVLIECTUJSXUIHYUUK2QFEPA2M4IFPPYVNSTACS35",
-  "note": "Test tokens, worth nothing, and our own copy of Blend's factory and insurance fund. The key that made them was thrown away.",
+  "made_at": "2026-12-28T14:04:13.282Z",
+  "issuer": "GDITTLD4PFCSMNEKTCSMP3JYYDO4NBFD4TFTG2YZTUVSIBVSWEYZU6FC",
+  "note": "Test tokens, worth nothing, and our own copy of Blend's factory and insurance fund. The key that made them has no rights any more (weight 0 on the ledger).",
   "contracts": {
     "xlm": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
-    "usdc": "CDQ773FDZ7CMOSV7OP3TGCKNIPGFWK5IL3IWQ5OKJDQ3ATTDCIDGPSYB",
-    "blnd": "CBP57OOQ4ZNKJFE7YVP5LTU7TK5EX3SI5NU43SKUFYPGWXOI2XKMS6TC",
-    "pool_factory": "CCFPG2PNU5IHG5MATTHQBO7PMXCQ5M7DUKXTZWFMY45WQKKTNDHPT3CL",
-    "insurance_fund": "CA5Z6RVZGM2XLKWNHVKMZUYOQYGMIEJ2XTLGDVY7N7EEKJH6QMQWCBNH",
-    "insurance_shares": "CCZ54UAM6RWFZ7U42KQVP5HYJNJSAZDH2ANHWVLF5G45BNK7JUFFUR4K"
+    "usdc": "CADJ4A5GFHFBPF334L7UONG5H6WV6VBZLGXMBD5SXPXEC7C6RWWK36KL",
+    "blnd": "CAT7HVE6ICJPIVR57VKORHWM3BJLZUXWWCEJODRXARXHJEULRM5O3DJI",
+    "pool_factory": "CAJ7KRYFUN4FCBYLZERQVPS5DAPIIIGBPLVIQCTT75UX56VHBWDMFJHJ",
+    "insurance_fund": "CDDTCBRQEIV6D2HL22KHTTQ6JRQAHU54XG4VGW2U53O272CQBP4WZKIQ",
+    "insurance_shares": "CCYXGEKATWX3HXYWGNXG2ILXI4DDG2DMQXXLYRZDPSQT7YLJ35N4NPOB"
   },
   "insurance": {
     "shares": "10000",
@@ -21,31 +21,31 @@
   "transactions": [
     {
       "what": "issue sUSDC",
-      "hash": "b7156798f7a318ae45663c8472cd8ae46d10a01e5935bb118f44e9bb5cde090b"
+      "hash": "b2fa9cd0ec75394ab0ca704a13c896aed2a102862c6b0505ba993122346ea5a2"
     },
     {
       "what": "issue sBLND",
-      "hash": "141e3235f95a487c3124a1b60c72a76e4b54f826f45a36b34e820da133420c19"
+      "hash": "2d5e41fcd3c45096bbf0af14fc28c2ab4dff24c92a9700e3ea334bbf3d689a84"
     },
     {
       "what": "create the exchange pool for the insurance",
-      "hash": "dd4970c491491378537bcd499f5c89c2702a56e5e84717bd570a25c376d8d88b"
+      "hash": "39ed37cc59bf20e1799b4531be7d6ba0a70663b2018a9340b32d6313110d7ad2"
     },
     {
       "what": "put sBLND and sUSDC in, for 100 shares",
-      "hash": "0361d6f9aeb3b6ff5b0b72969d7c032753ca8406e8233339bb04c151cd87081b"
+      "hash": "998889246784f7c2982dba1ebb57394feb7c4152c4f5e985518580728e40f37e"
     },
     {
       "what": "create Blend's pool factory",
-      "hash": "571e478bb93351cd6c0759ff1949da820b6d6f87c696798216b43a17bb6ebf55"
+      "hash": "d89aa59c8e0f012b7a203d751e8f07cd52bebc2ef0929ebeacdf358deec9d886"
     },
     {
       "what": "create Blend's insurance fund",
-      "hash": "44f33eb50e00eb78185d3cad31f864c3ea64f24a2c25e8c4482af759f0494251"
+      "hash": "734ecdb0de8e7cb5b556ebbb04f9459a51f5abd29a5c144d427aff765648774f"
     },
     {
-      "what": "offer both test tokens for sale",
-      "hash": "72373fb8f4e14c12778b741a6868df9b0356dc2e47a51e63d9ed775f2cb66fd9"
+      "what": "offer both tokens for sale, lock the key",
+      "hash": "ed9f142b338c4e9361edad0a862c51003772a5fba6a52258fd4dc60c00cba117"
     }
   ]
 }

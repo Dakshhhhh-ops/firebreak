@@ -18,7 +18,7 @@ try {
   await menu.click();
   const routes = await page.locator("#all-pages a").evaluateAll(links => links.map(a => a.hash));
   assert.equal(new Set(routes).size, 11);
-  const experiments = ["#/risk", "#/resilience"];
+  const experiments = ["#/risk", "#/resilience", "#/open"]; // The menu lists none of these.
   routes.push(...experiments);
   await page.keyboard.press("Escape");
 

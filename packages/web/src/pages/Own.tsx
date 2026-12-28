@@ -81,7 +81,7 @@ function Yours() {
       <div className="section-head"><h2 id="own-shared">What is yours, and what is shared</h2></div>
       <div className="section-body">
         <p><strong>Yours alone:</strong> the pool, the lock, the price check and both price sources. No other visitor can disturb them by using this page.</p>
-        <p><strong>Shared by all visitors:</strong> the pretend dollar, the pretend token for the insurance, and our copy of Blend's pool factory and insurance fund. We made them once and threw their key away. So nobody can change them, we included.</p>
+        <p><strong>Shared by all visitors:</strong> the pretend dollar, the pretend token for the insurance, and our copy of Blend's pool factory and insurance fund. We made them once. Then the ledger took every right from the key that made them, so nobody can change them, we included. <a href={`https://stellar.expert/explorer/testnet/account/${shared!.issuer}`} target="_blank" rel="noreferrer">See the locked key</a></p>
         <p><strong>Your keys:</strong> made in this browser, kept in this browser, never sent anywhere. They work with pretend money only.</p>
       </div>
     </section>

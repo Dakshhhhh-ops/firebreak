@@ -1,6 +1,6 @@
 // Puts on the test network, once, what every visitor of the page "Open your own pool" shares: the pretend dollar, the pretend BLND, and Blend's pool factory with its insurance fund.
 //   node scripts/own-pool.ts        writes deployments/testnet-own.json
-// One new wallet makes all of it, and its key is thrown away at the end. So nobody, we included, can change it, print money or switch it off afterwards.
+// One new wallet makes all of it. At the end the ledger takes every right from its key (weight 0), and the key is thrown away. So nobody, we included, can change it, print money or switch it off afterwards.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Asset, Chain, Keypair, Operation, PASSPHRASE, TESTNET_BID, TransactionBuilder, deployOp, sha256, type Args, type Sent } from '../packages/sdk/src/index.ts';
@@ -38,17 +38,18 @@ const what = "create Blend's insurance fund", backstop = creationOf((await chain
 const pool_factory = await create("create Blend's pool factory", 'vendor/blend-v2/pool_factory.wasm', { pool_init_meta: { backstop, blnd_id: blnd, pool_hash: Buffer.from(sha256(wasm('vendor/blend-v2/pool.wasm')), 'hex') } });
 const insurance_fund = await create(what, 'vendor/blend-v2/backstop.wasm', { backstop_token: insurance_shares, emitter: maker, blnd_token: blnd, usdc_token: usdc, pool_factory, drop_list: [] });
 if (insurance_fund !== backstop) throw new Error(`the fund is ${insurance_fund}, but the factory was told ${backstop}`);
-await step('offer both test tokens for sale', () => chain.deliver(async () => {
+await step('offer both tokens for sale, lock the key', () => chain.deliver(async () => {
   const tx = new TransactionBuilder(await chain.server.getAccount(maker), { fee: String(TESTNET_BID), networkPassphrase: PASSPHRASE }).setTimeout(300);
   for (const selling of [USDC, BLND]) tx.addOperation(Operation.manageSellOffer({ selling, buying: Asset.native(), amount: FOR_SALE, price: PRICE[selling.code as keyof typeof PRICE] }));
+  tx.addOperation(Operation.setOptions({ masterWeight: 0, lowThreshold: 1, medThreshold: 1, highThreshold: 1 }));
   const ready = tx.build();
   ready.sign(key);
   return ready;
-}, 'manageSellOffer'));
+}, 'manageSellOffer, setOptions'));
 
 saveRecord({
   network: 'testnet', made_at: new Date().toISOString(), issuer: maker,
-  note: 'Test tokens, worth nothing, and our own copy of Blend\'s factory and insurance fund. The key that made them was thrown away.',
+  note: 'Test tokens, worth nothing, and our own copy of Blend\'s factory and insurance fund. The key that made them has no rights any more (weight 0 on the ledger).',
   contracts: { xlm: Asset.native().contractId(PASSPHRASE), usdc, blnd, pool_factory, insurance_fund, insurance_shares },
   /** What one pool needs, in the smallest unit of a share, and about how many tokens those shares cost. */
   insurance: { shares: String((100n * UNIT) / POOLS), needs: { sBLND: Number(NEEDS.sBLND), sUSDC: Number(NEEDS.sUSDC) } },
