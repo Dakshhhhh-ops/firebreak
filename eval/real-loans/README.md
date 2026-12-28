@@ -106,7 +106,7 @@ A program judges every new loan at Fixed v2.1 and BLNT Fixed with the same price
 
 It is not the live test on the branch `live-log`. That one counts the false alarms of our older emergency stop, price by price, and judges no loans.
 
-**One round.** It reads the public events of both pools and both price feeds from two public servers and puts the answers together, so what one server leaves out comes from the other. It starts two hours before the end of the last round. A loan that is in the log already, by the number the network gave its event, is not written again. If only one server answers and prices are missing in its answer, the round counts as failed.
+**One round.** It reads the public events of both pools and both price feeds from two public servers and puts the answers together, so what one server leaves out comes from the other. It starts two hours before the end of the last round. A loan that is in the log already, by the number the network gave its event, is not written again. If only one server answers and prices are missing in its answer, the round counts as failed. If no price is missing it counts, and the log says how many such rounds there were.
 
 **Failed rounds and gaps.** A failed round is written down with its reason, and the next one reads the same time again. The servers keep about 7 days. What nobody read by then stays in the list of gaps.
 

@@ -67,7 +67,9 @@ type Answered = Awaited<ReturnType<typeof fetchEvents>>;
 /** Asks both servers and puts their answers together, so that what one leaves out comes from the other. Fails if one is silent and the other's prices have holes: loans may be missing too. */
 export async function readBoth(back: number, ask: (back: number, server: string[]) => Promise<Answered> = fetchEvents): Promise<Answered & { servers: number }> {
   const all = await Promise.allSettled(SERVERS.map((s) => ask(back, [s]))), got = all.filter((x) => x.status === "fulfilled").map((x) => x.value);
-  if (!got.length) throw new Error(all.map((x, i) => `${new URL(SERVERS[i]).host}: ${(x as PromiseRejectedResult).reason?.message}`).join("; "));
+  const silent = all.flatMap((x, i) => (x.status === "rejected" ? [`${new URL(SERVERS[i]).host}: ${x.reason?.message}`] : [])).join("; ");
+  if (!got.length) throw new Error(silent);
+  if (silent) console.warn(silent);
   const events = [...new Map(got.flatMap((g) => g.events).map((e) => [e.id, e])).values()].sort((a, b) => (a.id < b.id ? -1 : 1));
   const from = Math.min(...got.map((g) => g.from)), last = Math.max(...got.map((g) => g.last));
   if (got.length < SERVERS.length) for (const feed of Object.keys(FEEDS)) {
@@ -102,7 +104,7 @@ export interface Tally { judged: number; allowed: number; refused: number; could
 export interface Part extends Tally { repaid_at_once: Tally; stayed_open: Tally }
 type LastLoan = Pick<LoanLine, "at" | "pool" | "asset" | "answer" | "judged" | "tx">;
 export interface LoanLog {
-  made_at: string; first_round_at: string; last_round_at: string; rounds: number; failed_rounds: { at: string; why: string }[]; longest_pause_minutes: number;
+  made_at: string; first_round_at: string; last_round_at: string; rounds: number; one_server_rounds: number; failed_rounds: { at: string; why: string }[]; longest_pause_minutes: number;
   /** Loans of this time were judged, except in the gaps. */
   covered_from: string; covered_until: string; gaps: Gap[];
   /** There is no sum of the two on purpose. */
@@ -128,7 +130,7 @@ export function count(lines: Line[], now = Date.now()): LoanLog | null {
   const both = (of: LoanLine[]) => ({ live: part(of.filter((l) => l.judged === "live")), read_back: part(of.filter((l) => l.judged === "read back")) });
   const times = rounds.map((r) => Date.parse(r.at)), newest = loans.at(-1);
   return {
-    made_at: new Date(now).toISOString(), first_round_at: rounds[0].at, last_round_at: last.at, rounds: rounds.length,
+    made_at: new Date(now).toISOString(), first_round_at: rounds[0].at, last_round_at: last.at, rounds: rounds.length, one_server_rounds: rounds.filter((r) => r.servers < SERVERS.length).length,
     failed_rounds: lines.filter((l) => l.type === "failed").sort(byTime).map(({ at, why }) => ({ at, why })), longest_pause_minutes: Math.round(Math.max(0, ...times.slice(1).map((t, i) => t - times[i])) / 60_000),
     covered_from: rounds.map((r) => r.from).sort()[0], covered_until: rounds.map((r) => r.until).sort().at(-1)!, gaps: gapsIn(lines),
     ...both(loans), pools: names.map((pool) => ({ pool, ...both(loans.filter((l) => l.pool === pool)) })),
@@ -148,7 +150,7 @@ export function page(s: LoanLog): string {
   return [
     "# Real loans, judged by the lock's price rule", "",
     `Every new loan at ${names.join(" and ")} on Stellar's main network, judged after it happened. Neither pool uses the lock, and the teams behind them had no part in this. What it does not show, and how it works: [eval/real-loans](${GITHUB}/eval/real-loans/README.md#the-public-log-of-new-loans).`, "",
-    `**${n(s.rounds)} rounds** from ${minute(s.first_round_at)} to ${minute(s.last_round_at)} UTC. ${n(s.failed_rounds.length)} more failed. The longest pause between two rounds was ${n(s.longest_pause_minutes)} minutes. They cover the loans from ${minute(s.covered_from)} to ${minute(s.covered_until)} UTC, ${s.gaps.length ? "except in the gaps below" : "without a gap"}.`, "",
+    `**${n(s.rounds)} rounds** from ${minute(s.first_round_at)} to ${minute(s.last_round_at)} UTC. In ${n(s.one_server_rounds)} of them only one of the two public servers answered. ${n(s.failed_rounds.length)} more failed. The longest pause between two rounds was ${n(s.longest_pause_minutes)} minutes. They cover the loans from ${minute(s.covered_from)} to ${minute(s.covered_until)} UTC, ${s.gaps.length ? "except in the gaps below" : "without a gap"}.`, "",
     "## Judged live, within 70 minutes of the loan", "", ...table("live"),
     "## Read back later", "", ...table("read_back"),
     "## Not allowed", "", ...(s.not_allowed.length ? s.not_allowed.map((l) => `- ${minute(l.at)}, ${l.pool}, ${l.asset}: ${l.answer === "refused" ? "refused" : "couldn't be judged"} (${l.reason}), ${l.judged}. [Transaction](${link(l.tx)})`) : ["None."]), "",

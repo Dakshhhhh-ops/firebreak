@@ -105,7 +105,7 @@ test("a server that answers half: the other one fills it in, and alone it isn't 
   assert.deepEqual([ids(both), last(both).type === "round" && (last(both) as { servers: number }).servers], [["a", "b"], 2]);
   assert.deepEqual([alone.length, last(alone).type], [1, "failed"]);
   assert.match((last(alone) as { why: string }).why, /prices are missing/);
-  assert.deepEqual([ids(whole), last(whole).type], [["a", "b"], "round"]);
+  assert.deepEqual([ids(whole), last(whole).type, count(whole)!.one_server_rounds, count(both)!.one_server_rounds], [["a", "b"], "round", 1, 0]);
   // One that stops early doesn't end the other's round either, and a ledger nobody has read whole waits for the next round.
   const early = await round([], "test", () => minutes(240), (back) => readBoth(back, (b, [s]) => server(events, s === SERVERS[0] ? 210 : 240)(b)));
   assert.deepEqual(ids(early), ["a", "b"]);
