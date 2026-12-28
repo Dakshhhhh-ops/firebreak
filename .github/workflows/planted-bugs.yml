@@ -1,0 +1,83 @@
+name: planted-bugs
+# Puts every mistake that cargo-mutants can think of into the contracts, one at a time, and checks that a test notices it.
+# What it means and the results: eval/planted-bugs/README.md. Which contracts, in how many parts: scripts/planted-bugs/runs.json
+# Each part keeps its own result. If a run stops, `gh run rerun <id> --failed` does the parts that are missing.
+on:
+  workflow_dispatch:
+  push:
+    branches: [planted-bugs]
+    paths: [scripts/planted-bugs/runs.json]
+permissions:
+  contents: read
+concurrency:
+  group: planted-bugs
+  cancel-in-progress: true
+jobs:
+  parts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      list: ${{ steps.list.outputs.list }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+      - id: list
+        run: echo "list=$(node scripts/planted-bugs/count.ts parts)" >> "$GITHUB_OUTPUT"
+  plant:
+    needs: parts
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        include: ${{ fromJSON(needs.parts.outputs.list) }}
+    name: ${{ matrix.target }} ${{ matrix.part }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      CARGO_PROFILE_DEV_OPT_LEVEL: 2 # the tests interpret contract files, which is slow without
+      CARGO_INCREMENTAL: 1
+      # The same random calls for every mistake, so that a second run gives the same answers.
+      PROPTEST_RNG_SEED: 28122026
+      PROPTEST_DISABLE_FAILURE_PERSISTENCE: 1
+      PROPTEST_MAX_SHRINK_ITERS: 0
+      OUT: ${{ runner.temp }}/mutants.out
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: planted-bugs
+      - name: The tools, by hash
+        run: |
+          get() { curl -fsSL "$1" -o tool.tgz && echo "$2  tool.tgz" | sha256sum -c && tar -xzf tool.tgz -C ~/.cargo/bin && rm tool.tgz; }
+          get https://github.com/sourcefrog/cargo-mutants/releases/download/v27.1.0/cargo-mutants-x86_64-unknown-linux-gnu.tar.gz dfe6dc37d0342c891d2829b5a695aa57c2d0edecef7e7d0399a30cc6e206411e
+          get https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-0.9.154/cargo-nextest-0.9.154-x86_64-unknown-linux-gnu.tar.gz 4168dffaa1d41dd9490c7027e4f59fe654d0a139cebcc96bf418d42c7c4b0e31
+          cargo mutants --version && cargo nextest --version
+      # Exit code 2: a mistake was missed. 3: the tests hung with one. Both are results. Anything else means that the run broke.
+      - name: Plant them
+        run: |
+          code=0
+          cargo mutants ${{ matrix.args }} --shard ${{ matrix.part }}/${{ matrix.parts }} --in-place --no-shuffle \
+            --test-tool nextest --timeout-multiplier 4 --minimum-test-timeout 180 -C=--locked -o "$RUNNER_TEMP" \
+            --caught --unviable || code=$?
+          case $code in 0|2|3) ;; *) exit $code ;; esac
+          git --no-pager diff --stat --exit-code # every mistake is out again
+          node scripts/planted-bugs/count.ts part ${{ matrix.target }} ${{ matrix.part }} "$OUT" > part.jsonl
+          grep -c '"noticed"' part.jsonl | sed 's/$/ noticed/' >> "$GITHUB_STEP_SUMMARY"
+          grep -E '"(missed|hung)"' part.jsonl >> "$GITHUB_STEP_SUMMARY" || true
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ${{ matrix.target }}-${{ matrix.part }}
+          path: |
+            part.jsonl
+            ${{ env.OUT }}
+          overwrite: true
