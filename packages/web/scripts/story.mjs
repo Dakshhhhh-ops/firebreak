@@ -70,7 +70,9 @@ try {
   await action("Pause dry run").click();
   assert.equal(await action("Play steps").count(),1);
   await page.goto(base + "#/overview");
-  await page.getByRole("link", {name:"Play the recorded attack"}).click();
+  await page.getByRole("link", {name:"attack a copy of a real pool"}).click();
+  await page.getByRole("button", {name:"Fake the price"}).waitFor();
+  await page.goto(base + "#/replay/play");
   await page.locator("#delay").waitFor();
   // It plays by itself until all six answers are there.
   await page.locator(".duel .tag").nth(5).waitFor({ timeout: 60_000 });

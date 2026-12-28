@@ -23,7 +23,7 @@ An adapter only passes a price on. Another 94 contracts are asleep: nobody paid 
 - **None of them is a customer.** None of them asked us. A contract isn't a project either: four of the codes run on 7 contracts each.
 - **One company isn't a mistake.** Many have limits of their own. Words such as `deviation`, `tolerance` or `circuit` stand in the code of 87, or of an adapter they use. Names prove nothing, though.
 - **Our lock as it is fits pools on Blend's or BLNT's code,** and nobody else.
-- **Our price rule fits more.** Any contract can ask it with one call, `check`, before it uses a price. [In a test, a toy contract that is no pool](../experiments/firebreak-native/tests/not_a_pool.rs) does that, and refuses at 100 times the price and when the feed is silent. A vault, an exchange or a token sale could do the same, if its own code makes the call, it runs its own copy of the rule, and its main price comes from a feed like Reflector's. 72 of the 116 read Reflector. No project does this today.
+- **Our price rule fits more.** Any contract can ask it with one call, `check`, before it uses a price. [In a test, a toy contract that is no pool](../experiments/firebreak-native/tests/not_a_pool.rs) does that, and refuses at 100 times the price and when the feed is silent. A vault, an exchange or a token sale could do the same, if its own code makes the call, it runs its own copy of the rule, and its main price comes from a feed like Reflector's. 72 of the 116 read Reflector. We know of no project that does this today.
 
 ## How we counted
 

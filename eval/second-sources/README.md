@@ -1,10 +1,10 @@
 # Second price sources for XLM, USDC and EURC
 
-**[The price door](../../docs/DOOR.md) lends only if a second price source agrees with the feed that the pool reads. For XLM, USDC and EURC we found two on Stellar's main network that it can read as they are: RedStone and Chainlink.** With either of them it would have allowed all 910 real requests that Fixed v2.1 and BLNT Fixed had from 17 to 27 December 2026 ([how we tried them](#how-we-tried-them)).
+**[The lock](../../docs/DOOR.md) lends only if a second price source agrees with the feed that the pool reads. For XLM, USDC and EURC we found two on Stellar's main network that it can read as they are: RedStone and Chainlink.** With either of them it would have allowed all 910 real requests that Fixed v2.1 and BLNT Fixed had from 17 to 27 December 2026 ([how we tried them](#how-we-tried-them)).
 
 This page is for somebody who runs a pool with these three assets. Those two pools have no others, and they are [the only ones on Blend and its forks that lend today](../../packages/census/demand/demand-2026-12-28.md).
 
-**The door alone can't go in there,** because their admin can only set the status (read at ledger 66,221,967, 27 December 2026, 19:55 UTC). [With a small contract in between](../../docs/DOOR.md#a-pool-whose-admin-can-only-set-the-status) it can, for new loans. And nobody asked us for this page. The pools, RedStone and Chainlink had no part in it.
+**The lock alone can't go in there,** because their admin can only set the status (read at ledger 66,221,967, 27 December 2026, 19:55 UTC). [With a small contract in between](../../docs/DOOR.md#a-pool-whose-admin-can-only-set-the-status) it can, for new loans. And nobody asked us for this page. The pools, RedStone and Chainlink had no part in it.
 
 ## The two sources
 
@@ -32,7 +32,7 @@ Reflector's feed of Stellar's own exchange (`CALI2BYU2JE6WVRUFYTS6MSBNEHGJ35P4AV
 | RedStone's price counts for | 30 minutes | 30 minutes | 13 hours |
 | Chainlink's price counts for | 6 hours | 25 hours | 25 hours |
 
-[`policies.json`](policies.json) has the whole policies, as the engine's `set_policy` takes them. Take both sources for each asset. The door's ceiling per hour isn't in there, because only the owner can choose that.
+[`policies.json`](policies.json) has the whole policies, as the engine's `set_policy` takes them. Take both sources for each asset. The lock's ceiling per hour isn't in there, because only the owner can choose that.
 
 - **XLM really jumps.** In 13 months the pools' feed had it [up to 9.9% from its median](../fixed-v2.1-example.md#results-on-the-recorded-rounds), and we found no wrong price among them. A limit on jumps would have stopped honest people in those moments. So for XLM the second price alone decides (`require_ref` on).
 - **USDC and EURC hardly move, and these pools count them at 95%,** as collateral and as debt. So two prices that are wrong together pay for an attack from 10.8% on. With XLM's 6.9% for each of the two that would be possible, with 2.88% it isn't.
@@ -44,7 +44,7 @@ Reflector's feed of Stellar's own exchange (`CALI2BYU2JE6WVRUFYTS6MSBNEHGJ35P4AV
 |---|---|---|
 | RedStone alone | After 30 minutes nobody in debt can borrow or take collateral out, for EURC after 13 hours | Has to make the feed and RedStone wrong |
 | Chainlink alone | The same after 6 hours for XLM and 25 for the others. For XLM this happened 0.6% of the time in three months, because the price hardly moved | Has to make the feed and Chainlink wrong |
-| Both, as we propose | The other one keeps the door open | Can choose the weaker one, because one that agrees is enough |
+| Both, as we propose | The other one keeps the lock open | Can choose the weaker one, because one that agrees is enough |
 
 Paying back, and leaving without a debt, works in every case.
 
@@ -52,9 +52,9 @@ For a borrower the second source costs little. In our test a loan with three ass
 
 ## What is weak about it
 
-- **If the feed and one second source are wrong together, the door lends.** In our test both climb by 10% a round, the most that Reflector lets a price move since 22 December 2026, by its public code. We don't know if that limit is on at every feed. The door then paid a loan worth more than its collateral from the fourth round on. After that only its ceiling per hour is left, and two hours later the same amount goes out again. If the feed climbs alone, the door refused all 69 rounds, and the same pool without it paid from the fourth round on, after 20 minutes ([both tests](#a-feed-that-climbs-and-two-that-climb-together)).
+- **If the feed and one second source are wrong together, the lock lends.** In our test both climb by 10% a round, the most that Reflector lets a price move since 22 December 2026, by its public code. We don't know if that limit is on at every feed. The lock then paid a loan worth more than its collateral from the fourth round on. After that only its ceiling per hour is left, and two hours later the same amount goes out again. If the feed climbs alone, the lock refused all 69 rounds, and the same pool without it paid from the fourth round on, after 20 minutes ([both tests](#a-feed-that-climbs-and-two-that-climb-together)).
 - **RedStone's prices are this fresh only since 9 November 2026.** Before that it wrote USDC only when the price moved, or after 12 hours. With RedStone alone and these numbers, loans with USDC would have been closed at 13,159 of 27,619 rounds since 22 September. It changed one setting, and it can change it again without asking anybody. That is another reason to take both sources. Even with both, XLM had no second price at 39 rounds, the last on 1 November.
-- **All three most likely read the same large exchanges.** That is our guess, we could not check it. A false price there could reach the feed and both sources. Then only the door's ceiling is left.
+- **All three most likely read the same large exchanges.** That is our guess, we could not check it. A false price there could reach the feed and both sources. Then only the lock's ceiling is left.
 - **These are prices of USDC and EURC in general, not of the tokens on Stellar.** If only Stellar's USDC lost its value, none of the three would show it.
 - **An old price may be the last one of a source that broke.** For EURC you would only know after 13 hours, with Chainlink alone after 25.
 - **You trust more people.** Whoever holds the signatures above can make a source say anything. That alone gets no false loan through, because the feed has to be wrong in the same way. But if it is your only second source, it can stop all loans.
@@ -83,7 +83,7 @@ These are the 842 loans of the two pools in [our count of ten days](../real-loan
 | RedStone alone | 910 | 910 | 0 | 0 | 170 | 170 |
 | Chainlink alone | 910 | 910 | 0 | 0 | 170 | 170 |
 
-The other 740 are flash loans that were paid back in the same transaction. The door lets those pass at any price, so only the 170 needed its yes: 139 on Fixed v2.1 and 31 on BLNT Fixed.
+The other 740 are flash loans that were paid back in the same transaction. The lock lets those pass at any price, so only the 170 needed its yes: 139 on Fixed v2.1 and 31 on BLNT Fixed.
 
 Nothing was refused, so there is no false alarm to explain. But no request met a strange price either:
 
@@ -112,7 +112,7 @@ Ten quiet days say little. So we asked the same at every round of the pools' fee
 | Chainlink alone | EURC | 27,619 | 27,613 | 0 | 0 | 6 |
 
 - **No price was refused in the 27,619 rounds of any asset.** We took every one of these prices for honest. The reasons: we know of no false price on this feed in that time, and none was further from RedStone's newest price than 4.544% (XLM), 0.241% (USDC) or 1.592% (EURC). That is no independent proof. A small wrong price inside these limits would look the same.
-- **"No second price" means closed.** The door lends nothing then, to nobody. With RedStone alone, USDC would have been closed for 13,159 rounds, almost half of the time.
+- **"No second price" means closed.** The lock lends nothing then, to nobody. With RedStone alone, USDC would have been closed for 13,159 rounds, almost half of the time.
 - **That was before RedStone changed its settings** on [9 November 2026](https://github.com/redstone-finance/redstone-oracles-monorepo/commit/4a5d818554ec6def902777f204decf5817e9195a). Until then it wrote USDC only when the price moved, or twice a day. Now it writes at least every five minutes. In the 13,700 rounds since 10 November, RedStone alone and both together left no round without a second price, and Chainlink alone four, all for XLM. **It can change them again,** and it needn't ask any pool.
 
 ## How fresh and how close
@@ -149,18 +149,18 @@ All of this holds only while the second price itself is right. If it is wrong to
 
 ## A feed that climbs, and two that climb together
 
-Since [22 December 2026](https://github.com/reflector-network/reflector-node/commit/cb138a3c942c1a431ebc69c04d53ec382b9cdb31) Reflector, by its public code, moves a published price by at most 10% per round of five minutes. We don't know if that limit is on at every feed. February's false price, 101 times the real one, would now take 49 rounds. **But an attacker needn't go that far.** In a pool without the door, a loan is worth more than its collateral after 2 to 4 rounds, which is 10 to 20 minutes.
+Since [22 December 2026](https://github.com/reflector-network/reflector-node/commit/cb138a3c942c1a431ebc69c04d53ec382b9cdb31) Reflector, by its public code, moves a published price by at most 10% per round of five minutes. We don't know if that limit is on at every feed. February's false price, 101 times the real one, would now take 49 rounds. **But an attacker needn't go that far.** In a pool without the lock, a loan is worth more than its collateral after 2 to 4 rounds, which is 10 to 20 minutes.
 
 The test lets the feed climb by 10% a round for 49 rounds, then stand still for 20 more, so that the false price is the feed's own median. In every round somebody asks for a loan worth 1% more than its collateral.
 
-| Who is wrong | Asset, and its second prices | Pool without the door | The same pool with the door |
+| Who is wrong | Asset, and its second prices | Pool without the lock | The same pool with the lock |
 |---|---|---|---|
 | The feed | USTRY: RedStone, the issuer's feed, or both | pays from round 2 on | refuses all 69 rounds |
 | The feed | XLM: RedStone and Chainlink | pays from round 4 on | refuses all 69 rounds |
 | **The feed and one second price, together** | USTRY: RedStone climbs, the issuer's feed stays honest | pays from round 2 on | **pays from round 58 on, up to the hourly ceiling** |
 | **The feed and one second price, together** | XLM: RedStone climbs, Chainlink stays honest | pays from round 4 on | **pays from round 4 on, up to the hourly ceiling** |
 
-**So a feed and one second price that climb together get through, and then only the ceiling is left.** In the test it is 50,000 USDC an hour, 5% of what the pool holds. The door paid that much, refused the next loan of that hour (`OverCeiling`), and two hours later paid the same again. That goes on until somebody notices. For USTRY it takes 58 rounds because there the feed's own median has to be normal too (`require_ref` off).
+**So a feed and one second price that climb together get through, and then only the ceiling is left.** In the test it is 50,000 USDC an hour, 5% of what the pool holds. The lock paid that much, refused the next loan of that hour (`OverCeiling`), and two hours later paid the same again. That goes on until somebody notices. For USTRY it takes 58 rounds because there the feed's own median has to be normal too (`require_ref` off).
 
 ```sh
 cargo test --locked -p firebreak-replay-lab --test second_sources climb -- --nocapture
@@ -170,20 +170,20 @@ The code of Blend's pool and of all price contracts is the one on the main netwo
 
 ## The token of February
 
-On 22 February 2026 the feed said 106.74 dollars for USTRY, at two rounds in a row. The real price was about 1.06, and [somebody borrowed $10.87 million](../../docs/DETAILS.md#the-incident-22-feb-2026-utc). Which second price could the door have asked that night?
+On 22 February 2026 the feed said 106.74 dollars for USTRY, at two rounds in a row. The real price was about 1.06, and [somebody borrowed $10.87 million](../../docs/DETAILS.md#the-incident-22-feb-2026-utc). Which second price could the lock have asked that night?
 
 | Second price | At the first false round, 00:15:22 UTC | Form the engine reads | Counts for |
 |---|---|---|---|
 | The feed we attribute to the token's issuer, Etherfuse: `CBWUSO5XZICR4FPKAQ4YDIYNZ2T26QMKUHWOSMPMWTXHFP3SJTAXGNCK` | 1.05792, [12 seconds old](https://stellar.expert/explorer/public/tx/21ef2be91ae24703ec92fb0c56896e6cf4f1655e7362b89d04c28312be94c379) | Yes | 10 minutes. The contract itself gives out nothing older |
 | RedStone | 1.057861, [15.3 hours old](https://stellar.expert/explorer/public/tx/6433659d5c22e5156afffbc507ea540a96765bb23df2454a0bb34090fdce2b87) | Not then. Since 12 May 2026 it is | 13 hours. In February it wrote once a day, so it would have needed 25 |
 
-With the issuer's feed, the door would have refused both false rounds, 00:15 and 00:20, and lent again at 00:25. Three things belong to that result:
+With the issuer's feed, the lock would have refused both false rounds, 00:15 and 00:20, and lent again at 00:25. Three things belong to that result:
 
-- **We chose this source after the event.** Nobody had it in a policy that night, and the door didn't exist.
+- **We chose this source after the event.** Nobody had it in a policy that night, and the lock didn't exist.
 - **A single key writes it, and can replace its code** (account `GDH3FRHOOWXYXEASH43N2VOVFOPJSVJF3EQFSLBLJYFPHOUAF4N4AETH`, read on 27 December 2026). We attribute it to Etherfuse because that account is also the admin of [Etherfuse's Blend pool](../etherfuse-example.md), and because Etherfuse publishes [the code for such a feed](https://github.com/etherfuse/reflector-contract). Its page doesn't name this address.
 - **RedStone and that feed count as one origin, not two.** In all 6 pairs we could compare, RedStone's price was the issuer's number, to 0.0001%. If the issuer is wrong, both are.
 
-Would the door have been a burden in the other months? Every round from 24 November 2025 to 21 December 2026, 112,630 of them, with the issuer's feed as the second price:
+Would the lock have been a burden in the other months? Every round from 24 November 2025 to 21 December 2026, 112,630 of them, with the issuer's feed as the second price:
 
 | Rounds | Allowed | Refused | No second price | Too little history |
 |---|---|---|---|---|
@@ -191,7 +191,7 @@ Would the door have been a burden in the other months? Every round from 24 Novem
 
 - **The two refused rounds are the two false ones.** Here "honest" means every other round. The furthest of those from the issuer's price was 1.22% off, half of them less than 0.101%.
 - **The 84 rounds without an answer are 7 hours without new loans.** Most of them were on 20 and 21 February, when the issuer's feed was silent for 6.5 hours.
-- **The 13 months have one attack in them.** This says how the door treats honest people, and little about how it treats attackers.
+- **The 13 months have one attack in them.** This says how the lock treats honest people, and little about how it treats attackers.
 
 RedStone's price of USTRY is up to 12 hours old today (longest gap in the last week: 43,220 seconds). A pool that has only RedStone for it needs `max_age` of 13 hours, 46,800 seconds. The token gained 2.6% in the ten months since February, so for honest borrowers a price of this age is close enough. But if RedStone breaks, its last price still counts for up to 13 hours.
 
@@ -203,9 +203,9 @@ cargo test --locked -p firebreak-replay-lab --test second_sources februarys_nigh
 
 ## A new pool
 
-The two pools above can use it only for new loans. A new pool can start with the full lock. [`examples/new-pool.json`](../../examples/new-pool.json) has these three assets with RedStone, Chainlink and the numbers above, and `node scripts/new-pool.ts --plan` lists the calls ([how](../../docs/DOOR.md#open-a-pool-with-the-door)). To take one source only, delete the other from the file.
+The two pools above can use it only for new loans. A new pool can start with the full lock. [`examples/new-pool.json`](../../examples/new-pool.json) has these three assets with RedStone, Chainlink and the numbers above, and `node scripts/new-pool.ts --plan` lists the calls ([how](../../docs/DOOR.md#open-a-pool-with-the-lock)). To take one source only, delete the other from the file.
 
-That pool reads Reflector's feed of Stellar's own exchange, because Blend can ask that one directly, and RedStone and Chainlink as second prices, with the limits above. At 13,675 of the 13,691 rounds of that feed from 10 November to 27 December 2026, and with RedStone alone, the door would have allowed each of the three. At the other 16 the feed had missed rounds before, and the file asks for 18 of the 19 earlier prices (`min_history`). With 9, as in the policies above, it would have been all of them. With Chainlink as well it closes no more often, because one that agrees is enough. The furthest from RedStone was XLM with 5.08%, on a limit of 6.9%. That feed counts in USDC and always says 1 for it. So for USDC the door compares RedStone's price with 1, and stops loans if it is more than 2.88% away.
+That pool reads Reflector's feed of Stellar's own exchange, because Blend can ask that one directly, and RedStone and Chainlink as second prices, with the limits above. At 13,675 of the 13,691 rounds of that feed from 10 November to 27 December 2026, and with RedStone alone, the lock would have allowed each of the three. At the other 16 the feed had missed rounds before, and the file asks for 18 of the 19 earlier prices (`min_history`). With 9, as in the policies above, it would have been all of them. With Chainlink as well it closes no more often, because one that agrees is enough. The furthest from RedStone was XLM with 5.08%, on a limit of 6.9%. That feed counts in USDC and always says 1 for it. So for USDC the lock compares RedStone's price with 1, and stops loans if it is more than 2.88% away.
 
 If XLM's own median had to be normal too, three rounds on 4 December would have been refused. RedStone agreed with the feed at those rounds, so we take them for real moves. That is why the second price decides alone for XLM.
 
@@ -215,17 +215,17 @@ If XLM's own median had to be normal too, three rounds on 4 December would have 
 - **RedStone's prices** come from the signed payloads in the calls of its three accounts. Three signers each give a price, and its contract stores the middle one if it is newer than the last. We compared all 3,815 prices from 20 to 27 December with the events of that contract. All were there. `fetch.py compare` does it again for the last seven days, the time that public servers keep events.
 - **Chainlink's prices** are all rounds that its contract on Stellar keeps.
 - **USTRY's prices** are the same two feeds as in [the study](../README.md), from `crates/backfill/data`. RedStone's are in `redstone-ustry.csv`, each with its transaction.
-- **The judge** is the site's `decide.ts` with the door's own steps around it. No request is judged with a price from its own ledger or a later one. The pools' price contract is worked out from its rule: the newest round, not older than 15 minutes, no step above 60% for XLM or 20% for the others.
-- **The contracts themselves** ran too. `crates/replay-lab/tests/second_sources.rs` puts our built engine and door in front of the code and data of all price contracts, copied to `contracts.json` at ledger 66,222,160 (27 December 2026, 20:11 UTC). Real prices pass with each source alone and with both. A feed price that is 19% off is refused, and without the door the same pool lends at it. A second price that is too old counts for nothing. The pool in that test is our own, and the money in it is made up. `cargo test --locked -p firebreak-replay-lab --test second_sources` runs it again.
+- **The judge** is the site's `decide.ts` with the lock's own steps around it. No request is judged with a price from its own ledger or a later one. The pools' price contract is worked out from its rule: the newest round, not older than 15 minutes, no step above 60% for XLM or 20% for the others.
+- **The contracts themselves** ran too. `crates/replay-lab/tests/second_sources.rs` puts our built engine and lock in front of the code and data of all price contracts, copied to `contracts.json` at ledger 66,222,160 (27 December 2026, 20:11 UTC). Real prices pass with each source alone and with both. A feed price that is 19% off is refused, and without the lock the same pool lends at it. A second price that is too old counts for nothing. The pool in that test is our own, and the money in it is made up. `cargo test --locked -p firebreak-replay-lab --test second_sources` runs it again.
 
 `fetch.py` read all of it from public servers. It needs no key and sends nothing.
 
 ## Limits
 
-- Ten days of requests and three months of prices, and no attack in either. This shows what the door costs honest people, not that it stops anybody.
-- The door's ceiling per hour isn't in the counts. [What that would have refused](../real-loans/README.md#a-limit-per-hour) is a separate one.
-- Liquidations aren't in here. The two pools had seven in those days ([the list](../real-loans/liquidations.csv)). Five paid the debt back at once and would not have asked the door. Two, on BLNT Fixed, kept it. We didn't judge those two, but all three prices passed at every round of those days.
+- Ten days of requests and three months of prices, and no attack in either. This shows what the lock costs honest people, not that it stops anybody.
+- The lock's ceiling per hour isn't in the counts. [What that would have refused](../real-loans/README.md#a-limit-per-hour) is a separate one.
+- Liquidations aren't in here. The two pools had seven in those days ([the list](../real-loans/liquidations.csv)). Five paid the debt back at once and would not have asked the lock. Two, on BLNT Fixed, kept it. We didn't judge those two, but all three prices passed at every round of those days.
 - We judged when a round of the feed came in and when a request came. A source can be too old in between.
 - That a source stands still at the worst moment and somebody moves the feed as well has not happened in this data. The table above only says what it could have cost.
-- BLNT Fixed runs a fork's pool code. These counts say nothing about that code. [The door has since run on a copy of it](../../docs/DOOR.md#costs-and-checks).
+- BLNT Fixed runs a fork's pool code. These counts say nothing about that code. [The lock has since run on a copy of it](../../docs/DOOR.md#costs-and-checks).
 - `contracts.json` holds the compiled contracts of others for that test, under their own licenses, not ours. RedStone and Chainlink: Business Source License 1.1 (`LICENSE-redstone.txt`, `LICENSE-chainlink.txt`). Reflector's feed, the issuer's copy of it and the pools' price contract: MIT (`LICENSE-mit.txt`).
