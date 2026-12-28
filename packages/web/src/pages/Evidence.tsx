@@ -1,3 +1,4 @@
+import { PageHead } from "../PageHead";
 import { useEffect, useState } from "react";
 import resultsJson from "../generated/results.json";
 import etherfuseJson from "../generated/etherfuse.json";
@@ -20,14 +21,14 @@ export function Evidence({ arg }: { arg: string }) {
   // "#/evidence/prepared" opens at that section.
   useEffect(() => { document.getElementById(arg)?.scrollIntoView(); }, [arg]);
   return <>
-    <header className="page-head">
+    <PageHead tool="evidence">
       <h1>Where the rule works, and where it fails</h1>
       <p className="lede">
         It is easy to build a detector for an attack you have already read about. So we fixed the thresholds using only prices from before {results ? date(results.holdout.first_ts) : "the attack"},
         then ran them on everything that came after.
       </p>
       {thresholds && <p className="bias"><strong>What this can't rule out.</strong> From the thresholds file, written before the test: {thresholds.known_bias}</p>}
-    </header>
+    </PageHead>
     {results ? <><FalseAlarms r={results} /><Attacks r={results} /></> : <Missing file="eval/results.json">The evaluation has not been run.</Missing>}
     <Prepared />
     {reference && <SecondPrice r={reference} />}

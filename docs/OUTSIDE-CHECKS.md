@@ -1,8 +1,8 @@
 # What tools made by others say about our code
 
-Our tests, reviews and attacks are our own work. So since 27 December 2026 five tools written by other people look at the code too, on GitHub's machines. A run fails when a tool finds something that has no answer on this page. [The last full run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52221141181), [all runs](https://github.com/Dakshhhhh-ops/firebreak/actions/workflows/outside-checks.yml): if you are signed in to GitHub, you can download the raw results there.
+Our tests, reviews and attacks are our own work. So since 27 December 2026 five tools written by other people look at the code too, on GitHub's machines. A run fails when a tool finds something that has no answer on this page. [The integration scan](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52285531810), [all runs](https://github.com/Dakshhhhh-ops/firebreak/actions/workflows/outside-checks.yml): if you are signed in to GitHub, you can download the raw results there.
 
-**Last full run: 28 December 2026.** It read the contracts as they stand at commit [`b50ba69`](https://github.com/Dakshhhhh-ops/firebreak/tree/b50ba69f5ad888dc9690042f2c0cd03f04f308b7/contracts): version 2 of the price door, the switch, and all the others. [Each file by its hash](#the-code-that-was-read). When one of them changes, [our tests](../.github/workflows/ci.yml) fail until the tools have read it again. We added that because the run before this one was older than version 2 and the switch, and for some hours this page did not say so.
+**Scanner evidence for 28 December 2026.** The [integration revision](https://github.com/Dakshhhhh-ops/firebreak/tree/e067994) covers the default V2 contract and a separately scanned opt-in candidate. The first run flagged differences from the previous register. The rows below document the reviewed artifacts. [Each file by its hash](#the-code-that-was-read). When one of them changes, [our tests](../.github/workflows/ci.yml) fail until the tools have read it again. We added that because the run before this one was older than version 2 and the switch, and for some hours this page did not say so.
 
 **A tool is no audit.** It looks for kinds of mistakes that are known already. It can't tell whether our rule is a good rule, or whether the plan behind it holds. Nobody outside has audited Firebreak.
 
@@ -12,9 +12,9 @@ Our tests, reviews and attacks are our own work. So since 27 December 2026 five 
 | [cargo audit](https://rustsec.org) 0.23.0, a public list of holes in Rust packages | All packages that our Rust programs and tests are built from | 5 | 1 | 4 |
 | [cargo deny](https://github.com/EmbarkStudios/cargo-deny) 0.22.3, licences and origin | The same packages, against [our list](../deny.toml) | 0 | 0 | 0 |
 | [npm audit](https://docs.npmjs.com/cli/commands/npm-audit) 10.9.9, a public list of holes in JavaScript packages | What our two libraries, the website, the pool census, the example for apps and the test with ten simulated visitors install | 16 | 13 | 3 |
-| [CodeQL](https://codeql.github.com) 2.27.7, by GitHub | All our TypeScript, JavaScript, Python and Rust, and the GitHub workflows | 23 | 3 | 20 |
+| [CodeQL](https://codeql.github.com) 2.27.7, by GitHub | All our TypeScript, JavaScript, Python and Rust, and the GitHub workflows | 23 | 8 | 15 |
 
-That is 190 different findings, because Scout reports 7 places twice: 17 fixed, 173 left. A hole in a JavaScript package counts once for each of our own packages that installs it.
+That is 190 different findings, because Scout reports 7 places twice: 22 fixed, 168 left. A hole in a JavaScript package counts once for each of our own packages that installs it.
 
 We found no fault in the contracts on the test network among these, and changed nothing in them. That is our own reading of every finding. Nobody outside has confirmed it. Where a tool was right and it matters:
 
@@ -32,6 +32,8 @@ We found no fault in the contracts on the test network among these, and changed 
 | [6746](https://github.com/advisories/GHSA-6746-99mh-37fc), [26pv](https://github.com/advisories/GHSA-26pv-57r2-4g6r), [rfgr](https://github.com/advisories/GHSA-rfgr-cjwv-66j6), [mc5p](https://github.com/advisories/GHSA-mc5p-3gj7-h877), [w5hq](https://github.com/advisories/GHSA-w5hq-g745-h8pq), [528h](https://github.com/advisories/GHSA-528h-pc64-c93x), [hqr4](https://github.com/advisories/GHSA-hqr4-qq8f-hg3x), [mjw6](https://github.com/advisories/GHSA-mjw6-4jj6-33hc), [mrhx](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5), npm audit | `axios`, `semver`, `es-toolkit`, `uuid`, `stream-json` and `zod`. They come with Stellar's library and with the wallet kit, for wallets that our site doesn't offer | New versions in the website, the census and the example. The built site is the same as before, byte for byte, so none of them was in it |
 | `actions/unpinned-tag`, 2 times, CodeQL | A helper in our test runs was named by a version that its author can move | All helpers in all workflows are named by the hash of their code |
 | `js/incomplete-sanitization`, CodeQL | A pool name with a backslash and a bar could break out of its cell in the census report | Both are escaped, with a test |
+
+The [integration review](READINESS-REVIEW.md) addressed five additional CodeQL reports. The visitor checker compares origins, the two mutation paths live under the checkout, and two record writers now serialize updates. The previous register remains available at the base revision.
 
 ## Scout: findings that stay
 
@@ -75,14 +77,14 @@ All 28 come from one rule, `integer_overflow_or_underflow`: a sum could get too 
 | Kind, and how many | Lines | Why it can't be reached |
 |---|---|---|
 | Counting the entries of a list, 7 | `core/decide.rs` 143, 178; `policy/evidence.rs` 56, 57, 159, 170, 189 | Every list has a fixed end: 20 prices, 4 second price sources, 700 bytes |
-| Taking one number from another, 7 | `core/math.rs` 17, 30, 45, 47; `door` 210, 250, 252 | The line before has checked which one is larger, or neither is below zero. Then the difference always fits |
-| Halving, and rounding up, 2 | `core/math.rs` 19; `door` 231 | The result is never above a number that was there before |
-| No sum at all, 2 | `core/math.rs` 14; `door` 341 | One asks whether a number is odd, the other compares bits |
-| The place of an asset in a row of 32 bits, 2 | `door` 200, 225 | Blend allows [30 assets](https://github.com/blend-capital/blend-contracts-v2/blob/0bf9b74d22affa230554c0422d29936011c61e75/pool/src/constants.rs#L16) in a pool. Line 311 does the same. Scout named it in version 1 and no longer does, and the answer is the same |
+| Taking one number from another, 7 | `core/math.rs` 17, 30, 45, 47; `door` 215, 255, 257 | The line before has checked which one is larger, or neither is below zero. Then the difference always fits |
+| Halving, and rounding up, 2 | `core/math.rs` 19; `door` 236 | The result is never above a number that was there before |
+| No sum at all, 2 | `core/math.rs` 14; `door` 385 | One asks whether a number is odd, the other compares bits |
+| The place of an asset in a row of 32 bits, 2 | `door` 205, 230 | Blend allows [30 assets](https://github.com/blend-capital/blend-contracts-v2/blob/0bf9b74d22affa230554c0422d29936011c61e75/pool/src/constants.rs#L16) in a pool. Line 311 does the same. Scout named it in version 1 and no longer does, and the answer is the same |
 | Counting stops, 2 | `guardian` 440, `policy` 380 | The counter ends after 4,294,967,296 stops. With one every five seconds that takes 680 years |
 | One setting times another, 1 | `policy` 109 | Each has 32 bits, and the result has room for 128 |
 | Time between two prices of the test feed, 1 | `thin-market-oracle` 205 | Whoever creates the feed sets it once. Ours is five minutes. It would have to be about three years |
-| Amounts of tokens, 4 | `door` 357, 369, 370, 571 | These depend on what a stranger does. One account can hold at most 9.2 × 10^18 of a Stellar token's smallest units, and the sum has room for millions of times that. The pool's owner picks the tokens. If somebody could make that many, their own request would stop and be undone, and nobody else's |
+| Amounts of tokens, 4 | `door` 401, 418, 420, 633 | These depend on what a stranger does. One account can hold at most 9.2 × 10^18 of a Stellar token's smallest units, and the sum has room for millions of times that. The pool's owner picks the tokens. If somebody could make that many, their own request would stop and be undone, and nobody else's |
 
 ## cargo audit: findings that stay
 
@@ -105,16 +107,28 @@ None of these four packages is in the contracts. The list for the tool is [.carg
 
 ## CodeQL: findings that stay
 
-In Rust, Python and the workflows nothing is left. It read all 77 Rust files, the switch among them. For Rust that says little: CodeQL's rules for it look for the mistakes of web servers and know nothing about contracts.
+The [JavaScript artifact](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52284478894) for 63d5a05 reported 15 findings after the tooling fixes. The later evidence-file consolidation needs a fresh comparison. The baseline reported no remaining findings in Rust, Python or workflows. For Rust that says little: CodeQL's rules for it look for the mistakes of web servers and know nothing about contracts.
 
 | Rule | Where, and how many | Our answer |
 |---|---|---|
 | `js/insufficient-password-hash` | `scripts/lib.ts` 1 | It took the test network's public name for a password |
 | `js/file-access-to-http` | `eval/attacks-elsewhere/fetch-prices.ts` 1, `eval/attacks-elsewhere/fetch-quiet.ts` 1, `eval/real-loans/fetch-february.ts` 1, `scripts/race-report.ts` 1, `scripts/ten-users-chain.ts` 1, `scripts/verify.ts` 1 | What we ask a server depends on a file. Yes: these look up public transactions, blocks and prices that are listed in this repository. One of them also takes the server's address from there |
 | `js/http-to-file-access` | `packages/census/src/capture-risk.mjs` 1, `packages/census/src/depositors.ts` 1, `scripts/attack-log.ts` 1, `scripts/forward-record.ts` 1, `scripts/ten-users.ts` 1, `scripts/ten-visitors/visitors.ts` 3 | An answer from the internet is written to a file. Yes: these are there to record prices, answers, and what simulated users and visitors did and saw. They write data, and nothing runs it. `depositors.ts` keeps the public addresses that have a deposit. The name of its file is fixed, git ignores the file, and its addresses are used only to ask a public server about them |
-| `js/incomplete-url-substring-sanitization` | `scripts/ten-visitors/visitors.ts` 1 | A link that only begins like our address could belong to somebody else. True. The answer decides just one thing: whether our link check says that it is a link check. The links come from our own site |
-| `js/insecure-temporary-file` | `scripts/mutants/run.ts` 2 | Another user of the same computer could guess the name of a temporary folder. The name is fixed so that a second run is faster. It runs on one developer's computer, and on GitHub's machines, which are thrown away after each run |
-| `js/file-system-race` | `eval/attacks-elsewhere/fetch-quiet-loans.ts` 1, `scripts/lib.ts` 1 | Two runs at the same moment could both make new keys, or one could undo what the other has just saved. True. They are keys for the test network and lists of public loans, and one person runs these |
+
+## Candidate lock
+
+The opt-in build adds a witness, shorter capacity windows and a routed withdrawal check. The workflow scans it separately from the default V2 build. Its reports overlap with the default scan and are excluded from the historical totals. A separate ledger of overlapping findings follows. None of these decisions amounts to independent sign-off.
+
+| Rule | Locations | Review |
+|---|---|---|
+| `integer_overflow_or_underflow` | `door` 9 | Same bounded indexes, differences and conversion risks as V2. Two additions in the original counter are replaced by checked addition and comparison with remaining capacity. A share conversion can still abort on overflow. |
+| `unsafe_unwrap` | `door` 6 | Same state reads and checked multiplication as V2. Missing or inconsistent initialized state must fail closed. |
+| `unsafe_map_get` | `door` 4 | Two additional position reads check the post-call debt and collateral. A missing key is treated as zero. Incorrectly encoded pool values abort the transaction. |
+| `contract_import_dependency` | `door` 4 | Two pinned imports, each counted twice. Check the pool and engine artifact hashes before any operator trial. |
+| `avoid_vec_map_input` | `door` 3 | Same input vectors as V2. Measure worst-case valid requests before setting resource budgets. |
+| `ineffective_extend_ttl` | `door` 1, `door/guard.rs` 1 | Temporary entries retain recent buckets on use. The clock determines consumption. Inspect rent and TTL behavior under load. |
+| `storage_change_events` | `door` 7 | One additional setter changes owner-controlled guard settings. Monitor guard state directly. Require configuration change alerts before adoption. |
+| `soroban_version` | `door` 1 | Keep the workspace SDK pin. Reassess compatibility at upgrade time. |
 
 ## The code that was read
 
@@ -125,7 +139,8 @@ These are the contracts' own files, without tests, as the last full run read the
 | `contracts/firebreak-core/src/decide.rs` | `af440a03ce0ada1ab41ecd706d6ddd39b4929c6e` |
 | `contracts/firebreak-core/src/lib.rs` | `c38608c52824dc3c3132a3a4771b0baad84ed7c6` |
 | `contracts/firebreak-core/src/math.rs` | `27069a7dce85c756a3192526ad306e50773a96d4` |
-| `contracts/firebreak-door/src/lib.rs` | `1eac93958896c586b3e2d132f5686313383b8f17` |
+| `contracts/firebreak-door/src/guard.rs` | `20187e183d559256b6fdf9af15b30a836073afdc` |
+| `contracts/firebreak-door/src/lib.rs` | `f8b343ded1e483a591ebff66f023dde3b6f28454` |
 | `contracts/firebreak-guardian/src/lib.rs` | `641fff1deb87968d9b0f94258f508f86fa50a3d8` |
 | `contracts/firebreak-policy/src/evidence.rs` | `52a42404f8e8966e7f4998ad162222eac4075fca` |
 | `contracts/firebreak-policy/src/lib.rs` | `5ff8b9aa8e481f08e267a270bda6d5b84d4b8a2b` |

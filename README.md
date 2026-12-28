@@ -71,4 +71,4 @@ February's [prices, loans and times](docs/DETAILS.md#the-incident-22-feb-2026-ut
 
 **Then the two that lend,** BLNT Fixed and Fixed v2.1, with a small helper contract. Neither has agreed to anything. We tell the owners of Fixed v2.1 to wait for an audit. [Pool by pool](docs/WHO-NEEDS-IT.md)
 
-[All pages](docs/README.md) · Built for [Stellar Hacks: Full Orbit](https://dorahacks.io/hackathon/stellar-hacks-full-orbit), [first commit](https://github.com/Dakshhhhh-ops/firebreak/compare/76d0d49...main) 15 December 2026, 22:51 UTC · MIT licence, except other teams' files in [vendor/](vendor) and eval/
+[All pages](docs/README.md) · [First commit](https://github.com/Dakshhhhh-ops/firebreak/compare/76d0d49...main) 15 December 2026, 22:51 UTC · MIT licence, except other teams' files in [vendor/](vendor) and eval/

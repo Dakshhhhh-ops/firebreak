@@ -29,7 +29,7 @@ export function Story() {
   return <>
     <section className="intro">
       <div className="pitch">
-        <p className="tour-tag"><svg width="26" height="26" viewBox="0 0 28 28" aria-hidden="true"><path stroke="currentColor" fill="none" strokeWidth="2" d="M2 16 26 4M2 24 26 12M4 15A10 10 0 0 1 19 5M24 13A10 10 0 0 1 9 23"/></svg>Stellar Hacks <span>/</span> Full Orbit</p>
+        <p className="tour-tag"><svg width="26" height="26" viewBox="0 0 28 28" aria-hidden="true"><path stroke="currentColor" fill="none" strokeWidth="2" d="M2 16 26 4M2 24 26 12M4 15A10 10 0 0 1 19 5M24 13A10 10 0 0 1 9 23"/></svg>Stellar <span>/</span> Lending protection</p>
         <h1>A lock that checks the price before a pool lends.</h1>
         <p className="deck">{history && `In February a false price let one attacker borrow about ${usdShort(history.borrowed_usd_without_firebreak)} from a pool on Blend, which lends money on Stellar. `}Firebreak checks the price inside each loan. If it has jumped past the owners' limit, nothing is lent.</p>
         <p className="deck">An open Blend pool has no place to add an outside check to its loans. Firebreak makes one out of a setting that the pool already has.</p>

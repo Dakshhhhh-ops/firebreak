@@ -1,3 +1,4 @@
+import { PageHead } from "../PageHead";
 import { type PointerEvent, useEffect, useMemo, useRef, useState } from "react";
 import ruleUrl from "../../rule/rule.wasm?url";
 import historyJson from "../generated/history.json";
@@ -18,10 +19,10 @@ const results = resultsJson as unknown as Results | null;
 export function Policy() {
   return (
     <>
-      <header className="page-head">
+      <PageHead tool="policy" context="Historical simulation">
         <h1>See what a policy would have done before you give it any power</h1>
         <p className="lede">Pick an asset from the YieldBlox pool and set the rule. The page runs it over every price we recorded from the Reflector feed, with the contract's own rule code, compiled for the browser.</p>
-      </header>
+      </PageHead>
       {history && thresholds ? <Builder h={history} th={thresholds} /> : <Missing file={history ? "eval/thresholds.json" : "crates/backfill/data"}>The price history or the thresholds are missing.</Missing>}
     </>
   );
