@@ -76,7 +76,7 @@ jobs:
     if: needs.plan.outputs.jobs != ''
     strategy:
       fail-fast: false
-      max-parallel: 4
+      max-parallel: 3
       matrix:
         job: ${{ fromJSON(needs.plan.outputs.jobs) }}
     name: on the contract, ${{ needs.plan.outputs.kind }}, job ${{ matrix.job }}

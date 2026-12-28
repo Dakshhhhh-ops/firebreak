@@ -2,8 +2,8 @@
 copy=1
 ways=["deployed 18", "deployed 9", "deployed 19", "last-20 9"]
 history=18
-jobs=[1, 2, 3, 4]
+jobs=[1, 2, 3]
 kind=real
 cases=2000
-parts=120
+parts=160
 seed=9b76914908a57fc3152cbb0c03df6a13a97fd8630c751df69ff43dd4e7fac9d7
