@@ -1,12 +1,12 @@
 import { Component, type ComponentType, lazy, type ReactNode, Suspense, useEffect, useRef, useState } from "react";
-import { stopsOn } from "./lib/tour";
+import { moreOn, stopsOn } from "./lib/tour";
 import { TourBar } from "./pages/Run";
 import { Story } from "./pages/Story";
 import "./story.css";
 
 const pages: Record<string, { name: string; title: string; experiment?: true; Page: ComponentType<{ arg: string }> }> = {
   overview: { name: "Overview", title: "Firebreak: checks the price before the money leaves", Page: Story },
-  run: { name: "Run it yourself", title: "Run it yourself", Page: lazy(() => import("./pages/Run").then((m) => ({ default: () => <m.Run stops={stops} /> }))) },
+  run: { name: "Run it yourself", title: "Run it yourself", Page: lazy(() => import("./pages/Run").then((m) => ({ default: () => <m.Run stops={stops} more={more} /> }))) },
   rob: { name: "Try to steal", title: "Try to steal from it", Page: lazy(() => import("./pages/Rob").then((m) => ({ default: m.Rob }))) },
   famous: { name: "Famous thefts", title: "Famous thefts, run again", Page: lazy(() => import("./pages/Famous").then((m) => ({ default: m.Famous }))) },
   open: { name: "Open your own pool", title: "Open your own pool", Page: lazy(() => import("./pages/Own").then((m) => ({ default: m.Own }))) },
@@ -22,15 +22,16 @@ const pages: Record<string, { name: string; title: string; experiment?: true; Pa
   policy: { name: "Policy", title: "Try a policy", Page: lazy(() => import("./pages/Policy").then((m) => ({ default: m.Policy }))) },
   evidence: { name: "Evidence", title: "Evidence", Page: lazy(() => import("./pages/Evidence").then((m) => ({ default: m.Evidence }))) },
   limits: { name: "What gets through", title: "What gets through", Page: lazy(() => import("./pages/GetsThrough").then((m) => ({ default: m.GetsThrough }))) },
+  earlier: { name: "Earlier versions", title: "Earlier versions", Page: lazy(() => import("./pages/Earlier").then((m) => ({ default: () => <m.Earlier pages={OLDER.map((k) => [k, pages[k].name])} /> }))) },
   // Nothing links to these two. Their addresses stay, for old links.
   risk: { name: "Risk", title: "Market risk", experiment: true, Page: lazy(() => import("./experiments/Risk").then((m) => ({ default: m.Risk }))) },
   resilience: { name: "Resilience Lab", title: "Resilience Lab", experiment: true, Page: lazy(() => import("./experiments/Resilience").then((m) => ({ default: m.Resilience }))) },
 };
-const stops = stopsOn(Object.keys(pages));
+const stops = stopsOn(Object.keys(pages)), more = moreOn(Object.keys(pages));
 /** Five questions of a newcomer. All other pages are in the menu. */
 const NAV = ["run", "door", "limits", "proof", "check"];
-const MENU = [...new Set(["overview", ...NAV.slice(0, 1), ...stops.map((s) => s.page).filter((p) => !NAV.includes(p)), ...NAV])];
-/** Our first try, and what belongs to it. */
+const MENU = [...new Set(["overview", ...NAV.slice(0, 1), ...[...stops, ...more].map((s) => s.page).filter((p) => !NAV.includes(p)), ...NAV, "earlier"])];
+/** What belongs to our first try, the emergency stop. The page "Earlier versions" links to it. */
 const OLDER = Object.keys(pages).filter((k) => !MENU.includes(k) && !pages[k].experiment);
 const decode = (s: string) => {
   try { return decodeURIComponent(s); } catch { return s; }
@@ -97,7 +98,7 @@ export function App() {
             <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="m3 6 5 5 5-5" stroke="currentColor" strokeWidth="1.6" fill="none"/></svg>
           </button>
           <div id="all-pages" hidden={!menu}>
-            {menu && <>{MENU.map(link)}<p>Our first try, an emergency stop</p>{OLDER.map(link)}</>}
+            {menu && MENU.map(link)}
           </div>
         </nav>
         <a className="pool-link" aria-current={key === "run" ? "page" : undefined} href="#/run">Run it yourself</a>

@@ -21,7 +21,7 @@ In the next three, everybody got a true result at both buttons, but the dry run 
 
 We first published the rounds of 22:48 and 01:31 as passed. That was wrong. Our check only asked if some text had changed, and the pause sign was enough. The screenshots showed the truth. The check now waits for the second picture. [A test of the cause](runs/2026-12-28-0316-dry-run-stands-still/trouble.json) shows the dry run standing still in all three visitors with Safari's engine, and moving in all three once such empty mouse moves are ignored. The page ignores them since 04:29 UTC. In both rounds since then, the two visitors with Safari's engine who tried the dry run saw it move.
 
-This is the table of the last round. The ten came 25 seconds apart, waited on the door page, and pressed the big button within 8 seconds.
+This is the table of the last round. The ten came 25 seconds apart, waited on the lock page, and pressed the big button within 8 seconds.
 
 | Visitor | Steps passed | Start page usable after | Big button: from the press to the true result | Of that, waiting for a turn | Errors in the console |
 |---|---|---|---|---|---|
@@ -62,7 +62,7 @@ We ran the sleeping phone twice. The first time the browser had not really put t
 - *A sentence nobody can use.* The slow phone read `it answered "failed"`. An iPhone read "preflight queue full; retry later" on the live page, from a busy server of the test network. The first now has words, and the second is asked again.
 - *Waiting without end.* When the test money service or the test network never answered, the page waited for ever. Now there is a time limit, and a sentence.
 - *An empty page*, when one file of the site didn't arrive. Now there is a page that says so, with a button.
-- *Things out of place.* On a tablet the door page was 86 pixels too wide and the check page 132. The live page was too wide on phones. Two links on the start page led nowhere.
+- *Things out of place.* On a tablet the lock page was 86 pixels too wide and the check page 132. The live page was too wide on phones. Two links on the start page led nowhere.
 - *Our own plan.* The first round was meant for ten. Three of them needed a Mac, and GitHub gave us none for 15 minutes. The other seven pressed within 25 seconds instead of ten.
 
 **Only looking.** Twice the ten walked through the next version without pressing the attack buttons, at 21:09 and 23:25 UTC. The second time they came 25 seconds apart, and nine finished every step. For Firefox on the big screen, GitHub answered 503 when the page asked for the newest count of the attack log. The page said that it couldn't read the count, and the rest of the tour worked.
@@ -139,7 +139,7 @@ axe-core could not judge the contrast of about 65 places, where something lies b
 | Page | Performance before | Performance after | Accessibility, both times | Best practices, both times | SEO before | SEO after |
 |---|---|---|---|---|---|---|
 | overview | **100** (100, 100, 100) | **73** (73, 100, 100) | **100** (100, 100, 100) | **100** (100, 100, 100) | **91** (91, 91, 91) | **100** (100, 100, 100) |
-| door | **78** (78, 78, 78) | **90** (90, 91, 92) | **100** (100, 100, 100) | **100** (100, 100, 100) | **91** (91, 91, 91) | **100** (100, 100, 100) |
+| lock | **78** (78, 78, 78) | **90** (90, 91, 92) | **100** (100, 100, 100) | **100** (100, 100, 100) | **91** (91, 91, 91) | **100** (100, 100, 100) |
 | check | **86** (86, 86, 86) | **94** (94, 94, 94) | **100** (100, 100, 100) | **100** (100, 100, 100) | **91** (91, 91, 91) | **100** (100, 100, 100) |
 | live | **73** (73, 74, 74) | **86** (86, 88, 86) | **100** (100, 100, 100) | **100** (100, 100, 100) | **91** (91, 91, 91) | **100** (100, 100, 100) |
 | proof | **85** (85, 86, 85) | **94** (94, 94, 94) | **100** (100, 100, 100) | **100** (100, 100, 100) | **91** (91, 91, 91) | **100** (100, 100, 100) |

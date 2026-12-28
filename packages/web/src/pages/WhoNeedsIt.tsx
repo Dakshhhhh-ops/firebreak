@@ -26,7 +26,7 @@ export function WhoNeedsIt({ needs: n }: { needs: Needs | null }) {
       <div>
         <p>We went through {n.cases} cases since 2020 in which a wrong price cost a lending protocol money. Calculated afterwards, and if each price had been stored every five minutes, our rule would have refused {n.refused} of the {n.largest} largest. <a href={`${REPO}eval/attacks-elsewhere/README.md`}>Every case</a>{" "}<a href="#/famous">Run them again</a></p>
         <p>On Stellar {count(lending.length, "pool")} on Blend or a copy of it lent on {day}. In our tests the lock fits {fits === lending.length && fits === 2 ? "both" : `${fits} of them`}. No pool uses it. <a href={`${REPO}docs/WHO-NEEDS-IT.md`}>Pool by pool</a></p>
-        <table>
+        <details><summary>All {n.pools.length} pools we read</summary><table>
           <thead><tr><th scope="col">Pool</th><th scope="col">New loans</th><th scope="col">Our lock</th></tr></thead>
           <tbody>
             {lending.map((p) => <tr key={p.name}><th scope="row">{p.name}</th><td>On</td><td>{LOCK[p.lock]}</td></tr>)}
@@ -35,7 +35,7 @@ export function WhoNeedsIt({ needs: n }: { needs: Needs | null }) {
               return <tr key={`${lends} ${lock}`}><th scope="row">{names.length} more</th><td>{lends === null ? "Not read" : "Off"}</td><td>{LOCK[lock]}{fixed.length > 0 && `. But at ${new Intl.ListFormat("en-GB").format(fixed)} dollar tokens such as USDC count as exactly 1, with no price feed. The lock would refuse loans of those until the owners name a feed`}</td></tr>;
             })}
           </tbody>
-        </table>
+        </table></details>
       </div>
     </section>
   );
