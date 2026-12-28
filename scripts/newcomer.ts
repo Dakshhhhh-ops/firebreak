@@ -1,0 +1,76 @@
+// A robot opens our site with a new browser, presses "Try to steal" on #/rob with the lie "Every source suddenly lies", and asks the test network if that really happened:
+// the pool without a lock has to pay, the one with our lock has to refuse. Every run is written to the branch newcomer, also the failed ones.
+//   node scripts/newcomer.ts visit --out <file.jsonl>                             one visit, one press, one line. Ends with code 1 if the site did not do what it says
+//   node scripts/newcomer.ts count --logs <folder> [--json <file>] [--md <file>]  all runs in <folder>/logs, for the branch and for the page
+// Needs no key: the site makes two throwaway keys, as for every visitor. The job is .github/workflows/newcomer.yml.
+// The driver and the judge are those of the ten simulated visitors, scripts/ten-visitors.
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { parseArgs } from 'node:util';
+import type { Checked, RobotRun } from '../packages/web/src/lib/robot.ts';
+import { judge } from './ten-visitors/judge.ts';
+import { CHECKPOINT, open, rob, SITE, sleep, stopped, VISITORS, words } from './ten-visitors/visitors.ts';
+
+/** Milliseconds for the visit. The whole job has five minutes, and it must have time left to write down a failure. */
+const LIMIT = 150_000;
+const HORIZON = 'https://horizon-testnet.stellar.org';
+const { values: o, positionals: [phase] } = parseArgs({ allowPositionals: true, options: { out: { type: 'string' }, logs: { type: 'string' }, json: { type: 'string' }, md: { type: 'string' }, svg: { type: 'string' } } });
+
+/** The words that the site put into this key's purchase. The wall of thieves counts by them. */
+async function markOf(key: string): Promise<string> {
+  const r = await fetch(`${HORIZON}/accounts/${key}/transactions?order=asc&limit=20`, { signal: AbortSignal.timeout(20_000) });
+  return ((await r.json()) as { _embedded: { records: { memo?: string }[] } })._embedded.records.find((t) => t.memo?.startsWith('rob '))?.memo ?? 'no mark';
+}
+
+async function visit(): Promise<RobotRun> {
+  const start = Date.now(), v = VISITORS[0], log = { console: [] as string[], failed: [] as string[] };
+  const run: RobotRun = { at: new Date(start).toISOString(), ok: false, why: '', seconds: 0, open: null, locked: null, site: 'unknown', job: process.env.JOB ?? null };
+  const { browser, page } = await open(v, log);
+  let late = false, met = false;
+  const limit = setTimeout(() => { late = true; void browser.close(); }, LIMIT);
+  page.on('response', (r) => { if (stopped(r)) { met = true; void browser.close(); } });
+  try {
+    // "?us": the page marks these attempts as ours. It would do that for any automated browser, so this is the second reason.
+    await page.goto(`${SITE}/?us#/rob`);
+    await page.getByRole('radio', { name: /^Every source suddenly lies/ }).check({ timeout: 60_000 });
+    run.site = await page.evaluate(() => document.querySelector<HTMLScriptElement>('script[src*="assets/index-"]')?.src.split('/').pop() ?? 'unknown');
+    const p = await rob(v, page);
+    run.seconds = p.seconds;
+    const { outcome, why, facts } = await judge(p);
+    run.open = facts.find((f) => f.what === 'loan at the old lock')?.hash ?? null; // the pool on the left, today without a lock
+    run.locked = facts.find((f) => f.what === 'loan at the new lock')?.hash ?? null;
+    const marks = await Promise.all([...new Set(facts.map((f) => f.who))].map(markOf)), theirs = marks.filter((m) => !m.startsWith('rob us '));
+    run.ok = outcome === 'true result' && !theirs.length;
+    run.why = theirs.length ? `not marked as ours: ${theirs.join(', ')}` : why;
+    // The page is still putting money back into the pool that paid.
+    if (outcome === 'true result') await sleep(10_000);
+  } catch (e) { run.why = met ? CHECKPOINT : late ? `no end within ${LIMIT / 1000} seconds` : words(e); }
+  clearTimeout(limit);
+  await browser.close();
+  for (const line of [...log.console, ...log.failed]) console.log(line);
+  return run;
+}
+
+const day = (at: string) => at.slice(0, 16).replace('T', ' ');
+const link = (hash: string | null, text: string) => (hash ? `[${text}](https://stellar.expert/explorer/testnet/tx/${hash})` : 'no transaction');
+const cell = (text: string) => text.replace(/[\r\n|]+/g, ' ').replace(/[<>[\]`]/g, '');
+const page = (runs: RobotRun[]) => [
+  '# Does the attack on our site still work?', '',
+  `A robot of ours opens [the site](${SITE}/#/rob) with a new browser, presses "Try to steal" with "Every source suddenly lies", and asks Stellar's test network what really happened. A run passes only if the pool without a lock paid, the pool with our lock refused, and both paid an honest loan after that. Test network, pretend money.`, '',
+  `**${runs.filter((r) => r.ok).length} of ${runs.length} runs passed.** Failed ones stay in the list. A run can also fail because the test network, GitHub or the site's host was in the way. We start it about once an hour, but GitHub delays and skips runs.`, '',
+  '| When, UTC | | Without a lock | With our lock | From the press to the result | |', '|---|---|---|---|---|---|',
+  ...runs.map((r) => `| ${r.job ? `[${day(r.at)}](${r.job})` : day(r.at)} | ${r.ok ? 'passed' : '**failed**'} | ${link(r.open, 'loan')} | ${link(r.locked, r.ok ? 'refused' : 'loan')} | ${r.seconds ? `${r.seconds} s` : ''} | ${r.ok ? '' : cell(r.why)} |`), '',
+].join('\n');
+
+if (phase === 'visit' && o.out) {
+  const run = await visit();
+  writeFileSync(o.out, JSON.stringify(run) + '\n');
+  console.log(run);
+  if (!run.ok) process.exitCode = 1;
+} else if (phase === 'count' && o.logs) {
+  const dir = join(o.logs, 'logs'), runs = readdirSync(dir).filter((f) => f.endsWith('.jsonl')).map((f) => JSON.parse(readFileSync(join(dir, f), 'utf8')) as RobotRun).sort((a, b) => b.at.localeCompare(a.at));
+  const checked: Checked = { runs: runs.length, passed: runs.filter((r) => r.ok).length, newest: runs.slice(0, 3), last_passed: runs.find((r) => r.ok) ?? null };
+  if (o.json) writeFileSync(o.json, JSON.stringify(checked, null, 1) + '\n');
+  if (o.md) writeFileSync(o.md, page(runs));
+  console.log(page(runs));
+} else throw new Error('usage: newcomer.ts visit --out <file> | count --logs <folder> [--json <file>] [--md <file>]');
