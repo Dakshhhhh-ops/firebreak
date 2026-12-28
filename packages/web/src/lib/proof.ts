@@ -115,8 +115,20 @@ async function codeOf(c: Chain, id: string) {
   return { sha, bytes };
 }
 
+/** The account from the ledger itself, by the RPC server. Horizon's page for accounts of the test network answered 500 for hours on 28 December 2026. */
+async function accountEntry(c: Chain, id: string): Promise<{ signers: { key: string; weight: number }[]; thresholds: { med_threshold: number } } | null> {
+  const key = xdr.LedgerKey.account(new xdr.LedgerKeyAccount({ accountId: Keypair.fromPublicKey(id).xdrAccountId() })).toXDR("base64");
+  const r = (await c.t.rpc(c.rpcUrl, "getLedgerEntries", { keys: [key] })) as { entries?: { xdr: string }[] }, e = r.entries?.[0];
+  if (!e) return null;
+  const { thresholds, signers } = (xdr.LedgerEntryData.fromXDR(e.xdr, "base64") as any).account, [own, , med] = thresholds.value as Uint8Array;
+  return {
+    signers: [{ key: id, weight: own }, ...signers.filter((x: { key: { type: string } }) => x.key.type === "signerKeyTypeEd25519").map((x: { key: { ed25519: { value: Uint8Array } }; weight: number }) => ({ key: StrKey.encodeEd25519PublicKey(x.key.ed25519.value as Buffer), weight: x.weight }))],
+    thresholds: { med_threshold: med },
+  };
+}
+
 const keysOf = async (c: Chain, account: string) => {
-  const a = await c.account(account);
+  const a = await c.account(account).catch(() => accountEntry(c, account));
   if (!a) throw new Error("The account could not be read.");
   return { keys: a.signers.filter((s) => s.weight > 0).map((s) => s.key), needed: a.thresholds.med_threshold };
 };

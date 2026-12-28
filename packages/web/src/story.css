@@ -412,6 +412,21 @@ html:has(.tour-bar) { scroll-padding-bottom:96px; }
 .wall .big strong { font-size:clamp(2.5rem,6vw,4.5rem); }
 .invite { display:flex; flex-wrap:wrap; gap:.75rem 1.5rem; align-items:center; font-size:clamp(1.25rem,2.4vw,1.75rem); }
 
+/* The copy of a real pool: four lies, and the steps between the two columns */
+.lies.four { grid-template-columns:repeat(2,1fr); }
+.copy .duel .step th { width:100%; text-align:left; background:none; height:auto; padding:1.125rem 0 .5rem; border:0; }
+.copy .duel tbody td { text-align:left; border:0; height:5.5rem; border-radius:10px; }
+.copy .duel .got td { height:11rem; }
+.copy .duel tbody.last tr:last-child td { border-radius:10px; }
+.copy .duel td > span.muted { margin-top:.5rem; font-size:.875rem; }
+.copy .from { margin:1.25rem 0; font-size:.9375rem; }
+.copy .from div { display:grid; grid-template-columns:13rem 1fr; gap:0 1rem; padding:.375rem 0; }
+.copy .from dt { margin:0; }
+.copy .from dd { margin:0; }
+.copy summary { cursor:pointer; }
+.copy dt { font-weight:700; margin-top:.75rem; }
+@media(max-width:48rem) { .copy .from div { grid-template-columns:1fr; } .lies.four { grid-template-columns:1fr; } .copy .duel .got td { height:12rem; } }
+
 /* The lock's page: a recorded loan on its way through the three checks */
 .tool-head { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.05fr); gap:clamp(28px,4vw,64px); align-items:start; padding:28px 0 32px; }
 .tool-copy { display:grid; gap:18px; }
@@ -528,18 +543,3 @@ html:has(.tour-bar) { scroll-padding-bottom:96px; }
 }
 @media(max-width:740px) { .board button { min-height:44px; } }
 @media(prefers-reduced-motion:reduce) { .board .checking i { animation:none; } }
-
-/* The copy of a real pool: four lies, and the steps between the two columns */
-.lies.four { grid-template-columns:repeat(2,1fr); }
-.copy .duel .step th { width:100%; text-align:left; background:none; height:auto; padding:1.125rem 0 .5rem; border:0; }
-.copy .duel tbody td { text-align:left; border:0; height:5.5rem; border-radius:10px; }
-.copy .duel .got td { height:11rem; }
-.copy .duel tbody.last tr:last-child td { border-radius:10px; }
-.copy .duel td > span.muted { margin-top:.5rem; font-size:.875rem; }
-.copy .from { margin:1.25rem 0; font-size:.9375rem; }
-.copy .from div { display:grid; grid-template-columns:13rem 1fr; gap:0 1rem; padding:.375rem 0; }
-.copy .from dt { margin:0; }
-.copy .from dd { margin:0; }
-.copy summary { cursor:pointer; }
-.copy dt { font-weight:700; margin-top:.75rem; }
-@media(max-width:48rem) { .copy .from div { grid-template-columns:1fr; } .lies.four { grid-template-columns:1fr; } .copy .duel .got td { height:12rem; } }

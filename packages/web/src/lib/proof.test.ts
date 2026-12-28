@@ -195,3 +195,12 @@ test.skipIf(!existsSync(big))("the number of simulated loan requests is what the
   const lines = readFileSync(big, "utf8").trim().split("\n").map((l) => JSON.parse(l) as { tried: number; wrong: number; broke_off: number }), sum = (k: keyof (typeof lines)[number]) => lines.reduce((n, l) => n + l[k], 0);
   expect([sum("tried"), sum("wrong"), sum("broke_off")]).toEqual([SIMULATED.requests, 0, 0]);
 });
+
+test("when Horizon can't give the owners' account, the ledger entry of the RPC server says the same", async () => {
+  const r = copy(rec);
+  delete r[Object.keys(r).find((k) => k.includes("horizon-testnet") && k.includes("/accounts/"))!];
+  expect([await passes("outsider", r), await passes("signatures", r)]).toEqual([true, true]);
+  const three = copy(r) as Record<string, any>, refused = three[txKey(step(/^Hand-over with three/))].body;
+  refused.successful = true;
+  expect(await passes("signatures", three)).toBe(false);
+});
