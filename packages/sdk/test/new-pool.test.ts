@@ -64,7 +64,7 @@ test("the example puts in enough insurance, going by the fund's exchange pool on
   expect(pool_factory).toBe(example.pool_factory);
   // Blend's rule, in whole tokens: BLND^4 * USDC has to reach 100,000^5 (pool/src/pool/status.rs).
   const enough = (shares: number) => Math.floor((shares * lp.blnd) / lp.total_supply) ** 4 * Math.floor((shares * lp.usdc) / lp.total_supply) >= 1e25;
-  expect([473, 474, example.insurance.tokens].map(enough)).toEqual([false, true, true]); // docs/DOOR.md says 474
+  expect([473, 474, example.insurance.tokens].map(enough)).toEqual([false, true, true]); // docs/NEW-POOL.md says 474
 });
 
 test('settings that cannot work are refused, with the reason', () => {
