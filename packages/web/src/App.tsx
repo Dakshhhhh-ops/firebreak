@@ -1,4 +1,5 @@
 import { Component, type ComponentType, lazy, type ReactNode, Suspense, useEffect, useRef, useState } from "react";
+import { stillGoing } from "./lib/done";
 import { moreOn, stopsOn } from "./lib/tour";
 import { TourBar } from "./pages/Run";
 import { Story } from "./pages/Story";
@@ -11,10 +12,10 @@ const pages: Record<string, { name: string; title: string; experiment?: true; Pa
   famous: { name: "Famous thefts", title: "Famous thefts, run again", Page: lazy(() => import("./pages/Famous").then((m) => ({ default: m.Famous }))) },
   open: { name: "Open your own pool", title: "Open your own pool", Page: lazy(() => import("./pages/Own").then((m) => ({ default: m.Own }))) },
   door: { name: "How it works", title: "How the lock works", Page: lazy(() => import("./pages/Door").then((m) => ({ default: m.Door }))) },
-  check: { name: "For pool owners", title: "Check a pool", Page: lazy(() => import("./pages/Check").then((m) => ({ default: m.Check }))) },
+  check: { name: "Use it", title: "Test or check a pool", Page: lazy(() => import("./pages/Check").then((m) => ({ default: m.Check }))) },
   plan: { name: "Plan a pool", title: "Plan a pool", Page: lazy(() => import("./pages/Plan").then((m) => ({ default: m.Plan }))) },
+  price: { name: "Check a price", title: "Is the price your app reads fit to use now?", Page: lazy(() => import("./pages/Price").then((m) => ({ default: m.Price }))) },
   app: { name: "For any app", title: "The price check for any app", Page: lazy(() => import("./pages/AnyApp").then((m) => ({ default: m.AnyApp }))) },
-  price: { name: "Check a price", title: "Is the price your app reads safe to use?", Page: lazy(() => import("./pages/Price").then((m) => ({ default: m.Price }))) },
   copy: { name: "Copy of a real pool", title: "Try a false price on a copy of a real pool", Page: lazy(() => import("./pages/RealCopy").then((m) => ({ default: m.RealCopy }))) },
   stop: { name: "Emergency stop", title: "The emergency stop", Page: lazy(() => import("./pages/Stop").then((m) => ({ default: m.Stop }))) },
   live: { name: "Live", title: "Live testnet pool", Page: lazy(() => import("./pages/Live").then((m) => ({ default: m.Live }))) },
@@ -45,15 +46,30 @@ const current = () => {
   return Object.hasOwn(pages, key) ? { key, arg: decode(arg) } : { key: "overview", arg: "" };
 };
 
+const LOADING = <p className="loading" style={{ minHeight: "100vh" }}>Loading…</p>;
 /** A page file that doesn't arrive, on a bad connection or after a new version went online, must not leave an empty window. */
 class Boundary extends Component<{ children: ReactNode }> {
-  state = { failed: false };
+  state: { failed: boolean; run?: string; stays?: true } = { failed: false };
   static getDerivedStateFromError = () => ({ failed: true });
+  /** After a new version the old page files are gone, and loading the site again helps. Once: if that didn't help, the visitor is told. */
+  componentDidCatch() {
+    const run = stillGoing(), key = "firebreak.reloaded";
+    try {
+      if (!run && Date.now() - Number(sessionStorage.getItem(key)) > 600_000) {
+        sessionStorage.setItem(key, String(Date.now()));
+        return location.reload();
+      }
+    } catch {} // Without a mark there it could go on for ever.
+    this.setState({ stays: true, run });
+  }
   render() {
-    if (!this.state.failed) return this.props.children;
+    const { failed, run, stays } = this.state;
+    if (!failed) return this.props.children;
+    if (!stays) return LOADING;
     return <div className="page-copy">
       <h1>This page didn't load</h1>
       <p>The connection dropped, or a newer version of the site has just gone online.</p>
+      {run && <p>Your run on the page "{pages[run].name}" isn't over, and loading the site again would lose it. <a href={`#/${run}`}>Go back to it</a> first.</p>}
       <p><button className="primary" onClick={() => location.reload()}>Load it again</button></p>
     </div>;
   }
@@ -107,7 +123,7 @@ export function App() {
       </header>
       <main className={key==="overview" || key==="stop" ? "showcase" : undefined} ref={main} tabIndex={-1}>
         {experiment && <p className="missing"><strong>An experiment. Not deployed, and not part of the lock.</strong></p>}
-        <Boundary key={key}><Suspense fallback={<p className="loading" style={{ minHeight: "100vh" }}>Loading…</p>}><Page arg={arg} /></Suspense></Boundary>
+        <Boundary key={key}><Suspense fallback={LOADING}><Page arg={arg} /></Suspense></Boundary>
       </main>
       <TourBar stops={stops} page={key} arg={arg} />
       <footer>

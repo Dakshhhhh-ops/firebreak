@@ -98,7 +98,7 @@ export class Sources {
     return {
       token: t, feed, unit, decimals: mine?.decimals ?? 0, resolution: mine?.resolution ?? 0, prices: mine?.prices ?? [], now, ledger: health.latestLedger,
       judged: mine ? judged : { ...judged, reason: "The feed didn't answer the question for its last prices." },
-      second: other ? { feed: other[0], unit: unitOf(other[0].address), price: second?.price ?? null, ts: second?.ts ?? null, age_seconds: second && Math.max(0, now - second.ts), apart_pct: second && second.price > 0n && first ? (Math.abs(Number(first) - Number(second.price)) / Number(second.price)) * 100 : null } : null,
+      second: other ? { feed: other[0], direct: !!other[1], unit: unitOf(other[0].address), price: second?.price ?? null, ts: second?.ts ?? null, age_seconds: second && Math.max(0, now - second.ts), apart_pct: second && second.price > 0n && first ? (Math.abs(Number(first) - Number(second.price)) / Number(second.price)) * 100 : null } : null,
     };
   }
   private async at(feed: Feed, t: Token): Promise<[Feed, FeedAsset | null] | undefined> {
@@ -145,7 +145,7 @@ export class Sources {
 export interface Checked {
   token: Token; feed: Feed; unit: string; decimals: number; resolution: number; prices: Round[]; now: number; ledger: number; judged: Judged;
   /** Its price in the decimals of the first feed. Null inside: it has none now. Null itself: we know of no second company. */
-  second: { feed: Feed; unit: string; price: bigint | null; ts: number | null; age_seconds: number | null; apart_pct: number | null } | null;
+  second: { feed: Feed; /** False for RedStone's feeds for one asset: the contract can't ask them without an adapter. */ direct: boolean; unit: string; price: bigint | null; ts: number | null; age_seconds: number | null; apart_pct: number | null } | null;
 }
 export type Names = { kind: "no contract" } | { kind: "token" } | { kind: "names"; direct: boolean; found: { feed: Feed; readable: boolean; tokens: Token[] }[] };
 const addresses = (text: string) => [...new Set(text.match(/\bC[A-Z2-7]{55}\b/g))].filter(isContract);

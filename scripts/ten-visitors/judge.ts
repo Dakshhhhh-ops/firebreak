@@ -92,13 +92,14 @@ export async function judge(p: { label: string; seen: Seen | null; seconds: numb
   const sums = p.seen.rows.find((r) => r.some((c) => /\bstolen/.test(c.text)))?.map((c) => Number(c.text.match(/([\d,.]+)\sXLM/)?.[1].replaceAll(',', '')))
     ?? p.seen.rows.find((r) => /got away with/i.test(r[0]?.text ?? ''))?.slice(1).map((c) => Number(c.text.replace(/[^\d.]/g, '')));
   if (LOCKS) {
-    const all = (what: Fact['what']) => facts.filter((f) => f.what === what), old = one('loan at the old lock'), fresh = one('loan at the new lock'), big = Number(rec.loans[0].amount) / 1e7;
+    const all = (what: Fact['what']) => facts.filter((f) => f.what === what), old = one('loan at the old lock'), fresh = one('loan at the new lock'), skipped = /did not run at/.test(said), big = Number(rec.loans[0].amount) / 1e7;
     is(new Set(all('price jump').filter((f) => f.ok).map((f) => f.on)).size === 2, 'not both price sources have lied');
     is(!!old && Math.abs(old.usd - big) < 0.01, `the old lock: ${old?.answer ?? 'no transaction'}, ${old?.usd ?? 0} XLM`);
     is(!!fresh && !fresh.ok && fresh.answer === NOT_COVERED, `the new lock: ${fresh?.answer ?? 'no transaction'}, ${fresh?.usd ?? 0} XLM`);
-    is(new Set(all('honest loan').filter((f) => f.usd === Number(rec.small_loan) / 1e7).map((f) => f.on)).size === 2, `the honest loans: ${all('honest loan').map((f) => f.answer).join(', ') || 'no transaction'}`);
+    // A page that says that other visitors were in the way of the honest loan has not claimed it. That is neither its fault nor a full result.
+    if (!skipped) is(new Set(all('honest loan').filter((f) => f.usd === Number(rec.small_loan) / 1e7).map((f) => f.on)).size === 2, `the honest loans: ${all('honest loan').map((f) => f.answer).join(', ') || 'no transaction'}`);
     is(!!sums && Math.abs(sums[0] - (old?.usd ?? 0)) < 0.01 && sums[1] === 0, `the sums on the page: ${sums}`);
-    return wrong.length ? { outcome: 'failure', why: wrong.join('; '), facts } : { outcome: 'true result', why: said, facts };
+    return wrong.length ? { outcome: 'failure', why: wrong.join('; '), facts } : { outcome: skipped ? 'told to try again' : 'true result', why: said, facts };
   }
   const [honest, jump, open, door] = (['honest loan', 'price jump', 'loan without the door', 'loan with the door'] as const).map(one);
   is(!!honest && honest.usd === Number(rec.small_loan) / 1e7, `the honest loan: ${honest?.answer ?? 'no transaction'}`);
