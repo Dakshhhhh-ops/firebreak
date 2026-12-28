@@ -1,7 +1,7 @@
 // The real loans of the 30 days before three attacks, for quiet.ts: Inverse in April 2022, Moonwell and Tectonic. These lenders run copies of Compound's code, the rule closed there at least once, and a free node lists the loans.
 //   node eval/attacks-elsewhere/fetch-quiet-loans.ts [case ...]
 // Needs a network and about an hour. It saves quiet-loans.json; quiet.ts reads that file.
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { updateJson } from "../../scripts/update-json.ts";
 import { gunzipSync } from "node:zlib";
 import { all, type Call, hex, reader } from "./fetch-quiet.ts";
 
@@ -28,8 +28,9 @@ for (const id of wanted.length ? wanted : Object.keys(LENDERS)) {
   const held = await all(ask, loans.map((x) => ({ method: "eth_call", params: [{ to: l.market, data: "0xc37f68e2" + words(x.data)[0] }, x.blockNumber] })), id, l.ask);
   const asked = loans.filter((x, i) => { const [, deposit = "0", debt = "0"] = words(held[i] ?? "0x"); return BigInt("0x" + deposit) || BigInt("0x" + debt) || x.address.toLowerCase() === l.market; });
   const times = await all(ask, asked.map((x) => ({ method: "eth_getBlockByNumber", params: [x.blockNumber, false] })), id, l.ask);
-  const saved = existsSync(out) ? JSON.parse(readFileSync(out, "utf8")) : {};
-  saved[id] = { nodes: [l.logs, l.node], read_at: new Date().toISOString(), market: l.market, first_block: q.first_block, last_block: q.last_block, all_loans: loans.length, loans: asked.map((x, i) => ({ tx: x.transactionHash, ts: Number(times[i].timestamp) })) };
-  writeFileSync(out, JSON.stringify(saved, null, 1) + "\n");
+  updateJson<Record<string, unknown>>(out, saved => {
+    saved[id] = { nodes: [l.logs, l.node], read_at: new Date().toISOString(), market: l.market, first_block: q.first_block, last_block: q.last_block, all_loans: loans.length, loans: asked.map((x, i) => ({ tx: x.transactionHash, ts: Number(times[i].timestamp) })) };
+    return true;
+  });
   console.log(`${id}: ${loans.length} loans, ${asked.length} by somebody with the asset`);
 }

@@ -30,7 +30,7 @@ We ran equal pools on Blend's real pool code through the same stories. This firs
 | 13 months: part of the time in which the price is refused | not counted | XLM 0.21%, USTRY 0.13%, EURC 0.23% | XLM 0.23%, USTRY 0.13%, EURC 0.24% | not counted |
 | **What it takes** |  |  |  |  |
 | Instructions for one loan | 5.5 million | 7.5 million | 20.3 million | 24.1 million |
-| Who has to change something | Nobody | Nobody. Whoever opens the pool names the feed | The pool gives the door its admin role. Every app that borrows there has to change: [120 added lines in Blend's own web app](DOOR.md#blends-own-web-app) | As with the door |
+| Who has to change something | Nobody | Nobody. Whoever opens the pool names the feed | The pool gives the door its admin role. Every app that borrows there has to change: [120 added lines in Blend's own web app](DOOR.md#blends-own-web-app), or 8 with our library of 193 lines | As with the door |
 | A pool that is already open |  | Never. A Blend pool keeps its feed | Yes, whole if its admin has the full role. We found [no large open pool](DOOR.md#limits) where that is so. If the owners can only set the status, [for new loans only](DOOR.md#what-the-switch-leaves-open) | Never, because of the feed |
 | What the owners must trust | One source | Two sources, and the code of the feed | Two sources, the code of the door and its engine (not audited), and their own key | All of that |
 <!-- table:end -->

@@ -186,14 +186,14 @@ What we found on the main network on 27 December 2026:
 
 - **The insurance is the big cost.** Blend opens a pool when its insurance fund (the backstop) [holds enough for it](https://github.com/blend-capital/blend-contracts-v2/blob/0bf9b74d22affa230554c0422d29936011c61e75/pool/src/pool/status.rs#L129-L148). That was 474 shares of an exchange pool, which stand for 353,702 BLND and 640 USDC, about $3,200 together ([balances](../packages/census/snapshots/census-2026-12-27.md#backstops)). The fund pays when the pool loses money. You get shares back [17 days](https://github.com/blend-capital/blend-contracts-v2/blob/0bf9b74d22affa230554c0422d29936011c61e75/backstop/src/constants.rs#L14) after you ask for them. If too few are left, or 30% are asked back, anybody can stop the pool's loans.
 - **Take the factory of Fixed v2.1,** as the example does. Blend's older one, `CDSYOAVX...R23G4QSU`, runs the same code. But its fund takes shares of an exchange pool that [held 11 BLND and 2 cents](../packages/census/snapshots/census-2026-12-27.md#backstops), and no pool we found there has enough insurance.
-- **The three price sources in the example come from different operators:** Reflector's feed of Stellar's own exchange, RedStone and Chainlink. We checked the first two at 13,691 rounds from 10 November to 27 December 2026, and the door's price check would have allowed every one, for all three assets ([how](../eval/second-sources/README.md#a-new-pool)). Chainlink can only add rounds to that, because one second source that agrees is enough. The numbers in the file [come from there too](SECOND-SOURCES.md#the-numbers-we-propose). [What is weak about these sources](SECOND-SOURCES.md#what-is-weak-about-it) is on the same page.
+- **The three price sources in the example come from different operators:** Reflector's feed of Stellar's own exchange, RedStone and Chainlink. We checked the first two at 13,691 rounds from 10 November to 27 December 2026, and the door's price check would have allowed every one, for all three assets ([how](../eval/second-sources/README.md#a-new-pool)). Chainlink can only add rounds to that, because one second source that agrees is enough. The numbers in the file [come from there too](../eval/second-sources/README.md#the-numbers-we-propose). [What is weak about these sources](../eval/second-sources/README.md#what-is-weak-about-it) is on the same page.
 - **The code of our two contracts has to be uploaded, and its storage costs rent.** For the engine that is [about 130 XLM a year ($15)](INSTALL.md#what-it-costs). The door's file is a quarter smaller. Anyone can pay, and all pools share the code.
 
 We have never sent these calls on the main network.
 
 ## For the pool's owner
 
-1. Deploy a policy engine whose DAO is the owner (Shadow mode is enough), and set a policy with a second source for every asset in the pool ([two that we tried](SECOND-SOURCES.md)). The engine holds eight per pool.
+1. Deploy a policy engine whose DAO is the owner (Shadow mode is enough), and set a policy with a second source for every asset in the pool ([two that we tried](../eval/second-sources/README.md)). The engine holds eight per pool.
 2. Deploy the door with the owner, the pool and the engine. Call `set_rule(asset, cap, max_gap_bps)` for each asset.
 3. Let the pool's admin call `propose_admin` with the door's address, then call `install`. The door takes the role, remembers the number in force and closes. If the role was offered to anybody else, `install` fails and changes nothing.
 
@@ -217,7 +217,7 @@ From step 2 to step 4 nobody in debt can borrow or withdraw collateral. The pool
 
 ## For an app
 
-Blend has a toolkit for apps, [`@blend-capital/blend-sdk`](https://www.npmjs.com/package/@blend-capital/blend-sdk). We tried version 4.0.0. The loan it builds goes through the door as it is. **In a small script two lines change, and there is one new case. A whole web app needs [more](#blends-own-web-app).**
+Blend has a toolkit for apps, [`@blend-capital/blend-sdk`](https://www.npmjs.com/package/@blend-capital/blend-sdk). We tried version 4.0.0. The loan it builds goes through the door as it is. **In a small script two lines change, and there is one new case. A whole web app needs [more](#blends-own-web-app), or our library.**
 
 | | Pool without the door | Pool with the door |
 |---|---|---|
@@ -250,7 +250,14 @@ A test compares the arguments in both contract files, so we notice if they drift
 
 ### Blend's own web app
 
-**It took 120 added lines in 5 files,** 92 of them code. We changed a copy of [Blend's open-source app](https://github.com/blend-capital/blend-ui/tree/eea41c0cedc734ac23e7746c691b6633d9acd166) of 10 December 2026. With only the address changed, its loan form was still loading after 45 seconds. [The change, the run and pictures of the app as it is and changed](../examples/blend-ui/README.md).
+**With [our library](../packages/adapter/README.md) it takes 8 added lines, and 4 go.** The library has 193 lines. It reads from the chain whether a pool has our lock, sends the loan there, and turns a refusal into an error with the reason. On the test network [all 19 steps passed](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52263800144): an honest loan was paid, and one at a false price was refused before signing.
+
+- It doesn't find a door behind [the switch](#a-pool-whose-admin-can-only-set-the-status), so it doesn't help at Fixed v2.1 or BLNT Fixed.
+- It doesn't help contracts that borrow, or wallets that build loans.
+- We tried false locks against it only in unit tests, not on a network.
+- It isn't on npm. Nobody at Blend asked for it or has reviewed it.
+
+**Without the library it took 120 added lines in 5 files,** 92 of them code. We changed a copy of [Blend's open-source app](https://github.com/blend-capital/blend-ui/tree/eea41c0cedc734ac23e7746c691b6633d9acd166) of 10 December 2026. With only the address changed, its loan form was still loading after 45 seconds. [The change, the run and pictures of the app as it is and changed](../examples/blend-ui/README.md).
 
 On the test network a program played the user, with a stand-in for the wallet, and [all 20 steps passed](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52173912711). The changed app got an honest loan paid. At a false price it showed the lock's reason and left the button off. When the price turned false while the wallet was open, the transaction lent nothing, and the app said so.
 
@@ -344,7 +351,7 @@ The same small loan at the first of the two pools, once straight at it before an
 cargo test -p firebreak-switch
 ```
 
-We put [39 mistakes into the switch](MUTANTS.md), one at a time, and a test noticed each one. We chose them ourselves, so this says nothing about mistakes we didn't think of.
+We put [39 mistakes into the switch](../scripts/mutants/README.md), one at a time, and a test noticed each one. We chose them ourselves, so this says nothing about mistakes we didn't think of.
 
 ## Which opened pool can take what
 
@@ -423,7 +430,7 @@ cargo test -p firebreak-door
 
 This runs Blend's deployed pool code, our policy engine and the door together. The calls of borrowers and liquidators carry real signatures. One test makes random calls in random order and checks after each that the number reads closed, that nobody in debt borrowed or withdrew collateral at an abnormal price, and that no hour went above the ceiling.
 
-We also put 61 mistakes into the door, one at a time, and a test catches each one. Some got past our first tests, so we added tests. [Every mistake](MUTANTS.md#the-price-door).
+We also put 61 mistakes into the door, one at a time, and a test catches each one. Some got past our first tests, so we added tests. [Every mistake](../scripts/mutants/README.md#the-price-door).
 
 The same tests on the built contract files:
 

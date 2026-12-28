@@ -8,6 +8,8 @@ mod attacks;
 mod blend;
 mod ceiling;
 mod compare;
+#[cfg(feature = "candidate")]
+mod guard;
 mod owner;
 mod prices;
 mod random;

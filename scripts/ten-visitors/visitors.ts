@@ -1,8 +1,9 @@
-// Ten simulated visitors take the tour of JUDGE.md at the same moment, each in a real browser. The rules and the results: docs/TEN-VISITORS.md
+// Ten simulated visitors take the tour of JUDGE.md at the same moment, each in a real browser. The rules and the results: scripts/ten-visitors/README.md
 //   node visitors.ts plan               names a ledger that doesn't exist yet, waits for it, and draws from its hash
 //   node visitors.ts visit <a|b>        sends the visitors of this machine. PLAN holds what plan printed
 //   node visitors.ts links <folder>     opens every link the visitors saw, once
 //   node visitors.ts table <folder>     counts the saved visits again and looks up every transaction on the test network
+//   node visitors.ts unpack <file>      makes the folder of an older round again from its .jsonl, which holds one log per line
 import { appendFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium, devices, firefox, webkit, type BrowserContextOptions, type BrowserType, type LaunchOptions, type Locator, type Page } from 'playwright';
@@ -87,7 +88,7 @@ async function tabTo(page: Page, target: Locator): Promise<number> {
   throw new Error('the Tab key never got there');
 }
 
-export const ROB = /rob both pools/i, AGAIN = /^(try again|do it again)$/i, BUSY = /running/i;
+export const ROB = /^try to steal$/i, AGAIN = /^(try again|do it again)$/i, BUSY = /running/i;
 const robButton = (page: Page) => page.getByRole('button', { name: ROB }).or(page.getByRole('button', { name: AGAIN })).first();
 
 /** Presses the big button and waits for the end, up to four minutes. */
@@ -251,13 +252,14 @@ async function tour(v: Visitor, plan: Plan): Promise<Visit> {
     await end.waitFor({ timeout: 90_000 });
     return end.innerText();
   });
-  await step('door page', async () => {
-    const at = await go('#/door');
+  await step('thief page', async () => {
+    const at = await go('#/rob');
     await button(ROB).waitFor({ timeout: 60_000 });
-    visit.usable['door page'] = secs(at);
+    visit.usable['thief page'] = secs(at);
   });
-  if (!LOOK) await step('rob both pools', () => pressRob(1, plan.press_at + plan.offsets[v.name] * 1000));
+  if (!LOOK) await step('try to steal', () => pressRob(1, plan.press_at + plan.offsets[v.name] * 1000));
   await step('attack log', async () => {
+    await go('#/door');
     const log = page.locator('section', { has: page.getByRole('heading', { name: /attack log/i }) }).first();
     await log.scrollIntoViewIfNeeded({ timeout: 10_000 });
     const text = await log.innerText();
@@ -353,7 +355,7 @@ async function tour(v: Visitor, plan: Plan): Promise<Visit> {
   if (!LOOK && plan.twice.includes(v.name)) await step('second visit', async () => {
     await page.goto('about:blank');
     visit.usable['start page, second time'] = secs(await go(''));
-    await go('#/door');
+    await go('#/rob');
     return pressRob(2);
   });
   await browser.close();
@@ -385,7 +387,7 @@ async function links(folder: string) {
   const bad: string[] = [], outside = [...all.keys()].filter((h) => /^https?:/.test(h)), inside = [...all.keys()].filter((h) => h.startsWith('#')), files = [...all.keys()].filter((h) => h.startsWith('/'));
   const get = async (url: string) => {
     for (let i = 1; ; i++) {
-      const status = await fetch(url, { signal: AbortSignal.timeout(20_000), headers: url.startsWith(SITE) ? {} : { 'user-agent': 'Mozilla/5.0 (link check)' } }).then((r) => r.status, () => 0);
+      const status = await fetch(url, { signal: AbortSignal.timeout(20_000), headers: new URL(url).origin === new URL(SITE).origin ? {} : { 'user-agent': 'Mozilla/5.0 (link check)' } }).then((r) => r.status, () => 0);
       if (status && status !== 429 && status < 500) return status;
       if (i === 4) return status;
       await sleep(5_000 * i);
@@ -462,5 +464,13 @@ if (import.meta.main) {
   else if (command === 'visit') await visit(arg);
   else if (command === 'links') await links(arg);
   else if (command === 'table') await table(arg);
-  else throw new Error('plan, visit <a|b>, links <folder> or table <folder>');
+  else if (command === 'unpack') {
+    const folder = arg.replace(/\.jsonl$/, '');
+    if (folder === arg) throw new Error('unpack needs a .jsonl file');
+    mkdirSync(folder);
+    for (const line of readFileSync(arg, 'utf8').trimEnd().split('\n')) {
+      const { file, content } = JSON.parse(line);
+      writeFileSync(join(folder, file), JSON.stringify(content, null, 1) + '\n');
+    }
+  } else throw new Error('plan, visit <a|b>, links <folder>, table <folder> or unpack <file>');
 }
