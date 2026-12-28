@@ -168,7 +168,7 @@ fn many_tiny_loans_add_up() {
     let t = setup();
     let (e, user) = (&t.w.e, &t.user.address);
     e.ledger().with_mut(|l| l.timestamp += 180 * 86_400);
-    t.rounds(10, ONE, ONE);
+    t.rounds(reference::min_history() as u32 + 1, ONE, ONE);
     let before = t.owes(&t.user);
     let loan = pool::Request {
         request_type: BORROW,
