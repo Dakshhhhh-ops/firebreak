@@ -19,7 +19,6 @@ export function Door({ arg }: { arg: string }) {
   return (
     <div className="door">
       <PageHead tool="door" context="Stellar testnet">
-        <p className="kicker">The lock</p>
         <h1>This pool checks the price before it lends</h1>
         <p className="lede">To borrow, you leave something valuable with the pool, and its price decides how much you get. If that price has jumped past the owners' limit, our contract, the lock (price door in the code), refuses the loan. The check and the loan are one transaction, so nobody has to be faster than an attacker, and no bot has to run.</p>
         <p><strong>Test network, fake money.</strong> {door?.run && <>At the same wrong price, a pool without it lent {lentIn(door.run, "open")}, and an equal pool with it lent {lentIn(door.run, "door")}. </>}No outside firm has audited it, and no real pool uses it.</p>

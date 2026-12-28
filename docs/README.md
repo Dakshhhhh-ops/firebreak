@@ -4,6 +4,7 @@ The [README](../README.md) is the short version. You need the pages below only f
 
 | Your question | Page |
 |---|---|
+| What changed in the integration branch? | [Protection report](PROTECTION-REPORT.md) |
 | Can I rehearse the candidate privately? | [Private trial and audit handoff](PRIVATE-PILOT.md) |
 | Can I try it in five minutes? | [Judge guide](../JUDGE.md) |
 | Where does a number come from, and how do I check it? | [CLAIMS.md](../CLAIMS.md) |

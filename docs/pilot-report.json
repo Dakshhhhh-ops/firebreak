@@ -1,0 +1,54 @@
+{
+  "revision": "e06799436dc11b8d481e175d524bf39efcbc01f5",
+  "dirty": false,
+  "matchesDeployment": true,
+  "observedAt": "2026-12-28T11:29:29.834Z",
+  "mode": "local WASM with simulated users",
+  "toolchain": {
+    "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "stellar": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)\nstellar-xdr 30.0.0 (3c2aa43d2ab54d429ae44aa5143d805bf5dba7e2)\nxdr (4f524bbac80c781c06e4fb5fc93a2d0d331d6705)"
+  },
+  "wasm": {
+    "firebreak_door": "56bc7df878d76ecbe8b87a92e0ce7e07b9477f66d907af6a7986d1a847b6f744",
+    "firebreak_switch": "0ac9700246d7326e366e81c35fe4975716465bff3720c3fedc10160d6c078b51",
+    "firebreak_policy": "52e56b1268d4677697d0d3d15fedf25517358d7c953ed31d5003216508642ec5",
+    "thin_market_oracle": "3c1e3e086aa8b75273ea71b223d7a558314911fb65f8fbebe78c0125302f31f0",
+    "flash_receiver": "3cf4696257a502c34dda0c9d1d1ea5f773c3ff58cde53fdbea45687e4adb46c3"
+  },
+  "pool": "a41fc53d6753b6c04eb15b021c55052366a4c8e0e21bc72700f461264ec1350e",
+  "evidence": [
+    {
+      "pkg": "firebreak-door",
+      "name": "test::guard::guard_requires_owner_and_separate_sources",
+      "result": "pass"
+    },
+    {
+      "pkg": "firebreak-door",
+      "name": "test::guard::pacing_preserves_capacity_and_rolls_back_excess",
+      "result": "pass"
+    },
+    {
+      "pkg": "firebreak-door",
+      "name": "test::guard::mandatory_witness_checks_correlated_prices_and_staleness",
+      "result": "pass"
+    },
+    {
+      "pkg": "firebreak-door",
+      "name": "test::guard::independent_history_makes_a_flat_pool_quote_judgeable",
+      "result": "pass"
+    },
+    {
+      "pkg": "firebreak-switch",
+      "name": "test::limits::collateral_still_leaves_at_a_false_price",
+      "result": "pass"
+    }
+  ],
+  "productionApproved": false,
+  "independentAudit": "pending",
+  "operatorParticipation": "pending",
+  "limits": [
+    "Direct exits on status-only pools remain possible",
+    "Shared upstream data can invalidate all quotes",
+    "Pacing does not guarantee availability"
+  ]
+}
