@@ -6,6 +6,7 @@ import { gunzipSync, gzipSync } from "node:zlib";
 import { fileURLToPath } from "node:url";
 import { Networks, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
 import { loadEvidence } from "../../../scripts/evidence.ts";
+import { inside } from "../src/lib/inside.ts";
 import { reducePoolLog } from "./pool-log.mjs";
 import { getsThrough } from "./gets-through.mjs";
 import { countRace } from "./race-counts.mjs";
@@ -57,7 +58,10 @@ write("door", withoutBuilding("deployments/testnet-door.json"));
 write("lockresults", lockResults());
 write("receipts", receipts());
 write("comparison", comparison());
+write("choice", choice());
+write("readers", readers());
 write("worst", worstRecord());
+write("inside", insideLoans());
 write("visitors", pairRecord("deployments/testnet-worst-visitors.json"));
 write("poolsettings", json("deployments/testnet-pool-settings.json"));
 write("always", pairRecord("deployments/testnet-worst-always.json"));
@@ -173,6 +177,16 @@ function worstRecord() {
   return d?.story ? { accounts: d.accounts, contracts: d.contracts, loans: d.loans, collateral: d.collateral, prices: d.prices, story: { finished_at: d.story.finished_at, steps: d.story.steps.filter((s) => s.attack || s.pool === "both" || /^(A LOSS|An honest loan)/.test(s.step)) } } : null;
 }
 
+/** The steps inside each recorded loan at one of our locks, from what the network kept of it. Loans that went another way than the pages can show are left out, and so are those that the first version paid: it didn't look at the lowest price. */
+function insideLoans() {
+  const door = json("deployments/testnet-door.json"), worst = json("deployments/testnet-worst-price.json"), saved = loadEvidence(`${root}deployments/evidence`);
+  const of = (d, lock, pool, token) => (d?.story?.steps ?? []).filter((s) => s.tx?.on === d.contracts[lock].id && saved.has(s.tx.hash)).map(({ tx: { hash } }) => {
+    const id = (n) => d.contracts[n].id, events = saved.get(hash).diagnosticEventsXdr.map((e) => xdr.DiagnosticEvent.fromXDR(e, "base64"));
+    return [hash, inside(events, { lock: id(lock), pool: id(pool), collateral: id("collateral"), token: id(token) })];
+  });
+  return Object.fromEntries([...of(door, "door", "door_pool", "token_usdc").filter(([, s]) => s?.end === "shut"), ...of(worst, "new_lock", "new_pool", "token_xlm")].filter(([, s]) => s));
+}
+
 /** What the recorded loans returned and moved: February's largest at the first version of the lock, and at the new one the sudden lie, which only the first version paid, and the loss. The proof page compares it with the network's hash. */
 function lockResults() {
   const d = json("deployments/testnet-door.json"), last = d && d.loans.length - 1, pools = d && ["open_pool", "door"].map((n) => d.contracts[n].id);
@@ -272,6 +286,7 @@ function packPlan() {
   return {
     // The page names the thorough test only once it is in the repository.
     thorough: existsSync(root + "scripts/pool-test.ts") && existsSync(root + "docs/TEST-YOUR-POOL.md"),
+    action: existsSync(root + "action.yml"),
     // Honest loans of the big count, over all 13 months: by our lock as we set it, on every price history and on the assets offered here.
     big: { histories: big.series, loans: [80, 95, 99, 100].map((size) => {
       const rows = big.loans.filter((r) => r[1] === "worst-price, second source decides" && r[2] === size);
@@ -346,6 +361,28 @@ function comparison() {
   if (!existsSync(f)) return null;
   const { cases, transactions, different, run } = JSON.parse(readFileSync(f, "utf8"));
   return cases >= 100_000 && different === 0 ? { cases, transactions, run } : null;
+}
+
+/** The totals of docs/WHO-READS-PRICES.md. No address goes to the site. */
+function readers() {
+  const saved = json("packages/census/readers/results.json");
+  if (!saved) return null;
+  const awake = saved.readers.filter((r) => r.awake && r.kind !== "adapter"), n = (f) => awake.filter(f).length;
+  return { to: saved.read.to, all: awake.length, used: n((r) => r.used), one_company: n((r) => r.companies === 1), no_pool: n((r) => r.kind !== "lending pool") };
+}
+
+/** What left the simulated pools of eval/compare at a false price, for the choice on the owners' page. The same runs as the tables that scripts/compare-table.ts writes. */
+function choice() {
+  const saved = ["results", "three"].map((f) => json(`eval/compare/${f}.json`));
+  if (saved.some((s) => !s)) return null;
+  const runs = saved.flatMap((s) => s.runs), loss = (story, design) => {
+    const r = runs.filter((r) => r.story === story && r.design === design);
+    // The plain pool is in both files. In the second one its own source is another.
+    const { left_at_a_false_price_usd: left, loans_at_a_false_price: { usd: lent }, bad_debt_usd, taken_in_a_false_liquidation_usd: sold } = r[0];
+    return { left, lent, safe: lent > 0 && bad_debt_usd.attacker + sold === 0 };
+  };
+  const ways = (story) => ({ plain: loss(story, "plain"), three: loss(story, "majority feed"), lock: loss(story, "door") });
+  return { one: ways("February, one source"), two: ways("February, both sources, two hours") };
 }
 
 /** Every recorded transaction of the test network: who sent it, in which ledger, whether it worked, and a hash of what was signed and of the result. The page "Run our tests" compares them with Stellar's servers. */

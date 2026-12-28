@@ -62,7 +62,7 @@ try {
       assert.equal(layout.background, layout.nav, where);
       assert.equal(layout.heading, layout.brand, where);
       assert.equal(layout.overflow, false, where);
-      if (hash !== "#/overview" && hash !== "#/stop" && hash !== "#/door" && hash !== "#/proof") {
+      if (hash !== "#/overview" && hash !== "#/stop" && hash !== "#/door" && hash !== "#/proof" && hash !== "#/check") {
         assert.equal(await page.locator(".page-head .kicker").count(), 1, where);
         const orbit = page.locator(".page-head .instrument .satellite");
         assert.equal(await orbit.evaluate(el => getComputedStyle(el).animationName), "none", where);
@@ -83,7 +83,7 @@ try {
           assert(await picked.evaluate(el => el === document.activeElement), where);
           answers.push(await answer.innerText());
         }
-        for (const [i, says] of ["pays the thief", "Three times yes", "Question 1 says no", "Question 3 says no"].entries()) assert(answers[i].includes(says), where + ": " + answers[i]);
+        for (const [i, says] of ["pays the thief", "The loan stands", "never opened", "whole transaction failed"].entries()) assert(answers[i].includes(says), where + ": " + answers[i]);
       }
       if (hash === "#/resilience") {
         const rows = await page.locator(".lab-modes button").evaluateAll(buttons => buttons.map(b => b.offsetTop));

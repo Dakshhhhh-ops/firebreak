@@ -137,9 +137,9 @@ export const exists = (address: string) => server.getAccount(address).then(() =>
 /** When the newest ledger closed, in seconds: what a contract sees as now. Asks for a transaction that doesn't exist, because `getLatestLedger` sends the whole ledger, half a megabyte. */
 export const ledgerTime = async () => Number((await server.getTransaction("0".repeat(64))).latestLedgerCloseTime);
 
-/** Creates the account on testnet and gives it free test XLM. Returns the transaction hash. */
-export async function fund(address: string): Promise<string> {
-  const r = await fetch(`https://friendbot.stellar.org/?addr=${encodeURIComponent(address)}`, { signal: AbortSignal.timeout(60_000) }).catch(() => null);
+/** Creates the account on testnet and gives it free test XLM. Returns the transaction hash. `limit`: milliseconds. */
+export async function fund(address: string, limit = 60_000): Promise<string> {
+  const r = await fetch(`https://friendbot.stellar.org/?addr=${encodeURIComponent(address)}`, { signal: AbortSignal.timeout(limit) }).catch(() => null);
   const body = await r?.json().catch(() => null);
   if (!r?.ok || !body?.hash) throw new Error("Stellar's faucet, which gives out the test money, doesn't answer right now. That has nothing to do with our lock. Try again in a minute.");
   return body.hash;
@@ -192,7 +192,7 @@ async function land(address: string, ready: Transaction, onStage: (s: string) =>
   // The contract error a failed call reported, e.g. 1206.
   const code = r.status === "FAILED" ? JSON.stringify(r.diagnosticEventsXdr?.map((e) => e.toJson()) ?? "").match(/"contract":(\d+)/)?.[1] : undefined;
   const value: unknown = r.status === "SUCCESS" && r.returnValue ? scValToNative(r.returnValue) : undefined;
-  return { hash: sent.hash, ok: r.status === "SUCCESS", code: code ? Number(code) : null, value, events: r.status === "SUCCESS" ? r.events.contractEventsXdr.flat() : [] };
+  return { hash: sent.hash, ok: r.status === "SUCCESS", code: code ? Number(code) : null, value, inner: r.diagnosticEventsXdr ?? [], events: r.status === "SUCCESS" ? r.events.contractEventsXdr.flat() : [] };
 }
 
 export async function send(address: string, contract: string, fn: string, args: xdr.ScVal[], onStage: (s: string) => void): Promise<string> {

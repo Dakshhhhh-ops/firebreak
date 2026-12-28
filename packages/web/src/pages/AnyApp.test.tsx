@@ -13,7 +13,7 @@ test("the page has one button, the line, and its limits", () => {
   const html = renderToStaticMarkup(<AnyApp />);
   expect(html.match(/<button/g)?.length ?? 0).toBeLessThanOrEqual(1);
   expect(html.match(/<h1/g)).toHaveLength(1);
-  for (const x of [LINE.replace(/&/g, "&amp;"), "Unaudited, test network, used by nobody.", "Free to try: no wallet, no real money.", "None of them asked us.", "It can be beaten.", "must never be used for liquidations", "never lends again", "We have not counted"]) expect(html).toContain(x);
+  for (const x of [LINE.replace(/&/g, "&amp;"), "Unaudited, test network, used by nobody.", "Free to try: no wallet, no real money.", "None of them asked us.", "It can be beaten.", "must never be used for liquidations", "never lends again", "46 of the 116 contracts have both"]) expect(html).toContain(x);
 });
 
 test("before the press nothing looks like a result", () => expect(at(null)).not.toMatch(/\/tx\/|stolen|class="moves"/));

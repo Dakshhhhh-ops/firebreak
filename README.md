@@ -34,17 +34,21 @@ The same attacks on an equal pool that only compares its two price sources were 
 
 **What is new:** a running pool built with Blend has [no place to add an outside check](https://github.com/blend-capital/blend-contracts-v2/blob/main/pool/src/pool/submit.rs) to its loans. Firebreak uses the pool's own minimum-collateral setting as a switch. Set out of reach, it makes the pool refuse every loan. For a loan that passes both checks it goes down and up in one transaction.
 
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/inside-dark.svg"><img src="docs/img/inside-light.svg" width="340" alt="One refused loan in five steps. Two price sources agree, both lie. Our lock opens the pool, the pool sends 612.49 XLM, our lock closes the pool. The loan is not covered at the lowest of the last 20 prices, so all of it is undone and the thief gets $0."></picture>
+
+In [this refused loan](https://stellar.expert/explorer/testnet/tx/cdccba06465bc77434c38d345cdb8fee49ad70efec9aca6395652b47176fd533) Blend's pool had already sent 612.49 XLM. Then our lock looked at the lowest of the last 20 prices, and the whole transaction was undone.
+
 ## Who it is for
 
-Teams about to open a lending pool on Blend v2 or BLNT V3, before the first loan, because a pool can't change its price source afterwards. Four such pools opened in 2026. They hold $107.6 million, nearly all of it in one.
+**For developers whose Stellar contract pays out by a price, before they trust that price.** [116 awake contracts](docs/WHO-READS-PRICES.md) rely on a price feed, 89 on one company's (28 December 2026). None asked us.
 
-After February, Stellar's community fund [awarded another team](https://communityfund.stellar.org/submissions/recwkEB0Fv7b0cGv2) a grant with $8,000 for a stop of its own. [How big this is, and the best argument against us](docs/FIRST-MARKET.md)
-
-[Test your plan](https://firebreak-stellar.vercel.app/#/plan). [Open a test pool](https://firebreak-stellar.vercel.app/#/open), or play [bad prices](docs/TEST-YOUR-POOL.md) against a copy. [Every call](docs/NEW-POOL.md)
+- **Planning a pool?** [Test it](https://firebreak-stellar.vercel.app/#/plan).
+- **Lending?** [See where your money is](https://firebreak-stellar.vercel.app/#/check).
+- **Building an app?** [Ask by one address](docs/FIRST-MARKET.md#ask-from-your-app).
 
 Three lines on GitHub [check your pool's settings](docs/TEST-YOUR-POOL.md#check-it-on-every-pull-request) in every pull request, simulated. Nobody outside uses it yet.
 
-If you lend, [the check page](https://firebreak-stellar.vercel.app/#/check) shows which of the 15 opened pools hold your money and how each checks a price.
+All free: no wallet, no sign-up, no real money, open code. [The lock](docs/FIRST-MARKET.md#the-lock) comes after: for Blend's and BLNT's code, unaudited, test network only, used by no pool.
 
 ## How it works
 

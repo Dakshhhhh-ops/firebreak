@@ -4,7 +4,8 @@ import alwaysJson from "../generated/always.json";
 import savedJson from "../generated/robruns.json";
 import visitorsJson from "../generated/visitors.json";
 import { asPair } from "../lib/door";
-import type { Lie, Run } from "../lib/rob";
+import type { Inside } from "../lib/inside";
+import type { Lie, Loan, Run } from "../lib/rob";
 import { LIES, Rob, type Saved, Scene, Score, type Try } from "./Rob";
 
 const id = (c: string) => ({ id: `C${c.repeat(55)}` });
@@ -98,6 +99,10 @@ test("the page asks for nothing but a choice and one press, and shows no result 
 });
 
 const real = savedJson as Partial<Record<Lie, Saved>> | null;
+test("a slow faucet changes the text", () => {
+  expect([false, true].map((slow) => at({ stage: "money", slow }).includes("is slow right now"))).toEqual([false, true]);
+});
+
 test.skipIf(!real)("the saved runs are finished ones, each with the end its lie has", () => {
   const ends = (l: Lie) => [real![l]!.run.loans!.present!.verdict, real![l]!.run.loans!.new!.verdict];
   expect([ends("one"), ends("all"), ends("always")]).toEqual([["lent", "refused"], ["lent", "refused"], ["lent", "lent"]]);
@@ -118,4 +123,16 @@ test("the dials follow the answers as they land, and never run ahead of them", (
   expect(dials(won)).toEqual(["paid", "refused"]);
   expect(dials({ ...won, loans: { present: lent, new: lent } }, "always")).toEqual(["paid", "paid"]);
   expect(dials({ ...won, trouble: "x", loans: { new: { hash: null, verdict: "unclear", got: 0 } } })).toEqual(["idle", "unclear"]);
+});
+
+test("inside the loan at our lock: the steps that the network recorded, where they stop, and nothing if there are none", () => {
+  const prices: Inside["prices"] = [[1.057, 19], [106.74, 1]], show = (inside: Inside | null | undefined, lie: Lie = "all", loan: Loan = refused) => at({ ...won, loans: { present: lent, new: { ...loan, inside } } }, lie).split('aria-labelledby="inside"')[1]?.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+  expect(show({ prices, newest: 106.74, second: 106.74, sent: 612.492783, end: "undone" })).toMatch(/The pool sends the loan 612\.49 XLM .*Lowest of the last 20: \$1\.057 No The whole transaction failed, so nothing moved \$0 /);
+  const one = show({ prices, newest: 106.74, second: 1.057, sent: 0, end: "shut" }, "one");
+  expect(one).toMatch(/\$106\.74 and \$1\.057 No .*(Not reached .*){4}The pool was never opened \$0 /);
+  expect(one).not.toContain("0 XLM");
+  expect(show({ prices: [[106.74, 20]], newest: 106.74, second: 106.74, sent: 612.492783, end: "paid" }, "always", lent)).toMatch(/All of the last 20: \$106\.74 Five steps, and the pool pays the thief \$98\.57 /);
+  // The server gave a loan without its steps: said, with the link. No loan on the ledger: nothing.
+  expect(show(null)).toMatch(/left out the steps/);
+  expect(show(undefined)).toBeUndefined();
 });

@@ -443,10 +443,10 @@ html:has(.tour-bar) { scroll-padding-bottom:96px; }
 .sends label:has(:checked) { background:var(--lilac); border-color:var(--lilac); color:var(--on-accent); }
 .sends label:has(:focus-visible) { outline:2px solid var(--lilac); outline-offset:3px; }
 .sends input { position:absolute; opacity:0; inset:0; margin:0; cursor:pointer; }
-.track { --go:var(--lilac); margin-top:16px; }
+.track { --go:var(--lilac); }
 .track.bad { --go:var(--lost); }
-.track .ask { padding-bottom:10px; color:var(--dim); }
-.track .ask strong { color:var(--paper); font-size:1.5rem; font-weight:500; letter-spacing:-.03em; }
+.path > .ask { padding-bottom:10px; color:var(--dim); }
+.path > .ask strong { color:var(--paper); font-size:1.5rem; font-weight:500; letter-spacing:-.03em; }
 .track ol { list-style:none; margin:0; padding:0; }
 .track li { max-width:none; margin:0; display:grid; grid-template-columns:44px minmax(0,1fr) auto; gap:0 12px; align-items:center; min-height:58px; position:relative; counter-increment:gate; }
 .track li b { font:400 .875rem/1.4 var(--mono); text-align:right; color:var(--dim); }
@@ -468,6 +468,8 @@ html:has(.tour-bar) { scroll-padding-bottom:96px; }
 .end strong { grid-row:span 2; grid-column:2; grid-row:1/3; font-size:clamp(2.5rem,4.2vw,3.75rem); font-weight:500; letter-spacing:-.055em; line-height:1.1; color:var(--go); }
 .end p:last-child { color:var(--dim); font-size:.9375rem; }
 .path .fine { margin-top:10px; min-height:3em; }
+/* The same list, for the visitor's own loan */
+.thief .path { max-width:46rem; margin:1.75rem auto; }
 .tool-head + .big { border-top:1px solid var(--rule); padding:24px 0 36px; }
 .tool-head + .big strong { font-size:clamp(2.5rem,3.9vw,3.5rem); }
 @media(max-width:960px) {
@@ -478,7 +480,7 @@ html:has(.tour-bar) { scroll-padding-bottom:96px; }
   .path { order:-1; }
 }
 @media(max-width:740px) {
-  .track .ask { font-size:.9375rem; }
+  .path > .ask { font-size:.9375rem; }
   .end { padding:10px 14px; }
   .end p { font-size:.9375rem; }
   .sends { grid-template-columns:1fr 1fr; }
@@ -487,12 +489,16 @@ html:has(.tour-bar) { scroll-padding-bottom:96px; }
   .track li i { grid-row:1/3; width:32px; height:32px; margin-left:2px; }
   .track li::before,.track li.no::after { left:17px; }
   .track li b { text-align:left; grid-column:2; font-size:.8125rem; }
+  /* Short answers stand beside their step, so that the end is on the first screen. */
+  .track li:nth-child(n+2):nth-child(-n+4) { grid-template-columns:36px minmax(0,1fr) auto; min-height:40px; padding:0; }
+  .track li:nth-child(n+2):nth-child(-n+4) i { grid-row:1; }
+  .track li:nth-child(n+2):nth-child(-n+4) b { grid-column:3; }
   .track li span { font-size:.9375rem; }
   .end strong { font-size:2.5rem; }
 }
 @media(prefers-reduced-motion:reduce) { .sends label { transition:none; } }
-.track .kicker { min-height:0; margin:0 0 4px; color:var(--dim); letter-spacing:.05em; }
-.track .kicker::before { content:none; }
+.path > .kicker { min-height:0; margin:16px 0 4px; color:var(--dim); letter-spacing:.05em; }
+.path > .kicker::before { content:none; }
 /* One line each, opened by whoever wants the reason */
 .folds details { border-top:1px solid var(--line); padding:0; }
 .folds details:last-child { border-bottom:1px solid var(--line); }
@@ -547,3 +553,12 @@ html:has(.tour-bar) { scroll-padding-bottom:96px; }
 }
 @media(max-width:740px) { .board button { min-height:44px; } }
 @media(prefers-reduced-motion:reduce) { .board .checking i { animation:none; } }
+/* Use it: what reads the price, who lies, what is lost */
+.choose .sends { grid-template-columns:repeat(3,1fr); margin-top:8px; }
+.choose .sends + .sends { grid-template-columns:1fr 1fr; }
+.choose .end p:last-child { grid-column:1/-1; margin-top:8px; min-height:4.5em; }
+.choose .end strong { grid-row:1; }
+.open-already { display:grid; gap:18px; border-top:1px solid var(--rule); padding:36px 0; }
+.open-already h2 { font-size:clamp(1.5rem,2.4vw,2rem); }
+@media(max-width:740px) { .choose .sends { grid-template-columns:1fr 1fr 1fr; } }
+@media(max-width:960px) { .use-head .tool-copy > :not(:last-child) { order:-1; } }
