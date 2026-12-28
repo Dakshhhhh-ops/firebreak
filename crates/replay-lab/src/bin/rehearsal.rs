@@ -33,6 +33,10 @@ use std::{
 };
 use thin_market_oracle::{Asset as Name, ThinMarketOracleClient as Feed};
 
+/// `rehearsal boxes <folder>`: what a loan in a box costs here.
+#[path = "rehearsal/boxes.rs"]
+mod boxes;
+
 mod engine {
     soroban_sdk::contractimport!(file = "../../deployments/wasm/firebreak_policy.wasm");
 }
@@ -47,6 +51,10 @@ mod switch {
 
 /// Takes a flash loan and hands it to the borrower.
 const RECEIVER: &[u8] = include_bytes!("../../../../deployments/wasm/flash_receiver.wasm");
+
+/// The switch and the door. A third file is the code of the loan boxes.
+type Files = &'static [&'static [u8]];
+const DEPLOYED: Files = &[switch::WASM, door::WASM];
 
 const POOLS: [&str; 2] = ["fixed-v2.1", "blnt-fixed"];
 /// Our name, the place on Reflector's feed, and RedStone's name. In the order of both pools' reserves.
@@ -104,6 +112,8 @@ struct Copied {
     entries: BTreeMap<LedgerKey, (Rc<LedgerEntry>, Option<u32>)>,
     absent: Rc<BTreeSet<LedgerKey>>,
     closed_at: u64,
+    /// Addresses that this program made up and that are hashes: the loan boxes.
+    hashes: Rc<RefCell<Vec<[u8; 32]>>>,
     unknown: Rc<RefCell<BTreeSet<LedgerKey>>>,
 }
 
@@ -121,7 +131,10 @@ impl Copied {
             },
             _ => false,
         };
-        known || zeros(&key.to_xdr(Limits::none()).unwrap())
+        let bytes = key.to_xdr(Limits::none()).unwrap();
+        let hashes = self.hashes.borrow();
+        let hash = |b: &[u8]| hashes.iter().any(|h| b.windows(32).any(|w| w == h));
+        known || zeros(&bytes) || hash(&bytes)
     }
 }
 
@@ -168,6 +181,7 @@ fn moved(e: &Env, address: &Address) -> Address {
 
 struct Lock {
     door: door::Client<'static>,
+    switch: Address,
     /// What the owners signed, in order.
     signed: Vec<String>,
 }
@@ -184,11 +198,16 @@ struct World {
     feed: Feed<'static>,
     owner: Address,
     receiver: Address,
+    files: Files,
     lock: Option<Lock>,
 }
 
 impl World {
     fn new(name: &str) -> World {
+        World::with_files(name, DEPLOYED)
+    }
+
+    fn with_files(name: &str, files: Files) -> World {
         let copy = parse(&read(&format!("{name}.json")));
         let number = |v: &Value| v.as_u64().unwrap() as u32;
         let entries = copy["entries"].as_array().unwrap().iter().map(|row| {
@@ -207,7 +226,7 @@ impl World {
         // The lock's own files too, as if somebody had uploaded them before. Otherwise every call in here would
         // pay for reading them in, and on the network none does.
         let env = Env::new_with_config(NO_FILES);
-        for wasm in [engine::WASM, switch::WASM, door::WASM, RECEIVER] {
+        for wasm in [engine::WASM, RECEIVER].iter().chain(files).copied() {
             let hash = env.crypto().sha256(&Bytes::from_slice(&env, wasm));
             let entry = LedgerEntry {
                 last_modified_ledger_seq: 0,
@@ -229,6 +248,7 @@ impl World {
             entries,
             absent: Rc::new(absent.map(Result::unwrap).collect()),
             closed_at,
+            hashes: Rc::default(),
             unknown: Rc::default(),
         };
         let e = ledger(&source);
@@ -249,6 +269,7 @@ impl World {
             owner: admin.get_owner().unwrap(),
             receiver: stranger(&e, 0),
             people: Cell::new(1),
+            files,
             lock: None,
             copy,
             policies,
@@ -281,6 +302,7 @@ impl World {
         self.receiver = moved(&e, &self.receiver);
         if let Some(lock) = &mut self.lock {
             lock.door = door::Client::new(&e, &moved(&e, &lock.door.address));
+            lock.switch = moved(&e, &lock.switch);
         }
         self.e = e;
     }
@@ -311,8 +333,8 @@ impl World {
         let made = || self.made_up();
         // Anybody can deploy these three. None of them has a right at the pool yet.
         let engine = e.register_at(&made(), engine::WASM, (owner, made()));
-        let switch = e.register_at(&made(), switch::WASM, (owner, &self.pool.address, rest));
-        let door = e.register_at(&made(), door::WASM, (owner, &switch, &engine));
+        let switch = e.register_at(&made(), self.files[0], (owner, &self.pool.address, rest));
+        let door = e.register_at(&made(), self.files[1], (owner, &switch, &engine));
         let (engine, door) = (engine::Client::new(e, &engine), door::Client::new(e, &door));
         let mut signed = Vec::new();
         for (asset, _, _) in ASSETS {
@@ -331,7 +353,11 @@ impl World {
         door.install();
         signed.push(self.signed("door: install".into()));
         assert_eq!(self.pool.get_config().status, rest);
-        self.lock = Some(Lock { door, signed });
+        self.lock = Some(Lock {
+            door,
+            switch,
+            signed,
+        });
     }
 
     /// One call, and the pool is its owners' again.
@@ -792,6 +818,11 @@ fn stayed_open(loan: &Value) -> bool {
     after.iter().any(grew)
 }
 
+fn flash(loan: &Value) -> bool {
+    let calls = loan["calls"].as_array().unwrap();
+    calls.iter().any(|call| call.get("loan").is_some())
+}
+
 /// How many assets a loan is about: those that the borrower has, owes or asks for.
 fn assets(loan: &Value) -> usize {
     let mut all = BTreeSet::new();
@@ -830,7 +861,10 @@ fn replay(w: &mut World, loans: &[Value]) -> Vec<Again> {
             let ts = said[0].as_u64().unwrap() + later;
             w.second(asset, ts, said[1].as_i64().unwrap() as i128);
         }
-        let who = w.somebody();
+        let user = w.somebody();
+        // Whose position it is. A box has no way to take a flash loan.
+        let boxed = w.files.len() > 2 && !flash(loan);
+        let who = if boxed { boxes::open(w, &user) } else { user };
         rewind(w, &who, &loan["before"], later);
         w.renew();
         let who = moved(&w.e, &who);
@@ -845,7 +879,11 @@ fn replay(w: &mut World, loans: &[Value]) -> Vec<Again> {
             let flash = call
                 .get("loan")
                 .map(|l| (l[0].as_str().unwrap(), amount(&l[1])));
-            answer = w.ask(&who, flash, &list);
+            answer = if boxed {
+                boxes::ask(w, &who, &list)
+            } else {
+                w.ask(&who, flash, &list)
+            };
             let r = w.e.cost_estimate().resources();
             let entries = r.disk_read_entries + r.memory_read_entries + r.write_entries;
             // Some transactions made two calls. Their work adds up, but they touch the same entries.
@@ -1259,6 +1297,11 @@ fn main() {
     }));
     let loans: Vec<Value> = read("loans.jsonl").lines().map(parse).collect();
     let loans = &loans;
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    if let [mode, folder] = &args[..] {
+        assert_eq!(mode, "boxes");
+        return boxes::measure(folder, loans);
+    }
     let results: serde_json::Map<String, Value> = std::thread::scope(|s| {
         let runs = POOLS.map(|name| (name, s.spawn(move || report(name, loans))));
         let done = runs

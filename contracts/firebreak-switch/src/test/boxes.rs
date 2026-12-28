@@ -1041,12 +1041,80 @@ fn a_call_from_a_box_fits_into_a_transaction() {
         measure("repaid straight", Direct, &pay, Ok(()));
         t.round(ONE * 2);
         measure("refused", Through, &list, REFUSED);
-        // The same with 64 prices in the test's feed instead of 20. Only printed.
+    }
+}
+
+/// The deployed switch, which lends without a box, below the same door.
+fn without_boxes() -> T {
+    const DEPLOYED: &[u8] = include_bytes!("../../../../deployments/wasm/firebreak_switch.wasm");
+    let mut t = bare();
+    let e = &t.w.e.clone();
+    let id = e.register(DEPLOYED, (&t.owner, &t.w.pool.address, t.rest));
+    t.switch = SwitchClient::new(e, &id);
+    t.door = deploy_door(e, &t.owner, &id, &t.engine.address);
+    for asset in t.assets() {
+        t.set_policy(asset);
+        t.door.set_rule(asset, &CAP, &100);
+    }
+    t.hand_over();
+    t
+}
+
+/// Bytes of memory for one request about three assets: at the pool alone, through the lock
+/// without a box, and from a box. Each feed keeps `prices` of each asset, and the test's
+/// ledger has touched `others` more entries before.
+fn memory(prices: u32, others: u32) -> [i64; 3] {
+    let worlds = [(bare(), false), (without_boxes(), false), (setup(), true)];
+    worlds.map(|(t, boxed)| {
+        let (w, e) = (&t.w, &t.w.e);
+        e.cost_estimate().disable_resource_limits();
+        let b = boxed.then(|| open(&t, &t.spare.address));
+        let done = |list: &Requests| match &b {
+            Some(b) => call(&t, b, &t.spare, Through, list) == Ok(()),
+            None if t.door.installed() => t.through(&t.spare, list) == DONE,
+            None => t.direct(&t.spare, list) == Ok(()),
+        };
+        assert!(done(&[
+            (SUPPLY_COLLATERAL, &w.ustry, 1_000),
+            (SUPPLY_COLLATERAL, &w.xlm, 13),
+            (SUPPLY, &w.ustry, 26),
+        ]));
+        assert!(done(&[(BORROW, &w.usdc, 350), (BORROW, &w.ustry, 25)]));
         t.rounds(64, ONE, ONE);
-        w.e.cost_estimate().disable_resource_limits();
-        assert_eq!(call(&t, &b, &t.spare, Through, &list), Ok(()));
-        let r = w.e.cost_estimate().resources();
-        std::println!("box at {}, done, 64 prices: {} bytes", t.rest, r.mem_bytes);
+        for (feed, asset) in [&w.feed, &t.second]
+            .iter()
+            .flat_map(|f| t.assets().map(|a| (f, a)))
+        {
+            e.as_contract(&feed.address, || {
+                let key = (Symbol::new(e, "Hist"), FeedAsset::Stellar(asset.clone()));
+                let all: Vec<PriceData> = e.storage().persistent().get(&key).unwrap();
+                assert_eq!(all.len(), 64);
+                e.storage().persistent().set(&key, &all.slice(..prices));
+            });
+        }
+        for _ in 0..others {
+            StellarAssetClient::new(e, &w.usdc).mint(&Address::generate(e), &1);
+        }
+        e.cost_estimate().budget().reset_unlimited();
+        assert!(done(&[
+            (WITHDRAW_COLLATERAL, &w.ustry, 26),
+            (BORROW, &w.xlm, 75),
+            (WITHDRAW_COLLATERAL, &w.xlm, 25),
+        ]));
+        e.cost_estimate().resources().mem_bytes
+    })
+}
+
+/// The request that went over the network's 41,943,040 bytes in the crowd, on BLNT's code.
+/// The figures mean something only on the built files.
+#[test]
+fn what_the_memory_goes_to() {
+    for (prices, others) in [(20, 0), (40, 0), (64, 0), (20, 300), (64, 300)] {
+        let [pool, lock, boxed] = memory(prices, others);
+        std::println!(
+            "memory, {prices} prices, {others} other entries: pool {pool}, lock {lock}, box {boxed}, the box itself {}",
+            boxed - lock
+        );
     }
 }
 

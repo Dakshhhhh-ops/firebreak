@@ -51,13 +51,46 @@ jobs:
         if: ${{ !cancelled() }}
         run: cmp built/firebreak_box.wasm contracts/firebreak-box/firebreak_box.wasm
 
+  copies:
+    name: real loans from a box, on copies of the two real pools
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env: # as in rehearsal.yml
+      CARGO_PROFILE_RELEASE_LTO: "false"
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 16
+      CARGO_PROFILE_RELEASE_OPT_LEVEL: 3
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          cache-on-failure: true
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: loan-boxes
+          path: new
+      - name: With 18 records instead of 9, as the worst-price rule wants it
+        run: |
+          sed -i 's/"min_history": 9/"min_history": 18/' eval/rehearsal/policies.json
+          test "$(grep -c '"min_history": 18' eval/rehearsal/policies.json)" = 3
+          cargo run --locked --release -p firebreak-replay-lab --bin rehearsal boxes new
+          git checkout eval/rehearsal/policies.json
+      - name: Without boxes, the results in the repository
+        if: ${{ !cancelled() }}
+        run: |
+          git checkout eval/rehearsal
+          cargo run --locked --release -p firebreak-replay-lab --bin rehearsal > /dev/null
+          git diff --exit-code eval/rehearsal
+
   test:
     needs: build
     strategy:
       fail-fast: false
-      max-parallel: 3
+      max-parallel: 1 # beside the copies
       matrix:
-        code: [source, built]
+        code: [built, source]
         pool: [blend-v2, blnt-v3]
     name: boxes, ${{ matrix.code }}, ${{ matrix.pool }}
     runs-on: ubuntu-latest
@@ -85,9 +118,10 @@ jobs:
         run: PROPTEST_CASES=400 cargo test --locked -p firebreak-switch -p firebreak-door --features boxes,worst-price boxes::random -- --nocapture
 
   before:
-    needs: test
+    needs: [test, copies]
     strategy:
       fail-fast: false
+      max-parallel: 2
       matrix:
         pool: [blend-v2, blnt-v3]
     name: the tests from before, ${{ matrix.pool }}
@@ -117,6 +151,7 @@ jobs:
     needs: before
     strategy:
       fail-fast: false
+      max-parallel: 2
       matrix:
         share: [1, 2, 3]
     name: planted mistakes, ${{ matrix.share }} of 3
@@ -139,6 +174,7 @@ jobs:
     needs: mistakes
     strategy:
       fail-fast: false
+      max-parallel: 2
       matrix:
         include:
           - { code: source, pool: blend-v2, runs: 1500 }

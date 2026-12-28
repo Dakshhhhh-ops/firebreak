@@ -7,7 +7,7 @@ use super::*;
 const PEOPLE: usize = 4;
 /// `user` with an old debt outside its box, `spare`, and a third person. The fourth has none.
 const BOXES: usize = 3;
-const NAMES: [&str; 11] = [
+const NAMES: [&str; 13] = [
     "requests at a box",
     "requests without a box",
     "attempts at somebody else's box",
@@ -19,7 +19,11 @@ const NAMES: [&str; 11] = [
     "liquidations bought",
     "bad debt bought",
     "interest bought",
+    "over the network's limits, at a box",
+    "over the network's limits, without a box",
 ];
+/// Instructions and bytes of memory for one transaction, read on 27 December 2026.
+const LIMITS: (i64, i64) = (400_000_000, 41_943_040);
 
 type List3 = List<(u32, usize, i128)>;
 
@@ -86,11 +90,10 @@ fn change(was: &pool::Positions, now: &pool::Positions) -> (bool, bool) {
     (more, less)
 }
 
-fn run(rest: u32, ops: List<Op>) -> Result<[u32; 11], TestCaseError> {
+fn run(rest: u32, ops: List<Op>) -> Result<[u32; 13], TestCaseError> {
     let t = setup_at(rest);
     let (e, pool) = (&t.w.e, pool::Client::new(&t.w.e, &t.w.pool.address));
-    // The test's feed loads up to 64 prices at each question. With BLNT's price contract some
-    // calls then need more memory than the network allows: see the test of the costs.
+    // Who gets what is judged on every call. Those that the network would stop are counted.
     e.cost_estimate().disable_resource_limits();
     let fund = &ways::fund(&t);
     if *fund == t.w.backstop.address {
@@ -142,7 +145,7 @@ fn run(rest: u32, ops: List<Op>) -> Result<[u32; 11], TestCaseError> {
     };
     // The test's own prices of USTRY, and when they came.
     let mut price = (100i128, 100i128, e.ledger().timestamp());
-    let mut seen = [0; 11];
+    let mut seen = [0; 13];
     let mut before = see();
 
     for op in ops {
@@ -193,7 +196,7 @@ fn run(rest: u32, ops: List<Op>) -> Result<[u32; 11], TestCaseError> {
                 if boxed {
                     called = Some(who);
                     let way = if door { Through } else { Direct };
-                    let r = ask(&t, &boxes[who], people[who], way, &list);
+                    let r = call(&t, &boxes[who], people[who], way, &list);
                     worked = r.is_ok();
                     seen[4] += worked as u32;
                     seen[7] += [REFUSED, USE_THE_DOOR, NOT_COVERED].contains(&r) as u32;
@@ -202,6 +205,9 @@ fn run(rest: u32, ops: List<Op>) -> Result<[u32; 11], TestCaseError> {
                 } else {
                     worked = t.direct(people[who], &list).is_ok();
                 }
+                let used = e.cost_estimate().resources();
+                let over = used.instructions > LIMITS.0 || used.mem_bytes > LIMITS.1;
+                seen[11 + !boxed as usize] += over as u32;
                 if worked && (6..9).contains(&kinds[0]) {
                     seen[2 + kinds[0] as usize] += 1;
                 }
@@ -371,7 +377,7 @@ fn auction(t: &T, kind: u32, whose: &Address, percent: u32) {
 #[test]
 fn a_crowd_gets_nothing_past_the_boxes() {
     let cases = std::env::var("PROPTEST_CASES").map_or(32, |n| n.parse().unwrap());
-    let seen = RefCell::new([0; 11]);
+    let seen = RefCell::new([0; 13]);
     let mut runner = TestRunner::new(ProptestConfig {
         cases,
         ..ProptestConfig::default()
@@ -395,5 +401,5 @@ fn a_crowd_gets_nothing_past_the_boxes() {
     }
     // Or this shows nothing.
     assert!(seen[..8].iter().all(|n| *n > 0));
-    assert!(cases < 300 || seen.iter().all(|n| *n > 0));
+    assert!(cases < 300 || seen[..11].iter().all(|n| *n > 0));
 }
