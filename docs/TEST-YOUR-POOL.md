@@ -8,7 +8,7 @@ node scripts/pool-test.ts examples/pool-test/one-source.json
 ```
 
 - **You need** Git and Node 22.18 or newer. No wallet, no money, no signature, no account with us.
-- **It takes** 8 to 9 minutes for 176 to 180 transactions, and costs nothing. The network's test money pays the fees.
+- **It takes** 8 to 10 minutes for 176 to 180 transactions, and costs nothing. The network's test money pays the fees.
 - **You get** a report for your records: the hash of your settings file, what each loan got, a link to each transaction, and what stays open.
 - **You don't need our lock.** Firebreak is a lock that checks the price before a Blend pool lends. The test opens your pool twice, without it and with it. The first column is your pool alone, and the report says where that was enough.
 
