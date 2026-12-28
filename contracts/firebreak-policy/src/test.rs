@@ -5,6 +5,7 @@
 extern crate std;
 
 mod odd;
+mod planted;
 
 use super::*;
 use firebreak_fixtures::{
