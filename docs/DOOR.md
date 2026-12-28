@@ -143,6 +143,15 @@ The pool's status 2 is not enough for this: it doesn't stop people in debt from 
 
 **Choosing the numbers.** The two sources may differ by `ref_max_dev_bps`, and the pool's price by `max_gap_bps` more. An attacker can use that room, so keep the sum well below what the pool's own factors leave: with collateral counted at 75% and debt at 90%, a loan is at most 67.5% of the collateral's value. The ceiling should be above the largest honest hour and below what the pool can lose.
 
+### Handing it the admin role
+
+What the lock does with the role is all in [`lib.rs`](../contracts/firebreak-door/src/lib.rs):
+
+- **It moves no money of its own accord.** It has no token client. At the pool it calls `submit` and `flash_loan` only for a borrower who signs that same request, and `update_pool` to open and close around it. Price feeds and the policy engine it only reads.
+- **The owner keeps Blend's admin functions through it:** `update_pool`, `set_status`, `queue_set_reserve`, `cancel_set_reserve` and `set_emissions_config`, each with the owner's signature.
+- **The owner takes the role back with one call,** `give_back`, which asks no price, no feed and no engine.
+- **What it can't do:** nobody can change its code or its owner. It has no upgrade function and no call that sets a new owner, so a new owner means a new lock. If the owner's key is lost, nobody can take the pool back. It has not been audited.
+
 ## For an app
 
 The loan that [`@blend-capital/blend-sdk`](https://www.npmjs.com/package/@blend-capital/blend-sdk) 4.0.0 builds goes through the lock as it is. In a small script two lines change, and there is one new case:

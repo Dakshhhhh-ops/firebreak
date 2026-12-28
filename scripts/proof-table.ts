@@ -2,6 +2,7 @@
 //   node scripts/proof-table.ts           rewrites the blocks between the markers and docs/img/attack*.svg
 //   node scripts/proof-table.ts --check   fails if any of that is out of date, if a number in one of the PAGES differs from its source, if a link between our pages leads nowhere, or if a placeholder is left
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { posix } from 'node:path';
 import { countRace } from '../packages/web/scripts/race-counts.mjs';
@@ -345,7 +346,7 @@ function facts(): string[] {
   ];
 }
 /** Without the blocks that this script writes. They are compared as a whole. */
-const prose = (page: string) => page.replace(/<!-- (attack|live|pools|pair|numbers):start[^]*?\1:end -->/g, '');
+const prose = (page: string) => page.replace(/<!-- (attack|live|pools|pair|numbers|top):start[^]*?\1:end -->/g, '');
 function wrongNumbers(pages: string): string[] {
   // Names, links and the numbers of steps are not claims about a number.
   let text = prose(pages).replace(/<!--[^]*?-->|\]\([^)]*\)|<img[^>]*>|^\| \d \||^\d\. |v2\.1/gm, ' ');
@@ -394,7 +395,16 @@ function fill(text: string, name: string, lines: string[]): string {
   if (from < 0 || to < from) throw new Error(`no ${name} markers`);
   return text.slice(0, from) + [start, ...lines, end].join('\n') + text.slice(to + end.length);
 }
-const readme = read('README.md'), attack = attackBlocks(door), both = (page: string, long: boolean) => fill(page, 'pair', pairBlock(long));
+/** The pair in one line, for the top of README.md and JUDGE.md. */
+const topBlock = () => {
+  const p = worstPair(), lock = (worst.contracts as Record<string, { id: string; wasm_sha256: string }>).new_lock;
+  if (createHash('sha256').update(readFileSync('deployments/wasm/firebreak_door_worst_price.wasm')).digest('hex') !== lock.wasm_sha256) throw new Error('testnet-worst-price.json: its lock is not the current lock in deployments/wasm');
+  return [
+    `Every price source lied, at two equal test pools in the same second: the pool with only the first check [paid](${p.paid}), the pool with our lock [refused](${p.failed}).`, '',
+    `The deployed lock is the current lock, the default build, with the worst-price rule: [\`${lock.id}\`](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52399536091), built again byte for byte. The earlier lock still runs its pools and log.`,
+  ];
+};
+const readme = read('README.md'), attack = attackBlocks(door), both = (page: string, long: boolean) => fill(fill(page, 'pair', pairBlock(long)), 'top', topBlock());
 const files: Record<string, string> = {
   'README.md': both(fill(readme, 'numbers', numbersBlock()), true),
   'JUDGE.md': both(read('JUDGE.md'), false),
