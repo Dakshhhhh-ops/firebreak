@@ -45,3 +45,5 @@ Our own setting has to give the published numbers exactly, and a test checks tha
 We don't change this file after the first run. If something in it doesn't work, a dated note goes below this line.
 
 ---
+
+**28 December 2026, 09:10 UTC, still before the first run, while writing the script.** At Venus, Blizz and Bonzo we saved every change of the price, not a price every five minutes. There the price at a moment is the last change before it, however old, as in the published count. "Up to five minutes before" is for the other cases.
