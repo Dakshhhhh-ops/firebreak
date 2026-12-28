@@ -27,8 +27,9 @@ body:has(.showcase) { background:var(--night); }
 .phone-label { display:none; }
 #all-pages { max-height:75vh; overflow:auto; position:absolute; right:0; top:calc(100% - 6px); padding:10px 24px; background:#202022; border:1px solid #48474c; border-radius:8px; width:240px; box-shadow:0 20px 44px #0005; }
 #all-pages a { display:block; }
+#all-pages p { margin-top:8px; padding:12px 0 4px; border-top:1px solid #48474c; font-size:.8125rem; color:#aaa8b0; }
 @media(min-width:961px) {
-  .pool-link,#all-pages :is([href="#/overview"],[href="#/rob"],[href="#/door"],[href="#/check"],[href="#/live"],[href="#/proof"]) { display:none; }
+  .pool-link,#all-pages :is([href="#/overview"],[href="#/run"],[href="#/door"],[href="#/limits"],[href="#/proof"],[href="#/check"]) { display:none; }
 }
 .pool-link { border:1px solid #626166; padding:12px 18px; border-radius:8px; gap:12px; }
 .pool-link:hover { border-color:var(--lilac); }
@@ -276,4 +277,31 @@ header.story-section { border:0; }
   .thief .amount small { display:block; line-height:1.3; }
   .moves { grid-auto-flow:row; gap:4px; }
   .moves li { border-top:0; border-left:3px solid var(--line); padding:0 0 0 .625rem; }
+}
+
+/* The hub "Run it yourself", and the bar of the guided tour */
+.stops { list-style:none; padding:0; border-top:1px solid var(--line); counter-reset:stop; }
+.stops li { max-width:none; margin:0; display:grid; grid-template-columns:3rem minmax(0,1fr) auto; gap:8px 24px; align-items:center; padding:24px 0; border-bottom:1px solid var(--line); counter-increment:stop; }
+.stops li::before { content:counter(stop); display:grid; place-items:center; width:3rem; height:3rem; border:2px solid var(--held); border-radius:50%; font-size:1.25rem; font-weight:600; color:var(--held); }
+.stops li.done::before { content:"\2713"; background:var(--held); color:var(--on-accent); }
+.stops h2 small { color:var(--held); }
+.stops p { margin-top:4px; }
+.button.again { background:none; border:1px solid var(--border); color:var(--ink); }
+.did { background:var(--held-wash); border-radius:8px; padding:24px; margin-bottom:24px; }
+.did ul { list-style:none; padding:0; margin:12px 0; }
+.did li { max-width:none; margin:0; padding:8px 0; display:flex; flex-wrap:wrap; gap:4px 16px; align-items:baseline; }
+.tour-bar { position:sticky; bottom:0; z-index:2; display:flex; align-items:center; gap:12px 20px; padding:12px 0; background:var(--night); }
+.tour-bar::before { content:""; position:absolute; z-index:-1; inset:0 calc((100% - 100vw) / 2); background:var(--night); border-top:1px solid var(--held); }
+.tour-bar p { flex:1; min-width:0; max-width:none; font-size:.9375rem; line-height:1.4; }
+.tour-bar p strong { color:var(--held); margin-right:8px; }
+.tour-bar a { flex:none; }
+html:has(.tour-bar) { scroll-padding-bottom:96px; }
+@media(max-width:740px) {
+  .stops li { grid-template-columns:2rem minmax(0,1fr); padding:20px 0; }
+  .stops li::before { width:2rem; height:2rem; font-size:1rem; align-self:start; }
+  .stops .button { grid-column:2; justify-self:start; }
+  .did { padding:16px; }
+  .tour-bar p { font-size:.8125rem; }
+  .tour-bar p strong { display:block; }
+  .tour-bar :is(a,button) span { display:none; }
 }
