@@ -79,7 +79,7 @@ fn list() -> impl Strategy<Value = Option<List<Record>>> {
     let round = (price(ONE), step, prop::bool::weighted(0.01));
     let rounds = prop::collection::vec(round, 0..24).prop_map(|all| {
         let mut at = NOW as i64 - 20;
-        let next = |(price, step, junk)| {
+        let next = |(price, step, junk): (i128, i64, bool)| {
             let r = (price, at as u64);
             at -= step;
             (!junk).then_some(r)

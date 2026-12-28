@@ -9,7 +9,7 @@ use super::{
     compare::{Quotes, QuotesClient},
     *,
 };
-use firebreak_core::{DecideCfg, RefPrice, Round};
+use firebreak_core::{DecideCfg, RecoveryCfg, RefPrice, Round, Verdict};
 use proptest::{prelude::*, test_runner::TestRunner};
 use std::cell::RefCell;
 

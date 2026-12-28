@@ -126,10 +126,15 @@ function tables(targets: ReturnType<typeof addUp>['targets']): string {
   const table = (names: string[]) => {
     const rows = names.filter((n) => targets[n]).map((n) => [NAMES[n], targets[n]] as const);
     if (!rows.length) return '';
-    const cells = (r: Row) => [r.planted, r.noticed, r.hung, r.same, r.not_in_this_build, r.did_not_compile, r.missed].map((n) => n.toLocaleString('en-US')).join(' | ');
+    const cells = (r: Row) => {
+      const counts = [r.planted, r.did_not_compile, r.noticed, r.hung, r.missed, r.same, r.not_in_this_build].map((n) => n.toLocaleString('en-US'));
+      // Everything that compiled counts, also what no test can notice. Rounded down.
+      const compiled = r.planted - r.did_not_compile;
+      return [...counts, `**${r.noticed} of ${compiled}** (${(Math.floor((r.noticed / compiled) * 1000) / 10).toFixed(1)}%)`].join(' | ');
+    };
     const total = rows.reduce((sum, [, r]) => Object.fromEntries(Object.keys(sum).map((k) => [k, sum[k as keyof Row] + r[k as keyof Row]])) as unknown as Row,
       { planted: 0, noticed: 0, hung: 0, same: 0, not_in_this_build: 0, did_not_compile: 0, missed: 0 });
-    return `| | Planted | A test failed | The tests hung | Changes nothing | Not in this build | Did not compile | **Missed** |\n|---|---|---|---|---|---|---|---|\n${
+    return `| | Generated | Did not compile | Noticed | Hung | Missed | Same | Not in this build | Score |\n|---|---|---|---|---|---|---|---|---|\n${
       rows.map(([name, r]) => `| ${name} | ${cells(r)} |\n`).join('')}| All of these | ${cells(total)} |\n`;
   };
   return `${table(['door-worst-price', 'door', 'switch', 'core', 'policy', 'guardian'])}\n${table(['js-sdk', 'js-adapter', 'js-web'])}`;
