@@ -141,7 +141,7 @@ export function TryCopy() {
 export function verdict(s: Story): string {
   const a = lost(s, s.open), b = lost(s, s.lock);
   if (s.lie === "out") return `Both let it go. The lenders are short of ${usd(a)} without the lock and ${usd(b)} with it. At this pool the lock checks new loans only.`;
-  if (b) return `Our lock paid too. After ${LONG} minutes it had no true price left to compare with. Then only an hourly ceiling is left.`;
+  if (b) return `Our lock paid too. After ${LONG} minutes it had no true price left to compare with. In our own test that took ${LONG - MINUTES}: this pool's price source hands out one more old price. Then only an hourly ceiling is left.`;
   return `Without the lock the copy lent ${usd(s.open.late.got)} for security worth ${usd(BRINGS * s.price)}. With it, nothing.`;
 }
 
