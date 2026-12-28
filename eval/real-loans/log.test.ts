@@ -114,7 +114,7 @@ test("a server that answers half: the other one fills it in, and alone it isn't 
 });
 
 test("a refused loan is published like any other", async () => {
-  const events = [...prices(240, (m) => (m >= 230 ? { USDC: NORMAL.USDC * 2n } : {})), move("borrow", 229, "before"), move("borrow", 238, "bad"), move("borrow", 239, "also", { asset: assets.EURC })];
+  const events = [...prices(240, (m): Record<string, bigint> => (m >= 230 ? { USDC: NORMAL.USDC * 2n } : {})), move("borrow", 229, "before"), move("borrow", 238, "bad"), move("borrow", 239, "also", { asset: assets.EURC })];
   const lines = await at(events, 240), s = count(lines)!;
   assert.deepEqual(loans(lines).map((l) => [l.tx, l.answer, l.reason]), [["before", "allowed", "Ok"], ["bad", "refused", "USDC Deviation"], ["also", "refused", "USDC Deviation"]]);
   assert.deepEqual([s.live.judged, s.live.allowed, s.live.refused, s.live.couldnt_judge, s.not_allowed.map((l) => l.tx)], [3, 1, 2, 0, ["bad", "also"]]);
