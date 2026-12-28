@@ -17,7 +17,7 @@ try {
   const menu = page.locator(".site-nav button");
   await menu.click();
   const routes = await page.locator("#all-pages a").evaluateAll(links => links.map(a => a.hash));
-  assert.equal(new Set(routes).size, 11);
+  assert.equal(new Set(routes).size, 12);
   const experiments = ["#/risk", "#/resilience"];
   routes.push(...experiments);
   await page.keyboard.press("Escape");
@@ -33,6 +33,8 @@ try {
         await link.click();
       }
       await page.waitForURL(base + hash);
+      // One frame for the new page to take over. Until then the old page's heading is still there.
+      await page.evaluate(() => new Promise(r => requestAnimationFrame(() => setTimeout(r))));
       await page.locator("main h1").waitFor();
       await page.evaluate(() => document.fonts.ready);
       assert.equal(await menu.getAttribute("aria-expanded"), "false", where);

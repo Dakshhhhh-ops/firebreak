@@ -1,6 +1,7 @@
 // The hub: all that a visitor can do here, what it takes, and what came out of it in this browser.
 import { forget, touring, useKept } from "../lib/done";
 import { inWords, linkTo, nextStop, type Stop, stopAt } from "../lib/tour";
+import { PageHead } from "../PageHead";
 import { Tx } from "../ui";
 
 export function Run({ stops }: { stops: Stop[] }) {
@@ -8,14 +9,14 @@ export function Run({ stops }: { stops: Stop[] }) {
   const hashes = mine.reduce((n, s) => n + done[s.id].txs.length, 0);
   return (
     <div className="run">
-      <header className="page-head">
+      <PageHead tool="run" context="No wallet, no install">
         <h1>Run it yourself</h1>
-        <p className="lede">Everything here works in this browser. No wallet, no install, no account.</p>
+        <p className="lede">Everything here works in this browser. You need no wallet and no account, and the money you use is pretend.</p>
         <div className="actions">
           {next ? <a className="button" href={linkTo(next)} onClick={() => touring(true)}>{tour && mine.length ? "Go on with the tour" : "Start the tour"}</a> : <strong>You have done all {stops.length} steps.</strong>}
-          <span className="muted">{stops.length} steps. {inWords(stops.reduce((n, s) => n + s.seconds, 0))} of waiting in all.</span>
+          <span className="muted">{stops.length} steps. {inWords(stops.reduce((n, s) => n + s.seconds, 0))} of waiting, plus reading.</span>
         </div>
-      </header>
+      </PageHead>
       {mine.length > 0 && (
         <section className="did" aria-labelledby="did">
           <h2 id="did">What you did</h2>
