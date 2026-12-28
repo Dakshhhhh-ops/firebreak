@@ -6,12 +6,12 @@ The deployed door accepts a sudden jump if the second source shows it too. On te
 
 **Two limits first:**
 
-- **It holds only until the lie fills the window.** With a complete history that is the 20th false round, 95 minutes after the first. If rounds are missing before the lie, it can be the 19th, after 90 minutes, or the tenth if the policy asks for only 9 earlier prices. [So set 18](#rounds-that-are-missing).
+- **It holds only until the lie fills the window.** With a complete history that is the 20th false round, 95 minutes after the first, and the 21st on a Reflector feed. If rounds are missing before the lie, it can be the 19th, after 90 minutes, or the tenth if the policy asks for only 9 earlier prices. [So set 18](#rounds-that-are-missing).
 - **It can't know of a fall that no source has shown.** A token really falls from $1 to $0.50, and both sources go on saying $1. Then 100 tokens still get $67, as at the deployed door. $33 would be right. If the fall was shown for one round, the old price has to fill the window again first.
 
 ## The rule
 
-After the pool has answered, the door takes the newest price and the 19 before it from the judged feed, about 95 minutes. Reflector hands out one more, and that counts too.
+After the pool has answered, the door takes the newest price and the 19 before it from the judged feed, about 95 minutes. If the feed hands out more, as [Reflector does](#rounds-that-are-missing), all of them count.
 
 1. For each asset: collateral times Blend's collateral factor, less debt divided by Blend's liability factor, rounded against the borrower.
 2. What is left over counts at the **lowest** of the 20 prices. What is missing counts at the **highest**.
@@ -44,7 +44,9 @@ On Blend's own pool code. The collateral is worth $100, an honest loan is $67, a
 
 `min_history` in the policy says how many of the 19 earlier prices must be there before the door judges at all. **With this rule it should be 18.** The deployed door was tested with 9 and keeps it. We chose 18 on 28 December, after our own large simulation had shown what 9 means if rounds are missing just before the lie.
 
-So many false rounds are enough ([test](../contracts/firebreak-door/src/test/worst.rs)):
+**20 or 21?** Our test pools need 20 false rounds, because our test feed hands out the 20 prices that the door asks for. Reflector's deployed code hands out 21, the door reads all of them, and so it takes 21 there, 100 minutes after the first. That is for a feed without missing rounds.
+
+With missing rounds, so many false ones are enough ([test](../contracts/firebreak-door/src/test/worst.rs)):
 
 | What the feed hands out | Rounds missing before the lie | With 9 | With 18 |
 |---|---|---|---|
