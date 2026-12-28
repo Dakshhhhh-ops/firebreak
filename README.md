@@ -92,7 +92,7 @@ bash scripts/verify.sh            # our records against the network: 1667 ok, 0 
 - A full lie that lasts gets past it, and so does a slow climb. [What makes it give way sooner](docs/WORST-PRICE.md#what-it-doesnt-stop). Then only the ceiling is left.
 - Whoever controls the first source can fake its history. Then, if the second agrees, the lock pays at once.
 - **At the two pools that lend today, people already in debt can still [take collateral out](docs/DOOR.md#what-the-switch-leaves-open) at a false price.**
-- It refuses honest loans. Of 100 real ones there, from 17 to 27 December 2026, it refuses 12: six by [a ceiling of 5%](docs/REHEARSAL.md) of the deposits, [six by the second check](eval/worst-price/README.md). That check refused 6.4% of what it saw, and our target was 5%.
+- It refuses honest loans. Of 100 real ones there, from 17 to 27 December 2026, it refuses 12: six by [a ceiling of 5%](docs/REHEARSAL.md) of the deposits, [six by the second check](eval/worst-price/README.md). That check refused 6.4% of what it saw, and our target was 5%. It hits people who borrow all that the pool allows. Leaving a few per cent unused avoids most of it.
 - With a collateral factor of 100% there is a way around it, and at those two pools [if they are kept "on ice"](docs/DOOR.md#a-pool-whose-admin-can-only-set-the-status), not frozen.
 - With more than one of the 19 earlier prices missing, it lends nothing.
 - Anybody can use up the ceiling. Then loans wait an hour or two.
