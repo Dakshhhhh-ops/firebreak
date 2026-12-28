@@ -122,7 +122,7 @@ The [JavaScript artifact](https://github.com/Dakshhhhh-ops/firebreak/actions/run
 
 ## Candidate lock
 
-The opt-in build adds a witness, shorter capacity windows and a routed withdrawal check. The workflow scans it separately from the default V2 build. Its reports overlap with the default scan and are excluded from the historical totals. A separate ledger of overlapping findings follows. None of these decisions amounts to independent sign-off.
+This is an option in the code, tested by us, not deployed. It adds a witness, shorter capacity windows and a routed withdrawal check. The workflow scans it separately from the default V2 build. Its reports overlap with the default scan and are excluded from the historical totals. A separate ledger of overlapping findings follows. None of these decisions amounts to independent sign-off.
 
 | Rule | Locations | Review |
 |---|---|---|
