@@ -1,5 +1,5 @@
 name: ten-visitors
-# Ten simulated visitors take the tour of JUDGE.md at the same moment, in real browsers. The rules and the results: docs/TEN-VISITORS.md
+# Ten simulated visitors take the tour of JUDGE.md at the same moment, in real browsers. The rules and the results: scripts/ten-visitors/README.md
 # Test network only. No key and no secret: the site makes a throwaway key for each of them.
 # By hand, or by a push to the branch sim-visitors whose message has [round] or [trouble] in it. [look] is a round, and [trouble none] the cases, that leave the test pools alone.
 # With a branch, or [preview <branch>] in the message, they visit that branch's site, built and served on GitHub's machine, instead of the one that is online. [pools <branch>] takes the addresses of the test pools from another branch.

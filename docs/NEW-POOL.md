@@ -81,7 +81,7 @@ So off costs honest people more, and on costs lenders more when both sources are
 
 **And for this feed a USDC is always worth 1,** because it counts in USDC. If USDC really fell to $0.90, RedStone and Chainlink should say so, and the lock would then stop loans, and taking out collateral, for everybody in debt who holds or owes USDC there. If one of the two still said 1, that one would be enough and loans would go on. Chainlink's price of USDC counts for 25 hours. The lock would not correct the price either. The pool would still value USDC at 1 and wouldn't liquidate loans that USDC no longer covers. The lenders would carry that loss. If that is too much for you, give the pool another price from the start, for example a guarded feed, and put the lock on top.
 
-[What else is weak about these sources](SECOND-SOURCES.md#what-is-weak-about-it).
+[What else is weak about these sources](../eval/second-sources/README.md#what-is-weak-about-it).
 
 ## Which ceiling
 

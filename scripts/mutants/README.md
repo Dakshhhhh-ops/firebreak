@@ -14,7 +14,7 @@ Run from 2026-12-24T01:31Z to 2026-12-27T20:52Z (UTC), on commit `aaf1fa2` and `
 
 We picked the 154 mistakes by hand. The counts say how the tests do on these. They are not a coverage figure. A mistake that doesn't compile or times out doesn't count as caught. The named test is the first one that failed; others may fail too.
 
-Before any result counts, the unbroken code has to pass and a known mistake has to be caught. A mistake that gets past the native tests also has to get past the same tests on the built WASMs. Run it with `node scripts/mutants/run.ts`: it works on a copy and never changes the repo's contracts. The parts of the price door and of the switch run on GitHub's machines, with [this workflow](../.github/workflows/mutants.yml). The list is `scripts/mutants/list.ts`, and the script writes this file.
+Before any result counts, the unbroken code has to pass and a known mistake has to be caught. A mistake that gets past the native tests also has to get past the same tests on the built WASMs. Run it with `node scripts/mutants/run.ts`: it works on a copy and never changes the repo's contracts. The parts of the price door and of the switch run on GitHub's machines, with [this workflow](../../.github/workflows/mutants.yml). The list is `scripts/mutants/list.ts`, and the script writes this file.
 
 ## Nobody noticed at first
 

@@ -1,5 +1,5 @@
 name: proofs
-# Proves the rule and the arithmetic for every input within stated bounds: docs/PROOFS.md
+# Proves the rule and the arithmetic for every input within stated bounds: crates/firebreak-proofs/README.md
 on:
   push:
     branches: [main, proofs]

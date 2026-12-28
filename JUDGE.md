@@ -19,7 +19,7 @@ Everybody shares the test pools, so a page may wait. If one stops, press again. 
 
 **"Refused", but an explorer says "successful"?** The lock doesn't fail, it answers "refused", and no money moves. The third step checks that answer, for the loan of $9,857, against the ledger's hash, even after public servers drop it. Straight at the pool, without the lock, the same loan [failed](https://stellar.expert/explorer/testnet/tx/695e7c916a402ea20d3a033928b98291796e2ae254c30205103e2b46f6897daa).
 
-On 28 December, 08:36 UTC, ten simulated visitors finished every step. They are browser programs on Linux, run by us, not real phones. Two rounds passed by our own rules, [the six before did not](docs/TEN-VISITORS.md).
+On 28 December, 08:36 UTC, ten simulated visitors finished every step. They are browser programs on Linux, run by us, not real phones. Two rounds passed by our own rules, [the six before did not](scripts/ten-visitors/README.md).
 
 ## Where it loses
 
@@ -55,7 +55,7 @@ On 28 December, 08:36 UTC, ten simulated visitors finished every step. They are 
 
 **Code quality**
 
-- [The lock](contracts/firebreak-door/src/lib.rs), [its helper](contracts/firebreak-switch/src/lib.rs) for open pools, and their [tests](contracts/firebreak-door/src/test) on Blend's own pool code. The tests catch [all 61 mistakes](docs/MUTANTS.md) we planted.
+- [The lock](contracts/firebreak-door/src/lib.rs), [its helper](contracts/firebreak-switch/src/lib.rs) for open pools, and their [tests](contracts/firebreak-door/src/test) on Blend's own pool code. The tests catch [all 61 mistakes](scripts/mutants/README.md) we planted.
 - We ran the price rule with [98 settings](eval/settings/README.md) on data we knew. All refuse February, and 53 did better than ours there. That is no new evidence.
 - GitHub [builds and signs the contracts](docs/OUTSIDE-CHECKS.md#check-that-the-contracts-were-built-from-this-code). [Open risks](SECURITY.md) · [every claim with its source](CLAIMS.md)
 

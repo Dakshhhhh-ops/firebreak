@@ -1,4 +1,4 @@
-// Trouble on purpose: what does a simulated visitor see when something around the site fails? The rules and the results: docs/TEN-VISITORS.md
+// Trouble on purpose: what does a simulated visitor see when something around the site fails? The rules and the results: scripts/ten-visitors/README.md
 //   node trouble.ts [part of a name | none | pools]   runs every case, or only those with this in their name, or those that leave the test pools alone, or those that use them
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';

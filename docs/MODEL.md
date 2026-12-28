@@ -91,4 +91,4 @@ The 14 others it can't find:
 | D37 | With Blend it changes nothing: a request can't leave somebody with an asset it doesn't name |
 | D44 | It needs amounts that these tokens can't have |
 
-Other tests in this repo catch each of these: [MUTANTS.md](MUTANTS.md). To count again, on a copy, because it changes the code while it runs: `PROPTEST_CASES=100 MODEL_STEPS=300 node scripts/mutants/compare.ts`. With `PROPTEST_RNG_SEED=2` it is the other seed.
+Other tests in this repo catch each of these: [scripts/mutants/README.md](../scripts/mutants/README.md). To count again, on a copy, because it changes the code while it runs: `PROPTEST_CASES=100 MODEL_STEPS=300 node scripts/mutants/compare.ts`. With `PROPTEST_RNG_SEED=2` it is the other seed.
