@@ -1,10 +1,10 @@
 // Copies the repo's data files into src/generated and public/history, reduced to what the pages need.
 // Runs before dev, test and build. A missing file becomes null, and the page then says so.
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { fileURLToPath } from "node:url";
-import { xdr } from "@stellar/stellar-sdk";
+import { Networks, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
 import { loadEvidence } from "../../../scripts/evidence.ts";
 import { reducePoolLog } from "./pool-log.mjs";
 import { getsThrough } from "./gets-through.mjs";
@@ -13,6 +13,7 @@ import { countRace } from "./race-counts.mjs";
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 const out = fileURLToPath(new URL("../src/generated/", import.meta.url));
 const history = fileURLToPath(new URL("../public/history/", import.meta.url));
+const contracts = fileURLToPath(new URL("../public/contracts/", import.meta.url));
 for (const d of [out, history]) {
   rmSync(d, { recursive: true, force: true });
   mkdirSync(d, { recursive: true });
@@ -52,6 +53,8 @@ write("deployment", json("deployments/testnet.json"));
 write("story", { ...await storyFacts(), needs: await whoNeedsIt() });
 write("door", withoutBuilding("deployments/testnet-door.json"));
 write("lockresults", lockResults());
+write("receipts", receipts());
+write("comparison", comparison());
 write("worst", worstRecord());
 write("visitors", pairRecord("deployments/testnet-worst-visitors.json"));
 write("poolsettings", json("deployments/testnet-pool-settings.json"));
@@ -70,6 +73,9 @@ write("plan", packPlan());
 write("incident", incident());
 write("demand", demand());
 write("numbers", json("eval/numbers.json"));
+// The page "Run our tests" takes the contract files from the network. These are for when it doesn't answer.
+copyFileSync(`${root}deployments/wasm/firebreak_policy.wasm`, `${contracts}engine.wasm`);
+copyFileSync(`${root}vendor/blend-v2/pool.wasm`, `${contracts}pool.wasm`);
 
 /** With the ledger of the pool without a lock: the wall of thieves counts from there. */
 function pairRecord(file) {
@@ -315,4 +321,23 @@ function packHistory() {
       return { name: a.name, pool: a.pool, file, rounds: n, bytes: packed.length };
     }),
   };
+}
+
+/** What the comparison of the stand-in with Stellar's own host found. Null, so that the page says nothing, unless it was large and found no difference. */
+function comparison() {
+  const f = `${root}eval/browser-tests/results.json`;
+  if (!existsSync(f)) return null;
+  const { cases, transactions, different, run } = JSON.parse(readFileSync(f, "utf8"));
+  return cases >= 100_000 && different === 0 ? { cases, transactions, run } : null;
+}
+
+/** Every recorded transaction of the test network: who sent it, in which ledger, whether it worked, and a hash of what was signed and of the result. The page "Run our tests" compares them with Stellar's servers. */
+function receipts() {
+  if (!existsSync(`${root}deployments/evidence`)) return null;
+  const sources = [], txs = [...loadEvidence(`${root}deployments/evidence`).values()].map((e) => {
+    const { source } = TransactionBuilder.fromXDR(e.envelopeXdr, Networks.TESTNET);
+    if (!sources.includes(source)) sources.push(source);
+    return [e.hash, sources.indexOf(source), e.ledger, e.status === "SUCCESS" ? 1 : 0, createHash("sha256").update(e.envelopeXdr + e.resultXdr).digest("hex").slice(0, 16)];
+  });
+  return { sources, txs };
 }

@@ -9,6 +9,7 @@ const tools = {
   plan: ["Plan a pool", "M6 4h12v16H6zM9 4v-1h6v1M9 10l2 2 4-4M9 16h6"],
   check: ["Check a pool", "M16 16l5 5M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0M7 11l2 2 5-5"],
   live: ["Live demo", "M2 12h5l3-8 4 16 3-8h5"],
+  test: ["Run our tests", "M9 3h6M10 3v6L4.5 18.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3M7.5 15h9"],
   policy: ["Policy", "M3 6h8m4 0h6M3 12h2m4 0h12M3 18h11m4 0h3M11 4v4h4V4zM5 10v4h4v-4zM14 16v4h4v-4z"],
   resilience: ["Resilience Lab", "M12 3v3m0 12v3M3 12h3m12 0h3M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0M9 15l2-4 4-2-2 4z"],
   risk: ["XLM market risk", "M3 20h18M5 16v-4m5 4V8m5 8v-6m5 6V4"],

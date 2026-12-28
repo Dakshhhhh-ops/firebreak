@@ -36,7 +36,7 @@ const fail = (detail: string): Finding => ({ pass: false, detail });
 const pass = (detail: string): Finding => ({ pass: true, detail });
 
 interface HorizonTx { hash: string; successful: boolean; ledger: number; created_at: string; source_account: string; envelope_xdr: string; result_xdr: string; signatures: string[] }
-export interface Seen { ok: boolean; result: string; ledger: number; at: string; source: string; contract: string; fn: string; args: unknown[]; envelopeSigners: (keys: string[]) => string[]; authSigners: (keys: string[]) => string[] }
+export interface Seen { hash: string; ok: boolean; result: string; ledger: number; at: string; source: string; contract: string; fn: string; args: unknown[]; envelopeSigners: (keys: string[]) => string[]; authSigners: (keys: string[]) => string[] }
 
 async function fetchTx(c: Chain, id: string) {
   const { status, body } = (await c.t.getJson(`${c.horizonUrl}/transactions/${id}`)) as { status: number; body: HorizonTx };
@@ -70,7 +70,7 @@ export async function readTx(c: Chain, id: string): Promise<Seen> {
   const call = op.func.invokeContract;
   const valid = (keys: string[], signed: Uint8Array, signatures: Uint8Array[]) => keys.filter((k) => signatures.some((s) => Keypair.fromPublicKey(k).verify(signed as Buffer, s as Buffer)));
   return {
-    ok: body.successful, result: body.result_xdr, ledger: body.ledger, at: body.created_at, source: body.source_account,
+    hash: id, ok: body.successful, result: body.result_xdr, ledger: body.ledger, at: body.created_at, source: body.source_account,
     contract: Address.fromScAddress(call.contractAddress).toString(), fn: String(call.functionName), args: call.args.map(scValToNative),
     envelopeSigners: (keys) => valid(keys, digest, body.signatures.map((s) => Uint8Array.from(atob(s), (x) => x.charCodeAt(0)))),
     authSigners: (keys) => [...new Set((op.auth ?? []).flatMap((a) => {
