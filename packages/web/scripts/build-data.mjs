@@ -71,7 +71,7 @@ async function storyFacts() {
   const deployment = json("deployments/testnet.json"), replay = json("eval/replay-yieldblox.json"), door = json("deployments/testnet-door.json");
   const steps = door?.story?.finished_at ? door.story.steps : null;
   const lent = (...at) => steps.filter((s) => s.loan !== undefined && at.some((n) => s.tx.on === door.contracts[n].id)).reduce((n, s) => n + s.usd, 0);
-  const app = text("examples/blend-ui/README.md")?.match(/\*\*(\d+) added lines .*?, in (\d+) files/), copies = json("eval/rehearsal/results.json"), ceiling = text("docs/REHEARSAL.md")?.match(/hourly ceiling, which we set to (\d+)%/);
+  const app = text("examples/blend-ui/README.md")?.match(/\*\*(\d+) added lines .*?, in (\d+) files/), copies = json("eval/rehearsal/results.json"), ceiling = text("eval/rehearsal/README.md")?.match(/the runs with (\d+)% under `closed_status_2`/);
   const all = (f) => Object.values(copies).reduce((n, pool) => n + f(pool), 0);
   return {
     app: app && { lines: +app[1], files: +app[2] },
