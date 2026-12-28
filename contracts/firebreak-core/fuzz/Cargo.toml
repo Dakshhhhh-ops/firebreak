@@ -1,0 +1,33 @@
+# Random bytes against the rule: see eval/planted-bugs/README.md. Not part of the workspace, because it needs a nightly compiler.
+[package]
+name = "firebreak-core-fuzz"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+firebreak-core = { path = ".." }
+libfuzzer-sys = "0.4"
+
+[[bin]]
+name = "rule"
+path = "fuzz_targets/rule.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "numbers"
+path = "fuzz_targets/numbers.rs"
+test = false
+doc = false
+bench = false
+
+[profile.release]
+debug = 1
+overflow-checks = true
+
+[workspace]

@@ -1,0 +1,76 @@
+name: random-bytes
+# Random bytes as prices and settings against the rule and its math (cargo-fuzz). The results: eval/planted-bugs/README.md
+on:
+  workflow_dispatch:
+  push:
+    branches: [planted-bugs]
+    paths: ["contracts/firebreak-core/fuzz/**", .github/workflows/random-bytes.yml]
+permissions:
+  contents: read
+concurrency:
+  group: beside-planted-bugs # one machine, next to the four of planted-bugs.yml
+  cancel-in-progress: false
+jobs:
+  bytes:
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        target: [rule, numbers]
+    name: ${{ matrix.target }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    env:
+      RUSTUP_TOOLCHAIN: nightly-2026-12-20 # cargo-fuzz needs one
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
+      - name: The tool, by hash
+        run: |
+          curl -fsSL https://github.com/rust-fuzz/cargo-fuzz/releases/download/0.13.2/cargo-fuzz-0.13.2-x86_64-unknown-linux-musl.tar.gz -o tool.tgz
+          echo "b5b704018b63e0f151c17a057ac53b5111e1db545d1b9f72fee79f08a545931c  tool.tgz" | sha256sum -c
+          tar -xzf tool.tgz -C ~/.cargo/bin && rm tool.tgz
+      - run: cargo fuzz build ${{ matrix.target }}
+        working-directory: contracts/firebreak-core
+      # Four programs side by side, each with its own seed. One that finds something ends with an error.
+      - name: Forty minutes
+        working-directory: contracts/firebreak-core
+        run: |
+          for seed in 1 2 3 4; do
+            mkdir -p found/$seed
+            cargo fuzz run ${{ matrix.target }} found/$seed -- -seed=$seed -max_total_time=2400 -max_len=1200 -print_final_stats=1 > $seed.log 2>&1 &
+          done
+          failed=0; for job in $(jobs -p); do wait "$job" || failed=1; done
+          tail -n 25 [1-4].log
+          grep -h number_of_executed_units [1-4].log | awk '{n += $2} END {print n " runs of ${{ matrix.target }}"}' | tee -a "$GITHUB_STEP_SUMMARY"
+          exit $failed
+      # The search has to find a hole when there is one: a median that is off by one place, and a limit that lets one unit more through.
+      - name: Holes that it has to find
+        working-directory: contracts/firebreak-core
+        run: |
+          hole() { # file, what, instead, target
+            grep -qF "$2" "src/$1" || { echo "the code has changed: $2"; exit 1; }
+            cp "src/$1" kept; python3 -c "import sys; p, a, b = sys.argv[1:]; s = open(p).read(); open(p, 'w').write(s.replace(a, b, 1))" "src/$1" "$2" "$3"
+            if [ "$4" = "${{ matrix.target }}" ]; then
+              cargo fuzz run "$4" -- -seed=1 -max_total_time=300 -max_len=1200 > hole.log 2>&1 && { echo "not found: $3"; exit 1; }
+              grep -q 'panicked at' hole.log || { tail -20 hole.log; exit 1; }
+              echo "found: $3 after $(grep -c . hole.log) lines"
+            fi
+            mv kept "src/$1"
+          }
+          hole decide.rs 'r.ts < last_ts' 'r.ts <= last_ts' rule
+          hole decide.rs 'v.dev_bps > cfg.max_dev_bps' 'v.dev_bps >= cfg.max_dev_bps' rule
+          hole math.rs 'if to >= from' 'if to > from + 1' numbers
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: bytes-${{ matrix.target }}
+          path: |
+            contracts/firebreak-core/*.log
+            contracts/firebreak-core/fuzz/artifacts
+          overwrite: true
