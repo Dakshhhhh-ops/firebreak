@@ -391,6 +391,14 @@ function deadLinks(path: string, page: string): string[] {
   }).map((link) => `${path}: ${link} leads nowhere`);
 }
 
+/** Two pages are lists: contracts/firebreak-door/README.md names the test behind each rule, scripts/README.md has every script. */
+function gaps(lock: string, scripts: string): string[] {
+  const code = ['contracts/firebreak-door/src', 'crates/firebreak-proofs/src'].flatMap((dir) => readdirSync(dir, { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.rs')).map((f) => read(`${dir}/${f}`))).join('\n');
+  const tests = [...lock.matchAll(/`([a-z0-9]+(?:_[a-z0-9]+){3,})`/g)].map((m) => m[1]!).filter((name) => !code.includes(`fn ${name}(`));
+  const files = readdirSync('scripts').filter((f) => !['README.md', 'package.json', 'node_modules'].includes(f) && !scripts.includes(`](${f})`));
+  return [...tests.map((name) => `contracts/firebreak-door/README.md names the test ${name}, and there is none`), ...files.map((f) => `scripts/README.md does not say what ${f} is for`)];
+}
+
 // ---- write or check
 function fill(text: string, name: string, lines: string[]): string {
   const start = `<!-- ${name}:start (scripts/proof-table.ts) -->`, end = `<!-- ${name}:end -->`;
@@ -415,11 +423,12 @@ if (process.argv.includes('--check')) {
   if (left) throw new Error(`README.md still contains ${left[0]}`);
   if (stale.length) throw new Error(`out of date: ${stale.join(', ')}. Run node scripts/proof-table.ts`);
   const pages = [...PAGES.map(read), ...PARTS.map(checkedPart)].join('\n'), markdown = execFileSync('git', ['ls-files', '*.md'], { encoding: 'utf8' }).trim().split('\n').filter((path) => existsSync(path));
-  const wrong = [...wrongNumbers(pages), ...markdown.flatMap((path) => deadLinks(path, read(path)))];
+  const wrong = [...wrongNumbers(pages), ...markdown.flatMap((path) => deadLinks(path, read(path))), ...gaps(read('contracts/firebreak-door/README.md'), read('scripts/README.md'))];
   if (wrong.length) throw new Error(wrong.join('\n'));
   // The check checks itself: with one digit changed, any of the numbers must be caught, and so must a link to nowhere.
   for (const fact of facts()) if (!wrongNumbers(prose(pages).replaceAll(fact, fact.replace(/\d/, (d) => `${(+d + 1) % 10}`))).length) throw new Error(`a wrong "${fact}" would go unnoticed`);
   if (deadLinks('README.md', '[a](docs/NONE.md) [b](JUDGE.md#none) [c](JUDGE.md#judge-guide)').length !== 2) throw new Error('a dead link would go unnoticed');
+  if (gaps('`no_such_test_in_here`', '').length < 2) throw new Error('a missing test or script would go unnoticed');
   console.log(`README.md, docs/PROOF.md and the picture match the recorded runs. Every number in ${PAGES.join(', ')} and in the checked parts of ${PARTS.join(' and ')} matches its source, and every link between our ${markdown.length} pages leads somewhere`);
 } else {
   for (const path of stale) writeFileSync(path, files[path]);
