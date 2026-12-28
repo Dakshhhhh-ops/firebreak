@@ -1,8 +1,8 @@
 # What tools made by others say about our code
 
-Our tests, reviews and attacks are our own work. So since 27 December 2026 five tools written by other people look at the code too, on GitHub's machines. A run fails when a tool finds something that has no answer on this page. [The last full run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52298292665), [all runs](https://github.com/Dakshhhhh-ops/firebreak/actions/workflows/outside-checks.yml): if you are signed in to GitHub, you can download the raw results there.
+Our tests, reviews and attacks are our own work. So since 27 December 2026 five tools written by other people look at the code too, on GitHub's machines. A run fails when a tool finds something that has no answer on this page. [The last full run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52310987127), [all runs](https://github.com/Dakshhhhh-ops/firebreak/actions/workflows/outside-checks.yml): if you are signed in to GitHub, you can download the raw results there.
 
-**Last full run: 28 December 2026.** It read the contracts as they stand at commit [`8811074`](https://github.com/Dakshhhhh-ops/firebreak/tree/8811074e66744b5bf5474c746292e4b8623f734d/contracts): the price door with and without its new rule, the switch, and all the others. That run ended red, because nine findings in the new rule had no answer on this page yet. Now they have. [Each file by its hash](#the-code-that-was-read). When one of them changes, [our tests](../.github/workflows/ci.yml) fail until the tools have read it again. We added that because the run before this one was older than version 2 and the switch, and for some hours this page did not say so.
+**Last full run: 28 December 2026.** It read the contracts as they stand at commit [`5605a08`](https://github.com/Dakshhhhh-ops/firebreak/tree/5605a0874a97b8dded0030c7d3e383389f817f9f/contracts): the price door with and without its new rule, the switch, and all the others. That run passed: every finding has an answer here. [The one before it](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52298292665) ended red, because nine findings in the new rule had no answer on this page yet. [Each file by its hash](#the-code-that-was-read). When one of them changes, [our tests](../.github/workflows/ci.yml) fail until the tools have read it again. We added that because an earlier run was older than version 2 and the switch, and for some hours this page did not say so.
 
 **A mistake of ours, 28 December 2026.** In [this run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52295611779) Scout passed the new lock without having read its new rule. The rule was not on our main branch yet, but the test network had it. That rule is built only when somebody asks for it, and Scout reads only what is built. Now Scout reads the lock twice, once without the rule and once with it.
 
@@ -112,7 +112,7 @@ None of these four packages is in the contracts. The list for the tool is [.carg
 
 ## CodeQL: findings that stay
 
-The [JavaScript artifact](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52284478894) for 63d5a05 reported 15 findings after the tooling fixes. The later evidence-file consolidation needs a fresh comparison. The baseline reported no remaining findings in Rust, Python or workflows. For Rust that says little: CodeQL's rules for it look for the mistakes of web servers and know nothing about contracts.
+The [last full run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52310987127) reported 15 findings, all in our TypeScript and JavaScript, and none in Rust, Python or the workflows. For Rust that says little: CodeQL's rules for it look for the mistakes of web servers and know nothing about contracts.
 
 | Rule | Where, and how many | Our answer |
 |---|---|---|

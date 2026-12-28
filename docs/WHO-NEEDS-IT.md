@@ -55,6 +55,8 @@ YieldBlox in February 2026 is the one case on Stellar that we count. We designed
 
 ## Which lock fits which pool
 
+**Two sums that look alike.** The two pools that lend today hold $107.5 million. The four pools that opened in 2026 on code the whole lock fits hold $107.6 million. Fixed v2.1 is in both, with $107.0 million. [Why we start with the next such pool](FIRST-MARKET.md)
+
 YieldBlox runs on Blend, a set of contracts for lending pools. We read the pools and their whole history on 2026-12-28 00:04 UTC. [Every pool, every reason, every change](../packages/census/demand/demand-2026-12-28.md).
 
 <!-- pools:start (scripts/proof-table.ts) -->
@@ -137,6 +139,9 @@ Where ours differs: Venus built this into its own code, by its own vote. A Blend
 | Reflector, the feed that was wrong in February | Since 22 December 2026, by its public code, it [limits each step](https://github.com/reflector-network/reflector-node/commit/cb138a3) of a price to 2% a minute, 10% a round. We [asked](https://github.com/reflector-network/reflector-node/issues/13) if that is on at every feed, and have no answer |
 | Parallel, which issues the dollar token USDp | [Voted](https://gov.parallel.best/t/pip-62-l-use-hypernative-for-real-time-protocol-security-monitoring/518) $42,500 for a year of automatic monitoring and pausing. The seller wrote the proposal |
 | Stellar Community Fund | Awarded $120,000 to [Stellar Oracle Shield](https://communityfund.stellar.org/project/stellar-oracle-shield-by-sun-zu-lab-vh0), which watches price feeds |
+| Nectar, on Stellar | Budgeted $8,000 for a stop, in [a grant](https://communityfund.stellar.org/submissions/recwkEB0Fv7b0cGv2) of $75,000 from the same fund, against "the oracle manipulation attack vector from the Feb 2026 YieldBlox exploit". It stops Nectar's own liquidations, not a pool's loans. [The code](https://github.com/NectarLabsio/nectar-contracts/pull/24) is from 29 November 2026 |
+| Templar again | Added [a stop for one asset's price](https://github.com/Templar-Protocol/precept/pull/62) that an alert can set off. Its guide for owners of Blend pools says about a wrong price: ["Do not wait for confirmation."](https://github.com/Templar-Protocol/precept/blob/bd7739b23baac8be55d71f42ef288fbffd3a84f8/docs/emergency-runbooks/blend/02-blend-pool-admins.md) |
+| BLNT | Built an admin contract with an operator that may only set the pool's status, ["e.g. a cron job"](https://github.com/BLNT-Protocol/pool-status-admin/pull/1) |
 
 **Where they are better.** A stop inside the feed, like Templar's, covers every request at once and needs no admin role. A new pool that reads such a feed needs our lock less. Two more, [Price Guard](https://github.com/Plutoski/price-guard) and the price guard of [Veil](https://github.com/Miracle656/veil#price-guard), read three sources and go on as long as more than half agree, so one wrong source doesn't silence them. Price Guard also has a Pool Breaker for open pools: like our emergency stop it ends new loans after a bad price, anybody can set it off, and its README calls it a race too. We read both and ran neither. But an open Blend pool [can never change its feed](https://github.com/blend-capital/blend-contracts-v2/blob/main/pool/src/pool/config.rs), and while a feed gives no price, nobody can be liquidated either. [How others compare](DETAILS.md#how-this-compares).
 

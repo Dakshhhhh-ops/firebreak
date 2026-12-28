@@ -25,7 +25,7 @@ It applies to new debt, and to collateral that leaves out of step with repaid de
 
 On Blend's own pool code. The collateral is worth $100, an honest loan is $67, and **both sources** show 100 times the price:
 
-| The lie has lasted | Deployed door lends | Deployed, with a ceiling of 500 an hour | With the rule | With the rule and the ceiling |
+| With a complete price history, the lie has lasted | Deployed door lends | Deployed, with a ceiling of 500 an hour | With the rule | With the rule and the ceiling |
 |---|---|---|---|---|
 | 1, 5 or 19 rounds | $6,749 | $499 | $67 | $67 |
 | **20 rounds, 95 minutes after the first** | $6,749 | $499 | **$6,749** | **$499** |
@@ -57,7 +57,7 @@ With missing rounds, so many false ones are enough ([test](../contracts/firebrea
 | | 5 | 15 | 19 |
 | | 10 or more | **10** | 19 |
 | Reflector's deployed code: the last 20 periods, and one older price if there is one in the last 255 periods | up to 15 | 21 | 21 |
-| | 260, about 21 hours | **10** | 19 |
+| | 260, most of a day | **10** | 19 |
 | The last 20 prices, however old | up to 260 | 20 | 20 |
 | Nothing, the feed is new | | **10** | 19 |
 
