@@ -633,11 +633,34 @@ fn absurd_prices_never_count_for_the_borrower() {
 
 // ---- the window
 
+/// A feed that hands out all it has, however few prices it is asked for.
+#[contract]
+struct Past;
+
+#[contractimpl]
+impl Past {
+    pub fn set(e: Env, rounds: Vec<PriceData>) {
+        e.storage().instance().set(&symbol_short!("all"), &rounds);
+    }
+
+    pub fn decimals(_e: Env) -> u32 {
+        14
+    }
+
+    pub fn resolution(_e: Env) -> u32 {
+        ROUND_SECS as u32
+    }
+
+    pub fn prices(e: Env, _asset: Asset, _records: u32) -> Option<Vec<PriceData>> {
+        e.storage().instance().get(&symbol_short!("all"))
+    }
+}
+
 /// Behind the lock the judged feed of USTRY is one that says whatever this test wants.
-/// Prices with their age in rounds.
+/// Prices with their age in seconds.
 fn hand_written(t: &T) -> impl Fn(&[(i128, u64)]) + '_ {
     let e = &t.w.e;
-    let quotes = QuotesClient::new(e, &e.register(Quotes, ()));
+    let past = PastClient::new(e, &e.register(Past, ()));
     let say = move |list: &[(i128, u64)]| {
         let now = e.ledger().timestamp() - 20;
         let mut rounds = Vec::new(e);
@@ -647,10 +670,8 @@ fn hand_written(t: &T) -> impl Fn(&[(i128, u64)]) + '_ {
                 timestamp: now - seconds,
             });
         }
-        let mut book = Map::new(e);
-        book.set(Asset::Stellar(t.w.ustry.clone()), rounds);
-        quotes.set(&true, &14, &book);
-        t.set_policy(&t.w.ustry, &quotes.address, true);
+        past.set(&rounds);
+        t.set_policy(&t.w.ustry, &past.address, true);
     };
     say(&[(ONE, 0)]);
     t.door.set_rule(&t.w.ustry, &CAP, &100);
@@ -702,15 +723,15 @@ enum Back {
     ByTime,
     /// The last 20 prices, however old.
     ByCount,
-    /// Reflector's code: what there was in the last 20 periods, and if that isn't 20 prices, one
-    /// older price that is at most 255 periods old.
+    /// Reflector's code: what there was in the last 20 periods, and then one older price that
+    /// is at most 255 periods old. So 21 prices if none is missing.
     Reflector,
 }
 
 /// A LIMIT. Rounds are missing just before the lie. If the feed looks back by time only, a gap
 /// makes the window shorter, down to the number of earlier prices that the policy asks for.
-/// With the other two the last true price stays in sight for 20 false rounds, at Reflector
-/// unless the gap is longer than 255 periods, about 21 hours.
+/// With the other two the last true price stays in sight for 20 false rounds, and one more at
+/// Reflector, unless the gap there is longer than 255 periods, about 21 hours.
 #[test]
 fn a_gap_shortens_the_lie_if_the_feed_forgets_what_was_before() {
     for back in [Back::ByTime, Back::ByCount, Back::Reflector] {
@@ -730,7 +751,7 @@ fn a_gap_shortens_the_lie_if_the_feed_forgets_what_was_before() {
                     let (oldest, more) = match back {
                         Back::ByTime => (20, 0),
                         Back::ByCount => (1_000, short),
-                        Back::Reflector => (255, short.min(1)),
+                        Back::Reflector => (255, 1),
                     };
                     list.extend((20..=oldest).filter_map(price).take(more));
                     say(&list);
@@ -742,15 +763,10 @@ fn a_gap_shortens_the_lie_if_the_feed_forgets_what_was_before() {
                 });
                 let lies = lies.unwrap();
                 std::println!("{back:?}, {min_history} earlier prices asked for, {missing} rounds missing: {lies} false rounds are enough");
-                let forgets = match back {
-                    Back::ByTime => true,
-                    Back::ByCount => false,
-                    Back::Reflector => missing > 255,
-                };
-                let want = if forgets {
-                    20u64.saturating_sub(missing).max(min_history as u64 + 1)
-                } else {
-                    20
+                let want = match back {
+                    Back::ByCount => 20,
+                    Back::Reflector if missing <= 230 => 21,
+                    _ => 20u64.saturating_sub(missing).max(min_history as u64 + 1),
                 };
                 assert_eq!(lies, want);
             }
@@ -832,11 +848,11 @@ impl Odd {
 }
 
 /// More fields are fine, and the prices in such records count. The engine is content with the
-/// eleven earlier rounds before junk. The rule isn't: it doesn't go on with a shorter window.
+/// 18 earlier rounds before junk. The rule isn't: it doesn't go on with a shorter window.
 #[test]
 fn a_round_that_cannot_be_read_stops_loans() {
     for lock in [Deployed, New] {
-        for (newest, junk) in [(ONE, 99u32), (BAD, 99), (ONE, 12), (BAD, 12), (ONE, 0)] {
+        for (newest, junk) in [(ONE, 99u32), (BAD, 99), (ONE, 19), (BAD, 19), (ONE, 0)] {
             let t = locked(lock);
             let (ustry, feed) = (&t.w.ustry, t.w.e.register(Odd, (newest, junk)));
             t.set_policy(ustry, &feed, true);
@@ -850,7 +866,7 @@ fn a_round_that_cannot_be_read_stops_loans() {
             // What a true price allows, and then what only the false one does.
             let want = match (lock, junk) {
                 (_, 0) => [unread.clone(), unread],
-                (New, 12) => [unread.clone(), unread],
+                (New, 19) => [unread.clone(), unread],
                 (Deployed, _) if newest == BAD => [DONE, DONE],
                 (New, _) if newest == BAD => [DONE, not_covered()],
                 _ => [DONE, Err(Some(INVALID_HF))],
