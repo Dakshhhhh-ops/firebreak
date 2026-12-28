@@ -258,10 +258,14 @@ header.story-section { border:0; }
 .thief .see { width:fit-content; padding:.25rem 0; }
 .thief .amount { display:block; font-size:clamp(2rem,9vw,5.5rem); font-weight:500; letter-spacing:-.055em; line-height:1; margin-bottom:.5rem; }
 .thief .amount small { font-size:.42em; letter-spacing:-.02em; }
-.why { max-width:72ch; margin-top:1rem; }
+.why { max-width:72ch; margin:1rem 0; }
+.thief .play p.muted { font-size:.875rem; }
 .score { border-top:2px solid var(--ink); padding:1.25rem 0 2.5rem; }
-.score dl { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:.75rem; }
-.score dd { margin:0; font-size:clamp(1.375rem,5vw,2.5rem); font-weight:500; letter-spacing:-.04em; white-space:nowrap; }
+.score table { margin-top:.75rem; }
+.score :is(td,th[scope=col]) { width:30%; }
+.score tbody th { font-weight:400; }
+.score :is(.bad,.good) { font-weight:700; }
+.score tfoot td { font-size:clamp(1.375rem,5vw,2.5rem); font-weight:500; letter-spacing:-.04em; line-height:1.1; }
 .score .bad { color:var(--lost-ink); }
 .score .good { color:var(--held); }
 @media(max-width:48rem) {

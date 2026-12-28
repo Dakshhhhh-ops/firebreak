@@ -22,16 +22,16 @@ export const LIES: Record<Lie, [name: string, says: string]> = {
 const ORDER = Object.keys(LIES) as Lie[];
 const SIDES: Lock[] = ["present", "new"], names = pair && sides(pair);
 
-interface Visit { lie: Lie; run: Run | null; since: number; tried: Lie[]; taken: Record<Lock, number>; tries: number }
+/** One finished try, in dollars. */
+export interface Try { lie: Lie; got: Record<Lock, number> }
+interface Visit { lie: Lie; run: Run | null; since: number; tries: Try[] }
 /** Outlives the page: whoever looks elsewhere in the middle of a run finds it here again, and the score too. Gone on reload. */
-let visit: Visit = { lie: "all", run: null, since: 0, tried: [], taken: { present: 0, new: 0 }, tries: 0 };
+let visit: Visit = { lie: "all", run: null, since: 0, tries: [] };
 const watching = new Set<() => void>();
 const set = (news: Partial<Visit>) => { visit = { ...visit, ...news }; watching.forEach((f) => f()); };
 const subscribe = (f: () => void) => { watching.add(f); return () => { watching.delete(f); }; };
 const isBusy = ({ run }: Visit) => !!run && run.stage !== "over";
 
-/** What the visitor got, by pool, in dollars. */
-export const count = (taken: Record<Lock, number>, { loans }: Run, d: Pair): Record<Lock, number> => ({ present: taken.present + inDollars(d, loans?.present?.got), new: taken.new + inDollars(d, loans?.new?.got) });
 async function press(d: Pair) {
   if (isBusy(visit)) return;
   const { lie } = visit;
@@ -41,7 +41,7 @@ async function press(d: Pair) {
     set({
       run,
       // A run that never got an answer from both pools is no try.
-      ...(run.stage === "over" && run.loans?.present && run.loans.new && { tries: visit.tries + 1, tried: [...visit.tried, lie], taken: count(visit.taken, run, d) }),
+      ...(run.stage === "over" && run.loans?.present && run.loans.new && { tries: [...visit.tries, { lie, got: { present: inDollars(d, run.loans.present.got), new: inDollars(d, run.loans.new.got) } }] }),
     });
   });
 }
@@ -67,7 +67,7 @@ export function Rob() {
   // The result builds up here, so the page goes there once, when the run starts.
   useEffect(() => { if (busy) go(stage.current, "start"); }, [v.since]);
   const another = () => {
-    const next = ORDER.find((l) => !v.tried.includes(l) && l !== lie) ?? ORDER[(ORDER.indexOf(lie) + 1) % 3];
+    const next = ORDER.find((l) => !v.tries.some((t) => t.lie === l) && l !== lie) ?? ORDER[(ORDER.indexOf(lie) + 1) % 3];
     set({ lie: next, run: null });
     choice.current?.querySelector<HTMLInputElement>(`[value=${next}]`)?.focus({ preventScroll: true });
     go(choice.current, "nearest");
@@ -93,12 +93,13 @@ export function Rob() {
         {d ? <>
           <div className="actions">
             <button className="primary" aria-disabled={busy} onClick={start}>{busy ? "Running…" : !run ? "Try to steal" : run.trouble ? "Try again" : "Do it again"}</button>
+            <span className="muted">One press, about 30 seconds.</span>
           </div>
           <div ref={stage}><Scene d={d} lie={lie} run={run} /></div>
           {run && !busy && <div className="actions"><button onClick={another}>Try another lie</button></div>}
         </> : <Recorded />}
       </section>
-      {v.tries > 0 && <Score {...v} />}
+      <Score tries={v.tries} />
       {stuck && old && d && (
         <section className="play" aria-labelledby="saved">
           <h2 id="saved">A saved run, not yours</h2>
@@ -116,22 +117,29 @@ const dollars = (n: number) => `$${n.toFixed(n ? 2 : 0)}`;
 /** XLM at the price that the size of the loan was made with. */
 const inDollars = (d: Pair, got = 0) => (got * d.loans[0].usd * 1e7) / Number(d.loans[0].amount);
 
-const Why = () => <p className="why"><strong>Why?</strong> Every price the lock could look back at was false, so it had nothing true to compare with. {HELD} <a href="#/limits">What else gets through</a></p>;
+const Why = () => <p className="why"><strong>Why?</strong> Every price the lock could look back at was false, so it had nothing true to compare with. Here all 20 false prices were written in one moment, with made-up times five minutes apart, not over 95 real minutes. {HELD} <a href="#/limits">What else gets through</a></p>;
 /** Until there are pools whose sources always lie. */
 const Recorded = () => held && (
   <div className="answer-box lost">
     <p>Recorded on {dateTime(Date.parse(held.tx.closed_at) / 1000)} UTC. You can't run this one yourself.</p>
     <h3>{dollars(held.usd)} stolen from the pool with our new lock</h3>
-    <p>The false prices were written seconds apart. <a href={`https://stellar.expert/explorer/testnet/tx/${held.tx.hash}`} target="_blank" rel="noreferrer">See it on Stellar</a></p>
+    <p><a href={`https://stellar.expert/explorer/testnet/tx/${held.tx.hash}`} target="_blank" rel="noreferrer">See it on Stellar</a></p>
     <Why />
   </div>
 );
 
-export function Score({ taken, tries }: Pick<Visit, "taken" | "tries">) {
-  return names && (
-    <section className="score" aria-label="Your score on this visit">
-      <h2>Your score after {tries} {tries === 1 ? "try" : "tries"}</h2>
-      <dl>{SIDES.map((lock) => <div key={lock}><dt>{names[lock].name}</dt><dd className={taken[lock] ? "bad" : "good"}>{dollars(taken[lock])}</dd></div>)}</dl>
+/** What the visitor has got out of both pools so far, one row for each lie. */
+export function Score({ tries }: { tries: Try[] }) {
+  if (!names) return null;
+  const sum = (of: Try[], lock: Lock) => { const n = of.reduce((n, t) => n + t.got[lock], 0); return <td key={lock} className={n ? "bad" : "good"}>{dollars(n)}</td>; };
+  return (
+    <section className="score" aria-labelledby="score">
+      <h2 id="score">What you have stolen so far</h2>
+      <table>
+        <thead><tr><td />{SIDES.map((lock) => <th key={lock} scope="col">{names[lock].name}</th>)}</tr></thead>
+        <tbody>{ORDER.map((l) => { const mine = tries.filter((t) => t.lie === l); return <tr key={l}><th scope="row">{LIES[l][0]}{mine.length > 1 && <small> {mine.length} tries</small>}</th>{mine.length ? SIDES.map((lock) => sum(mine, lock)) : <td colSpan={2} className="muted">Not tried yet</td>}</tr>; })}</tbody>
+        {tries.length > 0 && <tfoot><tr><th scope="row">Together</th>{SIDES.map((lock) => sum(tries, lock))}</tr></tfoot>}
+      </table>
     </section>
   );
 }
@@ -143,7 +151,7 @@ export function Scene({ d, lie, run }: { d: Pair; lie: Lie; run: Run | null }) {
   const row = (cell: (lock: Lock) => ReactNode, name?: string) => <tr className={name}>{SIDES.map((lock) => <td key={lock}>{cell(lock)}</td>)}</tr>;
   const wait = (what: "loans" | "honest") => <span className={run?.stage === what ? "muted now" : "muted"}>{run?.stage === what ? "Asking…" : run?.stage === "over" ? "Not asked" : "Not asked yet"}</span>;
   const links = (hashes?: string[]) => hashes?.map((h) => <Fragment key={h}> <Tx hash={h} /></Fragment>);
-  const order: Run["stage"][] = lie === "always" ? ["jump", "loans", "honest"] : ["jump", "loans", "back", "honest"], at = order.indexOf(run?.stage ?? "money"), over = run?.stage === "over";
+  const order: Run["stage"][] = lie === "always" ? ["jump", "loans", "honest"] : ["jump", "loans", "back", "honest"], at = order.indexOf(run?.stage === "fill" ? "loans" : run?.stage ?? "money"), over = run?.stage === "over";
   const steps: Partial<Record<Run["stage"], ReactNode>> = {
     jump: <>{lie === "one" ? "One source says" : "Both sources say"} <strong>${bad}</strong> instead of ${normal}{links(run?.jump)}</>,
     loans: <>The same request to both pools</>,
@@ -197,12 +205,13 @@ function said(d: Pair, lie: Lie, run: Run | null): string {
     return `${lie === "one" ? "Caught. The two prices don't match, so neither pool paid." : "Neither pool paid."} ${both}`;
   }
   return {
-    money: "Getting ready: pretend money for your two keys.",
+    money: "Getting ready: pretend money for your two keys. About 10 seconds the first time.",
     turn: "Another visitor is at it right now. Waiting for your turn, a minute or two.",
-    jump: `You make ${lie === "one" ? "one price source" : "both price sources"} say $${d.prices.bad} instead of $${d.prices.normal}.`,
-    loans: `You ask both pools for ${loot} in the same moment.`,
-    back: "You set the prices back for the next visitor.",
-    honest: `Now you ask both pools for an honest ${small}, to see if they still lend.`,
+    jump: `You make ${lie === "one" ? "one price source" : "both price sources"} say $${d.prices.bad} instead of $${d.prices.normal}. About 5 seconds.`,
+    fill: "Somebody has emptied this pool. We are filling it again, about 20 seconds.",
+    loans: `You ask both pools for ${loot} in the same moment. About 5 seconds.`,
+    back: "You set the prices back for the next visitor. About 5 seconds.",
+    honest: `Now you ask both pools for an honest ${small}, to see if they still lend. About 5 seconds.`,
     over: "Done.",
   }[run.stage];
 }
