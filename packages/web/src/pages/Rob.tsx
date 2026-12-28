@@ -6,7 +6,7 @@ import savedJson from "../generated/robruns.json";
 import visitorsJson from "../generated/visitors.json";
 import worstJson from "../generated/worst.json";
 import { throwawayKey } from "../lib/chain";
-import { finish } from "../lib/done";
+import { finish, going } from "../lib/done";
 import { asPair, HELD, type Lock, type Pair, sides, worstStory } from "../lib/door";
 import { dateTime, xlm } from "../lib/format";
 import { KEYS, type Lie, moneyEarly, rob, type Run } from "../lib/rob";
@@ -37,7 +37,7 @@ interface Visit { lie: Lie; run: Run | null; since: number; tries: Try[]; playin
 /** Outlives the page: whoever looks elsewhere in the middle of a run finds it here again, and the score too. Gone on reload. */
 let visit: Visit = { lie: "all", run: null, since: 0, tries: [] };
 const watching = new Set<() => void>();
-const set = (news: Partial<Visit>) => { visit = { ...visit, ...news }; watching.forEach((f) => f()); };
+const set = (news: Partial<Visit>) => { visit = { ...visit, ...news }; going("rob", isBusy(visit)); watching.forEach((f) => f()); };
 const subscribe = (f: () => void) => { watching.add(f); return () => { watching.delete(f); }; };
 const running = ({ run }: Visit) => !!run && run.stage !== "over", isBusy = (v: Visit) => !!v.playing || running(v);
 

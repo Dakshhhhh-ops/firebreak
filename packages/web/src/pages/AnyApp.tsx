@@ -2,7 +2,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 import vaultsJson from "../generated/vaults.json";
 import { throwawayKey } from "../lib/chain";
-import { finish } from "../lib/done";
+import { finish, going } from "../lib/done";
 import { xlm } from "../lib/format";
 import { asVaults, robVaults, type Run, type Side, SIDES, type Vaults } from "../lib/vaults";
 import { PageHead } from "../PageHead";
@@ -17,7 +17,7 @@ const REPO = "https://github.com/Dakshhhhh-ops/firebreak/blob/main/";
 /** Outlives the page: whoever looks elsewhere in the middle of a run finds it here again. Gone on reload. */
 let run: Run | null = null;
 const watching = new Set<() => void>();
-const set = (r: Run | null) => { run = r; watching.forEach((f) => f()); };
+const set = (r: Run | null) => { run = r; going("app", !!r && r.stage !== "over"); watching.forEach((f) => f()); };
 const subscribe = (f: () => void) => { watching.add(f); return () => { watching.delete(f); }; };
 async function press(d: Vaults) {
   if (run && run.stage !== "over") return;

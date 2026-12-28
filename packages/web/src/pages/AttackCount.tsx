@@ -31,7 +31,7 @@ function Below({ s, offline, now, hidden, two }: { s: Tally; offline: boolean; n
     <p className="fine" style={hidden ? { visibility: "hidden" } : undefined}>
       {two && <>{HELD} <a href={`${REPO}/blob/main/contracts/firebreak-door/src/test/worst.rs`}>The test</a>. </>}{fresh
         ? <>The same attacks on an equal pool that only compares its two price sources: {all ? "all" : some} paid.{!!s.stopped && ` ${count(s.stopped, "round")} broke off before the attack.`}</>
-        : <>{worst && "The live count is from our own test pool with the first version of the lock. "}{all ? "The same attacks on the pool without a lock were paid." : `Of the same attacks on the pool without a lock, ${some} were paid.`}{!worst && " Two price sources that lie together get past this lock."}</>}
+        : <>{worst && "The live count is from our own test pool with the first lock. "}{all ? "The same attacks on the pool without a lock were paid." : `Of the same attacks on the pool without a lock, ${some} were paid.`}{!worst && " Two price sources that lie together get past this lock."}</>}
       {(offline || now - made > 3_600_000) && ` Counted on ${dateTime(made / 1000)} UTC.`}{offline && " The newest count can't be read right now."} <a href={live.proof}>See every round</a>
     </p>
   );
@@ -42,9 +42,9 @@ export function LockNumbers() {
   return s && <LockRow s={s} offline={offline} hidden={!read} />;
 }
 export function LockRow({ s, offline, hidden }: { s: Tally; offline: boolean; hidden?: boolean }) {
-  const { other, fresh } = s, beside = fresh ? live.beside : "one source faked, first version of the lock", when = offline ? `counted on ${dateTime(Date.parse(s.made_at) / 1000)} UTC` : null;
+  const { other, fresh } = s, beside = fresh ? live.beside : "one source faked, at the first lock", when = offline ? `counted on ${dateTime(Date.parse(s.made_at) / 1000)} UTC` : null;
   return <Big facts={[
     { ...paid(s), beside, hidden, ...(when && { beside: `${beside}, ${when}` }) },
-    { n: `${int(other.paid)} of ${int(other.attempts)}`, words: fresh ? "same attacks paid with our old lock" : "paid without the lock, in the same rounds", beside: `${usd(other.usd)} of test money.${fresh || other.attempts >= s.lock.attempts ? "" : " Fewer, because with the lock most attacks are tried twice: straight at the pool, and through the lock"}`, href: live.proof, tone: "bad", hidden },
+    { n: `${int(other.paid)} of ${int(other.attempts)}`, words: fresh ? "same attacks paid with our first lock" : "paid without the lock, in the same rounds", beside: `${usd(other.usd)} of test money.${fresh || other.attempts >= s.lock.attempts ? "" : " Fewer, because with the lock most attacks are tried twice: straight at the pool, and through the lock"}`, href: live.proof, tone: "bad", hidden },
   ]} />;
 }

@@ -21,10 +21,11 @@ test("the start page is about the present lock: what it is, its buttons, what is
 
 test("who needs it: every pool is counted once, one that lends by its name, and without a record there is no block", () => {
   const pool = (name: string, lends: boolean | null, lock: Needs["pools"][number]["lock"]) => ({ name, lends, lock });
-  const needs: Needs = { usd: 582_700_000, returned: 216_200_000, protocols: 57, cases: 62, largest: 20, refused: 16, read_at: "2026-12-28T00:10:00Z",
+  const needs: Needs = { usd: 582_700_000, returned: 216_200_000, protocols: 57, cases: 62, largest: 20, refused: 16, at_real_prices: 14, read_at: "2026-12-28T00:10:00Z",
     pools: [pool("A", true, "door+switch"), pool("B", true, "door+switch"), pool("C", false, "door"), pool("D", false, "door"), pool("E", false, "none"), pool("F", null, "unknown")] };
   const show = (n: Needs | null) => renderToStaticMarkup(<WhoNeedsIt needs={n} />).replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
   expect(show(needs)).toContain("We went through 62 cases since 2020 in which a wrong price cost a lending protocol money.");
+  expect(show(needs)).toContain("our rule would have refused 16 of the 20 largest: 14 at prices we read ourselves, 2 going by reports.");
   expect(show(needs)).toContain("2 pools on Blend or a copy of it lent on 28 Dec 2026. In our tests the lock fits both.");
   expect(show(needs)).toMatch(/ A On Fits, with a small contract in between\. Checks new loans only B On .* 2 more Off Fits\. .* 1 more Off Doesn&#x27;t fit 1 more Not read We can&#x27;t tell/);
   expect(show({ ...needs, pools: [pool("A", true, "none"), ...needs.pools.slice(1)] })).toContain("the lock fits 1 of them.");

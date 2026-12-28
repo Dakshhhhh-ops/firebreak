@@ -22,15 +22,15 @@ const REAL_POOL = "CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO";
 const TOUR: Stop[] = [
   { id: "rob", page: "rob", name: "Steal from two pools", says: "Fake a price and ask two test pools for the same loan. Only one has our lock. See which one pays you.", seconds: 30, does: SENDS, button: "Try to steal" },
   { id: "beat", page: "rob", arg: "always", name: "Beat our lock", says: "Take the lie that works: price sources that have lied all along. Our lock pays you too.", seconds: 20, does: SENDS, button: "Beat it" },
-  { id: "proof", page: "proof", name: "Check what we claim", says: "Your browser asks Stellar's public servers about each of our claims. We can't change the answers.", seconds: 30, does: READS, button: "Check our claims" },
+  { id: "proof", page: "proof", name: "Check what we claim", says: "Your browser asks Stellar's public servers about each of our claims. We can't change the answers.", seconds: 55, does: READS, button: "Check our claims" },
   { id: "copy", page: "copy", name: "Attack a copy of a real pool", says: "A real lending pool from Stellar's main network, copied into your browser. Fake a price, and see what it pays without our lock and with it.", seconds: 5, does: HERE, button: "Fake a price" },
 ];
 const MORE: Stop[] = [
   { id: "price", page: "price", arg: "XLM", name: "Check a price", says: "Pick a token or paste a contract, and see if the price it reads is fit to use now.", seconds: 5, does: READS, button: "Check it" },
-  { id: "open", page: "open", name: "Open your own pool", says: "One press opens a pool of your own with our lock in charge. Then lend, and try to rob it.", seconds: 65, does: SENDS, button: "Open a pool" },
+  { id: "open", page: "open", name: "Open your own pool", says: "One press opens a pool of your own with our lock in charge. Then lend, and try to rob it.", seconds: 40, does: SENDS, button: "Open a pool" },
   { id: "test", page: "test", name: "Run our tests", says: "Your computer attacks the lock with random lies, as fast as it can. You see what it refuses and what gets through.", seconds: 30, does: HERE, button: "Attack the lock" },
   { id: "limits", page: "limits", name: "See what gets through", says: "The lies that our lock did not stop, each with its proof. Open one.", seconds: 5, does: READS, button: "Show the failures" },
-  { id: "check", page: "check", arg: REAL_POOL, name: "Look into a real pool", says: "See who controls a real pool, if our lock would fit it, and what it would not check there.", seconds: 20, does: READS, button: "Open a real pool" },
+  { id: "check", page: "check", arg: REAL_POOL, name: "Look into a real pool", says: "See who controls a real pool, if our lock would fit it, and what it would not check there.", seconds: 30, does: READS, button: "Open a real pool" },
   { id: "plan", page: "plan", name: "Plan a pool", says: "Pick the settings of a new pool, and see what a thief gets when its price source lies. Simulated, on real prices.", seconds: 5, does: HERE, button: "Plan one" },
   { id: "app", page: "app", name: "Rob an app", says: "Two vaults that lend money, equal but for one line of code. Rob both with the same false price.", seconds: 30, does: SENDS, button: "Rob two vaults" },
   { id: "famous", page: "famous", name: "Run a famous theft again", says: "The recorded prices of real thefts, sent to the contract that judges prices for our lock. You see which ones it refuses, and where it lets them through.", seconds: 5, does: HERE, button: "Pick a theft" },

@@ -56,7 +56,7 @@ export function TourBar({ stops, page, arg }: { stops: Stop[]; page: string; arg
   return (
     <aside className="tour-bar" aria-label="Guided tour">
       <p role="status">{here ? <><strong>Step {stops.indexOf(here) + 1} of {stops.length}</strong> <span>{mine ? mine.result : here.name}</span></> : <strong>Your tour is waiting</strong>}</p>
-      <a className={here && !mine ? "button again" : "button"} href={next ? linkTo(next) : "#/run"}>{next ? <>{mine || !here ? "Next" : "Skip"}<span>: {next.name}</span></> : "See what you did"}</a>
+      <a className={here && !mine ? "button again" : "button"} href={next ? linkTo(next) : "#/run"} onClick={() => scrollTo(0, 0)}>{next ? <>{mine || !here ? "Next" : "Skip"}<span>: {next.name}</span></> : here && !mine ? "Skip" : "Finish"}</a>
       <button className="link" onClick={() => touring(false)}>Leave<span> the tour</span></button>
     </aside>
   );
