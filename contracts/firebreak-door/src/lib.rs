@@ -14,9 +14,9 @@
 //!
 //! The rule for prices is the policy engine's `check`. See docs/DOOR.md.
 //!
-//! The feature `worst-price` adds one rule, for the day on which every source lies: what
-//! leaves must also be covered at the worst prices of the last rounds. Without the feature
-//! the built file stays the deployed one, byte for byte. See docs/WORST-PRICE.md.
+//! The default build is today's lock, with the rule `worst-price`: what leaves must also be
+//! covered at the worst prices of the last rounds (docs/WORST-PRICE.md). The first lock has no
+//! such rule: `--no-default-features`. It is kept because its test pools and log still run.
 #![no_std]
 
 use firebreak_core::{

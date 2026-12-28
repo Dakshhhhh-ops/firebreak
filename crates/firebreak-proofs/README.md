@@ -2,7 +2,7 @@
 
 A test tries examples. A proof covers every input at once. [Kani](https://github.com/model-checking/kani), Amazon's checker for Rust code, turns our code into one large formula and asks a solver for any input that breaks a statement. "Proven" on this page means that there is none, within the bounds in the table.
 
-[This run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52178288225) took 13 minutes on GitHub's computers, and [anybody can repeat it](#run-it-yourself). The proofs run on the source lines of the contracts, not on a copy or a model of them. For the lock that is version 2, whose file `lib.rs` has the SHA-256 hash `55fd5a2a765ee1f2ee8abc768f98de2464dc9e7c6e032ced258243cebf4c1c28`. The run prints the hashes of all four files.
+[This run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52369953901) took 18 minutes on GitHub's computers, and [anybody can repeat it](#run-it-yourself). The proofs run on the source lines of the contracts, not on a copy or a model of them. For the lock that is version 2, whose file `lib.rs` has the SHA-256 hash `c1ee2ffbfd2dd356d503bf491d99dff84fbe47083ccae4801fb1bc68ab19ff8d`. The run prints the hashes of all four files.
 
 This page is about logic and arithmetic. [PROOF.md](../../docs/PROOF.md) lists recorded transactions, and [scripts/mutants/README.md](../../scripts/mutants/README.md) the mistakes we planted to test our tests.
 

@@ -60,6 +60,8 @@ const SUITES: Record<Suite, Suite[]> = {
   door: ['door'],
   switch: ['switch'],
 };
+/** The mistakes go into the first lock. worst-price.ts puts the same ones into today's. */
+const FIRST_LOCK: Partial<Record<Suite, string[]>> = { door: ['--no-default-features'] };
 /** The crates whose code a suite's results depend on. A contract added next to them changes nothing. */
 const BRAKE = ['core', 'guardian', 'policy'];
 const CRATES: Record<Suite, string[]> = { core: BRAKE, guardian: BRAKE, policy: BRAKE, door: ['core', 'door', 'policy'], switch: [...BRAKE, 'door', 'switch'] };
@@ -131,7 +133,7 @@ function prepare() {
   remove(COPY);
   remove(BIN);
   // The sources Cargo needs to load the workspace, and nothing else.
-  for (const f of ['Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', 'contracts', 'vendor', 'deployments/wasm']) {
+  for (const f of ['Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', 'contracts', 'experiments', 'vendor', 'deployments/wasm']) {
     cpSync(join(ROOT, f), join(COPY, f), { recursive: true, filter: (p) => basename(p) !== 'test_snapshots' });
   }
   for (const c of readdirSync(join(ROOT, 'crates'))) {
@@ -216,7 +218,7 @@ function buildTests(suite: Suite, m: Mutant | null, dir: string): Promise<string
     const path = suite === broken ? 'crate' : `firebreak_${broken}`;
     append(`contracts/firebreak-${broken}/src/lib.rs`, `\n#[allow(non_upper_case_globals)]\npub const ${stamp}: () = ();\n`);
     append(`contracts/firebreak-${suite}/src/lib.rs`, `\n#[cfg(test)]\nmod stamp {\n    #[test]\n    fn ${stamp}() {\n        ${path}::${stamp}\n    }\n}\n`);
-    const args = ['test', ...FAST_DEPS, '--locked', '--no-run', '--message-format=json', '-p', `firebreak-${suite}`];
+    const args = ['test', ...FAST_DEPS, '--locked', '--no-run', '--message-format=json', '-p', `firebreak-${suite}`, ...FIRST_LOCK[suite] ?? []];
     const r = await finish(start('cargo', args, COPY));
     const messages = r.out.split('\n').filter((l) => l.startsWith('{')).map((l) => JSON.parse(l));
     if (!r.ok) {
@@ -246,7 +248,7 @@ function buildWasms(m: Mutant | null, dir: string, contracts: Suite[]): Promise<
     // For what is not under test here, the deployed WASM will do.
     for (const f of ['thin_market_oracle', 'firebreak_policy', 'firebreak_door']) cpSync(join(ROOT, `deployments/wasm/${f}.wasm`), join(dir, `${f}.wasm`));
     for (const c of contracts) {
-      const r = await finish(start('stellar', ['contract', 'build', '--locked', '--package', `firebreak-${c}`, '--out-dir', dir], COPY));
+      const r = await finish(start('stellar', ['contract', 'build', '--locked', '--package', `firebreak-${c}`, ...FIRST_LOCK[c] ?? [], '--out-dir', dir], COPY));
       if (r.ok) continue;
       assertCodeError(/-->.*\.rs:/.test(r.err), `stellar contract build for ${c}`, r.err);
       return false;

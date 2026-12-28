@@ -8,10 +8,12 @@ WASMs that `scripts/deploy-testnet.sh` uploads and that are not in `vendor/`. Th
 
 Built from `contracts/` by `deploy-testnet.sh` with stellar-cli 30 and rustc 1.100.1: `firebreak_guardian.wasm`, `firebreak_policy.wasm` and `thin_market_oracle.wasm` (a **test feed**). Their hashes are in `deployments/testnet.json`, next to the contracts that run them.
 
-Built the same way for `node scripts/door.ts deploy`: `firebreak_door.wasm` (the lock, **not audited, on testnet only**) and `flash_receiver.wasm` (the attacker's helper from `contracts/fixtures/flash-receiver`: it takes a flash loan and hands it to the borrower). Their hashes are in `deployments/testnet-door.json` and `deployments/testnet-attack.json`.
+Built the same way for `node scripts/door.ts deploy`: `firebreak_door.wasm` (the first lock, built with `--no-default-features`, **not audited, on testnet only**) and `flash_receiver.wasm` (the attacker's helper from `contracts/fixtures/flash-receiver`: it takes a flash loan and hands it to the borrower). Their hashes are in `deployments/testnet-door.json` and `deployments/testnet-attack.json`.
 
 Built the same way for `node scripts/switch.ts deploy`: `firebreak_switch.wasm`, which stands between the lock and a pool whose admin can only set the status (**not audited, on testnet only**). Its hash is in `deployments/testnet-switch.json`.
 
-`firebreak_door_worst_price.wasm` is the same lock with the worst-price rule (`--features worst-price`, **not audited, on testnet only**). `node scripts/new-pool.ts` and `node scripts/pool-test.ts` put it in. GitHub built this file from the source and [signed it](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52296940194). SHA-256 `3e0ff529015fca53573815474d3d32b165a6ea1f4dc243ae728419adb7429926`.
+`firebreak_door_worst_price.wasm` is **today's lock**, with the worst-price rule (the default build of `contracts/firebreak-door`, **not audited, on testnet only**). `node scripts/new-pool.ts` and `node scripts/pool-test.ts` put it in. GitHub built this file from the source and [signed it](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52296940194). SHA-256 `3e0ff529015fca53573815474d3d32b165a6ea1f4dc243ae728419adb7429926`.
 
 Built the same way for `node scripts/new-pool.ts --with-feed`: `guarded_feed.wasm`, our own **test version** of a price feed that gives a price only if two of its sources agree (`contracts/fixtures/guarded-feed`, **not audited, on testnet only**). [GitHub builds it again](../../.github/workflows/same-code.yml) from the source and compares the bytes. SHA-256 `b45610b9e0c72f0850ee83693bb0a4c04c8fd80497bdcd50cee02fb2cbfb7f82`.
+
+Built the same way for `node scripts/any-app.ts`: `sample_vault.wasm`, a sample app that asks our price check before it pays (`contracts/fixtures/sample-vault`, **not audited, on testnet only**). The same workflow compares its bytes. SHA-256 `3b31703d5296b30fd40bbcedec021eed34af32e13cbff545c85d27f61f7a9618`.

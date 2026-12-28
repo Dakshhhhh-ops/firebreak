@@ -108,12 +108,6 @@ const poolPrice = (w: World, now: number) => (i: Asset) => {
   if (!r || r.ts + 86_400 < now) throw new No(1210, `the pool has no price for ${SYMBOLS[i]}`);
   return r.price;
 };
-/** Collateral over debt as Blend weighs them, at the pool's price. Below 1 somebody may liquidate the loan. Infinity without a debt. */
-export function healthOf(w: World, s: Settings, side: Side, who: string, now: number): number {
-  const h = worth(positionOf(w, side, who), ASSETS.map((i) => reserveAt(w, s, side, i, now)), poolPrice(w, now), s.terms);
-  return h.debt ? Number((h.coll * E7) / h.debt) / 1e7 : Infinity;
-}
-
 // ---------------------------------------------------------------- Blend
 /** What the pool does with a call. Throws `No` if it refuses. `forced`: the ledger said it went through, so only the books matter. */
 function blend(w: World, s: Settings, c: Call, now: number, minimum: bigint, forced = false): World {

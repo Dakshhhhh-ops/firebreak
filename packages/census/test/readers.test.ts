@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { Contract, StrKey, xdr } from '@stellar/stellar-sdk';
 import { expect, it } from 'vitest';
 import { find, kindOf, reaches, SAVED, table, type Saved } from '../src/readers.ts';
+import { couldAsk, tokensIn } from '../src/readers-check.ts';
 import { addressesIn, asNumber, calls, countCalls, FEED_LIST, head, loads, places, readCode, records, writeBefore, type Code, type Held } from '../src/readers-scan.ts';
 
 const id = (n: number) => Buffer.alloc(32, n), name = (n: number) => FEED_LIST[n].address;
@@ -124,4 +125,20 @@ it('has the table of the saved list on the page', () => {
   expect(readFileSync(join(import.meta.dirname, '../../../docs/WHO-READS-PRICES.md'), 'utf8').replaceAll('\r', '')).toContain(table(saved));
   expect(new Set(saved.readers.map((r) => r.address)).size).toBe(saved.readers.length);
   for (const r of saved.readers) expect(Object.keys(r).sort()).toEqual(['address', 'awake', 'by', 'code', 'companies', 'exact', 'feeds', 'first_write', 'kind', 'since_change', 'used']); // and no names
+});
+
+it('has the totals of who could use the check on the page, and they add up', () => {
+  const c = JSON.parse(readFileSync(join(import.meta.dirname, '../readers/check.json'), 'utf8')), kinds: Record<string, number> = c.of_those_with_a_second_company_for;
+  const page = readFileSync(join(import.meta.dirname, '../../../docs/WHO-READS-PRICES.md'), 'utf8');
+  expect(Object.values(kinds).reduce((a, b) => a + b)).toBe(c.past_prices_every_five_minutes);
+  expect(c.past_prices_every_five_minutes + c.no_past_prices_every_five_minutes).toBe(116);
+  for (const n of [c.no_past_prices_every_five_minutes, ...Object.values(kinds)]) expect(page).toMatch(new RegExp(`^\\| .* \\| ${n} \\|\\r?$`, 'm'));
+  expect(page).toContain(`${c['every token, and all second prices fresh at that moment']} of the ${kinds['every token']}`);
+  expect(page).toContain(`${c['every token, and used in the 7 days']} of those were used`);
+});
+
+it('puts a contract by the tokens that it names on the list of its feed', () => {
+  const second = new Set(['A', 'CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA']);
+  expect(tokensIn('[["Other","XLM"],"BTCX"]', new Set(['XLM', 'BTC']))).toEqual(['CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA']);
+  expect([['A'], ['A', 'B'], ['B'], []].map((t) => couldAsk(t, second))).toEqual(['every token', 'some tokens', 'no token', "can't tell the tokens"]);
 });

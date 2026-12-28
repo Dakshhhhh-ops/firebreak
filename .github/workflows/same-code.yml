@@ -1,5 +1,5 @@
 name: same-code
-# Builds the five deployed contracts and our test version of a guarded price feed from source, and compares them, byte for byte, with deployments/wasm.
+# Builds the five deployed contracts our test version of a guarded price feed and the sample vault from source, and compares them, byte for byte, with deployments/wasm.
 # scripts/verify.sh compares the hashes of the deployed code with the network. On Windows, because the deployed files were built there.
 on:
   push:
@@ -23,15 +23,20 @@ jobs:
           version: 30.0.1
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - run: |
-          for p in firebreak-guardian firebreak-policy firebreak-door firebreak-switch thin-market-oracle guarded-feed; do
+          for p in firebreak-guardian firebreak-policy firebreak-switch thin-market-oracle guarded-feed sample-vault; do
             stellar contract build --locked --package "$p" --out-dir built
             cmp "built/${p//-/_}.wasm" "deployments/wasm/${p//-/_}.wasm"
             echo "$p: same bytes"
           done
-      # The door with the worst-price rule, which new-pool.ts puts in. Its hash is also in docs/WORST-PRICE.md
-      - run: |
-          stellar contract build --locked --package firebreak-door --features worst-price --out-dir built/worst-price
-          mv built/worst-price/firebreak_door.wasm built/firebreak_door_worst_price.wasm
+      - name: The first lock
+        run: |
+          stellar contract build --locked --package firebreak-door --no-default-features --out-dir built
+          echo "4da09276caaa09cb7599554218168c3f63124e42116e318f81f9c4a0534442c1 *built/firebreak_door.wasm" | sha256sum -c
+          cmp built/firebreak_door.wasm deployments/wasm/firebreak_door.wasm
+      - name: Today's lock, the default build
+        run: |
+          stellar contract build --locked --package firebreak-door --out-dir built/today
+          mv built/today/firebreak_door.wasm built/firebreak_door_worst_price.wasm
           echo "3e0ff529015fca53573815474d3d32b165a6ea1f4dc243ae728419adb7429926 *built/firebreak_door_worst_price.wasm" | sha256sum -c
           cmp built/firebreak_door_worst_price.wasm deployments/wasm/firebreak_door_worst_price.wasm
       - if: always()

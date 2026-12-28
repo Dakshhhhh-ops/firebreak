@@ -1,5 +1,20 @@
 # Review of the 173 outstanding findings
 
+**These findings are about code that is on the test network, 32 of them about the lock itself.** They come from five outside tools that looked for known kinds of mistakes on 28 December 2026. None is about the optional protections that were never deployed: those came into the repository after this scan and have left it again.
+
+| Where the 173 are | Findings |
+|---|---:|
+| The first lock, `4da09276…`: 11 arithmetic, 8 unwraps and map reads, 6 missing events, 3 vector inputs, 2 contract imports, 1 lifetime of a record, 1 SDK version | 32 |
+| The rule and its math, which the lock and the emergency stop share | 9 |
+| The switch | 16 |
+| The emergency stop: guardian 20, policy engine 19 | 39 |
+| Test contracts: price feeds and a flash loan receiver | 28 |
+| Two [experiments](../experiments/README.md) that never ran on a network | 22 |
+| Scripts and studies, found by CodeQL | 20 |
+| Packages of others: 4 Rust, 3 JavaScript | 7 |
+
+We found no fault in the deployed contracts among them. That is our own reading, and nobody outside has confirmed it. Today's lock, `3e0ff529…`, has one more rule and is not in this review. What the tools say about it, line by line and with our answers, is in [OUTSIDE-CHECKS.md](OUTSIDE-CHECKS.md).
+
 The baseline is [3c01757](https://github.com/Dakshhhhh-ops/firebreak/tree/3c017572a6e205e64e790db8328dcbbc7f8d475a). Its [scanner run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52271063366) matters. The older run linked in [the original register](OUTSIDE-CHECKS.md) lacks the depositors script finding. This is an internal review of that baseline. The changed sources still need fresh analysis and independent sign-off.
 
 | Group | Unique | Evidence and decision |

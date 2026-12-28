@@ -1,13 +1,13 @@
 # The worst-price rule
 
-**One more rule for [the lock](DOOR.md), against a false price that every source shows at once.** It is a second build of the same contract, only on the test network, and not audited.
+**One more rule for [the lock](DOOR.md), against a false price that every source shows at once.** It is a second build of the same contract, only on the test network, and not audited. It is today's lock. The [first lock](DOOR.md) has no such rule.
 
-The deployed lock accepts a sudden jump if the second source shows it too. On testnet we made both of our sources lie and got [$9,857 for collateral worth $162](https://stellar.expert/explorer/testnet/tx/55112faef1d4f6d0ba111ab5fe905a880d3ea5e3c44a87d7572d05d437efd873). With the rule, a sudden lie gets what the collateral is really good for.
+The first lock accepts a sudden jump if the second source shows it too. On testnet we made both of our sources lie and got [$9,857 for collateral worth $162](https://stellar.expert/explorer/testnet/tx/55112faef1d4f6d0ba111ab5fe905a880d3ea5e3c44a87d7572d05d437efd873). With the rule, a sudden lie gets what the collateral is really good for.
 
 **Two limits first:**
 
 - **It holds only until the lie fills the window.** With a complete history that is the 20th false round, 95 minutes after the first, and the 21st on a Reflector feed. If rounds are missing before the lie, it can be the 19th, after 90 minutes, or the tenth if the policy asks for only 9 earlier prices. [So set 18](#rounds-that-are-missing).
-- **It can't know of a fall that no source has shown.** A token really falls from $1 to $0.50, and both sources go on saying $1. Then 100 tokens still get $67, as at the deployed lock. $33 would be right. If the fall was shown for one round, the old price has to fill the window again first.
+- **It can't know of a fall that no source has shown.** A token really falls from $1 to $0.50, and both sources go on saying $1. Then 100 tokens still get $67, as at the first lock. $33 would be right. If the fall was shown for one round, the old price has to fill the window again first.
 
 ## The rule
 
@@ -44,7 +44,7 @@ On Blend's own pool code. The collateral is worth $100, an honest loan is $67, a
 
 ### Rounds that are missing
 
-`min_history` in the policy says how many of the 19 earlier prices must be there before the lock judges at all. **With this rule it should be 18.** The deployed lock was tested with 9 and keeps it. We chose 18 on 28 December, after our own large simulation had shown what 9 means if rounds are missing just before the lie.
+`min_history` in the policy says how many of the 19 earlier prices must be there before the lock judges at all. **With this rule it should be 18.** The first lock was tested with 9 and keeps it. We chose 18 on 28 December, after our own large simulation had shown what 9 means if rounds are missing just before the lie.
 
 **20 or 21?** Our test pools need 20 false rounds, because our test feed hands out the 20 prices that the lock asks for. Reflector's deployed code hands out 21, the lock reads all of them, and so it takes 21 there, 100 minutes after the first. That is for a feed without missing rounds.
 
@@ -77,8 +77,8 @@ Somebody brings 1,000 of one asset and wants the other:
 | The judged feed shows the collateral at 50%, or the debt at 200%, for one round | 674 | 337 | 674 |
 | The judged feed shows the collateral at 1% for one round | 674 | 6 | 674 |
 
-- **One false round of the judged feed holds up loans for 95 minutes.** At the deployed lock it does so for that round.
-- **It refuses 6 of 158 real requests** that the deployed lock lets through (3.8%), all of them new loans within 0.04% of the pool's own limit. The built contract refuses the same six on copies of both pools.
+- **One false round of the judged feed holds up loans for 95 minutes.** At the first lock it does so for that round.
+- **It refuses 6 of 158 real requests** that the first lock lets through (3.8%), all of them new loans within 0.04% of the pool's own limit. The built contract refuses the same six on copies of both pools.
 - Whoever borrows or takes out a little more is judged on the whole position. "In step" is exact to the last unit, so an app should round down.
 - No loan passes if the decimals of feed and token together are above 36, if somebody brings more than 170 million tokens with 18 decimals, or if one of the 20 rounds can't be read.
 
@@ -101,10 +101,10 @@ Somebody brings 1,000 of one asset and wants the other:
 
 ## Build it
 
-Without the cargo feature the build is the deployed file, byte for byte ([compared here](../.github/workflows/worst-price.yml)): `4da09276caaa09cb7599554218168c3f63124e42116e318f81f9c4a0534442c1`. With it: `3e0ff529015fca53573815474d3d32b165a6ea1f4dc243ae728419adb7429926`.
+The default build is today's lock: `3e0ff529015fca53573815474d3d32b165a6ea1f4dc243ae728419adb7429926`. With `--no-default-features` it is the first one: `4da09276caaa09cb7599554218168c3f63124e42116e318f81f9c4a0534442c1`. [GitHub compares both](../.github/workflows/same-code.yml), byte for byte.
 
 ```sh
-stellar contract build --locked --package firebreak-door --features worst-price   # stellar-cli 30.0.1, on Windows
+stellar contract build --locked --package firebreak-door   # stellar-cli 30.0.1, on Windows
 ```
 
 GitHub builds the same file and signs which commit it came from. Anybody can check that, with the [GitHub command line tool](https://cli.github.com), signed in. Here for the file that is on the test network:

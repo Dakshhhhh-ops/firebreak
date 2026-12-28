@@ -1,6 +1,6 @@
 import { Pilot } from "./Pilot";
 import { PageHead } from "../PageHead";
-import { type FormEvent, useCallback, useEffect, useState } from "react";
+import { type FormEvent, type ReactNode, useCallback, useEffect, useState } from "react";
 import { Chain, MAINNET_RPC_BACKUP } from "../../../census/src/chain";
 import { checkPool, type PoolCheck, type PoolRow } from "../../../census/src/pool";
 import { FEEDS, type PriceSource, priceSources } from "../../../census/src/prices";
@@ -24,7 +24,8 @@ import { isConcentrated, RECORDED, type Shares, sharesLine } from "../lib/holder
 import { readShares } from "../lib/shares";
 import { Alerts, Level, OwnerCalls, PriceNow, StopFacts } from "./PoolFacts";
 import { OWNER_RECORD } from "../lib/owner-record";
-import { POOL as COPY, TryCopy } from "./RealCopy";
+import { Owners, Protect } from "./Owners";
+import { POOL as COPY } from "./RealCopy";
 
 const thresholds = thresholdsJson as unknown as Thresholds | null;
 const snapshot = censusJson as unknown as Census | null;
@@ -91,10 +92,12 @@ export function Check({ arg: id }: { arg: string }) {
   };
   const s = state, absent = s.kind === "done" && s.id === id && !s.check.found && s.check.why;
   const account = isAccount(id) || absent === "not-blend"; // another contract, a vault for example, can have a deposit too
+  const Head = id ? PoolHead : OpenHead;
   return (
     <>
-      <PageHead tool="check" context="Read-only mainnet">
-        <h1>{account ? "Who checks the price where you lend?" : "Which lock fits your pool?"}</h1>
+      {!id && <Owners />}
+      <Head>
+        {!id ? <h2>3. Check a pool that is open, or where you lend</h2> : <h1>{account ? "Who checks the price where you lend?" : "Which lock fits your pool?"}</h1>}
         {!id && lending && <Big facts={[{ n: `$${(Math.floor(lending.usd / 1e5) / 10).toFixed(1)} million`, words: `supplied to the ${lending.pools} pools that lend`, beside: `This is the size of the pools, not an amount at risk. Read from Stellar's main network on ${lending.day}. None uses our lock`, href: "https://github.com/Dakshhhhh-ops/firebreak/blob/main/docs/WHO-NEEDS-IT.md" }]} />}
         <p className="lede">Paste a pool's address, and see if <a href="#/door">our lock</a> fits and what it would check. Or paste the address you lend from, and see which pools hold your money and what they check. We read Stellar's main network. It needs no wallet and sends no transaction.</p>
         <form className="check" onSubmit={submit}>
@@ -107,8 +110,8 @@ export function Check({ arg: id }: { arg: string }) {
           <span>Or pick one: the {own} opened pools we found on Blend's own code, and {picks.filter((p) => p.code !== "Blend v2").map((p) => p.name).join(", ")}, which lends too but on a changed copy of that code.</span>
           {picks.map((p) => <a key={p.id} href={`#/check/${p.id}`} aria-current={p.id === id ? "true" : undefined}>{p.name}</a>)}
         </nav></>}
-      </PageHead>
-      {id === COPY && <div className="door thief"><TryCopy /></div>}
+      </Head>
+      {!id && <Protect />}
       <div role="status">
         {s.kind === "loading" && <p className="loading">Reading the pool from mainnet. This takes about ten seconds…</p>}
         {absent && absent !== "not-blend" && <div className="answer-box"><h2>{ABSENT[absent][0]}</h2><p>{ABSENT[absent][1]}</p></div>}
@@ -120,6 +123,9 @@ export function Check({ arg: id }: { arg: string }) {
     </>
   );
 }
+
+const PoolHead = ({ children }: { children: ReactNode }) => <PageHead tool="check" context="Read-only mainnet">{children}</PageHead>;
+const OpenHead = ({ children }: { children: ReactNode }) => <section className="open-already">{children}</section>;
 
 export function Report({ row: p, ledger, at, prices, locks, shares, retry }: { row: PoolRow; ledger: number; at: number; prices: Prices; locks: Locks | null; shares: Shares; retry: () => void }) {
   const list = Array.isArray(prices) ? prices : null;
@@ -151,7 +157,7 @@ export function Report({ row: p, ledger, at, prices, locks, shares, retry }: { r
         </dl>
         {fit.lock.startsWith("door") && <p>"Fits" means the code and the rights on-chain allow it. It doesn't mean the pool's owners know of Firebreak, use it or plan to.</p>}
         {fit.lock.startsWith("door") && full.length > 0 && <p><strong>Don't install the lock here yet.</strong> This pool counts {new Intl.ListFormat("en-GB").format(full)} fully as collateral, and then a very high false price gets past the lock. The owners have to lower that first. <a href="https://github.com/Dakshhhhh-ops/firebreak/blob/main/docs/DOOR.md#limits">The limit</a></p>}
-        {COPIED.includes(p.id) && <p>We ran the lock on <a href="https://github.com/Dakshhhhh-ops/firebreak/blob/main/docs/REHEARSAL.md">a copy of this pool</a>, on a test machine, with simulated signatures. The pool's team was not involved.</p>}
+        {COPIED.includes(p.id) && <p>We ran the lock on <a href="https://github.com/Dakshhhhh-ops/firebreak/blob/main/docs/REHEARSAL.md">a copy of this pool</a>, on a test machine, with simulated signatures. The pool's team was not involved.{p.id === COPY && <> <a href="#/copy">Fake a price on a copy yourself</a></>}</p>}
         {p.errors.length > 0 && <div className="missing"><p><strong>Some of the pool couldn't be read.</strong></p><p className="mono">{p.errors.join("; ")}</p><button onClick={retry}>Read it again</button></div>}
       </Section>
 

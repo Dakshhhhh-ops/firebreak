@@ -30,10 +30,10 @@ jobs:
         run: env -u FIREBREAK_POOL cargo test --locked -p firebreak-switch
       - name: The door alone on BLNT V3's pool, which reads our feed itself, as an admin with every right
         if: ${{ !cancelled() }}
-        run: FIREBREAK_POOL=blnt-v3-feed cargo test --locked -p firebreak-door
+        run: FIREBREAK_POOL=blnt-v3-feed cargo test --locked -p firebreak-door --no-default-features
       - name: The door alone, with BLNT Fixed's price contract between our feed and the pool
         if: ${{ !cancelled() }}
-        run: cargo test --locked -p firebreak-door -- --include-ignored
+        run: cargo test --locked -p firebreak-door --no-default-features -- --include-ignored
   files:
     runs-on: ubuntu-latest
     timeout-minutes: 100
@@ -50,10 +50,10 @@ jobs:
           cargo test --locked -p firebreak-switch -- --nocapture --skip "$LEFT_OUT"
       - name: The door alone, as in the other job
         if: ${{ !cancelled() }}
-        run: FIREBREAK_POOL=blnt-v3-feed cargo test --locked -p firebreak-door -- --nocapture
+        run: FIREBREAK_POOL=blnt-v3-feed cargo test --locked -p firebreak-door --no-default-features -- --nocapture
       - name: The door alone, with the price contract, as in the other job
         if: ${{ !cancelled() }}
-        run: cargo test --locked -p firebreak-door -- --include-ignored
+        run: cargo test --locked -p firebreak-door --no-default-features -- --include-ignored
       - name: What the same loan costs on Blend v2, for the comparison
         if: ${{ !cancelled() }}
         run: env -u FIREBREAK_POOL cargo test --locked -p firebreak-switch what_the_way_through_the_door_costs -- --nocapture

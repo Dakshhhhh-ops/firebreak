@@ -31,16 +31,16 @@ jobs:
       - run: sha256sum contracts/firebreak-door/src/lib.rs deployments/wasm/*.wasm
       - if: matrix.code == 'built'
         run: echo "FIREBREAK_WASM_DIR=$PWD/deployments/wasm" >> "$GITHUB_ENV"
-      - run: cargo test --locked -p firebreak-door --no-run
+      - run: cargo test --locked -p firebreak-door --no-default-features --no-run
       - name: All tests but the random calls, with every pair of requests
         if: matrix.search != 'random calls'
-        run: DOOR_PAIRS=1 cargo test --locked -p firebreak-door -- --nocapture --skip no_call_opens_more_debt
+        run: DOOR_PAIRS=1 cargo test --locked -p firebreak-door --no-default-features -- --nocapture --skip no_call_opens_more_debt
       # To repeat a failure: the seed and the number of cases from its message, PROPTEST_RNG_SEED and PROPTEST_CASES.
       - name: Random calls by five people, four at a time for 45 minutes, always with a new seed
         if: matrix.search == 'random calls'
         run: |
           search() {
-            [ "$(date +%s)" -ge "$end" ] || PROPTEST_RNG_SEED=$1 cargo test --locked -q -p firebreak-door no_call_opens_more_debt -- --nocapture || exit 255
+            [ "$(date +%s)" -ge "$end" ] || PROPTEST_RNG_SEED=$1 cargo test --locked -q -p firebreak-door --no-default-features no_call_opens_more_debt -- --nocapture || exit 255
           }
           export -f search
           export end=$(($(date +%s) + 45 * 60)) PROPTEST_CASES=50 PROPTEST_MAX_SHRINK_TIME=300000
@@ -55,7 +55,7 @@ jobs:
         run: |
           f=contracts/firebreak-door/src/lib.rs
           sed -i 's/^    let owed = still_owed(/    if has(\&[FILL_LIQUIDATION]) { return Ok(Outcome::Done); }\n&/' $f && git --no-pager diff --stat --exit-code && exit 1
-          ! PROPTEST_CASES=500 PROPTEST_MAX_SHRINK_TIME=300000 cargo test --locked -p firebreak-door no_call_opens_more_debt > log 2>&1
+          ! PROPTEST_CASES=500 PROPTEST_MAX_SHRINK_TIME=300000 cargo test --locked -p firebreak-door --no-default-features no_call_opens_more_debt > log 2>&1
           grep '\] counted' log
           git checkout $f
       - name: Two that it never had. A withdrawal, or a loan, counts as bringing something
@@ -64,7 +64,7 @@ jobs:
           f=contracts/firebreak-door/src/lib.rs
           for kind in 3 4; do
             sed -i "s/^const BRINGS: \[u32; 4\] = \[0, SUPPLY_COLLATERAL, 5, 9\];/const BRINGS: [u32; 5] = [0, SUPPLY_COLLATERAL, 5, 9, $kind];/" $f && git --no-pager diff --stat --exit-code && exit 1
-            ! cargo test --locked -p firebreak-door search > log 2>&1
+            ! cargo test --locked -p firebreak-door --no-default-features search > log 2>&1
             grep -E "^test .*FAILED" log
             git checkout $f
           done

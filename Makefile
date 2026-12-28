@@ -1,4 +1,4 @@
-.PHONY: demo test test-contracts test-rust test-js verify census eval replay compare compare-three compare-past web
+.PHONY: demo lock test test-contracts test-rust test-js verify census eval replay compare compare-three compare-past web
 
 # Offline: replays the February 2026 YieldBlox price feed through the trigger bot.
 demo:
@@ -6,10 +6,16 @@ demo:
 
 test: test-contracts test-rust test-js
 
-# The current lock is the door with the feature worst-price. The second line tests the lock before it, which is on the test network too.
+# Today's lock: its tests, then the file to deploy, in target/wasm32v1-none/release. GitHub's Windows machine gives the deployed bytes.
+lock:
+	cargo test --locked -p firebreak-door
+	stellar contract build --locked --package firebreak-door
+
+# Today's lock, then the first lock, whose test pools still run. The others come after them, because cargo would mix the two builds.
 test-contracts:
-	cargo test --locked -p firebreak-door --features worst-price
-	cargo test --locked -p firebreak-core -p firebreak-guardian -p firebreak-policy -p thin-market-oracle -p firebreak-door -p firebreak-switch
+	cargo test --locked -p firebreak-door
+	cargo test --locked -p firebreak-door --no-default-features
+	cargo test --locked -p firebreak-core -p firebreak-guardian -p firebreak-policy -p thin-market-oracle -p firebreak-native -p firebreak-review -p firebreak-switch -p sample-vault -p sample-sale
 
 test-rust:
 	cargo test --locked --release -p firebreak-watcher -p firebreak-backfill -p firebreak-replay-lab -p firebreak-compare
@@ -17,7 +23,7 @@ test-rust:
 test-js:
 	node --test eval/real-loans/real-loans.test.ts eval/real-loans/log.test.ts eval/second-sources/second-sources.test.ts eval/attacks-elsewhere/count.test.ts eval/attacks-elsewhere/quiet.test.ts eval/settings/settings.test.ts eval/worst-price/worst-price.test.ts
 	for p in sdk census web adapter; do (cd packages/$$p && npm ci && npm test) || exit 1; done
-	node --test eval/lenders/count.test.ts
+	node --test eval/lenders/count.test.ts scripts/update-json.test.ts
 
 # Online: checks every testnet ID, transaction hash and WASM hash we publish.
 verify:

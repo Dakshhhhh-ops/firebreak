@@ -1,5 +1,5 @@
-// Do the tests of the door with the worst-price rule find a mistake in it? W01 to W33 are mistakes in the rule itself.
-// The others are those that list.ts has for the door. run.ts puts them into the door without the rule.
+// Do the tests of today's lock find a mistake in it? W01 to W33 are mistakes in the worst-price rule.
+// The others are those that list.ts has for the door. run.ts puts them into the first lock, which has no such rule.
 //   node scripts/mutants/worst-price.ts 2/4       puts the second quarter of them into this checkout,
 //                                                 one at a time, and puts them out again
 //   node scripts/mutants/worst-price.ts W07 W12   only these

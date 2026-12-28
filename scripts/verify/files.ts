@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { envelopeMatches, onChainError, sha256 } from '../../packages/sdk/src/index.ts';
 import { DEPLOYMENTS, ROOT, callOf, creationOf } from '../lib.ts';
-import { contracts, files, known, rec, returned, saved, switches, txs } from './record.ts';
+import { app, contracts, files, known, rec, returned, saved, switches, txs } from './record.ts';
 import { attempt } from './report.ts';
 
 /** The file each contract was deployed from, by the contract's name in its record: in `vendor`, or in `deployments/wasm`. */
@@ -12,6 +12,7 @@ const OURS: Record<string, string> = {
   guardian: 'firebreak_guardian.wasm', foreign_guardian: 'firebreak_guardian.wasm', protected_guardian: 'firebreak_guardian.wasm',
   policy_engine: 'firebreak_policy.wasm', protected_policy_engine: 'firebreak_policy.wasm', engine: 'firebreak_policy.wasm',
   door: 'firebreak_door.wasm', switch: 'firebreak_switch.wasm', flash_receiver: 'flash_receiver.wasm',
+  plain: 'sample_vault.wasm', checked: 'sample_vault.wasm',
   comet: 'comet.wasm', emitter: 'emitter.wasm', token_usd: 'token.wasm', token_usdc: 'token.wasm', token_xlm: 'token.wasm',
 };
 const BLEND: Record<string, string> = {
@@ -24,7 +25,7 @@ const BLNT: Record<string, string> = {
   price_contract: 'vendor/blnt-v3/oracle_aggregator.wasm', exchange_insurance_usdc: 'vendor/blnt-v3/comet.wasm', exchange_token_xlm: 'vendor/blnt-v3/comet.wasm',
 };
 /** Not deployed from a file: contracts that the network itself provides for an asset. By name, so that a missing hash elsewhere is noticed. */
-const BY_THE_NETWORK = ['token_usdc', 'sandbox.token_xlm'];
+const BY_THE_NETWORK = ['token_usdc', 'sandbox.token_xlm', 'app.token_xlm'];
 const onBlnt = new Set(switches.filter((s) => s.blnt).map((s) => s.where));
 function fileOf(name: string): string | undefined {
   if (BY_THE_NETWORK.includes(name)) return undefined;
@@ -33,6 +34,10 @@ function fileOf(name: string): string | undefined {
 }
 
 export async function checkContracts(): Promise<void> {
+  if (app) await attempt('app: both vaults got the same settings, but only one asks our check', async () => {
+    const [plain, checked] = ['plain', 'checked'].map((n) => creationOf(saved(app!.contracts[n].tx).envelopeXdr)!.args);
+    return JSON.stringify([...plain.slice(0, 4), false, true]) === JSON.stringify([...checked.slice(0, 4), plain[4], checked[4]]) ? null : JSON.stringify([plain, checked]);
+  });
   for (const [name, c] of contracts) {
     const f = fileOf(name);
     if (f) await attempt(`${name} is deployed from ${f}`, async () => {
