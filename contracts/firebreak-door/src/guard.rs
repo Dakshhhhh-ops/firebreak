@@ -2,6 +2,10 @@
 //! Existing rules keep the V2 behavior until the owner opts in.
 use super::*;
 
+// Both name their own error 8, and nobody has tested them together.
+#[cfg(feature = "worst-price")]
+compile_error!("build the door with `candidate` or with `worst-price`, not with both");
+
 #[contracterror]
 #[derive(Copy, Clone, Debug, Eq, PartialEq)]
 #[repr(u32)]

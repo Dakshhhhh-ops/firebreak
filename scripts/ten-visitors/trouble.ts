@@ -30,7 +30,7 @@ const fine = (r: Result) => never(r) && last(r) === 'true result';
 const text = (page: Page) => page.locator('body').innerText().then((t) => t.replace(/\s+/g, ' ').trim());
 /** Presses once with the trouble and once without it. */
 const thenWithout = (pattern: string, trouble: (r: Route) => unknown) => async (come: Come) => {
-  const g = await come('#/door', 'chrome', (p) => p.route(pattern, trouble));
+  const g = await come('#/rob', 'chrome', (p) => p.route(pattern, trouble));
   const first = await rob1(g);
   await g.page.unroute(pattern);
   return { presses: [first, ...(first.label === 'Try again' ? [await rob1(g)] : [])] };
@@ -38,14 +38,14 @@ const thenWithout = (pattern: string, trouble: (r: Route) => unknown) => async (
 
 const CASES: Case[] = [
   { name: 'the test money service refuses', lane: 'door', ok: fine, run: thenWithout(FAUCET, answer(429)) },
-  { name: 'the test money service needs 40 seconds', lane: 'door', ok: fine, run: async (come) => ({ presses: [await rob1(await come('#/door', 'chrome', (p) => p.route(FAUCET, async (r) => { await sleep(40_000); await r.continue(); })))] }) },
-  { name: 'the test money service never answers', lane: 'none', ok: never, run: async (come) => ({ presses: [await rob1(await come('#/door', 'chrome', (p) => p.route(FAUCET, silent)))] }) },
+  { name: 'the test money service needs 40 seconds', lane: 'door', ok: fine, run: async (come) => ({ presses: [await rob1(await come('#/rob', 'chrome', (p) => p.route(FAUCET, async (r) => { await sleep(40_000); await r.continue(); })))] }) },
+  { name: 'the test money service never answers', lane: 'none', ok: never, run: async (come) => ({ presses: [await rob1(await come('#/rob', 'chrome', (p) => p.route(FAUCET, silent)))] }) },
   { name: 'the test network refuses the connection', lane: 'door', ok: fine, run: thenWithout(TESTNET, refused) },
-  { name: 'the test network never answers', lane: 'none', ok: never, run: async (come) => ({ presses: [await rob1(await come('#/door', 'chrome', (p) => p.route(TESTNET, silent)))] }) },
-  { name: 'the test network is overloaded (error 503)', lane: 'none', ok: never, run: async (come) => ({ presses: [await rob1(await come('#/door', 'chrome', (p) => p.route(TESTNET, answer(503, 'Service Unavailable'))))] }) },
+  { name: 'the test network never answers', lane: 'none', ok: never, run: async (come) => ({ presses: [await rob1(await come('#/rob', 'chrome', (p) => p.route(TESTNET, silent)))] }) },
+  { name: 'the test network is overloaded (error 503)', lane: 'none', ok: never, run: async (come) => ({ presses: [await rob1(await come('#/rob', 'chrome', (p) => p.route(TESTNET, answer(503, 'Service Unavailable'))))] }) },
   { name: 'the line drops for a minute after the price has jumped', lane: 'door', ok: never, run: async (come) => {
-    const g = await come('#/door', 'android'), first = rob1(g);
-    await g.page.getByText(/^3 of 4/).first().waitFor({ timeout: 120_000 });
+    const g = await come('#/rob', 'android'), first = rob1(g);
+    await g.page.getByText(/^2 of 4/).first().waitFor({ timeout: 120_000 });
     await g.context.setOffline(true);
     await sleep(60_000);
     await g.context.setOffline(false);
@@ -54,7 +54,7 @@ const CASES: Case[] = [
   { name: 'the prices are older than a day', lane: 'door', ok: fine, run: async (come) => {
     const start = Date.now() / 1000;
     // Every price written before this case started is shown as 25 hours older.
-    const g = await come('#/door', 'chrome', (p) => p.route(TESTNET, async (r) => {
+    const g = await come('#/rob', 'chrome', (p) => p.route(TESTNET, async (r) => {
       const ask = r.request().postDataJSON();
       const response = await r.fetch();
       if (ask?.method !== 'simulateTransaction' || callOf(ask.params.transaction).call !== 'lastprice') return r.fulfill({ response });
@@ -62,25 +62,24 @@ const CASES: Case[] = [
       if (Number(was.timestamp) < start) body.result.results[0].xdr = nativeToScVal({ price: was.price, timestamp: was.timestamp - 90_000n }, { type: { price: ['symbol', 'i128'], timestamp: ['symbol', 'u64'] } }).toXDR('base64');
       return r.fulfill({ response, json: body });
     }));
-    const p = await rob1(g);
-    return { presses: [p], note: `it wrote fresh prices first: ${p.said.some(([, s]) => /fresh normal price/.test(s))}` };
+    return { presses: [await rob1(g)] };
   } },
   { name: 'the page is loaded again in the middle', lane: 'door', ok: fine, run: async (come) => {
-    const g = await come('#/door', 'firefox');
+    const g = await come('#/rob', 'firefox');
     void rob(g.v, g.page).catch(() => {});
-    await g.page.getByText(/^3 of 4/).first().waitFor({ timeout: 120_000 });
+    await g.page.getByText(/^2 of 4/).first().waitFor({ timeout: 120_000 });
     await g.page.reload();
     return { presses: [await rob1(g)] };
   } },
   { name: 'two tabs of one visitor at once', lane: 'door', ok: never, run: async (come) => {
-    const g = await come('#/door', 'chrome'), second = await g.context.newPage();
+    const g = await come('#/rob', 'chrome'), second = await g.context.newPage();
     await listen(second, g.notes);
-    await second.goto(`${SITE}/#/door`);
+    await second.goto(`${SITE}/#/rob`);
     return { presses: await Promise.all([rob1(g), sleep(2_000).then(() => rob1(g, second))]) };
   } },
   { name: 'the phone sleeps for 70 seconds in the middle', lane: 'door', ok: (r) => never(r) && r.presses![0].seconds > 70, run: async (come) => {
-    const g = await come('#/door', 'android'), cdp = await g.context.newCDPSession(g.page), first = rob1(g);
-    await g.page.getByText(/^3 of 4/).first().waitFor({ timeout: 120_000 });
+    const g = await come('#/rob', 'android'), cdp = await g.context.newCDPSession(g.page), first = rob1(g);
+    await g.page.getByText(/^2 of 4/).first().waitFor({ timeout: 120_000 });
     // The browser's own command for a frozen page left it running. The debugger really stops every script on it.
     await cdp.send('Debugger.enable');
     await cdp.send('Debugger.pause');
@@ -89,9 +88,9 @@ const CASES: Case[] = [
     return { presses: [await first, await rob1(g)] };
   } },
   { name: 'somebody leaves while the price is wrong, the next one comes at once', lane: 'door', ok: fine, run: async (come) => {
-    const [gone, next] = [await come('#/door', 'chrome'), await come('#/door', 'firefox')];
+    const [gone, next] = [await come('#/rob', 'chrome'), await come('#/rob', 'firefox')];
     void rob(gone.v, gone.page).catch(() => {});
-    await gone.page.getByText(/^3 of 4/).first().waitFor({ timeout: 120_000 });
+    await gone.page.getByText(/^2 of 4/).first().waitFor({ timeout: 120_000 });
     await gone.browser.close();
     return { presses: [await rob1(next)] };
   } },
@@ -141,7 +140,7 @@ async function run(c: Case) {
     await before?.(g.page, g.context);
     await g.page.goto(`${SITE}/${hash}`);
     await g.page.locator('main h1').first().waitFor();
-    if (hash === '#/door') await g.page.getByRole('button', { name: ROB }).first().waitFor();
+    if (hash === '#/rob') await g.page.getByRole('button', { name: ROB }).first().waitFor();
     return g;
   };
   let r: Result, ok = false;

@@ -1,6 +1,6 @@
 // Testnet access. Contract IDs always come from deployments/testnet.json.
 import { POLICY_ERROR } from "../../../sdk/src/firebreak";
-import { Account, Address, Contract, Keypair, nativeToScVal, Networks, rpc, scValToNative, SorobanDataBuilder, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
+import { Account, Address, Asset, Contract, Keypair, Memo, nativeToScVal, Networks, Operation, rpc, scValToNative, SorobanDataBuilder, type Transaction, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
 
 const RPC = import.meta.env.VITE_TESTNET_RPC ?? "https://soroban-testnet.stellar.org";
 /** Stroops offered to get into the next ledger: 0.1 test XLM, as in packages/sdk. A bid of 0.001 was never included on 24 Dec 2026. */
@@ -118,6 +118,19 @@ export async function dryRun(address: string, contract: string, fn: string, args
   return sim;
 }
 
+/**
+ * What a call needs that the network's own dry run refuses, taken from one that works: the same call with other `args[at]`. With it the refusal gets onto the ledger.
+ * What the sender signs names the exact arguments, so they are put in. Room to spare as in scripts/lib.ts, `allowanceLike`.
+ */
+export async function dryRunLike(address: string, contract: string, fn: string, args: xdr.ScVal[], at: number, works: xdr.ScVal): Promise<Sim> {
+  const sim = await dryRun(address, contract, fn, args.map((a, i) => (i === at ? works : a))), fee = Number(sim.minResourceFee) * 2 + 1_000_000, { resources: r } = sim.transactionData.build();
+  const auth = sim.result!.auth.map((a) => xdr.SorobanAuthorizationEntry.fromXDR(a.toXDR("hex").replaceAll(works.toXDR("hex"), args[at].toXDR("hex")), "hex"));
+  return {
+    ...sim, result: { ...sim.result!, auth }, minResourceFee: String(fee),
+    transactionData: new SorobanDataBuilder(sim.transactionData.build().toXDR()).setResources(Math.ceil(Number(r.instructions) * 1.5) + 5_000_000, Number(r.diskReadBytes) + 20_000, Number(r.writeBytes) + 5_000),
+  };
+}
+
 export const exists = (address: string) => server.getAccount(address).then(() => true, () => false);
 /** When the newest ledger closed, in seconds: what a contract sees as now. Asks for a transaction that doesn't exist, because `getLatestLedger` sends the whole ledger, half a megabyte. */
 export const ledgerTime = async () => Number((await server.getTransaction("0".repeat(64))).latestLedgerCloseTime);
@@ -130,20 +143,34 @@ export async function fund(address: string): Promise<string> {
   return body.hash;
 }
 
-/**
- * Signs with the connected wallet, sends, and waits for the ledger.
- * With `sim`, an earlier dry run is reused, so a call the contract now refuses still reaches the network and fails there.
- */
-export async function submit(address: string, contract: string, fn: string, args: xdr.ScVal[], onStage: (s: string) => void, sim?: Sim) {
-  let account: Account = await server.getAccount(address).catch(async () => {
+/** The account with the newest sequence number that we know of. */
+async function accountOf(address: string): Promise<Account> {
+  const account: Account = await server.getAccount(address).catch(async () => {
     // The SDK gives this answer for every failure. If the network can't be reached, this call says so.
     await ledgerTime();
     throw new Error("This account doesn't exist on testnet yet. Fund it with Friendbot (lab.stellar.org) and try again.");
   });
   const last = used.get(address);
-  if (last && BigInt(last) > BigInt(account.sequenceNumber())) account = new Account(address, last);
-  const tx = build(account, contract, fn, args);
-  const ready = rpc.assembleTransaction(tx, withHeadroom(sim ?? (await dryRun(address, contract, fn, args)))).build();
+  return last && BigInt(last) > BigInt(account.sequenceNumber()) ? new Account(address, last) : account;
+}
+
+/**
+ * Signs with the connected wallet, sends, and waits for the ledger.
+ * With `sim`, an earlier dry run is reused, so a call the contract now refuses still reaches the network and fails there.
+ */
+export async function submit(address: string, contract: string, fn: string, args: xdr.ScVal[], onStage: (s: string) => void, sim?: Sim) {
+  const tx = build(await accountOf(address), contract, fn, args);
+  return land(address, rpc.assembleTransaction(tx, withHeadroom(sim ?? (await dryRun(address, contract, fn, args)))).build(), onStage);
+}
+
+/** Lets a throwaway key hold a classic test asset and buys some with its XLM, from an offer on the network's own exchange. */
+export async function buy(address: string, { code, issuer }: { code: string; issuer: string }, amount: string, memo: string) {
+  const asset = new Asset(code, issuer), tx = new TransactionBuilder(await accountOf(address), { fee: FEE, networkPassphrase: Networks.TESTNET })
+    .addOperation(Operation.changeTrust({ asset })).addOperation(Operation.manageBuyOffer({ selling: Asset.native(), buying: asset, buyAmount: amount, price: "1" })).addMemo(Memo.text(memo)).setTimeout(120).build();
+  if (!(await land(address, tx, () => {})).ok) throw new Error("The test asset could not be bought.");
+}
+
+async function land(address: string, ready: Transaction, onStage: (s: string) => void) {
   let signed: Parameters<typeof server.sendTransaction>[0] = ready;
   const key = throwawayOf(address);
   if (key) {
@@ -164,13 +191,23 @@ export async function submit(address: string, contract: string, fn: string, args
   // The contract error a failed call reported, e.g. 1206.
   const code = r.status === "FAILED" ? JSON.stringify(r.diagnosticEventsXdr?.map((e) => e.toJson()) ?? "").match(/"contract":(\d+)/)?.[1] : undefined;
   const value: unknown = r.status === "SUCCESS" && r.returnValue ? scValToNative(r.returnValue) : undefined;
-  return { hash: sent.hash, ok: r.status === "SUCCESS", code: code ? Number(code) : null, value };
+  return { hash: sent.hash, ok: r.status === "SUCCESS", code: code ? Number(code) : null, value, events: r.status === "SUCCESS" ? r.events.contractEventsXdr.flat() : [] };
 }
 
 export async function send(address: string, contract: string, fn: string, args: xdr.ScVal[], onStage: (s: string) => void): Promise<string> {
   const r = await submit(address, contract, fn, args, onStage);
   if (!r.ok) throw new Error(`Transaction ${r.hash} failed on the network${r.code ? ` with error ${r.code}` : ""}.`);
   return r.hash;
+}
+
+/** What a transaction moved to `who`, less what it took from them, in the token's smallest unit. For XLM this leaves the fee out. */
+export function movedTo(who: string, token: string, events: xdr.ContractEvent[]): bigint {
+  return events.reduce((sum, e) => {
+    const { topics, data } = e.body.v0, [name, from, to] = topics.map((t) => scValToNative(t));
+    if (name !== "transfer" || !e.contractId || Address.contract(e.contractId.value).toString() !== token) return sum;
+    const n = BigInt(scValToNative(data));
+    return sum + (to === who ? n : 0n) - (from === who ? n : 0n);
+  }, 0n);
 }
 
 const REQUEST: Record<string, ["symbol", "address" | "i128" | "u32"]> = { address: ["symbol", "address"], amount: ["symbol", "i128"], request_type: ["symbol", "u32"] };

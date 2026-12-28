@@ -6,12 +6,15 @@ edition.workspace = true
 license.workspace = true
 publish = false
 
-[features]
-candidate = []
-
 [lib]
 crate-type = ["cdylib", "rlib"]
 doctest = false
+
+[features]
+# One more rule, so another contract. The deployed one is built without it.
+worst-price = []
+# An option in the code, tested by us, not deployed. Not to be built together with worst-price.
+candidate = []
 
 [dependencies]
 soroban-sdk = { workspace = true }
@@ -24,3 +27,4 @@ firebreak-policy = { path = "../firebreak-policy" }
 thin-market-oracle = { path = "../fixtures/thin-market-oracle" }
 ed25519-dalek = "2"
 proptest = "1"
+serde_json = "1"

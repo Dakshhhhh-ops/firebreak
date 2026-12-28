@@ -5,9 +5,12 @@ import deploymentJson from "../generated/deployment.json";
 import doorJson from "../generated/door.json";
 import resultsJson from "../generated/lockresults.json";
 import replayJson from "../generated/replay.json";
+import story from "../generated/story.json";
 import type { Census, Deployment, Replay } from "../lib/data";
+import { finish } from "../lib/done";
 import { Borrowed, claims, type Finding, liveCtx, type LockRecord, type Saved } from "../lib/proof";
-import { Section } from "../ui";
+import { REPO } from "../lib/numbers";
+import { Big, Section } from "../ui";
 
 const all = claims({ deployment: deploymentJson as unknown as Deployment | null, census: censusJson as unknown as Census | null, replay: replayJson as unknown as Replay | null, lock: doorJson as unknown as LockRecord | null, results: resultsJson as unknown as Record<string, Saved> | null });
 const PARTS = {
@@ -26,11 +29,15 @@ export function Proof() {
     setBusy(true);
     const set = (id: string, r: Result) => setResults((o) => ({ ...o, [id]: r }));
     const ctx = liveCtx();
+    let passed = 0;
     // One after another: the public servers limit how much one visitor may ask at once.
     for (const c of list) {
       set(c.id, "checking");
-      set(c.id, await c.check(ctx).catch((e: Error) => (e instanceof Borrowed ? { pass: false, detail: e.message } : { unknown: e.message })));
+      const r: Result = await c.check(ctx).catch((e: Error) => (e instanceof Borrowed ? { pass: false, detail: e.message } : { unknown: e.message }));
+      if (state(r) === "pass") passed++;
+      set(c.id, r);
     }
+    if (list === all) finish("proof", `You checked ${all.length} of our claims. ${passed} passed.`);
     setBusy(false);
   };
   const count = (s: keyof typeof WORD) => all.filter((c) => state(results[c.id]) === s).length;
@@ -39,7 +46,11 @@ export function Proof() {
     <>
       <PageHead tool="proof" context="Network receipts">
         <h1>Don't take our word for it</h1>
-        <p className="lede">These are {all.length} of our main claims. Press the button and your own browser asks Stellar's public servers about each one, now. Nothing goes through a server of ours.</p>
+        <Big facts={[
+          { ...(done && !busy ? { n: `${count("pass")} of ${all.length}`, words: "claims passed, just now in your browser" } : { n: String(all.length), words: "claims your own browser can check" }), beside: "A pass means the record says what we say", href: `${REPO}/blob/main/CLAIMS.md` },
+          ...(story.calls ? [{ n: story.calls, words: "test calls, none broke the lock's rules", beside: "Our own tests, on version 2 of the lock", href: `${REPO}/blob/main/docs/VERIFICATION.md#what-we-tested` }] : []),
+        ]} />
+        <p className="lede">Press the button and your own browser asks Stellar's public servers about each one, now. Nothing goes through a server of ours.</p>
         <div><button className="primary" disabled={busy} onClick={() => void run(all)}>{busy ? `Checking, ${done} of ${all.length} done` : done ? "Check everything again" : `Check all ${all.length} claims now`}</button></div>
         <p role="status">{!busy && done > 0 && <><strong>{count("pass")} passed, {count("fail")} failed, {count("unknown")} couldn't be checked.</strong> {count("unknown") > 0 && "\"Couldn't check\" means a server didn't answer or no longer has the data. It is not a pass."}</>}</p>
       </PageHead>

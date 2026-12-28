@@ -1,9 +1,13 @@
 // The public log of real mainnet loans, on the lock's page. eval/real-loans/log.ts writes it every hour.
 import { type ReactNode, useEffect, useState } from "react";
-import { count, dateTime, int } from "../lib/format";
-import { Section, Table, Tx } from "../ui";
+import story from "../generated/story.json";
+import worstJson from "../generated/worst.json";
+import { worstStory } from "../lib/door";
+import { count, date, dateTime, int } from "../lib/format";
+import { Big, Section, Table, Tx } from "../ui";
 
 const REPO = "https://github.com/Dakshhhhh-ops/firebreak", SUMMARY = "https://raw.githubusercontent.com/Dakshhhhh-ops/firebreak/mainnet-log/summary.json";
+const study = story.real_loans, fresh = story.new_lock, worst = worstStory(worstJson);
 interface Tally { judged: number; allowed: number; refused: number; couldnt_judge: number }
 interface Part extends Tally { repaid_at_once: Tally }
 export interface LoanLog {
@@ -37,6 +41,10 @@ export function RealLoans() {
   useEffect(() => { void load().then(setBody); }, []);
   return (
     <Section id="real-loans" title="Real loans, judged by the lock's rule" note={<p>The two real pools that lend, Fixed v2.1 and BLNT Fixed. They don't use the lock. About every hour a program reads their new loans and asks what the lock's price rule would have said. <a href={`${REPO}/tree/mainnet-log`}>Every loan</a> is public.</p>}>
+      {study && <Big facts={[
+        { n: int(study.loans), words: `real loans, ${int(study.refused)} refused for their price`, beside: `Old lock, ${date(Date.parse(study.from) / 1000)} to ${date(Date.parse(study.to) / 1000)}, at ${study.pools} pools. ${int(study.unjudged)} it couldn't judge, and the lock would refuse those`, href: `${REPO}/blob/main/eval/real-loans/README.md` },
+        ...(worst && fresh ? [{ n: `${int(fresh.at_ceiling + fresh.by_rule)} of ${int(fresh.loans)}`, words: "real loans the new lock would refuse", beside: `Loans that stayed open: ${int(fresh.at_ceiling)} at the hourly ceiling, ${int(fresh.by_rule)} by its new rule`, href: `${REPO}/blob/main/eval/worst-price/README.md`, tone: "bad" as const }] : []),
+      ]} />}
       {body}
       <p><strong>What this doesn't show:</strong> each loan is judged after it happened, and nothing is stopped. While prices are normal it shows only that honest loans pass. The lock's hourly ceiling isn't counted. <a href={`${REPO}/blob/main/eval/real-loans/README.md#the-public-log-of-new-loans`}>How it works</a>.</p>
     </Section>

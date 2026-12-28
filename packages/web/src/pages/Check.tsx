@@ -5,17 +5,20 @@ import { Chain, MAINNET_RPC_BACKUP } from "../../../census/src/chain";
 import { checkPool, type PoolCheck, type PoolRow } from "../../../census/src/pool";
 import { FEEDS, type PriceSource, priceSources } from "../../../census/src/prices";
 import { jumps, type Locks, priceLocks } from "../../../census/src/lock";
-import { type Fit, lockFit } from "../../../census/src/fit";
+import { lockFit } from "../../../census/src/fit";
 import { liveTransport } from "../../../census/src/transport";
 import { MAX_POLICIES } from "../../../sdk/src/policy";
 import censusJson from "../generated/census.json";
 import story from "../generated/story.json";
 import thresholdsJson from "../generated/thresholds.json";
 import { type Census, STATUS, type Thresholds } from "../lib/data";
-import { count, dateTime, duration, int, pct, usd } from "../lib/format";
+import { finish } from "../lib/done";
+import { count, date, dateTime, duration, int, pct, usd } from "../lib/format";
 import { controlOf, exits, installSteps, isPlaceholder, keepAndGive, moneyLine, ownerCalls, ROUTE, whoSigns, why } from "../lib/install";
+import { isAccount, LOCK, typed } from "../lib/lookup";
 import { levelFor, poolPolicies, readable, reserveName } from "../lib/policies";
-import { AccountLink, ContractLink, Export, Section, Table } from "../ui";
+import { AccountLink, Big, ContractLink, Export, Section, Table } from "../ui";
+import { Account, Lenders } from "./Account";
 import { fixed, FixedV21 } from "./FixedExample";
 import { isConcentrated, RECORDED, type Shares, sharesLine } from "../lib/holders";
 import { readShares } from "../lib/shares";
@@ -30,25 +33,18 @@ const guardians = (censusJson as unknown as Census | null)?.guardians_known ?? [
 const TRIES = 5;
 
 const ABSENT = {
-  "bad-address": ["That isn't a contract address", "A pool's address starts with C and has 56 letters and digits. Check that you copied all of it."],
+  "bad-address": ["That isn't a Stellar address", "A pool's address starts with C, an account's with G or C. Both have 56 letters and digits. Check that you copied all of it. Never paste a secret key, which starts with S."],
   "no-contract": ["There is no contract at this address", "We looked on Stellar's main network. If your pool is on a test network, this page can't read it."],
-  "not-blend": ["We don't know this kind of pool", "The contract exists, but it is neither Blend v2 nor one of the two forks we know. Blend v1 pools and other lending contracts are not covered."],
 } as const;
-
-const LOCK: Record<Fit["lock"], string> = {
-  door: "Our lock fits this pool",
-  "door+switch": "Our lock fits this pool, with a small contract in between",
-  none: "Our lock doesn't fit this pool",
-  unknown: "We can't tell if our lock fits this pool",
-};
 
 /** FixedV2.1 and BLNT Fixed: eval/rehearsal ran the lock on a copy of each. */
 const COPIED = ["CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO", "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7"];
 
+const lending = story.needs && { usd: story.needs.supplied_usd, pools: story.needs.pools.filter((p) => p.lends).length, day: date(Date.parse(story.needs.read_at) / 1000) };
 const picks = story.needs?.picks ?? [], own = picks.filter((p) => p.code === "Blend v2").length;
 
 type Prices = PriceSource[] | "failed" | null;
-type State = { kind: "idle" | "loading" } | { kind: "error"; message: string } | { kind: "done"; check: PoolCheck; ledger: number; at: number };
+type State = { kind: "idle" | "loading" } | { kind: "error"; message: string } | { kind: "done"; id: string; check: PoolCheck; ledger: number; at: number };
 
 export function Check({ arg: id }: { arg: string }) {
   const [text, setText] = useState(id);
@@ -64,14 +60,15 @@ export function Check({ arg: id }: { arg: string }) {
     setPrices(null);
     setLocks(null);
     setShares(RECORDED);
-    if (!id) return setState({ kind: "idle" });
+    if (!id || isAccount(id)) return setState({ kind: "idle" });
     let stale = false;
     setState({ kind: "loading" });
     (async () => {
       const c = new Chain(liveTransport({}, TRIES, MAINNET_RPC_BACKUP));
       const check = await checkPool(c, id, guardians);
       if (stale) return;
-      setState({ kind: "done", check, ledger: c.latestLedger, at: Date.now() / 1000 });
+      setState({ kind: "done", id, check, ledger: c.latestLedger, at: Date.now() / 1000 });
+      if (check.found) finish("check", `You looked into ${check.row.name}. ${LOCK[lockFit(check.row).lock]}.`);
       if (!check.found || !check.row.oracle) return;
       const p = await priceSources(c, check.row.oracle, check.row.reserves).catch(() => "failed" as const);
       if (stale) return;
@@ -87,31 +84,35 @@ export function Check({ arg: id }: { arg: string }) {
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    const next = text.trim();
+    const next = typed(text);
     if (next === id) retry();
     else location.hash = `#/check/${encodeURIComponent(next)}`;
   };
-  const s = state;
+  const s = state, absent = s.kind === "done" && s.id === id && !s.check.found && s.check.why;
+  const account = isAccount(id) || absent === "not-blend"; // another contract, a vault for example, can have a deposit too
   return (
     <>
       <PageHead tool="check" context="Read-only mainnet">
-        <h1>Which lock fits your pool?</h1>
-        <p className="lede">Paste a pool's address. This page reads it from Stellar's main network and says if <a href="#/door">our lock</a> fits, and what it would check. It needs no wallet and sends nothing.</p>
+        <h1>{account ? "Who checks the price where you lend?" : "Which lock fits your pool?"}</h1>
+        {!id && lending && <Big facts={[{ n: `$${(Math.floor(lending.usd / 1e5) / 10).toFixed(1)} million`, words: `supplied to the ${lending.pools} pools that lend`, beside: `This is the size of the pools, not an amount at risk. Read from Stellar's main network on ${lending.day}. None uses our lock`, href: "https://github.com/Dakshhhhh-ops/firebreak/blob/main/docs/WHO-NEEDS-IT.md" }]} />}
+        <p className="lede">Paste a pool's address, and see if <a href="#/door">our lock</a> fits and what it would check. Or paste the address you lend from, and see which pools hold your money and what they check. We read Stellar's main network. It needs no wallet and sends no transaction.</p>
         <form className="check" onSubmit={submit}>
-          <label htmlFor="pool">Pool address</label>
-          <input id="pool" className="mono" value={text} onChange={(e) => setText(e.target.value)} placeholder="C…" required autoComplete="off" autoCapitalize="characters" spellCheck={false} />
+          <label htmlFor="pool">Address of a pool or an account</label>
+          <input id="pool" className="mono" value={text} onChange={(e) => setText(e.target.value)} placeholder="C… or G…" required autoComplete="off" autoCapitalize="characters" spellCheck={false} />
           <button className="primary" disabled={s.kind === "loading"}>Check</button>
         </form>
+        {!account && <><Lenders />
         <nav className="picks" aria-label="Opened pools">
           <span>Or pick one: the {own} opened pools we found on Blend's own code, and {picks.filter((p) => p.code !== "Blend v2").map((p) => p.name).join(", ")}, which lends too but on a changed copy of that code.</span>
           {picks.map((p) => <a key={p.id} href={`#/check/${p.id}`} aria-current={p.id === id ? "true" : undefined}>{p.name}</a>)}
-        </nav>
+        </nav></>}
       </PageHead>
       <div role="status">
         {s.kind === "loading" && <p className="loading">Reading the pool from mainnet. This takes about ten seconds…</p>}
-        {s.kind === "done" && !s.check.found && <div className="answer-box"><h2>{ABSENT[s.check.why][0]}</h2><p>{ABSENT[s.check.why][1]}</p></div>}
+        {absent && absent !== "not-blend" && <div className="answer-box"><h2>{ABSENT[absent][0]}</h2><p>{ABSENT[absent][1]}</p></div>}
         {s.kind === "error" && <div className="missing"><p><strong>We couldn't read mainnet.</strong> We tried {TRIES} times. This says nothing about the pool.</p><p className="mono">{s.message}</p><button onClick={retry}>Try again</button></div>}
       </div>
+      {account && <Account key={attempt} id={id} />}
       {!id && snapshot && sample && <Pilot pool={sample} ledger={snapshot.latest_ledger} prices={null} recorded />}
       {s.kind === "done" && s.check.found && <Report row={s.check.row} ledger={s.ledger} at={s.at} prices={prices} locks={locks} shares={shares} retry={retry} />}
     </>
@@ -135,6 +136,8 @@ export function Report({ row: p, ledger, at, prices, locks, shares, retry }: { r
   const byHand = p.id === OWNER_RECORD.pool;
   const sides = keepAndGive(p), leave = exits(p);
   const votes = c?.who.governor;
+  /** Assets with a collateral factor of 100%. */
+  const full = p.reserves.filter((r) => (r.c_factor ?? 0) >= 1).map((r) => reserveName(r.symbol));
   return (
     <>
       <Section id="answer" title={p.name} note={<><p><ContractLink id={p.id} net="public" /></p><p>Read from mainnet at ledger {int(ledger)}.</p></>}>
@@ -145,6 +148,7 @@ export function Report({ row: p, ledger, at, prices, locks, shares, retry }: { r
           <div><dt>Signatures it takes</dt><dd>{fit.signatures}</dd></div>
         </dl>
         {fit.lock.startsWith("door") && <p>"Fits" means the code and the rights on-chain allow it. It doesn't mean the pool's owners know of Firebreak, use it or plan to.</p>}
+        {fit.lock.startsWith("door") && full.length > 0 && <p><strong>Don't install the lock here yet.</strong> This pool counts {new Intl.ListFormat("en-GB").format(full)} fully as collateral, and then a very high false price gets past the lock. The owners have to lower that first. <a href="https://github.com/Dakshhhhh-ops/firebreak/blob/main/docs/DOOR.md#limits">The limit</a></p>}
         {COPIED.includes(p.id) && <p>We ran the lock on <a href="https://github.com/Dakshhhhh-ops/firebreak/blob/main/docs/REHEARSAL.md">a copy of this pool</a>, on a test machine, with simulated signatures. The pool's team was not involved.</p>}
         {p.errors.length > 0 && <div className="missing"><p><strong>Some of the pool couldn't be read.</strong></p><p className="mono">{p.errors.join("; ")}</p><button onClick={retry}>Read it again</button></div>}
       </Section>
