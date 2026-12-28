@@ -1,0 +1,74 @@
+{
+ "command": "node scripts/browser-tests/attack.ts 2026 10000",
+ "seed": 2026,
+ "tries": 10000,
+ "ran": "2026-12-28",
+ "kinds": {
+  "honest": {
+   "limit": false,
+   "tries": 4091,
+   "refused": 94,
+   "got_through": 0
+  },
+  "one": {
+   "limit": false,
+   "tries": 1162,
+   "refused": 1162,
+   "got_through": 0
+  },
+  "sudden": {
+   "limit": false,
+   "tries": 1301,
+   "refused": 1098,
+   "got_through": 0
+  },
+  "cheap": {
+   "limit": false,
+   "tries": 749,
+   "refused": 625,
+   "got_through": 0
+  },
+  "takeout": {
+   "limit": false,
+   "tries": 571,
+   "refused": 561,
+   "got_through": 0
+  },
+  "old": {
+   "limit": false,
+   "tries": 366,
+   "refused": 366,
+   "got_through": 0
+  },
+  "around": {
+   "limit": false,
+   "tries": 396,
+   "refused": 396,
+   "got_through": 0
+  },
+  "gap": {
+   "limit": true,
+   "tries": 404,
+   "refused": 387,
+   "got_through": 12
+  },
+  "long": {
+   "limit": true,
+   "tries": 415,
+   "refused": 41,
+   "got_through": 345
+  },
+  "climb": {
+   "limit": true,
+   "tries": 191,
+   "refused": 59,
+   "got_through": 61
+  },
+  "hidden": {
+   "limit": true,
+   "tries": 354,
+   "refused": 116,
+   "got_through": 180
+  }
+ }
+}

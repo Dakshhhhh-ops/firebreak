@@ -27,7 +27,7 @@ export function Story() {
         <h1>Thieves fake a price to borrow millions. Firebreak checks it before the money leaves.</h1>
         <p className="deck">To borrow from a lending pool, you leave something valuable as security, called collateral. If its price is faked, the pool lends far more than it is worth. In February that took {usdShort(story.replay!.borrowed_usd_without_firebreak)} from one pool on Stellar.</p>
         <p className="deck">Firebreak is a lock for such pools. Inside each loan it compares two price sources and looks at the last 20 prices. <a href={file + "docs/DOOR.md#limits"}>Set up as we describe</a>, the pool refuses any loan that <a href={file + "docs/DOOR-ATTACKS.md#past-the-lock"}>goes around the lock</a>.</p>
-        <p className="deck">It can't freeze a pool in a crash: people can always repay, and liquidations go on. So a liquidation at a false price stays possible, too.</p>
+        <p className="deck">It can't freeze a pool: repaying and liquidations go on, also at a false price.</p>
         <div className="choices">
           <a className="launch" href="#/rob">Try to steal from it <Arrow/></a>
           <a className="second" href="#/rob/play"><Play/>Play it all for me</a>

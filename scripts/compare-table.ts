@@ -45,7 +45,7 @@ const OWN = "The pool's own source is silent", SECOND = 'The second source is si
 const row = (name: string, cell: (design: string) => string, pools = POOLS) => `| ${[name, ...pools.map(cell)].join(' | ')} |`;
 const words = (...cells: string[]) => `| ${cells.join(' | ')} |`;
 const table = [
-  words('', 'Plain pool', 'Guarded feed', 'Our door', 'Feed and door'),
+  words('', 'Plain pool', 'Guarded feed', 'Our lock', 'Feed and lock'),
   '|---|---|---|---|---|',
   words('**Money that left at a false price**', '', '', '', ''),
   row('February as it was: one source wrong for 10 minutes', left('February, one source')),
@@ -70,15 +70,15 @@ const table = [
   row('13 months: part of the time in which the price is refused', share(months, ['guarded feed', 'door'])),
   words('**What it takes**', '', '', '', ''),
   row('Instructions for one loan', instructions),
-  words('Who has to change something', 'Nobody', 'Nobody. Whoever opens the pool names the feed', 'The pool gives the door its admin role. Every app that borrows there has to change: [120 added lines in Blend\'s own web app](DOOR.md#blends-own-web-app), or 8 with our library of 201 lines', 'As with the door'),
+  words('Who has to change something', 'Nobody', 'Nobody. Whoever opens the pool names the feed', 'The pool gives the lock its admin role. Every app that borrows there has to change: [120 added lines in Blend\'s own web app](DOOR.md#blends-own-web-app), or 8 with our library of 201 lines', 'As with the lock'),
   words('A pool that is already open', '', 'Never. A Blend pool keeps its feed', 'Yes, whole if its admin has the full role. We found [no large open pool](DOOR.md#limits) where that is so. If the owners can only set the status, [for new loans only](DOOR.md#what-the-switch-leaves-open)', 'Never, because of the feed'),
-  words('What the owners must trust', 'One source', 'Two sources, and the code of the feed', 'Two sources, the code of the door and its engine (not audited), and their own key', 'All of that'),
+  words('What the owners must trust', 'One source', 'Two sources, and the code of the feed', 'Two sources, the code of the lock and its engine (not audited), and their own key', 'All of that'),
 ];
 
 const row3 = (name: string, cell: (design: string) => string) => row(name, cell, THREE), NOVEMBER = 'The deepest fall since 10 November';
 const ENDS_A = "The pool's own source ends for good", ENDS_B = 'The second source ends for good';
 const table3 = [
-  words('', 'Feed of two', 'Majority feed of three', 'Door', 'Door, two second sources', 'Majority feed and that door', 'The same, and the door judges the feed (added later, only a simulation)'),
+  words('', 'Feed of two', 'Majority feed of three', 'Lock', 'Lock, two second sources', 'Majority feed and that lock', 'The same, and the lock judges the feed (added later, only a simulation)'),
   '|---|---|---|---|---|---|---|',
   words('**Money that left at a false price**', '', '', '', '', '', ''),
   row3('February as it was: A wrong for 10 minutes', left('February, one source')),
@@ -134,8 +134,8 @@ function facts(): string[] {
   if (november.some((m) => m.designs.find((d) => d.design === MAJORITY)!.refused_minutes > 0)) throw new Error('the majority feed refused a price since 10 November');
   if (run(ENDS_A, 'door').refused_minutes.borrow < 2875) throw new Error('the door lent after its first source had ended');
   return [
-    `lost ${all(LONG, 'guarded feed')} with either kind of feed and ${all(LONG, 'door')} with the door`,
-    `the pool lost ${all(LONG, MAJORITY)}, as much as with the feed of two. The door's limits held at ${all(LONG, DOOR2)}`,
+    `lost ${all(LONG, 'guarded feed')} with either kind of feed and ${all(LONG, 'door')} with the lock`,
+    `the pool lost ${all(LONG, MAJORITY)}, as much as with the feed of two. The lock's limits held at ${all(LONG, DOOR2)}`,
     `then lost ${all(TWO, MAJORITY)} in ten minutes`,
     `With B and C wrong they lost ${all(TWO, ALL3)} through a false liquidation`,
     `it refused them for ${run(OWN, ON_FEED).refused_minutes.borrow} minutes instead of ${run(OWN, ALL3).refused_minutes.borrow}, and in A's climb for ${run('Climb, one source', ON_FEED).refused_minutes.borrow} instead of ${run('Climb, one source', ALL3).refused_minutes.borrow}`,
