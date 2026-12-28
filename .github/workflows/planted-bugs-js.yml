@@ -9,7 +9,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: beside-planted-bugs # one machine, next to the four of planted-bugs.yml
+  group: planted-bugs-js # one machine at a time
   cancel-in-progress: false
 jobs:
   plant:

@@ -8,7 +8,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: beside-planted-bugs # one machine, next to the four of planted-bugs.yml
+  group: random-bytes # one machine at a time
   cancel-in-progress: false
 jobs:
   bytes:
