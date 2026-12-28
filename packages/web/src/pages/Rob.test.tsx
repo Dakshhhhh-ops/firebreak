@@ -6,7 +6,7 @@ import visitorsJson from "../generated/visitors.json";
 import { asPair } from "../lib/door";
 import type { Inside } from "../lib/inside";
 import type { Lie, Loan, Run } from "../lib/rob";
-import { LIES, Rob, type Saved, Scene, Score, type Try } from "./Rob";
+import { LIES, Played, Rob, type Saved, Scene, Score, type Try } from "./Rob";
 
 const id = (c: string) => ({ id: `C${c.repeat(55)}` });
 const d = asPair({
@@ -99,6 +99,23 @@ test("the page asks for nothing but a choice and one press, and shows no result 
 });
 
 const real = savedJson as Partial<Record<Lie, Saved>> | null;
+test("the theft is told first: while the honest loan waits, if it never ran, and if the network dies after it", () => {
+  const { honest: _, ...theft } = won, first = /^The pool with our old lock paid you \$98\.57\. The pool with our new lock refused\. /;
+  const waits = said({ ...theft, stage: "turn" }), never = said({ ...theft, skipped: true }), half = said({ ...theft, skipped: true, honest: { present: lent } }), dead = said({ ...theft, trouble: "No network." });
+  for (const x of [waits, never, half, dead]) expect(x).toMatch(first);
+  expect(waits).toContain("20 seconds at most");
+  expect(never).toContain("did not run at either pool");
+  expect(half).toContain("did not run at both pools");
+  expect(at({ ...theft, skipped: true })).toContain("Didn&#x27;t run");
+  expect(said({ ...won, loans: { present: lent, new: { ...refused, verdict: "unclear" } }, honest: undefined, trouble: "No answer." })).toMatch(/^No answer\./);
+});
+
+test("after both lies: both results, and one way on", () => {
+  const html = renderToStaticMarkup(<Played tries={[{ lie: "all", got: { present: 98.57, new: 0 } }, { lie: "always", got: { present: 98.57, new: 98.57 } }]} />).replace(/<!-- -->/g, "");
+  expect(html).toContain("When both sources suddenly lied, our lock refused. When they had lied all along, our lock paid you $98.57. That is its limit.");
+  expect(html.match(/href="[^"]+"/g)).toEqual(['href="#/proof"']);
+});
+
 test("a slow faucet changes the text", () => {
   expect([false, true].map((slow) => at({ stage: "money", slow }).includes("is slow right now"))).toEqual([false, true]);
 });
