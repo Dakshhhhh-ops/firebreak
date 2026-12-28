@@ -15,28 +15,33 @@ interface Job {
   seeds: string[]; cases: number; calls: number;
   /** Only the comparison with the second program: requests that the lock carried out, and the second program too. */
   accepted: number;
-  /** Only the search: calls that lent something or let collateral go. Each time the test counted again that the debt was covered. */
+  /** Calls that lent something or let collateral go, so the worst-price rule had to agree. Each time the test, or the second program, found the debt covered as well. */
   paid_and_covered: number;
+  /** Error 8. */
   refused_by_the_rule: number;
   /** Liquidations and bad debt taken over through the lock. The search counts those while both sources lied. */
   auctions: number; bad_debts: number;
+  /** Not random, so not among the calls: every kind of request alone and in pairs, at a price far too high or too low. */
+  systematic: number;
   /** Seeds of parts that failed or didn't come to an end. */
   failed: string[];
 }
-const SUMS = ['cases', 'calls', 'accepted', 'paid_and_covered', 'refused_by_the_rule', 'auctions', 'bad_debts'] as const;
+const SUMS = ['cases', 'calls', 'accepted', 'paid_and_covered', 'refused_by_the_rule', 'auctions', 'bad_debts', 'systematic'] as const;
 
 /** One part: the output of one test run with one seed, in part-<seed>.txt. */
 export function countPart(text: string) {
   const n = (what: RegExp) => [...text.matchAll(what)].reduce((sum, m) => sum + Number(m[1]), 0);
+  const systematic = n(/^(\d+) calls, and nobody in debt got anything\./gm);
   const search = n(/^seed \d+: \d+ cases, (\d+) calls\. /gm), compared = n(/^seed \d+: \d+ cases, (\d+) calls, no difference$/gm);
   return {
+    systematic,
     cases: n(/^seed \d+: (\d+) cases, \d+ calls/gm), calls: search + compared,
     accepted: n(/^seed \d+, users at the door: (\d+) accepted/gm),
-    paid_and_covered: n(/^seed \d+: after (\d+) calls that took something/gm),
+    paid_and_covered: n(/^seed \d+: after (\d+) calls that took something/gm) + n(/^seed \d+, covered at the worst prices: (\d+)$/gm),
     refused_by_the_rule: n(/, (\d+) were refused for that\./g) + n(/^seed \d+, not covered at the worst prices: (\d+)$/gm),
     auctions: n(/Fills at a false price among them: (\d+) and/g) + n(/^ +(\d+) {2}door, submit: done, with request type 6$/gm),
     bad_debts: n(/^ +(\d+) {2}door, submit: done, with request type 7$/gm),
-    ok: /^test result: ok\. 1 passed/m.test(text) && search + compared > 0,
+    ok: /^test result: ok\. [1-9]\d* passed/m.test(text) && search + compared + systematic > 0,
   };
 }
 
@@ -50,7 +55,7 @@ export function addUp(jobs: Job[], expected: number): { total: Record<string, nu
   if (new Set(jobs.map((j) => j.lock)).size !== 1) wrong.push('the jobs called different locks');
   for (const j of jobs) {
     if (j.failed.length) wrong.push(`job ${j.job} (${j.what}) failed with seed ${j.failed.join(', ')}`);
-    if (!j.calls) wrong.push(`job ${j.job} (${j.what}) made no calls`);
+    if (!j.calls && !j.systematic) wrong.push(`job ${j.job} (${j.what}) made no calls`);
   }
   const seen = new Set<string>();
   for (const seed of jobs.flatMap((j) => [...j.seeds, ...j.failed])) {
@@ -59,6 +64,7 @@ export function addUp(jobs: Job[], expected: number): { total: Record<string, nu
   }
   const total: Record<string, number> = { jobs: jobs.length, seeds: seen.size };
   for (const key of SUMS) total[key] = jobs.reduce((sum, j) => sum + j[key], 0);
+  total.checked_by_the_rule = total.paid_and_covered + total.refused_by_the_rule;
   return { total, wrong };
 }
 
@@ -66,7 +72,7 @@ if (import.meta.filename === resolve(process.argv[1] ?? '')) {
   const [command, number, ...rest] = process.argv.slice(2);
   if (command === 'job') {
     const [what, folder] = rest;
-    const job: Job = { job: Number(number), what, lock: process.env.LOCK ?? '', seeds: [], cases: 0, calls: 0, accepted: 0, paid_and_covered: 0, refused_by_the_rule: 0, auctions: 0, bad_debts: 0, failed: [] };
+    const job: Job = { job: Number(number), what, lock: process.env.LOCK ?? '', seeds: [], cases: 0, calls: 0, accepted: 0, paid_and_covered: 0, refused_by_the_rule: 0, auctions: 0, bad_debts: 0, systematic: 0, failed: [] };
     for (const file of readdirSync(folder).sort()) {
       const seed = /^part-(\d+)\.txt$/.exec(file)?.[1];
       if (!seed) continue;

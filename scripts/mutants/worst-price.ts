@@ -1,14 +1,16 @@
-// Do the tests of the worst-price rule find a mistake in it? The list in list.ts is for the door without that rule.
-//   node scripts/mutants/worst-price.ts 2/4       puts the second quarter of the mistakes below into this checkout,
+// Do the tests of the door with the worst-price rule find a mistake in it? W01 to W33 are mistakes in the rule itself.
+// The others are those that list.ts has for the door. run.ts puts them into the door without the rule.
+//   node scripts/mutants/worst-price.ts 2/4       puts the second quarter of them into this checkout,
 //                                                 one at a time, and puts them out again
 //   node scripts/mutants/worst-price.ts W07 W12   only these
 // First the rule's own tests, then all tests of the door. Prints one line per mistake, then the count.
 // W26 to W33 come from a reviewer who hadn't written the rule.
 import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
+import { MUTANTS } from './list.ts';
 
 const file = 'contracts/firebreak-door/src/lib.rs';
-const MISTAKES = [
+const RULE = [
   { id: 'W01', from: '&& !covered(e, &c, &reserves, &after, &ranges)', to: '&& !covered(e, &c, &reserves, &after, &ranges) && false', harm: 'The rule never refuses anything.' },
   { id: 'W02', from: 'counted(&before, &after, owed, i) != (0, 0)', to: 'counted(&before, &after, owed, i).0 != 0', harm: 'Collateral that leaves is not checked.' },
   { id: 'W03', from: 'counted(&before, &after, owed, i) != (0, 0)', to: 'counted(&before, &after, owed, i).1 != 0', harm: 'New debt is not checked.' },
@@ -45,11 +47,15 @@ const MISTAKES = [
 ];
 
 const args = process.argv.slice(2);
+const code = readFileSync(file, 'utf8').replaceAll('\r\n', '\n');
+const applies = (m: { from: string; to: string }) => code.split(m.from).length === 2 && m.from !== m.to;
+for (const m of RULE) if (!applies(m)) throw new Error(`${m.id} doesn't apply`);
+const door = MUTANTS.filter((m) => m.file === file);
+for (const m of door) if (!applies(m)) console.log(`NOT COUNTED ${m.id}: doesn't apply with the rule. ${m.harm}`);
+const MISTAKES = [...RULE, ...door.filter(applies)];
 const [share, of] = (args.find((a) => a.includes('/')) ?? '1/1').split('/').map(Number);
 const ids = args.filter((a) => !a.includes('/'));
 const mine = ids.length ? MISTAKES.filter((m) => ids.includes(m.id)) : MISTAKES.filter((_, i) => i % of === share - 1);
-const code = readFileSync(file, 'utf8').replaceAll('\r\n', '\n');
-for (const m of MISTAKES) if (code.split(m.from).length !== 2 || m.from === m.to) throw new Error(`${m.id} doesn't apply`);
 if (args.includes('--check')) process.exit();
 
 /** The first test that fails, an empty text if all pass, or null if it doesn't compile. */
@@ -71,7 +77,7 @@ if (clean !== '') throw new Error(`the unbroken code fails: ${clean}`);
 const count = { FOUND: 0, MISSED: 0, 'NOT TESTED': 0 };
 for (const m of mine) {
   writeFileSync(file, code.replace(m.from, () => m.to));
-  const by = look(['worst']) || look([]);
+  const by = (m.id.startsWith('W') && look(['worst'])) || look([]);
   writeFileSync(file, code);
   const word = by === null ? 'NOT TESTED' : by ? 'FOUND' : 'MISSED';
   count[word]++;

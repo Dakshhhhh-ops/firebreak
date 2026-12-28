@@ -1463,6 +1463,7 @@ impl<'a> Sim<'a> {
             (Way::Allowance, None) => "pool, submit_with_allowance",
             (_, Some(_)) => "pool, flash_loan",
         };
+        let counted = self.says.door.left.len();
         let done = self.both(
             (label, format!("{c:?}")),
             c.from,
@@ -1489,6 +1490,10 @@ impl<'a> Sim<'a> {
                 }
             },
         )?;
+        if self.says.door.left.len() > counted {
+            // Something was lent or let go, so the worst-price rule had to agree as well.
+            *self.seen.entry(LEFT.into()).or_default() += 1;
+        }
         let not_covered = format!("{:?}", Err::<Says, _>(Some(NOT_COVERED)));
         let last = self.log.last().unwrap();
         let answer = match way {
@@ -1949,6 +1954,9 @@ impl<'a> Sim<'a> {
     }
 }
 
+/// In the counts: requests at the door after which something counted against a ceiling.
+const LEFT: &str = "door: something left";
+
 /// Always the same steps, unless PROPTEST_RNG_SEED=<n> asks for others. More of them with
 /// PROPTEST_CASES=<n> and MODEL_STEPS=<n>, the most steps in a case.
 #[test]
@@ -2003,6 +2011,8 @@ fn contracts_and_reference_agree_after_every_step() {
     );
     if cfg!(feature = "worst-price") {
         let not_covered = by_door(&format!("fails, {NOT_COVERED}"));
+        let covered = seen.get(LEFT).unwrap_or(&0);
+        std::println!("seed {seed}, covered at the worst prices: {covered}");
         std::println!("seed {seed}, not covered at the worst prices: {not_covered}");
         assert!(calls < 100_000 || not_covered > 0);
     }
