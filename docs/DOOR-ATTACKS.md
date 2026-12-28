@@ -111,7 +111,7 @@ A status stops less than the lock's own number. The first two lines say what tha
 | Two switches for one pool | Only the one that owns the status admin can do anything | `of_two_switches_only_one_is_in_charge` |
 | Leave the switch unused until the ledger puts it away | That takes about 30 days without a request. Then anybody can bring it back | `a_request_through_the_door_renews_the_switch` |
 
-`cargo test --locked -p firebreak-switch` runs all of this, with fewer random calls and without the pairs. It is all about the file `4957c2ba…` and its built form `0ac97002…`, behind the lock `55fd5a2a…` and `4da09276…`. The numbers above are from [`switch-long-runs.yml`](../.github/workflows/switch-long-runs.yml), [the run of 27 December 2026](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52179227412), and stand for the native code. It did the same on the built files:
+`cargo test --locked -p firebreak-switch` runs all of this, with fewer random calls and without the pairs. It is all about the file `4957c2ba…` and its built form `0ac97002…`, behind the lock `55fd5a2a…` and `4da09276…`. The numbers above are from a workflow that is now part of [`long-searches.yml`](../.github/workflows/long-searches.yml), [the run of 27 December 2026](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52179227412), and stand for the native code. It did the same on the built files:
 
 | Search | Native code (`4957c2ba…`) | Built files (`0ac97002…`) |
 |---|---|---|
@@ -141,7 +141,7 @@ cargo test --locked -p firebreak-door
 
 This runs all of the above, with every kind of request alone and 16 cases of random calls, always the same ones.
 
-It takes about 7 minutes on GitHub's machines ([a run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52166437985)). They also did a longer search, by [`door-long-runs.yml`](../.github/workflows/door-long-runs.yml): [the run of 27 December 2026](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52169658305). It did everything twice, on the contract's native code and on the built files in [`deployments/wasm`](../deployments/wasm), which are the ones on the test network.
+It takes about 7 minutes on GitHub's machines ([a run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52166437985)). They also did a longer search, by a workflow that is now part of [`long-searches.yml`](../.github/workflows/long-searches.yml): [the run of 27 December 2026](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52169658305). It did everything twice, on the contract's native code and on the built files in [`deployments/wasm`](../deployments/wasm), which are the ones on the test network.
 
 These counts are for the first lock, and for no other. The first characters of each file's SHA-256 stand beside them. An earlier version had a longer search, and its counts are not added here.
 
