@@ -143,3 +143,19 @@ test.each(SAMPLES)('the recorded run of %s: the report follows from the transact
     }
   }
 });
+
+test('docs/TEST-YOUR-POOL.md says what the two recorded runs say', () => {
+  const page = file('docs/TEST-YOUR-POOL.md'), [a, b] = SAMPLES.map((name) => ({ plan: readSettings(file(`${name}.json`)), run: JSON.parse(file(`${name}.transactions.jsonl`).split('\n')[0]).run as Run }));
+  const got = (x: typeof a, id: RowId, side: Side) => { const { out, per100 } = lossOf(x.plan, id, x.run.results[id]![side]); return out ? `$${Math.round(per100).toLocaleString('en-US')}` : 'Refused'; };
+  const cells = page.split('\n').filter((l) => l.startsWith('| ')).map((l) => l.split('|').map((c) => c.replaceAll('**', '').trim()));
+  const row = (start: string) => cells.find((c) => c[1].startsWith(start))!.slice(2, 5);
+  const rows: [string, RowId][] = [['None at all', 'outage'], ['Stopped', 'stale'], ['Fell slowly', 'fall'], ['One source says', 'one'], ['One source says', 'one_held'], ['Every source says it, for one round', 'all']];
+  for (const [start, id] of rows) {
+    expect(row(start), id).toEqual([got(a, id, 'alone'), got(b, id, 'alone'), 'Refused']);
+    expect([got(a, id, 'lock'), got(b, id, 'lock')], id).toEqual(['Refused', 'Refused']);
+  }
+  expect(row('Every source says it for 95')).toEqual([got(a, 'all_held', 'alone'), got(b, 'all_held', 'alone'), `A: ${got(a, 'all_held', 'lock')}. B: ${got(b, 'all_held', 'lock')}, all that its hourly ceiling had left`]);
+  expect(page).toContain(`${a.run.network_transactions} to ${b.run.network_transactions} transactions`);
+  expect(page).toContain(`enough in ${IDS.filter((id) => got(b, id, 'alone') === 'Refused').length} of ${IDS.length} cases`);
+  for (const { run } of [a, b]) expect(Math.floor(run.seconds / 60)).toBe(8); // "8 to 9 minutes"
+});
