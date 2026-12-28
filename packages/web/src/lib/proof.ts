@@ -20,8 +20,10 @@ export interface Ctx { mainnet: Chain; testnet: Chain }
 export interface Saved { value: string; events: string[] }
 /** deployments/testnet-door.json as scripts/build-data.mjs leaves it. */
 export interface LockRecord { accounts: { dao: string }; contracts: Record<string, Made>; loans: { token: string; amount: string; usd: number }[]; story?: { steps: { step: string; tx: { hash: string } }[] } }
+/** deployments/testnet-worst-price.json in the same way: two pools, one with the lock as it was, one with the worst-price rule. */
+export interface WorstRecord { accounts: { dao: string }; contracts: Record<string, Made>; loans: { token: string; amount: string; usd: number }[]; story: { steps: { pool: string; step: string; attack?: boolean; tx: { hash: string } }[] } }
 interface Made { id: string; wasm_sha256: string | null; tx?: string | null }
-export interface Recorded { deployment: Deployment | null; census: Census | null; replay: Replay | null; lock?: LockRecord | null; results?: Record<string, Saved> | null }
+export interface Recorded { deployment: Deployment | null; census: Census | null; replay: Replay | null; lock?: LockRecord | null; worst?: WorstRecord | null; results?: Record<string, Saved> | null }
 
 const TRIES = 4;
 export const testnetChain = (t: Transport = liveTransport({}, TRIES)) => new Chain(t, "https://soroban-testnet.stellar.org", "https://horizon-testnet.stellar.org", Networks.TESTNET);
@@ -36,7 +38,7 @@ const fail = (detail: string): Finding => ({ pass: false, detail });
 const pass = (detail: string): Finding => ({ pass: true, detail });
 
 interface HorizonTx { hash: string; successful: boolean; ledger: number; created_at: string; source_account: string; envelope_xdr: string; result_xdr: string; signatures: string[] }
-export interface Seen { ok: boolean; result: string; ledger: number; at: string; source: string; contract: string; fn: string; args: unknown[]; envelopeSigners: (keys: string[]) => string[]; authSigners: (keys: string[]) => string[] }
+export interface Seen { hash: string; ok: boolean; result: string; ledger: number; at: string; source: string; contract: string; fn: string; args: unknown[]; envelopeSigners: (keys: string[]) => string[]; authSigners: (keys: string[]) => string[] }
 
 async function fetchTx(c: Chain, id: string) {
   const { status, body } = (await c.t.getJson(`${c.horizonUrl}/transactions/${id}`)) as { status: number; body: HorizonTx };
@@ -70,7 +72,7 @@ export async function readTx(c: Chain, id: string): Promise<Seen> {
   const call = op.func.invokeContract;
   const valid = (keys: string[], signed: Uint8Array, signatures: Uint8Array[]) => keys.filter((k) => signatures.some((s) => Keypair.fromPublicKey(k).verify(signed as Buffer, s as Buffer)));
   return {
-    ok: body.successful, result: body.result_xdr, ledger: body.ledger, at: body.created_at, source: body.source_account,
+    hash: id, ok: body.successful, result: body.result_xdr, ledger: body.ledger, at: body.created_at, source: body.source_account,
     contract: Address.fromScAddress(call.contractAddress).toString(), fn: String(call.functionName), args: call.args.map(scValToNative),
     envelopeSigners: (keys) => valid(keys, digest, body.signatures.map((s) => Uint8Array.from(atob(s), (x) => x.charCodeAt(0)))),
     authSigners: (keys) => [...new Set((op.auth ?? []).flatMap((a) => {
@@ -160,12 +162,12 @@ function lockClaims(r: LockRecord | null | undefined, results: Recorded["results
   const staged = async (c: Ctx, id: string, feed: string) => { const t = await readTx(c.testnet, id); return { ledger: t.ledger, bad: t.args[0] === true, ok: t.ok && t.fn === "stage" && t.contract === feed }; };
   const other = fail("One of these transactions is not the one we wrote down, or its result on the network is not our copy."), tokens = `${int(Number(loan.amount) / 1e7)} test tokens`;
   return [{
-    id: "lock-code", part: "lock", title: "The lock on testnet runs the code in our repository",
+    id: "lock-code", part: "lock", title: "Our old lock on testnet runs the code in our repository",
     how: "Downloads the contract's own code, hashes it here and compares it with deployments/testnet-door.json. Then checks that it was created directly from that code, for the right owner and pool.",
     links: [at("The lock", door.id), { label: "Published hash", href: "https://github.com/Dakshhhhh-ops/firebreak/blob/main/deployments/testnet-door.json" }],
     check: async (c) => await wrongCode(c.testnet, "lock", door, [r.accounts.dao, door_pool.id, engine.id]) ?? pass(`It owns this code and was created directly from it: ${String(door.wasm_sha256).slice(0, 12)}….`),
   }, {
-    id: "lock-closed", part: "lock", title: "The lock is in charge of its test pool now, and no loan can go past it",
+    id: "lock-closed", part: "lock", title: "The old lock is in charge of its test pool now, and no loan can go past it",
     how: "Asks the pool who its admin is, and how much a borrower's position has to be worth. While the lock is closed that is the largest number a contract can store, so the pool refuses every loan that doesn't come through the lock.",
     links: [at("The pool", door_pool.id), at("The lock", door.id)],
     check: async (c) => {
@@ -187,7 +189,7 @@ function lockClaims(r: LockRecord | null | undefined, results: Recorded["results
       return { pass: same && p.ok && p.bad && p.ledger < a.ledger && a.ledger < b.ledger && String(a.paid) === loan.amount && no && !b.moved, detail: `Without the lock, ledger ${int(a.ledger)}: ${a.paid ? `${tokens} left the pool` : "nothing left the pool"}. With it, ledger ${int(b.ledger)}: ${no ? "refused, because the price is abnormal" : "not refused for its price"}, and ${b.moved ? "tokens moved" : "nothing moved"}. The false price came at ledger ${int(p.ledger)}.${same ? "" : " The two pools ask different price sources."}` };
     },
   }, {
-    id: "lock-loss", part: "lock", title: `Our known loss: with both price sources false, the lock paid out ${usd(loan.usd)}`,
+    id: "lock-loss", part: "lock", title: `The old lock's known loss: with both price sources false, it paid out ${usd(loan.usd)}`,
     how: "Reads the loan, its result, and the calls that wrote prices into both sources before it. That those prices were false is in our record and is not checked here. \"Passed\" means that the loss happened as we say.",
     links: [tx("The loss", loss), tx("First source", both[0]), tx("Second source", both[1])],
     check: async (c) => {
@@ -198,7 +200,47 @@ function lockClaims(r: LockRecord | null | undefined, results: Recorded["results
   }];
 }
 
-export function claims({ deployment: d, census, replay, lock, results }: Recorded): Claim[] {
+/** The lock with the worst-price rule (docs/WORST-PRICE.md), next to the one without it. None if the record is missing. */
+function worstClaims(r: WorstRecord | null | undefined, results: Recorded["results"]): Claim[] {
+  const of = (pool: string, start: string) => r?.story.steps.find((s) => s.pool === pool && s.step.startsWith(start))?.tx.hash;
+  const paid = of("present", "THE ATTACK"), refused = of("new", "THE ATTACK"), loss = of("new", "A LOSS");
+  if (!r || !paid || !refused || !loss) return [];
+  const { present_lock, present_pool, new_lock, new_pool, engine } = r.contracts, loan = r.loans[0], token = r.contracts[loan.token].id;
+  const tx = (label: string, id: string): Link => ({ label, href: explorer("testnet", "tx", id) }), at = (label: string, id: string): Link => ({ label, href: explorer("testnet", "contract", id) });
+  const size = `${int(Number(loan.amount) / 1e7)} XLM`;
+  /** Null unless it is the recorded loan, asked of this lock. */
+  const ask = async (c: Ctx, id: string, lock: Made) => {
+    const t = await readTx(c.testnet, id), asked = t.args[3] as { address: string; amount: bigint; request_type: number }[] | undefined;
+    return t.contract === lock.id && t.fn === "submit" && asked?.some((a) => a.address === token && a.request_type === 4 && String(a.amount) === loan.amount) ? t : null;
+  };
+  const left = (t: Seen, pool: Made) => { const o = outcomeOf(t, results?.[t.hash]); return o && o.moved.filter((m) => m.token === token && m.from === pool.id && m.to === t.args[0]).reduce((n, m) => n + m.amount, 0n); };
+  const other = fail("One of these transactions is not the one we wrote down, or its result on the network is not our copy.");
+  return [{
+    id: "new-code", part: "lock", title: "The lock with the worst-price rule runs the code that we published",
+    how: "Downloads the contract's own code, hashes it here and compares it with deployments/testnet-worst-price.json. Then checks that it was created directly from that code, for the right owner and pool.",
+    links: [at("The lock", new_lock.id), { label: "Published hash", href: "https://github.com/Dakshhhhh-ops/firebreak/blob/main/deployments/testnet-worst-price.json" }],
+    check: async (c) => await wrongCode(c.testnet, "lock", new_lock, [r.accounts.dao, new_pool.id, engine.id]) ?? pass(`It owns this code and was created directly from it: ${String(new_lock.wasm_sha256).slice(0, 12)}….`),
+  }, {
+    id: "new-refused", part: "lock", title: `Both price sources suddenly false: our old lock paid ${usd(loan.usd)}, the new one paid nothing`,
+    how: "Reads the same loan request at both locks, one after the other, and the network's result for each. That the prices were false is in our record and is not checked here.",
+    links: [tx("Paid by the old lock", paid), tx("Refused by the new one", refused)],
+    check: async (c) => {
+      const a = await ask(c, paid, present_lock), b = await ask(c, refused, new_lock), got = a && left(a, present_pool), code = b && (await errorCode(c.testnet, refused));
+      if (!a || !b || got === null) return other;
+      return { pass: String(got) === loan.amount && !b.ok && (code === null || code === "8"), detail: `The old lock, ledger ${int(a.ledger)}: ${got ? `${size} left the pool` : "nothing left the pool"}. The new one, ledger ${int(b.ledger)}: ${b.ok ? "not refused" : "refused, the whole request failed"}. ${code ? `Error ${code}, not covered at the worst price.` : "The error number is no longer on the network. It is saved in our repository."}` };
+    },
+  }, {
+    id: "new-loss", part: "lock", title: `The new lock's known loss: after 20 false rounds in a row it paid out ${usd(loan.usd)} too`,
+    how: "Reads the loan and what left the pool. That all 20 prices were false is in our record and is not checked here. \"Passed\" means that the loss happened as we say.",
+    links: [tx("The loss", loss)],
+    check: async (c) => {
+      const l = await ask(c, loss, new_lock), got = l && left(l, new_pool);
+      return l && got !== null ? { pass: String(got) === loan.amount, detail: `${got ? `${size} left the pool` : "Nothing left the pool"} through the lock at ledger ${int(l.ledger)}.` } : other;
+    },
+  }];
+}
+
+export function claims({ deployment: d, census, replay, lock, worst, results }: Recorded): Claim[] {
   // Several claims are about one read of the same pool.
   let read: Promise<PoolRow> | undefined;
   const fixed = (c: Ctx) => (read ??= checkPool(c.mainnet, FIXED, []).then((r) => {
@@ -208,7 +250,7 @@ export function claims({ deployment: d, census, replay, lock, results }: Recorde
   const then = census?.pools.find((p) => p.id === FIXED)?.money;
   const tx = (label: string, hash: string, net: "public" | "testnet" = "testnet"): Link => ({ label, href: explorer(net, "tx", hash) });
   const at = (label: string, id: string, net: "public" | "testnet" = "testnet"): Link => ({ label, href: explorer(net, id.startsWith("C") ? "contract" : "account", id) });
-  const out = lockClaims(lock, results);
+  const out = [...worstClaims(worst, results), ...lockClaims(lock, results)];
 
   if (then) out.push({
     id: "size", part: "mainnet", title: `The largest working Blend pool, FixedV2.1, has borrowing on and about ${usdShort(then.supplied_usd)} supplied`,

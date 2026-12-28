@@ -13,6 +13,7 @@ The question: was the rule built to fit the attack it is shown on? Partly. The m
 | `attacks-elsewhere/` | How often a wrong price cost a lending protocol money since 2020, and what the rule says to the 20 largest cases. |
 | `lenders/` | How many of the lenders who were paid back in February 2026 lend on Blend-type pools again. |
 | `worst-price/` | What it costs and stops if a loan must also be covered at the worst prices of the last 95 minutes: the same real loans, and 16 of the attacks elsewhere. |
+| `browser-tests/` | The page "Run our tests" against Stellar's own host: the same transactions, every answer and everything stored compared. |
 | `settings/` | The same rule with 98 settings on data we already knew. Many do better there than ours. No new evidence that the rule works. |
 
 ```sh

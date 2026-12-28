@@ -83,7 +83,11 @@ In February the false price stood for 10 minutes. Had every source shown it, thi
 
 ## Try it
 
-[Run it yourself](https://firebreak-stellar.vercel.app/#/run): no wallet, no install, five steps, about two minutes of waiting. Or with Node 22.18 or newer:
+[Run it yourself](https://firebreak-stellar.vercel.app/#/run): no wallet, no install, five steps, about two minutes of waiting.
+
+[Attack a copy of a real pool](https://firebreak-stellar.vercel.app/#/copy) in your browser, with and without our lock: the false price is assumed, the pool's team had no part in it, and two of the four lies get past the lock. In 52 stories with 919 calls [Stellar's own host gave the same answers](eval/browser-tests/README.md#the-copy-of-a-real-pool) as our copy, with prices, signatures and the insurance fund simulated on both sides, and without comparing fees or limits.
+
+Or with Node 22.18 or newer:
 
 ```sh
 git clone https://github.com/Dakshhhhh-ops/firebreak && cd firebreak

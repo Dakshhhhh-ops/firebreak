@@ -6,21 +6,24 @@ import doorJson from "../generated/door.json";
 import resultsJson from "../generated/lockresults.json";
 import replayJson from "../generated/replay.json";
 import story from "../generated/story.json";
+import worstJson from "../generated/worst.json";
 import type { Census, Deployment, Replay } from "../lib/data";
 import { finish } from "../lib/done";
-import { Borrowed, claims, type Finding, liveCtx, type LockRecord, type Saved } from "../lib/proof";
+import { Borrowed, type Claim, claims, type Ctx, type Finding, liveCtx, type LockRecord, type Saved, type WorstRecord } from "../lib/proof";
 import { REPO } from "../lib/numbers";
 import { Big, Section } from "../ui";
 
-const all = claims({ deployment: deploymentJson as unknown as Deployment | null, census: censusJson as unknown as Census | null, replay: replayJson as unknown as Replay | null, lock: doorJson as unknown as LockRecord | null, results: resultsJson as unknown as Record<string, Saved> | null });
+export const all = claims({ deployment: deploymentJson as unknown as Deployment | null, census: censusJson as unknown as Census | null, replay: replayJson as unknown as Replay | null, lock: doorJson as unknown as LockRecord | null, worst: worstJson as unknown as WorstRecord | null, results: resultsJson as unknown as Record<string, Saved> | null });
 const PARTS = {
   lock: ["The lock, on Stellar's test network", "Our main part. The pools are our own and worth nothing, and we made up the prices. No real pool uses it. Test networks are wiped from time to time, and these claims then can't be checked any more."],
   mainnet: ["On Stellar's main network", "Real pools and real money. None of these pools uses Firebreak."],
   testnet: ["The emergency stop, on Stellar's test network", "Also our own pools, worth nothing, with prices we made up."],
 } as const;
-type Result = Finding | { unknown: string } | "checking";
-const WORD = { pass: "Passed", fail: "Failed", unknown: "Couldn't check", checking: "Checking…", none: "Not checked yet" };
-const state = (r: Result | undefined): keyof typeof WORD => (!r ? "none" : r === "checking" ? "checking" : "unknown" in r ? "unknown" : r.pass ? "pass" : "fail");
+export type Result = Finding | { unknown: string } | "checking";
+/** Never throws: what couldn't be looked at is unknown, not passed. */
+export const look = (c: Claim, ctx: Ctx): Promise<Finding | { unknown: string }> => c.check(ctx).catch((e: Error) => (e instanceof Borrowed ? { pass: false, detail: e.message } : { unknown: e.message }));
+export const WORD = { pass: "Passed", fail: "Failed", unknown: "Couldn't check", checking: "Checking…", none: "Not checked yet" };
+export const state = (r: Result | undefined): keyof typeof WORD => (!r ? "none" : r === "checking" ? "checking" : "unknown" in r ? "unknown" : r.pass ? "pass" : "fail");
 
 export function Proof() {
   const [results, setResults] = useState<Record<string, Result>>({});
@@ -33,7 +36,7 @@ export function Proof() {
     // One after another: the public servers limit how much one visitor may ask at once.
     for (const c of list) {
       set(c.id, "checking");
-      const r: Result = await c.check(ctx).catch((e: Error) => (e instanceof Borrowed ? { pass: false, detail: e.message } : { unknown: e.message }));
+      const r: Result = await look(c, ctx);
       if (state(r) === "pass") passed++;
       set(c.id, r);
     }
