@@ -2,7 +2,7 @@
 
 **For a pool whose admin can only set its status** ([why that matters](DOOR.md#what-the-switch-leaves-open)). There, debtors can take collateral out straight at the pool, at any price. With boxes, collateral can't leave the box at a false price while its owner owes money.
 
-Nobody has audited it, and it is deployed nowhere.
+Not audited, deployed nowhere.
 
 ## How it works
 
