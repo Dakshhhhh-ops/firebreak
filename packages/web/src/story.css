@@ -323,8 +323,8 @@ html:has(.tour-bar) { scroll-padding-bottom:96px; }
 .pull b { position:absolute; right:14px; width:36px; height:36px; margin-bottom:-18px; border:3px solid #fff; border-radius:50%; background:var(--lost); }
 .pull b svg { inset:6px; width:18px; height:18px; }
 .pull b path { stroke:#181422; stroke-width:2.2; }
-.pull .ask { animation:ask 1.8s ease-out infinite; }
-@keyframes ask { from { box-shadow:0 0 0 0 #ff967e99; } 70%,to { box-shadow:0 0 0 18px #ff967e00; } }
+.pull .ask { animation:pulse 1.8s ease-out infinite; }
+@keyframes pulse { from { box-shadow:0 0 0 0 #ff967e99; } 70%,to { box-shadow:0 0 0 18px #ff967e00; } }
 .feed input:focus-visible + .pull b { animation:none; box-shadow:0 0 0 3px var(--night),0 0 0 6px var(--lilac); }
 .outcome { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:14px; }
 .outcome > div { position:relative; padding:8px 16px 13px; border:1px solid #444248; background:#1c1b20; min-width:0; }

@@ -2,6 +2,10 @@
 
 **Thieves fake a price to borrow millions. Firebreak checks it before the money leaves.**
 
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/img/press-still.png"><img src="docs/img/press.gif" width="560" alt="Every price source lies, and two equal test pools get the same request. $98.57 is taken from the pool without a lock, and $0 from the pool with it. Afterwards both pay an honest loan of 5 XLM."></picture>
+
+One press on our own page on Stellar's test network, 28 Dec 2026. Pretend money. The waiting is sped up 8 times.
+
 To borrow from a lending pool, you leave something valuable as security, called collateral. If its price is faked, the pool lends far more than it is worth. In February that took $10.87 million from one pool on Stellar.
 
 Firebreak is a lock for such pools. Inside each loan it compares two price sources and looks at the last 20 prices. [Set up as we describe](docs/DOOR.md#limits), the pool refuses any loan that goes [around the lock](docs/DOOR-ATTACKS.md#past-the-door).
@@ -21,7 +25,7 @@ Pretend money, no wallet. One of the lies beats the lock. [Judge guide](JUDGE.md
 
 In our test, with a complete price history, the lock held until every price had been false for [95 minutes](docs/WORST-PRICE.md#what-it-stops). It can give way sooner when a price has been missing for long, or right after a real, hard price move.
 
-The live count is from our old lock, the first version, with only the first check below. The same attacks on the pool without a lock were paid.
+The live count is from the first version of our lock, with only the first check below. The same attacks on the pool without a lock were paid.
 <!-- numbers:end -->
 
 **What is new:** a running pool built with Blend has [no place to add an outside check](https://github.com/blend-capital/blend-contracts-v2/blob/main/pool/src/pool/submit.rs) to its loans. Firebreak uses the pool's own minimum-collateral setting as a switch. Set out of reach, it makes the pool refuse every loan. For a loan that passes both checks it goes down and up again in one transaction. Blend's code stays as it is.
@@ -34,7 +38,7 @@ After February, Stellar's community fund [awarded a grant](https://communityfund
 
 The Stellar Development Foundation [advises](https://stellar.org/blog/ecosystem/stellar-defi-security-standards-and-best-practices) such protocols in general to have "price deviation guards" and "circuit breakers". It doesn't mention or endorse us.
 
-If you lend, paste your address into [the check page](https://firebreak-stellar.vercel.app/#/check). It shows which of the 15 opened pools hold your money and how each checks a price.
+If you lend, [the check page](https://firebreak-stellar.vercel.app/#/check) shows which of the 15 opened pools hold your money and how each checks a price.
 
 ## How it works
 
@@ -57,7 +61,7 @@ Behind both stands a ceiling: how much may leave the pool in an hour, whatever t
 <!-- attack:start (scripts/proof-table.ts) -->
 <picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/img/attack-still.svg"><img src="docs/img/attack.svg" width="700" alt="The same false price hits two equal lending pools. The one without Firebreak pays the attacker $10,871 in 3 loans, and the one with it pays $0."></picture>
 
-[February's three loans](docs/PROOF.md#the-price-door) from YieldBlox again, at 1/1000 of February's amounts, with test money. The first check is enough here, so our old lock refuses too.
+[February's three loans](docs/PROOF.md#the-price-door) again, at 1/1000 of February's amounts, with test money. The first check is enough here.
 <!-- attack:end -->
 
 ## The full lie: every price source is false
@@ -66,7 +70,7 @@ Behind both stands a ceiling: how much may leave the pool in an hour, whatever t
 Two equal test pools got the same request in the same second: 612.49 XLM ($98.57) for collateral worth $1.62. Every price source lied.
 
 - **Our old lock [paid](https://stellar.expert/explorer/testnet/tx/bdefbda7e2a2f066fe9924cbac849ed11f0d011bcd45f1802ed5354aa5f75e5f).** It has the first check only.
-- **The lock [refused](https://stellar.expert/explorer/testnet/tx/cdccba06465bc77434c38d345cdb8fee49ad70efec9aca6395652b47176fd533).** [The details](JUDGE.md#the-proof-a-full-lie)
+- **The lock [refused](https://stellar.expert/explorer/testnet/tx/cdccba06465bc77434c38d345cdb8fee49ad70efec9aca6395652b47176fd533).**
 
 | With a complete price history, the lie has lasted | The lock lends on $100 | The old lock lends |
 |---|---|---|
@@ -79,7 +83,7 @@ In February the false price stood for 10 minutes. Had every source shown it, thi
 
 ## Try it
 
-[Run it yourself](https://firebreak-stellar.vercel.app/#/run): no wallet, no install, four steps, about two minutes of waiting. Or with Node 22.18 or newer (on Windows in Git Bash):
+[Run it yourself](https://firebreak-stellar.vercel.app/#/run): no wallet, no install, five steps, about two minutes of waiting. Or with Node 22.18 or newer:
 
 ```sh
 git clone https://github.com/Dakshhhhh-ops/firebreak && cd firebreak
@@ -91,12 +95,12 @@ bash scripts/verify.sh            # our records against the network: 1667 ok, 0 
 
 - A full lie that lasts gets past it, and so does a slow climb. [What makes it give way sooner](docs/WORST-PRICE.md#what-it-doesnt-stop). Then only the ceiling is left.
 - Whoever controls the first source can fake its history. Then, if the second agrees, the lock pays at once.
-- **At the two pools that lend today, people already in debt can still [take collateral out](docs/DOOR.md#what-the-switch-leaves-open) at a false price.**
+- **At the two pools that lend today, people already in debt can [take collateral out](docs/DOOR.md#what-the-switch-leaves-open) at a false price.**
 - It refuses honest loans. Of 100 real ones there, from 17 to 27 December 2026, it refuses 12: six by [a ceiling of 5%](docs/REHEARSAL.md) of the deposits, [six by the second check](eval/worst-price/README.md). That check refused 6.4% of what it saw, and our target was 5%. It hits people who borrow all that the pool allows. Leaving a few per cent unused avoids most of it.
 - With a collateral factor of 100% there is a way around it, and at those two pools [if they are kept "on ice"](docs/DOOR.md#a-pool-whose-admin-can-only-set-the-status), not frozen.
 - With more than one of the 19 earlier prices missing, it lends nothing.
 - Anybody can use up the ceiling. Then loans wait an hour or two.
-- Collateral can still be sold by force at a false price.
+- Collateral can be sold by force at a false price.
 - If the lock breaks, nobody can borrow, and people in debt must repay in full to leave, until the pool's owners [take it out](docs/DOOR.md#for-the-pools-owner).
 - Apps have to change: 8 added lines in Blend's own web app, with [our library](packages/adapter/README.md). Blend hasn't reviewed it, and it doesn't help at those two pools.
 
