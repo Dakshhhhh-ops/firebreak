@@ -1,0 +1,14 @@
+{
+ "read_at": "2026-12-28T19:27:54.000Z",
+ "contracts": 116,
+ "no_past_prices_every_five_minutes": 47,
+ "past_prices_every_five_minutes": 69,
+ "of_those_with_a_second_company_for": {
+  "every token": 46,
+  "some tokens": 13,
+  "no token": 2,
+  "can't tell the tokens": 8
+ },
+ "every token, and used in the 7 days": 15,
+ "every token, and all second prices fresh at that moment": 33
+}
