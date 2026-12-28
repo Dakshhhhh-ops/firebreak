@@ -7,6 +7,9 @@ import { PageHead } from "../PageHead";
 import { ContractLink, Tx } from "../ui";
 import "./own.css";
 
+/** Every step of the opening is one transaction from this browser, but for the first: the test network's faucet pays that out. */
+const SENT = PARTS.flatMap(([, ids]) => ids).length - 1;
+
 const TX = "https://stellar.expert/explorer/testnet/tx/";
 const worth = usd(SECURITY * TRUE_PRICE);
 /** The buttons. The names of the three lies are those of the page "Try to steal" (Own.test.tsx compares them). */
@@ -105,7 +108,7 @@ function Start({ busy, trouble }: { busy: boolean; trouble: string | null }) {
         </fieldset>
         <button className="primary" aria-disabled={busy || !ok}>{busy ? "Starting…" : "Open my pool"}</button>
       </form>
-      <p className="said" role="status">{trouble ?? `It takes about ${OUR_TESTS.usual} seconds. The slowest of our ${OUR_TESTS.counted} tests took ${OUR_TESTS.slowest}. 24 transactions go out, and you can watch each one.`}</p>
+      <p className="said" role="status">{trouble ?? `It takes about ${OUR_TESTS.usual} seconds. The slowest of our ${OUR_TESTS.counted} tests took ${OUR_TESTS.slowest}. ${SENT} transactions go out, and you can watch each one.`}</p>
     </section>
   );
 }
@@ -200,7 +203,7 @@ function Pool({ own, busy, trouble, state }: { own: Mine; busy: boolean; trouble
 function History({ own }: { own: Mine }) {
   return <>
     {own.log.length > 0 && <><h3>What happened</h3><ol className="own-log">{own.log.map((e) => { const t = tell(e, own.set.ceiling); return <li key={e.at}><span>{nameOf(e)}</span> <strong className={t.tone === "lost" ? "bad" : t.tone === "held" ? "good" : undefined}>{t.big}</strong> {e.hash ? <Tx hash={e.hash} /> : <small>nothing sent</small>}</li>; })}</ol></>}
-    <details><summary>The {PARTS.flatMap(([, ids]) => ids).length} steps that opened it, in {Math.round(own.spent / 1000)} seconds</summary><ul className="own-steps">{PARTS.flatMap(([, ids]) => ids).map((id) => <li key={id}>{STEPS[id]} {own.book[id]?.hash && <Tx hash={own.book[id].hash} />}</li>)}</ul></details>
+    <details><summary>The {PARTS.flatMap(([, ids]) => ids).length} steps that opened it, in {Math.round(own.spent / 1000)} seconds: money from the test network, then {SENT} transactions</summary><ul className="own-steps">{PARTS.flatMap(([, ids]) => ids).map((id) => <li key={id}>{STEPS[id]} {own.book[id]?.hash && <Tx hash={own.book[id].hash} />}</li>)}</ul></details>
   </>;
 }
 function Summary({ text, link }: { text: string; link: string }) {
