@@ -275,6 +275,20 @@ async function tour(v: Visitor, plan: Plan): Promise<Visit> {
     await page.getByText(/^This pool could install the emergency stop/).first().waitFor({ timeout: 10_000 });
     return text;
   }));
+  if (v.name === 'chrome' || v.name === 'iphone') await step('BLNT Fixed', () => inTurn(async () => {
+    await go('#/check');
+    const at = Date.now();
+    await press(v, page, page.getByRole('link', { name: 'BLNT Fixed', exact: true }));
+    // The section that names this pool: the answer about the pool before it must not count.
+    const section = page.locator('section[aria-labelledby=answer]', { has: page.locator('a[href*="CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7"]') });
+    await section.or(page.getByText("We couldn't read mainnet")).first().waitFor({ timeout: 90_000 });
+    await page.getByText('Reading the price sources').waitFor({ state: 'hidden', timeout: 60_000 });
+    const text = await page.locator('main').innerText(), missing = text.match(/Some of the pool couldn't be read|We couldn't read .*|The price sources didn't load/)?.[0];
+    if (missing) throw new Error(missing);
+    const lock = (await section.innerText()).match(/^Our lock .*|^We can't tell .*/m)?.[0] ?? '';
+    if (!/^Our lock fits this pool/.test(lock)) throw new Error(lock || 'no answer about the lock');
+    return `${lock} (whole answer after ${secs(at)} s)`;
+  }));
   await step('live page', async () => {
     const at = await go('#/live');
     await button(LIVE).waitFor({ timeout: 60_000 });
@@ -318,6 +332,15 @@ async function tour(v: Visitor, plan: Plan): Promise<Visit> {
     return `${before} -> ${after}`;
   });
   await step('limits', async () => { visit.usable.limits = secs(await go('#/limits')); });
+  if (v.name === 'chrome' || v.name === 'iphone') await step('emergency stop', async () => {
+    await go('#/overview');
+    await press(v, page, page.locator('main').getByRole('link', { name: 'emergency stop', exact: true }));
+    await page.getByRole('heading', { name: /^The emergency stop/, level: 1 }).waitFor({ timeout: 90_000 });
+    const scene = page.locator('.walk'), before = await scene.innerText();
+    await press(v, page, button(/^play dry run/i));
+    await sleep(8_000);
+    if ((await scene.innerText()) === before) throw new Error('the dry run did not start');
+  });
   if (!LOOK && plan.twice.includes(v.name)) await step('second visit', async () => {
     await page.goto('about:blank');
     visit.usable['start page, second time'] = secs(await go(''));
