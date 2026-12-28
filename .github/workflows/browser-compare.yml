@@ -1,0 +1,63 @@
+name: browser-compare
+# The page "Run our tests" runs the deployed contract files on a stand-in for Stellar's network. Here the same transactions run on
+# Stellar's own host, and every answer, every error number and everything stored has to be the same: scripts/browser-tests/compare.sh
+on:
+  workflow_dispatch:
+  push:
+    branches: [browser-tests]
+    paths: [packages/web/src/test/*.ts, scripts/browser-tests/cases.ts, scripts/browser-tests/compare.sh, scripts/browser-tests/host/**, .github/workflows/browser-compare.yml]
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+defaults:
+  run:
+    shell: bash # a failure on the left of a pipe counts too
+env:
+  # Four parts at a time, each with its own seed: <kind> <parts> <cases in a part>
+  PLAN: |
+    attacks 4 50
+    checks 4 50
+    real 2 50
+    edge 1 50
+    short 1 50
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          ref: 01004f342772ff0c08858fe10c08e9277ca6e430 # eval/big-tests, whose cases are used again here
+          path: big
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: |
+            scripts/browser-tests/host
+            big
+      - run: cargo build --release --manifest-path scripts/browser-tests/host/Cargo.toml
+      - run: cargo build --release --locked -p firebreak-backfill --bin big_tests
+        working-directory: big
+      - name: Compare
+        env:
+          BIG: ${{ github.workspace }}/big/target/release/big_tests
+        run: |
+          node scripts/browser-tests/cases.ts attacks 1 0 1 > "$RUNNER_TEMP/one"; wc -c "$RUNNER_TEMP/one"
+          part() { bash scripts/browser-tests/compare.sh "$1" "$2" 0 "$3" || touch "$RUNNER_TEMP/bad"; }
+          export -f part
+          while read -r kind parts cases; do [ -z "$kind" ] || for i in $(seq "$parts"); do echo "$kind $((20261228 * 100 + i)) $cases"; done; done <<< "$PLAN" |
+            xargs -P 4 -L 1 bash -c 'part "$@"' - | tee "$RUNNER_TEMP/compare.jsonl"
+          [ ! -e "$RUNNER_TEMP/bad" ]
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: compare
+          path: ${{ runner.temp }}/compare.jsonl
