@@ -6,7 +6,8 @@
 The [README](../README.md#what-we-tested) names some results. These are all of them, with what went wrong.
 
 - 118,800 systematic calls at a false price, on Blend's own pool code: nobody who still owed something got a loan or collateral. 425,647 random calls by five people who set both prices: no loss was larger than the ceiling counted. GitHub marks [the run with these two counts](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52169658305) as failed, for a wrong set-up in one other test. Corrected, [all 83 tests pass](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52178293903) and catch all 61 mistakes we [planted](../scripts/mutants/README.md).
-- In 1,085,309 more calls a [second program](MODEL.md) gave the same answers.
+- In 1,085,309 more calls a [second program](MODEL.md) gave the same answers. Together that makes 1,629,756 test calls on the old lock, and none broke its rules.
+- [The worst-price rule](WORST-PRICE.md), for the case that every price source lies at once: [the recorded loan it refused](https://stellar.expert/explorer/testnet/tx/cdccba06465bc77434c38d345cdb8fee49ad70efec9aca6395652b47176fd533), and about every ten minutes [a public round](https://github.com/Dakshhhhh-ops/firebreak/tree/worst-price-log). It would have refused 6 of 158 real requests, all of them among 94 new loans. The other results on this page are from the lock without it.
 - [Ten simulated users](TEN-USERS.md) on the test network, four times for four hours: all 38,914 calls were answered as the rules say, no coin was missing. While both price sources lied, the four pools lent $39,946 that nothing covered.
 - A program checked the rule and the lock's arithmetic for every possible input within [stated bounds](../crates/firebreak-proofs/README.md).
 - Of 912 real loans at three pools, 17 to 27 December 2026, 760 were repaid in the same transaction. The price check would have passed 874. The other 38 it could not judge, and the lock would refuse those: 38 of the 52 plain loans at YieldBlent, whose price contract always answers 1 for USDC. [How](../eval/real-loans/README.md).
@@ -28,7 +29,7 @@ YieldBlox read Reflector's feed. Since 22 December 2026, by its public code, a p
 
 ## More commands
 
-The three best are in the [judge guide](../JUDGE.md#in-a-terminal). These need the same folder. The ones in Rust also need [rustup](https://rustup.rs), and the first of them has to compile.
+The best are in the [judge guide](../JUDGE.md#claims-to-check). These need the same folder. The ones in Rust also need [rustup](https://rustup.rs), and the first of them has to compile.
 
 | Command | What you see | Time |
 |---|---|---|

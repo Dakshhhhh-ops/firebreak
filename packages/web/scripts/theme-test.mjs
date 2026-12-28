@@ -25,7 +25,7 @@ try {
   for (const width of [360, 768, 961, 1366]) {
     await page.setViewportSize({ width, height: 800 });
     for (const hash of routes) {
-      const where = width + " " + hash;
+      const where = width + " " + hash, before = await page.title();
       const link = page.locator('.mast a[href="' + hash + '"]:visible').last();
       if (experiments.includes(hash)) await page.goto(base + hash);
       else {
@@ -33,8 +33,8 @@ try {
         await link.click();
       }
       await page.waitForURL(base + hash);
-      // One frame for the new page to take over. Until then the old page's heading is still there.
-      await page.evaluate(() => new Promise(r => requestAnimationFrame(() => setTimeout(r))));
+      // The address changes first. The title changes once the page before has gone.
+      if (hash !== "#/overview") await page.waitForFunction(title => document.title !== title, before);
       await page.locator("main h1").waitFor();
       await page.evaluate(() => document.fonts.ready);
       assert.equal(await menu.getAttribute("aria-expanded"), "false", where);
