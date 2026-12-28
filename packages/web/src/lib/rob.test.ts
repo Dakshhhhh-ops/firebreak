@@ -1,13 +1,13 @@
 import { scValToNative, type xdr } from "@stellar/stellar-sdk";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { Pair } from "./door";
-import { type Lie, rob, type Run } from "./rob";
+import { isOurs, type Lie, markOf, rob, type Run } from "./rob";
 
 // A small stand-in for the test network: two pools with their locks, and the two price sources that both read. Every call takes five seconds, like a ledger.
 const net = vi.hoisted(() => {
   class Refused extends Error { constructor(readonly code: number) { super(`Engine words for ${code}`); } }
   /** `empty`: pools that somebody took everything out of, `stuck`: and does it again at once. `always`: no true price is left behind the newest one. `at`: when each price was written. `poor`: a key the faucet turns away. `over`: the ceiling is used up. `broken`: the new lock pays at a false price. `reachable`: false if the network was there when the page was loaded, but is gone now. `before` runs when a call lands. */
-  const start = (at = 0) => ({ bad: { A: false, B: false } as Record<string, boolean>, at: { A: at, B: at } as Record<string, number>, out: {} as Record<string, number>, holds: new Set<string>(), refills: 0, owes: new Set<string>(), funded: new Set<string>(), busy: new Set<string>(), sent: [] as string[], poor: "", over: false, broken: false, always: false, empty: "", stuck: false, online: true, reachable: true, before: (_: string) => {} });
+  const start = (at = 0) => ({ bad: { A: false, B: false } as Record<string, boolean>, at: { A: at, B: at } as Record<string, number>, out: {} as Record<string, number>, holds: new Set<string>(), refills: 0, owes: new Set<string>(), funded: new Set<string>(), busy: new Set<string>(), sent: [] as string[], marks: [] as string[], poor: "", over: false, broken: false, always: false, empty: "", stuck: false, online: true, reachable: true, before: (_: string) => {} });
   return { Refused, start, s: start() };
 });
 const id = (c: string) => ({ id: `C${c.repeat(55)}` });
@@ -33,7 +33,7 @@ vi.mock("./chain", () => {
     Refused, addr: (x: string) => x, stellarAsset: (x: string) => x,
     blendRequests: (_: string, r: { amount: bigint }[]) => [0, 0, 0, r.at(-1)!.amount],
     movedTo: (who: string, token: string, events: [string, string, bigint][]) => events.reduce((n, [to, of, a]) => (to === who && of === token ? n + a : n), 0n),
-    buy: async (who: string, asset: { code: string }) => { expect(asset.code).toBe("sUSTRY"); await sleep(5000); net.s.holds.add(who); },
+    buy: async (who: string, asset: { code: string }, amount: string, memo: string) => { expect([asset.code, amount]).toEqual(["sUSTRY", "20"]); net.s.marks.push(memo); await sleep(5000); net.s.holds.add(who); },
     throwawayKey: async (role: string) => { if (!net.s.online) throw new TypeError("Failed to fetch"); return `G${role}`; },
     exists: async (who: string) => net.s.reachable && net.s.funded.has(who),
     fund: async (who: string) => { if (who === net.s.poor) throw new Error("Friendbot, the testnet faucet, didn't answer. Try again in a minute."); await sleep(5000); net.s.funded.add(who); return "f"; },
@@ -276,4 +276,22 @@ test("a pool that somebody has emptied is filled by a new key, and the loan aske
   expect(again.run.trouble).toContain("somebody has emptied this pool, and filling it again was not enough");
   expect(again.run.loans?.present).toBeUndefined();
   expect(net.s.bad).toEqual({ A: false, B: false });
+});
+
+test("both purchases of a visit carry the same mark", async () => {
+  await visit();
+  expect(net.s.marks).toHaveLength(2);
+  expect(new Set(net.s.marks).size).toBe(1);
+  expect(net.s.marks[0]).toMatch(/^rob [0-9a-f]{10}$/);
+  // A memo holds 28 bytes at most.
+  const bytes = new Uint8Array([0, 10, 255, 1, 2]);
+  expect([markOf(false, bytes), markOf(true, bytes)]).toEqual(["rob 000aff0102", "rob us 000aff0102"]);
+});
+
+test("an automated browser is ours, and so is one that once opened the site with ?us", () => {
+  const kept = new Map<string, string>(), store = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v) };
+  expect([isOurs(false, "", store), isOurs(false, "?utm=us", store), isOurs(true, "", store), isOurs(false, "", undefined)]).toEqual([false, false, true, false]);
+  expect([isOurs(false, "?us", store), isOurs(false, "", store)]).toEqual([true, true]);
+  const shut = { getItem: () => { throw new Error("off"); }, setItem: () => { throw new Error("off"); } };
+  expect([isOurs(false, "", shut), isOurs(false, "?us", shut)]).toEqual([false, true]);
 });

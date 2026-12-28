@@ -107,7 +107,7 @@ These are not attacked, because we know that they get through or that the door d
 | Not attacked | What we know |
 |---|---|
 | **Liquidations** | Not covered. They run straight at the pool on Blend's own terms, also at a bad price, and a pool still needs somebody who bids. The borrower can end their own at any price, as on a pool without the door. |
-| **Both price sources wrong at once** | Gets through, up to the ceiling for each asset and hour. The recorded story in `deployments/testnet-door.json` shows such a loan being paid. |
+| **Both price sources wrong at once** | Gets through, up to the ceiling for each asset and hour. The door of this log doesn't have [the worst-price rule](WORST-PRICE.md), which has [a log of its own](https://github.com/Dakshhhhh-ops/firebreak/tree/worst-price-log). The recorded story in `deployments/testnet-door.json` shows such a loan being paid. |
 | **A slow climb** | Gets through, if both sources climb together and slowly enough. Again only the ceiling is left. |
 
 Also:
