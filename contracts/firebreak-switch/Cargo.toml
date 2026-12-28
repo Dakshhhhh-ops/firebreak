@@ -21,5 +21,5 @@ firebreak-fixtures = { path = "../fixtures" }
 firebreak-guardian = { path = "../firebreak-guardian" }
 firebreak-policy = { path = "../firebreak-policy" }
 thin-market-oracle = { path = "../fixtures/thin-market-oracle" }
-ed25519-dalek = "2"
+ed25519-dalek = "2" # for signed.rs, a test file shared with the lock
 proptest = "1"
