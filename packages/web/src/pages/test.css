@@ -26,15 +26,21 @@
 .ways li { height: 1.75rem; border-radius: 2px; color: var(--on-accent); font-size: 0.7rem; font-weight: 700; line-height: 1.75rem; text-align: center; }
 .ways .here { outline: 2px solid var(--paper); outline-offset: 1px; z-index: 1; }
 .tests .lead small { font-weight: 400; }
+.tally.five { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.tally.five dd:first-of-type { font-size: clamp(2rem, 3.6vw, 3.25rem); }
+.tests .said.short { min-height: 0; margin: 0; }
+.tests .said.short:empty { margin-top: -1rem; }
 .sums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .checks { list-style: none; border-top: 1px solid var(--line); }
 .checks li { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 0.25rem 1rem; align-items: baseline; padding: 0.7rem 0; border-bottom: 1px solid var(--line); max-width: none; }
 .checks .badge { justify-self: start; }
 .tests .block { display: block; }
 @media (max-width: 48rem) {
-  .tally { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tally, .tally.five { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .tally div:nth-child(odd) { padding-left: 0; }
   .tally div:nth-child(even) { padding-left: 1rem; }
+  .tally.five div:nth-child(4) { grid-column: 1 / -1; order: 1; padding-inline: 0; }
+  .tally.five div:nth-child(5) { padding-left: 1rem; }
   .tally.sums { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .tally.sums div { padding-inline: 0.75rem 0; }
   .tally.sums div:first-child { padding-left: 0; }
@@ -46,3 +52,10 @@
   .tests .part { display: block; }
 }
 @media (forced-colors: active) { .ways li { forced-color-adjust: none; } }
+.break { display: grid; gap: 1rem; }
+.break label { display: grid; gap: 0.25rem; font-size: 0.875rem; color: var(--muted); max-width: 52rem; }
+.change { display: grid; gap: 0.25rem; max-width: 52rem; font-size: 0.875rem; }
+.change code { display: block; white-space: pre-wrap; background: var(--wash); padding: 0.5rem 0.75rem; border-radius: 4px; }
+.change del { color: var(--muted); }
+.change ins { color: var(--lost-ink); text-decoration: none; }
+.tests .plain code { overflow-wrap: anywhere; }

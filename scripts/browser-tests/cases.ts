@@ -40,7 +40,7 @@ class Recorder extends Host {
   }
   override mark() { const m = super.mark(); if (!this.inside) this.steps.push(['mark', m]); return m; }
   /** The other side goes back to the time and the prices of that moment too, so they are told again. */
-  override rollback(m: number) { super.rollback(m); if (this.inside) return; this.steps.push(['back', m]); this.told.clear(); this.at = ''; }
+  override rollback(m: number) { super.rollback(m); if (this.inside) return; this.steps.push(['back', m]); if (process.env.PUT_BACK !== 'clock') { this.told.clear(); this.at = ''; } }
   override write(id: string, k: V, v: V | undefined, type = 1) {
     if (!this.inside) this.steps.push(['mint', id, (k as Obj).s, String(amount(v) - amount(this.read(id, k)))]);
     super.write(id, k, v, type);

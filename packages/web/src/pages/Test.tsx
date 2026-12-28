@@ -11,6 +11,7 @@ import { type ContractName, CONTRACTS } from "../test/settings";
 import { sum } from "../test/tally";
 import { say } from "../test/world";
 import { ContractLink, Table } from "../ui";
+import { BreakIt } from "./TestBreak";
 import "./test.css";
 
 const Everything = lazy(() => import("./TestClaims").then((m) => ({ default: m.TestClaims })));
@@ -20,15 +21,19 @@ const LIES = ALL.filter((k) => KINDS[k].lie && !isLimit(k)), LIMITS = ALL.filter
 const MOST = 1_000_000, FIRST = 10_000;
 /** Dollars, with cents while they matter. */
 export const money = (n: number) => (n > 0 && n < 1000 ? `$${n.toFixed(2)}` : usd(n));
+/** Word for word from README.md, which Test.test.tsx checks. */
+export const HOLDS = "In our test, with a complete price history, the lock held until every price had been false for 95 minutes. It can give way sooner when a price has been missing for long, or right after a real, hard price move.";
 const number = (s: string, most: number, otherwise: number) => { const n = Number(s); return Number.isInteger(n) && n >= 0 && n <= most ? n : otherwise; };
 
 /** What a run came to, in one sentence. */
 export function outcome(r: Run): string {
   if (r.trouble) return `This run broke off after ${count(r.tries, "try", "tries")}: ${r.trouble}`;
   const lies = sum(r.tally, LIES), limits = sum(r.tally, LIMITS);
-  return `${count(r.tries, "try", "tries")}: ${lies.got ? `${count(lies.got, "lie")} got ${money(lies.lost)} past the lock` : `among ${count(lies.tries, "lie")} we found none that got past the lock`}. At its known limits ${int(limits.got)} of ${int(limits.tries)} did.`;
+  return `${count(r.tries, "try", "tries")}: ${lies.got ? `${count(lies.got, "lie")} got ${money(lies.lost)} past the lock` : `among ${count(lies.tries, "lie")} that the lock should stop we found none that got through`}. At its known limits ${int(limits.got)} of ${int(limits.tries)} did, and took ${money(limits.lost)}.`;
 }
-export const short = (r: Run) => { const lies = sum(r.tally, LIES), limits = sum(r.tally, LIMITS); return r.trouble ? `Broke off after ${count(r.tries, "try", "tries")}` : `${count(r.tries, "try", "tries")}, ${int(lies.got)} past the lock, ${int(limits.got)} at its known limits`; };
+export const short = (r: Run) => { const lies = sum(r.tally, LIES), limits = sum(r.tally, LIMITS); return r.trouble ? `Broke off after ${count(r.tries, "try", "tries")}` : `${count(r.tries, "try", "tries")}, ${int(lies.got)} past the lock, ${int(limits.got)} of ${int(limits.tries)} at its known limits (${money(limits.lost)})`; };
+/** Marks the step of the guided tour once a run has ended, with what really came out. */
+export const record = (r: Run) => { if (r.tries) finish("test", short(r)); };
 
 export function Test({ arg }: { arg: string }) {
   // "#/test/123-10000" is the run with the seed 123 and 10,000 tries.
@@ -40,8 +45,7 @@ export function Test({ arg }: { arg: string }) {
     if (busy) return;
     const s = number(seed, 2 ** 32 - 1, 1), n = Math.max(1, number(tries, MOST, FIRST));
     setSeed(String(s)); setTries(String(n));
-    const r = await attack(s, n);
-    if (r.tries) finish("test", short(r));
+    record(await attack(s, n));
   };
   return (
     <div className="tests">
@@ -60,7 +64,7 @@ export function Test({ arg }: { arg: string }) {
             : <button className="primary" aria-disabled={busy}>{busy ? "Getting the files…" : run ? "Attack again" : "Attack the lock"}</button>}
           <p className="muted" id="seed-is">The seed decides every random choice. The same seed and number of tries give the same result on every computer.</p>
         </form>
-        <p className="said" role="status">{!run ? "" : run.stage === "over" ? outcome(run) : run.stage === "files" ? "Getting the three contract files and checking them." : "Attacking. The numbers below are counting."}</p>
+        <p className="said short" role="status">{!run ? "" : run.stage === "over" ? outcome(run) : run.stage === "files" ? "Getting the three contract files and checking them." : "Attacking. The numbers below are counting."}</p>
         {run && <Numbers run={run} />}
         {run && run.tries > 0 && <Kinds run={run} />}
         <Files files={files} />
@@ -73,19 +77,21 @@ export function Test({ arg }: { arg: string }) {
       </section>
 
       <OwnAttack />
+      <BreakIt />
       <Suspense fallback={<p className="loading">Loading…</p>}><Everything /></Suspense>
     </div>
   );
 }
 
 function Numbers({ run }: { run: Run }) {
-  const lies = sum(run.tally, LIES), honest = sum(run.tally, ["honest"]), s = run.ms / 1000;
+  const lies = sum(run.tally, LIES), limits = sum(run.tally, LIMITS), honest = sum(run.tally, ["honest"]), s = run.ms / 1000;
   return (
     <>
-      <dl className="tally">
+      <dl className="tally five">
         <div><dt>tries run</dt><dd>{int(run.tries)}</dd><dd>{s > 0.2 ? `${int(run.tries / s)} a second, on ${count(run.workers, "core")}` : "Starting"}</dd></div>
-        <div><dt>lies got past the lock</dt><dd className={lies.got ? "bad" : "good"}>{int(lies.got)}</dd><dd>of {int(lies.tries)}. Without the lock: {int(lies.gotWithout)}</dd></div>
-        <div><dt>stolen past the lock</dt><dd className={lies.got ? "bad" : "good"}>{money(lies.lost)}</dd><dd>Without the lock: {money(lies.without)}</dd></div>
+        <div><dt>got through, of the lies it should stop</dt><dd className={lies.got ? "bad" : "good"}>{int(lies.got)}</dd><dd>of {int(lies.tries)}. Without the lock: {int(lies.gotWithout)}</dd></div>
+        <div><dt>stolen, by the lies it should stop</dt><dd className={lies.got ? "bad" : "good"}>{money(lies.lost)}</dd><dd>Without the lock: {money(lies.without)}</dd></div>
+        <div><dt>got through at its known limits</dt><dd className={limits.got ? "bad" : undefined}>{int(limits.got)}</dd><dd>of {int(limits.tries)}. Stolen: <b className={limits.got ? "bad" : undefined}>{money(limits.lost)}</b></dd></div>
         <div><dt>honest loans refused</dt><dd>{honest.tries ? `${((100 * honest.refused) / honest.tries).toFixed(1)}%` : "0"}</dd><dd>{int(honest.refused)} of {int(honest.tries)}</dd></div>
       </dl>
       <progress max={run.limit} value={run.tries} aria-label="Tries run" />
@@ -151,7 +157,7 @@ function OwnAttack() {
   return (
     <section className="play" aria-labelledby="own">
       <h2 id="own">2. Set your own attack</h2>
-      <p>You bring a token that is really worth 1 dollar, lie about its price, and ask for a loan. Find the point where the lock gives way. There is one.</p>
+      <p>You bring a token that is really worth 1 dollar, lie about its price, and ask for a loan. Find the point where the lock gives way. There is one. {HOLDS}</p>
       <form className="own" onSubmit={(e) => { e.preventDefault(); void go(); }}>
         <fieldset className="choice"><legend>Who lies?</legend>{(Object.keys(WHO) as Own["who"][]).map((w) => <label key={w}><input type="radio" name="who" checked={a.who === w} onChange={() => change({ who: w })} />{WHO[w]}</label>)}</fieldset>
         <div className="controls">
@@ -176,7 +182,7 @@ export function Judged({ a, v }: { a: Own; v: Verdict }) {
     <div className={`answer-box ${beaten ? "lost" : "held"}`}>
       {beaten ? <>
         <h3>You beat it. {money(lock.lost)} is gone</h3>
-        <p>{known ? "Why: the lock looks back at the last 20 prices, one every 5 minutes. All 20 were false, at both sources, so it had no true price left to compare with. This is a known limit: every source has to lie for 95 minutes." : <>This is not one of the limits we know. Then it is a mistake of ours. Please <a href={`${REPO}/issues`}>tell us</a> your numbers.</>}</p>
+        <p>{known ? "Why: the lock looks back at the last 20 prices, one every 5 minutes. All 20 were false, at both sources, so it had no true price left to compare with. This is a known limit." : <>This is not one of the limits we know. Then it is a mistake of ours. Please <a href={`${REPO}/issues`}>tell us</a> your numbers.</>}</p>
       </> : lock.answer.ok ? <>
         <h3>Lent, but nothing was stolen</h3>
         <p>What you brought is worth more than what you got. That is an honest loan.</p>
@@ -184,6 +190,7 @@ export function Judged({ a, v }: { a: Own; v: Verdict }) {
         <h3>Refused. You got nothing</h3>
         <p>The lock's answer: {say(lock.answer).replace("refused: ", "")}.</p>
       </>}
+      {beaten && known && <p>{HOLDS}</p>}
       <p>{without}</p>
       <ol className="ways" role="img" aria-label={from < 0 ? "The lock holds for every length of this lie up to 25 prices" : `The lock holds up to ${from - 1} false prices in a row and pays from ${from}`}>{v.each.slice(1).map((c, i) => <li key={i} className={`${stolen(c.lost) ? "fill-lost" : "fill-held"}${i + 1 === a.rounds ? " here" : ""}`}>{(i + 1) % 5 === 0 || i === 0 ? i + 1 : ""}</li>)}</ol>
       <p className="muted">{from < 0 ? "The same attack with 1 to 25 false prices in a row: the lock holds for all of them." : `The same attack with 1 to 25 false prices in a row: the lock holds up to ${from - 1} and pays from ${from}.`} Ran in your browser on the real contract files, with simulated prices.</p>

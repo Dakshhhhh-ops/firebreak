@@ -11,11 +11,11 @@
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use soroban_sdk::{
-    contract, contractimpl, contracttype,
+    contract, contractimpl, contracttype, panic_with_error,
     testutils::{Address as _, EnvTestConfig, Ledger, LedgerInfo, MockAuth, MockAuthInvoke},
     token::{StellarAssetClient, TokenClient},
     xdr::{
-        ContractDataDurability, ContractExecutable, LedgerEntryData, ScAddress, ScVal,
+        ContractDataDurability, ContractExecutable, LedgerEntryData, LedgerKey, ScAddress, ScVal,
     },
     Address, Env, Error, IntoVal, InvokeError, Map, String as Text, Symbol, TryFromVal, Val, Vec,
 };
@@ -31,6 +31,11 @@ type Rounds = Option<Vec<PriceData>>;
 pub struct PriceData {
     pub price: i128,
     pub timestamp: u64,
+}
+
+/// Two mistakes that this program once had, to show that they caused the differences we saw: compare-broken.sh puts them back.
+fn put_back(what: &str) -> bool {
+    std::env::var("PUT_BACK").is_ok_and(|x| x == what)
 }
 
 /// A price source that says what it was told, as in packages/web/src/test/world.ts.
@@ -62,7 +67,11 @@ impl Feed {
     fn said(e: &Env, asset: Vec<Val>) -> Vec<PriceData> {
         let token: Address = asset.get(1).unwrap().into_val(e);
         let rounds: Rounds = e.storage().instance().get(&token).unwrap();
-        rounds.expect("silent")
+        // The page's silent source gives error number 1, so this one does too.
+        if rounds.is_none() && put_back("silence") {
+            panic!("silent");
+        }
+        rounds.unwrap_or_else(|| panic_with_error!(e, Error::from_contract_error(1)))
     }
 }
 
@@ -311,8 +320,13 @@ impl World {
     }
 
     fn copy(&mut self, mark: u64) {
-        let (snapshot, _) = &self.marks[&mark];
-        let mut e = Env::from_ledger_snapshot(snapshot.clone());
+        let (mut snapshot, _) = self.marks[&mark].clone();
+        // A copied `Env` draws the same numbers for signatures as the first one did, and the host refuses a number that somebody
+        // has used before. On the network a wallet picks a new one. So the used numbers are forgotten here.
+        if !put_back("numbers") {
+            snapshot.ledger_entries.retain(|(key, _)| !matches!(&**key, LedgerKey::ContractData(d) if matches!(d.key, ScVal::LedgerKeyNonce(_))));
+        }
+        let mut e = Env::from_ledger_snapshot(snapshot);
         e.set_config(EnvTestConfig {
             capture_snapshot_at_drop: false,
         });

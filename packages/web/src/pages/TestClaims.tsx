@@ -55,12 +55,12 @@ export function TestClaims() {
   const t = totals(all.map((c) => results[c.id]), groups), begun = busy || ran;
   return (
     <section className="play" aria-labelledby="everything">
-      <h2 id="everything">3. Check everything we claim</h2>
+      <h2 id="everything">4. Check everything we claim</h2>
       <p>Your browser asks Stellar's public servers, not ours, about {all.length} claims and {int(records.length)} transactions that we recorded on the test network. Then it reads our two public attack logs on GitHub and checks their newest calls the same way. It takes a few minutes, because those servers are there for everybody.</p>
       <div className="actions">
         {busy ? <button className="primary" onClick={() => halt.current?.abort()}>Stop</button> : <button className="primary" onClick={() => void run()}>{ran ? "Check everything again" : "Check everything"}</button>}
       </div>
-      <p className="said" role="status">{busy ? "Checking. The numbers below are counting." : ran ? `${count(t.passed, "check")} passed, ${int(t.failed)} failed, ${int(t.unreachable)} could not be reached.` : ""}</p>
+      <p className="said short" role="status">{busy ? "Checking. The numbers below are counting." : ran ? `${count(t.passed, "check")} passed, ${int(t.failed)} failed, ${int(t.unreachable)} could not be reached.` : ""}</p>
       {begun && <dl className="tally sums">
         <div><dt>passed</dt><dd className="good">{int(t.passed)}</dd></div>
         <div><dt>failed</dt><dd className={t.failed ? "bad" : undefined}>{int(t.failed)}</dd></div>

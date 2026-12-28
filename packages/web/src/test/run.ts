@@ -24,9 +24,9 @@ const setRun = (news: Partial<Run>) => set({ run: { ...state.run!, ...news } });
 const subscribe = (f: () => void) => { watching.add(f); return () => { watching.delete(f); }; };
 export const useRun = () => useSyncExternalStore(subscribe, () => state, () => state);
 
-const words = (e: unknown) => (e instanceof Error ? e.message : String(e));
+export const words = (e: unknown) => (e instanceof Error ? e.message : String(e));
 /** One worker, asked one thing at a time. */
-class Hand {
+export class Hand {
   private w = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
   ask<T>(order: Order): Promise<T> {
     return new Promise((yes, no) => {
@@ -40,7 +40,7 @@ class Hand {
 
 let files: Promise<Codes> | undefined;
 /** Once for a visit. A failure is forgotten, so that the next press tries again. */
-const codes = () => (files ??= (async () => {
+export const gotCodes = () => (files ??= (async () => {
   const got = await getCodes();
   set({ files: got });
   const [lock, engine, pool] = await Promise.all([got.lock, got.engine, got.pool].map((x) => WebAssembly.compile(x.bytes)));
@@ -48,7 +48,7 @@ const codes = () => (files ??= (async () => {
 })().catch((e) => { files = undefined; throw e; }));
 
 /** One core stays free for the page. More than eight workers would only cost memory. */
-const cores = () => Math.min(8, Math.max(1, (navigator.hardwareConcurrency || 2) - 1));
+export const cores = () => Math.min(8, Math.max(1, (navigator.hardwareConcurrency || 2) - 1));
 export const stop = () => { if (state.run?.stage === "running") setRun({ stage: "stopping" }); };
 /** Resolves when the run is over, with what came out, also if it broke off. */
 export async function attack(seed: number, limit: number): Promise<Run> {
@@ -56,7 +56,7 @@ export async function attack(seed: number, limit: number): Promise<Run> {
   set({ run: { stage: "files", seed, limit, tries: 0, ms: 0, tally: {}, workers: 0 } });
   const hands: Hand[] = [];
   try {
-    const c = await codes();
+    const c = await gotCodes();
     let next = 0, begun = 0;
     const work = async () => {
       const h = new Hand();
@@ -81,7 +81,7 @@ export async function attack(seed: number, limit: number): Promise<Run> {
 let mine: Hand | undefined;
 /** The visitor's own attack, in a worker that stays. */
 export async function tryOwn(a: Own): Promise<Verdict> {
-  const c = await codes();
+  const c = await gotCodes();
   if (!mine) { const h = new Hand(); await h.ask({ codes: c }); mine = h; }
   try { return await mine.ask<Verdict>({ own: a }); } catch (e) { mine?.end(); mine = undefined; throw e; }
 }

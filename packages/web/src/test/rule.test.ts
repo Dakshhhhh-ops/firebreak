@@ -1,12 +1,14 @@
 // The page "Run our tests": the stand-in network with the deployed files, the attacks on it, and the numbers it uses.
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { expect, test } from "vitest";
+import { gunzipSync } from "node:zlib";
+import { expect, test, vi } from "vitest";
 import { attempt, type Kind, KINDS } from "./attack";
 import { check } from "./checks";
 import { fileIn, getCodes } from "./codes";
 import { Host } from "./host";
 import { own } from "./own";
+import { broken, type Planted } from "./planted";
 import { CONTRACTS, SETTINGS } from "./settings";
 import { add, merge, sum, type Tally } from "./tally";
 import { type Codes, World } from "./world";
@@ -74,4 +76,16 @@ test("the files come from the network, or from our copy, and another file is not
   expect(Object.values(await getCodes(rpc as unknown as typeof fetch)).map((x) => x.from)).toEqual(["network", "network", "network"]);
   expect(Object.values(await getCodes(site() as unknown as typeof fetch)).map((x) => x.from)).toEqual(["copy", "copy", "copy"]);
   await expect(getCodes(site(files.engine) as unknown as typeof fetch)).rejects.toThrow(/another hash/);
+});
+
+test("a planted mistake loads whether or not the server unpacks it, another file doesn't, and the tests notice it", async () => {
+  const p = (JSON.parse(String(read("packages/web/public/planted/list.json"))) as Planted[]).find((x) => x.id === "D15")!, packed = read("packages/web/public/planted/D15.gz");
+  const serve = (b: Buffer) => vi.stubGlobal("fetch", async () => new Response(new Uint8Array(b)));
+  serve(packed); await broken(p);
+  serve(gunzipSync(packed));
+  const bad = new World({ ...codes, lock: await broken(p) }, SETTINGS);
+  expect(check(bad, SETTINGS, 1, 20).wrong).toMatch(/above the ceiling together: it went through/);
+  serve(read("packages/web/public/planted/D16.gz"));
+  await expect(broken(p)).rejects.toThrow(/not the one in our list/);
+  vi.unstubAllGlobals();
 });

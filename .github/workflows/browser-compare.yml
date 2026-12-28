@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [browser-tests]
-    paths: [packages/web/src/test/*.ts, scripts/browser-tests/cases.ts, scripts/browser-tests/compare.sh, scripts/browser-tests/host/**, .github/workflows/browser-compare.yml]
+    paths: [packages/web/src/test/*.ts, scripts/browser-tests/cases.ts, scripts/browser-tests/compare*.sh, scripts/browser-tests/host/**, .github/workflows/browser-compare.yml]
 permissions:
   contents: read
 concurrency:
@@ -15,49 +15,76 @@ defaults:
   run:
     shell: bash # a failure on the left of a pipe counts too
 env:
-  # Four parts at a time, each with its own seed: <kind> <parts> <cases in a part>
-  PLAN: |
-    attacks 4 300
-    checks 4 300
-    real 2 100
-    edge 1 50
-    short 1 50
+  BIG: ${{ github.workspace }}/big/target/release/big_tests
 jobs:
-  compare:
+  # First: would a difference be seen at all? And the cases of 28 December that did differ, again.
+  again:
     runs-on: ubuntu-latest
-    timeout-minutes: 330
+    timeout-minutes: 60
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - &code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - &big
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
           ref: 01004f342772ff0c08858fe10c08e9277ca6e430 # eval/big-tests, whose cases are used again here
           path: big
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      - &node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 24
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - &cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
+          shared-key: browser-compare
           workspaces: |
             scripts/browser-tests/host
             big
-      - run: cargo build --release --manifest-path scripts/browser-tests/host/Cargo.toml
-      - run: cargo build --release --locked -p firebreak-backfill --bin big_tests
+      - &host
+        run: cargo build --release --manifest-path scripts/browser-tests/host/Cargo.toml
+      - &draws
+        run: cargo build --release --locked -p firebreak-backfill --bin big_tests
         working-directory: big
-      - name: Compare
-        env:
-          BIG: ${{ github.workspace }}/big/target/release/big_tests
+      - name: Would a difference be seen?
+        run: bash scripts/browser-tests/compare-broken.sh | tee "$RUNNER_TEMP/broken.jsonl"
+      - name: The cases that differed, again
+        if: ${{ !cancelled() }}
         run: |
-          node scripts/browser-tests/cases.ts attacks 1 0 1 > "$RUNNER_TEMP/one"; wc -c "$RUNNER_TEMP/one"
-          part() { bash scripts/browser-tests/compare.sh "$1" "$2" 0 "$3" || touch "$RUNNER_TEMP/bad"; }
-          export -f part
-          while read -r kind parts cases; do [ -z "$kind" ] || for i in $(seq "$parts"); do echo "$kind $((20261228 * 100 + i)) $cases"; done; done <<< "$PLAN" |
-            xargs -P 4 -L 1 bash -c 'part "$@"' - | tee "$RUNNER_TEMP/compare.jsonl"
-          [ ! -e "$RUNNER_TEMP/bad" ]
+          bash scripts/browser-tests/compare-plan.sh 2026122801 <<< 'attacks 4 300
+          checks 4 300' | tee "$RUNNER_TEMP/again.jsonl"
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: compare
-          path: ${{ runner.temp }}/compare.jsonl
+          name: again
+          path: ${{ runner.temp }}/*.jsonl
+  # Then 102,000 other cases, on four machines, each with its own seeds.
+  compare:
+    needs: again
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: [1, 2, 3, 4]
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - *code
+      - *big
+      - *node
+      - *cache
+      - *host
+      - *draws
+      - name: Compare
+        run: |
+          bash scripts/browser-tests/compare-plan.sh $((2026122800 + 100 * ${{ matrix.machine }})) <<< 'attacks 12 1000
+          checks 12 1000
+          real 4 250
+          edge 1 250
+          short 1 250' | tee "$RUNNER_TEMP/compare.jsonl"
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: compare-${{ matrix.machine }}
+          path: ${{ runner.temp }}/*.jsonl
