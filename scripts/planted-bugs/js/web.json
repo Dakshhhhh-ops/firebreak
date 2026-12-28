@@ -25,6 +25,7 @@
   "coverageAnalysis": "perTest",
   "mutate": [
     "src/lib/decide.ts",
+    "src/lib/loan.ts",
     "src/lib/rule.ts",
     "src/lib/evidence.ts",
     "src/lib/chain.ts",
