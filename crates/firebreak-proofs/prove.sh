@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs the proofs whose names contain one of the given words, or all of them.
-# Needs Linux, Kani 0.69.0, cvc5 1.5.0 and Bitwuzla 0.11.1, see docs/PROOFS.md.
+# Needs Linux, Kani 0.69.0, cvc5 1.5.0 and Bitwuzla 0.11.1, see crates/firebreak-proofs/README.md.
 set -euo pipefail
 cd "$(dirname "$0")"
 out=../../target/proofs

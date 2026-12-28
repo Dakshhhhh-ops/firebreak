@@ -1,0 +1,68 @@
+name: app-adapter
+# Does the library in packages/adapter let an app use a pool with the price door? First a small script, then Blend's own web app,
+# github.com/blend-capital/blend-ui (MIT licence), at one fixed commit, with the library and packages/adapter/blend-ui/app.patch.
+# A simulated user goes through its forms on the test network. No window, no key of ours, no secret. See packages/adapter/README.md.
+on:
+  push:
+    branches: [app-adapter, main]
+    paths: [packages/adapter/src/**, packages/adapter/example.ts, packages/adapter/blend-ui/app.patch, packages/adapter/blend-ui/run.ts, deployments/testnet-door.json]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: app-patch # shares two test feeds with app-patch.yml
+  cancel-in-progress: false # a run that is cut off could leave the false price in the test feed
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: packages/adapter
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: blend-capital/blend-ui
+          ref: eea41c0cedc734ac23e7746c691b6633d9acd166 # 10 December 2026, version 2.6.2, as in app-patch.yml
+          path: blend-ui
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - run: npm ci --no-audit --no-fund && npm test
+      - run: npm pack # firebreak-adapter-0.1.0.tgz, what an app installs
+      # Settings, not code: Blend's README says to edit this file for another deployment. No list of locks: the library reads them from the chain.
+      - name: Our test pools in the app's settings
+        working-directory: blend-ui
+        run: |
+          sed -i "s/^NEXT_PUBLIC_BACKSTOP_V2_1=.*/NEXT_PUBLIC_BACKSTOP_V2_1=$(jq -er .contracts.backstop.id ../deployments/testnet.json)/" .env.testnet
+          mkdir ../copies ../pictures
+          npx --yes npm@11.13.0 ci --no-audit --no-fund # the npm that the app's package.json names; older ones reject its lock file
+      - name: The app as it is
+        working-directory: blend-ui
+        run: npm run build:testnet && mv out ../copies/as-it-is
+      - name: With the library and app.patch
+        working-directory: blend-ui
+        run: |
+          npx npm@11.13.0 install --no-audit --no-fund ../packages/adapter/firebreak-adapter-0.1.0.tgz
+          git apply ../packages/adapter/blend-ui/app.patch
+          git diff --numstat -- package.json src | tee ../pictures/changed-lines.txt
+          npx prettier --check src/contexts/wallet.tsx src/hooks/api.ts
+          npx tsc --noEmit
+          npm run build:testnet && mv out ../copies/patched
+      - name: The script on the test network
+        run: node example.ts | tee ../../pictures/example.log
+        shell: bash
+      - name: A simulated user on the test network
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.66.0
+          npx playwright install --with-deps --only-shell chromium
+          node blend-ui/run.ts ../../copies ../../pictures
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: app-adapter
+          path: pictures

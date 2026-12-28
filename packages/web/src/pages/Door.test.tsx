@@ -1,9 +1,10 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, expect, test, vi } from "vitest";
 import doorJson from "../generated/door.json";
-import { answerOf, asDoor, asLog, sum, verdict } from "../lib/door";
-import type { Run } from "../lib/rob";
-import { February, LogTable, OpenPools, Scene } from "./Door";
+import visitorsJson from "../generated/visitors.json";
+import worstJson from "../generated/worst.json";
+import { answerOf, asDoor, asLog, asPair, sum, verdict, worstStory } from "../lib/door";
+import { February, LogTable, OpenPools } from "./Door";
 
 // Made up, in the shape scripts/door.ts and scripts/attack-log.ts write. The real files are deployments/testnet-door.json and summary.json on the branch attack-log.
 const id = (c: string) => `C${c.repeat(55)}`;
@@ -35,7 +36,7 @@ const log = {
   honest: { asked: 200, paid: 200, refused: 0, last_tx: "d".repeat(64) }, earlier: [],
 };
 const shown = (x: unknown, offline = false, now = "2026-12-28T06:10:00Z") => renderToStaticMarkup(<LogTable s={asLog(x)!} offline={offline} now={Date.parse(now)} />);
-afterEach(() => { vi.doUnmock("../generated/door.json"); vi.doUnmock("../generated/attacklog.json"); vi.doUnmock("../generated/switch.json"); vi.resetModules(); });
+afterEach(() => { vi.doUnmock("../generated/door.json"); vi.doUnmock("../generated/attacklog.json"); vi.doUnmock("../generated/switch.json"); vi.doUnmock("../generated/visitors.json"); vi.doUnmock("../generated/worst.json"); vi.resetModules(); });
 
 test("a refusal counts only if the wrong price was the reason, and money counts as lent whatever the answer was", () => {
   expect(answerOf({ ok: true, code: null, value: ["Done"] })).toBe("Done");
@@ -114,6 +115,8 @@ test("without data the page explains the door and shows no result", async () => 
   vi.doMock("../generated/door.json", () => ({ default: null }));
   vi.doMock("../generated/attacklog.json", () => ({ default: null }));
   vi.doMock("../generated/switch.json", () => ({ default: null }));
+  vi.doMock("../generated/visitors.json", () => ({ default: null }));
+  vi.doMock("../generated/worst.json", () => ({ default: null }));
   vi.resetModules();
   const { Door } = await import("./Door"), h = renderToStaticMarkup(<Door arg="" />);
   expect(h).toContain("No outside firm has audited it, and no real pool uses it.");
@@ -121,21 +124,35 @@ test("without data the page explains the door and shows no result", async () => 
   for (const x of ["<button", "$", "February", "attack log", "/tx/"]) expect(h).not.toContain(x);
 });
 
-test("the visitor's result says what happened, and nothing more", () => {
-  const d = asDoor(record)!, at = (run: Run | null) => renderToStaticMarkup(<Scene d={d} run={run} />);
-  const said = (run: Run | null) => at(run).match(/role="status">(.*?)<\/p>/)![1];
-  const lent = { hash: "e".repeat(64), verdict: "lent" as const, got: 1000.2 }, refused = { hash: "f".repeat(64), verdict: "refused" as const, got: 0 };
-  expect(at(null)).not.toContain("/tx/");
-  expect(at(null)).toContain("That is worth $162. At the wrong price it counts as $16,332.");
-  const won = { stage: "over" as const, honest: { ...lent, got: 10 }, jump: "1".repeat(64), open: lent, door: refused, back: "2".repeat(64) };
-  expect(said(won)).toContain("Without Firebreak, the pool lent you $1,000. With Firebreak, it refused");
-  expect(at(won)).toContain('<strong class="bad">$106.74</strong> instead of $1.057');
-  for (const c of "ef12") expect(at(won)).toContain(`/testnet/tx/${c.repeat(64)}`);
-  expect(said({ ...won, door: { ...lent } })).toContain("Firebreak did not help here");
-  const stuck = { ...won, door: { hash: null, verdict: "unclear" as const, got: 0 }, trouble: "Somebody was faster." };
-  expect(said(stuck)).toBe("Somebody was faster. Nothing is broken. You can try again, or look at the recorded loans below.");
-  expect(said(stuck)).not.toContain("refused");
-  expect(at(stuck)).toContain("Unclear");
+const PAIR = { collateral: id("X"), token_xlm: id("U"), feed_a: id("A"), feed_b: id("B"), present_pool: id("E"), present_lock: id("F"), new_pool: id("G"), new_lock: id("H") };
+const pair = { asset: { code: "sUSTRY", issuer: `G${"A".repeat(55)}` }, loans: [{ symbol: "XLM", amount: "6124927831", usd: 98.57 }], collateral: "15300324", small_loan: "50000000", prices: record.prices, contracts: Object.fromEntries(Object.entries(PAIR).map(([k, v]) => [k, { id: v, wasm_sha256: k }])) };
+const worst = (steps: object[]) => ({ contracts: pair.contracts, story: { finished_at: "2026-12-28T00:10:00.000Z", steps } });
+const attack = [{ ...step("1", PAIR.present_lock, "Done", 9857.14), pool: "present", attack: true, step: "THE ATTACK" }, { ...step("2", PAIR.new_lock, "contract #8", 0), pool: "new", attack: true, step: "THE ATTACK" }, { ...step("3", PAIR.new_lock, "Done", 9857.14), pool: "new", step: "A LOSS: every source false" }];
+
+test("the new lock's error 8 is a refusal, its ceiling is not", () => {
+  expect([verdict("contract #8", 0), verdict("contract #2", 0), verdict("contract #8", 1)]).toEqual(["refused", "unclear", "lent"]);
+});
+
+test("a pair that visitors can't use gives no button, and a rehearsal or a story with a gap gives no numbers", () => {
+  expect(asPair(pair)!.contracts.new_lock.id).toBe(PAIR.new_lock);
+  for (const x of [undefined, null, {}, record, { ...pair, contracts: { ...pair.contracts, new_lock: { id: "" } } }, { ...pair, small_loan: 10 }, { ...pair, loans: [] }, { ...pair, asset: undefined }]) expect(asPair(x)).toBeNull();
+  const story = worstStory(worst(attack))!;
+  expect([story.sudden.present, story.sudden.new, story.held].map((s) => s.answer)).toEqual(["Done", "contract #8", "Done"]);
+  // The new lock paid at the sudden lie: then the page must not say that it didn't.
+  expect(worstStory(worst([attack[0], { ...attack[1], answer: "Done" }, attack[2]]))).toBeNull();
+  const same = { ...pair.contracts.new_lock, wasm_sha256: pair.contracts.present_lock.wasm_sha256 }, full = worst(attack);
+  for (const x of [null, worst([]), worst(attack.slice(0, 2)), worst(attack.slice(1)), { ...full, contracts: { ...full.contracts, new_lock: same } }, { ...full, story: { ...full.story, finished_at: undefined } }]) expect(worstStory(x)).toBeNull();
+});
+
+// Before the pools with the new lock are in the repository there is nothing to hold these against. A rehearsal, with the same lock at both pools, must never be online.
+const realPair = asPair(visitorsJson), realStory = worstStory(worstJson);
+test.skipIf(!visitorsJson)("the visitors' pair is a real one: two locks with different code", () => {
+  expect(realPair!.contracts.present_lock.wasm_sha256).toBe(doorJson.contracts.door.wasm_sha256);
+  expect(realPair!.contracts.new_lock.wasm_sha256).toMatch(/^[0-9a-f]{64}$/);
+  expect(realPair!.contracts.new_lock.wasm_sha256).not.toBe(realPair!.contracts.present_lock.wasm_sha256);
+});
+test.skipIf(!worstJson)("the recorded story: a sudden lie of both sources is paid by the old lock and fails at the new one, a lie for the whole 95 minutes is paid", () => {
+  expect([realStory!.sudden.present, realStory!.sudden.new, realStory!.held].map((s) => s.tx.ok)).toEqual([true, false, true]);
 });
 
 // If the final record ends another way, this says so before a visitor does.

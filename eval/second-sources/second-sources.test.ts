@@ -13,7 +13,7 @@ test("the saved results are what the saved prices give", () => {
   assert.equal(verdicts, text("verdicts.csv"));
 });
 
-test("the README and the page for pool owners show what recompute.ts gives", () => {
+test("the README shows what recompute.ts gives", () => {
   const { requests: q, since_both_sources: all3, since_redstones_settings: now, wrong_prices: w, ustry: u, new_pool } = results, n = (x: number) => x.toLocaleString("en-US"), pct = (bps: number) => `${(bps / 100).toFixed(2)}%`;
   const time = (s: number) => (s < 7200 ? `${Math.round(s / 60)} minutes` : `${Number((s / 3600).toFixed(1))} hours`), signed = ([low, high]: number[]) => `${low}% to +${high}%`, each = <T>(x: Record<string, Record<string, T>>) => Object.entries(x).flatMap(([name, assets]) => ASSETS.map((a) => [name, a, assets[a]] as const));
   const stood = w.two_together_if_xlms_second_price_stood_still, both = all3.every_round["RedStone and Chainlink"], alone = all3.every_round["RedStone alone"], chain = all3.every_round["Chainlink alone"].XLM;
@@ -34,14 +34,12 @@ test("the README and the page for pool owners show what recompute.ts gives", () 
       `At all ${n(new_pool.XLM.rounds)} rounds`, `XLM with ${pct(new_pool.XLM.furthest_from_redstone_bps)}`,
       ASSETS.map((a) => `${a} ${signed(w.pass_between_pct[a])}`).join(", "),
       ...Object.entries(w.two_together).map(([k, x]) => `| ${k} | ${[x.worth_up_to, stood["21600 s"].pairs[k].worth_up_to, stood["90000 s"].pairs[k].worth_up_to, x.pays_from].map((v) => v.toFixed(2)).join(" | ")} |`),
-    ],
-    "../../docs/DOOR.md": [`at ${n(new_pool.XLM.rounds)} rounds`],
-    "../../docs/SECOND-SOURCES.md": [
       `all ${q.total.requests} real requests`,
       `| Longest silence since 10 November | ${Object.values(now.sources).map((x) => ASSETS.map((a) => `${a} ${time(x[a].longest_gap_s)}`).join(", ")).join(" | ")} |`,
       `| Furthest from the pools' feed since 22 September | ${Object.values(all3.sources).map((x) => ASSETS.map((a) => `${a} ${x[a].off_from_the_feed_pct.max}%`).join(", ")).join(" | ")} |`,
       `${((100 * chain.no_second_price) / chain.rounds).toFixed(1)}% of the time`, `closed at ${n(alone.USDC.no_second_price)} of ${n(all3.rounds)} rounds`, `no second price at ${both.XLM.no_second_price} rounds`,
     ],
+    "../../docs/DOOR.md": [`at ${n(new_pool.XLM.rounds)} rounds`],
   };
   const missing = Object.entries(say).flatMap(([file, lines]) => lines.filter((s) => !text(file).includes(s)).map((s) => `${file} should say: ${s}`));
   assert(!missing.length, missing.join("\n"));

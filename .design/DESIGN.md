@@ -4,7 +4,7 @@ Precise, mechanical, welcoming. Avoid theatrical motion, speculation and crowdin
 
 ## Tokens and layout
 
-Use --night #151515, --paper #f5f4f2, --lilac #bbaaff, --violet #7052d5 with neutral 1px dividers. DM Sans Variable for all copy, B612 Mono for instruments. Tool pages stay light and use --violet for links, small labels, the main button and everything that Firebreak refused. Headings scale from 44 to 88 px and body text from 16 to 20 px. Space in 8, 16, 24, 40 and 80 px steps. Keep panels square, round buttons by 8 px and dots fully. Use two columns in a 1280px container, one column on phones. Header menus sit above scenes. Keep native focus, cursor and scrolling.
+Use --night #151515, --paper #f5f4f2, --lilac #bbaaff, --violet #7052d5 with neutral 1px dividers. Use DM Sans Variable across every route, tabular numerals for quantities and B612 Mono for instruments. Every tool uses PageHead with a route-specific symbol and a source label. Headings scale from 44 to 88 px and body text from 16 to 20 px. Space in 8, 16, 24, 40 and 80 px steps. Keep panels square, round buttons by 8 px and dots fully. Use two columns in a 1280px container, one column on phones. Header menus sit above scenes. Keep native focus, cursor and scrolling.
 
 ## Movement
 
@@ -12,4 +12,4 @@ A moving light follows the dial. The switch closes when policy activates and rel
 
 ## Inventory
 
-Header with collapsible links, split opening, testnet comparison, dry run with a branching flow, role links, expandable engineering questions, staged roadmap and source footer. Show unavailable evidence explicitly. Tool pages retain their original controls and tables.
+Header with collapsible links, split opening, testnet comparison, dry run with a branching flow, role links, expandable engineering questions, staged roadmap and source footer. Show unavailable evidence explicitly. Tool pages share the site frame, button states, tables and dark form controls. Use lavender for protected outcomes, coral for losses, amber for delays and mint for open intervals. Pair colors with explicit text or chart keys.

@@ -4,6 +4,8 @@ The [README](../README.md) is the short version. You need the pages below only f
 
 | Your question | Page |
 |---|---|
+| What changed in the integration branch? | [Protection report](PROTECTION-REPORT.md) |
+| Can I rehearse the candidate privately? | [Private trial and audit handoff](PRIVATE-PILOT.md) |
 | Can I try it in five minutes? | [Judge guide](../JUDGE.md) |
 | Where does a number come from, and how do I check it? | [CLAIMS.md](../CLAIMS.md) |
 | What is open or unsafe? | [SECURITY.md](../SECURITY.md) |
@@ -17,10 +19,10 @@ The [README](../README.md) is the short version. You need the pages below only f
 | Who needs it, and does it fit my open pool? | [WHO-NEEDS-IT.md](WHO-NEEDS-IT.md) |
 | How does it work, and what are all its limits? | [DOOR.md](DOOR.md) |
 | Isn't a better price feed enough? | [WHY-NOT-A-FEED.md](WHY-NOT-A-FEED.md) |
-| Which second price source? | [SECOND-SOURCES.md](SECOND-SOURCES.md) |
+| Which second price source? | [eval/second-sources/README.md](../eval/second-sources/README.md) |
 | What if every price source lies at once? | [WORST-PRICE.md](WORST-PRICE.md), a rule that isn't live yet |
 | What would it do to the two pools that lend? | [REHEARSAL.md](REHEARSAL.md) |
-| My app borrows from a pool. What changes? | [DOOR.md, for an app](DOOR.md#for-an-app) |
+| My app borrows from a pool. What changes? | [DOOR.md, for an app](DOOR.md#for-an-app), and [our library](../packages/adapter/README.md) |
 
 **How it was tested**
 
@@ -28,13 +30,14 @@ The [README](../README.md) is the short version. You need the pages below only f
 |---|---|
 | Which transactions show it? | [PROOF.md](PROOF.md) |
 | Is it attacked all the time? | [ATTACK-LOG.md](ATTACK-LOG.md) |
+| What would its price rule say to today's real loans? | [The log of new loans](../eval/real-loans/README.md#the-public-log-of-new-loans) |
 | What did you try against it? | [DOOR-ATTACKS.md](DOOR-ATTACKS.md) |
-| Do the tests notice a mistake in the code? | [MUTANTS.md](MUTANTS.md) |
+| Do the tests notice a mistake in the code? | [scripts/mutants/README.md](../scripts/mutants/README.md) |
 | What happens when ten people use a pool for hours? | [TEN-USERS.md](TEN-USERS.md) |
 | Does a second program give the same answers? | [MODEL.md](MODEL.md) |
-| What is proven for every input? | [PROOFS.md](PROOFS.md) |
+| What is proven for every input? | [crates/firebreak-proofs/README.md](../crates/firebreak-proofs/README.md) |
 | What do other people's tools say? | [OUTSIDE-CHECKS.md](OUTSIDE-CHECKS.md) |
-| Does the website hold up with ten people on it? | [TEN-VISITORS.md](TEN-VISITORS.md) |
+| Does the website hold up with ten people on it? | [scripts/ten-visitors/README.md](../scripts/ten-visitors/README.md) |
 | What did you test, with what result, and how do I repeat it? | [VERIFICATION.md](VERIFICATION.md) |
 | How often is the price rule wrong? | [eval/README.md](../eval/README.md) |
 

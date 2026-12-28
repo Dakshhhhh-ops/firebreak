@@ -1,4 +1,5 @@
 // Shared by deploy.ts, scenario.ts and verify.ts: the record file, evidence files, and throwaway testnet keys.
+import { updateJson } from './update-json.ts';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -8,6 +9,7 @@ import {
   Address, Chain, Keypair, Operation, PASSPHRASE, SorobanDataBuilder, TESTNET_BID, TESTNET_HORIZON, TransactionBuilder, authorizeEntry, busy, nativeToScVal, onChainError, rpc, scValToNative, stellarAsset, xdr,
   type Args, type Sent,
 } from '../packages/sdk/src/index.ts';
+import { saveEvidence } from './evidence.ts';
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 // FIREBREAK_DEPLOYMENTS and FIREBREAK_KEYS point a trial run somewhere else.
@@ -137,23 +139,20 @@ export function creationOf(envelopeXdr: string): { id: string; wasm: string; arg
 
 /** Saves what the RPC returned for a transaction, so the evidence outlives a testnet reset. */
 export function keep(sent: Sent, note?: string): TxEntry {
-  mkdirSync(EVIDENCE, { recursive: true });
   const { status, ledger, createdAt, envelopeXdr, resultXdr, resultMetaXdr, diagnosticEventsXdr = [] } = sent.raw;
   const error = sent.ok ? null : onChainError(diagnosticEventsXdr);
   const { call, on } = callOf(envelopeXdr);
-  writeFileSync(join(EVIDENCE, `${sent.hash}.json`), JSON.stringify({ hash: sent.hash, status, ledger, createdAt, envelopeXdr, resultXdr, resultMetaXdr, diagnosticEventsXdr }, null, 2) + '\n');
+  saveEvidence(EVIDENCE, { hash: sent.hash, status, ledger, createdAt, envelopeXdr, resultXdr, resultMetaXdr, diagnosticEventsXdr });
   return { hash: sent.hash, ledger, closed_at: new Date(Number(createdAt) * 1000).toISOString(), ok: sent.ok, call, ...(on && { on }), ...(error && { error }), ...(note && { note }) };
 }
 
 export function loadKeys(): Record<Role, Keypair> {
-  const saved: Partial<Record<Role, string>> = existsSync(KEYS) ? JSON.parse(readFileSync(KEYS, 'utf8')) : {};
   const all = [...ROLES, ...SIGNERS];
-  const missing = all.filter((r) => !saved[r]);
-  for (const r of missing) saved[r] = Keypair.random().secret();
-  if (missing.length) {
-    mkdirSync(dirname(KEYS), { recursive: true });
-    writeFileSync(KEYS, JSON.stringify(saved, null, 2) + '\n', { mode: 0o600 });
-  }
+  const saved = updateJson<Partial<Record<Role, string>>>(KEYS, data => {
+    const missing = all.filter(r => !data[r]);
+    for (const r of missing) data[r] = Keypair.random().secret();
+    return missing.length > 0;
+  });
   return Object.fromEntries(all.map((r) => [r, Keypair.fromSecret(saved[r]!)])) as Record<Role, Keypair>;
 }
 

@@ -8,6 +8,8 @@ mod attacks;
 mod blend;
 mod ceiling;
 mod compare;
+#[cfg(feature = "candidate")]
+mod guard;
 mod odd;
 mod owner;
 mod planted;
@@ -135,7 +137,8 @@ impl T {
         [&self.w.usdc, &self.w.ustry, &self.w.xlm]
     }
 
-    /// The thresholds in `eval/thresholds.json`, plus the second source.
+    /// The thresholds in `eval/thresholds.json`, plus the second source. MIN_HISTORY=<n> is
+    /// another number of earlier prices.
     fn set_policy(&self, asset: &Address, feed: &Address, require_ref: bool) {
         let second = RefCfg {
             source: RefSource::Sep40(self.second.address.clone(), Name::Stellar(asset.clone())),
@@ -145,7 +148,7 @@ impl T {
             feed: feed.clone(),
             feed_asset: Name::Stellar(asset.clone()),
             records: 19,
-            min_history: 9,
+            min_history: reference::min_history() as u32,
             max_dev_bps: 750,
             max_age: 600,
             refs: vec![&self.w.e, second],

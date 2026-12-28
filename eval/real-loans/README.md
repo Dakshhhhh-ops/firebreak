@@ -90,10 +90,47 @@ An attacker who knows the limit asks for less at a time and gets up to 374,416 U
 - If flash loans that came back count too, 5% refuses 58 of 1,042 requests.
 - None of the nine pools uses Firebreak. Borrowers' addresses are left out. The raw records are too large for this repo.
 
+## The public log of new loans
+
+A program judges every new loan at Fixed v2.1 and BLNT Fixed with the same price rule, about every hour, and writes each answer on the branch [`mainnet-log`](https://github.com/Dakshhhhh-ops/firebreak/tree/mainnet-log).
+
+**What it does not show:**
+
+- **It protects nobody.** The two pools don't use the lock, and their teams have no part in this. The program only reads, and sends nothing.
+- **Each loan is judged after it happened,** from the prices that were on-chain before the loan's own ledger. The lock would answer inside the loan's transaction.
+- **It asks the price rule alone.** The lock also has a ceiling for each hour, and that isn't counted. [Above](#a-limit-per-hour) is what a ceiling would have refused in ten days.
+- **Quiet hours prove only that honest loans pass.** They don't show that an attack is stopped.
+- **"Couldn't be judged" means that the lock would refuse.** It is no good news for the borrower.
+- It looks at every asset of the pool, the lock only at those of the borrower. So one bad price refuses more loans here than at the lock.
+- We read which feed each pool uses on 27 December 2026. If a pool's owners change that, the log doesn't notice. A loan in an asset that is new to the pool can't be judged.
+
+It is not the live test on the branch `live-log`. That one counts the false alarms of our older emergency stop, price by price, and judges no loans.
+
+**One round.** It reads the public events of both pools and both price feeds from two public servers and puts the answers together, so what one server leaves out comes from the other. It starts two hours before the end of the last round. A loan that is in the log already, by the number the network gave its event, is not written again. If only one server answers and prices are missing in its answer, the round counts as failed. If no price is missing it counts, and the log says how many such rounds there were.
+
+**Failed rounds and gaps.** A failed round is written down with its reason, and the next one reads the same time again. The servers keep about 7 days. What nobody read by then stays in the list of gaps.
+
+**Live or read back.** A loan judged within 70 minutes is `live`. All others are `read back`, like the first week. The rule and the prices are the same for both, but the log never adds the two up. It also keeps loans that were paid back in the same transaction apart from those that stayed open.
+
+**When it runs.** On GitHub's machines ([`mainnet-log.yml`](../../.github/workflows/mainnet-log.yml)), at every full hour. GitHub's timer skips many runs, so a job stays for 5.5 hours and the next one waits behind it. If none waits, there is a pause, and those loans are read back later. After 12 January 2027 a job makes one round and ends, so the pauses get longer.
+
+**A refused loan is published like any other,** with its transaction. We name no borrowers.
+
+Two commands for anybody, without a key and with nothing to install:
+
+```sh
+node eval/real-loans/log.ts count      # counts the log again, line by line
+node eval/real-loans/log.ts check 50   # judges the last 50 loans again from mainnet, and looks for loans that the log leaves out
+```
+
+`check` ends with an error if anything differs. It uses the same program as the log, so it finds a changed, invented or missing line, but not a mistake in the rule itself. For that there is the comparison with the Rust recorder [below](#the-other-commands).
+
 ## The other commands
 
 ```sh
 node --test eval/real-loans/real-loans.test.ts  # offline, nothing to install: also checks the figures on this page
+node --test eval/real-loans/log.test.ts         # offline: the public log, on made-up events
+node eval/real-loans/live.ts --hours 24         # judges the new loans of the last hours once, without the log
 node eval/real-loans/rebuild.ts <raw folder>    # raw records to requests.jsonl and supply-at-start.json, after npm ci in packages/web
 node eval/real-loans/callers.ts <raw folder>    # raw records to callers.csv, after npm ci in packages/census
 ```

@@ -23,7 +23,7 @@ test("the first page says who pressed the stop, where to try it, and what a pool
   const h = renderToStaticMarkup(<Home arg="" />);
   if (d?.run) {
     expect(h).toContain("No bot was running and nobody pressed a stop. The pool checked the price inside each loan.");
-    expect(h).toContain('<a href="#/door">try to rob the pool yourself</a>');
+    expect(h).toContain('<a href="#/rob">try to steal from it yourself</a>');
   }
   expect(h).toContain('<a href="#/door/open-pools">it stops less there</a>. Or it installs our emergency stop');
 });
