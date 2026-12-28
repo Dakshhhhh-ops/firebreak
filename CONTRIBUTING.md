@@ -18,7 +18,7 @@ Found a way to get money past the lock? Tell us in [issue 2](https://github.com/
 | `examples` | An app that borrows through the lock, and the settings of a new pool |
 | `experiments` | Earlier ideas. Tested on every push, not deployed, and not part of the lock |
 
-[docs/SPEC.md](docs/SPEC.md) has the full rules of the emergency stop, [docs/DOOR.md](docs/DOOR.md) those of the lock. [docs/VERIFICATION.md](docs/VERIFICATION.md) counts the tests.
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) says which rule is in which file. [docs/SPEC.md](docs/SPEC.md) has the full rules of the emergency stop, [docs/DOOR.md](docs/DOOR.md) those of the lock. [docs/VERIFICATION.md](docs/VERIFICATION.md) counts the tests.
 
 ## Test a change
 
