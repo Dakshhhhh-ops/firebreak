@@ -158,7 +158,8 @@ fn what_the_deployed_feed_hands_out() {
 }
 
 /// For one gap after another: what the feed hands out, how long a lie of every source has to last until the lock lends
-/// too much, and when an honest loan passes. Every lie shows twice the price.
+/// too much, and when an honest loan passes. Every lie shows twice the price. Minutes run from the first false price to
+/// the last one: 10 rounds are 45 minutes, 19 are 90, 20 are 95, 21 are 100.
 #[test]
 fn how_long_a_lie_needs_after_a_gap() {
     let history: u32 = std::env::var("BIG_HISTORY").unwrap().parse().unwrap();
@@ -181,9 +182,12 @@ fn how_long_a_lie_needs_after_a_gap() {
             std::vec![(10, 'S'), (5, 'T')]
         ),
     ];
-    for n in [
-        1, 2, 10, 19, 20, 100, 200, 235, 236, 245, 246, 250, 254, 255, 256, 300,
-    ] {
+    // One by one around the border at which the feed no longer finds an older price.
+    for n in [1, 2, 10, 19, 20, 100, 200]
+        .into_iter()
+        .chain(226..=256)
+        .chain([300])
+    {
         before.push((std::format!("{n} missing at the newest end"), gap(n)));
     }
     for (lies, silent) in [
@@ -339,6 +343,16 @@ fn one_gap(history: u32, name: &str, before: &[(usize, char)]) {
     };
     let minutes = (earlier + lies - 1) * 5;
     std::println!("GAP asks for {history}, {name}: feed gives {handed}. Honest loan at once: {at_once}, passes after {rounds} rounds. Lie: {lies} more false rounds, {minutes} minutes since its first price, then {now}. Memory in bytes and instructions, at once {at_first:?}, the most {:?}", cost.get());
+    // The rule that follows from the two contracts: with n rounds missing, a lie fills all 21 prices, or it is old enough
+    // that the last true price is more than 255 rounds back, and then the lock still asks for its earlier prices.
+    // The lock without the worst-price rule has no such rule.
+    if std::env::var("BIG_OLD_LOCK").is_err() {
+        if let [] | [(_, 'S')] = before {
+            let silent = before.first().map_or(0, |b| b.0);
+            let needs = (history as usize + 1).max(256usize.saturating_sub(silent));
+            assert_eq!(lies, needs.min(21), "{name}");
+        }
+    }
     if minutes < 95 {
         std::println!("GAP asks for {history}, {name}: PAYS BEFORE 95 MINUTES, after {minutes}");
     }

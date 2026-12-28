@@ -19,16 +19,18 @@ sweep() { BIG_HISTORY=$1 "${test[@]}" the_feed::how_long -- --nocapture; }
 built=${2:-}
 cd "$1"
 "${test[@]}" the_feed::what -- --nocapture
-sweep 9
+echo "NATIVE the lock with the worst-price rule"
 sweep 18
+sweep 9
 if [ "$built" ]; then
-  # Only built files cost what a real loan costs. The deployed engine and lock, then the same with the new lock.
+  # Only built files cost what a real loan costs. The deployed engine, with each of the two locks.
   sha256sum "$built/firebreak_door.wasm" deployments/wasm/firebreak_door.wasm
   mkdir both
   cp deployments/wasm/*.wasm both/
-  echo "BUILT the deployed lock"
-  FIREBREAK_WASM_DIR=$PWD/both sweep 18
   cp "$built/firebreak_door.wasm" both/
   echo "BUILT the lock with the worst-price rule"
   FIREBREAK_WASM_DIR=$PWD/both sweep 18
+  cp deployments/wasm/firebreak_door.wasm both/
+  echo "BUILT the lock without it"
+  BIG_OLD_LOCK=1 FIREBREAK_WASM_DIR=$PWD/both sweep 18
 fi
