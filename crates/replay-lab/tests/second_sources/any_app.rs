@@ -2,6 +2,7 @@
 //! The two sample vaults are the built file that is on testnet. Their feed is Reflector's for Stellar's own
 //! exchange, which knows a token by its address and counts in USDC. The second source is RedStone.
 use super::*;
+use soroban_sdk::vec;
 
 mod vault {
     soroban_sdk::contractimport!(file = "../../deployments/wasm/sample_vault.wasm");
@@ -86,9 +87,7 @@ impl Vaults {
         let amount = SECURITY * self.real / (2 * 10i128.pow(14)) * percent / 100;
         let answer = match vault.try_borrow(&who, &SECURITY, &amount) {
             Ok(done) => done.map(|()| 0).unwrap(),
-            Err(Ok(error)) => error as u32,
-            Err(Err(InvokeError::Contract(error))) => error,
-            Err(Err(other)) => panic!("{other:?}"),
+            Err(error) => error.unwrap().get_code(),
         };
         let paid = TokenClient::new(&self.e, &self.usdc).balance(&who);
         assert_eq!(paid, if answer == 0 { amount } else { 0 });
