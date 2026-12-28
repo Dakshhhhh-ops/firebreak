@@ -17,7 +17,7 @@ try {
   const menu = page.locator(".site-nav button");
   await menu.click();
   const routes = await page.locator("#all-pages a").evaluateAll(links => links.map(a => a.hash));
-  assert.equal(new Set(routes).size, 13);
+  assert.equal(new Set(routes).size, 15);
   const experiments = ["#/risk", "#/resilience"];
   // Reached from the page "Earlier versions", not from the menu.
   const older = ["#/stop", "#/live", "#/replay", "#/policy", "#/evidence"];

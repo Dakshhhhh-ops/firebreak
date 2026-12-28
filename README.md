@@ -32,7 +32,7 @@ In our test, with a complete price history, the lock held until every price had 
 The same attacks on an equal pool that only compares its two price sources were all paid.
 <!-- numbers:end -->
 
-**What is new:** a running Blend pool has [no place to add an outside check](https://github.com/blend-capital/blend-contracts-v2/blob/main/pool/src/pool/submit.rs) to its loans. Firebreak uses the pool's own minimum-collateral setting as a switch: out of reach, so the pool refuses every loan, and down and up again in one transaction for a loan that passes both checks.
+**What is new:** a running pool built with Blend has [no place to add an outside check](https://github.com/blend-capital/blend-contracts-v2/blob/main/pool/src/pool/submit.rs) to its loans. Firebreak uses the pool's own minimum-collateral setting as a switch. Set out of reach, it makes the pool refuse every loan. For a loan that passes both checks it goes down and up in one transaction.
 
 ## Who it is for
 
@@ -42,7 +42,7 @@ After February, Stellar's community fund [awarded another team](https://communit
 
 [Test your plan](https://firebreak-stellar.vercel.app/#/plan). [Open a test pool](https://firebreak-stellar.vercel.app/#/open), or play [bad prices](docs/TEST-YOUR-POOL.md) against a copy. [Every call](docs/NEW-POOL.md)
 
-Three lines on GitHub [check your pool's settings](docs/TEST-YOUR-POOL.md#check-it-on-every-pull-request) in every pull request, simulated. It turns red if one false price is enough. Nobody outside uses it yet.
+Three lines on GitHub [check your pool's settings](docs/TEST-YOUR-POOL.md#check-it-on-every-pull-request) in every pull request, simulated. Nobody outside uses it yet.
 
 If you lend, [the check page](https://firebreak-stellar.vercel.app/#/check) shows which of the 15 opened pools hold your money and how each checks a price.
 
@@ -92,7 +92,7 @@ From a terminal, with Node 22.18 or newer:
 ```sh
 git clone https://github.com/Dakshhhhh-ops/firebreak && cd firebreak
 bash scripts/try-worst-price.sh   # the full lie, with new wallets of your own
-bash scripts/verify.sh            # our records against the network: 1667 ok, 0 failed
+bash scripts/verify.sh            # our records against the network: 1716 ok, 0 failed
 ```
 
 ## What it can't do

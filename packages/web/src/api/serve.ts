@@ -1,4 +1,4 @@
-// What /api/verdict and /api/account share: the time limit, the headers and the cache.
+// What /api/verdict, /api/account and /api/price share: the time limit, the headers and the cache.
 import type { IncomingMessage, ServerResponse } from "node:http";
 
 export interface Answer { status: number; body: Record<string, unknown>; cache?: boolean; headers?: Record<string, string> }
