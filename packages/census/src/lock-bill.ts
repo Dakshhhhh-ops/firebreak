@@ -59,7 +59,7 @@ export function lockBillTable(c = json(COSTS) as LockCosts): string {
     row('Storage for the code', 'every year, for all pools together', xlm(b.storage), 'nothing, anyone can pay', dry),
     row('Storage for the settings', 'every year', xlm(b.data), 'nothing, anyone can pay', dry),
     row('Leave', 'once', xlm(r.leave.xlm), signed(r.leave), record), '',
-    `**In all: ${money(b.a_year)} a year and ${signed(b.in)} to put it in.** The first year is ${b.first.toFixed(0)} XLM and a later one ${b.later.toFixed(0)}. No bot is needed. One XLM was $${c.xlm_usd.toFixed(4)} on ${day}.`, '',
+    `**In all: ${money(b.a_year)} a year and ${signed(b.in)} to put it in.** The first year is ${b.first.toFixed(0)} XLM and a later one ${b.later.toFixed(0)}. The rows add up to more, because putting the code on mainnet already pays for its first ${Math.round((c.first_lifetime_ledgers * SECONDS_PER_LEDGER) / 86_400)} days of storage: in the first year only ${(b.storage * (1 - c.first_lifetime_ledgers / YEAR)).toFixed(1)} of the ${b.storage.toFixed(1)} XLM for the code come on top. No bot is needed. One XLM was $${c.xlm_usd.toFixed(4)} on ${day}.`, '',
     `**For a borrower,** the same loan of 10 test dollars cost ${b.loan.plain.xlm.toFixed(4)} XLM straight at the pool and ${b.loan.locked.xlm.toFixed(4)} XLM through the lock: ${b.loan.extra_xlm.toFixed(4)} XLM more, which is ${(b.loan.extra_usd * 100).toFixed(2)} US cents. ` +
     `It did ${million(b.loan.locked.instructions)} instructions instead of ${million(b.loan.plain.instructions)}, and mainnet allows 400 million. Both are one transaction with one signature, so the loan takes no longer.` +
     (c.same_prices ? ' Mainnet charges the same prices as the test network for computing, reading and writing.' : ''),

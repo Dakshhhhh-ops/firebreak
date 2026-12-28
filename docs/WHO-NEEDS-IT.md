@@ -1,12 +1,14 @@
 # Who needs it
 
-No pool uses Firebreak, and nobody has asked us for it. This page says how often a wrong price costs lenders their money, which pools on Stellar that concerns today, how to watch one, what the lock costs, and what nobody has said yes to.
+**First, whoever opens the next pool on Blend's code or BLNT's.** It can open with the whole lock. **Then the two pools that lend today,** BLNT Fixed and Fixed v2.1. There the lock fits with a small contract in between, for new loans only.
+
+No pool uses Firebreak, nobody has asked us for it, and neither of those two teams has agreed to anything. This page says how often a wrong price costs lenders their money, which pools on Stellar that concerns today, how to watch one, what the lock costs, and what nobody has said yes to.
 
 **In one minute, on 28 December 2026:**
 
-- Since 2020 wrong prices took $582.7 million from 57 lending protocols, in 62 cases, and $216.2 million came back. Calculated afterwards, our rule would have refused 16 of the 20 largest, if somebody had stored each price every five minutes.
-- Two of the 15 opened pools we found on Stellar, on Blend and its forks, lend today. They hold 88.1% of the money in all 15, and **the lock fits both, for new loans**. We tested that on copies, not on the pools: on [the test network](DOOR.md#costs-and-checks), and in [a rehearsal](REHEARSAL.md) with both pools' real settings. It repeated 842 real loans, and 836 ended as in reality. The hourly ceiling refused six. All signatures were simulated, and neither team had a part in it.
-- One command puts the new loans of those two pools through the lock's price rule, with no key. It would have refused none of the 842 loans from 17 to 27 December 2026.
+- Since 2020 wrong prices took $582.7 million from 57 lending protocols, in 62 cases, and $216.2 million came back. In hindsight our rule would have refused 16 of the 20 largest, if somebody had stored each price every five minutes. We didn't measure how many false alarms it would have given there.
+- Two of the 15 opened pools we found on Stellar, on Blend and its forks, lend today. They hold 88.1% of the money in all 15, and **the lock fits both, for new loans**. 99.5% of that money is in Fixed v2.1, and most of that is one position: one account holds 99.7% of the XLM there and owes 99.8% of the USDC debt. We tested that on copies, not on the pools: on [the test network](DOOR.md#costs-and-checks), and in [a rehearsal](REHEARSAL.md) with both pools' real settings. It repeated 842 real loans. 742 of them were repaid in the same transaction. Of the 100 that stayed open, the hourly ceiling of 5% refused six, five of 21 at BLNT Fixed. The other 836 ended as in reality. All signatures were simulated, and neither team had a part in it.
+- One command puts the new loans of those two pools through the lock's price rule, with no key. It would have refused none of those 842 loans, which are from 17 to 27 December 2026. It doesn't count the ceiling.
 - For a pool like Fixed v2.1 it would cost about 282 XLM a year and 8 transactions.
 - No owner has said yes, and it isn't ready for real money. An outside audit comes before that.
 
@@ -20,7 +22,7 @@ node eval/attacks-elsewhere/count.ts
 
 What that number is not:
 
-- We calculated it afterwards. Nothing of ours ran there.
+- We calculated it in hindsight. Nothing of ours ran there, and we didn't measure how often the rule would have stopped honest loans at those protocols.
 - It assumes that somebody had stored each price every five minutes. Outside Stellar that was not so.
 - Four of the 20 count against us. At Venus in May 2022 and at UwU Lend only a ceiling would have held money back. For Pando Rings and Loopscale we have no prices.
 - The 42 smaller cases rest on DefiLlama's public list. We checked only the 20 largest against other sources. Three cases are more than 60% of the money, and $216.2 million came back.
@@ -38,8 +40,8 @@ YieldBlox runs on Blend, a set of contracts for lending pools. We read the pools
 | Fixed v2.1 | **yes** | $107,051,948 | $23,913,140 | the lock, with a small contract in between | yes | **no** | 4 of 7 |
 | BLNT Fixed | **yes** | $532,511 | $316,271 | the lock, with a small contract in between | yes | **no** | not listed |
 | 3 of Precept | no | $6,288,000 | $2,747,304 | the lock, with a small contract in between | yes | **no** | not listed. This is no advice: they would first have to give up every right but the status, for good |
-| YieldBloxV2 | no | $113,386 | $35,220 | the lock alone | yes | yes | a vote, about 7 days |
-| Orbit, Forex, Etherfuse, YieldBlent, Spectra PTs | no | $241,615 | $12,525 | the lock alone | yes | yes | see the full table |
+| YieldBloxV2 | no | $113,386 | $35,220 | the lock alone | yes | yes | not listed |
+| Orbit, Forex, Etherfuse, YieldBlent, Spectra PTs | no | $241,615 | $12,525 | the lock alone | yes | yes | not listed |
 | Fixed V2 and 3 of Precept | no | $7,892,277 | $56,407 | none: new loans are off for good, or nobody can sign any more | - | - | - |
 <!-- pools:end -->
 
@@ -47,7 +49,7 @@ The lock needs an admin with every right. At the two pools that lend, the admin 
 
 **What it can't do there:** people already in debt can still take collateral out at a false price, because such an admin has no right that stops it. The full lock stops that. It fits new pools and the 6 open ones marked "alone", and none of those lends today.
 
-**New pools.** 10 of the 15 opened in 2026, 9 of them since 30 September, and two of those were replaced a day later. 8 of the 10 run a fork's own code, BLNT's or Precept's.
+**New pools.** 10 of the 15 opened in 2026, 9 of them since 30 September, and two of those were replaced a day later. 8 of the 10 run a fork's own code: 2 run BLNT's, and 6 run Precept's, where the whole lock doesn't fit.
 
 ## Check your own pool, or watch it
 

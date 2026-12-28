@@ -16,8 +16,7 @@ export interface FitFacts {
   admin_type: PoolRow['admin_type'];
   install_route: PoolRow['install_route'];
   admin_code: string | null; // the hash of a contract admin's code
-  signers: { signers: number; needed: number } | null; // who signs for the admin. null: a vote, nobody, or not read
-  vote_hours: number | null; // a governor's vote
+  signers: { signers: number; needed: number } | null; // how many sign for the admin. null: a vote, nobody, or not read
 }
 export interface Fit {
   lends: boolean | null; // whether anyone can borrow today. null: not read
@@ -30,10 +29,10 @@ export interface Fit {
 }
 
 export function factsOf(p: PoolRow): FitFacts {
-  const account = p.contract?.owner_control?.account ?? p.account, governor = p.contract?.owner_control?.governor ?? p.governor;
+  const account = p.contract?.owner_control?.account ?? p.account;
   return {
     status: p.status, wasm: p.wasm ?? null, admin_type: p.admin_type, install_route: p.install_route, admin_code: p.contract?.wasm ?? null,
-    signers: account ? signersNeeded(account) : null, vote_hours: governor?.approx_hours ?? null,
+    signers: account ? signersNeeded(account) : null,
   };
 }
 export const lockFit = (p: PoolRow): Fit => fitOf(factsOf(p));
@@ -72,10 +71,9 @@ export function fitOf(f: FitFacts): Fit {
 const NEW_LOANS = 'New loans. People already in debt can still take collateral out at a false price,';
 
 export const NOT_LISTED = "We don't list them for this pool.";
+/** Only for a pool like Fixed v2.1: Blend's own code, and an admin that can only set the status. Its number has long been in CLAIMS.md. */
 function signatures(f: FitFacts, code: PoolCode | null, role: Fit['role']): string {
-  if (role === 'nobody') return 'Nobody can sign.';
-  if (code !== 'Blend v2' || ANY_CALL.includes(f.admin_code!)) return NOT_LISTED;
-  if (f.vote_hours !== null) return `A vote of its governor, about ${Math.round(f.vote_hours)} hours.`;
+  if (code !== 'Blend v2' || role !== 'status') return NOT_LISTED;
   if (!f.signers) return "We couldn't tell.";
-  return f.signers.signers === 1 ? '1 signature.' : `${f.signers.needed} of ${f.signers.signers} signatures.`;
+  return `${f.signers.needed} of ${f.signers.signers} signatures.`;
 }

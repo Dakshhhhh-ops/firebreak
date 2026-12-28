@@ -2,13 +2,13 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { CensusResult } from '../src/census.ts';
-import { BLNT_STATUS_ADMIN, fitOf, lockFit, type Fit, type FitFacts } from '../src/fit.ts';
+import { BLNT_STATUS_ADMIN, NOT_LISTED, fitOf, lockFit, type Fit, type FitFacts } from '../src/fit.ts';
 import { BLEND_POOL_WASM, POOL_CODES } from '../src/lock.ts';
 import { STATUS_ADMIN_WASM } from '../src/pool.ts';
 
 const hashOf = (code: string) => Object.keys(POOL_CODES).find((k) => POOL_CODES[k] === code)!;
 const facts = (f: Partial<FitFacts>): FitFacts => ({
-  status: 0, wasm: BLEND_POOL_WASM, admin_type: 'account', install_route: 'admin-key', admin_code: null, signers: { signers: 7, needed: 4 }, vote_hours: null, ...f,
+  status: 0, wasm: BLEND_POOL_WASM, admin_type: 'account', install_route: 'admin-key', admin_code: null, signers: { signers: 7, needed: 4 }, ...f,
 });
 const lock = (f: Partial<FitFacts>) => fitOf(facts(f)).lock;
 const statusAdmin = { admin_type: 'contract', install_route: 'status-admin-ownership', admin_code: STATUS_ADMIN_WASM } as const;
@@ -37,23 +37,22 @@ describe('which lock fits', () => {
     expect(fitOf(facts({ status: null })).lends).toBeNull();
   });
 
-  it('counts signatures only on Blend\'s own code', () => {
+  it('counts signatures only at a pool like Fixed v2.1', () => {
     const signatures = (f: Partial<FitFacts>) => fitOf(facts(f)).signatures;
-    expect([signatures({}), signatures({ signers: { signers: 1, needed: 1 } }), signatures({ install_route: 'governor-vote', signers: null, vote_hours: 168 }), signatures({ signers: null }), signatures({ install_route: 'none' })])
-      .toEqual(['4 of 7 signatures.', '1 signature.', 'A vote of its governor, about 168 hours.', "We couldn't tell.", 'Nobody can sign.']);
-    for (const f of [blnt, precept, { wasm: hashOf('BLNT V3') }]) expect(signatures(f)).toBe("We don't list them for this pool.");
+    expect([signatures(statusAdmin), signatures({ ...statusAdmin, signers: null })]).toEqual(['4 of 7 signatures.', "We couldn't tell."]);
+    for (const f of [{}, { install_route: 'governor-vote', signers: null }, { install_route: 'none' }, blnt, precept, { wasm: hashOf('BLNT V3') }] as const) expect(signatures(f)).toBe("We don't list them for this pool.");
   });
 
   it('gives the page the same answers from a pool as it was read on 24 Dec 2026', () => {
     const census = JSON.parse(readFileSync(join(import.meta.dirname, '..', 'snapshots', 'census-2026-12-24.json'), 'utf8')) as CensusResult;
     const answers = Object.fromEntries(census.pools.slice(0, 6).map((p) => { const f: Fit = lockFit({ ...p, wasm: BLEND_POOL_WASM }); return [p.name, [f.lends, f.lock, f.signatures]]; }));
     expect(answers).toEqual({
-      FixedV2: [false, 'none', 'Nobody can sign.'],
+      FixedV2: [false, 'none', NOT_LISTED],
       'FixedV2.1': [true, 'door+switch', '4 of 7 signatures.'],
-      YieldBloxV2: [false, 'door', 'A vote of its governor, about 168 hours.'],
-      Orbit: [false, 'door', '2 of 3 signatures.'],
-      Forex: [false, 'door', '1 signature.'],
-      Etherfuse: [false, 'door', '1 signature.'],
+      YieldBloxV2: [false, 'door', NOT_LISTED],
+      Orbit: [false, 'door', NOT_LISTED],
+      Forex: [false, 'door', NOT_LISTED],
+      Etherfuse: [false, 'door', NOT_LISTED],
     });
   });
 });
