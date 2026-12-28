@@ -32,7 +32,7 @@ Real transactions with test money, each linked in the two reports below. How muc
 - **The lock has a price.** While one source was old or false it also refused honest loans that the pools alone paid.
 - **The lock has a limit.** If every price source lies, it held in our test, with a complete price history, until every price had been false for 95 minutes. It can give way sooner when a price has been missing for long, or right after a real, hard price move. Then only its limit per hour is left. In pool A that limit was higher than the loan, so it changed nothing.
 
-Full reports: [pool A](../examples/pool-test/one-source.report.md), on Blend v2, and [pool B](../examples/pool-test/majority.report.md), on our own copy of BLNT V3's code. Neither is a real team's pool, and no team has agreed to anything.
+Full reports: [pool A](https://github.com/Dakshhhhh-ops/firebreak/blob/ab98881398de95210327efcbdd7dbcca0dccd8ae/examples/pool-test/one-source.report.md), on Blend v2, and [pool B](https://github.com/Dakshhhhh-ops/firebreak/blob/ab98881398de95210327efcbdd7dbcca0dccd8ae/examples/pool-test/majority.report.md), on our own copy of BLNT V3's code. Neither is a real team's pool, and no team has agreed to anything.
 
 ## Now with your numbers
 

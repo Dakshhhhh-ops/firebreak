@@ -11,6 +11,7 @@ On Stellar's test network, with new wallets and no key of ours.
 | [try-worst-price.sh](try-worst-price.sh) | Every price source of two equal pools lies at once. One pool has the current lock, the other the earlier lock |
 | [try-door.sh](try-door.sh) | February's attack in five ways on two equal pools, one with the lock |
 | [new-pool.ts](new-pool.ts) | Opens a new Blend pool with the lock in charge. `--plan` lists the calls for the main network and sends nothing |
+| [testnet-feeds.ts](testnet-feeds.ts) | Which price feeds of others on the test network the price check for any app could use. Offline from `eval/testnet-feeds.json`; `read` reads them again and sends nothing |
 | [pool-test.ts](pool-test.ts) | Tests a pool that you plan: what it does when its price stops, is old, falls or lies |
 | [ten-users.ts](ten-users.ts) | Ten simulated users in one pool with the lock |
 | [try-twins.sh](try-twins.sh) | February's attack on two equal pools, one with the emergency stop |

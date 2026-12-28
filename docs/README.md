@@ -62,4 +62,5 @@ The earlier lock compared the newest price with the ones before it and with a se
 | Who runs the bot, and what if it fails? | [OPERATIONS.md](OPERATIONS.md), [RESILIENCE.md](RESILIENCE.md) |
 | I lend in Fixed v2.1. Can I get a warning? | [ALERTS.md](ALERTS.md) |
 | Which rule is in which file? | [ARCHITECTURE.md](ARCHITECTURE.md) |
+| Where are the older records and the long versions? | [EARLIER.md](EARLIER.md) |
 | I want to work on the code | [CONTRIBUTING.md](../CONTRIBUTING.md), and for [the contracts](handoff/contracts.md), [the bot](handoff/bot.md) and [the test network](handoff/chain-tools.md) |

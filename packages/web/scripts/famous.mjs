@@ -1,9 +1,8 @@
 // For the page "Famous thefts, run again": the 20 cases of eval/attacks-elsewhere with every price that the rule was asked about there, and LUNA's crash.
 import { decide } from "../src/lib/decide.ts";
 import { cases, loansOf } from "../../../eval/attacks-elsewhere/count.ts";
-import { loansThen, LENT, pricesOf } from "../../../eval/attacks-elsewhere/quiet.ts";
+import { loansThen, LENT, pricesOf, quiet } from "../../../eval/attacks-elsewhere/quiet.ts";
 import { existsSync, readFileSync } from "node:fs";
-import { gunzipSync } from "node:zlib";
 
 const STEP = 300, ROUNDS = 20, dir = new URL("../../../eval/attacks-elsewhere/", import.meta.url), raw = (id) => JSON.parse(readFileSync(new URL(`prices/${id}.json`, dir), "utf8"));
 /** LUNA fell by more than nine tenths on every exchange, and Venus's own price source followed until it stopped. Every false alarm there falls on these days. */
@@ -20,7 +19,7 @@ function asks(id) {
 }
 
 export function famous(policy) {
-  const { from } = JSON.parse(gunzipSync(readFileSync(new URL(`quiet/${CRASH}.json.gz`, dir))).toString()), first = Math.ceil((CRASH_FROM - from) / STEP) - (ROUNDS - 1);
+  const { from } = quiet[CRASH], first = Math.ceil((CRASH_FROM - from) / STEP) - (ROUNDS - 1);
   return {
     policy,
     cases: cases.checked.map((c) => {
