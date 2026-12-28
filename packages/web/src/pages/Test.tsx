@@ -50,7 +50,7 @@ export const record = (r: Run) => { if (r.tries) finish("test", short(r)); };
 export function Test({ arg }: { arg: string }) {
   // "#/test/123-10000" is the run with the seed 123 and 10,000 tries.
   const [askedSeed, askedTries] = arg.split("-"), { run, files } = useRun();
-  const [seed, setSeed] = useState(() => String(askedSeed ? number(askedSeed, 2 ** 32 - 1, 1) : run?.seed ?? crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000));
+  const [seed, setSeed] = useState(() => String(askedSeed ? number(askedSeed, 2 ** 32 - 1, 1) : run?.seed ?? Math.floor(Math.random() * 1_000_000)));
   const [tries, setTries] = useState(() => String(askedTries ? number(askedTries, MOST, FIRST) : run?.limit ?? FIRST));
   const busy = !!run && run.stage !== "over";
   const start = async () => {
