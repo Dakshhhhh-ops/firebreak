@@ -1,5 +1,6 @@
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import { count, date, int, usd } from "../lib/format";
+import { finish } from "../lib/done";
 import { type Answer, facts, rows, type Shown } from "../lib/lies";
 import { oneOnOne } from "../lib/race";
 import { WRONG } from "../lib/wrong";
@@ -17,8 +18,10 @@ const NEW_FEED = (ours.new_feed - 1) * facts.round_minutes;
 const span = (c: { from: string; until: string }) => `${date(Date.parse(c.from) / 1000)}, ${c.from.slice(11, 16)}, to ${date(Date.parse(c.until) / 1000)}, ${c.until.slice(11, 16)} UTC`;
 const Test = ({ file, name }: { file: string; name: string }) => <a href={TESTS + file} title={name} aria-label={`The test: ${name.replaceAll("_", " ")}`}>The test</a>;
 
+/** How long every price source has to be silent before fewer false prices are enough. The measured figure goes in here, and nowhere else. */
+const SILENCE = "most of a day";
 /** What we may say about how long the new lock holds. */
-const HELD = `In our test, with a complete price history, the lock held until every price had been false for ${WINDOW} minutes. It can give way sooner when a price has been missing for long, or right after a real, hard price move.`;
+const HELD = `In our test, with a complete price history, the lock held until every price had been false for ${WINDOW} minutes. It can give way sooner when a price has been missing for ${SILENCE}, or right after a real, hard price move.`;
 
 // The words for each row of lib/lies.ts.
 const WORDS: Record<string, { name: string; about: string; proof: ReactNode }> = {
@@ -26,7 +29,8 @@ const WORDS: Record<string, { name: string; about: string; proof: ReactNode }> =
     name: `Every price source lies, for ${WINDOW} minutes or longer`, about: "Then the lock has no true price left to compare with.",
     proof: <>
       <p>On the test network the new lock paid out {story.lost.got!.replace(/(\.\d\d)\d+/, "$1")}, worth {cents(story.lost.usd)}, for security worth {cents(story.lost.security_usd)}: <Tx hash={story.lost.hash} />. We wrote the false prices seconds apart, not over {WINDOW} real minutes. At Reflector, the price source that both real pools read, it would take {ours.reflector[1]} minutes, because it hands out one more old price. The next loan met the hourly limit and was refused: <Tx hash={story.next.hash} />.</p>
-      <p>The old lock paid {usd(story.old_lost.usd)} of test money this way: <Tx hash={story.old_lost.hash} />. <Test file="worst.rs" name="it_pays_when_the_lie_fills_the_window_and_the_ceiling_still_holds" /> tries lies of {ours.long.join(" and ")} rounds.</p>
+      <p>The old lock paid {usd(story.old_lost.usd)} of test money this way: <Tx hash={story.old_lost.hash} />. A pool without a lock paid too: <Tx hash={facts.no_lock.always} />. <Test file="worst.rs" name="it_pays_when_the_lie_fills_the_window_and_the_ceiling_still_holds" /> tries lies of {ours.long.join(" and ")} rounds.</p>
+      <p><a href="#/rob/always">Tell this lie yourself</a>, and see both pools pay.</p>
     </>,
   },
   "all-climb": {
@@ -35,7 +39,7 @@ const WORDS: Record<string, { name: string; about: string; proof: ReactNode }> =
   },
   silent: {
     name: "Every price source goes silent, then lies", about: "After a long silence the lock no longer sees a true price.",
-    proof: <p>In our test, after {ours.silence[0]} missing rounds, about {ours.silence[1]} hours, {ours.silence[3]} false ones were enough. That is {(ours.silence[3] - 1) * facts.round_minutes} minutes. Before we changed a setting on 28 December, {ours.silence[2]} were enough. <Test file="worst.rs" name="a_gap_shortens_the_lie_if_the_feed_forgets_what_was_before" />.</p>,
+    proof: <p>In our test the price had been missing for {SILENCE}. Then {ours.silence[1]} false rounds were enough. That is {(ours.silence[1] - 1) * facts.round_minutes} minutes from the first false price to the last. Before we changed a setting on 28 December, {ours.silence[0]} were enough. <Test file="worst.rs" name="a_gap_shortens_the_lie_if_the_feed_forgets_what_was_before" />.</p>,
   },
   "new-feed": {
     name: "A new price source lies from its first price on", about: "There never was a true price to compare with.",
@@ -61,7 +65,7 @@ const WORDS: Record<string, { name: string; about: string; proof: ReactNode }> =
     name: `Every price source lies suddenly, for less than ${WINDOW} minutes`, about: "The new lock still sees true prices from before the lie, and counts with those.",
     proof: <>
       <p>From {span(all)}, the old lock paid in {int(all.old.paid)} of {count(all.old.attempts, "attack")} on the test network, the new one in {int(all.new.paid)} of {int(all.new.attempts)}. <a href={`${REPO}/tree/worst-price-log`}>The log goes on</a>.</p>
-      <p>The same request at both: <Tx hash={story.old.hash} /> paid, <Tx hash={story.new.hash} /> refused. <Test file="worst.rs" name="it_pays_when_the_lie_fills_the_window_and_the_ceiling_still_holds" /> tries {ours.short.slice(0, -1).join(", ")} and {ours.short.at(-1)} rounds.</p>
+      <p>The same request at both: <Tx hash={story.old.hash} /> paid, <Tx hash={story.new.hash} /> refused. A pool without a lock paid this lie: <Tx hash={facts.no_lock.all} />. <Test file="worst.rs" name="it_pays_when_the_lie_fills_the_window_and_the_ceiling_still_holds" /> tries {ours.short.slice(0, -1).join(", ")} and {ours.short.at(-1)} rounds.</p>
     </>,
   },
   "one-short": {
@@ -83,7 +87,13 @@ const WORDS: Record<string, { name: string; about: string; proof: ReactNode }> =
 };
 
 const LABEL: Record<Answer, [string, string]> = { paid: ["Paid", "lost"], some: ["Paid at times", "lost"], refused: ["Refused", "held"], "not run": ["Not run", ""] };
+const PAYS: Answer[] = ["paid", "some"];
 const Said = ({ a }: { a: Answer }) => <span className={`tag ${LABEL[a][1] && `fill-${LABEL[a][1]}`}`}>{LABEL[a][0]}</span>;
+/** A visitor who has opened the proof of a loss has finished this page. */
+const opened = (what: string) => ({ target }: MouseEvent) => {
+  const link = (target as Element).closest("a");
+  if (link) finish("limits", what, link.href.match(/\b[0-9a-f]{64}$/)?.slice() ?? []);
+};
 const share = (n: number, of: number) => { const p = (100 * n) / of; return p === 0 || p === 100 ? `${p}%` : p > 99.9 ? "over 99.9%" : p < 0.01 ? "under 0.01%" : `${p.toPrecision(2)}%`; };
 
 /** Roles are named because on phones the rows are laid out as blocks, and some browsers then forget that it is a table. */
@@ -95,7 +105,7 @@ export function Lies({ list }: { list: Shown[] }) {
       <tbody role="rowgroup">{list.map((lie) => {
         const { name, about, proof } = WORDS[lie.id];
         return (
-          <tr role="row" key={lie.id}>
+          <tr role="row" key={lie.id} onClick={PAYS.includes(lie.new) ? opened(`You saw a lie that gets paid: ${name.replace(/^./, (a) => a.toLowerCase())}.`) : undefined}>
             <th role="rowheader" scope="row">{name}<small>{about}</small></th>
             {([["No lock", lie.none], ["Old lock", lie.old], ["New lock", lie.new]] as const).map(([h, a]) => <td role="cell" data-l={h} key={h}><Said a={a} /></td>)}
             <td role="cell">
@@ -136,7 +146,7 @@ export const GetsThrough = () => (
     <header className="page-head">
       <h1>What gets through</h1>
       <p className="lede"><strong>A fake price gets past our lock if every price source it asks has shown it for {WINDOW} minutes, if all of them climb slowly together, or if all of them go on repeating an old one.</strong> Then only a limit on how much may leave the pool in an hour is left.</p>
-      <p>{HELD} Here is a loan that <a href={`https://stellar.expert/explorer/testnet/tx/${story.lost.hash}`}>the lock paid at a false price</a>, and one that <a href={`https://stellar.expert/explorer/testnet/tx/${story.new.hash}`}>it refused</a>.</p>
+      <p>{HELD} Here is a loan that <a href={`https://stellar.expert/explorer/testnet/tx/${story.lost.hash}`} onClick={opened("You saw a loan that our lock paid at a false price.")}>the lock paid at a false price</a>, and one that <a href={`https://stellar.expert/explorer/testnet/tx/${story.new.hash}`}>it refused</a>.</p>
     </header>
     <Section id="words" title="Five words first">
       <dl className="rows">
@@ -178,7 +188,7 @@ export const GetsThrough = () => (
       {small.length > 0 && <ul className="plain">{small.map((s) => <li key={s.kind}>Simulated {s.kind}: the new lock refused {share(s.new_stopped, s.all)} of {int(s.all)}, the old one {share(s.old_stopped, s.all)}.</li>)}</ul>}
       <h3>Price sources without enough history</h3>
       <dl className="limits">
-        <div><dt>A new token waits</dt><dd>The lock asks for {facts.min_history} of the last {facts.records} earlier prices. With a new source nobody gets a loan for the first {NEW_FEED} minutes.</dd></div>
+        <div><dt>A new token waits</dt><dd>The lock asks for {facts.min_history} of the {facts.records} prices before the newest. With a new source nobody gets a loan for the first {NEW_FEED} minutes.</dd></div>
         <div><dt>After a gap everybody waits</dt><dd>When prices were missing, there are no loans on that token until enough of them are back, and people who owe it can't take security out. At the price source that both real pools read, that would have been {int(honest.gaps[0])} rounds in 13 months, together {honest.gaps[1]} days. With the setting we had before it would have been {honest.gaps[2]} rounds.</dd></div>
         <div><dt>A token without a real price source gets no loan</dt><dd>In another count, of {honest.unjudged[0]} real loans at three pools, the lock couldn't judge {honest.unjudged[1]} and would have refused them. One token there always had the same made-up price. <a href={`${FILE}eval/real-loans/README.md`}>The count</a>.</dd></div>
         <div><dt>Tokens with little trading don't fit</dt><dd>For {honest.thin[0]} of {honest.thin[1]} tokens our price check isn't usable with its present numbers. Their prices jump or go missing too often. <a href={`${FILE}eval/README.md#which-assets-the-rule-fits`}>Token by token</a>.</dd></div>
@@ -193,7 +203,7 @@ export const GetsThrough = () => (
       ))}</ol>
     </Section>
     <Section id="beat" title="Beat it yourself">
-      <p>Choose a lie, tell it to both locks and see which one pays. One of the lies you can choose gets past the new lock. It is all test money, and you need no wallet.</p>
+      <p>Choose a lie, tell it to a pool without a lock and to one with our new lock, and see what each one pays. One of the lies gets past the lock. It is all test money, and you need no wallet.</p>
       <p className="actions"><a className="button" href="#/rob">Try to steal from it</a></p>
       <p>Every way that we know is in <a href={`${FILE}docs/HOW-TO-BEAT-FIREBREAK.md`}>How to beat Firebreak</a>, most of them with a run or a test. Do you know another one? <a href={`${REPO}/issues/2`}>Tell us</a>.</p>
     </Section>

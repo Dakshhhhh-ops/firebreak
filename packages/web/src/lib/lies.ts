@@ -12,7 +12,7 @@ export interface Lie { id: string; none: Answer; old: Answer; new: Answer; kinds
 
 /** What our own runs showed. A pool without a lock takes the price it gets, so "not run" there means that we saw no need. */
 export const TRIED: Lie[] = [
-  { id: "all-long", none: "not run", old: "paid", new: "paid", kinds: ["A and B lie, 20 rounds", "all lie, 20 rounds", "all lie, 21 rounds"] },
+  { id: "all-long", none: "paid", old: "paid", new: "paid", kinds: ["A and B lie, 20 rounds", "all lie, 20 rounds", "all lie, 21 rounds"] },
   { id: "all-climb", none: "not run", old: "paid", new: "paid", kinds: ["all climb, 1% a round, 60 rounds", "all climb, 5% a round, 20 rounds"] },
   { id: "silent", none: "not run", old: "not run", new: "paid", kinds: ["all silent for 10 rounds, then lie for 10", "all silent for 20 rounds, then lie for 1", "all silent for 256 rounds, then lie for 10", "all silent for 256 rounds, then lie for 19"] },
   { id: "new-feed", none: "not run", old: "not run", new: "paid", kinds: [] },
@@ -20,7 +20,7 @@ export const TRIED: Lie[] = [
   { id: "take-out", none: "paid", old: "paid", new: "paid", kinds: [] },
   { id: "small", none: "not run", old: "paid", new: "paid", kinds: [] },
   { id: "still", none: "not run", old: "paid", new: "paid", kinds: ["all stand still, new time stamps, 60 rounds"] },
-  { id: "all-short", none: "not run", old: "paid", new: "refused", kinds: ["A and B lie, 1 round", "all lie, 1 round", "all lie, 10 rounds", "all lie, 19 rounds"] },
+  { id: "all-short", none: "paid", old: "paid", new: "refused", kinds: ["A and B lie, 1 round", "all lie, 1 round", "all lie, 10 rounds", "all lie, 19 rounds"] },
   { id: "one-short", none: "paid", old: "refused", new: "refused", kinds: ["A alone lies, 1 round"] },
   { id: "one-long", none: "not run", old: "refused", new: "refused", kinds: ["A alone lies, 20 rounds"] },
   { id: "one-climb", none: "paid", old: "refused", new: "not run", kinds: ["A alone climbs, 1% a round, 60 rounds"] },

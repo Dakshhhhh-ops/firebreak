@@ -22,6 +22,9 @@ export function getsThrough(text, json) {
   const step = (what, which) => need(which, `the step "${what}"`);
   const at = (pool, prices, answer) => step(`${pool}, ${prices}, ${answer}`, story.story.steps.find((s) => s.pool === pool && s.prices === prices && s.answer === answer && s.tx.call === "submit" && (s.attack || prices !== "every source suddenly false")));
   const tx = ({ got, usd, tx: { hash } }) => ({ got: got ?? null, usd, hash });
+  // Runs of the page where visitors play the thief. Its first pool has no lock, though the file calls it "present".
+  const runs = file("deployments/testnet-visitor-runs.json");
+  const open = (lie) => step(`a pool without a lock pays, ${lie}`, runs[lie].run.loans.present.verdict === "lent" && runs[lie].run.loans.present.hash);
   const lost = at("new", "the whole window false", "Done");
   const allFalse = before.findIndex((s) => s.step.startsWith("The bad price stays"));
   const out = attacks.ways.find((w) => w.way === "collateral_out"), worst = "docs/WORST-PRICE.md";
@@ -37,13 +40,14 @@ export function getsThrough(text, json) {
       held: tx(step("all rounds of one source false", before.slice(allFalse).find((s) => s.answer === "Refused: Abnormal"))),
       old_lost: tx(step("A LOSS", before.find((s) => s.step.startsWith("A LOSS")))),
     },
+    no_lock: { always: open("always"), all: open("all") },
     test: {
       short: says(worst, /\| (\d+), (\d+) or (\d+) rounds \|/), long: [...says(worst, /\| \*\*(\d+) rounds, \d+ minutes/), ...says(worst, /\| (\d+) rounds \| \$/)],
       // At Reflector, whose feed hands out one more price: false rounds, and minutes after the first.
       reflector: says(worst, /it takes (\d+) there, (\d+) minutes after the first/),
       climb: says(worst, /at ([\d.]+)% a round, a loan is worth more than its collateral after (\d+) rounds instead of (\d+)/),
-      // False rounds that are enough at a new source. Then: rounds missing before the lie, about how many hours, and the false rounds that are enough if the lock asks for 9 earlier prices, and for 18.
-      new_feed: says(worst, /Nothing, the feed is new \| \| \*\*\d+\*\* \| (\d+) \|/)[0], silence: says(worst, /\| (\d+), about (\d+) hours \| \*\*(\d+)\*\* \| (\d+) \|/),
+      // False rounds that are enough at a new source. Then, after a long silence: the false rounds that are enough if the lock asks for 9 earlier prices, and for 18.
+      new_feed: says(worst, /Nothing, the feed is new \| \| \*\*\d+\*\* \| (\d+) \|/)[0], silence: says(worst, /\| \d+, about \d+ hours \| \*\*(\d+)\*\* \| (\d+) \|/),
       // Tokens, what they still get, and what would be right.
       old_price: says(worst, /Then (\d+) tokens still get \$(\d+), as at the deployed door\. \$(\d+) would be right/),
       // Only the feed climbs: the pool without the lock, and the one with it.
