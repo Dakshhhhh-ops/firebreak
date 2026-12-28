@@ -4,7 +4,7 @@ Firebreak checks the price before a lending pool pays out a loan. It runs on Ste
 
 ## Three minutes in your browser
 
-No wallet and no install. Everybody shares the same test pools, so a page may wait for its turn. On 28 December, 01:31 UTC, we sent [ten simulated visitors](docs/TEN-VISITORS.md) to this site at the same moment, and each got a true result at the first press. If a step still stops halfway, press the button again.
+No wallet and no install. Everybody shares the same test pools, so a page may wait for its turn. On 28 December, 01:31 UTC, we sent [ten simulated visitors](docs/TEN-VISITORS.md) to this site at the same moment, and each got a true result at the first press. They are browser programs that we run on Linux, not real phones. If a step still stops halfway, press the button again.
 
 | | Do this | What you see | What it shows |
 |---|---|---|---|

@@ -1,6 +1,6 @@
 # Ten simulated visitors at the same moment
 
-Several people may open [the site](https://firebreak-stellar.vercel.app) in the same hour and attack the same two test pools. So we send ten simulated visitors at once and look at what each of them gets. They are programs that we run, in real browsers on GitHub's machines. This is a test of the site. It doesn't show that anybody wants it.
+Several people may open [the site](https://firebreak-stellar.vercel.app) in the same hour and attack the same two test pools. So we send ten simulated visitors at once and look at what each of them gets. They are programs that we run, on browser engines on GitHub's Linux machines. The phones are screen sizes and settings, not real phones. This is a test of the site. It doesn't show that anybody wants it.
 
 ## What came out
 
