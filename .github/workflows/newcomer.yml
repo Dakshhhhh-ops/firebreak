@@ -5,7 +5,6 @@ name: newcomer
 # Test network only. No key and no secret: the site makes two throwaway keys, as for every visitor.
 on:
   workflow_dispatch:
-  workflow_call: # for the trial on a side branch
   schedule:
     - cron: "52 * * * *"
 permissions: {}
