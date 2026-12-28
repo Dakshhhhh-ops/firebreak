@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { finish } from "../lib/done";
 import { count, int } from "../lib/format";
 import { REPO } from "../lib/numbers";
-import { examine, getList, type Noticed, type Planted, TRIES } from "../test/planted";
+import { examine, getList, type Noticed, type Planted, TRIES } from "../lab/planted";
 
 const SEED = 1, REAL = "real";
 
@@ -47,7 +47,7 @@ export function BreakIt() {
       </form>
       <div role="status">{busy ? <p>Running the tests against it.</p> : seen && <Found p={pick} r={seen} />}</div>
       {busy && <progress max={TRIES} value={busy.tries} aria-label="Tests run against it" />}
-      <p className="muted">There are 14 kinds of test here, with random loans, prices and people. They run in turn, up to {int(TRIES)} times. This is a smaller set than our tests in the terminal. <a href={`${REPO}/blob/main/packages/web/src/test/checks.ts`}>Read the tests</a></p>
+      <p className="muted">There are 14 kinds of test here, with random loans, prices and people. They run in turn, up to {int(TRIES)} times. This is a smaller set than our tests in the terminal. <a href={`${REPO}/blob/main/packages/web/src/lab/checks.ts`}>Read the tests</a></p>
     </section>
   );
 }

@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import { compute } from "../../../../eval/attacks-elsewhere/count.ts";
 import { loansThen, LENT, pricesOf, refusals } from "../../../../eval/attacks-elsewhere/quiet.ts";
-import { CONTRACTS } from "../test/settings";
+import { CONTRACTS } from "../lab/settings";
 import { byContract } from "./famous-contract";
 import { type Ask, calculated, crashOf, DATA, lineOf, roundsOf, sumUp } from "./famous";
 

@@ -6,13 +6,13 @@ import { Story } from "./pages/Story";
 import "./story.css";
 
 const pages: Record<string, { name: string; title: string; experiment?: true; Page: ComponentType<{ arg: string }> }> = {
-  overview: { name: "Overview", title: "Firebreak: checks the price before the money leaves", Page: Story },
-  run: { name: "Run it yourself", title: "Run it yourself", Page: lazy(() => import("./pages/Run").then((m) => ({ default: () => <m.Run stops={stops} more={more} /> }))) },
+  overview: { name: "Overview", title: "Firebreak: checks the price before money moves", Page: Story },
+  run: { name: "Try it", title: "Run it yourself", Page: lazy(() => import("./pages/Run").then((m) => ({ default: () => <m.Run stops={stops} more={more} /> }))) },
   rob: { name: "Try to steal", title: "Try to steal from it", Page: lazy(() => import("./pages/Rob").then((m) => ({ default: m.Rob }))) },
   famous: { name: "Famous thefts", title: "Famous thefts, run again", Page: lazy(() => import("./pages/Famous").then((m) => ({ default: m.Famous }))) },
   open: { name: "Open your own pool", title: "Open your own pool", Page: lazy(() => import("./pages/Own").then((m) => ({ default: m.Own }))) },
   door: { name: "How it works", title: "How the lock works", Page: lazy(() => import("./pages/Door").then((m) => ({ default: m.Door }))) },
-  check: { name: "Use it", title: "Test or check a pool", Page: lazy(() => import("./pages/Check").then((m) => ({ default: m.Check }))) },
+  check: { name: "Check a pool", title: "Test or check a pool", Page: lazy(() => import("./pages/Check").then((m) => ({ default: m.Check }))) },
   plan: { name: "Plan a pool", title: "Plan a pool", Page: lazy(() => import("./pages/Plan").then((m) => ({ default: ({ arg }: { arg: string }) => <m.Plan key={arg} arg={arg} /> }))) },
   price: { name: "Check a price", title: "Is the price your app reads fit to use now?", Page: lazy(() => import("./pages/Price").then((m) => ({ default: m.Price }))) },
   app: { name: "For any app", title: "The price check for any app", Page: lazy(() => import("./pages/AnyApp").then((m) => ({ default: m.AnyApp }))) },
@@ -24,23 +24,17 @@ const pages: Record<string, { name: string; title: string; experiment?: true; Pa
   replay: { name: "Replay", title: "YieldBlox replay", Page: lazy(() => import("./pages/Home").then(m => ({ default: m.Home }))) },
   policy: { name: "Policy", title: "Try a policy", Page: lazy(() => import("./pages/Policy").then((m) => ({ default: m.Policy }))) },
   evidence: { name: "Evidence", title: "Evidence", Page: lazy(() => import("./pages/Evidence").then((m) => ({ default: m.Evidence }))) },
-  limits: { name: "What gets through", title: "What gets through", Page: lazy(() => import("./pages/GetsThrough").then((m) => ({ default: m.GetsThrough }))) },
+  limits: { name: "Limits", title: "What gets through", Page: lazy(() => import("./pages/GetsThrough").then((m) => ({ default: m.GetsThrough }))) },
   earlier: { name: "Earlier versions", title: "Earlier versions", Page: lazy(() => import("./pages/Earlier").then((m) => ({ default: () => <m.Earlier pages={OLDER.map((k) => [k, pages[k].name])} /> }))) },
-  // Nothing links to these two. Their addresses stay, for old links.
+  archive: { name: "Archive", title: "Archive", Page: lazy(() => import("./pages/Archive").then((m) => ({ default: () => <m.Archive names={Object.fromEntries(Object.entries(pages).map(([k, p]) => [k, p.name]))} /> }))) },
   risk: { name: "Risk", title: "Market risk", experiment: true, Page: lazy(() => import("./experiments/Risk").then((m) => ({ default: m.Risk }))) },
   resilience: { name: "Resilience Lab", title: "Resilience Lab", experiment: true, Page: lazy(() => import("./experiments/Resilience").then((m) => ({ default: m.Resilience }))) },
 };
 const stops = stopsOn(Object.keys(pages)), more = moreOn(Object.keys(pages));
-/** Five questions of a newcomer. All other pages are in the menu. */
-const NAV = ["run", "door", "limits", "proof", "check"];
-const GROUPS: [name: string, pages: string[]][] = [
-  ["The lock", ["overview", "run", "plan", "open", "rob", "copy", "door", "limits"]],
-  ["Also usable alone", ["check", "price", "app"]],
-  ["Behind it", ["proof", "test", "famous", "earlier"]],
-];
-const MENU = GROUPS.flatMap(([, keys]) => keys);
+/** The menu. Every other page is on the page "Archive". */
+const NAV = ["run", "price", "proof", "limits", "archive"];
 /** What belongs to our first try, the emergency stop. The page "Earlier versions" links to it. */
-const OLDER = Object.keys(pages).filter((k) => !MENU.includes(k) && !pages[k].experiment);
+const OLDER = ["stop", "live", "replay", "policy", "evidence"];
 const decode = (s: string) => {
   try { return decodeURIComponent(s); } catch { return s; }
 };
@@ -117,14 +111,14 @@ export function App() {
         <nav className="site-nav" aria-label="Pages">
           {NAV.map(link)}
           <button ref={toggle} aria-expanded={menu} aria-controls="all-pages" onClick={e => { setMenu(!menu); e.currentTarget.focus(); /* Safari doesn't, and then Escape wouldn't get here */ }}>
-            <span className="desktop-label">More</span><span className="phone-label">Menu</span>
+            Menu
             <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="m3 6 5 5 5-5" stroke="currentColor" strokeWidth="1.6" fill="none"/></svg>
           </button>
           <div id="all-pages" hidden={!menu}>
-            {menu && GROUPS.map(([name, keys]) => <div key={name} role="group" aria-label={name}><p aria-hidden="true">{name}</p>{keys.map(link)}</div>)}
+            {menu && ["overview", ...NAV].map(link)}
           </div>
         </nav>
-        <a className="pool-link" aria-current={key === "run" ? "page" : undefined} href="#/run">Run it yourself</a>
+        <a className="pool-link" aria-current={key === "run" ? "page" : undefined} href="#/run">Try it</a>
       </header>
       <main className={key==="overview" || key==="stop" ? "showcase" : undefined} ref={main} tabIndex={-1}>
         {experiment && <p className="missing"><strong>An experiment. Not deployed, and not part of the lock.</strong></p>}

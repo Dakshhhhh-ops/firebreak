@@ -4,20 +4,21 @@ import type { Call, Landed, Signed } from "./ownnet";
 
 // A small stand-in for the test network. Every transaction takes five seconds, like a ledger. It keeps the rules that matter for the order: what has to be there first, and one transaction at a time for each key.
 const net = vi.hoisted(() => {
-  class Refused extends Error { constructor(readonly code: number) { super(`Engine words for ${code}`); } }
   const start = () => ({
     sent: [] as string[], did: new Set<string>(), landed: new Map<string, unknown>(), busy: new Set<string>(), payers: new Set<string>(), exists: new Set<string>(), faucet: 0, n: 0,
-    /** `lose`: this call never lands, once. `off`: nothing answers. `poor`: the faucet doesn't answer. */
-    lose: "", off: false, poor: false, most: 0,
+    /** `lose`: this call never lands, once. `off`: nothing answers. `poor`: the faucet doesn't answer. `broke`: the lender has no dollars left. */
+    lose: "", off: false, poor: false, broke: false, most: 0,
     a: 1.057, b: 1.057, always: false, installed: false, out: false, status: 6, cash: 0, supplied: 0, owed: 0, used: 0, cap: 0,
   });
+  /** The page's own class, new after each reload. */
+  const Refused = null as unknown as typeof import("./errors").Refused;
   return { Refused, start, s: start(), POOL: "CCZ54UAM6RWFZ7U42KQVP5HYJNJSAZDH2ANHWVLF5G45BNK7JUFFUR4K" };
 });
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const FIRST: Record<string, string[]> = { set_reserve: ["queue_set_reserve"], install: ["propose_admin", "lock"], set_rule: ["set_policy", "lock"], stage: ["allow_staging"], deposit: ["deploy", "join_pool"], set_status: ["install"], update_status: ["set_status", "deposit", "set_rule"] };
 
 vi.mock("./chain", async (actual) => ({
-  ...await actual<typeof import("./chain")>(), Refused: net.Refused,
+  ...await actual<typeof import("./chain")>(),
   exists: async (a: string) => { if (net.s.off) throw new TypeError("Failed to fetch"); return net.s.exists.has(a); },
   fund: async (a: string) => { await sleep(5000); if (net.s.poor) throw new Error("Stellar's faucet, which gives out the test money, doesn't answer right now. That has nothing to do with our lock. Try again in a minute."); net.s.faucet++; net.s.exists.add(a); return "f".repeat(64); },
   movedTo: (_: string, __: string, events: bigint[]) => events.reduce((a, b) => a + b, 0n),
@@ -72,10 +73,10 @@ vi.mock("./ownnet", async (actual) => {
         return {};
       });
       const [first, second] = c.args as unknown as { amount: bigint; request_type: number }[], direct = c.on === net.POOL, n = Number((second ?? first).amount) / 1e7;
-      if (first.request_type === 0) return later("lend", from.publicKey(), note, () => { s.cash += n; s.supplied += n; return {}; });
+      if (first.request_type === 0) return later("lend", from.publicKey(), note, () => { if (s.broke) throw new net.Refused(10, own.shared!.contracts.usdc); s.cash += n; s.supplied += n; return {}; });
       if (first.request_type === 5) return later("repay", from.publicKey(), note, () => { s.cash += s.owed; s.owed = 0; return {}; });
       const lie = s.a > 2 || s.b > 2, pay = () => { s.cash -= n; s.owed += n; s.used += n; return pays(n); };
-      const no = (code: number) => { if (!given) throw new net.Refused(code); return { ok: false, code, value: undefined }; };
+      const no = (code: number) => { if (!given) throw new net.Refused(code, c.on); return { ok: false, code, value: undefined }; };
       const answer = () => direct ? (s.installed ? no(1224) : lie && s.a < 2 ? no(1205) : pay()) : s.a !== s.b ? { value: ["Refused", "X", 2] } : s.used + n > s.cap ? no(2) : lie && !s.always ? no(8) : pay();
       return later(`${direct ? "pool" : "lock"} ${Math.round(n)}`, from.publicKey(), note, answer);
     },
@@ -86,7 +87,7 @@ vi.mock("./ownnet", async (actual) => {
 type OwnModule = typeof import("./own");
 let own: OwnModule, places: ReturnType<OwnModule["places"]> | undefined;
 let store: Record<string, string> = {};
-const visit = async () => { vi.resetModules(); own = await import("./own"); own.subscribe(() => { const o = own.current().own; if (o) places = own.places(o); }); return own; };
+const visit = async () => { vi.resetModules(); own = await import("./own"); net.Refused = (await import("./errors")).Refused; own.subscribe(() => { const o = own.current().own; if (o) places = own.places(o); }); return own; };
 /** Runs the clock until `job` is over. */
 async function until<T>(job: Promise<T>): Promise<T> { let over = false; void job.finally(() => { over = true; }); while (!over) await vi.advanceTimersByTimeAsync(100); return job; }
 
@@ -228,4 +229,11 @@ test("a browser that keeps nothing says so, and forgetting deletes every key", a
   expect(own.current()).toMatchObject({ kept: false, own: { opened: true } });
   own.forget();
   expect(own.current().own).toBeNull();
+});
+
+test("a token's error is told in the token's words", async () => {
+  await until(own.open(START));
+  net.s.broke = true;
+  await until(own.act("lend"));
+  expect(own.current().trouble).toMatch(/The token refused: the balance is too low/);
 });

@@ -1,12 +1,13 @@
 // From the network's own format to entries.ts. For the build, and for reading the pool's books from the network.
 import { Address, type xdr } from "@stellar/stellar-sdk";
+import { hex } from "../lib/helpers.ts";
 import type { Entry, Plain } from "./entries.ts";
 
 // The SDK's classes differ by kind, and `type` says which one it is.
 const inner = (x: any): any => (x instanceof Uint8Array || typeof x === "string" ? x : inner(x.value ?? x.bytes));
 const list = (x: any): any[] => x?.value ?? x ?? [];
 const text = (x: any) => { const v = inner(x); return typeof v === "string" ? v : new TextDecoder().decode(v); };
-export const hex = (x: any) => Array.from(inner(x) as Uint8Array, (b) => b.toString(16).padStart(2, "0")).join("");
+const hexOf = (x: any) => hex(inner(x));
 
 export function plain(v: any): Plain {
   switch (v.type) {
@@ -18,7 +19,7 @@ export function plain(v: any): Plain {
     case "scvU128": return ["u128", String((BigInt(v.u128.hi) << 64n) + BigInt(v.u128.lo))];
     case "scvSymbol": return ["symbol", text(v.sym)];
     case "scvString": return ["string", text(v.str)];
-    case "scvBytes": return ["bytes", hex(v.bytes)];
+    case "scvBytes": return ["bytes", hexOf(v.bytes)];
     case "scvAddress": return ["address", Address.fromScAddress(v.address).toString()];
     case "scvVec": return ["vec", list(v.vec).map(plain)];
     case "scvMap": return ["map", list(v.map).map((x) => [plain(x.key), plain(x.val)])];
@@ -32,5 +33,5 @@ export function entriesOf(d: xdr.LedgerEntryData): { code: string | null; entrie
   const c = (d as any).contractData, id = contractOf(d)!;
   if (c.key.type !== "scvLedgerKeyContractInstance") return { code: null, entries: [[id, c.durability.value, plain(c.key), plain(c.val)]] };
   const { executable, storage } = c.val.instance;
-  return { code: executable.type === "contractExecutableWasm" ? hex(executable.wasmHash) : null, entries: list(storage).map((x) => [id, 2, plain(x.key), plain(x.val)]) };
+  return { code: executable.type === "contractExecutableWasm" ? hexOf(executable.wasmHash) : null, entries: list(storage).map((x) => [id, 2, plain(x.key), plain(x.val)]) };
 }

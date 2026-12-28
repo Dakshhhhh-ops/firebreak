@@ -19,6 +19,7 @@ const tools = {
   risk: ["XLM market risk", "M3 20h18M5 16v-4m5 4V8m5 8v-6m5 6V4"],
   evidence: ["Evidence", "M3 7l9-4 9 4-9 4zM3 12l9 4 9-4M3 17l9 4 9-4"],
   earlier: ["Earlier versions", "M4 6v5h5M4.6 11a8 8 0 1 1-.4 4M12 8v5l3 2"],
+  archive: ["Archive", "M3 5h18v4H3zM5 9v11h14V9M10 13h4"],
   limits: ["What gets through", "M12 3L2 20h20zM12 10v4m0 3v.1"],
 };
 

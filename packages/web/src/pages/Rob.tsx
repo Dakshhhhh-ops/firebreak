@@ -9,6 +9,7 @@ import { throwawayKey } from "../lib/chain";
 import { finish, going } from "../lib/done";
 import { asPair, HELD, NINE, type Lock, type Pair, sides, worstStory } from "../lib/door";
 import { dateTime, xlm } from "../lib/format";
+import { sleep } from "../lib/helpers";
 import { KEYS, type Lie, moneyEarly, rob, type Run } from "../lib/rob";
 import { linkTo, stopsOn } from "../lib/tour";
 import { ContractLink, Tx } from "../ui";
@@ -31,9 +32,11 @@ const SIDES: Lock[] = ["present", "new"], names = pair && sides(pair);
 
 /** One finished try, in dollars. */
 export interface Try { lie: Lie; got: Record<Lock, number> }
+/** How one lie of "Play it all for me" ended. A lock without a clear answer is missing in `got`: that counts neither as refused nor as paid. */
+export interface End { lie: Lie; got: Partial<Record<Lock, number>> }
 /** `playing`: "Play it all for me" is running, also in the pause between its two lies. */
 /** `played`: what the two lies of "Play it all for me" came to. */
-interface Visit { lie: Lie; run: Run | null; since: number; tries: Try[]; playing?: boolean; played?: Try[] }
+interface Visit { lie: Lie; run: Run | null; since: number; tries: Try[]; playing?: boolean; played?: End[] }
 /** Outlives the page: whoever looks elsewhere in the middle of a run finds it here again, and the score too. Gone on reload. */
 let visit: Visit = { lie: "all", run: null, since: 0, tries: [] };
 const watching = new Set<() => void>();
@@ -41,7 +44,7 @@ const set = (news: Partial<Visit>) => { visit = { ...visit, ...news }; going("ro
 const subscribe = (f: () => void) => { watching.add(f); return () => { watching.delete(f); }; };
 const running = ({ run }: Visit) => !!run && run.stage !== "over", isBusy = (v: Visit) => !!v.playing || running(v);
 
-async function press(d: Pair) {
+async function press(d: Pair, limit?: number) {
   if (running(visit)) return;
   const { lie } = visit;
   set({ run: { stage: "money" }, since: Date.now(), played: undefined });
@@ -52,23 +55,24 @@ async function press(d: Pair) {
     set({ run, ...(mine && { tries: [...visit.tries, mine] }) });
     const step = mine && stepOf(mine);
     if (step) finish(...step, SIDES.flatMap((lock) => run.loans![lock]!.hash ?? []));
-  });
+  }, limit);
 }
 /** Milliseconds to read the first result, before the second lie starts. */
 const READ = 8_000;
-/** The lie that the lock refuses, with an honest loan after it, and then the one that beats it. A first run that went wrong ends it, so that the visitor sees why. */
+/** Milliseconds after which each of its two lies is over, with or without an answer. So the last box is there after 188 seconds at most. */
+const EACH = 90_000;
+/** The lie that the lock refuses, with an honest loan after it, and then the one that beats it. The second one runs whatever came of the first, and the box at the end says what each came to. */
 export async function playAll(first = pair, second = always, wait = READ) {
   if (!first || !second || isBusy(visit)) return;
-  const before = visit.tries.length;
-  set({ playing: true, lie: "all", run: null });
-  await press(first);
-  if (!visit.run?.trouble) {
-    await new Promise((r) => setTimeout(r, wait));
-    set({ lie: "always", run: null });
-    await press(second);
+  const played: End[] = [];
+  set({ playing: true, played: undefined });
+  for (const [d, lie] of [[first, "all"], [second, "always"]] as const) {
+    if (played.length) await sleep(wait);
+    set({ lie, run: null });
+    await press(d, EACH);
+    played.push({ lie, got: Object.fromEntries(Object.entries(visit.run?.loans ?? {}).filter(([, l]) => l.verdict !== "unclear").map(([lock, l]) => [lock, inDollars(d, l.got)])) });
   }
-  const played = visit.tries.slice(before);
-  set({ playing: false, played: played.length === 2 ? played : undefined });
+  set({ playing: false, played });
 }
 /** What a try counts for on the page "Run it yourself". Somebody who got nothing out of our lock has not beaten it. */
 export function stepOf({ lie, got: { present, new: ours } }: Try): [step: string, result: string] | null {
@@ -128,9 +132,9 @@ export function Rob({ arg = "" }: { arg?: string }) {
           <div className="actions">
             <button className="primary" aria-disabled={busy} onClick={start}>{busy ? "Running…" : !run ? "Try to steal" : run.trouble ? "Try again" : "Do it again"}</button>
             {always && <button disabled={busy} onClick={() => void playAll()}>Play it all for me</button>}
-            <span className="muted">{v.playing ? `Playing ${lie === "all" ? "1 of 2: a sudden lie. Then the lie that beats our lock" : "2 of 2: the lie that beats our lock"}.` : "One press, about 30 seconds. All of it, one to three minutes."}</span>
+            <span className="muted">{v.playing ? `Playing ${lie === "all" ? "1 of 2: a sudden lie. Then the lie that beats our lock" : "2 of 2: the lie that beats our lock"}.` : "One press, about 30 seconds. All of it, normally about a minute, at most about three."}</span>
           </div>
-          <div ref={stage}>{v.played && !busy && lie === "always" && run && <Played tries={v.played} />}<Scene d={d} lie={lie} run={run} /></div>
+          <div ref={stage}>{v.played && !busy && lie === "always" && run && <Played tries={v.played} again={() => void playAll()} />}<Scene d={d} lie={lie} run={run} /></div>
           {run && !busy && <div className="actions"><button onClick={another}>Try another lie</button></div>}
         </> : <Recorded />}
       </section>
@@ -151,12 +155,14 @@ export function Rob({ arg = "" }: { arg?: string }) {
 /** From the table in docs/WORST-PRICE.md: every source has shown 100 times the price for 95 minutes. PlayAll.test.tsx compares them. */
 export const CEILING = { without: "$6,749", with: "$499" };
 /** The end of "Play it all for me": both results in one line, and where to go from there. */
-export function Played({ tries }: { tries: Try[] }) {
-  const [sudden, always] = tries.map((t) => (t.got.new ? `our lock paid you ${dollars(t.got.new)}` : "our lock refused")), next = stopsOn(["proof"])[0];
+export function Played({ tries, again }: { tries: End[]; again?: () => void }) {
+  const ours = tries.map((t) => t.got.new), unclear = tries.some((t) => t.got.new === undefined || t.got.present === undefined);
+  const [sudden, always] = ours.map((got) => (got === undefined ? "we got no clear answer from our lock, which counts neither as refused nor as paid" : got ? `our lock paid you ${dollars(got)}` : "our lock refused")), beaten = !!ours[1], next = stopsOn(["proof"])[0];
   return (
     <div className="answer-box">
-      <p><strong>Your two lies.</strong> When both sources suddenly lied, {sudden}. When they had lied all along, {always}.{tries[1].got.new > 0 && " That lie beats our lock."}</p>
-      {tries[1].got.new > 0 && <p>What is left then is the limit on what may leave in an hour. <strong>In an earlier test of ours, not in this run,</strong> a lie like that got {CEILING.without} for security worth $100, and {CEILING.with} with a limit of $500 an hour. Over many hours that adds up. <a href="https://github.com/Dakshhhhh-ops/firebreak/blob/main/docs/WORST-PRICE.md#what-it-stops">The test</a></p>}
+      <p><strong>Your two lies.</strong> When both sources suddenly lied, {sudden}. When they had lied all along, {always}.{beaten && " That lie beats our lock."}</p>
+      {unclear && <p>{ours.includes(undefined) ? "" : "The pool without a lock gave no clear answer. "}The test network didn't answer in time, or another visitor got in the way. {again && <button onClick={again}>Play it all again</button>}</p>}
+      {beaten && <p>What is left then is the limit on what may leave in an hour. <strong>In an earlier test of ours, not in this run,</strong> a lie like that got {CEILING.without} for security worth $100, and {CEILING.with} with a limit of $500 an hour. Over many hours that adds up. <a href="https://github.com/Dakshhhhh-ops/firebreak/blob/main/docs/WORST-PRICE.md#what-it-stops">The test</a></p>}
       <a className="button" href={linkTo(next)}>Next: {next.name}</a>
     </div>
   );
@@ -200,7 +206,7 @@ export function Scene({ d, lie, run }: { d: Pair; lie: Lie; run: Run | null }) {
   const small = xlm(Number(d.small_loan) / 1e7), { normal, bad } = d.prices, side = sides(d);
   const see = (hash: string | null, what: string) => hash && <a className="see" href={`https://stellar.expert/explorer/testnet/tx/${hash}`} target="_blank" rel="noreferrer" aria-label={`See it on Stellar: ${what}`}>See it on Stellar</a>;
   const row = (cell: (lock: Lock) => ReactNode, name?: string) => <tr className={name}>{SIDES.map((lock) => <td key={lock}>{cell(lock)}</td>)}</tr>;
-  const wait = (what: "loans" | "honest") => <span className={run?.stage === what ? "muted now" : "muted"}>{run?.stage === what ? "Asking…" : run?.stage === "over" ? (what === "honest" && run.skipped ? "Didn't run" : "Not asked") : "Not asked yet"}</span>;
+  const wait = (what: "loans" | "honest") => <span className={run?.stage === what ? "muted now" : "muted"}>{run?.stage === what ? "Asking…" : run?.stage === "over" ? (what === "honest" && run.skipped ? "Didn't run" : what === "loans" && run.jump ? "No clear answer" : "Not asked") : "Not asked yet"}</span>;
   const links = (hashes?: string[]) => hashes?.map((h) => <Fragment key={h}> <Tx hash={h} /></Fragment>);
   const told = (lock: Lock): Told => { const loan = run?.loans?.[lock]; return !run ? "idle" : !loan ? (run.stage === "loans" ? "asking" : "idle") : loan.got ? "paid" : loan.verdict === "refused" ? "refused" : "unclear"; };
   /** What the pool holds, as we read it: before the lie, and after the loans. */
@@ -243,6 +249,7 @@ export function Scene({ d, lie, run }: { d: Pair; lie: Lie; run: Run | null }) {
         </tbody>
       </table>
       <OwnSteps d={d} lie={lie} run={run} />
+      {run?.unfilled && <p className="muted" role="status">Your result stands, but we could not put money back into the pool that paid you. {run.unfilled}</p>}
       {over && lie === "always" && run.loans?.new?.verdict === "lent" && <Why />}
       <p className="muted">The coins are a drawing and not to scale. The numbers are read from Stellar. For each loan you leave {tokens(d).toFixed(2)} {d.asset.code}, a test token worth {dollars(worth(d))}. At the false price it counts as {dollars(tokens(d) * bad)}, enough for {xlm(Number(d.loans[0].amount) / 1e7)}, worth {dollars(d.loans[0].usd)}.</p>
     </>

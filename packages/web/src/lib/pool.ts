@@ -1,6 +1,7 @@
 // One pool's live state, read from testnet without a wallet.
 import type { Check, Incident } from "../../../sdk/src/firebreak";
 import { addr, simulate, stellarAsset, u32 } from "./chain";
+import { sleep } from "./helpers";
 
 interface PolicyOnChain { feed: string; feed_asset: [string, string]; records: number; min_history: number; max_dev_bps: number; max_age: bigint; refs: unknown[]; require_ref: boolean; level: number; min_hold_ledgers: number; normal_rounds: number; band_bps: number }
 export interface State { ledger: number; status: number; mode: number | null; policy: PolicyOnChain | null; verdict: Check | null; lastTs: number | null; decimals: number; open: Incident | null; incidents: Incident[]; count: number }
@@ -9,7 +10,7 @@ export interface State { ledger: number; status: number; mode: number | null; po
 export const SHOWN = 5;
 
 /** One failed read says little on a public network, so it asks a second time before it gives up. */
-export const readState = (...at: [pool: string, engine: string, asset: string]) => read(...at).catch(() => new Promise((r) => setTimeout(r, 1500)).then(() => read(...at)));
+export const readState = (...at: [pool: string, engine: string, asset: string]) => read(...at).catch(() => sleep(1500).then(() => read(...at)));
 async function read(pool: string, engine: string, asset: string): Promise<State> {
   const key = [addr(pool), addr(asset)];
   const [cfg, mode, policy, n, open] = await Promise.all([

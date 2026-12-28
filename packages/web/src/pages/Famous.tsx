@@ -6,8 +6,8 @@ import type { Question } from "../lib/famous-contract";
 import { clock, count, date, int, pct, price as plain } from "../lib/format";
 import { REPO } from "../lib/numbers";
 import { PageHead } from "../PageHead";
-import { gotCodes, words } from "../test/run";
-import { CONTRACTS } from "../test/settings";
+import { gotCodes, words } from "../lab/run";
+import { CONTRACTS } from "../lab/settings";
 import { ContractLink, Missing } from "../ui";
 import "./famous.css";
 

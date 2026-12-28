@@ -1,6 +1,6 @@
 // The stand-in network of the page "Run our tests", with two more of the network's functions. The price contract and the admin contract of
 // the copied pool ask for them. Only the copy loads this file.
-import { Host, HostError, Obj, u32v, type V } from "../test/host.ts";
+import { Host, HostError, Obj, u32v, type V } from "../lab/host.ts";
 
 /** For so many ledgers the network keeps an entry at most. */
 export const MAX_TTL = 3_110_400;

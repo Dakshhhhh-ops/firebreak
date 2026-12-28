@@ -1,14 +1,14 @@
-// Writes down what the stand-in for Stellar's network (packages/web/src/test/host.ts) does, for a comparison with Stellar's own host:
+// Writes down what the stand-in for Stellar's network (packages/web/src/lab/host.ts) does, for a comparison with Stellar's own host:
 // every transaction, what it answered, and a hash of everything that the contracts hold afterwards.
 //   node scripts/browser-tests/cases.ts <attacks|checks|big> <seed> <from> <to> [lines of eval/big-tests' draw]   one case a line
 // The first line sets the pools up. scripts/browser-tests/host reads the lines and does the same on Stellar's host.
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { attempt } from '../../packages/web/src/test/attack.ts';
-import { check, largestLoan } from '../../packages/web/src/test/checks.ts';
-import { Host, HostError, keyOf, kind, name, type Native, type Obj, type V, address, sym, tagOf, u32v, vec } from '../../packages/web/src/test/host.ts';
-import { BORROW, BRING, ID, type Round, THIEF, type Token, UNIT, World } from '../../packages/web/src/test/world.ts';
-import { CONTRACTS, SETTINGS } from '../../packages/web/src/test/settings.ts';
+import { attempt } from '../../packages/web/src/lab/attack.ts';
+import { check, largestLoan } from '../../packages/web/src/lab/checks.ts';
+import { Host, HostError, keyOf, kind, name, type Native, type Obj, type V, address, sym, tagOf, u32v, vec } from '../../packages/web/src/lab/host.ts';
+import { BORROW, BRING, ID, type Round, THIEF, type Token, UNIT, World } from '../../packages/web/src/lab/world.ts';
+import { CONTRACTS, SETTINGS } from '../../packages/web/src/lab/settings.ts';
 
 type Step = unknown[];
 /** A value with its type, for the other side to read. */
