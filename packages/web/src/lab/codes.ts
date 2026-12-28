@@ -1,11 +1,11 @@
 // Gets the deployed contract files from Stellar's test network and checks each one's SHA-256 here, before anything runs.
 import { type ContractName, CONTRACTS } from "./settings.ts";
+import { hex } from "../lib/helpers.ts";
 
 export const RPC = "https://soroban-testnet.stellar.org";
 /** `copy`: the network didn't answer, so this is our copy of the file. Its hash has to be the same. */
 export interface Got { bytes: Uint8Array<ArrayBuffer>; sha256: string; from: "network" | "copy" }
 const NAMES = Object.keys(CONTRACTS) as ContractName[];
-const hex = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
 const sha = async (b: Uint8Array<ArrayBuffer>) => hex(new Uint8Array(await crypto.subtle.digest("SHA-256", b)));
 
 /** The key of a contract file in the ledger: "contract code" (7) and its hash. */

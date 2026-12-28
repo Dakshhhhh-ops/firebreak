@@ -3,11 +3,11 @@ import { nativeToScVal, xdr } from "@stellar/stellar-sdk";
 import { addr, type Chain } from "../../../census/src/chain";
 import { type EvidenceInput, evidenceBytes } from "../../../sdk/src/evidence";
 import type { Incident } from "../../../sdk/src/firebreak";
+import { hex } from "./helpers";
 
 export interface EvidenceResult { result: "match" | "differs" | "gone"; why?: string; rounds?: EvidenceInput["rounds"] }
 type Policy = EvidenceInput["policy"] & { feed: string; feed_asset: ["Stellar" | "Other", string]; refs: unknown[] };
 
-const hex = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
 const symbol = (s: string) => xdr.ScVal.scvSymbol(s);
 const assetVal = ([kind, id]: Policy["feed_asset"]) => xdr.ScVal.scvVec([symbol(kind), kind === "Stellar" ? addr(id) : symbol(id)]);
 /** The rule reads at most this many rounds. */

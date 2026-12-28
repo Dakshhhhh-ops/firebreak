@@ -8,7 +8,7 @@ import { rob, type Run } from "./rob";
 
 const net = vi.hoisted(() => {
   class Refused extends Error { constructor(readonly code: number) { super(`words for ${code}`); } }
-  type Answer = { ok: boolean; code: number | null; value?: unknown };
+  type Answer = { ok: boolean; code: number | null; by?: string | null; value?: unknown };
   /** `loan` is what a pool answers, `bad` what the feeds say, `calls` everything that was sent or asked. */
   const start = () => ({ loan: (_c: string, _big: boolean): Answer => ({ ok: false, code: null }), bad: { A: false, B: false } as Record<string, boolean>, at: 0, stage: true, has: 20, ledgersBehind: 0, asked: 0, calls: [] as unknown[][], memos: new Set<unknown>(), throws: null as { e: unknown } | null });
   return { Refused, s: start(), start };
@@ -50,27 +50,28 @@ async function visit(lie: "one" | "all" | "always" = "one") {
   await done;
   return { run, seconds: (Date.now() - start) / 1000 };
 }
-const refused = (why: number) => ({ ok: true, code: null, value: ["Refused", "X", why] });
-const failed = (code: number | null) => ({ ok: false, code });
+const refused = (why: number) => ({ ok: true, code: null, by: null, value: ["Refused", "X", why] });
+/** `by` is the contract that reported the error: a pool, a lock or a token. */
+const failed = (code: number | null, by: string | null = null) => ({ ok: false, code, by });
 
 test("each answer that is no proof has its own words", async () => {
   const said = async (answer: ReturnType<typeof net.start>["loan"]) => { net.s = net.start(); net.s.loan = answer; return (await visit()).run.trouble; };
   const both = (a: ReturnType<typeof failed>) => said(() => a);
   const no = "The pool with our first lock did not lend, but not because of the false price: ";
   expect(await both(failed(null))).toBe(`${no}the request failed on its way, probably because another visitor had changed the price.`);
-  expect(await both(failed(1205))).toBe(`${no}the price was normal again by then, so the security was worth too little. Another visitor had set it back.`);
-  expect(await both(failed(2))).toBe(`${no}only so much may leave this pool in an hour, and other visitors have used that up. It can take up to two hours until it lends again.`);
-  expect(await both(failed(10))).toBe(`${no}your key has no fake money left. Load this page again to get a new one.`);
-  expect(await both(failed(13))).toBe(`${no}the token that is left as security could not be bought.`);
-  expect(await both(failed(8))).toBe(`${no}another visitor had made the second source lie too.`);
-  expect(await both(failed(77))).toBe(`${no}it answered "contract #77".`);
+  expect(await both(failed(1205, "O"))).toBe(`${no}the price was normal again by then, so the security was worth too little. Another visitor had set it back.`);
+  expect(await both(failed(2, "P"))).toBe(`${no}only so much may leave this pool in an hour, and other visitors have used that up. It can take up to two hours until it lends again.`);
+  expect(await both(failed(10, "U"))).toBe(`${no}your key has no fake money left. Load this page again to get a new one.`);
+  expect(await both(failed(13, "X"))).toBe(`${no}the token that is left as security could not be bought.`);
+  expect(await both(failed(8, "P"))).toBe(`${no}another visitor had made the second source lie too.`);
+  expect(await both(failed(77, "O"))).toBe(`${no}Unknown reason: error 77 from the pool.`);
   expect(await both(refused(1))).toBe(`${no}the pool's owners have set no rule for this token.`);
   expect(await both(refused(3))).toBe(`${no}the price was missing or too old.`);
   expect(await both(refused(4))).toBe(`${no}the second price source had no fresh price.`);
   expect(await both(refused(5))).toBe(`${no}the pool read another price than the one that was checked.`);
   expect(await both(refused(6))).toBe(`${no}the part that judges prices didn't answer.`);
   // Only today's lock's answer is no proof.
-  expect(await said((c) => (c === "Q" ? failed(2) : refused(2)))).toMatch(/^The pool with today's lock did not lend, but/);
+  expect(await said((c) => (c === "Q" ? failed(2, "Q") : refused(2)))).toMatch(/^The pool with today's lock did not lend, but/);
   // The big loans were refused as they should be, and the honest ones as well.
   expect(await said(() => refused(2))).toBe("Your honest loan was not paid: another visitor had just changed one of the two prices.");
 });

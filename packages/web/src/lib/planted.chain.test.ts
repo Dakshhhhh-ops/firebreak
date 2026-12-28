@@ -41,6 +41,12 @@ beforeEach(async () => {
 });
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.useRealTimers(); });
 
+/** What the network says when `by` fails with this number. */
+const errorOf = (code: number, by = POOL) => xdr.DiagnosticEvent.fromJson({
+  in_successful_contract_call: false,
+  event: { ext: "v0", contract_id: by, type: "diagnostic", body: { v0: { topics: [{ symbol: "error" }, { error: { contract: code } }], data: { string: "failing with contract error" } } } },
+} as never);
+
 /** A clock of its own, so that waiting takes no time. */
 async function timed<T>(run: () => Promise<T>) {
   vi.useFakeTimers({ now: 0 });
@@ -67,7 +73,7 @@ const signedBy = (tx: Transaction, key: string) => tx.signatures.length === 1 &&
 test("the wallet is asked for the visitor's own request, on testnet, and exactly that is sent", async () => {
   const requests = [{ address: TOKEN, amount: 10n ** 20n, request_type: 2 }, { address: POOL, amount: 5n, request_type: 4 }];
   const r = await page.submit(WHO, POOL, "submit", page.blendRequests(WHO, requests), say);
-  expect(r).toEqual({ hash: "abc", ok: true, code: null, value: 7, inner: [], events: ["paid", "lent"] });
+  expect(r).toEqual({ hash: "abc", ok: true, code: null, by: null, value: 7, inner: [], events: ["paid", "lent"] });
   expect(kit.init.mock.calls).toEqual([[{ modules: ["the wallets"], network: "the kit's name for testnet" }]]);
   expect(kit.signTransaction).toHaveBeenCalledTimes(1);
   expect(kit.signTransaction.mock.calls[0][1]).toEqual({ networkPassphrase: Networks.TESTNET, address: WHO });
@@ -121,12 +127,11 @@ test("connecting gives the address that the visitor picked", async () => {
 // ---- a refusal is not a success
 
 test("a failed transaction is not ok, and its error is named", async () => {
-  const event = (code: number) => ({ toJson: () => ({ event: { body: { v0: { topics: [{ symbol: "error" }, { error: { contract: code } }] } } } }) });
-  const refused = event(1206), outcome = async (r: object) => { node.pollTransaction.mockResolvedValue({ ledger: 1, events: EVENTS, ...r }); return page.submit(WHO, POOL, "submit", [], say); };
-  expect(await outcome({ status: "FAILED", returnValue: seven, diagnosticEventsXdr: [refused] })).toEqual({ hash: "abc", ok: false, code: 1206, value: undefined, inner: [refused], events: [] });
-  expect(await outcome({ status: "FAILED", diagnosticEventsXdr: [] })).toEqual({ hash: "abc", ok: false, code: null, value: undefined, inner: [], events: [] });
-  expect(await outcome({ status: "FAILED" })).toEqual({ hash: "abc", ok: false, code: null, value: undefined, inner: [], events: [] });
-  expect(await outcome({ status: "SUCCESS", diagnosticEventsXdr: [refused] })).toEqual({ hash: "abc", ok: true, code: null, value: undefined, inner: [refused], events: ["paid", "lent"] });
+  const refused = errorOf(1206), outcome = async (r: object) => { node.pollTransaction.mockResolvedValue({ ledger: 1, events: EVENTS, ...r }); return page.submit(WHO, POOL, "submit", [], say); };
+  expect(await outcome({ status: "FAILED", returnValue: seven, diagnosticEventsXdr: [refused] })).toEqual({ hash: "abc", ok: false, code: 1206, by: POOL, value: undefined, inner: [refused], events: [] });
+  expect(await outcome({ status: "FAILED", diagnosticEventsXdr: [] })).toEqual({ hash: "abc", ok: false, code: null, by: null, value: undefined, inner: [], events: [] });
+  expect(await outcome({ status: "FAILED" })).toEqual({ hash: "abc", ok: false, code: null, by: null, value: undefined, inner: [], events: [] });
+  expect(await outcome({ status: "SUCCESS", diagnosticEventsXdr: [refused] })).toEqual({ hash: "abc", ok: true, code: null, by: null, value: undefined, inner: [refused], events: ["paid", "lent"] });
 
   const send = () => page.send(WHO, POOL, "submit", [], say);
   node.pollTransaction.mockResolvedValue({ status: "SUCCESS", ledger: 1, events: EVENTS });
@@ -149,7 +154,8 @@ test("one that the network did not take, or that never showed up, is an error", 
 });
 
 test("a refusal before anything is sent carries the contract's number", async () => {
-  node.simulateTransaction.mockResolvedValue({ latestLedger: 1, error: "HostError: Error(Contract, #1206)\nEvent log" });
+  node.simulateTransaction.mockResolvedValue({ latestLedger: 1, error: "HostError: Error(Contract, #1206)\nEvent log", events: [errorOf(1206)] });
+  (await import("./errors")).know("pool", POOL);
   for (const run of [() => page.submit(WHO, POOL, "submit", [], say), () => page.dryRun(WHO, POOL, "submit", []), () => page.simulate(POOL, "submit")]) {
     const e = await run().catch((x) => x);
     expect([e instanceof page.Refused, e.code, e.message, e.label]).toEqual([true, 1206, "Blend refused the loan: new borrowing is stopped.", "InvalidPoolStatus (error 1206)"]);
@@ -161,7 +167,10 @@ test("a refusal before anything is sent carries the contract's number", async ()
   expect((await page.simulate(POOL, "submit").catch((x) => x)).message).toBe("short");
 });
 
-test("every number has its own words and its own name", () => {
+test("every number of the engine and of Blend has its own words and its own name", async () => {
+  const { know } = await import("./errors");
+  know("engine", "E"); know("pool", "P");
+  const by = (n: number) => new page.Refused(n, n < 77 ? "E" : "P");
   const words: Record<number, string> = {
     1: "The DAO has not written a policy for this asset.", 2: "The policy is not valid.", 3: "The evidence for an emergency isn't there.",
     4: "An incident is already open and the pool is already as strict as the policy asks.", 5: "There is no open incident to close.",
@@ -171,10 +180,10 @@ test("every number has its own words and its own name", () => {
     12: "The contract can't judge the price right now. A feed or a second price didn't answer, is too old, or shows too little.",
     13: "Only the pool's owners can close this incident: the second price disagreed with the feed when it opened.",
     14: "Another asset of this pool still looks abnormal or can't be judged, so the pool stays stopped.",
-    1205: "Blend refused the loan: the collateral is worth too little.", 1206: "Blend refused the loan: new borrowing is stopped.", 77: "The contract returned error 77.",
+    1205: "Blend refused the loan: the collateral is worth too little.", 1206: "Blend refused the loan: new borrowing is stopped.", 77: "Unknown reason: error 77 from the pool.",
   };
-  expect(Object.fromEntries(Object.keys(words).map((n) => [n, new page.Refused(Number(n)).message]))).toEqual(words);
-  const label = (n: number) => new page.Refused(n).label;
+  expect(Object.fromEntries(Object.keys(words).map((n) => [n, by(Number(n)).message]))).toEqual(words);
+  const label = (n: number) => by(n).label;
   for (const [name, code] of Object.entries(POLICY_ERROR)) expect(label(code)).toBe(`${name} (error ${code})`);
   expect([1205, 77].map(label)).toEqual(["InvalidHf (error 1205)", "Contract error (error 77)"]);
 });

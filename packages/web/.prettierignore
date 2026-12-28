@@ -1,8 +1,8 @@
 src/generated/
 # Frozen: a published rule holds the hash of decide.ts, and saved comparisons that of the other five.
 src/lib/decide.ts
-src/test/attack.ts
-src/test/checks.ts
-src/test/host.ts
-src/test/settings.ts
-src/test/world.ts
+src/lab/attack.ts
+src/lab/checks.ts
+src/lab/host.ts
+src/lab/settings.ts
+src/lab/world.ts

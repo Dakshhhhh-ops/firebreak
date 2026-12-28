@@ -1,6 +1,6 @@
 // Is this price fit to use now? One answer with its reason, out of numbers that were already read. No network and no clock in here.
 // The page #/price and a service can both ask it, so they can't disagree. The decision is decide.ts, with the settings of the check for any app.
-import { SETTINGS } from "../test/settings";
+import { SETTINGS } from "../lab/settings";
 import { decide, type RefPrice, type Round } from "./decide";
 import { duration, pct } from "./format";
 

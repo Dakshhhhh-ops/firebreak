@@ -2,7 +2,7 @@
 // Real: the pool's program, its price contract, its admin contract, their settings and the pool's books, copied from the main network.
 // Also as on the network: our lock, the small contract in between and the policy engine, put in with the owners' own calls.
 // Played here: the two price sources, the tokens' program, the insurance fund, the owners, the borrowers and all signatures.
-import { address, field, type Host, HostError, i128v, int, name, type Native, type Obj, string, struct, sym, u32v, u64v, type V, vec, VOID, bool } from "../test/host.ts";
+import { address, field, type Host, HostError, i128v, int, name, type Native, type Obj, string, struct, sym, u32v, u64v, type V, vec, VOID, bool } from "../lab/host.ts";
 import { type Entry, load } from "./entries.ts";
 import { PoolHost } from "./host.ts";
 

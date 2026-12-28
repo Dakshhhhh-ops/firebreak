@@ -5,7 +5,7 @@
 // Besides the page's four stories: every length of a lie from 1 to 22 rounds, at one source and at both.
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { address, HostError, keyOf, kind, name, type Native, type Obj, sym, u32v, type V, vec } from '../../packages/web/src/test/host.ts';
+import { address, HostError, keyOf, kind, name, type Native, type Obj, sym, u32v, type V, vec } from '../../packages/web/src/lab/host.ts';
 import { ASSETS, type Codes, type Copy, RealCopy } from '../../packages/web/src/real/copy.ts';
 import { PoolHost } from '../../packages/web/src/real/host.ts';
 import { ASKS, BRINGS, HONEST, type Lie, story, TIMES } from '../../packages/web/src/real/scene.ts';
