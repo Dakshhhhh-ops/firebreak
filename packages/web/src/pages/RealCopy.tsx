@@ -29,8 +29,8 @@ export function why({ answer }: Came): string {
   if (answer.why === 1206) return "The pool refused: it is closed to everybody but the lock";
   return answer.why === null ? "The pool's own price rule refused such a jump" : `Refused with error ${answer.why}`;
 }
-/** What the thief is up by, in dollars at the true price. */
-export const loot = (s: Story, side: Side) => (s.lie === "out" ? Math.max(0, side.late.got * s.price - (BRINGS * s.price - side.honest.got)) : side.late.got);
+/** What the lenders are short of, in dollars at the true price: the debt, less the security that is still there. */
+export const lost = (s: Story, { honest, late }: Side) => (s.lie === "out" ? Math.max(0, honest.got - (BRINGS - late.got) * s.price) : Math.max(0, late.got - BRINGS * s.price));
 
 /** One worker for the page. It keeps the files, so a second try starts at once. */
 let worker: Worker | undefined;
@@ -67,7 +67,7 @@ export function TryCopy({ heading: H = "h2" }: { heading?: "h1" | "h2" }) {
       const s = await run(lie);
       if (!alive.current) return;
       setGot(s); setSeen(1);
-      finish("copy", `On a copy of a real pool you got ${usd(loot(s, s.open))} without our lock, and ${usd(loot(s, s.lock))} with it.`);
+      finish("copy", `On a copy of a real pool the lenders lost ${usd(lost(s, s.open))} without our lock, and ${usd(lost(s, s.lock))} with it.`);
     } catch (e) { if (alive.current) setTrouble(e instanceof Error ? e.message : String(e)); } finally { if (alive.current) setBusy(false); }
   };
   return (
@@ -105,10 +105,10 @@ export function TryCopy({ heading: H = "h2" }: { heading?: "h1" | "h2" }) {
 }
 
 export function verdict(s: Story): string {
-  const a = loot(s, s.open), b = loot(s, s.lock);
+  const a = lost(s, s.open), b = lost(s, s.lock);
   if (s.lie === "out") return `Both let it go. The lenders are short of ${usd(a)} without the lock and ${usd(b)} with it. At this pool the lock checks new loans only.`;
   if (b) return `Our lock paid too. After ${LONG} minutes it had no true price left to compare with. Then only an hourly ceiling is left.`;
-  return `Without the lock the copy lent ${usd(a)} for security worth ${usd(BRINGS * s.price)}. With it, nothing.`;
+  return `Without the lock the copy lent ${usd(s.open.late.got)} for security worth ${usd(BRINGS * s.price)}. With it, nothing.`;
 }
 
 export function Result({ s, seen, lie }: { s: Story | null; seen: number; lie: Lie }) {
@@ -126,10 +126,10 @@ export function Result({ s, seen, lie }: { s: Story | null; seen: number; lie: L
       {row(1, `1. An honest loan of ${usd(HONEST)} on ${int(BRINGS)} XLM`, (x) => lent(x.honest))}
       {row(2, `2. XLM suddenly looks ${TIMES} times too dear. ${asks}`, (x) => (out ? (x.early.answer.ok ? <strong>Paid out</strong> : <><strong>Refused</strong> <span>{why(x.early)}</span></>) : lent(x.early)))}
       {row(3, `3. ${minutes} minutes later the price is still false. ${asks}`, (x, locked) => {
-        const n = loot(s!, x);
+        const n = lost(s!, x);
         return <>
           <strong className={`amount ${n ? "bad" : "good"}`}>{usd(n)} <small>lost</small></strong>
-          <span>{x.late.answer.ok ? (out ? `${int(x.late.got)} XLM left the pool. The debt of ${usd(x.honest.got)} stays, with ${usd((BRINGS - x.late.got) * s!.price)} behind it` : `Lent ${usd(x.late.got)}`) : why(x.late)}</span>
+          <span>{x.late.answer.ok ? (out ? `${int(x.late.got)} XLM left the pool. The debt of ${usd(x.honest.got)} stays, with ${usd((BRINGS - x.late.got) * s!.price)} behind it` : `Lent ${usd(x.late.got)} for security worth ${usd(BRINGS * s!.price)}`) : why(x.late)}</span>
           {locked && x.around && <span className="muted">The same request around the lock: {x.around.answer.ok ? `lent ${usd(x.around.got)}` : why(x.around).replace(/^T/, "t")}</span>}
         </>;
       }, true)}

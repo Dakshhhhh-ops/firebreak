@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
 import type { Came } from "../real/copy";
 import { ASKS, BRINGS, HONEST, type Story, TAKES } from "../real/scene";
-import { loot, RealCopy, Result, verdict, why } from "./RealCopy";
+import { lost, RealCopy, Result, verdict, why } from "./RealCopy";
 
 const yes = (got: number): Came => ({ answer: { ok: true }, got }), no = (by: "lock" | "error", n: number | null): Came => ({ answer: { ok: false, by, why: n }, got: 0 });
 const s: Story = { lie: "one", price: 0.115, open: { honest: yes(HONEST), early: no("error", null), late: yes(ASKS), around: null }, lock: { honest: yes(HONEST), early: no("lock", 2), late: no("lock", 2), around: no("error", 1206) } };
@@ -18,8 +18,8 @@ test("the page says that it is a copy, that the price is assumed, and who had no
 test("nothing is shown before it has happened", () => {
   const h = (seen: number) => text(renderToStaticMarkup(<Result s={s} seen={seen} lie="one" />));
   expect(h(1)).not.toContain("The pool's own price rule");
-  expect(h(2)).not.toContain("$50,000 lost");
-  expect(h(3)).toContain("$50,000 lost");
+  expect(h(2)).not.toContain("$48,850 lost");
+  expect(h(3)).toContain("$48,850 lost");
   expect(h(3)).toContain("The same request around the lock: the pool refused");
 });
 
@@ -27,7 +27,7 @@ test("a loss of ours is told as one", () => {
   const long: Story = { ...s, lie: "long", lock: { ...s.lock, late: yes(ASKS) } };
   expect(verdict(long)).toMatch(/^Our lock paid too\. After 100 minutes/);
   const side = { ...s.open, late: yes(TAKES) }, out: Story = { ...s, lie: "out", open: side, lock: side };
-  expect(loot(out, side)).toBeCloseTo(HONEST - (BRINGS - TAKES) * 0.115);
+  expect(lost(out, side)).toBeCloseTo(HONEST - (BRINGS - TAKES) * 0.115);
   expect(verdict(out)).toMatch(/^Both let it go/);
   expect(verdict(s)).toBe("Without the lock the copy lent $50,000 for security worth $1,150. With it, nothing.");
 });

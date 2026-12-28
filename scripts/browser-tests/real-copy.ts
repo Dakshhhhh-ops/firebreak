@@ -39,7 +39,8 @@ class Recorder extends PoolHost {
     // What the copy begins with is in the other side's copy as well. After that only money for somebody new is written from outside.
     if (!this.inside && !this.loading) this.steps.push(['mint', id, ((k as Obj).a[1] as Obj).s, keyOf(v!).match(/10:(\d+)/)![1]]);
   }
-  private news() {
+  /** Also called once when the copy stands, so that money given before the first call is written down. */
+  news() {
     this.loading = false;
     const feeds = [...this.feeds].map(([id, feed]) => [id, ASSETS.map((a) => [a, tokens[a], (feed(this, 'prices', [vec(sym('Other'), sym(a)), u32v(1000)]) as Obj).a.map((r) => (r as Obj).a.map((x) => keyOf(x).split(':')[1]))])]);
     const now = JSON.stringify([this.time, this.ledger, feeds]);
@@ -75,12 +76,12 @@ class Recorder extends PoolHost {
 const out = (name: string, h: Recorder) => process.stdout.write(`${JSON.stringify({ case: name, compared: COMPARED, holders: HOLDERS, tokens: Object.values(tokens), made: { [made.engine]: 'engine', [made.switch]: 'switch', [made.lock]: 'lock' }, feeds: [ids.first, ids.second], fund: ids.fund, steps: h.steps })}\n`);
 for (const lie of ['one', 'all', 'long', 'out'] as Lie[]) {
   const hosts: Recorder[] = [];
-  story(codes, copy, lie, () => { const h = new Recorder(); hosts.push(h); return new RealCopy(codes, copy, h); });
+  story(codes, copy, lie, () => { const h = new Recorder(); hosts.push(h); const w = new RealCopy(codes, copy, h); h.news(); return w; });
   hosts.forEach((h, i) => out(`${lie}, ${i ? 'with the lock' : 'as it is'}`, h));
 }
 for (let rounds = 1; rounds <= 22; rounds++) for (const second of [1, TIMES]) {
   const h = new Recorder(), w = new RealCopy(codes, copy, h);
-  w.lockIn(); w.next();
+  h.news(); w.lockIn(); w.next();
   for (let n = 0; n < rounds; n++) w.next(TIMES, second);
   w.borrow('lock', 'thief', BRINGS, ASKS); w.borrow('pool', 'stranger', BRINGS, ASKS);
   for (let n = 0; n < 3; n++) { w.next(); w.borrow('lock', 'honest', BRINGS, HONEST); }
