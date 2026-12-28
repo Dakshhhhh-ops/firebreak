@@ -48,6 +48,8 @@ test("no number stands on the page that isn't in its files", () => {
   for (const n of [records + 1, records * round_minutes, honest.loans - honest.by_limit - honest.by_rule, honest.by_limit + honest.by_rule, honest.after_rise[0] - 100, Math.round(one.open.usd), Math.round(facts.story.old_lost.usd), Math.floor(parseFloat(facts.story.lost.got!) * 100) / 100, ...ours.tolerance]) known.add(n);
   // "100% of its worth", the thousand dollars and the 1% of the examples, 13 months of saved prices, version 2, and the first count of the new rule.
   for (const n of [100, 1000, 1, 13, 2, 7, 158, 6, 2026]) known.add(n);
+  for (const { all, old_stopped, new_stopped } of facts.simulated ?? []) for (const n of [old_stopped, new_stopped, all - old_stopped, all - new_stopped]) known.add(Number(((100 * n) / all).toPrecision(2)));
+  for (const n of [0.01, 99.9]) known.add(n); // "under 0.01%", "over 99.9%"
   const words = plain.replace(/\b[0-9A-Z]{4}…[0-9A-Z]{4}\b|\b[0-9a-f]{4}…[0-9a-f]{4}\b/g, "").replace(/\d\d:\d\d/g, "").replace(/\b\w+_\w+\b/g, "").replace(/\d+ (Dec|December) 2026/g, "");
   const strange = (words.match(/\d[\d,]*(\.\d+)?/g) ?? []).map((n) => Number(n.replace(/,$/, "").replace(/,/g, ""))).filter((n) => !known.has(n));
   expect(strange).toEqual([]);

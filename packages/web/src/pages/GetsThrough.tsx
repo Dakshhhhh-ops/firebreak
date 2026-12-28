@@ -148,7 +148,7 @@ export const GetsThrough = () => (
       <h2 id="lies">Every kind of lie we tried</h2>
       <p>"Not run" means that we didn't try it with that one. A pool without a lock takes whatever price it is told. The new lock makes every check of the old one and adds one more. So the old lock pays wherever the new one pays, and the new one refuses wherever the old one refuses.</p>
       <Lies list={rows(simulated)} />
-      {simulated ? <p>The simulated lies are false prices put into 13 months of real ones, at every moment. "Paid" there means that a loan was worth more than its security. <a href={`${FILE}eval/big-tests/README.md`}>How we counted</a>.</p>
+      {simulated ? <p>The simulated lies are false prices put into 13 months of real ones, at every moment. "Paid" there means that a loan was worth more than its security. <a href={`${FILE}eval/big-tests/RULES.md`}>How we counted</a>.</p>
         : <div className="missing"><p><strong>Not here yet: the big count.</strong> A program is trying these lies at every moment of 13 months of real prices. We expect it to find more that get through. This page will show the counts in the same rows, good or bad.</p></div>}
       <p><strong>Not in the table:</strong> the lock does nothing for liquidations. A liquidation is the forced sale of somebody's security when their debt looks too large.</p>
     </section>
