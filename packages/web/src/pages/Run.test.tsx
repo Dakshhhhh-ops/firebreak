@@ -9,15 +9,15 @@ const { Run, TourBar } = await import("./Run");
 const { stepOf } = await import("./Rob");
 beforeEach(() => forget());
 
-const stops = stopsOn(["rob", "proof", "check"]), [rob, beat, proof, check] = stops;
+const stops = stopsOn(["rob", "proof", "copy"]), [rob, beat, proof, check] = stops;
 const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 const hub = () => renderToStaticMarkup(<Run stops={stops} />), bar = (page: string, arg = "") => renderToStaticMarkup(<TourBar stops={stops} page={page} arg={arg} />);
 const hash = "a".repeat(64);
 
 test("a step whose page doesn't exist is not offered, so no button is dead", () => {
   expect(stopsOn(["overview", "proof"]).map((s) => s.id)).toEqual(["proof"]);
-  expect(stopsOn(["check", "plan", "open", "limits", "proof", "rob", "test"]).map((s) => s.id)).toEqual(["rob", "beat", "open", "test", "limits", "proof", "check", "plan"]);
-  expect(stops.map(linkTo)).toEqual(["#/rob", "#/rob/always", "#/proof", `#/check/${check.arg}`]);
+  expect(stopsOn(["copy", "plan", "open", "limits", "proof", "rob", "test"]).map((s) => s.id)).toEqual(["rob", "beat", "open", "test", "limits", "proof", "copy", "plan"]);
+  expect(stops.map(linkTo)).toEqual(["#/rob", "#/rob/always", "#/proof", "#/copy"]);
 });
 
 test("a newcomer sees every step with its time and what it sends, and nothing is marked", () => {
@@ -48,8 +48,8 @@ test("the tour's bar leads from step to step and ends at the list", () => {
   finish("rob", "You stole $98.57.");
   expect(text(bar("rob"))).toMatch(/^Step 1 of 4 You stole \$98\.57\. Next : Beat our lock/);
   expect(bar("rob", "always")).toContain('href="#/proof"');
-  expect(text(bar("check", "CELSEWHERE"))).toContain("Step 4 of 4");
-  expect(bar("check")).toContain('href="#/run"');
+  expect(text(bar("copy"))).toContain("Step 4 of 4");
+  expect(bar("copy")).toContain('href="#/run"');
   expect(bar("run")).toBe("");
   expect(text(bar("door"))).toMatch(/^Your tour is waiting Next : Beat our lock/);
 });

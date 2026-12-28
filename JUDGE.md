@@ -32,6 +32,8 @@ Start at [Run it yourself](https://firebreak-stellar.vercel.app/#/run): no walle
 | 2 | Open [the proof page](https://firebreak-stellar.vercel.app/#/proof) and press the "Check all" button. Half a minute | "0 failed", about both versions of the lock and older tools. Two of the claims are our known losses. Your browser asks Stellar's servers, not us |
 | 3 | Open [Fixed v2.1](https://firebreak-stellar.vercel.app/#/check/CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO), a real pool. 10 to 20 seconds | "Our lock fits this pool, with a small contract in between", and what it would not check there. Its owners haven't agreed to anything, and we tell them to wait for an audit |
 
+You can also [attack a copy of a real pool](https://firebreak-stellar.vercel.app/#/copy) in your browser, with and without our lock: the false price is assumed, the pool's team had no part in it, and two of the four lies get past the lock. In 52 stories with 919 calls [Stellar's own host gave the same answers](eval/browser-tests/README.md#the-copy-of-a-real-pool), with prices, signatures and the insurance fund simulated on both sides, and without comparing fees or limits.
+
 Everybody shares the test pools, so a page may wait. If one stops, press again. [This picture](docs/img/dry-run.gif) works offline.
 
 ## Claims to check
