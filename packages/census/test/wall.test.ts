@@ -62,6 +62,23 @@ describe('the wall of thieves', () => {
     for (const l of last.loans) if (!l.ok) l.error = 1205;
     expect(wall(last).visitors).toMatchObject({ refused: 1, failed: 1 });
   });
+  it('counts no refusal for a request that the page does not make: anybody can send one that has to fail', async () => {
+    const i128 = (n: bigint) => BigInt.asUintN(128, n).toString(16).padStart(32, '0'), { collateral, loans, contracts } = pairs.visitors;
+    // Blend answers a negative amount with its own error 8, and the lock passes that on. Here the same answer, 8, comes back for a changed request.
+    const changed: Record<string, [string, string][]> = {
+      'a negative amount of collateral': [[i128(BigInt(collateral)), i128(-1n)]], 'a negative loan': [[i128(BigInt(loans[0].amount)), i128(-1n)]], 'another amount': [[i128(BigInt(loans[0].amount)), i128(1n)]],
+      'a repayment instead of the collateral': [['0000000300000002', '0000000300000005']],
+    };
+    const { t } = net({ marks: VISITORS }), send = (from: string, to: string): Transport => ({ ...t, async getJson(url) {
+      const a = structuredClone(await t.getJson(url)) as { body: { _embedded: { records: { parameters?: { value: string }[] }[] } } };
+      for (const r of a.body._embedded.records) if (r.parameters?.length === 6 && [ONE[1], ALL[1]].some((k) => url.includes(k))) r.parameters[5].value = Buffer.from(Buffer.from(r.parameters[5].value, 'base64').toString('hex').replace(from, to), 'hex').toString('base64');
+      return a;
+    } });
+    expect(wall(await advance(t, pairs, null, { now })).visitors).toMatchObject({ attempts: 3, refused: 2, failed: 0 });
+    for (const [what, [[from, to]]] of Object.entries(changed)) expect(wall(await advance(send(from, to), pairs, null, { now })).visitors, what).toMatchObject({ refused: 0, failed: 2, paid: 1 });
+    // The same request at a lock with other code shows nothing about ours.
+    expect(wall(await advance(t, { ...pairs, visitors: { ...pairs.visitors, contracts: { ...contracts, new_lock: { ...contracts.new_lock, wasm_sha256: '4da0' } } } }, null, { now })).visitors).toMatchObject({ refused: 0, failed: 2 });
+  });
   it('comes to the same in two steps as in one, and counts nothing twice', async () => {
     const whole = await advance(net({ marks: VISITORS }).t, pairs, null, { now });
     for (const until of ['2026-12-28T12:50:45Z', '2026-12-28T12:51:00Z', '2026-12-28T12:52:20Z']) expect(await advance(net({ marks: VISITORS }).t, pairs, await advance(net({ marks: VISITORS, until }).t, pairs, null, { now }), { now }), until).toEqual(whole);

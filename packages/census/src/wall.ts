@@ -13,27 +13,28 @@ const OURS: string[] = [];
 const LEAST = 20;
 /** Seconds. The two loans of an attempt land in the same moment, unless one had to be asked for again. */
 const APART = 60;
-/** The lock's own error for its worst-price rule, NotCovered. */
-const NOT_COVERED = 8;
+/** The lock's own error for its worst-price rule, NotCovered, and the code of the lock that has the rule. Blend has an 8 too, for a negative amount, and the lock passes it on. */
+const NOT_COVERED = 8, RULE = '3e0ff529015fca53573815474d3d32b165a6ea1f4dc243ae728419adb7429926';
 
 export type Lie = 'one' | 'all' | 'always';
 /** deployments/testnet-worst-visitors.json and testnet-worst-always.json: there the price sources never tell the truth. */
 export interface PairRecord {
   asset: { code: string; issuer: string };
-  contracts: Record<'feed_a' | 'feed_b' | 'token_xlm' | 'open_pool' | 'new_lock' | 'new_pool', { id: string }>;
-  loans: { amount: string }[];
+  contracts: Record<'feed_a' | 'feed_b' | 'token_xlm' | 'collateral' | 'open_pool' | 'new_lock' | 'new_pool', { id: string; wasm_sha256?: string | null }>;
+  loans: { amount: string }[]; collateral: string; small_loan: string;
   transactions: Record<string, { ledger: number }>;
 }
 export type Pairs = Record<'visitors' | 'always', PairRecord>;
 /** The false prices that a key had written when it asked for its loan. */
 interface Written { feed_a?: boolean; feed_b?: boolean }
-/** One request for the big loan. `run` counts the attempts of this key. `taken`: XLM that moved from the pool to the key. `error`: the contract's own number, of a failed transaction. Missing: not known. */
-interface Loan { key: string; mark: string | null; run: number; pair: keyof Pairs; pool: 'open' | 'locked'; at: string; tx: string; ok: boolean; error?: number; taken: number; wrote: Written }
+/** One request for a loan that is not the small honest one. `exact`: it is the page's own request to the letter, at a pool or at the lock that we know. Anybody can send others, and make them fail, so those never count as refused.
+ * `run` counts the attempts of this key. `taken`: XLM that left the pool, whoever got it. `error`: the contract's own number, of a failed transaction. Missing: not known. */
+interface Loan { key: string; mark: string | null; run: number; pair: keyof Pairs; pool: 'open' | 'locked'; at: string; tx: string; ok: boolean; exact: boolean; error?: number; taken: number; wrote: Written }
 interface Key { bought_at: string; mark: string | null; read: string; run: number; wrote: Written }
 /** `offered`: how much of the collateral our offers still have. A visit takes 40. */
 export interface State { made_at: string; trades: string; offered: number; keys: Record<string, Key>; loans: Loan[] }
 
-/** `refused`: the lock said no, because the price looked wrong or, with error 8, because the worst price of the window doesn't cover the loan. `failed`: no loan for another reason, or for one we don't know. Never counted as a refusal. */
+/** `refused`: the lock said no, because the price looked wrong or, with error 8, because the worst price of the window doesn't cover the loan. `failed`: no loan for another reason, or for one we don't know, or of a request that the page doesn't make. Never counted as a refusal. */
 export type Result = 'paid' | 'refused' | 'failed';
 export interface Side { who: string; tx: string; at: string; result: Result; error: number | null; taken: number; tries: number }
 /** `open`: the pool without a lock. `locked`: the one with ours. `lie`: null if the record doesn't show it. `complete`: both pools were asked and the one without a lock paid. Anything else shows nothing about the lock. */
@@ -45,7 +46,7 @@ export interface Wall { made_at: string; visitors: Count; us: Count; newest: Att
 interface Page<T> { _embedded?: { records: T[] } }
 interface Trade { id: string; paging_token: string; ledger_close_time: string; base_is_seller: boolean; base_account?: string; counter_account?: string; base_amount: string }
 interface Op {
-  type: string; paging_token: string; created_at: string; transaction_hash: string; transaction_successful: boolean; parameters?: { value: string }[] | null;
+  type: string; source_account: string; paging_token: string; created_at: string; transaction_hash: string; transaction_successful: boolean; parameters?: { value: string }[] | null;
   asset_balance_changes?: { asset_type: string; type: string; from?: string; to?: string; amount: string }[] | null; transaction?: { memo_type: string; memo?: string };
 }
 
@@ -66,15 +67,20 @@ async function all<T extends { paging_token: string }>(net: Transport, path: str
 }
 
 /** What a contract call asked for, as far as the wall needs it: a price written into a feed, or a loan of XLM. */
-function read(op: Op, pairs: Pairs): { pair: keyof Pairs; feed?: 'feed_a' | 'feed_b'; bad?: boolean; pool?: Loan['pool']; amount?: bigint } | null {
+function read(op: Op, pairs: Pairs): { pair: keyof Pairs; feed?: 'feed_a' | 'feed_b'; bad?: boolean; pool?: Loan['pool']; small?: boolean; exact?: boolean } | null {
   if (op.type !== 'invoke_host_function' || !op.parameters || op.parameters.length < 3) return null;
   const [on, fn, ...args] = op.parameters.map((p) => scValToNative(xdr.ScVal.fromXDR(p.value, 'base64')));
   for (const pair of ['visitors', 'always'] as const) {
     const c = pairs[pair].contracts;
     if (fn === 'stage') for (const feed of ['feed_a', 'feed_b'] as const) if (on === c[feed].id) return { pair, feed, bad: args[0] === true };
     if (fn !== 'submit' || (on !== c.open_pool.id && on !== c.new_lock.id)) continue;
-    const loan = (args[3] as { address: string; amount: bigint; request_type: number }[] | undefined)?.find((r) => r.request_type === 4 && r.address === c.token_xlm.id);
-    return loan ? { pair, pool: on === c.open_pool.id ? 'open' : 'locked', amount: loan.amount } : null;
+    const { collateral, small_loan, loans: [{ amount }] } = pairs[pair], [from, spender, to, requests] = args as [string, string, string, { address: string; amount: bigint; request_type: number }[]];
+    const asked = (requests ?? []).map((r) => [r.request_type, r.address, r.amount].join()), loans = asked.filter((a) => a.startsWith('4,')), borrow = (n: string) => [4, c.token_xlm.id, n].join();
+    if (!loans.length) return null;
+    return {
+      pair, pool: on === c.open_pool.id ? 'open' : 'locked', small: loans.join(' ') === borrow(small_loan),
+      exact: from === op.source_account && spender === from && to === from && asked.join(' ') === [[2, c.collateral.id, collateral].join(), borrow(amount)].join(' ') && (on === c.open_pool.id || c.new_lock.wasm_sha256 === RULE),
+    };
   }
   return null;
 }
@@ -111,12 +117,12 @@ export async function advance(net: Transport, pairs: Pairs, was: State | null, {
       const did = read(op, pairs);
       if (did?.feed && op.transaction_successful) k.wrote = { ...k.wrote, [did.feed]: did.bad };
       if (!did?.pool) continue;
-      const { contracts: c, loans: [{ amount }] } = pairs[did.pair];
+      const { contracts: c } = pairs[did.pair];
       // The small honest loan at the end of an attempt.
-      if (String(did.amount) !== amount) { k.run++; continue; }
-      const from = did.pool === 'open' ? c.open_pool.id : c.new_pool.id, moved = (op.asset_balance_changes ?? []).filter((m) => m.asset_type === 'native' && m.from === from && m.to === who);
-      const taken = moved.reduce((sum, m) => sum + Number(m.amount), 0);
-      loans.push({ key: who, mark: k.mark, run: k.run, pair: did.pair, pool: did.pool, at: op.created_at, tx: op.transaction_hash, ok: op.transaction_successful, taken, wrote: k.wrote });
+      if (did.small) { k.run++; continue; }
+      const pool = did.pool === 'open' ? c.open_pool.id : c.new_pool.id;
+      const taken = Math.max(0, (op.asset_balance_changes ?? []).filter((m) => m.asset_type === 'native').reduce((sum, m) => sum + (m.from === pool ? Number(m.amount) : m.to === pool ? -Number(m.amount) : 0), 0));
+      loans.push({ key: who, mark: k.mark, run: k.run, pair: did.pair, pool: did.pool, at: op.created_at, tx: op.transaction_hash, ok: op.transaction_successful, exact: did.exact!, taken, wrote: k.wrote });
       if (taken) k.run++;
     }
   };
@@ -137,7 +143,7 @@ export function wall(state: State, many = 20): Wall {
   const runs = Object.values(state.loans.reduce<Record<string, Loan[]>>((of, l) => { (of[[l.key, l.pool, l.run].join()] ??= []).push(l); return of; }, {}));
   const side = (r: Loan[]): Side => {
     const last = r.at(-1)!, taken = r.reduce((sum, l) => sum + l.taken, 0);
-    return { who: `${last.key.slice(0, 4)}…${last.key.slice(-4)}`, tx: last.tx, at: last.at, result: taken ? 'paid' : last.pool === 'locked' && (last.ok || last.error === NOT_COVERED) ? 'refused' : 'failed', error: last.error ?? null, taken, tries: r.length };
+    return { who: `${last.key.slice(0, 4)}…${last.key.slice(-4)}`, tx: last.tx, at: last.at, result: taken ? 'paid' : last.pool === 'locked' && last.exact && (last.ok || last.error === NOT_COVERED) ? 'refused' : 'failed', error: last.error ?? null, taken, tries: r.length };
   };
   const attempt = (open: Loan[] | null, locked: Loan[] | null): Attempt => {
     const [l] = (open ?? locked)!, wrote: Written = { ...open?.at(-1)!.wrote, ...locked?.at(-1)!.wrote }, a = { open: open && side(open), locked: locked && side(locked) };
