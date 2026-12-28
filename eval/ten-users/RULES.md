@@ -99,7 +99,7 @@ Every run with its whole log, also a bad or a disturbed one. If the network or a
 | short-2 | 6476921 | 27 December 2026, before the ledger closed | Finished. 2,424 calls, no disagreement, all books equal, nobody left inside. 6 liquidations started at a false price, and all 6 borrowers ended them with more collateral or a part of the debt. With both sources wrong the pool paid $2,162 at real prices |
 | history | 6477653 | 27 December 2026, before the ledger closed | Finished. 9,180 calls, no disagreement, all books equal, nobody left inside. Our program stood still 8 times for 335 to 340 seconds: when the owner changed both ceilings at once, it sent two transactions with the same number, and one was lost |
 | second-source | 6477654 | 27 December 2026, before the ledger closed | Finished. 9,186 calls, no disagreement, all books equal, nobody left inside. The same mistake stopped it 10 times for 325 to 335 seconds |
-| history-2 | 6480827 | 28 December 2026, before the ledger closed | |
-| second-source-2 | 6480828 | 28 December 2026, before the ledger closed | |
+| history-2 | 6480827 | 28 December 2026, before the ledger closed | Finished. 10,559 calls, no disagreement, all books equal, nobody left inside, no pause |
+| second-source-2 | 6480828 | 28 December 2026, before the ledger closed | Finished. 9,989 calls, no disagreement, all books equal, nobody left inside, no pause. In two rushes 17 of 20 loans never went through, because the ceiling was used up |
 
 Before these rules, on 27 December, we tried the program on the test network from our own computer, with six calm rounds and one rush, to get it to work. That is in no count.
