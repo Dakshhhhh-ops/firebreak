@@ -1,13 +1,13 @@
 # Who needs it
 
-**First, whoever opens the next pool on Blend's code or BLNT's.** It can open with the whole lock. **Then the two pools that lend today,** BLNT Fixed and Fixed v2.1. There the lock fits with a small contract in between, for new loans only.
+**First, whoever opens the next pool on Blend's code or BLNT's.** It can open with the whole lock. [One page](NEW-POOL.md) has the 22 calls, the price sources, the hourly ceiling, the costs and the way out, and says when a better price feed is enough. We ran every command on it once from a fresh copy, in 15 minutes on the test network. **Then the two pools that lend today,** BLNT Fixed and Fixed v2.1. There the lock fits with a small contract in between, for new loans only.
 
 No pool uses Firebreak, nobody has asked us for it, and neither of those two teams has agreed to anything. This page says how often a wrong price costs lenders their money, which pools on Stellar that concerns today, how to watch one, what the lock costs, and what nobody has said yes to.
 
 **In one minute, on 28 December 2026:**
 
 - Since 2020 wrong prices took $582.7 million from 57 lending protocols, in 62 cases, and $216.2 million came back. In hindsight our rule would have refused 16 of the 20 largest, if somebody had stored each price every five minutes. We didn't measure how many false alarms it would have given there.
-- Two of the 15 opened pools we found on Stellar, on Blend and its forks, lend today. They hold 88.1% of the money in all 15, and **the lock fits both, for new loans**. 99.5% of that money is in Fixed v2.1, and most of that is one position: one account holds 99.7% of the XLM there and owes 99.8% of the USDC debt. We tested that on copies, not on the pools: on [the test network](DOOR.md#costs-and-checks), and in [a rehearsal](REHEARSAL.md) with both pools' real settings. It repeated 842 real loans. 742 of them were repaid in the same transaction. Of the 100 that stayed open, the hourly ceiling of 5% refused six, five of 21 at BLNT Fixed. The other 836 ended as in reality. All signatures were simulated, and neither team had a part in it.
+- Two of the 15 opened pools we found on Stellar, on Blend and its forks, lend today. They hold 88.1% of the money in all 15, and **the lock fits both, for new loans**. 99.5% of that money is in Fixed v2.1, and most of that is one position: one account holds 99.7% of the XLM there and owes 99.8% of the USDC debt. We tested that on copies, not on the pools: on [the test network](DOOR.md#costs-and-checks), and in [a rehearsal](REHEARSAL.md) with both pools' real settings. It repeated 842 real loans. 742 of them were repaid in the same transaction. Of the 100 that stayed open, the hourly ceiling of 5% refused six, five of 21 at BLNT Fixed. The other 836 ended as in reality. A ceiling of 10% would have refused four, and one of 20% one. But from 10% up it added nothing in USDC and EURC that day, because the pool's own limit on lending came first. [Why we recommend 5%](REHEARSAL.md#which-hourly-ceiling). All signatures were simulated, and neither team had a part in it.
 - One command puts the new loans of those two pools through the lock's price rule, with no key. It would have refused none of those 842 loans, which are from 17 to 27 December 2026. It doesn't count the ceiling.
 - For a pool like Fixed v2.1 it would cost about 282 XLM a year and 8 transactions.
 - No owner has said yes, and it isn't ready for real money. An outside audit comes before that.
@@ -79,7 +79,7 @@ It asks the price rule alone, not the lock's limit per hour. "Allowed" for ordin
 |---|---|
 | To put it in | 8 transactions, each with 4 of 7 signatures there |
 | To take it out | one transaction with the same signatures. It asks no price |
-| A year | about 282 XLM, $32 at the $0.1142 that an XLM cost on 27 December 2026. 276 of it stores code that all pools share, so one payer is enough for all of them |
+| A year | about 282 XLM, $32 at the $0.1142 that an XLM cost on 27 December 2026. 276 of it stores code that all pools share, so one payer is enough for all of them. A new pool needs two contracts and not three, and [costs less](NEW-POOL.md#what-it-costs): about 235 XLM in the first year |
 | Not in it | an outside audit, somebody who watches the price sources, and the changes in the apps |
 
 [The bill, line by line](../eval/lock-bill.md), from our recorded run on the test network and from dry runs. Anybody can pay for the storage, and its price can rise.

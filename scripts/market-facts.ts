@@ -5,6 +5,7 @@ import { compute } from '../eval/attacks-elsewhere/count.ts';
 import { count, paidBack } from '../eval/real-loans/callers.ts';
 
 type Pool = { name: string; lends: boolean; lock: 'door' | 'door+switch' | 'none' | 'unknown'; signatures: string; supplied_usd: number; borrowed_usd: number };
+type Ceiling = { refused: unknown[] };
 type Copy = { through: number; refused: { why: string }[]; real_transactions_with_the_lock: { most_instructions: number; most_memory: number } };
 type Fit = { read_at: string; now: { pools: number; supplied_usd: number; supplied_pct: number; borrowed_pct: number }; pools: Pool[] };
 const DEMAND = 'packages/census/demand/', read = (path: string) => readFileSync(path, 'utf8');
@@ -63,7 +64,10 @@ export function marketFacts(): string[] {
   const heaviest = (k: 'most_instructions' | 'most_memory') => (Math.max(...copies.map((c) => c.closed_status_2.real_transactions_with_the_lock[k])) / 1e6).toFixed(1);
   const blnt = (JSON.parse(read('eval/rehearsal/results.json')) as Record<string, { closed_status_2: Copy }>)['blnt-fixed'], largest = fit.pools.find((p) => p.name === 'FixedV2.1')!;
   if (blnt.closed_status_2.refused.length !== 5) throw new Error('our pages say five loans were refused at BLNT Fixed, and eval/rehearsal/results.json says otherwise');
+  const WORDS = ['none', 'one', 'two', 'three', 'four', 'five', 'six'], ceilings = Object.values(JSON.parse(read('eval/rehearsal/results.json')) as Record<string, { ceilings: Record<string, Ceiling> }>);
+  const at = (pct: number) => WORDS[ceilings.reduce((n, c) => n + c.ceilings[`${pct}% of the deposits`].refused.length, 0)];
   return [
+    `A ceiling of 10% would have refused ${at(10)}, and one of 20% ${at(20)}`, 'from 10% up', 'Of the other 100, an hourly ceiling of 5% refused six', 'has the 22 calls', 'about 235 XLM in the first year', 'in 15 minutes', `At 20% it would be ${at(20)}`, 'Why we recommend 5%',
     `${back.at_once} were repaid in the same transaction`, `${back.at_once} of them were repaid in the same transaction`, `Of the ${back.stayed_open} that stayed open, the hourly ceiling of 5% refused six, five of ${paidBack(['BLNT Fixed']).stayed_open} at BLNT Fixed`,
     `${((100 * largest.supplied_usd) / fit.now.supplied_usd).toFixed(1)}% of that money`, `none of those ${loans} loans`,
     `repeated ${sum((c) => c.loans)} real loans`, `${same} ended as in reality`, `${heaviest('most_instructions')} of the 400 million instructions`, `${heaviest('most_memory')} of the 41.9 MB`,

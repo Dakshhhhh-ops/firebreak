@@ -20,11 +20,28 @@ It writes `results.json`. [The program](../../crates/replay-lab/src/bin/rehearsa
 6. When the lock goes in and comes out at once, every field in every copied entry of the pool and its admin contract is as before. When it comes out after all loans, every setting is as before, and a loan straight at the pool works again.
 7. The program asks for no ledger entry that wasn't looked up.
 
+Added at 01:27 UTC on 28 December, before the runs with other ceilings:
+
+8. Loans that stayed open and loans repaid at once are counted apart. The second kind never meets the ceiling. If one does, the program stops.
+9. The same loans run with hourly ceilings of 5%, 10% and 20% of the deposits in the copy. We publish all three, also if one looks bad.
+10. Every price source lies at once, on a new copy for each asset. Somebody then borrows exactly the ceiling of one asset, and the next one gets nothing in the same hour. If the pool itself stops them before the ceiling does, `results.json` says so.
+11. With 5% of the deposits of 17 December, the door refuses the same loans as [our count without a contract](../real-loans/README.md#a-limit-per-hour).
+
 It all runs twice, because the owners choose what the closed pool shows: on ice (status 2) or frozen (status 4).
+
+## The ceiling, and what these runs don't show
+
+- **Two pools, ten days.** At BLNT Fixed one account borrowed six times in nine minutes, together 16% of the EURC deposits. That is more than the pool in our copy could still lend in EURC, so a ceiling that lets all of it through would limit nothing there.
+- **A refused loan is not lost.** The ceiling is free again after one to two hours. At 5% that account would have needed about six hours, and the 11 million USDC at Fixed v2.1 eight slices over about 14 hours.
+- **With "the pool's own limit on lending"** Blend refuses the loan (error 1207), because too much of the asset would be lent out. That limit moves every day: when more money lies free in a pool, the ceiling is what counts. So a ceiling should be smaller than what the pool still has to lend.
+- **The ceiling is per hour, and it counts each asset apart.** Whoever keeps every source wrong for longer gets it again about every two hours.
+- **It doesn't count collateral that people in debt take straight out of these pools.** [That stays open](../../docs/DOOR.md#what-the-switch-leaves-open) at any ceiling, and needs one false price and not two.
+- 11 of the 79 loans that stayed open at Fixed v2.1 were flash loans that left 37 XLM of debt in all. All 11 went through.
 
 ## The files
 
 - `fixed-v2.1.json` and `blnt-fixed.json`: public ledger entries, all from one ledger. The pool, its admin contract, the backstop, the price contracts and the tokens, with code and data. No lender or borrower is in them, and a made-up address stands for the owner of the admin contract.
+- `results.json`: the runs with 5% under `closed_status_2` and `closed_status_4`, all three ceilings under `ceilings`.
 - `loans.jsonl`: the 842 requests with a new loan at these two pools from 17 to 27 December, out of [these 912](../real-loans/README.md). Each has the borrower's position, the pool's books and its tokens before and after, from the public record of the transaction.
 - `policies.json`: what the door checks for each asset. Reflector's newest price against the 19 before it, and against RedStone or Chainlink.
 - `fetch.py`: made the copies and the loans. It reads public servers and records, needs no key and sends nothing.

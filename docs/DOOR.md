@@ -121,12 +121,15 @@ For how long depends on the policy. If the second source decides alone (`require
 
 ## Open a pool with the door
 
+**If you are about to open one, start with [one page for you](NEW-POOL.md):** what to decide, what it costs, and when a better price feed is enough.
+
 One command opens a new Blend pool with the door in charge, on Stellar's test network. Then it tries the door. It makes its own wallets and needs no key of ours. You need Node 22.18 or newer.
 
 ```sh
 npm ci --prefix packages/sdk
 node scripts/new-pool.ts          # 36 transactions, about 4 minutes, 0.9 test XLM in fees
 node scripts/new-pool.ts attack   # tries the door of that pool again, with new wallets. About 80 seconds
+node scripts/new-pool.ts leave    # opens another pool, and its owner takes it back from the door. About 5 minutes
 ```
 
 It prints each transaction with its link. [Our run](https://stellar.expert/explorer/testnet/contract/CBVFGP2OUVM5XPZWNY7RXURBTSTHW3C46SFCWQTJO7WJTKAKBKN5ALTQ) ended with these four requests, each with 153 XLM as collateral:
