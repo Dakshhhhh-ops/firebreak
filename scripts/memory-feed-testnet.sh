@@ -14,7 +14,11 @@ stellar keys generate "$key" --network testnet --fund >/dev/null
 net=(--network testnet --source "$key")
 # The tx hash is in the CLI's explorer link.
 tx() { "$@" 2>&1 | tee /dev/stderr | { grep -o -E 'tx/[0-9a-f]{64}' || true; } | tail -1 | cut -d/ -f2; }
-ask() { stellar contract invoke "${net[@]}" --send=yes --id "$feed" -- lastprice --asset "{\"Stellar\":\"$collateral\"}" 2>/dev/null | tail -1; }
+# Each question is sent as a transaction, so its answer stays on the network: {"tx": ..., "answer": ...}.
+ask() {
+  local log; log=$(stellar contract invoke "${net[@]}" --send=yes --id "$feed" -- lastprice --asset "{\"Stellar\":\"$collateral\"}" 2>&1)
+  printf '{ "tx": "%s", "answer": %s }' "$(printf '%s\n' "$log" | { grep -o -E 'tx/[0-9a-f]{64}' || true; } | tail -1 | cut -d/ -f2)" "$(printf '%s\n' "$log" | tail -1)"
+}
 stage() { tx stellar contract invoke "${net[@]}" --id "$1" -- stage --bad "$2"; }
 
 hash=$(sha256sum "$wasm" | cut -d' ' -f1)
