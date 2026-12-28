@@ -33,5 +33,9 @@ test("who needs it: every pool is counted once, one that lends by its name, and 
   expect(show(needs)).toContain("2 pools on Blend or a copy of it lent on 28 Dec 2026. In our tests the lock fits both.");
   expect(show(needs)).toMatch(/ A On Fits, with a small contract in between\. Checks new loans only B On .* 2 more Off Fits\. .* 1 more Off Doesn&#x27;t fit 1 more Not read We can&#x27;t tell/);
   expect(show({ ...needs, pools: [pool("A", true, "none"), ...needs.pools.slice(1)] })).toContain("the lock fits 1 of them.");
+  // On Precept's code the small lock costs the owners every other right. That is no "Fits".
+  expect(show({ ...needs, pools: [...needs.pools, pool("G", false, "not advised")] })).toContain(" 1 more Off We don&#x27;t recommend it. ");
+  expect(show(needs)).not.toContain("no price feed");
+  expect(show({ ...needs, pools: [...needs.pools, pool("Orbit", false, "door"), pool("YieldBlent", false, "door")] })).toContain(" 4 more Off Fits. Checks new loans, and collateral that people in debt take out. But at Orbit and YieldBlent dollar tokens such as USDC count as exactly 1, with no price feed.");
   expect(show(null)).toBe("");
 });

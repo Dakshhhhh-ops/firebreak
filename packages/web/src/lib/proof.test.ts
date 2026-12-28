@@ -3,7 +3,7 @@ import { expect, test } from "vitest";
 import { type Recording, replayTransport } from "../../../census/src/transport";
 import { claims, type Finding, liveCtx, type Recorded } from "./proof";
 
-// One real run of every check, 24 Dec 2026, with the part of deployments/testnet.json it was about.
+// One real run of every check, 24 Dec 2026, and of the lock's four on 28 Dec, with the records they were about.
 const { data, rec } = JSON.parse(readFileSync(new URL("../../test/proof-recorded.json", import.meta.url), "utf8")) as { data: Recorded; rec: Recording };
 const copy = <T,>(x: T): T => structuredClone(x);
 async function run(id: string, r: Recording = rec, d: Recorded = data): Promise<Finding | string> {
@@ -16,7 +16,7 @@ const step = (re: RegExp) => data.deployment!.status_admin!.steps.find((s) => re
 
 test("every claim passes on what the networks answered", async () => {
   const all = claims(data);
-  expect(all.map((c) => c.id)).toEqual(["size", "route", "byhand", "oracle", "february", "code", "same", "calm", "outsider", "loan", "exit", "signatures", "back"]);
+  expect(all.map((c) => c.id)).toEqual(["lock-code", "lock-closed", "lock-refused", "lock-loss", "size", "route", "byhand", "oracle", "february", "code", "same", "calm", "outsider", "loan", "exit", "signatures", "back"]);
   for (const c of all) expect([c.id, await run(c.id)]).toMatchObject([c.id, { pass: true }]);
 });
 
@@ -26,6 +26,65 @@ test("a claim fails when the transaction ended the other way", async () => {
     tx.successful = !tx.successful;
     expect([id, await passes(id, r)]).toEqual([id, false]);
   }
+});
+
+/** The recorded loans of the lock: paid without it, refused with it, and the known loss. */
+const loan = (re: RegExp) => (data.lock!.story!.steps as { step: string; loan?: number; tx: { hash: string } }[]).find((s) => re.test(s.step) && s.tx.hash in data.results!)!.tx.hash;
+const paid = loan(/^February loan 3 of 3, 61,249.28 sXLM$/), refused = loan(/through the door$/), loss = loan(/^A LOSS/);
+/** Changes what the test network answers to one view call. */
+async function whenAsked(id: string, change: (fn: string, contract: string, value: any) => unknown): Promise<Finding> {
+  const t = replayTransport(rec), c = liveCtx(t, t), call = c.testnet.call.bind(c.testnet);
+  c.testnet.call = async (contract, fn, ...args) => { const r = await call(contract, fn, ...args); return r.ok ? { ...r, value: change(fn, contract, r.value) } : r; };
+  return claims(data).find((x) => x.id === id)!.check(c);
+}
+
+test("the lock's code: another hash, another owner or another pool fails", async () => {
+  const hash = copy(data);
+  hash.lock!.contracts.door.wasm_sha256 = "00".repeat(32);
+  expect(await passes("lock-code", rec, hash)).toBe(false);
+  for (const change of [(d: Recorded) => { d.lock!.accounts.dao = data.lock!.contracts.door.id; }, (d: Recorded) => { d.lock!.contracts.door_pool.id = d.lock!.contracts.open_pool.id; }, (d: Recorded) => { d.lock!.contracts.door.tx = data.deployment!.contracts.guardian.tx; }]) {
+    const d = copy(data);
+    change(d);
+    expect(await passes("lock-code", rec, d)).toBe(false);
+  }
+});
+
+test("the lock in charge: another admin or a lower minimum fails", async () => {
+  expect((await whenAsked("lock-closed", (_, __, v) => v)).pass).toBe(true);
+  expect(await whenAsked("lock-closed", (fn, _, v) => (fn === "get_admin" ? data.lock!.accounts.dao : v))).toMatchObject({ pass: false, detail: expect.stringContaining("Admin: GAP7N") });
+  expect(await whenAsked("lock-closed", (fn, _, v) => (fn === "get_config" ? { ...v, min_collateral: v.min_collateral - 1n } : v))).toMatchObject({ pass: false, detail: expect.stringContaining("The pool lends past it") });
+});
+
+test("paid without the lock and refused with it: fails if one ended the other way, was another request, or the pools read different prices", async () => {
+  for (const id of [paid, refused]) {
+    const r = copy(rec) as Record<string, any>;
+    r[txKey(id)].body.successful = false;
+    expect(await passes("lock-refused", r)).toBe(false);
+  }
+  const amount = copy(data);
+  amount.lock!.loans[2].amount = "1";
+  expect(await passes("lock-refused", rec, amount)).toBe(false);
+  // Another answer than the network's hash stands for doesn't count, not even one that suits us.
+  const suits = copy(data);
+  suits.results![refused] = data.results![loss];
+  expect(await run("lock-refused", rec, suits)).toMatchObject({ pass: false, detail: expect.stringContaining("not our copy") });
+  // The false price came after the first loan.
+  const late = copy(rec) as Record<string, any>, jump = (data.lock!.story!.steps).find((s) => /^One bad price/.test(s.step))!.tx.hash;
+  late[txKey(jump)].body.ledger = 6_476_125;
+  expect(await passes("lock-refused", late)).toBe(false);
+  expect(await whenAsked("lock-refused", (_, contract, v) => (contract === data.lock!.contracts.open_pool.id ? { ...v, oracle: contract } : v))).toMatchObject({ pass: false, detail: expect.stringContaining("different price sources") });
+});
+
+test("the known loss: fails if the loan did not go through, or its result is not the network's", async () => {
+  const r = copy(rec) as Record<string, any>;
+  r[txKey(loss)].body.successful = false;
+  expect(await passes("lock-loss", r)).toBe(false);
+  const edited = copy(data);
+  edited.results![loss].events = [];
+  expect(await passes("lock-loss", rec, edited)).toBe(false);
+  const missing = copy(data);
+  delete missing.results![loss];
+  expect(await run("lock-loss", rec, missing)).toContain("no copy of this result");
 });
 
 test("signatures are really checked", async () => {
