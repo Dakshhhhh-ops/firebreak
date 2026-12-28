@@ -50,7 +50,7 @@ The [README](../README.md) is the short version. You need the pages below only f
 
 ## Earlier versions
 
-The first lock compared the newest price with the ones before it and with a second source. When both sources told the same lie, it paid. [Its loans](PROOF.md#the-lock) and [the count of attacks on it](ATTACK-LOG.md) stay public. Before it came the emergency stop:
+The earlier lock compared the newest price with the ones before it and with a second source. When both sources told the same lie, it paid. [Its loans](PROOF.md#the-lock) and [the count of attacks on it](ATTACK-LOG.md) stay public. Before it came the emergency stop:
 
 | Your question | Page |
 |---|---|

@@ -6,8 +6,8 @@ A Blend pool that gives this contract its admin role lends only through it, and 
 
 | Build | Is | sha256 of the file |
 |---|---|---|
-| the default | **Today's lock.** The tests in [`worst.rs`](src/test/worst.rs) belong to it | `3e0ff529015fca53573815474d3d32b165a6ea1f4dc243ae728419adb7429926` |
-| `--no-default-features` | The first lock, before the [worst-price rule](../../docs/WORST-PRICE.md) | `4da09276caaa09cb7599554218168c3f63124e42116e318f81f9c4a0534442c1` |
+| the default | **The current lock.** The tests in [`worst.rs`](src/test/worst.rs) belong to it | `3e0ff529015fca53573815474d3d32b165a6ea1f4dc243ae728419adb7429926` |
+| `--no-default-features` | The earlier lock, before the [worst-price rule](../../docs/WORST-PRICE.md) | `4da09276caaa09cb7599554218168c3f63124e42116e318f81f9c4a0534442c1` |
 
 ## Where to read
 
@@ -32,7 +32,7 @@ If the pool runs Blend v2's code and no collateral counts at 100%:
 | Without a second source, nothing passes | `without_a_second_source_nothing_passes` |
 | The pool uses the price that was judged | `the_price_the_pool_uses_must_be_the_judged_one` |
 | In no 60 minutes more leaves than the ceiling | `any_sixty_minutes_stay_under_the_ceiling`, proof `two_clock_hours_never_pass_more_than_the_cap` |
-| One false round on both sources buys nothing (today's lock) | `one_false_round_on_both_sources_buys_nothing_any_more` |
+| One false round on both sources buys nothing (the current lock) | `one_false_round_on_both_sources_buys_nothing_any_more` |
 | Nobody gets in while a request runs | `a_flash_loan_receiver_cannot_call_back` |
 | A signature is good for one request only | `a_signature_covers_exactly_one_request` |
 | Only the owner changes settings, and gets the pool back in one call that asks no price | `only_the_owner_gets_in`, `give_back_returns_everything_in_one_call` |
@@ -49,4 +49,4 @@ If the pool runs Blend v2's code and no collateral counts at 100%:
 | `install`, `give_back`, `set_rule` and `update_pool` leave no event of the lock. They are only in the transactions | The only event in [`src/lib.rs`](src/lib.rs) is `Refused` |
 | It doesn't see liquidations | `a_liquidator_who_repays_at_once_is_not_held_up` |
 
-[Every limit](../../docs/DOOR.md#limits), [what we tried against it](../../docs/DOOR-ATTACKS.md), [the proofs and their bounds](../../crates/firebreak-proofs/README.md). To test and build today's lock: `make lock`, or its two lines in the [Makefile](../../Makefile).
+[Every limit](../../docs/DOOR.md#limits), [what we tried against it](../../docs/DOOR-ATTACKS.md), [the proofs and their bounds](../../crates/firebreak-proofs/README.md). To test and build the current lock: `make lock`, or its two lines in the [Makefile](../../Makefile).

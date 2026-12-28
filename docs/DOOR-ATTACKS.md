@@ -143,7 +143,7 @@ This runs all of the above, with every kind of request alone and 16 cases of ran
 
 It takes about 7 minutes on GitHub's machines ([a run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52166437985)). They also did a longer search, by a workflow that is now part of [`long-searches.yml`](../.github/workflows/long-searches.yml): [the run of 27 December 2026](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52169658305). It did everything twice, on the contract's native code and on the built files in [`deployments/wasm`](../deployments/wasm), which are the ones on the test network.
 
-These counts are for the first lock, and for no other. The first characters of each file's SHA-256 stand beside them. An earlier version had a longer search, and its counts are not added here.
+These counts are for the earlier lock, and for no other. The first characters of each file's SHA-256 stand beside them. An earlier version had a longer search, and its counts are not added here.
 
 | Search | Native code | Built files |
 |---|---|---|

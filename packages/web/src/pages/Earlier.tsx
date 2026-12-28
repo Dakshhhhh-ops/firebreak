@@ -1,4 +1,4 @@
-// What we built before the present lock. Off the start page and out of the menu, with all of its evidence.
+// What we built before the current lock. Off the start page and out of the menu, with all of its evidence.
 import { REPO } from "../lib/numbers";
 import { PageHead } from "../PageHead";
 
@@ -17,8 +17,8 @@ export function Earlier({ pages }: { pages: [key: string, name: string][] }) {
         <p className="lede">These came before the lock as it is now. Their tests and records stay public. Where another page shows them, it says so.</p>
       </PageHead>
       <section aria-labelledby="first-lock">
-        <h2 id="first-lock">The first lock</h2>
-        <p>It compared the newest price with the ones before it and with a second source. When both sources told the same lie, it paid. Today's lock also counts at the worst of the last 20 prices.</p>
+        <h2 id="first-lock">The earlier lock</h2>
+        <p>It compared the newest price with the ones before it and with a second source. When both sources told the same lie, it paid. The current lock also counts at the worst of the last 20 prices.</p>
         <ul className="more">
           <li><a href="#/door/first-lock">Its loans, and the count of attacks on it</a></li>
           <li><a href={`${REPO}/tree/attack-log`}>Every round of that count</a> <span>A program attacks it about every five minutes, with one false source.</span></li>

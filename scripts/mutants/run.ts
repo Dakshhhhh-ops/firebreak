@@ -60,7 +60,7 @@ const SUITES: Record<Suite, Suite[]> = {
   door: ['door'],
   switch: ['switch'],
 };
-/** The mistakes go into the first lock. worst-price.ts puts the same ones into today's. */
+/** The mistakes go into the earlier lock. worst-price.ts puts the same ones into the current one. */
 const FIRST_LOCK: Partial<Record<Suite, string[]>> = { door: ['--no-default-features'] };
 /** The crates whose code a suite's results depend on. A contract added next to them changes nothing. */
 const BRAKE = ['core', 'guardian', 'policy'];

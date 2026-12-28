@@ -4,8 +4,8 @@ One source, two builds on the test network:
 
 | Lock | Build | sha256 of the file | Address, in the pools of the [public log](https://github.com/Dakshhhhh-ops/firebreak/tree/worst-price-log) |
 |---|---|---|---|
-| **Today's lock**, with the [worst-price rule](WORST-PRICE.md) | the default | `3e0ff529015fca53573815474d3d32b165a6ea1f4dc243ae728419adb7429926` | `CCANNQ2T2MVGUECRWHTW5DVNBUA3MQVW27JS74OMSSHKXWIW2HIWQR6B` |
-| The first lock, without that rule. When both price sources tell the same lie, it pays | `--no-default-features` | `4da09276caaa09cb7599554218168c3f63124e42116e318f81f9c4a0534442c1` | `CDWJGBDW2GOEYVARZ7Z2MPBU2KE52XAESBU7NRQXU5T4EEB6TV3A6QT6` |
+| **The current lock**, with the [worst-price rule](WORST-PRICE.md) | the default | `3e0ff529015fca53573815474d3d32b165a6ea1f4dc243ae728419adb7429926` | `CCANNQ2T2MVGUECRWHTW5DVNBUA3MQVW27JS74OMSSHKXWIW2HIWQR6B` |
+| The earlier lock, without that rule. When both price sources tell the same lie, it pays | `--no-default-features` | `4da09276caaa09cb7599554218168c3f63124e42116e318f81f9c4a0534442c1` | `CDWJGBDW2GOEYVARZ7Z2MPBU2KE52XAESBU7NRQXU5T4EEB6TV3A6QT6` |
 
 Every pool has a lock of its own, with the same code. `new-pool.ts` and the site put in the first row's.
 

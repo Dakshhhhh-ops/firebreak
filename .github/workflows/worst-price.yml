@@ -39,7 +39,7 @@ jobs:
           name: door-worst-price
           path: built/firebreak_door.wasm
           if-no-files-found: error
-      - name: Without it, the first lock
+      - name: Without it, the earlier lock
         run: |
           stellar contract build --locked --package firebreak-door --no-default-features --out-dir plain
           sha256sum plain/firebreak_door.wasm | tee -a "$GITHUB_STEP_SUMMARY"

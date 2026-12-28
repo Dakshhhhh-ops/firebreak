@@ -1,6 +1,6 @@
 # Where everything is
 
-**The product is [today's lock](../contracts/firebreak-door/README.md)**, the default build of `contracts/firebreak-door`. The code calls it `door`. `cargo test -p firebreak-door` tests it, `make lock` also builds it. With `--no-default-features` the same source gives the first lock, which we keep only because its test pools and its public log still run. What the lock promises, and what it can't do: [DOOR.md](DOOR.md).
+**The product is [the current lock](../contracts/firebreak-door/README.md)**, the default build of `contracts/firebreak-door`. The code calls it `door`. `cargo test -p firebreak-door` tests it, `make lock` also builds it. With `--no-default-features` the same source gives the earlier lock, which we keep only because its test pools and its public log still run. What the lock promises, and what it can't do: [DOOR.md](DOOR.md).
 
 ## One loan, from file to file
 

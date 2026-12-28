@@ -11,7 +11,7 @@ crate-type = ["cdylib", "rlib"]
 doctest = false
 
 [features]
-# The default build is today's lock. The first lock, without this rule, is built with --no-default-features.
+# The default build is the current lock. The earlier lock, without this rule, is built with --no-default-features.
 # It is kept because its test pools and its public log still run.
 default = ["worst-price"]
 worst-price = []

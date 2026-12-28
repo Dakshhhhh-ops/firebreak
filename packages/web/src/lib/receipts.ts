@@ -70,7 +70,7 @@ export async function compare(list: Receipt[], news: (c: Compared) => void, { ge
 }
 
 /** The two public attack logs are branches of the repository. Every line is a round, with each call's wallet, transaction and answer. */
-export const LOGS = { "worst-price-log": "The lock's log", "attack-log": "The first lock's log" } as const;
+export const LOGS = { "worst-price-log": "The lock's log", "attack-log": "The earlier lock's log" } as const;
 export type LogName = keyof typeof LOGS;
 const REPO = "Dakshhhhh-ops/firebreak";
 /** The calls of one round. A call that the lock refused in its own words worked on the network. One with an error number didn't. */

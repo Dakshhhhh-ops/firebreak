@@ -64,7 +64,7 @@ test("says so when the door paid one of February's loans", () => {
   expect(h).not.toContain("answer-box held");
 });
 
-test.skipIf(!doorJson)("today's lock comes first, and what only the first one did stands under its own heading", () => {
+test.skipIf(!doorJson)("the current lock comes first, and what only the earlier one did stands under its own heading", () => {
   const h = renderToStaticMarkup(<Door arg="" />), at = ['id="open-pools"', 'id="limits"', 'id="first-lock"', "<strong>Same price, same loans."].map((x) => h.indexOf(x));
   expect(at[0]).toBeGreaterThan(0);
   expect(at).toEqual([...at].sort((a, b) => a - b));
@@ -136,7 +136,7 @@ const pair = { asset: { code: "sUSTRY", issuer: `G${"A".repeat(55)}` }, loans: [
 const worst = (steps: object[]) => ({ contracts: pair.contracts, story: { finished_at: "2026-12-28T00:10:00.000Z", steps } });
 const attack = [{ ...step("1", PAIR.present_lock, "Done", 9857.14), pool: "present", attack: true, step: "THE ATTACK" }, { ...step("2", PAIR.new_lock, "contract #8", 0), pool: "new", attack: true, step: "THE ATTACK" }, { ...step("3", PAIR.new_lock, "Done", 9857.14), pool: "new", step: "A LOSS: every source false" }];
 
-test("the new lock's error 8 is a refusal, its ceiling is not", () => {
+test("the current lock's error 8 is a refusal, its ceiling is not", () => {
   expect([verdict("contract #8", 0), verdict("contract #2", 0), verdict("contract #8", 1)]).toEqual(["refused", "unclear", "lent"]);
 });
 
@@ -145,20 +145,20 @@ test("a pair that visitors can't use gives no button, and a rehearsal or a story
   for (const x of [undefined, null, {}, record, { ...pair, contracts: { ...pair.contracts, new_lock: { id: "" } } }, { ...pair, small_loan: 10 }, { ...pair, loans: [] }, { ...pair, asset: undefined }]) expect(asPair(x)).toBeNull();
   const story = worstStory(worst(attack))!;
   expect([story.sudden.present, story.sudden.new, story.held].map((s) => s.answer)).toEqual(["Done", "contract #8", "Done"]);
-  // The new lock paid at the sudden lie: then the page must not say that it didn't.
+  // The current lock paid at the sudden lie: then the page must not say that it didn't.
   expect(worstStory(worst([attack[0], { ...attack[1], answer: "Done" }, attack[2]]))).toBeNull();
   const same = { ...pair.contracts.new_lock, wasm_sha256: pair.contracts.present_lock.wasm_sha256 }, full = worst(attack);
   for (const x of [null, worst([]), worst(attack.slice(0, 2)), worst(attack.slice(1)), { ...full, contracts: { ...full.contracts, new_lock: same } }, { ...full, story: { ...full.story, finished_at: undefined } }]) expect(worstStory(x)).toBeNull();
 });
 
-// Before the pools with the new lock are in the repository there is nothing to hold these against. A rehearsal, with the same lock at both pools, must never be online.
+// Before the pools with the current lock are in the repository there is nothing to hold these against. A rehearsal, with the same lock at both pools, must never be online.
 const realPair = asPair(visitorsJson), realStory = worstStory(worstJson);
 test.skipIf(!visitorsJson)("the visitors' pair is a real one: two locks with different code", () => {
   expect(realPair!.contracts.present_lock.wasm_sha256).toBe(doorJson.contracts.door.wasm_sha256);
   expect(realPair!.contracts.new_lock.wasm_sha256).toMatch(/^[0-9a-f]{64}$/);
   expect(realPair!.contracts.new_lock.wasm_sha256).not.toBe(realPair!.contracts.present_lock.wasm_sha256);
 });
-test.skipIf(!worstJson)("the recorded story: a sudden lie of both sources is paid by the old lock and fails at the new one, a lie for the whole 95 minutes is paid", () => {
+test.skipIf(!worstJson)("the recorded story: a sudden lie of both sources is paid by the earlier lock and fails at the current one, a lie for the whole 95 minutes is paid", () => {
   expect([realStory!.sudden.present, realStory!.sudden.new, realStory!.held].map((s) => s.tx.ok)).toEqual([true, false, true]);
 });
 
@@ -176,7 +176,7 @@ test.skipIf(!real?.run)("the recorded run: three loans lent without the door, no
 test("a pool that is already open: shows the same loan paid and refused, with what stays open beside it, and nothing if one of the two is missing", () => {
   const steps = [step("1", C.open_pool, "Done", 14, 0), step("2", C.open_pool, "Done", 1000.2, 1), step("3", C.open_pool, "contract #1206", 0, 1), step("4", C.door, "Refused: Abnormal", 0, 1)];
   const show = (s: typeof steps) => renderToStaticMarkup(<OpenPools story={{ finished_at: "2026-12-28T00:10:00.000Z", steps: s }} />);
-  expect(show(steps)).toMatch(/got \$1,000(\.20)? before the first lock was in .*tx\/2{64}.* nothing after .*tx\/4{64}/);
+  expect(show(steps)).toMatch(/got \$1,000(\.20)? before the earlier lock was in .*tx\/2{64}.* nothing after .*tx\/4{64}/);
   expect(show(steps)).toContain("People already in debt can still take collateral out at a false price.");
   expect([show(steps.slice(2)), show(steps.slice(0, 3)), renderToStaticMarkup(<OpenPools story={null} />)]).toEqual(["", "", ""]);
 });

@@ -28,12 +28,12 @@ jobs:
             cmp "built/${p//-/_}.wasm" "deployments/wasm/${p//-/_}.wasm"
             echo "$p: same bytes"
           done
-      - name: The first lock
+      - name: The earlier lock
         run: |
           stellar contract build --locked --package firebreak-door --no-default-features --out-dir built
           echo "4da09276caaa09cb7599554218168c3f63124e42116e318f81f9c4a0534442c1 *built/firebreak_door.wasm" | sha256sum -c
           cmp built/firebreak_door.wasm deployments/wasm/firebreak_door.wasm
-      - name: Today's lock, the default build
+      - name: The current lock, the default build
         run: |
           stellar contract build --locked --package firebreak-door --out-dir built/today
           mv built/today/firebreak_door.wasm built/firebreak_door_worst_price.wasm

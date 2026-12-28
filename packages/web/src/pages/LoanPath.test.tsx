@@ -19,8 +19,8 @@ test.skipIf(!worstJson)("each recorded loan stops where its record says, and the
 });
 
 test.skipIf(!worstJson)("the frame says which lock was asked, which step said no and what left the pool", () => {
-  expect(plain(0)).toMatch(/Recorded with today&#x27;s lock .*\$1\.057 and \$1\.057 .*All of the last 20: \$1\.057 The loan stands \$0\.80/);
-  expect(plain(1)).toMatch(/Recorded with the first lock .*\$1,000 .* \$106\.74 and \$1\.057 No .*(Not reached .*){4}The pool was never opened \$0 .*without a lock paid \$1,000/);
+  expect(plain(0)).toMatch(/Recorded with the current lock .*\$1\.057 and \$1\.057 .*All of the last 20: \$1\.057 The loan stands \$0\.80/);
+  expect(plain(1)).toMatch(/Recorded with the earlier lock .*\$1,000 .* \$106\.74 and \$1\.057 No .*(Not reached .*){4}The pool was never opened \$0 .*without a lock paid \$1,000/);
   expect(plain(2)).toMatch(/\$98\.57 on tokens worth \$1\.62 .*\$106\.74 and \$106\.74 The lock opens the pool Open The pool sends the loan 612\.49 XLM The lock closes the pool Closed .*Lowest of the last 20: \$1\.057 No The whole transaction failed, so nothing moved \$0 .*doesn&#x27;t ask the last question, paid \$98\.57/);
   expect(plain(3)).toMatch(/All of the last 20: \$106\.74 Five steps, and the pool pays the thief \$98\.57 .*we wrote the 20 false prices faster/);
 });

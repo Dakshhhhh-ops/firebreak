@@ -28,7 +28,7 @@ export const WRONG: Mistake[] = [
     file: "scripts/ten-visitors/README.md", says: "as passed. That was wrong.", commit: "5ec51a1",
   },
   {
-    date: "2026-12-27", what: "The first lock trusted two price sources that agree. Both can lie.", did: "Then it lent $9,857 of test money against security worth $162. Today's lock is our answer. It stops a sudden lie, not a lasting one.",
+    date: "2026-12-27", what: "The earlier lock trusted two price sources that agree. Both can lie.", did: "Then it lent $9,857 of test money against security worth $162. The current lock is our answer. It stops a sudden lie, not a lasting one.",
     file: "SECURITY.md", anchor: "the-lock", says: "the lock paid $9,857 that way, against collateral worth $162", commit: "56c6a7c",
   },
   {

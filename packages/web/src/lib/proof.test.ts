@@ -90,7 +90,7 @@ test("the known loss: fails if the loan did not go through, or its result is not
 const newStep = (re: RegExp, pool: string) => data.worst!.story!.steps.find((s) => re.test(s.step) && s.pool === pool)!.tx.hash;
 const newRefused = newStep(/^THE ATTACK/, "new"), firstPaid = newStep(/^THE ATTACK/, "present"), newLoss = newStep(/^A LOSS/, "new"), lie = newStep(/^Feed B says/, "both");
 
-test("the code of today's lock: another hash, another owner or another pool fails", async () => {
+test("the code of the current lock: another hash, another owner or another pool fails", async () => {
   expect(data.worst!.contracts.new_lock.wasm_sha256).toMatch(/^3e0ff529/);
   for (const change of [(d: Recorded) => { d.worst!.contracts.new_lock.wasm_sha256 = d.worst!.contracts.present_lock.wasm_sha256; }, (d: Recorded) => { d.worst!.accounts.dao = d.worst!.contracts.new_lock.id; }, (d: Recorded) => { d.worst!.contracts.new_pool.id = d.worst!.contracts.present_pool.id; }]) {
     const d = copy(data);
@@ -99,7 +99,7 @@ test("the code of today's lock: another hash, another owner or another pool fail
   }
 });
 
-test("the sudden lie: fails if today's lock paid, the first didn't, it failed for another reason, was another request, or a source turned false later", async () => {
+test("the sudden lie: fails if the current lock paid, the earlier one didn't, it failed for another reason, was another request, or a source turned false later", async () => {
   for (const id of [newRefused, firstPaid]) {
     const r = copy(rec) as Record<string, any>;
     r[txKey(id)].body.successful = !r[txKey(id)].body.successful;
@@ -121,7 +121,7 @@ test("the sudden lie: fails if today's lock paid, the first didn't, it failed fo
   expect(await passes("new-refused", reason)).toBe(false);
 });
 
-test("the known loss of today's lock: fails if the loan did not go through, or its result is not the network's", async () => {
+test("the known loss of the current lock: fails if the loan did not go through, or its result is not the network's", async () => {
   const r = copy(rec) as Record<string, any>;
   r[txKey(newLoss)].body.successful = false;
   expect(await passes("new-loss", r)).toBe(false);

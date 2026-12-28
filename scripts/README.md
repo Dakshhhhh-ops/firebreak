@@ -8,7 +8,7 @@ On Stellar's test network, with new wallets and no key of ours.
 
 | Script | What it does |
 |---|---|
-| [try-worst-price.sh](try-worst-price.sh) | Every price source of two equal pools lies at once. One pool has today's lock, the other the first lock |
+| [try-worst-price.sh](try-worst-price.sh) | Every price source of two equal pools lies at once. One pool has the current lock, the other the earlier lock |
 | [try-door.sh](try-door.sh) | February's attack in five ways on two equal pools, one with the lock |
 | [new-pool.ts](new-pool.ts) | Opens a new Blend pool with the lock in charge. `--plan` lists the calls for the main network and sends nothing |
 | [pool-test.ts](pool-test.ts) | Tests a pool that you plan: what it does when its price stops, is old, falls or lies |
@@ -55,7 +55,7 @@ These write to `deployments` or to a log. You don't need them.
 
 | Script | What it made |
 |---|---|
-| [door.ts](door.ts), [switch.ts](switch.ts), [worst-price.ts](worst-price.ts) | The pools with the lock, with the lock and the switch, and with today's lock |
+| [door.ts](door.ts), [switch.ts](switch.ts), [worst-price.ts](worst-price.ts) | The pools with the lock, with the lock and the switch, and with the current lock |
 | [deploy-testnet.sh](deploy-testnet.sh), [deploy.ts](deploy.ts), [scenario-testnet.sh](scenario-testnet.sh), [scenario.ts](scenario.ts), [twins.ts](twins.ts) | The pools with the emergency stop |
 | [any-app.ts](any-app.ts) | Two sample vaults for the page `#/app`, one with our price check |
 | [own-pool.ts](own-pool.ts), [pool-settings.ts](pool-settings.ts), [fresh-prices.ts](fresh-prices.ts) | What the site's test pools share, their settings, and their prices |

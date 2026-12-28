@@ -183,7 +183,7 @@ export function LoansTold({ t = TOTALS }: { t?: Totals }) {
   return <>
     <p>Fixed v2.1 gave {int(t.all)} loans from {date(t.from)} to {date(t.to)}. We ran them again on our copy, each at the prices of its time. The pool's team had no part in it.</p>
     <p><strong>Without our lock: {ends(t.same, t.all)} as on the main network.</strong> That means: what the borrower owes and holds in the pool, the pool's books for the loan's tokens, and the pool's own balance are equal to the last digit. We don't compare the borrower's wallet, rewards, fees or events.</p>
-    <p><strong>With today's lock: {int(no)} of the {int(t.stayed)} loans that stayed open are refused.</strong> For {int(t.worst)} the security didn't cover the loan at the worst of the last prices. For {int(t.ceiling)}, more than 5% of a token's deposits would have left in an hour. We know of no false price in those days, so this is what the lock costs honest people. The other {int(t.repaid)} were repaid in the same transaction, and all of those go through.</p>
+    <p><strong>With the current lock: {int(no)} of the {int(t.stayed)} loans that stayed open are refused.</strong> For {int(t.worst)} the security didn't cover the loan at the worst of the last prices. For {int(t.ceiling)}, more than 5% of a token's deposits would have left in an hour. We know of no false price in those days, so this is what the lock costs honest people. The other {int(t.repaid)} were repaid in the same transaction, and all of those go through.</p>
     <p>Elsewhere we say {int(BOTH.refused)} of {int(BOTH.stayed)}. That counts two pools: these {int(no)} of {int(t.stayed)}, and {int(BOTH.refused - no)} of {int(BOTH.stayed - t.stayed)} at BLNT Fixed.</p>
   </>;
 }

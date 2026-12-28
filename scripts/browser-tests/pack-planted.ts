@@ -1,5 +1,5 @@
 // Packs what browser-planted.yml built, for the page "Run our tests": one gzipped file for each lock with a mistake, and the list.
-//   node scripts/browser-tests/pack-planted.ts <folder with planted-1 and planted-2> <log of long-searches.yml for today's lock>
+//   node scripts/browser-tests/pack-planted.ts <folder with planted-1 and planted-2> <log of long-searches.yml for the current lock>
 // The log says which test in the terminal noticed the mistakes in the lock (its "FOUND" lines). For the others scripts/mutants/results.jsonl does.
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';

@@ -1,6 +1,6 @@
 # What the worst-price rule costs, and what it stops
 
-**It would have refused 6 of 158 real requests that today's lock lets through (3.8%), and 6 of the 94 new loans (6.4%), which is above our own 5% line.** They came from 3 of 21 people, and none was above $121. Each stood within 0.04% of the pool's own limit. Five would have passed if at most 0.81% smaller. The sixth added a few cents to one of them.
+**It would have refused 6 of 158 real requests that the current lock lets through (3.8%), and 6 of the 94 new loans (6.4%), which is above our own 5% line.** They came from 3 of 21 people, and none was above $121. Each stood within 0.04% of the pool's own limit. Five would have passed if at most 0.81% smaller. The sixth added a few cents to one of them.
 
 **An honest person can borrow 0.4% less on a normal day.** One time in 20 it is 1.9%, one in 1,000 6.9% (XLM as collateral, USDC as debt, 13 months).
 

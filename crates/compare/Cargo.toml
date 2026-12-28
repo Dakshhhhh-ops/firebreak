@@ -9,7 +9,7 @@ publish = false
 [dependencies]
 firebreak-backfill = { path = "../backfill" }
 firebreak-core = { path = "../../contracts/firebreak-core" }
-firebreak-door = { path = "../../contracts/firebreak-door", default-features = false } # the first lock, on which eval/compare was run
+firebreak-door = { path = "../../contracts/firebreak-door", default-features = false } # the earlier lock, on which eval/compare was run
 firebreak-fixtures = { path = "../../contracts/fixtures" }
 firebreak-policy = { path = "../../contracts/firebreak-policy" }
 guarded-feed = { path = "../../contracts/fixtures/guarded-feed" }

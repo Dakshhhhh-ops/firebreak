@@ -50,7 +50,7 @@ export function Choose({ way: w = "three", lie: l = "two" }: { way?: Way; lie?: 
           <p>{SAYS[lie][way]}{safe && ` ${money(left)} was lent, on enough collateral.`}{!safe && !lent && " No loan was paid."}</p>
         </div>
       </div>
-      <p className="fine">Our own simulation on Blend's pool code, with made-up people. The lock in it is our first lock, which has no check of the last 20 prices. <a href={`${DOCS}WHY-NOT-A-FEED.md`}>Every case, also where the lock is worse</a></p>
+      <p className="fine">Our own simulation on Blend's pool code, with made-up people. The lock in it is our earlier lock, which has no check of the last 20 prices. <a href={`${DOCS}WHY-NOT-A-FEED.md`}>Every case, also where the lock is worse</a></p>
     </section>
   );
 }

@@ -59,7 +59,7 @@ export function openPool(story: unknown): { paid: Step; refused: Step } | null {
   return paid && refused ? { paid, refused } : null;
 }
 
-/** The new lock's own error, NotCovered. */
+/** The current lock's own error, NotCovered. */
 export const NOT_COVERED = "contract #8";
 /** `present`: the lock without the worst-price rule (docs/WORST-PRICE.md). `new`: the lock with it. */
 export type Lock = "present" | "new";
@@ -71,12 +71,12 @@ export function asPair(x: unknown): Pair | null {
   return usable(d, d?.contracts?.open_pool ? [...PAIR, "open_pool"] : PAIR) && d?.loans.length && /^\w{1,12}$/.test(d.asset?.code ?? "") && /^G[A-Z2-7]{55}$/.test(d.asset.issuer) ? d : null;
 }
 
-/** The two pools a visitor compares: ours on the right, and on the left one without a lock, or the one with the old lock where there is none. `ask` is the contract that takes the loan request. */
+/** The two pools a visitor compares: ours on the right, and on the left one without a lock, or the one with the earlier lock where there is none. `ask` is the contract that takes the loan request. */
 export function sides({ contracts: c }: Pair): Record<Lock, { name: string; pool: string; ask: string }> {
   const open = c.open_pool?.id;
   return {
-    present: open ? { name: "Pool without a lock", pool: open, ask: open } : { name: "Pool with our first lock", pool: c.present_pool.id, ask: c.present_lock.id },
-    new: { name: open ? "Pool with our lock" : "Pool with today's lock", pool: c.new_pool.id, ask: c.new_lock.id },
+    present: open ? { name: "Pool without a lock", pool: open, ask: open } : { name: "Pool with our earlier lock", pool: c.present_pool.id, ask: c.present_lock.id },
+    new: { name: open ? "Pool with our lock" : "Pool with the current lock", pool: c.new_pool.id, ask: c.new_lock.id },
   };
 }
 
@@ -87,7 +87,7 @@ export const HELD = "In our test, with a complete price history, the lock held u
 export const NINE = "When this was recorded, the lock wanted at least 9 earlier prices. Today it wants 18.";
 
 interface WorstStep extends Step { pool: Lock | "both"; step: string; attack?: true }
-/** deployments/testnet-worst-price.json: the same loan at both locks while every price source suddenly lies, and what the new lock pays after 95 minutes of that. Null if it ended another way, like a rehearsal, where both pools have the same lock. */
+/** deployments/testnet-worst-price.json: the same loan at both locks while every price source suddenly lies, and what the current lock pays after 95 minutes of that. Null if it ended another way, like a rehearsal, where both pools have the same lock. */
 export function worstStory(x: unknown): { sudden: Record<Lock, Step>; held: Step } | null {
   const d = x as { contracts?: Pair["contracts"]; story?: { finished_at?: string; steps?: WorstStep[] } } | null, steps = d?.story?.steps;
   if (!d?.story?.finished_at || !Array.isArray(steps) || d.contracts?.present_lock.wasm_sha256 === d.contracts?.new_lock.wasm_sha256) return null;
