@@ -2,30 +2,16 @@
 import { Chain, MAINNET_RPC_BACKUP } from './chain.ts';
 import { NOT_LISTED, factsOf, fitOf, type Fit, type FitFacts } from './fit.ts';
 import { LEDGER_ARCHIVE, poolHistory, type LedgerSource, type PoolWrite } from './history.ts';
-import { KNOWN_V2_POOLS, STATUS_NAMES, poolRow, type PoolRow } from './pool.ts';
+import { DEMAND_POOLS, STATUS_NAMES, poolRow, type Group, type PoolRow } from './pool.ts';
 import type { Transport } from './transport.ts';
 
-export type Group = 'Blend v2' | 'BLNT V3' | 'Precept' | 'Scheduled';
+export { DEMAND_POOLS, type Group };
 export const COVER_SCRIPT = 'https://github.com/ddombrowsky/blend-utils/blob/main/pool/cover-hours.sh'; // opens and closes the scheduled pool
 export const DEMAND_SOURCES = [
   'https://github.com/DefiLlama/DefiLlama-Adapters/blob/main/projects/blnt-v3/index.js', // BLNT V3
   'https://github.com/Templar-Protocol/precept/blob/main/registry/mainnet.jsonl', // Precept
   COVER_SCRIPT,
   LEDGER_ARCHIVE,
-];
-// The pools that have left setup. One that is in setup now was never open: Blend's code has no way back.
-export const DEMAND_POOLS: [Group, string, string][] = [
-  ...Object.entries(KNOWN_V2_POOLS).map(([name, id]): [Group, string, string] => ['Blend v2', name, id]),
-  ['Blend v2', 'Spectra PTs', 'CDZVHCO7LDUJZSME3PJPJXAKT7F6W5IXSOXTJ2QEK3Y2X2CDUREBUMUY'],
-  ['BLNT V3', 'BLNT Fixed', 'CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7'],
-  ['BLNT V3', 'YieldBlent', 'CAUTPSQDAJEUV5XEU3EXFVYRGDJLEJGVTFJCFZCSPTDCREAMZ573VF4D'],
-  ['Precept', 'Precept deJAAA (old)', 'CBTC5WFKELBXV7DOX23IN4B3CQJHPJLJCCSNXIB4EWULKFEOIK7VQULS'],
-  ['Precept', 'Precept deJAAA', 'CBH2ITLUBJ7H5A4ZZOWCUJ6LSXSDVN3LAMKVJ3JWIQ6TT5YCYVNA2LDH'],
-  ['Precept', 'Precept earnUSDC', 'CB3EELUOCAXATRGECNKX4YBOMJ7G3GMDC6C2DFVJ6VLPFO35FHGBBULJ'],
-  ['Precept', 'Precept USPC', 'CAQUAPB65UWMBBXGLANN7PCJ5XI6W2RKNMP6EAD3BIWD2RYEU6G755NZ'],
-  ['Precept', 'Precept XLM (old)', 'CAILFZ2MT74Y6MP6ZM7W7OJ4TQJBH6M7IDRPY3UMKQRCMPBYLGUW7DPF'],
-  ['Precept', 'Precept XLM', 'CDOU4OEOBWACSNAH7T72IAR4JXJDNS4ZFVHT7TWILVKVBOR3DZT3VSK2'],
-  ['Scheduled', 'Blent Covered Pool', 'CCH3BNZWTTBB2AKX6NT5OGKQSWP4UNBIKRTRMRDKKJLPMFKULHQZC3XD'],
 ];
 
 // What the tables need of a pool today, and nothing about who holds which key.

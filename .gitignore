@@ -27,3 +27,4 @@ video/**/takes/
 *.sqlite3
 *.sqlite3-*
 .design-refs/
+packages/web/screenshots/

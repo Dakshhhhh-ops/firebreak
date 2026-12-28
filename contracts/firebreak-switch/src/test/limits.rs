@@ -35,8 +35,19 @@ fn collateral_still_leaves_at_a_false_price() {
         assert_eq!(new_loan(&t), NO_LOANS);
         let out = |n| [(WITHDRAW_COLLATERAL, &w.ustry, n)];
         assert_eq!(t.direct(&t.user, &out(980)), Ok(()));
-        // The door can't stop it either. It offers the pool what it doesn't approve.
+        #[cfg(not(feature = "candidate"))]
         assert_eq!(t.through(&t.user, &out(10)), DONE);
+        #[cfg(feature = "candidate")]
+        {
+            // The candidate door rolls back the routed exit. A direct call still bypasses it.
+            let before = t.holds(&t.user);
+            assert_eq!(
+                t.through(&t.user, &out(10)),
+                Err(Some(firebreak_door::GuardError::UnsafeExit as u32))
+            );
+            assert_eq!(t.holds(&t.user), before);
+            assert_eq!(t.direct(&t.user, &out(10)), Ok(()));
+        }
         t.round(ONE);
         let (owed, left) = owes_and_holds(&t, &t.user);
         std::println!(

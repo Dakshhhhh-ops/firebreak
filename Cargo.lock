@@ -1120,6 +1120,7 @@ dependencies = [
  "firebreak-fixtures",
  "firebreak-policy",
  "proptest",
+ "serde_json",
  "soroban-sdk",
  "thin-market-oracle",
 ]

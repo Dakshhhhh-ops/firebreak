@@ -19,7 +19,11 @@ export function watch() {
 export function cutOrCovered(): string[] {
   const width = document.documentElement.clientWidth, faults = new Set<string>();
   const wide = document.documentElement.scrollWidth - width;
-  if (wide > 0) faults.add(`the page is ${wide} px too wide`);
+  if (wide > 0) {
+    const free = (e: Element | null): boolean => !e || e === document.body || (getComputedStyle(e).overflowX === 'visible' && free(e.parentElement));
+    const by = [...document.querySelectorAll('body *')].filter((e) => e.getBoundingClientRect().right > width + 0.5 && free(e.parentElement)).at(-1);
+    faults.add(`the page is ${wide} px too wide${by ? `, up to ${Math.round(by.getBoundingClientRect().right)} px by <${by.tagName.toLowerCase()} class="${by.getAttribute('class') ?? ''}">` : ''}`);
+  }
   const boxes: { x1: number; x2: number; y1: number; y2: number; node: Text; text: string }[] = [];
   const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   while (walk.nextNode()) {
