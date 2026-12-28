@@ -2,11 +2,13 @@
 # Firebreak: a lock for Blend pools that checks the price inside each loan
 <!-- headline:end -->
 
-For whoever [opens the next pool](docs/NEW-POOL.md) on Blend, a set of lending contracts on Stellar. BLNT Fixed and Fixed v2.1, which lend today, could get [part of it](#if-your-pool-is-already-open). Neither has agreed to anything. **Test network only, unaudited, used by no pool.**
+For pools on Blend, lending contracts on Stellar. **Test network only, unaudited, used by no pool.**
 
 [**Try to rob both pools**](https://firebreak-stellar.vercel.app/#/door) · [Judge guide](JUDGE.md) · [How to beat it](docs/HOW-TO-BEAT-FIREBREAK.md)
 
-On 22 February 2026 somebody borrowed about $10.87M from YieldBlox, a pool on Blend, against a token whose price was wrong. It took three loans in 217 seconds. New loans [stopped](https://stellar.expert/explorer/public/tx/e351d036a15a91b5de3d5d2f8717a82adfffe171ce147398c1d44a56ee3e4a88) 71 minutes after the last one. Five days later the lenders were paid back [from outside the pool](docs/WHO-NEEDS-IT.md#how-february-ended).
+On 22 February 2026 somebody borrowed about $10.87M from YieldBlox, a pool on Blend, against a token whose price was wrong. It took three loans in 217 seconds. New loans [stopped](https://stellar.expert/explorer/public/tx/e351d036a15a91b5de3d5d2f8717a82adfffe171ce147398c1d44a56ee3e4a88) 71 minutes after the last one. Five days later the lenders were paid back in 514 payments [from outside the pool](docs/WHO-NEEDS-IT.md#how-february-ended). No pool can count on that.
+
+**Who it is for:** people who lend through Blend. [GAP market: accounts that lend in the open pools today]. Accounts aren't people, and one vault can stand for many. Only a pool's owners can install the lock, best before it opens. A price from several sources [comes first](docs/WHY-NOT-A-FEED.md). Nobody has asked for the lock.
 
 **Firebreak keeps one of Blend's own settings,** the least collateral a borrower must have, at a number nobody can reach, so the pool itself refuses every loan. The lock, `firebreak-door` in the code, lowers it for one loan at a time, after the price has passed a check against its own past and a second source. Check and loan are one transaction, so no bot has to be faster than the attacker. An open pool may need its helper, the switch. The emergency stop is older and separate.
 
@@ -107,19 +109,17 @@ bash scripts/verify.sh
 
 Where the admin has every right, the lock goes in whole. At the two that lend today the owners can only set the pool's status. There [the switch](docs/DOOR.md#a-pool-whose-admin-can-only-set-the-status), `firebreak-switch`, has every new loan checked: a false price was [paid](https://stellar.expert/explorer/testnet/tx/504af984c75031c4c14d72e39d3a8293efce2c29a3cf12e5ea8511d9bf8e768c) before, and [refused](https://stellar.expert/explorer/testnet/tx/1791bd7f0f501c130f033a604614318c6ecae0327e7e8f34f36abd0f292774de) after. **People already in debt can still [take collateral out](docs/DOOR.md#what-the-switch-leaves-open) at a false price,** and the ceiling only slows that.
 
-We put the lock into copies of both and repeated 842 real loans. 742 were repaid in the same transaction. Of the other 100, an hourly ceiling of 5% refused six. At a false price the lock refused every asset. [The rehearsal](docs/REHEARSAL.md) ran on a test machine with simulated signatures, and neither team had a part in it. [Check yours](https://firebreak-stellar.vercel.app/#/check).
+We put the lock into copies of both and repeated 842 real loans. 742 were repaid in the same transaction. Of the other 100, an hourly ceiling of 5% refused six. At a false price the lock refused every asset. [The rehearsal](docs/REHEARSAL.md) ran on a test machine with simulated signatures, and neither team had a part in it.
 
-Or a pool takes our **emergency stop**: after a bad price [anyone's bot](docs/handoff/bot.md) can end new loans, unpaid. That is a race: a prepared attacker won [26 of 40](docs/RACE.md).
+Or a pool takes our **emergency stop**: after a bad price [anyone's bot](docs/handoff/bot.md) can end new loans. That is a race: a prepared attacker won [26 of 40](docs/RACE.md).
 
-## Who needs it
+## Which pools
 
-Since 2020 wrong prices took $582.7 million from 57 lending protocols, and $216.2 million came back. In hindsight [our rule would have refused 16 of the 20 largest](eval/attacks-elsewhere/README.md), if each price had been stored every five minutes. In the 30 days before each attack it gave no false alarm in 10 of the 16 cases with data. But at Inverse it would have refused 4 of 131 real loans, and in LUNA's crash it was closed 4.9% of the time. For four we have no data.
+Since 2020 wrong prices took $582.7 million from 57 lending protocols, and $216.2 million came back. In hindsight [our rule would have refused 16 of the 20 largest](eval/attacks-elsewhere/README.md), if each price had been stored every five minutes. But at Inverse it would have refused 4 of 131 real loans, and in LUNA's crash it was closed 4.9% of the time. For four we have no data.
 
-**First for the next pool.** On Blend's or BLNT's code it can open with the whole lock. Of the 15 opened pools we found, 10 opened in 2026, 6 of them on Precept's code, where it doesn't fit whole.
+**First the next pool.** On Blend's or BLNT's code it can [open with the whole lock](docs/NEW-POOL.md). Of the 15 opened pools we found, 10 opened in 2026, 6 of them on Precept's code, where it doesn't fit whole.
 
-**Then for the two that lend.** They hold 88.1% of the money in all 15, and the lock fits both, for new loans only. 99.5% of that money is in Fixed v2.1, where one account holds 99.7% of the XLM and owes 99.8% of the USDC debt.
-
-Nobody has asked for the lock. For Fixed v2.1 it would cost about 282 XLM ($32) a year and 8 transactions, and we tell its owners to wait for an audit. [Pool by pool](docs/WHO-NEEDS-IT.md).
+**Then the two that lend,** BLNT Fixed and Fixed v2.1. Neither has agreed to anything. They hold 88.1% of the money in all 15. 99.5% of that money is in Fixed v2.1, where one account holds 99.7% of the XLM and owes 99.8% of the USDC debt. We tell its owners to wait for an audit. It would cost about 282 XLM ($32) a year. [Pool by pool](docs/WHO-NEEDS-IT.md).
 
 ## Real, stand-in, missing
 

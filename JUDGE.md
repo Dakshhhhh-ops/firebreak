@@ -55,12 +55,12 @@ F, I and J work offline.
 
 **Innovation.** Blend's own setting becomes a lock, so check and loan are one transaction and the pool's code stays as it is: [how the lock works](docs/DOOR.md). [How others solve it](docs/DETAILS.md#how-this-compares), and what they do better.
 
-**Market fit.** Nobody has asked for the lock, and no pool uses it. [Who needs it](docs/WHO-NEEDS-IT.md) goes pool by pool.
+**Market fit.** It is for people who lend through Blend. A pool's owners have to install it, best before the pool opens.
 
-- The problem: since 2020 wrong prices took $582.7 million from lending protocols.
-- Who first: whoever opens the next pool on Blend. It can open with the whole lock, and [one page](docs/NEW-POOL.md) says how.
-- Who then: the two pools that lend today, with 88.1% of the money in all opened pools. There the lock checks new loans only.
-- What it does to honest people: on [copies of both](docs/REHEARSAL.md), with simulated signatures and without their teams, it refused six real loans, because of its hourly ceiling.
-- What it costs: [about $32 a year](eval/lock-bill.md) at Fixed v2.1. We still tell its owners to wait for an audit.
+- Lenders: [GAP market: accounts that lend in the open pools today]. Accounts aren't people, and one vault can stand for many.
+- February: YieldBlox's lenders were paid back in 514 payments [from outside the pool](docs/WHO-NEEDS-IT.md#how-february-ended). [GAP lenders: accounts paid back, and how many lend today]. No pool can count on such help.
+- Anybody can run it now: `node eval/real-loans/live.ts --hours 168` puts the new loans of the two pools that lend through the lock's price rule, with no key and nobody's permission.
+- Nobody has asked for the lock, and no pool uses it. A price from several sources [comes first](docs/WHY-NOT-A-FEED.md), and we tell the owners of Fixed v2.1 to wait for an audit. [Pool by pool](docs/WHO-NEEDS-IT.md).
+- What it does to honest people: on [copies of both pools](docs/REHEARSAL.md), with simulated signatures and without their teams, it refused six real loans, because of its hourly ceiling.
 
 **Code quality.** [The lock](contracts/firebreak-door/src/lib.rs), [its helper](contracts/firebreak-switch/src/lib.rs) for open pools, their [tests](contracts/firebreak-door/src/test) and [the mistakes we planted](docs/MUTANTS.md) to test the tests. GitHub [builds the contracts](docs/OUTSIDE-CHECKS.md#check-that-the-contracts-were-built-from-this-code) and signs them. [Open risks](SECURITY.md). [Every claim with its source](CLAIMS.md).

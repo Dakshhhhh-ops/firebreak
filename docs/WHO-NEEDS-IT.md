@@ -1,5 +1,21 @@
 # Who needs it
 
+**People who lend through Blend.** They lose when a pool lends against a wrong price, and they can't install a lock. Only a pool's owners can. Nobody has asked for ours, and no pool uses it.
+
+## How February ended
+
+On 27 February 2026, five days after the attack, one account sent 514 payments with the memo "YieldBlox Pool Remediation" to the accounts that had lent to YieldBlox: 59,619,554.85 XLM, 982,541.44 USDC and 13,323.03 EURC. [The list of payments](https://github.com/script3/yieldblox-incident-remediation) is public, and this adds them up from the main network again in a few seconds, with nothing to install:
+
+```sh
+node scripts/february-repaid.ts
+```
+
+The pool didn't pay for it. 59,329,560.1 XLM had reached that account the day before in [one payment](https://stellar.expert/explorer/public/tx/ea07a7f13e1d9f1fe11406dc7aeed41cc76d03b7943222c390225b005d94a4f5), from an account that stellar.expert's directory calls "SDF Product and Innovation Hot". SDF is the Stellar Development Foundation. No pool can count on that.
+
+[GAP lenders: how many accounts that was, the typical amount, and how many of them lend on such pools today]. An account isn't a person: one person can have several, and one vault can stand for many.
+
+## Who can put the lock in
+
 **First, whoever opens the next pool on Blend's code or BLNT's.** It can open with the whole lock. [One page](NEW-POOL.md) has the 22 calls, the price sources, the hourly ceiling, the costs and the way out, and says when a better price feed is enough. We ran every command on it from a fresh copy, on the test network. **Then the two pools that lend today,** BLNT Fixed and Fixed v2.1. There the lock, whose contract is called `firebreak-door`, fits with a small helper contract in between, `firebreak-switch`, and for new loans only.
 
 No pool uses Firebreak, nobody has asked us for it, and neither of those two teams has agreed to anything. This page says how often a wrong price costs lenders their money, which pools on Stellar that concerns today, how to watch one, what the lock costs, and what nobody has said yes to.
@@ -145,13 +161,3 @@ All public, all from 2026, after the attack.
 | 5 | Every program that borrows there changes its call | 17 contracts, and the pages | before the lock goes in, or they can't borrow |
 
 **What we would tell the owners of Fixed v2.1 today: don't install it yet.** Until now our reason was that they could only take the emergency stop, and a prepared attacker won 26 of 40 races against that. The lock is no race, so that reason is gone. Two stay. It has no audit. And we found no bad price on their feed in 13 months, though [their own check lets XLM move 60% in one step](DETAILS.md#fixed-v21) and the lock, with [the numbers we propose](SECOND-SOURCES.md#the-numbers-we-propose), stops at 6.9% from a second price. So watching is right for now, and anyone can do it. An audit is what would change our answer. One account holds 99.7% of the XLM there and owes 99.8% of the USDC debt, so its owner would have a say as well. [Why four owners would sign, and the best reason not to](WHY-SIGN.md). They have not agreed to anything.
-
-## How February ended
-
-On 27 February 2026, five days after the attack, one account sent 514 payments with the memo "YieldBlox Pool Remediation" to the people who had lent to YieldBlox: 59,619,554.85 XLM, 982,541.44 USDC and 13,323.03 EURC. [The list of payments](https://github.com/script3/yieldblox-incident-remediation) is public, and this adds them up from the main network again in a few seconds, with nothing to install:
-
-```sh
-node scripts/february-repaid.ts
-```
-
-The pool didn't pay for it. 59,329,560.1 XLM had reached that account the day before in [one payment](https://stellar.expert/explorer/public/tx/ea07a7f13e1d9f1fe11406dc7aeed41cc76d03b7943222c390225b005d94a4f5), from an account that stellar.expert's directory calls "SDF Product and Innovation Hot". SDF is the Stellar Development Foundation. No pool can count on that.
