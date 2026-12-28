@@ -1,0 +1,42 @@
+name: model-teeth
+# Would the comparison in model-runs.yml notice a mistake? Known mistakes, one at a time, in the
+# contract, in its rule library and in the second program itself: scripts/mutants/compare.ts
+on:
+  workflow_dispatch:
+  push:
+    branches: [sim-model]
+    paths: [.github/workflows/model-teeth.yml, scripts/mutants/compare.ts]
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+defaults:
+  run:
+    shell: bash # a failure on the left of a pipe counts too
+env:
+  CARGO_PROFILE_DEV_OPT_LEVEL: 2 # the tests interpret contract files, which is slow without
+jobs:
+  teeth:
+    name: known mistakes, ${{ matrix.which }}
+    strategy:
+      fail-fast: false
+      matrix:
+        which: [1/4, 2/4, 3/4, 4/4, D51] # D51 shows seldom, so it gets a longer look
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - run: sha256sum contracts/firebreak-door/src/lib.rs
+      - name: One mistake at a time, only the comparison looks
+        env:
+          PROPTEST_CASES: ${{ matrix.which == 'D51' && 1000 || 100 }}
+          MODEL_STEPS: 300
+          PROPTEST_RNG_SEED: 2
+        run: node scripts/mutants/compare.ts ${{ matrix.which }}
