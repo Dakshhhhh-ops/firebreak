@@ -193,6 +193,9 @@ function newLockClaims(r: LockRecord | null | undefined, results: Recorded["resu
   }];
 }
 
+/** Loan requests that the big tests sent to both locks. The lines of eval/big-tests/results/contract.jsonl add up to it, and proof.test.ts checks that where the file exists. */
+export const SIMULATED = { requests: 3_511_634, run: "https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52303952605" };
+
 /** The first version of the lock, on its recorded pair of test pools. None if the record or one of the transactions is missing. */
 function lockClaims(r: LockRecord | null | undefined, results: Recorded["results"]): Claim[] {
   const run = asDoor(r)?.run, both = ["The bad price stays", "Both sources are wrong"].map((s) => r?.story?.steps.find((x) => x.step.startsWith(s))?.tx.hash);

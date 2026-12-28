@@ -8,7 +8,8 @@ import story from "../generated/story.json";
 import worstJson from "../generated/worst.json";
 import type { Census, Deployment, Replay } from "../lib/data";
 import { finish } from "../lib/done";
-import { Borrowed, type Claim, claims, type Ctx, type Finding, liveCtx, type LockRecord, type Saved } from "../lib/proof";
+import { int } from "../lib/format";
+import { Borrowed, type Claim, claims, type Ctx, type Finding, liveCtx, type LockRecord, type Saved, SIMULATED } from "../lib/proof";
 import { REPO } from "../lib/numbers";
 import { Big, Section } from "../ui";
 
@@ -98,6 +99,7 @@ export function Proof() {
               </li>
             );
           })}</ol>
+          {part === "lock" && <p>We sent {int(SIMULATED.requests)} simulated loan requests to our two locks in front of Blend's own pool code, and every answer was the one our arithmetic had predicted. That shows that contract and arithmetic agree. It is not that many different attacks, and the new lock ran from its source, not from the built file. <a href={SIMULATED.run}>The run</a>.</p>}
         </Section>
       ))}
       <Section id="more" title="What this page can't show">

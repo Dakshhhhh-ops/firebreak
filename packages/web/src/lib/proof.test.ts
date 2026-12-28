@@ -1,7 +1,7 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import { type Recording, replayTransport } from "../../../census/src/transport";
-import { claims, type Finding, liveCtx, type Recorded } from "./proof";
+import { claims, type Finding, liveCtx, type Recorded, SIMULATED } from "./proof";
 
 // One real run of every check, 24 Dec 2026, and of the lock's own on 28 Dec, with the records they were about.
 const { data, rec } = JSON.parse(readFileSync(new URL("../../test/proof-recorded.json", import.meta.url), "utf8")) as { data: Recorded; rec: Recording };
@@ -188,4 +188,10 @@ test("a claim without its transactions in the record is left out", () => {
   d.deployment!.status_admin!.steps = d.deployment!.status_admin!.steps.filter((s) => !/^Hand-over with three/.test(s.step));
   expect(claims(d).map((c) => c.id)).not.toContain("signatures");
   expect(claims({ deployment: null, census: null, replay: null }).map((c) => c.id)).toEqual(["byhand", "oracle"]);
+});
+
+const big = new URL("../../../../eval/big-tests/results/contract.jsonl", import.meta.url);
+test.skipIf(!existsSync(big))("the number of simulated loan requests is what the big tests wrote down, and no answer was wrong", () => {
+  const lines = readFileSync(big, "utf8").trim().split("\n").map((l) => JSON.parse(l) as { tried: number; wrong: number; broke_off: number }), sum = (k: keyof (typeof lines)[number]) => lines.reduce((n, l) => n + l[k], 0);
+  expect([sum("tried"), sum("wrong"), sum("broke_off")]).toEqual([SIMULATED.requests, 0, 0]);
 });
