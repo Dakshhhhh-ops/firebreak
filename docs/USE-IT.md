@@ -39,6 +39,8 @@ You need Node 22 or newer. It asks Stellar's public servers from your computer, 
 
 ## Build in
 
+**Test network only, unaudited.**
+
 ```rust
 let price = firebreak_check::price(&e, &engine, &token);
 ```
