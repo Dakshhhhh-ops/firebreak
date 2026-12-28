@@ -8,6 +8,7 @@ use proptest::{prelude::*, test_runner::TestRunner};
 use soroban_sdk::{
     auth::{ContractContext, InvokerContractAuthEntry, SubContractInvocation},
     contractclient, symbol_short,
+    testutils::storage::Instance as _,
     token::StellarAssetClient,
     xdr,
 };
