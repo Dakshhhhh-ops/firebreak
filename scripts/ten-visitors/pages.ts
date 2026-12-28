@@ -26,7 +26,7 @@ interface Saved { at: string; answers: Record<string, { status: number; body: un
 // ---------------------------------------------------------------- the network
 const command = process.argv[2], recording = command === 'record';
 const saved: Saved = recording ? { at: new Date().toISOString(), answers: {} } : JSON.parse(gunzipSync(readFileSync(ANSWERS)).toString());
-const unsaved = new Set<string>();
+const unsaved = new Set<string>(), pressed = new WeakSet<Page>(); // what a page asks after its button was pressed is about an account made up on the spot
 /** Our recorders need the first server of the main network, so this asks another one. */
 const MAINNET = ['mainnet.sorobanrpc.com', 'rpc.lightsail.network'], ASK = 'https://soroban-rpc.mainnet.stellar.gateway.fm';
 /** Reads are asked with a random account each time, so a simulated call is known by its contract, function and arguments. */
@@ -47,7 +47,7 @@ async function network(route: Route) {
     else console.log(`not saved, ${r.status}: ${key.slice(0, 160)}`);
   }
   const known = saved.answers[key];
-  if (!known) { unsaved.add(key.slice(0, 160)); return route.abort(); }
+  if (!known) { if (!pressed.has(ask.frame().page())) unsaved.add(key.slice(0, 160)); return route.abort(); }
   const json = body ? { ...known.body as object, id: JSON.parse(body).id } : known.body;
   return route.fulfill({ status: known.status, headers: { 'access-control-allow-origin': '*' }, json }).catch(() => {}); // the visitor has left
 }
@@ -75,7 +75,9 @@ async function moves(page: Page): Promise<string | null> {
   for (let i = 0; i < 2; i++) {
     const [text, one] = [await words(page), await picture()];
     await sleep(800);
-    if (one.equals(await picture()) || text !== await words(page)) return null;
+    const two = await picture();
+    if (one.equals(two) || text !== await words(page)) return null;
+    for (const [n, p] of [one, two].entries()) writeFileSync(join(OUT, `moves-${n + 1}.png`), p);
   }
   return 'two pictures of the page, 0.8 seconds apart, differ';
 }
@@ -104,7 +106,7 @@ async function look(page: Page, name: string, kind: Kind, plant?: (page: Page) =
   const wide = async (seen: string) => add(seen, (await page.evaluate(cutOrCovered)).map((w) => ({ check: 'width', impact: 'serious', what: 'cut off, covered or too wide', where: w })));
   const still = async (seen: string) => { const m = await moves(page); if (m) add(seen, [{ check: 'motion', impact: 'serious', what: 'moves although the visitor asked for less motion', where: m }]); };
   // An address without a saved answer fails on purpose. Its line in the console is ours.
-  page.on('console', (m) => m.type() === 'error' && !(/^Failed to load resource/.test(m.text()) && !m.location().url.startsWith(SITE)) && console_.push(m.text().slice(0, 300)));
+  page.on('console', (m) => m.type() === 'error' && !(/^Failed to load resource/.test(m.text()) && !m.location().url.startsWith(SITE)) && !/Cross-Origin Request Blocked/.test(m.text()) && console_.push(m.text().slice(0, 300)));
   page.on('pageerror', (e) => console_.push(e.message.slice(0, 300)));
   await page.route((url) => url.origin !== SITE && /^https?:$/.test(url.protocol), network);
   const idle = answered(page);
@@ -121,23 +123,24 @@ async function look(page: Page, name: string, kind: Kind, plant?: (page: Page) =
   // The check page wants an address before its button does anything.
   const field = page.locator('main input[required], main form input').first();
   if (await field.count() && !(await field.inputValue())) await field.fill(POOL);
+  pressed.add(page);
   // The page's big button. Without one, any of the first three buttons or links has to do something.
   const big = page.locator('main').locator('button.primary:enabled:not([aria-pressed=true]), a.button'), any = page.locator('main button:enabled:not([aria-pressed=true])').or(page.locator('main a[href^="#"]'));
-  const from = await big.count() ? big : any, tries = await big.count() ? 1 : Math.min(3, await any.count()), pressed: string[] = [];
+  const from = await big.count() ? big : any, tries = await big.count() ? 1 : Math.min(3, await any.count()), labels: string[] = [];
   let files = 0;
   page.on('download', () => { files++; });
   const state = async () => files + await page.evaluate(() => location.href + document.querySelector('main')!.innerHTML + Math.round(scrollY) + (document.activeElement?.closest('main, button, a')?.matches('main') ? document.activeElement.className : ''));
   press: for (let n = 0; n < tries; n++) {
     const main = from.nth(n);
     try {
-      pressed.push((await main.innerText()).slice(0, 40));
+      labels.push((await main.innerText()).slice(0, 40));
       await main.scrollIntoViewIfNeeded();
       if (kind !== 'iphone') await main.focus();
       const was = await state();
       await (kind === 'iphone' ? main.tap() : page.keyboard.press('Enter'));
       for (let i = 0; i < 20; i++) { if (await state() !== was) break press; await sleep(100); }
-    } catch (e) { pressed.push(String((e as Error).message).split('\n')[0]); }
-    if (n === tries - 1) add('main button', [{ check: 'main button', impact: 'critical', what: 'nothing happens when it is pressed', where: pressed.join(', ') }]);
+    } catch (e) { labels.push(String((e as Error).message).split('\n')[0]); }
+    if (n === tries - 1) add('main button', [{ check: 'main button', impact: 'critical', what: 'nothing happens when it is pressed', where: labels.join(', ') }]);
   }
   await page.locator('main h1').first().waitFor({ timeout: 30_000 });
   await idle();

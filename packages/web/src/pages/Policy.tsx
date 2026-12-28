@@ -125,7 +125,7 @@ function Outcome({ d, freezes, split, level, busy }: { d: Loaded; freezes: Freez
       <History t={t} asset={d.asset} rows={rows} split={split} />
       <Section id="modes" title="Shadow and Active" note={<p>This assumes somebody triggers at every bad price straight away and the stop lands before any loan. <a href="#/evidence/prepared">A prepared attacker can win that race</a>. {int(before)} of the incidents fall before {date(split)}, the period we used to choose our thresholds.</p>}>
         <Table label="Shadow compared with Active">
-          <thead><tr><th scope="col" aria-label="Result" /><th scope="col">Shadow</th><th scope="col">Active</th></tr></thead>
+          <thead><tr><td style={{ borderBottom: "1.5px solid var(--ink)" }} /><th scope="col">Shadow</th><th scope="col">Active</th></tr></thead>
           <tbody aria-live="polite">
             <tr><th scope="row">Incidents recorded</th><td>{int(rows.length)}</td><td>{int(rows.length)}</td></tr>
             <tr><th scope="row">Times {what} stopped</th><td>0</td><td>{int(rows.length)}</td></tr>

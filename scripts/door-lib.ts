@@ -377,6 +377,7 @@ export function twoPools(chain: Chain, rec: DoorRecord) {
       say('a normal loan of 10 sUSDC through the door works', l.tx!);
       return ledger;
     };
+    const stopped = (e: unknown) => { why.push(`stopped early: ${short(e)}`); say(why.at(-1)!); };
     let publisher: Keypair | null = null, team: Keypair[] = [];
     try {
       out.ledgers[0] = await latest();
@@ -400,7 +401,7 @@ export function twoPools(chain: Chain, rec: DoorRecord) {
       const [written, closed] = await Promise.all([pricesWritten(price.ledger), isClosed()]);
       out.closed_again = closed;
       why.push(...disturbances(out.tries, price.ledger, written, []));
-    } catch (e) { why.push(`stopped early: ${short(e)}`); }
+    } catch (e) { stopped(e); }
     // Whatever happened, the next one finds normal prices.
     try {
       if (publisher) {
@@ -411,7 +412,7 @@ export function twoPools(chain: Chain, rec: DoorRecord) {
       out.ledgers[1] = await latest();
       const { events } = await chain.server.getEvents({ startLedger: out.ledgers[0], endLedger: out.ledgers[1] + 1, filters: [{ type: 'contract', contractIds: [c('open_pool'), c('door_pool'), c('door')] }], limit: 1_000 });
       why.push(...disturbances([], 0, 0, [...new Set(events.map((e) => e.txHash))].filter((h) => !ours.has(h))));
-    } catch (e) { why.push(`stopped early: ${short(e)}`); }
+    } catch (e) { stopped(e); }
     return Object.assign(out, {
       open_pool: tally(out.tries.filter((t) => t.pool === 'open')), door_pool: tally(out.tries.filter((t) => t.pool === 'door')),
       honest: honestCount(out.loans), not_landed: out.tries.filter((t) => !t.tx && !t.paid).length,

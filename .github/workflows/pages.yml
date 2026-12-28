@@ -5,6 +5,7 @@ on:
   push:
     branches: [main, every-visitor]
   pull_request:
+  workflow_dispatch: # also measures with Lighthouse, as does [lighthouse] in the message
 permissions:
   contents: read
 concurrency:
@@ -13,7 +14,7 @@ concurrency:
 jobs:
   pages:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     env:
       OUT: ${{ github.workspace }}/out
     steps:
@@ -35,7 +36,10 @@ jobs:
       - name: The check notices faults that we plant
         if: ${{ !cancelled() }}
         run: node scripts/ten-visitors/pages.ts faults
-      - if: failure()
+      - name: Lighthouse, three runs for each main page
+        if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[lighthouse]')) }}
+        run: node scripts/ten-visitors/lighthouse.ts
+      - if: ${{ failure() || contains(github.event.head_commit.message, '[lighthouse]') }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: pages
