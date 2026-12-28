@@ -47,8 +47,8 @@ async function press(d: Pair) {
   set({ run: { stage: "money" }, since: Date.now(), played: undefined });
   await rob(d, lie, (news) => {
     const run = { ...visit.run!, ...news };
-    // A run that never got an answer from both pools is no try.
-    const mine = run.stage === "over" && run.loans?.present && run.loans.new && { lie, got: { present: inDollars(d, run.loans.present.got), new: inDollars(d, run.loans.new.got) } };
+    // A run without a clear answer from both pools is no try: nobody knows if the lock refused.
+    const mine = run.stage === "over" && run.loans?.present && run.loans.new && ![run.loans.present, run.loans.new].some((l) => l.verdict === "unclear") && { lie, got: { present: inDollars(d, run.loans.present.got), new: inDollars(d, run.loans.new.got) } };
     set({ run, ...(mine && { tries: [...visit.tries, mine] }) });
     const step = mine && stepOf(mine);
     if (step) finish(...step, SIDES.flatMap((lock) => run.loans![lock]!.hash ?? []));
@@ -153,7 +153,7 @@ export function Played({ tries }: { tries: Try[] }) {
   const [sudden, always] = tries.map((t) => (t.got.new ? `our lock paid you ${dollars(t.got.new)}` : "our lock refused")), next = stopsOn(["proof"])[0];
   return (
     <div className="answer-box">
-      <p><strong>Your two lies.</strong> When both sources suddenly lied, {sudden}. When they had lied all along, {always}.{tries[1].got.new > 0 && " That is its limit."}</p>
+      <p><strong>Your two lies.</strong> When both sources suddenly lied, {sudden}. When they had lied all along, {always}.{tries[1].got.new > 0 && " That lie beats our lock."}</p>
       <a className="button" href={linkTo(next)}>Next: {next.name}</a>
     </div>
   );
