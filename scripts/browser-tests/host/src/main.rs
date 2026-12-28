@@ -131,7 +131,7 @@ fn fresh(e: &Env) {
 fn info(time: u64, ledger: u32) -> LedgerInfo {
     LedgerInfo {
         timestamp: time,
-        protocol_version: 26,
+        protocol_version: 30,
         sequence_number: ledger,
         network_id: [7; 32],
         base_reserve: 10,
