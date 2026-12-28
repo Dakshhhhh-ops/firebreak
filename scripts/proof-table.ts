@@ -182,8 +182,11 @@ function facts(): string[] {
   const passed = json('eval/second-sources/results.json').requests.total;
   if (passed.allowed !== passed.requests) throw new Error('the README says every request would have passed with a second source, and eval/second-sources/results.json says otherwise');
   const [, feedLost, lockLost] = read('docs/WHY-NOT-A-FEED.md').match(/^\| Both wrong for two hours \| [^|]+ \| (\S+) \| (\S+) \|/m)!; // scripts/compare-table.ts writes that row
-  const users = (JSON.parse(read('eval/ten-users/summary.json')) as { run: string; calls: number; disagreements: unknown[]; episodes: { short_usd: number }[] }[]).filter((r) => ['history', 'second-source'].includes(r.run));
-  if (users.length !== 2 || users.some((r) => r.disagreements.length)) throw new Error('README.md says that all calls of the ten users were answered as the rules say, and eval/ten-users/summary.json says otherwise');
+  const users = (JSON.parse(read('eval/ten-users/summary.json')) as { run: string; calls: number; disagreements: unknown[]; episodes: { short_usd: number }[] }[]).filter((r) => /^(history|second-source)/.test(r.run));
+  if (users.length !== 4 || users.some((r) => r.disagreements.length)) throw new Error('README.md says that all calls of the ten users were answered as the rules say, and eval/ten-users/summary.json says otherwise');
+  // README.md and JUDGE.md name one pool for every loan that can't be judged
+  const blent = read('eval/real-loans/verdicts.csv').split('\n').filter((l) => l.includes(',YieldBlent,borrow,')), unjudged = blent.filter((l) => l.includes(",can't be judged,")).length;
+  if (unjudged !== judged["can't be judged"]) throw new Error(`eval/real-loans/verdicts.csv has ${unjudged} loans at YieldBlent that can't be judged, and results.json has ${judged["can't be judged"]} in all`);
   const patch = read('examples/blend-ui/lock.patch').split('\n');
   const [, logEnds] = read('scripts/attack-log.ts').match(/ENDS_AT = '(.+?)'/)!;
   return [
@@ -192,7 +195,7 @@ function facts(): string[] {
     `within ${loan1 - 1} seconds blocks all three loans, ${million(borrowed)}`, `From ${loan3} seconds on it blocks none`, `${loan1} seconds before the first of the three loans`,
     `honest loan of ${dollars(run.honest.door.usd)}`, `ask each for ${dollars(door.loans[1].usd)}`, `paid ${dollars(run.loss.usd)} for collateral worth ${worth}`,
     `${sum('attacker_won')} of ${sum('rounds')}`, 
-    `${judged.loans} real loans`, `${flash.fully_repaid_in_the_same_transaction} were repaid in the same transaction`, `${[...read('eval/model-runs/run-2-native.txt').matchAll(/ (\d+) calls, no difference/g)].reduce((n, [, calls]) => n + Number(calls), 0).toLocaleString('en-US')} more`, `all ${users.reduce((n, r) => n + r.calls, 0).toLocaleString('en-US')} calls were answered`, `lent ${dollars(Math.max(...users.flatMap((r) => r.episodes.map((e) => e.short_usd))))} that nothing covered`, `${flash.fully_repaid_in_the_same_transaction} of the ${judged.loans} were repaid in the same transaction`, `${new Date(from).getUTCDate()} to ${day(to)}`, `passed ${judged.allowed}. The other ${judged["can't be judged"]} it could not judge`,
+    `${judged.loans} real loans`, `${flash.fully_repaid_in_the_same_transaction} were repaid in the same transaction`, `${unjudged} of the ${blent.length} plain loans at YieldBlent, whose price contract always answers 1 for USDC`, `${[...read('eval/model-runs/run-2-native.txt').matchAll(/ (\d+) calls, no difference/g)].reduce((n, [, calls]) => n + Number(calls), 0).toLocaleString('en-US')} more`, `all ${users.reduce((n, r) => n + r.calls, 0).toLocaleString('en-US')} calls were answered`, `lent ${dollars(users.reduce((n, r) => n + r.episodes.reduce((m, e) => m + e.short_usd, 0), 0))} that nothing covered`, `${flash.fully_repaid_in_the_same_transaction} of the ${judged.loans} were repaid in the same transaction`, `${new Date(from).getUTCDate()} to ${day(to)}`, `passed ${judged.allowed}. The other ${judged["can't be judged"]} it could not judge`,
     `Until ${day(logEnds)}`,
     `At ${share} of what lenders had`, `refused ${ceiling.requests} of ${requests}`,
     signatures, `${xlm}% of the XLM`, `${debt}% of the USDC debt`, `${Math.floor((later.to_ts - earlier.from_ts) / (365.25 * 7200))} months`,
@@ -207,7 +210,7 @@ function facts(): string[] {
     `${lockLost} in two hours instead of ${feedLost}`,
     // Not in a file of ours. Checked by hand, and each has its link or command and its row in CLAIMS.md.
     '514 payments', '27 February 2026', '59,619,554.85 XLM', '982,541.44 USDC', '13,323.03 EURC', '59,329,560.1 XLM', '22 December 2026', '24 December 2026', '$120,000', '$42,500', 'July 2026', '9 November 2026',
-    '28 December, 04:49 UTC', '4 November', '10 November 2026', '27 December 2026', '15 December 2026, 22:51 UTC', 'at most 10% a round', 'after 10 to 20 minutes', 'all 69 rounds', 'all 83 tests pass', 'all 61 mistakes', '13 claims', '13 passed, 0 failed', '5,000 sUSD', '1 recorded but not checked', '39 transactions',
+    '28 December, 04:49 UTC', '4 November', '10 November 2026', '27 December 2026', '15 December 2026, 22:51 UTC', 'at most 10% a round', 'after 10 to 20 minutes', 'all 69 rounds', 'all 83 tests pass', 'all 61 mistakes', '17 claims', '17 passed, 0 failed', '5,000 sUSD', '1 recorded but not checked', '39 transactions',
     'Node 22.18', '10 to 20 seconds', 'About 5 minutes', '1 to 2 minutes', 'then 1 to 2', '15 s', '100 s', '40 more for the install', '2 to 3 minutes', '2 minutes there', '1 s', '2 s once built',
   ];
 }

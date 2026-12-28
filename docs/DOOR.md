@@ -54,7 +54,7 @@ The engine refuses a second source that is the same contract as the feed. It can
 
 An asset can have up to four second sources, and **one that agrees is enough:** the engine takes the one closest to the feed. So another source keeps the door working when one goes silent. It also gives an attacker one more to choose from: two are only as good as the weaker one.
 
-`require_ref` in the policy decides what happens after an attack or after a real jump. If it is on, the door passes as soon as both sources agree. If it is off, the feed's own history has to be normal again too. That takes 50 minutes more, and it also stops honest borrowers after a real jump.
+`require_ref` in the policy decides what happens after an attack or after a real jump. If it is on, the door passes as soon as both sources agree. If it is off, the feed's own history has to be normal again too. That takes 50 minutes more, and it also stops honest borrowers after a real jump. In [our test with ten simulated users](TEN-USERS.md#the-four-long-runs), off refused 454 of 3,394 honest loans while both prices were right, and lent $16,771 that nothing covered while both sources lied. On refused 0 of 2,929 and lent $23,175.
 
 ## The ceiling
 

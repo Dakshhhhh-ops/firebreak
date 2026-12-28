@@ -112,13 +112,13 @@ Venus, a lending protocol on BNB Chain, [voted in a price check](https://api.ven
 
 Other guarded feeds, for example one that answers with its last good price, or a plain median, which also answers when all three sources disagree. Real liquidators, real borrowers, or a fall deeper than those in our 13 months of prices. We picked the falls from those prices before the runs.
 
-Two feeds by other people, both entries in the same event: [Price Guard](https://github.com/Plutoski/price-guard) and the price guard of [Veil](https://github.com/Miracle656/veil#price-guard). By their READMEs of 28 December 2026 each reads Reflector, RedStone and Chainlink and gives no price if too few agree. We haven't run either.
+Two feeds by other people, both entries in the same event: [Price Guard](https://github.com/Plutoski/price-guard) and the price guard of [Veil](https://github.com/Miracle656/veil#price-guard). Both are of the majority kind. By their READMEs of 28 December 2026 each reads Reflector, RedStone and Chainlink, sets aside a price that is far from the others, and answers as long as more than half agree. So one wrong source doesn't silence them. We haven't run either.
 
 ## Check it
 
 The [rules](../eval/compare/RULES.md) were public before the run, and a ledger that closed later drew the borrowers and the silent hour. Every pool and story, also those not in the table: [results.json](../eval/compare/results.json). [A second run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52179570754) gave the same numbers.
 
-The test with three sources has [its own rules](../eval/compare/RULES-THREE.md), also public before the run, and its own file: [three.json](../eval/compare/three.json). After a first run we corrected one story, and the rules say which and why. [A second run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52225590909) of the corrected stories gave the same numbers as [the one before it](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52221768776). The last column comes from that second run too: [past.json](../eval/compare/past.json).
+The test with three sources has [its own rules](../eval/compare/RULES-THREE.md), also public before the run, and its own file: [three.json](../eval/compare/three.json). After a first run we corrected one story, and the rules say which and why. The last column has its own file too: [past.json](../eval/compare/past.json). [A later run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52231558745) worked out both tables again and compared them with the saved files: all the same. GitHub marks two earlier runs as failed, [one](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52221768776) and [the next](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52225590909), because we had not saved the new results in the repository yet, nor the new costs.
 
 ```sh
 cargo test --locked --release -p firebreak-compare   # what a pool without a price refuses, and February
