@@ -13,7 +13,7 @@ import { DEMAND_POOLS } from './demand.ts';
 import { usablePrice } from './pool.ts';
 import { liveTransport } from './transport.ts';
 
-const ARCHIVE = 'https://history.stellar.org/prd/core-live/core_live_001';
+export const ARCHIVE = 'https://history.stellar.org/prd/core-live/core_live_001';
 
 /** The 15 opened pools of the census, as [name, address]. The one that a script opens and closes by the clock is left out. */
 export const OPENED_POOLS: [string, string][] = DEMAND_POOLS.filter(([group]) => group !== 'Scheduled').map(([, name, id]) => [name, id]);
@@ -58,7 +58,7 @@ export function depositOf(p: Pick<Positions, 'supply' | 'collateral'>, reserves:
 }
 
 /** A download that goes on where it broke off. */
-async function* bytes(url: string): AsyncGenerator<Uint8Array> {
+export async function* bytes(url: string): AsyncGenerator<Uint8Array> {
   for (let at = 0, failed = 0; ;) {
     try {
       const res = await fetch(url, at ? { headers: { range: `bytes=${at}-` } } : {});
