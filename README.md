@@ -10,7 +10,7 @@ Firebreak is a lock for such pools. Inside each loan it compares two price sourc
 
 [![Try to steal from it](docs/img/button.svg)](https://firebreak-stellar.vercel.app/#/rob)
 
-Pretend money, no wallet. You choose the lie, and one of the choices beats the lock. [Judge guide](JUDGE.md)
+Pretend money, no wallet. One of the lies beats the lock. [Judge guide](JUDGE.md)
 
 <!-- numbers:start (scripts/proof-table.ts) -->
 [![$582.7 million taken by wrong prices since 2020. 57 lending protocols. $216.2 million came back](docs/img/number-1.svg)](eval/attacks-elsewhere/README.md)
@@ -79,7 +79,7 @@ In February the false price stood for 10 minutes. Had every source shown it, thi
 
 ## Try it
 
-[Three minutes in your browser](JUDGE.md#three-minutes-in-your-browser), without a wallet, or with Node 22.18 or newer (on Windows in Git Bash):
+[Run it yourself](https://firebreak-stellar.vercel.app/#/run): no wallet, no install, four steps, about two minutes of waiting. Or with Node 22.18 or newer (on Windows in Git Bash):
 
 ```sh
 git clone https://github.com/Dakshhhhh-ops/firebreak && cd firebreak
