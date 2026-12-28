@@ -52,8 +52,8 @@ write("story", { ...await storyFacts(), needs: await whoNeedsIt() });
 write("door", withoutBuilding("deployments/testnet-door.json"));
 write("lockresults", lockResults());
 write("worst", worstRecord());
-write("visitors", withoutBuilding("deployments/testnet-worst-visitors.json"));
-write("always", withoutBuilding("deployments/testnet-worst-always.json"));
+write("visitors", pairRecord("deployments/testnet-worst-visitors.json"));
+write("always", pairRecord("deployments/testnet-worst-always.json"));
 write("robruns", json("deployments/testnet-visitor-runs.json"));
 write("switch", json("deployments/testnet-switch.json")?.story ?? null);
 write("attacklog", json("eval/attack-log/summary.json"));
@@ -65,6 +65,12 @@ write("history", packHistory());
 write("incident", incident());
 write("demand", demand());
 write("numbers", json("eval/numbers.json"));
+
+/** With the ledger of the pool without a lock: the wall of thieves counts from there. */
+function pairRecord(file) {
+  const record = withoutBuilding(file), deploy_open_pool = json(file)?.transactions?.deploy_open_pool;
+  return record && { ...record, ...(deploy_open_pool && { transactions: { deploy_open_pool } }) };
+}
 
 /** How often pools stopped new loans. The .md is made from the .json next to it, and a test in packages/census compares the two. */
 function demand() {
