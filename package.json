@@ -1,0 +1,4 @@
+{
+  "private": true,
+  "scripts": { "proof": "node scripts/proof.ts" }
+}
