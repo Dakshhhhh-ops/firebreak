@@ -29,22 +29,40 @@ export async function tokens(s: Sources): Promise<Token[]> {
   return [...seen.values()];
 }
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-/** One token through /api/price. A busy answer (429) is waited out a few times, since the endpoint takes 60 a minute. */
+/** No read on the board waits longer than this; a late one is shown as unread, not counted. */
+export const READ_MS = 12_000;
+/** `p`, or a labelled error after `ms`. */
+export const within = <T>(p: Promise<T>, ms: number, what: string): Promise<T> =>
+  Promise.race([p, wait(ms).then(() => Promise.reject(new Error(`${what}: no answer within ${ms / 1000} s`)))]);
+/** One token through /api/price. A busy answer (429, 504) is retried once after a short pause, then shown as unread: waiting out the endpoint's full minute stalled the board (29 Dec 2026). */
 export async function one(t: Token, get: typeof fetch = fetch, pause = wait): Promise<Row> {
   for (let i = 0; ; i++) {
     let res: Response;
     try {
-      res = await get(`/api/price?asset=${encodeURIComponent(keyOf(t))}`);
+      res = await within(
+        get(`/api/price?asset=${encodeURIComponent(keyOf(t))}`, { signal: AbortSignal.timeout(READ_MS) }),
+        READ_MS,
+        "Read",
+      );
     } catch (e) {
       return { token: t, answer: null, error: (e as Error).message };
     }
-    if (res.status === 200) return { token: t, answer: (await res.json()) as PriceAnswer };
+    if (res.status === 200)
+      // A body that isn't an answer is one unread row, not the end of the board.
+      return res.json().then(
+        (answer: PriceAnswer) => ({ token: t, answer }),
+        () => ({ token: t, answer: null, error: "The answer wasn't JSON" }),
+      );
     if (res.status === 404) return { token: t, answer: null };
-    if ((res.status === 429 || res.status === 504) && i < 3) {
-      await pause(Math.min(60, Number(res.headers.get("Retry-After")) || 10) * 1000);
+    if ((res.status === 429 || res.status === 504) && i < 1) {
+      await pause(Math.min(5, Number(res.headers.get("Retry-After")) || 5) * 1000);
       continue;
     }
-    return { token: t, answer: null, error: `HTTP ${res.status}` };
+    return {
+      token: t,
+      answer: null,
+      error: res.status === 429 ? "HTTP 429, our endpoint was busy" : `HTTP ${res.status}`,
+    };
   }
 }
 /** Rows arrive one by one through `got`, four at a time. */

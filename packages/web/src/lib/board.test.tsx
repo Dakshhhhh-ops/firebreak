@@ -62,3 +62,15 @@ test("when every read fails, the board says so and counts no token as lacking a 
   expect(some).toContain("Of the 1 read, 1 has two companies");
   expect(some).toContain("2 couldn&#x27;t be read, and aren&#x27;t counted");
 });
+test("a read that never answers is labelled unread after the time limit, not counted, and the board goes on", async () => {
+  const { within } = await import("./board");
+  await expect(within(new Promise(() => {}), 10, "Read")).rejects.toThrow("Read: no answer within 0.01 s");
+  const busy = (async () => reply(429)) as typeof fetch;
+  let pauses = 0;
+  expect(await one(list[0], busy, async () => void pauses++)).toEqual({
+    token: list[0],
+    answer: null,
+    error: "HTTP 429, our endpoint was busy",
+  });
+  expect(pauses).toBe(1);
+});

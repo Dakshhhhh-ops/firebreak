@@ -1,7 +1,7 @@
 // For somebody whose app pays out by a price: is that price fit to use now? Read from the public network, for one token or one contract at a time.
 import { type FormEvent, useEffect, useState } from "react";
 import moves from "../../../../eval/price-board/moves.json";
-import { board, type Row, tokens, twoFresh } from "../lib/board";
+import { board, READ_MS, type Row, tokens, twoFresh, within } from "../lib/board";
 import { Chain, MAINNET_RPC_BACKUP } from "../../../census/src/chain";
 import type { Reader } from "../../../census/src/readers";
 import { liveTransport } from "../../../census/src/transport";
@@ -75,7 +75,7 @@ function Board() {
     setTotal(null);
     setFailed(null);
     const s = new Sources(new Chain(liveTransport({}, TRIES, MAINNET_RPC_BACKUP)));
-    tokens(s)
+    within(tokens(s), READ_MS, "The feeds' token lists")
       .then((list) => {
         if (stale) return;
         setTotal(list.length);
