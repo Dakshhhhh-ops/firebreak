@@ -1,0 +1,20 @@
+name: explorer-public
+# The upstream workflow sends its match request to the public endpoint, whatever the network. This sends the request of
+# explorer-release run 52551330535 (job "build", which released and signed lock v3) there. Nothing is sent to the Stellar network.
+on:
+  workflow_dispatch:
+  push:
+    branches: [explorer-release]
+    paths: [.github/workflows/explorer-public.yml]
+permissions: {}
+jobs:
+  match:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Send the build details to the public endpoint
+        run: |
+          body=$(jq -nc '{repository: "https://github.com/Dakshhhhh-ops/firebreak", commitHash: "1d3822ce1eab4adf8e2944a2b573413ff50a9198", jobId: "build", runId: "52551330535", contractHash: "5b65c0b38cb6a8053bf00974edab5f1e328bf99f46bbb6b398cb31006fa39142", relativePath: "", packageName: "firebreak-door", makeTarget: ""}')
+          echo "sent: $body"
+          echo "answer: $(curl -sS --max-time 20 -X POST https://api.stellar.expert/explorer/public/contract-validation/match \
+            -H 'Content-Type: application/json' -d "$body" -w ' (HTTP %{http_code})')"
