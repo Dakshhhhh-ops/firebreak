@@ -1,11 +1,11 @@
 # What thieves took from the test pools
 
-Attempts made on the site, read from Stellar's test network on 2026-12-29 20:55 UTC. Test money, worth nothing. One person can make many attempts.
+Attempts made on the site, read from Stellar's test network on 2026-12-29 21:56 UTC. Test money, worth nothing. One person can make many attempts.
 
 | | Attempts | Taken from the pool without a lock | Taken from the pool with ours | Our lock refused | Our lock paid | Failed for another reason, or one we don't know | Incomplete |
 |---|---|---|---|---|---|---|---|
-| Visitors | 2 | 1,224.99 XLM | 0 XLM | 2 | 0 | 0 | 0 |
-| Run by us | 125 | 122,955.34 XLM | 23,274.73 XLM | 89 | 36 | 0 | 7 |
+| Visitors | 3 | 1,837.48 XLM | 0 XLM | 3 | 0 | 0 | 0 |
+| Run by us | 132 | 127,242.79 XLM | 25,112.2 XLM | 93 | 39 | 0 | 7 |
 
 An attempt without our page's mark counts as ours. An incomplete one did not reach both pools, or the pool without a lock did not pay. It shows nothing about our lock, but what it took is in the sums.
 
@@ -13,6 +13,14 @@ An attempt without our page's mark counts as ours. An incomplete one did not rea
 
 | When, UTC | What lied | Without a lock | With our lock | |
 |---|---|---|---|---|
+| 2026-12-29 21:16 | both price sources | [took 612.49 XLM](https://stellar.expert/explorer/testnet/tx/0588c5b9d15205c1e6a1b5508a0de836ca608dd645a4e160d6457ee681f7a8f4) | [refused](https://stellar.expert/explorer/testnet/tx/17f8fd71fbd42f86746ba4e3f076eba374e4d37ea1e10a9c78eb392d8f0455e4) | run by us |
+| 2026-12-29 21:15 | every price for as long as the locks look back | [took 612.49 XLM](https://stellar.expert/explorer/testnet/tx/155cff22f418e7b17a64927debf898adf4a947691e4cbbfad7297113557dbcef) | [took 612.49 XLM](https://stellar.expert/explorer/testnet/tx/e32b2f93b7fcaf7e9ba4569210426280c96918920e12927912935de70924aca3) | run by us |
+| 2026-12-29 21:15 | both price sources | [took 612.49 XLM](https://stellar.expert/explorer/testnet/tx/f67d38f081c394a20916e19c6cc916738e27d59677281c5d2d94b6c50d2555c5) | [refused](https://stellar.expert/explorer/testnet/tx/bfc4b8da5b901923222d617d44a33f875c595403fd3effc1a68fc8972cb80b09) | run by us |
+| 2026-12-29 21:14 | every price for as long as the locks look back | [took 612.49 XLM](https://stellar.expert/explorer/testnet/tx/89df560670c2c0590a7ce0fff2358d8173ee2e0ef937c0133d0d1afd7f6cd9d5) | [took 612.49 XLM](https://stellar.expert/explorer/testnet/tx/b8c7e963796596bfd2a7d7a3e4dbc95bbf2e02b227dc0a02635d5de93417cb19) | run by us |
+| 2026-12-29 21:14 | both price sources | [took 612.49 XLM](https://stellar.expert/explorer/testnet/tx/3d9416e5f751a246cfca424f602e12ec008629e95c286f5307d1dd53d1108046) | [refused](https://stellar.expert/explorer/testnet/tx/f12954c3b9e5ba2aeb63ac0a80b3e82d8eaf48899c48e8faf790be94697c1118) | run by us |
+| 2026-12-29 21:13 | every price for as long as the locks look back | [took 612.49 XLM](https://stellar.expert/explorer/testnet/tx/9860de693819f3d65edff2d18b6e5528c15e1685eed095765eee83564260441f) | [took 612.49 XLM](https://stellar.expert/explorer/testnet/tx/0b10b18d1f1101cef6274c818fb4e81883e2e843b5fe6d5a9a1a295be1cb7545) | run by us |
+| 2026-12-29 21:00 | both price sources | [took 612.49 XLM](https://stellar.expert/explorer/testnet/tx/f682809f6f89b32b05bc1e89ef282a184e1c6a8f87ff8adfbc4a6030f7d641db) | [refused](https://stellar.expert/explorer/testnet/tx/129b96b78a9c56f9b09b2e4260ae77ab9ebda6e1f54d8bceb8ebead186f1535d) |  |
+| 2026-12-29 20:56 | both price sources | [took 612.49 XLM](https://stellar.expert/explorer/testnet/tx/55de593bfcdbbd45e22d116ae2ab4f27479c2d2c0ecafa787c8eb0a503ef4207) | [refused](https://stellar.expert/explorer/testnet/tx/a1f52dd8556294174722957cb6e025b867c6c0a9c02bce11a9ec99fa027c02b7) | run by us |
 | 2026-12-29 20:25 | both price sources | [took 612.49 XLM](https://stellar.expert/explorer/testnet/tx/29c0a856b8ef97e3ed8a614c67e588e86adc679dcebf5c8d3b78c0a8f3f5ad9a) | [refused](https://stellar.expert/explorer/testnet/tx/79751930dcde2fc681e52afe9681d4e2cbd43843fdb68f894328361187f07a41) | run by us |
 | 2026-12-29 20:15 | both price sources | [took 612.49 XLM](https://stellar.expert/explorer/testnet/tx/6103478765cd5d2e54c3e1640167e09554f8b0004b25a12d10732941334c6270) | [refused](https://stellar.expert/explorer/testnet/tx/73a594e0485046b1a23b2f7fe8415424c74330e3eccb75077642f64bbc5ab3db) | run by us |
 | 2026-12-29 19:25 | both price sources | [took 612.49 XLM](https://stellar.expert/explorer/testnet/tx/e9e440b4fb5df84a2972e93aa832a9690df980822085b28e139c5de5172a5407) | [refused](https://stellar.expert/explorer/testnet/tx/cc8495748e504152f1c3b40a026528a1872320fd41b8d940f6403cece984764b) | run by us |
@@ -25,11 +33,3 @@ An attempt without our page's mark counts as ours. An incomplete one did not rea
 | 2026-12-29 16:24 | both price sources | [took 612.49 XLM](https://stellar.expert/explorer/testnet/tx/0be0aaea9cc007638dd18ef33d2eb4828dc7cbc4f58b93d51d697f4acc1f1024) | [refused](https://stellar.expert/explorer/testnet/tx/a8d588f1dd8a38b566ba58ba3932b1747ce5ba118879a4be21e3642b62886d69) | run by us |
 | 2026-12-29 15:56 | both price sources | [took 612.49 XLM](https://stellar.expert/explorer/testnet/tx/53173f770e1dfa1e7e1ac410091bd7063cf86a7cad46c06dec57cc602e080983) | [refused](https://stellar.expert/explorer/testnet/tx/2343c3526eacdd9080cc47ce1dbe4563fab7552d0c7cfcdb56bd319f95ac2d39) | run by us |
 | 2026-12-29 15:50 | both price sources | [took 612.49 XLM](https://stellar.expert/explorer/testnet/tx/f091a66fd8ece3e59fceee3e3aafbf54900c1b8924d2e08d2ed9a790a4096987) | [refused](https://stellar.expert/explorer/testnet/tx/870e0fc2776836249665e2349b71f448d053f3599ee4887f26325f96a2032e30) | run by us |
-| 2026-12-29 15:23 | both price sources | [took 612.49 XLM](https://stellar.expert/explorer/testnet/tx/facdcf394d03f7fd9e624f12441a0e73a75c944690cbf8f323aef43a0d77b7f8) | [refused](https://stellar.expert/explorer/testnet/tx/ae72d3c75754e91853e6aa2e57f1bfb71c1eeb88d99c639b021e6646266c315e) | run by us |
-| 2026-12-29 15:17 | both price sources | [took 612.49 XLM](https://stellar.expert/explorer/testnet/tx/78496e141374313d5f6d285adf4f54d459e24b930b272707361f9e9b66d3e992) | [refused](https://stellar.expert/explorer/testnet/tx/ac1d0e3f8331f7e5632014a428b5e42f5bf90392ade898e792e4f255f0c221db) | run by us |
-| 2026-12-29 15:15 | both price sources | [took 612.49 XLM](https://stellar.expert/explorer/testnet/tx/1f858f801d20c01aa6fa1f09cb25d7e81de4ac32179d3bd25ecba4992dad7975) | [refused](https://stellar.expert/explorer/testnet/tx/cab0e0fa7633849ee97287e096102cfb53472083060d5f26d72074234c67f80c) | run by us |
-| 2026-12-29 15:12 | both price sources | [took 612.49 XLM](https://stellar.expert/explorer/testnet/tx/53aad0a2e04b7f631de050941d1d7722049c3e1703989a814a666d7509eeeffd) | [refused](https://stellar.expert/explorer/testnet/tx/f1b7300153d9bb6b2b3e994428c6ac298b48e56bc2456020780c50b8c6624e57) | run by us |
-| 2026-12-29 15:11 | every price for as long as the locks look back | [took 612.49 XLM](https://stellar.expert/explorer/testnet/tx/26fb5f280e61268e7ed0b3d7e0b4341439cfa2031d2dbba0786ea934fda797a5) | [took 612.49 XLM](https://stellar.expert/explorer/testnet/tx/c9962d820d917c2d114baf41834c6bbcff5d8ee2164e250af32a8aaa5c6bfab1) | run by us |
-| 2026-12-29 15:11 | both price sources | [took 612.49 XLM](https://stellar.expert/explorer/testnet/tx/b66d3e2de93d14d2160535e07df8ad7cf7fee516b075a87d5b26ac3dbc3f1f29) | [refused](https://stellar.expert/explorer/testnet/tx/c9fdecc6fda884ad6aad91b88e481ba2f8f19124aabaf380170765897491356f) | run by us |
-| 2026-12-29 15:10 | every price for as long as the locks look back | [took 612.49 XLM](https://stellar.expert/explorer/testnet/tx/c1cfdea38dc0dd1a609b8acd2b46bdc91dc73245b59788ad0e3592f648e6c316) | [took 612.49 XLM](https://stellar.expert/explorer/testnet/tx/6ee00a102e0cd54ade42dffd2ea5961495f94c8130d9a8ec3bb53bf804c2c2f5) | run by us |
-| 2026-12-29 14:55 | both price sources | [took 612.49 XLM](https://stellar.expert/explorer/testnet/tx/d8c23787043e55d22e0e08e924a4406dd00b90481b19399f3d1d0e4647e84288) | [refused](https://stellar.expert/explorer/testnet/tx/c41dde6657cfb849bcffb4d3dc15e8bba767608c0ad3142350f593b0a9e8f0f8) | run by us |
