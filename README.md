@@ -16,6 +16,10 @@ Every price source lied, at two equal test pools in the same second: the pool th
 
 Check it yourself: `npm run proof` asks the chain for every transaction and contract on this page. The deployed lock is [this code, byte for byte](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52449362652). Live counts: `node scripts/worst-price-log.ts count`, `node scripts/attack-log.ts count`, `bash scripts/verify.sh`, `node scripts/planted-bugs/count.ts check`.
 
+**On mainnet prices, read only:** the lock would have refused all three loans of the 22 February 2026 attack, and since then it refused an honest price at 11 of 88,958 rounds (0.012%) at the two Blend pools that lend today. The rule was made after February was public, so February is not unseen data. [The replay](docs/MAINNET-REPLAY.md), `node eval/mainnet-replay/replay.ts`.
+
+How it works on one page: [HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md) · Honest loans it refuses, each number with its data: [HONEST-LOANS.md](docs/HONEST-LOANS.md) · Put it in front of a pool, and take it out, with one command: [NEW-POOL.md](docs/NEW-POOL.md)
+
 ## Limits
 
 - **Test network only, unaudited, nobody outside uses it.** Both price sources in the proof above are ours. The runs with a real outside feed are the two with Reflector: [on its own](deployments/testnet-reflector.json) and [with the lock in front](deployments/testnet-reflector-lock.json).
