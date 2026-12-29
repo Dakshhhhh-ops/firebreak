@@ -15,6 +15,7 @@ The [README](../README.md) is the short version. You need the pages below only f
 |---|---|
 | Are the second price sources independent? What if one fails? How often does it refuse honest people? | [SOURCES.md](SOURCES.md) |
 | I build on Soroban. How do I add Firebreak without reading the whole repo? | [INTEGRATE.md](INTEGRATE.md): a Blend pool, your own contract, or your app |
+| I own a pool. Should it take the lock: steps, cost, what changes for whom, how to leave? | [ADOPT.md](ADOPT.md), one page |
 | How do I put the lock in front of my pool, and take it out? | [NEW-POOL.md](NEW-POOL.md), one command |
 | I am opening a pool. What do I do? | [Test your plan](https://firebreak-stellar.vercel.app/#/plan) in the browser, then [NEW-POOL.md](NEW-POOL.md) |
 | How many honest loans does it refuse? | [HONEST-LOANS.md](HONEST-LOANS.md) |
