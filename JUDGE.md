@@ -72,7 +72,7 @@ The team about to open a pool on Blend's code is the example we built out furthe
 - **Others say it too,** though not about us: [Stellar's foundation and BLNT's draft guide](docs/FIRST-MARKET.md#the-need).
 - **What a loan costs more:** [about 0.02 US cents more](eval/lock-bill.md), measured on the test network.
 
-**Why not just a better price feed?** A feed that reads three sources follows two that lie. In [our simulation](docs/WHY-NOT-A-FEED.md#with-three-sources) of two such hours, a pool lost $11.46 million with such a feed and $1.34 million with the lock, there without its second check. The lock's hourly ceiling kept the loss smaller. Use a feed with three sources as well: it stops a single lie more cheaply, and no app has to change.
+**Why not just a better price feed?** A feed that reads three sources follows two that lie. In [our simulation](docs/WHY-NOT-A-FEED.md#with-three-sources) of two such hours, a pool lost $11.46 million with such a feed and $1.34 million with the lock, there without its second check. The lock's hourly ceiling kept the loss smaller. Same lie, no app changed: a new pool whose price feed is [our memory feed](deployments/testnet-memory-feed.json). It gives no price when the check refuses or prices moved over 15% in about 95 minutes. A real move over 15% silences it too, and while it is silent nobody can borrow, take out security or start a liquidation. A slow lie, one under 15%, or one that outlasts the window passes. Only new pools can use it. Testnet only, unaudited, nobody uses it.
 
 [A look](https://firebreak-stellar.vercel.app/#/check) at an open pool · [Who pays, and why not wait for an audit](docs/FIRST-MARKET.md#hard-questions)
 

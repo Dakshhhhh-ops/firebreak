@@ -49,8 +49,11 @@ const HARD: [string, ReactNode][] = [
           its second check.
         </>
       )}{" "}
-      The lock's hourly ceiling kept the loss smaller. Use a feed with three sources as well: it stops a single lie more
-      cheaply, and no app has to change.
+      The lock's hourly ceiling kept the loss smaller. Same lie, no app changed: a new pool whose price feed is{" "}
+      <a href={file + "deployments/testnet-memory-feed.json"}>our memory feed</a>. It gives no price when the check
+      refuses or prices moved over 15% in about 95 minutes. A real move over 15% silences it too, and while it is silent
+      nobody can borrow, take out security or start a liquidation. A slow lie, one under 15%, or one that outlasts the
+      window passes. Only new pools can use it. Testnet only, unaudited, nobody uses it.
     </>,
   ],
   [
