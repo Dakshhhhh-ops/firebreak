@@ -298,6 +298,7 @@ fn a_liquidator_who_keeps_the_debt_needs_the_door() {
 /// USTRY falls 20% in one round, for real and on both sources. `user` owes 600
 /// USDC, which counts as 600 / 90% = 667 dollars, against 1,000 USTRY, which now
 /// count as 1,000 x 0.80 x 75% = 600.
+#[cfg(feature = "worst-price")]
 #[test]
 fn in_a_crash_a_liquidator_who_keeps_the_debt_gets_through() {
     let t = setup();
@@ -326,6 +327,57 @@ fn in_a_crash_a_liquidator_who_keeps_the_debt_gets_through() {
         t.through(&t.spare, &[(BORROW, usdc, 1)]),
         refused(ustry, Why::Abnormal)
     );
+
+    // Whoever wants more debt waits until the new price is the normal one.
+    let mut rounds = 4;
+    while t.through(&t.user, &[(BORROW, usdc, 1)]) != DONE {
+        t.rounds(1, low, low);
+        rounds += 1;
+    }
+    assert_eq!(rounds, 11); // 50 minutes after the first
+
+    // With `require_ref` the second source alone decides, and it agrees at once.
+    t.set_policy(ustry, &w.feed.address, true);
+    t.rounds(1, low * 80 / 100, low * 80 / 100);
+    let start = [(SUPPLY_COLLATERAL, ustry, 100), (BORROW, usdc, 10)];
+    assert_eq!(t.through(&t.spare, &start), DONE);
+}
+
+/// USTRY falls 20% in one round, for real and on both sources. `user` owes 600
+/// USDC, which counts as 600 / 90% = 667 dollars, against 1,000 USTRY, which now
+/// count as 1,000 x 0.80 x 75% = 600.
+/// The earlier lock, without the worst-price rule: there it refuses a liquidator who keeps the debt.
+#[cfg(not(feature = "worst-price"))]
+#[test]
+fn in_a_crash_liquidators_work_while_the_door_refuses() {
+    let t = setup();
+    let w = &t.w;
+    let (usdc, ustry) = (&w.usdc, &w.ustry);
+    assert_eq!(t.through(&t.user, &[(BORROW, usdc, 500)]), DONE);
+    t.direct(&t.spare, &[(SUPPLY_COLLATERAL, &w.xlm, 5_000)])
+        .unwrap();
+    let low = ONE * 80 / 100;
+    t.rounds(1, low, low);
+    let (debt, collateral) = (vec![&w.e, usdc.clone()], vec![&w.e, ustry.clone()]);
+    t.pool
+        .new_auction(&0, &t.user.address, &debt, &collateral, &60);
+    t.rounds(3, low, low); // the lot grows; after 15 minutes it is worth filling
+
+    let fill = (FILL_LIQUIDATION, &t.user.address, 100);
+    let no = refused(ustry, Why::Abnormal);
+    assert_eq!(t.through(&t.spare, &[fill]), no);
+    assert_eq!(t.direct(&t.spare, &[fill]), Err(Some(MIN_COLLATERAL)));
+    let money = |token| TokenClient::new(&w.e, token).balance(&t.spare.address);
+    let (paid, got) = (money(usdc), money(ustry));
+    let whole = [
+        fill,
+        (REPAY, usdc, 400),
+        (WITHDRAW_COLLATERAL, ustry, 1_000),
+    ];
+    t.direct(&t.spare, &whole).unwrap();
+    let (paid, got) = ((paid - money(usdc)) / UNIT, (money(ustry) - got) / UNIT);
+    std::println!("{paid} USDC paid for {got} USTRY at 0.80");
+    assert!(paid == 360 && got * 80 / 100 > paid);
 
     // Whoever wants more debt waits until the new price is the normal one.
     let mut rounds = 4;
