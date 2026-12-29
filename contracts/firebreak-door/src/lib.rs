@@ -627,6 +627,13 @@ fn forward(
     // as without a door.
     let brings = loan.is_none() && requests.iter().all(|r| BRINGS.contains(&r.request_type));
 
+    #[cfg(feature = "worst-price")]
+    let fills_only = loan.is_none()
+        && requests.iter().any(|r| [FILL_LIQUIDATION, FILL_BAD_DEBT].contains(&r.request_type))
+        && requests.iter().all(|r| {
+            BRINGS.contains(&r.request_type)
+                || [FILL_LIQUIDATION, FILL_BAD_DEBT].contains(&r.request_type)
+        });
     let oracle = FeedClient::new(e, &cfg.oracle);
     #[cfg(feature = "worst-price")]
     let mut ranges = Map::new(e);
@@ -635,6 +642,10 @@ fn forward(
             continue;
         }
         let verdict = judge(e, &c.address, &oracle, &asset);
+        // A fill alone is not stopped by an abnormal price: in a crash the true price looks
+        // abnormal too. The debt it takes over must still be covered at the worst prices.
+        #[cfg(feature = "worst-price")]
+        let verdict = if fills_only { Ok(()) } else { verdict };
         #[cfg(feature = "worst-price")]
         let verdict = verdict.and_then(|()| {
             let range = price_range(e, &c.address, &asset).ok_or(Why::CannotJudge)?;
