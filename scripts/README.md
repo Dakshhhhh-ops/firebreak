@@ -12,6 +12,8 @@ On Stellar's test network, with new wallets and no key of ours.
 | [try-door.sh](try-door.sh) | February's attack in five ways on two equal pools, one with the lock |
 | [new-pool.ts](new-pool.ts) | Opens a new Blend pool with the lock in charge. `--plan` lists the calls for the main network and sends nothing |
 | [install-lock.ts](install-lock.ts) | Puts the lock in front of a pool on Blend's code on the test network in one command, and `--remove` takes it out. `--dry-run` prints the calls and sends nothing |
+| [mainnet-dryrun.ts](mainnet-dryrun.ts) | Asks mainnet, as each real pool's admin, whether it would accept the calls that install the lock, and what they cost: simulations only, nothing signed or sent. Writes `eval/mainnet-dryrun/<ledger>/`; [docs/MAINNET-DRYRUN.md](../docs/MAINNET-DRYRUN.md) |
+| [mainnet-dryrun.test.ts](mainnet-dryrun.test.ts) | Fails if the dry run ever names a way to send or sign |
 | [test-pool.ts](test-pool.ts) | Opens a bare Blend pool in Setup on the test network, for install-lock.ts to try on |
 | [testnet-feeds.ts](testnet-feeds.ts) | Which price feeds of others on the test network the price check for any app could use. Offline from `eval/testnet-feeds.json`; `read` reads them again and sends nothing |
 | [pool-test.ts](pool-test.ts) | Tests a pool that you plan: what it does when its price stops, is old, falls or lies |
@@ -45,6 +47,7 @@ They only read, and most need no network.
 | [market-facts.ts](market-facts.ts) | The table of pools and costs in docs/WHO-NEEDS-IT.md |
 | [february-repaid.ts](february-repaid.ts) | What February's lenders got back |
 | [one-position.ts](one-position.ts) | How much of Fixed v2.1 belongs to one account |
+| [../packages/census/src/dollars.ts](../packages/census/src/dollars.ts) | What the two pools that lend today hold at one ledger. `npm run verify` in packages/census rebuilds it offline |
 | [feed-repeats.ts](feed-repeats.ts) | How often a feed repeated its last price |
 | [missing-rounds.ts](missing-rounds.ts) | How long a feed would have been short of earlier prices |
 | [inside-picture.ts](inside-picture.ts) | The README's picture of one refused loan from the inside |

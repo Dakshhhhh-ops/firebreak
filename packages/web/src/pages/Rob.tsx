@@ -7,10 +7,21 @@ import visitorsJson from "../generated/visitors.json";
 import worstJson from "../generated/worst.json";
 import { throwawayKey } from "../lib/chain";
 import { finish, going } from "../lib/done";
-import { asPair, HELD, NINE, type Lock, type Pair, sides, worstStory } from "../lib/door";
+import { asPair, HELD, NINE, type Lock, NOT_COVERED, type Pair, sides, worstStory } from "../lib/door";
 import { dateTime, xlm } from "../lib/format";
 import { sleep } from "../lib/helpers";
-import { five, KEYS, type Lie, moneyEarly, rob, type Run, type Shot, SHOTS, type ShotName } from "../lib/rob";
+import {
+  five,
+  KEYS,
+  type Lie,
+  type Loan,
+  moneyEarly,
+  rob,
+  type Run,
+  type Shot,
+  SHOTS,
+  type ShotName,
+} from "../lib/rob";
 import { linkTo, stopsOn } from "../lib/tour";
 import { ContractLink, Tx } from "../ui";
 import { Dial, type Told } from "./Dial";
@@ -188,6 +199,10 @@ export function Rob({ arg = "" }: { arg?: string }) {
     if (busy) go(stage.current, "start");
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- a new run moves the page, its end must not
   }, [v.since]);
+  const choose = () => {
+    choice.current?.querySelector<HTMLInputElement>(":checked")?.focus({ preventScroll: true });
+    go(choice.current, "center");
+  };
   const another = () => {
     const next =
       ORDER.find((l) => !v.tries.some((t) => t.lie === l) && l !== lie) ?? ORDER[(ORDER.indexOf(lie) + 1) % 3];
@@ -259,6 +274,7 @@ export function Rob({ arg = "" }: { arg?: string }) {
             <div ref={stage}>
               {v.played && !busy && lie === "all" && run && <Played tries={v.played} again={() => void playAll()} />}
               <Scene d={d} lie={lie} run={run} />
+              {run && !busy && <Receipt d={d} run={run} choose={choose} />}
             </div>
             {run && !busy && (
               <div className="actions">
@@ -283,13 +299,7 @@ export function Rob({ arg = "" }: { arg?: string }) {
       {pair && <Five busy={busy} shots={v.shots} />}
       <Robot />
       <Score tries={v.tries} />
-      <WallOfThieves
-        tries={v.tries.length}
-        again={() => {
-          choice.current?.querySelector<HTMLInputElement>(":checked")?.focus({ preventScroll: true });
-          go(choice.current, "center");
-        }}
-      />
+      <WallOfThieves tries={v.tries.length} again={choose} />
     </div>
   );
 }
@@ -704,6 +714,94 @@ export function Scene({ d, lie, run }: { d: Pair; lie: Lie; run: Run | null }) {
         {dollars(tokens(d) * bad)}, enough for {xlm(Number(d.loans[0].amount) / 1e7)}, worth {dollars(d.loans[0].usd)}.
       </p>
     </>
+  );
+}
+
+/** What the network answered to one big loan, in words, from the answer it really gave. Never a guess: without a recorded answer it says so. */
+export function answered(d: Pair, loan: Loan): string {
+  const { answer, got, hash } = loan;
+  if (got) return `Paid you ${xlm(got)}, worth ${dollars(inDollars(d, got))}.`;
+  if (answer === undefined) return "No answer was recorded for this loan.";
+  if (!hash)
+    return `Stopped before anything was sent: the network's dry run answered ${answer}${answer === NOT_COVERED ? " (NotCovered)" : ""}. Nothing went onto the ledger.`;
+  if (answer.startsWith("Refused: "))
+    return `The transaction succeeded and the lock returned Refused(${answer.slice(9)}). Nothing was lent.`;
+  if (answer === NOT_COVERED)
+    return "The transaction failed with error #8, NotCovered: at the worst price of the last 95 minutes your security doesn't cover the loan. Nothing moved.";
+  if (answer === "contract #1224") return "The transaction failed with Blend's error #1224. Nothing was lent.";
+  return `The network answered "${answer}". No money, but not because of the lie.`;
+}
+
+/** After a try: the keys, both transactions, what the network answered at each pool, and the way to the wall and to the next lie. */
+export function Receipt({ d, run, choose }: { d: Pair; run: Run; choose?: () => void }) {
+  const { loans, keys } = run,
+    side = sides(d);
+  if (run.stage !== "over" || !loans || (!loans.present && !loans.new)) return null;
+  const kept = loans.new?.verdict === "refused" && !loans.new.got;
+  const wall = () => {
+    const to = document.querySelector(".wall tr.you") ?? document.getElementById("wall");
+    to?.scrollIntoView({
+      block: "center",
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+    });
+  };
+  return (
+    <section className="receipt" aria-labelledby="receipt">
+      <h2 id="receipt">Your receipt</h2>
+      <dl>
+        {SIDES.map((lock) => {
+          const loan = loans[lock];
+          return (
+            <Fragment key={lock}>
+              <dt>{side[lock].name}</dt>
+              <dd>
+                {keys?.[lock] && (
+                  <p>
+                    Your throwaway key: <code>{keys[lock]}</code>
+                  </p>
+                )}
+                {!loan ? (
+                  <p className="muted">No answer from this pool.</p>
+                ) : (
+                  <>
+                    <p>
+                      Transaction:{" "}
+                      {loan.hash ? <Tx hash={loan.hash} /> : <span className="muted">none, nothing was sent</span>}
+                    </p>
+                    <p>
+                      <strong className={loan.got ? "bad" : loan.verdict === "refused" ? "good" : undefined}>
+                        {answered(d, loan)}
+                      </strong>
+                      {loan.answer && (
+                        <>
+                          {" "}
+                          <span className="muted">
+                            Raw answer: <code>{loan.answer}</code>
+                          </span>
+                        </>
+                      )}
+                    </p>
+                  </>
+                )}
+              </dd>
+            </Fragment>
+          );
+        })}
+      </dl>
+      {kept && (
+        <p>
+          <strong className="good">$0 left the pool with our lock.</strong>
+        </p>
+      )}
+      <p className="muted">
+        The wall of thieves below lists every try by its keys. Yours is marked "you" once Stellar's servers list it, a
+        few seconds after it lands.
+      </p>
+      <div className="actions">
+        <button onClick={wall}>Your row on the wall of thieves</button>
+        {choose && <button onClick={choose}>Choose your own lie</button>}
+      </div>
+    </section>
   );
 }
 

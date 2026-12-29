@@ -228,6 +228,28 @@
 .fine span {
   margin: 0 6px;
 }
+/* The live line from /api/status. Small and tight, so the first screen is no taller at 1440x900 (scripts/lie-test.mjs). */
+.heartbeat {
+  margin-top: 4px;
+  color: #aaa8b0;
+  font-size: 0.75rem;
+  line-height: 16px;
+}
+.heartbeat .dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: #4caf50;
+  vertical-align: 1px;
+}
+.showcase .heartbeat a {
+  display: inline;
+  min-height: 0;
+  font: inherit;
+  text-decoration: underline;
+}
 .fine b,
 .showcase .fine a {
   white-space: nowrap;

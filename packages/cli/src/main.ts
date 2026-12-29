@@ -1,0 +1,39 @@
+import { check, NOTICE, type Opts } from "./check";
+
+export const HELP = `Would Firebreak's lock refuse this price on Stellar's main network now, and why?
+
+  firebreak-check <asset|pool>...   XLM, USDC, EURC, BTC, a token's address (C...), a Blend v2 pool's address,
+                                    or a pool's name: FixedV2.1, FixedV2, YieldBloxV2, Orbit, Forex, Etherfuse
+  --json                            one JSON object per line
+
+It reads the feed's last 20 prices and a second source if there is one, from two public Stellar servers.
+No key, no account, nothing is signed, nothing is sent to us.
+Ends with 0 when it answered, whether the lock would let the price through or refuse it.
+Ends with 2 when it could not read the network or the command was wrong; it then says why.
+
+${NOTICE}`;
+
+/** Runs the command and gives its exit code. */
+export async function run(args: string[], print: (line: string) => void, o: Opts = {}): Promise<number> {
+  if (args.includes("--help") || args.includes("-h")) {
+    print(HELP);
+    return 0;
+  }
+  const wrong = args.find((a) => a.startsWith("-") && a !== "--json"),
+    targets = args.filter((a) => !a.startsWith("-"));
+  if (wrong || !targets.length) {
+    print(`${wrong ? `There is no option ${wrong}.` : "Name an asset or a pool."}\n\n${HELP}`);
+    return 2;
+  }
+  let code = 0;
+  for (const t of targets) {
+    const r = await check(t, o);
+    if (r.refuses === null) code = 2;
+    print(
+      args.includes("--json")
+        ? JSON.stringify({ target: r.target, kind: r.kind, refuses: r.refuses, code: r.code, ...r.answer })
+        : r.line,
+    );
+  }
+  return code;
+}

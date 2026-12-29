@@ -33,6 +33,11 @@ const pages: Record<string, { name: string; title: string; experiment?: true; Pa
       title: "How the lock works",
       Page: lazy(() => import("./pages/Door").then((m) => ({ default: m.Door }))),
     },
+    "dry-run": {
+      name: "Mainnet dry run",
+      title: "Installing the lock on the two pools that lend today, asked of mainnet",
+      Page: lazy(() => import("./pages/DryRun").then((m) => ({ default: () => <m.DryRun /> }))),
+    },
     check: {
       name: "Check a pool",
       title: "Test or check a pool",

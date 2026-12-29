@@ -1,0 +1,117 @@
+{
+ "what": "Simulated on mainnet, nothing signed or sent. Each call is asked on its own, from the state of that ledger, not one after another. Only the two pools that lend today are published; the same calls at the other pools of the census are kept private.",
+ "placeholder_lock": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABSC4",
+ "closed_min_collateral": "170141183460469231731687303715884105727",
+ "from_ledger": 66250607,
+ "to_ledger": 66250610,
+ "read_at": "2026-12-29T11:43:03.634Z",
+ "rpc": "https://mainnet.sorobanrpc.com",
+ "rows": [
+  {
+   "pool": "FixedV2.1",
+   "id": "CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO",
+   "call": "upload lock v3",
+   "accepted": "yes",
+   "fee_stroops": 481876906,
+   "signatures": "any one account",
+   "ledger": 66250607,
+   "proof": "fixedv2-1.upload-lock-v3.json",
+   "fee_xlm": "48.19"
+  },
+  {
+   "pool": "FixedV2.1",
+   "id": "CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO",
+   "call": "upload first lock",
+   "accepted": "yes",
+   "fee_stroops": 385002401,
+   "signatures": "any one account",
+   "ledger": 66250607,
+   "proof": "fixedv2-1.upload-first-lock.json",
+   "fee_xlm": "38.50"
+  },
+  {
+   "pool": "FixedV2.1",
+   "id": "CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO",
+   "call": "propose_admin",
+   "accepted": "no",
+   "error": "HostError: Error(Auth, InvalidAction): the admin contract can only set the status",
+   "signatures": "admin contract, its owner: 4 of 7 keys",
+   "ledger": 66250608,
+   "proof": "fixedv2-1.propose-admin.json"
+  },
+  {
+   "pool": "FixedV2.1",
+   "id": "CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO",
+   "call": "update_pool, closed",
+   "accepted": "no",
+   "error": "HostError: Error(Auth, InvalidAction): the admin contract can only set the status",
+   "signatures": "admin contract, its owner: 4 of 7 keys",
+   "ledger": 66250608,
+   "proof": "fixedv2-1.update-pool-closed.json"
+  },
+  {
+   "pool": "FixedV2.1",
+   "id": "CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO",
+   "call": "transfer_ownership",
+   "accepted": "yes",
+   "fee_stroops": 12027,
+   "signatures": "admin contract, its owner: 4 of 7 keys",
+   "ledger": 66250608,
+   "proof": "fixedv2-1.transfer-ownership.json",
+   "fee_xlm": "0.00120"
+  },
+  {
+   "pool": "BLNT Fixed",
+   "id": "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7",
+   "call": "upload lock v3",
+   "accepted": "yes",
+   "fee_stroops": 481876906,
+   "signatures": "any one account",
+   "ledger": 66250610,
+   "proof": "blnt-fixed.upload-lock-v3.json",
+   "fee_xlm": "48.19"
+  },
+  {
+   "pool": "BLNT Fixed",
+   "id": "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7",
+   "call": "upload first lock",
+   "accepted": "yes",
+   "fee_stroops": 385002401,
+   "signatures": "any one account",
+   "ledger": 66250610,
+   "proof": "blnt-fixed.upload-first-lock.json",
+   "fee_xlm": "38.50"
+  },
+  {
+   "pool": "BLNT Fixed",
+   "id": "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7",
+   "call": "propose_admin",
+   "accepted": "no",
+   "error": "HostError: Error(Auth, InvalidAction): the admin contract can only set the status",
+   "signatures": "admin contract, its owner: 1 of 1 key",
+   "ledger": 66250610,
+   "proof": "blnt-fixed.propose-admin.json"
+  },
+  {
+   "pool": "BLNT Fixed",
+   "id": "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7",
+   "call": "update_pool, closed",
+   "accepted": "no",
+   "error": "HostError: Error(Auth, InvalidAction): the admin contract can only set the status",
+   "signatures": "admin contract, its owner: 1 of 1 key",
+   "ledger": 66250610,
+   "proof": "blnt-fixed.update-pool-closed.json"
+  },
+  {
+   "pool": "BLNT Fixed",
+   "id": "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7",
+   "call": "transfer_ownership",
+   "accepted": "yes",
+   "fee_stroops": 12027,
+   "signatures": "admin contract, its owner: 1 of 1 key",
+   "ledger": 66250610,
+   "proof": "blnt-fixed.transfer-ownership.json",
+   "fee_xlm": "0.00120"
+  }
+ ]
+}

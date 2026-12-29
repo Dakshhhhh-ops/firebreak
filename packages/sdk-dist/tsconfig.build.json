@@ -1,0 +1,19 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "rewriteRelativeImportExtensions": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "skipLibCheck": true,
+    "declaration": true,
+    "rootDir": "../sdk/src",
+    "outDir": "dist",
+    "types": ["node"],
+    "typeRoots": ["../sdk/node_modules/@types"]
+  },
+  "files": ["../sdk/src/index.ts"],
+  "comment": "Builds packages/sdk/src as it is, untouched, into dist: the same exports, as JavaScript with type files."
+}

@@ -15,19 +15,13 @@ test("the start page is about the present lock: what it is, its buttons, what is
     text = plain(html);
   // The words are the README's too.
   expect(text).toContain(
-    " On 22 February 2026 one false price let an attacker borrow $10.87 million from one pool on Stellar: YieldBlox, a lending pool on Blend's code. The pool's own price check refused the bad price once, then accepted it when it came again. Firebreak is a lock that a lending pool on Blend's code puts in front of its loans: when a price is pushed, the check inside it refuses the loan, and no money leaves the pool. Test your pool plan . Any contract that pays out by a price can ask the same check first , in one line after a short setup. Try to steal from it Check a price Pretend money, no wallet. Play it all for me , or attack a copy of a real pool . Where it loses ",
+    " On 22 February 2026 one false price let an attacker borrow $10.87 million from one pool on Stellar: YieldBlox, a lending pool on Blend's code. The pool's own price check refused the bad price once, then accepted it when it came again. Firebreak is a lock that a lending pool on Blend's code puts in front of its loans: when someone fakes a sudden price jump, the lock refuses the loan, and no money leaves the pool. Try to steal from it Pretend money, no wallet. Play it all for me . Where it loses ",
   );
-  expect(html.match(/href="#\/[^"]*"/g)!.slice(0, 5)).toEqual([
-    'href="#/plan"',
-    'href="#/app"',
-    'href="#/rob"',
-    'href="#/price"',
-    'href="#/rob/play"',
-  ]);
+  expect(html.match(/href="#\/[^"]*"/g)!.slice(0, 3)).toEqual(['href="#/rob"', 'href="#/rob/play"', 'href="#/limits"']);
   const order = [
     "How does it work?",
-    "minimum-collateral setting to open and close it",
-    "It can't freeze a pool: repaying goes on, also at a false price. Liquidators who fill and repay in one request go through.",
+    "minimum-collateral setting (the smallest collateral a loan needs) to open and close it",
+    "It can't freeze a pool: repaying goes on, also at a false price. A liquidator repays a failing loan and takes its collateral; one who repays and finishes in one request goes through.",
     "Against the 19 prices before it",
     "Who needs it?",
     "Whoever writes a contract that pays out by a price.",
@@ -51,6 +45,7 @@ test("the start page is about the present lock: what it is, its buttons, what is
     "Who pays?",
     "Why not wait for an audit?",
     "Run it yourself",
+    "Any contract that pays out by a price can ask the same check first , in one line after a short setup. Or attack a copy of a real pool .",
     "Earlier versions",
   ].map((x) => text.indexOf(x.replaceAll("\u00a0", " ")));
   expect(order).toEqual([...order].sort((a, b) => a - b));

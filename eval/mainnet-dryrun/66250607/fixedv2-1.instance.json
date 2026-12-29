@@ -1,0 +1,29 @@
+{
+ "url": "https://mainnet.sorobanrpc.com",
+ "request": {
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "getLedgerEntries",
+  "params": {
+   "keys": [
+    "AAAABgAAAAFAoGaESEBQaGIwYy1ZSZ7K1DEhPMq/+Bj92AqRDYNaiAAAABQAAAAB"
+   ]
+  }
+ },
+ "response": {
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+   "entries": [
+    {
+     "key": "AAAABgAAAAFAoGaESEBQaGIwYy1ZSZ7K1DEhPMq/+Bj92AqRDYNaiAAAABQAAAAB",
+     "xdr": "AAAABgAAAAAAAAABQKBmhEhAUGhiMGMtWUmeytQxITzKv/gY/dgKkQ2DWogAAAAUAAAAAQAAABMAAAAApB/FPWdTtsBOsVsCHFUFI2akyODiG8cnAPRhJk7BNQ4AAAABAAAABQAAAA8AAAAFQWRtaW4AAAAAAAASAAAAAc0CgdKF45ISoLr4JFmpylDcOPiJixoK0moZbSwuqugtAAAADwAAAAdCTE5EVGtuAAAAABIAAAAB9dY2s8jXzG7hE8SbmuCde2oc7rMwUvMBIanSieZmJ1MAAAAPAAAACEJhY2tzdG9wAAAAEgAAAAGlwGeuiz1VremaaFi29gsO5219sc8Xr1liFk33I2QKdwAAAA8AAAAGQ29uZmlnAAAAAAARAAAAAQAAAAUAAAAPAAAACmJzdG9wX3JhdGUAAAAAAAMAHoSAAAAADwAAAA1tYXhfcG9zaXRpb25zAAAAAAAAAwAAAAYAAAAPAAAADm1pbl9jb2xsYXRlcmFsAAAAAAAKAAAAAAAAAAAAAAAAAvrwgAAAAA8AAAAGb3JhY2xlAAAAAAASAAAAAas620KoPpWfkXQM/Yqcnsl6iV7wMmkzjKQfcCOQOLL3AAAADwAAAAZzdGF0dXMAAAAAAAMAAAAAAAAADwAAAAROYW1lAAAADgAAAApGaXhlZCB2Mi4xAAA=",
+     "lastModifiedLedgerSeq": 65408539,
+     "liveUntilLedgerSeq": 66772491,
+     "extXdr": "AAAAAA=="
+    }
+   ],
+   "latestLedger": 66250607
+  }
+ }
+}

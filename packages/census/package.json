@@ -14,6 +14,8 @@
     "lock-bill": "node src/lock-bill.ts",
     "readers": "node src/readers.ts",
     "readers-check": "node src/readers-check.ts",
+    "dollars": "node src/dollars.ts",
+    "verify": "node src/dollars.ts verify",
     "test": "vitest run --testTimeout=30000",
     "typecheck": "tsc --noEmit"
   },

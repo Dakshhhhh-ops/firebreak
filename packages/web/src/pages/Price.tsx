@@ -23,6 +23,7 @@ import {
   unitOf,
 } from "../lib/sources";
 import { PageHead } from "../PageHead";
+import { LivePools } from "./Heartbeat";
 import { ContractLink, Section, Table } from "../ui";
 
 const TRIES = 5;
@@ -126,6 +127,7 @@ function Board() {
           <button className="primary">Check</button>
         </form>
       </PageHead>
+      <LivePools />
       <Section id="findings" title="What the saved prices say">
         <ul className="plain">
           <li>

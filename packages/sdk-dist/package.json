@@ -1,0 +1,49 @@
+{
+  "name": "firebreak-sdk",
+  "version": "0.1.0",
+  "description": "Firebreak's contract calls by name, evidence checks and policy limits for Stellar. Reads are read-only, nothing signed; it holds no key and signs only with a key you pass in. Testnet by default",
+  "type": "module",
+  "license": "MIT",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=22"
+  },
+  "keywords": [
+    "stellar",
+    "soroban",
+    "oracle",
+    "blend",
+    "firebreak"
+  ],
+  "homepage": "https://firebreak-stellar.vercel.app",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Dakshhhhh-ops/firebreak.git",
+    "directory": "packages/sdk-dist"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test test/exports.test.mjs",
+    "prepack": "node build.mjs",
+    "format:check": "prettier --check ."
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "^17.5.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.0",
+    "prettier": "3.10.3"
+  }
+}

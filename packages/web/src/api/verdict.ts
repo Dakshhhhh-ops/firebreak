@@ -11,6 +11,7 @@ import {
   usablePrice,
 } from "../../../census/src/pool";
 import { type FeedAsset, FEEDS, type PriceSource, priceSources } from "../../../census/src/prices";
+import { POOL_CODES } from "../../../census/src/lock";
 import { liveTransport, type Transport } from "../../../census/src/transport";
 import fixedJson from "../generated/fixed.json";
 import thresholdsJson from "../generated/thresholds.json";
@@ -41,25 +42,30 @@ interface AssetVerdict {
     age_seconds: number | null;
   } | null;
   second_source: { contract: string; name: string | null; price: number | null; required: boolean } | null;
+  /** The median of the rounds before the newest one, that the rule measures the newest price against. */
+  median_price: number | null;
   distance_from_median_pct: number | null;
   distance_from_second_source_pct: number | null;
 }
 
-class NotAPool extends Error {}
+export class NotAPool extends Error {}
 
 const assetVal = ([kind, id]: FeedAsset) =>
   xdr.ScVal.scvVec([xdr.ScVal.scvSymbol(kind), kind === "Stellar" ? addr(id) : xdr.ScVal.scvSymbol(id)]);
 const pct = (bps: number) => bps / 100;
 
-/** Only a pool that a Blend v2 factory confirms. A fake one could name its own backstop and factory. */
+/** Only a pool that a Blend v2 factory confirms. A fake one could name its own backstop and factory.
+ * A fork's pool (BLNT V3, Precept) is known by the hash of its code alone, as in census's checkPool. */
 async function readPool(c: Chain, id: string) {
   const inst = await c.instance(id);
+  const fork = ["BLNT V3", "Precept"].includes(POOL_CODES[inst?.wasm ?? ""]);
   const backstop = inst?.storage.Backstop;
-  if (typeof backstop !== "string" || ![BACKSTOP_V2, ...EXTRA_BACKSTOPS].includes(backstop)) throw new NotAPool();
-  const factory = (await c.instance(backstop))?.storage.PoolFact;
-  if (typeof factory !== "string") throw new Error("the pool factory could not be read");
+  if (!fork && (typeof backstop !== "string" || ![BACKSTOP_V2, ...EXTRA_BACKSTOPS].includes(backstop)))
+    throw new NotAPool();
+  const factory = fork ? null : (await c.instance(backstop as string))?.storage.PoolFact;
+  if (!fork && typeof factory !== "string") throw new Error("the pool factory could not be read");
   const [known, cfg, list] = await Promise.all([
-    c.call(factory, "is_pool", addr(id)),
+    factory ? c.call(factory as string, "is_pool", addr(id)) : { ok: true as const, value: true },
     c.call(id, "get_config"),
     c.call(id, "get_reserve_list"),
   ]);
@@ -93,7 +99,7 @@ const WHY: Record<string, string> = {
   pool_has_no_price: "The feed looks normal, but the pool itself gets no usable price for this asset now.",
 };
 
-async function judgeAll(c: Chain, id: string, clock: () => number) {
+export async function judgeAll(c: Chain, id: string, clock: () => number) {
   const pool = await readPool(c, id);
   const [sources, dec] = await Promise.all([
     priceSources(c, pool.oracle, pool.reserves),
@@ -147,6 +153,7 @@ async function judgeAll(c: Chain, id: string, clock: () => number) {
       second_source: s.second
         ? { contract: s.second.feed, name: FEEDS[s.second.feed] ?? null, price: s.second.price, required: false }
         : null,
+      median_price: null,
       distance_from_median_pct: null,
       distance_from_second_source_pct: null,
     };
@@ -186,6 +193,7 @@ async function judgeAll(c: Chain, id: string, clock: () => number) {
         now,
       ),
       second_source: base.second_source && { ...base.second_source, required: p.require_ref },
+      median_price: judged ? Number(v.median) / 10 ** decimals : null,
       distance_from_median_pct: judged ? pct(v.dev_bps) : null,
       distance_from_second_source_pct: v.refs_used ? pct(v.ref_dev_bps) : null,
     };
