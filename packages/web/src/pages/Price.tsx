@@ -79,13 +79,9 @@ function Board() {
       .then((list) => {
         if (stale) return;
         setTotal(list.length);
-        return board(
-          s,
-          (r) => {
-            if (!stale) setRows((x) => [...x, r]);
-          },
-          list,
-        );
+        return board(list, (r) => {
+          if (!stale) setRows((x) => [...x, r]);
+        });
       })
       .catch((e) => {
         if (!stale) setFailed((e as Error).message);
@@ -96,8 +92,7 @@ function Board() {
   }, [attempt]);
   const a = moves.after,
     c = moves.calibration,
-    two = rows.filter((r) => twoFresh(r.checked)),
-    unread = rows.filter((r) => r.error).length;
+    two = rows.filter((r) => twoFresh(r.answer));
   return (
     <>
       <PageHead tool="price" context="Read-only mainnet">
@@ -162,24 +157,7 @@ function Board() {
           </p>
         }
       >
-        <div role="status">
-          {failed ? (
-            <div className="missing">
-              <p>
-                <strong>We couldn't read the network.</strong> This says nothing about any token.
-              </p>
-              <p className="mono">{failed}</p>
-            </div>
-          ) : total === null ? (
-            <p className="loading">Asking the feeds which tokens they list…</p>
-          ) : (
-            <p>
-              {rows.length < total ? `Read ${rows.length} of ${total} tokens…` : `All ${total} read.`} {two.length}{" "}
-              {two.length === 1 ? "has" : "have"} two companies with a price at most 10 minutes old, which our check
-              needs to let a price through.{unread > 0 && ` ${unread} couldn't be read.`}
-            </p>
-          )}
-        </div>
+        <BoardStatus total={total} rows={rows} failed={failed} />
         {two.length > 0 && (
           <Table stack label="Tokens with two fresh prices">
             <thead>
@@ -193,23 +171,24 @@ function Board() {
               </tr>
             </thead>
             <tbody>
-              {two.map(({ token, checked: k }) => (
+              {two.map(({ token, answer: k }) => (
                 <tr key={keyOf(token)}>
                   <td className="lead">
                     <a href={`#/price/${encodeURIComponent(keyOf(token))}`}>{nameOf(token)}</a>
                   </td>
                   <td data-l="Feed">
-                    <div>{feedName(k!.feed)}</div>
+                    <div>{k!.feed.name}</div>
                   </td>
                   <td data-l="Price now">
-                    {price(Number(k!.judged.now) / 10 ** k!.decimals)} {k!.unit}
+                    {price(Number(k!.price))} {k!.unit}
                   </td>
-                  <td data-l="Age">{duration(k!.judged.age_seconds!)}</td>
+                  <td data-l="Age">{duration(k!.age_seconds!)}</td>
                   <td data-l="Second company">
-                    {k!.second!.feed.operator},{" "}
-                    {k!.second!.apart_pct! < 0.01 ? "under 0.01" : k!.second!.apart_pct!.toFixed(2)}% apart
+                    {k!.second_source!.name}
+                    {k!.distance_from_second_source_pct !== null &&
+                      `, ${k!.distance_from_second_source_pct < 0.01 ? "under 0.01" : k!.distance_from_second_source_pct.toFixed(2)}% apart`}
                   </td>
-                  <td data-l="Our check">{SHORT[k!.judged.answer]}</td>
+                  <td data-l="Our check">{SHORT[k!.reason]}</td>
                 </tr>
               ))}
             </tbody>
@@ -221,6 +200,40 @@ function Board() {
         </p>
       </Section>
     </>
+  );
+}
+
+/** What the board knows so far. Rows that couldn't be read are never counted as tokens without a second source. */
+export function BoardStatus({ total, rows, failed }: { total: number | null; rows: Row[]; failed: string | null }) {
+  const two = rows.filter((r) => twoFresh(r.answer)),
+    unread = rows.filter((r) => r.error).length;
+  return (
+    <div role="status">
+      {failed ? (
+        <div className="missing">
+          <p>
+            <strong>We couldn't read the network.</strong> This says nothing about any token.
+          </p>
+          <p className="mono">{failed}</p>
+        </div>
+      ) : total === null ? (
+        <p className="loading">Asking the feeds which tokens they list…</p>
+      ) : rows.length === total && unread === total ? (
+        <div className="missing">
+          <p>
+            <strong>We couldn't read any of the {total} tokens.</strong> This says nothing about them. Try again in a
+            minute.
+          </p>
+        </div>
+      ) : (
+        <p>
+          {rows.length < total ? `Read ${rows.length} of ${total} tokens…` : `All ${total} asked.`} Of the{" "}
+          {rows.length - unread} read, {two.length} {two.length === 1 ? "has" : "have"} two companies with a price at
+          most 10 minutes old, which our check needs to let a price through.
+          {unread > 0 && ` ${unread} couldn't be read, and aren't counted.`}
+        </p>
+      )}
+    </div>
   );
 }
 

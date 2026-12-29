@@ -1,23 +1,26 @@
-// The board on #/price: every token that the four feeds with a list price, each judged now by the same check as one token. Read only.
-import { type Checked, FEEDS, keyOf, type Sources, type Token } from "./sources";
+// The board on #/price: every token that the four feeds with a list price, each judged now through our /api/price, the same check as one token. Read only.
+// Through /api/price and not straight from the browser: a hundred tokens at once made the public nodes refuse the browser (28 Dec 2026).
+import type { PriceAnswer } from "./price-answer";
+import { FEEDS, keyOf, type Sources, type Token } from "./sources";
 
 /** Our check refuses a price or a second source older than this. */
 export const FRESH = 600;
 const LISTS = ["CAFJZQ", "CALI2B", "CBMGLK", "CBKGPW"].map((x) =>
   [...FEEDS.values()].find((f) => f.address.startsWith(x))!,
 );
+/** `answer` null: no feed has a price for it. `error`: it couldn't be read, which says nothing about the token. */
 export interface Row {
   token: Token;
-  checked: Checked | null;
+  answer: PriceAnswer | null;
   error?: string;
 }
-/** Two companies, both with a price at most ten minutes old. */
-export const twoFresh = (c: Checked | null) =>
-  !!c &&
-  c.judged.age_seconds !== null &&
-  c.judged.age_seconds <= FRESH &&
-  c.second?.age_seconds != null &&
-  c.second.age_seconds <= FRESH;
+/** Two companies, both with a price at most ten minutes old. A row that couldn't be read is never counted either way. */
+export const twoFresh = (a: PriceAnswer | null) =>
+  !!a &&
+  a.age_seconds !== null &&
+  a.age_seconds <= FRESH &&
+  a.second_source?.age_seconds != null &&
+  a.second_source.age_seconds <= FRESH;
 
 export async function tokens(s: Sources): Promise<Token[]> {
   const seen = new Map<string, Token>();
@@ -25,23 +28,31 @@ export async function tokens(s: Sources): Promise<Token[]> {
     for (const t of list ?? []) if (!seen.has(keyOf(t))) seen.set(keyOf(t), t);
   return [...seen.values()];
 }
-/** Rows arrive one by one through `got`, a few at a time, so the public server isn't flooded. A row that failed says so and counts as unread. */
-export async function board(s: Sources, got: (r: Row, i: number) => void, list?: Token[], at = 4) {
-  const all = list ?? (await tokens(s));
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/** One token through /api/price. A busy answer (429) is waited out a few times, since the endpoint takes 60 a minute. */
+export async function one(t: Token, get: typeof fetch = fetch, pause = wait): Promise<Row> {
+  for (let i = 0; ; i++) {
+    let res: Response;
+    try {
+      res = await get(`/api/price?asset=${encodeURIComponent(keyOf(t))}`);
+    } catch (e) {
+      return { token: t, answer: null, error: (e as Error).message };
+    }
+    if (res.status === 200) return { token: t, answer: (await res.json()) as PriceAnswer };
+    if (res.status === 404) return { token: t, answer: null };
+    if ((res.status === 429 || res.status === 504) && i < 3) {
+      await pause(Math.min(60, Number(res.headers.get("Retry-After")) || 10) * 1000);
+      continue;
+    }
+    return { token: t, answer: null, error: `HTTP ${res.status}` };
+  }
+}
+/** Rows arrive one by one through `got`, four at a time. */
+export async function board(list: Token[], got: (r: Row) => void, get: typeof fetch = fetch, pause = wait, at = 4) {
   let next = 0;
   await Promise.all(
     Array.from({ length: at }, async () => {
-      while (next < all.length) {
-        const i = next++;
-        try {
-          const token = await s.token(keyOf(all[i])),
-            c = await s.check(token);
-          got({ token, checked: c === "no feed" ? null : c }, i);
-        } catch (e) {
-          got({ token: all[i], checked: null, error: (e as Error).message }, i);
-        }
-      }
+      while (next < list.length) got(await one(list[next++], get, pause));
     }),
   );
-  return all.length;
 }
