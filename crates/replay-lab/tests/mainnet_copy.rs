@@ -264,7 +264,7 @@ fn both_locks_on_a_copy_of_mainnet_state() {
         ),
         ("lock v3", V3, "testnet-lock-v3.json", true),
     ];
-    let mut tables = vec![];
+    let mut tables = Vec::new();
     for (name, wasm, record, v3) in locks {
         // The exact file of the lock on testnet.
         let record = eval(&format!("../deployments/{record}"));
@@ -293,7 +293,7 @@ fn both_locks_on_a_copy_of_mainnet_state() {
 
 /// The lock with this code goes in on a fresh ledger from the copy, and every case runs.
 fn run(file: &str, wasm: &[u8], v3: bool) -> (u32, Vec<(String, String)>) {
-    let mut rows = vec![];
+    let mut rows = Vec::new();
     let mut e = Env::from_ledger_snapshot_file(file);
     e.set_config(NO_FILES);
     // The code of the copied contracts, if the copy lacks it: MAINNET_CODE holds one <sha256>.wasm for each, read from a public RPC.
