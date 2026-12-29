@@ -1,1 +1,3 @@
 {"type":"round","at":"2026-12-29T09:00:16.877Z","by":"github-52479915892","from":"2026-12-29T07:00:25Z","until":"2026-12-29T08:57:16Z","from_ledger":66247226,"until_ledger":66248662,"servers":2,"new_loans":0}
+{"type":"loan","id":"0284536515299987456-0000000001","at":"2026-12-29T09:13:16Z","pool":"Fixed v2.1","asset":"XLM","kind":"flash_loan","answer":"allowed","reason":"Ok","tx":"b56dec8572deb330756fbe78108539acd5be12fa652c70cb973a5cc59f475ba3","ledger":66248820,"repaid_at_once":true,"judged":"live","judged_at":"2026-12-29T10:00:01.914Z"}
+{"type":"round","at":"2026-12-29T10:00:00.704Z","by":"github-52479915892","from":"2026-12-29T07:00:25Z","until":"2026-12-29T09:59:52Z","from_ledger":66247226,"until_ledger":66249379,"servers":2,"new_loans":1}

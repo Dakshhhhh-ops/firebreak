@@ -1,22 +1,22 @@
 {
- "made_at": "2026-12-29T09:00:18.069Z",
+ "made_at": "2026-12-29T10:00:02.012Z",
  "first_round_at": "2026-12-28T10:33:59.004Z",
- "last_round_at": "2026-12-29T09:00:16.877Z",
- "rounds": 26,
+ "last_round_at": "2026-12-29T10:00:00.704Z",
+ "rounds": 27,
  "one_server_rounds": 0,
  "failed_rounds": [],
  "longest_pause_minutes": 141,
  "covered_from": "2026-12-21T12:41:01Z",
- "covered_until": "2026-12-29T08:57:16Z",
+ "covered_until": "2026-12-29T09:59:52Z",
  "gaps": [],
  "live": {
-  "judged": 116,
-  "allowed": 116,
+  "judged": 117,
+  "allowed": 117,
   "refused": 0,
   "couldnt_judge": 0,
   "repaid_at_once": {
-   "judged": 102,
-   "allowed": 102,
+   "judged": 103,
+   "allowed": 103,
    "refused": 0,
    "couldnt_judge": 0
   },
@@ -49,13 +49,13 @@
   {
    "pool": "Fixed v2.1",
    "live": {
-    "judged": 108,
-    "allowed": 108,
+    "judged": 109,
+    "allowed": 109,
     "refused": 0,
     "couldnt_judge": 0,
     "repaid_at_once": {
-     "judged": 94,
-     "allowed": 94,
+     "judged": 95,
+     "allowed": 95,
      "refused": 0,
      "couldnt_judge": 0
     },
@@ -127,12 +127,12 @@
  ],
  "not_allowed": [],
  "last_loan": {
-  "at": "2026-12-29T08:57:16Z",
+  "at": "2026-12-29T09:13:16Z",
   "pool": "Fixed v2.1",
-  "asset": "USDC",
+  "asset": "XLM",
   "answer": "allowed",
   "judged": "live",
-  "tx": "f70a42098155a250b8d01c5ab8af1f365ae126a22e9f21b0e1a95ae94ba0acb9"
+  "tx": "b56dec8572deb330756fbe78108539acd5be12fa652c70cb973a5cc59f475ba3"
  },
  "notes": [
   "The pools don't use the lock. Each loan is judged after it happened, and nothing is sent.",
