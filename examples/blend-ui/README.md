@@ -2,7 +2,7 @@
 
 **120 added lines and 8 removed ones, in 5 files, plus one line of settings.** 92 of the 120 are code, the rest are comments and empty lines. The list of pools and locks is in the settings. For a pool that isn't in the list, the app asks the wallet to sign the same calls as before.
 
-**Since 28 December there is a shorter way:** with [our library](../../packages/adapter/README.md), which has 201 lines, the same app needs 8 added lines, and 4 go. This patch is only for locks with the code `4da09276...`: one with [the worst-price rule](../../docs/WORST-PRICE.md) has one more error, 8, which the app would name wrongly. The library knows both. It doesn't find a lock behind [the switch](../../docs/DOOR.md#a-pool-whose-admin-can-only-set-the-status), so it doesn't help at Fixed v2.1 or BLNT Fixed. This page is about the way without it.
+**Since 28 December there is a shorter way:** with [our library](../../packages/adapter/README.md), which has 201 lines, the same app needs 8 added lines, and 4 go. This patch is only for locks with the code `4da09276...`: one with [the worst-price rule](../../docs/WORST-PRICE.md) has one more error, 8, which the app would name wrongly. The library knows both. It doesn't find a lock behind [the switch](../../docs/SWITCH.md), so it doesn't help at Fixed v2.1 or BLNT Fixed. This page is about the way without it.
 
 Our [lock](../../docs/DOOR.md) is a contract that checks the prices before a Blend pool lends. We measured in [blend-ui](https://github.com/blend-capital/blend-ui/tree/eea41c0cedc734ac23e7746c691b6633d9acd166), Blend's open-source web app (MIT licence), at the commit of 10 December 2026. [`lock.patch`](lock.patch) holds every change. It is our work, not Blend's. Nobody at Blend asked for it or has reviewed it.
 
@@ -19,7 +19,7 @@ The forms for supply, borrow, repay, withdraw and auctions are unchanged. So is 
 
 ## What happened on the test network
 
-A program played the user, with a new wallet and test money, in a browser without a window. The rules are the `assert` lines in [`run.ts`](run.ts), written before the run. All 20 steps passed ([the run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52173912711), [its log](run.json)).
+A program played the user, with a new wallet and test money, in a browser without a window. The rules are the `assert` lines in [`run.ts`](https://github.com/Dakshhhhh-ops/firebreak/blob/aebbbaa34e61de1b685cf588ef6af30bef524036/examples/blend-ui/run.ts), written before the run. All 20 steps passed ([the run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52173912711), [its log](run.json)).
 
 | | Pool without the lock | Pool with the lock |
 |---|---|---|
@@ -34,9 +34,9 @@ The changed app also named the ceiling when the user asked for 2,501 tokens and 
 
 | Blend's app as it is | Our changed copy, honest loan |
 |---|---|
-| ![Blend's app as it is, at our pool with the lock: the loan form says MinCollateralNotMet](before-loan.png) | ![Our changed copy: the loan form shows the preview and the button works](honest-loan-before-sending.png) |
+| ![Blend's app as it is, at our pool with the lock: the loan form says MinCollateralNotMet](https://raw.githubusercontent.com/Dakshhhhh-ops/firebreak/ab98881398de95210327efcbdd7dbcca0dccd8ae/examples/blend-ui/before-loan.png) | ![Our changed copy: the loan form shows the preview and the button works](https://raw.githubusercontent.com/Dakshhhhh-ops/firebreak/ab98881398de95210327efcbdd7dbcca0dccd8ae/examples/blend-ui/honest-loan-before-sending.png) |
 | **Our changed copy, false price** | **Our changed copy, the price turned false while the wallet was open** |
-| ![Our changed copy: refused by the lock, with the reason, and the button is off](refusal.png) | ![Our changed copy: transaction submission failed, refused by the lock, with the reason](refusal-after-signing.png) |
+| ![Our changed copy: refused by the lock, with the reason, and the button is off](https://raw.githubusercontent.com/Dakshhhhh-ops/firebreak/ab98881398de95210327efcbdd7dbcca0dccd8ae/examples/blend-ui/refusal.png) | ![Our changed copy: transaction submission failed, refused by the lock, with the reason](https://raw.githubusercontent.com/Dakshhhhh-ops/firebreak/ab98881398de95210327efcbdd7dbcca0dccd8ae/examples/blend-ui/refusal-after-signing.png) |
 
 Before that, [one run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52169838127) stopped because we installed with the wrong npm version, and [one](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52170393259) because we had expected another spelling of "$1,701.41Z". The patch is the same in all of them. [One more](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52171851787) passed on our earlier pair of pools, with the same words at every step.
 
@@ -72,4 +72,4 @@ In `.env.testnet`, set `NEXT_PUBLIC_BACKSTOP_V2_1` to `contracts.backstop.id` fr
 NEXT_PUBLIC_LOCKS='{"<door_pool>":"<door>"}'
 ```
 
-Then `npm run build:testnet` writes the app to `out`. The simulated user compares three copies: as it is, only the address changed, and patched. [`app-patch.yml`](../../.github/workflows/app-patch.yml) has every command, and needs no key. It sets a false price in a test feed that everybody shares, for a few minutes, and then sets it back.
+Then `npm run build:testnet` writes the app to `out`. The simulated user compared three copies: as it is, only the address changed, and patched. [Its program](https://github.com/Dakshhhhh-ops/firebreak/blob/aebbbaa34e61de1b685cf588ef6af30bef524036/examples/blend-ui/run.ts) and [the job with every command](https://github.com/Dakshhhhh-ops/firebreak/blob/aebbbaa34e61de1b685cf588ef6af30bef524036/.github/workflows/app-patch.yml) stand at the commit where they last ran, and need no key. What still runs is [the same walk with our library](../../packages/adapter/blend-ui/run.ts), by [`app-adapter.yml`](../../.github/workflows/app-adapter.yml). It sets a false price in a test feed that everybody shares, for a few minutes, and then sets it back.

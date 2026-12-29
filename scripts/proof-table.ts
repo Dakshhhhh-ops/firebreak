@@ -2,6 +2,7 @@
 //   node scripts/proof-table.ts           rewrites the blocks between the markers and docs/img/attack*.svg
 //   node scripts/proof-table.ts --check   fails if any of that is out of date, if a number in one of the PAGES differs from its source, if a link between our pages leads nowhere, or if a placeholder is left
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { posix } from 'node:path';
 import { countRace } from '../packages/web/scripts/race-counts.mjs';
@@ -260,11 +261,10 @@ function facts(): string[] {
   const alone = races.setups.filter((s) => s.triggers === 1 && s.attacks === 1), sum = (k: 'rounds' | 'attacker_won') => alone.reduce((n, s) => n + s[k], 0);
   const feb = races.february!;
   if (feb.paid_with_firebreak || feb.paid_with_check_only !== feb.rounds) throw new Error('the README says the stop always won behind the pool\'s own check, and eval/race.json says otherwise');
-  const run = attackOf(door);
   const census = json(`packages/census/snapshots/${readdirSync('packages/census/snapshots').filter((f) => f.endsWith('.json')).sort().pop()}`);
   const { contract: { owner_control: { account } } } = (census.pools as CensusPool[]).find((p) => p.can_install === 'yes' && p.status <= 1)!, million = (n: number) => `$${(n / 1e6).toFixed(2)}M`;
   const signatures = `${account.thresholds.med} of ${account.signers.filter((s) => s.weight > 0).length} signatures`;
-  const [, xlm, debt] = read('packages/web/src/lib/holders.ts').match(/xlm: ([\d.]+), usdc_debt: ([\d.]+)/)!;
+  const [, xlm, debt] = read('packages/web/src/lib/holders.ts').match(/xlm: ([\d.]+),\s*usdc_debt: ([\d.]+)/)!;
   const { earlier, later } = json('eval/fixed-v2.1-example.json').reserves[0].periods;
   const share = '5%', { from, to, total: judged, flash_loans: flash, hourly_limit: { door: { requests, refused: { [share]: ceiling } } } } = json('eval/real-loans/results.json');
   const demand = readdirSync('packages/census/demand').filter((f) => f.endsWith('.json')).sort().pop();
@@ -304,7 +304,7 @@ function facts(): string[] {
   const thefts = compute().rows, replayed = thefts.filter((r) => r.v.loans), stopped = replayed.filter((r) => r.v.answer === 'refused by the jump rule');
   const [, predicted] = read('eval/big-tests/README.md').match(/^\| ([\d,]+) \| One request to the contracts/m)!; // eval/big-tests/count.ts --check adds it up from the saved lines
   const [, logEnds] = read('scripts/attack-log.ts').match(/ENDS_AT = '(.+?)'/)!;
-  const stops = stopsOn([...read('packages/web/src/App.tsx').matchAll(/^  (\w+): \{ name: /gm)].map((m) => m[1])), steps = `${stops.length} steps, ${inWords(stops.reduce((n, s) => n + s.seconds, 0)).toLowerCase()}`;
+  const stops = stopsOn([...read('packages/web/src/App.tsx').matchAll(/^ {2,4}(\w+): \{\s*name: /gm)].map((m) => m[1])), steps = `${stops.length} steps, ${inWords(stops.reduce((n, s) => n + s.seconds, 0)).toLowerCase()}`;
   const seed = json('eval/browser-tests/seed-2026.json') as { tries: number; kinds: Record<string, { limit: boolean; tries: number; refused: number; got_through: number }> }, { honest, ...lies } = seed.kinds;
   const tried = (limit: boolean, k: 'tries' | 'got_through') => Object.values(lies).filter((x) => x.limit === limit).reduce((n, x) => n + x[k], 0), n = (x: number) => x.toLocaleString('en-US');
   if (tried(false, 'got_through')) throw new Error('README.md says that none of those lies got through, and eval/browser-tests/seed-2026.json says otherwise');
@@ -346,7 +346,7 @@ function facts(): string[] {
   ];
 }
 /** Without the blocks that this script writes. They are compared as a whole. */
-const prose = (page: string) => page.replace(/<!-- (attack|live|pools|pair|numbers):start[^]*?\1:end -->/g, '');
+const prose = (page: string) => page.replace(/<!-- (attack|live|pools|pair|numbers|top):start[^]*?\1:end -->/g, '');
 function wrongNumbers(pages: string): string[] {
   // Names, links and the numbers of steps are not claims about a number.
   let text = prose(pages).replace(/<!--[^]*?-->|\]\([^)]*\)|<img[^>]*>|^\| \d \||^\d\. |v2\.1/gm, ' ');
@@ -380,6 +380,14 @@ function deadLinks(path: string, page: string): string[] {
   }).map((link) => `${path}: ${link} leads nowhere`);
 }
 
+/** Two pages are lists: contracts/firebreak-door/README.md names the test behind each rule, scripts/README.md has every script. */
+function gaps(lock: string, scripts: string): string[] {
+  const code = ['contracts/firebreak-door/src', 'crates/firebreak-proofs/src'].flatMap((dir) => readdirSync(dir, { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.rs')).map((f) => read(`${dir}/${f}`))).join('\n');
+  const tests = [...lock.matchAll(/`([a-z0-9]+(?:_[a-z0-9]+){3,})`/g)].map((m) => m[1]!).filter((name) => !code.includes(`fn ${name}(`));
+  const files = readdirSync('scripts').filter((f) => !['README.md', 'package.json', 'node_modules'].includes(f) && !scripts.includes(`](${f})`));
+  return [...tests.map((name) => `contracts/firebreak-door/README.md names the test ${name}, and there is none`), ...files.map((f) => `scripts/README.md does not say what ${f} is for`)];
+}
+
 // ---- write or check
 function fill(text: string, name: string, lines: string[]): string {
   const start = `<!-- ${name}:start (scripts/proof-table.ts) -->`, end = `<!-- ${name}:end -->`;
@@ -387,7 +395,16 @@ function fill(text: string, name: string, lines: string[]): string {
   if (from < 0 || to < from) throw new Error(`no ${name} markers`);
   return text.slice(0, from) + [start, ...lines, end].join('\n') + text.slice(to + end.length);
 }
-const readme = read('README.md'), attack = attackBlocks(door), both = (page: string, long: boolean) => fill(page, 'pair', pairBlock(long));
+/** The pair in one line, for the top of README.md and JUDGE.md. */
+const topBlock = () => {
+  const p = worstPair(), lock = (worst.contracts as Record<string, { id: string; wasm_sha256: string }>).new_lock;
+  if (createHash('sha256').update(readFileSync('deployments/wasm/firebreak_door_worst_price.wasm')).digest('hex') !== lock.wasm_sha256) throw new Error('testnet-worst-price.json: its lock is not the current lock in deployments/wasm');
+  return [
+    `Every price source lied, at two equal test pools in the same second: the pool with only the first check [paid](${p.paid}), the pool with our lock [refused](${p.failed}).`, '',
+    `The deployed lock is the current lock, the default build, with the worst-price rule: [\`${lock.id}\`](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52399536091), built again byte for byte. The earlier lock still runs its pools and log.`,
+  ];
+};
+const readme = read('README.md'), attack = attackBlocks(door), both = (page: string, long: boolean) => fill(fill(page, 'pair', pairBlock(long)), 'top', topBlock());
 const files: Record<string, string> = {
   'README.md': both(fill(readme, 'numbers', numbersBlock()), true),
   'JUDGE.md': both(read('JUDGE.md'), false),
@@ -404,11 +421,12 @@ if (process.argv.includes('--check')) {
   if (left) throw new Error(`README.md still contains ${left[0]}`);
   if (stale.length) throw new Error(`out of date: ${stale.join(', ')}. Run node scripts/proof-table.ts`);
   const pages = [...PAGES.map(read), ...PARTS.map(checkedPart)].join('\n'), markdown = execFileSync('git', ['ls-files', '*.md'], { encoding: 'utf8' }).trim().split('\n').filter((path) => existsSync(path));
-  const wrong = [...wrongNumbers(pages), ...markdown.flatMap((path) => deadLinks(path, read(path)))];
+  const wrong = [...wrongNumbers(pages), ...markdown.flatMap((path) => deadLinks(path, read(path))), ...gaps(read('contracts/firebreak-door/README.md'), read('scripts/README.md'))];
   if (wrong.length) throw new Error(wrong.join('\n'));
   // The check checks itself: with one digit changed, any of the numbers must be caught, and so must a link to nowhere.
   for (const fact of facts()) if (!wrongNumbers(prose(pages).replaceAll(fact, fact.replace(/\d/, (d) => `${(+d + 1) % 10}`))).length) throw new Error(`a wrong "${fact}" would go unnoticed`);
   if (deadLinks('README.md', '[a](docs/NONE.md) [b](JUDGE.md#none) [c](JUDGE.md#judge-guide)').length !== 2) throw new Error('a dead link would go unnoticed');
+  if (gaps('`no_such_test_in_here`', '').length < 2) throw new Error('a missing test or script would go unnoticed');
   console.log(`README.md, docs/PROOF.md and the picture match the recorded runs. Every number in ${PAGES.join(', ')} and in the checked parts of ${PARTS.join(' and ')} matches its source, and every link between our ${markdown.length} pages leads somewhere`);
 } else {
   for (const path of stale) writeFileSync(path, files[path]);

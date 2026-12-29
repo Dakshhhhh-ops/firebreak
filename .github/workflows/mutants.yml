@@ -1,4 +1,4 @@
-name: mutants
+name: by hand - mutants
 # Takes the mistakes in scripts/mutants/list.ts that have no result on the present code, puts them into the contracts one
 # at a time, and checks that a test notices each. What it means: scripts/mutants/README.md
 on:

@@ -1,0 +1,21 @@
+{
+ "rule": "highest over lowest price within 100 minutes above 1.15",
+ "calibration": {
+  "file": "crates/backfill/data/calibration.csv.gz",
+  "rounds": 29022,
+  "from": 1762914600,
+  "to": 1771631400,
+  "tokens": 37,
+  "moved": 17,
+  "xlm_moved": false
+ },
+ "after": {
+  "file": "crates/backfill/data/holdout.csv.gz",
+  "rounds": 87339,
+  "from": 1771632000,
+  "to": 1797866100,
+  "tokens": 44,
+  "moved": 28,
+  "xlm_moved": false
+ }
+}

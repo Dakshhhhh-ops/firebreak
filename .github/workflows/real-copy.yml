@@ -1,4 +1,4 @@
-name: real-copy
+name: by hand - real-copy
 # The page "Copy of a real pool" plays its stories on a stand-in for Stellar's network. Here the same transactions run on Stellar's own
 # host, on the saved ledger entries of that pool, and every answer and everything stored has to be the same.
 on:

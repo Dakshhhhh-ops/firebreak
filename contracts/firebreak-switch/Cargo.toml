@@ -6,9 +6,6 @@ edition.workspace = true
 license.workspace = true
 publish = false
 
-[features]
-candidate = ["firebreak-door/candidate"]
-
 [lib]
 crate-type = ["cdylib", "rlib"]
 doctest = false
@@ -19,10 +16,10 @@ firebreak-core = { path = "../firebreak-core" }
 
 [dev-dependencies]
 soroban-sdk = { workspace = true, features = ["testutils"] }
-firebreak-door = { path = "../firebreak-door" }
+firebreak-door = { path = "../firebreak-door", default-features = false } # the earlier lock, which stands behind the deployed switch
 firebreak-fixtures = { path = "../fixtures" }
 firebreak-guardian = { path = "../firebreak-guardian" }
 firebreak-policy = { path = "../firebreak-policy" }
 thin-market-oracle = { path = "../fixtures/thin-market-oracle" }
-ed25519-dalek = "2"
+ed25519-dalek = "2" # for signed.rs, a test file shared with the lock
 proptest = "1"

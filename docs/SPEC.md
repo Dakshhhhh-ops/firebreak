@@ -14,15 +14,7 @@ It is meant to work together with a price check inside the pool. The check refus
 
 ### Where Blend's pools stand
 
-From the mainnet census of 27 Dec 2026, read at 15:17 to 15:20 UTC, ledgers 66218633 to 66218675 (`packages/census/snapshots/census-2026-12-27.md`):
-
-- Six of the pools we found have been opened. Five could install the stop: FixedV2.1 through the owner of its admin contract (4 of 7 signatures), YieldBloxV2 through a governor vote of about 168 h, and Orbit, Forex and Etherfuse through admin accounts with enough signer weight. That does not show anyone still holds the keys, or that any owner wants it.
-- FixedV2.1 is the largest of the six and the only one with borrowing on: $108,251,347 supplied and $23,912,416 borrowed. Most of that is one position: one account holds 99.7% of the XLM and owes 99.8% of the USDC debt. Nobody who runs it has agreed to Firebreak. Our study of it recommends Shadow only (`eval/fixed-v2.1-example.md`), and level 4 if it is ever switched on (section 3.3).
-- FixedV2 can't install it, because its admin key is locked.
-- Blend would refuse Active for the five other than FixedV2.1, for now, because their insurance doesn't meet its rules.
-- So for the four with borrowing off, the use is that when borrowing comes back, it comes back with an emergency stop. A new pool can hand its admin to the guardian at setup, or to the lock, which has no race to win.
-
-The list may be incomplete. The census also found four pools that were never opened and one on ice whose contract admin we did not analyse.
+From the mainnet census of 27 December 2026: of the six opened Blend pools we found, five could install the stop and FixedV2 can't, because its admin key is locked. FixedV2.1 is the largest and the only one with borrowing on. Most of it is one position, and nobody who runs it has agreed to Firebreak. [Our study of it](../eval/fixed-v2.1-example.md) recommends Shadow only. For the other five, Blend would refuse Active for now, because their insurance doesn't meet its rules. The list may be incomplete. [All numbers](https://github.com/Dakshhhhh-ops/firebreak/blob/ab98881398de95210327efcbdd7dbcca0dccd8ae/docs/SPEC.md#where-blends-pools-stand), and [who needs it](WHO-NEEDS-IT.md).
 
 ### Two ways to install it
 

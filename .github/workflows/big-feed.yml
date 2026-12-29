@@ -1,4 +1,4 @@
-name: big-feed
+name: by hand - big-feed
 # What the price feed's deployed code hands out when prices are missing, and what the lock makes of it.
 on:
   push:

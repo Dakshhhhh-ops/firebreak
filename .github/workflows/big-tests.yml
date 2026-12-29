@@ -1,4 +1,4 @@
-name: big-tests
+name: by hand - big-tests
 # The big tests of eval/big-tests/RULES.md. The folder's plan.txt says which step runs: the small slice first, then all of it.
 on:
   push:

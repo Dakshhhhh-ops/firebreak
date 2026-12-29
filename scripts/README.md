@@ -1,0 +1,67 @@
+# What each script is for
+
+Run everything from the root of the repository, with Node 22.18 or newer and after `npm ci --prefix packages/sdk`. The first lines of each file say how to call it. "The door" in a name is the lock.
+
+## Try the lock
+
+On Stellar's test network, with new wallets and no key of ours.
+
+| Script | What it does |
+|---|---|
+| [try-worst-price.sh](try-worst-price.sh) | Every price source of two equal pools lies at once. One pool has the current lock, the other the earlier lock |
+| [try-door.sh](try-door.sh) | February's attack in five ways on two equal pools, one with the lock |
+| [new-pool.ts](new-pool.ts) | Opens a new Blend pool with the lock in charge. `--plan` lists the calls for the main network and sends nothing |
+| [testnet-feeds.ts](testnet-feeds.ts) | Which price feeds of others on the test network the price check for any app could use. Offline from `eval/testnet-feeds.json`; `read` reads them again and sends nothing |
+| [pool-test.ts](pool-test.ts) | Tests a pool that you plan: what it does when its price stops, is old, falls or lies |
+| [ten-users.ts](ten-users.ts) | Ten simulated users in one pool with the lock |
+| [try-twins.sh](try-twins.sh) | February's attack on two equal pools, one with the emergency stop |
+
+## Check our records
+
+| Script | What it checks |
+|---|---|
+| [verify.sh](verify.sh) | Every contract, file and transaction we recorded, against the network. The checks are in [verify.ts](verify.ts) and [verify/](verify) |
+| [newcomer.ts](newcomer.ts) | A robot opens the site as a newcomer, attacks the two test pools, and asks the network whether the page told the truth |
+| [verify-tamper.ts](verify-tamper.ts) | That `verify.ts` notices false changes in the records |
+| [proof-table.ts](proof-table.ts) | Every number of README and JUDGE against its source, and every link between our pages. Without `--check` it writes the tables |
+| [compare-table.ts](compare-table.ts) | The tables that compare the lock with a feed |
+| [outside-checks.ts](outside-checks.ts) | That each finding of an outside tool has an answer, and that the tools read the contracts as they are |
+| [mutants/](mutants) | That a test notices each mistake we put into the contracts |
+| [browser-tests/](browser-tests) | The site's "Run our tests" from the command line, and against Stellar's own host |
+| [ten-visitors/](ten-visitors) | Ten simulated visitors on the site, in real browsers |
+| [apply-order.ts](apply-order.ts) | The order of transactions inside real ledgers |
+| [count-model-run.sh](count-model-run.sh) | The long run beside a second program, counted again |
+| [update-json.test.ts](update-json.test.ts) | The helper that writes the records |
+
+## Where the numbers come from
+
+They only read, and most need no network.
+
+| Script | Which numbers |
+|---|---|
+| [market-facts.ts](market-facts.ts) | The table of pools and costs in docs/WHO-NEEDS-IT.md |
+| [february-repaid.ts](february-repaid.ts) | What February's lenders got back |
+| [one-position.ts](one-position.ts) | How much of Fixed v2.1 belongs to one account |
+| [feed-repeats.ts](feed-repeats.ts) | How often a feed repeated its last price |
+| [missing-rounds.ts](missing-rounds.ts) | How long a feed would have been short of earlier prices |
+| [inside-picture.ts](inside-picture.ts) | The README's picture of one refused loan from the inside |
+| [race-report.ts](race-report.ts) | The races in docs/RACE.md, from the rounds of [race-lab.ts](race-lab.ts) |
+| [forward-score.ts](forward-score.ts) | The score of the test in eval/forward |
+| [measure-watcher.mjs](measure-watcher.mjs) | The local measurement of the emergency stop's bot |
+| [worst-price-night.ts](worst-price-night.ts) | A night of random calls against the worst-price rule |
+
+## What we ran to make the records
+
+These write to `deployments` or to a log. You don't need them.
+
+| Script | What it made |
+|---|---|
+| [door.ts](door.ts), [switch.ts](switch.ts), [worst-price.ts](worst-price.ts) | The pools with the lock, with the lock and the switch, and with the current lock |
+| [deploy-testnet.sh](deploy-testnet.sh), [deploy.ts](deploy.ts), [scenario-testnet.sh](scenario-testnet.sh), [scenario.ts](scenario.ts), [twins.ts](twins.ts) | The pools with the emergency stop |
+| [any-app.ts](any-app.ts) | Two sample vaults for the page `#/app`, one with our price check |
+| [own-pool.ts](own-pool.ts), [pool-settings.ts](pool-settings.ts), [fresh-prices.ts](fresh-prices.ts) | What the site's test pools share, their settings, and their prices |
+| [attack-log.ts](attack-log.ts), [worst-price-log.ts](worst-price-log.ts), [wall-of-thieves.ts](wall-of-thieves.ts), [attack-job.sh](attack-job.sh) | The logs of attacks, and their job |
+| [forward-anchor.ts](forward-anchor.ts), [forward-record.ts](forward-record.ts), [forward-job.sh](forward-job.sh) | The record of real prices for eval/forward |
+| [mainnet-log-job.sh](mainnet-log-job.sh) | The hourly log of real loans |
+
+Shared code: [lib.ts](lib.ts), [door-lib.ts](door-lib.ts), [pool-test-lib.ts](pool-test-lib.ts), [forward-lib.ts](forward-lib.ts), [evidence.ts](evidence.ts), [update-json.ts](update-json.ts), [outage.ts](outage.ts), [attack-picture.ts](attack-picture.ts), and the parts of the ten users: [the rules](ten-users-model.ts), [the plan](ten-users-plan.ts), [the network](ten-users-chain.ts), [the count](ten-users-count.ts).

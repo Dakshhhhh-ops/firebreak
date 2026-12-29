@@ -3,7 +3,7 @@
 //! have given the same answer, and everybody must own the same, to the last unit.
 //!
 //! The prices are recorded ones from mainnet, with false ones mixed in. `cargo test` runs a
-//! small part. The long runs: .github/workflows/model-runs.yml and docs/MODEL.md
+//! small part. The long runs: docs/MODEL.md
 
 use super::{
     reference::{
@@ -2024,7 +2024,7 @@ fn contracts_and_reference_agree_after_every_step() {
 /// The one answer in which the two differed, in a run of 400 cases: 2^120 as the price of a
 /// debt, ten rounds ago. The contract said "not covered". The reference said that the call
 /// breaks off, because it counted with numbers too small for that. It has been changed since,
-/// the contract hasn't. The whole run is repeated in worst-price-long.yml, with seed 1.
+/// the contract hasn't. The whole run is repeated in long-searches.yml, with seed 1.
 #[cfg(feature = "worst-price")]
 #[test]
 fn a_debt_at_a_price_of_2_to_the_120_is_not_covered() {

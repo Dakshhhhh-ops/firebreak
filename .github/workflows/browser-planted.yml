@@ -1,4 +1,4 @@
-name: browser-planted
+name: by hand - browser-planted
 # Builds the locks with a planted mistake that the page "Run our tests" runs in the visitor's browser.
 # What is built: scripts/browser-tests/build-planted.ts
 on:

@@ -91,7 +91,7 @@ No data in 4 of the 20 cases. Mango's price service had no history for us, Loops
 node eval/attacks-elsewhere/quiet.ts     # offline, two seconds
 ```
 
-The prices are in `quiet/`, read by `fetch-quiet.ts`. The block at each mark is worked out between blocks one to two hours apart whose times we read, so a mark can be off by some blocks. Moola's price is stored and stands for hours. We asked for it every two hours, and in between where two answers differ. The real loans are in `quiet-loans.json`, read by `fetch-quiet-loans.ts`. A loan is judged at the last mark before it. We count a borrower who has the asset as a deposit there, owes it or borrows it.
+The prices are in `quiet.json.gz`, read by `fetch-quiet.ts`. The block at each mark is worked out between blocks one to two hours apart whose times we read, so a mark can be off by some blocks. Moola's price is stored and stands for hours. We asked for it every two hours, and in between where two answers differ. The real loans are in `quiet-loans.json`, read by `fetch-quiet-loans.ts`. A loan is judged at the last mark before it. We count a borrower who has the asset as a deposit there, owes it or borrows it.
 
 ## The count
 

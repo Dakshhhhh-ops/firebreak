@@ -1,4 +1,4 @@
-// The same steps as examples/blend-ui/run.ts, with this library and app.patch in place of lock.patch. Two copies of Blend's web app, from the same commit:
+// A simulated user goes through the forms of Blend's web app, on the test network. Two copies of the app, built from the same commit:
 //   as-it-is       nothing changed
 //   patched        with the library and app.patch
 //   node blend-ui/run.ts <folder with the two copies> <folder for the pictures and the log>      the commands before this one are in .github/workflows/app-adapter.yml

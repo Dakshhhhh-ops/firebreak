@@ -44,7 +44,7 @@ test("results.json is what the script gives", () => assert.deepEqual(JSON.parse(
 test("the page says what the results say", () => {
   const w = r.real_loans.windows, { all, loans, by_pool } = w["95"], less = r.quiet_days.borrow_less_pct_with_XLM_as_collateral_and_USDC_as_debt.thirteen_months["95"], xlm = r.quiet_days.odd_rounds.the_pools_feed_thirteen_months;
   const says = [
-    `refused ${all.refused} of ${all.asked} real requests that today's lock lets through (${all.pct}%)`, `${loans.refused} of the ${loans.asked} new loans (${loans.pct}%), which is above our own 5% line.** They came from ${all.people_refused} of ${all.people} people, and none was above $${all.largest_refused_usd}`,
+    `refused ${all.refused} of ${all.asked} real requests that the current lock lets through (${all.pct}%)`, `${loans.refused} of the ${loans.asked} new loans (${loans.pct}%), which is above our own 5% line.** They came from ${all.people_refused} of ${all.people} people, and none was above $${all.largest_refused_usd}`,
     `borrow ${less.median.toFixed(1)}% less on a normal day`, `it is ${less.p95.toFixed(1)}%, one in 1,000 ${less["p99.9"].toFixed(1)}%`, `lent ${r.february["95"].all_pct.toFixed(1)}% of what was borrowed`,
     ...Object.keys(w).map((k) => `| ${k} | ${w[k].all.refused} | ${r.elsewhere.gains_nothing_as_planned[k]} | ${r.elsewhere.gains_nothing[k]} |`), `${r.elsewhere.gains_nothing_as_planned["95"]} of ${r.elsewhere.cases} is our number`,
     `BLNT Fixed it refuses ${by_pool["BLNT Fixed"].refused} of ${by_pool["BLNT Fixed"].asked}`, `XLM had ${xlm.XLM.outside} rounds more than 7.5% off, ${xlm.XLM.alone} of them alone`, `${((100 * xlm.XLM.fewer_than_19_before) / xlm.XLM.rounds).toFixed(1)}% of rounds`,

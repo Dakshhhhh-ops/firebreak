@@ -5,8 +5,8 @@ name: worst-price
 on:
   workflow_dispatch:
   push:
-    branches: [worst-price]
-    paths-ignore: [.github/workflows/worst-price-night.yml]
+    branches: [main]
+    paths: [contracts/**, crates/**, Cargo.lock, .github/workflows/worst-price.yml]
 permissions:
   contents: read
 concurrency:
@@ -39,9 +39,9 @@ jobs:
           name: door-worst-price
           path: built/firebreak_door.wasm
           if-no-files-found: error
-      - name: Without it, the deployed file
+      - name: Without it, the earlier lock
         run: |
-          stellar contract build --locked --package firebreak-door --out-dir plain
+          stellar contract build --locked --package firebreak-door --no-default-features --out-dir plain
           sha256sum plain/firebreak_door.wasm | tee -a "$GITHUB_STEP_SUMMARY"
           cmp plain/firebreak_door.wasm deployments/wasm/firebreak_door.wasm
 
@@ -54,7 +54,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      RULE: ${{ matrix.rule == 'with' && '--features worst-price' || '' }}
+      RULE: ${{ matrix.rule == 'with' && '--features worst-price' || '--no-default-features' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -78,7 +78,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      RULE: ${{ matrix.rule == 'with' && '--features worst-price' || '' }}
+      RULE: ${{ matrix.rule == 'with' && '--features worst-price' || '--no-default-features' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -90,7 +90,7 @@ jobs:
           path: new
       - run: |
           cp -r deployments/wasm built
-          if [ -n "$RULE" ]; then cp new/firebreak_door.wasm built/; fi
+          if [ "${{ matrix.rule }}" = with ]; then cp new/firebreak_door.wasm built/; fi
           sha256sum built/firebreak_door.wasm built/firebreak_policy.wasm
           echo "FIREBREAK_WASM_DIR=$PWD/built" >> "$GITHUB_ENV"
       - run: cargo test --locked -p firebreak-door $RULE --no-fail-fast -- --nocapture
