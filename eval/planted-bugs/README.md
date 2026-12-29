@@ -5,13 +5,13 @@ Tests that pass say little until you know that they fail when the code is wrong.
 <!-- table:start -->
 | | Generated | Did not compile | Noticed | Hung | Missed | Same | Not in this build | Score |
 |---|---|---|---|---|---|---|---|---|
-| The lock with the worst-price rule | 213 | 10 | 202 | 0 | 0 | 1 | 0 | **202 of 203** (99.5%) |
-| The lock without that rule | 213 | 10 | 156 | 0 | 0 | 0 | 47 | **156 of 156** (100.0%) |
+| The current lock | 213 | 10 | 202 | 0 | 0 | 1 | 0 | **202 of 203** (99.5%) |
+| The earlier lock (version 2, without the worst-price rule) | 213 | 10 | 156 | 0 | 0 | 0 | 47 | **156 of 156** (100.0%) |
 | The switch | 59 | 16 | 43 | 0 | 0 | 0 | 0 | **43 of 43** (100.0%) |
 | The rule and its math | 143 | 3 | 137 | 0 | 0 | 3 | 0 | **137 of 140** (97.8%) |
 | The policy engine | 199 | 28 | 167 | 0 | 0 | 4 | 0 | **167 of 171** (97.6%) |
 | The guardian | 87 | 6 | 81 | 0 | 0 | 0 | 0 | **81 of 81** (100.0%) |
-| All rows added up, so the code that both builds of the lock share twice | 914 | 73 | 786 | 0 | 0 | 8 | 47 | **786 of 794** (98.9%) |
+| All rows added up, so the code that the current and the earlier lock share twice | 914 | 73 | 786 | 0 | 0 | 8 | 47 | **786 of 794** (98.9%) |
 
 
 The changes counted as "same", with the reason and the proof:
@@ -36,14 +36,14 @@ The JavaScript rows are not counted yet.
 - **Hung:** the change made something run forever, and the time limit ended it. A person would see that, but no test said what was wrong, so it doesn't count as noticed.
 - **Missed:** all tests passed. These are holes in our tests.
 - **Same:** all tests passed, and none can fail, because the changed code gives the same answers. Each one has its reason in [`same.json`](same.json), and a run that asked the right and the changed code the same questions, up to millions of them, without finding a difference (the files `raw/same-*`). They still count against us in the score.
-- **Not in this build:** the lock is built with and without the worst-price rule. The tool also changes the lines that a build leaves out, and no test of that build can see them. They count in the build that has them, and the check fails if one of them is in no build that we counted.
+- **Not in this build:** the current lock is the earlier one with the worst-price rule added, from the same file. The tool also changes the lines that a build leaves out, and no test of that build can see them. They count in the build that has them, and the check fails if one of them is in no build that we counted.
 - **Score:** noticed, out of all changes that were compiled.
 
-The lock's rows are the same file built in different ways, so most of their mistakes are the same ones. These counts are also apart from the mistakes that we planted **by hand** ([`scripts/mutants`](../../scripts/mutants), [the list](../../docs/MUTANTS.md)). Those were chosen because of the harm they would do. Don't add the two up.
+The two locks are the same file built in two ways, so most of their mistakes are the same ones. These counts are also apart from the mistakes that we planted **by hand** ([`scripts/mutants`](../../scripts/mutants), [the list](../../scripts/mutants/README.md)). Those were chosen because of the harm they would do. Don't add the two up.
 
 ## Lines and branches that the tests reach
 
-Measured with [cargo-llvm-cov](https://github.com/taiki-e/cargo-llvm-cov). A line that runs isn't a line that is checked, so this says less than the table above. The files in [`coverage/`](coverage) name every place that no test reaches.
+**Not measured for this count.** [cargo-llvm-cov](https://github.com/taiki-e/cargo-llvm-cov) can measure it. A line that runs isn't a line that is checked, so it would say less than the table above.
 
 <!-- coverage:start -->
 <!-- coverage:end -->
@@ -62,4 +62,4 @@ To plant the mistakes again yourself, for example in the switch, with cargo-muta
 cargo mutants -p firebreak-switch --test-tool nextest -C=--locked
 ```
 
-For the lock, use `-p firebreak-door`, and for the first lock, without the worst-price rule, `-p firebreak-door --no-default-features`. It takes hours on one machine. The workflows [`planted-bugs`](../../.github/workflows/planted-bugs.yml) and [`planted-bugs-js`](../../.github/workflows/planted-bugs-js.yml) split it up.
+For the current lock, use `-p firebreak-door`, and for the earlier lock, without the worst-price rule, `-p firebreak-door --no-default-features`. It takes hours on one machine. The workflows [`planted-bugs`](../../.github/workflows/planted-bugs.yml) and [`planted-bugs-js`](../../.github/workflows/planted-bugs-js.yml) split it up.
