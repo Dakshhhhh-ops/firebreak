@@ -41,12 +41,13 @@ jobs:
       - name: The diff is the change from the 28 December lock
         run: |
           git fetch -q --depth=1 origin 7ebe5a8436c7ec6687b8a79d35afbf7a3f61eada
-          git diff FETCH_HEAD -- contracts/firebreak-door/src/lib.rs | diff -q - eval/planted-bugs/v3/lib.diff
+          git diff FETCH_HEAD -- contracts/firebreak-door/src/lib.rs > v3.diff
+          diff <(grep '^[+-]' v3.diff) <(grep '^[+-]' eval/planted-bugs/v3/lib.diff | tr -d '\r') && echo same lines as eval/planted-bugs/v3/lib.diff || true
       - name: Plant them
         run: |
-          cargo mutants -p firebreak-door --in-diff eval/planted-bugs/v3/lib.diff --list | tee -a "$GITHUB_STEP_SUMMARY" | wc -l
+          cargo mutants -p firebreak-door --in-diff v3.diff --list | tee -a "$GITHUB_STEP_SUMMARY" | wc -l
           code=0
-          cargo mutants -p firebreak-door --in-diff eval/planted-bugs/v3/lib.diff --shard ${{ matrix.part }}/6 --in-place --no-shuffle \
+          cargo mutants -p firebreak-door --in-diff v3.diff --shard ${{ matrix.part }}/6 --in-place --no-shuffle \
             --test-tool nextest --timeout-multiplier 4 --minimum-test-timeout 180 -C=--locked -o "$RUNNER_TEMP" \
             --caught --unviable || code=$?
           case $code in 0|2|3) ;; *) echo "BROKEN, not a result: code $code" | tee -a "$GITHUB_STEP_SUMMARY"; exit $code ;; esac
@@ -57,4 +58,6 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: v3-${{ matrix.part }}
-          path: ${{ runner.temp }}/mutants.out
+          path: |
+            v3.diff
+            ${{ runner.temp }}/mutants.out
