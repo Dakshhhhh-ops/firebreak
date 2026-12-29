@@ -21,6 +21,7 @@
 //!   and one that only a false price on both sources would cover is refused by the worst-price rule;
 //! - a liquidation fill alone at a real fall that the second source confirms passes, and the same fill at a
 //!   false fall that the second source doesn't confirm is refused.
+//!
 //! The copy has no account that we may use for these, so the borrowers and the liquidators are made-up accounts
 //! inside the test ledger, with small amounts. Those cases are asserted for v3 and only printed for the earlier lock.
 //!
