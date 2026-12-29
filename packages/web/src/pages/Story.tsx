@@ -50,7 +50,7 @@ const HARD: [string, ReactNode][] = [
         </>
       )}{" "}
       The lock's hourly ceiling kept the loss smaller. Same lie, no app changed: a new pool whose price feed is{" "}
-      <a href={file + "deployments/testnet-memory-feed.json"}>our memory feed</a>. It gives no price when the check
+      <a href={file + "deployments/testnet-memory-feed.json"}>a price feed of ours that remembers its last prices</a>. It gives no price when the check
       refuses or prices moved over 15% in about 95 minutes. A real move over 15% silences it too, and while it is silent
       nobody can borrow, take out security or start a liquidation. A slow lie, one under 15%, or one that outlasts the
       window passes. Only new pools can use it. Testnet only, unaudited, nobody uses it.
@@ -105,20 +105,18 @@ export function Story() {
             </svg>
             Stellar Hacks <span>/</span> Full Orbit
           </p>
-          <h1>Firebreak checks the price before money moves, and refuses when it looks false.</h1>
           <p className="deck">
-            <b>The way in is one line in your contract, after a short setup.</b> Where it pays out, it{" "}
-            <a href="#/app">asks our check first</a>. If the price has just jumped, is too old, or has no second source
-            that agrees, the payment fails.
+            On 22 February 2026 one false price let an attacker borrow{" "}
+            {usdShort(story.replay!.borrowed_usd_without_firebreak)} from one pool on Stellar: YieldBlox, a lending pool on Blend's code. The pool's own price check refused the bad price
+            once, then accepted it when it came again.
           </p>
+          <h1>
+            Firebreak is a lock that a lending pool on Blend's code puts in front of its loans: when a price is pushed,
+            the check inside it refuses the loan, and no money leaves the pool.
+          </h1>
           <p className="deck">
-            <b>The strongest example is our lock for lending pools.</b> One false price, on 22 February 2026, took{" "}
-            {usdShort(story.replay!.borrowed_usd_without_firebreak)} from one pool on Stellar. The lock asks inside each
-            loan. <a href="#/plan">Test your pool plan</a>
-          </p>
-          <p className="deck">
-            <b>For whoever writes a contract that pays out by a price.</b> A team that opens a lending pool is the
-            example we built out furthest.
+            <a href="#/plan">Test your pool plan</a>. Any contract that pays out by a price can{" "}
+            <a href="#/app">ask the same check first</a>, in one line after a short setup.
           </p>
           <div className="choices">
             <a className="launch" href="#/rob">
@@ -130,9 +128,15 @@ export function Story() {
           </div>
           <p className="fine">
             <b>Pretend money, no wallet.</b> <a href="#/rob/play">Play it all for me</a>, or{" "}
-            <a href="#/copy">attack a copy of a real pool</a>. It is beaten by{" "}
-            <a href="#/limits">a lie that lasts 95 minutes</a>, and by two price sources that lie together from the
-            start. Test network only, unaudited, nobody outside uses it.
+            <a href="#/copy">attack a copy of a real pool</a>. <a
+              href="#/limits"
+              onClick={(e) => {
+                e.preventDefault();
+                document.getElementById("where-it-loses")?.scrollIntoView();
+              }}
+            >
+              Where it loses
+            </a>
           </p>
         </div>
         <TryLie />
@@ -151,7 +155,7 @@ export function Story() {
             <a href={file + "docs/DOOR-ATTACKS.md#past-the-lock"}>goes around it</a>.
           </p>
           <p>
-            What is new: Firebreak uses the pool's own minimum-collateral setting as a switch. So a running pool gets a
+            What is new: the lock uses the pool's own minimum-collateral setting to open and close it. So a running pool gets a
             price check it was never built for, and Blend's code stays as it is. It can't freeze a pool: repaying and
             liquidations go on, also at a false price. <a href="#/door">Every step</a>
           </p>
@@ -186,12 +190,16 @@ export function Story() {
         </section>
       )}
       <WhoNeedsIt needs={story.needs as Needs | null} />
-      <section className="story-section lead-story cant">
+      <section className="story-section lead-story cant" id="where-it-loses">
         <div>
           <p className="tour-tag">The lock</p>
-          <h2>What can't it do?</h2>
+          <h2>Where it loses</h2>
         </div>
         <div>
+          <p>
+            It is beaten by <a href="#/limits">a lie that lasts 95 minutes</a>, and by two price sources that lie
+            together from the start. Test network only, unaudited, nobody outside uses it.
+          </p>
           <dl>
             {cant.map(([what, text]) => (
               <div key={what}>
@@ -232,8 +240,7 @@ export function Story() {
           </a>
         </div>
         <p className="fine">
-          We tried other things first. <a href="#/earlier">Earlier versions</a>. Every other page is in the{" "}
-          <a href="#/archive">archive</a>.
+          We tried other things first. <a href="#/earlier">Earlier versions</a>. <a href="#/archive">More</a>: every other page.
         </p>
       </section>
     </>

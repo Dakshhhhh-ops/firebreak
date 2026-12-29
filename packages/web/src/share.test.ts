@@ -13,7 +13,7 @@ test("a shared link has the page's own words, and a picture of the recorded run"
   expect(tag("og:title")).toBe(title);
   // One name and one first line everywhere: in the README, in the tab and under a shared link.
   const [, name, line] = readFileSync(new URL("../../../README.md", import.meta.url), "utf8").match(
-    /^# (.+)\r?\n\r?\n\*\*(.+)\*\*/,
+    /^# (.+)\r?\n[^]*?^\*\*(.+)\*\*\r?$/m,
   )!;
   expect(title.startsWith(`${name}: `)).toBe(true);
   expect(tag("description")).toContain(line);
