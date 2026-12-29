@@ -2,10 +2,11 @@
 
 A robot of ours opens [the site](https://firebreak-stellar.vercel.app/#/rob) with a new browser, presses "Try to steal" with "Every source suddenly lies", and asks Stellar's test network what really happened. A run passes only if the pool without a lock paid, the pool with our lock refused, and both paid an honest loan after that. Test network, pretend money.
 
-**13 of 14 runs passed.** The others stay in the list, with the reason. After each of them the robot asks the two test servers that the attack needs by itself. Only if one of them is down it blames the test network. We start it about once an hour, but GitHub delays and skips runs.
+**14 of 15 runs passed.** The others stay in the list, with the reason. After each of them the robot asks the two test servers that the attack needs by itself. Only if one of them is down it blames the test network. We start it about once an hour, but GitHub delays and skips runs.
 
 | When, UTC | | Without a lock | With our lock | From the press to the result | |
 |---|---|---|---|---|---|
+| [2026-12-29 09:25](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52490688318) | passed | [loan](https://stellar.expert/explorer/testnet/tx/c4f2a1e391d2d62ec001829cbde7ba5974a091f6e8445f572a676bab01a5f2c1) | [refused](https://stellar.expert/explorer/testnet/tx/ca0e731cb96bc1c8d59619a8e000b5a67c646afb384898fc56dae580613ad73d) | 29.9 s |  |
 | [2026-12-29 08:25](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52481224573) | passed | [loan](https://stellar.expert/explorer/testnet/tx/abeb8d9c4077e6bf40256868ef05967debc743e1eccbfad3bde981cfa270ae3a) | [refused](https://stellar.expert/explorer/testnet/tx/b3f1a79a1bc4de37b52afa4209136e20ca8e2b905e0cfda8d9118a56bf78b556) | 30 s |  |
 | [2026-12-29 07:30](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52472451210) | passed | [loan](https://stellar.expert/explorer/testnet/tx/bb57b6b2c499b7662ec573d7b2ff350f9ec7fcd5d5029795e6a78d16cce46376) | [refused](https://stellar.expert/explorer/testnet/tx/23b582d1dec54d3fe9a8f7a3bacdc81d1408ffa7d643d24dae51f97f457a15fa) | 27.5 s |  |
 | [2026-12-29 06:24](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52464004384) | passed | [loan](https://stellar.expert/explorer/testnet/tx/48aee763b55807b0fe300781d6d3451c2f15c2c36eee7e38538e6fff7b2ab231) | [refused](https://stellar.expert/explorer/testnet/tx/0e449f9d4eeb0690ae27593bdf26c8e3b76bca2ff888b4486e975e3fce2a8478) | 28.5 s |  |
