@@ -1,0 +1,48 @@
+{
+  "name": "firebreak-mcp",
+  "version": "0.1.0",
+  "description": "MCP server over stdio: would Firebreak's lock refuse a Stellar mainnet price now, and why? Read-only, nothing signed",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "firebreak-mcp": "dist/server.mjs"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "keywords": [
+    "stellar",
+    "soroban",
+    "oracle",
+    "price",
+    "blend",
+    "reflector",
+    "read-only",
+    "mcp",
+    "model-context-protocol"
+  ],
+  "homepage": "https://firebreak-stellar.vercel.app",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Dakshhhhh-ops/firebreak.git",
+    "directory": "packages/mcp"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "vitest run --testTimeout=30000",
+    "typecheck": "tsc --noEmit",
+    "prepack": "node build.mjs",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "@stellar/stellar-sdk": "^17.5.0",
+    "@types/node": "^24.19.5",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2",
+    "prettier": "3.10.3"
+  }
+}

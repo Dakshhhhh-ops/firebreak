@@ -1,0 +1,8 @@
+{
+  "extends": "../web/tsconfig.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "paths": { "@stellar/stellar-sdk": ["./node_modules/@stellar/stellar-sdk"] }
+  },
+  "include": ["src", "test"]
+}

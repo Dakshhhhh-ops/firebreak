@@ -1,0 +1,32 @@
+# firebreak-check
+
+Would [Firebreak](https://github.com/Dakshhhhh-ops/firebreak)'s lock refuse a price on Stellar's main network right now, and why?
+
+```sh
+npx firebreak-check XLM
+npx firebreak-check FixedV2.1
+```
+
+**Read-only, nothing signed.** It needs no key and no account, and sends nothing to us. It asks two public Stellar servers from your computer.
+
+Give it an asset (`XLM`, `USDC`, `EURC`, `BTC`, `EUR`, or a token's contract address `C...`) or a Blend v2 pool (its contract address, or `FixedV2.1`, `FixedV2`, `YieldBloxV2`, `Orbit`, `Forex`, `Etherfuse`). For an asset it reads the feed's last 20 prices and a second source if there is one. For a pool it reads each of the pool's prices the same way. Then it runs Firebreak's frozen rule on them, the same code and the same reads as the site's `/api/price` and `/api/verdict`.
+
+```text
+XLM: the lock would let it through now. It is fresh, close to the prices before it, and a second company shows about the same.
+  Now 0.10938487134469 USD, 22 s old; lowest 0.10905951204857, highest 0.11042329631151 of the last 20. Reflector, prices from outside exchanges. Second source 0.10937762 USD, 62 s old, RedStone, all assets in one contract.
+  Ledger 66250525, 2026-12-29T11:35:22.000Z.
+```
+
+A refusal names its code, as the check in a contract would return it:
+
+| Code   | Name             | Meaning                                                                 |
+| ------ | ---------------- | ----------------------------------------------------------------------- |
+| `7302` | `Abnormal`       | The price has just jumped, or the second source shows another one       |
+| `7303` | `CannotJudge`    | The feed is silent, its price is too old, or earlier prices are missing |
+| `7304` | `NoSecondSource` | No second source has a fresh price                                      |
+
+It ends with `0` when it answered, whether the answer is "let through" or "refuse", and `2` when it could not read the network or the command was wrong. It then says why. `--json` prints one object per line with `refuses`, `code` and every field of the site's answer, for scripts.
+
+**What it isn't:** a guard. The price can change between this answer and your payment. The rule misses some attacks and gives false alarms. Unaudited, not advice. Node 22 or newer.
+
+The MCP server [`firebreak-mcp`](https://www.npmjs.com/package/firebreak-mcp) gives the same answers to an AI client. [Code](https://github.com/Dakshhhhh-ops/firebreak/tree/main/packages/cli) · MIT
