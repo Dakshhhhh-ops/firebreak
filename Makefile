@@ -6,16 +6,16 @@ demo:
 
 test: test-contracts test-rust test-js
 
-# Today's lock: its tests, then the file to deploy, in target/wasm32v1-none/release. GitHub's Windows machine gives the deployed bytes.
+# The current lock: its tests, then the file to deploy, in target/wasm32v1-none/release. GitHub's Windows machine gives the deployed bytes.
 lock:
 	cargo test --locked -p firebreak-door
 	stellar contract build --locked --package firebreak-door
 
-# Today's lock, then the first lock, whose test pools still run. The others come after them, because cargo would mix the two builds.
+# The current lock, then the earlier lock, whose test pools still run. The others come after them, because cargo would mix the two builds.
 test-contracts:
 	cargo test --locked -p firebreak-door
 	cargo test --locked -p firebreak-door --no-default-features
-	cargo test --locked -p firebreak-core -p firebreak-guardian -p firebreak-policy -p thin-market-oracle -p firebreak-native -p firebreak-review -p firebreak-switch -p sample-vault -p sample-sale
+	cargo test --locked -p firebreak-core -p firebreak-guardian -p firebreak-policy -p thin-market-oracle -p firebreak-native -p firebreak-review -p firebreak-switch -p sample-vault -p sample-sale -p firebreak-feed
 
 test-rust:
 	cargo test --locked --release -p firebreak-watcher -p firebreak-backfill -p firebreak-replay-lab -p firebreak-compare

@@ -10,6 +10,11 @@ import { envelopeMatches, onChainError } from '../src/index.ts';
 
 const file = (path: string) => readFileSync(new URL(`../../../${path}`, import.meta.url), 'utf8');
 const SAMPLES = ['one-source', 'majority'].map((name) => `examples/pool-test/${name}`);
+/** SHA-256 of the report that each recorded run wrote. */
+const REPORTS: Record<string, string> = {
+  'examples/pool-test/one-source': 'e50c3ef7933f53e816eda566890e8153036ccb03c61d910d0de48e57404762e6',
+  'examples/pool-test/majority': '870a4e478cb746e492700a654274abe23695f9f72d6f04be78590e24a3be9ef0',
+};
 const sample = file(`${SAMPLES[0]}.json`), plan = readSettings(sample), IDS = Object.keys(ROWS) as RowId[];
 const change = (f: (o: any) => void, text = sample) => { const o = JSON.parse(text); f(o); return JSON.stringify(o, null, 2); };
 const mistakes = (text: string) => { try { readSettings(text); } catch (e) { return (e as Error).message; } return 'none'; };
@@ -134,7 +139,8 @@ test('the report', () => {
 test.each(SAMPLES)('the recorded run of %s: the report follows from the transactions', (name) => {
   const [first, ...rest] = file(`${name}.transactions.jsonl`).trimEnd().split('\n').map((l) => JSON.parse(l)), recorded: Run = first.run, text = file(`${name}.json`);
   expect(recorded.sha256).toBe(createHash('sha256').update(text).digest('hex'));
-  expect(reportOf(readSettings(text), recorded)).toBe(file(`${name}.report.md`));
+  // The report itself is in the commit that docs/EARLIER.md names. It has to come out the same, to the byte.
+  expect(createHash('sha256').update(reportOf(readSettings(text), recorded)).digest('hex')).toBe(REPORTS[name]);
   expect(rest).toHaveLength(recorded.network_transactions);
   const by = new Map(rest.map((r) => [r.hash, r]));
   for (const id of IDS) for (const side of ['alone', 'lock'] as const) {

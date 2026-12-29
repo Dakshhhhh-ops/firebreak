@@ -23,17 +23,17 @@ jobs:
           version: 30.0.1
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - run: |
-          for p in firebreak-guardian firebreak-policy firebreak-switch thin-market-oracle guarded-feed sample-vault; do
+          for p in firebreak-guardian firebreak-policy firebreak-switch thin-market-oracle guarded-feed sample-vault firebreak-feed; do
             stellar contract build --locked --package "$p" --out-dir built
             cmp "built/${p//-/_}.wasm" "deployments/wasm/${p//-/_}.wasm"
             echo "$p: same bytes"
           done
-      - name: The first lock
+      - name: The earlier lock
         run: |
           stellar contract build --locked --package firebreak-door --no-default-features --out-dir built
           echo "4da09276caaa09cb7599554218168c3f63124e42116e318f81f9c4a0534442c1 *built/firebreak_door.wasm" | sha256sum -c
           cmp built/firebreak_door.wasm deployments/wasm/firebreak_door.wasm
-      - name: Today's lock, the default build
+      - name: The current lock, the default build
         run: |
           stellar contract build --locked --package firebreak-door --out-dir built/today
           mv built/today/firebreak_door.wasm built/firebreak_door_worst_price.wasm

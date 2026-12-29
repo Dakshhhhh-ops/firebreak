@@ -18,20 +18,21 @@ Found a way to get money past the lock? Tell us in [issue 2](https://github.com/
 | `examples` | An app that borrows through the lock, and the settings of a new pool |
 | `experiments` | Earlier ideas. Tested on every push, not deployed, and not part of the lock |
 
-[docs/SPEC.md](docs/SPEC.md) has the full rules of the emergency stop, [docs/DOOR.md](docs/DOOR.md) those of the lock. [docs/VERIFICATION.md](docs/VERIFICATION.md) counts the tests.
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) says which rule is in which file. [docs/SPEC.md](docs/SPEC.md) has the full rules of the emergency stop, [docs/DOOR.md](docs/DOOR.md) those of the lock. [docs/VERIFICATION.md](docs/VERIFICATION.md) counts the tests.
 
 ## Test a change
 
 You need Rust (`rust-toolchain.toml` picks the version) and Node 22.18 or newer. The contract tests run on Blend's real pool code.
 
 ```sh
-make lock                                                                  # today's lock: its tests, then the file to deploy
-cargo test --locked -p firebreak-door --no-default-features                # the first lock, before the worst-price rule
+make lock                                                                  # the current lock: its tests, then the file to deploy
+cargo test --locked -p firebreak-door --no-default-features                # the earlier lock, before the worst-price rule
 make test-contracts                                                        # all contracts, both locks
 cargo fmt --all --check && cargo clippy --locked --workspace --all-targets -- -D warnings
 make test-rust                                                             # the bot, the evaluation and the replay
 make test-js                                                               # helpers, census and website
 node scripts/proof-table.ts --check                                        # every number in the README against its source
+npm run format --prefix packages/web                                       # the website's source in Prettier's style; ci runs format:check
 ```
 
 Without `make`, copy the command from the [Makefile](Makefile). GitHub runs all of this on every push. A change to a contract also starts [the build that compares the bytes](.github/workflows/same-code.yml), and `node scripts/mutants/run.ts door` shows whether the tests would notice [mistakes that we planted](scripts/mutants/README.md).

@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [browser-tests]
-    paths: [packages/web/src/test/*.ts, scripts/browser-tests/cases.ts, scripts/browser-tests/compare*.sh, scripts/browser-tests/host/**, .github/workflows/browser-compare.yml]
+    paths: [packages/web/src/lab/*.ts, scripts/browser-tests/cases.ts, scripts/browser-tests/compare*.sh, scripts/browser-tests/host/**, .github/workflows/browser-compare.yml]
 permissions:
   contents: read
 concurrency:

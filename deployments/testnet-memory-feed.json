@@ -1,0 +1,15 @@
+{
+  "network": "testnet",
+  "note": "TEST ONLY. Unaudited, used by nobody, no owner. Sources are the any-app test feeds, which anybody can make lie.",
+  "wasm_sha256": "37c01d1c89a37b25cd0745c1846c84166de319f16e59c3002ff5f0044251a366",
+  "upload_tx": "4f509265ab3874c4691e06c0adb66c229914cdff1bb2162c3e5113e51ae82bfc",
+  "feed": "CAA3OFQEJSM4BDRM4B2N5A4S7BS2FZHRH6RZMTRVNGXBUYTEIWSABMWU",
+  "deploy_tx": "57448ddd91f38a7a958d473b2efd05c63ef42a30279031bf8f15f57e34c22ebe",
+  "sources": { "feed": "CBQITNNCED7EKX3JM6IBPSQTINL6KUNJLFXPPUZEYAUUQBQODJZHN4RD", "second": "CCZI7G4S3BZVVM62WKEKNWQOQINLUQ4K65ASHRVCPITDHJZZD5LIQOHD", "asset": "CDAVTS6MTVAR44LVVIUBOZAGSANFXH5LUJ5SRUH3OZPTZNDRF3OKXDWE" },
+  "answers": {
+    "honest_both_at_1": { "stage_txs": ["dc81cf4235a41c071e3c6067464379a30e55fb6dac99e605bb059a57559d1ba9", "482019cba6b36021099bbeae3fd1946af5d9ecc7d819704c51a4b66fc82b2eca"], "lastprice": { "tx": "4dcc5307e5b1d747b6bba3930be869f98265d68ad89925a0cc8bf958e31e931e", "answer": {"price":"100000000000000","timestamp":1798499331} } },
+    "both_lie_100_at_once": { "stage_txs": ["d7c58e498bbdab3088951d67678af56e712988558fb8ba32610b4b33afb0973e", "fd1b71441f67fd6852a1d6a14299aa17e273a6fd830cab8d39a79c3eca5befe4"], "lastprice": { "tx": "6cf896d8cff5c23ad87902ec3a8bf2ea8ff06b6e137ba1262c61a9266f8422ec", "answer": null } },
+    "one_lies": { "stage_txs": ["41131f2620dbb803872b72798e42a3680f240749d5c51fbb686f25b076dc1ea3"], "lastprice": { "tx": "e08757a58873fac02445cce07b5b825ed488adb280a0c4cec9caf4b7230d08c0", "answer": null } },
+    "honest_again": { "stage_txs": ["627caf017c29f4bddf1e5234fdf029ac35294cf73d07865a0708a6fd19a336da"], "lastprice": { "tx": "f6e2f967025a4f02d6960358e2fd6ec99c2312cba4552e45b0b0055f2c4ef134", "answer": {"price":"100000000000000","timestamp":1798499406} } }
+  }
+}

@@ -34,6 +34,10 @@ mod door {
     soroban_sdk::contractimport!(file = "../../deployments/wasm/firebreak_door.wasm");
 }
 use door::{Outcome, Why};
+#[path = "second_sources/any_app.rs"]
+mod any_app;
+#[path = "second_sources/memory_feed.rs"]
+mod memory_feed;
 
 const TOKEN: &[u8] = include_bytes!("../../../deployments/wasm/token.wasm");
 const ASSETS: [&str; 3] = ["XLM", "USDC", "EURC"];
@@ -135,6 +139,60 @@ fn mainnet(copy: &Value) -> Env {
     e
 }
 
+/// A token of ours at the real one's address.
+fn stand_in(e: &Env, rule: &Value, asset: &str, admin: &Address) -> Address {
+    let at = Address::from_str(e, rule["token"].as_str().unwrap());
+    let token = e.register_at(&at, TOKEN, ());
+    let name = Text::from_str(e, asset);
+    e.invoke_contract::<()>(
+        &token,
+        &Symbol::new(e, "initialize"),
+        vec![
+            e,
+            admin.into_val(e),
+            7u32.into_val(e),
+            name.into_val(e),
+            name.into_val(e),
+        ],
+    );
+    token
+}
+
+/// A round on a feed of Reflector, through its own `set_price`: places and their prices, in order.
+fn set_price(e: &Env, feed: &Address, ts: u64, new: &[(usize, i128)]) {
+    let mut mask = [0u8; 32];
+    for (at, _) in new {
+        mask[at / 8] |= 1 << (at % 8);
+    }
+    let prices = SVec::from_iter(e, new.iter().map(|(_, price)| *price));
+    let update = map![
+        e,
+        (Symbol::new(e, "mask"), Bytes::from_array(e, &mask).to_val()),
+        (Symbol::new(e, "prices"), prices.to_val()),
+    ];
+    let args = vec![e, update.to_val(), (ts * 1000).into_val(e)];
+    e.invoke_contract::<()>(feed, &Symbol::new(e, "set_price"), args);
+}
+
+/// A new price at RedStone, put where its contract keeps it. For real that takes three of its signers.
+/// `name` is RedStone's for the asset, and `price` has the feed's 14 decimals.
+fn redstone_writes(e: &Env, name: &str, price: i128) {
+    let now = e.ledger().timestamp() * 1000;
+    let price = U256::from_u128(e, price as u128 / 1_000_000);
+    let entry: Map<Symbol, Val> = map![
+        e,
+        (Symbol::new(e, "package_timestamp"), now.into_val(e)),
+        (Symbol::new(e, "price"), price.into_val(e)),
+        (Symbol::new(e, "write_timestamp"), now.into_val(e)),
+    ];
+    let set = || {
+        e.storage()
+            .persistent()
+            .set(&Text::from_str(e, name), &entry)
+    };
+    e.as_contract(&Address::from_str(e, STORE), set);
+}
+
 struct T {
     e: Env,
     kind: &'static Kind,
@@ -170,19 +228,7 @@ impl T {
         let door = door::Client::new(&e, &door_id);
         for (i, (asset, _)) in kind.assets.iter().enumerate() {
             let rule = &policies[*asset];
-            let token = e.register_at(&at(rule["token"].as_str().unwrap()), TOKEN, ());
-            let name = Text::from_str(&e, asset);
-            e.invoke_contract::<()>(
-                &token,
-                &Symbol::new(&e, "initialize"),
-                vec![
-                    &e,
-                    admin.into_val(&e),
-                    7u32.into_val(&e),
-                    name.into_val(&e),
-                    name.into_val(&e),
-                ],
-            );
+            let token = stand_in(&e, rule, asset, &admin);
             let cfg = pool::ReserveConfig {
                 c_factor: factor(asset),
                 l_factor: factor(asset),
@@ -266,20 +312,12 @@ impl T {
         let e = &self.e;
         self.wait_until(closed);
         let places = self.kind.assets.iter().map(|(_, place)| *place);
-        let mut new: Vec<_> = places.zip(price).filter(|(at, _)| at.is_some()).collect();
+        let new = places
+            .zip(price)
+            .filter_map(|(at, price)| Some((at?, *price)));
+        let mut new: Vec<_> = new.collect();
         new.sort();
-        let mut mask = [0u8; 32];
-        for at in new.iter().filter_map(|(at, _)| *at) {
-            mask[at / 8] |= 1 << (at % 8);
-        }
-        let prices = SVec::from_iter(e, new.iter().map(|(_, price)| **price));
-        let update = map![
-            e,
-            (Symbol::new(e, "mask"), Bytes::from_array(e, &mask).to_val()),
-            (Symbol::new(e, "prices"), prices.to_val()),
-        ];
-        let args = vec![e, update.to_val(), (ts * 1000).into_val(e)];
-        e.invoke_contract::<()>(&self.feed.address, &Symbol::new(e, "set_price"), args);
+        set_price(e, &self.feed.address, ts, &new);
         for (asset, _) in self.kind.assets {
             assert_eq!(self.newest(asset).timestamp, ts);
         }
@@ -315,23 +353,9 @@ impl T {
         written + r["max_age"].as_u64().unwrap()
     }
 
-    /// A new price at RedStone, put where its contract keeps it. For real that takes three of its signers.
+    /// A new price at RedStone.
     fn redstone_says(&self, asset: &str, price: i128) {
-        let e = &self.e;
-        let now = self.now() * 1000;
-        let price = U256::from_u128(e, price as u128 / 1_000_000);
-        let entry: Map<Symbol, Val> = map![
-            e,
-            (Symbol::new(e, "package_timestamp"), now.into_val(e)),
-            (Symbol::new(e, "price"), price.into_val(e)),
-            (Symbol::new(e, "write_timestamp"), now.into_val(e)),
-        ];
-        let set = || {
-            e.storage()
-                .persistent()
-                .set(&Text::from_str(e, asset), &entry)
-        };
-        e.as_contract(&Address::from_str(e, STORE), set);
+        redstone_writes(&self.e, asset, price);
         assert!(self.counts_until(asset, REDSTONE) > self.now());
     }
 

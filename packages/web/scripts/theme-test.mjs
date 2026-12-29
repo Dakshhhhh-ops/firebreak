@@ -9,34 +9,48 @@ const base = server.resolvedUrls.local[0];
 let browser;
 try {
   browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || undefined });
-  const page = await browser.newPage({ reducedMotion: "reduce" });
+  const page = await browser.newPage({ reducedMotion: "reduce", viewport: { width: 360, height: 800 } });
   const errors = [];
   page.on("pageerror", e => errors.push(e.message));
   await page.route("**/*", r => r.request().url().startsWith(base) ? r.continue() : r.abort());
   await page.goto(base);
   const menu = page.locator(".site-nav button");
   await menu.click();
-  const routes = await page.locator("#all-pages a").evaluateAll(links => links.map(a => a.hash));
-  assert.equal(new Set(routes).size, 15);
-  const experiments = ["#/risk", "#/resilience"];
-  // Reached from the page "Earlier versions", not from the menu.
-  const older = ["#/stop", "#/live", "#/replay", "#/policy", "#/evidence"];
-  routes.push(...older, ...experiments);
+  const hashes = links => links.map(a => a.hash);
+  const routes = await page.locator("#all-pages a").evaluateAll(hashes);
+  assert.deepEqual(routes, ["#/overview", "#/run", "#/price", "#/proof", "#/limits", "#/archive"]);
   await page.keyboard.press("Escape");
+  // The archive has a link to every other page of the site.
+  await page.goto(base + "#/archive");
+  await page.locator("main .more a").first().waitFor();
+  const archived = await page.locator("main .more a").evaluateAll(hashes);
+  const app = await readFile(new URL("../src/App.tsx", import.meta.url), "utf8");
+  const all = [...app.matchAll(/^ {2,4}(\w+): \{\s*name: /gm)].map(([, name]) => "#/" + name);
+  assert.deepEqual([...routes, ...archived].sort(), all.sort());
+  routes.push(...archived);
   // Safari doesn't focus a button that is clicked. Escape has to close the menu there too.
   await menu.evaluate(b => b.addEventListener("mousedown", e => e.preventDefault()));
 
   for (const width of [360, 768, 961, 1366]) {
     await page.setViewportSize({ width, height: 800 });
     await page.evaluate(() => document.activeElement.blur());
-    await menu.click();
-    assert.equal(await menu.getAttribute("aria-expanded"), "true", width + " the menu opens");
-    await page.keyboard.press("Escape");
-    assert.equal(await menu.getAttribute("aria-expanded"), "false", width + " Escape closes the menu");
+    const narrow = width <= 960;
+    assert.equal(await menu.isVisible(), narrow, width + " the menu button is for narrow windows only");
+    if (narrow) {
+      await menu.click();
+      assert.equal(await menu.getAttribute("aria-expanded"), "true", width + " the menu opens");
+      await page.keyboard.press("Escape");
+      assert.equal(await menu.getAttribute("aria-expanded"), "false", width + " Escape closes the menu");
+    }
     for (const hash of routes) {
-      const where = width + " " + hash, before = await page.title(), from = new URL(page.url()).hash || "#/overview";
+      const where = width + " " + hash;
+      if (archived.includes(hash)) {
+        await page.goto(base + "#/archive");
+        await page.waitForFunction(() => document.title.startsWith("Archive"));
+      }
+      const before = await page.title(), from = new URL(page.url()).hash || "#/overview";
       const link = page.locator('.mast a[href="' + hash + '"]:visible').last();
-      if (experiments.includes(hash) || older.includes(hash)) await page.goto(base + hash);
+      if (archived.includes(hash)) await page.locator('main .more a[href="' + hash + '"]').click();
       else {
         if (!await link.isVisible()) await menu.click();
         await link.click();

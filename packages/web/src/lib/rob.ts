@@ -1,60 +1,103 @@
 // A visitor's attack on two pools, with the lie of their choice. Real testnet transactions, signed with keys made in this page.
 import { xdr } from "@stellar/stellar-sdk";
-import { addr, blendRequests, buy, dryRunLike, exists, fund, ledgerTime, movedTo, Refused, simulate, stellarAsset, submit, throwawayKey } from "./chain";
+import {
+  addr,
+  blendRequests,
+  buy,
+  dryRunLike,
+  exists,
+  fund,
+  ledgerTime,
+  movedTo,
+  simulate,
+  stellarAsset,
+  submit,
+  throwawayKey,
+} from "./chain";
+import { hex, sleep } from "./helpers";
 import { inside, type Inside } from "./inside";
+import { know, kindOf, Refused } from "./errors";
 import { answerOf, type Lock, NOT_COVERED, type Pair, sides, type Verdict, verdict } from "./door";
 
 /** Which prices are false: the newest one of one source, the newest one of both, or every price of both that the locks can look back at. The last needs its own two pools, whose sources never tell the truth. */
 export type Lie = "one" | "all" | "always";
 /** `hash` is null if the answer was no before anything was sent. `got`: XLM that came out of the pool, read from the transaction. */
-export interface Loan { hash: string | null; verdict: Verdict; got: number; /** The steps of the big loan at our lock. Null if the server left them out. */ inside?: Inside | null }
+export interface Loan {
+  hash: string | null;
+  verdict: Verdict;
+  got: number;
+  /** The steps of the big loan at our lock. Null if the server left them out. */ inside?: Inside | null;
+}
 type Both<T> = Partial<Record<Lock, T>>;
 /** What is happening now, and what has happened so far. */
 export interface Run {
   stage: "money" | "turn" | "jump" | "loans" | "fill" | "back" | "honest" | "over";
   /** The transactions that wrote the false price into both sources, and those that set it back for the next visitor. */
-  jump?: string[]; back?: string[];
-  loans?: Both<Loan>; honest?: Both<Loan>;
+  jump?: string[];
+  back?: string[];
+  loans?: Both<Loan>;
+  honest?: Both<Loan>;
   /** XLM in each pool before the lie and after the loans. */
-  before?: Both<number>; after?: Both<number>;
+  before?: Both<number>;
+  after?: Both<number>;
   /** The faucet takes longer than usual. */
   slow?: boolean;
   /** Other visitors kept changing the price, so the honest loan did not run at both pools. What the thief got still counts. */
   skipped?: boolean;
+  /** Why the pools that paid did not get their money back. The visitor's result stands. */
+  unfilled?: string;
   /** Why the run proves nothing, in plain words. */
   trouble?: string;
 }
 
-const LOCKS = ["present", "new"] as const, FEEDS = ["feed_a", "feed_b"] as const;
+const LOCKS = ["present", "new"] as const,
+  FEEDS = ["feed_a", "feed_b"] as const;
 /** One key for each source and each pool, so that everything lands in the same moment. */
 export const KEYS = ["visitor", "second"];
 /** XLM that a third key lends to the pool that pays, after each run. So the next visitors find something in it. */
 const REFILL = 1_000n;
-/** XLM that a new key lends to a pool that somebody has emptied. The faucet gives it 10,000. */
+/** XLM that the refills of this page have used. */
+let refilled = 0n;
+/** XLM that one key lends at most: at once to a pool that somebody has emptied, or in refills. The faucet gives it 10,000. */
 const FILL = 9_000n;
 /** Seconds. A run leaves the false price in the sources for about 15. An older one was left behind, and the next run sets it right. */
 const TURN = 40;
-/** Milliseconds of waiting for a turn. After that the visitor is told. */
-const PATIENCE = 150_000;
+/** Milliseconds after which a run is over, whatever is still on its way. */
+const LIMIT = 150_000;
+/** Milliseconds that the false prices, the loans and setting the prices back need at the end of a run. Nobody starts them later. */
+const ROOM = 40_000;
 /** The same for the honest loan. By then the visitor has the result they came for. */
 const HONEST = 20_000;
 /** How often a loan is asked for again after another visitor changed a price in the middle of it. */
 const TRIES = 6;
 /** The answers to a request that met other prices than the ones it was made for. `failed`: the price changed between the dry run and the ledger. */
-const ABNORMAL = "Refused: Abnormal", MOVED = ["contract #1205", "failed"];
+const ABNORMAL = "Refused: Abnormal",
+  MOVED = ["contract #1205", "failed"];
 class Moved extends Error {}
 class Skipped extends Error {}
+/** The run is over already. */
+class Late extends Error {}
 /** Blend's answer if a loan would leave too little in the pool. */
 const EMPTY = "contract #1207";
-class Empty extends Error { constructor(readonly lock: Lock, text: string) { super(text); } }
+class Empty extends Error {
+  constructor(
+    readonly lock: Lock,
+    text: string,
+  ) {
+    super(text);
+  }
+}
+/** An error number counts only together with the contract that it came from. */
 const REASON: Record<string, string> = {
   failed: "the request failed on its way, probably because another visitor had changed the price",
-  "contract #1205": "the price was normal again by then, so the security was worth too little. Another visitor had set it back",
-  "contract #2": "only so much may leave this pool in an hour, and other visitors have used that up. It can take up to two hours until it lends again",
-  "contract #8": "another visitor had made the second source lie too",
-  "contract #10": "your key has no fake money left. Load this page again to get a new one",
-  [EMPTY]: "somebody has emptied this pool, and filling it again was not enough",
-  "contract #13": "the token that is left as security could not be bought",
+  "pool #1205":
+    "the price was normal again by then, so the security was worth too little. Another visitor had set it back",
+  "lock #2":
+    "only so much may leave this pool in an hour, and other visitors have used that up. It can take up to two hours until it lends again",
+  "lock #8": "another visitor had made the second source lie too",
+  "token #10": "your key has no fake money left. Load this page again to get a new one",
+  "pool #1207": "somebody has emptied this pool, and filling it again was not enough",
+  "token #13": "the token that is left as security could not be bought",
   "Refused: Abnormal": "another visitor had just changed one of the two prices",
   "Refused: NoRule": "the pool's owners have set no rule for this token",
   "Refused: CannotJudge": "the price was missing or too old",
@@ -63,18 +106,28 @@ const REASON: Record<string, string> = {
   "Refused: EngineFailed": "the part that judges prices didn't answer",
 };
 /** Goes into the memo of both keys' purchases. So the public count of thefts can put the two loans of one visit together, and leave out ours. It is random and says nothing about the visitor. */
-export const markOf = (ours: boolean, bytes: Uint8Array) => `rob ${ours ? "us " : ""}${[...bytes].map((b) => b.toString(16).padStart(2, "0")).join("")}`;
+export const markOf = (ours: boolean, bytes: Uint8Array) => `rob ${ours ? "us " : ""}${hex(bytes)}`;
 /** Ours: an automated browser, or one that has once opened the site with "?us" in the address. */
 export function isOurs(automated: boolean, search: string, store: Pick<Storage, "getItem" | "setItem"> | undefined) {
   const asked = new URLSearchParams(search).has("us");
   try {
     if (asked) store?.setItem("firebreak.us", "1");
     return automated || asked || store?.getItem("firebreak.us") === "1";
-  } catch { return automated || asked; }
+  } catch {
+    return automated || asked;
+  }
 }
-const storage = () => { try { return globalThis.localStorage; } catch { return undefined; } };
-const MARK = markOf(isOurs(globalThis.navigator?.webdriver === true, globalThis.location?.search ?? "", storage()), crypto.getRandomValues(new Uint8Array(5)));
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const storage = () => {
+  try {
+    return globalThis.localStorage;
+  } catch {
+    return undefined;
+  }
+};
+const MARK = markOf(
+  isOurs(globalThis.navigator?.webdriver === true, globalThis.location?.search ?? "", storage()),
+  crypto.getRandomValues(new Uint8Array(5)),
+);
 /** Two things at the same time. Gives up only when both are over, because a key can't send a second transaction before its first has landed. */
 async function both<T>(job: (i: 0 | 1) => Promise<T>): Promise<[T, T]> {
   const jobs = [job(0), job(1)] as [Promise<T>, Promise<T>];
@@ -83,18 +136,27 @@ async function both<T>(job: (i: 0 | 1) => Promise<T>): Promise<[T, T]> {
 }
 
 /** Milliseconds that the faucet gets for each of two tries, and after which the visitor hears that it is slow. */
-const FAUCET = 10_000, SLOW = 8_000;
+const FAUCET = 10_000,
+  SLOW = 8_000;
 /** Gets a new key its fake money. Whoever asks while that is under way waits for the same faucet. */
 const coming = new Map<string, Promise<void>>();
 function money(key: string): Promise<void> {
   const get = async () => {
     if (await exists(key)) return;
     // A faucet that never answers may still have made the account, so we look before we ask again.
-    await fund(key, FAUCET).catch(async () => (await exists(key)) || fund(key, FAUCET)).catch(async (e) => { if (!(await exists(key))) throw e; });
+    await fund(key, FAUCET)
+      .catch(async () => (await exists(key)) || fund(key, FAUCET))
+      .catch(async (e) => {
+        if (!(await exists(key))) throw e;
+      });
     // The node we ask can be a ledger behind the faucet.
     for (let i = 0; i < 10 && !(await exists(key)); i++) await sleep(1000);
   };
-  if (!coming.has(key)) coming.set(key, get().finally(() => coming.delete(key)));
+  if (!coming.has(key))
+    coming.set(
+      key,
+      get().finally(() => coming.delete(key)),
+    );
   return coming.get(key)!;
 }
 /** Asks the faucet while the visitor still chooses. Once: if it fails, the run asks again and says why. Buys nothing, because the purchase is what the public count goes by. */
@@ -102,45 +164,129 @@ let early = false;
 export function moneyEarly() {
   if (early) return;
   early = true;
-  for (const role of KEYS) throwawayKey(role).then(money).catch(() => {});
+  for (const role of roles())
+    throwawayKey(role)
+      .then(money)
+      .catch(() => {});
 }
 
 /** What the record says, if it fits what came out of the pool. */
 function stepsOf(d: Pair, events: xdr.DiagnosticEvent[], got: number): Inside | null {
   try {
-    const { new_lock: lock, new_pool: pool, collateral, token_xlm: token } = d.contracts, s = inside(events, { lock: lock.id, pool: pool.id, collateral: collateral.id, token: token.id });
+    const { new_lock: lock, new_pool: pool, collateral, token_xlm: token } = d.contracts,
+      s = inside(events, { lock: lock.id, pool: pool.id, collateral: collateral.id, token: token.id });
     return s && (s.end === "paid") === got > 0 ? s : null;
-  } catch { return null; }
+  } catch {
+    return null;
+  }
 }
 
-/** Writes the false prices, asks both pools for the same loan, sets the prices back and borrows honestly from both. Never throws: what went wrong is in `trouble`. */
-export async function rob(d: Pair, lie: Lie, show: (news: Partial<Run>) => void): Promise<void> {
+/** How many runs ended with something still on its way. The next run takes new keys, because a key can't send a second transaction before its first has landed. */
+let spoiled = 0;
+const roles = () => KEYS.map((role) => (spoiled ? `${role} ${spoiled}` : role));
+
+/** One run, over after `limit` milliseconds at the latest. An answer that has not come by then counts neither as refused nor as paid. Never throws: what went wrong is in `trouble`. */
+export async function rob(d: Pair, lie: Lie, show: (news: Partial<Run>) => void, limit = LIMIT): Promise<void> {
+  let run: Partial<Run> = {},
+    over = false;
+  const tell = (news: Partial<Run>) => {
+    if (over) return;
+    run = { ...run, ...news };
+    show(news);
+  };
+  const end = (news: Partial<Run> = {}) => {
+    tell({ ...news, stage: "over" });
+    over = true;
+  };
+  await new Promise<void>((done) => {
+    const clock = setTimeout(() => {
+      const clear = run.loans?.present && run.loans.new;
+      end({
+        trouble:
+          run.trouble ??
+          (clear
+            ? "Stellar's test network took too long with the rest, so we stopped waiting."
+            : `After ${limit / 1000} seconds we stopped waiting for Stellar's test network. What it has not answered stays unclear, and counts neither as refused nor as paid.`),
+      });
+      spoiled++;
+      done();
+    }, limit);
+    void attempt(d, lie, tell, () => over, Date.now() + limit).finally(() => {
+      clearTimeout(clock);
+      end();
+      done();
+    });
+  });
+}
+
+/** Writes the false prices, asks both pools for the same loan, sets the prices back and borrows honestly from both. Once it is `late` it only sets the prices back. */
+async function attempt(
+  d: Pair,
+  lie: Lie,
+  show: (news: Partial<Run>) => void,
+  late: () => boolean,
+  until: number,
+): Promise<void> {
   const c = (n: Exclude<keyof Pair["contracts"], "open_pool">) => d.contracts[n].id;
-  const start = Date.now(), at = sides(d), open = !!d.contracts.open_pool;
+  const at = sides(d),
+    open = !!d.contracts.open_pool;
   /** `jumped`: when our false prices were written, in ledger time. */
-  let who: string[] = [], jumped: number[] | null = null, begun = false, stuck = false;
+  let who: string[] = [],
+    jumped: number[] | null = null,
+    begun = false,
+    stuck = false;
+  know("token", c("token_xlm"), c("collateral"));
+  know("pool", at.present.pool, at.new.pool);
+  know("lock", c("present_lock"), c("new_lock"));
   const trouble = (e: unknown) => {
     const text = (e as Error)?.message ?? String(e);
     stuck = true;
-    show({ trouble: /fetch|load failed|network error|timeout|status code/i.test(text) ? begun ? "Stellar's test network stopped answering in the middle of your attack. What you had already sent may still go through, but we can't see it. That has nothing to do with our lock." : "Stellar's test network doesn't answer right now. That has nothing to do with our lock." : text });
+    if (begun && !late()) spoiled++;
+    show({
+      trouble: /fetch|load failed|network error|timeout|status code/i.test(text)
+        ? begun
+          ? "Stellar's test network stopped answering in the middle of your attack. What you had already sent may still go through, but we can't see it. That has nothing to do with our lock."
+          : "Stellar's test network doesn't answer right now. That has nothing to do with our lock."
+        : text,
+    });
   };
 
-  const held = async (token: "token_xlm" | "collateral", address: string) => Number((await simulate<bigint>(c(token), "balance", [addr(address)])).value) / 1e7;
+  const held = async (token: "token_xlm" | "collateral", address: string) =>
+    Number((await simulate<bigint>(c(token), "balance", [addr(address)])).value) / 1e7;
   /** Gets it the token to leave as security, enough for several runs. */
   const security = async (key: string) => {
-    if (await held("collateral", key).catch(() => 0) < 2 * Number(d.collateral) / 1e7) await buy(key, d.asset, "20", MARK);
+    if ((await held("collateral", key).catch(() => 0)) < (2 * Number(d.collateral)) / 1e7)
+      await buy(key, d.asset, "20", MARK);
   };
   const funded = async () => {
     const slow = setTimeout(() => show({ slow: true }), SLOW);
-    await both((i) => money(who[i])).finally(() => { clearTimeout(slow); show({ slow: false }); });
+    await both((i) => money(who[i])).finally(() => {
+      clearTimeout(slow);
+      show({ slow: false });
+    });
   };
   const lend = async (lender: string, lock: Lock, amount: bigint) => {
     await money(lender);
-    if (!(await submit(lender, at[lock].pool, "submit", blendRequests(lender, [{ address: c("token_xlm"), amount: amount * 10_000_000n, request_type: 0 }]), () => {})).ok) throw new Error("A pool is empty, and it could not be filled again.");
+    if (
+      !(
+        await submit(
+          lender,
+          at[lock].pool,
+          "submit",
+          blendRequests(lender, [{ address: c("token_xlm"), amount: amount * 10_000_000n, request_type: 0 }]),
+          () => {},
+        )
+      ).ok
+    )
+      throw new Error("A pool is empty, and it could not be filled again.");
   };
   const refill = async (locks: Lock[]) => {
-    const lender = await throwawayKey("lender");
-    for (const lock of locks) await lend(lender, lock, REFILL);
+    for (const lock of locks) {
+      // The next key takes over before this one is empty.
+      const key = `lender ${refilled / FILL}`;
+      refilled += REFILL;
+      await lend(await throwawayKey(key), lock, REFILL);
+    }
   };
   const stage = async (i: 0 | 1, bad: boolean) => {
     const r = await submit(who[i], c(FEEDS[i]), "stage", [xdr.ScVal.scvBool(bad)], () => {});
@@ -148,9 +294,16 @@ export async function rob(d: Pair, lie: Lie, show: (news: Partial<Run>) => void)
     return r.hash;
   };
   const newest = async (i: 0 | 1) => {
-    const [{ value: p }, now] = await Promise.all([simulate<{ price: bigint; timestamp: bigint } | null>(c(FEEDS[i]), "lastprice", [stellarAsset(c("collateral"))]), ledgerTime()]);
+    const [{ value: p }, now] = await Promise.all([
+      simulate<{ price: bigint; timestamp: bigint } | null>(c(FEEDS[i]), "lastprice", [stellarAsset(c("collateral"))]),
+      ledgerTime(),
+    ]);
     // The test feeds have 14 decimals.
-    return { normal: Number(p?.price) / 1e14 === d.prices.normal, age: now - Number(p?.timestamp), at: Number(p?.timestamp) };
+    return {
+      normal: Number(p?.price) / 1e14 === d.prices.normal,
+      age: now - Number(p?.timestamp),
+      at: Number(p?.timestamp),
+    };
   };
   const inPools = async () => {
     const [present, fresh] = await both((i) => held("token_xlm", at[LOCKS[i]].pool));
@@ -158,25 +311,50 @@ export async function rob(d: Pair, lie: Lie, show: (news: Partial<Run>) => void)
   };
 
   const borrow = async (lock: Lock, key: string, amount: string, last: boolean, tell: (l: Loan) => void) => {
-    const honest = amount === d.small_loan, to = at[lock].ask;
-    const args = (n: string) => blendRequests(key, [{ address: c("collateral"), amount: BigInt(d.collateral), request_type: 2 }, { address: c("token_xlm"), amount: BigInt(n), request_type: 4 }]);
+    const honest = amount === d.small_loan,
+      to = at[lock].ask;
+    const args = (n: string) =>
+      blendRequests(key, [
+        { address: c("collateral"), amount: BigInt(d.collateral), request_type: 2 },
+        { address: c("token_xlm"), amount: BigInt(n), request_type: 4 },
+      ]);
     // If both sources jump, the new lock fails the whole call, and then the network's own dry run gives nothing to send. A tiny loan goes through at either price.
-    const like = async () => honest || lock === "present" || lie !== "all" ? undefined : dryRunLike(key, to, "submit", args(amount), 3, args("1000")[3]);
-    const r = await like().then((sim) => submit(key, to, "submit", args(amount), () => {}, sim)).catch((e) => {
-      if (e instanceof Refused) return { hash: null, ok: false, code: e.code, events: [], inner: [] };
-      throw e;
-    });
-    const got = Number(movedTo(key, c("token_xlm"), r.events)) / 1e7, answer = answerOf(r), loan: Loan = { hash: r.hash, verdict: verdict(answer, got), got, ...(!honest && lock === "new" && r.hash && { inside: stepsOf(d, r.inner, got) }) };
+    const like = async () =>
+      honest || lock === "present" || lie !== "all"
+        ? undefined
+        : dryRunLike(key, to, "submit", args(amount), 3, args("1000")[3]);
+    const r = await like()
+      .then((sim) => submit(key, to, "submit", args(amount), () => {}, sim))
+      .catch((e) => {
+        if (e instanceof Refused) return { hash: null, ok: false, code: e.code, by: e.by, events: [], inner: [] };
+        throw e;
+      });
+    const got = Number(movedTo(key, c("token_xlm"), r.events)) / 1e7,
+      answer = answerOf(r),
+      loan: Loan = {
+        hash: r.hash,
+        verdict: verdict(answer, got),
+        got,
+        ...(!honest && lock === "new" && r.hash && { inside: stepsOf(d, r.inner, got) }),
+      };
     const lent = loan.verdict === "lent";
     // Each lie has its own answer. Another one means that somebody else changed a price as well. But a lock that pays at one lying source every time has failed, and that is shown.
-    const expected = honest || (lock === "present" && (open || lie === "all")) ? lent
-      : lie === "one" ? answer === ABNORMAL || (last && lent)
-      : lie === "all" ? answer === NOT_COVERED || lent
-      : loan.verdict !== "unclear";
+    const expected =
+      honest || (lock === "present" && (open || lie === "all"))
+        ? lent
+        : lie === "one"
+          ? answer === ABNORMAL || (last && lent)
+          : lie === "all"
+            ? answer === NOT_COVERED || lent
+            : loan.verdict !== "unclear";
     const moved = !expected && (MOVED.includes(answer) || loan.verdict !== "unclear");
     const empty = answer === EMPTY;
     if (!moved && !empty) tell(loan);
-    const why = `${honest ? "Your honest loan was not paid" : `The ${at[lock].name[0].toLowerCase()}${at[lock].name.slice(1)} did not lend, but not because of the false price`}: ${REASON[answer] ?? `it answered "${answer}"`}.`;
+    const reason =
+      r.code === null
+        ? (REASON[answer] ?? `it answered "${answer}"`)
+        : (REASON[`${kindOf(r.by)} #${r.code}`] ?? new Refused(r.code, r.by).message.replace(/\.$/, ""));
+    const why = `${honest ? "Your honest loan was not paid" : `The ${at[lock].name[0].toLowerCase()}${at[lock].name.slice(1)} did not lend, but not because of the false price`}: ${reason}.`;
     if (!expected) throw empty ? new Empty(lock, why) : new (moved ? Moved : Error)(why);
   };
   /** Pools that this run has filled. Once each: whoever empties them again and again must not hold it for ever. */
@@ -189,34 +367,59 @@ export async function rob(d: Pair, lie: Lie, show: (news: Partial<Run>) => void)
     for (let i = 1; ; i++) {
       await ready(i === 1);
       show({ stage: what });
-      const asked = await Promise.allSettled(LOCKS.map(async (lock, n) => {
-        // The honest loans go the other way round: the key that got the big one owes too much for another.
-        if (!done[lock]) await borrow(lock, who[what === "loans" ? n : 1 - n], what === "loans" ? d.loans[0].amount : d.small_loan, i === TRIES, (loan) => { done[lock] = loan; show({ [what]: { ...done } }); });
-      }));
+      const last = i === TRIES || Date.now() > until - ROOM;
+      const asked = await Promise.allSettled(
+        LOCKS.map(async (lock, n) => {
+          // The honest loans go the other way round: the key that got the big one owes too much for another.
+          if (!done[lock])
+            await borrow(
+              lock,
+              who[what === "loans" ? n : 1 - n],
+              what === "loans" ? d.loans[0].amount : d.small_loan,
+              last,
+              (loan) => {
+                done[lock] = loan;
+                show({ [what]: { ...done } });
+              },
+            );
+        }),
+      );
       const failed = asked.flatMap((r) => (r.status === "rejected" ? [r.reason] : []));
-      if (!failed.length) { if (what === "loans") paid = LOCKS.filter((l) => done[l]?.got); return; }
-      const why = failed.find((e) => !(e instanceof Moved || (e instanceof Empty && !filled.has(e.lock)))) ?? (i === TRIES ? failed[0] : null);
+      if (!failed.length) {
+        if (what === "loans") paid = LOCKS.filter((l) => done[l]?.got);
+        return;
+      }
+      const why =
+        failed.find((e) => !(e instanceof Moved || (e instanceof Empty && !filled.has(e.lock)))) ??
+        (last ? failed[0] : null);
       if (why) throw why;
       const empty = failed.flatMap((e) => (e instanceof Empty ? [e.lock] : []));
       if (empty.length) {
         show({ stage: "fill" });
-        await Promise.all(empty.map(async (lock) => { filled.add(lock); await lend(await throwawayKey(`filler ${lock} ${Date.now()}`), lock, FILL); }));
+        await Promise.all(
+          empty.map(async (lock) => {
+            filled.add(lock);
+            await lend(await throwawayKey(`filler ${lock} ${Date.now()}`), lock, FILL);
+          }),
+        );
       }
     }
   };
   /** Waits while another visitor's false price is there. One that was left behind is written over. */
-  const turn = async (until?: number) => {
+  const turn = async (honest?: number) => {
     if (lie === "always") return;
-    for (let p = await both(newest); !p.every((x) => x.normal); p = await both(newest)) {
+    if (late()) throw new Late();
+    for (let p = await both(newest); !late() && !p.every((x) => x.normal); p = await both(newest)) {
       if (p.some((x) => !x.normal && x.age < TURN)) {
-        if (until && Date.now() > until) throw new Skipped();
-        if (!until && Date.now() > start + PATIENCE) throw new Error("Many visitors are using these two pools right now.");
+        if (honest && Date.now() > honest) throw new Skipped();
+        if (!honest && Date.now() > until - ROOM) throw new Error("Many visitors are using these two pools right now.");
         show({ stage: "turn" });
         await sleep(3000);
       } else await both((i) => stage(i, false));
     }
   };
   const jump = async () => {
+    if (late()) throw new Late();
     show({ stage: "jump" });
     begun = true;
     // Sources that never tell the truth have nothing to set back.
@@ -227,15 +430,21 @@ export async function rob(d: Pair, lie: Lie, show: (news: Partial<Run>) => void)
 
   try {
     show({ stage: "money" });
-    who = await Promise.all(KEYS.map((role) => throwawayKey(role)));
+    who = await Promise.all(roles().map((role) => throwawayKey(role)));
     // Together, so an unreachable network shows at once.
     await Promise.all([both(newest), funded().then(() => both((i) => security(who[i])))]);
     await turn();
     show({ before: await inPools() });
     await ask("loans", jump);
     show({ after: await inPools() });
-    refill(paid).catch(() => {});
-  } catch (e) { trouble(e); }
+    refill(paid).catch((e) => {
+      const why = (e as Error)?.message ?? String(e);
+      console.warn("The pools were not refilled.", why);
+      show({ unfilled: why });
+    });
+  } catch (e) {
+    trouble(e);
+  }
   if (jumped) {
     const ours = jumped as number[];
     show({ stage: "back" });
@@ -247,7 +456,9 @@ export async function rob(d: Pair, lie: Lie, show: (news: Partial<Run>) => void)
     });
     if (back.some(Boolean)) show({ back: back.filter((h) => h !== null) });
   }
-  const until = Date.now() + HONEST;
-  if (!stuck) await ask("honest", async (first) => { if (!first) await turn(until); }).catch((e) => (e instanceof Skipped ? show({ skipped: true }) : trouble(e)));
-  show({ stage: "over" });
+  const patience = Date.now() + HONEST;
+  if (!stuck && !late())
+    await ask("honest", async (first) => {
+      if (!first) await turn(patience);
+    }).catch((e) => (e instanceof Skipped ? show({ skipped: true }) : trouble(e)));
 }

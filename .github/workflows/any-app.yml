@@ -69,6 +69,17 @@ jobs:
           sha256sum built/*.wasm
           FIREBREAK_WASM_DIR="$PWD/built" PROPTEST_CASES=2000 cargo test --locked -p sample-vault -p sample-sale --no-fail-fast -- --nocapture
 
+  # The vault's built file on a copy of the price contracts that run on the main network. Only a copy: nothing is sent there.
+  real-feeds:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - run: cargo test --locked -p firebreak-replay-lab --test second_sources any_app -- --nocapture --test-threads 1 | tee -a "$GITHUB_STEP_SUMMARY"
+
   # A stranger who has only docs/ANY-APP.md: the commands of its part "Start your own", in an empty folder, on the test network.
   alone:
     runs-on: ubuntu-latest

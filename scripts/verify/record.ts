@@ -6,7 +6,7 @@ import { DOOR_RECORD, LOG_RECORD, type DoorRecord } from '../door-lib.ts';
 import { loadEvidence } from '../evidence.ts';
 import { DEPLOYMENTS, EVIDENCE, RECORD, callOf, loadRecord, type ContractEntry, type Record_, type TxEntry } from '../lib.ts';
 import type { SwitchRecord } from '../switch.ts'; // only the type, because switch.ts runs when it is loaded
-import { LOCKS, WORST_RECORD, type WorstRecord } from '../worst-price-log.ts';
+import { HEADLINE, LOCKS, WORST_RECORD, type WorstRecord } from '../worst-price-log.ts';
 
 const args = process.argv.slice(2);
 export const offline = args.includes('--offline');
@@ -67,6 +67,10 @@ if (worst) for (const lock of LOCKS.map((l) => `${l}_lock`)) {
   txs.push([`worst: deploy_${lock}`, worst.transactions[`deploy_${lock}`]]);
 }
 for (const s of worstAttack) txs.push(...steps(`worst story, ${s.pool} lock`, [s]));
+/** The round of the first page, and the four calls before it that set both locks to 18 earlier prices. */
+export const headline = worst?.headline;
+export const raised = headline ? Object.entries(worst!.transactions).filter(([n]) => n.endsWith('_min_history_18')) : [];
+if (headline) txs.push(...HEADLINE.map((k): Named<TxEntry> => [`worst headline, ${k}`, headline[k]]), ...raised.map(([n, t]): Named<TxEntry> => [`worst: ${n}`, t]));
 
 /** The two sample vaults of the page #/app, and their test feeds. */
 export const app = loadRecord<{ contracts: Record<string, ContractEntry>; transactions: Record<string, TxEntry> }>(join(DEPLOYMENTS, 'testnet-any-app.json'));

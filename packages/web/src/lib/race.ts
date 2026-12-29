@@ -2,10 +2,19 @@ import raceJson from "../generated/race.json";
 
 /** eval/race.json, reduced by scripts/race-counts.mjs. */
 export interface Race {
-  first_ts: number; last_ts: number;
+  first_ts: number;
+  last_ts: number;
   setups: { id: string; rounds: number; attacker_won: number; triggers: number; attacks: number }[];
-  sent: number; sent_in_first_ledger: number; void_rounds: number;
-  february: { rounds: number; paid_with_check_only: number; paid_with_firebreak: number; stopped_before_second: number; lead_s: [number, number] | null } | null;
+  sent: number;
+  sent_in_first_ledger: number;
+  void_rounds: number;
+  february: {
+    rounds: number;
+    paid_with_check_only: number;
+    paid_with_firebreak: number;
+    stopped_before_second: number;
+    lead_s: [number, number] | null;
+  } | null;
 }
 export const race = raceJson as unknown as Race | null;
 

@@ -26,7 +26,7 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
-      # Scout sees only what is built, so the door gets a second scan with its worst-price rule.
+      # Scout sees only what it builds, and it builds without default features: the earlier lock. So the current lock gets a scan of its own.
       # The maker's own image of Scout 0.3.19. Two changes, both in this throwaway copy:
       # 1. Scout's build fetches a helper without the helper's lock file. Since 24 December 2026 that brings in a
       #    package that Scout's compiler can't build, so --locked is added. The second line is for the same reason.
@@ -40,7 +40,7 @@ jobs:
             sed -i "s/\.arg(\"--force\")/.arg(\"--force\").arg(\"--locked\")/" /scout-audit/apps/cargo-scout-audit/crates/cargo-scout-audit/build.rs
             scout() { cargo scout-audit --local-detectors /scout-audit/nightly --scout-source /scout-audit --output-format raw-single-json --output-path "$@"; }
             scout scout-contracts.json -- --locked
-            scout scout-first-lock.json -- --locked --package firebreak-door --no-default-features
+            scout scout-worst-price.json -- --locked --package firebreak-door --features worst-price
             sed -i "s/crate-type = \[\"rlib\"\]/crate-type = [\"cdylib\", \"rlib\"]/" contracts/firebreak-core/Cargo.toml
             scout scout-core.json -- --locked --package firebreak-core --features contract
             sed -i "s/^\[lib\]/[lib]\ncrate-type = [\"cdylib\", \"rlib\"]/" contracts/firebreak-check/Cargo.toml

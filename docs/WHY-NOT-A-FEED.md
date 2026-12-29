@@ -1,6 +1,6 @@
 # "I open a new pool. Why not just a better price feed?"
 
-**Yes, start there. A feed that reads three sources, and takes the price that two agree on, stops the false loans when one source is wrong and goes on when one ends. It is cheaper than our lock, and no app has to change. With one bad source it was better for honest people than the lock. The lock adds a limit for the day two sources are wrong together: in two such hours the pool lost $11.46M with either kind of feed and $1.34M with the lock. If you want that limit, take both. The price: while the first source is wrong or silent, the lock refuses honest loans too.**
+**Because a feed follows two sources that are wrong together. In two such hours the pool in our simulation lost $11.46M with either kind of feed and $1.34M with the lock, there without its second check. Use a feed with three sources as well. It takes the price that two agree on, stops the false loans when one source is wrong, and goes on when one ends. That is cheaper than our lock, and no app has to change. With one bad source it was better for honest people than the lock. The price of the lock's limit: while the first source is wrong or silent, the lock refuses honest loans too.**
 
 We ran equal pools on Blend's real pool code through the same stories. This first table has two price sources, [the second one](#with-three-sources) three. One pool is plain. One has a **guarded feed we wrote ourselves for this comparison**: it reads two sources and gives a price only if both are fresh and at most 6.9% apart. We wrote it from the idea alone. It is nobody's product, and no other team was involved. Another has [our lock](DOOR.md), version 2, with the same two sources and the same limit. The last one has both. All people in it are simulated, by us. Nothing here ran on a network.
 
@@ -81,6 +81,10 @@ The feed above goes silent when its two sources disagree. Others take the majori
 | **What it takes** |  |  |  |  |  |  |
 | Instructions for one loan | 7.5 million | 8.6 million | 20.3 million | 22.4 million | 28.4 million | not measured |
 <!-- three:end -->
+
+| Instead of a feed of three | What it does, and what it costs |
+|---|---|
+| Our memory feed | Same lie, no app changed: a new pool whose price feed is [our memory feed](../deployments/testnet-memory-feed.json). It gives no price when the check refuses or prices moved over 15% in about 95 minutes. A real move over 15% silences it too, and while it is silent nobody can borrow, take out security or start a liquidation. A slow lie, one under 15%, or one that outlasts the window passes. Only new pools can use it. Testnet only, unaudited, nobody uses it. |
 
 "Lent on enough collateral" is a normal loan. The attacker asked for it while A was wrong, and the feed gave the right price of the two others. So nobody lost that money.
 
