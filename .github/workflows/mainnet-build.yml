@@ -1,0 +1,53 @@
+name: mainnet-build
+# Builds the two contracts that go on mainnet on Linux, as stellar-expert/soroban-build-workflow does, with
+# source_repo=github:<this repo> in the contract's metadata (SEP-55), and GitHub signs them, so stellar.expert can show the
+# code on mainnet as built from this source. No release is created. The policy engine is not rebuilt here: the check
+# deploys it by the hash in contracts/firebreak-check, so it goes up as deployments/wasm/firebreak_policy.wasm,
+# which same-code.yml rebuilds byte for byte.
+on:
+  push:
+    paths: ["contracts/**", Cargo.toml, Cargo.lock, rust-toolchain.toml, "deployments/wasm/**", .github/workflows/mainnet-build.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: stellar/stellar-cli@f2a7b74175c34585f3b30a1abf42a2d41cbcc390 # v30.0.1
+        with:
+          version: 30.0.1
+      - run: |
+          for p in firebreak-feed thin-market-oracle; do
+            stellar contract build --locked --package "$p" --out-dir built --meta "source_repo=github:${{ github.repository }}"
+          done
+          sha256sum built/*.wasm
+          # The check inside must still ask for the engine that same-code.yml proved.
+          echo "52e56b1268d4677697d0d3d15fedf25517358d7c953ed31d5003216508642ec5 *deployments/wasm/firebreak_policy.wasm" | sha256sum -c
+          for f in built/*.wasm; do stellar contract info meta --wasm "$f" | grep -q "source_repo.*github:${{ github.repository }}"; done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: mainnet-built
+          path: built/*.wasm
+          if-no-files-found: error
+
+  # A job of its own, so nothing that runs during the build can sign. Check with: gh attestation verify <file> -R <this repo>
+  sign:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: mainnet-built
+          path: built
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: built/*.wasm
