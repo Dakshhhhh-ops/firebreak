@@ -126,7 +126,7 @@ npm ci --prefix packages/sdk
 
 ## What others do
 
-Venus on BNB Chain and Inverse's FiRM have rules like our second check, built into their own code. Other entries here compare several feeds in a price source, such as [Price Guard](https://github.com/Plutoski/price-guard), which we only read.
+Venus on BNB Chain and Inverse's FiRM have rules like our second check, built into their own code. Other entries here compare several feeds in a price source, which we only read.
 
 New here, as far as we found: at a Blend pool, each new loan is checked against the lowest and highest of the feed's last 20 prices, inside the loan, with no change to the pool's code.
 

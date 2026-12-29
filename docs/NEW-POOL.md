@@ -20,7 +20,7 @@ Maybe, so look there first. A feed that reads three sources, and takes the price
 
 A Blend pool can never change its feed. If one source ends for good, a feed of two sources gives no price from then on. A feed of three goes on as long as the other two agree. All the numbers: [the comparison](WHY-NOT-A-FEED.md#with-three-sources). `node scripts/new-pool.ts --with-feed` tries both together, with our test version of such a feed, which nobody has audited. In your own settings file the feed goes into `oracle`, and the source that the lock judges into `judged_feed`.
 
-Two feeds by other people, both entries in the same event as ours: [Price Guard](https://github.com/Plutoski/price-guard) and the price guard of [Veil](https://github.com/Miracle656/veil#price-guard). By their READMEs of 28 December 2026 each reads Reflector, RedStone and Chainlink, sets aside a price that is far from the others, and answers as long as more than half agree. So one wrong source doesn't silence them. We haven't tested them, and neither team had a part in this page.
+Two feeds by other people, both entries in the same event as ours. By their READMEs of 28 December 2026 each reads Reflector, RedStone and Chainlink, sets aside a price that is far from the others, and answers as long as more than half agree. So one wrong source doesn't silence them. We haven't tested them, and neither team had a part in this page.
 
 ## Try it
 

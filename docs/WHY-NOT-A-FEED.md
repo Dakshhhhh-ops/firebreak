@@ -116,7 +116,7 @@ Venus, a lending protocol on BNB Chain, [voted in a price check](https://api.ven
 
 Other guarded feeds, for example one that answers with its last good price, or a plain median, which also answers when all three sources disagree. Real liquidators, real borrowers, or a fall deeper than those in our 13 months of prices. We picked the falls from those prices before the runs.
 
-Two feeds by other people, both entries in the same event: [Price Guard](https://github.com/Plutoski/price-guard) and the price guard of [Veil](https://github.com/Miracle656/veil#price-guard). Both are of the majority kind. By their READMEs of 28 December 2026 each reads Reflector, RedStone and Chainlink, sets aside a price that is far from the others, and answers as long as more than half agree. So one wrong source doesn't silence them. We haven't run either.
+Two feeds by other people, both entries in the same event. Both are of the majority kind. By their READMEs of 28 December 2026 each reads Reflector, RedStone and Chainlink, sets aside a price that is far from the others, and answers as long as more than half agree. So one wrong source doesn't silence them. We haven't run either.
 
 ## Check it
 
