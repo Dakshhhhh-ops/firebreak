@@ -15,15 +15,15 @@ Our tests, reviews and attacks are our own work. So since 27 December 2026 five 
 | [Scout](https://github.com/CoinFabrik/scout-audit) 0.3.19, made for Stellar contracts | All fourteen of our contract packages, not the code of our tests, and the lock twice: the scan of all contracts reads the earlier lock, and a scan of its own reads today's | 185 | 0 | 185 |
 | [cargo audit](https://rustsec.org) 0.23.0, a public list of holes in Rust packages | All packages that our Rust programs and tests are built from | 5 | 1 | 4 |
 | [cargo deny](https://github.com/EmbarkStudios/cargo-deny) 0.22.3, licences and origin | The same packages, against [our list](../deny.toml) | 0 | 0 | 0 |
-| [npm audit](https://docs.npmjs.com/cli/commands/npm-audit) 10.9.9, a public list of holes in JavaScript packages | What our two libraries, the website, the pool census, the example for apps and the test with ten simulated visitors install | 16 | 13 | 3 |
+| [npm audit](https://docs.npmjs.com/cli/commands/npm-audit) 10.9.9, a public list of holes in JavaScript packages | What our two libraries, the website, the pool census, the example for apps and the test with ten simulated visitors install | 16 | 15 | 1 |
 | [CodeQL](https://codeql.github.com) 2.27.7, by GitHub | All our TypeScript, JavaScript, Python and Rust, and the GitHub workflows | 36 | 15 | 21 |
 
-That is 235 different findings, because Scout reports 8 places twice: 29 fixed, 206 left. An option of the lock that was never deployed had a list of its own here until 28 December 2026, 36 Scout reports that mostly repeated the ones below and were never in these totals. That option and its list are gone ([the last state](https://github.com/Dakshhhhh-ops/firebreak/blob/52db578d25901e94cd08b0a9afdde7c9a91a61e9/docs/OUTSIDE-CHECKS.md#candidate-lock)). Fewer reports because code is gone does not mean that anything was fixed. One more is out of the count: CodeQL no longer reports it since we changed `scripts/attack-log.ts`, but we never set out to repair it, and the script still writes its files. A hole in a JavaScript package counts once for each of our own packages that installs it.
+That is 235 different findings, because Scout reports 8 places twice: 31 fixed, 204 left. An option of the lock that was never deployed had a list of its own here until 28 December 2026, 36 Scout reports that mostly repeated the ones below and were never in these totals. That option and its list are gone ([the last state](https://github.com/Dakshhhhh-ops/firebreak/blob/52db578d25901e94cd08b0a9afdde7c9a91a61e9/docs/OUTSIDE-CHECKS.md#candidate-lock)). Fewer reports because code is gone does not mean that anything was fixed. One more is out of the count: CodeQL no longer reports it since we changed `scripts/attack-log.ts`, but we never set out to repair it, and the script still writes its files. A hole in a JavaScript package counts once for each of our own packages that installs it.
 
 We found no fault in the contracts on the test network among these, and changed nothing in them. That is our own reading of every finding. Nobody outside has confirmed it. Where a tool was right and it matters:
 
 - The bot's journal used a version of SQLite with a known hole. **Fixed.**
-- Our library, the website, the census and the example installed packages with known holes. None of these packages is in the site that visitors load. **13 of 16 fixed.** Three stay, [see below](#npm-audit-findings-that-stay).
+- Our library, the website, the census and the example installed packages with known holes. None of these packages is in the site that visitors load. **15 of 16 fixed.** One stays, [see below](#npm-audit-findings-that-stay).
 - Our test runs took one helper in whatever version its author had published last. **Fixed.** Every helper now has one exact version.
 - A pool with a strange name could break a table in our census report. **Fixed.**
 - The lock gives no signal when its owner changes a ceiling, and the switch gives none of its own. **Stays**, because a contract on the network can't be changed. [What to read instead](#what-to-read-when-the-lock-is-silent).
@@ -115,8 +115,6 @@ None of these four packages is in the contracts. The list for the tool is [.carg
 
 | Id | Where, and how many | Our answer |
 |---|---|---|
-| `GHSA-6746-99mh-37fc`, high | `packages/sdk` 1 | [`axios`](https://github.com/advisories/GHSA-6746-99mh-37fc) can crash a program that already has another kind of hole. Stellar's library brings it along, but our code never loads it. The new version is ready and waits: our [live test](../eval/forward/RULE.md) installs this package until 29 December 2026, 16:00 UTC, and nothing it uses may change while it runs |
-| `GHSA-26pv-57r2-4g6r`, medium | `packages/sdk` 1 | [`axios`](https://github.com/advisories/GHSA-26pv-57r2-4g6r) can send a request to a stranger's address, if that stranger may choose part of the address. The same answer |
 | `GHSA-848j-6mx2-7j84`, low | `packages/web` 1 | [`elliptic`](https://github.com/advisories/GHSA-848j-6mx2-7j84) can make a bad signature that gives a key away. No version without this exists. It comes with the wallet kit, for a wallet that our site doesn't offer, and [it is not in the built site](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52151407171). npm counts it 14 times, once for each package that leads to it |
 
 ## CodeQL: findings that stay
