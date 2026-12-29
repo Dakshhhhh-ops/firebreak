@@ -12,7 +12,9 @@ Every price source lied, at two equal test pools in the same second: the pool th
 
 [![Try to steal from it](docs/img/button.svg)](https://firebreak-stellar.vercel.app/#/rob)
 
-<!-- live counters, filled in later: Live: N attacks…, Claims checked…, byte for byte…, Planted mistakes caught 786 of 794 -->
+[![Live proof of the lock](https://raw.githubusercontent.com/Dakshhhhh-ops/firebreak/proof-live/badge.svg)](https://github.com/Dakshhhhh-ops/firebreak/tree/proof-live) [![proof](https://github.com/Dakshhhhh-ops/firebreak/actions/workflows/proof.yml/badge.svg)](https://github.com/Dakshhhhh-ops/firebreak/actions/workflows/proof.yml)
+
+Check it yourself: `npm run proof` asks the chain for every transaction and contract on this page. The deployed lock is [this code, byte for byte](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52449362652). Live counts: `node scripts/worst-price-log.ts count`, `node scripts/attack-log.ts count`, `bash scripts/verify.sh`, `node scripts/planted-bugs/count.ts check`.
 
 ## Limits
 
