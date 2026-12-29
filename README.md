@@ -4,6 +4,8 @@
 
 <picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/img/press-still.png"><img src="docs/img/press.gif" width="560" alt="Every price source lies, and two equal test pools get the same request. $98.57 is taken from the pool without a lock, and $0 from the pool with it. Afterwards both pay an honest loan of 5 XLM."></picture>
 
+▶ [The film](https://youtu.be/k7PmEADaBLE)
+
 One press on our page, on Stellar's test network, 28 Dec 2026, with the earlier lock (the same loan rule as lock v3, the current version). Waiting sped up 8 times.
 
 <!-- top:start (scripts/proof-table.ts) -->
