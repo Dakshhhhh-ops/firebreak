@@ -112,24 +112,16 @@ export function Story() {
             on Blend's code. The pool's own price check refused the bad price once, then accepted it when it came again.
           </p>
           <h1>
-            Firebreak is a lock that a lending pool on Blend's code puts in front of its loans: when a price is pushed,
-            the check inside it refuses the loan, and no money leaves the pool.
+            Firebreak is a lock that a lending pool on Blend's code puts in front of its loans: when someone fakes a
+            sudden price jump, the lock refuses the loan, and no money leaves the pool.
           </h1>
-          <p className="deck">
-            <a href="#/plan">Test your pool plan</a>. Any contract that pays out by a price can{" "}
-            <a href="#/app">ask the same check first</a>, in one line after a short setup.
-          </p>
           <div className="choices">
             <a className="launch" href="#/rob">
               Try to steal from it <Arrow />
             </a>
-            <a className="second" href="#/price">
-              Check a price <Arrow />
-            </a>
           </div>
           <p className="fine">
-            <b>Pretend money, no wallet.</b> <a href="#/rob/play">Play it all for me</a>, or{" "}
-            <a href="#/copy">attack a copy of a real pool</a>.{" "}
+            <b>Pretend money, no wallet.</b> <a href="#/rob/play">Play it all for me</a>.{" "}
             <a
               href="#/limits"
               onClick={(e) => {
@@ -154,13 +146,14 @@ export function Story() {
             To borrow from a lending pool, you leave something valuable as security, called collateral. If its price is
             faked, the pool lends far more than it is worth. The lock compares two price sources and looks at the last
             20 prices. <a href={file + "docs/DOOR.md#limits"}>Set up as we describe</a>, the pool refuses any loan that{" "}
-            <a href={file + "docs/DOOR-ATTACKS.md#past-the-lock"}>goes around it</a>.
+            <a href={file + "docs/DOOR-ATTACKS.md#past-the-lock"}>tries to skip the lock</a>.
           </p>
           <p>
-            What is new: the lock uses the pool's own minimum-collateral setting to open and close it. So a running pool
-            gets a price check it was never built for, and Blend's code stays as it is. It can't freeze a pool: repaying
-            goes on, also at a false price. Liquidators who fill and repay in one request go through. A liquidator who
-            keeps the debt goes through in a real crash, when every second source agrees, and only if the debt is still
+            What is new: the lock uses the pool's own minimum-collateral setting (the smallest collateral a loan needs)
+            to open and close it. So a running pool gets a price check it was never built for, and Blend's code stays as
+            it is. It can't freeze a pool: repaying goes on, also at a false price. A liquidator repays a failing loan
+            and takes its collateral; one who repays and finishes in one request goes through. A liquidator who keeps
+            the debt goes through in a real crash, when every second source agrees, and only if the debt is still
             covered at the worst recent prices. <a href="#/door">Every step</a>
           </p>
           <div className="one-tx">
@@ -243,6 +236,10 @@ export function Story() {
             Run it yourself <Arrow />
           </a>
         </div>
+        <p className="fine">
+          Any contract that pays out by a price can <a href="#/app">ask the same check first</a>, in one line after a
+          short setup. Or <a href="#/copy">attack a copy of a real pool</a>.
+        </p>
         <p className="fine">
           We tried other things first. <a href="#/earlier">Earlier versions</a>. <a href="#/archive">More</a>: every
           other page.
