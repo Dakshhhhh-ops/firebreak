@@ -174,3 +174,20 @@ test("strict about what it is asked", async () => {
   expect(await get("", "POST")).toEqual([405, "method_not_allowed"]);
   expect((await get(`?pool=${DEFAULT_POOL}`))[0]).toBe(200);
 });
+
+test("a pool on BLNT's fork of Blend's code is known by its code's hash, as the census knows it", async () => {
+  const both = JSON.parse(
+    readFileSync(new URL("../../test/status-recorded.json", import.meta.url), "utf8"),
+  ) as Recording;
+  const at = Number(
+    Object.entries(both)
+      .filter(([k]) => k.includes("getHealth"))
+      .map(([, v]) => (v as { latestLedgerCloseTime: string }).latestLedgerCloseTime)[0],
+  );
+  const a = await answer("GET", "/api/verdict?pool=CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7", {
+    transport: replayTransport(both),
+    clock: () => at + 5,
+  });
+  expect([a.status, a.body.verdict]).toEqual([200, "ok"]);
+  for (const x of a.body.assets as any[]) expect(x.median_price).toBeGreaterThan(0);
+});

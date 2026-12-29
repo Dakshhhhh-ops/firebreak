@@ -5,6 +5,7 @@ import worstJson from "../generated/worst.json";
 import { worstStory } from "../lib/door";
 import { usdShort } from "../lib/format";
 import { StartNumbers } from "./AttackCount";
+import { Heartbeat } from "./Heartbeat";
 import { TryLie } from "./TryLie";
 import { type Needs, WhoNeedsIt } from "./WhoNeedsIt";
 
@@ -140,6 +141,7 @@ export function Story() {
               Where it loses
             </a>
           </p>
+          <Heartbeat />
         </div>
         <TryLie />
         <div className="numbers">
