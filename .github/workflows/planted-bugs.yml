@@ -33,7 +33,7 @@ jobs:
     if: needs.parts.outputs.list != '[]'
     strategy:
       fail-fast: false
-      max-parallel: 2 # and one or more for the other checks of this page
+      max-parallel: 16 # GitHub runs 20 jobs at a time; four stay for the other checks
       matrix:
         include: ${{ fromJSON(needs.parts.outputs.list) }}
     name: ${{ matrix.target }} ${{ matrix.part }}

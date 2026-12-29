@@ -4,6 +4,7 @@
 //                                                      deployments/testnet-worst-always.json, where both price sources never tell the truth. These two also get a third pool, without any lock. --only story, visitors or always makes one of the three
 //                                                      Finished steps are skipped. --fresh starts over. --rehearsal instead of --code: both pools get the lock as it was
 //   node scripts/worst-price.ts settings               gives the locks of all three pairs the price policy below, where they still have another. --only as above. Run it between two rounds of the log
+//   node scripts/worst-price.ts deploy --code <wasm> --only v3, then story --only v3: a new pair for the lock v3, in deployments/testnet-lock-v3.json. The pairs above stay as they are
 //   node scripts/worst-price.ts story                  the recorded run: every source suddenly false, honest calls, and what gets past the new lock
 // Afterwards anybody can check it, without a key: node scripts/worst-price-log.ts check story
 import { randomBytes } from 'node:crypto';
@@ -23,6 +24,9 @@ const ALWAYS_RECORD = join(DEPLOYMENTS, 'testnet-worst-always.json');
 const PRESENT = '4da09276caaa09cb7599554218168c3f63124e42116e318f81f9c4a0534442c1';
 /** The code of the lock with the rule: contracts/firebreak-door with the feature worst-price, built by the workflow same-code. */
 const RULE = '3e0ff529015fca53573815474d3d32b165a6ea1f4dc243ae728419adb7429926';
+/** The lock with the fix for liquidators who keep the debt and the check of collateral that leaves a debt, built by same-code. Its pair is in deployments/testnet-lock-v3.json. */
+const V3 = '5b65c0b38cb6a8053bf00974edab5f1e328bf99f46bbb6b398cb31006fa39142';
+const V3_RECORD = join(DEPLOYMENTS, 'testnet-lock-v3.json');
 const XLM_FEB = 16_093_480_931_573n; // Reflector's XLM price in the round before the big loan
 
 const chain = new Chain(), keys = loadKeys(), pub = (r: Role) => keys[r].publicKey();
@@ -43,7 +47,8 @@ const policyFor = (rec: WorstRecord) => (asset: string) => ({ ...doorPolicy(rec.
 async function deploy(FILE: string, file: string | null, fresh: boolean): Promise<void> {
   const always = FILE === ALWAYS_RECORD, visitors = always || FILE === VISITORS_RECORD;
   const shared = loadRecord()!, presentCode = Buffer.from(await chain.server.getContractWasmByHash(Buffer.from(PRESENT, 'hex'))), newCode = file ? readFileSync(file) : presentCode;
-  check(!file || sha256(newCode) === RULE, `${file} has the SHA-256 ${sha256(newCode)}, not ${RULE}`);
+  const want = FILE === V3_RECORD ? V3 : RULE;
+  check(!file || sha256(newCode) === want, `${file} has the SHA-256 ${sha256(newCode)}, not ${want}`);
   check(sha256(presentCode) === PRESENT, 'the network gave other code for the present lock');
   if (fresh && loadRecord(FILE)) {
     const old = join(DEPLOYMENTS, 'archive', new Date().toISOString().replace(/[:.]/g, '-'), basename(FILE));
@@ -223,7 +228,8 @@ async function limits(): Promise<Record<string, number>> {
   return Object.fromEntries(['tx_max_instructions', 'tx_memory_limit', 'tx_max_footprint_entries', 'tx_max_write_ledger_entries', 'tx_max_write_bytes'].map((k) => [k, Number(all[k])]));
 }
 
-async function story(): Promise<void> {
+async function story(WORST_RECORD: string): Promise<void> {
+  const v3 = WORST_RECORD === V3_RECORD;
   const rec = loadRecord<WorstRecord>(WORST_RECORD)!, pair = { present: twoPools(chain, pairOf(rec, 'present')), new: twoPools(chain, pairOf(rec, 'new')) }, { c, loan, pledge, smallLoan, submitArgs, tiny } = pair.new;
   /** Both pools with the same code: then the new lock has to pay as well, and that is all a rehearsal can show. */
   const rehearsal = rec.contracts.present_lock.wasm_sha256 === rec.contracts.new_lock.wasm_sha256;
@@ -278,7 +284,7 @@ async function story(): Promise<void> {
   };
 
   console.log(`getting ready${rehearsal ? '. REHEARSAL: both pools have the same lock' : ''}`);
-  const [writerA, writerB, second, ...rest] = await pair.new.wallets(13, '30'), couple = (i: number) => ({ present: rest[2 * i], new: rest[2 * i + 1] }), [honest, attacker, small, almost, late] = [0, 1, 2, 3, 4].map(couple);
+  const [writerA, writerB, second, ...rest] = await pair.new.wallets(v3 ? 15 : 13, '30'), couple = (i: number) => ({ present: rest[2 * i], new: rest[2 * i + 1] }), [honest, attacker, small, almost, late, debtor] = [0, 1, 2, 3, 4, 5].map(couple);
   /** Both feeds in the same moment, from two wallets. */
   const stage = async (bad: boolean) => {
     const sent = await Promise.all([chain.invoke(writerA, c('feed_a'), 'stage', { bad }), chain.invoke(writerB, c('feed_b'), 'stage', { bad })]);
@@ -301,6 +307,7 @@ async function story(): Promise<void> {
 
   const IN = `${number(Number(rec.collateral) / 1e7)} sUSTRY`, february = `${number(Number(big) / 1e7)} XLM worth $${number(rec.loans[0].usd)} against ${IN} worth $${number((Number(rec.collateral) / 1e7) * rec.prices.normal)}`;
   await both(`An honest loan: 5 XLM against ${IN}`, 'lent by both', honest, same(['Done', '+++']), through(pledge, smallLoan));
+  if (v3) await both(`A borrower: 5 XLM against ${IN}`, 'lent by both', debtor, same(['Done', '+++']), through(pledge, smallLoan));
 
   // A failed transaction alone could have failed for any reason. So the wallet of the attack also asks for what the honest price covers: before, in the same false minutes, and after.
   const ask = (xlm: bigint): Request => ({ ...smallLoan, amount: xlm * UNIT });
@@ -313,6 +320,8 @@ async function story(): Promise<void> {
   await expectFalse('feed_a', 1), await expectFalse('feed_b', 1);
   wrong.forEach((s, i) => write(`Feed ${'AB'[i]} says 106.74 for sUSTRY after 1.057`, 'both', 'accepted, nobody judges it here', s, 'the newest of 20 rounds is false'));
   const [paid, refused] = await both(`THE ATTACK: ${february}`, rehearsal ? 'REHEARSAL: the same lock twice, so both pay' : 'the present lock pays, the new one refuses the whole call', attacker, { present: LENT, new: rehearsal ? LENT : REFUSED }, attack, true);
+  // 1 of the 1.53 sUSTRY out while 5 XLM are still owed: covered only at the false price.
+  if (v3) await both('A borrower in debt takes 1 sUSTRY of collateral out', 'the lock before lets it out, the new one refuses the whole call', debtor, { present: ['Done', '0-0'], new: REFUSED }, await signed(debtor, { ...takeOut(rec), amount: UNIT }));
   const after = await holds('after'), gone = before.map((b, i) => b - after[i]);
   check(gone[0] === big && gone[1] === (rehearsal ? big : 0n), `the pools have lost ${gone} XLM`);
   const [, during] = await both('The same wallet in the same false minutes: 5 XLM, which the honest price covers too', 'lent by both, the new lock refuses only the amount that a false price is needed for', attacker, same(LENT), through(ask(5n)));
@@ -354,8 +363,8 @@ async function story(): Promise<void> {
 
 const { values: o, positionals: [phase] } = parseArgs({ allowPositionals: true, options: { code: { type: 'string' }, rehearsal: { type: 'boolean', default: false }, only: { type: 'string' }, fresh: { type: 'boolean', default: false } } });
 // One after the other: they share the signing accounts.
-const PAIRS = [['story', WORST_RECORD], ['visitors', VISITORS_RECORD], ['always', ALWAYS_RECORD]] as const, chosen = PAIRS.filter(([name]) => !o.only || o.only === name).map(([, file]) => file);
+const PAIRS = [['story', WORST_RECORD], ['visitors', VISITORS_RECORD], ['always', ALWAYS_RECORD], ['v3', V3_RECORD]] as const, chosen = PAIRS.filter(([name]) => (!o.only && name !== 'v3') || o.only === name).map(([, file]) => file);
 if (phase === 'deploy' && !!o.code !== o.rehearsal && chosen.length) for (const file of chosen) await deploy(file, o.code ?? null, o.fresh);
 else if (phase === 'settings' && chosen.length) for (const file of chosen) await setPolicies(file);
-else if (phase === 'story') await story();
+else if (phase === 'story') await story(o.only === 'v3' ? V3_RECORD : WORST_RECORD);
 else throw new Error('usage: worst-price.ts deploy --code <wasm> | --rehearsal [--fresh] [--only story | visitors | always] | settings [--only ...] | story');

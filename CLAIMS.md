@@ -83,6 +83,8 @@ A separate, optional contract, explained in `docs/DOOR.md`. By itself it fits ne
 
 What its limit per hour would have cost honest people is under [Real loans](#real-loans).
 
+**Limit, second sources.** **One agreeing source is enough to pass the check.** The check trips only if every fresh second source disagrees with the price, so one that agrees with a false price stops the trip. This is in the frozen check, chosen so that one broken source can't freeze a pool. By default the lock also needs only one fresh second source. The owner can switch on a strict mode, `set_require_all_refs`, which closes both gaps in the lock itself: a loan, or collateral that leaves a debt, then needs every second source fresh, and is refused if any one of them is too far from the price. It refuses more honest loans when any feed is slow or noisy, so it is off by default and the default stays as today. Even in strict mode, two contract addresses are not proof of two independent providers: the pool team must check who runs each feed and where its prices come from.
+
 ## The lock on a pool whose owners can only set the status
 
 A second contract, `contracts/firebreak-switch`, goes between the lock and such a pool.

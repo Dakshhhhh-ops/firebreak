@@ -1,0 +1,63 @@
+name: by hand - v3-mutants
+# Planted mistakes on the code that the lock v3 changed: cargo-mutants plants every mistake it can think of in the lines
+# of eval/planted-bugs/v3/lib.diff, which is the change from the lock of 28 December 2026 (commit 7ebe5a84). The rest of the lock is
+# the code of the earlier full run in eval/planted-bugs. Each part keeps its own result.
+on:
+  workflow_dispatch:
+  push:
+    branches: [memory-feed]
+    paths: [eval/planted-bugs/v3/lib.diff, .github/workflows/v3-mutants.yml]
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  plant:
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2, 3, 4, 5]
+    name: v3 ${{ matrix.part }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      CARGO_PROFILE_DEV_OPT_LEVEL: 2 # the tests interpret contract files, which is slow without
+      PROPTEST_RNG_SEED: 28122026
+      PROPTEST_DISABLE_FAILURE_PERSISTENCE: 1
+      PROPTEST_MAX_SHRINK_ITERS: 0
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: planted-bugs
+      - name: The tools, by hash
+        run: |
+          get() { curl -fsSL "$1" -o tool.tgz && echo "$2  tool.tgz" | sha256sum -c && tar -xzf tool.tgz -C ~/.cargo/bin && rm tool.tgz; }
+          get https://github.com/sourcefrog/cargo-mutants/releases/download/v27.1.0/cargo-mutants-x86_64-unknown-linux-gnu.tar.gz dfe6dc37d0342c891d2829b5a695aa57c2d0edecef7e7d0399a30cc6e206411e
+          get https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-0.9.154/cargo-nextest-0.9.154-x86_64-unknown-linux-gnu.tar.gz 4168dffaa1d41dd9490c7027e4f59fe654d0a139cebcc96bf418d42c7c4b0e31
+      - name: The diff is the change from the 28 December lock
+        run: |
+          git fetch -q --depth=1 origin 7ebe5a8436c7ec6687b8a79d35afbf7a3f61eada
+          git diff FETCH_HEAD -- contracts/firebreak-door/src/lib.rs > v3.diff
+          diff <(grep '^[+-]' v3.diff) <(grep '^[+-]' eval/planted-bugs/v3/lib.diff | tr -d '\r') && echo same lines as eval/planted-bugs/v3/lib.diff || true
+      - name: Plant them
+        run: |
+          cargo mutants -p firebreak-door --in-diff v3.diff --list | tee -a "$GITHUB_STEP_SUMMARY" | wc -l
+          code=0
+          cargo mutants -p firebreak-door --in-diff v3.diff --shard ${{ matrix.part }}/6 --in-place --no-shuffle \
+            --test-tool nextest --timeout-multiplier 4 --minimum-test-timeout 180 -C=--locked -o "$RUNNER_TEMP" \
+            --caught --unviable || code=$?
+          case $code in 0|2|3) ;; *) echo "BROKEN, not a result: code $code" | tee -a "$GITHUB_STEP_SUMMARY"; exit $code ;; esac
+          for f in caught missed timeout unviable; do echo "$f: $(wc -l < "$RUNNER_TEMP/mutants.out/$f.txt" 2>/dev/null || echo 0)"; done | tee -a "$GITHUB_STEP_SUMMARY"
+          cat "$RUNNER_TEMP/mutants.out/missed.txt" "$RUNNER_TEMP/mutants.out/timeout.txt" 2>/dev/null | tee -a "$GITHUB_STEP_SUMMARY" || true
+          git --no-pager diff --stat --exit-code
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: v3-${{ matrix.part }}
+          path: |
+            v3.diff
+            ${{ runner.temp }}/mutants.out

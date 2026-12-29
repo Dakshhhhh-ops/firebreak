@@ -63,6 +63,10 @@ const FILL_BAD_DEBT: u32 = 7;
 /// sends back only what is above the debt), and the end of one's own liquidation.
 const BRINGS: [u32; 4] = [0, SUPPLY_COLLATERAL, 5, 9];
 
+/// Storage key of the strict mode. Not in [`Key`], so the earlier build stays byte for byte.
+#[cfg(feature = "worst-price")]
+const ALL_REFS: Symbol = soroban_sdk::symbol_short!("allrefs");
+
 /// How a SEP-40 feed names an asset.
 #[contracttype]
 #[derive(Clone)]
@@ -372,6 +376,22 @@ impl Door {
 type PoolResult =
     Result<Result<pool::Positions, ConversionError>, Result<soroban_sdk::Error, InvokeError>>;
 
+#[cfg(feature = "worst-price")]
+#[contractimpl]
+impl Door {
+    /// Off by default: one fresh reference is enough. On: a loan, or collateral that
+    /// leaves a debt, needs every reference of the policy fresh. Refuses more honest
+    /// loans when a feed is slow.
+    pub fn set_require_all_refs(e: Env, on: bool) {
+        require_owner(&e);
+        e.storage().instance().set(&ALL_REFS, &on);
+    }
+
+    pub fn require_all_refs(e: Env) -> bool {
+        e.storage().instance().get(&ALL_REFS).unwrap_or(false)
+    }
+}
+
 fn require_owner(e: &Env) {
     e.storage().instance().extend_ttl(TTL_MIN, TTL_BUMP);
     Door::owner(e.clone()).require_auth();
@@ -467,6 +487,19 @@ fn judge(e: &Env, pool: &Address, oracle: &FeedClient, asset: &Address) -> Resul
     if check.reason == NO_REFERENCE || (ok && check.refs_used == 0) {
         return Err(Why::NoSecondSource);
     }
+    #[cfg(feature = "worst-price")]
+    if ok && Door::require_all_refs(e.clone()) {
+        let policy = engine.policy(pool, asset).ok_or(Why::NoRule)?;
+        for r in policy.refs.iter() {
+            all_refs_agree(
+                e,
+                &r,
+                policy.ref_max_dev_bps,
+                rule.feed_decimals,
+                check.current,
+            )?;
+        }
+    }
     if !ok {
         return Err(Why::CannotJudge);
     }
@@ -482,6 +515,62 @@ fn judge(e: &Env, pool: &Address, oracle: &FeedClient, asset: &Address) -> Resul
     match gap {
         Some(gap) if gap <= rule.max_gap_bps => Ok(()),
         _ => Err(Why::PoolPriceDiffers),
+    }
+}
+
+/// Whether every second source of the asset's policy is fresh and agrees with the price
+/// that the check calls abnormal, so the move is real and not one source's lie.
+#[cfg(feature = "worst-price")]
+fn confirmed(e: &Env, pool: &Address, asset: &Address) -> bool {
+    let Some(rule) = Door::rule(e.clone(), asset.clone()) else {
+        return false;
+    };
+    let engine = engine::Client::new(e, &Door::engine(e.clone()));
+    let (Ok(Ok(check)), Some(policy)) = (engine.try_check(pool, asset), engine.policy(pool, asset))
+    else {
+        return false;
+    };
+    let agree = |r: engine::RefCfg| {
+        all_refs_agree(
+            e,
+            &r,
+            policy.ref_max_dev_bps,
+            rule.feed_decimals,
+            check.current,
+        )
+        .is_ok()
+    };
+    !policy.refs.is_empty() && policy.refs.iter().all(agree)
+}
+
+/// Strict mode: this reference must be fresh and within `max_bps` of `current`, so one
+/// reference that agrees with a false price can't hide another that disagrees.
+#[cfg(feature = "worst-price")]
+fn all_refs_agree(
+    e: &Env,
+    r: &engine::RefCfg,
+    max_bps: u32,
+    to: u32,
+    current: i128,
+) -> Result<(), Why> {
+    // shortcut: a Chainlink reference counts as missing here, add its reader when a pool needs one.
+    let engine::RefSource::Sep40(addr, name) = &r.source else {
+        return Err(Why::NoSecondSource);
+    };
+    let name = match name {
+        engine::Asset::Stellar(a) => Asset::Stellar(a.clone()),
+        engine::Asset::Other(s) => Asset::Other(s.clone()),
+    };
+    let feed = FeedClient::new(e, addr);
+    let (Ok(Ok(Some(p))), Ok(Ok(from))) = (feed.try_lastprice(&name), feed.try_decimals()) else {
+        return Err(Why::NoSecondSource);
+    };
+    if p.timestamp.saturating_add(r.max_age) < e.ledger().timestamp() {
+        return Err(Why::NoSecondSource);
+    }
+    match rescale(p.price, from, to).and_then(|price| deviation_bps(current, price)) {
+        Some(gap) if gap <= max_bps => Ok(()),
+        _ => Err(Why::Abnormal),
     }
 }
 
@@ -563,6 +652,15 @@ fn forward(
     // as without a door.
     let brings = loan.is_none() && requests.iter().all(|r| BRINGS.contains(&r.request_type));
 
+    #[cfg(feature = "worst-price")]
+    let fills_only = loan.is_none()
+        && requests
+            .iter()
+            .any(|r| [FILL_LIQUIDATION, FILL_BAD_DEBT].contains(&r.request_type))
+        && requests.iter().all(|r| {
+            BRINGS.contains(&r.request_type)
+                || [FILL_LIQUIDATION, FILL_BAD_DEBT].contains(&r.request_type)
+        });
     let oracle = FeedClient::new(e, &cfg.oracle);
     #[cfg(feature = "worst-price")]
     let mut ranges = Map::new(e);
@@ -571,6 +669,14 @@ fn forward(
             continue;
         }
         let verdict = judge(e, &c.address, &oracle, &asset);
+        // In a real crash the true price looks abnormal too. A fill alone then goes on if
+        // every second source confirms the price. What it takes over must still be covered
+        // at the worst prices.
+        #[cfg(feature = "worst-price")]
+        let verdict = match verdict {
+            Err(Why::Abnormal) if fills_only && confirmed(e, &c.address, &asset) => Ok(()),
+            v => v,
+        };
         #[cfg(feature = "worst-price")]
         let verdict = verdict.and_then(|()| {
             let range = price_range(e, &c.address, &asset).ok_or(Why::CannotJudge)?;

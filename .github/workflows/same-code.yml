@@ -33,10 +33,16 @@ jobs:
           stellar contract build --locked --package firebreak-door --no-default-features --out-dir built
           echo "4da09276caaa09cb7599554218168c3f63124e42116e318f81f9c4a0534442c1 *built/firebreak_door.wasm" | sha256sum -c
           cmp built/firebreak_door.wasm deployments/wasm/firebreak_door.wasm
-      - name: The current lock, the default build
+      - name: The lock deployed on 28 December 2026, from the source it was built from
         run: |
-          stellar contract build --locked --package firebreak-door --out-dir built/today
-          mv built/today/firebreak_door.wasm built/firebreak_door_worst_price.wasm
+          # Its lib.rs is the one of 7ebe5a84. Everything else it is built from is unchanged.
+          git fetch -q --depth=1 origin 7ebe5a8436c7ec6687b8a79d35afbf7a3f61eada
+          cp contracts/firebreak-door/src/lib.rs lib.rs.now
+          git show FETCH_HEAD:contracts/firebreak-door/src/lib.rs > contracts/firebreak-door/src/lib.rs
+          stellar contract build --locked --package firebreak-door --out-dir built/then
+          mv lib.rs.now contracts/firebreak-door/src/lib.rs
+          touch contracts/firebreak-door/src/lib.rs # newer than the build above, so cargo builds it again
+          mv built/then/firebreak_door.wasm built/firebreak_door_worst_price.wasm
           echo "3e0ff529015fca53573815474d3d32b165a6ea1f4dc243ae728419adb7429926 *built/firebreak_door_worst_price.wasm" | sha256sum -c
           cmp built/firebreak_door_worst_price.wasm deployments/wasm/firebreak_door_worst_price.wasm
       - if: always()
@@ -46,11 +52,38 @@ jobs:
           path: built/*.wasm
           if-no-files-found: error
 
+  # The lock v3 is built on Linux, with the repository written into its contractmeta (SEP-55), so that
+  # stellar.expert and anybody else can match the deployed code to this repository and its attestation.
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: stellar/stellar-cli@f2a7b74175c34585f3b30a1abf42a2d41cbcc390 # v30.0.1
+        with:
+          version: 30.0.1
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: The current lock, the default build (v3), on Linux
+        run: |
+          stellar contract build --locked --package firebreak-door --meta source_repo=github:Dakshhhhh-ops/firebreak --out-dir built-linux/today
+          mv built-linux/today/firebreak_door.wasm built-linux/firebreak_door_v3.wasm
+          sha256sum built-linux/firebreak_door_v3.wasm
+          echo "5b65c0b38cb6a8053bf00974edab5f1e328bf99f46bbb6b398cb31006fa39142 *built-linux/firebreak_door_v3.wasm" | sha256sum -c
+          cmp built-linux/firebreak_door_v3.wasm deployments/wasm/firebreak_door_v3.wasm
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: built-linux
+          path: built-linux/*.wasm
+          if-no-files-found: error
+
   # GitHub signs a statement: this workflow built these files from this commit. Only after the bytes matched above.
   # A job of its own, so nothing that runs during the build can sign. How to check it: docs/OUTSIDE-CHECKS.md
   sign:
-    needs: build
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/outside-checks' || github.ref == 'refs/heads/worst-price'
+    needs: [build, linux]
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/outside-checks' || github.ref == 'refs/heads/worst-price' || github.ref == 'refs/heads/memory-feed'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -60,6 +93,10 @@ jobs:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: built
+          path: built
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: built-linux
           path: built
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:

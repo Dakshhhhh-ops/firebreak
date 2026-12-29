@@ -1099,3 +1099,83 @@ fn each_asset_counts_at_its_own_worst_moment() {
     assert!(near(got, 168), "{got}"); // 1,000 x 0.50 x 67.5% / 2
     assert!(near(newcomer(&t, 4, ustry, usdc), 337));
 }
+
+/// Collateral that leaves while a debt stays meets the same price check and worst-price
+/// rule as a loan. Without a debt it leaves freely, even at a false price.
+#[test]
+fn collateral_leaves_a_debt_only_at_honest_prices() {
+    let t = locked(New);
+    let (usdc, ustry) = (&t.w.usdc, &t.w.ustry);
+    assert_eq!(ask(&t, &t.user, &[(BORROW, usdc, 500)]), DONE);
+    t.rounds(24, ONE, ONE);
+    // Honest prices: a small withdrawal that stays covered goes through.
+    assert_eq!(ask(&t, &t.user, &[(WITHDRAW_COLLATERAL, ustry, 10)]), DONE);
+    assert_eq!(ask(&t, &t.user, &[(REPAY, usdc, 10)]), DONE);
+    t.rounds(1, BAD, BAD);
+    // False price: refused, and nothing changed.
+    let before = all(&t, &t.user);
+    let out = [(WITHDRAW_COLLATERAL, ustry, 900)];
+    assert_eq!(ask(&t, &t.user, &out), not_covered());
+    assert_eq!(all(&t, &t.user), before);
+    // No debt: free at the same false price.
+    assert_eq!(ask(&t, &t.spare, &[(SUPPLY_COLLATERAL, ustry, 10)]), DONE);
+    assert_eq!(ask(&t, &t.spare, &[(WITHDRAW_COLLATERAL, ustry, 10)]), DONE);
+    assert_eq!(t.min(), CLOSED);
+}
+
+/// `require_all_refs` on: every reference must be fresh and agree with the price, so one
+/// that agrees with a false price can't hide one that disagrees. Off: as before.
+#[test]
+fn require_all_refs_needs_every_reference_fresh_and_in_agreement() {
+    let t = locked(New);
+    let (e, usdc) = (&t.w.e, &t.w.usdc);
+    let policy = t.engine.policy(&t.pool.address, usdc).unwrap();
+    let agrees = policy.refs.get(0).unwrap();
+    // Two more sources: one that will disagree or agree, one that never answers.
+    let (other, mute) = (deploy_feed(e, 14), deploy_feed(e, 14));
+    let at = |feed: &ThinMarketOracleClient| RefCfg {
+        source: RefSource::Sep40(feed.address.clone(), Name::Stellar(usdc.clone())),
+        max_age: 600,
+    };
+    let (other_ref, silent) = (at(&other), at(&mute));
+    let with = |refs: soroban_sdk::Vec<RefCfg>| {
+        let mut p = policy.clone();
+        p.refs = refs;
+        t.engine.set_policy(&t.pool.address, usdc, &p);
+    };
+    t.rounds(24, ONE, ONE);
+    let say = |price: i128| {
+        let now = e.ledger().timestamp();
+        other.set_price(&FeedAsset::Stellar(usdc.clone()), &price, &now);
+    };
+    say(2 * ONE); // fresh, and twice the price
+    let loan = [(BORROW, usdc, 10)];
+    let refused = |why| Ok(Outcome::Refused(usdc.clone(), why));
+    with(vec![e, agrees.clone(), other_ref.clone()]);
+    assert!(!t.door.require_all_refs());
+    // Off, today's behaviour: the agreeing reference is enough, and the loan is paid.
+    assert_eq!(ask(&t, &t.user, &loan), DONE, "off: paid as today");
+    t.door.set_require_all_refs(&true);
+    // On: the disagreeing reference refuses it.
+    assert_eq!(ask(&t, &t.user, &loan), refused(Why::Abnormal));
+    // On, one reference stale: refused.
+    with(vec![e, agrees.clone(), silent]);
+    assert_eq!(ask(&t, &t.user, &loan), refused(Why::NoSecondSource));
+    // On, a reference exactly its max_age old still counts; one second older is stale.
+    let aged = |age: u64| {
+        let feed = deploy_feed(e, 14);
+        let then = e.ledger().timestamp() - age;
+        feed.set_price(&FeedAsset::Stellar(usdc.clone()), &ONE, &then);
+        at(&feed)
+    };
+    with(vec![e, agrees.clone(), aged(600)]);
+    assert_eq!(ask(&t, &t.user, &loan), DONE);
+    with(vec![e, agrees.clone(), aged(601)]);
+    assert_eq!(ask(&t, &t.user, &loan), refused(Why::NoSecondSource));
+    // On, all fresh and honest: paid.
+    t.rounds(1, ONE, ONE);
+    say(ONE);
+    with(vec![e, agrees, other_ref]);
+    assert_eq!(ask(&t, &t.user, &loan), DONE);
+    assert_eq!(t.min(), CLOSED);
+}
