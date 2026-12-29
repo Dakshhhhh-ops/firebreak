@@ -1,0 +1,66 @@
+name: mainnet-copy
+# The deployed lock's exact WASM (deployments/wasm/firebreak_door_worst_price.wasm, 3e0ff529) on a copy of mainnet state, read-only, nothing sent.
+# `stellar snapshot create` copies, from Stellar's public history archive, the entries of Fixed v2.1, its admin, Reflector's feed, the second
+# price sources and the tokens. Then crates/replay-lab/tests/mainnet_copy.rs puts the lock in on that copy: an honest loan at the real prices
+# goes through, and a false price that the second source doesn't confirm is refused. No key, no RPC write, no transaction.
+# Each job of attack-log.yml starts it (scripts/attack-job.sh), because GitHub's timer skips runs here. The timer is a spare.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "41 5 * * *"
+  push:
+    branches: [main, mainnet-read]
+    paths: [.github/workflows/mainnet-copy.yml, crates/replay-lab/tests/mainnet_copy.rs, deployments/wasm/firebreak_door_worst_price.wasm]
+permissions:
+  contents: read
+concurrency:
+  group: mainnet-copy-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: stellar/stellar-cli@f2a7b74175c34585f3b30a1abf42a2d41cbcc390 # v30.0.1
+        with:
+          version: 30.0.1
+      - name: copy of mainnet state, read-only, nothing sent
+        run: |
+          df -h /
+          # Fixed v2.1, its status admin, Reflector's feed (CAFJZQ...), the second sources and the tokens: eval/rehearsal/fixed-v2.1.json and policies.json
+          addresses=$(jq -r '.code_sha256 | keys[]' eval/rehearsal/fixed-v2.1.json; jq -r '.[].token' eval/rehearsal/policies.json)
+          hashes=$(jq -r '.code_sha256[]' eval/rehearsal/fixed-v2.1.json | sort -u)
+          copy() {
+            args=(); for a in $addresses; do args+=(--address "$a"); done; for h in $hashes; do args+=(--wasm-hash "$h"); done
+            stellar snapshot create --network-passphrase "Public Global Stellar Network ; September 2015" \
+              --archive-url https://history.stellar.org/prd/core-live/core_live_001 "${args[@]}" --out "$RUNNER_TEMP/mainnet.json"
+          }
+          # The CLI leaves the contracts' code out unless it is named. The code that each contract runs now, by its hash:
+          wanted() { jq -r '[.. | objects | .wasm? // empty | strings] | unique[]' "$RUNNER_TEMP/mainnet.json"; }
+          time copy
+          missing=$(comm -23 <(wanted | sort -u) <(printf '%s\n' $hashes | sort -u))
+          if [ -n "$missing" ]; then
+            echo "a contract was upgraded since eval/rehearsal was copied, its new code goes in too: $missing"
+            hashes=$(printf '%s\n' $hashes $missing | sort -u); time copy
+          fi
+          ls -la "$RUNNER_TEMP/mainnet.json"; df -h /
+          echo "contract code entries in the copy: $(grep -o '"contract_code"' "$RUNNER_TEMP/mainnet.json" | wc -l)"
+          # The CLI left the contracts' code out (29 Dec, CLI 30.0.1), so it is read by its hash from a public RPC, read-only, and checked.
+          mkdir -p "$RUNNER_TEMP/code"
+          for h in $hashes; do
+            stellar contract fetch --wasm-hash "$h" --rpc-url https://rpc.lightsail.network \
+              --network-passphrase "Public Global Stellar Network ; September 2015" -o "$RUNNER_TEMP/code/$h.wasm"
+            echo "$h  $RUNNER_TEMP/code/$h.wasm" | sha256sum -c
+          done
+          jq '{ledger: .sequence_number, closed_at: .timestamp, entries: (.ledger_entries | length)}' "$RUNNER_TEMP/mainnet.json"
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: mainnet-copy
+          cache-on-failure: true
+      - run: cargo test --locked -p firebreak-replay-lab --test mainnet_copy -- --nocapture
+        env:
+          MAINNET_COPY: ${{ runner.temp }}/mainnet.json
+          MAINNET_CODE: ${{ runner.temp }}/code
