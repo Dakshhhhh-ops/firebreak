@@ -105,6 +105,8 @@ run() {
       start test-pools.yml || echo "::warning::could not start test-pools"
       start mainnet-log.yml || echo "::warning::could not start mainnet-log"
       start proof-live.yml || echo "::warning::could not start proof-live"
+      start mainnet-replay-log.yml || echo "::warning::could not start mainnet-replay-log"
+      start mainnet-copy.yml || echo "::warning::could not start mainnet-copy"
       start proof.yml || echo "::warning::could not start proof"
     fi
   fi
