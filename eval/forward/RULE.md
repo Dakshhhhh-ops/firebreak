@@ -6,7 +6,7 @@ Everybody can make a rule look good on old prices. So this file says in advance 
 |---|---|
 | **Starts** | 27 December 2026, 15:00 UTC (`start_utc` in [`rule.json`](rule.json)) |
 | **Ends** | 29 December 2026, 16:00 UTC |
-| **Result published by** | 29 December 2026, 18:00 UTC |
+| **Result published by** | 29 December 2026, 18:00 UTC: [the result](RESULT.md), 0 alarms, 100% of the rounds live |
 | **Proof that this file is older than the first scored price** | [`anchor.json`](anchor.json): the commit, and a Stellar testnet transaction that holds the SHA-256 of `rule.json` |
 | **Recompute everything** | `node scripts/forward-score.ts` |
 
