@@ -1,6 +1,6 @@
 # Add Firebreak to your protocol, without reading this repo
 
-Three ways in, by what you run. Each needs one file of ours or one command, and each has a run on the test network that you can check. You don't need the rest of the repo.
+Three ways in, by what you run. Each needs one file of ours or one command, and each has a run on the test network that you can check. You don't need the rest of the repo. If you own the pool and are still deciding, read [ADOPT.md](ADOPT.md) first.
 
 **First the limits.** Test network only. Nobody outside the project has audited it. No pool or app uses it, and nobody has asked us for it.
 
