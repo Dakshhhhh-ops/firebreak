@@ -10,7 +10,7 @@ Every price source lied, at two equal test pools in the same second: the pool wi
 The deployed lock is the current lock, the default build, with the worst-price rule: [`CCANNQ2T2MVGUECRWHTW5DVNBUA3MQVW27JS74OMSSHKXWIW2HIWQR6B`](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52399536091), built again byte for byte. The earlier lock still runs its pools and log.
 <!-- top:end -->
 
-**What it stops:** a price lie of up to an hour and a half, even when every source lies. The lock then lends only the honest limit, while the first check alone lends about a hundred times more ([the table](#the-full-lie-every-price-source-is-false)).
+**What it stops:** a price lie of up to an hour and a half, in our test with a full price history. The lock then lends only the honest limit, while the first check alone lends about a hundred times more ([the table](#the-full-lie-every-price-source-is-false)).
 
 **With an outside source too:** in [one recorded run](deployments/testnet-reflector.json) the first source is Reflector's real test-network feed. The false-price loan was [refused](https://stellar.expert/explorer/testnet/tx/b60a2c451d36596b79a8d939a9c3b61878937d18dbdf745dfdc536d8187d9843).
 
