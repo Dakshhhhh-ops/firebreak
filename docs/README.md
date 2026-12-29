@@ -13,7 +13,9 @@ The [README](../README.md) is the short version. You need the pages below only f
 
 | Your question | Page |
 |---|---|
+| How do I put the lock in front of my pool, and take it out? | [NEW-POOL.md](NEW-POOL.md), one command |
 | I am opening a pool. What do I do? | [Test your plan](https://firebreak-stellar.vercel.app/#/plan) in the browser, then [NEW-POOL.md](NEW-POOL.md) |
+| How many honest loans does it refuse? | [HONEST-LOANS.md](HONEST-LOANS.md) |
 | What would the pool I plan do at a missing, old or false price, with or without the lock? | [The quick test](https://firebreak-stellar.vercel.app/#/plan) in the browser, or [TEST-YOUR-POOL.md](TEST-YOUR-POOL.md), one command |
 | Can GitHub check my pool's settings in every pull request? | [TEST-YOUR-POOL.md, three lines to copy](TEST-YOUR-POOL.md#check-it-on-every-pull-request) |
 | Who is it for first, and what speaks against it? | [FIRST-MARKET.md](FIRST-MARKET.md) |

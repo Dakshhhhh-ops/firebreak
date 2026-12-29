@@ -109,7 +109,7 @@ export function checkSettings(s: Settings, acceptShort = false): void {
 
 // ---------------------------------------------------------------- the plan
 /** An argument in one line. */
-const show = (v: any): string => {
+export const show = (v: any): string => {
   if (typeof v !== 'object') return String(v);
   if (Buffer.isBuffer(v)) return v.toString('hex');
   if (v.tag) return `${v.tag}(${v.values.map(show).join(', ')})`;
@@ -153,7 +153,7 @@ export const journal = {
 function check(ok: boolean, what: string): asserts ok {
   if (!ok) throw new Error(`unexpected: ${what}`);
 }
-async function wallet(name: string): Promise<Wallet> {
+export async function wallet(name: string): Promise<Wallet> {
   const key = Keypair.random(), address = key.publicKey();
   await patiently(() => fund(chain, address));
   return { name, key, address };
@@ -219,7 +219,7 @@ export async function blend(helper: Wallet, pools = 1) {
 }
 
 /** What a new pool finds on the main network: money, three price sources, and Blend's factory with its insurance fund. */
-async function standIns(helper: Wallet, publisher: Wallet) {
+export async function standIns(helper: Wallet, publisher: Wallet) {
   const [xlm, usdc] = [Asset.native(), new Asset('sUSDC', helper.address)].map((a) => a.contractId(PASSPHRASE));
   for (const path of [...BLEND_CODE, 'deployments/wasm/thin_market_oracle.wasm']) await putCode(helper, `upload ${path.split('/').at(-1)}`, path);
   /** Anyone may then write normal prices into every source, and the false one. */
