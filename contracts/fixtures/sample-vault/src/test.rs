@@ -155,6 +155,23 @@ fn the_same_false_price_empties_one_vault_and_not_the_other() {
     assert_eq!(t.has(&honest, &t.collateral), 1_000 * UNIT);
 }
 
+/// Honest sources differ too. The second one may be up to 6.9% away from the feed.
+#[test]
+fn the_second_source_may_be_a_little_away() {
+    for (second, answer) in [
+        (ONE * 1_068 / 1_000, None),
+        (ONE * 1_075 / 1_000, refused(Refusal::Abnormal)),
+    ] {
+        let t = setup();
+        t.rounds(1, ONE, second);
+        assert_eq!(
+            borrow(&t.checked, &t.somebody(), 100, 1),
+            answer,
+            "{second}"
+        );
+    }
+}
+
 /// A lie on both sources passes the engine, because it looks like a real move. The lowest
 /// price of the window still holds it to what the security is worth, for 19 rounds.
 #[test]

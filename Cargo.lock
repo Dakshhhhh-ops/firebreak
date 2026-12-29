@@ -2225,6 +2225,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "reflector-name"
+version = "0.1.0"
+dependencies = [
+ "soroban-sdk",
+ "thin-market-oracle",
+]
+
+[[package]]
 name = "regex-syntax"
 version = "0.8.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"

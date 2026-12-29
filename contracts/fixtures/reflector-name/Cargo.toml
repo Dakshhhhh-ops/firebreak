@@ -1,0 +1,18 @@
+[package]
+name = "reflector-name"
+description = "Ours, for one test-network record: asks a Reflector feed of outside prices for one token by the short name that feed uses"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+thin-market-oracle = { path = "../thin-market-oracle" }

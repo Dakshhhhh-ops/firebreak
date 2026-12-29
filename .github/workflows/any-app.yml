@@ -26,9 +26,9 @@ jobs:
           persist-credentials: false
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - run: cargo fmt --all --check
-      - run: cargo test --locked -p sample-vault -p sample-sale --no-fail-fast -- --nocapture
+      - run: cargo test --locked -p sample-vault -p sample-sale -p reflector-name --no-fail-fast -- --nocapture
       - if: ${{ !cancelled() }}
-        run: cargo clippy --locked -p firebreak-check -p sample-vault -p sample-sale --all-targets -- -D warnings
+        run: cargo clippy --locked -p firebreak-check -p sample-vault -p sample-sale -p reflector-name --all-targets -- -D warnings
 
   build:
     runs-on: windows-latest # as in same-code.yml: the deployed files were built there

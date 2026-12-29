@@ -129,7 +129,7 @@ All in [one run on GitHub](https://github.com/Dakshhhhh-ops/firebreak/actions/ru
 - **Random calls and prices:** 2,000 cases for each sample, on the built files. A second calculation in the test says what each call has to answer. We found no difference.
 - **40 planted mistakes,** 19 in the library, 13 in the vault and 8 in the sale. The tests noticed all 40. [The list](../scripts/mutants/any-app.ts).
 - **4 tests on a copy of the real feeds,** in [a later run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52389440907), job `real-feeds`. The next part has the results.
-- Not tested: a transaction with real feeds on any network, and two assets in one app.
+- Not tested: a transaction with two real feeds on any network, and two assets in one app.
 
 ### On a copy of the real feeds
 
@@ -156,7 +156,20 @@ The shares are in [results.json](../eval/second-sources/results.json) (`since_re
 
 ### Real feeds on the test network
 
-Our sample vaults there read test feeds that anybody can make lie. **We looked for two real, independent feeds to put in their place, and found no pair that `tested_rule` can use.** So there is no such vault, and none of our transactions shows the check on a real feed.
+Our sample vaults there read test feeds that anybody can make lie. **We looked for two real, independent feeds to put in their place, and found no pair that `tested_rule` can use.**
+
+**So we recorded one vault with half of it real** ([record](../deployments/testnet-reflector.json), [script](../scripts/reflector-testnet.ts)): the first source is Reflector's real test-network feed; the second is ours, and we made it lie. On 29 December 2026:
+
+| Loan of 1 test dollar | Our second source | Reflector's price was | Answer | Fee, test XLM |
+|---|---|---|---|---|
+| [Honest](https://stellar.expert/explorer/testnet/tx/ac41469b414e7f20ed197e64a7e88d703a1600b365938ff88e868fcc7e739e5d), with 100 XLM as security | Agrees with Reflector | 130 s old | Paid | 0.0696, it also stores the new loan for 30 days |
+| [The same wallet once more](https://stellar.expert/explorer/testnet/tx/b60a2c451d36596b79a8d939a9c3b61878937d18dbdf745dfdc536d8187d9843) | Ten times too high | 218 s old | **Refused, 7302** | 0.0015 |
+| [Again](https://stellar.expert/explorer/testnet/tx/5f3088c973662ff3d6ffcfadb10f3a3606b09f72a93e2d24f48effe9323690bd) | Agrees again | 228 s old | Paid | 0.0016 |
+
+- Reflector's feed knows XLM by the short name `XLM`, and the vault asks for a token by its address. So the vault reads Reflector through [a small contract of ours](../contracts/fixtures/reflector-name/src/lib.rs) that passes on what Reflector answers. It has no owner and one test.
+- The lie was ours and in our own source. That shows the check reads Reflector's real prices and refuses when its second source disagrees. It doesn't show that the check catches a lie of Reflector.
+- A loan that is sent just as Reflector writes a new round can fail with `storage exceeded_limit`, because its dry run didn't know the new round. That happened to one honest loan in a try before the recorded one. Sent again, it goes through. The script does that, and keeps both tries in the record.
+- Our second source can only be honest for a while: its normal price is Reflector's at the start, and the check refuses once XLM moves by more than 6.9%.
 
 From 27 December 2026, 22:29 UTC, for 24 hours. A price counts if it is no older than ten minutes:
 

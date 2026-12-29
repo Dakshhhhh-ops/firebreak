@@ -1,0 +1,218 @@
+{
+  "network": "testnet",
+  "salt": "44ed865d31fc7b05b88a75985cd0f395",
+  "accounts": {
+    "maker": "GDQYPRM3DAVBCXIOIDN27FR374FSMKZXLBRVUOSBIWDHHD5BDNOBOMQM",
+    "borrower": "GAFHOBS6N26U5BFPAIPDH4F47IFB6V7H7YQH55HSJDRYUP4KZYXXLEXX"
+  },
+  "contracts": {
+    "reflector_xlm": {
+      "id": "CCVN7DBWTPJLSXJRJ3QRGTGKFDSKIUZK3SEN7KB2DBPH5T546PZCG64W",
+      "wasm_sha256": "3067a4b01bcc045fb4f1de027a625b8a4befcbd8d47f1f3ff7dbbed4c28378b0",
+      "tx": "e3a3e5978a68de636f8e5ff95e84d037c3cca5ee2fc22f2a715b1e4b17b9b47f",
+      "note": "OURS. Asks Reflector's test-network feed for XLM by its short name, and passes the answer on unchanged."
+    },
+    "second": {
+      "id": "CDQHASVDJKZE23DGOKYLDF2UXT6YMQDKDI4C2LA2PT5HI66SHTROFTA2",
+      "wasm_sha256": "3c1e3e086aa8b75273ea71b223d7a558314911fb65f8fbebe78c0125302f31f0",
+      "tx": "bfe1fec36de3ecab41e1989ed8d0e356d6a3110376e0d0f9b4f77851bcfb2bae",
+      "note": "OUR TEST FEED, the second source. Anyone can call stage(bad) to make its newest XLM price ten times too high."
+    },
+    "fbusd": {
+      "id": "CAGSBDN4D5IIITMWYAI3KOF3XQV3TCUUL6A3CPOGNXYVCAMHIX25FVQ3",
+      "wasm_sha256": null,
+      "tx": "8a62757396a85f027619f1962f6b66964fd3fd0403c8a6602d1d73b97c38c91b",
+      "note": "Test money of ours, worth nothing. What the vault lends."
+    },
+    "vault": {
+      "id": "CDFTFIUTKSYUDC3BCPV525HBHIH5B747B4YLXDDVFYSMK5V7NMIRDYW7",
+      "wasm_sha256": "3b31703d5296b30fd40bbcedec021eed34af32e13cbff545c85d27f61f7a9618",
+      "tx": "d6e29ed66c9a230c7164ffe276f3c7b5e5ac28e7be106022c1ff4a3c05ca7e8b",
+      "note": "SAMPLE VAULT. Lends fbUSD against XLM at the price that our check gives. No owner. Unaudited, used by nobody."
+    },
+    "engine": {
+      "id": "CATIPT23ENZE7HVJ23VPCUOAMOE62BFEYPR3LLRCGSBPQEYONOPASTGB",
+      "wasm_sha256": "52e56b1268d4677697d0d3d15fedf25517358d7c953ed31d5003216508642ec5",
+      "tx": null,
+      "note": "Our price check, unchanged. The vault made it when it was created, and is its owner."
+    }
+  },
+  "transactions": {
+    "upload_reflector_name": {
+      "hash": "3702edf8296f545502926a5f8e7d62f97e069c7fb6055bfd426739d450908168",
+      "ledger": 6497804,
+      "closed_at": "2026-12-29T02:51:21.000Z",
+      "ok": true,
+      "call": "UploadContractWasm"
+    },
+    "deploy_reflector_xlm": {
+      "hash": "e3a3e5978a68de636f8e5ff95e84d037c3cca5ee2fc22f2a715b1e4b17b9b47f",
+      "ledger": 6497805,
+      "closed_at": "2026-12-29T02:51:26.000Z",
+      "ok": true,
+      "call": "CreateContractV2"
+    },
+    "deploy_second": {
+      "hash": "bfe1fec36de3ecab41e1989ed8d0e356d6a3110376e0d0f9b4f77851bcfb2bae",
+      "ledger": 6497806,
+      "closed_at": "2026-12-29T02:51:31.000Z",
+      "ok": true,
+      "call": "CreateContractV2"
+    },
+    "second_staging": {
+      "hash": "6f804a4c2654dffb8888a34745243ffc5366ab222359aa2564c3af77a754550c",
+      "ledger": 6497807,
+      "closed_at": "2026-12-29T02:51:36.000Z",
+      "ok": true,
+      "call": "allow_staging",
+      "on": "CDQHASVDJKZE23DGOKYLDF2UXT6YMQDKDI4C2LA2PT5HI66SHTROFTA2",
+      "note": "the normal price is Reflector's at the start"
+    },
+    "second_honest_0": {
+      "hash": "1982451882393e7e8052695b16334468357e7c203b322d9bb4356ec38b3c71f3",
+      "ledger": 6497808,
+      "closed_at": "2026-12-29T02:51:41.000Z",
+      "ok": true,
+      "call": "stage",
+      "on": "CDQHASVDJKZE23DGOKYLDF2UXT6YMQDKDI4C2LA2PT5HI66SHTROFTA2"
+    },
+    "issue_fbusd": {
+      "hash": "8a62757396a85f027619f1962f6b66964fd3fd0403c8a6602d1d73b97c38c91b",
+      "ledger": 6497810,
+      "closed_at": "2026-12-29T02:51:51.000Z",
+      "ok": true,
+      "call": "CreateContract",
+      "note": "test money of ours, worth nothing"
+    },
+    "trust_fbusd": {
+      "hash": "72fe1a47a7334fde425186cb70ea9cfcc7f531e59ed9ee55b56ce338aafdb4e5",
+      "ledger": 6497811,
+      "closed_at": "2026-12-29T02:51:56.000Z",
+      "ok": true,
+      "call": "changeTrust"
+    },
+    "upload_vault": {
+      "hash": "74b85ce8871d8ae7ddbe3c82e054c71126d57b741e7f578b19db8010e91fdef3",
+      "ledger": 6497812,
+      "closed_at": "2026-12-29T02:52:01.000Z",
+      "ok": true,
+      "call": "UploadContractWasm"
+    },
+    "deploy_vault": {
+      "hash": "d6e29ed66c9a230c7164ffe276f3c7b5e5ac28e7be106022c1ff4a3c05ca7e8b",
+      "ledger": 6497813,
+      "closed_at": "2026-12-29T02:52:06.000Z",
+      "ok": true,
+      "call": "CreateContractV2"
+    },
+    "fill_vault": {
+      "hash": "0cb78e262b8e60a56fa9fa8899013c46088704051ae13baa3a326a34fef2a356",
+      "ledger": 6497814,
+      "closed_at": "2026-12-29T02:52:11.000Z",
+      "ok": true,
+      "call": "mint",
+      "on": "CAGSBDN4D5IIITMWYAI3KOF3XQV3TCUUL6A3CPOGNXYVCAMHIX25FVQ3",
+      "note": "fbUSD to lend"
+    },
+    "honest": {
+      "hash": "ac41469b414e7f20ed197e64a7e88d703a1600b365938ff88e868fcc7e739e5d",
+      "ledger": 6497816,
+      "closed_at": "2026-12-29T02:52:21.000Z",
+      "ok": true,
+      "call": "borrow",
+      "on": "CDFTFIUTKSYUDC3BCPV525HBHIH5B747B4YLXDDVFYSMK5V7NMIRDYW7"
+    },
+    "second_made_false": {
+      "hash": "5b5398a1c77eb286ecde60921928c1635ed906ee7234b72f0407332ebfbdc7c0",
+      "ledger": 6497832,
+      "closed_at": "2026-12-29T02:53:41.000Z",
+      "ok": true,
+      "call": "stage",
+      "on": "CDQHASVDJKZE23DGOKYLDF2UXT6YMQDKDI4C2LA2PT5HI66SHTROFTA2"
+    },
+    "refused": {
+      "hash": "b60a2c451d36596b79a8d939a9c3b61878937d18dbdf745dfdc536d8187d9843",
+      "ledger": 6497833,
+      "closed_at": "2026-12-29T02:53:46.000Z",
+      "ok": false,
+      "call": "borrow",
+      "on": "CDFTFIUTKSYUDC3BCPV525HBHIH5B747B4YLXDDVFYSMK5V7NMIRDYW7",
+      "error": "contract #7302",
+      "note": "our second source says ten times the price"
+    },
+    "second_honest_2": {
+      "hash": "abe1e2018103e14a2f4b651f5de099e761bc68de0f918af53d4dd28d1edc9149",
+      "ledger": 6497834,
+      "closed_at": "2026-12-29T02:53:51.000Z",
+      "ok": true,
+      "call": "stage",
+      "on": "CDQHASVDJKZE23DGOKYLDF2UXT6YMQDKDI4C2LA2PT5HI66SHTROFTA2"
+    },
+    "honest_after": {
+      "hash": "5f3088c973662ff3d6ffcfadb10f3a3606b09f72a93e2d24f48effe9323690bd",
+      "ledger": 6497835,
+      "closed_at": "2026-12-29T02:53:56.000Z",
+      "ok": true,
+      "call": "borrow",
+      "on": "CDFTFIUTKSYUDC3BCPV525HBHIH5B747B4YLXDDVFYSMK5V7NMIRDYW7"
+    }
+  },
+  "loans": {
+    "honest": {
+      "tx": "ac41469b414e7f20ed197e64a7e88d703a1600b365938ff88e868fcc7e739e5d",
+      "ok": true,
+      "reflector": {
+        "price": "11158688431345",
+        "timestamp": 1798512600,
+        "age_s": 130
+      },
+      "second": "honest",
+      "cost": {
+        "fee_xlm": 0.0696271,
+        "instructions": 13585839,
+        "memory_bytes": 4917577,
+        "entries_read": 38,
+        "entries_written": 5,
+        "bytes_written": 928
+      }
+    },
+    "refused": {
+      "tx": "b60a2c451d36596b79a8d939a9c3b61878937d18dbdf745dfdc536d8187d9843",
+      "ok": false,
+      "error": "contract #7302",
+      "reflector": {
+        "price": "11158688431345",
+        "timestamp": 1798512600,
+        "age_s": 218
+      },
+      "second": "false",
+      "cost": {
+        "fee_xlm": 0.0015499,
+        "instructions": 8166128,
+        "memory_bytes": 4899886,
+        "entries_read": 35,
+        "entries_written": 0,
+        "bytes_written": 0
+      }
+    },
+    "honest_after": {
+      "tx": "5f3088c973662ff3d6ffcfadb10f3a3606b09f72a93e2d24f48effe9323690bd",
+      "ok": true,
+      "reflector": {
+        "price": "11158688431345",
+        "timestamp": 1798512600,
+        "age_s": 228
+      },
+      "second": "honest",
+      "cost": {
+        "fee_xlm": 0.0016105,
+        "instructions": 13391341,
+        "memory_bytes": 4899886,
+        "entries_read": 35,
+        "entries_written": 3,
+        "bytes_written": 560
+      }
+    }
+  },
+  "note": "TEST ONLY. The first price source is Reflector's real test-network feed. The second is ours, and we made it lie. Unaudited, used by nobody, no owner."
+}
