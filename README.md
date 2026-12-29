@@ -45,7 +45,7 @@ A liquidator repays a failing loan and takes its collateral. Liquidators who rep
 - **It is beaten by a lie that lasts 95 minutes,** and by two price sources that lie together from the start. With every price in the window false, lock v3 [paid](https://stellar.expert/explorer/testnet/tx/80aeaca816d2f586fcab50236c59a315d83f8a648f7f0c24bf8e7559e8c90f30). Then only the hourly ceiling is left.
 - **In a crash, a liquidator who keeps the debt waits until the second sources agree** ([`confirmed`](contracts/firebreak-door/src/lib.rs)). A Chainlink second source counts as missing there, so a pool whose second source is Chainlink keeps such a liquidator waiting.
 - **The replay covers the loan rule,** the same in both locks, not v3's liquidation change. The rule was made after February was public, so February is not unseen data.
-- **With EURC it refuses everybody:** our sample vault with the check, on a copy of the main network's real feeds. The lock takes no second price older than ten minutes, and RedStone writes the EURC price only after it moves by a tenth of a percent or after half a day.
+- **The sample vault's ten-minute rule refuses everybody with EURC,** on a copy of the main network's real feeds: RedStone writes EURC only after it moves by a tenth of a percent, or after 12 hours. The lock's own [EURC policy](docs/SOURCES.md) counts RedStone for 13 hours and Chainlink for 25, and refused 0 of 910 real requests.
 - **Unaudited, test network only. 0 outside users.** Both price sources in the proof above are ours.
 
 **[More](docs/MORE.md):** every limit, what is new, more proof, how to run it, the switch and the emergency stop. · [Add it to your protocol](docs/INTEGRATE.md) · [Judge guide](JUDGE.md)
