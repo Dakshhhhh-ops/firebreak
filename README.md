@@ -10,6 +10,10 @@ Every price source lied, at two equal test pools in the same second: the pool wi
 The deployed lock is the current lock, the default build, with the worst-price rule: [`CCANNQ2T2MVGUECRWHTW5DVNBUA3MQVW27JS74OMSSHKXWIW2HIWQR6B`](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52399536091), built again byte for byte. The earlier lock still runs its pools and log.
 <!-- top:end -->
 
+**What it stops:** a price lie of up to an hour and a half, even when every source lies. The lock then lends only the honest limit, while the first check alone lends about a hundred times more ([the table](#the-full-lie-every-price-source-is-false)).
+
+**With an outside source too:** in [one recorded run](deployments/testnet-reflector.json) the first source is Reflector's real test-network feed. The false-price loan was [refused](https://stellar.expert/explorer/testnet/tx/b60a2c451d36596b79a8d939a9c3b61878937d18dbdf745dfdc536d8187d9843).
+
 **Limits:** It is beaten by a lie that lasts 95 minutes, and by two price sources that lie together from the start. Test network only, unaudited, nobody outside uses it. [Where it loses](#where-it-loses)
 
 [![Try to steal from it](docs/img/button.svg)](https://firebreak-stellar.vercel.app/#/rob) **[Judge guide](JUDGE.md)**
@@ -55,7 +59,7 @@ Two equal test pools got the same request in the same second: 612.49 XLM ($98.57
 
 ## What is new
 
-A running pool built with Blend has [no place to add an outside check](https://github.com/blend-capital/blend-contracts-v2/blob/main/pool/src/pool/submit.rs) to its loans. Firebreak uses the pool's own minimum-collateral setting as a switch. Out of reach, it makes the pool refuse every loan. For a loan that passes two checks it goes down and up in one transaction:
+A running pool built with Blend has [no place to add an outside check](https://github.com/blend-capital/blend-contracts-v2/blob/main/pool/src/pool/submit.rs) to its loans. Firebreak uses the pool's own minimum-collateral setting to open and close it. Out of reach, it makes the pool refuse every loan. For a loan that passes two checks it goes down and up in one transaction:
 
 1. Do two price sources agree?
 2. Would the collateral cover the loan at the worst of the feed's last 20 prices?

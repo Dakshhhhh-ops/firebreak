@@ -10,6 +10,10 @@ Every price source lied, at two equal test pools in the same second: the pool wi
 The deployed lock is the current lock, the default build, with the worst-price rule: [`CCANNQ2T2MVGUECRWHTW5DVNBUA3MQVW27JS74OMSSHKXWIW2HIWQR6B`](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52399536091), built again byte for byte. The earlier lock still runs its pools and log.
 <!-- top:end -->
 
+**What it stops:** a price lie of up to an hour and a half, even when every source lies. The lock then lends only the honest limit, while the first check alone lends about a hundred times more ([the table](#the-proof-a-full-lie)).
+
+**With an outside source too:** in [one recorded run](deployments/testnet-reflector.json) the first source is Reflector's real test-network feed. The false-price loan was [refused](https://stellar.expert/explorer/testnet/tx/b60a2c451d36596b79a8d939a9c3b61878937d18dbdf745dfdc536d8187d9843).
+
 **Limits:** It is beaten by a lie that lasts 95 minutes, and by two price sources that lie together from the start. Test network only, unaudited, nobody outside uses it. [Where it loses](#where-it-loses)
 
 [![Try to steal from it](docs/img/button.svg)](https://firebreak-stellar.vercel.app/#/rob) **[Claims to check](#claims-to-check)**
@@ -42,7 +46,7 @@ The test pools are shared, so a page may wait. If it stops, press again.
 
 ## How the lock works
 
-It uses the pool's own minimum-collateral setting as a switch. While that minimum is out of reach, the pool refuses every loan. The lock lowers it for one loan at a time, after two checks:
+It uses the pool's own minimum-collateral setting to open and close it. While that minimum is out of reach, the pool refuses every loan. The lock lowers it for one loan at a time, after two checks:
 
 1. Do two price sources agree?
 2. Would the collateral cover the loan at the worst of the feed's last 20 prices?
