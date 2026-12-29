@@ -1,6 +1,10 @@
 # Judge guide
 
-On 22 February 2026 one false price took $10.87 million from one pool on Stellar: YieldBlox, a lending pool on Blend's code. The pool's own price check refused the bad price once, then accepted it when it came again ([what happened](docs/DETAILS.md#the-incident-22-feb-2026-utc)).
+On 22 February 2026 one false price let an attacker borrow $10.87 million from one pool on Stellar: YieldBlox, a lending pool on Blend's code. The pool's own price check refused the bad price once, then accepted it when it came again ([what happened](docs/DETAILS.md#the-incident-22-feb-2026-utc)).
+
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/img/press-still.png"><img src="docs/img/press.gif" width="560" alt="Every price source lies, and two equal test pools get the same request. $98.57 is taken from the pool without a lock, and $0 from the pool with it. Afterwards both pay an honest loan of 5 XLM."></picture>
+
+One press on our page, on Stellar's test network, 28 Dec 2026. Waiting sped up 8 times.
 
 **Firebreak is a lock that a lending pool on Blend's code puts in front of its loans: when a price is pushed, the check inside it refuses the loan, and no money leaves the pool.**
 
@@ -10,6 +14,8 @@ Every price source lied, at two equal test pools in the same second: the pool th
 The deployed lock is the current default build: [`CCANNQ2T2MVGUECRWHTW5DVNBUA3MQVW27JS74OMSSHKXWIW2HIWQR6B`](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52399536091), built again byte for byte. The earlier lock still runs its pools and log.
 <!-- top:end -->
 
+**Who could take it first:** Fixed v2.1, a pool on Blend's code that lends today and holds $107.0 million, could install the lock through its status admin, with 4 of 7 signatures. One account holds 99.7% of the XLM there, so its owner would have a say too. Our advice to its owners is not to install it yet, before an audit ([why](docs/WHO-NEEDS-IT.md#the-way-to-a-real-pool)). They have not agreed to anything. [The testnet copy of exactly that setup](deployments/testnet-switch.json): the false loan was [refused through the lock](https://stellar.expert/explorer/testnet/tx/03cdf0c67a6f34cfdddb93de13750b14bc2ea6565b3112a83545dc2df2017781), the owners went in with [one call](https://stellar.expert/explorer/testnet/tx/e919a35085def9a350f254f6d86717684883be875402e1f0ab37789696f3b055) and [a second](https://stellar.expert/explorer/testnet/tx/7284cfffe0fa51a8e5fa4a44fc1fb7c82792f76b57668ce0c91c0e182b03022b), and out with [one](https://stellar.expert/explorer/testnet/tx/0197421aa4848cb55c69b4d910a3cd8c2820a7522fb02bd61844fcdfbd186290).
+
 **What it stops:** a price lie of up to an hour and a half, in our test with a full price history. The lock then lends only the honest limit, while a pool that only compares two sources lends about a hundred times more ([the table](#the-proof-a-full-lie)).
 
 [![Try to steal from it](docs/img/button.svg)](https://firebreak-stellar.vercel.app/#/rob) **[Claims to check](#claims-to-check)** · [Where it loses](#where-it-loses)
@@ -18,7 +24,7 @@ The deployed lock is the current default build: [`CCANNQ2T2MVGUECRWHTW5DVNBUA3MQ
 
 **The lock** ([firebreak-door](contracts/firebreak-door), the current build) sits in a lending pool on Blend's code. In **the check inside it** ([firebreak-core](contracts/firebreak-core)), two price sources must agree, and the price must be fresh and without a sudden jump. The pool pays a loan only after the check passes. When the price is false, the loan is refused. [Try it in the browser](https://firebreak-stellar.vercel.app/), with pretend money and no wallet.
 
-Also in the repo: the switch, guardian, policy, memory feed, earlier lock, census and other tries, all in [the archive](https://firebreak-stellar.vercel.app/#/archive). Nothing was deleted.
+[More](https://firebreak-stellar.vercel.app/#/archive): the switch, guardian, policy, memory feed, earlier lock, census and other tries. Nothing was deleted.
 
 ## In short
 

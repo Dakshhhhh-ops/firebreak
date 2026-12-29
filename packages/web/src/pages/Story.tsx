@@ -106,8 +106,8 @@ export function Story() {
             Stellar Hacks <span>/</span> Full Orbit
           </p>
           <p className="deck">
-            On 22 February 2026 one false price took {usdShort(story.replay!.borrowed_usd_without_firebreak)} from one
-            pool on Stellar: YieldBlox, a lending pool on Blend's code. The pool's own price check refused the bad price
+            On 22 February 2026 one false price let an attacker borrow{" "}
+            {usdShort(story.replay!.borrowed_usd_without_firebreak)} from one pool on Stellar: YieldBlox, a lending pool on Blend's code. The pool's own price check refused the bad price
             once, then accepted it when it came again.
           </p>
           <h1>
@@ -240,8 +240,7 @@ export function Story() {
           </a>
         </div>
         <p className="fine">
-          We tried other things first. <a href="#/earlier">Earlier versions</a>. Every other page is in the{" "}
-          <a href="#/archive">archive</a>.
+          We tried other things first. <a href="#/earlier">Earlier versions</a>. <a href="#/archive">More</a>: every other page.
         </p>
       </section>
     </>
