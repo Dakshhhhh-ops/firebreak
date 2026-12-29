@@ -25,7 +25,7 @@ const PRESENT = '4da09276caaa09cb7599554218168c3f63124e42116e318f81f9c4a0534442c
 /** The code of the lock with the rule: contracts/firebreak-door with the feature worst-price, built by the workflow same-code. */
 const RULE = '3e0ff529015fca53573815474d3d32b165a6ea1f4dc243ae728419adb7429926';
 /** The lock with the fix for liquidators who keep the debt and the check of collateral that leaves a debt, built by same-code. Its pair is in deployments/testnet-lock-v3.json. */
-const V3 = 'V3HASH';
+const V3 = 'efb584782ba09bfa5dc3378eb68f9f7ed1d5094e0ea5bc78c3cee8d667c36cbe';
 const V3_RECORD = join(DEPLOYMENTS, 'testnet-lock-v3.json');
 const XLM_FEB = 16_093_480_931_573n; // Reflector's XLM price in the round before the big loan
 

@@ -50,7 +50,7 @@ jobs:
           stellar contract build --locked --package firebreak-door --out-dir built/today
           mv built/today/firebreak_door.wasm built/firebreak_door_v3.wasm
           sha256sum built/firebreak_door_v3.wasm
-          echo "V3HASH *built/firebreak_door_v3.wasm" | sha256sum -c
+          echo "efb584782ba09bfa5dc3378eb68f9f7ed1d5094e0ea5bc78c3cee8d667c36cbe *built/firebreak_door_v3.wasm" | sha256sum -c
           cmp built/firebreak_door_v3.wasm deployments/wasm/firebreak_door_v3.wasm
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
