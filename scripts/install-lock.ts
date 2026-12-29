@@ -82,7 +82,7 @@ const assets = await Promise.all((await chain.view<string[]>(pool, 'get_reserve_
 need(assets.length > 0, 'the pool has no assets yet. Add them first: the lock needs a rule for each');
 for (const key of ceilings.keys()) need(assets.some((a) => a.symbol === key || a.token === key), `--ceiling ${key}: the pool has no such asset`);
 // Only the fields that the lock's calls read are filled in.
-const settings = { owner: admin, assets, pool: { oracle: config.oracle }, insurance: { tokens: 0 } } as Settings;
+const settings = { owner: admin, assets, pool: { oracle: config.oracle }, insurance: { tokens: 0 } } as unknown as Settings;
 const made = { ...LATER, pool }, calls = () => ownerCalls(settings, made).filter((s) => LOCK_CALLS.includes(s.call));
 
 console.log(`The lock in front of ${pool}, on Stellar's test network${o['dry-run'] ? '. Dry run: nothing is sent' : ''}
