@@ -70,7 +70,7 @@ jobs:
           stellar contract build --locked --package firebreak-door --meta source_repo=github:Dakshhhhh-ops/firebreak --out-dir built-linux/today
           mv built-linux/today/firebreak_door.wasm built-linux/firebreak_door_v3.wasm
           sha256sum built-linux/firebreak_door_v3.wasm
-          echo "V3HASH *built-linux/firebreak_door_v3.wasm" | sha256sum -c
+          echo "5b65c0b38cb6a8053bf00974edab5f1e328bf99f46bbb6b398cb31006fa39142 *built-linux/firebreak_door_v3.wasm" | sha256sum -c
           cmp built-linux/firebreak_door_v3.wasm deployments/wasm/firebreak_door_v3.wasm
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
