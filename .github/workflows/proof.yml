@@ -1,0 +1,24 @@
+name: proof
+# `npm run proof`: every contract ID and transaction hash in README.md, looked up on the public Stellar network. scripts/proof.ts
+# Needs no install, no key and no secret. Each job of attack-log.yml starts it, because GitHub's timer skips many of its runs. The timer is a spare.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 6 * * *"
+  push:
+    branches: [main]
+    paths: [README.md, scripts/proof.ts]
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+      - run: npm run proof

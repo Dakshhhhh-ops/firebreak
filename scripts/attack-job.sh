@@ -100,10 +100,12 @@ run() {
   # After a failure the workflow's job `again` starts the next one, after a pause, so that a job that can't work doesn't start itself over and over.
   if ((failed == 0)) && ! is_over && [[ ${ATTACK_NEXT:-yes} == yes ]]; then
     start "$name.yml" || failed=1
-    # The timers of these two skip runs too, so every job of the attack log starts them.
+    # The timers of these skip runs too, so every job of the attack log starts them.
     if [[ $name == attack-log ]]; then
       start test-pools.yml || echo "::warning::could not start test-pools"
       start mainnet-log.yml || echo "::warning::could not start mainnet-log"
+      start proof-live.yml || echo "::warning::could not start proof-live"
+      start proof.yml || echo "::warning::could not start proof"
     fi
   fi
   return "$failed"
