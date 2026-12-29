@@ -41,6 +41,19 @@
 | **End a liquidation that is right, while the pool reads a false high price** | **Works, as at every Blend pool.** It buys no loan, and anybody can start the liquidation again | `a_false_high_price_ends_a_right_liquidation` |
 | **Feed and second source wrong together** | **Passes.** So does a second source that only repeats the feed, which the engine can't see. Then only the hourly ceiling is left | `a_slow_climb_that_fools_both_sources_meets_the_ceiling` |
 
+### The same false price, again and again
+
+At YieldBlox on 22 February 2026 the pool's own check refused the bad price once, then took it when it came again. Here the same February lie, 100 times the price, comes every round, with a complete history. After each round, 100 USTRY that are good for a $67 loan ask for $68:
+
+| Rounds in a row | Second source honest | Both lie, second source decides | Both lie, jump check alone |
+|---|---|---|---|
+| 1 to 10 | Refused | Not covered | Refused |
+| 11 to 19 | Refused | Not covered | Not covered |
+| 20, 95 minutes after the first | Refused | **Paid** | **Paid** |
+| up to 60 | Refused | | |
+
+Until the 20th the lowest price of the window is still a true one. Test: `the_same_false_price_n_times_in_a_row` in [`worst.rs`](../contracts/firebreak-door/src/test/worst.rs).
+
 ## Past the ceiling, with both sources wrong
 
 | What we tried | What happened | Test |
