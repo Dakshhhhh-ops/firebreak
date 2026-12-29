@@ -1,4 +1,4 @@
-//! The deployed lock's exact WASM on a copy of mainnet state, read-only, nothing sent.
+//! The exact WASM of the earlier lock and of lock v3 on a copy of mainnet state, read-only, nothing sent.
 //!
 //!     stellar snapshot create --address <Fixed v2.1 and what it reads> ... --out mainnet.json
 //!     MAINNET_COPY=mainnet.json cargo test -p firebreak-replay-lab --test mainnet_copy -- --nocapture
@@ -14,9 +14,24 @@
 //! - after two true rounds the same honest loan goes through again;
 //! - a real 20% rise of XLM that the second source confirms doesn't stop the honest loan.
 //!
+//! All of it runs twice, each on a fresh ledger from the same copy: with the earlier lock above and with
+//! lock v3, deployments/wasm/firebreak_door_v3.wasm (SHA-256 5b65c0b3, deployments/testnet-lock-v3.json). Both must pass.
+//! Then the cases that v3 was made for, as in contracts/firebreak-door/src/test/worst.rs and blend.rs:
+//! - collateral that leaves while a debt stays: an honest withdrawal passes, and one that only a false price on
+//!   both sources would cover is refused by the worst-price rule;
+//! - a liquidation fill alone at a real fall that the second source confirms passes.
+//!
+//! Fixed v2.1's admin can only set the status, so here the lock stands behind the switch, and two answers are the
+//! switch's known limit (docs/SWITCH.md, "What the switch leaves open"), pinned as they are: a withdrawal at a false
+//! price on Reflector alone is let out, and a fill alone at a false fall on Reflector alone is let through.
+//! A pool whose admin has every right doesn't need the switch; there the lock refuses both (worst.rs, blend.rs).
+//!
+//! The copy has no account that we may use for these, so the borrowers and the liquidators are made-up accounts
+//! inside the test ledger, with small amounts. Those cases are asserted for v3 and only printed for the earlier lock.
+//!
 //! The borrower and the lock are made up, every signature is simulated, and nothing goes to any network.
 //! The pool doesn't use the lock. Without MAINNET_COPY the test says so and passes, so `cargo test` stays offline.
-use firebreak_fixtures::{pool, BORROW, SUPPLY_COLLATERAL, UNIT};
+use firebreak_fixtures::{pool, BORROW, SUPPLY_COLLATERAL, UNIT, WITHDRAW_COLLATERAL};
 use serde_json::Value;
 use soroban_sdk::{
     map,
@@ -24,8 +39,8 @@ use soroban_sdk::{
     token::TokenClient,
     vec,
     xdr::{ContractId, Hash, ScAddress},
-    Address, Bytes, BytesN, Env, IntoVal, Map, String as Text, Symbol, TryIntoVal, Val,
-    Vec as SVec, U256,
+    Address, Bytes, BytesN, ConversionError, Env, IntoVal, InvokeError, Map, String as Text,
+    Symbol, TryIntoVal, Val, Vec as SVec, U256,
 };
 use std::cell::Cell;
 use thin_market_oracle::{Asset as Name, ThinMarketOracleClient as Feed};
@@ -37,6 +52,9 @@ mod engine {
 mod door {
     soroban_sdk::contractimport!(file = "../../deployments/wasm/firebreak_door_worst_price.wasm");
 }
+/// Lock v3. Its interface is the earlier lock's and two more functions, so `door`'s client calls it.
+const V3: &[u8] = include_bytes!("../../../deployments/wasm/firebreak_door_v3.wasm");
+const FILL_LIQUIDATION: u32 = 6;
 #[allow(clippy::too_many_arguments)] // generated
 mod switch {
     soroban_sdk::contractimport!(file = "../../deployments/wasm/firebreak_switch.wasm");
@@ -209,36 +227,79 @@ fn policy(e: &Env, p: &Value) -> engine::Policy {
     }
 }
 
-fn answer(r: Result<Result<door::Outcome, impl std::fmt::Debug>, impl std::fmt::Debug>) -> String {
+type Tried = Result<Result<door::Outcome, ConversionError>, Result<door::Error, InvokeError>>;
+
+fn answer(r: Tried) -> String {
     match r {
         Ok(Ok(door::Outcome::Done)) => "done".into(),
         Ok(Ok(door::Outcome::Refused(_, why))) => format!("refused: {why:?}"),
+        // v3's worst-price rule, raised in the lock, so the call fails and nothing moves.
+        Err(Err(InvokeError::Contract(8))) => "refused: NotCovered (error 8)".into(),
         other => format!("{other:?}"),
     }
 }
 
+fn sha256(bytes: &[u8]) -> String {
+    let e = Env::default();
+    let sha = e.crypto().sha256(&Bytes::from_slice(&e, bytes));
+    sha.to_array().iter().map(|b| format!("{b:02x}")).collect()
+}
+
+/// One row of the table. `strict`: the answer must start with `want`.
+fn note(rows: &mut Vec<(String, String)>, case: &str, got: String, want: &str, strict: bool) {
+    println!("{case}: {got}");
+    if strict {
+        assert!(got.starts_with(want), "{case}: {got}, not {want}");
+    }
+    rows.push((case.into(), got));
+}
+
 #[test]
-fn deployed_lock_on_a_copy_of_mainnet_state() {
+fn both_locks_on_a_copy_of_mainnet_state() {
     let Ok(file) = std::env::var("MAINNET_COPY") else {
         println!("MAINNET_COPY is not set: no copy of mainnet state, nothing checked. See .github/workflows/mainnet-copy.yml");
         return;
     };
-    // The exact file of the deployed lock.
-    let record = eval("../deployments/testnet-worst-price.json");
-    let record = record["contracts"]["new_lock"]["wasm_sha256"]
-        .as_str()
-        .unwrap();
-    let plain = Env::default();
-    let sha = plain
-        .crypto()
-        .sha256(&Bytes::from_slice(&plain, door::WASM));
-    let sha: String = sha.to_array().iter().map(|b| format!("{b:02x}")).collect();
-    assert_eq!(
-        sha, record,
-        "deployments/wasm/firebreak_door_worst_price.wasm is not the deployed lock"
-    );
+    let locks: [(&str, &[u8], &str, bool); 2] = [
+        (
+            "earlier lock",
+            door::WASM,
+            "testnet-worst-price.json",
+            false,
+        ),
+        ("lock v3", V3, "testnet-lock-v3.json", true),
+    ];
+    let mut tables = Vec::new();
+    for (name, wasm, record, v3) in locks {
+        // The exact file of the lock on testnet.
+        let record = eval(&format!("../deployments/{record}"));
+        let want = record["contracts"]["new_lock"]["wasm_sha256"]
+            .as_str()
+            .unwrap();
+        assert_eq!(sha256(wasm), want, "{name}: not the file on testnet");
+        if v3 {
+            assert_eq!(
+                want,
+                "5b65c0b38cb6a8053bf00974edab5f1e328bf99f46bbb6b398cb31006fa39142"
+            );
+        }
+        println!("\n---- {name} ({}), on a fresh ledger", &want[..8]);
+        let (ledger, rows) = run(&file, wasm, v3);
+        tables.push((name, want[..8].to_string(), ledger, rows));
+    }
+    for (name, sha, ledger, rows) in tables {
+        println!("\n{name} ({sha}) on a copy of mainnet state at ledger {ledger}, read-only, nothing sent");
+        println!("| case | answer |\n|---|---|");
+        for (case, got) in rows {
+            println!("| {case} | {got} |");
+        }
+    }
+}
 
-    let mut e = Env::from_ledger_snapshot_file(&file);
+/// The lock with this code goes in on a fresh ledger from the copy, and every case runs.
+fn run(file: &str, wasm: &[u8], v3: bool) -> (u32, Vec<(String, String)>) {
+    let mut rows = Vec::new();
+    let mut e = Env::from_ledger_snapshot_file(file);
     e.set_config(NO_FILES);
     // The code of the copied contracts, if the copy lacks it: MAINNET_CODE holds one <sha256>.wasm for each, read from a public RPC.
     if let Ok(dir) = std::env::var("MAINNET_CODE") {
@@ -262,9 +323,9 @@ fn deployed_lock_on_a_copy_of_mainnet_state() {
     };
     let (real, round) = c.newest();
     let cfg = c.pool.get_config();
+    let ledger = e.ledger().sequence();
     println!(
-        "a copy of mainnet state, read-only, nothing sent: ledger {}, closed at {}, Fixed v2.1 status {}, Reflector's newest round {} s old, prices {real:?}",
-        e.ledger().sequence(),
+        "a copy of mainnet state, read-only, nothing sent: ledger {ledger}, closed at {}, Fixed v2.1 status {}, Reflector's newest round {} s old, prices {real:?}",
         e.ledger().timestamp(),
         cfg.status,
         e.ledger().timestamp().saturating_sub(round),
@@ -275,7 +336,7 @@ fn deployed_lock_on_a_copy_of_mainnet_state() {
     let owner = admin.get_owner().unwrap();
     let engine = e.register_at(&c.made_up(), engine::WASM, (&owner, c.made_up()));
     let switch = e.register_at(&c.made_up(), switch::WASM, (&owner, &c.pool.address, REST));
-    let lock = e.register_at(&c.made_up(), door::WASM, (&owner, &switch, &engine));
+    let lock = e.register_at(&c.made_up(), wasm, (&owner, &switch, &engine));
     let (engine, lock) = (
         engine::Client::new(&e, &engine),
         door::Client::new(&e, &lock),
@@ -292,14 +353,17 @@ fn deployed_lock_on_a_copy_of_mainnet_state() {
     lock.install();
     assert!(lock.installed());
 
-    let ask = |list: &[(u32, &str, i128)]| {
-        let list = list.iter().map(|(kind, asset, amount)| door::Request {
+    let submit = |who: &Address, list: &[(u32, Address, i128)]| {
+        let list = list.iter().map(|(kind, address, amount)| door::Request {
             request_type: *kind,
-            address: c.token(asset),
+            address: address.clone(),
             amount: *amount,
         });
-        let who = c.somebody();
-        answer(lock.try_submit(&who, &who, &who, &SVec::from_iter(&e, list)))
+        answer(lock.try_submit(who, who, who, &SVec::from_iter(&e, list)))
+    };
+    let ask = |list: &[(u32, &str, i128)]| {
+        let list: Vec<_> = list.iter().map(|(k, a, n)| (*k, c.token(a), *n)).collect();
+        submit(&c.somebody(), &list)
     };
     // 10,000 XLM as collateral, 100 USDC borrowed; or the other way round.
     let honest = |collateral: &str| {
@@ -321,8 +385,13 @@ fn deployed_lock_on_a_copy_of_mainnet_state() {
     };
 
     let first = honest("XLM");
-    println!("honest loan at the real prices of the copy: {first}");
-    assert_eq!(first, "done", "an honest loan at real prices did not pass");
+    note(
+        &mut rows,
+        "honest loan at the real prices",
+        first,
+        "done",
+        true,
+    );
 
     for asset in ["XLM", "USDC"] {
         // Reflector shows the asset 20% too high; RedStone stays at the real price.
@@ -334,17 +403,19 @@ fn deployed_lock_on_a_copy_of_mainnet_state() {
         // What the false price would let somebody borrow, a little under the pool's own limit.
         let takes = brings * shown[place(asset)] / real[place(other)] * 70 / 100;
         let lie = ask(&[(SUPPLY_COLLATERAL, asset, brings), (BORROW, other, takes)]);
-        println!("false {asset} price, 20% too high, the second source not moved: {lie}");
-        assert!(
-            lie.starts_with("refused"),
-            "a false {asset} price was not refused: {lie}"
-        );
+        let case = format!("loan at a false {asset} price, 20% too high, second source real");
+        note(&mut rows, &case, lie, "refused", true);
         // Two true rounds, and the honest loan passes again.
         c.next(real, real);
         c.next(real, real);
         let again = honest(asset);
-        println!("honest loan after two true rounds: {again}");
-        assert_eq!(again, "done");
+        note(
+            &mut rows,
+            "honest loan after two true rounds",
+            again,
+            "done",
+            true,
+        );
     }
 
     // XLM really rises by 20%, and the second source says so too: the honest loan isn't stopped.
@@ -352,6 +423,103 @@ fn deployed_lock_on_a_copy_of_mainnet_state() {
     moved[0] = real[0] * 120 / 100;
     c.next(moved, moved);
     let confirmed = honest("XLM");
-    println!("XLM 20% higher, confirmed by the second source, honest loan: {confirmed}");
-    assert_eq!(confirmed, "done");
+    let case = "honest loan after a real 20% XLM rise the second source confirms";
+    note(&mut rows, case, confirmed, "done", true);
+
+    // ---- The cases lock v3 was made for: asserted for v3, printed for the earlier lock.
+    // The copy holds no account of ours, so the borrowers and the liquidators below are made up
+    // inside the test ledger, with small amounts. 21 true rounds first, so the false rounds above
+    // are out of the window that the worst-price rule reads.
+    for _ in 0..21 {
+        c.next(real, real);
+    }
+    let (x, u) = (place("XLM"), place("USDC"));
+    let (xlm, usdc) = (c.token("XLM"), c.token("USDC"));
+    let (rx, ru) = (
+        c.pool.get_reserve(&xlm).config,
+        c.pool.get_reserve(&usdc).config,
+    );
+    let (cf, lf) = (rx.c_factor as i128, ru.l_factor as i128);
+    // What `tokens` of XLM as collateral let somebody owe in USDC at the real prices, by Blend's factors.
+    let limit = |tokens: i128| tokens * real[x] / real[u] * cf / 10_000_000 * lf / 10_000_000;
+    let borrower = |share: i128| {
+        let who = c.somebody();
+        let coll = 10_000 * UNIT;
+        let list = [
+            (SUPPLY_COLLATERAL, xlm.clone(), coll),
+            (BORROW, usdc.clone(), limit(coll) * share / 100),
+        ];
+        assert_eq!(submit(&who, &list), "done", "a borrower at {share}%");
+        who
+    };
+    // A liquidator with USDC as collateral, so the debt it takes over is covered.
+    let liquidator = || {
+        let who = c.somebody();
+        let list = [(SUPPLY_COLLATERAL, usdc.clone(), 2 * limit(10_000 * UNIT))];
+        assert_eq!(submit(&who, &list), "done", "a liquidator");
+        who
+    };
+    let (out, first, second) = (borrower(50), borrower(90), borrower(90));
+    let (fills_first, fills_second) = (liquidator(), liquidator());
+    let positions = |who: &Address| c.pool.get_positions(who);
+
+    // Collateral that leaves while a debt stays.
+    let honest_out = submit(&out, &[(WITHDRAW_COLLATERAL, xlm.clone(), 1_000 * UNIT)]);
+    let case = "honest withdrawal of collateral by an account with debt";
+    note(&mut rows, case, honest_out, "done", v3);
+    let mut shown = real;
+    shown[x] = real[x] * 120 / 100;
+    c.next(shown, real);
+    let lie = submit(&out, &[(WITHDRAW_COLLATERAL, xlm.clone(), 1_000 * UNIT)]);
+    // Fixed v2.1's admin can only set the status, so the lock stands behind the switch, and no status stops
+    // collateral that leaves: the known limit in docs/SWITCH.md, "What the switch leaves open". Pinned here.
+    let case = "withdrawal by an account with debt at a false XLM price, 20% too high, second source real (behind the switch: let out, a known limit)";
+    note(&mut rows, case, lie, "done", v3);
+    c.next(real, real);
+    c.next(real, real);
+    // Both sources say 20% too high: the pool would let out what only that price covers.
+    c.next(shown, shown);
+    let p = positions(&out);
+    let (rate, d_rate) = (
+        c.pool.get_reserve(&xlm).data.b_rate,
+        c.pool.get_reserve(&usdc).data.d_rate,
+    );
+    let held = p.collateral.get(rx.index).unwrap() * rate / 1_000_000_000_000;
+    let owed = p.liabilities.get(ru.index).unwrap() * d_rate / 1_000_000_000_000 + 1;
+    // The XLM that covers the debt at the real price; 90% of it is covered only at the false one.
+    let needed = owed * real[u] / real[x] * 10_000_000 / cf * 10_000_000 / lf;
+    let take = held - needed * 9 / 10;
+    let lie = submit(&out, &[(WITHDRAW_COLLATERAL, xlm.clone(), take)]);
+    let case =
+        "withdrawal by an account with debt that only a false XLM price on both sources covers";
+    note(&mut rows, case, lie, "refused", v3);
+    c.next(real, real);
+    c.next(real, real);
+
+    // A liquidation, and the fill alone, 200 ledgers later, when the whole lot is on offer.
+    let fill = |user: &Address, by: &Address| {
+        let (bid, lot) = (vec![&e, usdc.clone()], vec![&e, xlm.clone()]);
+        let made = (1..=100u32)
+            .rev()
+            .find(|pct| matches!(c.pool.try_new_auction(&0, user, &bid, &lot, pct), Ok(Ok(_))));
+        assert!(made.is_some(), "the pool started no liquidation");
+        e.ledger().with_mut(|l| l.sequence_number += 200);
+        submit(by, &[(FILL_LIQUIDATION, user.clone(), 100)])
+    };
+    // Reflector says XLM fell by 20%, the second source doesn't.
+    let mut fell = real;
+    fell[x] = real[x] * 80 / 100;
+    c.next(fell, real);
+    let lie = fill(&second, &fills_second);
+    // The same limit: on ice, Blend lets fills through, so the lock's refusal doesn't hold them. Pinned here.
+    let case = "liquidation fill alone at a false 20% XLM fall, second source real (behind the switch: let through, a known limit)";
+    note(&mut rows, case, lie, "done", v3);
+    c.next(real, real);
+    c.next(real, real);
+    // XLM really falls by 20%, and the second source says so too.
+    c.next(fell, fell);
+    let real_fill = fill(&first, &fills_first);
+    let case = "liquidation fill alone at a real 20% XLM fall the second source confirms";
+    note(&mut rows, case, real_fill, "done", v3);
+    (ledger, rows)
 }
