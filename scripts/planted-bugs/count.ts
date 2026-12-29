@@ -168,7 +168,9 @@ export function addUp(texts: string[], reasons: Reason[], proofs: string[] = [])
             used.add(why);
             row.same++;
             explained.push({ mistake: l.mistake, reason: why.reason });
-            if (Object.entries(proof[0].source).some(([f, hash]) => source[f] !== hash)) wrong.push(`${name}: the proof is about other code: ${l.mistake}`);
+            // All parts of this count together, not only those that were read before this one.
+            const counted = Object.assign({}, ...own.map(([h]) => h.source));
+            if (Object.entries(proof[0].source).some(([f, hash]) => counted[f] !== hash)) wrong.push(`${name}: the proof is about other code: ${l.mistake}`);
           } else {
             row.missed++;
             nobody.push(l.mistake);
@@ -201,7 +203,7 @@ function tables(targets: ReturnType<typeof addUp>['targets']): string {
     const total = rows.reduce((sum, [, r]) => Object.fromEntries(Object.keys(sum).map((k) => [k, sum[k as keyof Row] + r[k as keyof Row]])) as unknown as Row,
       { planted: 0, noticed: 0, hung: 0, same: 0, not_in_this_build: 0, did_not_compile: 0, missed: 0 });
     return `| | Generated | Did not compile | Noticed | Hung | Missed | Same | Not in this build | Score |\n|---|---|---|---|---|---|---|---|---|\n${
-      rows.map(([name, r]) => `| ${name} | ${cells(r)} |\n`).join('')}| All of these | ${cells(total)} |\n`;
+      rows.map(([name, r]) => `| ${name} | ${cells(r)} |\n`).join('')}| ${names.includes('door') && names.includes('door-worst-price') ? 'All rows added up, so the code that both builds of the lock share twice' : 'All of these'} | ${cells(total)} |\n`;
   };
   const same = Object.entries(targets).flatMap(([name, t]) => t.explained.map((x) => {
     const proof = `same-${name}`, cases = runs.find((r) => r.target === proof)?.cases;

@@ -3,10 +3,10 @@
   "planted": 143,
   "noticed": 137,
   "hung": 0,
-  "same": 0,
+  "same": 3,
   "not_in_this_build": 0,
   "did_not_compile": 3,
-  "missed": 3,
+  "missed": 0,
   "tests": 30,
   "source": {
    "contracts/firebreak-core/src/decide.rs": "d374b16ebdb5df9e591ba2a2018eb11f4cc519f80bab825ef39722b5aecd525b",
@@ -17,12 +17,120 @@
    "1bf5ff9dd501f2e581d73aeabee0bf2bd04604b8"
   ],
   "tool": "cargo-mutants 27.1.0",
+  "explained": [
+   {
+    "mistake": "contracts/firebreak-core/src/decide.rs:173:34: replace < with <= in decide",
+    "reason": "If two second prices are equally far away, it writes down the same distance again."
+   },
+   {
+    "mistake": "contracts/firebreak-core/src/decide.rs:180:20: replace > with >= in decide",
+    "reason": "Differs only without any second price. Then there is no middle one to take, and the middle of the rounds stays, as before."
+   },
+   {
+    "mistake": "contracts/firebreak-core/src/decide.rs:185:32: replace > with >= in decide",
+    "reason": "Differs only without any second price. Then the distance is still 0, and 0 is above no limit."
+   }
+  ],
+  "nobody_noticed": []
+ },
+ "door": {
+  "planted": 213,
+  "noticed": 156,
+  "hung": 0,
+  "same": 0,
+  "not_in_this_build": 47,
+  "did_not_compile": 10,
+  "missed": 0,
+  "tests": 91,
+  "source": {
+   "contracts/firebreak-door/src/lib.rs": "c1ee2ffbfd2dd356d503bf491d99dff84fbe47083ccae4801fb1bc68ab19ff8d"
+  },
+  "commits": [
+   "3544a9d4586eb2aa81a1ed93484d74f0379184d0"
+  ],
+  "tool": "cargo-mutants 27.1.0",
   "explained": [],
-  "nobody_noticed": [
-   "contracts/firebreak-core/src/decide.rs:173:34: replace < with <= in decide",
-   "contracts/firebreak-core/src/decide.rs:180:20: replace > with >= in decide",
-   "contracts/firebreak-core/src/decide.rs:185:32: replace > with >= in decide"
-  ]
+  "nobody_noticed": []
+ },
+ "door-worst-price": {
+  "planted": 213,
+  "noticed": 202,
+  "hung": 0,
+  "same": 1,
+  "not_in_this_build": 0,
+  "did_not_compile": 10,
+  "missed": 0,
+  "tests": 117,
+  "source": {
+   "contracts/firebreak-door/src/lib.rs": "c1ee2ffbfd2dd356d503bf491d99dff84fbe47083ccae4801fb1bc68ab19ff8d"
+  },
+  "commits": [
+   "3544a9d4586eb2aa81a1ed93484d74f0379184d0"
+  ],
+  "tool": "cargo-mutants 27.1.0",
+  "explained": [
+   {
+    "mistake": "contracts/firebreak-door/src/lib.rs:535:28: replace > with >= in covered",
+    "reason": "Differs only if the amount is 0, and 0 times the low or the high price is 0."
+   }
+  ],
+  "nobody_noticed": []
+ },
+ "guardian": {
+  "planted": 87,
+  "noticed": 81,
+  "hung": 0,
+  "same": 0,
+  "not_in_this_build": 0,
+  "did_not_compile": 6,
+  "missed": 0,
+  "tests": 43,
+  "source": {
+   "contracts/firebreak-guardian/src/lib.rs": "fea9f3ee181a6da164e751b8a775e3ccaef423d914d2f44f2c2a12651e3acf67"
+  },
+  "commits": [
+   "3544a9d4586eb2aa81a1ed93484d74f0379184d0"
+  ],
+  "tool": "cargo-mutants 27.1.0",
+  "explained": [],
+  "nobody_noticed": []
+ },
+ "policy": {
+  "planted": 199,
+  "noticed": 167,
+  "hung": 0,
+  "same": 4,
+  "not_in_this_build": 0,
+  "did_not_compile": 28,
+  "missed": 0,
+  "tests": 64,
+  "source": {
+   "contracts/firebreak-policy/src/lib.rs": "4cb89e721a5836fa0c0598c5d87a84f1eea4d0b38111f6c412d19c5e774df7df",
+   "contracts/firebreak-policy/src/evidence.rs": "0af3f9053bb3fa16e927b945008db562f817abbcaec07570279ebb2f2aac2458"
+  },
+  "commits": [
+   "3544a9d4586eb2aa81a1ed93484d74f0379184d0"
+  ],
+  "tool": "cargo-mutants 27.1.0",
+  "explained": [
+   {
+    "mistake": "contracts/firebreak-policy/src/lib.rs:120:26: replace > with >= in valid",
+    "reason": "Differs only for a limit of 0. The last line of the same check refuses that too: the band must be at least 1 and at most the limit."
+   },
+   {
+    "mistake": "contracts/firebreak-policy/src/evidence.rs:27:51: replace + with *",
+    "reason": "Only makes the space for the evidence larger. Just the part that was written is hashed, so the answer stays the same."
+   },
+   {
+    "mistake": "contracts/firebreak-policy/src/evidence.rs:27:47: replace + with *",
+    "reason": "Only makes the space for the evidence larger. Just the part that was written is hashed, so the answer stays the same."
+   },
+   {
+    "mistake": "contracts/firebreak-policy/src/evidence.rs:27:29: replace + with *",
+    "reason": "Only makes the space for the evidence larger. Just the part that was written is hashed, so the answer stays the same."
+   }
+  ],
+  "nobody_noticed": []
  },
  "switch": {
   "planted": 59,
