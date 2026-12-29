@@ -5,7 +5,8 @@
 //!
 //! .github/workflows/mainnet-copy.yml makes the copy from Stellar's public history archive and runs this.
 //! The copy holds the real entries of Fixed v2.1, its status admin, Reflector's feed, the second price sources
-//! and the tokens, all from one ledger. On it, in a test ledger of the SDK, the lock goes in as docs/DOOR.md says,
+//! and the tokens, all from one ledger. The CLI leaves the contracts' code out, so the job reads it by its hash from a
+//! public RPC (read-only) and checks the hash; MAINNET_CODE names that folder. On it, in a test ledger of the SDK, the lock goes in as docs/DOOR.md says,
 //! with deployments/wasm/firebreak_door_worst_price.wasm (SHA-256 3e0ff529, the lock deployed on testnet:
 //! deployments/testnet-worst-price.json), firebreak_policy.wasm and firebreak_switch.wasm. Then:
 //! - an honest loan at the copied real prices goes through;
@@ -238,6 +239,14 @@ fn deployed_lock_on_a_copy_of_mainnet_state() {
 
     let mut e = Env::from_ledger_snapshot_file(&file);
     e.set_config(NO_FILES);
+    // The code of the copied contracts, if the copy lacks it: MAINNET_CODE holds one <sha256>.wasm for each, read from a public RPC.
+    if let Ok(dir) = std::env::var("MAINNET_CODE") {
+        for file in std::fs::read_dir(dir).unwrap() {
+            let wasm = std::fs::read(file.unwrap().path()).unwrap();
+            e.deployer()
+                .upload_contract_wasm(Bytes::from_slice(&e, &wasm));
+        }
+    }
     e.mock_all_auths();
     e.cost_estimate().budget().reset_unlimited();
     let fixed = eval("rehearsal/fixed-v2.1.json");
