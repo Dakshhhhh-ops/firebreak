@@ -8,11 +8,11 @@ npx https://firebreak-stellar.vercel.app/firebreak-price-0.1.0.tgz XLM
 
 Give it token contract addresses (`C...`) or names such as `XLM`, `USDC`, `EURC`, `BTC` or `EUR`. It needs Node 22 or newer. It reads Reflector's last prices and, if there is one, RedStone's price of the same token, from public Stellar servers. Nothing is sent to us.
 
-| It ends with | Meaning |
-|---|---|
-| 0 | Our check would let every price through now |
-| 1 | At least one price jumped, or two sources disagree about it. Our check would refuse it |
-| 2 | No such price, but one could not be judged or read, or the command was wrong. Our check refuses then too, so don't pay out |
+| It ends with | Meaning                                                                                                                    |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| 0            | Our check would let every price through now                                                                                |
+| 1            | At least one price jumped, or two sources disagree about it. Our check would refuse it                                     |
+| 2            | No such price, but one could not be judged or read, or the command was wrong. Our check refuses then too, so don't pay out |
 
 So a script can stop before it pays:
 

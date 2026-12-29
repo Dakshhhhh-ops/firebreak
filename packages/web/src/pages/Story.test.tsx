@@ -56,7 +56,9 @@ test("the start page is about the present lock: what it is, its buttons, what is
   expect(order).toEqual([...order].sort((a, b) => a - b));
   expect(order[0]).toBeGreaterThan(0);
   for (const x of ["earlier", "archive", "door"]) expect(html).toContain(`href="#/${x}"`);
-  expect(text).not.toMatch(/old lock|new lock|first version|emergency stop|\bdoor\b|switch|guardian|policy|memory feed|census|candidate/i);
+  expect(text).not.toMatch(
+    /old lock|new lock|first version|emergency stop|\bdoor\b|switch|guardian|policy|memory feed|census|candidate/i,
+  );
   const stop = plain(renderToStaticMarkup(<Stop arg="" />));
   for (const x of [
     "The emergency stop, for pools that want no lock",
