@@ -1,0 +1,201 @@
+{
+ "february": {
+  "first_refused_round": {
+   "ledger": 61340315,
+   "published": "2026-02-22 00:15:00",
+   "tx": "56466ad66cd5c49a251b9f1c7c0cf6b1b2f62d121b58ff856e2b43673b22be51"
+  },
+  "open_again_round": {
+   "ledger": 61340418,
+   "published": "2026-02-22 00:25:00"
+  },
+  "loans": [
+   {
+    "ledger": 61340371,
+    "asset": "USDC",
+    "tx": "01c2ba7553c2e22d64adca8849a30f296c76fcd91f49a2eca383113d7d307b8b",
+    "closed": "2026-02-22 00:20:50",
+    "round_ledger": 61340367,
+    "round_tx": "a37492555ca2d6c9803718665dba28b2f72a4236277c8dfcb36bf508880d96b3",
+    "ustry": {
+     "price": 106.73728301028136,
+     "median": 1.0574267012665,
+     "off_pct": 9994.05,
+     "tripped": true
+    },
+    "answer": "refused"
+   },
+   {
+    "ledger": 61340384,
+    "asset": "USDC",
+    "tx": "ae721cacee382bdecac8d2c47286ecd42cb4711f658bb2aec7cba60dc64a31ff",
+    "closed": "2026-02-22 00:22:09",
+    "round_ledger": 61340367,
+    "round_tx": "a37492555ca2d6c9803718665dba28b2f72a4236277c8dfcb36bf508880d96b3",
+    "ustry": {
+     "price": 106.73728301028136,
+     "median": 1.0574267012665,
+     "off_pct": 9994.05,
+     "tripped": true
+    },
+    "answer": "refused"
+   },
+   {
+    "ledger": 61340408,
+    "asset": "XLM",
+    "tx": "3e81a3f7b6e17cc22d0a1f33e9dcf90e5664b125b9e61f108b8d2f082f2d4657",
+    "closed": "2026-02-22 00:24:27",
+    "round_ledger": 61340367,
+    "round_tx": "a37492555ca2d6c9803718665dba28b2f72a4236277c8dfcb36bf508880d96b3",
+    "ustry": {
+     "price": 106.73728301028136,
+     "median": 1.0574267012665,
+     "off_pct": 9994.05,
+     "tripped": true
+    },
+    "answer": "refused"
+   }
+  ],
+  "borrowed_usd": 10871337
+ },
+ "every_day": {
+  "from": "2026-02-21",
+  "until": "2026-12-29",
+  "days": 312,
+  "until_round": "2026-12-29 07:15:00",
+  "no_fresh_price": {
+   "hours": 14.18,
+   "share_pct": 0.19,
+   "longest_minutes": 35.7,
+   "longest_from": "2026-11-09 21:05:00"
+  },
+  "rule": {
+   "by_asset": {
+    "XLM": {
+     "rounds": 88958,
+     "refused": 11,
+     "unjudged": 0
+    },
+    "USDC": {
+     "rounds": 88958,
+     "refused": 0,
+     "unjudged": 0
+    },
+    "EURC": {
+     "rounds": 88958,
+     "refused": 0,
+     "unjudged": 0
+    }
+   },
+   "days_with_a_refusal": [
+    "2026-05-29",
+    "2026-08-22",
+    "2026-09-28",
+    "2026-12-04"
+   ],
+   "days_with_unjudged": 0,
+   "refusals": [
+    {
+     "at": "2026-05-29 19:45:00",
+     "asset": "XLM",
+     "off_pct": 7.66,
+     "median": 0.21856825158996,
+     "price": 0.23532204958935
+    },
+    {
+     "at": "2026-05-29 20:00:00",
+     "asset": "XLM",
+     "off_pct": 9.9,
+     "median": 0.21936919084932,
+     "price": 0.24109381936702
+    },
+    {
+     "at": "2026-05-29 20:05:00",
+     "asset": "XLM",
+     "off_pct": 7.72,
+     "median": 0.2195497750185,
+     "price": 0.23651165918926
+    },
+    {
+     "at": "2026-05-29 20:15:00",
+     "asset": "XLM",
+     "off_pct": 7.73,
+     "median": 0.21997323873472,
+     "price": 0.23699383494313
+    },
+    {
+     "at": "2026-08-22 05:15:00",
+     "asset": "XLM",
+     "off_pct": 8.29,
+     "median": 0.21547428676268,
+     "price": 0.19759804952429
+    },
+    {
+     "at": "2026-08-22 05:20:00",
+     "asset": "XLM",
+     "off_pct": 7.57,
+     "median": 0.21547428676268,
+     "price": 0.19914250663446
+    },
+    {
+     "at": "2026-08-22 05:25:00",
+     "asset": "XLM",
+     "off_pct": 7.74,
+     "median": 0.21547428676268,
+     "price": 0.19878091670288
+    },
+    {
+     "at": "2026-09-28 12:50:00",
+     "asset": "XLM",
+     "off_pct": 7.88,
+     "median": 0.21312429065471,
+     "price": 0.22992883098743
+    },
+    {
+     "at": "2026-12-04 23:10:00",
+     "asset": "XLM",
+     "off_pct": 8.83,
+     "median": 0.10987311652014,
+     "price": 0.10016306993009
+    },
+    {
+     "at": "2026-12-04 23:15:00",
+     "asset": "XLM",
+     "off_pct": 9.66,
+     "median": 0.1098312889144,
+     "price": 0.09921739456202
+    },
+    {
+     "at": "2026-12-04 23:20:00",
+     "asset": "XLM",
+     "off_pct": 8.32,
+     "median": 0.10972541416116,
+     "price": 0.10059499655542
+    }
+   ]
+  },
+  "lock": {
+   "from": "2026-09-22",
+   "until_round": "2026-12-27 13:35:00",
+   "by_asset": {
+    "XLM": {
+     "rounds": 27658,
+     "refused": 0,
+     "unjudged": 47
+    },
+    "USDC": {
+     "rounds": 27658,
+     "refused": 0,
+     "unjudged": 6
+    },
+    "EURC": {
+     "rounds": 27658,
+     "refused": 0,
+     "unjudged": 6
+    }
+   },
+   "days_with_a_refusal": [],
+   "days_with_unjudged": 9
+  }
+ }
+}
