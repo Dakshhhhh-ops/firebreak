@@ -7,8 +7,10 @@
 One press on our page, on Stellar's test network, 28 Dec 2026, at the earlier lock, which has the same rule for loans. Waiting sped up 8 times.
 
 <!-- top:start (scripts/proof-table.ts) -->
-Every price source lied, at two equal test pools in the same second: the pool that only compares its two sources [paid](https://stellar.expert/explorer/testnet/tx/7139586def1cd33dc9b9e6991872ff6e423422fae18d3cbbf07139ba12bc6841), the pool with lock v3 [refused](https://stellar.expert/explorer/testnet/tx/9fe30926188dca037cbe87bdf2382873708066a37224ad992839eb2ce94ed14e). A failed transaction here is the lock refusing (error #8); nothing moved.
+Every price source lied, at two equal test pools in the same second: the pool that only compares its two sources [paid](https://stellar.expert/explorer/testnet/tx/7139586def1cd33dc9b9e6991872ff6e423422fae18d3cbbf07139ba12bc6841), the pool with lock v3 [refused](https://stellar.expert/explorer/testnet/tx/9fe30926188dca037cbe87bdf2382873708066a37224ad992839eb2ce94ed14e). v3 refuses in two ways: a loan that the worst-price rule can't cover fails with error #8 and nothing moves, as here; a price that the check calls abnormal is refused inside a successful transaction that returns `Refused` (`Abnormal`) and lends nothing.
 <!-- top:end -->
+
+**Reflector's real feed, with lock v3 in front:** a new test pool on Blend's code reads Reflector's real test-network feed, and so does the lock as its first source. An honest loan was [paid](https://stellar.expert/explorer/testnet/tx/95fdb60ade9f2f7c63f7a4c9f7fb6538b28aad11045bfc59815e2c75be143dad), the loan at our false second price was [refused](https://stellar.expert/explorer/testnet/tx/319e4f112d3af6e9f0b81e09f67cc1eb2b2fba0e6adca2816487f9bb7e166a90) (`Abnormal`, a successful transaction that lends nothing), and the next honest one was [paid](https://stellar.expert/explorer/testnet/tx/82cb5755587e4c3f5816ecea8206bc15ae08ade90ccadc0ce38d2427fe182718) ([record](deployments/testnet-reflector-lock-v3.json)).
 
 
 **The first command, on real mainnet data, read-only:**

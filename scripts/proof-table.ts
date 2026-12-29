@@ -428,7 +428,7 @@ function fill(text: string, name: string, lines: string[]): string {
 const topBlock = () => {
   const p = v3Pair();
   return [
-    `Every price source lied, at two equal test pools in the same second: the pool that only compares its two sources [paid](${p.paid}), the pool with lock v3 [refused](${p.failed}). A failed transaction here is the lock refusing (error #8); nothing moved.`,
+    `Every price source lied, at two equal test pools in the same second: the pool that only compares its two sources [paid](${p.paid}), the pool with lock v3 [refused](${p.failed}). v3 refuses in two ways: a loan that the worst-price rule can't cover fails with error #8 and nothing moves, as here; a price that the check calls abnormal is refused inside a successful transaction that returns \`Refused\` (\`Abnormal\`) and lends nothing.`,
   ];
 };
 /** Which build is deployed, below the proof in README.md, so the first screen keeps one line of proof. */
