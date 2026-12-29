@@ -17,6 +17,7 @@ import { asPair } from "../lib/door";
 import { count, dateTime } from "../lib/format";
 import { REPO } from "../lib/numbers";
 import { Big, Table } from "../ui";
+import { yours } from "../lib/rob";
 import { dollars, inDollars, LIES } from "./Rob";
 
 const pair = asPair(visitorsJson),
@@ -87,7 +88,7 @@ export function WallOfThieves({ tries, again }: { tries: number; again: () => vo
     <section ref={at} className="score wall" aria-labelledby="wall">
       <h2 id="wall">Wall of thieves</h2>
       {w ? (
-        <Thieves w={w} again={again} />
+        <Thieves w={w} again={again} you={yours()} />
       ) : (
         <p className="muted">
           {failed ? "The list can't be read right now. Your own attempt still works." : "Reading the attempts so far…"}
@@ -115,12 +116,24 @@ const notCounted = (rest: Attempt[], emptied = "") => {
     : "";
 };
 
-export function Thieves({ w: { visitors: v, us, newest, made_at }, again }: { w: Wall; again: () => void }) {
+/** `you`: this tab's throwaway keys. Their attempts come first and are marked "you". */
+export function Thieves({
+  w: { visitors: v, us, newest, made_at },
+  again,
+  you = [],
+}: {
+  w: Wall;
+  again: () => void;
+  you?: string[];
+}) {
   const came = v.attempts + v.incomplete > 0,
     href = `${REPO}/tree/wall-of-thieves`,
     theirs = newest.filter((a) => !a.by_us),
     mine = newest.filter((a) => a.by_us),
-    rows = (came ? theirs : mine).slice(0, SHOWN);
+    // The list keeps only the first and last four letters of a key.
+    short = you.map((k) => `${k.slice(0, 4)}…${k.slice(-4)}`),
+    isYou = (a: Attempt) => [a.open?.who, a.locked?.who].some((k) => !!k && short.includes(k)),
+    rows = [...newest.filter(isYou), ...(came ? theirs : mine).filter((a) => !isYou(a))].slice(0, SHOWN);
   const full = theirs.filter((a) => a.complete),
     ours = mine.filter((a) => a.complete),
     locked = took(full, "locked");
@@ -165,7 +178,7 @@ export function Thieves({ w: { visitors: v, us, newest, made_at }, again }: { w:
         </thead>
         <tbody>
           {rows.map((a) => (
-            <Row key={(a.open ?? a.locked)!.tx} a={a} />
+            <Row key={(a.open ?? a.locked)!.tx} a={a} you={isYou(a)} />
           ))}
         </tbody>
       </Table>
@@ -184,9 +197,12 @@ export function Thieves({ w: { visitors: v, us, newest, made_at }, again }: { w:
   );
 }
 
-const Row = ({ a }: { a: Attempt }) => (
-  <tr>
-    <td className="lead">{dateTime(Date.parse(a.at) / 1000)}</td>
+const Row = ({ a, you }: { a: Attempt; you: boolean }) => (
+  <tr className={you ? "you" : undefined}>
+    <td className="lead">
+      {dateTime(Date.parse(a.at) / 1000)}
+      {you && <strong> (you)</strong>}
+    </td>
     <td data-l="The lie">{a.lie ? LIES[a.lie][0] : "Not known"}</td>
     <td data-l="Without a lock">
       <Ending side={a.open} pool="without a lock" />

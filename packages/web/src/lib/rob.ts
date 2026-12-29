@@ -26,6 +26,8 @@ export interface Loan {
   hash: string | null;
   verdict: Verdict;
   got: number;
+  /** What the network answered, word for word from `answerOf`: "Done", "Refused: <reason>", "contract #<n>" for a failed transaction (or one the dry run stopped), or "failed". */
+  answer?: string;
   /** The steps of the big loan at our lock. Null if the server left them out. */ inside?: Inside | null;
 }
 type Both<T> = Partial<Record<Lock, T>>;
@@ -37,6 +39,8 @@ export interface Run {
   back?: string[];
   loans?: Both<Loan>;
   honest?: Both<Loan>;
+  /** The throwaway key that asked each pool for the big loan. */
+  keys?: Both<string>;
   /** XLM in each pool before the lie and after the loans. */
   before?: Both<number>;
   after?: Both<number>;
@@ -128,6 +132,29 @@ const MARK = markOf(
   isOurs(globalThis.navigator?.webdriver === true, globalThis.location?.search ?? "", storage()),
   crypto.getRandomValues(new Uint8Array(5)),
 );
+/** The visitor's keys, kept for this tab, so the wall of thieves can mark their rows "you" also after a reload. */
+const YOURS = "firebreak.keys";
+export function yours(store: Pick<Storage, "getItem"> | undefined = session()): string[] {
+  try {
+    return JSON.parse(store?.getItem(YOURS) ?? "[]") as string[];
+  } catch {
+    return [];
+  }
+}
+export function remember(keys: string[], store: Pick<Storage, "getItem" | "setItem"> | undefined = session()) {
+  try {
+    store?.setItem(YOURS, JSON.stringify([...new Set([...yours(store), ...keys])]));
+  } catch {
+    // shortcut: no storage (private mode), so no "you" mark after a reload; the receipt still shows the keys.
+  }
+}
+const session = () => {
+  try {
+    return globalThis.sessionStorage;
+  } catch {
+    return undefined;
+  }
+};
 /** Two things at the same time. Gives up only when both are over, because a key can't send a second transaction before its first has landed. */
 async function both<T>(job: (i: 0 | 1) => Promise<T>): Promise<[T, T]> {
   const jobs = [job(0), job(1)] as [Promise<T>, Promise<T>];
@@ -335,6 +362,7 @@ async function attempt(
         hash: r.hash,
         verdict: verdict(answer, got),
         got,
+        answer,
         ...(!honest && lock === "new" && r.hash && { inside: stepsOf(d, r.inner, got) }),
       };
     const lent = loan.verdict === "lent";
@@ -431,6 +459,8 @@ async function attempt(
   try {
     show({ stage: "money" });
     who = await Promise.all(roles().map((role) => throwawayKey(role)));
+    show({ keys: { present: who[0], new: who[1] } });
+    remember(who);
     // Together, so an unreachable network shows at once.
     await Promise.all([both(newest), funded().then(() => both((i) => security(who[i])))]);
     await turn();
