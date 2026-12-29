@@ -78,6 +78,20 @@ jobs:
           name: built-linux
           path: built-linux/*.wasm
           if-no-files-found: error
+      # Only after the bytes matched: tells stellar.expert which run and job built lock v3, from inside that run,
+      # with the fields of stellar-expert/soroban-build-workflow. It sends build details, nothing to the network.
+      - name: Ask stellar.expert to match lock v3 to this run
+        env:
+          REPOSITORY: ${{ github.server_url }}/${{ github.repository }}
+          COMMIT: ${{ github.sha }}
+          JOB: ${{ github.job }}
+          RUN: ${{ github.run_id }}
+        run: |
+          body=$(jq -nc --arg r "$REPOSITORY" --arg c "$COMMIT" --arg j "$JOB" --arg run "$RUN" \
+            '{repository: $r, commitHash: $c, jobId: $j, runId: $run, contractHash: "5b65c0b38cb6a8053bf00974edab5f1e328bf99f46bbb6b398cb31006fa39142", packageName: "firebreak-door"}')
+          echo "sent: $body"
+          echo "answer: $(curl -sS --max-time 20 -X POST https://api.stellar.expert/explorer/testnet/contract-validation/match \
+            -H 'Content-Type: application/json' -d "$body" -w ' (HTTP %{http_code})')"
 
   # GitHub signs a statement: this workflow built these files from this commit. Only after the bytes matched above.
   # A job of its own, so nothing that runs during the build can sign. How to check it: docs/OUTSIDE-CHECKS.md
@@ -101,3 +115,7 @@ jobs:
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: built/*.wasm
+      # Lock v3 alone as well: Stellar Lab reads only the first file of a signed statement.
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: built/firebreak_door_v3.wasm
