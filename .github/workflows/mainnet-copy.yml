@@ -47,6 +47,8 @@ jobs:
             hashes=$(printf '%s\n' $hashes $missing | sort -u); time copy
           fi
           ls -la "$RUNNER_TEMP/mainnet.json"; df -h /
+          echo "keys of contract code in the copy:"; jq -c '.ledger_entries[] | .[0] | select(tostring | test("code"; "i"))' "$RUNNER_TEMP/mainnet.json" | cut -c1-200 | head -20
+          echo "entries that name Reflector's code hash:"; jq -c '.ledger_entries[] | select(tostring | contains("25fc306065")) | [.[0], .[1][1]]' "$RUNNER_TEMP/mainnet.json" | cut -c1-300 | head
           jq '{ledger: .sequence_number, closed_at: .timestamp, entries: (.ledger_entries | length)}' "$RUNNER_TEMP/mainnet.json"
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
