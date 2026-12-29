@@ -2,10 +2,11 @@
 
 A robot of ours opens [the site](https://firebreak-stellar.vercel.app/#/rob) with a new browser, presses "Try to steal" with "Every source suddenly lies", and asks Stellar's test network what really happened. A run passes only if the pool without a lock paid, the pool with our lock refused, and both paid an honest loan after that. Test network, pretend money.
 
-**16 of 18 runs passed.** The others stay in the list, with the reason. After each of them the robot asks the two test servers that the attack needs by itself. Only if one of them is down it blames the test network. We start it about once an hour, but GitHub delays and skips runs.
+**17 of 19 runs passed.** The others stay in the list, with the reason. After each of them the robot asks the two test servers that the attack needs by itself. Only if one of them is down it blames the test network. We start it about once an hour, but GitHub delays and skips runs.
 
 | When, UTC | | Without a lock | With our lock | From the press to the result | |
 |---|---|---|---|---|---|
+| [2026-12-29 11:54](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52514969146) | passed | [loan](https://stellar.expert/explorer/testnet/tx/7f3e652c67b21b6330ff98129eb771c03dd0d92a21420ec659414c81651595a9) | [refused](https://stellar.expert/explorer/testnet/tx/d99623e2c3ee5209fa3ddca82db7f24e88d39d988bf66cedad3ee8d0a8d7cc73) | 28.9 s |  |
 | [2026-12-29 10:54](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52505159756) | passed | [loan](https://stellar.expert/explorer/testnet/tx/5df97eb5e47d9489ebce95b23b65d944756c0e1788a617629b569350949f9ff4) | [refused](https://stellar.expert/explorer/testnet/tx/3ce74abecaaf515da4b4a5ed48c26d908c82fed9f91e1854c902d22d26c5a940) | 30 s |  |
 | [2026-12-29 10:27](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52500564158) | no result, the robot broke down | no transaction | no transaction |  | the robot could not start or did not finish |
 | [2026-12-29 10:07](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52497439679) | passed | [loan](https://stellar.expert/explorer/testnet/tx/e557840a9826a54baa15b2722cf4572e11d1b079a4b38951c091635592563cef) | [refused](https://stellar.expert/explorer/testnet/tx/ddb2ffb930cc604b85a64f220ac246fd09fc64e2ee8cdf7f0aa62d6edce6dc91) | 31.5 s |  |
