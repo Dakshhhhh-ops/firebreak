@@ -362,7 +362,7 @@ function facts(): string[] {
     // The earlier lock's code on a copy of mainnet state: .github/workflows/mainnet-copy.yml, run 52501220335 prints the ledger.
     'ledger 66249727', '3e0ff529',
     // Lock v3's code on a copy of mainnet state, beside the earlier lock: the same workflow, run 52515280334 prints the ledger.
-    'ledger 66250751', '5b65c0b3',
+    'ledger 66250751', '5b65c0b3', 'CCQLTOYU4SFDXSCOEI7EHPMBRAY5NZRIIERUHCLP2JEYQNFUTNCPUE3Z',
     // docs/USERS.md: nobody outside the team uses it.
     '0 outside users',
     'Node 22.18', '15 s', '100 s', '40 more for the install', '2 to 3 minutes', '2 minutes there', '1 s', '2 s once built',
