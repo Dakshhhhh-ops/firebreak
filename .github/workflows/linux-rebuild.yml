@@ -1,0 +1,30 @@
+name: linux-rebuild
+# An outside verifier (sv.blocksmith.co) rebuilds a contract in a Linux image made from the versions written in it
+# (cliver 30.0.1, rsver 1.100.1) and compares the bytes. Here: does a Linux build of the lock give the deployed bytes?
+on:
+  push:
+    paths: [.github/workflows/linux-rebuild.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: stellar/stellar-cli@f2a7b74175c34585f3b30a1abf42a2d41cbcc390 # v30.0.1
+        with:
+          version: 30.0.1
+      - name: The current lock (testnet CCANNQ2T2MVGUECRWHTW5DVNBUA3MQVW27JS74OMSSHKXWIW2HIWQR6B), on Linux
+        run: |
+          stellar contract build --locked --package firebreak-door --out-dir built
+          sha256sum built/firebreak_door.wasm
+          echo "3e0ff529015fca53573815474d3d32b165a6ea1f4dc243ae728419adb7429926  built/firebreak_door.wasm" | sha256sum -c
+          cmp built/firebreak_door.wasm deployments/wasm/firebreak_door_worst_price.wasm
