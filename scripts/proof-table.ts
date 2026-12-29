@@ -134,15 +134,15 @@ function pairBlock(short: boolean): string[] {
   const p = worstPair(), t = lieTable(), chosen = `This is the first recorded round after we set both locks to want at least ${HISTORY} of the 19 earlier prices.`;
   if (!short) return [
     `On ${p.at}, two equal test pools got the same request in the same second: ${p.xlm} XLM (${p.usd}) for collateral worth ${p.worth}. Both price sources, which are ours, said ${p.bad} for a token worth ${p.normal}.`, '',
-    `- **The pool with only the first check [paid](${p.paid}),** because the two sources agreed.`,
+    `- **The pool that only compares its two sources [paid](${p.paid}),** because the two sources agreed.`,
     `- **The pool with our lock [refused](${p.failed})** with error 8, "not covered".`, '',
     `${p.later} seconds later, while the lie went on, the refused person [got an honest loan](${p.during}) of ${p.honest} XLM from the same lock. ${chosen}`, '', HOLDS,
   ];
   return [
     `Two equal test pools got the same request in the same second: ${p.xlm} XLM (${p.usd}) for collateral worth ${p.worth}. Every price source lied. ${chosen}`, '',
-    `- **The pool with only the first check [paid](${p.paid}).**`,
+    `- **The pool that only compares its two sources [paid](${p.paid}).**`,
     `- **The pool with our lock [refused](${p.failed}).**`, '',
-    '| With a complete price history, the lie has lasted | The lock lends on $100 | The first check alone lends |', '|---|---|---|',
+    '| With a complete price history, the lie has lasted | The lock lends on $100 | Comparing two sources alone lends |', '|---|---|---|',
     `| up to 90 minutes | ${t.short}, the honest limit | ${t.old} |`, `| 95 minutes | ${t.full} | ${t.old} |`,
     `| 95 minutes, with a ceiling of $500 an hour | ${t.ceiling} | ${t.old_ceiling} |`,
   ];
@@ -411,8 +411,8 @@ const topBlock = () => {
   const p = worstPair(), lock = (worst.contracts as Record<string, { id: string; wasm_sha256: string }>).new_lock;
   if (createHash('sha256').update(readFileSync('deployments/wasm/firebreak_door_worst_price.wasm')).digest('hex') !== lock.wasm_sha256) throw new Error('testnet-worst-price.json: its lock is not the current lock in deployments/wasm');
   return [
-    `Every price source lied, at two equal test pools in the same second: the pool with only the first check [paid](${p.paid}), the pool with our lock [refused](${p.failed}).`, '',
-    `The deployed lock is the current lock, the default build, with the worst-price rule: [\`${lock.id}\`](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52399536091), built again byte for byte. The earlier lock still runs its pools and log.`,
+    `Every price source lied, at two equal test pools in the same second: the pool that only compares its two sources [paid](${p.paid}), the pool with the lock [refused](${p.failed}).`, '',
+    `The deployed lock is the current default build: [\`${lock.id}\`](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52399536091), built again byte for byte. The earlier lock still runs its pools and log.`,
   ];
 };
 const readme = read('README.md'), attack = attackBlocks(door), both = (page: string, long: boolean) => fill(fill(page, 'pair', pairBlock(long)), 'top', topBlock());

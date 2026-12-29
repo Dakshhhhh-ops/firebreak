@@ -7,7 +7,7 @@ import "./story.css";
 
 const pages: Record<string, { name: string; title: string; experiment?: true; Page: ComponentType<{ arg: string }> }> =
   {
-    overview: { name: "Overview", title: "Firebreak: checks the price before money moves", Page: Story },
+    overview: { name: "Overview", title: "Firebreak: a lock for lending pools on Stellar", Page: Story },
     run: {
       name: "Try it",
       title: "Run it yourself",

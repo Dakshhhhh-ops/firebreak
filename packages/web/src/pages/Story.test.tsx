@@ -15,18 +15,18 @@ test("the start page is about the present lock: what it is, its buttons, what is
     text = plain(html);
   // The words are the README's too.
   expect(text).toContain(
-    " Firebreak checks the price before money moves, and refuses when it looks false. The way in is one line in your contract, after a short setup. Where it pays out, it asks our check first . If the price has just jumped, is too old, or has no second source that agrees, the payment fails. The strongest example is our lock for lending pools. One false price, on 22 February 2026, took $10.87 million from one pool on Stellar. The lock asks inside each loan. Test your pool plan For whoever writes a contract that pays out by a price. A team that opens a lending pool is the example we built out furthest. Try to steal from it Check a price Pretend money, no wallet. Play it all for me , or attack a copy of a real pool . It is beaten by a lie that lasts 95 minutes , and by two price sources that lie together from the start. Test network only, unaudited, nobody outside uses it. ",
+    " On 22 February 2026 one false price took $10.87 million from one pool on Stellar: YieldBlox, a lending pool on Blend's code. The pool's own price check refused the bad price once, then accepted it when it came again. Firebreak is a lock that a lending pool on Blend's code puts in front of its loans: when a price is pushed, the check inside it refuses the loan, and no money leaves the pool. Test your pool plan . Any contract that pays out by a price can ask the same check first , in one line after a short setup. Try to steal from it Check a price Pretend money, no wallet. Play it all for me , or attack a copy of a real pool . Where it loses ",
   );
   expect(html.match(/href="#\/[^"]*"/g)!.slice(0, 5)).toEqual([
-    'href="#/app"',
     'href="#/plan"',
+    'href="#/app"',
     'href="#/rob"',
     'href="#/price"',
     'href="#/rob/play"',
   ]);
   const order = [
     "How does it work?",
-    "minimum-collateral setting as a switch",
+    "minimum-collateral setting to open and close it",
     "It can't freeze a pool: repaying and liquidations go on, also at a false price.",
     "Against the 19 prices before it",
     "Who needs it?",
@@ -40,13 +40,13 @@ test("the start page is about the present lock: what it is, its buttons, what is
     "Others say it too, though not about us.",
     "Your contract pays out by a price",
     "You open a pool on Blend's code",
-    "What can't it do?",
+    "Where it loses It is beaten by a lie that lasts 95 minutes , and by two price sources that lie together from the start. Test network only, unaudited, nobody outside uses it.",
     "Two price sources that keep lying get through.",
     "Of 100 real loans, repeated on copies of two pools without their teams, it refuses 12: 6 at a ceiling of 5%",
     "No audit, no user.",
     "Why not just a better price feed?",
     "$11.46\u00a0million with such a feed and $1.34\u00a0million with the lock, there without its second check",
-    "Same lie, no app changed: a new pool whose price feed is our memory feed",
+    "Same lie, no app changed: a new pool whose price feed is a price feed of ours that remembers its last prices",
     "Testnet only, unaudited, nobody uses it.",
     "Who pays?",
     "Why not wait for an audit?",
@@ -56,7 +56,7 @@ test("the start page is about the present lock: what it is, its buttons, what is
   expect(order).toEqual([...order].sort((a, b) => a - b));
   expect(order[0]).toBeGreaterThan(0);
   for (const x of ["earlier", "archive", "door"]) expect(html).toContain(`href="#/${x}"`);
-  expect(text).not.toMatch(/old lock|new lock|first version|emergency stop|\bdoor\b/i);
+  expect(text).not.toMatch(/old lock|new lock|first version|emergency stop|\bdoor\b|switch|guardian|policy|memory feed|census|candidate/i);
   const stop = plain(renderToStaticMarkup(<Stop arg="" />));
   for (const x of [
     "The emergency stop, for pools that want no lock",
