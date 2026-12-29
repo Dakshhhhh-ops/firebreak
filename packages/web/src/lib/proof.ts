@@ -495,9 +495,7 @@ function liquidationClaims(r: LiquidationRecord | null | undefined, results: Rec
       String(asked[0].amount) === "100";
     return o && same ? { t, value: o.value as unknown[], moved: o.moved.length } : null;
   };
-  const other = fail(
-    "This transaction is not the fill we wrote down, or its result on the network is not our copy.",
-  );
+  const other = fail("This transaction is not the fill we wrote down, or its result on the network is not our copy.");
   return [
     {
       id: "v3-crash-fill",
