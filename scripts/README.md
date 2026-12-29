@@ -45,6 +45,7 @@ They only read, and most need no network.
 | [market-facts.ts](market-facts.ts) | The table of pools and costs in docs/WHO-NEEDS-IT.md |
 | [february-repaid.ts](february-repaid.ts) | What February's lenders got back |
 | [one-position.ts](one-position.ts) | How much of Fixed v2.1 belongs to one account |
+| [../packages/census/src/dollars.ts](../packages/census/src/dollars.ts) | What the two pools that lend today hold at one ledger. `npm run verify` in packages/census rebuilds it offline |
 | [feed-repeats.ts](feed-repeats.ts) | How often a feed repeated its last price |
 | [missing-rounds.ts](missing-rounds.ts) | How long a feed would have been short of earlier prices |
 | [inside-picture.ts](inside-picture.ts) | The README's picture of one refused loan from the inside |
