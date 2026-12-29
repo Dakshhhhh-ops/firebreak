@@ -1,11 +1,11 @@
 # What thieves took from the test pools
 
-Attempts made on the site, read from Stellar's test network on 2026-12-29 17:24 UTC. Test money, worth nothing. One person can make many attempts.
+Attempts made on the site, read from Stellar's test network on 2026-12-29 18:24 UTC. Test money, worth nothing. One person can make many attempts.
 
 | | Attempts | Taken from the pool without a lock | Taken from the pool with ours | Our lock refused | Our lock paid | Failed for another reason, or one we don't know | Incomplete |
 |---|---|---|---|---|---|---|---|
 | Visitors | 2 | 1,224.99 XLM | 0 XLM | 2 | 0 | 0 | 0 |
-| Run by us | 116 | 117,442.91 XLM | 22,662.23 XLM | 81 | 35 | 0 | 7 |
+| Run by us | 120 | 119,892.88 XLM | 23,274.73 XLM | 84 | 36 | 0 | 7 |
 
 An attempt without our page's mark counts as ours. An incomplete one did not reach both pools, or the pool without a lock did not pay. It shows nothing about our lock, but what it took is in the sums.
 
@@ -13,6 +13,10 @@ An attempt without our page's mark counts as ours. An incomplete one did not rea
 
 | When, UTC | What lied | Without a lock | With our lock | |
 |---|---|---|---|---|
+| 2026-12-29 18:21 | both price sources | [took 612.49 XLM](https://stellar.expert/explorer/testnet/tx/b5b84cf6bb7fc551aec8e8efa1cfadba3605c24215aa37b8677a318faefe08d0) | [refused](https://stellar.expert/explorer/testnet/tx/2503bfe2e19ec63426e1b73423f967aed90e5d0907791d94e2233b0cd674da73) | run by us |
+| 2026-12-29 17:36 | both price sources | [took 612.49 XLM](https://stellar.expert/explorer/testnet/tx/9adb2b29038efcc07d72f20559a0bb2399ce30c031e1be8e2126c01e55cd155e) | [refused](https://stellar.expert/explorer/testnet/tx/eca737c91745b4e43577a7b781f92f1950f41352c114372eac3fce58caacd6cc) | run by us |
+| 2026-12-29 17:36 | every price for as long as the locks look back | [took 612.49 XLM](https://stellar.expert/explorer/testnet/tx/060c066b7885db27fcd0b6cc23cb5d92e3ba8ddb5503d239638a096d7046743b) | [took 612.49 XLM](https://stellar.expert/explorer/testnet/tx/cb92d349ece76ca785f230062246df80eb1fc8e5a6b8e9658e41e7823f9c5ef4) | run by us |
+| 2026-12-29 17:24 | both price sources | [took 612.49 XLM](https://stellar.expert/explorer/testnet/tx/7fc5a939a9b92661cea9e33209fd2eadb564236e074817e531ab877a25edf7cf) | [refused](https://stellar.expert/explorer/testnet/tx/94580c0a47ada6e301a04e6634e87cfd19dd5d61c96c93957e4a7b5ea96e60cd) | run by us |
 | 2026-12-29 16:24 | both price sources | [took 612.49 XLM](https://stellar.expert/explorer/testnet/tx/0be0aaea9cc007638dd18ef33d2eb4828dc7cbc4f58b93d51d697f4acc1f1024) | [refused](https://stellar.expert/explorer/testnet/tx/a8d588f1dd8a38b566ba58ba3932b1747ce5ba118879a4be21e3642b62886d69) | run by us |
 | 2026-12-29 15:56 | both price sources | [took 612.49 XLM](https://stellar.expert/explorer/testnet/tx/53173f770e1dfa1e7e1ac410091bd7063cf86a7cad46c06dec57cc602e080983) | [refused](https://stellar.expert/explorer/testnet/tx/2343c3526eacdd9080cc47ce1dbe4563fab7552d0c7cfcdb56bd319f95ac2d39) | run by us |
 | 2026-12-29 15:50 | both price sources | [took 612.49 XLM](https://stellar.expert/explorer/testnet/tx/f091a66fd8ece3e59fceee3e3aafbf54900c1b8924d2e08d2ed9a790a4096987) | [refused](https://stellar.expert/explorer/testnet/tx/870e0fc2776836249665e2349b71f448d053f3599ee4887f26325f96a2032e30) | run by us |
@@ -29,7 +33,3 @@ An attempt without our page's mark counts as ours. An incomplete one did not rea
 | 2026-12-29 11:55 | both price sources | [took 612.49 XLM](https://stellar.expert/explorer/testnet/tx/7f3e652c67b21b6330ff98129eb771c03dd0d92a21420ec659414c81651595a9) | [refused](https://stellar.expert/explorer/testnet/tx/d99623e2c3ee5209fa3ddca82db7f24e88d39d988bf66cedad3ee8d0a8d7cc73) | run by us |
 | 2026-12-29 11:44 | both price sources | [took 612.49 XLM](https://stellar.expert/explorer/testnet/tx/18cc7d1575be28ebff363e8aa7f8626a82801228c3a6c572e5e9c9f351b73474) | [refused](https://stellar.expert/explorer/testnet/tx/a2d52955cd2a29f0ccc84ba0ae6d81c74cd27ee6af31fd09a250884418e39b03) | run by us |
 | 2026-12-29 11:25 | both price sources | [took 612.49 XLM](https://stellar.expert/explorer/testnet/tx/bf44b5f95a540a71f9b7bb3c94776c64cbf2d556f8516e045674c9f952aef3ca) | [refused](https://stellar.expert/explorer/testnet/tx/ce03b6f85840caa3b8f1b8794eb6c40e189187fae7784c96ddbaa16586294c12) | run by us |
-| 2026-12-29 11:24 | every price for as long as the locks look back | [took 612.49 XLM](https://stellar.expert/explorer/testnet/tx/c08715222021cbd0fdc899cab609d00bdc97c93e799d01bf892a9928083ef0bb) | [took 612.49 XLM](https://stellar.expert/explorer/testnet/tx/ee628a0f143b454a1e7924b2d502a878c333a3bcb3298c8b28d7520c27755369) | run by us |
-| 2026-12-29 10:54 | both price sources | [took 612.49 XLM](https://stellar.expert/explorer/testnet/tx/5df97eb5e47d9489ebce95b23b65d944756c0e1788a617629b569350949f9ff4) | [refused](https://stellar.expert/explorer/testnet/tx/3ce74abecaaf515da4b4a5ed48c26d908c82fed9f91e1854c902d22d26c5a940) | run by us |
-| 2026-12-29 10:51 | both price sources | [took 612.49 XLM](https://stellar.expert/explorer/testnet/tx/12db8aa0d7890625bec25189391695a73b716ca99b9b3b6ef56225bc415b79d2) | [refused](https://stellar.expert/explorer/testnet/tx/a8137f5dae3184964d6a396413dd4e3a1a823aa0b05f22132e4c7a3ea16585ec) | run by us |
-| 2026-12-29 10:50 | every price for as long as the locks look back | [took 612.49 XLM](https://stellar.expert/explorer/testnet/tx/718e10988c6a78d0d8ed0bd22e571a5e18223545f8a75ef39507e87a2a8189da) | [took 612.49 XLM](https://stellar.expert/explorer/testnet/tx/5bc343cab70c0f44f33e9af3c98ba6ae10256faa2022f113162e0cd1887af3d4) | run by us |
