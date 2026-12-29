@@ -1,0 +1,29 @@
+{
+ "url": "https://mainnet.sorobanrpc.com",
+ "request": {
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "getLedgerEntries",
+  "params": {
+   "keys": [
+    "AAAABgAAAAEJXgFHqylduUqqQsHEvEyhLgu5CitrvBKAtwrlNUDI9gAAABQAAAAB"
+   ]
+  }
+ },
+ "response": {
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+   "entries": [
+    {
+     "key": "AAAABgAAAAEJXgFHqylduUqqQsHEvEyhLgu5CitrvBKAtwrlNUDI9gAAABQAAAAB",
+     "xdr": "AAAABgAAAAAAAAABCV4BR6spXblKqkLBxLxMoS4LuQora7wSgLcK5TVAyPYAAAAUAAAAAQAAABMAAAAAdNWJmnC3GE6p7WufLeXXSDyxQcfHiXfN05VllN0lcNEAAAABAAAAAQAAABAAAAABAAAAAQAAAA8AAAAFT3duZXIAAAAAAAASAAAAAAAAAADIDVmOtiG598DT8n7DGCQCB0baBSicX4Uo+mG8kgIFMg==",
+     "lastModifiedLedgerSeq": 65342445,
+     "liveUntilLedgerSeq": 67416044,
+     "extXdr": "AAAAAA=="
+    }
+   ],
+   "latestLedger": 66250610
+  }
+ }
+}

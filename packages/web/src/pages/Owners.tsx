@@ -119,6 +119,10 @@ export function Owners() {
           <p className="fine">
             Also usable alone: <a href="#/price">the price check</a>, for any app that pays out by a price.
           </p>
+          <p className="fine">
+            Already open? <a href="#/dry-run">The install calls at the two pools that lend today, asked of mainnet</a>.
+            Nothing signed or sent.
+          </p>
         </div>
         <Choose />
       </header>
