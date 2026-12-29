@@ -1,7 +1,17 @@
 {
- "runs": 33,
- "passed": 30,
+ "runs": 34,
+ "passed": 31,
  "newest": [
+  {
+   "at": "2026-12-29T23:58:42.613Z",
+   "ok": true,
+   "why": "The pool without a lock paid you $98.57. The pool with our lock refused. Both paid the honest 5 XLM.",
+   "seconds": 28.9,
+   "open": "31d8e2808a59123c5845007a3c93691de88f5b44f28928773761c5f717bd83e6",
+   "locked": "b96eb0cd16ad0dccb48db3d991cb35f98272d7b859cba901598aee2b7372d19c",
+   "site": "index-CqtIL7m-.js",
+   "job": "https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52641259436"
+  },
   {
    "at": "2026-12-29T23:56:51.543Z",
    "ok": true,
@@ -22,27 +32,17 @@
    "locked": null,
    "site": "unknown",
    "job": "https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52631914169"
-  },
-  {
-   "at": "2026-12-29T21:56:14.054Z",
-   "ok": true,
-   "why": "The pool without a lock paid you $98.57. The pool with our lock refused. Both paid the honest 5 XLM.",
-   "seconds": 28,
-   "open": "51794e5376054438b68ce4a473e12d29646e3ea527d922a3f6d747077d266456",
-   "locked": "d85cae5c75a495692d003daa72f36967c189bf56e6fefd39b4de9887362c9fca",
-   "site": "index-CqtIL7m-.js",
-   "job": "https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52622189458"
   }
  ],
  "last_passed": {
-  "at": "2026-12-29T23:56:51.543Z",
+  "at": "2026-12-29T23:58:42.613Z",
   "ok": true,
   "why": "The pool without a lock paid you $98.57. The pool with our lock refused. Both paid the honest 5 XLM.",
-  "seconds": 30.5,
-  "open": "69fbea819c74a2fcb38553efd68d00145d55be976690639ce79a398fa0d90b13",
-  "locked": "12d2fa6473712b199b5785ff438ede0fc7fdbfc0733bed4b56a95cfbfddbd037",
+  "seconds": 28.9,
+  "open": "31d8e2808a59123c5845007a3c93691de88f5b44f28928773761c5f717bd83e6",
+  "locked": "b96eb0cd16ad0dccb48db3d991cb35f98272d7b859cba901598aee2b7372d19c",
   "site": "index-CqtIL7m-.js",
-  "job": "https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52641152425"
+  "job": "https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52641259436"
  },
  "last_fault": null
 }
