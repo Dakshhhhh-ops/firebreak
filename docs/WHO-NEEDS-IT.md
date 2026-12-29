@@ -55,7 +55,7 @@ YieldBlox in February 2026 is the one case on Stellar that we count. We designed
 
 ## Which lock fits which pool
 
-**Two sums that look alike.** The two pools that lend today hold $107.5 million. The four pools that opened in 2026 on code the whole lock fits hold $107.6 million. Fixed v2.1 is in both, with $107.0 million. [Why we start with the next such pool](FIRST-MARKET.md)
+**Two sums that look alike.** The two pools that lend today hold $107.5 million. That is our census, read at an earlier ledger than the $105,250,645 on our first page, which uses Reflector's prices at ledger 66250524 ([the data](../packages/census/dollars/dollars-2026-12-29.json)). The four pools that opened in 2026 on code the whole lock fits hold $107.6 million. Fixed v2.1 is in both, with $107.0 million. [Why we start with the next such pool](FIRST-MARKET.md)
 
 YieldBlox runs on Blend, a set of contracts for lending pools. We read the pools and their whole history on 2026-12-28 00:04 UTC. [Every pool, every reason, every change](../packages/census/demand/demand-2026-12-28.md).
 
