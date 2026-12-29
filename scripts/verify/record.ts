@@ -72,6 +72,16 @@ export const headline = worst?.headline;
 export const raised = headline ? Object.entries(worst!.transactions).filter(([n]) => n.endsWith('_min_history_18')) : [];
 if (headline) txs.push(...HEADLINE.map((k): Named<TxEntry> => [`worst headline, ${k}`, headline[k]]), ...raised.map(([n, t]): Named<TxEntry> => [`worst: ${n}`, t]));
 
+/** The lock v3, at a pair of its own: the lock before the rule next to the new one. The pairs above stay as they were. */
+export const v3 = loadRecord<WorstRecord>(join(DEPLOYMENTS, 'testnet-lock-v3.json'));
+if (v3) {
+  for (const lock of LOCKS.map((l) => `${l}_lock`)) {
+    contracts.push([`v3.${lock}`, v3.contracts[lock]]);
+    txs.push([`v3: deploy_${lock}`, v3.transactions[`deploy_${lock}`]]);
+  }
+  for (const s of v3.story?.steps ?? []) txs.push(...steps(`v3 story, ${s.pool} lock`, [s]));
+}
+
 /** The two sample vaults of the page #/app, and their test feeds. */
 export const app = loadRecord<{ contracts: Record<string, ContractEntry>; transactions: Record<string, TxEntry> }>(join(DEPLOYMENTS, 'testnet-any-app.json'));
 if (app) {

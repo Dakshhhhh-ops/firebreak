@@ -29,6 +29,8 @@ const BY_THE_NETWORK = ['token_usdc', 'sandbox.token_xlm', 'app.token_xlm'];
 const onBlnt = new Set(switches.filter((s) => s.blnt).map((s) => s.where));
 function fileOf(name: string): string | undefined {
   if (BY_THE_NETWORK.includes(name)) return undefined;
+  const v3 = ({ 'v3.present_lock': 'firebreak_door.wasm', 'v3.new_lock': 'firebreak_door_v3.wasm' } as Record<string, string>)[name];
+  if (v3) return v3;
   const [inner, where = ''] = name.split('.').reverse();
   return { ...OURS, ...BLEND, ...(onBlnt.has(where) && BLNT) }[inner];
 }
