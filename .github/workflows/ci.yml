@@ -21,6 +21,8 @@ jobs:
       - run: cargo clippy --locked --workspace --all-targets -- -D warnings
       - run: cargo clippy --locked -p firebreak-door --all-targets --no-default-features -- -D warnings # the earlier lock
       - run: make test-rust
+      - name: Two-asset loan through the memory feed on the copy of the real feeds, with its cost
+        run: cargo test --locked --release -p firebreak-replay-lab --test second_sources memory_feed -- --nocapture
       - run: make demo
   js:
     runs-on: ubuntu-latest

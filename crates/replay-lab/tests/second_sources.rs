@@ -36,6 +36,8 @@ mod door {
 use door::{Outcome, Why};
 #[path = "second_sources/any_app.rs"]
 mod any_app;
+#[path = "second_sources/memory_feed.rs"]
+mod memory_feed;
 
 const TOKEN: &[u8] = include_bytes!("../../../deployments/wasm/token.wasm");
 const ASSETS: [&str; 3] = ["XLM", "USDC", "EURC"];
