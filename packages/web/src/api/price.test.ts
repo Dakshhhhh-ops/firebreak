@@ -179,3 +179,12 @@ test("the command says the same as the address, and ends with 0, 1 or 2", async 
   for (const args of [[], ["--jsn", "XLM"]]) expect((await cli(args, dead)).code).toBe(2);
   expect((await cli(["--help"], dead)).code).toBe(0);
 });
+
+test("with status=200 a failure keeps its error and real status in the body, and a good answer is unchanged", async () => {
+  const busy = await get("?asset=XLM&status=200", { allowed: () => false });
+  expect([busy.status, busy.body.error, busy.body.http_status]).toEqual([200, "too_many_requests", 429]);
+  const bad = await get("?asset=!&status=200", { transport: dead });
+  expect([bad.status, bad.body.error, bad.body.http_status]).toEqual([200, "bad_asset", 400]);
+  expect((await get("?asset=XLM&status=500", { transport: dead })).status).toBe(400);
+  expect((await get("?asset=XLM&status=200&status=200", { transport: dead })).status).toBe(400);
+});

@@ -1,7 +1,8 @@
 // For somebody whose app pays out by a price: is that price fit to use now? Read from the public network, for one token or one contract at a time.
 import { type FormEvent, useEffect, useState } from "react";
 import moves from "../../../../eval/price-board/moves.json";
-import { board, READ_MS, type Row, tokens, twoFresh, within } from "../lib/board";
+import readings from "../../../../eval/price-board/readings.json";
+import { board, type Row, twoFresh } from "../lib/board";
 import { Chain, MAINNET_RPC_BACKUP } from "../../../census/src/chain";
 import type { Reader } from "../../../census/src/readers";
 import { liveTransport } from "../../../census/src/transport";
@@ -61,38 +62,37 @@ export function Price({ arg }: { arg: string }) {
 }
 
 const GH = "https://github.com/Dakshhhhh-ops/firebreak/blob/main/";
+/** Our last saved reading of every listed token (src/lib/readings.save.test.ts makes it). Shown at once, with its time, until each is read again. */
+const SAVED = readings as { at: number; rows: Row[] };
+const NO_FEED = SAVED.rows.filter((r) => !r.answer && !r.error),
+  ASK = SAVED.rows.filter((r) => !NO_FEED.includes(r));
 const day = (ts: number) => new Date(ts * 1000).toISOString().slice(0, 10);
 
 /** The front of #/price: findings from saved data, then every listed token read now. Only those with two fresh companies are named. */
 function Board() {
   const [rows, setRows] = useState<Row[]>([]);
-  const [total, setTotal] = useState<number | null>(null);
-  const [failed, setFailed] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let stale = false;
     setRows([]);
-    setTotal(null);
-    setFailed(null);
-    const s = new Sources(new Chain(liveTransport({}, TRIES, MAINNET_RPC_BACKUP)));
-    within(tokens(s), READ_MS, "The feeds' token lists")
-      .then((list) => {
-        if (stale) return;
-        setTotal(list.length);
-        return board(list, (r) => {
-          if (!stale) setRows((x) => [...x, r]);
-        });
-      })
-      .catch((e) => {
-        if (!stale) setFailed((e as Error).message);
-      });
+    // Every saved token with a feed is read again, two at a time. The ones no feed priced when saved are not asked.
+    board(
+      ASK.map((r) => r.token),
+      (r) => {
+        if (!stale) setRows((x) => [...x, r]);
+      },
+    );
     return () => {
       stale = true;
     };
   }, [attempt]);
+  const now = new Map(rows.filter((r) => r.answer).map((r) => [keyOf(r.token), r])),
+    shown = SAVED.rows.map((r) => now.get(keyOf(r.token)) ?? r),
+    total = ASK.length,
+    failed = null; // nothing is read before the rows, so there is no network-wide failure to show
   const a = moves.after,
     c = moves.calibration,
-    two = rows.filter((r) => twoFresh(r.answer));
+    two = shown.filter((r) => twoFresh(r.answer));
   return (
     <>
       <PageHead tool="price" context="Read-only mainnet">
@@ -102,7 +102,8 @@ function Board() {
         <p className="lede">
           Reflector's feed of trades on the Stellar exchange, {day(a.from)} to {day(a.to)}, {int(a.rounds)} rounds. Many
           of these tokens trade little, so this says they moved, not that anybody attacked them. Below, your browser
-          reads every token that the public feeds list, now. Free, no wallet, nothing is sent.
+          reads again, now, every token that the public feeds listed at our last saved reading, which shows until then.
+          Free, no wallet, nothing is sent.
         </p>
         <form
           className="check"
@@ -148,16 +149,20 @@ function Board() {
         title="Read now"
         note={
           <p>
-            <button
-              onClick={() => setAttempt((n) => n + 1)}
-              disabled={total !== null && rows.length < total && !failed}
-            >
+            <button onClick={() => setAttempt((n) => n + 1)} disabled={rows.length < total}>
               Read again
             </button>
           </p>
         }
       >
         <BoardStatus total={total} rows={rows} failed={failed} />
+        <p className="muted">
+          Until a token is read again, its row is our saved reading of {dateTime(SAVED.at)} UTC, marked as saved: then{" "}
+          {SAVED.rows.filter((r) => twoFresh(r.answer)).length} of {SAVED.rows.length} had two fresh companies.{" "}
+          {NO_FEED.length > 0 &&
+            `No feed had a price for ${NO_FEED.map((r) => nameOf(r.token)).join(", ")}, so ${NO_FEED.length === 1 ? "it is" : "they are"} not asked: no feed.`}{" "}
+          <a href={`${GH}eval/price-board/readings.json`}>The saved reading</a>.
+        </p>
         {two.length > 0 && (
           <Table stack label="Tokens with two fresh prices">
             <thead>
@@ -182,7 +187,10 @@ function Board() {
                   <td data-l="Price now">
                     {price(Number(k!.price))} {k!.unit}
                   </td>
-                  <td data-l="Age">{duration(k!.age_seconds!)}</td>
+                  <td data-l="Age">
+                    {duration(k!.age_seconds!)}
+                    {!now.has(keyOf(token)) && <div className="muted">saved, {dateTime(SAVED.at)} UTC</div>}
+                  </td>
                   <td data-l="Second company">
                     {k!.second_source!.name}
                     {k!.distance_from_second_source_pct !== null &&

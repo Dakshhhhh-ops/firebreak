@@ -91,8 +91,15 @@ test("a contract names a feed, which is no proof that it uses it, and nothing se
     ),
   ).toContain("this page can&#x27;t read its prices");
 });
-test("the page starts with the counted headline and lists no asset as weak", () => {
+test("the page starts with the counted headline and, before any live read, names only the saved tokens with two fresh prices, marked as saved", async () => {
   const h = renderToStaticMarkup(<Price arg="" />);
   expect(h).toContain("28 of 44 tokens in our saved market feed moved over 15% within 100 minutes at least once");
-  expect(h).not.toMatch(/href="#\/price\/[^"]+"/);
+  const { twoFresh } = await import("../lib/board");
+  const { keyOf } = await import("../lib/sources");
+  const saved = (await import("../../../../eval/price-board/readings.json")).default as unknown as {
+    rows: { token: Parameters<typeof keyOf>[0]; answer: Parameters<typeof twoFresh>[0] }[];
+  };
+  const named = [...h.matchAll(/href="#\/price\/([^"]+)"/g)].map((m) => decodeURIComponent(m[1]));
+  expect(named).toEqual(saved.rows.filter((r) => twoFresh(r.answer)).map((r) => keyOf(r.token)));
+  expect(h.match(/saved, \d+ \w+ \d+, \d\d:\d\d UTC/g)).toHaveLength(named.length);
 });

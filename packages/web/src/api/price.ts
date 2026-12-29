@@ -25,8 +25,17 @@ export function limiter(max = PER_MINUTE) {
 }
 const allowed = limiter();
 
-/** The whole endpoint without the web server, so tests can run it on recorded or broken answers. */
-export async function answer(
+/** The whole endpoint without the web server, so tests can run it on recorded or broken answers.
+ * `&status=200`: a failure is answered with HTTP 200 and its real status in `http_status`, beside `error`. The #/price board
+ * reads this way, so a token the network couldn't read is a labelled row, not an error in the visitor's console. */
+export async function answer(method: string, url: string, o: Parameters<typeof judged>[2] = {}): Promise<Answer> {
+  const q = new URL(url, "http://localhost").searchParams;
+  if (q.getAll("status").length !== 1 || q.get("status") !== "200") return judged(method, url, o);
+  q.delete("status");
+  const a = await judged(method, `/?${q}`, o);
+  return a.status < 400 ? a : { ...a, status: 200, body: { ...a.body, http_status: a.status } };
+}
+async function judged(
   method: string,
   url: string,
   o: { transport?: Transport; clock?: () => number; deadlineMs?: number; allowed?: (now: number) => boolean } = {},
