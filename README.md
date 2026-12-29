@@ -48,4 +48,4 @@ A liquidator repays a failing loan and takes its collateral. Liquidators who rep
 - **With EURC it refuses everybody:** our sample vault with the check, on a copy of the main network's real feeds. The lock takes no second price older than ten minutes, and RedStone writes the EURC price only after it moves by a tenth of a percent or after half a day.
 - **Unaudited, test network only. 0 outside users.** Both price sources in the proof above are ours.
 
-**[More](docs/MORE.md):** every limit, what is new, who could take it first, more proof, how to run it, the switch, the emergency stop and the rest. · [Judge guide](JUDGE.md)
+**[More](docs/MORE.md):** every limit, what is new, more proof, how to run it, the switch and the emergency stop. · [Add it to your protocol](docs/INTEGRATE.md) · [Judge guide](JUDGE.md)
