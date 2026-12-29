@@ -69,9 +69,14 @@ export type PriceAnswer = ReturnType<typeof answerFor>;
 
 /** A public server further behind than this can't say what is happening now. */
 const MAX_LAG_SECS = 90;
-export async function priceAnswer(c: Chain, asset: string, clock = () => Date.now() / 1000): Promise<PriceAnswer> {
-  const s = new Sources(c),
-    r = await s.check(await s.token(asset));
+/** `s`: share one between assets, so a feed's list and decimals are read once. */
+export async function priceAnswer(
+  c: Chain,
+  asset: string,
+  clock = () => Date.now() / 1000,
+  s = new Sources(c),
+): Promise<PriceAnswer> {
+  const r = await s.check(await s.token(asset));
   if (r === "no feed") throw new NotListed();
   if (clock() - r.now > MAX_LAG_SECS) throw new Error("the public server is behind the network");
   return answerFor(r);
