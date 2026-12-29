@@ -59,6 +59,7 @@ These write to `deployments` or to a log. You don't need them.
 | [door.ts](door.ts), [switch.ts](switch.ts), [worst-price.ts](worst-price.ts) | The pools with the lock, with the lock and the switch, and with the current lock |
 | [deploy-testnet.sh](deploy-testnet.sh), [deploy.ts](deploy.ts), [scenario-testnet.sh](scenario-testnet.sh), [scenario.ts](scenario.ts), [twins.ts](twins.ts) | The pools with the emergency stop |
 | [any-app.ts](any-app.ts) | Two sample vaults for the page `#/app`, one with our price check |
+| [memory-feed-testnet.sh](memory-feed-testnet.sh) | The memory feed on the two test feeds of those vaults, asked at honest prices, with both lying and with one lying |
 | [own-pool.ts](own-pool.ts), [pool-settings.ts](pool-settings.ts), [fresh-prices.ts](fresh-prices.ts) | What the site's test pools share, their settings, and their prices |
 | [attack-log.ts](attack-log.ts), [worst-price-log.ts](worst-price-log.ts), [wall-of-thieves.ts](wall-of-thieves.ts), [attack-job.sh](attack-job.sh) | The logs of attacks, and their job |
 | [forward-anchor.ts](forward-anchor.ts), [forward-record.ts](forward-record.ts), [forward-job.sh](forward-job.sh) | The record of real prices for eval/forward |

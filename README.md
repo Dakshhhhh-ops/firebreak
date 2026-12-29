@@ -86,7 +86,7 @@ The whole lock fits a new pool on Blend's code:
 
 ## Hard questions
 
-**Why not just a better price feed?** A feed that reads three sources follows two that lie. In [our simulation](docs/WHY-NOT-A-FEED.md#with-three-sources) of two such hours, a pool lost $11.46 million with such a feed and $1.34 million with the lock, there without its second check. The lock's hourly ceiling kept the loss smaller. Use a feed with three sources as well: it stops a single lie more cheaply, and no app has to change.
+**Why not just a better price feed?** A feed that reads three sources follows two that lie. In [our simulation](docs/WHY-NOT-A-FEED.md#with-three-sources) of two such hours, a pool lost $11.46 million with such a feed and $1.34 million with the lock, there without its second check. The lock's hourly ceiling kept the loss smaller. Same lie, no app changed: a new pool whose price feed is [our memory feed](deployments/testnet-memory-feed.json). It gives no price when the check refuses or prices moved over 15% in about 95 minutes. A real move over 15% silences it too, and while it is silent nobody can borrow, take out security or start a liquidation. A slow lie, one under 15%, or one that outlasts the window passes. Only new pools can use it. Testnet only, unaudited, nobody uses it.
 
 **Who pays?** Nobody yet. On the main network the lock would cost a new pool [about 235 XLM in the first year](docs/NEW-POOL.md#what-it-costs), without insurance and audit. A loan costs [about 0.02 US cents more](eval/lock-bill.md), measured on the test network.
 

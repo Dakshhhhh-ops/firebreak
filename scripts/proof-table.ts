@@ -343,6 +343,8 @@ function facts(): string[] {
     'network, 28 Dec 2026', 'sped up 8 times', '28 December, 08:36 UTC', '4 November', '10 November 2026', '27 December 2026', '15 December 2026, 22:51 UTC', 'at most 10% a round', 'after 10 to 20 minutes', 'all 69 rounds', 'all 83 tests pass', 'all 61 mistakes', '"0 failed"', 
     '22 calls: 15 by the owner, 1 by whoever pays the insurance, 6 that anyone may send', '22. Anyone: update_status',
     'Node 22.18', '15 s', '100 s', '40 more for the install', '2 to 3 minutes', '2 minutes there', '1 s', '2 s once built',
+    // The memory feed's limit, from its contract: highest over lowest in the window of 20 rounds.
+    ...((p) => [`over ${p}% in about 95 minutes`, `over ${p}% silences`, `under ${p}%,`])(+read('contracts/firebreak-feed/src/lib.rs').match(/MAX_SPREAD_PCT: i128 = (\d+);/)![1] - 100),
   ];
 }
 /** Without the blocks that this script writes. They are compared as a whole. */

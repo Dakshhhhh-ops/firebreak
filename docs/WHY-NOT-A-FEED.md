@@ -82,6 +82,10 @@ The feed above goes silent when its two sources disagree. Others take the majori
 | Instructions for one loan | 7.5 million | 8.6 million | 20.3 million | 22.4 million | 28.4 million | not measured |
 <!-- three:end -->
 
+| Instead of a feed of three | What it does, and what it costs |
+|---|---|
+| Our memory feed | Same lie, no app changed: a new pool whose price feed is [our memory feed](../deployments/testnet-memory-feed.json). It gives no price when the check refuses or prices moved over 15% in about 95 minutes. A real move over 15% silences it too, and while it is silent nobody can borrow, take out security or start a liquidation. A slow lie, one under 15%, or one that outlasts the window passes. Only new pools can use it. Testnet only, unaudited, nobody uses it. |
+
 "Lent on enough collateral" is a normal loan. The attacker asked for it while A was wrong, and the feed gave the right price of the two others. So nobody lost that money.
 
 - **As long as at most one source was wrong or silent, the majority feed was better for honest people than the lock, or as good, in every line.** It never refused a price. When A ended, the lock lent nothing for the whole 48 hours, and that goes on until its owners change its settings.

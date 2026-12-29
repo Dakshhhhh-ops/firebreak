@@ -46,6 +46,8 @@ test("the start page is about the present lock: what it is, its buttons, what is
     "No audit, no user.",
     "Why not just a better price feed?",
     "$11.46\u00a0million with such a feed and $1.34\u00a0million with the lock, there without its second check",
+    "Same lie, no app changed: a new pool whose price feed is our memory feed",
+    "Testnet only, unaudited, nobody uses it.",
     "Who pays?",
     "Why not wait for an audit?",
     "Run it yourself",
