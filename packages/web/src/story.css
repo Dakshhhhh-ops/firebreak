@@ -159,7 +159,7 @@
 }
 .pitch h1 {
   text-wrap: balance;
-  font-size: clamp(2.5rem, 3.75vw, 3.5rem);
+  font-size: clamp(2.5rem, 3.3vw, 3.125rem);
   letter-spacing: -0.055em;
   line-height: 1.05;
   font-weight: 500;
