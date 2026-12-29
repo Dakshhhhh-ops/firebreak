@@ -226,9 +226,10 @@ fn deployed_lock_on_a_copy_of_mainnet_state() {
     let record = record["contracts"]["new_lock"]["wasm_sha256"]
         .as_str()
         .unwrap();
-    let sha = Env::default()
+    let plain = Env::default();
+    let sha = plain
         .crypto()
-        .sha256(&Bytes::from_slice(&Env::default(), door::WASM));
+        .sha256(&Bytes::from_slice(&plain, door::WASM));
     let sha: String = sha.to_array().iter().map(|b| format!("{b:02x}")).collect();
     assert_eq!(
         sha, record,
