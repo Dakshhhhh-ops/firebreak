@@ -376,8 +376,8 @@ function Limits({ loss }: { loss?: Step }) {
       </>,
     ],
     [
-      "It doesn't see liquidations.",
-      "When a borrower's security looks too small, others may buy it at a discount. At a wrong price that still happens.",
+      "A liquidation that fills and repays at once gets through.",
+      "When a borrower's security looks too small, others may buy it at a discount. Liquidators who fill and repay in one request go through. Liquidators who keep the debt wait until the price settles.",
     ],
     [
       "After a real jump, people have to wait.",

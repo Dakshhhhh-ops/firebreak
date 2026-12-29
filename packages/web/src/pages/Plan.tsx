@@ -691,7 +691,10 @@ function Limits({ kind, climb }: { kind: Kind; climb?: number | null }) {
           <dt>Liquidations</dt>
           <dd>
             A false low price can sell off the loan of an honest person. This test plays new loans only
-            {lock ? ", and our lock doesn't check liquidations" : ""}.
+            {lock
+              ? ". At our lock, liquidators who fill and repay in one request go through; those who keep the debt wait until the price settles"
+              : ""}
+            .
           </dd>
         </div>
         <div>

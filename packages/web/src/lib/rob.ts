@@ -462,3 +462,114 @@ async function attempt(
       if (!first) await turn(patience);
     }).catch((e) => (e instanceof Skipped ? show({ skipped: true }) : trouble(e)));
 }
+
+/** One of the five bad calls of the button "Five bad calls at the lock". `hash`: the transaction, null if none got onto the ledger. */
+export interface Shot {
+  hash: string | null;
+  refused: boolean;
+  answer: string;
+}
+export type ShotName = "one" | "all" | "owner" | "pull";
+/** The calls that this page can really make against the deployed lock, in this order. A stale price is left out: see `Five` on the page. */
+export const SHOTS: ShotName[] = ["one", "all", "owner", "pull"];
+/** The share of the collateral that the last call tries to take out again, while one source shows the false price. */
+const PULL = 9n;
+
+/**
+ * Makes a throwaway key with the faucet and fires the bad calls at the current lock, one after the other: the two lies of "Try to steal", a call only the owner may make, and taking collateral out at a false price.
+ * Every answer is the network's. `show` gets each one as it lands. Never throws: a call that could not be made has no hash and says why.
+ */
+export async function five(d: Pair, show: (name: ShotName, shot: Shot | "asking") => void): Promise<void> {
+  const c = (n: Exclude<keyof Pair["contracts"], "open_pool">) => d.contracts[n].id,
+    lock = c("new_lock"),
+    why = (e: unknown) => ((e as Error)?.message ?? String(e)).slice(0, 300);
+  know("lock", c("present_lock"), lock);
+  for (const lie of ["one", "all"] as const) {
+    show(lie, "asking");
+    let loan: Loan | undefined, trouble: string | undefined;
+    await rob(
+      d,
+      lie,
+      (news) => {
+        loan = news.loans?.new ?? loan;
+        trouble = news.trouble ?? trouble;
+      },
+      EACH_SHOT,
+    );
+    show(
+      lie,
+      loan
+        ? {
+            hash: loan.hash,
+            refused: loan.verdict === "refused",
+            answer: loan.verdict === "refused" ? "Refused" : loan.verdict === "lent" ? "Lent" : "Unclear",
+          }
+        : { hash: null, refused: false, answer: trouble ?? "No answer" },
+    );
+  }
+  let key = "";
+  try {
+    show("owner", "asking");
+    key = await throwawayKey(`five ${Date.now()}`);
+    await money(key);
+    // Only the owner may hand the pool back. A stranger's key asks for it: the network has to refuse it.
+    const r = await submit(key, lock, "give_back", [addr(key)], () => {});
+    show("owner", { hash: r.hash, refused: !r.ok, answer: r.ok ? "Done" : "Failed on the ledger: not the owner" });
+  } catch (e) {
+    show("owner", { hash: null, refused: e instanceof Refused, answer: why(e) });
+  }
+  show("pull", "asking");
+  show("pull", await pull(d, key).catch((e) => ({ hash: null, refused: false, answer: why(e) })));
+}
+/** Milliseconds for each of the two lies inside `five`. */
+const EACH_SHOT = 90_000;
+
+/** Leaves collateral and borrows honestly at the current lock, makes the pool's price source lie, and asks to take most of the collateral out again. */
+async function pull(d: Pair, key: string): Promise<Shot> {
+  if (!key) throw new Error("The key for this call could not be made.");
+  const c = (n: Exclude<keyof Pair["contracts"], "open_pool">) => d.contracts[n].id,
+    lock = c("new_lock");
+  const normal = async () => {
+    const { value: p } = await simulate<{ price: bigint; timestamp: bigint } | null>(c("feed_a"), "lastprice", [
+      stellarAsset(c("collateral")),
+    ]);
+    return Number(p?.price) / 1e14 === d.prices.normal;
+  };
+  const stage = async (bad: boolean) => {
+    const r = await submit(key, c("feed_a"), "stage", [xdr.ScVal.scvBool(bad)], () => {});
+    if (!r.ok) throw new Error("The test price could not be written.");
+  };
+  await buy(key, d.asset, "5", MARK);
+  // Another visitor's lie may still be there. Then we wait for it to go, or set it back after a while.
+  for (let i = 0; !(await normal()); i++) {
+    if (i === 10) await stage(false);
+    else await sleep(3000);
+  }
+  const loan = await submit(
+    key,
+    lock,
+    "submit",
+    blendRequests(key, [
+      { address: c("collateral"), amount: BigInt(d.collateral), request_type: 2 },
+      { address: c("token_xlm"), amount: BigInt(d.small_loan), request_type: 4 },
+    ]),
+    () => {},
+  );
+  if (answerOf(loan) !== "Done")
+    throw new Error(`The honest loan before it was not paid (${answerOf(loan)}), so there is nothing to take out.`);
+  await stage(true);
+  try {
+    const r = await submit(
+      key,
+      lock,
+      "submit",
+      blendRequests(key, [{ address: c("collateral"), amount: (BigInt(d.collateral) * PULL) / 10n, request_type: 3 }]),
+      () => {},
+    );
+    const answer = answerOf(r),
+      out = Number(movedTo(key, c("collateral"), r.events));
+    return { hash: r.hash, refused: !out && verdict(answer, 0) === "refused", answer: out ? "Taken out" : answer };
+  } finally {
+    await stage(false).catch(() => {});
+  }
+}

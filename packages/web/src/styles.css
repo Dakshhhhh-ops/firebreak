@@ -262,7 +262,7 @@ footer {
     width: 80px;
   }
   .kicker {
-    font-size: 0.68rem;
+    font-size: 0.75rem;
     min-height: 2.4rem;
     margin-right: 83px;
     letter-spacing: 0.09em;
@@ -1072,7 +1072,7 @@ details dt {
   .duel .mono {
     display: block;
     margin: 0;
-    font-size: 0.7rem;
+    font-size: 0.75rem;
   }
   .count .got td {
     font-size: 1.125rem;
