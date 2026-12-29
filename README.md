@@ -143,6 +143,7 @@ node scripts/new-pool.ts --plan   # your calls for a pool with the lock, nothing
 
 - The full lie runs again [about every ten minutes](https://github.com/Dakshhhhh-ops/firebreak/tree/worst-price-log). Those lies are all sudden.
 - In [one run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52287590101) five made-up people who choose every price made 171,691 random calls on Blend's pool code. Every loan that passed was covered at the worst of the last 20 prices.
+- In [one night run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52296674900) 14 jobs made 22,417,075 random calls on 3,698 seeds. In six jobs both price sources lied at once, or climbed slowly, after two honest hours. No call there opened more debt than the ceiling counted. In six other jobs a second program, written apart, checked every step on recorded prices with false ones mixed in. They agreed every time. There the lock also passed 63,660 debts that nobody could pay any more to the pool's backstop, after price moves and liquidations. That loss falls on the people with money in the backstop. The lock does not stop bad debt, it only hands it on. `node scripts/worst-price-night.ts all 14 <folder>`
 
 Blend's [code](vendor/README.md) is real, the test [prices and money](docs/DETAILS.md#testnet) are ours. [Every test, also what went wrong](docs/VERIFICATION.md#what-we-tested)
 
