@@ -207,6 +207,68 @@ fn it_pays_when_the_lie_fills_the_window_and_the_ceiling_still_holds() {
     }
 }
 
+/// The February lie, a hundred times the price, stored again and again, as at YieldBlox on
+/// 22 February 2026: its own check refused the price once and took it when it came again.
+/// After each false round 100 USTRY, worth a loan of 67, ask for 68. Returns every answer up
+/// to the first loan, and checks that a refusal changed nothing.
+fn again_and_again(require_ref: bool, second: i128, rounds: u32) -> List<Answer> {
+    let t = locked(New);
+    for asset in t.assets() {
+        t.set_policy(asset, &t.w.feed.address, require_ref);
+    }
+    let bring = [(SUPPLY_COLLATERAL, &t.w.ustry, 100)];
+    assert_eq!(ask(&t, &t.spare, &bring), DONE);
+    let start = t.w.e.ledger().timestamp();
+    let mut said = List::new();
+    for n in 1..=rounds {
+        until(&t, start, n, BAD, second);
+        let before = all(&t, &t.spare);
+        said.push(ask(&t, &t.spare, &[(BORROW, &t.w.usdc, 68)]));
+        if said[said.len() - 1] == DONE {
+            break;
+        }
+        assert_eq!(all(&t, &t.spare), before, "round {n}");
+    }
+    said
+}
+
+/// docs/DOOR-ATTACKS.md, "The same false price, again and again". For each way of judging,
+/// the answers to rounds 1, 2, 3 ... in runs: (answer, how many rounds in a row). The lowest
+/// of the 20 prices stays a true one until the 20th false round, the README's 95 minutes.
+/// The jump check on its own takes the lie from the 11th round on, as YieldBlox's did from
+/// the second, and only the worst price holds after that.
+#[test]
+fn the_same_false_price_n_times_in_a_row() {
+    let abnormal = |a: &Answer| matches!(a, Ok(Outcome::Refused(_, Why::Abnormal)));
+    let (no, yes) = ("not covered", "paid");
+    for (require_ref, second, want) in [
+        // The second source decides alone after a jump, and it lies too.
+        (true, BAD, &[(no, 19), (yes, 1)][..]),
+        // The jump check alone, both sources lying.
+        (false, BAD, &[("abnormal", 10), (no, 9), (yes, 1)]),
+        // The second source honest: never, in three windows.
+        (true, ONE, &[("abnormal", 3 * WINDOW)]),
+        (false, ONE, &[("abnormal", 3 * WINDOW)]),
+    ] {
+        let said = again_and_again(require_ref, second, 3 * WINDOW);
+        let mut runs: List<(&str, u32)> = List::new();
+        for a in &said {
+            let name = match a {
+                _ if *a == DONE => yes,
+                _ if *a == not_covered() => no,
+                _ if abnormal(a) => "abnormal",
+                _ => panic!("{a:?}"),
+            };
+            match runs.last_mut() {
+                Some((last, n)) if *last == name => *n += 1,
+                _ => runs.push((name, 1)),
+            }
+        }
+        std::println!("require_ref {require_ref}, second source at {second}: {runs:?}");
+        assert_eq!(runs, want);
+    }
+}
+
 /// Fifty people ask in the same ledger while both sources lie, and `user` asks for an honest
 /// loan before, between or after them. Each of the fifty wants 90 for what is good for 67.
 /// The calls of a ledger run one after another, so here they do too. How many of them a real
