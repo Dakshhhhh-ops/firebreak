@@ -29,8 +29,8 @@ test("each token goes through /api/price; a busy answer is waited out, no price 
   let busy = 1;
   const get = (async (url: string) => {
     asked.push(url);
-    if (url.endsWith("=A")) return busy-- > 0 ? reply(429) : reply(200, a(10, 10));
-    if (url.endsWith("=B")) return reply(404);
+    if (url.includes("=A&")) return busy-- > 0 ? reply(429) : reply(200, a(10, 10));
+    if (url.includes("=B&")) return reply(404);
     throw new TypeError("Failed to fetch");
   }) as typeof fetch;
   const rows: unknown[] = [];
@@ -48,7 +48,7 @@ test("each token goes through /api/price; a busy answer is waited out, no price 
       { token: list[2], answer: null, error: "Failed to fetch" },
     ]),
   );
-  expect((await one(list[0], (async () => reply(503)) as typeof fetch)).error).toBe("HTTP 503");
+  expect((await one(list[0], (async () => reply(503)) as typeof fetch, async () => {})).error).toBe("HTTP 503");
 });
 test("when every read fails, the board says so and counts no token as lacking a second source", async () => {
   const { BoardStatus } = await import("../pages/Price");
@@ -61,4 +61,25 @@ test("when every read fails, the board says so and counts no token as lacking a 
   );
   expect(some).toContain("Of the 1 read, 1 has two companies");
   expect(some).toContain("2 couldn&#x27;t be read, and aren&#x27;t counted");
+});
+test("a read that never answers is labelled unread after the time limit, not counted, and the board goes on", async () => {
+  const { within } = await import("./board");
+  await expect(within(new Promise(() => {}), 10, "Read")).rejects.toThrow("Read: no answer within 0.01 s");
+  const busy = (async () => reply(429)) as typeof fetch;
+  let pauses = 0;
+  expect(await one(list[0], busy, async () => void pauses++)).toEqual({
+    token: list[0],
+    answer: null,
+    error: "HTTP 429, our endpoint was busy",
+  });
+  expect(pauses).toBe(1);
+});
+test("a failure answered as HTTP 200 with its real status is read by that status", async () => {
+  const soft = (s: number) =>
+    (async () => reply(200, { verdict: "cannot_judge", error: "x", http_status: s })) as typeof fetch;
+  expect(await one(list[0], soft(404))).toEqual({ token: list[0], answer: null });
+  expect((await one(list[0], soft(503), async () => {})).error).toBe("HTTP 503");
+  expect((await one(list[0], (async () => new Response("<html>", { status: 200 })) as typeof fetch)).error).toBe(
+    "The answer wasn't JSON",
+  );
 });

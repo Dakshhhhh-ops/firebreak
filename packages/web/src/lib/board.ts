@@ -29,26 +29,45 @@ export async function tokens(s: Sources): Promise<Token[]> {
   return [...seen.values()];
 }
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-/** One token through /api/price. A busy answer (429) is waited out a few times, since the endpoint takes 60 a minute. */
+/** No read on the board waits longer than this; a late one is shown as unread, not counted. */
+export const READ_MS = 12_000;
+/** `p`, or a labelled error after `ms`. */
+export const within = <T>(p: Promise<T>, ms: number, what: string): Promise<T> =>
+  Promise.race([p, wait(ms).then(() => Promise.reject(new Error(`${what}: no answer within ${ms / 1000} s`)))]);
+/** Read again after a short pause, once: waiting out the endpoint's full minute stalled the board (29 Dec 2026). */
+const AGAIN = new Set([429, 503, 504]);
+/** One token through /api/price, asked with status=200 so that a failure is a labelled row and not a browser console error. */
 export async function one(t: Token, get: typeof fetch = fetch, pause = wait): Promise<Row> {
   for (let i = 0; ; i++) {
-    let res: Response;
+    let status: number, body: (PriceAnswer & { http_status?: number; error?: string }) | null;
     try {
-      res = await get(`/api/price?asset=${encodeURIComponent(keyOf(t))}`);
+      const res = await within(
+        get(`/api/price?asset=${encodeURIComponent(keyOf(t))}&status=200`, { signal: AbortSignal.timeout(READ_MS) }),
+        READ_MS,
+        "Read",
+      );
+      // A body that isn't an answer is one unread row, not the end of the board.
+      body = await res.json().catch(() => null);
+      status = body?.http_status ?? (res.status === 200 && !body ? 0 : res.status);
     } catch (e) {
       return { token: t, answer: null, error: (e as Error).message };
     }
-    if (res.status === 200) return { token: t, answer: (await res.json()) as PriceAnswer };
-    if (res.status === 404) return { token: t, answer: null };
-    if ((res.status === 429 || res.status === 504) && i < 3) {
-      await pause(Math.min(60, Number(res.headers.get("Retry-After")) || 10) * 1000);
+    if (status === 200) return { token: t, answer: body };
+    if (status === 404) return { token: t, answer: null };
+    if (AGAIN.has(status) && i < 1) {
+      await pause(5000);
       continue;
     }
-    return { token: t, answer: null, error: `HTTP ${res.status}` };
+    return {
+      token: t,
+      answer: null,
+      error:
+        status === 0 ? "The answer wasn't JSON" : status === 429 ? "HTTP 429, our endpoint was busy" : `HTTP ${status}`,
+    };
   }
 }
-/** Rows arrive one by one through `got`, four at a time. */
-export async function board(list: Token[], got: (r: Row) => void, get: typeof fetch = fetch, pause = wait, at = 4) {
+/** Rows arrive one by one through `got`, two at a time, so the endpoint's 60 a minute lasts. */
+export async function board(list: Token[], got: (r: Row) => void, get: typeof fetch = fetch, pause = wait, at = 2) {
   let next = 0;
   await Promise.all(
     Array.from({ length: at }, async () => {
