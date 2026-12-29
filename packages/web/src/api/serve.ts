@@ -1,4 +1,4 @@
-// What /api/verdict, /api/account and /api/price share: the time limit, the headers and the cache.
+// What /api/verdict, /api/account, /api/price and /api/status share: the time limit, the headers and the cache.
 import type { IncomingMessage, ServerResponse } from "node:http";
 
 export interface Answer {
@@ -6,6 +6,8 @@ export interface Answer {
   body: Record<string, unknown>;
   cache?: boolean;
   headers?: Record<string, string>;
+  /** Sent as it is instead of `body` as JSON, with the Content-Type given in `headers`. */
+  text?: string;
 }
 
 /** Vercel stops the function at 30 s (scripts/build-output.mjs). This leaves time to say so. */
@@ -39,5 +41,5 @@ export const serve =
       ...a.headers,
     };
     for (const [k, v] of Object.entries(headers)) res.setHeader(k, v);
-    res.end(a.status === 204 || req.method === "HEAD" ? undefined : JSON.stringify(a.body, null, 2));
+    res.end(a.status === 204 || req.method === "HEAD" ? undefined : (a.text ?? JSON.stringify(a.body, null, 2)));
   };
