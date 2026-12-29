@@ -14,16 +14,11 @@ The deployed lock is the current lock, the default build, with the worst-price r
 
 [![Try to steal from it](docs/img/button.svg)](https://firebreak-stellar.vercel.app/#/rob) **[Claims to check](#claims-to-check)**
 
-## What it is made of
+## The one thing
 
-| Part | What it does | Code |
-|---|---|---|
-| The check | Says yes or no to a price: two sources must agree, and it must be fresh and without a sudden jump | [firebreak-core](contracts/firebreak-core) |
-| The lock | Lets a pool on Blend's code pay out a loan only after the check passes. The current lock is the default build | [the lock's code](contracts/firebreak-door) |
-| The memory feed | A price feed for a new pool. It gives no price when the check refuses. Test network only | [firebreak-feed](contracts/firebreak-feed) |
-| The site | Every part to try in the browser, with pretend money and no wallet | [firebreak-stellar.vercel.app](https://firebreak-stellar.vercel.app/) |
+**The lock** ([firebreak-door](contracts/firebreak-door), the current build) sits in a lending pool on Blend's code. Inside it is **the check** ([firebreak-core](contracts/firebreak-core)): two price sources must agree, and the price must be fresh and without a sudden jump. The pool pays a loan only after the check passes. When the price is false, the loan is refused. [Try it in the browser](https://firebreak-stellar.vercel.app/), with pretend money and no wallet.
 
-Everything else (switch, guardian, policy, earlier versions) is in [the archive](https://firebreak-stellar.vercel.app/#/archive).
+Also in the repo: the switch, guardian, policy, memory feed, earlier lock, census and other tries, all in [the archive](https://firebreak-stellar.vercel.app/#/archive). Nothing was deleted.
 
 ## In short
 
