@@ -4,7 +4,7 @@ An MCP server over stdio that answers one question for an AI client: would [Fire
 
 **Read-only, nothing signed.** No key, no account, nothing sent to us. It asks two public Stellar servers from your computer. It is the same code as the [`firebreak-check`](https://www.npmjs.com/package/firebreak-check) command, bundled into one file with no dependencies.
 
-Add it to Claude Desktop (`claude_desktop_config.json`) or any client that starts stdio servers:
+Add it to the settings of any client that starts MCP servers over stdio:
 
 ```json
 {
