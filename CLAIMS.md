@@ -1,5 +1,24 @@
 # Claims and how to check them
 
+## Holds / Not yet seen
+
+| Headline claim | Holds: one proving link | Not yet seen |
+|---|---|---|
+| With every price source false, the pool without the lock pays and the pool with it refuses, in the same second | [paid](https://stellar.expert/explorer/testnet/tx/b26e44930513c435e0aecd574f53bfd38be869d59c7c5268b34dd751ed038b36), [refused](https://stellar.expert/explorer/testnet/tx/9fd322c7c6a81a630dfb8b6a34ad2e586e2efb334a7118d40993a1914d5e491e) | |
+| Honest people still borrow during the lie | [honest loan](https://stellar.expert/explorer/testnet/tx/5d84e6ed8801ca738c5ae03cc7d64139c9039bc7e673eaead5e0b0cacd3f445f) | |
+| It refuses a false price with a real outside feed as the first source | [refused, Reflector in front](https://stellar.expert/explorer/testnet/tx/f300308b889bbe68515d719412958246452b2939213e2351452a816461f99179) | |
+| It goes into a pool whose admin can only set the status, through the switch | [refused through the switch](https://stellar.expert/explorer/testnet/tx/03cdf0c67a6f34cfdddb93de13750b14bc2ea6565b3112a83545dc2df2017781) | |
+| The deployed lock is built from this code, byte for byte | [the rebuild](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52399536091) | |
+| Our tests catch planted mistakes: 786 of the 794 that compiled, and the other 8 change nothing | [the count](eval/planted-bugs/README.md) | |
+| Liquidators who keep the debt get through during a real crash | | Not yet seen: the deployed lock makes them wait until the price settles ([README](README.md#liquidations)) |
+| It holds against a lie that lasts 95 minutes, or two sources that lie together from the start | | Not yet seen: both beat it ([Limits](README.md#limits)) |
+| Somebody outside the team uses it | | Not yet seen: 0 outside users ([USERS.md](docs/USERS.md)) |
+| An audit | | Not yet seen |
+| A deployment on the main network | | Not yet seen |
+| A pool's owners agreed to install it | | Not yet seen. Nobody has asked us or agreed to anything |
+
+## Every claim
+
 Every public claim in one short row: what we say, with its limits, and where the proof is. [The long version of this page](https://github.com/Dakshhhhh-ops/firebreak/blob/ab98881398de95210327efcbdd7dbcca0dccd8ae/CLAIMS.md) explains each row in full, as of 28 December 2026. "Offline" means no network and no keys. No row was dropped for being unpleasant, and what doesn't work is in bold.
 
 `node scripts/proof-table.ts --check` works out every number in `README.md`, `JUDGE.md`, `docs/WHO-NEEDS-IT.md` and the marked parts of `docs/VERIFICATION.md` and `docs/DETAILS.md` again from the files named here. It fails if one differs, or if a link between our pages leads nowhere. CI runs it on every push. Numbers from outside pages, or from a stopwatch, are marked in it as checked by hand.
@@ -38,8 +57,9 @@ A separate, optional contract, explained in `docs/DOOR.md`. By itself it fits ne
 | **Four attacks of our own worked against earlier versions,** all fixed and tested: a debt taken over didn't count against the limit, `install` accepted a role offered to the wrong address, our steps for changing locks let collateral out, and one wrong source could keep a borrower from ending a liquidation | `docs/DOOR-ATTACKS.md`; Lock tests |
 | Version 2: 118,800 systematic calls at a price far too high or too low, and nobody who still owed something got a loan or collateral. The same calls ran on native code and built files and count once | [Run of 27 Dec 2026](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52169658305), two lines "59400 calls". GitHub marks it as failed, because one extra test was set up wrongly. Corrected, [83 of 83 pass](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52178293903) |
 | Version 2: 425,647 random calls by five people who set both prices, and no loss was larger than the ceiling counted. A loss is debt that no collateral covers. What Blend's own liquidation takes is left out. 260,629 native and 165,018 on built files, from different seeds | The same run; test `no_call_opens_more_debt_than_the_ceiling_counted`, which finds a hole we once had in half a minute |
-| The owner takes the pool back in one call that asks no price, no feed and no engine | `give_back`; `cargo test --locked -p firebreak-door owner`; Record |
-| **The lock doesn't see liquidations.** Of 26 fills on three mainnet pools in ten days, 24 paid the debt back at once | `docs/DOOR.md`, "Limits"; `eval/real-loans/liquidations.csv` |
+| The owner takes the pool back in one call that asks no price, no feed and no engine. **So one owner key can switch all protection off, with no delay** | `give_back`; `cargo test --locked -p firebreak-door owner`; Record |
+| **Liquidators who fill and repay in one request go through, at any price. Liquidators who keep the debt wait until the price settles.** Starting a liquidation is the pool's own call, so a false price can start one. A fill that keeps the debt is not in `BRINGS`: the lock judges its prices and counts the debt against the hourly ceiling. When USTRY falls 20% in one round, for real, the lock refuses that fill with `Abnormal`; without `require_ref`, the wait ends 50 minutes after the first round at the new price. Of 26 fills on three mainnet pools in ten days, 24 paid the debt back at once | `contracts/firebreak-door/src/lib.rs`, `BRINGS` and `forward`; Lock tests `in_a_crash_liquidators_work_while_the_door_refuses`, `a_liquidator_who_keeps_the_debt_needs_the_door`; `docs/DOOR.md`, "When a price really crashes"; `eval/real-loans/liquidations.csv` |
+| **Both price sources in the main proof are ours.** The runs with a real outside feed are the two with Reflector's test-network feed | `deployments/testnet-worst-price.json`, `deployments/testnet-reflector.json`, `deployments/testnet-reflector-lock.json` |
 | Somebody whose loan is being liquidated can end that at any price with more collateral or less debt, if the pool then finds the loan covered. A loan or withdrawal in the same request is still judged | Lock tests `a_liquidation_ends_at_any_price_as_without_the_door`, `one_loan_or_withdrawal_anywhere_in_a_list_is_judged` |
 | **At a false high price a borrower can end a right liquidation,** as at every Blend pool. It buys no loan, and anybody can start it again | Lock test `a_false_high_price_ends_a_right_liquidation` |
 | By itself it needs the pool's full admin role. Fixed v2.1 can't install it that way, and we found no large open pool that could | Census, `contract.code.functions`: no `propose_admin`; Demand, `now` |

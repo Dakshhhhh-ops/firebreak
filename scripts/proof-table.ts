@@ -242,7 +242,7 @@ function twinsBlock(t: Twins): string[] {
 if (!record.twins) throw new Error('testnet.json has no twins');
 
 // ---- the numbers in the sentences of the pages that most people read
-const PAGES = ['README.md', 'JUDGE.md', 'docs/WHO-NEEDS-IT.md'];
+const PAGES = ['README.md', 'JUDGE.md', 'docs/JUDGE-MORE.md', 'docs/MORE.md', 'docs/WHO-NEEDS-IT.md'];
 /** Parts of other pages that are checked in the same way: what stands between their `checked` marks. */
 const PARTS = ['docs/VERIFICATION.md', 'docs/DETAILS.md'];
 function checkedPart(path: string): string {
@@ -352,12 +352,14 @@ function facts(): string[] {
     'Node 22.18', '15 s', '100 s', '40 more for the install', '2 to 3 minutes', '2 minutes there', '1 s', '2 s once built',
     // The top line of limits says what HOLDS says, in short.
     'a lie that lasts 95 minutes',
+    // The crash test in contracts/firebreak-door/src/test/blend.rs, and the wait in docs/DOOR.md.
+    'falls 20% in one round', '50 minutes after the first round',
     // The memory feed's limit, from its contract: highest over lowest in the window of 20 rounds.
     ...((p) => [`over ${p}% in about 95 minutes`, `over ${p}% silences`, `under ${p}%,`])(+read('contracts/firebreak-feed/src/lib.rs').match(/MAX_SPREAD_PCT: i128 = (\d+);/)![1] - 100),
   ];
 }
 /** Without the blocks that this script writes. They are compared as a whole. */
-const prose = (page: string) => page.replace(/<!-- (attack|live|pools|pair|numbers|top):start[^]*?\1:end -->/g, '');
+const prose = (page: string) => page.replace(/<!-- (attack|live|pools|pair|numbers|top|build):start[^]*?\1:end -->/g, '');
 function wrongNumbers(pages: string): string[] {
   // Names, links and the numbers of steps are not claims about a number.
   let text = prose(pages).replace(/<!--[^]*?-->|\]\([^)]*\)|<img[^>]*>|^\| \d \||^\d\. |v2\.1/gm, ' ');
@@ -411,14 +413,19 @@ const topBlock = () => {
   const p = worstPair(), lock = (worst.contracts as Record<string, { id: string; wasm_sha256: string }>).new_lock;
   if (createHash('sha256').update(readFileSync('deployments/wasm/firebreak_door_worst_price.wasm')).digest('hex') !== lock.wasm_sha256) throw new Error('testnet-worst-price.json: its lock is not the current lock in deployments/wasm');
   return [
-    `Every price source lied, at two equal test pools in the same second: the pool that only compares its two sources [paid](${p.paid}), the pool with the lock [refused](${p.failed}).`, '',
-    `The deployed lock is the current default build: [\`${lock.id}\`](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52399536091), built again byte for byte. The earlier lock still runs its pools and log.`,
+    `Every price source lied, at two equal test pools in the same second: the pool that only compares its two sources [paid](${p.paid}), the pool with the lock [refused](${p.failed}).`,
   ];
+};
+/** Which build is deployed, below the proof in README.md, so the first screen keeps one line of proof. */
+const buildBlock = () => {
+  const lock = (worst.contracts as Record<string, { id: string }>).new_lock;
+  return [`The deployed lock is the current default build: [\`${lock.id}\`](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52399536091), built again byte for byte. The earlier lock still runs its pools and log.`];
 };
 const readme = read('README.md'), attack = attackBlocks(door), both = (page: string, long: boolean) => fill(fill(page, 'pair', pairBlock(long)), 'top', topBlock());
 const files: Record<string, string> = {
-  'README.md': both(fill(readme, 'numbers', numbersBlock()), true),
-  'JUDGE.md': both(read('JUDGE.md'), false),
+  'README.md': both(fill(fill(readme, 'numbers', numbersBlock()), 'build', buildBlock()), true),
+  'JUDGE.md': fill(read('JUDGE.md'), 'top', topBlock()),
+  'docs/JUDGE-MORE.md': fill(read('docs/JUDGE-MORE.md'), 'pair', pairBlock(false)),
   'eval/numbers.json': `${JSON.stringify(numbers(), null, 2)}\n`,
   ...Object.fromEntries(still().map((n, i) => [`docs/img/number-${i + 1}.svg`, numberPicture(n)])),
   'docs/WHO-NEEDS-IT.md': fill(fill(read('docs/WHO-NEEDS-IT.md'), 'pools', poolsTable()), 'live', liveBlock()),

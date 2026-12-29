@@ -11,7 +11,7 @@ Every pool has a lock of its own, with the same code. `new-pool.ts` and the site
 
 **A separate, optional product,** not part of the emergency stop. It has not been audited, and no mainnet pool uses it. [The long version of this page](https://github.com/Dakshhhhh-ops/firebreak/blob/ab98881398de95210327efcbdd7dbcca0dccd8ae/docs/DOOR.md) has every example and transaction, as of 28 December 2026.
 
-**In one sentence:** in a pool with the lock, nobody can borrow, or withdraw collateral while in debt, unless the prices are checked in the same transaction, and no bot has to run for that check. It does not see liquidations ([limits](#limits)).
+**In one sentence:** in a pool with the lock, nobody can borrow, or withdraw collateral while in debt, unless the prices are checked in the same transaction, and no bot has to run for that check. Liquidators who fill and repay in one request go through; liquidators who keep the debt wait until the price settles ([when a price really crashes](#when-a-price-really-crashes)).
 
 **For a pool whose owners can only set its status,** like Fixed v2.1, there is [a second small contract](SWITCH.md) that goes in between. New loans then need the lock as well, but collateral can still leave at a false price.
 
@@ -107,7 +107,7 @@ Meanwhile deposits, repayments, leaving without debt and leaving in step all wor
 
 ## When a price really crashes
 
-Then liquidations matter most, and liquidators don't need the lock. In our test USTRY falls 20% in one round, for real. A stranger starts the liquidation of a loan of 600 USDC at the pool. Fifteen minutes later a liquidator takes over 360 USDC, pays it back in the same request and leaves with 468 USTRY worth $374, while the lock still refuses USTRY's price. Of the 26 [real fills](../eval/real-loans/liquidations.csv) in the ten days above, 24 worked this way. The other two kept the debt, 266 XLM and 12 USDC at most, and would have needed the lock.
+Then liquidations matter most. Liquidators who fill and repay in one request go through, at any price. Liquidators who keep the debt wait until the price settles: their fill is not in `BRINGS`, so the lock judges its prices, refuses it while the price is refused (`Abnormal` in the test below, `in_a_crash_liquidators_work_while_the_door_refuses`) and counts the debt against the hourly ceiling like a loan (`a_liquidator_who_keeps_the_debt_needs_the_door`). In our test USTRY falls 20% in one round, for real. A stranger starts the liquidation of a loan of 600 USDC at the pool. Fifteen minutes later a liquidator takes over 360 USDC, pays it back in the same request and leaves with 468 USTRY worth $374, while the lock still refuses USTRY's price. Of the 26 [real fills](../eval/real-loans/liquidations.csv) in the ten days above, 24 worked this way. The other two kept the debt, 266 XLM and 12 USDC at most, and would have needed the lock.
 
 Who can't act in that moment, if they hold or owe the asset that crashed:
 
@@ -201,7 +201,7 @@ It is the same lock, to the byte. It has not been audited, it runs on the test n
 - **It excludes the emergency stop.** Both need to be the pool's admin.
 - **Liquidations at a bad price stay open.** Anybody can start one straight at the pool, and Blend has no setting that stops it. The borrower can end it at any price with more collateral or a smaller debt, but has to send that through the lock. In an earlier version one wrong source was enough to keep them from it, until the liquidation gave their collateral away for nothing ([test](../contracts/firebreak-door/src/test/attacks.rs) `a_liquidation_ends_at_any_price_as_without_the_door`).
 - **At a false high price a borrower can end a liquidation that was right,** as at every Blend pool. That price buys no loan, and anybody can start it again (test `a_false_high_price_ends_a_right_liquidation`).
-- **The lock does not see liquidations.** The longer nobody bids, the less the bidder pays, down to nothing after 400 ledgers, about 33 minutes. So the pool still needs somebody who bids, as every Blend pool does. Debt that is left over goes to the backstop.
+- **The lock doesn't see a liquidation start, nor a fill that repays at once.** Starting one is the pool's own call, at the pool's price, also a false one. A fill that keeps the debt goes through the lock and waits until the price settles ([above](#when-a-price-really-crashes)). The longer nobody bids, the less the bidder pays, down to nothing after 400 ledgers, about 33 minutes. So the pool still needs somebody who bids, as every Blend pool does. Debt that is left over goes to the backstop.
 - **The pool's insurance fund (the backstop) sells bad debts and interest at the pool's own price, straight at the pool.** A false price can make it sell at a loss. The lock doesn't stop that, and Blend has no setting that does.
 - **If the lock breaks, borrowers must repay in full to leave or to end a liquidation,** until the owner calls `give_back`. When a price source goes silent, that holds for leaving.
 - **If the owner's key is lost, nobody can take the pool back.** Use an account with several signers.

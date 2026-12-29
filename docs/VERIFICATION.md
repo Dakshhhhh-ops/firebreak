@@ -3,7 +3,7 @@
 <!-- checked:start. scripts/proof-table.ts looks for the source of every number up to the end mark. -->
 ## What we tested
 
-The [README](../README.md#what-we-tested) names some results. These are all of them, with what went wrong.
+The [README](../README.md#more-proof) names some results. These are all of them, with what went wrong.
 
 - 118,800 systematic calls at a false price, on Blend's own pool code: nobody who still owed something got a loan or collateral. 425,647 random calls by five people who set both prices: no loss was larger than the ceiling counted. GitHub marks [the run with these two counts](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52169658305) as failed, for a wrong set-up in one other test. Corrected, [all 83 tests pass](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52178293903). They caught all 61 mistakes we [planted](../scripts/mutants/README.md) in [the run of 27 December 2026](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52168311204). They caught them all again in [a later run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52395946780), on the earlier lock's code as it is now.
 - In 1,085,309 more calls a [second program](MODEL.md) gave the same answers. Together that makes 1,629,756 test calls on the earlier lock, and none broke its rules.
@@ -34,7 +34,7 @@ YieldBlox read Reflector's feed. Since 22 December 2026, by its public code, a p
 
 ## More commands
 
-The best are in the [judge guide](../JUDGE.md#claims-to-check). These need the same folder. The ones in Rust also need [rustup](https://rustup.rs), and the first of them has to compile.
+The best are in the [judge guide](JUDGE-MORE.md#claims-to-check). These need the same folder. The ones in Rust also need [rustup](https://rustup.rs), and the first of them has to compile.
 
 | Command | What you see | Time |
 |---|---|---|
