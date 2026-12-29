@@ -11,7 +11,8 @@
 //! deployments/testnet-worst-price.json), firebreak_policy.wasm and firebreak_switch.wasm. Then:
 //! - an honest loan at the copied real prices goes through;
 //! - a false price on Reflector's feed that the second sources don't confirm is refused, for XLM and for USDC;
-//! - after two true rounds the same honest loan goes through again.
+//! - after two true rounds the same honest loan goes through again;
+//! - a real 20% rise of XLM that the second source confirms doesn't stop the honest loan.
 //!
 //! The borrower and the lock are made up, every signature is simulated, and nothing goes to any network.
 //! The pool doesn't use the lock. Without MAINNET_COPY the test says so and passes, so `cargo test` stays offline.
@@ -345,4 +346,12 @@ fn deployed_lock_on_a_copy_of_mainnet_state() {
         println!("honest loan after two true rounds: {again}");
         assert_eq!(again, "done");
     }
+
+    // XLM really rises by 20%, and the second source says so too: the honest loan isn't stopped.
+    let mut moved = real;
+    moved[0] = real[0] * 120 / 100;
+    c.next(moved, moved);
+    let confirmed = honest("XLM");
+    println!("XLM 20% higher, confirmed by the second source, honest loan: {confirmed}");
+    assert_eq!(confirmed, "done");
 }
