@@ -24,3 +24,7 @@ jobs:
         run: |
           grep -oE '[0-9]+ ok, 0 failed' verify.log | tail -1
           ! grep -nE '[0-9,]+ ok, 0 failed' README.md
+      # Every transaction and contract that README.md, JUDGE.md and CLAIMS.md name. No install. The token is the job's own, read-only, for GitHub's attestation lookup.
+      - run: node scripts/verify-claims.ts || { sleep 120; node scripts/verify-claims.ts; }
+        env:
+          GITHUB_TOKEN: ${{ github.token }}

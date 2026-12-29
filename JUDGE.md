@@ -44,6 +44,7 @@ npx firebreak-check XLM
 npm ci --prefix packages/sdk
 node scripts/worst-price-log.ts check story   # the paid and the refused request, read from the network again
 bash scripts/verify.sh                         # every recorded transaction against the network
+node scripts/verify-claims.ts                  # every transaction and contract on these pages and in CLAIMS.md, read again from the network, no install
 node scripts/proof-table.ts --check            # every number on these pages against its source
 gh attestation verify deployments/wasm/firebreak_door_v3.wasm --repo Dakshhhhh-ops/firebreak   # GitHub's signature: who built the lock's file, from which commit
 ```
