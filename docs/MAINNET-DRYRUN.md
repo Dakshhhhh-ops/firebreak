@@ -20,7 +20,7 @@ node scripts/mainnet-dryrun.ts                    # the two pools that lend toda
 node --test scripts/mainnet-dryrun.test.ts        # fails if the script names a way to send or sign
 ```
 
-We also simulated the same calls at 12 other pools on Blend's code and its forks; the results stay private.
+We also simulated the same calls at 12 other pools on Blend's code and its forks, at the same ledger. **At 4 of the 12, mainnet accepted both install calls that can be simulated, `propose_admin` and `update_pool`,** asked as each pool's own admin: there the lock goes in fully, as on our [test pool](NEW-POOL.md#our-run), if the owners agree. They have not been asked, and nothing was sent. At the other 8 at least one of the two calls was refused, or the admin is a contract that has to agree first. Which pool is which stays private, so that no pool team is named. The two that lend today have admins that can only set the status, by their own design, so there the lock goes in through the [switch](SWITCH.md), for new loans only.
 
 ## The answers
 
