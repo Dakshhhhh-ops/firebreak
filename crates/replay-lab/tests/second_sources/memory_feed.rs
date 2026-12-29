@@ -104,13 +104,12 @@ fn a_loan_on_two_assets_through_the_memory_feed_fits_into_a_transaction() {
         &ask(SUPPLY_COLLATERAL, &xlm, 10_000 * UNIT),
     );
     pool.submit(&who, &who, &who, &ask(BORROW, &eurc, 10 * UNIT));
-    assert_eq!(TokenClient::new(&e, &eurc).balance(&who), 10 * UNIT);
-
     let r = e.cost_estimate().resources();
     let entries = r.disk_read_entries + r.memory_read_entries + r.write_entries;
     println!(
         "two-asset loan through the memory feed on the real feeds: {entries} ledger entries, {r:?}"
     );
+    assert_eq!(TokenClient::new(&e, &eurc).balance(&who), 10 * UNIT);
     // Half of mainnet's limits, as in `the_dearest_loan_fits_into_a_transaction`.
     assert!(r.instructions < 200_000_000 && r.mem_bytes < 20_971_520);
     assert!(entries < 200 && r.disk_read_entries < 100 && r.write_entries < 100);
