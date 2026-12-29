@@ -4,6 +4,8 @@ name: proof-live
 # Each job of attack-log.yml starts it, about every 5.5 hours, because GitHub's timer skips many of its runs. The timer is a spare.
 # Test network only. No key and no secret: the site makes throwaway keys from the network's faucet.
 on:
+  push:
+    branches: [words] # shortcut: proves the job on its side branch; drop before main
   workflow_dispatch:
   schedule:
     - cron: "23 */4 * * *"
