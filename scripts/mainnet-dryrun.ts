@@ -87,7 +87,7 @@ export const keysText = (keys: number, needed: number | null, med: number) =>
   needed === null ? (keys ? `nobody: ${keys} keys never reach the threshold of ${med}` : 'nobody: no key can sign') : `${needed} of ${keys} ${keys === 1 ? 'key' : 'keys'}`;
 
 /** Asks twice: once recording what must sign, then once more with those signers and mainnet checking them. Both answers are saved. */
-async function ask(name: string, from: { id: string; seq: string }, op: (auth?: unknown[]) => xdr.Operation, adminIsContract: boolean | 'status only', signatures: string, pool: { name: string; id: string }) {
+async function ask(name: string, from: { id: string; seq: string }, op: (auth?: xdr.SorobanAuthorizationEntry[]) => xdr.Operation, adminIsContract: boolean | 'status only', signatures: string, pool: { name: string; id: string }) {
   const tx = build(from, op());
   const record = await rpc('simulateTransaction', { transaction: tx.toXDR() });
   const r = record.response.result;

@@ -157,6 +157,8 @@ node scripts/new-pool.ts --plan   # your calls for a pool with the lock, nothing
 […]
 ```
 
+**On npm, read-only, nothing signed:** [`firebreak-check`](https://www.npmjs.com/package/firebreak-check), a command (`npx firebreak-check XLM`); [`firebreak-mcp`](https://www.npmjs.com/package/firebreak-mcp), a server for AI clients with `check_price`, `would_lock_refuse` and `explain_refusal`; [`firebreak-sdk`](https://www.npmjs.com/package/firebreak-sdk), the library in TypeScript. They warn only: a price can change between an answer and a payment, so a contract uses [the check itself](ANY-APP.md). Source: [packages/cli](../packages/cli), [packages/mcp](../packages/mcp), [packages/sdk-dist](../packages/sdk-dist).
+
 No `make` on Windows? Each target is these plain commands, copied from the [Makefile](../Makefile):
 
 | Target | Plain commands |

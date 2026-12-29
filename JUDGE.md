@@ -21,8 +21,6 @@ On real prices from Stellar's main network, read-only: the lock's loan rule refu
 
 **Third, ask the lock's price check about XLM:**
 
-<!-- step3: needs npm publish -->
-<!-- fallback if firebreak-check never reaches npm: the repo has no local CLI entry for it yet (contracts/firebreak-check is the Rust library). Use instead: node eval/mainnet-replay/replay.ts --fetch   (reads the newest real XLM rounds, no key, sends nothing) -->
 ```sh
 npx firebreak-check XLM
 ```

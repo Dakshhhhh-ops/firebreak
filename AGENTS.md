@@ -14,7 +14,7 @@ Expected: the three loans of 22 February 2026 are `refused` (USTRY 106.74 agains
 
 **2. Try to steal, in the browser.** Open <https://firebreak-stellar.vercel.app/#/rob>, or `#/rob/play` for "Play it all for me". Expected: two test pools, every price source lies, the pool without the lock pays, the pool with the lock refuses, and both still pay an honest loan.
 
-**3. `npx firebreak-check XLM`.** Needs an npm package called `firebreak-check`, and none is published: on 29 December 2026 the npm registry answered 404 for it. In this repository `firebreak-check` is a Rust library, [contracts/firebreak-check](contracts/firebreak-check/src/lib.rs), not a command line tool, and there is no `packages/cli`. The nearest thing that runs from a clone is check 1 above, which judges the real XLM feed with the same rule. How an app uses the library: [ANY-APP.md](docs/ANY-APP.md).
+**3. `npx firebreak-check XLM`.** The command from npm ([firebreak-check](https://www.npmjs.com/package/firebreak-check), source in [packages/cli](packages/cli)): reads the newest XLM price on the main network, read-only, and says whether the lock would let a loan through, and why. The contract library of the same name is [contracts/firebreak-check](contracts/firebreak-check/src/lib.rs). How an app uses the library: [ANY-APP.md](docs/ANY-APP.md).
 
 ## Layout
 
