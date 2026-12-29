@@ -2,6 +2,8 @@
 // Everything is recorded in deployments/testnet-reflector-lock.json.
 //   node scripts/reflector-lock.ts      makes what is missing (finished steps are skipped), then a new borrower and three loans through the lock:
 //                                       honest, our second source false, honest again. Every run is kept in the record under runs.
+//   node scripts/reflector-lock.ts --code firebreak_door_v3.wasm --sha256 5b65c0b3… --record testnet-reflector-lock-v3.json
+//                                       the same with other lock code from deployments/wasm, checked against its sha256, in its own record.
 // The lock is a NEW instance of the deployed lock's code (sha256 3e0ff529…): a lock is bound to one pool when it is made, so the deployed
 // lock CCANNQ2T… can't be put in front of another pool. The pool has one reserve, testnet XLM, lent against XLM, because our
 // reflector-name translator gives a price for one token only. So the price never changes whether a loan is covered; it decides only
@@ -9,16 +11,19 @@
 import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { parseArgs } from 'node:util';
 import { Chain, Keypair, PASSPHRASE, RequestType, sha256, stellarAsset, type Args, type Sent } from '../packages/sdk/src/index.ts';
 import { DEPLOYMENTS, ROOT, fund, keep, loadKeys, loadRecord, saveRecord, type ContractEntry, type Role, type TxEntry } from './lib.ts';
 import { DOLLAR, UNIT, answerOf, createOp, doorPolicy, testFeed } from './door-lib.ts';
 import { cost, type Cost } from './worst-price-log.ts';
 
-export const FILE = join(DEPLOYMENTS, 'testnet-reflector-lock.json');
+const { values: o } = parseArgs({ options: { code: { type: 'string', default: 'firebreak_door_worst_price.wasm' }, sha256: { type: 'string' }, record: { type: 'string', default: 'testnet-reflector-lock.json' } } });
+export const FILE = join(DEPLOYMENTS, o.record);
 // As in reflector-testnet.ts, which can't be imported: it runs when loaded.
 const REFLECTOR = 'CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63', REFLECTOR_RECORD = join(DEPLOYMENTS, 'testnet-reflector.json');
 /** The code of the deployed lock, the default build with the worst-price rule. */
-const RULE = '3e0ff529015fca53573815474d3d32b165a6ea1f4dc243ae728419adb7429926';
+const RULE = o.sha256 ?? '3e0ff529015fca53573815474d3d32b165a6ea1f4dc243ae728419adb7429926', SHORT = `${RULE.slice(0, 8)}…`;
+if (o.code !== 'firebreak_door_worst_price.wasm' && (!o.sha256 || o.record === 'testnet-reflector-lock.json')) throw new Error('--code needs --sha256 and its own --record');
 interface Loan { label: string; tx: string; ok: boolean; answer: string; reflector: { price: string; timestamp: number; age_s: number }; second: 'honest' | 'false'; cost: Cost }
 interface Run { borrower: string; started: string; loans: Loan[] }
 interface Rec { network: 'testnet'; passphrase: string; note: string; salt: string; accounts: Record<string, string>; contracts: Record<string, ContractEntry>; transactions: Record<string, TxEntry>; policy?: unknown; runs: Run[] }
@@ -33,7 +38,7 @@ const XLM = shared.twins!.contracts.collateral.id;
 check(XLM === 'CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC', 'XLM is not the native token');
 const rec: Rec = loadRecord<Rec>(FILE) ?? {
   network: 'testnet', passphrase: PASSPHRASE, salt: randomBytes(16).toString('hex'),
-  note: "TEST ONLY. A new instance of the deployed lock's code in front of a pool on Blend's code. The first price source is Reflector's real test-network feed, the second is ours, and we made it lie. Unaudited, used by nobody.",
+  note: `TEST ONLY. A new instance of the lock code ${SHORT} in front of a pool on Blend's code. The first price source is Reflector's real test-network feed, the second is ours, and we made it lie. Unaudited, used by nobody.`,
   accounts: { deployer: pub('deployer'), dao: pub('dao') },
   contracts: {
     token_xlm: { id: XLM, wasm_sha256: null, tx: null, note: "The test network's own XLM, the pool's only reserve: lent against itself." },
@@ -67,8 +72,8 @@ const now = await reflector();
 if (now.age_s > 360) throw new Error(`Reflector's newest XLM price is ${now.age_s} s old; try again in a few minutes`);
 
 // ---------------------------------------------------------------- what is missing
-const lockCode = wasm('firebreak_door_worst_price.wasm');
-check(sha256(lockCode) === RULE, 'deployments/wasm/firebreak_door_worst_price.wasm is not the deployed lock');
+const lockCode = wasm(o.code);
+check(sha256(lockCode) === RULE, `deployments/wasm/${o.code} is not the lock ${SHORT}`);
 await create('second', wasm('thin_market_oracle.wasm'), testFeed(pub('deployer')), "OUR TEST FEED, the lock's second source. Anyone can call stage(bad) to make its newest XLM price ten times too high.");
 await call('second_staging', 'deployer', 'second', 'allow_staging', { prices: [{ asset: stellarAsset(XLM), normal: BigInt(now.price), bad: 10n * BigInt(now.price) }] }, "the normal price is Reflector's at the start");
 await create('engine', wasm('firebreak_policy.wasm'), { dao: pub('dao'), guardian: pub('dao') }, 'Our price check for the lock, unchanged. In Shadow mode only, and its guardian is a plain account, so it can never stop the pool.');
@@ -93,7 +98,7 @@ await step('pool_supply', async () => {
   await fund(chain, who);
   return chain.invoke(lender, id('pool'), 'submit', { from: who, spender: who, to: who, requests: [{ address: XLM, amount: 9_900n * UNIT, request_type: RequestType.Supply }] });
 }, 'a new wallet lends 9,900 XLM from the faucet; nobody keeps its key');
-await create('lock', lockCode, { owner: pub('dao'), pool: id('pool'), engine: id('engine') }, "A NEW instance of the deployed lock's code (sha256 3e0ff529…), the pool's admin. Unaudited, on testnet only.");
+await create('lock', lockCode, { owner: pub('dao'), pool: id('pool'), engine: id('engine') }, `A NEW instance of the lock code (sha256 ${SHORT}), the pool's admin. Unaudited, on testnet only.`);
 // As in worst-price.ts: the second source decides alone, and 18 of the 19 earlier rounds must be there.
 rec.policy = { ...doorPolicy(id('reflector_xlm'), XLM, [{ source: { Sep40: [id('second'), { Stellar: XLM }] }, max_age: 600 }], { require_ref: true }), min_history: 18 };
 await call('policy_XLM', 'dao', 'engine', 'set_policy', { pool: id('pool'), asset: XLM, policy: rec.policy as Args }, "first source: Reflector through the translator; second: our feed");
@@ -129,7 +134,8 @@ await stage(false);
 check(await loan('honest', 'honest', 100n) === 'Done', 'the honest loan was not paid');
 await stage(true);
 const why = await loan('refused', 'false', 0n);
-check(why === 'Refused: Abnormal', `the loan at the false second price ended with ${why}, not Refused: Abnormal`);
+// The lock 3e0ff529… answers Abnormal; a later one may fail the call with its NotCovered (#8) first.
+check(why === 'Refused: Abnormal' || why === 'contract #8', `the loan at the false second price ended with ${why}, not a refusal`);
 await stage(false);
 check(await loan('honest_after', 'honest', 0n) === 'Done', 'the honest loan after was not paid');
 console.log(JSON.stringify(run.loans.map(({ label, tx, answer, reflector: r }) => ({ label, tx, answer, reflector_price: r.price, age_s: r.age_s })), null, 2));
