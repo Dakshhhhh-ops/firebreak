@@ -30,6 +30,7 @@ npx firebreak-check XLM
 **No wallet, no install:**
 
 - ["Play it all for me"](https://firebreak-stellar.vercel.app/#/rob/play): the second step, played for you. Both pools still pay an honest loan afterwards.
+- [Stellar Lab](https://lab.stellar.org/smart-contracts/contract-explorer?$=network$id=testnet&label=Testnet&horizonUrl=https:////horizon-testnet.stellar.org&rpcUrl=https:////soroban-testnet.stellar.org&passphrase=Test%20SDF%20Network%20/;%20September%202015;&smartContracts$explorer$contractId=CCQLTOYU4SFDXSCOEI7EHPMBRAY5NZRIIERUHCLP2JEYQNFUTNCPUE3Z;;) marks lock v3 "Verified Build": the deployed file matches GitHub's signed build of our code. It says nothing about whether the code is right.
 - ["Check all"](https://firebreak-stellar.vercel.app/#/proof): your browser asks Stellar whether the transactions behind our claims exist and ended as we say.
 - ["Fake the price"](https://firebreak-stellar.vercel.app/#/copy): a copy of a real pool, asked for the same loan with and without the lock, at an assumed price. Two of the four lies get past the lock: every source lying for the whole window, and somebody in debt taking their security out straight at the pool, past the switch (the lock's version for open pools), which checks new loans only. v3 changes liquidations, and adds a strict mode that is off by default, not how loans are judged, so it stays two of the four.
 
