@@ -2,7 +2,7 @@
 
 The lock ([firebreak-door](../contracts/firebreak-door)) is the product. Everything else we built is here, and nothing was deleted.
 
-- **The switch** ([firebreak-switch](../contracts/firebreak-switch)): lets a pool whose admin can only set the status use the lock, for new loans only. [SWITCH.md](SWITCH.md)
+- **The switch** ([firebreak-switch](../contracts/firebreak-switch)): lets a pool whose admin can only set the status use the lock, for new loans only. [SWITCH.md](SWITCH.md). At some other pools on Blend's code, mainnet accepted the full install's calls as their admin, simulated, nothing sent ([how many, in the dry run](MAINNET-DRYRUN.md)).
 - **The guardian, or emergency stop** ([firebreak-guardian](../contracts/firebreak-guardian)): an older, separate tool that ends new loans after a bad price. A prepared attacker [can be faster](RACE.md). [INSTALL.md](INSTALL.md)
 - **The policy engine** ([firebreak-policy](../contracts/firebreak-policy)): holds each asset's price rule, which the lock asks. [ARCHITECTURE.md](ARCHITECTURE.md)
 - **The memory feed** ([firebreak-feed](../contracts/firebreak-feed)): below.
