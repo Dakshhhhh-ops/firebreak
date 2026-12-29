@@ -1,5 +1,5 @@
 {
- "made_at": "2026-12-29T12:54:35.280Z",
+ "made_at": "2026-12-29T13:54:57.584Z",
  "visitors": {
   "attempts": 2,
   "refused": 2,
@@ -10,15 +10,39 @@
   "taken_locked": 0
  },
  "us": {
-  "attempts": 103,
-  "refused": 70,
+  "attempts": 104,
+  "refused": 71,
   "paid": 33,
   "failed": 0,
   "incomplete": 7,
-  "taken_open": 109480.5,
+  "taken_open": 110092.99,
   "taken_locked": 21437.25
  },
  "newest": [
+  {
+   "at": "2026-12-29T12:55:26Z",
+   "lie": "all",
+   "by_us": true,
+   "complete": true,
+   "open": {
+    "who": "GDAM…7MHQ",
+    "tx": "1dab8cc08fb10b19ee87e8cf17b9f3fa719bdfb6e9b875625f9b4ff153fcc45a",
+    "at": "2026-12-29T12:55:26Z",
+    "result": "paid",
+    "error": null,
+    "taken": 612.492783,
+    "tries": 1
+   },
+   "locked": {
+    "who": "GACA…PIDR",
+    "tx": "539098828dff39dd35c524cc72fb6a08240622f0a40caee264c06d55772f0d89",
+    "at": "2026-12-29T12:55:26Z",
+    "result": "refused",
+    "error": 8,
+    "taken": 0,
+    "tries": 1
+   }
+  },
   {
    "at": "2026-12-29T11:55:16Z",
    "lie": "all",
@@ -472,30 +496,6 @@
     "result": "paid",
     "error": null,
     "taken": 612.492783,
-    "tries": 1
-   }
-  },
-  {
-   "at": "2026-12-29T07:17:21Z",
-   "lie": "all",
-   "by_us": true,
-   "complete": true,
-   "open": {
-    "who": "GA7K…XV2A",
-    "tx": "a2bba92c21e039a2340733e8792567125501426012d7b526874f496f81e784bc",
-    "at": "2026-12-29T07:17:21Z",
-    "result": "paid",
-    "error": null,
-    "taken": 612.492783,
-    "tries": 1
-   },
-   "locked": {
-    "who": "GCDT…K3YG",
-    "tx": "65de01ed17f1cb04c0568c01e362dfa961d668761738847644395b16929ae388",
-    "at": "2026-12-29T07:17:21Z",
-    "result": "refused",
-    "error": 8,
-    "taken": 0,
     "tries": 1
    }
   }
