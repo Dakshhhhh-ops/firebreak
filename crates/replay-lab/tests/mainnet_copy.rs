@@ -223,10 +223,17 @@ fn deployed_lock_on_a_copy_of_mainnet_state() {
     };
     // The exact file of the deployed lock.
     let record = eval("../deployments/testnet-worst-price.json");
-    let record = record["contracts"]["new_lock"]["wasm_sha256"].as_str().unwrap();
-    let sha = Env::default().crypto().sha256(&Bytes::from_slice(&Env::default(), door::WASM));
+    let record = record["contracts"]["new_lock"]["wasm_sha256"]
+        .as_str()
+        .unwrap();
+    let sha = Env::default()
+        .crypto()
+        .sha256(&Bytes::from_slice(&Env::default(), door::WASM));
     let sha: String = sha.to_array().iter().map(|b| format!("{b:02x}")).collect();
-    assert_eq!(sha, record, "deployments/wasm/firebreak_door_worst_price.wasm is not the deployed lock");
+    assert_eq!(
+        sha, record,
+        "deployments/wasm/firebreak_door_worst_price.wasm is not the deployed lock"
+    );
 
     let mut e = Env::from_ledger_snapshot_file(&file);
     e.set_config(NO_FILES);
@@ -258,7 +265,10 @@ fn deployed_lock_on_a_copy_of_mainnet_state() {
     let engine = e.register_at(&c.made_up(), engine::WASM, (&owner, c.made_up()));
     let switch = e.register_at(&c.made_up(), switch::WASM, (&owner, &c.pool.address, REST));
     let lock = e.register_at(&c.made_up(), door::WASM, (&owner, &switch, &engine));
-    let (engine, lock) = (engine::Client::new(&e, &engine), door::Client::new(&e, &lock));
+    let (engine, lock) = (
+        engine::Client::new(&e, &engine),
+        door::Client::new(&e, &lock),
+    );
     for (asset, _, _) in ASSETS {
         let p = &c.policies[asset];
         engine.set_policy(&switch, &c.token(asset), &policy(&e, &p["policy"]));
@@ -283,9 +293,20 @@ fn deployed_lock_on_a_copy_of_mainnet_state() {
     // 10,000 XLM as collateral, 100 USDC borrowed; or the other way round.
     let honest = |collateral: &str| {
         let other = if collateral == "USDC" { "XLM" } else { "USDC" };
-        let brings = if collateral == "USDC" { 2_000 * UNIT } else { 10_000 * UNIT };
-        let takes = if other == "USDC" { 100 * UNIT } else { 1_000 * UNIT };
-        ask(&[(SUPPLY_COLLATERAL, collateral, brings), (BORROW, other, takes)])
+        let brings = if collateral == "USDC" {
+            2_000 * UNIT
+        } else {
+            10_000 * UNIT
+        };
+        let takes = if other == "USDC" {
+            100 * UNIT
+        } else {
+            1_000 * UNIT
+        };
+        ask(&[
+            (SUPPLY_COLLATERAL, collateral, brings),
+            (BORROW, other, takes),
+        ])
     };
 
     let first = honest("XLM");
@@ -303,7 +324,10 @@ fn deployed_lock_on_a_copy_of_mainnet_state() {
         let takes = brings * shown[place(asset)] / real[place(other)] * 70 / 100;
         let lie = ask(&[(SUPPLY_COLLATERAL, asset, brings), (BORROW, other, takes)]);
         println!("false {asset} price, 20% too high, the second source not moved: {lie}");
-        assert!(lie.starts_with("refused"), "a false {asset} price was not refused: {lie}");
+        assert!(
+            lie.starts_with("refused"),
+            "a false {asset} price was not refused: {lie}"
+        );
         // Two true rounds, and the honest loan passes again.
         c.next(real, real);
         c.next(real, real);
