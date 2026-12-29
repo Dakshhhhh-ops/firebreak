@@ -63,3 +63,4 @@ jobs:
       - run: cargo test --locked -p firebreak-replay-lab --test mainnet_copy -- --nocapture
         env:
           MAINNET_COPY: ${{ runner.temp }}/mainnet.json
+          MAINNET_CODE: ${{ runner.temp }}/code
