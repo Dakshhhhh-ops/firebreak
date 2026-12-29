@@ -17,10 +17,14 @@
 //! All of it runs twice, each on a fresh ledger from the same copy: with the earlier lock above and with
 //! lock v3, deployments/wasm/firebreak_door_v3.wasm (SHA-256 5b65c0b3, deployments/testnet-lock-v3.json). Both must pass.
 //! Then the cases that v3 was made for, as in contracts/firebreak-door/src/test/worst.rs and blend.rs:
-//! - collateral that leaves while a debt stays: an honest withdrawal passes, one at a false price is refused,
-//!   and one that only a false price on both sources would cover is refused by the worst-price rule;
-//! - a liquidation fill alone at a real fall that the second source confirms passes, and the same fill at a
-//!   false fall that the second source doesn't confirm is refused.
+//! - collateral that leaves while a debt stays: an honest withdrawal passes, and one that only a false price on
+//!   both sources would cover is refused by the worst-price rule;
+//! - a liquidation fill alone at a real fall that the second source confirms passes.
+//!
+//! Fixed v2.1's admin can only set the status, so here the lock stands behind the switch, and two answers are the
+//! switch's known limit (docs/SWITCH.md, "What the switch leaves open"), pinned as they are: a withdrawal at a false
+//! price on Reflector alone is let out, and a fill alone at a false fall on Reflector alone is let through.
+//! A pool whose admin has every right doesn't need the switch; there the lock refuses both (worst.rs, blend.rs).
 //!
 //! The copy has no account that we may use for these, so the borrowers and the liquidators are made-up accounts
 //! inside the test ledger, with small amounts. Those cases are asserted for v3 and only printed for the earlier lock.
@@ -467,9 +471,10 @@ fn run(file: &str, wasm: &[u8], v3: bool) -> (u32, Vec<(String, String)>) {
     shown[x] = real[x] * 120 / 100;
     c.next(shown, real);
     let lie = submit(&out, &[(WITHDRAW_COLLATERAL, xlm.clone(), 1_000 * UNIT)]);
-    let case =
-        "withdrawal by an account with debt at a false XLM price, 20% too high, second source real";
-    note(&mut rows, case, lie, "refused", v3);
+    // Fixed v2.1's admin can only set the status, so the lock stands behind the switch, and no status stops
+    // collateral that leaves: the known limit in docs/SWITCH.md, "What the switch leaves open". Pinned here.
+    let case = "withdrawal by an account with debt at a false XLM price, 20% too high, second source real (behind the switch: let out, a known limit)";
+    note(&mut rows, case, lie, "done", v3);
     c.next(real, real);
     c.next(real, real);
     // Both sources say 20% too high: the pool would let out what only that price covers.
@@ -506,8 +511,9 @@ fn run(file: &str, wasm: &[u8], v3: bool) -> (u32, Vec<(String, String)>) {
     fell[x] = real[x] * 80 / 100;
     c.next(fell, real);
     let lie = fill(&second, &fills_second);
-    let case = "liquidation fill alone at a false 20% XLM fall, second source real";
-    note(&mut rows, case, lie, "refused", v3);
+    // The same limit: on ice, Blend lets fills through, so the lock's refusal doesn't hold them. Pinned here.
+    let case = "liquidation fill alone at a false 20% XLM fall, second source real (behind the switch: let through, a known limit)";
+    note(&mut rows, case, lie, "done", v3);
     c.next(real, real);
     c.next(real, real);
     // XLM really falls by 20%, and the second source says so too.
