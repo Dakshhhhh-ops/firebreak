@@ -112,7 +112,7 @@ export const usd = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
 /** Rebuilds the figure from the file's own recording, with no network. Throws if anything differs from what the file says. */
 export async function verify(file: DollarsFile): Promise<Dollars> {
   const again = await dollars(replayTransport(file.recording));
-  const { generated_at, rpc, recording, ...said } = file;
+  const { generated_at: _generated_at, rpc: _rpc, recording: _recording, ...said } = file;
   if (JSON.stringify(again) !== JSON.stringify(said)) throw new Error(`the file says\n  ${file.headline}\nthe ledger data in it gives\n  ${again.headline}`);
   return again;
 }
