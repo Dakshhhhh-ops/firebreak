@@ -115,7 +115,7 @@ async function horizon(r: LiquidationRecord): Promise<void> {
     const h = await (await fetch(`https://horizon-testnet.stellar.org/transactions/${s.tx.hash}`)).json() as { successful: boolean; result_xdr: string };
     const got = await chain.server.getTransaction(s.tx.hash) as { returnValue?: xdr.ScVal };
     const value = got.returnValue ? JSON.stringify(scValToNative(got.returnValue)) : 'no longer at the RPC';
-    console.log(`\n${what}: ${s.tx.hash}\n  Horizon: successful ${h.successful}, result ${JSON.stringify(xdr.TransactionResult.fromXDR(h.result_xdr, 'base64').toJson().result).slice(0, 120)}\n  the lock answered ${value} (${s.answer})\n  https://stellar.expert/explorer/testnet/tx/${s.tx.hash}`);
+    console.log(`\n${what}: ${s.tx.hash}\n  Horizon: successful ${h.successful}, result ${JSON.stringify((xdr.TransactionResult.fromXDR(h.result_xdr, 'base64').toJson() as unknown as { result?: unknown }).result).slice(0, 120)}\n  the lock answered ${value} (${s.answer})\n  https://stellar.expert/explorer/testnet/tx/${s.tx.hash}`);
     check(h.successful === true, `${what} did not stand on the ledger`);
   }
 }
