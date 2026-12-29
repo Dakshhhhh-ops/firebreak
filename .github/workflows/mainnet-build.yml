@@ -29,6 +29,8 @@ jobs:
           # The check inside must still ask for the engine that same-code.yml proved.
           echo "52e56b1268d4677697d0d3d15fedf25517358d7c953ed31d5003216508642ec5 *deployments/wasm/firebreak_policy.wasm" | sha256sum -c
           for f in built/*.wasm; do stellar contract info meta --wasm "$f" | grep -q "source_repo.*github:${{ github.repository }}"; done
+          # The files that go to mainnet, built again: the same bytes.
+          for f in built/*.wasm; do cmp "$f" "deployments/wasm/mainnet/$(basename "$f")"; echo "$f: same bytes as deployments/wasm/mainnet"; done
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: mainnet-built

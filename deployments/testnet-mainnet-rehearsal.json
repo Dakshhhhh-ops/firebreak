@@ -1,0 +1,129 @@
+{
+ "network": "testnet",
+ "passphrase": "Test SDF Network ; September 2015",
+ "note": "REHEARSAL on the test network of scripts/mainnet-xdr.sh, steps 01 to 09, with the same files. Stand-ins: any-app test feed_a for Reflector and feed_b for RedStone (both test feeds of ours that anybody can stage), and a throwaway key from friendbot as the sender.",
+ "accounts": {
+  "sender": "GCSCC3JPLERBRNRYASCPAIZDZXEQEAPOI3EA5AQ6YFEYLYRS74GPO2ZT"
+ },
+ "sources": {
+  "reflector": {
+   "id": "CBQITNNCED7EKX3JM6IBPSQTINL6KUNJLFXPPUZEYAUUQBQODJZHN4RD",
+   "operator": "stand-in: our test feed_a",
+   "what": "stand-in for Reflector",
+   "age_at_honest_call_s": 70
+  },
+  "redstone": {
+   "id": "CCZI7G4S3BZVVM62WKEKNWQOQINLUQ4K65ASHRVCPITDHJZZD5LIQOHD",
+   "operator": "stand-in: our test feed_b",
+   "what": "stand-in for RedStone"
+  },
+  "ours": {
+   "id": "CBZPCAN3HQAVYXS3CFX6MXXWH2XULE4AFUZ7MBUDX7PZISL346U6O32B",
+   "operator": "us",
+   "what": "OURS, our own test feed. Only our account can write its price. We set it to ten times Reflector's price on purpose."
+  }
+ },
+ "contracts": {
+  "check_real": {
+   "id": "CCCMUYVBLNUWKGXY7TS6A3WPCKG3E5KDFUQIY4W4MJ6GFJ3O2MOSBSY6",
+   "wasm_sha256": "621877e9596ef8ae99d8781e948dc230995da6cc7fe9b2ccd587c231a50f43b3",
+   "engine": "CACZ3B64ZTNL7UMSKZRHLQIVDFVAE2GYIWX6U7JTRQNSI47EGP52OMHK",
+   "note": "The check, first source Reflector, second RedStone. No owner."
+  },
+  "check_ours": {
+   "id": "CBSYL4HO53BI5RN7KNCKJ3IP4ITD4RLIACABEBBU4X45PBJEEUJ3LZ7R",
+   "wasm_sha256": "621877e9596ef8ae99d8781e948dc230995da6cc7fe9b2ccd587c231a50f43b3",
+   "engine": "CC2CT6FGYI2DCZIMI72IYWWJ4UMIGNV5GHEBONKPPJVYEJZ7STTYCPPA",
+   "note": "The same check, first source Reflector, second our own feed. No owner."
+  },
+  "ours": {
+   "id": "CBZPCAN3HQAVYXS3CFX6MXXWH2XULE4AFUZ7MBUDX7PZISL346U6O32B",
+   "wasm_sha256": "2c86cf3b8ff9876785081aa2d6bbcbe815645e2ff8a1cd0c6b425108a1cd20e2",
+   "note": "OUR TEST FEED, the second source of check_ours. Its admin is the sender."
+  },
+  "engine_code": {
+   "wasm_sha256": "52e56b1268d4677697d0d3d15fedf25517358d7c953ed31d5003216508642ec5",
+   "note": "Each check made its own copy of the policy engine from this code, and owns it."
+  }
+ },
+ "asset": {
+  "XLM": "CDAVTS6MTVAR44LVVIUBOZAGSANFXH5LUJ5SRUH3OZPTZNDRF3OKXDWE"
+ },
+ "transactions": {
+  "upload_engine": {
+   "hash": "ee84e7ea97ac3118f1add2b9effeca069bc947ff11651100b36bb9e7775823f0",
+   "ledger": 6501102,
+   "closed_at": "2026-12-29T07:26:11.000Z",
+   "ok": true
+  },
+  "upload_check": {
+   "hash": "192c361530d130a0f4817c68ae04f2f3d9e2b55a9984ad8e416cfb104dd61909",
+   "ledger": 6501104,
+   "closed_at": "2026-12-29T07:26:21.000Z",
+   "ok": true
+  },
+  "upload_ours": {
+   "hash": "79ce72a3e0ae95b5f0ac3e660819f8e35096c31cfdbc49fe7fa1df0dbbcc1586",
+   "ledger": 6501106,
+   "closed_at": "2026-12-29T07:26:31.000Z",
+   "ok": true
+  },
+  "deploy_ours": {
+   "hash": "6e5f7a5b93de0e6a0f67733f491addda0dee70f0a818f02688775486f3158a18",
+   "ledger": 6501121,
+   "closed_at": "2026-12-29T07:27:46.000Z",
+   "ok": true
+  },
+  "deploy_check_real": {
+   "hash": "65bb7a01d1e22050c6cf327213e8953fbd37ea881a0d53178cf968c8940cbc03",
+   "ledger": 6501123,
+   "closed_at": "2026-12-29T07:27:56.000Z",
+   "ok": true
+  },
+  "deploy_check_ours": {
+   "hash": "9a08510aac54523d7ff785ea4f3dfdd1bf2b82475234e779ded405485654a3b8",
+   "ledger": 6501125,
+   "closed_at": "2026-12-29T07:28:06.000Z",
+   "ok": true
+  },
+  "honest_call": {
+   "hash": "fa253d663914d9eeae9040c6de8c4d9b5c7b3a79e45682054ed9c679ecf418c0",
+   "ledger": 6501129,
+   "closed_at": "2026-12-29T07:28:26.000Z",
+   "ok": true,
+   "answer": {
+    "map": [
+     {
+      "key": {
+       "symbol": "price"
+      },
+      "val": {
+       "i128": "100000000000000"
+      }
+     },
+     {
+      "key": {
+       "symbol": "timestamp"
+      },
+      "val": {
+       "u64": "1798529236"
+      }
+     }
+    ]
+   }
+  },
+  "ours_lie": {
+   "hash": "dfaad0c2979fbf3f7e6229b5a8fe373ece7b8d290b4465e0d5bff96d26478e24",
+   "ledger": 6501131,
+   "closed_at": "2026-12-29T07:28:36.000Z",
+   "ok": true
+  },
+  "refusal_call": {
+   "hash": "d8c56ebab313e3f4ea453414e4ecd9c31c7f667b428b9bd9fc5de31063c2ad77",
+   "ledger": 6501134,
+   "closed_at": "2026-12-29T07:28:51.000Z",
+   "ok": true,
+   "answer": null
+  }
+ }
+}
