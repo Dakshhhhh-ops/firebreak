@@ -1,7 +1,17 @@
 {
- "runs": 20,
- "passed": 18,
+ "runs": 21,
+ "passed": 19,
  "newest": [
+  {
+   "at": "2026-12-29T13:55:28.901Z",
+   "ok": true,
+   "why": "The pool without a lock paid you $98.57. The pool with our lock refused. Both paid the honest 5 XLM.",
+   "seconds": 28,
+   "open": "b44917daf76b2bf2970f91b57241eee295b478be4506cff04d4905b7d4dbbe34",
+   "locked": "dca51ef622b364d7c925154bd0ce8101f113b5e85e596b31b2ce5b3e1ad380c1",
+   "site": "index-uFz-EZY_.js",
+   "job": "https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52535344888"
+  },
   {
    "at": "2026-12-29T12:55:09.125Z",
    "ok": true,
@@ -21,27 +31,17 @@
    "locked": "d99623e2c3ee5209fa3ddca82db7f24e88d39d988bf66cedad3ee8d0a8d7cc73",
    "site": "index-BVRyKFof.js",
    "job": "https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52514969146"
-  },
-  {
-   "at": "2026-12-29T10:54:06.757Z",
-   "ok": true,
-   "why": "The pool without a lock paid you $98.57. The pool with our lock refused. Both paid the honest 5 XLM.",
-   "seconds": 30,
-   "open": "5df97eb5e47d9489ebce95b23b65d944756c0e1788a617629b569350949f9ff4",
-   "locked": "3ce74abecaaf515da4b4a5ed48c26d908c82fed9f91e1854c902d22d26c5a940",
-   "site": "index-DXv62oY7.js",
-   "job": "https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52505159756"
   }
  ],
  "last_passed": {
-  "at": "2026-12-29T12:55:09.125Z",
+  "at": "2026-12-29T13:55:28.901Z",
   "ok": true,
   "why": "The pool without a lock paid you $98.57. The pool with our lock refused. Both paid the honest 5 XLM.",
   "seconds": 28,
-  "open": "1dab8cc08fb10b19ee87e8cf17b9f3fa719bdfb6e9b875625f9b4ff153fcc45a",
-  "locked": "539098828dff39dd35c524cc72fb6a08240622f0a40caee264c06d55772f0d89",
+  "open": "b44917daf76b2bf2970f91b57241eee295b478be4506cff04d4905b7d4dbbe34",
+  "locked": "dca51ef622b364d7c925154bd0ce8101f113b5e85e596b31b2ce5b3e1ad380c1",
   "site": "index-uFz-EZY_.js",
-  "job": "https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52524939252"
+  "job": "https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52535344888"
  },
  "last_fault": null
 }
