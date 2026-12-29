@@ -13,6 +13,8 @@
     "preview": "vite preview",
     "pretest": "npm run data",
     "test": "vitest run --testTimeout=30000",
+    "format": "prettier --write \"src/**/*.{ts,tsx,css}\"",
+    "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\"",
     "test:wallet": "node scripts/wallet-test.mjs",
     "test:resilience": "node scripts/resilience-test.mjs",
     "test:lie": "node scripts/lie-test.mjs",
@@ -37,6 +39,7 @@
     "@vitejs/plugin-react": "^6.3.1",
     "gifenc": "^1.0.3",
     "playwright": "^1.66.0",
+    "prettier": "3.10.3",
     "typescript": "^7.0.2",
     "vite": "^8.4.4",
     "vitest": "^5.1.2"

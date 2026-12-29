@@ -1,15 +1,13 @@
-import { COVER_SCRIPT, fitTable, level, statusChanges, statusText, totals, type DemandPool, type DemandSnapshot, type StatusChange } from './demand.ts';
+import { COVER_SCRIPT, fitTable, statusChanges, statusText, totals, type DemandPool, type DemandSnapshot } from './demand.ts';
 import type { Fit } from './fit.ts';
 import { LEDGER_ARCHIVE } from './history.ts';
 
 const EXPLORER = 'https://stellar.expert/explorer/public';
-const tx = (hash: string) => `[${hash.slice(0, 8)}](${EXPLORER}/tx/${hash})`;
+const CHANGES = 'https://github.com/Dakshhhhh-ops/firebreak/blob/ab98881398de95210327efcbdd7dbcca0dccd8ae/packages/census/demand/demand-2026-12-28.md#every-change';
 const pool = (p: DemandPool) => `[${p.name}](${EXPLORER}/contract/${p.id})`;
 const usd = (n: number | null) => (n === null ? '-' : `$${Math.round(n).toLocaleString('en-US')}`);
 const minute = (iso: string) => iso.slice(0, 16).replace('T', ' ');
 const row = (cells: (string | number)[]) => `| ${cells.join(' | ')} |`;
-const by = (c: Pick<StatusChange, 'by'>) => (c.by === 'admin' ? 'admin' : 'backstop rule');
-const signed = (n: number | null) => n ?? 'not listed';
 
 export function duration(seconds: number): string {
   const m = Math.round(seconds / 60), h = Math.floor(m / 60), d = Math.floor(h / 24);
@@ -19,19 +17,9 @@ export function duration(seconds: number): string {
 const LOCK: Record<Fit['lock'], string> = { door: 'The lock alone', 'door+switch': 'The lock with a small contract in between', none: 'None', unknown: 'Not known' };
 const checked = (f: Fit, collateral: boolean) => (f.lock === 'none' || f.lock === 'unknown' ? '-' : !collateral || f.lock === 'door' ? 'yes' : '**no**');
 
-const changeTable = (changes: StatusChange[]) => [
-  row(['When (UTC)', 'Pool', 'From', 'To', 'Set by', 'Signatures', 'Undone after', 'Undone by', 'Transaction']), row(Array(9).fill('---')),
-  ...changes.map((c) => row([
-    minute(c.time), c.pool, statusText(c.before), statusText(c.after), by(c), signed(c.signatures),
-    c.undone ? `${c.undone.ledgers.toLocaleString('en-US')} ledgers (${duration(c.undone.seconds)})` : c.kind === 'first' ? 'opening' : c.kind === 'relabel' ? 'same effect' : 'not yet',
-    c.undone ? `${by(c.undone)}, ${tx(c.undone.tx)}` : '-', tx(c.tx),
-  ])),
-];
-
 export function demandMarkdown(s: DemandSnapshot): string {
   const counted = s.pools.filter((p) => p.group !== 'Scheduled'), scheduled = s.pools.filter((p) => p.group === 'Scheduled');
-  const sorted = (pools: DemandPool[]) => pools.flatMap(statusChanges).sort((a, b) => a.ledger - b.ledger);
-  const changes = sorted(counted), t = totals(s), f = fitTable(s), open = f.pools.filter((p) => p.lends);
+  const changes = counted.flatMap(statusChanges), t = totals(s), f = fitTable(s), open = f.pools.filter((p) => p.lends);
   const stops = (p: DemandPool) => statusChanges(p).filter((c) => c.kind === 'stop').length;
   const names = (pools: { name: string }[]) => pools.map((p) => p.name).join(', ');
   const [full, status, nobody, unknown] = (['full', 'status', 'nobody', 'unknown'] as const).map((role) => f.pools.filter((p) => p.role === role));
@@ -61,15 +49,8 @@ export function demandMarkdown(s: DemandSnapshot): string {
     `- **At ${nobody.length} nobody can sign any more:** ${names(nobody)}.`,
     ...(unknown.length ? [`- **${unknown.length} have a contract we have not studied:** ${names(unknown)}.`] : []), '',
     '## Every change', '',
-    ...changeTable(changes), '',
-    '- **Undone:** a later change gave back what this one took away, or closed again what this one opened.',
-    '- **Signatures:** the different keys that signed, on the transaction or on an authorization inside it. "Not listed" means that we leave the number out for that pool.',
-    '- **YieldBloxV2 votes.** Its admin has been a governor contract since 2025, so the two admin changes of 2026 were decided by a vote.', '',
-    ...scheduled.flatMap((p) => [
-      `## ${p.name}: opened and closed by the clock`, '',
-      `[A public script](${COVER_SCRIPT}) names this small pool and opens and closes it by New York trading hours. The changes match those hours, so all ${statusChanges(p).length} are listed here and not counted above. Status when read: ${statusText(p.now.status)}, ${usd(p.now.supplied_usd)} supplied.`, '',
-      ...changeTable(sorted([p])), '',
-    ]),
+    `The .json next to this page has each one, with its ledger, time, keys and transaction. [The table of 28 December 2026](${CHANGES}) shows them line by line: ${changes.filter((c) => c.undone).length} were undone by a later change.`, '',
+    ...scheduled.map((p) => `[A public script](${COVER_SCRIPT}) opens and closes the small pool ${p.name} by New York trading hours. Its ${statusChanges(p).length} changes match those hours and are not counted above.`), '',
     '## How it was read, and what is missing', '',
     `- **From the first day of each pool.** A pool keeps its status in one ledger entry. Each change of an entry names the ledger of the change before, so we follow them back to the pool's creation. The ledgers come from [a free public copy](${LEDGER_ARCHIVE}/.config.json) that holds all of them. Other free sources stop earlier: public RPC servers keep about 7 days, horizon.stellar.org about a year.`,
     '- **Orbit, Forex and Etherfuse had a break.** Their entries had been archived and were restored, which wipes the link to the change before. We found it in the network\'s own state files, with `src/last-write.ts`.',

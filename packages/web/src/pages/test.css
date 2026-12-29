@@ -1,61 +1,258 @@
 /* Only for the page "Run our tests" */
-.run-form { display: flex; flex-wrap: wrap; align-items: end; gap: 0.75rem 1rem; }
-.run-form label { display: grid; gap: 0.25rem; font-size: 0.875rem; color: var(--muted); }
-.run-form input { width: 9rem; font: 500 1.125rem var(--display); font-variant-numeric: tabular-nums; min-height: 2.75rem; padding: 0.4rem 0.75rem; color: var(--ink); background: var(--night); border: 1px solid var(--border); border-radius: 8px; }
-.run-form input:disabled { color: var(--muted); }
-.run-form button { min-width: 11rem; }
-.run-form p { flex-basis: 100%; }
-.tests .good { color: var(--held); }
-.tests .bad { color: var(--lost-ink); }
-.tests td small, .tests .files code, .tests .files span { display: block; }
-.tally { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; background: var(--line); border-block: 1px solid var(--line); }
-.tally div { background: var(--night); padding: 1.25rem 1rem 1.25rem 0; display: grid; align-content: start; }
-.tally div + div { padding-left: 1.25rem; }
-.tally dt { order: 1; font-weight: 600; }
-.tally dd { font-size: clamp(2.1rem, 4.6vw, 4rem); font-weight: 600; line-height: 1.05; letter-spacing: -0.05em; }
-.tally dd + dd { order: 2; font-size: 0.875rem; font-weight: 400; line-height: 1.5; letter-spacing: 0; color: var(--muted); }
-.tests progress { appearance: none; width: 100%; height: 6px; border: 0; background: var(--surface); border-radius: 3px; overflow: hidden; }
-.tests progress::-webkit-progress-bar { background: var(--surface); }
-.tests progress::-webkit-progress-value { background: var(--lilac); }
-.tests progress::-moz-progress-bar { background: var(--lilac); }
-.tests .part th { color: var(--lilac); font-weight: 600; padding-top: 1.25rem; }
-.files { list-style: none; display: grid; gap: 1rem; }
-.files li { max-width: none; }
-.own { display: grid; gap: 1rem; }
-.ways { list-style: none; display: grid; grid-template-columns: repeat(25, minmax(0, 1fr)); gap: 2px; }
-.ways li { height: 1.75rem; border-radius: 2px; color: var(--on-accent); font-size: 0.7rem; font-weight: 700; line-height: 1.75rem; text-align: center; }
-.ways .here { outline: 2px solid var(--paper); outline-offset: 1px; z-index: 1; }
-.tests .lead small { font-weight: 400; }
-.tally.five { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-.tally.five dd:first-of-type { font-size: clamp(2rem, 3.6vw, 3.25rem); }
-.tests .said.short { min-height: 0; margin: 0; }
-.tests .said.short:empty { margin-top: -1rem; }
-.sums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.checks { list-style: none; border-top: 1px solid var(--line); }
-.checks li { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 0.25rem 1rem; align-items: baseline; padding: 0.7rem 0; border-bottom: 1px solid var(--line); max-width: none; }
-.checks .badge { justify-self: start; }
-.tests .block { display: block; }
-@media (max-width: 48rem) {
-  .tally, .tally.five { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .tally div:nth-child(odd) { padding-left: 0; }
-  .tally div:nth-child(even) { padding-left: 1rem; }
-  .tally.five div:nth-child(4) { grid-column: 1 / -1; order: 1; padding-inline: 0; }
-  .tally.five div:nth-child(5) { padding-left: 1rem; }
-  .tally.sums { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .tally.sums div { padding-inline: 0.75rem 0; }
-  .tally.sums div:first-child { padding-left: 0; }
-  .ways li { font-size: 0.55rem; }
-  .run-form label { flex: 1 1 7rem; }
-  .run-form input { width: 100%; }
-  .run-form button { flex: 1 1 100%; }
-  .checks li { grid-template-columns: minmax(0, 1fr); }
-  .tests .part { display: block; }
+.run-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem 1rem;
 }
-@media (forced-colors: active) { .ways li { forced-color-adjust: none; } }
-.break { display: grid; gap: 1rem; }
-.break label { display: grid; gap: 0.25rem; font-size: 0.875rem; color: var(--muted); max-width: 52rem; }
-.change { display: grid; gap: 0.25rem; max-width: 52rem; font-size: 0.875rem; }
-.change code { display: block; white-space: pre-wrap; background: var(--wash); padding: 0.5rem 0.75rem; border-radius: 4px; }
-.change del { color: var(--muted); }
-.change ins { color: var(--lost-ink); text-decoration: none; }
-.tests .plain code { overflow-wrap: anywhere; }
+.run-form label {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+.run-form input {
+  width: 9rem;
+  font: 500 1.125rem var(--display);
+  font-variant-numeric: tabular-nums;
+  min-height: 2.75rem;
+  padding: 0.4rem 0.75rem;
+  color: var(--ink);
+  background: var(--night);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.run-form input:disabled {
+  color: var(--muted);
+}
+.run-form button {
+  min-width: 11rem;
+}
+.run-form p {
+  flex-basis: 100%;
+}
+.tests .good {
+  color: var(--held);
+}
+.tests .bad {
+  color: var(--lost-ink);
+}
+.tests td small,
+.tests .files code,
+.tests .files span {
+  display: block;
+}
+.tally {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--line);
+  border-block: 1px solid var(--line);
+}
+.tally div {
+  background: var(--night);
+  padding: 1.25rem 1rem 1.25rem 0;
+  display: grid;
+  align-content: start;
+}
+.tally div + div {
+  padding-left: 1.25rem;
+}
+.tally dt {
+  order: 1;
+  font-weight: 600;
+}
+.tally dd {
+  font-size: clamp(2.1rem, 4.6vw, 4rem);
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.05em;
+}
+.tally dd + dd {
+  order: 2;
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: 0;
+  color: var(--muted);
+}
+.tests progress {
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  border: 0;
+  background: var(--surface);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.tests progress::-webkit-progress-bar {
+  background: var(--surface);
+}
+.tests progress::-webkit-progress-value {
+  background: var(--lilac);
+}
+.tests progress::-moz-progress-bar {
+  background: var(--lilac);
+}
+.tests .part th {
+  color: var(--lilac);
+  font-weight: 600;
+  padding-top: 1.25rem;
+}
+.files {
+  list-style: none;
+  display: grid;
+  gap: 1rem;
+}
+.files li {
+  max-width: none;
+}
+.own {
+  display: grid;
+  gap: 1rem;
+}
+.ways {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(25, minmax(0, 1fr));
+  gap: 2px;
+}
+.ways li {
+  height: 1.75rem;
+  border-radius: 2px;
+  color: var(--on-accent);
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1.75rem;
+  text-align: center;
+}
+.ways .here {
+  outline: 2px solid var(--paper);
+  outline-offset: 1px;
+  z-index: 1;
+}
+.tests .lead small {
+  font-weight: 400;
+}
+.tally.five {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.tally.five dd:first-of-type {
+  font-size: clamp(2rem, 3.6vw, 3.25rem);
+}
+.tests .said.short {
+  min-height: 0;
+  margin: 0;
+}
+.tests .said.short:empty {
+  margin-top: -1rem;
+}
+.sums {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.checks {
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+.checks li {
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1fr);
+  gap: 0.25rem 1rem;
+  align-items: baseline;
+  padding: 0.7rem 0;
+  border-bottom: 1px solid var(--line);
+  max-width: none;
+}
+.checks .badge {
+  justify-self: start;
+}
+.tests .block {
+  display: block;
+}
+@media (max-width: 48rem) {
+  .tally,
+  .tally.five {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tally div:nth-child(odd) {
+    padding-left: 0;
+  }
+  .tally div:nth-child(even) {
+    padding-left: 1rem;
+  }
+  .tally.five div:nth-child(4) {
+    grid-column: 1 / -1;
+    order: 1;
+    padding-inline: 0;
+  }
+  .tally.five div:nth-child(5) {
+    padding-left: 1rem;
+  }
+  .tally.sums {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .tally.sums div {
+    padding-inline: 0.75rem 0;
+  }
+  .tally.sums div:first-child {
+    padding-left: 0;
+  }
+  .ways li {
+    font-size: 0.55rem;
+  }
+  .run-form label {
+    flex: 1 1 7rem;
+  }
+  .run-form input {
+    width: 100%;
+  }
+  .run-form button {
+    flex: 1 1 100%;
+  }
+  .checks li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tests .part {
+    display: block;
+  }
+}
+@media (forced-colors: active) {
+  .ways li {
+    forced-color-adjust: none;
+  }
+}
+.break {
+  display: grid;
+  gap: 1rem;
+}
+.break label {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.875rem;
+  color: var(--muted);
+  max-width: 52rem;
+}
+.change {
+  display: grid;
+  gap: 0.25rem;
+  max-width: 52rem;
+  font-size: 0.875rem;
+}
+.change code {
+  display: block;
+  white-space: pre-wrap;
+  background: var(--wash);
+  padding: 0.5rem 0.75rem;
+  border-radius: 4px;
+}
+.change del {
+  color: var(--muted);
+}
+.change ins {
+  color: var(--lost-ink);
+  text-decoration: none;
+}
+.tests .plain code {
+  overflow-wrap: anywhere;
+}

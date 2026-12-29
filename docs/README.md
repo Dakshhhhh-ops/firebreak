@@ -4,8 +4,6 @@ The [README](../README.md) is the short version. You need the pages below only f
 
 | Your question | Page |
 |---|---|
-| What changed in the integration branch? | [Protection report](PROTECTION-REPORT.md) |
-| Can I rehearse the candidate privately? | [Private trial and audit handoff](PRIVATE-PILOT.md) |
 | Can I try it in five minutes? | [Judge guide](../JUDGE.md) |
 | Where does a number come from, and how do I check it? | [CLAIMS.md](../CLAIMS.md) |
 | What is open or unsafe? | [SECURITY.md](../SECURITY.md) |
@@ -52,7 +50,7 @@ The [README](../README.md) is the short version. You need the pages below only f
 
 ## Earlier versions
 
-The first lock compared the newest price with the ones before it and with a second source. When both sources told the same lie, it paid. [Its loans](PROOF.md#the-lock) and [the count of attacks on it](ATTACK-LOG.md) stay public. Before it came the emergency stop:
+The earlier lock compared the newest price with the ones before it and with a second source. When both sources told the same lie, it paid. [Its loans](PROOF.md#the-lock) and [the count of attacks on it](ATTACK-LOG.md) stay public. Before it came the emergency stop:
 
 | Your question | Page |
 |---|---|
@@ -63,4 +61,6 @@ The first lock compared the newest price with the ones before it and with a seco
 | Why would owners sign that? | [WHY-SIGN.md](WHY-SIGN.md) |
 | Who runs the bot, and what if it fails? | [OPERATIONS.md](OPERATIONS.md), [RESILIENCE.md](RESILIENCE.md) |
 | I lend in Fixed v2.1. Can I get a warning? | [ALERTS.md](ALERTS.md) |
+| Which rule is in which file? | [ARCHITECTURE.md](ARCHITECTURE.md) |
+| Where are the older records and the long versions? | [EARLIER.md](EARLIER.md) |
 | I want to work on the code | [CONTRIBUTING.md](../CONTRIBUTING.md), and for [the contracts](handoff/contracts.md), [the bot](handoff/bot.md) and [the test network](handoff/chain-tools.md) |

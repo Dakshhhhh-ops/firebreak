@@ -2,7 +2,7 @@
 // Runs before dev, test and build. A missing file becomes null, and the page then says so.
 import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { gunzipSync, gzipSync } from "node:zlib";
+import { brotliDecompressSync, gunzipSync, gzipSync } from "node:zlib";
 import { fileURLToPath } from "node:url";
 import { Networks, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
 import { loadEvidence } from "../../../scripts/evidence.ts";
@@ -20,6 +20,11 @@ const contracts = fileURLToPath(new URL("../public/contracts/", import.meta.url)
 for (const d of [out, history]) {
   rmSync(d, { recursive: true, force: true });
   mkdirSync(d, { recursive: true });
+}
+
+// The locks with a planted mistake lie in one file, packed by scripts/browser-tests/pack-planted.ts. The site serves each one alone.
+for (const [id, wasm] of Object.entries(JSON.parse(brotliDecompressSync(readFileSync(`${root}scripts/browser-tests/planted.json.br`)).toString()))) {
+  writeFileSync(new URL(`../public/planted/${id}.gz`, import.meta.url), gzipSync(Buffer.from(wasm, "hex"), { level: 9 }));
 }
 
 const text = (p) => (existsSync(root + p) ? readFileSync(root + p, "utf8") : null);

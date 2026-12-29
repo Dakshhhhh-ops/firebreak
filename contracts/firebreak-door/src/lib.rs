@@ -14,15 +14,10 @@
 //!
 //! The rule for prices is the policy engine's `check`. See docs/DOOR.md.
 //!
-//! The feature `worst-price` adds one rule, for the day on which every source lies: what
-//! leaves must also be covered at the worst prices of the last rounds. Without the feature
-//! the built file stays the deployed one, byte for byte. See docs/WORST-PRICE.md.
+//! The default build is the current lock, with the rule `worst-price`: what leaves must also
+//! be covered at the worst prices of the last rounds (docs/WORST-PRICE.md). The earlier lock,
+//! `--no-default-features`, lacks that rule. It is kept because its pools and log still run.
 #![no_std]
-
-#[cfg(feature = "candidate")]
-mod guard;
-#[cfg(feature = "candidate")]
-pub use guard::{Guard, GuardError};
 
 use firebreak_core::{
     math::{deviation_bps, rescale},
@@ -197,6 +192,183 @@ enum Key {
     Left(Address),
 }
 
+#[contract]
+pub struct Door;
+
+#[contractimpl]
+impl Door {
+    /// One door for one pool. It does nothing until `install`. `engine` is a
+    /// policy engine that holds a policy for every asset; Shadow mode is enough.
+    pub fn __constructor(e: Env, owner: Address, pool: Address, engine: Address) {
+        let s = e.storage().instance();
+        s.set(&Key::Owner, &owner);
+        s.set(&Key::Pool, &pool);
+        s.set(&Key::Engine, &engine);
+        s.set(&Key::Installed, &false);
+        s.extend_ttl(TTL_MIN, TTL_BUMP);
+    }
+
+    // ---- anyone, for themselves
+
+    /// Blend's `submit` with the same arguments. Refuses with [`Outcome`], not with
+    /// an error, if a price doesn't pass, something would leave and a debt would stay.
+    pub fn submit(
+        e: Env,
+        from: Address,
+        spender: Address,
+        to: Address,
+        requests: Vec<pool::Request>,
+    ) -> Result<Outcome, Error> {
+        from.require_auth();
+        if spender != from {
+            spender.require_auth();
+        }
+        forward(&e, &from, &requests, None, |c| {
+            c.try_submit(&from, &spender, &to, &requests)
+        })
+    }
+
+    /// Blend's `flash_loan` with the same arguments. Only a loan that isn't
+    /// repaid in the same transaction needs it.
+    pub fn flash_loan(
+        e: Env,
+        from: Address,
+        flash_loan: pool::FlashLoan,
+        requests: Vec<pool::Request>,
+    ) -> Result<Outcome, Error> {
+        from.require_auth();
+        forward(&e, &from, &requests, Some(&flash_loan.asset), |c| {
+            c.try_flash_loan(&from, &flash_loan, &requests)
+        })
+    }
+
+    // ---- owner: setup and exit
+
+    /// Takes the pool's admin role, which its admin must have offered to the
+    /// door with `propose_admin`, remembers the number in force and closes the
+    /// door.
+    pub fn install(e: Env) -> Result<(), Error> {
+        require_owner(&e);
+        let (c, me) = (pool_client(&e), e.current_contract_address());
+        if c.get_admin() == me {
+            c.propose_admin(&me); // withdraws an offer that `give_back` left open
+        }
+        c.accept_admin();
+        // The owner's signature would also take a role offered to the owner.
+        if c.get_admin() != me {
+            return Err(Error::NotInstalled);
+        }
+        let cfg = c.get_config();
+        if cfg.min_collateral == CLOSED {
+            return Err(Error::AlreadyClosed);
+        }
+        let s = e.storage().instance();
+        s.set(&Key::Normal, &cfg.min_collateral);
+        s.set(&Key::Installed, &true);
+        set_min(&c, &cfg, CLOSED);
+        Ok(())
+    }
+
+    /// The way out, in one call: puts the owner's number back and hands the
+    /// pool to `to`. It asks no price and no engine. If `to` doesn't sign this
+    /// call as well, the role stays on offer until `to` calls the pool's
+    /// `accept_admin`; the door is out of use from now on either way.
+    pub fn give_back(e: Env, to: Address) {
+        require_owner(&e);
+        let c = pool_client(&e);
+        set_min(&c, &c.get_config(), Self::normal(e.clone()));
+        c.propose_admin(&to);
+        let _ = c.try_accept_admin();
+        e.storage().instance().set(&Key::Installed, &false);
+    }
+
+    /// Sets or replaces an asset's rule. The engine must already have a policy
+    /// for it. An asset without a rule is refused.
+    pub fn set_rule(e: Env, asset: Address, cap: i128, max_gap_bps: u32) -> Result<(), Error> {
+        require_owner(&e);
+        let engine = engine::Client::new(&e, &Self::engine(e.clone()));
+        let policy = engine.policy(&Self::pool(e.clone()), &asset);
+        let policy = policy.ok_or(Error::InvalidRule)?;
+        if cap < 0 || max_gap_bps >= 10_000 || policy.refs.is_empty() {
+            return Err(Error::InvalidRule);
+        }
+        let rule = Rule {
+            cap,
+            max_gap_bps,
+            feed_decimals: FeedClient::new(&e, &policy.feed).decimals(),
+        };
+        e.storage().instance().set(&Key::Rule(asset), &rule);
+        Ok(())
+    }
+
+    // ---- owner: Blend's admin functions
+
+    /// `min_collateral` is the owner's normal number. The pool shows it only
+    /// while the door is not in charge.
+    pub fn update_pool(e: Env, backstop_take_rate: u32, max_positions: u32, min_collateral: i128) {
+        require_owner(&e);
+        let c = pool_client(&e);
+        c.update_pool(&backstop_take_rate, &max_positions, &min_collateral); // Blend checks it
+        e.storage().instance().set(&Key::Normal, &min_collateral);
+        if Self::installed(e.clone()) {
+            c.update_pool(&backstop_take_rate, &max_positions, &CLOSED);
+        }
+    }
+
+    pub fn set_status(e: Env, pool_status: u32) {
+        require_owner(&e);
+        pool_client(&e).set_status(&pool_status);
+    }
+
+    pub fn queue_set_reserve(e: Env, asset: Address, metadata: pool::ReserveConfig) {
+        require_owner(&e);
+        pool_client(&e).queue_set_reserve(&asset, &metadata);
+    }
+
+    pub fn cancel_set_reserve(e: Env, asset: Address) {
+        require_owner(&e);
+        pool_client(&e).cancel_set_reserve(&asset);
+    }
+
+    pub fn set_emissions_config(e: Env, res_emission_metadata: Vec<pool::ReserveEmissionMetadata>) {
+        require_owner(&e);
+        pool_client(&e).set_emissions_config(&res_emission_metadata);
+    }
+
+    // ---- views
+
+    pub fn owner(e: Env) -> Address {
+        e.storage().instance().get(&Key::Owner).unwrap()
+    }
+
+    pub fn pool(e: Env) -> Address {
+        e.storage().instance().get(&Key::Pool).unwrap()
+    }
+
+    pub fn engine(e: Env) -> Address {
+        e.storage().instance().get(&Key::Engine).unwrap()
+    }
+
+    pub fn installed(e: Env) -> bool {
+        e.storage().instance().get(&Key::Installed).unwrap()
+    }
+
+    /// The owner's own number. Fails if the door was never installed.
+    pub fn normal(e: Env) -> i128 {
+        e.storage().instance().get(&Key::Normal).unwrap()
+    }
+
+    pub fn rule(e: Env, asset: Address) -> Option<Rule> {
+        e.storage().instance().get(&Key::Rule(asset))
+    }
+
+    /// Tokens that count against the asset's ceiling now.
+    pub fn used(e: Env, asset: Address) -> i128 {
+        let (earlier, now) = left(&e, &asset);
+        earlier + now
+    }
+}
+
 type PoolResult =
     Result<Result<pool::Positions, ConversionError>, Result<soroban_sdk::Error, InvokeError>>;
 
@@ -297,26 +469,6 @@ fn judge(e: &Env, pool: &Address, oracle: &FeedClient, asset: &Address) -> Resul
     }
     if !ok {
         return Err(Why::CannotJudge);
-    }
-    #[cfg(feature = "candidate")]
-    if let Some(guard) = Door::guard(e.clone(), asset.clone()) {
-        // Recheck after any engine policy or pool oracle change.
-        let Ok(Ok(Some(policy))) = engine.try_policy(pool, asset) else {
-            return Err(Why::CannotJudge);
-        };
-        if guard.max_age > policy.max_age
-            || guard.gap_bps > policy.ref_max_dev_bps
-            || !guard.distinct(&policy, &oracle.address)
-        {
-            return Err(Why::NoSecondSource);
-        }
-        let Ok(Ok(scale)) = FeedClient::new(e, &policy.feed).try_decimals() else {
-            return Err(Why::CannotJudge);
-        };
-        if scale != rule.feed_decimals {
-            return Err(Why::CannotJudge);
-        }
-        guard.verify(e, asset, check.current, scale)?;
     }
     // The pool may read its price elsewhere, or one round later than the feed.
     let Ok(Ok(Some(used))) = oracle.try_lastprice(&Asset::Stellar(asset.clone())) else {
@@ -428,26 +580,7 @@ fn forward(
         if let Err(why) = verdict {
             // The door stays closed. Blend still lets through what ends without
             // debt, so the price stops nobody who doesn't depend on it.
-            #[cfg(not(feature = "candidate"))]
             if matches!(call(&c), Ok(Ok(_))) {
-                return Ok(Outcome::Done);
-            }
-            #[cfg(feature = "candidate")]
-            if let Ok(Ok(end)) = call(&c) {
-                // A status-only pool may permit an exit even with debt. Revert
-                // its transfers atomically instead of recording a false refusal.
-                if !end.liabilities.is_empty()
-                    && (end
-                        .liabilities
-                        .iter()
-                        .any(|(i, n)| n > before.liabilities.get(i).unwrap_or(0))
-                        || before
-                            .collateral
-                            .iter()
-                            .any(|(i, n)| n > end.collateral.get(i).unwrap_or(0)))
-                {
-                    panic_with_error!(e, GuardError::UnsafeExit);
-                }
                 return Ok(Outcome::Done);
             }
             Refused {
@@ -488,10 +621,6 @@ fn forward(
             let r = c.get_reserve(&asset).data;
             // Rounded up: a ceiling may count one unit too many, never too few.
             let tokens = (debt * r.d_rate + taken * r.b_rate + RATE - 1) / RATE;
-            #[cfg(feature = "candidate")]
-            if let Some(guard) = Door::guard(e.clone(), asset.clone()) {
-                guard.charge(e, &asset, from, tokens)?;
-            }
             count(e, asset, tokens)?;
         }
     }
@@ -509,16 +638,8 @@ fn forward(
 fn count(e: &Env, asset: Address, tokens: i128) -> Result<(), Error> {
     let cap = Door::rule(e.clone(), asset.clone()).map_or(0, |r| r.cap);
     let (earlier, now) = left(e, &asset);
-    #[cfg(not(feature = "candidate"))]
     let now = now + tokens;
-    #[cfg(not(feature = "candidate"))]
     if earlier + now > cap {
-        return Err(Error::OverCeiling);
-    }
-    #[cfg(feature = "candidate")]
-    let now = now.checked_add(tokens).ok_or(Error::OverCeiling)?;
-    #[cfg(feature = "candidate")]
-    if now > cap.saturating_sub(earlier) {
         return Err(Error::OverCeiling);
     }
     let (k, s) = (Key::Left(asset), e.storage().temporary());
@@ -543,232 +664,6 @@ fn roll((then, earlier, now): (u64, i128, i128), hour: u64) -> (i128, i128) {
         0 => (earlier, now),
         1 => (now, 0),
         _ => (0, 0),
-    }
-}
-
-#[contract]
-pub struct Door;
-
-#[contractimpl]
-impl Door {
-    /// One door for one pool. It does nothing until `install`. `engine` is a
-    /// policy engine that holds a policy for every asset; Shadow mode is enough.
-    pub fn __constructor(e: Env, owner: Address, pool: Address, engine: Address) {
-        let s = e.storage().instance();
-        s.set(&Key::Owner, &owner);
-        s.set(&Key::Pool, &pool);
-        s.set(&Key::Engine, &engine);
-        s.set(&Key::Installed, &false);
-        s.extend_ttl(TTL_MIN, TTL_BUMP);
-    }
-
-    // ---- anyone, for themselves
-
-    /// Blend's `submit` with the same arguments. Refuses with [`Outcome`], not with
-    /// an error, if a price doesn't pass, something would leave and a debt would stay.
-    pub fn submit(
-        e: Env,
-        from: Address,
-        spender: Address,
-        to: Address,
-        requests: Vec<pool::Request>,
-    ) -> Result<Outcome, Error> {
-        from.require_auth();
-        if spender != from {
-            spender.require_auth();
-        }
-        forward(&e, &from, &requests, None, |c| {
-            c.try_submit(&from, &spender, &to, &requests)
-        })
-    }
-
-    /// Blend's `flash_loan` with the same arguments. Only a loan that isn't
-    /// repaid in the same transaction needs it.
-    pub fn flash_loan(
-        e: Env,
-        from: Address,
-        flash_loan: pool::FlashLoan,
-        requests: Vec<pool::Request>,
-    ) -> Result<Outcome, Error> {
-        from.require_auth();
-        forward(&e, &from, &requests, Some(&flash_loan.asset), |c| {
-            c.try_flash_loan(&from, &flash_loan, &requests)
-        })
-    }
-
-    // ---- owner: setup and exit
-
-    /// Takes the pool's admin role, which its admin must have offered to the
-    /// door with `propose_admin`, remembers the number in force and closes the
-    /// door.
-    pub fn install(e: Env) -> Result<(), Error> {
-        require_owner(&e);
-        let (c, me) = (pool_client(&e), e.current_contract_address());
-        if c.get_admin() == me {
-            c.propose_admin(&me); // withdraws an offer that `give_back` left open
-        }
-        c.accept_admin();
-        // The owner's signature would also take a role offered to the owner.
-        if c.get_admin() != me {
-            return Err(Error::NotInstalled);
-        }
-        let cfg = c.get_config();
-        if cfg.min_collateral == CLOSED {
-            return Err(Error::AlreadyClosed);
-        }
-        let s = e.storage().instance();
-        s.set(&Key::Normal, &cfg.min_collateral);
-        s.set(&Key::Installed, &true);
-        set_min(&c, &cfg, CLOSED);
-        Ok(())
-    }
-
-    /// The way out, in one call: puts the owner's number back and hands the
-    /// pool to `to`. It asks no price and no engine. If `to` doesn't sign this
-    /// call as well, the role stays on offer until `to` calls the pool's
-    /// `accept_admin`; the door is out of use from now on either way.
-    pub fn give_back(e: Env, to: Address) {
-        require_owner(&e);
-        let c = pool_client(&e);
-        set_min(&c, &c.get_config(), Self::normal(e.clone()));
-        c.propose_admin(&to);
-        let _ = c.try_accept_admin();
-        e.storage().instance().set(&Key::Installed, &false);
-    }
-
-    /// Sets or replaces an asset's rule. The engine must already have a policy
-    /// for it. An asset without a rule is refused.
-    pub fn set_rule(e: Env, asset: Address, cap: i128, max_gap_bps: u32) -> Result<(), Error> {
-        require_owner(&e);
-        let engine = engine::Client::new(&e, &Self::engine(e.clone()));
-        let policy = engine.policy(&Self::pool(e.clone()), &asset);
-        let policy = policy.ok_or(Error::InvalidRule)?;
-        if cap < 0 || max_gap_bps >= 10_000 || policy.refs.is_empty() {
-            return Err(Error::InvalidRule);
-        }
-        #[cfg(feature = "candidate")]
-        if let Some(guard) = Self::guard(e.clone(), asset.clone()) {
-            if cap > 0 && (guard.five_minutes >= cap || guard.per_borrower >= cap) {
-                return Err(Error::InvalidRule);
-            }
-        }
-        let rule = Rule {
-            cap,
-            max_gap_bps,
-            feed_decimals: FeedClient::new(&e, &policy.feed).decimals(),
-        };
-        e.storage().instance().set(&Key::Rule(asset), &rule);
-        Ok(())
-    }
-
-    // ---- owner: Blend's admin functions
-
-    /// `min_collateral` is the owner's normal number. The pool shows it only
-    /// while the door is not in charge.
-    pub fn update_pool(e: Env, backstop_take_rate: u32, max_positions: u32, min_collateral: i128) {
-        require_owner(&e);
-        let c = pool_client(&e);
-        c.update_pool(&backstop_take_rate, &max_positions, &min_collateral); // Blend checks it
-        e.storage().instance().set(&Key::Normal, &min_collateral);
-        if Self::installed(e.clone()) {
-            c.update_pool(&backstop_take_rate, &max_positions, &CLOSED);
-        }
-    }
-
-    pub fn set_status(e: Env, pool_status: u32) {
-        require_owner(&e);
-        pool_client(&e).set_status(&pool_status);
-    }
-
-    pub fn queue_set_reserve(e: Env, asset: Address, metadata: pool::ReserveConfig) {
-        require_owner(&e);
-        pool_client(&e).queue_set_reserve(&asset, &metadata);
-    }
-
-    pub fn cancel_set_reserve(e: Env, asset: Address) {
-        require_owner(&e);
-        pool_client(&e).cancel_set_reserve(&asset);
-    }
-
-    pub fn set_emissions_config(e: Env, res_emission_metadata: Vec<pool::ReserveEmissionMetadata>) {
-        require_owner(&e);
-        pool_client(&e).set_emissions_config(&res_emission_metadata);
-    }
-
-    // ---- views
-
-    pub fn owner(e: Env) -> Address {
-        e.storage().instance().get(&Key::Owner).unwrap()
-    }
-
-    pub fn pool(e: Env) -> Address {
-        e.storage().instance().get(&Key::Pool).unwrap()
-    }
-
-    pub fn engine(e: Env) -> Address {
-        e.storage().instance().get(&Key::Engine).unwrap()
-    }
-
-    pub fn installed(e: Env) -> bool {
-        e.storage().instance().get(&Key::Installed).unwrap()
-    }
-
-    /// The owner's own number. Fails if the door was never installed.
-    pub fn normal(e: Env) -> i128 {
-        e.storage().instance().get(&Key::Normal).unwrap()
-    }
-
-    pub fn rule(e: Env, asset: Address) -> Option<Rule> {
-        e.storage().instance().get(&Key::Rule(asset))
-    }
-
-    /// Tokens that count against the asset's ceiling now.
-    pub fn used(e: Env, asset: Address) -> i128 {
-        let (earlier, now) = left(&e, &asset);
-        earlier + now
-    }
-}
-
-#[cfg(feature = "candidate")]
-#[contractimpl]
-impl Door {
-    /// Enables or replaces stricter limits. Changing a guard never clears usage.
-    pub fn set_guard(e: Env, asset: Address, guard: Guard) -> Result<(), Error> {
-        require_owner(&e);
-        let rule = Self::rule(e.clone(), asset.clone()).ok_or(Error::InvalidRule)?;
-        let engine = engine::Client::new(&e, &Self::engine(e.clone()));
-        let policy = engine
-            .policy(&Self::pool(e.clone()), &asset)
-            .ok_or(Error::InvalidRule)?;
-        if guard.five_minutes <= 0
-            || guard.five_minutes >= rule.cap
-            || guard.per_borrower <= 0
-            || guard.per_borrower >= rule.cap
-            || guard.max_age == 0
-            || guard.max_age > policy.max_age
-            || guard.gap_bps > policy.ref_max_dev_bps
-            || !guard.distinct(&policy, &pool_client(&e).get_config().oracle)
-        {
-            return Err(Error::InvalidRule);
-        }
-        e.storage()
-            .instance()
-            .set(&guard::Setting::Guard(asset), &guard);
-        Ok(())
-    }
-
-    pub fn guard(e: Env, asset: Address) -> Option<Guard> {
-        e.storage().instance().get(&guard::Setting::Guard(asset))
-    }
-
-    /// Headroom in charge units. A quote cannot reserve capacity or predict Blend rounding.
-    pub fn headroom(e: Env, asset: Address, from: Address) -> i128 {
-        let cap = Self::rule(e.clone(), asset.clone()).map_or(0, |r| r.cap);
-        let left = cap
-            .saturating_sub(Self::used(e.clone(), asset.clone()))
-            .max(0);
-        Self::guard(e.clone(), asset.clone())
-            .map_or(left, |g| left.min(g.remaining(&e, asset, from)))
     }
 }
 

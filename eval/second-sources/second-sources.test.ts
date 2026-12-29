@@ -39,8 +39,7 @@ test("the README shows what recompute.ts gives", () => {
       `| Furthest from the pools' feed since 22 September | ${Object.values(all3.sources).map((x) => ASSETS.map((a) => `${a} ${x[a].off_from_the_feed_pct.max}%`).join(", ")).join(" | ")} |`,
       `${((100 * chain.no_second_price) / chain.rounds).toFixed(1)}% of the time`, `closed at ${n(alone.USDC.no_second_price)} of ${n(all3.rounds)} rounds`, `no second price at ${both.XLM.no_second_price} rounds`,
     ],
-    "../../docs/DOOR.md": [`at ${n(new_pool.XLM.rounds)} rounds`, `would have allowed ${n(new_pool.XLM.allowed)} of them`],
-    "../../docs/NEW-POOL.md": [`At ${n(new_pool.XLM.allowed)} of ${n(new_pool.XLM.rounds)} rounds`],
+    "../../docs/NEW-POOL.md": [`At ${n(new_pool.XLM.allowed)} of ${n(new_pool.XLM.rounds)} rounds`, `the first two at ${n(new_pool.XLM.rounds)} rounds`],
   };
   const missing = Object.entries(say).flatMap(([file, lines]) => lines.filter((s) => !text(file).includes(s)).map((s) => `${file} should say: ${s}`));
   assert(!missing.length, missing.join("\n"));

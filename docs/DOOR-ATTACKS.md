@@ -66,7 +66,7 @@
 | Do something with the offer before `install` | Nobody but the owner can, and the lock does nothing until then | `nothing_happens_between_the_offer_and_install` |
 | Give the pool back to the lock itself, or in the middle of a liquidation | Nothing gets stuck, and the liquidation goes on | `giving_the_pool_back_to_the_door_itself_locks_nothing`, `giving_back_during_a_liquidation_changes_nothing_in_it` |
 | **Take collateral out while one lock replaces another at a wrong price** | **Worked with our earlier advice, which was to stop the pool in between.** With the steps in DOOR.md it stays closed | `between_two_doors_the_pool_stays_closed` |
-| Eight assets in one request, the most that the policy engine can judge for one pool | It fits: 62 of 400 million instructions, 121 of 400 ledger entries and 19 of 40 MiB of memory, on the built contract files, with our light test feeds. We haven't measured eight with real price contracts, which [need more](DOOR.md#costs-and-checks). People in debt can't use a ninth asset | `eight_assets_at_once_still_fit_into_a_transaction` |
+| Eight assets in one request, the most that the policy engine can judge for one pool | It fits: 62 of 400 million instructions, 121 of 400 ledger entries and 19 of 40 MiB of memory, on the built contract files, with our light test feeds. We haven't measured eight with real price contracts, which [need more](SWITCH.md#costs-and-checks). People in debt can't use a ninth asset | `eight_assets_at_once_still_fit_into_a_transaction` |
 | Amounts too large for the lock's arithmetic | The call fails, they never count as nothing. Stellar's own assets have 7 decimals and don't get there. With 18 decimals it takes more than 170 million tokens in one position, which can then only repay everything and leave | `an_overflow_fails` |
 
 ## The switch
@@ -93,7 +93,7 @@ A status stops less than the lock's own number. The first two lines say what tha
 | Compare what only brings something in with the same pool without the switch, at false prices and with every wish of the owners | The same answers and the same balances, in 47,248 lists | `what_only_brings_something_passes_as_without_the_switch` |
 | Find anything else that works without the switch and no longer with it | Only a loan, and at a refused price a request that both brings and takes. In two requests that works too. A frozen pool takes deposits only through the lock | the two tests with every kind of request |
 | Random calls by everybody in any order, 33,400 cases | No loan at a bad price, none without the lock, and none above the hourly ceiling. With the hole of line 3 put back, the same test finds it | `only_the_door_lends` |
-| Eight assets in one request | It fits: 70 of 400 million instructions and 127 of 400 ledger entries, on the built files, with our light test feeds. Real price contracts [need more](DOOR.md#costs-and-checks) | `eight_assets_at_once_still_fit_into_a_transaction` |
+| Eight assets in one request | It fits: 70 of 400 million instructions and 127 of 400 ledger entries, on the built files, with our light test feeds. Real price contracts [need more](SWITCH.md#costs-and-checks) | `eight_assets_at_once_still_fit_into_a_transaction` |
 
 ### Its owners
 
@@ -111,7 +111,7 @@ A status stops less than the lock's own number. The first two lines say what tha
 | Two switches for one pool | Only the one that owns the status admin can do anything | `of_two_switches_only_one_is_in_charge` |
 | Leave the switch unused until the ledger puts it away | That takes about 30 days without a request. Then anybody can bring it back | `a_request_through_the_door_renews_the_switch` |
 
-`cargo test --locked -p firebreak-switch` runs all of this, with fewer random calls and without the pairs. It is all about the file `4957c2ba…` and its built form `0ac97002…`, behind the lock `55fd5a2a…` and `4da09276…`. The numbers above are from [`switch-long-runs.yml`](../.github/workflows/switch-long-runs.yml), [the run of 27 December 2026](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52179227412), and stand for the native code. It did the same on the built files:
+`cargo test --locked -p firebreak-switch` runs all of this, with fewer random calls and without the pairs. It is all about the file `4957c2ba…` and its built form `0ac97002…`, behind the lock `55fd5a2a…` and `4da09276…`. The numbers above are from a workflow that is now part of [`long-searches.yml`](../.github/workflows/long-searches.yml), [the run of 27 December 2026](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52179227412), and stand for the native code. It did the same on the built files:
 
 | Search | Native code (`4957c2ba…`) | Built files (`0ac97002…`) |
 |---|---|---|
@@ -141,9 +141,9 @@ cargo test --locked -p firebreak-door
 
 This runs all of the above, with every kind of request alone and 16 cases of random calls, always the same ones.
 
-It takes about 7 minutes on GitHub's machines ([a run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52166437985)). They also did a longer search, by [`door-long-runs.yml`](../.github/workflows/door-long-runs.yml): [the run of 27 December 2026](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52169658305). It did everything twice, on the contract's native code and on the built files in [`deployments/wasm`](../deployments/wasm), which are the ones on the test network.
+It takes about 7 minutes on GitHub's machines ([a run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52166437985)). They also did a longer search, by a workflow that is now part of [`long-searches.yml`](../.github/workflows/long-searches.yml): [the run of 27 December 2026](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52169658305). It did everything twice, on the contract's native code and on the built files in [`deployments/wasm`](../deployments/wasm), which are the ones on the test network.
 
-These counts are for the present version of the lock, and for no other. The first characters of each file's SHA-256 stand beside them. An earlier version had a longer search, and its counts are not added here.
+These counts are for the earlier lock, and for no other. The first characters of each file's SHA-256 stand beside them. An earlier version had a longer search, and its counts are not added here.
 
 | Search | Native code | Built files |
 |---|---|---|
@@ -163,7 +163,7 @@ The log of the run names the seed of every 50 random cases, so each of them can 
 
 ```sh
 export CARGO_PROFILE_DEV_OPT_LEVEL=2 # faster, because the tests interpret contract files
-DOOR_PAIRS=1 cargo test --locked -p firebreak-door -- --skip no_call_opens_more_debt # about an hour
-PROPTEST_CASES=50 PROPTEST_RNG_SEED=20000 cargo test --locked -p firebreak-door no_call_opens_more_debt
-FIREBREAK_WASM_DIR=$PWD/deployments/wasm cargo test --locked -p firebreak-door # on the built files
+DOOR_PAIRS=1 cargo test --locked -p firebreak-door --no-default-features -- --skip no_call_opens_more_debt # about an hour
+PROPTEST_CASES=50 PROPTEST_RNG_SEED=20000 cargo test --locked -p firebreak-door --no-default-features no_call_opens_more_debt
+FIREBREAK_WASM_DIR=$PWD/deployments/wasm cargo test --locked -p firebreak-door --no-default-features # on the built files
 ```

@@ -6,7 +6,16 @@ export type Kind = "engine" | "lock" | "pool" | "token";
 const NAMES: Record<Kind, Record<string, number>> = {
   engine: POLICY_ERROR,
   // contracts/firebreak-door/src/lib.rs
-  lock: { NotInstalled: 1, OverCeiling: 2, FillAlone: 3, AlreadyClosed: 4, InvalidRule: 5, PoolFailed: 6, Unjudged: 7, NotCovered: 8 },
+  lock: {
+    NotInstalled: 1,
+    OverCeiling: 2,
+    FillAlone: 3,
+    AlreadyClosed: 4,
+    InvalidRule: 5,
+    PoolFailed: 6,
+    Unjudged: 7,
+    NotCovered: 8,
+  },
   // Blend's pool, and Stellar's own token contract. Only the errors that a visitor can meet here.
   pool: { InvalidHf: 1205, InvalidPoolStatus: 1206, InvalidUtilRate: 1207, MinCollateralNotMet: 1224 },
   token: { AccountMissing: 6, BalanceError: 10, TrustlineMissing: 13 },
@@ -50,19 +59,34 @@ const WORDS: Record<Kind, Record<number, string>> = {
     13: "The token refused: this account has not agreed to hold it yet.",
   },
 };
-const WHO: Record<Kind, string> = { engine: "the policy engine", lock: "the lock", pool: "the pool", token: "the token" };
+const WHO: Record<Kind, string> = {
+  engine: "the policy engine",
+  lock: "the lock",
+  pool: "the pool",
+  token: "the token",
+};
 
 /** The contracts that a page works with. */
 const kinds = new Map<string, Kind>();
 /** Says what these contracts are, so that their errors can be told in their own words. */
-export const know = (kind: Kind, ...ids: string[]) => { for (const id of ids) kinds.set(id, kind); };
+export const know = (kind: Kind, ...ids: string[]) => {
+  for (const id of ids) kinds.set(id, kind);
+};
 export const kindOf = (id: string | null) => (id === null ? undefined : kinds.get(id));
 
 /** `by`: the contract that reported the error, or null if the network didn't say. */
 export class Refused extends Error {
   readonly kind: Kind | undefined;
-  constructor(readonly code: number, readonly by: string | null) {
-    const kind = kindOf(by), from = kind ? WHO[kind] : by ? `the contract ${by.slice(0, 4)}…${by.slice(-4)}` : "a contract that the network didn't name";
+  constructor(
+    readonly code: number,
+    readonly by: string | null,
+  ) {
+    const kind = kindOf(by),
+      from = kind
+        ? WHO[kind]
+        : by
+          ? `the contract ${by.slice(0, 4)}…${by.slice(-4)}`
+          : "a contract that the network didn't name";
     super((kind && WORDS[kind][code]) ?? `Unknown reason: error ${code} from ${from}.`);
     this.kind = kind;
   }
@@ -74,14 +98,23 @@ export class Refused extends Error {
 
 /** The contract error that made a call fail, and the contract it began in. Null if the call failed for another reason. */
 export function reported(events: xdr.DiagnosticEvent[]): { code: number; by: string | null } | null {
-  let found: { code: number; by: string | null } | null = null, newer = "";
+  let found: { code: number; by: string | null } | null = null,
+    newer = "";
   // The newest error ended the call. On its way up every contract repeats it, so we follow it down to the first one.
   for (const { event } of events.toReversed()) {
-    const { topics: [name, value], data } = event.body.v0, topic = name?.type === "scvSymbol" ? String(name.sym) : "";
+    const {
+        topics: [name, value],
+        data,
+      } = event.body.v0,
+      topic = name?.type === "scvSymbol" ? String(name.sym) : "";
     // Something else happened before, so an older error is another one, which its caller had dealt with.
-    if (event.type.name === "contract" || topic === "fn_call" || topic === "fn_return") { if (found) break; continue; }
+    if (event.type.name === "contract" || topic === "fn_call" || topic === "fn_return") {
+      if (found) break;
+      continue;
+    }
     if (topic !== "error") continue;
-    const code = value?.type === "scvError" && value.error.type === "sceContract" ? value.error.contractCode : null, says = JSON.stringify(data.toJson());
+    const code = value?.type === "scvError" && value.error.type === "sceContract" ? value.error.contractCode : null,
+      says = JSON.stringify(data.toJson());
     if (code === null || (found && code !== found.code)) break;
     // The caller caught this one. It is the same error only if the caller then failed with it on purpose, as our lock does with the pool's.
     if (says.includes('"contract try_call failed"') && !newer.includes('"failing with contract error"')) break;

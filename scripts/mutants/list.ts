@@ -590,7 +590,7 @@ const DOOR: Mutant[] = [
     from: '    if held_bits(&after) & !bits != 0 {\n        return Err(Error::Unjudged);\n    }\n',
     to: '',
     harm: 'A borrower may end up with an asset that nobody judged.',
-    gap: 'With Blend it changes nothing. Blend gives nobody a debt or collateral that the request does not name, and the door judges all of those before it opens. The line is a second lock, for a pool that behaves in another way. A test with a made-up pool now checks it.',
+    gap: 'With Blend it changes nothing. Blend gives nobody a debt or collateral that the request does not name, and the lock judges all of those before it opens. The line is a second lock, for a pool that behaves in another way. A test with a made-up pool now checks it.',
   },
   {
     id: 'D38', suite: 'door', file: door,

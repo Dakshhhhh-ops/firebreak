@@ -129,7 +129,7 @@ All in [one run on GitHub](https://github.com/Dakshhhhh-ops/firebreak/actions/ru
 - **Random calls and prices:** 2,000 cases for each sample, on the built files. A second calculation in the test says what each call has to answer. We found no difference.
 - **40 planted mistakes,** 19 in the library, 13 in the vault and 8 in the sale. The tests noticed all 40. [The list](../scripts/mutants/any-app.ts).
 - **4 tests on a copy of the real feeds,** in [a later run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52389440907), job `real-feeds`. The next part has the results.
-- Not tested: a transaction on the main network, and two assets in one app.
+- Not tested: a transaction with real feeds on any network, and two assets in one app.
 
 ### On a copy of the real feeds
 
@@ -153,6 +153,27 @@ What that means for honest people:
 - **After one false low price, honest people near the limit wait.** `low` remembers the false one for 100 minutes after the right price is back, because Reflector hands out 21 prices. Smaller loans go through.
 
 The shares are in [results.json](../eval/second-sources/results.json) (`since_redstones_settings` and `ten_days`, `older_than_pct_of_the_time`, 600 seconds), and `node eval/second-sources/recompute.ts` calculates them again.
+
+### Real feeds on the test network
+
+Our sample vaults there read test feeds that anybody can make lie. **We looked for two real, independent feeds to put in their place, and found no pair that `tested_rule` can use.** So there is no such vault, and none of our transactions shows the check on a real feed.
+
+From 27 December 2026, 22:29 UTC, for 24 hours. A price counts if it is no older than ten minutes:
+
+| Feed on the test network | Asset | New prices | Longest silence | A price that counts |
+|---|---|---|---|---|
+| [Reflector](https://stellar.expert/explorer/testnet/contract/CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63), outside prices | XLM, BTC | 288 each | 6 minutes | 100% of the time |
+| [RedStone](https://stellar.expert/explorer/testnet/contract/CA7MY6TYNL5Z5H5FYGMN7YWSY3JIZG7LFY3DZ26EEGRBQ2UKTFWHD4ZJ) | XLM | 37 | 145 minutes | 20.6% |
+| [Chainlink](https://stellar.expert/explorer/testnet/contract/CBUF6IADAWPWIDWRTHJNINKXHG2UTIQ6TU2F2HRAXWAI7OT3KJPKK6O4) | XLM | 26 | 141 minutes | 17.3% |
+| Chainlink | BTC | 22 | 263 minutes | 14.5% |
+| [RedStone's demo service](https://stellar.expert/explorer/testnet/contract/CD4KFB23CQLJ47RIPESVBTQ444R75M6QVEZULWXHHFYYZT7SS2VGXOPW) | BTC | 942 | 5 minutes | 100% |
+
+- **Reflector would do as the first feed.** It hands out its past prices, and none was missing.
+- **RedStone and Chainlink write too seldom there.** A vault with one of them would refuse everybody about four fifths of the time, because the second price is too old. That is no caught lie. For the test network RedStone [set](https://github.com/redstone-finance/redstone-oracles-monorepo/blob/main/packages/relayer-remote-config/main/relayer-manifests-non-evm/stellarTestnetSep40.json) a new price after a move of 0.5% or a day.
+- **RedStone's demo service is fast enough, but the check can't ask it.** It has neither the functions of SEP-40 nor Chainlink's. Your app would need a small contract in between, and we haven't built one.
+- **DIA and Band:** at the addresses in [Stellar's list](https://developers.stellar.org/docs/data/oracles/oracle-providers) there was no contract on the test network when we looked.
+
+`node scripts/testnet-feeds.ts` calculates the table from [the times we read](../eval/testnet-feeds.json), and with `read` it reads the last 24 hours again.
 
 ## What is missing for the main network
 

@@ -31,7 +31,7 @@ The ceiling refused all six. It limits how much of an asset's deposits may leave
 - **In:** eight calls by the owners. At Fixed v2.1 each needs 4 of 7 signatures. **Out:** one. Every setting stayed the same.
 - **One false price,** 100 times too high: the copy paid without the lock. With it, lock and pool refused.
 - **Deposits, repayments, withdrawals, a liquidation:** as before.
-- **Still open:** collateral can leave [at a false price](DOOR.md#what-the-switch-leaves-open), at any ceiling.
+- **Still open:** collateral can leave [at a false price](SWITCH.md#what-the-switch-leaves-open), at any ceiling.
 - **Apps** must call the lock. The heaviest transaction needs 35.5 of 41.9 MB.
 
 [In your browser](https://firebreak-stellar.vercel.app/#/copy) the loans of Fixed v2.1 run with the lock of now. It refuses 4 of the 79 that stayed open: one by the ceiling, as here, and three that the [worst price](WORST-PRICE.md) doesn't cover.

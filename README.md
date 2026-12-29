@@ -2,6 +2,22 @@
 
 **Firebreak checks the price before money moves, and refuses when it looks false.**
 
+One false price, on 22 February 2026, took $10.87 million from one pool on Stellar.
+
+<!-- top:start (scripts/proof-table.ts) -->
+Every price source lied, at two equal test pools in the same second: the pool with only the first check [paid](https://stellar.expert/explorer/testnet/tx/b26e44930513c435e0aecd574f53bfd38be869d59c7c5268b34dd751ed038b36), the pool with our lock [refused](https://stellar.expert/explorer/testnet/tx/9fd322c7c6a81a630dfb8b6a34ad2e586e2efb334a7118d40993a1914d5e491e).
+
+The deployed lock is the current lock, the default build, with the worst-price rule: [`CCANNQ2T2MVGUECRWHTW5DVNBUA3MQVW27JS74OMSSHKXWIW2HIWQR6B`](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52399536091), built again byte for byte. The earlier lock still runs its pools and log.
+<!-- top:end -->
+
+**Limits:** test network only, unaudited, nobody outside uses it, and nobody has asked for it. In our test, with a complete price history, the lock held until every price had been false for 95 minutes. It can give way sooner when a price has been missing for long, or right after a real, hard price move. [All limits](https://firebreak-stellar.vercel.app/#/limits)
+
+[![Try to steal from it](docs/img/button.svg)](https://firebreak-stellar.vercel.app/#/rob) [![Check a price](docs/img/button-price.svg)](https://firebreak-stellar.vercel.app/#/price)
+
+Pretend money, no wallet. One lie beats the lock. Or [watch it play](https://firebreak-stellar.vercel.app/#/rob/play). **[Judge guide](JUDGE.md)**
+
+## In short
+
 <picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/img/press-still.png"><img src="docs/img/press.gif" width="560" alt="Every price source lies, and two equal test pools get the same request. $98.57 is taken from the pool without a lock, and $0 from the pool with it. Afterwards both pay an honest loan of 5 XLM."></picture>
 
 One press on our page, on Stellar's test network, 28 Dec 2026. Waiting sped up 8 times.
@@ -11,12 +27,6 @@ One press on our page, on Stellar's test network, 28 Dec 2026. Waiting sped up 8
 **The strongest example is our lock for lending pools.** One false price, on 22 February 2026, took $10.87 million from one pool on Stellar. The lock asks the same check inside each loan, and counts at the worst of the last 20 prices. [Test your pool plan](https://firebreak-stellar.vercel.app/#/plan): free, simulated, no wallet.
 
 **For whoever writes a contract that pays out by a price.** A team that opens a lending pool is the example we built out furthest.
-
-**Nobody outside uses it, and nobody has asked for it. It is unaudited, its contracts are on the test network only, and [some lies get through](https://firebreak-stellar.vercel.app/#/limits).**
-
-[![Try to steal from it](docs/img/button.svg)](https://firebreak-stellar.vercel.app/#/rob)
-
-Pretend money, no wallet. One lie beats the lock. Or [watch it play](https://firebreak-stellar.vercel.app/#/rob/play). [Judge guide](JUDGE.md)
 
 ## The full lie: every price source is false
 
@@ -122,4 +132,4 @@ node scripts/new-pool.ts --plan   # your calls for a pool with the lock, nothing
 
 Blend's [code](vendor/README.md) is real, the test [prices and money](docs/DETAILS.md#testnet) are ours. [Every test, also what went wrong](docs/VERIFICATION.md#what-we-tested)
 
-[All pages](docs/README.md) · [Earlier versions](docs/README.md#earlier-versions) · Built for [Stellar Hacks: Full Orbit](https://dorahacks.io/hackathon/stellar-hacks-full-orbit), [first commit](https://github.com/Dakshhhhh-ops/firebreak/compare/76d0d49...main) 15 December 2026, 22:51 UTC · MIT licence, except other teams' files in [vendor/](vendor) and eval/
+[Which rule is in which file](docs/ARCHITECTURE.md) · [All pages](docs/README.md) · [Earlier versions](docs/README.md#earlier-versions) · Built for [Stellar Hacks: Full Orbit](https://dorahacks.io/hackathon/stellar-hacks-full-orbit), [first commit](https://github.com/Dakshhhhh-ops/firebreak/compare/76d0d49...main) 15 December 2026, 22:51 UTC · MIT licence, except other teams' files in [vendor/](vendor) and eval/

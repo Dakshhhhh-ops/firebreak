@@ -38,12 +38,39 @@ node scripts/new-pool.ts --plan          # 4 seconds. Lists your calls for the m
 
 The first four send real transactions on the test network and print a link for each. The money and the prices there are ours, the pool's code is Blend's own.
 
+## What our runs showed
+
+**One run.** The command makes its own wallets, puts in the build with the worst-price rule (sha256 `3e0ff529…`), and stops if the network doesn't have that code. [Our run](https://stellar.expert/explorer/testnet/contract/CCH5UR4GZBSI6UIP6SV22RIKPOEE5DDWU2WPCO66LGUQMGIJPNEMBHLA) on 28 December 2026 ended with these five requests, each with 153 XLM as collateral:
+
+| Price of an XLM | Loan | Straight to the pool | Through the lock |
+|---|---|---|---|
+| $1.057, the normal one | 10 sUSDC | [Refused](https://stellar.expert/explorer/testnet/tx/1f5886001093f5afbefad7ae995f167eeb93178d1a214875e2918d99a276e271) | [Lent](https://stellar.expert/explorer/testnet/tx/88b26337f98737b16f3a29f5d362111b7c85ff6919b34811ca18e1b7616bf4a1) |
+| $106.74 at the pool's own source, a false one | 1,000 sUSDC | [Refused](https://stellar.expert/explorer/testnet/tx/3d9e3d63235146a21f4f1ad2b86e5e58cbd8e789d93135d0c7a523462756402b) | [Refused](https://stellar.expert/explorer/testnet/tx/8348bd459b4512950a6a91008ea0666f7840e3f55d76ca3d38ad7a051d78e257): `Abnormal` |
+| $106.74 at all three sources, for one round | 1,000 sUSDC | Not tried | [Refused](https://stellar.expert/explorer/testnet/tx/46e394dadbdf38f02891765e8defa7dae99e8dae87550d10b8d5ac78ee47d6f8): `NotCovered`, error 8 |
+
+If every price source lies, it held in our test, with a complete price history, until every price had been false for 95 minutes. It can give way sooner when a price has been missing for long, or right after a real, hard price move. Then only its limit per hour is left. [Both cases side by side](TEST-YOUR-POOL.md).
+
+- **Real:** the code of Blend's pool, pool factory and insurance fund, [the same files as on the main network](../vendor/README.md), and our lock and policy engine.
+- **Stand-ins:** our own copies of that factory and fund, the exchange pool whose shares the fund takes, the money, all three price sources and the prices. Those are USTRY's from [February's attack](DETAILS.md#the-incident-22-feb-2026-utc).
+
+**With a guarded feed as well.** `--with-feed` gives the new pool another price of its own: a feed that reads three sources and gives a price only if two agree. It is [our own test version](../contracts/fixtures/guarded-feed/src/lib.rs), nobody has audited it, and the script uses it on the test network only. Then the lock judges the first source, because the feed keeps no older prices, and compares the pool's price with it. [Our run](https://stellar.expert/explorer/testnet/contract/CAWB6ABOFBV3HVDKG2MSXBMHW7K2HJ4DO7N5AB2H3FWHBVMBIW7IQY2M) of 28 December 2026 took 43 transactions, and one more to take the pool back from the lock, with 153 XLM as collateral each time:
+
+| Price of an XLM at the first source | Loan | Straight to the pool | Through the lock |
+|---|---|---|---|
+| $1.057, the normal one | 10 sUSDC | [Refused](https://stellar.expert/explorer/testnet/tx/f24285bbd9faf2f19f994679e22453f42b61c1f69a2c1a40acf8556f856613ce) | [Lent](https://stellar.expert/explorer/testnet/tx/6995565f21750ec3c48909fd1f8c7ca601e23f5c1baa680107711855d4324b38) |
+| $106.74, a false one | 1,000 sUSDC | [Refused](https://stellar.expert/explorer/testnet/tx/3c5ee54ec50144e897908ab787991d811c8a6e6da5ebf00b59490f20d90b713b) by Blend itself: the feed still says $1.057, so the collateral is worth too little (error 1205) | [Refused](https://stellar.expert/explorer/testnet/tx/60b9e6f108e4078085f341e0c8e1351ae1e74c223ebb4a970f9bf61318e98b3f): `Abnormal` |
+| $106.74, and at the two other sources as well, for one round | 1,000 sUSDC | Not tried | [Refused](https://stellar.expert/explorer/testnet/tx/7deac314849c31d54249346fe7d0581059053be96e24581056a75c06882f4dd3): `NotCovered`, error 8 |
+
+The false price stops honest loans too while it lasts, because the lock judges that one source. [What each of the two adds](WHY-NOT-A-FEED.md).
+
+The addresses go to `deployments/new-pool.json`. No key is kept, so nobody can give orders to that pool later.
+
 ## What to prepare
 
-Copy [`examples/new-pool.json`](../examples/new-pool.json) to `my-pool.json`, change it, and run `node scripts/new-pool.ts --plan my-pool.json`. It checks the file and lists your calls with every argument.
+Copy [`examples/new-pool.json`](../examples/new-pool.json) to `my-pool.json`, change it, and run `node scripts/new-pool.ts --plan my-pool.json`. It checks the file and lists your calls with every argument. It refuses two settings that the contracts take: [Limits](DOOR.md#limits), "can choose badly". The loan rules in it are those of Fixed v2.1, in Blend's names and units, and the ceilings are made up. `min_collateral` is $5, written with the 14 decimals of this price source. For a source with other decimals, change it.
 
 1. An owner account with several signers. If its key is lost, nobody can take the pool back.
-2. Up to eight assets, and Blend's loan rules for each. The file has those of Fixed v2.1. Once the pool is open, a change takes a week.
+2. Up to eight assets, and Blend's loan rules for each. Once the pool is open, a change takes a week.
 3. Two price sources and an hourly ceiling for each asset, see below.
 4. The insurance. Blend opens a pool only when its insurance fund holds enough for it. On 27 December 2026 that took 474 shares, about $3,200. You get them back 17 days after you ask, less what the pool lost.
 5. Somebody who bids in liquidations, as every Blend pool needs.
@@ -60,6 +87,13 @@ Copy [`examples/new-pool.json`](../examples/new-pool.json) to `my-pool.json`, ch
 | 20 to 22 | Pay the insurance and open the pool | Whoever pays, you, then anyone |
 
 Nobody can borrow before call 22, and by then the lock is in charge. Each further asset adds four calls, three of them yours.
+
+What we found on the main network on 27 December 2026:
+
+- **The insurance is the big cost.** Blend opens a pool when its insurance fund (the backstop) [holds enough for it](https://github.com/blend-capital/blend-contracts-v2/blob/0bf9b74d22affa230554c0422d29936011c61e75/pool/src/pool/status.rs#L129-L148). The 474 shares are of an exchange pool and stood for 353,702 BLND and 640 USDC, together about $3,200 ([balances](https://github.com/Dakshhhhh-ops/firebreak/blob/ab98881398de95210327efcbdd7dbcca0dccd8ae/packages/census/snapshots/census-2026-12-27.md#backstops)). The fund pays when the pool loses money. You get shares back [17 days](https://github.com/blend-capital/blend-contracts-v2/blob/0bf9b74d22affa230554c0422d29936011c61e75/backstop/src/constants.rs#L14) after you ask for them. If too few are left, or 30% are asked back, anybody can stop the pool's loans.
+- **Take the factory of Fixed v2.1,** as the example does. Blend's older one, `CDSYOAVX...R23G4QSU`, runs the same code. But its fund takes shares of an exchange pool that [held 11 BLND and 2 cents](https://github.com/Dakshhhhh-ops/firebreak/blob/ab98881398de95210327efcbdd7dbcca0dccd8ae/packages/census/snapshots/census-2026-12-27.md#backstops), and no pool we found there has enough insurance.
+- **The three price sources in the example come from different operators:** Reflector's feed of Stellar's own exchange, RedStone and Chainlink. We checked the first two at 13,691 rounds from 10 November to 27 December 2026, and the lock's price check would have allowed 13,675 of them, for all three assets ([how](../eval/second-sources/README.md#a-new-pool)). At the other 16, about 80 minutes, some of the 18 earlier prices were missing. Chainlink can't help there, but can at rounds without RedStone, because one second source that agrees is enough. The numbers in the file [come from there too](../eval/second-sources/README.md#the-numbers-we-propose). [What is weak about these sources](../eval/second-sources/README.md#what-is-weak-about-it) is on the same page.
+- **The code of our two contracts has to be uploaded, and its storage costs rent.** For the engine that is [about 130 XLM a year ($15)](INSTALL.md#what-it-costs). The lock's file is a quarter smaller. Anyone can pay, and all pools share the code.
 
 ## Which price sources
 
@@ -123,7 +157,7 @@ Of the 10 pools opened in 2026 that we found, 2 run Blend's own code, 2 BLNT's a
 - BLNT V3: the whole lock fits, and passed all 83 of its tests on a copy of that code. Our script opens pools on Blend's factory only. So you open the pool their way and put the lock in [by hand](DOOR.md#for-the-pools-owner) before the first loan. We haven't tried that from start to end.
 - Precept: the whole lock doesn't fit, because that code refuses the setting it needs. A smaller one could check new loans, but the owners would have to give up every other right for good. We don't recommend it.
 
-[Which pool can take what](DOOR.md#which-opened-pool-can-take-what).
+[Which pool can take what](SWITCH.md#which-opened-pool-can-take-what).
 
 ## Who looks after it
 

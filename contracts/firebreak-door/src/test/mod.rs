@@ -8,9 +8,9 @@ mod attacks;
 mod blend;
 mod ceiling;
 mod compare;
-#[cfg(feature = "candidate")]
-mod guard;
+mod odd;
 mod owner;
+mod planted;
 mod prices;
 mod random;
 mod reference;

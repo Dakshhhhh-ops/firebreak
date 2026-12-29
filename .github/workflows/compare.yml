@@ -1,4 +1,4 @@
-name: compare
+name: by hand - compare
 # The door against a guarded price feed: equal Blend pools in the same stories.
 # Rules: eval/compare/RULES.md, RULES-THREE.md and RULES-PAST.md. Runs everything again and compares it with the saved numbers.
 on:

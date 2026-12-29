@@ -1,10 +1,9 @@
 // Offline, needs nothing installed:  node --test eval/attacks-elsewhere/quiet.test.ts
 import assert from "node:assert/strict";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
-import { gunzipSync } from "node:zlib";
 import { cases, loansOf } from "./count.ts";
-import { compute, LENT, loansThen, pricesOf, refusals, summary } from "./quiet.ts";
+import { compute, LENT, loansThen, pricesOf, quiet, refusals, summary } from "./quiet.ts";
 
 const file = (f: string) => new URL(f, import.meta.url), page = readFileSync(file("README.md"), "utf8");
 const at = (n: number, price: string) => Array<string>(n).fill(price);
@@ -23,8 +22,8 @@ test("without a price, or with fewer than nine earlier ones, a mark is not count
 });
 
 test("the saved prices are 30 days of the source that we judged, and end an hour before the first loan", () => {
-  for (const name of readdirSync(file("quiet/"))) {
-    const q = JSON.parse(gunzipSync(readFileSync(file(`quiet/${name}`))).toString()), id = name.replace(".json.gz", ""), saved = existsSync(file(`prices/${id}.json`)) && JSON.parse(readFileSync(file(`prices/${id}.json`), "utf8"));
+  for (const [id, q] of Object.entries(quiet)) {
+    const saved = existsSync(file(`prices/${id}.json`)) && JSON.parse(readFileSync(file(`prices/${id}.json`), "utf8"));
     assert(cases.checked.some((c) => c.id === id), id);
     assert.equal(q.prices.length, 30 * 288 + 19, id);
     const loan = saved ? Math.min(...saved.loans.map((l: { ts: number }) => l.ts)) : Date.parse("2026-08-30T12:49:39Z") / 1000;

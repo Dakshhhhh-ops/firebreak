@@ -56,7 +56,7 @@ export function getsThrough(text, json) {
       // `from`: so many missing rounds make it easier, `until`: so many still don't. `before_minutes`: enough with the setting of 9.
       silence: { from: Number(short.missing.match(/\d+/)[0]), rounds: short.false_rounds_needed, minutes: short.minutes_from_first_to_last_false_price, until: Number(long.missing.match(/to (\d+)/)[1]), full_minutes: long.minutes_from_first_to_last_false_price, before_minutes: says("eval/big-tests/GAPS.md", /a lie of (\d+) minutes would be enough\. We fixed how to choose/)[0] },
       // Tokens, what they still get, and what would be right.
-      old_price: says(worst, /Then (\d+) tokens still get \$(\d+), as at the deployed lock\. \$(\d+) would be right/),
+      old_price: says(worst, /Then (\d+) tokens still get \$(\d+), as at the earlier lock\. \$(\d+) would be right/),
       // Only the feed climbs: the pool without the lock, and the one with it.
       one_climbs: says("eval/second-sources/README.md", /(\d+)% a round for 49 rounds, then stand still/).concat(says("eval/second-sources/README.md", /RedStone and Chainlink \| pays from round (\d+) on \| refuses all (\d+) rounds/)),
       tolerance: says("docs/DOOR-ATTACKS.md", /The loan is larger, (\d+) dollars instead of (\d+) against ([\d,]+)\./),

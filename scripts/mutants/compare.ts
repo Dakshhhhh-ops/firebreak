@@ -1,4 +1,5 @@
 // Does the comparison in contracts/firebreak-door/src/test/compare.rs find a mistake alone, without the other tests?
+// It looks at the earlier lock.
 //   node scripts/mutants/compare.ts 2/4       puts the second quarter of the door's and the rule library's mistakes
 //                                             from list.ts, and of our own below, into this checkout, one at a time, and puts them out again
 //   node scripts/mutants/compare.ts D07 C03   only these
@@ -26,7 +27,7 @@ const mine = ids.length ? all.filter((m) => ids.includes(m.id)) : all.filter((_,
 
 /** What the comparison says to the code as it is now. */
 function look(): { verdict: 'agrees' | 'differs' | 'broken'; why: string } {
-  const run = spawnSync('cargo', ['test', '--locked', '-q', '-p', 'firebreak-door', 'contracts_and_reference_agree', '--', '--nocapture'], {
+  const run = spawnSync('cargo', ['test', '--locked', '-q', '-p', 'firebreak-door', '--no-default-features', 'contracts_and_reference_agree', '--', '--nocapture'], {
     encoding: 'utf8',
     env: { ...process.env, PROPTEST_MAX_SHRINK_ITERS: '0' },
     maxBuffer: 1 << 28,

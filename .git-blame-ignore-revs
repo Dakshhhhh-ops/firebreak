@@ -1,0 +1,3 @@
+# Formatting only. git blame --ignore-revs-file .git-blame-ignore-revs skips it, and GitHub does too.
+# Prettier on packages/web/src
+af3526fac6edef7e63e56d2bd104df7daa7a05ef

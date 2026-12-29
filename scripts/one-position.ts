@@ -7,7 +7,7 @@ import { KNOWN_V2_POOLS } from '../packages/census/src/pool.ts';
 import { liveTransport } from '../packages/census/src/transport.ts';
 
 const POOL = KNOWN_V2_POOLS['FixedV2.1'], web = (file: string) => readFileSync(new URL(`../packages/web/src/lib/${file}`, import.meta.url), 'utf8');
-const [, account] = web('holders.ts').match(/BORROWER = "(\w+)"/)!, [, xlm, usdc] = web('shares.ts').match(/XLM = "(\w+)", USDC = "(\w+)"/)!;
+const [, account] = web('holders.ts').match(/BORROWER = "(\w+)"/)!, [, xlm, usdc] = web('shares.ts').match(/XLM = "(\w+)",\s*USDC = "(\w+)"/)!;
 const c = new Chain(liveTransport(), MAINNET_RPC_BACKUP);
 const read = async (fn: string, id: string): Promise<any> => {
   const r = await c.call(POOL, fn, addr(id));

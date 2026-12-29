@@ -64,11 +64,11 @@ test("the example puts in enough insurance, going by the fund's exchange pool on
   expect(pool_factory).toBe(example.pool_factory);
   // Blend's rule, in whole tokens: BLND^4 * USDC has to reach 100,000^5 (pool/src/pool/status.rs).
   const enough = (shares: number) => Math.floor((shares * lp.blnd) / lp.total_supply) ** 4 * Math.floor((shares * lp.usdc) / lp.total_supply) >= 1e25;
-  expect([473, 474, example.insurance.tokens].map(enough)).toEqual([false, true, true]); // docs/DOOR.md says 474
+  expect([473, 474, example.insurance.tokens].map(enough)).toEqual([false, true, true]); // docs/NEW-POOL.md says 474
 });
 
 test('settings that cannot work are refused, with the reason', () => {
-  const [xlm, usdc] = example.assets, wrong = (more: Partial<Settings>) => () => checkSettings({ ...example, ...more });
+  const [xlm] = example.assets, wrong = (more: Partial<Settings>) => () => checkSettings({ ...example, ...more });
   expect(wrong({ assets: Array(9).fill(xlm) })).toThrow('1 to 8 assets');
   expect(wrong({ assets: [] })).toThrow('1 to 8 assets');
   const [redstone, chainlink] = xlm.second_prices, seconds = (...second_prices: typeof xlm.second_prices) => wrong({ assets: [{ ...xlm, second_prices }] });

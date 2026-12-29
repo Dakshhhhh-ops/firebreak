@@ -5,8 +5,8 @@
 
 The [README](../README.md#what-we-tested) names some results. These are all of them, with what went wrong.
 
-- 118,800 systematic calls at a false price, on Blend's own pool code: nobody who still owed something got a loan or collateral. 425,647 random calls by five people who set both prices: no loss was larger than the ceiling counted. GitHub marks [the run with these two counts](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52169658305) as failed, for a wrong set-up in one other test. Corrected, [all 83 tests pass](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52178293903) and catch all 61 mistakes we [planted](../scripts/mutants/README.md).
-- In 1,085,309 more calls a [second program](MODEL.md) gave the same answers. Together that makes 1,629,756 test calls on the old lock, and none broke its rules.
+- 118,800 systematic calls at a false price, on Blend's own pool code: nobody who still owed something got a loan or collateral. 425,647 random calls by five people who set both prices: no loss was larger than the ceiling counted. GitHub marks [the run with these two counts](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52169658305) as failed, for a wrong set-up in one other test. Corrected, [all 83 tests pass](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52178293903). They caught all 61 mistakes we [planted](../scripts/mutants/README.md) in [the run of 27 December 2026](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52168311204). They caught them all again in [a later run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52395946780), on the earlier lock's code as it is now.
+- In 1,085,309 more calls a [second program](MODEL.md) gave the same answers. Together that makes 1,629,756 test calls on the earlier lock, and none broke its rules.
 - [The worst-price rule](WORST-PRICE.md), for the case that every price source lies at once: [the recorded loan it refused](https://stellar.expert/explorer/testnet/tx/9fd322c7c6a81a630dfb8b6a34ad2e586e2efb334a7118d40993a1914d5e491e), and about every ten minutes [a public round](https://github.com/Dakshhhhh-ops/firebreak/tree/worst-price-log). It would have refused 6 of 158 real requests, all of them among 94 new loans. The other results on this page are from the lock without it.
 - [Ten simulated users](TEN-USERS.md) on the test network, four times for four hours: all 38,914 calls were answered as the rules say, no coin was missing. While both price sources lied, the four pools lent $39,946 that nothing covered.
 - A program checked the rule and the lock's arithmetic for every possible input within [stated bounds](../crates/firebreak-proofs/README.md).
@@ -18,7 +18,7 @@ The [README](../README.md#what-we-tested) names some results. These are all of t
 - The [browser test](https://firebreak-stellar.vercel.app/#/test) gave the same answers as [Stellar's own host](../eval/browser-tests/README.md) in 102,000 random cases. Fees and limits weren't compared. With 10,000 random tries, in [our run](https://firebreak-stellar.vercel.app/#/test/2026-10000) none of 4,545 lies that the lock should stop got through. At its known limits 598 of 1,364 did, and it refused 94 of 4,091 honest loans.
 - [Famous thefts, run again](https://firebreak-stellar.vercel.app/#/famous): 16 of the 20 largest have prices to replay. The contract that judges prices, not the whole lock, refuses 14, 4 of them only in part, and lets 2 through.
 - [3,511,634 simulated loan requests](../eval/big-tests/README.md) got the answer that our arithmetic had predicted. That isn't as many different attacks, and the lock ran from its source, not from the built file.
-- Today's lock, with that rule: we [planted](WORST-PRICE.md#how-we-tested-it) 94 mistakes in its code by hand, and our tests caught all 94.
+- The current lock, with that rule: we [planted](WORST-PRICE.md#how-we-tested-it) 94 mistakes in its code by hand, and our tests caught all 94.
 - Five tools of others: 232 findings. We fixed 29 and left 203, for [reasons](OUTSIDE-CHECKS.md) nobody outside has checked.
 - Until 12 January 2027 a program attacks two test pools, with and without the lock, about every five minutes. [The count](https://github.com/Dakshhhhh-ops/firebreak/tree/attack-log), [how it works](ATTACK-LOG.md).
 
@@ -51,19 +51,19 @@ The best are in the [judge guide](../JUDGE.md#claims-to-check). These need the s
 
 ## Test counts · 26 to 28 December 2026 (UTC)
 
-These results cover the incident journal, watcher, Resilience Lab, market evidence, risk dashboard, governance review, native adapter and the rest of the workspace. Run from the repository root on a clean checkout with the pinned Rust toolchain and Node 22.18 or newer. The table is counted from [GitHub's run of 28 December](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52332367996) on Linux. The operational checks ran on Windows with Rust 1.100.1, Stellar CLI 30.0.1 and Node 24.
+These results cover the incident journal, watcher, Resilience Lab, market evidence, risk dashboard, governance review, native adapter and the rest of the workspace. Run from the repository root on a clean checkout with the pinned Rust toolchain and Node 22.18 or newer. The table is counted from [GitHub's run of 28 December](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52376506280) on Linux. The operational checks ran on Windows with Rust 1.100.1, Stellar CLI 30.0.1 and Node 24.
 
 | Suite | Passed | Other |
 |---|---:|---|
-| Rust workspace | 394 | Two are ignored on purpose: one sends a testnet transaction, one needs the price contract of BLNT Fixed and runs in [second pool](https://github.com/Dakshhhhh-ops/firebreak/actions/workflows/second-pool.yml) |
-| Studies in eval | 57 | Their saved results are what their saved data gives |
-| TypeScript SDK | 140 | Type check passed |
-| Pool census | 83 | Type check passed |
-| Web | 218 | Type check and production build passed |
-| Library for apps | 17 | Type check passed |
-| Total | 909 | Zero test failures |
+| Rust workspace | 405 | Two are ignored on purpose: one sends a testnet transaction, one needs the price contract of BLNT Fixed and runs in [second pool](https://github.com/Dakshhhhh-ops/firebreak/actions/workflows/second-pool.yml) |
+| Studies in eval, and one script | 58 | Their saved results are what their saved data gives |
+| TypeScript SDK | 180 | Type check passed |
+| Pool census | 84 | Type check passed |
+| Web | 336 | Type check and production build passed |
+| Library for apps | 24 | Type check passed |
+| Total | 1,087 | Zero test failures |
 
-Of the Rust tests, 86 are the lock's and 70 the switch's. The operational checks below are from 26 December. Six adapter tests and one governance review test also passed against compiled Soroban WASM. Each test counts once in the workspace total. The browser checks, offline demo and read-only RPC checks are separate. Rust formatting and Clippy with warnings denied both passed.
+Of the Rust tests, 91 are the lock's and 71 the switch's. The lock with the worst-price rule runs those 91 and 26 more, 117 in all. The table leaves these 26 out. The operational checks below are from 26 December. Six adapter tests and one governance review test also passed against compiled Soroban WASM. Each test counts once in the workspace total. The browser checks, offline demo and read-only RPC checks are separate. Rust formatting and Clippy with warnings denied both passed.
 
 ## Reproduce
 

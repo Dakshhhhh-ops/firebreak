@@ -89,7 +89,7 @@ export class LockServer extends rpc.Server {
     if (!call) return done;
     const reason = await this.#refusal(done.returnValue);
     if (reason) {
-      const { returnValue, ...rest } = done;
+      const { returnValue: _, ...rest } = done;
       return { ...rest, status: rpc.Api.GetTransactionStatus.FAILED, id: hash, error: errorText(reason) } as rpc.Api.GetFailedTransactionResponse;
     }
     const meta = done.resultMetaXdr;

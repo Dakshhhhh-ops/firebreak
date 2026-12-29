@@ -1,7 +1,13 @@
 import type { Replay } from "./data";
 
 export type Start = "first_bad_round" | "accepted_round";
-export interface Borrow { ts: number; asset: string; amount: number; usd: number; tx: string }
+export interface Borrow {
+  ts: number;
+  asset: string;
+  amount: number;
+  usd: number;
+  tx: string;
+}
 
 /** The attacker's borrows on 22 Feb, as they went through without Firebreak. */
 export const borrowsOf = (r: Replay): Borrow[] =>
@@ -16,13 +22,18 @@ export function outcome(borrows: Borrow[], stopTs: number) {
   return { blocked, blockedUsd: sum(true), throughUsd: sum(false) };
 }
 
-export interface Segment { from: number; to: number; price: number | null }
+export interface Segment {
+  from: number;
+  to: number;
+  price: number | null;
+}
 
 /** Turns price changes into the stretches between `from` and `to`. Neighbours with the same price are merged. */
 export function segments(points: { ts: number; price: number | null }[], from: number, to: number): Segment[] {
   const out: Segment[] = [];
   for (const [i, p] of points.entries()) {
-    const a = Math.max(p.ts, from), b = Math.min(points[i + 1]?.ts ?? to, to);
+    const a = Math.max(p.ts, from),
+      b = Math.min(points[i + 1]?.ts ?? to, to);
     if (a >= b) continue;
     const last = out.at(-1);
     if (last && last.price === p.price) last.to = b;

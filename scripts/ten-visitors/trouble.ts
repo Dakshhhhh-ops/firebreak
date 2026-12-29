@@ -3,7 +3,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { BrowserContext, Page, Route } from 'playwright';
-import { nativeToScVal, scValToNative, TransactionBuilder, xdr } from '../../packages/sdk/src/index.ts';
+import { nativeToScVal, scValToNative, xdr } from '../../packages/sdk/src/index.ts';
 import { callOf } from '../lib.ts';
 import { judge, type Judged } from './judge.ts';
 import { dryRun, listen, live, open, rob, ROB, SITE, sleep, type Press, type Visitor, VISITORS } from './visitors.ts';

@@ -8,20 +8,31 @@ import { Section } from "../ui";
 export function pilotPlan(pool: PoolRow, ledger: number, prices: PriceSource[] | null) {
   const fit = lockFit(pool);
   const route = fit.lock;
-  const assets = pool.reserves.map(r => {
-    const source = prices?.find(p => p.asset === r.asset);
-    const history = source?.kind === "fixed" ? "Supply separate raw history for the fixed quote"
-      : !source || !readable(source) || !source.feed || !source.price ? "Collect fresh price history"
-      : "Verify quote currency, scale and timestamps";
+  const assets = pool.reserves.map((r) => {
+    const source = prices?.find((p) => p.asset === r.asset);
+    const history =
+      source?.kind === "fixed"
+        ? "Supply separate raw history for the fixed quote"
+        : !source || !readable(source) || !source.feed || !source.price
+          ? "Collect fresh price history"
+          : "Verify quote currency, scale and timestamps";
     return {
-      asset: r.asset, symbol: reserveName(r.symbol), history,
-      rawFeed: source?.feed ?? null, referenceCandidate: source?.second?.feed ?? null,
+      asset: r.asset,
+      symbol: reserveName(r.symbol),
+      history,
+      rawFeed: source?.feed ?? null,
+      referenceCandidate: source?.second?.feed ?? null,
       needsReference: !source?.second?.price || source.second.feed === source.feed,
-      witness: null, hourly: null, five_minutes: null, per_borrower: null,
+      hourly: null,
     };
   });
   return {
-    version: 1, mode: "offline-review", pool: pool.id, ledger, route, oracle: pool.oracle,
+    version: 1,
+    mode: "offline-review",
+    pool: pool.id,
+    ledger,
+    route,
+    oracle: pool.oracle,
     directWithdrawalCheck: route === "door" ? "full admin required" : "unavailable",
     blockers: [
       ...(route === "door" || route === "door+switch" ? [] : ["No verified installation route"]),
@@ -34,8 +45,16 @@ export function pilotPlan(pool: PoolRow, ledger: number, prices: PriceSource[] |
   };
 }
 
-export function Pilot({ pool, ledger, prices, recorded = false }: {
-  pool: PoolRow; ledger: number; prices: PriceSource[] | null; recorded?: boolean;
+export function Pilot({
+  pool,
+  ledger,
+  prices,
+  recorded = false,
+}: {
+  pool: PoolRow;
+  ledger: number;
+  prices: PriceSource[] | null;
+  recorded?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const plan = pilotPlan(pool, ledger, prices);
@@ -45,18 +64,52 @@ export function Pilot({ pool, ledger, prices, recorded = false }: {
     Object.assign(document.createElement("a"), { href: url, download: "firebreak-pilot.json" }).click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
-  return <Section id="pilot" title="Plan a private trial" note={<p>{recorded ? "Recorded example" : "Read-only snapshot"} · {pool.name} · Ledger {ledger}</p>}>
-    <p>Review the permissions and price history for each reserve. The draft leaves unverified sources and limits blank. It cannot submit a transaction.</p>
-    <p>This is for a pool that is already there. If yours isn't open yet, <a href="#/plan">Plan a pool</a> tests your settings before you open it.</p>
-    <button aria-expanded={open} aria-controls="pilot-plan" onClick={() => setOpen(!open)}>{open ? "Hide trial plan" : "Review trial plan"}</button>
-    <div id="pilot-plan" hidden={!open}>
-      <ul className="plain">{plan.blockers.map(b => <li key={b}>{b}</li>)}</ul>
-      <ul className="claims">{plan.assets.map(a => <li key={a.asset}>
-        <strong>{a.symbol}</strong><code>{a.asset}</code>
-        <span>{a.history}. {a.needsReference ? "Find an independent reference." : "Verify the suggested reference."} Confirm a separate witness.</span>
-      </li>)}</ul>
-      <p>For a fixed quote, use a separate feed with real history. Keep the pool quote comparison enabled. If data is missing, leave borrowing disabled for that asset.</p>
-      <button className="primary" onClick={download}>Download trial plan</button>
-    </div>
-  </Section>;
+  return (
+    <Section
+      id="pilot"
+      title="Plan a private trial"
+      note={
+        <p>
+          {recorded ? "Recorded example" : "Read-only snapshot"} · {pool.name} · Ledger {ledger}
+        </p>
+      }
+    >
+      <p>
+        Review the permissions and price history for each reserve. The draft leaves unverified sources and limits blank.
+        It cannot submit a transaction.
+      </p>
+      <p>
+        This is for a pool that is already there. If yours isn't open yet, <a href="#/plan">Plan a pool</a> tests your
+        settings before you open it.
+      </p>
+      <button aria-expanded={open} aria-controls="pilot-plan" onClick={() => setOpen(!open)}>
+        {open ? "Hide trial plan" : "Review trial plan"}
+      </button>
+      <div id="pilot-plan" hidden={!open}>
+        <ul className="plain">
+          {plan.blockers.map((b) => (
+            <li key={b}>{b}</li>
+          ))}
+        </ul>
+        <ul className="claims">
+          {plan.assets.map((a) => (
+            <li key={a.asset}>
+              <strong>{a.symbol}</strong>
+              <code>{a.asset}</code>
+              <span>
+                {a.history}. {a.needsReference ? "Find an independent reference." : "Verify the suggested reference."}
+              </span>
+            </li>
+          ))}
+        </ul>
+        <p>
+          For a fixed quote, use a separate feed with real history. Keep the pool quote comparison enabled. If data is
+          missing, leave borrowing disabled for that asset.
+        </p>
+        <button className="primary" onClick={download}>
+          Download trial plan
+        </button>
+      </div>
+    </Section>
+  );
 }

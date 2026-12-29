@@ -25,7 +25,7 @@ try {
   await page.locator("main .more a").first().waitFor();
   const archived = await page.locator("main .more a").evaluateAll(hashes);
   const app = await readFile(new URL("../src/App.tsx", import.meta.url), "utf8");
-  const all = [...app.matchAll(/^ {2}(\w+): \{ name: /gm)].map(([, name]) => "#/" + name);
+  const all = [...app.matchAll(/^ {2,4}(\w+): \{\s*name: /gm)].map(([, name]) => "#/" + name);
   assert.deepEqual([...routes, ...archived].sort(), all.sort());
   routes.push(...archived);
   // Safari doesn't focus a button that is clicked. Escape has to close the menu there too.
