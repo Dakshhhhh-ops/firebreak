@@ -40,7 +40,7 @@ test("the start page is about the present lock: what it is, its buttons, what is
     "Others say it too, though not about us.",
     "Your contract pays out by a price",
     "You open a pool on Blend's code",
-    "Where it loses It is beaten by a lie that lasts 95 minutes , and by two price sources that lie together from the start. Test network only, unaudited, nobody outside uses it.",
+    "Where it loses It is beaten by a lie that lasts 95 minutes , and by two price sources that lie together from the start. Test network only, unaudited. 0 outside users.",
     "Two price sources that keep lying get through.",
     "Of 100 real loans, repeated on copies of two pools without their teams, it refuses 12: 6 at a ceiling of 5%",
     "No audit, no user.",

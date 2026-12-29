@@ -10,7 +10,7 @@ A team that opens a lending pool is the example we built out furthest. The whole
 
 116 awake contracts on Stellar's main network rely on a price feed, and 89 of them get their prices from one company only. 74 are no lending pools. That is [our count](WHO-READS-PRICES.md) of 28 December 2026. It says who reads a price, not who wants our work. The rest of this part is about lending pools, where we know most.
 
-**On 22 February 2026 one false price took $10.87 million from one pool on Stellar.** We sent a request like that to two equal test pools of ours, with every price source false: [the one that only compares its two sources paid $98.57, the one with our lock $0](../README.md#the-full-lie-every-price-source-is-false).
+**On 22 February 2026 one false price took $10.87 million from one pool on Stellar.** We sent a request like that to two equal test pools of ours, with every price source false: [the one that only compares its two sources paid $98.57, the one with our lock $0](MORE.md#the-full-lie-every-price-source-is-false).
 
 | What | Where it comes from |
 |---|---|

@@ -15,6 +15,7 @@
 | Our tests catch planted mistakes: 786 of the 794 that compiled, and the other 8 change nothing | [the count](eval/planted-bugs/README.md) | |
 | Liquidators who keep the debt get through during a real crash, when every second source is fresh and agrees, and only if the debt is covered at the worst recent prices. A pushed price that one source contradicts is refused | Lock tests `in_a_crash_a_liquidator_who_keeps_the_debt_gets_through`, `a_fill_is_judged_by_what_it_brings` ([README](README.md#liquidations)) | Not yet seen on the network |
 | It holds against a lie that lasts 95 minutes, or two sources that lie together from the start | | Not yet seen: both beat it ([Limits](README.md#limits)). With the whole window false v3 [paid](https://stellar.expert/explorer/testnet/tx/80aeaca816d2f586fcab50236c59a315d83f8a648f7f0c24bf8e7559e8c90f30), then the ceiling [refused](https://stellar.expert/explorer/testnet/tx/4a4a37f0bac38c6446caf59679c37cd1bfdd8b43c1e2dfc424659e2cd3938b9e) a second wallet |
+| The earlier lock's exact code (3e0ff529) on a copy of mainnet state at ledger 66249727, read-only, nothing sent: an honest loan passes, a false price is refused. It tests the earlier lock's code, not v3 | [mainnet-copy.yml](.github/workflows/mainnet-copy.yml), [run 52501220335](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52501220335) | |
 | Somebody outside the team uses it | | Not yet seen: 0 outside users ([USERS.md](docs/USERS.md)) |
 | An audit | | Not yet seen |
 | A deployment on the main network | | Not yet seen |

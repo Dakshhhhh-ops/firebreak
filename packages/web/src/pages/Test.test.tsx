@@ -22,8 +22,8 @@ test("before a press the page says what is real, what is simulated, and shows no
   expect(html).toContain("Attack the lock");
   expect(html).not.toContain("tries run");
 });
-test("the sentence about its limit is the README's", () => {
-  const readme = readFileSync(new URL("../../../../README.md", import.meta.url), "utf8").replace(
+test("the sentence about its limit is the one in docs/MORE.md", () => {
+  const readme = readFileSync(new URL("../../../../docs/MORE.md", import.meta.url), "utf8").replace(
     /\[([^\]]+)\]\([^)]*\)/g,
     "$1",
   );

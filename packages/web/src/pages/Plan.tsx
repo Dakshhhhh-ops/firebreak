@@ -778,7 +778,7 @@ function Settings({ file, lock }: { file: object; lock: boolean }) {
             Three lines in your own repository on GitHub, under <code>steps:</code> of a workflow that runs on{" "}
             <code>pull_request</code>. The check turns red when your settings would let a thief drain the pool because
             one price source is old or lies. It is simulated and takes under a minute. You can set the limits, and
-            switch on the real run on the test network. Nobody outside our project uses it yet.{" "}
+            switch on the real run on the test network. 0 outside users.{" "}
             <a href={`${DOCS}docs/TEST-YOUR-POOL.md#check-it-on-every-pull-request`}>How it decides</a>
           </p>
           <pre tabIndex={0} role="region" aria-label="The lines for GitHub">

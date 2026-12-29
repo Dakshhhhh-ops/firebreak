@@ -25,7 +25,7 @@ No wallet, no install. [Run it yourself](https://firebreak-stellar.vercel.app/#/
 |---|---|---|---|---|---|
 | 1 | ["Play it all for me"](https://firebreak-stellar.vercel.app/#/rob/play) | Two test pools. Every price source suddenly lies: the pool without a lock pays, ours refuses, both pay an honest loan. Then the sources have lied all along, and ours pays, too | The lock stops a sudden lie inside the loan, and honest people still borrow. A lie that lasts beats it | About a minute, at most about three | Nothing |
 | 2 | ["Check all"](https://firebreak-stellar.vercel.app/#/proof) | "0 failed". Your browser asks Stellar | The transactions behind our claims exist, and ended as we say | About 55 seconds | Nothing |
-| 3 | ["Fake the price"](https://firebreak-stellar.vercel.app/#/copy) | A copy of a real pool, asked for the same loan with and without our lock. Two of the four lies get past the lock | What it would do there. The false price is assumed, and the pool's team had no part in it | About 5 seconds | Nothing |
+| 3 | ["Fake the price"](https://firebreak-stellar.vercel.app/#/copy) | A copy of a real pool, asked for the same loan with and without our lock. Two of the four lies get past the lock: every source lying for the whole window, and somebody in debt taking their security out straight at the pool, past the switch, which checks new loans only. v3 changes liquidations, and adds a strict mode that is off by default, not how loans are judged, so it stays two of the four | What it would do there. The false price is assumed, and the pool's team had no part in it | About 5 seconds | Nothing |
 
 The test pools are shared, so a page may wait. If it stops, press again.
 
@@ -79,7 +79,7 @@ npm ci --prefix packages/sdk
 
 - It is beaten by a lie that lasts 95 minutes, and by two price sources that lie together from the start. Test network only, unaudited, nobody outside uses it.
 - One lie beats the lock on [the steal page](https://firebreak-stellar.vercel.app/#/rob), with pretend money and no wallet. Or [watch it play](https://firebreak-stellar.vercel.app/#/rob/play).
-- Two of the four lies get past the lock on [a copy of a real pool](https://firebreak-stellar.vercel.app/#/copy), without its team and at an assumed price.
+- On [a copy of a real pool](https://firebreak-stellar.vercel.app/#/copy), without its team and at an assumed price: two of the four lies get past the lock: every source lying for the whole window, and somebody in debt taking their security out straight at the pool, past the switch, which checks new loans only. v3 changes liquidations, and adds a strict mode that is off by default, not how loans are judged, so it stays two of the four.
 - The lock takes the pool's admin role: [what it can do with it, and what it can't](DOOR.md#handing-it-the-admin-role).
 - When the false price filled the feed's whole history, the lock [paid too](https://stellar.expert/explorer/testnet/tx/434620f3166db46c70635432839d88005c714161e9f06f06ff9c461a9dff55d3). We wrote those rounds seconds apart. That lock wanted at least 9 earlier prices, today it wants 18. Then only the hourly ceiling is left.
 - Whoever controls the first source can fake its history. Then, if the second agrees, the lock pays at once.

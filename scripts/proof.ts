@@ -1,5 +1,5 @@
 // Checks every contract ID and transaction hash in README.md against the public Stellar network, one line each: ok or fail.
-//   npm run proof                  README.md
+//   npm run proof                  README.md and docs/MORE.md
 //   npm run proof -- docs/X.md     other files
 // Needs no key, no install and no make: only Node 24 and its own fetch. Reads only; sends nothing.
 // A link to stellar.expert says which network (testnet or public); a bare ID is looked up on testnet, then on the public network.
@@ -60,7 +60,7 @@ const wasm = new Set(existsSync('deployments/wasm') ? readdirSync('deployments/w
 
 type Item = { kind: 'tx' | 'contract' | 'account' | 'hex'; id: string; net: Net | null; where: string };
 const items = new Map<string, Item>();
-for (const file of process.argv.slice(2).length ? process.argv.slice(2) : ['README.md']) {
+for (const file of process.argv.slice(2).length ? process.argv.slice(2) : ['README.md', 'docs/MORE.md']) {
   const text = readFileSync(file, 'utf8');
   const lineOf = (i: number) => `${file}:${text.slice(0, i).split('\n').length}`;
   for (const m of text.matchAll(/stellar\.expert\/explorer\/(testnet|public)\/(tx|contract|account)\/([A-Za-z0-9]+)/g)) {

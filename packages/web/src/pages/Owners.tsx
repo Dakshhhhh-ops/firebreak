@@ -113,8 +113,8 @@ export function Owners() {
             </a>
           </p>
           <p className="fine">
-            <b>Free: no wallet, no sign-up, no real money.</b> The code is open. The test is useful without our lock.
-            Nobody outside uses any of this yet, and nobody has asked for the lock.
+            <b>Free: no wallet, no sign-up, no real money.</b> The code is open. The test is useful without our lock. 0
+            outside users, and nobody has asked for the lock.
           </p>
           <p className="fine">
             Also usable alone: <a href="#/price">the price check</a>, for any app that pays out by a price.

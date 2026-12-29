@@ -82,7 +82,7 @@ test("the page says that it is a simulation, what it leaves out, and where an op
     "node scripts/pool-test.ts my-pool.json",
     "docs/TEST-YOUR-POOL.md",
     "uses: Dakshhhhh-ops/firebreak@main",
-    "Nobody outside our project uses it yet",
+    "0 outside users.",
   ])
     expect(html.includes(x)).toBe(plan.thorough);
 });

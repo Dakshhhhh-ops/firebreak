@@ -8,7 +8,7 @@ One source, two builds on the test network:
 | The lock of 28 December 2026: earlier lock, still running, in the pools of the [public log](https://github.com/Dakshhhhh-ops/firebreak/tree/worst-price-log) | the default of its own source | `3e0ff529015fca53573815474d3d32b165a6ea1f4dc243ae728419adb7429926` | `CCANNQ2T2MVGUECRWHTW5DVNBUA3MQVW27JS74OMSSHKXWIW2HIWQR6B` |
 | The earlier lock, without that rule. When both price sources tell the same lie, it pays | `--no-default-features` | `4da09276caaa09cb7599554218168c3f63124e42116e318f81f9c4a0534442c1` | `CDWJGBDW2GOEYVARZ7Z2MPBU2KE52XAESBU7NRQXU5T4EEB6TV3A6QT6` |
 
-Every pool has a lock of its own. `new-pool.ts` and the site still put in the second row's code, which has the same rule for loans.
+Every pool has a lock of its own. `new-pool.ts`, `install-lock.ts` and the site put in the second row's code by default, which has the same rule for loans. `node scripts/install-lock.ts ... --wasm deployments/wasm/firebreak_door_v3.wasm` puts in v3.
 
 **A separate, optional product,** not part of the emergency stop. It has not been audited, and no mainnet pool uses it. [The long version of this page](https://github.com/Dakshhhhh-ops/firebreak/blob/ab98881398de95210327efcbdd7dbcca0dccd8ae/docs/DOOR.md) has every example and transaction, as of 28 December 2026.
 

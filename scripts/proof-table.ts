@@ -357,6 +357,10 @@ function facts(): string[] {
     '14 jobs made 22,417,075 random calls on 3,698 seeds', '63,660 debts', 'worst-price-night.ts all 14',
     // The mainnet replay, eval/mainnet-replay/results.json: node eval/mainnet-replay/replay.ts
     'an honest price at 11 of 88,958 rounds (0.012%)',
+    // The earlier lock's code on a copy of mainnet state: .github/workflows/mainnet-copy.yml, run 52501220335 prints the ledger.
+    'ledger 66249727', '3e0ff529',
+    // docs/USERS.md: nobody outside the team uses it.
+    '0 outside users',
     'Node 22.18', '15 s', '100 s', '40 more for the install', '2 to 3 minutes', '2 minutes there', '1 s', '2 s once built',
     // Lock v3's build: gh attestation verify deployments/wasm/firebreak_door_v3.wasm --repo Dakshhhhh-ops/firebreak names this commit, run 52482353253.
     'firebreak_door_v3.wasm', '7f3cb44', 'v3',
@@ -424,7 +428,7 @@ function fill(text: string, name: string, lines: string[]): string {
 const topBlock = () => {
   const p = v3Pair();
   return [
-    `Every price source lied, at two equal test pools in the same second: the pool that only compares its two sources [paid](${p.paid}), the pool with lock v3 [refused](${p.failed}). A borrower in debt asked to take collateral out at the false price: the first [let it out](${p.out}), v3 [refused](${p.kept}). A failed transaction here is the lock refusing (error #8); nothing moved.`,
+    `Every price source lied, at two equal test pools in the same second: the pool that only compares its two sources [paid](${p.paid}), the pool with lock v3 [refused](${p.failed}). A failed transaction here is the lock refusing (error #8); nothing moved.`,
   ];
 };
 /** Which build is deployed, below the proof in README.md, so the first screen keeps one line of proof. */
@@ -434,9 +438,12 @@ const buildBlock = () => {
     `The deployed lock is v3, the current default build: [\`${lock.id}\`](${EXPLORER}/contract/${lock.id}), [built again byte for byte](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52482353253) on Linux ([record](deployments/testnet-lock-v3.json)). The 28 December lock [\`${before.id}\`](${EXPLORER}/contract/${before.id}): earlier lock, still running.`,
   ];
 };
-const readme = read('README.md'), attack = attackBlocks(door), both = (page: string, long: boolean) => fill(fill(page, 'pair', pairBlock(long)), 'top', topBlock());
+/** docs/MORE.md holds the blocks that left the README: their links start from docs/. */
+const inDocs = (lines: string[]) => lines.map((l) => l.replace(/\]\((?![a-z]+:|#)([^)\s]+)\)/g, (_, to: string) => `](${posix.relative('docs', to)})`));
+const readme = read('README.md'), attack = attackBlocks(door);
 const files: Record<string, string> = {
-  'README.md': both(fill(fill(readme, 'numbers', numbersBlock()), 'build', buildBlock()), true),
+  'README.md': fill(readme, 'top', topBlock()),
+  'docs/MORE.md': fill(fill(fill(read('docs/MORE.md'), 'numbers', inDocs(numbersBlock())), 'build', inDocs(buildBlock())), 'pair', inDocs(pairBlock(true))),
   'JUDGE.md': fill(read('JUDGE.md'), 'top', topBlock()),
   'docs/JUDGE-MORE.md': fill(read('docs/JUDGE-MORE.md'), 'pair', pairBlock(false)),
   'eval/numbers.json': `${JSON.stringify(numbers(), null, 2)}\n`,

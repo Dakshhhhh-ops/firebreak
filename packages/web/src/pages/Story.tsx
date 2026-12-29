@@ -202,7 +202,7 @@ export function Story() {
         <div>
           <p>
             It is beaten by <a href="#/limits">a lie that lasts 95 minutes</a>, and by two price sources that lie
-            together from the start. Test network only, unaudited, nobody outside uses it.
+            together from the start. Test network only, unaudited. 0 outside users.
           </p>
           <dl>
             {cant.map(([what, text]) => (

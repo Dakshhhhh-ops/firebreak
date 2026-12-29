@@ -105,12 +105,12 @@ export function WhoNeedsIt({ needs: n }: { needs: Needs | null }) {
         <p>
           On <a href={`${REPO}docs/ANY-APP.md#on-a-copy-of-the-real-feeds`}>a copy of the main network's real feeds</a>,
           our sample vault with the check lent at the real XLM prices and refused when one source was false. When both
-          had lied long enough, it paid too much. With EURC it refuses everybody.
+          had lied long enough, it paid too much. <a href="#/limits">Where it loses</a>.
         </p>
         <p>
           <strong>The example we built out furthest: the team about to open a lending pool on Blend's code.</strong> The
-          whole lock fits there. It isn't audited, so start with <a href="#/plan">your plan</a>. Nobody outside uses any
-          of this yet, and nobody has asked for it.
+          whole lock fits there. It isn't audited, so start with <a href="#/plan">your plan</a>. 0 outside users, and
+          nobody has asked for it.
         </p>
         <p>
           <strong>What we found:</strong> {n.soon} of the {n.opened} opened pools on Blend's code or a copy of it were

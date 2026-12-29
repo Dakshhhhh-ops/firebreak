@@ -355,6 +355,15 @@ const LOCK: [string, ReactNode][] = [
     </>,
   ],
   [
+    "With EURC it refuses everybody.",
+    <>
+      That is our sample vault with the check, on{" "}
+      <a href={`${FILE}docs/ANY-APP.md#on-a-copy-of-the-real-feeds`}>a copy of the main network's real feeds</a>. The
+      check takes no second price older than ten minutes, and RedStone writes the EURC price only after it moves by a
+      tenth of a percent or after half a day.
+    </>,
+  ],
+  [
     "Nobody outside has audited it, and it runs on the test network only.",
     <>
       A mistake in it would be a mistake in the pool's own controls. We list{" "}
