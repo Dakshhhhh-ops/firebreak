@@ -1,0 +1,103 @@
+{
+  "network": "testnet",
+  "made_at": "2026-12-29T07:28:32.985Z",
+  "admin": "GAP7NU2MUMDSP2CNMA2SDN4QUDN47NU4VSWFZLS4XSMKQN3ZONWVXQMP",
+  "admin_key": "dao",
+  "contracts": {
+    "pool": "CCPH47TBIC5K4XB65HZVQMEEKFZOY2P7M3Q2MK2UCF6JDYDY3AQ76BMR",
+    "pool_factory": "CCLENZTYXKJPXHVFBGTKDDHSRCZRG7Z2CBVEUKMQFWPYRHIW3BFAJYWU",
+    "insurance_fund": "CBYUSG6TGGSNZZBHIMOYFGKRMNRY27Y5IWAWMVQCCIUF7Z5EWG2V3G2G",
+    "price_source": "CAXHELT4GW4QFJOQLPNV3G4SC25EYMRMH7WHWJSTCHVUMBTWOX2MO2EZ",
+    "second_price_source": "CBO7ETAVV3QULTRR7UR4JZVK3GNGIQFYIPMWZWYPZCTE34W4FSUXIKYM",
+    "third_price_source": "CDL4WZJCDOUXXY7TOOZ7TGY6B3LM3RVD36KPF62UQ2GGL6R6NBTZLS6S",
+    "xlm": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+    "usdc": "CDEJT6GYW5IEA63P3EZEWELR6AKI7QN2OLH4IBVYPDS5L33PL67GTUXM"
+  },
+  "transactions": [
+    {
+      "by": "helper",
+      "what": "issue the test money sUSDC",
+      "hash": "bd1fd3c7c8e4be6f786444f62a7c2a70cb370da69849d8f974a3dee20e5383fb"
+    },
+    {
+      "by": "publisher",
+      "what": "create the price source",
+      "hash": "1bfd021cd500b9fe2a67b9b39b25002b5b110cf23678947b5f9a9b51b57af804"
+    },
+    {
+      "by": "publisher",
+      "what": "set what the price source may say",
+      "hash": "d6c09e0cb4a88caa832b95b467e8f1b19fb8f56de2154c91e00520ab515ae13a"
+    },
+    {
+      "by": "helper",
+      "what": "issue the test money sBLND",
+      "hash": "c6d2deb796abe745137f4ba13157bd6adff747d301b02265f02d2dd32232630f"
+    },
+    {
+      "by": "helper",
+      "what": "create the exchange pool for the insurance",
+      "hash": "1010f66f9632342252959f0bb23e05f524589298ec150c1ea9ae1b8fd9b12b2a"
+    },
+    {
+      "by": "publisher",
+      "what": "create the second price source",
+      "hash": "4373a8563b9e10c8f11f65db048f43958f17b800e632ddedcc1acd50c28371b9"
+    },
+    {
+      "by": "helper",
+      "what": "put sBLND and sUSDC in, for 100 shares",
+      "hash": "29e2ba449ddc7a8a03df6890ddf08ef81700ca3256ce606fb9b5a9c3f61f08ce"
+    },
+    {
+      "by": "publisher",
+      "what": "set what the second price source may say",
+      "hash": "74378aafaf9df1b346e16605e7001fd185a7f395da8ad8b4e839f316be64df79"
+    },
+    {
+      "by": "helper",
+      "what": "create Blend's pool factory",
+      "hash": "879dc8d73ac0d4196cf0524cb0f7c711011d7b1dceab65419b98e7f2334fa7fd"
+    },
+    {
+      "by": "helper",
+      "what": "create Blend's insurance fund",
+      "hash": "ae59da6387b59cd5cd1a65b53c355d9e3bb9b70c70edf69631893c6a465f635c"
+    },
+    {
+      "by": "publisher",
+      "what": "create the third price source",
+      "hash": "d2158ea952d2174a386b097ce8c8e545efb1341bfef764c28ec96559cf09db69"
+    },
+    {
+      "by": "publisher",
+      "what": "set what the third price source may say",
+      "hash": "3299e247877873f60b185c10a1eb60592a0563fdc21f9576e1c89fc32e30b8a9"
+    },
+    {
+      "by": "owner",
+      "what": "create the pool on Blend's factory",
+      "hash": "20cda9a5eac3e8639b0463af4de3e8955a355d53f71463a53e0f424ecfe24353"
+    },
+    {
+      "by": "owner",
+      "what": "announce XLM with the example's loan rules",
+      "hash": "86a254541daf5f97fb5cca02d10858cae6536621bfa6df8c2aed534eb42f0798"
+    },
+    {
+      "by": "helper",
+      "what": "add XLM",
+      "hash": "ff0ab5b00a0920b55296235a79ff7e290904e550c8a1891fda4536d7829bfbf0"
+    },
+    {
+      "by": "owner",
+      "what": "announce USDC with the example's loan rules",
+      "hash": "3a0aa466b96f00125c6a9b3ffcb42e2be2544d24d1f6ed11ed3fd2b33cba4748"
+    },
+    {
+      "by": "helper",
+      "what": "add USDC",
+      "hash": "cf99a5d29cfcc84de6594a949fa9e635b32a7b970f7283accc67d8fb896da856"
+    }
+  ]
+}

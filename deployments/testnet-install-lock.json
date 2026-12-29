@@ -1,0 +1,90 @@
+{
+  "network": "testnet",
+  "installed_at": "2026-12-29T07:32:32.939Z",
+  "command": "node scripts/install-lock.ts --pool CCPH47TBIC5K4XB65HZVQMEEKFZOY2P7M3Q2MK2UCF6JDYDY3AQ76BMR --second CBO7ETAVV3QULTRR7UR4JZVK3GNGIQFYIPMWZWYPZCTE34W4FSUXIKYM --ceiling XLM=100000 --ceiling sUSDC=10000",
+  "pool": "CCPH47TBIC5K4XB65HZVQMEEKFZOY2P7M3Q2MK2UCF6JDYDY3AQ76BMR",
+  "owner": "GAP7NU2MUMDSP2CNMA2SDN4QUDN47NU4VSWFZLS4XSMKQN3ZONWVXQMP",
+  "owner_key": "dao",
+  "lock_wasm": {
+    "file": "deployments/wasm/firebreak_door_worst_price.wasm",
+    "sha256": "3e0ff529015fca53573815474d3d32b165a6ea1f4dc243ae728419adb7429926"
+  },
+  "contracts": {
+    "engine": "CBW2ZUBPFW4DECFP3NFXKG4XBY3IEBTGW7R5UTNUL2IJVDYFENFO7AUV",
+    "lock": "CBEMVP6YX3LK6IXF235ELKVN3LNGXHCC73VXDYU43ZK5IH7ZDI7MP2YQ",
+    "price_source": "CAXHELT4GW4QFJOQLPNV3G4SC25EYMRMH7WHWJSTCHVUMBTWOX2MO2EZ",
+    "second_price_sources": [
+      "CBO7ETAVV3QULTRR7UR4JZVK3GNGIQFYIPMWZWYPZCTE34W4FSUXIKYM"
+    ]
+  },
+  "rules": [
+    {
+      "symbol": "XLM",
+      "token": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+      "hourly_ceiling": 100000,
+      "band_bps": 750,
+      "require_ref": true,
+      "min_history": 18,
+      "max_age": 1800
+    },
+    {
+      "symbol": "sUSDC",
+      "token": "CDEJT6GYW5IEA63P3EZEWELR6AKI7QN2OLH4IBVYPDS5L33PL67GTUXM",
+      "hourly_ceiling": 10000,
+      "band_bps": 750,
+      "require_ref": true,
+      "min_history": 18,
+      "max_age": 1800
+    }
+  ],
+  "fees_xlm": 0.2121174,
+  "transactions": [
+    {
+      "by": "dao",
+      "what": "3. create the policy engine for CCPH47",
+      "hash": "41942378fba34abe09503d917ddceeb46cba431ce4868a27e757393f5b7d14e8"
+    },
+    {
+      "by": "dao",
+      "what": "4. create the door for CCPH47",
+      "hash": "6714b1f9466647100b0f4309eaaa8d4f695de06f404639210d9f25509dcc6c30"
+    },
+    {
+      "by": "dao",
+      "what": "5. set_policy for XLM on the policy engine",
+      "hash": "c990d2efe0deaf3f01a96b5e6d9484fcf923151241d435fd5867790135606242"
+    },
+    {
+      "by": "dao",
+      "what": "6. set_rule for XLM on the door",
+      "hash": "059bb97ed42c026556c14c1006fd3bd7d33f09f845fc48cf2a659c4e2e856a88"
+    },
+    {
+      "by": "dao",
+      "what": "7. set_policy for sUSDC on the policy engine",
+      "hash": "f84c4ded0dc14ddde1000b411005a2b5e32a7c544b888b7cba33373815c0e960"
+    },
+    {
+      "by": "dao",
+      "what": "8. set_rule for sUSDC on the door",
+      "hash": "7648cd99583e3dfdccd522d189f36210c0455ac2e70ca76d75e36dfefff60218"
+    },
+    {
+      "by": "dao",
+      "what": "9. propose_admin on the pool",
+      "hash": "37157dc4fba458735070686612f371585fb72333fb5972fd5b1362d7f82173a6"
+    },
+    {
+      "by": "dao",
+      "what": "10. install on the door",
+      "hash": "23d67c3485514dcb670dacdb4d7fd02a6cec446a0799a111e8ce2faf32931386"
+    },
+    {
+      "by": "dao",
+      "what": "give_back on the lock: the owner is the admin again",
+      "hash": "b2fd8cfaf19a83d7ac0e46dd0564ebf1e92e79567899dcd85d8086f96ac18bc6"
+    }
+  ],
+  "removed_at": "2026-12-29T07:39:22.502Z",
+  "min_collateral_after": "500000000000000"
+}
