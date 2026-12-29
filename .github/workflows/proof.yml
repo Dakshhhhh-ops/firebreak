@@ -6,7 +6,7 @@ on:
   schedule:
     - cron: "17 6 * * *"
   push:
-    branches: [main, words]
+    branches: [main]
     paths: [README.md, scripts/proof.ts, .github/workflows/proof.yml]
 permissions:
   contents: read
