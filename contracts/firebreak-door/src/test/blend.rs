@@ -322,6 +322,12 @@ fn in_a_crash_a_liquidator_who_keeps_the_debt_gets_through() {
     let p = t.pool.get_positions(&t.spare.address);
     assert!(!p.liabilities.is_empty() && p.collateral.len() >= 2);
     assert_eq!(t.min(), CLOSED);
+    // A flash loan that keeps debt is no fill, even with no other request in its list.
+    t.approve(&t.spare);
+    assert_eq!(
+        t.flash(&t.spare, &w.flash_receiver, 1, 0).1,
+        refused(ustry, Why::Abnormal)
+    );
     // Debt alongside the fill still needs a normal price.
     assert_eq!(
         t.through(&t.spare, &[(BORROW, usdc, 1)]),

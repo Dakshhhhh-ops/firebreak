@@ -1161,6 +1161,17 @@ fn require_all_refs_needs_every_reference_fresh_and_in_agreement() {
     // On, one reference stale: refused.
     with(vec![e, agrees.clone(), silent]);
     assert_eq!(ask(&t, &t.user, &loan), refused(Why::NoSecondSource));
+    // On, a reference exactly its max_age old still counts; one second older is stale.
+    let aged = |age: u64| {
+        let feed = deploy_feed(e, 14);
+        let then = e.ledger().timestamp() - age;
+        feed.set_price(&FeedAsset::Stellar(usdc.clone()), &ONE, &then);
+        at(&feed)
+    };
+    with(vec![e, agrees.clone(), aged(600)]);
+    assert_eq!(ask(&t, &t.user, &loan), DONE);
+    with(vec![e, agrees.clone(), aged(601)]);
+    assert_eq!(ask(&t, &t.user, &loan), refused(Why::NoSecondSource));
     // On, all fresh and honest: paid.
     t.rounds(1, ONE, ONE);
     say(ONE);
