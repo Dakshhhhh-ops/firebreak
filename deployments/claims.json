@@ -1,0 +1,163 @@
+{
+  "note": "What our pages say about transactions that no record of a run holds. Each expectation is taken from the words at `claim`, never from the network. kind exists: the page says only that it happened. kind refused: the page says it was refused and not how. Read by scripts/verify-claims.ts.",
+  "claims": [
+    {
+      "hash": "3085e4ce2f302cf3a86526e6544203033996f26a57910ef7aba5a19b23d881a2",
+      "network": "testnet",
+      "claim": "CLAIMS.md:80",
+      "says": "The owner took the pool back with one call",
+      "ok": true,
+      "kind": "exists"
+    },
+    {
+      "hash": "49b9ed80028b0304cb8d61528c82bd62cace63fb0fc601ffdf3ca58ca09d4e9f",
+      "network": "testnet",
+      "claim": "CLAIMS.md:227",
+      "says": "the one that takes the newest price paid 500 XLM",
+      "ok": true
+    },
+    {
+      "hash": "c53325115e93dca5019177c9b38ece853eb7b43dd8d4b7e3b635592fd80865ea",
+      "network": "testnet",
+      "claim": "CLAIMS.md:227, docs/ANY-APP.md:19",
+      "says": "the one that asks our check refused; if something is wrong the whole call fails",
+      "ok": false,
+      "kind": "refused"
+    },
+    {
+      "hash": "e196295ea547acffc92b78ad1a0f13d584c078824b4068d736943c81b40fc877",
+      "network": "testnet",
+      "claim": "CLAIMS.md:240",
+      "says": "First false price",
+      "ok": true,
+      "kind": "exists"
+    },
+    {
+      "hash": "5c3679bec3ca090146e7495f939512bf113b7ac02a929452bb2e9b00a796d417",
+      "network": "testnet",
+      "claim": "CLAIMS.md:240",
+      "says": "second false price",
+      "ok": true,
+      "kind": "exists"
+    },
+    {
+      "hash": "0da5c95c9d221187dd7e6eb9c61fbfab6fd72f5516d6cd900d0282fd195863af",
+      "network": "testnet",
+      "claim": "CLAIMS.md:240",
+      "says": "The pool without a lock paid 612.49 XLM",
+      "ok": true,
+      "answer": "Done"
+    },
+    {
+      "hash": "bb9f497c55200bdba36cf44a23664eb93c0a353a91e3ff933a153f070e8b4f32",
+      "network": "testnet",
+      "claim": "CLAIMS.md:240",
+      "says": "the lock refused in the same second",
+      "kind": "refused"
+    },
+    {
+      "hash": "690496fee2f7a2d14bd01d71c9bc657d95bfc8a8125a484d3467d4633a662ec9",
+      "network": "testnet",
+      "claim": "CLAIMS.md:240",
+      "says": "both paid an honest loan of 5 XLM: without the lock",
+      "ok": true,
+      "answer": "Done"
+    },
+    {
+      "hash": "bdd8a50b71307afb4a28f6baa338d80e3a2b5f84599cb0f71043eebf2520e6d3",
+      "network": "testnet",
+      "claim": "CLAIMS.md:240",
+      "says": "both paid an honest loan of 5 XLM: with it",
+      "ok": true,
+      "answer": "Done"
+    },
+    {
+      "hash": "9069ce267e79147cfbb94ef5cf1a8e6a2b39962fd67460cd8dd282a819115d67",
+      "network": "testnet",
+      "claim": "CLAIMS.md:400",
+      "says": "a testnet transaction of 14:14:45 UTC that day holds the SHA-256 of rule.json",
+      "ok": true,
+      "kind": "exists"
+    },
+    {
+      "hash": "fefcc33679e9be5378f3b12c7b7edd9d9a0d03a8d1b8da0875e92273fcb53e23",
+      "network": "testnet",
+      "claim": "CLAIMS.md:182",
+      "says": "The lock answered `Refused: Abnormal`",
+      "ok": true,
+      "answer": "Refused: Abnormal"
+    },
+    {
+      "hash": "d0129015e20c13b17c403439749febc0c4be7182e8a613a2c33a2641ef6e13b6",
+      "network": "mainnet",
+      "claim": "CLAIMS.md:322",
+      "says": "a price on the Stellar-DEX feed that moved by exactly 10%",
+      "ok": true,
+      "kind": "exists"
+    },
+    {
+      "hash": "36d59cee6c4af169327e44a0d7c624d0c769837ff4d9b5cdb2f9e62673f87a6c",
+      "network": "mainnet",
+      "claim": "CLAIMS.md:322",
+      "says": "a price on the Stellar-DEX feed that moved by exactly 10%",
+      "ok": true,
+      "kind": "exists"
+    },
+    {
+      "hash": "e351d036a15a91b5de3d5d2f8717a82adfffe171ce147398c1d44a56ee3e4a88",
+      "network": "mainnet",
+      "claim": "CLAIMS.md:340, docs/DETAILS.md:73, docs/WHO-NEEDS-IT.md:9",
+      "says": "New borrowing stopped, a call of update_status",
+      "ok": true,
+      "kind": "exists"
+    },
+    {
+      "hash": "3612b6b1913c62744e6a3a9bc9fc237e01580f128229a550732de3cd31033453",
+      "network": "mainnet",
+      "claim": "CLAIMS.md:341, docs/DETAILS.md:73, docs/WHY-SIGN.md:10",
+      "says": "the Security Council asked for its deposit back, with four of its seven signatures",
+      "ok": true,
+      "kind": "exists"
+    },
+    {
+      "hash": "404c3ca7b78d10934d61713fe11c61e26f28509d54f4fc15f32dc142ed3f4776",
+      "network": "mainnet",
+      "claim": "CLAIMS.md:342",
+      "says": "the largest of the 514 payments back to the lenders",
+      "ok": true,
+      "kind": "exists"
+    },
+    {
+      "hash": "ea07a7f13e1d9f1fe11406dc7aeed41cc76d03b7943222c390225b005d94a4f5",
+      "network": "mainnet",
+      "claim": "CLAIMS.md:346, docs/WHO-NEEDS-IT.md:17",
+      "says": "59,329,560.1 XLM reached the paying account in one payment",
+      "ok": true,
+      "kind": "exists"
+    },
+    {
+      "hash": "332bd90d04289428ecda194d76153b38c5aa1350cface6983cec36ad2905839f",
+      "network": "mainnet",
+      "claim": "CLAIMS.md:390, eval/real-loans/README.md:36",
+      "says": "The pool was already frozen",
+      "ok": true,
+      "kind": "exists"
+    },
+    {
+      "hash": "dcd0fb3e4d1149fc71504485b9254c38ad7ddef41214ee559de331b3c06620da",
+      "network": "mainnet",
+      "claim": "CLAIMS.md:391, eval/real-loans/README.md:67",
+      "says": "a loan of 11,000,000 USDC",
+      "ok": true,
+      "kind": "exists"
+    },
+    {
+      "hash": "60fe039e96e88402d175c8de68e80651874ab125880dd384a1636914ba95bef1",
+      "network": "mainnet",
+      "claim": "CLAIMS.md:423, docs/HOW-TO-BEAT-FIREBREAK.md:55",
+      "says": "The trade that set February's price",
+      "ok": true,
+      "kind": "exists"
+    }
+  ]
+}

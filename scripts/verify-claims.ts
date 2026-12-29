@@ -190,14 +190,19 @@ for (const doc of DOCS) {
   });
 }
 
-type Expect = { ok: boolean; ledger?: number; error?: string; answer?: string; file: string };
+/** `kind: "refused"`: the pages say it was refused and not how, so a failure with any error or the answer `Refused` will do.
+ *  `claim`: where the pages say it, for expectations that come from the pages (deployments/claims.json), not from a run. */
+type Expect = { ok?: boolean; ledger?: number; error?: string; answer?: string; kind?: string; network?: string; claim?: string; file: string };
 const expected = new Map<string, Expect[]>(), codeOf = new Map<string, Set<string | null>>();
 const add = (h: string, e: Expect) => (expected.get(h) ?? expected.set(h, []).get(h)!).push(e);
 function walk(o: unknown, file: string): void {
   if (!o || typeof o !== 'object') return;
   const x = o as Record<string, unknown>;
   const hash = typeof x.hash === 'string' && HEX.test(x.hash) ? x.hash : typeof x.tx === 'string' && HEX.test(x.tx) ? x.tx : null;
-  if (hash && typeof x.ok === 'boolean') add(hash, { ok: x.ok, ledger: typeof x.ledger === 'number' ? x.ledger : undefined, error: x.error as string | undefined, answer: x.answer as string | undefined, file });
+  if (hash && (typeof x.ok === 'boolean' || x.kind === 'refused')) {
+    const { ok, ledger, error, answer, kind, network, claim } = x as Omit<Expect, 'file'>;
+    add(hash, { ok, ledger: typeof ledger === 'number' ? ledger : undefined, error, answer, kind, network, claim, file });
+  }
   const inner = x.tx as Record<string, unknown> | undefined;
   if (inner && typeof inner === 'object' && typeof inner.hash === 'string' && typeof x.answer === 'string') add(inner.hash, { ok: inner.ok as boolean, answer: x.answer, file });
   if (typeof x.id === 'string' && /^C[A-Z2-7]{55}$/.test(x.id) && 'wasm_sha256' in x) (codeOf.get(x.id) ?? codeOf.set(x.id, new Set()).get(x.id)!).add(x.wasm_sha256 as string | null);
@@ -209,8 +214,8 @@ for (const f of readdirSync(DEPLOYMENTS).filter((f) => f.endsWith('.json'))) wal
 function expectOf(h: string): Expect | string {
   const all = expected.get(h);
   if (!all) return 'no expectation recorded in deployments/*.json';
-  const one: Expect = { ok: all[0].ok, file: [...new Set(all.map((e) => e.file))].join(', ') };
-  for (const k of ['ok', 'ledger', 'error', 'answer'] as const) {
+  const one: Expect = { file: [...new Set(all.map((e) => (e.claim ? `${e.file} (${e.claim})` : e.file)))].join(', ') };
+  for (const k of ['ok', 'ledger', 'error', 'answer', 'kind', 'network'] as const) {
     const seen = [...new Set(all.map((e) => e[k]).filter((v) => v !== undefined))];
     if (seen.length > 1) return `the records disagree on ${k}: ${seen.join(' / ')}`;
     if (seen.length) (one as Record<string, unknown>)[k] = seen[0];
@@ -251,22 +256,25 @@ async function checkTx(c: Claim): Promise<void> {
   if (r.status === 404) return say(false, `${head}: not on ${c.net}`);
   if (!r.ok) return say(false, `${head}: Horizon answered ${r.status}`);
   const h = (await r.json()) as { successful: boolean; ledger: number; result_xdr: string };
-  if (h.successful !== e.ok) return say(false, `${head}: the network says ${h.successful ? 'succeeded' : 'failed'}, ${e.file} says ${e.ok ? 'succeeded' : 'failed'}`);
+  if (e.network !== undefined && e.network !== c.net) return say(false, `${head}: the page links it on ${c.net}, ${e.file} says ${e.network}`);
+  if (e.ok !== undefined && h.successful !== e.ok) return say(false, `${head}: the network says ${h.successful ? 'succeeded' : 'failed'}, ${e.file} says ${e.ok ? 'succeeded' : 'failed'}`);
+  const ok = h.successful, anyRefusal = e.kind === 'refused';
   if (e.ledger !== undefined && h.ledger !== e.ledger) return say(false, `${head}: in ledger ${h.ledger}, ${e.file} says ${e.ledger}`);
   // The page's own word must not say the opposite of the record.
   const refused = /refus|fail/i.test(c.label), paid = /^(paid|let out|passed|honest|.*loan|one call)/i.test(c.label);
-  let came = e.ok ? 'succeeded' : 'failed';
+  let came = ok ? 'succeeded' : 'failed';
   const copy = saved.get(c.key);
-  if (!e.ok) {
-    if (e.error === undefined) return say(false, `${head}: failed, and no error is recorded to compare`);
+  if (!ok) {
+    if (e.error === undefined && !anyRefusal) return say(false, `${head}: failed, and no error is recorded to compare`);
     const live = await rpc<{ status: string; diagnosticEventsXdr?: string[]; events?: { diagnosticEventsXdr?: string[] } }>(c.net, 'getTransaction', { hash: c.key }).catch(() => null);
     const events = live?.status === 'FAILED' ? (live.diagnosticEventsXdr ?? live.events?.diagnosticEventsXdr) : undefined;
     let error: string | null, from: string;
     if (events?.length) [error, from] = [errorOf(events), 'the RPC'];
     else if (copy && envelopeIs(copy.envelopeXdr, c.key, c.net)) [error, from] = [errorOf(copy.diagnosticEventsXdr ?? []), 'our saved copy; the RPC keeps errors about a week'];
+    else if (anyRefusal) [error, from] = [null, ''];
     else return say(false, `${head}: failed, but the RPC no longer has its error and there is no saved copy`);
-    if (error !== e.error) return say(false, `${head}: failed with ${error}, ${e.file} says ${e.error}`);
-    came = `failed with ${error} (from ${from})`;
+    if (e.error !== undefined && error !== e.error) return say(false, `${head}: failed with ${error}, ${e.file} says ${e.error}`);
+    came = error ? `failed with ${error} (from ${from}${e.error === undefined ? '; the pages name no error' : ''})` : 'failed (its error is no longer readable, and the pages name none)';
   } else {
     // The answer of a successful call, whenever it can be read: the record's answer, and the page's word, are held against it.
     const want = successHash(h.result_xdr);
@@ -275,12 +283,13 @@ async function checkTx(c: Claim): Promise<void> {
     const answer = want && meta ? answerOf(returnValueOf(meta, want)) : undefined;
     if (e.answer !== undefined && answer === undefined) return say(false, `${head}: succeeded, but its answer can't be read: no saved copy, and the RPC no longer has it`);
     if (e.answer !== undefined && answer !== e.answer) return say(false, `${head}: answered ${answer}, ${e.file} says ${e.answer}`);
-    if (refused && e.answer === undefined) return say(false, `${head}: the page calls it "${c.label}"; it succeeded${answer ? ` and answered ${answer}` : ''}, but no record gives the answer it should have`);
+    if (anyRefusal && !answer?.startsWith('Refused')) return say(false, `${head}: the pages say it was refused, but it ${answer ? `answered ${answer}` : "succeeded, and its answer can't be read"}`);
+    if (refused && e.answer === undefined && !anyRefusal) return say(false, `${head}: the page calls it "${c.label}"; it succeeded${answer ? ` and answered ${answer}` : ''}, but no record gives the answer it should have`);
     if (answer) came = `succeeded and answered ${answer} (proven by the result hash on the ledger)`;
     if (paid && answer && answer !== 'Done') return say(false, `${head}: the page calls it "${c.label}", but it ${came}`);
   }
-  if (refused && e.ok && (e.answer ?? 'Done') === 'Done') return say(false, `${head}: the page calls it "${c.label}", but it ${came}`);
-  if (paid && !refused && !e.ok) return say(false, `${head}: the page calls it "${c.label}", but it ${came}`);
+  if (refused && ok && !anyRefusal && (e.answer ?? 'Done') === 'Done') return say(false, `${head}: the page calls it "${c.label}", but it ${came}`);
+  if (paid && !refused && !ok) return say(false, `${head}: the page calls it "${c.label}", but it ${came}`);
   say(true, `${head}: ${came}, as ${e.file} records`);
 }
 
