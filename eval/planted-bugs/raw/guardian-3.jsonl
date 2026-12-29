@@ -1,0 +1,22 @@
+{"target":"guardian","part":3,"parts":4,"planted":21,"tests":43,"source":{"contracts/firebreak-guardian/src/lib.rs":"fea9f3ee181a6da164e751b8a775e3ccaef423d914d2f44f2c2a12651e3acf67"},"commit":"3544a9d4586eb2aa81a1ed93484d74f0379184d0","tool":"cargo-mutants 27.1.0"}
+{"mistake":"contracts/firebreak-guardian/src/lib.rs:505:9: replace Guardian::policy_engine -> Option<Address> with Some(Default::default())","fate":"did not compile"}
+{"mistake":"contracts/firebreak-guardian/src/lib.rs:509:9: replace Guardian::is_target -> bool with true","fate":"noticed","test":"test::planted::only_a_listed_pool_and_the_set_engine_are_ready"}
+{"mistake":"contracts/firebreak-guardian/src/lib.rs:509:9: replace Guardian::is_target -> bool with false","fate":"noticed","test":"test::a_guardian_can_own_the_status_admin"}
+{"mistake":"contracts/firebreak-guardian/src/lib.rs:514:9: replace Guardian::status_admin -> Option<Address> with None","fate":"noticed","test":"test::a_direct_admin_with_a_route_is_not_ready"}
+{"mistake":"contracts/firebreak-guardian/src/lib.rs:514:9: replace Guardian::status_admin -> Option<Address> with Some(Default::default())","fate":"did not compile"}
+{"mistake":"contracts/firebreak-guardian/src/lib.rs:519:9: replace Guardian::hold -> Option<Hold> with None","fate":"noticed","test":"test::a_freeze_the_backstop_lifted_comes_back_at_level_4"}
+{"mistake":"contracts/firebreak-guardian/src/lib.rs:519:9: replace Guardian::hold -> Option<Hold> with Some(Default::default())","fate":"did not compile"}
+{"mistake":"contracts/firebreak-guardian/src/lib.rs:525:18: replace > with == in Guardian::hold","fate":"noticed","test":"test::a_freeze_the_backstop_lifted_comes_back_at_level_4"}
+{"mistake":"contracts/firebreak-guardian/src/lib.rs:525:18: replace > with < in Guardian::hold","fate":"noticed","test":"test::a_freeze_the_backstop_lifted_comes_back_at_level_4"}
+{"mistake":"contracts/firebreak-guardian/src/lib.rs:525:18: replace > with >= in Guardian::hold","fate":"noticed","test":"test::an_engine_that_returns_cannot_lift_its_old_freeze"}
+{"mistake":"contracts/firebreak-guardian/src/lib.rs:530:9: replace Guardian::hold_id -> u32 with 0","fate":"noticed","test":"test::a_pool_that_comes_back_brings_no_old_hold"}
+{"mistake":"contracts/firebreak-guardian/src/lib.rs:530:9: replace Guardian::hold_id -> u32 with 1","fate":"noticed","test":"test::a_direct_admin_with_a_route_is_not_ready"}
+{"mistake":"contracts/firebreak-guardian/src/lib.rs:537:9: replace Guardian::is_ready -> bool with true","fate":"noticed","test":"test::a_direct_admin_with_a_route_is_not_ready"}
+{"mistake":"contracts/firebreak-guardian/src/lib.rs:537:9: replace Guardian::is_ready -> bool with false","fate":"noticed","test":"test::a_guardian_can_own_the_status_admin"}
+{"mistake":"contracts/firebreak-guardian/src/lib.rs:538:13: replace || with && in Guardian::is_ready","fate":"noticed","test":"test::planted::only_a_listed_pool_and_the_set_engine_are_ready"}
+{"mistake":"contracts/firebreak-guardian/src/lib.rs:537:43: replace != with == in Guardian::is_ready","fate":"noticed","test":"test::a_guardian_can_own_the_status_admin"}
+{"mistake":"contracts/firebreak-guardian/src/lib.rs:538:16: delete ! in Guardian::is_ready","fate":"noticed","test":"test::a_guardian_can_own_the_status_admin"}
+{"mistake":"contracts/firebreak-guardian/src/lib.rs:547:30: replace && with || in Guardian::is_ready","fate":"noticed","test":"test::a_direct_admin_with_a_route_is_not_ready"}
+{"mistake":"contracts/firebreak-guardian/src/lib.rs:547:23: replace == with != in Guardian::is_ready","fate":"noticed","test":"test::a_direct_admin_with_a_route_is_not_ready"}
+{"mistake":"contracts/firebreak-guardian/src/lib.rs:547:39: replace == with != in Guardian::is_ready","fate":"noticed","test":"test::a_guardian_can_own_the_status_admin"}
+{"mistake":"contracts/firebreak-guardian/src/lib.rs:549:27: replace == with != in Guardian::is_ready","fate":"noticed","test":"test::a_wrong_route_fails_closed"}

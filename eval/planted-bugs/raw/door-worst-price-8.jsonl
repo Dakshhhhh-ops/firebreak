@@ -1,0 +1,17 @@
+{"target":"door-worst-price","part":8,"parts":14,"planted":16,"tests":117,"source":{"contracts/firebreak-door/src/lib.rs":"c1ee2ffbfd2dd356d503bf491d99dff84fbe47083ccae4801fb1bc68ab19ff8d"},"commit":"3544a9d4586eb2aa81a1ed93484d74f0379184d0","tool":"cargo-mutants 27.1.0"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:529:27: replace * with + in covered","fate":"noticed","test":"test::search::no_call_opens_more_debt_than_the_ceiling_counted"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:529:27: replace * with / in covered","fate":"noticed","test":"test::attacks::a_failure_that_is_caught_leaves_the_door_closed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:530:17: replace > with == in covered","fate":"noticed","test":"test::compare::a_debt_at_a_price_of_2_to_the_120_is_not_covered"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:530:17: replace > with < in covered","fate":"noticed","test":"test::compare::a_debt_at_a_price_of_2_to_the_120_is_not_covered"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:530:17: replace > with >= in covered","fate":"noticed","test":"test::planted::an_asset_that_nobody_can_borrow_is_good_collateral"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:532:17: replace -= with += in covered","fate":"noticed","test":"test::compare::a_debt_at_a_price_of_2_to_the_120_is_not_covered"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:532:17: replace -= with /= in covered","fate":"noticed","test":"test::compare::a_debt_at_a_price_of_2_to_the_120_is_not_covered"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:535:28: replace > with == in covered","fate":"noticed","test":"test::odd::no_strange_request_or_price_gets_past_the_door"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:535:28: replace > with < in covered","fate":"noticed","test":"test::odd::no_strange_request_or_price_gets_past_the_door"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:535:28: replace > with >= in covered","fate":"missed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:538:71: replace - with + in covered","fate":"noticed","test":"test::worst::tokens_and_feeds_with_different_decimals"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:538:71: replace - with / in covered","fate":"noticed","test":"test::compare::a_debt_at_a_price_of_2_to_the_120_is_not_covered"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:538:55: replace - with + in covered","fate":"noticed","test":"test::compare::a_debt_at_a_price_of_2_to_the_120_is_not_covered"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:538:55: replace - with / in covered","fate":"noticed","test":"test::attacks::a_failure_that_is_caught_leaves_the_door_closed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:542:9: replace >= with < in covered","fate":"noticed","test":"test::attacks::a_failure_that_is_caught_leaves_the_door_closed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:553:5: replace forward -> Result<Outcome, Error> with Ok(Default::default())","fate":"did not compile"}

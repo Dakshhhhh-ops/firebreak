@@ -1,0 +1,44 @@
+name: planted-bugs-js
+# The same as planted-bugs.yml for the TypeScript that builds or signs a transaction, reads a price or decides about one.
+# Which files: scripts/planted-bugs/js/. The results: eval/planted-bugs/README.md
+on:
+  workflow_dispatch:
+  push:
+    branches: [planted-bugs]
+    paths: ["scripts/planted-bugs/js/**", .github/workflows/planted-bugs-js.yml]
+permissions:
+  contents: read
+concurrency:
+  group: planted-bugs-js # one machine at a time
+  cancel-in-progress: false
+jobs:
+  plant:
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        package: [sdk, web, adapter]
+    name: ${{ matrix.package }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    defaults:
+      run:
+        working-directory: packages/${{ matrix.package }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm install --no-save --ignore-scripts @stryker-mutator/core@10.3.0 @stryker-mutator/vitest-runner@10.3.0
+      - if: matrix.package == 'web'
+        run: npm run data
+      - run: npx stryker run ../../scripts/planted-bugs/js/${{ matrix.package }}.json
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: js-${{ matrix.package }}
+          path: packages/${{ matrix.package }}/reports/planted-bugs.json
+          overwrite: true

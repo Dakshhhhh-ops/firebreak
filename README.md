@@ -35,6 +35,8 @@ One press on our page, on Stellar's test network, 28 Dec 2026. Waiting sped up 8
 
 **The strongest example is our lock for lending pools.** One false price, on 22 February 2026, took $10.87 million from one pool on Stellar. The lock asks the same check inside each loan, and counts at the worst of the last 20 prices. [Test your pool plan](https://firebreak-stellar.vercel.app/#/plan): free, simulated, no wallet.
 
+**Our tests catch planted mistakes.** A free tool, cargo-mutants, made every mistake it could in our five contracts, one at a time. Of the 794 that compiled, our tests caught 786, and we proved that the other 8 change nothing. Both locks count, so the code they share is in twice. [The count](eval/planted-bugs/README.md)
+
 **For whoever writes a contract that pays out by a price.** A team that opens a lending pool is the example we built out furthest.
 
 ## The full lie: every price source is false

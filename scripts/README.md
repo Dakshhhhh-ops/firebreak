@@ -27,6 +27,7 @@ On Stellar's test network, with new wallets and no key of ours.
 | [compare-table.ts](compare-table.ts) | The tables that compare the lock with a feed |
 | [outside-checks.ts](outside-checks.ts) | That each finding of an outside tool has an answer, and that the tools read the contracts as they are |
 | [mutants/](mutants) | That a test notices each mistake we put into the contracts |
+| [planted-bugs/](planted-bugs) | That a test notices each mistake that cargo-mutants and Stryker can make, and the check of that count |
 | [browser-tests/](browser-tests) | The site's "Run our tests" from the command line, and against Stellar's own host |
 | [ten-visitors/](ten-visitors) | Ten simulated visitors on the site, in real browsers |
 | [apply-order.ts](apply-order.ts) | The order of transactions inside real ledgers |

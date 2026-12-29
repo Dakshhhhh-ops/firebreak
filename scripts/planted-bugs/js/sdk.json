@@ -1,0 +1,36 @@
+{
+  "$schema": "https://raw.githubusercontent.com/stryker-mutator/stryker-js/master/packages/core/schema/stryker-schema.json",
+  "packageManager": "npm",
+  "inPlace": true,
+  "checkers": [],
+  "disableTypeChecks": false,
+  "reporters": [
+    "json",
+    "clear-text",
+    "progress-append-only"
+  ],
+  "clearTextReporter": {
+    "logTests": false,
+    "reportTests": false,
+    "reportScoreTable": true
+  },
+  "concurrency": 4,
+  "timeoutMS": 30000,
+  "timeoutFactor": 3,
+  "allowConsoleColors": false,
+  "testRunner": "vitest",
+  "plugins": [
+    "@stryker-mutator/vitest-runner"
+  ],
+  "coverageAnalysis": "perTest",
+  "mutate": [
+    "src/chain.ts",
+    "src/evidence.ts",
+    "src/firebreak.ts",
+    "src/policy.ts",
+    "src/proposal.ts"
+  ],
+  "jsonReporter": {
+    "fileName": "reports/planted-bugs.json"
+  }
+}

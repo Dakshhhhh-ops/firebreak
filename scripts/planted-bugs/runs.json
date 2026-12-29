@@ -1,0 +1,11 @@
+[
+  { "target": "policy", "package": "firebreak-policy", "parts": 8 },
+  { "target": "guardian", "package": "firebreak-guardian", "parts": 4 },
+  { "target": "same-policy", "package": "firebreak-policy", "parts": 1, "cases": 20000, "only": "policy/src/(lib.rs:120:26: replace > with >=|evidence.rs:27:(29|47|51): replace [+] with [*])" },
+  { "target": "same-door-worst-price", "package": "firebreak-door", "features": "worst-price", "parts": 1, "cases": 500, "only": "door/src/lib.rs:535:28: replace > with >=" },
+  { "target": "door-worst-price", "package": "firebreak-door", "features": "worst-price", "parts": 14 },
+  { "target": "door", "package": "firebreak-door", "features": "", "parts": 14 },
+  { "target": "same-core", "package": "firebreak-core", "parts": 1, "cases": 5000000, "only": "decide.rs:(173:34: replace < with <=|(180:20|185:32): replace > with >=)" },
+  { "target": "switch", "package": "firebreak-switch", "parts": 3 },
+  { "target": "core", "package": "firebreak-core", "parts": 2 }
+]

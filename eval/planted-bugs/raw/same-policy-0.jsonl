@@ -1,0 +1,5 @@
+{"target":"same-policy","part":0,"parts":1,"planted":4,"tests":63,"source":{"contracts/firebreak-policy/src/evidence.rs":"0af3f9053bb3fa16e927b945008db562f817abbcaec07570279ebb2f2aac2458","contracts/firebreak-policy/src/lib.rs":"4cb89e721a5836fa0c0598c5d87a84f1eea4d0b38111f6c412d19c5e774df7df"},"commit":"c1ccc34c46d5f7c7acae2cafff6d8639412caa4c","tool":"cargo-mutants 27.1.0"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:120:26: replace > with >= in valid","fate":"missed"}
+{"mistake":"contracts/firebreak-policy/src/evidence.rs:27:51: replace + with *","fate":"missed"}
+{"mistake":"contracts/firebreak-policy/src/evidence.rs:27:47: replace + with *","fate":"missed"}
+{"mistake":"contracts/firebreak-policy/src/evidence.rs:27:29: replace + with *","fate":"missed"}

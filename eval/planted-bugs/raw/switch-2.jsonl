@@ -1,0 +1,20 @@
+{"target":"switch","part":2,"parts":3,"planted":19,"tests":71,"source":{"contracts/firebreak-switch/src/lib.rs":"4957c2ba13e82df04587fdb6c006b7db3da339c61723cb87e6effabb5796b2d4"},"commit":"1bf5ff9dd501f2e581d73aeabee0bf2bd04604b8","tool":"cargo-mutants 27.1.0"}
+{"mistake":"contracts/firebreak-switch/src/lib.rs:292:48: replace == with != in Switch::update_pool","fate":"noticed","test":"test::attacks::a_request_through_the_door_renews_the_switch"}
+{"mistake":"contracts/firebreak-switch/src/lib.rs:303:9: replace Switch::set_status with ()","fate":"noticed","test":"test::attacks::between_two_doors_nobody_borrows_if_the_owners_stop_the_pool_first"}
+{"mistake":"contracts/firebreak-switch/src/lib.rs:319:9: replace Switch::submit -> pool::Positions with Default::default()","fate":"did not compile"}
+{"mistake":"contracts/firebreak-switch/src/lib.rs:333:9: replace Switch::flash_loan -> pool::Positions with Default::default()","fate":"did not compile"}
+{"mistake":"contracts/firebreak-switch/src/lib.rs:341:9: replace Switch::get_positions -> pool::Positions with Default::default()","fate":"did not compile"}
+{"mistake":"contracts/firebreak-switch/src/lib.rs:345:9: replace Switch::get_reserve -> pool::Reserve with Default::default()","fate":"did not compile"}
+{"mistake":"contracts/firebreak-switch/src/lib.rs:349:9: replace Switch::get_reserve_list -> Vec<Address> with vec![]","fate":"did not compile"}
+{"mistake":"contracts/firebreak-switch/src/lib.rs:349:9: replace Switch::get_reserve_list -> Vec<Address> with vec![Default::default()]","fate":"did not compile"}
+{"mistake":"contracts/firebreak-switch/src/lib.rs:353:9: replace Switch::get_auction -> pool::AuctionData with Default::default()","fate":"did not compile"}
+{"mistake":"contracts/firebreak-switch/src/lib.rs:363:9: replace Switch::queue_set_reserve -> Result<(), Error> with Ok(())","fate":"noticed","test":"test::owners::everything_but_the_status_is_refused"}
+{"mistake":"contracts/firebreak-switch/src/lib.rs:367:9: replace Switch::cancel_set_reserve -> Result<(), Error> with Ok(())","fate":"noticed","test":"test::owners::everything_but_the_status_is_refused"}
+{"mistake":"contracts/firebreak-switch/src/lib.rs:374:9: replace Switch::set_emissions_config -> Result<(), Error> with Ok(())","fate":"noticed","test":"test::owners::everything_but_the_status_is_refused"}
+{"mistake":"contracts/firebreak-switch/src/lib.rs:380:9: replace Switch::pool -> Address with Default::default()","fate":"did not compile"}
+{"mistake":"contracts/firebreak-switch/src/lib.rs:384:9: replace Switch::status_admin -> Address with Default::default()","fate":"did not compile"}
+{"mistake":"contracts/firebreak-switch/src/lib.rs:389:9: replace Switch::owner -> Address with Default::default()","fate":"did not compile"}
+{"mistake":"contracts/firebreak-switch/src/lib.rs:394:9: replace Switch::owners_status -> u32 with 0","fate":"noticed","test":"test::attacks::a_hand_over_with_an_impossible_date_changes_nothing"}
+{"mistake":"contracts/firebreak-switch/src/lib.rs:394:9: replace Switch::owners_status -> u32 with 1","fate":"noticed","test":"test::attacks::a_hand_over_with_an_impossible_date_changes_nothing"}
+{"mistake":"contracts/firebreak-switch/src/lib.rs:399:9: replace Switch::closed_status -> u32 with 0","fate":"noticed","test":"test::attacks::two_owners_pass_the_pool_on_in_any_order"}
+{"mistake":"contracts/firebreak-switch/src/lib.rs:399:9: replace Switch::closed_status -> u32 with 1","fate":"noticed","test":"test::attacks::two_owners_pass_the_pool_on_in_any_order"}

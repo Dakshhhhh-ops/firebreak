@@ -1,0 +1,17 @@
+{"target":"door","part":5,"parts":14,"planted":16,"tests":91,"source":{"contracts/firebreak-door/src/lib.rs":"c1ee2ffbfd2dd356d503bf491d99dff84fbe47083ccae4801fb1bc68ab19ff8d"},"commit":"3544a9d4586eb2aa81a1ed93484d74f0379184d0","tool":"cargo-mutants 27.1.0"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:449:5: replace counted -> (i128, i128) with (-1, 0)","fate":"noticed","test":"test::attacks::a_blocker_can_borrow_the_collateral"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:449:5: replace counted -> (i128, i128) with (-1, 1)","fate":"noticed","test":"test::attacks::a_blocker_can_borrow_the_collateral"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:449:5: replace counted -> (i128, i128) with (-1, -1)","fate":"noticed","test":"test::attacks::a_blocker_can_borrow_the_collateral"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:450:39: replace - with + in counted","fate":"noticed","test":"test::attacks::a_repayment_hides_no_debt_taken_over"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:450:39: replace - with / in counted","fate":"noticed","test":"test::attacks::a_failure_that_is_caught_leaves_the_door_closed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:452:28: replace - with + in counted","fate":"noticed","test":"test::attacks::a_failure_that_is_caught_leaves_the_door_closed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:452:28: replace - with / in counted","fate":"noticed","test":"test::attacks::a_failure_that_is_caught_leaves_the_door_closed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:456:5: replace judge -> Result<(), Why> with Ok(())","fate":"noticed","test":"test::attacks::a_false_high_price_ends_a_right_liquidation"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:459:9: delete match arm Ok(Ok(check)) in judge","fate":"did not compile"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:460:9: delete match arm Err(Ok(engine::Error::NoPolicy)) in judge","fate":"noticed","test":"test::prices::an_asset_without_a_rule_or_a_policy_is_refused"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:466:27: replace == with != in judge","fate":"noticed","test":"test::attacks::a_failure_that_is_caught_leaves_the_door_closed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:467:37: replace || with && in judge","fate":"noticed","test":"test::prices::the_engines_rule_alone_would_let_the_patient_attacker_through"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:467:21: replace == with != in judge","fate":"noticed","test":"test::attacks::a_failure_that_is_caught_leaves_the_door_closed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:467:44: replace && with || in judge","fate":"noticed","test":"test::attacks::a_failure_that_is_caught_leaves_the_door_closed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:467:63: replace == with != in judge","fate":"noticed","test":"test::attacks::a_failure_that_is_caught_leaves_the_door_closed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:470:8: delete ! in judge","fate":"noticed","test":"test::attacks::a_failure_that_is_caught_leaves_the_door_closed"}

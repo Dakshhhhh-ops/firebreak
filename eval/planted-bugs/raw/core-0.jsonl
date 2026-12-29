@@ -1,0 +1,73 @@
+{"target":"core","part":0,"parts":2,"planted":72,"tests":30,"source":{"contracts/firebreak-core/src/decide.rs":"d374b16ebdb5df9e591ba2a2018eb11f4cc519f80bab825ef39722b5aecd525b","contracts/firebreak-core/src/lib.rs":"07273443d811428529fab65ac33fa926bcefb6c227ba45f88ed442fb58d68a63"},"commit":"1bf5ff9dd501f2e581d73aeabee0bf2bd04604b8","tool":"cargo-mutants 27.1.0"}
+{"mistake":"contracts/firebreak-core/src/lib.rs:27:5: replace severity -> Option<u8> with None","fate":"noticed","test":"test::second::every_status_has_its_severity"}
+{"mistake":"contracts/firebreak-core/src/lib.rs:27:5: replace severity -> Option<u8> with Some(0)","fate":"noticed","test":"test::second::every_status_has_its_severity"}
+{"mistake":"contracts/firebreak-core/src/lib.rs:27:5: replace severity -> Option<u8> with Some(1)","fate":"noticed","test":"test::second::every_status_has_its_severity"}
+{"mistake":"contracts/firebreak-core/src/lib.rs:28:9: delete match arm 0 | 1 in severity","fate":"noticed","test":"test::second::every_status_has_its_severity"}
+{"mistake":"contracts/firebreak-core/src/lib.rs:29:9: delete match arm 2 | 3 in severity","fate":"noticed","test":"test::lane_only_tightens"}
+{"mistake":"contracts/firebreak-core/src/lib.rs:30:9: delete match arm 4..= 6 in severity","fate":"noticed","test":"test::lane_only_tightens"}
+{"mistake":"contracts/firebreak-core/src/lib.rs:42:5: replace lane_allows -> bool with true","fate":"noticed","test":"test::lane_only_tightens"}
+{"mistake":"contracts/firebreak-core/src/lib.rs:42:5: replace lane_allows -> bool with false","fate":"noticed","test":"test::lane_table"}
+{"mistake":"contracts/firebreak-core/src/lib.rs:43:9: delete match arm LEVEL_ON_ICE in lane_allows","fate":"noticed","test":"test::lane_table"}
+{"mistake":"contracts/firebreak-core/src/lib.rs:44:9: delete match arm LEVEL_FROZEN in lane_allows","fate":"noticed","test":"test::lane_table"}
+{"mistake":"contracts/firebreak-core/src/decide.rs:92:5: replace fresh -> bool with true","fate":"noticed","test":"test::recovery_needs_k_rounds_in_the_band"}
+{"mistake":"contracts/firebreak-core/src/decide.rs:92:5: replace fresh -> bool with false","fate":"noticed","test":"test::a_gap_or_repeated_timestamps_do_not_count_as_history"}
+{"mistake":"contracts/firebreak-core/src/decide.rs:92:45: replace && with || in fresh","fate":"noticed","test":"test::recovery_needs_k_rounds_in_the_band"}
+{"mistake":"contracts/firebreak-core/src/decide.rs:92:8: replace <= with > in fresh","fate":"noticed","test":"test::a_minority_cannot_move_the_baseline"}
+{"mistake":"contracts/firebreak-core/src/decide.rs:92:75: replace >= with < in fresh","fate":"noticed","test":"test::a_gap_or_repeated_timestamps_do_not_count_as_history"}
+{"mistake":"contracts/firebreak-core/src/decide.rs:96:5: replace usable -> impl Iterator<Item =&RefPrice> with ::std::iter::empty()","fate":"did not compile"}
+{"mistake":"contracts/firebreak-core/src/decide.rs:96:5: replace usable -> impl Iterator<Item =&RefPrice> with ::std::iter::once(Box::leak(Box::new(Default::default())))","fate":"did not compile"}
+{"mistake":"contracts/firebreak-core/src/decide.rs:98:38: replace && with || in usable","fate":"noticed","test":"test::references"}
+{"mistake":"contracts/firebreak-core/src/decide.rs:98:34: replace > with == in usable","fate":"noticed","test":"test::a_reference_at_exactly_the_limit_agrees"}
+{"mistake":"contracts/firebreak-core/src/decide.rs:98:34: replace > with < in usable","fate":"noticed","test":"test::a_reference_at_exactly_the_limit_agrees"}
+{"mistake":"contracts/firebreak-core/src/decide.rs:98:34: replace > with >= in usable","fate":"noticed","test":"test::references"}
+{"mistake":"contracts/firebreak-core/src/decide.rs:116:5: replace decide -> Verdict with Default::default()","fate":"did not compile"}
+{"mistake":"contracts/firebreak-core/src/decide.rs:131:23: replace || with && in decide","fate":"noticed","test":"test::a_price_dated_more_than_a_minute_ahead_is_junk"}
+{"mistake":"contracts/firebreak-core/src/decide.rs:131:18: replace <= with > in decide","fate":"noticed","test":"test::a_minority_cannot_move_the_baseline"}
+{"mistake":"contracts/firebreak-core/src/decide.rs:131:33: replace > with == in decide","fate":"noticed","test":"test::a_price_dated_more_than_a_minute_ahead_is_junk"}
+{"mistake":"contracts/firebreak-core/src/decide.rs:131:33: replace > with < in decide","fate":"noticed","test":"test::a_gap_or_repeated_timestamps_do_not_count_as_history"}
+{"mistake":"contracts/firebreak-core/src/decide.rs:131:33: replace > with >= in decide","fate":"noticed","test":"test::a_price_dated_more_than_a_minute_ahead_is_junk"}
+{"mistake":"contracts/firebreak-core/src/decide.rs:135:8: delete ! in decide","fate":"noticed","test":"test::a_reference_at_exactly_the_limit_agrees"}
+{"mistake":"contracts/firebreak-core/src/decide.rs:143:70: replace + with - in decide","fate":"noticed","test":"test::one_bad_print_trips_and_keeps_the_old_level_as_baseline"}
+{"mistake":"contracts/firebreak-core/src/decide.rs:143:70: replace + with * in decide","fate":"noticed","test":"test::second::both_programs_judge_alike"}
+{"mistake":"contracts/firebreak-core/src/decide.rs:148:14: replace == with != in decide","fate":"noticed","test":"test::a_reference_at_exactly_the_limit_agrees"}
+{"mistake":"contracts/firebreak-core/src/decide.rs:151:42: replace && with || in decide","fate":"noticed","test":"test::a_gap_or_repeated_timestamps_do_not_count_as_history"}
+{"mistake":"contracts/firebreak-core/src/decide.rs:151:24: replace && with || in decide","fate":"noticed","test":"test::a_gap_or_repeated_timestamps_do_not_count_as_history"}
+{"mistake":"contracts/firebreak-core/src/decide.rs:151:20: replace > with == in decide","fate":"noticed","test":"test::a_minority_cannot_move_the_baseline"}
+{"mistake":"contracts/firebreak-core/src/decide.rs:151:20: replace > with < in decide","fate":"noticed","test":"test::a_reference_at_exactly_the_limit_agrees"}
+{"mistake":"contracts/firebreak-core/src/decide.rs:151:20: replace > with >= in decide","fate":"noticed","test":"test::second::both_programs_judge_alike"}
+{"mistake":"contracts/firebreak-core/src/decide.rs:151:32: replace < with == in decide","fate":"noticed","test":"test::a_minority_cannot_move_the_baseline"}
+{"mistake":"contracts/firebreak-core/src/decide.rs:151:32: replace < with > in decide","fate":"noticed","test":"test::a_reference_at_exactly_the_limit_agrees"}
+{"mistake":"contracts/firebreak-core/src/decide.rs:151:32: replace < with <= in decide","fate":"noticed","test":"test::a_gap_or_repeated_timestamps_do_not_count_as_history"}
+{"mistake":"contracts/firebreak-core/src/decide.rs:151:50: replace >= with < in decide","fate":"noticed","test":"test::a_reference_at_exactly_the_limit_agrees"}
+{"mistake":"contracts/firebreak-core/src/decide.rs:154:15: replace += with -= in decide","fate":"noticed","test":"test::a_reference_at_exactly_the_limit_agrees"}
+{"mistake":"contracts/firebreak-core/src/decide.rs:154:15: replace += with *= in decide","fate":"noticed","test":"test::a_gap_or_repeated_timestamps_do_not_count_as_history"}
+{"mistake":"contracts/firebreak-core/src/decide.rs:159:20: replace match guard v.history >= cfg.min_history with true in decide","fate":"noticed","test":"test::second::both_programs_judge_alike"}
+{"mistake":"contracts/firebreak-core/src/decide.rs:159:20: replace match guard v.history >= cfg.min_history with false in decide","fate":"noticed","test":"test::a_reference_at_exactly_the_limit_agrees"}
+{"mistake":"contracts/firebreak-core/src/decide.rs:159:30: replace >= with < in decide","fate":"noticed","test":"test::a_price_dated_more_than_a_minute_ahead_is_junk"}
+{"mistake":"contracts/firebreak-core/src/decide.rs:173:29: replace || with && in decide","fate":"noticed","test":"test::a_reference_at_exactly_the_limit_agrees"}
+{"mistake":"contracts/firebreak-core/src/decide.rs:173:24: replace == with != in decide","fate":"noticed","test":"test::a_reference_at_exactly_the_limit_agrees"}
+{"mistake":"contracts/firebreak-core/src/decide.rs:173:34: replace < with == in decide","fate":"noticed","test":"test::references"}
+{"mistake":"contracts/firebreak-core/src/decide.rs:173:34: replace < with > in decide","fate":"noticed","test":"test::references"}
+{"mistake":"contracts/firebreak-core/src/decide.rs:173:34: replace < with <= in decide","fate":"missed"}
+{"mistake":"contracts/firebreak-core/src/decide.rs:176:23: replace |= with &= in decide","fate":"noticed","test":"test::one_bad_reference_cannot_replace_a_good_baseline"}
+{"mistake":"contracts/firebreak-core/src/decide.rs:176:63: replace <= with > in decide","fate":"noticed","test":"test::references"}
+{"mistake":"contracts/firebreak-core/src/decide.rs:178:21: replace += with -= in decide","fate":"noticed","test":"test::a_reference_at_exactly_the_limit_agrees"}
+{"mistake":"contracts/firebreak-core/src/decide.rs:178:21: replace += with *= in decide","fate":"noticed","test":"test::a_reference_at_exactly_the_limit_agrees"}
+{"mistake":"contracts/firebreak-core/src/decide.rs:180:24: replace && with || in decide","fate":"noticed","test":"test::one_bad_reference_cannot_replace_a_good_baseline"}
+{"mistake":"contracts/firebreak-core/src/decide.rs:180:20: replace > with == in decide","fate":"noticed","test":"test::references"}
+{"mistake":"contracts/firebreak-core/src/decide.rs:180:20: replace > with < in decide","fate":"noticed","test":"test::references"}
+{"mistake":"contracts/firebreak-core/src/decide.rs:180:20: replace > with >= in decide","fate":"missed"}
+{"mistake":"contracts/firebreak-core/src/decide.rs:180:27: delete ! in decide","fate":"noticed","test":"test::one_bad_reference_cannot_replace_a_good_baseline"}
+{"mistake":"contracts/firebreak-core/src/decide.rs:184:30: replace > with == in decide","fate":"noticed","test":"test::a_minority_cannot_move_the_baseline"}
+{"mistake":"contracts/firebreak-core/src/decide.rs:184:30: replace > with < in decide","fate":"noticed","test":"test::a_reference_at_exactly_the_limit_agrees"}
+{"mistake":"contracts/firebreak-core/src/decide.rs:184:30: replace > with >= in decide","fate":"noticed","test":"test::threshold_is_exclusive"}
+{"mistake":"contracts/firebreak-core/src/decide.rs:185:36: replace && with || in decide","fate":"noticed","test":"test::a_reference_at_exactly_the_limit_agrees"}
+{"mistake":"contracts/firebreak-core/src/decide.rs:185:32: replace > with == in decide","fate":"noticed","test":"test::a_reference_at_exactly_the_limit_agrees"}
+{"mistake":"contracts/firebreak-core/src/decide.rs:185:32: replace > with < in decide","fate":"noticed","test":"test::a_reference_at_exactly_the_limit_agrees"}
+{"mistake":"contracts/firebreak-core/src/decide.rs:185:32: replace > with >= in decide","fate":"missed"}
+{"mistake":"contracts/firebreak-core/src/decide.rs:185:53: replace > with == in decide","fate":"noticed","test":"test::a_reference_at_exactly_the_limit_agrees"}
+{"mistake":"contracts/firebreak-core/src/decide.rs:185:53: replace > with < in decide","fate":"noticed","test":"test::a_reference_at_exactly_the_limit_agrees"}
+{"mistake":"contracts/firebreak-core/src/decide.rs:185:53: replace > with >= in decide","fate":"noticed","test":"test::a_reference_at_exactly_the_limit_agrees"}
+{"mistake":"contracts/firebreak-core/src/decide.rs:186:26: replace || with && in decide","fate":"noticed","test":"test::a_reference_at_exactly_the_limit_agrees"}
+{"mistake":"contracts/firebreak-core/src/decide.rs:186:39: replace && with || in decide","fate":"noticed","test":"test::a_reference_at_exactly_the_limit_agrees"}
+{"mistake":"contracts/firebreak-core/src/decide.rs:186:42: delete ! in decide","fate":"noticed","test":"test::a_minority_cannot_move_the_baseline"}

@@ -312,6 +312,10 @@ function facts(): string[] {
   if (host.different) throw new Error('README.md says that Stellar\'s own host gave the same answers as the browser test, and eval/browser-tests/results.json says otherwise');
   const lost = (design: string) => `$${((['three', 'results'].flatMap((f) => json(`eval/compare/${f}.json`).runs) as { story: string; design: string; left_at_a_false_price_usd: number }[]).find((r) => r.story === 'February, both sources, two hours' && r.design === design)!.left_at_a_false_price_usd / 1e6).toFixed(2)} million`;
   const feedCount = json('packages/census/readers/results.json') as { read: { to: string }; readers: { awake: boolean; kind: string; companies: number }[] }, readers = feedCount.readers.filter((r) => r.awake && r.kind !== 'adapter'), pools = readers.filter((r) => r.kind === 'lending pool');
+  // eval/planted-bugs: `node scripts/planted-bugs/count.ts check` adds it up again from the raw results of each mistake.
+  const planted = Object.entries(json('eval/planted-bugs/results.json') as Record<string, Record<'planted' | 'did_not_compile' | 'not_in_this_build' | 'noticed' | 'same' | 'missed' | 'hung', number>>).filter(([name]) => !name.startsWith('js-')).map(([, r]) => r);
+  const plantedSum = (k: 'planted' | 'did_not_compile' | 'not_in_this_build' | 'noticed' | 'same' | 'missed' | 'hung') => planted.reduce((n, r) => n + r[k], 0);
+  if (plantedSum('missed') || plantedSum('hung')) throw new Error('README.md says that the tests caught every planted mistake but the proven ones, and eval/planted-bugs/results.json says otherwise');
   const soon = all.filter((p) => Date.parse(p.opened) - Date.parse(p.writes[0].time) <= 90 * 60_000).length;
   return [
     `${pools.filter((r) => r.companies === 1).length} of ${pools.length} awake lending pools`, `${soon} of the ${all.length} opened pools were open`, 'within 90 minutes', HOLDS, `${readers.length} awake`, `${readers.filter((r) => r.companies === 1).length} on one company's (${day(feedCount.read.to)})`,
@@ -337,6 +341,7 @@ function facts(): string[] {
     `Of the ${rounds.length.toLocaleString('en-US')} rounds until ${utc(new Date(watched * 1000).toISOString())}, we saw ${rounds.filter((r) => !r.backfilled).length} live`,
     `${patch.filter((l) => /^\+(?!\+\+ )/.test(l)).length} lines in ${patch.filter((l) => l.startsWith('diff --git')).length} files`,
     `${replayed.length} of the ${thefts.length} largest have prices to replay`, `refuses ${stopped.length}, ${stopped.filter((r) => !r.v.loans!.every((l) => l.refused)).length} of them only in part, and lets ${replayed.length - stopped.length} through`, `${predicted} simulated loan requests`, `had already sent ${read('docs/img/inside-light.svg').match(/The pool sends ([\d.]+ XLM)/)![1]}`,
+    `Of the ${plantedSum('planted') - plantedSum('did_not_compile') - plantedSum('not_in_this_build')} that compiled, our tests caught ${plantedSum('noticed')}`, `the other ${plantedSum('same')} change nothing`,
     `${copied.stories} stories with ${copied.calls} calls`, `${adapter} added lines`, `library of ${read('packages/adapter/src/index.ts').trimEnd().split('\n').length} lines`,
     // Not in a file of ours. Checked by hand, and each has its link or command and its row in CLAIMS.md.
     '514 payments', '27 February 2026', '59,619,554.85 XLM', '982,541.44 USDC', '13,323.03 EURC', '59,329,560.1 XLM', '22 December 2026', '24 December 2026', '$120,000', '$42,500', 'July 2026', '9 November 2026',

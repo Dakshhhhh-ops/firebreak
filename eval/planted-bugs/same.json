@@ -1,0 +1,42 @@
+[
+ {
+  "target": "core",
+  "mistake": "contracts/firebreak-core/src/decide.rs:173:34: replace < with <= in decide",
+  "reason": "If two second prices are equally far away, it writes down the same distance again."
+ },
+ {
+  "target": "core",
+  "mistake": "contracts/firebreak-core/src/decide.rs:180:20: replace > with >= in decide",
+  "reason": "Differs only without any second price. Then there is no middle one to take, and the middle of the rounds stays, as before."
+ },
+ {
+  "target": "core",
+  "mistake": "contracts/firebreak-core/src/decide.rs:185:32: replace > with >= in decide",
+  "reason": "Differs only without any second price. Then the distance is still 0, and 0 is above no limit."
+ },
+ {
+  "target": "door-worst-price",
+  "mistake": "contracts/firebreak-door/src/lib.rs:535:28: replace > with >= in covered",
+  "reason": "Differs only if the amount is 0, and 0 times the low or the high price is 0."
+ },
+ {
+  "target": "policy",
+  "mistake": "contracts/firebreak-policy/src/lib.rs:120:26: replace > with >= in valid",
+  "reason": "Differs only for a limit of 0. The last line of the same check refuses that too: the band must be at least 1 and at most the limit."
+ },
+ {
+  "target": "policy",
+  "mistake": "contracts/firebreak-policy/src/evidence.rs:27:29: replace + with *",
+  "reason": "Only makes the space for the evidence larger. Just the part that was written is hashed, so the answer stays the same."
+ },
+ {
+  "target": "policy",
+  "mistake": "contracts/firebreak-policy/src/evidence.rs:27:47: replace + with *",
+  "reason": "Only makes the space for the evidence larger. Just the part that was written is hashed, so the answer stays the same."
+ },
+ {
+  "target": "policy",
+  "mistake": "contracts/firebreak-policy/src/evidence.rs:27:51: replace + with *",
+  "reason": "Only makes the space for the evidence larger. Just the part that was written is hashed, so the answer stays the same."
+ }
+]

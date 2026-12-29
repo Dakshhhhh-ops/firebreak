@@ -1,0 +1,17 @@
+{"target":"door-worst-price","part":7,"parts":14,"planted":16,"tests":117,"source":{"contracts/firebreak-door/src/lib.rs":"c1ee2ffbfd2dd356d503bf491d99dff84fbe47083ccae4801fb1bc68ab19ff8d"},"commit":"3544a9d4586eb2aa81a1ed93484d74f0379184d0","tool":"cargo-mutants 27.1.0"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:499:18: replace > with < in price_range","fate":"noticed","test":"test::attacks::a_failure_that_is_caught_leaves_the_door_closed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:499:18: replace > with >= in price_range","fate":"noticed","test":"test::worst::a_price_of_zero_or_less_is_no_price"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:503:11: replace > with == in price_range","fate":"noticed","test":"test::attacks::a_failure_that_is_caught_leaves_the_door_closed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:503:11: replace > with < in price_range","fate":"noticed","test":"test::attacks::a_failure_that_is_caught_leaves_the_door_closed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:503:11: replace > with >= in price_range","fate":"noticed","test":"test::planted::a_feed_with_nothing_for_the_lock_stops_loans"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:517:5: replace covered -> bool with true","fate":"noticed","test":"test::compare::a_debt_at_a_price_of_2_to_the_120_is_not_covered"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:517:5: replace covered -> bool with false","fate":"noticed","test":"test::attacks::a_failure_that_is_caught_leaves_the_door_closed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:525:22: replace && with || in covered","fate":"noticed","test":"test::compare::a_debt_at_a_price_of_2_to_the_120_is_not_covered"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:525:17: replace == with != in covered","fate":"noticed","test":"test::attacks::a_failure_that_is_caught_leaves_the_door_closed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:525:29: replace == with != in covered","fate":"noticed","test":"test::attacks::a_failure_that_is_caught_leaves_the_door_closed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:529:78: replace / with % in covered","fate":"noticed","test":"test::attacks::a_failure_that_is_caught_leaves_the_door_closed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:529:78: replace / with * in covered","fate":"noticed","test":"test::odd::no_strange_request_or_price_gets_past_the_door"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:529:50: replace * with + in covered","fate":"noticed","test":"test::search::no_call_opens_more_debt_than_the_ceiling_counted"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:529:50: replace * with / in covered","fate":"noticed","test":"test::attacks::a_failure_that_is_caught_leaves_the_door_closed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:529:43: replace / with % in covered","fate":"noticed","test":"test::attacks::a_failure_that_is_caught_leaves_the_door_closed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:529:43: replace / with * in covered","fate":"noticed","test":"test::attacks::a_failure_that_is_caught_leaves_the_door_closed"}
