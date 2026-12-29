@@ -284,6 +284,12 @@ The table and the numbers of `docs/WHO-NEEDS-IT.md`. No owner has agreed to anyt
 | BLNT's draft guide of 18 December 2026 tells whoever opens a pool to test manipulated markets and to "define monitoring and incident procedures before enabling borrowing" | [The guide](https://github.com/BLNT-Protocol/blnt-contracts-v3/blob/e4d32d2b3b4aaaf8012198c0e606707742228c0a/docs/POOL_DEPLOYMENT.md), under "Pool oracle" |
 | The company behind Blend said after the attack that no other pool was vulnerable | [rekt.news](https://rekt.news/yieldblox-rekt) quotes the post. We couldn't open the post itself |
 
+## Mainnet dry run
+
+| Claim | Proof |
+|---|---|
+| Simulated on mainnet at ledger 66250607, nothing signed or sent: uploading lock v3 costs 48.19 XLM, the first lock 38.50 XLM. At both pools that lend today the admin contract can only set the status: `propose_admin` and `update_pool` are refused, `transfer_ownership` to the lock is accepted for 0.00120 XLM. A yes means mainnet accepts the call, not that the owners agree | [results.json](eval/mainnet-dryrun/66250607/results.json), every RPC answer beside it, `node scripts/mainnet-dryrun.ts`, [MAINNET-DRYRUN.md](docs/MAINNET-DRYRUN.md) |
+
 ## Who else sees the need
 
 Opened on 27 Dec 2026. None of them asked for Firebreak or endorses it.

@@ -14,6 +14,7 @@ const tools = {
   check: ["Check a pool", "M16 16l5 5M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0M7 11l2 2 5-5"],
   app: ["For any app", "M4 4h7v7H4zM13 13h7v7h-7zM17 4v7M13.5 7.5h7M4 17h7M8 13.5l3 3.5-3 3.5"],
   price: ["Check a price", "M4 4h8l8 8-8 8-8-8zM8 8h.1M11 13l1.5 1.5 3-3"],
+  dryrun: ["Mainnet dry run", "M4 5h16v14H4zM8 9l3 3-3 3M13 15h4"],
   copy: ["A copy of a real pool", "M4 8h11v12H4zM9 8V4h11v12h-5M7 12h5M7 16h5"],
   live: ["Live demo", "M2 12h5l3-8 4 16 3-8h5"],
   test: ["Run our tests", "M9 3h6M10 3v6L4.5 18.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3M7.5 15h9"],

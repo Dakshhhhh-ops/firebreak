@@ -65,6 +65,7 @@ write("receipts", receipts());
 write("comparison", comparison());
 write("choice", choice());
 write("readers", readers());
+write("dryrun", dryRun());
 write("worst", worstRecord());
 write("v3", worstRecord("deployments/testnet-lock-v3.json"));
 write("inside", insideLoans());
@@ -375,6 +376,21 @@ function comparison() {
 }
 
 /** The totals of docs/WHO-READS-PRICES.md. No address goes to the site. */
+/** The newest mainnet dry run, written by scripts/mainnet-dryrun.ts: one row per simulated call, nothing signed or sent. */
+function dryRun() {
+  const base = "eval/mainnet-dryrun/";
+  const newest = existsSync(root + base) ? readdirSync(root + base).filter((d) => /^\d+$/.test(d)).sort((a, b) => a - b).pop() : undefined;
+  const saved = newest && json(`${base}${newest}/results.json`);
+  if (!saved) return null;
+  return {
+    ledger: saved.from_ledger,
+    to_ledger: saved.to_ledger,
+    read_at: saved.read_at,
+    placeholder: saved.placeholder_lock,
+    rows: saved.rows.map(({ pool, call, accepted, error, fee_xlm, signatures, proof }) => ({ pool, call, accepted, error, fee_xlm, signatures, proof: `${base}${newest}/${proof}` })),
+  };
+}
+
 function readers() {
   const saved = json("packages/census/readers/results.json");
   if (!saved) return null;
