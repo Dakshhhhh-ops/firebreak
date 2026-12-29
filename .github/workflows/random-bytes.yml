@@ -85,7 +85,7 @@ jobs:
       matrix:
         include:
           - { name: lock-worst-price, args: -p firebreak-door --features worst-price --lib, filter: "test::odd", cases: 100 }
-          - { name: lock, args: -p firebreak-door --lib, filter: "test::odd", cases: 100 }
+          - { name: lock, args: -p firebreak-door --no-default-features --lib, filter: "test::odd", cases: 100 }
           - { name: engine, args: -p firebreak-policy --lib, filter: "test::odd", cases: 5000 }
           - { name: rule, args: -p firebreak-core --lib, filter: "test::second", cases: 1000000 }
     name: calls ${{ matrix.name }}

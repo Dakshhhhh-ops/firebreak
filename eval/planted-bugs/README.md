@@ -35,7 +35,7 @@ Measured with [cargo-llvm-cov](https://github.com/taiki-e/cargo-llvm-cov). A lin
 node scripts/planted-bugs/count.ts check
 ```
 
-This adds up the raw results again, one line for each mistake in [`raw/`](raw), and fails if this page or [`results.json`](results.json) says anything else, or if the code has changed since. It needs Node 24 and nothing else.
+This adds up the raw results again, one line for each mistake in [`raw/`](raw), and fails if this page or [`results.json`](results.json) says anything else, or if the code has changed since. It says at which commit each contract was counted and which commit you have. Only comments and the choice of the default build may differ, and every test that noticed a mistake must still be there. It needs Node 24 and git. `node --test scripts/planted-bugs/count.test.ts` shows that a real change is refused.
 
 To plant the mistakes again yourself, for example in the switch, with cargo-mutants 27.1.0 and cargo-nextest 0.9.154:
 
@@ -43,4 +43,4 @@ To plant the mistakes again yourself, for example in the switch, with cargo-muta
 cargo mutants -p firebreak-switch --test-tool nextest -C=--locked
 ```
 
-For the lock, add `-p firebreak-door --features worst-price`. It takes hours on one machine. The workflows [`planted-bugs`](../../.github/workflows/planted-bugs.yml) and [`planted-bugs-js`](../../.github/workflows/planted-bugs-js.yml) split it up.
+For the lock, use `-p firebreak-door`, and for the first lock, without the worst-price rule, `-p firebreak-door --no-default-features`. It takes hours on one machine. The workflows [`planted-bugs`](../../.github/workflows/planted-bugs.yml) and [`planted-bugs-js`](../../.github/workflows/planted-bugs-js.yml) split it up.

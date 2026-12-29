@@ -1,0 +1,17 @@
+{"target":"door","part":0,"parts":14,"planted":16,"tests":91,"source":{"contracts/firebreak-door/src/lib.rs":"c1ee2ffbfd2dd356d503bf491d99dff84fbe47083ccae4801fb1bc68ab19ff8d"},"commit":"3544a9d4586eb2aa81a1ed93484d74f0379184d0","tool":"cargo-mutants 27.1.0"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:48:25: replace * with +","fate":"noticed","test":"test::planted::every_use_renews_the_door"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:48:25: replace * with /","fate":"noticed","test":"test::planted::every_use_renews_the_door"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:49:26: replace * with +","fate":"noticed","test":"test::attacks::a_liquidation_ends_at_any_price_as_without_the_door"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:49:26: replace * with /","fate":"noticed","test":"test::attacks::a_failure_that_is_caught_leaves_the_door_closed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:203:9: replace Door::__constructor with ()","fate":"noticed","test":"test::attacks::a_liquidation_ends_at_any_price_as_without_the_door"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:222:9: replace Door::submit -> Result<Outcome, Error> with Ok(Default::default())","fate":"did not compile"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:223:20: replace != with == in Door::submit","fate":"noticed","test":"test::attacks::a_failure_that_is_caught_leaves_the_door_closed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:239:9: replace Door::flash_loan -> Result<Outcome, Error> with Ok(Default::default())","fate":"did not compile"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:251:9: replace Door::install -> Result<(), Error> with Ok(())","fate":"noticed","test":"test::attacks::a_failure_that_is_caught_leaves_the_door_closed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:253:26: replace == with != in Door::install","fate":"noticed","test":"test::attacks::a_liquidation_ends_at_any_price_as_without_the_door"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:258:26: replace != with == in Door::install","fate":"noticed","test":"test::attacks::a_blocker_can_borrow_the_collateral"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:262:31: replace == with != in Door::install","fate":"noticed","test":"test::attacks::a_false_high_price_ends_a_right_liquidation"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:277:9: replace Door::give_back with ()","fate":"noticed","test":"test::attacks::a_false_high_price_ends_a_right_liquidation"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:288:9: replace Door::set_rule -> Result<(), Error> with Ok(())","fate":"noticed","test":"test::attacks::a_blocker_can_borrow_the_collateral"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:292:45: replace || with && in Door::set_rule","fate":"noticed","test":"test::owner::a_rule_needs_a_policy_with_a_second_source"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:292:20: replace || with && in Door::set_rule","fate":"noticed","test":"test::owner::a_rule_needs_a_policy_with_a_second_source"}

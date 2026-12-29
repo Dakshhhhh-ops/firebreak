@@ -1,0 +1,17 @@
+{"target":"door-worst-price","part":11,"parts":14,"planted":16,"tests":117,"source":{"contracts/firebreak-door/src/lib.rs":"c1ee2ffbfd2dd356d503bf491d99dff84fbe47083ccae4801fb1bc68ab19ff8d"},"commit":"3544a9d4586eb2aa81a1ed93484d74f0379184d0","tool":"cargo-mutants 27.1.0"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:623:51: replace * with + in forward","fate":"noticed","test":"test::attacks::a_repayment_hides_no_debt_taken_over"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:623:51: replace * with / in forward","fate":"noticed","test":"test::attacks::a_failure_that_is_caught_leaves_the_door_closed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:629:9: replace && with || in forward","fate":"noticed","test":"test::attacks::a_failure_that_is_caught_leaves_the_door_closed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:628:70: replace != with == in forward","fate":"noticed","test":"test::attacks::a_false_high_price_ends_a_right_liquidation"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:629:12: delete ! in forward","fate":"noticed","test":"test::attacks::a_failure_that_is_caught_leaves_the_door_closed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:639:5: replace count -> Result<(), Error> with Ok(())","fate":"noticed","test":"test::attacks::a_blocker_can_borrow_the_collateral"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:641:19: replace + with - in count","fate":"noticed","test":"test::attacks::a_blocker_can_borrow_the_collateral"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:641:19: replace + with * in count","fate":"noticed","test":"test::attacks::a_blocker_can_borrow_the_collateral"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:642:22: replace > with == in count","fate":"noticed","test":"test::attacks::a_blocker_can_borrow_the_collateral"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:642:22: replace > with < in count","fate":"noticed","test":"test::attacks::a_failure_that_is_caught_leaves_the_door_closed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:642:22: replace > with >= in count","fate":"noticed","test":"test::ceiling::the_ceiling_itself_is_allowed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:642:16: replace + with - in count","fate":"noticed","test":"test::attacks::a_blocker_can_borrow_the_collateral"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:642:16: replace + with * in count","fate":"noticed","test":"test::attacks::a_blocker_can_borrow_the_collateral"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:652:5: replace hour -> u64 with 0","fate":"noticed","test":"test::attacks::a_repayment_hides_no_debt_taken_over"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:652:5: replace hour -> u64 with 1","fate":"noticed","test":"test::attacks::a_repayment_hides_no_debt_taken_over"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:652:28: replace / with % in hour","fate":"noticed","test":"test::attacks::a_repayment_hides_no_debt_taken_over"}

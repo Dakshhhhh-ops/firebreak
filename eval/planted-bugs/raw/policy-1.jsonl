@@ -1,0 +1,26 @@
+{"target":"policy","part":1,"parts":8,"planted":25,"tests":64,"source":{"contracts/firebreak-policy/src/lib.rs":"4cb89e721a5836fa0c0598c5d87a84f1eea4d0b38111f6c412d19c5e774df7df"},"commit":"3544a9d4586eb2aa81a1ed93484d74f0379184d0","tool":"cargo-mutants 27.1.0"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:109:45: replace * with / in refs_fit_band","fate":"noticed","test":"test::a_dead_reference_leaves_recovery_to_the_dao"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:109:40: replace + with - in refs_fit_band","fate":"noticed","test":"test::a_dead_reference_leaves_recovery_to_the_dao"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:109:40: replace + with * in refs_fit_band","fate":"noticed","test":"test::a_dead_reference_leaves_recovery_to_the_dao"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:113:5: replace valid -> bool with true","fate":"noticed","test":"test::invalid_policies_are_refused"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:113:5: replace valid -> bool with false","fate":"noticed","test":"test::a_baseline_from_too_few_references_leaves_recovery_to_the_dao"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:117:36: delete ! in valid","fate":"noticed","test":"test::a_baseline_from_too_few_references_leaves_recovery_to_the_dao"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:131:9: replace && with || in valid","fate":"noticed","test":"test::invalid_policies_are_refused"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:130:9: replace && with || in valid","fate":"noticed","test":"test::invalid_policies_are_refused"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:129:9: replace && with || in valid","fate":"noticed","test":"test::invalid_policies_are_refused"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:128:9: replace && with || in valid","fate":"noticed","test":"test::invalid_policies_are_refused"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:127:9: replace && with || in valid","fate":"noticed","test":"test::invalid_policies_are_refused"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:126:9: replace && with || in valid","fate":"noticed","test":"test::invalid_policies_are_refused"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:125:9: replace && with || in valid","fate":"noticed","test":"test::invalid_policies_are_refused"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:124:9: replace && with || in valid","fate":"noticed","test":"test::invalid_policies_are_refused"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:123:9: replace && with || in valid","fate":"noticed","test":"test::invalid_policies_are_refused"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:122:9: replace && with || in valid","fate":"noticed","test":"test::invalid_policies_are_refused"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:121:9: replace && with || in valid","fate":"noticed","test":"test::invalid_policies_are_refused"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:120:9: replace && with || in valid","fate":"noticed","test":"test::invalid_policies_are_refused"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:119:9: replace && with || in valid","fate":"noticed","test":"test::invalid_policies_are_refused"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:120:26: replace > with == in valid","fate":"noticed","test":"test::a_baseline_from_too_few_references_leaves_recovery_to_the_dao"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:120:26: replace > with < in valid","fate":"noticed","test":"test::a_dao_status_change_ends_the_incident"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:120:26: replace > with >= in valid","fate":"missed"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:121:22: replace > with == in valid","fate":"noticed","test":"test::a_dead_reference_leaves_recovery_to_the_dao"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:121:22: replace > with < in valid","fate":"noticed","test":"test::a_dropped_engine_stores_nothing_and_can_still_be_resolved"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:121:22: replace > with >= in valid","fate":"noticed","test":"test::invalid_policies_are_refused"}

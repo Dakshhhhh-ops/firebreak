@@ -1,0 +1,17 @@
+{"target":"door","part":6,"parts":14,"planted":16,"tests":91,"source":{"contracts/firebreak-door/src/lib.rs":"c1ee2ffbfd2dd356d503bf491d99dff84fbe47083ccae4801fb1bc68ab19ff8d"},"commit":"3544a9d4586eb2aa81a1ed93484d74f0379184d0","tool":"cargo-mutants 27.1.0"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:483:22: replace match guard gap <= rule.max_gap_bps with true in judge","fate":"noticed","test":"test::odd::no_strange_request_or_price_gets_past_the_door"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:483:22: replace match guard gap <= rule.max_gap_bps with false in judge","fate":"noticed","test":"test::attacks::a_failure_that_is_caught_leaves_the_door_closed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:483:26: replace <= with > in judge","fate":"noticed","test":"test::attacks::a_failure_that_is_caught_leaves_the_door_closed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:492:5: replace price_range -> Option<(i128, i128)> with None","fate":"missed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:492:5: replace price_range -> Option<(i128, i128)> with Some((0, 0))","fate":"missed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:492:5: replace price_range -> Option<(i128, i128)> with Some((0, 1))","fate":"missed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:492:5: replace price_range -> Option<(i128, i128)> with Some((0, -1))","fate":"missed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:492:5: replace price_range -> Option<(i128, i128)> with Some((1, 0))","fate":"missed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:492:5: replace price_range -> Option<(i128, i128)> with Some((1, 1))","fate":"missed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:492:5: replace price_range -> Option<(i128, i128)> with Some((1, -1))","fate":"missed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:492:5: replace price_range -> Option<(i128, i128)> with Some((-1, 0))","fate":"missed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:492:5: replace price_range -> Option<(i128, i128)> with Some((-1, 1))","fate":"missed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:492:5: replace price_range -> Option<(i128, i128)> with Some((-1, -1))","fate":"missed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:495:71: replace + with - in price_range","fate":"missed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:495:71: replace + with * in price_range","fate":"missed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:499:18: replace > with == in price_range","fate":"missed"}

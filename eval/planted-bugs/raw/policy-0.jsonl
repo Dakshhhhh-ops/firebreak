@@ -1,0 +1,26 @@
+{"target":"policy","part":0,"parts":8,"planted":25,"tests":64,"source":{"contracts/firebreak-policy/src/lib.rs":"4cb89e721a5836fa0c0598c5d87a84f1eea4d0b38111f6c412d19c5e774df7df"},"commit":"3544a9d4586eb2aa81a1ed93484d74f0379184d0","tool":"cargo-mutants 27.1.0"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:39:25: replace * with +","fate":"noticed","test":"test::planted::whatever_is_used_is_renewed_in_time"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:39:25: replace * with /","fate":"noticed","test":"test::planted::whatever_is_used_is_renewed_in_time"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:40:26: replace * with +","fate":"noticed","test":"test::a_baseline_from_too_few_references_leaves_recovery_to_the_dao"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:40:26: replace * with /","fate":"noticed","test":"test::a_baseline_from_too_few_references_leaves_recovery_to_the_dao"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:70:5: replace load -> Option<V> with None","fate":"noticed","test":"test::a_baseline_from_too_few_references_leaves_recovery_to_the_dao"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:70:5: replace load -> Option<V> with Some(Default::default())","fate":"did not compile"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:76:5: replace save with ()","fate":"noticed","test":"test::a_baseline_from_too_few_references_leaves_recovery_to_the_dao"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:81:5: replace bump_instance with ()","fate":"noticed","test":"test::planted::whatever_is_used_is_renewed_in_time"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:85:5: replace require_dao with ()","fate":"noticed","test":"test::dao_functions_reject_everyone_else"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:90:5: replace guardian -> GuardianClient<'_> with Default::default()","fate":"did not compile"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:96:5: replace same_source -> bool with true","fate":"noticed","test":"test::a_baseline_from_too_few_references_leaves_recovery_to_the_dao"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:96:5: replace same_source -> bool with false","fate":"noticed","test":"test::invalid_policies_are_refused"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:97:9: delete match arm (RefSource::Sep40(a, _), RefSource::Sep40(b, _)) in same_source","fate":"noticed","test":"test::invalid_policies_are_refused"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:97:63: replace == with != in same_source","fate":"noticed","test":"test::a_baseline_from_too_few_references_leaves_recovery_to_the_dao"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:98:16: replace == with != in same_source","fate":"noticed","test":"test::a_junk_reference_cannot_block_a_trip"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:108:5: replace refs_fit_band -> bool with true","fate":"noticed","test":"test::an_agreeing_median_never_puts_the_true_price_outside_the_band"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:108:5: replace refs_fit_band -> bool with false","fate":"noticed","test":"test::a_baseline_from_too_few_references_leaves_recovery_to_the_dao"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:109:31: replace <= with > in refs_fit_band","fate":"noticed","test":"test::a_baseline_from_too_few_references_leaves_recovery_to_the_dao"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:109:13: replace * with + in refs_fit_band","fate":"noticed","test":"test::an_agreeing_median_never_puts_the_true_price_outside_the_band"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:109:13: replace * with / in refs_fit_band","fate":"noticed","test":"test::an_agreeing_median_never_puts_the_true_price_outside_the_band"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:109:8: replace + with - in refs_fit_band","fate":"noticed","test":"test::an_agreeing_median_never_puts_the_true_price_outside_the_band"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:109:8: replace + with * in refs_fit_band","fate":"noticed","test":"test::an_agreeing_median_never_puts_the_true_price_outside_the_band"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:109:23: replace + with - in refs_fit_band","fate":"noticed","test":"test::an_agreeing_median_never_puts_the_true_price_outside_the_band"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:109:23: replace + with * in refs_fit_band","fate":"noticed","test":"test::a_dead_reference_leaves_recovery_to_the_dao"}
+{"mistake":"contracts/firebreak-policy/src/lib.rs:109:45: replace * with + in refs_fit_band","fate":"noticed","test":"test::a_baseline_from_too_few_references_leaves_recovery_to_the_dao"}

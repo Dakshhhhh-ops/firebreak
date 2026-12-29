@@ -1,0 +1,17 @@
+{"target":"door","part":7,"parts":14,"planted":16,"tests":91,"source":{"contracts/firebreak-door/src/lib.rs":"c1ee2ffbfd2dd356d503bf491d99dff84fbe47083ccae4801fb1bc68ab19ff8d"},"commit":"3544a9d4586eb2aa81a1ed93484d74f0379184d0","tool":"cargo-mutants 27.1.0"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:499:18: replace > with < in price_range","fate":"missed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:499:18: replace > with >= in price_range","fate":"missed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:503:11: replace > with == in price_range","fate":"missed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:503:11: replace > with < in price_range","fate":"missed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:503:11: replace > with >= in price_range","fate":"missed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:517:5: replace covered -> bool with true","fate":"missed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:517:5: replace covered -> bool with false","fate":"missed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:525:22: replace && with || in covered","fate":"missed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:525:17: replace == with != in covered","fate":"missed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:525:29: replace == with != in covered","fate":"missed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:529:78: replace / with % in covered","fate":"missed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:529:78: replace / with * in covered","fate":"missed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:529:50: replace * with + in covered","fate":"missed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:529:50: replace * with / in covered","fate":"missed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:529:43: replace / with % in covered","fate":"missed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:529:43: replace / with * in covered","fate":"missed"}

@@ -31,7 +31,7 @@ jobs:
           switch -p firebreak-switch
           policy -p firebreak-policy
           guardian -p firebreak-guardian
-          door -p firebreak-door
+          door -p firebreak-door --no-default-features
           door-worst-price -p firebreak-door --features worst-price
           LIST
           exit $failed

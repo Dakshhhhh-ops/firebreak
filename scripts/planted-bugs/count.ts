@@ -5,11 +5,13 @@
 //   node scripts/planted-bugs/count.ts parts                       the list of jobs
 //   node scripts/planted-bugs/count.ts part <target> <number> <mutants.out>   one part of a contract, a line for each mistake
 //   node scripts/planted-bugs/count.ts js <package> <report>       the same from Stryker's report
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 /** `only`: just these mistakes, with `cases` random questions for each property. That is how a "same" is proven. */
+/** `features`: none named is the package's default build, an empty text is the build without its default features. */
 export interface Run { target: string; package: string; features?: string; parts: number; only?: string; cases?: number }
 /** `noticed`: a test failed. `hung`: the tests didn't come to an end in time. `missed`: every test passed. */
 export type Fate = 'noticed' | 'missed' | 'did not compile' | 'hung';
@@ -22,8 +24,30 @@ const FATE: Record<string, Fate> = {
 const root = join(import.meta.dirname, '../..');
 export const runs: Run[] = JSON.parse(readFileSync(join(import.meta.dirname, 'runs.json'), 'utf8'));
 
-export const sha256 = (path: string) =>
-  createHash('sha256').update(readFileSync(join(root, path), 'utf8').replaceAll('\r\n', '\n')).digest('hex');
+const now = (path: string) => readFileSync(join(root, path), 'utf8').replaceAll('\r\n', '\n');
+const hashOf = (text: string) => createHash('sha256').update(text).digest('hex');
+export const sha256 = (path: string) => hashOf(now(path));
+
+const git = (...args: string[]) => execFileSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 1e8, stdio: ['ignore', 'pipe', 'pipe'] });
+/** A file as it was when it was counted. A clone that lacks that commit fetches it. */
+function then(commit: string, path: string): string {
+  try { git('cat-file', '-e', commit); } catch { git('fetch', '-q', '--depth', '1', 'https://github.com/Dakshhhhh-ops/firebreak', commit); }
+  return git('show', `${commit}:${path}`).replaceAll('\r\n', '\n');
+}
+/** Whether two texts of a Rust file differ in nothing but whole lines of comment. A mistake's name has its line number, so no line may move. */
+export function onlyComments(before: string, after: string): boolean {
+  const code = (t: string) => t.split('\n').map((l) => (/^\s*\/\//.test(l) ? '' : l));
+  return code(before).join('\n') === code(after).join('\n');
+}
+/** The lines of two Cargo.toml that differ, without comments. Only the default build may be another one: every count names its features itself. */
+export function manifest(before: string, after: string): { changed: string[]; allowed: boolean } {
+  const lines = (t: string) => t.split('\n').map((l) => l.replace(/(^|\s)#.*$/, '').trim()).filter(Boolean);
+  const [a, b] = [lines(before), lines(after)];
+  const changed = [...a.filter((l) => !b.includes(l)).map((l) => `- ${l}`), ...b.filter((l) => !a.includes(l)).map((l) => `+ ${l}`)];
+  // `candidate` was a third build of the lock. It was never deployed, and its code is gone.
+  const plain = (all: string[]) => all.filter((l) => !/^(default|candidate) = |^\[features\]$/.test(l)).map((l) => l.replace(', default-features = false', '')).join('\n');
+  return { changed, allowed: plain(a) === plain(b) };
+}
 
 /** The first test that failed, from the log that nextest wrote. */
 export const firstFailure = (log: string) => log.match(/^\s+(?:FAIL|ABORT|SIG\w+|TIMEOUT) \[[^\]]*\](?: \([^)]*\))? \S+ (\S+)/m)?.[1];
@@ -102,7 +126,7 @@ export function leftOut(source: string, features: string[]): Set<number> {
 function built(target: string, mistake: string): boolean {
   const run = runs.find((r) => r.target === target), [, file, at] = mistake.match(/^(.*?):(\d+):/)!;
   if (!run || !file.endsWith('.rs')) return true;
-  const features = run.features?.split(',') ?? [], text = (f: string) => readFileSync(join(root, f), 'utf8').replaceAll('\r\n', '\n');
+  const features = run.features ? run.features.split(',') : [], text = (f: string) => readFileSync(join(root, f), 'utf8').replaceAll('\r\n', '\n');
   if (leftOut(text(file), features).has(Number(at))) return false;
   const parent = join(dirname(file), 'lib.rs'), mod = file.match(/(\w+)\.rs$/)![1];
   if (mod === 'lib' || !existsSync(join(root, parent))) return true;
@@ -179,7 +203,11 @@ function tables(targets: ReturnType<typeof addUp>['targets']): string {
     return `| | Generated | Did not compile | Noticed | Hung | Missed | Same | Not in this build | Score |\n|---|---|---|---|---|---|---|---|---|\n${
       rows.map(([name, r]) => `| ${name} | ${cells(r)} |\n`).join('')}| All of these | ${cells(total)} |\n`;
   };
-  return `${table(['door-worst-price', 'door', 'switch', 'core', 'policy', 'guardian'])}\n${table(['js-sdk', 'js-adapter', 'js-web'])}`;
+  const same = Object.entries(targets).flatMap(([name, t]) => t.explained.map((x) => {
+    const proof = `same-${name}`, cases = runs.find((r) => r.target === proof)?.cases;
+    return `- \`${x.mistake}\`: ${x.reason} Proof: [${proof}](raw/${proof}-0.jsonl), where all tests passed with the change in${cases ? `, with ${cases.toLocaleString('en-US')} random cases in every random test that sets no number of its own` : ''}.\n`;
+  }));
+  return `${table(['door-worst-price', 'door', 'switch', 'core', 'policy', 'guardian'])}\n${table(['js-sdk', 'js-adapter', 'js-web'])}${same.length ? `\nThe changes counted as "same", with the reason and the proof:\n\n${same.join('')}` : ''}`;
 }
 
 /** What the tests reach, from the files that coverage.ts wrote. */
@@ -206,11 +234,13 @@ if (import.meta.main) {
     const done = (name: string) => {
       const path = join(folder, 'raw', `${name}.jsonl`);
       if (!existsSync(path)) return false;
-      const { source, parts }: Head = JSON.parse(readFileSync(path, 'utf8').split('\n')[0]);
-      return parts === runs.find((r) => name.startsWith(`${r.target}-`) && /^\d+$/.test(name.slice(r.target.length + 1)))!.parts && Object.entries(source).every(([f, hash]) => sha256(f) === hash);
+      const { source, parts, commit }: Head = JSON.parse(readFileSync(path, 'utf8').split('\n')[0]);
+      // The same rule as the check: other comments are no reason to count again.
+      const same = ([f, hash]: [string, string]) => sha256(f) === hash || (f.endsWith('.rs') && hashOf(then(commit, f)) === hash && onlyComments(then(commit, f), now(f)));
+      return parts === runs.find((r) => name.startsWith(`${r.target}-`) && /^\d+$/.test(name.slice(r.target.length + 1)))!.parts && Object.entries(source).every(same);
     };
     const parts = runs.flatMap((r) => Array.from({ length: r.parts }, (_, i) => ({
-      ...r, part: i, args: [`-p ${r.package}`, r.features && `--features ${r.features}`, r.only && `--re '${r.only}'`].filter(Boolean).join(' '),
+      ...r, part: i, args: [`-p ${r.package}`, r.features === '' ? '--no-default-features' : r.features && `--features ${r.features}`, r.only && `--re '${r.only}'`].filter(Boolean).join(' '),
     }))).filter((p) => !done(`${p.target}-${p.part}`));
     console.log(JSON.stringify(parts));
   } else if (command === 'part') {
@@ -222,8 +252,32 @@ if (import.meta.main) {
     const all = readdirSync(raw).sort(), texts = (same: boolean) => all.filter((f) => f.startsWith('same-') === same).map((f) => read(`raw/${f}`));
     const { targets, wrong } = addUp(texts(false), JSON.parse(read('same.json')), texts(true));
     // The results are about the code as it is now, or they count for nothing.
-    for (const [name, { source }] of Object.entries(targets)) {
-      for (const [file, hash] of Object.entries(source)) if (sha256(file) !== hash) wrong.push(`${name}: ${file} has changed since`);
+    for (const [name, { source, commits }] of Object.entries(targets)) {
+      const pack = runs.find((r) => r.target === name)?.package;
+      for (const commit of commits) {
+        const said: string[] = [];
+        for (const [file, hash] of Object.entries(source)) {
+          if (sha256(file) === hash) continue;
+          const before = then(commit, file);
+          if (hashOf(before) !== hash) wrong.push(`${name}: ${file} at ${commit} is not what was counted`);
+          else if (pack && onlyComments(before, now(file))) said.push(`${file}: only comments`);
+          else wrong.push(`${name}: ${file} has changed since ${commit}`);
+        }
+        if (pack) {
+          const toml = `contracts/${pack}/Cargo.toml`, { changed, allowed } = manifest(then(commit, toml), now(toml));
+          if (!allowed) wrong.push(`${name}: ${toml} has changed since ${commit}: ${changed.join(' ')}`);
+          else if (changed.length) said.push(`${toml}: only which build is the default: ${changed.join(' ')}`);
+        }
+        console.log(`${name}: counted at ${commit}, checked at ${git('rev-parse', 'HEAD').trim()}. Changed since: ${said.join('; ') || 'nothing in this code'}`);
+      }
+    }
+    // Every test that noticed a mistake still has to be there.
+    const testsNow = new Map<string, string>();
+    for (const l of texts(false).flatMap((t) => { const [h, ...rest] = t.trim().split('\n').map((x) => JSON.parse(x)); return rest.map((x) => ({ target: h.target, ...x })); })) {
+      const pack = runs.find((r) => r.target === l.target)?.package;
+      if (!pack || !l.test) continue;
+      if (!testsNow.has(pack)) testsNow.set(pack, readdirSync(join(root, 'contracts', pack), { recursive: true }).map(String).filter((f) => f.endsWith('.rs')).map((f) => now(`contracts/${pack}/${f}`)).join('\n'));
+      if (!testsNow.get(pack)!.includes(`fn ${l.test.split('::').at(-1)}(`)) wrong.push(`${l.target}: the test is gone that noticed ${l.mistake}: ${l.test}`);
     }
     const results = `${JSON.stringify(targets, null, 1)}\n`;
     const readme = read('README.md').replace(/(<!-- table:start -->\n)[^]*?(<!-- table:end -->)/, (_, a, b) => a + tables(targets) + b)
