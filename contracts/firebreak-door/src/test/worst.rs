@@ -1110,6 +1110,7 @@ fn collateral_leaves_a_debt_only_at_honest_prices() {
     t.rounds(24, ONE, ONE);
     // Honest prices: a small withdrawal that stays covered goes through.
     assert_eq!(ask(&t, &t.user, &[(WITHDRAW_COLLATERAL, ustry, 10)]), DONE);
+    assert_eq!(ask(&t, &t.user, &[(REPAY, usdc, 10)]), DONE);
     t.rounds(1, BAD, BAD);
     // False price: refused, and nothing changed.
     let before = all(&t, &t.user);

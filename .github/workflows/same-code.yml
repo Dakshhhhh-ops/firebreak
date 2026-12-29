@@ -33,12 +33,24 @@ jobs:
           stellar contract build --locked --package firebreak-door --no-default-features --out-dir built
           echo "4da09276caaa09cb7599554218168c3f63124e42116e318f81f9c4a0534442c1 *built/firebreak_door.wasm" | sha256sum -c
           cmp built/firebreak_door.wasm deployments/wasm/firebreak_door.wasm
-      - name: The current lock, the default build
+      - name: The lock deployed on 28 December 2026, from the source it was built from
         run: |
-          stellar contract build --locked --package firebreak-door --out-dir built/today
-          mv built/today/firebreak_door.wasm built/firebreak_door_worst_price.wasm
+          # Its lib.rs is the one of 7ebe5a84. Everything else it is built from is unchanged.
+          git fetch -q --depth=1 origin 7ebe5a8436c7ec6687b8a79d35afbf7a3f61eada
+          cp contracts/firebreak-door/src/lib.rs lib.rs.now
+          git show FETCH_HEAD:contracts/firebreak-door/src/lib.rs > contracts/firebreak-door/src/lib.rs
+          stellar contract build --locked --package firebreak-door --out-dir built/then
+          mv lib.rs.now contracts/firebreak-door/src/lib.rs
+          mv built/then/firebreak_door.wasm built/firebreak_door_worst_price.wasm
           echo "3e0ff529015fca53573815474d3d32b165a6ea1f4dc243ae728419adb7429926 *built/firebreak_door_worst_price.wasm" | sha256sum -c
           cmp built/firebreak_door_worst_price.wasm deployments/wasm/firebreak_door_worst_price.wasm
+      - name: The current lock, the default build (v3)
+        run: |
+          stellar contract build --locked --package firebreak-door --out-dir built/today
+          mv built/today/firebreak_door.wasm built/firebreak_door_v3.wasm
+          sha256sum built/firebreak_door_v3.wasm
+          echo "V3HASH *built/firebreak_door_v3.wasm" | sha256sum -c
+          cmp built/firebreak_door_v3.wasm deployments/wasm/firebreak_door_v3.wasm
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:

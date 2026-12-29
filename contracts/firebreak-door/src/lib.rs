@@ -518,6 +518,31 @@ fn judge(e: &Env, pool: &Address, oracle: &FeedClient, asset: &Address) -> Resul
     }
 }
 
+/// Whether every second source of the asset's policy is fresh and agrees with the price
+/// that the check calls abnormal, so the move is real and not one source's lie.
+#[cfg(feature = "worst-price")]
+fn confirmed(e: &Env, pool: &Address, asset: &Address) -> bool {
+    let Some(rule) = Door::rule(e.clone(), asset.clone()) else {
+        return false;
+    };
+    let engine = engine::Client::new(e, &Door::engine(e.clone()));
+    let (Ok(Ok(check)), Some(policy)) = (engine.try_check(pool, asset), engine.policy(pool, asset))
+    else {
+        return false;
+    };
+    let agree = |r: engine::RefCfg| {
+        all_refs_agree(
+            e,
+            &r,
+            policy.ref_max_dev_bps,
+            rule.feed_decimals,
+            check.current,
+        )
+        .is_ok()
+    };
+    !policy.refs.is_empty() && policy.refs.iter().all(agree)
+}
+
 /// Strict mode: this reference must be fresh and within `max_bps` of `current`, so one
 /// reference that agrees with a false price can't hide another that disagrees.
 #[cfg(feature = "worst-price")]
@@ -629,7 +654,9 @@ fn forward(
 
     #[cfg(feature = "worst-price")]
     let fills_only = loan.is_none()
-        && requests.iter().any(|r| [FILL_LIQUIDATION, FILL_BAD_DEBT].contains(&r.request_type))
+        && requests
+            .iter()
+            .any(|r| [FILL_LIQUIDATION, FILL_BAD_DEBT].contains(&r.request_type))
         && requests.iter().all(|r| {
             BRINGS.contains(&r.request_type)
                 || [FILL_LIQUIDATION, FILL_BAD_DEBT].contains(&r.request_type)
@@ -642,10 +669,14 @@ fn forward(
             continue;
         }
         let verdict = judge(e, &c.address, &oracle, &asset);
-        // A fill alone is not stopped by an abnormal price: in a crash the true price looks
-        // abnormal too. The debt it takes over must still be covered at the worst prices.
+        // In a real crash the true price looks abnormal too. A fill alone then goes on if
+        // every second source confirms the price. What it takes over must still be covered
+        // at the worst prices.
         #[cfg(feature = "worst-price")]
-        let verdict = if fills_only { Ok(()) } else { verdict };
+        let verdict = match verdict {
+            Err(Why::Abnormal) if fills_only && confirmed(e, &c.address, &asset) => Ok(()),
+            v => v,
+        };
         #[cfg(feature = "worst-price")]
         let verdict = verdict.and_then(|()| {
             let range = price_range(e, &c.address, &asset).ok_or(Why::CannotJudge)?;

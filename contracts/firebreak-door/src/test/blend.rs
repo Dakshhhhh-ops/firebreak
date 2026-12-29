@@ -299,7 +299,7 @@ fn a_liquidator_who_keeps_the_debt_needs_the_door() {
 /// USDC, which counts as 600 / 90% = 667 dollars, against 1,000 USTRY, which now
 /// count as 1,000 x 0.80 x 75% = 600.
 #[test]
-fn in_a_crash_liquidators_work_while_the_door_refuses() {
+fn in_a_crash_a_liquidator_who_keeps_the_debt_gets_through() {
     let t = setup();
     let w = &t.w;
     let (usdc, ustry) = (&w.usdc, &w.ustry);
@@ -313,21 +313,19 @@ fn in_a_crash_liquidators_work_while_the_door_refuses() {
         .new_auction(&0, &t.user.address, &debt, &collateral, &60);
     t.rounds(3, low, low); // the lot grows; after 15 minutes it is worth filling
 
+    // The true price looks abnormal, but a liquidator who keeps the debt gets through:
+    // what they take over is still covered at the worst of the last prices.
     let fill = (FILL_LIQUIDATION, &t.user.address, 100);
-    let no = refused(ustry, Why::Abnormal);
-    assert_eq!(t.through(&t.spare, &[fill]), no);
     assert_eq!(t.direct(&t.spare, &[fill]), Err(Some(MIN_COLLATERAL)));
-    let money = |token| TokenClient::new(&w.e, token).balance(&t.spare.address);
-    let (paid, got) = (money(usdc), money(ustry));
-    let whole = [
-        fill,
-        (REPAY, usdc, 400),
-        (WITHDRAW_COLLATERAL, ustry, 1_000),
-    ];
-    t.direct(&t.spare, &whole).unwrap();
-    let (paid, got) = ((paid - money(usdc)) / UNIT, (money(ustry) - got) / UNIT);
-    std::println!("{paid} USDC paid for {got} USTRY at 0.80");
-    assert!(paid == 360 && got * 80 / 100 > paid);
+    assert_eq!(t.through(&t.spare, &[fill]), DONE);
+    let p = t.pool.get_positions(&t.spare.address);
+    assert!(!p.liabilities.is_empty() && p.collateral.len() >= 2);
+    assert_eq!(t.min(), CLOSED);
+    // Debt alongside the fill still needs a normal price.
+    assert_eq!(
+        t.through(&t.spare, &[(BORROW, usdc, 1)]),
+        refused(ustry, Why::Abnormal)
+    );
 
     // Whoever wants more debt waits until the new price is the normal one.
     let mut rounds = 4;
