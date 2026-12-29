@@ -1,6 +1,5 @@
 //! The rule and its second program (program.rs) side by side: random questions that sit on the
-//! edges of every limit, and then the edges that chance rarely meets. The same comparison with
-//! random bytes, for much longer: contracts/firebreak-core/fuzz.
+//! edges of every limit, and then the edges that chance rarely meets.
 
 use super::program::{is_over, says};
 use super::*;

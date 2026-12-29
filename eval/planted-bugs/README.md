@@ -41,13 +41,6 @@ The JavaScript rows are not counted yet.
 
 The two locks are the same file built in two ways, so most of their mistakes are the same ones. These counts are also apart from the mistakes that we planted **by hand** ([`scripts/mutants`](../../scripts/mutants), [the list](../../scripts/mutants/README.md)). Those were chosen because of the harm they would do. Don't add the two up.
 
-## Lines and branches that the tests reach
-
-**Not measured for this count.** [cargo-llvm-cov](https://github.com/taiki-e/cargo-llvm-cov) can measure it. A line that runs isn't a line that is checked, so it would say less than the table above.
-
-<!-- coverage:start -->
-<!-- coverage:end -->
-
 ## Do it again
 
 ```

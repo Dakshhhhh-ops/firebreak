@@ -212,23 +212,6 @@ function tables(targets: ReturnType<typeof addUp>['targets']): string {
   return `${table(['door-worst-price', 'door', 'switch', 'core', 'policy', 'guardian'])}\n${table(['js-sdk', 'js-adapter', 'js-web'])}${same.length ? `\nThe changes counted as "same", with the reason and the proof:\n\n${same.join('')}` : ''}`;
 }
 
-/** What the tests reach, from the files that coverage.ts wrote. */
-function coverageTable(wrong: string[]): string {
-  const dir = join(folder, 'coverage'), rows: string[] = [];
-  if (!existsSync(dir)) return '';
-  for (const name of Object.keys(NAMES)) {
-    if (!existsSync(join(dir, `${name}.json`))) continue;
-    const { files } = JSON.parse(readFileSync(join(dir, `${name}.json`), 'utf8'));
-    for (const f of files) if (sha256(f.file) !== f.sha256) wrong.push(`coverage of ${name}: ${f.file} has changed since`);
-    const of = (kind: 'lines' | 'branches') => {
-      const [all, reached] = ['all', 'reached'].map((k) => files.reduce((n: number, f: any) => n + f[kind][k], 0));
-      return all ? `${reached} of ${all} (${(Math.floor((reached / all) * 10_000) / 100).toFixed(2)}%)` : 'none';
-    };
-    rows.push(`| ${NAMES[name]} | ${of('lines')} | ${of('branches')} |\n`);
-  }
-  return `| | Lines that a test runs | Branches |\n|---|---|---|\n${rows.join('')}`;
-}
-
 if (import.meta.main) {
   const [command, ...args] = process.argv.slice(2);
   if (command === 'parts') {
@@ -282,8 +265,7 @@ if (import.meta.main) {
       if (!testsNow.get(pack)!.includes(`fn ${l.test.split('::').at(-1)}(`)) wrong.push(`${l.target}: the test is gone that noticed ${l.mistake}: ${l.test}`);
     }
     const results = `${JSON.stringify(targets, null, 1)}\n`;
-    const readme = read('README.md').replace(/(<!-- table:start -->\n)[^]*?(<!-- table:end -->)/, (_, a, b) => a + tables(targets) + b)
-      .replace(/(<!-- coverage:start -->\n)[^]*?(<!-- coverage:end -->)/, (_, a, b) => a + coverageTable(wrong) + b);
+    const readme = read('README.md').replace(/(<!-- table:start -->\n)[^]*?(<!-- table:end -->)/, (_, a, b) => a + tables(targets) + b);
     if (command === 'table') {
       writeFileSync(join(folder, 'results.json'), results);
       writeFileSync(join(folder, 'README.md'), readme);
