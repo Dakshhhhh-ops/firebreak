@@ -10,7 +10,7 @@ import { finish, going } from "../lib/done";
 import { asPair, HELD, NINE, type Lock, type Pair, sides, worstStory } from "../lib/door";
 import { dateTime, xlm } from "../lib/format";
 import { sleep } from "../lib/helpers";
-import { KEYS, type Lie, moneyEarly, rob, type Run } from "../lib/rob";
+import { five, KEYS, type Lie, moneyEarly, rob, type Run, type Shot, SHOTS, type ShotName } from "../lib/rob";
 import { linkTo, stopsOn } from "../lib/tour";
 import { ContractLink, Tx } from "../ui";
 import { Dial, type Told } from "./Dial";
@@ -58,6 +58,9 @@ interface Visit {
   tries: Try[];
   playing?: boolean;
   played?: End[];
+  /** The button "Five bad calls": running, and what each call came to. */
+  firing?: boolean;
+  shots?: Partial<Record<ShotName, Shot | "asking">>;
 }
 /** Outlives the page: whoever looks elsewhere in the middle of a run finds it here again, and the score too. Gone on reload. */
 let visit: Visit = { lie: "all", run: null, since: 0, tries: [] };
@@ -74,7 +77,7 @@ const subscribe = (f: () => void) => {
   };
 };
 const running = ({ run }: Visit) => !!run && run.stage !== "over",
-  isBusy = (v: Visit) => !!v.playing || running(v);
+  isBusy = (v: Visit) => !!v.playing || !!v.firing || running(v);
 
 async function press(d: Pair, limit?: number) {
   if (running(visit)) return;
@@ -108,14 +111,14 @@ async function press(d: Pair, limit?: number) {
 const READ = 8_000;
 /** Milliseconds after which each of its two lies is over, with or without an answer. So the last box is there after 188 seconds at most. */
 const EACH = 90_000;
-/** The lie that the lock refuses, with an honest loan after it, and then the one that beats it. The second one runs whatever came of the first, and the box at the end says what each came to. */
-export async function playAll(first = pair, second = always, wait = READ) {
-  if (!first || !second || isBusy(visit)) return;
+/** First the lie that beats the lock, then the one that it refuses, with an honest loan after it, so that the run ends on the refusal. The second one runs whatever came of the first, and the box at the end says what each came to. */
+export async function playAll(sudden = pair, along = always, wait = READ) {
+  if (!sudden || !along || isBusy(visit)) return;
   const played: End[] = [];
   set({ playing: true, played: undefined });
   for (const [d, lie] of [
-    [first, "all"],
-    [second, "always"],
+    [along, "always"],
+    [sudden, "all"],
   ] as const) {
     if (played.length) await sleep(wait);
     set({ lie, run: null });
@@ -249,12 +252,12 @@ export function Rob({ arg = "" }: { arg?: string }) {
               )}
               <span className="muted">
                 {v.playing
-                  ? `Playing ${lie === "all" ? "1 of 2: a sudden lie. Then the lie that beats our lock" : "2 of 2: the lie that beats our lock"}.`
+                  ? `Playing ${lie === "always" ? "1 of 2: the lie that beats our lock. Then a sudden lie" : "2 of 2: a sudden lie"}.`
                   : "One press, about 30 seconds. All of it, normally about a minute, at most about three."}
               </span>
             </div>
             <div ref={stage}>
-              {v.played && !busy && lie === "always" && run && <Played tries={v.played} again={() => void playAll()} />}
+              {v.played && !busy && lie === "all" && run && <Played tries={v.played} again={() => void playAll()} />}
               <Scene d={d} lie={lie} run={run} />
             </div>
             {run && !busy && (
@@ -277,6 +280,7 @@ export function Rob({ arg = "" }: { arg?: string }) {
           <Scene d={d} lie={lie} run={old.run} />
         </section>
       )}
+      {pair && <Five busy={busy} shots={v.shots} />}
       <Robot />
       <Score tries={v.tries} />
       <WallOfThieves
@@ -290,11 +294,89 @@ export function Rob({ arg = "" }: { arg?: string }) {
   );
 }
 
-/** From the table in docs/WORST-PRICE.md: every source has shown 100 times the price for 95 minutes. PlayAll.test.tsx compares them. */
-export const CEILING = { without: "$6,749", with: "$499" };
-/** The end of "Play it all for me": both results in one line, and where to go from there. */
+/** Fires the bad calls of `five` at the current lock, and leaves each answer on the page. */
+export async function fireAll(d = pair) {
+  if (!d || isBusy(visit)) return;
+  set({ firing: true, shots: {} });
+  await five(d, (name, shot) => set({ shots: { ...visit.shots, [name]: shot } }));
+  set({ firing: false });
+}
+export const SHOT_NAMES: Record<ShotName, string> = {
+  one: "A fake price: one source says 101 times the true price",
+  all: "A jump: both sources jump to 101 times the price in the same moment",
+  owner: "An owner-only call from a stranger: hand the pool back to me",
+  pull: "Take collateral out at a false price: 90% of it, while the pool's source lies",
+};
+/** One button, a throwaway key from Stellar's faucet, and the bad calls at the deployed lock. Each answer links to its transaction. */
+export function Five({ busy, shots }: { busy: boolean; shots?: Visit["shots"] }) {
+  return (
+    <section className="play" aria-labelledby="five">
+      <h2 id="five">Five bad calls at the lock</h2>
+      <p>
+        One press makes a throwaway key with Stellar's faucet and sends four bad calls to the current lock on the test
+        network. No wallet. About two minutes.
+      </p>
+      <div className="actions">
+        <button aria-disabled={busy} onClick={() => void fireAll()}>
+          {shots && !busy ? "Send them again" : busy && shots ? "Sending…" : "Send the bad calls"}
+        </button>
+      </div>
+      <ol className="moves">
+        {SHOTS.map((name) => {
+          const shot = shots?.[name];
+          return (
+            <li key={name} className={shot && shot !== "asking" ? "done" : undefined}>
+              <span>
+                {SHOT_NAMES[name]}:{" "}
+                {!shot ? (
+                  <span className="muted">not sent yet</span>
+                ) : shot === "asking" ? (
+                  <span className="muted now">sending…</span>
+                ) : (
+                  <>
+                    <strong className={shot.refused ? "good" : "bad"}>
+                      {shot.refused
+                        ? "refused"
+                        : shot.answer === "Lent" || shot.answer === "Taken out"
+                          ? "it went through"
+                          : "no clear answer"}
+                    </strong>{" "}
+                    <span className="muted">({shot.answer})</span>
+                    {shot.hash && (
+                      <>
+                        {" "}
+                        <Tx hash={shot.hash} />
+                      </>
+                    )}
+                  </>
+                )}
+              </span>
+            </li>
+          );
+        })}
+        <li>
+          <span>
+            A stale price: <strong>not sent from here.</strong>{" "}
+            <span className="muted">
+              Our two test sources stamp every price with the time it is written, and visitors write them often, so this
+              page can't make an old one without stopping the sources for everybody. The contract's own test refuses it:{" "}
+              <a href="https://github.com/Dakshhhhh-ops/firebreak/blob/main/contracts/firebreak-door/src/test/prices.rs">
+                missing_stale_or_too_little_history_is_refused
+              </a>
+              .
+            </span>
+          </span>
+        </li>
+      </ol>
+    </section>
+  );
+}
+
+/** The end of "Play it all for me": the sudden lie, which it ends on, then one line on the lie that beats the lock, and where to go from there. */
 export function Played({ tries, again }: { tries: End[]; again?: () => void }) {
-  const ours = tries.map((t) => t.got.new),
+  const of = (lie: Lie) => tries.find((t) => t.lie === lie)?.got ?? {},
+    ours = (["all", "always"] as const).map((l) => of(l).new),
+    open = of("all").present,
     unclear = tries.some((t) => t.got.new === undefined || t.got.present === undefined);
   const [sudden, always] = ours.map((got) =>
       got === undefined
@@ -308,22 +390,19 @@ export function Played({ tries, again }: { tries: End[]; again?: () => void }) {
   return (
     <div className="answer-box">
       <p>
-        <strong>Your two lies.</strong> When both sources suddenly lied, {sudden}. When they had lied all along,{" "}
-        {always}.{beaten && " That lie beats our lock."}
+        <strong>Your sudden lie.</strong> {open ? `The pool without a lock paid you ${dollars(open)}, and ` : ""}
+        {open ? sudden : sudden[0].toUpperCase() + sudden.slice(1)}
+        {ours[0] === 0 && ": $0 stolen"}.
+      </p>
+      <p className="muted">
+        Before it, when both sources had lied all along, {always}.{beaten && " That lie beats our lock."}{" "}
+        <a href="#/limits">What gets through</a>
       </p>
       {unclear && (
         <p>
           {ours.includes(undefined) ? "" : "The pool without a lock gave no clear answer. "}The test network didn't
           answer in time, or another visitor got in the way.{" "}
           {again && <button onClick={again}>Play it all again</button>}
-        </p>
-      )}
-      {beaten && (
-        <p>
-          What is left then is the limit on what may leave in an hour.{" "}
-          <strong>In an earlier test of ours, not in this run,</strong> a lie like that got {CEILING.without} for
-          security worth $100, and {CEILING.with} with a limit of $500 an hour. Over many hours that adds up.{" "}
-          <a href="https://github.com/Dakshhhhh-ops/firebreak/blob/main/docs/WORST-PRICE.md#what-it-stops">The test</a>
         </p>
       )}
       <a className="button" href={linkTo(next)}>

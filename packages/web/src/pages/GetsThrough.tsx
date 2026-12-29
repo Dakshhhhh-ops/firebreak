@@ -452,8 +452,9 @@ export const GetsThrough = () => (
         moment.
       </p>
       <p>
-        <strong>Not in the table:</strong> the lock does nothing for liquidations. A liquidation is the forced sale of
-        somebody's security when their debt looks too large.
+        <strong>Not in the table:</strong> liquidations. A liquidation is the forced sale of somebody's security when
+        their debt looks too large. Liquidators who fill and repay in one request go through. Liquidators who keep the
+        debt wait until the price settles, at most about 50 minutes.
       </p>
     </section>
     <Section id="words" title="What the words mean">

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import censusJson from "../generated/census.json";
 import deploymentJson from "../generated/deployment.json";
 import doorJson from "../generated/door.json";
@@ -99,6 +99,14 @@ export function Proof() {
     if (list === all) finish("proof", `You checked ${all.length} of our claims. ${confirmed} confirmed.`);
     setBusy(false);
   };
+  // The check starts on its own as the page opens; a ref, so that React's double start in development asks once.
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    void run(all);
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- once, when the page opens
+  }, []);
   const count = (s: keyof typeof WORD) => all.filter((c) => state(results[c.id]) === s).length;
   const done = all.length - count("none") - count("checking");
   return (
@@ -108,8 +116,8 @@ export function Proof() {
           <p className="kicker">Proof · Network receipts</p>
           <h1>Don't take our word for it</h1>
           <p className="lede">
-            Press the button and your own browser asks Stellar's public servers about each claim, now. Nothing goes
-            through a server of ours.
+            As this page opens, your own browser asks Stellar's public servers about each claim. Press the button to ask
+            again. Nothing goes through a server of ours.
           </p>
           <div>
             <button className="primary" disabled={busy} onClick={() => void run(all)}>

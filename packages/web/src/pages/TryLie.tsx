@@ -1,25 +1,45 @@
 // The visitor drags the newest price up. The same arithmetic as in the contracts says what two pools would lend.
 import { type CSSProperties, type PointerEvent, useRef, useState } from "react";
 import settingsJson from "../generated/poolsettings.json";
+import savedJson from "../generated/robruns.json";
 import visitorsJson from "../generated/visitors.json";
 import { largest, lockLends, poolLends, type Settings } from "../lib/loan";
 
 const settings = settingsJson as unknown as Settings | null,
-  visitors = visitorsJson as { collateral: string; prices: { normal: number } } | null;
+  visitors = visitorsJson as {
+    collateral: string;
+    prices: { normal: number; bad: number };
+    loans: { amount: string; usd: number }[];
+  } | null,
+  /** The run of "Try to steal" with a sudden lie on both sources, saved from the test network. */
+  saved = (savedJson as { all?: { run: { loans?: Record<"present" | "new", { hash: string; got: number }> } } } | null)
+    ?.all?.run.loans;
 const UNIT = 1e14,
-  TOP = 100,
   ROUNDS = 20;
-/** Where it starts: enough to see what a lie does, with room to pull it up. */
-const START = 20;
+/** The top is the false price of the button "Try to steal", so that both show the same loan. */
+const TOP = visitors ? Math.round(visitors.prices.bad / visitors.prices.normal) : 100;
+/** Where it starts: at the button's lie, so that the first figures seen are those of the run on the test network. */
+const START = TOP;
+/** XLM of a saved loan in dollars, at the price the button's loan was sized with. */
+const paid = (xlm: number) => (xlm * visitors!.loans[0].usd * 1e7) / Number(visitors!.loans[0].amount);
 const cents = (n: number) => `$${n.toFixed(n ? 2 : 0)}`;
 
-/** What both pools lend on the same collateral when its newest price, or each of the last 20, is `times` the true one. In dollars. */
-export function attack(s: Settings, collateral: bigint, normal: number, times: number, lasted: boolean) {
+/** What both pools lend on the same collateral when its newest price, or each of the last 20, is `times` the true one (or `price`). In dollars. `ask`: the thief asks for at most this loan. */
+export function attack(
+  s: Settings,
+  collateral: bigint,
+  normal: number,
+  times: number,
+  lasted: boolean,
+  ask?: bigint,
+  price?: number,
+) {
   const truth = BigInt(Math.round(normal * UNIT)),
-    lie = truth * BigInt(times),
+    lie = price === undefined ? truth * BigInt(times) : BigInt(Math.round(price * UNIT)),
     prices = Array.from({ length: ROUNDS }, (_, i) => (i === 0 || lasted ? lie : truth));
   const usd = (loan: bigint) => (Number(loan) / 1e7) * (Number(s.reserves.token_xlm.price) / UNIT);
-  const wanted = largest((n) => poolLends(s, collateral, n, prices)),
+  const most = largest((n) => poolLends(s, collateral, n, prices)),
+    wanted = ask !== undefined && ask < most ? ask : most,
     honest = largest((n) => poolLends(s, collateral, n, [truth]));
   return {
     claim: Number(lie) / UNIT,
@@ -37,16 +57,25 @@ interface Start {
 export const TryLie = (start: Start) =>
   settings &&
   visitors && (
-    <Instrument {...start} s={settings} collateral={BigInt(visitors.collateral)} normal={visitors.prices.normal} />
+    <Instrument
+      {...start}
+      s={settings}
+      collateral={BigInt(visitors.collateral)}
+      normal={visitors.prices.normal}
+      bad={visitors.prices.bad}
+      ask={BigInt(visitors.loans[0].amount)}
+    />
   );
 
 function Instrument({
   s,
   collateral,
   normal,
+  bad,
+  ask,
   times: start = START,
   lasting = false,
-}: Start & { s: Settings; collateral: bigint; normal: number }) {
+}: Start & { s: Settings; collateral: bigint; normal: number; bad: number; ask: bigint }) {
   const [times, setTimes] = useState(start),
     [lasted, setLasted] = useState(lasting),
     [pulled, setPulled] = useState(false);
@@ -64,14 +93,22 @@ function Instrument({
   const follow = (e: PointerEvent<HTMLElement>) => {
     if (e.currentTarget.hasPointerCapture(e.pointerId)) pull(e);
   };
-  const { claim, worth, open, locked, honest } = attack(s, collateral, normal, times, lasted),
+  const { claim, worth, open, locked, honest } = attack(
+      s,
+      collateral,
+      normal,
+      times,
+      lasted,
+      ask,
+      times === TOP ? bad : undefined,
+    ),
     lying = times > 1,
     truth = cents(normal);
   const up = (times - 1) / (TOP - 1),
     at = (i: number) => (i === ROUNDS - 1 || lasted ? up : 0);
   const line = Array.from({ length: ROUNDS }, (_, i) => `${i ? "L" : "M"}${i} ${1 - at(i)}`).join("");
   const got = lying ? "stolen" : "lent, an honest loan",
-    rate = lying ? `${times} times the true price` : "the true price";
+    rate = lying ? `${times === TOP ? "about " : ""}${times} times the true price` : "the true price";
   return (
     <section className="lie" aria-labelledby="lie">
       <h2 id="lie">
@@ -172,8 +209,23 @@ function Instrument({
         The lie has lasted 95 minutes
       </label>
       <p className="fine">
-        You leave tokens worth {cents(worth)}, and both price sources repeat your lie. Calculated in your browser with
-        the lock's own rule. The button does it for real, on the test network.
+        You leave tokens worth {cents(worth)}, both price sources repeat your lie, and you ask for up to{" "}
+        {cents(visitors!.loans[0].usd)}, the loan of the button "Try to steal". Calculated in your browser with the
+        lock's own rule. The button does it for real, on the test network.
+        {saved && (
+          <>
+            {" "}
+            At the top, our saved run there got the same:{" "}
+            <a href={`https://stellar.expert/explorer/testnet/tx/${saved.present.hash}`}>
+              {cents(paid(saved.present.got))} without a lock
+            </a>
+            ,{" "}
+            <a href={`https://stellar.expert/explorer/testnet/tx/${saved.new.hash}`}>
+              {cents(paid(saved.new.got))} with ours
+            </a>
+            .
+          </>
+        )}
       </p>
     </section>
   );

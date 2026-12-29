@@ -193,10 +193,11 @@ test("after both lies: both results, and one way on", () => {
       ]}
     />,
   ).replace(/<!-- -->/g, "");
+  expect(html).toContain("The pool without a lock paid you $98.57, and our lock refused: $0 stolen.");
   expect(html).toContain(
-    "When both sources suddenly lied, our lock refused. When they had lied all along, our lock paid you $98.57. That lie beats our lock.",
+    "Before it, when both sources had lied all along, our lock paid you $98.57. That lie beats our lock.",
   );
-  expect(html.match(/href="#[^"]+"/g)).toEqual(['href="#/proof"']);
+  expect(html.match(/href="#[^"]+"/g)).toEqual(['href="#/limits"', 'href="#/proof"']);
 });
 
 test("a slow faucet changes the text", () => {

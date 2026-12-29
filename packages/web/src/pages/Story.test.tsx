@@ -27,7 +27,7 @@ test("the start page is about the present lock: what it is, its buttons, what is
   const order = [
     "How does it work?",
     "minimum-collateral setting to open and close it",
-    "It can't freeze a pool: repaying and liquidations go on, also at a false price.",
+    "It can't freeze a pool: repaying goes on, also at a false price. Liquidators who fill and repay in one request go through.",
     "Against the 19 prices before it",
     "Who needs it?",
     "Whoever writes a contract that pays out by a price.",
@@ -56,7 +56,9 @@ test("the start page is about the present lock: what it is, its buttons, what is
   expect(order).toEqual([...order].sort((a, b) => a - b));
   expect(order[0]).toBeGreaterThan(0);
   for (const x of ["earlier", "archive", "door"]) expect(html).toContain(`href="#/${x}"`);
-  expect(text).not.toMatch(/old lock|new lock|first version|emergency stop|\bdoor\b|switch|guardian|policy|memory feed|census|candidate/i);
+  expect(text).not.toMatch(
+    /old lock|new lock|first version|emergency stop|\bdoor\b|switch|guardian|policy|memory feed|census|candidate/i,
+  );
   const stop = plain(renderToStaticMarkup(<Stop arg="" />));
   for (const x of [
     "The emergency stop, for pools that want no lock",

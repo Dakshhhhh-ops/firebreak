@@ -1,4 +1,6 @@
 // The big numbers at the top of the start page and of the lock's page. The attacks come from the public log, whose table is on the lock's page.
+import savedJson from "../generated/robruns.json";
+import visitorsJson from "../generated/visitors.json";
 import worstJson from "../generated/worst.json";
 import { type Tally, useTally } from "../lib/attacklog";
 import { HELD, worstStory } from "../lib/door";
@@ -13,9 +15,27 @@ const paid = ({ lock: c }: Tally, r = live): Fact => ({
   tone: c.paid ? "bad" : "good",
 });
 
+/** The start page shows the run of the button "Try to steal" in place of the unit test's "$6,749 → $67", so that the slider, the button and this row show one figure for one lie. */
+export function onChain(saved: unknown, visitors: unknown): Row | null {
+  const loans = (
+      saved as { all?: { run: { loans?: Record<"present" | "new", { hash: string; got: number }> } } } | null
+    )?.all?.run.loans,
+    loan = (visitors as { loans?: { amount: string; usd: number }[] } | null)?.loans?.[0];
+  if (!loans?.present || !loans.new || !loan) return null;
+  const usd = (xlm: number) => (xlm * loan.usd * 1e7) / Number(loan.amount),
+    cents = (n: number) => `$${n.toFixed(n ? 2 : 0)}`;
+  return {
+    number: `${cents(usd(loans.present.got))} → ${cents(usd(loans.new.got))}`,
+    words: "lent on a sudden lie, without and with our lock",
+    beside: "the same request to two test pools, saved from Stellar's test network",
+    proof: `https://stellar.expert/explorer/testnet/tx/${loans.new.hash}`,
+  };
+}
+const mine = onChain(savedJson, visitorsJson);
 export function StartNumbers() {
   const { s, offline, read } = useTally(live.proof);
-  return <NumberRow all={rows} s={s} offline={offline} now={Date.now()} hidden={!read} />;
+  const all = mine ? rows.map((r) => (r.number?.includes("→") ? mine : r)) : rows;
+  return <NumberRow all={all} s={s} offline={offline} now={Date.now()} hidden={!read} />;
 }
 
 export function NumberRow({

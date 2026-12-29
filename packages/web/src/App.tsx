@@ -133,7 +133,7 @@ const pages: Record<string, { name: string; title: string; experiment?: true; Pa
   };
 const stops = stopsOn(Object.keys(pages)),
   more = moreOn(Object.keys(pages));
-/** The menu. Every other page is on the page "Archive". */
+/** The menu. Every other page, the older ones too, is on the page "Archive", which the menu calls "More". */
 const NAV = ["run", "price", "proof", "limits", "archive"];
 /** What belongs to our first try, the emergency stop. The page "Earlier versions" links to it. */
 const OLDER = ["stop", "live", "replay", "policy", "evidence"];
@@ -221,7 +221,7 @@ export function App() {
   }, [key, title]);
   const link = (k: string) => (
     <a key={k} href={`#/${k}`} aria-current={k === key ? "page" : undefined} onClick={() => setMenu(false)}>
-      {pages[k].name}
+      {k === "archive" ? "More" : pages[k].name}
     </a>
   );
   return (
