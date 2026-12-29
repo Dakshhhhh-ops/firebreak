@@ -249,6 +249,7 @@ test("without data the page explains the door and shows no result", async () => 
   vi.doMock("../generated/switch.json", () => ({ default: null }));
   vi.doMock("../generated/visitors.json", () => ({ default: null }));
   vi.doMock("../generated/worst.json", () => ({ default: null }));
+  vi.doMock("../generated/v3.json", () => ({ default: null }));
   vi.resetModules();
   const { Door } = await import("./Door"),
     h = renderToStaticMarkup(<Door arg="" />);

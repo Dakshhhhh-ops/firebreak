@@ -159,8 +159,9 @@ export function Story() {
           <p>
             What is new: the lock uses the pool's own minimum-collateral setting to open and close it. So a running pool
             gets a price check it was never built for, and Blend's code stays as it is. It can't freeze a pool: repaying
-            goes on, also at a false price. Liquidators who fill and repay in one request go through. Liquidators who
-            keep the debt wait until the price settles. <a href="#/door">Every step</a>
+            goes on, also at a false price. Liquidators who fill and repay in one request go through. A liquidator who
+            keeps the debt goes through in a real crash, when every second source agrees, and only if the debt is still
+            covered at the worst recent prices. <a href="#/door">Every step</a>
           </p>
           <div className="one-tx">
             <p className="tour-tag">One transaction</p>

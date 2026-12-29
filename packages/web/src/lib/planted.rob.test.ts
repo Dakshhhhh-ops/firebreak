@@ -144,7 +144,7 @@ test("each answer that is no proof has its own words", async () => {
   expect(await both(refused(6))).toBe(`${no}the part that judges prices didn't answer.`);
   // Only the current lock's answer is no proof.
   expect(await said((c) => (c === "Q" ? failed(2, "Q") : refused(2)))).toMatch(
-    /^The pool with the current lock did not lend, but/,
+    /^The pool with the 28 December lock did not lend, but/,
   );
   // The big loans were refused as they should be, and the honest ones as well.
   expect(await said(() => refused(2))).toBe(
@@ -298,7 +298,7 @@ test("the left pool is the open one if there is one, and else the one with the e
     c = pair.contracts;
   expect(sides(pair)).toEqual({
     present: { name: "Pool with our earlier lock", pool: c.present_pool.id, ask: c.present_lock.id },
-    new: { name: "Pool with the current lock", pool: c.new_pool.id, ask: c.new_lock.id },
+    new: { name: "Pool with the 28 December lock", pool: c.new_pool.id, ask: c.new_lock.id },
   });
   const open = { ...pair, contracts: { ...c, open_pool: { id: C(9) } } };
   expect(sides(open)).toEqual({

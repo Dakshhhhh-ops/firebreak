@@ -2,7 +2,7 @@ import { type ReactNode, useEffect } from "react";
 import doorJson from "../generated/door.json";
 import story from "../generated/story.json";
 import switchJson from "../generated/switch.json";
-import worstJson from "../generated/worst.json";
+import v3Json from "../generated/v3.json";
 import { useAttackLog, withDoor, without } from "../lib/attacklog";
 import {
   asDoor,
@@ -27,7 +27,7 @@ import { RealLoans } from "./RealLoans";
 
 const REPO = "https://github.com/Dakshhhhh-ops/firebreak";
 const door = asDoor(doorJson),
-  worst = worstStory(worstJson);
+  worst = worstStory(v3Json);
 const WITHOUT = "Without Firebreak",
   WITH = "With Firebreak";
 
@@ -377,11 +377,11 @@ function Limits({ loss }: { loss?: Step }) {
     ],
     [
       "A liquidation that fills and repays at once gets through.",
-      "When a borrower's security looks too small, others may buy it at a discount. Liquidators who fill and repay in one request go through. Liquidators who keep the debt wait until the price settles.",
+      "When a borrower's security looks too small, others may buy it at a discount. Liquidators who fill and repay in one request go through. A liquidator who keeps the debt goes through in a real crash, when every second source agrees, and only if the debt is still covered at the worst recent prices. A pushed price that one source contradicts is still refused.",
     ],
     [
       "After a real jump, people have to wait.",
-      "Nobody in debt can borrow more or take security out until the new price counts as normal, about 50 minutes here. And the current lock counts at the worst of the last 20 prices, so people can borrow less until the jump is no longer among them.",
+      "Nobody in debt can borrow more or take security out until the new price counts as normal, about 50 minutes here. A liquidator who only fills goes on. And the current lock counts at the worst of the last 20 prices, so people can borrow less until the jump is no longer among them.",
     ],
     [
       "Somebody can block new loans for one to two hours.",

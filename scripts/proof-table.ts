@@ -95,15 +95,18 @@ function attackBlocks(d: DoorRecord): { picture: string[]; loans: string[] } {
   return { picture: [picture], loans };
 }
 
-/** The attack with every price source false, at the lock without and with its second check. Refuses a record that ended in another way than README.md and JUDGE.md say. */
-function worstPair() {
-  const h = worst.headline;
-  if (h?.min_history !== HISTORY || !h.paid.ok || h.refused.ok || h.refused.error !== 'contract #8' || !h.honest.ok) throw new Error('testnet-worst-price.json: its headline pair ended in another way than README.md says');
-  if (h.paid.ledger !== h.refused.ledger) throw new Error('testnet-worst-price.json: README.md says that both requests came in the same second, and their ledgers differ');
-  const url = (t: TxEntry) => `${EXPLORER}/tx/${t.hash}`, worth = (price: number) => `$${(Number(worst.collateral) / 1e7 * price).toFixed(2)}`, at = new Date(h.refused.closed_at).toISOString();
+/** Lock v3 and, at an equal pool in the same seconds, the lock that only compares its two sources: deployments/testnet-lock-v3.json. Refuses a record that ended in another way than README.md and JUDGE.md say. */
+const v3 = json('deployments/testnet-lock-v3.json') as WorstRecord & { story: { steps: { pool: string; step: string; answer: string; tx: TxEntry }[] } };
+function v3Pair() {
+  const steps = v3.story.steps, at = (pool: string, start: string) => steps.find((s) => s.pool === pool && s.step.startsWith(start))!;
+  const paid = at('present', 'THE ATTACK'), refused = at('new', 'THE ATTACK'), out = at('present', 'A borrower in debt'), kept = at('new', 'A borrower in debt'), honest = at('new', 'The same wallet in the same false minutes'), loss = at('new', 'A LOSS'), ceiling = at('new', 'The same loan once more');
+  if (v3.story.min_history !== HISTORY || paid.answer !== 'Done' || refused.answer !== 'contract #8' || out.answer !== 'Done' || kept.answer !== 'contract #8' || honest.answer !== 'Done' || loss.answer !== 'Done' || ceiling.answer !== 'contract #2') throw new Error('testnet-lock-v3.json: its story ended in another way than README.md says');
+  if (paid.tx.ledger !== refused.tx.ledger || out.tx.ledger !== kept.tx.ledger) throw new Error('testnet-lock-v3.json: README.md says that both requests came in the same second, and their ledgers differ');
+  if (createHash('sha256').update(readFileSync('deployments/wasm/firebreak_door_v3.wasm')).digest('hex') !== v3.contracts.new_lock.wasm_sha256) throw new Error('testnet-lock-v3.json: its lock is not deployments/wasm/firebreak_door_v3.wasm');
+  const url = (s: { tx: TxEntry }) => `${EXPLORER}/tx/${s.tx.hash}`, worth = (price: number) => `$${(Number(v3.collateral) / 1e7 * price).toFixed(2)}`, when = new Date(refused.tx.closed_at).toISOString();
   return {
-    paid: url(h.paid), failed: url(h.refused), during: url(h.honest), xlm: (Number(worst.loans[0].amount) / 1e7).toFixed(2), usd: `$${worst.loans[0].usd.toFixed(2)}`, honest: Number(worst.small_loan) / 1e7, later: (Date.parse(h.honest.closed_at) - Date.parse(at)) / 1000,
-    at: `${day(at)}, ${at.slice(11, 19)} UTC`, worth: worth(worst.prices.normal), normal: `$${worst.prices.normal}`, bad: `$${worst.prices.bad}`,
+    paid: url(paid), failed: url(refused), out: url(out), kept: url(kept), during: url(honest), loss: url(loss), ceiling: url(ceiling), xlm: (Number(v3.loans[0].amount) / 1e7).toFixed(2), usd: `$${v3.loans[0].usd.toFixed(2)}`, honest: Number(v3.small_loan) / 1e7, later: (Date.parse(honest.tx.closed_at) - Date.parse(when)) / 1000,
+    at: `${day(when)}, ${when.slice(11, 19)} UTC`, worth: worth(v3.prices.normal), normal: `$${v3.prices.normal}`, bad: `$${v3.prices.bad}`,
   };
 }
 /** What the locks lent in the tests, from docs/WORST-PRICE.md. */
@@ -131,17 +134,20 @@ function study() {
 }
 /** That attack in words: README.md has the two results and how long a lie has to last, JUDGE.md the details. The table comes from docs/WORST-PRICE.md, whose tests fail if the contract answers otherwise. */
 function pairBlock(short: boolean): string[] {
-  const p = worstPair(), t = lieTable(), chosen = `This is the first recorded round after we set both locks to want at least ${HISTORY} of the 19 earlier prices.`;
+  const p = v3Pair(), t = lieTable(), chosen = `Both locks want at least ${HISTORY} of the 19 earlier prices.`;
   if (!short) return [
     `On ${p.at}, two equal test pools got the same request in the same second: ${p.xlm} XLM (${p.usd}) for collateral worth ${p.worth}. Both price sources, which are ours, said ${p.bad} for a token worth ${p.normal}.`, '',
     `- **The pool that only compares its two sources [paid](${p.paid}),** because the two sources agreed.`,
-    `- **The pool with our lock [refused](${p.failed})** with error 8, "not covered".`, '',
+    `- **The pool with our lock [refused](${p.failed}):** the transaction fails with error 8 (NotCovered), so nothing moves.`,
+    `- **A borrower in debt asked both to take collateral out at that price.** The first [let it out](${p.out}), our lock [refused](${p.kept}). A failed transaction here is the lock refusing (error #8); nothing moved.`, '',
     `${p.later} seconds later, while the lie went on, the refused person [got an honest loan](${p.during}) of ${p.honest} XLM from the same lock. ${chosen}`, '', HOLDS,
+    `With every price in the window false, the lock [paid](${p.loss}) too, and then the ceiling [refused](${p.ceiling}) a second wallet.`,
   ];
   return [
     `Two equal test pools got the same request in the same second: ${p.xlm} XLM (${p.usd}) for collateral worth ${p.worth}. Every price source lied. ${chosen}`, '',
     `- **The pool that only compares its two sources [paid](${p.paid}).**`,
-    `- **The pool with our lock [refused](${p.failed}).**`, '',
+    `- **The pool with our lock [refused](${p.failed}).** The transaction fails with error 8 (NotCovered), so nothing moves.`,
+    `- **A borrower in debt asked to take collateral out at that price:** the first [let it out](${p.out}), our lock [refused](${p.kept}). A failed transaction here is the lock refusing (error #8); nothing moved.`, '',
     '| With a complete price history, the lie has lasted | The lock lends on $100 | Comparing two sources alone lends |', '|---|---|---|',
     `| up to 90 minutes | ${t.short}, the honest limit | ${t.old} |`, `| 95 minutes | ${t.full} | ${t.old} |`,
     `| 95 minutes, with a ceiling of $500 an hour | ${t.ceiling} | ${t.old_ceiling} |`,
@@ -352,6 +358,10 @@ function facts(): string[] {
     // The mainnet replay, eval/mainnet-replay/results.json: node eval/mainnet-replay/replay.ts
     'an honest price at 11 of 88,958 rounds (0.012%)',
     'Node 22.18', '15 s', '100 s', '40 more for the install', '2 to 3 minutes', '2 minutes there', '1 s', '2 s once built',
+    // Lock v3's build: gh attestation verify deployments/wasm/firebreak_door_v3.wasm --repo Dakshhhhh-ops/firebreak names this commit, run 52482353253.
+    'firebreak_door_v3.wasm', '7f3cb44', 'v3',
+    // The planted mistakes on the code v3 changed: run 52482386638, eval/planted-bugs/v3/lib.diff.
+    'it planted 23 more: 1 did not compile, and our tests caught all 22', 'v3.diff',
     // The top line of limits says what HOLDS says, in short.
     'a lie that lasts 95 minutes',
     // The crash test in contracts/firebreak-door/src/test/blend.rs, and the wait in docs/DOOR.md.
@@ -412,16 +422,17 @@ function fill(text: string, name: string, lines: string[]): string {
 }
 /** The pair in one line, for the top of README.md and JUDGE.md. */
 const topBlock = () => {
-  const p = worstPair(), lock = (worst.contracts as Record<string, { id: string; wasm_sha256: string }>).new_lock;
-  if (createHash('sha256').update(readFileSync('deployments/wasm/firebreak_door_worst_price.wasm')).digest('hex') !== lock.wasm_sha256) throw new Error('testnet-worst-price.json: its lock is not the current lock in deployments/wasm');
+  const p = v3Pair();
   return [
-    `Every price source lied, at two equal test pools in the same second: the pool that only compares its two sources [paid](${p.paid}), the pool with the lock [refused](${p.failed}).`,
+    `Every price source lied, at two equal test pools in the same second: the pool that only compares its two sources [paid](${p.paid}), the pool with lock v3 [refused](${p.failed}). A borrower in debt asked to take collateral out at the false price: the first [let it out](${p.out}), v3 [refused](${p.kept}). A failed transaction here is the lock refusing (error #8); nothing moved.`,
   ];
 };
 /** Which build is deployed, below the proof in README.md, so the first screen keeps one line of proof. */
 const buildBlock = () => {
-  const lock = (worst.contracts as Record<string, { id: string }>).new_lock;
-  return [`The deployed lock is the current default build: [\`${lock.id}\`](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52399536091), built again byte for byte. The earlier lock still runs its pools and log.`];
+  const lock = v3.contracts.new_lock, before = (worst.contracts as Record<string, { id: string }>).new_lock;
+  return [
+    `The deployed lock is v3, the current default build: [\`${lock.id}\`](${EXPLORER}/contract/${lock.id}), [built again byte for byte](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52482353253) on Linux ([record](deployments/testnet-lock-v3.json)). The 28 December lock [\`${before.id}\`](${EXPLORER}/contract/${before.id}): earlier lock, still running.`,
+  ];
 };
 const readme = read('README.md'), attack = attackBlocks(door), both = (page: string, long: boolean) => fill(fill(page, 'pair', pairBlock(long)), 'top', topBlock());
 const files: Record<string, string> = {

@@ -19,7 +19,7 @@ export const LOCK: Record<Fit["lock"], string> = {
 /** What the lock would check at a pool, and in the same breath what it would not. */
 export const covers = (f: Fit) =>
   f.lock.startsWith("door")
-    ? `${f.checks} It doesn't stop liquidations at a false price. If every price source lies, it held in our test, with a complete price history, until every price had been false for 95 minutes. It can give way sooner when a price has been missing for long, or right after a real, hard price move. Then only its limit per hour is left.`
+    ? `${f.checks} A false price can still start a liquidation. Whoever takes the debt over passes only if every second source agrees and the debt is covered at the worst recent prices. If every price source lies, it held in our test, with a complete price history, until every price had been false for 95 minutes. It can give way sooner when a price has been missing for long, or right after a real, hard price move. Then only its limit per hour is left.`
     : f.checks;
 
 export const list = (names: string[]) => names.join(", ").replace(/, ([^,]*)$/, " and $1");

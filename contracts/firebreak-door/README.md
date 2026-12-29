@@ -6,7 +6,8 @@ A Blend pool that gives this contract its admin role lends only through it, and 
 
 | Build | Is | sha256 of the file |
 |---|---|---|
-| the default | **The current lock.** The tests in [`worst.rs`](src/test/worst.rs) belong to it | `3e0ff529015fca53573815474d3d32b165a6ea1f4dc243ae728419adb7429926` |
+| the default | **The current lock, v3.** The tests in [`worst.rs`](src/test/worst.rs) belong to it. Built on Linux | `5b65c0b38cb6a8053bf00974edab5f1e328bf99f46bbb6b398cb31006fa39142` |
+| the default of 28 December 2026 | Earlier lock, still running | `3e0ff529015fca53573815474d3d32b165a6ea1f4dc243ae728419adb7429926` |
 | `--no-default-features` | The earlier lock, before the [worst-price rule](../../docs/WORST-PRICE.md) | `4da09276caaa09cb7599554218168c3f63124e42116e318f81f9c4a0534442c1` |
 
 ## Where to read
@@ -29,6 +30,8 @@ If the pool runs Blend v2's code and no collateral counts at 100%:
 | After any call, the pool is closed again | `after_any_call_the_door_is_closed` |
 | At a price that doesn't pass, nobody in debt gets anything | `nobody_in_debt_gets_anything_while_a_price_is_too_high`, `nobody_in_debt_gets_anything_while_a_price_is_too_low` |
 | Whoever ends without debt is never refused for a price | `a_request_that_ends_without_debt_is_never_refused` |
+| A liquidator who keeps the debt gets past a price the check calls abnormal only when every second source is fresh and agrees, and the debt is covered at the worst recent prices (v3) | `in_a_crash_a_liquidator_who_keeps_the_debt_gets_through`, `a_fill_is_judged_by_what_it_brings` |
+| Collateral that leaves a debt meets the same price check and worst-price rule as a loan | `collateral_leaves_a_debt_only_at_honest_prices` |
 | Without a second source, nothing passes | `without_a_second_source_nothing_passes` |
 | The pool uses the price that was judged | `the_price_the_pool_uses_must_be_the_judged_one` |
 | In no 60 minutes more leaves than the ceiling | `any_sixty_minutes_stay_under_the_ceiling`, proof `two_clock_hours_never_pass_more_than_the_cap` |
@@ -47,6 +50,8 @@ If the pool runs Blend v2's code and no collateral counts at 100%:
 | With a collateral factor of 100% a false price opens the pool | `collateral_that_counts_in_full_opens_the_pool` |
 | Anybody can use up the ceiling, almost for free | `a_blocker_pays_almost_nothing_and_the_owner_can_end_it` |
 | `install`, `give_back`, `set_rule` and `update_pool` leave no event of the lock. They are only in the transactions | The only event in [`src/lib.rs`](src/lib.rs) is `Refused` |
-| It doesn't see liquidations | `a_liquidator_who_repays_at_once_is_not_held_up` |
+| A liquidator who repays at once goes through at any price, as at every Blend pool | `a_liquidator_who_repays_at_once_is_not_held_up` |
+| If every source lies together, a liquidator who keeps the debt passes the price check; only the worst-price rule and the ceiling stand | `in_a_crash_a_liquidator_who_keeps_the_debt_gets_through` |
+| The strict mode for second sources is off by default: one agreeing second source is enough | `require_all_refs_needs_every_reference_fresh_and_in_agreement` |
 
 [Every limit](../../docs/DOOR.md#limits), [what we tried against it](../../docs/DOOR-ATTACKS.md), [the proofs and their bounds](../../crates/firebreak-proofs/README.md). To test and build the current lock: `make lock`, or its two lines in the [Makefile](../../Makefile).

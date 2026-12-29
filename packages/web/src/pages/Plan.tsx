@@ -692,7 +692,7 @@ function Limits({ kind, climb }: { kind: Kind; climb?: number | null }) {
           <dd>
             A false low price can sell off the loan of an honest person. This test plays new loans only
             {lock
-              ? ". At our lock, liquidators who fill and repay in one request go through; those who keep the debt wait until the price settles"
+              ? ". At our lock, liquidators who fill and repay in one request go through; one who keeps the debt goes through only in a real crash, when every second source agrees, and only if the debt is covered at the worst recent prices"
               : ""}
             .
           </dd>

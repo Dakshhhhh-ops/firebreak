@@ -42,7 +42,7 @@ const SAYS: Record<Lie, Record<Way, string>> = {
     plain: "One false price is enough. Read three sources instead. You don't need our lock for that.",
     three:
       "The two others outvote the liar. This is cheaper than our lock, no app has to change, and you don't need the lock for it.",
-    lock: "It refuses every loan at the false price, honest ones too. A false liquidation still gets through. Three sources do better here.",
+    lock: "It refuses every loan at the false price, honest ones too. A false price can still start a liquidation. Three sources do better here.",
   },
   two: {
     plain: "Nothing limits the loss.",

@@ -6,6 +6,7 @@ import resultsJson from "../generated/lockresults.json";
 import replayJson from "../generated/replay.json";
 import story from "../generated/story.json";
 import worstJson from "../generated/worst.json";
+import v3Json from "../generated/v3.json";
 import type { Census, Deployment, Replay } from "../lib/data";
 import { finish } from "../lib/done";
 import { int } from "../lib/format";
@@ -29,6 +30,7 @@ export const all = claims({
   replay: replayJson as unknown as Replay | null,
   lock: doorJson as unknown as LockRecord | null,
   worst: worstJson as unknown as LockRecord | null,
+  v3: v3Json as unknown as LockRecord | null,
   results: resultsJson as unknown as Record<string, Saved> | null,
 });
 const PARTS = {

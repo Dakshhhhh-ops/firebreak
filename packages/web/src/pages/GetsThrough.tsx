@@ -453,8 +453,9 @@ export const GetsThrough = () => (
       </p>
       <p>
         <strong>Not in the table:</strong> liquidations. A liquidation is the forced sale of somebody's security when
-        their debt looks too large. Liquidators who fill and repay in one request go through. Liquidators who keep the
-        debt wait until the price settles.
+        their debt looks too large. Liquidators who fill and repay in one request go through. A liquidator who keeps the
+        debt goes through in a real crash, when every second source agrees, and only if the debt is still covered at the
+        worst recent prices. A pushed price that one source contradicts is still refused.
       </p>
     </section>
     <Section id="words" title="What the words mean">

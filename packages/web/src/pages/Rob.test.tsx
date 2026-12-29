@@ -45,7 +45,7 @@ const won: Run = {
   honest: { present: { ...lent, hash: h("5"), got: 5 }, new: { ...lent, hash: h("6"), got: 5 } },
 };
 
-const NAMES = { left: "Pool with our earlier lock", right: "Pool with the current lock" };
+const NAMES = { left: "Pool with our earlier lock", right: "Pool with the 28 December lock" };
 /** The first row of results: left, right. */
 const got = (html: string) =>
   [...html.match(/<tr class="got">(.*?)<\/tr>/)![1].matchAll(/<td>(.*?)<\/td>/g)].map((m) =>
@@ -74,7 +74,7 @@ test("while it runs, only what has happened is shown", () => {
 
 test("both sources lie: says what each pool paid, in dollars first, with every transaction", () => {
   expect(said(won)).toBe(
-    "The pool with our earlier lock paid you $98.57. The pool with the current lock refused. Both paid the honest 5 XLM.",
+    "The pool with our earlier lock paid you $98.57. The pool with the 28 December lock refused. Both paid the honest 5 XLM.",
   );
   // Whoever opens the refused loan finds a failed transaction. The page says it, and only there.
   expect(got(at(won))).toEqual([
@@ -114,7 +114,7 @@ test("one source lies: a refusal is a transaction that succeeded, so nothing is 
   expect(at(run, "one")).toContain("One source says");
   expect(at(run, "one")).not.toMatch(/failed/i);
   expect(said({ ...run, loans: { present: refused, new: lent } }, "one")).toBe(
-    "The pool with the current lock paid you $98.57 at the false price. The other one refused.",
+    "The pool with the 28 December lock paid you $98.57 at the false price. The other one refused.",
   );
 });
 
@@ -134,7 +134,7 @@ test("with a pool without a lock, the left side has its name and its address", (
     html = renderToStaticMarkup(<Scene d={open} lie="one" run={won} />);
   for (const x of ["Pool without a lock", "Pool with our lock", id("Z").id, d.contracts.new_pool.id])
     expect(html).toContain(x);
-  expect(html).not.toMatch(/earlier lock|current lock/i);
+  expect(html).not.toMatch(/earlier lock|current lock|28 December lock/i);
   expect(asPair({ ...d, contracts: { ...d.contracts, open_pool: { id: "" } } })).toBeNull();
 });
 
@@ -164,7 +164,7 @@ test("the page asks for nothing but a choice and one press, and shows no result 
 const real = savedJson as Partial<Record<Lie, Saved>> | null;
 test("the theft is told first: while the honest loan waits, if it never ran, and if the network dies after it", () => {
   const { honest: _, ...theft } = won,
-    first = /^The pool with our earlier lock paid you \$98\.57\. The pool with the current lock refused\. /;
+    first = /^The pool with our earlier lock paid you \$98\.57\. The pool with the 28 December lock refused\. /;
   const waits = said({ ...theft, stage: "turn" }),
     never = said({ ...theft, skipped: true }),
     half = said({ ...theft, skipped: true, honest: { present: lent } }),

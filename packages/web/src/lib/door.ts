@@ -132,7 +132,11 @@ export function sides({ contracts: c }: Pair): Record<Lock, { name: string; pool
     present: open
       ? { name: "Pool without a lock", pool: open, ask: open }
       : { name: "Pool with our earlier lock", pool: c.present_pool.id, ask: c.present_lock.id },
-    new: { name: open ? "Pool with our lock" : "Pool with the current lock", pool: c.new_pool.id, ask: c.new_lock.id },
+    new: {
+      name: open ? "Pool with our lock" : "Pool with the 28 December lock",
+      pool: c.new_pool.id,
+      ask: c.new_lock.id,
+    },
   };
 }
 

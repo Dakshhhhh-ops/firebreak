@@ -69,6 +69,7 @@ export interface Recorded {
   replay: Replay | null;
   lock?: LockRecord | null;
   worst?: LockRecord | null;
+  v3?: LockRecord | null;
   results?: Record<string, Saved> | null;
 }
 
@@ -360,7 +361,13 @@ async function askedFor(
 }
 
 /** The new version of the lock, which also looks at the worst of the last 20 prices. None if the record or one of the transactions is missing. */
-function newLockClaims(r: LockRecord | null | undefined, results: Recorded["results"]): Claim[] {
+/** `id` and `who` tell lock v3 (deployments/testnet-lock-v3.json) and the 28 December lock (testnet-worst-price.json) apart. */
+function newLockClaims(
+  r: LockRecord | null | undefined,
+  results: Recorded["results"],
+  { id, who, file }: { id: string; who: string; file: string },
+): Claim[] {
+  const Who = who[0].toUpperCase() + who.slice(1);
   const hashOf = (start: string, pool: string) =>
     r?.story?.steps.find((s) => s.step.startsWith(start) && s.pool === pool)?.tx.hash;
   const lieA = hashOf("Feed A says", "both"),
@@ -380,30 +387,30 @@ function newLockClaims(r: LockRecord | null | undefined, results: Recorded["resu
     );
   return [
     {
-      id: "new-code",
+      id: `${id}-code`,
       part: "lock",
-      short: "The current lock: runs our published code",
-      title: "The current lock on testnet runs the code in our repository",
-      how: "Downloads the contract's own code, hashes it here and compares it with deployments/testnet-worst-price.json. Then checks that it was created directly from that code, for the right owner and pool.",
+      short: `${Who}: runs our published code`,
+      title: `${Who} on testnet runs the code in our repository`,
+      how: `Downloads the contract's own code, hashes it here and compares it with ${file}. Then checks that it was created directly from that code, for the right owner and pool.`,
       links: [
-        { label: "The current lock", href: explorer("testnet", "contract", new_lock.id) },
+        { label: Who, href: explorer("testnet", "contract", new_lock.id) },
         {
           label: "Published hash",
-          href: "https://github.com/Dakshhhhh-ops/firebreak/blob/main/deployments/testnet-worst-price.json",
+          href: `https://github.com/Dakshhhhh-ops/firebreak/blob/main/${file}`,
         },
       ],
       check: async (c) =>
-        (await wrongCode(c.testnet, "the current lock", new_lock, [r.accounts.dao, new_pool.id, engine.id])) ??
+        (await wrongCode(c.testnet, who, new_lock, [r.accounts.dao, new_pool.id, engine.id])) ??
         pass(`It owns this code and was created directly from it: ${String(new_lock.wasm_sha256).slice(0, 12)}….`),
     },
     {
-      id: "new-refused",
+      id: `${id}-refused`,
       part: "lock",
-      short: "The current lock: refused when both sources lied suddenly",
-      title: `Both price sources lied suddenly: the earlier lock paid ${dollars}, the current lock refused the same loan`,
+      short: `${Who}: refused when both sources lied suddenly`,
+      title: `Both price sources lied suddenly: the earlier lock paid ${dollars}, ${who} refused the same loan`,
       how: `Reads the calls that turned both sources false, the two equal requests and how they ended. That the 19 prices before were true is in our record and is not checked here. ${NINE}`,
       links: [
-        tx("Refused by the current lock", refused),
+        tx(`Refused by ${who}`, refused),
         tx("Paid by the earlier lock", paid),
         tx("First source", lieA),
         tx("Second source", lieB),
@@ -428,15 +435,15 @@ function newLockClaims(r: LockRecord | null | undefined, results: Recorded["resu
             String(yes.paid) === loan.amount &&
             a.ledger < yes.ledger &&
             b.ledger < yes.ledger,
-          detail: `The current lock ${no.ok ? "let the loan through" : "failed the loan, so nothing moved"}, at ledger ${int(no.ledger)}. ${code ? `Error ${code}${code === "8" ? ", not covered at the worst of the last prices" : ""}.` : "The error number is no longer on the network. It is saved in our repository."} At the earlier lock, ledger ${int(yes.ledger)}, ${yes.paid ? `${tokens} left the pool` : "nothing left the pool"}. The sources were written at ledgers ${int(a.ledger)} and ${int(b.ledger)}.`,
+          detail: `${Who} ${no.ok ? "let the loan through" : "failed the loan, so nothing moved"}, at ledger ${int(no.ledger)}. ${code ? `Error ${code}${code === "8" ? ", not covered at the worst of the last prices" : ""}.` : "The error number is no longer on the network. It is saved in our repository."} At the earlier lock, ledger ${int(yes.ledger)}, ${yes.paid ? `${tokens} left the pool` : "nothing left the pool"}. The sources were written at ledgers ${int(a.ledger)} and ${int(b.ledger)}.`,
         };
       },
     },
     {
-      id: "new-loss",
+      id: `${id}-loss`,
       part: "lock",
-      short: "The current lock, our known loss: every price false, it paid",
-      title: `Our known loss: with every one of the last 20 prices false, the current lock paid out ${dollars}`,
+      short: `${Who}, our known loss: every price false, it paid`,
+      title: `Our known loss: with every one of the last 20 prices false, ${who} paid out ${dollars}`,
       how: `Reads the loan and its result. That all 20 prices of both sources were false is in our record and is not checked here. "Confirmed" means that the loss happened as we say. ${NINE}`,
       links: [tx("The loss", loss)],
       check: async (c) => {
@@ -444,7 +451,7 @@ function newLockClaims(r: LockRecord | null | undefined, results: Recorded["resu
         return l
           ? {
               pass: l.value[0] === "Done" && String(l.paid) === loan.amount,
-              detail: `${l.paid ? `${tokens} left the pool` : "Nothing left the pool"} through the current lock at ledger ${int(l.ledger)}.`,
+              detail: `${l.paid ? `${tokens} left the pool` : "Nothing left the pool"} through ${who} at ledger ${int(l.ledger)}.`,
             }
           : other;
       },
@@ -577,7 +584,7 @@ function lockClaims(r: LockRecord | null | undefined, results: Recorded["results
   ];
 }
 
-export function claims({ deployment: d, census, replay, lock, worst, results }: Recorded): Claim[] {
+export function claims({ deployment: d, census, replay, lock, worst, v3, results }: Recorded): Claim[] {
   // Several claims are about one read of the same pool.
   let read: Promise<PoolRow> | undefined;
   const fixed = (c: Ctx) =>
@@ -599,7 +606,15 @@ export function claims({ deployment: d, census, replay, lock, worst, results }: 
     label,
     href: explorer(net, id.startsWith("C") ? "contract" : "account", id),
   });
-  const out = [...newLockClaims(worst, results), ...lockClaims(lock, results)];
+  const out = [
+    ...newLockClaims(v3, results, { id: "v3", who: "lock v3", file: "deployments/testnet-lock-v3.json" }),
+    ...newLockClaims(worst, results, {
+      id: "new",
+      who: "the 28 December lock",
+      file: "deployments/testnet-worst-price.json",
+    }),
+    ...lockClaims(lock, results),
+  ];
 
   if (then)
     out.push(

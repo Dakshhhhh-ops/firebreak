@@ -2,16 +2,17 @@
 
 One source, two builds on the test network:
 
-| Lock | Build | sha256 of the file | Address, in the pools of the [public log](https://github.com/Dakshhhhh-ops/firebreak/tree/worst-price-log) |
+| Lock | Build | sha256 of the file | Address |
 |---|---|---|---|
-| **The current lock**, with the [worst-price rule](WORST-PRICE.md) | the default | `3e0ff529015fca53573815474d3d32b165a6ea1f4dc243ae728419adb7429926` | `CCANNQ2T2MVGUECRWHTW5DVNBUA3MQVW27JS74OMSSHKXWIW2HIWQR6B` |
+| **The current lock, v3**, with the [worst-price rule](WORST-PRICE.md) and the fix for liquidators who keep the debt | the default, [built again on Linux](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52482353253) | `5b65c0b38cb6a8053bf00974edab5f1e328bf99f46bbb6b398cb31006fa39142` | `CCQLTOYU4SFDXSCOEI7EHPMBRAY5NZRIIERUHCLP2JEYQNFUTNCPUE3Z`, [its record](../deployments/testnet-lock-v3.json) |
+| The lock of 28 December 2026: earlier lock, still running, in the pools of the [public log](https://github.com/Dakshhhhh-ops/firebreak/tree/worst-price-log) | the default of its own source | `3e0ff529015fca53573815474d3d32b165a6ea1f4dc243ae728419adb7429926` | `CCANNQ2T2MVGUECRWHTW5DVNBUA3MQVW27JS74OMSSHKXWIW2HIWQR6B` |
 | The earlier lock, without that rule. When both price sources tell the same lie, it pays | `--no-default-features` | `4da09276caaa09cb7599554218168c3f63124e42116e318f81f9c4a0534442c1` | `CDWJGBDW2GOEYVARZ7Z2MPBU2KE52XAESBU7NRQXU5T4EEB6TV3A6QT6` |
 
-Every pool has a lock of its own, with the same code. `new-pool.ts` and the site put in the first row's.
+Every pool has a lock of its own. `new-pool.ts` and the site still put in the second row's code, which has the same rule for loans.
 
 **A separate, optional product,** not part of the emergency stop. It has not been audited, and no mainnet pool uses it. [The long version of this page](https://github.com/Dakshhhhh-ops/firebreak/blob/ab98881398de95210327efcbdd7dbcca0dccd8ae/docs/DOOR.md) has every example and transaction, as of 28 December 2026.
 
-**In one sentence:** in a pool with the lock, nobody can borrow, or withdraw collateral while in debt, unless the prices are checked in the same transaction, and no bot has to run for that check. Liquidators who fill and repay in one request go through; liquidators who keep the debt wait until the price settles ([when a price really crashes](#when-a-price-really-crashes)).
+**In one sentence:** in a pool with the lock, nobody can borrow, or withdraw collateral while in debt, unless the prices are checked in the same transaction, and no bot has to run for that check. Liquidators who fill and repay in one request go through at any price. A liquidator who keeps the debt goes through in a real crash, when every second source is fresh and agrees with the new price, and only if the debt taken over is still covered at the worst of the last 20 prices ([when a price really crashes](#when-a-price-really-crashes)).
 
 **For a pool whose owners can only set its status,** like Fixed v2.1, there is [a second small contract](SWITCH.md) that goes in between. New loans then need the lock as well, but collateral can still leave at a false price.
 
@@ -49,7 +50,7 @@ Nobody can slip in between: Soroban refuses any call back into a contract that i
 | Withdraw collateral without a debt, or repay everything and withdraw | Works | Works, at any price |
 | Flash loan that is repaid in the same transaction | Works | Works, at any price |
 | Borrow, withdraw collateral while in debt, or a flash loan that leaves a debt | Refused | Only if the prices pass |
-| Take over a debt from a liquidation and keep it | Refused | Only if the prices pass, and it counts like a loan |
+| Take over a debt from a liquidation and keep it | Refused | Only if the prices pass, or in v3 in a real crash when every second source agrees. Covered at the worst recent prices, and it counts like a loan |
 | Take it over and repay it at once, owing nothing else | Works | Works, at any price |
 | Cancel a liquidation of your own loan while in debt, also with more collateral or a repayment | Refused | Works, at any price, if the pool then finds the loan covered |
 | Cancel it and pay back everything in the same request | Works | Works, at any price |
@@ -107,12 +108,13 @@ Meanwhile deposits, repayments, leaving without debt and leaving in step all wor
 
 ## When a price really crashes
 
-Then liquidations matter most. Liquidators who fill and repay in one request go through, at any price. Liquidators who keep the debt wait until the price settles: their fill is not in `BRINGS`, so the lock judges its prices, refuses it while the price is refused (`Abnormal` in the test below, `in_a_crash_liquidators_work_while_the_door_refuses`) and counts the debt against the hourly ceiling like a loan (`a_liquidator_who_keeps_the_debt_needs_the_door`). In our test USTRY falls 20% in one round, for real. A stranger starts the liquidation of a loan of 600 USDC at the pool. Fifteen minutes later a liquidator takes over 360 USDC, pays it back in the same request and leaves with 468 USTRY worth $374, while the lock still refuses USTRY's price. Of the 26 [real fills](../eval/real-loans/liquidations.csv) in the ten days above, 24 worked this way. The other two kept the debt, 266 XLM and 12 USDC at most, and would have needed the lock.
+Then liquidations matter most. Liquidators who fill and repay in one request go through, at any price. A liquidator who keeps the debt goes through the lock: the fill is not in `BRINGS`, so the lock judges its prices and counts the debt against the hourly ceiling like a loan (`a_liquidator_who_keeps_the_debt_needs_the_door`). In v3 a fill alone gets past a price that the check calls abnormal only when every second source is fresh and agrees with it, as in a real crash, and the debt taken over must still be covered at the worst of the last 20 prices (`in_a_crash_a_liquidator_who_keeps_the_debt_gets_through`). A pushed price that a second source contradicts is still refused (`a_fill_is_judged_by_what_it_brings`). If every source lies together, the lock can't tell that from a crash: then only the worst-price rule and the ceiling stand. The earlier locks refuse that liquidator until the price settles (`in_a_crash_liquidators_work_while_the_door_refuses`). In our test USTRY falls 20% in one round, for real. A stranger starts the liquidation of a loan of 600 USDC at the pool. Fifteen minutes later a liquidator takes over 360 USDC, pays it back in the same request and leaves with 468 USTRY worth $374, while the lock still refuses USTRY's price. Of the 26 [real fills](../eval/real-loans/liquidations.csv) in the ten days above, 24 worked this way. The other two kept the debt, 266 XLM and 12 USDC at most, and would have needed the lock.
 
 Who can't act in that moment, if they hold or owe the asset that crashed:
 
 - people in debt who want to borrow more, or to take collateral out without paying everything back
-- liquidators who want to keep the debt they take over, or who already have a debt in this pool
+- liquidators who keep the debt and borrow or take collateral out in the same request
+- at the earlier locks, every liquidator who wants to keep the debt
 
 People whose loan is being liquidated can act: more collateral or a smaller debt ends the liquidation at any price, through the lock, if the pool then finds the loan covered.
 
@@ -201,7 +203,7 @@ It is the same lock, to the byte. It has not been audited, it runs on the test n
 - **It excludes the emergency stop.** Both need to be the pool's admin.
 - **Liquidations at a bad price stay open.** Anybody can start one straight at the pool, and Blend has no setting that stops it. The borrower can end it at any price with more collateral or a smaller debt, but has to send that through the lock. In an earlier version one wrong source was enough to keep them from it, until the liquidation gave their collateral away for nothing ([test](../contracts/firebreak-door/src/test/attacks.rs) `a_liquidation_ends_at_any_price_as_without_the_door`).
 - **At a false high price a borrower can end a liquidation that was right,** as at every Blend pool. That price buys no loan, and anybody can start it again (test `a_false_high_price_ends_a_right_liquidation`).
-- **The lock doesn't see a liquidation start, nor a fill that repays at once.** Starting one is the pool's own call, at the pool's price, also a false one. A fill that keeps the debt goes through the lock and waits until the price settles ([above](#when-a-price-really-crashes)). The longer nobody bids, the less the bidder pays, down to nothing after 400 ledgers, about 33 minutes. So the pool still needs somebody who bids, as every Blend pool does. Debt that is left over goes to the backstop.
+- **The lock doesn't see a liquidation start, nor a fill that repays at once.** Starting one is the pool's own call, at the pool's price, also a false one. A fill that keeps the debt goes through the lock, and in v3 it passes in a real crash when every second source agrees ([above](#when-a-price-really-crashes)). The longer nobody bids, the less the bidder pays, down to nothing after 400 ledgers, about 33 minutes. So the pool still needs somebody who bids, as every Blend pool does. Debt that is left over goes to the backstop.
 - **The pool's insurance fund (the backstop) sells bad debts and interest at the pool's own price, straight at the pool.** A false price can make it sell at a loss. The lock doesn't stop that, and Blend has no setting that does.
 - **If the lock breaks, borrowers must repay in full to leave or to end a liquidation,** until the owner calls `give_back`. When a price source goes silent, that holds for leaving.
 - **If the owner's key is lost, nobody can take the pool back.** Use an account with several signers.

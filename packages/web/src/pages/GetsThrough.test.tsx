@@ -43,7 +43,7 @@ test("the five parts come in this order, and the sentence about liquidations is 
   const at = [
     "What gets through",
     "Every kind of lie we tried",
-    "Liquidators who keep the debt wait until the price settles",
+    "A liquidator who keeps the debt goes through in a real crash",
     "Honest people we refuse",
     "Where we were wrong",
     "Beat it yourself",

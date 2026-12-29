@@ -129,7 +129,7 @@ Is every answer right, also the refusals? Ten simulated users acted at random on
 
 ## Open, and not tried
 
-**Open by Blend's own design:** the start of a liquidation, a fill that repays at once, and the sales of the pool's insurance fund run straight at the pool, also at a wrong price. The lock doesn't see them (a fill that keeps the debt goes through the lock and waits until the price settles), and Blend has no setting that stops them. A pool with the lock still needs somebody who bids, as every Blend pool does.
+**Open by Blend's own design:** the start of a liquidation, a fill that repays at once, and the sales of the pool's insurance fund run straight at the pool, also at a wrong price. The lock doesn't see them (a fill that keeps the debt goes through the lock, see [when a price really crashes](DOOR.md#when-a-price-really-crashes)), and Blend has no setting that stops them. A pool with the lock still needs somebody who bids, as every Blend pool does.
 
 **Not tried:** these tests ran on a simulated ledger, not on a network with its fees, its order of transactions and its archived entries. The simplest of the attacks also run on Stellar's test network, every few minutes until 12 January 2027 ([ATTACK-LOG.md](ATTACK-LOG.md)). Small stand-ins took the place of Blend's real insurance fund, and all tokens but one were Stellar's own kind, not contracts with code of their own. We did not try an owner who steals, and nobody outside this project has audited the contract.
 

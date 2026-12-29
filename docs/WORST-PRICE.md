@@ -1,12 +1,12 @@
 # The worst-price rule
 
-**One more rule for [the lock](DOOR.md), against a false price that every source shows at once.** It is a second build of the same contract, only on the test network, and not audited. It is the current lock. The [earlier lock](DOOR.md) has no such rule.
+**One more rule for [the lock](DOOR.md), against a false price that every source shows at once.** It is a second build of the same contract, only on the test network, and not audited. The current lock, v3, has it, and so does the lock of 28 December 2026 (earlier lock, still running). The [earliest lock](DOOR.md) has no such rule.
 
 The earlier lock accepts a sudden jump if the second source shows it too. On testnet we made both of our sources lie and got [$9,857 for collateral worth $162](https://stellar.expert/explorer/testnet/tx/55112faef1d4f6d0ba111ab5fe905a880d3ea5e3c44a87d7572d05d437efd873). With the rule, a sudden lie gets what the collateral is really good for.
 
 **Two limits first:**
 
-- **It holds only until the lie fills the window.** With a complete history that is the 20th false round, 95 minutes after the first, and the 21st on a Reflector feed. If rounds are missing before the lie, it can be the 19th, after 90 minutes, or the tenth if the policy asks for only 9 earlier prices. [So set 18](#rounds-that-are-missing).
+- **It holds only until the lie fills the window.** With a complete history that is the 20th false round, 95 minutes after the first, and the 21st on a Reflector feed. If rounds are missing before the lie, it can be the 19th, after 90 minutes, or the tenth if the policy asks for only 9 earlier prices. [So set 18](#rounds-that-are-missing). Lock v3 on the network: with the whole window false it [paid](https://stellar.expert/explorer/testnet/tx/80aeaca816d2f586fcab50236c59a315d83f8a648f7f0c24bf8e7559e8c90f30), then the ceiling [refused](https://stellar.expert/explorer/testnet/tx/4a4a37f0bac38c6446caf59679c37cd1bfdd8b43c1e2dfc424659e2cd3938b9e) the same loan from a second wallet.
 - **It can't know of a fall that no source has shown.** A token really falls from $1 to $0.50, and both sources go on saying $1. Then 100 tokens still get $67, as at the earlier lock. $33 would be right. If the fall was shown for one round, the old price has to fill the window again first.
 
 ## The rule
@@ -101,15 +101,15 @@ Somebody brings 1,000 of one asset and wants the other:
 
 ## Build it
 
-The default build is the current lock: `3e0ff529015fca53573815474d3d32b165a6ea1f4dc243ae728419adb7429926`. With `--no-default-features` it is the earlier one: `4da09276caaa09cb7599554218168c3f63124e42116e318f81f9c4a0534442c1`. [GitHub compares both](../.github/workflows/same-code.yml), byte for byte.
+The default build is the current lock, v3: `5b65c0b38cb6a8053bf00974edab5f1e328bf99f46bbb6b398cb31006fa39142`, built on Linux with the repository written into its metadata. The lock of 28 December 2026, earlier lock, still running: `3e0ff529015fca53573815474d3d32b165a6ea1f4dc243ae728419adb7429926`, from its own source. With `--no-default-features` it is the earliest one: `4da09276caaa09cb7599554218168c3f63124e42116e318f81f9c4a0534442c1`. [GitHub compares all three](../.github/workflows/same-code.yml), byte for byte.
 
 ```sh
-stellar contract build --locked --package firebreak-door   # stellar-cli 30.0.1, on Windows
+stellar contract build --locked --package firebreak-door --meta source_repo=github:Dakshhhhh-ops/firebreak   # stellar-cli 30.0.1, on Linux
 ```
 
 GitHub builds the same file and signs which commit it came from. Anybody can check that, with the [GitHub command line tool](https://cli.github.com), signed in. Here for the file that is on the test network:
 
 ```sh
-stellar contract fetch --id CCANNQ2T2MVGUECRWHTW5DVNBUA3MQVW27JS74OMSSHKXWIW2HIWQR6B --network testnet -o door.wasm
+stellar contract fetch --id CCQLTOYU4SFDXSCOEI7EHPMBRAY5NZRIIERUHCLP2JEYQNFUTNCPUE3Z --network testnet -o door.wasm
 gh attestation verify door.wasm -R Dakshhhhh-ops/firebreak
 ```

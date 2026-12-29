@@ -4,7 +4,7 @@ The lock (`door` in the code) is the admin of one Blend v2 pool. It keeps the po
 
 ## One transaction
 
-Line numbers are in `contracts/firebreak-door/src/lib.rs` unless the note names another file. `flash_loan` (lines 233-243) runs the same `forward` with the loan's asset added.
+Line numbers are in `contracts/firebreak-door/src/lib.rs` [as it stood before v3](https://github.com/Dakshhhhh-ops/firebreak/blob/42a3ab28365aa83ca49fded6e15bfabc98fdf27c/contracts/firebreak-door/src/lib.rs), the source of the 28 December lock, unless the note names another file. v3 adds the strict mode and the check of a fill in a crash, which moves the lines below it. `flash_loan` (lines 233-243) runs the same `forward` with the loan's asset added.
 
 ```mermaid
 sequenceDiagram
@@ -77,5 +77,5 @@ Two different numbers, in two contracts.
 
 - **When the whole history is wrong.** The lock compares the newest price with the rounds before it and with a second source. If whoever controls the first feed fakes all its stored rounds and the second source agrees, the price passes, and the worst-price rule takes its range from those same false rounds (lines 491-504). Then only the hourly ceiling is left, and over many hours it adds up ([WORST-PRICE.md](WORST-PRICE.md#what-it-doesnt-stop)).
 - **A real hard move.** A true crash looks like an attack. While the price is refused, people in debt who hold or owe that asset can't borrow more or take collateral out without repaying. With `require_ref` on, that lasts until both sources agree, which can be the same round. With it off, 50 minutes after the first round at the new price ([DOOR.md](DOOR.md#when-a-price-really-crashes)).
-- **Liquidations.** Starting one is the pool's own call, at the pool's price, and the lock never sees it. A liquidator who fills and repays in the same request goes through, at any price: Blend lets it past the closed pool because it ends without debt (line 583). A liquidator who keeps the debt waits until the price passes, and that debt counts against the ceiling like a loan. The backstop's sales also run straight at the pool.
+- **Liquidations.** Starting one is the pool's own call, at the pool's price, and the lock never sees it. A liquidator who fills and repays in the same request goes through, at any price: Blend lets it past the closed pool because it ends without debt (line 583). A liquidator who keeps the debt goes through the lock. In a real crash it passes when every second source is fresh and agrees with the price; the debt must still be covered at the worst of the last 20 prices, and it counts against the ceiling like a loan. A pushed price that a second source contradicts is refused. The backstop's sales also run straight at the pool.
 - **The one owner key.** `give_back(to)` asks no price, no feed and no engine (lines 276-283). One signature from the owner puts the owner's `min_collateral` back at once and offers the pool to any address. The same key raises a ceiling with `set_rule`. There is no upgrade and no call that changes the owner, so a lost key means nobody can take the pool back. Use an account with several signers.

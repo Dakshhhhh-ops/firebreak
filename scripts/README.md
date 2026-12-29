@@ -8,7 +8,7 @@ On Stellar's test network, with new wallets and no key of ours.
 
 | Script | What it does |
 |---|---|
-| [try-worst-price.sh](try-worst-price.sh) | Every price source of two equal pools lies at once. One pool has the current lock, the other the earlier lock |
+| [try-worst-price.sh](try-worst-price.sh) | Every price source of two equal pools lies at once. One pool has the 28 December lock (earlier lock, still running), the other the lock before it |
 | [try-door.sh](try-door.sh) | February's attack in five ways on two equal pools, one with the lock |
 | [new-pool.ts](new-pool.ts) | Opens a new Blend pool with the lock in charge. `--plan` lists the calls for the main network and sends nothing |
 | [install-lock.ts](install-lock.ts) | Puts the lock in front of a pool on Blend's code on the test network in one command, and `--remove` takes it out. `--dry-run` prints the calls and sends nothing |
@@ -59,11 +59,11 @@ These write to `deployments` or to a log. You don't need them.
 
 | Script | What it made |
 |---|---|
-| [door.ts](door.ts), [switch.ts](switch.ts), [worst-price.ts](worst-price.ts) | The pools with the lock, with the lock and the switch, and with the current lock |
+| [door.ts](door.ts), [switch.ts](switch.ts), [worst-price.ts](worst-price.ts) | The pools with the lock, with the lock and the switch, and with the worst-price rule. `worst-price.ts deploy --code deployments/wasm/firebreak_door_v3.wasm --only v3`, then `story --only v3`, made the pair of lock v3 |
 | [deploy-testnet.sh](deploy-testnet.sh), [deploy.ts](deploy.ts), [scenario-testnet.sh](scenario-testnet.sh), [scenario.ts](scenario.ts), [twins.ts](twins.ts) | The pools with the emergency stop |
 | [any-app.ts](any-app.ts) | Two sample vaults for the page `#/app`, one with our price check |
 | [reflector-testnet.ts](reflector-testnet.ts) | A sample vault whose first price source is Reflector's real test-network feed and the second our test feed: an honest loan, a loan when we made the second lie, and an honest one again. Writes `deployments/testnet-reflector.json` |
-| [reflector-lock.ts](reflector-lock.ts) | A new instance of the deployed lock's code in front of a new pool on Blend's code, whose first price source is Reflector's real test-network feed and the second our test feed: an honest loan, a loan when we made the second lie, and an honest one again. Makes what is missing, then runs the three loans with a new borrower each time. Writes `deployments/testnet-reflector-lock.json` |
+| [reflector-lock.ts](reflector-lock.ts) | A new instance of the 28 December lock's code in front of a new pool on Blend's code, whose first price source is Reflector's real test-network feed and the second our test feed: an honest loan, a loan when we made the second lie, and an honest one again. Makes what is missing, then runs the three loans with a new borrower each time. Writes `deployments/testnet-reflector-lock.json` |
 | [proof.ts](proof.ts) | `npm run proof`: asks the chain for every transaction, contract and hash linked in README.md and prints ok or fail for each. No key, no install |
 | [proof-live.ts](proof-live.ts) | The live proof job: compares the deployed lock's code hash on chain with the record and the saved file, then runs one lie and one honest loan through the site. Writes to branch `proof-live` |
 | [memory-feed-testnet.sh](memory-feed-testnet.sh) | The memory feed on the two test feeds of those vaults, asked at honest prices, with both lying and with one lying |

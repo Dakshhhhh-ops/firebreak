@@ -132,7 +132,7 @@ test("a vault with a deposit: what it lent, how the pool checks its prices, and 
   for (const x of [
     "New loans.",
     "People already in debt can still take collateral out",
-    "It doesn't stop liquidations",
+    "A false price can still start a liquidation",
   ])
     expect(pool.lock.checks).toContain(x);
   const text = await page(LENDER);

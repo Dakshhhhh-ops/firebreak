@@ -207,7 +207,7 @@ export function Rob({ arg = "" }: { arg?: string }) {
           price, and ask two test pools for the same big loan.{" "}
           {open
             ? "One has no lock, the other has ours."
-            : "One has our earlier lock, which only compares the two price sources. The current lock also looks back at the last 20 prices."}
+            : "One has our earlier lock, which only compares the two price sources. The other has the 28 December lock, which also looks back at the last 20 prices. For loans that is the same rule as our newest lock, v3."}
         </p>
         <p>
           <strong>Pretend money, no wallet.</strong> Your attempts are real transactions and public on Stellar's test
@@ -313,8 +313,8 @@ export function Five({ busy, shots }: { busy: boolean; shots?: Visit["shots"] })
     <section className="play" aria-labelledby="five">
       <h2 id="five">Five bad calls at the lock</h2>
       <p>
-        One press makes a throwaway key with Stellar's faucet and sends four bad calls to the current lock on the test
-        network. No wallet. About two minutes.
+        One press makes a throwaway key with Stellar's faucet and sends four bad calls to the 28 December lock on the
+        test network. For loans it has the same rule as our newest lock, v3. No wallet. About two minutes.
       </p>
       <div className="actions">
         <button aria-disabled={busy} onClick={() => void fireAll()}>
@@ -431,7 +431,7 @@ const Recorded = () =>
   held && (
     <div className="answer-box lost">
       <p>Recorded on {dateTime(Date.parse(held.tx.closed_at) / 1000)} UTC. You can't run this one yourself.</p>
-      <h3>{dollars(held.usd)} stolen from the pool with the current lock</h3>
+      <h3>{dollars(held.usd)} stolen from the pool with the 28 December lock</h3>
       <p>
         <a href={`https://stellar.expert/explorer/testnet/tx/${held.tx.hash}`} target="_blank" rel="noreferrer">
           See it on Stellar

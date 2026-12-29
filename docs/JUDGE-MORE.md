@@ -5,14 +5,16 @@ The short guide is [JUDGE.md](../JUDGE.md). This page holds the rest of what use
 ## The proof: a full lie
 
 <!-- pair:start (scripts/proof-table.ts) -->
-On 28 December 2026, 12:54:56 UTC, two equal test pools got the same request in the same second: 612.49 XLM ($98.57) for collateral worth $1.62. Both price sources, which are ours, said $106.74 for a token worth $1.057.
+On 29 December 2026, 09:08:06 UTC, two equal test pools got the same request in the same second: 612.49 XLM ($98.57) for collateral worth $1.62. Both price sources, which are ours, said $106.74 for a token worth $1.057.
 
-- **The pool that only compares its two sources [paid](https://stellar.expert/explorer/testnet/tx/b26e44930513c435e0aecd574f53bfd38be869d59c7c5268b34dd751ed038b36),** because the two sources agreed.
-- **The pool with our lock [refused](https://stellar.expert/explorer/testnet/tx/9fd322c7c6a81a630dfb8b6a34ad2e586e2efb334a7118d40993a1914d5e491e)** with error 8, "not covered".
+- **The pool that only compares its two sources [paid](https://stellar.expert/explorer/testnet/tx/7139586def1cd33dc9b9e6991872ff6e423422fae18d3cbbf07139ba12bc6841),** because the two sources agreed.
+- **The pool with our lock [refused](https://stellar.expert/explorer/testnet/tx/9fe30926188dca037cbe87bdf2382873708066a37224ad992839eb2ce94ed14e):** the transaction fails with error 8 (NotCovered), so nothing moves.
+- **A borrower in debt asked both to take collateral out at that price.** The first [let it out](https://stellar.expert/explorer/testnet/tx/49ba4025ae22b6bf579c551d4b2f003fe24e7c7c8498a39ee01f8d7ba786b48c), our lock [refused](https://stellar.expert/explorer/testnet/tx/4ed6cde84ff29778e0023d894e13233be8bacd0564db2cb1b027994de58d3f5d). A failed transaction here is the lock refusing (error #8); nothing moved.
 
-15 seconds later, while the lie went on, the refused person [got an honest loan](https://stellar.expert/explorer/testnet/tx/5d84e6ed8801ca738c5ae03cc7d64139c9039bc7e673eaead5e0b0cacd3f445f) of 5 XLM from the same lock. This is the first recorded round after we set both locks to want at least 18 of the 19 earlier prices.
+20 seconds later, while the lie went on, the refused person [got an honest loan](https://stellar.expert/explorer/testnet/tx/d9b01e8e4b458413632dd34587be04a49b7e831e9ea00ec4619e8a3b1bb5ada6) of 5 XLM from the same lock. Both locks want at least 18 of the 19 earlier prices.
 
 In our test, with a complete price history, the lock held until every price had been false for 95 minutes. It can give way sooner when a price has been missing for long, or right after a real, hard price move.
+With every price in the window false, the lock [paid](https://stellar.expert/explorer/testnet/tx/80aeaca816d2f586fcab50236c59a315d83f8a648f7f0c24bf8e7559e8c90f30) too, and then the ceiling [refused](https://stellar.expert/explorer/testnet/tx/4a4a37f0bac38c6446caf59679c37cd1bfdd8b43c1e2dfc424659e2cd3938b9e) a second wallet.
 <!-- pair:end -->
 
 ## Three minutes, three presses
@@ -34,7 +36,7 @@ It uses the pool's own minimum-collateral setting to open and close it. While th
 1. Do two price sources agree?
 2. Would the collateral cover the loan at the worst of the feed's last 20 prices?
 
-Blend's code stays as it is. The lock can't freeze a pool in a crash: repaying goes on at any price, and so do liquidators who fill and repay in one request. Liquidators who keep the debt wait until the price settles ([liquidations](../README.md#liquidations)).
+Blend's code stays as it is. The lock can't freeze a pool in a crash: repaying goes on at any price, and so do liquidators who fill and repay in one request. Liquidators who keep the debt get through when every second source agrees with the new price, and the debt must still be covered at the worst recent prices ([liquidations](../README.md#liquidations)).
 
 ## Market fit
 
@@ -91,7 +93,7 @@ npm ci --prefix packages/sdk
 | | Where to look | Check it | What is missing |
 |---|---|---|---|
 | **Working product** | The full lie, paid by one pool and refused by the other in the same second. A copy of Blend's own web app [borrows through the lock](../packages/adapter/README.md) | `bash scripts/try-worst-price.sh` | It runs on the test network only, and nobody has audited it |
-| **Innovation** | [The lock](DOOR.md#how-it-works) gives a running pool a check, though it has [no place for one](https://github.com/blend-capital/blend-contracts-v2/blob/main/pool/src/pool/submit.rs). [The look back](WORST-PRICE.md) at the feed's last 20 prices happens inside the loan. In [this refused loan](https://stellar.expert/explorer/testnet/tx/9fd322c7c6a81a630dfb8b6a34ad2e586e2efb334a7118d40993a1914d5e491e) Blend's pool had already sent 612.49 XLM. Then our lock looked at the lowest of the last 20 prices, and the whole transaction was undone. | [The lock's code](../contracts/firebreak-door/src/lib.rs) | A full lie that lasts gets through |
+| **Innovation** | [The lock](DOOR.md#how-it-works) gives a running pool a check, though it has [no place for one](https://github.com/blend-capital/blend-contracts-v2/blob/main/pool/src/pool/submit.rs). [The look back](WORST-PRICE.md) at the feed's last 20 prices happens inside the loan. In [this refused loan](https://stellar.expert/explorer/testnet/tx/9fd322c7c6a81a630dfb8b6a34ad2e586e2efb334a7118d40993a1914d5e491e), at the earlier lock, which has the same rule for loans, Blend's pool had already sent 612.49 XLM. Then our lock looked at the lowest of the last 20 prices, and the whole transaction was undone. | [The lock's code](../contracts/firebreak-door/src/lib.rs) | A full lie that lasts gets through |
 | **Market fit** | [Below](#market-fit), and [pool by pool](WHO-NEEDS-IT.md) | [Check a price](https://firebreak-stellar.vercel.app/#/price), [test a plan](https://firebreak-stellar.vercel.app/#/plan) | Users: nobody outside. At the two pools that lend today it checks new loans only |
 | **Code quality** | [Tests](../contracts/firebreak-door/src/test) on Blend's own pool code. GitHub [builds and signs the contracts](OUTSIDE-CHECKS.md#check-that-the-contracts-were-built-from-this-code) | `bash scripts/verify.sh` | An audit. [Open risks](../SECURITY.md) |
 
