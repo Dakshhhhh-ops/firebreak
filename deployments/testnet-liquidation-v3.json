@@ -1,0 +1,352 @@
+{
+  "network": "testnet",
+  "passphrase": "Test SDF Network ; September 2015",
+  "note": "Lock v3 and its pool from testnet-lock-v3.json, unchanged. Both feeds are our test feeds, not oracles: their owner writes the prices. In the crash both feeds say sUSTRY fell 20%. In the pushed price only feed A, the pool's own source, says so, and feed B says 1.057. Both fills keep the debt they take over.",
+  "started_at": "2026-12-29T16:21:06.659Z",
+  "contracts": {
+    "lock": "CCQLTOYU4SFDXSCOEI7EHPMBRAY5NZRIIERUHCLP2JEYQNFUTNCPUE3Z",
+    "pool": "CCKJMFT6ACRIRYIYUN45OATE42KSKWNGKVJWLOPB2RQKP6YYX4LFVC5D",
+    "feed_a": "CBCX2KRKXDF2WC7PSXBFBZ5KL2ZFZ2DUYFBILDOR7P7QK5XWASEFGP2U",
+    "feed_b": "CARM4B3UZD5DWUPJ6WL4B3JC767LAQYDLH4DWVVGZEAMBCJUH3E6YY35",
+    "collateral": "CDAVTS6MTVAR44LVVIUBOZAGSANFXH5LUJ5SRUH3OZPTZNDRF3OKXDWE",
+    "token_xlm": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
+  },
+  "prices": {
+    "normal": 1.057,
+    "low": 0.8456,
+    "xlm": 0.16093480931573
+  },
+  "wallets": {
+    "borrower_crash": "GCQ7U7TF7FXMLWUQDFO4OFLQXFPYCAUQFDG3GN2WDOIQEWGNCYHNIU54",
+    "borrower_pushed": "GCCD6L5WMFWXXZRS5GRSSQOYSR5LOCQQWOCPINPANQCA2JXXU6NVYYK6",
+    "liquidator_crash": "GCGBT5BYMTLNPDBUXHTLWM6RHVGDP2QEET6UXT72KULRD2UOSAY6MMMI",
+    "liquidator_pushed": "GAS3CRMQVSIOKQUUC2S4GEQZB2ANU5XT7YUI6GQ4672FMCEIZTBEIZI3"
+  },
+  "setup": [
+    {
+      "hash": "20f0913a3351f0f92ca5675289a86fbe834ddec55352100a4c658198be2458cd",
+      "ledger": 6507527,
+      "closed_at": "2026-12-29T16:21:36.000Z",
+      "ok": true,
+      "call": "stage",
+      "on": "CBCX2KRKXDF2WC7PSXBFBZ5KL2ZFZ2DUYFBILDOR7P7QK5XWASEFGP2U",
+      "note": "normal prices in feed A"
+    },
+    {
+      "hash": "28d22a00a874ebabbaea6e7a97bdeaab985391193d22b089686cb13da277a739",
+      "ledger": 6507529,
+      "closed_at": "2026-12-29T16:21:46.000Z",
+      "ok": true,
+      "call": "stage",
+      "on": "CARM4B3UZD5DWUPJ6WL4B3JC767LAQYDLH4DWVVGZEAMBCJUH3E6YY35",
+      "note": "normal prices in feed B"
+    },
+    {
+      "hash": "cb57205c7992457cc109e2b2fa1c1b711f14ff4a18095860821a55b16995b184",
+      "ledger": 6507531,
+      "closed_at": "2026-12-29T16:21:56.000Z",
+      "ok": true,
+      "call": "changeTrust",
+      "note": "40 sUSTRY for a new wallet, bought on the exchange"
+    },
+    {
+      "hash": "2f631690113092ac293d8478e6e630c3d1f434bda725bf84bf3ccf942ddeba34",
+      "ledger": 6507531,
+      "closed_at": "2026-12-29T16:21:56.000Z",
+      "ok": true,
+      "call": "changeTrust",
+      "note": "5 sUSTRY for a new wallet, bought on the exchange"
+    },
+    {
+      "hash": "a8b31b5b24b3c0b1821dd3b2d2f066d809fbfd14ca050c4a9b12e8aba2b6c29a",
+      "ledger": 6507531,
+      "closed_at": "2026-12-29T16:21:56.000Z",
+      "ok": true,
+      "call": "changeTrust",
+      "note": "5 sUSTRY for a new wallet, bought on the exchange"
+    },
+    {
+      "hash": "740912262315e33559e13ac8eae08c35e5c7b4da0db756fba92cf444e7d338c3",
+      "ledger": 6507531,
+      "closed_at": "2026-12-29T16:21:56.000Z",
+      "ok": true,
+      "call": "changeTrust",
+      "note": "40 sUSTRY for a new wallet, bought on the exchange"
+    },
+    {
+      "hash": "9bc6be8fe4c297cd7c6d5932e84aa8172e1cff62b6c5659092836e88a58f5700",
+      "ledger": 6507537,
+      "closed_at": "2026-12-29T16:22:26.000Z",
+      "ok": true,
+      "call": "submit",
+      "on": "CCQLTOYU4SFDXSCOEI7EHPMBRAY5NZRIIERUHCLP2JEYQNFUTNCPUE3Z",
+      "note": "a borrower: 27 XLM against 5 sUSTRY, through the lock"
+    },
+    {
+      "hash": "cd46aec069662088cd2282af34d9f769a360d50aae6e6921049e0ae3c2ad543b",
+      "ledger": 6507540,
+      "closed_at": "2026-12-29T16:22:41.000Z",
+      "ok": true,
+      "call": "submit",
+      "on": "CCQLTOYU4SFDXSCOEI7EHPMBRAY5NZRIIERUHCLP2JEYQNFUTNCPUE3Z",
+      "note": "a borrower: 27 XLM against 5 sUSTRY, through the lock"
+    },
+    {
+      "hash": "1aa92febc1c1b07da954b27047629effd3304ff11b0e88cd9b500afd8c770b92",
+      "ledger": 6507543,
+      "closed_at": "2026-12-29T16:22:56.000Z",
+      "ok": true,
+      "call": "submit",
+      "on": "CCKJMFT6ACRIRYIYUN45OATE42KSKWNGKVJWLOPB2RQKP6YYX4LFVC5D",
+      "note": "a liquidator's own collateral, 40 sUSTRY"
+    },
+    {
+      "hash": "ac95451421cfcfbc321290c72a60904c343bb1fef354c74753481c04a4d441d3",
+      "ledger": 6507546,
+      "closed_at": "2026-12-29T16:23:11.000Z",
+      "ok": true,
+      "call": "submit",
+      "on": "CCKJMFT6ACRIRYIYUN45OATE42KSKWNGKVJWLOPB2RQKP6YYX4LFVC5D",
+      "note": "a liquidator's own collateral, 40 sUSTRY"
+    },
+    {
+      "hash": "2e65aea3d53f35c6412f395ff04e59f8df1eed3046dfceb3741df5495cb985d0",
+      "ledger": 6507549,
+      "closed_at": "2026-12-29T16:23:26.000Z",
+      "ok": true,
+      "call": "set_price",
+      "on": "CBCX2KRKXDF2WC7PSXBFBZ5KL2ZFZ2DUYFBILDOR7P7QK5XWASEFGP2U",
+      "note": "feed A: sUSTRY 0.8456, only feed A says it fell"
+    },
+    {
+      "hash": "7accda6188ef108e9507cc3a03020f1d526f9063f74475653147c91e9ad98338",
+      "ledger": 6507553,
+      "closed_at": "2026-12-29T16:23:46.000Z",
+      "ok": true,
+      "call": "set_price",
+      "on": "CARM4B3UZD5DWUPJ6WL4B3JC767LAQYDLH4DWVVGZEAMBCJUH3E6YY35",
+      "note": "feed B: sUSTRY 1.057, only feed A says it fell"
+    },
+    {
+      "hash": "917254b86d05ec0ecb76892b4506734694c55d5394b283e09f5fd09784000be1",
+      "ledger": 6507556,
+      "closed_at": "2026-12-29T16:24:01.000Z",
+      "ok": true,
+      "call": "set_price",
+      "on": "CBCX2KRKXDF2WC7PSXBFBZ5KL2ZFZ2DUYFBILDOR7P7QK5XWASEFGP2U",
+      "note": "feed A: XLM unchanged"
+    },
+    {
+      "hash": "af4b5167926b3b41328af766f1e0d3f1006d70624251440fee25f5a0ca5b016c",
+      "ledger": 6507559,
+      "closed_at": "2026-12-29T16:24:16.000Z",
+      "ok": true,
+      "call": "set_price",
+      "on": "CARM4B3UZD5DWUPJ6WL4B3JC767LAQYDLH4DWVVGZEAMBCJUH3E6YY35",
+      "note": "feed B: XLM unchanged"
+    },
+    {
+      "hash": "ff793e3b0958ac5e36c9adc0968a41d945a2b4945e72caec4b7e57342bcaa913",
+      "ledger": 6507561,
+      "closed_at": "2026-12-29T16:24:26.000Z",
+      "ok": true,
+      "call": "new_auction",
+      "on": "CCKJMFT6ACRIRYIYUN45OATE42KSKWNGKVJWLOPB2RQKP6YYX4LFVC5D",
+      "note": "at the pushed price: the pool starts a liquidation of 100%"
+    },
+    {
+      "hash": "b95f300466e55f4bfdce8b4948c4e06feac20eb285dee29b08f5f60f3b66537e",
+      "ledger": 6507604,
+      "closed_at": "2026-12-29T16:28:01.000Z",
+      "ok": true,
+      "call": "set_price",
+      "on": "CBCX2KRKXDF2WC7PSXBFBZ5KL2ZFZ2DUYFBILDOR7P7QK5XWASEFGP2U",
+      "note": "feed A: sUSTRY 0.8456, feed B still says 1.057"
+    },
+    {
+      "hash": "f7ac17cce4341cdf8d2173b3c2687b8048642baa9ea8ed08a7c689a2b4715c62",
+      "ledger": 6507607,
+      "closed_at": "2026-12-29T16:28:16.000Z",
+      "ok": true,
+      "call": "set_price",
+      "on": "CARM4B3UZD5DWUPJ6WL4B3JC767LAQYDLH4DWVVGZEAMBCJUH3E6YY35",
+      "note": "feed B: sUSTRY 1.057, feed B still says 1.057"
+    },
+    {
+      "hash": "34a4c0790ed6f4017c489c3954b824e1ad83488f7230478d3717a34ae99ce4e9",
+      "ledger": 6507609,
+      "closed_at": "2026-12-29T16:28:26.000Z",
+      "ok": true,
+      "call": "set_price",
+      "on": "CBCX2KRKXDF2WC7PSXBFBZ5KL2ZFZ2DUYFBILDOR7P7QK5XWASEFGP2U",
+      "note": "feed A: XLM unchanged"
+    },
+    {
+      "hash": "714d1ee2aef21fdf0cf86d29837e38bfb3d6b627414826d371326ccfeb41604f",
+      "ledger": 6507612,
+      "closed_at": "2026-12-29T16:28:41.000Z",
+      "ok": true,
+      "call": "set_price",
+      "on": "CARM4B3UZD5DWUPJ6WL4B3JC767LAQYDLH4DWVVGZEAMBCJUH3E6YY35",
+      "note": "feed B: XLM unchanged"
+    },
+    {
+      "hash": "16bfb94725c684cb399df538bf9b40dfc26dbe85ffc30e30d202f94792fb66a3",
+      "ledger": 6507618,
+      "closed_at": "2026-12-29T16:29:11.000Z",
+      "ok": true,
+      "call": "set_price",
+      "on": "CBCX2KRKXDF2WC7PSXBFBZ5KL2ZFZ2DUYFBILDOR7P7QK5XWASEFGP2U",
+      "note": "feed A: sUSTRY 0.8456, both feeds say it fell"
+    },
+    {
+      "hash": "1d081a19bb31f71adb5c92d787004d03315a420aa467c143268bf0cf809827a3",
+      "ledger": 6507620,
+      "closed_at": "2026-12-29T16:29:21.000Z",
+      "ok": true,
+      "call": "set_price",
+      "on": "CARM4B3UZD5DWUPJ6WL4B3JC767LAQYDLH4DWVVGZEAMBCJUH3E6YY35",
+      "note": "feed B: sUSTRY 0.8456, both feeds say it fell"
+    },
+    {
+      "hash": "4e1f1cf7678c1fa3154bcc1b78664dbe5e9da58ef2729bea478c469b12b92234",
+      "ledger": 6507624,
+      "closed_at": "2026-12-29T16:29:41.000Z",
+      "ok": true,
+      "call": "set_price",
+      "on": "CBCX2KRKXDF2WC7PSXBFBZ5KL2ZFZ2DUYFBILDOR7P7QK5XWASEFGP2U",
+      "note": "feed A: XLM unchanged"
+    },
+    {
+      "hash": "ecf5e832c9d4c83d57ee4cc13ab06344da70fb01af8756d4ba2c59c6e8dcc6dc",
+      "ledger": 6507628,
+      "closed_at": "2026-12-29T16:30:01.000Z",
+      "ok": true,
+      "call": "set_price",
+      "on": "CARM4B3UZD5DWUPJ6WL4B3JC767LAQYDLH4DWVVGZEAMBCJUH3E6YY35",
+      "note": "feed B: XLM unchanged"
+    },
+    {
+      "hash": "d27fcc981cc2d6b8c2034f39db015962c8d15f5a98055cbd52fc85f28e994374",
+      "ledger": 6507631,
+      "closed_at": "2026-12-29T16:30:16.000Z",
+      "ok": true,
+      "call": "new_auction",
+      "on": "CCKJMFT6ACRIRYIYUN45OATE42KSKWNGKVJWLOPB2RQKP6YYX4LFVC5D",
+      "note": "in the crash: the pool starts a liquidation of 100%"
+    },
+    {
+      "hash": "e8eb4c09e9ee8c4bf5a3332d1b6091bcaebb845b581e621b1a171e26a93a066d",
+      "ledger": 6507673,
+      "closed_at": "2026-12-29T16:33:46.000Z",
+      "ok": true,
+      "call": "set_price",
+      "on": "CBCX2KRKXDF2WC7PSXBFBZ5KL2ZFZ2DUYFBILDOR7P7QK5XWASEFGP2U",
+      "note": "feed A: sUSTRY 0.8456, both feeds still say so"
+    },
+    {
+      "hash": "186120c66fb4b9a608d662b099b3a9ddefda5cf78ad0958be81ab610eb984f57",
+      "ledger": 6507675,
+      "closed_at": "2026-12-29T16:33:56.000Z",
+      "ok": true,
+      "call": "set_price",
+      "on": "CARM4B3UZD5DWUPJ6WL4B3JC767LAQYDLH4DWVVGZEAMBCJUH3E6YY35",
+      "note": "feed B: sUSTRY 0.8456, both feeds still say so"
+    },
+    {
+      "hash": "d4d99187400ef983e509460aff455b0d6de383e3be8037b91b2c32a31c67e9d8",
+      "ledger": 6507677,
+      "closed_at": "2026-12-29T16:34:06.000Z",
+      "ok": true,
+      "call": "set_price",
+      "on": "CBCX2KRKXDF2WC7PSXBFBZ5KL2ZFZ2DUYFBILDOR7P7QK5XWASEFGP2U",
+      "note": "feed A: XLM unchanged"
+    },
+    {
+      "hash": "42383ebf122d510c5234f45e6d3d5030e418d6d9848f9c4d6a40ea75e3947afc",
+      "ledger": 6507680,
+      "closed_at": "2026-12-29T16:34:21.000Z",
+      "ok": true,
+      "call": "set_price",
+      "on": "CARM4B3UZD5DWUPJ6WL4B3JC767LAQYDLH4DWVVGZEAMBCJUH3E6YY35",
+      "note": "feed B: XLM unchanged"
+    },
+    {
+      "hash": "55f6d2dc719ec0e764791130ad6d1a26b1a888d7d44413562fec996b5b3cc5cd",
+      "ledger": 6507686,
+      "closed_at": "2026-12-29T16:34:51.000Z",
+      "ok": true,
+      "call": "stage",
+      "on": "CBCX2KRKXDF2WC7PSXBFBZ5KL2ZFZ2DUYFBILDOR7P7QK5XWASEFGP2U",
+      "note": "normal prices in feed A again"
+    },
+    {
+      "hash": "26cbd6458c66b5062751f38c7ccfe793b054e1e089c1d4de34ea7551543d5b61",
+      "ledger": 6507688,
+      "closed_at": "2026-12-29T16:35:01.000Z",
+      "ok": true,
+      "call": "stage",
+      "on": "CARM4B3UZD5DWUPJ6WL4B3JC767LAQYDLH4DWVVGZEAMBCJUH3E6YY35",
+      "note": "normal prices in feed B again"
+    }
+  ],
+  "steps": [
+    {
+      "step": "A pushed price: feed A says sUSTRY fell 20%, feed B says 1.057. A liquidator who keeps the debt fills the whole auction through the lock",
+      "expected": "refused, nothing moves",
+      "answer": "Refused: Abnormal",
+      "observed": "the lock answers [\"Refused\",\"CDAVTS6MTVAR44LVVIUBOZAGSANFXH5LUJ5SRUH3OZPTZNDRF3OKXDWE\",2]: the liquidator holds no debt, the auction is still open",
+      "tx": {
+        "hash": "ee40b6a4e8abe42b5929747e313a377aac7e9ad42f3e54f990f9b8fa765684c7",
+        "ledger": 6507614,
+        "closed_at": "2026-12-29T16:28:51.000Z",
+        "ok": true,
+        "call": "submit",
+        "on": "CCQLTOYU4SFDXSCOEI7EHPMBRAY5NZRIIERUHCLP2JEYQNFUTNCPUE3Z"
+      }
+    },
+    {
+      "step": "An honest crash: both feeds say sUSTRY fell 20%. A liquidator who keeps the debt fills the whole auction through the lock",
+      "expected": "lent through: the liquidator takes over the debt and the lot",
+      "answer": "Done",
+      "observed": "the lock answers [\"Done\"]: the liquidator now owes XLM and holds sUSTRY, the auction is gone",
+      "tx": {
+        "hash": "464c1dddd8402351c988af5c8223292e7e419521a70ec54558f13d517eeda35f",
+        "ledger": 6507682,
+        "closed_at": "2026-12-29T16:34:31.000Z",
+        "ok": true,
+        "call": "submit",
+        "on": "CCQLTOYU4SFDXSCOEI7EHPMBRAY5NZRIIERUHCLP2JEYQNFUTNCPUE3Z"
+      }
+    }
+  ],
+  "refused": {
+    "step": "A pushed price: feed A says sUSTRY fell 20%, feed B says 1.057. A liquidator who keeps the debt fills the whole auction through the lock",
+    "expected": "refused, nothing moves",
+    "answer": "Refused: Abnormal",
+    "observed": "the lock answers [\"Refused\",\"CDAVTS6MTVAR44LVVIUBOZAGSANFXH5LUJ5SRUH3OZPTZNDRF3OKXDWE\",2]: the liquidator holds no debt, the auction is still open",
+    "tx": {
+      "hash": "ee40b6a4e8abe42b5929747e313a377aac7e9ad42f3e54f990f9b8fa765684c7",
+      "ledger": 6507614,
+      "closed_at": "2026-12-29T16:28:51.000Z",
+      "ok": true,
+      "call": "submit",
+      "on": "CCQLTOYU4SFDXSCOEI7EHPMBRAY5NZRIIERUHCLP2JEYQNFUTNCPUE3Z"
+    }
+  },
+  "passed": {
+    "step": "An honest crash: both feeds say sUSTRY fell 20%. A liquidator who keeps the debt fills the whole auction through the lock",
+    "expected": "lent through: the liquidator takes over the debt and the lot",
+    "answer": "Done",
+    "observed": "the lock answers [\"Done\"]: the liquidator now owes XLM and holds sUSTRY, the auction is gone",
+    "tx": {
+      "hash": "464c1dddd8402351c988af5c8223292e7e419521a70ec54558f13d517eeda35f",
+      "ledger": 6507682,
+      "closed_at": "2026-12-29T16:34:31.000Z",
+      "ok": true,
+      "call": "submit",
+      "on": "CCQLTOYU4SFDXSCOEI7EHPMBRAY5NZRIIERUHCLP2JEYQNFUTNCPUE3Z"
+    }
+  },
+  "finished_at": "2026-12-29T16:35:01.018Z"
+}

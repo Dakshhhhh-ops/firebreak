@@ -3,7 +3,7 @@ import { Address, RequestType, onChainError, scValToNative, xdr, type Sent } fro
 import { BLEND_REFUSES, WHY, answerOf, cents, paidOut, type DoorRecord } from '../door-lib.ts';
 import { creationOf, type ContractEntry, type TxEntry } from '../lib.ts';
 import { NOT_COVERED, gotOf } from '../worst-price-log.ts';
-import { calls, headline, outcomeOf, pairs, raised, returned, saved, signed, worst, worstAttack, type Ask } from './record.ts';
+import { calls, headline, liquidation, outcomeOf, pairs, raised, returned, saved, signed, worst, worstAttack, type Ask } from './record.ts';
 import { attempt, report } from './report.ts';
 
 type Pair = (typeof pairs)[number];
@@ -148,6 +148,15 @@ export async function checkWorstPrice(): Promise<void> {
     const got = gotOf(worst!, { ok: h.honest.ok, raw: saved(h.honest.hash) } as Sent, wallet).xlm;
     returned(h.honest.hash);
     return honest.on === id('new_lock') && wallet === String(signed(h.refused).args![0]) && h.honest.ledger > h.refused.ledger && String(got) === worst!.small_loan ? null : `the honest loan brought ${got}`;
+  });
+  if (liquidation) await attempt('v3 liquidation: a liquidator who keeps the debt fills a whole auction through lock v3: let through in an honest crash, Refused: Abnormal at a pushed price', async () => {
+    const r = liquidation!, fill = (t: TxEntry, wallet: string, borrower: string) => {
+      const c = signed(t), asks = JSON.stringify((c.args![3] as Ask[]).map((q) => [q.address, String(q.amount), q.request_type]));
+      return c.on === r.contracts.lock && c.call === 'submit' && c.args![0] === wallet && asks === JSON.stringify([[borrower, '100', 6]]) && t.ok;
+    };
+    const [done, no] = [returned(r.passed!.tx.hash), returned(r.refused!.tx.hash)] as unknown[][];
+    if (!fill(r.passed!.tx, r.wallets.liquidator_crash, r.wallets.borrower_crash) || !fill(r.refused!.tx, r.wallets.liquidator_pushed, r.wallets.borrower_pushed)) return 'not the two fills';
+    return done[0] === 'Done' && no[0] === 'Refused' && no[1] === r.contracts.collateral && WHY[Number(no[2])] === 'Abnormal' ? null : `they came to ${JSON.stringify([done, no], (_k, v) => (typeof v === 'bigint' ? String(v) : v))}`;
   });
   console.log('     the 8 is read from our saved copy of what the network answered (deployments/evidence), because the network forgets it after 7 days. That the transaction failed stays on the ledger');
 }

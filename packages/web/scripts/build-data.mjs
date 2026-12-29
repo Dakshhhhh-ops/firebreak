@@ -68,6 +68,7 @@ write("readers", readers());
 write("dryrun", dryRun());
 write("worst", worstRecord());
 write("v3", worstRecord("deployments/testnet-lock-v3.json"));
+write("liquidation", liquidationRecord());
 write("inside", insideLoans());
 write("visitors", pairRecord("deployments/testnet-worst-visitors.json"));
 write("poolsettings", json("deployments/testnet-pool-settings.json"));
@@ -199,11 +200,21 @@ function insideLoans() {
   return Object.fromEntries([...of(door, "door", "door_pool", "token_usdc").filter(([, s]) => s?.end === "shut"), ...of(worst, "new_lock", "new_pool", "token_xlm")].filter(([, s]) => s));
 }
 
+/** The two liquidation fills at lock v3, with what the page needs to judge them. Null without the record. */
+function liquidationRecord() {
+  const r = json("deployments/testnet-liquidation-v3.json");
+  if (!r?.passed || !r.refused) return null;
+  const { lock, pool, collateral } = r.contracts, keep = ({ step, answer, tx }) => ({ step, answer, tx: { hash: tx.hash, ledger: tx.ledger, ok: tx.ok } });
+  return { contracts: { lock, pool, collateral }, prices: r.prices, wallets: r.wallets, passed: keep(r.passed), refused: keep(r.refused) };
+}
+
 /** What the recorded loans returned and moved: February's largest at the first version of the lock, and at the new one the sudden lie, which only the first version paid, and the loss. The proof page compares it with the network's hash. */
 function lockResults() {
   const d = json("deployments/testnet-door.json"), last = d && d.loans.length - 1, pools = d && ["open_pool", "door"].map((n) => d.contracts[n].id);
   const steps = d?.story?.steps.filter((s) => (s.loan === last && pools.includes(s.tx.on)) || s.step.startsWith("A LOSS"));
   steps?.push(...["deployments/testnet-worst-price.json", "deployments/testnet-lock-v3.json"].flatMap((f) => json(f)?.story?.steps ?? []).filter((s) => s.tx.ok && (s.step.startsWith("THE ATTACK") || s.step.startsWith("A LOSS"))));
+  const liquidation = json("deployments/testnet-liquidation-v3.json");
+  if (liquidation?.passed && liquidation.refused) steps?.push(liquidation.passed, liquidation.refused);
   const saved = steps && loadEvidence(`${root}deployments/evidence`);
   return steps ? Object.fromEntries(steps.map(({ tx: { hash } }) => {
     const { operations, sorobanMeta } = xdr.TransactionMeta.fromXDR(saved.get(hash).resultMetaXdr, "base64").v4;

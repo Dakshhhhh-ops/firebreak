@@ -70,7 +70,17 @@ export interface Recorded {
   lock?: LockRecord | null;
   worst?: LockRecord | null;
   v3?: LockRecord | null;
+  liquidation?: LiquidationRecord | null;
   results?: Record<string, Saved> | null;
+}
+
+/** Two liquidation fills at lock v3: deployments/testnet-liquidation-v3.json, as packages/web/scripts/build-data.mjs keeps it. */
+export interface LiquidationRecord {
+  contracts: { lock: string; pool: string; collateral: string };
+  prices: { normal: number; low: number };
+  wallets: Record<"borrower_crash" | "borrower_pushed" | "liquidator_crash" | "liquidator_pushed", string>;
+  passed: { step: string; answer: string; tx: { hash: string; ledger: number; ok: boolean } };
+  refused: { step: string; answer: string; tx: { hash: string; ledger: number; ok: boolean } };
 }
 
 const TRIES = 4;
@@ -459,6 +469,72 @@ function newLockClaims(
   ];
 }
 
+/** Blend's request type 6 fills a liquidation auction. */
+const FILL = 6;
+/** Lock v3's reason for a price it refuses, as in contracts/firebreak-door/src/lib.rs. 2 is Abnormal. */
+const ABNORMAL = 2;
+
+/** The two fills at lock v3: through in an honest crash, refused at a pushed price. None without the record. */
+function liquidationClaims(r: LiquidationRecord | null | undefined, results: Recorded["results"]): Claim[] {
+  if (!r) return [];
+  const { lock, collateral } = r.contracts;
+  const tx = (label: string, id: string): Link => ({ label, href: explorer("testnet", "tx", id) });
+  const fall = `${Math.round((1 - r.prices.low / r.prices.normal) * 100)}%`;
+  /** The liquidator's one request through the lock: fill the whole auction of this borrower. */
+  const fillOf = async (c: Ctx, id: string, liquidator: string, borrower: string) => {
+    const t = await readTx(c.testnet, id),
+      o = outcomeOf(t, results?.[id]),
+      asked = t.args[3] as Asked[] | undefined;
+    const same =
+      t.contract === lock &&
+      t.fn === "submit" &&
+      t.args[0] === liquidator &&
+      asked?.length === 1 &&
+      asked[0].request_type === FILL &&
+      asked[0].address === borrower &&
+      String(asked[0].amount) === "100";
+    return o && same ? { t, value: o.value as unknown[], moved: o.moved.length } : null;
+  };
+  const other = fail(
+    "This transaction is not the fill we wrote down, or its result on the network is not our copy.",
+  );
+  return [
+    {
+      id: "v3-crash-fill",
+      part: "lock",
+      short: "Lock v3: a fill in an honest crash goes through",
+      title: `Both test sources say the collateral fell ${fall}: a liquidator who keeps the debt fills, and lock v3 lets it through`,
+      how: "Reads the fill and its result: one request through the lock, the whole auction of our borrower. That both sources said the same is in our record and is not checked here.",
+      links: [tx("The fill", r.passed.tx.hash)],
+      check: async (c) => {
+        const f = await fillOf(c, r.passed.tx.hash, r.wallets.liquidator_crash, r.wallets.borrower_crash);
+        if (!f) return other;
+        return {
+          pass: f.t.ok && f.value[0] === "Done",
+          detail: `The transaction ${f.t.ok ? "worked" : "failed"} at ledger ${int(f.t.ledger)}, and the lock answered ${String(f.value[0])}.`,
+        };
+      },
+    },
+    {
+      id: "v3-pushed-fill",
+      part: "lock",
+      short: "Lock v3: the same fill at a pushed price is refused",
+      title: `One test source says the collateral fell ${fall} and the other contradicts it: lock v3 refuses the same kind of fill`,
+      how: "Reads the fill and its result: one request through the lock, the whole auction of our borrower. That only one source said it is in our record and is not checked here.",
+      links: [tx("The refusal", r.refused.tx.hash)],
+      check: async (c) => {
+        const f = await fillOf(c, r.refused.tx.hash, r.wallets.liquidator_pushed, r.wallets.borrower_pushed);
+        if (!f) return other;
+        const [answer, asset, why] = f.value;
+        return {
+          pass: f.t.ok && answer === "Refused" && asset === collateral && Number(why) === ABNORMAL && f.moved === 0,
+          detail: `The transaction worked at ledger ${int(f.t.ledger)}, and the lock answered ${String(answer)}${answer === "Refused" ? `, because the price is ${Number(why) === ABNORMAL ? "abnormal" : `of kind ${String(why)}`}` : ""}. ${f.moved ? "Tokens moved." : "Nothing moved."}`,
+        };
+      },
+    },
+  ];
+}
+
 /** Loan requests that the big tests sent to both locks. The lines of eval/big-tests/results/contract.jsonl add up to it, and proof.test.ts checks that where the file exists. */
 export const SIMULATED = {
   requests: 3_511_634,
@@ -584,7 +660,7 @@ function lockClaims(r: LockRecord | null | undefined, results: Recorded["results
   ];
 }
 
-export function claims({ deployment: d, census, replay, lock, worst, v3, results }: Recorded): Claim[] {
+export function claims({ deployment: d, census, replay, lock, worst, v3, liquidation, results }: Recorded): Claim[] {
   // Several claims are about one read of the same pool.
   let read: Promise<PoolRow> | undefined;
   const fixed = (c: Ctx) =>
@@ -608,6 +684,7 @@ export function claims({ deployment: d, census, replay, lock, worst, v3, results
   });
   const out = [
     ...newLockClaims(v3, results, { id: "v3", who: "lock v3", file: "deployments/testnet-lock-v3.json" }),
+    ...liquidationClaims(liquidation, results),
     ...newLockClaims(worst, results, {
       id: "new",
       who: "the 28 December lock",

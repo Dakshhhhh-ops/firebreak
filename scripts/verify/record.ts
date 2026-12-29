@@ -7,6 +7,7 @@ import { loadEvidence } from '../evidence.ts';
 import { DEPLOYMENTS, EVIDENCE, RECORD, callOf, loadRecord, type ContractEntry, type Record_, type TxEntry } from '../lib.ts';
 import type { SwitchRecord } from '../switch.ts'; // only the type, because switch.ts runs when it is loaded
 import { HEADLINE, LOCKS, WORST_RECORD, type WorstRecord } from '../worst-price-log.ts';
+import type { LiquidationRecord } from '../liquidation-pair.ts'; // only the type, because liquidation-pair.ts runs when it is loaded
 
 const args = process.argv.slice(2);
 export const offline = args.includes('--offline');
@@ -81,6 +82,10 @@ if (v3) {
   }
   for (const s of v3.story?.steps ?? []) txs.push(...steps(`v3 story, ${s.pool} lock`, [s]));
 }
+
+/** Two liquidation fills at lock v3, one in an honest crash and one at a pushed price. */
+export const liquidation = loadRecord<LiquidationRecord>(join(DEPLOYMENTS, 'testnet-liquidation-v3.json'));
+if (liquidation) txs.push(...steps('v3 liquidation', liquidation.steps), ...setup('v3 liquidation', liquidation.setup));
 
 /** The two sample vaults of the page #/app, and their test feeds. */
 export const app = loadRecord<{ contracts: Record<string, ContractEntry>; transactions: Record<string, TxEntry> }>(join(DEPLOYMENTS, 'testnet-any-app.json'));

@@ -7,6 +7,7 @@ import replayJson from "../generated/replay.json";
 import story from "../generated/story.json";
 import worstJson from "../generated/worst.json";
 import v3Json from "../generated/v3.json";
+import liquidationJson from "../generated/liquidation.json";
 import type { Census, Deployment, Replay } from "../lib/data";
 import { finish } from "../lib/done";
 import { int } from "../lib/format";
@@ -17,6 +18,7 @@ import {
   type Ctx,
   type Finding,
   liveCtx,
+  type LiquidationRecord,
   type LockRecord,
   type Saved,
   SIMULATED,
@@ -31,6 +33,7 @@ export const all = claims({
   lock: doorJson as unknown as LockRecord | null,
   worst: worstJson as unknown as LockRecord | null,
   v3: v3Json as unknown as LockRecord | null,
+  liquidation: liquidationJson as unknown as LiquidationRecord | null,
   results: resultsJson as unknown as Record<string, Saved> | null,
 });
 const PARTS = {
