@@ -20,9 +20,11 @@ Every price source lied to two equal test pools in the same second. The pool tha
 node eval/mainnet-replay/replay.ts
 ```
 
-No key, no install, about five seconds, with Node 22.18 or newer. The lock's loan rule refuses all three loans of the 22 February 2026 attack, and since then it refused an honest price at 11 of 88,958 rounds (0.012%) of the feed that the two Blend pools that lend today read. [The replay](docs/MAINNET-REPLAY.md)
+No key, no install, about five seconds, Node 22.18+. The lock's loan rule refuses all three loans of the 22 February 2026 attack, and since then it refused an honest price at 11 of 88,958 rounds (0.012%) of the feed that the two Blend pools that lend today read. [The replay](docs/MAINNET-REPLAY.md)
 
 Those two pools hold $105,250,645 of deposits at ledger 66250524, at Reflector's prices, read-only. [The data](packages/census/dollars/dollars-2026-12-29.json); rebuild the sum offline with `cd packages/census && npm install && npm run verify`.
+
+Lock v3's exact code (`5b65c0b3`) also ran on a copy of mainnet state at ledger 66250751, read-only, nothing sent: honest loans and withdrawals passed; a false-price loan, and a withdrawal only a false price covers, were refused ([run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52515280334)).
 
 **Live checks, each read by a job, not typed by us:**
 
@@ -35,15 +37,15 @@ Those two pools hold $105,250,645 of deposits at ledger 66250524, at Reflector's
 
 ## Liquidations
 
-A liquidator repays a failing loan and takes its collateral. Liquidators who repay and finish in one request go through, at any price, also while the lock refuses loans. A liquidator who keeps the debt goes through the lock. In a real crash it goes through only when every second price source is fresh and agrees with the new price, and the debt taken over must still be covered at the worst recent prices. A pushed price that one source contradicts is still refused. Starting a liquidation is the pool's own call, so a false price can start one, as at every Blend pool. If every source lies together, the lock sees the same thing as a real crash. [In full](docs/MORE.md#liquidations)
+A liquidator repays a failing loan and takes its collateral. Liquidators who repay and finish in one request go through, at any price, also while the lock refuses loans. A liquidator who keeps the debt goes through the lock. In a crash it passes only when every second source is fresh and agrees, and the debt it takes must be covered at the worst recent prices. A false price can still start a liquidation, as at every Blend pool; that is the pool's own call. [In full](docs/MORE.md#liquidations)
 
 ## Limits
 
 - **One owner key can switch all protection off.** [`give_back`](contracts/firebreak-door/src/lib.rs) asks for the owner's signature and nothing else, with no delay: protection is off at once. Use an account with several signers.
 - **It is beaten by a lie that lasts 95 minutes,** and by two price sources that lie together from the start. With every price in the window false, lock v3 [paid](https://stellar.expert/explorer/testnet/tx/80aeaca816d2f586fcab50236c59a315d83f8a648f7f0c24bf8e7559e8c90f30). Then only the hourly ceiling is left.
-- **In a crash, a liquidator who keeps the debt passes only if every second price source is fresh and agrees.** Otherwise it is refused until the price settles ([`confirmed`](contracts/firebreak-door/src/lib.rs)). A Chainlink second source counts as missing there, so a pool whose second source is Chainlink keeps such a liquidator waiting.
+- **In a crash, a liquidator who keeps the debt waits until the second sources agree** ([`confirmed`](contracts/firebreak-door/src/lib.rs)). A Chainlink second source counts as missing there, so a pool whose second source is Chainlink keeps such a liquidator waiting.
 - **The replay covers the loan rule,** the same in both locks, not v3's liquidation change. The rule was made after February was public, so February is not unseen data.
 - **With EURC it refuses everybody:** our sample vault with the check, on a copy of the main network's real feeds. The lock takes no second price older than ten minutes, and RedStone writes the EURC price only after it moves by a tenth of a percent or after half a day.
 - **Unaudited, test network only. 0 outside users.** Both price sources in the proof above are ours.
 
-**[More](docs/MORE.md):** every limit, what is new, who could take it first, more proof, how to run it, the switch, the emergency stop and the rest. Nothing was deleted. · [Judge guide](JUDGE.md)
+**[More](docs/MORE.md):** every limit, what is new, who could take it first, more proof, how to run it, the switch, the emergency stop and the rest. · [Judge guide](JUDGE.md)
