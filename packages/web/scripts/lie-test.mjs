@@ -42,7 +42,7 @@ for (const [width, height] of [[1440, 900], [1024, 768], [360, 780]]) {
     for (let i = 0; i < 12; i++, await page.keyboard.press("PageUp")) await together(`${await slider.inputValue()} times, ${lasted ? "for 95 minutes" : "just now"}`);
     await page.keyboard.press("End");
     await together("at the top");
-    assert.match(await said(), lasted ? /^\$105\.70, .*Firebreak lends \$138\.\d\d\.$/ : /^\$105\.70, .*Firebreak lends \$0\.$/);
+    assert.match(await said(), lasted ? /^\$106\.74, .*Firebreak lends \$98\.57\.$/ : /^\$106\.74, .*Firebreak lends \$0\.$/);
     // Nothing in the two answers may lie on top of something else.
     assert.equal(await page.evaluate(() => [...document.querySelectorAll(".ours strong, .ours p, .ours h3")].filter((e) => { const r = document.createRange(); r.selectNodeContents(e); const a = r.getBoundingClientRect(), b = document.querySelector(".bolt").getBoundingClientRect(); return a.right > b.left && a.top + 0.2 * a.height < b.bottom; }).length), 0, `${width}px: the lock covers a word`);
     await shot(lasted ? "lasted" : "high");
@@ -69,7 +69,7 @@ for (const [width, height] of [[1440, 900], [1024, 768], [360, 780]]) {
     return Number(await slider.inputValue());
   };
   assert(Math.abs(await pull(0.5) - 50) <= 1, "half way up is not 50 times");
-  assert.equal(await pull(1.4), 100);
+  assert.equal(await pull(1.4), 101); // the top: 101 times the true price, as in the story
   assert.equal(await pull(-1), 1);
   console.log(`${width}px: the handle stays on the line, by keyboard and by ${width === 360 ? "touch" : "mouse"}`);
   await page.close();
