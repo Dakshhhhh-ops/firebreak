@@ -130,8 +130,9 @@ export function Story() {
           </div>
           <p className="fine">
             <b>Pretend money, no wallet.</b> <a href="#/rob/play">Play it all for me</a>, or{" "}
-            <a href="#/copy">attack a copy of a real pool</a>. Nobody outside uses it, and nobody has asked for it. Test
-            network only, unaudited, and <a href="#/limits">some lies get through</a>.
+            <a href="#/copy">attack a copy of a real pool</a>. It is beaten by{" "}
+            <a href="#/limits">a lie that lasts 95 minutes</a>, and by two price sources that lie together from the
+            start. Test network only, unaudited, nobody outside uses it.
           </p>
         </div>
         <TryLie />

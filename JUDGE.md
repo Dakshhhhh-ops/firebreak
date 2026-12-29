@@ -2,7 +2,7 @@
 
 **Firebreak checks the price before money moves, and refuses when it looks false.**
 
-One false price, on 22 February 2026, took $10.87 million from one pool on Stellar.
+One example: a lending pool on Blend's code pays out a loan only after the check passes.
 
 <!-- top:start (scripts/proof-table.ts) -->
 Every price source lied, at two equal test pools in the same second: the pool with only the first check [paid](https://stellar.expert/explorer/testnet/tx/b26e44930513c435e0aecd574f53bfd38be869d59c7c5268b34dd751ed038b36), the pool with our lock [refused](https://stellar.expert/explorer/testnet/tx/9fd322c7c6a81a630dfb8b6a34ad2e586e2efb334a7118d40993a1914d5e491e).
@@ -10,11 +10,20 @@ Every price source lied, at two equal test pools in the same second: the pool wi
 The deployed lock is the current lock, the default build, with the worst-price rule: [`CCANNQ2T2MVGUECRWHTW5DVNBUA3MQVW27JS74OMSSHKXWIW2HIWQR6B`](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52399536091), built again byte for byte. The earlier lock still runs its pools and log.
 <!-- top:end -->
 
-**Limits:** test network only, unaudited, nobody outside uses it, and nobody has asked for it. In our test, with a complete price history, the lock held until every price had been false for 95 minutes. It can give way sooner when a price has been missing for long, or right after a real, hard price move. [All limits](https://firebreak-stellar.vercel.app/#/limits)
+**Limits:** It is beaten by a lie that lasts 95 minutes, and by two price sources that lie together from the start. Test network only, unaudited, nobody outside uses it. [Where it loses](#where-it-loses)
 
-[![Try to steal from it](docs/img/button.svg)](https://firebreak-stellar.vercel.app/#/rob) [![Check a price](docs/img/button-price.svg)](https://firebreak-stellar.vercel.app/#/price)
+[![Try to steal from it](docs/img/button.svg)](https://firebreak-stellar.vercel.app/#/rob) **[Claims to check](#claims-to-check)**
 
-The lock takes the pool's admin role: [what it can do with it, and what it can't](docs/DOOR.md#handing-it-the-admin-role).
+## What it is made of
+
+| Part | What it does | Code |
+|---|---|---|
+| The check | Says yes or no to a price: two sources must agree, and it must be fresh and without a sudden jump | [firebreak-core](contracts/firebreak-core) |
+| The lock | Lets a pool on Blend's code pay out a loan only after the check passes. The current lock is the default build | [the lock's code](contracts/firebreak-door) |
+| The memory feed | A price feed for a new pool. It gives no price when the check refuses. Test network only | [firebreak-feed](contracts/firebreak-feed) |
+| The site | Every part to try in the browser, with pretend money and no wallet | [firebreak-stellar.vercel.app](https://firebreak-stellar.vercel.app/) |
+
+Everything else (switch, guardian, policy, earlier versions) is in [the archive](https://firebreak-stellar.vercel.app/#/archive).
 
 ## In short
 
@@ -97,11 +106,14 @@ npm ci --prefix packages/sdk
 
 ## Where it loses
 
+- One lie beats the lock on [the steal page](https://firebreak-stellar.vercel.app/#/rob), with pretend money and no wallet. Or [watch it play](https://firebreak-stellar.vercel.app/#/rob/play).
+- Two of the four lies get past the lock on [a copy of a real pool](https://firebreak-stellar.vercel.app/#/copy), without its team and at an assumed price.
+- The lock takes the pool's admin role: [what it can do with it, and what it can't](docs/DOOR.md#handing-it-the-admin-role).
 - When the false price filled the feed's whole history, the lock [paid too](https://stellar.expert/explorer/testnet/tx/434620f3166db46c70635432839d88005c714161e9f06f06ff9c461a9dff55d3). We wrote those rounds seconds apart. That lock wanted at least 9 earlier prices, today it wants 18. Then only the hourly ceiling is left.
 - Whoever controls the first source can fake its history. Then, if the second agrees, the lock pays at once.
 - At a pool built like the two that lend today, somebody in debt [took collateral out](https://stellar.expert/explorer/testnet/tx/22afc3a18155221133a864e61d705b907412e2a27cdd862a523af6aab3554588) at a false price.
 
-[What gets through](https://firebreak-stellar.vercel.app/#/limits) · [What the lock can't do](README.md#what-it-cant-do) · [Every way we know to beat it](docs/HOW-TO-BEAT-FIREBREAK.md)
+[What gets through](https://firebreak-stellar.vercel.app/#/limits) · [What the lock can't do](README.md#where-it-loses) · [Every way we know to beat it](docs/HOW-TO-BEAT-FIREBREAK.md)
 
 ## The four criteria
 

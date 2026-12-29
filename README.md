@@ -2,7 +2,7 @@
 
 **Firebreak checks the price before money moves, and refuses when it looks false.**
 
-One false price, on 22 February 2026, took $10.87 million from one pool on Stellar.
+One example: a lending pool on Blend's code pays out a loan only after the check passes.
 
 <!-- top:start (scripts/proof-table.ts) -->
 Every price source lied, at two equal test pools in the same second: the pool with only the first check [paid](https://stellar.expert/explorer/testnet/tx/b26e44930513c435e0aecd574f53bfd38be869d59c7c5268b34dd751ed038b36), the pool with our lock [refused](https://stellar.expert/explorer/testnet/tx/9fd322c7c6a81a630dfb8b6a34ad2e586e2efb334a7118d40993a1914d5e491e).
@@ -10,11 +10,20 @@ Every price source lied, at two equal test pools in the same second: the pool wi
 The deployed lock is the current lock, the default build, with the worst-price rule: [`CCANNQ2T2MVGUECRWHTW5DVNBUA3MQVW27JS74OMSSHKXWIW2HIWQR6B`](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52399536091), built again byte for byte. The earlier lock still runs its pools and log.
 <!-- top:end -->
 
-**Limits:** test network only, unaudited, nobody outside uses it, and nobody has asked for it. In our test, with a complete price history, the lock held until every price had been false for 95 minutes. It can give way sooner when a price has been missing for long, or right after a real, hard price move. [All limits](https://firebreak-stellar.vercel.app/#/limits)
+**Limits:** It is beaten by a lie that lasts 95 minutes, and by two price sources that lie together from the start. Test network only, unaudited, nobody outside uses it. [Where it loses](#where-it-loses)
 
-[![Try to steal from it](docs/img/button.svg)](https://firebreak-stellar.vercel.app/#/rob) [![Check a price](docs/img/button-price.svg)](https://firebreak-stellar.vercel.app/#/price)
+[![Try to steal from it](docs/img/button.svg)](https://firebreak-stellar.vercel.app/#/rob) **[Judge guide](JUDGE.md)**
 
-Pretend money, no wallet. One lie beats the lock. Or [watch it play](https://firebreak-stellar.vercel.app/#/rob/play). **[Judge guide](JUDGE.md)**
+## What it is made of
+
+| Part | What it does | Code |
+|---|---|---|
+| The check | Says yes or no to a price: two sources must agree, and it must be fresh and without a sudden jump | [firebreak-core](contracts/firebreak-core) |
+| The lock | Lets a pool on Blend's code pay out a loan only after the check passes. The current lock is the default build | [the lock's code](contracts/firebreak-door) |
+| The memory feed | A price feed for a new pool. It gives no price when the check refuses. Test network only | [firebreak-feed](contracts/firebreak-feed) |
+| The site | Every part to try in the browser, with pretend money and no wallet | [firebreak-stellar.vercel.app](https://firebreak-stellar.vercel.app/) |
+
+Everything else (switch, guardian, policy, earlier versions) is in [the archive](https://firebreak-stellar.vercel.app/#/archive).
 
 ## In short
 
@@ -115,15 +124,17 @@ node scripts/new-pool.ts --plan   # your calls for a pool with the lock, nothing
 […]
 ```
 
-## What it can't do
+## Where it loses
 
+- One lie beats the lock on [the steal page](https://firebreak-stellar.vercel.app/#/rob), with pretend money and no wallet. Or [watch it play](https://firebreak-stellar.vercel.app/#/rob/play).
+- Two of the four lies get past the lock on [a copy of a real pool](https://firebreak-stellar.vercel.app/#/copy), without its team and at an assumed price.
 - A full lie that lasts gets past it, and so does a slow climb. In our test, with a complete price history, the lock held until every price had been false for 95 minutes. It can give way sooner when a price has been missing for long, or right after a real, hard price move. Then only the ceiling is left. [Why sooner](docs/WORST-PRICE.md#what-it-doesnt-stop)
 - It refuses honest loans. Of 100 real ones at the two pools that lend today, from 17 to 27 December 2026, it refuses 12: six by [a ceiling of 5%](docs/REHEARSAL.md) of the deposits, [six by the second check](eval/worst-price/README.md). That check refused 6.4% of what it saw, and our target was 5%.
 - **At those two pools it checks new loans only. People already in debt can [take collateral out](docs/DOOR.md#what-the-switch-leaves-open) at a false price.**
 - It doesn't see liquidations. A false price can still sell somebody's collateral.
 - There is a way around it with a collateral factor of 100%, and at those two pools [if they are kept "on ice"](docs/DOOR.md#a-pool-whose-admin-can-only-set-the-status), not frozen.
 
-[Every limit](docs/DOOR.md#limits) · [How to beat it](docs/HOW-TO-BEAT-FIREBREAK.md)
+[All limits](https://firebreak-stellar.vercel.app/#/limits) · [Every limit](docs/DOOR.md#limits) · [How to beat it](docs/HOW-TO-BEAT-FIREBREAK.md)
 
 ## What we tested
 
