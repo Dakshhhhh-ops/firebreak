@@ -369,6 +369,8 @@ function facts(): string[] {
     'ledger 66249727', '3e0ff529',
     // Lock v3's code on a copy of mainnet state, beside the earlier lock: the same workflow, run 52515280334 prints the ledger.
     'ledger 66250751', '5b65c0b3', 'CCQLTOYU4SFDXSCOEI7EHPMBRAY5NZRIIERUHCLP2JEYQNFUTNCPUE3Z',
+    // Real mainnet requests replayed in the same test ledger, without the lock: cargo test -p firebreak-replay-lab --test mainnet_fidelity writes eval/mainnet-copy/fidelity.json.
+    ...((f: { requests: number; replayed: number; same_as_mainnet: number; left_out: number }) => [`replays ${f.same_as_mainnet} of ${f.replayed} real mainnet requests`, `${f.left_out} of the first ${f.requests} are left out`])(json('eval/mainnet-copy/fidelity.json')),
     // docs/USERS.md: nobody outside the team uses it.
     '0 outside users',
     'Node 22.18', '15 s', '100 s', '40 more for the install', '2 to 3 minutes', '2 minutes there', '1 s', '2 s once built',
