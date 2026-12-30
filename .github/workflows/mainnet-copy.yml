@@ -102,11 +102,15 @@ jobs:
             $(jq -r '.XLM | .policy.feed, (.policy.refs[].source | (.Sep40 // .Chainlink)[0])' eval/rehearsal/policies.json)"
           addresses=$(printf '%s\n' $addresses | sort -u)
           args=(); for a in $addresses; do args+=(--address "$a"); done
-          # CLI 30.0.1 reads a G address given to --address as a contract, so the account goes in by a name, a public key only.
-          stellar keys add attacker --public-key "$(jq -r '.[1].source_account' eval/mainnet-copy/february-calls.json)"
-          args+=(--address attacker)
           time stellar snapshot create --ledger 61340351 --network-passphrase "Public Global Stellar Network ; September 2015" \
             --archive-url https://history.stellar.org/prd/core-live/core_live_001 "${args[@]}" --out "$RUNNER_TEMP/february.json"
+          # CLI 30.0.1 keeps only contract data, so the attacker's account and trustlines are read from the same buckets it downloaded,
+          # in the archive's order for this checkpoint (crates/replay-lab/src/bin/archive_accounts.rs).
+          has=$(printf '%08x' 61340351); has="https://history.stellar.org/prd/core-live/core_live_001/history/${has:0:2}/${has:2:2}/${has:4:2}/history-$has.json"
+          dir=$(dirname "$(find ~ -name 'bucket-*.xdr' -print -quit)")
+          buckets=(); for b in $(curl -sf "$has" | jq -r '.currentBuckets[] | .curr, .snap' | grep -v '^0*$'); do buckets+=("$dir/bucket-$b.xdr"); done
+          cargo run --locked --release -q -p firebreak-replay-lab --bin archive_accounts -- "$RUNNER_TEMP/february.json" \
+            "$(jq -r '.[1].source_account' eval/mainnet-copy/february-calls.json)" "${buckets[@]}"
           ls -la "$RUNNER_TEMP/february.json"; df -h /
           jq '{ledger: .sequence_number, closed_at: .timestamp, entries: (.ledger_entries | length)}' "$RUNNER_TEMP/february.json"
           # The code each copied contract ran then, by its hash, from a public RPC, read-only, and checked.
@@ -116,7 +120,22 @@ jobs:
               --network-passphrase "Public Global Stellar Network ; September 2015" -o "$RUNNER_TEMP/code/$h.wasm" || echo "not on the RPC: $h"
             [ -s "$RUNNER_TEMP/code/$h.wasm" ] && echo "$h  $RUNNER_TEMP/code/$h.wasm" | sha256sum -c
           done
+      - run: cargo test --locked --release -p firebreak-replay-lab --test february_on_copy -- --nocapture
+        env:
+          FEBRUARY_COPY: ${{ runner.temp }}/february.json
+          FEBRUARY_CODE: ${{ runner.temp }}/code
+      - name: the result, in the job summary
+        run: |
+          jq -r '"### \(.label)\n\nLock v3 \(.lock_v3_wasm_sha256[:8]), round \(.round.tx[:8]) written in: USTRY \(.round.ustry_usd)\n",
+            "| request | amount | without the lock | with lock v3, straight to the pool | with lock v3, through the lock |", "|---|---|---|---|---|",
+            (.calls[] | "| [\(.kind) \(.asset)](\(.explorer)) | \(.amount) | \(.without_lock.answer), received \(.without_lock.attacker_received) | \(.with_lock_v3.straight_to_the_pool[:80]) | \(.with_lock_v3.through_the_lock // {} | if .why then "refused: \(.why) (\(.code))" else (.answer // "-") end) |")' \
+            eval/mainnet-copy/february-on-copy.json >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: february-on-copy
+          path: eval/mainnet-copy/february-on-copy.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
         with:
           name: february-copy
           path: |
