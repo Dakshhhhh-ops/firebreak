@@ -1,7 +1,7 @@
 // The forward test of eval/forward/RULE.md: the recorder's verdict against the Rust recorder's, and the counting rules one by one.
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
-import { loadPolicy, loadRule, parseUpdate, read, sha, verdictOf, type FeedRound, type Rule } from '../../../scripts/forward-lib.ts';
+import { endOf, loadPolicy, loadRule, parseUpdate, read, sha, verdictOf, type FeedRound, type Rule } from '../../../scripts/forward-lib.ts';
 import { changedFiles, parseLog, score, type LogFile } from '../../../scripts/forward-score.ts';
 
 const published = loadRule(), cfg = loadPolicy(published);
@@ -31,7 +31,7 @@ test('reads a real mainnet event as the Rust recorder does', () => {
 });
 
 // Until the test ends nobody may change these files. If this fails, put the file back: a change makes the test void.
-test.skipIf(Date.now() > Date.parse(published.end_utc))('the published rule and the files it names are untouched', () => {
+test.skipIf(Date.now() / 1000 > endOf(published))('the published rule and the files it names are untouched', () => {
   expect(changedFiles(published)).toEqual([]);
   expect(read('eval/forward/RULE.md')).toContain(published.thresholds.sha256);
 });

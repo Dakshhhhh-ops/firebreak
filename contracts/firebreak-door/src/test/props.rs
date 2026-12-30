@@ -317,3 +317,45 @@ fn the_state_a_call_reads_stays_flat() {
         "the ledger state grew between case 100 and case 300"
     );
 }
+
+/// With the per-transaction limits on, in a fresh Env: the largest requests the pool
+/// tests make (three requests over the three assets, after a full history of rounds)
+/// each fit, and the most memory one used is printed against the 41,943,040 bytes.
+#[test]
+fn the_largest_generated_request_fits_one_transaction() {
+    let t = setup();
+    for who in [&t.user, &t.spare] {
+        t.approve(who);
+    }
+    t.rounds(reference::min_history() as u32 + 70, ONE, ONE);
+    let (usdc, ustry, xlm) = (&t.w.usdc, &t.w.ustry, &t.w.xlm);
+    let mut most = 0i64;
+    let calls: [(&Account, std::vec::Vec<(u32, &Address, i128)>); 3] = [
+        (
+            &t.user,
+            std::vec![
+                (SUPPLY_COLLATERAL, ustry, 4),
+                (SUPPLY, xlm, 4),
+                (BORROW, usdc, 1)
+            ],
+        ),
+        (
+            &t.user,
+            std::vec![
+                (REPAY, usdc, 2),
+                (SUPPLY, usdc, 1),
+                (SUPPLY_COLLATERAL, ustry, 1)
+            ],
+        ),
+        (
+            &t.spare,
+            std::vec![(SUPPLY, xlm, 4), (WITHDRAW, xlm, 1), (WITHDRAW, xlm, 1)],
+        ),
+    ];
+    for (who, list) in calls.iter() {
+        assert_eq!(submit(&t, who, list), DONE, "{list:?}");
+        most = most.max(t.w.e.cost_estimate().resources().mem_bytes);
+    }
+    std::println!("the most memory one of them used: {most} of 41943040 bytes");
+    assert!(most < 41_943_040);
+}
