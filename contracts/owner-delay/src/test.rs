@@ -231,7 +231,7 @@ fn only_the_lock_s_owner_functions_can_be_queued() {
     let t = setup();
     t.e.mock_all_auths();
     let no = Err(Ok(Error::NotAnOwnerCall));
-    for name in ["install", "submit", "upgrade", "set_admin", "rule"] {
+    for name in ["submit", "upgrade", "set_admin", "rule"] {
         assert_eq!(t.delay.try_queue(&call(&t.e, name, ())), no, "{name}");
     }
     // An owner function with the wrong number of arguments is refused too.
@@ -239,6 +239,7 @@ fn only_the_lock_s_owner_functions_can_be_queued() {
         t.delay.try_queue(&call(&t.e, "set_status", (4u32, 4u32))),
         no
     );
+    assert_eq!(t.delay.try_queue(&call(&t.e, "install", (1u32,))), no);
     assert_eq!(t.delay.next(), 0);
     let id = t.delay.queue(&call(&t.e, "set_require_all_refs", (true,)));
     assert_eq!(id, 0);
@@ -247,28 +248,81 @@ fn only_the_lock_s_owner_functions_can_be_queued() {
 /// A real Blend v2 pool, from its deployed code, with a fresh lock v3 installed whose owner is the delay contract.
 struct P {
     w: World,
+    admin: Address,
     lock: DoorClient<'static>,
     delay: OwnerDelayClient<'static>,
 }
 
 fn on_pool() -> P {
-    let w = World::new(); // every signature allowed
+    let t = installed();
+    t.w.e.mock_all_auths();
+    t
+}
+
+/// The lock installed through queue, delay and run, with real signatures: only the pool's admin's offer and the queue are signed.
+fn installed() -> P {
+    let t = offered();
+    let id = t.queue_install();
+    t.w.e.ledger().with_mut(|l| l.timestamp += DELAY);
+    t.w.e.set_auths(&[]); // no signature at all: the delay contract is the lock's caller, so the lock's owner
+    t.delay.run(&id);
+    assert_eq!(
+        (t.w.pool.get_admin(), t.w.status()),
+        (t.lock.address.clone(), 1)
+    );
+    assert!(t.lock.installed());
+    t
+}
+
+/// A real Blend v2 pool whose admin offers its role to a fresh lock v3 owned by the delay contract.
+/// From here on every signature is real.
+fn offered() -> P {
+    let w = World::new();
     let e = &w.e;
     let (admin, delay_id) = (Address::generate(e), Address::generate(e));
     let lock = e.register(Door, (&delay_id, &w.pool.address, &Address::generate(e)));
     e.register_at(&delay_id, OwnerDelay, (&admin, &lock, DELAY));
-    w.pool.propose_admin(&lock);
-    let lock = DoorClient::new(e, &lock);
-    lock.install();
-    assert_eq!((w.pool.get_admin(), w.status()), (lock.address.clone(), 1));
+    e.set_auths(&[]);
+    let invoke = MockAuthInvoke {
+        contract: &w.pool.address,
+        fn_name: "propose_admin",
+        args: (lock.clone(),).into_val(e),
+        sub_invokes: &[],
+    };
+    w.pool
+        .mock_auths(&[MockAuth {
+            address: &w.admin,
+            invoke: &invoke,
+        }])
+        .propose_admin(&lock);
     P {
         delay: OwnerDelayClient::new(e, &delay_id),
-        lock,
+        lock: DoorClient::new(e, &lock),
+        admin,
         w,
     }
 }
 
 impl P {
+    /// The admin's queued install, signed by the admin and nobody else.
+    fn queue_install(&self) -> u32 {
+        self.signed_queue(call(&self.w.e, "install", ()))
+    }
+    /// `c` queued with the admin's signature and nobody else's.
+    fn signed_queue(&self, c: Call) -> u32 {
+        let invoke = MockAuthInvoke {
+            contract: &self.delay.address,
+            fn_name: "queue",
+            args: (c.clone(),).into_val(&self.w.e),
+            sub_invokes: &[],
+        };
+        self.delay
+            .mock_auths(&[MockAuth {
+                address: &self.admin,
+                invoke: &invoke,
+            }])
+            .queue(&c)
+    }
     /// Queues `c`, checks that it cannot run before the delay, waits and runs it.
     fn after_the_delay(&self, c: Call) {
         let id = self.delay.queue(&c);
@@ -278,6 +332,51 @@ impl P {
         self.w.e.ledger().with_mut(|l| l.timestamp += 1);
         self.delay.run(&id);
     }
+}
+
+#[test]
+fn install_waits_the_delay_too() {
+    let t = offered();
+    let (e, admin) = (&t.w.e, t.w.admin.clone());
+    // Nobody can install the lock straight away: not without the owner's signature, and the owner is the delay contract.
+    assert!(t.lock.try_install().is_err());
+    let id = t.queue_install();
+    assert_eq!(t.delay.try_run(&id), Err(Ok(Error::TooEarly)));
+    e.ledger().with_mut(|l| l.timestamp += DELAY - 1);
+    assert_eq!(t.delay.try_run(&id), Err(Ok(Error::TooEarly)));
+    assert_eq!(t.w.pool.get_admin(), admin);
+    assert!(!t.lock.installed());
+    e.ledger().with_mut(|l| l.timestamp += 1);
+    t.delay.run(&id);
+    assert_eq!(t.w.pool.get_admin(), t.lock.address);
+    assert!(t.lock.installed());
+}
+
+/// give_back on a lock that is really in, with no mock for any call of the lock or the pool: after the delay the role is on offer to `to`, who takes it.
+#[test]
+fn give_back_runs_after_the_delay_on_an_installed_lock() {
+    let t = installed();
+    let (e, pool) = (&t.w.e, &t.w.pool);
+    let to = Address::generate(e);
+    let id = t.signed_queue(call(e, "give_back", (to.clone(),)));
+    assert_eq!(t.delay.try_run(&id), Err(Ok(Error::TooEarly)));
+    e.ledger().with_mut(|l| l.timestamp += DELAY);
+    t.delay.run(&id);
+    assert!(!t.lock.installed());
+    assert_eq!(pool.get_admin(), t.lock.address); // on offer to `to` until `to` signs
+    assert_eq!(pool.get_config().min_collateral, t.lock.normal());
+    let invoke = MockAuthInvoke {
+        contract: &pool.address,
+        fn_name: "accept_admin",
+        args: ().into_val(e),
+        sub_invokes: &[],
+    };
+    pool.mock_auths(&[MockAuth {
+        address: &to,
+        invoke: &invoke,
+    }])
+    .accept_admin();
+    assert_eq!(pool.get_admin(), to);
 }
 
 #[test]

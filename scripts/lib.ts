@@ -183,11 +183,17 @@ export async function multisigSend(chain: Chain, keys: Record<Role, Keypair>, id
   return chain.deliver(() => multisigTx(chain, keys, id, fn, args), fn);
 }
 
-/** A call by the multisig that an outsider sends, with `count` of the signatures inside it. Too few make it fail on the ledger. */
-export async function sendForMultisig(chain: Chain, keys: Record<Role, Keypair>, contractId: string, fn: string, args: Args, count: number): Promise<Sent> {
-  const bare = await chain.build(keys.anyone.publicKey(), await chain.callOp(contractId, fn, args));
+/** A call by the multisig that an outsider sends, with `count` of the signatures inside it. Too few make it fail on the ledger.
+ *  `like`: the arguments of a call that works, simulated instead of `args`, so that a call the contract refuses still gets onto the ledger. */
+export async function sendForMultisig(chain: Chain, keys: Record<Role, Keypair>, contractId: string, fn: string, args: Args, count: number, like?: Args): Promise<Sent> {
+  const bare = await chain.build(keys.anyone.publicKey(), await chain.callOp(contractId, fn, like ?? args));
   const sim = await chain.simulate(bare, fn);
-  const [entry] = sim.result!.auth;
+  let [entry] = sim.result!.auth;
+  if (like) {
+    const { credentials, rootInvocation: root } = entry, { contractFn } = root.function as unknown as { contractFn: xdr.InvokeContractArgs };
+    const call = new xdr.InvokeContractArgs({ contractAddress: contractFn.contractAddress, functionName: fn, args: (await chain.spec(contractId)).funcArgsToScVals(fn, args) });
+    entry = new xdr.SorobanAuthorizationEntry({ credentials, rootInvocation: new xdr.SorobanAuthorizedInvocation({ function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(call), subInvocations: root.subInvocations }) });
+  }
   const until = (await chain.server.getLatestLedger()).sequence + 100;
   const signed = await authorizeEntry(entry, async (_, payload) => {
     // the network wants them ordered by public key

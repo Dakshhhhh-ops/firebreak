@@ -1,0 +1,322 @@
+{
+  "network": "testnet",
+  "passphrase": "Test SDF Network ; September 2015",
+  "salt": "fb17ed30e9274cdf6dd2712c143fd1c0",
+  "note": "Two fresh Blend pools, each with a fresh lock v3 as its admin, each lock owned by its own owner-delay contract, both with the same 2-of-3 multisig account as admin. The installs waited the delay of 300 s like every other owner call; freeze did not. The first pool (pool, lock, owner_delay) is left frozen at status 2: nothing here lifts it. The second (pool_2, lock_2, owner_delay_2) was given back to the multisig after the delay. All keys were made in the run and never saved.",
+  "delay_seconds": 300,
+  "accounts": {
+    "maker": "GCX4KQZLZUXER7SDYYEC5RXWSGNA2Q33BYI2LJCG4F2LU2QPT2YXITHT",
+    "admin": "GBJJSUW7LAMWJ7IWZFGHWAJELK75SETA7N6YG2N5LREVCZPWJH3EADN7",
+    "pool_admin": "GBS54RC5ICYPGB3NSA2Z3JNBHVBDSQ5NKOMQTGOZXTY67OB7D2D5ELTG"
+  },
+  "multisig": {
+    "signers": [
+      "GBSY4CP3WGGUZ43V4DKKBIHRCJQA4XM5YRJLKWTJMN35GZZ7JNM6KANW",
+      "GCIYC4FHTYFHCXWFYQT4MWWGA6RH356QE2N3GCXNYF3WUTFMUZZZPFTO",
+      "GCZC2Y5OMVZUNZQ4UWYVJQVXQS3MEIL4JW3LJIUHGU6OHTWAY72T35SE"
+    ],
+    "master_weight": 0,
+    "thresholds": {
+      "low": 2,
+      "med": 2,
+      "high": 2
+    }
+  },
+  "contracts": {
+    "pool_factory": {
+      "id": "CAZISTSG4GF2CYTU4POPZIRZ44V6MDEV3WDBL2ULDAJJG4HP7LTXFPBZ",
+      "wasm_sha256": "31328050548831f63d2b72e37bcfd0bb7371b7907135755dbe09ed434d755ca9",
+      "tx": "4185ed6b7d0279a3662c8d9f6685e2d7abfe6e7cdea787909469e8199a56c88e"
+    },
+    "oracle": {
+      "id": "CA5HXFL7ODKIQ7N6RCRNUNQV6KRD7J7CJK5JVCYU5VJQJWJRDP5DSPH2",
+      "wasm_sha256": "3c1e3e086aa8b75273ea71b223d7a558314911fb65f8fbebe78c0125302f31f0",
+      "tx": "935a15c758ad2b910e9701e92a3d444b83f0f70bfd9dea04285651194023ad22",
+      "note": "TEST FEED. SEP-40 interface, but the deployer writes the prices by hand. Not an oracle."
+    },
+    "engine": {
+      "id": "CDNACUOMYTPJRAUOTXVMV6RBNLQGCV53FQKHBRCVC6HHVCB6JJFHO64C",
+      "wasm_sha256": "52e56b1268d4677697d0d3d15fedf25517358d7c953ed31d5003216508642ec5",
+      "tx": "c7c0dd4f9c9e855d0b193b6c08aa61fcce701b459ab9483b8d916eb425ba0dbf",
+      "note": "Judges the prices for both locks, with the same policy. In Shadow mode only, and its guardian is a plain account, so it can never stop a pool."
+    },
+    "pool": {
+      "id": "CALQAHGPHO2AG73E24KH7HKPRPDU4HSYXTBSM5L2G5QCQ53SQCK7SJKA",
+      "wasm_sha256": "a41fc53d6753b6c04eb15b021c55052366a4c8e0e21bc72700f461264ec1350e",
+      "tx": "ca5cc7274dcbc9965039042cb5400b97e7e7901a0f447855df48306e44c5a9d0",
+      "note": "Real Blend v2 pool WASM from the factory in testnet.json. Its admin became lock. Left frozen at status 2."
+    },
+    "lock": {
+      "id": "CCHP4CEIBL5JYNXXDRHN2R6C4KQXF67G3RQXR43F32T2FDBU7N5BGDD6",
+      "wasm_sha256": "5b65c0b38cb6a8053bf00974edab5f1e328bf99f46bbb6b398cb31006fa39142",
+      "tx": "f1b136b4908f41ac617c8de695ebf670abe2fdf51e448f86d559032fb1023f59",
+      "note": "Lock v3, unchanged, owned by owner_delay, installed on pool through the delay. Unaudited, on testnet only."
+    },
+    "owner_delay": {
+      "id": "CC3GW5AKZAO43LSMTCCMVKB4NYDMBNBOOAJB4WIONYTQDJ5UXZTRV7ZG",
+      "wasm_sha256": "e6b2aea7baaed7fc9074b4026066db566ed33c978b0daf9b7a9cbb7b5f7b17ed",
+      "tx": "dee6e90b7bd5d7a34dcaf53346a5d1784194b6356e4a16450a8cb58e07b6b7df",
+      "note": "contracts/owner-delay: the owner of lock. Unaudited, on testnet only."
+    },
+    "pool_2": {
+      "id": "CA2RNFDF3KFEH6SDDMFKTFJUCTIY64FWE3IC4SN6ANX2CR373OGWM24U",
+      "wasm_sha256": "a41fc53d6753b6c04eb15b021c55052366a4c8e0e21bc72700f461264ec1350e",
+      "tx": "bf4ec93bad4682348b97960373671a11d3c6f64989603742f16849bed0ec8759",
+      "note": "Real Blend v2 pool WASM from the factory in testnet.json. Its admin became lock_2. Given back to the multisig."
+    },
+    "lock_2": {
+      "id": "CDMWFDORN2NDXI6DWPQT3YCKUY5FZLH3PYFCW5KV7MAAE3WKUTPHY3YS",
+      "wasm_sha256": "5b65c0b38cb6a8053bf00974edab5f1e328bf99f46bbb6b398cb31006fa39142",
+      "tx": "b798ecc80b8e08f2a5685a8d77aac49eda64798f673ceed94603e6b48a446f21",
+      "note": "Lock v3, unchanged, owned by owner_delay_2, installed on pool_2 through the delay. Unaudited, on testnet only."
+    },
+    "owner_delay_2": {
+      "id": "CCKV4RW2PT4TVM3FSP2GIFCZ427DTFBSS35UFRLO3TUIIF2IPHQNHTVA",
+      "wasm_sha256": "e6b2aea7baaed7fc9074b4026066db566ed33c978b0daf9b7a9cbb7b5f7b17ed",
+      "tx": "ac4a3d7af5018b49e657cd12eb41025d54d516687f193525896f50d49a0794e7",
+      "note": "contracts/owner-delay: the owner of lock_2. Unaudited, on testnet only."
+    }
+  },
+  "installed": {
+    "freeze": {
+      "pool_admin": "CCHP4CEIBL5JYNXXDRHN2R6C4KQXF67G3RQXR43F32T2FDBU7N5BGDD6",
+      "installed": true,
+      "min_collateral": "170141183460469231731687303715884105727"
+    },
+    "give_back": {
+      "pool_admin": "CDMWFDORN2NDXI6DWPQT3YCKUY5FZLH3PYFCW5KV7MAAE3WKUTPHY3YS",
+      "installed": true,
+      "min_collateral": "170141183460469231731687303715884105727"
+    }
+  },
+  "give_back": {
+    "to": "GBJJSUW7LAMWJ7IWZFGHWAJELK75SETA7N6YG2N5LREVCZPWJH3EADN7",
+    "after_run": {
+      "pool_admin": "CDMWFDORN2NDXI6DWPQT3YCKUY5FZLH3PYFCW5KV7MAAE3WKUTPHY3YS",
+      "installed": false,
+      "min_collateral": "10000000"
+    },
+    "after_accept": {
+      "pool_admin": "GBJJSUW7LAMWJ7IWZFGHWAJELK75SETA7N6YG2N5LREVCZPWJH3EADN7"
+    }
+  },
+  "status": {
+    "before": 3,
+    "after_1_of_3": 3,
+    "after_2_of_3": 2,
+    "after_looser": 2
+  },
+  "transactions": {
+    "set_options": {
+      "hash": "698b0c418778ef7b1c6b921479d3767f5ad187476ded73ff5820c19e5cfced01",
+      "ledger": 6530014,
+      "closed_at": "2026-12-30T23:35:32.000Z",
+      "ok": true,
+      "call": "setOptions",
+      "note": "three signers of weight 1, the account's own key 0, all thresholds 2"
+    },
+    "upload_delay": {
+      "hash": "dc52dc673bde4ab62d99304ecaf74e56252e308b66158d819e099e515a5823bb",
+      "ledger": 6530016,
+      "closed_at": "2026-12-30T23:35:42.000Z",
+      "ok": true,
+      "call": "UploadContractWasm",
+      "note": "contracts/owner-delay, built with stellar-cli 30.0.1"
+    },
+    "deploy_pool": {
+      "hash": "ca5cc7274dcbc9965039042cb5400b97e7e7901a0f447855df48306e44c5a9d0",
+      "ledger": 6530018,
+      "closed_at": "2026-12-30T23:35:52.000Z",
+      "ok": true,
+      "call": "deploy",
+      "on": "CAZISTSG4GF2CYTU4POPZIRZ44V6MDEV3WDBL2ULDAJJG4HP7LTXFPBZ",
+      "note": "Blend's factory makes the pool, in Setup"
+    },
+    "deploy_lock": {
+      "hash": "f1b136b4908f41ac617c8de695ebf670abe2fdf51e448f86d559032fb1023f59",
+      "ledger": 6530019,
+      "closed_at": "2026-12-30T23:35:57.000Z",
+      "ok": true,
+      "call": "CreateContractV2"
+    },
+    "deploy_delay": {
+      "hash": "dee6e90b7bd5d7a34dcaf53346a5d1784194b6356e4a16450a8cb58e07b6b7df",
+      "ledger": 6530020,
+      "closed_at": "2026-12-30T23:36:02.000Z",
+      "ok": true,
+      "call": "CreateContractV2"
+    },
+    "propose_admin": {
+      "hash": "a5a4d6e24056fe788737dfbafa8e494c649895ba32ed5f754d7b98bac3a0917f",
+      "ledger": 6530022,
+      "closed_at": "2026-12-30T23:36:12.000Z",
+      "ok": true,
+      "call": "propose_admin",
+      "on": "CALQAHGPHO2AG73E24KH7HKPRPDU4HSYXTBSM5L2G5QCQ53SQCK7SJKA",
+      "note": "hand-over, step 1: the pool's admin offers its role to the lock"
+    },
+    "deploy_pool_2": {
+      "hash": "bf4ec93bad4682348b97960373671a11d3c6f64989603742f16849bed0ec8759",
+      "ledger": 6530023,
+      "closed_at": "2026-12-30T23:36:17.000Z",
+      "ok": true,
+      "call": "deploy",
+      "on": "CAZISTSG4GF2CYTU4POPZIRZ44V6MDEV3WDBL2ULDAJJG4HP7LTXFPBZ",
+      "note": "Blend's factory makes the pool, in Setup"
+    },
+    "deploy_lock_2": {
+      "hash": "b798ecc80b8e08f2a5685a8d77aac49eda64798f673ceed94603e6b48a446f21",
+      "ledger": 6530024,
+      "closed_at": "2026-12-30T23:36:22.000Z",
+      "ok": true,
+      "call": "CreateContractV2"
+    },
+    "deploy_delay_2": {
+      "hash": "ac4a3d7af5018b49e657cd12eb41025d54d516687f193525896f50d49a0794e7",
+      "ledger": 6530025,
+      "closed_at": "2026-12-30T23:36:27.000Z",
+      "ok": true,
+      "call": "CreateContractV2"
+    },
+    "propose_admin_2": {
+      "hash": "31877829fb1824db4614c1a3b64d2faeb1e4997c935c8e4445dc27909c6c071e",
+      "ledger": 6530027,
+      "closed_at": "2026-12-30T23:36:37.000Z",
+      "ok": true,
+      "call": "propose_admin",
+      "on": "CA2RNFDF3KFEH6SDDMFKTFJUCTIY64FWE3IC4SN6ANX2CR373OGWM24U",
+      "note": "hand-over, step 1: the pool's admin offers its role to the lock"
+    },
+    "leave_setup": {
+      "hash": "601a3643a0ba8021511c0d0629492ba01091afd2c3fa2751eda7839a52506d0d",
+      "ledger": 6530028,
+      "closed_at": "2026-12-30T23:36:42.000Z",
+      "ok": true,
+      "call": "set_status",
+      "on": "CALQAHGPHO2AG73E24KH7HKPRPDU4HSYXTBSM5L2G5QCQ53SQCK7SJKA",
+      "note": "the pool's admin sets on ice (3)"
+    },
+    "queue_install_1_of_3": {
+      "hash": "090de50325739cd752840fe1fe41cde68f7792cc82b58799fbd0564d09a7c4ae",
+      "ledger": 6530030,
+      "closed_at": "2026-12-30T23:36:52.000Z",
+      "ok": false,
+      "call": "queue",
+      "on": "CC3GW5AKZAO43LSMTCCMVKB4NYDMBNBOOAJB4WIONYTQDJ5UXZTRV7ZG",
+      "error": "contract #5",
+      "note": "signed by one of the three signers"
+    },
+    "queue_install_2_of_3": {
+      "hash": "853d68cbf07cef31f427da8abc2cd2f8a367a086cc90e411bb6ff54d4b6dd83c",
+      "ledger": 6530032,
+      "closed_at": "2026-12-30T23:37:02.000Z",
+      "ok": true,
+      "call": "queue",
+      "on": "CC3GW5AKZAO43LSMTCCMVKB4NYDMBNBOOAJB4WIONYTQDJ5UXZTRV7ZG",
+      "note": "signed by two of the three signers"
+    },
+    "queue_install_2": {
+      "hash": "2f483cf778505dadf7c57fa5878d2101ef27bd7d1f4ebe4ee31e1ea34715b4f0",
+      "ledger": 6530034,
+      "closed_at": "2026-12-30T23:37:12.000Z",
+      "ok": true,
+      "call": "queue",
+      "on": "CCKV4RW2PT4TVM3FSP2GIFCZ427DTFBSS35UFRLO3TUIIF2IPHQNHTVA",
+      "note": "signed by two of the three signers"
+    },
+    "run_install_early": {
+      "hash": "71471e9fa9221b4230e336b74f6df8f6015f90624656daefa3240d9687dc181f",
+      "ledger": 6530035,
+      "closed_at": "2026-12-30T23:37:17.000Z",
+      "ok": false,
+      "call": "run",
+      "on": "CC3GW5AKZAO43LSMTCCMVKB4NYDMBNBOOAJB4WIONYTQDJ5UXZTRV7ZG",
+      "error": "contract #2",
+      "note": "run at once, before the delay"
+    },
+    "run_install": {
+      "hash": "84432af8dedbbbb644371db74f93bb265a100a63e33d53649c3f17833803b15d",
+      "ledger": 6530095,
+      "closed_at": "2026-12-30T23:42:17.000Z",
+      "ok": true,
+      "call": "run",
+      "on": "CC3GW5AKZAO43LSMTCCMVKB4NYDMBNBOOAJB4WIONYTQDJ5UXZTRV7ZG",
+      "note": "run by an account that is not the admin, after the delay"
+    },
+    "run_install_2": {
+      "hash": "414c6a9d2040b28d73888fe1f317f1b218e40229d3f2921dcbc53902f50c38c2",
+      "ledger": 6530096,
+      "closed_at": "2026-12-30T23:42:22.000Z",
+      "ok": true,
+      "call": "run",
+      "on": "CCKV4RW2PT4TVM3FSP2GIFCZ427DTFBSS35UFRLO3TUIIF2IPHQNHTVA",
+      "note": "run by an account that is not the admin, after the delay"
+    },
+    "freeze_2_1_of_3": {
+      "hash": "fb581da8764f9bbd647ae06f8ab0c8da83e63006c35d1d4978e0fbd1a7acfd43",
+      "ledger": 6530098,
+      "closed_at": "2026-12-30T23:42:32.000Z",
+      "ok": false,
+      "call": "freeze",
+      "on": "CC3GW5AKZAO43LSMTCCMVKB4NYDMBNBOOAJB4WIONYTQDJ5UXZTRV7ZG",
+      "error": "contract #5",
+      "note": "signed by one of the three signers"
+    },
+    "freeze_2_2_of_3": {
+      "hash": "e01db0bbdcaf7d26845f731b232785cfbe30520f16d73028883a4dab38c4e084",
+      "ledger": 6530100,
+      "closed_at": "2026-12-30T23:42:42.000Z",
+      "ok": true,
+      "call": "freeze",
+      "on": "CC3GW5AKZAO43LSMTCCMVKB4NYDMBNBOOAJB4WIONYTQDJ5UXZTRV7ZG",
+      "note": "signed by two of the three signers"
+    },
+    "freeze_0_looser": {
+      "hash": "f886c3eb77810931fb3b5b7a24d975c65c97e4036a5c9be11fc992ff36346124",
+      "ledger": 6530102,
+      "closed_at": "2026-12-30T23:42:52.000Z",
+      "ok": false,
+      "call": "freeze",
+      "on": "CC3GW5AKZAO43LSMTCCMVKB4NYDMBNBOOAJB4WIONYTQDJ5UXZTRV7ZG",
+      "error": "contract #7",
+      "note": "freeze to 0 (active), signed by two: looser than 2"
+    },
+    "queue_give_back": {
+      "hash": "cd3ee4197a33afc0528fd3c35ccd9bb8016d3035104171a36ca7ebaf1bde2d27",
+      "ledger": 6530104,
+      "closed_at": "2026-12-30T23:43:02.000Z",
+      "ok": true,
+      "call": "queue",
+      "on": "CCKV4RW2PT4TVM3FSP2GIFCZ427DTFBSS35UFRLO3TUIIF2IPHQNHTVA",
+      "note": "signed by two of the three signers"
+    },
+    "run_give_back_early": {
+      "hash": "0bc26cac68c435ca82964ef59aab41bf1e073e5b06d6e77295fe391633c47fce",
+      "ledger": 6530105,
+      "closed_at": "2026-12-30T23:43:07.000Z",
+      "ok": false,
+      "call": "run",
+      "on": "CCKV4RW2PT4TVM3FSP2GIFCZ427DTFBSS35UFRLO3TUIIF2IPHQNHTVA",
+      "error": "contract #2",
+      "note": "run at once, before the delay"
+    },
+    "run_give_back": {
+      "hash": "f00b9c875bab3e979662295781a89b86e9eb6d3427ec4aee2a8dbfa8df4c3921",
+      "ledger": 6530166,
+      "closed_at": "2026-12-30T23:48:12.000Z",
+      "ok": true,
+      "call": "run",
+      "on": "CCKV4RW2PT4TVM3FSP2GIFCZ427DTFBSS35UFRLO3TUIIF2IPHQNHTVA",
+      "note": "run by an account that is not the admin, after the delay"
+    },
+    "accept_admin_multisig": {
+      "hash": "853a575267289c24fda5f330bcf5af72fcdf9029dc8df3a16d91a1ad01d8fe1e",
+      "ledger": 6530168,
+      "closed_at": "2026-12-30T23:48:22.000Z",
+      "ok": true,
+      "call": "accept_admin",
+      "on": "CA2RNFDF3KFEH6SDDMFKTFJUCTIY64FWE3IC4SN6ANX2CR373OGWM24U",
+      "note": "the multisig takes the role it was offered, two of three signatures"
+    }
+  }
+}

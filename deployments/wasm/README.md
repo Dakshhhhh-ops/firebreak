@@ -20,4 +20,4 @@ Built the same way for `node scripts/any-app.ts`: `sample_vault.wasm`, a sample 
 
 Built the same way for `node scripts/reflector-testnet.ts`: `reflector_name.wasm`, ours, which asks Reflector's test-network feed for XLM by its short name and passes the answer on (`contracts/fixtures/reflector-name`, **not audited, on testnet only**). The same workflow compares its bytes. SHA-256 `3067a4b01bcc045fb4f1de027a625b8a4befcbd8d47f1f3ff7dbbed4c28378b0`.
 
-Built the same way for `node scripts/owner-delay.ts`: `firebreak_owner_delay.wasm`, an owner for lock v3 that makes its changes wait (`contracts/owner-delay`, **not audited, on testnet only**). The same workflow compares its bytes. SHA-256 `41e4e274236b69e00f8ab265880c936f018d489fe6a0c5f0d153694689c89d79`.
+Built the same way for `node scripts/owner-delay.ts`: `firebreak_owner_delay.wasm`, an owner for lock v3 that makes its changes wait (`contracts/owner-delay`, **not audited, on testnet only**). The same workflow compares its bytes. SHA-256 `e6b2aea7baaed7fc9074b4026066db566ed33c978b0daf9b7a9cbb7b5f7b17ed`.

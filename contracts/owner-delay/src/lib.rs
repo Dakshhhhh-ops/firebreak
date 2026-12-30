@@ -1,11 +1,12 @@
 //! Firebreak owner delay: an owner for lock v3 that makes its owner's changes wait.
 //!
-//! Make this contract the lock's owner and every owner call of the lock goes
-//! through here: the admin queues one, and anybody can run it once `delay`
-//! seconds have passed. The admin can cancel a queued call before then; a queued
-//! call does not expire, it waits until it is run or cancelled. The one call that
-//! does not wait is `freeze`: the admin may make the pool's status stricter at
-//! once. Every other change, including any that lifts a freeze, waits the delay.
+//! Make this contract the lock's owner and every owner call of the lock, `install`
+//! (taking the pool's admin role) included, goes through here: the admin queues
+//! one, and anybody can run it once `delay` seconds have passed. The admin can
+//! cancel a queued call before then; a queued call does not expire, it waits until
+//! it is run or cancelled. The one call that does not wait is `freeze`: the admin
+//! may make the pool's status stricter at once. Every other change, including any
+//! that lifts a freeze, waits the delay.
 //! Nothing here changes the admin, the lock or the delay. Not audited, on testnet only.
 #![no_std]
 
@@ -15,7 +16,10 @@ use soroban_sdk::{
 };
 
 /// The lock's owner functions and how many arguments each takes. Nothing else can be queued.
-const OWNER_CALLS: [(&str, u32); 8] = [
+/// `install` is here so that a lock owned by this contract can take a pool's admin role at all:
+/// it waits the delay like every other change.
+const OWNER_CALLS: [(&str, u32); 9] = [
+    ("install", 0),
     ("set_rule", 3),
     ("give_back", 1),
     ("set_status", 1),
@@ -191,7 +195,9 @@ impl OwnerDelay {
         let config: Map<Symbol, Val> =
             e.invoke_contract(&pool, &Symbol::new(&e, "get_config"), Vec::new(&e));
         let was = config
-            .get(Symbol::new(&e, "status"))
+            .try_get(Symbol::new(&e, "status"))
+            .ok()
+            .flatten()
             .and_then(|v| u32::try_from_val(&e, &v).ok())
             .ok_or(Error::NotSet)?;
         if !stricter(pool_status, was) {
