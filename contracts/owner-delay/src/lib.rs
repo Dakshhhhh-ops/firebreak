@@ -8,7 +8,8 @@
 #![no_std]
 
 use soroban_sdk::{
-    contract, contracterror, contractimpl, contracttype, Address, Env, IntoVal, Map, Symbol,
+    contract, contracterror, contractevent, contractimpl, contracttype, Address, Env, IntoVal,
+    Symbol,
 };
 
 /// A call to the lock that its owner may make.
@@ -35,6 +36,36 @@ pub struct Queued {
 pub enum Error {
     NotQueued = 1,
     TooEarly = 2,
+    /// A value the constructor stores is missing. It can't be, but the call stops with a number, not a panic.
+    NotSet = 3,
+    /// The ledger time plus the delay, or the next number, does not fit.
+    TooBig = 4,
+}
+
+/// The admin queued call `id`.
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct QueueCall {
+    #[topic]
+    pub id: u32,
+    pub call: Call,
+    pub runs_at: u64,
+}
+
+/// The admin cancelled call `id`.
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct CancelCall {
+    #[topic]
+    pub id: u32,
+}
+
+/// Call `id` was made to the lock.
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct RunCall {
+    #[topic]
+    pub id: u32,
 }
 
 #[contracttype]
@@ -43,7 +74,8 @@ enum Key {
     Lock,
     Delay,
     Next,
-    Queue,
+    /// One persistent entry for each waiting call.
+    Call(u32),
 }
 
 const DAY: u32 = 17_280; // ledgers
@@ -61,29 +93,43 @@ impl OwnerDelay {
         s.set(&Key::Lock, &lock);
         s.set(&Key::Delay, &delay);
         s.set(&Key::Next, &0u32);
-        s.set(&Key::Queue, &Map::<u32, Queued>::new(&e));
         s.extend_ttl(TTL_MIN, TTL_BUMP);
     }
 
     /// The admin only. Returns the call's number.
-    pub fn queue(e: Env, call: Call) -> u32 {
-        admin(&e).require_auth();
+    pub fn queue(e: Env, call: Call) -> Result<u32, Error> {
+        admin(&e)?.require_auth();
         let s = e.storage().instance();
-        let id: u32 = s.get(&Key::Next).unwrap();
-        let delay: u64 = s.get(&Key::Delay).unwrap();
-        let runs_at = e.ledger().timestamp() + delay;
-        let mut q = Self::queued(e.clone());
-        q.set(id, Queued { call, runs_at });
-        s.set(&Key::Queue, &q);
-        s.set(&Key::Next, &(id + 1));
+        let id: u32 = s.get(&Key::Next).ok_or(Error::NotSet)?;
+        let delay: u64 = s.get(&Key::Delay).ok_or(Error::NotSet)?;
+        let runs_at = e
+            .ledger()
+            .timestamp()
+            .checked_add(delay)
+            .ok_or(Error::TooBig)?;
+        let next = id.checked_add(1).ok_or(Error::TooBig)?;
+        let k = Key::Call(id);
+        let p = e.storage().persistent();
+        p.set(
+            &k,
+            &Queued {
+                call: call.clone(),
+                runs_at,
+            },
+        );
+        p.extend_ttl(&k, TTL_MIN, TTL_BUMP);
+        s.set(&Key::Next, &next);
         s.extend_ttl(TTL_MIN, TTL_BUMP);
-        id
+        e.events().publish_event(&QueueCall { id, call, runs_at });
+        Ok(id)
     }
 
     /// The admin only.
     pub fn cancel(e: Env, id: u32) -> Result<(), Error> {
-        admin(&e).require_auth();
-        take(&e, id).map(|_| ())
+        admin(&e)?.require_auth();
+        take(&e, id)?;
+        e.events().publish_event(&CancelCall { id });
+        Ok(())
     }
 
     /// Anybody, once the delay has passed. The lock sees this contract, its owner, as the caller.
@@ -93,36 +139,39 @@ impl OwnerDelay {
             return Err(Error::TooEarly);
         }
         take(&e, id)?;
-        let lock: Address = e.storage().instance().get(&Key::Lock).unwrap();
+        let lock: Address = e
+            .storage()
+            .instance()
+            .get(&Key::Lock)
+            .ok_or(Error::NotSet)?;
         let (name, args) = match call {
             Call::SetRule(asset, cap, gap) => ("set_rule", (asset, cap, gap).into_val(&e)),
             Call::GiveBack(to) => ("give_back", (to,).into_val(&e)),
         };
         e.invoke_contract::<()>(&lock, &Symbol::new(&e, name), args);
+        e.events().publish_event(&RunCall { id });
         Ok(())
     }
 
-    /// Every call that waits, by number.
-    pub fn queued(e: Env) -> Map<u32, Queued> {
-        e.storage().instance().get(&Key::Queue).unwrap()
+    /// The number the next queued call gets. Calls below it are waiting if `get` finds them.
+    pub fn next(e: Env) -> u32 {
+        e.storage().instance().get(&Key::Next).unwrap_or(0)
     }
 
     pub fn get(e: Env, id: u32) -> Option<Queued> {
-        Self::queued(e).get(id)
+        e.storage().persistent().get(&Key::Call(id))
     }
 }
 
-fn admin(e: &Env) -> Address {
-    e.storage().instance().get(&Key::Admin).unwrap()
+fn admin(e: &Env) -> Result<Address, Error> {
+    e.storage().instance().get(&Key::Admin).ok_or(Error::NotSet)
 }
 
 fn take(e: &Env, id: u32) -> Result<Queued, Error> {
-    let mut q = OwnerDelay::queued(e.clone());
-    let item = q.get(id).ok_or(Error::NotQueued)?;
-    q.remove(id);
-    let s = e.storage().instance();
-    s.set(&Key::Queue, &q);
-    s.extend_ttl(TTL_MIN, TTL_BUMP);
+    let k = Key::Call(id);
+    let item = OwnerDelay::get(e.clone(), id).ok_or(Error::NotQueued)?;
+    e.storage().persistent().remove(&k);
+    e.storage().instance().extend_ttl(TTL_MIN, TTL_BUMP);
     Ok(item)
 }
 

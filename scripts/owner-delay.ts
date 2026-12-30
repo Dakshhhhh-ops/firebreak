@@ -9,7 +9,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Address, Chain, Keypair, Operation, PASSPHRASE, TESTNET_BID, TESTNET_HORIZON, TransactionBuilder, sha256, xdr, type Sent } from '../packages/sdk/src/index.ts';
 import { createOp, upload } from './door-lib.ts';
-import { DEPLOYMENTS, ROOT, chainTime, keep, loadRecord, presign, saveRecord, sendForMultisig, type ContractEntry, type Role, type TxEntry } from './lib.ts';
+import { DEPLOYMENTS, ROOT, chainTime, contractId, keep, loadRecord, presign, saveRecord, sendForMultisig, type ContractEntry, type Role, type TxEntry } from './lib.ts';
 
 const FILE = join(DEPLOYMENTS, 'testnet-owner-delay.json');
 const THRESHOLD = 2;
@@ -60,10 +60,7 @@ saveRecord(rec, FILE);
 
 // 2. The delay contract's code, then a fresh lock v3 owned by the delay contract's address, then the delay contract itself at that address.
 const salt = (what: string) => createHash('sha256').update(`${rec.salt}/${what}`).digest();
-const idOf = (s: Buffer) => Address.contract(createHash('sha256').update(xdr.HashIdPreimage.envelopeTypeContractId(new xdr.HashIdPreimageContractId({
-  networkId: createHash('sha256').update(PASSPHRASE).digest(),
-  contractIdPreimage: xdr.ContractIdPreimage.contractIdPreimageFromAddress(new xdr.ContractIdPreimageFromAddress({ address: new Address(maker.publicKey()).toScAddress(), salt: s })),
-})).toXDR()).digest()).toString();
+const idOf = (s: Buffer) => contractId(xdr.ContractIdPreimage.contractIdPreimageFromAddress(new xdr.ContractIdPreimageFromAddress({ address: new Address(maker.publicKey()).toScAddress(), salt: s })));
 const delayId = idOf(salt('delay'));
 save('upload_delay', await upload(chain, maker, 'owner delay', delayCode), 'contracts/owner-delay, built with stellar-cli 30');
 const made = save('deploy_lock', await chain.send(maker, createOp(maker.publicKey(), code, salt('lock'), { owner: delayId, pool: v3.new_pool.id, engine: v3.engine.id }), 'deploy lock'));
@@ -94,7 +91,7 @@ if (rec.delay_seconds !== DELAY) throw new Error(`the call may run ${rec.delay_s
 rec.queued = { id, queued_at: rec.transactions.queue_2_of_3.closed_at, runs_at: new Date(Number(waiting.runs_at) * 1000).toISOString() };
 saveRecord(rec, FILE);
 
-// 4. Run at once: refused with TooEarly (contract #2). Sent without simulation, with the footprint of a read of the queue, so the refusal is on the ledger.
+// 4. Run at once: refused with TooEarly (contract #2). Sent without simulation, with the footprint of a read of the queued call, so the refusal is on the ledger.
 const early = save('run_early', await chain.submit(await presign(chain, maker, delayId, 'run', { id }, [{ fn: 'get', args: { id } }])), 'run at once, before the delay');
 if (early.ok || rec.transactions.run_early.error !== 'contract #2' || (await chain.view(lock, 'rule', { asset: args.asset })) != null) throw new Error(`the early run was not refused for being early: ${early.hash}`);
 

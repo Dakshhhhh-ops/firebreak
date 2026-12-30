@@ -5,9 +5,9 @@ use firebreak_door::{Door, DoorClient};
 use firebreak_policy::{
     Asset as Name, Policy, PolicyEngine, PolicyEngineClient, RefCfg, RefSource,
 };
-use soroban_sdk::testutils::{Address as _, Ledger, MockAuth, MockAuthInvoke};
-use soroban_sdk::vec;
+use soroban_sdk::testutils::{Address as _, Events as _, Ledger, MockAuth, MockAuthInvoke};
 use soroban_sdk::xdr::{Limited, Limits, ReadXdr, ScSpecEntry};
+use soroban_sdk::{vec, Event as _};
 
 const DELAY: u64 = 300;
 const CAP: i128 = 1_000;
@@ -116,7 +116,8 @@ fn a_change_runs_only_after_the_delay() {
     t.wait(1);
     t.delay.run(&id); // nobody signs: the lock takes its owner's own call as authorized
     assert_eq!(t.lock.rule(&t.asset).unwrap().cap, CAP);
-    assert!(t.delay.queued().is_empty());
+    assert!(t.delay.get(&id).is_none());
+    assert_eq!(t.delay.next(), id + 1);
     assert_eq!(t.delay.try_run(&id), Err(Ok(Error::NotQueued))); // once only
 }
 
@@ -189,6 +190,26 @@ fn only_the_admin_queues_and_cancels() {
     assert!(t.lock.rule(&t.asset).is_none());
 }
 
+#[test]
+fn queue_cancel_and_run_each_leave_an_event() {
+    let t = setup();
+    let mine = |t: &T| t.e.events().all().filter_by_contract(&t.delay.address);
+    let call = t.set_rule();
+    let id = t.signed_queue(&t.admin, &call).unwrap();
+    let runs_at = t.e.ledger().timestamp() + DELAY;
+    assert_eq!(
+        mine(&t),
+        [QueueCall { id, call, runs_at }.to_xdr(&t.e, &t.delay.address)]
+    );
+    t.wait(DELAY);
+    t.delay.run(&id);
+    assert_eq!(mine(&t), [RunCall { id }.to_xdr(&t.e, &t.delay.address)]);
+    let id = t.signed_queue(&t.admin, &t.set_rule()).unwrap();
+    t.e.mock_all_auths();
+    t.delay.cancel(&id);
+    assert_eq!(mine(&t), [CancelCall { id }.to_xdr(&t.e, &t.delay.address)]);
+}
+
 /// No upgrade, no new delay, no new admin, no early path: the deployed code has these functions and no other.
 #[test]
 fn the_deployed_code_has_no_way_around_the_delay() {
@@ -207,7 +228,7 @@ fn the_deployed_code_has_no_way_around_the_delay() {
     fns.sort();
     assert_eq!(
         fns,
-        ["__constructor", "cancel", "get", "queue", "queued", "run"]
+        ["__constructor", "cancel", "get", "next", "queue", "run"]
     );
 }
 

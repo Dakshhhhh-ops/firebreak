@@ -126,15 +126,19 @@ export function callOf(envelopeXdr: string): { call: string; on?: string; args?:
   return { call: functionName.toString(), on: Address.fromScAddress(contractAddress).toString(), args: args.map((a) => scValToNative(a)) };
 }
 
+/** The address of the contract that a creation with this preimage makes on the test network. */
+export function contractId(contractIdPreimage: xdr.ContractIdPreimage): string {
+  const preimage = xdr.HashIdPreimage.envelopeTypeContractId(new xdr.HashIdPreimageContractId({ networkId: createHash('sha256').update(PASSPHRASE).digest(), contractIdPreimage }));
+  return Address.contract(createHash('sha256').update(preimage.toXDR()).digest()).toString();
+}
+
 /** What a creation transaction made: the contract, the code it started with and its constructor arguments. Null for any other transaction. */
 export function creationOf(envelopeXdr: string): { id: string; wasm: string; args: unknown[] } | null {
   const op = (TransactionBuilder.fromXDR(envelopeXdr, PASSPHRASE) as Transaction).operations[0];
   if (op.type !== 'invokeHostFunction' || op.func.type !== 'hostFunctionTypeCreateContractV2') return null;
   const { contractIdPreimage, executable, constructorArgs } = op.func.createContractV2;
   if (executable.type !== 'contractExecutableWasm') return null;
-  const preimage = xdr.HashIdPreimage.envelopeTypeContractId(new xdr.HashIdPreimageContractId({ networkId: createHash('sha256').update(PASSPHRASE).digest(), contractIdPreimage }));
-  const id = Address.contract(createHash('sha256').update(preimage.toXDR()).digest()).toString();
-  return { id, wasm: Buffer.from(executable.wasmHash.value).toString('hex'), args: constructorArgs.map((a) => scValToNative(a)) };
+  return { id: contractId(contractIdPreimage), wasm: Buffer.from(executable.wasmHash.value).toString('hex'), args: constructorArgs.map((a) => scValToNative(a)) };
 }
 
 /** Saves what the RPC returned for a transaction, so the evidence outlives a testnet reset. */
