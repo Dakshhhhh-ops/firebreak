@@ -246,7 +246,7 @@ fn play(run: Run, ops: &[Op]) -> List<Seen> {
     let t = world(run);
     let (e, usdc, ustry, xlm) = (&t.w.e, &t.w.usdc, &t.w.ustry, &t.w.xlm);
     let mut seen = List::new();
-    for op in ops {
+    for (i, op) in ops.iter().enumerate() {
         if op.recover {
             publish(&t, RECOVER, [ONE, op.before, ONE], [ONE, op.before, ONE]);
         }
@@ -284,7 +284,7 @@ fn play(run: Run, ops: &[Op]) -> List<Seen> {
             1 => std::vec![(SUPPLY_COLLATERAL, xlm, op.bring), (BORROW, ustry, op.out)],
             _ => std::vec![(WITHDRAW_COLLATERAL, has, op.out)],
         };
-        seen.push(if setup_ok {
+        let s = if setup_ok {
             send(&t, run, &who, &list)
         } else {
             Seen {
@@ -295,7 +295,16 @@ fn play(run: Run, ops: &[Op]) -> List<Seen> {
                 mem: 0,
                 fee: 0,
             }
-        });
+        };
+        if i % 25 == 0 {
+            std::println!(
+                "op {i}: {} instructions, {} bytes, {}",
+                s.instructions,
+                s.mem,
+                s.said
+            );
+        }
+        seen.push(s);
     }
     seen
 }
