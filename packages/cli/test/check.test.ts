@@ -1,9 +1,9 @@
 // On real recorded answers of mainnet (packages/web/test), so it runs offline.
 import { readFileSync } from "node:fs";
-import { nativeToScVal, Networks, scValToNative, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
+import { Address, nativeToScVal, Networks, scValToNative, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
 import { expect, test } from "vitest";
 import { type Recording, replayTransport, type Transport } from "../../census/src/transport";
-import { check, explain } from "../src/check";
+import { check, explain, LOCK_V3, lockTtl } from "../src/check";
 import { run } from "../src/main";
 
 const recorded = (f: string) => JSON.parse(readFileSync(new URL(`../../web/test/${f}`, import.meta.url), "utf8"));
@@ -102,4 +102,35 @@ test("every refusal code is explained, and so is every reason word", () => {
   expect(explain("7304")).toMatch(/^7304 NoSecondSource: /);
   expect(explain("Stale")).toMatch(/^7303 CannotJudge: /);
   expect(explain(1)).toBeNull();
+});
+
+test("the test network's lock v3: the earlier of its instance and its code, as a date, or nothing if unreadable", async () => {
+  const fake: Transport = {
+    getJson: dead.getJson,
+    rpc: async (_url, method, params) => {
+      if (method === "getLatestLedger")
+        return { sequence: 1000, closeTime: String(Date.parse("2027-01-01T00:00:00Z") / 1000) };
+      const key = xdr.LedgerKey.fromXDR((params as { keys: string[] }).keys[0], "base64");
+      if (key.type === "contractCode") return { entries: [{ liveUntilLedgerSeq: 1000 + 17280 * 10 }] };
+      const inst = xdr.LedgerEntryData.contractData(
+        new xdr.ContractDataEntry({
+          ext: xdr.ExtensionPoint.v0(),
+          contract: new Address(LOCK_V3).toScAddress(),
+          key: xdr.ScVal.scvLedgerKeyContractInstance(),
+          durability: xdr.ContractDataDurability.persistent,
+          val: xdr.ScVal.scvContractInstance(
+            new xdr.ScContractInstance({
+              executable: xdr.ContractExecutable.contractExecutableWasm(Buffer.alloc(32, 7)),
+              storage: null,
+            }),
+          ),
+        }),
+      );
+      return { entries: [{ xdr: inst.toXDR("base64"), liveUntilLedgerSeq: 1000 + 17280 * 40 }] };
+    },
+  };
+  expect(await lockTtl({ transport: fake })).toBe(
+    "lock v3 stays on the test network until about 2027-01-11 (ledger 173800, at about 5 s a ledger).",
+  );
+  expect(await lockTtl({ transport: dead })).toBeNull();
 });

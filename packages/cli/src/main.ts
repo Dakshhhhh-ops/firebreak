@@ -1,4 +1,4 @@
-import { check, NOTICE, type Opts } from "./check";
+import { check, lockTtl, NOTICE, type Opts } from "./check";
 
 export const HELP = `Would Firebreak's lock refuse this price on Stellar's main network now, and why?
 
@@ -7,6 +7,7 @@ export const HELP = `Would Firebreak's lock refuse this price on Stellar's main 
   --json                            one JSON object per line
 
 It reads the feed's last 20 prices and a second source if there is one, from two public Stellar servers.
+Then one line says until when the test network keeps the demos' lock v3 (not with --json).
 No key, no account, nothing is signed, nothing is sent to us.
 Ends with 0 when it answered, whether the lock would let the price through or refuse it.
 Ends with 2 when it could not read the network or the command was wrong; it then says why.
@@ -34,6 +35,10 @@ export async function run(args: string[], print: (line: string) => void, o: Opts
         ? JSON.stringify({ target: r.target, kind: r.kind, refuses: r.refuses, code: r.code, ...r.answer })
         : r.line,
     );
+  }
+  if (!args.includes("--json")) {
+    const ttl = await lockTtl(o);
+    if (ttl) print(ttl);
   }
   return code;
 }

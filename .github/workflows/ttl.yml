@@ -1,0 +1,33 @@
+name: ttl
+# Pays the test network's rent for every demo contract, so nothing expires before judging: node scripts/ttl.ts --extend.
+# The payer is a new testnet account from friendbot, made in the run and never kept. No secret, no mainnet.
+# The record, deployments/testnet-ttl.json, comes back as an artifact to commit.
+on:
+  workflow_dispatch:
+  # A dispatch needs the file on main, so a change to this file on its own branch starts it there too.
+  push:
+    branches: [wave2-w226]
+    paths: [.github/workflows/ttl.yml]
+permissions: {}
+jobs:
+  extend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+      - run: npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+        working-directory: packages/sdk
+      - run: node scripts/ttl.ts --extend
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: testnet-ttl
+          path: deployments/testnet-ttl.json
+          if-no-files-found: warn
