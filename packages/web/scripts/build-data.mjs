@@ -90,6 +90,7 @@ write("famous", existsSync(root + "eval/attacks-elsewhere/count.ts") ? (await im
 write("incident", incident());
 write("demand", demand());
 write("numbers", json("eval/numbers.json"));
+write("watch", watchRecord());
 // The page "Run our tests" takes the contract files from the network. These are for when it doesn't answer.
 copyFileSync(`${root}deployments/wasm/firebreak_policy.wasm`, `${contracts}engine.wasm`);
 copyFileSync(`${root}vendor/blend-v2/pool.wasm`, `${contracts}pool.wasm`);
@@ -458,4 +459,18 @@ function receipts() {
     return [e.hash, sources.indexOf(source), e.ledger, e.status === "SUCCESS" ? 1 : 0, createHash("sha256").update(e.envelopeXdr + e.resultXdr).digest("hex").slice(0, 16)];
   });
   return { sources, txs };
+}
+
+// The shadow watch (#/watch, /api/status): the two records of the frozen rule on real mainnet prices, counts only, no pool names.
+function watchRecord() {
+  const every = json("eval/mainnet-replay/results.json")?.every_day, both = json("eval/forward/result.json");
+  return {
+    every: every && {
+      from: every.from,
+      until_round: every.until_round,
+      by_asset: every.rule.by_asset,
+      refusals: every.rule.refusals.map(({ at, asset, off_pct }) => ({ at, asset, off_pct })),
+    },
+    both: both && { start_utc: both.start_utc, end_utc: both.end_utc, status: both.status, rounds: both.rounds.possible, live: both.rounds.live, prices: both.prices.live, alarms: both.alarms.length },
+  };
 }

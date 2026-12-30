@@ -105,6 +105,11 @@ const pages: Record<string, { name: string; title: string; experiment?: true; Pa
       title: "What gets through",
       Page: lazy(() => import("./pages/GetsThrough").then((m) => ({ default: m.GetsThrough }))),
     },
+    watch: {
+      name: "Shadow watch",
+      title: "Shadow watch: the frozen rule on real mainnet data, read-only",
+      Page: lazy(() => import("./pages/Watch").then((m) => ({ default: m.Watch }))),
+    },
     earlier: {
       name: "Earlier versions",
       title: "Earlier versions",

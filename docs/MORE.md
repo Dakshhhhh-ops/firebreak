@@ -8,6 +8,7 @@ The lock ([firebreak-door](../contracts/firebreak-door)) is the product. Everyth
 - **The memory feed** ([firebreak-feed](../contracts/firebreak-feed)): below.
 - **The earlier lock**, which still runs its pools and log: [EARLIER.md](EARLIER.md), [ATTACK-LOG.md](ATTACK-LOG.md)
 - **The archive on the site**, with the census and other tries: [#/archive](https://firebreak-stellar.vercel.app/#/archive)
+- **The shadow watch**, what lock v3's frozen rule would have said each round on real mainnet data, read-only, counts only: [#/watch](https://firebreak-stellar.vercel.app/#/watch)
 
 ## The memory feed
 
