@@ -377,7 +377,7 @@ function facts(): string[] {
     // docs/FIRST-MARKET.md, "Users": nobody outside the team uses it.
     '0 outside users',
     // The owner as a multisig account: node scripts/multisig-owner.ts writes deployments/testnet-multisig-owner.json.
-    ...((m: { signers: string[]; thresholds: { med: number } }) => [`the owner is a ${m.thresholds.med}-of-${m.signers.length} multisig account`])(json('deployments/testnet-multisig-owner.json').multisig),
+    ...((m: { signers: string[]; thresholds: { med: number } }) => [`belongs to a ${m.thresholds.med}-of-${m.signers.length} multisig account`])(json('deployments/testnet-multisig-owner.json').multisig),
     'Node 22.18', '15 s', '100 s', '40 more for the install', '2 to 3 minutes', '2 minutes there', '1 s', '2 s once built',
     // Lock v3's build: gh attestation verify deployments/wasm/firebreak_door_v3.wasm --repo Dakshhhhh-ops/firebreak names this commit, run 52482353253.
     'firebreak_door_v3.wasm', '7f3cb44', 'v3',
