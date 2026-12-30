@@ -6,7 +6,9 @@ import { decide, type DecideCfg, type Reason, type Verdict } from '../packages/w
 
 export interface Feed { contract: string; name: string; assets: { name: string; feed_asset: string }[] }
 export interface Rule {
-  start_utc: string | null; end_utc: string;
+  start_utc: string | null; end_utc: string | null;
+  /** Set when the folder's rule.json only names its own times and takes everything else from this published rule file. */
+  base?: string;
   thresholds: { file: string; sha256: string };
   code: Record<string, string>;
   round_seconds: number; live_within_seconds: number; clock_error_allowed_seconds: number;
@@ -20,7 +22,14 @@ export interface RpcEvent { contractId: string; ledger: number; ledgerClosedAt: 
 export const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8').replaceAll('\r\n', '\n');
 /** Of the text with LF line ends, as the Rust recorder does it, so Windows and Linux agree. */
 export const sha = (text: string) => createHash('sha256').update(text).digest('hex');
-export const loadRule = (): Rule => JSON.parse(read('eval/forward/rule.json'));
+/** Which test: eval/forward (ended 29 Dec 2026) or eval/forward-2 (the same rule, no end). */
+export const DIR = process.env.FORWARD_DIR ?? 'eval/forward';
+export function loadRule(): Rule {
+  const own = JSON.parse(read(`${DIR}/rule.json`));
+  return own.rule ? { ...JSON.parse(read(own.rule)), start_utc: own.start_utc, end_utc: own.end_utc, base: own.rule } : own;
+}
+/** Seconds since 1970 of the end, Infinity for a test without one. */
+export const endOf = (rule: Rule) => (rule.end_utc === null ? Infinity : Date.parse(rule.end_utc) / 1000);
 export const loadPolicy = (rule: Rule): DecideCfg => ({ ...JSON.parse(read(rule.thresholds.file)).policy, resolution: rule.round_seconds });
 
 /** The newest price and as many older ones as the longest window can use. */
