@@ -81,6 +81,18 @@ impl World {
         prices
     }
 
+    /// The second source is fresh and agrees with the newest price, so a move is real.
+    fn confirmed(&self, a: usize) -> bool {
+        let decimals = self.sources[FEED].decimals;
+        let Some((price, _)) = self.newest(FEED, a, decimals) else {
+            return false;
+        };
+        let second = self.newest(SECOND, a, decimals);
+        let second =
+            second.filter(|(other, at)| self.has_second[a] && *other > 0 && self.fresh(*at));
+        second.is_some_and(|(other, _)| distance(price, other) <= REF_MAX_DEV_BPS)
+    }
+
     /// Why the price of `a` doesn't pass, if it doesn't.
     pub fn objection(&self, a: usize) -> Option<u32> {
         // 1. The owner's rule and policy.
@@ -184,8 +196,17 @@ impl World {
         let before = self.positions[c.from];
         if !is_harmless(c) {
             let judged = self.judged(c);
+            let fills = |kind: &u32| [FILL_LIQUIDATION, FILL_BAD_DEBT].contains(kind);
+            let fills_only = cfg!(feature = "worst-price")
+                && c.loan.is_none()
+                && c.asks.iter().any(|ask| fills(&ask.kind))
+                && c.asks.iter().all(|ask| fills(&ask.kind) || HARMLESS.contains(&ask.kind));
             for a in (0..ASSETS).filter(|a| judged[*a]) {
-                if let Some(why) = self.objection(a) {
+                // Lock v3: in a real crash a fill alone goes on if the second source confirms
+                // the abnormal price. The worst-price rule below still has to pass.
+                let why = self.objection(a);
+                let why = why.filter(|why| !(fills_only && *why == ABNORMAL && self.confirmed(a)));
+                if let Some(why) = why {
                     // The closed pool still does what ends without a debt.
                     let done = self.attempt(|w| w.pool(c)).is_ok();
                     let refused = Answer::Refused(a, why);
