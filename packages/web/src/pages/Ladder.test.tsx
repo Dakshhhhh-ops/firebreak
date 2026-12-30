@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
 import ladder from "../generated/ladder.json";
-import { Ladder, type Live, named, Now } from "./Ladder";
+import { Ladder, type Live, type Named, named, Now } from "./Ladder";
 
 test("each recorded answer is named as lock v3 names it, with its number and contract", () => {
   const l = ladder!;
@@ -25,8 +25,8 @@ test("every rung links its transaction or its test, and the live one waits for i
   expect(html).toContain("Asking the test network");
 });
 
-const refused = { name: "Refused(CannotJudge)", code: 3, by: "lock v3" },
-  done = { name: "Done", code: null, by: "lock v3" };
+const refused: Named = { name: "Refused(CannotJudge)", code: 3, by: "lock v3" },
+  done: Named = { name: "Done", code: null, by: "lock v3" };
 const at = (age: number, a = refused, h = refused): Live => ({
   ms: 900,
   age,
