@@ -4,7 +4,7 @@ name: keep-v3-fresh
 # GitHub skips some scheduled runs, so the site shows the feed's own write time: if this job stops, the answer turns into a refusal.
 on:
   schedule:
-    - cron: "*/30 * * * *"
+    - cron: "*/5 * * * *"
   workflow_dispatch:
   # workflow_dispatch needs the file on main, so before the merge a push of this file on its branch is the test run.
   push:

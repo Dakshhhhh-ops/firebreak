@@ -1,8 +1,9 @@
 // The ladder of attacks on the page "Try to steal": each rung names the answer of lock v3, read live from the test network where a dry run can show it, recorded where it needs prices that only a transaction can write.
 import { type ReactNode, useEffect, useState } from "react";
-import { scValToNative } from "@stellar/stellar-sdk";
+import { scValToNative, xdr } from "@stellar/stellar-sdk";
 import ladderJson from "../generated/ladder.json";
-import { blendRequests, dryRun, ledgerTime, Refused, simulate, stellarAsset } from "../lib/chain";
+import { blendRequests, dryRun, ledgerTime, Refused, simulate, stellarAsset, submit, throwawayKey } from "../lib/chain";
+import { money } from "../lib/rob";
 import { know } from "../lib/errors";
 import { WHY } from "../lib/door";
 import { duration, short, xlm } from "../lib/format";
@@ -24,6 +25,8 @@ interface Ladder {
   lock: string;
   pool: string;
   feed: string;
+  /** The second test feed of lock v3. */
+  feed_b?: string;
   collateral: string;
   token: string;
   borrower: string;
@@ -99,6 +102,8 @@ export interface Live {
   written: number;
   attack: Named;
   honest: Named;
+  /** True: this browser wrote the test prices just before asking. A string: why it could not. */
+  wrote?: true | string;
 }
 /** Three questions at once, all dry runs: no key, no fee, nothing stored. */
 export async function climb(l: Ladder): Promise<Live> {
@@ -112,6 +117,31 @@ export async function climb(l: Ladder): Promise<Live> {
   const written = Number(price.value?.timestamp ?? 0);
   return { ms: performance.now() - t, age: now - written, written, attack, honest };
 }
+/** Seconds. A price this young was just written, maybe as another visitor's lie in the middle of their run: it is left alone. */
+const YOUNG = 60;
+let writes = 0;
+/** Writes a new round of the fixed test price into both feeds with their public stage(false), from a wallet made in this tab and funded by the faucet. Not the mainnet price. */
+export async function restage(l: Ladder): Promise<true | string> {
+  try {
+    const [now, price] = await Promise.all([
+      ledgerTime(),
+      simulate<{ timestamp: bigint } | null>(l.feed, "lastprice", [stellarAsset(l.collateral)]),
+    ]);
+    if (now - Number(price.value?.timestamp ?? 0) < YOUNG)
+      return "the test prices had been written less than a minute ago";
+    const key = await throwawayKey(`fresh ${++writes}`);
+    await money(key);
+    // One key sends one transaction at a time, so the two feeds go one after the other.
+    for (const feed of [l.feed, l.feed_b ?? l.feed]) {
+      const r = await submit(key, feed, "stage", [xdr.ScVal.scvBool(false)], () => {});
+      if (!r.ok) return "the transaction that writes the test price failed";
+    }
+    return true;
+  } catch (e) {
+    return (e as Error)?.message ?? String(e);
+  }
+}
+
 /** `lie`: asked at a false price, so a loan that goes through is a theft. */
 export const Answer = ({ a, lie }: { a: Named; lie?: boolean }) => (
   <span className="said">
@@ -139,13 +169,21 @@ const Test = ({ file, name }: { file: string; name: string }) => (
 );
 
 export function Ladder() {
-  const [live, setLive] = useState<Live | "asking" | Error>("asking");
+  const [live, setLive] = useState<Live | "asking" | "writing" | Error>("asking");
   const go = () => {
     if (!L) return;
     setLive("asking");
     climb(L).then(setLive, (e: Error) => setLive(e));
   };
   useEffect(go, []);
+  /** "Ask again": writes fresh test prices first, then asks. A failed write still asks, and says why. */
+  const again = () => {
+    if (!L) return;
+    setLive("writing");
+    restage(L)
+      .then(async (wrote) => ({ ...(await climb(L)), wrote }))
+      .then(setLive, (e: Error) => setLive(e));
+  };
   if (!L) return null;
   const { both, held, ceiling, honest, one, stale: old } = L,
     loan = xlm(Number(L.amount) / 1e7),
@@ -165,13 +203,15 @@ export function Ladder() {
           <p>
             The same big loan of {loan} and an honest one of {xlm(Number(L.small) / 1e7)}, as dry runs at lock v3.
           </p>
-          {live === "asking" ? (
+          {live === "asking" || live === "writing" ? (
             <p className="muted now" role="status">
-              Asking the test network…
+              {live === "writing"
+                ? "Writing a fresh fixed test price from a new test wallet in your browser, then asking…"
+                : "Asking the test network…"}
             </p>
           ) : live instanceof Error ? (
             <p role="status">
-              The test network didn't answer: {live.message} <button onClick={go}>Ask again</button>
+              The test network didn't answer: {live.message} <button onClick={again}>Ask again</button>
             </p>
           ) : (
             <>
@@ -180,17 +220,25 @@ export function Ladder() {
               </p>
               <p className="where">
                 <Badge kind="live" />{" "}
+                {live.wrote === true && (
+                  <>
+                    <strong>A fresh fixed test price, written just now by your browser, then asked.</strong>{" "}
+                  </>
+                )}
                 <span className="muted">
                   answered in {(live.ms / 1000).toFixed(1)} s. The test prices were written{" "}
                   {new Date(live.written * 1000).toLocaleString()}, {duration(live.age)} ago, read from the feed
                   {stale
                     ? `, more than the ${duration(Number(L.max_age))} the lock accepts. An old price is a lie of its own, so the lock refuses every loan until somebody writes new ones.`
                     : "."}
+                  {typeof live.wrote === "string" && ` Your browser could not write a fresh test price: ${live.wrote}.`}
                 </span>{" "}
-                <button onClick={go}>Ask again</button>
+                <button onClick={again}>Ask again</button>
               </p>
               <p className="muted">
-                Testnet feed refreshed every 30 min by a scheduled job, at a fixed test price (not the mainnet price):{" "}
+                "Ask again" first writes a fresh round at the fixed test price (not the mainnet price) from a throwaway
+                test wallet that Stellar's faucet funds in your browser. A scheduled job does the same about every 5
+                minutes, when GitHub runs it:{" "}
                 <a href="https://github.com/Dakshhhhh-ops/firebreak/actions/workflows/keep-v3-fresh.yml">
                   keep-v3-fresh
                 </a>

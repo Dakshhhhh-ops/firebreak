@@ -220,7 +220,7 @@ function ladder() {
   };
   const one = copy.runs[0].loans.find((l) => l.label === "refused"), c = v3.contracts;
   return {
-    lock: c.new_lock.id, pool: c.new_pool.id, feed: c.feed_a.id, collateral: c.collateral.id, token: c.token_xlm.id, borrower: v3.accounts.deployer,
+    lock: c.new_lock.id, pool: c.new_pool.id, feed: c.feed_a.id, feed_b: c.feed_b.id, collateral: c.collateral.id, token: c.token_xlm.id, borrower: v3.accounts.deployer,
     pledge: v3.collateral, amount: v3.loans[0].amount, small: v3.small_loan, max_age: v3.policy.max_age,
     both: step("new", "THE ATTACK"), held: step("new", "A LOSS"), ceiling: step("new", "The same loan once more"), honest: step("new", "An honest loan"),
     one: one && { answer: one.answer, hash: one.tx, ok: one.ok, lock: copy.contracts.lock.id, first: copy.contracts.reflector_xlm.id },
