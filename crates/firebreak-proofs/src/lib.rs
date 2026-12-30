@@ -6,9 +6,13 @@
 #[cfg(kani)]
 mod door;
 #[cfg(kani)]
+mod forward;
+#[cfg(kani)]
 mod math;
 #[cfg(kani)]
 mod rule;
+#[cfg(kani)]
+mod worst;
 
 /// Stand-in for Kani's check that every step through a list stays inside the list's memory. Rust
 /// itself guarantees that for code without `unsafe`, and it is most of the work in long lists.
