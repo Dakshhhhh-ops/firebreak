@@ -203,7 +203,7 @@ function insideLoans() {
 
 /** The recorded rungs of the ladder on the page "Try to steal": lock v3's story, and its copy in front of Reflector's feed for one lying source. `by`: the contract that reported a failed one's error, from the saved evidence. Null without both records. */
 function ladder() {
-  const v3 = json("deployments/testnet-lock-v3.json"), copy = json("deployments/testnet-reflector-lock-v3.json"), saved = loadEvidence(`${root}deployments/evidence`);
+  const v3 = json("deployments/testnet-lock-v3.json"), copy = json("deployments/testnet-reflector-lock-v3.json"), stale = json("deployments/testnet-lock-v3-stale.json"), saved = loadEvidence(`${root}deployments/evidence`);
   if (!v3?.story || !copy?.runs) return null;
   // The oldest error event with the code the call failed with: every caller repeats it on its way up. shortcut: src/lib/errors.ts `reported` also follows errors that a caller caught; node can't load that file, use it once it can.
   const by = (hash, code) => {
@@ -223,6 +223,7 @@ function ladder() {
     pledge: v3.collateral, amount: v3.loans[0].amount, small: v3.small_loan, max_age: v3.policy.max_age,
     both: step("new", "THE ATTACK"), held: step("new", "A LOSS"), ceiling: step("new", "The same loan once more"), honest: step("new", "An honest loan"),
     one: one && { answer: one.answer, hash: one.tx, ok: one.ok, lock: copy.contracts.lock.id, first: copy.contracts.reflector_xlm.id },
+    stale: stale && { step: stale.step, answer: stale.answer, hash: stale.tx.hash, ok: stale.tx.ok, at: stale.tx.closed_at },
   };
 }
 
