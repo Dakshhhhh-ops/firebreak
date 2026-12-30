@@ -27,6 +27,8 @@ On Stellar's test network, with new wallets and no key of ours.
 | [verify.sh](verify.sh) | Every contract, file and transaction we recorded, against the network. The checks are in [verify.ts](verify.ts) and [verify/](verify) |
 | [verify-claims.ts](verify-claims.ts) | Every transaction and contract that README, JUDGE and CLAIMS name, read again from the network and held against the records. No key, no install. `--offline` reads the testnet transactions from deployments/evidence instead |
 | [evidence.test.ts](evidence.test.ts) | Every testnet transaction the pages and records name is saved in deployments/evidence, its envelope hashes to it, and its saved result is what they say. Offline |
+| [same-pool-code.ts](same-pool-code.ts) | Reads our test-network pool's code hash and the `pool_hash` that Blend's main-network pool factory v2 keeps, and says whether they are the same. Read-only, no key |
+| [verify-claims.ts](verify-claims.ts) | Every transaction and contract that README, JUDGE and CLAIMS name, read again from the network and held against the records. No key, no install |
 | [newcomer.ts](newcomer.ts) | A robot opens the site as a newcomer, attacks the two test pools, and asks the network whether the page told the truth |
 | [verify-tamper.ts](verify-tamper.ts) | That `verify.ts` notices false changes in the records |
 | [proof-table.ts](proof-table.ts) | Every number of README and JUDGE against its source, and every link between our pages. Without `--check` it writes the tables |
