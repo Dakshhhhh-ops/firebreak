@@ -17,7 +17,7 @@ node scripts/install-lock.ts --pool <pool> --remove                            #
 2. Run it without. The pool's admin signs; it becomes the lock's owner.
 3. To leave, run `--remove`.
 
-The default build is the lock of 28 December 2026. `--wasm deployments/wasm/firebreak_door_v3.wasm` puts in v3. [What each call does](NEW-POOL.md#what-the-command-does), and [our run on a test pool](NEW-POOL.md#our-run).
+The default build is lock v3, the current version; `--wasm <file>` puts in another build. [What each call does](NEW-POOL.md#what-the-command-does), and [our run on a test pool](NEW-POOL.md#our-run).
 
 ## What it costs, in XLM
 

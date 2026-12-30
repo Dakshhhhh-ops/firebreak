@@ -4,7 +4,7 @@
 //   node scripts/install-lock.ts --pool <id> --second <feed>             sends them, signed with the admin's test network key (~/.config/firebreak/testnet-keys.json)
 //     --second <feed>        a second price source with the SEP-40 interface and a price for each asset. Give it twice for two; one that agrees is then enough. Required
 //     --ceiling <asset>=<n>  the hourly ceiling of an asset, by symbol (XLM for lumens) or address, in whole tokens. Default: 5% of what the pool holds of it now
-//     --wasm <file>          another build of the lock. Default: the one in new-pool.ts, deployments/wasm/firebreak_door_worst_price.wasm
+//     --wasm <file>          another build of the lock. Default: lock v3, deployments/wasm/firebreak_door_v3.wasm
 //   node scripts/install-lock.ts --pool <id> --remove [--dry-run]       takes the lock out again: its owner calls give_back, and is the pool's admin again
 // The calls are those of new-pool.ts --plan that concern the lock, in the same order. The record goes to deployments/testnet-install-lock.json, without any key.
 import { readFileSync } from 'node:fs';
@@ -24,6 +24,7 @@ const need = (ok: unknown, why: string): void => { if (!ok) throw new Error(why)
 
 const { values: o } = parseArgs({ options: { pool: { type: 'string' }, second: { type: 'string', multiple: true }, ceiling: { type: 'string', multiple: true }, wasm: { type: 'string' }, remove: { type: 'boolean' }, 'dry-run': { type: 'boolean' } } });
 need(o.pool && (o.remove ? !o.second && !o.ceiling && !o.wasm : o.second?.length), USAGE);
+if (!o.remove) o.wasm ??= 'deployments/wasm/firebreak_door_v3.wasm';
 const pool = o.pool!, seconds = o.second ?? [];
 const signer = (address: string, of: string) => {
   const role = Object.entries(loadKeys()).find(([, k]) => k.publicKey() === address);
