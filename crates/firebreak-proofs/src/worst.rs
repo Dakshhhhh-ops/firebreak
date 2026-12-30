@@ -16,7 +16,8 @@ struct Vec<T, const M: usize = ASSETS>([T; M], usize);
 
 impl<T: Copy, const M: usize> Vec<T, M> {
     fn iter(&self) -> impl Iterator<Item = T> + '_ {
-        self.0[..self.1].iter().copied()
+        // Fixed indices, not a slice of unknown length: much less for the solver.
+        (0..M).filter(move |i| *i < self.1).map(move |i| self.0[i])
     }
 
     fn try_iter(&self) -> impl Iterator<Item = Result<T, ()>> + '_ {
@@ -232,8 +233,13 @@ fn range() {
     };
     let range = price_range(&e, &Address(3), &Address(4));
     assert!(feed.asked.get() == records + 1);
-    let used = &feed.prices[..held.min(records as usize + 1)];
-    let real = || used.iter().copied().filter(|p| *p > 0);
+    let used = held.min(records as usize + 1);
+    let real = || {
+        (0..ROUNDS)
+            .filter(move |i| *i < used)
+            .map(|i| feed.prices[i])
+            .filter(|p| *p > 0)
+    };
     match range {
         Some((low, high)) => {
             assert!(0 < low && low <= high);

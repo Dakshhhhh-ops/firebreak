@@ -16,7 +16,9 @@ struct Vec<T>([T; MOST], usize);
 
 impl<T: Copy> Vec<T> {
     fn iter(&self) -> impl Iterator<Item = T> + '_ {
-        self.0[..self.1].iter().copied()
+        (0..MOST)
+            .filter(move |i| *i < self.1)
+            .map(move |i| self.0[i])
     }
 
     fn len(&self) -> u32 {
@@ -303,7 +305,7 @@ fn call(c: &pool::Client) -> PoolResult {
         1 => Err(Ok(SorobanError)),
         2 => Err(Err(InvokeError)),
         _ => {
-            let counts = positions.counted[..w.reserves].iter().any(|c| *c != (0, 0));
+            let counts = (0..MOST).any(|i| i < w.reserves && positions.counted[i] != (0, 0));
             w.lowered_debt
                 .set(lowered && counts && !positions.liabilities.is_empty());
             Ok(Ok(positions))
