@@ -4,7 +4,7 @@ name: test-count
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, wave0-w03] # wave0-w03: a trial run, removed after it
 permissions: {}
 concurrency:
   group: test-count
@@ -25,6 +25,7 @@ jobs:
           node-version: 22
       - run: bash scripts/test-count.sh "$RUNNER_TEMP/badge.json" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Put the badge on the branch test-count
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
