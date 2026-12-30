@@ -1,5 +1,5 @@
 // The ladder of attacks on the page "Try to steal": each rung names the answer of lock v3, read live from the test network where a dry run can show it, recorded where it needs prices that only a transaction can write.
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { scValToNative, xdr } from "@stellar/stellar-sdk";
 import ladderJson from "../generated/ladder.json";
 import { blendRequests, dryRun, ledgerTime, Refused, simulate, stellarAsset, submit, throwawayKey } from "../lib/chain";
@@ -107,19 +107,25 @@ export interface Live {
   /** The answer on the old prices, before this browser wrote new ones. */
   before?: Live;
 }
+/** Stands in for an answer that has not come yet. */
+const ASKING: Named = { name: "", code: null, by: "" };
 /** Whole minutes since the newest test price was written. */
 export const minutesOld = (l: Pick<Live, "age">) => Math.floor(l.age / 60);
-/** Three questions at once, all dry runs: no key, no fee, nothing stored. */
-export async function climb(l: Ladder): Promise<Live> {
+/** The prices' age alone, known before the two loans are answered. */
+export type Early = Pick<Live, "age" | "written">;
+/** Three questions at once, all dry runs: no key, no fee, nothing stored. `early` gets the prices' age as soon as the feed is read. */
+export async function climb(l: Ladder, early?: (e: Early) => void): Promise<Live> {
   const t = performance.now();
-  const [now, price, attack, honest] = await Promise.all([
+  const read = Promise.all([
     ledgerTime(),
     simulate<{ timestamp: bigint } | null>(l.feed, "lastprice", [stellarAsset(l.collateral)]),
-    ask(l, l.amount),
-    ask(l, l.small),
-  ]);
-  const written = Number(price.value?.timestamp ?? 0);
-  return { ms: performance.now() - t, age: now - written, written, attack, honest };
+  ]).then(([now, price]) => {
+    const written = Number(price.value?.timestamp ?? 0);
+    return { age: now - written, written };
+  });
+  read.then(early, () => {});
+  const [age, attack, honest] = await Promise.all([read, ask(l, l.amount), ask(l, l.small)]);
+  return { ms: performance.now() - t, ...age, attack, honest };
 }
 /** Seconds. A price this young was just written, maybe as another visitor's lie in the middle of their run: it is left alone. */
 const YOUNG = 60;
@@ -173,8 +179,12 @@ const Test = ({ file, name }: { file: string; name: string }) => (
 );
 
 /** The live answer: on old prices it leads with why every loan is refused, and with the button that writes fresh ones. */
-export function Now({ live, max, again }: { live: Live; max: number; again: () => void }) {
+export function Now({ live, max, again }: { live: Live | Early; max: number; again: () => void }) {
   const stale = live.age > max;
+  // The two loans are still being asked: only the age is known, and it is shown only when it is too old.
+  if (!("attack" in live))
+    return stale ? <Now live={{ ...live, ms: 0, attack: ASKING, honest: ASKING }} max={max} again={again} /> : null;
+  const asking = live.attack === ASKING;
   return (
     <>
       {stale ? (
@@ -186,9 +196,13 @@ export function Now({ live, max, again }: { live: Live; max: number; again: () =
               Ask again
             </button>
           </p>
-          <p className="muted small">
-            Big loan: <Answer a={live.attack} lie />. Honest loan: <Answer a={live.honest} />.
-          </p>
+          {asking ? (
+            <p className="muted small now">Asking lock v3 for both loans…</p>
+          ) : (
+            <p className="muted small">
+              Big loan: <Answer a={live.attack} lie />. Honest loan: <Answer a={live.honest} />.
+            </p>
+          )}
         </>
       ) : (
         <p role="status">
@@ -201,7 +215,7 @@ export function Now({ live, max, again }: { live: Live; max: number; again: () =
           honest loan <Answer a={live.before.honest} />.
         </p>
       )}
-      <p className="where">
+      <p className="where" hidden={asking}>
         <Badge kind="live" />{" "}
         {live.wrote === true && (
           <>
@@ -228,21 +242,29 @@ export function Now({ live, max, again }: { live: Live; max: number; again: () =
 }
 
 export function Ladder() {
-  const [live, setLive] = useState<Live | "asking" | "writing" | Error>("asking");
+  const [live, setLive] = useState<Live | Early | "asking" | "writing" | Error>("asking");
+  /** The newest question: an older one that answers late is dropped. */
+  const turn = useRef(0);
   const go = () => {
     if (!L) return;
     setLive("asking");
-    climb(L).then(setLive, (e: Error) => setLive(e));
+    const n = ++turn.current,
+      mine = (v: Live | Early | Error) => n === turn.current && setLive(v);
+    // Old prices are told at once; fresh ones wait for the answers, as before.
+    climb(L, (e) => e.age > Number(L.max_age) && mine(e)).then(mine, mine);
   };
   useEffect(go, []);
   /** "Ask again": writes fresh test prices first, then asks. A failed write still asks, and says why. */
   const again = () => {
     if (!L) return;
-    const was = live instanceof Object && "age" in live && live.age > Number(L.max_age) ? live : undefined;
+    const was = live instanceof Object && "attack" in live && live.age > Number(L.max_age) ? live : undefined;
+    // A press while the first answers are still coming wins over them.
+    const n = ++turn.current,
+      mine = (v: Live | Error) => n === turn.current && setLive(v);
     setLive("writing");
     restage(L)
       .then(async (wrote) => ({ ...(await climb(L)), wrote, before: was?.before ?? was }))
-      .then(setLive, (e: Error) => setLive(e));
+      .then(mine, mine);
   };
   if (!L) return null;
   const { both, held, ceiling, honest, one, stale: old } = L,
