@@ -5,7 +5,7 @@ use super::program::{is_over, says};
 use super::*;
 
 /// Prices close to each other, so that every limit is met from both sides, and a few odd ones.
-fn price() -> impl Strategy<Value = i128> {
+pub(super) fn price() -> impl Strategy<Value = i128> {
     prop_oneof![
         20 => 980i128..1_020,
         4 => 900i128..1_110,
@@ -22,7 +22,7 @@ fn step() -> impl Strategy<Value = i64> {
 }
 
 prop_compose! {
-    fn feed_of(max: usize)(
+    pub(super) fn feed_of(max: usize)(
         first in prop_oneof![8 => -300i64..=0, 1 => 59i64..=62, 1 => -902i64..=-898],
         list in prop::collection::vec((price(), step()), 0..max),
     ) -> Vec<Round> {
@@ -36,13 +36,13 @@ prop_compose! {
 }
 
 prop_compose! {
-    fn some_refs()(list in prop::collection::vec((price(), prop_oneof![6 => -300i64..=0, 1 => 59i64..=62, 2 => -602i64..=-598]), 0..7)) -> Vec<RefPrice> {
+    pub(super) fn some_refs()(list in prop::collection::vec((price(), prop_oneof![6 => -300i64..=0, 1 => 59i64..=62, 2 => -602i64..=-598]), 0..7)) -> Vec<RefPrice> {
         list.into_iter().map(|(price, at)| RefPrice { price, ts: (NOW as i64 + at) as u64, max_age: 600 }).collect()
     }
 }
 
 prop_compose! {
-    fn some_cfg()(
+    pub(super) fn some_cfg()(
         records in prop_oneof![1u32..=6, 15u32..=22], min_history in 0u32..=5,
         max_dev_bps in 0u32..=300, ref_max_dev_bps in 0u32..=300, require_ref in any::<bool>(),
     ) -> DecideCfg {

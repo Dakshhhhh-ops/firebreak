@@ -28,6 +28,26 @@ jobs:
       - name: The same false price N times in a row at the YieldBlox pool's setup, with its number
         run: cargo test --locked --release -p firebreak-replay-lab --lib the_same_false_price -- --nocapture
       - run: make demo
+  property-tests:
+    # The property tests of contracts/*/src/test/props.rs with their full case counts. `time` writes how long each took to the log.
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      CARGO_PROFILE_DEV_OPT_LEVEL: 2 # the door's tests interpret contracts, which is slow without
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: The rule, six properties, 100,000 cases each
+        run: time PROPTEST_CASES=100000 cargo test --locked -p firebreak-core props
+      - name: The hourly ceiling's own code, 100,000 cases
+        run: time PROPTEST_CASES=100000 cargo test --locked -p firebreak-door props::the_ceiling
+      - name: Loans, repayments and exits through a whole pool, 3,000 cases each
+        run: time PROPTEST_CASES=3000 cargo test --locked -p firebreak-door props::a_loan props::repaying -- --nocapture
   js:
     runs-on: ubuntu-latest
     steps:

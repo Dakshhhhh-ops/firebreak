@@ -480,7 +480,7 @@ fn worth(shares: &[i128], prices: &[i128]) -> i128 {
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(4_000))]
+    #![proptest_config(ProptestConfig::with_cases(ProptestConfig::default().cases.max(4_000)))]
 
     /// Any step from any position, at any prices, true or false. Without the part
     /// that counts, the user is covered at least as well as before. So what the
@@ -535,7 +535,7 @@ proptest! {
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(2_000))]
+    #![proptest_config(ProptestConfig::with_cases(ProptestConfig::default().cases.max(2_000)))]
 
     /// No 60 minutes, wherever they start, see more than the ceiling.
     #[test]

@@ -34,6 +34,7 @@ On Stellar's test network, with new wallets and no key of ours.
 | [site-check.ts](site-check.ts) | Every hour a robot opens the site as a brand-new visitor and presses "Play it all": passes on "$0 stolen" with both honest loans lent. One line per run, with the seconds it took, to `site-check.jsonl` on branch `site-check` |
 | [verify-tamper.ts](verify-tamper.ts) | That `verify.ts` notices false changes in the records |
 | [proof-table.ts](proof-table.ts) | Every number of README and JUDGE against its source, and every link between our pages. Without `--check` it writes the tables |
+| [test-count.sh](test-count.sh) | Counts the tests of `make test` from the test programs (`cargo test -- --list`, `vitest list`, node:test's own count) for the README's badge. `.github/workflows/test-count.yml` runs it on main and writes the branch `test-count` |
 | [compare-table.ts](compare-table.ts) | The tables that compare the lock with a feed |
 | [outside-checks.ts](outside-checks.ts) | That each finding of an outside tool has an answer, and that the tools read the contracts as they are |
 | [mutants/](mutants) | That a test notices each mistake we put into the contracts |
