@@ -299,8 +299,8 @@ export function Ladder() {
               <Now live={live} max={Number(L.max_age)} again={again} />
               <p className="muted">
                 "Ask again" first writes a fresh round at the fixed test price (not the mainnet price) from a throwaway
-                test wallet that Stellar's faucet funds in your browser. A job does the same, scheduled every 5 minutes,
-                but GitHub runs scheduled jobs irregularly, often hours apart:{" "}
+                test wallet that Stellar's faucet funds in your browser. A job does the same every time one of eight
+                frequent jobs on main finishes, and on a 5-minute schedule, though GitHub can still leave gaps:{" "}
                 <a href="https://github.com/Dakshhhhh-ops/firebreak/actions/workflows/keep-v3-fresh.yml">
                   keep-v3-fresh
                 </a>
