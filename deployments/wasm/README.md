@@ -19,3 +19,5 @@ Built the same way for `node scripts/new-pool.ts --with-feed`: `guarded_feed.was
 Built the same way for `node scripts/any-app.ts`: `sample_vault.wasm`, a sample app that asks our price check before it pays (`contracts/fixtures/sample-vault`, **not audited, on testnet only**). The same workflow compares its bytes. SHA-256 `3b31703d5296b30fd40bbcedec021eed34af32e13cbff545c85d27f61f7a9618`.
 
 Built the same way for `node scripts/reflector-testnet.ts`: `reflector_name.wasm`, ours, which asks Reflector's test-network feed for XLM by its short name and passes the answer on (`contracts/fixtures/reflector-name`, **not audited, on testnet only**). The same workflow compares its bytes. SHA-256 `3067a4b01bcc045fb4f1de027a625b8a4befcbd8d47f1f3ff7dbbed4c28378b0`.
+
+Built the same way for `node scripts/owner-delay.ts`: `firebreak_owner_delay.wasm`, an owner for lock v3 that makes its changes wait (`contracts/owner-delay`, **not audited, on testnet only**). The same workflow compares its bytes. SHA-256 `9a2ecc55c3be93e26309fb73dd98c4170484586f96b4560a118ad4495b74b99d`.

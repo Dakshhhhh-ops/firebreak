@@ -15,7 +15,7 @@ lock:
 test-contracts:
 	cargo test --locked -p firebreak-door
 	cargo test --locked -p firebreak-door --no-default-features
-	cargo test --locked -p firebreak-core -p firebreak-guardian -p firebreak-policy -p thin-market-oracle -p firebreak-native -p firebreak-review -p firebreak-switch -p sample-vault -p sample-sale -p firebreak-feed
+	cargo test --locked -p firebreak-core -p firebreak-guardian -p firebreak-policy -p thin-market-oracle -p firebreak-native -p firebreak-review -p firebreak-switch -p sample-vault -p sample-sale -p firebreak-feed -p firebreak-owner-delay
 
 test-rust:
 	cargo test --locked --release -p firebreak-watcher -p firebreak-backfill -p firebreak-replay-lab -p firebreak-compare

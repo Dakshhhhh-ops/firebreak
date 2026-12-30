@@ -9,7 +9,7 @@ list() { names "$@" | wc -l; }
 
 # The earlier lock is the same crate without one feature: a test of both builds counts once.
 door=$( { names -p firebreak-door; names -p firebreak-door --no-default-features; } | sort -u | wc -l)
-others=$(list -p firebreak-core -p firebreak-guardian -p firebreak-policy -p thin-market-oracle -p firebreak-native -p firebreak-review -p firebreak-switch -p sample-vault -p sample-sale -p firebreak-feed)
+others=$(list -p firebreak-core -p firebreak-guardian -p firebreak-policy -p thin-market-oracle -p firebreak-native -p firebreak-review -p firebreak-switch -p sample-vault -p sample-sale -p firebreak-feed -p firebreak-owner-delay)
 bots=$(list -p firebreak-watcher -p firebreak-backfill -p firebreak-replay-lab -p firebreak-compare)
 rust=$((door + others + bots))
 

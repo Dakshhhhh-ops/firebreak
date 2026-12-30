@@ -1,0 +1,19 @@
+[package]
+name = "firebreak-owner-delay"
+description = "An owner for lock v3 that makes every change wait: set_rule and give_back run only a fixed number of seconds after they were queued"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+firebreak-door = { path = "../firebreak-door" } # lock v3, the default build
+firebreak-policy = { path = "../firebreak-policy" }
