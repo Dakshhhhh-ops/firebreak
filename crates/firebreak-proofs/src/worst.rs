@@ -292,10 +292,11 @@ fn range() {
     }
 }
 
-fn any_amounts(most: i128) -> Map<u32, i128> {
+fn any_amounts() -> Map<u32, i128> {
     let m = Map(kani::any(), PhantomData);
+    // Up to 2^40 shares: a million tokens of 7 decimals is 2^43, so this is up to 110,000.
     for x in m.0.iter().flatten() {
-        kani::assume(0 <= *x && *x <= most);
+        kani::assume(0 <= *x && *x <= 1 << 40);
     }
     m
 }
@@ -303,42 +304,26 @@ fn any_amounts(most: i128) -> Map<u32, i128> {
 /// If the collateral covers the debt at the worst prices of the ranges, it covers it at every
 /// mix of prices inside them, one price for each asset. So when at some mix of prices from the
 /// last rounds the debt isn't covered, `covered` says no and the lock refuses the loan.
-harness!(covered_any_cvc5, covered_any(false, 1 << 40), 9, cvc5);
-harness!(covered_any_bw, covered_any(false, 1 << 40), 9, bitwuzla);
-harness!(covered_any_sat, covered_any(false, 1 << 40), 9);
-harness!(covered_fixed_sat, covered_any(true, 1 << 40), 9);
-harness!(covered_fixed_bw, covered_any(true, 1 << 40), 9, bitwuzla);
+harness!(
+    covered_at_the_worst_prices_means_covered_at_any,
+    covered_any(),
+    9
+);
 
-/// With `fixed`, every reserve has the same rates and factors (1.1 and 1.2, 0.9 and 0.95) and
-/// only the amounts and prices are free.
-fn covered_any(fixed: bool, most: i128) {
+fn covered_any() {
     let n = kani::any_where(|n: &usize| *n <= ASSETS);
     let reserves = Vec([Address(0), Address(1)], n);
     let reserve = |_| {
-        let r = if fixed {
-            pool::Reserve {
-                data: pool::ReserveData {
-                    b_rate: RATE / 10 * 11,
-                    d_rate: RATE / 10 * 12,
-                },
-                config: pool::ReserveConfig {
-                    c_factor: 9_000_000,
-                    l_factor: 9_500_000,
-                    decimals: TOKEN_DECIMALS,
-                },
-            }
-        } else {
-            pool::Reserve {
-                data: pool::ReserveData {
-                    b_rate: kani::any(),
-                    d_rate: kani::any(),
-                },
-                config: pool::ReserveConfig {
-                    c_factor: kani::any(),
-                    l_factor: kani::any(),
-                    decimals: TOKEN_DECIMALS,
-                },
-            }
+        let r = pool::Reserve {
+            data: pool::ReserveData {
+                b_rate: kani::any(),
+                d_rate: kani::any(),
+            },
+            config: pool::ReserveConfig {
+                c_factor: kani::any(),
+                l_factor: kani::any(),
+                decimals: TOKEN_DECIMALS,
+            },
         };
         // Blend's rates start at 1 (12 decimals) and only grow; here up to 10. Factors are 0 to 1.
         kani::assume(RATE <= r.data.b_rate && r.data.b_rate <= 10 * RATE);
@@ -349,8 +334,8 @@ fn covered_any(fixed: bool, most: i128) {
     };
     let c = pool::Client([0, 1].map(reserve));
     let p = pool::Positions {
-        liabilities: any_amounts(most),
-        collateral: any_amounts(most),
+        liabilities: any_amounts(),
+        collateral: any_amounts(),
     };
     let feed = rounds(0);
     let e = Env {
