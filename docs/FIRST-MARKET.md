@@ -1,8 +1,8 @@
 # The first market
 
-**For whoever writes a contract that pays out by a price.** The way in is [one line in your contract](ANY-APP.md), after a short setup. Without any code you can [look at a price](https://firebreak-stellar.vercel.app/#/price) today.
+**First: a team about to open a lending pool on Blend's code.** The whole lock fits there, and a pool keeps its price feed for good, so the choice comes before opening. It isn't audited, so the first step is the [test of your plan](https://firebreak-stellar.vercel.app/#/plan): free, simulated, no wallet, no sign-up.
 
-A team that opens a lending pool is the example we built out furthest. The whole lock fits on Blend's code. It isn't audited, so the first step there is the [test of your plan](https://firebreak-stellar.vercel.app/#/plan): free, simulated, no wallet, no sign-up.
+After that, any contract that pays out by a price can use the same check with [one line in its code](ANY-APP.md), after a short setup. Without any code you can [look at a price](https://firebreak-stellar.vercel.app/#/price) today.
 
 **Nobody outside uses any of this yet, as far as we know, and nobody has asked for the lock.** It runs on the test network only, and some lies get through.
 
