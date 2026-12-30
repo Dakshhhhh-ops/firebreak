@@ -24,13 +24,23 @@ interface Raw {
     prices: { judged: number; trips: number; unjudgeable: Record<string, number> };
     alarms: number;
   } | null;
+  /** eval/forward-2/rule.json: the second forward test, its start only. Its counts are on the branch live-log-2. */
+  second?: { start_utc: string } | null;
 }
+
+const IST = { timeZone: "Asia/Kolkata", hour12: false } as const;
+const istDay = new Intl.DateTimeFormat("en-GB", { ...IST, day: "numeric", month: "short" }),
+  istTime = new Intl.DateTimeFormat("en-GB", { ...IST, hour: "2-digit", minute: "2-digit" });
+/** "30 Dec 11:30 IST" */
+export const ist = (utc: string) => `${istDay.format(Date.parse(utc))} ${istTime.format(Date.parse(utc))} IST`;
+export const istDate = (utc: string) => istDay.format(Date.parse(utc));
 
 export const RULE = "more than 7.5% from the median of the feed's 9 to 19 prices of the 100 minutes before";
 
 export function watch(raw: Raw = data as Raw) {
   const e = raw.every,
-    b = raw.both;
+    b = raw.both,
+    s = raw.second;
   return {
     what: "What lock v3's frozen price rule would have said each round, on real mainnet data, read-only. Counts only. Nothing is signed or sent.",
     rule: RULE,
@@ -63,7 +73,55 @@ export function watch(raw: Raw = data as Raw) {
       unjudged_by_reason: b.prices.unjudgeable,
       alarms: b.alarms,
     },
+    // Its counts grow every ten minutes, so they are read live from LIVE_2, not built in.
+    second_both_feeds: s
+      ? {
+          source:
+            "eval/forward-2/RULE.md: the same frozen rule as eval/forward/rule.json, no end, recorded by .github/workflows/forward-2.yml",
+          live_count: LIVE_2,
+          from: s.start_utc,
+          from_ist: ist(s.start_utc),
+          // Nobody recorded between the two tests; that stays a gap.
+          not_recorded: b && { from: b.end_utc, to: s.start_utc },
+        }
+      : null,
   };
+}
+
+/** scripts/forward-score.ts writes it every ten minutes from the logs of the second forward test. */
+export const LIVE_2 = "https://raw.githubusercontent.com/Dakshhhhh-ops/firebreak/live-log-2/summary.json";
+export interface Second {
+  start_utc: string;
+  status: string;
+  rounds: { possible: number; live: number; late: number; missing: number };
+  prices: { live: { judged: number; trips: number } };
+  alarms: unknown[];
+  newest_round_utc: string | null;
+}
+const isInt = (n: unknown) => Number.isInteger(n);
+export const isSecond = (x: unknown): x is Second => {
+  const s = x as Second;
+  return (
+    typeof s?.start_utc === "string" &&
+    ["possible", "live", "late", "missing"].every((k) => isInt(s.rounds?.[k as "live"])) &&
+    isInt(s.prices?.live?.judged) &&
+    isInt(s.prices?.live?.trips) &&
+    Array.isArray(s.alarms) &&
+    (s.newest_round_utc === null || typeof s.newest_round_utc === "string")
+  );
+};
+/** The second test's running count: undefined while it loads, null if it can't be read or is not of the start in the repo. */
+export function useSecond(start = (data as Raw).second?.start_utc) {
+  const [second, setSecond] = useState<Second | null | undefined>(undefined);
+  useEffect(() => {
+    fetch(LIVE_2, { signal: AbortSignal.timeout(8000) })
+      .then((r) => r.json())
+      .then(
+        (x) => setSecond(isSecond(x) && x.start_utc === start ? x : null),
+        () => setSecond(null),
+      );
+  }, [start]);
+  return second;
 }
 export type Watch = ReturnType<typeof watch>;
 
