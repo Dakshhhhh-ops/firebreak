@@ -351,6 +351,12 @@ function facts(): string[] {
     `${copied.stories} stories with ${copied.calls} calls`, `${adapter} added lines`, `library of ${read('packages/adapter/src/index.ts').trimEnd().split('\n').length} lines`,
     // What the two pools that lend today hold, rebuilt offline by `npm run verify` in packages/census. Counts once a page carries the line.
     ...((d: { total_usd: number; ledger: number }) => (PAGES.some((p) => read(p).includes(`ledger ${d.ledger}`)) ? [`$${Math.round(d.total_usd).toLocaleString('en-US')}`, `ledger ${d.ledger}`] : []))(json('packages/census/dollars/dollars-2026-12-29.json')),
+    // How Blend's pools get their prices, counts only: node eval/census/run.ts writes eval/census/result.json.
+    ...((r: { ledger: number; pools: number; collateral_assets: number; assets_by_setup: Record<string, number> }) => ((a) => [
+      `at ledger ${r.ledger}: ${r.pools} pools from Blend's pool factories, with ${r.collateral_assets} collateral assets`, `${a['one oracle, a price-jump limit']} of the assets sit behind one oracle with a price-jump limit`,
+      `${a['one oracle, no price-jump limit']} behind one oracle with no limit`, `${a['two oracles']} behind two oracles`,
+      `the other ${r.collateral_assets - a['one oracle, a price-jump limit'] - a['one oracle, no price-jump limit'] - a['two oracles']} have a fixed price`,
+    ])(r.assets_by_setup))(json('eval/census/result.json')),
     // Not in a file of ours. Checked by hand, and each has its link or command and its row in CLAIMS.md.
     '514 payments', '27 February 2026', '59,619,554.85 XLM', '982,541.44 USDC', '13,323.03 EURC', '59,329,560.1 XLM', '22 December 2026', '24 December 2026', '$120,000', '$42,500', 'July 2026', '9 November 2026',
     'network, 28 Dec 2026', 'sped up 8 times', '28 December, 08:36 UTC', '4 November', '10 November 2026', '27 December 2026', '15 December 2026, 22:51 UTC', 'at most 10% a round', 'after 10 to 20 minutes', 'all 69 rounds', 'all 83 tests pass', 'all 61 mistakes', '"0 failed"', 
