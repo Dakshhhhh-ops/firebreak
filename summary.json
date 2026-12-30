@@ -1,5 +1,5 @@
 {
- "made_at": "2026-12-30T15:24:58.352Z",
+ "made_at": "2026-12-30T16:25:18.229Z",
  "visitors": {
   "attempts": 3,
   "refused": 3,
@@ -10,15 +10,87 @@
   "taken_locked": 0
  },
  "us": {
-  "attempts": 177,
-  "refused": 128,
-  "paid": 49,
+  "attempts": 180,
+  "refused": 130,
+  "paid": 50,
   "failed": 0,
   "incomplete": 7,
-  "taken_open": 154804.97,
-  "taken_locked": 31237.13
+  "taken_open": 156642.44,
+  "taken_locked": 31849.62
  },
  "newest": [
+  {
+   "at": "2026-12-30T16:18:27Z",
+   "lie": "always",
+   "by_us": true,
+   "complete": true,
+   "open": {
+    "who": "GC5A…XD52",
+    "tx": "5e981d8f072d4635883ac15d8c7256104bdfaa8809cf0430b45578e23cb2beee",
+    "at": "2026-12-30T16:18:27Z",
+    "result": "paid",
+    "error": null,
+    "taken": 612.492783,
+    "tries": 1
+   },
+   "locked": {
+    "who": "GAWR…2TIZ",
+    "tx": "504bb2a819f95260467b4ffd67fce2bc86aebadaafdeb8ee61d6dbdc7a28dd00",
+    "at": "2026-12-30T16:18:27Z",
+    "result": "paid",
+    "error": null,
+    "taken": 612.492783,
+    "tries": 1
+   }
+  },
+  {
+   "at": "2026-12-30T16:18:27Z",
+   "lie": "all",
+   "by_us": true,
+   "complete": true,
+   "open": {
+    "who": "GB5C…YR6H",
+    "tx": "e4e778036a70b572c9610779c34df918e4768dbf66fa6d5a5190e8c27cd00c81",
+    "at": "2026-12-30T16:18:27Z",
+    "result": "paid",
+    "error": null,
+    "taken": 612.492783,
+    "tries": 1
+   },
+   "locked": {
+    "who": "GDPT…MS7V",
+    "tx": "9846981ea17375b959be16c0edca69b4dccc18f5ab5cc057f30e08c52c4ef86e",
+    "at": "2026-12-30T16:18:27Z",
+    "result": "refused",
+    "error": 8,
+    "taken": 0,
+    "tries": 1
+   }
+  },
+  {
+   "at": "2026-12-30T15:25:32Z",
+   "lie": "all",
+   "by_us": true,
+   "complete": true,
+   "open": {
+    "who": "GBHG…NWLQ",
+    "tx": "d9b1e6fd54ef1604c300e91b89015b6701489f9116f96d7d52d062270292e79d",
+    "at": "2026-12-30T15:25:32Z",
+    "result": "paid",
+    "error": null,
+    "taken": 612.492783,
+    "tries": 1
+   },
+   "locked": {
+    "who": "GBRP…CQQR",
+    "tx": "b0bd6d43ffaca46043dde58a06db75631a158bfab27cfcce3ddaacfbc80de0e3",
+    "at": "2026-12-30T15:25:32Z",
+    "result": "refused",
+    "error": 8,
+    "taken": 0,
+    "tries": 1
+   }
+  },
   {
    "at": "2026-12-30T14:25:17Z",
    "lie": "all",
@@ -424,78 +496,6 @@
     "result": "paid",
     "error": null,
     "taken": 612.492783,
-    "tries": 1
-   }
-  },
-  {
-   "at": "2026-12-30T04:25:12Z",
-   "lie": "all",
-   "by_us": true,
-   "complete": true,
-   "open": {
-    "who": "GD2W…O3OU",
-    "tx": "11327ccb9502d1c792d8d7ed6f19ab5158b27417b62eea1750c44804c6a98757",
-    "at": "2026-12-30T04:25:12Z",
-    "result": "paid",
-    "error": null,
-    "taken": 612.492783,
-    "tries": 1
-   },
-   "locked": {
-    "who": "GBZW…U2FX",
-    "tx": "e5d8b25b20a3ca4b4f170ab9a38d219f0d9cffbe56a69c9e4147f5f4a8f4bfd9",
-    "at": "2026-12-30T04:25:12Z",
-    "result": "refused",
-    "error": 8,
-    "taken": 0,
-    "tries": 1
-   }
-  },
-  {
-   "at": "2026-12-30T03:25:32Z",
-   "lie": "all",
-   "by_us": true,
-   "complete": true,
-   "open": {
-    "who": "GDLU…HKF7",
-    "tx": "8031e9f37104dd0f64fb447ef2f025331e02a85c00fecaae1abcb62b385cf79e",
-    "at": "2026-12-30T03:25:32Z",
-    "result": "paid",
-    "error": null,
-    "taken": 612.492783,
-    "tries": 1
-   },
-   "locked": {
-    "who": "GCIC…GCZR",
-    "tx": "5028e29888bc303a980dc8d9648e24b9f5228d5481f75df809a895497a32889c",
-    "at": "2026-12-30T03:25:32Z",
-    "result": "refused",
-    "error": 8,
-    "taken": 0,
-    "tries": 1
-   }
-  },
-  {
-   "at": "2026-12-30T02:24:42Z",
-   "lie": "all",
-   "by_us": true,
-   "complete": true,
-   "open": {
-    "who": "GA5D…QLN4",
-    "tx": "b39c7623466158596e8d8425e65a34de57589e4022827271ad65868019f930f5",
-    "at": "2026-12-30T02:24:42Z",
-    "result": "paid",
-    "error": null,
-    "taken": 612.492783,
-    "tries": 1
-   },
-   "locked": {
-    "who": "GCCP…LGR4",
-    "tx": "d5b07494bbdac798ce33179177a7c79388acf4338cb97d44ecb607f7e024d315",
-    "at": "2026-12-30T02:24:42Z",
-    "result": "refused",
-    "error": 8,
-    "taken": 0,
     "tries": 1
    }
   }
