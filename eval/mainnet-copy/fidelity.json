@@ -1,0 +1,673 @@
+{
+  "about": "Real mainnet requests to Fixed v2.1 and BLNT Fixed, replayed with no lock on the state each met, in the SDK's test ledger. Written by crates/replay-lab/tests/mainnet_fidelity.rs from replays.json.",
+  "command": "cargo test -p firebreak-replay-lab --test mainnet_fidelity -- --nocapture",
+  "compared": "success or failure, the value returned, and every ledger entry the request changed, byte for byte (not nonces, not expiry)",
+  "control": "the first withdrawal replayed a day later than it happened differs from mainnet in 10 places",
+  "from_ledger": 66250752,
+  "left_out": 2,
+  "replayed": 58,
+  "requests": 60,
+  "rows": [
+    {
+      "changed_entries": 23,
+      "events": [
+        "withdraw"
+      ],
+      "ledger": 66250756,
+      "mainnet": "SUCCESS",
+      "pool": "Fixed v2.1",
+      "result": "same as mainnet",
+      "tx": "0a962330e1ee0123a7374e7e508c2f2f46892eb947147a82f9fd91caed08d41b"
+    },
+    {
+      "changed_entries": 7,
+      "events": [
+        "withdraw"
+      ],
+      "ledger": 66250757,
+      "mainnet": "SUCCESS",
+      "pool": "Fixed v2.1",
+      "result": "same as mainnet",
+      "tx": "d9017ea7ef78f3e9ef5f5d65ba1549192c830b68a74c56fca283ef0639097634"
+    },
+    {
+      "changed_entries": 7,
+      "events": [
+        "supply"
+      ],
+      "ledger": 66250774,
+      "mainnet": "SUCCESS",
+      "pool": "Fixed v2.1",
+      "result": "same as mainnet",
+      "tx": "06a590f31ad7605adf0a7d91175f0be25755b7e4aef3c846cc57745bee10383e"
+    },
+    {
+      "changed_entries": 7,
+      "events": [
+        "supply_collateral",
+        "borrow"
+      ],
+      "ledger": 66250775,
+      "mainnet": "SUCCESS",
+      "pool": "Fixed v2.1",
+      "result": "same as mainnet",
+      "tx": "0e1f2af6708af787a1d7940743378ba767545fb1b5dc557a4fefef118a22fd0d"
+    },
+    {
+      "events": [
+        "supply"
+      ],
+      "ledger": 66250782,
+      "pool": "Fixed v2.1",
+      "result": "left out: state before it not known",
+      "tx": "06e6b2332468c246bf43f9570888cd5fb19e1f6c931ed4a4e85314013320322b"
+    },
+    {
+      "changed_entries": 7,
+      "events": [
+        "supply"
+      ],
+      "ledger": 66250788,
+      "mainnet": "SUCCESS",
+      "pool": "Fixed v2.1",
+      "result": "same as mainnet",
+      "tx": "7641fe9ca66cfd4a005e4193465f0fb1cfb081742f4bdb4d13f010ea56f0b809"
+    },
+    {
+      "changed_entries": 23,
+      "events": [
+        "withdraw"
+      ],
+      "ledger": 66250810,
+      "mainnet": "SUCCESS",
+      "pool": "Fixed v2.1",
+      "result": "same as mainnet",
+      "tx": "dac034b4df90cf2eebe415be9665a218f7447b5b74ad7b29d67b37d2b9b3577c"
+    },
+    {
+      "changed_entries": 7,
+      "events": [
+        "withdraw"
+      ],
+      "ledger": 66250815,
+      "mainnet": "SUCCESS",
+      "pool": "Fixed v2.1",
+      "result": "same as mainnet",
+      "tx": "9c90b3051f88f277a1e86d32f9e3d6e7ffce7b2f48776c8a83ff8dc0c143e0d5"
+    },
+    {
+      "changed_entries": 7,
+      "events": [
+        "withdraw"
+      ],
+      "ledger": 66250817,
+      "mainnet": "SUCCESS",
+      "pool": "Fixed v2.1",
+      "result": "same as mainnet",
+      "tx": "de38c727a3be653063fb51e8421c7e58cc869ffaf7559d6b89305c5f7bbb6403"
+    },
+    {
+      "changed_entries": 7,
+      "events": [
+        "supply"
+      ],
+      "ledger": 66250836,
+      "mainnet": "SUCCESS",
+      "pool": "Fixed v2.1",
+      "result": "same as mainnet",
+      "tx": "7da9607edeb334a6769122c184b45cbb11786de1bc4183d8ddb23d3dc568369a"
+    },
+    {
+      "changed_entries": 7,
+      "events": [
+        "supply"
+      ],
+      "ledger": 66250844,
+      "mainnet": "SUCCESS",
+      "pool": "Fixed v2.1",
+      "result": "same as mainnet",
+      "tx": "ce5ff5a9cabd4f503c841b02d4413436901531e018eded1ba5248fd30fb84d04"
+    },
+    {
+      "changed_entries": 27,
+      "events": [
+        "supply"
+      ],
+      "ledger": 66250845,
+      "mainnet": "SUCCESS",
+      "pool": "Fixed v2.1",
+      "result": "same as mainnet",
+      "tx": "13ed9ba1a22ff412e1c4bde9fb9ed93760144154b92efd8b2817f1dfe22034f1"
+    },
+    {
+      "changed_entries": 30,
+      "events": [
+        "supply"
+      ],
+      "ledger": 66250849,
+      "mainnet": "SUCCESS",
+      "pool": "Fixed v2.1",
+      "result": "same as mainnet",
+      "tx": "96a24e1896e38112afa8f25dfd448fdda35357803ffd68db228f42d73ad68c0b"
+    },
+    {
+      "changed_entries": 7,
+      "events": [
+        "supply"
+      ],
+      "ledger": 66250849,
+      "mainnet": "SUCCESS",
+      "pool": "Fixed v2.1",
+      "result": "same as mainnet",
+      "tx": "c86ce3775997c7daa708fd878f7f89888b4f81e2813ab24c4f6d3472a178abc0"
+    },
+    {
+      "changed_entries": 36,
+      "events": [
+        "supply"
+      ],
+      "ledger": 66250853,
+      "mainnet": "SUCCESS",
+      "pool": "Fixed v2.1",
+      "result": "same as mainnet",
+      "tx": "377c79c55a679ee6819bc1cf15f6ca7f504cf1ec4ee892b2ff68bb6b80bde68f"
+    },
+    {
+      "changed_entries": 7,
+      "events": [
+        "supply"
+      ],
+      "ledger": 66250874,
+      "mainnet": "SUCCESS",
+      "pool": "Fixed v2.1",
+      "result": "same as mainnet",
+      "tx": "985800ae2d9db89070a7017eb9dd37309bf66df3a8aaa364fc6929a53b5456ad"
+    },
+    {
+      "changed_entries": 24,
+      "events": [
+        "withdraw"
+      ],
+      "ledger": 66250877,
+      "mainnet": "SUCCESS",
+      "pool": "Fixed v2.1",
+      "result": "same as mainnet",
+      "tx": "18606322da085bf990564a1132472344743ac53fa5ebdce17ac50304244351f0"
+    },
+    {
+      "changed_entries": 36,
+      "events": [
+        "supply"
+      ],
+      "ledger": 66250881,
+      "mainnet": "SUCCESS",
+      "pool": "Fixed v2.1",
+      "result": "same as mainnet",
+      "tx": "1a88406e3f6396b0e374887482abb5f0314314f967f7d6c1a9e31b0dd16df3ec"
+    },
+    {
+      "changed_entries": 27,
+      "events": [
+        "supply"
+      ],
+      "ledger": 66250881,
+      "mainnet": "SUCCESS",
+      "pool": "Fixed v2.1",
+      "result": "same as mainnet",
+      "tx": "66267462c364befae4b89c2b31d9d5e8b725a60e2ba29a2070d9ec82ba7dadb8"
+    },
+    {
+      "changed_entries": 24,
+      "events": [
+        "withdraw"
+      ],
+      "ledger": 66250893,
+      "mainnet": "SUCCESS",
+      "pool": "Fixed v2.1",
+      "result": "same as mainnet",
+      "tx": "460e9dce5a99de64043fa39f8b6e36a245dd89b0d2930b7f3a873e363096382e"
+    },
+    {
+      "changed_entries": 7,
+      "events": [
+        "supply"
+      ],
+      "ledger": 66250893,
+      "mainnet": "SUCCESS",
+      "pool": "Fixed v2.1",
+      "result": "same as mainnet",
+      "tx": "e3dd93133f032e7884c14aefb21cefeddd8f2c184ac60c4e4854f02580c2a76a"
+    },
+    {
+      "changed_entries": 7,
+      "events": [
+        "withdraw"
+      ],
+      "ledger": 66250897,
+      "mainnet": "SUCCESS",
+      "pool": "Fixed v2.1",
+      "result": "same as mainnet",
+      "tx": "f40996bc11d22f48c758c9b38d4b099f58bc236d07b6a6ae96972e46834f9b92"
+    },
+    {
+      "changed_entries": 7,
+      "events": [
+        "withdraw"
+      ],
+      "ledger": 66250901,
+      "mainnet": "SUCCESS",
+      "pool": "Fixed v2.1",
+      "result": "same as mainnet",
+      "tx": "a9366d95906955e52fe877d5c656774b4cd05d0b3d8668fc3fb7e74f4e6ef255"
+    },
+    {
+      "changed_entries": 23,
+      "events": [
+        "withdraw"
+      ],
+      "ledger": 66250903,
+      "mainnet": "SUCCESS",
+      "pool": "Fixed v2.1",
+      "result": "same as mainnet",
+      "tx": "83e16f828f54b1b4c9da452074c9a923a079b05678ad59c82be182594db0e190"
+    },
+    {
+      "changed_entries": 7,
+      "events": [
+        "supply"
+      ],
+      "ledger": 66250922,
+      "mainnet": "SUCCESS",
+      "pool": "Fixed v2.1",
+      "result": "same as mainnet",
+      "tx": "02f21fc38c97b3bb2703f8339249cd05b7d88fedca472a0372379d252c158940"
+    },
+    {
+      "changed_entries": 7,
+      "events": [
+        "supply"
+      ],
+      "ledger": 66250922,
+      "mainnet": "SUCCESS",
+      "pool": "Fixed v2.1",
+      "result": "same as mainnet",
+      "tx": "bfc18bc7f702b633c9dcfa2f464ede1c76f289030ca8b127827b6c2b962dbb8b"
+    },
+    {
+      "changed_entries": 7,
+      "events": [
+        "supply"
+      ],
+      "ledger": 66250928,
+      "mainnet": "SUCCESS",
+      "pool": "Fixed v2.1",
+      "result": "same as mainnet",
+      "tx": "95989d3e2b9f5140835a4892a1688a657ad171becbc600eaa0046e3bb3999f6b"
+    },
+    {
+      "changed_entries": 7,
+      "events": [
+        "withdraw"
+      ],
+      "ledger": 66250937,
+      "mainnet": "SUCCESS",
+      "pool": "Fixed v2.1",
+      "result": "same as mainnet",
+      "tx": "b0de927297269fcf627e6aeb0a087f134cc9c5da0033ebdd1b483b4cb1655a66"
+    },
+    {
+      "changed_entries": 7,
+      "events": [
+        "supply"
+      ],
+      "ledger": 66250946,
+      "mainnet": "SUCCESS",
+      "pool": "Fixed v2.1",
+      "result": "same as mainnet",
+      "tx": "6d1593b418ea70f91b8be84955e7c0ad1918bd7789fcba59f66214f7fb4a1815"
+    },
+    {
+      "changed_entries": 7,
+      "events": [
+        "supply"
+      ],
+      "ledger": 66250951,
+      "mainnet": "SUCCESS",
+      "pool": "Fixed v2.1",
+      "result": "same as mainnet",
+      "tx": "aa64d3edac8df565f4b97e30a90379808fa73467f8e30cc22063b839a373b892"
+    },
+    {
+      "changed_entries": 7,
+      "events": [
+        "repay",
+        "withdraw_collateral"
+      ],
+      "ledger": 66250953,
+      "mainnet": "SUCCESS",
+      "pool": "Fixed v2.1",
+      "result": "same as mainnet",
+      "tx": "c3f0f7c989f0fc852664d71647a598b016e0413b4b5dacb186ff716c6a6bd70b"
+    },
+    {
+      "changed_entries": 7,
+      "events": [
+        "supply"
+      ],
+      "ledger": 66250957,
+      "mainnet": "SUCCESS",
+      "pool": "Fixed v2.1",
+      "result": "same as mainnet",
+      "tx": "710aad6dae798e6b05a99938b8f237bc206f956e22bf74d23d62b8749a7db59c"
+    },
+    {
+      "changed_entries": 7,
+      "events": [
+        "withdraw"
+      ],
+      "ledger": 66250964,
+      "mainnet": "SUCCESS",
+      "pool": "Fixed v2.1",
+      "result": "same as mainnet",
+      "tx": "010b3a8f5ad2c8ef55ec81725d5cd31e55d6b361828b8a3278bcbe7b21534f43"
+    },
+    {
+      "changed_entries": 36,
+      "events": [
+        "supply"
+      ],
+      "ledger": 66250967,
+      "mainnet": "SUCCESS",
+      "pool": "Fixed v2.1",
+      "result": "same as mainnet",
+      "tx": "f8e2773768a3a46feeb397179b46382208c9a60d39f39896ecc3f8366819bf90"
+    },
+    {
+      "changed_entries": 7,
+      "events": [
+        "supply"
+      ],
+      "ledger": 66250974,
+      "mainnet": "SUCCESS",
+      "pool": "Fixed v2.1",
+      "result": "same as mainnet",
+      "tx": "b3d923de0bab9c45fe0881dfa58a9dbfed011971fd5210a4bf0cd3ceafc36ca1"
+    },
+    {
+      "changed_entries": 23,
+      "events": [
+        "withdraw"
+      ],
+      "ledger": 66250983,
+      "mainnet": "SUCCESS",
+      "pool": "Fixed v2.1",
+      "result": "same as mainnet",
+      "tx": "398df0bc43f672b3f90ecbe3659374fcafc7481a5f5e6c877c4c84bf59e1afc2"
+    },
+    {
+      "changed_entries": 23,
+      "events": [
+        "withdraw"
+      ],
+      "ledger": 66250988,
+      "mainnet": "SUCCESS",
+      "pool": "Fixed v2.1",
+      "result": "same as mainnet",
+      "tx": "7caa4431929c029848d09a65c04b2c10b089dd8dbfce04d3b0c1ca42b773531e"
+    },
+    {
+      "changed_entries": 7,
+      "events": [
+        "supply"
+      ],
+      "ledger": 66250994,
+      "mainnet": "SUCCESS",
+      "pool": "Fixed v2.1",
+      "result": "same as mainnet",
+      "tx": "e990a1aa3cfd701450486a440a22ece154f46cfe709266474b50b96a01185d8f"
+    },
+    {
+      "changed_entries": 7,
+      "events": [
+        "withdraw"
+      ],
+      "ledger": 66250996,
+      "mainnet": "SUCCESS",
+      "pool": "Fixed v2.1",
+      "result": "same as mainnet",
+      "tx": "c0891c0263d22b1a134bffa245e0559d9aeaf4dec164e6f20e8e0bf521c81539"
+    },
+    {
+      "changed_entries": 7,
+      "events": [
+        "supply"
+      ],
+      "ledger": 66251007,
+      "mainnet": "SUCCESS",
+      "pool": "Fixed v2.1",
+      "result": "same as mainnet",
+      "tx": "d231fb18b63fe3343be92222be02468f97f46e5bb6428c28545b70cf5ccaaece"
+    },
+    {
+      "changed_entries": 36,
+      "events": [
+        "supply"
+      ],
+      "ledger": 66251020,
+      "mainnet": "SUCCESS",
+      "pool": "Fixed v2.1",
+      "result": "same as mainnet",
+      "tx": "a9cd849b4e4a8b85f2b0e22c823380b37c9d0b7f07614c384eea1743ae08e834"
+    },
+    {
+      "changed_entries": 36,
+      "events": [
+        "supply"
+      ],
+      "ledger": 66251020,
+      "mainnet": "SUCCESS",
+      "pool": "Fixed v2.1",
+      "result": "same as mainnet",
+      "tx": "68de63b13a1cc3ea0831e256c443fc0dac9727542a2e9721d500e0b39fa59fec"
+    },
+    {
+      "changed_entries": 18,
+      "events": [
+        "withdraw"
+      ],
+      "ledger": 66251023,
+      "mainnet": "SUCCESS",
+      "pool": "Fixed v2.1",
+      "result": "same as mainnet",
+      "tx": "5a726b8b020e4cb8f1e38c65ce579061a66e2c636a1898b1769e964d67eace46"
+    },
+    {
+      "changed_entries": 27,
+      "events": [
+        "supply"
+      ],
+      "ledger": 66251024,
+      "mainnet": "SUCCESS",
+      "pool": "Fixed v2.1",
+      "result": "same as mainnet",
+      "tx": "507d3b3448774a95a99958c496e999b645a090e2d557fca541ee88353c50e4cf"
+    },
+    {
+      "changed_entries": 23,
+      "events": [
+        "withdraw"
+      ],
+      "ledger": 66251029,
+      "mainnet": "SUCCESS",
+      "pool": "Fixed v2.1",
+      "result": "same as mainnet",
+      "tx": "d2b0466352f86e7ed0f99d6093bbcf6251bdc1e87d9cef0fb306605bcc209deb"
+    },
+    {
+      "changed_entries": 27,
+      "events": [
+        "supply"
+      ],
+      "ledger": 66251036,
+      "mainnet": "SUCCESS",
+      "pool": "Fixed v2.1",
+      "result": "same as mainnet",
+      "tx": "762fb83e8ff6122162422196b57c08d6ca115d1e06ea641ced3e1a9c49f143e8"
+    },
+    {
+      "changed_entries": 27,
+      "events": [
+        "supply"
+      ],
+      "ledger": 66251038,
+      "mainnet": "SUCCESS",
+      "pool": "Fixed v2.1",
+      "result": "same as mainnet",
+      "tx": "ebcf372e00a1f8496a0815c664e016a0afad952161cce1f229beca7cdf2dc506"
+    },
+    {
+      "changed_entries": 7,
+      "events": [
+        "supply"
+      ],
+      "ledger": 66251040,
+      "mainnet": "SUCCESS",
+      "pool": "Fixed v2.1",
+      "result": "same as mainnet",
+      "tx": "204e31d7374e1a8618c28c8219e3e18fa948cf104dbd4b9f533fbe227114c967"
+    },
+    {
+      "changed_entries": 27,
+      "events": [
+        "supply"
+      ],
+      "ledger": 66251049,
+      "mainnet": "SUCCESS",
+      "pool": "Fixed v2.1",
+      "result": "same as mainnet",
+      "tx": "51de68e5bd0b75666743fd41fd6ef8e9ebb740282f206c201d5025b77d3be76e"
+    },
+    {
+      "changed_entries": 7,
+      "events": [
+        "supply"
+      ],
+      "ledger": 66251052,
+      "mainnet": "SUCCESS",
+      "pool": "Fixed v2.1",
+      "result": "same as mainnet",
+      "tx": "5be1446b97cdfe09e69d9758b93938ff4010c9daad2369dab066434d9a37554e"
+    },
+    {
+      "changed_entries": 7,
+      "events": [
+        "withdraw"
+      ],
+      "ledger": 66251059,
+      "mainnet": "SUCCESS",
+      "pool": "Fixed v2.1",
+      "result": "same as mainnet",
+      "tx": "ef61f3fb6e19a58c2a5dfc3088bde2df459c66a9d2a171400a3faef6bf99e717"
+    },
+    {
+      "changed_entries": 37,
+      "events": [
+        "flash_loan",
+        "repay"
+      ],
+      "ledger": 66251061,
+      "mainnet": "SUCCESS",
+      "pool": "Fixed v2.1",
+      "result": "same as mainnet",
+      "tx": "a063c7d8b5e541ba84886bc1a77a84b0fa16bb1e084e789c5b7714a4c8d9c6da"
+    },
+    {
+      "changed_entries": 7,
+      "events": [
+        "withdraw"
+      ],
+      "ledger": 66251077,
+      "mainnet": "SUCCESS",
+      "pool": "Fixed v2.1",
+      "result": "same as mainnet",
+      "tx": "6df0cad46faf9c7529c214792c2a5d88f8a21e8e4e1a41c55e7438be440cad40"
+    },
+    {
+      "changed_entries": 39,
+      "events": [
+        "flash_loan",
+        "repay"
+      ],
+      "ledger": 66251080,
+      "mainnet": "SUCCESS",
+      "pool": "Fixed v2.1",
+      "result": "same as mainnet",
+      "tx": "fe6cb41aac074a04dcfe24d43af592d4405eada6b6d980f3efa82154c1ff588c"
+    },
+    {
+      "changed_entries": 7,
+      "events": [
+        "supply"
+      ],
+      "ledger": 66251082,
+      "mainnet": "SUCCESS",
+      "pool": "Fixed v2.1",
+      "result": "same as mainnet",
+      "tx": "ace2c3b7a36a4a867fd1bd9b75194c3cf69d9baf0957c56e75d5371f1a255da5"
+    },
+    {
+      "changed_entries": 24,
+      "events": [
+        "withdraw"
+      ],
+      "ledger": 66251084,
+      "mainnet": "SUCCESS",
+      "pool": "Fixed v2.1",
+      "result": "same as mainnet",
+      "tx": "9dceedd28f456897c7ad59eadb14e78aa7190c9713f7ecb815461b4a3ef7a440"
+    },
+    {
+      "changed_entries": 36,
+      "events": [
+        "supply"
+      ],
+      "ledger": 66251090,
+      "mainnet": "SUCCESS",
+      "pool": "Fixed v2.1",
+      "result": "same as mainnet",
+      "tx": "77d5430aeaf09321abf4b942f7f2b51c42fe1b842e376001040d9297e793f642"
+    },
+    {
+      "events": [
+        "supply"
+      ],
+      "ledger": 66251092,
+      "pool": "Fixed v2.1",
+      "result": "left out: state before it not known",
+      "tx": "a55be367a94426f5bfbcf4448c2d1047cfe0b2f6466f00d6723569daee976e5f"
+    },
+    {
+      "changed_entries": 7,
+      "events": [
+        "withdraw"
+      ],
+      "ledger": 66251095,
+      "mainnet": "SUCCESS",
+      "pool": "Fixed v2.1",
+      "result": "same as mainnet",
+      "tx": "9527f1784a4bfc9f02f7d2d74454a3dd6c5f355f7994b287db8741ecda58bc75"
+    },
+    {
+      "changed_entries": 7,
+      "events": [
+        "withdraw"
+      ],
+      "ledger": 66251100,
+      "mainnet": "SUCCESS",
+      "pool": "Fixed v2.1",
+      "result": "same as mainnet",
+      "tx": "255954ac72ca57edbba8be25b1a8a105ea53e32b6f70b78dfa565db797460522"
+    }
+  ],
+  "same_as_mainnet": 58
+}

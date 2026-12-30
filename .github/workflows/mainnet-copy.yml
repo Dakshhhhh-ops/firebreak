@@ -12,7 +12,7 @@ on:
     - cron: "41 5 * * *"
   push:
     branches: [main, mainnet-read, mainnet-copy-v3]
-    paths: [.github/workflows/mainnet-copy.yml, crates/replay-lab/tests/mainnet_copy.rs, deployments/wasm/firebreak_door_worst_price.wasm, deployments/wasm/firebreak_door_v3.wasm]
+    paths: [.github/workflows/mainnet-copy.yml, crates/replay-lab/tests/mainnet_copy.rs, deployments/wasm/firebreak_door_worst_price.wasm, deployments/wasm/firebreak_door_v3.wasm, crates/replay-lab/tests/mainnet_fidelity.rs, eval/mainnet-copy/replays.json]
 permissions:
   contents: read
 concurrency:
@@ -34,6 +34,9 @@ jobs:
         run: |
           cargo fmt --check
           cargo clippy --locked -p firebreak-replay-lab --tests -- -D warnings
+      # Does the test ledger behave like mainnet? Real mainnet requests, replayed without the lock on the state each met,
+      # must give mainnet's results (eval/mainnet-copy/README.md). Offline: the requests are in eval/mainnet-copy/replays.json.
+      - run: cargo test --locked -p firebreak-replay-lab --test mainnet_fidelity -- --nocapture
       - uses: stellar/stellar-cli@f2a7b74175c34585f3b30a1abf42a2d41cbcc390 # v30.0.1
         with:
           version: 30.0.1
