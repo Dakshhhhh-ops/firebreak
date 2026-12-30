@@ -245,7 +245,7 @@ export function CheckAnyPool() {
       .then(setGot);
   };
   const form = (
-    <form className="check" onSubmit={submit}>
+    <form className="check" onSubmit={submit} noValidate>
       <fieldset>
         <legend>Network</legend>
         {(["mainnet", "testnet"] as const).map((n) => (
