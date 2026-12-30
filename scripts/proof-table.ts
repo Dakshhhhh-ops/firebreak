@@ -376,7 +376,7 @@ function facts(): string[] {
     "98.6% of lock v3's lines and 97.7% of its regions", 'CI fails under 96.6%',
     // docs/FIRST-MARKET.md, "Users": nobody outside the team uses it.
     '0 outside users',
-    'Node 22.18', '15 s', '100 s', '40 more for the install', '2 to 3 minutes', '2 minutes there', '1 s', '2 s once built', 'About 3 minutes',
+    'Node 22.18', '15 s', '100 s', '40 more for the install', '2 to 3 minutes', '2 minutes there', '1 s', '2 s once built',
     // Lock v3's build: gh attestation verify deployments/wasm/firebreak_door_v3.wasm --repo Dakshhhhh-ops/firebreak names this commit, run 52482353253.
     'firebreak_door_v3.wasm', '7f3cb44', 'v3',
     // The planted mistakes on the code v3 changed: run 52482386638, eval/planted-bugs/v3/lib.diff.

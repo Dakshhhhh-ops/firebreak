@@ -4,10 +4,6 @@ name: ttl
 # The record, deployments/testnet-ttl.json, comes back as an artifact to commit.
 on:
   workflow_dispatch:
-  # A dispatch needs the file on main, so a change to this file on its own branch starts it there too.
-  push:
-    branches: [wave2-w226]
-    paths: [.github/workflows/ttl.yml]
 permissions: {}
 jobs:
   extend:
