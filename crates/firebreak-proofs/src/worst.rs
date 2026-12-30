@@ -50,8 +50,10 @@ impl<V: Copy> Map<u32, V> {
 #[derive(PartialEq, PartialOrd)]
 struct I256(i128);
 
-/// The products asked so far, and their answers.
-static mut PRODUCTS: ([(i128, i128, i128); 8], usize) = ([(0, 0, 0); 8], 0);
+/// The products asked so far, their answers, and the reserve whose worth they are part of.
+static mut PRODUCTS: ([(i128, i128, i128, usize); 8], usize) = ([(0, 0, 0, 0); 8], 0);
+/// The reserve whose worth `covered` is working out: it asks [`Door::rule`] for it.
+static mut RESERVE: usize = 0;
 
 /// A product of `a` and `b`, as far as these proofs need it: zero if a factor is zero, else of the
 /// sign of the product; and with one factor the same, at least as large for an other factor at
@@ -71,14 +73,14 @@ fn any_product(a: i128, b: i128) -> i128 {
         };
         (now < then || up) && (now > then || down)
     };
-    for (i, &(x, y, was)) in seen.iter().enumerate() {
+    for (i, &(x, y, was, _)) in seen.iter().enumerate() {
         if i < n {
             kani::assume(x != a || a == 0 || follows(a, b, y, was));
             kani::assume(y != b || b == 0 || follows(b, a, x, was));
         }
     }
     assert!(n < seen.len());
-    unsafe { PRODUCTS.0[n] = (a, b, r) };
+    unsafe { PRODUCTS.0[n] = (a, b, r, RESERVE) };
     unsafe { PRODUCTS.1 = n + 1 };
     r
 }
@@ -218,7 +220,8 @@ impl Door {
     fn engine(_: Env) -> Address {
         Address(0)
     }
-    fn rule(_: Env, _: Address) -> Option<Rule> {
+    fn rule(_: Env, a: Address) -> Option<Rule> {
+        unsafe { RESERVE = a.0 as usize };
         Some(Rule {
             feed_decimals: FEED_DECIMALS,
         })
@@ -304,6 +307,7 @@ harness!(covered_any_cvc5, covered_any(false, 1 << 40), 9, cvc5);
 harness!(covered_any_bw, covered_any(false, 1 << 40), 9, bitwuzla);
 harness!(covered_any_sat, covered_any(false, 1 << 40), 9);
 harness!(covered_fixed_sat, covered_any(true, 1 << 40), 9);
+harness!(covered_fixed_bw, covered_any(true, 1 << 40), 9, bitwuzla);
 
 /// With `fixed`, every reserve has the same rates and factors (1.1 and 1.2, 0.9 and 0.95) and
 /// only the amounts and prices are free.
@@ -359,16 +363,29 @@ fn covered_any(fixed: bool, most: i128) {
     };
     // Prices up to 2^60, about 11,500 with 14 decimals, and a mix of prices inside each range.
     let mut ranges = Map([None; ASSETS], PhantomData);
-    let mut mix = Map([None; ASSETS], PhantomData);
-    for i in 0..ASSETS {
-        let (low, high, price): (i128, i128, i128) = kani::any();
-        kani::assume(0 < low && low <= price && price <= high && high <= 1 << 60);
+    let mut mix = [0; ASSETS];
+    for (i, price) in mix.iter_mut().enumerate() {
+        let (low, high): (i128, i128) = kani::any();
+        *price = kani::any();
+        kani::assume(0 < low && low <= *price && *price <= high && high <= 1 << 60);
         ranges.0[i] = Some((low, high));
-        mix.0[i] = Some((price, price));
     }
     let worst = covered(&e, &c, &reserves, &p, &ranges);
-    let at_mix = covered(&e, &c, &reserves, &p, &mix);
-    kani::cover!(worst && n == 2 && p.liabilities.get(1) > Some(0));
-    kani::cover!(!worst && at_mix && n == 2);
-    assert!(!worst || at_mix);
+    // What `covered` would sum up with one price per asset, from its own worth of each asset (the
+    // first factor of the products it asked) and its own scale (the second factor of the next one).
+    // Calling it a second time instead would make the solver prove that the two runs work out the
+    // same worths, which takes it hours.
+    let (asked, n_asked) = unsafe { PRODUCTS };
+    let mut at_mix = 0;
+    for k in 0..ASSETS {
+        if 2 * k + 1 < n_asked {
+            let ((net, _, _, i), (_, unit, _, _)) = (asked[2 * k], asked[2 * k + 1]);
+            at_mix += any_product(any_product(net, mix[i]), unit);
+        }
+    }
+    kani::cover!(
+        worst && n == 2 && p.liabilities.get(1) > Some(0) && p.collateral.get(0) > Some(0)
+    );
+    kani::cover!(!worst && n == 2);
+    assert!(!worst || at_mix >= 0);
 }
