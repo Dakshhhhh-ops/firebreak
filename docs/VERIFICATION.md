@@ -47,6 +47,8 @@ The best are in the [judge guide](JUDGE-MORE.md#claims-to-check). These need the
 | `cargo run --locked -q -p firebreak-watcher -- summary` | Our watch of Fixed v2.1. No alarm, but most of it was read back later. Of the 3,105 rounds until 27 December 2026, 14:20 UTC, we saw 93 live | 1 s once built |
 
 `recompute.ts` and the two commands of the watcher work offline.
+
+The proof no longer depends on testnet's history: every testnet transaction the pages and `deployments/*.json` name is kept in `deployments/evidence`, and `node --test scripts/evidence.test.ts` hashes each saved envelope again and checks the saved results against the claims, without the network.
 <!-- checked:end -->
 
 ## Test counts · 26 to 28 December 2026 (UTC)

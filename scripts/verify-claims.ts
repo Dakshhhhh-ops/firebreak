@@ -7,6 +7,8 @@
 // or the answer of a successful one (`Refused` and its reason), read from the saved result and proven by the hash of it that the
 // ledger keeps. For each contract: it exists, and runs the recorded code. Where a page says "Verified Build", that GitHub holds a
 // build attestation of that code from this repository. Prints every check and N/N PASS; exits 1 on any miss.
+// With --offline the network is not asked: every testnet transaction is read from its saved copy, whose envelope must hash to it,
+// so the proof outlives a testnet reset. Contracts and mainnet transactions are left out then.
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -19,6 +21,7 @@ const NET = {
 };
 type Net = keyof typeof NET;
 const REPO = 'Dakshhhhh-ops/firebreak';
+const offline = process.argv.includes('--offline');
 const WHY = ['', 'NoRule', 'Abnormal', 'CannotJudge', 'NoSecondSource', 'PoolPriceDiffers', 'EngineFailed']; // scripts/door-lib.ts
 const HEX = /^[0-9a-f]{64}$/;
 const sha = (b: Uint8Array | string) => createHash('sha256').update(b).digest();
@@ -222,7 +225,7 @@ function expectOf(h: string): Expect | string {
   }
   return one;
 }
-type Saved = { hash: string; envelopeXdr: string; resultXdr: string; resultMetaXdr: string; diagnosticEventsXdr?: string[] };
+type Saved = { hash: string; status: string; ledger: number; envelopeXdr: string; resultXdr: string; resultMetaXdr: string; diagnosticEventsXdr?: string[] };
 const saved = new Map<string, Saved>();
 const EVIDENCE = join(DEPLOYMENTS, 'evidence'), wanted = new Set(claims.keys());
 for (const f of readdirSync(EVIDENCE).filter((f) => f.endsWith('.jsonl')))
@@ -252,10 +255,17 @@ async function checkTx(c: Claim): Promise<void> {
   if (files.has(c.key)) return say(true, `code ${short(c.key)} (${c.where}): the sha256 of ${files.get(c.key)}`);
   const e = expectOf(c.key);
   if (typeof e === 'string') return say(false, `${head}: ${e}`);
-  const r = await get(`${NET[c.net].horizon}/transactions/${c.key}`);
-  if (r.status === 404) return say(false, `${head}: not on ${c.net}`);
-  if (!r.ok) return say(false, `${head}: Horizon answered ${r.status}`);
-  const h = (await r.json()) as { successful: boolean; ledger: number; result_xdr: string };
+  const copy = saved.get(c.key);
+  let h: { successful: boolean; ledger: number; result_xdr: string };
+  if (offline) {
+    if (!copy || !envelopeIs(copy.envelopeXdr, c.key, c.net)) return say(false, `${head}: no saved copy whose envelope hashes to it`);
+    h = { successful: copy.status === 'SUCCESS', ledger: copy.ledger, result_xdr: copy.resultXdr };
+  } else {
+    const r = await get(`${NET[c.net].horizon}/transactions/${c.key}`);
+    if (r.status === 404) return say(false, `${head}: not on ${c.net}`);
+    if (!r.ok) return say(false, `${head}: Horizon answered ${r.status}`);
+    h = (await r.json()) as typeof h;
+  }
   if (e.network !== undefined && e.network !== c.net) return say(false, `${head}: the page links it on ${c.net}, ${e.file} says ${e.network}`);
   if (e.ok !== undefined && h.successful !== e.ok) return say(false, `${head}: the network says ${h.successful ? 'succeeded' : 'failed'}, ${e.file} says ${e.ok ? 'succeeded' : 'failed'}`);
   const ok = h.successful, anyRefusal = e.kind === 'refused';
@@ -263,10 +273,9 @@ async function checkTx(c: Claim): Promise<void> {
   // The page's own word must not say the opposite of the record.
   const refused = /refus|fail/i.test(c.label), paid = /^(paid|let out|passed|honest|.*loan|one call)/i.test(c.label);
   let came = ok ? 'succeeded' : 'failed';
-  const copy = saved.get(c.key);
   if (!ok) {
     if (e.error === undefined && !anyRefusal) return say(false, `${head}: failed, and no error is recorded to compare`);
-    const live = await rpc<{ status: string; diagnosticEventsXdr?: string[]; events?: { diagnosticEventsXdr?: string[] } }>(c.net, 'getTransaction', { hash: c.key }).catch(() => null);
+    const live = offline ? null : await rpc<{ status: string; diagnosticEventsXdr?: string[]; events?: { diagnosticEventsXdr?: string[] } }>(c.net, 'getTransaction', { hash: c.key }).catch(() => null);
     const events = live?.status === 'FAILED' ? (live.diagnosticEventsXdr ?? live.events?.diagnosticEventsXdr) : undefined;
     let error: string | null, from: string;
     if (events?.length) [error, from] = [errorOf(events), 'the RPC'];
@@ -279,7 +288,7 @@ async function checkTx(c: Claim): Promise<void> {
     // The answer of a successful call, whenever it can be read: the record's answer, and the page's word, are held against it.
     const want = successHash(h.result_xdr);
     let meta = copy?.resultMetaXdr;
-    if (want && !meta) meta = (await rpc<{ resultMetaXdr?: string }>(c.net, 'getTransaction', { hash: c.key }).catch(() => ({}) as { resultMetaXdr?: string })).resultMetaXdr;
+    if (want && !meta && !offline) meta = (await rpc<{ resultMetaXdr?: string }>(c.net, 'getTransaction', { hash: c.key }).catch(() => ({}) as { resultMetaXdr?: string })).resultMetaXdr;
     const answer = want && meta ? answerOf(returnValueOf(meta, want)) : undefined;
     if (e.answer !== undefined && answer === undefined) return say(false, `${head}: succeeded, but its answer can't be read: no saved copy, and the RPC no longer has it`);
     if (e.answer !== undefined && answer !== e.answer) return say(false, `${head}: answered ${answer}, ${e.file} says ${e.answer}`);
@@ -321,7 +330,8 @@ async function checkAttestation(c: Claim, wasm: string): Promise<void> {
   say(!!built, built ? `${head}: the code names github:${REPO}, and GitHub holds its build attestation from that repository (the signature itself: \`gh attestation verify\`)` : `${head}: GitHub holds no build attestation of it from ${REPO}`);
 }
 
-const started = Date.now(), queue = [...claims.values()];
+const started = Date.now(), queue = [...claims.values()].filter((c) => !offline || (c.kind === 'tx' && (c.net === 'testnet' || files.has(c.key))));
+if (offline) console.log(`offline: ${claims.size - queue.length} contracts and mainnet transactions left out, the network was not asked`);
 await Promise.all(Array.from({ length: 12 }, async () => {
   for (let c = queue.shift(); c; c = queue.shift()) await (c.kind === 'tx' ? checkTx(c) : checkContract(c)).catch((e: Error) => say(false, `${c!.kind} ${c!.key.slice(0, 8)}… (${c!.where}): ${e.message}`));
 }));
