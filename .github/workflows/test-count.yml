@@ -4,7 +4,7 @@ name: test-count
 on:
   workflow_dispatch:
   push:
-    branches: [main, wave0-w03] # wave0-w03: a trial run, removed after it
+    branches: [main]
 permissions: {}
 concurrency:
   group: test-count

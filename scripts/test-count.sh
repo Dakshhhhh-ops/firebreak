@@ -24,7 +24,7 @@ done
 tap() { node --test --test-reporter=tap "$@" | sed -n 's/^# tests \([0-9]*\)$/\1/p' | tail -1; }
 n1=$(tap eval/real-loans/real-loans.test.ts eval/real-loans/log.test.ts eval/second-sources/second-sources.test.ts eval/attacks-elsewhere/count.test.ts eval/attacks-elsewhere/quiet.test.ts eval/settings/settings.test.ts eval/worst-price/worst-price.test.ts eval/mainnet-replay/replay.test.ts)
 n2=$(cd packages/adapter && tap test/*.test.ts)
-n3=$(tap eval/lenders/count.test.ts scripts/update-json.test.ts scripts/mainnet-replay-log.test.ts scripts/mainnet-dryrun.test.ts)
+n3=$(tap eval/lenders/count.test.ts scripts/update-json.test.ts scripts/mainnet-replay-log.test.ts scripts/mainnet-dryrun.test.ts scripts/evidence.test.ts scripts/ttl.test.ts)
 js=$((js + n1 + n2 + n3))
 
 total=$((rust + js))
