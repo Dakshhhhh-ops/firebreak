@@ -1,13 +1,14 @@
 // The lock's owner can be a contract that makes every change wait. This puts contracts/owner-delay on the test network as the owner of a
 // fresh copy of lock v3, with a 2-of-3 multisig account as its admin, queues a set_rule (one signature, then two), runs it at once (it
 // must fail), waits out the delay, runs it again (it must pass) and reads the rule back. Everything goes into deployments/testnet-owner-delay.json.
+// freeze is not run here: it calls the pool's set_status through the lock, and this lock is no pool's admin. Its tests run on Blend's pool code.
 //   node scripts/owner-delay.ts
 // All keys are made here and forgotten at the end. The lock is not installed and is no pool's admin: it borrows the pool and the engine
 // of deployments/testnet-lock-v3.json only because set_rule asks that engine for the asset's policy.
 import { createHash, randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { Address, Chain, Keypair, Operation, PASSPHRASE, TESTNET_BID, TESTNET_HORIZON, TransactionBuilder, sha256, xdr, type Sent } from '../packages/sdk/src/index.ts';
+import { Address, Chain, Keypair, Operation, PASSPHRASE, nativeToScVal, TESTNET_BID, TESTNET_HORIZON, TransactionBuilder, sha256, xdr, type Sent } from '../packages/sdk/src/index.ts';
 import { createOp, upload } from './door-lib.ts';
 import { DEPLOYMENTS, ROOT, chainTime, contractId, keep, loadRecord, presign, saveRecord, sendForMultisig, type ContractEntry, type Role, type TxEntry } from './lib.ts';
 
@@ -25,7 +26,7 @@ for (const k of [maker, admin]) await chain.server.fundAddress(k.publicKey());
 
 const rec = {
   network: 'testnet', passphrase: PASSPHRASE, salt: randomBytes(16).toString('hex'),
-  note: `The owner of a fresh copy of lock v3, not installed on any pool, is the owner-delay contract. Its admin, a 2-of-3 multisig account, can queue a set_rule or a give_back and cancel it; anybody can run it ${DELAY} s after it was queued, not before. ${DELAY} s is a test value; a real pool would pick hours or days. All keys were made in the run and never saved.`,
+  note: `The owner of a fresh copy of lock v3, not installed on any pool, is the owner-delay contract. Its admin, a 2-of-3 multisig account, can queue any owner call of the lock and cancel it; anybody can run it ${DELAY} s after it was queued, not before. A queued call waits until it is run or cancelled. Only freeze, a stricter pool status, runs at once; every other change, including any that lifts a freeze, waits the delay. ${DELAY} s is a test value; a real pool would pick hours or days. All keys were made in the run and never saved.`,
   delay_seconds: 0,
   accounts: { maker: maker.publicKey(), admin: admin.publicKey() },
   multisig: {} as { signers: string[]; master_weight: number; thresholds: { low: number; med: number; high: number } },
@@ -77,7 +78,7 @@ saveRecord(rec, FILE);
 // 3. The admin queues a set_rule: one signature is not enough, two are.
 const args = { asset: v3.token_xlm.id, cap: 1_000n * 10_000_000n, max_gap_bps: 100 };
 rec.rule = { asset: args.asset, cap: String(args.cap), max_gap_bps: args.max_gap_bps };
-const call = { call: { tag: 'SetRule', values: [args.asset, args.cap, args.max_gap_bps] } };
+const call = { call: { name: 'set_rule', args: [new Address(args.asset).toScVal(), nativeToScVal(args.cap, { type: 'i128' }), nativeToScVal(args.max_gap_bps, { type: 'u32' })] } };
 const keys = { anyone: maker, signer1: signers[0], signer2: signers[1], signer3: signers[2] } as Record<Role, Keypair>;
 const one = save('queue_1_of_3', await sendForMultisig(chain, keys, delayId, 'queue', call, 1), 'signed by one of the three signers');
 if (one.ok || (await chain.view(delayId, 'get', { id: 0 })) != null) throw new Error('one signature was enough');

@@ -145,7 +145,7 @@ These are the contracts' own files, without tests, as they stand now. [A later r
 | `contracts/firebreak-policy/src/lib.rs` | `5ff8b9aa8e481f08e267a270bda6d5b84d4b8a2b` |
 | `contracts/firebreak-policy/src/types.rs` | `9cb7f6d5042841c5801036614915b3ffe1980fb9` |
 | `contracts/firebreak-switch/src/lib.rs` | `895fc8467836b73241dba1780f311e34691a2bc4` |
-| `contracts/owner-delay/src/lib.rs` | `a3ebce1d2c9950aae4c6818ec18593e2439d72b6` |
+| `contracts/owner-delay/src/lib.rs` | `219b4b3c01b76b010a0005eb68481ff8014e81ad` |
 | `contracts/fixtures/flash-receiver/src/lib.rs` | `02596f1dceb75f95d749f1310574225549203884` |
 | `contracts/fixtures/guarded-feed/src/lib.rs` | `a3d8402f09d338380b220a6b4d4e153ef0a2c443` |
 | `contracts/fixtures/reflector-name/src/lib.rs` | `213146e020ae6570279163cb637cac1a4689a360` |

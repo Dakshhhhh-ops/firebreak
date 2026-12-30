@@ -2,6 +2,7 @@ extern crate std;
 
 use super::*;
 use firebreak_door::{Door, DoorClient};
+use firebreak_fixtures::World;
 use firebreak_policy::{
     Asset as Name, Policy, PolicyEngine, PolicyEngineClient, RefCfg, RefSource,
 };
@@ -94,10 +95,17 @@ impl T {
             .map_err(|_| ())
     }
     fn set_rule(&self) -> Call {
-        Call::SetRule(self.asset.clone(), CAP, 100)
+        call(&self.e, "set_rule", (self.asset.clone(), CAP, 100u32))
     }
     fn wait(&self, seconds: u64) {
         self.e.ledger().with_mut(|l| l.timestamp += seconds);
+    }
+}
+
+fn call(e: &Env, name: &str, args: impl IntoVal<Env, Vec<Val>>) -> Call {
+    Call {
+        name: Symbol::new(e, name),
+        args: args.into_val(e),
     }
 }
 
@@ -125,7 +133,7 @@ fn a_change_runs_only_after_the_delay() {
 fn give_back_waits_too() {
     let t = setup();
     let id = t
-        .signed_queue(&t.admin, &Call::GiveBack(t.admin.clone()))
+        .signed_queue(&t.admin, &call(&t.e, "give_back", (t.admin.clone(),)))
         .unwrap();
     assert_eq!(t.delay.try_run(&id), Err(Ok(Error::TooEarly)));
     t.wait(DELAY);
@@ -210,6 +218,202 @@ fn queue_cancel_and_run_each_leave_an_event() {
     assert_eq!(mine(&t), [CancelCall { id }.to_xdr(&t.e, &t.delay.address)]);
 }
 
+#[test]
+#[should_panic(expected = "Error(Contract, #8)")]
+fn a_delay_of_0_is_refused() {
+    let e = Env::default();
+    let (admin, lock) = (Address::generate(&e), Address::generate(&e));
+    e.register(OwnerDelay, (&admin, &lock, 0u64));
+}
+
+#[test]
+fn only_the_lock_s_owner_functions_can_be_queued() {
+    let t = setup();
+    t.e.mock_all_auths();
+    let no = Err(Ok(Error::NotAnOwnerCall));
+    for name in ["install", "submit", "upgrade", "set_admin", "rule"] {
+        assert_eq!(t.delay.try_queue(&call(&t.e, name, ())), no, "{name}");
+    }
+    // An owner function with the wrong number of arguments is refused too.
+    assert_eq!(
+        t.delay.try_queue(&call(&t.e, "set_status", (4u32, 4u32))),
+        no
+    );
+    assert_eq!(t.delay.next(), 0);
+    let id = t.delay.queue(&call(&t.e, "set_require_all_refs", (true,)));
+    assert_eq!(id, 0);
+}
+
+/// A real Blend v2 pool, from its deployed code, with a fresh lock v3 installed whose owner is the delay contract.
+struct P {
+    w: World,
+    lock: DoorClient<'static>,
+    delay: OwnerDelayClient<'static>,
+}
+
+fn on_pool() -> P {
+    let w = World::new(); // every signature allowed
+    let e = &w.e;
+    let (admin, delay_id) = (Address::generate(e), Address::generate(e));
+    let lock = e.register(Door, (&delay_id, &w.pool.address, &Address::generate(e)));
+    e.register_at(&delay_id, OwnerDelay, (&admin, &lock, DELAY));
+    w.pool.propose_admin(&lock);
+    let lock = DoorClient::new(e, &lock);
+    lock.install();
+    assert_eq!((w.pool.get_admin(), w.status()), (lock.address.clone(), 1));
+    P {
+        delay: OwnerDelayClient::new(e, &delay_id),
+        lock,
+        w,
+    }
+}
+
+impl P {
+    /// Queues `c`, checks that it cannot run before the delay, waits and runs it.
+    fn after_the_delay(&self, c: Call) {
+        let id = self.delay.queue(&c);
+        assert_eq!(self.delay.try_run(&id), Err(Ok(Error::TooEarly)));
+        self.w.e.ledger().with_mut(|l| l.timestamp += DELAY - 1);
+        assert_eq!(self.delay.try_run(&id), Err(Ok(Error::TooEarly)));
+        self.w.e.ledger().with_mut(|l| l.timestamp += 1);
+        self.delay.run(&id);
+    }
+}
+
+#[test]
+fn freeze_runs_at_once() {
+    let t = on_pool();
+    let e = &t.w.e;
+    e.set_auths(&[]); // only the admin: with no signature, freeze is refused
+    assert!(t.delay.try_freeze(&4).is_err());
+    assert_eq!(t.w.status(), 1);
+    e.mock_all_auths();
+    t.delay.freeze(&2);
+    assert_eq!(t.w.status(), 2);
+    t.delay.freeze(&4);
+    let mine = e.events().all().filter_by_contract(&t.delay.address);
+    let event = Freeze {
+        pool_status: 4,
+        was: 2,
+    };
+    assert_eq!(mine, [event.to_xdr(e, &t.delay.address)]);
+    assert_eq!(t.w.status(), 4);
+}
+
+#[test]
+fn freeze_never_lowers_the_status() {
+    let t = on_pool();
+    let no = Err(Ok(Error::NotStricter));
+    // From active (1): only 2 and 4, never a status that stops nothing or that update_status lifts.
+    for s in [0u32, 1, 3, 5, 6, 7] {
+        assert_eq!(t.delay.try_freeze(&s), no, "{s}");
+    }
+    t.delay.freeze(&4);
+    for s in [0u32, 1, 2, 3, 4, 5, 6] {
+        assert_eq!(t.delay.try_freeze(&s), no, "{s}");
+    }
+    assert_eq!(t.w.status(), 4);
+}
+
+#[test]
+fn lifting_a_freeze_waits_the_delay() {
+    let t = on_pool();
+    t.delay.freeze(&4);
+    t.after_the_delay(call(&t.w.e, "set_status", (0u32,)));
+    assert_eq!(t.w.status(), 0);
+}
+
+/// Every owner call of the lock but `set_rule` (tested above, on a lock with a policy engine) through queue, delay and run.
+#[test]
+fn every_owner_call_waits_the_delay_and_then_runs() {
+    let t = on_pool();
+    let (e, pool, xlm) = (&t.w.e, &t.w.pool, &t.w.xlm);
+    let cfg = pool.get_config();
+    let normal = t.lock.normal() * 2;
+    let args = (cfg.bstop_rate, cfg.max_positions, normal);
+    t.after_the_delay(call(e, "update_pool", args));
+    assert_eq!(t.lock.normal(), normal);
+
+    assert!(!t.lock.require_all_refs());
+    t.after_the_delay(call(e, "set_require_all_refs", (true,)));
+    assert!(t.lock.require_all_refs());
+
+    let week = 7 * 86_400;
+    let mut config = pool.get_reserve(xlm).config;
+    config.c_factor = 5_000_000;
+    t.after_the_delay(call(e, "queue_set_reserve", (xlm.clone(), config.clone())));
+    e.ledger().with_mut(|l| l.timestamp += week);
+    pool.set_reserve(xlm);
+    assert_eq!(pool.get_reserve(xlm).config.c_factor, 5_000_000);
+
+    config.c_factor = 4_000_000;
+    t.after_the_delay(call(e, "queue_set_reserve", (xlm.clone(), config)));
+    t.after_the_delay(call(e, "cancel_set_reserve", (xlm.clone(),)));
+    e.ledger().with_mut(|l| l.timestamp += week);
+    assert!(pool.try_set_reserve(xlm).is_err()); // nothing left queued
+    assert_eq!(pool.get_reserve(xlm).config.c_factor, 5_000_000);
+
+    let emissions = firebreak_door::pool::ReserveEmissionMetadata {
+        res_index: 0,
+        res_type: 1,
+        share: 10_000_000,
+    };
+    t.after_the_delay(call(e, "set_emissions_config", (vec![e, emissions],)));
+
+    t.after_the_delay(call(e, "set_status", (2u32,)));
+    assert_eq!(t.w.status(), 2);
+
+    let to = Address::generate(e);
+    t.after_the_delay(call(e, "give_back", (to.clone(),)));
+    assert!(!t.lock.installed());
+    pool.accept_admin(); // the role is on offer to `to`, who takes it
+    assert_eq!(pool.get_admin(), to);
+}
+
+/// From each status that stops something, freeze with one that stops no more is refused, and the status stays.
+#[test]
+fn freeze_never_loosens_from_any_status() {
+    let t = on_pool();
+    let to_status = |s: u32| match s {
+        5 => {
+            t.lock.set_status(&3);
+            t.w.backstop.set_queued(&60); // the pool's own update_status sets 5
+            assert_eq!(t.w.pool.update_status(), 5);
+            t.w.backstop.set_queued(&0);
+        }
+        _ => t.lock.set_status(&s), // the owner's signature is allowed here
+    };
+    for was in [3u32, 2, 5, 4] {
+        to_status(0);
+        to_status(was);
+        for s in 0..=7u32 {
+            if stricter(s, was) {
+                continue;
+            }
+            assert_eq!(
+                t.delay.try_freeze(&s),
+                Err(Ok(Error::NotStricter)),
+                "{was} to {s}"
+            );
+            assert_eq!(t.w.status(), was);
+        }
+    }
+    // And all pairs, by the rule itself: freeze sets only 2 or 4, and only above the status now.
+    for was in 0..=7u32 {
+        for to in 0..=7u32 {
+            let up = tightness(to)
+                .zip(tightness(was))
+                .is_some_and(|(a, b)| a > b);
+            assert_eq!(
+                stricter(to, was),
+                matches!(to, 2 | 4) && up,
+                "{was} to {to}"
+            );
+        }
+    }
+    assert!(stricter(2, 3) && stricter(4, 5) && stricter(4, 2) && !stricter(2, 5));
+}
+
 /// No upgrade, no new delay, no new admin, no early path: the deployed code has these functions and no other.
 #[test]
 fn the_deployed_code_has_no_way_around_the_delay() {
@@ -228,7 +432,15 @@ fn the_deployed_code_has_no_way_around_the_delay() {
     fns.sort();
     assert_eq!(
         fns,
-        ["__constructor", "cancel", "get", "next", "queue", "run"]
+        [
+            "__constructor",
+            "cancel",
+            "freeze",
+            "get",
+            "next",
+            "queue",
+            "run"
+        ]
     );
 }
 

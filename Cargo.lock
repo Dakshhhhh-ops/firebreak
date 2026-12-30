@@ -1176,6 +1176,7 @@ name = "firebreak-owner-delay"
 version = "0.1.0"
 dependencies = [
  "firebreak-door",
+ "firebreak-fixtures",
  "firebreak-policy",
  "soroban-sdk",
 ]
