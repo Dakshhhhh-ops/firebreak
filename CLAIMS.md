@@ -9,7 +9,7 @@
 | With every price source false, the pool that only compares its two sources pays and the pool with lock v3 refuses, in the same second | [refused](https://stellar.expert/explorer/testnet/tx/9fe30926188dca037cbe87bdf2382873708066a37224ad992839eb2ce94ed14e) |
 | On a copy of mainnet state at ledger 66250751, read-only, lock v3 passes an honest loan and refuses a false XLM or USDC price that the second source doesn't confirm | [run 52515280334](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52515280334) |
 | Without the lock, the test ledger of that copy replays 58 of 58 real mainnet requests at Fixed v2.1 with mainnet's results, byte for byte | [eval/mainnet-copy](eval/mainnet-copy/README.md) |
-| With the lock in, 836 of 842 real loans of 17 to 27 Dec 2026 ended as in reality, on copies of Fixed v2.1 and BLNT Fixed | [the count](docs/REHEARSAL.md) |
+| With the lock in, 836 of 842 real loans of 17 to 27 Dec 2026 ended as in reality, on copies of Fixed v2.1 and BLNT Fixed | [the counts](https://github.com/Dakshhhhh-ops/firebreak/blob/6d38dcdf89e2bbc3afac6da4352416d546061219/eval/rehearsal/results.json): per pool, `loans` and `closed_status_2.through` |
 | Our tests caught all 100 mistakes planted by hand in version 2 of the lock and the switch, and 223 of the 224 that compiled in all of lock v3's code; the one left changes no answer | [run 52715820198](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52715820198) |
 | The contract tests reach 98.6% of lock v3's lines and 97.7% of its regions | [the run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52706071710) |
 | The deployed lock v3 is built from this code, byte for byte | [the rebuild](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52482353253) |
