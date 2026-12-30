@@ -1,0 +1,2 @@
+{"type":"loan","id":"0284582213751816192-0000000001","at":"2026-12-30T00:00:06Z","pool":"Fixed v2.1","asset":"USDC","kind":"flash_loan","answer":"allowed","reason":"Ok","tx":"6977e24856bbe0ed9f190430bc1d656998fe6b76b40701d468af007b5b5a614c","ledger":66259460,"repaid_at_once":true,"judged":"live","judged_at":"2026-12-30T00:00:17.332Z"}
+{"type":"round","at":"2026-12-30T00:00:16.463Z","by":"github-52611289801","from":"2026-12-29T22:00:25Z","until":"2026-12-30T00:00:06Z","from_ledger":66258024,"until_ledger":66259460,"servers":2,"new_loans":1}
