@@ -7,6 +7,7 @@ import { usdShort } from "../lib/format";
 import { StartNumbers } from "./AttackCount";
 import { Heartbeat } from "./Heartbeat";
 import { LiveNow } from "./LiveNow";
+import { WatchLine } from "./WatchLine";
 import { TryLie } from "./TryLie";
 import { type Needs, WhoNeedsIt } from "./WhoNeedsIt";
 
@@ -142,6 +143,7 @@ export function Story() {
         </div>
       </section>
       <LiveNow />
+      <WatchLine />
       {door && (
         <section className="story-section how">
           <p className="tour-tag">The lock</p>

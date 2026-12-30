@@ -6,6 +6,7 @@ import { DEMAND_POOLS, KNOWN_V2_POOLS } from "../../../census/src/pool";
 import { liveTransport, type Transport } from "../../../census/src/transport";
 import { type Answer, inTime, Late, serve } from "./serve";
 import { judgeAll, NotAPool } from "./verdict";
+import { watch } from "../lib/watch";
 
 /** The two pools that lend today. */
 export const POOLS: [string, string][] = [
@@ -199,7 +200,11 @@ export async function answer(
     // Only an answer in which every pool was read is kept for a minute.
     cache = pools.every((p) => p.assets);
   if (kind === "json")
-    return { status: 200, cache, body: { line: line(pools), notice: NOTICE, time, words: WORDS, pools } };
+    return {
+      status: 200,
+      cache,
+      body: { line: line(pools), notice: NOTICE, time, words: WORDS, pools, watch: watch() },
+    };
   return as(kind === "svg" ? badge(pools) : rss(time, pools), cache);
 }
 
