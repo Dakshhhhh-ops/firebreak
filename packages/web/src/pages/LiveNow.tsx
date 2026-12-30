@@ -75,6 +75,14 @@ export function LiveNowPanel({ got }: { got: Got }) {
         </Table>
       </div>
       <p className="muted">
+        Which rule: the ten-minute rule of <code>firebreak-check</code> and lock v3's test pool, which wants a second
+        price at most ten minutes old. RedStone writes EURC only after it moves by a tenth of a percent, or after 12
+        hours, so under this rule EURC often has no second source. The lock's own EURC settings for these pools count
+        RedStone's price for 13 hours, and with them it turned away none of the real requests we replayed:{" "}
+        <a href="https://github.com/Dakshhhhh-ops/firebreak/blob/main/docs/SOURCES.md#eurc">docs/SOURCES.md</a>. The
+        pools' table on <a href="#/price">#/price</a> judges with the pools' own settings instead.
+      </p>
+      <p className="muted">
         {got.kind === "done" && ledgers.length > 0 && (
           <>
             Read at ledger {ledgers.join(", ")}, in {(got.ms / 1000).toFixed(1)} s.{" "}
