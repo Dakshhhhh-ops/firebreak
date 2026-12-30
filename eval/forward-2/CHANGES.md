@@ -1,0 +1,3 @@
+# Changes to the second forward test
+
+- **30 Dec 2026, before any round was counted:** the start moved from 06:00 UTC to 12:30 UTC (18:00 IST). The recorder can only run from `main`, and this would not be on `main` by 06:00, so the rounds in between would have counted as missing because nothing was running, not because of anything the rule did. The first anchor, testnet transaction `f8061c1dc6a64f528bd5022c93a0f24854b31396339bb8799ea2ba0d5335b52c`, holds the SHA-256 of the `rule.json` with the 06:00 start. It no longer matches, and `anchor.json` was cleared for a new anchor, made before 12:30 UTC. Two test runs of the recorder (52680782437 and 52680891088) wrote rounds to `live-log-2` before either start. They are kept, and the scorer counts no round before the start.

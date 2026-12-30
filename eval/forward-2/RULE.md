@@ -5,7 +5,8 @@ The [first forward test](../forward/RULE.md) ended by its own rule on 29 Decembe
 | | |
 |---|---|
 | **Starts** | `start_utc` in [`rule.json`](rule.json), fixed before the start |
-| **Ends** | Never by plan: `end_utc` is null. If we stop it, we say when and why in `CHANGES.md` here |
+| **Ends** | Never by plan: `end_utc` is null. If we stop it, we say when and why in [`CHANGES.md`](CHANGES.md) |
+| **Changes** | [`CHANGES.md`](CHANGES.md): the start was moved once, before it |
 | **Proof that the start was fixed first** | [`anchor.json`](anchor.json): the commit, and a Stellar testnet transaction that holds the SHA-256 of `rule.json` |
 | **Recorder** | [`forward-2.yml`](../../.github/workflows/forward-2.yml) on GitHub only, no key, no secret. Logs on the branch [`live-log-2`](https://github.com/Dakshhhhh-ops/firebreak/tree/live-log-2) |
 | **Recompute everything** | `FORWARD_DIR=eval/forward-2 FORWARD_BRANCH=live-log-2 node scripts/forward-score.ts` |
