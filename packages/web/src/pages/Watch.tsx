@@ -27,7 +27,7 @@ export function SecondView({ w, s, now }: { w: W; s: Second | null | undefined; 
       <p>
         The same frozen rule, the same feeds and assets, read from{" "}
         <a href={`${REPO}/blob/main/eval/forward/rule.json`}>the first test's rule file</a>, from {t.from_ist} with no
-        end. One recorder, on GitHub: <a href={`${REPO}/blob/main/eval/forward-2/RULE.md`}>its rule</a>,{" "}
+        end. One recorder, on GitHub: <a href={`${REPO}/blob/main/eval/forward-2/rule.json`}>its start</a>,{" "}
         <a href={`${REPO}/tree/live-log-2`}>its log</a>.
       </p>
       <p role="status">

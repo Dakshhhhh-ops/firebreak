@@ -77,7 +77,7 @@ export function watch(raw: Raw = data as Raw) {
     second_both_feeds: s
       ? {
           source:
-            "eval/forward-2/RULE.md: the same frozen rule as eval/forward/rule.json, no end, recorded by .github/workflows/forward-2.yml",
+            "eval/forward-2/rule.json: the same frozen rule as eval/forward/rule.json, no end, recorded by .github/workflows/forward-2.yml",
           live_count: LIVE_2,
           from: s.start_utc,
           from_ist: ist(s.start_utc),

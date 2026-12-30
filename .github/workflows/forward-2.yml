@@ -4,6 +4,7 @@ name: forward-2
 on:
   workflow_dispatch:
   push:
+    branches: [main]
     paths: [eval/forward-2/rule.json]
   schedule:
     - cron: "28,58 * * * *"
