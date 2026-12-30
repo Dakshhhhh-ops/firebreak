@@ -1,9 +1,9 @@
 // node --test scripts/planted-bugs/count.test.ts
 // The count is taken over to later code only if nothing but comments and the default build has changed.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { known, leftOut, manifest, onlyComments, split, survivors } from './count.ts';
+import { known, leftOut, manifest, onlyComments, split, survivors, unchanged } from './count.ts';
 
 const at = (path: string) => readFileSync(new URL(`../../contracts/firebreak-door/${path}`, import.meta.url), 'utf8').replaceAll('\r\n', '\n');
 
@@ -39,4 +39,20 @@ test('the gate passes known survivors, code that the build leaves out and proof 
   assert.deepEqual(survivors(run('same-door-worst-price', strict), list), []);
   assert.deepEqual(survivors(run('door-worst-price', 'contracts/firebreak-door/src/lib.rs:624:28: replace > with >= in covered'), list), []);
   assert.deepEqual(split(strict), ['contracts/firebreak-door/src/lib.rs:557', 'all_refs_agree', 'replace all_refs_agree -> Result<(), Why> with Ok(())']);
+});
+
+test('a count is refused once the code it counted has changed, but not for a new comment', () => {
+  const head = JSON.parse(readFileSync(new URL('../../eval/planted-bugs/raw/policy-0.jsonl', import.meta.url), 'utf8').split('\n')[0]);
+  const real = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8').replaceAll('\r\n', '\n');
+  const lib = 'contracts/firebreak-policy/src/lib.rs', types = 'contracts/firebreak-policy/src/types.rs';
+  const edit = (file: string, from: RegExp, to: string) => (p: string) => (p === file ? real(p).replace(from, to) : real(p));
+  assert.deepEqual(unchanged('policy', head.source, head.commit, 'firebreak-policy').wrong, []);
+  assert.match(unchanged('policy', head.source, head.commit, 'firebreak-policy', edit(lib, /> 0/, '>= 0')).wrong.join(), /lib\.rs has changed since/);
+  assert.deepEqual(unchanged('policy', head.source, head.commit, 'firebreak-policy', edit(lib, /^\/\/!.*$/m, '//! Other words.')).wrong, []);
+  // A file that no mistake was planted in counts too. git finds it changed on disk, so for a moment it is.
+  const path = new URL(`../../${types}`, import.meta.url), before = readFileSync(path);
+  try {
+    writeFileSync(path, real(types).replace(/pub /, 'pub(crate) '));
+    assert.match(unchanged('policy', head.source, head.commit, 'firebreak-policy').wrong.join(), /types\.rs has changed since/);
+  } finally { writeFileSync(path, before); }
 });

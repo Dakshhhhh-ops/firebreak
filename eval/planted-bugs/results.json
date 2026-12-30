@@ -16,6 +16,9 @@
   "commits": [
    "1bf5ff9dd501f2e581d73aeabee0bf2bd04604b8"
   ],
+  "runs": {
+   "52306856905": "1bf5ff9dd501f2e581d73aeabee0bf2bd04604b8"
+  },
   "tool": "cargo-mutants 27.1.0",
   "explained": [
    {
@@ -48,6 +51,9 @@
   "commits": [
    "e79f5affea7a54b6b2b3d959d723bf5fe19eaee7"
   ],
+  "runs": {
+   "52715820198": "e79f5affea7a54b6b2b3d959d723bf5fe19eaee7"
+  },
   "tool": "cargo-mutants 27.1.0",
   "explained": [],
   "nobody_noticed": []
@@ -67,6 +73,9 @@
   "commits": [
    "e79f5affea7a54b6b2b3d959d723bf5fe19eaee7"
   ],
+  "runs": {
+   "52715820198": "e79f5affea7a54b6b2b3d959d723bf5fe19eaee7"
+  },
   "tool": "cargo-mutants 27.1.0",
   "explained": [
    {
@@ -91,6 +100,9 @@
   "commits": [
    "3544a9d4586eb2aa81a1ed93484d74f0379184d0"
   ],
+  "runs": {
+   "52379989870": "3544a9d4586eb2aa81a1ed93484d74f0379184d0"
+  },
   "tool": "cargo-mutants 27.1.0",
   "explained": [],
   "nobody_noticed": []
@@ -111,6 +123,9 @@
   "commits": [
    "3544a9d4586eb2aa81a1ed93484d74f0379184d0"
   ],
+  "runs": {
+   "52379989870": "3544a9d4586eb2aa81a1ed93484d74f0379184d0"
+  },
   "tool": "cargo-mutants 27.1.0",
   "explained": [
    {
@@ -147,6 +162,9 @@
   "commits": [
    "1bf5ff9dd501f2e581d73aeabee0bf2bd04604b8"
   ],
+  "runs": {
+   "52306856905": "1bf5ff9dd501f2e581d73aeabee0bf2bd04604b8"
+  },
   "tool": "cargo-mutants 27.1.0",
   "explained": [],
   "nobody_noticed": []

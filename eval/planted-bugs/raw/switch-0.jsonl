@@ -1,4 +1,4 @@
-{"target":"switch","part":0,"parts":3,"planted":20,"tests":71,"source":{"contracts/firebreak-switch/src/lib.rs":"4957c2ba13e82df04587fdb6c006b7db3da339c61723cb87e6effabb5796b2d4"},"commit":"1bf5ff9dd501f2e581d73aeabee0bf2bd04604b8","tool":"cargo-mutants 27.1.0"}
+{"target":"switch","part":0,"parts":3,"planted":20,"tests":71,"source":{"contracts/firebreak-switch/src/lib.rs":"4957c2ba13e82df04587fdb6c006b7db3da339c61723cb87e6effabb5796b2d4"},"commit":"1bf5ff9dd501f2e581d73aeabee0bf2bd04604b8","run":52306856905,"tool":"cargo-mutants 27.1.0"}
 {"mistake":"contracts/firebreak-switch/src/lib.rs:42:25: replace * with +","fate":"noticed","test":"test::attacks::a_request_through_the_door_renews_the_switch"}
 {"mistake":"contracts/firebreak-switch/src/lib.rs:42:25: replace * with /","fate":"noticed","test":"test::attacks::a_request_through_the_door_renews_the_switch"}
 {"mistake":"contracts/firebreak-switch/src/lib.rs:43:26: replace * with +","fate":"noticed","test":"test::attacks::a_request_through_the_door_renews_the_switch"}

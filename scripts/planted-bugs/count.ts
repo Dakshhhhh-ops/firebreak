@@ -20,7 +20,7 @@ export interface Run { target: string; package: string; features?: string; parts
 /** `noticed`: a test failed. `hung`: the tests didn't come to an end in time. `missed`: every test passed. */
 export type Fate = 'noticed' | 'missed' | 'did not compile' | 'hung';
 export interface Line { mistake: string; fate: Fate; test?: string }
-export interface Head { target: string; part: number; parts: number; planted: number; tests: number; source: Record<string, string>; commit: string; tool: string }
+export interface Head { target: string; part: number; parts: number; planted: number; tests: number; source: Record<string, string>; commit: string; run?: number; tool: string }
 
 const FATE: Record<string, Fate> = {
   CaughtMutant: 'noticed', MissedMutant: 'missed', Unviable: 'did not compile', Timeout: 'hung',
@@ -75,7 +75,7 @@ function part(target: string, number: number, dir: string): string[] {
     target, part: number, parts: runs.find((r) => r.target === target)!.parts, planted: planted.length,
     tests: Number(log(first).match(/Summary \[[^\]]*\]\s+(\d+) tests? run: \1 passed/)![1]),
     source: Object.fromEntries([...new Set(planted.map((m) => m.file))].sort().map((f) => [f, sha256(f)])),
-    commit: process.env.GITHUB_SHA ?? 'local', tool: `cargo-mutants ${cargo_mutants_version}`,
+    commit: process.env.GITHUB_SHA ?? 'local', run: Number(process.env.GITHUB_RUN_ID) || undefined, tool: `cargo-mutants ${cargo_mutants_version}`,
   };
   return [head, ...lines].map((l) => JSON.stringify(l));
 }
@@ -144,7 +144,7 @@ interface Row { planted: number; noticed: number; hung: number; same: number; no
 /** `proofs`: the same mistakes once more, against far more random questions. Those too must have been missed. */
 export function addUp(texts: string[], reasons: Reason[], proofs: string[] = []) {
   const wrong: string[] = [], used = new Set<Reason>();
-  const targets: Record<string, Row & { tests: number; source: Head['source']; commits: string[]; tool: string; explained: { mistake: string; reason: string }[]; nobody_noticed: string[] }> = {};
+  const targets: Record<string, Row & { tests: number; source: Head['source']; commits: string[]; runs: Record<string, string>; tool: string; explained: { mistake: string; reason: string }[]; nobody_noticed: string[] }> = {};
   const parse = (t: string) => t.trim().split('\n').map((l) => JSON.parse(l)) as [Head, ...Line[]];
   const parts = texts.map(parse), proven = proofs.map(parse);
   for (const name of [...new Set(parts.map(([h]) => h.target))].sort()) {
@@ -185,37 +185,66 @@ export function addUp(texts: string[], reasons: Reason[], proofs: string[] = [])
       }
     }
     targets[name] = {
-      ...row, tests: first.tests, source, commits: [...new Set(own.map(([h]) => h.commit))].sort(), tool: first.tool, explained, nobody_noticed: nobody,
+      ...row, tests: first.tests, source, commits: [...new Set(own.map(([h]) => h.commit))].sort(), runs: Object.fromEntries(own.map(([h]) => [h.run ?? 'local', h.commit])), tool: first.tool, explained, nobody_noticed: nobody,
     };
   }
   for (const r of reasons) if (!used.has(r)) wrong.push(`a reason for nothing: ${r.target} ${r.mistake}`);
   return { targets, wrong };
 }
 
+/**
+ * Whether the code that a count is about is still as it was at the run's commit. The files the mistakes were planted in must hash
+ * as counted, and no other file under the crate's src/ may differ but in comments. Tests (src/test, src/test.rs) may change:
+ * the check asks only that each test that noticed a mistake is still there.
+ */
+export function unchanged(name: string, source: Head['source'], commit: string, pack?: string, read: (path: string) => string = now) {
+  const wrong: string[] = [], said: string[] = [];
+  const others = pack ? git('diff', '--name-only', commit, '--', `contracts/${pack}/src`, `:(exclude)contracts/${pack}/src/test`, `:(exclude)contracts/${pack}/src/test.rs`).split('\n').filter(Boolean) : [];
+  for (const file of [...new Set([...Object.keys(source), ...others])].sort()) {
+    const hash = source[file], after = existsSync(join(root, file)) ? read(file) : undefined;
+    if (hash && after !== undefined && hashOf(after) === hash) continue;
+    const before = then(commit, file);
+    if (hash && hashOf(before) !== hash) wrong.push(`${name}: ${file} at ${commit} is not what was counted`);
+    else if (after !== undefined && file.endsWith('.rs') && onlyComments(before, after)) said.push(`${file}: only comments`);
+    else wrong.push(`${name}: ${file} has changed since ${commit}`);
+  }
+  if (pack) {
+    const toml = `contracts/${pack}/Cargo.toml`, { changed, allowed } = manifest(then(commit, toml), read(toml));
+    if (!allowed) wrong.push(`${name}: ${toml} has changed since ${commit}: ${changed.join(' ')}`);
+    else if (changed.length) said.push(`${toml}: only which build is the default: ${changed.join(' ')}`);
+  }
+  return { wrong, said };
+}
+
 const NAMES: Record<string, string> = {
   'door-worst-price': 'The current lock', door: 'The earlier lock (version 2, without the worst-price rule)', switch: 'The switch', core: 'The rule and its math',
   policy: 'The policy engine', guardian: 'The guardian', 'js-sdk': '`packages/sdk`', 'js-adapter': '`packages/adapter`', 'js-web': '`packages/web/src/lib`, the files that decide',
 };
+/** Where the mistakes are that a build leaves out. */
+const LEFT_OUT: Record<string, string> = { door: 'v3-only code' };
 function tables(targets: ReturnType<typeof addUp>['targets']): string {
   const table = (names: string[]) => {
     const rows = names.filter((n) => targets[n]).map((n) => [NAMES[n], targets[n]] as const);
     if (!rows.length) return '';
-    const cells = (r: Row) => {
+    const cells = (r: Row & { runs?: Record<string, string> }, name?: string) => {
       const counts = [r.planted, r.did_not_compile, r.noticed, r.hung, r.missed, r.same, r.not_in_this_build].map((n) => n.toLocaleString('en-US'));
       // Everything that was compiled counts, also what no test can notice. Rounded down.
       const compiled = r.planted - r.did_not_compile - r.not_in_this_build;
-      return [...counts, `**${r.noticed} of ${compiled}** (${(Math.floor((r.noticed / compiled) * 1000) / 10).toFixed(1)}%)`].join(' | ');
+      const away = name && r.not_in_this_build ? `; ${r.noticed} of the ${r.planted - r.did_not_compile} planted that compile, the ${r.not_in_this_build} others sit in ${(name && LEFT_OUT[name]) ?? 'code'} this build doesn't compile` : '';
+      const run = r.runs ? Object.entries(r.runs).map(([id, commit]) => `${id === 'local' ? id : `[${id}](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/${id})`} at \`${commit.slice(0, 8)}\``).join(', ') : 'the runs above';
+      return [...counts, `**${r.noticed} of ${compiled}** (${(Math.floor((r.noticed / compiled) * 1000) / 10).toFixed(1)}%)${away}`, run].join(' | ');
     };
     const total = rows.reduce((sum, [, r]) => Object.fromEntries(Object.keys(sum).map((k) => [k, sum[k as keyof Row] + r[k as keyof Row]])) as unknown as Row,
       { planted: 0, noticed: 0, hung: 0, same: 0, not_in_this_build: 0, did_not_compile: 0, missed: 0 });
-    return `| | Generated | Did not compile | Noticed | Hung | Missed | Same | Not in this build | Score |\n|---|---|---|---|---|---|---|---|---|\n${
-      rows.map(([name, r]) => `| ${name} | ${cells(r)} |\n`).join('')}| ${names.includes('door') && names.includes('door-worst-price') ? 'All rows added up, so the code that the current and the earlier lock share twice' : 'All of these'} | ${cells(total)} |\n`;
+    return `| | Generated | Did not compile | Noticed | Hung | Missed | Same | Not in this build | Score | Run, at commit |\n|---|---|---|---|---|---|---|---|---|---|\n${
+      rows.map(([title, r], i) => `| ${title} | ${cells(r, names.filter((n) => targets[n])[i])} |\n`).join('')}| ${names.includes('door') && names.includes('door-worst-price') ? 'All rows added up, so the code that the current and the earlier lock share twice' : 'All of these'} | ${cells(total)} |\n`;
   };
   const same = Object.entries(targets).flatMap(([name, t]) => t.explained.map((x) => {
     const proof = `same-${name}`, cases = runs.find((r) => r.target === proof)?.cases;
     return `- \`${x.mistake}\`: ${x.reason} Proof: [${proof}](raw/${proof}-0.jsonl), where all tests passed with the change in${cases ? `, with ${cases.toLocaleString('en-US')} random cases in every random test that sets no number of its own` : ''}.\n`;
   }));
-  return `${table(['door-worst-price', 'door', 'switch', 'core', 'policy', 'guardian'])}\n${table(['js-sdk', 'js-adapter', 'js-web'])}${same.length ? `\nThe changes counted as "same", with the reason and the proof:\n\n${same.join('')}` : ''}`;
+  const note = 'Each row is one run, on the code of the commit next to it, and rows from different runs are added up. `node scripts/planted-bugs/count.ts check` fails, and `table` writes nothing, if that code has changed since in more than comments: the files the mistakes were planted in and every other file in the crate\'s `src/`, but not its tests.\n';
+  return `${table(['door-worst-price', 'door', 'switch', 'core', 'policy', 'guardian'])}\n${note}\n${table(['js-sdk', 'js-adapter', 'js-web'])}${same.length ? `\nThe changes counted as "same", with the reason and the proof:\n\n${same.join('')}` : ''}`;
 }
 
 // ---- one run, and the gate
@@ -270,19 +299,8 @@ if (import.meta.main) {
     for (const [name, { source, commits }] of Object.entries(targets)) {
       const pack = runs.find((r) => r.target === name)?.package;
       for (const commit of commits) {
-        const said: string[] = [];
-        for (const [file, hash] of Object.entries(source)) {
-          if (sha256(file) === hash) continue;
-          const before = then(commit, file);
-          if (hashOf(before) !== hash) wrong.push(`${name}: ${file} at ${commit} is not what was counted`);
-          else if (pack && onlyComments(before, now(file))) said.push(`${file}: only comments`);
-          else wrong.push(`${name}: ${file} has changed since ${commit}`);
-        }
-        if (pack) {
-          const toml = `contracts/${pack}/Cargo.toml`, { changed, allowed } = manifest(then(commit, toml), now(toml));
-          if (!allowed) wrong.push(`${name}: ${toml} has changed since ${commit}: ${changed.join(' ')}`);
-          else if (changed.length) said.push(`${toml}: only which build is the default: ${changed.join(' ')}`);
-        }
+        const { wrong: w, said } = unchanged(name, source, commit, pack);
+        wrong.push(...w);
         console.log(`${name}: counted at ${commit}, checked at ${git('rev-parse', 'HEAD').trim()}. Changed since: ${said.join('; ') || 'nothing in this code'}`);
       }
     }
@@ -296,7 +314,8 @@ if (import.meta.main) {
     }
     const results = `${JSON.stringify(targets, null, 1)}\n`;
     const readme = read('README.md').replace(/(<!-- table:start -->\n)[^]*?(<!-- table:end -->)/, (_, a, b) => a + tables(targets) + b);
-    if (command === 'table') {
+    if (command === 'table' && wrong.length) console.error('Nothing written: the table would be about other code than what was counted.');
+    else if (command === 'table') {
       writeFileSync(join(folder, 'results.json'), results);
       writeFileSync(join(folder, 'README.md'), readme);
     } else {

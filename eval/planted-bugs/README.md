@@ -5,15 +5,17 @@ Tests that pass say little until you know that they fail when the code is wrong.
 Lock v3 is the build `door-worst-price`. The build `door` is the earlier lock: it doesn't compile v3's worst-price code, so a mistake planted there can only be missed. Count each build on its own: `node scripts/planted-bugs/count.ts run <a run's files>`.
 
 <!-- table:start -->
-| | Generated | Did not compile | Noticed | Hung | Missed | Same | Not in this build | Score |
-|---|---|---|---|---|---|---|---|---|
-| The current lock | 234 | 10 | 223 | 0 | 0 | 1 | 0 | **223 of 224** (99.5%) |
-| The earlier lock (version 2, without the worst-price rule) | 234 | 10 | 156 | 0 | 0 | 0 | 68 | **156 of 156** (100.0%) |
-| The switch | 59 | 16 | 43 | 0 | 0 | 0 | 0 | **43 of 43** (100.0%) |
-| The rule and its math | 143 | 3 | 137 | 0 | 0 | 3 | 0 | **137 of 140** (97.8%) |
-| The policy engine | 199 | 28 | 167 | 0 | 0 | 4 | 0 | **167 of 171** (97.6%) |
-| The guardian | 87 | 6 | 81 | 0 | 0 | 0 | 0 | **81 of 81** (100.0%) |
-| All rows added up, so the code that the current and the earlier lock share twice | 956 | 73 | 807 | 0 | 0 | 8 | 68 | **807 of 815** (99.0%) |
+| | Generated | Did not compile | Noticed | Hung | Missed | Same | Not in this build | Score | Run, at commit |
+|---|---|---|---|---|---|---|---|---|---|
+| The current lock | 234 | 10 | 223 | 0 | 0 | 1 | 0 | **223 of 224** (99.5%) | [52715820198](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52715820198) at `e79f5aff` |
+| The earlier lock (version 2, without the worst-price rule) | 234 | 10 | 156 | 0 | 0 | 0 | 68 | **156 of 156** (100.0%); 156 of the 224 planted that compile, the 68 others sit in v3-only code this build doesn't compile | [52715820198](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52715820198) at `e79f5aff` |
+| The switch | 59 | 16 | 43 | 0 | 0 | 0 | 0 | **43 of 43** (100.0%) | [52306856905](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52306856905) at `1bf5ff9d` |
+| The rule and its math | 143 | 3 | 137 | 0 | 0 | 3 | 0 | **137 of 140** (97.8%) | [52306856905](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52306856905) at `1bf5ff9d` |
+| The policy engine | 199 | 28 | 167 | 0 | 0 | 4 | 0 | **167 of 171** (97.6%) | [52379989870](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52379989870) at `3544a9d4` |
+| The guardian | 87 | 6 | 81 | 0 | 0 | 0 | 0 | **81 of 81** (100.0%) | [52379989870](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52379989870) at `3544a9d4` |
+| All rows added up, so the code that the current and the earlier lock share twice | 956 | 73 | 807 | 0 | 0 | 8 | 68 | **807 of 815** (99.0%) | the runs above |
+
+Each row is one run, on the code of the commit next to it, and rows from different runs are added up. `node scripts/planted-bugs/count.ts check` fails, and `table` writes nothing, if that code has changed since in more than comments: the files the mistakes were planted in and every other file in the crate's `src/`, but not its tests.
 
 
 The changes counted as "same", with the reason and the proof:

@@ -1,4 +1,4 @@
-{"target":"switch","part":1,"parts":3,"planted":20,"tests":71,"source":{"contracts/firebreak-switch/src/lib.rs":"4957c2ba13e82df04587fdb6c006b7db3da339c61723cb87e6effabb5796b2d4"},"commit":"1bf5ff9dd501f2e581d73aeabee0bf2bd04604b8","tool":"cargo-mutants 27.1.0"}
+{"target":"switch","part":1,"parts":3,"planted":20,"tests":71,"source":{"contracts/firebreak-switch/src/lib.rs":"4957c2ba13e82df04587fdb6c006b7db3da339c61723cb87e6effabb5796b2d4"},"commit":"1bf5ff9dd501f2e581d73aeabee0bf2bd04604b8","run":52306856905,"tool":"cargo-mutants 27.1.0"}
 {"mistake":"contracts/firebreak-switch/src/lib.rs:177:31: delete ! in Switch::hand_over","fate":"noticed","test":"test::attacks::a_frozen_pool_stays_frozen_whatever_the_insurance_does"}
 {"mistake":"contracts/firebreak-switch/src/lib.rs:184:13: delete match arm s @(0 | LEVEL_ON_ICE | LEVEL_FROZEN) in Switch::hand_over","fate":"noticed","test":"test::attacks::a_signature_that_covers_too_little_loses_nothing"}
 {"mistake":"contracts/firebreak-switch/src/lib.rs:186:13: delete match arm SETUP in Switch::hand_over","fate":"noticed","test":"test::owners::a_pool_that_was_never_opened_stays_shut"}

@@ -1,4 +1,4 @@
-{"target":"policy","part":7,"parts":8,"planted":24,"tests":64,"source":{"contracts/firebreak-policy/src/evidence.rs":"0af3f9053bb3fa16e927b945008db562f817abbcaec07570279ebb2f2aac2458"},"commit":"3544a9d4586eb2aa81a1ed93484d74f0379184d0","tool":"cargo-mutants 27.1.0"}
+{"target":"policy","part":7,"parts":8,"planted":24,"tests":64,"source":{"contracts/firebreak-policy/src/evidence.rs":"0af3f9053bb3fa16e927b945008db562f817abbcaec07570279ebb2f2aac2458"},"commit":"3544a9d4586eb2aa81a1ed93484d74f0379184d0","run":52379989870,"tool":"cargo-mutants 27.1.0"}
 {"mistake":"contracts/firebreak-policy/src/evidence.rs:47:9: replace Evidence::refs -> &[RefPrice] with Vec::leak(Vec::new())","fate":"did not compile"}
 {"mistake":"contracts/firebreak-policy/src/evidence.rs:47:9: replace Evidence::refs -> &[RefPrice] with Vec::leak(vec![Default::default()])","fate":"did not compile"}
 {"mistake":"contracts/firebreak-policy/src/evidence.rs:53:9: replace Evidence::fingerprint -> BytesN<32> with Default::default()","fate":"did not compile"}

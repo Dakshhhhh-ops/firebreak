@@ -1,4 +1,4 @@
-{"target":"door-worst-price","part":2,"parts":14,"planted":17,"tests":120,"source":{"contracts/firebreak-door/src/lib.rs":"21aff56582b913eb3b663cb9a5b75846f7d3a469421e6553f25600e812e36be6"},"commit":"e79f5affea7a54b6b2b3d959d723bf5fe19eaee7","tool":"cargo-mutants 27.1.0"}
+{"target":"door-worst-price","part":2,"parts":14,"planted":17,"tests":120,"source":{"contracts/firebreak-door/src/lib.rs":"21aff56582b913eb3b663cb9a5b75846f7d3a469421e6553f25600e812e36be6"},"commit":"e79f5affea7a54b6b2b3d959d723bf5fe19eaee7","run":52715820198,"tool":"cargo-mutants 27.1.0"}
 {"mistake":"contracts/firebreak-door/src/lib.rs:366:9: replace Door::rule -> Option<Rule> with Some(Default::default())","fate":"did not compile"}
 {"mistake":"contracts/firebreak-door/src/lib.rs:371:9: replace Door::used -> i128 with 0","fate":"noticed","test":"test::attacks::a_repayment_hides_no_debt_taken_over"}
 {"mistake":"contracts/firebreak-door/src/lib.rs:371:9: replace Door::used -> i128 with 1","fate":"noticed","test":"test::attacks::a_repayment_hides_no_debt_taken_over"}
