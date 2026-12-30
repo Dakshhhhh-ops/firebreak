@@ -1,6 +1,6 @@
 {
   "installCommand": "cd packages/sdk && npm ci && cd ../web && npm ci",
-  "buildCommand": "cd packages/web && VERCEL=1 npm run build",
+  "buildCommand": "cd packages/web && VERCEL=1 VITE_COMMIT=$VERCEL_GIT_COMMIT_SHA npm run build",
   "outputDirectory": "packages/web/dist",
   "git": { "deploymentEnabled": { "*": false, "main": true } }
 }

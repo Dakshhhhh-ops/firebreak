@@ -6,6 +6,7 @@ import { worstStory } from "../lib/door";
 import { usdShort } from "../lib/format";
 import { StartNumbers } from "./AttackCount";
 import { Heartbeat } from "./Heartbeat";
+import { SiteCheckLine } from "./SiteCheck";
 import { CheckAnyPool, LiveNow } from "./LiveNow";
 import { TryLie } from "./TryLie";
 import { type Needs, WhoNeedsIt } from "./WhoNeedsIt";
@@ -142,6 +143,7 @@ export function Story() {
             </a>
           </p>
           <Heartbeat />
+          <SiteCheckLine />
         </div>
         <TryLie />
         <div className="numbers">
