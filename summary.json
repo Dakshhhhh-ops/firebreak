@@ -1,5 +1,5 @@
 {
- "made_at": "2026-12-29T23:56:35.961Z",
+ "made_at": "2026-12-30T00:57:19.727Z",
  "visitors": {
   "attempts": 3,
   "refused": 3,
@@ -10,15 +10,87 @@
   "taken_locked": 0
  },
  "us": {
-  "attempts": 151,
-  "refused": 103,
+  "attempts": 154,
+  "refused": 106,
   "paid": 48,
   "failed": 0,
   "incomplete": 7,
-  "taken_open": 138880.15,
+  "taken_open": 140717.63,
   "taken_locked": 30624.64
  },
  "newest": [
+  {
+   "at": "2026-12-30T00:46:47Z",
+   "lie": "all",
+   "by_us": true,
+   "complete": true,
+   "open": {
+    "who": "GASS…BDSK",
+    "tx": "e3fc594f181d79ab141e83b0c421605ce8b427be0d3f235ce714489b19a40871",
+    "at": "2026-12-30T00:46:47Z",
+    "result": "paid",
+    "error": null,
+    "taken": 612.492783,
+    "tries": 1
+   },
+   "locked": {
+    "who": "GAWM…I7H6",
+    "tx": "8c0e3e956bff76f9c02fe88471a40ca05090b8d07c866a9f32560a3a0ff8efea",
+    "at": "2026-12-30T00:46:47Z",
+    "result": "refused",
+    "error": 8,
+    "taken": 0,
+    "tries": 1
+   }
+  },
+  {
+   "at": "2026-12-29T23:59:02Z",
+   "lie": "all",
+   "by_us": true,
+   "complete": true,
+   "open": {
+    "who": "GCHZ…UWUU",
+    "tx": "31d8e2808a59123c5845007a3c93691de88f5b44f28928773761c5f717bd83e6",
+    "at": "2026-12-29T23:59:02Z",
+    "result": "paid",
+    "error": null,
+    "taken": 612.492783,
+    "tries": 1
+   },
+   "locked": {
+    "who": "GBR4…S344",
+    "tx": "b96eb0cd16ad0dccb48db3d991cb35f98272d7b859cba901598aee2b7372d19c",
+    "at": "2026-12-29T23:59:02Z",
+    "result": "refused",
+    "error": 8,
+    "taken": 0,
+    "tries": 1
+   }
+  },
+  {
+   "at": "2026-12-29T23:57:12Z",
+   "lie": "all",
+   "by_us": true,
+   "complete": true,
+   "open": {
+    "who": "GCLW…SJAL",
+    "tx": "69fbea819c74a2fcb38553efd68d00145d55be976690639ce79a398fa0d90b13",
+    "at": "2026-12-29T23:57:12Z",
+    "result": "paid",
+    "error": null,
+    "taken": 612.492783,
+    "tries": 1
+   },
+   "locked": {
+    "who": "GBUN…3C6S",
+    "tx": "12d2fa6473712b199b5785ff438ede0fc7fdbfc0733bed4b56a95cfbfddbd037",
+    "at": "2026-12-29T23:57:12Z",
+    "result": "refused",
+    "error": 8,
+    "taken": 0,
+    "tries": 1
+   }
+  },
   {
    "at": "2026-12-29T22:22:57Z",
    "lie": "always",
@@ -424,78 +496,6 @@
     "result": "paid",
     "error": null,
     "taken": 612.492783,
-    "tries": 1
-   }
-  },
-  {
-   "at": "2026-12-29T22:09:21Z",
-   "lie": "all",
-   "by_us": true,
-   "complete": true,
-   "open": {
-    "who": "GBHG…PULQ",
-    "tx": "a10e583fef600ce52788786e726e6d740d10a9596f64c0a91e49205426f7ca5b",
-    "at": "2026-12-29T22:09:21Z",
-    "result": "paid",
-    "error": null,
-    "taken": 612.492783,
-    "tries": 1
-   },
-   "locked": {
-    "who": "GCAM…AMOR",
-    "tx": "111292e4e7a7253ec22818628a959d7a0bf84d0ae466247cb56c40801200a592",
-    "at": "2026-12-29T22:09:21Z",
-    "result": "refused",
-    "error": 8,
-    "taken": 0,
-    "tries": 1
-   }
-  },
-  {
-   "at": "2026-12-29T21:56:31Z",
-   "lie": "all",
-   "by_us": true,
-   "complete": true,
-   "open": {
-    "who": "GACB…CH2U",
-    "tx": "51794e5376054438b68ce4a473e12d29646e3ea527d922a3f6d747077d266456",
-    "at": "2026-12-29T21:56:31Z",
-    "result": "paid",
-    "error": null,
-    "taken": 612.492783,
-    "tries": 1
-   },
-   "locked": {
-    "who": "GAP2…JDUA",
-    "tx": "d85cae5c75a495692d003daa72f36967c189bf56e6fefd39b4de9887362c9fca",
-    "at": "2026-12-29T21:56:31Z",
-    "result": "refused",
-    "error": 8,
-    "taken": 0,
-    "tries": 1
-   }
-  },
-  {
-   "at": "2026-12-29T21:16:01Z",
-   "lie": "all",
-   "by_us": true,
-   "complete": true,
-   "open": {
-    "who": "GCDA…6ELL",
-    "tx": "0588c5b9d15205c1e6a1b5508a0de836ca608dd645a4e160d6457ee681f7a8f4",
-    "at": "2026-12-29T21:16:01Z",
-    "result": "paid",
-    "error": null,
-    "taken": 612.492783,
-    "tries": 1
-   },
-   "locked": {
-    "who": "GBJ7…MZYK",
-    "tx": "17f8fd71fbd42f86746ba4e3f076eba374e4d37ea1e10a9c78eb392d8f0455e4",
-    "at": "2026-12-29T21:16:01Z",
-    "result": "refused",
-    "error": 8,
-    "taken": 0,
     "tries": 1
    }
   }
