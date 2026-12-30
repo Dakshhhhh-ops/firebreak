@@ -15,7 +15,7 @@ for (const width of [1440, 360]) {
     if (name !== 'rob') continue;
     // The page after a result. Without a network it shows the run that we recorded, so this sends nothing.
     await page.route((url) => url.origin !== SITE, (r) => r.abort());
-    await page.locator('main button.primary').click();
+    await page.getByRole('button', { name: 'Try to steal' }).click();
     await page.getByText('as we ran it with this page').waitFor({ timeout: 90_000 });
     await page.screenshot({ path: join(OUT, `rob-result-${width}.png`), fullPage: true });
     await page.unrouteAll();

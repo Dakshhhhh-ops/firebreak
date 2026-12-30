@@ -11,6 +11,7 @@ export const GROUPS: [title: string, pages: [key: string, says: string][]][] = [
       ["copy", "A real pool, copied into your browser. Fake a price there."],
       ["door", "How the lock works, step by step."],
       ["check", "See if the lock would fit an open pool, or which pools hold your money."],
+      ["watch", "What lock v3's rule would have said each round, on real mainnet data, read-only."],
     ],
   ],
   ["The check for any contract", [["app", "Rob two sample vaults that differ by one line of code."]]],
