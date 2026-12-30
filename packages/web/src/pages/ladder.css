@@ -54,3 +54,7 @@
 .ladder button {
   margin-left: 0.3rem;
 }
+/* The stale refusal, kept under the line that leads. */
+.ladder .small {
+  font-size: 0.875em;
+}

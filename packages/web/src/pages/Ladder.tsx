@@ -104,7 +104,11 @@ export interface Live {
   honest: Named;
   /** True: this browser wrote the test prices just before asking. A string: why it could not. */
   wrote?: true | string;
+  /** The answer on the old prices, before this browser wrote new ones. */
+  before?: Live;
 }
+/** Whole minutes since the newest test price was written. */
+export const minutesOld = (l: Pick<Live, "age">) => Math.floor(l.age / 60);
 /** Three questions at once, all dry runs: no key, no fee, nothing stored. */
 export async function climb(l: Ladder): Promise<Live> {
   const t = performance.now();
@@ -168,6 +172,61 @@ const Test = ({ file, name }: { file: string; name: string }) => (
   </a>
 );
 
+/** The live answer: on old prices it leads with why every loan is refused, and with the button that writes fresh ones. */
+export function Now({ live, max, again }: { live: Live; max: number; again: () => void }) {
+  const stale = live.age > max;
+  return (
+    <>
+      {stale ? (
+        <>
+          <p role="status">
+            The test prices are {minutesOld(live)} min old, so lock v3 would refuse every loan as CannotJudge (shown
+            below). Press to write a fresh test price and ask again.{" "}
+            <button className="lead" onClick={again}>
+              Ask again
+            </button>
+          </p>
+          <p className="muted small">
+            Big loan: <Answer a={live.attack} lie />. Honest loan: <Answer a={live.honest} />.
+          </p>
+        </>
+      ) : (
+        <p role="status">
+          Big loan: <Answer a={live.attack} lie />. Honest loan: <Answer a={live.honest} />.
+        </p>
+      )}
+      {live.before && !stale && (
+        <p className="muted small">
+          Before, on test prices {minutesOld(live.before)} min old: big loan <Answer a={live.before.attack} lie />,
+          honest loan <Answer a={live.before.honest} />.
+        </p>
+      )}
+      <p className="where">
+        <Badge kind="live" />{" "}
+        {live.wrote === true && (
+          <>
+            <strong>A fresh fixed test price, written just now by your browser, then asked.</strong>{" "}
+          </>
+        )}
+        <span className="muted">
+          answered in {(live.ms / 1000).toFixed(1)} s. The test prices were written{" "}
+          {new Date(live.written * 1000).toLocaleString()}, {duration(live.age)} ago, read from the feed
+          {stale
+            ? `, more than the ${duration(max)} the lock accepts. An old price is a lie of its own, so the lock refuses every loan until somebody writes new ones.`
+            : "."}
+          {typeof live.wrote === "string" && ` Your browser could not write a fresh test price: ${live.wrote}.`}
+        </span>
+        {!stale && (
+          <>
+            {" "}
+            <button onClick={again}>Ask again</button>
+          </>
+        )}
+      </p>
+    </>
+  );
+}
+
 export function Ladder() {
   const [live, setLive] = useState<Live | "asking" | "writing" | Error>("asking");
   const go = () => {
@@ -179,15 +238,15 @@ export function Ladder() {
   /** "Ask again": writes fresh test prices first, then asks. A failed write still asks, and says why. */
   const again = () => {
     if (!L) return;
+    const was = live instanceof Object && "age" in live && live.age > Number(L.max_age) ? live : undefined;
     setLive("writing");
     restage(L)
-      .then(async (wrote) => ({ ...(await climb(L)), wrote }))
+      .then(async (wrote) => ({ ...(await climb(L)), wrote, before: was?.before ?? was }))
       .then(setLive, (e: Error) => setLive(e));
   };
   if (!L) return null;
   const { both, held, ceiling, honest, one, stale: old } = L,
     loan = xlm(Number(L.amount) / 1e7),
-    stale = live instanceof Object && "age" in live && live.age > Number(L.max_age),
     cap = named(ceiling.answer, ceiling.by, ceiling.ok);
   return (
     <section className="play ladder" aria-labelledby="ladder">
@@ -215,30 +274,11 @@ export function Ladder() {
             </p>
           ) : (
             <>
-              <p role="status">
-                Big loan: <Answer a={live.attack} lie />. Honest loan: <Answer a={live.honest} />.
-              </p>
-              <p className="where">
-                <Badge kind="live" />{" "}
-                {live.wrote === true && (
-                  <>
-                    <strong>A fresh fixed test price, written just now by your browser, then asked.</strong>{" "}
-                  </>
-                )}
-                <span className="muted">
-                  answered in {(live.ms / 1000).toFixed(1)} s. The test prices were written{" "}
-                  {new Date(live.written * 1000).toLocaleString()}, {duration(live.age)} ago, read from the feed
-                  {stale
-                    ? `, more than the ${duration(Number(L.max_age))} the lock accepts. An old price is a lie of its own, so the lock refuses every loan until somebody writes new ones.`
-                    : "."}
-                  {typeof live.wrote === "string" && ` Your browser could not write a fresh test price: ${live.wrote}.`}
-                </span>{" "}
-                <button onClick={again}>Ask again</button>
-              </p>
+              <Now live={live} max={Number(L.max_age)} again={again} />
               <p className="muted">
                 "Ask again" first writes a fresh round at the fixed test price (not the mainnet price) from a throwaway
-                test wallet that Stellar's faucet funds in your browser. A scheduled job does the same about every 5
-                minutes, when GitHub runs it:{" "}
+                test wallet that Stellar's faucet funds in your browser. A job does the same, scheduled every 5 minutes,
+                but GitHub runs scheduled jobs irregularly, often hours apart:{" "}
                 <a href="https://github.com/Dakshhhhh-ops/firebreak/actions/workflows/keep-v3-fresh.yml">
                   keep-v3-fresh
                 </a>

@@ -297,7 +297,9 @@ select:hover,
   background: var(--surface);
   border-color: var(--lilac);
 }
+/* .lead looks like .primary but is not the page's main button, which the page check presses. */
 button.primary,
+button.lead,
 a.button {
   background: var(--lilac);
   color: var(--on-accent);
@@ -305,6 +307,7 @@ a.button {
   font-weight: 650;
 }
 button.primary:hover:not(:disabled),
+button.lead:hover,
 a.button:hover {
   background: #d5c9ff;
   color: var(--on-accent);
