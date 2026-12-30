@@ -1,17 +1,18 @@
-{"target":"door","part":3,"parts":14,"planted":16,"tests":91,"source":{"contracts/firebreak-door/src/lib.rs":"c1ee2ffbfd2dd356d503bf491d99dff84fbe47083ccae4801fb1bc68ab19ff8d"},"commit":"3544a9d4586eb2aa81a1ed93484d74f0379184d0","tool":"cargo-mutants 27.1.0"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:409:13: delete match arm FILL_LIQUIDATION | FILL_BAD_DEBT in touched","fate":"noticed","test":"test::attacks::debts_taken_over_in_slices_share_one_ceiling"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:410:43: replace - with + in touched","fate":"noticed","test":"test::attacks::debts_taken_over_in_slices_share_one_ceiling"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:410:43: replace - with / in touched","fate":"noticed","test":"test::attacks::debts_taken_over_in_slices_share_one_ceiling"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:424:5: replace held_bits -> u32 with 0","fate":"noticed","test":"test::attacks::a_false_high_price_ends_a_right_liquidation"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:424:5: replace held_bits -> u32 with 1","fate":"noticed","test":"test::attacks::a_false_high_price_ends_a_right_liquidation"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:425:32: replace | with & in held_bits","fate":"noticed","test":"test::attacks::a_false_high_price_ends_a_right_liquidation"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:425:32: replace | with ^ in held_bits","fate":"noticed","test":"test::search::what_only_brings_something_passes_as_without_the_door"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:425:37: replace << with >> in held_bits","fate":"noticed","test":"test::attacks::a_false_high_price_ends_a_right_liquidation"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:430:5: replace mul_div_up -> i128 with 0","fate":"noticed","test":"test::attacks::a_failure_that_is_caught_leaves_the_door_closed"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:430:5: replace mul_div_up -> i128 with 1","fate":"noticed","test":"test::attacks::a_repayment_hides_no_debt_taken_over"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:430:5: replace mul_div_up -> i128 with -1","fate":"noticed","test":"test::attacks::a_failure_that_is_caught_leaves_the_door_closed"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:431:11: replace + with - in mul_div_up","fate":"noticed","test":"test::ceiling::splitting_an_exit_frees_nothing_more"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:431:11: replace + with * in mul_div_up","fate":"noticed","test":"test::attacks::a_failure_that_is_caught_leaves_the_door_closed"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:431:7: replace / with % in mul_div_up","fate":"noticed","test":"test::attacks::a_failure_that_is_caught_leaves_the_door_closed"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:431:7: replace / with * in mul_div_up","fate":"noticed","test":"test::attacks::a_false_high_price_ends_a_right_liquidation"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:431:20: replace != with == in mul_div_up","fate":"noticed","test":"test::attacks::a_repayment_hides_no_debt_taken_over"}
+{"target":"door","part":3,"parts":14,"planted":17,"tests":91,"source":{"contracts/firebreak-door/src/lib.rs":"21aff56582b913eb3b663cb9a5b75846f7d3a469421e6553f25600e812e36be6"},"commit":"e79f5affea7a54b6b2b3d959d723bf5fe19eaee7","tool":"cargo-mutants 27.1.0"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:429:13: delete match arm FILL_LIQUIDATION | FILL_BAD_DEBT in touched","fate":"noticed","test":"test::attacks::debts_taken_over_in_slices_share_one_ceiling"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:430:43: replace - with + in touched","fate":"noticed","test":"test::attacks::debts_taken_over_in_slices_share_one_ceiling"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:430:43: replace - with / in touched","fate":"noticed","test":"test::attacks::debts_taken_over_in_slices_share_one_ceiling"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:444:5: replace held_bits -> u32 with 0","fate":"noticed","test":"test::attacks::a_false_high_price_ends_a_right_liquidation"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:444:5: replace held_bits -> u32 with 1","fate":"noticed","test":"test::attacks::a_false_high_price_ends_a_right_liquidation"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:445:32: replace | with & in held_bits","fate":"noticed","test":"test::attacks::a_false_high_price_ends_a_right_liquidation"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:445:32: replace | with ^ in held_bits","fate":"noticed","test":"test::search::what_only_brings_something_passes_as_without_the_door"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:445:37: replace << with >> in held_bits","fate":"noticed","test":"test::attacks::a_false_high_price_ends_a_right_liquidation"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:450:5: replace mul_div_up -> i128 with 0","fate":"noticed","test":"test::attacks::a_failure_that_is_caught_leaves_the_door_closed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:450:5: replace mul_div_up -> i128 with 1","fate":"noticed","test":"test::attacks::a_repayment_hides_no_debt_taken_over"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:450:5: replace mul_div_up -> i128 with -1","fate":"noticed","test":"test::attacks::a_failure_that_is_caught_leaves_the_door_closed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:451:11: replace + with - in mul_div_up","fate":"noticed","test":"test::ceiling::splitting_an_exit_frees_nothing_more"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:451:11: replace + with * in mul_div_up","fate":"noticed","test":"test::attacks::a_failure_that_is_caught_leaves_the_door_closed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:451:7: replace / with % in mul_div_up","fate":"noticed","test":"test::attacks::a_failure_that_is_caught_leaves_the_door_closed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:451:7: replace / with * in mul_div_up","fate":"noticed","test":"test::attacks::a_false_high_price_ends_a_right_liquidation"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:451:20: replace != with == in mul_div_up","fate":"noticed","test":"test::attacks::a_repayment_hides_no_debt_taken_over"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:451:16: replace % with / in mul_div_up","fate":"noticed","test":"test::blend::a_liquidator_who_keeps_the_debt_needs_the_door"}

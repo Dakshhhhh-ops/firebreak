@@ -1,17 +1,18 @@
-{"target":"door-worst-price","part":6,"parts":14,"planted":16,"tests":117,"source":{"contracts/firebreak-door/src/lib.rs":"c1ee2ffbfd2dd356d503bf491d99dff84fbe47083ccae4801fb1bc68ab19ff8d"},"commit":"3544a9d4586eb2aa81a1ed93484d74f0379184d0","tool":"cargo-mutants 27.1.0"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:483:22: replace match guard gap <= rule.max_gap_bps with true in judge","fate":"noticed","test":"test::odd::no_strange_request_or_price_gets_past_the_door"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:483:22: replace match guard gap <= rule.max_gap_bps with false in judge","fate":"noticed","test":"test::attacks::a_failure_that_is_caught_leaves_the_door_closed"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:483:26: replace <= with > in judge","fate":"noticed","test":"test::attacks::a_failure_that_is_caught_leaves_the_door_closed"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:492:5: replace price_range -> Option<(i128, i128)> with None","fate":"noticed","test":"test::attacks::a_failure_that_is_caught_leaves_the_door_closed"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:492:5: replace price_range -> Option<(i128, i128)> with Some((0, 0))","fate":"noticed","test":"test::compare::a_debt_at_a_price_of_2_to_the_120_is_not_covered"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:492:5: replace price_range -> Option<(i128, i128)> with Some((0, 1))","fate":"noticed","test":"test::attacks::a_failure_that_is_caught_leaves_the_door_closed"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:492:5: replace price_range -> Option<(i128, i128)> with Some((0, -1))","fate":"noticed","test":"test::compare::a_debt_at_a_price_of_2_to_the_120_is_not_covered"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:492:5: replace price_range -> Option<(i128, i128)> with Some((1, 0))","fate":"noticed","test":"test::compare::a_debt_at_a_price_of_2_to_the_120_is_not_covered"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:492:5: replace price_range -> Option<(i128, i128)> with Some((1, 1))","fate":"noticed","test":"test::attacks::honest_sources_that_differ_leave_no_debt_open"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:492:5: replace price_range -> Option<(i128, i128)> with Some((1, -1))","fate":"noticed","test":"test::compare::a_debt_at_a_price_of_2_to_the_120_is_not_covered"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:492:5: replace price_range -> Option<(i128, i128)> with Some((-1, 0))","fate":"noticed","test":"test::attacks::a_failure_that_is_caught_leaves_the_door_closed"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:492:5: replace price_range -> Option<(i128, i128)> with Some((-1, 1))","fate":"noticed","test":"test::attacks::a_failure_that_is_caught_leaves_the_door_closed"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:492:5: replace price_range -> Option<(i128, i128)> with Some((-1, -1))","fate":"noticed","test":"test::attacks::a_failure_that_is_caught_leaves_the_door_closed"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:495:71: replace + with - in price_range","fate":"noticed","test":"test::compare::contracts_and_reference_agree_after_every_step"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:495:71: replace + with * in price_range","fate":"noticed","test":"test::planted::a_feed_with_nothing_for_the_lock_stops_loans"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:499:18: replace > with == in price_range","fate":"noticed","test":"test::attacks::a_blocker_can_borrow_the_collateral"}
+{"target":"door-worst-price","part":6,"parts":14,"planted":17,"tests":120,"source":{"contracts/firebreak-door/src/lib.rs":"21aff56582b913eb3b663cb9a5b75846f7d3a469421e6553f25600e812e36be6"},"commit":"e79f5affea7a54b6b2b3d959d723bf5fe19eaee7","tool":"cargo-mutants 27.1.0"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:516:26: replace <= with > in judge","fate":"noticed","test":"test::attacks::a_failure_that_is_caught_leaves_the_door_closed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:525:5: replace confirmed -> bool with true","fate":"noticed","test":"test::blend::a_fill_is_judged_by_what_it_brings"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:525:5: replace confirmed -> bool with false","fate":"noticed","test":"test::blend::in_a_crash_a_liquidator_who_keeps_the_debt_gets_through"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:543:29: replace && with || in confirmed","fate":"noticed","test":"test::blend::a_fill_is_judged_by_what_it_brings"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:543:5: delete ! in confirmed","fate":"noticed","test":"test::blend::in_a_crash_a_liquidator_who_keeps_the_debt_gets_through"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:557:5: replace all_refs_agree -> Result<(), Why> with Ok(())","fate":"noticed","test":"test::blend::a_fill_is_judged_by_what_it_brings"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:568:46: replace < with == in all_refs_agree","fate":"noticed","test":"test::worst::require_all_refs_needs_every_reference_fresh_and_in_agreement"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:568:46: replace < with > in all_refs_agree","fate":"noticed","test":"test::blend::in_a_crash_a_liquidator_who_keeps_the_debt_gets_through"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:568:46: replace < with <= in all_refs_agree","fate":"noticed","test":"test::worst::require_all_refs_needs_every_reference_fresh_and_in_agreement"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:572:22: replace match guard gap <= max_bps with true in all_refs_agree","fate":"noticed","test":"test::blend::a_fill_is_judged_by_what_it_brings"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:572:22: replace match guard gap <= max_bps with false in all_refs_agree","fate":"noticed","test":"test::blend::in_a_crash_a_liquidator_who_keeps_the_debt_gets_through"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:572:26: replace <= with > in all_refs_agree","fate":"noticed","test":"test::blend::a_fill_is_judged_by_what_it_brings"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:581:5: replace price_range -> Option<(i128, i128)> with None","fate":"noticed","test":"test::attacks::a_failure_that_is_caught_leaves_the_door_closed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:581:5: replace price_range -> Option<(i128, i128)> with Some((0, 0))","fate":"noticed","test":"test::compare::a_debt_at_a_price_of_2_to_the_120_is_not_covered"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:581:5: replace price_range -> Option<(i128, i128)> with Some((0, 1))","fate":"noticed","test":"test::attacks::a_failure_that_is_caught_leaves_the_door_closed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:581:5: replace price_range -> Option<(i128, i128)> with Some((0, -1))","fate":"noticed","test":"test::compare::a_debt_at_a_price_of_2_to_the_120_is_not_covered"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:581:5: replace price_range -> Option<(i128, i128)> with Some((1, 0))","fate":"noticed","test":"test::compare::a_debt_at_a_price_of_2_to_the_120_is_not_covered"}

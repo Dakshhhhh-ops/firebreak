@@ -1,17 +1,18 @@
-{"target":"door-worst-price","part":2,"parts":14,"planted":16,"tests":117,"source":{"contracts/firebreak-door/src/lib.rs":"c1ee2ffbfd2dd356d503bf491d99dff84fbe47083ccae4801fb1bc68ab19ff8d"},"commit":"3544a9d4586eb2aa81a1ed93484d74f0379184d0","tool":"cargo-mutants 27.1.0"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:358:9: replace Door::normal -> i128 with -1","fate":"noticed","test":"test::attacks::a_liquidation_ends_at_any_price_as_without_the_door"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:362:9: replace Door::rule -> Option<Rule> with None","fate":"noticed","test":"test::attacks::a_failure_that_is_caught_leaves_the_door_closed"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:362:9: replace Door::rule -> Option<Rule> with Some(Default::default())","fate":"did not compile"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:367:9: replace Door::used -> i128 with 0","fate":"noticed","test":"test::attacks::a_repayment_hides_no_debt_taken_over"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:367:9: replace Door::used -> i128 with 1","fate":"noticed","test":"test::attacks::a_repayment_hides_no_debt_taken_over"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:367:9: replace Door::used -> i128 with -1","fate":"noticed","test":"test::attacks::a_repayment_hides_no_debt_taken_over"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:368:17: replace + with - in Door::used","fate":"noticed","test":"test::attacks::a_repayment_hides_no_debt_taken_over"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:368:17: replace + with * in Door::used","fate":"noticed","test":"test::attacks::a_repayment_hides_no_debt_taken_over"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:376:5: replace require_owner with ()","fate":"noticed","test":"test::attacks::giving_the_pool_back_to_the_door_itself_locks_nothing"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:381:5: replace pool_client -> pool::Client<'_> with Default::default()","fate":"did not compile"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:385:5: replace set_min with ()","fate":"noticed","test":"test::attacks::a_liquidation_ends_at_any_price_as_without_the_door"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:397:5: replace touched -> u32 with 0","fate":"noticed","test":"test::attacks::a_failure_that_is_caught_leaves_the_door_closed"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:397:5: replace touched -> u32 with 1","fate":"noticed","test":"test::attacks::a_failure_that_is_caught_leaves_the_door_closed"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:400:18: replace |= with &= in touched","fate":"noticed","test":"test::attacks::a_failure_that_is_caught_leaves_the_door_closed"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:400:23: replace << with >> in touched","fate":"noticed","test":"test::attacks::a_failure_that_is_caught_leaves_the_door_closed"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:408:13: delete match arm SUPPLY_COLLATERAL | WITHDRAW_COLLATERAL | BORROW in touched","fate":"noticed","test":"test::attacks::a_failure_that_is_caught_leaves_the_door_closed"}
+{"target":"door-worst-price","part":2,"parts":14,"planted":17,"tests":120,"source":{"contracts/firebreak-door/src/lib.rs":"21aff56582b913eb3b663cb9a5b75846f7d3a469421e6553f25600e812e36be6"},"commit":"e79f5affea7a54b6b2b3d959d723bf5fe19eaee7","tool":"cargo-mutants 27.1.0"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:366:9: replace Door::rule -> Option<Rule> with Some(Default::default())","fate":"did not compile"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:371:9: replace Door::used -> i128 with 0","fate":"noticed","test":"test::attacks::a_repayment_hides_no_debt_taken_over"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:371:9: replace Door::used -> i128 with 1","fate":"noticed","test":"test::attacks::a_repayment_hides_no_debt_taken_over"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:371:9: replace Door::used -> i128 with -1","fate":"noticed","test":"test::attacks::a_repayment_hides_no_debt_taken_over"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:372:17: replace + with - in Door::used","fate":"noticed","test":"test::attacks::a_repayment_hides_no_debt_taken_over"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:372:17: replace + with * in Door::used","fate":"noticed","test":"test::attacks::a_repayment_hides_no_debt_taken_over"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:386:9: replace Door::set_require_all_refs with ()","fate":"noticed","test":"test::worst::require_all_refs_needs_every_reference_fresh_and_in_agreement"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:391:9: replace Door::require_all_refs -> bool with true","fate":"noticed","test":"test::attacks::of_two_second_sources_the_weaker_one_decides"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:391:9: replace Door::require_all_refs -> bool with false","fate":"noticed","test":"test::worst::require_all_refs_needs_every_reference_fresh_and_in_agreement"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:396:5: replace require_owner with ()","fate":"noticed","test":"test::attacks::giving_the_pool_back_to_the_door_itself_locks_nothing"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:401:5: replace pool_client -> pool::Client<'_> with Default::default()","fate":"did not compile"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:405:5: replace set_min with ()","fate":"noticed","test":"test::attacks::a_false_high_price_ends_a_right_liquidation"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:417:5: replace touched -> u32 with 0","fate":"noticed","test":"test::attacks::a_failure_that_is_caught_leaves_the_door_closed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:417:5: replace touched -> u32 with 1","fate":"noticed","test":"test::attacks::a_failure_that_is_caught_leaves_the_door_closed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:420:18: replace |= with &= in touched","fate":"noticed","test":"test::attacks::a_failure_that_is_caught_leaves_the_door_closed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:420:23: replace << with >> in touched","fate":"noticed","test":"test::attacks::a_failure_that_is_caught_leaves_the_door_closed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:428:13: delete match arm SUPPLY_COLLATERAL | WITHDRAW_COLLATERAL | BORROW in touched","fate":"noticed","test":"test::attacks::a_failure_that_is_caught_leaves_the_door_closed"}

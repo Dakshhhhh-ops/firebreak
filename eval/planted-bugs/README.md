@@ -7,13 +7,13 @@ Lock v3 is the build `door-worst-price`. The build `door` is the earlier lock: i
 <!-- table:start -->
 | | Generated | Did not compile | Noticed | Hung | Missed | Same | Not in this build | Score |
 |---|---|---|---|---|---|---|---|---|
-| The current lock | 213 | 10 | 202 | 0 | 0 | 1 | 0 | **202 of 203** (99.5%) |
-| The earlier lock (version 2, without the worst-price rule) | 213 | 10 | 156 | 0 | 0 | 0 | 47 | **156 of 156** (100.0%) |
+| The current lock | 234 | 10 | 223 | 0 | 0 | 1 | 0 | **223 of 224** (99.5%) |
+| The earlier lock (version 2, without the worst-price rule) | 234 | 10 | 156 | 0 | 0 | 0 | 68 | **156 of 156** (100.0%) |
 | The switch | 59 | 16 | 43 | 0 | 0 | 0 | 0 | **43 of 43** (100.0%) |
 | The rule and its math | 143 | 3 | 137 | 0 | 0 | 3 | 0 | **137 of 140** (97.8%) |
 | The policy engine | 199 | 28 | 167 | 0 | 0 | 4 | 0 | **167 of 171** (97.6%) |
 | The guardian | 87 | 6 | 81 | 0 | 0 | 0 | 0 | **81 of 81** (100.0%) |
-| All rows added up, so the code that the current and the earlier lock share twice | 914 | 73 | 786 | 0 | 0 | 8 | 47 | **786 of 794** (98.9%) |
+| All rows added up, so the code that the current and the earlier lock share twice | 956 | 73 | 807 | 0 | 0 | 8 | 68 | **807 of 815** (99.0%) |
 
 
 The changes counted as "same", with the reason and the proof:
@@ -21,7 +21,7 @@ The changes counted as "same", with the reason and the proof:
 - `contracts/firebreak-core/src/decide.rs:173:34: replace < with <= in decide`: If two second prices are equally far away, it writes down the same distance again. Proof: [same-core](raw/same-core-0.jsonl), where all tests passed with the change in, with 5,000,000 random cases in every random test that sets no number of its own.
 - `contracts/firebreak-core/src/decide.rs:180:20: replace > with >= in decide`: Differs only without any second price. Then there is no middle one to take, and the middle of the rounds stays, as before. Proof: [same-core](raw/same-core-0.jsonl), where all tests passed with the change in, with 5,000,000 random cases in every random test that sets no number of its own.
 - `contracts/firebreak-core/src/decide.rs:185:32: replace > with >= in decide`: Differs only without any second price. Then the distance is still 0, and 0 is above no limit. Proof: [same-core](raw/same-core-0.jsonl), where all tests passed with the change in, with 5,000,000 random cases in every random test that sets no number of its own.
-- `contracts/firebreak-door/src/lib.rs:535:28: replace > with >= in covered`: Differs only if the amount is 0, and 0 times the low or the high price is 0. Proof: [same-door-worst-price](raw/same-door-worst-price-0.jsonl), where all tests passed with the change in, with 500 random cases in every random test that sets no number of its own.
+- `contracts/firebreak-door/src/lib.rs:624:28: replace > with >= in covered`: Differs only if the amount is 0, and 0 times the low or the high price is 0. Proof: [same-door-worst-price](raw/same-door-worst-price-0.jsonl), where all tests passed with the change in, with 500 random cases in every random test that sets no number of its own.
 - `contracts/firebreak-policy/src/lib.rs:120:26: replace > with >= in valid`: Differs only for a limit of 0. The last line of the same check refuses that too: the band must be at least 1 and at most the limit. Proof: [same-policy](raw/same-policy-0.jsonl), where all tests passed with the change in, with 20,000 random cases in every random test that sets no number of its own.
 - `contracts/firebreak-policy/src/evidence.rs:27:51: replace + with *`: Only makes the space for the evidence larger. Just the part that was written is hashed, so the answer stays the same. Proof: [same-policy](raw/same-policy-0.jsonl), where all tests passed with the change in, with 20,000 random cases in every random test that sets no number of its own.
 - `contracts/firebreak-policy/src/evidence.rs:27:47: replace + with *`: Only makes the space for the evidence larger. Just the part that was written is hashed, so the answer stays the same. Proof: [same-policy](raw/same-policy-0.jsonl), where all tests passed with the change in, with 20,000 random cases in every random test that sets no number of its own.

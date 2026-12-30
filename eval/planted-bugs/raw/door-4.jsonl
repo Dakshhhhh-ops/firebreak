@@ -1,17 +1,18 @@
-{"target":"door","part":4,"parts":14,"planted":16,"tests":91,"source":{"contracts/firebreak-door/src/lib.rs":"c1ee2ffbfd2dd356d503bf491d99dff84fbe47083ccae4801fb1bc68ab19ff8d"},"commit":"3544a9d4586eb2aa81a1ed93484d74f0379184d0","tool":"cargo-mutants 27.1.0"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:431:16: replace % with / in mul_div_up","fate":"noticed","test":"test::blend::a_liquidator_who_keeps_the_debt_needs_the_door"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:431:16: replace % with + in mul_div_up","fate":"noticed","test":"test::attacks::a_repayment_hides_no_debt_taken_over"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:437:5: replace still_owed -> i128 with 0","fate":"noticed","test":"test::attacks::a_failure_that_is_caught_leaves_the_door_closed"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:437:5: replace still_owed -> i128 with 1","fate":"noticed","test":"test::attacks::a_failure_that_is_caught_leaves_the_door_closed"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:437:5: replace still_owed -> i128 with -1","fate":"noticed","test":"test::attacks::a_failure_that_is_caught_leaves_the_door_closed"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:438:22: replace match guard now < was with true in still_owed","fate":"noticed","test":"test::attacks::a_repayment_hides_no_debt_taken_over"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:438:22: replace match guard now < was with false in still_owed","fate":"noticed","test":"test::ceiling::collateral_beyond_the_repaid_part_counts"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:438:26: replace < with == in still_owed","fate":"noticed","test":"test::ceiling::collateral_beyond_the_repaid_part_counts"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:438:26: replace < with > in still_owed","fate":"noticed","test":"test::attacks::a_repayment_hides_no_debt_taken_over"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:438:26: replace < with <= in still_owed","fate":"noticed","test":"test::planted::a_debt_of_nothing_counts_as_not_repaid"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:449:5: replace counted -> (i128, i128) with (0, 0)","fate":"noticed","test":"test::attacks::a_blocker_can_borrow_the_collateral"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:449:5: replace counted -> (i128, i128) with (0, 1)","fate":"noticed","test":"test::attacks::a_blocker_can_borrow_the_collateral"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:449:5: replace counted -> (i128, i128) with (0, -1)","fate":"noticed","test":"test::attacks::a_blocker_can_borrow_the_collateral"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:449:5: replace counted -> (i128, i128) with (1, 0)","fate":"noticed","test":"test::attacks::a_blocker_can_borrow_the_collateral"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:449:5: replace counted -> (i128, i128) with (1, 1)","fate":"noticed","test":"test::attacks::a_blocker_can_borrow_the_collateral"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:449:5: replace counted -> (i128, i128) with (1, -1)","fate":"noticed","test":"test::attacks::a_blocker_can_borrow_the_collateral"}
+{"target":"door","part":4,"parts":14,"planted":17,"tests":91,"source":{"contracts/firebreak-door/src/lib.rs":"21aff56582b913eb3b663cb9a5b75846f7d3a469421e6553f25600e812e36be6"},"commit":"e79f5affea7a54b6b2b3d959d723bf5fe19eaee7","tool":"cargo-mutants 27.1.0"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:451:16: replace % with + in mul_div_up","fate":"noticed","test":"test::attacks::a_repayment_hides_no_debt_taken_over"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:457:5: replace still_owed -> i128 with 0","fate":"noticed","test":"test::attacks::a_failure_that_is_caught_leaves_the_door_closed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:457:5: replace still_owed -> i128 with 1","fate":"noticed","test":"test::attacks::a_failure_that_is_caught_leaves_the_door_closed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:457:5: replace still_owed -> i128 with -1","fate":"noticed","test":"test::attacks::a_failure_that_is_caught_leaves_the_door_closed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:458:22: replace match guard now < was with true in still_owed","fate":"noticed","test":"test::attacks::a_repayment_hides_no_debt_taken_over"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:458:22: replace match guard now < was with false in still_owed","fate":"noticed","test":"test::ceiling::collateral_beyond_the_repaid_part_counts"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:458:26: replace < with == in still_owed","fate":"noticed","test":"test::ceiling::collateral_beyond_the_repaid_part_counts"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:458:26: replace < with > in still_owed","fate":"noticed","test":"test::attacks::a_repayment_hides_no_debt_taken_over"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:458:26: replace < with <= in still_owed","fate":"noticed","test":"test::planted::a_debt_of_nothing_counts_as_not_repaid"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:469:5: replace counted -> (i128, i128) with (0, 0)","fate":"noticed","test":"test::attacks::a_blocker_can_borrow_the_collateral"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:469:5: replace counted -> (i128, i128) with (0, 1)","fate":"noticed","test":"test::attacks::a_blocker_can_borrow_the_collateral"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:469:5: replace counted -> (i128, i128) with (0, -1)","fate":"noticed","test":"test::attacks::a_blocker_can_borrow_the_collateral"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:469:5: replace counted -> (i128, i128) with (1, 0)","fate":"noticed","test":"test::attacks::a_blocker_can_borrow_the_collateral"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:469:5: replace counted -> (i128, i128) with (1, 1)","fate":"noticed","test":"test::attacks::a_blocker_can_borrow_the_collateral"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:469:5: replace counted -> (i128, i128) with (1, -1)","fate":"noticed","test":"test::attacks::a_blocker_can_borrow_the_collateral"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:469:5: replace counted -> (i128, i128) with (-1, 0)","fate":"noticed","test":"test::attacks::a_blocker_can_borrow_the_collateral"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:469:5: replace counted -> (i128, i128) with (-1, 1)","fate":"noticed","test":"test::attacks::a_blocker_can_borrow_the_collateral"}

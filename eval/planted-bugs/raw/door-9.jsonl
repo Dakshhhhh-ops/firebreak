@@ -1,17 +1,18 @@
-{"target":"door","part":9,"parts":14,"planted":16,"tests":91,"source":{"contracts/firebreak-door/src/lib.rs":"c1ee2ffbfd2dd356d503bf491d99dff84fbe47083ccae4801fb1bc68ab19ff8d"},"commit":"3544a9d4586eb2aa81a1ed93484d74f0379184d0","tool":"cargo-mutants 27.1.0"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:554:8: delete ! in forward","fate":"noticed","test":"test::attacks::a_failure_that_is_caught_leaves_the_door_closed"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:564:33: replace && with || in forward","fate":"noticed","test":"test::attacks::a_false_high_price_ends_a_right_liquidation"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:570:19: replace || with && in forward","fate":"noticed","test":"test::attacks::a_false_high_price_ends_a_right_liquidation"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:570:38: replace == with != in forward","fate":"noticed","test":"test::attacks::a_false_high_price_ends_a_right_liquidation"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:570:27: replace & with | in forward","fate":"noticed","test":"test::attacks::a_failure_that_is_caught_leaves_the_door_closed"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:570:27: replace & with ^ in forward","fate":"noticed","test":"test::attacks::a_failure_that_is_caught_leaves_the_door_closed"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:570:32: replace << with >> in forward","fate":"noticed","test":"test::attacks::a_false_high_price_ends_a_right_liquidation"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:598:9: delete match arm Ok(Ok(positions)) in forward","fate":"did not compile"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:599:9: delete match arm Err(Ok(code)) in forward","fate":"noticed","test":"test::attacks::a_liquidation_ends_at_any_price_as_without_the_door"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:607:34: replace != with == in forward","fate":"noticed","test":"test::attacks::a_failure_that_is_caught_leaves_the_door_closed"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:607:26: replace & with | in forward","fate":"noticed","test":"test::attacks::a_failure_that_is_caught_leaves_the_door_closed"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:607:26: replace & with ^ in forward","fate":"noticed","test":"test::attacks::a_failure_that_is_caught_leaves_the_door_closed"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:607:28: delete ! in forward","fate":"noticed","test":"test::attacks::a_failure_that_is_caught_leaves_the_door_closed"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:611:32: replace || with && in forward","fate":"noticed","test":"test::blend::a_liquidator_who_keeps_the_debt_needs_the_door"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:614:14: replace && with || in forward","fate":"noticed","test":"test::attacks::a_failure_that_is_caught_leaves_the_door_closed"}
-{"mistake":"contracts/firebreak-door/src/lib.rs:620:21: replace || with && in forward","fate":"noticed","test":"test::attacks::a_blocker_can_borrow_the_collateral"}
+{"target":"door","part":9,"parts":14,"planted":17,"tests":91,"source":{"contracts/firebreak-door/src/lib.rs":"21aff56582b913eb3b663cb9a5b75846f7d3a469421e6553f25600e812e36be6"},"commit":"e79f5affea7a54b6b2b3d959d723bf5fe19eaee7","tool":"cargo-mutants 27.1.0"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:627:71: replace - with + in covered","fate":"missed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:627:71: replace - with / in covered","fate":"missed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:627:55: replace - with + in covered","fate":"missed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:627:55: replace - with / in covered","fate":"missed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:631:9: replace >= with < in covered","fate":"missed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:642:5: replace forward -> Result<Outcome, Error> with Ok(Default::default())","fate":"did not compile"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:643:8: delete ! in forward","fate":"noticed","test":"test::attacks::a_failure_that_is_caught_leaves_the_door_closed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:653:33: replace && with || in forward","fate":"noticed","test":"test::attacks::a_false_high_price_ends_a_right_liquidation"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:660:9: replace && with || in forward","fate":"missed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:657:9: replace && with || in forward","fate":"missed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:662:17: replace || with && in forward","fate":"missed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:668:19: replace || with && in forward","fate":"noticed","test":"test::attacks::a_false_high_price_ends_a_right_liquidation"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:668:38: replace == with != in forward","fate":"noticed","test":"test::attacks::a_false_high_price_ends_a_right_liquidation"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:668:27: replace & with | in forward","fate":"noticed","test":"test::attacks::a_failure_that_is_caught_leaves_the_door_closed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:668:27: replace & with ^ in forward","fate":"noticed","test":"test::attacks::a_failure_that_is_caught_leaves_the_door_closed"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:668:32: replace << with >> in forward","fate":"noticed","test":"test::attacks::a_false_high_price_ends_a_right_liquidation"}
+{"mistake":"contracts/firebreak-door/src/lib.rs:677:35: replace match guard fills_only && confirmed(e, &c.address, &asset) with true in forward","fate":"missed"}
