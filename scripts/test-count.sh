@@ -1,16 +1,17 @@
 #!/usr/bin/env bash
 # Counts the tests that `make test` runs, from the test programs themselves, and writes a shields.io badge.
-# Rust: each `cargo test` of the Makefile with `-- --list`, without running them. JS: `vitest list`, and the node:test files run once.
+# Rust: each `cargo test` of the Makefile with `-- --list`, without running them; the door's two builds count each test once. JS: `vitest list`, and the node:test files run once.
 # Usage: scripts/test-count.sh <badge.json>
 set -euo pipefail
 out=${1:?usage: test-count.sh <badge.json>}
-list() { cargo test --locked "$@" -- --list --format terse 2>/dev/null | grep -c ': test$'; }
+names() { cargo test --locked "$@" -- --list --format terse 2>/dev/null | grep ': test$'; }
+list() { names "$@" | wc -l; }
 
-door=$(list -p firebreak-door)
-earlier=$(list -p firebreak-door --no-default-features)
+# The earlier lock is the same crate without one feature: a test of both builds counts once.
+door=$( { names -p firebreak-door; names -p firebreak-door --no-default-features; } | sort -u | wc -l)
 others=$(list -p firebreak-core -p firebreak-guardian -p firebreak-policy -p thin-market-oracle -p firebreak-native -p firebreak-review -p firebreak-switch -p sample-vault -p sample-sale -p firebreak-feed)
 bots=$(list -p firebreak-watcher -p firebreak-backfill -p firebreak-replay-lab -p firebreak-compare)
-rust=$((door + earlier + others + bots))
+rust=$((door + others + bots))
 
 js=0
 for p in sdk census web; do
@@ -27,7 +28,7 @@ n3=$(tap eval/lenders/count.test.ts scripts/update-json.test.ts scripts/mainnet-
 js=$((js + n1 + n2 + n3))
 
 total=$((rust + js))
-echo "rust $rust (door $door, earlier door $earlier, other contracts $others, bots $bots), js $js, total $total"
+echo "rust $rust (door, both builds, each test once: $door; other contracts $others; bots $bots), js $js, total $total"
 commas() { sed ':a;s/\B[0-9]\{3\}\>/,&/;ta' <<<"$1"; }
 printf '{"schemaVersion":1,"label":"tests","message":"%s (Rust %s, JS %s)","color":"blue"}\n' \
   "$(commas "$total")" "$(commas "$rust")" "$(commas "$js")" > "$out"
