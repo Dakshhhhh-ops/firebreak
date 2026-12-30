@@ -8,6 +8,13 @@
 - **Claims and proofs:** [CLAIMS.md](CLAIMS.md), one proving link for each claim. Where it loses: [Limits](README.md#limits).
 - **Risk:** one owner key can switch the lock off or change its settings at once. A pool should make the owner a multisig.
 
+> **Why a pool owner would install it**
+>
+> - On 22 February 2026 one false price let an attacker borrow $10.87 million from one pool on Stellar ([what happened](docs/DETAILS.md#the-incident-22-feb-2026-utc)).
+> - The two pools that lend today hold $105,250,645 of deposits at ledger 66250524, on real mainnet data, read-only ([the data](packages/census/dollars/dollars-2026-12-29.json)).
+> - On real mainnet data, read-only, the lock's loan rule refused an honest price at 11 of 88,958 rounds (0.012%) ([the replay](docs/MAINNET-REPLAY.md)).
+> - Blend's code stays as it is.
+
 **Firebreak is a lock that a lending pool on Blend's code puts in front of its loans: when someone fakes a sudden price jump, the lock refuses the loan, and no money leaves the pool.**
 
 **What's new:** Blend's code stays as it is. The lock becomes the pool's admin and keeps Blend's own `min_collateral` setting at its maximum, so Blend itself refuses every loan, and every withdrawal of collateral while in debt, that doesn't come through the lock. The lock lowers the setting for one request whose prices pass, inside the same transaction, and raises it again. No bot has to watch, and the pool keeps its price feed ([the code](contracts/firebreak-door/src/lib.rs#L635-L708)).
