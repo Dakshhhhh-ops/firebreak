@@ -155,7 +155,8 @@ test("what was stolen so far: a row for each lie, untried ones too, and a loss o
 });
 
 test("the page asks for nothing but a choice and one press, and shows no result before it", () => {
-  const html = renderToStaticMarkup(<Rob />);
+  // The ladder shows recorded transactions of ours, not results of the visitor.
+  const html = renderToStaticMarkup(<Rob />).replace(/<section class="play ladder"[^]*?<\/section>/, "");
   expect(html.match(/type="radio"/g)).toHaveLength(3);
   expect(html).toContain("Pretend money, no wallet.");
   expect(html).not.toMatch(/\/tx\/|stolen<|A saved run/);

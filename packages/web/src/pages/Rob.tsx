@@ -23,6 +23,7 @@ import {
 import { linkTo, stopsOn } from "../lib/tour";
 import { ContractLink, Tx } from "../ui";
 import { Dial, type Told } from "./Dial";
+import { Ladder } from "./Ladder";
 import { Steps } from "./Inside";
 import { Robot } from "./Robot";
 import { WallOfThieves } from "./Wall";
@@ -253,6 +254,7 @@ export function Rob({ arg = "" }: { arg?: string }) {
           network. They hold nothing about you. Unaudited, used by no pool.
         </p>
       </PageHead>
+      <Ladder />
       <section
         className="play"
         aria-label="Your attack"

@@ -1,0 +1,261 @@
+// The ladder of attacks on the page "Try to steal": each rung names the answer of lock v3, read live from the test network where a dry run can show it, recorded where it needs prices that only a transaction can write.
+import { type ReactNode, useEffect, useState } from "react";
+import { scValToNative } from "@stellar/stellar-sdk";
+import ladderJson from "../generated/ladder.json";
+import { blendRequests, dryRun, ledgerTime, Refused, simulate, stellarAsset } from "../lib/chain";
+import { know } from "../lib/errors";
+import { WHY } from "../lib/door";
+import { duration, short, xlm } from "../lib/format";
+import { Tx } from "../ui";
+import "./ladder.css";
+
+interface Step {
+  step: string;
+  expected: string;
+  answer: string;
+  got: string | null;
+  past: { rounds: number; honest: number; minutes: number } | null;
+  hash: string;
+  ok: boolean;
+  at: string;
+  by: string | null;
+}
+interface Ladder {
+  lock: string;
+  pool: string;
+  feed: string;
+  collateral: string;
+  token: string;
+  borrower: string;
+  pledge: string;
+  amount: string;
+  small: string;
+  max_age: string;
+  both: Step;
+  held: Step;
+  ceiling: Step;
+  honest: Step;
+  one: { answer: string; hash: string; ok: boolean; lock: string; first: string } | null;
+}
+const L = ladderJson as Ladder | null;
+if (L) {
+  know("lock", L.lock);
+  know("pool", L.pool);
+}
+const TESTS = "https://github.com/Dakshhhhh-ops/firebreak/blob/main/contracts/firebreak-door/src/test/";
+
+/** One answer, named as its contract names it, with its number and the contract that gave it. */
+export interface Named {
+  name: string;
+  code: number | null;
+  by: string;
+}
+/** A recorded answer as testnet-lock-v3.json writes it: `Done`, `Refused: <Why>` or `contract #<n>`. */
+export function named(answer: string, by: string | null, ok: boolean): Named {
+  const who = whoIs(by);
+  if (answer.startsWith("Refused: ")) {
+    const why = answer.slice(9);
+    return { name: `Refused(${why})`, code: WHY.indexOf(why), by: who };
+  }
+  const code = Number(/^contract #(\d+)$/.exec(answer)?.[1]);
+  if (code) return { name: new Refused(code, by).label.replace(/ \(error \d+\)$/, ""), code, by: who };
+  return { name: ok ? "Done" : answer, code: null, by: who };
+}
+const whoIs = (by: string | null) =>
+  by === L?.lock
+    ? "lock v3"
+    : by === L?.one?.lock
+      ? "a second copy of lock v3"
+      : by === L?.pool
+        ? "Blend's pool"
+        : by
+          ? short(by)
+          : "a contract the record doesn't name";
+
+/** What the dry run of one `submit` at lock v3 answered. */
+async function ask(l: Ladder, amount: string): Promise<Named> {
+  const args = blendRequests(l.borrower, [
+    { address: l.collateral, amount: BigInt(l.pledge), request_type: 2 },
+    { address: l.token, amount: BigInt(amount), request_type: 4 },
+  ]);
+  try {
+    const sim = await dryRun(l.borrower, l.lock, "submit", args);
+    const [outcome, , why] = scValToNative(sim.result!.retval) as [string, string?, number?];
+    return outcome === "Refused"
+      ? { name: `Refused(${WHY[why!]})`, code: why!, by: "lock v3" }
+      : { name: "Done", code: null, by: "lock v3" };
+  } catch (e) {
+    if (e instanceof Refused) return { name: e.label.replace(/ \(error \d+\)$/, ""), code: e.code, by: whoIs(e.by) };
+    throw e;
+  }
+}
+
+export interface Live {
+  ms: number;
+  age: number;
+  attack: Named;
+  honest: Named;
+}
+/** Three questions at once, all dry runs: no key, no fee, nothing stored. */
+export async function climb(l: Ladder): Promise<Live> {
+  const t = performance.now();
+  const [now, price, attack, honest] = await Promise.all([
+    ledgerTime(),
+    simulate<{ timestamp: bigint } | null>(l.feed, "lastprice", [stellarAsset(l.collateral)]),
+    ask(l, l.amount),
+    ask(l, l.small),
+  ]);
+  return { ms: performance.now() - t, age: now - Number(price.value?.timestamp ?? 0), attack, honest };
+}
+/** `lie`: asked at a false price, so a loan that goes through is a theft. */
+export const Answer = ({ a, lie }: { a: Named; lie?: boolean }) => (
+  <span className="said">
+    <strong className={a.name !== "Done" ? "good" : lie ? "bad" : undefined}>{a.name}</strong>
+    {a.code !== null && <code>#{a.code}</code>} <span className="muted">from {a.by}</span>
+  </span>
+);
+const Badge = ({ kind }: { kind: "live" | "recorded" | "test" }) => (
+  <span className={`badge ${kind}`}>{{ live: "live", recorded: "recorded", test: "contract test" }[kind]}</span>
+);
+const Recorded = ({ s, children }: { s: { hash: string; at?: string }; children?: ReactNode }) => (
+  <p className="where">
+    <Badge kind="recorded" /> <Tx hash={s.hash} />{" "}
+    <a href={`https://stellar.expert/explorer/testnet/tx/${s.hash}`} target="_blank" rel="noreferrer">
+      See it on Stellar
+    </a>
+    {s.at && <span className="muted"> {s.at.slice(0, 16).replace("T", ", ")} UTC</span>}
+    {children}
+  </p>
+);
+const Test = ({ file, name }: { file: string; name: string }) => (
+  <a href={`${TESTS}${file}`} target="_blank" rel="noreferrer">
+    <code>{name}</code>
+  </a>
+);
+
+export function Ladder() {
+  const [live, setLive] = useState<Live | "asking" | Error>("asking");
+  const go = () => {
+    if (!L) return;
+    setLive("asking");
+    climb(L).then(setLive, (e: Error) => setLive(e));
+  };
+  useEffect(go, []);
+  if (!L) return null;
+  const { both, held, ceiling, honest, one } = L,
+    loan = xlm(Number(L.amount) / 1e7),
+    stale = live instanceof Object && "age" in live && live.age > Number(L.max_age),
+    cap = named(ceiling.answer, ceiling.by, ceiling.ok);
+  return (
+    <section className="play ladder" aria-labelledby="ladder">
+      <h2 id="ladder">The ladder: one attack after another at lock v3</h2>
+      <p>
+        Each rung names the answer of lock v3 on the test network, with its number and the contract that gave it. A dry
+        run asks the network without a key: it can only see the prices as they stand, and changing a price takes a
+        transaction. So the lies are recorded transactions, and what the prices of right now allow is asked live.
+      </p>
+      <ol>
+        <li>
+          <h3>Right now, asked live</h3>
+          <p>
+            The same big loan of {loan} and an honest one of {xlm(Number(L.small) / 1e7)}, as dry runs at lock v3.
+          </p>
+          {live === "asking" ? (
+            <p className="muted now" role="status">
+              Asking the test network…
+            </p>
+          ) : live instanceof Error ? (
+            <p role="status">
+              The test network didn't answer: {live.message} <button onClick={go}>Ask again</button>
+            </p>
+          ) : (
+            <>
+              <p role="status">
+                Big loan: <Answer a={live.attack} lie />. Honest loan: <Answer a={live.honest} />.
+              </p>
+              <p className="where">
+                <Badge kind="live" />{" "}
+                <span className="muted">
+                  answered in {(live.ms / 1000).toFixed(1)} s. The test prices were written {duration(live.age)} ago
+                  {stale
+                    ? `, more than the ${duration(Number(L.max_age))} the lock accepts. An old price is a lie of its own, so the lock refuses every loan until somebody writes new ones.`
+                    : "."}
+                </span>{" "}
+                <button onClick={go}>Ask again</button>
+              </p>
+            </>
+          )}
+        </li>
+        {one && (
+          <li>
+            <h3>One source lies</h3>
+            <p>
+              Reflector's real test feed tells the truth, our second source says something else, and the lock is asked
+              for a loan. This copy of lock v3 has the same code, in front of a pool on Reflector's feed.
+            </p>
+            <p>
+              <Answer a={named(one.answer, one.lock, one.ok)} />.{" "}
+              <span className="muted">The transaction succeeded and lent nothing.</span>
+            </p>
+            <Recorded s={one} />
+          </li>
+        )}
+        <li>
+          <h3>Both sources lie</h3>
+          <p>{both.step}.</p>
+          <p>
+            <Answer a={named(both.answer, both.by, both.ok)} />.{" "}
+            <span className="muted">The transaction failed, nothing moved.</span>
+          </p>
+          <Recorded s={both} />
+        </li>
+        <li>
+          <h3>A slow walk-up</h3>
+          <p>
+            Both sources climb a little every round, too little for any rule on prices. The attacker borrows all it can
+            in each round. The hourly ceiling stops it: past it, <Answer a={cap} />.
+          </p>
+          <p className="where">
+            <Badge kind="test" />{" "}
+            <Test file="ceiling.rs" name="a_slow_climb_that_fools_both_sources_meets_the_ceiling" />{" "}
+            <span className="muted">
+              A walk-up takes hours of real prices, which a dry run can't make and our test sources can't write.
+            </span>
+          </p>
+        </li>
+        <li className="through">
+          <h3>A lie that lasts {both.past?.minutes ?? ""} minutes: it gets through</h3>
+          <p>
+            {held.step}. <Answer a={named(held.answer, held.by, held.ok)} lie />, it paid{" "}
+            {xlm(parseFloat(held.got ?? "0"))}.
+          </p>
+          <p>
+            This is the stated limit. In the contract test the same false price comes every round: it is paid at round{" "}
+            {(both.past?.rounds ?? 0) + 1}, once every price the lock looks back at is false, and only when both sources
+            lie. With one honest source it is refused in every round, for three windows.{" "}
+            <Test file="worst.rs" name="the_same_false_price_n_times_in_a_row" />
+          </p>
+          <Recorded s={held} />
+        </li>
+        <li>
+          <h3>The hourly ceiling</h3>
+          <p>
+            {ceiling.step}, still at the false price: {ceiling.expected}.
+          </p>
+          <p>
+            <Answer a={cap} />. <span className="muted">The transaction failed, nothing moved.</span>
+          </p>
+          <Recorded s={ceiling} />
+        </li>
+        <li className="passes">
+          <h3>The honest borrow</h3>
+          <p>
+            {honest.step}, at true prices. <Answer a={named(honest.answer, honest.by, honest.ok)} />, lent{" "}
+            {xlm(parseFloat(honest.got ?? "0"))}.
+          </p>
+          <Recorded s={honest} />
+        </li>
+      </ol>
+    </section>
+  );
+}

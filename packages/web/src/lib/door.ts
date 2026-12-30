@@ -172,7 +172,8 @@ export function worstStory(x: unknown): { sudden: Record<Lock, Step>; held: Step
     : null;
 }
 
-const WHY = ["", "NoRule", "Abnormal", "CannotJudge", "NoSecondSource", "PoolPriceDiffers", "EngineFailed"];
+/** Lock v3's `Why`, by its number. */
+export const WHY = ["", "NoRule", "Abnormal", "CannotJudge", "NoSecondSource", "PoolPriceDiffers", "EngineFailed"];
 /** What a call came to: `Done`, `Refused: <reason>` by the door, or the error of a failed transaction. As in scripts/door-lib.ts. */
 export function answerOf({ ok, code, value }: { ok: boolean; code: number | null; value?: unknown }): string {
   if (!ok) return code === null ? "failed" : `contract #${code}`;

@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { brotliDecompressSync, gunzipSync, gzipSync } from "node:zlib";
 import { fileURLToPath } from "node:url";
-import { Networks, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
+import { Networks, StrKey, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
 import { loadEvidence } from "../../../scripts/evidence.ts";
 import { inside } from "../src/lib/inside.ts";
 import { reducePoolLog } from "./pool-log.mjs";
@@ -69,6 +69,7 @@ write("dryrun", dryRun());
 write("worst", worstRecord());
 write("v3", worstRecord("deployments/testnet-lock-v3.json"));
 write("liquidation", liquidationRecord());
+write("ladder", ladder());
 write("inside", insideLoans());
 write("visitors", pairRecord("deployments/testnet-worst-visitors.json"));
 write("poolsettings", json("deployments/testnet-pool-settings.json"));
@@ -198,6 +199,31 @@ function insideLoans() {
     return [hash, inside(events, { lock: id(lock), pool: id(pool), collateral: id("collateral"), token: id(token) })];
   });
   return Object.fromEntries([...of(door, "door", "door_pool", "token_usdc").filter(([, s]) => s?.end === "shut"), ...of(worst, "new_lock", "new_pool", "token_xlm")].filter(([, s]) => s));
+}
+
+/** The recorded rungs of the ladder on the page "Try to steal": lock v3's story, and its copy in front of Reflector's feed for one lying source. `by`: the contract that reported a failed one's error, from the saved evidence. Null without both records. */
+function ladder() {
+  const v3 = json("deployments/testnet-lock-v3.json"), copy = json("deployments/testnet-reflector-lock-v3.json"), saved = loadEvidence(`${root}deployments/evidence`);
+  if (!v3?.story || !copy?.runs) return null;
+  // The oldest error event with the code the call failed with: every caller repeats it on its way up. shortcut: src/lib/errors.ts `reported` also follows errors that a caller caught; node can't load that file, use it once it can.
+  const by = (hash, code) => {
+    const found = (saved.get(hash)?.diagnosticEventsXdr ?? []).map((x) => xdr.DiagnosticEvent.fromXDR(x, "base64").event).find((e) => {
+      const [name, value] = e.body.v0.topics;
+      return name?.type === "scvSymbol" && String(name.sym) === "error" && value?.type === "scvError" && value.error.type === "sceContract" && value.error.contractCode === code;
+    });
+    return found?.contractId ? StrKey.encodeContract(found.contractId.value) : null;
+  };
+  const step = (pool, start) => {
+    const s = v3.story.steps.findLast((s) => s.pool === pool && s.step.startsWith(start));
+    return s && { step: s.step, expected: s.expected, answer: s.answer, got: s.got ?? null, past: s.past ?? null, hash: s.tx.hash, ok: s.tx.ok, at: s.tx.closed_at, by: s.tx.ok ? s.tx.on : by(s.tx.hash, Number(/^contract #(\d+)$/.exec(s.answer)?.[1])) };
+  };
+  const one = copy.runs[0].loans.find((l) => l.label === "refused"), c = v3.contracts;
+  return {
+    lock: c.new_lock.id, pool: c.new_pool.id, feed: c.feed_a.id, collateral: c.collateral.id, token: c.token_xlm.id, borrower: v3.accounts.deployer,
+    pledge: v3.collateral, amount: v3.loans[0].amount, small: v3.small_loan, max_age: v3.policy.max_age,
+    both: step("new", "THE ATTACK"), held: step("new", "A LOSS"), ceiling: step("new", "The same loan once more"), honest: step("new", "An honest loan"),
+    one: one && { answer: one.answer, hash: one.tx, ok: one.ok, lock: copy.contracts.lock.id, first: copy.contracts.reflector_xlm.id },
+  };
 }
 
 /** The two liquidation fills at lock v3, with what the page needs to judge them. Null without the record. */

@@ -1,0 +1,56 @@
+/* The ladder on the page "Try to steal". One rung under the other at every width, so a phone reads it as a list. */
+.ladder ol {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  counter-reset: rung;
+}
+.ladder li {
+  border-top: 1px solid var(--line);
+  padding: 0.9rem 0;
+  counter-increment: rung;
+  overflow-wrap: anywhere;
+}
+.ladder li h3 {
+  margin: 0 0 0.3rem;
+  font-size: 1.05rem;
+}
+.ladder li:not(:first-child) h3::before {
+  content: counter(rung, decimal) ". ";
+}
+.ladder li:first-child {
+  counter-increment: none;
+}
+.ladder li p {
+  margin: 0.3rem 0;
+}
+.ladder .said code {
+  margin-left: 0.3em;
+}
+.ladder .good {
+  color: var(--held);
+}
+.ladder .bad {
+  color: var(--lost-ink);
+}
+.ladder .through {
+  border-left: 3px solid var(--lost);
+  padding-left: 0.8rem;
+}
+.ladder .where {
+  font-size: 0.875rem;
+}
+.ladder .badge.live {
+  background: var(--open);
+  border-color: var(--open);
+  color: var(--on-accent);
+}
+.ladder .badge.recorded {
+  border-color: var(--held);
+}
+.ladder .badge.test {
+  border-color: var(--late);
+}
+.ladder button {
+  margin-left: 0.3rem;
+}
