@@ -1,0 +1,64 @@
+name: ladder-testnet
+# Builds the attack harness (contracts/fixtures/ladder-feed) and puts the live ladder of the page "Try to steal" on the test network:
+# lock v3 (deployments/wasm/firebreak_door_v3.wasm) in front of a new Blend pool whose two price sources are harnesses.
+# No key and no secret: every wallet is new and paid by the test network's faucet, and nobody keeps its key.
+# The record, deployments/testnet-ladder.json, and the built file are the artifact "ladder".
+on:
+  push:
+    branches: [wave1-w111b]
+    paths: [contracts/fixtures/ladder-feed/**, scripts/ladder-testnet.ts, .github/workflows/ladder-testnet.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: windows-latest # as in same-code.yml: the deployed files were built there
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: stellar/stellar-cli@f2a7b74175c34585f3b30a1abf42a2d41cbcc390 # v30.0.1
+        with:
+          version: 30.0.1
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - run: |
+          cargo test --locked -p ladder-feed
+          stellar contract build --locked --package ladder-feed --out-dir built
+          sha256sum built/ladder_feed.wasm
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ladder-feed
+          path: built/ladder_feed.wasm
+          if-no-files-found: error
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: ladder-feed
+          path: built
+      - run: npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+        working-directory: packages/sdk
+      - run: node scripts/ladder-testnet.ts built/ladder_feed.wasm
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ladder
+          path: |
+            deployments/testnet-ladder.json
+            built/ladder_feed.wasm
