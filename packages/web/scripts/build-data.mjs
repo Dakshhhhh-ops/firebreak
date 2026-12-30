@@ -437,7 +437,7 @@ function receipts() {
 
 // The shadow watch (#/watch, /api/status): the two records of the frozen rule on real mainnet prices, counts only, no pool names.
 function watchRecord() {
-  const every = json("eval/mainnet-replay/results.json")?.every_day, both = json("eval/forward/result.json");
+  const every = json("eval/mainnet-replay/results.json")?.every_day, both = json("eval/forward/result.json"), second = json("eval/forward-2/rule.json");
   return {
     every: every && {
       from: every.from,
@@ -446,5 +446,6 @@ function watchRecord() {
       refusals: every.rule.refusals.map(({ at, asset, off_pct }) => ({ at, asset, off_pct })),
     },
     both: both && { start_utc: both.start_utc, end_utc: both.end_utc, status: both.status, rounds: both.rounds.possible, live: both.rounds.live, prices: both.prices.live, alarms: both.alarms.length },
+    second: second && { start_utc: second.start_utc },
   };
 }
