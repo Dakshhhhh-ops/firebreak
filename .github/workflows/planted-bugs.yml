@@ -62,7 +62,7 @@ jobs:
           get https://github.com/sourcefrog/cargo-mutants/releases/download/v27.1.0/cargo-mutants-x86_64-unknown-linux-gnu.tar.gz dfe6dc37d0342c891d2829b5a695aa57c2d0edecef7e7d0399a30cc6e206411e
           get https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-0.9.154/cargo-nextest-0.9.154-x86_64-unknown-linux-gnu.tar.gz 4168dffaa1d41dd9490c7027e4f59fe654d0a139cebcc96bf418d42c7c4b0e31
           cargo mutants --version && cargo nextest --version
-      # Exit code 2: a mistake was missed. 3: the tests hung with one. Both are results. Anything else means that the run broke.
+      # Exit code 2: a mistake was missed. 3: the tests hung with one. Both are results, and the gate at the end judges a miss. Anything else means that the run broke.
       - name: Plant them
         env:
           CASES: ${{ matrix.cases }}
@@ -81,6 +81,9 @@ jobs:
           node scripts/planted-bugs/count.ts part ${{ matrix.target }} ${{ matrix.part }} "$RUNNER_TEMP/mutants.out" > part.jsonl
           grep -c '"noticed"' part.jsonl | sed 's/$/ noticed/' >> "$GITHUB_STEP_SUMMARY"
           grep -E '"(missed|hung)"' part.jsonl >> "$GITHUB_STEP_SUMMARY" || true
+          # Missed mistakes in code that this build doesn't compile, and those in eval/planted-bugs/known-survivors.txt, pass. Any other fails the part.
+          gate=0; node scripts/planted-bugs/count.ts gate part.jsonl > gate.txt 2>&1 || gate=$? # no pipe: this shell has no pipefail
+          cat gate.txt; cat gate.txt >> "$GITHUB_STEP_SUMMARY"; exit $gate
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:

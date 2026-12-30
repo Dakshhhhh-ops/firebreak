@@ -1,0 +1,3 @@
+# Mistakes that every test lets pass, known and explained. The planted-bugs workflow fails on any other missed one
+# in code that its build compiles (`node scripts/planted-bugs/count.ts gate`). One a line: <target> <mistake> # <reason>
+door-worst-price contracts/firebreak-door/src/lib.rs:624:28: replace > with >= in covered # same answers: differs only for an amount of 0, and 0 times any price is 0 (proof: same-door-worst-price in runs.json)

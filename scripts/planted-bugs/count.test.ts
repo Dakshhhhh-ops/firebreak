@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { manifest, onlyComments } from './count.ts';
+import { known, leftOut, manifest, onlyComments, split, survivors } from './count.ts';
 
 const at = (path: string) => readFileSync(new URL(`../../contracts/firebreak-door/${path}`, import.meta.url), 'utf8').replaceAll('\r\n', '\n');
 
@@ -22,4 +22,21 @@ test('only the default build may change in Cargo.toml', () => {
   assert.equal(change(/^default = .*\n/m, ''), true);
   assert.equal(change(/^soroban-sdk = .*$/m, 'soroban-sdk = "1"'), false);
   assert.equal(change(/^proptest = .*\n/m, ''), false);
+});
+
+test('a build without a feature leaves out all of a function that only that feature has', () => {
+  const src = 'fn a() {}\n#[cfg(feature = "x")]\nfn b(\n    e: u32,\n) -> Result<(), Why> {\n    Ok(())\n}\nfn c() {}\n';
+  assert.deepEqual([...leftOut(src, [])], [2, 3, 4, 5, 6, 7]); // the comma in `Result<(), Why>` once ended it at line 5
+  assert.deepEqual([...leftOut(src, ['x'])], []);
+});
+
+test('the gate passes known survivors, code that the build leaves out and proof runs, and nothing else', () => {
+  const run = (target: string, mistake: string) => `${JSON.stringify({ target })}\n${JSON.stringify({ mistake, fate: 'missed' })}`;
+  const strict = 'contracts/firebreak-door/src/lib.rs:557:5: replace all_refs_agree -> Result<(), Why> with Ok(())';
+  const list = known(readFileSync(new URL('../../eval/planted-bugs/known-survivors.txt', import.meta.url), 'utf8').replaceAll('\r\n', '\n'));
+  assert.deepEqual(survivors(run('door-worst-price', strict), list), [`door-worst-price ${strict}`]);
+  assert.deepEqual(survivors(run('door', strict), list), []); // not in the build without worst-price
+  assert.deepEqual(survivors(run('same-door-worst-price', strict), list), []);
+  assert.deepEqual(survivors(run('door-worst-price', 'contracts/firebreak-door/src/lib.rs:624:28: replace > with >= in covered'), list), []);
+  assert.deepEqual(split(strict), ['contracts/firebreak-door/src/lib.rs:557', 'all_refs_agree', 'replace all_refs_agree -> Result<(), Why> with Ok(())']);
 });

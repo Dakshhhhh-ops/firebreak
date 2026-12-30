@@ -1,0 +1,73 @@
+# Every mistake that no test noticed in planted-bugs run 52715820198 (main e79f5aff), one a line:
+# target, file:line, function, change, and whether that build compiles the line. Made by:
+#   gh run download 52715820198 -R Dakshhhhh-ops/firebreak -D <dir> && node scripts/planted-bugs/count.ts missed <dir>
+door	contracts/firebreak-door/src/lib.rs:386	-	replace Door::set_require_all_refs with ()	not in this build
+door	contracts/firebreak-door/src/lib.rs:391	-	replace Door::require_all_refs -> bool with true	not in this build
+door	contracts/firebreak-door/src/lib.rs:391	-	replace Door::require_all_refs -> bool with false	not in this build
+door	contracts/firebreak-door/src/lib.rs:491	judge	replace && with ||	not in this build
+door	contracts/firebreak-door/src/lib.rs:525	confirmed	replace confirmed -> bool with true	not in this build
+door	contracts/firebreak-door/src/lib.rs:525	confirmed	replace confirmed -> bool with false	not in this build
+door	contracts/firebreak-door/src/lib.rs:543	confirmed	replace && with ||	not in this build
+door	contracts/firebreak-door/src/lib.rs:543	confirmed	delete !	not in this build
+door	contracts/firebreak-door/src/lib.rs:557	all_refs_agree	replace all_refs_agree -> Result<(), Why> with Ok(())	not in this build
+door	contracts/firebreak-door/src/lib.rs:568	all_refs_agree	replace < with ==	not in this build
+door	contracts/firebreak-door/src/lib.rs:568	all_refs_agree	replace < with >	not in this build
+door	contracts/firebreak-door/src/lib.rs:568	all_refs_agree	replace < with <=	not in this build
+door	contracts/firebreak-door/src/lib.rs:572	all_refs_agree	replace match guard gap <= max_bps with true	not in this build
+door	contracts/firebreak-door/src/lib.rs:572	all_refs_agree	replace match guard gap <= max_bps with false	not in this build
+door	contracts/firebreak-door/src/lib.rs:572	all_refs_agree	replace <= with >	not in this build
+door	contracts/firebreak-door/src/lib.rs:581	price_range	replace price_range -> Option<(i128, i128)> with None	not in this build
+door	contracts/firebreak-door/src/lib.rs:581	price_range	replace price_range -> Option<(i128, i128)> with Some((0, 0))	not in this build
+door	contracts/firebreak-door/src/lib.rs:581	price_range	replace price_range -> Option<(i128, i128)> with Some((0, 1))	not in this build
+door	contracts/firebreak-door/src/lib.rs:581	price_range	replace price_range -> Option<(i128, i128)> with Some((0, -1))	not in this build
+door	contracts/firebreak-door/src/lib.rs:581	price_range	replace price_range -> Option<(i128, i128)> with Some((1, 0))	not in this build
+door	contracts/firebreak-door/src/lib.rs:581	price_range	replace price_range -> Option<(i128, i128)> with Some((1, 1))	not in this build
+door	contracts/firebreak-door/src/lib.rs:581	price_range	replace price_range -> Option<(i128, i128)> with Some((1, -1))	not in this build
+door	contracts/firebreak-door/src/lib.rs:581	price_range	replace price_range -> Option<(i128, i128)> with Some((-1, 0))	not in this build
+door	contracts/firebreak-door/src/lib.rs:581	price_range	replace price_range -> Option<(i128, i128)> with Some((-1, 1))	not in this build
+door	contracts/firebreak-door/src/lib.rs:581	price_range	replace price_range -> Option<(i128, i128)> with Some((-1, -1))	not in this build
+door	contracts/firebreak-door/src/lib.rs:584	price_range	replace + with -	not in this build
+door	contracts/firebreak-door/src/lib.rs:584	price_range	replace + with *	not in this build
+door	contracts/firebreak-door/src/lib.rs:588	price_range	replace > with ==	not in this build
+door	contracts/firebreak-door/src/lib.rs:588	price_range	replace > with <	not in this build
+door	contracts/firebreak-door/src/lib.rs:588	price_range	replace > with >=	not in this build
+door	contracts/firebreak-door/src/lib.rs:592	price_range	replace > with ==	not in this build
+door	contracts/firebreak-door/src/lib.rs:592	price_range	replace > with <	not in this build
+door	contracts/firebreak-door/src/lib.rs:592	price_range	replace > with >=	not in this build
+door	contracts/firebreak-door/src/lib.rs:606	covered	replace covered -> bool with true	not in this build
+door	contracts/firebreak-door/src/lib.rs:606	covered	replace covered -> bool with false	not in this build
+door	contracts/firebreak-door/src/lib.rs:614	covered	replace && with ||	not in this build
+door	contracts/firebreak-door/src/lib.rs:614	covered	replace == with !=	not in this build
+door	contracts/firebreak-door/src/lib.rs:614	covered	replace == with !=	not in this build
+door	contracts/firebreak-door/src/lib.rs:618	covered	replace / with %	not in this build
+door	contracts/firebreak-door/src/lib.rs:618	covered	replace / with *	not in this build
+door	contracts/firebreak-door/src/lib.rs:618	covered	replace * with +	not in this build
+door	contracts/firebreak-door/src/lib.rs:618	covered	replace * with /	not in this build
+door	contracts/firebreak-door/src/lib.rs:618	covered	replace / with %	not in this build
+door	contracts/firebreak-door/src/lib.rs:618	covered	replace / with *	not in this build
+door	contracts/firebreak-door/src/lib.rs:618	covered	replace * with +	not in this build
+door	contracts/firebreak-door/src/lib.rs:618	covered	replace * with /	not in this build
+door	contracts/firebreak-door/src/lib.rs:619	covered	replace > with ==	not in this build
+door	contracts/firebreak-door/src/lib.rs:619	covered	replace > with <	not in this build
+door	contracts/firebreak-door/src/lib.rs:619	covered	replace > with >=	not in this build
+door	contracts/firebreak-door/src/lib.rs:621	covered	replace -= with +=	not in this build
+door	contracts/firebreak-door/src/lib.rs:621	covered	replace -= with /=	not in this build
+door	contracts/firebreak-door/src/lib.rs:624	covered	replace > with ==	not in this build
+door	contracts/firebreak-door/src/lib.rs:624	covered	replace > with <	not in this build
+door	contracts/firebreak-door/src/lib.rs:624	covered	replace > with >=	not in this build
+door	contracts/firebreak-door/src/lib.rs:627	covered	replace - with +	not in this build
+door	contracts/firebreak-door/src/lib.rs:627	covered	replace - with /	not in this build
+door	contracts/firebreak-door/src/lib.rs:627	covered	replace - with +	not in this build
+door	contracts/firebreak-door/src/lib.rs:627	covered	replace - with /	not in this build
+door	contracts/firebreak-door/src/lib.rs:631	covered	replace >= with <	not in this build
+door	contracts/firebreak-door/src/lib.rs:660	forward	replace && with ||	not in this build
+door	contracts/firebreak-door/src/lib.rs:657	forward	replace && with ||	not in this build
+door	contracts/firebreak-door/src/lib.rs:662	forward	replace || with &&	not in this build
+door	contracts/firebreak-door/src/lib.rs:677	forward	replace match guard fills_only && confirmed(e, &c.address, &asset) with true	not in this build
+door	contracts/firebreak-door/src/lib.rs:677	forward	replace match guard fills_only && confirmed(e, &c.address, &asset) with false	not in this build
+door	contracts/firebreak-door/src/lib.rs:677	forward	replace && with ||	not in this build
+door	contracts/firebreak-door/src/lib.rs:735	forward	replace && with ||	not in this build
+door	contracts/firebreak-door/src/lib.rs:734	forward	replace != with ==	not in this build
+door	contracts/firebreak-door/src/lib.rs:735	forward	delete !	not in this build
+door-worst-price	contracts/firebreak-door/src/lib.rs:624	covered	replace > with >=	in this build
+same-door-worst-price	contracts/firebreak-door/src/lib.rs:624	covered	replace > with >=	proof run, meant to miss

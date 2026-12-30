@@ -5,6 +5,10 @@
 //   node scripts/planted-bugs/count.ts parts                       the list of jobs
 //   node scripts/planted-bugs/count.ts part <target> <number> <mutants.out>   one part of a contract, a line for each mistake
 //   node scripts/planted-bugs/count.ts js <package> <report>       the same from Stryker's report
+//   node scripts/planted-bugs/count.ts gate <part.jsonl>           fails on a missed mistake that the build has and known-survivors.txt doesn't name
+// For a run, after `gh run download <id> -D <dir>`:
+//   node scripts/planted-bugs/count.ts run <dir>                   what became of the mistakes, for each part and in all
+//   node scripts/planted-bugs/count.ts missed <dir>                every missed one: target, file:line, function, change, and whether the build has it
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -112,11 +116,13 @@ export function leftOut(source: string, features: string[]): Set<number> {
   for (const m of source.matchAll(/#\[cfg\((not\()?feature = "([\w-]+)"\)?\)\]/g)) {
     if (code[m.index] !== '#' || features.includes(m[2]) === !m[1]) continue;
     let at = m.index + m[0].length, depth = 0;
+    // A comma ends a list element, never an item or a statement: `fn f() -> Result<(), Why>` has one outside any bracket.
+    const item = /^\s*(?:#\[[^\]]*\]\s*)*(?:pub(?:\([^)]*\))?\s+)?(?:fn|struct|enum|impl|mod|trait|const|static|use|type|let)\b/.test(code.slice(at));
     for (; at < code.length; at++) {
       if ('([{'.includes(code[at])) depth++;
       if (')]}'.includes(code[at])) depth--;
       // The end of what the attribute stands on: a line of code, a block, or the last thing in a list.
-      if (depth < 0 || (depth === 0 && (code[at] === ';' || code[at] === ',' || (code[at] === '}' && !/^\s*(else|\.|\?|;|\))/.test(code.slice(at + 1)))))) break;
+      if (depth < 0 || (depth === 0 && (code[at] === ';' || (code[at] === ',' && !item) || (code[at] === '}' && !/^\s*(else|\.|\?|;|\))/.test(code.slice(at + 1)))))) break;
     }
     for (let l = line(m.index); l <= line(at); l++) out.add(l);
   }
@@ -212,6 +218,30 @@ function tables(targets: ReturnType<typeof addUp>['targets']): string {
   return `${table(['door-worst-price', 'door', 'switch', 'core', 'policy', 'guardian'])}\n${table(['js-sdk', 'js-adapter', 'js-web'])}${same.length ? `\nThe changes counted as "same", with the reason and the proof:\n\n${same.join('')}` : ''}`;
 }
 
+// ---- one run, and the gate
+
+/** Mistakes that every test is known to let pass, one a line: `<target> <mistake> # <reason>`. */
+export const known = (text: string) => new Set(text.split('\n').filter((l) => l.trim() && !l.startsWith('#')).map((l) => l.replace(/ # .*$/, '').trim()));
+/** A missed mistake fails the gate if this build has its code and the list doesn't name it. A `same-` run is meant to miss: that is its proof. */
+export const survivors = (text: string, list: Set<string>) => {
+  const [head, ...lines] = text.trim().split('\n').map((l) => JSON.parse(l)) as [Head, ...Line[]];
+  if (head.target.startsWith('same-')) return [];
+  return lines.filter((l) => l.fate === 'missed' && built(head.target, l.mistake) && !list.has(`${head.target} ${l.mistake}`)).map((l) => `${head.target} ${l.mistake}`);
+};
+/** Every part.jsonl of a downloaded run, by part name. */
+function downloaded(dir: string): [string, Head, Line[]][] {
+  return (readdirSync(dir, { recursive: true }) as string[]).filter((f) => /(^|[\\/])part\.jsonl$/.test(f)).map((f) => {
+    const [head, ...lines] = readFileSync(join(dir, f), 'utf8').trim().split('\n').map((l) => JSON.parse(l)) as [Head, ...Line[]];
+    return [`${head.target}-${head.part}`, head, lines] as [string, Head, Line[]];
+  }).sort(([a], [b]) => a.localeCompare(b, 'en', { numeric: true }));
+}
+/** `file:line`, the function and the change, from a cargo-mutants name. */
+export function split(mistake: string): [string, string, string] {
+  const [, file, line, change] = mistake.match(/^(.*?):(\d+):\d+: (.*)$/) ?? [, mistake, '?', ''];
+  const fn = change.match(/ in (\w+)$/)?.[1] ?? change.match(/^replace (\w+) -> /)?.[1] ?? '-';
+  return [`${file}:${line}`, fn, change.replace(/ in \w+$/, '')];
+}
+
 if (import.meta.main) {
   const [command, ...args] = process.argv.slice(2);
   if (command === 'parts') {
@@ -276,7 +306,29 @@ if (import.meta.main) {
     console.log(tables(targets));
     for (const w of wrong) console.error(`WRONG: ${w}`);
     if (wrong.length) process.exit(1);
+  } else if (command === 'gate') {
+    const list = known(readFileSync(join(folder, 'known-survivors.txt'), 'utf8').replaceAll('\r\n', '\n'));
+    const bad = survivors(readFileSync(args[0], 'utf8'), list);
+    for (const b of bad) console.error(`NEW SURVIVOR: ${b}`);
+    if (bad.length) { console.error('Kill it with a test, or name it with its reason in eval/planted-bugs/known-survivors.txt.'); process.exit(1); }
+    console.log('no new survivors');
+  } else if (command === 'run') {
+    const keys = ['noticed', 'missed', 'did not compile', 'hung'] as const, total = Object.fromEntries(keys.map((k) => [k, 0]));
+    console.log(`part | planted | ${keys.join(' | ')} | missed, not in this build`);
+    let out = 0;
+    for (const [name, head, lines] of downloaded(args[0])) {
+      const n = Object.fromEntries(keys.map((k) => [k, lines.filter((l) => l.fate === k).length]));
+      const away = lines.filter((l) => l.fate === 'missed' && !built(head.target, l.mistake)).length;
+      keys.forEach((k) => (total[k] += n[k])); out += away;
+      console.log(`${name} | ${head.planted} | ${keys.map((k) => n[k]).join(' | ')} | ${away}`);
+    }
+    console.log(`all | ${keys.reduce((a, k) => a + total[k], 0)} | ${keys.map((k) => total[k]).join(' | ')} | ${out}`);
+  } else if (command === 'missed') {
+    for (const [, head, lines] of downloaded(args[0])) for (const l of lines.filter((x) => x.fate === 'missed')) {
+      const why = head.target.startsWith('same-') ? 'proof run, meant to miss' : built(head.target, l.mistake) ? 'in this build' : 'not in this build';
+      console.log([head.target, ...split(l.mistake), why].join('\t'));
+    }
   } else {
-    throw new Error('table, check, parts, part or js');
+    throw new Error('table, check, parts, part, js, gate, run or missed');
   }
 }
