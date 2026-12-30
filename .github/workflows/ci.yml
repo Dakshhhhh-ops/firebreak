@@ -43,7 +43,7 @@ jobs:
       - name: The hourly ceiling's own code, 100,000 cases
         run: time PROPTEST_CASES=100000 cargo test --locked -p firebreak-door props::the_ceiling
       - name: Loans, repayments and exits through a whole pool, 3,000 cases each
-        run: time PROPTEST_CASES=3000 cargo test --locked -p firebreak-door props::a_loan props::repaying -- --nocapture
+        run: time PROPTEST_CASES=3000 cargo test --locked -p firebreak-door -- props::a_loan props::repaying --nocapture
   js:
     runs-on: ubuntu-latest
     steps:
