@@ -10,8 +10,13 @@ permissions:
   contents: read
 jobs:
   kani:
+    name: ${{ matrix.proof }}
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        proof: [the_range_sat, the_range_cvc5, the_range_bw, covered_any_cvc5, covered_any_bw, covered_fixed_cvc5, covered_fixed_bw, the_door_is_closed]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -33,4 +38,4 @@ jobs:
         with:
           kani-version: 0.69.0
           command: bash crates/firebreak-proofs/prove.sh
-          args: the_range_is covered_at_the_worst two_clock_hours sixty_minutes the_door_is_closed
+          args: ${{ matrix.proof }}
