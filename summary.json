@@ -1,7 +1,17 @@
 {
- "runs": 43,
- "passed": 40,
+ "runs": 44,
+ "passed": 41,
  "newest": [
+  {
+   "at": "2026-12-30T07:54:51.365Z",
+   "ok": true,
+   "why": "The pool without a lock paid you $98.57. The pool with our lock refused. Both paid the honest 5 XLM.",
+   "seconds": 31,
+   "open": "ef2ac6c3cf4d500e81d98210fee06a2452f4d26963764510206b2ec2a2641ed7",
+   "locked": "6f0376ffcff3b2ff714b85d12b7a7bd4b4e1610d4ccd8ae966197c2fe46cf7ba",
+   "site": "index-BKk35G_l.js",
+   "job": "https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52706853663"
+  },
   {
    "at": "2026-12-30T07:25:44.305Z",
    "ok": true,
@@ -21,27 +31,17 @@
    "locked": "a37eeb378c78979bb241319e97736793a800ee64527c733bf74d2aaf7127f5a1",
    "site": "index-Ve0LDqQi.js",
    "job": "https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52702470278"
-  },
-  {
-   "at": "2026-12-30T06:25:32.932Z",
-   "ok": true,
-   "why": "The pool without a lock paid you $98.57. The pool with our lock refused. Both paid the honest 5 XLM.",
-   "seconds": 29.5,
-   "open": "b8bdc4346ed7245d637cbaac9d1735830c71afb4ff7839322cbf0af1eede389d",
-   "locked": "04218284665d94ed4abc3b64abb62a7009e36af5bf27b530e772fe2536386e75",
-   "site": "index-CqtIL7m-.js",
-   "job": "https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52694418567"
   }
  ],
  "last_passed": {
-  "at": "2026-12-30T07:25:44.305Z",
+  "at": "2026-12-30T07:54:51.365Z",
   "ok": true,
   "why": "The pool without a lock paid you $98.57. The pool with our lock refused. Both paid the honest 5 XLM.",
-  "seconds": 27.9,
-  "open": "1e45c241d56d7d3e37c64e8d353059b890a08c1c36d8333da3c15d84095e2c17",
-  "locked": "e8ea5daf72dca3bfecdb347abeaf81e67aa8c38ee391dbc2670b096747435bc5",
-  "site": "index-Ve0LDqQi.js",
-  "job": "https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52702788323"
+  "seconds": 31,
+  "open": "ef2ac6c3cf4d500e81d98210fee06a2452f4d26963764510206b2ec2a2641ed7",
+  "locked": "6f0376ffcff3b2ff714b85d12b7a7bd4b4e1610d4ccd8ae966197c2fe46cf7ba",
+  "site": "index-BKk35G_l.js",
+  "job": "https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52706853663"
  },
  "last_fault": null
 }
