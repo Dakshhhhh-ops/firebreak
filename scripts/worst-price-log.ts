@@ -494,7 +494,7 @@ async function main(): Promise<void> {
   if (!s) return console.log('no round in the log yet');
   if (o.json) writeFileSync(o.json, JSON.stringify(s, null, 1) + '\n');
   if (o.md) writeFileSync(o.md, page(s));
-  if (o.svg) writeFileSync(o.svg, badge('Attacks paid when all prices lie', `${n(s.attacks.new.paid)} of ${n(s.attacks.new.attempts)} paid`));
+  if (o.svg) writeFileSync(o.svg, badge('Attacks paid when all prices suddenly lie', `${n(s.attacks.new.paid)} of ${n(s.attacks.new.attempts)} paid`));
   console.log(page(s));
 }
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();

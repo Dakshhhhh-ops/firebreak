@@ -22,8 +22,8 @@
 
 | Criterion | Where to look |
 |---|---|
-| Working product (thirty) | [Rob the test pool](https://firebreak-stellar.vercel.app/#/rob) · `node eval/mainnet-replay/replay.ts` · ["Check all"](https://firebreak-stellar.vercel.app/#/proof) · [v3 on a copy of mainnet state, read-only](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52515280334) |
-| Innovation (twenty-five) | [The lock's code](contracts/firebreak-door/src/lib.rs#L635-L708) · [The same false price, N times](#the-same-false-price-stored-n-times) · [Kani proofs](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52714086199) · ["Fake the price"](https://firebreak-stellar.vercel.app/#/copy) |
+| Working product (thirty) | [Rob the test pool](https://firebreak-stellar.vercel.app/#/rob) · `node eval/mainnet-replay/replay.ts` · ["Check all"](https://firebreak-stellar.vercel.app/#/proof) · [v3 on a copy of mainnet state, read-only](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52800406920) |
+| Innovation (twenty-five) | [The lock's code](contracts/firebreak-door/src/lib.rs#L635-L708) · [The same false price, N times](#the-same-false-price-stored-n-times) · [Kani proofs](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52759278626) · ["Fake the price"](https://firebreak-stellar.vercel.app/#/copy) |
 | Market fit (twenty-five) | [Market fit](docs/JUDGE-MORE.md#market-fit) · [Pool deposits](packages/census/dollars/dollars-2026-12-29.json) · [For a pool's owner](docs/ADOPT.md) · [Add it to your protocol](docs/INTEGRATE.md) · [Test your plan](https://firebreak-stellar.vercel.app/#/plan) |
 | Code quality (twenty) | [Planted bugs](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52715820198) · [Coverage](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52706071710) · [Byte-for-byte rebuild](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52482353253) · [CLAIMS.md](CLAIMS.md) · `node scripts/proof-table.ts --check` |
 
