@@ -1,0 +1,92 @@
+{
+  "network": "testnet",
+  "note": "Rent paid with extendFootprintTtl (extend_to 1500000 ledgers) by node scripts/ttl.ts --extend, from friendbot accounts made for the run. Dates are estimates at about 5 s a ledger, in IST.",
+  "before": {
+    "ledger": 6517246,
+    "entries": 3943,
+    "earliest": {
+      "name": "testnet token_usd",
+      "kind": "data",
+      "live_until": 6530300,
+      "about": "2026-12-31"
+    },
+    "ending_before_15_jan": 6
+  },
+  "after": {
+    "ledger": 6517289,
+    "entries": 3943,
+    "earliest": {
+      "name": "testnet-any-app collateral",
+      "kind": "instance",
+      "live_until": 8017113,
+      "about": "2027-03-27"
+    },
+    "ending_before_15_jan": 0
+  },
+  "payers": [
+    "GBNKQ6XMUQMFWJR563PDS4CPV7YF7A24DISHJIOEMJ43SBPZ5AQT7G3Q"
+  ],
+  "transactions": [
+    {
+      "hash": "ca16cace3e1ce8cca54874143ee5fb503f19e25f8e1992187b8bda73224c8ad6",
+      "ledger": 6517278,
+      "entries": 25
+    },
+    {
+      "hash": "e0f3fa98a2273cec12464cd647554e9628c34e9f9f216db409e4691d2e4c1a69",
+      "ledger": 6517279,
+      "entries": 25
+    },
+    {
+      "hash": "5223df4330b721c4990db1500e60ebb7a35d3ed3c8a067d44449ae937881c5a9",
+      "ledger": 6517280,
+      "entries": 25
+    },
+    {
+      "hash": "4a383ec05b6bbac476ad3e5ed52ae4814ab5b535e845bd7bf4d80e662a8f95b6",
+      "ledger": 6517281,
+      "entries": 25
+    },
+    {
+      "hash": "18e047231a38537ec25d153e5d2fa86d69490cad95c11551f3c95123eecee027",
+      "ledger": 6517282,
+      "entries": 25
+    },
+    {
+      "hash": "27fe289dbc05379003e2e075306e5d231b4fc339199419bf3acbdc16acaf7bfe",
+      "ledger": 6517283,
+      "entries": 25
+    },
+    {
+      "hash": "e78b52a901c2b4c32afab047d7f3ae89ff9983c69eda074ca42089b2dee02706",
+      "ledger": 6517284,
+      "entries": 25
+    },
+    {
+      "hash": "062a2fdb03e5579cf8caee0a3e19d68559a40172ee99befa9dd4e674da052cb5",
+      "ledger": 6517285,
+      "entries": 25
+    },
+    {
+      "hash": "2cc4e747ebd4264168a8fdce42319f30d2977038de4828341c51898ce23a08f8",
+      "ledger": 6517286,
+      "entries": 25
+    },
+    {
+      "hash": "a9cd200b7b1b20288307dd3c756c787ff63990a963636370142d1c753f69062b",
+      "ledger": 6517287,
+      "entries": 25
+    },
+    {
+      "hash": "3091621bcc4edb44b470841eabf32aef56cedf48b440a9303855694d2dbd17bf",
+      "ledger": 6517288,
+      "entries": 25
+    },
+    {
+      "hash": "01b0bf9729a1ec54c61566c90910cf5de7a12eb83f6968ef2115704974597f36",
+      "ledger": 6517289,
+      "entries": 18
+    }
+  ],
+  "extended": 293
+}
