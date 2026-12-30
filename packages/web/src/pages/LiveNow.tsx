@@ -1,6 +1,6 @@
 // The start page's live panel, one scroll down: what lock v3 would say now about XLM, USDC and EURC on real mainnet prices.
 // The answers of /api/price, which are those of `npx firebreak-check <asset>`, so the two can't disagree. Read-only, nothing signed.
-import { type FormEvent, type ReactNode, useEffect, useState } from "react";
+import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import type { Answer } from "../lib/price";
 import type { PriceAnswer } from "../lib/price-answer";
 import type { Network } from "../api/verdict";
@@ -181,7 +181,7 @@ export function CheckAnyPoolPanel({ got, form }: { got: Pool; form?: ReactNode }
       {form}
       <div role="status" aria-live="polite">
         {got.kind === "loading" && <p className="loading">Reading mainnet…</p>}
-        {got.kind === "error" && <p>{got.message}</p>}
+        {got.kind === "error" && <p id="any-pool-error">{got.message}</p>}
         {got.kind === "done" &&
           (got.assets.length ? (
             <Table label="What lock v3 would say about this pool now" stack>
@@ -228,11 +228,16 @@ export function CheckAnyPoolPanel({ got, form }: { got: Pool; form?: ReactNode }
 export function CheckAnyPool() {
   const [text, setText] = useState(""),
     [network, setNetwork] = useState<Network>("mainnet"),
-    [got, setGot] = useState<Pool>({ kind: "idle" });
+    [got, setGot] = useState<Pool>({ kind: "idle" }),
+    field = useRef<HTMLInputElement>(null);
+  const bad = got.kind === "error" && got.message === POOL_ERRORS.bad_address;
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const id = text.trim().toUpperCase();
-    if (!/^C[A-Z2-7]{55}$/.test(id)) return setGot({ kind: "error", message: POOL_ERRORS.bad_address });
+    if (!/^C[A-Z2-7]{55}$/.test(id)) {
+      field.current?.focus(); // noValidate: the page, not the browser, says what's wrong
+      return setGot({ kind: "error", message: POOL_ERRORS.bad_address });
+    }
     setGot({ kind: "loading" });
     fetch(`/api/verdict?pool=${id}&network=${network}`, { signal: AbortSignal.timeout(15_000) })
       .then(async (r) => ({ status: r.status, body: (await r.json()) as Record<string, any> }))
@@ -258,6 +263,9 @@ export function CheckAnyPool() {
       <label htmlFor="any-pool">A Blend pool's contract ID</label>
       <input
         id="any-pool"
+        ref={field}
+        aria-invalid={bad || undefined}
+        aria-describedby={bad ? "any-pool-error" : undefined}
         className="mono"
         value={text}
         onChange={(e) => setText(e.target.value)}
