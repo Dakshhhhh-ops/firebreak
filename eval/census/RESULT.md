@@ -1,8 +1,10 @@
 # How Blend's pools get their prices: counts only
 
-Written by `node eval/census/run.ts` on real mainnet data, read-only, at **ledger 66262511** (2026-12-30 04:14 UTC). Every number is from one getLedgerEntries answer of 185 entries. We name no pool, token or contract here.
+Written by `node eval/census/run.ts` on real mainnet data, read-only, at **ledger 66262701** (2026-12-30 04:30 UTC). Every number is from one getLedgerEntries answer of 185 entries. We name no pool, token or contract here.
 
 **11 pools** from Blend's pool factories (of 20 candidates), with **41 collateral assets**. 0 of the pools have none.
+
+**Why [the mainnet dry run](../../docs/MAINNET-DRYRUN.md) names other numbers:** it asks the 14 opened pools that lend or hold deposits (the 2 that lend today and 12 others). 7 of them come from Blend's own pool factories and are counted here. The other 7 run forks of Blend's code, whose pools come from factories of their own, so they are not counted here. Of the 11 here, 4 are still in Setup: never opened, so no deposits and not in the dry run.
 
 | Price setup of a collateral asset | Collateral assets | Pools with at least one |
 |---|---|---|
