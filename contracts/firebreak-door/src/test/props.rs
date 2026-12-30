@@ -330,7 +330,7 @@ fn the_largest_generated_request_fits_one_transaction() {
     t.rounds(reference::min_history() as u32 + 70, ONE, ONE);
     let (usdc, ustry, xlm) = (&t.w.usdc, &t.w.ustry, &t.w.xlm);
     let mut most = 0i64;
-    let calls: [(&Account, std::vec::Vec<(u32, &Address, i128)>); 3] = [
+    let calls = [
         (
             &t.user,
             std::vec![
