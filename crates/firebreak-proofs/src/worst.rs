@@ -21,10 +21,13 @@ impl<T: Copy, const M: usize> Vec<T, M> {
     }
 }
 
-impl<const M: usize> Vec<i128, M> {
-    /// The feed's rounds, as Soroban reads them from a list.
+/// The feed's answer: a view of its rounds, so the proof copies no long arrays around.
+struct Rounds<'a>(&'a [i128; ROUNDS], usize);
+
+impl Rounds<'_> {
+    /// The rounds, as Soroban reads them from a list.
     fn try_iter(&self) -> impl Iterator<Item = Result<PriceData, ()>> + '_ {
-        self.iter().map(|price| Ok(PriceData { price }))
+        (0..self.1.min(ROUNDS)).map(|i| Ok(PriceData { price: self.0[i] }))
     }
 }
 
@@ -159,14 +162,10 @@ impl RoundsClient<'_> {
 
     /// A SEP-40 feed: at most `records` of its rounds, newest first.
     #[allow(clippy::type_complexity)]
-    fn try_prices(
-        &self,
-        _: &Address,
-        records: &u32,
-    ) -> Result<Result<Option<Vec<i128, ROUNDS>>, ()>, ()> {
+    fn try_prices(&self, _: &Address, records: &u32) -> Result<Result<Option<Rounds<'_>>, ()>, ()> {
         self.0.asked.set(*records);
         let n = self.0.held.min(*records as usize);
-        Ok(Ok((n > 0).then_some(Vec(self.0.prices, n))))
+        Ok(Ok((n > 0).then_some(Rounds(&self.0.prices, n))))
     }
 }
 
@@ -216,13 +215,16 @@ macro_rules! harness {
     };
 }
 
-harness!(the_range_sat, range(), 21);
-harness!(the_range_cvc5, range(), 21, cvc5);
-harness!(the_range_bw, range(), 21, bitwuzla);
+harness!(the_range_is_the_lowest_and_highest_price, range(), 21);
 
 fn range() {
     let held = kani::any_where(|n: &usize| *n <= ROUNDS);
     let feed = rounds(held);
+    // `price_range` only compares prices, with each other and with zero. So 0 and 1 to 20 give
+    // every order that 20 real prices and "no price" can come in, and that covers all prices.
+    for p in feed.prices {
+        kani::assume((0..=ROUNDS as i128).contains(&p));
+    }
     let records = kani::any_where(|r: &u32| *r <= 19);
     let policy = engine::Policy {
         feed: Address(1),
@@ -236,16 +238,21 @@ fn range() {
     let range = price_range(&e, &Address(3), &Address(4));
     assert!(feed.asked.get() == records + 1);
     let used = held.min(records as usize + 1);
-    let prices = || (0..used).map(|i| feed.prices[i]);
+    kani::cover!(held == 20 && records == 19 && matches!(range, Some((l, h)) if l < h));
+    assert!(used > 0 || range.is_none());
+    // Any one of the rounds used: so the statement holds for each of them.
+    let j = kani::any_where(|j: &usize| *j < used);
+    let price = feed.prices[j];
     match range {
         Some((low, high)) => {
             assert!(0 < low && low <= high);
-            assert!(prices().all(|p| p <= 0 || (low <= p && p <= high)));
-            assert!(prices().any(|p| p == low) && prices().any(|p| p == high));
+            assert!(price <= 0 || (low <= price && price <= high));
+            // And both are prices of those rounds, so the range is no wider than it must be.
+            let seen = |x| (0..used).any(|i| feed.prices[i] == x);
+            assert!(seen(low) && seen(high));
         }
-        None => assert!(prices().all(|p| p <= 0)),
+        None => assert!(price <= 0),
     }
-    kani::cover!(held == 20 && records == 19 && matches!(range, Some((l, h)) if l < h));
 }
 
 fn any_amounts() -> Map<u32, i128> {
