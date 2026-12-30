@@ -316,12 +316,16 @@ if (import.meta.main) {
     const keys = ['noticed', 'missed', 'did not compile', 'hung'] as const, total = Object.fromEntries(keys.map((k) => [k, 0]));
     console.log(`part | planted | ${keys.join(' | ')} | missed, not in this build`);
     let out = 0;
+    const per = new Map<string, number[]>(); // per build: planted, the four fates, missed not in this build
     for (const [name, head, lines] of downloaded(args[0])) {
       const n = Object.fromEntries(keys.map((k) => [k, lines.filter((l) => l.fate === k).length]));
       const away = lines.filter((l) => l.fate === 'missed' && !built(head.target, l.mistake)).length;
       keys.forEach((k) => (total[k] += n[k])); out += away;
+      const row = [head.planted, ...keys.map((k) => n[k]), away], sum = per.get(head.target) ?? row.map(() => 0);
+      per.set(head.target, sum.map((v, i) => v + row[i]));
       console.log(`${name} | ${head.planted} | ${keys.map((k) => n[k]).join(' | ')} | ${away}`);
     }
+    for (const [target, sum] of per) console.log(`build ${target} | ${sum.join(' | ')}`);
     console.log(`all | ${keys.reduce((a, k) => a + total[k], 0)} | ${keys.map((k) => total[k]).join(' | ')} | ${out}`);
   } else if (command === 'missed') {
     for (const [, head, lines] of downloaded(args[0])) for (const l of lines.filter((x) => x.fate === 'missed')) {
