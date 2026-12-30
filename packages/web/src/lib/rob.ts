@@ -167,7 +167,7 @@ const FAUCET = 10_000,
   SLOW = 8_000;
 /** Gets a new key its fake money. Whoever asks while that is under way waits for the same faucet. */
 const coming = new Map<string, Promise<void>>();
-function money(key: string): Promise<void> {
+export function money(key: string): Promise<void> {
   const get = async () => {
     if (await exists(key)) return;
     // A faucet that never answers may still have made the account, so we look before we ask again.

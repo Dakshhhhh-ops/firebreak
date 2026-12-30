@@ -25,6 +25,7 @@ import { ContractLink, Tx } from "../ui";
 import { Dial, type Told } from "./Dial";
 import { Ladder } from "./Ladder";
 import { Steps } from "./Inside";
+import { JudgeWallet } from "./JudgeWallet";
 import { Robot } from "./Robot";
 import { WallOfThieves } from "./Wall";
 
@@ -330,6 +331,7 @@ export function Rob({ arg = "" }: { arg?: string }) {
           <Scene d={d} lie={lie} run={old.run} />
         </section>
       )}
+      <JudgeWallet />
       {pair && <Five busy={busy} shots={v.shots} />}
       <Robot />
       <Score tries={v.tries} />
