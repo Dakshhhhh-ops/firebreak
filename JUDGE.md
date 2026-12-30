@@ -125,7 +125,7 @@ gh attestation verify deployments/wasm/firebreak_door_v3.wasm --repo Dakshhhhh-o
 
 **Coverage:** the contract tests reach 98.6% of lock v3's lines and 97.7% of its regions, and CI fails under 96.6% ([the run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52706071710); every contract in [CLAIMS.md](CLAIMS.md#the-lock)).
 
-**Proofs** ([kani.yml](.github/workflows/kani.yml), Kani on the lock's checks around the frozen math; bounds in [crates/firebreak-proofs](crates/firebreak-proofs/README.md#the-lock)). All proven in [a run on our branch](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52714086199). On main the covered proof was stopped twice before it finished, likely out of memory, so it runs again there with more swap:
+**Proofs** ([kani.yml](.github/workflows/kani.yml), Kani on the lock's checks around the frozen math; bounds in [crates/firebreak-proofs](crates/firebreak-proofs/README.md#the-lock)). All proven [on main](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52759278626), after two earlier runs there were stopped before the covered proof finished, likely out of memory; this run had more swap:
 
 - `the_range_is_the_lowest_and_highest_price`: the worst prices are the lowest and the highest real price of the rounds the policy judges. Not proven: more rounds than a feed returns.
 - `covered_at_the_worst_prices_means_covered_at_any`: covered at the worst prices means covered at every mix of prices inside the ranges. Not proven: more than two assets, and exact products of Blend's amounts and prices, which the proof replaces by their rules (sign, growth).
