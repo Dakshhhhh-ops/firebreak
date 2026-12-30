@@ -4,8 +4,6 @@ name: site-check
 # The start page reads that file and says when the last check was. The timer runs only from main. Test network only, no key and no secret.
 on:
   workflow_dispatch:
-  push:
-    branches: [wave2-w222] # only to try it before the merge; dispatch needs the file on main
   schedule:
     - cron: "22 * * * *" # half an hour away from newcomer.yml, which attacks the same pools
 permissions: {}
