@@ -133,6 +133,116 @@ fn env() -> Env {
     e
 }
 
+/// YieldBlox's pool as the replay builds it: Blend's pool code behind the deployed price
+/// adapter, which reads `feed`, with the settings in `NOTES` and a lender. Returns the
+/// adapter, the pool and the attacker, who holds a billion of each token.
+fn yieldblox<'a>(
+    e: &'a Env,
+    admin: &Address,
+    feed: &Address,
+    [xlm, usdc, ustry, blnd]: [&Address; 4],
+) -> (adapter::Client<'a>, pool::Client<'a>, Address) {
+    let base = adapter::Asset::Stellar(usdc.clone());
+    let oracle_id = e.register(adapter::WASM, (admin.clone(), base, 7u32, 900u64));
+    let oracle = adapter::Client::new(e, &oracle_id);
+    oracle.add_oracle(feed);
+    for (asset, max_dev) in [(ustry, 10u32), (xlm, 0)] {
+        let a = adapter::Asset::Stellar(asset.clone());
+        oracle.add_asset(&a, feed, &a, &max_dev);
+    }
+
+    let backstop = e.register(Backstop, ());
+    let p = pool::Client::new(e, &deploy_pool(e, admin, &oracle_id, &backstop, blnd));
+    p.update_pool(&1_000_000, &6, &50_000_000);
+    let (lender, attacker) = (Address::generate(e), Address::generate(e));
+    for (asset, cfg) in [
+        (
+            xlm,
+            reserve(
+                0,
+                7_500_000,
+                7_500_000,
+                7_000_000,
+                5_000_000,
+                100_000,
+                400_000,
+                3_000_000,
+                10_000_000_000_000_000,
+            ),
+        ),
+        (
+            usdc,
+            reserve(
+                1,
+                9_500_000,
+                9_500_000,
+                9_500_000,
+                8_000_000,
+                300_000,
+                400_000,
+                1_200_000,
+                2_000_000_000_000_000,
+            ),
+        ),
+        (
+            ustry,
+            reserve(
+                2,
+                9_000_000,
+                9_000_000,
+                8_000_000,
+                5_000_000,
+                100_000,
+                200_000,
+                1_000_000,
+                2_500_000_000_000,
+            ),
+        ),
+    ] {
+        p.queue_set_reserve(asset, &cfg);
+        p.set_reserve(asset);
+        for user in [&lender, &attacker] {
+            StellarAssetClient::new(e, asset).mint(user, &(1_000_000_000 * UNIT));
+        }
+    }
+    p.set_status(&3);
+    assert_eq!(p.update_status(), 1);
+    assert!(submit(
+        e,
+        &p,
+        &lender,
+        SUPPLY_COLLATERAL,
+        xlm,
+        100_000_000 * UNIT
+    ));
+    assert!(submit(
+        e,
+        &p,
+        &lender,
+        SUPPLY_COLLATERAL,
+        usdc,
+        2_000_000 * UNIT
+    ));
+    (oracle, p, attacker)
+}
+
+/// One request, as `user`. Whether the pool took it.
+fn submit(
+    e: &Env,
+    p: &pool::Client,
+    user: &Address,
+    kind: u32,
+    asset: &Address,
+    amount: i128,
+) -> bool {
+    let r = Request {
+        address: asset.clone(),
+        amount,
+        request_type: kind,
+    };
+    matches!(p.try_submit(user, user, user, &vec![e, r]), Ok(Ok(_)))
+}
+
 pub fn run_on(rounds: &[firebreak_backfill::Row], trigger_at: Option<u64>) -> Run {
     let e = env();
     let at = |ts: u64, ledger: u32| {
@@ -164,81 +274,10 @@ pub fn run_on(rounds: &[firebreak_backfill::Row], trigger_at: Option<u64>) -> Ru
         .count();
     rounds[..warm].iter().for_each(publish);
 
-    let base = adapter::Asset::Stellar(usdc.clone());
-    let oracle_id = e.register(adapter::WASM, (admin.clone(), base, 7u32, 900u64));
-    let oracle = adapter::Client::new(&e, &oracle_id);
-    oracle.add_oracle(&feed.address);
-    for (asset, max_dev) in [(&ustry, 10u32), (&xlm, 0)] {
-        let a = adapter::Asset::Stellar(asset.clone());
-        oracle.add_asset(&a, &feed.address, &a, &max_dev);
-    }
-
-    let backstop = e.register(Backstop, ());
-    let p = pool::Client::new(&e, &deploy_pool(&e, &admin, &oracle_id, &backstop, &blnd));
-    p.update_pool(&1_000_000, &6, &50_000_000);
-    let (lender, attacker) = (Address::generate(&e), Address::generate(&e));
-    for (asset, cfg) in [
-        (
-            &xlm,
-            reserve(
-                0,
-                7_500_000,
-                7_500_000,
-                7_000_000,
-                5_000_000,
-                100_000,
-                400_000,
-                3_000_000,
-                10_000_000_000_000_000,
-            ),
-        ),
-        (
-            &usdc,
-            reserve(
-                1,
-                9_500_000,
-                9_500_000,
-                9_500_000,
-                8_000_000,
-                300_000,
-                400_000,
-                1_200_000,
-                2_000_000_000_000_000,
-            ),
-        ),
-        (
-            &ustry,
-            reserve(
-                2,
-                9_000_000,
-                9_000_000,
-                8_000_000,
-                5_000_000,
-                100_000,
-                200_000,
-                1_000_000,
-                2_500_000_000_000,
-            ),
-        ),
-    ] {
-        p.queue_set_reserve(asset, &cfg);
-        p.set_reserve(asset);
-        for user in [&lender, &attacker] {
-            StellarAssetClient::new(&e, asset).mint(user, &(1_000_000_000 * UNIT));
-        }
-    }
-    p.set_status(&3);
-    assert_eq!(p.update_status(), 1);
+    let (oracle, p, attacker) = yieldblox(&e, &admin, &feed.address, [&xlm, &usdc, &ustry, &blnd]);
     let submit = |user: &Address, kind: u32, asset: &Address, amount: i128| {
-        let r = Request {
-            address: asset.clone(),
-            amount,
-            request_type: kind,
-        };
-        matches!(p.try_submit(user, user, user, &vec![&e, r]), Ok(Ok(_)))
+        submit(&e, &p, user, kind, asset, amount)
     };
-    assert!(submit(&lender, SUPPLY_COLLATERAL, &xlm, 100_000_000 * UNIT));
-    assert!(submit(&lender, SUPPLY_COLLATERAL, &usdc, 2_000_000 * UNIT));
 
     // Firebreak, wired as docs/handoff/contracts.md says, with the committed thresholds.
     let engine = trigger_at.map(|_| {
@@ -474,5 +513,49 @@ mod test {
             }
             n += 4;
         }
+    }
+
+    /// docs/DOOR-ATTACKS.md, "The same false price, again and again", at the YieldBlox pool's
+    /// own setup, without Firebreak: Blend's pool code and the deployed adapter, as `run` builds
+    /// them. After honest rounds the February lie, a hundred times the price, comes every
+    /// round. After each round, 100 USTRY ask for 1,000 USDC, which only the false price covers.
+    /// The adapter refuses a jump of more than 10% from the price before it, so the second false
+    /// round in a row is the first one it takes.
+    #[test]
+    fn the_same_false_price_n_times_in_a_row_at_the_yieldblox_pool() {
+        use firebreak_fixtures::{ONE, ROUND_SECS};
+        let e = env();
+        let admin = Address::generate(&e);
+        let token = || {
+            e.register_stellar_asset_contract_v2(admin.clone())
+                .address()
+        };
+        let (xlm, usdc, ustry, blnd) = (token(), token(), token(), token());
+        let feed = deploy_feed(&e, 14);
+        let round = |n: u64, price: i128| {
+            let ts = 1_000_000 + n * ROUND_SECS;
+            e.ledger().with_mut(|l| {
+                l.timestamp = ts + 25;
+                l.sequence_number = 1_000 + n as u32 * 60;
+            });
+            feed.set_price(&FeedAsset::Stellar(ustry.clone()), &price, &ts);
+            feed.set_price(&FeedAsset::Stellar(xlm.clone()), &(ONE / 6), &ts);
+        };
+        let honest = 24;
+        (1..=honest).for_each(|n| round(n, ONE));
+        let (_, p, attacker) = yieldblox(&e, &admin, &feed.address, [&xlm, &usdc, &ustry, &blnd]);
+        let ask = |kind, asset: &Address, n: i128| submit(&e, &p, &attacker, kind, asset, n * UNIT);
+        assert!(ask(SUPPLY_COLLATERAL, &ustry, 100));
+        assert!(!ask(BORROW, &usdc, 1_000), "the true price covers it");
+        let paid = (1..=60)
+            .find(|n| {
+                round(honest + n, ONE * 100);
+                ask(BORROW, &usdc, 1_000)
+            })
+            .unwrap();
+        std::println!(
+            "the YieldBlox pool's setup: the same false price paid at round {paid} in a row"
+        );
+        assert_eq!(paid, 2);
     }
 }

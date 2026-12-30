@@ -391,6 +391,42 @@ fn a_climb_of_both_sources_waits_19_rounds_longer() {
     }
 }
 
+/// docs/DOOR-ATTACKS.md, "The same false price, again and again": the slowest way up, a climb
+/// that the jump check never refuses. Both sources lie together, each round as far above the
+/// median of the rounds before it as the policy lets a price go, until every price of the
+/// window is 100 times the true one. Then 100 USTRY, good for a loan of 67, get the 6,750 of
+/// a lie that fills the window. The policy's numbers are read back from the engine.
+#[test]
+fn a_climb_to_100_times_that_the_jump_check_never_refuses() {
+    let t = locked(New);
+    let ustry = &t.w.ustry;
+    for asset in t.assets() {
+        t.set_policy(asset, &t.w.feed.address, false);
+    }
+    let policy = t.engine.policy(&t.pool.address, ustry).unwrap();
+    let bring = [(SUPPLY_COLLATERAL, ustry, 100)];
+    assert_eq!(ask(&t, &t.spare, &bring), DONE);
+    t.rounds(WINDOW, ONE, ONE);
+    let name = FeedAsset::Stellar(ustry.clone());
+    let unit = 10i128.pow(14 - t.w.feed.decimals());
+    let last = |n: u32| -> List<i128> {
+        let rounds = t.w.feed.prices(&name, &n).unwrap();
+        rounds.iter().map(|r| r.price * unit).collect()
+    };
+    let (start, mut rounds) = (t.w.e.ledger().timestamp(), 0);
+    while last(policy.records + 1).iter().any(|p| *p < BAD) {
+        let median = firebreak_core::math::median(&mut last(policy.records)).unwrap();
+        let price = (median * (10_000 + policy.max_dev_bps as i128) / 10_000).min(BAD);
+        t.rounds(1, price, price);
+        assert_eq!(t.engine.check(&t.pool.address, ustry).reason, 0, "{price}");
+        rounds += 1;
+    }
+    let minutes = (t.w.e.ledger().timestamp() - start) / 60;
+    std::println!("a climb to 100 times that the jump check never refuses: {rounds} rounds, {minutes} minutes");
+    assert!(near(most(&t, &t.spare, &t.w.usdc), 6_750));
+    assert!(minutes > 24 * 60);
+}
+
 // ---- 4. what it costs honest people
 
 /// USTRY moves for real, and both sources show it at once. What a newcomer with 1,000
