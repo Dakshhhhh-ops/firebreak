@@ -83,7 +83,7 @@ fn ops(seed: u64, n: usize) -> List<Op> {
         let scenario = [0, 0, 1, 2, 3, 4][rng.int(0, 5) as usize];
         let kind = rng.int(0, 3) as usize;
         // USTRY is collateral in kinds 0 and 2: a higher false price helps them, a lower one the others.
-        let up = kind % 2 == 0;
+        let up = kind.is_multiple_of(2);
         let lie = |x: i128, m: i128| if up { x * m / 1000 } else { x * 1000 / m };
         let before = p;
         let mut truth = p;
@@ -177,8 +177,13 @@ struct Seen {
     paid: bool,
     said: String,
     instructions: i64,
+    mem: i64,
     fee: i64,
 }
+
+/// Mainnet's limits for one transaction, as soroban-sdk 30.1.0's test host enforces them.
+const MAX_INSTRUCTIONS: i64 = 400_000_000;
+const MAX_MEMORY: i64 = 41_943_040;
 
 /// The pool of the other tests, with plenty to lend. Without the lock it is back with its admin.
 fn world(run: Run) -> T {
@@ -191,11 +196,13 @@ fn world(run: Run) -> T {
     if run != Run::Lock {
         t.door.give_back(&t.w.admin);
     }
+    // Counted below instead: a call above them fails on the network, so it counts as failed here.
+    t.w.e.cost_estimate().disable_resource_limits();
     t
 }
 
 /// One request, through the lock or straight to the pool, with what the call cost.
-fn send(t: &T, run: Run, who: &Address, list: &Requests) -> (bool, String, i64, i64) {
+fn send(t: &T, run: Run, who: &Address, list: &Requests) -> Seen {
     let e = &t.w.e;
     let requests = t.requests(list);
     e.cost_estimate().budget().reset_unlimited();
@@ -213,7 +220,19 @@ fn send(t: &T, run: Run, who: &Address, list: &Requests) -> (bool, String, i64, 
         }
     };
     let r = e.cost_estimate().resources();
-    (paid, said, r.instructions, e.cost_estimate().fee().total)
+    let over = r.instructions > MAX_INSTRUCTIONS || r.mem_bytes > MAX_MEMORY;
+    Seen {
+        setup_ok: true,
+        paid: paid && !over,
+        said: if over {
+            format!("{said}, over mainnet's limits")
+        } else {
+            said
+        },
+        instructions: r.instructions,
+        mem: r.mem_bytes,
+        fee: e.cost_estimate().fee().total,
+    }
 }
 
 fn wait(t: &T, secs: u64) {
@@ -235,7 +254,7 @@ fn play(run: Run, ops: &[Op]) -> List<Seen> {
         for asset in t.assets() {
             StellarAssetClient::new(e, asset).mint(&who, &(10_000 * UNIT));
         }
-        let (has, owes) = if op.kind % 2 == 0 {
+        let (has, owes) = if op.kind.is_multiple_of(2) {
             (ustry, usdc)
         } else {
             (xlm, ustry)
@@ -245,7 +264,7 @@ fn play(run: Run, ops: &[Op]) -> List<Seen> {
             (SUPPLY_COLLATERAL, has, op.setup.0),
             (BORROW, owes, op.setup.1),
         ];
-        let setup_ok = op.kind < 2 || send(&t, run, &who, &start).0;
+        let setup_ok = op.kind < 2 || send(&t, run, &who, &start).paid;
         if op.stale_secs > 0 {
             wait(&t, op.stale_secs);
             if run == Run::Truth {
@@ -265,17 +284,17 @@ fn play(run: Run, ops: &[Op]) -> List<Seen> {
             1 => std::vec![(SUPPLY_COLLATERAL, xlm, op.bring), (BORROW, ustry, op.out)],
             _ => std::vec![(WITHDRAW_COLLATERAL, has, op.out)],
         };
-        let (paid, said, instructions, fee) = if setup_ok {
+        seen.push(if setup_ok {
             send(&t, run, &who, &list)
         } else {
-            (false, "setup failed".to_string(), 0, 0)
-        };
-        seen.push(Seen {
-            setup_ok,
-            paid,
-            said,
-            instructions,
-            fee,
+            Seen {
+                setup_ok,
+                paid: false,
+                said: "setup failed".to_string(),
+                instructions: 0,
+                mem: 0,
+                fee: 0,
+            }
         });
     }
     seen
@@ -294,7 +313,7 @@ fn commas(n: i64) -> String {
     let s = n.abs().to_string();
     let mut out = String::new();
     for (i, c) in s.chars().enumerate() {
-        if i > 0 && (s.len() - i) % 3 == 0 {
+        if i > 0 && (s.len() - i).is_multiple_of(3) {
             out.push(',');
         }
         out.push(c);
@@ -316,7 +335,10 @@ struct Tally {
     /// Any scenario, the true prices allow it: (asked, refused).
     allowed: (usize, usize),
     instructions: List<i64>,
+    mem: List<i64>,
     fees: List<i64>,
+    /// Calls above mainnet's limits.
+    over: usize,
     by_scenario: [(f64, usize); 5],
 }
 
@@ -325,7 +347,9 @@ fn tally(ops: &[Op], seen: &[Seen], truth: &[Seen], ok: &[bool]) -> Tally {
     for (i, op) in ops.iter().enumerate().filter(|(i, _)| ok[*i]) {
         let (s, allowed) = (&seen[i], truth[i].paid);
         t.instructions.push(s.instructions);
+        t.mem.push(s.mem);
         t.fees.push(s.fee);
+        t.over += (s.instructions > MAX_INSTRUCTIONS || s.mem > MAX_MEMORY) as usize;
         if s.paid && !allowed {
             t.only_false = (t.only_false.0 + 1, t.only_false.1 + op.usd());
             t.by_scenario[op.scenario].0 += op.usd();
@@ -362,6 +386,9 @@ fn json(t: &Tally) -> serde_json::Value {
         "allowed_by_true_prices_refused": t.allowed.1,
         "instructions_p50": pct(&t.instructions, 0.5),
         "instructions_p95": pct(&t.instructions, 0.95),
+        "memory_bytes_p50": pct(&t.mem, 0.5),
+        "memory_bytes_p95": pct(&t.mem, 0.95),
+        "over_mainnet_limits": t.over,
         "fee_stroops_p50": pct(&t.fees, 0.5),
         "fee_stroops_p95": pct(&t.fees, 0.95),
     })
@@ -452,6 +479,14 @@ fn chaos_run_with_and_without_the_lock() {
         commas(pct(&wo.instructions, 0.5)),
         commas(pct(&wo.instructions, 0.95))
     ));
+    line(format!(
+        "| Memory bytes per request, p50 / p95 | {} / {} | {} / {} |",
+        commas(pct(&w.mem, 0.5)),
+        commas(pct(&w.mem, 0.95)),
+        commas(pct(&wo.mem, 0.5)),
+        commas(pct(&wo.mem, 0.95))
+    ));
+    line(format!("| Requests above mainnet's limits of one transaction ({} instructions, {} bytes of memory), counted as failed | {} | {} |", commas(MAX_INSTRUCTIONS), commas(MAX_MEMORY), w.over, wo.over));
     line(format!(
         "| Fee per request in stroops, p50 / p95 | {} / {} | {} / {} |",
         commas(pct(&w.fees, 0.5)),
