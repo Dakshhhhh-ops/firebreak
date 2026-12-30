@@ -94,12 +94,17 @@ jobs:
       - name: copy of mainnet at ledger 61340351, read-only, nothing sent
         run: |
           df -h /
-          # The pool, its adapter, the feed, the attacker, the backstop, and USDC, XLM and USTRY
+          # The pool, its adapter, its feed, the backstop and USDC, XLM and USTRY; the lock's feeds and second sources
+          # (eval/second-sources/ustry.json, and XLM's in eval/rehearsal/policies.json); and the attacker's account.
           addresses="CCCCIQSDILITHMM7PBSLVDT5MISSY7R26MNZXCX4H7J5JQ5FPIYOGYFS CD74A3C54EKUVEGUC6WNTUPOTHB624WFKXN3IYTFJGX3EHXDXHCYMXXR
-            CALI2BYU2JE6WVRUFYTS6MSBNEHGJ35P4AVCZYF3B6QOE3QKOB2PLE6M GBO7VUL2TOKPWFAWKATIW7K3QYA7WQ63VDY5CAE6AFUUX6BHZBOC2WXC
-            CAQQR5SWBXKIGZKPBZDH3KM5GQ5GUTPKB7JAFCINLZBC5WXPJKRG3IM7 CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75
-            CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA CBLV4ATSIWU67CFSQU2NVRKINQIKUZ2ODSZBUJTJ43VJVRSBTZYOPNUR"
+            CAQQR5SWBXKIGZKPBZDH3KM5GQ5GUTPKB7JAFCINLZBC5WXPJKRG3IM7 CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA
+            $(jq -r '.[] | .token, .policy.feed, (.policy.refs[].source | (.Sep40 // .Chainlink)[0])' eval/second-sources/ustry.json)
+            $(jq -r '.XLM | .policy.feed, (.policy.refs[].source | (.Sep40 // .Chainlink)[0])' eval/rehearsal/policies.json)"
+          addresses=$(printf '%s\n' $addresses | sort -u)
           args=(); for a in $addresses; do args+=(--address "$a"); done
+          # CLI 30.0.1 reads a G address given to --address as a contract, so the account goes in by a name, a public key only.
+          stellar keys add attacker --public-key "$(jq -r '.[1].source_account' eval/mainnet-copy/february-calls.json)"
+          args+=(--address attacker)
           time stellar snapshot create --ledger 61340351 --network-passphrase "Public Global Stellar Network ; September 2015" \
             --archive-url https://history.stellar.org/prd/core-live/core_live_001 "${args[@]}" --out "$RUNNER_TEMP/february.json"
           ls -la "$RUNNER_TEMP/february.json"; df -h /
@@ -114,4 +119,6 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: february-copy
-          path: ${{ runner.temp }}/february.json
+          path: |
+            ${{ runner.temp }}/february.json
+            ${{ runner.temp }}/code
