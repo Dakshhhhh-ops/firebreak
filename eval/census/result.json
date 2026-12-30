@@ -1,0 +1,27 @@
+{
+ "ledger": 66262511,
+ "read_at": "2026-12-30T04:14:15.947Z",
+ "network": "Stellar mainnet, read-only",
+ "entries": 185,
+ "method": "One getLedgerEntries call holds every entry counted here. A pool counts if the pool factory of its own backstop, one of Blend v2 and v2.1, confirms it. A collateral asset is an enabled reserve with a collateral factor above 0. A price-jump limit is an adapter setting that refuses a price that moved too far from the one before.",
+ "candidates": 20,
+ "pools": 11,
+ "pools_without_collateral": 0,
+ "collateral_assets": 41,
+ "assets_by_setup": {
+  "one oracle, no price-jump limit": 8,
+  "one oracle, a price-jump limit": 24,
+  "one oracle, limit not known": 4,
+  "two oracles": 0,
+  "a fixed price, no oracle": 4,
+  "couldn't tell": 1
+ },
+ "pools_with_at_least_one": {
+  "one oracle, no price-jump limit": 4,
+  "one oracle, a price-jump limit": 6,
+  "one oracle, limit not known": 1,
+  "two oracles": 0,
+  "a fixed price, no oracle": 2,
+  "couldn't tell": 1
+ }
+}
