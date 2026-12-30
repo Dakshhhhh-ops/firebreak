@@ -2,7 +2,7 @@ name: coverage
 # Which lines and regions of each contract the contract tests reach. Fails when lock v3's lines fall under the floor.
 on:
   push:
-    branches: [main, wave2-w21]
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
