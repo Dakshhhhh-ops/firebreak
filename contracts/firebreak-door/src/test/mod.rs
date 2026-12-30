@@ -12,6 +12,7 @@ mod odd;
 mod owner;
 mod planted;
 mod prices;
+mod props;
 mod random;
 mod reference;
 mod search;
