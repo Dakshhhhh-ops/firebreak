@@ -15,6 +15,15 @@
 > - On real mainnet data, read-only, the lock's loan rule refused an honest price at 11 of 88,958 rounds (0.012%) ([the replay](docs/MAINNET-REPLAY.md)).
 > - Blend's code stays as it is.
 
+**What the judges asked for, and where it is**
+
+| Criterion | Where to look |
+|---|---|
+| Working product (thirty) | [Rob the test pool](https://firebreak-stellar.vercel.app/#/rob) · `node eval/mainnet-replay/replay.ts` · ["Check all"](https://firebreak-stellar.vercel.app/#/proof) · [v3 on a copy of mainnet state, read-only](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52515280334) |
+| Innovation (twenty-five) | [The lock's code](contracts/firebreak-door/src/lib.rs#L635-L708) · [The same false price, N times](#the-same-false-price-stored-n-times) · [Kani proofs](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52714086199) · ["Fake the price"](https://firebreak-stellar.vercel.app/#/copy) |
+| Market fit (twenty-five) | [Market fit](docs/JUDGE-MORE.md#market-fit) · [Pool deposits](packages/census/dollars/dollars-2026-12-29.json) · [For a pool's owner](docs/ADOPT.md) · [Add it to your protocol](docs/INTEGRATE.md) · [Test your plan](https://firebreak-stellar.vercel.app/#/plan) |
+| Code quality (twenty) | [Planted bugs](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52715820198) · [Coverage](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52706071710) · [Byte-for-byte rebuild](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52482353253) · [CLAIMS.md](CLAIMS.md) · `node scripts/proof-table.ts --check` |
+
 **Firebreak is a lock that a lending pool on Blend's code puts in front of its loans: when someone fakes a sudden price jump, the lock refuses the loan, and no money leaves the pool.**
 
 **What's new:** Blend's code stays as it is. The lock becomes the pool's admin and keeps Blend's own `min_collateral` setting at its maximum, so Blend itself refuses every loan, and every withdrawal of collateral while in debt, that doesn't come through the lock. The lock lowers the setting for one request whose prices pass, inside the same transaction, and raises it again. No bot has to watch, and the pool keeps its price feed ([the code](contracts/firebreak-door/src/lib.rs#L635-L708)).
