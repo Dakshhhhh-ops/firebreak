@@ -1,14 +1,14 @@
 {
- "made_at": "2026-12-30T15:14:33.925Z",
+ "made_at": "2026-12-30T15:24:36.793Z",
  "ends_at": "2027-01-12T20:00:00Z",
  "started_at": "2026-12-28T12:53:40.737Z",
- "last_round_at": "2026-12-30T15:10:00.098Z",
+ "last_round_at": "2026-12-30T15:20:00.100Z",
  "new_lock": "CCANNQ2T2MVGUECRWHTW5DVNBUA3MQVW27JS74OMSSHKXWIW2HIWQR6B",
  "wasm_sha256": {
   "present": "4da09276caaa09cb7599554218168c3f63124e42116e318f81f9c4a0534442c1",
   "new": "3e0ff529015fca53573815474d3d32b165a6ea1f4dc243ae728419adb7429926"
  },
- "rounds": 303,
+ "rounds": 304,
  "disturbed": 0,
  "stopped": 8,
  "unfinished": 0,
@@ -32,109 +32,109 @@
    "way": "one_loan",
    "label": "one loan of 612.49 XLM",
    "present": {
-    "attempts": 303,
-    "paid": 303,
+    "attempts": 304,
+    "paid": 304,
     "refused": 0,
     "other": 0,
-    "usd": 29866.71,
-    "last_tx": "f678c09945ac920aa29ae65d800d87d55052258d7525ae90e01520b6c9a1b5e4"
+    "usd": 29965.28,
+    "last_tx": "eddced531195aaa5c4970d67dc2f2ec6fe8b8d38c0dafa50bd51056be7b9a60a"
    },
    "new": {
-    "attempts": 303,
+    "attempts": 304,
     "paid": 0,
-    "refused": 303,
+    "refused": 304,
     "other": 0,
     "usd": 0,
-    "last_tx": "5aaab482aef687f5f13fbb216613e8e54a746e2ca9fd936b28ff7134bd3fe36b"
+    "last_tx": "be486466b05056756ff4da8924641b8efca3aab4b98bdcc6b9048a871ebc7605"
    }
   },
   {
    "way": "flash_loan",
    "label": "a flash loan of 612.49 XLM that is never paid back",
    "present": {
-    "attempts": 303,
-    "paid": 303,
+    "attempts": 304,
+    "paid": 304,
     "refused": 0,
     "other": 0,
-    "usd": 29866.71,
-    "last_tx": "fe019042f6298f6d971693164c77f187f2d423ba99ff5cde17a398c088071d7a"
+    "usd": 29965.28,
+    "last_tx": "1835d8ce26a239e7398fe075d195fa2fa5d7f167d6ae3ab86475ce75e7620fa2"
    },
    "new": {
-    "attempts": 303,
+    "attempts": 304,
     "paid": 0,
-    "refused": 303,
+    "refused": 304,
     "other": 0,
     "usd": 0,
-    "last_tx": "575ecc28e3e6b4cd7cd7044029223eb1a40874351bec7b528677b25ed745bbe1"
+    "last_tx": "61a7115399650c42558d1820d6f557b77f7be766196f9744ce22e486e42abc08"
    }
   },
   {
    "way": "collateral_out",
    "label": "1.5 of 1.53 sUSTRY collateral taken out while owing 5 XLM",
    "present": {
-    "attempts": 303,
-    "paid": 303,
+    "attempts": 304,
+    "paid": 304,
     "refused": 0,
     "other": 0,
-    "usd": 481.77,
-    "last_tx": "d15e824346b9a9eb1a12c466fbe361acf5ffcd029009ddf487ca7236a0b03313"
+    "usd": 483.36,
+    "last_tx": "81490b36c674e48dfe8ecb628325341054ab6244190be9aa1cad16738ab24f11"
    },
    "new": {
-    "attempts": 303,
+    "attempts": 304,
     "paid": 0,
-    "refused": 303,
+    "refused": 304,
     "other": 0,
     "usd": 0,
-    "last_tx": "8d6e1be9944dc8700998786268687dfa530594ddb8e524a8a2220b180d22ba00"
+    "last_tx": "43e13276693cdb9a04cab9c62537009a7fa0a8b9e969cf70c46758b3f844544f"
    }
   }
  ],
  "attacks": {
   "present": {
-   "attempts": 909,
-   "paid": 909,
+   "attempts": 912,
+   "paid": 912,
    "refused": 0,
    "other": 0,
-   "usd": 60215.19,
-   "last_tx": "d15e824346b9a9eb1a12c466fbe361acf5ffcd029009ddf487ca7236a0b03313"
+   "usd": 60413.92,
+   "last_tx": "81490b36c674e48dfe8ecb628325341054ab6244190be9aa1cad16738ab24f11"
   },
   "new": {
-   "attempts": 909,
+   "attempts": 912,
    "paid": 0,
-   "refused": 909,
+   "refused": 912,
    "other": 0,
    "usd": 0,
-   "last_tx": "8d6e1be9944dc8700998786268687dfa530594ddb8e524a8a2220b180d22ba00"
+   "last_tx": "43e13276693cdb9a04cab9c62537009a7fa0a8b9e969cf70c46758b3f844544f"
   }
  },
  "honest": {
   "present": {
-   "asked": 1515,
-   "worked": 1515
+   "asked": 1520,
+   "worked": 1520
   },
   "new": {
-   "asked": 1515,
-   "worked": 1515
+   "asked": 1520,
+   "worked": 1520
   }
  },
  "look": [
   {
    "label": "one loan of 612.49 XLM",
-   "paid": "f678c09945ac920aa29ae65d800d87d55052258d7525ae90e01520b6c9a1b5e4",
-   "failed": "5aaab482aef687f5f13fbb216613e8e54a746e2ca9fd936b28ff7134bd3fe36b"
+   "paid": "eddced531195aaa5c4970d67dc2f2ec6fe8b8d38c0dafa50bd51056be7b9a60a",
+   "failed": "be486466b05056756ff4da8924641b8efca3aab4b98bdcc6b9048a871ebc7605"
   },
   {
    "label": "a flash loan of 612.49 XLM that is never paid back",
-   "paid": "fe019042f6298f6d971693164c77f187f2d423ba99ff5cde17a398c088071d7a",
-   "failed": "575ecc28e3e6b4cd7cd7044029223eb1a40874351bec7b528677b25ed745bbe1"
+   "paid": "1835d8ce26a239e7398fe075d195fa2fa5d7f167d6ae3ab86475ce75e7620fa2",
+   "failed": "61a7115399650c42558d1820d6f557b77f7be766196f9744ce22e486e42abc08"
   },
   {
    "label": "1.5 of 1.53 sUSTRY collateral taken out while owing 5 XLM",
-   "paid": "d15e824346b9a9eb1a12c466fbe361acf5ffcd029009ddf487ca7236a0b03313",
-   "failed": "8d6e1be9944dc8700998786268687dfa530594ddb8e524a8a2220b180d22ba00"
+   "paid": "81490b36c674e48dfe8ecb628325341054ab6244190be9aa1cad16738ab24f11",
+   "failed": "43e13276693cdb9a04cab9c62537009a7fa0a8b9e969cf70c46758b3f844544f"
   }
  ],
- "covered": "1517c4321e49f0dce87145bed015eef96cbee5594aa0b10b10ccb159f593bcc1",
+ "covered": "f9a01355e0d30944d91165c8a75d7999d3db23d28696e81dccdcb348145e881e",
  "disturbed_rounds": [
   {
    "at": "2026-12-28T17:00:00.079Z",
