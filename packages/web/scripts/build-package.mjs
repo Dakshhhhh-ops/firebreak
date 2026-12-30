@@ -10,7 +10,7 @@ import { gunzipSync, gzipSync } from "node:zlib";
 import { build } from "vite";
 
 // npx keeps a package by its address, so other code needs another version.
-const VERSION = "0.1.0", NAME = "firebreak-price", web = fileURLToPath(new URL("..", import.meta.url)), file = `${web}public/${NAME}-${VERSION}.tgz`;
+const VERSION = "0.1.1", NAME = "firebreak-price", web = fileURLToPath(new URL("..", import.meta.url)), file = `${web}public/${NAME}-${VERSION}.tgz`;
 const text = (path) => readFileSync(path, "utf8").replaceAll("\r\n", "\n");
 
 const out = mkdtempSync(join(tmpdir(), "price-")), inside = new Set();

@@ -3,7 +3,7 @@
 Is this price on Stellar's main network fit to use now? One command, nothing to install, no key and no account.
 
 ```sh
-npx https://firebreak-stellar.vercel.app/firebreak-price-0.1.0.tgz XLM
+npx https://firebreak-stellar.vercel.app/firebreak-price-0.1.1.tgz XLM
 ```
 
 Give it token contract addresses (`C...`) or names such as `XLM`, `USDC`, `EURC`, `BTC` or `EUR`. It needs Node 22 or newer. It reads Reflector's last prices and, if there is one, RedStone's price of the same token, from public Stellar servers. Nothing is sent to us.
@@ -17,7 +17,7 @@ Give it token contract addresses (`C...`) or names such as `XLM`, `USDC`, `EURC`
 So a script can stop before it pays:
 
 ```sh
-npx --yes https://firebreak-stellar.vercel.app/firebreak-price-0.1.0.tgz XLM && ./pay.sh
+npx --yes https://firebreak-stellar.vercel.app/firebreak-price-0.1.1.tgz XLM && ./pay.sh
 ```
 
 `--json` prints one object per line.
