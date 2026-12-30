@@ -12,7 +12,8 @@ const RECORDED = [
 const NOW = Date.parse("2026-12-30T11:40:00Z");
 const plain = (html: string) =>
   html
-    .replace(/<[^>]+>/g, "")
+    .split(/<[^>]*>/)
+    .join("")
     .replace(/&#x27;|&#39;/g, "'")
     .replace(/&quot;/g, '"');
 
