@@ -1,0 +1,3 @@
+{
+  "what": "Proof that rule.json is older than start_utc. Written by node scripts/forward-anchor.ts with FORWARD_DIR=eval/forward-2."
+}

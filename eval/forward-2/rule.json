@@ -1,0 +1,6 @@
+{
+  "what": "The second forward test. Only the times are its own: everything else, thresholds, code hashes, feeds, assets and the meaning of every word, is the published rule in eval/forward/rule.json, read from that file.",
+  "rule": "eval/forward/rule.json",
+  "start_utc": "2026-12-30T06:00:00Z",
+  "end_utc": null
+}

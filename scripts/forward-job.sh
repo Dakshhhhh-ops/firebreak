@@ -2,7 +2,7 @@
 # A recorder job of .github/workflows/forward-test.yml. GitHub stops a job after 6 hours, so each one starts the next halfway and two overlap.
 # GitHub's timer is only the second way to start one, because it skips runs when GitHub is busy.
 #   forward-job.sh needed          is the test still on, and is the newest recorder older than half a job?
-#   forward-job.sh record          records for 5.5 hours and puts its log on the branch live-log every 10 minutes
+#   forward-job.sh record          records for 5.5 hours and puts its log on the branch live-log (or $FORWARD_BRANCH) every 10 minutes
 #   forward-job.sh publish <log>   puts it there once
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -18,11 +18,15 @@ fi
 # Without a limit, one connection that hangs would hold up every later push and the start of the next job.
 git() { timeout 120 git "$@"; }
 gh() { timeout 60 gh "$@"; }
-seconds_left() { node -p 'Math.floor(Date.parse(JSON.parse(fs.readFileSync("eval/forward/rule.json")).end_utc) / 1000 - Date.now() / 1000)'; }
+# Which test: eval/forward with forward-test.yml and live-log, or eval/forward-2 with forward-2.yml and live-log-2.
+dir_=${FORWARD_DIR:-eval/forward} branch=${FORWARD_BRANCH:-live-log} workflow=${FORWARD_WORKFLOW:-forward-test.yml}
+export FORWARD_DIR=$dir_ FORWARD_BRANCH=$branch
+# A test without an end (end_utc null) has a year left, always.
+seconds_left() { node -p 'const e = JSON.parse(fs.readFileSync(process.env.FORWARD_DIR + "/rule.json")).end_utc; e === null ? 31536000 : Math.floor(Date.parse(e) / 1000 - Date.now() / 1000)'; }
 
 # How many other jobs are waiting or running that started in the last $1 seconds.
 younger() {
-  gh api "repos/$GITHUB_REPOSITORY/actions/workflows/forward-test.yml/runs?per_page=50" \
+  gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/runs?per_page=50" \
     --jq "[.workflow_runs[] | select(.id != $GITHUB_RUN_ID and .status != \"completed\" and now - (.run_started_at | fromdate) < $1)] | length"
 }
 
@@ -39,14 +43,14 @@ needed() {
 put() {
   local log=$1 dir=$2 mine found=0
   mine=$dir/logs/$(basename "$log")
-  git init -q -b live-log "$dir" || return 1
-  git ls-remote --exit-code --heads "$remote" live-log >/dev/null || found=$?
+  git init -q -b "$branch" "$dir" || return 1
+  git ls-remote --exit-code --heads "$remote" "$branch" >/dev/null || found=$?
   if ((found == 0)); then
-    git -C "$dir" fetch -q --depth 1 "$remote" live-log && git -C "$dir" reset -q --hard FETCH_HEAD || return 1
+    git -C "$dir" fetch -q --depth 1 "$remote" "$branch" && git -C "$dir" reset -q --hard FETCH_HEAD || return 1
   elif ((found != 2)); then
     return 1 # 2: there is no such branch yet. Anything else: no answer
   fi
-  cp -R eval/forward/live-log/. "$dir" && mkdir -p "$dir/logs" || return 1
+  cp -R "$dir_/live-log/." "$dir" && mkdir -p "$dir/logs" || return 1
   if [[ -f $mine ]] && ! cmp -s -n "$(wc -c <"$mine")" "$mine" "$log"; then
     echo "::error::$(basename "$log") on the branch is not the beginning of this job's log" >&2
     return 1
@@ -60,7 +64,7 @@ put() {
   if git -C "$dir" diff --cached --quiet; then return 0; fi
   git -C "$dir" -c user.name="${FORWARD_AUTHOR:-github-actions[bot]}" -c user.email="${FORWARD_EMAIL:-41898282+github-actions[bot]@users.noreply.github.com}" \
     commit -q -m "Rounds up to $(date -u '+%F %H:%M') UTC" || return 1
-  git -C "$dir" push -q "$remote" HEAD:refs/heads/live-log
+  git -C "$dir" push -q "$remote" "HEAD:refs/heads/$branch"
 }
 
 publish() {
@@ -90,7 +94,7 @@ record() {
     publish "$log" || echo "::warning::the log was not pushed, trying again in $every s"
     # Asked again every time, so a start that failed or was taken for one that worked is made up for.
     if ((SECONDS > half && $(seconds_left) > 900)) && [[ $(younger "$SECONDS") == 0 ]]; then
-      gh workflow run forward-test.yml -R "$GITHUB_REPOSITORY" --ref "${GITHUB_REF_NAME:-main}" || echo "::warning::could not start the next recorder"
+      gh workflow run "$workflow" -R "$GITHUB_REPOSITORY" --ref "${GITHUB_REF_NAME:-main}" || echo "::warning::could not start the next recorder"
     fi
   done
   publish "$log"

@@ -1,4 +1,4 @@
-// Writes down every round of the feeds in eval/forward/rule.json as it appears on mainnet, and what the frozen rule says about it.
+// Writes down every round of the feeds in $FORWARD_DIR/rule.json (default eval/forward) as it appears on mainnet, and what the frozen rule says about it.
 // Read-only: it needs no key. Each run has a log of its own that is only added to.
 // Lines are those of crates/watcher/src/shadow.rs with the feed's address added, plus `start`, `error`, `ok` and `stop`, which tell a scorer why a round was late.
 //   node scripts/forward-record.ts --out <new file> [--minutes 330] [--name github-1]
@@ -7,7 +7,7 @@ import { appendFileSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { fetchRetry } from '../packages/census/src/transport.ts';
 import { sleep } from '../packages/sdk/src/index.ts';
-import { WINDOW, loadPolicy, loadRule, parseUpdate, read, sha, verdictOf, type FeedRound, type RpcEvent } from './forward-lib.ts';
+import { DIR, WINDOW, endOf, loadPolicy, loadRule, parseUpdate, read, sha, verdictOf, type FeedRound, type RpcEvent } from './forward-lib.ts';
 
 const { values: arg } = parseArgs({ options: { out: { type: 'string' }, minutes: { type: 'string', default: '330' }, name: { type: 'string', default: 'recorder' }, since: { type: 'string' }, once: { type: 'boolean', default: false } } });
 if (!arg.out) throw new Error('--out <new file> is missing');
@@ -19,7 +19,7 @@ const now = () => Math.floor(Date.now() / 1000);
 /** The longest look back the rule takes, and one round more. */
 const HISTORY = rule.round_seconds * (cfg.records + 2);
 // Half an hour past the end, because the count leaves out the newest 20 minutes: so the last one that is pushed covers the whole test.
-const until = Math.min(now() + Number(arg.minutes) * 60, Date.parse(rule.end_utc) / 1000 + 1800);
+const until = Math.min(now() + Number(arg.minutes) * 60, endOf(rule) + 1800);
 
 const append = (line: object) => appendFileSync(arg.out!, JSON.stringify(line) + '\n');
 const utc = (s: number) => new Date(s * 1000).toISOString().slice(0, 19) + 'Z';
@@ -78,7 +78,7 @@ async function poll(from: number): Promise<void> {
 
 writeFileSync(arg.out, '', { flag: 'wx' }); // never into a log that exists
 const run = process.env.GITHUB_RUN_ID && `https://github.com/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}`;
-append({ type: 'start', at: now(), name: arg.name, run, commit: process.env.GITHUB_SHA, rule_sha256: sha(read('eval/forward/rule.json')), thresholds_sha256: thresholds, rpc: RPCS.map((u) => new URL(u).host) });
+append({ type: 'start', at: now(), name: arg.name, run, commit: process.env.GITHUB_SHA, rule_sha256: sha(read(`${DIR}/rule.json`)), thresholds_sha256: thresholds, rpc: RPCS.map((u) => new URL(u).host) });
 const stop = (why: string) => append({ type: 'stop', at: now(), why });
 for (const signal of ['SIGINT', 'SIGTERM'] as const) process.on(signal, () => { stop(`stopped from outside, ${signal}`); process.exit(1); });
 
@@ -105,4 +105,4 @@ for (;;) {
   if (arg.once || now() >= until) break;
   await sleep(POLL_MS);
 }
-stop(arg.once ? 'asked for one look only' : now() >= Date.parse(rule.end_utc) / 1000 ? 'the test is over' : 'time is up');
+stop(arg.once ? 'asked for one look only' : now() >= endOf(rule) ? 'the test is over' : 'time is up');

@@ -1,14 +1,15 @@
 // The score of the test in eval/forward/RULE.md, recomputed from the logged prices alone. Every word it prints is defined there.
 //   node scripts/forward-score.ts                      both laptop logs in eval/ and the branch live-log
+//   FORWARD_DIR=eval/forward-2 node scripts/forward-score.ts   the second test (eval/forward-2/rule.json): the branch live-log-2 only, no laptop
 //   node scripts/forward-score.ts --logs <folder>      the same, with that folder instead of the branch
 //   ... --json <file>                                  also writes the counts for the site
 //   ... --start 2026-12-27T14:00:00Z                   a rehearsal: another start, and the output says so
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { basename, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { WINDOW, judge, loadPolicy, loadRule, read, sha, type FeedRound, type LoggedVerdict, type Rule } from './forward-lib.ts';
+import { DIR, WINDOW, endOf, judge, loadPolicy, loadRule, read, sha, type FeedRound, type LoggedVerdict, type Rule } from './forward-lib.ts';
 import type { DecideCfg } from '../packages/web/src/lib/decide.ts';
 
 export interface LogFile { name: string; text: string }
@@ -58,7 +59,7 @@ const utc = (s: number) => new Date(s * 1000).toISOString().slice(0, 16) + 'Z';
 const pct = (part: number, all: number) => (all ? Math.floor((1000 * part) / all) / 10 : 0);
 
 export function score(rule: Rule, cfg: DecideCfg, logs: LogFile[], now: number) {
-  const step = rule.round_seconds, start = rule.start_utc === null ? null : Date.parse(rule.start_utc) / 1000, end = Date.parse(rule.end_utc) / 1000;
+  const step = rule.round_seconds, start = rule.start_utc === null ? null : Date.parse(rule.start_utc) / 1000, end = endOf(rule);
   const parsed = logs.map(parseLog), lines = parsed.flatMap((p) => p.lines);
   const live = (l: Line) => l.recorded_at - l.closed_at <= rule.live_within_seconds && l.recorded_at - l.closed_at >= -rule.clock_error_allowed_seconds;
   // The logs are pushed every ten minutes. Counting ends 20 minutes ago for every round, so a round is never called missing just because its log isn't here yet.
@@ -132,22 +133,22 @@ function why(logs: Parsed[], feed: string, ts: number, closed: number, limit: nu
 }
 
 /** The recorder's logs on the branch, without touching the working copy. */
-function fromBranch(): LogFile[] {
+function fromBranch(branch: string): LogFile[] {
   const git = (...a: string[]) => execFileSync('git', a, { cwd: fileURLToPath(new URL('..', import.meta.url)), encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'ignore'] });
-  let ref = 'origin/live-log';
+  let ref = `origin/${branch}`;
   try {
-    git('fetch', '-q', '--depth', '1', 'origin', 'live-log');
+    git('fetch', '-q', '--depth', '1', 'origin', branch);
     ref = 'FETCH_HEAD';
-  } catch { console.error('The branch live-log could not be fetched. Using the last copy, if there is one.'); }
+  } catch { console.error(`The branch ${branch} could not be fetched. Using the last copy, if there is one.`); }
   try {
     return git('ls-tree', '-r', '--name-only', ref, 'logs/').split('\n').filter(Boolean).map((f) => ({ name: basename(f), text: git('show', `${ref}:${f}`) }));
-  } catch { console.error('No copy of the branch live-log. Only the laptop logs are counted.'); return []; }
+  } catch { console.error(`No copy of the branch ${branch}. Only the laptop logs are counted.`); return []; }
 }
 
 /** The files that must not change during the test, and whether they did. */
 export function changedFiles(rule: Rule): string[] {
-  const anchor = JSON.parse(read('eval/forward/anchor.json'));
-  const want: Record<string, string | null> = { ...rule.code, [rule.thresholds.file]: rule.thresholds.sha256, 'eval/forward/rule.json': anchor.rule_json_sha256 };
+  const anchored = (dir: string) => ({ [`${dir}/rule.json`]: JSON.parse(read(`${dir}/anchor.json`)).rule_json_sha256 ?? null });
+  const want: Record<string, string | null> = { ...rule.code, [rule.thresholds.file]: rule.thresholds.sha256, ...anchored(DIR), ...(rule.base && anchored(dirname(rule.base))) };
   return Object.entries(want).filter(([f, h]) => h && sha(read(f)) !== h).map(([f]) => f);
 }
 
@@ -156,8 +157,9 @@ function main(): void {
   const rule = loadRule(), changed = changedFiles(rule);
   if (o.start) rule.start_utc = o.start;
   const dir = o.logs && resolve(o.logs);
-  const github = dir ? (existsSync(dir) ? readdirSync(dir) : []).filter((f) => f.endsWith('.jsonl')).map((f) => ({ name: f, text: readFileSync(join(dir, f), 'utf8') })) : fromBranch();
-  const laptop = ['live-shadow.jsonl', 'live-shadow-fixed-v2.1.jsonl'].map((f) => ({ name: f, text: read(`eval/${f}`) }));
+  const github = dir ? (existsSync(dir) ? readdirSync(dir) : []).filter((f) => f.endsWith('.jsonl')).map((f) => ({ name: f, text: readFileSync(join(dir, f), 'utf8') })) : fromBranch(process.env.FORWARD_BRANCH ?? 'live-log');
+  // The laptop recorded the first test only.
+  const laptop = DIR !== 'eval/forward' ? [] : ['live-shadow.jsonl', 'live-shadow-fixed-v2.1.jsonl'].map((f) => ({ name: f, text: read(`eval/${f}`) }));
   const s = score(rule, loadPolicy(rule), [...laptop, ...github], Math.floor(Date.now() / 1000));
   const out = { made_at_utc: new Date().toISOString().slice(0, 19) + 'Z', rehearsal: Boolean(o.start), void_because_changed: changed, ...s };
   if (o.json) writeFileSync(o.json, JSON.stringify(out, null, 1) + '\n');
@@ -166,7 +168,7 @@ function main(): void {
   const say = (k: string, v: string | number) => console.log(`${k.padEnd(20)} ${v}`);
   if (o.start) console.log('REHEARSAL with another start time. This is not the result.');
   if (changed.length) console.log(`VOID: changed since the rule was published: ${changed.join(', ')}`);
-  say('Status', `${s.status}, from ${s.start_utc ?? 'no start time yet'} to ${s.end_utc}, counted until ${s.counted_until_utc ?? '-'}`);
+  say('Status', `${s.status}, from ${s.start_utc ?? 'no start time yet'} to ${s.end_utc ?? 'no end'}, counted until ${s.counted_until_utc ?? '-'}`);
   say('Hours run', s.hours);
   say('Rounds possible', r.possible);
   say('  live', `${r.live} (${r.live_pct}%), ${r.bar_met ? 'at or above' : 'BELOW'} our bar of ${r.bar_pct}%. GitHub alone: ${r.live_by.github}. Laptop alone: ${r.live_by.laptop}`);
@@ -179,6 +181,7 @@ function main(): void {
   for (const a of s.alarms) console.log(`  ${a.asset} (${a.feed}) ${a.from_utc} to ${a.to_utc}: ${a.trips} trips, first price ${a.price} against a median of ${a.median}, ${a.distance_pct}% away, ${a.live ? 'live' : 'late'}, tx ${a.tx}`);
   say('Gaps', s.gaps.length);
   for (const g of s.gaps) console.log(`  ${g.feed}: ${g.from_utc} to ${g.to_utc}, ${g.rounds} rounds (${g.late} late, ${g.missing} missing): ${list(g.reasons)}${g.error ? `, ${g.error}` : ''}`);
+  say('Last round', s.newest_round_utc ?? '-');
   say('Recorded verdicts', `${s.recorded_verdicts.compared} compared with this recount, ${s.recorded_verdicts.different} different`);
 }
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();
