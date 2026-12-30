@@ -16,9 +16,7 @@ struct Vec<T>([T; MOST], usize);
 
 impl<T: Copy> Vec<T> {
     fn iter(&self) -> impl Iterator<Item = T> + '_ {
-        (0..MOST)
-            .filter(move |i| *i < self.1)
-            .map(move |i| self.0[i])
+        (0..self.1.min(MOST)).map(move |i| self.0[i])
     }
 
     fn len(&self) -> u32 {
