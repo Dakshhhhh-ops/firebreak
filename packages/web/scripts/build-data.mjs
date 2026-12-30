@@ -187,7 +187,7 @@ function ownPool() {
 /** The same loan at the lock without the worst-price rule and at the one with it, and the loss that is left. */
 function worstRecord(file = "deployments/testnet-worst-price.json") {
   const d = json(file);
-  return d?.story ? { accounts: d.accounts, contracts: d.contracts, loans: d.loans, collateral: d.collateral, prices: d.prices, story: { finished_at: d.story.finished_at, steps: d.story.steps.filter((s) => s.attack || s.pool === "both" || /^(A LOSS|An honest loan)/.test(s.step)) } } : null;
+  return d?.story ? { accounts: d.accounts, asset: d.asset, contracts: d.contracts, loans: d.loans, collateral: d.collateral, prices: d.prices, story: { finished_at: d.story.finished_at, steps: d.story.steps.filter((s) => s.attack || s.pool === "both" || /^(A LOSS|An honest loan)/.test(s.step)) } } : null;
 }
 
 /** The steps inside each recorded loan at one of our locks, from what the network kept of it. Loans that went another way than the pages can show are left out, and so are those that the first version paid: it didn't look at the lowest price. */
