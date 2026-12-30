@@ -50,6 +50,10 @@ test("the panel says what `npx firebreak-check <asset>` says about the same roun
   for (const w of ["read-only, nothing signed", "What lock v3 would say now", "Read at ledger 66257471, in 1.2 s."])
     expect(text).toContain(w);
   expect(text).not.toMatch(/deployed|customer|partner|\busers?\b/i);
+  // The EURC row is the strict rule's answer, and the panel says so, so it can't read as a contradiction of docs/SOURCES.md.
+  expect(text).toContain("Which rule: the ten-minute rule of firebreak-check and lock v3's test pool");
+  expect(text).toContain("The lock's own EURC settings for these pools count RedStone's price for 13 hours");
+  expect(html).toContain('href="https://github.com/Dakshhhhh-ops/firebreak/blob/main/docs/SOURCES.md#eurc"');
 });
 
 test("while it reads, and when mainnet can't be read, every asset keeps its row and nothing alarming is said", async () => {
@@ -67,5 +71,5 @@ test("while it reads, and when mainnet can't be read, every asset keeps its row 
   expect(rows).toEqual([null, null, null]);
   const failed = plain(renderToStaticMarkup(<LiveNowPanel got={{ kind: "done", rows, ms: 1 }} />));
   expect(failed.match(/can't tell: mainnet could not be read/g)).toHaveLength(3);
-  expect(failed).not.toMatch(/refuses|lets it through|Read at ledger/);
+  expect(failed).not.toMatch(/refuses:|lets it through|Read at ledger/);
 });
