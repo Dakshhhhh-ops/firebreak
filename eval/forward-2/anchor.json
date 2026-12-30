@@ -1,3 +1,8 @@
 {
-  "what": "Proof that rule.json is older than start_utc. Written by node scripts/forward-anchor.ts with FORWARD_DIR=eval/forward-2."
+  "what": "Proof that rule.json is older than start_utc. The transaction holds its SHA-256 as the value of a data entry.",
+  "commit": "3db4047eb1e1fbaf448e7b044e7cea55049907ec",
+  "rule_json_sha256": "77e6168b2e693a103d824762aa7d98801a3bf8637f3becdc287fab837a8c9a2c",
+  "testnet_tx": "27318eb360def7da53f9a790e1ae915b7e28344ec4a1f6188da953e079c4fe54",
+  "testnet_ledger": 6517220,
+  "testnet_ledger_closed_at_utc": "2026-12-30T05:49:22.000Z"
 }
