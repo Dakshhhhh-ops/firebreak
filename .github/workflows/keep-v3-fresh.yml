@@ -6,6 +6,10 @@ on:
   schedule:
     - cron: "*/30 * * * *"
   workflow_dispatch:
+  # workflow_dispatch needs the file on main, so before the merge a push of this file on its branch is the test run.
+  push:
+    branches: [wave1-keeper]
+    paths: [.github/workflows/keep-v3-fresh.yml]
 permissions:
   contents: read
 concurrency:

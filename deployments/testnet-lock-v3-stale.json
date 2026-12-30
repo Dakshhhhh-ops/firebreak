@@ -1,0 +1,14 @@
+{
+  "step": "An honest loan while the judged test feed is 620 s old, more than the 600 s the lock accepts",
+  "answer": "Refused: CannotJudge",
+  "age_s": 620,
+  "wallet": "GBCET7MN466CMBPMCUCDPPQ4Y3UELDIMPNL6HCIVT3IP7JU3SYNAH5AW",
+  "tx": {
+    "hash": "295b39a8cf3362939a69b90bbacb6731aa9d01c54fe7e020978a5928cdfc257d",
+    "ledger": 6516809,
+    "closed_at": "2026-12-30T05:15:07.000Z",
+    "ok": true,
+    "call": "submit",
+    "on": "CCQLTOYU4SFDXSCOEI7EHPMBRAY5NZRIIERUHCLP2JEYQNFUTNCPUE3Z"
+  }
+}
