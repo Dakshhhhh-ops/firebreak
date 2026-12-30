@@ -7,6 +7,8 @@ extern crate std;
 mod attacks;
 mod blend;
 mod ceiling;
+#[cfg(feature = "worst-price")]
+mod chaos;
 mod compare;
 mod odd;
 mod owner;

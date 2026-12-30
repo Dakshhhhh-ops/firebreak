@@ -1,0 +1,40 @@
+name: chaos
+# The chaos run, eval/chaos/RESULT.md: the same random loans and withdrawals at honest, stale, jumped, manipulated and
+# disagreeing prices, with lock v3's deployed file in front of a pool on Blend's code and without a lock. The test writes
+# the report; this job shows it and keeps it as an artifact.
+on:
+  workflow_dispatch:
+  push:
+    paths: [contracts/firebreak-door/src/test/chaos.rs, .github/workflows/chaos.yml]
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+defaults:
+  run:
+    shell: bash
+env:
+  CARGO_PROFILE_DEV_OPT_LEVEL: 2 # the tests interpret contract files, which is slow without
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: Lock v3's deployed file, with the engine and the feeds of deployments/wasm
+        run: |
+          mkdir built && cp deployments/wasm/*.wasm built/ && cp built/firebreak_door_v3.wasm built/firebreak_door.wasm
+          sha256sum built/firebreak_door.wasm built/firebreak_policy.wasm built/thin_market_oracle.wasm
+      - run: FIREBREAK_WASM_DIR=$PWD/built cargo test --locked -p firebreak-door chaos -- --ignored --nocapture
+      - if: ${{ !cancelled() }}
+        run: cat eval/chaos/RESULT.md >> "$GITHUB_STEP_SUMMARY"
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: chaos
+          path: eval/chaos
+          if-no-files-found: error
