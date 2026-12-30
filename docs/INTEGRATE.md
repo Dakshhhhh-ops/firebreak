@@ -98,8 +98,31 @@ export const submitThroughTheLock = (chain: Chain, me: Keypair, lock: string, ar
 ```
 
 - **A borrower or a bot** changes the address only. One signature covers the lock's call and the pool's call inside it. `Refused` is an answer, not an error: the transaction succeeds and lends nothing, so read it. Deposits and repayments may still go straight to the pool ([the table](DOOR.md)).
-- **A front-end** like Blend's web app also reads the lock's answer, because Blend's parser throws on it. Everything it reads stays at the pool. [What Blend's own web app has to change](../examples/blend-ui/README.md).
-- **A liquidator** starts an auction at the pool, as before. A fill that keeps the debt (request type 6) goes to the lock's `submit`, signed for the pool's call inside it too, because the dry run of a refused fill records no signature for it ([liquidation-pair.ts](../scripts/liquidation-pair.ts), [its two fills](../deployments/testnet-liquidation-v3.json)). A fill that repays the debt at once works at either address.
+- **A front-end** like Blend's web app sends the same requests to the lock and reads the lock's answer, because Blend's parser throws on it. Everything it reads (positions, reserves, prices) stays at the pool. [What Blend's own web app has to change](../examples/blend-ui/README.md).
+- **A liquidator** starts an auction at the pool, as before. A fill that repays the debt at once works at either address. A fill that keeps the debt (request type 6) goes to the lock: in a real crash, when every second source agrees and the debt is covered at the worst recent prices, it passes ([Done](https://stellar.expert/explorer/testnet/tx/464c1dddd8402351c988af5c8223292e7e419521a70ec54558f13d517eeda35f)); at a price only one source pushed, it is refused and nothing moves ([Refused: Abnormal](https://stellar.expert/explorer/testnet/tx/ee40b6a4e8abe42b5929747e313a377aac7e9ad42f3e54f990f9b8fa765684c7)), both sent by [liquidation-pair.ts](../scripts/liquidation-pair.ts) ([record](../deployments/testnet-liquidation-v3.json)).
+
+For the app and the liquidator, this file reads the answer and asks the lock before sending a fill, so a fill it would refuse costs no fee:
+
+```ts
+import { Chain, Keypair, RequestType } from '../packages/sdk/src/index.ts'; // on npm: firebreak-sdk
+
+/** Why the lock refused, by the number it returns: `Why` in contracts/firebreak-door/src/lib.rs. */
+const WHY = ['', 'NoRule', 'Abnormal', 'CannotJudge', 'NoSecondSource', 'PoolPriceDiffers', 'EngineFailed'];
+
+/** For an app: the lock answers `Done`, or `Refused` with the first asset whose price didn't pass. Refused is no error: nothing moved. */
+export const lockAnswer = (value: unknown) =>
+  Array.isArray(value) && value[0] === 'Refused' ? { done: false, asset: value[1] as string, why: WHY[Number(value[2])] } : { done: true };
+
+/** For a liquidator who keeps the debt: the same fill as at the pool, sent to the lock. Ask first, send only a fill the lock lets through. */
+export async function fillThroughTheLock(chain: Chain, me: Keypair, lock: string, borrower: string, percent: bigint) {
+  const who = me.publicKey();
+  const args = { from: who, spender: who, to: who, requests: [{ address: borrower, amount: percent, request_type: RequestType.FillUserLiquidationAuction }] };
+  const asked = lockAnswer(await chain.view(lock, 'submit', args, who)); // a dry run: nothing is sent, no fee
+  return asked.done ? { ...asked, sent: await chain.invoke(me, lock, 'submit', args) } : asked;
+}
+```
+
+A dry run of a fill the lock refuses records no signature for the pool's call inside it, so a refused fill sent anyway fails on the ledger instead of answering `Refused`; asking first avoids that. [through-the-lock.test.ts](../scripts/through-the-lock.test.ts) checks that this page quotes the file as it is, and runs its logic against a stand-in chain: a refused fill is never sent, and a passing one is sent with the same arguments. It was not run against a real auction: a crash on the test feeds needs their owner's key.
 
 Run on 2026-12-30 with a new wallet from friendbot, against lock v3 and its pool ([record](../deployments/testnet-through-the-lock.json), every transaction saved in [evidence](../deployments/evidence)): 1.5300323 sUSTRY in and 5 test XLM borrowed. Through the lock: **Done**, [63cfd28a](https://stellar.expert/explorer/testnet/tx/63cfd28a44c37847557bf5927f5d737f3473425251b15573c7e61ace6a4ecab6). The same request straight to the pool: **refused**, `contract #1224`, [f09ac998](https://stellar.expert/explorer/testnet/tx/f09ac9985d00c1183443798c6a3c3eecc758909c57d1dfe548f99ba362c19d0f), with `min_collateral` at 170141183460469231731687303715884105727. The test feeds were 2975 s old, so the run first wrote the fixed test price with `stage(false)`, as [keep-v3-fresh.ts](../scripts/keep-v3-fresh.ts) does. Run it again: `node scripts/through-the-lock.ts`, or by hand in the keep-v3-fresh workflow.
 
