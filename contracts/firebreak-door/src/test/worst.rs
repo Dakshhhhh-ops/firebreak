@@ -424,7 +424,7 @@ fn a_climb_to_100_times_that_the_jump_check_never_refuses() {
     let minutes = (t.w.e.ledger().timestamp() - start) / 60;
     std::println!("a climb to 100 times that the jump check never refuses: {rounds} rounds, {minutes} minutes");
     assert!(near(most(&t, &t.spare, &t.w.usdc), 6_750));
-    assert!(minutes > 24 * 60);
+    assert_eq!((rounds, minutes), (650, 3_250));
 }
 
 // ---- 4. what it costs honest people

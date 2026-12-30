@@ -50,6 +50,18 @@ gh attestation verify deployments/wasm/firebreak_door_v3.wasm --repo Dakshhhhh-o
 
 **Read:** [Limits](README.md#limits), where it loses · [Liquidations](README.md#liquidations) · [More for judges](docs/JUDGE-MORE.md): the four criteria, claims to check, market fit · [Price sources](docs/SOURCES.md): independence, what fails, false alarms, EURC · [Add it to your protocol](docs/INTEGRATE.md): a Blend pool, your own contract or your app, without reading the repo · [For a pool's owner](docs/ADOPT.md): steps, cost, what changes, how to leave
 
+## The same false price, stored N times
+
+The February lie, 100 times the price, stored again in every round. When a loan that only the lie covers is first paid:
+
+| Setup | Paid at |
+|---|---|
+| The YieldBlox pool's setup: Blend's checks alone, with its price adapter's 10% check | N=2 |
+| Lock v3, both sources lying | N=20, 95 minutes after the first |
+| Lock v3, one honest source | Never: refused at every N up to 60 |
+
+The slowest way up: two lying sources that the jump check never refuses need about 54 hours to walk the price up to 100 times, and the hourly ceiling caps each of those hours. Tests in [the replay](crates/replay-lab/src/lib.rs) and [worst.rs](contracts/firebreak-door/src/test/worst.rs), numbers in [CLAIMS](CLAIMS.md#the-worst-price-rule).
+
 ## Three questions
 
 **Why not just use two or three oracles?** Do, if you open a new pool. A feed that takes the price two of three sources agree on is cheaper, needs no app change, and stops a false loan when one source is wrong. But when two sources are wrong together, it follows them, and nothing limits the loss. The lock's hourly ceiling still does. And a Blend pool can never change its feed, so a pool that is already open can only add the lock. [The comparison](docs/WHY-NOT-A-FEED.md).
