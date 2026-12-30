@@ -1,7 +1,18 @@
 {
- "runs": 52,
+ "runs": 53,
  "passed": 49,
  "newest": [
+  {
+   "at": "2026-12-30T15:38:18Z",
+   "ok": false,
+   "cause": "robot",
+   "why": "the robot could not start or did not finish",
+   "seconds": 0,
+   "open": null,
+   "locked": null,
+   "site": "unknown",
+   "job": "https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52782285428"
+  },
   {
    "at": "2026-12-30T15:25:14.009Z",
    "ok": true,
@@ -21,16 +32,6 @@
    "locked": "363ad0e9ee45dcf4e0a5295d2f71c367103ef323f09b67dc62c11869f99d1c7c",
    "site": "index-ByY_wnmV.js",
    "job": "https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52769396252"
-  },
-  {
-   "at": "2026-12-30T13:27:11.988Z",
-   "ok": true,
-   "why": "The pool without a lock paid you $98.57. The pool with our lock refused. Both paid the honest 5 XLM.",
-   "seconds": 30.5,
-   "open": "2beaa457bcd2abe41f287b80248c1e648594d8539b22b3dcbb34a12c7e863346",
-   "locked": "01abbe8cd44646fb5aeed2c77cc11b1c93be52d919f9bebe6d28fae515bf58f8",
-   "site": "index-ByY_wnmV.js",
-   "job": "https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52759128145"
   }
  ],
  "last_passed": {
