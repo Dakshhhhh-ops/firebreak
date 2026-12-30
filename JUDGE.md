@@ -35,7 +35,7 @@
 | A feed of two or three sources | Never: a Blend pool keeps its feed | No | Stopped | Follows two sources that lie together, and nothing limits the loss ([the comparison](docs/WHY-NOT-A-FEED.md)) |
 | Stop new loans by hand | Yes | A person or a bot with the admin key | Too late: YieldBlox stopped [71 minutes after the last](https://stellar.expert/explorer/public/tx/e351d036a15a91b5de3d5d2f8717a82adfffe171ce147398c1d44a56ee3e4a88) of the attacker's three loans | A race |
 | Firebreak | Yes, for new loans | No bot. The owner's key only to install | Its loan rule refused all three loans (the replay) | Beaten by a lie that lasts 95 minutes. Then only the hourly ceiling is left |
-| A lender's or app's own check, no owner needed: [check any pool](https://firebreak-stellar.vercel.app/#/), `npx firebreak-check XLM`, [`firebreak-mcp`](https://www.npmjs.com/package/firebreak-mcp) | Yes, today | No | The same rule refused it (the replay) | Warns only, stops nothing |
+| A lender's or app's own check, no owner needed: [check any pool](https://firebreak-stellar.vercel.app/#/), `npx firebreak-check XLM`, [`firebreak-mcp`](https://www.npmjs.com/package/firebreak-mcp) | Yes, today | No | Would have warned (the same rule refused all three loans in the replay) | Warns only, stops nothing |
 
 ## Hard questions
 
