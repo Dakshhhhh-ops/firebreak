@@ -36,7 +36,7 @@ export function LiveNowPanel({ got }: { got: Got }) {
         read-only, nothing signed. The same answers as <code>npx firebreak-check XLM</code>.
       </p>
       <div role="status" aria-live="polite">
-        <Table label="What lock v3 would say now" stack>
+        <Table label="Lock v3 on XLM, USDC and EURC" stack>
           <thead>
             <tr>
               <th>Asset</th>
