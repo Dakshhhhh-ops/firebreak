@@ -1,0 +1,95 @@
+{
+  "network": "testnet",
+  "passphrase": "Test SDF Network ; September 2015",
+  "salt": "25fb4d90b033d028d3734103bd7ada1e",
+  "note": "The owner of a fresh lock v3 is a classic account whose own key has weight 0 and whose three signers have weight 1 each, all thresholds 2. A contract asks such an account for its medium threshold. The lock is not installed and is no pool's admin; it reads the engine's policy for the pool of lock v3. All keys were made in the run and never saved.",
+  "accounts": {
+    "maker": "GDOXP4WFPAPMSXZ47UCOJZLWUWYTEKN6PS3UKPEGV5OIQYQA7C2LLY5U",
+    "owner": "GDAFN5GAEWV47YOE3EHYLAGKE5ETB4WQS2XAO4KGEHM4UQQWGBT2F5JD"
+  },
+  "multisig": {
+    "signers": [
+      "GBYFQBACNQMDXHIJTKQG4CVMKAUWUVLKW64QYNRAG6MVJIGMTHSI6C5X",
+      "GA33O3Y4EM5RFEYVMMZZ6NSKNJL7454MCPKATXDCHN3I4TDRBN7QFJZX",
+      "GAGIJETM6D3FCFHT4DEKZ5HWZYDB4MMTSMLV5XSLUQ6IMHJEAMC6L3NB"
+    ],
+    "master_weight": 0,
+    "thresholds": {
+      "low": 2,
+      "med": 2,
+      "high": 2
+    }
+  },
+  "contracts": {
+    "pool": {
+      "id": "CCKJMFT6ACRIRYIYUN45OATE42KSKWNGKVJWLOPB2RQKP6YYX4LFVC5D",
+      "wasm_sha256": "a41fc53d6753b6c04eb15b021c55052366a4c8e0e21bc72700f461264ec1350e",
+      "tx": "9f9b94c2281b0993415100d7c9f58efdf8c6bc66d3c10caab9a4c76eb44e3937",
+      "note": "Real Blend v2 pool WASM from the factory in testnet.json. Its admin is the lock with the worst-price rule."
+    },
+    "engine": {
+      "id": "CDNACUOMYTPJRAUOTXVMV6RBNLQGCV53FQKHBRCVC6HHVCB6JJFHO64C",
+      "wasm_sha256": "52e56b1268d4677697d0d3d15fedf25517358d7c953ed31d5003216508642ec5",
+      "tx": "c7c0dd4f9c9e855d0b193b6c08aa61fcce701b459ab9483b8d916eb425ba0dbf",
+      "note": "Judges the prices for both locks, with the same policy. In Shadow mode only, and its guardian is a plain account, so it can never stop a pool."
+    },
+    "token_xlm": {
+      "id": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+      "wasm_sha256": null,
+      "tx": null,
+      "note": "The test network's own XLM, the token that the pools lend."
+    },
+    "lock": {
+      "id": "CBL2WIK2Z4XY543AG4RWQ7MKM3HAVGXBNXPF73JEGQRIFM3Q2ZGLBJQG",
+      "wasm_sha256": "5b65c0b38cb6a8053bf00974edab5f1e328bf99f46bbb6b398cb31006fa39142",
+      "tx": "f7b104da6bebee7a02ae8069c1a55840aba85ead5a91e2fdd1df45e31e550dd4",
+      "note": "Lock v3, unchanged, owned by the 2-of-3 account. Not installed. Unaudited, on testnet only."
+    }
+  },
+  "rule": {
+    "asset": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+    "cap": "10000000000",
+    "max_gap_bps": 100
+  },
+  "one_signature": {
+    "said": "signature weight is lower than threshold",
+    "weight": 1,
+    "threshold": 2
+  },
+  "transactions": {
+    "set_options": {
+      "hash": "bb8c652bee5f10e09243d0ea53ececab4e94ef1988952b3f48a1f5bbaa150b47",
+      "ledger": 6525770,
+      "closed_at": "2026-12-30T17:41:52.000Z",
+      "ok": true,
+      "call": "setOptions",
+      "note": "three signers of weight 1, the account's own key 0, all thresholds 2"
+    },
+    "deploy_lock": {
+      "hash": "f7b104da6bebee7a02ae8069c1a55840aba85ead5a91e2fdd1df45e31e550dd4",
+      "ledger": 6525772,
+      "closed_at": "2026-12-30T17:42:02.000Z",
+      "ok": true,
+      "call": "CreateContractV2"
+    },
+    "set_rule_1_of_3": {
+      "hash": "1470847dccc740dc241e95a6c55ba043a4ee6632496e19170481f505236f31fb",
+      "ledger": 6525774,
+      "closed_at": "2026-12-30T17:42:12.000Z",
+      "ok": false,
+      "call": "set_rule",
+      "on": "CBL2WIK2Z4XY543AG4RWQ7MKM3HAVGXBNXPF73JEGQRIFM3Q2ZGLBJQG",
+      "error": "contract #5",
+      "note": "signed by one of the three signers"
+    },
+    "set_rule_2_of_3": {
+      "hash": "e44220c12ed28a66719ff2aed43c083640e611c9dd4edced3ff2076ebb5c744e",
+      "ledger": 6525776,
+      "closed_at": "2026-12-30T17:42:22.000Z",
+      "ok": true,
+      "call": "set_rule",
+      "on": "CBL2WIK2Z4XY543AG4RWQ7MKM3HAVGXBNXPF73JEGQRIFM3Q2ZGLBJQG",
+      "note": "signed by two of the three signers"
+    }
+  }
+}
