@@ -5,17 +5,15 @@ import alwaysJson from "../generated/always.json";
 import savedJson from "../generated/robruns.json";
 import visitorsJson from "../generated/visitors.json";
 import worstJson from "../generated/worst.json";
-import { throwawayKey } from "../lib/chain";
 import { finish, going } from "../lib/done";
 import { asPair, HELD, NINE, type Lock, NOT_COVERED, type Pair, sides, worstStory } from "../lib/door";
 import { dateTime, xlm } from "../lib/format";
-import { sleep } from "../lib/helpers";
 import {
   five,
-  KEYS,
   type Lie,
   type Loan,
   moneyEarly,
+  prepare,
   rob,
   type Run,
   type Shot,
@@ -60,11 +58,12 @@ export interface End {
   lie: Lie;
   got: Partial<Record<Lock, number>>;
 }
-/** `playing`: "Play it all for me" is running, also in the pause between its two lies. */
-/** `played`: what the two lies of "Play it all for me" came to. */
+/** `playing`: "Play it all for me" is running. `along`: its lie that beats the lock, which runs at the same time as the sudden lie in `run`. */
+/** `played`: what the two lies of "Play it all for me" came to, there as soon as both have their answers. */
 interface Visit {
   lie: Lie;
   run: Run | null;
+  along?: Run | null;
   since: number;
   tries: Try[];
   playing?: boolean;
@@ -90,6 +89,24 @@ const subscribe = (f: () => void) => {
 const running = ({ run }: Visit) => !!run && run.stage !== "over",
   isBusy = (v: Visit) => !!v.playing || !!v.firing || running(v);
 
+/** A run with a clear answer from both pools is a try, once it is over: nobody knows if a lock refused without one. */
+function tally(d: Pair, lie: Lie, run: Run): Partial<Visit> {
+  const mine = run.stage === "over" &&
+    run.loans?.present &&
+    run.loans.new &&
+    ![run.loans.present, run.loans.new].some((l) => l.verdict === "unclear") && {
+      lie,
+      got: { present: inDollars(d, run.loans.present.got), new: inDollars(d, run.loans.new.got) },
+    };
+  if (!mine) return {};
+  const step = stepOf(mine);
+  if (step)
+    finish(
+      ...step,
+      SIDES.flatMap((lock) => run.loans![lock]!.hash ?? []),
+    );
+  return { tries: [...visit.tries, mine] };
+}
 async function press(d: Pair, limit?: number) {
   if (running(visit)) return;
   const { lie } = visit;
@@ -99,51 +116,60 @@ async function press(d: Pair, limit?: number) {
     lie,
     (news) => {
       const run = { ...visit.run!, ...news };
-      // A run without a clear answer from both pools is no try: nobody knows if the lock refused.
-      const mine = run.stage === "over" &&
-        run.loans?.present &&
-        run.loans.new &&
-        ![run.loans.present, run.loans.new].some((l) => l.verdict === "unclear") && {
-          lie,
-          got: { present: inDollars(d, run.loans.present.got), new: inDollars(d, run.loans.new.got) },
-        };
-      set({ run, ...(mine && { tries: [...visit.tries, mine] }) });
-      const step = mine && stepOf(mine);
-      if (step)
-        finish(
-          ...step,
-          SIDES.flatMap((lock) => run.loans![lock]!.hash ?? []),
-        );
+      set({ run, ...tally(d, lie, run) });
     },
     limit,
   );
 }
-/** Milliseconds to read the first result, before the second lie starts. */
-const READ = 8_000;
-/** Milliseconds after which each of its two lies is over, with or without an answer. So the last box is there after 188 seconds at most. */
+/** Milliseconds after which each of its two lies is over, with or without an answer. */
 const EACH = 90_000;
-/** First the lie that beats the lock, then the one that it refuses, with an honest loan after it, so that the run ends on the refusal. The second one runs whatever came of the first, and the box at the end says what each came to. */
-export async function playAll(sudden = pair, along = always, wait = READ) {
+/** The keys of the lie that beats the lock. Its own keys, so it can run in the same ledgers as the sudden lie: a key sends one transaction at a time. */
+const ALONG = "along ";
+/** Both lies at the same time, on their own pools: the lie that beats the lock and the sudden lie, which it refuses. The box says what each came to as soon as both pools of both lies have answered; the prices set back and the honest loans come after it. */
+export async function playAll(sudden = pair, along = always) {
   if (!sudden || !along || isBusy(visit)) return;
-  const played: End[] = [];
-  set({ playing: true, played: undefined });
-  for (const [d, lie] of [
-    [along, "always"],
-    [sudden, "all"],
-  ] as const) {
-    if (played.length) await sleep(wait);
-    set({ lie, run: null });
-    await press(d, EACH);
-    played.push({
+  const runs: Partial<Record<Lie, Run>> = {};
+  const endOf = (d: Pair, lie: Lie): End => ({
+    lie,
+    got: Object.fromEntries(
+      Object.entries(runs[lie]?.loans ?? {})
+        .filter(([, l]) => l.verdict !== "unclear")
+        .map(([lock, l]) => [lock, inDollars(d, l.got)]),
+    ),
+  });
+  const answered = (lie: Lie) => {
+    const r = runs[lie];
+    return r?.stage === "over" || !!(r?.loans?.present && r.loans.new);
+  };
+  const played = () => [endOf(along, "always"), endOf(sudden, "all")];
+  set({
+    playing: true,
+    played: undefined,
+    lie: "all",
+    run: { stage: "money" },
+    along: { stage: "money" },
+    since: Date.now(),
+  });
+  const one = (d: Pair, lie: Lie) =>
+    rob(
+      d,
       lie,
-      got: Object.fromEntries(
-        Object.entries(visit.run?.loans ?? {})
-          .filter(([, l]) => l.verdict !== "unclear")
-          .map(([lock, l]) => [lock, inDollars(d, l.got)]),
-      ),
-    });
-  }
-  set({ playing: false, played });
+      (news) => {
+        const run = { ...(runs[lie] ?? { stage: "money" }), ...news };
+        runs[lie] = run;
+        set({ [lie === "all" ? "run" : "along"]: run, ...tally(d, lie, run) });
+        if (!visit.played && answered("always") && answered("all")) set({ played: played() });
+      },
+      EACH,
+      lie === "always" ? ALONG : "",
+    );
+  await Promise.all([one(along, "always"), one(sudden, "all")]);
+  set({ playing: false, played: played() });
+}
+/** Gets the keys of both lies their money and security before the press. Also from the start page, when the pointer comes near its links here. */
+export function warm() {
+  if (pair) prepare(pair);
+  if (always) prepare(always, ALONG);
 }
 /** What a try counts for on the page "Run it yourself". Somebody who got nothing out of our lock has not beaten it. */
 export function stepOf({ lie, got: { present, new: ours } }: Try): [step: string, result: string] | null {
@@ -169,9 +195,7 @@ export function Rob({ arg = "" }: { arg?: string }) {
     choice = useRef<HTMLFieldSetElement>(null);
   const [late, setLate] = useState(false);
   // Makes the keys and opens the connection now, so the run doesn't start with it. If that fails, the run says why.
-  useEffect(() => {
-    for (const role of KEYS) throwawayKey(role).catch(() => {});
-  }, []);
+  useEffect(warm, []);
   useEffect(() => {
     setLate(false);
     if (!busy) return;
@@ -267,13 +291,21 @@ export function Rob({ arg = "" }: { arg?: string }) {
               )}
               <span className="muted">
                 {v.playing
-                  ? `Playing ${lie === "always" ? "1 of 2: the lie that beats our lock. Then a sudden lie" : "2 of 2: a sudden lie"}.`
-                  : "One press, about 30 seconds. All of it, normally about a minute, at most about three."}
+                  ? "Playing two lies at the same time, each at its own two pools: a sudden lie, and the lie that beats our lock."
+                  : "One press, about 30 seconds. All of it: the answer in about 11 seconds, the rest about 10 seconds later, at most 90."}
               </span>
             </div>
             <div ref={stage}>
-              {v.played && !busy && lie === "all" && run && <Played tries={v.played} again={() => void playAll()} />}
+              {v.played && lie === "all" && run && (
+                <Played tries={v.played} again={busy ? undefined : () => void playAll()} />
+              )}
               <Scene d={d} lie={lie} run={run} />
+              {(v.playing || v.played) && lie === "all" && v.along && always && (
+                <>
+                  <h3>At the same time: {LIES.always[0].toLowerCase()}</h3>
+                  <Scene d={always} lie="always" run={v.along} />
+                </>
+              )}
               {run && !busy && <Receipt d={d} run={run} choose={choose} />}
             </div>
             {run && !busy && (
@@ -405,7 +437,7 @@ export function Played({ tries, again }: { tries: End[]; again?: () => void }) {
         {ours[0] === 0 && ": $0 stolen"}.
       </p>
       <p className="muted">
-        Before it, when both sources had lied all along, {always}.{beaten && " That lie beats our lock."}{" "}
+        At the same time, when both sources had lied all along, {always}.{beaten && " That lie beats our lock."}{" "}
         <a href="#/limits">What gets through</a>
       </p>
       {unclear && (

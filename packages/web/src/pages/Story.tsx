@@ -9,6 +9,9 @@ import { Heartbeat } from "./Heartbeat";
 import { TryLie } from "./TryLie";
 import { type Needs, WhoNeedsIt } from "./WhoNeedsIt";
 
+/** The thief page's keys get their test money while the visitor's pointer is on the way. Loads that page's code early too. */
+const warm = () => void import("./Rob").then((m) => m.warm());
+
 const door = story.door as { records: number } | null;
 const { copies } = story,
   worst = worstStory(worstJson);
@@ -117,12 +120,16 @@ export function Story() {
             sudden price jump, the lock refuses the loan, and no money leaves the pool.
           </h1>
           <div className="choices">
-            <a className="launch" href="#/rob">
+            <a className="launch" href="#/rob" onPointerEnter={warm} onFocus={warm}>
               Try to steal from it <Arrow />
             </a>
           </div>
           <p className="fine">
-            <b>Pretend money, no wallet.</b> <a href="#/rob/play">Play it all for me</a>.{" "}
+            <b>Pretend money, no wallet.</b>{" "}
+            <a href="#/rob/play" onPointerEnter={warm} onFocus={warm}>
+              Play it all for me
+            </a>
+            .{" "}
             <a
               href="#/limits"
               onClick={(e) => {
