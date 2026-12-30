@@ -48,6 +48,8 @@ const PARTS = {
   ],
 } as const;
 const parts = ["lock", "mainnet", "testnet"] as const;
+/** Claims checked at the same time. */
+const AT_ONCE = 5;
 export type Result = Finding | { unknown: string } | "checking";
 /** Never throws: what couldn't be looked at is unknown, not confirmed. */
 export const look = (c: Claim, ctx: Ctx): Promise<Finding | { unknown: string }> =>
@@ -93,14 +95,18 @@ export function Proof() {
     const set = (id: string, r: Result) => setResults((o) => ({ ...o, [id]: r }));
     const ctx = liveCtx();
     let confirmed = 0;
-    // One after another: the public servers limit how much one visitor may ask at once.
-    for (const c of list) {
-      set(c.id, "checking");
-      const r: Result = await look(c, ctx);
-      if (state(r) === "pass") confirmed++;
-      set(c.id, r);
-      setLast(c.id);
-    }
+    // A few at a time: the public servers limit how much one visitor may ask at once.
+    const queue = [...list];
+    const worker = async () => {
+      for (let c = queue.shift(); c; c = queue.shift()) {
+        set(c.id, "checking");
+        const r: Result = await look(c, ctx);
+        if (state(r) === "pass") confirmed++;
+        set(c.id, r);
+        setLast(c.id);
+      }
+    };
+    await Promise.all(Array.from({ length: AT_ONCE }, worker));
     if (list === all) finish("proof", `You checked ${all.length} of our claims. ${confirmed} confirmed.`);
     setBusy(false);
   };

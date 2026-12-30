@@ -186,7 +186,7 @@ function money(key: string): Promise<void> {
     );
   return coming.get(key)!;
 }
-/** Asks the faucet while the visitor still chooses. Once: if it fails, the run asks again and says why. Buys nothing, because the purchase is what the public count goes by. */
+/** Asks the faucet while the visitor still chooses. Once: if it fails, the run asks again and says why. */
 let early = false;
 export function moneyEarly() {
   if (early) return;
@@ -194,6 +194,33 @@ export function moneyEarly() {
   for (const role of roles())
     throwawayKey(role)
       .then(money)
+      .catch(() => {});
+}
+/** Gets a key that has its money the token to leave as security, enough for several runs. Whoever asks while that is under way waits for the same purchase, because a key sends one transaction at a time. */
+const securing = new Map<string, Promise<void>>();
+function secure(d: Pair, key: string): Promise<void> {
+  const get = async () => {
+    const held = await simulate<bigint>(d.contracts.collateral.id, "balance", [addr(key)]).then(
+      (r) => Number(r.value) / 1e7,
+      () => 0,
+    );
+    if (held < (2 * Number(d.collateral)) / 1e7) await buy(key, d.asset, "20", MARK);
+  };
+  if (!securing.has(key))
+    securing.set(
+      key,
+      get().finally(() => securing.delete(key)),
+    );
+  return securing.get(key)!;
+}
+/** Makes the keys of `team` ready while the page opens: faucet and purchase, two ledgers that the press then doesn't wait for. A key that never asks for a loan is no attempt in the public count. If this fails, the run asks again and says why. */
+export function prepare(d: Pair, team = "") {
+  for (const role of roles(team))
+    throwawayKey(role)
+      .then(async (key) => {
+        await money(key);
+        await secure(d, key);
+      })
       .catch(() => {});
 }
 
@@ -210,10 +237,17 @@ function stepsOf(d: Pair, events: xdr.DiagnosticEvent[], got: number): Inside | 
 
 /** How many runs ended with something still on its way. The next run takes new keys, because a key can't send a second transaction before its first has landed. */
 let spoiled = 0;
-const roles = () => KEYS.map((role) => (spoiled ? `${role} ${spoiled}` : role));
+/** `team`: a prefix for keys of a run that goes at the same time as another one. */
+const roles = (team = "") => KEYS.map((role) => team + (spoiled ? `${role} ${spoiled}` : role));
 
 /** One run, over after `limit` milliseconds at the latest. An answer that has not come by then counts neither as refused nor as paid. Never throws: what went wrong is in `trouble`. */
-export async function rob(d: Pair, lie: Lie, show: (news: Partial<Run>) => void, limit = LIMIT): Promise<void> {
+export async function rob(
+  d: Pair,
+  lie: Lie,
+  show: (news: Partial<Run>) => void,
+  limit = LIMIT,
+  team = "",
+): Promise<void> {
   let run: Partial<Run> = {},
     over = false;
   const tell = (news: Partial<Run>) => {
@@ -238,7 +272,7 @@ export async function rob(d: Pair, lie: Lie, show: (news: Partial<Run>) => void,
       spoiled++;
       done();
     }, limit);
-    void attempt(d, lie, tell, () => over, Date.now() + limit).finally(() => {
+    void attempt(d, lie, tell, () => over, Date.now() + limit, team).finally(() => {
       clearTimeout(clock);
       end();
       done();
@@ -253,6 +287,7 @@ async function attempt(
   show: (news: Partial<Run>) => void,
   late: () => boolean,
   until: number,
+  team: string,
 ): Promise<void> {
   const c = (n: Exclude<keyof Pair["contracts"], "open_pool">) => d.contracts[n].id;
   const at = sides(d),
@@ -280,11 +315,6 @@ async function attempt(
 
   const held = async (token: "token_xlm" | "collateral", address: string) =>
     Number((await simulate<bigint>(c(token), "balance", [addr(address)])).value) / 1e7;
-  /** Gets it the token to leave as security, enough for several runs. */
-  const security = async (key: string) => {
-    if ((await held("collateral", key).catch(() => 0)) < (2 * Number(d.collateral)) / 1e7)
-      await buy(key, d.asset, "20", MARK);
-  };
   const funded = async () => {
     const slow = setTimeout(() => show({ slow: true }), SLOW);
     await both((i) => money(who[i])).finally(() => {
@@ -458,11 +488,11 @@ async function attempt(
 
   try {
     show({ stage: "money" });
-    who = await Promise.all(roles().map((role) => throwawayKey(role)));
+    who = await Promise.all(roles(team).map((role) => throwawayKey(role)));
     show({ keys: { present: who[0], new: who[1] } });
     remember(who);
     // Together, so an unreachable network shows at once.
-    await Promise.all([both(newest), funded().then(() => both((i) => security(who[i])))]);
+    await Promise.all([both(newest), funded().then(() => both((i) => secure(d, who[i])))]);
     await turn();
     show({ before: await inPools() });
     await ask("loans", jump);
