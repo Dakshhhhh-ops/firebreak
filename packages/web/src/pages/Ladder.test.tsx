@@ -1,3 +1,4 @@
+import { scValToNative, xdr } from "@stellar/stellar-sdk";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
 import ladder from "../generated/ladder.json";
@@ -22,4 +23,15 @@ test("every rung links its transaction or its test, and the live one waits for i
     expect(html).toContain(s.hash);
   expect(html).toContain("the_same_false_price_n_times_in_a_row");
   expect(html).toContain("Asking the test network");
+});
+
+test("every live rung is one call of the harness at lock v3, and says so", () => {
+  const live = ladder!.live!;
+  for (const k of ["one", "both", "held", "ceiling", "honest"] as const) {
+    const [writes, lock, loans] = live.rungs[k].args.map((a) => scValToNative(xdr.ScVal.fromXDR(a, "base64")));
+    expect(writes).toHaveLength(4);
+    expect(lock).toBe(live.lock);
+    expect(loans).toHaveLength(live.rungs[k].loans);
+  }
+  expect(renderToStaticMarkup(<Ladder />).match(/live, simulated now/g)).toHaveLength(5);
 });

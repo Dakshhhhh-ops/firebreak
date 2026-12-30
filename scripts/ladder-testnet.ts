@@ -1,5 +1,5 @@
 // The ladder of the page "Try to steal", live: a new pair of the same lock v3 code and a real Blend pool, on the test network, whose two price
-// sources are attack harnesses (contracts/fixtures/ladder-feed). One call of the harness writes a rung's prices and then asks the lock for the loans,
+// sources are test feeds (contracts/fixtures/ladder-feed). One call of a third copy, the harness, writes a rung's prices and then asks the lock for the loans,
 // so a dry run of that one call shows what the lock answers to those prices, now. The page asks it without a key.
 //   node scripts/ladder-testnet.ts <ladder_feed.wasm>   about 6 minutes. Run by .github/workflows/ladder-testnet.yml with new wallets that
 //                                                      the faucet pays. Nobody keeps their keys. Writes deployments/testnet-ladder.json
@@ -51,8 +51,10 @@ for (const b of [borrower, second]) {
   await classic(helper, `5 sUSTRY for the ${b.name}`, Operation.payment({ destination: b.address, asset: sUSTRY, amount: '5' }));
 }
 
-console.log('\nThe two price sources: attack harnesses, TEST FEEDS that anyone may rewrite');
+console.log('\nThe two price sources and the harness, TEST FEEDS that anyone may rewrite');
 const feed_a = await create(helper, 'create feed A', harnessFile), feed_b = await create(helper, 'create feed B', harnessFile);
+// A third copy makes the calls. Feed A can't: Soroban lets no contract be called again while it is still running, and the lock asks both feeds.
+const harness = await create(helper, 'create the harness', harnessFile);
 const normal = (asset: string) => Array<bigint>(ROUNDS).fill(asset === xlm ? XLM_FEB : NORMAL);
 for (const feed of [feed_a, feed_b]) for (const asset of [xlm, collateral]) await invoke(helper, `normal prices of ${asset === xlm ? 'XLM' : 'sUSTRY'} in feed ${feed === feed_a ? 'A' : 'B'}`, feed, 'write', { asset, prices: normal(asset) });
 
@@ -95,7 +97,7 @@ const RUNGS: { key: Key; step: string; expected: string; false_rounds: { feed_a:
   { key: 'ceiling', step: 'The same lie, and the same loan once more from a second wallet in the same call', expected: 'contract #2', false_rounds: { feed_a: ROUNDS, feed_b: ROUNDS }, loans: [{ from: borrower, amount: big }, { from: second, amount: big }] },
   { key: 'honest', step: 'True prices in both feeds', expected: 'Done', false_rounds: { feed_a: 0, feed_b: 0 }, loans: [{ from: borrower, amount: small }] },
 ];
-const spec = await chain.spec(feed_a);
+const spec = await chain.spec(harness);
 /** Oldest first: the newest `bad` rounds are false. */
 const rounds = (bad: number) => Array.from({ length: ROUNDS }, (_, i) => (i >= ROUNDS - bad ? BAD : NORMAL));
 const argsOf = (r: (typeof RUNGS)[number]): Args => ({
@@ -115,7 +117,7 @@ const footprint = new Map<string, xdr.LedgerKey>();
 const asked = [];
 console.log('\nEvery rung as a dry run of one call, as the page asks it');
 for (const r of RUNGS) {
-  const args = spec.funcArgsToScVals('attack', argsOf(r)), tx = await chain.build(helper.address, Operation.invokeContractFunction({ contract: feed_a, function: 'attack', args }), '0');
+  const args = spec.funcArgsToScVals('attack', argsOf(r)), tx = await chain.build(helper.address, Operation.invokeContractFunction({ contract: harness, function: 'attack', args }), '0');
   const sim = await chain.server.simulateTransaction(tx, undefined, 'record_allow_nonroot');
   let answer: string, by: string | null;
   if (rpc.Api.isSimulationError(sim)) {
@@ -145,15 +147,16 @@ await step(helper, `keep the ${live.length} entries the rungs read for 60 days`,
 });
 
 const hashOf = (what: string) => transactions.find((t) => t.what === what)?.hash ?? null;
-const harness = sha256(code(harnessFile));
+const harnessSha = sha256(code(harnessFile));
 saveRecord({
   network: 'testnet', passphrase: PASSPHRASE, made_at, run: process.env.GITHUB_RUN_ID ? `https://github.com/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}` : null,
-  note: 'TEST NETWORK ONLY. Feed A and feed B are attack harnesses: test feeds that anyone may rewrite, not oracles. Every wallet was new and paid by the faucet, and nobody kept a key.',
+  note: 'TEST NETWORK ONLY. Feed A, feed B and the harness are the same code: test feeds that anyone may rewrite, not oracles. Every wallet was new and paid by the faucet, and nobody kept a key.',
   accounts: Object.fromEntries([owner, helper, borrower, second].map((w) => [w.name, w.address])),
   asset: { code: sUSTRY.code, issuer: helper.address },
   contracts: {
-    feed_a: { id: feed_a, wasm_sha256: harness, tx: hashOf('create feed A'), note: "TEST FEED and attack harness: the pool's own price source and the judged feed of the lock. Anyone may rewrite it. Not an oracle." },
-    feed_b: { id: feed_b, wasm_sha256: harness, tx: hashOf('create feed B'), note: 'TEST FEED and attack harness: the second source of the lock. Anyone may rewrite it. Not an oracle.' },
+    harness: { id: harness, wasm_sha256: harnessSha, tx: hashOf('create the harness'), note: 'The attack harness whose `attack` the page asks: it writes a rung\'s prices into feed A and feed B, then asks the lock for the loans, in one call. Anyone may call it. Not an oracle.' },
+    feed_a: { id: feed_a, wasm_sha256: harnessSha, tx: hashOf('create feed A'), note: "TEST FEED and attack harness: the pool's own price source and the judged feed of the lock. Anyone may rewrite it. Not an oracle." },
+    feed_b: { id: feed_b, wasm_sha256: harnessSha, tx: hashOf('create feed B'), note: 'TEST FEED and attack harness: the second source of the lock. Anyone may rewrite it. Not an oracle.' },
     lock: { id: lock, wasm_sha256: V3.sha256, tx: hashOf('create lock v3'), note: 'Lock v3, the same code as in testnet-lock-v3.json. Unaudited, on testnet only.' },
     pool: { id: pool, wasm_sha256: sha256(code(CODE.pool)), tx: hashOf("create the pool on Blend's factory"), note: "Real Blend v2 pool code from our copy of Blend's factory. Its admin is the lock." },
     engine: { id: engine, wasm_sha256: sha256(code(CODE.engine)), tx: hashOf('create the policy engine'), note: 'Judges the prices for the lock. In Shadow mode only.' },

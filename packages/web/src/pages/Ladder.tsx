@@ -40,14 +40,15 @@ interface Ladder {
   live: Harness | null;
 }
 type Key = "one" | "both" | "held" | "ceiling" | "honest";
-/** deployments/testnet-ladder.json: lock v3 in front of a pool whose two price sources are attack harnesses. `args`: the call of each rung, as XDR. */
+/** deployments/testnet-ladder.json: lock v3 in front of a pool whose two price sources are test feeds that the harness writes. `args`: the call of each rung, as XDR. */
 interface Harness {
   lock: string;
   pool: string;
-  feed: string;
+  harness: string;
   made_at: string;
   run: string | null;
   cap: string;
+  spacing: number;
   rungs: Record<Key, { step: string; amount: string; loans: number; args: string[] }>;
 }
 const L = ladderJson as Ladder | null;
@@ -111,7 +112,7 @@ async function ask(l: Ladder, amount: string): Promise<Named> {
 export async function rung(h: Harness, key: Key): Promise<Named> {
   const args = h.rungs[key].args.map((a) => xdr.ScVal.fromXDR(a, "base64"));
   try {
-    const sim = await dryRun(Keypair.random().publicKey(), h.feed, "attack", args, "record_allow_nonroot");
+    const sim = await dryRun(Keypair.random().publicKey(), h.harness, "attack", args, "record_allow_nonroot");
     const [outcome, , why] = (scValToNative(sim.result!.retval) as [string, string?, number?][]).at(-1)!;
     return outcome === "Refused"
       ? { name: `Refused(${WHY[why!]})`, code: why!, by: "lock v3" }
@@ -202,7 +203,7 @@ function From({ live, s }: { live: State; s?: { hash: string; at?: string } }) {
       <p className="where">
         <Badge kind="live" />{" "}
         <span className="muted">
-          one call of the harness <ContractLink id={L.live.feed} /> at lock v3 <ContractLink id={L.live.lock} />
+          one call of the harness <ContractLink id={L.live.harness} /> at lock v3 <ContractLink id={L.live.lock} />
           {live instanceof Object && "ms" in live && `, all rungs in ${(live.ms / 1000).toFixed(1)} s`}.
         </span>
       </p>
@@ -337,7 +338,7 @@ export function Ladder() {
           <p>
             This is the stated limit.
             {H &&
-              " The harness dates its false rounds five minutes apart, back from now. The lock reads only what the sources say, so it sees the same as a lie held that long."}{" "}
+              ` The harness dates its false rounds ${H.spacing} minutes apart, back from now. The lock reads only what the sources say, so it sees the same as a lie held that long.`}{" "}
             In the contract test the same false price comes every round: it is paid at round{" "}
             {(both.past?.rounds ?? 0) + 1}, once every price the lock looks back at is false, and only when both sources
             lie. With one honest source it is refused in every round, for three windows.{" "}

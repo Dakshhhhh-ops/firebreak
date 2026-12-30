@@ -220,8 +220,9 @@ function ladder() {
   const one = copy.runs[0].loans.find((l) => l.label === "refused"), c = v3.contracts, harness = json("deployments/testnet-ladder.json");
   // The rungs that a dry run of one call of the attack harness answers now: deployments/testnet-ladder.json, from .github/workflows/ladder-testnet.yml.
   const live = harness && {
-    lock: harness.contracts.lock.id, pool: harness.contracts.pool.id, feed: harness.contracts.feed_a.id, made_at: harness.made_at, run: harness.run,
+    lock: harness.contracts.lock.id, pool: harness.contracts.pool.id, harness: harness.contracts.harness.id, made_at: harness.made_at, run: harness.run,
     cap: harness.rules.find((r) => r.asset === harness.contracts.token_xlm.id).cap,
+    spacing: harness.prices.resolution / 60, // minutes between two rounds that the harness writes
     rungs: Object.fromEntries(harness.rungs.map(({ key, step, loans, args }) => [key, { step, amount: loans.at(-1).amount, loans: loans.length, args }])),
   };
   return {
