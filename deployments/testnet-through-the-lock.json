@@ -1,0 +1,80 @@
+{
+  "network": "testnet",
+  "passphrase": "Test SDF Network ; September 2015",
+  "note": "The snippet of docs/INTEGRATE.md run by scripts/through-the-lock.ts with a new wallet from friendbot: the same Blend submit through lock v3, then straight to its pool.",
+  "at": "2026-12-30T17:41:08.428Z",
+  "wallet": "GC4KTWAOO7VDYFY5ZJT4OLBGHJZFDSAUPBS4IMY3433TSG3SKEGPZARW",
+  "lock": "CCQLTOYU4SFDXSCOEI7EHPMBRAY5NZRIIERUHCLP2JEYQNFUTNCPUE3Z",
+  "pool": "CCKJMFT6ACRIRYIYUN45OATE42KSKWNGKVJWLOPB2RQKP6YYX4LFVC5D",
+  "min_collateral": "170141183460469231731687303715884105727",
+  "request": {
+    "from": "GC4KTWAOO7VDYFY5ZJT4OLBGHJZFDSAUPBS4IMY3433TSG3SKEGPZARW",
+    "spender": "GC4KTWAOO7VDYFY5ZJT4OLBGHJZFDSAUPBS4IMY3433TSG3SKEGPZARW",
+    "to": "GC4KTWAOO7VDYFY5ZJT4OLBGHJZFDSAUPBS4IMY3433TSG3SKEGPZARW",
+    "requests": [
+      {
+        "address": "CDAVTS6MTVAR44LVVIUBOZAGSANFXH5LUJ5SRUH3OZPTZNDRF3OKXDWE",
+        "amount": "15300323",
+        "request_type": 2
+      },
+      {
+        "address": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+        "amount": "50000000",
+        "request_type": 4
+      }
+    ]
+  },
+  "setup": [
+    {
+      "hash": "84a1ed2cce55d2032986d207c20bec601b79110e4e0b0c63da2fa37218da579f",
+      "ledger": 6525755,
+      "closed_at": "2026-12-30T17:40:37.000Z",
+      "ok": true,
+      "call": "changeTrust",
+      "note": "5 sUSTRY for 5 test XLM"
+    },
+    {
+      "hash": "e3ecc8e08c09df312dcd7bbc9f4ab8655de4f95b61926a65331c633fce3548c5",
+      "ledger": 6525757,
+      "closed_at": "2026-12-30T17:40:47.000Z",
+      "ok": true,
+      "call": "stage",
+      "on": "CBCX2KRKXDF2WC7PSXBFBZ5KL2ZFZ2DUYFBILDOR7P7QK5XWASEFGP2U",
+      "note": "stage(false) on feed_a: the fixed test price, the feed was 2975 s old"
+    },
+    {
+      "hash": "a260550bc7fe73347ee85de07d010fb4421d51f28f5721e59c0f66e03f7d1079",
+      "ledger": 6525758,
+      "closed_at": "2026-12-30T17:40:52.000Z",
+      "ok": true,
+      "call": "stage",
+      "on": "CARM4B3UZD5DWUPJ6WL4B3JC767LAQYDLH4DWVVGZEAMBCJUH3E6YY35",
+      "note": "stage(false) on feed_b: the fixed test price, the feed was 2975 s old"
+    }
+  ],
+  "through_lock": {
+    "answer": "Done",
+    "tx": {
+      "hash": "63cfd28a44c37847557bf5927f5d737f3473425251b15573c7e61ace6a4ecab6",
+      "ledger": 6525760,
+      "closed_at": "2026-12-30T17:41:02.000Z",
+      "ok": true,
+      "call": "submit",
+      "on": "CCQLTOYU4SFDXSCOEI7EHPMBRAY5NZRIIERUHCLP2JEYQNFUTNCPUE3Z",
+      "note": "the request through the lock"
+    }
+  },
+  "straight_to_pool": {
+    "answer": "contract #1224",
+    "tx": {
+      "hash": "f09ac9985d00c1183443798c6a3c3eecc758909c57d1dfe548f99ba362c19d0f",
+      "ledger": 6525761,
+      "closed_at": "2026-12-30T17:41:07.000Z",
+      "ok": false,
+      "call": "submit",
+      "on": "CCKJMFT6ACRIRYIYUN45OATE42KSKWNGKVJWLOPB2RQKP6YYX4LFVC5D",
+      "error": "contract #1224",
+      "note": "the same request straight to the pool"
+    }
+  }
+}

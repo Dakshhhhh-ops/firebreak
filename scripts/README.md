@@ -45,6 +45,7 @@ On Stellar's test network, with new wallets and no key of ours.
 | [count-model-run.sh](count-model-run.sh) | The long run beside a second program, counted again |
 | [update-json.test.ts](update-json.test.ts) | The helper that writes the records |
 | [ttl.ts](ttl.ts) | Until when the test network keeps each demo contract, its code and its stored data, as estimated dates; flags any that end before 15 January 2027. Reads only. With `--extend`, [ttl.yml](../.github/workflows/ttl.yml) pays the rent from a new friendbot account and writes `deployments/testnet-ttl.json` |
+| [through-the-lock.test.ts](through-the-lock.test.ts) | docs/INTEGRATE.md quotes examples/through-the-lock.ts as it is, so the doc and the testnet run can't drift. Offline |
 | [ttl.test.ts](ttl.test.ts) | How the rent payments are split into transactions, and that lock v3 is on the list |
 
 ## Where the numbers come from
@@ -82,6 +83,7 @@ These write to `deployments` or to a log. You don't need them.
 | [mainnet-replay-log.ts](mainnet-replay-log.ts) | Every few hours, the lock's price check on real mainnet data, read-only: runs `node eval/mainnet-replay/replay.ts --fetch` and writes the time of the read, the rounds and the false refusals to branch `mainnet-replay-log` (`summary.json`, `badge.json`). A server that doesn't answer is written down, the job stays green |
 | [mainnet-replay-log.test.ts](mainnet-replay-log.test.ts) | Tests of that job: a server that doesn't answer is written down and stays green, a fault of ours fails, the badge shows the last read |
 | [memory-feed-testnet.sh](memory-feed-testnet.sh) | The memory feed on the two test feeds of those vaults, asked at honest prices, with both lying and with one lying |
+| [through-the-lock.ts](through-the-lock.ts) | By hand (keep-v3-fresh.yml), a new friendbot wallet runs the snippet of docs/INTEGRATE.md: Blend's `submit` through lock v3 is Done, the same request straight to its pool is refused with #1224. Records deployments/testnet-through-the-lock.json |
 | [keep-v3-fresh.ts](keep-v3-fresh.ts) | Every 30 min (keep-v3-fresh.yml), `stage(false)` on lock v3's two test feeds from a new wallet: the fixed test price, not the mainnet price, so the live answer on #/rob is about the price and not its age. `stale` once records lock v3's refusal of an honest loan at old prices |
 | [own-pool.ts](own-pool.ts), [pool-settings.ts](pool-settings.ts), [fresh-prices.ts](fresh-prices.ts) | What the site's test pools share, their settings, and their prices |
 | [attack-log.ts](attack-log.ts), [worst-price-log.ts](worst-price-log.ts), [wall-of-thieves.ts](wall-of-thieves.ts), [attack-job.sh](attack-job.sh) | The logs of attacks, and their job |

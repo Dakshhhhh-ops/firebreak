@@ -79,6 +79,30 @@ console.log(await readAssets(c, "C...engine", "C...pool")); // the assets the lo
 
 Reads are simulations: nothing is signed. The [SDK on npm](https://www.npmjs.com/package/firebreak-sdk); its code is [packages/sdk](../packages/sdk/src). For a web app: [what Blend's own web app has to change](../examples/blend-ui/README.md), and [our adapter library](../packages/adapter/README.md) that makes it a few lines.
 
+## 4. Sending requests through the lock
+
+A borrower, a front-end and a liquidator send the same Blend `submit` arguments as today, to the lock's address instead of the pool's. The lock checks the prices, then calls the pool's `submit` with those arguments ([`submit` in the lock](../contracts/firebreak-door/src/lib.rs)). Sent straight to the pool, a loan fails with Blend's own error #1224 (`MinCollateralNotMet`), because the lock holds the pool's `min_collateral` at the largest number there is. This file is the whole change; [through-the-lock.ts](../scripts/through-the-lock.ts) runs it on the test network:
+
+```ts
+import { Chain, Keypair, RequestType } from '../packages/sdk/src/index.ts'; // on npm: firebreak-sdk
+
+/** Blend's own `submit` arguments: put collateral in, borrow against it. Nothing here knows about the lock. */
+export const blendSubmit = (who: string, collateral: string, pledged: bigint, token: string, borrowed: bigint) => ({
+  from: who, spender: who, to: who, requests: [
+    { address: collateral, amount: pledged, request_type: RequestType.SupplyCollateral },
+    { address: token, amount: borrowed, request_type: RequestType.Borrow },
+  ],
+});
+/** The one change: the same arguments go to the lock's address, not the pool's. The lock answers ['Done'] or ['Refused', asset, why]. */
+export const submitThroughTheLock = (chain: Chain, me: Keypair, lock: string, args: ReturnType<typeof blendSubmit>) => chain.invoke(me, lock, 'submit', args);
+```
+
+- **A borrower or a bot** changes the address only. One signature covers the lock's call and the pool's call inside it. `Refused` is an answer, not an error: the transaction succeeds and lends nothing, so read it. Deposits and repayments may still go straight to the pool ([the table](DOOR.md)).
+- **A front-end** like Blend's web app also reads the lock's answer, because Blend's parser throws on it. Everything it reads stays at the pool. [What Blend's own web app has to change](../examples/blend-ui/README.md).
+- **A liquidator** starts an auction at the pool, as before. A fill that keeps the debt (request type 6) goes to the lock's `submit`, signed for the pool's call inside it too, because the dry run of a refused fill records no signature for it ([liquidation-pair.ts](../scripts/liquidation-pair.ts), [its two fills](../deployments/testnet-liquidation-v3.json)). A fill that repays the debt at once works at either address.
+
+Run on 2026-12-30 with a new wallet from friendbot, against lock v3 and its pool ([record](../deployments/testnet-through-the-lock.json), every transaction saved in [evidence](../deployments/evidence)): 1.5300323 sUSTRY in and 5 test XLM borrowed. Through the lock: **Done**, [63cfd28a](https://stellar.expert/explorer/testnet/tx/63cfd28a44c37847557bf5927f5d737f3473425251b15573c7e61ace6a4ecab6). The same request straight to the pool: **refused**, `contract #1224`, [f09ac998](https://stellar.expert/explorer/testnet/tx/f09ac9985d00c1183443798c6a3c3eecc758909c57d1dfe548f99ba362c19d0f), with `min_collateral` at 170141183460469231731687303715884105727. The test feeds were 2975 s old, so the run first wrote the fixed test price with `stage(false)`, as [keep-v3-fresh.ts](../scripts/keep-v3-fresh.ts) does. Run it again: `node scripts/through-the-lock.ts`, or by hand in the keep-v3-fresh workflow.
+
 ## Where to ask
 
 Open an [issue](https://github.com/Dakshhhhh-ops/firebreak/issues). All code is MIT.
