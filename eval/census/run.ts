@@ -49,6 +49,9 @@ async function read(keys: string[]): Promise<Snap> {
 
 // The two backstops of Blend v2 and v2.1, and earlier candidates, as packages/census found them.
 const census = repo(newest('packages/census/snapshots')), demand = repo(newest('packages/census/demand'));
+/** The pools that scripts/mainnet-dryrun.ts asks: those of its fit file that lend or hold deposits. Only to say how its count relates to this one. */
+const fit: { id: string; lends: boolean; supplied_usd: number }[] = repo('packages/census/demand/demand-2026-12-28.fit.json').pools;
+const dryRun = fit.filter((p) => p.lends || p.supplied_usd > 0).map((p) => p.id), lendToday = fit.filter((p) => p.lends).length;
 const BACKSTOPS: string[] = census.backstops.map((b: { id: string }) => b.id);
 const known: string[] = [...census.pools, ...demand.pools].map((p: { id: string }) => p.id);
 
@@ -128,7 +131,9 @@ function count(s: Snap, candidates: string[]) {
     for (const k of seen) poolsWith[k]++;
     if (!seen.size) noCollateral++;
   }
-  return { candidates: all.length, pools: pools.length, pools_without_collateral: noCollateral, collateral_assets: collateral, assets_by_setup: assets, pools_with_at_least_one: poolsWith };
+  const dry_run = { pools: dryRun.length, lend_today: lendToday, from_blend_factories: dryRun.filter((p) => pools.includes(p)).length, on_forks: dryRun.filter((p) => !pools.includes(p)).length,
+    here_only_in_setup: pools.filter((p) => !dryRun.includes(p) && s.get(K.instance(p)).Config.status === 6).length, here_only_other: pools.filter((p) => !dryRun.includes(p) && s.get(K.instance(p)).Config.status !== 6).length };
+  return { candidates: all.length, pools: pools.length, dry_run, pools_without_collateral: noCollateral, collateral_assets: collateral, assets_by_setup: assets, pools_with_at_least_one: poolsWith };
 }
 
 async function main() {
@@ -158,6 +163,8 @@ async function main() {
 Written by \`node eval/census/run.ts\` on real mainnet data, read-only, at **ledger ${result.ledger}** (${result.read_at.slice(0, 16).replace('T', ' ')} UTC). Every number is from one getLedgerEntries answer of ${keys.length} entries. We name no pool, token or contract here.
 
 **${c.pools} pools** from Blend's pool factories (of ${c.candidates} candidates), with **${c.collateral_assets} collateral assets**. ${c.pools_without_collateral} of the pools have none.
+
+**Why [the mainnet dry run](../../docs/MAINNET-DRYRUN.md) names other numbers:** it asks the ${c.dry_run.pools} opened pools that lend or hold deposits (the ${c.dry_run.lend_today} that lend today and ${c.dry_run.pools - c.dry_run.lend_today} others). ${c.dry_run.from_blend_factories} of them come from Blend's own pool factories and are counted here. The other ${c.dry_run.on_forks} run forks of Blend's code, whose pools come from factories of their own, so they are not counted here. Of the ${c.pools} here, ${c.dry_run.here_only_in_setup} are still in Setup: never opened, so no deposits and not in the dry run${c.dry_run.here_only_other ? `, and ${c.dry_run.here_only_other} more are not in it for another reason` : ''}.
 
 | Price setup of a collateral asset | Collateral assets | Pools with at least one |
 |---|---|---|
