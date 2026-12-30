@@ -37,6 +37,9 @@ The lock counts what leaves the pool in each asset and compares it with a ceilin
 | **Whatever leaves out of step counts in full.** New debt counts. Collateral may leave only in step with the debt that was paid back, measured by the debt that is paid back least, and the rest counts. | Up to 8 assets, amounts up to 1.7 x 10^26, counted in the smallest unit of Blend's shares. Larger amounts are not covered. | [`whatever_leaves_out_of_step_counts`](src/door.rs#L193) |
 | **Nothing counts for an asset if its debt didn't grow and its collateral didn't shrink**, whatever happens in the other assets. Version 2 of the lock relies on this. | The same | [`adding_and_paying_back_never_count`](src/door.rs#L176) |
 | **Rounding goes up, by less than one unit.** | All amounts whose product fits in 128 bits. Otherwise the call fails. | [`rounding_up_is_exact`](src/door.rs#L132) |
+| **The worst prices are the lowest and the highest of the last rounds.** For each asset the lock takes the rounds the policy judges, the newest included, and the range is the lowest and the highest real price among them. Both are prices of those rounds, so the range is never wider than that. With no real price there is no range, and the loan is refused. | 0 to 20 rounds, the policy asking for 1 to 20. The function only compares prices, so prices 0 to 20 give every order that 20 prices can come in; that covers all prices. | [`the_range_is_the_lowest_and_highest_price`](src/worst.rs#L252) |
+| **Covered at the worst prices means covered at every mix of prices.** If the collateral, at the lowest price of each range, covers the debt, at the highest, then it covers it at any one price per asset from inside the ranges. So when some mix of prices from the last rounds leaves the debt uncovered, the check says no. | 2 assets, amounts up to 2^40 shares, Blend's rates 1 to 10 and factors 0 to 1, feed with 14 decimals and token with 7. A product of two numbers is any answer that a product could give (below). | [`covered_at_the_worst_prices`](src/worst.rs#L303) |
+| **The door is closed again after every request.** `forward()` itself: the pool's `min_collateral` is at `CLOSED` whenever it ends well, the pool sees the owner's number in at most one call, and when that call leaves a debt and something counts against a ceiling, the request ends well only if the worst-price check said yes. A request that fails is undone by Soroban, the number included. | 0 to 3 reserves and 0 to 3 requests in a list. Every answer of the pool, the engine, the feeds, the clock and the checks it calls is "any answer". | [`the_door_is_closed_after_every_request`](src/forward.rs#L321) |
 
 ## One thing we found
 
@@ -48,11 +51,13 @@ The comment above `deviation_bps` in [math.rs](../../contracts/firebreak-core/sr
 - That the deployed files do what the source says. The proofs look at the source. [Another job](../../.github/workflows/same-code.yml) checks that the deployed files are built from it.
 - That Rust's own sorting works, and that Rust keeps code without `unsafe` inside its memory. Our contracts have no `unsafe`.
 - Small stand-ins. The proofs of the rule replace the price math by "any answer it could give", and the price math has its own proofs. The proofs of the lock replace Stellar's lists, storage and clock.
+- That a product behaves like one, in the worst-price proof: zero if a factor is zero, of the right sign, and growing with one factor when the other is positive. Solvers can't yet prove statements about products of two unknown 128-bit numbers in reasonable time, so that proof uses these rules and not the multiplication itself. The answers stay under 2^120.
 
 ## What is not proven
 
 - The contracts' storage, who may call what, and calls between contracts.
 - The rest of the lock: which requests it lets pass, and turning Blend's shares into tokens.
+- The worst-price check with more than 2 assets, larger amounts, other decimals, or Blend's real 256-bit products. The tests check those.
 - Blend itself. That supplying, repaying or cancelling a liquidation never grows a debt or takes collateral is Blend's behaviour. We test it and don't prove it.
 - The price feeds and the network.
 - That the owners' limits are good ones, or that a stop comes in time.
