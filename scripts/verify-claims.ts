@@ -186,6 +186,8 @@ for (const doc of DOCS) {
       if (!claims.has(m[0])) claims.set(m[0], { kind: 'tx', key: m[0], net, where, label: link ? labels.get(link)! : '', line });
     }
     for (const m of line.matchAll(/\bC[A-Z2-7]{55}\b/g)) {
+      // A main-network contract the line links on stellar.expert's public explorer is not ours to check here.
+      if ([...labels.keys()].some((u) => u.includes(m[0]) && /explorer\/public/.test(u))) continue;
       const seen = claims.get(m[0]);
       if (seen) seen.line += `\n${line}`; // a later line may say "Verified Build"
       else claims.set(m[0], { kind: 'contract', key: m[0], net: 'testnet', where, label: '', line });
