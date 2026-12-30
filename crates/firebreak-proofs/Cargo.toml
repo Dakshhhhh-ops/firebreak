@@ -9,6 +9,11 @@ publish = false
 [lib]
 doctest = false
 
+[features]
+# The current lock's `forward`, with the worst-price rule, as the door builds it by default.
+default = ["worst-price"]
+worst-price = []
+
 [dependencies]
 firebreak-core = { path = "../../contracts/firebreak-core" }
 

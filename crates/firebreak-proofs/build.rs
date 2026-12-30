@@ -26,6 +26,34 @@ fn main() {
     for name in FUNCTIONS {
         lines += &cut(&format!("\nfn {name}("), "\n}\n");
     }
+    let konst = |name: &str| cut(&format!("\nconst {name}:"), ";\n");
+    let fns = |names: &[&str]| -> String {
+        names
+            .iter()
+            .map(|n| cut(&format!("\nfn {n}("), "\n}\n"))
+            .collect()
+    };
+    // The worst-price check, for proofs/worst.rs.
+    let worst = konst("RATE") + &fns(&["mul_div_up", "price_range", "covered"]);
+    // The door's way past the lock, for proofs/forward.rs. Everything it asks the host is a stand-in.
+    let mut forward = cut("\npub const CLOSED:", ";\n");
+    for name in [
+        "DAY",
+        "TTL_MIN",
+        "TTL_BUMP",
+        "RATE",
+        "SUPPLY_COLLATERAL",
+        "WITHDRAW_COLLATERAL",
+        "BORROW",
+        "FILL_LIQUIDATION",
+        "FILL_BAD_DEBT",
+        "BRINGS",
+    ] {
+        forward += &konst(name);
+    }
+    forward += &fns(&["set_min", "forward"]);
     let out = env::var("OUT_DIR").unwrap();
     fs::write(Path::new(&out).join("door.rs"), lines).unwrap();
+    fs::write(Path::new(&out).join("worst.rs"), worst).unwrap();
+    fs::write(Path::new(&out).join("forward.rs"), forward).unwrap();
 }

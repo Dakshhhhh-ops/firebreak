@@ -1,0 +1,36 @@
+name: kani
+# Kani proofs of the lock's checks around the frozen math: the worst-price check, the hourly
+# ceiling, and the pool's number back at CLOSED after forward(). What each proves and what it
+# doesn't: crates/firebreak-proofs/README.md. The other proofs run in proofs.yml.
+on:
+  push:
+    branches: [main, wave1-w16]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  kani:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Install cvc5 1.5.0 and Bitwuzla 0.11.1
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -sSfL --retry 3 -o cvc5.zip https://github.com/cvc5/cvc5/releases/download/cvc5-1.5.0/cvc5-Linux-x86_64-static.zip
+          echo "1627d6a1debbb64d1f7ae3659233d8e14e1ac53db22c1f4e5663da8972ddd6a6  cvc5.zip" | sha256sum -c
+          unzip -q cvc5.zip
+          curl -sSfL --retry 3 -o bitwuzla.zip https://github.com/bitwuzla/bitwuzla/releases/download/0.11.1/Bitwuzla-Linux-x86_64-static.zip
+          echo "d826fd0ea337f30f988657b44ce3e4867fc81f093f54c8b92178093fad3b4cbb  bitwuzla.zip" | sha256sum -c
+          unzip -q bitwuzla.zip
+          find "$PWD" -type f \( -name cvc5 -o -name bitwuzla \) -printf '%h\n' | tee -a "$GITHUB_PATH"
+      - name: The files that are proven
+        run: sha256sum contracts/firebreak-core/src/{decide,math}.rs contracts/firebreak-door/src/lib.rs | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Prove
+        uses: model-checking/kani-github-action@f838096619a707b0f6b2118cf435eaccfa33e51f # v1.1
+        with:
+          kani-version: 0.69.0
+          command: bash crates/firebreak-proofs/prove.sh
+          args: the_range_is covered_at_the_worst two_clock_hours sixty_minutes the_door_is_closed

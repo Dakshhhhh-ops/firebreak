@@ -1,0 +1,301 @@
+//! The lock's worst-price check (`price_range` and `covered`), cut out of its deployed source by
+//! the build script. Stellar's lists, its 256-bit numbers, the pool and the feeds are stand-ins.
+
+use core::marker::PhantomData;
+
+/// Most reserves in these proofs. Blend allows 30.
+const ASSETS: usize = 3;
+/// Most rounds a feed returns here: the policy asks for at most 19 + 1.
+const ROUNDS: usize = 20;
+
+#[derive(Clone, Copy, PartialEq)]
+struct Address(u8);
+
+/// Stand-in for Stellar's list.
+struct Vec<T, const M: usize = ASSETS>([T; M], usize);
+
+impl<T: Copy, const M: usize> Vec<T, M> {
+    fn iter(&self) -> impl Iterator<Item = T> + '_ {
+        self.0[..self.1].iter().copied()
+    }
+
+    fn try_iter(&self) -> impl Iterator<Item = Result<T, ()>> + '_ {
+        self.iter().map(Ok)
+    }
+}
+
+/// Stand-in for Stellar's map, keyed by the reserve's place in the pool's list.
+struct Map<K, V>([Option<V>; ASSETS], PhantomData<K>);
+
+impl<V: Copy> Map<u32, V> {
+    fn get(&self, i: u32) -> Option<V> {
+        self.0.get(i as usize).copied().flatten()
+    }
+
+    fn get_unchecked(&self, i: u32) -> V {
+        self.get(i).unwrap()
+    }
+}
+
+/// Stand-in for Soroban's I256: here only 128 bits. A sum that would need more is left out of
+/// the proofs (`kani::assume`), so they cover only worths that fit in 127 bits.
+#[derive(PartialEq, PartialOrd)]
+struct I256(i128);
+
+impl I256 {
+    fn fits(x: Option<i128>) -> Self {
+        kani::assume(x.is_some());
+        Self(x.unwrap())
+    }
+    fn from_i32(_: &Env, x: i32) -> Self {
+        Self(x.into())
+    }
+    fn from_i128(_: &Env, x: i128) -> Self {
+        Self(x)
+    }
+    fn pow(&self, n: u32) -> Self {
+        Self::fits(self.0.checked_pow(n))
+    }
+    fn mul(&self, o: &Self) -> Self {
+        Self::fits(self.0.checked_mul(o.0))
+    }
+    fn add(&self, o: &Self) -> Self {
+        Self::fits(self.0.checked_add(o.0))
+    }
+}
+
+#[derive(Clone, Copy)]
+struct PriceData {
+    price: i128,
+}
+
+mod pool {
+    use super::{Address, Map};
+
+    pub struct Positions {
+        pub liabilities: Map<u32, i128>,
+        pub collateral: Map<u32, i128>,
+    }
+
+    #[derive(Clone, Copy)]
+    pub struct ReserveData {
+        pub b_rate: i128,
+        pub d_rate: i128,
+    }
+
+    #[derive(Clone, Copy)]
+    pub struct ReserveConfig {
+        pub c_factor: u32,
+        pub l_factor: u32,
+        pub decimals: u32,
+    }
+
+    #[derive(Clone, Copy)]
+    pub struct Reserve {
+        pub data: ReserveData,
+        pub config: ReserveConfig,
+    }
+
+    pub struct Client(pub [Reserve; super::ASSETS]);
+
+    impl Client {
+        pub fn get_reserve(&self, a: &Address) -> Reserve {
+            self.0[a.0 as usize]
+        }
+    }
+}
+
+mod engine {
+    use super::{Address, Env, ROUNDS};
+
+    #[derive(Clone, Copy)]
+    pub struct Policy {
+        pub feed: Address,
+        pub feed_asset: Address,
+        pub records: u32,
+    }
+
+    pub struct Client<'a>(pub &'a Env<'a>);
+
+    impl Client<'_> {
+        pub fn new<'a>(e: &'a Env<'a>, _: &Address) -> Client<'a> {
+            Client(e)
+        }
+        #[allow(clippy::type_complexity)]
+        pub fn try_policy(
+            &self,
+            _: &Address,
+            _: &Address,
+        ) -> Result<Result<Option<Policy>, ()>, ()> {
+            Ok(Ok(Some(self.0.policy)))
+        }
+    }
+
+    /// What the feed holds, newest first, and how many rounds it was asked for.
+    pub struct Rounds {
+        pub prices: [i128; ROUNDS],
+        pub held: usize,
+        pub asked: core::cell::Cell<u32>,
+    }
+}
+
+/// Stand-in for the network: the policy, the feed's rounds, and every asset's feed decimals.
+#[derive(Clone, Copy)]
+struct Env<'a> {
+    policy: engine::Policy,
+    rounds: &'a engine::Rounds,
+}
+
+struct RoundsClient<'a>(&'a engine::Rounds);
+
+impl RoundsClient<'_> {
+    fn new<'a>(e: &Env<'a>, _: &Address) -> RoundsClient<'a> {
+        RoundsClient(e.rounds)
+    }
+
+    /// A SEP-40 feed: at most `records` of its rounds, newest first.
+    #[allow(clippy::type_complexity)]
+    fn try_prices(
+        &self,
+        _: &Address,
+        records: &u32,
+    ) -> Result<Result<Option<Vec<PriceData, ROUNDS>>, ()>, ()> {
+        self.0.asked.set(*records);
+        let n = self.0.held.min(*records as usize);
+        let list = self.0.prices.map(|price| PriceData { price });
+        Ok(Ok((n > 0).then_some(Vec(list, n))))
+    }
+}
+
+struct Rule {
+    feed_decimals: u32,
+}
+
+/// The decimals of the judged feeds: Reflector's 14.
+const FEED_DECIMALS: u32 = 14;
+/// The decimals of the tokens: Stellar's 7.
+const TOKEN_DECIMALS: u32 = 7;
+
+struct Door;
+
+impl Door {
+    fn engine(_: Env) -> Address {
+        Address(0)
+    }
+    fn rule(_: Env, _: Address) -> Option<Rule> {
+        Some(Rule {
+            feed_decimals: FEED_DECIMALS,
+        })
+    }
+}
+
+include!(concat!(env!("OUT_DIR"), "/worst.rs"));
+
+fn rounds(held: usize) -> engine::Rounds {
+    engine::Rounds {
+        prices: kani::any(),
+        held,
+        asked: core::cell::Cell::new(0),
+    }
+}
+
+/// The range is the lowest and the highest real price of the rounds the policy judges, the newest
+/// one included. A price that isn't above zero is no price; with none there is no range.
+#[kani::proof]
+#[kani::stub(kani::mem::cbmc::same_allocation, crate::inside_the_list)]
+#[kani::unwind(21)]
+fn the_range_is_the_lowest_and_highest_price() {
+    let held = kani::any_where(|n: &usize| *n <= ROUNDS);
+    let feed = rounds(held);
+    let records = kani::any_where(|r: &u32| *r <= 19);
+    let policy = engine::Policy {
+        feed: Address(1),
+        feed_asset: Address(2),
+        records,
+    };
+    let e = Env {
+        policy,
+        rounds: &feed,
+    };
+    let range = price_range(&e, &Address(3), &Address(4));
+    assert!(feed.asked.get() == records + 1);
+    let used = &feed.prices[..held.min(records as usize + 1)];
+    let real = || used.iter().copied().filter(|p| *p > 0);
+    match range {
+        Some((low, high)) => {
+            assert!(0 < low && low <= high);
+            assert!(real().all(|p| low <= p && p <= high));
+            assert!(real().any(|p| p == low) && real().any(|p| p == high));
+        }
+        None => assert!(real().next().is_none()),
+    }
+    kani::cover!(held == 20 && records == 19 && matches!(range, Some((l, h)) if l < h));
+}
+
+fn any_amounts() -> Map<u32, i128> {
+    let m = Map(kani::any(), PhantomData);
+    // Up to 2^40 shares: a million tokens of 7 decimals is 2^43, so this is up to 110,000.
+    for x in m.0.iter().flatten() {
+        kani::assume(0 <= *x && *x <= 1 << 40);
+    }
+    m
+}
+
+/// If the collateral covers the debt at the worst prices of the ranges, it covers it at every
+/// mix of prices inside them, one price for each asset. So when at some mix of prices from the
+/// last rounds the debt isn't covered, `covered` says no and the lock refuses the loan.
+#[kani::proof]
+#[kani::solver(cvc5)]
+#[kani::stub(kani::mem::cbmc::same_allocation, crate::inside_the_list)]
+#[kani::unwind(4)]
+fn covered_at_the_worst_prices_means_covered_at_any() {
+    let n = kani::any_where(|n: &usize| *n <= ASSETS);
+    let reserves = Vec([Address(0), Address(1), Address(2)], n);
+    let reserve = |_| {
+        let r = pool::Reserve {
+            data: pool::ReserveData {
+                b_rate: kani::any(),
+                d_rate: kani::any(),
+            },
+            config: pool::ReserveConfig {
+                c_factor: kani::any(),
+                l_factor: kani::any(),
+                decimals: TOKEN_DECIMALS,
+            },
+        };
+        // Blend's rates start at 1 (12 decimals) and only grow; here up to 10. Factors are 0 to 1.
+        kani::assume(RATE <= r.data.b_rate && r.data.b_rate <= 10 * RATE);
+        kani::assume(RATE <= r.data.d_rate && r.data.d_rate <= 10 * RATE);
+        kani::assume(r.config.c_factor <= 10_000_000);
+        kani::assume(0 < r.config.l_factor && r.config.l_factor <= 10_000_000);
+        r
+    };
+    let c = pool::Client([0, 1, 2].map(reserve));
+    let p = pool::Positions {
+        liabilities: any_amounts(),
+        collateral: any_amounts(),
+    };
+    let feed = rounds(0);
+    let e = Env {
+        policy: engine::Policy {
+            feed: Address(0),
+            feed_asset: Address(0),
+            records: 0,
+        },
+        rounds: &feed,
+    };
+    // Prices up to 2^60, about 11,500 with 14 decimals, and a mix of prices inside each range.
+    let mut ranges = Map([None; ASSETS], PhantomData);
+    let mut mix = Map([None; ASSETS], PhantomData);
+    for i in 0..ASSETS {
+        let (low, high, price): (i128, i128, i128) = kani::any();
+        kani::assume(0 < low && low <= price && price <= high && high <= 1 << 60);
+        ranges.0[i] = Some((low, high));
+        mix.0[i] = Some((price, price));
+    }
+    let worst = covered(&e, &c, &reserves, &p, &ranges);
+    let at_mix = covered(&e, &c, &reserves, &p, &mix);
+    kani::cover!(worst && n == 2 && p.liabilities.get(1) > Some(0));
+    kani::cover!(!worst && at_mix && n == 2);
+    assert!(!worst || at_mix);
+}
