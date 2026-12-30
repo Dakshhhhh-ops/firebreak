@@ -8,7 +8,8 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Address, Chain, Keypair, Operation, PASSPHRASE, SorobanDataBuilder, TESTNET_BID, TransactionBuilder, rpc, xdr } from '../packages/sdk/src/index.ts';
 import { fetchRetry } from '../packages/census/src/transport.ts';
-import { DEPLOYMENTS, ROOT, fund } from './lib.ts';
+import { DEPLOYMENTS, EVIDENCE, ROOT, fund } from './lib.ts';
+import { saveEvidence } from './evidence.ts';
 
 const DEADLINE = Date.parse('2027-01-15T00:00:00+05:30');
 const SECONDS_PER_LEDGER = 5; // an estimate: the test network closes a ledger about every 5 s, sometimes slower
@@ -163,6 +164,8 @@ async function extend(chain: Chain, list: Entry[], now: { sequence: number; clos
       return send();
     });
     txs.push({ hash: sent.hash, ledger: sent.ledger, entries: group.length });
+    const { status, createdAt, envelopeXdr, resultXdr, resultMetaXdr, diagnosticEventsXdr = [] } = sent.raw;
+    saveEvidence(EVIDENCE, { hash: sent.hash, status, ledger: sent.ledger, createdAt, envelopeXdr, resultXdr, resultMetaXdr, diagnosticEventsXdr }); // the evidence test wants a copy of every recorded tx
     console.log(`extended ${group.length} entries in ${sent.hash}`);
     saved(txs, payers.map((p) => p.publicKey())); // after each one, so a run that is stopped still leaves its record
   }

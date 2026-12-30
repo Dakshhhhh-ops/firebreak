@@ -164,6 +164,8 @@ fn borrow_past_the_door(t: &T, tokens: i128) {
 #[test]
 fn a_loan_passes_only_when_the_rule_passes() {
     let t = setup();
+    // Thousands of calls in one Env: see `the_state_a_call_reads_stays_flat`.
+    t.w.e.cost_estimate().disable_resource_limits();
     t.approve(&t.user);
     t.rounds(reference::min_history() as u32 + 1, ONE, ONE);
     let (paid, refused) = (Cell::new(0), Cell::new(0));
@@ -203,6 +205,8 @@ fn a_loan_passes_only_when_the_rule_passes() {
 #[test]
 fn repaying_and_leaving_never_need_a_price() {
     let t = setup();
+    // Thousands of calls in one Env: see `the_state_a_call_reads_stays_flat`.
+    t.w.e.cost_estimate().disable_resource_limits();
     for who in [&t.user, &t.spare] {
         t.approve(who);
     }
@@ -260,4 +264,56 @@ fn repaying_and_leaving_never_need_a_price() {
     let (done, abnormal) = (done.get(), abnormal.get());
     std::println!("{done} went through, {abnormal} of the cases at a price the rule refuses");
     assert!(done > 0 && abnormal > 0); // or this test shows nothing
+}
+
+/// Ledger state, leaving out the auth nonces that `mock_all_auths` adds for every
+/// signed call: how many entries, and the largest in bytes.
+fn state_size(e: &Env) -> (usize, usize) {
+    use soroban_sdk::xdr::{LedgerEntryData, LedgerKey, Limits, WriteXdr};
+    let snap = e.to_snapshot();
+    let kept = snap
+        .ledger
+        .ledger_entries
+        .iter()
+        .filter(|(k, _)| match k.as_ref() {
+            LedgerKey::ContractData(d) => {
+                !matches!(d.key, soroban_sdk::xdr::ScVal::LedgerKeyNonce(_))
+            }
+            _ => true,
+        });
+    let sizes: std::vec::Vec<usize> = kept
+        .filter(|(_, (v, _))| !matches!(v.data, LedgerEntryData::ContractCode(_)))
+        .map(|(_, (v, _))| v.to_xdr(Limits::none()).unwrap().len())
+        .collect();
+    (sizes.len(), sizes.into_iter().max().unwrap_or(0))
+}
+
+/// The pool's property tests send thousands of calls through one Env, which keeps a
+/// nonce entry for every signed call; the memory of each call then grows by about
+/// 24 KB a case (3.6 MB at case 0, 38.3 MB at case 1,450), past the 41.9 MB a
+/// transaction may use, while what a call reads stays at 27 entries. So those tests
+/// lift the limit, and this one fails if the state a call can read ever grows.
+#[test]
+fn the_state_a_call_reads_stays_flat() {
+    let t = setup();
+    t.approve(&t.user);
+    t.rounds(reference::min_history() as u32 + 1, ONE, ONE);
+    let mut at = std::vec::Vec::new();
+    for i in 0..=300u32 {
+        t.rounds(1, ONE, ONE);
+        assert_eq!(submit(&t, &t.user, &[(BORROW, &t.w.usdc, 1)]), DONE);
+        let r = t.w.e.cost_estimate().resources();
+        assert_eq!(submit(&t, &t.user, &[(REPAY, &t.w.usdc, 2)]), DONE);
+        if i == 100 || i == 300 {
+            at.push((
+                state_size(&t.w.e),
+                r.disk_read_entries + r.memory_read_entries,
+            ));
+        }
+    }
+    std::println!("case 100 and 300: (entries, largest bytes), entries read: {at:?}");
+    assert_eq!(
+        at[0], at[1],
+        "the ledger state grew between case 100 and case 300"
+    );
 }
