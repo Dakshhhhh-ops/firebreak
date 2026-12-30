@@ -49,6 +49,8 @@ Lock v3's exact code (`5b65c0b3`) also ran on a copy of mainnet state at ledger 
 - [![checks every recorded transaction](https://github.com/Dakshhhhh-ops/firebreak/actions/workflows/record.yml/badge.svg)](https://github.com/Dakshhhhh-ops/firebreak/actions/workflows/record.yml) every recorded transaction checked against the network by `scripts/verify.sh`
 - [![lines of contract code tested](https://github.com/Dakshhhhh-ops/firebreak/actions/workflows/coverage.yml/badge.svg)](https://github.com/Dakshhhhh-ops/firebreak/actions/workflows/coverage.yml) which lines of the contracts the tests reach; red when the lock's lines fall under the floor
 
+GitHub starts scheduled runs when it can, sometimes hours late, so a badge can lag behind: [every workflow](https://github.com/Dakshhhhh-ops/firebreak/actions).
+
 ## Liquidations
 
 A liquidator repays a failing loan and takes its collateral. Liquidators who repay and finish in one request go through, at any price, also while the lock refuses loans. A liquidator who keeps the debt goes through the lock. In a crash it passes only when every second source is fresh and agrees, and its debt must be covered at the worst recent prices. A false price can still start a liquidation, as at every Blend pool; that is the pool's own call. [passed](https://stellar.expert/explorer/testnet/tx/464c1dddd8402351c988af5c8223292e7e419521a70ec54558f13d517eeda35f) · [refused](https://stellar.expert/explorer/testnet/tx/ee40b6a4e8abe42b5929747e313a377aac7e9ad42f3e54f990f9b8fa765684c7) · [in full](docs/MORE.md#liquidations)
