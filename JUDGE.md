@@ -34,7 +34,7 @@
 | Its own price check | Yes, it is there | No | Paid once the lie was stored twice ([the table](#the-same-false-price-stored-n-times)) | Chosen when the pool opens |
 | A feed of two or three sources | Never: a Blend pool keeps its feed | No | Stopped | Follows two sources that lie together, and nothing limits the loss ([the comparison](docs/WHY-NOT-A-FEED.md)) |
 | Stop new loans by hand | Yes | A person or a bot with the admin key | Too late: YieldBlox stopped [71 minutes after the last](https://stellar.expert/explorer/public/tx/e351d036a15a91b5de3d5d2f8717a82adfffe171ce147398c1d44a56ee3e4a88) of the attacker's three loans | A race |
-| Firebreak | Yes, for new loans | No bot. The owner's key only to install | Refused all three loans (the replay) | Beaten by a lie that lasts 95 minutes. Then only the hourly ceiling is left |
+| Firebreak | Yes, for new loans | No bot. The owner's key only to install | Its loan rule refused all three loans (the replay) | Beaten by a lie that lasts 95 minutes. Then only the hourly ceiling is left |
 
 ## Hard questions
 
