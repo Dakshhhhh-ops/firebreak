@@ -1,9 +1,9 @@
 // Would the lock refuse this price now, and why? One asset or one Blend pool on Stellar's main network. Reads only.
 // The answers are those of the site's /api/price and /api/verdict, run on this computer: the same reads and the same frozen rule
 // (packages/web/src/lib/decide.ts, imported unchanged). No key, no account, nothing is signed or sent.
-import { StrKey } from "@stellar/stellar-sdk";
+import { Address, StrKey, xdr } from "@stellar/stellar-sdk";
 import { KNOWN_V2_POOLS } from "../../census/src/pool";
-import type { Transport } from "../../census/src/transport";
+import { liveTransport, type Transport } from "../../census/src/transport";
 import { answer as priceApi } from "../../web/src/api/price";
 import { answer as verdictApi } from "../../web/src/api/verdict";
 
@@ -149,3 +149,37 @@ export function explain(codeOrReason: string | number): string | null {
 
 export const NOTICE =
   "Read-only, nothing signed. It warns only and stops nothing; the price can change between this answer and a payment. The rule misses some attacks and gives false alarms. Unaudited, not advice.";
+
+/** Lock v3 of the demos, deployments/testnet-lock-v3.json new_lock. */
+export const LOCK_V3 = "CCQLTOYU4SFDXSCOEI7EHPMBRAY5NZRIIERUHCLP2JEYQNFUTNCPUE3Z";
+const TESTNET_RPC = "https://soroban-testnet.stellar.org";
+
+/** Until when the test network keeps lock v3 (its instance or its code, whichever ends first), as one line. Null if it can't be read. */
+export async function lockTtl(o: Opts = {}): Promise<string | null> {
+  const t = o.transport ?? liveTransport({}, 3);
+  try {
+    const get = async (k: xdr.LedgerKey) =>
+      ((await t.rpc(TESTNET_RPC, "getLedgerEntries", { keys: [k.toXDR("base64")] })) as Body).entries[0] as Body;
+    const inst = await get(
+      xdr.LedgerKey.contractData(
+        new xdr.LedgerKeyContractData({
+          contract: new Address(LOCK_V3).toScAddress(),
+          key: xdr.ScVal.scvLedgerKeyContractInstance(),
+          durability: xdr.ContractDataDurability.persistent,
+        }),
+      ),
+    );
+    const hash = (xdr.LedgerEntryData.fromXDR(inst.xdr, "base64") as any).contractData.val.instance.executable.wasmHash
+      .value;
+    const code = await get(xdr.LedgerKey.contractCode(new xdr.LedgerKeyContractCode({ hash: Buffer.from(hash) })));
+    const now = (await t.rpc(TESTNET_RPC, "getLatestLedger", {})) as Body;
+    const last = Math.min(inst.liveUntilLedgerSeq, code.liveUntilLedgerSeq);
+    // An estimate: the test network closes a ledger about every 5 s. scripts/ttl.ts lists every demo contract.
+    const day = new Date((Number(now.closeTime) + (last - now.sequence) * 5) * 1000).toLocaleDateString("en-CA", {
+      timeZone: "Asia/Kolkata",
+    });
+    return `lock v3 stays on the test network until about ${day} (ledger ${last}, at about 5 s a ledger).`;
+  } catch {
+    return null;
+  }
+}

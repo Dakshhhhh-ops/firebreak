@@ -38,6 +38,8 @@ On Stellar's test network, with new wallets and no key of ours.
 | [apply-order.ts](apply-order.ts) | The order of transactions inside real ledgers |
 | [count-model-run.sh](count-model-run.sh) | The long run beside a second program, counted again |
 | [update-json.test.ts](update-json.test.ts) | The helper that writes the records |
+| [ttl.ts](ttl.ts) | Until when the test network keeps each demo contract, its code and its stored data, as estimated dates; flags any that end before 15 January 2027. Reads only. With `--extend`, [ttl.yml](../.github/workflows/ttl.yml) pays the rent from a new friendbot account and writes `deployments/testnet-ttl.json` |
+| [ttl.test.ts](ttl.test.ts) | How the rent payments are split into transactions, and that lock v3 is on the list |
 
 ## Where the numbers come from
 
