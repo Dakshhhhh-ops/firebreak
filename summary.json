@@ -1,9 +1,31 @@
 {
- "runs": 7,
- "held": 7,
+ "runs": 8,
+ "held": 8,
  "ours": 0,
- "last_held": "2026-12-30T06:16:28.199Z",
+ "last_held": "2026-12-30T11:46:31.597Z",
  "newest": [
+  {
+   "at": "2026-12-30T11:46:31.597Z",
+   "job": "https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52743262506",
+   "result": "held",
+   "why": "lock code 3e0ff529 as built from source; The pool without a lock paid you $98.57. The pool with our lock refused. Both paid the honest 5 XLM.",
+   "lock": {
+    "id": "CCKRH4QCDSFFRFMADLRQFMBIAMMKKMIFSRGQEWM35FGCWR26S34UE2QN",
+    "record": "3e0ff529015fca53573815474d3d32b165a6ea1f4dc243ae728419adb7429926",
+    "built": "3e0ff529015fca53573815474d3d32b165a6ea1f4dc243ae728419adb7429926",
+    "on_chain": "3e0ff529015fca53573815474d3d32b165a6ea1f4dc243ae728419adb7429926"
+   },
+   "visit": {
+    "at": "2026-12-30T11:46:32.464Z",
+    "ok": true,
+    "why": "The pool without a lock paid you $98.57. The pool with our lock refused. Both paid the honest 5 XLM.",
+    "seconds": 30,
+    "open": "47f876bca09c74ff1d64311c0ae705342bdb647b0f2a13bfd3b4b3cf41f43965",
+    "locked": "be2e0cec21cf73b44991746d9268e52c857d0d2bcb929bae6430012c8a10713d",
+    "site": "index-D4VhGgcm.js",
+    "job": "https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52743262506"
+   }
+  },
   {
    "at": "2026-12-30T06:16:28.199Z",
    "job": "https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52693207014",
@@ -46,28 +68,6 @@
     "locked": "209aef4151c8a00b6186c7e2a21945686af34aa6d5ab4c38c5a6951fccbbee51",
     "site": "index-CqtIL7m-.js",
     "job": "https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52654312783"
-   }
-  },
-  {
-   "at": "2026-12-30T00:46:28.562Z",
-   "job": "https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52648626264",
-   "result": "held",
-   "why": "lock code 3e0ff529 as built from source; The pool without a lock paid you $98.57. The pool with our lock refused. Both paid the honest 5 XLM.",
-   "lock": {
-    "id": "CCKRH4QCDSFFRFMADLRQFMBIAMMKKMIFSRGQEWM35FGCWR26S34UE2QN",
-    "record": "3e0ff529015fca53573815474d3d32b165a6ea1f4dc243ae728419adb7429926",
-    "built": "3e0ff529015fca53573815474d3d32b165a6ea1f4dc243ae728419adb7429926",
-    "on_chain": "3e0ff529015fca53573815474d3d32b165a6ea1f4dc243ae728419adb7429926"
-   },
-   "visit": {
-    "at": "2026-12-30T00:46:29.543Z",
-    "ok": true,
-    "why": "The pool without a lock paid you $98.57. The pool with our lock refused. Both paid the honest 5 XLM.",
-    "seconds": 28,
-    "open": "e3fc594f181d79ab141e83b0c421605ce8b427be0d3f235ce714489b19a40871",
-    "locked": "8c0e3e956bff76f9c02fe88471a40ca05090b8d07c866a9f32560a3a0ff8efea",
-    "site": "index-CqtIL7m-.js",
-    "job": "https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52648626264"
    }
   }
  ]
