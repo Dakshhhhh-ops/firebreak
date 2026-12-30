@@ -18,6 +18,7 @@ On Stellar's test network, with new wallets and no key of ours.
 | [testnet-feeds.ts](testnet-feeds.ts) | Which price feeds of others on the test network the price check for any app could use. Offline from `eval/testnet-feeds.json`; `read` reads them again and sends nothing |
 | [pool-test.ts](pool-test.ts) | Tests a pool that you plan: what it does when its price stops, is old, falls or lies |
 | [ten-users.ts](ten-users.ts) | Ten simulated users in one pool with the lock |
+| [coverage.ts](coverage.ts) | The lines and regions of each contract that the contract tests reach, from `cargo llvm-cov`, and the floor for the lock's lines; run by `.github/workflows/coverage.yml` |
 | [try-twins.sh](try-twins.sh) | February's attack on two equal pools, one with the emergency stop |
 
 ## Check our records
