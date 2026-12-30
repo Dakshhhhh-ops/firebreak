@@ -381,6 +381,8 @@ function facts(): string[] {
     'firebreak_door_v3.wasm', '7f3cb44', 'v3',
     // The planted mistakes on the code v3 changed: run 52482386638, eval/planted-bugs/v3/lib.diff.
     'it planted 23 more: 1 did not compile, and our tests caught all 22', 'v3.diff',
+    // The same false price N times, JUDGE.md and README: tests the_same_false_price_n_times_in_a_row(_at_the_yieldblox_pool) and a_climb_to_100_times_that_the_jump_check_never_refuses, printed by ci 52680232324.
+    "the YieldBlox pool's setup paid at N=2, lock v3 at N=20 when both sources lie", 'The February lie, 100 times the price', "price adapter's 10% check | N=2 |", 'N=20, 95 minutes after the first', 'refused at every N up to 60', 'need about 54 hours to walk the price up to 100 times',
     // The top line of limits says what HOLDS says, in short.
     'a lie that lasts 95 minutes',
     // The crash test in contracts/firebreak-door/src/test/blend.rs, and the wait in docs/DOOR.md.
