@@ -4,7 +4,7 @@ name: kani
 # doesn't: crates/firebreak-proofs/README.md. The other proofs run in proofs.yml.
 on:
   push:
-    branches: [main, wave1-w16]
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
