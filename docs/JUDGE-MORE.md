@@ -70,7 +70,7 @@ npm ci --prefix packages/sdk
 | The lock refuses the full lie | The two requests above, read from the network again | `node scripts/worst-price-log.ts check story` |
 | It goes on refusing it | ![Attacks with every price source false that the lock has paid so far](https://raw.githubusercontent.com/Dakshhhhh-ops/firebreak/worst-price-log/badge.svg) | `node scripts/worst-price-log.ts check` |
 | It costs honest people something | Of 100 real loans it refuses 12: six by a ceiling of 5%, six by the second check. That check refused 6.4% of what it saw, and our target was 5% | `node eval/worst-price/worst-price.ts` |
-| Our tests notice mistakes | We planted 94 in the lock by hand, and they caught all 94 | [The list](../scripts/mutants/worst-price.ts), [the run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52287590101) |
+| Our tests notice mistakes | We planted 94 in the lock before v3 by hand, in its worst-price rule, and they caught all 94 | [The list](../scripts/mutants/worst-price.ts), [the run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52287590101) |
 | Our records match the network | 1737 ok, 0 failed | `bash scripts/verify.sh` |
 
 [More commands](VERIFICATION.md#more-commands)

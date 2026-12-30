@@ -4,6 +4,8 @@
 
 **How:** the lock becomes the pool's admin and sets one Blend setting, `min_collateral`, so high that Blend itself refuses every loan, and every withdrawal of collateral while in debt, that doesn't come through the lock. For a request whose prices pass, the lock lowers it inside the same transaction and raises it again. Blend's code stays as it is, no bot has to watch, and the pool keeps its price feed ([the code](contracts/firebreak-door/src/lib.rs#L635-L708)).
 
+**Who installs it:** first, a team about to open a pool on Blend's code, because the whole lock fits there and a pool keeps its price feed for good ([why that pool first](docs/FIRST-MARKET.md)).
+
 **Why not just use more price sources?** A pool that is already open can never change its feed. And a feed that takes the price two of three sources agree on follows them when two lie together, with no limit on the loss; the lock's hourly ceiling still sets one ([the comparison](docs/WHY-NOT-A-FEED.md)).
 
 <picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/img/press-still.png"><img src="docs/img/press.gif" width="560" alt="Every price source lies, and two equal test pools get the same request. $98.57 is taken from the pool without a lock, and $0 from the pool with it. Afterwards both pay an honest loan of 5 XLM."></picture>
@@ -34,7 +36,7 @@ No key, no install, about five seconds, Node 22.18+. No environment variables ei
 
 The replay: The lock's loan rule refuses all three loans of the 22 February 2026 attack, and since then it refused an honest price at 11 of 88,958 rounds (0.012%) of the feed that the two Blend pools that lend today read. [The replay](docs/MAINNET-REPLAY.md)
 
-Those two pools hold $105,250,645 of deposits at ledger 66250524, at Reflector's prices, read-only. [The data](packages/census/dollars/dollars-2026-12-29.json); rebuild the sum offline with `cd packages/census && npm install && npm run verify`.
+Those two pools hold $105,250,645 of deposits at ledger 66250524, at Reflector's prices, read-only (our census read $107.5 million earlier: [why they differ](docs/WHO-NEEDS-IT.md#which-lock-fits-which-pool)). [The data](packages/census/dollars/dollars-2026-12-29.json); rebuild the sum offline with `cd packages/census && npm install && npm run verify`.
 
 Lock v3's exact code (`5b65c0b3`) also ran on a copy of mainnet state at ledger 66250751, read-only, nothing sent: honest loans and withdrawals passed; a false-price loan, and a withdrawal only a false price covers, were refused ([run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52515280334)).
 
@@ -61,6 +63,7 @@ A liquidator repays a failing loan and takes its collateral. Liquidators who rep
 
 - **One owner key can switch the lock off or change its settings at once. A pool should make the owner a multisig.** No delay: [`give_back`](contracts/firebreak-door/src/lib.rs) hands the pool to any address, and `set_rule` changes a ceiling. No call changes the owner. On testnet a fresh copy of lock v3, not installed on any pool, belongs to a 2-of-3 multisig account: set_rule with one signature failed ([tx](https://stellar.expert/explorer/testnet/tx/1470847dccc740dc241e95a6c55ba043a4ee6632496e19170481f505236f31fb)) and with two passed ([tx](https://stellar.expert/explorer/testnet/tx/e44220c12ed28a66719ff2aed43c083640e611c9dd4edced3ff2076ebb5c744e)), and again in [a run on GitHub](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52816858405).
 - **It is beaten by a lie that lasts 95 minutes,** and by two price sources that lie together from the start. With every price in the window false, lock v3 [paid](https://stellar.expert/explorer/testnet/tx/80aeaca816d2f586fcab50236c59a315d83f8a648f7f0c24bf8e7559e8c90f30). Then only the hourly ceiling is left.
+- **At the two pools that lend today the lock checks new loans only:** their admin can only set the status, so it goes in through [the switch](docs/SWITCH.md), and collateral can still leave at a false price ([ADOPT](docs/ADOPT.md)).
 - **In a crash, a liquidator who keeps the debt waits until the second sources agree** ([`confirmed`](contracts/firebreak-door/src/lib.rs)). A Chainlink second source counts as missing there, so a pool whose second source is Chainlink keeps such a liquidator waiting.
 - **The replay covers the loan rule,** the same in both locks, not v3's liquidation change. The rule was made after February was public, so February is not unseen data.
 - **The sample vault's ten-minute rule refuses everybody with EURC,** on a copy of the main network's real feeds: RedStone writes EURC only after it moves by a tenth of a percent, or after half a day. The lock's own [EURC policy](docs/SOURCES.md) is made for that source, and refused none of the real requests we replayed.
