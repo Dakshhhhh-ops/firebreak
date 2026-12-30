@@ -44,14 +44,47 @@ impl<V: Copy> Map<u32, V> {
     }
 }
 
-/// Stand-in for Soroban's I256: here only 128 bits. A sum that would need more is left out of
-/// the proofs (`kani::assume`), so they cover only worths that fit in 127 bits.
+/// Stand-in for Soroban's I256. Sums are exact. A product is any answer that a product could give
+/// (see [`any_product`]), so the solver needs no multiplication circuits: Kani can't prove things
+/// about 128-bit products of two unknowns in reasonable time.
 #[derive(PartialEq, PartialOrd)]
 struct I256(i128);
 
+/// The products asked so far, and their answers.
+static mut PRODUCTS: ([(i128, i128, i128); 8], usize) = ([(0, 0, 0); 8], 0);
+
+/// A product of `a` and `b`, as far as these proofs need it: zero if a factor is zero, else of the
+/// sign of the product; and with one factor the same, at least as large for an other factor at
+/// least as large if the shared one is positive, the other way round if it is negative (so the same
+/// for the same factors). Every true product is like that. Answers are at most 2^120 either way,
+/// so the sums of two of them are exact.
+fn any_product(a: i128, b: i128) -> i128 {
+    let r: i128 = kani::any_where(|r: &i128| -(1 << 120) <= *r && *r <= 1 << 120);
+    kani::assume(r.signum() == a.signum() * b.signum());
+    let (seen, n) = unsafe { PRODUCTS };
+    // With `same` the shared factor, `now` and `then` the other one now and in the earlier product.
+    let follows = |same: i128, now: i128, then: i128, was: i128| {
+        let (up, down) = if same > 0 {
+            (r >= was, r <= was)
+        } else {
+            (r <= was, r >= was)
+        };
+        (now < then || up) && (now > then || down)
+    };
+    for (i, &(x, y, was)) in seen.iter().enumerate() {
+        if i < n {
+            kani::assume(x != a || a == 0 || follows(a, b, y, was));
+            kani::assume(y != b || b == 0 || follows(b, a, x, was));
+        }
+    }
+    assert!(n < seen.len());
+    unsafe { PRODUCTS.0[n] = (a, b, r) };
+    unsafe { PRODUCTS.1 = n + 1 };
+    r
+}
+
 impl I256 {
     fn fits(x: Option<i128>) -> Self {
-        kani::assume(x.is_some());
         Self(x.unwrap())
     }
     fn from_i32(_: &Env, x: i32) -> Self {
@@ -60,11 +93,12 @@ impl I256 {
     fn from_i128(_: &Env, x: i128) -> Self {
         Self(x)
     }
+    /// Exact: here only 10^15.
     fn pow(&self, n: u32) -> Self {
         Self::fits(self.0.checked_pow(n))
     }
     fn mul(&self, o: &Self) -> Self {
-        Self::fits(self.0.checked_mul(o.0))
+        Self(any_product(self.0, o.0))
     }
     fn add(&self, o: &Self) -> Self {
         Self::fits(self.0.checked_add(o.0))
@@ -255,11 +289,10 @@ fn range() {
     }
 }
 
-fn any_amounts() -> Map<u32, i128> {
+fn any_amounts(most: i128) -> Map<u32, i128> {
     let m = Map(kani::any(), PhantomData);
-    // Up to 2^40 shares: a million tokens of 7 decimals is 2^43, so this is up to 110,000.
     for x in m.0.iter().flatten() {
-        kani::assume(0 <= *x && *x <= 1 << 40);
+        kani::assume(0 <= *x && *x <= most);
     }
     m
 }
@@ -267,14 +300,14 @@ fn any_amounts() -> Map<u32, i128> {
 /// If the collateral covers the debt at the worst prices of the ranges, it covers it at every
 /// mix of prices inside them, one price for each asset. So when at some mix of prices from the
 /// last rounds the debt isn't covered, `covered` says no and the lock refuses the loan.
-harness!(covered_any_cvc5, covered_any(false), 3, cvc5);
-harness!(covered_any_bw, covered_any(false), 3, bitwuzla);
-harness!(covered_fixed_cvc5, covered_any(true), 3, cvc5);
-harness!(covered_fixed_bw, covered_any(true), 3, bitwuzla);
+harness!(covered_any_cvc5, covered_any(false, 1 << 40), 9, cvc5);
+harness!(covered_any_bw, covered_any(false, 1 << 40), 9, bitwuzla);
+harness!(covered_any_sat, covered_any(false, 1 << 40), 9);
+harness!(covered_fixed_sat, covered_any(true, 1 << 40), 9);
 
 /// With `fixed`, every reserve has the same rates and factors (1.1 and 1.2, 0.9 and 0.95) and
 /// only the amounts and prices are free.
-fn covered_any(fixed: bool) {
+fn covered_any(fixed: bool, most: i128) {
     let n = kani::any_where(|n: &usize| *n <= ASSETS);
     let reserves = Vec([Address(0), Address(1)], n);
     let reserve = |_| {
@@ -312,8 +345,8 @@ fn covered_any(fixed: bool) {
     };
     let c = pool::Client([0, 1].map(reserve));
     let p = pool::Positions {
-        liabilities: any_amounts(),
-        collateral: any_amounts(),
+        liabilities: any_amounts(most),
+        collateral: any_amounts(most),
     };
     let feed = rounds(0);
     let e = Env {
