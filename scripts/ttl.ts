@@ -4,7 +4,7 @@
 //                                 and writes the transactions to deployments/testnet-ttl.json (run by .github/workflows/ttl.yml)
 // The demo contracts are those in the deployments/*.json files the site or the README use, or that they name.
 // The stored data of a contract is listed by the public index api.stellar.expert; the ledger itself says how long each entry lives.
-import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Address, Chain, Keypair, Operation, PASSPHRASE, SorobanDataBuilder, TESTNET_BID, TransactionBuilder, rpc, xdr } from '../packages/sdk/src/index.ts';
 import { fetchRetry } from '../packages/census/src/transport.ts';
@@ -137,7 +137,7 @@ export function batches<T extends { bytes: number }>(list: T[], maxCount = 25, m
   return out;
 }
 
-async function extend(chain: Chain, list: Entry[], now: { sequence: number; closeTime: number }) {
+async function extend(chain: Chain, list: Entry[], now: { sequence: number; closeTime: number }, saved: (txs: { hash: string; ledger: number; entries: number }[], payers: string[]) => void) {
   await chain.assertTestnet();
   // testnet only, made for this run and never written down; a fresh one when friendbot's 10,000 test XLM run out
   const payers: Keypair[] = [];
@@ -164,6 +164,7 @@ async function extend(chain: Chain, list: Entry[], now: { sequence: number; clos
     });
     txs.push({ hash: sent.hash, ledger: sent.ledger, entries: group.length });
     console.log(`extended ${group.length} entries in ${sent.hash}`);
+    saved(txs, payers.map((p) => p.publicKey())); // after each one, so a run that is stopped still leaves its record
   }
   return { payers: payers.map((p) => p.publicKey()), txs, extended: due.length };
 }
@@ -174,21 +175,29 @@ if (import.meta.main) {
   const before = await entries(chain);
   const b = report(before, now);
   if (process.argv.includes('--extend')) {
-    const done = await extend(chain, before, now);
+    const row = (e: Entry | undefined, at: typeof now) => e && { name: e.name, kind: e.kind, live_until: e.liveUntil, about: ist(dateOf(e.liveUntil, at)) };
+    // Transactions of an earlier run that this file recorded stay in it.
+    const earlier = existsSync(OUT) ? (JSON.parse(readFileSync(OUT, 'utf8')) as { transactions: unknown[] }).transactions : [];
+    const record: Record<string, unknown> = {
+      network: 'testnet',
+      note: `Rent paid with extendFootprintTtl (extend_to ${EXTEND_TO} ledgers) by node scripts/ttl.ts --extend, from friendbot accounts made for the run. Dates are estimates at about ${SECONDS_PER_LEDGER} s a ledger, in IST.`,
+      before: { ledger: now.sequence, entries: before.length, earliest: row(b.first, now), ending_before_15_jan: b.soon },
+      after: null,
+    };
+    const save = () => writeFileSync(OUT, `${JSON.stringify(record, null, 2)}\n`);
+    const done = await extend(chain, before, now, (txs, payers) => {
+      Object.assign(record, { payers, transactions: [...earlier, ...txs] });
+      save();
+    });
     const later = await latest(chain);
     const after = await entries(chain);
     console.log('\nAfter:');
     const a = report(after, later);
-    const row = (e: Entry | undefined, at: typeof now) => e && { name: e.name, kind: e.kind, live_until: e.liveUntil, about: ist(dateOf(e.liveUntil, at)) };
-    writeFileSync(OUT, `${JSON.stringify({
-      network: 'testnet',
-      note: `Rent paid with extendFootprintTtl (extend_to ${EXTEND_TO} ledgers) by node scripts/ttl.ts --extend, from a friendbot account made for the run. Dates are estimates at about ${SECONDS_PER_LEDGER} s a ledger, in IST.`,
-      before: { ledger: now.sequence, entries: before.length, earliest: row(b.first, now), ending_before_15_jan: b.soon },
+    Object.assign(record, {
       after: { ledger: later.sequence, entries: after.length, earliest: row(a.first, later), ending_before_15_jan: a.soon },
-      extended: done.extended,
-      payers: done.payers,
-      transactions: done.txs,
-    }, null, 2)}\n`);
+      extended: done.extended, payers: done.payers, transactions: [...earlier, ...done.txs],
+    });
+    save();
     console.log(`wrote ${OUT}`);
     if (a.soon) process.exitCode = 1;
   }
