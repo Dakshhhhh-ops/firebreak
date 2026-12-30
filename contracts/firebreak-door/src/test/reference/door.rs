@@ -33,6 +33,19 @@ fn distance(price: i128, other: i128) -> i128 {
     down((price - other).abs(), 10_000, other).unwrap_or(CLOSED) // CLOSED: more than any limit
 }
 
+/// The gap between two prices in basis points of `other`, as the engine measures it.
+fn gap_bps(price: i128, other: i128) -> Option<i128> {
+    if price <= 0 || other <= 0 {
+        return None;
+    }
+    let diff = (price - other).abs();
+    let bps = match diff.checked_mul(10_000) {
+        Some(d) => d / other,
+        None => diff / (other / 10_000).max(1),
+    };
+    Some(bps.min(u32::MAX as i128))
+}
+
 /// The same price with other decimals, rounded towards zero.
 pub fn rescale(price: i128, from: u32, to: u32) -> i128 {
     if to >= from {
@@ -88,9 +101,11 @@ impl World {
             return false;
         };
         let second = self.newest(SECOND, a, decimals);
+        // As the lock: a second price is only too old, never too new, and the gap is the
+        // engine's deviation, with its own fallback when the product overflows.
         let second =
-            second.filter(|(other, at)| self.has_second[a] && *other > 0 && self.fresh(*at));
-        second.is_some_and(|(other, _)| distance(price, other) <= REF_MAX_DEV_BPS)
+            second.filter(|(_, at)| self.has_second[a] && at.saturating_add(MAX_AGE) >= self.now);
+        second.is_some_and(|(other, _)| gap_bps(price, other).is_some_and(|g| g <= REF_MAX_DEV_BPS))
     }
 
     /// Why the price of `a` doesn't pass, if it doesn't.
@@ -200,7 +215,9 @@ impl World {
             let fills_only = cfg!(feature = "worst-price")
                 && c.loan.is_none()
                 && c.asks.iter().any(|ask| fills(&ask.kind))
-                && c.asks.iter().all(|ask| fills(&ask.kind) || HARMLESS.contains(&ask.kind));
+                && c.asks
+                    .iter()
+                    .all(|ask| fills(&ask.kind) || HARMLESS.contains(&ask.kind));
             for a in (0..ASSETS).filter(|a| judged[*a]) {
                 // Lock v3: in a real crash a fill alone goes on if the second source confirms
                 // the abnormal price. The worst-price rule below still has to pass.
