@@ -44,6 +44,7 @@ Lock v3's exact code (`5b65c0b3`) also ran on a copy of mainnet state at ledger 
 - [![Live proof of the lock](https://raw.githubusercontent.com/Dakshhhhh-ops/firebreak/proof-live/badge.svg)](https://github.com/Dakshhhhh-ops/firebreak/tree/proof-live) the deployed lock matches its source code, and a robot tries to rob it from the site
 - [![planted bugs](https://github.com/Dakshhhhh-ops/firebreak/actions/workflows/planted-bugs.yml/badge.svg)](https://github.com/Dakshhhhh-ops/firebreak/actions/workflows/planted-bugs.yml) bugs we plant on purpose, which our tests must catch
 - [![claims checked](https://github.com/Dakshhhhh-ops/firebreak/actions/workflows/record.yml/badge.svg)](https://github.com/Dakshhhhh-ops/firebreak/actions/workflows/record.yml) every recorded transaction checked against the network by `scripts/verify.sh`
+- [![coverage](https://github.com/Dakshhhhh-ops/firebreak/actions/workflows/coverage.yml/badge.svg)](https://github.com/Dakshhhhh-ops/firebreak/actions/workflows/coverage.yml) which lines of the contracts the tests reach; red when the lock's lines fall under the floor
 
 ## Liquidations
 

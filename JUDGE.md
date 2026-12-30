@@ -49,6 +49,8 @@ node scripts/proof-table.ts --check            # every number on these pages aga
 gh attestation verify deployments/wasm/firebreak_door_v3.wasm --repo Dakshhhhh-ops/firebreak   # GitHub's signature: who built the lock's file, from which commit
 ```
 
+**Coverage:** the contract tests reach 98.6% of lock v3's lines and 97.7% of its regions, and CI fails under 96.6% ([the run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52681886563); every contract in [CLAIMS.md](CLAIMS.md#the-lock)).
+
 **Read:** [Limits](README.md#limits), where it loses · [Liquidations](README.md#liquidations) · [More for judges](docs/JUDGE-MORE.md): the four criteria, claims to check, market fit · [Price sources](docs/SOURCES.md): independence, what fails, false alarms, EURC · [Add it to your protocol](docs/INTEGRATE.md): a Blend pool, your own contract or your app, without reading the repo · [For a pool's owner](docs/ADOPT.md): steps, cost, what changes, how to leave
 
 ## Three questions
