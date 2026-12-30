@@ -16,12 +16,15 @@ struct Vec<T, const M: usize = ASSETS>([T; M], usize);
 
 impl<T: Copy, const M: usize> Vec<T, M> {
     fn iter(&self) -> impl Iterator<Item = T> + '_ {
-        // Fixed indices, not a slice of unknown length: much less for the solver.
-        (0..M).filter(move |i| *i < self.1).map(move |i| self.0[i])
+        // Indices, not a slice, and no `filter`: its inner loop would be unrolled in every turn.
+        (0..self.1.min(M)).map(move |i| self.0[i])
     }
+}
 
-    fn try_iter(&self) -> impl Iterator<Item = Result<T, ()>> + '_ {
-        self.iter().map(Ok)
+impl<const M: usize> Vec<i128, M> {
+    /// The feed's rounds, as Soroban reads them from a list.
+    fn try_iter(&self) -> impl Iterator<Item = Result<PriceData, ()>> + '_ {
+        self.iter().map(|price| Ok(PriceData { price }))
     }
 }
 
@@ -160,11 +163,10 @@ impl RoundsClient<'_> {
         &self,
         _: &Address,
         records: &u32,
-    ) -> Result<Result<Option<Vec<PriceData, ROUNDS>>, ()>, ()> {
+    ) -> Result<Result<Option<Vec<i128, ROUNDS>>, ()>, ()> {
         self.0.asked.set(*records);
         let n = self.0.held.min(*records as usize);
-        let list = self.0.prices.map(|price| PriceData { price });
-        Ok(Ok((n > 0).then_some(Vec(list, n))))
+        Ok(Ok((n > 0).then_some(Vec(self.0.prices, n))))
     }
 }
 
@@ -234,19 +236,14 @@ fn range() {
     let range = price_range(&e, &Address(3), &Address(4));
     assert!(feed.asked.get() == records + 1);
     let used = held.min(records as usize + 1);
-    let real = || {
-        (0..ROUNDS)
-            .filter(move |i| *i < used)
-            .map(|i| feed.prices[i])
-            .filter(|p| *p > 0)
-    };
+    let prices = || (0..used).map(|i| feed.prices[i]);
     match range {
         Some((low, high)) => {
             assert!(0 < low && low <= high);
-            assert!(real().all(|p| low <= p && p <= high));
-            assert!(real().any(|p| p == low) && real().any(|p| p == high));
+            assert!(prices().all(|p| p <= 0 || (low <= p && p <= high)));
+            assert!(prices().any(|p| p == low) && prices().any(|p| p == high));
         }
-        None => assert!(real().next().is_none()),
+        None => assert!(prices().all(|p| p <= 0)),
     }
     kani::cover!(held == 20 && records == 19 && matches!(range, Some((l, h)) if l < h));
 }
