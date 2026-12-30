@@ -4,7 +4,8 @@ permissions:
   contents: read
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # On main every commit's run finishes, so the badge and the run links point to a finished run.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 jobs:
   contracts:
     runs-on: ubuntu-latest
