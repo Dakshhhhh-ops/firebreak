@@ -1,5 +1,5 @@
 // GET /api/verdict?pool=C...: what the frozen rule says about a mainnet pool's prices right now. Reads only. No key, no secret, nothing is sent.
-import { nativeToScVal, StrKey, xdr } from "@stellar/stellar-sdk";
+import { nativeToScVal, Networks, StrKey, xdr } from "@stellar/stellar-sdk";
 import { addr, Chain, MAINNET_RPC_BACKUP } from "../../../census/src/chain";
 import {
   BACKSTOP_V2,
@@ -23,6 +23,18 @@ import { type Answer, inTime, Late, serve } from "./serve";
 const thresholds = thresholdsJson as unknown as Thresholds & { sha256: string };
 const fixed = fixedJson as unknown as FixedExample | null;
 export const DEFAULT_POOL = KNOWN_V2_POOLS["FixedV2.1"];
+/** Blend's own testnet v2 deployment, as Blend publishes it in
+ * https://github.com/blend-capital/blend-utils/blob/main/testnet.contracts.json (ids.backstopV2, ids.poolFactoryV2, ids.TestnetV2).
+ * readPool trusts a testnet pool only if this backstop names this factory and the factory's is_pool says it made the pool. */
+export const TESTNET = {
+  rpc: "https://soroban-testnet.stellar.org",
+  horizon: "https://horizon-testnet.stellar.org",
+  backstop: "CBDVWXT433PRVTUNM56C3JREF3HIZHRBA64NB2C3B2UNCKIS65ZYCLZA",
+  factory: "CDV6RX4CGPCOKGTBFS52V3LMWQGZN3LCQTXF5RVPOOCG4XVMHXQ4NTF6",
+  pool: "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+};
+export type Network = "mainnet" | "testnet";
+const testnet = (c: Chain) => c.passphrase === Networks.TESTNET;
 /** A public node further behind than this can't say what is happening now. */
 const MAX_LAG_SECS = 90;
 
@@ -58,12 +70,18 @@ const pct = (bps: number) => bps / 100;
  * A fork's pool (BLNT V3, Precept) is known by the hash of its code alone, as in census's checkPool. */
 async function readPool(c: Chain, id: string) {
   const inst = await c.instance(id);
-  const fork = ["BLNT V3", "Precept"].includes(POOL_CODES[inst?.wasm ?? ""]);
+  const test = testnet(c),
+    fork = !test && ["BLNT V3", "Precept"].includes(POOL_CODES[inst?.wasm ?? ""]);
   const backstop = inst?.storage.Backstop;
-  if (!fork && (typeof backstop !== "string" || ![BACKSTOP_V2, ...EXTRA_BACKSTOPS].includes(backstop)))
+  if (
+    !fork &&
+    (typeof backstop !== "string" ||
+      !(test ? [TESTNET.backstop] : [BACKSTOP_V2, ...EXTRA_BACKSTOPS]).includes(backstop))
+  )
     throw new NotAPool();
   const factory = fork ? null : (await c.instance(backstop as string))?.storage.PoolFact;
   if (!fork && typeof factory !== "string") throw new Error("the pool factory could not be read");
+  if (test && factory !== TESTNET.factory) throw new NotAPool();
   const [known, cfg, list] = await Promise.all([
     factory ? c.call(factory as string, "is_pool", addr(id)) : { ok: true as const, value: true },
     c.call(id, "get_config"),
@@ -254,13 +272,19 @@ export async function answer(
   if (method !== "GET" && method !== "HEAD")
     return { ...failed(405, "method_not_allowed", "Use GET."), headers: { Allow: "GET, HEAD, OPTIONS" } };
   const q = new URL(url, "http://localhost").searchParams;
-  if ([...q.keys()].some((k) => k !== "pool") || q.getAll("pool").length > 1)
-    return failed(400, "bad_request", "The only parameter is pool, given once.");
+  if ([...q.keys()].some((k) => k !== "pool" && k !== "network") || q.getAll("pool").length > 1)
+    return failed(400, "bad_request", "The parameters are pool and network (mainnet or testnet), each given once.");
+  const network = q.getAll("network");
+  if (network.length > 1 || !["mainnet", "testnet"].includes(network[0] ?? "mainnet"))
+    return failed(400, "bad_request", "network is mainnet or testnet, given once.");
   const pool = q.get("pool") ?? DEFAULT_POOL;
   if (pool.length !== 56 || !StrKey.isValidContract(pool))
     return failed(400, "bad_address", "pool must be a contract address: C and 55 more letters and digits.");
   try {
-    const c = new Chain(o.transport ?? liveTransport({}, 4, MAINNET_RPC_BACKUP));
+    const c =
+      network[0] === "testnet"
+        ? new Chain(o.transport ?? liveTransport({}, 4), TESTNET.rpc, TESTNET.horizon, Networks.TESTNET)
+        : new Chain(o.transport ?? liveTransport({}, 4, MAINNET_RPC_BACKUP));
     return {
       status: 200,
       cache: true,
