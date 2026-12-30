@@ -36,6 +36,8 @@ interface Ladder {
   ceiling: Step;
   honest: Step;
   one: { answer: string; hash: string; ok: boolean; lock: string; first: string } | null;
+  /** The honest loan once, sent while the test feeds were older than max_age. */
+  stale: { step: string; answer: string; hash: string; ok: boolean; at: string } | null;
 }
 const L = ladderJson as Ladder | null;
 if (L) {
@@ -93,6 +95,8 @@ async function ask(l: Ladder, amount: string): Promise<Named> {
 export interface Live {
   ms: number;
   age: number;
+  /** When the newest test price was written, in seconds, read from the feed. */
+  written: number;
   attack: Named;
   honest: Named;
 }
@@ -105,7 +109,8 @@ export async function climb(l: Ladder): Promise<Live> {
     ask(l, l.amount),
     ask(l, l.small),
   ]);
-  return { ms: performance.now() - t, age: now - Number(price.value?.timestamp ?? 0), attack, honest };
+  const written = Number(price.value?.timestamp ?? 0);
+  return { ms: performance.now() - t, age: now - written, written, attack, honest };
 }
 /** `lie`: asked at a false price, so a loan that goes through is a theft. */
 export const Answer = ({ a, lie }: { a: Named; lie?: boolean }) => (
@@ -142,7 +147,7 @@ export function Ladder() {
   };
   useEffect(go, []);
   if (!L) return null;
-  const { both, held, ceiling, honest, one } = L,
+  const { both, held, ceiling, honest, one, stale: old } = L,
     loan = xlm(Number(L.amount) / 1e7),
     stale = live instanceof Object && "age" in live && live.age > Number(L.max_age),
     cap = named(ceiling.answer, ceiling.by, ceiling.ok);
@@ -176,16 +181,35 @@ export function Ladder() {
               <p className="where">
                 <Badge kind="live" />{" "}
                 <span className="muted">
-                  answered in {(live.ms / 1000).toFixed(1)} s. The test prices were written {duration(live.age)} ago
+                  answered in {(live.ms / 1000).toFixed(1)} s. The test prices were written{" "}
+                  {new Date(live.written * 1000).toLocaleString()}, {duration(live.age)} ago, read from the feed
                   {stale
                     ? `, more than the ${duration(Number(L.max_age))} the lock accepts. An old price is a lie of its own, so the lock refuses every loan until somebody writes new ones.`
                     : "."}
                 </span>{" "}
                 <button onClick={go}>Ask again</button>
               </p>
+              <p className="muted">
+                Testnet feed refreshed every 30 min by a scheduled job, at a fixed test price (not the mainnet price):{" "}
+                <a href="https://github.com/Dakshhhhh-ops/firebreak/actions/workflows/keep-v3-fresh.yml">
+                  keep-v3-fresh
+                </a>
+                . If the job stops, the prices grow old and the answer above turns into a refusal.
+              </p>
             </>
           )}
         </li>
+        {old && (
+          <li>
+            <h3>The prices are too old</h3>
+            <p>{old.step}.</p>
+            <p>
+              <Answer a={named(old.answer, L.lock, old.ok)} />.{" "}
+              <span className="muted">The transaction succeeded and lent nothing: an old price is not judged.</span>
+            </p>
+            <Recorded s={old} />
+          </li>
+        )}
         {one && (
           <li>
             <h3>One source lies</h3>
