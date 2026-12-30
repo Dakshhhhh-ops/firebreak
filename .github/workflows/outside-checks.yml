@@ -30,6 +30,8 @@ jobs:
       # The maker's own image of Scout 0.3.19. Two changes, both in this throwaway copy:
       # 1. Scout's build fetches a helper without the helper's lock file. Since 24 December 2026 that brings in a
       #    package that Scout's compiler can't build, so --locked is added. The second line is for the same reason.
+      #    Since 29 December 2026 the newest helper (dylint-link 6.8.0) locks that package itself, so the helper
+      #    is held at 6.7.0, the version every earlier green run used.
       # 2. Scout skips libraries, so firebreak-core and firebreak-check are built as contracts for scans of their own.
       - name: Scout
         run: |
@@ -37,7 +39,7 @@ jobs:
             -v "$PWD:/scoutme" -w /scoutme --entrypoint bash \
             coinfabrik/scout@sha256:cd0cf6ae9687a340b8a511449c6594a7618475a94addacfb42ed233dd566647a -c '
             set -ex
-            sed -i "s/\.arg(\"--force\")/.arg(\"--force\").arg(\"--locked\")/" /scout-audit/apps/cargo-scout-audit/crates/cargo-scout-audit/build.rs
+            sed -i "s/\.arg(\"--force\")/.arg(\"--force\").arg(\"--locked\").arg(\"--version\").arg(\"=6.7.0\")/" /scout-audit/apps/cargo-scout-audit/crates/cargo-scout-audit/build.rs
             scout() { cargo scout-audit --local-detectors /scout-audit/nightly --scout-source /scout-audit --output-format raw-single-json --output-path "$@"; }
             scout scout-contracts.json -- --locked
             scout scout-worst-price.json -- --locked --package firebreak-door --features worst-price
