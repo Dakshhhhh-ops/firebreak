@@ -30,6 +30,7 @@ On Stellar's test network, with new wallets and no key of ours.
 | [same-pool-code.ts](same-pool-code.ts) | Reads our test-network pool's code hash and the `pool_hash` that Blend's main-network pool factory v2 keeps, and says whether they are the same. Read-only, no key |
 | [verify-claims.ts](verify-claims.ts) | Every transaction and contract that README, JUDGE and CLAIMS name, read again from the network and held against the records. No key, no install |
 | [newcomer.ts](newcomer.ts) | A robot opens the site as a newcomer, attacks the two test pools, and asks the network whether the page told the truth |
+| [site-check.ts](site-check.ts) | Every hour a robot opens the site as a brand-new visitor and presses "Play it all": passes on "$0 stolen" with both honest loans lent. One line per run, with the seconds it took, to `site-check.jsonl` on branch `site-check` |
 | [verify-tamper.ts](verify-tamper.ts) | That `verify.ts` notices false changes in the records |
 | [proof-table.ts](proof-table.ts) | Every number of README and JUDGE against its source, and every link between our pages. Without `--check` it writes the tables |
 | [compare-table.ts](compare-table.ts) | The tables that compare the lock with a feed |
