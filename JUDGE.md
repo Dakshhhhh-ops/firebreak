@@ -6,7 +6,7 @@
 - **Try it:** `node eval/mainnet-replay/replay.ts`. On real mainnet data, read-only, the lock's loan rule refuses all three loans of the 22 February 2026 attack.
 - **Live site:** [try to steal from the test pool](https://firebreak-stellar.vercel.app/#/rob). Pretend money, no wallet.
 - **Claims and proofs:** [CLAIMS.md](CLAIMS.md), one proving link for each claim. Where it loses: [Limits](README.md#limits).
-- **Risk:** one owner key can switch the lock off or change its settings at once. A pool should make the owner a multisig.
+- **Risk:** one owner key can switch the lock off or change its settings at once. A pool should make the owner a multisig, or [a contract that makes changes wait](contracts/owner-delay/src/lib.rs) ([Limits](README.md#limits)).
 - **Real:** the transactions on the test network, lock v3's deployed file built from this code ([the rebuild](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52482353253)), and the replay, on real mainnet data, read-only.
 - **Not real:** the money (test tokens) and the test price sources (both ours). 0 outside users, no audit, one owner key.
 
@@ -23,7 +23,7 @@
 | Criterion | Where to look |
 |---|---|
 | Working product (thirty) | [Rob the test pool](https://firebreak-stellar.vercel.app/#/rob) · `node eval/mainnet-replay/replay.ts` · ["Check all"](https://firebreak-stellar.vercel.app/#/proof) · [v3 on a copy of mainnet state, read-only](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52800406920) |
-| Innovation (twenty-five) | [The lock's code](contracts/firebreak-door/src/lib.rs#L635-L708) · [The same false price, N times](#the-same-false-price-stored-n-times) · [Kani proofs](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52759278626) · ["Fake the price"](https://firebreak-stellar.vercel.app/#/copy) |
+| Innovation (twenty-five) | [The lock's code](contracts/firebreak-door/src/lib.rs#L635-L708) · [The same false price, N times](#the-same-false-price-stored-n-times) · [Kani proofs](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52850641421) · ["Fake the price"](https://firebreak-stellar.vercel.app/#/copy) |
 | Market fit (twenty-five) | [Market fit](docs/JUDGE-MORE.md#market-fit) · [Pool deposits](packages/census/dollars/dollars-2026-12-29.json) · [For a pool's owner](docs/ADOPT.md) · [Add it to your protocol](docs/INTEGRATE.md) · [Test your plan](https://firebreak-stellar.vercel.app/#/plan) |
 | Code quality (twenty) | [Planted bugs](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52715820198) · [Coverage](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52706071710) · [Byte-for-byte rebuild](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52482353253) · [CLAIMS.md](CLAIMS.md) · `node scripts/proof-table.ts --check` |
 
@@ -60,7 +60,7 @@
 | One source lies | Refuses ([the table](#the-same-false-price-stored-n-times)) |
 | Both sources lie | Refuses, until a lie that lasts 95 minutes. Then only the hourly ceiling is left |
 | A real crash | Liquidators who finish in one request go through at any price ([liquidations](README.md#liquidations)) |
-| The owner key is lost, or hostile | Lost: nobody can take the pool back. Hostile: `give_back` hands the pool to any address, with no delay. Use a multisig ([Limits](README.md#limits)) |
+| The owner key is lost, or hostile | Lost: nobody can take the pool back. Hostile: `give_back` hands the pool to any address, with no delay, unless the owner is [a contract that makes changes wait](contracts/owner-delay/src/lib.rs). Use a multisig ([Limits](README.md#limits)) |
 | A bug in the lock | The owner takes it out with one call. Blend's code was never changed |
 
 ## Take it, it is yours
@@ -126,11 +126,12 @@ gh attestation verify deployments/wasm/firebreak_door_v3.wasm --repo Dakshhhhh-o
 
 **Coverage:** the contract tests reach 98.6% of lock v3's lines and 97.7% of its regions, and CI fails under 96.6% ([the run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52706071710); every contract in [CLAIMS.md](CLAIMS.md#the-lock)).
 
-**Proofs** ([kani.yml](.github/workflows/kani.yml), Kani on the lock's checks around the frozen math; bounds in [crates/firebreak-proofs](crates/firebreak-proofs/README.md#the-lock)). All proven [on main](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52759278626), after two earlier runs there were stopped before the covered proof finished, likely out of memory; this run had more swap:
+**Proofs** ([kani.yml](.github/workflows/kani.yml), Kani on the lock's checks around the frozen math; bounds in [crates/firebreak-proofs](crates/firebreak-proofs/README.md#the-lock)). All proven [on main](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52850641421), after two earlier runs there were stopped before the covered proof finished, likely out of memory; this run had more swap:
 
 - `the_range_is_the_lowest_and_highest_price`: the worst prices are the lowest and the highest real price of the rounds the policy judges. Not proven: more rounds than a feed returns.
 - `covered_at_the_worst_prices_means_covered_at_any`: covered at the worst prices means covered at every mix of prices inside the ranges. Not proven: more than two assets, and exact products of Blend's amounts and prices, which the proof replaces by their rules (sign, growth).
 - `two_clock_hours_never_pass_more_than_the_cap`: no sixty minutes let more than the ceiling out, as the lock counts it. Not proven: turning Blend's shares into tokens.
+- `sixty_minutes_touch_two_clock_hours_at_most`: any sixty minutes fall in at most two of the lock's clock hours, which the proof above needs.
 - `the_door_is_closed_after_every_request`: `forward()` leaves `min_collateral` at `CLOSED` whenever it ends well. Not proven: the pool, engine and feeds themselves, which may answer anything here.
 
 **Read:** [Limits](README.md#limits), where it loses · [Liquidations](README.md#liquidations) · [More for judges](docs/JUDGE-MORE.md): the four criteria, claims to check, market fit · [Price sources](docs/SOURCES.md): independence, what fails, false alarms, EURC · [Add it to your protocol](docs/INTEGRATE.md): a Blend pool, your own contract or your app, without reading the repo · [For a pool's owner](docs/ADOPT.md): steps, cost, what changes, how to leave
