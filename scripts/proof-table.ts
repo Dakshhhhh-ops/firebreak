@@ -270,7 +270,7 @@ function facts(): string[] {
   const census = json(`packages/census/snapshots/${readdirSync('packages/census/snapshots').filter((f) => f.endsWith('.json')).sort().pop()}`);
   const { contract: { owner_control: { account } } } = (census.pools as CensusPool[]).find((p) => p.can_install === 'yes' && p.status <= 1)!, million = (n: number) => `$${(n / 1e6).toFixed(2)}M`;
   const signatures = `${account.thresholds.med} of ${account.signers.filter((s) => s.weight > 0).length} signatures`;
-  const [, xlm, debt] = read('packages/web/src/lib/holders.ts').match(/xlm: ([\d.]+),\s*usdc_debt: ([\d.]+)/)!;
+  const [, xlm] = read('packages/web/src/lib/holders.ts').match(/xlm: ([\d.]+),\s*usdc_debt: ([\d.]+)/)!;
   const { earlier, later } = json('eval/fixed-v2.1-example.json').reserves[0].periods;
   const share = '5%', { from, to, total: judged, flash_loans: flash, hourly_limit: { door: { requests, refused: { [share]: ceiling } } } } = json('eval/real-loans/results.json');
   const demand = readdirSync('packages/census/demand').filter((f) => f.endsWith('.json')).sort().pop();
@@ -337,7 +337,7 @@ function facts(): string[] {
     `${grid.settings} settings`, `${grid.region.without_second_source.settings} pass as many real loans as ours`, `${grid.beat_ours.settings} did better than ours there`,
     `Until ${day(logEnds)}`, `Of ${over + rule.loans.asked} real ones`, `Of ${over + rule.loans.asked} real loans`,  `a ceiling of ${share}`, `${testCalls()} test calls`, ...tested(), `about 0.02 US cents more`, `it refuses ${over + rule.loans.refused}`, `That check refused ${rule.loans.pct}% of what it saw, and our target was ${share}`, `among ${rule.loans.asked} new loans`,  `${rule.all.refused} of ${rule.all.asked} real requests`, 'last 20 prices', `borrow ${numbers()[1].number} from one pool on Stellar`, 'a collateral factor of 100%', ...[json('packages/census/demand/demand-2026-12-28.fit.json').now.supplied_usd, next.reduce((n, p) => n + p.now.supplied_usd, 0), next.find((p) => p.name === 'FixedV2.1')!.now.supplied_usd].map((usd) => `$${(Math.floor(usd / 1e5) / 10).toFixed(1)} million`), 'Budgeted $8,000 for a stop', 'of $75,000 from the same fund', 'four pools that opened in 2026', '29 November 2026', 'the Feb 2026 YieldBlox exploit',
     `At ${share} of what lenders had`, `refused ${ceiling.requests} of ${requests}`,
-    signatures, `${xlm}% of the XLM`, `${debt}% of the USDC debt`, `${Math.floor((later.to_ts - earlier.from_ts) / (365.25 * 7200))} months`,
+    signatures, `${xlm}% of the XLM`, `${Math.floor((later.to_ts - earlier.from_ts) / (365.25 * 7200))} months`,
     `${young.length} of the ${all.length} opened in 2026`, `${young.filter((p) => p.opened >= '2026-09-30').length} of them since 30 September`, `${other} of the ${young.length} run a fork's own code`,
     `Of the ${all.length} opened pools we found, ${young.length} opened in 2026, ${ran('Precept')} of them on Precept's code`, `${ran('BLNT V3')} run BLNT's, and ${ran('Precept')} run Precept's`,
     `in ${all.filter((p) => p.group === 'Precept').length} of the ${all.length} pools`,
