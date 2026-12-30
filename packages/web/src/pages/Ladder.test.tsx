@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
 import ladder from "../generated/ladder.json";
-import { Ladder, type Live, type Named, named, Now } from "./Ladder";
+import { type Early, Ladder, type Live, type Named, named, Now } from "./Ladder";
 
 test("each recorded answer is named as lock v3 names it, with its number and contract", () => {
   const l = ladder!;
@@ -34,7 +34,7 @@ const at = (age: number, a = refused, h = refused): Live => ({
   attack: a,
   honest: h,
 });
-const view = (live: Live) => renderToStaticMarkup(<Now live={live} max={600} again={() => {}} />);
+const view = (live: Live | Early) => renderToStaticMarkup(<Now live={live} max={600} again={() => {}} />);
 
 test("old prices lead with why every loan is refused and the button that writes new ones, the refusal smaller below", () => {
   const html = view(at(57 * 60 + 30));
@@ -58,4 +58,13 @@ test("a write that failed keeps the old-price view and says why", () => {
   const html = view({ ...at(3420), wrote: "the faucet is down" });
   expect(html).toContain("Press to write a fresh test price");
   expect(html).toContain("Your browser could not write a fresh test price: the faucet is down.");
+});
+
+test("before lock v3 answers, old prices already show the line and the button; fresh ones show nothing yet", () => {
+  const html = view({ age: 3420, written: 1_000_000 });
+  expect(html).toContain("The test prices are 57 min old, so lock v3 would refuse every loan as CannotJudge");
+  expect(html).toMatch(/<button class="lead">Ask again<\/button>/);
+  expect(html).toContain("Asking lock v3 for both loans");
+  expect(html).not.toContain("Big loan:");
+  expect(view({ age: 30, written: 1_000_000 })).toBe("");
 });
