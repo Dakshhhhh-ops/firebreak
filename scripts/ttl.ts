@@ -143,7 +143,7 @@ async function extend(chain: Chain, list: Entry[], now: { sequence: number; clos
   const payers: Keypair[] = [];
   const newPayer = async () => { payers.push(Keypair.random()); await fund(chain, payers.at(-1)!.publicKey()); };
   await newPayer();
-  const due = list.filter((e) => e.liveUntil < now.sequence + EXTEND_TO - 10_000);
+  const due = list.filter((e) => e.liveUntil < now.sequence + EXTEND_TO - 10_000).sort((a, b) => a.liveUntil - b.liveUntil); // soonest first
   const txs: { hash: string; ledger: number; entries: number }[] = [];
   for (const group of batches(due)) {
     const send = () => chain.deliver(async () => {
