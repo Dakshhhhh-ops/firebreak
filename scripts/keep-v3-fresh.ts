@@ -27,7 +27,7 @@ if (process.argv[2] === 'stale') {
   await buy(chain, rec, me);
   const sent = await chain.invoke(me, id('new_lock'), 'submit', honest), answer = answerOf(sent);
   if (answer !== 'Refused: CannotJudge') throw new Error(`lock v3 answered ${answer}`);
-  saveRecord({ step: `An honest loan while both test feeds are ${old} s old, more than the ${rec.policy.max_age} s the lock accepts`, answer, age_s: old, wallet: who, tx: keep(sent) }, join(DEPLOYMENTS, 'testnet-lock-v3-stale.json'));
+  saveRecord({ step: `An honest loan while the judged test feed is ${old} s old, more than the ${rec.policy.max_age} s the lock accepts`, answer, age_s: old, wallet: who, tx: keep(sent) }, join(DEPLOYMENTS, 'testnet-lock-v3-stale.json'));
   console.log(`honest loan at feeds ${old} s old: ${answer}, ${sent.hash}`);
 } else {
   for (const f of ['feed_a', 'feed_b']) console.log(`${f} stage(false):`, (await chain.invoke(me, id(f), 'stage', { bad: false })).hash);

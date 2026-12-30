@@ -14,11 +14,12 @@ test("each recorded answer is named as lock v3 names it, with its number and con
   });
   expect(named(l.held.answer, l.held.by, l.held.ok).name).toBe("Done");
   expect(named("contract #1224", null, false).code).toBe(1224);
+  expect(named(l.stale!.answer, l.lock, l.stale!.ok)).toEqual({ name: "Refused(CannotJudge)", code: 3, by: "lock v3" });
 });
 
 test("every rung links its transaction or its test, and the live one waits for its answer", () => {
   const html = renderToStaticMarkup(<Ladder />);
-  for (const s of [ladder!.both, ladder!.held, ladder!.ceiling, ladder!.honest, ladder!.one!])
+  for (const s of [ladder!.both, ladder!.held, ladder!.ceiling, ladder!.honest, ladder!.one!, ladder!.stale!])
     expect(html).toContain(s.hash);
   expect(html).toContain("the_same_false_price_n_times_in_a_row");
   expect(html).toContain("Asking the test network");
