@@ -5,6 +5,11 @@ name: keep-v3-fresh
 on:
   schedule:
     - cron: "*/5 * * * *"
+  # GitHub starts the */5 schedule only every 30 to 60 minutes, so the jobs that already run often start this one too.
+  workflow_run:
+    workflows: [attack-log, wall-of-thieves, forward-test, forward-2, worst-price-log, mainnet-log, site-check, newcomer]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
   # workflow_dispatch needs the file on main, so before the merge a push of this file on its branch is the test run.
   push:
