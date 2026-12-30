@@ -1,5 +1,13 @@
 # Judge guide
 
+## Start here
+
+- **What it is:** a lock in front of a Blend pool's loans. When someone fakes a sudden price jump, it refuses the loan, and no money leaves the pool.
+- **Try it:** `node eval/mainnet-replay/replay.ts`. On real mainnet data, read-only, the lock's loan rule refuses all three loans of the 22 February 2026 attack.
+- **Live site:** [try to steal from the test pool](https://firebreak-stellar.vercel.app/#/rob). Pretend money, no wallet.
+- **Claims and proofs:** [CLAIMS.md](CLAIMS.md), one proving link for each claim. Where it loses: [Limits](README.md#limits).
+- **Risk:** one owner key can switch the lock off or change its settings at once. A pool should make the owner a multisig.
+
 **Firebreak is a lock that a lending pool on Blend's code puts in front of its loans: when someone fakes a sudden price jump, the lock refuses the loan, and no money leaves the pool.**
 
 **What's new:** Blend's code stays as it is. The lock becomes the pool's admin and keeps Blend's own `min_collateral` setting at its maximum, so Blend itself refuses every loan, and every withdrawal of collateral while in debt, that doesn't come through the lock. The lock lowers the setting for one request whose prices pass, inside the same transaction, and raises it again. No bot has to watch, and the pool keeps its price feed ([the code](contracts/firebreak-door/src/lib.rs#L635-L708)).

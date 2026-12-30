@@ -52,7 +52,7 @@ A liquidator repays a failing loan and takes its collateral. Liquidators who rep
 
 ## Limits
 
-- **One owner key can switch all protection off.** [`give_back`](contracts/firebreak-door/src/lib.rs) asks for the owner's signature and nothing else, with no delay: protection is off at once. Use an account with several signers.
+- **One owner key can switch the lock off or change its settings at once. A pool should make the owner a multisig.** No delay: [`give_back`](contracts/firebreak-door/src/lib.rs) hands the pool to any address, and `set_rule` changes a ceiling. No call changes the owner.
 - **It is beaten by a lie that lasts 95 minutes,** and by two price sources that lie together from the start. With every price in the window false, lock v3 [paid](https://stellar.expert/explorer/testnet/tx/80aeaca816d2f586fcab50236c59a315d83f8a648f7f0c24bf8e7559e8c90f30). Then only the hourly ceiling is left.
 - **In a crash, a liquidator who keeps the debt waits until the second sources agree** ([`confirmed`](contracts/firebreak-door/src/lib.rs)). A Chainlink second source counts as missing there, so a pool whose second source is Chainlink keeps such a liquidator waiting.
 - **The replay covers the loan rule,** the same in both locks, not v3's liquidation change. The rule was made after February was public, so February is not unseen data.
