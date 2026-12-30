@@ -12,6 +12,8 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - run: make test-contracts
+      - name: The same false price N times in a row, and the climb the jump check never refuses, with their numbers
+        run: cargo test --locked -p firebreak-door -- the_same_false_price_n_times_in_a_row a_climb_to_100_times --nocapture
   rust:
     runs-on: ubuntu-latest
     steps:
@@ -23,6 +25,8 @@ jobs:
       - run: make test-rust
       - name: Two-asset loan through the memory feed on the copy of the real feeds, with its cost
         run: cargo test --locked --release -p firebreak-replay-lab --test second_sources memory_feed -- --nocapture
+      - name: The same false price N times in a row at the YieldBlox pool's setup, with its number
+        run: cargo test --locked --release -p firebreak-replay-lab --lib the_same_false_price -- --nocapture
       - run: make demo
   js:
     runs-on: ubuntu-latest
