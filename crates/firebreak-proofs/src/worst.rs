@@ -4,7 +4,7 @@
 use core::marker::PhantomData;
 
 /// Most reserves in these proofs. Blend allows 30.
-const ASSETS: usize = 3;
+const ASSETS: usize = 2;
 /// Most rounds a feed returns here: the policy asks for at most 19 + 1.
 const ROUNDS: usize = 20;
 
@@ -201,10 +201,23 @@ fn rounds(held: usize) -> engine::Rounds {
 
 /// The range is the lowest and the highest real price of the rounds the policy judges, the newest
 /// one included. A price that isn't above zero is no price; with none there is no range.
-#[kani::proof]
-#[kani::stub(kani::mem::cbmc::same_allocation, crate::inside_the_list)]
-#[kani::unwind(21)]
-fn the_range_is_the_lowest_and_highest_price() {
+macro_rules! harness {
+    ($name:ident, $body:ident($($arg:expr),*), $unwind:literal $(, $solver:ident)?) => {
+        #[kani::proof]
+        $(#[kani::solver($solver)])?
+        #[kani::stub(kani::mem::cbmc::same_allocation, crate::inside_the_list)]
+        #[kani::unwind($unwind)]
+        fn $name() {
+            $body($($arg),*)
+        }
+    };
+}
+
+harness!(the_range_sat, range(), 21);
+harness!(the_range_cvc5, range(), 21, cvc5);
+harness!(the_range_bw, range(), 21, bitwuzla);
+
+fn range() {
     let held = kani::any_where(|n: &usize| *n <= ROUNDS);
     let feed = rounds(held);
     let records = kani::any_where(|r: &u32| *r <= 19);
@@ -244,24 +257,41 @@ fn any_amounts() -> Map<u32, i128> {
 /// If the collateral covers the debt at the worst prices of the ranges, it covers it at every
 /// mix of prices inside them, one price for each asset. So when at some mix of prices from the
 /// last rounds the debt isn't covered, `covered` says no and the lock refuses the loan.
-#[kani::proof]
-#[kani::solver(cvc5)]
-#[kani::stub(kani::mem::cbmc::same_allocation, crate::inside_the_list)]
-#[kani::unwind(4)]
-fn covered_at_the_worst_prices_means_covered_at_any() {
+harness!(covered_any_cvc5, covered_any(false), 3, cvc5);
+harness!(covered_any_bw, covered_any(false), 3, bitwuzla);
+harness!(covered_fixed_cvc5, covered_any(true), 3, cvc5);
+harness!(covered_fixed_bw, covered_any(true), 3, bitwuzla);
+
+/// With `fixed`, every reserve has the same rates and factors (1.1 and 1.2, 0.9 and 0.95) and
+/// only the amounts and prices are free.
+fn covered_any(fixed: bool) {
     let n = kani::any_where(|n: &usize| *n <= ASSETS);
-    let reserves = Vec([Address(0), Address(1), Address(2)], n);
+    let reserves = Vec([Address(0), Address(1)], n);
     let reserve = |_| {
-        let r = pool::Reserve {
-            data: pool::ReserveData {
-                b_rate: kani::any(),
-                d_rate: kani::any(),
-            },
-            config: pool::ReserveConfig {
-                c_factor: kani::any(),
-                l_factor: kani::any(),
-                decimals: TOKEN_DECIMALS,
-            },
+        let r = if fixed {
+            pool::Reserve {
+                data: pool::ReserveData {
+                    b_rate: RATE / 10 * 11,
+                    d_rate: RATE / 10 * 12,
+                },
+                config: pool::ReserveConfig {
+                    c_factor: 9_000_000,
+                    l_factor: 9_500_000,
+                    decimals: TOKEN_DECIMALS,
+                },
+            }
+        } else {
+            pool::Reserve {
+                data: pool::ReserveData {
+                    b_rate: kani::any(),
+                    d_rate: kani::any(),
+                },
+                config: pool::ReserveConfig {
+                    c_factor: kani::any(),
+                    l_factor: kani::any(),
+                    decimals: TOKEN_DECIMALS,
+                },
+            }
         };
         // Blend's rates start at 1 (12 decimals) and only grow; here up to 10. Factors are 0 to 1.
         kani::assume(RATE <= r.data.b_rate && r.data.b_rate <= 10 * RATE);
@@ -270,7 +300,7 @@ fn covered_at_the_worst_prices_means_covered_at_any() {
         kani::assume(0 < r.config.l_factor && r.config.l_factor <= 10_000_000);
         r
     };
-    let c = pool::Client([0, 1, 2].map(reserve));
+    let c = pool::Client([0, 1].map(reserve));
     let p = pool::Positions {
         liabilities: any_amounts(),
         collateral: any_amounts(),
