@@ -2,6 +2,8 @@
 
 Tests that pass say little until you know that they fail when the code is wrong. So two free tools, [cargo-mutants](https://mutants.rs) and [Stryker](https://stryker-mutator.io), change our code in every way they know: a `<` becomes a `<=`, a function answers nothing, a condition is always true. One change at a time, then all tests run. This page counts what happened, with nothing left out: no sample, no change skipped.
 
+Lock v3 is the build `door-worst-price`. The build `door` is the earlier lock: it doesn't compile v3's worst-price code, so a mistake planted there can only be missed. Count each build on its own: `node scripts/planted-bugs/count.ts run <a run's files>`.
+
 <!-- table:start -->
 | | Generated | Did not compile | Noticed | Hung | Missed | Same | Not in this build | Score |
 |---|---|---|---|---|---|---|---|---|

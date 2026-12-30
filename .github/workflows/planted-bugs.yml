@@ -92,3 +92,24 @@ jobs:
             part.jsonl
             ${{ runner.temp }}/mutants.out
           overwrite: true
+  totals:
+    # One line per build, so the earlier lock's build (no worst-price code) is never read as lock v3's.
+    needs: plant
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          path: parts
+      - name: Totals per build
+        run: |
+          {
+            echo "door is the earlier lock's build: it doesn't compile lock v3's worst-price code, so a mistake planted there counts as missed, not in this build."
+            echo '```'
+            node scripts/planted-bugs/count.ts run parts
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
