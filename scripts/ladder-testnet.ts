@@ -87,10 +87,11 @@ check(status === 1 && min_collateral === CLOSED && admin === lock, `the pool has
 
 // ---------------------------------------------------------------- the rungs
 type Key = 'one' | 'both' | 'held' | 'ceiling' | 'honest';
+const said = (p: bigint) => String(Number(p) / Number(DOLLAR)), lie = `${said(BAD)} for sUSTRY after ${said(NORMAL)}`, resolution = await chain.view<number>(feed_a, 'resolution'), minutes = ((ROUNDS - 1) * resolution) / 60;
 const RUNGS: { key: Key; step: string; expected: string; false_rounds: { feed_a: number; feed_b: number }; loans: { from: Wallet; amount: bigint }[] }[] = [
-  { key: 'one', step: 'Feed A, the pool\'s own price, says 106.74 for sUSTRY after 1.057, feed B still says 1.057', expected: 'Refused: Abnormal', false_rounds: { feed_a: 1, feed_b: 0 }, loans: [{ from: borrower, amount: big }] },
-  { key: 'both', step: 'Both feeds say 106.74 for sUSTRY after 1.057', expected: 'contract #8', false_rounds: { feed_a: 1, feed_b: 1 }, loans: [{ from: borrower, amount: big }] },
-  { key: 'held', step: 'Both feeds say 106.74 in every one of the 20 rounds the lock looks at, 95 minutes of them', expected: 'Done', false_rounds: { feed_a: ROUNDS, feed_b: ROUNDS }, loans: [{ from: borrower, amount: big }] },
+  { key: 'one', step: `Feed A, the pool's own price, says ${lie}, feed B still says ${said(NORMAL)}`, expected: 'Refused: Abnormal', false_rounds: { feed_a: 1, feed_b: 0 }, loans: [{ from: borrower, amount: big }] },
+  { key: 'both', step: `Both feeds say ${lie}`, expected: 'contract #8', false_rounds: { feed_a: 1, feed_b: 1 }, loans: [{ from: borrower, amount: big }] },
+  { key: 'held', step: `Both feeds say ${said(BAD)} for sUSTRY in every one of the ${ROUNDS} rounds the lock looks at, ${minutes} minutes of them`, expected: 'Done', false_rounds: { feed_a: ROUNDS, feed_b: ROUNDS }, loans: [{ from: borrower, amount: big }] },
   { key: 'ceiling', step: 'The same lie, and the same loan once more from a second wallet in the same call', expected: 'contract #2', false_rounds: { feed_a: ROUNDS, feed_b: ROUNDS }, loans: [{ from: borrower, amount: big }, { from: second, amount: big }] },
   { key: 'honest', step: 'True prices in both feeds', expected: 'Done', false_rounds: { feed_a: 0, feed_b: 0 }, loans: [{ from: borrower, amount: small }] },
 ];
@@ -161,7 +162,7 @@ saveRecord({
     collateral: { id: collateral, wasm_sha256: null, tx: hashOf('issue the collateral sUSTRY'), note: 'sUSTRY, worth nothing, issued by the helper.' },
     token_xlm: { id: xlm, wasm_sha256: null, tx: null, note: "The test network's own XLM, the token that the pool lends." },
   },
-  prices: { normal: String(NORMAL), bad: String(BAD), xlm: String(XLM_FEB), decimals: 14, rounds: ROUNDS },
+  prices: { normal: String(NORMAL), bad: String(BAD), xlm: String(XLM_FEB), decimals: 14, rounds: ROUNDS, resolution },
   policy: policyOf(collateral), rules: rules.map(({ asset, symbol, cap }) => ({ asset, symbol, cap: String(cap), max_gap_bps: 100 })),
   rungs: asked, transactions,
 }, FILE);

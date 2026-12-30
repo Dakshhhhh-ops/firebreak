@@ -54,10 +54,11 @@ export const landedIn = (ledger: number, address: string, sequence: string) => {
   seen = Math.max(seen, ledger);
   used.set(address, sequence);
 };
-export async function ask(tx: Parameters<typeof server.simulateTransaction>[0]) {
+/** `authMode` "record_allow_nonroot": a contract in between may ask for a wallet's consent, as the ladder's attack harness does before the lock. */
+export async function ask(tx: Parameters<typeof server.simulateTransaction>[0], authMode?: rpc.Api.SimulationAuthMode) {
   for (let tries = 0; ; tries++) {
     // -32004: too many people are asking this node right now.
-    const sim = await server.simulateTransaction(tx).catch((e) => {
+    const sim = await server.simulateTransaction(tx, undefined, authMode).catch((e) => {
       if (e?.code !== -32004 || tries === 10) throw e;
     });
     if (sim && (sim.latestLedger >= seen || tries === 10)) return sim;
@@ -117,8 +118,14 @@ export const connect = async () => (await (await wallet()).authModal()).address;
 export type Sim = rpc.Api.SimulateTransactionSuccessResponse;
 
 /** Runs the call as `address` without sending it, and keeps the result so it can be sent later. */
-export async function dryRun(address: string, contract: string, fn: string, args: xdr.ScVal[]): Promise<Sim> {
-  const sim = await ask(build(new Account(address, "0"), contract, fn, args));
+export async function dryRun(
+  address: string,
+  contract: string,
+  fn: string,
+  args: xdr.ScVal[],
+  authMode?: rpc.Api.SimulationAuthMode,
+): Promise<Sim> {
+  const sim = await ask(build(new Account(address, "0"), contract, fn, args), authMode);
   if (rpc.Api.isSimulationError(sim)) throw explain(sim);
   return sim;
 }

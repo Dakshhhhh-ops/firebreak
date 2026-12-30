@@ -217,12 +217,19 @@ function ladder() {
     const s = v3.story.steps.findLast((s) => s.pool === pool && s.step.startsWith(start));
     return s && { step: s.step, expected: s.expected, answer: s.answer, got: s.got ?? null, past: s.past ?? null, hash: s.tx.hash, ok: s.tx.ok, at: s.tx.closed_at, by: s.tx.ok ? s.tx.on : by(s.tx.hash, Number(/^contract #(\d+)$/.exec(s.answer)?.[1])) };
   };
-  const one = copy.runs[0].loans.find((l) => l.label === "refused"), c = v3.contracts;
+  const one = copy.runs[0].loans.find((l) => l.label === "refused"), c = v3.contracts, harness = json("deployments/testnet-ladder.json");
+  // The rungs that a dry run of one call of the attack harness answers now: deployments/testnet-ladder.json, from .github/workflows/ladder-testnet.yml.
+  const live = harness && {
+    lock: harness.contracts.lock.id, pool: harness.contracts.pool.id, feed: harness.contracts.feed_a.id, made_at: harness.made_at, run: harness.run,
+    cap: harness.rules.find((r) => r.asset === harness.contracts.token_xlm.id).cap,
+    rungs: Object.fromEntries(harness.rungs.map(({ key, step, loans, args }) => [key, { step, amount: loans.at(-1).amount, loans: loans.length, args }])),
+  };
   return {
     lock: c.new_lock.id, pool: c.new_pool.id, feed: c.feed_a.id, collateral: c.collateral.id, token: c.token_xlm.id, borrower: v3.accounts.deployer,
     pledge: v3.collateral, amount: v3.loans[0].amount, small: v3.small_loan, max_age: v3.policy.max_age,
     both: step("new", "THE ATTACK"), held: step("new", "A LOSS"), ceiling: step("new", "The same loan once more"), honest: step("new", "An honest loan"),
     one: one && { answer: one.answer, hash: one.tx, ok: one.ok, lock: copy.contracts.lock.id, first: copy.contracts.reflector_xlm.id },
+    live,
   };
 }
 
