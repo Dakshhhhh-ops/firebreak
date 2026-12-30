@@ -139,7 +139,7 @@ test('the report', () => {
 test.each(SAMPLES)('the recorded run of %s: the report follows from the transactions', (name) => {
   const [first, ...rest] = file(`${name}.transactions.jsonl`).trimEnd().split('\n').map((l) => JSON.parse(l)), recorded: Run = first.run, text = file(`${name}.json`);
   expect(recorded.sha256).toBe(createHash('sha256').update(text).digest('hex'));
-  // The report itself is in the commit that docs/EARLIER.md names. It has to come out the same, to the byte.
+  // The report itself is in the commit that docs/README.md names under "What left the main branch". It has to come out the same, to the byte.
   expect(createHash('sha256').update(reportOf(readSettings(text), recorded)).digest('hex')).toBe(REPORTS[name]);
   expect(rest).toHaveLength(recorded.network_transactions);
   const by = new Map(rest.map((r) => [r.hash, r]));

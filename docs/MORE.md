@@ -4,9 +4,9 @@ The lock ([firebreak-door](../contracts/firebreak-door)) is the product. Everyth
 
 - **The switch** ([firebreak-switch](../contracts/firebreak-switch)): lets a pool whose admin can only set the status use the lock, for new loans only. [SWITCH.md](SWITCH.md). At some other pools on Blend's code, mainnet accepted the full install's calls as their admin, simulated, nothing sent ([how many, in the dry run](MAINNET-DRYRUN.md)).
 - **The guardian, or emergency stop** ([firebreak-guardian](../contracts/firebreak-guardian)): an older, separate tool that ends new loans after a bad price. A prepared attacker [can be faster](RACE.md). [INSTALL.md](INSTALL.md)
-- **The policy engine** ([firebreak-policy](../contracts/firebreak-policy)): holds each asset's price rule, which the lock asks. [ARCHITECTURE.md](ARCHITECTURE.md)
+- **The policy engine** ([firebreak-policy](../contracts/firebreak-policy)): holds each asset's price rule, which the lock asks. [Where everything is](README.md#where-everything-is)
 - **The memory feed** ([firebreak-feed](../contracts/firebreak-feed)): below.
-- **The earlier lock**, which still runs its pools and log: [EARLIER.md](EARLIER.md), [ATTACK-LOG.md](ATTACK-LOG.md)
+- **The earlier lock**, which still runs its pools and log: [what left the main branch](README.md#what-left-the-main-branch), [ATTACK-LOG.md](ATTACK-LOG.md)
 - **The archive on the site**, with the census and other tries: [#/archive](https://firebreak-stellar.vercel.app/#/archive)
 - **The shadow watch**, what lock v3's frozen rule would have said each round on real mainnet data, read-only, counts only: [#/watch](https://firebreak-stellar.vercel.app/#/watch)
 
@@ -22,7 +22,7 @@ Check it yourself: `npm run proof` asks the chain for every transaction and cont
 
 **On real main-network prices, read only:** the lock would have refused all three loans of the 22 February 2026 attack, and since then it refused an honest price at 11 of 88,958 rounds (0.012%) at the two Blend pools that lend today. This is the loan rule, the same in the earlier lock and v3; the replay does not cover v3's liquidation change. The rule was made after February was public, so February is not unseen data. [The replay](MAINNET-REPLAY.md), `node eval/mainnet-replay/replay.ts`.
 
-How it works on one page: [HOW-IT-WORKS.md](HOW-IT-WORKS.md) · Honest loans it refuses, each number with its data: [HONEST-LOANS.md](HONEST-LOANS.md) · Put it in front of a pool, and take it out, with one command: [NEW-POOL.md](NEW-POOL.md) (it installs the earlier lock, `3e0ff529`)
+How it works on one page: [DOOR.md](DOOR.md#how-it-works-line-by-line) · Honest loans it refuses, each number with its data: [REHEARSAL.md](REHEARSAL.md#how-many-honest-loans-the-lock-refuses) · Put it in front of a pool, and take it out, with one command: [NEW-POOL.md](NEW-POOL.md) (it installs the earlier lock, `3e0ff529`)
 
 ## Limits
 
@@ -40,7 +40,7 @@ How it works on one page: [HOW-IT-WORKS.md](HOW-IT-WORKS.md) · Honest loans it 
 |---|---|
 | **Real** | Blend's pool code from the main network ([vendor](../vendor/README.md)), Reflector's test-network feed in three runs ([alone](../deployments/testnet-reflector.json), [with the earlier lock](../deployments/testnet-reflector-lock.json), [with lock v3](../deployments/testnet-reflector-lock-v3.json)), the census of pools on the main network and the real loans we replayed ([real loans](../eval/real-loans/README.md)) |
 | **Made for the demo** | The test pools, their tokens and money, both price sources in the main proof, and every attacker: all ours, on the test network |
-| **Missing** | Outside users ([none](USERS.md)), an audit, a deployment on the main network, a yes from any pool's owners |
+| **Missing** | Outside users ([none](FIRST-MARKET.md#users)), an audit, a deployment on the main network, a yes from any pool's owners |
 
 [All limits on the site](https://firebreak-stellar.vercel.app/#/limits) · [Every limit](DOOR.md#limits) · [How to beat it](HOW-TO-BEAT-FIREBREAK.md) · **[Judge guide](../JUDGE.md)**
 
@@ -176,4 +176,4 @@ No `make` on Windows? Each target is these plain commands, copied from the [Make
 
 `make test-contracts`, `make test-js`, `make lock` and the `compare` targets are longer: copy them from the [Makefile](../Makefile) as they stand, in Git Bash.
 
-[Which rule is in which file](ARCHITECTURE.md) · [All pages](README.md) · [Earlier versions](README.md#earlier-versions) · [Every claim with its source](../CLAIMS.md) · Built for [Stellar Hacks: Full Orbit](https://dorahacks.io/hackathon/stellar-hacks-full-orbit), [first commit](https://github.com/Dakshhhhh-ops/firebreak/compare/76d0d49...main) 15 December 2026, 22:51 UTC · MIT licence, except other teams' files in [vendor/](../vendor) and eval/
+[Which rule is in which file](README.md#where-everything-is) · [All pages](README.md) · [Earlier versions](README.md#earlier-versions) · [Every claim with its source](../CLAIMS.md) · Built for [Stellar Hacks: Full Orbit](https://dorahacks.io/hackathon/stellar-hacks-full-orbit), [first commit](https://github.com/Dakshhhhh-ops/firebreak/compare/76d0d49...main) 15 December 2026, 22:51 UTC · MIT licence, except other teams' files in [vendor/](../vendor) and eval/

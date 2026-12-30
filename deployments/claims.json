@@ -114,7 +114,7 @@
     {
       "hash": "3612b6b1913c62744e6a3a9bc9fc237e01580f128229a550732de3cd31033453",
       "network": "mainnet",
-      "claim": "CLAIMS.md:341, docs/DETAILS.md:73, docs/WHY-SIGN.md:10",
+      "claim": "CLAIMS.md:341, docs/DETAILS.md:73, docs/INSTALL.md:150",
       "says": "the Security Council asked for its deposit back, with four of its seven signatures",
       "ok": true,
       "kind": "exists"

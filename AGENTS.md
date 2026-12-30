@@ -32,7 +32,7 @@ Expected: the three loans of 22 February 2026 are `refused` (USTRY 106.74 agains
 | `eval` | Results, each with its data and command |
 | `examples`, `experiments` | An app that borrows through the lock; earlier ideas, tested but not deployed |
 
-Which rule is in which file: [ARCHITECTURE.md](docs/ARCHITECTURE.md). How to run every test: [CONTRIBUTING.md](CONTRIBUTING.md). Every build of the lock: [CHANGELOG.md](CHANGELOG.md).
+Which rule is in which file: [docs/README.md](docs/README.md#where-everything-is). How to run every test: [CONTRIBUTING.md](CONTRIBUTING.md). Every build of the lock: [CHANGELOG.md](CHANGELOG.md).
 
 ## Claim, file, test
 

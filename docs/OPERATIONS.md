@@ -68,8 +68,93 @@ Watch journal_sync separately. A stale last_complete_ts or journal_error means t
 
 ## Reproduce historical and local evidence
 
-Run `node scripts/measure-watcher.mjs` from the repository root. It executes the named Rust test and replaces [the sample](../eval/watcher-benchmark.json) only after it passes. Run `npm run dev --prefix packages/web` and open /#/resilience. The page distinguishes synthetic experiments, reconstructed history and a local measurement. The browser tests run after the production build with `npm run test:resilience --prefix packages/web`. [RESILIENCE.md](RESILIENCE.md) lists the threats and what the lab can't show.
+Run `node scripts/measure-watcher.mjs` from the repository root. It executes the named Rust test and replaces [the sample](../eval/watcher-benchmark.json) only after it passes. Run `npm run dev --prefix packages/web` and open /#/resilience. The page distinguishes synthetic experiments, reconstructed history and a local measurement. The browser tests run after the production build with `npm run test:resilience --prefix packages/web`. [Resilience and recovery](#resilience-and-recovery) lists the threats and what the lab can't show.
 
 - **Historical replay** selects saved runs from [replay-yieldblox.json](../eval/replay-yieldblox.json). The first loan was 328 seconds after the first abnormal round and 23 seconds after the accepted round. Ties lose. The historical restrictions list comes from [results.json](../eval/results.json). Per-asset durations can overlap and must not be presented as unique pool downtime.
 - **Local failover** uses two separate Watch objects and transport adapters against one local policy and guardian with Blend pool WASM. Each cycle forces one operator offline, confirms the other triggers, checks borrowing is refused and verifies that rejoining creates no duplicate. Recovery must fail at five clean rounds and succeed at six. A subsequent loan must succeed. The next cycle swaps roles.
 - **Scope** covers local contract calls, not independent hosts, transaction fees, production RPC throughput, signed transaction confirmation or network failover time. The checked-in debug run recorded 20 cycles with trigger p50/p95 of 50.565/81.064 ms and recovery p50/p95 of 90.357/132.893 ms. Use the timestamp and host in the JSON. A refreshed run will have different numbers.
+
+## Resilience and recovery
+
+### Scope and trust
+
+Pool owners authorize a policy and guardian. Anyone may call trigger or recover.
+Only the contract judges evidence and controls its own hold. Treat the watcher,
+RPC responses, alert destinations and the browser as fallible. An authenticated
+owner can change the policy. A lost admin key or compromised owner quorum is
+outside these guarantees.
+
+### Threat model
+
+| Threat | Control and remaining risk |
+|---|---|
+| T01 Fake alarms | Normal evidence is refused. Public RPC saturation can still delay work. |
+| T02 Duplicate observations | Coalesce duplicate targets and same-ledger work. The contract owns incident identity. Intentional multi-key submissions remain. |
+| T03 Repeated real breaches | Flag distinct openings for review. Continued market disruption can still stop borrowing indefinitely. |
+| T04 Transaction order | Simulate early and late restrictions. A separate transaction cannot reverse a loan. |
+| T05 Sustained repricing | Preserve the original baseline and escalate to owners if it becomes obsolete. |
+| T06 Missing prices | Require usable evidence for a normal recovery. A stale feed can leave a pool exposed or restricted. |
+| T07 Watcher or provider outage | Configure separate operators and RPCs. One process still checks targets serially. |
+| T08 Premature reopening | Require the hold, clean rounds and a normal verdict. |
+| T09 Another reserve is unsafe | Check neighbouring active policies before restoring. The restriction is pool-wide. |
+| T10 Unavailable governance | Record DAO-only cases. No timeout overrides the owners. |
+
+### Safety invariants and regression coverage
+
+Tests below live in contracts/firebreak-policy/src/test.rs unless marked watcher.
+
+| Invariant | Regression |
+|---|---|
+| 01 Callers need valid evidence | normal_prices_store_nothing |
+| 02 Duplicates preserve identity, original evidence and hold | duplicates_do_not_move_the_hold_and_a_new_bad_round_breaks_recovery |
+| 03 Alert backlog cannot require a trigger cooldown | watcher backlog_spills_to_disk_and_drains_in_order and separate run / shadow-pool processes |
+| 04 Unusable evidence cannot authorize automatic restoration | a_pool_stays_frozen_while_another_asset_cannot_be_judged |
+| 05 Another incident retains its protection | a_pool_reopens_only_with_its_last_incident |
+| 06 Restore only Firebreak's hold | closing_a_dead_incident_leaves_other_freezes_alone |
+| 07 Transport errors leave work retryable | watcher a_network_failure_is_retried_at_the_same_ledger |
+| 08 Incident evidence is independently reproducible | the_evidence_hash_can_be_rebuilt_from_public_data |
+| 09 A previous incident buys no grace period | a_false_freeze_never_buys_a_trip_free_window |
+| 10 Only governance grants authority | dao_functions_reject_everyone_else |
+
+### Operator response
+
+The testnet run command keeps polling every configured pair. It reuses a known
+idle trigger refusal only within the same poll and ledger. It does not cache
+authorization, failed requests or a successful transaction across polls.
+
+The [incident journal](#firebreak-operations-and-evidence) reconciles the policy's numbered incident records on startup, after successful calls and every 30 seconds. SQLite preserves the history, including incidents closed during downtime. A third distinct opening in one hour emits repeated_incidents with review_repeated_incidents set to true. Counts are separate by policy, pool, asset and mode. A quiet hour rearms review. Missing contract records stop the checkpoint and raise a journal error. Mode 0 is Shadow and mode 1 is Active.
+
+1. Verify incident IDs, opening times, price history and the current pool status on chain.
+2. Check independent sources, asset liquidity, other open incidents and provider health.
+3. For dao_only or persistent repricing, send the evidence to the pool owners for a policy review.
+4. Keep protection running during review. Never reset the baseline or lift a hold solely because time passed.
+
+For shadow-pool each destination has at most 32 outstanding notifications.
+The existing JSONL log holds overflow. Workers drain in order as deliveries settle,
+including after restart. Keep one writer per log, monitor free space and preserve
+the log. Startup still reads historical records into memory. Delivery remains
+at least once until the retry deadline, so receivers should deduplicate message IDs.
+
+### Reproduce locally
+
+From the repository root run:
+
+```sh
+cargo test --locked --release -p firebreak-watcher
+cargo test --locked -p firebreak-policy
+cd packages/web
+npm ci
+npm test
+npm run build
+npm run dev
+```
+
+Open the dev server at /#/resilience. The lab uses the web price verdict function
+and an illustrative recovery model with three good rounds, a 5% recovery band
+and a configurable wall-clock hold. Contract policies use ledger holds and
+their own configured evidence. Lab counts are simulated. They cannot establish
+RPC throughput, real transaction ordering, guaranteed availability or mainnet safety.
+
+After building, run `npm run test:resilience` from packages/web for the browser
+checks. Use Playwright Chromium or set `BROWSER_CHANNEL=chrome` for installed
+Chrome. The script starts a loopback preview and blocks external requests.

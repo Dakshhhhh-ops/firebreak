@@ -11,7 +11,7 @@ const page = read('docs/INSTALL.md'), costs = JSON.parse(read('eval/install-cost
 test('the page shows the bill as computed: if not, run `npm run bill` and paste it between the markers', () => {
   expect(page.split(/<!-- bill:start.*-->\n/)[1].split('\n<!-- bill:end -->')[0]).toBe(billTable());
   const y = yearly(costs), year = Math.max(y.first, y.later);
-  expect(read('docs/WHY-SIGN.md')).toContain(`**About ${Math.round(year)} XLM a year, $${Math.round(year * costs.xlm_usd)} on 27 December,**`);
+  expect(page).toContain(`**About ${Math.round(year)} XLM a year, $${Math.round(year * costs.xlm_usd)} on 27 December,**`);
 });
 
 test('the bill counts what the record holds', () => {

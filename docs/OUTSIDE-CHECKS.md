@@ -41,7 +41,7 @@ We found no fault in the contracts on the test network among these, and changed 
 | `js/biased-cryptographic-random`, CodeQL | The page "Run our tests" made its first seed from a random number for secrets in a way that favours some seeds a little | The seed is no secret, so it now comes from the usual random number |
 | `js/file-access-to-http` in `scripts/verify.ts`, CodeQL | One of our checks asked a server about an account whose address it takes from our record file. Harmless | The check now reads the account from the ledger through our library, because that server was down for hours |
 
-The [integration review](READINESS-REVIEW.md) addressed five additional CodeQL reports. The visitor checker compares origins, the two mutation paths live under the checkout, and two record writers now serialize updates. The previous register remains available at the base revision.
+The [integration review](#review-of-the-173-outstanding-findings) addressed five additional CodeQL reports. The visitor checker compares origins, the two mutation paths live under the checkout, and two record writers now serialize updates. The previous register remains available at the base revision.
 
 ## Scout: findings that stay
 
@@ -175,3 +175,53 @@ The statement says where the bytes come from. It doesn't say that the code is go
 
 - **Stellar Lab**, [the contract on testnet](https://lab.stellar.org/smart-contracts/contract-explorer?$=network$id=testnet&label=Testnet&horizonUrl=https:////horizon-testnet.stellar.org&rpcUrl=https:////soroban-testnet.stellar.org&passphrase=Test%20SDF%20Network%20/;%20September%202015;&smartContracts$explorer$contractId=CCQLTOYU4SFDXSCOEI7EHPMBRAY5NZRIIERUHCLP2JEYQNFUTNCPUE3Z;;): "Verified Build", since main's [run 52547412882](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52547412882) on 29 December 2026 signed lock v3's file alone; before that it showed "Unverified Build", because [its code](https://github.com/stellar/laboratory/blob/main/src/helpers/getBuildVerification.ts) compares only the first file of a signed list, and ours listed 11 files, the earlier lock's first. Lab says the mark "confirms build provenance, not source code correctness or safety", and it shows "Unverified Source Code" beside it.
 - **stellar.expert**: it takes match requests only from GitHub's machines, so [explorer-source.yml](../.github/workflows/explorer-source.yml) sent one for [run 52482353253](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52482353253), job `linux`, and the answer was `{"ok":1}` ([run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52513516211)). With the repository written as `Dakshhhhh-ops/firebreak` instead of its full address it answered "Invalid workflow validation request". [same-code.yml](../.github/workflows/same-code.yml) now sends the same request from the job that built the file, after the bytes matched, and got `{"ok":1}` too ([run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52518666724)). Its [API for the contract](https://api.stellar.expert/explorer/testnet/contract/CCQLTOYU4SFDXSCOEI7EHPMBRAY5NZRIIERUHCLP2JEYQNFUTNCPUE3Z) showed no validation by 12:51 UTC, and its contract page shows no source code. So: not seen.
+
+## Review of the 173 outstanding findings
+
+**These findings are about code that is on the test network, 32 of them about the lock itself.** They come from five outside tools that looked for known kinds of mistakes on 28 December 2026. None is about the optional protections that were never deployed: those came into the repository after this scan and have left it again.
+
+| Where the 173 are | Findings |
+|---|---:|
+| The earlier lock, `4da09276…`: 11 arithmetic, 8 unwraps and map reads, 6 missing events, 3 vector inputs, 2 contract imports, 1 lifetime of a record, 1 SDK version | 32 |
+| The rule and its math, which the lock and the emergency stop share | 9 |
+| The switch | 16 |
+| The emergency stop: guardian 20, policy engine 19 | 39 |
+| Test contracts: price feeds and a flash loan receiver | 28 |
+| Two [experiments](../experiments/README.md) that never ran on a network | 22 |
+| Scripts and studies, found by CodeQL | 20 |
+| Packages of others: 4 Rust, 3 JavaScript | 7 |
+
+We found no fault in the deployed contracts among them. That is our own reading, and nobody outside has confirmed it. The worst-price rule is not in this review: it is in the lock of 28 December 2026 (`3e0ff529…`, earlier lock, still running) and in the current lock, v3 (`5b65c0b3…`). What the tools say about it, line by line and with our answers, is in the sections above.
+
+The baseline is [3c01757](https://github.com/Dakshhhhh-ops/firebreak/tree/3c017572a6e205e64e790db8328dcbbc7f8d475a). Its [scanner run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52271063366) matters. The older run linked in [the original register](#what-tools-made-by-others-say-about-our-code) lacks the depositors script finding. This is an internal review of that baseline. The changed sources still need fresh analysis and independent sign-off.
+
+| Group | Unique | Evidence and decision |
+|---|---:|---|
+| Scout arithmetic | 28 | Retain all nine categories in the original critical table for independent review. Bounds for the list counters come from the feed window and reserve count. The token calculations depend on checked arithmetic or release overflow traps. The explicit checked accumulation for ceilings that this review added stood in an option of the lock that has left the repository. The lock itself never had it, and relies on the overflow traps of its release build. An overflow can still abort a loan. Review the conversion from shares as a separate availability risk. |
+| Scout unwraps and map reads | 27 | Keep failures closed for missing initialized state, invalid pool results or arithmetic overflow. Require installation and storage restoration tests before handover. |
+| Scout contract imports | 7 | Fourteen reports refer to seven identical pairs of locations. Require reproducible WASM and provenance checks on every dependency change. |
+| Scout vector inputs, stored lists and dynamic storage | 19 | Retain the existing owner and feed bounds. Large input costs and the lifetime of per-borrower records need measurement before rollout. |
+| Scout TTL | 2 | A refreshed temporary counter must outlive both buckets. Recheck the assumed ledger cadence on each target network. |
+| Scout missing events | 37 | Keep as observability debt. An operator must compare actual contract state with the approved configuration. |
+| Scout assertions, unused enums and SDK suggestions | 26 | Reviewed as fixture, experiment, interface and toolchain concerns. Revisit with upgrades. Do not remove required pool interface functions. |
+| CodeQL records and HTTP flows | 14 | Six outbound paths and eight report writers. Inputs and destinations in the reviewed tooling are project fixtures or operator configuration. Keep private inputs out of these jobs and constrain CI credentials. No general exemption for arbitrary URLs. |
+| CodeQL file races and temporary paths | 4 | Changed the two read-modify-write operations to take exclusive directory locks and replace complete records atomically. Moved the mutation workspace from a shared predictable temp path to the checkout's target directory. Use a trusted private checkout. On interruption inspect any .lock directory before manual recovery. |
+| CodeQL URL comparison and hash | 2 | Compare URL origins exactly. The other finding concerns a public network identifier. Keep password handling out of that code. |
+| Cargo advisories | 4 | Cross-checked the four explicit exceptions in .cargo/audit.toml against the register. Keep the pinned compiler and review the test dependency graph on upgrades. No new exclusions. |
+| npm advisories | 3 | The baseline run reported two SDK axios findings and one web elliptic finding. Retain all three for upstream upgrade review. Do not enable new wallet paths or accept arbitrary endpoint overrides without rechecking the shipped bundle. |
+
+The two raw artifacts matched the documented rule and file counts using `scripts/outside-checks.ts`. The cargo audit job passed with four documented exceptions. Scout logged advisory database parsing warnings, so its report alone cannot establish dependency coverage. Totals are 146 distinct Scout locations after deduplication, 20 CodeQL reports and seven dependency findings. No findings are marked independently resolved here.
+
+### Repeat the review
+
+Download the scout and codeql artifacts from the linked run. From the repository root in Bash, with the extracted directories under `target/review-52271063366`, run
+
+```sh
+node scripts/outside-checks.ts Scout target/review-52271063366/scout/*.json
+node scripts/outside-checks.ts CodeQL target/review-52271063366/codeql/*.sarif
+node --test scripts/update-json.test.ts
+node scripts/mutants/run.ts --check
+node scripts/outside-checks.ts read
+```
+
+The last command is a release gate. It must report drift until a fresh scanner run has covered the modified lock. Compare changed locations even when rule totals match. Update the original register and hashes only after reviewing that run. The mutation command checks that edits still apply. It does not execute the mutation suite.

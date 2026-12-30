@@ -373,7 +373,7 @@ function facts(): string[] {
     ...((f: { requests: number; replayed: number; same_as_mainnet: number; left_out: number }) => [`replays ${f.same_as_mainnet} of ${f.replayed} real mainnet requests`, `${f.left_out} of the first ${f.requests} are left out`])(json('eval/mainnet-copy/fidelity.json')),
     // Coverage of the contract tests: .github/workflows/coverage.yml, run 52681886563 prints the table.
     "98.6% of lock v3's lines and 97.7% of its regions", 'CI fails under 96.6%',
-    // docs/USERS.md: nobody outside the team uses it.
+    // docs/FIRST-MARKET.md, "Users": nobody outside the team uses it.
     '0 outside users',
     'Node 22.18', '15 s', '100 s', '40 more for the install', '2 to 3 minutes', '2 minutes there', '1 s', '2 s once built',
     // Lock v3's build: gh attestation verify deployments/wasm/firebreak_door_v3.wasm --repo Dakshhhhh-ops/firebreak names this commit, run 52482353253.
