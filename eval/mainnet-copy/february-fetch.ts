@@ -20,7 +20,7 @@ for (const [what, tx] of [['round', round], ...requests.map((r: { kind: string; 
   if (op.type !== 'invoke_host_function' || !op.transaction_successful) throw new Error(`${tx}: not a successful contract call`);
   // parameters: the contract, the function's name, then its arguments, each as base64 ScVal XDR
   const [contract, fn, ...args] = op.parameters.map((p: { value: string }) => p.value);
-  calls.push({ what, tx, ledger: t.ledger, closed_at: t.created_at, source_account: op.source_account, contract, function: fn, args, source: url });
+  calls.push({ what, tx, ledger: t.ledger, closed_at: t.created_at, closed: Date.parse(t.created_at) / 1000, source_account: op.source_account, contract, function: fn, args, source: url });
 }
 writeFileSync(here('february-calls.json'), JSON.stringify(calls, null, 1) + '\n');
 console.log(`saved ${calls.length} calls`);
