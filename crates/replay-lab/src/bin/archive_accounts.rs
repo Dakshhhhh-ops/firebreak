@@ -15,7 +15,7 @@ fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let (copy, account, buckets) = (&args[0], &args[1], &args[2..]);
     let e = Env::default();
-    let ScAddress::Account(id) = ScAddress::try_from(&Address::from_str(&e, account)).unwrap() else {
+    let ScAddress::Account(id) = ScAddress::from(&Address::from_str(&e, account)) else {
         panic!("{account}: not a G address");
     };
     let mut seen = std::collections::HashSet::new();
@@ -42,10 +42,15 @@ fn main() {
         }
     }
     assert!(!found.is_empty(), "{account}: not in the archive");
-    let mut snapshot: Value = serde_json::from_str(&std::fs::read_to_string(copy).unwrap()).unwrap();
+    let mut snapshot: Value =
+        serde_json::from_str(&std::fs::read_to_string(copy).unwrap()).unwrap();
     let entries = snapshot["ledger_entries"].as_array_mut().unwrap();
     for l in &found {
-        println!("{account}: {} entry, last changed in ledger {}", kind(&l.to_key()), l.last_modified_ledger_seq);
+        println!(
+            "{account}: {} entry, last changed in ledger {}",
+            kind(&l.to_key()),
+            l.last_modified_ledger_seq
+        );
         entries.push(json!({ "entry": l, "live_until": u32::MAX }));
     }
     std::fs::write(copy, snapshot.to_string()).unwrap();

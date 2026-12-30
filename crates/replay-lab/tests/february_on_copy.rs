@@ -87,7 +87,10 @@ fn send(e: &Env, call: &Value) -> Result<Val, String> {
     });
     let to = Address::try_from_val(e, &val(e, &call["contract"])).unwrap();
     let name = Symbol::try_from_val(e, &val(e, &call["function"])).unwrap();
-    let args = SVec::from_iter(e, call["args"].as_array().unwrap().iter().map(|a| val(e, a)));
+    let args = SVec::from_iter(
+        e,
+        call["args"].as_array().unwrap().iter().map(|a| val(e, a)),
+    );
     match e.try_invoke_contract::<Val, soroban_sdk::Error>(&to, &name, args) {
         Ok(Ok(v)) => Ok(v),
         other => Err(format!("{other:?}")),
@@ -166,32 +169,65 @@ fn february_on_a_copy_of_mainnet_at_ledger_61340351() {
     let ledger_closed = e.ledger().timestamp();
     let pool = Address::try_from_val(&e, &val(&e, &requests[0]["contract"])).unwrap();
     let attacker = Address::from_str(&e, requests[0]["source_account"].as_str().unwrap());
-    let feed = Feed::new(&e, &Address::try_from_val(&e, &val(&e, &round["contract"])).unwrap());
+    let feed = Feed::new(
+        &e,
+        &Address::try_from_val(&e, &val(&e, &round["contract"])).unwrap(),
+    );
     send(&e, round).expect("the round");
     // The repo's number for the round: eval/mainnet-replay/results.json, from Reflector's recorded rounds.
-    let ustry = Address::from_str(&e, &eval("second-sources/ustry.json")["USTRY"]["token"].as_str().unwrap());
+    let ustry = Address::from_str(
+        &e,
+        eval("second-sources/ustry.json")["USTRY"]["token"]
+            .as_str()
+            .unwrap(),
+    );
     let written = feed.lastprice(&Name::Stellar(ustry.clone())).unwrap();
     let want = eval("mainnet-replay/results.json")["february"]["loans"][0]["ustry"]["price"]
         .as_f64()
         .unwrap();
-    assert!((written.price as f64 / 1e14 - want).abs() < 1e-9, "the copy's feed says {} for USTRY", written.price);
-    println!("{LABEL}\n  round {} written: USTRY {}", round["tx"], written.price as f64 / 1e14);
+    assert!(
+        (written.price as f64 / 1e14 - want).abs() < 1e-9,
+        "the copy's feed says {} for USTRY",
+        written.price
+    );
+    println!(
+        "{LABEL}\n  round {} written: USTRY {}",
+        round["tx"],
+        written.price as f64 / 1e14
+    );
 
     let mut rows = Vec::new();
     for call in requests {
-        let mine = recorded.iter().find(|r| r["tx"] == call["tx"]).expect("a recorded request");
+        let mine = recorded
+            .iter()
+            .find(|r| r["tx"] == call["tx"])
+            .expect("a recorded request");
         let (token, amount, _) = request(&e, call);
-        assert_eq!(amount.to_string(), mine["amount"].as_str().unwrap(), "{}: not the recorded amount", call["tx"]);
+        assert_eq!(
+            amount.to_string(),
+            mine["amount"].as_str().unwrap(),
+            "{}: not the recorded amount",
+            call["tx"]
+        );
         let balance = || TokenClient::new(&e, &token).balance(&attacker);
         let before = balance();
         let got = send(&e, call);
         let received = balance() - before;
         let kind = mine["kind"].as_str().unwrap();
-        println!("  (a) {kind} {} {amount}, ledger {}: {}, attacker received {received}", mine["asset"], call["ledger"], if got.is_ok() { "done" } else { got.as_ref().unwrap_err() });
+        println!(
+            "  (a) {kind} {} {amount}, ledger {}: {}, attacker received {received}",
+            mine["asset"],
+            call["ledger"],
+            got.as_ref().err().map_or("done", |err| err.as_str())
+        );
         assert!(got.is_ok(), "(a) {}: {got:?}", call["tx"]);
         if kind == "borrow" {
             // The control: what the attacker got must be what the loan paid on 22 February.
-            assert_eq!(received, amount, "(a) {}: the copy paid another amount", call["tx"]);
+            assert_eq!(
+                received, amount,
+                "(a) {}: the copy paid another amount",
+                call["tx"]
+            );
         }
         rows.push(json!({ "tx": call["tx"], "explorer": format!("https://stellar.expert/explorer/public/tx/{}", call["tx"].as_str().unwrap()), "ledger": call["ledger"], "closed_at": call["closed_at"], "kind": kind, "asset": mine["asset"], "amount": mine["amount"], "without_lock": { "answer": "done", "attacker_received": received.to_string() } }));
     }
@@ -199,14 +235,29 @@ fn february_on_a_copy_of_mainnet_at_ledger_61340351() {
     // ---- (b) a fresh ledger from the same copy: the round, and lock v3 as the pool's admin
     let e = fresh(&file);
     send(&e, round).expect("the round");
+    // An Address belongs to the ledger that made it, so this ledger makes its own.
+    let (pool, attacker, ustry) = (
+        Address::from_str(&e, &pool.to_string().to_string()),
+        Address::from_str(&e, &attacker.to_string().to_string()),
+        Address::from_str(&e, &ustry.to_string().to_string()),
+    );
     let blend = pool::Client::new(&e, &pool);
     let owner = blend.get_admin();
     let made_up = |n: u8| {
-        Address::try_from_val(&e, &ScVal::Address(soroban_sdk::xdr::ScAddress::Contract(soroban_sdk::xdr::ContractId(soroban_sdk::xdr::Hash([n; 32]))))).unwrap()
+        Address::try_from_val(
+            &e,
+            &ScVal::Address(soroban_sdk::xdr::ScAddress::Contract(
+                soroban_sdk::xdr::ContractId(soroban_sdk::xdr::Hash([n; 32])),
+            )),
+        )
+        .unwrap()
     };
     let engine = e.register_at(&made_up(1), engine::WASM, (&owner, made_up(2)));
     let lock = e.register_at(&made_up(3), wasm.as_slice(), (&owner, &pool, &engine));
-    let (engine, lock) = (engine::Client::new(&e, &engine), door::Client::new(&e, &lock));
+    let (engine, lock) = (
+        engine::Client::new(&e, &engine),
+        door::Client::new(&e, &lock),
+    );
     let mut policies = eval("second-sources/ustry.json");
     policies["XLM"] = eval("rehearsal/policies.json")["XLM"].clone();
     for (asset, p) in policies.as_object().unwrap() {
@@ -214,7 +265,11 @@ fn february_on_a_copy_of_mainnet_at_ledger_61340351() {
         engine.set_policy(&pool, &token, &policy(&e, &p["policy"]));
         let d = blend.get_reserve(&token).data;
         let ceiling = d.b_supply * d.b_rate / 1_000_000_000_000 / 20; // 5% of the deposits an hour, install-lock.ts's default
-        lock.set_rule(&token, &ceiling, &(p["max_gap_bps"].as_u64().unwrap() as u32));
+        lock.set_rule(
+            &token,
+            &ceiling,
+            &(p["max_gap_bps"].as_u64().unwrap() as u32),
+        );
         println!("  (b) {asset}: policy and rule set, ceiling {ceiling} an hour");
     }
     blend.propose_admin(&lock.address);
@@ -229,7 +284,11 @@ fn february_on_a_copy_of_mainnet_at_ledger_61340351() {
             let through = lock.try_submit(&attacker, &attacker, &attacker, &list);
             let answer = match &through {
                 Ok(Ok(door::Outcome::Refused(asset, why))) => {
-                    let name = if *asset == ustry { "USTRY".to_string() } else { asset.to_string().to_string() };
+                    let name = if *asset == ustry {
+                        "USTRY".to_string()
+                    } else {
+                        asset.to_string().to_string()
+                    };
                     json!({ "answer": "refused", "asset": name, "why": format!("{why:?}"), "code": *why as u32 })
                 }
                 Ok(Ok(door::Outcome::Done)) => json!({ "answer": "done" }),
@@ -243,7 +302,10 @@ fn february_on_a_copy_of_mainnet_at_ledger_61340351() {
 
     let loans: Vec<&Value> = rows.iter().filter(|r| r["kind"] == "borrow").collect();
     let paid = loans.len(); // (a) asserted that each paid its amount
-    let refused = loans.iter().filter(|r| r["with_lock_v3"]["through_the_lock"]["answer"] == "refused").count();
+    let refused = loans
+        .iter()
+        .filter(|r| r["with_lock_v3"]["through_the_lock"]["answer"] == "refused")
+        .count();
     let out = json!({
         "label": LABEL,
         "what_changed": {
@@ -262,7 +324,10 @@ fn february_on_a_copy_of_mainnet_at_ledger_61340351() {
         "loans_refused_with_lock_v3": refused,
         "calls": rows,
     });
-    let path = format!("{}/../../eval/mainnet-copy/february-on-copy.json", env!("CARGO_MANIFEST_DIR"));
+    let path = format!(
+        "{}/../../eval/mainnet-copy/february-on-copy.json",
+        env!("CARGO_MANIFEST_DIR")
+    );
     std::fs::write(path, serde_json::to_string_pretty(&out).unwrap() + "\n").unwrap();
     assert_eq!(paid, 3, "(a) not every loan was paid");
 }
