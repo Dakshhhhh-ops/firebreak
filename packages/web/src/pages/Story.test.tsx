@@ -1,38 +1,45 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
 import { Stop } from "./Stop";
-import { Story } from "./Story";
+import { FullStory, Story } from "./Story";
 import { type Needs, WhoNeedsIt } from "./WhoNeedsIt";
 
-test("the start page is about the present lock: what it is, its buttons, what is new, what it can't do. Earlier versions are one link", () => {
+const plain = (h: string) =>
+  h
+    .replace(/<!-- -->/g, "")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&#x27;/g, "'")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/\s+/g, " ");
+
+test("the start page is one button, who can use it, and one link to everything else", () => {
   const html = renderToStaticMarkup(<Story />),
-    plain = (h: string) =>
-      h
-        .replace(/<!-- -->/g, "")
-        .replace(/<[^>]+>/g, " ")
-        .replace(/&#x27;/g, "'")
-        .replace(/\s+/g, " "),
+    text = plain(html);
+  expect(html.match(/<h1/g)).toHaveLength(1);
+  expect(html.match(/<button/g)).toHaveLength(1);
+  expect(text).toContain("Watch it stop a theft");
+  for (const x of [
+    "Anyone npx firebreak-check <pool> Nobody's Built",
+    "Anyone, always on The lender alarm Nobody's See it",
+    "Any wallet or app Checks the price before it sends a user's loan Only the app's own Example run on testnet",
+    "Pool owner The lock The owner's On testnet",
+    "Start alone today: check or watch any pool. Apps can protect their users without asking anyone. Pools get the full lock.",
+  ])
+    expect(text).toContain(x);
+  for (const x of ["#/alarm", "#/app", "#/archive"]) expect(html).toContain(`href="${x}"`);
+  expect(html).toContain("deployments/testnet-any-app.json");
+  expect(text.indexOf("More evidence")).toBeGreaterThan(text.indexOf("Pools get the full lock."));
+});
+
+test("the full story is about the present lock: what it is, its buttons, what is new, what it can't do. Earlier versions are one link", () => {
+  const html = renderToStaticMarkup(<FullStory />),
     text = plain(html);
   // The words are the README's too.
   expect(text).toContain(
     " On 22 February 2026 one false price let an attacker borrow $10.87 million from one pool on Stellar: YieldBlox, a lending pool on Blend's code. The pool's own price check refused the bad price once, then accepted it when it came again. Firebreak is a lock that a lending pool on Blend's code puts in front of its loans: when someone fakes a sudden price jump, the lock refuses the loan, and no money leaves the pool. Try to steal from it Pretend money, no wallet. Play it all for me . Where it loses ",
   );
-  // First the three steps for judges, then the story.
-  expect(text).toContain(
-    "See it work in three steps Watch it refuse 30 s The pool without the lock pays, the pool with lock v3 refuses, an honest loan goes through, each with its stellar.expert transaction. Check every claim yourself 60 s",
-  );
-  expect(text).toContain(
-    "In a clone, no install, Node 22.18 or newer: node scripts/verify-claims.ts . It ends in one line: N/N PASS .",
-  );
-  expect(text.indexOf("See it work in three steps")).toBeLessThan(text.indexOf("On 22 February 2026"));
-  expect(html.match(/href="#\/[^"]*"/g)!.slice(0, 6)).toEqual([
-    'href="#/rob"',
-    'href="#/proof"',
-    'href="#/overview"',
-    'href="#/rob"',
-    'href="#/rob/play"',
-    'href="#/limits"',
-  ]);
+  expect(html.match(/href="#\/[^"]*"/g)!.slice(0, 3)).toEqual(['href="#/rob"', 'href="#/rob/play"', 'href="#/limits"']);
   const order = [
     "How does it work?",
     "minimum-collateral setting (the smallest collateral a loan needs) to open and close it",

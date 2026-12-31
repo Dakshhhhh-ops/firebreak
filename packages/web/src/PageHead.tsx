@@ -12,7 +12,7 @@ const tools = {
   open: ["Open your own pool", "M3 20h12M5 20v-8h8v8M3 12l6-6 6 6M19 3v8M15 7h8"],
   plan: ["Plan a pool", "M6 4h12v16H6zM9 4v-1h6v1M9 10l2 2 4-4M9 16h6"],
   check: ["Check a pool", "M16 16l5 5M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0M7 11l2 2 5-5"],
-  app: ["For any app", "M4 4h7v7H4zM13 13h7v7h-7zM17 4v7M13.5 7.5h7M4 17h7M8 13.5l3 3.5-3 3.5"],
+  app: ["Protect your app's users", "M4 4h7v7H4zM13 13h7v7h-7zM17 4v7M13.5 7.5h7M4 17h7M8 13.5l3 3.5-3 3.5"],
   price: ["Check a price", "M4 4h8l8 8-8 8-8-8zM8 8h.1M11 13l1.5 1.5 3-3"],
   dryrun: ["Mainnet dry run", "M4 5h16v14H4zM8 9l3 3-3 3M13 15h4"],
   copy: ["A copy of a real pool", "M4 8h11v12H4zM9 8V4h11v12h-5M7 12h5M7 16h5"],

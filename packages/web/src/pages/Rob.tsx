@@ -7,7 +7,9 @@ import visitorsJson from "../generated/visitors.json";
 import worstJson from "../generated/worst.json";
 import { finish, going } from "../lib/done";
 import { asPair, HELD, NINE, type Lock, NOT_COVERED, type Pair, sides, worstStory } from "../lib/door";
-import { dateTime, xlm } from "../lib/format";
+import { type Tally, useTally } from "../lib/attacklog";
+import { dateTime, int, xlm } from "../lib/format";
+import { live, REPO } from "../lib/numbers";
 import {
   five,
   type Lie,
@@ -27,7 +29,8 @@ import { Ladder } from "./Ladder";
 import { Steps } from "./Inside";
 import { JudgeWallet } from "./JudgeWallet";
 import { Robot } from "./Robot";
-import { WallOfThieves } from "./Wall";
+import { sudden, useWall, WallOfThieves } from "./Wall";
+import type { Wall } from "../../../census/src/wall";
 
 const pair = asPair(visitorsJson),
   always = asPair(alwaysJson),
@@ -255,6 +258,7 @@ export function Rob({ arg = "" }: { arg?: string }) {
           network. They hold nothing about you. Unaudited, used by no pool.
         </p>
       </PageHead>
+      <Counter />
       <Ladder />
       <section
         className="play"
@@ -337,6 +341,93 @@ export function Rob({ arg = "" }: { arg?: string }) {
       <Score tries={v.tries} />
       <WallOfThieves tries={v.tries.length} again={choose} />
     </div>
+  );
+}
+
+/** The start page's one button: the sudden lie at both pools, every step a transaction, and what each pool paid. Shares its run with this page. */
+export function Theft() {
+  const v = useSyncExternalStore(
+      subscribe,
+      () => visit,
+      () => visit,
+    ),
+    busy = isBusy(v),
+    run = v.lie === "all" ? v.run : null,
+    loans = run?.loans,
+    clear = loans?.present && loans.new && ![loans.present, loans.new].some((l) => l.verdict === "unclear");
+  if (!pair) return null;
+  const start = () => {
+    if (busy) return;
+    set({ lie: "all", run: null });
+    void press(pair);
+  };
+  return (
+    <div className="theft">
+      <div className="actions">
+        <button className="primary" aria-disabled={busy} onClick={start} onPointerEnter={warm} onFocus={warm}>
+          {busy ? "Running…" : run ? "Watch it again" : "Watch it stop a theft"}
+        </button>
+      </div>
+      {clear && (
+        <p className="theft-sum" role="status">
+          <strong className={loans.present!.got ? "bad" : undefined}>
+            {dollars(inDollars(pair, loans.present!.got))} taken without the lock
+          </strong>
+          ,{" "}
+          <strong className={loans.new!.got ? "bad" : "good"}>
+            {dollars(inDollars(pair, loans.new!.got))} with it
+          </strong>
+          .
+        </p>
+      )}
+      {run && <Scene d={pair} lie="all" run={run} />}
+    </div>
+  );
+}
+
+/** Every attack at a lock of ours that has a transaction we can link: sudden lies on the wall of thieves, the saved runs of this page that the wall doesn't hold, and the attack log. */
+export function counted(w: Wall | null, log: Tally | null, runs = saved, d = pair) {
+  const onWall = w ? sudden(w) : [],
+    seen = new Set(onWall.map((a) => a.locked!.tx)),
+    ours = (["one", "all"] as const).flatMap((l) => {
+      const loan = runs?.[l]?.run.loans?.new;
+      return loan?.hash && !seen.has(loan.hash) ? [loan] : [];
+    }),
+    xlmTaken = onWall.reduce((n, a) => n + a.locked!.taken, 0) + ours.reduce((n, l) => n + l.got, 0);
+  const logged = log?.lock.attempts ?? 0;
+  return {
+    wall: onWall.length,
+    runs: ours.length,
+    log: logged,
+    n: onWall.length + ours.length + logged,
+    usd: (d ? inDollars(d, xlmTaken) : 0) + (log?.lock.usd ?? 0),
+  };
+}
+
+/** The counter at the top of the page, read live from the wall's list and the attack log. */
+function Counter() {
+  const w = useWall(),
+    { s } = useTally(live.proof),
+    c = counted(w, s);
+  if (!c.n) return null;
+  return (
+    <section className="score" aria-labelledby="counter">
+      <h2 id="counter">
+        {int(c.n)} real attacks sent, by visitors, our test runs and the attack log,{" "}
+        <span className={c.usd ? "bad" : "good"}>{dollars(c.usd)} taken</span>
+      </h2>
+      <p className="muted">
+        Each one is a transaction on Stellar's test network: a sudden false price, then a big loan asked of a pool with
+        our lock. {int(c.wall)} on the <a href={`${REPO}/tree/wall-of-thieves`}>wall of thieves</a>, from visitors and
+        our own test runs; {int(c.log)} in the <a href={live.proof}>attack log</a>
+        {c.runs > 0 && (
+          <>
+            ; {int(c.runs)} in the <a href={`${REPO}/blob/main/deployments/testnet-visitor-runs.json`}>saved runs</a>
+          </>
+        )}
+        . Not counted: the lie that has lasted all along, which beats the lock. <a href="#/limits">What gets through</a>
+      </p>
+    </section>
   );
 }
 

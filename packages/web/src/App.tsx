@@ -2,12 +2,13 @@ import { Component, type ComponentType, lazy, type ReactNode, Suspense, useEffec
 import { stillGoing } from "./lib/done";
 import { moreOn, stopsOn } from "./lib/tour";
 import { TourBar } from "./pages/Run";
-import { Story } from "./pages/Story";
+import { FullStory, Story } from "./pages/Story";
 import "./story.css";
 
 const pages: Record<string, { name: string; title: string; experiment?: true; Page: ComponentType<{ arg: string }> }> =
   {
     overview: { name: "Overview", title: "Firebreak: a lock for lending pools on Stellar", Page: Story },
+    story: { name: "The full story", title: "February's attack, and the lock", Page: FullStory },
     run: {
       name: "Try it",
       title: "Run it yourself",
@@ -56,8 +57,8 @@ const pages: Record<string, { name: string; title: string; experiment?: true; Pa
       Page: lazy(() => import("./pages/Price").then((m) => ({ default: m.Price }))),
     },
     app: {
-      name: "For any app",
-      title: "The price check for any app",
+      name: "Protect your app's users",
+      title: "Protect your app's users",
       Page: lazy(() => import("./pages/AnyApp").then((m) => ({ default: m.AnyApp }))),
     },
     copy: {
@@ -286,7 +287,7 @@ export function App() {
           Try it
         </a>
       </header>
-      <main className={key === "overview" || key === "stop" ? "showcase" : undefined} ref={main} tabIndex={-1}>
+      <main className={key === "story" || key === "stop" ? "showcase" : undefined} ref={main} tabIndex={-1}>
         {experiment && (
           <p className="missing">
             <strong>An experiment. Not deployed, and not part of the lock.</strong>

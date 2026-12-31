@@ -1,5 +1,6 @@
 // Two sample vaults that differ in one line of code. The visitor asks both for the same loan at the same false price.
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import vaultCode from "../../../../contracts/fixtures/sample-vault/src/lib.rs?raw";
 import vaultsJson from "../generated/vaults.json";
 import { throwawayKey } from "../lib/chain";
 import { finish, going } from "../lib/done";
@@ -8,10 +9,20 @@ import { asVaults, robVaults, type Run, type Side, SIDES, type Vaults } from "..
 import { PageHead } from "../PageHead";
 import { ContractLink, Missing, Tx } from "../ui";
 import { Dial, type Told } from "./Dial";
+import { CheckAnyPool } from "./LiveNow";
 
 const vaults = asVaults(vaultsJson);
 const NAME: Record<Side, string> = { plain: "Takes the newest price", checked: "Asks our check first" };
-export const LINE = "let price = firebreak_check::price(&e, &engine, &token);";
+/** The lines of the sample vault that ask the check, read from its file. Line numbers count from 1. */
+export function snippet(code: string) {
+  const lines = code.split("\n"),
+    at = lines.findIndex((l) => l.includes("firebreak_check::price("));
+  if (at < 1) return null;
+  const from = at - 1,
+    to = lines.findIndex((l, i) => i > at && l.trim() === "}");
+  return { text: lines.slice(from, to + 1).join("\n"), first: from + 1, last: to + 1 };
+}
+const SNIPPET = snippet(vaultCode);
 const REPO = "https://github.com/Dakshhhhh-ops/firebreak/blob/main/";
 
 /** Outlives the page: whoever looks elsewhere in the middle of a run finds it here again. Gone on reload. */
@@ -55,10 +66,10 @@ export function AnyApp() {
   return (
     <div className="door thief">
       <PageHead tool="app" context="Stellar testnet">
-        <h1>One line, and an app checks the price before it pays</h1>
+        <h1>Protect your app's users</h1>
         <p className="lede">
-          For contracts that pay out by a price, such as vaults, exchanges and token sales. Here two vaults lend XLM
-          against a token. You make every price source lie, and ask both for the same loan.
+          Before your app sends a user's loan, it can check the price. Nobody else has to agree: not the pool, not us.
+          Paste a pool below to see the check, then copy the lines into your own contract.
         </p>
         <p>
           <strong>Unaudited, test network, used by nobody.</strong> On 28 December 2026 we counted{" "}
@@ -69,7 +80,14 @@ export function AnyApp() {
           nothing about you.
         </p>
       </PageHead>
-      <section className="play" aria-label="Your attack">
+      <CheckAnyPool />
+      {SNIPPET && <Snippet s={SNIPPET} />}
+      <section className="play" aria-labelledby="vaults">
+        <h2 id="vaults">Try it: rob two sample vaults</h2>
+        <p>
+          Two vaults lend XLM against a token. Their code is the same, except that one asks the check first. You make
+          every price source lie, and ask both for the same loan.
+        </p>
         {vaults ? (
           <>
             <div className="actions">
@@ -94,28 +112,6 @@ export function AnyApp() {
         ) : (
           <Missing file="deployments/testnet-any-app.json">The two vaults are not on the test network yet.</Missing>
         )}
-      </section>
-      <section className="play" aria-labelledby="line">
-        <h2 id="line">Use it in your own contract</h2>
-        <pre style={{ whiteSpace: "pre-wrap", fontSize: "1.125rem" }}>
-          <code style={{ font: "inherit", fontFamily: "Consolas, Menlo, monospace" }}>{LINE}</code>
-        </pre>
-        <p>
-          If the price can't be trusted, the whole call fails and nothing is paid. If it can, the vault counts your
-          token at <code>price.low</code>, the lowest price of the last 95 minutes. The line runs before every loan.
-          Once, at the start, the app also makes its own copy of our check and sets the rule, and it owns that copy. It
-          doesn't depend on us, and no pool's owner has to agree.
-        </p>
-        <p>
-          You can start alone, today: <a href={`${REPO}docs/ANY-APP.md#start-your-own`}>copy these commands</a> into an
-          empty folder, and a vault of your own runs on the test network. On our test feeds the check made a loan's fee
-          0.0011 test XLM instead of 0.0009.
-        </p>
-        <p>
-          <a href={`${REPO}docs/ANY-APP.md`}>Ten things to know first</a> ·{" "}
-          <a href={`${REPO}contracts/fixtures/sample-vault/src/lib.rs`}>The vault's code</a> ·{" "}
-          <a href={`${REPO}contracts/fixtures/sample-sale/src/lib.rs`}>A token sale that does the same</a>
-        </p>
       </section>
       <section className="play" aria-labelledby="not">
         <h2 id="not">What it does not do</h2>
@@ -143,6 +139,48 @@ export function AnyApp() {
         </ul>
       </section>
     </div>
+  );
+}
+
+/** The lines to copy, with the file they come from and the vaults that ran them on the test network. */
+function Snippet({ s }: { s: NonNullable<typeof SNIPPET> }) {
+  const box = useRef<HTMLPreElement>(null),
+    [copied, setCopied] = useState("");
+  const file = `${REPO}contracts/fixtures/sample-vault/src/lib.rs`;
+  // Without the right to write to the clipboard, the text is at least selected.
+  const copy = () =>
+    navigator.clipboard?.writeText(s.text).then(
+      () => setCopied("Copied."),
+      () => {
+        if (box.current) getSelection()?.selectAllChildren(box.current);
+        setCopied("Your browser didn't allow it. The lines are selected, copy them yourself.");
+      },
+    );
+  return (
+    <section className="play" aria-labelledby="line">
+      <h2 id="line">The lines to copy</h2>
+      <p>
+        From our sample vault, a Soroban contract in Rust. It runs before every loan. If the price can't be trusted, the
+        whole call fails and nothing is paid. If it can, the vault counts the token at <code>price.low</code>, the
+        lowest price of the last 95 minutes.
+      </p>
+      <pre ref={box} style={{ whiteSpace: "pre-wrap" }}>
+        <code style={{ fontFamily: "Consolas, Menlo, monospace" }}>{s.text}</code>
+      </pre>
+      <div className="actions">
+        <button onClick={() => void copy()}>Copy the lines</button>
+        <span role="status">{copied}</span>
+      </div>
+      <p>
+        Once, at the start, the app makes its own copy of our check and sets the rule, and it owns that copy.{" "}
+        <a href={`${file}#L${s.first}-L${s.last}`}>
+          The vault's code, lines {s.first} to {s.last}
+        </a>{" "}
+        · <a href={`${REPO}deployments/testnet-any-app.json`}>Its run on the test network</a> ·{" "}
+        <a href={`${REPO}docs/ANY-APP.md#start-your-own`}>Start your own</a> ·{" "}
+        <a href={`${REPO}docs/ANY-APP.md`}>Ten things to know first</a>
+      </p>
+    </section>
   );
 }
 

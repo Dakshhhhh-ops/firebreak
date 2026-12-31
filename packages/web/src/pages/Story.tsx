@@ -4,6 +4,7 @@ import story from "../generated/story.json";
 import worstJson from "../generated/worst.json";
 import { worstStory } from "../lib/door";
 import { usdShort } from "../lib/format";
+import { Table } from "../ui";
 import { StartNumbers } from "./AttackCount";
 import { Heartbeat } from "./Heartbeat";
 import { SiteCheckLine } from "./SiteCheck";
@@ -12,10 +13,8 @@ import { WatchLine } from "./WatchLine";
 import { TryLie } from "./TryLie";
 import { type Needs, WhoNeedsIt } from "./WhoNeedsIt";
 
-/** The one command of step 3. Kept here alone, so that it is easy to change. */
-export const VERIFY_COMMAND = "node scripts/verify-claims.ts";
-// The board's reads load with their own code, after the page.
-const StatusLine = lazy(() => import("./Status").then((m) => ({ default: m.StatusLine })));
+// The start page's button loads with the thief page's code, after the page.
+const Theft = lazy(() => import("./Rob").then((m) => ({ default: m.Theft })));
 
 /** The thief page's keys get their test money while the visitor's pointer is on the way. Loads that page's code early too. */
 const warm = () => void import("./Rob").then((m) => m.warm());
@@ -102,60 +101,108 @@ export const Play = () => (
     <path d="M3 1.5v13L14 8Z" fill="currentColor" />
   </svg>
 );
-/** What a judge sees first: three steps, then the board's summary line. The story starts one step down. */
-function Judges() {
+/** Who can use it, what with, and whose permission it needs. */
+const LEVELS: [who: string, what: ReactNode, permission: string, stands: ReactNode][] = [
+  [
+    "Anyone",
+    <code key="c">npx firebreak-check &lt;pool&gt;</code>,
+    "Nobody's",
+    <a href={file + "packages/cli/README.md"}>Built</a>,
+  ],
+  ["Anyone, always on", <a href="#/alarm">The lender alarm</a>, "Nobody's", <a href="#/alarm">See it</a>],
+  [
+    "Any wallet or app",
+    <a href="#/app">Checks the price before it sends a user's loan</a>,
+    "Only the app's own",
+    <a href={file + "deployments/testnet-any-app.json"}>Example run on testnet</a>,
+  ],
+  [
+    "Pool owner",
+    <a href="#/rob">The lock</a>,
+    "The owner's",
+    <a href={file + "deployments/testnet-worst-visitors.json"}>On testnet</a>,
+  ],
+];
+
+/** The start page: one button that plays the whole theft, then who can use it. */
+export function Story() {
   return (
-    <section className="judges" aria-labelledby="judges">
-      <p className="tour-tag">Everything here runs on Stellar's test network</p>
-      <h1 id="judges">See it work in three steps</h1>
-      <ol>
-        <li>
-          <a className="step" href="#/rob" onPointerEnter={warm} onFocus={warm}>
-            Watch it refuse <span className="time">30 s</span>
-          </a>
-          <p>
-            The pool without the lock pays, the pool with lock v3 refuses, an honest loan goes through, each with its
-            stellar.expert transaction.
-          </p>
-        </li>
-        <li>
-          <a className="step" href="#/proof">
-            Check every claim yourself <span className="time">60 s</span>
-          </a>
-          <p>Press "Check all": your browser reads each claim again from testnet and shows every one green.</p>
-        </li>
-        <li>
-          <span className="step">
-            One command <span className="time">60 s</span>
-          </span>
-          <p>
-            In a clone, no install, Node 22.18 or newer: <code>{VERIFY_COMMAND}</code>. It ends in one line:{" "}
-            <code>N/N PASS</code>.
-          </p>
-        </li>
-      </ol>
-      <Suspense fallback={<p className="status-line">Reading every part…</p>}>
-        <StatusLine />
-      </Suspense>
-      <p className="fine">
-        <a
-          href="#/overview"
-          onClick={(e) => {
-            e.preventDefault();
-            document.querySelector(".intro")?.scrollIntoView();
-          }}
+    <section className="intro front" aria-labelledby="front">
+      <div className="pitch">
+        <p className="tour-tag">Everything here runs on Stellar's test network</p>
+        <h1 id="front" className="headline">
+          Firebreak refuses a loan when someone fakes the price.
+        </h1>
+        <p className="deck">
+          One press, about a minute. This tab makes two test wallets and gets them free test money. Then it fakes a
+          price and asks two equal pools for the same big loan. Only one has the lock. Every step is a real transaction
+          you can open.
+        </p>
+        <Suspense
+          fallback={
+            <div className="theft">
+              <div className="actions">
+                <button className="primary" aria-disabled onPointerEnter={warm} onFocus={warm}>
+                  Watch it stop a theft
+                </button>
+              </div>
+            </div>
+          }
         >
-          Or start with the story: February's attack, and a price you can fake
-        </a>
-      </p>
+          <Theft />
+        </Suspense>
+        {/* The record is deployments/testnet-independent-check.json, which comes from another branch. */}
+        <p className="fine">
+          Also with a price source that isn't ours: Reflector's real test-network feed caught the same lie. The pool
+          without the lock{" "}
+          <a href="https://stellar.expert/explorer/testnet/tx/8cd8b1372381f4d269ab8814eb87117e47195452717a52f42146af938c67f821">
+            paid
+          </a>
+          , the lock{" "}
+          <a href="https://stellar.expert/explorer/testnet/tx/24de0a79fa1850a3211397922f41d3d4325643ea81c0e2935e931f122c4e7ca6">
+            refused
+          </a>
+          .
+        </p>
+      </div>
+      <div className="levels">
+        <h2>Who can use it</h2>
+        <Table label="Who can use it" stack>
+          <thead>
+            <tr>
+              <th>Who</th>
+              <th>What</th>
+              <th>Whose permission</th>
+              <th>Where it stands</th>
+            </tr>
+          </thead>
+          <tbody>
+            {LEVELS.map(([who, what, permission, stands]) => (
+              <tr key={who}>
+                <td className="lead">{who}</td>
+                <td data-l="What">{what}</td>
+                <td data-l="Whose permission">{permission}</td>
+                <td data-l="Where it stands">{stands}</td>
+              </tr>
+            ))}
+          </tbody>
+        </Table>
+        <p>
+          Start alone today: check or watch any pool. Apps can protect their users without asking anyone. Pools get the
+          full lock.
+        </p>
+        <p className="fine">
+          <a href="#/archive">More evidence</a>
+        </p>
+      </div>
     </section>
   );
 }
 
-export function Story() {
+/** The story that was the start page until 31 December 2026: February's attack, the lock, where it loses. */
+export function FullStory() {
   return (
     <>
-      <Judges />
       <section className="intro">
         <div className="pitch">
           <p className="tour-tag">
@@ -174,10 +221,10 @@ export function Story() {
             {usdShort(story.replay!.borrowed_usd_without_firebreak)} from one pool on Stellar: YieldBlox, a lending pool
             on Blend's code. The pool's own price check refused the bad price once, then accepted it when it came again.
           </p>
-          <h2 className="headline">
+          <h1 className="headline">
             Firebreak is a lock that a lending pool on Blend's code puts in front of its loans: when someone fakes a
             sudden price jump, the lock refuses the loan, and no money leaves the pool.
-          </h2>
+          </h1>
           <div className="choices">
             <a className="launch" href="#/rob" onPointerEnter={warm} onFocus={warm}>
               Try to steal from it <Arrow />

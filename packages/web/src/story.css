@@ -2542,95 +2542,30 @@ html:has(.tour-bar) {
   }
 }
 
-/* The first screen, for judges: three steps and the board's summary line. */
-.judges {
-  padding: clamp(18px, 2.4vw, 36px) 0 clamp(18px, 2vw, 28px);
-  border-bottom: 1px solid var(--rule);
+/* The start page: the button and its run, then who can use it. One column. */
+.intro.front {
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(28px, 3vw, 44px);
 }
-.judges h1 {
-  font-size: clamp(1.75rem, 3vw, 2.5rem);
-  letter-spacing: -0.045em;
-  line-height: 1.1;
-  font-weight: 500;
-  margin: 8px 0 18px;
+.front .deck {
+  margin: 0 0 20px;
 }
-.judges ol {
-  list-style: none;
-  counter-reset: step;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-  margin: 0;
-  padding: 0;
+.theft-sum {
+  font-size: clamp(1.25rem, 2vw, 1.625rem);
+  margin: 18px 0 8px;
 }
-.judges li {
-  counter-increment: step;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 16px 18px;
-  background: var(--wash);
+.levels h2 {
+  font-size: 1.375rem;
+  margin: 0 0 12px;
 }
-.judges .step {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 10px;
-  font-size: 1.125rem;
-  font-weight: 600;
-}
-.judges .step::before {
-  content: counter(step) ".";
-  color: var(--lilac);
-}
-.judges a.step {
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-.judges .time {
-  margin-left: auto;
-  font: 400 0.75rem/1.4 var(--mono);
-  color: var(--lilac);
-  white-space: nowrap;
-}
-.judges li p {
-  margin: 8px 0 0;
+.levels p {
+  margin-top: 16px;
   color: #c8c7cd;
-  font-size: 0.9375rem;
-  line-height: 1.45;
+  max-width: 62ch;
 }
-.judges code {
-  overflow-wrap: anywhere;
-  color: var(--paper);
-}
-.judges .status-line {
-  margin: 16px 0 0;
-}
-.showcase .status-line a,
-.judges .fine a {
+.levels .fine a,
+.showcase .status-line a {
   text-decoration: underline;
   text-underline-offset: 3px;
-}
-.judges .fine {
-  margin: 6px 0 0;
-}
-.judges .fine a,
-.judges .status-line a {
-  display: inline;
-  white-space: normal;
-}
-@media (max-width: 740px) {
-  .judges ol {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 8px;
-  }
-  .judges li {
-    padding: 10px 14px;
-  }
-  .judges h1 {
-    margin-bottom: 12px;
-  }
-  .judges li p {
-    font-size: 0.875rem;
-    margin-top: 4px;
-  }
 }

@@ -11,6 +11,9 @@ for (const [width, height] of [[1440, 900], [1024, 768], [360, 780]]) {
   const page = await browser.newPage({ viewport: { width, height }, hasTouch: width === 360, reducedMotion: "reduce" });
   page.on("pageerror", (e) => { throw e; });
   await page.goto(base);
+  // The start page is one button, on the first screen, on a phone too. The story with the handle has its own page.
+  assert(await page.locator(".theft button.primary").evaluate((e) => e.getBoundingClientRect().bottom <= innerHeight), `${width}px: the button is below the first screen`);
+  await page.goto(base + "#/story");
   await page.waitForSelector(".lie");
   await page.evaluate(() => document.fonts.ready);
   const slider = page.locator(".feed input"), said = () => slider.getAttribute("aria-valuetext");
@@ -30,8 +33,6 @@ for (const [width, height] of [[1440, 900], [1024, 768], [360, 780]]) {
   // The number that is read from the public log comes a moment later.
   if (pictures) await page.waitForFunction(() => ![...document.querySelectorAll(".numbers li")].some((e) => e.style.visibility), null, { timeout: 12_000 });
   await shot("top", page);
-  // The first screen holds the three steps for judges, on a phone too. The story with the handle comes one step down.
-  for (const s of [".judges li:last-child", ".judges .status-line"]) assert(await page.locator(s).first().evaluate((e) => e.getBoundingClientRect().bottom <= innerHeight), `${width}px: ${s} is below the first screen`);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
 
   await slider.focus();

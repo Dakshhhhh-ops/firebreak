@@ -6,7 +6,9 @@ import visitorsJson from "../generated/visitors.json";
 import { asPair } from "../lib/door";
 import type { Inside } from "../lib/inside";
 import type { Lie, Loan, Run } from "../lib/rob";
-import { LIES, Played, Rob, type Saved, Scene, Score, type Try } from "./Rob";
+import { counted, LIES, Played, Rob, type Saved, Scene, Score, Theft, type Try } from "./Rob";
+import type { Attempt, Wall } from "../../../census/src/wall";
+import type { Tally } from "../lib/attacklog";
 
 const id = (c: string) => ({ id: `C${c.repeat(55)}` });
 const d = asPair({
@@ -266,4 +268,37 @@ test("inside the loan at our lock: the steps that the network recorded, where th
   // The server gave a loan without its steps: said, with the link. No loan on the ledger: nothing.
   expect(show(null)).toMatch(/left out the steps/);
   expect(show(undefined)).toBeUndefined();
+});
+
+test("the counter counts each attack once, only sudden lies at our lock, and adds what was taken", () => {
+  const side = (tx: string, taken = 0) =>
+    ({ who: "G…", tx, at: "", result: taken ? "paid" : "refused", error: null, taken, tries: 1 }) as const;
+  const a = (lie: Attempt["lie"], tx: string, taken = 0): Attempt => ({
+    at: "",
+    lie,
+    by_us: false,
+    complete: true,
+    open: side("o" + tx, 612.4927831),
+    locked: side(tx, taken),
+  });
+  const w = {
+    made_at: "",
+    newest: [a("all", h("f")), a("one", h("8")), a("always", h("9"), 612.4927831), a(null, h("7"))],
+  } as unknown as Wall;
+  const log = { lock: { attempts: 75, paid: 0, refused: 75, other: 0, usd: 0 } } as Tally;
+  // The saved run whose loan at our lock has hash f is on the wall already.
+  const runs = {
+    all: { at: "", run: won },
+    one: { at: "", run: { ...won, loans: { present: lent, new: { ...refused, hash: h("d") } } } },
+  };
+  expect(counted(w, log, runs, d)).toEqual({ wall: 2, runs: 1, log: 75, n: 78, usd: 0 });
+  expect(counted(null, null, null, d)).toEqual({ wall: 0, runs: 0, log: 0, n: 0, usd: 0 });
+  const paid = { ...w, newest: [a("all", h("e"), 612.4927831)] } as Wall;
+  expect(counted(paid, { ...log, lock: { ...log.lock, usd: 1.5 } }, null, d).usd).toBeCloseTo(98.57 + 1.5, 2);
+});
+
+test("the start page's button: one press, no result before it", () => {
+  const html = renderToStaticMarkup(<Theft />);
+  expect(html).toContain("Watch it stop a theft");
+  expect(html).not.toMatch(/\/tx\/|taken/);
 });
