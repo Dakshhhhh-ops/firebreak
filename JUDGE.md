@@ -51,9 +51,9 @@ npx firebreak-check XLM
 
 ## What the lock's owner can do
 
-By default the owner is one key, and no call waits. With [`contracts/owner-delay`](contracts/owner-delay/src/lib.rs) as the owner, freezing is at once; every other change, including any that lifts a freeze, waits the delay. We recommend a multisig as the delay's admin and a delay of a day or more ([ADOPT](docs/ADOPT.md#what-you-keep-and-how-to-take-it-out)). Every call here takes only the owner's signature: a test for each in [owner.rs](contracts/firebreak-door/src/test/owner.rs) signs the call first as a stranger, which is refused, then as the owner alone (`mock_auths` for one signer, not `mock_all_auths`).
+`install-lock.ts` refuses a real install without `--owner-delay`; `--no-owner-protection-test-only` lets one key own the lock on test pools, with a loud warning, and then no call waits. With [`contracts/owner-delay`](contracts/owner-delay/src/lib.rs) as the owner, freezing is at once; every other change, including any that lifts a freeze, waits the delay. We recommend a multisig as the delay's admin and a delay of a day or more ([ADOPT](docs/ADOPT.md#what-you-keep-and-how-to-take-it-out)). Every call here takes only the owner's signature: a test for each in [owner.rs](contracts/firebreak-door/src/test/owner.rs) signs the call first as a stranger, which is refused, then as the owner alone (`mock_auths` for one signer, not `mock_all_auths`).
 
-| Owner call of the lock | What it can do to depositors | Waits by default | Waits with the owner delay | Test that only the owner's signature works |
+| Owner call of the lock | What it can do to depositors | Waits with one key as owner (test pools only) | Waits with the owner delay | Test that only the owner's signature works |
 |---|---|---|---|---|
 | `install` | Takes the pool's admin role and closes the pool to loans that skip the lock | No | Yes (`install_waits_the_delay_too`) | `install_takes_only_the_owners_signature` |
 | `give_back(to)` | Hands the pool to any address and turns the lock off at once. Asks no price | No | Yes (`give_back_waits_too`) | `give_back_takes_only_the_owners_signature` |

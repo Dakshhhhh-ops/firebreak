@@ -336,7 +336,7 @@ const LOCK: [string, ReactNode][] = [
   ],
   [
     "Anybody can use up the hourly limit.",
-    "Then nobody else gets a loan for one to two hours. It costs little more than fees. The owners can raise the limit at once.",
+    "Then nobody else gets a loan for one to two hours. It costs little more than fees. The owners can raise the limit; behind the owner delay, the raise waits the delay.",
   ],
   [
     "Some settings switch it off.",

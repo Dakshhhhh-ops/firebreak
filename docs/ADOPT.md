@@ -85,7 +85,7 @@ On testnet, lock v3: a fill that kept the debt in a real crash, [Done](https://s
 
 ## What you keep, and how to take it out
 
-You own the lock and its engine. We hold no key to the lock, the engine or the pool. By default, with one signature each and no delay, you can run the pool as before through the lock, change the ceiling, change the price rule, and take the lock out. `give_back(to)` hands the pool back and restores its own `min_collateral`. It asks for no price. **So the lock can't protect the pool against your own key.** Give the role to an account with several signers.
+You own the lock and its engine. We hold no key to the lock, the engine or the pool. If one key owns them, which `install-lock.ts` allows only on test pools with `--no-owner-protection-test-only` and a loud warning, then with one signature each and no delay it can run the pool as before through the lock, change the ceiling, change the price rule, and take the lock out. `give_back(to)` hands the pool back and restores its own `min_collateral`. It asks for no price. **So the lock can't protect the pool against your own key.** Give the role to an account with several signers.
 
 **The lock's owner can never change after the install.** The lock sets its owner once, when it is created, and has no call that changes it and no upgrade ([lib.rs](../contracts/firebreak-door/src/lib.rs), `__constructor`). So choose the owner before you install.
 
@@ -101,7 +101,7 @@ On testnet we also ran the owner in two other ways:
 - [ ] The apps you rely on can call the lock. Until they do, none of them can borrow from your pool, and that includes Blend's own web app ([what breaks for each caller](#what-breaks-for-each-caller-and-the-change), [NEW-POOL.md](NEW-POOL.md#what-apps-must-change)).
 - [ ] You can pay about 282 XLM in the first year, the upload included, and 279 XLM in a later one ([what it costs](#what-it-costs-in-xlm)).
 - [ ] You know the way out: `give_back(to)`, one call, `--remove` ([NEW-POOL.md](NEW-POOL.md#how-to-take-the-lock-out)).
-- [ ] You chose the owner. By default it is one key, with no delay, and it can't change after the install. A multisig account and the owner delay have run on testnet only ([what you keep](#what-you-keep-and-how-to-take-it-out)).
+- [ ] You chose the owner. It can't change after the install. A real install with `install-lock.ts` needs `--owner-delay`; `--no-owner-protection-test-only` lets one key own the lock at once on test pools, with a loud warning. We recommend a multisig as the delay's admin. A multisig account and the owner delay have run on testnet only ([what you keep](#what-you-keep-and-how-to-take-it-out)).
 - [ ] You have a second price source for every asset ([which price sources](#which-price-sources)).
 - [ ] An audit. Nobody outside the project has done one.
 
