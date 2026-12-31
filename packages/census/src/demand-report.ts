@@ -1,3 +1,4 @@
+// Turns the demand snapshot (demand.ts) into the markdown page under packages/census/demand/.
 import { COVER_SCRIPT, fitTable, statusChanges, statusText, totals, type DemandPool, type DemandSnapshot } from './demand.ts';
 import type { Fit } from './fit.ts';
 import { LEDGER_ARCHIVE } from './history.ts';

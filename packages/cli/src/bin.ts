@@ -1,3 +1,4 @@
+// The file that `npx firebreak-check` starts. All the logic is in main.ts.
 import { run } from "./main";
 
 // exitCode, not exit(): on Windows, exit() can cut off what was just printed.

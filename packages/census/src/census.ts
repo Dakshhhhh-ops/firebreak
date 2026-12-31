@@ -1,3 +1,5 @@
+// The census itself: gathers candidate Blend v2 pools from several lists, keeps the ones the chain confirms, and reads who controls each.
+// `npm run census` runs it (cli.ts); report.ts prints it.
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { scValToNative, xdr } from '@stellar/stellar-sdk';

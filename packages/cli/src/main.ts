@@ -1,3 +1,4 @@
+// The command line: reads the arguments, prints the help, runs check() for each target and picks the exit code.
 import { check, lockTtl, NOTICE } from "./check";
 import { watch, WATCH_HELP, type WatchOpts } from "./watch";
 
