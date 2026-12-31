@@ -12,7 +12,7 @@ jobs:
   kani:
     name: ${{ matrix.proof }}
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 75 # under the memory cap the covered proof swaps: 36 min in run 52890999976, peak at the 13 GB cap, no process killed
     strategy:
       fail-fast: false
       matrix:
