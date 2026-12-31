@@ -69,7 +69,7 @@ The check turns red when the file has a mistake, or when its settings would let 
 | `all`, `all_held` | `null`. If every source lies, a pool without a lock can lend all it has. The table shows it, but it doesn't turn the check red |
 | `with_lock` | `false`: your pool alone is judged. `true`: your pool with our lock |
 
-- **A pool without our lock can pass.** [Three sources](../examples/pool-test/majority.json) do, [one source](../examples/pool-test/one-source.json) doesn't. **Our lock can fail:** with `"with_lock": true, "all_held": 100` both files turn red, because it gives way when every source lies for 95 minutes. [Our own workflow](../.github/workflows/pool-test-action.yml) checks these answers.
+- **A pool without our lock can pass.** [Three sources](../examples/pool-test/majority.json) do, [one source](../examples/pool-test/one-source.json) doesn't. **Our lock can fail:** with `"with_lock": true, "all_held": 100` both files turn red, because it gives way when every source lies for 95 minutes. [Our own workflow](../.github/workflows/evidence-pool-test-action.yml) checks these answers.
 - It sets Node 24 for the rest of the job. To stay on one version of it, write the hash of a commit in place of `main`.
 - On your own computer: `node scripts/pool-test.ts my-pool.json --simulate`, or `--limits` for the real run.
 

@@ -62,5 +62,5 @@ In `packages/census`. Both only read, and need no key.
 - Testnet was not reset on 16 Dec 2026. On 21 Dec 2026 the [Stellar docs](https://developers.stellar.org/docs/networks) said no more resets are scheduled for 2026, dates for 2027 are not announced, and resets are announced at least two weeks ahead.
 - `deploy-testnet.sh` builds the contracts and stops if `deployments/wasm` holds other bytes. It first asks what each upload costs and stops above 100 XLM: on 22 Dec 2026 testnet quoted about 3,868 XLM for a new file.
 - After a reset: `bash scripts/deploy-testnet.sh --fresh && bash scripts/scenario-testnet.sh`, about an hour. The old hashes are then gone from the network; `bash scripts/verify.sh --offline` still checks the saved envelopes.
-- Test feed prices go stale for Blend after 24 hours (error 1210). `bash scripts/scenario-testnet.sh price` publishes normal ones, as `.github/workflows/test-pools.yml` does.
+- Test feed prices go stale for Blend after 24 hours (error 1210). `bash scripts/scenario-testnet.sh price` publishes normal ones, as `.github/workflows/evidence-test-pools.yml` does.
 - Keep `vendor/soroban-governor/governor.wasm`: the proposal generator and its test read it.

@@ -1,5 +1,5 @@
 // The slow half of the count in readers/RULES.md: who holds the address of a price feed, and who asked one for a price in the last 7 days.
-//   node --max-old-space-size=12000 src/readers-scan.ts <folder> [days]    reads about 30 GB, so it runs on GitHub's machines (.github/workflows/readers.yml)
+//   node --max-old-space-size=12000 src/readers-scan.ts <folder> [days]    reads about 30 GB, so it runs on GitHub's machines (.github/workflows/evidence-readers.yml)
 // It writes <folder>/scan.json. src/readers.ts makes the count out of that. It keeps nothing about accounts.
 import { createHash } from 'node:crypto';
 import { createReadStream, createWriteStream, mkdirSync, readFileSync, writeFileSync } from 'node:fs';

@@ -60,7 +60,7 @@ These results cover the incident journal, watcher, Resilience Lab, market eviden
 
 | Suite | Passed | Other |
 |---|---:|---|
-| Rust workspace | 405 | Two are ignored on purpose: one sends a testnet transaction, one needs the price contract of BLNT Fixed and runs in [second pool](https://github.com/Dakshhhhh-ops/firebreak/actions/workflows/second-pool.yml) |
+| Rust workspace | 405 | Two are ignored on purpose: one sends a testnet transaction, one needs the price contract of BLNT Fixed and runs in [second pool](https://github.com/Dakshhhhh-ops/firebreak/actions/workflows/evidence-second-pool.yml) |
 | Studies in eval, and one script | 58 | Their saved results are what their saved data gives |
 | TypeScript SDK | 180 | Type check passed |
 | Pool census | 84 | Type check passed |

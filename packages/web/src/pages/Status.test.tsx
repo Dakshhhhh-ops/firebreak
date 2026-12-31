@@ -61,7 +61,7 @@ test("one read of main's runs, one more only for a workflow not in it, kept ten 
   const kept = new Map<string, string>(),
     store = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v) };
   const asked: string[] = [];
-  const onMain = WORKFLOWS.filter((w) => w.file !== "rehearsal.yml").map((w) => ({
+  const onMain = WORKFLOWS.filter((w) => w.file !== "evidence-rehearsal.yml").map((w) => ({
     ...run("success", MIN),
     path: `.github/workflows/${w.file}`,
   }));
@@ -73,9 +73,9 @@ test("one read of main's runs, one more only for a workflow not in it, kept ten 
   }) as typeof fetch;
   const got = await lastRuns(ok, store, NOW);
   expect(asked).toHaveLength(2);
-  expect(asked[1]).toContain("/workflows/rehearsal.yml/runs?per_page=1&status=completed");
+  expect(asked[1]).toContain("/workflows/evidence-rehearsal.yml/runs?per_page=1&status=completed");
   expect(asked[1]).not.toContain("branch=main");
-  expect(got.runs["rehearsal.yml"]?.head_branch).toBe("rehearsal");
+  expect(got.runs["evidence-rehearsal.yml"]?.head_branch).toBe("rehearsal");
   expect(got.runs["ci.yml"]?.path).toBe(".github/workflows/ci.yml");
   expect((await lastRuns(ok, store, NOW + 9 * MIN)).at).toBe(NOW);
   expect(asked).toHaveLength(2);

@@ -28,7 +28,7 @@ The page [Copy of a real pool](../../packages/web/src/pages/RealCopy.tsx) uses t
 - The page reads the pool's newest books when it opens, if the network answers. Those are newer than both sets that we compared, the saved one of 28 December 2026, 00:03 UTC, and the one above.
 - It is one pool at two moments. Three other runs that day did report differences, and all of them came from our own scripts. In the first two the comparison had not written down the first money given to a borrower, and had not opened the borrowers' balances. The [first try on the newer books](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52357953300) was red because our script had put the made-up owner in on one side only.
 
-Repeat it with [real-copy.yml](../../.github/workflows/real-copy.yml).
+Repeat it with [evidence-real-copy.yml](../../.github/workflows/evidence-real-copy.yml).
 
 ## Would it notice a difference?
 
@@ -53,4 +53,4 @@ bash scripts/browser-tests/compare-broken.sh
 bash scripts/browser-tests/compare.sh attacks 1 0 300
 ```
 
-The whole run is [browser-compare.yml](../../.github/workflows/browser-compare.yml).
+The whole run is [evidence-browser-compare.yml](../../.github/workflows/evidence-browser-compare.yml).

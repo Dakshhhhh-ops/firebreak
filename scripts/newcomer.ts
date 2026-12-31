@@ -2,7 +2,7 @@
 // the pool without a lock has to pay, the one with our lock has to refuse. Every run is written to the branch newcomer, also the failed ones.
 //   node scripts/newcomer.ts visit --out <file.jsonl>                             one visit, one press, one line. Ends with code 1 if the site did not do what it says
 //   node scripts/newcomer.ts count --logs <folder> [--json <file>] [--md <file>]  all runs in <folder>/logs, for the branch and for the page
-// Needs no key: the site makes two throwaway keys, as for every visitor. The job is .github/workflows/newcomer.yml.
+// Needs no key: the site makes two throwaway keys, as for every visitor. The job is .github/workflows/evidence-newcomer.yml.
 // What it uses up, for at most 2 runs an hour from 28 Dec 2026 to 5 Jan 2027, so 400 runs, against what was there on 28 Dec 2026:
 //   the network's faucet: 3 new keys with 10,000 XLM each, 12 million of 13,259 million XLM
 //   the pool with our lock: an honest loan of 5 XLM, 2,000 of 49,425 XLM

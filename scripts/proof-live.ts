@@ -1,5 +1,5 @@
 // The live proof: every few hours a robot reads the deployed lock on the test network, then opens the site with a new browser and plays one lie and one honest loan through it (scripts/newcomer.ts).
-// Every run, also one that could not finish, is one line on the branch proof-live, with the reason. The job is .github/workflows/proof-live.yml; each job of attack-log.yml starts it.
+// Every run, also one that could not finish, is one line on the branch proof-live, with the reason. The job is .github/workflows/evidence-proof-live.yml; each job of evidence-attack-log.yml starts it.
 //   node scripts/proof-live.ts run --out <file.jsonl>                                     one run, one line
 //   node scripts/proof-live.ts count --logs <folder> [--json <file>] [--md <file>] [--svg <file>]
 // Ends with code 1 only for a fault that is ours: the lock's code differs, or the site or the lock did not do what it says. Trouble on the test network is written down, and the job stays green.

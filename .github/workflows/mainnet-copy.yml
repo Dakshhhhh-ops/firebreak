@@ -5,7 +5,7 @@ name: mainnet-copy
 # goes through, and a false price that the second source doesn't confirm is refused. The same runs again on a fresh ledger with
 # lock v3 (deployments/wasm/firebreak_door_v3.wasm, 5b65c0b3), with v3's own cases: withdrawals with a debt and liquidation fills.
 # Both must pass. No key, no RPC write, no transaction.
-# Each job of attack-log.yml starts it (scripts/attack-job.sh), because GitHub's timer skips runs here. The timer is a spare.
+# Each job of evidence-attack-log.yml starts it (scripts/attack-job.sh), because GitHub's timer skips runs here. The timer is a spare.
 on:
   workflow_dispatch:
   schedule:

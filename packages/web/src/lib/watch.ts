@@ -45,7 +45,7 @@ export function watch(raw: Raw = data as Raw) {
     what: "What lock v3's frozen price rule would have said each round, on real mainnet data, read-only. Counts only. Nothing is signed or sent.",
     rule: RULE,
     every_round: e && {
-      source: "eval/mainnet-replay/results.json, refreshed by .github/workflows/mainnet-replay-log.yml",
+      source: "eval/mainnet-replay/results.json, refreshed by .github/workflows/evidence-mainnet-replay-log.yml",
       feed: "Reflector, prices from outside exchanges",
       from: e.from,
       until_round: e.until_round + " UTC",
@@ -60,7 +60,7 @@ export function watch(raw: Raw = data as Raw) {
       refusals: e.refusals,
     },
     both_feeds: b && {
-      source: "eval/forward/result.json, recorded by .github/workflows/forward-test.yml",
+      source: "eval/forward/result.json, recorded by .github/workflows/evidence-forward-test.yml",
       feeds: "both Reflector feeds, every priced asset of every opened Blend pool",
       from: b.start_utc,
       until: b.end_utc,
@@ -77,7 +77,7 @@ export function watch(raw: Raw = data as Raw) {
     second_both_feeds: s
       ? {
           source:
-            "eval/forward-2/rule.json: the same frozen rule as eval/forward/rule.json, no end, recorded by .github/workflows/forward-2.yml",
+            "eval/forward-2/rule.json: the same frozen rule as eval/forward/rule.json, no end, recorded by .github/workflows/evidence-forward-2.yml",
           live_count: LIVE_2,
           from: s.start_utc,
           from_ist: ist(s.start_utc),
@@ -125,7 +125,7 @@ export function useSecond(start = (data as Raw).second?.start_utc) {
 }
 export type Watch = ReturnType<typeof watch>;
 
-/** scripts/mainnet-replay-log.ts writes it after every run of mainnet-replay-log.yml, every few hours. */
+/** scripts/mainnet-replay-log.ts writes it after every run of evidence-mainnet-replay-log.yml, every few hours. */
 const NEWEST = "https://raw.githubusercontent.com/Dakshhhhh-ops/firebreak/mainnet-replay-log/summary.json";
 export interface Newest {
   newest_round: string;

@@ -1,7 +1,7 @@
 // Reads the copied pool's books as they are on the main network now, the way the page does, and prints { books, saved }:
 //   node scripts/browser-tests/newest-books.mjs > newest.json
 // `books` is what the page makes of them. `saved` is eval/rehearsal/fixed-v2.1.json with the network's own new entries in it, for
-// Stellar's host. So the comparison in real-copy.yml runs on new books, too. Read only.
+// Stellar's host. So the comparison in evidence-real-copy.yml runs on new books, too. Read only.
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';

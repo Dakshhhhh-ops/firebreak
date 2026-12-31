@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# A recorder job of .github/workflows/forward-test.yml. GitHub stops a job after 6 hours, so each one starts the next halfway and two overlap.
+# A recorder job of .github/workflows/evidence-forward-test.yml. GitHub stops a job after 6 hours, so each one starts the next halfway and two overlap.
 # GitHub's timer is only the second way to start one, because it skips runs when GitHub is busy.
 #   forward-job.sh needed          is the test still on, and is the newest recorder older than half a job?
 #   forward-job.sh record          records for 5.5 hours and puts its log on the branch live-log (or $FORWARD_BRANCH) every 10 minutes
@@ -18,8 +18,8 @@ fi
 # Without a limit, one connection that hangs would hold up every later push and the start of the next job.
 git() { timeout 120 git "$@"; }
 gh() { timeout 60 gh "$@"; }
-# Which test: eval/forward with forward-test.yml and live-log, or eval/forward-2 with forward-2.yml and live-log-2.
-dir_=${FORWARD_DIR:-eval/forward} branch=${FORWARD_BRANCH:-live-log} workflow=${FORWARD_WORKFLOW:-forward-test.yml}
+# Which test: eval/forward with evidence-forward-test.yml and live-log, or eval/forward-2 with evidence-forward-2.yml and live-log-2.
+dir_=${FORWARD_DIR:-eval/forward} branch=${FORWARD_BRANCH:-live-log} workflow=${FORWARD_WORKFLOW:-evidence-forward-test.yml}
 export FORWARD_DIR=$dir_ FORWARD_BRANCH=$branch
 # A test without an end (end_utc null) has a year left, always.
 seconds_left() { node -p 'const e = JSON.parse(fs.readFileSync(process.env.FORWARD_DIR + "/rule.json")).end_utc; e === null ? 31536000 : Math.floor(Date.parse(e) / 1000 - Date.now() / 1000)'; }

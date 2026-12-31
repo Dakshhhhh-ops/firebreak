@@ -1,0 +1,40 @@
+name: "evidence: newcomer"
+# A robot of ours opens the site that is online with a new browser, attacks the two test pools as a visitor would, and asks the test network if the page told the truth. scripts/newcomer.ts
+# Every run goes to the branch newcomer, also a failed one. The page #/rob says when the last one was.
+# The jobs of worst-price-log start it about once an hour, because GitHub's timer skips many of its runs.
+# Test network only. No key and no secret: the site makes two throwaway keys, as for every visitor.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "52 * * * *"
+permissions: {}
+concurrency:
+  group: newcomer
+  cancel-in-progress: false
+jobs:
+  visit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    permissions:
+      contents: write # the result goes to the branch newcomer
+    env:
+      LOG: ${{ github.workspace }}/../github-${{ github.run_id }}-${{ github.run_attempt }}.jsonl
+      JOB: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/ten-visitors
+        timeout-minutes: 5  # installing the browser took 128 s once (run 52782285428)
+        with:
+          browsers: --with-deps --only-shell chromium
+      - run: node scripts/newcomer.ts visit --out "$LOG"
+        timeout-minutes: 3
+      # Also when something above has failed: a run that broke off is a failure in the list.
+      - if: always()
+        run: |
+          [ -s "$LOG" ] || printf '{"at":"%s","ok":false,"cause":"robot","why":"the robot could not start or did not finish","seconds":0,"open":null,"locked":null,"site":"unknown","job":"%s"}\n' "$(date -u +%FT%TZ)" "$JOB" > "$LOG"
+          bash scripts/attack-job.sh publish "$LOG"
+        env:
+          ATTACK_LOG: newcomer
+          GH_TOKEN: ${{ github.token }}

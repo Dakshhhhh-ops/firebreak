@@ -1,7 +1,7 @@
 // A simulated user goes through the forms of Blend's web app, on the test network. Two copies of the app, built from the same commit:
 //   as-it-is       nothing changed
 //   patched        with the library and app.patch
-//   node blend-ui/run.ts <folder with the two copies> <folder for the pictures and the log>      the commands before this one are in .github/workflows/app-adapter.yml
+//   node blend-ui/run.ts <folder with the two copies> <folder for the pictures and the log>      the commands before this one are in .github/workflows/evidence-app-adapter.yml
 // The pages are the app's own. The wallet is a stand-in: it sits where the browser extension of the Hana wallet would sit, and signs with a new key.
 // The browser reaches the copies and the test network, nothing else. No window opens.
 // What counts as a failure is written in each `assert`, and it stops the run. Everybody shares these pools and their two test feeds:

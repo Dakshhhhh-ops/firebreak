@@ -1,7 +1,7 @@
 // Every few hours: the lock's price check on real mainnet data, read-only. Reads the newest rounds of the feed that Fixed v2.1 and BLNT Fixed
 // read and judges every round since 21 February 2026 again (eval/mainnet-replay/replay.ts --fetch). No key, nothing is sent. The pools don't use the lock.
-// Every run, also one that could not read, is one line on the branch mainnet-replay-log, with the reason. The job is .github/workflows/mainnet-replay-log.yml;
-// each job of attack-log.yml starts it (scripts/attack-job.sh).
+// Every run, also one that could not read, is one line on the branch mainnet-replay-log, with the reason. The job is .github/workflows/evidence-mainnet-replay-log.yml;
+// each job of evidence-attack-log.yml starts it (scripts/attack-job.sh).
 //   node scripts/mainnet-replay-log.ts run --out <file.jsonl>                                     one run, one line
 //   node scripts/mainnet-replay-log.ts count --logs <folder> [--json <file>] [--md <file>] [--svg <file>]
 // --svg writes badge.json next to that file instead, a badge for img.shields.io/endpoint: the text is longer than the picture of attack-log.ts holds.

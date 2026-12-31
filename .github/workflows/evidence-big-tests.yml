@@ -1,0 +1,124 @@
+name: "evidence: big-tests"
+# The big tests of eval/big-tests/RULES.md. The folder's plan.txt says which step runs: the small slice first, then all of it.
+on:
+  push:
+    branches: [big-tests]
+    paths: [eval/big-tests/plan.txt]
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+defaults:
+  run:
+    shell: bash # a failure on the left of a pipe counts too
+env:
+  CARGO_PROFILE_DEV_OPT_LEVEL: 2 # the tests interpret contract files, which is slow without
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      copy: ${{ steps.plan.outputs.copy }}
+      ways: ${{ steps.plan.outputs.ways }}
+      history: ${{ steps.plan.outputs.history }}
+      jobs: ${{ steps.plan.outputs.jobs }}
+      kind: ${{ steps.plan.outputs.kind }}
+      cases: ${{ steps.plan.outputs.cases }}
+      parts: ${{ steps.plan.outputs.parts }}
+      seed: ${{ steps.plan.outputs.seed }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - id: plan
+        run: grep -E '^[a-z]+=[][A-Za-z0-9 ,"-]*$' eval/big-tests/plan.txt | tee -a "$GITHUB_OUTPUT"
+
+  copy:
+    needs: plan
+    if: needs.plan.outputs.copy != ''
+    strategy:
+      fail-fast: false
+      max-parallel: 1 # the others need machines too
+      matrix:
+        way: ${{ fromJSON(needs.plan.outputs.ways) }} # how feeds hand out prices, and the least number of earlier ones
+    name: tests 1 to 3 and 6, every ${{ needs.plan.outputs.copy }}, ${{ matrix.way }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - run: cargo clippy --locked -p firebreak-backfill --bin big_tests -- -D warnings
+      - run: cargo test --locked -p firebreak-backfill --bin big_tests
+      - run: cargo build --locked --release -p firebreak-backfill --bin big_tests
+      - name: Tests 1 to 3, then 6
+        env:
+          WAY: ${{ matrix.way }}
+          EVERY: ${{ needs.plan.outputs.copy }}
+        run: |
+          for what in methods run; do
+            read -r feed history <<< "$WAY"
+            time target/release/big_tests $what "$EVERY" "$feed" "$history" > "$RUNNER_TEMP/$what-every-$EVERY-$feed-$history.json"
+          done
+      - id: name
+        env:
+          WAY: ${{ matrix.way }}
+        run: echo "way=${WAY// /-}" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: copy-every-${{ needs.plan.outputs.copy }}-${{ steps.name.outputs.way }}
+          path: ${{ runner.temp }}/*-every-*.json
+
+  contract:
+    needs: plan
+    if: needs.plan.outputs.jobs != ''
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        job: ${{ fromJSON(needs.plan.outputs.jobs) }}
+    name: on the contract, ${{ needs.plan.outputs.kind }}, job ${{ matrix.job }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # the commit with the worst-price rule is on another branch
+      - run: bash eval/big-tests/contract.sh prepare "$PWD/lock"
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: |
+            .
+            lock
+      - run: bash eval/big-tests/contract.sh build "$PWD/lock"
+      # The seed of a part is the first 15 hexadecimal digits of the sha256 of "<seed>:<kind>:<job>:<part>".
+      - name: Four parts at a time
+        env:
+          KIND: ${{ needs.plan.outputs.kind }}
+          CASES: ${{ needs.plan.outputs.cases }}
+          HISTORY: ${{ needs.plan.outputs.history }}
+          SEED: ${{ needs.plan.outputs.seed }}
+          PARTS: ${{ needs.plan.outputs.parts }}
+          JOB: ${{ matrix.job }}
+        run: |
+          part() {
+            for kind in $KIND; do
+              seed=$((16#$(printf '%s' "$SEED:$kind:$JOB:$1" | sha256sum | cut -c1-15)))
+              bash eval/big-tests/contract.sh ask "$PWD/lock" "$seed" "$CASES" "$kind" "$HISTORY" > "$RUNNER_TEMP/one-$1-$kind" || touch "$RUNNER_TEMP/bad"
+              sed "s/^{/{\"job\":\"$JOB\",\"part\":$1,/" "$RUNNER_TEMP/one-$1-$kind"
+            done
+          }
+          export -f part
+          seq "$PARTS" | xargs -P 4 -I{} bash -c 'part {}' | tee "$RUNNER_TEMP/contract-$JOB.jsonl"
+          [ ! -e "$RUNNER_TEMP/bad" ]
+      - if: matrix.job == 1 && contains(needs.plan.outputs.kind, 'edge')
+        name: Would it notice a mistake?
+        run: bash eval/big-tests/contract.sh teeth "$PWD/lock"
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: contract-${{ matrix.job }}
+          path: ${{ runner.temp }}/contract-*.jsonl

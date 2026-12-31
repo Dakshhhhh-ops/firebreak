@@ -1,0 +1,42 @@
+name: "evidence: forward-test"
+# Writes down every price round for the test in eval/forward/RULE.md until that test ends. It only reads mainnet: no key, no secret.
+# How one job hands over to the next: scripts/forward-job.sh
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "13,43 * * * *"
+permissions: {}
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 358
+    permissions:
+      contents: write # the log goes to the branch live-log
+      actions: write # starts the next recorder
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - id: needed
+        run: |
+          run=$(bash scripts/forward-job.sh needed)
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - if: steps.needed.outputs.run == 'yes'
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+      - if: steps.needed.outputs.run == 'yes'
+        run: npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+        working-directory: packages/sdk
+      - if: steps.needed.outputs.run == 'yes'
+        run: bash scripts/forward-job.sh record
+        env:
+          GH_TOKEN: ${{ github.token }}
+      # A second copy, in case the branch could not be written.
+      - if: always() && steps.needed.outputs.run == 'yes'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: log-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/github-*.jsonl

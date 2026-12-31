@@ -1,7 +1,7 @@
 name: kani
 # Kani proofs of the lock's checks around the frozen math: the worst-price check, the hourly
 # ceiling, and the pool's number back at CLOSED after forward(). What each proves and what it
-# doesn't: crates/firebreak-proofs/README.md. The other proofs run in proofs.yml.
+# doesn't: crates/firebreak-proofs/README.md. The other proofs run in evidence-proofs.yml.
 on:
   push:
     branches: [main]

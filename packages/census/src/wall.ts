@@ -1,5 +1,5 @@
 // What people who play the thief on the site really took out of our test pools. Read from the public servers of Stellar's test network. No key, nothing typed in.
-// The job of .github/workflows/wall-of-thieves.yml and the browser use the same functions: the job writes its `State` to the branch wall-of-thieves, and the browser goes on from there.
+// The job of .github/workflows/evidence-wall-of-thieves.yml and the browser use the same functions: the job writes its `State` to the branch wall-of-thieves, and the browser goes on from there.
 //
 // Each attempt has two keys, one for each pool. Both buy the collateral from our offer on the network's exchange, so the list of these trades has every key that could ask for a loan, also one whose loans all failed.
 // The page puts a random mark into the memo of the two purchases, "rob <10 hex digits>". Equal marks belong together. "rob us <10 hex digits>": the run was ours. Without a mark it counts as ours too.

@@ -1,7 +1,7 @@
 // Counts what visitors of the site really took out of the test pools. The rules are in packages/census/src/wall.ts, which the site uses too.
 //   node scripts/wall-of-thieves.ts read --out <file>     goes on from the branch wall-of-thieves and writes the new state. --fresh reads everything from the beginning, and anybody can compare the two
 //   node scripts/wall-of-thieves.ts show [--logs <dir>] [--json <file>] [--md <file>]   the count, from the branch or from <dir>/logs/wall.json
-// Needs no key. The job is .github/workflows/wall-of-thieves.yml, and scripts/attack-job.sh puts the result on the branch.
+// Needs no key. The job is .github/workflows/evidence-wall-of-thieves.yml, and scripts/attack-job.sh puts the result on the branch.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';

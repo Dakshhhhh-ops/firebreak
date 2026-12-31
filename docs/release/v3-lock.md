@@ -7,7 +7,7 @@ Lock v3 is the current build of the lock in `contracts/firebreak-door`: the cont
 | Contract on testnet | `CCQLTOYU4SFDXSCOEI7EHPMBRAY5NZRIIERUHCLP2JEYQNFUTNCPUE3Z` |
 | File | `firebreak_door_v3.wasm` (in this release, and in [deployments/wasm](../../deployments/wasm)) |
 | SHA-256 | `5b65c0b38cb6a8053bf00974edab5f1e328bf99f46bbb6b398cb31006fa39142` |
-| Built from | commit [`7f3cb44`](https://github.com/Dakshhhhh-ops/firebreak/commit/7f3cb44863ea8cb26b3a190495a55ab2a51f4490), on Linux, by the `linux` job of [same-code.yml](../../.github/workflows/same-code.yml), [run 52482353253](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52482353253) |
+| Built from | commit [`7f3cb44`](https://github.com/Dakshhhhh-ops/firebreak/commit/7f3cb44863ea8cb26b3a190495a55ab2a51f4490), on Linux, by the `linux` job of [evidence-same-code.yml](../../.github/workflows/evidence-same-code.yml), [run 52482353253](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52482353253) |
 | Record of the deployment | [deployments/testnet-lock-v3.json](../../deployments/testnet-lock-v3.json) |
 
 ## What v3 changes

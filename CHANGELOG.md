@@ -9,7 +9,7 @@ Every build of the lock (`contracts/firebreak-door`) that runs on the test netwo
 - Collateral that leaves an account with debt now goes through the price check.
 - A liquidator who keeps the debt gets through in a real crash only when every second source is fresh and agrees, and the debt is covered at the worst recent prices.
 - An optional strict mode for second sources, off by default.
-- Built on Linux with the repository written into the file (SEP-55), and rebuilt byte for byte by [same-code.yml](.github/workflows/same-code.yml) in [run 52482353253](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52482353253). GitHub signed it.
+- Built on Linux with the repository written into the file (SEP-55), and rebuilt byte for byte by [evidence-same-code.yml](.github/workflows/evidence-same-code.yml) in [run 52482353253](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52482353253). GitHub signed it.
 - The loan rule is unchanged from the lock of 28 December.
 
 ## The lock of 28 December 2026

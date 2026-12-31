@@ -1,0 +1,33 @@
+name: "evidence: readers"
+# Reads who holds the address of a price feed on Stellar's main network, and who asked one for a price in the last 7 days. The rules: packages/census/readers/RULES.md
+# It only reads public files (about 30 GB): no key, no secret, and nothing is sent.
+on:
+  workflow_dispatch:
+  push:
+    branches: [feed-readers]
+    paths: [.github/workflows/evidence-readers.yml, packages/census/src/readers-scan.ts, packages/census/readers/feeds.json, packages/census/readers/adapters.json]
+permissions:
+  contents: read
+concurrency:
+  group: readers
+  cancel-in-progress: true
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+        working-directory: packages/census
+      - run: node --max-old-space-size=11000 src/readers-scan.ts "$RUNNER_TEMP/readers" 7
+        working-directory: packages/census
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: readers
+          path: ${{ runner.temp }}/readers/scan.json
+          retention-days: 3

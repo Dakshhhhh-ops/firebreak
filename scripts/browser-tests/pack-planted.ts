@@ -1,5 +1,5 @@
-// Packs what browser-planted.yml built, for the page "Run our tests": all locks with a mistake in one file, planted.json.br, and the list. packages/web/scripts/build-data.mjs unpacks them for the site.
-//   node scripts/browser-tests/pack-planted.ts <folder with planted-1 and planted-2> <log of long-searches.yml for the current lock>
+// Packs what evidence-browser-planted.yml built, for the page "Run our tests": all locks with a mistake in one file, planted.json.br, and the list. packages/web/scripts/build-data.mjs unpacks them for the site.
+//   node scripts/browser-tests/pack-planted.ts <folder with planted-1 and planted-2> <log of evidence-long-searches.yml for the current lock>
 // The log says which test in the terminal noticed the mistakes in the lock (its "FOUND" lines). For the others scripts/mutants/results.jsonl does.
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';

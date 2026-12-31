@@ -1,4 +1,4 @@
-// Adds up the night of random calls against the worst-price rule: .github/workflows/worst-price-night.yml
+// Adds up the night of random calls against the worst-price rule: .github/workflows/evidence-worst-price-night.yml
 //   node scripts/worst-price-night.ts job <number> <what> <folder with the parts>   one job's parts, as JSON
 //   node scripts/worst-price-night.ts all <how many jobs> <folder with the jobs' files>   all jobs together, as JSON
 // `all` fails if a job is missing, ran other code, found something or has no calls, or if a seed was used twice.

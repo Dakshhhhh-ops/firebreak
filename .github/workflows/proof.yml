@@ -1,6 +1,6 @@
 name: proof
 # `npm run proof`: every contract ID and transaction hash in README.md, looked up on the public Stellar network. scripts/proof.ts
-# Needs no install, no key and no secret. Each job of attack-log.yml starts it, because GitHub's timer skips many of its runs. The timer is a spare.
+# Needs no install, no key and no secret. Each job of evidence-attack-log.yml starts it, because GitHub's timer skips many of its runs. The timer is a spare.
 on:
   workflow_dispatch:
   schedule:

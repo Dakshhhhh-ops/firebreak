@@ -112,7 +112,7 @@ It is not the live test on the branch `live-log`. That one counts the false alar
 
 **Live or read back.** A loan judged within 70 minutes is `live`. All others are `read back`, like the first week. The rule and the prices are the same for both, but the log never adds the two up. It also keeps loans that were paid back in the same transaction apart from those that stayed open.
 
-**When it runs.** On GitHub's machines ([`mainnet-log.yml`](../../.github/workflows/mainnet-log.yml)), at every full hour. GitHub's timer skips many runs, so a job stays for 5.5 hours and the next one waits behind it. If none waits, there is a pause, and those loans are read back later. After 12 January 2027 a job makes one round and ends, so the pauses get longer.
+**When it runs.** On GitHub's machines ([`evidence-mainnet-log.yml`](../../.github/workflows/evidence-mainnet-log.yml)), at every full hour. GitHub's timer skips many runs, so a job stays for 5.5 hours and the next one waits behind it. If none waits, there is a pause, and those loans are read back later. After 12 January 2027 a job makes one round and ends, so the pauses get longer.
 
 **A refused loan is published like any other,** with its transaction. We name no borrowers.
 

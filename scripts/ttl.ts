@@ -1,7 +1,7 @@
 // How long the test network keeps each demo contract: its instance, its code and its stored data. Reads only, no key.
 //   node scripts/ttl.ts           lists every entry with its last ledger and the date that is, and flags any ending before 15 Jan 2027
 //   node scripts/ttl.ts --extend  also pays testnet rent with extendFootprintTtl, from a new friendbot account made now and never kept,
-//                                 and writes the transactions to deployments/testnet-ttl.json (run by .github/workflows/ttl.yml)
+//                                 and writes the transactions to deployments/testnet-ttl.json (run by .github/workflows/evidence-ttl.yml)
 // The demo contracts are those in the deployments/*.json files the site or the README use, or that they name.
 // The stored data of a contract is listed by the public index api.stellar.expert; the ledger itself says how long each entry lives.
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';

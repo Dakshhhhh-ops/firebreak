@@ -1,0 +1,32 @@
+name: "evidence: owner-delay"
+# The lock's owner as a contract that makes changes wait, with a 2-of-3 multisig admin, on the test network: scripts/owner-delay.ts. Started by hand only.
+# No key and no secret: every key is new in the run and forgotten at its end. The record and the network's answers are the artifact.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  delay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25 # the run waits out the 300 s delay
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+      - run: npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+        working-directory: packages/sdk
+      - run: node scripts/owner-delay.ts | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash # a failure on the left of the pipe counts too
+        env:
+          FIREBREAK_DEPLOYMENTS: ${{ runner.temp }}/out # not the committed record
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: owner-delay
+          path: |
+            ${{ runner.temp }}/out/testnet-owner-delay.json
+            ${{ runner.temp }}/out/evidence
+          if-no-files-found: error

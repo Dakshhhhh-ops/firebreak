@@ -12,7 +12,7 @@ stellar contract build --locked --package firebreak-guardian --out-dir <folder> 
 FIREBREAK_WASM_DIR=<absolute folder with the built WASMs> cargo test -p firebreak-guardian -p firebreak-policy
 ```
 
-It takes stellar-cli 30.0.1 and Rust 1.100.1. The build is reproducible on Windows, with `--locked`: compare the file in `--out-dir`, not the one in `target`. On Linux some contracts get other bytes. [GitHub compares on Windows](https://github.com/Dakshhhhh-ops/firebreak/actions/workflows/same-code.yml) whenever a contract changes.
+It takes stellar-cli 30.0.1 and Rust 1.100.1. The build is reproducible on Windows, with `--locked`: compare the file in `--out-dir`, not the one in `target`. On Linux some contracts get other bytes. [GitHub compares on Windows](https://github.com/Dakshhhhh-ops/firebreak/actions/workflows/evidence-same-code.yml) whenever a contract changes.
 
 ## firebreak-core
 

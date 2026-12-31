@@ -48,7 +48,7 @@ The comment above `deviation_bps` in [math.rs](../../contracts/firebreak-core/sr
 ## What the proofs take for granted
 
 - That Kani and its solvers (cvc5 and Bitwuzla) work. Kani's translator has a fault that makes true statements about multiplication fail with Bitwuzla. [prove.sh](prove.sh) repairs it with one line.
-- That the deployed files do what the source says. The proofs look at the source. [Another job](../../.github/workflows/same-code.yml) checks that the deployed files are built from it.
+- That the deployed files do what the source says. The proofs look at the source. [Another job](../../.github/workflows/evidence-same-code.yml) checks that the deployed files are built from it.
 - That Rust's own sorting works, and that Rust keeps code without `unsafe` inside its memory. Our contracts have no `unsafe`.
 - Small stand-ins. The proofs of the rule replace the price math by "any answer it could give", and the price math has its own proofs. The proofs of the lock replace Stellar's lists, storage and clock.
 - That a product behaves like one, in the worst-price proof: zero if a factor is zero, of the right sign, and growing with one factor when the other is positive. Solvers can't yet prove statements about products of two unknown 128-bit numbers in reasonable time, so that proof uses these rules and not the multiplication itself. The answers stay under 2^120.

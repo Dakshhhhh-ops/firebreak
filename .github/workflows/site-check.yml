@@ -5,7 +5,7 @@ name: site-check
 on:
   workflow_dispatch:
   schedule:
-    - cron: "22 * * * *" # half an hour away from newcomer.yml, which attacks the same pools
+    - cron: "22 * * * *" # half an hour away from evidence-newcomer.yml, which attacks the same pools
 permissions: {}
 concurrency:
   group: site-check

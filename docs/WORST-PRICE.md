@@ -101,7 +101,7 @@ Somebody brings 1,000 of one asset and wants the other:
 
 ## Build it
 
-The default build is the current lock, v3: `5b65c0b38cb6a8053bf00974edab5f1e328bf99f46bbb6b398cb31006fa39142`, built on Linux with the repository written into its metadata. The lock of 28 December 2026, earlier lock, still running: `3e0ff529015fca53573815474d3d32b165a6ea1f4dc243ae728419adb7429926`, from its own source. With `--no-default-features` it is the earliest one: `4da09276caaa09cb7599554218168c3f63124e42116e318f81f9c4a0534442c1`. [GitHub compares all three](../.github/workflows/same-code.yml), byte for byte.
+The default build is the current lock, v3: `5b65c0b38cb6a8053bf00974edab5f1e328bf99f46bbb6b398cb31006fa39142`, built on Linux with the repository written into its metadata. The lock of 28 December 2026, earlier lock, still running: `3e0ff529015fca53573815474d3d32b165a6ea1f4dc243ae728419adb7429926`, from its own source. With `--no-default-features` it is the earliest one: `4da09276caaa09cb7599554218168c3f63124e42116e318f81f9c4a0534442c1`. [GitHub compares all three](../.github/workflows/evidence-same-code.yml), byte for byte.
 
 ```sh
 stellar contract build --locked --package firebreak-door --meta source_repo=github:Dakshhhhh-ops/firebreak   # stellar-cli 30.0.1, on Linux

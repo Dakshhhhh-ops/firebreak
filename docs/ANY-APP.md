@@ -70,7 +70,7 @@ stellar contract deploy --wasm out/my_vault.wasm --source my-vault-tester --netw
 stellar contract invoke --id my-vault --source my-vault-tester --network testnet --send=no -- setup
 ```
 
-Now a vault of your own is on the test network, with its own copy of the check: its address is `engine` in the last answer. The two feeds are our test feeds, and anybody can make them lie: `stellar contract invoke --id <feed> --source my-vault-tester --network testnet -- stage --bad true`. Then change `src/lib.rs` into what your app does. `overflow-checks` must stay on. [GitHub runs these commands](../.github/workflows/any-app.yml) in an empty folder.
+Now a vault of your own is on the test network, with its own copy of the check: its address is `engine` in the last answer. The two feeds are our test feeds, and anybody can make them lie: `stellar contract invoke --id <feed> --source my-vault-tester --network testnet -- stage --bad true`. Then change `src/lib.rs` into what your app does. `overflow-checks` must stay on. [GitHub runs these commands](../.github/workflows/evidence-any-app.yml) in an empty folder.
 
 The fixed commit means that nothing changes under your app unless you change it. On the main network this can't run as it is, because [something is missing there](#what-is-missing-for-the-main-network).
 
@@ -123,7 +123,7 @@ The two tables don't compare line by line. In the second one the signatures are 
 
 ## How we tested it
 
-All in [one run on GitHub](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52359594305), and [the workflow](../.github/workflows/any-app.yml) repeats it.
+All in [one run on GitHub](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52359594305), and [the workflow](../.github/workflows/evidence-any-app.yml) repeats it.
 
 - **22 tests** of the library inside the two samples, on the source and again on the built file. They cover each error, a false price in both sources, one that fills the window, a silent source, a short dip and a fall that nobody shows.
 - **Random calls and prices:** 2,000 cases for each sample, on the built files. A second calculation in the test says what each call has to answer. We found no difference.

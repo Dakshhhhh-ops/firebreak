@@ -70,13 +70,13 @@ export const WORKFLOWS: { file: string; part: string; anyBranch?: true }[] = [
   { file: "ci.yml", part: "Tests (ci)" },
   { file: "proof.yml", part: "Proof of the README's numbers (proof)" },
   { file: "kani.yml", part: "Kani proofs (kani)" },
-  { file: "mutants.yml", part: "Mutation tests (mutants)", anyBranch: true },
-  { file: "coverage.yml", part: "Coverage (coverage)" },
+  { file: "evidence-mutants.yml", part: "Mutation tests (mutants)", anyBranch: true },
+  { file: "evidence-coverage.yml", part: "Coverage (coverage)" },
   { file: "outside-checks.yml", part: "Scout and CodeQL (outside-checks)" },
   { file: "site-check.yml", part: "A new visitor on the site online (site-check)" },
-  { file: "newcomer.yml", part: "A newcomer's whole visit (newcomer)" },
-  { file: "ten-visitors.yml", part: "Ten visitors at once (ten-visitors)", anyBranch: true },
-  { file: "rehearsal.yml", part: "Rehearsal on copies of real pools (rehearsal)", anyBranch: true },
+  { file: "evidence-newcomer.yml", part: "A newcomer's whole visit (newcomer)" },
+  { file: "evidence-ten-visitors.yml", part: "Ten visitors at once (ten-visitors)", anyBranch: true },
+  { file: "evidence-rehearsal.yml", part: "Rehearsal on copies of real pools (rehearsal)", anyBranch: true },
 ];
 
 export interface Run {
@@ -184,7 +184,7 @@ const [LOCK, KEEPER, DELAY, MULTI, THROUGH] = TESTNET_PARTS;
 /** The testnet rows: each reads the network now and compares with its record. */
 export function testnetReads(p: Parts = PARTS, get: typeof fetch = fetch): (() => Promise<Read>)[] {
   const c = testnetChain();
-  const keeper = allowFor(cronEvery(p.crons["keep-v3-fresh.yml"]?.[0] ?? "*/5 * * * *"));
+  const keeper = allowFor(cronEvery(p.crons["evidence-keep-v3-fresh.yml"]?.[0] ?? "*/5 * * * *"));
   return [
     async () => {
       if (!p.lock) throw new Error("deployments/testnet-lock-v3.json is missing");
@@ -229,7 +229,7 @@ export function testnetReads(p: Parts = PARTS, get: typeof fetch = fetch): (() =
         said: `Written ${age} s before the newest ledger; lock v3 accepts up to ${p.lock.max_age} s`,
         at: written * 1000,
         allow: p.lock.max_age * 1000,
-        href: "https://github.com/Dakshhhhh-ops/firebreak/actions/workflows/keep-v3-fresh.yml",
+        href: "https://github.com/Dakshhhhh-ops/firebreak/actions/workflows/evidence-keep-v3-fresh.yml",
       };
     },
     async () => {

@@ -24,4 +24,4 @@ node eval/big-tests/try.ts            # every 1,000th moment, one minute, nothin
 node eval/big-tests/count.ts --check  # adds it all up again
 ```
 
-In full, with Rust: [this workflow](../../.github/workflows/big-tests.yml).
+In full, with Rust: [this workflow](../../.github/workflows/evidence-big-tests.yml).

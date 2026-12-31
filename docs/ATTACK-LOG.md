@@ -84,7 +84,7 @@ Something got in the way, and the line says what:
 
 ## When it ends
 
-By itself, on 12 January 2027 at 20:00 UTC. It runs on GitHub's machines ([`attack-log.yml`](../.github/workflows/attack-log.yml)), in jobs of 5.5 hours. Each one starts the next, with a pause of some minutes. The count shows the longest pause.
+By itself, on 12 January 2027 at 20:00 UTC. It runs on GitHub's machines ([`evidence-attack-log.yml`](../.github/workflows/evidence-attack-log.yml)), in jobs of 5.5 hours. Each one starts the next, with a pause of some minutes. The count shows the longest pause.
 
 **The job needs no secret.** It never sees a key of ours: the wallets are new in every round, and the test price sources let anyone write these prices. It uses only `GITHUB_TOKEN`, which GitHub gives to every job by itself, to write the branch `attack-log` and to start the next job.
 

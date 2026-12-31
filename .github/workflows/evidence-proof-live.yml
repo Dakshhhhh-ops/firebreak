@@ -1,0 +1,40 @@
+name: "evidence: proof-live"
+# The live proof: reads the deployed lock on the test network, then a robot opens the site online with a new browser and plays one lie and one honest loan. scripts/proof-live.ts
+# Every run goes to the branch proof-live, also one without a result, with the reason. Trouble on the test network is written down and the job stays green; only a fault of ours fails it.
+# Each job of evidence-attack-log.yml starts it, about every 5.5 hours, because GitHub's timer skips many of its runs. The timer is a spare.
+# Test network only. No key and no secret: the site makes throwaway keys from the network's faucet.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 */4 * * *"
+permissions: {}
+concurrency:
+  group: proof-live
+  cancel-in-progress: false
+jobs:
+  prove:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # the result goes to the branch proof-live
+    env:
+      LOG: ${{ github.workspace }}/../github-${{ github.run_id }}-${{ github.run_attempt }}.jsonl
+      JOB: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/ten-visitors
+        timeout-minutes: 3
+        with:
+          browsers: --with-deps --only-shell chromium
+      - run: node scripts/proof-live.ts run --out "$LOG"
+        timeout-minutes: 5
+      # Also when something above has failed: a run that broke off stays in the list.
+      - if: always()
+        run: |
+          [ -s "$LOG" ] || printf '{"at":"%s","job":"%s","result":"network","why":"the robot could not start or did not finish","lock":{"id":"","record":"","built":"","on_chain":null},"visit":null}\n' "$(date -u +%FT%TZ)" "$JOB" > "$LOG"
+          bash scripts/attack-job.sh publish "$LOG"
+        env:
+          ATTACK_LOG: proof-live
+          GH_TOKEN: ${{ github.token }}

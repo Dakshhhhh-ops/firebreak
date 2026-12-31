@@ -1,0 +1,55 @@
+name: "evidence: real-copy"
+# The page "Copy of a real pool" plays its stories on a stand-in for Stellar's network. Here the same transactions run on Stellar's own
+# host, on the saved ledger entries of that pool, and every answer and everything stored has to be the same.
+on:
+  workflow_dispatch:
+  push:
+    branches: [real-pool]
+    paths: [packages/web/src/real/copy.ts, packages/web/src/real/entries.ts, packages/web/src/real/host.ts, packages/web/src/real/scene.ts, packages/web/src/real/xdr.ts, packages/web/src/lab/host.ts, packages/web/scripts/real-pool.mjs, scripts/browser-tests/real-copy.ts, scripts/browser-tests/newest-books.mjs, scripts/browser-tests/host/**]
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+defaults:
+  run:
+    shell: bash # a failure on the left of a pipe counts too
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: browser-compare
+          workspaces: scripts/browser-tests/host
+      - run: npm ci --prefix packages/sdk && npm ci --prefix packages/web && npm run data --prefix packages/web
+      - run: cargo build --release --locked --bin real_copy --manifest-path scripts/browser-tests/host/Cargo.toml
+      - name: Compare
+        run: |
+          SHOW=1 node scripts/browser-tests/real-copy.ts |
+            scripts/browser-tests/host/target/release/real_copy eval/rehearsal/fixed-v2.1.json deployments/wasm/firebreak_policy.wasm deployments/wasm/firebreak_switch.wasm packages/web/public/contracts/lock.wasm |
+            tee "$RUNNER_TEMP/real-copy.json"
+      # The page reads the pool's newest books when it opens, so the same stories run on those of this moment as well.
+      - name: Compare on the newest books
+        run: |
+          node scripts/browser-tests/newest-books.mjs > "$RUNNER_TEMP/newest.json"
+          jq -c .books "$RUNNER_TEMP/newest.json" > "$RUNNER_TEMP/books.json"
+          jq -c .saved "$RUNNER_TEMP/newest.json" > "$RUNNER_TEMP/saved-now.json"
+          BOOKS="$RUNNER_TEMP/books.json" SHOW=1 node scripts/browser-tests/real-copy.ts |
+            scripts/browser-tests/host/target/release/real_copy "$RUNNER_TEMP/saved-now.json" deployments/wasm/firebreak_policy.wasm deployments/wasm/firebreak_switch.wasm packages/web/public/contracts/lock.wasm |
+            tee "$RUNNER_TEMP/real-copy-now.json"
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: real-copy
+          path: |
+            ${{ runner.temp }}/real-copy.json
+            ${{ runner.temp }}/real-copy-now.json
+            ${{ runner.temp }}/books.json

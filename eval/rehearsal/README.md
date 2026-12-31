@@ -8,7 +8,7 @@ One command repeats it, offline (Rust 1.100.1):
 cargo run --locked --release -p firebreak-replay-lab --bin rehearsal
 ```
 
-It writes `results.json`. [The program](../../crates/replay-lab/src/bin/rehearsal.rs) stops when one of these rules is broken, and [GitHub's machine](../../.github/workflows/rehearsal.yml) runs it when somebody starts it.
+It writes `results.json`. [The program](../../crates/replay-lab/src/bin/rehearsal.rs) stops when one of these rules is broken, and [GitHub's machine](../../.github/workflows/evidence-rehearsal.yml) runs it when somebody starts it.
 
 ## Rules, written before the copies of 28 December were made
 

@@ -168,7 +168,7 @@ cargo run --locked --release -p firebreak-replay-lab                        # re
 
 `bash scripts/verify.sh --offline` checks the saved transaction envelopes without the network, for use after a testnet reset.
 
-The contract build is reproducible with the pinned tools: [how to build and compare](handoff/contracts.md#build-and-test), and [a GitHub job](../.github/workflows/same-code.yml) that does it.
+The contract build is reproducible with the pinned tools: [how to build and compare](handoff/contracts.md#build-and-test), and [a GitHub job](../.github/workflows/evidence-same-code.yml) that does it.
 
 ## Testnet
 
@@ -184,7 +184,7 @@ The recorded steps of the emergency stop, with their transactions, are in [PROOF
 
 **The sandbox.** A second pool, with its own contracts and test feed, has the policy already Active. A visitor needs a test wallet and no key of ours. The recovery hold is 3 ledgers there instead of 360, and visitors share the pool, so they see each other's prices and freezes. [The calls, step by step](handoff/chain-tools.md).
 
-**Stale prices.** Blend treats a test price older than 24 hours as stale (error 1210). [A GitHub job](../.github/workflows/test-pools.yml) publishes fresh ones, until 12 January 2027. Anyone can too, without a key: `bash scripts/scenario-testnet.sh price`. On the main feed only the deployer can write a bad price.
+**Stale prices.** Blend treats a test price older than 24 hours as stale (error 1210). [A GitHub job](../.github/workflows/evidence-test-pools.yml) publishes fresh ones, until 12 January 2027. Anyone can too, without a key: `bash scripts/scenario-testnet.sh price`. On the main feed only the deployer can write a bad price.
 
 What it runs on:
 - Our own deployment of Blend v2 on testnet, using the mainnet Blend pool WASM.

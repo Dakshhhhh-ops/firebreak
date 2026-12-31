@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# A job of .github/workflows/mainnet-log.yml: a round of eval/real-loans/log.ts at once and then at every full hour, each put on the data branch right away.
+# A job of .github/workflows/evidence-mainnet-log.yml: a round of eval/real-loans/log.ts at once and then at every full hour, each put on the data branch right away.
 # GitHub's timer skips many of its runs, sometimes for seven hours. So a job stays for 5.5 hours, and a run that the timer starts meanwhile waits and takes over.
 # It doesn't need the right to start other jobs that way. After HOLD_UNTIL a job makes one round only, whenever the timer starts it.
 set -euo pipefail

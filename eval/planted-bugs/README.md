@@ -59,4 +59,4 @@ To plant the mistakes again yourself, for example in the switch, with cargo-muta
 cargo mutants -p firebreak-switch --test-tool nextest -C=--locked
 ```
 
-For the current lock, use `-p firebreak-door`, and for the earlier lock, without the worst-price rule, `-p firebreak-door --no-default-features`. It takes hours on one machine. The workflows [`planted-bugs`](../../.github/workflows/planted-bugs.yml) and [`planted-bugs-js`](../../.github/workflows/planted-bugs-js.yml) split it up.
+For the current lock, use `-p firebreak-door`, and for the earlier lock, without the worst-price rule, `-p firebreak-door --no-default-features`. It takes hours on one machine. The workflows [`planted-bugs`](../../.github/workflows/evidence-planted-bugs.yml) and [`planted-bugs-js`](../../.github/workflows/evidence-planted-bugs-js.yml) split it up.
