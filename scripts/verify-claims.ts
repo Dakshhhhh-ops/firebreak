@@ -325,6 +325,8 @@ async function checkAttestation(c: Claim, wasm: string): Promise<void> {
   if (repo !== REPO) return say(false, `${head}: the code's source_repo is ${repo}, not github:${REPO}`);
   const token = process.env.GITHUB_TOKEN, headers: Record<string, string> = { accept: 'application/vnd.github+json', ...(token && { authorization: `Bearer ${token}` }) };
   const r = await get(`https://api.github.com/repos/${REPO}/attestations/sha256:${wasm}`, { headers });
+  const reset = r.headers.get('x-ratelimit-remaining') === '0' && Number(r.headers.get('x-ratelimit-reset'));
+  if (!r.ok && reset) return say(false, `${head}: GitHub answered ${r.status}: its hourly limit for requests from your address without GITHUB_TOKEN is used up. Run again after ${new Date(reset * 1000).toISOString().slice(11, 16)} UTC, or with GITHUB_TOKEN set`);
   if (!r.ok) return say(false, `${head}: GitHub answered ${r.status}`);
   const { attestations = [] } = (await r.json()) as { attestations?: { bundle?: { dsseEnvelope?: { payload: string } } }[] };
   const statements = attestations.flatMap((a) => (a.bundle?.dsseEnvelope ? [JSON.parse(Buffer.from(a.bundle.dsseEnvelope.payload, 'base64').toString()) as { subject: { digest: { sha256: string } }[]; predicate?: { buildDefinition?: { externalParameters?: { workflow?: { repository?: string } } } } }] : []));
