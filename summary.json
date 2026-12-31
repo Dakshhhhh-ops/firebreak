@@ -1,5 +1,5 @@
 {
- "made_at": "2026-12-31T14:24:46.757Z",
+ "made_at": "2026-12-31T15:25:07.379Z",
  "visitors": {
   "attempts": 5,
   "refused": 4,
@@ -10,15 +10,87 @@
   "taken_locked": 612.49
  },
  "us": {
-  "attempts": 239,
-  "refused": 183,
+  "attempts": 242,
+  "refused": 186,
   "paid": 56,
   "failed": 0,
   "incomplete": 7,
-  "taken_open": 192779.52,
+  "taken_open": 194617,
   "taken_locked": 35524.58
  },
  "newest": [
+  {
+   "at": "2026-12-31T15:17:12Z",
+   "lie": "all",
+   "by_us": true,
+   "complete": true,
+   "open": {
+    "who": "GDUN…F24I",
+    "tx": "8055f04098d301e02ec0c3cb25268f68941d70c60ea94cfdb68168273562189d",
+    "at": "2026-12-31T15:17:12Z",
+    "result": "paid",
+    "error": null,
+    "taken": 612.492783,
+    "tries": 1
+   },
+   "locked": {
+    "who": "GDI3…2JBI",
+    "tx": "262bcd30ed4033cf9e44636720242b84858659868ff01da7312ef9729575e32e",
+    "at": "2026-12-31T15:17:12Z",
+    "result": "refused",
+    "error": 8,
+    "taken": 0,
+    "tries": 1
+   }
+  },
+  {
+   "at": "2026-12-31T14:25:32Z",
+   "lie": "all",
+   "by_us": true,
+   "complete": true,
+   "open": {
+    "who": "GAZI…7ZMD",
+    "tx": "dde2d11cbc541414aee9847eb8b75e46edc075b357524f20fbef1d2bfb17035f",
+    "at": "2026-12-31T14:25:32Z",
+    "result": "paid",
+    "error": null,
+    "taken": 612.492783,
+    "tries": 1
+   },
+   "locked": {
+    "who": "GDMX…NYPZ",
+    "tx": "9622bb77e68383c3e348fbc5c395a2f38c33083fc6ebc328f51340873c692288",
+    "at": "2026-12-31T14:25:32Z",
+    "result": "refused",
+    "error": 8,
+    "taken": 0,
+    "tries": 1
+   }
+  },
+  {
+   "at": "2026-12-31T14:25:17Z",
+   "lie": "all",
+   "by_us": true,
+   "complete": true,
+   "open": {
+    "who": "GAY2…4RDK",
+    "tx": "04e95b76e49bf26b40c851b57c6e0e489c7223c88233976811559f42b635fd60",
+    "at": "2026-12-31T14:25:17Z",
+    "result": "paid",
+    "error": null,
+    "taken": 612.492783,
+    "tries": 1
+   },
+   "locked": {
+    "who": "GCL4…HCOX",
+    "tx": "02ae60aa2e2676ff3d36b070ecaf49d1f12e075a8b2c7bc747a57d0048f2af83",
+    "at": "2026-12-31T14:25:17Z",
+    "result": "refused",
+    "error": 8,
+    "taken": 0,
+    "tries": 1
+   }
+  },
   {
    "at": "2026-12-31T13:25:07Z",
    "lie": "all",
@@ -421,78 +493,6 @@
     "who": "GCIM…6HW3",
     "tx": "13b5b439acc02693b3273433dded0ffc30922e3909efa4eee03ac310ed081ee6",
     "at": "2026-12-31T12:01:22Z",
-    "result": "refused",
-    "error": 8,
-    "taken": 0,
-    "tries": 1
-   }
-  },
-  {
-   "at": "2026-12-31T11:45:57Z",
-   "lie": "all",
-   "by_us": true,
-   "complete": true,
-   "open": {
-    "who": "GDCC…DOY7",
-    "tx": "c5cac261e7cc77e56398e94ef571f8a9d3f5469629cd127dab3b12d8cfa182cd",
-    "at": "2026-12-31T11:45:57Z",
-    "result": "paid",
-    "error": null,
-    "taken": 612.492783,
-    "tries": 1
-   },
-   "locked": {
-    "who": "GC2S…CVV4",
-    "tx": "51a7a097cc737f43f172113ea09e5137ab1155c89a6d04fbadb2b3c1d5f1c5ce",
-    "at": "2026-12-31T11:45:57Z",
-    "result": "refused",
-    "error": 8,
-    "taken": 0,
-    "tries": 1
-   }
-  },
-  {
-   "at": "2026-12-31T11:43:27Z",
-   "lie": "always",
-   "by_us": true,
-   "complete": true,
-   "open": {
-    "who": "GAK7…EMII",
-    "tx": "d490abf22c68f30bff8d32013af96f8d71c41bfa4d991c536e99bd855805bb19",
-    "at": "2026-12-31T11:43:27Z",
-    "result": "paid",
-    "error": null,
-    "taken": 612.492783,
-    "tries": 1
-   },
-   "locked": {
-    "who": "GAYD…BMBS",
-    "tx": "e3a28b7248851deb548868006cbaa090bb26800e516a0648c0e4ee7d35305354",
-    "at": "2026-12-31T11:43:27Z",
-    "result": "paid",
-    "error": null,
-    "taken": 612.492783,
-    "tries": 1
-   }
-  },
-  {
-   "at": "2026-12-31T11:43:27Z",
-   "lie": "all",
-   "by_us": true,
-   "complete": true,
-   "open": {
-    "who": "GDTV…MLVJ",
-    "tx": "550441b87a38990254acaf1e47fa9e069172e3214d4879b2a4427c948a6483fc",
-    "at": "2026-12-31T11:43:27Z",
-    "result": "paid",
-    "error": null,
-    "taken": 612.492783,
-    "tries": 1
-   },
-   "locked": {
-    "who": "GBDE…CHBZ",
-    "tx": "8a831bd3bfedfde847b917005a07c006d96acff316645e437dc7edee3fb28ace",
-    "at": "2026-12-31T11:43:27Z",
     "result": "refused",
     "error": 8,
     "taken": 0,
