@@ -63,6 +63,7 @@ Read-only, on real mainnet data. It only warns; the webhook is a URL that you gi
 | [ttl.ts](ttl.ts) | Until when the test network keeps each demo contract, its code and its stored data, as estimated dates; flags any that end before 15 January 2027. Reads only. With `--extend`, [evidence-ttl.yml](../.github/workflows/evidence-ttl.yml) pays the rent from a new friendbot account and writes `deployments/testnet-ttl.json` |
 | [through-the-lock.test.ts](through-the-lock.test.ts) | docs/INTEGRATE.md quotes examples/through-the-lock.ts as it is, so the doc and the testnet run can't drift. Offline |
 | [ttl.test.ts](ttl.test.ts) | How the rent payments are split into transactions, and that lock v3 is on the list |
+| [install-lock.test.ts](install-lock.test.ts) | install-lock.ts refuses an owner with no delay unless `--no-owner-protection-test-only` asks for it; a dry run warns. Offline |
 
 ## Where the numbers come from
 
