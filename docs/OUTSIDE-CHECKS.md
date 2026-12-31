@@ -16,9 +16,9 @@ Our tests, reviews and attacks are our own work. So since 27 December 2026 five 
 | [cargo audit](https://rustsec.org) 0.23.0, a public list of holes in Rust packages | All packages that our Rust programs and tests are built from | 5 | 1 | 4 |
 | [cargo deny](https://github.com/EmbarkStudios/cargo-deny) 0.22.3, licences and origin | The same packages, against [our list](../deny.toml) | 0 | 0 | 0 |
 | [npm audit](https://docs.npmjs.com/cli/commands/npm-audit) 10.9.9, a public list of holes in JavaScript packages | What our two libraries, the website, the pool census, the example for apps and the test with ten simulated visitors install | 20 | 19 | 1 |
-| [CodeQL](https://codeql.github.com) 2.27.7, by GitHub | All our TypeScript, JavaScript, Python and Rust, and the GitHub workflows | 43 | 15 | 28 |
+| [CodeQL](https://codeql.github.com) 2.27.7, by GitHub | All our TypeScript, JavaScript, Python and Rust, and the GitHub workflows | 44 | 15 | 29 |
 
-That is 249 different findings, because Scout reports 8 places twice: 35 fixed, 214 left. An option of the lock that was never deployed had a list of its own here until 28 December 2026, 36 Scout reports that mostly repeated the ones below and were never in these totals. That option and its list are gone ([the last state](https://github.com/Dakshhhhh-ops/firebreak/blob/52db578d25901e94cd08b0a9afdde7c9a91a61e9/docs/OUTSIDE-CHECKS.md#candidate-lock)). Fewer reports because code is gone does not mean that anything was fixed. One more is out of the count: CodeQL no longer reports it since we changed `scripts/attack-log.ts`, but we never set out to repair it, and the script still writes its files. A hole in a JavaScript package counts once for each of our own packages that installs it.
+That is 250 different findings, because Scout reports 8 places twice: 35 fixed, 215 left. An option of the lock that was never deployed had a list of its own here until 28 December 2026, 36 Scout reports that mostly repeated the ones below and were never in these totals. That option and its list are gone ([the last state](https://github.com/Dakshhhhh-ops/firebreak/blob/52db578d25901e94cd08b0a9afdde7c9a91a61e9/docs/OUTSIDE-CHECKS.md#candidate-lock)). Fewer reports because code is gone does not mean that anything was fixed. One more is out of the count: CodeQL no longer reports it since we changed `scripts/attack-log.ts`, but we never set out to repair it, and the script still writes its files. A hole in a JavaScript package counts once for each of our own packages that installs it.
 
 We found no fault in the contracts on the test network among these, and changed nothing in them. That is our own reading of every finding. Nobody outside has confirmed it. Where a tool was right and it matters:
 
@@ -121,11 +121,11 @@ None of these four packages is in the contracts. The list for the tool is [.carg
 
 ## CodeQL: findings that stay
 
-28 findings stay, each answered in the table below. The check fails when CodeQL's count for a file differs from the table. All are in our TypeScript and JavaScript, and none in Rust, Python or the workflows. For Rust that says little: CodeQL's rules for it look for the mistakes of web servers and know nothing about contracts.
+29 findings stay, each answered in the table below. The check fails when CodeQL's count for a file differs from the table. All are in our TypeScript and JavaScript, and none in Rust, Python or the workflows. For Rust that says little: CodeQL's rules for it look for the mistakes of web servers and know nothing about contracts.
 
 | Rule | Where, and how many | Our answer |
 |---|---|---|
-| `js/insufficient-password-hash` | `scripts/lib.ts` 1, `scripts/verify-claims.ts` 1 | It took the test network's public name for a password |
+| `js/insufficient-password-hash` | `scripts/lib.ts` 1, `scripts/verify-claims.ts` 1, `scripts/mainnet-prepare.ts` 1 | It took a network's public name for a password: the test network's, and in `mainnet-prepare.ts` the main network's |
 | `js/file-access-to-http` | `eval/attacks-elsewhere/fetch-prices.ts` 1, `eval/attacks-elsewhere/fetch-quiet.ts` 1, `eval/real-loans/fetch-february.ts` 1, `packages/web/src/lab/planted.ts` 1, `scripts/liquidation-pair.ts` 1, `scripts/pool-settings.ts` 1, `scripts/race-report.ts` 1, `scripts/ten-users-chain.ts` 1 | What we ask a server depends on a file. Yes: these look up public transactions, blocks, prices, the holders of our test token and what our test contracts store, all by names that are listed in this repository. One of them also takes the server's address from there. `planted.ts` runs on our page: it loads a lock with a planted mistake from our own site, by its name in a list on the same site, and runs it only if its SHA-256 is the one in that list |
 | `js/missing-origin-check` | `packages/web/src/lab/worker.ts` 1, `packages/web/src/real/worker.ts` 1 | The programs that run the tests and the copy of a real pool in the background don't ask who sent them a message. Only the page that started one can send it one: each is a worker of its own, not a window that another site could reach |
 | `js/http-to-file-access` | `eval/census/run.ts` 2, `eval/mainnet-copy/fetch.ts` 1, `eval/mainnet-replay/replay.ts` 1, `packages/census/src/capture-risk.mjs` 1, `packages/census/src/depositors.ts` 1, `scripts/forward-record.ts` 1, `scripts/lib.ts` 1, `scripts/newcomer.ts` 1, `scripts/ten-users.ts` 1, `scripts/ten-visitors/visitors.ts` 3, `scripts/wall-of-thieves.ts` 3 | An answer from the internet is written to a file. Yes: these are there to record prices, answers, what simulated users, visitors and our robot did and saw, and what was taken from our test pools, and the mainnet prices the replay reads, and the state that real mainnet requests met, for their replay. They write data, and nothing runs it. `lib.ts` saves what the test network returned for each of our own transactions, in deployments/evidence. `depositors.ts` keeps the public addresses that have a deposit. The name of its file is fixed, git ignores the file, and its addresses are used only to ask a public server about them |
@@ -147,7 +147,7 @@ These are the contracts' own files, without tests, as they stand now. [A later r
 | `contracts/firebreak-policy/src/lib.rs` | `5ff8b9aa8e481f08e267a270bda6d5b84d4b8a2b` |
 | `contracts/firebreak-policy/src/types.rs` | `9cb7f6d5042841c5801036614915b3ffe1980fb9` |
 | `contracts/firebreak-switch/src/lib.rs` | `895fc8467836b73241dba1780f311e34691a2bc4` |
-| `contracts/owner-delay/src/lib.rs` | `f920d750b59f41f086bcd7c071d4526f3d10d787` |
+| `contracts/owner-delay/src/lib.rs` | `961f9721d219cc004f7a6555b10671f94a2d4fa7` |
 | `contracts/fixtures/flash-receiver/src/lib.rs` | `02596f1dceb75f95d749f1310574225549203884` |
 | `contracts/fixtures/guarded-feed/src/lib.rs` | `a3d8402f09d338380b220a6b4d4e153ef0a2c443` |
 | `contracts/fixtures/reflector-name/src/lib.rs` | `213146e020ae6570279163cb637cac1a4689a360` |
