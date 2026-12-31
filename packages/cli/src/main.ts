@@ -1,10 +1,12 @@
-import { check, lockTtl, NOTICE, type Opts } from "./check";
+import { check, lockTtl, NOTICE } from "./check";
+import { watch, WATCH_HELP, type WatchOpts } from "./watch";
 
 export const HELP = `Would Firebreak's lock refuse this price on Stellar's main network now, and why?
 
   firebreak-check <asset|pool>...   XLM, USDC, EURC, BTC, a token's address (C...), a Blend v2 pool's address,
                                     or a pool's name: FixedV2.1, FixedV2, YieldBloxV2, Orbit, Forex, Etherfuse
   --json                            one JSON object per line
+  watch <pool> [--address G...]     a lender alarm: reads the pool again and again and alerts on a refusal
 
 It reads the feed's last 20 prices and a second source if there is one, from two public Stellar servers.
 Then one line says until when the test network keeps the demos' lock v3 (not with --json).
@@ -15,7 +17,11 @@ Ends with 2 when it could not read the network or the command was wrong; it then
 ${NOTICE}`;
 
 /** Runs the command and gives its exit code. */
-export async function run(args: string[], print: (line: string) => void, o: Opts = {}): Promise<number> {
+export async function run(args: string[], print: (line: string) => void, o: WatchOpts = {}): Promise<number> {
+  if (args[0] === "watch") {
+    if (args.includes("--help") || args.includes("-h")) return (print(WATCH_HELP), 0);
+    return watch(args.slice(1), print, o);
+  }
   if (args.includes("--help") || args.includes("-h")) {
     print(HELP);
     return 0;
