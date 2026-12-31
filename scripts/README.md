@@ -24,6 +24,15 @@ On Stellar's test network, with new wallets and no key of ours.
 | [coverage.ts](coverage.ts) | The lines and regions of each contract that the contract tests reach, from `cargo llvm-cov`, and the floor for the lock's lines; run by `.github/workflows/coverage.yml` |
 | [try-twins.sh](try-twins.sh) | February's attack on two equal pools, one with the emergency stop |
 
+## Lender alarm
+
+Read-only, on real mainnet data. It only warns; the webhook is a URL that you give, and nothing else is sent.
+
+| Script | What it does |
+|---|---|
+| [packages/cli/src/watch.ts](../packages/cli/src/watch.ts) | from a clone, `npm install && npm run build` in packages/cli, then `node dist/cli.mjs watch <pool> [--address G...] [--webhook URL]` (not on npm yet): reads the pool's prices every 15 s, runs the lock's frozen rule, prints a line per price round, and on a refusal prints ALERT and POSTs short JSON to your own webhook. `--address` shows what that address supplied to the pool and its dollar value. Logic in [alarm.ts](../packages/cli/src/alarm.ts), tests on recorded rounds in [watch.test.ts](../packages/cli/test/watch.test.ts) |
+| [examples/lender-alarm.yml](../examples/lender-alarm.yml) | A GitHub Actions file to copy into your own repository: every 10 minutes it runs `watch --once --json` and opens an issue in that repository on a refusal |
+
 ## Check our records
 
 | Script | What it checks |

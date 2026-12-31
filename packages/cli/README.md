@@ -27,6 +27,17 @@ A refusal names its code, as the check in a contract would return it:
 
 It ends with `0` when it answered, whether the answer is "let through" or "refuse", and `2` when it could not read the network or the command was wrong. It then says why. `--json` prints one object per line with `refuses`, `code` and every field of the site's answer, for scripts.
 
+## Lender alarm
+
+Not on npm yet: from a clone, in `packages/cli`:
+
+```sh
+npm install && npm run build
+node dist/cli.mjs watch FixedV2.1 --address G... --webhook https://your.own/url
+```
+
+It reads the pool every 15 seconds (`--every`), prints a line for each new price round, and prints `ALERT` when the rule would refuse one of the pool's prices, once until the refusal changes. With `--address` it shows what that address has supplied to the pool and its dollar value at the pool's own prices. With `--webhook` it POSTs each alert as short JSON to your URL; nothing is sent anywhere else. `--once --json` reads once, for scheduled jobs: [examples/lender-alarm.yml](https://github.com/Dakshhhhh-ops/firebreak/blob/main/examples/lender-alarm.yml) runs it on GitHub Actions in your own repository and opens an issue there. It only warns.
+
 **What it isn't:** a guard. The price can change between this answer and your payment. The rule misses some attacks and gives false alarms. Unaudited, not advice. Node 22 or newer.
 
 The MCP server [`firebreak-mcp`](https://www.npmjs.com/package/firebreak-mcp) gives the same answers to an AI client. [Code](https://github.com/Dakshhhhh-ops/firebreak/tree/main/packages/cli) · MIT

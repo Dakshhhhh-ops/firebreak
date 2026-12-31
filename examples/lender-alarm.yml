@@ -1,0 +1,65 @@
+# Lender alarm, for your own repository. Copy this file to .github/workflows/lender-alarm.yml in a repository of yours.
+# Every 10 minutes it asks Stellar's main network, read-only, whether Firebreak's frozen price rule would refuse a price
+# of the Blend pool you name. If it would, it opens an issue in YOUR repository, once until that issue is closed.
+# It only warns: it stops nothing, it signs nothing, and the rule also gives false alarms. Not advice.
+#
+# Set these in your repository: Settings, Secrets and variables, Actions, Variables.
+#   POOL      a Blend pool's contract address (C...) or a name: FixedV2.1, FixedV2, YieldBloxV2, Orbit, Forex, Etherfuse
+#   ADDRESS   optional: your own address (G...), to see what you have supplied to that pool and its dollar value
+# It needs firebreak-check with the watch command (packages/cli in github.com/Dakshhhhh-ops/firebreak).
+name: Lender alarm
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      POOL: ${{ vars.POOL }}
+      ADDRESS: ${{ vars.ADDRESS }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # The watch command is not on npm yet, so it is built from Firebreak's own repository.
+      - uses: actions/checkout@v4
+        with:
+          repository: Dakshhhhh-ops/firebreak
+          path: firebreak
+      - name: Build the check
+        working-directory: firebreak/packages/cli
+        run: npm install --no-audit --no-fund && npm run build
+      - name: Read the pool once
+        run: |
+          test -n "$POOL" || { echo "Set the repository variable POOL."; exit 1; }
+          node firebreak/packages/cli/dist/cli.mjs watch "$POOL" --once --json ${ADDRESS:+--address "$ADDRESS"} > reading.json
+          cat reading.json
+      - name: Open an issue in this repository on a refusal
+        run: |
+          refused=$(jq -r '[.refused[] | "\(.symbol) (\(.code) \(.name))"] | join(", ")' reading.json)
+          [ -n "$refused" ] || { echo "The rule would let every price through."; exit 0; }
+          title="Lender alarm: the rule would refuse $refused in $POOL"
+          # One open issue per refusal, not one every 10 minutes.
+          if gh issue list --state open --search "in:title \"$title\"" --json number --jq length | grep -qx 0; then
+            {
+              echo "Firebreak's frozen price rule would refuse $refused in pool $(jq -r .pool reading.json) at ledger $(jq -r .ledger reading.json)."
+              echo
+              jq -r 'if .supply then "Your address \(.supply.address) has supplied $\(.supply.usd * 100 | round / 100) there, at the pool'"'"'s own prices." else empty end' reading.json
+              echo
+              echo "A warning only: nothing was stopped, and the rule also gives false alarms. Not advice."
+              echo
+              echo '```json'
+              cat reading.json
+              echo '```'
+            } > body.md
+            gh issue create --title "$title" --body-file body.md
+          fi
