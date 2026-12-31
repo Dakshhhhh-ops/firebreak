@@ -30,6 +30,8 @@ The product is these contracts ([CORE.md](CORE.md)); everything else is tests an
 | [owner-delay](contracts/owner-delay/src/lib.rs) | Optional: the owner that makes changes wait, version 4 | 371 | `f2b7bf23f0bdd604769e27f2ca7add06a1a8cad62da40c1fff07323833b87e54` ([firebreak_owner_delay_v4.wasm](deployments/wasm/firebreak_owner_delay_v4.wasm), [record](deployments/testnet-owner-delay-v4.json)) |
 <!-- scope:end -->
 
+The Kani proofs cover the earlier lock, the one before v3: its price rule and its arithmetic ([what is proven](crates/firebreak-proofs/README.md), [CLAIMS.md](CLAIMS.md#the-lock)). What lock v3 added is tested, and the tests caught every planted mistake in it that compiled, but it is not proven ([lock v3's tests](CLAIMS.md#the-lock)).
+
 ## More to run
 
 **First, replay the real attack** (Git, Node 22.18 or newer, no key, about a minute):
@@ -77,6 +79,14 @@ The policy engine has its own owner, its DAO. With `--owner-delay`, `install-loc
 | `resolve` | Closes an open incident of the engine by hand. The pool's status stays as it is |
 
 The attacks that remain, and where each is explained: [a lie that lasts 95 minutes](docs/JUDGE-MORE.md#the-proof-a-full-lie), [a liquidation started at the pool](docs/MORE.md#liquidations), [one borrower using up the hourly ceiling](docs/JUDGE-MORE.md#hard-questions).
+
+## How a depositor checks who owns the lock
+
+1. Call [`owner()`](contracts/firebreak-door/src/lib.rs#L344) on the lock. It returns the owner's address.
+2. Fetch that contract's file (`stellar contract fetch --id <owner> --network testnet -o owner.wasm`) and compare its hash with the owner delay's in [the scope table](#scope-for-an-auditor). If it differs, or the owner is an account, nothing makes the owner's changes wait.
+3. Read the owner delay's admin, delay and grace. It has no getters for them: they sit in its instance storage under the keys `Admin`, `Delay` and `Grace` ([the contract](contracts/owner-delay/src/lib.rs)), the delay and grace in seconds. Check that the admin is a multisig and that the delay is long enough for you to leave. Under the owner delay, freezing is at once; every other change, including any that lifts a freeze, waits the delay.
+
+The lock's constructor and `give_back` do not force a delay: the constructor takes any owner, and `give_back` hands the pool to any address. Only `scripts/install-lock.ts` refuses an install without `--owner-delay`.
 
 ## The rest, in docs/JUDGE-MORE.md
 
