@@ -364,8 +364,6 @@ function facts(): string[] {
     '22 calls: 15 by the owner, 1 by whoever pays the insurance, 6 that anyone may send', '22. Anyone: update_status',
     // The night run, ci 52296674900, adds up its jobs' files: node scripts/worst-price-night.ts all 14 <folder>
     '14 jobs made 22,417,075 random calls on 3,698 seeds', '63,660 debts', 'worst-price-night.ts all 14',
-    // The live forward test, eval/forward/result.json: node scripts/forward-score.ts
-    ...((f: { hours: number; rounds: { possible: number; live: number }; prices: { live: { judged: number } }; alarms: unknown[] }) => [`${f.hours} hours on live prices: ${f.rounds.live.toLocaleString('en-US')} of ${f.rounds.possible.toLocaleString('en-US')} rounds, ${f.prices.live.judged.toLocaleString('en-US')} prices judged, ${f.alarms.length} alarms`])(json('eval/forward/result.json')),
     // The mainnet replay, eval/mainnet-replay/results.json: node eval/mainnet-replay/replay.ts
     'an honest price at 11 of 88,958 rounds (0.012%)',
     // The earlier lock's code on a copy of mainnet state: .github/workflows/mainnet-copy.yml, run 52501220335 prints the ledger.
