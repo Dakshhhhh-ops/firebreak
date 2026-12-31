@@ -1,0 +1,359 @@
+{
+  "network": "testnet",
+  "installed_at": "2026-12-31T05:45:14.088Z",
+  "command": "node scripts/install-lock.ts --pool CBJE2GZ62ZD6TJZEFKMLOK36ZG3BTPSZXPCGU4BCUAN4HB4IWF57RP44 --second CBO7ETAVV3QULTRR7UR4JZVK3GNGIQFYIPMWZWYPZCTE34W4FSUXIKYM --owner-delay 60 --grace 300 --delay-admin GBIUBPYJHNS7O2UXH76FFJTM5WQY7GCA7P66GN5WUULC3UK2MHU5E4EQ --record deployments/testnet-owner-delay-v3.json",
+  "pool": "CBJE2GZ62ZD6TJZEFKMLOK36ZG3BTPSZXPCGU4BCUAN4HB4IWF57RP44",
+  "owner": "GBVRP3BSUCCXF6LA3KERIPD32TSSJZWTZHE2OITTVL3UVKERTJ3YZR5H",
+  "owner_key": "FIREBREAK_SECRET",
+  "lock_wasm": {
+    "file": "deployments\\wasm\\firebreak_door_v3.wasm",
+    "sha256": "5b65c0b38cb6a8053bf00974edab5f1e328bf99f46bbb6b398cb31006fa39142"
+  },
+  "owner_delay_seconds": 60,
+  "owner_delay_grace_seconds": 300,
+  "owner_delay_admin": "GBIUBPYJHNS7O2UXH76FFJTM5WQY7GCA7P66GN5WUULC3UK2MHU5E4EQ",
+  "owner_delay_wasm": {
+    "file": "deployments/wasm/firebreak_owner_delay_v3.wasm",
+    "sha256": "5e2d4c619a75222168a4ee42daa832e29e8ad7377cdd3e5cd1101db8c877019e"
+  },
+  "contracts": {
+    "engine": "CB2LYGSW6VORUDOKNCPHLO3AWUBKCCN7SHXPDBFXFCPUDTP5I3UDSJQZ",
+    "lock": "CAZP66TZJ5FJZWMTEQYPYIRNEZJBHBDAX6UTN27MV5LXQ5ZCSSRXXEY3",
+    "owner_delay": "CDZSORCSCPCRO3QGRMLNCWLC5VS2DIDE2HGPOVSLITHBOQGRVWQQN3WE",
+    "price_source": "CAXHELT4GW4QFJOQLPNV3G4SC25EYMRMH7WHWJSTCHVUMBTWOX2MO2EZ",
+    "second_price_sources": [
+      "CBO7ETAVV3QULTRR7UR4JZVK3GNGIQFYIPMWZWYPZCTE34W4FSUXIKYM"
+    ]
+  },
+  "rules": [
+    {
+      "symbol": "XLM",
+      "token": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+      "hourly_ceiling": 0,
+      "band_bps": 750,
+      "require_ref": true,
+      "min_history": 18,
+      "max_age": 1800
+    },
+    {
+      "symbol": "sUSDC",
+      "token": "CDEJT6GYW5IEA63P3EZEWELR6AKI7QN2OLH4IBVYPDS5L33PL67GTUXM",
+      "hourly_ceiling": 0,
+      "band_bps": 750,
+      "require_ref": true,
+      "min_history": 18,
+      "max_age": 1800
+    }
+  ],
+  "fees_xlm": 23.5935956,
+  "transactions": [
+    {
+      "by": "FIREBREAK_SECRET",
+      "what": "3. upload the code of the owner delay",
+      "hash": "28567e0c34636c1bc3dbe906411d1adabe14bcd80cf4967028d4a18f99be9a0c",
+      "ledger": 6534416,
+      "closed_at": "2026-12-31T05:42:22.000Z",
+      "ok": true,
+      "call": "UploadContractWasm"
+    },
+    {
+      "by": "FIREBREAK_SECRET",
+      "what": "4. create the policy engine for CBJE2G",
+      "hash": "351f0b1987be02331db3fafed28121f0cdeacfd9329a331450d078341078233c",
+      "ledger": 6534418,
+      "closed_at": "2026-12-31T05:42:32.000Z",
+      "ok": true,
+      "call": "CreateContractV2"
+    },
+    {
+      "by": "FIREBREAK_SECRET",
+      "what": "5. create the door for CBJE2G",
+      "hash": "6f9b04c4f96d8bbfd0b687bb6779a5e1518c994b4243ee2fa906950836c748bf",
+      "ledger": 6534419,
+      "closed_at": "2026-12-31T05:42:37.000Z",
+      "ok": true,
+      "call": "CreateContractV2"
+    },
+    {
+      "by": "FIREBREAK_SECRET",
+      "what": "6. create the owner delay for CBJE2G",
+      "hash": "f9ed495fe2fb12af3d8c781ede918a542b9a633f5fdb89b40ec660a539deb525",
+      "ledger": 6534421,
+      "closed_at": "2026-12-31T05:42:47.000Z",
+      "ok": true,
+      "call": "CreateContractV2"
+    },
+    {
+      "by": "FIREBREAK_SECRET",
+      "what": "7. queue set_policy for XLM on the policy engine, call 0 of the owner delay",
+      "hash": "8fcb8844000b6bcd0ed65e8b0a6f97eb092c0064c0f1e835d8a1f6e354416be0",
+      "ledger": 6534423,
+      "closed_at": "2026-12-31T05:42:57.000Z",
+      "ok": true,
+      "call": "queue",
+      "on": "CDZSORCSCPCRO3QGRMLNCWLC5VS2DIDE2HGPOVSLITHBOQGRVWQQN3WE"
+    },
+    {
+      "by": "FIREBREAK_SECRET",
+      "what": "8. queue set_rule for XLM on the door, call 1 of the owner delay",
+      "hash": "5d83608a7f79bec7bc379692dfa172effce380adbaea046c1a16433c7b755878",
+      "ledger": 6534425,
+      "closed_at": "2026-12-31T05:43:07.000Z",
+      "ok": true,
+      "call": "queue",
+      "on": "CDZSORCSCPCRO3QGRMLNCWLC5VS2DIDE2HGPOVSLITHBOQGRVWQQN3WE"
+    },
+    {
+      "by": "FIREBREAK_SECRET",
+      "what": "9. queue set_policy for sUSDC on the policy engine, call 2 of the owner delay",
+      "hash": "7552b2b204a519c2f03eaa9f80b56d62aba2a118206f1527e64d97f9c1745ef1",
+      "ledger": 6534427,
+      "closed_at": "2026-12-31T05:43:17.000Z",
+      "ok": true,
+      "call": "queue",
+      "on": "CDZSORCSCPCRO3QGRMLNCWLC5VS2DIDE2HGPOVSLITHBOQGRVWQQN3WE"
+    },
+    {
+      "by": "FIREBREAK_SECRET",
+      "what": "10. queue set_rule for sUSDC on the door, call 3 of the owner delay",
+      "hash": "0599e47ff71ccdebcc676f29a837a37f228241ad02c68b48ecf162125d558329",
+      "ledger": 6534429,
+      "closed_at": "2026-12-31T05:43:27.000Z",
+      "ok": true,
+      "call": "queue",
+      "on": "CDZSORCSCPCRO3QGRMLNCWLC5VS2DIDE2HGPOVSLITHBOQGRVWQQN3WE"
+    },
+    {
+      "by": "FIREBREAK_SECRET",
+      "what": "11. propose_admin on the pool",
+      "hash": "f19610a2007972d57a3f77633a851c370afb836450f51b797056aacd70a83067",
+      "ledger": 6534430,
+      "closed_at": "2026-12-31T05:43:32.000Z",
+      "ok": true,
+      "call": "propose_admin",
+      "on": "CBJE2GZ62ZD6TJZEFKMLOK36ZG3BTPSZXPCGU4BCUAN4HB4IWF57RP44"
+    },
+    {
+      "by": "FIREBREAK_SECRET",
+      "what": "12. queue install on the door, call 4 of the owner delay",
+      "hash": "d53dab37399ccd321efd6d1ac10b2c27949284b143bf77aed7d3286676ef4909",
+      "ledger": 6534431,
+      "closed_at": "2026-12-31T05:43:37.000Z",
+      "ok": true,
+      "call": "queue",
+      "on": "CDZSORCSCPCRO3QGRMLNCWLC5VS2DIDE2HGPOVSLITHBOQGRVWQQN3WE"
+    },
+    {
+      "by": "FIREBREAK_SECRET",
+      "what": "14. run call 0 of the owner delay: set_policy for XLM on the policy engine",
+      "hash": "7501279b51c7541a859e93be54cd2c70c3f6b2c0189540a562c8bf4a0764eff4",
+      "ledger": 6534446,
+      "closed_at": "2026-12-31T05:44:52.000Z",
+      "ok": true,
+      "call": "run",
+      "on": "CDZSORCSCPCRO3QGRMLNCWLC5VS2DIDE2HGPOVSLITHBOQGRVWQQN3WE"
+    },
+    {
+      "by": "FIREBREAK_SECRET",
+      "what": "15. run call 1 of the owner delay: set_rule for XLM on the door",
+      "hash": "52ce6848bbd801c42fde570ceee77f2b2b70f4286d1808a7dcaae15ed1d18a0b",
+      "ledger": 6534447,
+      "closed_at": "2026-12-31T05:44:57.000Z",
+      "ok": true,
+      "call": "run",
+      "on": "CDZSORCSCPCRO3QGRMLNCWLC5VS2DIDE2HGPOVSLITHBOQGRVWQQN3WE"
+    },
+    {
+      "by": "FIREBREAK_SECRET",
+      "what": "16. run call 2 of the owner delay: set_policy for sUSDC on the policy engine",
+      "hash": "802e25a717781fb3f1b61cd397f3c6e35de8aacff05f94c412ee21c82f8c4b80",
+      "ledger": 6534448,
+      "closed_at": "2026-12-31T05:45:02.000Z",
+      "ok": true,
+      "call": "run",
+      "on": "CDZSORCSCPCRO3QGRMLNCWLC5VS2DIDE2HGPOVSLITHBOQGRVWQQN3WE"
+    },
+    {
+      "by": "FIREBREAK_SECRET",
+      "what": "17. run call 3 of the owner delay: set_rule for sUSDC on the door",
+      "hash": "711efa2c078c7bddf157420aacb346e92b467f998f9636d8634ac219ec1e953b",
+      "ledger": 6534449,
+      "closed_at": "2026-12-31T05:45:07.000Z",
+      "ok": true,
+      "call": "run",
+      "on": "CDZSORCSCPCRO3QGRMLNCWLC5VS2DIDE2HGPOVSLITHBOQGRVWQQN3WE"
+    },
+    {
+      "by": "FIREBREAK_SECRET",
+      "what": "18. run call 4 of the owner delay: install on the door",
+      "hash": "8570e11567f011d3e3fa8550374cba39f93114f8ca96e2c9c77362ded64d6faf",
+      "ledger": 6534450,
+      "closed_at": "2026-12-31T05:45:12.000Z",
+      "ok": true,
+      "call": "run",
+      "on": "CDZSORCSCPCRO3QGRMLNCWLC5VS2DIDE2HGPOVSLITHBOQGRVWQQN3WE"
+    }
+  ],
+  "note": "A fresh Blend pool whose admin role went to a fresh lock v3 through install-lock.ts --owner-delay 60 --grace 300. The lock's owner and the policy engine's DAO and guardian are one owner-delay v3 contract whose admin is a fresh 2-of-3 multisig account: set_policy, set_rule and install were queued with two signatures and run after the delay. The checks after it: the engine refuses set_policy from the pool's admin; a set_policy for the engine needs two signatures to be queued, cannot run before the delay, runs after it, and is refused once its grace is over. All keys were made in the run and never saved.",
+  "accounts": {
+    "maker": "GCLPZJ24K745DGGISDDGEZFFTR7TFERH7DY47VKGJHU2FMNGFWUONBGY",
+    "pool_admin": "GBVRP3BSUCCXF6LA3KERIPD32TSSJZWTZHE2OITTVL3UVKERTJ3YZR5H",
+    "owner_delay_admin": "GBIUBPYJHNS7O2UXH76FFJTM5WQY7GCA7P66GN5WUULC3UK2MHU5E4EQ"
+  },
+  "multisig": {
+    "account": "GBIUBPYJHNS7O2UXH76FFJTM5WQY7GCA7P66GN5WUULC3UK2MHU5E4EQ",
+    "signers": [
+      "GBRHQLBGJ7RWQDV2FZYUCRTXGVOBZR2KYZMZT6JCF6JZD4FS355LI5AA",
+      "GD7K3NXPSLFVTRJRKXNVOEOQGA4LS2KQAWT674VYHCJSZF6T6K6HQBCY",
+      "GAYVETXB5QRAO65335UM44HIWXU3FKDDTK3MC33GZAEU3UZGQCC6KITL"
+    ],
+    "master_weight": 0,
+    "thresholds": {
+      "low": 2,
+      "med": 2,
+      "high": 2
+    }
+  },
+  "views": {
+    "engine_dao": "CDZSORCSCPCRO3QGRMLNCWLC5VS2DIDE2HGPOVSLITHBOQGRVWQQN3WE",
+    "engine_guardian": "CDZSORCSCPCRO3QGRMLNCWLC5VS2DIDE2HGPOVSLITHBOQGRVWQQN3WE",
+    "lock_owner": "CDZSORCSCPCRO3QGRMLNCWLC5VS2DIDE2HGPOVSLITHBOQGRVWQQN3WE",
+    "pool_admin": "CAZP66TZJ5FJZWMTEQYPYIRNEZJBHBDAX6UTN27MV5LXQ5ZCSSRXXEY3",
+    "lock_installed": true
+  },
+  "before_install": {
+    "set_options": {
+      "hash": "1ecc797a84d88390089f615d904b3a3348a6482087e5c735575c63597ac4831a",
+      "ledger": 6534405,
+      "closed_at": "2026-12-31T05:41:27.000Z",
+      "ok": true,
+      "call": "setOptions",
+      "note": "three signers of weight 1, the account's own key 0, all thresholds 2"
+    },
+    "deploy_pool": {
+      "hash": "23d5e2bba3fc3f6a5208187e4bc27f2c4df59be1beb1a23380d8c68923295559",
+      "ledger": 6534407,
+      "closed_at": "2026-12-31T05:41:37.000Z",
+      "ok": true,
+      "call": "deploy",
+      "on": "CCLENZTYXKJPXHVFBGTKDDHSRCZRG7Z2CBVEUKMQFWPYRHIW3BFAJYWU",
+      "note": "Blend's factory makes the pool, in Setup"
+    },
+    "queue_set_reserve_XLM": {
+      "hash": "d4c25484bfe62d0f2da7763159d0c1c0b917579099c4fb36977b37f21f72149b",
+      "ledger": 6534409,
+      "closed_at": "2026-12-31T05:41:47.000Z",
+      "ok": true,
+      "call": "queue_set_reserve",
+      "on": "CBJE2GZ62ZD6TJZEFKMLOK36ZG3BTPSZXPCGU4BCUAN4HB4IWF57RP44"
+    },
+    "set_reserve_XLM": {
+      "hash": "023a92e4ba4475458e1b4120bab986441501512a3824b430fd43bcf648c360bd",
+      "ledger": 6534410,
+      "closed_at": "2026-12-31T05:41:52.000Z",
+      "ok": true,
+      "call": "set_reserve",
+      "on": "CBJE2GZ62ZD6TJZEFKMLOK36ZG3BTPSZXPCGU4BCUAN4HB4IWF57RP44"
+    },
+    "queue_set_reserve_USDC": {
+      "hash": "83f716c4330477543f2403b378de1d324f97068429cf79819a23a4ead0ead8c3",
+      "ledger": 6534411,
+      "closed_at": "2026-12-31T05:41:57.000Z",
+      "ok": true,
+      "call": "queue_set_reserve",
+      "on": "CBJE2GZ62ZD6TJZEFKMLOK36ZG3BTPSZXPCGU4BCUAN4HB4IWF57RP44"
+    },
+    "set_reserve_USDC": {
+      "hash": "024dc22919fa912ebae959ffb6a1da797147a7ffb08b277e1107ee827b7b101c",
+      "ledger": 6534412,
+      "closed_at": "2026-12-31T05:42:02.000Z",
+      "ok": true,
+      "call": "set_reserve",
+      "on": "CBJE2GZ62ZD6TJZEFKMLOK36ZG3BTPSZXPCGU4BCUAN4HB4IWF57RP44"
+    }
+  },
+  "checks": {
+    "set_policy_direct": {
+      "hash": "03b97e215d9ddb73164f9d62f3230ad0155d107237b3cbb9e66876417aeeda56",
+      "ledger": 6534453,
+      "closed_at": "2026-12-31T05:45:27.000Z",
+      "ok": false,
+      "call": "set_policy",
+      "on": "CB2LYGSW6VORUDOKNCPHLO3AWUBKCCN7SHXPDBFXFCPUDTP5I3UDSJQZ",
+      "error": "auth invalid_action",
+      "note": "the pool's admin calls set_policy on the engine directly"
+    },
+    "queue_set_policy_1_of_3": {
+      "hash": "4eee2f84ecb389f9a7ade81e11fea3c9bca7d166afe6a324cd2e880cd303afdf",
+      "ledger": 6534455,
+      "closed_at": "2026-12-31T05:45:37.000Z",
+      "ok": false,
+      "call": "queue",
+      "on": "CDZSORCSCPCRO3QGRMLNCWLC5VS2DIDE2HGPOVSLITHBOQGRVWQQN3WE",
+      "error": "contract #5",
+      "note": "signed by one of the three signers"
+    },
+    "queue_set_policy_2_of_3": {
+      "hash": "a4402e9319248491ac8a42f877b5b8b6480aad7c19c88eaa146de1a1d847ca89",
+      "ledger": 6534457,
+      "closed_at": "2026-12-31T05:45:47.000Z",
+      "ok": true,
+      "call": "queue",
+      "on": "CDZSORCSCPCRO3QGRMLNCWLC5VS2DIDE2HGPOVSLITHBOQGRVWQQN3WE",
+      "note": "signed by two of the three signers"
+    },
+    "run_set_policy_early": {
+      "hash": "50f3d0aad12a76387e7bd3d1ea86431eee2e7ace72a8d9c8b46b827fdcb1e73f",
+      "ledger": 6534459,
+      "closed_at": "2026-12-31T05:45:57.000Z",
+      "ok": false,
+      "call": "run",
+      "on": "CDZSORCSCPCRO3QGRMLNCWLC5VS2DIDE2HGPOVSLITHBOQGRVWQQN3WE",
+      "error": "contract #2",
+      "note": "run at once, before the delay"
+    },
+    "run_set_policy": {
+      "hash": "3ab92e6b5814d7f1c0433d8ed87eaf2a3551ab1dd460f9f4d2c0226d98b9a559",
+      "ledger": 6534470,
+      "closed_at": "2026-12-31T05:46:52.000Z",
+      "ok": true,
+      "call": "run",
+      "on": "CDZSORCSCPCRO3QGRMLNCWLC5VS2DIDE2HGPOVSLITHBOQGRVWQQN3WE",
+      "note": "run by an account that is not the admin, after the delay"
+    },
+    "queue_set_policy_stale": {
+      "hash": "0f994b7ef3a988a52e9cc8cff649512cbc392f75a30497292d4b7e47ac5881e5",
+      "ledger": 6534472,
+      "closed_at": "2026-12-31T05:47:02.000Z",
+      "ok": true,
+      "call": "queue",
+      "on": "CDZSORCSCPCRO3QGRMLNCWLC5VS2DIDE2HGPOVSLITHBOQGRVWQQN3WE",
+      "note": "signed by two; left to expire"
+    },
+    "run_set_policy_expired": {
+      "hash": "862e217e5cfadb82cfec162c141d30bb6d32cec4816e1927e9d225a077f1b23e",
+      "ledger": 6534549,
+      "closed_at": "2026-12-31T05:53:27.000Z",
+      "ok": false,
+      "call": "run",
+      "on": "CDZSORCSCPCRO3QGRMLNCWLC5VS2DIDE2HGPOVSLITHBOQGRVWQQN3WE",
+      "error": "contract #9",
+      "note": "run 300 s after runs_at and later: after its grace"
+    },
+    "cancel_set_policy_stale": {
+      "hash": "3bfed6d6b4bf87a39566c00d8845ddaad9b6f60d3e29d0802bbf41213f681558",
+      "ledger": 6534550,
+      "closed_at": "2026-12-31T05:53:32.000Z",
+      "ok": true,
+      "call": "cancel",
+      "on": "CDZSORCSCPCRO3QGRMLNCWLC5VS2DIDE2HGPOVSLITHBOQGRVWQQN3WE",
+      "note": "the stale call cancelled, two signatures"
+    }
+  },
+  "policy_band_bps": {
+    "after_install": 750,
+    "after_early_run": 750,
+    "after_run": 700,
+    "after_expired_run": 700
+  }
+}
