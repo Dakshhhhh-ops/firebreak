@@ -127,8 +127,8 @@ export function callOf(envelopeXdr: string): { call: string; on?: string; args?:
 }
 
 /** The address of the contract that a creation with this preimage makes on the test network. */
-export function contractId(contractIdPreimage: xdr.ContractIdPreimage): string {
-  const preimage = xdr.HashIdPreimage.envelopeTypeContractId(new xdr.HashIdPreimageContractId({ networkId: createHash('sha256').update(PASSPHRASE).digest(), contractIdPreimage }));
+export function contractId(contractIdPreimage: xdr.ContractIdPreimage, passphrase = PASSPHRASE): string {
+  const preimage = xdr.HashIdPreimage.envelopeTypeContractId(new xdr.HashIdPreimageContractId({ networkId: createHash('sha256').update(passphrase).digest(), contractIdPreimage }));
   return Address.contract(createHash('sha256').update(preimage.toXDR()).digest()).toString();
 }
 /** The address that `deployer` gets for a contract it creates with `salt`, known before the contract is made. */

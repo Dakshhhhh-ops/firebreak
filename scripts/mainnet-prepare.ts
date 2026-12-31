@@ -12,6 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { Address, Operation, TransactionBuilder, contract, rpc, scValToNative, xdr } from '../packages/sdk/src/index.ts';
 import { loadEvidence } from './evidence.ts';
+import { contractId } from './lib.ts';
 import { EXAMPLE, ownerCalls, title, type Settings } from './new-pool.ts';
 
 const ROOT = resolve(import.meta.dirname, '..');
@@ -37,13 +38,8 @@ export const total = (rows: { fee: bigint; restore?: bigint; reserve: bigint }[]
 const read = (url: string) => new rpc.Server(url);
 const salt = (label: string) => createHash('sha256').update(label).digest();
 /** The address `deployer` gets for a contract it creates with `salt` on the network with `passphrase`, known before the contract is made. */
-export const deployedAt = (deployer: string, s: Buffer, passphrase = PUBLIC) => {
-  const preimage = xdr.HashIdPreimage.envelopeTypeContractId(new xdr.HashIdPreimageContractId({
-    networkId: createHash('sha256').update(passphrase).digest(),
-    contractIdPreimage: xdr.ContractIdPreimage.contractIdPreimageFromAddress(new xdr.ContractIdPreimageFromAddress({ address: new Address(deployer).toScAddress(), salt: s })),
-  }));
-  return Address.contract(createHash('sha256').update(preimage.toXDR()).digest()).toString();
-};
+export const deployedAt = (deployer: string, s: Buffer, passphrase = PUBLIC) =>
+  contractId(xdr.ContractIdPreimage.contractIdPreimageFromAddress(new xdr.ContractIdPreimageFromAddress({ address: new Address(deployer).toScAddress(), salt: s })), passphrase);
 const codeKey = (hash: string) => xdr.LedgerKey.contractCode(new xdr.LedgerKeyContractCode({ hash: Buffer.from(hash, 'hex') }));
 const instanceKey = (id: string) => xdr.LedgerKey.contractData(new xdr.LedgerKeyContractData({ contract: new Address(id).toScAddress(), key: xdr.ScVal.scvLedgerKeyContractInstance(), durability: xdr.ContractDataDurability.persistent }));
 /** Live on the network, or archived and needing a restore, or not there. */
