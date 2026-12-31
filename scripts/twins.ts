@@ -241,4 +241,4 @@ if (phase === 'story') await story();
 else if (phase === 'race') await race(Number(process.argv[3] ?? 5));
 else if (phase === 'attacker') await attacker();
 else if (phase === 'try') await tryIt();
-else throw new Error(`unknown phase ${phase}`);
+else throw new Error('usage: twins.ts [story] | race [rounds] | attacker | try');
