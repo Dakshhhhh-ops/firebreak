@@ -8,6 +8,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
 import { loadEvidence } from './evidence.ts';
+import { callOf, creationOf, type ContractEntry } from './lib.ts';
 
 const ROOT = join(import.meta.dirname, '..'), DEPLOYMENTS = join(ROOT, 'deployments');
 const NETWORK_ID = createHash('sha256').update('Test SDF Network ; September 2015').digest();
@@ -72,6 +73,24 @@ test('every saved result is what the records say: succeeded or failed, and in wh
     Object.values(x).forEach((v) => walk(v, f));
   };
   for (const [f, o] of top) walk(o, f);
+  assert.deepEqual(wrong, []);
+});
+
+// lib.ts's creationOf works the address out from the envelope alone, so a wrong network id or preimage shows as another address.
+test('every contract the records list was made by its saved transaction, at that address and with that code', () => {
+  const wrong: string[] = [];
+  let made = 0;
+  for (const [f, o] of top)
+    for (const [name, c] of Object.entries<ContractEntry>(o.contracts ?? {})) {
+      const e = c?.tx ? saved.get(c.tx) : undefined;
+      if (!e) continue;
+      const created = creationOf(e.envelopeXdr);
+      // Pools come from Blend's factory (a call to `deploy`), and a token's contract from its asset (CreateContract): creationOf reads neither.
+      if (!created) { if (!['deploy', 'CreateContract'].includes(callOf(e.envelopeXdr).call)) wrong.push(`${f} ${name}: ${c.tx} made no contract`); continue; }
+      if (created.id !== c.id || (c.wasm_sha256 && created.wasm !== c.wasm_sha256)) wrong.push(`${f} ${name}: ${c.tx} made ${created.id} from ${created.wasm}`);
+      made++;
+    }
+  assert.equal(made > 50, true);
   assert.deepEqual(wrong, []);
 });
 
