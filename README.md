@@ -2,7 +2,7 @@
 
 **Firebreak is a lock that a lending pool on Blend's code puts in front of its loans: when someone fakes a sudden price jump, the lock refuses the loan, and no money leaves the pool.**
 
-Who would pay for it: a team opening a new pool on Blend's code, about 282 XLM a year ([the bill](docs/ADOPT.md#what-it-costs-in-xlm)). The free first step: `npx firebreak-check` with the pool's address, read-only on real mainnet data.
+Who would pay for it: a team opening a new pool on Blend's code, about 282 XLM a year ([the bill](docs/ADOPT.md#what-it-costs-in-xlm)), against one false price on 22 February 2026 that let an attacker borrow $10.87 million from one pool on Stellar ([what happened](docs/DETAILS.md#the-incident-22-feb-2026-utc)). We charge no fee, and no pool runs it yet. The free first step: `npx firebreak-check` with the pool's address, read-only on real mainnet data.
 
 **Check it in three minutes, on Stellar's test network, with pretend money and no wallet:**
 
