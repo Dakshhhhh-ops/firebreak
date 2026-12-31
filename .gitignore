@@ -28,3 +28,4 @@ video/**/takes/
 *.sqlite3-*
 .design-refs/
 packages/web/screenshots/
+mainnet-prepared/
