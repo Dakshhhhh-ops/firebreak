@@ -1,4 +1,4 @@
-// Shared by deploy.ts, scenario.ts and verify.ts: the record file, evidence files, and throwaway testnet keys.
+// Shared by the testnet scripts: record files, saved evidence, throwaway keys, contract addresses and salts, multisig signing, explorer links.
 import { updateJson } from './update-json.ts';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
