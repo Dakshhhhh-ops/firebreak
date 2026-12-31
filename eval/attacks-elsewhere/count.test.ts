@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { decide } from "../../packages/web/src/lib/decide.ts";
-import { cases, type Checked, compute, loansJson, loansOf } from "./count.ts";
+import { cases, type Checked, compute, loansJson, loansOf, savedPrices } from "./count.ts";
 
 const text = (f: string) => readFileSync(new URL(f, import.meta.url), "utf8").replace(/\r\n/g, "\n"), json = (f: string) => JSON.parse(text(f));
 const result = compute(), page = text("README.md");
@@ -29,18 +29,18 @@ test("the checked cases are the 20 largest that count, and never at more than th
     assert(c.returned_usd <= c.loss_usd && c.sources.some((s) => s.url?.startsWith("https://")), c.id);
   }
   // Every case on Stellar has to be among them.
-  for (const e of cases.entries) if (e.group === "counts" && (e as any).chain?.includes("Stellar")) assert(largest.includes(e), e.name);
+  for (const e of cases.entries) if (e.group === "counts" && e.chain?.includes("Stellar")) assert(largest.includes(e), e.name);
 });
 
 test("the saved prices belong to the saved loans", () => {
   for (const [id, loans] of Object.entries(loansJson)) {
-    const p = json(`prices/${id}.json`), known = new Set(loans.map((l) => `${l.tx} ${l.pool} ${l.amount}`));
+    const p = savedPrices(id), known = new Set(loans.map((l) => `${l.tx} ${l.pool} ${l.amount}`));
     for (const l of p.taken ?? p.loans) assert(known.has(`${l.tx} ${l.pool} ${l.amount}`), `${id} ${l.tx}`);
   }
   for (const c of cases.checked) if (c.prices === "real" && c.id !== "yieldblox-2026-02") {
-    const p = json(`prices/${c.id}.json`);
+    const p = savedPrices(c.id);
     // 19 earlier prices, none missing, none from the loan's own moment or later.
-    for (const l of p.rounds ? [] : p.loans) assert(l.marks.length === 19 && l.marks.every((x: any, k: number) => x.price && x.ts === l.ts - 300 * (k + 1)), `${c.id} ${l.tx}`);
+    for (const l of p.rounds ? [] : p.loans) assert(l.marks.length === 19 && l.marks.every((x, k) => x.price && x.ts === l.ts - 300 * (k + 1)), `${c.id} ${l.tx}`);
     if (p.rounds) for (const l of p.loans) assert(p.rounds[0].ts <= l.ts - 19 * 300, `${c.id}: no price for the first mark of ${l.tx}`);
   }
 });

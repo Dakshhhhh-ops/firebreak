@@ -21,7 +21,7 @@ test-rust:
 	cargo test --locked --release -p firebreak-watcher -p firebreak-backfill -p firebreak-replay-lab -p firebreak-compare
 
 test-js:
-	node --test eval/real-loans/real-loans.test.ts eval/real-loans/log.test.ts eval/second-sources/second-sources.test.ts eval/attacks-elsewhere/count.test.ts eval/attacks-elsewhere/quiet.test.ts eval/settings/settings.test.ts eval/worst-price/worst-price.test.ts eval/mainnet-replay/replay.test.ts
+	node --test eval/real-loans/real-loans.test.ts eval/real-loans/log.test.ts eval/real-loans/scval.test.ts eval/second-sources/second-sources.test.ts eval/attacks-elsewhere/count.test.ts eval/attacks-elsewhere/quiet.test.ts eval/settings/settings.test.ts eval/worst-price/worst-price.test.ts eval/mainnet-replay/replay.test.ts
 	for p in sdk census web adapter; do (cd packages/$$p && npm ci && npm test) || exit 1; done
 	# cli and mcp have no lockfile: they install the same way the lender-alarm example does
 	for p in cli mcp; do (cd packages/$$p && npm install --no-audit --no-fund && npm test) || exit 1; done

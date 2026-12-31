@@ -3,7 +3,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { decide, type RefPrice, type Verdict } from "../../packages/web/src/lib/decide.ts";
-import { cases, loansOf } from "../attacks-elsewhere/count.ts";
+import { cases, loansOf, savedPrices } from "../attacks-elsewhere/count.ts";
 import { pricesOf, quiet as saved, summary, verdicts } from "../attacks-elsewhere/quiet.ts";
 import { judge, loadFeed, type Request, together } from "../real-loans/recompute.ts";
 
@@ -30,10 +30,10 @@ export const ruleWith = (limit_pct: number, earlier: number): Rule => (now, row,
 
 /** The prices of a case at the 20th to the last mark before a moment, from everything saved for it. Throws if one is missing. */
 export function olderOf(id: string, earlier: number) {
-  const p = JSON.parse(readFileSync(here(`../attacks-elsewhere/prices/${id}.json`), "utf8")), quiet = saved[id];
-  const marks = [...quiet.prices.map((price: string | null, i: number) => ({ ts: quiet.from + STEP * i, price })), ...(p.rounds ? [] : p.loans.flatMap((l: any) => l.marks))].filter((m) => m.price).sort((a, b) => a.ts - b.ts);
+  const p = savedPrices(id), quiet = saved[id];
+  const marks = [...quiet.prices.map((price: string | null, i: number) => ({ ts: quiet.from + STEP * i, price })), ...(p.rounds ? [] : p.loans.flatMap((l) => l.marks))].filter((m): m is { ts: number; price: string } => !!m.price).sort((a, b) => a.ts - b.ts);
   return (at: number): string[] => Array.from({ length: Math.max(0, earlier - 19) }, (_, k) => {
-    const t = at - STEP * (20 + k), change = p.rounds?.findLast((r: any) => r.ts <= t), mark = change ?? marks.findLast((m) => m.ts <= t && m.ts > t - STEP);
+    const t = at - STEP * (20 + k), change = p.rounds?.findLast((r) => r.ts <= t), mark = change ?? marks.findLast((m) => m.ts <= t && m.ts > t - STEP);
     if (!mark) throw new Error(`${id}: no price saved for ${t}`);
     return mark.price;
   });
@@ -57,7 +57,7 @@ function realLoans(rule: Rule, plain: boolean) {
 
 const stored = cases.checked.filter((c) => c.prices === "real").map((c) => c.id), quietPrices = cases.checked.flatMap((c) => { const p = pricesOf(c.id); return p ? [p] : []; });
 /** What a mark says at one limit. The distance from the middle price is the same at every limit, so the slow part runs once for each length. */
-export const closedAt = (limit_pct: number) => (v: Verdict) => (v.reason === "Ok" || v.reason === "Deviation" ? v.dev_bps > limit_pct * 100 : null);
+const closedAt = (limit_pct: number) => (v: Verdict) => (v.reason === "Ok" || v.reason === "Deviation" ? v.dev_bps > limit_pct * 100 : null);
 
 export interface Row { limit_pct: number; earlier: number; february_refused: number; february_refused_with_second_source: number; cases_refused: number; quiet_marks_judged: number; quiet_marks_closed: number; quiet_closed_pct: number; quiet_cases_without_any: number; quiet_cases: number; loans: ReturnType<typeof realLoans>; loans_with_second_source: ReturnType<typeof realLoans> }
 export function table(limits = LIMITS, lengths = LENGTHS): Row[] {
@@ -103,7 +103,7 @@ const COLOURS = {
 export function picture(rows: Row[], c: (typeof COLOURS)["settings.svg"]): string {
   const W = 46, H = 42, X = 136, Y = 172, x = (r: Row) => X + LIMITS.indexOf(r.limit_pct) * W, y = (r: Row) => Y + LENGTHS.indexOf(r.earlier) * H;
   const text = (x: number, y: number, size: number, words: string | number, more = "") => `<text x="${x}" y="${y}" font-size="${size}" ${more}>${words}</text>`, mid = 'text-anchor="middle"', bold = 'font-weight="700"', grey = `fill="${c.muted}"`;
-  const ours = rows.find((r) => r.limit_pct === OURS.limit_pct && r.earlier === OURS.earlier)!, cases = rows.map((r) => r.cases_refused);
+  const ours = rows.find((r) => r.limit_pct === OURS.limit_pct && r.earlier === OURS.earlier)!;
   const cell = (r: Row) => {
     const s = STEPS.findIndex((top) => r.quiet_closed_pct < top), out = r.loans.passed < ours.loans.passed;
     return `<rect x="${x(r) + 1}" y="${y(r) + 1}" width="${W - 2}" height="${H - 2}" rx="4" fill="${c.shades[s]}"/>${text(x(r) + W / 2, y(r) + 29, 22, r.cases_refused, `fill="${c.text[s]}" ${mid}${r === ours ? ` ${bold}` : ""}`)}${out ? `<rect x="${x(r) + 3}" y="${y(r) + 3}" width="${W - 6}" height="${H - 6}" rx="3" fill="none" stroke="${c.bad}" stroke-width="3" stroke-dasharray="6 4"/>` : ""}`;

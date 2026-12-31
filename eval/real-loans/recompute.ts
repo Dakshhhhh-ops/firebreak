@@ -70,7 +70,7 @@ export function rounds(feed: Row[], asset: string, ledger: number, keep = 20): R
 const frozen: DecideCfg = json("../thresholds.json").policy;
 /** The policies the recorder watches Fixed v2.1 with. XLM is refused when a second feed disagrees, and can't be judged without one. */
 const watched: Record<string, DecideCfg & { reference: { max_age: number } | null }> = Object.fromEntries(
-  JSON.parse(readFileSync(here("../live-shadow-fixed-v2.1.jsonl"), "utf8").split("\n", 1)[0]).config.reserves.map((r: any) => [r.name, { ...r.policy, resolution: 300, reference: r.reference }]));
+  JSON.parse(readFileSync(here("../live-shadow-fixed-v2.1.jsonl"), "utf8").split("\n", 1)[0]).config.reserves.map((r: { name: string; policy: DecideCfg; reference: { max_age: number } | null }) => [r.name, { ...r.policy, resolution: 300, reference: r.reference }]));
 
 export type Answer = "allowed" | "refused" | "can't be judged";
 export interface Judged { asset: string; answer: Answer; reason: Reason | "no_feed" | "second_source_missing"; verdict: Verdict | null; second?: bigint }
@@ -145,8 +145,9 @@ export function ceiling(list: Ask[], limit: number, { clock = false, start }: { 
 // ---- February ----
 /** The three loans of 22 February 2026, with what the lenders had in the pool just before each, and that night's prices. */
 export function february() {
-  const steps = json("../../fixtures/yieldblox-2026-02/requests.json").filter((r: any) => r.kind === "borrow" && r.ledger > 61_340_000), before = json("february.json");
-  const list: Ask[] = steps.map((s: any) => ({ at: s.ts, ledger: s.ledger, loan: true, repaying: false, pool: "YieldBlox", tx: s.tx, parts: [{ asset: s.asset, amount: Number(s.amount), supply: before[s.tx].supply }] }));
+  const steps: { kind: string; ledger: number; ts: number; tx: string; asset: string; amount: string }[] = json("../../fixtures/yieldblox-2026-02/requests.json").filter((r: { kind: string; ledger: number }) => r.kind === "borrow" && r.ledger > 61_340_000);
+  const before: Record<string, { supply: number }> = json("february.json");
+  const list: Ask[] = steps.map((s) => ({ at: s.ts, ledger: s.ledger, loan: true, repaying: false, pool: "YieldBlox", tx: s.tx, parts: [{ asset: s.asset, amount: Number(s.amount), supply: before[s.tx].supply }] }));
   const recorded: { kind: string; symbol: string; closed_at: number; price: number }[] = readFileSync(here("../../fixtures/recorded-ledgers/yieldblox-2026-02-22.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l));
   const of = (symbol: string) => recorded.filter((r) => r.kind === "price" && r.symbol === symbol);
   // USTRY's median was 1.0574 (eval/README.md) and the rule allows 7.5%.
@@ -190,8 +191,8 @@ export function compute() {
     .map(({ r, j }) => ({ at: iso(r.closed), pool: p.name, answer: j.answer, reason: j.reason, prices: shown(j) }))));
 
   // The size of each pool at the end: what the lenders had in each asset, at the last price.
-  const state = json("state.json"), latest = feeds.dex.at(-1)!.ledger + 1;
-  const size = Object.fromEntries(Object.entries(POOLS).map(([id, p]) => [p.name, Math.round(state.entries.filter((e: any) => e.pool === id && e.asset).reduce((n: number, e: any) => n + dollars(feeds, p.name, SYMBOLS[e.asset], Number((BigInt(e.b_supply) * BigInt(e.b_rate)) / 10n ** 12n), latest), 0))]));
+  const state: { entries: { pool: string; asset?: string; b_supply: string; b_rate: string }[] } = json("state.json"), latest = feeds.dex.at(-1)!.ledger + 1;
+  const size = Object.fromEntries(Object.entries(POOLS).map(([id, p]) => [p.name, Math.round(state.entries.filter((e) => e.pool === id && e.asset).reduce((n, e) => n + dollars(feeds, p.name, SYMBOLS[e.asset!], Number((BigInt(e.b_supply) * BigInt(e.b_rate)) / 10n ** 12n), latest), 0))]));
   const usd = (xs: Ask[]) => Math.round(xs.reduce((n, a) => n + a.parts.reduce((m, p) => m + dollars(feeds, a.pool, p.asset, p.amount, a.ledger), 0), 0));
   const start: Record<string, number> = json("supply-at-start.json"), tried = <T>(f: (limit: number) => T) => Object.fromEntries([0.02, 0.05, 0.1].map((limit) => [`${limit * 100}%`, f(limit)]));
   const limits = (count: Count) => {

@@ -48,7 +48,7 @@ test("our prices and our judge give every verdict the Rust recorder stored for F
   let compared = 0, withSecond = 0;
   // The recorder started its log without older prices, so its first 20 rounds knew less than we do.
   const covered = log("../live-shadow-fixed-v2.1.jsonl").slice(20).filter((l) => l.ledger <= feeds.exchanges.at(-1)!.ledger);
-  for (const l of covered) for (const [asset, r] of Object.entries<any>(l.reserves)) {
+  for (const l of covered) for (const [asset, r] of Object.entries<{ verdict: Record<string, unknown> }>(l.reserves)) {
     // It judged each round as it was written. We ask one ledger later, because we never count a price from the loan's own ledger.
     const v = judge(feeds, "Fixed v2.1", asset, l.ledger + 1, l.closed_at).verdict!, w = r.verdict;
     assert.deepEqual([v.tripped, v.reason, String(v.current), String(v.median), v.dev_bps, v.history, v.refs_used, v.refs_used ? v.ref_dev_bps : null], [w.tripped, w.reason, w.current, w.median, w.dev_bps, w.history, w.refs_used, w.ref_dev_bps], `${l.ts} ${asset}`);

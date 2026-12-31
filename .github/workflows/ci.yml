@@ -88,6 +88,8 @@ jobs:
       - name: Types of the SDK and of scripts/
         run: npm run typecheck
         working-directory: packages/sdk
+      - name: Types and lint of the eval programs
+        run: packages/sdk/node_modules/.bin/tsc -p eval && npx --yes oxlint@1.100.0 --deny-warnings eval --ignore-pattern 'eval/forward/**'
       - name: The website builds
         run: npm run build
         working-directory: packages/web
