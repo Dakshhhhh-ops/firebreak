@@ -36,7 +36,7 @@ It uses the pool's own minimum-collateral setting to open and close it. While th
 1. Do two price sources agree?
 2. Would the collateral cover the loan at the worst of the feed's last 20 prices?
 
-Blend's code stays as it is. The lock can't freeze a pool in a crash: repaying goes on at any price, and so do liquidators who fill and repay in one request. Liquidators who keep the debt get through when every second source agrees with the new price, and the debt must still be covered at the worst recent prices ([liquidations](../README.md#liquidations)).
+Blend's code stays as it is. The lock can't freeze a pool in a crash: repaying goes on at any price, and so do liquidators who fill and repay in one request. Liquidators who keep the debt get through when every second source agrees with the new price, and the debt must still be covered at the worst recent prices ([liquidations](MORE.md#liquidations)).
 
 ## Market fit
 

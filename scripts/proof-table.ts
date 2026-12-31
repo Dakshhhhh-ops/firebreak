@@ -404,6 +404,8 @@ function facts(): string[] {
     // docs/BLEND-HASHES.md: the rows node scripts/blend-hashes.ts reads, counted offline from the same records; the script says whether each is the same.
     ((ids: string[]) => `${ids.length} rows, ${new Set(ids).size} contracts`)([...Object.values(BLEND.ids), ...readdirSync('deployments').filter((f) => f.endsWith('.json') && !SKIP_FILES.includes(f)).flatMap((f) => collect(f, json(`deployments/${f}`)).map((r) => r.id))]),
     read('CLAIMS.md').match(/The lock paid no loan, but \*\*\$[\d,]+ left through a false liquidation\*\* in the worst case/)![0],
+    // README.md: the factory of the borrower-crash pools, and Reflector's translator, by the first characters of their ids.
+    `our copy of Blend's factory (\`${json('deployments/testnet-borrower-crash.json').contracts.pool_factory.slice(0, 8)}…\`)`, `our adapter contract (\`${json('deployments/testnet-reflector.json').contracts.reflector_xlm.id.slice(0, 8)}…\`,`,
     // The memory feed's limit, from its contract: highest over lowest in the window of 20 rounds.
     ...((p) => [`over ${p}% in about 95 minutes`, `over ${p}% silences`, `under ${p}%,`])(+read('contracts/firebreak-feed/src/lib.rs').match(/MAX_SPREAD_PCT: i128 = (\d+);/)![1] - 100),
   ];

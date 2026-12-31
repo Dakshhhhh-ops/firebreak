@@ -1,7 +1,7 @@
 # Judge guide
 
 <!-- read:start (scripts/proof-table.ts) -->
-**What to read, 6 of the repo's 1244 files:**
+**What to read, 6 of the repo's 1245 files:**
 
 1. [README.md](README.md): what it is, how to run it, where it loses
 2. [CLAIMS.md](CLAIMS.md): each claim with the link or command that proves it
@@ -55,7 +55,7 @@ The product is these contracts ([CORE.md](CORE.md)); everything else is tests an
 
 - **Re-run the whole install yourself:** in Actions, open [full-install](.github/workflows/full-install.yml) and press Run workflow. A fork works, and it uses fresh test keys only. In about four minutes it opens a new pool from our copy of Blend's factory and code and installs the lock. Then it borrows straight from the pool, which Blend refuses, and borrows through the lock, which ends in Done ([a passed run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52940673203)).
 - **Claims and proofs:** [CLAIMS.md](CLAIMS.md) gives one link that proves each claim. Where it loses: [Limits](README.md#limits).
-- **Risk:** by default one owner key can switch the lock off or change its settings at once. On testnet we also run the owner as a [multisig that needs two of three signatures](deployments/testnet-multisig-owner.json), and as [the newest owner delay](deployments/testnet-owner-delay-v4.json), a contract that makes every change except a freeze wait ([Limits](README.md#limits), [every owner call and its test](README.md#risk-what-the-locks-owner-can-do)).
+- **Risk:** by default one owner key can switch the lock off or change its settings at once. On testnet we also run the owner as a [multisig that needs two of three signatures](deployments/testnet-multisig-owner.json), and as [the newest owner delay](deployments/testnet-owner-delay-v4.json), a contract that makes every change except a freeze wait ([Limits](README.md#limits), [every owner call and its test](#what-the-locks-owner-can-do)).
 - **Real:** the transactions on the test network, Blend's code ([the same wasm hashes](docs/BLEND-HASHES.md)), Reflector's testnet feed in [one run](deployments/testnet-independent-check.json), lock v3's deployed file, which was built from this code ([the rebuild](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52482353253)), and real mainnet prices and loans, read-only.
 - **Ours:** the test price feeds that lie in the theft demos, the test pools and the test money. 0 outside users, no audit, one owner key by default.
 - **Who can use it without anyone's permission:** anyone, with `npx firebreak-check <pool>` or the lender alarm; any app, for its own users. Only the full lock needs the pool owner ([the table](README.md#who-can-use-it-and-whose-permission-it-needs)).
@@ -113,13 +113,31 @@ The product is these contracts ([CORE.md](CORE.md)); everything else is tests an
 
 **Why refuse withdrawals of collateral while in debt?** At a false high price, that withdrawal is a loan in another form. A borrower takes out collateral that their debt still needs, and the lenders lose the rest. So the lock checks it like a loan. It never blocks the way out: deposits, repayments and withdrawals by accounts with no debt work at any price ([the table](docs/DOOR.md#how-it-works)). Behind the switch, this withdrawal stays open ([what it leaves open](docs/SWITCH.md#what-the-switch-leaves-open)).
 
-**What happens to liquidations?** A liquidator who repays the debt in the same request goes through at any price, even while the lock refuses loans. A liquidator who takes over the debt goes through the lock. In v3 that liquidation passes in a real crash, when every second source agrees, if the debt is covered at the worst recent prices: [passed](https://stellar.expert/explorer/testnet/tx/464c1dddd8402351c988af5c8223292e7e419521a70ec54558f13d517eeda35f) · [refused](https://stellar.expert/explorer/testnet/tx/ee40b6a4e8abe42b5929747e313a377aac7e9ad42f3e54f990f9b8fa765684c7). A false price can still start a liquidation, as at every Blend pool. [More](README.md#liquidations).
+**What happens to liquidations?** A liquidator who repays the debt in the same request goes through at any price, even while the lock refuses loans. A liquidator who takes over the debt goes through the lock. In v3 that liquidation passes in a real crash, when every second source agrees, if the debt is covered at the worst recent prices: [passed](https://stellar.expert/explorer/testnet/tx/464c1dddd8402351c988af5c8223292e7e419521a70ec54558f13d517eeda35f) · [refused](https://stellar.expert/explorer/testnet/tx/ee40b6a4e8abe42b5929747e313a377aac7e9ad42f3e54f990f9b8fa765684c7). A false price can still start a liquidation, as at every Blend pool. [More](docs/MORE.md#liquidations).
 
 **What can the owner do to depositors?** By default the owner needs one signature and waits no delay to do any of this: send the pool's own admin calls through the lock, change the ceiling and the price rule, or remove the lock with `give_back`, which hands the pool back at once ([the list](docs/ADOPT.md#what-you-keep-and-how-to-take-it-out)). With [the delay contract](contracts/owner-delay/src/lib.rs) as owner, freezing is at once; every other change, including any that lifts a freeze, waits the delay. We recommend a delay of a day or more ([ADOPT](docs/ADOPT.md)). `install-lock.ts` has no default delay.
 
 **Can one borrower block the pool by using up the hourly ceiling?** Yes, for one to two hours, and it costs little more than fees. The borrower borrows up to the ceiling and repays in the same transaction. The owner ends it at once by raising the ceiling with `set_rule`. With the delay contract as owner, that raise waits the delay too. Test [`a_blocker_pays_almost_nothing_and_the_owner_can_end_it`](contracts/firebreak-door/src/test/ceiling.rs), and [the attack table](docs/DOOR-ATTACKS.md).
 
 **How does an app know it was refused?** The transaction succeeds and lends nothing. The lock returns `Refused`, with the asset and the reason. Read the return value, not the transaction status ([INTEGRATE](docs/INTEGRATE.md), test `a_fill_is_judged_by_what_it_brings`).
+
+## What the lock's owner can do
+
+By default the owner is one key, and no call waits. With [`contracts/owner-delay`](contracts/owner-delay/src/lib.rs) as the owner, freezing is at once; every other change, including any that lifts a freeze, waits the delay. We recommend a multisig as the delay's admin and a delay of a day or more ([ADOPT](docs/ADOPT.md#what-you-keep-and-how-to-take-it-out)). Every call here takes only the owner's signature: a test for each in [owner.rs](contracts/firebreak-door/src/test/owner.rs) signs the call first as a stranger, which is refused, then as the owner alone (`mock_auths` for one signer, not `mock_all_auths`).
+
+| Owner call of the lock | What it can do to depositors | Waits by default | Waits with the owner delay | Test that only the owner's signature works |
+|---|---|---|---|---|
+| `install` | Takes the pool's admin role and closes the pool to loans that skip the lock | No | Yes (`install_waits_the_delay_too`) | `install_takes_only_the_owners_signature` |
+| `give_back(to)` | Hands the pool to any address and turns the lock off at once. Asks no price | No | Yes (`give_back_waits_too`) | `give_back_takes_only_the_owners_signature` |
+| `set_rule` | Changes an asset's hourly ceiling and the price gap it allows. A high ceiling lets more leave in an hour at a false price | No | Yes (`a_change_runs_only_after_the_delay`) | `set_rule_takes_only_the_owners_signature` |
+| `set_require_all_refs` | Makes the second-source check stricter or looser | No | Yes | `set_require_all_refs_takes_only_the_owners_signature` |
+| `update_pool` | Changes Blend's pool settings, as the pool's admin can. While the lock is in, the pool stays closed to loans that skip it | No | Yes | `update_pool_takes_only_the_owners_signature` |
+| `set_status` | Sets the pool's status: can stop new loans, or deposits too, or let them start again | No | Yes, except freezing (`freeze_runs_at_once`, `lifting_a_freeze_waits_the_delay`) | `set_status_takes_only_the_owners_signature` |
+| `queue_set_reserve` | Queues a change to an asset's settings in the pool, such as how much it counts as collateral | No | Yes | `queue_set_reserve_takes_only_the_owners_signature` |
+| `cancel_set_reserve` | Cancels such a queued change | No | Yes | `cancel_set_reserve_takes_only_the_owners_signature` |
+| `set_emissions_config` | Changes how the pool's rewards are split between its assets | No | Yes | `set_emissions_config_takes_only_the_owners_signature` |
+
+The rows that only say "Yes" are covered by `every_owner_call_waits_the_delay_and_then_runs`. In the owner delay, only its admin can queue or cancel (`only_the_admin_queues_and_cancels`), the delay's admin can't call the lock directly (`the_admin_cannot_call_the_lock_directly`), and a new admin waits the delay too (`set_admin_runs_only_after_the_delay`); all in [contracts/owner-delay/src/test.rs](contracts/owner-delay/src/test.rs). No call changes the lock's owner after the install.
 
 ## When something breaks
 
@@ -129,7 +147,7 @@ The product is these contracts ([CORE.md](CORE.md)); everything else is tests an
 | No second source answers | Refuses (`NoSecondSource`) |
 | One source lies | Refuses ([the table](#the-same-false-price-stored-n-times)) |
 | Both sources lie | Refuses, until a lie that lasts 95 minutes. After that, only the hourly ceiling limits the loss |
-| A real crash | A liquidator who repays the debt in the same request goes through at any price ([liquidations](README.md#liquidations)) |
+| A real crash | A liquidator who repays the debt in the same request goes through at any price ([liquidations](docs/MORE.md#liquidations)) |
 | The owner key is lost, or hostile | Lost: nobody can take the pool back. Hostile: `give_back` hands the pool to any address, with no delay, unless the owner is [a contract that makes changes wait](contracts/owner-delay/src/lib.rs). Use a multisig ([Limits](README.md#limits)) |
 | A bug in the lock | The owner removes it with one call. Blend's code was never changed |
 
@@ -198,7 +216,7 @@ gh attestation verify deployments/wasm/firebreak_door_v3.wasm --repo Dakshhhhh-o
 - `sixty_minutes_touch_two_clock_hours_at_most`: any sixty minutes fall in at most two of the lock's clock hours. The proof above needs this.
 - `the_door_is_closed_after_every_request`: `forward()` leaves `min_collateral` at `CLOSED` whenever it ends without an error. Not proven: the pool, the engine and the feeds themselves, which the proof lets answer anything.
 
-**Read:** [Limits](README.md#limits), where it loses · [Liquidations](README.md#liquidations) · [More for judges](docs/JUDGE-MORE.md): the four criteria, claims to check, market fit · [Price sources](docs/SOURCES.md): independence, what fails, false alarms, EURC · [Add it to your protocol](docs/INTEGRATE.md): a Blend pool, your own contract or your app, without reading the repo · [For a pool's owner](docs/ADOPT.md): steps, cost, what changes, how to leave
+**Read:** [Limits](README.md#limits), where it loses · [Liquidations](docs/MORE.md#liquidations) · [More for judges](docs/JUDGE-MORE.md): the four criteria, claims to check, market fit · [Price sources](docs/SOURCES.md): independence, what fails, false alarms, EURC · [Add it to your protocol](docs/INTEGRATE.md): a Blend pool, your own contract or your app, without reading the repo · [For a pool's owner](docs/ADOPT.md): steps, cost, what changes, how to leave
 
 ## The same false price, stored N times
 
