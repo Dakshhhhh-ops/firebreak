@@ -8,7 +8,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
 import { loadEvidence } from './evidence.ts';
-import { callOf, creationOf, type ContractEntry } from './lib.ts';
+import { callOf, creationOf, deployedAt, saltFor, type ContractEntry } from './lib.ts';
 
 const ROOT = join(import.meta.dirname, '..'), DEPLOYMENTS = join(ROOT, 'deployments');
 const NETWORK_ID = createHash('sha256').update('Test SDF Network ; September 2015').digest();
@@ -92,6 +92,14 @@ test('every contract the records list was made by its saved transaction, at that
     }
   assert.equal(made > 50, true);
   assert.deepEqual(wrong, []);
+});
+
+test('the lock and its owner sit where saltFor says, so a run can name the owner before it exists', () => {
+  const at = (f: string) => top.find(([name]) => name === f)![1];
+  const delay = at('testnet-owner-delay.json'), multisig = at('testnet-multisig-owner.json');
+  assert.equal(deployedAt(delay.accounts.maker, saltFor(delay.salt, 'lock')), delay.contracts.lock.id);
+  assert.equal(deployedAt(delay.accounts.maker, saltFor(delay.salt, 'delay')), delay.contracts.owner_delay.id);
+  assert.equal(deployedAt(multisig.accounts.maker, saltFor(multisig.salt, 'lock')), multisig.contracts.lock.id);
 });
 
 test("the pages' claims hold on the saved copies alone (verify-claims --offline)", () => {

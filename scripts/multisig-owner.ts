@@ -4,12 +4,12 @@
 //   node scripts/multisig-owner.ts
 // All keys are made here and forgotten at the end. The lock is not installed and is no pool's admin: it borrows the pool and the engine
 // of deployments/testnet-lock-v3.json only because set_rule asks that engine for the asset's policy.
-import { createHash, randomBytes } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Chain, Keypair, Operation, PASSPHRASE, TESTNET_BID, TESTNET_HORIZON, TransactionBuilder, sha256, xdr, type Sent } from '../packages/sdk/src/index.ts';
 import { createOp } from './door-lib.ts';
-import { DEPLOYMENTS, ROOT, keep, loadRecord, saveRecord, sendForMultisig, type ContractEntry, type Role, type TxEntry } from './lib.ts';
+import { DEPLOYMENTS, ROOT, keep, loadRecord, saveRecord, sendForMultisig, saltFor, type ContractEntry, type Role, type TxEntry } from './lib.ts';
 
 const FILE = join(DEPLOYMENTS, 'testnet-multisig-owner.json');
 const THRESHOLD = 2;
@@ -59,7 +59,7 @@ if (rec.multisig.master_weight !== 0 || signers.some((s) => weight(s.publicKey()
 saveRecord(rec, FILE);
 
 // 2. A fresh lock from lock v3's code, already on the network: created by its hash, not uploaded.
-const salt = createHash('sha256').update(`${rec.salt}/lock`).digest();
+const salt = saltFor(rec.salt, 'lock');
 const made = save('deploy_lock', await chain.send(maker, createOp(maker.publicKey(), code, salt, { owner: owner.publicKey(), pool: v3.new_pool.id, engine: v3.engine.id }), 'deploy lock'));
 const lock = String(made.value);
 rec.contracts.lock = { id: lock, wasm_sha256: await chain.wasmHash(lock), tx: made.hash, note: 'Lock v3, unchanged, owned by the 2-of-3 account. Not installed. Unaudited, on testnet only.' };

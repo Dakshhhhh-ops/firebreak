@@ -137,6 +137,9 @@ export function contractId(contractIdPreimage: xdr.ContractIdPreimage, passphras
 /** The address that `deployer` gets for a contract it creates with `salt`, known before the contract is made. */
 export const deployedAt = (deployer: string, salt: Buffer) => contractId(xdr.ContractIdPreimage.contractIdPreimageFromAddress(new xdr.ContractIdPreimageFromAddress({ address: new Address(deployer).toScAddress(), salt })));
 
+/** The salt of the contract called `what` in a run whose record keeps `runSalt`: the same name gives the same address. */
+export const saltFor = (runSalt: string, what: string) => createHash('sha256').update(`${runSalt}/${what}`).digest();
+
 /** What a creation transaction made: the contract, the code it started with and its constructor arguments. Null for any other transaction. */
 export function creationOf(envelopeXdr: string): { id: string; wasm: string; args: unknown[] } | null {
   const op = (TransactionBuilder.fromXDR(envelopeXdr, PASSPHRASE) as Transaction).operations[0];

@@ -3,14 +3,14 @@
 //   node scripts/reflector-testnet.ts      new keys from friendbot, new contracts, then three loans: honest, our second source false, honest again
 // Reflector's feed knows XLM as the short name XLM. The vault asks for a token by its address, so it reads Reflector through
 // contracts/fixtures/reflector-name, a small contract of ours that passes on what Reflector answers. Refuses if there is a record already.
-import { createHash, randomBytes } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Asset, Chain, Keypair, Operation, PASSPHRASE, rpc, sha256, stellarAsset, type Args, type Sent } from '../packages/sdk/src/index.ts';
 type Transaction = Awaited<ReturnType<Chain['prepare']>>;
 import { createOp, testFeed, upload } from './door-lib.ts';
 import { cost, type Cost } from './worst-price-log.ts';
-import { DEPLOYMENTS, keep, loadRecord, saveRecord, type ContractEntry, type TxEntry } from './lib.ts';
+import { DEPLOYMENTS, keep, loadRecord, saveRecord, saltFor, type ContractEntry, type TxEntry } from './lib.ts';
 
 export const FILE = join(DEPLOYMENTS, 'testnet-reflector.json');
 /** Reflector's feed of outside prices on the test network, in USD with 14 decimals, a new round every five minutes. */
@@ -39,7 +39,7 @@ const step = async (name: string, run: Promise<Sent>, note?: string) => {
   return sent;
 };
 const create = async (name: string, code: Buffer, args: Args, note: string) => {
-  const salt = createHash('sha256').update(`${rec.salt}/${name}`).digest();
+  const salt = saltFor(rec.salt, name);
   const sent = await step(`deploy_${name}`, chain.send(maker, createOp(me, code, salt, args), `deploy ${name}`));
   rec.contracts[name] = { id: String(sent.value), wasm_sha256: sha256(code), tx: sent.hash, note };
 };

@@ -7,12 +7,12 @@
 //   node scripts/owner-delay-freeze.ts
 // All keys are made here and forgotten at the end. The pool comes from the Blend factory of deployments/testnet.json and reads its test feed;
 // the lock borrows the engine of deployments/testnet-lock-v3.json, which install and freeze never ask.
-import { createHash, randomBytes } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Address, Chain, Keypair, Operation, PASSPHRASE, TESTNET_BID, TESTNET_HORIZON, TransactionBuilder, sha256, xdr, type Sent } from '../packages/sdk/src/index.ts';
 import { CLOSED, createOp, upload } from './door-lib.ts';
-import { DEPLOYMENTS, ROOT, deployedAt, keep, loadRecord, presign, saveRecord, sendForMultisig, waitUntil, type ContractEntry, type Role, type TxEntry } from './lib.ts';
+import { DEPLOYMENTS, ROOT, deployedAt, keep, loadRecord, presign, saveRecord, sendForMultisig, waitUntil, saltFor, type ContractEntry, type Role, type TxEntry } from './lib.ts';
 
 const FILE = join(DEPLOYMENTS, 'testnet-owner-delay-freeze.json');
 const THRESHOLD = 2;
@@ -66,7 +66,7 @@ rec.multisig = {
 need(rec.multisig.master_weight === 0 && signers.every((s) => weight(s.publicKey()) === 1) && rec.multisig.thresholds.med === THRESHOLD, `the account is not 2 of 3: ${JSON.stringify(seen.signers)}`);
 
 const keys = { anyone: maker, signer1: signers[0], signer2: signers[1], signer3: signers[2] } as Record<Role, Keypair>;
-const salt = (what: string) => createHash('sha256').update(`${rec.salt}/${what}`).digest();
+const salt = (what: string) => saltFor(rec.salt, what);
 const idOf = (s: Buffer) => deployedAt(maker.publicKey(), s);
 save('upload_delay', await upload(chain, maker, 'owner delay', delayCode), 'contracts/owner-delay, built with stellar-cli 30.0.1');
 

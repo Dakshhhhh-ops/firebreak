@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { Chain, Keypair, Operation, RequestType, contract, deployOp, onChainError, readOpenIncident, sha256, sleep, stellarAsset, xdr, type Args, type Sent } from '../packages/sdk/src/index.ts';
-import { DEPLOYMENTS, ROOT, allowanceLike, chainTime, fund, loadKeys, loadRecord, policyFor, signWith, type Allowance } from './lib.ts';
+import { DEPLOYMENTS, ROOT, allowanceLike, chainTime, fund, loadKeys, loadRecord, policyFor, signWith, saltFor, type Allowance } from './lib.ts';
 
 if (!process.env.FIREBREAK_DEPLOYMENTS) throw new Error('the lab only runs on a trial deployment: set FIREBREAK_DEPLOYMENTS');
 const UNIT = 10_000_000n;
@@ -70,7 +70,7 @@ async function deploy(): Promise<void> {
   const file = (f: string) => readFileSync(f.includes('/') ? join(ROOT, f) : join(DEPLOYMENTS, 'wasm', f));
   const create = (name: string, f: string, args: Args) => step(`deploy ${name}`, async () => {
     const spec = contract.Spec.fromWasm(file(f));
-    return chain.send(keys.deployer, deployOp(keys.deployer.publicKey(), sha256(file(f)), createHash('sha256').update(`${rec.salt}/lab/${name}`).digest(), spec.funcArgsToScVals('__constructor', args)), `deploy ${name}`);
+    return chain.send(keys.deployer, deployOp(keys.deployer.publicKey(), sha256(file(f)), saltFor(rec.salt, `lab/${name}`), spec.funcArgsToScVals('__constructor', args)), `deploy ${name}`);
   });
   const publisher = key('publisher');
   await fund(chain, publisher.publicKey());
@@ -96,7 +96,7 @@ async function deploy(): Promise<void> {
   for (const n of [...Object.keys(SETUPS), ...FEB]) {
     const oracle = n.startsWith('feb') ? c('feb_adapter') : t('feed');
     await step(`deploy ${n}_pool`, () => chain.invoke(keys.dao, rec.contracts.pool_factory.id, 'deploy', {
-      admin: keys.dao.publicKey(), name: `Race ${n}`, salt: createHash('sha256').update(`${rec.salt}/lab/${n}_pool`).digest(), oracle, backstop_take_rate: 1_000_000, max_positions: 4, min_collateral: 0n,
+      admin: keys.dao.publicKey(), name: `Race ${n}`, salt: saltFor(rec.salt, `lab/${n}_pool`), oracle, backstop_take_rate: 1_000_000, max_positions: 4, min_collateral: 0n,
     }));
     const p = c(`${n}_pool`);
     for (const [index, [a, more]] of ([[t('token_usdc'), {}], [t('token_xlm'), {}], [collateral, { c_factor: 9_000_000, l_factor: 9_000_000 }]] as [string, object][]).entries()) {
