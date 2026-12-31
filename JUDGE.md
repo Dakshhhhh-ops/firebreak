@@ -1,7 +1,7 @@
 # Judge guide
 
 <!-- read:start (scripts/proof-table.ts) -->
-**What to read, 6 of the repo's 1223 files:**
+**What to read, 6 of the repo's 1224 files:**
 
 1. [README.md](README.md): what it is, how to run it, where it loses
 2. [CLAIMS.md](CLAIMS.md): each claim with the link or command that proves it
@@ -10,18 +10,33 @@
 5. [eval/mainnet-replay/replay.ts](eval/mainnet-replay/replay.ts): the replay on real mainnet prices, read-only
 6. [docs/ADOPT.md](docs/ADOPT.md): what a pool's owner does and pays, and what breaks for each caller
 
-The rest: the website (276 files), the evidence (270 files in eval/, and 1511 saved copies of test-network transactions in deployments/evidence/), the other contracts and tools, and 49 GitHub workflows that check it again.
+The rest: the website (276 files), the evidence (270 files in eval/, and 1511 saved copies of test-network transactions in deployments/evidence/), the other contracts and tools, and 50 GitHub workflows that check it again.
 <!-- read:end -->
 
 ## Start here
 
 - **What it is:** a lock in front of a Blend pool's loans. When someone fakes a sudden price jump, it refuses the loan, and no money leaves the pool.
-- **Try it:** `node eval/mainnet-replay/replay.ts`. On real mainnet data, read-only, the lock's loan rule refuses all three loans of the 22 February 2026 attack.
-- **Live site:** [try to steal from the test pool](https://firebreak-stellar.vercel.app/#/rob). Pretend money, no wallet.
+- **Check it in three minutes, on the test network:** first [try to steal from the test pool](https://firebreak-stellar.vercel.app/#/rob): the pool without the lock pays, the pool with lock v3 refuses, an honest loan goes through; then on [the proof page](https://firebreak-stellar.vercel.app/#/proof) press "Check all": your browser reads each claim back from the test network; last, in a clone, `node scripts/verify-claims.ts`, no install, ends in one line, `N/N PASS`, N being every claim it checks. [What is working now](https://firebreak-stellar.vercel.app/#/status) shows every part's last result and its age.
+- **Re-run the whole install yourself:** Actions, [full-install](.github/workflows/full-install.yml), Run workflow (a fork works, fresh test keys only), about four minutes: a new pool from our copy of Blend's factory and code, the lock installed, a loan straight to the pool refused by Blend, one through the lock Done ([a passed run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52940673203)).
+- **On real mainnet data, read-only:** `node eval/mainnet-replay/replay.ts`. On real mainnet data, read-only, the lock's loan rule refuses all three loans of the 22 February 2026 attack.
 - **Claims and proofs:** [CLAIMS.md](CLAIMS.md), one proving link for each claim. Where it loses: [Limits](README.md#limits).
-- **Risk:** one owner key can switch the lock off or change its settings at once. A pool should make the owner a multisig, or [a contract that makes changes wait](contracts/owner-delay/src/lib.rs) ([Limits](README.md#limits)).
+- **Risk:** by default one owner key can switch the lock off or change its settings at once. On testnet the owner is also run as a [multisig that needs two of three signatures](deployments/testnet-multisig-owner.json) and as [the newest owner delay](deployments/testnet-owner-delay-v4.json), a contract that makes every change but a freeze wait ([Limits](README.md#limits)).
 - **Real:** the transactions on the test network, lock v3's deployed file built from this code ([the rebuild](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52482353253)), and the replay, on real mainnet data, read-only.
-- **Not real:** the money (test tokens) and the test price sources (both ours). 0 outside users, no audit, one owner key.
+- **Not real:** the money (test tokens) and the test price sources (both ours). 0 outside users, no audit, one owner key by default.
+- **Since the film:** the film shows the earlier lock; lock v3 has the same loan rule. The multisig owner and the owner delay came after it.
+
+**Words used here, in plain terms**
+
+- **Pool:** a Blend lending market: people deposit tokens, others borrow against collateral.
+- **Pool admin:** the one account that may change a pool's settings. The lock takes this role.
+- **`min_collateral`:** a Blend setting; the lock sets it so high that Blend refuses every loan that does not come through the lock.
+- **Lock:** our contract in front of the pool's loans; it lends only when the prices pass its check.
+- **Owner-delay:** a contract that owns the lock and makes every change wait, except a freeze.
+- **Keeper:** a scheduled job that keeps our test price sources' prices recent.
+- **Testnet:** Stellar's test network; its money is pretend.
+- **Reflector, RedStone:** price sources on Stellar run by other people; Reflector feeds Blend's pools, RedStone is a second source.
+- **Kani:** a tool that proves a piece of code right for every input, not just tested ones.
+- **Mutants:** copies of our code with planted bugs; the tests must catch each one.
 
 > **Why a pool owner would install it**
 >
