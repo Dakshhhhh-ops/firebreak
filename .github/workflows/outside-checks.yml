@@ -70,9 +70,12 @@ jobs:
       - uses: taiki-e/install-action@fa9a24974447b01f323a039fb99616ba813a2037 # v2.91.10
         with:
           tool: cargo-audit@0.23.0,cargo-deny@0.22.3
-      - run: cargo audit --deny warnings
-      - run: cargo audit --deny warnings --file packages/web/rule/Cargo.lock
-      - if: ${{ !cancelled() }}
+      - name: cargo audit, no reported holes in the workspace's packages
+        run: cargo audit --deny warnings
+      - name: cargo audit, no reported holes in the website's rule build
+        run: cargo audit --deny warnings --file packages/web/rule/Cargo.lock
+      - name: cargo deny, licences, sources and banned packages
+        if: ${{ !cancelled() }}
         run: cargo deny --locked check licenses sources bans
       - name: npm audit, every finding has an answer
         if: ${{ !cancelled() }}
