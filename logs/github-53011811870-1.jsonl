@@ -1,2 +1,4 @@
 {"type":"round","at":"2026-12-31T21:00:25.085Z","by":"github-53011811870","from":"2026-12-31T18:59:51Z","until":"2026-12-31T20:59:42Z","from_ledger":66290412,"until_ledger":66291857,"servers":2,"new_loans":0}
 {"type":"round","at":"2026-12-31T22:00:00.205Z","by":"github-53011811870","from":"2026-12-31T18:59:51Z","until":"2026-12-31T21:59:03Z","from_ledger":66290412,"until_ledger":66292572,"servers":2,"new_loans":0}
+{"type":"loan","id":"0284727486725562368-0000000001","at":"2026-12-31T22:59:13Z","pool":"Fixed v2.1","asset":"USDC","kind":"flash_loan","answer":"allowed","reason":"Ok","tx":"9009093b7d190007366fbfbb217c10d87c6bcbbd3fd2685d72da54c1b63767e9","ledger":66293284,"repaid_at_once":true,"judged":"live","judged_at":"2026-12-31T23:00:01.534Z"}
+{"type":"round","at":"2026-12-31T23:00:00.199Z","by":"github-53011811870","from":"2026-12-31T19:59:21Z","until":"2026-12-31T22:59:13Z","from_ledger":66291126,"until_ledger":66293292,"servers":2,"new_loans":1}
