@@ -107,20 +107,39 @@ const LEVELS: [who: string, what: ReactNode, permission: string, stands: ReactNo
     "Anyone",
     <code key="c">npx firebreak-check &lt;pool&gt;</code>,
     "Nobody's",
-    <a href={file + "packages/cli/README.md"}>Built</a>,
+    <a key="k1" href={file + "packages/cli/README.md"}>
+      Built
+    </a>,
   ],
-  ["Anyone, always on", <a href="#/alarm">The lender alarm</a>, "Nobody's", <a href="#/alarm">See it</a>],
+  [
+    "Anyone, always on",
+    <a key="k2" href="#/alarm">
+      The lender alarm
+    </a>,
+    "Nobody's",
+    <a key="k3" href="#/alarm">
+      See it
+    </a>,
+  ],
   [
     "Any wallet or app",
-    <a href="#/app">Checks the price before it sends a user's loan</a>,
+    <a key="k4" href="#/app">
+      Checks the price before it sends a user's loan
+    </a>,
     "Only the app's own",
-    <a href={file + "deployments/testnet-any-app.json"}>Example run on testnet</a>,
+    <a key="k5" href={file + "deployments/testnet-any-app.json"}>
+      Example run on testnet
+    </a>,
   ],
   [
     "Pool owner",
-    <a href="#/rob">The lock</a>,
+    <a key="k6" href="#/rob">
+      The lock
+    </a>,
     "The owner's",
-    <a href={file + "deployments/testnet-worst-visitors.json"}>On testnet</a>,
+    <a key="k7" href={file + "deployments/testnet-worst-visitors.json"}>
+      On testnet
+    </a>,
   ],
 ];
 
