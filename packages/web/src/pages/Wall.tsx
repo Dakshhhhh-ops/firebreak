@@ -46,6 +46,31 @@ async function news(show: (s: State) => void) {
   show(state);
 }
 
+/** The list so far, read once, for the counter at the top of the page. The wall below reads on from it. */
+export function useWall() {
+  const [w, setW] = useState<Wall | null>(() => state && wall(state, MANY));
+  useEffect(() => {
+    if (state) return;
+    let gone = false;
+    fetch(SO_FAR, { signal: AbortSignal.timeout(8000) })
+      .then((r) => (r.ok ? (r.json() as Promise<State>) : Promise.reject()))
+      .then(
+        (s) => {
+          state ??= s;
+          if (!gone) setW(wall(state, MANY));
+        },
+        () => {},
+      );
+    return () => {
+      gone = true;
+    };
+  }, []);
+  return w;
+}
+
+/** Attacks with a sudden lie that reached the pool with our lock, each one a transaction. The lie that has lasted all along is left out: it beats the lock, and the page says so. */
+export const sudden = (w: Wall) => w.newest.filter((a) => a.locked && (a.lie === "one" || a.lie === "all"));
+
 /** `tries`: how many attempts the visitor has finished. After each one the list is read again. Nothing is read before the wall comes into view. */
 export function WallOfThieves({ tries, again }: { tries: number; again: () => void }) {
   const [w, setW] = useState<Wall | null>(() => state && wall(state, MANY)),

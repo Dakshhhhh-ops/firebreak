@@ -1,7 +1,8 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
 import type { Run, Vaults } from "../lib/vaults";
-import { AnyApp, Duel, LINE, said } from "./AnyApp";
+import { readFileSync } from "node:fs";
+import { AnyApp, Duel, said, snippet } from "./AnyApp";
 
 const id = (c: string) => ({ id: `C${c.repeat(55)}` }),
   h = (c: string) => c.repeat(64);
@@ -30,12 +31,25 @@ const won: Run = {
 };
 const at = (run: Run | null) => renderToStaticMarkup(<Duel d={d} run={run} />).replace(/<!-- -->/g, "");
 
-test("the page has one button, the line, and its limits", () => {
+const vault = readFileSync(new URL("../../../../contracts/fixtures/sample-vault/src/lib.rs", import.meta.url), "utf8");
+
+test("the lines to copy are the sample vault's own, a whole block, at the line numbers the link names", () => {
+  const s = snippet(vault)!;
+  expect(s.text.split("\n")).toEqual(vault.split("\n").slice(s.first - 1, s.last));
+  expect(s.text).toMatch(/^ +if let Some\(engine\) = &s\.engine \{\n.*firebreak_check::price\(.*\n.*\n +\}$/);
+  expect(snippet("fn main() {}")).toBeNull();
+});
+
+test("the page: the pool check on real mainnet data, the lines with their copy button, the vaults' one button, and its limits", () => {
   const html = renderToStaticMarkup(<AnyApp />);
-  expect(html.match(/<button/g)?.length ?? 0).toBeLessThanOrEqual(1);
+  expect(html.match(/<button/g)).toHaveLength(3);
   expect(html.match(/<h1/g)).toHaveLength(1);
   for (const x of [
-    LINE.replace(/&/g, "&amp;"),
+    "Protect your app&#x27;s users",
+    "On real mainnet data, read-only",
+    "Copy the lines",
+    "deployments/testnet-any-app.json",
+    snippet(vault)!.text.replace(/&/g, "&amp;"),
     "Unaudited, test network, used by nobody.",
     "Free to try: no wallet, no real money.",
     "None of them asked us.",

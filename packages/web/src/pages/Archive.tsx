@@ -5,6 +5,7 @@ export const GROUPS: [title: string, pages: [key: string, says: string][]][] = [
   [
     "The lock for lending pools",
     [
+      ["story", "February's attack, how the lock works, and where it loses."],
       ["plan", "Pick the settings of a new pool, and see what a thief gets when its price source lies. Simulated."],
       ["open", "Open a pool of your own with the current lock, on the test network, and try to rob it."],
       ["rob", "One false price, two test pools. Only one has the current lock."],
@@ -14,7 +15,10 @@ export const GROUPS: [title: string, pages: [key: string, says: string][]][] = [
       ["watch", "What lock v3's rule would have said each round, on real mainnet data, read-only."],
     ],
   ],
-  ["The check for any contract", [["app", "Rob two sample vaults that differ by one line of code."]]],
+  [
+    "The check for any contract",
+    [["app", "Check any pool on real mainnet data, read-only, copy the lines, and rob two sample vaults."]],
+  ],
   [
     "Tests",
     [
