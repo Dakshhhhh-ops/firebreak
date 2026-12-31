@@ -4,6 +4,16 @@ You own a pool that runs Blend's code, and you want to decide. The lock is a con
 
 **First the limits.** Test network only. Nobody outside the project has audited it. 0 outside users, and nobody has asked us for it. We have never sent these calls on the main network. `install-lock.ts` refuses to run on any network but the test network. Don't put other people's money behind it before an audit.
 
+## Who installs this first, and why
+
+A team opening a new pool on Blend's code.
+
+- **The cost is known up front:** about 282 XLM in the first year, and less for a new pool, which needs two contracts, not three ([what it costs](#what-it-costs-in-xlm), [NEW-POOL.md](NEW-POOL.md#what-it-costs)).
+- **Blend's code does not change,** so Blend has nothing to approve. The pool runs the same wasm as Blend's published code ([BLEND-HASHES](BLEND-HASHES.md)).
+- **The lock goes in when the pool is created,** before any app or bot uses it. So every app starts with the lock's address, and none has to switch later ([NEW-POOL.md](NEW-POOL.md), and the [full-install](../.github/workflows/full-install.yml) workflow, which opens a new pool from our copy of Blend's factory and installs the lock).
+
+A pool that already lends can't take the whole lock: at the two that lend today it checks new loans only ([the pools that lend today](#the-pools-that-lend-today)).
+
 ## The steps
 
 ```sh
@@ -60,6 +70,18 @@ After the install, Blend's own `min_collateral` check refuses every request that
 | A caller of Blend's `submit_with_allowance` | `submit_with_allowance` to the pool, with a loan or with a collateral withdrawal while in debt. The lock closes it as it closes `submit` | The lock's `submit`, as for a loan | `submit_with_allowance_is_closed_too` |
 | A liquidator who takes over the debt | Its liquidation sent to the pool | The lock's `submit`, as for a loan | `a_liquidator_who_keeps_the_debt_needs_the_door` |
 | Deposits, repayments, a liquidation that repays in the same request, reads of positions | Nothing | None | `at_the_maximum_everything_that_ends_without_debt_works`, `a_liquidator_who_repays_at_once_is_not_held_up` |
+
+## For liquidator bots
+
+| Fill | Where to send it | The lock needed? |
+|---|---|---|
+| Start an auction | The pool, as today | No |
+| Fill and repay the debt in the same request, owing nothing after | The pool or the lock: it works at either address, at any price | No |
+| Fill and keep the debt (Blend's request type 6, `FillUserLiquidationAuction`, without repaying) | The lock | Yes. In a real crash it passes when every second source is fresh and agrees, and the debt is covered at the worst recent prices |
+
+The call: `submit` to the lock's address, with the same `from`, `spender`, `to` and `requests` you send to the pool. Then read the return value: `Done`, or `Refused` with the asset and the reason. A refused fill is a transaction that succeeds and moves nothing, so don't count a successful transaction as a fill. Ask first with a dry run, as [INTEGRATE.md](INTEGRATE.md#for-liquidator-bots) shows, and send only a fill that answers `Done`.
+
+On testnet, lock v3: a fill that kept the debt in a real crash, [Done](https://stellar.expert/explorer/testnet/tx/464c1dddd8402351c988af5c8223292e7e419521a70ec54558f13d517eeda35f); the same kind of fill at a price only one source pushed, [Refused: Abnormal](https://stellar.expert/explorer/testnet/tx/ee40b6a4e8abe42b5929747e313a377aac7e9ad42f3e54f990f9b8fa765684c7) ([record](../deployments/testnet-liquidation-v3.json)). Tests in [blend.rs](../contracts/firebreak-door/src/test/blend.rs): `a_liquidator_who_repays_at_once_is_not_held_up`, `a_liquidator_who_keeps_the_debt_needs_the_door`, `a_fill_is_judged_by_what_it_brings`.
 
 ## What you keep, and how to take it out
 

@@ -130,6 +130,16 @@ When the lock refuses a fill in a dry run, the dry run records no signature for 
 
 We ran it on 2026-12-30 with a new wallet from friendbot, against lock v3 and its pool ([record](../deployments/testnet-through-the-lock.json), every transaction saved in [evidence](../deployments/evidence)). The wallet put in 1.5300323 sUSTRY and borrowed 5 test XLM. Through the lock the answer was **Done**, [63cfd28a](https://stellar.expert/explorer/testnet/tx/63cfd28a44c37847557bf5927f5d737f3473425251b15573c7e61ace6a4ecab6). The same request sent straight to the pool was **refused** with `contract #1224`, [f09ac998](https://stellar.expert/explorer/testnet/tx/f09ac9985d00c1183443798c6a3c3eecc758909c57d1dfe548f99ba362c19d0f), with `min_collateral` at 170141183460469231731687303715884105727. The test feeds were 2975 s old, so the run first wrote the fixed test price with `stage(false)`, as [keep-v3-fresh.ts](../scripts/keep-v3-fresh.ts) does. A GitHub run with a new wallet got the same result: Done through the lock and #1224 straight to the pool ([run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52816865625)). To run it again, use `node scripts/through-the-lock.ts`, or start the keep-v3-fresh workflow by hand.
 
+## For liquidator bots
+
+A fill that repays the debt in the same request, and leaves you owing nothing, needs no lock: it works at the pool's address and at the lock's, at any price. Starting an auction stays at the pool. A fill that keeps the debt goes to the lock:
+
+- **The call:** `submit` to the lock's address, with the same `from`, `spender`, `to` and `requests` as at the pool. `fillThroughTheLock` above builds it.
+- **The answer:** `Done`, or `Refused` with the asset and the reason. The transaction succeeds either way, so read the return value. Ask with a dry run first and send only a fill that answers `Done`.
+- **On testnet:** [Done](https://stellar.expert/explorer/testnet/tx/464c1dddd8402351c988af5c8223292e7e419521a70ec54558f13d517eeda35f) in a real crash, [Refused: Abnormal](https://stellar.expert/explorer/testnet/tx/ee40b6a4e8abe42b5929747e313a377aac7e9ad42f3e54f990f9b8fa765684c7) at a price that only one source pushed ([record](../deployments/testnet-liquidation-v3.json)).
+
+The same in short for a pool's owner: [ADOPT.md](ADOPT.md#for-liquidator-bots).
+
 ## Where to ask
 
 Open an [issue](https://github.com/Dakshhhhh-ops/firebreak/issues). All code is MIT.
