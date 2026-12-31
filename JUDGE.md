@@ -16,13 +16,30 @@ The rest: the website (281 files), the evidence (270 files in eval/, and 1657 sa
 ## Start here
 
 - **What it is:** a lock for a Blend lending pool. The lock is a contract that the pool's admin is set to. It checks the prices before it passes a request on to the pool. When someone fakes a sudden price jump, the lock refuses the loan, and no money leaves the pool.
-- **Check it in three minutes, on the test network:** first, [try to steal from the test pool](https://firebreak-stellar.vercel.app/#/rob). The pool without the lock pays out, the pool with lock v3 refuses, and an honest loan still goes through. Then press "Check all" on [the proof page](https://firebreak-stellar.vercel.app/#/proof), and your browser reads each claim back from the test network. Last, in a clone, run `node scripts/verify-claims.ts` (Node 22.18+). It needs no install and ends with one line, `N/N PASS`, where N is the number of claims it checks. [What is working now](https://firebreak-stellar.vercel.app/#/status) shows the last result of every part and how old it is.
+
+**For judges, five ways in** (Stellar's test network, pretend money, no wallet):
+
+- **Press one button:** ["Watch it stop a theft"](https://firebreak-stellar.vercel.app/#/overview), the site's first page.
+- **Run one command:** in a clone, `npm ci --prefix packages/sdk` once, then `node demo.ts` (Node 22.18+). It takes about 74 s on testnet and ends "$98.57 taken without the lock, $0 with it" ([the last run](deployments/testnet-demo-run.json)).
+- **Check every claim:** `node scripts/verify-claims.ts` reads each one back from the network and ends `N/N PASS`. Or press "Check all" on [the proof page](https://firebreak-stellar.vercel.app/#/proof).
+- **What is real and what is ours:** [the short list](README.md#what-is-real-and-what-is-ours).
+- **The film:** ▶ [watch it on YouTube](https://youtu.be/k7PmEADaBLE).
+
+| What we tested | What happened | Source |
+|---|---|---|
+| February's attack, on real mainnet data, read-only | The lock's loan rule refuses all three loans of the 22 February 2026 attack | [The replay](docs/MAINNET-REPLAY.md), `node eval/mainnet-replay/replay.ts` |
+| What it costs honest users, same data | False refusals: an honest price at 11 of 88,958 rounds (0.012%). A late feed costs more: no fresh round for 14.18 hours, 0.19% of the time, and then the lock refuses every request that needs a price | [The replay](docs/MAINNET-REPLAY.md) |
+| A forward test: the rule was public first | 49 hours on live prices: 1,176 of 1,176 rounds, 6,468 prices judged, 0 alarms | [Result](eval/forward/RESULT.md), `node scripts/forward-score.ts` |
+| A real outside feed | We made our test feed say XLM was worth ten times Reflector's price. The pool without the lock [paid](https://stellar.expert/explorer/testnet/tx/8cd8b1372381f4d269ab8814eb87117e47195452717a52f42146af938c67f821). Lock v3 [refused](https://stellar.expert/explorer/testnet/tx/24de0a79fa1850a3211397922f41d3d4325643ea81c0e2935e931f122c4e7ca6), because its second source, Reflector's real testnet feed, disagreed | [Record](deployments/testnet-independent-check.json) |
+| Blend's own code | A pool made by Blend's own testnet factory, with lock v3 in front. It runs the same wasm as Blend's published code, and so does every Blend contract in our records: 82 rows, 67 contracts, none differs | [BLEND-HASHES](docs/BLEND-HASHES.md), `node scripts/blend-hashes.ts` |
+| Borrowers in a false crash | We made the pools' own test feed say XLM fell 20%. Without the lock, a liquidator [took 48% of the borrower's XLM](https://stellar.expert/explorer/testnet/tx/23b82a1c943d68726f020e6db6e91b7aba5ee8b330188c5f35d6ad497238af9d). With it, the lock [refused](https://stellar.expert/explorer/testnet/tx/8a7a5a4c281897fd9889677ca405bec7fba08e21b4b6b8a2a3f6997c19dd8457) the liquidation and the borrower kept it all. So it partly protects borrowers ([what it doesn't stop](docs/MORE.md#borrowers-in-a-false-crash)) | [Record](deployments/testnet-borrower-crash.json) |
+
 - **Re-run the whole install yourself:** in Actions, open [full-install](.github/workflows/full-install.yml) and press Run workflow. A fork works, and it uses fresh test keys only. In about four minutes it opens a new pool from our copy of Blend's factory and code and installs the lock. Then it borrows straight from the pool, which Blend refuses, and borrows through the lock, which ends in Done ([a passed run](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52940673203)).
-- **On real mainnet data, read-only:** run `node eval/mainnet-replay/replay.ts`. It replays the 22 February 2026 attack, and the lock's loan rule refuses all three of the attacker's loans.
 - **Claims and proofs:** [CLAIMS.md](CLAIMS.md) gives one link that proves each claim. Where it loses: [Limits](README.md#limits).
 - **Risk:** by default one owner key can switch the lock off or change its settings at once. On testnet we also run the owner as a [multisig that needs two of three signatures](deployments/testnet-multisig-owner.json), and as [the newest owner delay](deployments/testnet-owner-delay-v4.json), a contract that makes every change except a freeze wait ([Limits](README.md#limits)).
-- **Real:** the transactions on the test network, lock v3's deployed file, which was built from this code ([the rebuild](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52482353253)), and the replay on real mainnet data, read-only.
-- **Not real:** the money (test tokens) and the test price sources (both ours). 0 outside users, no audit, one owner key by default.
+- **Real:** the transactions on the test network, Blend's code ([the same wasm hashes](docs/BLEND-HASHES.md)), Reflector's testnet feed in [one run](deployments/testnet-independent-check.json), lock v3's deployed file, which was built from this code ([the rebuild](https://github.com/Dakshhhhh-ops/firebreak/actions/runs/52482353253)), and real mainnet prices and loans, read-only.
+- **Ours:** the test price feeds that lie in the theft demos, the test pools and the test money. 0 outside users, no audit, one owner key by default.
+- **Who can use it without anyone's permission:** anyone, with `npx firebreak-check <pool>` or the lender alarm; any app, for its own users. Only the full lock needs the pool owner ([the table](README.md#who-can-use-it-and-whose-permission-it-needs)).
 - **Since the film:** the film shows the earlier lock. Lock v3 uses the same loan rule. The multisig owner and the owner delay came later.
 
 **Words used here, in plain terms**
