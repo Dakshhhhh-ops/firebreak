@@ -1,0 +1,20 @@
+{
+  "comment": "Types of the eval programs. eval/ has no node_modules, so TypeScript and Node types come from packages/sdk: packages/sdk/node_modules/.bin/tsc -p eval",
+  "compilerOptions": {
+    "target": "ES2024",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "allowJs": true,
+    "checkJs": false,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "skipLibCheck": true,
+    "types": ["node"],
+    "typeRoots": ["../packages/sdk/node_modules/@types"]
+  },
+  "include": ["."],
+  "exclude": ["forward"]
+}
