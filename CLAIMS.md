@@ -440,11 +440,11 @@ Where only a test is named, it is one of the Stop tests.
 
 ## The price source for new pools
 
-An experiment. It has run only in local tests.
+An experiment. It has run only in local tests, and lives on the [`experiments` branch](https://github.com/Dakshhhhh-ops/firebreak/tree/experiments/experiments).
 
 | Claim | Proof |
 |---|---|
-| It gives no price when two feeds disagree, or when the depth report is missing, old or too small. A new loan then fails on Blend's own code | `cargo test --locked -p firebreak-native` |
+| It gives no price when two feeds disagree, or when the depth report is missing, old or too small. A new loan then fails on Blend's own code | `cargo test --locked -p firebreak-native`, on that branch |
 | **Neither Reflector feed in our XLM snapshot fits it.** The exchange feed names XLM by symbol, and the Stellar DEX feed quotes in USDC | `experiments/firebreak-native/src/lib.rs`, `assess`; `eval/risk-snapshot.json` |
 
 ## Testnet

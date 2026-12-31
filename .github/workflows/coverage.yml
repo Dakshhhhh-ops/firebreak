@@ -33,7 +33,7 @@ jobs:
           tar -xzf tool.tgz -C ~/.cargo/bin && rm tool.tgz
       - name: The contract tests of make test-contracts, lock v3 in its default build
         run: |
-          cargo llvm-cov --locked --no-report -p firebreak-door -p firebreak-core -p firebreak-guardian -p firebreak-policy -p thin-market-oracle -p firebreak-native -p firebreak-review -p firebreak-switch -p sample-vault -p sample-sale -p firebreak-feed -p firebreak-owner-delay
+          cargo llvm-cov --locked --no-report -p firebreak-door -p firebreak-core -p firebreak-guardian -p firebreak-policy -p thin-market-oracle -p firebreak-switch -p sample-vault -p sample-sale -p firebreak-feed -p firebreak-owner-delay
           cargo llvm-cov report --locked --json --summary-only --output-path report.json
       - name: Per contract, and the floor
         run: |

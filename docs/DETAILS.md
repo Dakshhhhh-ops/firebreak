@@ -159,7 +159,7 @@ Without `make` (for example on Windows), run the same commands directly:
 cargo run --locked -q -p firebreak-watcher -- replay-feed                     # demo
 cargo test --locked -p firebreak-door                                        # the current lock
 cargo test --locked -p firebreak-door --no-default-features                  # the earlier lock
-cargo test --locked -p firebreak-core -p firebreak-guardian -p firebreak-policy -p thin-market-oracle -p firebreak-native -p firebreak-review -p firebreak-switch
+cargo test --locked -p firebreak-core -p firebreak-guardian -p firebreak-policy -p thin-market-oracle -p firebreak-switch
 cargo test --locked --release -p firebreak-watcher -p firebreak-backfill -p firebreak-replay-lab
 bash scripts/verify.sh                                                       # verify (Git Bash)
 cargo run --locked --release -p firebreak-backfill --bin evaluate           # eval

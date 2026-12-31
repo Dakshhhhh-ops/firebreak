@@ -19,7 +19,7 @@ The [README](MORE.md#more-proof) names some results. These are all of them, with
 - [Famous thefts, run again](https://firebreak-stellar.vercel.app/#/famous): 16 of the 20 largest have prices to replay. The contract that judges prices, not the whole lock, refuses 14, 4 of them only in part, and lets 2 through.
 - [3,511,634 simulated loan requests](../eval/big-tests/README.md) got the answer that our arithmetic had predicted. That isn't as many different attacks, and the lock ran from its source, not from the built file.
 - The lock before the current one, with that rule: we [planted](WORST-PRICE.md#how-we-tested-it) 94 mistakes in its code by hand, and our tests caught all 94.
-- Five tools of others: 249 findings. We fixed 35 and left 214, for [reasons](OUTSIDE-CHECKS.md) nobody outside has checked.
+- Five tools of others: 227 findings. We fixed 35 and left 192, for [reasons](OUTSIDE-CHECKS.md) nobody outside has checked.
 - Until 12 January 2027 a program attacks two test pools, with and without the lock, about every five minutes. [The count](https://github.com/Dakshhhhh-ops/firebreak/tree/attack-log), [how it works](ATTACK-LOG.md).
 
 **Would it have stopped February?** In a test afterwards, yes. The token's issuer seems to write its own price on Stellar every five minutes. With that as the second price, the lock refuses at the two false rounds and [lends again five minutes later](../eval/second-sources/README.md#the-token-of-february). We chose that source after the event, and a single key writes it.
@@ -99,6 +99,6 @@ The checks of the [six-step walkthrough](https://firebreak-stellar.vercel.app/#/
 
 - **Restart and reconciliation.** Two read-only processes used the same SQLite file. The first stored seven testnet incidents. The second reached checkpoint 7 without repeating notices. The offline report listed seven closed incidents and zero pending notices. [Repeat the restart check](OPERATIONS.md#inspect-testnet-without-a-signing-key).
 - **Watcher failover.** Two watcher instances alternated outages for 20 local cycles. The test checked restrictions, duplicate suppression, recovery and borrowing after recovery with Blend WASM. [Reproduce the measurements](OPERATIONS.md#reproduce-historical-and-local-evidence). The instances shared a single test process.
-- **Review and isolation.** The review test rejected unauthorized writes and preserved the incident. An adapter-configured test pool refused the USTRY-backed loan while another borrower received 10 USDC against XLM. [Repeat the compiled WASM tests](../experiments/README.md#how-they-work-and-how-to-run-them).
+- **Review and isolation.** The review test rejected unauthorized writes and preserved the incident. An adapter-configured test pool refused the USTRY-backed loan while another borrower received 10 USDC against XLM. [Repeat the compiled WASM tests](https://github.com/Dakshhhhh-ops/firebreak/blob/experiments/experiments/README.md#how-they-work-and-how-to-run-them), on the `experiments` branch.
 
 The recorded mainnet market capture was a separate read-only operation at ledger 66205231. No wallet signing, deployments, public load tests, or live governance actions were performed. Tests do not establish production throughput, audit status or coverage of every possible Blend operation.
