@@ -630,6 +630,6 @@ async function pull(d: Pair, key: string): Promise<Shot> {
       out = Number(movedTo(key, c("collateral"), r.events));
     return { hash: r.hash, refused: !out && verdict(answer, 0) === "refused", answer: out ? "Taken out" : answer };
   } finally {
-    await stage(false).catch(() => {});
+    await stage(false).catch(() => {}); // The next run sets the price back too, so a failure here only waits for that.
   }
 }

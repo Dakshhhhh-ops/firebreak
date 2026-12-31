@@ -3,16 +3,10 @@ import { Address, type xdr } from "@stellar/stellar-sdk";
 import { hex } from "../lib/helpers.ts";
 import type { Entry, Plain } from "./entries.ts";
 
-// The SDK's classes differ by kind, and `type` says which one it is.
-const inner = (x: any): any => (x instanceof Uint8Array || typeof x === "string" ? x : inner(x.value ?? x.bytes));
-const list = (x: any): any[] => x?.value ?? x ?? [];
-const text = (x: any) => {
-  const v = inner(x);
-  return typeof v === "string" ? v : new TextDecoder().decode(v);
-};
-const hexOf = (x: any) => hex(inner(x));
+const text = (s: { bytes: Uint8Array }) => new TextDecoder().decode(s.bytes);
+const hexOf = (b: { value: Uint8Array }) => hex(b.value);
 
-export function plain(v: any): Plain {
+export function plain(v: xdr.ScVal): Plain {
   switch (v.type) {
     case "scvVoid":
       return ["void"];
@@ -35,27 +29,27 @@ export function plain(v: any): Plain {
     case "scvAddress":
       return ["address", Address.fromScAddress(v.address).toString()];
     case "scvVec":
-      return ["vec", list(v.vec).map(plain)];
+      return ["vec", (v.vec ?? []).map(plain)];
     case "scvMap":
-      return ["map", list(v.map).map((x) => [plain(x.key), plain(x.val)])];
+      return ["map", (v.map ?? []).map((x) => [plain(x.key), plain(x.val)])];
     default:
       throw new Error(`no plain form for ${v.type}`);
   }
 }
 /** Which contract an entry belongs to. Null for a program file and everything else. */
-export const contractOf = (d: xdr.LedgerEntryData): string | null => {
-  const c = (d as any).contractData;
-  return c ? Address.fromScAddress(c.contract).toString() : null;
-};
+export const contractOf = (d: xdr.LedgerEntryData): string | null =>
+  d.type === "contractData" ? Address.fromScAddress(d.contractData.contract).toString() : null;
 /** What one entry of a contract's data holds, and the hash of the contract's program if it is the contract itself. */
 export function entriesOf(d: xdr.LedgerEntryData): { code: string | null; entries: Entry[] } {
-  const c = (d as any).contractData,
+  if (d.type !== "contractData") throw new Error(`not contract data: ${d.type}`);
+  const c = d.contractData,
     id = contractOf(d)!;
   if (c.key.type !== "scvLedgerKeyContractInstance")
-    return { code: null, entries: [[id, c.durability.value, plain(c.key), plain(c.val)]] };
+    return { code: null, entries: [[id, c.durability.value as 0 | 1, plain(c.key), plain(c.val)]] };
+  if (c.val.type !== "scvContractInstance") throw new Error(`not a contract instance: ${c.val.type}`);
   const { executable, storage } = c.val.instance;
   return {
     code: executable.type === "contractExecutableWasm" ? hexOf(executable.wasmHash) : null,
-    entries: list(storage).map((x) => [id, 2, plain(x.key), plain(x.val)]),
+    entries: (storage ?? []).map((x) => [id, 2, plain(x.key), plain(x.val)]),
   };
 }

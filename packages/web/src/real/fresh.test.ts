@@ -14,17 +14,17 @@ const saved = (
     xdr: string;
   }[]
 ).flatMap(({ xdr: x }) => {
-  const d = (xdr.LedgerEntryData.fromXDR(x, "base64") as any).contractData;
-  return d
-    ? [
-        {
-          xdr: x,
-          key: xdr.LedgerKey.contractData(
-            new xdr.LedgerKeyContractData({ contract: d.contract, key: d.key, durability: d.durability }),
-          ).toXDR("base64"),
-        },
-      ]
-    : [];
+  const e = xdr.LedgerEntryData.fromXDR(x, "base64");
+  if (e.type !== "contractData") return [];
+  const d = e.contractData;
+  return [
+    {
+      xdr: x,
+      key: xdr.LedgerKey.contractData(
+        new xdr.LedgerKeyContractData({ contract: d.contract, key: d.key, durability: d.durability }),
+      ).toXDR("base64"),
+    },
+  ];
 });
 interface Change {
   drop?: (key: string, i: number) => boolean;
